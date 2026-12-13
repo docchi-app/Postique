@@ -35,11 +35,16 @@ import { puzzleMixTpl } from './puzzlemix';
 import { scatterTpl } from './scatter';
 import { sideBySideTpl } from './sidebyside';
 import { stripsTpl } from './strips';
+import { cutoutsTpl } from './cutouts';
+import { framesTpl } from './frames';
+import { gridRunTpl } from './gridrun';
+import { shorelineTpl } from './shoreline';
 
 /** Home order: personal templates first, a mix of looks; shop templates at the end. */
 export const TEMPLATES: Template[] = [
   dumpGridTpl,
   bentoTpl,
+  shorelineTpl,
   boothTpl,
   scrapbookTpl,
   puzzleTpl,
@@ -47,14 +52,17 @@ export const TEMPLATES: Template[] = [
   flashcutTpl,
   editorialTpl,
   mosaicTpl,
+  gridRunTpl,
   bestieTpl,
   classicTpl,
   dumpTpl,
   scatterTpl,
+  framesTpl,
   panoramaTpl,
   sideBySideTpl,
   nowPlayingTpl,
   magGridTpl,
+  cutoutsTpl,
   polaroidWallTpl,
   puzzleMixTpl,
   stripsTpl,

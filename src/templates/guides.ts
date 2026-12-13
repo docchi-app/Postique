@@ -77,6 +77,38 @@ export const GUIDES: Record<string, Guide> = {
       ['Post the tiles in order: post 1 first. The last post lands top-left.', 'टाइल क्रम से पोस्ट करें: पहले पोस्ट 1। आख़िरी पोस्ट सबसे ऊपर बाएँ आती है।'],
     ],
   },
+  shoreline: {
+    best: ['Trips and beach days', 'ट्रिप और बीच के दिन'],
+    steps: [
+      ['Photo 1 runs across the first slides: pick a wide view. Photos 2 to 4 are the small prints on the joins.', 'फ़ोटो 1 पहली स्लाइडों पर फैलती है: चौड़ा नज़ारा चुनें। फ़ोटो 2 से 4 जोड़ पर लगे छोटे प्रिंट हैं।'],
+      ['Use Layout for 3, 4 or 5 slides. The last photo goes in the frame on the last slide.', 'लेआउट से 3, 4 या 5 स्लाइड चुनें। आख़िरी फ़ोटो आख़िरी स्लाइड के फ़्रेम में जाती है।'],
+      ['Post all slides together: the photos cross the lines on purpose and join up.', 'सारी स्लाइड एक साथ पोस्ट करें: फ़ोटो लाइनों के पार जाती हैं और जुड़ जाती हैं।'],
+    ],
+  },
+  frames: {
+    best: ['A tidy gallery of moments', 'पलों की सजी हुई गैलरी'],
+    steps: [
+      ['Pick 4 or 5 photos: one for each slide, and one wide photo that lies across the last join.', '4 या 5 फ़ोटो चुनें: हर स्लाइड के लिए एक, और एक चौड़ी फ़ोटो जो आख़िरी जोड़ पर रहती है।'],
+      ['Layout changes the backdrop: your first photo big, plain paper, or blurred.', 'लेआउट से बैकग्राउंड बदलता है: पहली फ़ोटो बड़ी, सादा काग़ज़, या ब्लर।'],
+      ['Use Border to make the white frames thicker.', 'सफ़ेद फ़्रेम मोटे करने के लिए बॉर्डर इस्तेमाल करें।'],
+    ],
+  },
+  gridrun: {
+    best: ['A grid, then one big view', 'पहले ग्रिड, फिर एक बड़ा नज़ारा'],
+    steps: [
+      ['Pick 5 or 6 photos: a few for the grid, then a wide one and one small print that sits on the join.', '5 या 6 फ़ोटो चुनें: ग्रिड के लिए कुछ, फिर एक चौड़ी और जोड़ पर रखने के लिए एक छोटी प्रिंट।'],
+      ['Open Layout to put the grid first or last, and to change spacing and corners.', 'ग्रिड को पहले या आख़िर में रखने, और दूरी व कोने बदलने के लिए लेआउट खोलें।'],
+      ['Write a short headline. It sits on the wide photo.', 'एक छोटी हेडलाइन लिखें। वह चौड़ी फ़ोटो पर रहती है।'],
+    ],
+  },
+  cutouts: {
+    best: ['Portraits and main-character posts', 'पोर्ट्रेट और मेन कैरेक्टर पोस्ट'],
+    steps: [
+      ['Photo 1 is the background across every slide. The other photos are tall cut-outs: portraits work best.', 'फ़ोटो 1 हर स्लाइड के पीछे का बैकग्राउंड है। बाक़ी फ़ोटो लंबे कट-आउट हैं: पोर्ट्रेट सबसे अच्छे लगते हैं।'],
+      ['Some cut-outs sit across the joins on purpose: they link the slides when people swipe.', 'कुछ कट-आउट जानबूझकर जोड़ पर रखे हैं: स्वाइप करने पर स्लाइड जुड़ी लगती हैं।'],
+      ['Use Layout for 2 or 3 slides.', 'लेआउट से 2 या 3 स्लाइड चुनें।'],
+    ],
+  },
   dumpgrid: {
     best: ['Photo dumps', 'फ़ोटो डंप'],
     steps: [
