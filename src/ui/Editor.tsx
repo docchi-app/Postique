@@ -6,7 +6,8 @@ import { PROFILE_SIZE } from '../engine/profile';
 import { scene } from '../engine/scenes';
 import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
 import { onMeasured } from '../engine/quality';
-import { softVerdicts } from '../engine/softphotos';
+import { probeSlots, verdictsOf } from '../engine/softphotos';
+import { refineFaces, wouldBenefit } from '../engine/focus';
 import { bandsOf, isStory, lintText, SAFE_PRESETS, type SafePreset } from '../engine/safezones';
 import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, STORY_H, type CropBias, type Img, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
@@ -198,10 +199,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   // Sharpness arrives a moment after the photo (it is measured in a worker), so look again when it does.
   const [measured, bumpMeasured] = useReducer((n: number) => n + 1, 0);
   useEffect(() => onMeasured(bumpMeasured), []);
-  const verdicts = useMemo(
-    () => softVerdicts({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type }, d.raw),
-    [base, d.tpl, d.grid, d.raw, measured], // eslint-disable-line react-hooks/exhaustive-deps
+  const probed = useMemo(
+    () => probeSlots({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type }),
+    [base, d.tpl, d.grid, d.raw], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const verdicts = useMemo(() => verdictsOf(probed, d.raw), [probed, d.raw, measured]);
+  // Without a browser face finder, the bigger one is downloaded (about 2 MB) only when a photo would gain from it:
+  // a portrait or square photo whose spot crops away a good part of its height. It starts once the browser is idle.
+  useEffect(() => {
+    d.raw.forEach((r, i) => {
+      if (r?.info && i < shown && wouldBenefit(r.info, probed.vcrop[i] ?? 0)) refineFaces(r.info, r);
+    });
+  }, [probed, d.raw, shown, measured]);
   const story = isStory({ template: d.tpl });
   const safeOn = story && safe !== null;
   // Text that sits under the apps' buttons, found by a dry run at the moment stills are taken.

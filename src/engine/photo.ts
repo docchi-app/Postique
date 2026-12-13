@@ -53,7 +53,7 @@ export async function loadFile(file: File, side = PREVIEW_SIDE): Promise<Img> {
   // What we learn about the photo: its real size, how sharp it is, where its faces are. The sharpness
   // and block score need the full-size picture, so their patches are cut now and measured in a worker; faces
   // are looked for afterwards. Both land on `info` a moment later.
-  const info: PhotoInfo = { ow: full.w, oh: full.h, state: 'pending', kind: 'none', faces: [], focus: null };
+  const info: PhotoInfo = { ow: full.w, oh: full.h, state: 'pending', refine: 'none', kind: 'none', faces: [], focus: null };
   const jpeg = file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name);
   // One small copy serves both: the sharpness patch and the face search.
   const small = resize(img.el, img.w, img.h, FACE_SIDE);

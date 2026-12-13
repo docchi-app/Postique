@@ -32,8 +32,13 @@ export type PhotoInfo = {
   /** Size of the original file in pixels (the `Img` itself may be a smaller copy). */
   ow: number;
   oh: number;
-  /** `pending` until the face search is over. */
+  /** `pending` until the first look (browser face finder or the busiest-part guess) is over. */
   state: 'pending' | 'done';
+  /**
+   * The bigger face finder (MediaPipe, a download of about 2 MB): `idle` = not asked for yet, `queued` = on its way,
+   * `done` = answered or failed, `none` = not needed (the browser's own finder answered).
+   */
+  refine: 'none' | 'idle' | 'queued' | 'done';
   /** What `focus` came from: a face finder, the busiest part of the picture, or nothing found. */
   kind: 'none' | 'face' | 'saliency';
   faces: Face[];

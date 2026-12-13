@@ -1,4 +1,5 @@
 import { mainFaces } from './crop';
+import { notifyInfo } from './quality';
 import { resize } from './resize';
 import type { Face, Img, PhotoInfo } from './types';
 
@@ -163,30 +164,38 @@ function centre(faces: Face[]) {
   return sw > 0 ? { x: sx / sw, y: sy / sw } : null;
 }
 
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-/** Finds faces (or the busiest spot) and writes the result onto `info`. Never throws. */
+function setFaces(info: PhotoInfo, faces: Face[]) {
+  const clean = mainFaces(
+    faces
+      .map((f) => ({ ...f, x: clamp01(f.x), y: clamp01(f.y), w: Math.min(f.w, 1), h: Math.min(f.h, 1) }))
+      .filter((f) => f.w > 0.01 && f.h > 0.01),
+  );
+  info.faces = clean;
+  info.focus = centre(clean);
+  info.kind = clean.length ? 'face' : 'none';
+}
+
+/**
+ * The first look, right when a photo is added: the browser's own face finder if there is one (free),
+ * otherwise the busiest part of the picture (cheap, and only nudges a photo sideways). Never throws.
+ * Without a browser finder the photo can ask for the bigger one later, see `refineFaces`.
+ */
 export async function analyse(info: PhotoInfo, img: Img, copy?: Img): Promise<void> {
   let small: Img | null = null;
   try {
     // `copy` is a ready-made small version (the caller shares it with the sharpness measure).
     small = copy ?? resize(img.el, img.w, img.h, SIDE);
-    let faces = await viaNative(small);
-    if (faces === null) faces = await viaWorker(small);
+    const faces = await viaNative(small);
     if (faces) {
-      const clean = mainFaces(
-        faces
-          .map((f) => ({ ...f, x: clamp01(f.x), y: clamp01(f.y), w: Math.min(f.w, 1), h: Math.min(f.h, 1) }))
-          .filter((f) => f.w > 0.01 && f.h > 0.01),
-      );
-      info.faces = clean;
-      info.focus = centre(clean);
-      info.kind = clean.length ? 'face' : 'none';
+      setFaces(info, faces);
+      info.refine = 'none';
     } else {
-      // No face finder worked here: use the busiest part of the picture instead.
       info.faces = [];
       info.focus = saliencyFocus(small);
       info.kind = info.focus ? 'saliency' : 'none';
+      info.refine = 'idle';
     }
   } catch {
     info.faces = [];
@@ -195,5 +204,47 @@ export async function analyse(info: PhotoInfo, img: Img, copy?: Img): Promise<vo
   } finally {
     if (small && small.el !== img.el && small.el instanceof HTMLCanvasElement) small.el.width = 0;
     info.state = 'done';
+    notifyInfo();
   }
+}
+
+/** Is it fine to download the bigger face finder (about 2 MB)? Not on Data Saver, nor on a slow connection. */
+export function dataOk(): boolean {
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (!c) return true;
+  if (c.saveData === true) return false;
+  return !['slow-2g', '2g', '3g'].includes(c.effectiveType ?? '');
+}
+
+/** Spots that cut away more than this share of a photo's height can cut a head off. */
+export const VCROP_MIN = 0.15;
+
+/** Would the bigger finder help this photo? A portrait or square photo whose spot crops away a good part of its height. */
+export const wouldBenefit = (info: PhotoInfo, vcrop: number) => info.oh > 0 && info.ow / info.oh <= 1.05 && vcrop > VCROP_MIN;
+
+/**
+ * Asks the bigger finder (MediaPipe, in a worker) about a photo. Only when the first look had no browser finder,
+ * the connection allows it, and the caller has seen that the photo would benefit. The work starts when the
+ * browser is idle (at the latest after 1.5 s), so the photo and the preview are already on screen.
+ */
+export function refineFaces(info: PhotoInfo, img: Img): void {
+  if (info.refine !== 'idle' || info.state !== 'done' || !dataOk()) return;
+  info.refine = 'queued';
+  const go = async () => {
+    let small: Img | null = null;
+    try {
+      small = resize(img.el, img.w, img.h, SIDE);
+      const faces = await viaWorker(small);
+      // A failed load leaves the first look as it was.
+      if (faces) setFaces(info, faces);
+    } catch {
+      // keep the first look
+    } finally {
+      if (small && small.el !== img.el && small.el instanceof HTMLCanvasElement) small.el.width = 0;
+      info.refine = 'done';
+    }
+  };
+  const w = window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(() => void go(), { timeout: 1500 });
+  else setTimeout(() => void go(), 1500);
 }

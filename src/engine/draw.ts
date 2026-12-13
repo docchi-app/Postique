@@ -68,7 +68,7 @@ export function cover(
   // Pixels the photo really covers on this canvas, rotation and zoom included.
   const m = ctx.getTransform();
   if (probe.on) {
-    noteSize(img, m, dw);
+    noteSize(img, m, dw, dh, h);
     return;
   }
   const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));

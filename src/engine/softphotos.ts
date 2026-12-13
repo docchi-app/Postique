@@ -4,9 +4,9 @@ import { verdict, type Verdict } from './quality';
 import { designSize, isPuzzle, type Img } from './types';
 
 /*
- * How much is each photo enlarged in its spot in the biggest file we save? A dry run of the template at
- * the moment stills are taken, with `cover()` only noting sizes (see probe.ts). It depends on the layout
- * and the template, so it is run again whenever those change.
+ * How is each photo used in its spot? A dry run of the template at the moment stills are taken, with
+ * `cover()` only noting sizes (see probe.ts). It depends on the layout and the template, so it is run
+ * again whenever those change.
  */
 
 /** Pixels of the saved file per design unit: 4K stories and 2160-wide slides are 6, puzzle tiles 8. */
@@ -14,8 +14,14 @@ const unitOf = (input: RenderInput) => (isPuzzle(input.template) ? 8 : 6);
 
 let scratch: HTMLCanvasElement | null = null;
 
-/** For each photo: saved-file pixels across ÷ original pixels across (0 when the photo is not drawn). */
-export function slotScales(input: RenderInput): number[] {
+export type Probed = {
+  /** Saved-file pixels across ÷ original pixels across (0 when the photo is not drawn). */
+  scale: number[];
+  /** How much of the photo's height its spot cuts away (0..1). */
+  vcrop: number[];
+};
+
+export function probeSlots(input: RenderInput): Probed {
   const layout = inputLayout(input);
   const { w, h } = designSize(input.template, layout);
   const cv = (scratch ??= document.createElement('canvas'));
@@ -26,9 +32,10 @@ export function slotScales(input: RenderInput): number[] {
   probe.unit = unitOf(input);
   probe.list = input.photos;
   probe.scale = input.photos.map(() => 0);
+  probe.vcrop = input.photos.map(() => 0);
   try {
     renderFrame(cv, { ...input, watermark: false, strip: undefined, guides: false, marks: undefined }, STILL_TIME);
-    return probe.scale.slice();
+    return { scale: probe.scale.slice(), vcrop: probe.vcrop.slice() };
   } finally {
     probe.on = false;
     probe.list = [];
@@ -38,7 +45,10 @@ export function slotScales(input: RenderInput): number[] {
 const NONE: Verdict = { soft: false, scale: 0, why: null };
 
 /** The verdict for each slot: only photos the person picked can be flagged. */
+export function verdictsOf(p: Probed, user: (Img | null)[]): Verdict[] {
+  return p.scale.map((s, i) => (user[i] ? verdict(user[i]!.info, s) : NONE));
+}
+
 export function softVerdicts(input: RenderInput, user: (Img | null)[]): Verdict[] {
-  const scales = slotScales(input);
-  return input.photos.map((_, i) => (user[i] ? verdict(user[i]!.info, scales[i]) : NONE));
+  return verdictsOf(probeSlots(input), user);
 }

@@ -199,6 +199,11 @@ export async function measure(info: PhotoInfo, p: Patches | null): Promise<void>
   }
   info.sharp = r.sharp;
   if (p.b) info.blocky = r.blocky;
+  notifyInfo();
+}
+
+/** Tells the editor that something it may want to look at again has landed on a photo's `info`. */
+export function notifyInfo() {
   for (const fn of listeners) fn();
 }
 

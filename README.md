@@ -89,10 +89,16 @@ effect and animation in design units, so they scale to every export size.
   headroom above. A photo with no face is drawn exactly as before, with each template's own placement, so
   landscapes and objects do not move.
   - Where the faces come from, in this order: the browser's own `FaceDetector` where it exists (Chrome on
-    Android); otherwise MediaPipe BlazeFace short-range in a Web Worker, fetched only when the first photo is
-    added (Apache-2.0; files in `public/vendor/mediapipe`, see the `README.txt` there; the 9 MB wasm runtime comes
-    from jsDelivr, pinned to 0.10.21; the main bundle does not change); otherwise a cheap edge-density guess that
-    only nudges a wide photo sideways. Photos never leave the device.
+    Android); otherwise the busiest part of the picture (a cheap guess that only nudges a photo sideways); and
+    on top of that MediaPipe BlazeFace short-range in a Web Worker (Apache-2.0; files in `public/vendor/mediapipe`,
+    see the `README.txt` there). The MediaPipe runtime is a download of about **2 MB** (jsDelivr serves the 9.5 MB wasm
+    compressed), so it is fetched only when all of these hold: the browser has no `FaceDetector`; the connection is
+    not on Data Saver and not `slow-2g`, `2g` or `3g` (an unknown connection counts as fine); and a portrait or
+    square photo sits in a spot that crops away more than 15% of its height (landscapes in wide cells never need
+    it). It starts when the browser is idle (at the latest after 1.5 s), after the photo and preview are on screen,
+    and the crop then eases to the faces. Otherwise the busiest-part guess stays. The main bundle does not change.
+    Photos never leave the device. The smaller `nosimd` wasm is bigger (2.6 MB compressed), and the older
+    `@mediapipe/face_detection` runtime (1.2 MB) needs a page, not a worker, so neither is used.
   - Only a confident face steers the crop (the best box must score 0.8 and the others 0.7): a face-shaped rock
     on a landscape must not move it.
   - **Photos tab, Crop: Auto / Top / Centre / Bottom** on each photo you picked. Auto follows the faces; the
@@ -234,8 +240,8 @@ and the other apps directly.
   accept. Firefox only makes WebM; the app warns you when that happens.
 - Making a video takes as long as the video itself (about 7 seconds). Keep the tab open.
 - Fonts load from Google Fonts, so the first load needs internet.
-- Nothing is uploaded anywhere. Photos stay in the browser. (The face finder's 9 MB wasm runtime is downloaded from
-  jsDelivr the first time it is needed; offline, the app falls back to the simpler guess.)
+- Nothing is uploaded anywhere. Photos stay in the browser. (The face finder's runtime, about 2 MB, is downloaded from
+  jsDelivr only when a photo needs it and the connection is fast and not on Data Saver; otherwise, or offline, the app uses the simpler guess.)
 
 ## Where things are
 
