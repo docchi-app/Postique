@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { downloadAll, exportImages, exportVideo, shareOrDownload, videoFormat, type Exported } from '../engine/export';
+import { downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
 import { drawScene } from '../engine/scenes';
 import { ensurePack } from '../engine/typestyle';
 import type { Img } from '../engine/types';
 import { isCarousel, isPuzzle } from '../engine/types';
 import { layoutOf } from '../engine/layout';
+import { pagesOf } from '../engine/types';
 import type { Strings } from '../i18n';
 import { slotImages, visibleSlots, type Draft } from './Editor';
 import { haptic, useEased } from './motion';
@@ -15,11 +16,20 @@ type Kind = 'video' | 'image';
 
 export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
   const puzzle = isPuzzle(d.tpl);
-  // Carousels and puzzles save several images and are images only.
-  const carousel = isCarousel(d.tpl) || puzzle;
+  const swipe = isCarousel(d.tpl);
+  // Carousels and puzzles save several images. A carousel can also make a swipe video.
+  const carousel = swipe || puzzle;
+  const layout = layoutOf(d.tpl, d.grid?.layout);
+  const pages = pagesOf(d.tpl, layout);
   const tiles = (d.tpl.puzzle?.cols ?? 3) * (layoutOf(d.tpl, d.grid?.layout)?.rows ?? 3);
   const fmt = useMemo(videoFormat, []);
   const [kind, setKind] = useState<Kind>(fmt && !carousel ? 'video' : 'image');
+  // Carousel outputs, both on by default. The video needs a browser that can record.
+  const [wantSlides, setWantSlides] = useState(true);
+  const [wantVideo, setWantVideo] = useState(true);
+  const makeVideo = swipe && !!fmt && wantVideo;
+  const makeSlides = swipe ? wantSlides || !makeVideo : true;
+  const files = swipe ? (makeSlides ? pages : 0) + (makeVideo ? 1 : 0) : 0;
   const [state, setState] = useState<'idle' | 'making' | 'ready' | 'error'>('idle');
   const [target, setTarget] = useState(0);
   const shown = useEased(target, state === 'making' && kind === 'image' && !carousel ? 3 : 8);
@@ -33,36 +43,65 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
     setClosing(true);
   };
 
+  /** Rebuilds every photo the layout uses from its original file, one at a time to keep memory low. */
+  async function prepare(side: number, report: (p: number) => void): Promise<Img[]> {
+    const used = visibleSlots(d);
+    const slots = slotImages(d).slice(0, used);
+    const photos: Img[] = [];
+    for (const [k, i] of slots.entries()) {
+      const best = await forExport(i, side, drawScene);
+      const done = applyFilter(best, d.filter, d.strength);
+      // The unfiltered copy is no longer needed: release its memory now.
+      if (done !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
+      photos.push(done);
+      report((k + 1) / slots.length);
+    }
+    return photos;
+  }
+
+  /** Frees the big copies once a file set is made, so the next one has room (phones are tight). */
+  function release(photos: Img[]) {
+    const originals = new Set(slotImages(d).map((i) => i.el));
+    for (const p of photos) if (p.el instanceof HTMLCanvasElement && !originals.has(p.el)) p.el.width = 0;
+  }
+
   async function make() {
     haptic();
     setState('making');
     setTarget(0);
     try {
-      // Every photo is rebuilt from its original file, one at a time to keep memory low.
-      // Only the photos the chosen layout uses are decoded.
       const used = visibleSlots(d);
-      const side = exportSide(kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE, used);
-      const slots = slotImages(d).slice(0, used);
-      const photos: Img[] = [];
-      for (const [k, i] of slots.entries()) {
-        const best = await forExport(i, side, drawScene);
-        const done = applyFilter(best, d.filter, d.strength);
-        // The unfiltered copy is no longer needed: release its memory now.
-        if (done !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
-        photos.push(done);
-        if (kind === 'image') setTarget(0.3 * ((k + 1) / slots.length));
-      }
       // The chosen type style's fonts must be in before anything is drawn for the file.
       await ensurePack(d.type.pack);
-      const input = { template: d.tpl, photos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type };
-      let res: Exported[];
-      if (kind === 'video') {
-        res = [await exportVideo(input, setTarget)];
+      const base = { template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type };
+      let res: Exported[] = [];
+      if (swipe) {
+        // Slides first (4096 px photos), then the video (2560 px photos), so only one set is in memory.
+        const slidesShare = makeVideo ? 0.3 : 1;
+        if (makeSlides) {
+          const photos = await prepare(exportSide(IMAGE_SIDE, used), (p) => setTarget(slidesShare * 0.3 * p));
+          await new Promise((r) => setTimeout(r, 60));
+          res = await exportImages({ ...base, photos }, (p) => setTarget(slidesShare * (0.3 + 0.7 * p)));
+          release(photos);
+        }
+        if (makeVideo) {
+          const from = makeSlides ? slidesShare : 0;
+          const photos = await prepare(exportSide(VIDEO_SIDE, used), (p) => setTarget(from + (1 - from) * 0.08 * p));
+          res = [...res, await exportSwipeVideo({ ...base, photos }, (p) => setTarget(from + (1 - from) * (0.08 + 0.92 * p)))];
+          release(photos);
+        }
       } else {
-        // A single image is quick, so the bar glides most of the way while it works.
-        if (!carousel) setTarget(0.92);
-        await new Promise((r) => setTimeout(r, 60));
-        res = await exportImages(input, carousel ? (p) => setTarget(0.3 + 0.7 * p) : undefined);
+        const side = exportSide(kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE, used);
+        const photos = await prepare(side, (p) => kind === 'image' && setTarget(0.3 * p));
+        const input = { ...base, photos };
+        if (kind === 'video') {
+          res = [await exportVideo(input, setTarget)];
+        } else {
+          // A single image is quick, so the bar glides most of the way while it works.
+          if (!carousel) setTarget(0.92);
+          await new Promise((r) => setTimeout(r, 60));
+          res = await exportImages(input, carousel ? (p) => setTarget(0.3 + 0.7 * p) : undefined);
+        }
       }
       setTarget(1);
       // Let the bar finish before showing the result.
@@ -76,7 +115,10 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
     }
   }
 
-  const label = kind === 'video' ? s.making : puzzle ? s.makingTiles : carousel ? s.makingSlides : s.makingImg;
+  // Spots the person has not filled yet. They are saved as before (sample pictures), never as grey boxes.
+  const emptySpots = Array.from({ length: visibleSlots(d) }, (_, i) => i).filter((i) => !d.raw[i]).length;
+
+  const label = swipe ? (makeVideo && makeSlides ? s.makingBoth : makeVideo ? s.makingSwipe : s.makingSlides) : kind === 'video' ? s.making : puzzle ? s.makingTiles : carousel ? s.makingSlides : s.makingImg;
 
   return (
     <div className={'sheet-wrap' + (closing ? ' out' : '')} onClick={(e) => e.target === e.currentTarget && close()}>
@@ -100,11 +142,31 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
                     <span className="kind-title">▦ {s.puzzleOut}</span>
                     <span className="kind-sub">{s.puzzleSub(tiles)}</span>
                   </button>
-                ) : carousel ? (
-                  <button className="kind on">
-                    <span className="kind-title">⇆ {s.carouselOut}</span>
-                    <span className="kind-sub">{s.carouselSub(d.tpl.pages ?? 3)}</span>
-                  </button>
+                ) : swipe ? (
+                  <>
+                    <button
+                      className={'kind tick' + (makeSlides ? ' on' : '')}
+                      role="checkbox"
+                      aria-checked={makeSlides}
+                      onClick={() => (makeVideo ? setWantSlides(!wantSlides) : setWantSlides(true))}
+                    >
+                      <span className="kind-title">⇆ {s.slidesOut}</span>
+                      <span className="kind-sub">{s.slidesOutSub(pages)}</span>
+                      <span className="tick-box" aria-hidden />
+                    </button>
+                    {fmt && (
+                      <button
+                        className={'kind tick' + (makeVideo ? ' on' : '')}
+                        role="checkbox"
+                        aria-checked={makeVideo}
+                        onClick={() => (makeSlides ? setWantVideo(!wantVideo) : setWantVideo(true))}
+                      >
+                        <span className="kind-title">▶ {s.swipeVideoOut}</span>
+                        <span className="kind-sub">{s.swipeVideoSub(Math.round(swipeSeconds({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid })), fmt.ext)}</span>
+                        <span className="tick-box" aria-hidden />
+                      </button>
+                    )}
+                  </>
                 ) : (
                   <>
                     <button className={'kind' + (kind === 'video' ? ' on' : '')} onClick={() => setKind('video')} disabled={!fmt}>
@@ -119,15 +181,23 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
                 )}
               </div>
               {puzzle && <p className="post-hint">{s.puzzleHint}</p>}
-              {kind === 'video' && fmt?.ext === 'webm' && <p className="warn">{s.webmNote}</p>}
+              {((kind === 'video' && !swipe) || makeVideo) && fmt?.ext === 'webm' && <p className="warn">{s.webmNote}</p>}
+              {emptySpots > 0 && (
+                <p className="empty-note">
+                  {s.emptySpots(emptySpots)}{' '}
+                  <button className="link" onClick={close}>
+                    {s.addPhotosLink}
+                  </button>
+                </p>
+              )}
               <label className="toggle">
                 <input type="checkbox" checked={d.watermark} onChange={(e) => setWatermark(e.target.checked)} />
                 <span className="knob" />
                 <span>{s.watermark}</span>
               </label>
               {state === 'error' && <p className="warn">{s.error}</p>}
-              <button className="primary wide" onClick={make}>
-                {s.make}
+              <button className="primary wide" onClick={make} disabled={swipe && files === 0}>
+                {swipe ? s.makeFiles(files) : s.make}
               </button>
             </>
           ) : state === 'making' ? (

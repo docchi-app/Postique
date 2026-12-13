@@ -1,5 +1,7 @@
-import { inputLayout, renderFrame, STILL_TIME, type RenderInput } from './render';
+import { easeInOut, soft, cover, grain, rrect, watermark } from './draw';
+import { inputLayout, isLightInput, renderFrame, slideCount, STILL_TIME, type RenderInput } from './render';
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
+import { f, SANS } from '../templates/fonts';
 
 /** Video size. Phones record 1080p reliably; Instagram and WhatsApp show 1080p. */
 export const OUT_W = 1080;
@@ -58,7 +60,7 @@ export async function exportImages(input: RenderInput, onProgress: (p: number) =
     onProgress(1);
     return [{ blob, name: `${base}.jpg`, type: 'image/jpeg' }];
   }
-  const pages = input.template.pages ?? 3;
+  const pages = slideCount(input.template, input.grid?.layout);
   const out: Exported[] = [];
   for (let i = 0; i < pages; i++) {
     const c = document.createElement('canvas');
@@ -90,19 +92,21 @@ export function videoFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
 }
 
 /**
- * Records the template playing in real time. A hidden canvas is drawn every frame
- * and captured as a video stream. Takes as long as the video itself.
+ * Records frames in real time. A hidden canvas is drawn every frame and captured as a video
+ * stream. `draw(t)` paints the frame at `t` seconds; the take lasts `seconds` and takes as long.
  */
-export async function exportVideo(input: RenderInput, onProgress: (p: number) => void): Promise<Exported> {
+async function record(
+  c: HTMLCanvasElement,
+  seconds: number,
+  draw: (t: number) => void,
+  onProgress: (p: number) => void,
+): Promise<{ blob: Blob; ext: string; type: string }> {
   const fmt = videoFormat();
   if (!fmt) throw new Error('This browser cannot record video. Try Chrome or Safari.');
-  const c = document.createElement('canvas');
-  c.width = OUT_W;
-  c.height = OUT_H;
   // Some browsers only capture canvases that are in the page.
   c.style.cssText = 'position:fixed;left:-9999px;top:0;width:10px;height:18px;opacity:0;pointer-events:none';
   document.body.appendChild(c);
-  renderFrame(c, input, 0);
+  draw(0);
 
   const stream = c.captureStream(30);
   const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 14_000_000 });
@@ -110,15 +114,14 @@ export async function exportVideo(input: RenderInput, onProgress: (p: number) =>
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<void>((res) => (rec.onstop = () => res()));
 
-  const dur = input.template.duration;
   rec.start(250);
   const start = performance.now();
   await new Promise<void>((resolve) => {
     const tick = () => {
       const t = (performance.now() - start) / 1000;
-      renderFrame(c, input, Math.min(t, dur));
-      onProgress(Math.min(1, t / dur));
-      if (t >= dur + 0.15) resolve();
+      draw(Math.min(t, seconds));
+      onProgress(Math.min(1, t / seconds));
+      if (t >= seconds + 0.15) resolve();
       else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -128,7 +131,155 @@ export async function exportVideo(input: RenderInput, onProgress: (p: number) =>
   stream.getTracks().forEach((tr) => tr.stop());
   c.remove();
   const type = fmt.mime.split(';')[0];
-  return { blob: new Blob(chunks, { type }), name: `postique-${slug(input.template.name)}.${fmt.ext}`, type };
+  return { blob: new Blob(chunks, { type }), ext: fmt.ext, type };
+}
+
+/** Records the template playing in real time. Takes as long as the video itself. */
+export async function exportVideo(input: RenderInput, onProgress: (p: number) => void): Promise<Exported> {
+  const c = document.createElement('canvas');
+  c.width = OUT_W;
+  c.height = OUT_H;
+  const dur = input.template.duration;
+  const r = await record(c, dur, (t) => renderFrame(c, input, t), onProgress);
+  return { blob: r.blob, name: `postique-${slug(input.template.name)}.${r.ext}`, type: r.type };
+}
+
+/* ---------- Swipe video: a carousel panning slide by slide inside a plain feed-post mock ---------- */
+
+const SWIPE_HOLD = 1.2;
+const SWIPE_PAN = 0.6;
+const SWIPE_END = 1.4;
+
+/** How long the first slide plays its intro before the first pan. */
+const swipeIntro = (input: RenderInput) => Math.min(3, Math.max(1.8, input.template.duration));
+
+/** Length of the swipe video in seconds: the intro, then a pan and a hold for each further slide. */
+export function swipeSeconds(input: RenderInput) {
+  const pages = slideCount(input.template, input.grid?.layout);
+  return swipeIntro(input) + (pages - 1) * SWIPE_PAN + Math.max(0, pages - 2) * SWIPE_HOLD + SWIPE_END;
+}
+
+/**
+ * A 1080×1920 video: a neutral feed post (a handle line, the carousel at 4:5 across the width,
+ * slide dots) on a background that matches the template. No app branding.
+ */
+export async function exportSwipeVideo(input: RenderInput, onProgress: (p: number) => void): Promise<Exported> {
+  const pages = slideCount(input.template, input.grid?.layout);
+  const total = swipeSeconds(input);
+  const intro = swipeIntro(input);
+  const dur = input.template.duration;
+  const light = isLightInput(input);
+  const ink = light ? '#17171A' : '#F7F5F0';
+  const sub = light ? 'rgba(23,23,26,0.35)' : 'rgba(247,245,240,0.4)';
+
+  const c = document.createElement('canvas');
+  c.width = OUT_W;
+  c.height = OUT_H;
+  const g = c.getContext('2d')!;
+  // The carousel is drawn here at 4:5, then placed in the post.
+  const slideCv = document.createElement('canvas');
+  slideCv.width = OUT_W;
+  slideCv.height = 1350;
+  const clean: RenderInput = { ...input, watermark: false, strip: undefined, guides: false };
+
+  // A fixed backdrop, drawn once: paper, or the first photo blurred.
+  const bg = document.createElement('canvas');
+  bg.width = OUT_W;
+  bg.height = OUT_H;
+  const bgc = bg.getContext('2d')!;
+  if (light) {
+    bgc.fillStyle = '#EFEBE3';
+    bgc.fillRect(0, 0, OUT_W, OUT_H);
+    grain(bgc, 0.18, OUT_W, OUT_H);
+  } else {
+    bgc.fillStyle = '#141417';
+    bgc.fillRect(0, 0, OUT_W, OUT_H);
+    const sf = soft(input.photos[0]);
+    if (sf) {
+      cover(bgc, sf, 0, 0, OUT_W, OUT_H, 1.3, 0.5);
+      bgc.fillStyle = 'rgba(0,0,0,0.5)';
+      bgc.fillRect(0, 0, OUT_W, OUT_H);
+    }
+  }
+
+  const HEAD = 120;
+  const FOOT = 110;
+  const top = Math.round((OUT_H - (HEAD + 1350 + FOOT)) / 2);
+  const imgY = top + HEAD;
+
+  const draw = (time: number) => {
+    // Where the pan is, in slides: the intro first, then an eased pan and a hold per slide.
+    let pos = 0;
+    let u = time - intro;
+    for (let i = 0; i < pages - 1 && u > 0; i++) {
+      pos = i + easeInOut(u / SWIPE_PAN);
+      if (u < SWIPE_PAN) break;
+      pos = i + 1;
+      u -= SWIPE_PAN + SWIPE_HOLD;
+    }
+    renderFrame(slideCv, clean, Math.min(time, dur), { x: pos * SLIDE_W, w: SLIDE_W });
+    g.clearRect(0, 0, OUT_W, OUT_H);
+    g.drawImage(bg, 0, 0);
+    // The post: handle line, the carousel, dots.
+    g.save();
+    g.fillStyle = light ? '#C9C5BC' : 'rgba(255,255,255,0.28)';
+    g.beginPath();
+    g.arc(70, top + HEAD / 2, 34, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = ink;
+    g.font = f(700, 38, SANS);
+    g.textBaseline = 'middle';
+    g.fillText('yourhandle', 124, top + HEAD / 2 - 2);
+    for (let i = 0; i < 3; i++) {
+      g.beginPath();
+      g.arc(OUT_W - 64 - i * 22, top + HEAD / 2, 5, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.textBaseline = 'alphabetic';
+    if (light) {
+      g.shadowColor = 'rgba(40,30,15,0.22)';
+      g.shadowBlur = 50;
+      g.shadowOffsetY = 12;
+      g.fillStyle = '#fff';
+      g.fillRect(0, imgY, OUT_W, 1350);
+      g.shadowColor = 'transparent';
+    }
+    g.drawImage(slideCv, 0, imgY);
+    const dotsY = imgY + 1350 + FOOT / 2;
+    const gap = 30;
+    const x0 = OUT_W / 2 - ((pages - 1) * gap) / 2;
+    for (let i = 0; i < pages; i++) {
+      const near = Math.max(0, 1 - Math.abs(pos - i));
+      g.globalAlpha = 1;
+      g.fillStyle = sub;
+      g.beginPath();
+      g.arc(x0 + i * gap, dotsY, 8, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = near;
+      g.fillStyle = ink;
+      g.beginPath();
+      g.arc(x0 + i * gap, dotsY, 8, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    // Two quiet lines where a caption would be.
+    g.fillStyle = sub;
+    rrect(g, 40, dotsY + 52, 520, 14, 7);
+    g.fill();
+    rrect(g, 40, dotsY + 82, 340, 14, 7);
+    g.fill();
+    g.restore();
+    if (input.watermark) {
+      g.save();
+      g.scale(3, 3);
+      watermark(g, light, OUT_W / 3, OUT_H / 3);
+      g.restore();
+    }
+  };
+
+  const r = await record(c, total, draw, onProgress);
+  slideCv.width = bg.width = 0;
+  return { blob: r.blob, name: `postique-${slug(input.template.name)}-swipe.${r.ext}`, type: r.type };
 }
 
 /** Opens the phone's share sheet when it can take files, otherwise downloads. */

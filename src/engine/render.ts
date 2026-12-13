@@ -29,6 +29,9 @@ function isLight(t: Template, accent: string, grid?: GridStyle) {
   return typeof t.light === 'function' ? t.light(accent, grid) : !!t.light;
 }
 
+/** Is the design light overall, so marks on top of it are drawn dark? */
+export const isLightInput = (input: RenderInput) => isLight(input.template, input.accent, input.grid);
+
 /** The layout an input asks for, if its template has layouts. */
 export function inputLayout(input: RenderInput) {
   return layoutOf(input.template, input.grid?.layout);
