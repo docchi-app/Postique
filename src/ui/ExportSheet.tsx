@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
 import { drawScene } from '../engine/scenes';
+import { softVerdicts } from '../engine/softphotos';
 import { ensurePack } from '../engine/typestyle';
 import type { Img } from '../engine/types';
 import { isCarousel, isPuzzle } from '../engine/types';
@@ -11,10 +12,10 @@ import type { Strings } from '../i18n';
 import { slotImages, visibleSlots, type Draft } from './Editor';
 import { haptic, useEased } from './motion';
 
-type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void };
+type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void };
 type Kind = 'video' | 'image';
 
-export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
+export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
   const puzzle = isPuzzle(d.tpl);
   const swipe = isCarousel(d.tpl);
   // Carousels and puzzles save several images. A carousel can also make a swipe video.
@@ -49,7 +50,9 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
     const slots = slotImages(d).slice(0, used);
     const photos: Img[] = [];
     for (const [k, i] of slots.entries()) {
-      const best = await forExport(i, side, drawScene);
+      // The person's crop pick travels with the photo, so the file is cropped like the preview.
+      const pick = d.crop?.[k] && d.crop[k] !== 'auto' && i.info ? { ...i, bias: d.crop[k] } : i;
+      const best = await forExport(pick, side, drawScene);
       const done = applyFilter(best, d.filter, d.strength);
       // The unfiltered copy is no longer needed: release its memory now.
       if (done !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
@@ -116,6 +119,15 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
   }
 
   // Spots the person has not filled yet. They are saved as before (sample pictures), never as grey boxes.
+  // Photos that may look soft in the biggest file saved. A gentle note, never a block.
+  const softCount = useMemo(
+    () =>
+      softVerdicts(
+        { template: d.tpl, photos: slotImages(d), text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type },
+        d.raw,
+      ).filter((v, i) => v.soft && i < visibleSlots(d)).length,
+    [d],
+  );
   const emptySpots = Array.from({ length: visibleSlots(d) }, (_, i) => i).filter((i) => !d.raw[i]).length;
 
   const label = swipe ? (makeVideo && makeSlides ? s.makingBoth : makeVideo ? s.makingSwipe : s.makingSlides) : kind === 'video' ? s.making : puzzle ? s.makingTiles : carousel ? s.makingSlides : s.makingImg;
@@ -182,6 +194,19 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
               </div>
               {puzzle && <p className="post-hint">{s.puzzleHint}</p>}
               {((kind === 'video' && !swipe) || makeVideo) && fmt?.ext === 'webm' && <p className="warn">{s.webmNote}</p>}
+              {softCount > 0 && (
+                <p className="soft-note">
+                  <span className="soft-dot" aria-hidden>
+                    !
+                  </span>
+                  <span>
+                    <strong>{s.exportSoft(softCount)}</strong> {s.exportSoftSub}{' '}
+                    <button className="link" onClick={onReview}>
+                      {s.checkPhotos}
+                    </button>
+                  </span>
+                </p>
+              )}
               {emptySpots > 0 && (
                 <p className="empty-note">
                   {s.emptySpots(emptySpots)}{' '}

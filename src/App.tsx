@@ -11,6 +11,8 @@ export function App() {
   const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en'));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [exporting, setExporting] = useState(false);
+  // Bumped when the Save sheet sends the person back to the Photos tab.
+  const [reviewKey, setReviewKey] = useState(0);
   const [, setFontsLoaded] = useState(false);
   const s = STRINGS[lang];
   const homeScroll = useRef(0);
@@ -69,6 +71,7 @@ export function App() {
         set={(fn) => setDraft((d) => (d ? fn(d) : d))}
         s={s}
         lang={lang}
+        reviewKey={reviewKey}
         onBack={() => history.back()}
         onExport={() => {
           haptic();
@@ -81,6 +84,10 @@ export function App() {
           s={s}
           setWatermark={(v) => setDraft((d) => (d ? { ...d, watermark: v } : d))}
           onClose={() => setExporting(false)}
+          onReview={() => {
+            setExporting(false);
+            setReviewKey((k) => k + 1);
+          }}
         />
       )}
     </>

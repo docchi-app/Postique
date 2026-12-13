@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react';
+import { cropLive } from '../engine/crop';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
 import { GridTween, layoutOf, resolveGrid } from '../engine/layout';
 import { hit, hitSlot } from '../engine/luma';
+import { markAt } from '../engine/marks';
 import { PROFILE_SIZE, renderProfile } from '../engine/profile';
 import { frameSize, renderFrame, type RenderInput, type View } from '../engine/render';
 import { STRIP_VIEW } from '../engine/strip';
@@ -38,6 +40,8 @@ type Props = {
   onHold?: (holding: boolean) => void;
   /** A photo spot was tapped. `empty` is true for a grey "+" spot. */
   onTapSlot?: (slot: number, empty: boolean) => void;
+  /** The amber "may look soft" dot on a photo was tapped. */
+  onMark?: (slot: number) => void;
 };
 
 const PAN_EVERY = 2.4;
@@ -77,6 +81,7 @@ export function LiveCanvas({
   onZoom,
   onHold,
   onTapSlot,
+  onMark,
 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
@@ -98,8 +103,8 @@ export function LiveCanvas({
   const cam = useRef<Cam>({ cx: 0, lw: 0, vx: 0, vlw: 0, ready: false });
   const drag = useRef({ active: false, cx: 0 });
   const lastView = useRef<View>({ x: 0, w: 1, y: 0, h: 1 });
-  const cb = useRef({ onSlide, onZoom, onHold, onTapSlot });
-  cb.current = { onSlide, onZoom, onHold, onTapSlot };
+  const cb = useRef({ onSlide, onZoom, onHold, onTapSlot, onMark });
+  cb.current = { onSlide, onZoom, onHold, onTapSlot, onMark };
 
   useEffect(() => {
     start.current = performance.now();
@@ -231,14 +236,27 @@ export function LiveCanvas({
       if (profileRef.current) {
         // A profile is a finished picture, so no intro.
         const tmp = (scratch.current ??= document.createElement('canvas'));
-        renderProfile(c, tmp, inp);
+        cropLive.on = true;
+        cropLive.now = now;
+        try {
+          renderProfile(c, tmp, inp);
+        } finally {
+          cropLive.on = false;
+        }
         raf = requestAnimationFrame(loop);
         return;
       }
       // When the layout changes, cells glide to their new places instead of jumping.
       const target = inp.grid ? resolveGrid(inp.template, inp.grid) : undefined;
       const glide = target ? tween.current.step(target, now, reducedMotion()) : undefined;
-      renderFrame(c, frame, t, view, glide);
+      // The preview eases a crop that changes (faces found, a new pick); saved files never do.
+      cropLive.on = true;
+      cropLive.now = now;
+      try {
+        renderFrame(c, frame, t, view, glide);
+      } finally {
+        cropLive.on = false;
+      }
       raf = requestAnimationFrame(loop);
     }
 
@@ -264,7 +282,7 @@ export function LiveCanvas({
 
   // ---- Touch: hold to compare, drag to pan the strip, tap to place a photo ----
   const gest = useRef<{ x: number; y: number; t: number; lastX: number; lastT: number; vx: number; held: boolean; dragging: boolean; far: boolean; timer: number; cx0: number } | null>(null);
-  const interactive = !!(onHold || onTapSlot || strip);
+  const interactive = !!(onHold || onTapSlot || onMark || strip);
   const tap = useRef<{ px: number; py: number } | null>(null);
 
   /** Pointer position in canvas pixels, for the hit test. */
@@ -352,6 +370,12 @@ export function LiveCanvas({
     tap.current = null;
     if (!t) return;
     const { px, py } = t;
+    // A tap on an amber dot opens its note instead of the photo picker.
+    const mk = markAt(px, py);
+    if (mk >= 0) {
+      cb.current.onMark?.(mk);
+      return;
+    }
     hitSlot(px, py);
     const slot = hit.slot;
     const empty = hit.empty;

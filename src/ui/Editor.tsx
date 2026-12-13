@@ -5,7 +5,8 @@ import { placeholderImg } from '../engine/placeholder';
 import { PROFILE_SIZE } from '../engine/profile';
 import { scene } from '../engine/scenes';
 import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
-import { designSize, isCarousel, isPuzzle, pagesOf, type Img, type Template } from '../engine/types';
+import { softVerdicts } from '../engine/softphotos';
+import { designSize, isCarousel, isPuzzle, pagesOf, type CropBias, type Img, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
 import { LiveCanvas } from './LiveCanvas';
@@ -25,6 +26,8 @@ export type Draft = {
   grid?: GridStyle & { auto: boolean };
   /** Type style, text effect, text colour and text animation. */
   type: TypeSel;
+  /** Per photo: which part to show when the photo is taller or wider than its spot. `auto` keeps faces in frame. */
+  crop: CropBias[];
 };
 
 export function newDraft(tpl: Template): Draft {
@@ -38,12 +41,13 @@ export function newDraft(tpl: Template): Draft {
     watermark: true,
     grid: defaultGrid(tpl),
     type: { ...DEFAULT_TYPE, pack: tpl.typeDefault ?? 'original' },
+    crop: Array(tpl.slots).fill('auto'),
   };
 }
 
 /** A draft saved before type styles existed has no `type`; this fills it in. */
-export function withType(d: Omit<Draft, 'type'> & { type?: Partial<TypeSel> | null }): Draft {
-  return { ...d, type: normalizeType(d.type) };
+export function withType(d: Omit<Draft, 'type' | 'crop'> & { type?: Partial<TypeSel> | null; crop?: CropBias[] }): Draft {
+  return { ...d, type: normalizeType(d.type), crop: d.crop ?? Array(d.raw.length).fill('auto') };
 }
 
 /** How many photo slots the current layout shows. */
@@ -73,14 +77,21 @@ type Props = {
   lang: Lang;
   onBack: () => void;
   onExport: () => void;
+  /** Changes when the Save sheet asks to look at the photos again. */
+  reviewKey?: number;
 };
 
-export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
+export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) {
   const [tab, setTab] = useState<Tab>('photos');
   const [strengthOpen, setStrengthOpen] = useState(false);
+  useEffect(() => {
+    if (reviewKey) setTab('photos');
+  }, [reviewKey]);
   const [holding, setHolding] = useState(false);
   const [busy, setBusy] = useState<number[]>([]);
   const [loadError, setLoadError] = useState(false);
+  // The slot whose "may look soft" note is open.
+  const [note, setNote] = useState<number | null>(null);
   const [slide, setSlide] = useState(0);
   // Phones start on one large slide; wide screens have room for the whole strip.
   const [whole, setWhole] = useState(() => window.matchMedia?.('(min-width: 900px)').matches ?? false);
@@ -152,8 +163,16 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
   // Until then the sample pictures show, so the template looks good from the start.
   const previewPhotos = useMemo(() => {
     const src = holding ? base : filtered;
-    return userCount > 0 ? src.map((im, i) => (d.raw[i] ? im : placeholderImg(i))) : src;
-  }, [holding, base, filtered, userCount, d.raw]);
+    // The person's crop pick rides on a light copy, so changing it never redoes the filter or fades the preview.
+    const pick = (im: Img, i: number) => (d.crop?.[i] && d.crop[i] !== 'auto' ? { ...im, bias: d.crop[i] } : im);
+    return userCount > 0 ? src.map((im, i) => (d.raw[i] ? pick(im, i) : placeholderImg(i))) : src;
+  }, [holding, base, filtered, userCount, d.raw, d.crop]);
+  // Which photos may look soft where they sit, found by a quick dry run of the template (not the live canvas).
+  const verdicts = useMemo(
+    () => softVerdicts({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type }, d.raw),
+    [base, d.tpl, d.grid, d.raw], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const softSlots = verdicts.flatMap((v, i) => (v.soft && i < shown ? [i] : []));
   const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
   // Photos in slots the layout does not show are kept, in case the user switches back.
   const cap = d.grid?.auto ? d.tpl.slots : shown;
@@ -173,11 +192,15 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
       if (imgs.some((i) => !i)) setLoadError(true);
       set((x) => {
         const raw = [...x.raw];
+        const crop = [...(x.crop ?? [])];
         targets.forEach((slot, k) => {
           const img = imgs[k];
-          if (img) raw[slot] = img;
+          if (img) {
+            raw[slot] = img;
+            crop[slot] = 'auto';
+          }
         });
-        return applyAuto({ ...x, raw });
+        return applyAuto({ ...x, raw, crop });
       });
     } finally {
       setBusy([]);
@@ -198,8 +221,10 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
       }
       set((x) => {
         const raw = [...x.raw];
+        const crop = [...(x.crop ?? [])];
         raw[i] = img;
-        return applyAuto({ ...x, raw });
+        crop[i] = 'auto';
+        return applyAuto({ ...x, raw, crop });
       });
     } finally {
       setBusy([]);
@@ -211,10 +236,12 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
     const j = (i + 1) % shown;
     set((x) => {
       const raw = [...x.raw];
+      const crop = [...(x.crop ?? [])];
       const shown = slotImages(x);
       raw[i] = shown[j];
       raw[j] = shown[i];
-      return applyAuto({ ...x, raw });
+      [crop[i], crop[j]] = [crop[j] ?? 'auto', crop[i] ?? 'auto'];
+      return applyAuto({ ...x, raw, crop });
     });
   }
 
@@ -319,6 +346,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
               }}
               onHold={setHolding}
               onTapSlot={openSlot}
+              onMark={setNote}
               input={{
                 template: d.tpl,
                 photos: previewPhotos,
@@ -328,6 +356,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
                 grid: d.grid,
                 guides: puzzle && !profile,
                 type: d.type,
+                marks: tab === 'photos' ? softSlots : undefined,
               }}
             />
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
@@ -421,26 +450,58 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
                 <div className="slots">
                   {slotImages(d)
                     .slice(0, shown)
-                    .map((img, i) => (
-                    <div className="slot" key={i} style={{ '--i': i } as CSSProperties}>
-                      <button
-                        className={'slot-btn' + (busy.includes(i) ? ' loading' : '')}
-                        onClick={() => {
-                          slotRef.current = i;
-                          oneRef.current?.click();
-                        }}
-                      >
-                        <Thumb img={img} className="slot-img" />
-                        <span className="slot-n">{i + 1}</span>
-                        {!d.raw[i] && <span className="slot-tag">{s.sample}</span>}
-                      </button>
-                      {d.raw.length > 1 && (
-                        <button className="swap" onClick={() => swap(i)} aria-label={s.swap} title={s.swap}>
-                          ⇄
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                    .map((img, i) => {
+                      // Only a photo the person picked has faces to look at, so only it gets a crop choice.
+                      const real = !!d.raw[i]?.info;
+                      return (
+                        <div className={'slot' + (real ? ' real' : '')} key={i} style={{ '--i': i } as CSSProperties}>
+                          <div className="slot-thumb">
+                            <button
+                              className={'slot-btn' + (busy.includes(i) ? ' loading' : '')}
+                              onClick={() => {
+                                slotRef.current = i;
+                                oneRef.current?.click();
+                              }}
+                            >
+                              <Thumb img={img} className="slot-img" />
+                              <span className="slot-n">{i + 1}</span>
+                              {!d.raw[i] && <span className="slot-tag">{s.sample}</span>}
+                            </button>
+                            {verdicts[i]?.soft && (
+                              <button className="slot-soft" onClick={() => setNote(i)} aria-label={s.softBadge} title={s.softBadge}>
+                                !
+                              </button>
+                            )}
+                          </div>
+                          {real && (
+                            <Seg<CropBias>
+                              className="crop-seg"
+                              label={s.cropLabel}
+                              value={d.crop?.[i] ?? 'auto'}
+                              options={[
+                                { id: 'auto', label: s.cropAuto },
+                                { id: 'top', label: s.cropTop },
+                                { id: 'centre', label: s.cropCentre },
+                                { id: 'bottom', label: s.cropBottom },
+                              ]}
+                              onChange={(v) => {
+                                haptic();
+                                set((x) => {
+                                  const crop = [...(x.crop ?? [])];
+                                  crop[i] = v;
+                                  return { ...x, crop };
+                                });
+                              }}
+                            />
+                          )}
+                          {d.raw.length > 1 && (
+                            <button className="swap" onClick={() => swap(i)} aria-label={s.swap} title={s.swap}>
+                              ⇄
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
                 </div>
                 <button className="primary wide" onClick={() => multiRef.current?.click()}>
                   {s.addPhotos(cap)}
@@ -453,6 +514,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
                 {loadError && <p className="warn photo-error">{s.photoError}</p>}
                 {d.raw.slice(shown).some(Boolean) && <p className="hint">{s.extraKept}</p>}
                 <p className="hint">{userCount > 0 ? s.tapToAdd : carousel ? s.replace + ' · ' + s.swipeHint : s.replace}</p>
+                {d.raw.some((r) => r?.info) && <p className="hint">{s.cropHint}</p>}
               </>
             )}
 
@@ -688,6 +750,24 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
           void addMany(files);
         }}
       />
+      {note !== null && d.raw[note]?.info && (
+        <div className="note-wrap" onClick={(e) => e.target === e.currentTarget && setNote(null)}>
+          <div className="note" role="dialog" aria-label={s.softTitle}>
+            <span className="note-i" aria-hidden>
+              !
+            </span>
+            <h3>{s.softTitle}</h3>
+            <p>
+              {verdicts[note]?.why === 'small' || !verdicts[note]?.why
+                ? s.softSmall(d.raw[note]!.info!.ow, d.raw[note]!.info!.oh)
+                : s.softBlur(d.raw[note]!.info!.ow, d.raw[note]!.info!.oh)}
+            </p>
+            <button className="primary wide" onClick={() => setNote(null)} autoFocus>
+              {s.softGotIt}
+            </button>
+          </div>
+        </div>
+      )}
       <input
         ref={oneRef}
         type="file"
