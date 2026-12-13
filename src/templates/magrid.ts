@@ -1,7 +1,7 @@
 import { easeOut, ellipsize, prog, spaced, wrap } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
 import { hprog, isDevanagari, lineScale, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
 const LAYOUTS: Layout[] = [
@@ -24,7 +24,8 @@ export const magGridTpl: Template = {
     { key: 'kicker', label: 'Issue line', labelHi: 'इश्यू लाइन', value: 'THE DECEMBER ISSUE' },
   ],
   layouts: LAYOUTS,
-  gridArea: { x: 16, y: 156, w: 328, h: 452 },
+  // The masthead (issue line and headline) sits below the app's top buttons; the photos run on to the bottom edge.
+  gridArea: { x: 16, y: 224, w: 328, h: 392 },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'paper' },
   draw({ ctx, t, photos, text, accent, grid }) {
     if (!grid) return;
@@ -38,30 +39,31 @@ export const magGridTpl: Template = {
     ctx.globalAlpha = mp;
     ctx.fillStyle = sub;
     ctx.font = f(700, 8.5, MONO);
-    spaced(ctx, ellipsize(ctx, (text.kicker || '').toUpperCase(), 324, 2), 18, 34, 2);
+    spaced(ctx, ellipsize(ctx, (text.kicker || '').toUpperCase(), 324, 2), 18, SAFE_TOP + 9, 2);
     ctx.fillStyle = mark;
-    ctx.fillRect(18, 44, 28 * mp, 3);
+    ctx.fillRect(18, SAFE_TOP + 19, 28 * mp, 3);
     ctx.restore();
 
     const head = text.headline || '';
-    let size = 76;
+    // The masthead is 84 units tall (80 for Hindi, which stands taller): one big line, or two smaller ones.
+    const zone = isDevanagari(head) ? 80 : 84;
+    let size = isDevanagari(head) ? 60 : 70;
     let lines: string[] = [];
     const dev = isDevanagari(head);
     for (; size >= 12; size -= 2) {
       ctx.font = f(400, size, SERIF, true);
       lines = wrap(ctx, head, 324);
       // Every line must fit the masthead's height too (Hindi stands taller, and wide letters wrap to two lines).
-      const tall = (lines.length - 1) * size * 0.95 * lineScale(head) + size * (dev ? 1.05 : 0.8) > (dev ? 92 : 98);
+      const tall = (lines.length - 1) * size * 0.95 * lineScale(head) + size * (dev ? 1.05 : 0.8) > zone;
       if (lines.length <= 2 && !tall && lines.every((l) => ctx.measureText(l).width <= 324)) break;
     }
     lines = lines.slice(0, 2);
     const lh = size * 0.95 * lineScale(head);
     // Anchored to the bottom of the masthead, so one line and two lines both sit on the same baseline.
-    const base = 140;
+    const base = SAFE_TOP + 24 + zone;
     ctx.save();
     ctx.beginPath();
-    if (dev) ctx.rect(0, 46, 360, 112);
-    else ctx.rect(0, 50, 360, 100);
+    ctx.rect(0, base - zone - 4, 360, zone + 18);
     ctx.clip();
     ctx.fillStyle = ink;
     ctx.font = f(400, size, SERIF, true);

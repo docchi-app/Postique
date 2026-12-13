@@ -2,6 +2,8 @@ import { behind, colourLuma, contrast, lumaBehind } from './luma';
 import { currentStyle, motionOverride } from './typestyle';
 import { logText, textLog } from './textlog';
 
+export { reachDown, reachUp } from './textlog';
+
 /*
  * Text that works in English, Hindi and Hinglish.
  *

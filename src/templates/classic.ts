@@ -1,7 +1,7 @@
 import { easeOut, ellipsize, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { hprog, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { hprog, isDevanagari, measure, paintText, reachUp } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { DISPLAY, MONO, f } from './fonts';
 
 /** Equal cells, `cols` across and `rows` down. */
@@ -32,21 +32,27 @@ export const classicTpl: Template = {
     { key: 'handle', label: 'Name or handle', labelHi: 'नाम या हैंडल', value: '@riya · 12.12.26' },
   ],
   layouts: LAYOUTS,
-  gridArea: { x: 14, y: 82, w: 332, h: 506 },
+  // Title and handle share one line below the app's top buttons; the photos run on to the bottom edge.
+  gridArea: { x: 14, y: 144, w: 332, h: 470 },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'accent' },
   draw({ ctx, t, photos, text, accent, grid }) {
     if (!grid) return;
     drawGridBackground(ctx, grid.style, accent, photos, 360, 640, grid);
     const { ink, sub } = gridInk(grid.style, accent);
 
+    // The handle sits on the title's line, at the right, so the title takes the room that is left.
+    ctx.font = f(700, 9, MONO);
+    const handle = ellipsize(ctx, (text.handle || '').toUpperCase(), 150, 1.4);
+    const hw = handle ? measure(ctx, handle) + handle.length * 1.4 + 14 : 0;
     const hp = hprog(prog(t, 0.05, 0.7));
     ctx.save();
     ctx.globalAlpha = hp;
     ctx.translate(-(1 - hp) * 14, 0);
     ctx.fillStyle = ink;
     const title = (text.title || '').toUpperCase();
-    fitFont(ctx, (s) => f(900, s, DISPLAY), title, 324, 22, 8);
-    paintText(ctx, title, 18, 58, { t, start: 0.05 });
+    const size = fitFont(ctx, (s) => f(900, s, DISPLAY), title, 324 - hw, isDevanagari(title) ? 20 : 22, 8);
+    const base = SAFE_TOP + 4 + reachUp(size, title);
+    paintText(ctx, title, 18, base, { t, start: 0.05 });
     ctx.restore();
 
     // Cells fill in reading order
@@ -55,16 +61,15 @@ export const classicTpl: Template = {
       tile(ctx, photos[i], c, { p: prog(t, d, 0.7, easeOut), enter: 'pop', zoom: 1 + 0.06 * (1 - prog(t, d, 1.6)) });
     });
 
-    // Footer: a rule that draws itself, then the handle
+    // A rule that draws itself under the header, then the handle
     const fp = prog(t, 0.9, 0.8);
     ctx.save();
     ctx.fillStyle = sub;
-    ctx.fillRect(18, 604, 324 * fp, 1);
+    ctx.fillRect(18, 134, 324 * fp, 1);
     ctx.globalAlpha = fp;
     ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : ink;
     ctx.font = f(700, 9, MONO);
-    ctx.font = f(700, 9, MONO);
-    spaced(ctx, ellipsize(ctx, (text.handle || '').toUpperCase(), 230, 1.4), 18, 624, 1.4);
+    spaced(ctx, handle, 342, SAFE_TOP + 4 + reachUp(22, 'A'), 1.4, 'right');
     ctx.restore();
   },
 };

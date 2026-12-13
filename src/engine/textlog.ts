@@ -21,12 +21,19 @@ export function fontPx(font: string) {
 }
 
 /**
+ * How far a line of text of this size reaches above and below its baseline: the box the safe-zone check uses.
+ * Hindi stands taller (marks above, matras below), so templates anchor titles by their box, not their baseline.
+ */
+export const reachUp = (size: number, s: string) => size * (DEVA.test(s) ? 1.05 : 0.82);
+export const reachDown = (size: number, s: string) => size * (DEVA.test(s) ? 0.45 : 0.25);
+
+/**
  * Called by `paintText`, `paintUnits` and `spaced`. `w` is the text width, `left` its left edge, `y` its baseline,
  * all in the current units.
  */
 export function logText(ctx: CanvasRenderingContext2D, text: string, left: number, y: number, w: number, size: number, deva: boolean, head = true) {
-  const above = size * (deva ? 1.05 : 0.82);
-  const below = size * (deva ? 0.45 : 0.25);
+  const above = deva ? size * 1.05 : size * 0.82;
+  const below = deva ? size * 0.45 : size * 0.25;
   const m = ctx.getTransform();
   let x0 = Infinity;
   let y0 = Infinity;

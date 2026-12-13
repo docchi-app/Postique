@@ -123,6 +123,13 @@ export type Template = {
 export const SLIDE_W = 360;
 export const STORY_H = 640;
 export const SLIDE_H = 450;
+/**
+ * Where story text may sit: below the top band and above the bottom band of the Story and Status safe zones (14% / 20% and
+ * 12% / 16% of 640), so no app button covers it. Photos and backgrounds may run under the bands; text stays between these.
+ * `SAFE_BOTTOM` is also just clear of the Reels bottom band (22%) for most text.
+ */
+export const SAFE_TOP = 96;
+export const SAFE_BOTTOM = 504;
 /** One profile tile: 3:4, the shape Instagram shows posts in on a profile. */
 export const TILE_W = 270;
 export const TILE_H = 360;

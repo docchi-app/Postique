@@ -1,7 +1,7 @@
 import { easeOut, ellipsize, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { hprog, isDevanagari, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { ANTON, MONO, f } from './fonts';
 
 const LAYOUTS: Layout[] = [
@@ -48,7 +48,8 @@ export const mosaicTpl: Template = {
     { key: 'tag', label: 'Small line', labelHi: 'छोटी लाइन', value: 'goa · 4 days · 2026' },
   ],
   layouts: LAYOUTS,
-  gridArea: { x: 10, y: 100, w: 340, h: 512 },
+  // Title and small line sit below the app's top buttons; the photos run on to the bottom edge.
+  gridArea: { x: 10, y: 168, w: 340, h: 448 },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'accent' },
   draw({ ctx, t, photos, text, accent, grid }) {
     if (!grid) return;
@@ -57,21 +58,22 @@ export const mosaicTpl: Template = {
 
     // Heavy title that slides up out of a mask
     const tp = hprog(prog(t, 0.05, 0.8));
+    const title = (text.title || '').toUpperCase();
+    ctx.font = f(400, 40, ANTON);
+    const size = fitFont(ctx, (s) => f(400, s, ANTON), title, 336, isDevanagari(title) ? 36 : 42, 10);
+    const base = SAFE_TOP + reachUp(size, title);
     ctx.save();
     ctx.beginPath();
     // Hindi marks reach higher and lower than Latin capitals.
-    if (isDevanagari(text.title || '')) ctx.rect(0, 2, 360, 80);
-    else ctx.rect(0, 20, 360, 56);
+    ctx.rect(0, base - reachUp(size, title) - 6, 360, reachUp(size, title) + reachDown(size, title) + 10);
     ctx.clip();
     ctx.fillStyle = ink;
-    const title = (text.title || '').toUpperCase();
-    fitFont(ctx, (s) => f(400, s, ANTON), title, 336, 52, 10);
-    paintText(ctx, title, 12, 66 + (1 - tp) * 60, { t, start: 0.05, photo: grid.style.bg === 'blur', shade: 0.3 });
+    paintText(ctx, title, 12, base + (1 - tp) * 60, { t, start: 0.05, photo: grid.style.bg === 'blur', shade: 0.3 });
     ctx.restore();
     ctx.globalAlpha = prog(t, 0.4, 0.6);
     ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : sub;
     ctx.font = f(700, 8.5, MONO);
-    spaced(ctx, ellipsize(ctx, (text.tag || '').toUpperCase(), 330, 1.8), 13, 88, 1.8);
+    spaced(ctx, ellipsize(ctx, (text.tag || '').toUpperCase(), 330, 1.8), 13, base + reachDown(size, title) + 14, 1.8);
     ctx.globalAlpha = 1;
 
     // Tiles slide in from alternating sides; the big one fades in under them
