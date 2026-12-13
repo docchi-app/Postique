@@ -1,6 +1,6 @@
-import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
-import { hprog, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { ellipsize, fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
+import { hprog, isDevanagari, measure, paintText, reachUp } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 
 export const dayInLifeTpl: Template = {
@@ -33,17 +33,23 @@ export const dayInLifeTpl: Template = {
     const tp = prog(t, 0, 0.7);
     ctx.globalAlpha = hprog(tp);
     ctx.fillStyle = '#1A1A1A';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 320, 42, 18);
-    paintText(ctx, text.title || '', 20, 62, { t, start: 0 });
+    // The date sits on the title's baseline at the right, so the title takes the room that is left.
+    ctx.font = f(700, 9, MONO);
+    const date = ellipsize(ctx, (text.date || '').toUpperCase(), 130, 1.5);
+    const dateW = date ? measure(ctx, date) + date.length * 1.5 + 12 : 0;
+    const title = text.title || '';
+    const size = fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320 - dateW, isDevanagari(title) ? 36 : 42, 14);
+    const base = SAFE_TOP + 2 + reachUp(size, title);
+    paintText(ctx, title, 20, base, { t, start: 0 });
     ctx.globalAlpha = tp;
     ctx.fillStyle = accent;
     ctx.font = f(700, 9, MONO);
-    spaced(ctx, (text.date || '').toUpperCase(), 20, 84, 1.5);
+    spaced(ctx, date, 340, base, 1.5, 'right');
     ctx.globalAlpha = 1;
 
-    // The timeline draws itself down the page.
-    const top = 118;
-    const step = 100;
+    // The timeline draws itself down the page. The last moment ends above the app's reply bar.
+    const top = 162;
+    const step = 75;
     const lp = prog(t, 0.3, 3.2, (x) => x);
     ctx.fillStyle = 'rgba(26,26,26,0.15)';
     ctx.fillRect(39, top, 2, step * 4 + 10);
@@ -69,7 +75,7 @@ export const dayInLifeTpl: Template = {
       ctx.fillText(text['t' + (i + 1)] || '', 58, y + 14);
       fitFont(ctx, (s) => f(600, s, SANS), text['l' + (i + 1)] || '', 140, 14, 9);
       ctx.fillText(text['l' + (i + 1)] || '', 58, y + 36);
-      photoIn(ctx, photos[i], () => rrect(ctx, 214, y - 6, 126, 86, 10), 214, y - 6, 126, 86, 1.05);
+      photoIn(ctx, photos[i], () => rrect(ctx, 212, y - 6, 128, 66, 10), 212, y - 6, 128, 66, 1.05);
       ctx.restore();
     }
     grain(ctx, 0.06);

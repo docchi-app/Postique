@@ -31,9 +31,10 @@ export const boothTpl: Template = {
 
     // The strip, with four shots taken one after another
     ctx.save();
-    ctx.translate(234, 326);
+    // The date at the strip's foot stays above the app's reply bar, so the strip sits a little higher.
+    ctx.translate(234, 262);
     ctx.rotate(0.05);
-    ctx.scale(0.92, 0.92);
+    ctx.scale(0.86, 0.86);
     ctx.shadowColor = 'rgba(0,0,0,0.25)';
     ctx.shadowBlur = 24;
     ctx.shadowOffsetY = 10;
@@ -67,7 +68,7 @@ export const boothTpl: Template = {
     const lp = hprog(prog(t, 2.6, 0.8));
     ctx.save();
     ctx.globalAlpha = lp;
-    ctx.translate(16, 132);
+    ctx.translate(16, 198);
     ctx.rotate(-0.2);
     ctx.fillStyle = ink;
     fitFont(ctx, (s) => f(700, s, HAND), text.line || '', 124, 44, 18);
