@@ -158,6 +158,21 @@ function chooseLook(ctx: CanvasRenderingContext2D, o: PaintOpts, x0: number, y0:
   if (!o.keep && st.colour !== 'auto') {
     fill = st.colour === 'white' ? '#FFFFFF' : st.colour === 'black' ? INK : st.accent;
     L = st.colour === 'white' ? 1 : st.colour === 'black' ? lumaOfInk : colourLuma(st.accent);
+    // The colour stays the person's choice, but if it would vanish into the photo it gets the same
+    // soft shadow or halo Auto uses.
+    if (o.photo && L >= 0) {
+      lumaBehind(m, x0, y0, x1, y1);
+      if (behind.found) {
+        const k = Math.pow(1 - (o.shade ?? 0), 2.2);
+        const bg = behind.mean * k;
+        const sd = behind.sd * k;
+        const worst = L >= bg ? Math.min(1, bg + 0.6 * sd) : Math.max(0, bg - 0.6 * sd);
+        if (contrast(L, worst) < 2) {
+          look.scrim = true;
+          look.scrimLight = L <= 0.4;
+        }
+      }
+    }
   } else if (!o.keep && o.photo && L >= 0) {
     lumaBehind(m, x0, y0, x1, y1);
     if (behind.found) {
@@ -208,7 +223,7 @@ function glyphs(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, 
     ctx.fillText(s, x, y);
   } else if (effect === 'shadow') {
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowColor = look.scrim && look.scrimLight ? 'rgba(255,255,255,0.75)' : 'rgba(0,0,0,0.6)';
     ctx.shadowBlur = size * 0.12 * k;
     ctx.shadowOffsetX = size * 0.035 * k;
     ctx.shadowOffsetY = size * 0.07 * k;
@@ -300,6 +315,10 @@ function prepare(ctx: CanvasRenderingContext2D, o: PaintOpts, left: number, y: n
       look.fill = st.accent;
     } else look.fill = darkText ? INK : '#FFFFFF';
     look.scrim = false;
+    // A picked colour that would vanish into the accent box gets a neutral box instead.
+    const fl = typeof look.fill === 'string' ? colourLuma(look.fill) : -1;
+    const bl = colourLuma(S.boxFill);
+    if (fl >= 0 && bl >= 0 && contrast(fl, bl) < 2) S.boxFill = fl > 0.4 ? INK : '#FFFFFF';
   }
 }
 
