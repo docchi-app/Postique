@@ -12,6 +12,39 @@ export type Img = {
   ph?: boolean;
   /** A sample picture. Saving redraws it at a higher resolution. */
   scene?: SceneName;
+  /**
+   * What we know about a photo the person picked: its original size, where its faces are and how sharp it
+   * is. One object shared by every copy of the picture (filtered, resized, re-read for saving), so faces
+   * found a moment after the photo appears reach every copy at once.
+   */
+  info?: PhotoInfo;
+  /** The person's choice of crop for this photo. Missing or `auto` lets the faces decide. */
+  bias?: CropBias;
+};
+
+/** Up and down position of the crop when a photo is taller than its spot. */
+export type CropBias = 'auto' | 'top' | 'centre' | 'bottom';
+
+/** A face box in 0..1 of the picture. */
+export type Face = { x: number; y: number; w: number; h: number; score?: number };
+
+export type PhotoInfo = {
+  /** Size of the original file in pixels (the `Img` itself may be a smaller copy). */
+  ow: number;
+  oh: number;
+  /** `pending` until the face search is over. */
+  state: 'pending' | 'done';
+  /** What `focus` came from: a face finder, the busiest part of the picture, or nothing found. */
+  kind: 'none' | 'face' | 'saliency';
+  faces: Face[];
+  /** The point to keep in frame (0..1 of the picture). */
+  focus: { x: number; y: number } | null;
+  /** Variance of the Laplacian on a fixed-size grey copy; higher is sharper. */
+  sharp?: number;
+  /** How much stronger JPEG 8×8 block edges are than the rest (1 = none). */
+  blocky?: number;
+  /** Crop easing, kept by the preview. */
+  ease?: { cfg: unknown; from: unknown; t0: number };
 };
 
 export type Field = {

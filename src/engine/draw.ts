@@ -1,6 +1,8 @@
 import type { Img } from './types';
 import { fitted } from './resize';
 import { noteCover } from './luma';
+import { cropFor } from './crop';
+import { noteSize, probe } from './probe';
 import { drawPlaceholder } from './placeholder';
 import { graphemes, isDevanagari, lineScale, words } from './text';
 import { packActive } from './typestyle';
@@ -65,10 +67,16 @@ export function cover(
   const dh = img.h * s;
   // Pixels the photo really covers on this canvas, rotation and zoom included.
   const m = ctx.getTransform();
+  if (probe.on) {
+    noteSize(img, m, dw);
+    return;
+  }
   const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
   const pic = fitted(img, Math.max(dw, dh) * scale);
-  const dx = x + (w - dw) / 2;
-  const dy = y + (h - dh) * fy;
+  // Where the visible window sits on the photo: the template's own spot, moved only to keep faces in frame.
+  const c = cropFor(img, dw, dh, w, h, fy);
+  const dx = x + (w - dw) * c.fx;
+  const dy = y + (h - dh) * c.fy;
   noteCover(img, m, dx, dy, dw, dh, x, y, w, h);
   ctx.drawImage(pic.el, dx, dy, dw, dh);
 }

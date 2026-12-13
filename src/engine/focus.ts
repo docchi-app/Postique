@@ -1,0 +1,195 @@
+import { resize } from './resize';
+import type { Face, Img, PhotoInfo } from './types';
+
+/*
+ * Where are the faces in a photo? Looked up once, when the photo is added, on a small copy:
+ *  1. the browser's own FaceDetector (Shape Detection API), where it exists;
+ *  2. otherwise a small on-device face finder (MediaPipe BlazeFace) in a Web Worker, fetched only when
+ *     the first photo is added. Its files live in public/vendor/mediapipe (see README.txt there);
+ *  3. otherwise the busiest part of the picture, which only nudges the crop (see crop.ts).
+ * The photo shows at once; the result lands on `img.info` a moment later and the crop eases to it.
+ */
+
+/** Long edge of the copy the detectors look at. */
+const SIDE = 1024;
+/** How long to wait for the worker before giving up on it. The first run also fetches the runtime. */
+const WORKER_MS = 20_000;
+
+type Native = { detect: (src: CanvasImageSource) => Promise<{ boundingBox: DOMRectReadOnly }[]> };
+let native: Native | null | undefined;
+
+function nativeDetector(): Native | null {
+  if (native !== undefined) return native;
+  try {
+    const C = (window as unknown as { FaceDetector?: new (o: object) => Native }).FaceDetector;
+    native = C ? new C({ fastMode: true, maxDetectedFaces: 12 }) : null;
+  } catch {
+    native = null;
+  }
+  return native;
+}
+
+let worker: Worker | null = null;
+let workerFailed = false;
+let nextId = 1;
+const waiting = new Map<number, (r: Face[] | null) => void>();
+
+function startWorker(): Worker | null {
+  if (workerFailed) return null;
+  if (worker) return worker;
+  try {
+    const w = new Worker(new URL('vendor/mediapipe/face-worker.js', document.baseURI));
+    w.onmessage = (e: MessageEvent<{ id: number; faces?: Face[]; error?: string }>) => {
+      const done = waiting.get(e.data.id);
+      waiting.delete(e.data.id);
+      done?.(e.data.faces ?? null);
+    };
+    w.onerror = () => {
+      // The files could not be loaded (offline, blocked): every waiting photo falls back.
+      workerFailed = true;
+      worker = null;
+      for (const done of waiting.values()) done(null);
+      waiting.clear();
+    };
+    worker = w;
+  } catch {
+    workerFailed = true;
+  }
+  return worker;
+}
+
+async function viaWorker(small: Img): Promise<Face[] | null> {
+  const w = startWorker();
+  if (!w) return null;
+  let bmp: ImageBitmap;
+  try {
+    bmp = await createImageBitmap(small.el as ImageBitmapSource);
+  } catch {
+    return null;
+  }
+  const id = nextId++;
+  return new Promise<Face[] | null>((res) => {
+    const timer = window.setTimeout(() => {
+      waiting.delete(id);
+      res(null);
+    }, WORKER_MS);
+    waiting.set(id, (r) => {
+      clearTimeout(timer);
+      res(r);
+    });
+    w.postMessage({ id, bitmap: bmp }, [bmp]);
+  });
+}
+
+async function viaNative(small: Img): Promise<Face[] | null> {
+  const d = nativeDetector();
+  if (!d) return null;
+  try {
+    const r = await d.detect(small.el);
+    return r.map((f) => ({ x: f.boundingBox.x / small.w, y: f.boundingBox.y / small.h, w: f.boundingBox.width / small.w, h: f.boundingBox.height / small.h }));
+  } catch {
+    native = null;
+    return null;
+  }
+}
+
+const GRID_W = 16;
+
+/**
+ * The busiest part of the picture: where edges are densest, averaged over a coarse grid, with the
+ * middle favoured a little. Returns null when nothing stands out, so a flat or evenly busy picture is
+ * left alone.
+ */
+export function saliencyFocus(small: Img): { x: number; y: number } | null {
+  try {
+    const s = resize(small.el, small.w, small.h, 96);
+    const c = document.createElement('canvas');
+    c.width = s.w;
+    c.height = s.h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (!g) return null;
+    g.drawImage(s.el, 0, 0);
+    const d = g.getImageData(0, 0, s.w, s.h).data;
+    c.width = 0;
+    if (s.el !== small.el && s.el instanceof HTMLCanvasElement) s.el.width = 0;
+    const w = s.w;
+    const h = s.h;
+    const lum = (i: number) => 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+    const gw = GRID_W;
+    const gh = Math.max(2, Math.round((GRID_W * h) / w));
+    const cell = new Float64Array(gw * gh);
+    for (let y = 1; y < h - 1; y++)
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        const e = Math.abs(lum(i + 1) - lum(i - 1)) + Math.abs(lum(i + w) - lum(i - w));
+        cell[Math.min(gh - 1, Math.floor((y * gh) / h)) * gw + Math.min(gw - 1, Math.floor((x * gw) / w))] += e;
+      }
+    let mean = 0;
+    for (const v of cell) mean += v;
+    mean /= cell.length;
+    if (mean < 1) return null;
+    let best = -1;
+    let at = 0;
+    for (let j = 0; j < gh; j++)
+      for (let i = 0; i < gw; i++) {
+        const dx = (i + 0.5) / gw - 0.5;
+        const dy = (j + 0.5) / gh - 0.5;
+        const v = cell[j * gw + i] * (1 - 0.35 * Math.hypot(dx, dy));
+        if (v > best) {
+          best = v;
+          at = j * gw + i;
+        }
+      }
+    // Only a clear peak counts.
+    if (best < mean * 2.2) return null;
+    return { x: ((at % gw) + 0.5) / gw, y: (Math.floor(at / gw) + 0.5) / gh };
+  } catch {
+    return null;
+  }
+}
+
+/** The point the faces are centred on, bigger faces counting more. */
+function centre(faces: Face[]) {
+  let sx = 0;
+  let sy = 0;
+  let sw = 0;
+  for (const f of faces) {
+    const a = f.w * f.h;
+    sx += (f.x + f.w / 2) * a;
+    sy += (f.y + f.h / 2) * a;
+    sw += a;
+  }
+  return sw > 0 ? { x: sx / sw, y: sy / sw } : null;
+}
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+/** Finds faces (or the busiest spot) and writes the result onto `info`. Never throws. */
+export async function analyse(info: PhotoInfo, img: Img): Promise<void> {
+  let small: Img | null = null;
+  try {
+    small = resize(img.el, img.w, img.h, SIDE);
+    let faces = await viaNative(small);
+    if (faces === null) faces = await viaWorker(small);
+    if (faces) {
+      const clean = faces
+        .map((f) => ({ ...f, x: clamp01(f.x), y: clamp01(f.y), w: Math.min(f.w, 1), h: Math.min(f.h, 1) }))
+        .filter((f) => f.w > 0.01 && f.h > 0.01);
+      info.faces = clean;
+      info.focus = centre(clean);
+      info.kind = clean.length ? 'face' : 'none';
+    } else {
+      // No face finder worked here: use the busiest part of the picture instead.
+      info.faces = [];
+      info.focus = saliencyFocus(small);
+      info.kind = info.focus ? 'saliency' : 'none';
+    }
+  } catch {
+    info.faces = [];
+    info.focus = null;
+    info.kind = 'none';
+  } finally {
+    if (small && small.el !== img.el && small.el instanceof HTMLCanvasElement) small.el.width = 0;
+    info.state = 'done';
+  }
+}

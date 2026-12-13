@@ -176,6 +176,23 @@ export function hitSlot(px: number, py: number) {
   }
 }
 
+/**
+ * Where photo slot `slot` was drawn last frame: the top-right corner of its visible box, in device pixels
+ * of the canvas (rotation and zoom included). Returns false when that slot was not drawn.
+ */
+export function slotCorner(slot: number, out: { x: number; y: number }) {
+  for (let i = count - 1; i >= 0; i--) {
+    const r = recs[i];
+    if (r.slot !== slot || !r.img || r.img.ph) continue;
+    const qx = r.bx + r.bw;
+    const qy = r.by;
+    out.x = r.a * qx + r.c * qy + r.e;
+    out.y = r.b * qx + r.d * qy + r.f;
+    return true;
+  }
+  return false;
+}
+
 /** Brightness (0..1) of the topmost picture under a thin box, or -1 when no picture is there. Used to pick a seam line colour. */
 export function lumaAt(m: DOMMatrix, x0: number, y0: number, x1: number, y1: number) {
   lumaBehind(m, x0, y0, x1, y1);

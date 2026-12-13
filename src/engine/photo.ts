@@ -1,5 +1,7 @@
-import type { Img } from './types';
+import type { Img, PhotoInfo } from './types';
 import { resize } from './resize';
+import { analyse } from './focus';
+import { measure } from './quality';
 
 export { resize };
 
@@ -48,8 +50,14 @@ async function decode(file: File): Promise<{ el: CanvasImageSource; w: number; h
 export async function loadFile(file: File, side = PREVIEW_SIDE): Promise<Img> {
   const full = await decode(file);
   const img = resize(full.el, full.w, full.h, side);
+  // What we learn about the photo: its real size, how sharp it is, where its faces are. The sharpness
+  // and block score need the full-size picture, so they are read now; faces are looked for afterwards.
+  const info: PhotoInfo = { ow: full.w, oh: full.h, state: 'pending', kind: 'none', faces: [], focus: null };
+  measure(info, img, full.el, full.w, full.h, file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name));
   if (img.el !== full.el && full.el instanceof ImageBitmap) full.el.close();
-  return { ...img, src: file };
+  const out: Img = { ...img, src: file, info };
+  void analyse(info, out);
+  return out;
 }
 
 /** The best version of a photo for saving, at most `maxSide` on its long edge. */
@@ -59,7 +67,8 @@ export async function forExport(img: Img, maxSide: number, redrawScene: (s: NonN
     const out = resize(full.el, full.w, full.h, maxSide);
     // Free the full decode straight away: phones have a tight limit on image memory.
     if (out.el !== full.el && full.el instanceof ImageBitmap) full.el.close();
-    return { ...out, src: img.src };
+    // The faces and the person's crop pick come along, so the saved file is cropped like the preview.
+    return { ...out, src: img.src, info: img.info, bias: img.bias };
   }
   if (img.scene) {
     // Sample pictures are drawn in code, so they can be redrawn as large as needed.
@@ -168,7 +177,7 @@ export function applyFilter(img: Img, id: FilterId, strength: number): Img {
     d[i + 2] = m[10] * r + m[11] * gg + m[12] * b + m[14];
   }
   g.putImageData(data, 0, 0);
-  return { el: c, w: c.width, h: c.height, src: img.src, scene: img.scene };
+  return { el: c, w: c.width, h: c.height, src: img.src, scene: img.scene, info: img.info, bias: img.bias };
 }
 
 /** A small square version, for filter thumbnails. */

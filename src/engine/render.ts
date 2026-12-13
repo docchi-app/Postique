@@ -2,6 +2,7 @@ import { watermark } from './draw';
 import { resetCovers } from './luma';
 import { setPlaceholderDpr } from './placeholder';
 import { drawStrip, type StripChrome } from './strip';
+import { clearMarks, drawMarks } from './marks';
 import { enterStyle, restoreStyle, type TypeSel } from './typestyle';
 import { layoutOf, resolveGrid, type GridStyle, type ResolvedGrid } from './layout';
 import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, TILE_H, TILE_W, type Img, type Template } from './types';
@@ -20,6 +21,8 @@ export type RenderInput = {
   type?: TypeSel;
   /** Carousel strip view: seam lines, slide numbers and dimming. For the preview only, never saved. */
   strip?: StripChrome;
+  /** Photo slots to mark with an amber "may look soft" dot. For the preview only, never saved. */
+  marks?: number[];
 };
 
 /** Part of the design to show, in design units. Used to show one carousel slide or puzzle tile. */
@@ -80,6 +83,10 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   if (input.guides && isPuzzle(input.template)) tileGuides(ctx, input.template, w, h);
   if (input.watermark) watermark(ctx, isLight(input.template, input.accent, input.grid), w, h);
   if (input.strip) drawStrip(ctx, input.strip);
+  if (canvas.clientWidth) {
+    if (input.marks?.length) drawMarks(ctx, input.marks, canvas.width / canvas.clientWidth);
+    else clearMarks();
+  }
 }
 
 /** Faint lines where the puzzle is cut into posts. Light and dark together, so they show on any photo. */
