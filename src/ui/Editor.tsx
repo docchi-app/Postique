@@ -1,8 +1,9 @@
-import { useDeferredValue, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { applyFilter, FILTERS, loadFile, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
 import { PROFILE_SIZE } from '../engine/profile';
 import { scene } from '../engine/scenes';
+import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
 import { designSize, isCarousel, isPuzzle, type Img, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
@@ -21,6 +22,8 @@ export type Draft = {
   watermark: boolean;
   /** Templates with layouts: the layout and style. While `auto` is true the layout follows the photos. */
   grid?: GridStyle & { auto: boolean };
+  /** Type style, text effect, text colour and text animation. */
+  type: TypeSel;
 };
 
 export function newDraft(tpl: Template): Draft {
@@ -33,7 +36,13 @@ export function newDraft(tpl: Template): Draft {
     accent: tpl.accents[0],
     watermark: true,
     grid: defaultGrid(tpl),
+    type: { ...DEFAULT_TYPE, pack: tpl.typeDefault ?? 'original' },
   };
+}
+
+/** A draft saved before type styles existed has no `type`; this fills it in. */
+export function withType(d: Omit<Draft, 'type'> & { type?: Partial<TypeSel> | null }): Draft {
+  return { ...d, type: normalizeType(d.type) };
 }
 
 /** How many photo slots the current layout shows. */
@@ -92,6 +101,37 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
   const tabs: Tab[] = d.tpl.layouts ? ['photos', 'layout', 'filter', 'text', 'colour'] : ['photos', 'filter', 'text', 'colour'];
   const shown = visibleSlots(d);
   const [profile, setProfile] = useState(false);
+
+  // Type styles load on demand. The pack is applied to the draft once its fonts are in, so the
+  // preview never flashes a fallback face; the chip shows a small spinner meanwhile.
+  const [loadingPack, setLoadingPack] = useState<PackId | null>(null);
+  const [packError, setPackError] = useState(false);
+  const wanted = useRef<PackId>(d.type.pack);
+  useEffect(() => {
+    // A template that suggests a style opens with its fonts already on the way.
+    if (!packLoaded(d.type.pack)) void loadPack(d.type.pack);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (tab === 'text') void loadChipFonts();
+  }, [tab]);
+  const setType = (patch: Partial<TypeSel>) => set((x) => ({ ...x, type: { ...x.type, ...patch } }));
+  async function pickPack(id: PackId) {
+    haptic();
+    setPackError(false);
+    wanted.current = id;
+    if (packLoaded(id)) {
+      setLoadingPack(null);
+      setType({ pack: id });
+      return;
+    }
+    setLoadingPack(id);
+    const ok = await loadPack(id);
+    // The person may have tapped another style while this one was loading.
+    if (wanted.current !== id) return;
+    setLoadingPack(null);
+    if (ok) setType({ pack: id });
+    else setPackError(true);
+  }
 
   // Smaller copies for the live preview keep filtering fast on phones.
   const base = useMemo(() => slotImages(d).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, PREVIEW_SIDE) })), [d.raw, d.tpl]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -254,7 +294,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
               className="preview-canvas"
               vtName={`card-${d.tpl.id}`}
               maxDpr={3}
-              replayKey={d.tpl.id}
+              replayKey={d.tpl.id + ':' + d.type.motion}
               fadeKey={fadeKey}
               slide={slide}
               profile={profile}
@@ -266,6 +306,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
                 watermark: d.watermark,
                 grid: d.grid,
                 guides: puzzle && !profile,
+                type: d.type,
               }}
             />
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
@@ -513,6 +554,78 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
                     {s.reset}
                   </button>
                 </p>
+
+                <div className="tblock">
+                  <div className="tlabel">{s.typeStyle}</div>
+                  <div className="tstyles" role="group" aria-label={s.typeStyle}>
+                    {PACKS.map((p, i) => {
+                      const on = d.type.pack === p.id;
+                      const busy = loadingPack === p.id;
+                      const glyph: CSSProperties =
+                        p.id === 'original'
+                          ? { fontFamily: 'Anton, "Anek Devanagari", sans-serif', fontWeight: 400 }
+                          : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
+                      return (
+                        <button
+                          key={p.id}
+                          className={'tchip' + (on ? ' on' : '') + (busy ? ' loading' : '')}
+                          style={{ '--i': i } as CSSProperties}
+                          aria-pressed={on}
+                          aria-busy={busy}
+                          title={busy ? s.fontLoading : undefined}
+                          onClick={() => void pickPack(p.id)}
+                        >
+                          <span className="tc-aa" style={glyph}>
+                            {chipText}
+                          </span>
+                          <span className="tc-name">{lang === 'hi' ? p.nameHi : p.name}</span>
+                          {busy && <span className="tc-spin" aria-hidden />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {packError && <p className="warn">{s.fontOffline}</p>}
+                </div>
+
+                <Seg<Effect>
+                  className="stack"
+                  label={s.effect}
+                  value={d.type.effect}
+                  options={EFFECTS.map((id) => ({ id, label: effectLabel(s, id) }))}
+                  onChange={(v) => {
+                    haptic();
+                    setType({ effect: v });
+                  }}
+                />
+                <Seg<TextColour>
+                  className="stack"
+                  label={s.textColour}
+                  value={d.type.colour}
+                  options={COLOURS.map((id) => ({ id, label: colourLabel(s, id) }))}
+                  onChange={(v) => {
+                    haptic();
+                    setType({ colour: v });
+                  }}
+                />
+                <div className="tblock">
+                  <div className="tlabel">{s.animation}</div>
+                  <div className="tmotions" role="group" aria-label={s.animation}>
+                    {MOTIONS.map((m) => (
+                      <button
+                        key={m}
+                        className={'chip' + (d.type.motion === m ? ' on' : '')}
+                        aria-pressed={d.type.motion === m}
+                        onClick={() => {
+                          haptic();
+                          setType({ motion: m });
+                        }}
+                      >
+                        {motionLabel(s, m)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <p className="hint">{s.typeHint}</p>
               </div>
             )}
 
@@ -565,6 +678,11 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
     </div>
   );
 }
+
+const effectLabel = (s: Strings, e: Effect) => ({ none: s.none_, outline: s.fxOutline, shadow: s.fxShadow, glow: s.fxGlow, label: s.fxLabel })[e];
+const colourLabel = (s: Strings, c: TextColour) => ({ auto: s.tcAuto, white: s.tcWhite, black: s.tcBlack, accent: s.tcAccent })[c];
+const motionLabel = (s: Strings, m: Motion) =>
+  ({ original: s.mOriginal, typewriter: s.mTypewriter, rise: s.mRise, pop: s.mPop, fade: s.mFade, slide: s.mSlide })[m];
 
 /** A small segmented control with a sliding pill, like the tabs. */
 function Seg<T extends string>({

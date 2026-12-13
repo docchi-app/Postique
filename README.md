@@ -17,6 +17,44 @@ template is a finished design.
   9 tiles in 3:4 (1080×1440, saved at 2160×2880). **Profile view** previews them as a
   profile page. Post the tiles in order, post 1 first: the last post lands top-left.
 
+## Text styles (Hindi and English)
+
+The **Text** tab has a few taps that make words look designed in both scripts. Nothing is free-form:
+every choice is one of a small set.
+
+- **Type style.** Eight styles on top of *Original* (today's fonts, unchanged). Each one pairs a Latin
+  face with a matching Devanagari face, so English, Hindi and Hinglish all look right:
+
+  | Style | Latin | Devanagari |
+  | --- | --- | --- |
+  | Poster | Anton | Khand |
+  | Editorial | Instrument Serif | Tiro Devanagari Hindi |
+  | Handwritten | Caveat | Kalam |
+  | Rounded | Baloo 2 | Baloo 2 |
+  | Classic | Playfair Display (italic) | Yatra One |
+  | Clean | Inter Tight | Mukta |
+  | Tech | Unbounded | Rajdhani |
+  | Typewriter | Space Mono | Martel |
+
+  Small tags and labels keep Space Mono for Latin and take the style's Devanagari face for Hindi.
+  A style's fonts are fetched from Google Fonts only when it is picked (a spinner shows on its chip),
+  and saving waits for them. All of these are free under the SIL Open Font Licence
+  (Anton, Khand, Instrument Serif, Tiro Devanagari Hindi, Caveat, Kalam, Baloo 2, Playfair Display, Yatra One,
+  Inter Tight, Mukta, Unbounded, Rajdhani, Space Mono, Martel). Offline, a style that was not loaded
+  yet cannot be picked and the template keeps its own fonts.
+- **Effect:** None (the template's look), Outline, Shadow, Glow, or Label (a rounded box in the accent colour).
+- **Text colour:** Auto, White, Black or Accent. Auto keeps the template's colour, and switches to white or
+  near-black (with a soft shadow if the picture is busy) only when the text would be hard to read on your
+  photo. It reads a small brightness grid of each photo, never the live canvas.
+- **Animation (video):** Original (the template's own intro), Typewriter, Rise, Pop, Fade, Slide. Pictures
+  always show the finished text.
+- Hindi is never pulled apart: letters that join stay together in letter-spacing, per-letter animations
+  (those animate whole words in Hindi) and typewriter (by letter cluster). Hindi lines get 1.25× line height.
+
+How it works: templates ask `f(weight, size, ROLE)` for fonts and the current type style decides which face
+answers for that role. Headlines are drawn with `paintText()` in `src/engine/text.ts`, which applies colour,
+effect and animation in design units, so they scale to every export size.
+
 ## Run it
 
 You need Node.js 20 or newer (https://nodejs.org).
@@ -137,6 +175,9 @@ and the other apps directly.
 | --- | --- |
 | `src/templates/*.ts` | One file per template. Each draws one frame at time `t` on a 360×640 grid (stories) or 360 × slides by 450 (carousels). |
 | `src/engine/layout.ts` | Grid layouts: cells, spacing and corners, background, picking a layout for the photos, and the glide between layouts. |
+| `src/engine/typestyle.ts` | Type styles: which font answers for each role, loading a style's fonts on demand. |
+| `src/engine/text.ts` | Hindi-safe text helpers, and `paintText()`: headline colour, effect and animation. |
+| `src/engine/luma.ts` | The brightness grid behind Auto text colour. |
 | `src/engine/profile.ts` | The profile-page preview of a puzzle. |
 | `src/engine/photo.ts` | Loads photos (upright, even from phones) and applies filters. |
 | `src/engine/scenes.ts` | The sample pictures, drawn in code. |

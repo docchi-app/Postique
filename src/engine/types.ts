@@ -1,4 +1,5 @@
 import type { GridStyle, Layout, ResolvedGrid } from './layout';
+import type { PackId } from './typestyle';
 
 /** A picture ready to draw: a photo the user picked, a sample scene, or a filtered copy. */
 export type Img = {
@@ -71,6 +72,8 @@ export type Template = {
   gridDefault?: Partial<Omit<GridStyle, 'layout'>>;
   /** Where the layout's cells go, in design units. Missing means the whole frame. */
   gridArea?: { x: number; y: number; w: number; h: number };
+  /** Type style a new draft starts with. Missing means Original. */
+  typeDefault?: PackId;
   /** Draws one frame in design units: 360×640 for a story, (360 × pages)×450 for a carousel. */
   draw: (a: DrawArgs) => void;
 };

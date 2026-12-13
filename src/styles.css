@@ -1417,3 +1417,130 @@ html[lang='hi'] .seg button {
   bottom: 10px;
   right: 10px;
 }
+
+/* Text tab: type styles, effect, colour and animation */
+.tblock {
+  margin-top: 16px;
+}
+.tlabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.tstyles {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 3px 3px 6px;
+  margin: 0 -3px;
+  scrollbar-width: none;
+}
+.tstyles::-webkit-scrollbar {
+  display: none;
+}
+.tchip {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  animation: rise var(--med) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+  transition:
+    transform var(--med) var(--spring),
+    background-color var(--fast) ease,
+    border-color var(--fast) ease,
+    color var(--fast) ease,
+    box-shadow var(--med) var(--ease-out);
+}
+.tchip:active {
+  transform: scale(0.95);
+  transition-duration: 90ms;
+}
+.tc-aa {
+  font-size: 22px;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--text);
+}
+.tc-name {
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+html[lang='hi'] .tc-name {
+  letter-spacing: 0;
+}
+.tchip.on {
+  background: var(--raised);
+  border-color: transparent;
+  color: var(--text);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent);
+}
+.tchip.loading .tc-aa {
+  opacity: 0.45;
+}
+.tc-spin {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  animation: tc-turn 0.7s linear infinite;
+}
+@keyframes tc-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.tmotions {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  scrollbar-width: none;
+}
+.tmotions::-webkit-scrollbar {
+  display: none;
+}
+.seg-row.stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+.seg-row.stack .seg {
+  max-width: none;
+}
+.seg-row.stack .seg-label {
+  min-width: 0;
+}
+.seg-row.stack .seg button {
+  padding: 0 2px;
+  white-space: nowrap;
+}
+html[lang='hi'] .seg-row.stack .seg button {
+  font-size: 12.5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-spin {
+    animation-duration: 2s;
+  }
+}
+.seg-row.stack .seg {
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { downloadAll, exportImages, exportVideo, shareOrDownload, videoFormat, type Exported } from '../engine/export';
 import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
 import { drawScene } from '../engine/scenes';
+import { ensurePack } from '../engine/typestyle';
 import type { Img } from '../engine/types';
 import { isCarousel, isPuzzle } from '../engine/types';
 import { layoutOf } from '../engine/layout';
@@ -51,7 +52,9 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
         photos.push(done);
         if (kind === 'image') setTarget(0.3 * ((k + 1) / slots.length));
       }
-      const input = { template: d.tpl, photos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid };
+      // The chosen type style's fonts must be in before anything is drawn for the file.
+      await ensurePack(d.type.pack);
+      const input = { template: d.tpl, photos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type };
       let res: Exported[];
       if (kind === 'video') {
         res = [await exportVideo(input, setTarget)];
