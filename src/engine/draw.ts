@@ -1,4 +1,5 @@
 import type { Img } from './types';
+import { fitted } from './resize';
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const easeOut = (x: number) => 1 - Math.pow(1 - clamp(x), 3);
@@ -52,7 +53,11 @@ export function cover(
   const s = Math.max(w / img.w, h / img.h) * zoom;
   const dw = img.w * s;
   const dh = img.h * s;
-  ctx.drawImage(img.el, x + (w - dw) / 2, y + (h - dh) * fy, dw, dh);
+  // Pixels the photo really covers on this canvas, rotation and zoom included.
+  const m = ctx.getTransform();
+  const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
+  const pic = fitted(img, Math.max(dw, dh) * scale);
+  ctx.drawImage(pic.el, x + (w - dw) / 2, y + (h - dh) * fy, dw, dh);
 }
 
 /** Draws a picture clipped to a path. */

@@ -1,4 +1,7 @@
 import type { Img } from './types';
+import { resize } from './resize';
+
+export { resize };
 
 /**
  * Photo quality rules:
@@ -20,41 +23,6 @@ export const VIDEO_SIDE = 2560;
  */
 export function exportSide(base: number, slots: number) {
   return Math.round(Math.min(base, Math.max(2048, base * Math.sqrt(2 / Math.max(1, slots)))));
-}
-
-/**
- * Shrinks a picture in halving steps, each with high-quality smoothing.
- * One big jump (say 4000 → 1000 px) skips pixels and looks jagged; steps don't.
- */
-export function resize(src: CanvasImageSource, w: number, h: number, maxSide: number): Img {
-  const target = Math.min(1, maxSide / Math.max(w, h));
-  if (target === 1) return { el: src, w, h };
-  let cur: CanvasImageSource = src;
-  let cw = w;
-  let ch = h;
-  const tw = Math.round(w * target);
-  const th = Math.round(h * target);
-  while (cw / 2 >= tw) {
-    const c = document.createElement('canvas');
-    c.width = Math.round(cw / 2);
-    c.height = Math.round(ch / 2);
-    const g = c.getContext('2d')!;
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(cur, 0, 0, c.width, c.height);
-    cur = c;
-    cw = c.width;
-    ch = c.height;
-  }
-  if (cw !== tw || ch !== th) {
-    const c = document.createElement('canvas');
-    c.width = tw;
-    c.height = th;
-    const g = c.getContext('2d')!;
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(cur, 0, 0, tw, th);
-    cur = c;
-  }
-  return { el: cur, w: tw, h: th };
 }
 
 /** Decodes a file at full size, upright (uses the phone's EXIF rotation). */
