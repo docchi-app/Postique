@@ -184,8 +184,9 @@ export function grain(ctx: CanvasRenderingContext2D, alpha: number, w = 360, h =
     g.putImageData(d, 0, 0);
   }
   ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.globalCompositeOperation = 'overlay';
+  // Soft-light at a low strength adds texture without washing out the blacks.
+  ctx.globalAlpha = alpha * 0.45;
+  ctx.globalCompositeOperation = 'soft-light';
   const pat = ctx.createPattern(grainCanvas, 'repeat');
   if (pat) {
     // Grain stays fine-grained whatever the canvas scale.
@@ -287,4 +288,128 @@ export function sprockets(ctx: CanvasRenderingContext2D, x0: number, x1: number,
     rrect(ctx, x + 4, y, 10, 7, 1.5);
     ctx.fill();
   }
+}
+
+export function heart(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.3);
+  ctx.bezierCurveTo(x, y, x - s * 0.5, y - s * 0.1, x - s * 0.5, y + s * 0.25);
+  ctx.bezierCurveTo(x - s * 0.5, y + s * 0.55, x, y + s * 0.75, x, y + s * 0.9);
+  ctx.bezierCurveTo(x, y + s * 0.75, x + s * 0.5, y + s * 0.55, x + s * 0.5, y + s * 0.25);
+  ctx.bezierCurveTo(x + s * 0.5, y - s * 0.1, x, y, x, y + s * 0.3);
+  ctx.closePath();
+}
+
+/** A strip of washi tape. */
+export function tape(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, rot: number, color = 'rgba(240,226,180,0.8)') {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, -8);
+  for (let i = 0; i <= 4; i++) ctx.lineTo(-w / 2 + (w * i) / 4, -8 + (i % 2) * 1.5);
+  ctx.lineTo(w / 2, 8);
+  for (let i = 4; i >= 0; i--) ctx.lineTo(-w / 2 + (w * i) / 4, 8 - (i % 2) * 1.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+type PrintOpts = {
+  /** White border; the bottom is deeper, like an instant photo. */
+  border?: number;
+  bottom?: number;
+  caption?: string;
+  captionFont?: string;
+  tapeColor?: string | null;
+  zoom?: number;
+};
+
+/**
+ * A printed photo with a white border and a soft shadow, centred on (cx, cy).
+ * Used for polaroids, prints and scrapbook pieces.
+ */
+export function print(
+  ctx: CanvasRenderingContext2D,
+  img: Img | undefined,
+  cx: number,
+  cy: number,
+  w: number,
+  h: number,
+  rot: number,
+  o: PrintOpts = {},
+) {
+  const b = o.border ?? 7;
+  const bottom = o.bottom ?? b;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.shadowColor = 'rgba(0,0,0,0.22)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 6;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.shadowColor = 'transparent';
+  const pw = w - b * 2;
+  const ph = h - b - bottom;
+  photoIn(ctx, img, () => (ctx.beginPath(), ctx.rect(-w / 2 + b, -h / 2 + b, pw, ph)), -w / 2 + b, -h / 2 + b, pw, ph, o.zoom ?? 1);
+  if (o.caption) {
+    ctx.fillStyle = '#222';
+    ctx.textAlign = 'center';
+    fitFont(ctx, (s) => (o.captionFont ?? '700 {s}px Caveat, cursive').replace('{s}', String(s)), o.caption, w - 14, Math.min(22, bottom * 0.7), 10);
+    ctx.fillText(o.caption, 0, h / 2 - bottom * 0.32);
+    ctx.textAlign = 'left';
+  }
+  if (o.tapeColor !== null) tape(ctx, 0, -h / 2, Math.min(64, w * 0.4), -0.08, o.tapeColor);
+  ctx.restore();
+}
+
+/** Hand-drawn style squiggle arrow from (x1, y1) to (x2, y2). */
+export function doodleArrow(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, color: string, p = 1) {
+  const mx = (x1 + x2) / 2 + (y2 - y1) * 0.3;
+  const my = (y1 + y2) / 2 - (x2 - x1) * 0.3;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  const steps = Math.max(2, Math.round(24 * clamp(p)));
+  ctx.moveTo(x1, y1);
+  let ex = x1;
+  let ey = y1;
+  let px = x1;
+  let py = y1;
+  for (let i = 1; i <= steps; i++) {
+    const t = (i / 24) * 1;
+    px = ex;
+    py = ey;
+    ex = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2;
+    ey = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2;
+    ctx.lineTo(ex, ey);
+  }
+  ctx.stroke();
+  if (p >= 1) {
+    const a = Math.atan2(ey - py, ex - px);
+    ctx.beginPath();
+    ctx.moveTo(ex - Math.cos(a - 0.5) * 9, ey - Math.sin(a - 0.5) * 9);
+    ctx.lineTo(ex, ey);
+    ctx.lineTo(ex - Math.cos(a + 0.5) * 9, ey - Math.sin(a + 0.5) * 9);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** A loose hand-drawn underline. */
+export function scribble(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, color: string, p = 1) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  const n = 20;
+  for (let i = 1; i <= Math.round(n * clamp(p)); i++) ctx.lineTo(x + (w * i) / n, y + Math.sin(i * 1.3) * 2.2);
+  ctx.stroke();
+  ctx.restore();
 }

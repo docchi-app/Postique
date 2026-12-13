@@ -3,6 +3,7 @@ import { scene } from '../engine/scenes';
 import { isCarousel, type Category, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
 import { TEMPLATES } from '../templates';
+import { GUIDES } from '../templates/guides';
 import { LiveCanvas } from './LiveCanvas';
 import { haptic, transition } from './motion';
 
@@ -78,6 +79,7 @@ export function Home({ s, lang, setLang, onPick }: Props) {
             </span>
             <span className="card-meta">
               <span className="card-name">{lang === 'hi' ? t.nameHi : t.name}</span>
+              {GUIDES[t.id] && <span className="card-best">{GUIDES[t.id].best[lang === 'hi' ? 1 : 0]}</span>}
               <span className="card-sub">
                 {isCarousel(t) ? `${s.slides(t.pages ?? 3)} · ${s.photos(t.slots)}` : `${s.photos(t.slots)} · ${s.seconds(t.duration)}`}
               </span>

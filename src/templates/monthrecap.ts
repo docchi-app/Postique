@@ -1,0 +1,107 @@
+import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
+import type { Template } from '../engine/types';
+import { ANTON, MONO, SANS, SERIF, f } from './fonts';
+
+const W = 1080;
+const H = 450;
+const MARKED = [3, 8, 14, 17, 21, 25, 31];
+
+export const monthRecapTpl: Template = {
+  id: 'monthrecap',
+  name: 'Month in photos',
+  nameHi: 'महीने की झलक',
+  format: 'carousel',
+  pages: 3,
+  categories: ['carousel', 'recap', 'friends'],
+  slots: 6,
+  duration: 3.5,
+  accents: ['#D7FF3D', '#FF8FB1', '#8FD3FF', '#FFB35C'],
+  samples: ['friends', 'cafe', 'beach', 'food', 'mountain', 'portrait'],
+  fields: [
+    { key: 'month', label: 'Month', labelHi: 'महीना', value: 'DECEMBER' },
+    { key: 'year', label: 'Year', labelHi: 'साल', value: '2026' },
+    { key: 'line', label: 'Line', labelHi: 'लाइन', value: 'my month in photos' },
+    { key: 'outro', label: 'Last line', labelHi: 'आख़िरी लाइन', value: 'see you in january' },
+  ],
+  draw({ ctx, t, photos, text, accent }) {
+    ctx.fillStyle = '#0E0E10';
+    ctx.fillRect(0, 0, W, H);
+
+    // 1. Title and calendar
+    const p1 = prog(t, 0, 0.8);
+    ctx.globalAlpha = p1;
+    ctx.fillStyle = '#F5F5F5';
+    const month = (text.month || '').toUpperCase();
+    fitFont(ctx, (s) => f(400, s, ANTON), month, 320, 84, 30);
+    ctx.fillText(month, 20, 96 + (1 - p1) * 16);
+    ctx.fillStyle = accent;
+    ctx.font = f(400, 24, SERIF, true);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), text.line || '', 260, 24, 12);
+    ctx.fillText(text.line || '', 20, 130);
+    ctx.fillStyle = '#A1A1A6';
+    ctx.font = f(700, 9, MONO);
+    spaced(ctx, text.year || '', 340, 130, 1.5, 'right');
+    ctx.globalAlpha = 1;
+    const days = 'MTWTFSS';
+    for (let c = 0; c < 7; c++) {
+      ctx.fillStyle = '#6E6E73';
+      ctx.font = f(700, 8, MONO);
+      ctx.fillText(days[c], 28 + c * 44, 176);
+    }
+    for (let d = 1; d <= 31; d++) {
+      const i = d + 1;
+      const cx = 32 + (i % 7) * 44;
+      const cy = 208 + Math.floor(i / 7) * 42;
+      const on = MARKED.includes(d);
+      const p = prog(t, 0.3 + d * 0.025, 0.4);
+      ctx.globalAlpha = p;
+      if (on) {
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 4, 15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = on ? '#0E0E10' : '#F5F5F5';
+      ctx.font = f(on ? 800 : 500, 12, SANS);
+      ctx.textAlign = 'center';
+      ctx.fillText(String(d), cx, cy);
+      ctx.textAlign = 'left';
+    }
+    ctx.globalAlpha = 1;
+
+    // 2. Four weeks
+    for (let k = 0; k < 4; k++) {
+      const x = 360 + 16 + (k % 2) * 168;
+      const y = 16 + Math.floor(k / 2) * 214;
+      const p = prog(t, 0.4 + k * 0.15, 0.6);
+      ctx.save();
+      ctx.globalAlpha = p;
+      ctx.translate(0, (1 - p) * 14);
+      photoIn(ctx, photos[k], () => rrect(ctx, x, y, 160, 206, 12), x, y, 160, 206, 1.04);
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      rrect(ctx, x + 8, y + 8, 56, 20, 10);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = f(700, 8, MONO);
+      ctx.fillText(`WEEK ${k + 1}`, x + 15, y + 21);
+      ctx.restore();
+    }
+
+    // 3. Favourite photo and sign-off
+    const x3 = 720;
+    photoIn(ctx, photos[4], () => rrect(ctx, x3 + 16, 16, 328, 250, 14), x3 + 16, 16, 328, 250, 1.04);
+    photoIn(ctx, photos[5], () => rrect(ctx, x3 + 16, 276, 120, 158, 12), x3 + 16, 276, 120, 158, 1.04);
+    ctx.fillStyle = accent;
+    ctx.font = f(700, 8, MONO);
+    spaced(ctx, 'FAVOURITE', x3 + 152, 296, 1.5);
+    ctx.fillStyle = '#F5F5F5';
+    ctx.font = f(400, 24, SERIF, true);
+    const out = text.outro || '';
+    fitFont(ctx, (s) => f(400, s, SERIF, true), out, 186, 26, 12);
+    ctx.fillText(out, x3 + 152, 360);
+    ctx.font = f(400, 34, ANTON);
+    ctx.fillStyle = accent;
+    ctx.fillText('→', x3 + 152, 410);
+    grain(ctx, 0.06, W, H);
+  },
+};

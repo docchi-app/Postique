@@ -1,7 +1,7 @@
 import type { Img } from './types';
 
-/** Largest side kept in memory. Big enough for a 1080×1920 export, small enough for phones. */
-const MAX_SIDE = 1600;
+/** Largest side kept in memory: sharp in a 4K export, still light enough for phones. */
+const MAX_SIDE = 2400;
 
 function toCanvas(src: CanvasImageSource, w: number, h: number): HTMLCanvasElement {
   const s = Math.min(1, MAX_SIDE / Math.max(w, h));

@@ -1,8 +1,11 @@
 import { renderFrame, STILL_TIME, type RenderInput } from './render';
 import { isCarousel, SLIDE_W } from './types';
 
+/** Video size. Phones record 1080p reliably; Instagram and WhatsApp show 1080p. */
 export const OUT_W = 1080;
 export const OUT_H = 1920;
+/** Images are saved at twice that: 4K for stories, 2160×2700 for carousel slides. */
+const IMG_SCALE = 2;
 
 export type Exported = { blob: Blob; name: string; type: string };
 
@@ -12,17 +15,17 @@ function slug(s: string) {
 
 function toJpeg(c: HTMLCanvasElement) {
   return new Promise<Blob>((res, rej) =>
-    c.toBlob((b) => (b ? res(b) : rej(new Error('Could not make the image'))), 'image/jpeg', 0.92),
+    c.toBlob((b) => (b ? res(b) : rej(new Error('Could not make the image'))), 'image/jpeg', 0.95),
   );
 }
 
-/** A story becomes one image. A carousel becomes one 1080×1350 image per slide. */
+/** A story becomes one 4K image. A carousel becomes one 2160×2700 image per slide. */
 export async function exportImages(input: RenderInput, onProgress: (p: number) => void = () => {}): Promise<Exported[]> {
   const base = `postique-${slug(input.template.name)}`;
   if (!isCarousel(input.template)) {
     const c = document.createElement('canvas');
-    c.width = OUT_W;
-    c.height = OUT_H;
+    c.width = OUT_W * IMG_SCALE;
+    c.height = OUT_H * IMG_SCALE;
     renderFrame(c, input, STILL_TIME);
     const blob = await toJpeg(c);
     onProgress(1);
@@ -32,8 +35,8 @@ export async function exportImages(input: RenderInput, onProgress: (p: number) =
   const out: Exported[] = [];
   for (let i = 0; i < pages; i++) {
     const c = document.createElement('canvas');
-    c.width = 1080;
-    c.height = 1350;
+    c.width = 1080 * IMG_SCALE;
+    c.height = 1350 * IMG_SCALE;
     renderFrame(c, input, STILL_TIME, { x: i * SLIDE_W, w: SLIDE_W });
     out.push({ blob: await toJpeg(c), name: `${base}-${i + 1}.jpg`, type: 'image/jpeg' });
     onProgress((i + 1) / pages);
@@ -75,7 +78,7 @@ export async function exportVideo(input: RenderInput, onProgress: (p: number) =>
   renderFrame(c, input, 0);
 
   const stream = c.captureStream(30);
-  const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 8_000_000 });
+  const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 14_000_000 });
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<void>((res) => (rec.onstop = () => res()));

@@ -3,6 +3,7 @@ import { applyFilter, FILTERS, loadFile, thumb, type FilterId } from '../engine/
 import { scene } from '../engine/scenes';
 import { isCarousel, type Img, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
+import { GUIDES } from '../templates/guides';
 import { LiveCanvas } from './LiveCanvas';
 import { haptic } from './motion';
 import { Thumb } from './Thumb';
@@ -63,6 +64,14 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
   const [holding, setHolding] = useState(false);
   const [busy, setBusy] = useState<number[]>([]);
   const [slide, setSlide] = useState(0);
+  const guide = GUIDES[d.tpl.id];
+  const guideKey = 'postique.guide.' + d.tpl.id;
+  // The guide opens by itself the first time a template is used.
+  const [guideOpen, setGuideOpen] = useState(() => !!guide && !localStorage.getItem(guideKey));
+  const closeGuide = () => {
+    localStorage.setItem(guideKey, '1');
+    setGuideOpen(false);
+  };
   const multiRef = useRef<HTMLInputElement>(null);
   const oneRef = useRef<HTMLInputElement>(null);
   const slotRef = useRef(0);
@@ -72,10 +81,10 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
   const pages = d.tpl.pages ?? 1;
 
   // Smaller copies for the live preview keep filtering fast on phones.
-  const base = useMemo(() => slotImages(d).map((i) => shrink(i, 1000)), [d.raw, d.tpl]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => slotImages(d).map((i) => shrink(i, 2048)), [d.raw, d.tpl]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useDeferredValue(d.strength);
   const filtered = useMemo(() => base.map((i) => applyFilter(i, d.filter, strength)), [base, d.filter, strength]);
-  const firstThumb = useMemo(() => thumb(base[0], 140), [base]);
+  const firstThumb = useMemo(() => thumb(base[0], 256), [base]);
   const filterThumbs = useMemo(() => FILTERS.map((f) => ({ ...f, img: applyFilter(firstThumb, f.id, 80) })), [firstThumb]);
   // A new object only when the look changes: that is what triggers the crossfade.
   const fadeKey = useMemo(() => ({}), [d.filter, d.accent, holding, base]);
@@ -229,6 +238,35 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
         </div>
 
         <section className="panel">
+          {guide && (
+            <div className={'guide' + (guideOpen ? ' open' : '')}>
+              <button className="guide-toggle" onClick={() => (guideOpen ? closeGuide() : setGuideOpen(true))} aria-expanded={guideOpen}>
+                <span className="guide-i" aria-hidden>
+                  i
+                </span>
+                <span className="guide-title">{s.howTo}</span>
+                <span className="guide-best">{guide.best[lang === 'hi' ? 1 : 0]}</span>
+                <span className="chev" aria-hidden>
+                  ⌄
+                </span>
+              </button>
+              <div className="guide-body">
+                <div className="guide-inner">
+                  <ol>
+                    {guide.steps.map((st, i) => (
+                      <li key={i}>
+                        <span className="step-n">{i + 1}</span>
+                        <span>{st[lang === 'hi' ? 1 : 0]}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <button className="secondary small-btn" onClick={closeGuide}>
+                    {s.gotIt}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="tabs" role="tablist" style={{ '--tab': TABS.indexOf(tab) } as CSSProperties}>
             <span className="tab-pill" />
             {TABS.map((k) => (

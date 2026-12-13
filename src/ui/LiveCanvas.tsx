@@ -24,7 +24,7 @@ type Props = {
 const PAN_EVERY = 2.4;
 
 /** Plays a template on a loop, only while on screen, after fonts have loaded. */
-export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold = 1.5, maxDpr = 2, className, vtName }: Props) {
+export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold = 1.5, maxDpr = 3, className, vtName }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -66,19 +66,24 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
     let x = slideRef.current * SLIDE_W;
     let last = performance.now();
 
+    // Size the bitmap to the screen's real pixels, so nothing is stretched or blurred.
+    // offsetWidth ignores transforms, so entrance animations don't shrink the bitmap.
     const size = () => {
-      const r = c.getBoundingClientRect();
       const fs = frameSize(inputRef.current.template);
       const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
-      const w = Math.max(90, Math.round(r.width * dpr));
+      const cssW = c.offsetWidth || c.getBoundingClientRect().width;
+      const w = Math.max(90, Math.round(cssW * dpr));
       const h = Math.round((w * fs.h) / fs.w);
       if (c.width !== w || c.height !== h) {
         c.width = w;
         c.height = h;
       }
     };
-    const ro = new ResizeObserver(size);
+    const ro = new ResizeObserver(() => size());
     ro.observe(c);
+    // Moving a window to a sharper screen changes the pixel ratio.
+    const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    mq.addEventListener?.('change', size);
     size();
 
     const io = new IntersectionObserver(([e]) => {
@@ -125,6 +130,7 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      mq.removeEventListener?.('change', size);
     };
   }, [hold, maxDpr, autoPan]);
 

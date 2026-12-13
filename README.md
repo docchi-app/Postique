@@ -30,12 +30,18 @@ Open it on a phone connected to the same Wi-Fi.
 
 ## What works
 
-- **19 templates**, each animated:
-  - **Stories (9:16):** Flash cut, Glitch, Countdown, Chrome Y2K, Now playing,
-    Film strip, Moodboard, Cover story, Photo dump, Boarding pass, Year recap,
-    New drop, Birthday, Gallery frame, Then / Now.
-  - **Carousels (4:5, swipe posts):** Panorama (one design across 3 slides),
-    Weekend journal (4), Shop carousel (4), Film roll (5).
+- **27 templates**, each animated, mostly for personal posts:
+  - **Personal stories (9:16):** Photo booth, Day in my life, Bestie, Polaroid line,
+    Flash cut, Now playing, Cover story, Photo dump, Film strip, Moodboard,
+    Glitch, Countdown, Chrome Y2K, Boarding pass, Year recap, Birthday,
+    Gallery frame, Then / Now.
+  - **Carousels (4:5 swipe posts):** Seamless dump (photos run across both
+    slides), Scrapbook, Magazine, Month in photos, Panorama, Weekend journal,
+    Film roll.
+  - **For shops:** New drop, Shop carousel.
+- **How to use:** every template shows what it's best for on its card, and a short
+  step-by-step guide in the editor. The guide opens the first time you use a
+  template; tap "How to use" to see it again.
 - Categories: Trending, Carousels, Flashy, Friends, Travel, Birthday, For shops, Recap.
 - Sample pictures until you add your own, so every template looks finished.
 - Photos: choose all at once, tap one to replace it, ⇄ to change the order.
@@ -45,10 +51,17 @@ Open it on a phone connected to the same Wi-Fi.
 - Text: change only the words; the design stays the same.
 - Colour: 4 colours for each template that suit it.
 - Save:
-  - Stories: **Video** (1080×1920, 6–8 sec) or **Image** (1080×1920 JPG).
-  - Carousels: one 1080×1350 JPG per slide, shared together.
+  - Stories: **Video** (1080×1920, 6–8 sec) or **Image** (4K, 2160×3840 JPG).
+  - Carousels: one 2160×2700 JPG per slide, shared together.
   - Optional "Made with Postique" mark.
 - English, or Hindi (हिं button at the top right). Your choice is remembered.
+
+## Sharpness
+
+- Every preview is drawn at the screen's real pixel density (up to 3×), so it
+  stays crisp on phones and high-resolution monitors.
+- Photos are kept at up to 2400 px and sample pictures are drawn at 2×.
+- Film grain is subtle, so pictures look clean rather than hazy.
 
 ## Motion
 

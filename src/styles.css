@@ -1084,3 +1084,114 @@ html[lang='hi'] .ghost {
     transition-duration: 1ms !important;
   }
 }
+
+/* ---------- How-to guide ---------- */
+.card-best {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+.guide {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  transition: border-color var(--med) ease;
+}
+.guide.open {
+  border-color: rgba(215, 255, 61, 0.35);
+}
+.guide-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  text-align: left;
+}
+.guide-i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #0b0b0c;
+  font: italic 700 13px/1 Georgia, serif;
+}
+.guide-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+.guide-best {
+  flex: 1;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chev {
+  color: var(--muted);
+  transition: transform var(--med) var(--spring);
+}
+.guide.open .chev {
+  transform: rotate(180deg);
+}
+/* Height animates smoothly from 0 to its content. */
+.guide-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--med) var(--ease-out);
+}
+.guide.open .guide-body {
+  grid-template-rows: 1fr;
+}
+.guide-inner {
+  overflow: hidden;
+  min-height: 0;
+  padding: 0 14px;
+  opacity: 0;
+  transition:
+    opacity var(--med) ease,
+    padding var(--med) var(--ease-out);
+}
+.guide.open .guide-inner {
+  opacity: 1;
+  padding-bottom: 14px;
+}
+.guide ol {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.guide li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.step-n {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-top: 1px;
+}
+.small-btn {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+}

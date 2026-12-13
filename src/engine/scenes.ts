@@ -7,6 +7,8 @@ import type { Img, SceneName } from './types';
 
 const W = 720;
 const H = 960;
+/** Scenes are drawn at this multiple of their design size, so they stay sharp in 4K exports. */
+const SCALE = 2;
 const cache = new Map<string, Img>();
 
 function lin(g: CanvasRenderingContext2D, y0: number, y1: number, stops: [number, string][]) {
@@ -233,14 +235,15 @@ export function scene(name: SceneName): Img {
   const hit = cache.get(name);
   if (hit) return hit;
   const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
+  c.width = W * SCALE;
+  c.height = H * SCALE;
   const g = c.getContext('2d')!;
+  g.scale(SCALE, SCALE);
   painters[name](g);
   // Gentle vignette, like a real lens.
   g.fillStyle = rad(g, W / 2, H / 2, H * 0.75, [[0.55, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.35)']]);
   g.fillRect(0, 0, W, H);
-  const img = { el: c, w: W, h: H };
+  const img = { el: c, w: W * SCALE, h: H * SCALE };
   cache.set(name, img);
   return img;
 }
