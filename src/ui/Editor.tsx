@@ -276,11 +276,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     haptic();
     const j = (i + 1) % shown;
     set((x) => {
+      // Only what the person added moves. (Swapping the sample pictures used to turn them into "photos":
+      // the counter jumped to "2 of 4" and the layout changed by itself.)
       const raw = [...x.raw];
       const crop = [...(x.crop ?? [])];
-      const shown = slotImages(x);
-      raw[i] = shown[j];
-      raw[j] = shown[i];
+      [raw[i], raw[j]] = [raw[j], raw[i]];
       [crop[i], crop[j]] = [crop[j] ?? 'auto', crop[i] ?? 'auto'];
       return applyAuto({ ...x, raw, crop });
     });
@@ -571,7 +571,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                               }}
                             />
                           )}
-                          {d.raw.length > 1 && (
+                          {d.raw.length > 1 && (d.raw[i] || d.raw[(i + 1) % shown]) && (
                             <button className="swap" onClick={() => swap(i)} aria-label={s.swap} title={s.swap}>
                               ⇄
                             </button>
