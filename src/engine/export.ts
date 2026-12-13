@@ -160,12 +160,12 @@ export function swipeSeconds(input: RenderInput) {
 }
 
 /**
- * A 1080×1920 video: a neutral feed post (a handle line, the carousel at 4:5 across the width,
- * slide dots) on a background that matches the template. No app branding.
+ * Paints the swipe video: a neutral feed post (a handle line, the carousel at 4:5 across the width,
+ * slide dots) on a background that matches the template. No app branding. `draw(t)` paints the frame at
+ * `t` seconds on `c`; `free()` releases the helper canvases.
  */
-export async function exportSwipeVideo(input: RenderInput, onProgress: (p: number) => void): Promise<Exported> {
+export function swipePainter(input: RenderInput) {
   const pages = slideCount(input.template, input.grid?.layout);
-  const total = swipeSeconds(input);
   const intro = swipeIntro(input);
   const dur = input.template.duration;
   const light = isLightInput(input);
@@ -204,7 +204,13 @@ export async function exportSwipeVideo(input: RenderInput, onProgress: (p: numbe
 
   const HEAD = 120;
   const FOOT = 110;
-  const top = Math.round((OUT_H - (HEAD + 1350 + FOOT)) / 2);
+  // Centre what is actually drawn, from the top of the avatar to the bottom of the second caption line, then
+  // lift it a hair (an optical centre sits a little above the middle). Centring the HEAD+image+FOOT block
+  // alone left the caption lines hanging below it: 196 px of air above the post and only 130 below.
+  const AVATAR_TOP = HEAD / 2 - 34;
+  const CAPTION_END = HEAD + 1350 + FOOT / 2 + 82 + 14;
+  const LIFT = 12;
+  const top = Math.round((OUT_H - (CAPTION_END - AVATAR_TOP)) / 2 - AVATAR_TOP - LIFT);
   const imgY = top + HEAD;
 
   const draw = (time: number) => {
@@ -278,10 +284,26 @@ export async function exportSwipeVideo(input: RenderInput, onProgress: (p: numbe
     }
   };
 
-  const r = await record(c, total, draw, onProgress);
-  slideCv.width = bg.width = 0;
-  return { blob: r.blob, name: `postique-${slug(input.template.name)}-swipe.${r.ext}`, type: r.type };
+  return {
+    c,
+    draw,
+    free: () => {
+      slideCv.width = bg.width = 0;
+    },
+  };
 }
+
+/** Records the swipe video in real time. */
+export async function exportSwipeVideo(input: RenderInput, onProgress: (p: number) => void): Promise<Exported> {
+  const p = swipePainter(input);
+  try {
+    const r = await record(p.c, swipeSeconds(input), p.draw, onProgress);
+    return { blob: r.blob, name: `postique-${slug(input.template.name)}-swipe.${r.ext}`, type: r.type };
+  } finally {
+    p.free();
+  }
+}
+
 
 /** Opens the phone's share sheet when it can take files, otherwise downloads. */
 export async function shareOrDownload(outs: Exported[]): Promise<'shared' | 'downloaded' | 'cancelled'> {

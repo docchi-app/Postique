@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { cropLive } from '../engine/crop';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
 import { GridTween, layoutOf, resolveGrid } from '../engine/layout';
@@ -46,9 +46,24 @@ type Props = {
 
 const PAN_EVERY = 2.4;
 /** The spring behind every camera move (mode switch and snapping): about half a second to settle. */
+/** The spring that moves the camera between one slide and the whole strip settles in about this long. */
+const SETTLE_MS = 700;
+/** Time the viewport takes to grow or shrink. It never runs while the camera spring does. */
+const RESIZE_MS = 300;
 const STIFF = 140;
 const DAMP = 18;
 const WHOLE_PAD = 24;
+
+/** CSS pixels kept above and below the slides in the low box: room for the slide numbers and the frame. */
+const WHOLE_MARGIN = 26;
+
+/** The low box that hugs the whole strip, in the strip's own units. */
+function wholeBox(pages: number, boxW: number) {
+  const w = pages * SLIDE_W + WHOLE_PAD;
+  // One CSS pixel is w / boxW units, so a fixed margin in pixels is a different number of units on each screen.
+  const k = boxW > 0 ? w / boxW : w / 360;
+  return { w, h: SLIDE_H + 2 * WHOLE_MARGIN * k };
+}
 
 /** One step of a spring, in small slices so it stays stable on slow frames. */
 function springStep(cam: Cam, key: 'cx' | 'lw', vkey: 'vx' | 'vlw', target: number, dt: number) {
@@ -92,6 +107,28 @@ export function LiveCanvas({
   slideRef.current = slide;
   const wholeRef = useRef(!!whole);
   wholeRef.current = !!whole;
+  // The viewport hugs the whole strip (a low, wide box) only once the camera has settled there, and grows
+  // back to the tall box before the camera leaves. The page never changes size while the spring runs.
+  const [compact, setCompact] = useState(!!whole && !!strip);
+  // Width of the box in CSS pixels, so the low box can keep a fixed margin (for the slide numbers) whatever the screen.
+  const [boxW, setBoxW] = useState(0);
+  const compactRef = useRef(compact);
+  compactRef.current = compact;
+  const camWhole = useRef(!!whole);
+  useEffect(() => {
+    if (!strip) return;
+    let t = 0;
+    if (whole) {
+      camWhole.current = true;
+      t = window.setTimeout(() => setCompact(true), SETTLE_MS);
+    } else {
+      setCompact(false);
+      t = window.setTimeout(() => {
+        camWhole.current = false;
+      }, reducedMotion() ? 0 : RESIZE_MS);
+    }
+    return () => clearTimeout(t);
+  }, [whole, strip]);
   const stripRef = useRef(!!strip);
   stripRef.current = !!strip;
   const start = useRef(performance.now());
@@ -148,8 +185,11 @@ export function LiveCanvas({
       const fs = stripRef.current ? STRIP_VIEW : profileRef.current ? PROFILE_SIZE : frameSize(inputRef.current.template, inputRef.current.grid?.layout);
       const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
       const cssW = c.offsetWidth || c.getBoundingClientRect().width;
+      if (stripRef.current) setBoxW((v) => (Math.abs(v - cssW) > 1 ? cssW : v));
       const w = Math.max(90, Math.round(cssW * dpr));
-      const h = Math.round((w * fs.h) / fs.w);
+      // The strip's viewport changes shape (see `compact`), so follow the box; the camera adapts to any shape.
+      const cssH = stripRef.current ? c.offsetHeight : 0;
+      const h = cssH > 0 ? Math.max(24, Math.round(cssH * dpr)) : Math.round((w * fs.h) / fs.w);
       if (c.width !== w || c.height !== h) {
         c.width = w;
         c.height = h;
@@ -186,8 +226,8 @@ export function LiveCanvas({
         const totalW = pages * SLIDE_W;
         const wWhole = totalW + WHOLE_PAD;
         const cur = Math.max(0, Math.min(slideRef.current, pages - 1));
-        const tCx = wholeRef.current ? totalW / 2 : cur * SLIDE_W + SLIDE_W / 2;
-        const tLw = Math.log(wholeRef.current ? wWhole : STRIP_VIEW.w);
+        const tCx = camWhole.current ? totalW / 2 : cur * SLIDE_W + SLIDE_W / 2;
+        const tLw = Math.log(camWhole.current ? wWhole : STRIP_VIEW.w);
         const k = cam.current;
         if (!k.ready || reducedMotion()) {
           k.cx = tCx;
@@ -393,13 +433,19 @@ export function LiveCanvas({
     if (slot >= 0) cb.current.onTapSlot?.(slot, empty);
   };
 
-  const fs = strip ? STRIP_VIEW : profile ? PROFILE_SIZE : frameSize(input.template, input.grid?.layout);
+  const fs = strip
+    ? compact
+      ? wholeBox(pagesOf(input.template, layoutOf(input.template, input.grid?.layout)), boxW)
+      : STRIP_VIEW
+    : profile
+      ? PROFILE_SIZE
+      : frameSize(input.template, input.grid?.layout);
   const style: CSSProperties = { aspectRatio: `${fs.w} / ${fs.h}`, viewTransitionName: vtName } as CSSProperties;
   if (interactive) style.touchAction = strip ? 'pan-y' : 'manipulation';
   return (
     <div
       ref={wrap}
-      className={'live' + (className ? ' ' + className : '')}
+      className={'live' + (strip ? ' strip-live' : '') + (className ? ' ' + className : '')}
       style={style}
       {...(interactive ? { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onClick: click } : {})}
     >
