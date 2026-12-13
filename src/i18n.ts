@@ -109,6 +109,21 @@ const en = {
   typeHint: 'Type in Hindi or English — the style fits both.',
   fontLoading: 'Loading font…',
   fontOffline: 'Could not load this style. Check your connection and try again.',
+  wholeStrip: 'Whole strip',
+  oneSlide: 'One slide',
+  stripHint: 'Photos cross the white lines on purpose: on Instagram the slides join into one picture.',
+  slideChip: (i: number, n: number) => `Go to slide ${i} of ${n}`,
+  photoCount: (n: number, total: number) => (total === 1 ? `${n} of 1 photo` : `${n} of ${total} photos`),
+  emptySpots: (n: number) => (n === 1 ? '1 spot is still empty' : `${n} spots are still empty`),
+  addPhotosLink: 'Add photos',
+  tapToAdd: 'Tap a grey + to add a photo there, or tap a photo to replace it.',
+  slidesOut: 'Slides',
+  slidesOutSub: (n: number) => `${n} images · 2160×2700 · post as a carousel`,
+  swipeVideoOut: 'Swipe video',
+  swipeVideoSub: (sec: number, ext: string) => `About ${sec} sec · 1080×1920 · ${ext.toUpperCase()} · Reels, Shorts, Status`,
+  makeFiles: (n: number) => (n === 1 ? 'Make 1 file' : `Make ${n} files`),
+  makingSwipe: 'Making your swipe video…',
+  makingBoth: 'Making your slides and video…',
 };
 
 type Dict = typeof en;
@@ -222,6 +237,21 @@ const hi: Dict = {
   typeHint: 'हिंदी या English में लिखें — स्टाइल दोनों पर फिट बैठता है।',
   fontLoading: 'फ़ॉन्ट लोड हो रहा है…',
   fontOffline: 'यह स्टाइल लोड नहीं हो पाया। इंटरनेट जाँचकर फिर कोशिश करें।',
+  wholeStrip: 'पूरी पट्टी',
+  oneSlide: 'एक स्लाइड',
+  stripHint: 'फ़ोटो सफ़ेद लाइनों के पार जानबूझकर जाती हैं: Instagram पर स्लाइड जुड़कर एक तस्वीर बनती हैं।',
+  slideChip: (i, n) => `स्लाइड ${i} / ${n} पर जाएँ`,
+  photoCount: (n, total) => `${total} में से ${n} फ़ोटो`,
+  emptySpots: (n) => (n === 1 ? '1 जगह अभी ख़ाली है' : `${n} जगहें अभी ख़ाली हैं`),
+  addPhotosLink: 'फ़ोटो जोड़ें',
+  tapToAdd: 'वहाँ फ़ोटो जोड़ने के लिए ग्रे + पर टैप करें, या बदलने के लिए फ़ोटो पर टैप करें।',
+  slidesOut: 'स्लाइड',
+  slidesOutSub: (n) => `${n} फ़ोटो · 2160×2700 · कैरोसेल की तरह पोस्ट करें`,
+  swipeVideoOut: 'स्वाइप वीडियो',
+  swipeVideoSub: (sec, ext) => `लगभग ${sec} सेकंड · 1080×1920 · ${ext.toUpperCase()} · Reels, Shorts, Status`,
+  makeFiles: (n) => `${n} फ़ाइल बनाएँ`,
+  makingSwipe: 'स्वाइप वीडियो बन रहा है…',
+  makingBoth: 'स्लाइड और वीडियो बन रहे हैं…',
 };
 
 export const STRINGS: Record<Lang, Dict> = { en, hi };

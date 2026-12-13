@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
-import { GridTween, resolveGrid } from '../engine/layout';
+import { GridTween, layoutOf, resolveGrid } from '../engine/layout';
+import { hit, hitSlot } from '../engine/luma';
 import { PROFILE_SIZE, renderProfile } from '../engine/profile';
 import { frameSize, renderFrame, type RenderInput, type View } from '../engine/render';
-import { isCarousel, isPuzzle, SLIDE_W } from '../engine/types';
+import { STRIP_VIEW } from '../engine/strip';
+import { isCarousel, isPuzzle, pagesOf, SLIDE_H, SLIDE_W } from '../engine/types';
 import { reducedMotion } from './motion';
 
 type Props = {
@@ -24,12 +26,58 @@ type Props = {
   vtName?: string;
   /** Puzzles: show the whole puzzle inside a profile mock instead. */
   profile?: boolean;
+  /** Carousel editor: the strip view. A drag pans continuously and snaps to a slide on release. */
+  strip?: boolean;
+  /** Strip view: show every slide at once instead of one large slide. */
+  whole?: boolean;
+  /** The person moved to this slide by dragging or by tapping it. */
+  onSlide?: (i: number) => void;
+  /** Whole strip: a slide was tapped, so zoom into it. */
+  onZoom?: (i: number) => void;
+  /** Press and hold: compare with the original photo. */
+  onHold?: (holding: boolean) => void;
+  /** A photo spot was tapped. `empty` is true for a grey "+" spot. */
+  onTapSlot?: (slot: number, empty: boolean) => void;
 };
 
 const PAN_EVERY = 2.4;
+/** The spring behind every camera move (mode switch and snapping): about half a second to settle. */
+const STIFF = 140;
+const DAMP = 18;
+const WHOLE_PAD = 24;
+
+/** One step of a spring, in small slices so it stays stable on slow frames. */
+function springStep(cam: Cam, key: 'cx' | 'lw', vkey: 'vx' | 'vlw', target: number, dt: number) {
+  let left = dt;
+  while (left > 0) {
+    const h = Math.min(left, 1 / 120);
+    cam[vkey] += (STIFF * (target - cam[key]) - DAMP * cam[vkey]) * h;
+    cam[key] += cam[vkey] * h;
+    left -= h;
+  }
+}
+
+type Cam = { cx: number; lw: number; vx: number; vlw: number; ready: boolean };
 
 /** Plays a template on a loop, only while on screen, after fonts have loaded. */
-export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold = 1.5, maxDpr = 3, className, vtName, profile }: Props) {
+export function LiveCanvas({
+  input,
+  replayKey,
+  fadeKey,
+  slide = 0,
+  autoPan,
+  hold = 1.5,
+  maxDpr = 3,
+  className,
+  vtName,
+  profile,
+  strip,
+  whole,
+  onSlide,
+  onZoom,
+  onHold,
+  onTapSlot,
+}: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -37,11 +85,21 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
   inputRef.current = input;
   const slideRef = useRef(slide);
   slideRef.current = slide;
+  const wholeRef = useRef(!!whole);
+  wholeRef.current = !!whole;
+  const stripRef = useRef(!!strip);
+  stripRef.current = !!strip;
   const start = useRef(performance.now());
   const profileRef = useRef(!!profile);
   profileRef.current = !!profile;
   const tween = useRef(new GridTween());
   const scratch = useRef<HTMLCanvasElement | null>(null);
+  // The strip camera lives outside React: it changes every frame.
+  const cam = useRef<Cam>({ cx: 0, lw: 0, vx: 0, vlw: 0, ready: false });
+  const drag = useRef({ active: false, cx: 0 });
+  const lastView = useRef<View>({ x: 0, w: 1, y: 0, h: 1 });
+  const cb = useRef({ onSlide, onZoom, onHold, onTapSlot });
+  cb.current = { onSlide, onZoom, onHold, onTapSlot };
 
   useEffect(() => {
     start.current = performance.now();
@@ -74,11 +132,15 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
     let started = false;
     let x = slideRef.current * SLIDE_W;
     let last = performance.now();
+    // Reused every frame, so the strip view allocates nothing while it moves.
+    const stripView: View = { x: 0, w: 1, y: 0, h: 1 };
+    const frameInput = { ...inputRef.current } as RenderInput;
+    const chrome = { focus: 0, k: 0, slide: 0, pages: 1, dpr: 1, accent: '#D7FF3D' };
 
     // Size the bitmap to the screen's real pixels, so nothing is stretched or blurred.
     // offsetWidth ignores transforms, so entrance animations don't shrink the bitmap.
     const size = () => {
-      const fs = profileRef.current ? PROFILE_SIZE : frameSize(inputRef.current.template, inputRef.current.grid?.layout);
+      const fs = stripRef.current ? STRIP_VIEW : profileRef.current ? PROFILE_SIZE : frameSize(inputRef.current.template, inputRef.current.grid?.layout);
       const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
       const cssW = c.offsetWidth || c.getBoundingClientRect().width;
       const w = Math.max(90, Math.round(cssW * dpr));
@@ -110,12 +172,58 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
       // Stories loop. Carousels are still images, so they play once and stay.
       const once = isCarousel(inp.template) || isPuzzle(inp.template);
       const t = once ? Math.min(secs, dur) : Math.min(secs % (dur + hold), dur);
+      const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000));
       let view: View | undefined;
-      if (isCarousel(inp.template)) {
-        const pages = inp.template.pages ?? 3;
+      let frame: RenderInput = inp;
+      if (stripRef.current && isCarousel(inp.template)) {
+        const layout = layoutOf(inp.template, inp.grid?.layout);
+        const pages = pagesOf(inp.template, layout);
+        const totalW = pages * SLIDE_W;
+        const wWhole = totalW + WHOLE_PAD;
+        const cur = Math.max(0, Math.min(slideRef.current, pages - 1));
+        const tCx = wholeRef.current ? totalW / 2 : cur * SLIDE_W + SLIDE_W / 2;
+        const tLw = Math.log(wholeRef.current ? wWhole : STRIP_VIEW.w);
+        const k = cam.current;
+        if (!k.ready || reducedMotion()) {
+          k.cx = tCx;
+          k.lw = tLw;
+          k.vx = k.vlw = 0;
+          k.ready = true;
+        } else {
+          if (drag.current.active) {
+            k.cx = drag.current.cx;
+            k.vx = 0;
+          } else springStep(k, 'cx', 'vx', tCx, dtReal);
+          springStep(k, 'lw', 'vlw', tLw, dtReal);
+        }
+        const w = Math.exp(k.lw);
+        const h = (w * c.height) / c.width;
+        stripView.x = k.cx - w / 2;
+        stripView.w = w;
+        stripView.y = SLIDE_H / 2 - h / 2;
+        stripView.h = h;
+        lastView.current.x = stripView.x;
+        lastView.current.w = w;
+        lastView.current.y = stripView.y;
+        lastView.current.h = h;
+        view = stripView;
+        // How far from the whole strip towards one large slide the camera is.
+        const lo = Math.log(STRIP_VIEW.w);
+        const hi = Math.log(wWhole);
+        const mix = hi - lo > 1e-6 ? (hi - k.lw) / (hi - lo) : 1;
+        chrome.k = mix < 0 ? 0 : mix > 1 ? 1 : mix;
+        chrome.focus = k.cx;
+        chrome.slide = cur;
+        chrome.pages = pages;
+        chrome.dpr = c.clientWidth ? c.width / c.clientWidth : 1;
+        chrome.accent = '#D7FF3D';
+        Object.assign(frameInput, inp);
+        frameInput.strip = chrome;
+        frame = frameInput;
+      } else if (isCarousel(inp.template)) {
+        const pages = pagesOf(inp.template, layoutOf(inp.template, inp.grid?.layout));
         const target = (autoPan ? Math.floor(secs / PAN_EVERY) % pages : Math.min(slideRef.current, pages - 1)) * SLIDE_W;
-        const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-        x += (target - x) * (1 - Math.exp(-dt * 8));
+        x += (target - x) * (1 - Math.exp(-dtReal * 8));
         if (Math.abs(target - x) < 0.05) x = target;
         view = { x, w: SLIDE_W };
       }
@@ -130,7 +238,7 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
       // When the layout changes, cells glide to their new places instead of jumping.
       const target = inp.grid ? resolveGrid(inp.template, inp.grid) : undefined;
       const glide = target ? tween.current.step(target, now, reducedMotion()) : undefined;
-      renderFrame(c, inp, t, view, glide);
+      renderFrame(c, frame, t, view, glide);
       raf = requestAnimationFrame(loop);
     }
 
@@ -152,12 +260,114 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
       io.disconnect();
       mq.removeEventListener?.('change', size);
     };
-  }, [hold, maxDpr, autoPan]);
+  }, [hold, maxDpr, autoPan, strip]);
 
-  const fs = profile ? PROFILE_SIZE : frameSize(input.template, input.grid?.layout);
+  // ---- Touch: hold to compare, drag to pan the strip, tap to place a photo ----
+  const gest = useRef<{ x: number; y: number; t: number; lastX: number; lastT: number; vx: number; held: boolean; dragging: boolean; far: boolean; timer: number; cx0: number } | null>(null);
+  const interactive = !!(onHold || onTapSlot || strip);
+
+  /** Pointer position in canvas pixels, for the hit test. */
+  const toCanvas = (e: PointerEvent) => {
+    const c = ref.current!;
+    const r = c.getBoundingClientRect();
+    return { px: ((e.clientX - r.left) * c.width) / (r.width || 1), py: ((e.clientY - r.top) * c.height) / (r.height || 1) };
+  };
+
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button > 0 || profileRef.current) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const g = { x: e.clientX, y: e.clientY, t: performance.now(), lastX: e.clientX, lastT: performance.now(), vx: 0, held: false, dragging: false, far: false, timer: 0, cx0: cam.current.cx };
+    g.timer = window.setTimeout(() => {
+      if (gest.current === g && !g.dragging) {
+        g.held = true;
+        cb.current.onHold?.(true);
+      }
+    }, 160);
+    gest.current = g;
+  };
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const g = gest.current;
+    if (!g) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    if (!g.far && (Math.abs(dx) > 9 || Math.abs(dy) > 9)) g.far = true;
+    if (strip && !wholeRef.current && !g.dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      // From here the strip follows the finger, and holding to compare is off.
+      g.dragging = true;
+      clearTimeout(g.timer);
+      if (g.held) {
+        g.held = false;
+        cb.current.onHold?.(false);
+      }
+      drag.current.active = true;
+      g.cx0 = cam.current.cx;
+    }
+    if (g.dragging) {
+      const r = ref.current!.getBoundingClientRect();
+      const unitsPerPx = lastView.current.w / (r.width || 1);
+      const pages = pagesOf(inputRef.current.template, layoutOf(inputRef.current.template, inputRef.current.grid?.layout));
+      const lo = SLIDE_W / 2;
+      const hi = pages * SLIDE_W - SLIDE_W / 2;
+      let cx = g.cx0 - dx * unitsPerPx;
+      // A little resistance past the first and last slide.
+      if (cx < lo) cx = lo - (lo - cx) * 0.35;
+      else if (cx > hi) cx = hi + (cx - hi) * 0.35;
+      drag.current.cx = cx;
+      const now = performance.now();
+      const dt = Math.max(1, now - g.lastT);
+      g.vx = g.vx * 0.6 + ((-(e.clientX - g.lastX) * unitsPerPx) / dt) * 1000 * 0.4;
+      g.lastX = e.clientX;
+      g.lastT = now;
+    }
+  };
+  const up = (e: PointerEvent<HTMLDivElement>) => {
+    const g = gest.current;
+    gest.current = null;
+    if (!g) return;
+    clearTimeout(g.timer);
+    if (g.held) cb.current.onHold?.(false);
+    if (g.dragging) {
+      drag.current.active = false;
+      const pages = pagesOf(inputRef.current.template, layoutOf(inputRef.current.template, inputRef.current.grid?.layout));
+      const cam0 = cam.current;
+      // Snap to the nearest slide, leaning the way the finger was flicking.
+      const lean = Math.max(-SLIDE_W * 0.6, Math.min(SLIDE_W * 0.6, g.vx * 0.12));
+      const idx = Math.max(0, Math.min(pages - 1, Math.round((drag.current.cx + lean - SLIDE_W / 2) / SLIDE_W)));
+      cam0.cx = drag.current.cx;
+      cam0.vx = g.vx;
+      cb.current.onSlide?.(idx);
+      return;
+    }
+    if (g.held || g.far || e.type === 'pointercancel') return;
+    // A tap.
+    const { px, py } = toCanvas(e);
+    hitSlot(px, py);
+    const slot = hit.slot;
+    const empty = hit.empty;
+    if (strip && wholeRef.current) {
+      if (slot >= 0 && empty) {
+        cb.current.onTapSlot?.(slot, true);
+        return;
+      }
+      const v = lastView.current;
+      const dx = v.x + (px / (ref.current!.width || 1)) * v.w;
+      const pages = pagesOf(inputRef.current.template, layoutOf(inputRef.current.template, inputRef.current.grid?.layout));
+      cb.current.onZoom?.(Math.max(0, Math.min(pages - 1, Math.floor(dx / SLIDE_W))));
+      return;
+    }
+    if (slot >= 0) cb.current.onTapSlot?.(slot, empty);
+  };
+
+  const fs = strip ? STRIP_VIEW : profile ? PROFILE_SIZE : frameSize(input.template, input.grid?.layout);
   const style: CSSProperties = { aspectRatio: `${fs.w} / ${fs.h}`, viewTransitionName: vtName } as CSSProperties;
+  if (interactive) style.touchAction = strip ? 'pan-y' : 'manipulation';
   return (
-    <div ref={wrap} className={'live' + (className ? ' ' + className : '')} style={style}>
+    <div
+      ref={wrap}
+      className={'live' + (className ? ' ' + className : '')}
+      style={style}
+      {...(interactive ? { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up } : {})}
+    >
       <canvas ref={ref} />
       <canvas ref={ghost} className="ghost" aria-hidden />
     </div>

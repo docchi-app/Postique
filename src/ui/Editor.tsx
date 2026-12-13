@@ -1,10 +1,11 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
+import { placeholderImg } from '../engine/placeholder';
 import { PROFILE_SIZE } from '../engine/profile';
 import { scene } from '../engine/scenes';
 import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
-import { designSize, isCarousel, isPuzzle, type Img, type Template } from '../engine/types';
+import { designSize, isCarousel, isPuzzle, pagesOf, type Img, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
 import { LiveCanvas } from './LiveCanvas';
@@ -81,6 +82,8 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
   const [busy, setBusy] = useState<number[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [slide, setSlide] = useState(0);
+  // Phones start on one large slide; wide screens have room for the whole strip.
+  const [whole, setWhole] = useState(() => window.matchMedia?.('(min-width: 900px)').matches ?? false);
   const guide = GUIDES[d.tpl.id];
   const guideKey = 'postique.guide.' + d.tpl.id;
   // The guide opens by itself the first time a template is used.
@@ -92,12 +95,11 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
   const multiRef = useRef<HTMLInputElement>(null);
   const oneRef = useRef<HTMLInputElement>(null);
   const slotRef = useRef(0);
-  const drag = useRef<{ x: number; moved: boolean; timer: number } | null>(null);
 
   const carousel = isCarousel(d.tpl);
   const puzzle = isPuzzle(d.tpl);
-  const pages = d.tpl.pages ?? 1;
   const layout = layoutOf(d.tpl, d.grid?.layout);
+  const pages = carousel ? pagesOf(d.tpl, layout) : 1;
   const tabs: Tab[] = d.tpl.layouts ? ['photos', 'layout', 'filter', 'text', 'colour'] : ['photos', 'filter', 'text', 'colour'];
   const shown = visibleSlots(d);
   const [profile, setProfile] = useState(false);
@@ -146,6 +148,13 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
   const fadeKey = useMemo(() => ({}), [d.filter, d.accent, holding, base, shapeKey]);
 
   const userCount = d.raw.filter(Boolean).length;
+  // Once the person has added a photo, empty spots show as grey "+" boxes (in the preview only).
+  // Until then the sample pictures show, so the template looks good from the start.
+  const previewPhotos = useMemo(() => {
+    const src = holding ? base : filtered;
+    return userCount > 0 ? src.map((im, i) => (d.raw[i] ? im : placeholderImg(i))) : src;
+  }, [holding, base, filtered, userCount, d.raw]);
+  const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
   // Photos in slots the layout does not show are kept, in case the user switches back.
   const cap = d.grid?.auto ? d.tpl.slots : shown;
   const pickSide = d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE;
@@ -224,30 +233,17 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
     if (next !== slide) haptic();
     setSlide(next);
   };
+  // A layout with fewer slides can leave the person past the end.
+  useEffect(() => {
+    if (slide > pages - 1) setSlide(Math.max(0, pages - 1));
+  }, [pages, slide]);
 
-  // Press and hold compares. On a carousel, a sideways drag changes slide instead.
-  const down = (e: PointerEvent<HTMLDivElement>) => {
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    const timer = window.setTimeout(() => setHolding(true), carousel ? 160 : 0);
-    drag.current = { x: e.clientX, moved: false, timer };
-  };
-  const move = (e: PointerEvent<HTMLDivElement>) => {
-    const g = drag.current;
-    if (!g || g.moved || !carousel) return;
-    if (Math.abs(e.clientX - g.x) > 10) {
-      g.moved = true;
-      clearTimeout(g.timer);
-      setHolding(false);
-    }
-  };
-  const up = (e: PointerEvent<HTMLDivElement>) => {
-    const g = drag.current;
-    drag.current = null;
-    setHolding(false);
-    if (!g) return;
-    clearTimeout(g.timer);
-    const dx = e.clientX - g.x;
-    if (carousel && g.moved && Math.abs(dx) > 36) go(slide + (dx < 0 ? 1 : -1));
+  // Tapping a spot on the preview opens the photo picker for that slot.
+  const openSlot = (slot: number) => {
+    if (slot < 0 || slot >= shown) return;
+    haptic();
+    slotRef.current = slot;
+    oneRef.current?.click();
   };
 
   const name = lang === 'hi' ? d.tpl.nameHi : d.tpl.name;
@@ -258,7 +254,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
     haptic();
     setGrid(patch);
   };
-  const suggested = userCount > 0 && d.tpl.layouts ? suggestLayout(d.tpl, d.raw.filter((r): r is Img => !!r)) : '';
+  const suggested = userCount > 0 && d.tpl.layouts && !d.tpl.noAuto ? suggestLayout(d.tpl, d.raw.filter((r): r is Img => !!r)) : '';
   // Width / height of what the preview shows, so it can size itself.
   const frameAr = profile ? PROFILE_SIZE.w / PROFILE_SIZE.h : designSize(d.tpl, layout).w / designSize(d.tpl, layout).h;
   const filterName = (id: FilterId) => {
@@ -272,7 +268,12 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
         <button className="ghost" onClick={onBack} aria-label={s.back}>
           ← <span className="hide-sm">{s.back}</span>
         </button>
-        <span className="title">{name}</span>
+        <span className="title">
+          <span className="title-name">{name}</span>
+          <span className="title-count" aria-live="polite">
+            {s.photoCount(filledShown, shown)}
+          </span>
+        </span>
         <button className="primary small" onClick={onExport}>
           {s.next}
         </button>
@@ -280,13 +281,23 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
 
       <div className="stage">
         <div className="preview-col">
+          {carousel && (
+            <Seg
+              className="view-toggle strip-toggle"
+              value={whole ? 'whole' : 'slide'}
+              options={[
+                { id: 'whole', label: s.wholeStrip },
+                { id: 'slide', label: s.oneSlide },
+              ]}
+              onChange={(v) => {
+                haptic();
+                setWhole(v === 'whole');
+              }}
+            />
+          )}
           <div
-            className={'preview' + (carousel ? ' carousel' : '') + (puzzle ? ' puzzle' : '')}
+            className={'preview' + (carousel ? ' carousel strip' : '') + (puzzle ? ' puzzle' : '')}
             style={{ '--ar': frameAr } as CSSProperties}
-            onPointerDown={down}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={up}
             onContextMenu={(e) => e.preventDefault()}
           >
             <LiveCanvas
@@ -298,9 +309,19 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
               fadeKey={fadeKey}
               slide={slide}
               profile={profile}
+              strip={carousel}
+              whole={whole}
+              onSlide={go}
+              onZoom={(i) => {
+                haptic();
+                setSlide(i);
+                setWhole(false);
+              }}
+              onHold={setHolding}
+              onTapSlot={openSlot}
               input={{
                 template: d.tpl,
-                photos: holding ? base : filtered,
+                photos: previewPhotos,
                 text: d.text,
                 accent: d.accent,
                 watermark: d.watermark,
@@ -326,19 +347,22 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
             />
           )}
           {carousel && (
-            <div className="pager" aria-label={s.slideOf(slide + 1, pages)}>
-              <button className="round" onClick={() => go(slide - 1)} disabled={slide === 0} aria-label="Previous slide">
-                ‹
-              </button>
-              <div className="dots">
+            <>
+              <div className="chips-pager" role="group" aria-label={s.slideOf(slide + 1, pages)}>
                 {Array.from({ length: pages }, (_, i) => (
-                  <button key={i} className={'pdot' + (i === slide ? ' on' : '')} onClick={() => go(i)} aria-label={s.slideOf(i + 1, pages)} />
+                  <button
+                    key={i}
+                    className={'pchip' + (i === slide ? ' on' : '')}
+                    aria-pressed={i === slide}
+                    aria-label={s.slideChip(i + 1, pages)}
+                    onClick={() => go(i)}
+                  >
+                    {i + 1}
+                  </button>
                 ))}
               </div>
-              <button className="round" onClick={() => go(slide + 1)} disabled={slide === pages - 1} aria-label="Next slide">
-                ›
-              </button>
-            </div>
+              <p className="strip-hint">{s.stripHint}</p>
+            </>
           )}
         </div>
 
@@ -428,7 +452,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
                 </button>
                 {loadError && <p className="warn photo-error">{s.photoError}</p>}
                 {d.raw.slice(shown).some(Boolean) && <p className="hint">{s.extraKept}</p>}
-                <p className="hint">{carousel ? s.replace + ' · ' + s.swipeHint : s.replace}</p>
+                <p className="hint">{userCount > 0 ? s.tapToAdd : carousel ? s.replace + ' · ' + s.swipeHint : s.replace}</p>
               </>
             )}
 
