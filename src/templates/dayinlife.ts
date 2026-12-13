@@ -1,5 +1,5 @@
 import { ellipsize, fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
-import { hprog, isDevanagari, measure, paintText, reachUp } from '../engine/text';
+import { fontPx, hprog, isDevanagari, measure, paintText, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 
@@ -38,8 +38,9 @@ export const dayInLifeTpl: Template = {
     const date = ellipsize(ctx, (text.date || '').toUpperCase(), 130, 1.5);
     const dateW = date ? measure(ctx, date) + date.length * 1.5 + 12 : 0;
     const title = text.title || '';
-    const size = fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320 - dateW, isDevanagari(title) ? 36 : 42, 14);
-    const base = SAFE_TOP + 2 + reachUp(size, title);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320 - dateW, isDevanagari(title) ? 36 : 42, 14);
+    const sizePx = fontPx(ctx.font);
+    const base = SAFE_TOP + 2 + reachUp(sizePx, title);
     paintText(ctx, title, 20, base, { t, start: 0 });
     ctx.globalAlpha = tp;
     ctx.fillStyle = accent;

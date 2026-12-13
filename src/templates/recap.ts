@@ -1,7 +1,7 @@
 import { fitFont, grain, photoIn, prog, rrect } from '../engine/draw';
-import { hprog, paintText } from '../engine/text';
+import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
 import { packActive } from '../engine/typestyle';
-import type { Template } from '../engine/types';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 
 /** Counts a number up, keeping commas and words as they are ("1,284" or "Goa"). */
@@ -41,26 +41,32 @@ export const recapTpl: Template = {
     ctx.globalAlpha = hp;
     ctx.fillStyle = '#F5F5F5';
     // With a type style on, the small line on the right is sized first, so a long year in a wide style never runs into it.
+    const year = text.year || '';
     fitFont(ctx, (s) => f(400, s, SERIF, true), text.sub || '', 140, 36, 16);
+    const subSizePx = fontPx(ctx.font);
     const subW = text.sub ? ctx.measureText(text.sub).width : 0;
-    fitFont(ctx, (s) => f(400, s, ANTON), text.year || '', packActive() ? Math.min(220, 360 - L * 2 - subW - 10) : 220, 110, packActive() ? 16 : 40);
-    paintText(ctx, text.year || '', L, 128 + (1 - hp) * 20, { t, start: 0 });
+    // Under the app's top buttons, so the year is a little smaller than full-bleed.
+    fitFont(ctx, (s) => f(400, s, ANTON), year, packActive() ? Math.min(220, 360 - L * 2 - subW - 10) : 220, isDevanagari(year) ? 64 : 84, packActive() ? 16 : 40);
+    const yearSizePx = fontPx(ctx.font);
+    const base = SAFE_TOP + Math.max(reachUp(yearSizePx, year), reachUp(subSizePx, text.sub || ''));
+    paintText(ctx, year, L, base + (1 - hp) * 20, { t, start: 0 });
     ctx.fillStyle = accent;
     fitFont(ctx, (s) => f(400, s, SERIF, true), text.sub || '', 140, 36, 16);
     ctx.textAlign = 'right';
-    paintText(ctx, text.sub || '', 360 - L, 128, { t, start: 0.15 });
+    paintText(ctx, text.sub || '', 360 - L, base, { t, start: 0.15 });
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
 
     type Tile = { x: number; y: number; w: number; h: number; kind: 'photo' | 'stat'; i: number };
     const cw = (360 - L * 2 - G) / 2;
     const tiles: Tile[] = [
-      { x: L, y: 150, w: cw, h: 200, kind: 'photo', i: 0 },
-      { x: L + cw + G, y: 150, w: cw, h: 96, kind: 'stat', i: 1 },
-      { x: L + cw + G, y: 254, w: cw, h: 96, kind: 'stat', i: 2 },
-      { x: L, y: 358, w: cw, h: 110, kind: 'stat', i: 3 },
-      { x: L + cw + G, y: 358, w: cw, h: 200, kind: 'photo', i: 1 },
-      { x: L, y: 476, w: cw, h: 82, kind: 'photo', i: 2 },
+      // Below the year; the stats end above the app's reply bar and the last photos run on under it.
+      { x: L, y: 192, w: cw, h: 188, kind: 'photo', i: 0 },
+      { x: L + cw + G, y: 192, w: cw, h: 90, kind: 'stat', i: 1 },
+      { x: L + cw + G, y: 290, w: cw, h: 90, kind: 'stat', i: 2 },
+      { x: L, y: 388, w: cw, h: 104, kind: 'stat', i: 3 },
+      { x: L + cw + G, y: 388, w: cw, h: 200, kind: 'photo', i: 1 },
+      { x: L, y: 500, w: cw, h: 88, kind: 'photo', i: 2 },
     ];
     tiles.forEach((tl, k) => {
       const p = prog(t, 0.5 + k * 0.15, 0.6);
@@ -95,16 +101,16 @@ export const recapTpl: Template = {
     ctx.globalAlpha = fp;
     ctx.fillStyle = '#A1A1A6';
     ctx.font = f(400, 9, MONO);
-    ctx.fillText('THANK YOU, ' + (text.year || ''), L, 600);
+    ctx.fillText('THANK YOU', L, 608);
     ctx.textAlign = 'right';
-    ctx.fillText('→ NEXT', 360 - L, 600);
+    ctx.fillText('→ NEXT', 360 - L, 608);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
     // A thin progress line, like a story bar.
     ctx.fillStyle = '#2A2A2E';
-    ctx.fillRect(L, 614, 360 - L * 2, 2);
+    ctx.fillRect(L, 618, 360 - L * 2, 2);
     ctx.fillStyle = accent;
-    ctx.fillRect(L, 614, (360 - L * 2) * Math.min(1, t / 8), 2);
+    ctx.fillRect(L, 618, (360 - L * 2) * Math.min(1, t / 8), 2);
     grain(ctx, 0.08);
   },
 };

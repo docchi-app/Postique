@@ -1,6 +1,6 @@
 import { easeOut, ellipsize, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { hprog, isDevanagari, measure, paintText, reachUp } from '../engine/text';
+import { fontPx, hprog, isDevanagari, measure, paintText, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { DISPLAY, MONO, f } from './fonts';
 
@@ -50,8 +50,9 @@ export const classicTpl: Template = {
     ctx.translate(-(1 - hp) * 14, 0);
     ctx.fillStyle = ink;
     const title = (text.title || '').toUpperCase();
-    const size = fitFont(ctx, (s) => f(900, s, DISPLAY), title, 324 - hw, isDevanagari(title) ? 20 : 22, 8);
-    const base = SAFE_TOP + 4 + reachUp(size, title);
+    fitFont(ctx, (s) => f(900, s, DISPLAY), title, 324 - hw, isDevanagari(title) ? 20 : 22, 8);
+    const sizePx = fontPx(ctx.font);
+    const base = SAFE_TOP + 4 + reachUp(sizePx, title);
     paintText(ctx, title, 18, base, { t, start: 0.05 });
     ctx.restore();
 

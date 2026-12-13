@@ -1,7 +1,7 @@
 import { channels, cover, fitFont, grain, rand, spaced } from '../engine/draw';
 import { motionOverride } from '../engine/typestyle';
-import { paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, isDevanagari, paintText, reachDown } from '../engine/text';
+import { SAFE_BOTTOM, type Template } from '../engine/types';
 import { ANTON, MONO, f } from './fonts';
 
 const BURSTS: [number, number][] = [
@@ -68,9 +68,12 @@ export const glitchTpl: Template = {
 
     // Title with colour fringes
     const title = (text.title || '').toUpperCase();
-    fitFont(ctx, (s) => f(400, s, ANTON), title, 320, 110, 30);
+    fitFont(ctx, (s) => f(400, s, ANTON), title, 320, isDevanagari(title) ? 96 : 110, 30);
+    const tsPx = fontPx(ctx.font);
     const dx = 2 + g * 8 * rand(frame + 3);
-    const y = 470;
+    // The small print is the last line above the app's reply bar; the title stands on it.
+    const subBase = SAFE_BOTTOM - 8;
+    const y = subBase - 16 - reachDown(tsPx, title);
     ctx.textAlign = 'center';
     // The colour fringes belong to the template's own look; a chosen text animation plays on the letters alone.
     if (!motionOverride()) {
@@ -109,7 +112,8 @@ export const glitchTpl: Template = {
     ctx.textAlign = 'right';
     ctx.fillText(`00:00:0${Math.floor(t)}:${ff}`, 318, 52);
     ctx.textAlign = 'left';
-    spaced(ctx, (text.sub || '').toUpperCase(), 180, 510, 2, 'center');
+    ctx.font = f(700, 10, MONO);
+    spaced(ctx, (text.sub || '').toUpperCase(), 180, subBase, 2, 'center');
     grain(ctx, 0.16);
   },
 };

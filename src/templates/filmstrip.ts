@@ -1,6 +1,6 @@
 import { cover, fitFont, grain, prog, spaced } from '../engine/draw';
-import { hprog, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
 export const filmstripTpl: Template = {
@@ -50,20 +50,28 @@ export const filmstripTpl: Template = {
     ctx.restore();
     ctx.restore();
 
-    // Title on the paper
+    // Title on a band of paper at the top, below the app's top buttons; the strip runs on under it to the bottom edge.
     const tp = prog(t, 0.8, 0.8);
+    const title = text.title || '';
+    const paper = 178;
     ctx.globalAlpha = tp;
     ctx.fillStyle = '#EDE6DA';
-    ctx.fillRect(0, 520, 360, 120);
+    ctx.fillRect(0, 0, 360, paper);
+    const edge = ctx.createLinearGradient(0, paper, 0, paper + 22);
+    edge.addColorStop(0, 'rgba(0,0,0,0.22)');
+    edge.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = edge;
+    ctx.fillRect(0, paper, 360, 22);
     ctx.fillStyle = '#1A1A1A';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 320, 46, 18);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320, isDevanagari(title) ? 38 : 44, 18);
+    const sizePx = fontPx(ctx.font);
     const hl = hprog(tp);
     ctx.globalAlpha = hl;
-    paintText(ctx, text.title || '', 20, 574 + (1 - hl) * 10, { t, start: 0.8 });
+    paintText(ctx, title, 20, SAFE_TOP + 16 + reachUp(sizePx, title) + (1 - hl) * 10, { t, start: 0.8 });
     ctx.globalAlpha = tp;
     ctx.font = f(700, 9, MONO);
     ctx.fillStyle = accent;
-    spaced(ctx, (text.sub || '').toUpperCase(), 20, 600, 1.5);
+    spaced(ctx, (text.sub || '').toUpperCase(), 20, SAFE_TOP + 9, 1.5);
     ctx.globalAlpha = 1;
     grain(ctx, 0.12);
   },

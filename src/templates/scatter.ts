@@ -1,6 +1,6 @@
 import { easeBack, fitFont, prog, scribble, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, printTile, type Layout } from '../engine/layout';
-import { hprog, isDevanagari, measure, paintText, reachDown, reachUp } from '../engine/text';
+import { fontPx, hprog, isDevanagari, measure, paintText, reachDown, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
@@ -78,8 +78,9 @@ export const scatterTpl: Template = {
     // The small line sits on the title's baseline at the right, so the title takes the room that is left.
     ctx.font = f(700, 8, MONO);
     const decoW = measure(ctx, 'PINNED WITH LOVE') + 15 * 2;
-    const size = fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320 - decoW - 12, isDevanagari(title) ? 28 : 32, 8);
-    const base = SAFE_TOP + 4 + reachUp(size, title);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320 - decoW - 12, isDevanagari(title) ? 28 : 32, 8);
+    const sizePx = fontPx(ctx.font);
+    const base = SAFE_TOP + 4 + reachUp(sizePx, title);
     paintText(ctx, title, 20, base, { t, start: 0.05 });
     ctx.restore();
     ctx.save();
@@ -103,9 +104,10 @@ export const scatterTpl: Template = {
       ctx.globalAlpha = hprog(cp);
       ctx.fillStyle = ink;
       const cap = text.caption || '';
-      const cs = fitFont(ctx, (s) => f(700, s, HAND), cap, 280, isDevanagari(cap) ? 22 : 26, 8);
+      fitFont(ctx, (s) => f(700, s, HAND), cap, 280, isDevanagari(cap) ? 22 : 26, 8);
+      const csPx = fontPx(ctx.font);
       // Under the title, whatever the script of either.
-      const capBase = base + reachDown(size, title) + 4 + reachUp(cs, cap);
+      const capBase = base + reachDown(sizePx, title) + 4 + reachUp(csPx, cap);
       ctx.textAlign = 'center';
       paintText(ctx, cap, 180, capBase, { t, start: 1.5 });
       ctx.globalAlpha = cp;

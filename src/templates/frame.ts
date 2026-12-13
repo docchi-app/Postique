@@ -1,6 +1,6 @@
-import { cover, fitFont, grain, prog, spaced } from '../engine/draw';
-import { hprog, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { cover, ellipsize, fitFont, grain, prog, spaced } from '../engine/draw';
+import { hprog, isDevanagari, paintText } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
 export const frameTpl: Template = {
@@ -26,10 +26,11 @@ export const frameTpl: Template = {
 
     const p = prog(t, 0, 1.2);
     // The photo is revealed from the bottom, like a print sliding up.
+    // The print sits between the app's top and bottom buttons, with its caption under it; the paper runs on to the edges.
     const x = 32;
-    const y = 96;
+    const y = SAFE_TOP + 20;
     const w = 296;
-    const h = 380;
+    const h = 302;
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y + h * (1 - p), w, h * p);
@@ -41,17 +42,17 @@ export const frameTpl: Template = {
     ctx.globalAlpha = tp;
     ctx.fillStyle = ink;
     ctx.font = f(400, 9, MONO);
-    spaced(ctx, 'NO. 014', 32, 70, 1.5);
-    spaced(ctx, new Date().getFullYear().toString(), 328, 70, 1.5, 'right');
-    fitFont(ctx, (s) => f(400, s, SERIF, true), text.caption || '', 296, 46, 18);
+    spaced(ctx, 'NO. 014', 32, SAFE_TOP + 9, 1.5);
+    spaced(ctx, new Date().getFullYear().toString(), 328, SAFE_TOP + 9, 1.5, 'right');
+    fitFont(ctx, (s) => f(400, s, SERIF, true), text.caption || '', 296, isDevanagari(text.caption || '') ? 36 : 42, 18);
     const hl = hprog(tp);
     ctx.globalAlpha = hl;
-    paintText(ctx, text.caption || '', 32, 534 + (1 - hl) * 10, { t, start: 0.8 });
+    paintText(ctx, text.caption || '', 32, 458 + (1 - hl) * 10, { t, start: 0.8 });
     ctx.globalAlpha = tp;
     ctx.font = f(400, 9, MONO);
-    spaced(ctx, (text.place || '').toUpperCase(), 32, 566, 1.5);
-    spaced(ctx, text.meta || '', 328, 566, 1, 'right');
-    ctx.fillRect(32, 580, 296 * tp, 1);
+    spaced(ctx, ellipsize(ctx, (text.place || '').toUpperCase(), 180, 1.5), 32, 490, 1.5);
+    spaced(ctx, ellipsize(ctx, text.meta || '', 100, 1), 328, 490, 1, 'right');
+    ctx.fillRect(32, 500, 296 * tp, 1);
     ctx.globalAlpha = 1;
     grain(ctx, 0.1);
   },

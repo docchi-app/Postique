@@ -1,6 +1,6 @@
 import { easeBack, ellipsize, fitFont, prog, rrect, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { hprog, isDevanagari, paintText, reachUp } from '../engine/text';
+import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
@@ -78,8 +78,9 @@ export const bentoTpl: Template = {
     const title = text.title || '';
     ctx.globalAlpha = hh;
     ctx.translate(0, (1 - hh) * 10);
-    const size = fitFont(ctx, (s) => f(400, s, SERIF, true), title, 316 - tw - 8, isDevanagari(title) ? 36 : 42, 10);
-    paintText(ctx, title, 20, SAFE_TOP + 2 + reachUp(size, title), { t, start: 0.05 });
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 316 - tw - 8, isDevanagari(title) ? 36 : 42, 10);
+    const sizePx = fontPx(ctx.font);
+    paintText(ctx, title, 20, SAFE_TOP + 2 + reachUp(sizePx, title), { t, start: 0.05 });
     ctx.restore();
     ctx.save();
     ctx.globalAlpha = hp;

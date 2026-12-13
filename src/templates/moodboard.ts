@@ -1,5 +1,5 @@
 import { easeBack, fitFont, grain, palette, photoIn, prog, rrect, spaced } from '../engine/draw';
-import { hprog, isDevanagari, paintText, reachUp } from '../engine/text';
+import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { HAND, MONO, SANS, SERIF, f } from './fonts';
 
@@ -26,10 +26,11 @@ export const moodboardTpl: Template = {
     ctx.fillStyle = '#1A1A1A';
     // A small line over the title, both below the app's top buttons; the board starts under them.
     const title = text.title || '';
-    const size = fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320, isDevanagari(title) ? 34 : 38, 16);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320, isDevanagari(title) ? 34 : 38, 16);
+    const sizePx = fontPx(ctx.font);
     const hl = hprog(tp);
     ctx.globalAlpha = hl;
-    paintText(ctx, title, 20, SAFE_TOP + 16 + reachUp(size, title) + (1 - hl) * 10, { t, start: 0 });
+    paintText(ctx, title, 20, SAFE_TOP + 16 + reachUp(sizePx, title) + (1 - hl) * 10, { t, start: 0 });
     ctx.globalAlpha = tp;
     ctx.font = f(700, 9, MONO);
     ctx.fillStyle = accent;

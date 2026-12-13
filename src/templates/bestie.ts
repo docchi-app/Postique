@@ -1,5 +1,5 @@
 import { doodleArrow, easeBack, ellipsize, fitFont, grain, heart, photoIn, prog, rrect, scribble, star } from '../engine/draw';
-import { hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
+import { fontPx, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { HAND, MONO, f } from './fonts';
 
@@ -43,13 +43,14 @@ export const bestieTpl: Template = {
     ctx.fillStyle = ink;
     // Everything sits between the app's top and bottom buttons: the big line first, the prints below it.
     const title = text.title || '';
-    const size = fitFont(ctx, (s) => f(700, s, HAND), title, 300, isDevanagari(title) ? 54 : 64, 24);
-    const base = SAFE_TOP + 2 + reachUp(size, title);
+    fitFont(ctx, (s) => f(700, s, HAND), title, 300, isDevanagari(title) ? 54 : 64, 24);
+    const sizePx = fontPx(ctx.font);
+    const base = SAFE_TOP + 2 + reachUp(sizePx, title);
     ctx.textAlign = 'center';
     paintText(ctx, title, 180, base, { t, start: 0 });
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
-    scribble(ctx, 90, base + Math.max(14, reachDown(size, title) + 2), 180, pink, prog(t, 0.4, 0.6));
+    scribble(ctx, 90, base + Math.max(14, reachDown(sizePx, title) + 2), 180, pink, prog(t, 0.4, 0.6));
 
     const cut = (i: number, x: number, y: number, r: number, delay: number) => {
       const p = prog(t, delay, 0.7, easeBack);

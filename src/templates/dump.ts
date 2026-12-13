@@ -1,6 +1,6 @@
 import { easeBack, fitFont, grain, photoIn, prog, rrect, star } from '../engine/draw';
 import { cellsOf, type Layout } from '../engine/layout';
-import { hprog, isDevanagari, paintText, reachUp } from '../engine/text';
+import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
@@ -68,8 +68,9 @@ export const dumpTpl: Template = {
     ctx.globalAlpha = th;
     ctx.fillStyle = '#141414';
     const title = text.title || '';
-    const size = fitFont(ctx, (s) => f(400, s, SERIF, true), title, 260, isDevanagari(title) ? 38 : 44, 20);
-    paintText(ctx, title, 24, SAFE_TOP + 2 + reachUp(size, title) + (1 - th) * 10, { t, start: 0 });
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 260, isDevanagari(title) ? 38 : 44, 20);
+    const sizePx = fontPx(ctx.font);
+    paintText(ctx, title, 24, SAFE_TOP + 2 + reachUp(sizePx, title) + (1 - th) * 10, { t, start: 0 });
     ctx.globalAlpha = tp;
     ctx.font = f(700, 9, MONO);
     ctx.fillStyle = accent;

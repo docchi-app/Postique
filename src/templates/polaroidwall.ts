@@ -1,5 +1,5 @@
 import { fitFont, grain, print, prog, spaced } from '../engine/draw';
-import { hprog, isDevanagari, measure, paintText, reachUp } from '../engine/text';
+import { fontPx, hprog, isDevanagari, measure, paintText, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
@@ -32,8 +32,9 @@ export const polaroidWallTpl: Template = {
     // The small line sits on the title's baseline at the right, so the title takes the room that is left.
     ctx.font = f(700, 8, MONO);
     const decoW = measure(ctx, 'HUNG WITH LOVE') + 13 * 2;
-    const size = fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320 - decoW - 12, isDevanagari(title) ? 32 : 36, 14);
-    const base = SAFE_TOP + 4 + reachUp(size, title);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320 - decoW - 12, isDevanagari(title) ? 32 : 36, 14);
+    const sizePx = fontPx(ctx.font);
+    const base = SAFE_TOP + 4 + reachUp(sizePx, title);
     paintText(ctx, title, 20, base, { t, start: 0 });
     ctx.globalAlpha = tp;
     ctx.font = f(700, 8, MONO);

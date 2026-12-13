@@ -14,13 +14,19 @@ import { designSize, type Img, type SceneName, type Template } from '../src/engi
 
 export const LONG_EN = 'Sunday chai with the whole gang at the beach cafe';
 export const LONG_HI = 'दोस्तों के साथ श्रद्धा और क्षमा वाली रविवार की चाय, समुद्र किनारे';
-export type TextMode = 'default' | 'en' | 'hi';
+/** Long Hindi that reads like a person wrote it: short values (years, times, numbers) stay as they are. For the contact sheets. */
+const HI_PHRASES = ['छोटी-छोटी खुशियाँ और बड़ी यादें', 'दोस्तों के साथ श्रद्धा और क्षमा', 'रविवार की चाय, समुद्र किनारे', 'हमेशा साथ, हर मौसम में', 'यह हमारा सबसे प्यारा हिस्सा है', 'सुबह की धूप और ठंडी हवा'];
+export type TextMode = 'default' | 'en' | 'hi' | 'realhi';
 
 const real = new Map<string, Img>();
 
 function textFor(tpl: Template, mode: TextMode): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const f of tpl.fields) out[f.key] = mode === 'default' ? f.value : mode === 'en' ? LONG_EN : LONG_HI;
+  let n = 0;
+  for (const f of tpl.fields) {
+    const keep = f.value.length <= 8 || /^[\d\s.:/'’·%+,-]+$/.test(f.value);
+    out[f.key] = mode === 'default' ? f.value : mode === 'en' ? LONG_EN : mode === 'hi' ? LONG_HI : keep ? f.value : HI_PHRASES[n++ % HI_PHRASES.length];
+  }
   return out;
 }
 

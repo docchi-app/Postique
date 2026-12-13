@@ -1,6 +1,6 @@
 import { easeOut, fitFont, prog, rrect, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { graphemes, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
+import { fontPx, graphemes, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
@@ -89,8 +89,9 @@ export const sideBySideTpl: Template = {
     ctx.translate(0, (1 - hc) * 8);
     ctx.fillStyle = ink;
     const title = text.title || '';
-    const size = fitFont(ctx, (s) => f(400, s, SERIF, true), title, 310, isDevanagari(title) ? 32 : 38, 8);
-    const base = SAFE_TOP + 24 + reachUp(size, title);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 310, isDevanagari(title) ? 32 : 38, 8);
+    const sizePx = fontPx(ctx.font);
+    const base = SAFE_TOP + 24 + reachUp(sizePx, title);
     ctx.textAlign = 'center';
     paintText(ctx, title, 180, base, { t, start: 1.0 });
     ctx.restore();
@@ -98,7 +99,7 @@ export const sideBySideTpl: Template = {
     ctx.globalAlpha = cp;
     ctx.translate(0, (1 - cp) * 8);
     ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : ink;
-    ctx.fillRect(168, base + reachDown(size, title) + 6, 24, 2);
+    ctx.fillRect(168, base + reachDown(sizePx, title) + 6, 24, 2);
     ctx.restore();
     ctx.textAlign = 'left';
   },

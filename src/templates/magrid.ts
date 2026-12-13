@@ -1,6 +1,6 @@
 import { easeOut, ellipsize, prog, spaced, wrap } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { hprog, isDevanagari, lineScale, paintText } from '../engine/text';
+import { fontPx, hprog, isDevanagari, lineScale, paintText } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
@@ -48,17 +48,20 @@ export const magGridTpl: Template = {
     // The masthead is 84 units tall (80 for Hindi, which stands taller): one big line, or two smaller ones.
     const zone = isDevanagari(head) ? 80 : 84;
     let size = isDevanagari(head) ? 60 : 70;
+    // The size a font really has: a type style can scale the one asked for.
+    let px = size;
     let lines: string[] = [];
     const dev = isDevanagari(head);
     for (; size >= 12; size -= 2) {
       ctx.font = f(400, size, SERIF, true);
+      px = fontPx(ctx.font);
       lines = wrap(ctx, head, 324);
       // Every line must fit the masthead's height too (Hindi stands taller, and wide letters wrap to two lines).
-      const tall = (lines.length - 1) * size * 0.95 * lineScale(head) + size * (dev ? 1.05 : 0.8) > zone;
+      const tall = (lines.length - 1) * px * 0.95 * lineScale(head) + px * (dev ? 1.05 : 0.8) > zone;
       if (lines.length <= 2 && !tall && lines.every((l) => ctx.measureText(l).width <= 324)) break;
     }
     lines = lines.slice(0, 2);
-    const lh = size * 0.95 * lineScale(head);
+    const lh = px * 0.95 * lineScale(head);
     // Anchored to the bottom of the masthead, so one line and two lines both sit on the same baseline.
     const base = SAFE_TOP + 24 + zone;
     ctx.save();

@@ -1,6 +1,6 @@
-import { easeBack, fitFont, grain, photoIn, prog, rrect, star } from '../engine/draw';
-import { hprog, lineScale, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { easeBack, ellipsize, fitFont, grain, photoIn, prog, rrect, star } from '../engine/draw';
+import { fontPx, hprog, isDevanagari, lineScale, paintText, reachDown, reachUp } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { ANTON, HAND, MONO, SANS, f } from './fonts';
 
 export const dropTpl: Template = {
@@ -24,16 +24,17 @@ export const dropTpl: Template = {
     ctx.fillRect(0, 0, 360, 640);
     const fg = '#F4F1EA';
 
-    // Marquee strip at the top
+    // Marquee strip, just under the app's top buttons
     const head = (text.headline || '').toUpperCase();
     ctx.fillStyle = fg;
-    ctx.fillRect(0, 34, 360, 34);
+    ctx.fillRect(0, SAFE_TOP, 360, 34);
     ctx.fillStyle = accent;
     ctx.font = f(400, 22, ANTON);
     const unit = head + '  ✦  ';
     const uw = ctx.measureText(unit).width || 100;
     const off = (t * 40) % uw;
-    for (let x = -off; x < 360; x += uw) ctx.fillText(unit, x, 60);
+    const headBase = SAFE_TOP + 17 + (reachUp(22, head) - reachDown(22, head)) / 2;
+    for (let x = -off; x < 360; x += uw) ctx.fillText(unit, x, headBase);
 
     // Product photo
     const pp = prog(t, 0.2, 0.8);
@@ -41,7 +42,7 @@ export const dropTpl: Template = {
     ctx.translate(0, (1 - pp) * 40);
     ctx.globalAlpha = pp;
     const z = 1.02 + 0.04 * Math.sin(t * 0.6);
-    photoIn(ctx, photos[0], () => rrect(ctx, 20, 92, 320, 330, 22), 20, 92, 320, 330, z);
+    photoIn(ctx, photos[0], () => rrect(ctx, 20, 140, 320, 244, 22), 20, 140, 320, 244, z);
     ctx.restore();
     ctx.globalAlpha = 1;
 
@@ -49,7 +50,7 @@ export const dropTpl: Template = {
     const ip = prog(t, 0.9, 0.6, easeBack);
     if (ip > 0 && photos[1]) {
       ctx.save();
-      ctx.translate(268, 392);
+      ctx.translate(268, 334);
       ctx.rotate(0.08);
       ctx.scale(ip, ip);
       ctx.fillStyle = fg;
@@ -63,7 +64,7 @@ export const dropTpl: Template = {
     const sp = prog(t, 0.7, 0.6, easeBack);
     if (sp > 0) {
       ctx.save();
-      ctx.translate(74, 140);
+      ctx.translate(76, 190);
       ctx.rotate(-0.25 + t * 0.15);
       ctx.scale(sp, sp);
       ctx.fillStyle = '#D7FF3D';
@@ -86,11 +87,15 @@ export const dropTpl: Template = {
     ctx.globalAlpha = np;
     ctx.fillStyle = fg;
     const name = text.product || '';
-    // Two lines at most: when a style's letters run wide, shrink until the whole name fits in two.
-    let nameSize = 44;
+    // Two lines at most, in the 68 units between the photo and the buy button: when a style's letters run wide or
+    // the name is long, shrink until the whole name fits.
+    let nameSize = isDevanagari(name) ? 38 : 44;
     let lines: string[] = [];
+    let npx = nameSize;
+    const lineGap = (size: number) => Math.min(46 * lineScale(name), 54) * (size / 44);
     for (;;) {
       ctx.font = f(400, nameSize, ANTON);
+      npx = fontPx(ctx.font);
       lines = [];
       let line = '';
       for (const w of name.toUpperCase().split(' ')) {
@@ -101,12 +106,14 @@ export const dropTpl: Template = {
         } else line = test;
       }
       lines.push(line);
-      if (lines.length <= 2 || nameSize <= 22) break;
+      const n = Math.min(2, lines.length);
+      const tall = reachUp(npx, lines[0]) + (n - 1) * lineGap(nameSize) + reachDown(npx, lines[n - 1]);
+      if ((lines.length <= 2 && tall <= 68) || nameSize <= 20) break;
       nameSize -= 2;
     }
     lines.slice(0, 2).forEach((l, i) => {
-      fitFont(ctx, (s) => f(400, s, ANTON), l, 320, nameSize, 20);
-      paintText(ctx, l, 20, 486 + i * Math.min(46 * lineScale(name), 54) * (nameSize / 44) + (1 - np) * 12, { t, start: 0.6 + i * 0.1 });
+      fitFont(ctx, (s) => f(400, s, ANTON), l, 320, nameSize, 18);
+      paintText(ctx, l, 20, 390 + reachUp(npx, lines[0]) + i * lineGap(nameSize) + (1 - np) * 12, { t, start: 0.6 + i * 0.1 });
     });
     ctx.globalAlpha = 1;
 
@@ -114,17 +121,17 @@ export const dropTpl: Template = {
     const cp = prog(t, 1.2, 0.6);
     ctx.globalAlpha = cp;
     ctx.fillStyle = fg;
-    rrect(ctx, 20, 556, 230, 40, 20);
+    rrect(ctx, 20, 460, 230, 38, 19);
     ctx.fill();
     ctx.fillStyle = accent;
     fitFont(ctx, (s) => f(700, s, SANS), text.cta || '', 200, 14, 9);
-    ctx.fillText(text.cta || '', 36, 581);
+    ctx.fillText(text.cta || '', 36, 484);
     ctx.fillStyle = fg;
     ctx.font = f(700, 18, HAND);
     ctx.textAlign = 'right';
-    ctx.fillText('↙ limited', 340, 560);
+    ctx.fillText('↙ limited', 340, 470);
     ctx.font = f(400, 10, MONO);
-    ctx.fillText(text.handle || '', 340, 582);
+    ctx.fillText(ellipsize(ctx, text.handle || '', 84), 340, 488);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
     grain(ctx, 0.1);

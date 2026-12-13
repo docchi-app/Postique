@@ -1,6 +1,6 @@
 import { easeOut, ellipsize, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
+import { fontPx, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { ANTON, MONO, f } from './fonts';
 
@@ -60,12 +60,13 @@ export const mosaicTpl: Template = {
     const tp = hprog(prog(t, 0.05, 0.8));
     const title = (text.title || '').toUpperCase();
     ctx.font = f(400, 40, ANTON);
-    const size = fitFont(ctx, (s) => f(400, s, ANTON), title, 336, isDevanagari(title) ? 36 : 42, 10);
-    const base = SAFE_TOP + reachUp(size, title);
+    fitFont(ctx, (s) => f(400, s, ANTON), title, 336, isDevanagari(title) ? 36 : 42, 10);
+    const sizePx = fontPx(ctx.font);
+    const base = SAFE_TOP + reachUp(sizePx, title);
     ctx.save();
     ctx.beginPath();
     // Hindi marks reach higher and lower than Latin capitals.
-    ctx.rect(0, base - reachUp(size, title) - 6, 360, reachUp(size, title) + reachDown(size, title) + 10);
+    ctx.rect(0, base - reachUp(sizePx, title) - 6, 360, reachUp(sizePx, title) + reachDown(sizePx, title) + 10);
     ctx.clip();
     ctx.fillStyle = ink;
     paintText(ctx, title, 12, base + (1 - tp) * 60, { t, start: 0.05, photo: grid.style.bg === 'blur', shade: 0.3 });
@@ -73,7 +74,7 @@ export const mosaicTpl: Template = {
     ctx.globalAlpha = prog(t, 0.4, 0.6);
     ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : sub;
     ctx.font = f(700, 8.5, MONO);
-    spaced(ctx, ellipsize(ctx, (text.tag || '').toUpperCase(), 330, 1.8), 13, base + reachDown(size, title) + 14, 1.8);
+    spaced(ctx, ellipsize(ctx, (text.tag || '').toUpperCase(), 330, 1.8), 13, base + reachDown(sizePx, title) + 14, 1.8);
     ctx.globalAlpha = 1;
 
     // Tiles slide in from alternating sides; the big one fades in under them

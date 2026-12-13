@@ -1,6 +1,6 @@
 import { easeOut, ellipsize, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
+import { fontPx, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { DISPLAY, MONO, f } from './fonts';
 
@@ -44,8 +44,9 @@ export const stripsTpl: Template = {
     ctx.translate(0, (1 - hh) * 10);
     ctx.fillStyle = ink;
     const date = text.date || '';
-    const size = fitFont(ctx, (s) => f(900, s, DISPLAY), date, 190, isDevanagari(date) ? 22 : 24, 8);
-    const base = SAFE_TOP + 4 + reachUp(size, date);
+    fitFont(ctx, (s) => f(900, s, DISPLAY), date, 190, isDevanagari(date) ? 22 : 24, 8);
+    const sizePx = fontPx(ctx.font);
+    const base = SAFE_TOP + 4 + reachUp(sizePx, date);
     paintText(ctx, date, 18, base, { t, start: 0.05 });
     ctx.restore();
     ctx.save();
@@ -56,7 +57,7 @@ export const stripsTpl: Template = {
     ctx.font = f(700, 8.5, MONO);
     spaced(ctx, ellipsize(ctx, (text.title || '').toUpperCase(), 124, 1.6), 342, base, 1.6, 'right');
     ctx.fillStyle = ink;
-    ctx.fillRect(18, base + reachDown(size, date) + 8, 324, 1);
+    ctx.fillRect(18, base + reachDown(sizePx, date) + 8, 324, 1);
     ctx.restore();
 
     // Bands sweep in from alternating sides and settle

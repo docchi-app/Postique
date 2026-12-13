@@ -1,7 +1,7 @@
 import { clamp, cover, easeBack, fitFont, grain, photoIn, prog, rrect, soft } from '../engine/draw';
 import { motionOverride } from '../engine/typestyle';
-import { graphemes, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, graphemes, paintText, reachUp } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { MONO, SANS, SERIF, f } from './fonts';
 
 function heart(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
@@ -40,7 +40,9 @@ export const nowPlayingTpl: Template = {
     const lyric = text.lyric || '';
     const lp = prog(t, 0.8, 1.8, (x) => x);
     ctx.fillStyle = '#fff';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), '“' + lyric + '”', 310, 26, 12);
+    const full = '“' + lyric + '”';
+    fitFont(ctx, (s) => f(400, s, SERIF, true), full, 310, 26, 12);
+    const lsPx = fontPx(ctx.font);
     ctx.textAlign = 'center';
     // Types by whole letter clusters, so Hindi joins are never cut in half. A chosen text
     // animation shows the whole line and plays on it instead.
@@ -48,7 +50,8 @@ export const nowPlayingTpl: Template = {
     const quote = motionOverride()
       ? '“' + lyric + '”'
       : '“' + gs.slice(0, Math.round(gs.length * lp)).join('') + (lp >= 1 ? '”' : '');
-    paintText(ctx, quote, 180, 92, { t, start: 0.8, photo: true, shade: 0.38 });
+    // Under the app's top buttons; the card below starts under the lyric.
+    paintText(ctx, quote, 180, SAFE_TOP + 2 + reachUp(lsPx, full), { t, start: 0.8, photo: true, shade: 0.38 });
     ctx.textAlign = 'left';
 
     // Glass card
@@ -56,7 +59,7 @@ export const nowPlayingTpl: Template = {
     ctx.save();
     ctx.translate(0, (1 - cp) * 60);
     ctx.globalAlpha = cp;
-    rrect(ctx, 28, 122, 304, 430, 28);
+    rrect(ctx, 28, 148, 304, 408, 28);
     ctx.fillStyle = 'rgba(255,255,255,0.12)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.22)';
@@ -65,29 +68,29 @@ export const nowPlayingTpl: Template = {
 
     const ap = prog(t, 0.3, 0.8, easeBack);
     ctx.save();
-    ctx.translate(180, 274);
+    ctx.translate(180, 286);
     ctx.scale(0.9 + 0.1 * ap, 0.9 + 0.1 * ap);
     ctx.shadowColor = 'rgba(0,0,0,0.4)';
     ctx.shadowBlur = 30;
     ctx.shadowOffsetY = 12;
-    rrect(ctx, -132, -132, 264, 264, 16);
+    rrect(ctx, -116, -116, 232, 232, 16);
     ctx.fillStyle = '#000';
     ctx.fill();
     ctx.shadowColor = 'transparent';
-    photoIn(ctx, photos[0], () => rrect(ctx, -132, -132, 264, 264, 16), -132, -132, 264, 264, 1.05);
+    photoIn(ctx, photos[0], () => rrect(ctx, -116, -116, 232, 232, 16), -116, -116, 232, 232, 1.05);
     ctx.restore();
 
     ctx.fillStyle = '#fff';
     fitFont(ctx, (s) => f(800, s, SANS), text.song || '', 220, 22, 12);
-    paintText(ctx, text.song || '', 48, 444, { t, start: 0.5, photo: true, shade: 0.38 });
+    paintText(ctx, text.song || '', 48, 436, { t, start: 0.5, photo: true, shade: 0.38 });
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
     fitFont(ctx, (s) => f(500, s, SANS), text.artist || '', 220, 14, 9);
-    ctx.fillText(text.artist || '', 48, 466);
+    ctx.fillText(text.artist || '', 48, 458);
 
     // The heart fills in with a little pop.
     const hp = prog(t, 1.6, 0.5, easeBack);
     ctx.save();
-    ctx.translate(304, 440);
+    ctx.translate(304, 432);
     ctx.scale(1 + 0.25 * Math.sin(clamp(hp) * Math.PI), 1 + 0.25 * Math.sin(clamp(hp) * Math.PI));
     heart(ctx, 0, -12, 20);
     if (hp > 0.05) {
@@ -105,28 +108,28 @@ export const nowPlayingTpl: Template = {
     const pos = 42 + t * 1.6;
     const frac = pos / total;
     ctx.fillStyle = 'rgba(255,255,255,0.25)';
-    rrect(ctx, 48, 484, 264, 4, 2);
+    rrect(ctx, 48, 476, 264, 4, 2);
     ctx.fill();
     ctx.fillStyle = '#fff';
-    rrect(ctx, 48, 484, 264 * frac, 4, 2);
+    rrect(ctx, 48, 476, 264 * frac, 4, 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(48 + 264 * frac, 486, 6, 0, Math.PI * 2);
+    ctx.arc(48 + 264 * frac, 478, 6, 0, Math.PI * 2);
     ctx.fill();
     ctx.font = f(400, 9, MONO);
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.fillText(fmt(pos), 48, 504);
+    ctx.fillText(fmt(pos), 48, 496);
     ctx.textAlign = 'right';
-    ctx.fillText('-' + fmt(total - pos), 312, 504);
+    ctx.fillText('-' + fmt(total - pos), 312, 496);
     ctx.textAlign = 'left';
 
     // Controls
     ctx.fillStyle = '#fff';
     const tri = (x: number, dir: 1 | -1) => {
       ctx.beginPath();
-      ctx.moveTo(x, 520);
-      ctx.lineTo(x + 12 * dir, 528);
-      ctx.lineTo(x, 536);
+      ctx.moveTo(x, 512);
+      ctx.lineTo(x + 12 * dir, 520);
+      ctx.lineTo(x, 528);
       ctx.closePath();
       ctx.fill();
     };
@@ -135,11 +138,11 @@ export const nowPlayingTpl: Template = {
     tri(242, 1);
     tri(254, 1);
     ctx.beginPath();
-    ctx.arc(180, 528, 20, 0, Math.PI * 2);
+    ctx.arc(180, 520, 20, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#111';
-    ctx.fillRect(173, 520, 5, 16);
-    ctx.fillRect(182, 520, 5, 16);
+    ctx.fillRect(173, 512, 5, 16);
+    ctx.fillRect(182, 512, 5, 16);
     ctx.restore();
 
     // Little equaliser
