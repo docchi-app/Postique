@@ -1,6 +1,7 @@
 import type { Img } from './types';
 import { fitted } from './resize';
 import { noteCover } from './luma';
+import { drawPlaceholder } from './placeholder';
 import { graphemes, isDevanagari, lineScale, words } from './text';
 import { packActive } from './typestyle';
 import { f as roleFont, HAND } from '../templates/fonts';
@@ -54,6 +55,11 @@ export function cover(
     ctx.fillRect(x, y, w, h);
     return;
   }
+  if (img.ph) {
+    noteCover(img, ctx.getTransform(), x, y, w, h);
+    drawPlaceholder(ctx, x, y, w, h);
+    return;
+  }
   const s = Math.max(w / img.w, h / img.h) * zoom;
   const dw = img.w * s;
   const dh = img.h * s;
@@ -63,7 +69,7 @@ export function cover(
   const pic = fitted(img, Math.max(dw, dh) * scale);
   const dx = x + (w - dw) / 2;
   const dy = y + (h - dh) * fy;
-  noteCover(img, m, dx, dy, dw, dh);
+  noteCover(img, m, dx, dy, dw, dh, x, y, w, h);
   ctx.drawImage(pic.el, dx, dy, dw, dh);
 }
 

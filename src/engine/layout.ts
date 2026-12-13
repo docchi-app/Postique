@@ -28,6 +28,8 @@ export type Layout = {
   kind?: 'grid' | 'scatter';
   /** Puzzle layouts: how many tile rows the puzzle has. */
   rows?: number;
+  /** Carousel layouts: how many slides this layout makes. Missing means the template's own count. */
+  pages?: number;
 };
 
 export type GridSpacing = 'none' | 'thin' | 'thick';
@@ -123,7 +125,7 @@ export function resolveGrid(t: Template, style: GridStyle): ResolvedGrid | undef
 /** The style a new draft starts with. */
 export function defaultGrid(t: Template): (GridStyle & { auto: boolean }) | undefined {
   if (!t.layouts?.length) return undefined;
-  return { layout: t.layouts[0].id, spacing: 'thin', corners: 'round', bg: 'paper', ...t.gridDefault, auto: true };
+  return { layout: t.layouts[0].id, spacing: 'thin', corners: 'round', bg: 'paper', ...t.gridDefault, auto: !t.noAuto };
 }
 
 /**

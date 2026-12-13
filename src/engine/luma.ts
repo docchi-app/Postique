@@ -40,21 +40,48 @@ export function lumaGrid(img: Img): Float32Array {
   return out;
 }
 
-type Rec = { img: Img | null; a: number; b: number; c: number; d: number; e: number; f: number; x: number; y: number; w: number; h: number };
-const MAX = 32;
-const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0 }));
+type Rec = {
+  img: Img | null;
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  e: number;
+  f: number;
+  /** The whole picture rectangle (it can be larger than what shows). */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** The box the picture was fitted into: what is really visible. */
+  bx: number;
+  by: number;
+  bw: number;
+  bh: number;
+  /** Which photo slot this is, or -1 when it is not one of the template's photos. */
+  slot: number;
+};
+const MAX = 40;
+const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1 }));
 let count = 0;
+let slotList: Img[] | null = null;
 
-/** Called at the start of every frame. */
-export function resetCovers() {
+/** Called at the start of every frame. `photos` lets each drawn picture be tied to its slot. */
+export function resetCovers(photos?: Img[]) {
   count = 0;
+  slotList = photos ?? null;
 }
 
-/** `cover()` tells us where it drew a picture: the full picture rectangle in the current transform. */
-export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number) {
+/** `cover()` tells us where it drew a picture: the full picture rectangle, and the box it fills, in the current transform. */
+export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number, bx = x, by = y, bw = w, bh = h) {
   if (count >= MAX) return;
   const r = recs[count++];
   r.img = img;
+  r.slot = slotList ? slotList.indexOf(img) : -1;
+  r.bx = bx;
+  r.by = by;
+  r.bw = bw;
+  r.bh = bh;
   r.a = m.a;
   r.b = m.b;
   r.c = m.c;
@@ -125,6 +152,35 @@ export function lumaBehind(m: DOMMatrix, x0: number, y0: number, x1: number, y1:
   }
 }
 const P = [0, 0];
+
+/** Result of the last `hitSlot` call: the slot, and whether it is an empty spot. */
+export const hit = { slot: -1, empty: false };
+
+/**
+ * Which photo slot is under a point, given in device pixels of the canvas that was drawn last?
+ * Topmost wins, like what the eye sees. Result goes in `hit`; slot is -1 when nothing is there.
+ */
+export function hitSlot(px: number, py: number) {
+  hit.slot = -1;
+  hit.empty = false;
+  for (let i = count - 1; i >= 0; i--) {
+    const r = recs[i];
+    if (r.slot < 0 || !r.img) continue;
+    const det = r.a * r.d - r.b * r.c;
+    if (Math.abs(det) < 1e-9) continue;
+    inverse(r, det, px, py);
+    if (P[0] < r.bx || P[0] > r.bx + r.bw || P[1] < r.by || P[1] > r.by + r.bh) continue;
+    hit.slot = r.slot;
+    hit.empty = !!r.img.ph;
+    return;
+  }
+}
+
+/** Brightness (0..1) of the topmost picture under a thin box, or -1 when no picture is there. Used to pick a seam line colour. */
+export function lumaAt(m: DOMMatrix, x0: number, y0: number, x1: number, y1: number) {
+  lumaBehind(m, x0, y0, x1, y1);
+  return behind.found ? behind.mean : -1;
+}
 /** Device pixel → the picture's own coordinates, into P. */
 function inverse(r: Rec, det: number, px: number, py: number) {
   const qx = px - r.e;

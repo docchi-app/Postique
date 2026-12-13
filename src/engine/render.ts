@@ -1,8 +1,10 @@
 import { watermark } from './draw';
 import { resetCovers } from './luma';
+import { setPlaceholderDpr } from './placeholder';
+import { drawStrip, type StripChrome } from './strip';
 import { enterStyle, restoreStyle, type TypeSel } from './typestyle';
 import { layoutOf, resolveGrid, type GridStyle, type ResolvedGrid } from './layout';
-import { designSize, isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W, type Img, type Template } from './types';
+import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, TILE_H, TILE_W, type Img, type Template } from './types';
 
 export type RenderInput = {
   template: Template;
@@ -16,6 +18,8 @@ export type RenderInput = {
   guides?: boolean;
   /** Type style, text effect, text colour and text animation. Missing means the template's own. */
   type?: TypeSel;
+  /** Carousel strip view: seam lines, slide numbers and dimming. For the preview only, never saved. */
+  strip?: StripChrome;
 };
 
 /** Part of the design to show, in design units. Used to show one carousel slide or puzzle tile. */
@@ -54,9 +58,17 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   ctx.textAlign = 'left';
   ctx.globalAlpha = 1;
   const grid = input.grid ? (glide ?? resolveGrid(input.template, input.grid)) : undefined;
-  resetCovers();
+  resetCovers(input.photos);
+  // Empty-spot "+" circles size themselves in CSS pixels, so they need the canvas's pixel ratio.
+  if (canvas.clientWidth) setPlaceholderDpr(canvas.width / canvas.clientWidth);
   const prevStyle = enterStyle(input.type, input.accent);
   try {
+    if (input.strip) {
+      // Nothing is drawn beside the strip, so a template's shadows never spill into the margin.
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.clip();
+    }
     input.template.draw({ ctx, t, photos: input.photos, text: input.text, accent: input.accent, grid });
   } finally {
     restoreStyle(prevStyle);
@@ -64,6 +76,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   }
   if (input.guides && isPuzzle(input.template)) tileGuides(ctx, input.template, w, h);
   if (input.watermark) watermark(ctx, isLight(input.template, input.accent, input.grid), w, h);
+  if (input.strip) drawStrip(ctx, input.strip);
 }
 
 /** Faint lines where the puzzle is cut into posts. Light and dark together, so they show on any photo. */
@@ -91,6 +104,11 @@ function tileGuides(ctx: CanvasRenderingContext2D, tpl: Template, w: number, h: 
 export function frameSize(t: Template, layoutId?: string) {
   const d = designSize(t, layoutOf(t, layoutId));
   return isCarousel(t) ? { w: SLIDE_W, h: d.h } : d;
+}
+
+/** How many slides a carousel has with the chosen layout. */
+export function slideCount(t: Template, layoutId?: string) {
+  return pagesOf(t, layoutOf(t, layoutId));
 }
 
 /** The moment still images are taken: after every intro animation has finished. */

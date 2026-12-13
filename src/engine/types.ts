@@ -8,6 +8,8 @@ export type Img = {
   h: number;
   /** The original file. Saving re-reads it at full quality instead of using the preview copy. */
   src?: File;
+  /** An empty spot in the editor preview: drawn as a grey box with a "+", never in a saved file. */
+  ph?: boolean;
   /** A sample picture. Saving redraws it at a higher resolution. */
   scene?: SceneName;
 };
@@ -72,6 +74,8 @@ export type Template = {
   gridDefault?: Partial<Omit<GridStyle, 'layout'>>;
   /** Where the layout's cells go, in design units. Missing means the whole frame. */
   gridArea?: { x: number; y: number; w: number; h: number };
+  /** The layouts are looks, not photo counts: do not switch layout by itself when photos are added. */
+  noAuto?: boolean;
   /** Type style a new draft starts with. Missing means Original. */
   typeDefault?: PackId;
   /** Draws one frame in design units: 360×640 for a story, (360 × pages)×450 for a carousel. */
@@ -99,5 +103,10 @@ export function designSize(t: Template, layout?: Layout) {
     const l = layout ?? t.layouts?.[0];
     return { w: TILE_W * (t.puzzle?.cols ?? 3), h: TILE_H * (l?.rows ?? 3) };
   }
-  return isCarousel(t) ? { w: SLIDE_W * (t.pages ?? 3), h: SLIDE_H } : { w: SLIDE_W, h: STORY_H };
+  return isCarousel(t) ? { w: SLIDE_W * pagesOf(t, layout), h: SLIDE_H } : { w: SLIDE_W, h: STORY_H };
+}
+
+/** How many slides a carousel has: the layout's own count when it sets one, else the template's. */
+export function pagesOf(t: Template, layout?: Layout) {
+  return layout?.pages ?? t.pages ?? 3;
 }
