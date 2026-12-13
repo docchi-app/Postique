@@ -30,12 +30,19 @@ const PAD_SIDE = 0.2;
 
 /** Faces small next to the biggest one (people far behind) never decide the crop. */
 const MIN_REL_H = 0.4;
-const MIN_SCORE = 0.65;
+/*
+ * A weak "face" is usually a face-shaped patch of rock or a poster. Better to miss a small face in a
+ * crowd than to move the crop of a landscape: nothing counts unless the best box is confident, and then
+ * only the boxes that are nearly as sure.
+ */
+const MIN_BEST = 0.8;
+const MIN_SCORE = 0.7;
 
-/** Keeps the faces that matter, biggest first. */
+/** Keeps the faces that decide the crop, biggest first. Done once, when the faces are found. */
 export function mainFaces(faces: Face[]): Face[] {
+  const best = Math.max(0, ...faces.map((f) => f.score ?? 1));
+  if (best < MIN_BEST) return [];
   const ok = faces.filter((f) => (f.score ?? 1) >= MIN_SCORE);
-  if (!ok.length) return ok;
   const big = Math.max(...ok.map((f) => f.h));
   return ok.filter((f) => f.h >= big * MIN_REL_H).sort((a, b) => b.w * b.h - a.w * a.h);
 }
@@ -96,12 +103,9 @@ function solve(cfg: Cfg, dw: number, dh: number, w: number, h: number, fy0: numb
     return;
   }
   if (cfg.faces && cfg.faces.length) {
-    const f = mainFaces(cfg.faces);
-    if (f.length) {
-      o.fx = place(0.5, dw, w, span(f, false));
-      o.fy = place(fy0, dh, h, span(f, true));
-      return;
-    }
+    o.fx = place(0.5, dw, w, span(cfg.faces, false));
+    o.fy = place(fy0, dh, h, span(cfg.faces, true));
+    return;
   }
   if (cfg.sal) {
     // No face finder in this browser: lean on where the picture is busiest, but only a little.

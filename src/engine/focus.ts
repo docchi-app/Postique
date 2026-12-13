@@ -1,3 +1,4 @@
+import { mainFaces } from './crop';
 import { resize } from './resize';
 import type { Face, Img, PhotoInfo } from './types';
 
@@ -172,9 +173,11 @@ export async function analyse(info: PhotoInfo, img: Img): Promise<void> {
     let faces = await viaNative(small);
     if (faces === null) faces = await viaWorker(small);
     if (faces) {
-      const clean = faces
-        .map((f) => ({ ...f, x: clamp01(f.x), y: clamp01(f.y), w: Math.min(f.w, 1), h: Math.min(f.h, 1) }))
-        .filter((f) => f.w > 0.01 && f.h > 0.01);
+      const clean = mainFaces(
+        faces
+          .map((f) => ({ ...f, x: clamp01(f.x), y: clamp01(f.y), w: Math.min(f.w, 1), h: Math.min(f.h, 1) }))
+          .filter((f) => f.w > 0.01 && f.h > 0.01),
+      );
       info.faces = clean;
       info.focus = centre(clean);
       info.kind = clean.length ? 'face' : 'none';
