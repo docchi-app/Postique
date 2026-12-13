@@ -197,11 +197,94 @@ export function grain(ctx: CanvasRenderingContext2D, alpha: number, w = 360, h =
   ctx.restore();
 }
 
-export function watermark(ctx: CanvasRenderingContext2D, dark: boolean) {
+export function watermark(ctx: CanvasRenderingContext2D, dark: boolean, w = 360, h = 640) {
   ctx.save();
   ctx.font = '600 9px Geist, system-ui, sans-serif';
   ctx.fillStyle = dark ? 'rgba(20,20,20,0.55)' : 'rgba(255,255,255,0.75)';
   ctx.textAlign = 'right';
-  ctx.fillText('Made with Postique', 352, 632);
+  ctx.fillText('Made with Postique', w - 8, h - 8);
   ctx.restore();
+}
+
+/** Repeatable pseudo-random number in 0..1 for a given seed. */
+export function rand(seed: number) {
+  const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+export const easeInOut = (x: number) => {
+  const v = clamp(x);
+  return v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
+};
+
+const softCache = new WeakMap<object, Img>();
+/** A blurred copy: drawn tiny and stretched back up. Cheap, and works in every browser. */
+export function soft(img: Img | undefined): Img | undefined {
+  if (!img) return img;
+  const hit = softCache.get(img.el as object);
+  if (hit) return hit;
+  const s = 28 / Math.max(img.w, img.h);
+  const c = document.createElement('canvas');
+  c.width = Math.max(2, Math.round(img.w * s));
+  c.height = Math.max(2, Math.round(img.h * s));
+  const g = c.getContext('2d')!;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img.el, 0, 0, c.width, c.height);
+  const out = { el: c, w: img.w, h: img.h };
+  softCache.set(img.el as object, out);
+  return out;
+}
+
+const chanCache = new WeakMap<object, Img[]>();
+/** Red, green and blue parts of a picture. Added back together they make the original. */
+export function channels(img: Img): Img[] {
+  const hit = chanCache.get(img.el as object);
+  if (hit) return hit;
+  const s = Math.min(1, 900 / Math.max(img.w, img.h));
+  const out = ['#ff0000', '#00ff00', '#0000ff'].map((col) => {
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.w * s);
+    c.height = Math.round(img.h * s);
+    const g = c.getContext('2d')!;
+    g.drawImage(img.el, 0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = col;
+    g.fillRect(0, 0, c.width, c.height);
+    return { el: c, w: img.w, h: img.h };
+  });
+  chanCache.set(img.el as object, out);
+  return out;
+}
+
+const palCache = new WeakMap<object, string[]>();
+/** Four colours taken from a picture, from dark to light. */
+export function palette(img: Img | undefined): string[] {
+  if (!img) return ['#333', '#666', '#999', '#ccc'];
+  const hit = palCache.get(img.el as object);
+  if (hit) return hit;
+  const c = document.createElement('canvas');
+  c.width = c.height = 12;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(img.el, 0, 0, 12, 12);
+  const d = g.getImageData(0, 0, 12, 12).data;
+  const px: [number, number, number][] = [];
+  for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2]]);
+  px.sort((a, b) => a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11 - (b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11));
+  const out = [0.12, 0.38, 0.62, 0.88].map((q) => {
+    const chunk = px.slice(Math.floor(px.length * (q - 0.1)), Math.floor(px.length * (q + 0.1)));
+    const avg = [0, 1, 2].map((k) => Math.round(chunk.reduce((a, p) => a + p[k], 0) / chunk.length));
+    return '#' + avg.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  });
+  palCache.set(img.el as object, out);
+  return out;
+}
+
+/** Film sprocket holes along a strip. */
+export function sprockets(ctx: CanvasRenderingContext2D, x0: number, x1: number, y: number, offset = 0, color = '#F2EEE6') {
+  ctx.fillStyle = color;
+  const step = 18;
+  for (let x = x0 - (offset % step); x < x1; x += step) {
+    rrect(ctx, x + 4, y, 10, 7, 1.5);
+    ctx.fill();
+  }
 }

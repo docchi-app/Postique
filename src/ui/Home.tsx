@@ -1,11 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { scene } from '../engine/scenes';
-import type { Category, Template } from '../engine/types';
+import { isCarousel, type Category, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
 import { TEMPLATES } from '../templates';
 import { LiveCanvas } from './LiveCanvas';
+import { haptic, transition } from './motion';
 
-const CATS: ('all' | Category)[] = ['all', 'trending', 'friends', 'travel', 'birthday', 'shops', 'recap'];
+/** Cards rise in on the first visit only; coming back from the editor should feel instant. */
+let firstVisit = true;
+/** The chosen category survives a trip to the editor and back. */
+let lastCat: 'all' | Category = 'all';
+
+const CATS: ('all' | Category)[] = ['all', 'trending', 'carousel', 'flashy', 'friends', 'travel', 'birthday', 'shops', 'recap'];
 
 type Props = {
   s: Strings;
@@ -15,11 +21,20 @@ type Props = {
 };
 
 export function Home({ s, lang, setLang, onPick }: Props) {
-  const [cat, setCat] = useState<'all' | Category>('all');
+  const [cat, setCatState] = useState<'all' | Category>(lastCat);
+  const setCat = (c: 'all' | Category) => {
+    lastCat = c;
+    setCatState(c);
+  };
+  const [intro] = useState(() => {
+    const v = firstVisit;
+    firstVisit = false;
+    return v;
+  });
   const list = useMemo(() => (cat === 'all' ? TEMPLATES : TEMPLATES.filter((t) => t.categories.includes(cat))), [cat]);
 
   return (
-    <div className="home">
+    <div className={'home' + (intro ? ' intro' : '')}>
       <header className="top">
         <div className="brand">
           <span className="logo">Postique</span>
@@ -30,28 +45,41 @@ export function Home({ s, lang, setLang, onPick }: Props) {
       <p className="tagline">{s.tagline}</p>
       <nav className="chips" aria-label="Categories">
         {CATS.map((c) => (
-          <button key={c} className={'chip' + (c === cat ? ' on' : '')} onClick={() => setCat(c)}>
+          <button
+            key={c}
+            className={'chip' + (c === cat ? ' on' : '')}
+            onClick={() => {
+              if (c === cat) return;
+              haptic();
+              transition(() => setCat(c));
+            }}
+          >
             {s[c]}
           </button>
         ))}
       </nav>
       <div className="grid">
-        {list.map((t) => (
-          <button key={t.id} className="card" onClick={() => onPick(t)}>
-            <LiveCanvas
-              className="card-canvas"
-              input={{
-                template: t,
-                photos: t.samples.map(scene),
-                text: Object.fromEntries(t.fields.map((f) => [f.key, f.value])),
-                accent: t.accents[0],
-                watermark: false,
-              }}
-            />
+        {list.map((t, i) => (
+          <button key={t.id} className="card" style={{ '--i': i } as CSSProperties} onClick={() => onPick(t)}>
+            <span className="card-frame">
+              <LiveCanvas
+                className="card-canvas"
+                vtName={`card-${t.id}`}
+                autoPan
+                input={{
+                  template: t,
+                  photos: t.samples.map(scene),
+                  text: Object.fromEntries(t.fields.map((f) => [f.key, f.value])),
+                  accent: t.accents[0],
+                  watermark: false,
+                }}
+              />
+              {isCarousel(t) && <span className="card-badge">⇆ {s.carouselBadge}</span>}
+            </span>
             <span className="card-meta">
               <span className="card-name">{lang === 'hi' ? t.nameHi : t.name}</span>
               <span className="card-sub">
-                {s.photos(t.slots)} · {s.seconds(t.duration)}
+                {isCarousel(t) ? `${s.slides(t.pages ?? 3)} · ${s.photos(t.slots)}` : `${s.photos(t.slots)} · ${s.seconds(t.duration)}`}
               </span>
             </span>
           </button>
@@ -64,6 +92,7 @@ export function Home({ s, lang, setLang, onPick }: Props) {
 export function LangSwitch({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   return (
     <div className="lang" role="group" aria-label="Language">
+      <span className="lang-pill" style={{ transform: lang === 'hi' ? 'translateX(100%)' : 'none' }} />
       <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>
         EN
       </button>

@@ -1,38 +1,77 @@
-import { useEffect, useRef } from 'react';
-import { renderFrame, type RenderInput } from '../engine/render';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { fontsLoaded, fontsReady } from '../engine/fonts';
+import { frameSize, renderFrame, type RenderInput, type View } from '../engine/render';
+import { isCarousel, SLIDE_W } from '../engine/types';
 
 type Props = {
   input: RenderInput;
-  /** Change this to play the animation from the start again. */
+  /** Change to play the animation from the start again. */
   replayKey?: unknown;
+  /** Change to crossfade from the current picture to the new one. */
+  fadeKey?: unknown;
+  /** Carousel: which slide to show. Moves there with an ease. */
+  slide?: number;
+  /** Carousel: glide through the slides on its own (home screen). */
+  autoPan?: boolean;
   /** Seconds to hold the last frame before looping. */
   hold?: number;
   maxDpr?: number;
   className?: string;
+  /** Name for the shared-element screen transition. */
+  vtName?: string;
 };
 
-/** A canvas that plays a template on a loop, only while it is on screen. */
-export function LiveCanvas({ input, replayKey, hold = 1.5, maxDpr = 2, className }: Props) {
+const PAN_EVERY = 2.4;
+
+/** Plays a template on a loop, only while on screen, after fonts have loaded. */
+export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold = 1.5, maxDpr = 2, className, vtName }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const ghost = useRef<HTMLCanvasElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   const inputRef = useRef(input);
   inputRef.current = input;
+  const slideRef = useRef(slide);
+  slideRef.current = slide;
   const start = useRef(performance.now());
 
   useEffect(() => {
     start.current = performance.now();
   }, [replayKey]);
 
-  useEffect(() => {
+  // Crossfade: copy what is on screen into a top layer and fade it away.
+  const firstFade = useRef(true);
+  useLayoutEffect(() => {
+    if (firstFade.current) {
+      firstFade.current = false;
+      return;
+    }
+    const c = ref.current;
+    const g = ghost.current;
+    if (!c || !g || !c.width) return;
+    g.width = c.width;
+    g.height = c.height;
+    g.getContext('2d')?.drawImage(c, 0, 0);
+    g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 340, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+  }, [fadeKey]);
+
+  // Layout effect: when fonts are already in, the first frame is drawn before the
+  // browser paints, so screen transitions capture a finished picture.
+  useLayoutEffect(() => {
     const c = ref.current;
     if (!c) return;
     let raf = 0;
     let visible = true;
+    let alive = true;
+    let started = false;
+    let x = slideRef.current * SLIDE_W;
+    let last = performance.now();
 
     const size = () => {
       const r = c.getBoundingClientRect();
+      const fs = frameSize(inputRef.current.template);
       const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
       const w = Math.max(90, Math.round(r.width * dpr));
-      const h = Math.round((w * 16) / 9);
+      const h = Math.round((w * fs.h) / fs.w);
       if (c.width !== w || c.height !== h) {
         c.width = w;
         c.height = h;
@@ -44,26 +83,57 @@ export function LiveCanvas({ input, replayKey, hold = 1.5, maxDpr = 2, className
 
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (visible && !raf) raf = requestAnimationFrame(loop);
+      if (visible && started && !raf) raf = requestAnimationFrame(loop);
     });
     io.observe(c);
 
-    function loop() {
+    function loop(now: number) {
       raf = 0;
-      if (!visible || !c) return;
+      if (!visible || !alive || !c) return;
       const inp = inputRef.current;
-      const cycle = inp.template.duration + hold;
-      const t = ((performance.now() - start.current) / 1000) % cycle;
-      renderFrame(c, inp, Math.min(t, inp.template.duration));
+      const dur = inp.template.duration;
+      const secs = (now - start.current) / 1000;
+      // Stories loop. Carousels are still images, so they play once and stay.
+      const t = isCarousel(inp.template) ? Math.min(secs, dur) : Math.min(secs % (dur + hold), dur);
+      let view: View | undefined;
+      if (isCarousel(inp.template)) {
+        const pages = inp.template.pages ?? 3;
+        const target = (autoPan ? Math.floor(secs / PAN_EVERY) % pages : Math.min(slideRef.current, pages - 1)) * SLIDE_W;
+        const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+        x += (target - x) * (1 - Math.exp(-dt * 8));
+        if (Math.abs(target - x) < 0.05) x = target;
+        view = { x, w: SLIDE_W };
+      }
+      last = now;
+      renderFrame(c, inp, t, view);
       raf = requestAnimationFrame(loop);
     }
-    raf = requestAnimationFrame(loop);
+
+    const begin = (instant: boolean) => {
+      if (!alive) return;
+      started = true;
+      start.current = performance.now();
+      last = start.current;
+      loop(start.current);
+      wrap.current?.classList.add('ready');
+      if (instant) wrap.current?.classList.add('instant');
+    };
+    if (fontsLoaded) begin(true);
+    else fontsReady().then(() => begin(false));
     return () => {
+      alive = false;
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
     };
-  }, [hold, maxDpr]);
+  }, [hold, maxDpr, autoPan]);
 
-  return <canvas ref={ref} className={className} />;
+  const fs = frameSize(input.template);
+  const style: CSSProperties = { aspectRatio: `${fs.w} / ${fs.h}`, viewTransitionName: vtName } as CSSProperties;
+  return (
+    <div ref={wrap} className={'live' + (className ? ' ' + className : '')} style={style}>
+      <canvas ref={ref} />
+      <canvas ref={ghost} className="ghost" aria-hidden />
+    </div>
+  );
 }

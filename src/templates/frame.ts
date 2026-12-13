@@ -7,6 +7,7 @@ export const frameTpl: Template = {
   name: 'Gallery frame',
   nameHi: 'गैलरी फ़्रेम',
   categories: ['trending', 'travel'],
+  light: (a) => a !== '#0B0B0C',
   slots: 1,
   duration: 6,
   accents: ['#F2EEE6', '#0B0B0C', '#E9DCC8', '#DCE6E4'],

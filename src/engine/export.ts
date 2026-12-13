@@ -1,4 +1,5 @@
 import { renderFrame, STILL_TIME, type RenderInput } from './render';
+import { isCarousel, SLIDE_W } from './types';
 
 export const OUT_W = 1080;
 export const OUT_H = 1920;
@@ -9,15 +10,37 @@ function slug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'postique';
 }
 
-export async function exportImage(input: RenderInput): Promise<Exported> {
-  const c = document.createElement('canvas');
-  c.width = OUT_W;
-  c.height = OUT_H;
-  renderFrame(c, input, STILL_TIME);
-  const blob = await new Promise<Blob>((res, rej) =>
+function toJpeg(c: HTMLCanvasElement) {
+  return new Promise<Blob>((res, rej) =>
     c.toBlob((b) => (b ? res(b) : rej(new Error('Could not make the image'))), 'image/jpeg', 0.92),
   );
-  return { blob, name: `postique-${slug(input.template.name)}.jpg`, type: 'image/jpeg' };
+}
+
+/** A story becomes one image. A carousel becomes one 1080×1350 image per slide. */
+export async function exportImages(input: RenderInput, onProgress: (p: number) => void = () => {}): Promise<Exported[]> {
+  const base = `postique-${slug(input.template.name)}`;
+  if (!isCarousel(input.template)) {
+    const c = document.createElement('canvas');
+    c.width = OUT_W;
+    c.height = OUT_H;
+    renderFrame(c, input, STILL_TIME);
+    const blob = await toJpeg(c);
+    onProgress(1);
+    return [{ blob, name: `${base}.jpg`, type: 'image/jpeg' }];
+  }
+  const pages = input.template.pages ?? 3;
+  const out: Exported[] = [];
+  for (let i = 0; i < pages; i++) {
+    const c = document.createElement('canvas');
+    c.width = 1080;
+    c.height = 1350;
+    renderFrame(c, input, STILL_TIME, { x: i * SLIDE_W, w: SLIDE_W });
+    out.push({ blob: await toJpeg(c), name: `${base}-${i + 1}.jpg`, type: 'image/jpeg' });
+    onProgress((i + 1) / pages);
+    // Let the page breathe between slides, so the progress bar keeps moving.
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  return out;
 }
 
 /** Best format this browser can record. MP4 first: WhatsApp and Instagram do not take WebM. */
@@ -79,19 +102,27 @@ export async function exportVideo(input: RenderInput, onProgress: (p: number) =>
 }
 
 /** Opens the phone's share sheet when it can take files, otherwise downloads. */
-export async function shareOrDownload(out: Exported): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const file = new File([out.blob], out.name, { type: out.type });
+export async function shareOrDownload(outs: Exported[]): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const files = outs.map((o) => new File([o.blob], o.name, { type: o.type }));
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  if (nav.share && nav.canShare?.({ files: [file] })) {
+  if (nav.share && nav.canShare?.({ files })) {
     try {
-      await nav.share({ files: [file] });
+      await nav.share({ files });
       return 'shared';
     } catch (e) {
       if ((e as Error).name === 'AbortError') return 'cancelled';
     }
   }
-  download(out);
+  await downloadAll(outs);
   return 'downloaded';
+}
+
+/** Browsers block many downloads at once, so they go one after another. */
+export async function downloadAll(outs: Exported[]) {
+  for (const [i, o] of outs.entries()) {
+    if (i) await new Promise((r) => setTimeout(r, 350));
+    download(o);
+  }
 }
 
 export function download(out: Exported) {

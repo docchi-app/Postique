@@ -15,6 +15,7 @@ export const dumpTpl: Template = {
   name: 'Photo dump',
   nameHi: 'फ़ोटो डंप',
   categories: ['trending', 'friends', 'travel'],
+  light: true,
   slots: 4,
   duration: 7,
   accents: ['#FF5A36', '#2F45FF', '#1B1B1B', '#2E8B57'],

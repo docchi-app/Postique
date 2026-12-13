@@ -7,3 +7,4 @@ export const SANS = '"Inter Tight", Geist, "Anek Devanagari", system-ui, sans-se
 
 export const f = (weight: string | number, size: number, family: string, italic = false) =>
   `${italic ? 'italic ' : ''}${weight} ${size}px ${family}`;
+export const DISPLAY = 'Unbounded, "Anek Devanagari", system-ui, sans-serif';

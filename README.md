@@ -30,17 +30,39 @@ Open it on a phone connected to the same Wi-Fi.
 
 ## What works
 
-- 8 templates: Cover story, Photo dump, Boarding pass, Year recap, New drop,
-  Birthday, Gallery frame, Then / Now. Each one animates.
+- **19 templates**, each animated:
+  - **Stories (9:16):** Flash cut, Glitch, Countdown, Chrome Y2K, Now playing,
+    Film strip, Moodboard, Cover story, Photo dump, Boarding pass, Year recap,
+    New drop, Birthday, Gallery frame, Then / Now.
+  - **Carousels (4:5, swipe posts):** Panorama (one design across 3 slides),
+    Weekend journal (4), Shop carousel (4), Film roll (5).
+- Categories: Trending, Carousels, Flashy, Friends, Travel, Birthday, For shops, Recap.
 - Sample pictures until you add your own, so every template looks finished.
 - Photos: choose all at once, tap one to replace it, ⇄ to change the order.
 - Filters: 8 looks. Tap the chosen one again to set its strength. Press and hold
   the preview to see the photo without the filter.
+- Carousels: swipe the preview, or use the dots, to see every slide.
 - Text: change only the words; the design stays the same.
 - Colour: 4 colours for each template that suit it.
-- Save: **Video** (1080×1920, 6–8 sec) or **Image** (1080×1920 JPG), with an optional
-  "Made with Postique" mark.
+- Save:
+  - Stories: **Video** (1080×1920, 6–8 sec) or **Image** (1080×1920 JPG).
+  - Carousels: one 1080×1350 JPG per slide, shared together.
+  - Optional "Made with Postique" mark.
 - English, or Hindi (हिं button at the top right). Your choice is remembered.
+
+## Motion
+
+Everything moves with eased curves; nothing jumps or loads in a straight line.
+
+- Opening a template: the card grows into the editor (View Transitions, in
+  Chrome, Edge and Safari 18+; other browsers get a simple fade).
+- A shimmer holds the place of every preview until fonts and the first frame
+  are ready, then it fades in.
+- Changing a filter, colour or photo crossfades the preview.
+- Tabs, language switch, slide dots and toggles slide with a spring.
+- The save sheet springs up and slides away; progress bars glide to their value.
+- On Android, taps give a light vibration.
+- People who turn on "reduce motion" on their device get almost no animation.
 
 ## Put it online with GitHub Pages
 
@@ -83,11 +105,11 @@ and the other apps directly.
 
 | Path | What it does |
 | --- | --- |
-| `src/templates/*.ts` | One file per template. Each draws one frame at time `t` on a 360×640 grid. |
+| `src/templates/*.ts` | One file per template. Each draws one frame at time `t` on a 360×640 grid (stories) or 360 × slides by 450 (carousels). |
 | `src/engine/photo.ts` | Loads photos (upright, even from phones) and applies filters. |
 | `src/engine/scenes.ts` | The sample pictures, drawn in code. |
 | `src/engine/export.ts` | Image and video export, sharing and download. |
-| `src/ui/` | Home, Editor and the Save sheet. |
+| `src/ui/` | Home, Editor and the Save sheet. `motion.ts` holds the transition helpers. |
 | `src/i18n.ts` | English and Hindi text. |
 
 To add a template, copy one file in `src/templates/`, change it, and add it to

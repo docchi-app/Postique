@@ -1,20 +1,32 @@
-import { useEffect, useState } from 'react';
-import { clearSceneCache } from './engine/scenes';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { fontsReady } from './engine/fonts';
 import type { Template } from './engine/types';
 import { STRINGS, type Lang } from './i18n';
 import { Editor, newDraft, type Draft } from './ui/Editor';
 import { ExportSheet } from './ui/ExportSheet';
 import { Home } from './ui/Home';
+import { haptic, transition } from './ui/motion';
 
 export function App() {
   const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en'));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [, setFontsReady] = useState(false);
+  const [, setFontsLoaded] = useState(false);
   const s = STRINGS[lang];
+  const homeScroll = useRef(0);
+
+  // Coming back to Home lands where you left it.
+  useLayoutEffect(() => {
+    if (!draft) window.scrollTo(0, homeScroll.current);
+  }, [draft]);
 
   const setLang = (l: Lang) => {
-    setLangState(l);
+    if (l === lang) return;
+    haptic();
+    transition(() => {
+      setLangState(l);
+      document.documentElement.lang = l;
+    });
     localStorage.setItem('postique.lang', l);
   };
 
@@ -22,28 +34,30 @@ export function App() {
     document.documentElement.lang = lang;
   }, [lang]);
 
+  // Sample pictures use fonts, so they are drawn again once fonts are in.
   useEffect(() => {
-    // Sample pictures use fonts, so draw them again once fonts have loaded.
-    document.fonts?.ready.then(() => {
-      clearSceneCache();
-      setFontsReady(true);
-    });
+    fontsReady().then(() => setFontsLoaded(true));
   }, []);
 
   // The phone's back button leaves the editor instead of the app.
   useEffect(() => {
-    const onPop = () => {
-      setExporting(false);
-      setDraft(null);
-    };
+    const onPop = () =>
+      transition(() => {
+        setExporting(false);
+        setDraft(null);
+      });
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
   const open = (t: Template) => {
+    haptic();
+    homeScroll.current = window.scrollY;
     history.pushState({ editor: t.id }, '');
-    setDraft(newDraft(t));
-    window.scrollTo(0, 0);
+    transition(() => {
+      setDraft(newDraft(t));
+      window.scrollTo(0, 0);
+    });
   };
 
   if (!draft) return <Home s={s} lang={lang} setLang={setLang} onPick={open} />;
@@ -56,7 +70,10 @@ export function App() {
         s={s}
         lang={lang}
         onBack={() => history.back()}
-        onExport={() => setExporting(true)}
+        onExport={() => {
+          haptic();
+          setExporting(true);
+        }}
       />
       {exporting && (
         <ExportSheet
