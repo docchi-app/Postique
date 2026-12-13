@@ -60,7 +60,7 @@ export function drawStrip(ctx: CanvasRenderingContext2D, c: StripChrome) {
     const x = i * SLIDE_W;
     const L = lumaAt(m, x - css, 0, x + css, SLIDE_H);
     if (L < 0) {
-      ctx.fillStyle = 'rgba(10,10,12,0.32)';
+      ctx.fillStyle = 'rgba(10,10,12,0.42)';
       ctx.fillRect(x - lw / 2 + css * 0.8, 0, lw, SLIDE_H);
       ctx.fillStyle = 'rgba(255,255,255,0.8)';
       ctx.fillRect(x - lw / 2 - css * 0.2, 0, lw, SLIDE_H);

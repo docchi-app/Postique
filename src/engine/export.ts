@@ -237,10 +237,11 @@ export async function exportSwipeVideo(input: RenderInput, onProgress: (p: numbe
     }
     g.textBaseline = 'alphabetic';
     if (light) {
-      g.shadowColor = 'rgba(40,30,15,0.22)';
-      g.shadowBlur = 50;
-      g.shadowOffsetY = 12;
-      g.fillStyle = '#fff';
+      g.shadowColor = 'rgba(40,30,15,0.16)';
+      g.shadowBlur = 44;
+      g.shadowOffsetY = 10;
+      // A paper card under the carousel, so the first frame (before the intro) is not a white box.
+      g.fillStyle = '#F7F4EE';
       g.fillRect(0, imgY, OUT_W, 1350);
       g.shadowColor = 'transparent';
     }

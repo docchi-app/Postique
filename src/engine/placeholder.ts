@@ -41,7 +41,7 @@ export function drawPlaceholder(ctx: CanvasRenderingContext2D, x: number, y: num
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
   ctx.fillRect(x, y, w, px * 1.5);
   // The circle is about 48 CSS pixels wide on any screen, so it is an easy target.
-  const r = Math.max(4, Math.min((24 * pxPerCss) / scale, Math.min(w, h) * 0.34));
+  const r = Math.max(4, Math.min((24 * pxPerCss) / scale, Math.min(w, h) * 0.3));
   const cx = x + w / 2;
   const cy = y + h / 2;
   ctx.save();

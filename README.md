@@ -17,6 +17,31 @@ template is a finished design.
   9 tiles in 3:4 (1080×1440, saved at 2160×2880). **Profile view** previews them as a
   profile page. Post the tiles in order, post 1 first: the last post lands top-left.
 
+## Carousels: strip view, seamless templates, swipe video
+
+- **Strip view.** A carousel opens in a strip with a **Whole strip / One slide** toggle (One slide on phones,
+  Whole strip on wide screens). *Whole strip* shows every slide side by side with thin seam lines and slide numbers;
+  tap a slide to zoom into it. *One slide* shows the current slide large with a dimmed peek of its neighbours.
+  Drag sideways and the strip follows your finger, then springs to the nearest slide. Number chips 1..N jump to a
+  slide, and pressing and holding still compares with the original photo. Switching modes glides (about half a
+  second) and never replays the intro. The seam lines and numbers exist only in the preview: no saved file has them.
+- **Seamless templates.** *Shoreline* (3, 4 or 5 slides), *Frames* (photo, paper or blur backdrop), *Grid run*
+  (a grid slide plus a wide photo and headline, in three arrangements) and *Cut-outs* (2 or 3 slides) are designed
+  to cross the seams on purpose: one photo runs over several slides and smaller prints straddle the joins. A layout
+  can set its own slide count (`pages` on a layout), so Shoreline changes from 3 to 5 slides in the Layout tab.
+  Text never sits on a seam; photos may.
+- **Tap + to add a photo.** Until you add a photo, sample pictures show so the template looks finished. After the
+  first photo, empty spots turn into grey boxes with a **+**. Tap a **+** to add a photo in that exact spot, or tap
+  any photo on the preview to replace it (stories, carousels, grids and puzzles all work this way; in the whole
+  strip a tap on a photo zooms in, a tap on a **+** adds). The header counts "2 of 5 photos". The grey boxes are
+  drawn by `cover()` only while the editor asks for them, so a saved file never has one: empty spots save as the
+  sample pictures, and the Save sheet says "2 spots are still empty" with an **Add photos** link.
+- **Swipe video.** The Save sheet for a carousel has two tick boxes, both on by default: **Slides** (2160×2700 JPGs)
+  and **Swipe video** (1080×1920, MP4 where the browser can record it, file `postique-<name>-swipe.mp4`). The video
+  shows the carousel at 4:5 inside a plain feed-post mock (a generic handle line, slide dots, no app branding) on
+  paper or on the blurred first photo. The first slide plays its intro, then the carousel pans slide by slide
+  (about 0.6 s pan, 1.2 s hold) and rests on the last slide. The button reads "Make N files".
+
 ## Text styles (Hindi and English)
 
 The **Text** tab has a few taps that make words look designed in both scripts. Nothing is free-form:
@@ -79,13 +104,14 @@ Open it on a phone connected to the same Wi-Fi.
 
 ## What works
 
-- **27 templates**, each animated, mostly for personal posts:
+- **40 templates**, each animated, mostly for personal posts:
   - **Personal stories (9:16):** Photo booth, Day in my life, Bestie, Polaroid line,
     Flash cut, Now playing, Cover story, Photo dump, Film strip, Moodboard,
     Glitch, Countdown, Chrome Y2K, Boarding pass, Year recap, Birthday,
     Gallery frame, Then / Now.
   - **Carousels (4:5 swipe posts):** Seamless dump (photos run across both
-    slides), Scrapbook, Magazine, Month in photos, Panorama, Weekend journal,
+    slides), Shoreline, Frames, Grid run, Cut-outs (the four seamless ones have
+    layouts), Scrapbook, Magazine, Month in photos, Panorama, Weekend journal,
     Film roll.
   - **For shops:** New drop, Shop carousel.
 - **How to use:** every template shows what it's best for on its card, and a short
@@ -96,12 +122,12 @@ Open it on a phone connected to the same Wi-Fi.
 - Photos: choose all at once, tap one to replace it, ⇄ to change the order.
 - Filters: 8 looks. Tap the chosen one again to set its strength. Press and hold
   the preview to see the photo without the filter.
-- Carousels: swipe the preview, or use the dots, to see every slide.
+- Carousels: drag the preview, or tap the number chips, to move between slides; switch to Whole strip to see them all.
 - Text: change only the words; the design stays the same.
 - Colour: 4 colours for each template that suit it.
 - Save:
   - Stories: **Video** (1080×1920, 6–8 sec) or **Image** (4K, 2160×3840 JPG).
-  - Carousels: one 2160×2700 JPG per slide, shared together.
+  - Carousels: one 2160×2700 JPG per slide and, if you like, a swipe video, shared together.
   - Optional "Made with Postique" mark.
 - English, or Hindi (हिं button at the top right). Your choice is remembered.
 
@@ -127,7 +153,7 @@ Everything moves with eased curves; nothing jumps or loads in a straight line.
 - A shimmer holds the place of every preview until fonts and the first frame
   are ready, then it fades in.
 - Changing a filter, colour or photo crossfades the preview.
-- Tabs, language switch, slide dots and toggles slide with a spring.
+- Tabs, language switch, slide chips and toggles slide with a spring; the carousel strip pans and zooms on the same spring.
 - The save sheet springs up and slides away; progress bars glide to their value.
 - On Android, taps give a light vibration.
 - People who turn on "reduce motion" on their device get almost no animation.
@@ -177,11 +203,13 @@ and the other apps directly.
 | `src/engine/layout.ts` | Grid layouts: cells, spacing and corners, background, picking a layout for the photos, and the glide between layouts. |
 | `src/engine/typestyle.ts` | Type styles: which font answers for each role, loading a style's fonts on demand. |
 | `src/engine/text.ts` | Hindi-safe text helpers, and `paintText()`: headline colour, effect and animation. |
-| `src/engine/luma.ts` | The brightness grid behind Auto text colour. |
+| `src/engine/luma.ts` | The brightness grid behind Auto text colour, and where `cover()` drew each photo slot (used to tell which spot a tap landed on). |
+| `src/engine/strip.ts` | Strip-view preview chrome: seam lines, slide numbers, dimming. Never saved. |
+| `src/engine/placeholder.ts` | The grey "+" empty spots shown in the editor preview. Never saved. |
 | `src/engine/profile.ts` | The profile-page preview of a puzzle. |
 | `src/engine/photo.ts` | Loads photos (upright, even from phones) and applies filters. |
 | `src/engine/scenes.ts` | The sample pictures, drawn in code. |
-| `src/engine/export.ts` | Image and video export, sharing and download. |
+| `src/engine/export.ts` | Image and video export, the carousel swipe video, sharing and download. |
 | `src/ui/` | Home, Editor and the Save sheet. `motion.ts` holds the transition helpers. |
 | `src/i18n.ts` | English and Hindi text. |
 
