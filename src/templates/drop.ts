@@ -1,0 +1,124 @@
+import { easeBack, fitFont, grain, photoIn, prog, rrect, star } from '../engine/draw';
+import type { Template } from '../engine/types';
+import { ANTON, HAND, MONO, SANS, f } from './fonts';
+
+export const dropTpl: Template = {
+  id: 'drop',
+  name: 'New drop',
+  nameHi: 'नया प्रोडक्ट',
+  categories: ['shops', 'trending'],
+  slots: 2,
+  duration: 7,
+  accents: ['#2F45FF', '#FF5A36', '#111111', '#0F8A5F'],
+  samples: ['product', 'cafe'],
+  fields: [
+    { key: 'headline', label: 'Headline', labelHi: 'हेडलाइन', value: 'NEW DROP' },
+    { key: 'product', label: 'Product', labelHi: 'प्रोडक्ट', value: 'The Kaya bottle' },
+    { key: 'price', label: 'Price', labelHi: 'दाम', value: '₹1,299' },
+    { key: 'cta', label: 'How to buy', labelHi: 'कैसे ख़रीदें', value: 'DM “BOTTLE” to order' },
+    { key: 'handle', label: 'Handle', labelHi: 'हैंडल', value: '@studio.kaya' },
+  ],
+  draw({ ctx, t, photos, text, accent }) {
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, 360, 640);
+    const fg = '#F4F1EA';
+
+    // Marquee strip at the top
+    const head = (text.headline || '').toUpperCase();
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, 34, 360, 34);
+    ctx.fillStyle = accent;
+    ctx.font = f(400, 22, ANTON);
+    const unit = head + '  ✦  ';
+    const uw = ctx.measureText(unit).width || 100;
+    const off = (t * 40) % uw;
+    for (let x = -off; x < 360; x += uw) ctx.fillText(unit, x, 60);
+
+    // Product photo
+    const pp = prog(t, 0.2, 0.8);
+    ctx.save();
+    ctx.translate(0, (1 - pp) * 40);
+    ctx.globalAlpha = pp;
+    const z = 1.02 + 0.04 * Math.sin(t * 0.6);
+    photoIn(ctx, photos[0], () => rrect(ctx, 20, 92, 320, 330, 22), 20, 92, 320, 330, z);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+    // Second photo as a small inset
+    const ip = prog(t, 0.9, 0.6, easeBack);
+    if (ip > 0 && photos[1]) {
+      ctx.save();
+      ctx.translate(268, 392);
+      ctx.rotate(0.08);
+      ctx.scale(ip, ip);
+      ctx.fillStyle = fg;
+      rrect(ctx, -52, -52, 104, 104, 14);
+      ctx.fill();
+      photoIn(ctx, photos[1], () => rrect(ctx, -46, -46, 92, 92, 10), -46, -46, 92, 92);
+      ctx.restore();
+    }
+
+    // Price sticker
+    const sp = prog(t, 0.7, 0.6, easeBack);
+    if (sp > 0) {
+      ctx.save();
+      ctx.translate(74, 140);
+      ctx.rotate(-0.25 + t * 0.15);
+      ctx.scale(sp, sp);
+      ctx.fillStyle = '#D7FF3D';
+      star(ctx, 0, 0, 52);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.rotate(0.25 - t * 0.15);
+      ctx.fillStyle = '#0B0B0C';
+      fitFont(ctx, (s) => f(800, s, SANS), text.price || '', 64, 20, 10);
+      ctx.textAlign = 'center';
+      ctx.fillText(text.price || '', 0, 7);
+      ctx.restore();
+      ctx.textAlign = 'left';
+    }
+
+    // Product name, big
+    const np = prog(t, 0.6, 0.7);
+    ctx.globalAlpha = np;
+    ctx.fillStyle = fg;
+    const name = text.product || '';
+    ctx.font = f(400, 44, ANTON);
+    const lines: string[] = [];
+    let line = '';
+    for (const w of name.toUpperCase().split(' ')) {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > 320 && line) {
+        lines.push(line);
+        line = w;
+      } else line = test;
+    }
+    lines.push(line);
+    lines.slice(0, 2).forEach((l, i) => {
+      fitFont(ctx, (s) => f(400, s, ANTON), l, 320, 44, 20);
+      ctx.fillText(l, 20, 486 + i * 46 + (1 - np) * 12);
+    });
+    ctx.globalAlpha = 1;
+
+    // Call to action
+    const cp = prog(t, 1.2, 0.6);
+    ctx.globalAlpha = cp;
+    ctx.fillStyle = fg;
+    rrect(ctx, 20, 556, 230, 40, 20);
+    ctx.fill();
+    ctx.fillStyle = accent;
+    fitFont(ctx, (s) => f(700, s, SANS), text.cta || '', 200, 14, 9);
+    ctx.fillText(text.cta || '', 36, 581);
+    ctx.fillStyle = fg;
+    ctx.font = f(700, 18, HAND);
+    ctx.textAlign = 'right';
+    ctx.fillText('↙ limited', 340, 560);
+    ctx.font = f(400, 10, MONO);
+    ctx.fillText(text.handle || '', 340, 582);
+    ctx.textAlign = 'left';
+    ctx.globalAlpha = 1;
+    grain(ctx, 0.1);
+  },
+};

@@ -1,0 +1,81 @@
+import { cover, easeBack, fitFont, grain, prog, rrect } from '../engine/draw';
+import type { Template } from '../engine/types';
+import { ANTON, MONO, SANS, f } from './fonts';
+
+export const splitTpl: Template = {
+  id: 'split',
+  name: 'Then / Now',
+  nameHi: 'तब / अब',
+  categories: ['friends', 'trending', 'recap'],
+  slots: 2,
+  duration: 6,
+  accents: ['#D7FF3D', '#FF5A36', '#FFFFFF', '#B69CFF'],
+  samples: ['friends', 'portrait'],
+  fields: [
+    { key: 'top', label: 'Top label', labelHi: 'ऊपर का लेबल', value: '2016' },
+    { key: 'bottom', label: 'Bottom label', labelHi: 'नीचे का लेबल', value: '2026' },
+    { key: 'middle', label: 'Middle', labelHi: 'बीच में', value: 'same people. new chapter.' },
+  ],
+  draw({ ctx, t, photos, text, accent }) {
+    ctx.fillStyle = '#0B0B0C';
+    ctx.fillRect(0, 0, 360, 640);
+    const p1 = prog(t, 0, 0.8);
+    const p2 = prog(t, 0.4, 0.8);
+    // Top half slides in from the left, bottom half from the right.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, 360, 316);
+    ctx.clip();
+    cover(ctx, photos[0], -(1 - p1) * 360, 0, 360, 316, 1.1 + 0.03 * Math.sin(t * 0.7));
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 324, 360, 316);
+    ctx.clip();
+    cover(ctx, photos[1], (1 - p2) * 360, 324, 360, 316, 1.1 + 0.03 * Math.cos(t * 0.7));
+    ctx.restore();
+
+    // Labels
+    const lab = (s: string, x: number, y: number, p: number, right: boolean) => {
+      if (!s) return;
+      ctx.globalAlpha = p;
+      fitFont(ctx, (z) => f(400, z, ANTON), s, 200, 64, 20);
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = 'rgba(0,0,0,0.4)';
+      ctx.shadowBlur = 16;
+      ctx.textAlign = right ? 'right' : 'left';
+      ctx.fillText(s.toUpperCase(), x, y);
+      ctx.shadowColor = 'transparent';
+      ctx.textAlign = 'left';
+      ctx.globalAlpha = 1;
+    };
+    lab(text.top || '', 18, 76, prog(t, 0.5, 0.5), false);
+    lab(text.bottom || '', 342, 612, prog(t, 0.9, 0.5), true);
+
+    // Middle pill
+    const mp = prog(t, 1.2, 0.5, easeBack);
+    if (mp > 0 && text.middle) {
+      ctx.save();
+      ctx.translate(180, 320);
+      ctx.scale(mp, mp);
+      ctx.font = f(700, 13, SANS);
+      const w = Math.min(320, ctx.measureText(text.middle).width + 36);
+      ctx.fillStyle = accent;
+      rrect(ctx, -w / 2, -18, w, 36, 18);
+      ctx.fill();
+      ctx.fillStyle = '#0B0B0C';
+      fitFont(ctx, (z) => f(700, z, SANS), text.middle, w - 28, 13, 8);
+      ctx.textAlign = 'center';
+      ctx.fillText(text.middle, 0, 5);
+      ctx.restore();
+      ctx.textAlign = 'left';
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.font = f(400, 8, MONO);
+    ctx.fillText('THEN', 20, 300);
+    ctx.textAlign = 'right';
+    ctx.fillText('NOW', 340, 344);
+    ctx.textAlign = 'left';
+    grain(ctx, 0.1);
+  },
+};

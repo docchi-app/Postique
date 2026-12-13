@@ -1,0 +1,104 @@
+import { easeBack, fitFont, grain, photoIn, prog, star } from '../engine/draw';
+import type { Template } from '../engine/types';
+import { HAND, MONO, SERIF, f } from './fonts';
+
+const SPARKS = [
+  [62, 210, 14, 0],
+  [304, 176, 10, 1.3],
+  [296, 470, 16, 2.1],
+  [54, 452, 9, 0.7],
+  [180, 96, 8, 2.8],
+];
+
+export const birthdayTpl: Template = {
+  id: 'birthday',
+  name: 'Birthday',
+  nameHi: 'जन्मदिन',
+  categories: ['birthday', 'friends'],
+  slots: 1,
+  duration: 7,
+  accents: ['#B69CFF', '#FF8FB1', '#FFB35C', '#7FD8BE'],
+  samples: ['portrait'],
+  fields: [
+    { key: 'age', label: 'Number', labelHi: 'नंबर', value: '25' },
+    { key: 'name', label: 'Name', labelHi: 'नाम', value: 'Happy birthday, Anu' },
+    { key: 'note', label: 'Note', labelHi: 'नोट', value: 'main character energy' },
+    { key: 'date', label: 'Date', labelHi: 'तारीख़', value: '14.12.2026' },
+  ],
+  draw({ ctx, t, photos, text, accent }) {
+    // Soft glowing gradient
+    const g = ctx.createLinearGradient(0, 0, 360, 640);
+    g.addColorStop(0, '#FFE6D5');
+    g.addColorStop(0.5, accent);
+    g.addColorStop(1, '#2A1B3D');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 360, 640);
+    const glow = ctx.createRadialGradient(180 + Math.sin(t * 0.6) * 40, 260, 0, 180, 260, 260);
+    glow.addColorStop(0, 'rgba(255,255,255,0.55)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 360, 640);
+
+    // Big number behind the photo
+    const np = prog(t, 0, 0.9);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    fitFont(ctx, (s) => f(400, s, SERIF, true), text.age || '', 330, 300, 60);
+    ctx.textAlign = 'center';
+    ctx.globalAlpha = np;
+    ctx.fillText(text.age || '', 180, 300 + (1 - np) * 40);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
+
+    // Oval portrait
+    const pp = prog(t, 0.4, 0.8, easeBack);
+    if (pp > 0) {
+      ctx.save();
+      ctx.translate(180, 330);
+      ctx.scale(pp, pp);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 104, 140, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      photoIn(
+        ctx,
+        photos[0],
+        () => {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 96, 132, 0, 0, Math.PI * 2);
+        },
+        -96,
+        -132,
+        192,
+        264,
+        1.05 + 0.04 * Math.min(1, t / 7),
+      );
+      ctx.restore();
+    }
+
+    // Sparkles twinkle
+    SPARKS.forEach(([x, y, r, ph]) => {
+      const sp = prog(t, 0.8 + ph * 0.2, 0.5, easeBack);
+      const tw = 0.75 + 0.25 * Math.sin(t * 3 + ph * 2);
+      ctx.fillStyle = '#fff';
+      star(ctx, x, y, r * sp * tw);
+      ctx.fill();
+    });
+
+    // Name
+    const tp = prog(t, 1.1, 0.7);
+    ctx.globalAlpha = tp;
+    ctx.fillStyle = '#fff';
+    fitFont(ctx, (s) => f(400, s, SERIF), text.name || '', 320, 38, 16);
+    ctx.textAlign = 'center';
+    ctx.fillText(text.name || '', 180, 530 + (1 - tp) * 12);
+    ctx.font = f(700, 22, HAND);
+    ctx.fillText(text.note || '', 180, 566);
+    ctx.font = f(400, 9, MONO);
+    ctx.globalAlpha = tp * 0.8;
+    ctx.fillText(text.date || '', 180, 604);
+    ctx.textAlign = 'left';
+    ctx.globalAlpha = 1;
+    grain(ctx, 0.16);
+  },
+};
