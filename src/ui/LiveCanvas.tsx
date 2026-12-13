@@ -265,6 +265,7 @@ export function LiveCanvas({
   // ---- Touch: hold to compare, drag to pan the strip, tap to place a photo ----
   const gest = useRef<{ x: number; y: number; t: number; lastX: number; lastT: number; vx: number; held: boolean; dragging: boolean; far: boolean; timer: number; cx0: number } | null>(null);
   const interactive = !!(onHold || onTapSlot || strip);
+  const tap = useRef<{ px: number; py: number } | null>(null);
 
   /** Pointer position in canvas pixels, for the hit test. */
   const toCanvas = (e: PointerEvent) => {
@@ -275,7 +276,7 @@ export function LiveCanvas({
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button > 0 || profileRef.current) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    tap.current = null;
     const g = { x: e.clientX, y: e.clientY, t: performance.now(), lastX: e.clientX, lastT: performance.now(), vx: 0, held: false, dragging: false, far: false, timer: 0, cx0: cam.current.cx };
     g.timer = window.setTimeout(() => {
       if (gest.current === g && !g.dragging) {
@@ -294,6 +295,8 @@ export function LiveCanvas({
     if (strip && !wholeRef.current && !g.dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) {
       // From here the strip follows the finger, and holding to compare is off.
       g.dragging = true;
+      // Capturing only now keeps a plain tap free to open a file picker.
+      e.currentTarget.setPointerCapture?.(e.pointerId);
       clearTimeout(g.timer);
       if (g.held) {
         g.held = false;
@@ -341,6 +344,14 @@ export function LiveCanvas({
     if (g.held || g.far || e.type === 'pointercancel') return;
     // A tap.
     const { px, py } = toCanvas(e);
+    tap.current = { px, py };
+  };
+  // The tap is acted on at `click`, which follows the same gesture: browsers only open a file picker from a click.
+  const click = () => {
+    const t = tap.current;
+    tap.current = null;
+    if (!t) return;
+    const { px, py } = t;
     hitSlot(px, py);
     const slot = hit.slot;
     const empty = hit.empty;
@@ -366,7 +377,7 @@ export function LiveCanvas({
       ref={wrap}
       className={'live' + (className ? ' ' + className : '')}
       style={style}
-      {...(interactive ? { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up } : {})}
+      {...(interactive ? { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onClick: click } : {})}
     >
       <canvas ref={ref} />
       <canvas ref={ghost} className="ghost" aria-hidden />
