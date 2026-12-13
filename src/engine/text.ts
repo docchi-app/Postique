@@ -257,69 +257,57 @@ function labelBox(ctx: CanvasRenderingContext2D, left: number, y: number, w: num
   ctx.restore();
 }
 
-/**
- * Draws a headline in the current text style, at (x, y) with the font, colour and alignment set on
- * ctx. With the default style (no effect, Auto colour, original animation) it is `fillText`.
- */
-export function paintText(ctx: CanvasRenderingContext2D, str: string, x: number, y: number, o: PaintOpts = {}) {
-  if (!str) return;
+type Prep = { left: number; w: number; size: number; k: number; effect: string; mo: string; boxed: boolean; boxFill: string };
+const S: Prep = { left: 0, w: 0, size: 0, k: 1, effect: 'none', mo: 'original', boxed: false, boxFill: '#fff' };
+
+/** True when the text style changes nothing about this headline, so plain `fillText` is exact. */
+function isNeutral(o: PaintOpts) {
   const st = currentStyle();
-  const fx = o.plain ? 'none' : st.effect;
-  const mo = o.plain ? 'original' : st.motion;
-  const needColour = !o.keep && (st.colour !== 'auto' || o.photo === true);
-  if (fx === 'none' && mo === 'original' && !needColour) {
-    ctx.fillText(str, x, y);
-    return;
-  }
+  if (o.plain) return st.colour === 'auto' || !!o.keep;
+  return st.effect === 'none' && st.motion === 'original' && (!!o.keep || (st.colour === 'auto' && !o.photo));
+}
 
-  const align = ctx.textAlign;
+/** Works out colour, effect and label for a headline of width `w` starting at `left`. */
+function prepare(ctx: CanvasRenderingContext2D, o: PaintOpts, left: number, y: number, w: number) {
+  const st = currentStyle();
   const size = fontSize(ctx.font);
-  const w = measure(ctx, str);
-  const left = align === 'center' ? x - w / 2 : align === 'right' || align === 'end' ? x - w : x;
   const m = ctx.getTransform();
-  const k = pxScale(m);
-
-  ctx.save();
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
+  S.left = left;
+  S.w = w;
+  S.size = size;
+  S.k = pxScale(m);
+  S.effect = o.plain ? 'none' : st.effect;
+  S.mo = o.plain ? 'original' : st.motion;
   chooseLook(ctx, o, left, y - size * 0.8, left + w, y + size * 0.25, m);
-  let fill = look.fill;
-
-  // A label draws its own box, so the letters pick whichever of white or ink reads on the accent.
-  let boxed = false;
-  let boxFill = st.accent;
-  if (fx === 'label') {
-    boxed = true;
+  S.boxed = false;
+  S.boxFill = st.accent;
+  if (S.effect === 'label') {
+    // The label draws its own box, so the letters pick whichever of white or ink reads on it.
+    S.boxed = true;
+    S.effect = 'none';
     const al = colourLuma(st.accent);
-    const darkText = al < 0 ? false : contrast(al, lumaOfInk) >= contrast(al, 1);
-    if (!o.keep && st.colour === 'white') fill = '#FFFFFF';
-    else if (!o.keep && st.colour === 'black') fill = INK;
+    const darkText = al >= 0 && contrast(al, lumaOfInk) >= contrast(al, 1);
+    if (!o.keep && st.colour === 'white') look.fill = '#FFFFFF';
+    else if (!o.keep && st.colour === 'black') look.fill = INK;
     else if (!o.keep && st.colour === 'accent') {
-      // Accent letters on an accent box would vanish: swap, ink box with accent letters.
-      boxFill = darkText ? INK : '#FFFFFF';
-      fill = st.accent;
-    } else fill = darkText ? INK : '#FFFFFF';
-    look.fill = fill;
+      // Accent letters on an accent box would vanish: swap to an ink or white box.
+      S.boxFill = darkText ? INK : '#FFFFFF';
+      look.fill = st.accent;
+    } else look.fill = darkText ? INK : '#FFFFFF';
     look.scrim = false;
   }
+}
 
-  // Animation progress for this text.
-  const t = o.t ?? 1e9;
-  const s0 = o.start ?? 0;
-  const el = t - s0;
-  const effect = fx === 'label' ? 'none' : fx;
-  const settled = mo === 'original' || el >= 2.4;
-  if (settled || o.t === undefined) {
+/** Draws a whole string with the chosen animation (anything but the template's own). */
+function animated(ctx: CanvasRenderingContext2D, str: string, y: number, o: PaintOpts) {
+  const { left, w, size, k, effect, mo, boxed, boxFill } = S;
+  const el = (o.t ?? 1e9) - (o.start ?? 0);
+  if (mo !== 'original' && el < 0) return;
+  if (mo === 'original' || el >= 2.4 || o.t === undefined) {
     if (boxed) labelBox(ctx, left, y, w, size, str, boxFill, 1);
     glyphs(ctx, str, left, y, size, k, effect);
-    ctx.restore();
     return;
   }
-  if (el < 0) {
-    ctx.restore();
-    return;
-  }
-
   const baseA = ctx.globalAlpha;
   if (mo === 'typewriter') {
     const parts = graphemes(str);
@@ -343,11 +331,10 @@ export function paintText(ctx: CanvasRenderingContext2D, str: string, x: number,
     }
   } else if (mo === 'pop') {
     const p = easeBack(el / 0.7);
-    const a = clamp01(el / 0.3);
     const cx = left + w / 2;
     const cy = y - size * 0.3;
     const sc = 0.35 + 0.65 * p;
-    ctx.globalAlpha = baseA * a;
+    ctx.globalAlpha = baseA * clamp01(el / 0.3);
     ctx.translate(cx, cy);
     ctx.scale(sc, sc);
     ctx.translate(-cx, -cy);
@@ -365,6 +352,104 @@ export function paintText(ctx: CanvasRenderingContext2D, str: string, x: number,
     if (boxed) labelBox(ctx, left, y, w, size, str, boxFill, 1);
     glyphs(ctx, str, left, y, size, k, effect);
   }
+}
+
+const alignLeft = (align: CanvasTextAlign, x: number, w: number) => (align === 'center' ? x - w / 2 : align === 'right' || align === 'end' ? x - w : x);
+
+/**
+ * Draws a headline in the current text style, at (x, y) with the font, colour and alignment set on
+ * ctx. With the default style (no effect, Auto colour, original animation) it is plain `fillText`.
+ */
+export function paintText(ctx: CanvasRenderingContext2D, str: string, x: number, y: number, o: PaintOpts = {}) {
+  if (!str) return;
+  if (isNeutral(o)) {
+    ctx.fillText(str, x, y);
+    return;
+  }
+  const w = measure(ctx, str);
+  ctx.save();
+  const left = alignLeft(ctx.textAlign, x, w);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  prepare(ctx, o, left, y, w);
+  animated(ctx, str, y, o);
+  ctx.restore();
+}
+
+/** How one piece of a per-letter animation sits: lift, sideways shift, opacity. */
+export type Place = { dx: number; dy: number; a: number };
+
+/**
+ * Like paintText, for a headline whose template animates it piece by piece: each letter for Latin,
+ * each word for Hindi (where a lone letter cluster could lose its joins). `place` says where each
+ * piece goes; it is used while the template's own animation is selected. Any other text animation
+ * replaces it and plays on the whole headline.
+ */
+export function paintUnits(ctx: CanvasRenderingContext2D, str: string, x: number, y: number, o: PaintOpts, place: (i: number, out: Place) => void) {
+  if (!str) return;
+  const units = animUnits(str);
+  const ws = units.map((u) => measure(ctx, u));
+  const total = ws.reduce((a, b) => a + b, 0);
+  const neutral = isNeutral(o);
+  ctx.save();
+  const left = alignLeft(ctx.textAlign, x, total);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  if (!neutral) prepare(ctx, o, left, y, total);
+  if (!neutral && S.mo !== 'original') {
+    animated(ctx, str, y, o);
+    ctx.restore();
+    return;
+  }
+  const baseA = ctx.globalAlpha;
+  if (!neutral && S.boxed) labelBox(ctx, left, y, total, S.size, str, S.boxFill, 1);
+  let cx = left;
+  for (let i = 0; i < units.length; i++) {
+    PLACE.dx = 0;
+    PLACE.dy = 0;
+    PLACE.a = 1;
+    place(i, PLACE);
+    ctx.globalAlpha = baseA * PLACE.a;
+    if (neutral) {
+      ctx.fillText(units[i], cx + PLACE.dx, y + PLACE.dy);
+    } else glyphs(ctx, units[i], cx + PLACE.dx, y + PLACE.dy, S.size, S.k, S.effect);
+    cx += ws[i];
+  }
+  ctx.restore();
+}
+const PLACE: Place = { dx: 0, dy: 0, a: 1 };
+
+/**
+ * Text set around a circle, like the spinning badge on Cover story. Latin goes letter by letter;
+ * Hindi goes word by word so no letter is pulled off its marks. Draws around the origin, with the
+ * top of the ring at -radius. Rotate the canvas first to spin it.
+ */
+export function ringText(ctx: CanvasRenderingContext2D, label: string, radius: number) {
+  if (!isDevanagari(label)) {
+    const step = (Math.PI * 2) / label.length;
+    for (const [i, c] of [...label].entries()) {
+      ctx.save();
+      ctx.rotate(i * step);
+      ctx.fillText(c, -3, -radius);
+      ctx.restore();
+    }
+    return;
+  }
+  const ws = words(label).map((w) => w.trimEnd()).filter(Boolean);
+  const gap = ctx.measureText('  ').width;
+  const widths = ws.map((w) => ctx.measureText(w).width);
+  const total = widths.reduce((a, b) => a + b, 0) + gap * ws.length;
+  let at = 0;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ws.forEach((w, i) => {
+    const mid = at + widths[i] / 2;
+    ctx.save();
+    ctx.rotate((mid / total) * Math.PI * 2);
+    ctx.fillText(w, 0, -radius);
+    ctx.restore();
+    at += widths[i] + gap;
+  });
   ctx.restore();
 }
 

@@ -1,4 +1,5 @@
 import { barcode, cover, fitFont, grain, prog, easeBack, spaced } from '../engine/draw';
+import { hprog, isDevanagari, paintText, paintUnits, ringText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, SERIF, SANS, f } from './fonts';
 
@@ -40,25 +41,23 @@ export const coverTpl: Template = {
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
 
-    // Big word: rises in, letter by letter.
+    // Big word: rises in, letter by letter (word by word in Hindi, so no letter loses its joins).
     const word = (text.title || '').toUpperCase();
     const size = fitFont(ctx, (s) => f(400, s, ANTON), word, 324, 150, 40);
     ctx.font = f(400, size, ANTON);
-    const chars = [...word];
-    const widths = chars.map((c) => ctx.measureText(c).width);
-    const total = widths.reduce((a, b) => a + b, 0);
-    let x = 180 - total / 2;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 40, 360, size + 10);
+    // Hindi marks reach above and below the line, so its clip is taller.
+    if (isDevanagari(word)) ctx.rect(0, 0, 360, 40 + size * 1.45);
+    else ctx.rect(0, 40, 360, size + 10);
     ctx.clip();
-    chars.forEach((c, i) => {
-      const p = prog(t, 0.25 + i * 0.07, 0.7);
-      ctx.fillStyle = '#fff';
-      ctx.fillText(c, x, 40 + size * 0.98 + (1 - p) * size);
-      x += widths[i];
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    paintUnits(ctx, word, 180, 40 + size * 0.98, { t, start: 0.25, photo: true, shade: 0.15 }, (i, out) => {
+      out.dy = (1 - prog(t, 0.25 + i * 0.07, 0.7)) * size;
     });
     ctx.restore();
+    ctx.textAlign = 'left';
 
     // Spinning badge
     const bp = prog(t, 0.9, 0.7, easeBack);
@@ -74,13 +73,7 @@ export const coverTpl: Template = {
       ctx.fillStyle = '#0B0B0C';
       ctx.font = f(700, 9, MONO);
       const label = ((text.badge || '').toUpperCase() + ' • ').repeat(2);
-      const step = (Math.PI * 2) / label.length;
-      [...label].forEach((c, i) => {
-        ctx.save();
-        ctx.rotate(i * step);
-        ctx.fillText(c, -3, -33);
-        ctx.restore();
-      });
+      ringText(ctx, label, 33);
       ctx.restore();
       ctx.save();
       ctx.translate(290, 300);
@@ -95,11 +88,12 @@ export const coverTpl: Template = {
 
     // Bottom line
     const lp = prog(t, 1.2, 0.8);
-    ctx.globalAlpha = lp;
+    const hl = hprog(lp);
+    ctx.globalAlpha = hl;
     ctx.fillStyle = '#fff';
     const ls = fitFont(ctx, (s) => f(400, s, SERIF, true), text.line || '', 320, 40, 18);
     ctx.font = f(400, ls, SERIF, true);
-    ctx.fillText(text.line || '', 20, 560 + (1 - lp) * 14);
+    paintText(ctx, text.line || '', 20, 560 + (1 - hl) * 14, { t, start: 1.2, photo: true, shade: 0.5 });
     ctx.globalAlpha = lp * 0.9;
     ctx.fillRect(20, 580, 320, 1);
     ctx.font = f(600, 9, SANS);
