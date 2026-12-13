@@ -80,6 +80,46 @@ How it works: templates ask `f(weight, size, ROLE)` for fonts and the current ty
 answers for that role. Headlines are drawn with `paintText()` in `src/engine/text.ts`, which applies colour,
 effect and animation in design units, so they scale to every export size.
 
+## Smart crop, soft-photo hints, safe zones
+
+- **Smart crop.** When a photo is added, the app looks for faces on a small copy of it, on your device. The photo
+  shows at once; a moment later its crop eases (about a quarter of a second) to keep the faces in frame. A face
+  never gets cut off by a wide or short spot (Bento cells, Mosaic, Side by side in rows, Shoreline and Polaroid
+  prints, ...). With several faces it keeps all of them when it can, otherwise the biggest one, always with
+  headroom above. A photo with no face is drawn exactly as before, with each template's own placement, so
+  landscapes and objects do not move.
+  - Where the faces come from, in this order: the browser's own `FaceDetector` where it exists (Chrome on
+    Android); otherwise MediaPipe BlazeFace short-range in a Web Worker, fetched only when the first photo is
+    added (Apache-2.0; files in `public/vendor/mediapipe`, see the `README.txt` there; the 9 MB wasm runtime comes
+    from jsDelivr, pinned to 0.10.21; the main bundle does not change); otherwise a cheap edge-density guess that
+    only nudges a wide photo sideways. Photos never leave the device.
+  - Only a confident face steers the crop (the best box must score 0.8 and the others 0.7): a face-shaped rock
+    on a landscape must not move it.
+  - **Photos tab, Crop: Auto / Top / Centre / Bottom** on each photo you picked. Auto follows the faces; the
+    others pin which part of a tall photo shows. It is kept in the draft and used by saved files, which re-read
+    the original photo and use the same crop as the preview.
+  - The crop is worked out from the photo and the spot alone (`src/engine/crop.ts`), so it moves smoothly
+    during a push-in zoom and is the same in every saved size.
+- **"May look soft" hint.** Each photo you pick is checked for three things: how much it is enlarged in its spot in
+  the biggest file saved (pixels across in the 4K story, 2160-wide slide or 2160-wide tile ÷ pixels across in your
+  original, so it changes when the layout changes), how sharp it is (variance of the Laplacian on a 512 px grey
+  copy), and, for JPEG, how visible its 8×8 compression blocks are. A soft photo gets an amber **!** on its
+  thumbnail and, while the Photos tab is open, on its spot in the preview; tap it for a short note that says
+  WhatsApp shrinks photos and to pick the original from the Gallery. The Save sheet adds "1 photo may look soft"
+  and never blocks saving. Thresholds (`src/engine/quality.ts`): enlarged more than **2.4×** is flagged; between
+  **1.6×** and 2.4× only if the photo is also soft (Laplacian variance under 40) or blocky (block score over
+  1.2); a photo that is very soft (under 20) is flagged once it is enlarged at all. Stories are posted at 1080 px,
+  so 2× means exactly as many pixels as the screen shows. A 4000×3000 phone photo is never flagged, a 1600×1200
+  WhatsApp copy (JPEG 70) in a full-frame 4K story is, and a crisp 1080×2340 screenshot full-frame sits
+  just under the line (2.1×) and is left alone until it is also soft or blocky.
+- **Safe zones (stories).** A small **Safe zones** button under a story preview shows translucent bands where the
+  apps put their own buttons: top 14% and bottom 20% for **Story**, top 12% and bottom 22% plus a right-edge strip
+  for **Reels** (and Shorts), top 12% and bottom 16% for **Status**. Plain shapes and labels, no logos. Any text drawn
+  with `paintText` that falls in a band gets a faint outline and a hint line. It is a preview only: nothing is
+  saved in the file. Most current templates put a headline in the top band; the check is there to tell you.
+- **Whole strip** now shrinks to a low box once the strip has settled, so a phone keeps its screen space; it grows
+  back before the strip moves, so nothing resizes during the glide.
+
 ## Run it
 
 You need Node.js 20 or newer (https://nodejs.org).
@@ -143,6 +183,7 @@ Open it on a phone connected to the same Wi-Fi.
   detail and text don't turn jagged.
 - Sample pictures are redrawn at full export size, and JPGs are saved at 97%.
 - Film grain is subtle, so pictures look clean rather than hazy.
+- A photo that is too small for its spot (a WhatsApp copy, say) gets an amber hint instead of a surprise.
 
 ## Motion
 
@@ -193,7 +234,8 @@ and the other apps directly.
   accept. Firefox only makes WebM; the app warns you when that happens.
 - Making a video takes as long as the video itself (about 7 seconds). Keep the tab open.
 - Fonts load from Google Fonts, so the first load needs internet.
-- Nothing is uploaded anywhere. Photos stay in the browser.
+- Nothing is uploaded anywhere. Photos stay in the browser. (The face finder's 9 MB wasm runtime is downloaded from
+  jsDelivr the first time it is needed; offline, the app falls back to the simpler guess.)
 
 ## Where things are
 
@@ -208,6 +250,12 @@ and the other apps directly.
 | `src/engine/placeholder.ts` | The grey "+" empty spots shown in the editor preview. Never saved. |
 | `src/engine/profile.ts` | The profile-page preview of a puzzle. |
 | `src/engine/photo.ts` | Loads photos (upright, even from phones) and applies filters. |
+| `src/engine/crop.ts` | Smart crop: where `cover()` puts a photo (faces, the person's Top / Centre / Bottom pick, easing). |
+| `src/engine/focus.ts` | Finds faces: browser `FaceDetector`, else a MediaPipe worker, else the busiest part of the picture. |
+| `src/engine/quality.ts` | Sharpness, JPEG block score (measured in a worker) and the "may look soft" thresholds. |
+| `src/engine/probe.ts`, `softphotos.ts` | A dry run of a template that learns how much each photo is enlarged in its spot. |
+| `src/engine/marks.ts` | The amber dots on the preview. Never saved. |
+| `src/engine/safezones.ts`, `textlog.ts` | Safe-zone bands per app, and the text check. Preview only. |
 | `src/engine/scenes.ts` | The sample pictures, drawn in code. |
 | `src/engine/export.ts` | Image and video export, the carousel swipe video, sharing and download. |
 | `src/ui/` | Home, Editor and the Save sheet. `motion.ts` holds the transition helpers. |

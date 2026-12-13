@@ -142,7 +142,7 @@ export function saliencyFocus(small: Img): { x: number; y: number } | null {
         }
       }
     // Only a clear peak counts.
-    if (best < mean * 2.2) return null;
+    if (best < mean * 2.6) return null;
     return { x: ((at % gw) + 0.5) / gw, y: (Math.floor(at / gw) + 0.5) / gh };
   } catch {
     return null;

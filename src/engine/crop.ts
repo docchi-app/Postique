@@ -108,12 +108,10 @@ function solve(cfg: Cfg, dw: number, dh: number, w: number, h: number, fy0: numb
     return;
   }
   if (cfg.sal) {
-    // No face finder in this browser: lean on where the picture is busiest, but only a little.
+    // No face finder in this browser: lean on where the picture is busiest, but only sideways. Up and down the
+    // template's own spot is kept: the busiest part of a portrait is usually the clothes, not the face.
     const r = 0.14;
-    const sx = { all: { a: cfg.sal.x - r, b: cfg.sal.x + r }, big: { a: cfg.sal.x - r, b: cfg.sal.x + r } };
-    const sy = { all: { a: cfg.sal.y - r, b: cfg.sal.y + r }, big: { a: cfg.sal.y - r, b: cfg.sal.y + r } };
-    o.fx = place(0.5, dw, w, sx);
-    o.fy = place(fy0, dh, h, sy);
+    o.fx = place(0.5, dw, w, { all: { a: cfg.sal.x - r, b: cfg.sal.x + r }, big: { a: cfg.sal.x - r, b: cfg.sal.x + r } });
   }
 }
 
