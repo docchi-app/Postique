@@ -1,38 +1,103 @@
 import type { Img } from './types';
 
-/** Largest side kept in memory: sharp in a 4K export, still light enough for phones. */
-const MAX_SIDE = 2400;
+/**
+ * Photo quality rules:
+ * - The original file is kept. The app never saves from a reduced copy.
+ * - The editor preview uses a copy up to PREVIEW_SIDE, enough for any screen.
+ * - Saving decodes the original again: up to IMAGE_SIDE for 4K images (full
+ *   resolution for almost every phone photo), up to VIDEO_SIDE for video.
+ * - Every reduction is done in halving steps, which keeps fine detail clean.
+ */
+export const PREVIEW_SIDE = 2048;
+export const IMAGE_SIDE = 4096;
+export const VIDEO_SIDE = 2560;
 
-function toCanvas(src: CanvasImageSource, w: number, h: number): HTMLCanvasElement {
-  const s = Math.min(1, MAX_SIDE / Math.max(w, h));
-  const c = document.createElement('canvas');
-  c.width = Math.round(w * s);
-  c.height = Math.round(h * s);
-  const g = c.getContext('2d')!;
-  g.drawImage(src, 0, 0, c.width, c.height);
-  return c;
+/**
+ * Size to decode each photo at when saving. Templates with many photos show each
+ * one smaller, so they need fewer pixels per photo; this also keeps phones inside
+ * their image-memory limit (about 384 MB on iPhone). Even with 7 photos, every
+ * photo still has more pixels than the space it fills in a 4K image.
+ */
+export function exportSide(base: number, slots: number) {
+  return Math.round(Math.min(base, Math.max(2048, base * Math.sqrt(2 / Math.max(1, slots)))));
 }
 
-/** Reads a picked file. Uses the EXIF rotation, so phone photos come out upright. */
-export async function loadFile(file: File): Promise<Img> {
+/**
+ * Shrinks a picture in halving steps, each with high-quality smoothing.
+ * One big jump (say 4000 → 1000 px) skips pixels and looks jagged; steps don't.
+ */
+export function resize(src: CanvasImageSource, w: number, h: number, maxSide: number): Img {
+  const target = Math.min(1, maxSide / Math.max(w, h));
+  if (target === 1) return { el: src, w, h };
+  let cur: CanvasImageSource = src;
+  let cw = w;
+  let ch = h;
+  const tw = Math.round(w * target);
+  const th = Math.round(h * target);
+  while (cw / 2 >= tw) {
+    const c = document.createElement('canvas');
+    c.width = Math.round(cw / 2);
+    c.height = Math.round(ch / 2);
+    const g = c.getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(cur, 0, 0, c.width, c.height);
+    cur = c;
+    cw = c.width;
+    ch = c.height;
+  }
+  if (cw !== tw || ch !== th) {
+    const c = document.createElement('canvas');
+    c.width = tw;
+    c.height = th;
+    const g = c.getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(cur, 0, 0, tw, th);
+    cur = c;
+  }
+  return { el: cur, w: tw, h: th };
+}
+
+/** Decodes a file at full size, upright (uses the phone's EXIF rotation). */
+async function decode(file: File): Promise<{ el: CanvasImageSource; w: number; h: number }> {
   try {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const c = toCanvas(bmp, bmp.width, bmp.height);
-    bmp.close();
-    return { el: c, w: c.width, h: c.height };
+    return { el: bmp, w: bmp.width, h: bmp.height };
   } catch {
-    // Older Safari, or HEIC it cannot decode through createImageBitmap.
+    // Older Safari, or formats only the <img> decoder knows.
     const url = URL.createObjectURL(file);
     try {
       const im = new Image();
       im.src = url;
       await im.decode();
-      const c = toCanvas(im, im.naturalWidth, im.naturalHeight);
-      return { el: c, w: c.width, h: c.height };
+      return { el: im, w: im.naturalWidth, h: im.naturalHeight };
     } finally {
       URL.revokeObjectURL(url);
     }
   }
+}
+
+/** Reads a picked photo for the editor. The original file stays attached for saving. */
+export async function loadFile(file: File): Promise<Img> {
+  const full = await decode(file);
+  const img = resize(full.el, full.w, full.h, PREVIEW_SIDE);
+  if (img.el !== full.el && full.el instanceof ImageBitmap) full.el.close();
+  return { ...img, src: file };
+}
+
+/** The best version of a photo for saving, at most `maxSide` on its long edge. */
+export async function forExport(img: Img, maxSide: number, redrawScene: (s: NonNullable<Img['scene']>, scale: number) => Img): Promise<Img> {
+  if (img.src) {
+    const full = await decode(img.src);
+    const out = resize(full.el, full.w, full.h, maxSide);
+    // Free the full decode straight away: phones have a tight limit on image memory.
+    if (out.el !== full.el && full.el instanceof ImageBitmap) full.el.close();
+    return { ...out, src: img.src };
+  }
+  if (img.scene) {
+    // Sample pictures are drawn in code, so they can be redrawn as large as needed.
+    return redrawScene(img.scene, maxSide >= IMAGE_SIDE ? 4 : 3);
+  }
+  return img;
 }
 
 export type FilterId = 'original' | 'warm' | 'film' | 'soft' | 'mono' | 'vivid' | 'fade' | 'cool';
@@ -115,7 +180,7 @@ export function filterMatrix(id: FilterId, strength: number): M {
   }
 }
 
-/** Returns a filtered copy. The original is never changed. */
+/** Returns a filtered copy at the same size. The original is never changed. */
 export function applyFilter(img: Img, id: FilterId, strength: number): Img {
   if (id === 'original' || strength <= 0) return img;
   const m = filterMatrix(id, strength);
@@ -135,17 +200,19 @@ export function applyFilter(img: Img, id: FilterId, strength: number): Img {
     d[i + 2] = m[10] * r + m[11] * gg + m[12] * b + m[14];
   }
   g.putImageData(data, 0, 0);
-  return { el: c, w: c.width, h: c.height };
+  return { el: c, w: c.width, h: c.height, src: img.src, scene: img.scene };
 }
 
-/** A small version, for filter thumbnails. */
+/** A small square version, for filter thumbnails. */
 export function thumb(img: Img, side = 160): Img {
-  const s = side / Math.min(img.w, img.h);
+  const small = resize(img.el, img.w, img.h, Math.ceil((side * Math.max(img.w, img.h)) / Math.min(img.w, img.h)));
+  const s = side / Math.min(small.w, small.h);
   const c = document.createElement('canvas');
   c.width = c.height = side;
   const g = c.getContext('2d')!;
-  const w = img.w * s;
-  const h = img.h * s;
-  g.drawImage(img.el, (side - w) / 2, (side - h) / 2, w, h);
+  g.imageSmoothingQuality = 'high';
+  const w = small.w * s;
+  const h = small.h * s;
+  g.drawImage(small.el, (side - w) / 2, (side - h) / 2, w, h);
   return { el: c, w: side, h: side };
 }

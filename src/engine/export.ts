@@ -15,7 +15,7 @@ function slug(s: string) {
 
 function toJpeg(c: HTMLCanvasElement) {
   return new Promise<Blob>((res, rej) =>
-    c.toBlob((b) => (b ? res(b) : rej(new Error('Could not make the image'))), 'image/jpeg', 0.95),
+    c.toBlob((b) => (b ? res(b) : rej(new Error('Could not make the image'))), 'image/jpeg', 0.97),
   );
 }
 

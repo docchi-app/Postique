@@ -60,7 +60,13 @@ Open it on a phone connected to the same Wi-Fi.
 
 - Every preview is drawn at the screen's real pixel density (up to 3×), so it
   stays crisp on phones and high-resolution monitors.
-- Photos are kept at up to 2400 px and sample pictures are drawn at 2×.
+- Your original photo files are kept. The editor works on a 2048 px copy for
+  speed, and each export re-reads the original: up to 4096 px per photo for
+  images and 2560 px for video (a little less when a template uses many
+  photos, so phones don't run out of memory).
+- Photos are shrunk in halving steps with high-quality smoothing, so fine
+  detail and text don't turn jagged.
+- Sample pictures are redrawn at full export size, and JPGs are saved at 97%.
 - Film grain is subtle, so pictures look clean rather than hazy.
 
 ## Motion

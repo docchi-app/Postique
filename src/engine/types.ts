@@ -1,5 +1,13 @@
 /** A picture ready to draw: a photo the user picked, a sample scene, or a filtered copy. */
-export type Img = { el: CanvasImageSource; w: number; h: number };
+export type Img = {
+  el: CanvasImageSource;
+  w: number;
+  h: number;
+  /** The original file. Saving re-reads it at full quality instead of using the preview copy. */
+  src?: File;
+  /** A sample picture. Saving redraws it at a higher resolution. */
+  scene?: SceneName;
+};
 
 export type Field = {
   key: string;

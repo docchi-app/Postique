@@ -234,18 +234,23 @@ const painters: Record<SceneName, (g: CanvasRenderingContext2D) => void> = {
 export function scene(name: SceneName): Img {
   const hit = cache.get(name);
   if (hit) return hit;
+  const img = drawScene(name, SCALE);
+  cache.set(name, img);
+  return img;
+}
+
+/** Draws a sample picture at any scale. Not cached: used once per export. */
+export function drawScene(name: SceneName, scale: number): Img {
   const c = document.createElement('canvas');
-  c.width = W * SCALE;
-  c.height = H * SCALE;
+  c.width = W * scale;
+  c.height = H * scale;
   const g = c.getContext('2d')!;
-  g.scale(SCALE, SCALE);
+  g.scale(scale, scale);
   painters[name](g);
   // Gentle vignette, like a real lens.
   g.fillStyle = rad(g, W / 2, H / 2, H * 0.75, [[0.55, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.35)']]);
   g.fillRect(0, 0, W, H);
-  const img = { el: c, w: W * SCALE, h: H * SCALE };
-  cache.set(name, img);
-  return img;
+  return { el: c, w: W * scale, h: H * scale, scene: name };
 }
 
 /** Fonts change sample text (KAYA on the bottle), so redraw once they load. */

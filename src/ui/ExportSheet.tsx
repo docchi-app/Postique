@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { downloadAll, exportImages, exportVideo, shareOrDownload, videoFormat, type Exported } from '../engine/export';
-import { applyFilter } from '../engine/photo';
+import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
+import { drawScene } from '../engine/scenes';
+import type { Img } from '../engine/types';
 import { isCarousel } from '../engine/types';
 import type { Strings } from '../i18n';
 import { slotImages, type Draft } from './Editor';
@@ -31,17 +33,27 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
     setState('making');
     setTarget(0);
     try {
-      // Full-size photos for the export, not the preview copies.
-      const photos = slotImages(d).map((i) => applyFilter(i, d.filter, d.strength));
+      // Every photo is rebuilt from its original file, one at a time to keep memory low.
+      const side = exportSide(kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE, d.tpl.slots);
+      const slots = slotImages(d);
+      const photos: Img[] = [];
+      for (const [k, i] of slots.entries()) {
+        const best = await forExport(i, side, drawScene);
+        const done = applyFilter(best, d.filter, d.strength);
+        // The unfiltered copy is no longer needed: release its memory now.
+        if (done !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
+        photos.push(done);
+        if (kind === 'image') setTarget(0.3 * ((k + 1) / slots.length));
+      }
       const input = { template: d.tpl, photos, text: d.text, accent: d.accent, watermark: d.watermark };
       let res: Exported[];
       if (kind === 'video') {
         res = [await exportVideo(input, setTarget)];
       } else {
         // A single image is quick, so the bar glides most of the way while it works.
-        if (!carousel) setTarget(0.9);
+        if (!carousel) setTarget(0.92);
         await new Promise((r) => setTimeout(r, 60));
-        res = await exportImages(input, carousel ? (p) => setTarget(p) : undefined);
+        res = await exportImages(input, carousel ? (p) => setTarget(0.3 + 0.7 * p) : undefined);
       }
       setTarget(1);
       // Let the bar finish before showing the result.

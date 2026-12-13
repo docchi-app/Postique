@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { applyFilter, FILTERS, loadFile, thumb, type FilterId } from '../engine/photo';
+import { applyFilter, FILTERS, loadFile, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { scene } from '../engine/scenes';
 import { isCarousel, type Img, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
@@ -36,16 +36,6 @@ export function slotImages(d: Draft): Img[] {
   return d.raw.map((r, i) => r ?? scene(d.tpl.samples[i % d.tpl.samples.length]));
 }
 
-function shrink(img: Img, side: number): Img {
-  const s = Math.min(1, side / Math.max(img.w, img.h));
-  if (s === 1) return img;
-  const c = document.createElement('canvas');
-  c.width = Math.round(img.w * s);
-  c.height = Math.round(img.h * s);
-  c.getContext('2d')!.drawImage(img.el, 0, 0, c.width, c.height);
-  return { el: c, w: c.width, h: c.height };
-}
-
 type Tab = 'photos' | 'filter' | 'text' | 'colour';
 const TABS: Tab[] = ['photos', 'filter', 'text', 'colour'];
 
@@ -63,6 +53,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
   const [strengthOpen, setStrengthOpen] = useState(false);
   const [holding, setHolding] = useState(false);
   const [busy, setBusy] = useState<number[]>([]);
+  const [loadError, setLoadError] = useState(false);
   const [slide, setSlide] = useState(0);
   const guide = GUIDES[d.tpl.id];
   const guideKey = 'postique.guide.' + d.tpl.id;
@@ -81,7 +72,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
   const pages = d.tpl.pages ?? 1;
 
   // Smaller copies for the live preview keep filtering fast on phones.
-  const base = useMemo(() => slotImages(d).map((i) => shrink(i, 2048)), [d.raw, d.tpl]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => slotImages(d).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, PREVIEW_SIDE) })), [d.raw, d.tpl]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useDeferredValue(d.strength);
   const filtered = useMemo(() => base.map((i) => applyFilter(i, d.filter, strength)), [base, d.filter, strength]);
   const firstThumb = useMemo(() => thumb(base[0], 256), [base]);
@@ -98,11 +89,17 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
     const empty = d.raw.map((r, i) => (r ? -1 : i)).filter((i) => i >= 0);
     const targets = [...empty, ...d.raw.map((_, i) => i)].slice(0, list.length);
     setBusy(targets);
+    setLoadError(false);
     try {
-      const imgs = await Promise.all(list.map(loadFile));
+      // A photo that fails to open is skipped; the rest still go in.
+      const imgs = await Promise.all(list.map((f) => loadFile(f).catch(() => null)));
+      if (imgs.some((i) => !i)) setLoadError(true);
       set((x) => {
         const raw = [...x.raw];
-        targets.forEach((slot, k) => (raw[slot] = imgs[k]));
+        targets.forEach((slot, k) => {
+          const img = imgs[k];
+          if (img) raw[slot] = img;
+        });
         return { ...x, raw };
       });
     } finally {
@@ -115,8 +112,13 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
     if (!f) return;
     const i = slotRef.current;
     setBusy([i]);
+    setLoadError(false);
     try {
-      const img = await loadFile(f);
+      const img = await loadFile(f).catch(() => null);
+      if (!img) {
+        setLoadError(true);
+        return;
+      }
       set((x) => {
         const raw = [...x.raw];
         raw[i] = img;
@@ -319,6 +321,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
                     </span>
                   )}
                 </button>
+                {loadError && <p className="warn photo-error">{s.photoError}</p>}
                 <p className="hint">{carousel ? s.replace + ' · ' + s.swipeHint : s.replace}</p>
               </>
             )}
