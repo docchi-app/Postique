@@ -1,4 +1,5 @@
 import { cover, fitFont, grain, prog, spaced } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
@@ -56,7 +57,10 @@ export const filmstripTpl: Template = {
     ctx.fillRect(0, 520, 360, 120);
     ctx.fillStyle = '#1A1A1A';
     fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 320, 46, 18);
-    ctx.fillText(text.title || '', 20, 574 + (1 - tp) * 10);
+    const hl = hprog(tp);
+    ctx.globalAlpha = hl;
+    paintText(ctx, text.title || '', 20, 574 + (1 - hl) * 10, { t, start: 0.8 });
+    ctx.globalAlpha = tp;
     ctx.font = f(700, 9, MONO);
     ctx.fillStyle = accent;
     spaced(ctx, (text.sub || '').toUpperCase(), 20, 600, 1.5);

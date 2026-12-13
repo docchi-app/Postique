@@ -1,5 +1,6 @@
 import { easeBack, easeOut, fitFont, prog, spaced, wrap } from '../engine/draw';
 import { cellsOf, luma, tile, type Layout } from '../engine/layout';
+import { hprog, lineScale, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, f } from './fonts';
 
@@ -81,15 +82,19 @@ function drawTextTile(ctx: CanvasRenderingContext2D, c: { x: number; y: number; 
   const pad = c.w * 0.1;
   let size = c.h * 0.4;
   let lines: string[] = [];
+  // Hindi lines need more room between them.
+  const ls = lineScale(title) * 1.02;
   for (; size > 24; size -= 4) {
     ctx.font = f(400, size, ANTON);
     lines = wrap(ctx, title, c.w - pad * 2);
-    if (lines.length <= 4 && lines.every((l) => ctx.measureText(l).width <= c.w - pad * 2) && lines.length * size * 1.02 < c.h * 0.7) break;
+    if (lines.length <= 4 && lines.every((l) => ctx.measureText(l).width <= c.w - pad * 2) && lines.length * size * ls < c.h * 0.7) break;
   }
   ctx.font = f(400, size, ANTON);
   ctx.fillStyle = ink;
   const top = pad + size * 0.9;
-  lines.slice(0, 4).forEach((l, i) => ctx.fillText(l, pad, top + i * size * 1.02 + (1 - easeOut(Math.min(1, (t - 0.4 - i * 0.1) / 0.6))) * 20));
+  lines.slice(0, 4).forEach((l, i) =>
+    paintText(ctx, l, pad, top + i * size * ls + (1 - hprog(easeOut(Math.min(1, (t - 0.4 - i * 0.1) / 0.6)))) * 20, { t, start: 0.4 + i * 0.1, keep: true }),
+  );
   ctx.font = f(700, Math.max(12, c.h * 0.05), MONO);
   fitFont(ctx, (n) => f(700, n, MONO), (text.sub || '').toUpperCase(), c.w - pad * 2, Math.max(12, c.h * 0.05), 8);
   spaced(ctx, (text.sub || '').toUpperCase(), pad, c.h - pad, 2);

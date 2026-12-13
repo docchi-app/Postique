@@ -1,5 +1,6 @@
 import { easeBack, fitFont, grain, photoIn, prog, rrect, star } from '../engine/draw';
 import { cellsOf, type Layout } from '../engine/layout';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
@@ -62,10 +63,12 @@ export const dumpTpl: Template = {
 
     // Title
     const tp = prog(t, 0, 0.6);
-    ctx.globalAlpha = tp;
+    const th = hprog(tp);
+    ctx.globalAlpha = th;
     ctx.fillStyle = '#141414';
     fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 260, 44, 20);
-    ctx.fillText(text.title || '', 24, 74 + (1 - tp) * 10);
+    paintText(ctx, text.title || '', 24, 74 + (1 - th) * 10, { t, start: 0 });
+    ctx.globalAlpha = tp;
     ctx.font = f(700, 9, MONO);
     ctx.fillStyle = accent;
     ctx.textAlign = 'right';

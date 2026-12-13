@@ -1,4 +1,6 @@
 import { clamp, cover, easeBack, fitFont, grain, photoIn, prog, rrect, soft } from '../engine/draw';
+import { motionOverride } from '../engine/typestyle';
+import { graphemes, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { MONO, SANS, SERIF, f } from './fonts';
 
@@ -40,7 +42,13 @@ export const nowPlayingTpl: Template = {
     ctx.fillStyle = '#fff';
     fitFont(ctx, (s) => f(400, s, SERIF, true), '“' + lyric + '”', 310, 26, 12);
     ctx.textAlign = 'center';
-    ctx.fillText('“' + lyric.slice(0, Math.round(lyric.length * lp)) + (lp >= 1 ? '”' : ''), 180, 92);
+    // Types by whole letter clusters, so Hindi joins are never cut in half. A chosen text
+    // animation shows the whole line and plays on it instead.
+    const gs = graphemes(lyric);
+    const quote = motionOverride()
+      ? '“' + lyric + '”'
+      : '“' + gs.slice(0, Math.round(gs.length * lp)).join('') + (lp >= 1 ? '”' : '');
+    paintText(ctx, quote, 180, 92, { t, start: 0.8, photo: true, shade: 0.38 });
     ctx.textAlign = 'left';
 
     // Glass card
@@ -71,7 +79,7 @@ export const nowPlayingTpl: Template = {
 
     ctx.fillStyle = '#fff';
     fitFont(ctx, (s) => f(800, s, SANS), text.song || '', 220, 22, 12);
-    ctx.fillText(text.song || '', 48, 444);
+    paintText(ctx, text.song || '', 48, 444, { t, start: 0.5, photo: true, shade: 0.38 });
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
     fitFont(ctx, (s) => f(500, s, SANS), text.artist || '', 220, 14, 9);
     ctx.fillText(text.artist || '', 48, 466);

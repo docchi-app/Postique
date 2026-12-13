@@ -1,5 +1,6 @@
 import { clamp, easeOut, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, tile, type Layout } from '../engine/layout';
+import { hprog, isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, f } from './fonts';
 
@@ -49,15 +50,17 @@ export const puzzleTpl: Template = {
 
     // The title runs across the tiles
     const title = (text.title || '').toUpperCase();
-    const tp = prog(t, 0.5, 0.9, easeOut);
+    const tp = hprog(prog(t, 0.5, 0.9, easeOut));
     const sz = fitFont(ctx, (s) => f(400, s, ANTON), title, W - 80, Math.min(300, H * 0.3), 10);
     const base = H - 64;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, base - sz * 1.1, W, sz * 1.25);
+    // Hindi marks reach well above and below the line.
+    if (isDevanagari(title)) ctx.rect(0, base - sz * 1.5, W, sz * 2);
+    else ctx.rect(0, base - sz * 1.1, W, sz * 1.25);
     ctx.clip();
     ctx.fillStyle = accent;
-    ctx.fillText(title, 40, base + (1 - tp) * sz);
+    paintText(ctx, title, 40, base + (1 - tp) * sz, { t, start: 0.5, photo: true, shade: 0.3 });
     ctx.restore();
     ctx.globalAlpha = clamp(prog(t, 0.9, 0.7));
     ctx.fillStyle = 'rgba(255,255,255,0.9)';

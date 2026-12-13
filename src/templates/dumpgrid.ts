@@ -1,4 +1,6 @@
 import { easeBack, grain, photoIn, prog, rrect } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
+import { fitFont } from '../engine/draw';
 import type { Template } from '../engine/types';
 import { HAND, MONO, SANS, f } from './fonts';
 
@@ -52,7 +54,7 @@ export const dumpGridTpl: Template = {
       ctx.translate(124, 270);
       ctx.rotate(-0.06);
       ctx.scale(sp, sp);
-      ctx.font = f(700, 14, SANS);
+      fitFont(ctx, (s) => f(700, s, SANS), text.label, 200, 14, 8);
       const tw = ctx.measureText(text.label).width + 26;
       ctx.fillStyle = dark ? '#F5F5F5' : '#111';
       rrect(ctx, -tw / 2, -16, tw, 32, 16);
@@ -63,13 +65,15 @@ export const dumpGridTpl: Template = {
       ctx.restore();
       ctx.textAlign = 'left';
     }
-    ctx.globalAlpha = prog(t, 1, 0.5);
+    const np = prog(t, 1, 0.5);
+    ctx.globalAlpha = hprog(np);
     ctx.fillStyle = '#fff';
     ctx.shadowColor = 'rgba(0,0,0,0.5)';
     ctx.shadowBlur = 8;
-    ctx.font = f(700, 20, HAND);
-    ctx.fillText(text.note || '', 176, 432);
+    fitFont(ctx, (s) => f(700, s, HAND), text.note || '', 170, 20, 10);
+    paintText(ctx, text.note || '', 176, 432, { t, start: 1, photo: true });
     ctx.shadowColor = 'transparent';
+    ctx.globalAlpha = np;
     ctx.font = f(700, 8, MONO);
     ctx.fillText('1/2', 20, 26);
     ctx.globalAlpha = 1;

@@ -1,4 +1,5 @@
 import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 
@@ -30,10 +31,11 @@ export const dayInLifeTpl: Template = {
     ctx.fillStyle = '#F7F4EE';
     ctx.fillRect(0, 0, 360, 640);
     const tp = prog(t, 0, 0.7);
-    ctx.globalAlpha = tp;
+    ctx.globalAlpha = hprog(tp);
     ctx.fillStyle = '#1A1A1A';
     fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 320, 42, 18);
-    ctx.fillText(text.title || '', 20, 62);
+    paintText(ctx, text.title || '', 20, 62, { t, start: 0 });
+    ctx.globalAlpha = tp;
     ctx.fillStyle = accent;
     ctx.font = f(700, 9, MONO);
     spaced(ctx, (text.date || '').toUpperCase(), 20, 84, 1.5);
@@ -63,7 +65,7 @@ export const dayInLifeTpl: Template = {
       ctx.arc(40, y + 6, 2.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#1A1A1A';
-      ctx.font = f(400, 22, ANTON);
+      fitFont(ctx, (s) => f(400, s, ANTON), text['t' + (i + 1)] || '', 150, 22, 10);
       ctx.fillText(text['t' + (i + 1)] || '', 58, y + 14);
       fitFont(ctx, (s) => f(600, s, SANS), text['l' + (i + 1)] || '', 140, 14, 9);
       ctx.fillText(text['l' + (i + 1)] || '', 58, y + 36);

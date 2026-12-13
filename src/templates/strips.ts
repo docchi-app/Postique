@@ -1,5 +1,6 @@
 import { easeOut, ellipsize, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { DISPLAY, MONO, f } from './fonts';
 
@@ -36,13 +37,18 @@ export const stripsTpl: Template = {
 
     // Date line: big number-style date, title in small caps on the right
     const hp = prog(t, 0.05, 0.8);
+    const hh = hprog(hp);
     ctx.save();
-    ctx.globalAlpha = hp;
-    ctx.translate(0, (1 - hp) * 10);
+    ctx.globalAlpha = hh;
+    ctx.translate(0, (1 - hh) * 10);
     ctx.fillStyle = ink;
     const date = text.date || '';
     fitFont(ctx, (s) => f(900, s, DISPLAY), date, 190, 24, 8);
-    ctx.fillText(date, 18, 66);
+    paintText(ctx, date, 18, 66, { t, start: 0.05 });
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = hp;
+    ctx.translate(0, (1 - hp) * 10);
     ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : sub;
     ctx.font = f(700, 8.5, MONO);
     ctx.font = f(700, 8.5, MONO);

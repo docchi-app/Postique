@@ -1,4 +1,5 @@
 import { doodleArrow, easeBack, fitFont, grain, heart, photoIn, prog, rrect, scribble, star } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { HAND, MONO, f } from './fonts';
 
@@ -37,12 +38,12 @@ export const bestieTpl: Template = {
     const ink = '#1A1A1A';
     const pink = '#E0447C';
 
-    const tp = prog(t, 0, 0.7);
+    const tp = hprog(prog(t, 0, 0.7));
     ctx.globalAlpha = tp;
     ctx.fillStyle = ink;
     fitFont(ctx, (s) => f(700, s, HAND), text.title || '', 300, 72, 24);
     ctx.textAlign = 'center';
-    ctx.fillText(text.title || '', 180, 92);
+    paintText(ctx, text.title || '', 180, 92, { t, start: 0 });
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
     scribble(ctx, 90, 106, 180, pink, prog(t, 0.4, 0.6));
@@ -70,8 +71,9 @@ export const bestieTpl: Template = {
     const np = prog(t, 1.3, 0.6);
     ctx.globalAlpha = np;
     ctx.fillStyle = ink;
-    ctx.font = f(700, 28, HAND);
+    fitFont(ctx, (s) => f(700, s, HAND), text.a || '', 116, 28, 12);
     ctx.fillText(text.a || '', 236, 220);
+    fitFont(ctx, (s) => f(700, s, HAND), text.b || '', 100, 28, 12);
     ctx.fillText(text.b || '', 36, 470);
     ctx.globalAlpha = 1;
     doodleArrow(ctx, 232, 210, 200, 240, ink, prog(t, 1.4, 0.5));

@@ -1,4 +1,6 @@
 import { easeBack, fitFont, grain, photoIn, prog, rrect, spaced, star } from '../engine/draw';
+import { motionOverride } from '../engine/typestyle';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { DISPLAY, MONO, f } from './fonts';
 
@@ -86,7 +88,7 @@ export const chromeTpl: Template = {
     ctx.restore();
 
     // Chrome title
-    const tp = prog(t, 0.6, 0.8, easeBack);
+    const tp = hprog(prog(t, 0.6, 0.8, easeBack));
     const title = (text.title || '').toUpperCase();
     ctx.save();
     ctx.translate(180, 500 + (1 - tp) * 40);
@@ -99,11 +101,14 @@ export const chromeTpl: Template = {
     chrome.addColorStop(0.75, '#E8ECFF');
     chrome.addColorStop(1, '#FFFFFF');
     ctx.textAlign = 'center';
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = accent;
-    ctx.strokeText(title, 0, 0);
+    // The accent outline belongs to the original look; a chosen text animation draws its own letters.
+    if (!motionOverride()) {
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = accent;
+      ctx.strokeText(title, 0, 0);
+    }
     ctx.fillStyle = chrome;
-    ctx.fillText(title, 0, 0);
+    paintText(ctx, title, 0, 0, { t, start: 0.6 });
     ctx.restore();
     ctx.textAlign = 'left';
     ctx.globalAlpha = prog(t, 1, 0.6);

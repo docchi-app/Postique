@@ -1,4 +1,5 @@
 import { cover, fitFont, grain, prog, spaced } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
@@ -43,7 +44,10 @@ export const frameTpl: Template = {
     spaced(ctx, 'NO. 014', 32, 70, 1.5);
     spaced(ctx, new Date().getFullYear().toString(), 328, 70, 1.5, 'right');
     fitFont(ctx, (s) => f(400, s, SERIF, true), text.caption || '', 296, 46, 18);
-    ctx.fillText(text.caption || '', 32, 534 + (1 - tp) * 10);
+    const hl = hprog(tp);
+    ctx.globalAlpha = hl;
+    paintText(ctx, text.caption || '', 32, 534 + (1 - hl) * 10, { t, start: 0.8 });
+    ctx.globalAlpha = tp;
     ctx.font = f(400, 9, MONO);
     spaced(ctx, (text.place || '').toUpperCase(), 32, 566, 1.5);
     spaced(ctx, text.meta || '', 328, 566, 1, 'right');

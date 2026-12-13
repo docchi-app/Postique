@@ -1,4 +1,5 @@
 import { fitFont, grain, photoIn, prog, rrect, spaced, wrap } from '../engine/draw';
+import { hprog, isDevanagari, lineScale, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
@@ -36,9 +37,23 @@ export const journalTpl: Template = {
     ctx.font = f(700, 9, MONO);
     spaced(ctx, 'VOL. 01', 24, 34, 1.5);
     spaced(ctx, (text.date || '').toUpperCase(), 336, 34, 1.5, 'right');
-    ctx.font = f(400, 50, SERIF, true);
-    const lines = wrap(ctx, text.title || '', 300).slice(0, 4);
-    lines.forEach((l, i) => ctx.fillText(l, 24, 112 + i * 50 + (1 - cp) * 14));
+    // Biggest size where the title fits in four lines of the cover column.
+    const title = text.title || '';
+    const ls = lineScale(title);
+    let size = 50;
+    let lines: string[] = [];
+    for (; size >= 12; size -= 2) {
+      ctx.font = f(400, size, SERIF, true);
+      lines = wrap(ctx, title, 300);
+      // Hindi lines are taller, so they get less room to stack.
+      const room = isDevanagari(title) ? 205 : 1e9;
+      if (lines.length <= 4 && (lines.length - 1) * size * ls + size <= room && lines.every((l) => ctx.measureText(l).width <= 300)) break;
+    }
+    lines = lines.slice(0, 4);
+    const hl = hprog(cp);
+    ctx.globalAlpha = hl;
+    lines.forEach((l, i) => paintText(ctx, l, 24, 112 + i * size * ls + (1 - hl) * 14, { t, start: i * 0.1 }));
+    ctx.globalAlpha = cp;
     const notes = [text.c1, text.c2, text.c3];
     notes.forEach((n, i) => {
       const np = prog(t, 0.5 + i * 0.15, 0.5);

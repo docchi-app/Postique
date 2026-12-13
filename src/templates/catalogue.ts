@@ -1,4 +1,5 @@
 import { easeBack, fitFont, grain, photoIn, prog, rrect, spaced, star, wrap } from '../engine/draw';
+import { hprog, lineScale, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, SANS, f } from './fonts';
 
@@ -44,8 +45,11 @@ export const catalogueTpl: Template = {
     // 1. Hero
     const p1 = prog(t, 0, 0.8);
     ctx.globalAlpha = p1;
+    const h1 = hprog(p1);
+    ctx.globalAlpha = h1;
     fitFont(ctx, (s) => f(400, s, ANTON), 'NEW IN', 312, 84, 30);
-    ctx.fillText('NEW IN', 24, 112 + (1 - p1) * 20);
+    paintText(ctx, 'NEW IN', 24, 112 + (1 - h1) * 20, { t, start: 0 });
+    ctx.globalAlpha = p1;
     photoIn(ctx, photos[0], () => rrect(ctx, 24, 132, 312, 294, 18), 24, 132, 312, 294, 1.02);
     ctx.font = f(700, 13, SANS);
     const pw = Math.min(280, ctx.measureText(text.product || '').width + 28);
@@ -70,9 +74,10 @@ export const catalogueTpl: Template = {
       ctx.font = f(400, 20, ANTON);
       ctx.fillText(`0${i + 1}`, x2 + 210, y);
       ctx.font = f(600, 14, SANS);
+      const step = 18 * lineScale(d || '');
       wrap(ctx, d || '', 124)
         .slice(0, 3)
-        .forEach((l, k) => ctx.fillText(l, x2 + 210, y + 24 + k * 18));
+        .forEach((l, k) => ctx.fillText(l, x2 + 210, y + 24 + k * step));
     });
     ctx.globalAlpha = 1;
 
@@ -107,9 +112,12 @@ export const catalogueTpl: Template = {
     const p4 = prog(t, 0.6, 0.8);
     ctx.globalAlpha = p4;
     ctx.fillStyle = fg;
-    ctx.font = f(400, 46, ANTON);
-    ctx.fillText('HOW TO', x4 + 24, 104);
-    ctx.fillText('ORDER', x4 + 24, 152);
+    const h4 = hprog(p4);
+    ctx.globalAlpha = h4;
+    fitFont(ctx, (s) => f(400, s, ANTON), 'HOW TO', 312, 46, 20);
+    paintText(ctx, 'HOW TO', x4 + 24, 104, { t, start: 0.6 });
+    paintText(ctx, 'ORDER', x4 + 24, 152, { t, start: 0.7 });
+    ctx.globalAlpha = p4;
     [text.s1, text.s2, text.s3].forEach((st, i) => {
       const y = 200 + i * 56;
       ctx.fillStyle = fg;

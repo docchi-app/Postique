@@ -1,4 +1,5 @@
 import { easeBack, fitFont, grain, photoIn, prog, rrect, star } from '../engine/draw';
+import { hprog, lineScale, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, HAND, MONO, SANS, f } from './fonts';
 
@@ -81,24 +82,31 @@ export const dropTpl: Template = {
     }
 
     // Product name, big
-    const np = prog(t, 0.6, 0.7);
+    const np = hprog(prog(t, 0.6, 0.7));
     ctx.globalAlpha = np;
     ctx.fillStyle = fg;
     const name = text.product || '';
-    ctx.font = f(400, 44, ANTON);
-    const lines: string[] = [];
-    let line = '';
-    for (const w of name.toUpperCase().split(' ')) {
-      const test = line ? line + ' ' + w : w;
-      if (ctx.measureText(test).width > 320 && line) {
-        lines.push(line);
-        line = w;
-      } else line = test;
+    // Two lines at most: when a style's letters run wide, shrink until the whole name fits in two.
+    let nameSize = 44;
+    let lines: string[] = [];
+    for (;;) {
+      ctx.font = f(400, nameSize, ANTON);
+      lines = [];
+      let line = '';
+      for (const w of name.toUpperCase().split(' ')) {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > 320 && line) {
+          lines.push(line);
+          line = w;
+        } else line = test;
+      }
+      lines.push(line);
+      if (lines.length <= 2 || nameSize <= 22) break;
+      nameSize -= 2;
     }
-    lines.push(line);
     lines.slice(0, 2).forEach((l, i) => {
-      fitFont(ctx, (s) => f(400, s, ANTON), l, 320, 44, 20);
-      ctx.fillText(l, 20, 486 + i * 46 + (1 - np) * 12);
+      fitFont(ctx, (s) => f(400, s, ANTON), l, 320, nameSize, 20);
+      paintText(ctx, l, 20, 486 + i * Math.min(46 * lineScale(name), 54) * (nameSize / 44) + (1 - np) * 12, { t, start: 0.6 + i * 0.1 });
     });
     ctx.globalAlpha = 1;
 

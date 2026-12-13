@@ -1,4 +1,5 @@
 import { doodleArrow, easeBack, fitFont, grain, heart, print, prog, scribble, star, wrap } from '../engine/draw';
+import { hprog, isDevanagari, lineScale, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
@@ -39,12 +40,21 @@ export const scrapbookTpl: Template = {
     for (let x = 12; x < W; x += 18) for (let y = 12; y < H; y += 18) ctx.fillRect(x, y, 1.4, 1.4);
 
     const tp = prog(t, 0, 0.7);
-    ctx.globalAlpha = tp;
+    ctx.globalAlpha = hprog(tp);
     ctx.fillStyle = '#1A1A1A';
-    ctx.font = f(400, 40, SERIF, true);
-    wrap(ctx, text.title || '', 200)
-      .slice(0, 3)
-      .forEach((l, i) => ctx.fillText(l, 24, 58 + i * 38));
+    // The title takes up to three lines (two in Hindi, which is taller); a wider type style gets a smaller size.
+    const title = text.title || '';
+    const maxLines = isDevanagari(title) ? 2 : 3;
+    let size = 40;
+    let lines: string[] = [];
+    for (; size > 16; size -= 2) {
+      ctx.font = f(400, size, SERIF, true);
+      lines = wrap(ctx, title, 200);
+      if (lines.length <= maxLines && lines.every((l) => ctx.measureText(l).width <= 200)) break;
+    }
+    ctx.font = f(400, size, SERIF, true);
+    const step = size * 0.95 * lineScale(title);
+    lines.slice(0, maxLines).forEach((l, i) => paintText(ctx, l, 24, 58 + i * step, { t, start: i * 0.1 }));
     ctx.globalAlpha = 1;
     scribble(ctx, 24, 140, 150, accent, prog(t, 0.5, 0.6));
 

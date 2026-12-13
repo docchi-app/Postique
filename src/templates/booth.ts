@@ -1,4 +1,5 @@
 import { cover, fitFont, grain, heart, prog, spaced, star } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { HAND, MONO, f } from './fonts';
 
@@ -63,14 +64,14 @@ export const boothTpl: Template = {
     ctx.restore();
 
     // Handwritten line
-    const lp = prog(t, 2.6, 0.8);
+    const lp = hprog(prog(t, 2.6, 0.8));
     ctx.save();
     ctx.globalAlpha = lp;
     ctx.translate(16, 132);
     ctx.rotate(-0.2);
     ctx.fillStyle = ink;
     fitFont(ctx, (s) => f(700, s, HAND), text.line || '', 124, 44, 18);
-    ctx.fillText(text.line || '', 0, 0);
+    paintText(ctx, text.line || '', 0, 0, { t, start: 2.6 });
     ctx.restore();
     ctx.fillStyle = dark ? '#FF8FB1' : '#E0447C';
     const hp = prog(t, 2.9, 0.4);

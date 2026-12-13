@@ -1,5 +1,6 @@
 import { easeOut, ellipsize, prog, spaced, wrap } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
+import { hprog, isDevanagari, lineScale, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
@@ -45,24 +46,28 @@ export const magGridTpl: Template = {
     const head = text.headline || '';
     let size = 76;
     let lines: string[] = [];
+    const dev = isDevanagari(head);
     for (; size >= 12; size -= 2) {
       ctx.font = f(400, size, SERIF, true);
       lines = wrap(ctx, head, 324);
-      if (lines.length <= 2 && lines.every((l) => ctx.measureText(l).width <= 324)) break;
+      // Every line must fit the masthead's height too (Hindi stands taller, and wide letters wrap to two lines).
+      const tall = (lines.length - 1) * size * 0.95 * lineScale(head) + size * (dev ? 1.05 : 0.8) > (dev ? 92 : 98);
+      if (lines.length <= 2 && !tall && lines.every((l) => ctx.measureText(l).width <= 324)) break;
     }
     lines = lines.slice(0, 2);
-    const lh = size * 0.95;
+    const lh = size * 0.95 * lineScale(head);
     // Anchored to the bottom of the masthead, so one line and two lines both sit on the same baseline.
     const base = 140;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 50, 360, 100);
+    if (dev) ctx.rect(0, 46, 360, 112);
+    else ctx.rect(0, 50, 360, 100);
     ctx.clip();
     ctx.fillStyle = ink;
     ctx.font = f(400, size, SERIF, true);
     lines.forEach((l, i) => {
-      const hp = prog(t, 0.2 + i * 0.12, 0.8);
-      ctx.fillText(l, 16, base - (lines.length - 1 - i) * lh + (1 - hp) * 50);
+      const hp = hprog(prog(t, 0.2 + i * 0.12, 0.8));
+      paintText(ctx, l, 16, base - (lines.length - 1 - i) * lh + (1 - hp) * 50, { t, start: 0.2 + i * 0.12, photo: grid.style.bg === 'blur', shade: 0.3 });
     });
     ctx.restore();
 

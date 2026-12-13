@@ -1,5 +1,6 @@
 import { easeOut, ellipsize, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
+import { hprog, isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, f } from './fonts';
 
@@ -55,15 +56,17 @@ export const mosaicTpl: Template = {
     const { ink, sub } = gridInk(grid.style, accent);
 
     // Heavy title that slides up out of a mask
-    const tp = prog(t, 0.05, 0.8);
+    const tp = hprog(prog(t, 0.05, 0.8));
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 20, 360, 56);
+    // Hindi marks reach higher and lower than Latin capitals.
+    if (isDevanagari(text.title || '')) ctx.rect(0, 2, 360, 80);
+    else ctx.rect(0, 20, 360, 56);
     ctx.clip();
     ctx.fillStyle = ink;
     const title = (text.title || '').toUpperCase();
     fitFont(ctx, (s) => f(400, s, ANTON), title, 336, 52, 10);
-    ctx.fillText(title, 12, 66 + (1 - tp) * 60);
+    paintText(ctx, title, 12, 66 + (1 - tp) * 60, { t, start: 0.05, photo: grid.style.bg === 'blur', shade: 0.3 });
     ctx.restore();
     ctx.globalAlpha = prog(t, 0.4, 0.6);
     ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : sub;

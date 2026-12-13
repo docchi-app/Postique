@@ -1,4 +1,5 @@
 import { easeBack, fitFont, grain, palette, photoIn, prog, rrect, spaced } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { HAND, MONO, SANS, SERIF, f } from './fonts';
 
@@ -24,7 +25,10 @@ export const moodboardTpl: Template = {
     ctx.globalAlpha = tp;
     ctx.fillStyle = '#1A1A1A';
     fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 320, 40, 16);
-    ctx.fillText(text.title || '', 20, 70 + (1 - tp) * 10);
+    const hl = hprog(tp);
+    ctx.globalAlpha = hl;
+    paintText(ctx, text.title || '', 20, 70 + (1 - hl) * 10, { t, start: 0 });
+    ctx.globalAlpha = tp;
     ctx.font = f(700, 9, MONO);
     ctx.fillStyle = accent;
     spaced(ctx, 'MOODBOARD — NO. 07', 20, 92, 1.5);

@@ -1,4 +1,5 @@
 import { clamp, cover, easeBack, easeInOut, fitFont, grain, prog, rand } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, SERIF, f } from './fonts';
 
@@ -73,16 +74,17 @@ export const countdownTpl: Template = {
       ctx.restore();
 
       const tp = prog(t, REVEAL + 0.35, 0.6, easeBack);
+      const th = hprog(tp);
       ctx.save();
-      ctx.translate(180, 520 + (1 - tp) * 40);
-      ctx.globalAlpha = clamp(tp);
+      ctx.translate(180, 520 + (1 - th) * 40);
+      ctx.globalAlpha = clamp(th);
       ctx.fillStyle = '#fff';
       fitFont(ctx, (s) => f(400, s, ANTON), (text.title || '').toUpperCase(), 320, 74, 24);
       ctx.textAlign = 'center';
-      ctx.fillText((text.title || '').toUpperCase(), 0, 0);
+      paintText(ctx, (text.title || '').toUpperCase(), 0, 0, { t, start: REVEAL + 0.35, photo: true, shade: 0.4 });
       ctx.fillStyle = accent;
       fitFont(ctx, (s) => f(400, s, SERIF, true), text.sub || '', 300, 26, 12);
-      ctx.fillText(text.sub || '', 0, 36);
+      paintText(ctx, text.sub || '', 0, 36, { t, start: REVEAL + 0.5, photo: true, shade: 0.5 });
       ctx.restore();
       ctx.textAlign = 'left';
 

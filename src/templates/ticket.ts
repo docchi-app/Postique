@@ -1,4 +1,5 @@
 import { barcode, cover, fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
+import { isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, SANS, f } from './fonts';
 
@@ -76,7 +77,12 @@ export const ticketTpl: Template = {
 
     // Route
     ctx.fillStyle = '#0B0B0C';
-    ctx.font = f(700, 26, MONO);
+    // Both ends share one size, small enough that long place names stay on their own side.
+    const rs = Math.min(
+      fitFont(ctx, (s) => f(700, s, MONO), text.from || '', 118, 26, 10),
+      fitFont(ctx, (s) => f(700, s, MONO), text.to || '', 118, 26, 10),
+    );
+    ctx.font = f(700, rs, MONO);
     ctx.fillText(text.from || '', x0 + 18, 242);
     ctx.textAlign = 'right';
     ctx.fillText(text.to || '', x0 + w - 18, 242);
@@ -94,8 +100,10 @@ export const ticketTpl: Template = {
     ctx.fillText('✈', x0 + 92 + fp * (w - 200), 239);
 
     // Destination, huge
-    fitFont(ctx, (s) => f(400, s, ANTON), (text.dest || '').toUpperCase(), w - 36, 72, 30);
-    ctx.fillText((text.dest || '').toUpperCase(), x0 + 16, 318);
+    // Hindi stands taller, so it starts smaller to stay clear of the route above and the tear line below.
+    const dest = (text.dest || '').toUpperCase();
+    fitFont(ctx, (s) => f(400, s, ANTON), dest, w - 36, isDevanagari(dest) ? 58 : 72, 30);
+    paintText(ctx, dest, x0 + 16, 318, { t, start: 0.5 });
 
     // Tear line
     ctx.strokeStyle = 'rgba(0,0,0,0.2)';

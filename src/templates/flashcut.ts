@@ -1,4 +1,6 @@
 import { clamp, cover, easeBack, easeOut, fitFont, grain, prog, rrect, spaced } from '../engine/draw';
+import { currentStyle, motionOverride } from '../engine/typestyle';
+import { hprog, isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, f } from './fonts';
 
@@ -37,21 +39,25 @@ export const flashcutTpl: Template = {
         ctx.save();
         ctx.translate(180, 340);
         ctx.rotate((idx % 2 ? 1 : -1) * 0.05);
-        ctx.scale(1.5 - 0.5 * sp, 1.5 - 0.5 * sp);
+        const hs = hprog(sp);
+        ctx.scale(1.5 - 0.5 * hs, 1.5 - 0.5 * hs);
         const size = fitFont(ctx, (s) => f(400, s, ANTON), word, 320, 150, 40);
         ctx.textAlign = 'center';
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = accent;
-        ctx.strokeText(word, 6, size * 0.36 + 6);
+        // The accent drop-shadow outline is part of the original look: a chosen effect or animation replaces it.
+        if (!motionOverride() && currentStyle().effect === 'none') {
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = accent;
+          ctx.strokeText(word, 6, size * 0.36 + 6);
+        }
         ctx.fillStyle = '#fff';
-        ctx.fillText(word, 0, size * 0.36);
+        paintText(ctx, word, 0, size * 0.36, { t: local, start: 0, photo: true, shade: 0.28 });
         ctx.restore();
       }
     } else {
       cover(ctx, photos[0], 0, 0, 360, 640, 1.12 - 0.08 * clamp(local / 2), 0.45);
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
       ctx.fillRect(0, 0, 360, 640);
-      const tp = prog(local, 0.05, 0.5, easeBack);
+      const tp = hprog(prog(local, 0.05, 0.5, easeBack));
       ctx.save();
       ctx.translate(180, 330);
       ctx.scale(tp, tp);
@@ -59,11 +65,14 @@ export const flashcutTpl: Template = {
       const size = fitFont(ctx, (s) => f(400, s, ANTON), title, 290, 76, 24);
       const tw = ctx.measureText(title).width;
       ctx.fillStyle = accent;
-      rrect(ctx, -tw / 2 - 16, -size * 0.55, tw + 32, size * 1.1, 8);
+      // Hindi marks stand taller than the letters, so its chip is a little taller.
+      const up = isDevanagari(title) ? 0.8 : 0.55;
+      const dn = isDevanagari(title) ? 0.65 : 0.55;
+      rrect(ctx, -tw / 2 - 16, -size * up, tw + 32, size * (up + dn), 8);
       ctx.fill();
       ctx.fillStyle = '#0B0B0C';
       ctx.textAlign = 'center';
-      ctx.fillText(title, 0, size * 0.36);
+      paintText(ctx, title, 0, size * 0.36, { t: local, start: 0.05, keep: true });
       ctx.restore();
       ctx.globalAlpha = prog(local, 0.4, 0.5);
       ctx.fillStyle = '#fff';

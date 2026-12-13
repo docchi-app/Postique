@@ -1,5 +1,6 @@
 import { easeBack, fitFont, prog, scribble, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, printTile, type Layout } from '../engine/layout';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
@@ -67,13 +68,18 @@ export const scatterTpl: Template = {
     const { ink, sub } = gridInk(grid.style, accent);
 
     const hp = prog(t, 0.05, 0.8);
+    const hh = hprog(hp);
     ctx.save();
-    ctx.globalAlpha = hp;
-    ctx.translate(0, (1 - hp) * 8);
+    ctx.globalAlpha = hh;
+    ctx.translate(0, (1 - hh) * 8);
     ctx.fillStyle = ink;
     const title = text.title || '';
     fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320, 34, 8);
-    ctx.fillText(title, 20, 56);
+    paintText(ctx, title, 20, 56, { t, start: 0.05 });
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = hp;
+    ctx.translate(0, (1 - hp) * 8);
     ctx.fillStyle = sub;
     ctx.font = f(700, 8, MONO);
     spaced(ctx, 'PINNED WITH LOVE', 20, 72, 2);
@@ -89,12 +95,13 @@ export const scatterTpl: Template = {
     const cp = prog(t, 1.5, 0.7);
     if (cp > 0) {
       ctx.save();
-      ctx.globalAlpha = cp;
+      ctx.globalAlpha = hprog(cp);
       ctx.fillStyle = ink;
       const cap = text.caption || '';
       fitFont(ctx, (s) => f(700, s, HAND), cap, 280, 32, 8);
       ctx.textAlign = 'center';
-      ctx.fillText(cap, 180, 606);
+      paintText(ctx, cap, 180, 606, { t, start: 1.5 });
+      ctx.globalAlpha = cp;
       const w = Math.min(280, ctx.measureText(cap).width);
       scribble(ctx, 180 - w / 2, 614, w, grid.style.bg === 'paper' ? deep(accent) : sub, cp);
       ctx.restore();

@@ -98,7 +98,7 @@ export const PACKS: Pack[] = [
       s: { latin: sm('Khand:wght@600', 'Khand'), deva: sm('Khand:wght@600', 'Khand') },
       m: { latin: SPACE_MONO, deva: sm('Khand:wght@600', 'Khand') },
     },
-    roles: roles({ display: {}, serif: { italic: false }, hand: { italic: false, scale: 0.92 } }, { scale: 1.05 }),
+    roles: roles({ display: {}, serif: { italic: false, scale: 0.9 }, hand: { italic: false, scale: 0.92 } }, { scale: 1.05 }),
     chip: { group: 'h', weight: 400 },
   },
   {
@@ -282,7 +282,9 @@ const cssUrl = (families: string[], extra = '') => `https://fonts.googleapis.com
  * never has to slant or embolden anything itself.
  */
 function composite(name: string, spec: FaceSpec, blocks: Block[], subsets: string[], range?: string): FontFace[] {
-  const mine = blocks.filter((b) => b.fam === spec.fam && (subsets.length === 0 || subsets.includes(b.subset)));
+  // One CSS request covers the whole pack, so keep only the weights this face asked for.
+  const want = specWeights(spec.gf);
+  const mine = blocks.filter((b) => b.fam === spec.fam && (subsets.length === 0 || subsets.includes(b.subset)) && (!want || want.has(`${b.lo}-${b.hi}`)));
   const out: FontFace[] = [];
   for (const style of ['normal', 'italic'] as const) {
     // Fall back to the other style's files when the family has only one.
@@ -301,6 +303,20 @@ function composite(name: string, spec: FaceSpec, blocks: Block[], subsets: strin
         }),
       );
     }
+  }
+  return out;
+}
+
+/** The weights named in a css2 family spec: "Khand:wght@600;700" gives 600-600 and 700-700. Null when none. */
+function specWeights(gf: string): Set<string> | null {
+  const axes = gf.split('@')[1];
+  if (!axes || !/wght/.test(gf)) return null;
+  const withItal = gf.split('@')[0].includes('ital,wght');
+  const out = new Set<string>();
+  for (const tuple of axes.split(';')) {
+    const w = withItal ? tuple.split(',')[1] : tuple;
+    const [lo, hi] = w.split('..');
+    out.add(`${lo}-${hi ?? lo}`);
   }
   return out;
 }

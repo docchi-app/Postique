@@ -161,12 +161,17 @@ function chooseLook(ctx: CanvasRenderingContext2D, o: PaintOpts, x0: number, y0:
   } else if (!o.keep && o.photo && L >= 0) {
     lumaBehind(m, x0, y0, x1, y1);
     if (behind.found) {
-      const k = 1 - (o.shade ?? 0);
+      // `shade` is the alpha of a black layer painted over the photo; light drops by about its 2.2 power.
+      const k = Math.pow(1 - (o.shade ?? 0), 2.2);
       const bg = behind.mean * k;
       const sd = behind.sd * k;
-      // Against a busy picture, judge against its worst part for this colour.
-      const worst = (l: number) => (l >= bg ? Math.max(0, bg - 0.6 * sd) : Math.min(1, bg + 0.6 * sd));
-      if (contrast(L, worst(L)) < 3) {
+      // Against a busy picture, judge against its worst part for this colour: the lighter parts for
+      // light text, the darker parts for dark text.
+      const worst = (l: number) => (l >= bg ? Math.min(1, bg + 0.6 * sd) : Math.max(0, bg - 0.6 * sd));
+      // Big type stays readable at a lower contrast.
+      const px = fontSize(ctx.font);
+      const need = px >= 64 ? 1.8 : px >= 40 ? 2.2 : 3;
+      if (contrast(L, worst(L)) < need) {
         const cw = contrast(1, worst(1));
         const cb = contrast(lumaOfInk, worst(lumaOfInk));
         const white = cw >= cb;

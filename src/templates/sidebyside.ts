@@ -1,5 +1,6 @@
 import { easeOut, fitFont, prog, rrect, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
+import { graphemes, hprog, isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
@@ -62,7 +63,11 @@ export const sideBySideTpl: Template = {
       const max = c.w - 20;
       ctx.font = f(700, 9, MONO);
       let txt = lab.toUpperCase();
-      while (txt.length > 2 && ctx.measureText(txt).width + txt.length * 1.2 + 16 > max) txt = txt.slice(0, -1);
+      // Cut between letter clusters, so Hindi marks are never left hanging.
+      const cl = isDevanagari(txt) ? graphemes(txt) : [...txt];
+      let n = cl.length;
+      while (n > 2 && ctx.measureText(cl.slice(0, n).join('')).width + n * 1.2 + 16 > max) n--;
+      txt = cl.slice(0, n).join('');
       const w = ctx.measureText(txt).width + txt.length * 1.2 + 16;
       const x = c.x + 10;
       const y = c.y + c.h - 10 - 22 + (1 - lp2) * 6;
@@ -77,13 +82,18 @@ export const sideBySideTpl: Template = {
     // Placard below, like a gallery wall label
     const cp = prog(t, 1.0, 0.8);
     ctx.save();
-    ctx.globalAlpha = cp;
-    ctx.translate(0, (1 - cp) * 8);
+    const hc = hprog(cp);
+    ctx.globalAlpha = hc;
+    ctx.translate(0, (1 - hc) * 8);
     ctx.fillStyle = ink;
     const title = text.title || '';
     fitFont(ctx, (s) => f(400, s, SERIF, true), title, 310, 44, 8);
     ctx.textAlign = 'center';
-    ctx.fillText(title, 180, 594);
+    paintText(ctx, title, 180, 594, { t, start: 1.0 });
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = cp;
+    ctx.translate(0, (1 - cp) * 8);
     ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : ink;
     ctx.fillRect(168, 607, 24, 2);
     ctx.restore();

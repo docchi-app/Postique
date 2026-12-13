@@ -1,4 +1,6 @@
 import { channels, cover, fitFont, grain, rand, spaced } from '../engine/draw';
+import { motionOverride } from '../engine/typestyle';
+import { paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, f } from './fonts';
 
@@ -70,14 +72,17 @@ export const glitchTpl: Template = {
     const dx = 2 + g * 8 * rand(frame + 3);
     const y = 470;
     ctx.textAlign = 'center';
-    ctx.globalAlpha = 0.85;
-    ctx.fillStyle = '#00FFFF';
-    ctx.fillText(title, 180 - dx, y);
-    ctx.fillStyle = '#FF0040';
-    ctx.fillText(title, 180 + dx, y);
-    ctx.globalAlpha = 1;
+    // The colour fringes belong to the template's own look; a chosen text animation plays on the letters alone.
+    if (!motionOverride()) {
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = '#00FFFF';
+      ctx.fillText(title, 180 - dx, y);
+      ctx.fillStyle = '#FF0040';
+      ctx.fillText(title, 180 + dx, y);
+      ctx.globalAlpha = 1;
+    }
     ctx.fillStyle = '#fff';
-    ctx.fillText(title, 180, y);
+    paintText(ctx, title, 180, y, { t, start: 0.2, photo: true, shade: 0.3 });
     ctx.textAlign = 'left';
 
     // Camera overlay

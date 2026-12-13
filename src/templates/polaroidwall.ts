@@ -1,6 +1,7 @@
 import { fitFont, grain, print, prog, spaced } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
-import { MONO, SERIF, f } from './fonts';
+import { HAND, MONO, SERIF, f } from './fonts';
 
 export const polaroidWallTpl: Template = {
   id: 'polaroidwall',
@@ -25,14 +26,17 @@ export const polaroidWallTpl: Template = {
     ctx.fillRect(0, 0, 360, 640);
 
     const tp = prog(t, 0, 0.7);
-    ctx.globalAlpha = tp;
+    ctx.globalAlpha = hprog(tp);
     ctx.fillStyle = ink;
     fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 320, 38, 16);
-    ctx.fillText(text.title || '', 20, 64);
+    paintText(ctx, text.title || '', 20, 64, { t, start: 0 });
+    ctx.globalAlpha = tp;
     ctx.font = f(700, 8, MONO);
     spaced(ctx, 'HUNG WITH LOVE', 20, 84, 2);
     ctx.globalAlpha = 1;
 
+    // Captions follow the chosen type style (the size is filled in by print).
+    const capFont = f(700, 0, HAND).replace(/\b0px/, '{s}px');
     const caps = [text.c1, '', text.c2, '', text.c3, ''];
     [150, 380].forEach((rowY, row) => {
       // String sagging between two pins
@@ -55,7 +59,7 @@ export const polaroidWallTpl: Template = {
         ctx.globalAlpha = Math.min(1, p * 1.5);
         ctx.translate(x, y);
         ctx.rotate(swing + (k - 1) * 0.04);
-        print(ctx, photos[i], 0, 95, 100, 150, 0, { border: 6, bottom: 28, caption: caps[i] || undefined, tapeColor: null });
+        print(ctx, photos[i], 0, 95, 100, 150, 0, { border: 6, bottom: 28, caption: caps[i] || undefined, captionFont: capFont, tapeColor: null });
         // Clothes peg
         ctx.fillStyle = '#C9A27A';
         ctx.fillRect(-4, -6, 8, 26);

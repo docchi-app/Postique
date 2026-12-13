@@ -1,4 +1,5 @@
 import { barcode, cover, fitFont, grain, photoIn, prog, rrect, spaced, wrap } from '../engine/draw';
+import { hprog, lineScale, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { MONO, SANS, SERIF, f } from './fonts';
 
@@ -38,19 +39,24 @@ export const editorialTpl: Template = {
     ctx.fillStyle = sh;
     ctx.fillRect(0, 0, 360, H);
     const mp = prog(t, 0.1, 0.8);
-    ctx.globalAlpha = mp;
+    const hm = hprog(mp);
+    ctx.globalAlpha = hm;
     ctx.fillStyle = '#fff';
     const mag = (text.mag || '').toUpperCase();
     fitFont(ctx, (s) => f(400, s, SERIF), mag, 330, 96, 30);
     ctx.textAlign = 'center';
-    ctx.fillText(mag, 180, 92);
+    paintText(ctx, mag, 180, 92, { t, start: 0.1, photo: true, shade: 0.1 });
     ctx.textAlign = 'left';
+    ctx.globalAlpha = mp;
     ctx.font = f(700, 8, MONO);
     spaced(ctx, (text.issue || '').toUpperCase(), 180, 112, 2, 'center');
     ctx.font = f(400, 26, SERIF, true);
+    ctx.globalAlpha = hm;
+    const cl = lineScale(text.cover || '');
     wrap(ctx, text.cover || '', 170)
       .slice(0, 3)
-      .forEach((l, i) => ctx.fillText(l, 18, 330 + i * 26));
+      .forEach((l, i) => paintText(ctx, l, 18, 330 + i * 26 * cl, { t, start: 0.2 + i * 0.1, photo: true, shade: 0.1 }));
+    ctx.globalAlpha = mp;
     ctx.fillStyle = accent;
     ctx.fillRect(18, 300, 26, 3);
     ctx.fillStyle = '#fff';
@@ -69,9 +75,12 @@ export const editorialTpl: Template = {
     ctx.fillText('“', x2 + 18, 80);
     ctx.fillStyle = '#111';
     ctx.font = f(400, 30, SERIF, true);
+    ctx.globalAlpha = hprog(qp);
+    const ql = lineScale(text.quote || '');
     wrap(ctx, text.quote || '', 160)
       .slice(0, 6)
-      .forEach((l, i) => ctx.fillText(l, x2 + 20, 110 + i * 32));
+      .forEach((l, i) => paintText(ctx, l, x2 + 20, 110 + i * 32 * ql, { t, start: 0.5 + i * 0.1 }));
+    ctx.globalAlpha = qp;
     // Column of "text" lines, for the magazine feel
     ctx.fillStyle = 'rgba(17,17,17,0.14)';
     for (let i = 0; i < 6; i++) ctx.fillRect(x2 + 20, 330 + i * 12, i === 5 ? 90 : 150, 4);

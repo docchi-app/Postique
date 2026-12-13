@@ -1,5 +1,6 @@
 import { easeOut, ellipsize, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { DISPLAY, MONO, f } from './fonts';
 
@@ -38,14 +39,14 @@ export const classicTpl: Template = {
     drawGridBackground(ctx, grid.style, accent, photos, 360, 640, grid);
     const { ink, sub } = gridInk(grid.style, accent);
 
-    const hp = prog(t, 0.05, 0.7);
+    const hp = hprog(prog(t, 0.05, 0.7));
     ctx.save();
     ctx.globalAlpha = hp;
     ctx.translate(-(1 - hp) * 14, 0);
     ctx.fillStyle = ink;
     const title = (text.title || '').toUpperCase();
     fitFont(ctx, (s) => f(900, s, DISPLAY), title, 324, 22, 8);
-    ctx.fillText(title, 18, 58);
+    paintText(ctx, title, 18, 58, { t, start: 0.05 });
     ctx.restore();
 
     // Cells fill in reading order

@@ -1,4 +1,5 @@
 import { easeBack, fitFont, grain, photoIn, prog, star } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
@@ -40,12 +41,12 @@ export const birthdayTpl: Template = {
     ctx.fillRect(0, 0, 360, 640);
 
     // Big number behind the photo
-    const np = prog(t, 0, 0.9);
+    const np = hprog(prog(t, 0, 0.9));
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), text.age || '', 330, 300, 60);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), text.age || '', 330, 300, 24);
     ctx.textAlign = 'center';
     ctx.globalAlpha = np;
-    ctx.fillText(text.age || '', 180, 300 + (1 - np) * 40);
+    paintText(ctx, text.age || '', 180, 300 + (1 - np) * 40, { t, start: 0 });
     ctx.globalAlpha = 1;
     ctx.textAlign = 'left';
 
@@ -87,12 +88,14 @@ export const birthdayTpl: Template = {
 
     // Name
     const tp = prog(t, 1.1, 0.7);
-    ctx.globalAlpha = tp;
+    const hn = hprog(tp);
+    ctx.globalAlpha = hn;
     ctx.fillStyle = '#fff';
     fitFont(ctx, (s) => f(400, s, SERIF), text.name || '', 320, 38, 16);
     ctx.textAlign = 'center';
-    ctx.fillText(text.name || '', 180, 530 + (1 - tp) * 12);
-    ctx.font = f(700, 22, HAND);
+    paintText(ctx, text.name || '', 180, 530 + (1 - hn) * 12, { t, start: 1.1 });
+    ctx.globalAlpha = tp;
+    fitFont(ctx, (s) => f(700, s, HAND), text.note || '', 320, 22, 12);
     ctx.fillText(text.note || '', 180, 566);
     ctx.font = f(400, 9, MONO);
     ctx.globalAlpha = tp * 0.8;

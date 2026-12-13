@@ -1,4 +1,5 @@
 import { cover, easeBack, fitFont, grain, photoIn, prog, spaced } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
@@ -49,10 +50,10 @@ export const panoramaTpl: Template = {
     fitFont(ctx, (s) => f(400, s, SERIF, true), title, 640, 150, 40);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, 24 + 680 * prog(t, 0.3, 1.3), H);
+    ctx.rect(0, 0, 24 + 680 * hprog(prog(t, 0.3, 1.3)), H);
     ctx.clip();
     ctx.fillStyle = '#fff';
-    ctx.fillText(title, 24, H - 56);
+    paintText(ctx, title, 24, H - 56, { t, start: 0.3, photo: true, shade: 0.4 });
     ctx.restore();
 
     // A line that carries the eye from slide to slide.

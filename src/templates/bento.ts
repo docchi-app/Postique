@@ -1,5 +1,6 @@
 import { easeBack, ellipsize, fitFont, prog, rrect, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
@@ -67,16 +68,22 @@ export const bentoTpl: Template = {
 
     // Small title above the tiles
     const hp = prog(t, 0.05, 0.8);
+    const hh = hprog(hp);
     ctx.save();
-    ctx.globalAlpha = hp;
-    ctx.translate(0, (1 - hp) * 10);
     ctx.fillStyle = ink;
     ctx.font = f(700, 8.5, MONO);
     const tag = ellipsize(ctx, (text.tag || '').toUpperCase(), 110, 1.4);
     const tw = tag ? ctx.measureText(tag).width + tag.length * 1.4 + 20 : 0;
     const title = text.title || '';
+    ctx.globalAlpha = hh;
+    ctx.translate(0, (1 - hh) * 10);
     fitFont(ctx, (s) => f(400, s, SERIF, true), title, 316 - tw - 8, 42, 10);
-    ctx.fillText(title, 20, 74);
+    paintText(ctx, title, 20, 74, { t, start: 0.05 });
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = hp;
+    ctx.translate(0, (1 - hp) * 10);
+    ctx.fillStyle = ink;
     if (tag) {
       ctx.font = f(700, 8.5, MONO);
       ctx.strokeStyle = sub;

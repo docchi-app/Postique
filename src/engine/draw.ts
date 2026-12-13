@@ -3,6 +3,7 @@ import { fitted } from './resize';
 import { noteCover } from './luma';
 import { graphemes, isDevanagari, lineScale, words } from './text';
 import { packActive } from './typestyle';
+import { f as roleFont, HAND } from '../templates/fonts';
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const easeOut = (x: number) => 1 - Math.pow(1 - clamp(x), 3);
@@ -393,7 +394,7 @@ export function print(
   if (o.caption) {
     ctx.fillStyle = '#222';
     ctx.textAlign = 'center';
-    fitFont(ctx, (s) => (o.captionFont ?? '700 {s}px Caveat, cursive').replace('{s}', String(s)), o.caption, w - 14, Math.min(22, bottom * 0.7), 10);
+    fitFont(ctx, (s) => (o.captionFont ? o.captionFont.replace('{s}', String(s)) : roleFont(700, s, HAND)), o.caption, w - 14, Math.min(22, bottom * 0.7), 10);
     ctx.fillText(o.caption, 0, h / 2 - bottom * 0.32);
     ctx.textAlign = 'left';
   }

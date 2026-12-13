@@ -1,4 +1,5 @@
 import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 
@@ -33,7 +34,10 @@ export const monthRecapTpl: Template = {
     ctx.fillStyle = '#F5F5F5';
     const month = (text.month || '').toUpperCase();
     fitFont(ctx, (s) => f(400, s, ANTON), month, 320, 84, 30);
-    ctx.fillText(month, 20, 96 + (1 - p1) * 16);
+    const hm = hprog(p1);
+    ctx.globalAlpha = hm;
+    paintText(ctx, month, 20, 96 + (1 - hm) * 16, { t, start: 0 });
+    ctx.globalAlpha = p1;
     ctx.fillStyle = accent;
     ctx.font = f(400, 24, SERIF, true);
     fitFont(ctx, (s) => f(400, s, SERIF, true), text.line || '', 260, 24, 12);
@@ -98,7 +102,7 @@ export const monthRecapTpl: Template = {
     ctx.font = f(400, 24, SERIF, true);
     const out = text.outro || '';
     fitFont(ctx, (s) => f(400, s, SERIF, true), out, 186, 26, 12);
-    ctx.fillText(out, x3 + 152, 360);
+    paintText(ctx, out, x3 + 152, 360, { t, start: 0.9 });
     ctx.font = f(400, 34, ANTON);
     ctx.fillStyle = accent;
     ctx.fillText('→', x3 + 152, 410);

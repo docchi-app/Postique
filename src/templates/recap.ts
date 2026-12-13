@@ -1,4 +1,6 @@
 import { fitFont, grain, photoIn, prog, rrect } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
+import { packActive } from '../engine/typestyle';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 
@@ -35,15 +37,18 @@ export const recapTpl: Template = {
     const L = 16;
 
     // Header
-    const hp = prog(t, 0, 0.7);
+    const hp = hprog(prog(t, 0, 0.7));
     ctx.globalAlpha = hp;
     ctx.fillStyle = '#F5F5F5';
-    fitFont(ctx, (s) => f(400, s, ANTON), text.year || '', 220, 110, 40);
-    ctx.fillText(text.year || '', L, 128 + (1 - hp) * 20);
+    // With a type style on, the small line on the right is sized first, so a long year in a wide style never runs into it.
+    fitFont(ctx, (s) => f(400, s, SERIF, true), text.sub || '', 140, 36, 16);
+    const subW = text.sub ? ctx.measureText(text.sub).width : 0;
+    fitFont(ctx, (s) => f(400, s, ANTON), text.year || '', packActive() ? Math.min(220, 360 - L * 2 - subW - 10) : 220, 110, packActive() ? 16 : 40);
+    paintText(ctx, text.year || '', L, 128 + (1 - hp) * 20, { t, start: 0 });
     ctx.fillStyle = accent;
     fitFont(ctx, (s) => f(400, s, SERIF, true), text.sub || '', 140, 36, 16);
     ctx.textAlign = 'right';
-    ctx.fillText(text.sub || '', 360 - L, 128);
+    paintText(ctx, text.sub || '', 360 - L, 128, { t, start: 0.15 });
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
 

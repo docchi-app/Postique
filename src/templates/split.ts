@@ -1,4 +1,5 @@
 import { cover, easeBack, fitFont, grain, prog, rrect } from '../engine/draw';
+import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { ANTON, MONO, SANS, f } from './fonts';
 
@@ -36,21 +37,21 @@ export const splitTpl: Template = {
     ctx.restore();
 
     // Labels
-    const lab = (s: string, x: number, y: number, p: number, right: boolean) => {
+    const lab = (s: string, x: number, y: number, p: number, right: boolean, start: number) => {
       if (!s) return;
-      ctx.globalAlpha = p;
+      ctx.globalAlpha = hprog(p);
       fitFont(ctx, (z) => f(400, z, ANTON), s, 200, 64, 20);
       ctx.fillStyle = '#fff';
       ctx.shadowColor = 'rgba(0,0,0,0.4)';
       ctx.shadowBlur = 16;
       ctx.textAlign = right ? 'right' : 'left';
-      ctx.fillText(s.toUpperCase(), x, y);
+      paintText(ctx, s.toUpperCase(), x, y, { t, start, photo: true, shade: 0.5 });
       ctx.shadowColor = 'transparent';
       ctx.textAlign = 'left';
       ctx.globalAlpha = 1;
     };
-    lab(text.top || '', 18, 76, prog(t, 0.5, 0.5), false);
-    lab(text.bottom || '', 342, 612, prog(t, 0.9, 0.5), true);
+    lab(text.top || '', 18, 76, prog(t, 0.5, 0.5), false, 0.5);
+    lab(text.bottom || '', 342, 612, prog(t, 0.9, 0.5), true, 0.9);
 
     // Middle pill
     const mp = prog(t, 1.2, 0.5, easeBack);
