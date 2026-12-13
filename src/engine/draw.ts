@@ -6,6 +6,7 @@ import { noteSize, probe } from './probe';
 import { drawPlaceholder } from './placeholder';
 import { graphemes, isDevanagari, lineScale, words } from './text';
 import { packActive } from './typestyle';
+import { fontPx, logText, textLog } from './textlog';
 import { f as roleFont, HAND } from '../templates/fonts';
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -190,6 +191,12 @@ export function spaced(ctx: CanvasRenderingContext2D, text: string, x: number, y
   const ws = chars.map((c) => ctx.measureText(c).width);
   const total = ws.reduce((a, b) => a + b, 0) + (spacing + gap) * (chars.length - 1);
   let cx = align === 'left' ? x : align === 'right' ? x - total : x - total / 2;
+  // A dry run (safe-zone check) writes down the whole line once, not every letter.
+  if (textLog.on) {
+    logText(ctx, text, cx, y, total, fontPx(ctx.font), dev, false);
+    ctx.textAlign = 'left';
+    return total;
+  }
   ctx.textAlign = 'left';
   chars.forEach((c, i) => {
     ctx.fillText(c, cx, y);
