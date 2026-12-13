@@ -5,6 +5,78 @@
 export type Guide = { best: [string, string]; steps: [string, string][] };
 
 export const GUIDES: Record<string, Guide> = {
+  bento: {
+    best: ['Weekly or monthly recaps', 'हफ़्ते या महीने की झलक'],
+    steps: [
+      ['Pick 4 to 6 photos. The layout changes by itself to fit how many you add.', '4 से 6 फ़ोटो चुनें। जितनी फ़ोटो डालेंगे, लेआउट अपने आप बदल जाएगा।'],
+      ['Open Layout to try other bento shapes, spacing and rounded corners.', 'दूसरे बेंटो आकार, दूरी और गोल कोने देखने के लिए लेआउट खोलें।'],
+      ['Photo 1 gets the biggest tile, so put your best one first.', 'फ़ोटो 1 को सबसे बड़ा टाइल मिलता है, इसलिए सबसे अच्छी फ़ोटो पहले रखें।'],
+    ],
+  },
+  classic: {
+    best: ['Photo collections', 'फ़ोटो कलेक्शन'],
+    steps: [
+      ['Pick 4, 6 or 9 photos of one event or trip.', 'एक इवेंट या ट्रिप की 4, 6 या 9 फ़ोटो चुनें।'],
+      ['Tap Layout to switch between 2 × 2, 2 × 3 and 3 × 3.', '2 × 2, 2 × 3 और 3 × 3 के बीच बदलने के लिए लेआउट पर टैप करें।'],
+      ['Write a title and your name or handle for the footer.', 'टाइटल और फ़ुटर के लिए अपना नाम या हैंडल लिखें।'],
+    ],
+  },
+  mosaic: {
+    best: ['Trips and big days', 'ट्रिप और ख़ास दिन'],
+    steps: [
+      ['Pick 5 or 7 photos. Photo 1 becomes the big hero tile.', '5 या 7 फ़ोटो चुनें। फ़ोटो 1 बड़ा हीरो टाइल बनती है।'],
+      ['Mix wide and tall photos: the mosaic suits both.', 'चौड़ी और लंबी फ़ोटो मिलाएँ, मोज़ेक दोनों पर अच्छा लगता है।'],
+      ['Write a bold title for the top.', 'ऊपर के लिए एक दमदार टाइटल लिखें।'],
+    ],
+  },
+  sidebyside: {
+    best: ['Before and after, then and now', 'पहले और बाद में, तब और अब'],
+    steps: [
+      ['Pick 2 or 3 photos. Two photos make a diptych, three a triptych.', '2 या 3 फ़ोटो चुनें। दो से डिप्टिक, तीन से ट्रिप्टिक बनता है।'],
+      ['Use Layout to put them in columns or in rows.', 'लेआउट से उन्हें कॉलम या पंक्तियों में रखें।'],
+      ['Write labels split with a slash, like then / now.', 'लेबल स्लैश से अलग करके लिखें, जैसे तब / अब।'],
+    ],
+  },
+  strips: {
+    best: ['A day or a trip in order', 'एक दिन या ट्रिप क्रम से'],
+    steps: [
+      ['Pick 3 or 4 photos, in the order things happened.', '3 या 4 फ़ोटो चुनें, उसी क्रम में जिसमें सब हुआ।'],
+      ['Wide photos fit the bands best.', 'चौड़ी फ़ोटो पट्टियों में सबसे अच्छी लगती हैं।'],
+      ['Add the date and a short title.', 'तारीख़ और एक छोटा टाइटल डालें।'],
+    ],
+  },
+  magrid: {
+    best: ['Your own magazine page', 'आपका अपना मैगज़ीन पेज'],
+    steps: [
+      ['Photo 1 is the big hero: use your strongest picture.', 'फ़ोटो 1 बड़ी हीरो फ़ोटो है, अपनी सबसे दमदार फ़ोटो रखें।'],
+      ['Choose Hero + 2 or Hero + 3 in Layout.', 'लेआउट में हीरो + 2 या हीरो + 3 चुनें।'],
+      ['Write a short headline and an issue line.', 'एक छोटी हेडलाइन और इश्यू लाइन लिखें।'],
+    ],
+  },
+  scatter: {
+    best: ['Friends and memories', 'दोस्त और यादें'],
+    steps: [
+      ['Pick 3 to 5 photos. The first one lies on top.', '3 से 5 फ़ोटो चुनें। पहली फ़ोटो सबसे ऊपर रहती है।'],
+      ['Use Layout to change how many prints there are, and Border for thicker edges.', 'प्रिंट की गिनती बदलने के लिए लेआउट और मोटे किनारे के लिए बॉर्डर इस्तेमाल करें।'],
+      ['Write a handwritten caption.', 'हाथ से लिखा कैप्शन लिखें।'],
+    ],
+  },
+  puzzle: {
+    best: ['A big picture on your profile', 'आपकी प्रोफ़ाइल पर एक बड़ी तस्वीर'],
+    steps: [
+      ['Pick one photo. It is cut into tiles that line up on your Instagram profile.', 'एक फ़ोटो चुनें। वह टाइल में कटती है जो आपकी Instagram प्रोफ़ाइल पर जुड़ी दिखती हैं।'],
+      ['Choose 3, 6 or 9 posts in Layout, and tap Profile view to preview it.', 'लेआउट में 3, 6 या 9 पोस्ट चुनें, और देखने के लिए प्रोफ़ाइल व्यू पर टैप करें।'],
+      ['Post the tiles in order: post 1 first, post 2 next, and so on. The last one lands top-left.', 'टाइल क्रम से पोस्ट करें: पहले पोस्ट 1, फिर पोस्ट 2, और ऐसे ही आगे। आख़िरी पोस्ट सबसे ऊपर बाएँ आती है।'],
+    ],
+  },
+  puzzlemix: {
+    best: ['A profile grid with variety', 'अलग-अलग तरह की प्रोफ़ाइल ग्रिड'],
+    steps: [
+      ['Pick up to 5 photos. Photo 1 spreads over a big 2 × 2 block.', '5 फ़ोटो तक चुनें। फ़ोटो 1 बड़े 2 × 2 ब्लॉक पर फैलती है।'],
+      ['Write the words for the colour tile.', 'रंगीन टाइल के लिए शब्द लिखें।'],
+      ['Post the tiles in order: post 1 first. The last post lands top-left.', 'टाइल क्रम से पोस्ट करें: पहले पोस्ट 1। आख़िरी पोस्ट सबसे ऊपर बाएँ आती है।'],
+    ],
+  },
   dumpgrid: {
     best: ['Photo dumps', 'फ़ोटो डंप'],
     steps: [

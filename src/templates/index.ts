@@ -1,5 +1,6 @@
 import type { Template } from '../engine/types';
 import { bestieTpl } from './bestie';
+import { bentoTpl } from './bento';
 import { birthdayTpl } from './birthday';
 import { boothTpl } from './booth';
 import { catalogueTpl } from './catalogue';
@@ -26,20 +27,37 @@ import { recapTpl } from './recap';
 import { scrapbookTpl } from './scrapbook';
 import { splitTpl } from './split';
 import { ticketTpl } from './ticket';
+import { classicTpl } from './classic';
+import { magGridTpl } from './magrid';
+import { mosaicTpl } from './mosaic';
+import { puzzleTpl } from './puzzle';
+import { puzzleMixTpl } from './puzzlemix';
+import { scatterTpl } from './scatter';
+import { sideBySideTpl } from './sidebyside';
+import { stripsTpl } from './strips';
 
 /** Home order: personal templates first, a mix of looks; shop templates at the end. */
 export const TEMPLATES: Template[] = [
   dumpGridTpl,
+  bentoTpl,
   boothTpl,
   scrapbookTpl,
+  puzzleTpl,
   dayInLifeTpl,
   flashcutTpl,
   editorialTpl,
+  mosaicTpl,
   bestieTpl,
+  classicTpl,
   dumpTpl,
+  scatterTpl,
   panoramaTpl,
+  sideBySideTpl,
   nowPlayingTpl,
+  magGridTpl,
   polaroidWallTpl,
+  puzzleMixTpl,
+  stripsTpl,
   monthRecapTpl,
   coverTpl,
   filmrollTpl,
