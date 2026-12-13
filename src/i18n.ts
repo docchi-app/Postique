@@ -147,9 +147,9 @@ const en = {
   safeTop: 'Profile & progress bar',
   safeBottom: 'Reply bar & buttons',
   safeRight: 'Like & share',
-  safeBad: 'Some text sits where the app puts its own buttons, so it may be covered when posted.',
-  safeOk: 'All text is clear of the app buttons.',
-  safeHint: 'Preview only. Never saved in your file.',
+  safeBad: 'Some text is under the app buttons and may be covered.',
+  safeOk: 'Text is clear of the app buttons.',
+  safeHint: 'Preview only, never saved.',
 };
 
 type Dict = typeof en;
@@ -301,9 +301,9 @@ const hi: Dict = {
   safeTop: 'प्रोफ़ाइल और प्रोग्रेस बार',
   safeBottom: 'रिप्लाई बार और बटन',
   safeRight: 'लाइक और शेयर',
-  safeBad: 'कुछ टेक्स्ट वहाँ है जहाँ ऐप अपने बटन दिखाता है, इसलिए पोस्ट होने पर ढक सकता है।',
-  safeOk: 'सारा टेक्स्ट ऐप के बटनों से दूर है।',
-  safeHint: 'सिर्फ़ प्रीव्यू में दिखता है। आपकी फ़ाइल में कभी नहीं आता।',
+  safeBad: 'कुछ टेक्स्ट ऐप के बटनों के नीचे है और ढक सकता है।',
+  safeOk: 'टेक्स्ट ऐप के बटनों से दूर है।',
+  safeHint: 'सिर्फ़ प्रीव्यू, सेव नहीं होता।',
 };
 
 export const STRINGS: Record<Lang, Dict> = { en, hi };

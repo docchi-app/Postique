@@ -6,7 +6,8 @@ import { PROFILE_SIZE } from '../engine/profile';
 import { scene } from '../engine/scenes';
 import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
 import { softVerdicts } from '../engine/softphotos';
-import { designSize, isCarousel, isPuzzle, pagesOf, type CropBias, type Img, type Template } from '../engine/types';
+import { bandsOf, isStory, lintText, SAFE_PRESETS, type SafePreset } from '../engine/safezones';
+import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, STORY_H, type CropBias, type Img, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
 import { LiveCanvas } from './LiveCanvas';
@@ -92,6 +93,31 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const [loadError, setLoadError] = useState(false);
   // The slot whose "may look soft" note is open.
   const [note, setNote] = useState<number | null>(null);
+  // Story safe zones: a preview-only overlay of where the apps put their own buttons. The choice is remembered.
+  const [safe, setSafe] = useState<SafePreset | null>(() => {
+    try {
+      const v = localStorage.getItem('postique.safe');
+      return SAFE_PRESETS.includes(v as SafePreset) ? (v as SafePreset) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [safePreset, setSafePreset] = useState<SafePreset>(() => {
+    try {
+      const v = localStorage.getItem('postique.safe.preset');
+      return SAFE_PRESETS.includes(v as SafePreset) ? (v as SafePreset) : 'story';
+    } catch {
+      return 'story';
+    }
+  });
+  const saveSafe = (on: boolean, preset: SafePreset) => {
+    try {
+      localStorage.setItem('postique.safe', on ? preset : '');
+      localStorage.setItem('postique.safe.preset', preset);
+    } catch {
+      // Private window: the choice just is not remembered.
+    }
+  };
   const [slide, setSlide] = useState(0);
   // Phones start on one large slide; wide screens have room for the whole strip.
   const [whole, setWhole] = useState(() => window.matchMedia?.('(min-width: 900px)').matches ?? false);
@@ -171,6 +197,17 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const verdicts = useMemo(
     () => softVerdicts({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type }, d.raw),
     [base, d.tpl, d.grid, d.raw], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const story = isStory({ template: d.tpl });
+  const safeOn = story && safe !== null;
+  // Text that sits under the apps' buttons, found by a dry run at the moment stills are taken.
+  const deferredText = useDeferredValue(d.text);
+  const lint = useMemo(
+    () =>
+      safeOn
+        ? lintText({ template: d.tpl, photos: base, text: deferredText, accent: d.accent, watermark: false, grid: d.grid, type: d.type }, safePreset)
+        : [],
+    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type],
   );
   const softSlots = verdicts.flatMap((v, i) => (v.soft && i < shown ? [i] : []));
   const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
@@ -360,7 +397,43 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
               }}
             />
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
+            {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
           </div>
+          {story && (
+            <div className="safe-row">
+              <button
+                className={'safe-toggle' + (safeOn ? ' on' : '')}
+                aria-pressed={safeOn}
+                onClick={() => {
+                  haptic();
+                  const on = !safeOn;
+                  setSafe(on ? safePreset : null);
+                  saveSafe(on, safePreset);
+                }}
+              >
+                <svg viewBox="0 0 16 24" width="13" height="20" aria-hidden>
+                  <rect x="1" y="1" width="14" height="22" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                  <rect x="2" y="2" width="12" height="4" fill="currentColor" opacity="0.55" />
+                  <rect x="2" y="17" width="12" height="5" fill="currentColor" opacity="0.55" />
+                </svg>
+                {s.safeZones}
+              </button>
+              {safeOn && (
+                <Seg<SafePreset>
+                  className="safe-seg"
+                  value={safePreset}
+                  options={SAFE_PRESETS.map((id) => ({ id, label: id === 'story' ? s.safeStory : id === 'reels' ? s.safeReels : s.safeStatus }))}
+                  onChange={(v) => {
+                    haptic();
+                    setSafePreset(v);
+                    setSafe(v);
+                    saveSafe(true, v);
+                  }}
+                />
+              )}
+            </div>
+          )}
+          {safeOn && <p className={'safe-hint' + (lint.length ? ' warn-on' : '')}>{lint.length ? s.safeBad : s.safeOk} {s.safeHint}</p>}
           {puzzle && (
             <Seg
               className="view-toggle"
@@ -845,5 +918,30 @@ function LayoutThumb({ layout, aspect }: { layout: Layout; aspect: number }) {
         );
       })}
     </svg>
+  );
+}
+
+/** Translucent bands where apps cover a story, and a faint outline round any text that sits in them. Preview only. */
+function SafeOverlay({ preset, boxes, s }: { preset: SafePreset; boxes: { x: number; y: number; w: number; h: number; text: string }[]; s: Strings }) {
+  const label = { top: s.safeTop, bottom: s.safeBottom, right: s.safeRight };
+  return (
+    <div className="safe-overlay" aria-hidden>
+      {bandsOf(preset).map((b) => (
+        <div
+          key={b.id}
+          className={'safe-band ' + b.id}
+          style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}
+        >
+          <span>{label[b.id]}</span>
+        </div>
+      ))}
+      {boxes.map((t, i) => (
+        <div
+          key={i}
+          className="safe-text"
+          style={{ left: `${(t.x / SLIDE_W) * 100}%`, top: `${(t.y / STORY_H) * 100}%`, width: `${(t.w / SLIDE_W) * 100}%`, height: `${(t.h / STORY_H) * 100}%` }}
+        />
+      ))}
+    </div>
   );
 }

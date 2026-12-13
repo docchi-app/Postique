@@ -1,5 +1,6 @@
 import { behind, colourLuma, contrast, lumaBehind } from './luma';
 import { currentStyle, motionOverride } from './typestyle';
+import { logText, textLog } from './textlog';
 
 /*
  * Text that works in English, Hindi and Hinglish.
@@ -386,6 +387,10 @@ const alignLeft = (align: CanvasTextAlign, x: number, w: number) => (align === '
  */
 export function paintText(ctx: CanvasRenderingContext2D, str: string, x: number, y: number, o: PaintOpts = {}) {
   if (!str) return;
+  if (textLog.on) {
+    const w = measure(ctx, str);
+    logText(ctx, str, alignLeft(ctx.textAlign, x, w), y, w, fontSize(ctx.font), isDevanagari(str));
+  }
   if (isNeutral(o)) {
     ctx.fillText(str, x, y);
     return;
@@ -414,6 +419,7 @@ export function paintUnits(ctx: CanvasRenderingContext2D, str: string, x: number
   const units = animUnits(str);
   const ws = units.map((u) => measure(ctx, u));
   const total = ws.reduce((a, b) => a + b, 0);
+  if (textLog.on) logText(ctx, str, alignLeft(ctx.textAlign, x, total), y, total, fontSize(ctx.font), isDevanagari(str));
   const neutral = isNeutral(o);
   ctx.save();
   const left = alignLeft(ctx.textAlign, x, total);

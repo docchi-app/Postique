@@ -1828,3 +1828,106 @@ html[lang='hi'] .strip-hint {
   place-items: center;
   margin-top: 1px;
 }
+
+/* Story safe zones: preview only */
+.safe-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.safe-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.safe-toggle.on {
+  color: var(--text);
+  border-color: rgba(255, 176, 32, 0.6);
+  background: rgba(255, 176, 32, 0.12);
+}
+.safe-row .safe-seg {
+  margin: 0;
+  flex: none;
+  width: 210px;
+}
+.safe-row .safe-seg .seg button {
+  height: 30px;
+  font-size: 12px;
+}
+.safe-hint {
+  margin: 0;
+  max-width: 340px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.safe-hint.warn-on {
+  color: #ffc766;
+}
+.safe-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: var(--radius);
+  overflow: hidden;
+  pointer-events: none;
+}
+.safe-band {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 12px),
+    rgba(10, 10, 14, 0.3);
+  border: 0 dashed rgba(255, 255, 255, 0.55);
+}
+.safe-band.top {
+  border-bottom-width: 1.5px;
+}
+.safe-band.bottom {
+  border-top-width: 1.5px;
+}
+.safe-band.right {
+  border-left-width: 1.5px;
+  border-top-width: 1.5px;
+  border-bottom-width: 1.5px;
+  border-radius: 10px 0 0 10px;
+}
+.safe-band span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  text-align: center;
+  padding: 0 6px;
+}
+.safe-band.right span {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.08em;
+}
+html[lang='hi'] .safe-band span {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11px;
+}
+.safe-text {
+  position: absolute;
+  border: 1.5px solid rgba(255, 176, 32, 0.75);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
