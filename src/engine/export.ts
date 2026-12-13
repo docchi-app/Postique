@@ -1,5 +1,5 @@
-import { renderFrame, STILL_TIME, type RenderInput } from './render';
-import { isCarousel, SLIDE_W } from './types';
+import { inputLayout, renderFrame, STILL_TIME, type RenderInput } from './render';
+import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 
 /** Video size. Phones record 1080p reliably; Instagram and WhatsApp show 1080p. */
 export const OUT_W = 1080;
@@ -19,9 +19,36 @@ function toJpeg(c: HTMLCanvasElement) {
   );
 }
 
-/** A story becomes one 4K image. A carousel becomes one 2160×2700 image per slide. */
+/** Profile tile size: 1080×1440 is Instagram's 3:4 post, saved at twice that. */
+export const TILE_OUT_W = 1080 * IMG_SCALE;
+export const TILE_OUT_H = 1440 * IMG_SCALE;
+
+/**
+ * A story becomes one 4K image. A carousel becomes one 2160×2700 image per slide. A puzzle becomes
+ * one 2160×2880 image per tile, listed in posting order: post 1 is the bottom-right tile, because
+ * the last post lands top-left on a profile.
+ */
 export async function exportImages(input: RenderInput, onProgress: (p: number) => void = () => {}): Promise<Exported[]> {
   const base = `postique-${slug(input.template.name)}`;
+  if (isPuzzle(input.template)) {
+    const cols = input.template.puzzle?.cols ?? 3;
+    const rows = inputLayout(input)?.rows ?? 3;
+    const total = cols * rows;
+    const out: Exported[] = [];
+    for (let post = 1; post <= total; post++) {
+      // Position on the profile, counted from the top-left, where the newest post sits.
+      const pos = total - post;
+      const c = document.createElement('canvas');
+      c.width = TILE_OUT_W;
+      c.height = TILE_OUT_H;
+      renderFrame(c, input, STILL_TIME, { x: (pos % cols) * TILE_W, y: Math.floor(pos / cols) * TILE_H, w: TILE_W, h: TILE_H });
+      out.push({ blob: await toJpeg(c), name: `${base}-post-${post}-of-${total}.jpg`, type: 'image/jpeg' });
+      c.width = 0;
+      onProgress(post / total);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    return out;
+  }
   if (!isCarousel(input.template)) {
     const c = document.createElement('canvas');
     c.width = OUT_W * IMG_SCALE;

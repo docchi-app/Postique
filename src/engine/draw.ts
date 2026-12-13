@@ -102,6 +102,15 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number):
   return out;
 }
 
+/** Cuts text with an ellipsis so it fits `maxW` (`extra` is letter spacing per character). */
+export function ellipsize(ctx: CanvasRenderingContext2D, text: string, maxW: number, extra = 0) {
+  const fits = (s: string) => ctx.measureText(s).width + s.length * extra <= maxW;
+  if (fits(text)) return text;
+  let s = text;
+  while (s.length > 1 && !fits(s.trimEnd() + '…')) s = s.slice(0, -1);
+  return s.trimEnd() + '…';
+}
+
 /** Writes wrapped text and returns the height used. */
 export function textBlock(
   ctx: CanvasRenderingContext2D,

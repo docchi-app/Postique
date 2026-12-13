@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
+import { GridTween, resolveGrid } from '../engine/layout';
+import { PROFILE_SIZE, renderProfile } from '../engine/profile';
 import { frameSize, renderFrame, type RenderInput, type View } from '../engine/render';
-import { isCarousel, SLIDE_W } from '../engine/types';
+import { isCarousel, isPuzzle, SLIDE_W } from '../engine/types';
+import { reducedMotion } from './motion';
 
 type Props = {
   input: RenderInput;
@@ -19,12 +22,14 @@ type Props = {
   className?: string;
   /** Name for the shared-element screen transition. */
   vtName?: string;
+  /** Puzzles: show the whole puzzle inside a profile mock instead. */
+  profile?: boolean;
 };
 
 const PAN_EVERY = 2.4;
 
 /** Plays a template on a loop, only while on screen, after fonts have loaded. */
-export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold = 1.5, maxDpr = 3, className, vtName }: Props) {
+export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold = 1.5, maxDpr = 3, className, vtName, profile }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -33,6 +38,10 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
   const slideRef = useRef(slide);
   slideRef.current = slide;
   const start = useRef(performance.now());
+  const profileRef = useRef(!!profile);
+  profileRef.current = !!profile;
+  const tween = useRef(new GridTween());
+  const scratch = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     start.current = performance.now();
@@ -69,7 +78,7 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
     // Size the bitmap to the screen's real pixels, so nothing is stretched or blurred.
     // offsetWidth ignores transforms, so entrance animations don't shrink the bitmap.
     const size = () => {
-      const fs = frameSize(inputRef.current.template);
+      const fs = profileRef.current ? PROFILE_SIZE : frameSize(inputRef.current.template, inputRef.current.grid?.layout);
       const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
       const cssW = c.offsetWidth || c.getBoundingClientRect().width;
       const w = Math.max(90, Math.round(cssW * dpr));
@@ -99,7 +108,8 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
       const dur = inp.template.duration;
       const secs = (now - start.current) / 1000;
       // Stories loop. Carousels are still images, so they play once and stay.
-      const t = isCarousel(inp.template) ? Math.min(secs, dur) : Math.min(secs % (dur + hold), dur);
+      const once = isCarousel(inp.template) || isPuzzle(inp.template);
+      const t = once ? Math.min(secs, dur) : Math.min(secs % (dur + hold), dur);
       let view: View | undefined;
       if (isCarousel(inp.template)) {
         const pages = inp.template.pages ?? 3;
@@ -110,7 +120,17 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
         view = { x, w: SLIDE_W };
       }
       last = now;
-      renderFrame(c, inp, t, view);
+      if (profileRef.current) {
+        // A profile is a finished picture, so no intro.
+        const tmp = (scratch.current ??= document.createElement('canvas'));
+        renderProfile(c, tmp, inp);
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      // When the layout changes, cells glide to their new places instead of jumping.
+      const target = inp.grid ? resolveGrid(inp.template, inp.grid) : undefined;
+      const glide = target ? tween.current.step(target, now, reducedMotion()) : undefined;
+      renderFrame(c, inp, t, view, glide);
       raf = requestAnimationFrame(loop);
     }
 
@@ -134,7 +154,7 @@ export function LiveCanvas({ input, replayKey, fadeKey, slide = 0, autoPan, hold
     };
   }, [hold, maxDpr, autoPan]);
 
-  const fs = frameSize(input.template);
+  const fs = profile ? PROFILE_SIZE : frameSize(input.template, input.grid?.layout);
   const style: CSSProperties = { aspectRatio: `${fs.w} / ${fs.h}`, viewTransitionName: vtName } as CSSProperties;
   return (
     <div ref={wrap} className={'live' + (className ? ' ' + className : '')} style={style}>

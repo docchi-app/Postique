@@ -45,9 +45,9 @@ async function decode(file: File): Promise<{ el: CanvasImageSource; w: number; h
 }
 
 /** Reads a picked photo for the editor. The original file stays attached for saving. */
-export async function loadFile(file: File): Promise<Img> {
+export async function loadFile(file: File, side = PREVIEW_SIDE): Promise<Img> {
   const full = await decode(file);
-  const img = resize(full.el, full.w, full.h, PREVIEW_SIDE);
+  const img = resize(full.el, full.w, full.h, side);
   if (img.el !== full.el && full.el instanceof ImageBitmap) full.el.close();
   return { ...img, src: file };
 }

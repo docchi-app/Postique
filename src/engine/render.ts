@@ -1,5 +1,6 @@
 import { watermark } from './draw';
-import { designSize, isCarousel, SLIDE_W, type Img, type Template } from './types';
+import { layoutOf, resolveGrid, type GridStyle, type ResolvedGrid } from './layout';
+import { designSize, isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W, type Img, type Template } from './types';
 
 export type RenderInput = {
   template: Template;
@@ -7,25 +8,39 @@ export type RenderInput = {
   text: Record<string, string>;
   accent: string;
   watermark: boolean;
+  /** Templates with layouts: the chosen layout and style. */
+  grid?: GridStyle;
+  /** Puzzles: faint lines between tiles. For the preview only, never saved. */
+  guides?: boolean;
 };
 
-/** Part of the design to show, in design units. Used to show one carousel slide. */
-export type View = { x: number; w: number };
+/** Part of the design to show, in design units. Used to show one carousel slide or puzzle tile. */
+export type View = { x: number; w: number; y?: number; h?: number };
 
-function isLight(t: Template, accent: string) {
-  return typeof t.light === 'function' ? t.light(accent) : !!t.light;
+function isLight(t: Template, accent: string, grid?: GridStyle) {
+  return typeof t.light === 'function' ? t.light(accent, grid) : !!t.light;
 }
 
-/** Draws one frame of a template onto a canvas. With a view, only that part is shown. */
-export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: number, view?: View) {
+/** The layout an input asks for, if its template has layouts. */
+export function inputLayout(input: RenderInput) {
+  return layoutOf(input.template, input.grid?.layout);
+}
+
+/**
+ * Draws one frame of a template onto a canvas. With a view, only that part is shown.
+ * `glide` replaces the cells while a layout change is in progress.
+ */
+export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: number, view?: View, glide?: ResolvedGrid) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const { w, h } = designSize(input.template);
+  const layout = inputLayout(input);
+  const { w, h } = designSize(input.template, layout);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (view) {
-    const s = canvas.width / view.w;
-    ctx.setTransform(s, 0, 0, canvas.height / h, -view.x * s, 0);
+    const sx = canvas.width / view.w;
+    const sy = canvas.height / (view.h ?? h);
+    ctx.setTransform(sx, 0, 0, sy, -view.x * sx, -(view.y ?? 0) * sy);
   } else {
     ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
   }
@@ -34,17 +49,41 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   ctx.globalAlpha = 1;
+  const grid = input.grid ? (glide ?? resolveGrid(input.template, input.grid)) : undefined;
   try {
-    input.template.draw({ ctx, t, photos: input.photos, text: input.text, accent: input.accent });
+    input.template.draw({ ctx, t, photos: input.photos, text: input.text, accent: input.accent, grid });
   } finally {
     ctx.restore();
   }
-  if (input.watermark) watermark(ctx, isLight(input.template, input.accent), w, h);
+  if (input.guides && isPuzzle(input.template)) tileGuides(ctx, input.template, w, h);
+  if (input.watermark) watermark(ctx, isLight(input.template, input.accent, input.grid), w, h);
 }
 
-/** Size of one visible frame in design units: a slide for carousels, the story otherwise. */
-export function frameSize(t: Template) {
-  return isCarousel(t) ? { w: SLIDE_W, h: designSize(t).h } : designSize(t);
+/** Faint lines where the puzzle is cut into posts. Light and dark together, so they show on any photo. */
+function tileGuides(ctx: CanvasRenderingContext2D, tpl: Template, w: number, h: number) {
+  const m = ctx.getTransform();
+  const px = 1 / Math.max(0.0001, Math.hypot(m.a, m.b));
+  ctx.save();
+  ctx.lineWidth = px * 1.1;
+  const cols = tpl.puzzle?.cols ?? 3;
+  const line = (x0: number, y0: number, x1: number, y1: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  };
+  for (const [col, dx] of [['rgba(0,0,0,0.28)', px], ['rgba(255,255,255,0.5)', 0]] as const) {
+    ctx.strokeStyle = col;
+    for (let c = 1; c < cols; c++) line(c * TILE_W + dx, 0, c * TILE_W + dx, h);
+    for (let r = 1; r < Math.round(h / TILE_H); r++) line(0, r * TILE_H + dx, w, r * TILE_H + dx);
+  }
+  ctx.restore();
+}
+
+/** Size of one visible frame in design units: a slide for carousels, the story or whole puzzle otherwise. */
+export function frameSize(t: Template, layoutId?: string) {
+  const d = designSize(t, layoutOf(t, layoutId));
+  return isCarousel(t) ? { w: SLIDE_W, h: d.h } : d;
 }
 
 /** The moment still images are taken: after every intro animation has finished. */

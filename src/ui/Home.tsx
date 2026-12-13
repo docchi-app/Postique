@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { scene } from '../engine/scenes';
-import { isCarousel, type Category, type Template } from '../engine/types';
+import { defaultGrid } from '../engine/layout';
+import { isCarousel, isPuzzle, type Category, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
 import { TEMPLATES } from '../templates';
 import { GUIDES } from '../templates/guides';
@@ -12,7 +13,7 @@ let firstVisit = true;
 /** The chosen category survives a trip to the editor and back. */
 let lastCat: 'all' | Category = 'all';
 
-const CATS: ('all' | Category)[] = ['all', 'trending', 'carousel', 'flashy', 'friends', 'travel', 'birthday', 'shops', 'recap'];
+const CATS: ('all' | Category)[] = ['all', 'trending', 'carousel', 'grids', 'flashy', 'friends', 'travel', 'birthday', 'shops', 'recap'];
 
 type Props = {
   s: Strings;
@@ -73,15 +74,21 @@ export function Home({ s, lang, setLang, onPick }: Props) {
                   text: Object.fromEntries(t.fields.map((f) => [f.key, f.value])),
                   accent: t.accents[0],
                   watermark: false,
+                  grid: defaultGrid(t),
                 }}
               />
               {isCarousel(t) && <span className="card-badge">⇆ {s.carouselBadge}</span>}
+              {t.layouts && !isCarousel(t) && <span className="card-badge low">▦ {s.layoutsBadge(t.layouts.length)}</span>}
             </span>
             <span className="card-meta">
               <span className="card-name">{lang === 'hi' ? t.nameHi : t.name}</span>
               {GUIDES[t.id] && <span className="card-best">{GUIDES[t.id].best[lang === 'hi' ? 1 : 0]}</span>}
               <span className="card-sub">
-                {isCarousel(t) ? `${s.slides(t.pages ?? 3)} · ${s.photos(t.slots)}` : `${s.photos(t.slots)} · ${s.seconds(t.duration)}`}
+                {isCarousel(t)
+                  ? `${s.slides(t.pages ?? 3)} · ${s.photos(t.slots)}`
+                  : isPuzzle(t)
+                    ? `${s.tiles((t.puzzle?.cols ?? 3) * Math.max(...(t.layouts ?? []).map((l) => l.rows ?? 3)))} · ${s.photos(t.slots)}`
+                    : `${s.photos(t.slots)} · ${s.seconds(t.duration)}`}
               </span>
             </span>
           </button>

@@ -3,16 +3,20 @@ import { downloadAll, exportImages, exportVideo, shareOrDownload, videoFormat, t
 import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
 import { drawScene } from '../engine/scenes';
 import type { Img } from '../engine/types';
-import { isCarousel } from '../engine/types';
+import { isCarousel, isPuzzle } from '../engine/types';
+import { layoutOf } from '../engine/layout';
 import type { Strings } from '../i18n';
-import { slotImages, type Draft } from './Editor';
+import { slotImages, visibleSlots, type Draft } from './Editor';
 import { haptic, useEased } from './motion';
 
 type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void };
 type Kind = 'video' | 'image';
 
 export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
-  const carousel = isCarousel(d.tpl);
+  const puzzle = isPuzzle(d.tpl);
+  // Carousels and puzzles save several images and are images only.
+  const carousel = isCarousel(d.tpl) || puzzle;
+  const tiles = (d.tpl.puzzle?.cols ?? 3) * (layoutOf(d.tpl, d.grid?.layout)?.rows ?? 3);
   const fmt = useMemo(videoFormat, []);
   const [kind, setKind] = useState<Kind>(fmt && !carousel ? 'video' : 'image');
   const [state, setState] = useState<'idle' | 'making' | 'ready' | 'error'>('idle');
@@ -34,8 +38,10 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
     setTarget(0);
     try {
       // Every photo is rebuilt from its original file, one at a time to keep memory low.
-      const side = exportSide(kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE, d.tpl.slots);
-      const slots = slotImages(d);
+      // Only the photos the chosen layout uses are decoded.
+      const used = visibleSlots(d);
+      const side = exportSide(kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE, used);
+      const slots = slotImages(d).slice(0, used);
       const photos: Img[] = [];
       for (const [k, i] of slots.entries()) {
         const best = await forExport(i, side, drawScene);
@@ -45,7 +51,7 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
         photos.push(done);
         if (kind === 'image') setTarget(0.3 * ((k + 1) / slots.length));
       }
-      const input = { template: d.tpl, photos, text: d.text, accent: d.accent, watermark: d.watermark };
+      const input = { template: d.tpl, photos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid };
       let res: Exported[];
       if (kind === 'video') {
         res = [await exportVideo(input, setTarget)];
@@ -67,7 +73,7 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
     }
   }
 
-  const label = kind === 'video' ? s.making : carousel ? s.makingSlides : s.makingImg;
+  const label = kind === 'video' ? s.making : puzzle ? s.makingTiles : carousel ? s.makingSlides : s.makingImg;
 
   return (
     <div className={'sheet-wrap' + (closing ? ' out' : '')} onClick={(e) => e.target === e.currentTarget && close()}>
@@ -86,7 +92,12 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
           {state === 'idle' || state === 'error' ? (
             <>
               <div className="kinds">
-                {carousel ? (
+                {puzzle ? (
+                  <button className="kind on">
+                    <span className="kind-title">▦ {s.puzzleOut}</span>
+                    <span className="kind-sub">{s.puzzleSub(tiles)}</span>
+                  </button>
+                ) : carousel ? (
                   <button className="kind on">
                     <span className="kind-title">⇆ {s.carouselOut}</span>
                     <span className="kind-sub">{s.carouselSub(d.tpl.pages ?? 3)}</span>
@@ -104,6 +115,7 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
                   </>
                 )}
               </div>
+              {puzzle && <p className="post-hint">{s.puzzleHint}</p>}
               {kind === 'video' && fmt?.ext === 'webm' && <p className="warn">{s.webmNote}</p>}
               <label className="toggle">
                 <input type="checkbox" checked={d.watermark} onChange={(e) => setWatermark(e.target.checked)} />
@@ -127,10 +139,16 @@ export function ExportSheet({ d, setWatermark, s, onClose }: Props) {
             </div>
           ) : (
             <>
-              <div className={'result' + (outs.length > 1 ? ' many' : '')}>
+              {puzzle && <p className="post-hint">{s.puzzleHint}</p>}
+              <div className={'result' + (outs.length > 1 ? ' many' : '') + (puzzle ? ' tiles' : '')}>
                 {outs.map((o, i) =>
                   o.type.startsWith('video') ? (
                     <video key={i} src={urls[i]} autoPlay loop muted playsInline controls />
+                  ) : puzzle ? (
+                    <span className="res-item" key={i}>
+                      <img src={urls[i]} alt={s.postNo(i + 1, outs.length)} style={{ animationDelay: `${i * 60}ms` }} />
+                      <span>{i + 1}</span>
+                    </span>
                   ) : (
                     <img key={i} src={urls[i]} alt="" style={{ animationDelay: `${i * 60}ms` }} />
                   ),

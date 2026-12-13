@@ -1,3 +1,5 @@
+import type { GridStyle, Layout, ResolvedGrid } from './layout';
+
 /** A picture ready to draw: a photo the user picked, a sample scene, or a filtered copy. */
 export type Img = {
   el: CanvasImageSource;
@@ -18,7 +20,7 @@ export type Field = {
   multiline?: boolean;
 };
 
-export type Category = 'trending' | 'carousel' | 'flashy' | 'friends' | 'travel' | 'birthday' | 'shops' | 'recap';
+export type Category = 'trending' | 'carousel' | 'grids' | 'flashy' | 'friends' | 'travel' | 'birthday' | 'shops' | 'recap';
 
 export type SceneName = 'portrait' | 'beach' | 'city' | 'mountain' | 'cafe' | 'product' | 'friends' | 'food';
 
@@ -30,10 +32,15 @@ export type DrawArgs = {
   photos: Img[];
   text: Record<string, string>;
   accent: string;
+  /** Templates with layouts: the chosen layout and where its cells are, already worked out. */
+  grid?: ResolvedGrid;
 };
 
-/** story: one 9:16 frame (video or image). carousel: several 4:5 slides side by side, saved as images. */
-export type Format = 'story' | 'carousel';
+/**
+ * story: one 9:16 frame (video or image). carousel: several 4:5 slides side by side, saved as images.
+ * puzzle: a block of 3:4 tiles that make one picture on an Instagram profile, saved as one image per tile.
+ */
+export type Format = 'story' | 'carousel' | 'puzzle';
 
 export type Template = {
   id: string;
@@ -41,7 +48,7 @@ export type Template = {
   /** Carousel only: number of slides. */
   pages?: number;
   /** Light background, so the watermark is drawn dark. */
-  light?: boolean | ((accent: string) => boolean);
+  light?: boolean | ((accent: string, grid?: GridStyle) => boolean);
   name: string;
   nameHi: string;
   categories: Category[];
@@ -54,6 +61,16 @@ export type Template = {
   accents: string[];
   /** Sample pictures used until the user adds their own. */
   samples: SceneName[];
+  /** Puzzle only: number of tile columns. The rows come from the chosen layout. */
+  puzzle?: { cols: number };
+  /** Ways to arrange the photos. The first is the default. `slots` is the most photos any of them uses. */
+  layouts?: Layout[];
+  /** Which style toggles this template honours. Missing means all three. */
+  gridOptions?: { spacing?: boolean; corners?: boolean; bg?: boolean };
+  /** Style a new draft starts with. */
+  gridDefault?: Partial<Omit<GridStyle, 'layout'>>;
+  /** Where the layout's cells go, in design units. Missing means the whole frame. */
+  gridArea?: { x: number; y: number; w: number; h: number };
   /** Draws one frame in design units: 360×640 for a story, (360 × pages)×450 for a carousel. */
   draw: (a: DrawArgs) => void;
 };
@@ -61,12 +78,23 @@ export type Template = {
 export const SLIDE_W = 360;
 export const STORY_H = 640;
 export const SLIDE_H = 450;
+/** One profile tile: 3:4, the shape Instagram shows posts in on a profile. */
+export const TILE_W = 270;
+export const TILE_H = 360;
 
 export function isCarousel(t: Template) {
   return t.format === 'carousel';
 }
 
-/** The whole drawing area in design units. */
-export function designSize(t: Template) {
+export function isPuzzle(t: Template) {
+  return t.format === 'puzzle';
+}
+
+/** The whole drawing area in design units. A puzzle is as tall as the layout's rows. */
+export function designSize(t: Template, layout?: Layout) {
+  if (isPuzzle(t)) {
+    const l = layout ?? t.layouts?.[0];
+    return { w: TILE_W * (t.puzzle?.cols ?? 3), h: TILE_H * (l?.rows ?? 3) };
+  }
   return isCarousel(t) ? { w: SLIDE_W * (t.pages ?? 3), h: SLIDE_H } : { w: SLIDE_W, h: STORY_H };
 }

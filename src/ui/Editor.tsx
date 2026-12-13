@@ -1,7 +1,9 @@
 import { useDeferredValue, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { applyFilter, FILTERS, loadFile, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
+import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
+import { PROFILE_SIZE } from '../engine/profile';
 import { scene } from '../engine/scenes';
-import { isCarousel, type Img, type Template } from '../engine/types';
+import { designSize, isCarousel, isPuzzle, type Img, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
 import { LiveCanvas } from './LiveCanvas';
@@ -17,6 +19,8 @@ export type Draft = {
   text: Record<string, string>;
   accent: string;
   watermark: boolean;
+  /** Templates with layouts: the layout and style. While `auto` is true the layout follows the photos. */
+  grid?: GridStyle & { auto: boolean };
 };
 
 export function newDraft(tpl: Template): Draft {
@@ -28,7 +32,21 @@ export function newDraft(tpl: Template): Draft {
     text: Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])),
     accent: tpl.accents[0],
     watermark: true,
+    grid: defaultGrid(tpl),
   };
+}
+
+/** How many photo slots the current layout shows. */
+export function visibleSlots(d: Draft) {
+  const l = layoutOf(d.tpl, d.grid?.layout);
+  return l ? layoutSlots(l) : d.tpl.slots;
+}
+
+/** While the layout is on auto, it follows the photos the user has added. */
+export function applyAuto(d: Draft): Draft {
+  if (!d.grid?.auto) return d;
+  const id = suggestLayout(d.tpl, d.raw.filter((r): r is Img => !!r));
+  return id === d.grid.layout ? d : { ...d, grid: { ...d.grid, layout: id } };
 }
 
 /** The picture each slot shows: the user's photo, or the sample until they add one. */
@@ -36,8 +54,7 @@ export function slotImages(d: Draft): Img[] {
   return d.raw.map((r, i) => r ?? scene(d.tpl.samples[i % d.tpl.samples.length]));
 }
 
-type Tab = 'photos' | 'filter' | 'text' | 'colour';
-const TABS: Tab[] = ['photos', 'filter', 'text', 'colour'];
+type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
 
 type Props = {
   d: Draft;
@@ -69,30 +86,41 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
   const drag = useRef<{ x: number; moved: boolean; timer: number } | null>(null);
 
   const carousel = isCarousel(d.tpl);
+  const puzzle = isPuzzle(d.tpl);
   const pages = d.tpl.pages ?? 1;
+  const layout = layoutOf(d.tpl, d.grid?.layout);
+  const tabs: Tab[] = d.tpl.layouts ? ['photos', 'layout', 'filter', 'text', 'colour'] : ['photos', 'filter', 'text', 'colour'];
+  const shown = visibleSlots(d);
+  const [profile, setProfile] = useState(false);
 
   // Smaller copies for the live preview keep filtering fast on phones.
   const base = useMemo(() => slotImages(d).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, PREVIEW_SIDE) })), [d.raw, d.tpl]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useDeferredValue(d.strength);
-  const filtered = useMemo(() => base.map((i) => applyFilter(i, d.filter, strength)), [base, d.filter, strength]);
+  // Only the photos the layout uses are filtered; the others wait until a layout needs them.
+  const filtered = useMemo(() => base.map((i, k) => (k < shown ? applyFilter(i, d.filter, strength) : i)), [base, d.filter, strength, shown]);
   const firstThumb = useMemo(() => thumb(base[0], 256), [base]);
   const filterThumbs = useMemo(() => FILTERS.map((f) => ({ ...f, img: applyFilter(firstThumb, f.id, 80) })), [firstThumb]);
   // A new object only when the look changes: that is what triggers the crossfade.
-  const fadeKey = useMemo(() => ({}), [d.filter, d.accent, holding, base]);
+  // A puzzle changes shape with its rows, so it crossfades instead of gliding.
+  const shapeKey = puzzle ? d.grid?.layout : 0;
+  const fadeKey = useMemo(() => ({}), [d.filter, d.accent, holding, base, shapeKey]);
 
   const userCount = d.raw.filter(Boolean).length;
+  // Photos in slots the layout does not show are kept, in case the user switches back.
+  const cap = d.grid?.auto ? d.tpl.slots : shown;
+  const pickSide = d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE;
 
   async function addMany(files: File[]) {
     if (!files.length) return;
-    const list = files.slice(0, d.tpl.slots);
+    const list = files.slice(0, cap);
     // Which slots these photos will land in, so only those shimmer.
-    const empty = d.raw.map((r, i) => (r ? -1 : i)).filter((i) => i >= 0);
-    const targets = [...empty, ...d.raw.map((_, i) => i)].slice(0, list.length);
+    const empty = d.raw.map((r, i) => (r || i >= cap ? -1 : i)).filter((i) => i >= 0);
+    const targets = [...empty, ...d.raw.map((_, i) => i).filter((i) => i < cap)].slice(0, list.length);
     setBusy(targets);
     setLoadError(false);
     try {
       // A photo that fails to open is skipped; the rest still go in.
-      const imgs = await Promise.all(list.map((f) => loadFile(f).catch(() => null)));
+      const imgs = await Promise.all(list.map((f) => loadFile(f, pickSide).catch(() => null)));
       if (imgs.some((i) => !i)) setLoadError(true);
       set((x) => {
         const raw = [...x.raw];
@@ -100,7 +128,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
           const img = imgs[k];
           if (img) raw[slot] = img;
         });
-        return { ...x, raw };
+        return applyAuto({ ...x, raw });
       });
     } finally {
       setBusy([]);
@@ -114,7 +142,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
     setBusy([i]);
     setLoadError(false);
     try {
-      const img = await loadFile(f).catch(() => null);
+      const img = await loadFile(f, pickSide).catch(() => null);
       if (!img) {
         setLoadError(true);
         return;
@@ -122,7 +150,7 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
       set((x) => {
         const raw = [...x.raw];
         raw[i] = img;
-        return { ...x, raw };
+        return applyAuto({ ...x, raw });
       });
     } finally {
       setBusy([]);
@@ -131,13 +159,13 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
 
   function swap(i: number) {
     haptic();
-    const j = (i + 1) % d.raw.length;
+    const j = (i + 1) % shown;
     set((x) => {
       const raw = [...x.raw];
       const shown = slotImages(x);
       raw[i] = shown[j];
       raw[j] = shown[i];
-      return { ...x, raw };
+      return applyAuto({ ...x, raw });
     });
   }
 
@@ -183,7 +211,16 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
   };
 
   const name = lang === 'hi' ? d.tpl.nameHi : d.tpl.name;
-  const tabLabel = (k: Tab) => (k === 'photos' ? s.tabPhotos : k === 'filter' ? s.tabFilter : k === 'text' ? s.tabText : s.tabColour);
+  const tabLabel = (k: Tab) =>
+    k === 'photos' ? s.tabPhotos : k === 'layout' ? s.tabLayout : k === 'filter' ? s.tabFilter : k === 'text' ? s.tabText : s.tabColour;
+  const setGrid = (patch: Partial<GridStyle & { auto: boolean }>) => set((x) => (x.grid ? { ...x, grid: { ...x.grid, ...patch } } : x));
+  const tweak = (patch: Partial<GridStyle>) => {
+    haptic();
+    setGrid(patch);
+  };
+  const suggested = userCount > 0 && d.tpl.layouts ? suggestLayout(d.tpl, d.raw.filter((r): r is Img => !!r)) : '';
+  // Width / height of what the preview shows, so it can size itself.
+  const frameAr = profile ? PROFILE_SIZE.w / PROFILE_SIZE.h : designSize(d.tpl, layout).w / designSize(d.tpl, layout).h;
   const filterName = (id: FilterId) => {
     const f = FILTERS.find((x) => x.id === id);
     return (lang === 'hi' ? f?.nameHi : f?.name) ?? '';
@@ -204,7 +241,8 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
       <div className="stage">
         <div className="preview-col">
           <div
-            className={'preview' + (carousel ? ' carousel' : '')}
+            className={'preview' + (carousel ? ' carousel' : '') + (puzzle ? ' puzzle' : '')}
+            style={{ '--ar': frameAr } as CSSProperties}
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
@@ -212,16 +250,40 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
             onContextMenu={(e) => e.preventDefault()}
           >
             <LiveCanvas
+              key={profile ? 'profile' : 'plain'}
               className="preview-canvas"
               vtName={`card-${d.tpl.id}`}
               maxDpr={3}
               replayKey={d.tpl.id}
               fadeKey={fadeKey}
               slide={slide}
-              input={{ template: d.tpl, photos: holding ? base : filtered, text: d.text, accent: d.accent, watermark: d.watermark }}
+              profile={profile}
+              input={{
+                template: d.tpl,
+                photos: holding ? base : filtered,
+                text: d.text,
+                accent: d.accent,
+                watermark: d.watermark,
+                grid: d.grid,
+                guides: puzzle && !profile,
+              }}
             />
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
           </div>
+          {puzzle && (
+            <Seg
+              className="view-toggle"
+              value={profile ? 'profile' : 'puzzle'}
+              options={[
+                { id: 'puzzle', label: s.puzzleView },
+                { id: 'profile', label: s.profileView },
+              ]}
+              onChange={(v) => {
+                haptic();
+                setProfile(v === 'profile');
+              }}
+            />
+          )}
           {carousel && (
             <div className="pager" aria-label={s.slideOf(slide + 1, pages)}>
               <button className="round" onClick={() => go(slide - 1)} disabled={slide === 0} aria-label="Previous slide">
@@ -269,9 +331,9 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
               </div>
             </div>
           )}
-          <div className="tabs" role="tablist" style={{ '--tab': TABS.indexOf(tab) } as CSSProperties}>
+          <div className="tabs" role="tablist" style={{ '--tab': tabs.indexOf(tab), '--n': tabs.length } as CSSProperties}>
             <span className="tab-pill" />
-            {TABS.map((k) => (
+            {tabs.map((k) => (
               <button
                 key={k}
                 role="tab"
@@ -292,7 +354,9 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
             {tab === 'photos' && (
               <>
                 <div className="slots">
-                  {slotImages(d).map((img, i) => (
+                  {slotImages(d)
+                    .slice(0, shown)
+                    .map((img, i) => (
                     <div className="slot" key={i} style={{ '--i': i } as CSSProperties}>
                       <button
                         className={'slot-btn' + (busy.includes(i) ? ' loading' : '')}
@@ -314,15 +378,77 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
                   ))}
                 </div>
                 <button className="primary wide" onClick={() => multiRef.current?.click()}>
-                  {s.addPhotos(d.tpl.slots)}
+                  {s.addPhotos(cap)}
                   {userCount > 0 && (
                     <span className="count">
-                      {userCount}/{d.tpl.slots}
+                      {Math.min(userCount, cap)}/{cap}
                     </span>
                   )}
                 </button>
                 {loadError && <p className="warn photo-error">{s.photoError}</p>}
+                {d.raw.slice(shown).some(Boolean) && <p className="hint">{s.extraKept}</p>}
                 <p className="hint">{carousel ? s.replace + ' · ' + s.swipeHint : s.replace}</p>
+              </>
+            )}
+
+            {tab === 'layout' && d.grid && d.tpl.layouts && (
+              <>
+                <div className="layouts">
+                  {d.tpl.layouts.map((l, i) => (
+                    <button
+                      key={l.id}
+                      className={'layout' + (d.grid!.layout === l.id ? ' on' : '')}
+                      style={{ '--i': i } as CSSProperties}
+                      aria-pressed={d.grid!.layout === l.id}
+                      onClick={() => {
+                        haptic();
+                        setGrid({ layout: l.id, auto: false });
+                      }}
+                    >
+                      <span className="layout-box">
+                        <LayoutThumb layout={l} aspect={designSize(d.tpl, l).w / designSize(d.tpl, l).h} />
+                        {suggested === l.id && <span className="sug">{s.suggested}</span>}
+                      </span>
+                      <span className="layout-name">{lang === 'hi' ? l.nameHi : l.name}</span>
+                    </button>
+                  ))}
+                </div>
+                {(d.tpl.gridOptions?.spacing ?? true) && (
+                  <Seg
+                    label={d.tpl.layouts[0].kind === 'scatter' ? s.border : s.spacing}
+                    value={d.grid.spacing}
+                    options={[
+                      { id: 'none', label: s.none },
+                      { id: 'thin', label: s.thin },
+                      { id: 'thick', label: s.thick },
+                    ]}
+                    onChange={(v) => tweak({ spacing: v })}
+                  />
+                )}
+                {(d.tpl.gridOptions?.corners ?? true) && (
+                  <Seg
+                    label={s.corners}
+                    value={d.grid.corners}
+                    options={[
+                      { id: 'sharp', label: s.sharp },
+                      { id: 'round', label: s.round },
+                    ]}
+                    onChange={(v) => tweak({ corners: v })}
+                  />
+                )}
+                {(d.tpl.gridOptions?.bg ?? true) && (
+                  <Seg
+                    label={s.background}
+                    value={d.grid.bg}
+                    options={[
+                      { id: 'paper', label: s.paper },
+                      { id: 'accent', label: s.colourBg },
+                      { id: 'blur', label: s.blur },
+                    ]}
+                    onChange={(v) => tweak({ bg: v })}
+                  />
+                )}
+                <p className="hint">{d.grid.auto && userCount > 0 ? s.layoutAuto : s.layoutHint}</p>
               </>
             )}
 
@@ -437,5 +563,65 @@ export function Editor({ d, set, s, lang, onBack, onExport }: Props) {
         }}
       />
     </div>
+  );
+}
+
+/** A small segmented control with a sliding pill, like the tabs. */
+function Seg<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  className,
+}: {
+  label?: string;
+  value: T;
+  options: { id: T; label: string }[];
+  onChange: (v: T) => void;
+  className?: string;
+}) {
+  const i = Math.max(0, options.findIndex((o) => o.id === value));
+  return (
+    <div className={'seg-row' + (className ? ' ' + className : '')}>
+      {label && <span className="seg-label">{label}</span>}
+      <div className="seg" role="group" aria-label={label} style={{ '--n': options.length, '--i': i } as CSSProperties}>
+        <span className="seg-pill" />
+        {options.map((o) => (
+          <button key={o.id} className={o.id === value ? 'on' : ''} aria-pressed={o.id === value} onClick={() => o.id !== value && onChange(o.id)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A small drawing of where a layout puts its photos. Not a render: just the shapes. */
+function LayoutThumb({ layout, aspect }: { layout: Layout; aspect: number }) {
+  const vh = 100;
+  const vw = vh * aspect;
+  const inset = 1.6;
+  return (
+    <svg viewBox={`0 0 ${vw} ${vh}`} className="layout-svg" aria-hidden preserveAspectRatio="xMidYMid meet">
+      {layout.cells.map((c, i) => {
+        const w = Math.max(1, c.w * vw - inset * 2);
+        const h = Math.max(1, c.h * vh - inset * 2);
+        const x = c.x * vw + inset;
+        const y = c.y * vh + inset;
+        const rx = layout.kind === 'scatter' ? 1.5 : Math.min(5, w / 3, h / 3);
+        return (
+          <rect
+            key={i}
+            x={x}
+            y={y}
+            width={w}
+            height={h}
+            rx={rx}
+            className={c.text ? 'cell text' : 'cell'}
+            transform={c.rot ? `rotate(${c.rot} ${x + w / 2} ${y + h / 2})` : undefined}
+          />
+        );
+      })}
+    </svg>
   );
 }
