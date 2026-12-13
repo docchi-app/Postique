@@ -16,6 +16,10 @@ const FACES = [
   '500 20px "Anek Devanagari"',
 ];
 
+// Hindi text needs the Devanagari part of Anek Devanagari, which is a separate file for each
+// weight. Loading with a Devanagari sample makes sure those files are in before Hindi is drawn.
+const DEVA_WEIGHTS = [400, 500, 600, 700];
+
 let ready: Promise<void> | null = null;
 /** True once fonts are in, so screens can draw at once instead of waiting a frame. */
 export let fontsLoaded = false;
@@ -23,7 +27,10 @@ export let fontsLoaded = false;
 /** Resolves once fonts are in, or after 2.5 s so the app still works offline. */
 export function fontsReady(): Promise<void> {
   if (!ready) {
-    const load = Promise.all(FACES.map((f) => document.fonts.load(f).catch(() => []))).then(() => undefined);
+    const load = Promise.all([
+      ...FACES.map((f) => document.fonts.load(f).catch(() => [])),
+      ...DEVA_WEIGHTS.map((w) => document.fonts.load(`${w} 20px "Anek Devanagari"`, 'आ').catch(() => [])),
+    ]).then(() => undefined);
     const timeout = new Promise<void>((r) => setTimeout(r, 2500));
     ready = Promise.race([load, timeout]).then(() => {
       clearSceneCache();

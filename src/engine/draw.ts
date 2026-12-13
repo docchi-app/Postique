@@ -1,5 +1,8 @@
 import type { Img } from './types';
 import { fitted } from './resize';
+import { noteCover } from './luma';
+import { graphemes, isDevanagari, lineScale, words } from './text';
+import { packActive } from './typestyle';
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const easeOut = (x: number) => 1 - Math.pow(1 - clamp(x), 3);
@@ -57,7 +60,10 @@ export function cover(
   const m = ctx.getTransform();
   const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
   const pic = fitted(img, Math.max(dw, dh) * scale);
-  ctx.drawImage(pic.el, x + (w - dw) / 2, y + (h - dh) * fy, dw, dh);
+  const dx = x + (w - dw) / 2;
+  const dy = y + (h - dh) * fy;
+  noteCover(img, m, dx, dy, dw, dh);
+  ctx.drawImage(pic.el, dx, dy, dw, dh);
 }
 
 /** Draws a picture clipped to a path. */
@@ -106,6 +112,13 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number):
 export function ellipsize(ctx: CanvasRenderingContext2D, text: string, maxW: number, extra = 0) {
   const fits = (s: string) => ctx.measureText(s).width + s.length * extra <= maxW;
   if (fits(text)) return text;
+  if (isDevanagari(text)) {
+    // Cut between letter clusters, never inside one, so no matra is left hanging.
+    const g = graphemes(text);
+    let n = g.length;
+    while (n > 1 && !fits(g.slice(0, n).join('').trimEnd() + '…')) n--;
+    return g.slice(0, n).join('').trimEnd() + '…';
+  }
   let s = text;
   while (s.length > 1 && !fits(s.trimEnd() + '…')) s = s.slice(0, -1);
   return s.trimEnd() + '…';
@@ -122,11 +135,13 @@ export function textBlock(
   align: CanvasTextAlign = 'left',
 ) {
   const lines = wrap(ctx, text, maxW);
+  // Hindi lines need more air for the marks above and below.
+  const lh = lineH * lineScale(text);
   ctx.textAlign = align;
   ctx.textBaseline = 'alphabetic';
-  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineH));
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lh));
   ctx.textAlign = 'left';
-  return lines.length * lineH;
+  return lines.length * lh;
 }
 
 /** Shrinks the font size until one line fits, sets it on ctx, and returns the size. */
@@ -140,23 +155,30 @@ export function fitFont(
 ) {
   let s = size;
   ctx.font = make(s);
-  while (s > min && ctx.measureText(text).width > maxW) {
+  // A type style with wider letters may need to go below the size a template was drawn for.
+  const floor = packActive() ? Math.max(6, min * 0.5) : min;
+  while (s > floor && ctx.measureText(text).width > maxW) {
     s -= 2;
     ctx.font = make(s);
   }
   return s;
 }
 
-/** Letter-spaced single line (canvas letterSpacing is not everywhere yet). */
+/**
+ * Letter-spaced single line (canvas letterSpacing is not everywhere yet). Hindi is never pulled
+ * apart: with Devanagari the spacing goes between whole words, not letters.
+ */
 export function spaced(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, spacing: number, align: 'left' | 'right' | 'center' = 'left') {
-  const chars = [...text];
-  const widths = chars.map((c) => ctx.measureText(c).width);
-  const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  const dev = isDevanagari(text);
+  const chars = dev ? words(text).map((w) => w.trimEnd()) : graphemes(text);
+  const gap = dev ? ctx.measureText(' ').width : 0;
+  const ws = chars.map((c) => ctx.measureText(c).width);
+  const total = ws.reduce((a, b) => a + b, 0) + (spacing + gap) * (chars.length - 1);
   let cx = align === 'left' ? x : align === 'right' ? x - total : x - total / 2;
   ctx.textAlign = 'left';
   chars.forEach((c, i) => {
     ctx.fillText(c, cx, y);
-    cx += widths[i] + spacing;
+    cx += ws[i] + spacing + gap;
   });
   return total;
 }

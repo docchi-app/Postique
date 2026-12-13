@@ -1,4 +1,6 @@
 import { watermark } from './draw';
+import { resetCovers } from './luma';
+import { enterStyle, restoreStyle, type TypeSel } from './typestyle';
 import { layoutOf, resolveGrid, type GridStyle, type ResolvedGrid } from './layout';
 import { designSize, isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W, type Img, type Template } from './types';
 
@@ -12,6 +14,8 @@ export type RenderInput = {
   grid?: GridStyle;
   /** Puzzles: faint lines between tiles. For the preview only, never saved. */
   guides?: boolean;
+  /** Type style, text effect, text colour and text animation. Missing means the template's own. */
+  type?: TypeSel;
 };
 
 /** Part of the design to show, in design units. Used to show one carousel slide or puzzle tile. */
@@ -50,9 +54,12 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   ctx.textAlign = 'left';
   ctx.globalAlpha = 1;
   const grid = input.grid ? (glide ?? resolveGrid(input.template, input.grid)) : undefined;
+  resetCovers();
+  const prevStyle = enterStyle(input.type, input.accent);
   try {
     input.template.draw({ ctx, t, photos: input.photos, text: input.text, accent: input.accent, grid });
   } finally {
+    restoreStyle(prevStyle);
     ctx.restore();
   }
   if (input.guides && isPuzzle(input.template)) tileGuides(ctx, input.template, w, h);

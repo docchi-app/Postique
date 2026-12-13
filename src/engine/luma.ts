@@ -1,0 +1,156 @@
+import type { Img } from './types';
+
+/*
+ * How bright is the photo behind a piece of text? Every picture gets a 16×16 grid of brightness
+ * values, worked out once from its (preview) copy. Each frame, `cover()` notes where it put a
+ * picture, and text asks: "what is under this box?". That is a few array reads, never a
+ * getImageData on the live canvas.
+ */
+
+const GRID = 16;
+const grids = new WeakMap<object, Float32Array>();
+
+const lin = (v: number) => {
+  const c = v / 255;
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+};
+
+let tiny: HTMLCanvasElement | null = null;
+
+/** Relative luminance (0 dark … 1 white) of each cell of a 16×16 grid over the picture. */
+export function lumaGrid(img: Img): Float32Array {
+  const key = img.el as object;
+  const hit = grids.get(key);
+  if (hit) return hit;
+  const out = new Float32Array(GRID * GRID).fill(0.2);
+  try {
+    const c = (tiny ??= Object.assign(document.createElement('canvas'), { width: GRID, height: GRID }));
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (g) {
+      g.imageSmoothingQuality = 'high';
+      g.clearRect(0, 0, GRID, GRID);
+      g.drawImage(img.el, 0, 0, GRID, GRID);
+      const d = g.getImageData(0, 0, GRID, GRID).data;
+      for (let i = 0; i < GRID * GRID; i++) out[i] = 0.2126 * lin(d[i * 4]) + 0.7152 * lin(d[i * 4 + 1]) + 0.0722 * lin(d[i * 4 + 2]);
+    }
+  } catch {
+    // A tainted or closed image: keep the neutral grid.
+  }
+  grids.set(key, out);
+  return out;
+}
+
+type Rec = { img: Img | null; a: number; b: number; c: number; d: number; e: number; f: number; x: number; y: number; w: number; h: number };
+const MAX = 32;
+const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0 }));
+let count = 0;
+
+/** Called at the start of every frame. */
+export function resetCovers() {
+  count = 0;
+}
+
+/** `cover()` tells us where it drew a picture: the full picture rectangle in the current transform. */
+export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number) {
+  if (count >= MAX) return;
+  const r = recs[count++];
+  r.img = img;
+  r.a = m.a;
+  r.b = m.b;
+  r.c = m.c;
+  r.d = m.d;
+  r.e = m.e;
+  r.f = m.f;
+  r.x = x;
+  r.y = y;
+  r.w = w;
+  r.h = h;
+}
+
+/** Result of the last `lumaBehind` call. */
+export const behind = { found: false, mean: 0, sd: 0 };
+
+/**
+ * Brightness of the topmost picture under the box (x0,y0)-(x1,y1), given in the drawing's current
+ * coordinates (`m` is the transform text is being drawn with). Result goes in `behind`.
+ */
+export function lumaBehind(m: DOMMatrix, x0: number, y0: number, x1: number, y1: number) {
+  behind.found = false;
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  // Box centre and corners in device pixels.
+  const dx = m.a * cx + m.c * cy + m.e;
+  const dy = m.b * cx + m.d * cy + m.f;
+  for (let i = count - 1; i >= 0; i--) {
+    const r = recs[i];
+    const det = r.a * r.d - r.b * r.c;
+    if (Math.abs(det) < 1e-9 || !r.img) continue;
+    inverse(r, det, dx, dy);
+    if (P[0] < r.x || P[0] > r.x + r.w || P[1] < r.y || P[1] > r.y + r.h) continue;
+    let u0 = 1;
+    let u1 = 0;
+    let v0 = 1;
+    let v1 = 0;
+    for (let k = 0; k < 4; k++) {
+      const qx = k & 1 ? x1 : x0;
+      const qy = k & 2 ? y1 : y0;
+      inverse(r, det, m.a * qx + m.c * qy + m.e, m.b * qx + m.d * qy + m.f);
+      const u = (P[0] - r.x) / r.w;
+      const v = (P[1] - r.y) / r.h;
+      if (u < u0) u0 = u;
+      if (u > u1) u1 = u;
+      if (v < v0) v0 = v;
+      if (v > v1) v1 = v;
+    }
+    const g = lumaGrid(r.img);
+    const i0 = Math.max(0, Math.min(GRID - 1, Math.floor(u0 * GRID)));
+    const i1 = Math.max(i0, Math.min(GRID - 1, Math.ceil(u1 * GRID) - 1));
+    const j0 = Math.max(0, Math.min(GRID - 1, Math.floor(v0 * GRID)));
+    const j1 = Math.max(j0, Math.min(GRID - 1, Math.ceil(v1 * GRID) - 1));
+    let sum = 0;
+    let sq = 0;
+    let n = 0;
+    for (let j = j0; j <= j1; j++)
+      for (let i2 = i0; i2 <= i1; i2++) {
+        const v = g[j * GRID + i2];
+        sum += v;
+        sq += v * v;
+        n++;
+      }
+    const mean = sum / n;
+    behind.mean = mean;
+    behind.sd = Math.sqrt(Math.max(0, sq / n - mean * mean));
+    behind.found = true;
+    return;
+  }
+}
+const P = [0, 0];
+/** Device pixel → the picture's own coordinates, into P. */
+function inverse(r: Rec, det: number, px: number, py: number) {
+  const qx = px - r.e;
+  const qy = py - r.f;
+  P[0] = (r.d * qx - r.c * qy) / det;
+  P[1] = (-r.b * qx + r.a * qy) / det;
+}
+
+/** WCAG contrast ratio between two relative luminances. */
+export const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+const parsed = new Map<string, number>();
+/** Relative luminance of a CSS colour string; -1 when it cannot be read (gradients, names). */
+export function colourLuma(css: string): number {
+  const hit = parsed.get(css);
+  if (hit !== undefined) return hit;
+  let v = -1;
+  let m = /^#([0-9a-f]{3,8})$/i.exec(css);
+  if (m) {
+    let h = m[1];
+    if (h.length === 3 || h.length === 4) h = h.replace(/./g, (c) => c + c);
+    v = 0.2126 * lin(parseInt(h.slice(0, 2), 16)) + 0.7152 * lin(parseInt(h.slice(2, 4), 16)) + 0.0722 * lin(parseInt(h.slice(4, 6), 16));
+  } else if ((m = /^rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i.exec(css))) {
+    v = 0.2126 * lin(+m[1]) + 0.7152 * lin(+m[2]) + 0.0722 * lin(+m[3]);
+  }
+  if (parsed.size > 200) parsed.clear();
+  parsed.set(css, v);
+  return v;
+}
