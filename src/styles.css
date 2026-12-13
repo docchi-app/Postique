@@ -1821,6 +1821,7 @@ html[lang='hi'] .strip-hint {
   line-height: 1.45;
 }
 .soft-note strong {
+  display: block;
   color: var(--text);
   font-weight: 600;
 }
@@ -1936,7 +1937,7 @@ html[lang='hi'] .safe-band span {
 }
 .safe-text {
   position: absolute;
-  border: 1.5px solid rgba(255, 176, 32, 0.75);
+  border: 1.5px solid rgba(255, 190, 60, 0.95);
   border-radius: 4px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
 }
