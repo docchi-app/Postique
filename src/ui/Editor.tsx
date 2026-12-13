@@ -1,10 +1,11 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
 import { placeholderImg } from '../engine/placeholder';
 import { PROFILE_SIZE } from '../engine/profile';
 import { scene } from '../engine/scenes';
 import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
+import { onMeasured } from '../engine/quality';
 import { softVerdicts } from '../engine/softphotos';
 import { bandsOf, isStory, lintText, SAFE_PRESETS, type SafePreset } from '../engine/safezones';
 import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, STORY_H, type CropBias, type Img, type Template } from '../engine/types';
@@ -194,9 +195,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     return userCount > 0 ? src.map((im, i) => (d.raw[i] ? pick(im, i) : placeholderImg(i))) : src;
   }, [holding, base, filtered, userCount, d.raw, d.crop]);
   // Which photos may look soft where they sit, found by a quick dry run of the template (not the live canvas).
+  // Sharpness arrives a moment after the photo (it is measured in a worker), so look again when it does.
+  const [measured, bumpMeasured] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => onMeasured(bumpMeasured), []);
   const verdicts = useMemo(
     () => softVerdicts({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type }, d.raw),
-    [base, d.tpl, d.grid, d.raw], // eslint-disable-line react-hooks/exhaustive-deps
+    [base, d.tpl, d.grid, d.raw, measured], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const story = isStory({ template: d.tpl });
   const safeOn = story && safe !== null;

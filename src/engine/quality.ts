@@ -10,103 +10,196 @@ import type { Img, PhotoInfo } from './types';
 
 /** Long edge of the grey copy the sharpness is measured on. */
 const SHARP_SIDE = 512;
+/** Width and height of the native-pixel patch the block score is read from. */
+const PATCH = 512;
 
-function grey(el: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, dw: number, dh: number) {
+/*
+ * The two measures below are plain, self-contained functions (no outside names), so the same code can run
+ * on the page and, as text, inside a Web Worker. Reading pixels back from a canvas stalls the page for
+ * tens of milliseconds, so the work is done in the worker and the result arrives a moment after the photo.
+ */
+
+/**
+ * Variance of the Laplacian over grey values (0..255) of a w×h picture. A sharp photo scores in the
+ * hundreds or more; one that is out of focus, upscaled or smeared by compression, in the low tens.
+ */
+function lapVar(g: Float32Array, w: number, h: number): number {
+  let sum = 0;
+  let sq = 0;
+  let n = 0;
+  for (let y = 1; y < h - 1; y++)
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const l = g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i];
+      sum += l;
+      sq += l * l;
+      n++;
+    }
+  const mean = sum / n;
+  return sq / n - mean * mean;
+}
+
+/**
+ * JPEG block-edge score: how much bigger the jumps are across the 8-pixel block lines than elsewhere
+ * (1 = no blocks). Needs native pixels, because resizing wipes the blocks out. Tries all 8 offsets, since a
+ * rotated photo can start its blocks anywhere. A smooth picture makes any tiny step look big as a ratio, so
+ * the step must also be real (a grey level or more).
+ */
+function blockScore(g: Float32Array, w: number, h: number): number {
+  const col = new Float64Array(8);
+  const row = new Float64Array(8);
+  const cn = new Float64Array(8);
+  const rn = new Float64Array(8);
+  for (let y = 0; y < h; y++)
+    for (let x = 1; x < w; x++) {
+      const d = Math.abs(g[y * w + x] - g[y * w + x - 1]);
+      col[x & 7] += d;
+      cn[x & 7]++;
+    }
+  for (let y = 1; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const d = Math.abs(g[y * w + x] - g[(y - 1) * w + x]);
+      row[y & 7] += d;
+      rn[y & 7]++;
+    }
+  let best = 1;
+  for (const [a, c] of [[col, cn], [row, rn]] as const) {
+    const m: number[] = [];
+    let total = 0;
+    for (let i = 0; i < 8; i++) {
+      m.push(a[i] / Math.max(1, c[i]));
+      total += m[i];
+    }
+    for (let p = 0; p < 8; p++) {
+      const rest = (total - m[p]) / 7;
+      if (rest > 0.5 && m[p] - rest >= 1 && m[p] / rest > best) best = m[p] / rest;
+    }
+  }
+  return best;
+}
+
+/** Grey values of a picture (a bitmap or canvas) drawn 1:1. */
+function greyOf(el: CanvasImageSource, w: number, h: number): Float32Array | null {
   const c = document.createElement('canvas');
-  c.width = dw;
-  c.height = dh;
+  c.width = w;
+  c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true });
   if (!g) return null;
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(el, sx, sy, sw, sh, 0, 0, dw, dh);
-  const d = g.getImageData(0, 0, dw, dh).data;
-  const out = new Float32Array(dw * dh);
+  g.drawImage(el, 0, 0);
+  const d = g.getImageData(0, 0, w, h).data;
+  const out = new Float32Array(w * h);
   for (let i = 0; i < out.length; i++) out[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
   c.width = 0;
   return out;
 }
 
-/**
- * Variance of the Laplacian on a grey copy with a long edge of 512 px (smaller photos are not blown up).
- * A sharp photo scores in the hundreds; one that is out of focus, upscaled or smeared by compression, in
- * the low tens.
- */
-export function sharpness(img: Img): number {
+/** The worker's code: the two measures above, written out as text. */
+function workerSource() {
+  return `
+const lapVar = ${lapVar.toString()};
+const blockScore = ${blockScore.toString()};
+const grey = (bm) => {
+  const w = bm.width, h = bm.height;
+  const g = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+  g.drawImage(bm, 0, 0);
+  const d = g.getImageData(0, 0, w, h).data;
+  const o = new Float32Array(w * h);
+  for (let i = 0; i < o.length; i++) o[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  return o;
+};
+self.onmessage = (e) => {
+  const { id, a, b } = e.data;
+  let sharp = -1, blocky = -1;
   try {
-    const s = resize(img.el, img.w, img.h, SHARP_SIDE);
-    const g = grey(s.el, 0, 0, s.w, s.h, s.w, s.h);
-    if (s.el !== img.el && s.el instanceof HTMLCanvasElement) s.el.width = 0;
-    if (!g) return -1;
-    const w = s.w;
-    const h = s.h;
-    let sum = 0;
-    let sq = 0;
-    let n = 0;
-    for (let y = 1; y < h - 1; y++)
-      for (let x = 1; x < w - 1; x++) {
-        const i = y * w + x;
-        const l = g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i];
-        sum += l;
-        sq += l * l;
-        n++;
-      }
-    const mean = sum / n;
-    return sq / n - mean * mean;
+    sharp = lapVar(grey(a), a.width, a.height);
+    if (b) blocky = blockScore(grey(b), b.width, b.height);
+  } catch (err) {}
+  a.close();
+  if (b) b.close();
+  self.postMessage({ id, sharp, blocky });
+};`;
+}
+
+let worker: Worker | null | undefined;
+let nextId = 1;
+const waiting = new Map<number, (r: { sharp: number; blocky: number }) => void>();
+
+function getWorker(): Worker | null {
+  if (worker !== undefined) return worker;
+  worker = null;
+  try {
+    if (typeof OffscreenCanvas === 'undefined') return null;
+    const url = URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }));
+    const w = new Worker(url);
+    URL.revokeObjectURL(url);
+    w.onmessage = (e: MessageEvent<{ id: number; sharp: number; blocky: number }>) => {
+      waiting.get(e.data.id)?.(e.data);
+      waiting.delete(e.data.id);
+    };
+    w.onerror = () => {
+      worker = null;
+      for (const done of waiting.values()) done({ sharp: -1, blocky: -1 });
+      waiting.clear();
+    };
+    worker = w;
   } catch {
-    return -1;
+    worker = null;
+  }
+  return worker;
+}
+
+/** Called when a measure lands, so the editor can look at the photo again. */
+const listeners = new Set<() => void>();
+export function onMeasured(fn: () => void) {
+  listeners.add(fn);
+  return () => void listeners.delete(fn);
+}
+
+/** The two small pictures a measure is made from. Made while the full-size photo is still open. */
+export type Patches = { a: ImageBitmap; b: ImageBitmap | null };
+
+/**
+ * Cuts out what the measures need: a grey-able copy with a long edge of 512 px (smaller photos are not
+ * blown up), and for JPEG a 512 px patch of native pixels from the middle. Async, and light on the page.
+ */
+export async function patches(preview: Img, full: CanvasImageSource, fw: number, fh: number, jpeg: boolean): Promise<Patches | null> {
+  try {
+    const s = resize(preview.el, preview.w, preview.h, SHARP_SIDE);
+    const a = await createImageBitmap(s.el as ImageBitmapSource);
+    if (s.el !== preview.el && s.el instanceof HTMLCanvasElement) s.el.width = 0;
+    let b: ImageBitmap | null = null;
+    const sw = Math.min(PATCH, fw);
+    const sh = Math.min(PATCH, fh);
+    if (jpeg && sw >= 64 && sh >= 64) b = await createImageBitmap(full as ImageBitmapSource, Math.floor((fw - sw) / 2), Math.floor((fh - sh) / 2), sw, sh);
+    return { a, b };
+  } catch {
+    return null;
   }
 }
 
-/**
- * JPEG block-edge score: how much bigger the jumps are across the 8-pixel block lines than elsewhere
- * (1 = no blocks). Read from the middle of the full-size picture at 1:1, because resizing wipes the
- * blocks out. Tries all 8 offsets, since a rotated photo can start its blocks anywhere.
- */
-export function blockiness(full: CanvasImageSource, fw: number, fh: number): number {
-  try {
-    const S = 512;
-    const sw = Math.min(S, fw);
-    const sh = Math.min(S, fh);
-    if (sw < 64 || sh < 64) return -1;
-    const g = grey(full, Math.floor((fw - sw) / 2), Math.floor((fh - sh) / 2), sw, sh, sw, sh);
-    if (!g) return -1;
-    // Mean jump between neighbouring pixels, by column position and by row position mod 8.
-    const col = new Float64Array(8);
-    const row = new Float64Array(8);
-    const cn = new Float64Array(8);
-    const rn = new Float64Array(8);
-    for (let y = 0; y < sh; y++)
-      for (let x = 1; x < sw; x++) {
-        const d = Math.abs(g[y * sw + x] - g[y * sw + x - 1]);
-        col[x & 7] += d;
-        cn[x & 7]++;
-      }
-    for (let y = 1; y < sh; y++)
-      for (let x = 0; x < sw; x++) {
-        const d = Math.abs(g[y * sw + x] - g[(y - 1) * sw + x]);
-        row[y & 7] += d;
-        rn[y & 7]++;
-      }
-    let best = 1;
-    for (const [a, c] of [[col, cn], [row, rn]] as const) {
-      const m = Array.from({ length: 8 }, (_, i) => a[i] / Math.max(1, c[i]));
-      const total = m.reduce((p, q) => p + q, 0);
-      for (let p = 0; p < 8; p++) {
-        const rest = (total - m[p]) / 7;
-        // A smooth picture makes any tiny step look big in a ratio, so the step must also be real (a level or more).
-        if (rest > 0.5 && m[p] - rest >= 1) best = Math.max(best, m[p] / rest);
-      }
-    }
-    return best;
-  } catch {
-    return -1;
+/** Works out sharpness and block score from the patches, off the page when it can, and writes them on `info`. */
+export async function measure(info: PhotoInfo, p: Patches | null): Promise<void> {
+  if (!p) return;
+  const w = getWorker();
+  let r: { sharp: number; blocky: number };
+  if (w) {
+    const id = nextId++;
+    r = await new Promise((res) => {
+      waiting.set(id, res);
+      w.postMessage({ id, a: p.a, b: p.b }, p.b ? [p.a, p.b] : [p.a]);
+    });
+  } else {
+    // No worker here: do it on the page, once the browser has a spare moment.
+    await new Promise<void>((res) => setTimeout(res, 50));
+    const ga = greyOf(p.a, p.a.width, p.a.height);
+    const gb = p.b ? greyOf(p.b, p.b.width, p.b.height) : null;
+    r = { sharp: ga ? lapVar(ga, p.a.width, p.a.height) : -1, blocky: gb && p.b ? blockScore(gb, p.b.width, p.b.height) : -1 };
+    p.a.close();
+    p.b?.close();
   }
-}
-
-/** Sharpness and (for JPEG) block score of a photo that was just decoded at full size. */
-export function measure(info: PhotoInfo, preview: Img, full: CanvasImageSource, fw: number, fh: number, jpeg: boolean) {
-  info.sharp = sharpness(preview);
-  if (jpeg) info.blocky = blockiness(full, fw, fh);
+  info.sharp = r.sharp;
+  if (p.b) info.blocky = r.blocky;
+  for (const fn of listeners) fn();
 }
 
 /*

@@ -1,7 +1,7 @@
 import type { Img, PhotoInfo } from './types';
 import { resize } from './resize';
-import { analyse } from './focus';
-import { measure } from './quality';
+import { analyse, SIDE as FACE_SIDE } from './focus';
+import { measure, patches } from './quality';
 
 export { resize };
 
@@ -51,12 +51,17 @@ export async function loadFile(file: File, side = PREVIEW_SIDE): Promise<Img> {
   const full = await decode(file);
   const img = resize(full.el, full.w, full.h, side);
   // What we learn about the photo: its real size, how sharp it is, where its faces are. The sharpness
-  // and block score need the full-size picture, so they are read now; faces are looked for afterwards.
+  // and block score need the full-size picture, so their patches are cut now and measured in a worker; faces
+  // are looked for afterwards. Both land on `info` a moment later.
   const info: PhotoInfo = { ow: full.w, oh: full.h, state: 'pending', kind: 'none', faces: [], focus: null };
-  measure(info, img, full.el, full.w, full.h, file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name));
+  const jpeg = file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name);
+  // One small copy serves both: the sharpness patch and the face search.
+  const small = resize(img.el, img.w, img.h, FACE_SIDE);
+  const cut = await patches(small, full.el, full.w, full.h, jpeg);
   if (img.el !== full.el && full.el instanceof ImageBitmap) full.el.close();
   const out: Img = { ...img, src: file, info };
-  void analyse(info, out);
+  void measure(info, cut);
+  void analyse(info, out, small);
   return out;
 }
 

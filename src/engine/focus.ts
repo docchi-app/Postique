@@ -12,7 +12,7 @@ import type { Face, Img, PhotoInfo } from './types';
  */
 
 /** Long edge of the copy the detectors look at. */
-const SIDE = 1024;
+export const SIDE = 1024;
 /** How long to wait for the worker before giving up on it. The first run also fetches the runtime. */
 const WORKER_MS = 20_000;
 
@@ -166,10 +166,11 @@ function centre(faces: Face[]) {
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 /** Finds faces (or the busiest spot) and writes the result onto `info`. Never throws. */
-export async function analyse(info: PhotoInfo, img: Img): Promise<void> {
+export async function analyse(info: PhotoInfo, img: Img, copy?: Img): Promise<void> {
   let small: Img | null = null;
   try {
-    small = resize(img.el, img.w, img.h, SIDE);
+    // `copy` is a ready-made small version (the caller shares it with the sharpness measure).
+    small = copy ?? resize(img.el, img.w, img.h, SIDE);
     let faces = await viaNative(small);
     if (faces === null) faces = await viaWorker(small);
     if (faces) {
