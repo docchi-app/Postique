@@ -1410,8 +1410,10 @@ html[lang='hi'] .seg button {
   font-size: 14px;
 }
 
-/* The layouts badge sits at the bottom, where the template's own title is not. */
+/* The layouts badge sits at the bottom right, away from the titles templates put top left. */
 .card-badge.low {
   top: auto;
+  left: auto;
   bottom: 10px;
+  right: 10px;
 }

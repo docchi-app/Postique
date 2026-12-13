@@ -1,4 +1,5 @@
 import { easeBack, fitFont, grain, photoIn, prog, rrect, star } from '../engine/draw';
+import { cellsOf, type Layout } from '../engine/layout';
 import type { Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
@@ -8,6 +9,23 @@ const CARDS: Card[] = [
   { x: 176, y: 150, w: 160, h: 196, r: 6, tape: 10 },
   { x: 30, y: 352, w: 150, h: 184, r: 4, tape: 6 },
   { x: 168, y: 378, w: 168, h: 150, r: -4, tape: -12 },
+];
+
+// The four cards as fractions of the frame: x, y, w, h, tilt in degrees.
+const fr = (c: Card) => [c.x / 360, c.y / 640, c.w / 360, c.h / 640, c.r];
+const LAYOUTS: Layout[] = [
+  { id: 'dump-4', name: '4 cards', nameHi: '4 कार्ड', kind: 'scatter', cells: cellsOf(CARDS.map(fr)) },
+  {
+    id: 'dump-3',
+    name: '3 cards',
+    nameHi: '3 कार्ड',
+    kind: 'scatter',
+    cells: cellsOf([
+      [24, 112, 176, 214, -5],
+      [176, 150, 160, 196, 6],
+      [56, 362, 176, 196, 3],
+    ].map(([x, y, w, h, r]) => [x / 360, y / 640, w / 360, h / 640, r])),
+  },
 ];
 
 export const dumpTpl: Template = {
@@ -20,6 +38,8 @@ export const dumpTpl: Template = {
   duration: 7,
   accents: ['#FF5A36', '#2F45FF', '#1B1B1B', '#2E8B57'],
   samples: ['friends', 'cafe', 'beach', 'food'],
+  layouts: LAYOUTS,
+  gridOptions: { spacing: false, corners: false, bg: false },
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'december dump' },
     { key: 'note1', label: 'Note 1', labelHi: 'नोट 1', value: 'the gang ♡' },
@@ -27,7 +47,7 @@ export const dumpTpl: Template = {
     { key: 'date', label: 'Date', labelHi: 'तारीख़', value: "12 12 '26" },
     { key: 'sticker', label: 'Sticker', labelHi: 'स्टिकर', value: '10/10' },
   ],
-  draw({ ctx, t, photos, text, accent }) {
+  draw({ ctx, t, photos, text, accent, grid }) {
     ctx.fillStyle = '#EFEBE3';
     ctx.fillRect(0, 0, 360, 640);
     // Paper lines
@@ -54,15 +74,19 @@ export const dumpTpl: Template = {
     ctx.globalAlpha = 1;
 
     // Polaroids drop in one after another, then sway a little.
-    CARDS.forEach((c, i) => {
+    // The layout decides where the cards go; without one, the original four are used.
+    const cards: (Card & { a: number })[] = grid
+      ? grid.cells.map((g, i) => ({ x: g.x, y: g.y, w: g.w, h: g.h, r: (g.rot * 180) / Math.PI, tape: CARDS[i % CARDS.length].tape, a: g.a }))
+      : CARDS.map((c) => ({ ...c, a: 1 }));
+    cards.forEach((c, i) => {
       const p = prog(t, 0.35 + i * 0.28, 0.6, easeBack);
-      if (p <= 0) return;
+      if (p <= 0 || c.a <= 0.004) return;
       const sway = Math.sin(t * 1.2 + i) * 0.6;
       ctx.save();
       ctx.translate(c.x + c.w / 2, c.y + c.h / 2 + (1 - p) * -60);
       ctx.rotate(((c.r + sway) * Math.PI) / 180);
       ctx.scale(0.85 + 0.15 * p, 0.85 + 0.15 * p);
-      ctx.globalAlpha = Math.min(1, p * 1.5);
+      ctx.globalAlpha = Math.min(1, p * 1.5) * c.a;
       ctx.shadowColor = 'rgba(0,0,0,0.18)';
       ctx.shadowBlur = 14;
       ctx.shadowOffsetY = 6;

@@ -6,6 +6,17 @@ Pick a template, add your photos, choose a filter, change the words, and save a
 video or image for Reels, Shorts and WhatsApp Status. There is no editing: every
 template is a finished design.
 
+## Grids and profile puzzles
+
+- **Layouts.** Grid templates (Bento, Classic grid, Mosaic, Side by side, Tall strip,
+  Magazine grid, Polaroid scatter, and Photo dump) have a **Layout** tab: pick how the
+  photos are arranged, then tap Spacing, Corners and Background. The layout follows
+  how many photos you add until you pick one yourself, and photos glide to their new
+  places when it changes.
+- **Profile puzzle.** *Profile puzzle* and *Puzzle mix* spread one picture over 3, 6 or
+  9 tiles in 3:4 (1080×1440, saved at 2160×2880). **Profile view** previews them as a
+  profile page. Post the tiles in order, post 1 first: the last post lands top-left.
+
 ## Run it
 
 You need Node.js 20 or newer (https://nodejs.org).
@@ -125,6 +136,8 @@ and the other apps directly.
 | Path | What it does |
 | --- | --- |
 | `src/templates/*.ts` | One file per template. Each draws one frame at time `t` on a 360×640 grid (stories) or 360 × slides by 450 (carousels). |
+| `src/engine/layout.ts` | Grid layouts: cells, spacing and corners, background, picking a layout for the photos, and the glide between layouts. |
+| `src/engine/profile.ts` | The profile-page preview of a puzzle. |
 | `src/engine/photo.ts` | Loads photos (upright, even from phones) and applies filters. |
 | `src/engine/scenes.ts` | The sample pictures, drawn in code. |
 | `src/engine/export.ts` | Image and video export, sharing and download. |
