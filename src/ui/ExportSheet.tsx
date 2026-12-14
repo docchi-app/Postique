@@ -92,7 +92,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
       await ensurePack(d.type.pack);
       const base = { template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type };
       let res: Exported[] = [];
-      // Time from preparing the photos to the finished files, for the measurement panel (app only).
+      // Time from preparing the photos to the finished files, for the measurement panel (only the app shows it).
       let t0 = performance.now();
       const took = (k: 'image' | 'video', what: string) => {
         recordTake(k, performance.now() - t0, `${d.tpl.id}, ${what}`);

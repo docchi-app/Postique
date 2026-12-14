@@ -3,9 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
 import { isNative } from './platform';
-import { initNative } from './platform/native';
+import { startSampling } from './platform/measure';
 
-if (isNative) initNative();
+if (isNative) startSampling();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

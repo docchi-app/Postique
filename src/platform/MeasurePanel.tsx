@@ -78,7 +78,7 @@ function Panel({ onClose }: { onClose: () => void }) {
             readOnly
             value={text}
             rows={11}
-            style={{ width: '100%', boxSizing: 'border-box', background: '#161618', color: 'inherit', border: '1px solid #2a2a2e', borderRadius: 10, padding: 10, font: '12px/1.45 ui-monospace,monospace' }}
+            style={{ width: '100%', boxSizing: 'border-box', background: 'var(--surface)', color: 'inherit', border: '1px solid var(--line)', borderRadius: 10, padding: 10, font: '12px/1.45 ui-monospace,monospace' }}
           />
           <button className="primary wide" onClick={copy}>
             {copied ? 'Copied' : 'Copy report'}

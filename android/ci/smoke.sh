@@ -29,7 +29,7 @@ if [ "$ready" != 1 ]; then echo "FAIL: Home did not render (no '[postique] home 
 if ! adb shell pidof "$PKG" >/dev/null; then echo "FAIL: app process is not running"; status=1; fi
 if grep -E 'FATAL EXCEPTION|ANR in '"$PKG" "$OUT/logcat.txt"; then echo "FAIL: crash or ANR in logcat"; status=1; fi
 # Not a failure (the emulator has no sound, fonts may be slow), but worth reading.
-grep -E 'Capacitor/Console.*(Error|Uncaught)' "$OUT/logcat.txt" | head -20 || true
+grep -E 'Capacitor/Console.*(Error|Uncaught)' "$OUT/logcat.txt" | head -20
 
 [ "$status" = 0 ] && echo "PASS: app launched, Home rendered, no crash"
 exit $status

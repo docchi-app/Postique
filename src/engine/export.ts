@@ -307,18 +307,15 @@ export async function exportSwipeVideo(input: RenderInput, onProgress: (p: numbe
 }
 
 
-/**
- * In the app the browser's share and download do nothing (the WebView has neither), so say so instead of failing
- * silently. Replaced by the native save and share in P2.
- */
-function notYet(): 'cancelled' {
-  toast('Saving in the app comes in the next build');
-  return 'cancelled';
-}
+/** In the app the WebView has neither share nor download: say so instead of failing silently (native save and share come in P2). */
+const NOT_YET = 'Saving in the app comes in the next build';
 
 /** Opens the phone's share sheet when it can take files, otherwise downloads. */
 export async function shareOrDownload(outs: Exported[]): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  if (isNative) return notYet();
+  if (isNative) {
+    toast(NOT_YET);
+    return 'cancelled';
+  }
   const files = outs.map((o) => new File([o.blob], o.name, { type: o.type }));
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files })) {
@@ -335,10 +332,7 @@ export async function shareOrDownload(outs: Exported[]): Promise<'shared' | 'dow
 
 /** Browsers block many downloads at once, so they go one after another. */
 export async function downloadAll(outs: Exported[]) {
-  if (isNative) {
-    notYet();
-    return;
-  }
+  if (isNative) return toast(NOT_YET);
   for (const [i, o] of outs.entries()) {
     if (i) await new Promise((r) => setTimeout(r, 350));
     download(o);

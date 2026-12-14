@@ -1,5 +1,5 @@
 /*
- * Numbers for the P0 measurement build (app only): editor frame rate, export times, memory. Everything here is
+ * Numbers for the P0 measurement build (read only by the app's panel): editor frame rate, export times, memory. Everything here is
  * cheap and in memory; nothing leaves the phone. The panel (MeasurePanel.tsx) shows it and copies a text report.
  */
 
@@ -10,7 +10,6 @@ type Mem = { usedJSHeapSize: number; jsHeapSizeLimit: number };
 /** Frame gaps kept for the median (about 10 s at 30 fps). */
 const KEEP = 300;
 const gaps: number[] = [];
-let screen: 'editor' | 'other' = 'other';
 let started = false;
 let homeReadyMs = 0;
 let peakHeap = 0;
@@ -21,33 +20,40 @@ const mb = (n: number) => (n / 1048576).toFixed(0) + ' MB';
 const sorted = (a: number[]) => [...a].sort((x, y) => x - y);
 const at = (a: number[], q: number) => a[Math.min(a.length - 1, Math.floor(a.length * q))];
 
-/** Starts the frame sampler. Only the gaps between frames while the editor is open and visible count. */
+let raf = 0;
+let last = 0;
+function tick(now: number) {
+  if (last && !document.hidden) {
+    const dt = now - last;
+    // A pause (app in the background, a sheet opening) is not a slow frame.
+    if (dt < 500) {
+      gaps.push(dt);
+      if (gaps.length > KEEP) gaps.shift();
+    }
+  }
+  last = now;
+  raf = requestAnimationFrame(tick);
+}
+
+/** Peak JS heap, sampled twice a second for the life of the app (a property read; cheap). */
 export function startSampling() {
   if (started) return;
   started = true;
-  let last = 0;
-  const tick = (now: number) => {
-    if (last && screen === 'editor' && !document.hidden) {
-      const dt = now - last;
-      // A pause (app in the background, a sheet opening) is not a slow frame.
-      if (dt < 500) {
-        gaps.push(dt);
-        if (gaps.length > KEEP) gaps.shift();
-      }
-    }
-    last = now;
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
   window.setInterval(() => {
     const m = heap();
     if (m && m.usedJSHeapSize > peakHeap) peakHeap = m.usedJSHeapSize;
   }, 500);
 }
 
-/** The editor counts only while it is the screen and no export is running. */
+/** Frames count only while the editor is the screen and no export runs; the frame loop runs only then. */
 export function setScreen(s: 'editor' | 'other') {
-  screen = s;
+  if (s === 'editor' && !raf) {
+    last = 0;
+    raf = requestAnimationFrame(tick);
+  } else if (s === 'other' && raf) {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  }
 }
 
 /** Records the first time Home was on screen, as ms since the page started loading. */
@@ -63,8 +69,7 @@ export function recordTake(kind: Kind, ms: number, what: string) {
   if (takes.length > 20) takes.shift();
 }
 
-export type Snapshot = { fps: number | null; slowFps: number | null; frames: number };
-export function fps(): Snapshot {
+function fps(): { fps: number | null; slowFps: number | null; frames: number } {
   if (gaps.length < 10) return { fps: null, slowFps: null, frames: gaps.length };
   const s = sorted(gaps);
   return { fps: 1000 / at(s, 0.5), slowFps: 1000 / at(s, 0.9), frames: gaps.length };
@@ -72,7 +77,11 @@ export function fps(): Snapshot {
 
 const lastTake = (k: Kind) => [...takes].reverse().find((t) => t.kind === k);
 
-async function device(): Promise<string> {
+/** Device lines never change, so they are worked out once (the panel refreshes the report every second). */
+let deviceText: Promise<string> | undefined;
+const device = () => (deviceText ??= describeDevice());
+
+async function describeDevice(): Promise<string> {
   const ua = navigator.userAgent;
   const chrome = /Chrome\/([\d.]+)/.exec(ua)?.[1] ?? 'unknown';
   const android = /Android ([\d.]+)/.exec(ua)?.[1] ?? 'unknown';
@@ -91,10 +100,9 @@ async function device(): Promise<string> {
     `Device: ${model || 'model hidden'} · Android ${android}`,
     `WebView: Chrome ${chrome}`,
     `RAM: ${mem ? `${mem} GB (browser rounds down, max 8)` : 'not reported'} · cores: ${navigator.hardwareConcurrency ?? '?'}`,
-    `Screen: ${screen_()} @${window.devicePixelRatio}x`,
+    `Screen: ${window.screen.width}×${window.screen.height} @${window.devicePixelRatio}x`,
   ].join('\n');
 }
-const screen_ = () => `${window.screen.width}×${window.screen.height}`;
 
 /** The text the owner copies and pastes back. */
 export async function report(): Promise<string> {

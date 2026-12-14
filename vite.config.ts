@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import pkg from './package.json' with { type: 'json' };
 import react from '@vitejs/plugin-react';
@@ -39,14 +40,15 @@ function serviceWorker(): Plugin {
  *  - no `viewport-fit=cover`, so the WebView sits below the status bar (edge to edge comes with the polish pass).
  */
 function nativeApp(): Plugin {
-  let out = 'dist-native';
+  const out = 'dist-native';
   return {
     name: 'postique-native',
     apply: 'build',
-    configResolved(c) {
-      out = c.build.outDir;
+    transformIndexHtml(html) {
+      const out = html.replace(', viewport-fit=cover', '');
+      if (out === html) throw new Error('index.html no longer has ", viewport-fit=cover": update nativeApp() in vite.config.ts');
+      return out;
     },
-    transformIndexHtml: (html) => html.replace(', viewport-fit=cover', ''),
     closeBundle() {
       rmSync(join(out, 'sw.js'), { force: true });
       const from = join('node_modules', '@mediapipe', 'tasks-vision', 'wasm');
@@ -66,7 +68,8 @@ export default defineConfig(({ mode }) => {
     // https://<user>.github.io/<repo>/ on GitHub Pages.
     base: './',
     plugins: [react(), native ? nativeApp() : serviceWorker()],
-    define: { __APP_BUILD__: JSON.stringify(`${pkg.version}+${sha}`) },
+    resolve: { alias: native ? [] : [{ find: '@capacitor/core', replacement: fileURLToPath(new URL('./src/platform/capacitor-web.ts', import.meta.url)) }] },
+    define: { __APP_BUILD__: JSON.stringify(`${pkg.version}+${sha}`), __NATIVE_BUILD__: native },
     build: { outDir: native ? 'dist-native' : 'dist' },
     server: { port: 5173 },
   };
