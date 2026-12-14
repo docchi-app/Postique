@@ -11,7 +11,7 @@ export const ticketTpl: Template = {
   slots: 2,
   duration: 7,
   accents: ['#D7FF3D', '#FF8A3D', '#8FD3FF', '#FF6FB5'],
-  samples: ['friends-sunset-backs', 'sunset-tall'],
+  samples: ['friends-beach-backs', 'sunset-tall'],
   fields: [
     { key: 'dest', label: 'Place', labelHi: 'जगह', value: 'GOA' },
     { key: 'from', label: 'From', labelHi: 'कहाँ से', value: 'BOM' },

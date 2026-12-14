@@ -106,33 +106,33 @@
  },
  {
   "id": "biryani",
-  "photoPath": "photo-1728910156510-77488f19b152",
-  "page": "https://unsplash.com/photos/a-table-filled-with-lots-of-different-types-of-food-DUOpUlw4uLY",
-  "photographer": "Perspective Studio",
-  "handle": "@perspectievstudio",
-  "license": "Unsplash License",
-  "fetched": "2026-12-14",
-  "fallback": "food",
-  "focus": {
-   "x": 0.45,
-   "y": 0.5
-  },
-  "alt": "A hand with gold bangles tears naan to dip in a copper handi of kofta curry, surrounded by other copper bowls, naan and noodles."
- },
- {
-  "id": "maggi-hills",
-  "photoPath": "photo-1784550346608-11efc581d6d7",
-  "page": "https://unsplash.com/photos/steamed-momos-and-dipping-sauce-served-on-a-white-plate-uY1ijms9wMI",
-  "photographer": "Eugeniya Belova",
-  "handle": "@evgeeeenchik",
+  "photoPath": "photo-1752673508949-f4aeeaef75f0",
+  "page": "https://unsplash.com/photos/delicious-rice-dish-served-in-a-clay-bowl-tPI0nbTSMJY",
+  "photographer": "ANOOF C",
+  "handle": "@anoofc",
   "license": "Unsplash License",
   "fetched": "2026-12-14",
   "fallback": "food",
   "focus": {
    "x": 0.5,
-   "y": 0.55
+   "y": 0.5
   },
-  "alt": "A plate of momos around a small dipping-sauce bowl on a blue table, soft focus."
+  "alt": "Biryani of saffron rice with fried onions and herbs in a terracotta handi, with raita in a plastic cup beside it."
+ },
+ {
+  "id": "maggi-hills",
+  "photoPath": "photo-1692273212247-f5efb3fc9b87",
+  "page": "https://unsplash.com/photos/a-yellow-bowl-filled-with-food-on-top-of-a-wooden-table-778v4yb3G8s",
+  "photographer": "Kaushal Premlani",
+  "handle": "@premlani",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "food",
+  "focus": {
+   "x": 0.48,
+   "y": 0.7
+  },
+  "alt": "Steaming masala instant noodles topped with tomato and coriander on a yellow enamel plate, on a dark wooden table."
  },
  {
   "id": "coffee-view",
@@ -316,18 +316,18 @@
  },
  {
   "id": "dupatta-turned",
-  "photoPath": "photo-1762966160370-60f1c771081d",
-  "page": "https://unsplash.com/photos/l65nEDwiYI0",
-  "photographer": "George Pisarevsky",
-  "handle": "@impermanent",
+  "photoPath": "photo-1615743768916-43dae70e0fb0",
+  "page": "https://unsplash.com/photos/woman-in-black-shirt-standing-near-brown-wooden-wall-during-daytime-3pa_x4vXqp4",
+  "photographer": "Ravi Sharma",
+  "handle": "@ravinepz",
   "license": "Unsplash License",
   "fetched": "2026-12-14",
   "fallback": "portrait",
   "focus": {
-   "x": 0.5,
-   "y": 0.55
+   "x": 0.55,
+   "y": 0.62
   },
-  "alt": "A woman seen from behind with a hand in her hair looks toward a hazy India Gate in soft golden light."
+  "alt": "A woman with long auburn hair seen fully from behind, standing before a red sandstone wall in Delhi."
  },
  {
   "id": "silhouette-window",
@@ -601,33 +601,33 @@
  },
  {
   "id": "friends-dhaba",
-  "photoPath": "photo-1495474472287-4d71bcdd2085",
-  "page": "https://unsplash.com/photos/three-person-holding-beverage-cups-6VhPY27jdps",
-  "photographer": "Nathan Dumlao",
-  "handle": "@nate_dumlao",
+  "photoPath": "photo-1680413002471-965cca788f5b",
+  "page": "https://unsplash.com/photos/a-couple-of-people-that-are-holding-a-cup-2QiB2kwIIAU",
+  "photographer": "Harsh Kondekar",
+  "handle": "@harsh_jpeg",
   "license": "Unsplash License",
   "fetched": "2026-12-14",
   "fallback": "friends",
   "focus": {
-   "x": 0.5,
-   "y": 0.5
+   "x": 0.55,
+   "y": 0.55
   },
-  "alt": "Top-down view of three friends' hands each holding a coffee or drink around a small wooden cafe table."
+  "alt": "Two hands pass a small glass of milky chai in warm, blurry street light in Mumbai."
  },
  {
   "id": "hands-linked",
-  "photoPath": "photo-1593526613712-7b4b9a707330",
-  "page": "https://unsplash.com/photos/two-hands-with-linked-pinky-fingers-8oB43mw658c",
-  "photographer": "Womanizer Toys",
-  "handle": "@womanizer",
+  "photoPath": "photo-1649326609138-09de2b661544",
+  "page": "https://unsplash.com/photos/5uOCOURiRfk",
+  "photographer": "Lukas Kaufmann",
+  "handle": "@lukaskaufmann",
   "license": "Unsplash License",
   "fetched": "2026-12-14",
   "fallback": "friends",
   "focus": {
    "x": 0.5,
-   "y": 0.5
+   "y": 0.55
   },
-  "alt": "Two raised hands, one darker-skinned and one lighter, hooking little fingers in a pinky promise against a soft beige wall."
+  "alt": "Two adult fists meeting in a fist bump, in black and white against a soft light-grey background."
  },
  {
   "id": "bangles-hands",
@@ -661,18 +661,18 @@
  },
  {
   "id": "vintage-then",
-  "photoPath": "photo-1702281151914-39d06271dec4",
-  "page": "https://unsplash.com/photos/a-blurry-photo-of-a-person-walking-down-a-sidewalk-gJNZW3sA7cc",
-  "photographer": "Markus Spiske",
-  "handle": "@markusspiske",
+  "photoPath": "photo-1556591690-3ec6b532b996",
+  "page": "https://unsplash.com/photos/two-women-standing-on-seashore-ch5QGWmDBFA",
+  "photographer": "Caitlin Venerussi",
+  "handle": "@caity_ven",
   "license": "Unsplash License",
   "fetched": "2026-12-14",
   "fallback": "friends",
   "focus": {
-   "x": 0.85,
-   "y": 0.6
+   "x": 0.58,
+   "y": 0.5
   },
-  "alt": "A defocused underpass with green fluorescent strips and bokeh, a lone person walking away on the right, in a grainy analog film look."
+  "alt": "Two friends seen from behind, close together and wading in the sea, in a grainy, sun-faded film photograph."
  },
  {
   "id": "concert-crowd",
@@ -706,17 +706,77 @@
  },
  {
   "id": "bottle-outdoor",
-  "photoPath": "photo-1605539582747-ce302b9afca2",
-  "page": "https://unsplash.com/photos/person-holding-stainless-steel-vacuum-flask-MCRKtrpiI-k",
-  "photographer": "Bluewater Sweden",
-  "handle": "@bluewaterglobe",
+  "photoPath": "photo-1598410924570-6e37b6c54fe6",
+  "page": "https://unsplash.com/photos/0b_x7ptjrq8",
+  "photographer": "Brooks Rice",
+  "handle": "@brooksrice",
   "license": "Unsplash License",
   "fetched": "2026-12-14",
   "fallback": "product",
   "focus": {
+   "x": 0.4,
+   "y": 0.55
+  },
+  "alt": "A plain black insulated bottle with a loop cap stands on a sunlit rock beside a calm blue lake, forest blurred behind."
+ },
+ {
+  "id": "friends-beach-backs",
+  "photoPath": "photo-1746481594811-3bafdf269a22",
+  "page": "https://unsplash.com/photos/four-people-sit-on-the-beach-facing-the-sea-KkJKh8CntsQ",
+  "photographer": "Carl Tronders",
+  "handle": "@allvar",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.75
+  },
+  "alt": "Four friends sit in a row on the sand, seen from behind, looking out over wet sand flats towards the sea."
+ },
+ {
+  "id": "friends-citylights",
+  "photoPath": "photo-1770893876204-bdf6e1f61d9d",
+  "page": "https://unsplash.com/photos/five-people-sit-on-a-hilltop-overlooking-a-distant-city-AULkWeKzjWs",
+  "photographer": "Mohammad mahdi kazemi",
+  "handle": "@shotbymmk",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.54,
+   "y": 0.55
+  },
+  "alt": "Five friends sit on a hilltop at dusk, seen from behind as dark silhouettes, looking at a distant glowing city."
+ },
+ {
+  "id": "friends-roadtrip",
+  "photoPath": "photo-1720689526278-aafd1a9f28c8",
+  "page": "https://unsplash.com/photos/a-group-of-people-standing-on-top-of-a-car-pnYU-KbKfAE",
+  "photographer": "Fabio Traina",
+  "handle": "@fabiotraina",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.45,
+   "y": 0.5
+  },
+  "alt": "Four friends in silhouette on and beside a small hatchback with its boot open, above a sea of clouds at sunset in the mountains."
+ },
+ {
+  "id": "friends-two-now",
+  "photoPath": "photo-1505258867551-9a6e9dddb3ef",
+  "page": "https://unsplash.com/photos/two-women-sitting-on-cliff-looking-at-the-ocean-ysiOlHXJM38",
+  "photographer": "Joshua Sazon",
+  "handle": "@joshuasazon",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
    "x": 0.5,
    "y": 0.55
   },
-  "alt": "A hand with a ring holding a steel flask by its black loop in a sunlit autumn forest path, torso in dark trousers."
+  "alt": "Two women sit side by side on a rock, seen from behind, looking out at surf washing onto the shore."
  }
 ]

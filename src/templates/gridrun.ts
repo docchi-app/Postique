@@ -37,7 +37,7 @@ export const gridRunTpl: Template = {
   slots: 6,
   duration: 3.5,
   accents: ['#FF5A36', '#D7FF3D', '#2F45FF', '#F3E9DC'],
-  samples: ['goa-beach-wide', 'kulhad-chai', 'mithai', 'himachal-road', 'sunset-silhouette', 'friends-dhaba'],
+  samples: ['goa-beach-wide', 'kulhad-chai', 'mithai', 'himachal-road', 'sunset-silhouette', 'friends-beach-backs'],
   layouts: LAYOUTS,
   gridOptions: { spacing: true, corners: true, bg: true },
   gridDefault: { spacing: 'thin', corners: 'round', bg: 'paper' },

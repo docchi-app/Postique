@@ -14,8 +14,8 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; nothing else is
 | `chaat.f3d2e7` (thumb/, full/) | https://unsplash.com/photos/_JvzS0ZX17Q | Zoshua Colah (@zoshuacolah) | Unsplash License | 2026-12-14 |
 | `mithai.254583` (thumb/, full/) | https://unsplash.com/photos/K6ZduGK1WPo | Zoshua Colah (@zoshuacolah) | Unsplash License | 2026-12-14 |
 | `dosa-breakfast.8ab676` (thumb/, full/) | https://unsplash.com/photos/dosa-with-masala-and-chutney-breakfast-5oF7d_hPJG4 | Paul (@paul19977) | Unsplash License | 2026-12-14 |
-| `biryani.bcfd8a` (thumb/, full/) | https://unsplash.com/photos/a-table-filled-with-lots-of-different-types-of-food-DUOpUlw4uLY | Perspective Studio (@perspectievstudio) | Unsplash License | 2026-12-14 |
-| `maggi-hills.e3adb3` (thumb/, full/) | https://unsplash.com/photos/steamed-momos-and-dipping-sauce-served-on-a-white-plate-uY1ijms9wMI | Eugeniya Belova (@evgeeeenchik) | Unsplash License | 2026-12-14 |
+| `biryani.66f779` (thumb/, full/) | https://unsplash.com/photos/delicious-rice-dish-served-in-a-clay-bowl-tPI0nbTSMJY | ANOOF C (@anoofc) | Unsplash License | 2026-12-14 |
+| `maggi-hills.974d0b` (thumb/, full/) | https://unsplash.com/photos/a-yellow-bowl-filled-with-food-on-top-of-a-wooden-table-778v4yb3G8s | Kaushal Premlani (@premlani) | Unsplash License | 2026-12-14 |
 | `coffee-view.74e974` (thumb/, full/) | https://unsplash.com/photos/a-cup-sitting-on-a-window-sill-in-front-of-a-window-QscGYfYmjKg | Maheima Kapur (@maheima_kapur) | Unsplash License | 2026-12-14 |
 | `flowers-window.c759f7` (thumb/, full/) | https://unsplash.com/photos/marigold-and-jasmine-flower-garlands-EEeGY0XgNSw | Sangram Rakate (@najaratonajaria) | Unsplash License | 2026-12-14 |
 | `popcorn-movie.5aa58f` (thumb/, full/) | https://unsplash.com/photos/g21ELpRV_es | barak ziv (@bzwork) | Unsplash License | 2026-12-14 |
@@ -28,7 +28,7 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; nothing else is
 | `monsoon-rain.7db5cd` (thumb/, full/) | https://unsplash.com/photos/ch-gw66rdAg | Sehajpal Singh (@fujix_pal) | Unsplash License | 2026-12-14 |
 | `rajasthan-wall.613125` (thumb/, full/) | https://unsplash.com/photos/a-blue-door-with-a-window-Lw6Q0ip7-rM | Rahul Chakraborty (@hckmstrrahul) | Unsplash License | 2026-12-14 |
 | `jaipur-gate.60a57b` (thumb/, full/) | https://unsplash.com/photos/a-long-arched-corridor-with-light-and-shadows-_yj-jov2Z1s | R B (@raghavb) | Unsplash License | 2026-12-14 |
-| `dupatta-turned.50fdc7` (thumb/, full/) | https://unsplash.com/photos/l65nEDwiYI0 | George Pisarevsky (@impermanent) | Unsplash License | 2026-12-14 |
+| `dupatta-turned.3c1b69` (thumb/, full/) | https://unsplash.com/photos/woman-in-black-shirt-standing-near-brown-wooden-wall-during-daytime-3pa_x4vXqp4 | Ravi Sharma (@ravinepz) | Unsplash License | 2026-12-14 |
 | `silhouette-window.94aaad` (thumb/, full/) | https://unsplash.com/photos/a-silhouette-of-a-person-looking-out-of-a-window-od-2xks9Alc | sean Kong (@seankkkkkkkkkkkkkk) | Unsplash License | 2026-12-14 |
 | `goa-beach-wide.04084e` (thumb/, full/) | https://unsplash.com/photos/palm-trees-near-seashore-WSe6NAwwESA | Kotagauni Srinivas (@kotagauni_srinivas) | Unsplash License | 2026-12-14 |
 | `gokarna-coast.87154a` (thumb/, full/) | https://unsplash.com/photos/grass-covered-mountain-island-during-day-9L7Trfh_H0E | Darshan Gajara (@weirdowizard) | Unsplash License | 2026-12-14 |
@@ -47,11 +47,15 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; nothing else is
 | `diya-diwali.cadfa5` (thumb/, full/) | https://unsplash.com/photos/row-of-lit-diyas-in-the-dark-xpbtYpwKaUo | Rohit Dey (@rohit16dey) | Unsplash License | 2026-12-14 |
 | `holi-colour.e0d336` (thumb/, full/) | https://unsplash.com/photos/closeup-photo-of-person-holding-color-soils-dyPFnxxUhYk | Debashis RC Biswas (@rcsalbum) | Unsplash License | 2026-12-14 |
 | `friends-sunset-backs.8089bf` (thumb/, full/) | https://unsplash.com/photos/four-person-hands-wrap-around-shoulders-while-looking-at-sunset-PGnqT0rXWLs | Helena Lopes (@helenalopesph) | Unsplash License | 2026-12-14 |
-| `friends-dhaba.9577fa` (thumb/, full/) | https://unsplash.com/photos/three-person-holding-beverage-cups-6VhPY27jdps | Nathan Dumlao (@nate_dumlao) | Unsplash License | 2026-12-14 |
-| `hands-linked.a75d6c` (thumb/, full/) | https://unsplash.com/photos/two-hands-with-linked-pinky-fingers-8oB43mw658c | Womanizer Toys (@womanizer) | Unsplash License | 2026-12-14 |
+| `friends-dhaba.ad410b` (thumb/, full/) | https://unsplash.com/photos/a-couple-of-people-that-are-holding-a-cup-2QiB2kwIIAU | Harsh Kondekar (@harsh_jpeg) | Unsplash License | 2026-12-14 |
+| `hands-linked.918a69` (thumb/, full/) | https://unsplash.com/photos/5uOCOURiRfk | Lukas Kaufmann (@lukaskaufmann) | Unsplash License | 2026-12-14 |
 | `bangles-hands.15f17f` (thumb/, full/) | https://unsplash.com/photos/couple-holding-hands-with-henna-and-marigold-flowers-N1KLW-J5IsY | Rejaul Karim (@rejaul_creativedesign) | Unsplash License | 2026-12-14 |
 | `road-trip-feet.b8fd4e` (thumb/, full/) | https://unsplash.com/photos/persons-leg-resting-on-vehicle-window-Dt86cdOH-x4 | anja. (@anja_r) | Unsplash License | 2026-12-14 |
-| `vintage-then.45cbe9` (thumb/, full/) | https://unsplash.com/photos/a-blurry-photo-of-a-person-walking-down-a-sidewalk-gJNZW3sA7cc | Markus Spiske (@markusspiske) | Unsplash License | 2026-12-14 |
+| `vintage-then.46756c` (thumb/, full/) | https://unsplash.com/photos/two-women-standing-on-seashore-ch5QGWmDBFA | Caitlin Venerussi (@caity_ven) | Unsplash License | 2026-12-14 |
 | `concert-crowd.0cd521` (thumb/, full/) | https://unsplash.com/photos/concert-crowd-with-hands-raised-under-stage-lights-oqT3wEEu3ds | Joshua Hoehne (@joshua_hoehne) | Unsplash License | 2026-12-14 |
 | `bottle-steel.580ea3` (thumb/, full/) | https://unsplash.com/photos/silver-vacuum-flask-on-brown-dried-grass-l4VPAybei94 | Jeffrey Brandjes (@jeffreyfotografie) | Unsplash License | 2026-12-14 |
-| `bottle-outdoor.be3749` (thumb/, full/) | https://unsplash.com/photos/person-holding-stainless-steel-vacuum-flask-MCRKtrpiI-k | Bluewater Sweden (@bluewaterglobe) | Unsplash License | 2026-12-14 |
+| `bottle-outdoor.e2bb6b` (thumb/, full/) | https://unsplash.com/photos/0b_x7ptjrq8 | Brooks Rice (@brooksrice) | Unsplash License | 2026-12-14 |
+| `friends-beach-backs.de310a` (thumb/, full/) | https://unsplash.com/photos/four-people-sit-on-the-beach-facing-the-sea-KkJKh8CntsQ | Carl Tronders (@allvar) | Unsplash License | 2026-12-14 |
+| `friends-citylights.e528e7` (thumb/, full/) | https://unsplash.com/photos/five-people-sit-on-a-hilltop-overlooking-a-distant-city-AULkWeKzjWs | Mohammad mahdi kazemi (@shotbymmk) | Unsplash License | 2026-12-14 |
+| `friends-roadtrip.96aac9` (thumb/, full/) | https://unsplash.com/photos/a-group-of-people-standing-on-top-of-a-car-pnYU-KbKfAE | Fabio Traina (@fabiotraina) | Unsplash License | 2026-12-14 |
+| `friends-two-now.4f704b` (thumb/, full/) | https://unsplash.com/photos/two-women-sitting-on-cliff-looking-at-the-ocean-ysiOlHXJM38 | Joshua Sazon (@joshuasazon) | Unsplash License | 2026-12-14 |
