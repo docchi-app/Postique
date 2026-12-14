@@ -120,9 +120,34 @@ effect and animation in design units, so they scale to every export size.
   just under the line (2.1×) and is left alone until it is also soft or blocky.
 - **Safe zones (stories).** A small **Safe zones** button under a story preview shows translucent bands where the
   apps put their own buttons: top 14% and bottom 20% for **Story**, top 12% and bottom 22% plus a right-edge strip
-  for **Reels** (and Shorts), top 12% and bottom 16% for **Status**. Plain shapes and labels, no logos. Any text drawn
-  with `paintText` that falls in a band gets a faint outline and a hint line. It is a preview only: nothing is
-  saved in the file. Most current templates put a headline in the top band; the check is there to tell you.
+  for **Reels** (and Shorts), top 12% and bottom 16% for **Status**. Plain shapes and labels, no logos. Any text the
+  person can edit, and any headline, that falls in a band gets a faint outline and a hint line. It is a preview only:
+  nothing is saved in the file.
+  - **Every story template keeps its text clear of the Story and Status bands** (the Status bands lie inside the
+    Story ones). Text sits between `SAFE_TOP` and `SAFE_BOTTOM` (`src/engine/types.ts`: 96 and 504 of 640); photos,
+    backgrounds, textures, frames and shapes still run full-bleed under the bands. Small fixed labels that are not
+    text the person types (a film's "ISO 400 · 36 EXP" edge print, the REC and timecode corners of Glitch, the
+    "LISTENING NOW" line, the Cover barcode and "THE ISSUE", the "MEMORIES" stamp, Moodboard's colour codes and
+    "saving this feeling", Year recap's "THANK YOU / → NEXT" and progress line, Flash cut's "05 / 05" counter) may
+    still sit in a band.
+  - **Reels is best effort.** Its bottom band (22%) is just clear of most text; the right-hand strip (the like and
+    share column, x > 302 between y 243 and 499) is not kept clear.
+  - **How templates do it.** Titles are anchored by the box their text really takes (`reachUp` and `reachDown` in
+    `src/engine/text.ts`: Hindi stands taller than Latin), not by a baseline, so English and Hindi both clear the band.
+    A line that would not fit between the bands is made smaller (`fitFont`) or cut with an ellipsis; a type style
+    that scales its fonts is allowed for by reading the size the canvas really uses (`fontPx`).
+  - **How the check works.** `lintText` in `src/engine/safezones.ts` is a dry run of the template at the moment stills
+    are taken: pictures are skipped and every piece of text writes down its box. That is `paintText` and `paintUnits`
+    (headlines), `spaced` (letter-spaced lines) and plain `fillText`, which also catches `textBlock`, captions and
+    small labels (`src/engine/textlog.ts`). Text that is part of a field's value counts as editable, however the
+    template cut it up (upper-cased, wrapped, cut with an ellipsis, split at "/").
+- **Safe-zone test.** `qa/` holds a small test that needs Playwright with Chromium (it is not a dependency of the app):
+  `npm run dev`, then `node qa/safezones.mjs`. It draws every story template, in every layout, with the default text,
+  a long English line and a long Hindi line in every field, in all nine type styles, at 3.2 s, half way and at the end
+  of the video, and fails if any editable text sits in a Story or Status band. `LIST=1` also prints the Reels hits and
+  the fixed labels that remain. `qa/shots.mjs` saves PNGs (with the bands drawn, if asked), `qa/same.mjs` compares two
+  builds pixel by pixel (carousels, grids and puzzles must not change), and `qa/exports.mjs` makes the 4K image and
+  the MP4 through the app's own export code.
 - **Whole strip** now shrinks to a low box once the strip has settled, so a phone keeps its screen space; it grows
   back before the strip moves, so nothing resizes during the glide.
 
@@ -261,7 +286,8 @@ and the other apps directly.
 | `src/engine/quality.ts` | Sharpness, JPEG block score (measured in a worker) and the "may look soft" thresholds. |
 | `src/engine/probe.ts`, `softphotos.ts` | A dry run of a template that learns how much each photo is enlarged in its spot. |
 | `src/engine/marks.ts` | The amber dots on the preview. Never saved. |
-| `src/engine/safezones.ts`, `textlog.ts` | Safe-zone bands per app, and the text check. Preview only. |
+| `src/engine/safezones.ts`, `textlog.ts` | Safe-zone bands per app, and the text check (every `paintText`, `spaced` and `fillText`). Preview only. |
+| `qa/` | The safe-zone test, a PNG maker, a pixel diff between two builds and an export check. Playwright scripts, not part of the app. |
 | `src/engine/scenes.ts` | The sample pictures, drawn in code. |
 | `src/engine/export.ts` | Image and video export, the carousel swipe video, sharing and download. |
 | `src/ui/` | Home, Editor and the Save sheet. `motion.ts` holds the transition helpers. |

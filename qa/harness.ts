@@ -6,11 +6,12 @@
 import { TEMPLATES } from '../src/templates';
 import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { fontsReady } from '../src/engine/fonts';
-import { scene } from '../src/engine/scenes';
+import { clearSceneCache, scene } from '../src/engine/scenes';
 import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
-import { isStory, lintText, bandsOf, type SafePreset } from '../src/engine/safezones';
+import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
 import { designSize, type Img, type SceneName, type Template } from '../src/engine/types';
+import { exportImages, exportVideo, videoFormat } from '../src/engine/export';
 
 export const LONG_EN = 'Sunday chai with the whole gang at the beach cafe';
 export const LONG_HI = 'दोस्तों के साथ श्रद्धा और क्षमा वाली रविवार की चाय, समुद्र किनारे';
@@ -78,6 +79,10 @@ const qa = {
     await fontsReady();
     await document.fonts.ready;
   },
+  /** Redraws the sample pictures (their lettering uses web fonts, so they must not be cached from before the fonts came in). */
+  resetScenes() {
+    clearSceneCache();
+  },
   async pack(id: PackId) {
     return ensurePack(id);
   },
@@ -90,14 +95,15 @@ const qa = {
     c.getContext('2d')!.drawImage(bmp, 0, 0);
     real.set(key, { el: c, w: c.width, h: c.height });
   },
-  /** Every story template with its layouts and fields. */
-  list() {
-    return TEMPLATES.filter((t) => isStory({ template: t })).map((t) => ({
+  /** Every story template (or every template with `all`) with its layouts and fields. */
+  list(all = false) {
+    return TEMPLATES.filter((t) => all || isStory({ template: t })).map((t) => ({
       id: t.id,
       duration: t.duration,
       layouts: t.layouts?.map((l) => l.id) ?? [],
       fields: t.fields.map((f) => ({ key: f.key, value: f.value })),
       accents: t.accents.length,
+      story: isStory({ template: t }),
     }));
   },
   /** Draws a story at time `t` and returns a PNG data URL; `overlay` adds the bands and the text boxes in them. */
@@ -131,6 +137,55 @@ const qa = {
   /** The text that sits in a band of the preset at time `t`. `fixed` adds small fixed labels. `min` is the share of a box that must lie in a band. */
   lint(a: Args & { preset: SafePreset; t?: number; fixed?: boolean; min?: number }) {
     return lintText(inputOf(a), a.preset, { at: a.t ?? STILL_TIME, fixed: a.fixed, min: a.min });
+  },
+  /** What the Save sheet would make as an image: size in pixels, bytes and dimensions. */
+  async exportImage(a: Args) {
+    const [out] = await exportImages(inputOf({ ...a, real: a.real }));
+    const bmp = await createImageBitmap(out.blob);
+    return { name: out.name, bytes: out.blob.size, w: bmp.width, h: bmp.height, type: out.type };
+  },
+  /** The video the Save sheet would make (takes as long as the video). */
+  async exportVideo(a: Args & { keep?: boolean }) {
+    const fmt = videoFormat();
+    if (!fmt) return { error: 'no video format' };
+    const out = await exportVideo(inputOf(a), () => {});
+    let b64: string | undefined;
+    if (a.keep) {
+      const bytes = new Uint8Array(await out.blob.arrayBuffer());
+      let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      b64 = btoa(s);
+    }
+    return { name: out.name, bytes: out.blob.size, type: out.type, fmt: fmt.mime, b64 };
+  },
+  videoFormat() {
+    return videoFormat();
+  },
+  /** Every piece of text of a story at time `t`, editable or not, with its box in design units. */
+  boxes(a: Args & { t?: number }) {
+    return textBoxes(inputOf(a), a.t ?? STILL_TIME);
+  },
+  /** Milliseconds per frame (median of 5 runs of `n` frames over the whole video) at the preview size, for a performance check. */
+  bench(a: Args & { n?: number }) {
+    const input = inputOf(a);
+    const layout = layoutOf(input.template, input.grid?.layout);
+    const { w, h } = designSize(input.template, layout);
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w * 1.5);
+    cv.height = Math.round(h * 1.5);
+    const n = a.n ?? 60;
+    const runs: number[] = [];
+    for (let r = 0; r < 5; r++) {
+      const t0 = performance.now();
+      for (let i = 0; i < n; i++) {
+        renderFrame(cv, input, (i / n) * input.template.duration);
+        // Reading a pixel back makes the browser finish the drawing, so the time is the real cost of a frame.
+        cv.getContext('2d')!.getImageData(0, 0, 1, 1);
+      }
+      runs.push((performance.now() - t0) / n);
+    }
+    runs.sort((x, y) => x - y);
+    return runs[2];
   },
   /** Cells of a layout, for checking that photos stay generous. */
   cells(a: Args) {

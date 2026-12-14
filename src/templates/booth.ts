@@ -32,7 +32,7 @@ export const boothTpl: Template = {
     // The strip, with four shots taken one after another
     ctx.save();
     // The date at the strip's foot stays above the app's reply bar, so the strip sits a little higher.
-    ctx.translate(234, 262);
+    ctx.translate(234, 256);
     ctx.rotate(0.05);
     ctx.scale(0.86, 0.86);
     ctx.shadowColor = 'rgba(0,0,0,0.25)';

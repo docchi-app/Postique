@@ -50,7 +50,7 @@ export const dayInLifeTpl: Template = {
 
     // The timeline draws itself down the page. The last moment ends above the app's reply bar.
     const top = 162;
-    const step = 75;
+    const step = 73;
     const lp = prog(t, 0.3, 3.2, (x) => x);
     ctx.fillStyle = 'rgba(26,26,26,0.15)';
     ctx.fillRect(39, top, 2, step * 4 + 10);

@@ -124,7 +124,7 @@ export const ticketTpl: Template = {
     ];
     rows.forEach(([k, v], i) => {
       const cx = x0 + 18 + (i % 2) * 150;
-      const cy = tear + 32 + Math.floor(i / 2) * 50;
+      const cy = tear + 32 + Math.floor(i / 2) * 46;
       const rp = prog(t, 1 + i * 0.12, 0.5);
       ctx.globalAlpha = rp;
       ctx.fillStyle = 'rgba(0,0,0,0.5)';

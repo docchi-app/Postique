@@ -28,7 +28,7 @@ export const splitTpl: Template = {
     ctx.rect(0, 0, 360, 316);
     ctx.clip();
     // A little more headroom than before: the top label now sits lower, under the app's top buttons.
-    cover(ctx, photos[0], -(1 - p1) * 360, 0, 360, 316, 1.1 + 0.03 * Math.sin(t * 0.7), 0.22);
+    cover(ctx, photos[0], -(1 - p1) * 360, 0, 360, 316, 1.1 + 0.03 * Math.sin(t * 0.7), 0.05);
     ctx.restore();
     ctx.save();
     ctx.beginPath();
