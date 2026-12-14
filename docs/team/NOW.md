@@ -1,5 +1,5 @@
 # NOW (live handover; rewrite on every state change)
-Lead: session_01DKV8riwaQ8F1ftsY3r66w8 (lead #1, since 2026-12-12) · Context ≈ 250K at last check: ROTATION DUE (owner told 14:49Z)
+Lead: session_01DKV8rg8Y8HYnRCZycSHkqx (lead #2, since 2026-12-14 ~15:00Z; lead #1 was session_01DKV8riwaQ8F1ftsY3r66w8)
 App main: 255b678 (live, Pages green)
 
 ## Active
@@ -8,8 +8,7 @@ App main: 255b678 (live, Pages green)
   Next: on Review DA OK → (fix round if needed) → send owner the APK link (Actions run → Artifacts → postique-debug-apk; needs GitHub login; unzip, install, allow unknown sources) + checklist (features/capacitor-app.md "Owner test checklist"; version label is on Home only, tap 5×) → owner pastes panel report from cheapest phone → go/no-go → P1 (WebCodecs) spec. Merge P0 to main only after Review DA OK (web must stay unchanged).
 
 ## Live children
-- session_01DKV8rg32ExJWnUrdegBGQ9 builder capacitor P0 (doing fix round, told a new lead may take over), branch feat/cap-p0
-It reports to the old lead id: new lead must send each "Your lead is now <new id>; report there".
+- session_01DKV8rg32ExJWnUrdegBGQ9 builder capacitor P0 (fix round pushed d7ce6bb, waiting on CI), branch feat/cap-p0. Re-pointed to lead #2.
 
 ## Waiting on owner
 - Delete merged branches on GitHub (B-001; sessions get 403).
