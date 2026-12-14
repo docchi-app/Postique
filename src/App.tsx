@@ -3,7 +3,7 @@ import { fontsReady } from './engine/fonts';
 import type { Template } from './engine/types';
 import { STRINGS, type Lang } from './i18n';
 import { loadSample } from './engine/samples';
-import { Editor, newDraft, sampleTiers, type Draft } from './ui/Editor';
+import { Editor, keepSamples, newDraft, sampleTiers, type Draft } from './ui/Editor';
 import { ExportSheet } from './ui/ExportSheet';
 import { Home } from './ui/Home';
 import { haptic, transition } from './ui/motion';
@@ -61,19 +61,23 @@ export function App() {
   const open = async (t: Template) => {
     if (opening.current) return;
     opening.current = true;
-    haptic();
-    homeScroll.current = window.scrollY;
-    const d = newDraft(t);
-    // The sample photos the editor will show are loaded (and decoded) before the screen transition starts, so nothing
-    // arrives and redraws while the intro plays. Capped, so a slow network never holds the open back for long.
-    const tiers = sampleTiers(d);
-    await Promise.race([Promise.all(t.samples.map((id, i) => loadSample(id, tiers[i], true))), new Promise((r) => setTimeout(r, 450))]);
-    history.pushState({ editor: t.id }, '');
-    opening.current = false;
-    transition(() => {
-      setDraft(d);
-      window.scrollTo(0, 0);
-    });
+    try {
+      haptic();
+      keepSamples();
+      homeScroll.current = window.scrollY;
+      const d = newDraft(t);
+      // The sample photos the editor will show are loaded (and decoded) before the screen transition starts, so nothing
+      // arrives and redraws while the intro plays. Capped, so a slow network never holds the open back for long.
+      const tiers = sampleTiers(d);
+      await Promise.race([Promise.all(t.samples.map((id, i) => loadSample(id, tiers[i], true))), new Promise((r) => setTimeout(r, 450))]);
+      history.pushState({ editor: t.id }, '');
+      transition(() => {
+        setDraft(d);
+        window.scrollTo(0, 0);
+      });
+    } finally {
+      opening.current = false;
+    }
   };
 
   if (!draft) return <Home s={s} lang={lang} setLang={setLang} onPick={open} />;

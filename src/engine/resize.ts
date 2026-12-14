@@ -115,6 +115,7 @@ export function fitted(img: Img, need: number): Img {
 
 /** Forgets the shrunk copies of a picture (when it is replaced or saved). */
 export function forget(img: Img) {
+  wanted.delete(img);
   const m = sized.get(img.el as unknown as object);
   if (!m) return;
   for (const v of m.values()) if (v.el instanceof HTMLCanvasElement) v.el.width = 0;

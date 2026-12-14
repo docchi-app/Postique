@@ -50,6 +50,8 @@ export function newDraft(tpl: Template): Draft {
 }
 
 let releaseTimer = 0;
+/** A template is about to open: the previous editor's delayed release of full-size samples must not hit its preloaded photos. */
+export const keepSamples = () => clearTimeout(releaseTimer);
 
 /** Which size to load each sample photo at: a dry run of the template tells which spots are big enough for the full picture. */
 export function sampleTiers(d: Draft): Tier[] {

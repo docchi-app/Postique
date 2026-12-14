@@ -50,6 +50,8 @@ function get(): Worker | null {
 function source(w: Worker, img: Img): Promise<number> {
   let p = ids.get(img);
   if (!p) {
+    // Used again after being dropped (strength went to 0 and came back): it is wanted once more.
+    dropped.delete(img);
     p = createImageBitmap(img.el as ImageBitmapSource).then((bmp) => {
       const id = nextId++;
       w.postMessage({ t: 'src', id, bmp }, [bmp]);
@@ -57,6 +59,10 @@ function source(w: Worker, img: Img): Promise<number> {
       if (dropped.has(img)) w.postMessage({ t: 'drop', id });
       else sent.set(img, id);
       return id;
+    });
+    // A failed copy is not remembered, so the next request tries again.
+    p.catch(() => {
+      if (ids.get(img) === p) ids.delete(img);
     });
     ids.set(img, p);
   }
