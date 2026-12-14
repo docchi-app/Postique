@@ -15,6 +15,7 @@ App main: e83d093 (live, Pages green; Capacitor P0 merged)
 ## Live children
 - session_01DKV8ripJqdPrjE3WC2etFk builder P1a smooth preview, branch feat/smooth-preview
 - session_01DKV8rk8NZNTbPfjeTqeWJE builder P1b WebCodecs export, branch feat/webcodecs-export
+- session_01DKV8riK8uE6UVa9spsvKoT builder Android back (T1), branch fix/android-back (owner 15:3xZ: back closes the app)
   Lead check-in trigger every 15 min (send_later chain).
 
 ## Waiting on owner
