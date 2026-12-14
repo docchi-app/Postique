@@ -26,6 +26,7 @@ AC5 One small mechanism (e.g. a LIFO stack of close handlers in src/platform/bac
 AC6 qa: build clean; a Playwright test (qa/back.mjs) drives the web: open template → open Save sheet → back closes sheet → back to Home
     with scroll restored → (native path simulated by calling the handler) Home → minimize called. Emulator smoke in android.yml: add one
     `adb shell input keyevent KEYCODE_BACK` step from the editor and assert the app is still in the foreground on Home (if feasible in < 1 h; else report).
+AC8 Discard prompt per Q1; qa/back.mjs covers: edited → back → dialog → Keep editing stays; → Discard goes Home; unedited → no dialog.
 AC7 qa/exports and qa/safezones still pass; CI green; APK link in report.
 
 ## Files owned
@@ -36,7 +37,10 @@ Parallel builders: feat/smooth-preview (Editor.tsx open choreography, LiveCanvas
 (export.ts, ExportSheet progress). Keep your edits in their files minimal; rebase on main before reporting.
 
 ## Defaults for open questions (proceed; flag in report)
-Q1 Leaving an edited editor via back → no "discard?" prompt (today's web behaviour); flag it for the owner.
+Q1 OWNER DECIDED (2026-12-14): ask before discarding. Leaving an edited editor (back button, browser back, or the editor's own back/X)
+    shows an in-app styled dialog (not window.confirm): "Discard your changes?" with Keep editing (default) / Discard. Hindi strings too.
+    "Edited" = any change since the template opened or since the last successful save; nothing changed → leave with no prompt.
+    Back while the dialog is open = Keep editing. On web, a cancelled browser back re-pushes the history entry so state stays consistent.
 Q2 Home back → minimizeApp (not exit, not "press again to exit").
 
 ## QA steps / Check-ins

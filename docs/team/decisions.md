@@ -21,3 +21,4 @@ D-019 2026-12-14 Video export moves to WebCodecs + muxer in WebView; no native e
 D-020 2026-12-14 Sample photos may come from any country; meaning > Indian setting when no licence-clean Indian photo exists (maggi, dhaba). (→ sample-swaps)
 D-021 2026-12-14 P1 "Smooth" order: P1a smooth preview (jank meter, filter bitmap, fitted ladder prefetch, cloud harness) + P1b WebCodecs export in parallel; P1c native feel after. Owner: smoothness is a must, aesthetics high. (→ smooth-preview, webcodecs-export)
 D-022 2026-12-14 WebCodecs export only on Chromium/Android WebView and Safari ≥26; Firefox keeps MediaRecorder until its H.264 bug is fixed. (→ webcodecs-export)
+D-023 2026-12-14 Leaving an edited editor asks "Discard your changes?" (in-app dialog, owner). Back order: overlay → editor → Home → minimize. (→ android-back)
