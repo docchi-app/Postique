@@ -13,7 +13,7 @@ App main: 03d6988 (live, Pages green; P1b WebCodecs export merged)
   Owner asked (15:2xZ): cheap phone? cap preview DPR 2 / 60 fps if meter shows it helps? (both default via flags, decided from owner's A/B report). → go/no-go → P1 (WebCodecs) spec + Plan DA.
 
 ## Live children
-- session_01DKV8ripJqdPrjE3WC2etFk builder P1a smooth preview, branch feat/smooth-preview
+- session_01DKV8ripJqdPrjE3WC2etFk builder P1a smooth preview, branch feat/smooth-preview: DONE @934eca3 (CI green 49327374716); open stall 660→363 ms, filter drag 830→133 ms/frame (4× CPU headless); Review DA session_01DKV8riF36WxHHWmnLrA5EW running
 - session_01DKV8riK8uE6UVa9spsvKoT builder Android back (T1), branch fix/android-back (owner 15:3xZ: back closes the app)
   Lead check-in trigger every 15 min (send_later chain).
 
