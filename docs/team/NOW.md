@@ -8,10 +8,11 @@ App main: e83d093 (live, Pages green; Capacitor P0 merged)
   Open decision: nosimd mediapipe wasm not bundled (+9.4 MB); no-SIMD WebViews show "failed" and fall back to busiest-part crop. Decide after the owner's panel report.
   Flags for P1/P2: Google Fonts loaded at runtime; toast English only; edge-to-edge off; default app icon; MediaRecorder in WebView untested on a real phone.
   Result 1 (owner flagship SM-S928B): editor 120 fps, image 1.8 s, video 4.7 s but 34/146 frames late while recording (see features/capacitor-app.md "P0 device results").
-  Next: low-end phone report (asked owner) + whether saved video looked choppy → go/no-go → P1 (WebCodecs) spec + Plan DA.
+  Owner 15:18Z: saved video IS jerky; template preview also looks jerky on open/play (despite rAF 120); app overall not smooth. Smoothness is a must for P1; aesthetics high priority.
+  Next: P1 "Smooth" (A preview jank diagnose+fix, B WebCodecs export, C native feel/look) → Plan DA running → spec → builder. Low-end phone report still welcome. → go/no-go → P1 (WebCodecs) spec + Plan DA.
 
 ## Live children
-- none (P0 builder archived after merge)
+- session_01DKV8riGVAApcXYpiVvCqqn Plan DA for P1 Smooth (started 15:19Z, reports to lead #2)
 
 ## Waiting on owner
 - Delete merged branches on GitHub (B-001; sessions get 403).
