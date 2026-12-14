@@ -27,7 +27,8 @@ adb logcat -d > "$OUT/logcat.txt"
 status=0
 if [ "$ready" != 1 ]; then echo "FAIL: Home did not render (no '[postique] home ready' in logcat)"; status=1; fi
 if ! adb shell pidof "$PKG" >/dev/null; then echo "FAIL: app process is not running"; status=1; fi
-if grep -E 'FATAL EXCEPTION|ANR in '"$PKG" "$OUT/logcat.txt"; then echo "FAIL: crash or ANR in logcat"; status=1; fi
+# Only this app's crashes count (other system apps on the emulator image may crash too).
+if grep -A3 'FATAL EXCEPTION' "$OUT/logcat.txt" | grep "Process: $PKG" || grep "ANR in $PKG" "$OUT/logcat.txt"; then echo "FAIL: crash or ANR in logcat"; status=1; fi
 # Not a failure (the emulator has no sound, fonts may be slow), but worth reading.
 grep -E 'Capacitor/Console.*(Error|Uncaught)' "$OUT/logcat.txt" | head -20
 

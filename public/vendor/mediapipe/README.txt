@@ -7,7 +7,4 @@ needs it, the browser has no built-in FaceDetector, and the connection is fast a
 - face-worker.js  Postique's own loader (runs the detector in a Web Worker).
 - The wasm runtime (9.5 MB raw, about 2.0 MB brotli on the wire plus a 43 KB loader) is fetched from jsDelivr, pinned to 0.10.21:
   https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm/
-  The app build (npm run build:native) copies the SIMD runtime from the @mediapipe/tasks-vision dev dependency (pinned to exactly 0.10.21, which must match vision_bundle.js and VERSION in face-worker.js) into
-  vendor/mediapipe/wasm instead, and face-worker.js uses it when started with ?wasm=local, so the app makes no network call.
-  Phones whose WebView has no WebAssembly SIMD fall back to the busiest-part crop (the no-SIMD runtime is left out to save 9 MB).
 - LICENSE.txt  Apache License 2.0 (MediaPipe).

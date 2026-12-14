@@ -34,7 +34,7 @@ function serviceWorker(): Plugin {
 }
 
 /**
- * The Android/iOS app build (`vite build --mode native`, output in dist-native/). Everything the app needs is inside it:
+ * The Android/iOS app build (`vite build --mode native`, output in dist-native/). Bundled in it (fonts still come from Google Fonts for now):
  *  - no service worker (the files are already on the phone);
  *  - the face finder's wasm runtime copied from node_modules (the website fetches it from jsDelivr);
  *  - no `viewport-fit=cover`, so the WebView sits below the status bar (edge to edge comes with the polish pass).

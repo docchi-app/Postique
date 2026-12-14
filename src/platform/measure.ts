@@ -3,6 +3,8 @@
  * cheap and in memory; nothing leaves the phone. The panel (MeasurePanel.tsx) shows it and copies a text report.
  */
 
+import { isNative } from './index';
+
 type Kind = 'image' | 'video';
 type Take = { kind: Kind; ms: number; what: string };
 type Mem = { usedJSHeapSize: number; jsHeapSizeLimit: number };
@@ -47,6 +49,7 @@ export function startSampling() {
 
 /** Frames count only while the editor is the screen and no export runs; the frame loop runs only then. */
 export function setScreen(s: 'editor' | 'other') {
+  if (!isNative) return; // the website has no panel to show it
   if (s === 'editor' && !raf) {
     last = 0;
     raf = requestAnimationFrame(tick);
@@ -118,7 +121,7 @@ export async function report(): Promise<string> {
     new Date().toISOString(),
     await device(),
     `Start: first paint ${fcp || '?'} ms · Home on screen ${homeReadyMs || '?'} ms after page load`,
-    `Editor fps: ${f.fps ? `${f.fps.toFixed(0)} median, ${f.slowFps!.toFixed(0)} slowest 10%` : 'no sample (open a template and let it play)'} · ${f.frames} frames`,
+    `Editor fps (page frame rate while the editor is open): ${f.fps ? `${f.fps.toFixed(0)} median, ${f.slowFps!.toFixed(0)} slowest 10%` : 'no sample (open a template and let it play)'} · ${f.frames} frames`,
     `Last image export: ${take('image')}`,
     `Last video export: ${take('video')}`,
     `JS heap: ${h ? `${mb(h.usedJSHeapSize)} now · ${mb(peakHeap)} peak · limit ${mb(h.jsHeapSizeLimit)}` : 'not reported'}`,
