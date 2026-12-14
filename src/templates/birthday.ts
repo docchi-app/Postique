@@ -19,7 +19,7 @@ export const birthdayTpl: Template = {
   slots: 1,
   duration: 7,
   accents: ['#B69CFF', '#FF8FB1', '#FFB35C', '#7FD8BE'],
-  samples: ['portrait'],
+  samples: ['cake-candles'],
   fields: [
     { key: 'age', label: 'Number', labelHi: 'नंबर', value: '25' },
     { key: 'name', label: 'Name', labelHi: 'नाम', value: 'Happy birthday, Anu' },

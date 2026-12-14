@@ -12,7 +12,7 @@ export const boothTpl: Template = {
   slots: 4,
   duration: 6,
   accents: ['#F6D6E0', '#CFE3F7', '#F3E6B5', '#141414'],
-  samples: ['friends', 'portrait', 'friends', 'portrait'],
+  samples: ['friends-sunset-backs', 'friends-dhaba', 'road-trip-feet', 'hands-linked'],
   fields: [
     { key: 'line', label: 'Handwritten line', labelHi: 'हाथ से लिखी लाइन', value: 'us, again' },
     { key: 'date', label: 'Date', labelHi: 'तारीख़', value: '13.12.26' },

@@ -1,4 +1,5 @@
 import { clearSceneCache } from './scenes';
+import { repaintCartoons } from './samples';
 
 // Every font the templates draw with. Canvas text does not wait for web fonts,
 // so they are loaded up front; nothing is drawn until they are ready.
@@ -34,6 +35,7 @@ export function fontsReady(): Promise<void> {
     const timeout = new Promise<void>((r) => setTimeout(r, 2500));
     ready = Promise.race([load, timeout]).then(() => {
       clearSceneCache();
+      repaintCartoons();
       fontsLoaded = true;
     });
   }

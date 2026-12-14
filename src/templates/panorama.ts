@@ -16,7 +16,7 @@ export const panoramaTpl: Template = {
   slots: 2,
   duration: 4,
   accents: ['#D7FF3D', '#FFFFFF', '#FF8A3D', '#8FD3FF'],
-  samples: ['beach', 'friends'],
+  samples: ['goa-beach-wide', 'sand-feet'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'Goa, finally.' },
     { key: 'caption', label: 'Caption', labelHi: 'कैप्शन', value: 'best 3 days ever' },

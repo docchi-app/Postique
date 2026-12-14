@@ -16,7 +16,7 @@ export const catalogueTpl: Template = {
   slots: 3,
   duration: 4,
   accents: ['#1F3BFF', '#FF5A36', '#111111', '#0F8A5F'],
-  samples: ['product', 'cafe', 'food'],
+  samples: ['bottle-steel', 'bottle-outdoor', 'kulhad-chai'],
   fields: [
     { key: 'brand', label: 'Shop name', labelHi: 'दुकान का नाम', value: 'STUDIO KAYA' },
     { key: 'product', label: 'Product', labelHi: 'प्रोडक्ट', value: 'The Kaya bottle' },

@@ -12,7 +12,7 @@ export const polaroidWallTpl: Template = {
   slots: 6,
   duration: 6,
   accents: ['#E8DCC8', '#DCE6E4', '#F2E0E0', '#1F1F22'],
-  samples: ['friends', 'beach', 'cafe', 'mountain', 'food', 'city'],
+  samples: ['goa-beach-wide', 'chai-hand', 'spiti-valley', 'road-trip-feet', 'thali', 'mumbai-seaface'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'moments worth keeping' },
     { key: 'c1', label: 'Caption 1', labelHi: 'कैप्शन 1', value: 'goa' },

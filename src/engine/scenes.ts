@@ -1,8 +1,8 @@
 import type { Img, SceneName } from './types';
 
 /*
- * Sample pictures drawn in code, so every template looks finished before the
- * user adds their own photos. No image files to ship, no licences to check.
+ * Cartoon scenes drawn in code. They are the fallback for sample photos (samples.ts): they show at
+ * once, offline, and until a photo has loaded, so no slot is ever blank.
  */
 
 const W = 720;
@@ -250,7 +250,7 @@ export function drawScene(name: SceneName, scale: number): Img {
   // Gentle vignette, like a real lens.
   g.fillStyle = rad(g, W / 2, H / 2, H * 0.75, [[0.55, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.35)']]);
   g.fillRect(0, 0, W, H);
-  return { el: c, w: W * scale, h: H * scale, scene: name };
+  return { el: c, w: W * scale, h: H * scale };
 }
 
 /** Fonts change sample text (KAYA on the bottle), so redraw once they load. */

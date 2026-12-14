@@ -316,6 +316,12 @@ export function channels(img: Img): Img[] {
 }
 
 const palCache = new WeakMap<object, string[]>();
+/** Forgets the blurred, split and palette copies of a picture whose pixels changed. */
+export function forgetDerived(el: object) {
+  softCache.delete(el);
+  chanCache.delete(el);
+  palCache.delete(el);
+}
 /** Four colours taken from a picture, from dark to light. */
 export function palette(img: Img | undefined): string[] {
   if (!img) return ['#333', '#666', '#999', '#ccc'];

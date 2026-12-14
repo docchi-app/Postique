@@ -17,7 +17,7 @@ export const monthRecapTpl: Template = {
   slots: 6,
   duration: 3.5,
   accents: ['#D7FF3D', '#FF8FB1', '#8FD3FF', '#FFB35C'],
-  samples: ['friends', 'cafe', 'beach', 'food', 'mountain', 'portrait'],
+  samples: ['kulhad-chai', 'friends-dhaba', 'biryani', 'diya-diwali', 'sunset-silhouette', 'flowers-window'],
   fields: [
     { key: 'month', label: 'Month', labelHi: 'महीना', value: 'DECEMBER' },
     { key: 'year', label: 'Year', labelHi: 'साल', value: '2026' },

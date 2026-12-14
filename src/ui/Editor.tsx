@@ -1,9 +1,9 @@
-import { useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
 import { placeholderImg } from '../engine/placeholder';
 import { PROFILE_SIZE } from '../engine/profile';
-import { scene } from '../engine/scenes';
+import { loadSample, onSamples, planTiers, releaseSamples, sampleImg, sampleImgs, sampleVersion, type Tier } from '../engine/samples';
 import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
 import { onMeasured } from '../engine/quality';
 import { probeSlots, verdictsOf } from '../engine/softphotos';
@@ -66,10 +66,17 @@ export function applyAuto(d: Draft): Draft {
   return id === d.grid.layout ? d : { ...d, grid: { ...d.grid, layout: id } };
 }
 
-/** The picture each slot shows: the user's photo, or the sample until they add one. */
-export function slotImages(d: Draft): Img[] {
-  return d.raw.map((r, i) => r ?? scene(d.tpl.samples[i % d.tpl.samples.length]));
+/**
+ * The picture each slot shows: the person's photo; a sample photo until they add their first one; after that an
+ * empty spot (the grey "+"). `tiers` says which size of sample to use per slot (small ones are fine for small spots).
+ */
+export function slotImages(d: Draft, tiers?: Tier[]): Img[] {
+  const user = d.raw.some(Boolean);
+  return d.raw.map((r, i) => r ?? (user ? placeholderImg(i) : sampleImg(d.tpl.samples[i % d.tpl.samples.length], tiers?.[i] ?? 'thumb')));
 }
+
+/** Lets the Save sheet open the photo picker from a tap, which the browser only allows straight from a tap. */
+export const picker = { open: null as null | (() => void) };
 
 type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
 
@@ -133,6 +140,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   };
   const multiRef = useRef<HTMLInputElement>(null);
   const oneRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    picker.open = () => multiRef.current?.click();
+    return () => void (picker.open = null);
+  }, []);
   const slotRef = useRef(0);
 
   const carousel = isCarousel(d.tpl);
@@ -174,21 +185,40 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     else setPackError(true);
   }
 
+  const userCount = d.raw.filter(Boolean).length;
+  // Until the person adds a photo, real sample photos show (a sample is never saved). Each slot loads only the size it needs:
+  // a dry run of the template tells which spots are big enough for the full picture, within a byte budget.
+  const sampling = userCount === 0;
+  const tiers = useMemo(() => {
+    const ids = d.tpl.samples;
+    if (!sampling) return ids.map((): Tier => 'thumb');
+    const thumbs = sampleImgs(ids, 'thumb');
+    const p = probeSlots({ template: d.tpl, photos: thumbs, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type });
+    return planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
+  }, [sampling, d.tpl, d.grid?.layout]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (sampling) tiers.forEach((t, i) => void loadSample(d.tpl.samples[i], t));
+  }, [sampling, tiers, d.tpl]);
+  // Full-size sample canvases go when the editor closes: Home only ever holds thumbnails.
+  useEffect(() => () => releaseSamples('full'), []);
+  // A photo that finished loading changes a canvas in place; copies made from it (filters) look again.
+  const sampleVer = useSyncExternalStore(onSamples, sampleVersion);
+  const seen = sampling ? sampleVer : 0;
+
   // Smaller copies for the live preview keep filtering fast on phones.
-  const base = useMemo(() => slotImages(d).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, PREVIEW_SIDE) })), [d.raw, d.tpl]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => slotImages(d, tiers).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, PREVIEW_SIDE) })), [d.raw, d.tpl, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useDeferredValue(d.strength);
   // Only the photos the layout uses are filtered; the others wait until a layout needs them.
   const filtered = useMemo(() => base.map((i, k) => (k < shown ? applyFilter(i, d.filter, strength) : i)), [base, d.filter, strength, shown]);
-  const firstThumb = useMemo(() => thumb(base[0], 256), [base]);
+  const firstThumb = useMemo(() => thumb(base[Math.max(0, d.raw.findIndex(Boolean))], 256), [base]); // eslint-disable-line react-hooks/exhaustive-deps
   const filterThumbs = useMemo(() => FILTERS.map((f) => ({ ...f, img: applyFilter(firstThumb, f.id, 80) })), [firstThumb]);
   // A new object only when the look changes: that is what triggers the crossfade.
   // A puzzle changes shape with its rows, so it crossfades instead of gliding.
   const shapeKey = puzzle ? d.grid?.layout : 0;
   const fadeKey = useMemo(() => ({}), [d.filter, d.accent, holding, base, shapeKey]);
 
-  const userCount = d.raw.filter(Boolean).length;
   // Once the person has added a photo, empty spots show as grey "+" boxes (in the preview only).
-  // Until then the sample pictures show, so the template looks good from the start.
+  // Until then the sample photos show, so the template looks good from the start.
   const previewPhotos = useMemo(() => {
     const src = holding ? base : filtered;
     // The person's crop pick rides on a light copy, so changing it never redoes the filter or fades the preview.
@@ -410,6 +440,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
               }}
             />
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
+            {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
           </div>
           {story && (
@@ -534,7 +565,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
             {tab === 'photos' && (
               <>
                 <div className="slots">
-                  {slotImages(d)
+                  {slotImages(d, tiers)
                     .slice(0, shown)
                     .map((img, i) => {
                       // Only a photo the person picked has faces to look at, so only it gets a crop choice.
@@ -549,7 +580,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                                 oneRef.current?.click();
                               }}
                             >
-                              <Thumb img={img} className="slot-img" />
+                              <Thumb img={img} ver={seen} className="slot-img" />
                               <span className="slot-n">{i + 1}</span>
                               {!d.raw[i] && <span className="slot-tag">{s.sample}</span>}
                             </button>

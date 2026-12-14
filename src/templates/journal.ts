@@ -17,7 +17,7 @@ export const journalTpl: Template = {
   slots: 3,
   duration: 4,
   accents: ['#FF5A36', '#2F45FF', '#2E8B57', '#1A1A1A'],
-  samples: ['mountain', 'cafe', 'food'],
+  samples: ['himachal-road', 'coffee-view', 'maggi-hills'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'a slow weekend in the hills' },
     { key: 'date', label: 'Date', labelHi: 'तारीख़', value: '12—14 DEC' },

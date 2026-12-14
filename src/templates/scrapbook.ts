@@ -25,7 +25,7 @@ export const scrapbookTpl: Template = {
   slots: 6,
   duration: 3.5,
   accents: ['#FF5A36', '#2F45FF', '#E0447C', '#2E8B57'],
-  samples: ['friends', 'beach', 'cafe', 'food', 'portrait', 'city'],
+  samples: ['road-trip-feet', 'goa-beach-wide', 'chaat', 'kerala-backwater', 'friends-dhaba', 'autorickshaw'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'our little adventures' },
     { key: 'n1', label: 'Note 1', labelHi: 'नोट 1', value: 'core memory' },

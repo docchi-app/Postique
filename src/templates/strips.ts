@@ -22,7 +22,7 @@ export const stripsTpl: Template = {
   slots: 4,
   duration: 4,
   accents: ['#F5E9D3', '#FFD9CF', '#CFE3F5', '#121214'],
-  samples: ['mountain', 'beach', 'city', 'cafe'],
+  samples: ['coffee-view', 'autorickshaw', 'dosa-breakfast', 'sunset-silhouette'],
   fields: [
     { key: 'date', label: 'Date', labelHi: 'तारीख़', value: '12 · 12 · 26' },
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'saturday roll' },

@@ -19,7 +19,7 @@ export const glitchTpl: Template = {
   slots: 1,
   duration: 6,
   accents: ['#FF2E4D', '#D7FF3D', '#00E5FF', '#FFFFFF'],
-  samples: ['city'],
+  samples: ['night-city-neon'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'NEW ERA' },
     { key: 'sub', label: 'Small print', labelHi: 'छोटा टेक्स्ट', value: 'SEASON 02 — OUT NOW' },

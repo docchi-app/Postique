@@ -24,7 +24,7 @@ export const nowPlayingTpl: Template = {
   slots: 1,
   duration: 7,
   accents: ['#1ED760', '#FF4F8B', '#D7FF3D', '#FFFFFF'],
-  samples: ['friends'],
+  samples: ['friends-sunset-backs'],
   fields: [
     { key: 'song', label: 'Song', labelHi: 'गाना', value: 'Main Character' },
     { key: 'artist', label: 'Artist', labelHi: 'कलाकार', value: 'Riya & the gang' },

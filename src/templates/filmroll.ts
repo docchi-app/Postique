@@ -15,7 +15,7 @@ export const filmrollTpl: Template = {
   slots: 5,
   duration: 4,
   accents: ['#FF9A3C', '#FF4F4F', '#F2EEE6', '#D7FF3D'],
-  samples: ['friends', 'beach', 'cafe', 'city', 'food'],
+  samples: ['goa-beach-wide', 'sunset-tall', 'sand-feet', 'sunset-silhouette', 'palm-sky'],
   fields: [
     { key: 'roll', label: 'Roll name', labelHi: 'रोल का नाम', value: 'ROLL 01 — GOA' },
     { key: 'date', label: 'Date stamp', labelHi: 'डेट स्टैम्प', value: "'26 12 13" },

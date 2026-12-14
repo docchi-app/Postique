@@ -11,7 +11,7 @@ export const dropTpl: Template = {
   slots: 2,
   duration: 7,
   accents: ['#2F45FF', '#FF5A36', '#111111', '#0F8A5F'],
-  samples: ['product', 'cafe'],
+  samples: ['bottle-steel', 'bottle-outdoor'],
   fields: [
     { key: 'headline', label: 'Headline', labelHi: 'हेडलाइन', value: 'NEW DROP' },
     { key: 'product', label: 'Product', labelHi: 'प्रोडक्ट', value: 'The Kaya bottle' },
