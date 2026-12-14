@@ -42,8 +42,10 @@ editors=$(screens editor); saves=$(screens save)
 opened=0
 for pct in 45 55 40 60 35 50; do
   adb shell input tap $((W / 4)) $((H * pct / 100))
-  if wait_screen editor "$editors" 4; then opened=1; break; fi
+  # The editor can be slow to appear on the emulator. Wait long enough that a late open is not tapped again (that would hit a photo slot).
+  if wait_screen editor "$editors" 12; then opened=1; break; fi
 done
+sleep 2 # let the editor settle before the next tap
 adb exec-out screencap -p > "$OUT/editor.png"
 if [ "$opened" != 1 ]; then
   echo "FAIL: back test could not open a template (no '[postique] screen editor' in logcat)"; status=1
