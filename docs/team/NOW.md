@@ -15,7 +15,7 @@ App main: 51b9123 (P1a smooth preview + android-back + P1b live)
 
 ## Live children
 - session_01DKV8rgueVvBGrqPQmhwoD2 builder feed scroll (features/feed-scroll.md, feat/feed-scroll): building. Check-in every 15 min.
-- session_01DKV8rizEtkNxiiCANea6Us Plan DA native save + share (gallery + share sheet; owner 17:3xZ: "video saving is not present"). Next: spec features/native-save.md → builder → Review DA.
+- session_01DKV8riW5jHHbDq1QTSasUM builder native save + share (features/native-save.md, feat/native-save, D-025): building. Plan DA done (archived).
   Combined APK sent to owner 17:0xZ (run 49341192841).
 
 ## Waiting on owner
