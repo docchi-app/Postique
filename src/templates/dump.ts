@@ -136,7 +136,7 @@ export const dumpTpl: Template = {
     const sp = prog(t, 1.7, 0.5, easeBack);
     if (sp > 0 && text.sticker) {
       ctx.save();
-      ctx.translate(298, 414);
+      ctx.translate(292, 414);
       ctx.rotate(-0.2 + Math.sin(t * 2) * 0.04);
       ctx.scale(sp, sp);
       ctx.fillStyle = accent;
