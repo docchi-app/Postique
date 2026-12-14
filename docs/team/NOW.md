@@ -4,7 +4,7 @@ App main: b378169 (live, Pages green)
 
 ## Active
 - capacitor-app (T2): owner answered (Android first, no Play yet, Sentry yes, domain later). P0 builder session_01DKV8rg32ExJWnUrdegBGQ9 on feat/cap-p0 (14:27Z). Next: Review DA → send APK + checklist to owner → read the owner's report → go/no-go → P1 spec.
-- sample-swaps (B-003, T1): builder DONE (fix/sample-swaps @54329a2, sheets https://claude.ai/artifact/6gBwK9kJN73LRskAcn8nZq). Review DA session_01DKV8rjEk2LgcoaBzorAj8m running (14:28Z). Builder idle, waiting for findings. Then merge → tell owner.
+- sample-swaps (B-003, T1): Review DA round 1 = DO NOT MERGE (B1 hands-linked has rakhis+3 wrists; B2 split/sidebyside then≠now people; S1 beach profiles/prints; S2 planTiers numbers; S3 390x844 en+hi sheets). Builder fixing (14:33Z). Review DA session_01DKV8rjEk2LgcoaBzorAj8m kept idle for re-check. Owner wants before/after sheets after merge.
 
 ## Live children
 - session_01DKV8rjEk2LgcoaBzorAj8m Review DA sample-swaps
