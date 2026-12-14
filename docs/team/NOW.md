@@ -14,7 +14,7 @@ App main: 51b9123 (P1a smooth preview + android-back + P1b live)
   Owner asked (15:2xZ): cheap phone? cap preview DPR 2 / 60 fps if meter shows it helps? (both default via flags, decided from owner's A/B report). → go/no-go → P1 (WebCodecs) spec + Plan DA.
 
 ## Live children
-- session_01DKV8rgueVvBGrqPQmhwoD2 builder feed scroll (features/feed-scroll.md, feat/feed-scroll): building. Check-in every 15 min.
+- session_01DKV8rgueVvBGrqPQmhwoD2 builder feed scroll (features/feed-scroll.md, feat/feed-scroll): DONE c3518e7 CI 49352969524 (pause-on-scroll; fling p50 117→50 ms at 4× CPU); feedLowDpr → default OFF; Review DA session_01DKV8rghcwyoQzH2BFmyaV9 running. Check-in every 15 min.
 - session_01DKV8riW5jHHbDq1QTSasUM builder native save + share (features/native-save.md, feat/native-save, D-025): building. Plan DA done (archived).
   Combined APK sent to owner 17:0xZ (run 49341192841).
 
