@@ -16,6 +16,7 @@ App main: 03d6988 (live, Pages green; P1b WebCodecs export merged)
 - session_01DKV8ripJqdPrjE3WC2etFk builder P1a smooth preview, branch feat/smooth-preview: DONE @934eca3 (CI green 49327374716); open stall 660→363 ms, filter drag 830→133 ms/frame (4× CPU headless); Review DA session_01DKV8riF36WxHHWmnLrA5EW running
 - session_01DKV8riK8uE6UVa9spsvKoT builder Android back (T1), branch fix/android-back: DONE @582bafa, CI green 49331081185; Review DA session_01DKV8rhjqS9anJVqXfPWtKM running
   Lead check-in trigger every 15 min (send_later chain).
+  Owner 16:2xZ: ping owner when the combined APK is ready (after both merges); archive each child as soon as its work is merged/done.
 
 ## Waiting on owner
 - Delete merged branches: feat/cap-p0, feat/webcodecs-export (+ fix/android-back, feat/smooth-preview after merge).
