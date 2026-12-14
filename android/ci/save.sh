@@ -86,7 +86,10 @@ cache_batches() { adb shell "run-as $PKG ls cache/out 2>/dev/null" | tr -d '\r' 
 # ---- merged manifest, as installed ----
 perms=$(adb shell dumpsys package "$PKG" | tr -d '\r' | sed -n '/requested permissions:/,/install permissions:/p')
 echo "$perms" > "$OUT/permissions.txt"
-if grep -qE 'READ_MEDIA|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE' <<< "$perms"; then fail "a media read permission is requested"; else ok "no READ_MEDIA_* / READ_EXTERNAL_STORAGE requested"; fi
+# Android 9 and older add READ_EXTERNAL_STORAGE by themselves to any app that asks to write storage; it is not in our manifest (the apk job checks that with aapt2).
+banned='READ_MEDIA|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE'
+[ "$API" -lt 29 ] && banned='READ_MEDIA|MANAGE_EXTERNAL_STORAGE'
+if grep -qE "$banned" <<< "$perms"; then fail "a media read permission is requested"; else ok "no READ_MEDIA_* permission requested"; fi
 
 launch || { adb logcat -d > "$OUT/logcat.txt"; exit 1; }
 ready=0
