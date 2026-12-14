@@ -165,8 +165,8 @@ export const CREDITS: Record<string, { by: string; page: string }> = {
   "page": "https://unsplash.com/photos/a-couple-of-people-that-are-holding-a-cup-2QiB2kwIIAU"
  },
  "hands-linked": {
-  "by": "Sujan Shahi",
-  "page": "https://unsplash.com/photos/a-couple-of-people-that-are-holding-hands-xAPmCP0ItUQ"
+  "by": "Lukas Kaufmann",
+  "page": "https://unsplash.com/photos/5uOCOURiRfk"
  },
  "bangles-hands": {
   "by": "Rejaul Karim",
@@ -193,8 +193,8 @@ export const CREDITS: Record<string, { by: string; page: string }> = {
   "page": "https://unsplash.com/photos/0b_x7ptjrq8"
  },
  "friends-beach-backs": {
-  "by": "Fadjari Wibowo",
-  "page": "https://unsplash.com/photos/four-people-sit-on-a-beach-watching-the-ocean-waves-zOKeedI-yqo"
+  "by": "Carl Tronders",
+  "page": "https://unsplash.com/photos/four-people-sit-on-the-beach-facing-the-sea-KkJKh8CntsQ"
  },
  "friends-citylights": {
   "by": "Mohammad mahdi kazemi",
@@ -203,5 +203,9 @@ export const CREDITS: Record<string, { by: string; page: string }> = {
  "friends-roadtrip": {
   "by": "Fabio Traina",
   "page": "https://unsplash.com/photos/a-group-of-people-standing-on-top-of-a-car-pnYU-KbKfAE"
+ },
+ "friends-two-now": {
+  "by": "Joshua Sazon",
+  "page": "https://unsplash.com/photos/two-women-sitting-on-cliff-looking-at-the-ocean-ysiOlHXJM38"
  }
 };

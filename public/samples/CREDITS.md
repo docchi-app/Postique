@@ -48,13 +48,14 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; nothing else is
 | `holi-colour.e0d336` (thumb/, full/) | https://unsplash.com/photos/closeup-photo-of-person-holding-color-soils-dyPFnxxUhYk | Debashis RC Biswas (@rcsalbum) | Unsplash License | 2026-12-14 |
 | `friends-sunset-backs.8089bf` (thumb/, full/) | https://unsplash.com/photos/four-person-hands-wrap-around-shoulders-while-looking-at-sunset-PGnqT0rXWLs | Helena Lopes (@helenalopesph) | Unsplash License | 2026-12-14 |
 | `friends-dhaba.ad410b` (thumb/, full/) | https://unsplash.com/photos/a-couple-of-people-that-are-holding-a-cup-2QiB2kwIIAU | Harsh Kondekar (@harsh_jpeg) | Unsplash License | 2026-12-14 |
-| `hands-linked.680a77` (thumb/, full/) | https://unsplash.com/photos/a-couple-of-people-that-are-holding-hands-xAPmCP0ItUQ | Sujan Shahi (@suzanography) | Unsplash License | 2026-12-14 |
+| `hands-linked.918a69` (thumb/, full/) | https://unsplash.com/photos/5uOCOURiRfk | Lukas Kaufmann (@lukaskaufmann) | Unsplash License | 2026-12-14 |
 | `bangles-hands.15f17f` (thumb/, full/) | https://unsplash.com/photos/couple-holding-hands-with-henna-and-marigold-flowers-N1KLW-J5IsY | Rejaul Karim (@rejaul_creativedesign) | Unsplash License | 2026-12-14 |
 | `road-trip-feet.b8fd4e` (thumb/, full/) | https://unsplash.com/photos/persons-leg-resting-on-vehicle-window-Dt86cdOH-x4 | anja. (@anja_r) | Unsplash License | 2026-12-14 |
 | `vintage-then.46756c` (thumb/, full/) | https://unsplash.com/photos/two-women-standing-on-seashore-ch5QGWmDBFA | Caitlin Venerussi (@caity_ven) | Unsplash License | 2026-12-14 |
 | `concert-crowd.0cd521` (thumb/, full/) | https://unsplash.com/photos/concert-crowd-with-hands-raised-under-stage-lights-oqT3wEEu3ds | Joshua Hoehne (@joshua_hoehne) | Unsplash License | 2026-12-14 |
 | `bottle-steel.580ea3` (thumb/, full/) | https://unsplash.com/photos/silver-vacuum-flask-on-brown-dried-grass-l4VPAybei94 | Jeffrey Brandjes (@jeffreyfotografie) | Unsplash License | 2026-12-14 |
 | `bottle-outdoor.e2bb6b` (thumb/, full/) | https://unsplash.com/photos/0b_x7ptjrq8 | Brooks Rice (@brooksrice) | Unsplash License | 2026-12-14 |
-| `friends-beach-backs.79b4a7` (thumb/, full/) | https://unsplash.com/photos/four-people-sit-on-a-beach-watching-the-ocean-waves-zOKeedI-yqo | Fadjari Wibowo (@masfadz) | Unsplash License | 2026-12-14 |
+| `friends-beach-backs.de310a` (thumb/, full/) | https://unsplash.com/photos/four-people-sit-on-the-beach-facing-the-sea-KkJKh8CntsQ | Carl Tronders (@allvar) | Unsplash License | 2026-12-14 |
 | `friends-citylights.e528e7` (thumb/, full/) | https://unsplash.com/photos/five-people-sit-on-a-hilltop-overlooking-a-distant-city-AULkWeKzjWs | Mohammad mahdi kazemi (@shotbymmk) | Unsplash License | 2026-12-14 |
 | `friends-roadtrip.96aac9` (thumb/, full/) | https://unsplash.com/photos/a-group-of-people-standing-on-top-of-a-car-pnYU-KbKfAE | Fabio Traina (@fabiotraina) | Unsplash License | 2026-12-14 |
+| `friends-two-now.4f704b` (thumb/, full/) | https://unsplash.com/photos/two-women-sitting-on-cliff-looking-at-the-ocean-ysiOlHXJM38 | Joshua Sazon (@joshuasazon) | Unsplash License | 2026-12-14 |

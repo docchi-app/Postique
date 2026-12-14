@@ -721,18 +721,18 @@
  },
  {
   "id": "friends-beach-backs",
-  "photoPath": "photo-1782560957166-63a73dd1022d",
-  "page": "https://unsplash.com/photos/four-people-sit-on-a-beach-watching-the-ocean-waves-zOKeedI-yqo",
-  "photographer": "Fadjari Wibowo",
-  "handle": "@masfadz",
+  "photoPath": "photo-1746481594811-3bafdf269a22",
+  "page": "https://unsplash.com/photos/four-people-sit-on-the-beach-facing-the-sea-KkJKh8CntsQ",
+  "photographer": "Carl Tronders",
+  "handle": "@allvar",
   "license": "Unsplash License",
   "fetched": "2026-12-14",
   "fallback": "friends",
   "focus": {
-   "x": 0.47,
-   "y": 0.65
+   "x": 0.5,
+   "y": 0.75
   },
-  "alt": "Four friends sit side by side on a sandy beach, seen from behind, looking out at the sea in soft evening light."
+  "alt": "Four friends sit in a row on the sand, seen from behind, looking out over wet sand flats towards the sea."
  },
  {
   "id": "friends-citylights",
@@ -763,5 +763,20 @@
    "y": 0.5
   },
   "alt": "Four friends in silhouette on and beside a small hatchback with its boot open, above a sea of clouds at sunset in the mountains."
+ },
+ {
+  "id": "friends-two-now",
+  "photoPath": "photo-1505258867551-9a6e9dddb3ef",
+  "page": "https://unsplash.com/photos/two-women-sitting-on-cliff-looking-at-the-ocean-ysiOlHXJM38",
+  "photographer": "Joshua Sazon",
+  "handle": "@joshuasazon",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
+  },
+  "alt": "Two women sit side by side on a rock, seen from behind, looking out at surf washing onto the shore."
  }
 ]
