@@ -22,7 +22,10 @@ export function useBack(active: boolean, close: () => void) {
     if (!active) return;
     const entry = () => latest.current();
     stack.push(entry);
-    return () => void stack.splice(stack.indexOf(entry), 1);
+    return () => {
+      const i = stack.indexOf(entry);
+      if (i >= 0) stack.splice(i, 1);
+    };
   }, [active]);
 }
 

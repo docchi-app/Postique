@@ -8,7 +8,7 @@ const hook = () => ((window as unknown as { __capApp?: Hook }).__capApp ??= { mi
 export const App = {
   addListener: async (event: string, fn: () => void) => {
     if (event === 'backButton') hook().backButton = fn;
-    return { remove: async () => void delete hook().backButton };
+    return { remove: async () => void (hook().backButton === fn && delete hook().backButton) };
   },
   minimizeApp: async () => void hook().minimized++,
 };
