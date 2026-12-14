@@ -8,9 +8,12 @@ import { PROFILE_SIZE, renderProfile } from '../engine/profile';
 import { frameSize, renderFrame, type RenderInput, type View } from '../engine/render';
 import { STRIP_VIEW } from '../engine/strip';
 import { isCarousel, isPuzzle, pagesOf, SLIDE_H, SLIDE_W } from '../engine/types';
+import { planLadder, startLadder } from '../engine/ladder';
+import { ladder } from '../engine/resize';
 import { isNative } from '../platform';
+import { flags } from '../platform/flags';
 import { noteRender } from '../platform/measure';
-import { reducedMotion } from './motion';
+import { reducedMotion, settled } from './motion';
 
 type Props = {
   input: RenderInput;
@@ -28,6 +31,8 @@ type Props = {
   className?: string;
   /** Name for the shared-element screen transition. */
   vtName?: string;
+  /** Hold the intro at its first frame until the screen transition that opened this screen has finished. */
+  holdIntro?: boolean;
   /** Puzzles: show the whole puzzle inside a profile mock instead. */
   profile?: boolean;
   /** Carousel editor: the strip view. A drag pans continuously and snaps to a slide on release. */
@@ -91,6 +96,7 @@ export function LiveCanvas({
   maxDpr = 3,
   className,
   vtName,
+  holdIntro,
   profile,
   strip,
   whole,
@@ -103,6 +109,8 @@ export function LiveCanvas({
   const ref = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  // Only the editor's preview waits for the screen transition before it plays (Home's cards just play).
+  const replayHold = useRef(!!holdIntro);
   const inputRef = useRef(input);
   inputRef.current = input;
   const slideRef = useRef(slide);
@@ -174,8 +182,20 @@ export function LiveCanvas({
     let visible = true;
     let alive = true;
     let started = false;
+    const hold0 = !!vtName && replayHold.current;
     let x = slideRef.current * SLIDE_W;
     let last = performance.now();
+    // The intro waits (frame at t=0) until the screen transition is over and the pictures are ready, then plays from the start.
+    let playing = false;
+    // Refresh interval of the screen, from the gaps between frame callbacks (for the 60 fps option).
+    let tickAt = 0;
+    let gapEma = 0;
+    let skip = false;
+    // The ladder of shrunk photo copies is planned a moment after the photos, the canvas size or the layout last changed.
+    let planned: unknown = null;
+    let plannedW = 0;
+    let plannedKey = '';
+    let planAt = 0;
     // Reused every frame, so the strip view allocates nothing while it moves.
     const stripView: View = { x: 0, w: 1, y: 0, h: 1 };
     const frameInput = { ...inputRef.current } as RenderInput;
@@ -185,7 +205,7 @@ export function LiveCanvas({
     // offsetWidth ignores transforms, so entrance animations don't shrink the bitmap.
     const size = () => {
       const fs = stripRef.current ? STRIP_VIEW : profileRef.current ? PROFILE_SIZE : frameSize(inputRef.current.template, inputRef.current.grid?.layout);
-      const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
+      const dpr = Math.min(flags.maxDpr2 ? Math.min(maxDpr, 2) : maxDpr, window.devicePixelRatio || 1);
       const cssW = c.offsetWidth || c.getBoundingClientRect().width;
       if (stripRef.current) setBoxW((v) => (Math.abs(v - cssW) > 1 ? cssW : v));
       const w = Math.max(90, Math.round(cssW * dpr));
@@ -213,9 +233,19 @@ export function LiveCanvas({
     function loop(now: number) {
       raf = 0;
       if (!visible || !alive || !c) return;
+      if (tickAt) {
+        const gap = now - tickAt;
+        if (gap > 3 && gap < 40) gapEma = gapEma ? gapEma * 0.9 + gap * 0.1 : gap;
+      }
+      tickAt = now;
+      // 60 fps option on a 90/120 Hz screen: every second callback draws nothing. Time comes from `now`, so motion keeps its speed.
+      if (flags.fps60 && playing && gapEma > 0 && gapEma < 12.5 && (skip = !skip)) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       const inp = inputRef.current;
       const dur = inp.template.duration;
-      const secs = (now - start.current) / 1000;
+      const secs = playing ? (now - start.current) / 1000 : 0;
       // Stories loop. Carousels are still images, so they play once and stay.
       const once = isCarousel(inp.template) || isPuzzle(inp.template);
       const t = once ? Math.min(secs, dur) : Math.min(secs % (dur + hold), dur);
@@ -280,13 +310,28 @@ export function LiveCanvas({
         const tmp = (scratch.current ??= document.createElement('canvas'));
         cropLive.on = true;
         cropLive.now = now;
+        ladder.live = flags.ladderPrefetch;
         try {
           renderProfile(c, tmp, inp);
         } finally {
           cropLive.on = false;
+          ladder.live = false;
         }
         raf = requestAnimationFrame(loop);
         return;
+      }
+      if (flags.ladderPrefetch) {
+        const key = inp.template.id + ':' + (inp.grid?.layout ?? '');
+        if (planned !== inp.photos || plannedW !== c.width || plannedKey !== key) {
+          planned = inp.photos;
+          plannedW = c.width;
+          plannedKey = key;
+          planAt = now + 250;
+        } else if (planAt && now >= planAt) {
+          planAt = 0;
+          // Only photos bigger than the canvas can need a shrunk copy; small ones (Home's thumbnails) never do.
+          if (inp.photos.some((p) => Math.max(p.w, p.h) > c.width * 1.5)) void planLadder(inp, c.width);
+        }
       }
       // When the layout changes, cells glide to their new places instead of jumping.
       const target = inp.grid ? resolveGrid(inp.template, inp.grid) : undefined;
@@ -295,11 +340,13 @@ export function LiveCanvas({
       cropLive.on = true;
       cropLive.now = now;
       const r0 = isNative ? performance.now() : 0;
+      ladder.live = flags.ladderPrefetch;
       try {
         renderFrame(c, frame, t, view, glide);
         if (isNative) noteRender(performance.now() - r0);
       } finally {
         cropLive.on = false;
+        ladder.live = false;
       }
       raf = requestAnimationFrame(loop);
     }
@@ -309,10 +356,20 @@ export function LiveCanvas({
       started = true;
       start.current = performance.now();
       last = start.current;
+      // The first frame is drawn at once (a screen transition captures it); the intro starts once the transition has finished.
+      playing = !hold0;
       loop(start.current);
       wrap.current?.classList.add('ready');
       if (instant) wrap.current?.classList.add('instant');
+      if (hold0)
+        void settled().then(() => {
+          if (!alive) return;
+          playing = true;
+          start.current = performance.now();
+          last = start.current;
+        });
     };
+    startLadder();
     if (fontsLoaded) begin(true);
     else fontsReady().then(() => begin(false));
     return () => {

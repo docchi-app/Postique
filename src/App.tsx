@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fontsReady } from './engine/fonts';
 import type { Template } from './engine/types';
 import { STRINGS, type Lang } from './i18n';
-import { Editor, newDraft, type Draft } from './ui/Editor';
+import { loadSample } from './engine/samples';
+import { Editor, newDraft, sampleTiers, type Draft } from './ui/Editor';
 import { ExportSheet } from './ui/ExportSheet';
 import { Home } from './ui/Home';
 import { haptic, transition } from './ui/motion';
@@ -56,12 +57,21 @@ export function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const open = (t: Template) => {
+  const opening = useRef(false);
+  const open = async (t: Template) => {
+    if (opening.current) return;
+    opening.current = true;
     haptic();
     homeScroll.current = window.scrollY;
+    const d = newDraft(t);
+    // The sample photos the editor will show are loaded (and decoded) before the screen transition starts, so nothing
+    // arrives and redraws while the intro plays. Capped, so a slow network never holds the open back for long.
+    const tiers = sampleTiers(d);
+    await Promise.race([Promise.all(t.samples.map((id, i) => loadSample(id, tiers[i], true))), new Promise((r) => setTimeout(r, 450))]);
     history.pushState({ editor: t.id }, '');
+    opening.current = false;
     transition(() => {
-      setDraft(newDraft(t));
+      setDraft(d);
       window.scrollTo(0, 0);
     });
   };

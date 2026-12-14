@@ -166,11 +166,11 @@ async function fetchPhoto(def: SampleDef, tier: Tier) {
   }
 }
 
-function crossfade(e: Entry, photo: ImageBitmap | HTMLImageElement): Promise<void> {
+function crossfade(e: Entry, photo: ImageBitmap | HTMLImageElement, instant: boolean): Promise<void> {
   const c = e.img.el as HTMLCanvasElement;
   const g = c.getContext('2d')!;
   g.imageSmoothingQuality = 'high';
-  if (reduced() || document.hidden) {
+  if (instant || reduced() || document.hidden) {
     g.drawImage(photo, 0, 0, c.width, c.height);
     invalidate(c);
     return Promise.resolve();
@@ -203,8 +203,8 @@ function crossfade(e: Entry, photo: ImageBitmap | HTMLImageElement): Promise<voi
 
 const inflight = new Map<string, Promise<void>>();
 
-/** Loads one sample photo at a tier and fades it in. Resolves when done or failed; never rejects. */
-export function loadSample(id: string, tier: Tier): Promise<void> {
+/** Loads one sample photo at a tier and fades it in (or, with `instant`, swaps it in: for photos loaded before a screen is shown). Resolves when done or failed; never rejects. */
+export function loadSample(id: string, tier: Tier, instant = false): Promise<void> {
   sampleImg(id, tier);
   const k = key(id, tier);
   const e = entries.get(k)!;
@@ -217,7 +217,7 @@ export function loadSample(id: string, tier: Tier): Promise<void> {
     .then(async (photo) => {
       // The entry may have been released while the file was on its way.
       if (entries.get(k) !== e) return;
-      await crossfade(e, photo);
+      await crossfade(e, photo, instant);
       if ('close' in photo) photo.close();
       e.state = 'done';
       bump();

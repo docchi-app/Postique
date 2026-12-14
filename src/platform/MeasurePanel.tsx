@@ -1,19 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
-import { isNative } from './index';
-import { markHomeReady, report } from './measure';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { jankEnabled } from './jank';
+import { markHomeReady } from './measure';
+
+const loadReport = () => import('./measureReport').then((m) => m.report);
+const Panel = lazy(() => import('./MeasureSheet'));
 
 /**
  * The build number on Home, app only. Tapping it five times opens the measurement panel (P0).
- * On the website it renders nothing.
+ * On the website it renders nothing, unless the address has ?perf.
  */
 export function VersionLabel() {
-  return isNative ? <Label /> : null;
+  return jankEnabled ? <Label /> : null;
 }
 
 function Label() {
   const [open, setOpen] = useState(false);
   const taps = useRef<number[]>([]);
   useEffect(markHomeReady, []);
+  // The website's ?perf build lets a script read the report.
+  useEffect(() => {
+    void loadReport().then((report) => ((window as unknown as { __postiqueReport?: () => Promise<string> }).__postiqueReport = report));
+  }, []);
   return (
     <>
       <button
@@ -30,62 +37,12 @@ function Label() {
       >
         {__APP_BUILD__}
       </button>
-      {open && <Panel onClose={() => setOpen(false)} />}
+      {open && (
+        <Suspense fallback={null}>
+          <Panel onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }
 
-function Panel({ onClose }: { onClose: () => void }) {
-  const [text, setText] = useState('Measuring…');
-  const [copied, setCopied] = useState(false);
-  const area = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    let alive = true;
-    const refresh = () => report().then((t) => alive && setText(t));
-    void refresh();
-    const id = window.setInterval(refresh, 1000);
-    return () => {
-      alive = false;
-      clearInterval(id);
-    };
-  }, []);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // The WebView may refuse the clipboard API; select the text and use the old way.
-      area.current?.select();
-      document.execCommand('copy');
-    }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
-  }
-
-  return (
-    <div className="sheet-wrap" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-label="Measurements">
-        <div className="grabber" />
-        <div className="sheet-head">
-          <h2>Measurements</h2>
-          <button className="ghost" onClick={onClose} aria-label="Close">
-            ✕
-          </button>
-        </div>
-        <div className="sheet-body">
-          <textarea
-            ref={area}
-            readOnly
-            value={text}
-            rows={11}
-            style={{ width: '100%', boxSizing: 'border-box', background: 'var(--surface)', color: 'inherit', border: '1px solid var(--line)', borderRadius: 10, padding: 10, font: '12px/1.45 ui-monospace,monospace' }}
-          />
-          <button className="primary wide" onClick={copy}>
-            {copied ? 'Copied' : 'Copy report'}
-          </button>
-          <p className="hint">Open a template for a few seconds and export once before copying, so the numbers are filled in.</p>
-        </div>
-      </div>
-    </div>
-  );
-}
