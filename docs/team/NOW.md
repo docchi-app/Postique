@@ -21,8 +21,8 @@ It reports to the old lead id: new lead must send each "Your lead is now <new id
 2. Backlog candidates: B-002 caption-only safe-zone fix, B-016/B-017 tooling bugs, B-018 sample nits.
 
 ## Gotchas for next lead
-- Scheduled check-in trigger exists for the old lead (Ping review DA + P0 builder); old lead deletes it at handover.
+- Lead #1 (session_01DKV8riwaQ8F1ftsY3r66w8) handed over 14:58Z; its check-in trigger is deleted; builder re-pointed to lead #2.
 - Branch deletion and repo creation are refused from sessions (403).
 - Pushing to Postique main deploys to production immediately.
 - Local clone of the app: /home/user/postique (clone fresh if missing). Previous scratch test scripts are not saved; use qa/*.mjs.
-- create_session makes children (parent = caller); see team-process "Open".
+- create_session makes children (lead #2 shows parent = lead #1; it works fine as lead). Owner may start future leads top-level themselves.
