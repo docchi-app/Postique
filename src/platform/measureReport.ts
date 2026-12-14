@@ -94,8 +94,12 @@ function videoDetail(): string {
   const t = lastTake('video');
   if (!t || !S.lastRec) return '  (no video recording yet)';
   const r = S.lastRec;
-  const over = t.ms - r.seconds * 1000;
-  return `  recorder ${r.mime} · clip ${r.seconds.toFixed(1)} s · overhead beyond clip ${Math.round(over)} ms · late frames ${r.late} of ${r.frames} (gap >50 ms)`;
+  // Real time takes the clip's length plus some overhead; frame by frame has no such figure (it can be faster than the clip).
+  const how =
+    r.path === 'webcodecs'
+      ? `encoded at ${r.encodeFps.toFixed(0)} fps, frame by frame, none late`
+      : `overhead beyond clip ${Math.round(t.ms - r.seconds * 1000)} ms · late frames ${r.late} of ${r.frames} (gap >50 ms)`;
+  return `  encoder ${r.path} ${r.mime} · clip ${r.seconds.toFixed(1)} s · ${how}`;
 }
 
 /** The text the owner copies and pastes back. */

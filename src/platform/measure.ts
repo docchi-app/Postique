@@ -16,6 +16,9 @@ const gaps: number[] = [];
 /** CPU time of each editor renderFrame call, same window as `gaps`. */
 const renders: number[] = [];
 let editor = false;
+type RecBase = { mime: string; seconds: number; frames: number };
+/** The last video: frame by frame (WebCodecs, with its encode speed) or real time (MediaRecorder, with its late frames). */
+export type Rec = RecBase & ({ path: 'webcodecs'; encodeFps: number } | { path: 'mediarecorder'; late: number });
 let started = false;
 const takes: Take[] = [];
 /** Everything the report (measureReport.ts, loaded only when the panel opens) reads. */
@@ -23,7 +26,7 @@ export const S = {
   gaps,
   renders,
   takes,
-  lastRec: undefined as { mime: string; seconds: number; frames: number; late: number } | undefined,
+  lastRec: undefined as Rec | undefined,
   faceRuns: 0,
   faceError: '',
   homeReadyMs: 0,
@@ -85,7 +88,7 @@ export function noteRender(ms: number) {
   if (renders.length > KEEP) renders.shift();
 }
 
-/** What the last video recording used: recorder type, clip length, frames drawn and how many came more than 50 ms after the last. */
+/** What the last video used: path (webcodecs or mediarecorder), type, clip length, frames drawn, late frames (real-time path) and encode speed (webcodecs). */
 export function noteRecording(r: NonNullable<typeof S.lastRec>) {
   if (isNative) S.lastRec = r;
 }

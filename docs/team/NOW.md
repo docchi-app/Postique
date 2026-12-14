@@ -1,6 +1,6 @@
 # NOW (live handover; rewrite on every state change)
 Lead: session_01DKV8rg8Y8HYnRCZycSHkqx (lead #2, since 2026-12-14 ~15:00Z; lead #1 was session_01DKV8riwaQ8F1ftsY3r66w8)
-App main: e83d093 (live, Pages green; Capacitor P0 merged)
+App main: 03d6988 (live, Pages green; P1b WebCodecs export merged)
 
 ## Active
 - capacitor-app (T2) P0: MERGED to main e83d093 (web unchanged; bundle 477.65 kB). APK sent to owner 2026-12-14 from run https://github.com/docchi-app/Postique/actions/runs/49314976195 (artifact postique-debug-apk, 14-day retention; main also builds one per push).
@@ -9,12 +9,16 @@ App main: e83d093 (live, Pages green; Capacitor P0 merged)
   Flags for P1/P2: Google Fonts loaded at runtime; toast English only; edge-to-edge off; default app icon; MediaRecorder in WebView untested on a real phone.
   Result 1 (owner flagship SM-S928B): editor 120 fps, image 1.8 s, video 4.7 s but 34/146 frames late while recording (see features/capacitor-app.md "P0 device results").
   Owner 15:18Z: saved video IS jerky; template preview also looks jerky on open/play (despite rAF 120); app overall not smooth. Smoothness is a must for P1; aesthetics high priority.
-  Next: P1 "Smooth" (A preview jank diagnose+fix, B WebCodecs export, C native feel/look) → Plan DA running → spec → builder. Low-end phone report still welcome. → go/no-go → P1 (WebCodecs) spec + Plan DA.
+- P1 Smooth: Plan DA done (archived). P1a features/smooth-preview.md + P1b features/webcodecs-export.md building in parallel (D-021, D-022). P1c feel = B-019, after P1a.
+  Owner asked (15:2xZ): cheap phone? cap preview DPR 2 / 60 fps if meter shows it helps? (both default via flags, decided from owner's A/B report). → go/no-go → P1 (WebCodecs) spec + Plan DA.
 
 ## Live children
-- session_01DKV8riGVAApcXYpiVvCqqn Plan DA for P1 Smooth (started 15:19Z, reports to lead #2)
+- session_01DKV8ripJqdPrjE3WC2etFk builder P1a smooth preview, branch feat/smooth-preview: DONE @934eca3 (CI green 49327374716); open stall 660→363 ms, filter drag 830→133 ms/frame (4× CPU headless); Review DA session_01DKV8riF36WxHHWmnLrA5EW running
+- session_01DKV8riK8uE6UVa9spsvKoT builder Android back (T1), branch fix/android-back (owner 15:3xZ: back closes the app)
+  Lead check-in trigger every 15 min (send_later chain).
 
 ## Waiting on owner
+- Delete merged branches: feat/cap-p0, feat/webcodecs-export (+ fix/android-back, feat/smooth-preview after merge).
 - Delete merged branches on GitHub (B-001; sessions get 403).
 - Sentry project + DSN (for P2 crash reporting). Domain purchase (not blocking).
 - Device test of P0 APK on cheapest Android phone.

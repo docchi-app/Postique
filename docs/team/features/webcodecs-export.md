@@ -1,5 +1,5 @@
 # WebCodecs video export (P1b of capacitor-app)
-Status: building · Tier: T2 · Branch: feat/webcodecs-export
+Status: live (merged 03d6988, 2026-12-14) · Tier: T2 · Branch: feat/webcodecs-export (merged)
 Report to: session_01DKV8rg8Y8HYnRCZycSHkqx   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -49,6 +49,14 @@ Reply to the lead's status ping in ≤3 lines. Message the lead unasked when don
 From the P1 Plan DA: M4 taken as written (gating, fallback, ffprobe check, lazy import). Firefox stays on MediaRecorder (D-022).
 
 ## Built
+VideoEncoder avc1.640028 1080×1920 12 Mbps, keyframe every 60 frames, frame i at round(i·1e6/30) µs, backpressure encodeQueueSize>4, 5 s no-output watchdog,
+Mediabunny 1.66.5 (exact, MPL-2.0) lazy chunk ~129 kB, fast-start MP4. Gate: isConfigSupported && (Chromium/WebView || Safari ≥26), probe starts when the Save sheet opens.
+Any fault → one console.warn → MediaRecorder file. qa/video.mjs (ffprobe frame count, PTS step, stuck-encoder cases) + `video` job in android.yml; NO_WEBCODECS=1 forces the old path in qa/exports.mjs.
+Headless times: recap 8 s 8.2 → 4.7 s; bento 4.3 → ~3.8 s; cover 7 s 7.2 → 8.1 s (raster-bound, accepted). Files ~50% bigger (bento 0.87 → 1.36 MB).
+Last frame t=dur−33 ms. Not tested: real phone hardware encoder, real Firefox/WebKit, WhatsApp/IG playback.
 ## Review DA findings + resolution
+2026-12-14 Review DA (archived): no blockers. 6 injected faults + offline chunk all fall back to a playable MP4; UA gate correct; colour tags identical.
+S1 watchdog for stalled encoder → fix round 1. S2 cover 8.1 s vs 7.2 s real time (frame-by-frame draws every frame): accepted, smooth beats fast; yield 8 frames + quick profile.
+N3/N2 probe at sheet open + label update → fix round 1. N4 qa/** paths → fix round 1. N1 last frame t=dur-33 ms: accepted. N5 chunk cached on first Save only; first offline save falls back (fine); licences line later.
 ## Decisions
 D-019, D-022.

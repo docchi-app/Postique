@@ -19,8 +19,9 @@
 | Sample photos, credits, service worker, offline | features/sample-photos.md | live | samples*.ts, neutral.ts, scenes.ts, sw.js | 2026-12-14 |
 | Team process + KB setup, DA review of process | features/team-process.md | live | – | 2026-12-14 |
 | Sample photo swaps (dhaba, maggi, dupatta, hands, bottle, biryani, vintage, friends spread) | features/sample-swaps.md | live | scripts/samples.json, templates samples: | 2026-12-14 |
+| Android back button, overlay close stack, minimize on Home | features/android-back.md | building | App.tsx, platform/back.ts | 2026-12-14 |
 | P1a smooth preview: jank meter, filter bitmaps, fitted ladder, qa/smooth.mjs | features/smooth-preview.md | building | photo.ts, resize.ts, LiveCanvas.tsx, measure.ts | 2026-12-14 |
-| P1b WebCodecs video export, Mediabunny, MediaRecorder fallback | features/webcodecs-export.md | building | export.ts | 2026-12-14 |
+| P1b WebCodecs video export, Mediabunny, MediaRecorder fallback | features/webcodecs-export.md | live | export.ts, qa/video.mjs | 2026-12-14 |
 | Native iOS/Android apps via Capacitor, native plugins, platform polish | features/capacitor-app.md | P0 merged, owner device test | – | 2026-12-14 |
 | Native UX research: sheets, back, safe areas, haptics, press, web giveaways | research/native-ux.md | research | – | 2026-12-14 |
 | Future native app tech stack (React Native, Expo, Skia, Media3, Supabase, RevenueCat), pricing | future-stack.md | planned | – | 2026-12-14 |
