@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useBack } from './back';
 import { jankEnabled, loadReport } from './jank';
 import { markHomeReady } from './measure';
 
@@ -14,6 +15,7 @@ export function VersionLabel() {
 
 function Label() {
   const [open, setOpen] = useState(false);
+  useBack(open, () => setOpen(false));
   const taps = useRef<number[]>([]);
   useEffect(markHomeReady, []);
   // The website's ?perf build lets a script read the report.

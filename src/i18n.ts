@@ -146,6 +146,10 @@ const en = {
   softBlur: (w: number, h: number) =>
     `This photo (${w} × ${h}) looks a little blurry or heavily compressed, so it may look soft when posted. Photos sent through WhatsApp are shrunk and compressed. Pick the original from your Gallery or Photos for a sharper post.`,
   softGotIt: 'OK',
+  discardTitle: 'Discard your changes?',
+  discardBody: 'Your edits to this post are not saved. If you leave now, they are lost.',
+  keepEditing: 'Keep editing',
+  discard: 'Discard',
   exportSoft: (n: number) => (n === 1 ? '1 photo may look soft' : `${n} photos may look soft`),
   exportSoftSub: 'You can still save. Photos sent on WhatsApp are shrunk: pick the original for a sharper post.',
   checkPhotos: 'See which',
@@ -309,6 +313,10 @@ const hi: Dict = {
   softBlur: (w, h) =>
     `यह फ़ोटो (${w} × ${h}) थोड़ी धुंधली या ज़्यादा कंप्रेस्ड लगती है, इसलिए पोस्ट करने पर धुंधली दिख सकती है। WhatsApp से भेजी गई फ़ोटो छोटी और कंप्रेस हो जाती हैं। ज़्यादा साफ़ पोस्ट के लिए अपनी गैलरी या Photos से ओरिजिनल फ़ोटो चुनें।`,
   softGotIt: 'ठीक है',
+  discardTitle: 'बदलाव छोड़ दें?',
+  discardBody: 'इस पोस्ट में किए गए बदलाव सेव नहीं हुए हैं। अभी बाहर निकलने पर वे मिट जाएँगे।',
+  keepEditing: 'एडिट करते रहें',
+  discard: 'छोड़ दें',
   exportSoft: (n) => (n === 1 ? '1 फ़ोटो धुंधली दिख सकती है' : `${n} फ़ोटो धुंधली दिख सकती हैं`),
   exportSoftSub: 'आप फिर भी सेव कर सकते हैं। WhatsApp पर भेजी फ़ोटो छोटी हो जाती हैं: ज़्यादा साफ़ पोस्ट के लिए ओरिजिनल चुनें।',
   checkPhotos: 'देखें कौन-सी',

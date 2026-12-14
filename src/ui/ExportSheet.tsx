@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { downloadAll, exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
+import { useBack } from '../platform/back';
+import { isNative } from '../platform';
 import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
 import { neutralImg, nearestFilled } from '../engine/neutral';
 import { placeholderImg } from '../engine/placeholder';
@@ -15,13 +17,16 @@ import { picker, visibleSlots, type Draft } from './Editor';
 import { haptic, useEased } from './motion';
 import { recordTake } from '../platform/measure';
 
-type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void };
+type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void;
+  /** The person saved or shared the files (not just made them). */
+  onSaved: () => void;
+};
 
 /** A plain stand-in for a spot with no photo, used only to measure (never drawn or saved). */
 const blank = (i: number) => ({ ...placeholderImg(i), ph: undefined });
 type Kind = 'video' | 'image';
 
-export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
+export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: Props) {
   const puzzle = isPuzzle(d.tpl);
   const swipe = isCarousel(d.tpl);
   // Carousels and puzzles save several images. A carousel can also make a swipe video.
@@ -54,6 +59,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
     if (state === 'making') return;
     setClosing(true);
   };
+  // Phone back closes the sheet (and does nothing while a file is being made).
+  useBack(true, close);
 
   /**
    * Rebuilds every photo the layout uses from its original file, one at a time to keep memory low. A spot with no
@@ -299,10 +306,10 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
                 )}
               </div>
               <div className="row">
-                <button className="primary wide" onClick={() => shareOrDownload(outs)}>
+                <button className="primary wide" onClick={async () => (await shareOrDownload(outs)) !== 'cancelled' && onSaved()}>
                   {s.share}
                 </button>
-                <button className="secondary wide" onClick={() => downloadAll(outs)}>
+                <button className="secondary wide" onClick={async () => (await downloadAll(outs), !isNative && onSaved())}>
                   {s.download}
                 </button>
               </div>
