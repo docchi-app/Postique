@@ -44,10 +44,10 @@ export const coverTpl: Template = {
     // Big word: rises in, letter by letter (word by word in Hindi, so no letter loses its joins).
     const word = (text.title || '').toUpperCase();
     // Under the app's top buttons, so a little smaller than a full-bleed word.
-    const size = fitFont(ctx, (s) => f(400, s, ANTON), word, 324, isDevanagari(word) ? 88 : 104, 40);
+    const size = fitFont(ctx, (s) => f(400, s, ANTON), word, 324, isDevanagari(word) ? 76 : 90, 40);
     const sizePx = fontPx(ctx.font);
     ctx.font = f(400, size, ANTON);
-    const wordBase = SAFE_TOP + 14 + reachUp(sizePx, word);
+    const wordBase = SAFE_TOP + 16 + reachUp(sizePx, word);
     ctx.save();
     ctx.beginPath();
     // Hindi marks reach above and below the line, so its clip is taller.

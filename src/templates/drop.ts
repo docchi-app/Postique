@@ -24,6 +24,15 @@ export const dropTpl: Template = {
     ctx.fillRect(0, 0, 360, 640);
     const fg = '#F4F1EA';
 
+    // Above the marquee, under the app's profile row: a drifting row of stars, no text.
+    ctx.fillStyle = fg;
+    ctx.globalAlpha = 0.45;
+    const drift = (t * 14) % 36;
+    for (let x = -36 + drift; x < 400; x += 36) {
+      star(ctx, x, 46, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     // Marquee strip, just under the app's top buttons
     const head = (text.headline || '').toUpperCase();
     ctx.fillStyle = fg;
@@ -42,7 +51,8 @@ export const dropTpl: Template = {
     ctx.translate(0, (1 - pp) * 40);
     ctx.globalAlpha = pp;
     const z = 1.02 + 0.04 * Math.sin(t * 0.6);
-    photoIn(ctx, photos[0], () => rrect(ctx, 20, 140, 320, 244, 22), 20, 140, 320, 244, z);
+    // The product name sits between the marquee and the photo; the photo runs on down to the bottom edge, and the buy button floats over it.
+    photoIn(ctx, photos[0], () => rrect(ctx, 20, 212, 320, 408, 22), 20, 212, 320, 408, z);
     ctx.restore();
     ctx.globalAlpha = 1;
 
@@ -50,7 +60,7 @@ export const dropTpl: Template = {
     const ip = prog(t, 0.9, 0.6, easeBack);
     if (ip > 0 && photos[1]) {
       ctx.save();
-      ctx.translate(268, 334);
+      ctx.translate(268, 384);
       ctx.rotate(0.08);
       ctx.scale(ip, ip);
       ctx.fillStyle = fg;
@@ -64,7 +74,7 @@ export const dropTpl: Template = {
     const sp = prog(t, 0.7, 0.6, easeBack);
     if (sp > 0) {
       ctx.save();
-      ctx.translate(76, 190);
+      ctx.translate(76, 270);
       ctx.rotate(-0.25 + t * 0.15);
       ctx.scale(sp, sp);
       ctx.fillStyle = '#D7FF3D';
@@ -87,7 +97,7 @@ export const dropTpl: Template = {
     ctx.globalAlpha = np;
     ctx.fillStyle = fg;
     const name = text.product || '';
-    // Two lines at most, in the 68 units between the photo and the buy button: when a style's letters run wide or
+    // Two lines at most, in the 68 units between the marquee and the photo: when a style's letters run wide or
     // the name is long, shrink until the whole name fits.
     let nameSize = isDevanagari(name) ? 38 : 44;
     let lines: string[] = [];
@@ -113,25 +123,29 @@ export const dropTpl: Template = {
     }
     lines.slice(0, 2).forEach((l, i) => {
       fitFont(ctx, (s) => f(400, s, ANTON), l, 320, nameSize, 18);
-      paintText(ctx, l, 20, 390 + reachUp(npx, lines[0]) + i * lineGap(nameSize) + (1 - np) * 12, { t, start: 0.6 + i * 0.1 });
+      paintText(ctx, l, 20, 138 + reachUp(npx, lines[0]) + i * lineGap(nameSize) + (1 - np) * 12, { t, start: 0.6 + i * 0.1 });
     });
     ctx.globalAlpha = 1;
 
     // Call to action
     const cp = prog(t, 1.2, 0.6);
     ctx.globalAlpha = cp;
+    // A plate in the template colour under the whole row, so it reads on any photo.
+    ctx.fillStyle = accent;
+    rrect(ctx, 10, 442, 340, 58, 29);
+    ctx.fill();
     ctx.fillStyle = fg;
-    rrect(ctx, 20, 460, 230, 38, 19);
+    rrect(ctx, 20, 452, 230, 38, 19);
     ctx.fill();
     ctx.fillStyle = accent;
     fitFont(ctx, (s) => f(700, s, SANS), text.cta || '', 200, 14, 9);
-    ctx.fillText(text.cta || '', 36, 484);
+    ctx.fillText(text.cta || '', 36, 476);
     ctx.fillStyle = fg;
     ctx.font = f(700, 18, HAND);
     ctx.textAlign = 'right';
-    ctx.fillText('↙ limited', 340, 470);
+    ctx.fillText('↙ limited', 338, 464);
     ctx.font = f(400, 10, MONO);
-    ctx.fillText(ellipsize(ctx, text.handle || '', 84), 340, 488);
+    ctx.fillText(ellipsize(ctx, text.handle || '', 84), 338, 482);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
     grain(ctx, 0.1);

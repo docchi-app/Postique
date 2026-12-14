@@ -69,19 +69,19 @@ export const bestieTpl: Template = {
       photoIn(ctx, photos[i], () => torn(ctx, 180, 234, i * 3 + 1), -90, -117, 180, 234, 1.05);
       ctx.restore();
     };
-    cut(0, 118, 322, -0.08, 0.3);
-    cut(1, 244, 438, 0.07, 0.6);
+    cut(0, 118, 334, -0.08, 0.3);
+    cut(1, 244, 456, 0.07, 0.6);
 
     const np = prog(t, 1.3, 0.6);
     ctx.globalAlpha = np;
     ctx.fillStyle = ink;
     fitFont(ctx, (s) => f(700, s, HAND), text.a || '', 116, 28, 12);
-    ctx.fillText(text.a || '', 236, 266);
+    ctx.fillText(text.a || '', 236, 276);
     fitFont(ctx, (s) => f(700, s, HAND), text.b || '', 100, 28, 12);
-    ctx.fillText(text.b || '', 36, 482);
+    ctx.fillText(text.b || '', 36, 494);
     ctx.globalAlpha = 1;
-    doodleArrow(ctx, 232, 256, 200, 286, ink, prog(t, 1.4, 0.5));
-    doodleArrow(ctx, 92, 492, 140, 464, ink, prog(t, 1.5, 0.5));
+    doodleArrow(ctx, 232, 266, 200, 296, ink, prog(t, 1.4, 0.5));
+    doodleArrow(ctx, 92, 504, 140, 476, ink, prog(t, 1.5, 0.5));
 
     // Stamp
     const sp = prog(t, 1.8, 0.4, easeBack);

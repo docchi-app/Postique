@@ -1,4 +1,4 @@
-import { easeBack, fitFont, grain, photoIn, prog, star } from '../engine/draw';
+import { easeBack, fitFont, grain, photoIn, prog, rand, star } from '../engine/draw';
 import { fontPx, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
 import { SAFE_BOTTOM, SAFE_TOP, type Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
@@ -113,6 +113,26 @@ export const birthdayTpl: Template = {
     ctx.globalAlpha = tp * 0.8;
     ctx.fillText(text.date || '', 180, SAFE_TOP + 10);
     ctx.textAlign = 'left';
+    ctx.globalAlpha = 1;
+    // Confetti drifting down under the name, past the app's reply bar: no text, just the party.
+    const confetti = ['#FFFFFF', accent, '#FFD36B', '#FF8FB1'];
+    for (let i = 0; i < 34; i++) {
+      const cp = prog(t, 1.4 + rand(i + 5) * 0.9, 0.6);
+      if (cp <= 0) continue;
+      const cx = 8 + rand(i) * 344 + Math.sin(t * 1.3 + i) * 6;
+      const cy = 516 + rand(i + 60) * 112 + Math.sin(t * 0.9 + i * 2) * 4;
+      ctx.save();
+      ctx.globalAlpha = cp * 0.8;
+      ctx.translate(cx, cy);
+      ctx.rotate(rand(i + 20) * 6 + t * (rand(i + 40) - 0.5) * 2);
+      ctx.fillStyle = confetti[i % confetti.length];
+      if (i % 3 === 0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.6 + rand(i + 9) * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      } else ctx.fillRect(-4, -1.6, 8 + rand(i + 9) * 3, 3.2);
+      ctx.restore();
+    }
     ctx.globalAlpha = 1;
     grain(ctx, 0.16);
   },

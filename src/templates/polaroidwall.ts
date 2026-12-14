@@ -43,9 +43,10 @@ export const polaroidWallTpl: Template = {
 
     // Captions follow the chosen type style (the size is filled in by print).
     const capFont = f(700, 0, HAND).replace(/\b0px/, '{s}px');
-    const caps = [text.c1, '', text.c2, '', text.c3, ''];
-    // Two strings below the title. The lowest caption sits above the app's reply bar, so the prints are a little smaller.
-    [146, 318].forEach((rowY, row) => {
+    // The three captions hang on the first string, so the lower string and its prints can run on down the frame.
+    const caps = [text.c1, text.c2, text.c3, '', '', ''];
+    // Two strings below the title; only the first string's prints carry captions, so the second may reach the bottom edge.
+    [146, 384].forEach((rowY, row) => {
       // String sagging between two pins
       ctx.strokeStyle = dark ? 'rgba(255,255,255,0.5)' : 'rgba(40,30,20,0.55)';
       ctx.lineWidth = 1.2;
@@ -66,7 +67,7 @@ export const polaroidWallTpl: Template = {
         ctx.globalAlpha = Math.min(1, p * 1.5);
         ctx.translate(x, y);
         ctx.rotate(swing + (k - 1) * 0.04);
-        print(ctx, photos[i], 0, 20 + 64, 86, 128, 0, { border: 5, bottom: 26, caption: caps[i] || undefined, captionFont: capFont, tapeColor: null });
+        print(ctx, photos[i], 0, 95, 100, 150, 0, { border: 6, bottom: 28, caption: caps[i] || undefined, captionFont: capFont, tapeColor: null });
         // Clothes peg
         ctx.fillStyle = '#C9A27A';
         ctx.fillRect(-4, -6, 8, 26);

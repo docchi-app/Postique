@@ -79,6 +79,25 @@ export const dayInLifeTpl: Template = {
       photoIn(ctx, photos[i], () => rrect(ctx, 212, y - 6, 128, 66, 10), 212, y - 6, 128, 66, 1.05);
       ctx.restore();
     }
+    // The day ends in a tinted panel that runs to the bottom edge, under the app's reply bar: no text, just the night.
+    const np = prog(t, 2.8, 0.8);
+    if (np > 0) {
+      ctx.save();
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = np * 0.2;
+      rrect(ctx, 0, 548, 360, 120, [30, 30, 0, 0]);
+      ctx.fill();
+      ctx.globalAlpha = np * 0.22;
+      ctx.beginPath();
+      ctx.arc(284, 604, 26, 0, Math.PI * 2);
+      ctx.fill();
+      for (const [sx, sy, sr] of [[48, 590, 2.4], [92, 612, 1.8], [150, 580, 2], [196, 606, 2.6], [236, 576, 1.6], [326, 566, 2]]) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     grain(ctx, 0.06);
   },
 };
