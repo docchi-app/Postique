@@ -7,7 +7,8 @@ App main: e83d093 (live, Pages green; Capacitor P0 merged)
   Panel now shows: recorder mime, clip length, overhead, late frames; face finder ok/failed/not used; refresh rate; renderFrame p50/p90.
   Open decision: nosimd mediapipe wasm not bundled (+9.4 MB); no-SIMD WebViews show "failed" and fall back to busiest-part crop. Decide after the owner's panel report.
   Flags for P1/P2: Google Fonts loaded at runtime; toast English only; edge-to-edge off; default app icon; MediaRecorder in WebView untested on a real phone.
-  Next: owner pastes panel report from cheapest phone → go/no-go → P1 (WebCodecs) spec + Plan DA.
+  Result 1 (owner flagship SM-S928B): editor 120 fps, image 1.8 s, video 4.7 s but 34/146 frames late while recording (see features/capacitor-app.md "P0 device results").
+  Next: low-end phone report (asked owner) + whether saved video looked choppy → go/no-go → P1 (WebCodecs) spec + Plan DA.
 
 ## Live children
 - none (P0 builder archived after merge)

@@ -84,3 +84,11 @@ AC0.7 Web QA unchanged: build clean; qa/exports.mjs and safezones.mjs still pass
 Owner test checklist (lead sends it with the APK link): install APK, open 3 templates, add 6 photos, preview, export image + video, open panel, Copy report, paste to lead.
 Defaults: Capacitor latest 8.x; Node 22 in CI; minSdk 24, targetSdk 35; if a choice is unclear, pick the Capacitor default and flag it.
 Files owned: android/**, capacitor.config.ts, .github/workflows/android.yml, src/platform/** (new), small hooks in src/main.tsx / sw registration / Editor version label. Shared hot spots: export.ts only for the toast.
+
+## P0 device results
+1. 2026-12-14, owner phone SM-S928B (flagship, Android 17, WebView Chrome 158, 8 GB, 120 Hz), build e83d093:
+   first paint 796 ms; editor 120 fps median / 119 slowest 10%; renderFrame 0.6 / 1.5 ms; image export 1.8 s (bento);
+   video export 4.7 s for a 4.0 s clip (MP4 avc1), but **34 of 146 frames late (>50 ms gap)**, ~36 fps average during recording;
+   face finder ok; JS heap 10 MB peak.
+   Read: editor and image are fine. Real-time MediaRecorder recording stutters even on a flagship, so the saved video can come out choppy.
+   This argues for P1 (WebCodecs, frame-by-frame encode, not tied to real time). Still needed: a low-end phone (~₹8–10k, Android 11–12) for the floor.
