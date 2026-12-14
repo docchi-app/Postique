@@ -7,7 +7,8 @@ import { TEMPLATES } from '../src/templates';
 import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { fontsReady } from '../src/engine/fonts';
 import { clearSceneCache } from '../src/engine/scenes';
-import { loadSamples, sampleImg, SAMPLES } from '../src/engine/samples';
+import { loadSamples, planTiers, sampleImg, sampleImgs, SAMPLES } from '../src/engine/samples';
+import { probeSlots } from '../src/engine/softphotos';
 import { SAMPLE_LIST } from '../src/engine/samples.data';
 import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
@@ -91,6 +92,16 @@ const qa = {
   /** Loads every sample photo at the full tier; shots after this use the real photos instead of the cartoons. */
   async loadSamples() {
     await loadSamples(SAMPLE_LIST.map((d) => d.id), 'full');
+  },
+  /** The sample photo sizes the editor would fetch for a template (its own dry run and byte budget), in KB. */
+  tiers(a: Args) {
+    const input = inputOf(a);
+    const ids = input.template.samples;
+    const thumbs = sampleImgs(ids, 'thumb');
+    const p = probeSlots({ ...input, photos: thumbs });
+    const tiers = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
+    const kb = (i: number) => (tiers[i] === 'full' ? SAMPLES[ids[i]].kb : SAMPLES[ids[i]].tkb);
+    return { ids, tiers, fullKB: Math.round(ids.reduce((n, _, i) => n + (tiers[i] === 'full' ? kb(i) : 0), 0)), totalKB: Math.round(ids.reduce((n, _, i) => n + kb(i), 0)) };
   },
   async pack(id: PackId) {
     return ensurePack(id);
