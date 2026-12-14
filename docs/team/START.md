@@ -1,5 +1,9 @@
 # Postique team: START HERE
 
+**These are STANDING RULES (owner, 2026-12-14).** Every session re-reads this file before starting ANY task
+(feature, bug, question that leads to work) and follows it. If a rule seems wrong for a task, ask the owner; don't skip it.
+Changes to the rules: only by the owner; the lead records them here and in `decisions.md`.
+
 Read this, then `NOW.md`, then `INDEX.md`. Open other files only when the index points you there.
 Budget: a new lead should be working after reading ~12K tokens. Never load the whole app repo.
 
