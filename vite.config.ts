@@ -74,9 +74,15 @@ export default defineConfig(({ mode }) => {
         : [
             { find: '@capacitor/core', replacement: fileURLToPath(new URL('./src/platform/capacitor-web.ts', import.meta.url)) },
             { find: '@capacitor/app', replacement: fileURLToPath(new URL('./src/platform/capacitor-app-web.ts', import.meta.url)) },
+            { find: /^@capacitor\/(filesystem|share)$/, replacement: fileURLToPath(new URL('./src/platform/capacitor-plugins-web.ts', import.meta.url)) },
           ],
     },
-    define: { __APP_BUILD__: JSON.stringify(`${pkg.version}+${sha}`), __NATIVE_BUILD__: native },
+    define: {
+      __APP_BUILD__: JSON.stringify(`${pkg.version}+${sha}`),
+      __NATIVE_BUILD__: native,
+      // CI-only test hook for the native save (platform/testHook.ts). Off unless PQ_TEST=1, so a normal app build does not contain it.
+      __PQ_TEST__: native && process.env.PQ_TEST === '1',
+    },
     build: { outDir: native ? 'dist-native' : 'dist' },
     server: { port: 5173 },
   };

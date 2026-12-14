@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { downloadAll, exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
+import { cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
+import { toast } from '../platform/toast';
 import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
 import { neutralImg, nearestFilled } from '../engine/neutral';
 import { placeholderImg } from '../engine/placeholder';
@@ -52,11 +53,14 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const shown = useEased(target, state === 'making' && kind === 'image' && !carousel ? 3 : 8);
   const [outs, setOuts] = useState<Exported[]>([]);
   const [closing, setClosing] = useState(false);
+  // Saving to the gallery or preparing a share takes a moment for a video: the buttons give way to a progress bar.
+  const [busy, setBusy] = useState<{ kind: 'save' | 'share'; p: number } | null>(null);
+  const shownBusy = useEased(busy?.p ?? 0, 10);
   const urls = useMemo(() => outs.map((o) => URL.createObjectURL(o.blob)), [outs]);
   useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
 
   const close = () => {
-    if (state === 'making') return;
+    if (state === 'making' || busy) return;
     setClosing(true);
   };
   // Phone back closes the sheet (and does nothing while a file is being made).
@@ -94,10 +98,38 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     for (const p of photos) if (p.el instanceof HTMLCanvasElement && !originals.has(p.el)) p.el.width = 0;
   }
 
+  /** Save: in the app the files go to the gallery (DCIM/Postique); on the website they download. A draft counts as saved only when it worked. */
+  async function save() {
+    if (busy) return;
+    // The progress bar is for the app (a video takes a moment to copy). The website's downloads start at once.
+    const track = (p: number) => isNative && setBusy({ kind: 'save', p });
+    track(0);
+    const r = await downloadAll(outs, track);
+    setBusy(null);
+    if (r !== 'saved') return toast(r === 'denied' ? s.saveDenied : s.saveFailed);
+    if (isNative) {
+      haptic();
+      toast(s.savedToGallery);
+    }
+    onSaved();
+  }
+
+  async function share() {
+    if (busy) return;
+    const track = (p: number) => isNative && setBusy({ kind: 'share', p });
+    track(0);
+    const r = await shareOrDownload(outs, track);
+    setBusy(null);
+    if (r === 'failed') return toast(s.shareFailed);
+    // A dismissed share sheet is not a save: the discard prompt stays.
+    if (r !== 'cancelled') onSaved();
+  }
+
   async function make() {
     haptic();
     setState('making');
     setTarget(0);
+    void cleanOldExports();
     try {
       const used = visibleSlots(d);
       // The chosen type style's fonts must be in before anything is drawn for the file.
@@ -305,18 +337,32 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                   ),
                 )}
               </div>
-              <div className="row">
-                <button className="primary wide" onClick={async () => (await shareOrDownload(outs)) !== 'cancelled' && onSaved()}>
-                  {s.share}
-                </button>
-                <button className="secondary wide" onClick={async () => (await downloadAll(outs), !isNative && onSaved())}>
-                  {s.download}
-                </button>
-              </div>
-              <p className="hint">{s.shareNote}</p>
-              <button className="link center" onClick={() => setState('idle')}>
-                {s.again}
-              </button>
+              {busy ? (
+                <div className="making">
+                  <div className="making-row">
+                    <p>{busy.kind === 'save' ? s.saving : s.preparing}</p>
+                    <span className="num">{Math.round(shownBusy * 100)}%</span>
+                  </div>
+                  <div className="bar-track">
+                    <div className="bar-fill" style={{ transform: `scaleX(${shownBusy})` }} />
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="row">
+                    <button className="primary wide" onClick={share}>
+                      {s.share}
+                    </button>
+                    <button className="secondary wide" onClick={save}>
+                      {s.download}
+                    </button>
+                  </div>
+                  <p className="hint">{s.shareNote}</p>
+                  <button className="link center" onClick={() => setState('idle')}>
+                    {s.again}
+                  </button>
+                </>
+              )}
             </>
           )}
         </div>
