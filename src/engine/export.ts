@@ -3,6 +3,7 @@ import { inputLayout, isLightInput, renderFrame, slideCount, STILL_TIME, type Re
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 import { f, SANS } from '../templates/fonts';
 import { isNative } from '../platform';
+import { noteRecording } from '../platform/measure';
 import { toast } from '../platform/toast';
 
 /** Video size. Phones record 1080p reliably; Instagram and WhatsApp show 1080p. */
@@ -118,9 +119,17 @@ async function record(
 
   rec.start(250);
   const start = performance.now();
+  // Frames that came more than 50 ms after the one before: the phone could not keep up with real time.
+  let prev = 0;
+  let frames = 0;
+  let late = 0;
   await new Promise<void>((resolve) => {
     const tick = () => {
-      const t = (performance.now() - start) / 1000;
+      const now = performance.now();
+      if (prev && now - prev > 50) late++;
+      prev = now;
+      frames++;
+      const t = (now - start) / 1000;
       draw(Math.min(t, seconds));
       onProgress(Math.min(1, t / seconds));
       if (t >= seconds + 0.15) resolve();
@@ -132,6 +141,7 @@ async function record(
   await done;
   stream.getTracks().forEach((tr) => tr.stop());
   c.remove();
+  noteRecording({ mime: fmt.mime, seconds, frames, late });
   const type = fmt.mime.split(';')[0];
   return { blob: new Blob(chunks, { type }), ext: fmt.ext, type };
 }

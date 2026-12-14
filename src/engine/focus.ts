@@ -1,5 +1,6 @@
 import { mainFaces } from './crop';
 import { isNative } from '../platform';
+import { noteFaceFinder } from '../platform/measure';
 import { notifyInfo } from './quality';
 import { resize } from './resize';
 import type { Face, Img, PhotoInfo } from './types';
@@ -45,9 +46,11 @@ function startWorker(): Worker | null {
     w.onmessage = (e: MessageEvent<{ id: number; faces?: Face[]; error?: string }>) => {
       const done = waiting.get(e.data.id);
       waiting.delete(e.data.id);
+      noteFaceFinder(e.data.error);
       done?.(e.data.faces ?? null);
     };
-    w.onerror = () => {
+    w.onerror = (e) => {
+      noteFaceFinder(e.message || 'the worker could not start (files missing or blocked)');
       // The files could not be loaded (offline, blocked): every waiting photo falls back.
       workerFailed = true;
       worker = null;
@@ -73,6 +76,7 @@ async function viaWorker(small: Img): Promise<Face[] | null> {
   const id = nextId++;
   return new Promise<Face[] | null>((res) => {
     const timer = window.setTimeout(() => {
+      noteFaceFinder(`no answer within ${WORKER_MS / 1000} s`);
       waiting.delete(id);
       res(null);
     }, WORKER_MS);

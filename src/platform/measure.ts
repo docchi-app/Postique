@@ -9,9 +9,15 @@ type Kind = 'image' | 'video';
 type Take = { kind: Kind; ms: number; what: string };
 type Mem = { usedJSHeapSize: number; jsHeapSizeLimit: number };
 
-/** Frame gaps kept for the median (about 10 s at 30 fps). */
+/** The last 300 frames are kept for the medians (5 s at 60 fps, 10 s at 30 fps). */
 const KEEP = 300;
 const gaps: number[] = [];
+/** CPU time of each editor renderFrame call, same window as `gaps`. */
+const renders: number[] = [];
+let editor = false;
+let lastRec: { mime: string; seconds: number; frames: number; late: number } | undefined;
+let faceRuns = 0;
+let faceError = '';
 let started = false;
 let homeReadyMs = 0;
 let peakHeap = 0;
@@ -50,6 +56,7 @@ export function startSampling() {
 /** Frames count only while the editor is the screen and no export runs; the frame loop runs only then. */
 export function setScreen(s: 'editor' | 'other') {
   if (!isNative) return; // the website has no panel to show it
+  editor = s === 'editor';
   if (s === 'editor' && !raf) {
     last = 0;
     raf = requestAnimationFrame(tick);
@@ -57,6 +64,25 @@ export function setScreen(s: 'editor' | 'other') {
     cancelAnimationFrame(raf);
     raf = 0;
   }
+}
+
+/** How long one editor renderFrame call took (CPU side; the GPU may still be drawing). Home's small cards are ignored. */
+export function noteRender(ms: number) {
+  if (!editor) return;
+  renders.push(ms);
+  if (renders.length > KEEP) renders.shift();
+}
+
+/** What the last video recording used: recorder type, clip length, frames drawn and how many came more than 50 ms after the last. */
+export function noteRecording(r: NonNullable<typeof lastRec>) {
+  if (isNative) lastRec = r;
+}
+
+/** The face finder: one call per finished run, or with the error when it fails. */
+export function noteFaceFinder(error?: string) {
+  if (!isNative) return;
+  if (error) faceError = error;
+  else faceRuns++;
 }
 
 /** Records the first time Home was on screen, as ms since the page started loading. */
@@ -76,6 +102,20 @@ function fps(): { fps: number | null; slowFps: number | null; frames: number } {
   if (gaps.length < 10) return { fps: null, slowFps: null, frames: gaps.length };
   const s = sorted(gaps);
   return { fps: 1000 / at(s, 0.5), slowFps: 1000 / at(s, 0.9), frames: gaps.length };
+}
+
+/** Screens run at a few fixed refresh rates; the fastest frames in the sample show which one. */
+function refreshHz(): string {
+  if (gaps.length < 30) return 'no sample';
+  const hz = 1000 / at(sorted(gaps), 0.05);
+  const near = [30, 48, 50, 60, 72, 90, 120, 144].reduce((a, b) => (Math.abs(b - hz) < Math.abs(a - hz) ? b : a));
+  return `≈ ${near} Hz`;
+}
+
+function renderTimes(): string {
+  if (renders.length < 10) return 'no sample';
+  const s = sorted(renders);
+  return `${at(s, 0.5).toFixed(1)} ms median · ${at(s, 0.9).toFixed(1)} ms slowest 10% · ${renders.length} frames`;
 }
 
 const lastTake = (k: Kind) => [...takes].reverse().find((t) => t.kind === k);
@@ -107,6 +147,14 @@ async function describeDevice(): Promise<string> {
   ].join('\n');
 }
 
+function videoDetail(): string {
+  const t = lastTake('video');
+  if (!t || !lastRec) return '  (no video recording yet)';
+  const r = lastRec;
+  const over = t.ms - r.seconds * 1000;
+  return `  recorder ${r.mime} · clip ${r.seconds.toFixed(1)} s · overhead beyond clip ${Math.round(over)} ms · late frames ${r.late} of ${r.frames} (gap >50 ms)`;
+}
+
 /** The text the owner copies and pastes back. */
 export async function report(): Promise<string> {
   const f = fps();
@@ -121,9 +169,12 @@ export async function report(): Promise<string> {
     new Date().toISOString(),
     await device(),
     `Start: first paint ${fcp || '?'} ms · Home on screen ${homeReadyMs || '?'} ms after page load`,
-    `Editor fps (page frame rate while the editor is open): ${f.fps ? `${f.fps.toFixed(0)} median, ${f.slowFps!.toFixed(0)} slowest 10%` : 'no sample (open a template and let it play)'} · ${f.frames} frames`,
+    `Editor fps (page frame rate while the editor is open): ${f.fps ? `${f.fps.toFixed(0)} median, ${f.slowFps!.toFixed(0)} slowest 10%` : 'no sample (open a template and let it play)'} · ${f.frames} frames · display ${refreshHz()}`,
+    `Editor renderFrame CPU time: ${renderTimes()}`,
     `Last image export: ${take('image')}`,
     `Last video export: ${take('video')}`,
+    videoDetail(),
+    `Face finder: ${faceError ? `failed: ${faceError}${faceRuns ? ` (after ${faceRuns} ok runs)` : ''}` : faceRuns ? `ok (${faceRuns} runs)` : 'not used yet (needs a portrait or square photo)'}`,
     `JS heap: ${h ? `${mb(h.usedJSHeapSize)} now · ${mb(peakHeap)} peak · limit ${mb(h.jsHeapSizeLimit)}` : 'not reported'}`,
   ].join('\n');
 }

@@ -8,6 +8,8 @@ import { PROFILE_SIZE, renderProfile } from '../engine/profile';
 import { frameSize, renderFrame, type RenderInput, type View } from '../engine/render';
 import { STRIP_VIEW } from '../engine/strip';
 import { isCarousel, isPuzzle, pagesOf, SLIDE_H, SLIDE_W } from '../engine/types';
+import { isNative } from '../platform';
+import { noteRender } from '../platform/measure';
 import { reducedMotion } from './motion';
 
 type Props = {
@@ -292,8 +294,10 @@ export function LiveCanvas({
       // The preview eases a crop that changes (faces found, a new pick); saved files never do.
       cropLive.on = true;
       cropLive.now = now;
+      const r0 = isNative ? performance.now() : 0;
       try {
         renderFrame(c, frame, t, view, glide);
+        if (isNative) noteRender(performance.now() - r0);
       } finally {
         cropLive.on = false;
       }
