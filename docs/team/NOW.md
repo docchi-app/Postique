@@ -3,10 +3,10 @@ Lead: session_01DKV8riwaQ8F1ftsY3r66w8 (lead #1, since 2026-12-12) · Context �
 App main: b378169 (live, Pages green)
 
 ## Active
-- sample-swaps (B-003, T1): Plan DA running session_01DKV8rh5FT77Hi4xGzGAgrH (started 13:55Z). Next: spec → builder fix/sample-swaps → Review DA → merge.
+- sample-swaps (B-003, T1): Plan DA done (archived). Builder session_01DKV8rigVnUfA49nmYXxZpb on fix/sample-swaps (started 13:57Z). Next: review meaning table → Review DA → merge → tell owner with before/after sheets.
 
 ## Live children
-- session_01DKV8rh5FT77Hi4xGzGAgrH Plan DA sample-swaps (no branch)
+- session_01DKV8rigVnUfA49nmYXxZpb builder sample-swaps, branch fix/sample-swaps
 
 ## Waiting on owner
 - B-001 delete old feature branches? (default if silent: keep)
