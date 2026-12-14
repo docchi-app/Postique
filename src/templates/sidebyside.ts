@@ -21,7 +21,7 @@ export const sideBySideTpl: Template = {
   slots: 3,
   duration: 4,
   accents: ['#C9D8F0', '#F1D4D0', '#DDE5C9', '#16161A'],
-  samples: ['vintage-then', 'friends-sunset-backs', 'sunrise-road'],
+  samples: ['vintage-then', 'friends-citylights', 'sunrise-road'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'then & now' },
     { key: 'labels', label: 'Labels (split with /)', labelHi: 'लेबल (/ से अलग करें)', value: 'then / now / next' },

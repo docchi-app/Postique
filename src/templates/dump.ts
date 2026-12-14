@@ -38,7 +38,7 @@ export const dumpTpl: Template = {
   slots: 4,
   duration: 7,
   accents: ['#FF5A36', '#2F45FF', '#1B1B1B', '#2E8B57'],
-  samples: ['friends-sunset-backs', 'chai-hand', 'goa-beach-wide', 'market-spice'],
+  samples: ['friends-citylights', 'chai-hand', 'goa-beach-wide', 'market-spice'],
   layouts: LAYOUTS,
   gridOptions: { spacing: false, corners: false, bg: false },
   fields: [

@@ -28,7 +28,7 @@ export const dumpGridTpl: Template = {
   slots: 7,
   duration: 3,
   accents: ['#FAFAF7', '#0B0B0C', '#F3E9DC', '#E6EEFF'],
-  samples: ['friends-dhaba', 'cafe-window', 'sand-feet', 'mithai', 'autorickshaw', 'delhi-lane', 'holi-colour'],
+  samples: ['friends-sunset-backs', 'cafe-window', 'sand-feet', 'mithai', 'autorickshaw', 'delhi-lane', 'holi-colour'],
   fields: [
     { key: 'label', label: 'Sticker', labelHi: 'स्टिकर', value: 'december dump ♡' },
     { key: 'note', label: 'Little note', labelHi: 'छोटा नोट', value: 'swipe for more →' },

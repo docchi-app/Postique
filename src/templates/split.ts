@@ -11,7 +11,7 @@ export const splitTpl: Template = {
   slots: 2,
   duration: 6,
   accents: ['#D7FF3D', '#FF5A36', '#FFFFFF', '#B69CFF'],
-  samples: ['vintage-then', 'friends-sunset-backs'],
+  samples: ['vintage-then', 'friends-citylights'],
   fields: [
     { key: 'top', label: 'Top label', labelHi: 'ऊपर का लेबल', value: '2016' },
     { key: 'bottom', label: 'Bottom label', labelHi: 'नीचे का लेबल', value: '2026' },
