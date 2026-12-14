@@ -1,5 +1,5 @@
 # Android back button (standard navigation)
-Status: building · Tier: T1 · Branch: fix/android-back
+Status: live (merged 1bcfd67) · Tier: T1 · Branch: fix/android-back
 Report to: session_01DKV8rg8Y8HYnRCZycSHkqx   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -48,3 +48,8 @@ qa.md gate. Reply to the lead's status ping in ≤3 lines; message the lead unas
 
 ## Built
 ## Review DA findings + resolution
+
+## Built (merged 1bcfd67)
+- platform/back.ts LIFO close stack + useBack(); Home back → minimizeApp; editor back → DiscardDialog when edited (draftEdits.ts sameEdits(): by value, raw by identity).
+- Review DA fix round 1: `opening` flag cancels an in-flight open on back (web + native); dialog modal (aria-modal, Esc = Keep, focus trap/return); AC3 keyboard back verified on emulator (CI emulator now 4 GB RAM).
+- Known/LATER: web Home overlays + browser back leave the site (N2); native Download never marks saved (fine while native save = NOT_YET); back during Save-sheet close animation swallowed (N1).

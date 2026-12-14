@@ -1,6 +1,6 @@
 # NOW (live handover; rewrite on every state change)
 Lead: session_01DKV8rg8Y8HYnRCZycSHkqx (lead #2, since 2026-12-14 ~15:00Z; lead #1 was session_01DKV8riwaQ8F1ftsY3r66w8)
-App main: 03d6988 (live, Pages green; P1b WebCodecs export merged)
+App main: 1bcfd67 (android-back merged; P1b live)
 
 ## Active
 - capacitor-app (T2) P0: MERGED to main e83d093 (web unchanged; bundle 477.65 kB). APK sent to owner 2026-12-14 from run https://github.com/docchi-app/Postique/actions/runs/49314976195 (artifact postique-debug-apk, 14-day retention; main also builds one per push).
@@ -14,7 +14,7 @@ App main: 03d6988 (live, Pages green; P1b WebCodecs export merged)
 
 ## Live children
 - session_01DKV8ripJqdPrjE3WC2etFk builder P1a smooth preview, branch feat/smooth-preview: DONE @934eca3 (CI green 49327374716); open stall 660→363 ms, filter drag 830→133 ms/frame (4× CPU headless); Review DA done (archived): no render bugs; fix round 1 DONE @7fc3847 CI 49334924058 (worker crash/timeout fallback; worker returns 1/2+1/4 copies seeded into ladder, filter drag p50 100 max 167 ms; worker refcount+terminate); waiting for back fix on main for N1. Merge ORDER: android-back first, then smooth-preview merges main in and resolves App.tsx open() (cancel flag after await)
-- session_01DKV8riK8uE6UVa9spsvKoT builder Android back (T1), branch fix/android-back: Review DA done (archived): no blockers; fix round 1 running (S1 back-while-opening, S2 edited-by-value, S3 modal dialog a11y, N5 AC3 emulator check). B1: App.tsx open() conflicts with smooth-preview; second to merge resolves it (savedDraft/draftRef set before pushState, open-cancel flag)
+- android-back MERGED 1bcfd67 (builder + DA archived).
   Lead check-in trigger every 15 min (send_later chain).
   Owner 16:2xZ: ping owner when the combined APK is ready (after both merges); archive each child as soon as its work is merged/done.
 
