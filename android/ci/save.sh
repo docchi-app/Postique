@@ -157,8 +157,12 @@ now=$(adb shell date +%s | tr -d '\r')
 adb shell "run-as $PKG sh -c 'mkdir -p cache/out/1000-old cache/out/$((now - 7200))000-2h cache/out/${now}000-fresh && echo x > cache/out/1000-old/a.jpg && echo x > cache/out/$((now - 7200))000-2h/a.jpg && echo x > cache/out/${now}000-fresh/a.jpg'"
 adb shell am force-stop "$PKG"
 launch
-sleep 5
-left=$(adb shell "run-as $PKG ls cache/out" | tr -d '\r')
+# The cleanup runs a moment after the page starts (a lazy chunk, then a few bridge calls): wait for it, up to 40 s.
+for _ in $(seq 1 40); do
+  left=$(adb shell "run-as $PKG ls cache/out" | tr -d '\r')
+  grep -q -- '-old' <<< "$left" || grep -q -- '-2h' <<< "$left" || break
+  sleep 1
+done
 echo "$left" > "$OUT/cache-after-restart.txt"
 grep -q -- '-old' <<< "$left" && fail "an old batch (year 1970) survived the restart" || ok "the old batch is gone after a restart"
 grep -q -- '-2h' <<< "$left" && fail "a 2 hour old batch survived the restart" || ok "the 2 hour old batch is gone after a restart"
