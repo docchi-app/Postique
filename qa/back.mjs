@@ -4,7 +4,7 @@
  * @capacitor/app (window.__capApp) lets this script press. Checks, against a built site (npm run build && npm run preview, URL=http://localhost:4173; the dev server has a React StrictMode photo bug that stops cards from opening):
  *   - a sheet closes before the editor is left, and Home's scroll position comes back
  *   - closing a sheet with its own X leaves no history entry behind (one back still leaves the editor)
- *   - the filter strength panel and the how-to guide close before the editor is left, and the header arrow leaves outright
+ *   - the filter strength panel closes before (the how-to guide does not catch back) the editor is left, and the header arrow leaves outright
  *   - a refresh inside the editor needs only one back to leave the app
  *   - native path: sheet, then editor, then (on Home) the app is sent to the background
  *
@@ -106,7 +106,8 @@ check('history did not grow across repeated opens', len1 <= len0, `length ${len0
 await openCard(0, true);
 if (await has(page.locator('.guide.open'))) {
   await webBack();
-  check('back closes the open how-to guide first', !(await has(page.locator('.guide.open'))) && (await editorUp()));
+  check('back with the how-to guide open leaves the editor in one press', (await homeUp()) && !(await editorUp()));
+  await openCard(0);
 } else console.log('skip  template 0 has no first-use guide');
 await openStrength();
 check('strength panel is open', await has(page.locator('.strength')));

@@ -81,9 +81,9 @@ else
     echo "WARN: could not bring up the keyboard by tapping (screen geometry); keyboard back not checked"
   fi
   # Back from the editor: Home, app still in the foreground.
-  # A template's how-to guide opens by itself the first time and closes first on back (it is a panel), so allow a second press.
+  # One press must leave the editor even with the how-to guide open.
   # The CI emulator is slow (a back press can take ten seconds to show), hence the long waits.
-  if (back_to home 12 || back_to home 20) && focus_is_app && adb shell pidof "$PKG" >/dev/null; then echo "ok: back from the editor returned to Home, app in the foreground"
+  if back_to home 20 && focus_is_app && adb shell pidof "$PKG" >/dev/null; then echo "ok: back from the editor returned to Home, app in the foreground"
   else echo "FAIL: back from the editor did not land on Home in the foreground app"; status=1; fi
   adb exec-out screencap -p > "$OUT/after-back.png"
   # Back on Home: the app goes to the background, still running.

@@ -157,12 +157,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     localStorage.setItem(guideKey, '1');
     setGuideOpen(false);
   };
-  // Phone back closes the soft-photo note, the filter strength panel and the how-to guide before it leaves the editor.
+  // Phone back closes the soft-photo note and the filter strength panel before it leaves the editor.
+  // The how-to guide is inline, not an overlay: back skips it (owner 2026-12-14).
   const noteShown = note !== null && !!d.raw[note]?.info;
   const strengthShown = tab === 'filter' && strengthOpen;
   useBack(noteShown, () => setNote(null));
   useBack(strengthShown, () => setStrengthOpen(false));
-  useBack(!!guide && guideOpen, closeGuide);
   const multiRef = useRef<HTMLInputElement>(null);
   const oneRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
