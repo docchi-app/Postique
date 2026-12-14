@@ -6,7 +6,7 @@
  *  - Sample thumbnails (samples/thumb/*, named with a content hash): cache first in one long-lived cache, so a repeat
  *    visit costs nothing. Files no longer in this build are pruned when the worker activates.
  *  - Everything else (full-size samples, fonts, face-finder files) goes straight to the network and the browser's own cache.
- * `__BUILD__` and `__THUMBS__` are filled in by the build (vite.config.ts). Under `vite dev` this file is not used.
+ * The build id and the thumbnail list below are filled in by the build (vite.config.ts). Under `vite dev` this file is not used.
  */
 const BUILD = '__BUILD__';
 const THUMBS = __THUMBS__;

@@ -22,7 +22,11 @@ function serviceWorker(): Plugin {
       const dir = join(out, 'samples', 'thumb');
       const thumbs = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.webp') || f.endsWith('.jpg')).map((f) => 'samples/thumb/' + f) : [];
       const id = createHash('sha1').update(readFileSync(join(out, 'index.html'))).update(thumbs.join()).digest('hex').slice(0, 10);
-      writeFileSync(file, readFileSync(file, 'utf8').replace('__BUILD__', id).replace('__THUMBS__', JSON.stringify(thumbs)));
+      const src = readFileSync(file, 'utf8');
+      const filled = src.replace("const BUILD = '__BUILD__';", () => `const BUILD = '${id}';`).replace('const THUMBS = __THUMBS__;', () => `const THUMBS = ${JSON.stringify(thumbs)};`);
+      // A worker that was not filled in would fail to start, and nothing would say why: stop the build instead.
+      if (filled.includes('__BUILD__') || filled.includes('__THUMBS__')) throw new Error('sw.js placeholders were not filled in');
+      writeFileSync(file, filled);
     },
   };
 }

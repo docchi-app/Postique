@@ -44,7 +44,7 @@ export function Home({ s, lang, setLang, onPick }: Props) {
         void loadSamples(t.samples, 'thumb');
         io.disconnect();
       },
-      { rootMargin: '300px 0px' },
+      { rootMargin: '120px 0px' },
     );
     io.observe(el);
     return () => io.disconnect();
