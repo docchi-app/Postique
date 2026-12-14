@@ -4,7 +4,6 @@ import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 import { f, SANS } from '../templates/fonts';
 import { isNative } from '../platform';
 import { noteRecording } from '../platform/measure';
-import { toast } from '../platform/toast';
 
 /** Video size. Phones record 1080p reliably; Instagram and WhatsApp show 1080p. */
 export const OUT_W = 1080;
@@ -490,14 +489,11 @@ export async function exportSwipeVideo(input: RenderInput, onProgress: (p: numbe
 }
 
 
-/** In the app the WebView has neither share nor download: say so instead of failing silently (native save and share come in P2). */
-const NOT_YET = 'Saving in the app comes in the next build';
-
-/** Opens the phone's share sheet when it can take files, otherwise downloads. */
-export async function shareOrDownload(outs: Exported[]): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  if (isNative) {
-    toast(NOT_YET);
-    return 'cancelled';
+/** Opens the phone's share sheet when it can take files, otherwise downloads. In the app the files go to the system share sheet. */
+export async function shareOrDownload(outs: Exported[], onProgress: (p: number) => void = () => {}): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed'> {
+  if (__NATIVE_BUILD__ && isNative) {
+    // The WebView has no navigator.share and ignores <a download>: never fall back to those in the app.
+    return (await import('../platform/nativeSave')).shareFiles(outs, onProgress);
   }
   const files = outs.map((o) => new File([o.blob], o.name, { type: o.type }));
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
@@ -513,13 +509,24 @@ export async function shareOrDownload(outs: Exported[]): Promise<'shared' | 'dow
   return 'downloaded';
 }
 
-/** Browsers block many downloads at once, so they go one after another. */
-export async function downloadAll(outs: Exported[]) {
-  if (isNative) return toast(NOT_YET);
+/**
+ * Website: browsers block many downloads at once, so they go one after another. App: the files go to the gallery (DCIM/Postique).
+ * 'denied' is only possible on Android 9 and older, when the person refuses the storage permission.
+ */
+export async function downloadAll(outs: Exported[], onProgress: (p: number) => void = () => {}): Promise<'saved' | 'denied' | 'failed'> {
+  if (__NATIVE_BUILD__ && isNative) {
+    return (await import('../platform/nativeSave')).saveToGallery(outs, onProgress);
+  }
   for (const [i, o] of outs.entries()) {
     if (i) await new Promise((r) => setTimeout(r, 350));
     download(o);
   }
+  return 'saved';
+}
+
+/** Removes export leftovers more than an hour old (app only). Called when a new export starts (and at app start, see main.tsx), never right after a share. */
+export async function cleanOldExports() {
+  if (__NATIVE_BUILD__ && isNative) await (await import('../platform/nativeSave')).cleanOldBatches();
 }
 
 export function download(out: Exported) {

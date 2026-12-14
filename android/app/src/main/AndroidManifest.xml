@@ -38,4 +38,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 7 to 9 only, to write DCIM/Postique. Android 10+ saves through MediaStore and asks for nothing. No READ_MEDIA_* anywhere. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 </manifest>
