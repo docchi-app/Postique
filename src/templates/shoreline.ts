@@ -42,7 +42,7 @@ export const shorelineTpl: Template = {
   slots: 6,
   duration: 3.5,
   accents: ['#D7FF3D', '#FFFFFF', '#FF8A3D', '#8FD3FF'],
-  samples: ['beach', 'friends', 'city', 'mountain', 'cafe', 'food'],
+  samples: ['gokarna-coast', 'sunset-silhouette', 'sand-feet', 'friends-sunset-backs', 'palm-sky', 'kerala-backwater'],
   layouts: LAYOUTS,
   gridOptions: { spacing: true, corners: false, bg: true },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'paper' },

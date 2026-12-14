@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
-import { drawScene } from '../engine/scenes';
+import { neutralImg, nearestFilled } from '../engine/neutral';
+import { placeholderImg } from '../engine/placeholder';
+import { isLightInput } from '../engine/render';
 import { softVerdicts } from '../engine/softphotos';
 import { ensurePack } from '../engine/typestyle';
 import type { Img } from '../engine/types';
@@ -9,10 +11,13 @@ import { isCarousel, isPuzzle } from '../engine/types';
 import { layoutOf } from '../engine/layout';
 import { pagesOf } from '../engine/types';
 import type { Strings } from '../i18n';
-import { slotImages, visibleSlots, type Draft } from './Editor';
+import { picker, visibleSlots, type Draft } from './Editor';
 import { haptic, useEased } from './motion';
 
 type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void };
+
+/** A plain stand-in for a spot with no photo, used only to measure (never drawn or saved). */
+const blank = (i: number) => ({ ...placeholderImg(i), ph: undefined });
 type Kind = 'video' | 'image';
 
 export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
@@ -44,27 +49,35 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
     setClosing(true);
   };
 
-  /** Rebuilds every photo the layout uses from its original file, one at a time to keep memory low. */
+  /**
+   * Rebuilds every photo the layout uses from its original file, one at a time to keep memory low. A spot with no
+   * photo never gets a sample: it is filled with a soft blur of the nearest photo the person added (see neutral.ts).
+   */
   async function prepare(side: number, report: (p: number) => void): Promise<Img[]> {
     const used = visibleSlots(d);
-    const slots = slotImages(d).slice(0, used);
-    const photos: Img[] = [];
-    for (const [k, i] of slots.entries()) {
+    const filled = Array.from({ length: used }, (_, i) => !!d.raw[i]);
+    const photos: Img[] = new Array(used);
+    let done = 0;
+    for (let k = 0; k < used; k++) {
+      const i = d.raw[k];
+      if (!i) continue;
       // The person's crop pick travels with the photo, so the file is cropped like the preview.
       const pick = d.crop?.[k] && d.crop[k] !== 'auto' && i.info ? { ...i, bias: d.crop[k] } : i;
-      const best = await forExport(pick, side, drawScene);
-      const done = applyFilter(best, d.filter, d.strength);
+      const best = await forExport(pick, side);
+      const out = applyFilter(best, d.filter, d.strength);
       // The unfiltered copy is no longer needed: release its memory now.
-      if (done !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
-      photos.push(done);
-      report((k + 1) / slots.length);
+      if (out !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
+      photos[k] = out;
+      report(++done / used);
     }
+    const light = isLightInput({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type });
+    for (let k = 0; k < used; k++) if (!photos[k]) photos[k] = neutralImg(photos[nearestFilled(k, filled)] ?? null, light, d.accent);
     return photos;
   }
 
   /** Frees the big copies once a file set is made, so the next one has room (phones are tight). */
   function release(photos: Img[]) {
-    const originals = new Set(slotImages(d).map((i) => i.el));
+    const originals = new Set(d.raw.map((i) => i?.el));
     for (const p of photos) if (p.el instanceof HTMLCanvasElement && !originals.has(p.el)) p.el.width = 0;
   }
 
@@ -123,12 +136,14 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
   const softCount = useMemo(
     () =>
       softVerdicts(
-        { template: d.tpl, photos: slotImages(d), text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type },
+        { template: d.tpl, photos: d.raw.map((r, i) => r ?? blank(i)), text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type },
         d.raw,
       ).filter((v, i) => v.soft && i < visibleSlots(d)).length,
     [d],
   );
   const emptySpots = Array.from({ length: visibleSlots(d) }, (_, i) => i).filter((i) => !d.raw[i]).length;
+  // With no photo of their own in any visible spot there is nothing to make a file from.
+  const noPhotos = emptySpots === visibleSlots(d);
 
   const label = swipe ? (makeVideo && makeSlides ? s.makingBoth : makeVideo ? s.makingSwipe : s.makingSlides) : kind === 'video' ? s.making : puzzle ? s.makingTiles : carousel ? s.makingSlides : s.makingImg;
 
@@ -146,7 +161,22 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
         </div>
 
         <div className="sheet-body" key={state === 'error' ? 'idle' : state}>
-          {state === 'idle' || state === 'error' ? (
+          {noPhotos && state !== 'making' ? (
+            <div className="need-photos">
+              <p className="need-title">{s.addFirst}</p>
+              <p className="hint">{s.addFirstSub}</p>
+              <button
+                className="primary wide"
+                onClick={() => {
+                  // Straight from the tap, so the browser lets the picker open.
+                  picker.open?.();
+                  close();
+                }}
+              >
+                {s.addPhotosLink}
+              </button>
+            </div>
+          ) : state === 'idle' || state === 'error' ? (
             <>
               <div className="kinds">
                 {puzzle ? (
@@ -209,7 +239,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
               )}
               {emptySpots > 0 && (
                 <p className="empty-note">
-                  {s.emptySpots(emptySpots)}{' '}
+                  {s.emptySpots(emptySpots)} · {s.filledNote}{' '}
                   <button className="link" onClick={close}>
                     {s.addPhotosLink}
                   </button>

@@ -14,7 +14,7 @@ export const countdownTpl: Template = {
   slots: 1,
   duration: 6,
   accents: ['#D7FF3D', '#FF5A36', '#B69CFF', '#00E5FF'],
-  samples: ['portrait'],
+  samples: ['concert-crowd'],
   fields: [
     { key: 'title', label: 'Big reveal', labelHi: 'बड़ा खुलासा', value: 'WE’RE LIVE' },
     { key: 'sub', label: 'Line', labelHi: 'लाइन', value: 'the wait is over' },

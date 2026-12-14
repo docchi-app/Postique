@@ -12,7 +12,7 @@ export const frameTpl: Template = {
   slots: 1,
   duration: 6,
   accents: ['#F2EEE6', '#0B0B0C', '#E9DCC8', '#DCE6E4'],
-  samples: ['mountain'],
+  samples: ['spiti-valley'],
   fields: [
     { key: 'caption', label: 'Caption', labelHi: 'कैप्शन', value: 'somewhere quiet' },
     { key: 'place', label: 'Place', labelHi: 'जगह', value: 'SPITI, HIMACHAL' },

@@ -1,5 +1,6 @@
 import type { GridStyle, Layout, ResolvedGrid } from './layout';
 import type { PackId } from './typestyle';
+import type { SampleId } from './samples.data';
 
 /** A picture ready to draw: a photo the user picked, a sample scene, or a filtered copy. */
 export type Img = {
@@ -10,8 +11,8 @@ export type Img = {
   src?: File;
   /** An empty spot in the editor preview: drawn as a grey box with a "+", never in a saved file. */
   ph?: boolean;
-  /** A sample picture. Saving redraws it at a higher resolution. */
-  scene?: SceneName;
+  /** A sample photo (a stock picture shown until the person adds their own). Never saved, never analysed. */
+  sample?: SampleMark;
   /**
    * What we know about a photo the person picked: its original size, where its faces are and how sharp it
    * is. One object shared by every copy of the picture (filtered, resized, re-read for saving), so faces
@@ -20,6 +21,18 @@ export type Img = {
   info?: PhotoInfo;
   /** The person's choice of crop for this photo. Missing or `auto` lets the faces decide. */
   bias?: CropBias;
+};
+
+/**
+ * What we know about a sample photo before it has loaded: where its subject is, and its brightness, so
+ * the crop and the text colour are right from the first frame. Shared by every copy of the picture.
+ */
+export type SampleMark = {
+  id: string;
+  /** The point to keep in frame (0..1 of the picture), set by hand. */
+  focus: { x: number; y: number };
+  /** 16×16 brightness of the real photo (0 dark … 1 white). Null once the photo failed to load: the cartoon's own pixels count then. */
+  luma: Float32Array | null;
 };
 
 /** Up and down position of the crop when a photo is taller than its spot. */
@@ -100,8 +113,8 @@ export type Template = {
   fields: Field[];
   /** First one is the default. */
   accents: string[];
-  /** Sample pictures used until the user adds their own. */
-  samples: SceneName[];
+  /** Sample photos (registry ids, see samples.ts) shown until the user adds their own, one per slot, in slot order. */
+  samples: SampleId[];
   /** Puzzle only: number of tile columns. The rows come from the chosen layout. */
   puzzle?: { cols: number };
   /** Ways to arrange the photos. The first is the default. `slots` is the most photos any of them uses. */

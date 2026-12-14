@@ -11,7 +11,7 @@ export const coverTpl: Template = {
   slots: 1,
   duration: 7,
   accents: ['#D7FF3D', '#FF5A36', '#FFFFFF', '#8FD3FF'],
-  samples: ['portrait'],
+  samples: ['dupatta-turned'],
   fields: [
     { key: 'title', label: 'Big word', labelHi: 'बड़ा शब्द', value: 'MOOD' },
     { key: 'line', label: 'Line', labelHi: 'लाइन', value: 'Riya, unbothered.' },

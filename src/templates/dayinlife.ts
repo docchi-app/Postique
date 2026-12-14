@@ -12,7 +12,7 @@ export const dayInLifeTpl: Template = {
   slots: 5,
   duration: 7,
   accents: ['#FF5A36', '#2F45FF', '#2E8B57', '#1A1A1A'],
-  samples: ['cafe', 'city', 'food', 'beach', 'friends'],
+  samples: ['kulhad-chai', 'city-walk-back', 'thali', 'sunset-silhouette', 'popcorn-movie'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'a day in my life' },
     { key: 'date', label: 'Date', labelHi: 'तारीख़', value: 'SAT, 13 DEC' },

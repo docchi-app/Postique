@@ -20,7 +20,7 @@ export const chromeTpl: Template = {
   slots: 1,
   duration: 6,
   accents: ['#FF4FD8', '#00F0FF', '#D7FF3D', '#B69CFF'],
-  samples: ['portrait'],
+  samples: ['silhouette-window'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'ERA' },
     { key: 'sub', label: 'Small print', labelHi: 'छोटा टेक्स्ट', value: 'MAIN CHARACTER • 2026' },

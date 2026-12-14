@@ -1,10 +1,11 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { scene } from '../engine/scenes';
+import { loadSamples, sampleImgs } from '../engine/samples';
 import { defaultGrid, layoutOf } from '../engine/layout';
 import { isCarousel, isPuzzle, pagesOf, type Category, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
 import { TEMPLATES } from '../templates';
 import { GUIDES } from '../templates/guides';
+import { Credits } from './Credits';
 import { LiveCanvas } from './LiveCanvas';
 import { haptic, transition } from './motion';
 
@@ -33,6 +34,21 @@ export function Home({ s, lang, setLang, onPick }: Props) {
     firstVisit = false;
     return v;
   });
+  // Thumbnails are fetched only for cards that come near the screen. Until a photo has loaded, the card shows its
+  // cartoon stand-in, which is the same shape, so nothing jumps. (A ref callback may return its own clean-up.)
+  const watchCard = (t: Template) => (el: HTMLButtonElement | null) => {
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        void loadSamples(t.samples, 'thumb');
+        io.disconnect();
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  };
   const list = useMemo(() => (cat === 'all' ? TEMPLATES : TEMPLATES.filter((t) => t.categories.includes(cat))), [cat]);
 
   return (
@@ -62,7 +78,7 @@ export function Home({ s, lang, setLang, onPick }: Props) {
       </nav>
       <div className="grid">
         {list.map((t, i) => (
-          <button key={t.id} className="card" style={{ '--i': i } as CSSProperties} onClick={() => onPick(t)}>
+          <button key={t.id} ref={watchCard(t)} className="card" style={{ '--i': i } as CSSProperties} onClick={() => onPick(t)}>
             <span className="card-frame">
               <LiveCanvas
                 className="card-canvas"
@@ -70,7 +86,7 @@ export function Home({ s, lang, setLang, onPick }: Props) {
                 autoPan
                 input={{
                   template: t,
-                  photos: t.samples.map(scene),
+                  photos: sampleImgs(t.samples, 'thumb'),
                   text: Object.fromEntries(t.fields.map((f) => [f.key, f.value])),
                   accent: t.accents[0],
                   watermark: false,
@@ -94,6 +110,9 @@ export function Home({ s, lang, setLang, onPick }: Props) {
           </button>
         ))}
       </div>
+      <footer className="foot">
+        <Credits s={s} />
+      </footer>
     </div>
   );
 }

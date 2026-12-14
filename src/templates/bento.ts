@@ -53,7 +53,7 @@ export const bentoTpl: Template = {
   slots: 6,
   duration: 4,
   accents: ['#E4DAF5', '#D5E8DA', '#F7D9C6', '#1C1C20'],
-  samples: ['portrait', 'cafe', 'beach', 'food', 'city', 'mountain'],
+  samples: ['kulhad-chai', 'cafe-window', 'mehendi-hands', 'flowers-window', 'diya-diwali', 'maggi-hills'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'little things' },
     { key: 'tag', label: 'Tag', labelHi: 'टैग', value: 'dec · week 50' },

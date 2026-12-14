@@ -19,6 +19,8 @@ let tiny: HTMLCanvasElement | null = null;
 
 /** Relative luminance (0 dark … 1 white) of each cell of a 16×16 grid over the picture. */
 export function lumaGrid(img: Img): Float32Array {
+  // A sample photo knows its own brightness before it has loaded, so text colour never flips when it arrives.
+  if (img.sample?.luma) return img.sample.luma;
   const key = img.el as object;
   const hit = grids.get(key);
   if (hit) return hit;
@@ -38,6 +40,11 @@ export function lumaGrid(img: Img): Float32Array {
   }
   grids.set(key, out);
   return out;
+}
+
+/** Forgets the brightness grid of a picture whose pixels changed (a sample cartoon becoming its photo). */
+export function forgetLuma(el: object) {
+  grids.delete(el);
 }
 
 type Rec = {

@@ -12,7 +12,7 @@ export const moodboardTpl: Template = {
   slots: 4,
   duration: 6,
   accents: ['#1A1A1A', '#FF5A36', '#2F45FF', '#7A5C3E'],
-  samples: ['mountain', 'cafe', 'beach', 'food'],
+  samples: ['goa-beach-wide', 'cafe-window', 'sunset-tall', 'mehendi-hands'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'mood: golden hour' },
     { key: 'w1', label: 'Word 1', labelHi: 'शब्द 1', value: 'slow mornings' },

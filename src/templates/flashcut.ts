@@ -14,7 +14,7 @@ export const flashcutTpl: Template = {
   slots: 5,
   duration: 6,
   accents: ['#D7FF3D', '#FF2E63', '#00E5FF', '#FFFFFF'],
-  samples: ['friends', 'beach', 'city', 'food', 'portrait'],
+  samples: ['friends-sunset-backs', 'goa-beach-wide', 'road-trip-feet', 'party-balloons', 'sunset-tall'],
   fields: [
     { key: 'words', label: 'Beat words (5)', labelHi: 'बीट शब्द (5)', value: 'THIS IS OUR BEST SUMMER' },
     { key: 'title', label: 'Ending', labelHi: 'आख़िर में', value: 'SUMMER ’26' },

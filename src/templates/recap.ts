@@ -19,7 +19,7 @@ export const recapTpl: Template = {
   slots: 3,
   duration: 8,
   accents: ['#D7FF3D', '#FF5A36', '#B69CFF', '#8FD3FF'],
-  samples: ['mountain', 'beach', 'cafe'],
+  samples: ['himachal-road', 'goa-beach-wide', 'kulhad-chai'],
   fields: [
     { key: 'year', label: 'Year', labelHi: 'साल', value: '2026' },
     { key: 'sub', label: 'Subtitle', labelHi: 'सबटाइटल', value: 'in photos' },

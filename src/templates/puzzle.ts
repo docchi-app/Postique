@@ -23,7 +23,7 @@ export const puzzleTpl: Template = {
   slots: 1,
   duration: 3,
   accents: ['#FFFFFF', '#D7FF3D', '#FF6A3D', '#F5E6C8'],
-  samples: ['portrait'],
+  samples: ['ladakh-tall'],
   fields: [
     { key: 'title', label: 'Big title', labelHi: 'बड़ा टाइटल', value: 'HELLO 2027' },
     { key: 'sub', label: 'Small line', labelHi: 'छोटी लाइन', value: 'new year, new feed' },

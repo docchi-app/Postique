@@ -12,7 +12,7 @@ export const filmstripTpl: Template = {
   slots: 4,
   duration: 7,
   accents: ['#FF5A36', '#1A1A1A', '#2F45FF', '#2E8B57'],
-  samples: ['friends', 'cafe', 'beach', 'city'],
+  samples: ['kulhad-chai', 'flowers-window', 'diya-diwali', 'cafe-window'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'the little things' },
     { key: 'sub', label: 'Small print', labelHi: 'छोटा टेक्स्ट', value: 'DECEMBER, MOSTLY' },

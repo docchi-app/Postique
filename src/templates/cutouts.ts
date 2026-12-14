@@ -44,7 +44,7 @@ export const cutoutsTpl: Template = {
   slots: 5,
   duration: 3.5,
   accents: ['#D7FF3D', '#FFFFFF', '#FF8A3D', '#8FD3FF'],
-  samples: ['city', 'portrait', 'friends', 'portrait', 'friends'],
+  samples: ['sunset-silhouette', 'rajasthan-wall', 'silhouette-window', 'dupatta-turned', 'city-walk-back'],
   layouts: LAYOUTS,
   noAuto: true,
   gridOptions: { spacing: false, corners: true, bg: false },

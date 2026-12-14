@@ -17,7 +17,7 @@ export const editorialTpl: Template = {
   slots: 3,
   duration: 3.5,
   accents: ['#C8102E', '#111111', '#2F45FF', '#B8860B'],
-  samples: ['portrait', 'cafe', 'mountain'],
+  samples: ['jaipur-gate', 'flowers-window', 'coffee-view'],
   fields: [
     { key: 'mag', label: 'Magazine name', labelHi: 'मैगज़ीन का नाम', value: 'SUNDAY' },
     { key: 'issue', label: 'Issue line', labelHi: 'इश्यू लाइन', value: 'THE SOFT LIFE ISSUE' },

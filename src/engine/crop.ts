@@ -89,6 +89,9 @@ function place(def: number, L: number, B: number, v: { all: Iv; big: Iv }): numb
   return top === top0 ? def : top / maxTop;
 }
 
+/** How much of the photo (0..1) around a sample's focus point stays in frame. */
+const FOCUS_R = 0.16;
+
 const BIAS_Y: Record<CropBias, number> = { auto: -1, top: 0, centre: 0.5, bottom: 1 };
 
 const out = { fx: 0.5, fy: 0.4 };
@@ -135,9 +138,14 @@ const same = (a: Cfg, b: Cfg) => a.bias === b.bias && a.faces === b.faces && a.s
 export function cropFor(img: Img, dw: number, dh: number, w: number, h: number, fy0: number) {
   const info = img.info;
   if (!info && !img.bias) {
-    // A sample picture, or a spot: nothing to look at.
     out.fx = 0.5;
     out.fy = fy0;
+    // A sample photo has a hand-set point to keep in frame, so it needs no face finder. A spot has nothing to look at.
+    const f = img.sample?.focus;
+    if (f) {
+      out.fx = place(0.5, dw, w, { all: { a: f.x - FOCUS_R, b: f.x + FOCUS_R }, big: { a: f.x - FOCUS_R, b: f.x + FOCUS_R } });
+      out.fy = place(fy0, dh, h, { all: { a: f.y - FOCUS_R, b: f.y + FOCUS_R }, big: { a: f.y - FOCUS_R, b: f.y + FOCUS_R } });
+    }
     return out;
   }
   const cfg = cfgOf(img);

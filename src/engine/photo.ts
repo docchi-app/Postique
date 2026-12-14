@@ -66,7 +66,7 @@ export async function loadFile(file: File, side = PREVIEW_SIDE): Promise<Img> {
 }
 
 /** The best version of a photo for saving, at most `maxSide` on its long edge. */
-export async function forExport(img: Img, maxSide: number, redrawScene: (s: NonNullable<Img['scene']>, scale: number) => Img): Promise<Img> {
+export async function forExport(img: Img, maxSide: number): Promise<Img> {
   if (img.src) {
     const full = await decode(img.src);
     const out = resize(full.el, full.w, full.h, maxSide);
@@ -75,10 +75,8 @@ export async function forExport(img: Img, maxSide: number, redrawScene: (s: NonN
     // The faces and the person's crop pick come along, so the saved file is cropped like the preview.
     return { ...out, src: img.src, info: img.info, bias: img.bias };
   }
-  if (img.scene) {
-    // Sample pictures are drawn in code, so they can be redrawn as large as needed.
-    return redrawScene(img.scene, maxSide >= IMAGE_SIDE ? 4 : 3);
-  }
+  // A sample photo must never reach a saved file; the Save sheet fills empty spots before it gets here.
+  if (img.sample) throw new Error('A sample photo cannot be saved');
   return img;
 }
 
@@ -182,7 +180,7 @@ export function applyFilter(img: Img, id: FilterId, strength: number): Img {
     d[i + 2] = m[10] * r + m[11] * gg + m[12] * b + m[14];
   }
   g.putImageData(data, 0, 0);
-  return { el: c, w: c.width, h: c.height, src: img.src, scene: img.scene, info: img.info, bias: img.bias };
+  return { el: c, w: c.width, h: c.height, src: img.src, sample: img.sample, info: img.info, bias: img.bias };
 }
 
 /** A small square version, for filter thumbnails. */

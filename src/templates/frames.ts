@@ -35,7 +35,7 @@ export const framesTpl: Template = {
   slots: 5,
   duration: 3.5,
   accents: ['#D7FF3D', '#FF8A3D', '#2F45FF', '#C8102E'],
-  samples: ['portrait', 'beach', 'cafe', 'mountain', 'city'],
+  samples: ['golden-field', 'flowers-window', 'rajasthan-wall', 'monsoon-rain', 'kerala-backwater'],
   layouts: LAYOUTS,
   noAuto: true,
   gridOptions: { spacing: true, corners: false, bg: false },

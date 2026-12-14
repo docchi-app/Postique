@@ -25,7 +25,7 @@ export const bestieTpl: Template = {
   slots: 2,
   duration: 6,
   accents: ['#FFD6E5', '#D9ECFF', '#FFF0B8', '#E2F7D9'],
-  samples: ['portrait', 'friends'],
+  samples: ['hands-linked', 'bangles-hands'],
   fields: [
     { key: 'title', label: 'Big line', labelHi: 'बड़ी लाइन', value: 'you & me' },
     { key: 'a', label: 'Name 1', labelHi: 'नाम 1', value: 'riya' },

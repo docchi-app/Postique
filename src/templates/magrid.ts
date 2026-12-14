@@ -18,7 +18,7 @@ export const magGridTpl: Template = {
   slots: 4,
   duration: 4,
   accents: ['#C8102E', '#111114', '#2F45FF', '#B8860B'],
-  samples: ['portrait', 'cafe', 'mountain', 'food'],
+  samples: ['jaipur-gate', 'cafe-window', 'flowers-window', 'mehendi-hands'],
   fields: [
     { key: 'headline', label: 'Headline', labelHi: 'हेडलाइन', value: 'The Soft Life' },
     { key: 'kicker', label: 'Issue line', labelHi: 'इश्यू लाइन', value: 'THE DECEMBER ISSUE' },
