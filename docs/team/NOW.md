@@ -13,7 +13,7 @@ App main: 03d6988 (live, Pages green; P1b WebCodecs export merged)
   Owner asked (15:2xZ): cheap phone? cap preview DPR 2 / 60 fps if meter shows it helps? (both default via flags, decided from owner's A/B report). → go/no-go → P1 (WebCodecs) spec + Plan DA.
 
 ## Live children
-- session_01DKV8ripJqdPrjE3WC2etFk builder P1a smooth preview, branch feat/smooth-preview: DONE @934eca3 (CI green 49327374716); open stall 660→363 ms, filter drag 830→133 ms/frame (4× CPU headless); Review DA session_01DKV8riF36WxHHWmnLrA5EW running
+- session_01DKV8ripJqdPrjE3WC2etFk builder P1a smooth preview, branch feat/smooth-preview: DONE @934eca3 (CI green 49327374716); open stall 660→363 ms, filter drag 830→133 ms/frame (4× CPU headless); Review DA done (archived): no render bugs; fix round 1 running (S1 dead-worker hang, S2 ladder vs filtered bitmaps, S3 worker leak, N3). Merge ORDER: android-back first, then smooth-preview merges main in and resolves App.tsx open() (cancel flag after await)
 - session_01DKV8riK8uE6UVa9spsvKoT builder Android back (T1), branch fix/android-back: Review DA done (archived): no blockers; fix round 1 running (S1 back-while-opening, S2 edited-by-value, S3 modal dialog a11y, N5 AC3 emulator check). B1: App.tsx open() conflicts with smooth-preview; second to merge resolves it (savedDraft/draftRef set before pushState, open-cancel flag)
   Lead check-in trigger every 15 min (send_later chain).
   Owner 16:2xZ: ping owner when the combined APK is ready (after both merges); archive each child as soon as its work is merged/done.
