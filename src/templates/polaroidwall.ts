@@ -34,7 +34,7 @@ export const polaroidWallTpl: Template = {
     const decoW = measure(ctx, 'HUNG WITH LOVE') + 13 * 2;
     fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320 - decoW - 12, isDevanagari(title) ? 32 : 36, 14);
     const sizePx = fontPx(ctx.font);
-    const base = SAFE_TOP + 4 + reachUp(sizePx, title);
+    const base = SAFE_TOP + reachUp(sizePx, title);
     paintText(ctx, title, 20, base, { t, start: 0 });
     ctx.globalAlpha = tp;
     ctx.font = f(700, 8, MONO);
@@ -43,10 +43,9 @@ export const polaroidWallTpl: Template = {
 
     // Captions follow the chosen type style (the size is filled in by print).
     const capFont = f(700, 0, HAND).replace(/\b0px/, '{s}px');
-    // The three captions hang on the first string, so the lower string and its prints can run on down the frame.
-    const caps = [text.c1, text.c2, text.c3, '', '', ''];
-    // Two strings below the title; only the first string's prints carry captions, so the second may reach the bottom edge.
-    [146, 384].forEach((rowY, row) => {
+    const caps = [text.c1, '', text.c2, '', text.c3, ''];
+    // The second string a little higher, so the lowest caption stays above the bottom buttons.
+    [150, 350].forEach((rowY, row) => {
       // String sagging between two pins
       ctx.strokeStyle = dark ? 'rgba(255,255,255,0.5)' : 'rgba(40,30,20,0.55)';
       ctx.lineWidth = 1.2;

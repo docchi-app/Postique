@@ -1,4 +1,4 @@
-import { doodleArrow, easeBack, ellipsize, fitFont, grain, heart, photoIn, prog, rrect, scribble, star } from '../engine/draw';
+import { doodleArrow, easeBack, fitFont, grain, heart, photoIn, prog, rrect, scribble, star } from '../engine/draw';
 import { fontPx, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { HAND, MONO, f } from './fonts';
@@ -41,11 +41,10 @@ export const bestieTpl: Template = {
     const tp = hprog(prog(t, 0, 0.7));
     ctx.globalAlpha = tp;
     ctx.fillStyle = ink;
-    // Everything sits between the app's top and bottom buttons: the big line first, the prints below it.
     const title = text.title || '';
-    fitFont(ctx, (s) => f(700, s, HAND), title, 300, isDevanagari(title) ? 54 : 64, 24);
+    fitFont(ctx, (s) => f(700, s, HAND), title, 300, isDevanagari(title) ? 54 : 62, 24);
     const sizePx = fontPx(ctx.font);
-    const base = SAFE_TOP + 2 + reachUp(sizePx, title);
+    const base = SAFE_TOP + reachUp(sizePx, title);
     ctx.textAlign = 'center';
     paintText(ctx, title, 180, base, { t, start: 0 });
     ctx.textAlign = 'left';
@@ -69,45 +68,42 @@ export const bestieTpl: Template = {
       photoIn(ctx, photos[i], () => torn(ctx, 180, 234, i * 3 + 1), -90, -117, 180, 234, 1.05);
       ctx.restore();
     };
-    cut(0, 118, 334, -0.08, 0.3);
-    cut(1, 244, 456, 0.07, 0.6);
+    cut(0, 118, 296, -0.08, 0.3);
+    cut(1, 244, 446, 0.07, 0.6);
 
     const np = prog(t, 1.3, 0.6);
     ctx.globalAlpha = np;
     ctx.fillStyle = ink;
     fitFont(ctx, (s) => f(700, s, HAND), text.a || '', 116, 28, 12);
-    ctx.fillText(text.a || '', 236, 276);
+    ctx.fillText(text.a || '', 236, 246);
     fitFont(ctx, (s) => f(700, s, HAND), text.b || '', 100, 28, 12);
-    ctx.fillText(text.b || '', 36, 494);
+    ctx.fillText(text.b || '', 36, 496);
     ctx.globalAlpha = 1;
-    doodleArrow(ctx, 232, 266, 200, 296, ink, prog(t, 1.4, 0.5));
-    doodleArrow(ctx, 92, 504, 140, 476, ink, prog(t, 1.5, 0.5));
+    doodleArrow(ctx, 232, 236, 200, 266, ink, prog(t, 1.4, 0.5));
+    doodleArrow(ctx, 92, 506, 140, 478, ink, prog(t, 1.5, 0.5));
 
     // Stamp
     const sp = prog(t, 1.8, 0.4, easeBack);
     if (sp > 0) {
       ctx.save();
-      // Between the title and the first name, clear of the faces and of the app's reply bar. A light fill keeps it readable on any photo.
-      ctx.translate(268, 222);
+      ctx.translate(90, 530);
       ctx.rotate(-0.1);
       ctx.scale(sp, sp);
       ctx.strokeStyle = pink;
       ctx.lineWidth = 2;
       ctx.font = f(700, 11, MONO);
-      const w = Math.min(190, ctx.measureText((text.since || '').toUpperCase()).width + 24);
+      const w = ctx.measureText((text.since || '').toUpperCase()).width + 24;
       rrect(ctx, -w / 2, -14, w, 28, 14);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.fill();
       ctx.stroke();
       ctx.fillStyle = pink;
       ctx.textAlign = 'center';
-      ctx.fillText(ellipsize(ctx, (text.since || '').toUpperCase(), w - 20), 0, 4);
+      ctx.fillText((text.since || '').toUpperCase(), 0, 4);
       ctx.restore();
       ctx.textAlign = 'left';
     }
     ctx.fillStyle = pink;
     const hp = prog(t, 2, 0.4, easeBack);
-    heart(ctx, 52, 190, 24 * hp);
+    heart(ctx, 310, 150, 26 * hp);
     ctx.fill();
     heart(ctx, 60, 560, 18 * hp);
     ctx.fill();

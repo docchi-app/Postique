@@ -48,8 +48,7 @@ export const mosaicTpl: Template = {
     { key: 'tag', label: 'Small line', labelHi: 'छोटी लाइन', value: 'goa · 4 days · 2026' },
   ],
   layouts: LAYOUTS,
-  // Title and small line sit below the app's top buttons; the photos run on to the bottom edge.
-  gridArea: { x: 10, y: 168, w: 340, h: 448 },
+  gridArea: { x: 10, y: 144, w: 340, h: 468 },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'accent' },
   draw({ ctx, t, photos, text, accent, grid }) {
     if (!grid) return;
@@ -59,8 +58,8 @@ export const mosaicTpl: Template = {
     // Heavy title that slides up out of a mask
     const tp = hprog(prog(t, 0.05, 0.8));
     const title = (text.title || '').toUpperCase();
-    ctx.font = f(400, 40, ANTON);
-    fitFont(ctx, (s) => f(400, s, ANTON), title, 336, isDevanagari(title) ? 36 : 42, 10);
+    ctx.font = f(400, 36, ANTON);
+    fitFont(ctx, (s) => f(400, s, ANTON), title, 336, isDevanagari(title) ? 32 : 36, 10);
     const sizePx = fontPx(ctx.font);
     const base = SAFE_TOP + reachUp(sizePx, title);
     ctx.save();
@@ -74,7 +73,7 @@ export const mosaicTpl: Template = {
     ctx.globalAlpha = prog(t, 0.4, 0.6);
     ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : sub;
     ctx.font = f(700, 8.5, MONO);
-    spaced(ctx, ellipsize(ctx, (text.tag || '').toUpperCase(), 330, 1.8), 13, base + reachDown(sizePx, title) + 14, 1.8);
+    spaced(ctx, ellipsize(ctx, (text.tag || '').toUpperCase(), 330, 1.8), 13, base + reachDown(sizePx, title) + 13, 1.8);
     ctx.globalAlpha = 1;
 
     // Tiles slide in from alternating sides; the big one fades in under them

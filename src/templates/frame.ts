@@ -1,6 +1,6 @@
 import { cover, ellipsize, fitFont, grain, prog, spaced } from '../engine/draw';
-import { fontPx, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
-import { SAFE_TOP, type Template } from '../engine/types';
+import { hprog, isDevanagari, paintText } from '../engine/text';
+import type { Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
 export const frameTpl: Template = {
@@ -26,11 +26,10 @@ export const frameTpl: Template = {
 
     const p = prog(t, 0, 1.2);
     // The photo is revealed from the bottom, like a print sliding up.
-    // The caption block sits above the print, clear of the app's top buttons; the print runs on down to a small bottom margin.
     const x = 32;
-    const y = 208;
+    const y = 96;
     const w = 296;
-    const h = 412;
+    const h = 380;
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y + h * (1 - p), w, h * p);
@@ -42,21 +41,18 @@ export const frameTpl: Template = {
     ctx.globalAlpha = tp;
     ctx.fillStyle = ink;
     ctx.font = f(400, 9, MONO);
-    spaced(ctx, 'NO. 014', 32, SAFE_TOP + 9, 1.5);
-    spaced(ctx, new Date().getFullYear().toString(), 328, SAFE_TOP + 9, 1.5, 'right');
-    const cap = text.caption || '';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), cap, 296, isDevanagari(cap) ? 36 : 42, 18);
-    const capPx = fontPx(ctx.font);
-    const capBase = SAFE_TOP + 20 + reachUp(capPx, cap);
+    spaced(ctx, 'NO. 014', 32, 70, 1.5);
+    spaced(ctx, new Date().getFullYear().toString(), 328, 70, 1.5, 'right');
+    fitFont(ctx, (s) => f(400, s, SERIF, true), text.caption || '', 296, isDevanagari(text.caption || '') ? 40 : 46, 18);
     const hl = hprog(tp);
     ctx.globalAlpha = hl;
-    paintText(ctx, cap, 32, capBase + (1 - hl) * 10, { t, start: 0.8 });
+    // The caption and the lines under it stand a little higher, above the app's bottom buttons.
+    paintText(ctx, text.caption || '', 32, 526 + (1 - hl) * 10, { t, start: 0.8 });
     ctx.globalAlpha = tp;
     ctx.font = f(400, 9, MONO);
-    const lineBase = capBase + reachDown(capPx, cap) + 14;
-    spaced(ctx, ellipsize(ctx, (text.place || '').toUpperCase(), 180, 1.5), 32, lineBase, 1.5);
-    spaced(ctx, ellipsize(ctx, text.meta || '', 100, 1), 328, lineBase, 1, 'right');
-    ctx.fillRect(32, lineBase + 9, 296 * tp, 1);
+    spaced(ctx, ellipsize(ctx, (text.place || '').toUpperCase(), 180, 1.5), 32, 550, 1.5);
+    spaced(ctx, ellipsize(ctx, text.meta || '', 100, 1), 328, 550, 1, 'right');
+    ctx.fillRect(32, 562, 296 * tp, 1);
     ctx.globalAlpha = 1;
     grain(ctx, 0.1);
   },

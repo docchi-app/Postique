@@ -1,6 +1,6 @@
 import { cover, fitFont, grain, prog, spaced } from '../engine/draw';
-import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
-import { SAFE_TOP, type Template } from '../engine/types';
+import { fontPx, hprog, isDevanagari, paintText, reachDown } from '../engine/text';
+import { SAFE_BOTTOM, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
 export const filmstripTpl: Template = {
@@ -50,28 +50,24 @@ export const filmstripTpl: Template = {
     ctx.restore();
     ctx.restore();
 
-    // Title on a band of paper at the top, below the app's top buttons; the strip runs on under it to the bottom edge.
+    // Title on the paper
     const tp = prog(t, 0.8, 0.8);
-    const title = text.title || '';
-    const paper = 178;
     ctx.globalAlpha = tp;
     ctx.fillStyle = '#EDE6DA';
-    ctx.fillRect(0, 0, 360, paper);
-    const edge = ctx.createLinearGradient(0, paper, 0, paper + 22);
-    edge.addColorStop(0, 'rgba(0,0,0,0.22)');
-    edge.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = edge;
-    ctx.fillRect(0, paper, 360, 22);
+    // The band is taller, so the title and the small line stand above the bottom buttons.
+    ctx.fillRect(0, 468, 360, 172);
     ctx.fillStyle = '#1A1A1A';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320, isDevanagari(title) ? 38 : 44, 18);
-    const sizePx = fontPx(ctx.font);
+    const title = text.title || '';
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320, isDevanagari(title) ? 40 : 46, 18);
+    const titlePx = fontPx(ctx.font);
+    const subBase = SAFE_BOTTOM - 4;
     const hl = hprog(tp);
     ctx.globalAlpha = hl;
-    paintText(ctx, title, 20, SAFE_TOP + 16 + reachUp(sizePx, title) + (1 - hl) * 10, { t, start: 0.8 });
+    paintText(ctx, title, 20, subBase - 14 - reachDown(titlePx, title) + (1 - hl) * 10, { t, start: 0.8 });
     ctx.globalAlpha = tp;
     ctx.font = f(700, 9, MONO);
     ctx.fillStyle = accent;
-    spaced(ctx, (text.sub || '').toUpperCase(), 20, SAFE_TOP + 9, 1.5);
+    spaced(ctx, (text.sub || '').toUpperCase(), 20, subBase, 1.5);
     ctx.globalAlpha = 1;
     grain(ctx, 0.12);
   },

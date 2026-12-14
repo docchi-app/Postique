@@ -27,8 +27,7 @@ export const ticketTpl: Template = {
     ctx.fillRect(0, 0, 360, 640);
 
     const p = prog(t, 0, 0.9);
-    // A little lower than before, so the small "boarding pass" tag is also clear of the app's top buttons.
-    const y0 = 64 + (1 - p) * 640;
+    const y0 = 56 + (1 - p) * 640;
     const x0 = 28;
     const w = 304;
     const h = 528;
@@ -124,7 +123,7 @@ export const ticketTpl: Template = {
     ];
     rows.forEach(([k, v], i) => {
       const cx = x0 + 18 + (i % 2) * 150;
-      const cy = tear + 32 + Math.floor(i / 2) * 46;
+      const cy = tear + 32 + Math.floor(i / 2) * 50;
       const rp = prog(t, 1 + i * 0.12, 0.5);
       ctx.globalAlpha = rp;
       ctx.fillStyle = 'rgba(0,0,0,0.5)';

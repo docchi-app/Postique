@@ -35,18 +35,18 @@ export const coverTpl: Template = {
     ctx.globalAlpha = p0;
     ctx.fillStyle = '#fff';
     ctx.font = f(700, 9, MONO);
-    spaced(ctx, ellipsize(ctx, (text.issue || '').toUpperCase(), 240, 1.5), 20, SAFE_TOP + 10, 1.5);
+    spaced(ctx, ellipsize(ctx, (text.issue || '').toUpperCase(), 240, 1.5), 20, SAFE_TOP + 8, 1.5);
     ctx.textAlign = 'right';
-    ctx.fillText('NO. 03', 340, SAFE_TOP + 10);
+    ctx.fillText('NO. 03', 340, SAFE_TOP + 8);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
 
     // Big word: rises in, letter by letter (word by word in Hindi, so no letter loses its joins).
     const word = (text.title || '').toUpperCase();
-    // Under the app's top buttons, so a little smaller than a full-bleed word.
-    const size = fitFont(ctx, (s) => f(400, s, ANTON), word, 324, isDevanagari(word) ? 76 : 90, 40);
-    const sizePx = fontPx(ctx.font);
+    // A little smaller than before: it now sits under the app's top buttons.
+    const size = fitFont(ctx, (s) => f(400, s, ANTON), word, 324, isDevanagari(word) ? 94 : 112, 40);
     ctx.font = f(400, size, ANTON);
+    const sizePx = fontPx(ctx.font);
     const wordBase = SAFE_TOP + 16 + reachUp(sizePx, word);
     ctx.save();
     ctx.beginPath();
@@ -95,13 +95,12 @@ export const coverTpl: Template = {
     ctx.fillStyle = '#fff';
     const line = text.line || '';
     const ls = fitFont(ctx, (s) => f(400, s, SERIF, true), line, 320, isDevanagari(line) ? 34 : 40, 18);
-    const lsPx = fontPx(ctx.font);
     ctx.font = f(400, ls, SERIF, true);
-    // The line ends just above the app's reply bar; the small print under the rule is only decoration.
-    const lineBase = SAFE_BOTTOM - 8 - reachDown(lsPx, line);
+    // Ends just above the bottom buttons.
+    const lineBase = Math.min(560, SAFE_BOTTOM - 4 - reachDown(fontPx(ctx.font), line));
     paintText(ctx, line, 20, lineBase + (1 - hl) * 14, { t, start: 1.2, photo: true, shade: 0.5 });
     ctx.globalAlpha = lp * 0.9;
-    ctx.fillRect(20, SAFE_BOTTOM + 4, 320, 1);
+    ctx.fillRect(20, 580, 320, 1);
     ctx.font = f(600, 9, SANS);
     ctx.fillText('THE ISSUE', 20, 604);
     barcode(ctx, 260, 592, 80, 18);

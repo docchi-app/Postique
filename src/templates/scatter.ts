@@ -1,7 +1,7 @@
 import { easeBack, fitFont, prog, scribble, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, printTile, type Layout } from '../engine/layout';
-import { fontPx, hprog, isDevanagari, measure, paintText, reachDown, reachUp } from '../engine/text';
-import { SAFE_TOP, type Template } from '../engine/types';
+import { fontPx, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
+import { SAFE_BOTTOM, SAFE_TOP, type Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
 // Cells are the prints' outer size and top-left corner, as fractions of the area. Photo 1 is the top print.
@@ -59,8 +59,8 @@ export const scatterTpl: Template = {
     { key: 'caption', label: 'Handwritten caption', labelHi: 'हाथ से लिखा कैप्शन', value: 'best days, always' },
   ],
   layouts: LAYOUTS,
-  // Title and caption sit below the app's top buttons; the prints run on to the bottom edge.
-  gridArea: { x: 12, y: 186, w: 336, h: 434 },
+  // Title block below the top buttons, caption above the bottom ones: the prints give up the room.
+  gridArea: { x: 12, y: 138, w: 336, h: 396 },
   gridOptions: { spacing: true, corners: false, bg: true },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'paper' },
   draw({ ctx, t, photos, text, accent, grid }) {
@@ -75,12 +75,9 @@ export const scatterTpl: Template = {
     ctx.translate(0, (1 - hh) * 8);
     ctx.fillStyle = ink;
     const title = text.title || '';
-    // The small line sits on the title's baseline at the right, so the title takes the room that is left.
-    ctx.font = f(700, 8, MONO);
-    const decoW = measure(ctx, 'PINNED WITH LOVE') + 15 * 2;
-    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320 - decoW - 12, isDevanagari(title) ? 28 : 32, 8);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320, isDevanagari(title) ? 28 : 32, 8);
     const sizePx = fontPx(ctx.font);
-    const base = SAFE_TOP + 4 + reachUp(sizePx, title);
+    const base = SAFE_TOP + reachUp(sizePx, title);
     paintText(ctx, title, 20, base, { t, start: 0.05 });
     ctx.restore();
     ctx.save();
@@ -88,7 +85,7 @@ export const scatterTpl: Template = {
     ctx.translate(0, (1 - hp) * 8);
     ctx.fillStyle = sub;
     ctx.font = f(700, 8, MONO);
-    spaced(ctx, 'PINNED WITH LOVE', 340, base, 2, 'right');
+    spaced(ctx, 'PINNED WITH LOVE', 20, base + reachDown(sizePx, title) + 9, 2);
     ctx.restore();
 
     // Prints drop onto the table one by one. The first photo lies on top, so draw it last.
@@ -104,10 +101,8 @@ export const scatterTpl: Template = {
       ctx.globalAlpha = hprog(cp);
       ctx.fillStyle = ink;
       const cap = text.caption || '';
-      fitFont(ctx, (s) => f(700, s, HAND), cap, 280, isDevanagari(cap) ? 22 : 26, 8);
-      const csPx = fontPx(ctx.font);
-      // Under the title, whatever the script of either.
-      const capBase = base + reachDown(sizePx, title) + 4 + reachUp(csPx, cap);
+      fitFont(ctx, (s) => f(700, s, HAND), cap, 280, isDevanagari(cap) ? 26 : 30, 8);
+      const capBase = SAFE_BOTTOM - 4 - reachDown(fontPx(ctx.font), cap);
       ctx.textAlign = 'center';
       paintText(ctx, cap, 180, capBase, { t, start: 1.5 });
       ctx.globalAlpha = cp;

@@ -19,13 +19,16 @@ export const SAFE_PRESETS: SafePreset[] = ['story', 'reels', 'status'];
 export type Band = { id: 'top' | 'bottom' | 'right'; x: number; y: number; w: number; h: number };
 
 /*
- * Rough shares of a 9:16 frame that the apps cover. The like and share column of Reels and Shorts sits at
+ * Rough shares of a 9:16 frame that the apps cover. Story and Status follow common guidance for organic stories: about
+ * 250 px at the top and at the bottom of 1080×1920 (13%); ads need more (Meta asks for 14% and 20%), so a post that is
+ * clear of the 13% bands is fine as a story but not as an ad. Reels is video-first and has its own, taller bottom band and
+ * the like and share strip; it is an overlay and a lint only, not a target the templates are laid out for. The like and share column of Reels and Shorts sits at
  * the right edge, between the top and the caption.
  */
 const SHARES: Record<SafePreset, { top: number; bottom: number; right?: { w: number; from: number } }> = {
-  story: { top: 0.14, bottom: 0.2 },
+  story: { top: 0.13, bottom: 0.13 },
   reels: { top: 0.12, bottom: 0.22, right: { w: 0.16, from: 0.38 } },
-  status: { top: 0.12, bottom: 0.16 },
+  status: { top: 0.1, bottom: 0.12 },
 };
 
 export function bandsOf(p: SafePreset): Band[] {

@@ -28,8 +28,7 @@ export const stripsTpl: Template = {
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'saturday roll' },
   ],
   layouts: LAYOUTS,
-  // The date line sits below the app's top buttons; the bands run on to the bottom edge.
-  gridArea: { x: 14, y: 146, w: 332, h: 470 },
+  gridArea: { x: 14, y: 132, w: 332, h: 472 },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'blur' },
   draw({ ctx, t, photos, text, accent, grid }) {
     if (!grid) return;
@@ -46,7 +45,7 @@ export const stripsTpl: Template = {
     const date = text.date || '';
     fitFont(ctx, (s) => f(900, s, DISPLAY), date, 190, isDevanagari(date) ? 22 : 24, 8);
     const sizePx = fontPx(ctx.font);
-    const base = SAFE_TOP + 4 + reachUp(sizePx, date);
+    const base = SAFE_TOP + reachUp(sizePx, date);
     paintText(ctx, date, 18, base, { t, start: 0.05 });
     ctx.restore();
     ctx.save();

@@ -1,5 +1,5 @@
-import { ellipsize, fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
-import { fontPx, hprog, isDevanagari, measure, paintText, reachUp } from '../engine/text';
+import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
+import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 
@@ -33,24 +33,21 @@ export const dayInLifeTpl: Template = {
     const tp = prog(t, 0, 0.7);
     ctx.globalAlpha = hprog(tp);
     ctx.fillStyle = '#1A1A1A';
-    // The date sits on the title's baseline at the right, so the title takes the room that is left.
-    ctx.font = f(700, 9, MONO);
-    const date = ellipsize(ctx, (text.date || '').toUpperCase(), 130, 1.5);
-    const dateW = date ? measure(ctx, date) + date.length * 1.5 + 12 : 0;
     const title = text.title || '';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320 - dateW, isDevanagari(title) ? 36 : 42, 14);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320, isDevanagari(title) ? 34 : 38, 18);
     const sizePx = fontPx(ctx.font);
-    const base = SAFE_TOP + 2 + reachUp(sizePx, title);
+    const base = SAFE_TOP + reachUp(sizePx, title);
     paintText(ctx, title, 20, base, { t, start: 0 });
     ctx.globalAlpha = tp;
     ctx.fillStyle = accent;
     ctx.font = f(700, 9, MONO);
-    spaced(ctx, date, 340, base, 1.5, 'right');
+    spaced(ctx, (text.date || '').toUpperCase(), 20, base + (isDevanagari(title) ? 28 : 20), 1.5);
     ctx.globalAlpha = 1;
 
-    // The timeline draws itself down the page. The last moment ends above the app's reply bar.
-    const top = 162;
-    const step = 73;
+    // The timeline draws itself down the page.
+    // Starts under the date and ends above the bottom buttons: the steps are a little closer, the photos keep their size.
+    const top = 154;
+    const step = 90;
     const lp = prog(t, 0.3, 3.2, (x) => x);
     ctx.fillStyle = 'rgba(26,26,26,0.15)';
     ctx.fillRect(39, top, 2, step * 4 + 10);
@@ -76,26 +73,7 @@ export const dayInLifeTpl: Template = {
       ctx.fillText(text['t' + (i + 1)] || '', 58, y + 14);
       fitFont(ctx, (s) => f(600, s, SANS), text['l' + (i + 1)] || '', 140, 14, 9);
       ctx.fillText(text['l' + (i + 1)] || '', 58, y + 36);
-      photoIn(ctx, photos[i], () => rrect(ctx, 212, y - 6, 128, 66, 10), 212, y - 6, 128, 66, 1.05);
-      ctx.restore();
-    }
-    // The day ends in a tinted panel that runs to the bottom edge, under the app's reply bar: no text, just the night.
-    const np = prog(t, 2.8, 0.8);
-    if (np > 0) {
-      ctx.save();
-      ctx.fillStyle = accent;
-      ctx.globalAlpha = np * 0.2;
-      rrect(ctx, 0, 548, 360, 120, [30, 30, 0, 0]);
-      ctx.fill();
-      ctx.globalAlpha = np * 0.22;
-      ctx.beginPath();
-      ctx.arc(284, 604, 26, 0, Math.PI * 2);
-      ctx.fill();
-      for (const [sx, sy, sr] of [[48, 590, 2.4], [92, 612, 1.8], [150, 580, 2], [196, 606, 2.6], [236, 576, 1.6], [326, 566, 2]]) {
-        ctx.beginPath();
-        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      photoIn(ctx, photos[i], () => rrect(ctx, 214, y - 6, 126, 86, 10), 214, y - 6, 126, 86, 1.05);
       ctx.restore();
     }
     grain(ctx, 0.06);

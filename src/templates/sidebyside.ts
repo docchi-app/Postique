@@ -1,7 +1,7 @@
 import { easeOut, fitFont, prog, rrect, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { fontPx, graphemes, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
-import { SAFE_TOP, type Template } from '../engine/types';
+import { fontPx, graphemes, hprog, isDevanagari, paintText, reachDown } from '../engine/text';
+import { SAFE_BOTTOM, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
 const LAYOUTS: Layout[] = [
@@ -27,8 +27,8 @@ export const sideBySideTpl: Template = {
     { key: 'labels', label: 'Labels (split with /)', labelHi: 'लेबल (/ से अलग करें)', value: 'then / now / next' },
   ],
   layouts: LAYOUTS,
-  // Gallery line and placard stack up below the app's top buttons; the photos run on to the bottom edge.
-  gridArea: { x: 16, y: 184, w: 328, h: 430 },
+  // The placard moves up above the bottom buttons; the photos give up the room.
+  gridArea: { x: 16, y: 80, w: 328, h: 420 },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'paper' },
   draw({ ctx, t, photos, text, accent, grid }) {
     if (!grid) return;
@@ -41,9 +41,9 @@ export const sideBySideTpl: Template = {
     ctx.globalAlpha = lp;
     ctx.fillStyle = sub;
     ctx.font = f(700, 8.5, MONO);
-    spaced(ctx, 'N° 01  ·  ' + (KIND[grid.layout.id] ?? 'DIPTYCH'), 18, SAFE_TOP + 8, 2);
+    spaced(ctx, 'N° 01  ·  ' + (KIND[grid.layout.id] ?? 'DIPTYCH'), 18, 44, 2);
     ctx.fillStyle = ink;
-    ctx.fillRect(18, SAFE_TOP + 18, 324 * lp, 1);
+    ctx.fillRect(18, 56, 324 * lp, 1);
     ctx.restore();
 
     const labels = (text.labels || '')
@@ -71,8 +71,7 @@ export const sideBySideTpl: Template = {
       txt = cl.slice(0, n).join('');
       const w = ctx.measureText(txt).width + txt.length * 1.2 + 16;
       const x = c.x + 10;
-      // In the top corner of the photo: the bottom edge is under the app's reply bar.
-      const y = c.y + 10 + (1 - lp2) * 6;
+      const y = c.y + c.h - 10 - 22 + (1 - lp2) * 6;
       ctx.fillStyle = 'rgba(14,14,16,0.78)';
       rrect(ctx, x, y, w, 22, 11);
       ctx.fill();
@@ -81,7 +80,7 @@ export const sideBySideTpl: Template = {
       ctx.restore();
     });
 
-    // Placard under the gallery line, like a gallery wall label
+    // Placard below, like a gallery wall label
     const cp = prog(t, 1.0, 0.8);
     ctx.save();
     const hc = hprog(cp);
@@ -89,9 +88,9 @@ export const sideBySideTpl: Template = {
     ctx.translate(0, (1 - hc) * 8);
     ctx.fillStyle = ink;
     const title = text.title || '';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 310, isDevanagari(title) ? 32 : 38, 8);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 310, isDevanagari(title) ? 34 : 40, 8);
     const sizePx = fontPx(ctx.font);
-    const base = SAFE_TOP + 24 + reachUp(sizePx, title);
+    const base = SAFE_BOTTOM - 4 - reachDown(sizePx, title);
     ctx.textAlign = 'center';
     paintText(ctx, title, 180, base, { t, start: 1.0 });
     ctx.restore();
@@ -99,7 +98,7 @@ export const sideBySideTpl: Template = {
     ctx.globalAlpha = cp;
     ctx.translate(0, (1 - cp) * 8);
     ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : ink;
-    ctx.fillRect(168, base + reachDown(sizePx, title) + 6, 24, 2);
+    ctx.fillRect(168, SAFE_BOTTOM + 3, 24, 2);
     ctx.restore();
     ctx.textAlign = 'left';
   },

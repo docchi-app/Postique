@@ -124,12 +124,12 @@ export const SLIDE_W = 360;
 export const STORY_H = 640;
 export const SLIDE_H = 450;
 /**
- * Where story text may sit: below the top band and above the bottom band of the Story and Status safe zones (14% / 20% and
- * 12% / 16% of 640), so no app button covers it. Photos and backgrounds may run under the bands; text stays between these.
- * `SAFE_BOTTOM` is also just clear of the Reels bottom band (22%) for most text.
+ * Where story text may sit: below the top band and above the bottom band of the Story and Status safe zones (13% each
+ * end of 640, and Status 10% / 12%), so no app button covers it. Photos and backgrounds may run under the bands; text
+ * stays between these. A little inside the bands themselves (83 and 557), for the box a line of text really takes.
  */
-export const SAFE_TOP = 96;
-export const SAFE_BOTTOM = 504;
+export const SAFE_TOP = 86;
+export const SAFE_BOTTOM = 554;
 /** One profile tile: 3:4, the shape Instagram shows posts in on a profile. */
 export const TILE_W = 270;
 export const TILE_H = 360;

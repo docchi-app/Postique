@@ -1,6 +1,6 @@
 import { clamp, cover, easeBack, easeInOut, fitFont, grain, prog, rand } from '../engine/draw';
-import { fontPx, hprog, paintText, reachDown, reachUp } from '../engine/text';
-import { SAFE_BOTTOM, type Template } from '../engine/types';
+import { hprog, paintText } from '../engine/text';
+import type { Template } from '../engine/types';
 import { ANTON, SERIF, f } from './fonts';
 
 const STEP = 0.7;
@@ -75,26 +75,17 @@ export const countdownTpl: Template = {
 
       const tp = prog(t, REVEAL + 0.35, 0.6, easeBack);
       const th = hprog(tp);
-      // The two lines are stacked up from just above the app's reply bar, so they fit however tall either is.
-      const title = (text.title || '').toUpperCase();
-      const sub = text.sub || '';
-      ctx.font = f(400, 26, SERIF, true);
-      const ss = fitFont(ctx, (s) => f(400, s, SERIF, true), sub, 300, 26, 12);
-      const ssPx = fontPx(ctx.font);
-      const ts = fitFont(ctx, (s) => f(400, s, ANTON), title, 320, 74, 24);
-      const tsPx = fontPx(ctx.font);
-      const subBase = SAFE_BOTTOM - 14 - (sub ? reachDown(ssPx, sub) : 0);
-      const titleBase = sub ? subBase - reachUp(ssPx, sub) - 6 - reachDown(tsPx, title) : SAFE_BOTTOM - 14 - reachDown(tsPx, title);
       ctx.save();
-      ctx.translate(180, titleBase + (1 - th) * 40);
+      // A little higher than before, so the line under the title ends above the bottom buttons.
+      ctx.translate(180, 504 + (1 - th) * 40);
       ctx.globalAlpha = clamp(th);
       ctx.fillStyle = '#fff';
-      ctx.font = f(400, ts, ANTON);
+      fitFont(ctx, (s) => f(400, s, ANTON), (text.title || '').toUpperCase(), 320, 74, 24);
       ctx.textAlign = 'center';
-      paintText(ctx, title, 0, 0, { t, start: REVEAL + 0.35, photo: true, shade: 0.4 });
+      paintText(ctx, (text.title || '').toUpperCase(), 0, 0, { t, start: REVEAL + 0.35, photo: true, shade: 0.4 });
       ctx.fillStyle = accent;
-      ctx.font = f(400, ss, SERIF, true);
-      paintText(ctx, sub, 0, subBase - titleBase, { t, start: REVEAL + 0.5, photo: true, shade: 0.5 });
+      fitFont(ctx, (s) => f(400, s, SERIF, true), text.sub || '', 300, 26, 12);
+      paintText(ctx, text.sub || '', 0, 36, { t, start: REVEAL + 0.5, photo: true, shade: 0.5 });
       ctx.restore();
       ctx.textAlign = 'left';
 

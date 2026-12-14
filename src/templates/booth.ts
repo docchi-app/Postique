@@ -1,4 +1,4 @@
-import { cover, ellipsize, fitFont, grain, heart, prog, spaced, star } from '../engine/draw';
+import { cover, fitFont, grain, heart, prog, spaced, star } from '../engine/draw';
 import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { HAND, MONO, f } from './fonts';
@@ -31,18 +31,18 @@ export const boothTpl: Template = {
 
     // The strip, with four shots taken one after another
     ctx.save();
-    // The date sits in the strip's top margin, below the app's top buttons, so the strip can run on down the frame.
-    ctx.translate(234, 338);
+    // A little higher, so the date at the foot of the strip stays above the bottom buttons.
+    ctx.translate(234, 291);
     ctx.rotate(0.05);
-    ctx.scale(0.86, 0.86);
+    ctx.scale(0.92, 0.92);
     ctx.shadowColor = 'rgba(0,0,0,0.25)';
     ctx.shadowBlur = 24;
     ctx.shadowOffsetY = 10;
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(-86, -286, 172, 592);
+    ctx.fillRect(-86, -286, 172, 572);
     ctx.shadowColor = 'transparent';
     for (let i = 0; i < 4; i++) {
-      const y = -250 + i * 128;
+      const y = -276 + i * 128;
       const shot = 0.4 + i * 0.55;
       const p = prog(t, shot, 0.35);
       ctx.fillStyle = '#E9E6E0';
@@ -61,14 +61,14 @@ export const boothTpl: Template = {
     }
     ctx.fillStyle = '#1A1A1A';
     ctx.font = f(700, 8, MONO);
-    spaced(ctx, ellipsize(ctx, text.date || '', 140, 1.5), 0, -264, 1.5, 'center');
+    spaced(ctx, text.date || '', 0, 278, 1.5, 'center');
     ctx.restore();
 
     // Handwritten line
     const lp = hprog(prog(t, 2.6, 0.8));
     ctx.save();
     ctx.globalAlpha = lp;
-    ctx.translate(16, 198);
+    ctx.translate(16, 146);
     ctx.rotate(-0.2);
     ctx.fillStyle = ink;
     fitFont(ctx, (s) => f(700, s, HAND), text.line || '', 124, 44, 18);

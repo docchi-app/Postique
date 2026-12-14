@@ -27,7 +27,6 @@ export const splitTpl: Template = {
     ctx.beginPath();
     ctx.rect(0, 0, 360, 316);
     ctx.clip();
-    // A little more headroom than before: the top label now sits lower, under the app's top buttons.
     cover(ctx, photos[0], -(1 - p1) * 360, 0, 360, 316, 1.1 + 0.03 * Math.sin(t * 0.7), 0.05);
     ctx.restore();
     ctx.save();
@@ -38,13 +37,13 @@ export const splitTpl: Template = {
     ctx.restore();
 
     // Labels
-    // The big labels stay between the app's top and bottom buttons: the top one hangs from the top limit, the bottom one stands on the bottom limit.
+    // The big labels stay between the app's buttons: the top one hangs from the top limit, the bottom one stands on the bottom limit.
     const lab = (s: string, x: number, top: boolean, p: number, right: boolean, start: number) => {
       if (!s) return;
       ctx.globalAlpha = hprog(p);
-      fitFont(ctx, (z) => f(400, z, ANTON), s, 200, isDevanagari(s) ? 52 : 60, 20);
-      const sizePx = fontPx(ctx.font);
-      const y = top ? SAFE_TOP + 4 + reachUp(sizePx, s) : SAFE_BOTTOM - 4 - reachDown(sizePx, s);
+      fitFont(ctx, (z) => f(400, z, ANTON), s, 200, isDevanagari(s) ? 46 : 52, 20);
+      const px = fontPx(ctx.font);
+      const y = top ? SAFE_TOP + reachUp(px, s) : SAFE_BOTTOM - 2 - reachDown(px, s);
       ctx.fillStyle = '#fff';
       ctx.shadowColor = 'rgba(0,0,0,0.4)';
       ctx.shadowBlur = 16;

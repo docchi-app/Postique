@@ -24,8 +24,7 @@ export const magGridTpl: Template = {
     { key: 'kicker', label: 'Issue line', labelHi: 'इश्यू लाइन', value: 'THE DECEMBER ISSUE' },
   ],
   layouts: LAYOUTS,
-  // The masthead (issue line and headline) sits below the app's top buttons; the photos run on to the bottom edge.
-  gridArea: { x: 16, y: 224, w: 328, h: 392 },
+  gridArea: { x: 16, y: 190, w: 328, h: 418 },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'paper' },
   draw({ ctx, t, photos, text, accent, grid }) {
     if (!grid) return;
@@ -39,19 +38,19 @@ export const magGridTpl: Template = {
     ctx.globalAlpha = mp;
     ctx.fillStyle = sub;
     ctx.font = f(700, 8.5, MONO);
-    spaced(ctx, ellipsize(ctx, (text.kicker || '').toUpperCase(), 324, 2), 18, SAFE_TOP + 9, 2);
+    spaced(ctx, ellipsize(ctx, (text.kicker || '').toUpperCase(), 324, 2), 18, SAFE_TOP + 8, 2);
     ctx.fillStyle = mark;
-    ctx.fillRect(18, SAFE_TOP + 19, 28 * mp, 3);
+    ctx.fillRect(18, SAFE_TOP + 16, 28 * mp, 3);
     ctx.restore();
 
     const head = text.headline || '';
-    // The masthead is 84 units tall (80 for Hindi, which stands taller): one big line, or two smaller ones.
-    const zone = isDevanagari(head) ? 80 : 84;
-    let size = isDevanagari(head) ? 60 : 70;
+    // The masthead sits under the app's top buttons: 76 units tall (72 for Hindi), one big line or two smaller ones.
+    const dev = isDevanagari(head);
+    const zone = dev ? 72 : 76;
+    let size = dev ? 56 : 66;
     // The size a font really has: a type style can scale the one asked for.
     let px = size;
     let lines: string[] = [];
-    const dev = isDevanagari(head);
     for (; size >= 12; size -= 2) {
       ctx.font = f(400, size, SERIF, true);
       px = fontPx(ctx.font);
@@ -63,7 +62,7 @@ export const magGridTpl: Template = {
     lines = lines.slice(0, 2);
     const lh = px * 0.95 * lineScale(head);
     // Anchored to the bottom of the masthead, so one line and two lines both sit on the same baseline.
-    const base = SAFE_TOP + 24 + zone;
+    const base = SAFE_TOP + 22 + zone;
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, base - zone - 4, 360, zone + 18);
