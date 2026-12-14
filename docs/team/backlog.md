@@ -14,3 +14,5 @@ B-012 ML Kit/Vision face detection in-app. T1
 B-013 Live updates (Capgo/Capawesome) with nativeApiVersion gate. T2
 B-014 Deep links + own domain. T1
 B-015 RevenueCat/IAP, notifications, Reels direct share, iOS custom album. T2
+B-016 samples.py: add --check / skip unchanged ids and pin Pillow (re-running re-hashes all photos, busts caches). From sample-swaps builder. T0
+B-017 `vite dev` crashes the editor (drawImage on 0-size canvas in LiveCanvas/Thumb); prod build fine. T0
