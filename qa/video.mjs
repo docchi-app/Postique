@@ -2,7 +2,8 @@
 /*
  * Checks the frame-by-frame (WebCodecs) video export with ffprobe: a 4 s story, an 8 s story and a carousel swipe video must each be an
  * H.264 MP4 of 1080x1920 with exactly duration x 30 frames, a constant 33.3 ms step between presentation times and no repeated time.
- * Also fails if the real-time recorder made the file instead (a fallback), or if no ffprobe is installed.
+ * Also fails if the real-time recorder made the file instead (a fallback), or if no ffprobe is installed. Last, two stuck encoders (one
+ * that never frees its queue, one that never finishes its last frames) must end in a playable MediaRecorder file within about 20 s.
  *
  *   node qa/video.mjs      (env URL, default http://localhost:5173; VIDEO_DIR keeps the files, default a temp folder; CHROME_CHANNEL=chrome)
  */
@@ -31,15 +32,21 @@ const cases = [
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 // CHROME_CHANNEL=chrome uses an installed Google Chrome (CI): it has the H.264 encoder the export needs.
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(process.env.CHROME_CHANNEL ? { channel: process.env.CHROME_CHANNEL } : {}), ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
-const page = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage();
 const problems = [];
-page.on('pageerror', (e) => problems.push(String(e)));
-page.on('console', (m) => {
-  if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) problems.push(m.text());
-});
-await page.goto(url + '/qa/harness.html');
-await page.waitForFunction(() => window.qa);
-await page.evaluate(() => window.qa.init());
+/** A harness page; `before` runs in the page ahead of the app's code. */
+async function openHarness(before) {
+  const pg = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage();
+  pg.on('pageerror', (e) => problems.push(String(e)));
+  pg.on('console', (m) => {
+    if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) problems.push(m.text());
+  });
+  if (before) await pg.addInitScript(before);
+  await pg.goto(url + '/qa/harness.html');
+  await pg.waitForFunction(() => window.qa);
+  await pg.evaluate(() => window.qa.init());
+  return pg;
+}
+const page = await openHarness();
 const fail = (msg) => {
   problems.push(msg);
   console.log('  FAIL ' + msg);
@@ -94,6 +101,49 @@ function hasFastStart(file) {
   const moov = b.indexOf('moov');
   const mdat = b.indexOf('mdat');
   return moov >= 0 && mdat >= 0 && moov < mdat;
+}
+
+// Stuck encoders. The app must give up after its 5 s watchdog and still save a playable file with MediaRecorder.
+const stuck = {
+  // Frames go in, nothing ever frees a slot: the loop waits for a free slot forever.
+  'queue never drains': () => {
+    const Real = window.VideoEncoder;
+    window.VideoEncoder = class extends Real {
+      n = 0;
+      encode() {
+        this.n++;
+      }
+      get encodeQueueSize() {
+        return this.n;
+      }
+    };
+  },
+  // Every frame but the last two is encoded, then flush() never answers.
+  'flush never answers': () => {
+    const Real = window.VideoEncoder;
+    window.VideoEncoder = class extends Real {
+      n = 0;
+      encode(frame, opts) {
+        if (++this.n <= 118) super.encode(frame, opts);
+      }
+      flush() {
+        return new Promise(() => {});
+      }
+    };
+  },
+};
+for (const [label, before] of Object.entries(stuck)) {
+  const pg = await openHarness(before);
+  const t0 = Date.now();
+  const v = await pg.evaluate((a) => window.qa.exportVideo(a), { id: 'bento', keep: true });
+  const secs = (Date.now() - t0) / 1000;
+  const file = path.join(dir, `stuck-${label.replace(/ /g, '-')}.mp4`);
+  if (v.b64) fs.writeFileSync(file, Buffer.from(v.b64, 'base64'));
+  const info = v.b64 ? JSON.parse(probe(['-select_streams', 'v:0', '-show_entries', 'stream=codec_name,width,height', '-of', 'json', file])).streams[0] : {};
+  console.log(`stuck encoder (${label}): saved by ${v.encoder} in ${secs.toFixed(1)} s, ${((v.bytes ?? 0) / 1e6).toFixed(2)} MB, ${info.codec_name} ${info.width}x${info.height}`);
+  if (v.encoder !== 'mediarecorder') fail(`${label}: expected the MediaRecorder fallback, got ${v.encoder ?? v.error}`);
+  if (info.codec_name !== 'h264' || info.width !== 1080 || info.height !== 1920) fail(`${label}: the fallback file is not H.264 1080x1920`);
+  if (secs > 20) fail(`${label}: took ${secs.toFixed(1)} s, the watchdog should end it in about 5 s plus the real-time recording`);
 }
 await browser.close();
 console.log(problems.length ? 'FAILED' : 'all video checks passed');

@@ -110,6 +110,10 @@ const BITRATE = 12_000_000;
 const KEY_EVERY = 2 * FPS;
 /** Frames waiting in the encoder before the loop pauses. */
 const MAX_QUEUE = 4;
+/** An encoder with frames in it that gives nothing back for this long is stuck: give up and record in real time. */
+const STALL_MS = 5000;
+/** Frames drawn between pauses that let the page paint the progress bar. */
+const YIELD_EVERY = 8;
 const H264 = 'avc1.640028'; // High profile, level 4.0: 1080×1920 at 30 fps
 const WEBCODECS_MIME = `video/mp4;codecs=${H264}`;
 
@@ -136,16 +140,20 @@ function webCodecsBrowser() {
   return !!safari && +safari[1] >= 26;
 }
 
-/** Whether this browser takes the WebCodecs path; settled soon after the page loads, so the Save sheet can name the file type. */
+/** Whether this browser takes the WebCodecs path. Known only after `probeWebCodecs()` has settled (the Save sheet starts it when it opens). */
 let webCodecsOk = false;
-const webCodecsProbe: Promise<boolean> = (async () => {
-  try {
-    if (!webCodecsBrowser()) return false;
-    return (webCodecsOk = !!(await VideoEncoder.isConfigSupported(encoderConfig())).supported);
-  } catch {
-    return false;
-  }
-})();
+let webCodecsProbe: Promise<boolean> | undefined;
+/** Asks the browser once whether it can encode our H.264 settings; later calls share the answer. */
+export function probeWebCodecs(): Promise<boolean> {
+  return (webCodecsProbe ??= (async () => {
+    try {
+      if (!webCodecsBrowser()) return false;
+      return (webCodecsOk = !!(await VideoEncoder.isConfigSupported(encoderConfig())).supported);
+    } catch {
+      return false;
+    }
+  })());
+}
 
 /**
  * Draws and encodes every frame at an exact 30 fps timestamp, so the file is smooth however slowly the phone draws.
@@ -165,22 +173,37 @@ async function recordFrames(
   output.addVideoTrack(source, { frameRate: FPS });
 
   let failure: unknown;
-  // Wakes the loop when it waits for the encoder, so an encoder error ends the wait instead of hanging it.
+  // Ends whatever the loop is waiting for (a free slot in the encoder, the final flush) when something goes wrong.
   let wake: (() => void) | undefined;
+  let stopWaiting!: (e: unknown) => void;
+  const failed = new Promise<never>((_, reject) => (stopWaiting = reject));
+  failed.catch(() => {});
+  const fail = (e: unknown) => {
+    if (failure !== undefined) return;
+    failure = e;
+    stopWaiting(e);
+    wake?.();
+  };
   let encoded = 0;
+  let submitted = 0;
+  let outputs = 0;
+  let lastOutput = performance.now();
   let muxing = Promise.resolve();
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
+      outputs++;
+      lastOutput = performance.now();
       muxing = muxing
         .then(() => source.add(EncodedPacket.fromEncodedChunk(chunk), meta))
         .then(() => onProgress(Math.min(1, ++encoded / total)))
-        .catch((e) => (failure ??= e));
+        .catch(fail);
     },
-    error: (e) => {
-      failure ??= e;
-      wake?.();
-    },
+    error: fail,
   });
+  // The encoder sometimes just stops (a hardware encoder that hangs). Frames went in, nothing came out for STALL_MS: fail.
+  const watchdog = setInterval(() => {
+    if (submitted > outputs && performance.now() - lastOutput > STALL_MS) fail(new Error('The video encoder stopped answering'));
+  }, 500);
   try {
     await output.start();
     encoder.configure(encoderConfig());
@@ -198,15 +221,18 @@ async function recordFrames(
       draw(i / FPS);
       const frame = new VideoFrame(c, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
       try {
+        // The clock for "no output" starts when the encoder gets its first frame after being empty.
+        if (submitted === outputs) lastOutput = performance.now();
+        submitted++;
         encoder.encode(frame, { keyFrame: i % KEY_EVERY === 0 });
       } finally {
         frame.close();
       }
       // Let the page paint the progress bar and the encoder hand back its output.
-      if (i % 4 === 3) await new Promise((r) => setTimeout(r, 0));
+      if (i % YIELD_EVERY === YIELD_EVERY - 1) await new Promise((r) => setTimeout(r, 0));
     }
-    await encoder.flush();
-    await muxing;
+    await Promise.race([encoder.flush(), failed]);
+    await Promise.race([muxing, failed]);
     if (failure) throw failure;
     await output.finalize();
     const ms = performance.now() - start;
@@ -217,6 +243,7 @@ async function recordFrames(
     await output.cancel().catch(() => {});
     throw e;
   } finally {
+    clearInterval(watchdog);
     if (encoder.state !== 'closed') encoder.close();
   }
 }
@@ -228,7 +255,7 @@ async function record(
   draw: (t: number) => void,
   onProgress: (p: number) => void,
 ): Promise<Recorded> {
-  if (await webCodecsProbe) {
+  if (await probeWebCodecs()) {
     try {
       return await recordFrames(c, seconds, draw, onProgress);
     } catch (e) {

@@ -10,6 +10,7 @@ on:
       - 'capacitor.config.ts'
       - 'src/**'
       - 'public/**'
+      - 'qa/**'
       - 'index.html'
       - 'package.json'
       - 'package-lock.json'

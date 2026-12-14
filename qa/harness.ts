@@ -14,7 +14,7 @@ import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
 import { designSize, type Img, type Template } from '../src/engine/types';
-import { exportImages, exportSwipeVideo, exportVideo, swipeSeconds, videoFormat } from '../src/engine/export';
+import { exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, swipeSeconds, videoFormat } from '../src/engine/export';
 
 export const LONG_EN = 'Sunday chai with the whole gang at the beach cafe';
 export const LONG_HI = 'दोस्तों के साथ श्रद्धा और क्षमा वाली रविवार की चाय, समुद्र किनारे';
@@ -166,6 +166,7 @@ const qa = {
   },
   /** The video the Save sheet would make (a `swipe: true` carousel makes its swipe video). Reports the path used, time and peak JS heap. */
   async exportVideo(a: Args & { keep?: boolean; swipe?: boolean }) {
+    await probeWebCodecs();
     const fmt = videoFormat();
     if (!fmt) return { error: 'no video format' };
     const mem = () => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0;
