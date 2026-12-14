@@ -1,5 +1,5 @@
 # Feed scroll smoothness (Home template grid)
-Status: building · Tier: T2 (perf only, no visual change) · Branch: feat/feed-scroll · Report to: session_01DKV8rg8Y8HYnRCZycSHkqx
+Status: live (merged 10155b4), owner phone test pending · Tier: T2 (perf only, no visual change) · Branch: feat/feed-scroll
 
 ## Why
 Owner on SM-S928B (120 Hz, build 51307e3 area): "Scrolling the template feed is not smooth." The editor is now 0% janky (meter), and template open is "better now".
@@ -21,3 +21,10 @@ AC6 CI green (android.yml); APK builds.
 
 ## Out of scope
 Editor work, export, P1c feel (B-019).
+
+## Built (merged 10155b4)
+- Cards hold their frame while the page scrolls and resume ~150 ms after scrolling stops. Only page scrolling counts (inner scrollers are ignored). Catch-up redraws happen only when a card's own photos change, at most 3 per frame; a card that has never drawn is drawn immediately.
+- One shared thumbnail IntersectionObserver with a 700 px margin; Card and input are memoised. Home jank meter (last fling + last 10 s; native panel and web ?perf).
+- Flags: feedPauseOnScroll ON, feedLowDpr OFF (its 30 fps cap changed resting frames by 4–8% of pixels and gave no gain).
+- qa/feed, 4× CPU, software raster: fling p50 117 → 33–50 ms, stalls > 50 ms 171 → 59; frames until a card shows its picture after entering view: p50 2 / max 2, same as main; resting view unchanged.
+- Not adopted: drawing cards before they are on screen. It raised rest p50 from 67 to 83–117 ms; 36/40 cards still draw when they enter view, as on main.

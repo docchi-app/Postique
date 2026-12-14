@@ -1,6 +1,6 @@
 # NOW (live handover; rewrite on every state change)
 Lead: session_01DKV8rg8Y8HYnRCZycSHkqx (lead #2, since 2026-12-14 ~15:00Z; lead #1 was session_01DKV8riwaQ8F1ftsY3r66w8)
-App main: af60607 (native save merged)
+App main: 10155b4 (feed-scroll + native-save merged)
 
 ## Active
 - capacitor-app (T2) P0: MERGED to main e83d093 (web unchanged; bundle 477.65 kB). APK sent to owner 2026-12-14 from run https://github.com/docchi-app/Postique/actions/runs/49314976195 (artifact postique-debug-apk, 14-day retention; main also builds one per push).
@@ -14,7 +14,7 @@ App main: af60607 (native save merged)
   Owner asked (15:2xZ): cheap phone? cap preview DPR 2 / 60 fps if meter shows it helps? (both default via flags, decided from owner's A/B report). → go/no-go → P1 (WebCodecs) spec + Plan DA.
 
 ## Live children
-- session_01DKV8rgueVvBGrqPQmhwoD2 builder feed scroll (features/feed-scroll.md, feat/feed-scroll): DONE c3518e7 CI 49352969524 (pause-on-scroll; fling p50 117→50 ms at 4× CPU); feedLowDpr → default OFF; Review DA done (archived): fix round 1 (blank cards mid-fling, scroll target). Check-in every 15 min.
+- feed-scroll MERGED 10155b4 (builder + DA archived). No live children; check-in chain stopped.
 - native-save MERGED af60607 (builder + DAs archived); owner phone checks pending.
   Combined APK sent to owner 17:0xZ (run 49341192841).
 

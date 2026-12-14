@@ -5,3 +5,4 @@
 - android-back · T1 · builder (Sonnet) + Review DA (Opus) + 1 fix round · builder ~$5.9, DA ~$2.0 · ~70 min wall
 - P1a smooth-preview · T2 · builder (Sonnet) + Review DA (Opus) + 2 rounds (fixes + merge) · builder ~$8.7 · ~95 min wall
 - native-save · T2 · Plan DA + builder (Sonnet) + Review DA (Opus) + 1 fix round · builder ~$7.3, DAs ~$1.5 · ~90 min wall
+- feed-scroll · T2 · builder (Sonnet) + Review DA (Opus) + 1 fix round · builder ~$4.0 · ~105 min wall
