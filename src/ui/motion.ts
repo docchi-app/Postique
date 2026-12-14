@@ -3,7 +3,12 @@ import { flushSync } from 'react-dom';
 
 export const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-type VTDocument = Document & { startViewTransition?: (cb: () => void) => unknown };
+type VTDocument = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown> } };
+
+let running: Promise<unknown> | null = null;
+
+/** Resolves when no screen transition is running (at once if none is). A preview waits on this before its intro plays. */
+export const settled = (): Promise<void> => (running ?? Promise.resolve()).then(() => undefined);
 
 /** Runs a state change as an animated view transition where the browser supports it. */
 export function transition(change: () => void) {
@@ -12,7 +17,12 @@ export function transition(change: () => void) {
     change();
     return;
   }
-  d.startViewTransition(() => flushSync(change));
+  const vt = d.startViewTransition(() => flushSync(change));
+  const done = vt.finished.catch(() => undefined);
+  running = done;
+  void done.then(() => {
+    if (running === done) running = null;
+  });
 }
 
 /** A tiny tap feel on Android phones. */

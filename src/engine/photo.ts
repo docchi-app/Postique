@@ -1,4 +1,5 @@
 import type { Img, PhotoInfo } from './types';
+import { applyMatrix } from './matrix';
 import { resize } from './resize';
 import { analyse, SIDE as FACE_SIDE } from './focus';
 import { measure, patches } from './quality';
@@ -170,15 +171,7 @@ export function applyFilter(img: Img, id: FilterId, strength: number): Img {
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.drawImage(img.el, 0, 0);
   const data = g.getImageData(0, 0, c.width, c.height);
-  const d = data.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i];
-    const gg = d[i + 1];
-    const b = d[i + 2];
-    d[i] = m[0] * r + m[1] * gg + m[2] * b + m[4];
-    d[i + 1] = m[5] * r + m[6] * gg + m[7] * b + m[9];
-    d[i + 2] = m[10] * r + m[11] * gg + m[12] * b + m[14];
-  }
+  applyMatrix(data.data, m);
   g.putImageData(data, 0, 0);
   return { el: c, w: c.width, h: c.height, src: img.src, sample: img.sample, info: img.info, bias: img.bias };
 }

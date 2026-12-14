@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fontsReady } from './engine/fonts';
 import type { Template } from './engine/types';
 import { STRINGS, type Lang } from './i18n';
-import { Editor, newDraft, type Draft } from './ui/Editor';
+import { loadSample } from './engine/samples';
+import { Editor, keepSamples, newDraft, sampleTiers, type Draft } from './ui/Editor';
 import { ExportSheet } from './ui/ExportSheet';
 import { DiscardDialog } from './ui/DiscardDialog';
 import { sameEdits } from './ui/draftEdits';
@@ -117,14 +118,26 @@ export function App() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = (t: Template) => {
+  const open = async (t: Template) => {
     if (opening.current || draftRef.current) return;
     haptic();
+    keepSamples();
     homeScroll.current = window.scrollY;
+    // Set at once, before the preload below, so a back press during it can cancel the open (see `opening`).
     history.pushState({ editor: t.id }, '');
     const fresh = newDraft(t);
     savedDraft.current = fresh;
     opening.current = fresh;
+    // The sample photos the editor will show are loaded (and decoded) before the screen transition starts, so nothing
+    // arrives and redraws while the intro plays. Capped, so a slow network never holds the open back for long.
+    try {
+      const tiers = sampleTiers(fresh);
+      await Promise.race([Promise.all(t.samples.map((id, i) => loadSample(id, tiers[i], true))), new Promise((r) => setTimeout(r, 450))]);
+    } catch {
+      // The preload only makes the intro smoother; the editor opens without it.
+    }
+    // Back was pressed meanwhile: the open was dropped.
+    if (opening.current !== fresh) return;
     transition(() => {
       if (opening.current !== fresh) return;
       opening.current = null;

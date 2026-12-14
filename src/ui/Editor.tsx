@@ -14,6 +14,7 @@ import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, STORY_H, type CropB
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
 import { LiveCanvas } from './LiveCanvas';
+import { useFiltered } from './useFiltered';
 import { haptic } from './motion';
 import { Thumb } from './Thumb';
 
@@ -47,6 +48,23 @@ export function newDraft(tpl: Template): Draft {
     type: { ...DEFAULT_TYPE, pack: tpl.typeDefault ?? 'original' },
     crop: Array(tpl.slots).fill('auto'),
   };
+}
+
+let releaseTimer = 0;
+/** A template is about to open: the previous editor's delayed release of full-size samples must not hit its preloaded photos. */
+export const keepSamples = () => clearTimeout(releaseTimer);
+
+/** Which size to load each sample photo at: a dry run of the template tells which spots are big enough for the full picture. */
+const tiersOf = new WeakMap<Draft, Tier[]>();
+export function sampleTiers(d: Draft): Tier[] {
+  const hit = tiersOf.get(d);
+  if (hit) return hit;
+  const ids = d.tpl.samples;
+  const thumbs = sampleImgs(ids, 'thumb');
+  const p = probeSlots({ template: d.tpl, photos: thumbs, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type });
+  const out = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
+  tiersOf.set(d, out);
+  return out;
 }
 
 /** A draft saved before type styles existed has no `type`; this fills it in. */
@@ -196,18 +214,19 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   // Until the person adds a photo, real sample photos show (a sample is never saved). Each slot loads only the size it needs:
   // a dry run of the template tells which spots are big enough for the full picture, within a byte budget.
   const sampling = userCount === 0;
-  const tiers = useMemo(() => {
-    const ids = d.tpl.samples;
-    if (!sampling) return ids.map((): Tier => 'thumb');
-    const thumbs = sampleImgs(ids, 'thumb');
-    const p = probeSlots({ template: d.tpl, photos: thumbs, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type });
-    return planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
-  }, [sampling, d.tpl, d.grid?.layout]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tiers = useMemo(() => (sampling ? sampleTiers(d) : d.tpl.samples.map((): Tier => 'thumb')), [sampling, d.tpl, d.grid?.layout]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (sampling) tiers.forEach((t, i) => void loadSample(d.tpl.samples[i], t));
   }, [sampling, tiers, d.tpl]);
   // Full-size sample canvases go when the editor closes: Home only ever holds thumbnails.
-  useEffect(() => () => releaseSamples('full'), []);
+  // Released a moment later and cancelled if the editor mounts again at once (React's development double-mount would otherwise
+  // blank canvases the first render still holds).
+  useEffect(() => {
+    clearTimeout(releaseTimer);
+    return () => {
+      releaseTimer = window.setTimeout(() => releaseSamples('full'), 300);
+    };
+  }, []);
   // A photo that finished loading changes a canvas in place; copies made from it (filters) look again.
   const sampleVer = useSyncExternalStore(onSamples, sampleVersion);
   const seen = sampling ? sampleVer : 0;
@@ -216,13 +235,17 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const base = useMemo(() => slotImages(d, tiers).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, PREVIEW_SIDE) })), [d.raw, d.tpl, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useDeferredValue(d.strength);
   // Only the photos the layout uses are filtered; the others wait until a layout needs them.
-  const filtered = useMemo(() => base.map((i, k) => (k < shown ? applyFilter(i, d.filter, strength) : i)), [base, d.filter, strength, shown]);
-  const firstThumb = useMemo(() => thumb(base[Math.max(0, d.raw.findIndex(Boolean))], 256), [base]); // eslint-disable-line react-hooks/exhaustive-deps
-  const filterThumbs = useMemo(() => FILTERS.map((f) => ({ ...f, img: applyFilter(firstThumb, f.id, 80) })), [firstThumb]);
+  const { photos: filtered, look } = useFiltered(base, d.filter, strength, shown);
+  // The filter chips are made only when the Filter tab is first opened, so opening a template does not pay for them.
+  const filterSeenRef = useRef(false);
+  if (tab === 'filter') filterSeenRef.current = true;
+  const filterSeen = filterSeenRef.current;
+  const firstThumb = useMemo(() => (filterSeen ? thumb(base[Math.max(0, d.raw.findIndex(Boolean))], 256) : null), [base, filterSeen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filterThumbs = useMemo(() => (firstThumb ? FILTERS.map((f) => ({ ...f, img: applyFilter(firstThumb, f.id, 80) })) : []), [firstThumb]);
   // A new object only when the look changes: that is what triggers the crossfade.
   // A puzzle changes shape with its rows, so it crossfades instead of gliding.
   const shapeKey = puzzle ? d.grid?.layout : 0;
-  const fadeKey = useMemo(() => ({}), [d.filter, d.accent, holding, base, shapeKey]);
+  const fadeKey = useMemo(() => ({}), [look, d.accent, holding, base, shapeKey]);
 
   // Once the person has added a photo, empty spots show as grey "+" boxes (in the preview only).
   // Until then the sample photos show, so the template looks good from the start.
@@ -418,6 +441,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
               key={profile ? 'profile' : 'plain'}
               className="preview-canvas"
               vtName={`card-${d.tpl.id}`}
+              holdIntro
               maxDpr={3}
               replayKey={d.tpl.id + ':' + d.type.motion}
               fadeKey={fadeKey}

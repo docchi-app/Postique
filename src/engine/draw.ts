@@ -1,5 +1,5 @@
 import type { Img } from './types';
-import { fitted } from './resize';
+import { fitted, ladder } from './resize';
 import { noteCover } from './luma';
 import { cropFor } from './crop';
 import { noteSize, probe } from './probe';
@@ -74,6 +74,8 @@ export function cover(
   }
   const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
   const pic = fitted(img, Math.max(dw, dh) * scale);
+  // A dry run that only learns which sizes are wanted (see ladder.ts) draws nothing.
+  if (ladder.rec) return;
   // Where the visible window sits on the photo: the template's own spot, moved only to keep faces in frame.
   const c = cropFor(img, dw, dh, w, h, fy);
   const dx = x + (w - dw) * c.fx;
