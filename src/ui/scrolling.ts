@@ -33,8 +33,8 @@ function onScroll() {
 export function onScrollEnd(fn: () => void) {
   if (!installed) {
     installed = true;
-    // Capture, so a scroll inside any container counts too.
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    // No capture: only the page's own scroll counts (an inner scroller such as the chip strip does not reach `window`).
+    window.addEventListener('scroll', onScroll, { passive: true });
   }
   ends.add(fn);
   return () => void ends.delete(fn);

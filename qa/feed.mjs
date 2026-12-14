@@ -6,11 +6,13 @@
  *   fling   frames while the page is scrolling (from the first scroll event to 150 ms after the last of each fling), plus Long Animation
  *           Frames and main-thread tasks over the whole scenario
  *   rest    the same numbers with Home sitting still for 3 s (the cards animate)
+ *   enter   cards coming into view during a 40 px/frame scrollBy fling (4x CPU): screen frames from the moment a card enters the viewport until its
+ *           canvas has a picture (0 = it already had one), and how many cards are still blank at rest
  *   hold    behaviour check (no throttle): the cards on screen must stand still while a slow drag scrolls the list, and move again after
  *           (expected on with feedPauseOnScroll on, off with it off; the script prints PASS/FAIL for the build's defaults)
  *
  *   URLS="main=http://localhost:5198,branch=http://localhost:5199" node qa/feed.mjs
- *   env: THROTTLE (default 4), RUNS (default 3, median is reported), ONLY=fling,rest,hold, OUT=file.json, SPEED (finger speed px/s, default 3700),
+ *   env: THROTTLE (default 4), RUNS (default 3, median is reported), ONLY=fling,rest,enter,hold, OUT=file.json, SPEED (finger speed px/s, default 3700),
  *        FLAGS='{"feedPauseOnScroll":false}' (written to localStorage "postique.flags" before the page loads; older builds ignore it),
  *        APP=1 also prints the app's own jank report (the build must serve ?perf; branch only)
  *
@@ -233,7 +235,7 @@ async function scenarioFling(browser, base) {
 
 async function scenarioRest(browser, base) {
   const { ctx, page, cdp, errors } = await openApp(browser, base);
-  await sleep(page, 2500);
+  await sleep(page, Number(process.env.REST_WARM || 6000)); // fonts are in and the cards have drawn their first pictures
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   const r = await measure(page, browser, () => sleep(page, 3000), 'rest');
   await ctx.close();
@@ -266,6 +268,52 @@ async function changes(page, from, ms) {
     if ((await pixelHash(page)) !== from) return true;
   }
   return false;
+}
+
+async function scenarioEnter(browser, base) {
+  const { ctx, page, cdp, errors } = await openApp(browser, base);
+  await sleep(page, 5000);
+  const blankAtRest = await page.evaluate(() => {
+    const has = (c) => {
+      if (!c.width) return false;
+      const g = c.getContext('2d');
+      return [[0.5, 0.5], [0.25, 0.25], [0.75, 0.75]].some(([x, y]) => g.getImageData(Math.floor(c.width * x), Math.floor(c.height * y), 1, 1).data[3] > 0);
+    };
+    const all = [...document.querySelectorAll('.card-canvas canvas:first-child')];
+    return { blank: all.filter((c) => !has(c)).length, cards: all.length };
+  });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
+  const r = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        const has = (c) => {
+          if (!c.width) return false;
+          const g = c.getContext('2d');
+          return [[0.5, 0.5], [0.25, 0.25], [0.75, 0.75]].some(([x, y]) => g.getImageData(Math.floor(c.width * x), Math.floor(c.height * y), 1, 1).data[3] > 0);
+        };
+        let frame = 0;
+        const seen = new Map(); // canvas -> { entered, drawn }
+        let first = true;
+        const io = new IntersectionObserver((es) => {
+          for (const e of es) if (e.isIntersecting && !seen.has(e.target) && !first) seen.set(e.target, { entered: frame, drawn: has(e.target) ? frame : -1 });
+          first = false;
+        });
+        for (const c of document.querySelectorAll('.card-canvas canvas:first-child')) io.observe(c);
+        const tick = () => {
+          frame++;
+          scrollBy(0, 40);
+          for (const [c, v] of seen) if (v.drawn < 0 && has(c)) v.drawn = frame;
+          if (frame < 110) requestAnimationFrame(tick);
+          else {
+            const waits = [...seen.values()].map((v) => (v.drawn < 0 ? 999 : v.drawn - v.entered)).sort((a, b) => a - b);
+            done({ entered: waits.length, p50: waits[Math.floor(waits.length / 2)] ?? 0, max: waits[waits.length - 1] ?? 0, over2: waits.filter((w) => w > 2).length, never: waits.filter((w) => w === 999).length, scrolled: scrollY });
+          }
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  await ctx.close();
+  return { ...r, ...blankAtRest, errors };
 }
 
 async function scenarioHold(browser, base) {
@@ -317,6 +365,12 @@ const results = {};
 for (const [name, base] of Object.entries(urls)) {
   results[name] = {};
   for (const sc of ONLY) {
+    if (sc === 'enter') {
+      const runs = [];
+      for (let i = 0; i < RUNS; i++) runs.push(await scenarioEnter(browser, base));
+      results[name][sc] = { ...runs.reduce((a, b) => (b.max > a.max ? b : a)), p50: med(runs.map((r) => r.p50)), errors: [...new Set(runs.flatMap((r) => r.errors))] };
+      continue;
+    }
     if (sc === 'hold') {
       results[name][sc] = await scenarioHold(browser, base);
       continue;
@@ -332,7 +386,11 @@ if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(results, n
 
 const f1 = (n) => (typeof n === 'number' ? n.toFixed(1) : '-');
 const names = Object.keys(results);
-const scs = [...new Set(names.flatMap((n) => Object.keys(results[n])))].filter((s) => s !== 'hold');
+const scs = [...new Set(names.flatMap((n) => Object.keys(results[n])))].filter((s) => s !== 'hold' && s !== 'enter');
+for (const n of names) {
+  const e = results[n].enter;
+  if (e) console.log(`enter check, ${n}: ${e.entered} cards came into view (scrolled ${e.scrolled} px) · frames until their picture: p50 ${e.p50}, max ${e.max === 999 ? 'never' : e.max}, over 2: ${e.over2}, never drawn: ${e.never} · blank at rest: ${e.blank} of ${e.cards} cards`);
+}
 for (const n of names) {
   const h = results[n].hold;
   if (h) console.log(`hold check, ${n}: cards animate at rest ${h.animatesAtRest ? 'yes' : 'NO'} · stand still while scrolling ${h.heldWhileScrolling ? 'yes' : 'no'} · move again after ${h.movesAfter ? 'yes' : 'NO'}`);

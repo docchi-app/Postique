@@ -239,6 +239,13 @@ export function loadSample(id: string, tier: Tier, instant = false): Promise<voi
   return run;
 }
 
+/** How many of these photos have loaded at a tier. A card compares it with the value at its last draw to see whether its own photos changed. */
+export function samplesLoaded(ids: readonly string[], tier: Tier) {
+  let n = 0;
+  for (const id of ids) if (entries.get(key(id, tier))?.state === 'done') n++;
+  return n;
+}
+
 export const loadSamples = (ids: readonly string[], tier: Tier, instant = false) => Promise.all(ids.map((id) => loadSample(id, tier, instant))).then(() => undefined);
 
 /** Back online: photos that failed get another go, and the brightness hint comes back. */

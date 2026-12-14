@@ -15,7 +15,7 @@ import { flags } from '../platform/flags';
 import { noteRender } from '../platform/measure';
 import { reducedMotion, settled } from './motion';
 import { isScrolling, onScrollEnd } from './scrolling';
-import { onSamples } from '../engine/samples';
+import { onSamples, samplesLoaded } from '../engine/samples';
 
 type Props = {
   input: RenderInput;
@@ -58,8 +58,10 @@ type Props = {
 };
 
 const PAN_EVERY = 2.4;
-/** While Home scrolls, only one card per screen frame catches up with a fresh picture (a card that just came into view, or whose photo arrived). */
-let catchUpFrame = -1;
+/** While Home scrolls, up to this many cards per screen frame catch up with a fresher picture (their own photos arrived since the last draw). A card that never drew is always drawn at once. */
+const CATCH_UP = 3;
+const catchUp = { frame: -1, n: 0 };
+
 /** The spring behind every camera move (mode switch and snapping): about half a second to settle. */
 /** The spring that moves the camera between one slide and the whole strip settles in about this long. */
 const SETTLE_MS = 700;
@@ -202,11 +204,13 @@ export function LiveCanvas({
     let gapEma = 0;
     let skip = false;
     // Home's cards: while the page scrolls nothing is drawn (the frame stays as it is); `paused` remembers since when, so the
-    // animation carries on from the same frame. `dirty`: the picture on the canvas is out of date (the card just came into view,
-    // or its photo arrived), so one frame is drawn even while scrolling.
+    // animation carries on from the same frame. `drawnStamp` is how many of the card's own photos had loaded at its last draw (-1: it
+    // never drew): when that differs the picture is out of date, so a frame is drawn even while scrolling.
     let paused = false;
     let pausedAt = 0;
-    let dirty = false;
+    let drawnStamp = -1;
+    const stamp = () => (pauseOnScroll ? samplesLoaded(inputRef.current.template.samples, 'thumb') : 0);
+    const stale = () => drawnStamp !== stamp();
     let force = false;
     let lastDraw = 0;
     const minGap = maxFps ? 1000 / maxFps - 5 : 0;
@@ -245,7 +249,6 @@ export function LiveCanvas({
 
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (visible) dirty = true;
       if (visible && started && !raf) raf = requestAnimationFrame(loop);
     });
     io.observe(c);
@@ -264,27 +267,32 @@ export function LiveCanvas({
     // A photo arrived: a card on screen redraws once, also while scrolling (cards off screen draw when they come into view).
     const offSamples = pauseOnScroll
       ? onSamples(() => {
-          if (!visible || !started) return;
-          dirty = true;
+          if (!visible || !started || !stale()) return;
           if (!raf) raf = requestAnimationFrame(loop);
         })
       : undefined;
 
     function loop(now: number) {
       raf = 0;
-      if (!visible || !alive || !c) return;
+      if ((!visible && !force) || !alive || !c) return;
       const holding = !force && !!pauseOnScroll && flags.feedPauseOnScroll && playing && isScrolling();
       if (holding) {
         if (!paused) {
           paused = true;
           pausedAt = now;
         }
-        if (!dirty) return;
-        if (catchUpFrame === now) {
-          raf = requestAnimationFrame(loop);
-          return;
+        if (!stale()) return;
+        if (drawnStamp >= 0) {
+          if (catchUp.frame !== now) {
+            catchUp.frame = now;
+            catchUp.n = 0;
+          }
+          if (catchUp.n >= CATCH_UP) {
+            raf = requestAnimationFrame(loop);
+            return;
+          }
+          catchUp.n++;
         }
-        catchUpFrame = now;
       }
       if (!holding && !force && minGap && playing && now - lastDraw < minGap) {
         raf = requestAnimationFrame(loop);
@@ -407,7 +415,7 @@ export function LiveCanvas({
         cropLive.on = false;
         ladder.live = false;
       }
-      dirty = false;
+      drawnStamp = stamp();
       lastDraw = now;
       if (!holding) raf = requestAnimationFrame(loop);
     }
@@ -419,9 +427,14 @@ export function LiveCanvas({
       last = start.current;
       // The first frame is drawn at once (a screen transition captures it); the intro starts once the transition has finished.
       playing = !hold0;
-      force = true;
-      loop(start.current);
-      force = false;
+      const first = () => {
+        if (!alive || drawnStamp >= 0) return;
+        force = true;
+        loop(start.current);
+        force = false;
+      };
+      // A card in view draws now (a screen transition captures it). One off screen draws when it comes into view (never-drawn cards are not held up while scrolling).
+      if (visible || !pauseOnScroll) first();
       wrap.current?.classList.add('ready');
       if (instant) wrap.current?.classList.add('instant');
       if (hold0)

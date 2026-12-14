@@ -76,7 +76,7 @@ let scrollWatched = false;
 export function watchHomeScroll() {
   if (!jankEnabled || scrollWatched) return;
   scrollWatched = true;
-  window.addEventListener('scroll', markScroll, { passive: true, capture: true });
+  window.addEventListener('scroll', markScroll, { passive: true });
 }
 
 /** A template was just opened: the next 2 seconds are reported on their own. */
