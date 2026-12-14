@@ -33,6 +33,19 @@ screens() { adb logcat -d -s Capacitor/Console:I | grep -c "\[postique\] screen 
 wait_screen() { for _ in $(seq 1 "$3"); do [ "$(screens "$1")" -gt "$2" ] && return 0; sleep 1; done; return 1; }
 # Presses back and waits up to $2 s for the app to log "screen $1".
 back_to() { local n; n=$(screens "$1"); adb shell input keyevent KEYCODE_BACK; wait_screen "$1" "$n" "$2"; }
+# Prints "x y", the centre of the first UI node whose text, description or class is $1 (nothing if there is none).
+find_node() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 || return 0
+  python3 - "$OUT/ui.xml" "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).iter('node'):
+    if sys.argv[2] in (n.get('text'), n.get('content-desc'), n.get('class')):
+        b = list(map(int, re.findall(r'\d+', n.get('bounds'))))
+        print((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+        break
+PY
+}
+keyboard_up() { adb shell dumpsys input_method | grep -q 'mInputShown=true'; }
 focus_is_app() { adb shell "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'" | grep -q "$PKG"; }
 
 size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
@@ -59,6 +72,19 @@ else
     else echo "FAIL: back from the Save sheet did not return to the editor in the app"; status=1; fi
   else
     echo "WARN: could not open the Save sheet by tapping (screen geometry); sheet back is covered by qa/back.mjs"
+  fi
+  # On-screen keyboard: back must hide the keyboard only (Android's default), not leave the editor.
+  adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 35 / 100)) 300; sleep 1
+  pos=$(find_node Text); [ -n "$pos" ] && { adb shell input tap $pos; sleep 2; pos=$(find_node android.widget.EditText); }
+  [ -n "$pos" ] && { adb shell input tap $pos; sleep 3; }
+  if keyboard_up; then
+    adb exec-out screencap -p > "$OUT/keyboard.png"
+    homes=$(screens home)
+    adb shell input keyevent KEYCODE_BACK; sleep 4
+    if ! keyboard_up && focus_is_app && [ "$(screens home)" = "$homes" ]; then echo "ok: back hid the on-screen keyboard and stayed in the editor"
+    else echo "FAIL: back with the keyboard open did not just hide the keyboard"; status=1; fi
+  else
+    echo "WARN: could not bring up the keyboard by tapping (screen geometry); keyboard back not checked"
   fi
   # Back from the editor: Home, app still in the foreground.
   # A template's how-to guide opens by itself the first time and closes first on back (it is a panel), so allow a second press.

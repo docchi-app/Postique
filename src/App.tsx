@@ -5,6 +5,7 @@ import { STRINGS, type Lang } from './i18n';
 import { Editor, newDraft, type Draft } from './ui/Editor';
 import { ExportSheet } from './ui/ExportSheet';
 import { DiscardDialog } from './ui/DiscardDialog';
+import { sameEdits } from './ui/draftEdits';
 import { Home } from './ui/Home';
 import { haptic, transition } from './ui/motion';
 import { setScreen } from './platform/measure';
@@ -62,6 +63,9 @@ export function App() {
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const savedDraft = useRef<Draft | null>(null);
+  const edited = () => !!draftRef.current && !!savedDraft.current && !sameEdits(draftRef.current, savedDraft.current);
+  // The draft being opened, from the tap until the editor shows (a view transition can take a moment). Back in that gap cancels the open.
+  const opening = useRef<Draft | null>(null);
   const [confirm, setConfirm] = useState(false);
   const showHome = () =>
     transition(() => {
@@ -77,20 +81,30 @@ export function App() {
   };
   // The editor's own back arrow and the phone's back button, once nothing else is open on top.
   const requestLeave = () => {
+    if (opening.current) {
+      opening.current = null;
+      history.back();
+      return true;
+    }
     if (!draftRef.current) return false;
-    if (draftRef.current !== savedDraft.current) setConfirm(true);
+    if (edited()) setConfirm(true);
     else leave();
     return true;
   };
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
       const d = draftRef.current;
+      if (opening.current) {
+        // The browser already stepped back off the entry the open pushed: just drop the open.
+        opening.current = null;
+        return;
+      }
       if (!d) {
         // Forward onto an editor entry from earlier: step off it again.
         if (e.state?.editor) history.back();
         return;
       }
-      const keep = closeTopOverlay() || (d !== savedDraft.current && (setConfirm(true), true));
+      const keep = closeTopOverlay() || (edited() && (setConfirm(true), true));
       // The browser already stepped back off the editor's entry: put it back, so the editor is still one back away.
       if (keep) history.pushState({ editor: d.tpl.id }, '');
       else showHome();
@@ -104,12 +118,16 @@ export function App() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (t: Template) => {
+    if (opening.current || draftRef.current) return;
     haptic();
     homeScroll.current = window.scrollY;
     history.pushState({ editor: t.id }, '');
     const fresh = newDraft(t);
     savedDraft.current = fresh;
+    opening.current = fresh;
     transition(() => {
+      if (opening.current !== fresh) return;
+      opening.current = null;
       setDraft(fresh);
       window.scrollTo(0, 0);
     });

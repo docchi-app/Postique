@@ -198,6 +198,71 @@ await pause(600);
 await webBack();
 check('after saving, back leaves with no prompt', (await homeUp()) && !(await discardUp()));
 
+// 9a. Taps that change nothing are not edits: the filter that is already on, the type style already chosen, text reset while unchanged.
+await fresh();
+await openCard(0);
+await page.getByRole('tab', { name: /filter/i }).click();
+await pause();
+await page.locator('.filters .filter.on').click();
+await pause(200);
+await page.getByRole('tab', { name: /text/i }).click();
+await pause();
+await page.locator('.tchip.on').click();
+await pause(600);
+await page.locator('.hint .link').click();
+await pause(200);
+await webBack();
+check('taps that change nothing are not edits (no prompt)', (await homeUp()) && !(await discardUp()));
+
+// 9b. The dialog is modal: labelled, focus stays inside, Esc keeps editing, focus returns to where it was.
+await openCard(0);
+await page.getByRole('tab', { name: /filter/i }).click();
+await pause();
+await page.locator('.filters .filter').nth(1).click();
+await pause(200);
+await webBack();
+const dlg = page.getByRole('dialog', { name: 'Discard your changes?' });
+check('dialog is aria-modal', (await dlg.getAttribute('aria-modal')) === 'true');
+check('dialog has a description', ((await dlg.evaluate((el) => document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent)) ?? '').length > 10);
+check('focus starts on Keep editing', (await page.evaluate(() => document.activeElement?.textContent)) === 'Keep editing');
+let inside = true;
+for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab']) {
+  await page.keyboard.press(key);
+  inside = inside && (await dlg.evaluate((el) => el.contains(document.activeElement)));
+}
+check('Tab and Shift+Tab keep focus inside the dialog', inside);
+await page.keyboard.press('Escape');
+await pause(300);
+check('Esc = Keep editing', !(await discardUp()) && (await editorUp()));
+check('focus returns to the filter that had it', await page.evaluate(() => !!document.activeElement?.classList.contains('filter')));
+await arrow();
+await page.getByRole('button', { name: 'Discard' }).click();
+await pause(600);
+
+// 9c. Back during the open transition is not lost (web: the browser steps back right after the editor's entry is pushed).
+await fresh();
+await page.evaluate(() => {
+  const push = history.pushState.bind(history);
+  window.__push = history.pushState;
+  history.pushState = (...a) => (push(...a), history.back());
+});
+await page.locator('.grid .card').nth(1).click();
+await pause(900);
+check('web back right after opening cancels the open', (await homeUp()) && !(await editorUp()));
+check('...leaving no editor history state', (await page.evaluate(() => history.state?.editor ?? null)) === null);
+await page.evaluate(() => (history.pushState = window.__push));
+// Native: back at the same moment as the tap. The app must neither minimize nor end up in the editor.
+await page.evaluate(() => {
+  document.querySelector('.grid .card').click();
+  window.__capApp.backButton();
+});
+await pause(900);
+check('native back right after opening cancels the open', (await homeUp()) && !(await editorUp()));
+check('...and the app is not minimized', (await page.evaluate(() => window.__capApp.minimized)) === 0);
+check('...with no editor history state left', (await page.evaluate(() => history.state?.editor ?? null)) === null);
+await openCard(1);
+check('opening again after a cancelled open works', await editorUp());
+
 // 9. Refresh inside the editor: one back leaves (to the page before the app).
 await fresh();
 await openCard(1);
