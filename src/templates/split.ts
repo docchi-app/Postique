@@ -1,6 +1,6 @@
 import { cover, easeBack, fitFont, grain, prog, rrect } from '../engine/draw';
-import { hprog, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
+import { SAFE_BOTTOM, SAFE_TOP, type Template } from '../engine/types';
 import { ANTON, MONO, SANS, f } from './fonts';
 
 export const splitTpl: Template = {
@@ -27,7 +27,7 @@ export const splitTpl: Template = {
     ctx.beginPath();
     ctx.rect(0, 0, 360, 316);
     ctx.clip();
-    cover(ctx, photos[0], -(1 - p1) * 360, 0, 360, 316, 1.1 + 0.03 * Math.sin(t * 0.7));
+    cover(ctx, photos[0], -(1 - p1) * 360, 0, 360, 316, 1.1 + 0.03 * Math.sin(t * 0.7), 0.05);
     ctx.restore();
     ctx.save();
     ctx.beginPath();
@@ -37,10 +37,13 @@ export const splitTpl: Template = {
     ctx.restore();
 
     // Labels
-    const lab = (s: string, x: number, y: number, p: number, right: boolean, start: number) => {
+    // The big labels stay between the app's buttons: the top one hangs from the top limit, the bottom one stands on the bottom limit.
+    const lab = (s: string, x: number, top: boolean, p: number, right: boolean, start: number) => {
       if (!s) return;
       ctx.globalAlpha = hprog(p);
-      fitFont(ctx, (z) => f(400, z, ANTON), s, 200, 64, 20);
+      fitFont(ctx, (z) => f(400, z, ANTON), s, 200, isDevanagari(s) ? 46 : 52, 20);
+      const px = fontPx(ctx.font);
+      const y = top ? SAFE_TOP + reachUp(px, s) : SAFE_BOTTOM - 2 - reachDown(px, s);
       ctx.fillStyle = '#fff';
       ctx.shadowColor = 'rgba(0,0,0,0.4)';
       ctx.shadowBlur = 16;
@@ -50,8 +53,8 @@ export const splitTpl: Template = {
       ctx.textAlign = 'left';
       ctx.globalAlpha = 1;
     };
-    lab(text.top || '', 18, 76, prog(t, 0.5, 0.5), false, 0.5);
-    lab(text.bottom || '', 342, 612, prog(t, 0.9, 0.5), true, 0.9);
+    lab(text.top || '', 18, true, prog(t, 0.5, 0.5), false, 0.5);
+    lab(text.bottom || '', 342, false, prog(t, 0.9, 0.5), true, 0.9);
 
     // Middle pill
     const mp = prog(t, 1.2, 0.5, easeBack);

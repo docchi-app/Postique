@@ -1,7 +1,7 @@
 import { easeOut, ellipsize, prog, spaced, wrap } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { hprog, isDevanagari, lineScale, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, hprog, isDevanagari, lineScale, paintText } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
 const LAYOUTS: Layout[] = [
@@ -24,7 +24,7 @@ export const magGridTpl: Template = {
     { key: 'kicker', label: 'Issue line', labelHi: 'इश्यू लाइन', value: 'THE DECEMBER ISSUE' },
   ],
   layouts: LAYOUTS,
-  gridArea: { x: 16, y: 156, w: 328, h: 452 },
+  gridArea: { x: 16, y: 190, w: 328, h: 418 },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'paper' },
   draw({ ctx, t, photos, text, accent, grid }) {
     if (!grid) return;
@@ -38,30 +38,34 @@ export const magGridTpl: Template = {
     ctx.globalAlpha = mp;
     ctx.fillStyle = sub;
     ctx.font = f(700, 8.5, MONO);
-    spaced(ctx, ellipsize(ctx, (text.kicker || '').toUpperCase(), 324, 2), 18, 34, 2);
+    spaced(ctx, ellipsize(ctx, (text.kicker || '').toUpperCase(), 324, 2), 18, SAFE_TOP + 8, 2);
     ctx.fillStyle = mark;
-    ctx.fillRect(18, 44, 28 * mp, 3);
+    ctx.fillRect(18, SAFE_TOP + 16, 28 * mp, 3);
     ctx.restore();
 
     const head = text.headline || '';
-    let size = 76;
-    let lines: string[] = [];
+    // The masthead sits under the app's top buttons: 76 units tall (72 for Hindi), one big line or two smaller ones.
     const dev = isDevanagari(head);
+    const zone = dev ? 72 : 76;
+    let size = dev ? 56 : 66;
+    // The size a font really has: a type style can scale the one asked for.
+    let px = size;
+    let lines: string[] = [];
     for (; size >= 12; size -= 2) {
       ctx.font = f(400, size, SERIF, true);
+      px = fontPx(ctx.font);
       lines = wrap(ctx, head, 324);
       // Every line must fit the masthead's height too (Hindi stands taller, and wide letters wrap to two lines).
-      const tall = (lines.length - 1) * size * 0.95 * lineScale(head) + size * (dev ? 1.05 : 0.8) > (dev ? 92 : 98);
+      const tall = (lines.length - 1) * px * 0.95 * lineScale(head) + px * (dev ? 1.05 : 0.8) > zone;
       if (lines.length <= 2 && !tall && lines.every((l) => ctx.measureText(l).width <= 324)) break;
     }
     lines = lines.slice(0, 2);
-    const lh = size * 0.95 * lineScale(head);
+    const lh = px * 0.95 * lineScale(head);
     // Anchored to the bottom of the masthead, so one line and two lines both sit on the same baseline.
-    const base = 140;
+    const base = SAFE_TOP + 22 + zone;
     ctx.save();
     ctx.beginPath();
-    if (dev) ctx.rect(0, 46, 360, 112);
-    else ctx.rect(0, 50, 360, 100);
+    ctx.rect(0, base - zone - 4, 360, zone + 18);
     ctx.clip();
     ctx.fillStyle = ink;
     ctx.font = f(400, size, SERIF, true);

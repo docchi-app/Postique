@@ -1,6 +1,6 @@
 import { fitFont, grain, print, prog, spaced } from '../engine/draw';
-import { hprog, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, hprog, isDevanagari, measure, paintText, reachUp } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
 export const polaroidWallTpl: Template = {
@@ -28,17 +28,24 @@ export const polaroidWallTpl: Template = {
     const tp = prog(t, 0, 0.7);
     ctx.globalAlpha = hprog(tp);
     ctx.fillStyle = ink;
-    fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 320, 38, 16);
-    paintText(ctx, text.title || '', 20, 64, { t, start: 0 });
+    const title = text.title || '';
+    // The small line sits on the title's baseline at the right, so the title takes the room that is left.
+    ctx.font = f(700, 8, MONO);
+    const decoW = measure(ctx, 'HUNG WITH LOVE') + 13 * 2;
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320 - decoW - 12, isDevanagari(title) ? 32 : 36, 14);
+    const sizePx = fontPx(ctx.font);
+    const base = SAFE_TOP + reachUp(sizePx, title);
+    paintText(ctx, title, 20, base, { t, start: 0 });
     ctx.globalAlpha = tp;
     ctx.font = f(700, 8, MONO);
-    spaced(ctx, 'HUNG WITH LOVE', 20, 84, 2);
+    spaced(ctx, 'HUNG WITH LOVE', 340, base, 2, 'right');
     ctx.globalAlpha = 1;
 
     // Captions follow the chosen type style (the size is filled in by print).
     const capFont = f(700, 0, HAND).replace(/\b0px/, '{s}px');
     const caps = [text.c1, '', text.c2, '', text.c3, ''];
-    [150, 380].forEach((rowY, row) => {
+    // The second string a little higher, so the lowest caption stays above the bottom buttons.
+    [150, 350].forEach((rowY, row) => {
       // String sagging between two pins
       ctx.strokeStyle = dark ? 'rgba(255,255,255,0.5)' : 'rgba(40,30,20,0.55)';
       ctx.lineWidth = 1.2;

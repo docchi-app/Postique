@@ -1,5 +1,5 @@
-import { cover, fitFont, grain, prog, spaced } from '../engine/draw';
-import { hprog, paintText } from '../engine/text';
+import { cover, ellipsize, fitFont, grain, prog, spaced } from '../engine/draw';
+import { hprog, isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
@@ -43,15 +43,16 @@ export const frameTpl: Template = {
     ctx.font = f(400, 9, MONO);
     spaced(ctx, 'NO. 014', 32, 70, 1.5);
     spaced(ctx, new Date().getFullYear().toString(), 328, 70, 1.5, 'right');
-    fitFont(ctx, (s) => f(400, s, SERIF, true), text.caption || '', 296, 46, 18);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), text.caption || '', 296, isDevanagari(text.caption || '') ? 40 : 46, 18);
     const hl = hprog(tp);
     ctx.globalAlpha = hl;
-    paintText(ctx, text.caption || '', 32, 534 + (1 - hl) * 10, { t, start: 0.8 });
+    // The caption and the lines under it stand a little higher, above the app's bottom buttons.
+    paintText(ctx, text.caption || '', 32, 526 + (1 - hl) * 10, { t, start: 0.8 });
     ctx.globalAlpha = tp;
     ctx.font = f(400, 9, MONO);
-    spaced(ctx, (text.place || '').toUpperCase(), 32, 566, 1.5);
-    spaced(ctx, text.meta || '', 328, 566, 1, 'right');
-    ctx.fillRect(32, 580, 296 * tp, 1);
+    spaced(ctx, ellipsize(ctx, (text.place || '').toUpperCase(), 180, 1.5), 32, 550, 1.5);
+    spaced(ctx, ellipsize(ctx, text.meta || '', 100, 1), 328, 550, 1, 'right');
+    ctx.fillRect(32, 562, 296 * tp, 1);
     ctx.globalAlpha = 1;
     grain(ctx, 0.1);
   },

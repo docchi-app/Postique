@@ -1,7 +1,7 @@
 import { easeOut, fitFont, prog, rrect, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { graphemes, hprog, isDevanagari, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, graphemes, hprog, isDevanagari, paintText, reachDown } from '../engine/text';
+import { SAFE_BOTTOM, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
 const LAYOUTS: Layout[] = [
@@ -27,7 +27,8 @@ export const sideBySideTpl: Template = {
     { key: 'labels', label: 'Labels (split with /)', labelHi: 'लेबल (/ से अलग करें)', value: 'then / now / next' },
   ],
   layouts: LAYOUTS,
-  gridArea: { x: 16, y: 80, w: 328, h: 462 },
+  // The placard moves up above the bottom buttons; the photos give up the room.
+  gridArea: { x: 16, y: 80, w: 328, h: 420 },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'paper' },
   draw({ ctx, t, photos, text, accent, grid }) {
     if (!grid) return;
@@ -87,15 +88,17 @@ export const sideBySideTpl: Template = {
     ctx.translate(0, (1 - hc) * 8);
     ctx.fillStyle = ink;
     const title = text.title || '';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 310, 44, 8);
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 310, isDevanagari(title) ? 34 : 40, 8);
+    const sizePx = fontPx(ctx.font);
+    const base = SAFE_BOTTOM - 4 - reachDown(sizePx, title);
     ctx.textAlign = 'center';
-    paintText(ctx, title, 180, 594, { t, start: 1.0 });
+    paintText(ctx, title, 180, base, { t, start: 1.0 });
     ctx.restore();
     ctx.save();
     ctx.globalAlpha = cp;
     ctx.translate(0, (1 - cp) * 8);
     ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : ink;
-    ctx.fillRect(168, 607, 24, 2);
+    ctx.fillRect(168, SAFE_BOTTOM + 3, 24, 2);
     ctx.restore();
     ctx.textAlign = 'left';
   },

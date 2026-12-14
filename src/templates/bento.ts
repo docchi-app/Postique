@@ -1,7 +1,7 @@
 import { easeBack, ellipsize, fitFont, prog, rrect, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { hprog, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
 const LAYOUTS: Layout[] = [
@@ -59,7 +59,7 @@ export const bentoTpl: Template = {
     { key: 'tag', label: 'Tag', labelHi: 'टैग', value: 'dec · week 50' },
   ],
   layouts: LAYOUTS,
-  gridArea: { x: 16, y: 98, w: 328, h: 512 },
+  gridArea: { x: 16, y: 130, w: 328, h: 480 },
   gridDefault: { spacing: 'thick', corners: 'round', bg: 'paper' },
   draw({ ctx, t, photos, text, accent, grid }) {
     if (!grid) return;
@@ -77,8 +77,9 @@ export const bentoTpl: Template = {
     const title = text.title || '';
     ctx.globalAlpha = hh;
     ctx.translate(0, (1 - hh) * 10);
-    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 316 - tw - 8, 42, 10);
-    paintText(ctx, title, 20, 74, { t, start: 0.05 });
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 316 - tw - 8, isDevanagari(title) ? 32 : 36, 10);
+    const sizePx = fontPx(ctx.font);
+    paintText(ctx, title, 20, SAFE_TOP + reachUp(sizePx, title), { t, start: 0.05 });
     ctx.restore();
     ctx.save();
     ctx.globalAlpha = hp;
@@ -88,14 +89,14 @@ export const bentoTpl: Template = {
       ctx.font = f(700, 8.5, MONO);
       ctx.strokeStyle = sub;
       ctx.lineWidth = 1;
-      rrect(ctx, 340 - tw, 46, tw, 22, 11);
+      rrect(ctx, 340 - tw, SAFE_TOP + 2, tw, 22, 11);
       ctx.stroke();
       ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : ink;
       ctx.beginPath();
-      ctx.arc(340 - tw + 11, 57, 2.4, 0, Math.PI * 2);
+      ctx.arc(340 - tw + 11, SAFE_TOP + 13, 2.4, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = sub;
-      spaced(ctx, tag, 340 - tw + 19, 60.5, 1.4);
+      spaced(ctx, tag, 340 - tw + 19, SAFE_TOP + 16.5, 1.4);
     }
     ctx.restore();
 

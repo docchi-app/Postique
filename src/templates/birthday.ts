@@ -1,12 +1,12 @@
 import { easeBack, fitFont, grain, photoIn, prog, star } from '../engine/draw';
-import { hprog, paintText } from '../engine/text';
+import { hprog, isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
 const SPARKS = [
   [62, 210, 14, 0],
   [304, 176, 10, 1.3],
-  [296, 470, 16, 2.1],
+  [300, 446, 16, 2.1],
   [54, 452, 9, 0.7],
   [180, 96, 8, 2.8],
 ];
@@ -43,7 +43,8 @@ export const birthdayTpl: Template = {
     // Big number behind the photo
     const np = hprog(prog(t, 0, 0.9));
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), text.age || '', 330, 300, 24);
+    // A little smaller than before, so its top is below the app's top buttons.
+    fitFont(ctx, (s) => f(400, s, SERIF, true), text.age || '', 330, isDevanagari(text.age || '') ? 215 : 255, 24);
     ctx.textAlign = 'center';
     ctx.globalAlpha = np;
     paintText(ctx, text.age || '', 180, 300 + (1 - np) * 40, { t, start: 0 });
@@ -91,15 +92,16 @@ export const birthdayTpl: Template = {
     const hn = hprog(tp);
     ctx.globalAlpha = hn;
     ctx.fillStyle = '#fff';
+    // The name, the note and the date stand a little closer and higher, above the app's bottom buttons.
     fitFont(ctx, (s) => f(400, s, SERIF), text.name || '', 320, 38, 16);
     ctx.textAlign = 'center';
-    paintText(ctx, text.name || '', 180, 530 + (1 - hn) * 12, { t, start: 1.1 });
+    paintText(ctx, text.name || '', 180, 504 + (1 - hn) * 12, { t, start: 1.1 });
     ctx.globalAlpha = tp;
     fitFont(ctx, (s) => f(700, s, HAND), text.note || '', 320, 22, 12);
-    ctx.fillText(text.note || '', 180, 566);
+    ctx.fillText(text.note || '', 180, 534);
     ctx.font = f(400, 9, MONO);
     ctx.globalAlpha = tp * 0.8;
-    ctx.fillText(text.date || '', 180, 604);
+    ctx.fillText(text.date || '', 180, 551);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
     grain(ctx, 0.16);

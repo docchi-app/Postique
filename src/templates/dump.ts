@@ -1,15 +1,15 @@
 import { easeBack, fitFont, grain, photoIn, prog, rrect, star } from '../engine/draw';
 import { cellsOf, type Layout } from '../engine/layout';
-import { hprog, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
 
 type Card = { x: number; y: number; w: number; h: number; r: number; tape: number };
 const CARDS: Card[] = [
-  { x: 24, y: 112, w: 176, h: 214, r: -5, tape: -8 },
-  { x: 176, y: 150, w: 160, h: 196, r: 6, tape: 10 },
-  { x: 30, y: 352, w: 150, h: 184, r: 4, tape: 6 },
-  { x: 168, y: 378, w: 168, h: 150, r: -4, tape: -12 },
+  { x: 24, y: 136, w: 176, h: 214, r: -5, tape: -8 },
+  { x: 176, y: 174, w: 160, h: 196, r: 6, tape: 10 },
+  { x: 30, y: 376, w: 150, h: 184, r: 4, tape: 6 },
+  { x: 168, y: 402, w: 168, h: 150, r: -4, tape: -12 },
 ];
 
 // The four cards as fractions of the frame: x, y, w, h, tilt in degrees.
@@ -22,9 +22,9 @@ const LAYOUTS: Layout[] = [
     nameHi: '3 कार्ड',
     kind: 'scatter',
     cells: cellsOf([
-      [24, 112, 176, 214, -5],
-      [176, 150, 160, 196, 6],
-      [56, 362, 176, 196, 3],
+      [24, 136, 176, 214, -5],
+      [176, 174, 160, 196, 6],
+      [56, 386, 176, 196, 3],
     ].map(([x, y, w, h, r]) => [x / 360, y / 640, w / 360, h / 640, r])),
   },
 ];
@@ -66,13 +66,14 @@ export const dumpTpl: Template = {
     const th = hprog(tp);
     ctx.globalAlpha = th;
     ctx.fillStyle = '#141414';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 260, 44, 20);
-    paintText(ctx, text.title || '', 24, 74 + (1 - th) * 10, { t, start: 0 });
+    fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 260, isDevanagari(text.title || '') ? 36 : 40, 20);
+    const sizePx = fontPx(ctx.font);
+    paintText(ctx, text.title || '', 24, SAFE_TOP + reachUp(sizePx, text.title || '') + (1 - th) * 10, { t, start: 0 });
     ctx.globalAlpha = tp;
     ctx.font = f(700, 9, MONO);
     ctx.fillStyle = accent;
     ctx.textAlign = 'right';
-    ctx.fillText(text.date || '', 336, 44);
+    ctx.fillText(text.date || '', 336, SAFE_TOP + 9);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
 
@@ -133,7 +134,7 @@ export const dumpTpl: Template = {
     const sp = prog(t, 1.7, 0.5, easeBack);
     if (sp > 0 && text.sticker) {
       ctx.save();
-      ctx.translate(292, 548);
+      ctx.translate(292, 534);
       ctx.rotate(-0.2 + Math.sin(t * 2) * 0.04);
       ctx.scale(sp, sp);
       ctx.fillStyle = accent;

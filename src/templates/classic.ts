@@ -1,7 +1,7 @@
 import { easeOut, ellipsize, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, tile, type Layout } from '../engine/layout';
-import { hprog, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
+import { SAFE_BOTTOM, SAFE_TOP, type Template } from '../engine/types';
 import { DISPLAY, MONO, f } from './fonts';
 
 /** Equal cells, `cols` across and `rows` down. */
@@ -32,7 +32,8 @@ export const classicTpl: Template = {
     { key: 'handle', label: 'Name or handle', labelHi: 'नाम या हैंडल', value: '@riya · 12.12.26' },
   ],
   layouts: LAYOUTS,
-  gridArea: { x: 14, y: 82, w: 332, h: 506 },
+  // Title below the top buttons, the handle line above the bottom ones: the photos give up the room.
+  gridArea: { x: 14, y: 114, w: 332, h: 408 },
   gridDefault: { spacing: 'thin', corners: 'sharp', bg: 'accent' },
   draw({ ctx, t, photos, text, accent, grid }) {
     if (!grid) return;
@@ -45,8 +46,9 @@ export const classicTpl: Template = {
     ctx.translate(-(1 - hp) * 14, 0);
     ctx.fillStyle = ink;
     const title = (text.title || '').toUpperCase();
-    fitFont(ctx, (s) => f(900, s, DISPLAY), title, 324, 22, 8);
-    paintText(ctx, title, 18, 58, { t, start: 0.05 });
+    fitFont(ctx, (s) => f(900, s, DISPLAY), title, 324, isDevanagari(title) ? 20 : 22, 8);
+    const sizePx = fontPx(ctx.font);
+    paintText(ctx, title, 18, SAFE_TOP + reachUp(sizePx, title), { t, start: 0.05 });
     ctx.restore();
 
     // Cells fill in reading order
@@ -59,12 +61,12 @@ export const classicTpl: Template = {
     const fp = prog(t, 0.9, 0.8);
     ctx.save();
     ctx.fillStyle = sub;
-    ctx.fillRect(18, 604, 324 * fp, 1);
+    ctx.fillRect(18, SAFE_BOTTOM - 20, 324 * fp, 1);
     ctx.globalAlpha = fp;
     ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : ink;
     ctx.font = f(700, 9, MONO);
     ctx.font = f(700, 9, MONO);
-    spaced(ctx, ellipsize(ctx, (text.handle || '').toUpperCase(), 230, 1.4), 18, 624, 1.4);
+    spaced(ctx, ellipsize(ctx, (text.handle || '').toUpperCase(), 230, 1.4), 18, SAFE_BOTTOM - 4, 1.4);
     ctx.restore();
   },
 };

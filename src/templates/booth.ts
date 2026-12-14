@@ -31,7 +31,8 @@ export const boothTpl: Template = {
 
     // The strip, with four shots taken one after another
     ctx.save();
-    ctx.translate(234, 326);
+    // A little higher, so the date at the foot of the strip stays above the bottom buttons.
+    ctx.translate(234, 291);
     ctx.rotate(0.05);
     ctx.scale(0.92, 0.92);
     ctx.shadowColor = 'rgba(0,0,0,0.25)';
@@ -67,7 +68,7 @@ export const boothTpl: Template = {
     const lp = hprog(prog(t, 2.6, 0.8));
     ctx.save();
     ctx.globalAlpha = lp;
-    ctx.translate(16, 132);
+    ctx.translate(16, 146);
     ctx.rotate(-0.2);
     ctx.fillStyle = ink;
     fitFont(ctx, (s) => f(700, s, HAND), text.line || '', 124, 44, 18);

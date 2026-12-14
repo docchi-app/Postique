@@ -1,6 +1,6 @@
 import { cover, fitFont, grain, prog, spaced } from '../engine/draw';
-import { hprog, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, hprog, isDevanagari, paintText, reachDown } from '../engine/text';
+import { SAFE_BOTTOM, type Template } from '../engine/types';
 import { MONO, SERIF, f } from './fonts';
 
 export const filmstripTpl: Template = {
@@ -54,16 +54,20 @@ export const filmstripTpl: Template = {
     const tp = prog(t, 0.8, 0.8);
     ctx.globalAlpha = tp;
     ctx.fillStyle = '#EDE6DA';
-    ctx.fillRect(0, 520, 360, 120);
+    // The band is taller, so the title and the small line stand above the bottom buttons.
+    ctx.fillRect(0, 468, 360, 172);
     ctx.fillStyle = '#1A1A1A';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 320, 46, 18);
+    const title = text.title || '';
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320, isDevanagari(title) ? 40 : 46, 18);
+    const titlePx = fontPx(ctx.font);
+    const subBase = SAFE_BOTTOM - 4;
     const hl = hprog(tp);
     ctx.globalAlpha = hl;
-    paintText(ctx, text.title || '', 20, 574 + (1 - hl) * 10, { t, start: 0.8 });
+    paintText(ctx, title, 20, subBase - 14 - reachDown(titlePx, title) + (1 - hl) * 10, { t, start: 0.8 });
     ctx.globalAlpha = tp;
     ctx.font = f(700, 9, MONO);
     ctx.fillStyle = accent;
-    spaced(ctx, (text.sub || '').toUpperCase(), 20, 600, 1.5);
+    spaced(ctx, (text.sub || '').toUpperCase(), 20, subBase, 1.5);
     ctx.globalAlpha = 1;
     grain(ctx, 0.12);
   },

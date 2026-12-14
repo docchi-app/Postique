@@ -1,6 +1,6 @@
 import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
-import { hprog, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 
 export const dayInLifeTpl: Template = {
@@ -33,17 +33,21 @@ export const dayInLifeTpl: Template = {
     const tp = prog(t, 0, 0.7);
     ctx.globalAlpha = hprog(tp);
     ctx.fillStyle = '#1A1A1A';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), text.title || '', 320, 42, 18);
-    paintText(ctx, text.title || '', 20, 62, { t, start: 0 });
+    const title = text.title || '';
+    fitFont(ctx, (s) => f(400, s, SERIF, true), title, 320, isDevanagari(title) ? 34 : 38, 18);
+    const sizePx = fontPx(ctx.font);
+    const base = SAFE_TOP + reachUp(sizePx, title);
+    paintText(ctx, title, 20, base, { t, start: 0 });
     ctx.globalAlpha = tp;
     ctx.fillStyle = accent;
     ctx.font = f(700, 9, MONO);
-    spaced(ctx, (text.date || '').toUpperCase(), 20, 84, 1.5);
+    spaced(ctx, (text.date || '').toUpperCase(), 20, base + (isDevanagari(title) ? 28 : 20), 1.5);
     ctx.globalAlpha = 1;
 
     // The timeline draws itself down the page.
-    const top = 118;
-    const step = 100;
+    // Starts under the date and ends above the bottom buttons: the steps are a little closer, the photos keep their size.
+    const top = 154;
+    const step = 90;
     const lp = prog(t, 0.3, 3.2, (x) => x);
     ctx.fillStyle = 'rgba(26,26,26,0.15)';
     ctx.fillRect(39, top, 2, step * 4 + 10);

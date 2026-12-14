@@ -1,7 +1,7 @@
 import { clamp, cover, easeBack, fitFont, grain, photoIn, prog, rrect, soft } from '../engine/draw';
 import { motionOverride } from '../engine/typestyle';
-import { graphemes, paintText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { fontPx, graphemes, paintText, reachUp } from '../engine/text';
+import { SAFE_TOP, type Template } from '../engine/types';
 import { MONO, SANS, SERIF, f } from './fonts';
 
 function heart(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
@@ -40,7 +40,9 @@ export const nowPlayingTpl: Template = {
     const lyric = text.lyric || '';
     const lp = prog(t, 0.8, 1.8, (x) => x);
     ctx.fillStyle = '#fff';
-    fitFont(ctx, (s) => f(400, s, SERIF, true), '“' + lyric + '”', 310, 26, 12);
+    const full = '“' + lyric + '”';
+    fitFont(ctx, (s) => f(400, s, SERIF, true), full, 310, 26, 12);
+    const lyricPx = fontPx(ctx.font);
     ctx.textAlign = 'center';
     // Types by whole letter clusters, so Hindi joins are never cut in half. A chosen text
     // animation shows the whole line and plays on it instead.
@@ -48,7 +50,7 @@ export const nowPlayingTpl: Template = {
     const quote = motionOverride()
       ? '“' + lyric + '”'
       : '“' + gs.slice(0, Math.round(gs.length * lp)).join('') + (lp >= 1 ? '”' : '');
-    paintText(ctx, quote, 180, 92, { t, start: 0.8, photo: true, shade: 0.38 });
+    paintText(ctx, quote, 180, SAFE_TOP + reachUp(lyricPx, full), { t, start: 0.8, photo: true, shade: 0.38 });
     ctx.textAlign = 'left';
 
     // Glass card

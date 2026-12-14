@@ -76,7 +76,8 @@ export const countdownTpl: Template = {
       const tp = prog(t, REVEAL + 0.35, 0.6, easeBack);
       const th = hprog(tp);
       ctx.save();
-      ctx.translate(180, 520 + (1 - th) * 40);
+      // A little higher than before, so the line under the title ends above the bottom buttons.
+      ctx.translate(180, 504 + (1 - th) * 40);
       ctx.globalAlpha = clamp(th);
       ctx.fillStyle = '#fff';
       fitFont(ctx, (s) => f(400, s, ANTON), (text.title || '').toUpperCase(), 320, 74, 24);

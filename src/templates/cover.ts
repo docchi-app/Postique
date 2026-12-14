@@ -1,6 +1,6 @@
-import { barcode, cover, fitFont, grain, prog, easeBack, spaced } from '../engine/draw';
-import { hprog, isDevanagari, paintText, paintUnits, ringText } from '../engine/text';
-import type { Template } from '../engine/types';
+import { barcode, cover, ellipsize, fitFont, grain, prog, easeBack, spaced } from '../engine/draw';
+import { fontPx, hprog, isDevanagari, paintText, paintUnits, reachDown, reachUp, ringText } from '../engine/text';
+import { SAFE_BOTTOM, SAFE_TOP, type Template } from '../engine/types';
 import { ANTON, MONO, SERIF, SANS, f } from './fonts';
 
 export const coverTpl: Template = {
@@ -35,25 +35,27 @@ export const coverTpl: Template = {
     ctx.globalAlpha = p0;
     ctx.fillStyle = '#fff';
     ctx.font = f(700, 9, MONO);
-    spaced(ctx, (text.issue || '').toUpperCase(), 20, 30, 1.5);
+    spaced(ctx, ellipsize(ctx, (text.issue || '').toUpperCase(), 240, 1.5), 20, SAFE_TOP + 8, 1.5);
     ctx.textAlign = 'right';
-    ctx.fillText('NO. 03', 340, 30);
+    ctx.fillText('NO. 03', 340, SAFE_TOP + 8);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
 
     // Big word: rises in, letter by letter (word by word in Hindi, so no letter loses its joins).
     const word = (text.title || '').toUpperCase();
-    const size = fitFont(ctx, (s) => f(400, s, ANTON), word, 324, 150, 40);
+    // A little smaller than before: it now sits under the app's top buttons.
+    const size = fitFont(ctx, (s) => f(400, s, ANTON), word, 324, isDevanagari(word) ? 94 : 112, 40);
     ctx.font = f(400, size, ANTON);
+    const sizePx = fontPx(ctx.font);
+    const wordBase = SAFE_TOP + 16 + reachUp(sizePx, word);
     ctx.save();
     ctx.beginPath();
     // Hindi marks reach above and below the line, so its clip is taller.
-    if (isDevanagari(word)) ctx.rect(0, 0, 360, 40 + size * 1.45);
-    else ctx.rect(0, 40, 360, size + 10);
+    ctx.rect(0, wordBase - reachUp(sizePx, word) - 6, 360, reachUp(sizePx, word) + reachDown(sizePx, word) + 10);
     ctx.clip();
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
-    paintUnits(ctx, word, 180, 40 + size * 0.98, { t, start: 0.25, photo: true, shade: 0.15 }, (i, out) => {
+    paintUnits(ctx, word, 180, wordBase, { t, start: 0.25, photo: true, shade: 0.15 }, (i, out) => {
       out.dy = (1 - prog(t, 0.25 + i * 0.07, 0.7)) * size;
     });
     ctx.restore();
@@ -91,9 +93,12 @@ export const coverTpl: Template = {
     const hl = hprog(lp);
     ctx.globalAlpha = hl;
     ctx.fillStyle = '#fff';
-    const ls = fitFont(ctx, (s) => f(400, s, SERIF, true), text.line || '', 320, 40, 18);
+    const line = text.line || '';
+    const ls = fitFont(ctx, (s) => f(400, s, SERIF, true), line, 320, isDevanagari(line) ? 34 : 40, 18);
     ctx.font = f(400, ls, SERIF, true);
-    paintText(ctx, text.line || '', 20, 560 + (1 - hl) * 14, { t, start: 1.2, photo: true, shade: 0.5 });
+    // Ends just above the bottom buttons.
+    const lineBase = Math.min(560, SAFE_BOTTOM - 4 - reachDown(fontPx(ctx.font), line));
+    paintText(ctx, line, 20, lineBase + (1 - hl) * 14, { t, start: 1.2, photo: true, shade: 0.5 });
     ctx.globalAlpha = lp * 0.9;
     ctx.fillRect(20, 580, 320, 1);
     ctx.font = f(600, 9, SANS);
