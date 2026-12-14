@@ -18,3 +18,4 @@ D-016 2026-12-14 docs/team/START.md = standing rules; every session reads it bef
 D-017 2026-12-14 Future native app stack saved (future-stack.md); web app stays as is until owner starts native.
 D-018 2026-12-14 Capacitor app: Android first; no Play Store until owner tests sideloaded builds; domain later; Sentry crash-only in v1. (→ capacitor-app)
 D-019 2026-12-14 Video export moves to WebCodecs + muxer in WebView; no native encoder in v1. (→ capacitor-app)
+D-020 2026-12-14 Sample photos may come from any country; meaning > Indian setting when no licence-clean Indian photo exists (maggi, dhaba). (→ sample-swaps)

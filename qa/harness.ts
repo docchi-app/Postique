@@ -6,11 +6,14 @@
 import { TEMPLATES } from '../src/templates';
 import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { fontsReady } from '../src/engine/fonts';
-import { clearSceneCache, scene } from '../src/engine/scenes';
+import { clearSceneCache } from '../src/engine/scenes';
+import { loadSamples, planTiers, sampleImg, sampleImgs, SAMPLES } from '../src/engine/samples';
+import { probeSlots } from '../src/engine/softphotos';
+import { SAMPLE_LIST } from '../src/engine/samples.data';
 import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
-import { designSize, type Img, type SceneName, type Template } from '../src/engine/types';
+import { designSize, type Img, type Template } from '../src/engine/types';
 import { exportImages, exportVideo, videoFormat } from '../src/engine/export';
 
 export const LONG_EN = 'Sunday chai with the whole gang at the beach cafe';
@@ -44,10 +47,13 @@ function photosFor(tpl: Template, useReal: boolean): Img[] {
   const out: Img[] = [];
   const seen: Record<string, number> = {};
   for (let i = 0; i < n; i++) {
-    const name = tpl.samples[i % tpl.samples.length] as SceneName;
-    const k = (seen[name] = (seen[name] ?? -1) + 1);
-    const r = useReal ? real.get(name + ':' + (k % 4)) ?? real.get(name + ':0') : undefined;
-    out.push(r ?? scene(name));
+    const name = tpl.samples[i % tpl.samples.length];
+    // Real photos are filed by kind of scene (portrait, beach, ...), the sample's `fallback`.
+    const kind = SAMPLES[name].fallback;
+    const k = (seen[kind] = (seen[kind] ?? -1) + 1);
+    const r = useReal ? real.get(kind + ':' + (k % 4)) ?? real.get(kind + ':0') : undefined;
+    // A sample is its drawn cartoon until qa.loadSamples() has fetched the photos.
+    out.push(r ?? sampleImg(name, 'full'));
   }
   return out;
 }
@@ -82,6 +88,20 @@ const qa = {
   /** Redraws the sample pictures (their lettering uses web fonts, so they must not be cached from before the fonts came in). */
   resetScenes() {
     clearSceneCache();
+  },
+  /** Loads every sample photo at the full tier; shots after this use the real photos instead of the cartoons. */
+  async loadSamples() {
+    await loadSamples(SAMPLE_LIST.map((d) => d.id), 'full');
+  },
+  /** The sample photo sizes the editor would fetch for a template (its own dry run and byte budget), in KB. */
+  tiers(a: Args) {
+    const input = inputOf(a);
+    const ids = input.template.samples;
+    const thumbs = sampleImgs(ids, 'thumb');
+    const p = probeSlots({ ...input, photos: thumbs });
+    const tiers = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
+    const kb = (i: number) => (tiers[i] === 'full' ? SAMPLES[ids[i]].kb : SAMPLES[ids[i]].tkb);
+    return { ids, tiers, fullKB: Math.round(ids.reduce((n, _, i) => n + (tiers[i] === 'full' ? kb(i) : 0), 0)), totalKB: Math.round(ids.reduce((n, _, i) => n + kb(i), 0)) };
   },
   async pack(id: PackId) {
     return ensurePack(id);

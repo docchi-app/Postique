@@ -2,9 +2,10 @@
 /*
  * Renders story templates to PNG files for contact sheets and visual checks.
  *
- *   node qa/shots.mjs OUT_DIR [--only=bento,cover] [--t=3.2,0.3] [--text=default,hi] [--real=DIR] [--pack=original] [--overlay]
+ *   node qa/shots.mjs OUT_DIR [--only=bento,cover] [--t=3.2,0.3] [--text=default,hi] [--real=DIR] [--samples] [--all] [--pack=original] [--overlay]
  *
  * File names: <template>[-<layout>]--<sample|real>-<text>[-<pack>]--t<time>[--safe].png
+ * --samples uses the real sample photos (public/samples) instead of the drawn scenes.
  * --real=DIR uses real photos from DIR (see PHOTOS below) instead of the drawn samples.
  */
 import { createRequire } from 'node:module';
@@ -27,6 +28,8 @@ const times = arg('t', '3.2').split(',').map(Number);
 const texts = arg('text', 'default').split(',');
 const packs = arg('pack', 'original').split(',');
 const realDir = arg('real');
+const samples = flag('samples');
+const all = flag('all'); // carousels and puzzles too (default: story templates only)
 const scale = Number(arg('scale', '1'));
 const url = process.env.URL || 'http://localhost:5173';
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
@@ -49,6 +52,8 @@ const page = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPa
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && errors.push(m.text()));
+// The harness lives in /qa, so the app's relative sample URLs (samples/...) are looked for in /qa/samples: send them to /samples.
+if (samples) await page.route('**/qa/samples/**', (r) => r.continue({ url: r.request().url().replace('/qa/samples/', '/samples/') }));
 await page.goto(url + '/qa/harness.html');
 await page.waitForFunction(() => window.qa);
 await page.evaluate(() => window.qa.init());
@@ -57,7 +62,8 @@ if (realDir) {
   for (const [name, ids] of Object.entries(PHOTOS))
     for (const [k, id] of ids.entries()) await page.evaluate(([key, b64]) => window.qa.addPhoto(key, b64), [`${name}:${k}`, fs.readFileSync(path.join(realDir, id + '.jpg')).toString('base64')]);
 }
-const list = (await page.evaluate(() => window.qa.list())).filter((t) => !only || only.includes(t.id));
+if (samples) await page.evaluate(() => window.qa.loadSamples());
+const list = (await page.evaluate((a) => window.qa.list(a), all)).filter((t) => !only || only.includes(t.id));
 let n = 0;
 for (const tpl of list)
   for (const layout of tpl.layouts.length ? tpl.layouts : [undefined])
@@ -66,7 +72,7 @@ for (const tpl of list)
         for (const t of times)
           for (const overlay of flag('overlay') ? [undefined, 'story'] : [undefined]) {
             const url64 = await page.evaluate((a) => window.qa.shot(a), { id: tpl.id, layout, text, pack, t, scale, real: !!realDir, overlay });
-            const name = `${tpl.id}${layout ? '-' + layout : ''}--${realDir ? 'real' : 'sample'}-${text}${pack === 'original' ? '' : '-' + pack}--t${t}${overlay ? '--safe' : ''}.png`;
+            const name = `${tpl.id}${layout ? '-' + layout : ''}--${realDir ? 'real' : samples ? 'photo' : 'sample'}-${text}${pack === 'original' ? '' : '-' + pack}--t${t}${overlay ? '--safe' : ''}.png`;
             fs.writeFileSync(path.join(out, name), Buffer.from(url64.split(',')[1], 'base64'));
             n++;
           }

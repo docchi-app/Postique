@@ -28,7 +28,7 @@ long text, small/huge photos, offline, slow phone, Firefox WebM, reduce-motion),
 ## Merge
 Lead: rebase check, merge to main, wait for Pages run green, quick live smoke (home loads, 0 console errors, one export).
 Then in this repo, one commit: feature file Built + Status=live, INDEX row, decisions, NOW, backlog.
-Delete the branch (`gh api -X DELETE repos/docchi-app/Postique/git/refs/heads/<b>`), archive child sessions.
+Archive child sessions. Branch deletion is refused from cloud sessions (403): list merged branches in NOW.md for the owner to delete (B-001).
 
 ## Rollback
 Bad deploy: `git revert` the merge on main and push (redeploys). The service worker serves HTML network-first, so users get the fix on next load.
