@@ -8,7 +8,7 @@ import { startSampling } from './platform/measure';
 if (isNative) {
   startSampling();
   // Leftovers of earlier exports (share files, a cut-off save) older than an hour.
-  void import('./engine/export').then((m) => m.cleanOldExports());
+  void import('./platform/nativeSave').then((m) => m.cleanOldBatches());
   // CI only: a hook that saves and shares test files (see platform/testHook.ts). Not in any other build.
   if (__PQ_TEST__) void import('./platform/testHook');
 }

@@ -493,9 +493,7 @@ export async function exportSwipeVideo(input: RenderInput, onProgress: (p: numbe
 export async function shareOrDownload(outs: Exported[], onProgress: (p: number) => void = () => {}): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed'> {
   if (__NATIVE_BUILD__ && isNative) {
     // The WebView has no navigator.share and ignores <a download>: never fall back to those in the app.
-    const native = await import('../platform/nativeSave');
-    void native.cleanOldBatches();
-    return native.shareFiles(outs, onProgress);
+    return (await import('../platform/nativeSave')).shareFiles(outs, onProgress);
   }
   const files = outs.map((o) => new File([o.blob], o.name, { type: o.type }));
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
@@ -517,9 +515,7 @@ export async function shareOrDownload(outs: Exported[], onProgress: (p: number) 
  */
 export async function downloadAll(outs: Exported[], onProgress: (p: number) => void = () => {}): Promise<'saved' | 'denied' | 'failed'> {
   if (__NATIVE_BUILD__ && isNative) {
-    const native = await import('../platform/nativeSave');
-    void native.cleanOldBatches();
-    return native.saveToGallery(outs, onProgress);
+    return (await import('../platform/nativeSave')).saveToGallery(outs, onProgress);
   }
   for (const [i, o] of outs.entries()) {
     if (i) await new Promise((r) => setTimeout(r, 350));
@@ -528,7 +524,7 @@ export async function downloadAll(outs: Exported[], onProgress: (p: number) => v
   return 'saved';
 }
 
-/** Removes export leftovers more than an hour old (app only). Called when the app starts and when a new export starts. */
+/** Removes export leftovers more than an hour old (app only). Called when a new export starts (and at app start, see main.tsx), never right after a share. */
 export async function cleanOldExports() {
   if (__NATIVE_BUILD__ && isNative) await (await import('../platform/nativeSave')).cleanOldBatches();
 }

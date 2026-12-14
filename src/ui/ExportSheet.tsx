@@ -27,6 +27,21 @@ type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose
 const blank = (i: number) => ({ ...placeholderImg(i), ph: undefined });
 type Kind = 'video' | 'image';
 
+/** A label, a percentage and a bar, for making the files and for saving them. */
+function Progress({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="making">
+      <div className="making-row">
+        <p>{label}</p>
+        <span className="num">{Math.round(value * 100)}%</span>
+      </div>
+      <div className="bar-track">
+        <div className="bar-fill" style={{ transform: `scaleX(${value})` }} />
+      </div>
+    </div>
+  );
+}
+
 export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: Props) {
   const puzzle = isPuzzle(d.tpl);
   const swipe = isCarousel(d.tpl);
@@ -311,15 +326,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
               </button>
             </>
           ) : state === 'making' ? (
-            <div className="making">
-              <div className="making-row">
-                <p>{label}</p>
-                <span className="num">{Math.round(shown * 100)}%</span>
-              </div>
-              <div className="bar-track">
-                <div className="bar-fill" style={{ transform: `scaleX(${shown})` }} />
-              </div>
-            </div>
+            <Progress label={label} value={shown} />
           ) : (
             <>
               {puzzle && <p className="post-hint">{s.puzzleHint}</p>}
@@ -338,15 +345,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                 )}
               </div>
               {busy ? (
-                <div className="making">
-                  <div className="making-row">
-                    <p>{busy.kind === 'save' ? s.saving : s.preparing}</p>
-                    <span className="num">{Math.round(shownBusy * 100)}%</span>
-                  </div>
-                  <div className="bar-track">
-                    <div className="bar-fill" style={{ transform: `scaleX(${shownBusy})` }} />
-                  </div>
-                </div>
+                <Progress label={busy.kind === 'save' ? s.saving : s.preparing} value={shownBusy} />
               ) : (
                 <>
                   <div className="row">

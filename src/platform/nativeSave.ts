@@ -50,12 +50,13 @@ async function stage(outs: Exported[], batch: string, onProgress: (p: number) =>
     const path = `${ROOT}/${batch}/${o.name}`;
     let off = 0;
     do {
-      const data = await base64(o.blob.slice(off, off + CHUNK));
+      const part = o.blob.slice(off, off + CHUNK);
+      const data = await base64(part);
       if (off === 0) await Filesystem.writeFile({ path, directory: Directory.Cache, data, recursive: true });
       else await Filesystem.appendFile({ path, directory: Directory.Cache, data });
-      off += CHUNK;
-      done += Math.min(CHUNK, o.blob.size - (off - CHUNK));
-      onProgress(Math.min(1, done / total));
+      off += part.size;
+      done += part.size;
+      onProgress(done / total);
     } while (off < o.blob.size);
     uris.push((await Filesystem.getUri({ path, directory: Directory.Cache })).uri);
   }
@@ -100,6 +101,7 @@ export async function shareFiles(outs: Exported[], onProgress: (p: number) => vo
     // The plugin rejects "Share canceled" when the sheet is dismissed without picking an app.
     if (/cancel/i.test((e as Error).message ?? '')) return 'cancelled';
     console.warn('[postique] share failed', e);
+    await removeBatch(batch);
     return 'failed';
   }
 }

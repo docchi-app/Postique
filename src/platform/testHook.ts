@@ -56,11 +56,10 @@ async function describe(outs: Exported[]) {
 async function measured(outs: Exported[]) {
   let peakHeap = heap();
   const sampler = setInterval(() => (peakHeap = Math.max(peakHeap, heap())), 100);
-  let lastP = 0;
   const t0 = performance.now();
-  const result = await saveToGallery(outs, (p) => (lastP = p));
+  const result = await saveToGallery(outs);
   clearInterval(sampler);
-  return { result, lastP, ms: Math.round(performance.now() - t0), peakJsHeap: peakHeap };
+  return { result, ms: Math.round(performance.now() - t0), peakJsHeap: peakHeap };
 }
 
 const hook = {
