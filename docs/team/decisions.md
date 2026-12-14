@@ -15,3 +15,4 @@ D-013 2026-12-14 Bugs tracked as GitHub issues on docchi-app/Postique; KB links 
 D-014 2026-12-14 One builder at a time unless specs list non-overlapping files owned.
 D-015 2026-12-14 Go-live: T0/T1 lead merges then tells owner; T2 waits for owner OK on screenshots.
 D-016 2026-12-14 docs/team/START.md = standing rules; every session reads it before any task (CLAUDE.md enforces).
+D-017 2026-12-14 Future native app stack saved (future-stack.md); web app stays as is until owner starts native.
