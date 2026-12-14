@@ -13,6 +13,7 @@ import { pagesOf } from '../engine/types';
 import type { Strings } from '../i18n';
 import { picker, visibleSlots, type Draft } from './Editor';
 import { haptic, useEased } from './motion';
+import { recordTake } from '../platform/measure';
 
 type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void };
 
@@ -91,6 +92,12 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
       await ensurePack(d.type.pack);
       const base = { template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type };
       let res: Exported[] = [];
+      // Time from preparing the photos to the finished files, for the measurement panel (only the app shows it).
+      let t0 = performance.now();
+      const took = (k: 'image' | 'video', what: string) => {
+        recordTake(k, performance.now() - t0, `${d.tpl.id}, ${what}`);
+        t0 = performance.now();
+      };
       if (swipe) {
         // Slides first (4096 px photos), then the video (2560 px photos), so only one set is in memory.
         const slidesShare = makeVideo ? 0.3 : 1;
@@ -99,12 +106,14 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
           await new Promise((r) => setTimeout(r, 60));
           res = await exportImages({ ...base, photos }, (p) => setTarget(slidesShare * (0.3 + 0.7 * p)));
           release(photos);
+          took('image', `${pages} slides`);
         }
         if (makeVideo) {
           const from = makeSlides ? slidesShare : 0;
           const photos = await prepare(exportSide(VIDEO_SIDE, used), (p) => setTarget(from + (1 - from) * 0.08 * p));
           res = [...res, await exportSwipeVideo({ ...base, photos }, (p) => setTarget(from + (1 - from) * (0.08 + 0.92 * p)))];
           release(photos);
+          took('video', 'swipe video');
         }
       } else {
         const side = exportSide(kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE, used);
@@ -112,11 +121,13 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
         const input = { ...base, photos };
         if (kind === 'video') {
           res = [await exportVideo(input, setTarget)];
+          took('video', `${used} photos`);
         } else {
           // A single image is quick, so the bar glides most of the way while it works.
           if (!carousel) setTarget(0.92);
           await new Promise((r) => setTimeout(r, 60));
           res = await exportImages(input, carousel ? (p) => setTarget(0.3 + 0.7 * p) : undefined);
+          took('image', `${res.length} ${res.length === 1 ? 'file' : 'files'}`);
         }
       }
       setTarget(1);

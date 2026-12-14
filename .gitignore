@@ -1,5 +1,12 @@
 node_modules
 dist
+dist-native
+*.jks
+*.keystore
+*.p8
+*.mobileprovision
+google-services.json
+local.properties
 *.tsbuildinfo
 .DS_Store
 scripts/.raw

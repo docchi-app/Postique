@@ -5,6 +5,7 @@ import { isCarousel, isPuzzle, pagesOf, type Category, type Template } from '../
 import type { Lang, Strings } from '../i18n';
 import { TEMPLATES } from '../templates';
 import { GUIDES } from '../templates/guides';
+import { VersionLabel } from '../platform/MeasurePanel';
 import { Credits } from './Credits';
 import { LiveCanvas } from './LiveCanvas';
 import { haptic, transition } from './motion';
@@ -112,6 +113,7 @@ export function Home({ s, lang, setLang, onPick }: Props) {
       </div>
       <footer className="foot">
         <Credits s={s} />
+        <VersionLabel />
       </footer>
     </div>
   );

@@ -6,7 +6,9 @@
  * Out: { id, faces: [{ x, y, w, h, score }] }  boxes in 0..1 of the bitmap, or { id, error }
  */
 const VERSION = '0.10.21';
-const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + VERSION + '/wasm';
+// The website fetches the runtime from jsDelivr. The app (focus.ts adds ?wasm=local) has it in the bundle, so it never goes online.
+const LOCAL = new URL(self.location.href).searchParams.get('wasm') === 'local';
+const WASM = LOCAL ? new URL('wasm', self.location.href).href : 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + VERSION + '/wasm';
 
 let loading = null;
 let det = null;
