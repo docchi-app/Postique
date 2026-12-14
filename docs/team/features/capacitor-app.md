@@ -1,5 +1,5 @@
 # Native apps via Capacitor (iOS + Android)
-Status: spec draft (DA done; waiting owner decisions) · Tier: T2 · Owner OK to start: 2026-12-14
+Status: building P0 · Branch: feat/cap-p0 · Tier: T2 · Owner OK to start: 2026-12-14
 
 ## Goal
 Ship Postique as real iOS and Android apps by wrapping the existing web app (Vite/React/Canvas) with Capacitor,
@@ -65,3 +65,22 @@ Q2 Play account: personal (12 testers × 14 days) or organization (D-U-N-S)? (re
 Q3 Buy a domain (~₹800/yr) for privacy policy, deep links? (rec: yes, not blocking; policy can live on Pages)
 Q4 Crash reporting (Sentry free, crash-only, no PII) in v1? (rec: yes)
 Also: Apple Developer account (needed for P3) and owner as device tester / reference low-end phone model.
+
+## Owner answers (2026-12-14)
+Q1 Android first; iOS after Android is live. · Q2 No Play Store yet: build the app, owner tests it (sideloaded APK), Play decided later.
+Q3 Buy a domain, not blocking (policy on Pages for now). · Q4 Sentry crash-only in v1 (needs owner's Sentry project; DSN via CI env, never committed).
+
+## P0 spec: Android shell + measurement build
+Report to: session_01DKV8riwaQ8F1ftsY3r66w8 (send_message with this id, not "@parent"). Branch: feat/cap-p0. Do not merge to main.
+Goal: the existing app running as an Android app (Capacitor 8) on the owner's phone, with an on-screen measurement panel, so we can decide go/no-go.
+Non-goals: native save/share (P2), WebCodecs (P1), iOS, Play signing, polish.
+AC0.1 `android/` Capacitor 8 project in the repo (appId `app.postique`, name Postique, dark splash #0b0b0c); `npm run build` + `npx cap sync android` works; web build for Pages unchanged.
+AC0.2 GitHub Actions workflow `android.yml` builds a DEBUG APK on push to feat/** and main and uploads it as a workflow artifact (no secrets, no signing keys). Paths-filtered so web-only pushes still deploy Pages unaffected.
+AC0.3 Service worker not registered when `Capacitor.isNativePlatform()`; no jsDelivr fetch in the app (bundle the MediaPipe files or disable face-finder in P0 and note it).
+AC0.4 Hidden measurement panel (open by tapping the version label 5×, app build only): device RAM (deviceMemory), WebView version (UA), editor fps (rolling median), last export time (image and video, ms), JS heap if available; "Copy report" button copies a text summary.
+AC0.5 Same app behaviour otherwise; Save may fail natively (known, P2) — show a clear "Saving in the app comes in the next build" toast instead of silently doing nothing.
+AC0.6 Emulator smoke test in CI (reactivecircus/android-emulator-runner): app launches, Home renders, no crash in logcat. If emulator CI is not feasible, explain why and propose an alternative.
+AC0.7 Web QA unchanged: build clean; qa/exports.mjs and safezones.mjs still pass against the web build.
+Owner test checklist (lead sends it with the APK link): install APK, open 3 templates, add 6 photos, preview, export image + video, open panel, Copy report, paste to lead.
+Defaults: Capacitor latest 8.x; Node 22 in CI; minSdk 24, targetSdk 35; if a choice is unclear, pick the Capacitor default and flag it.
+Files owned: android/**, capacitor.config.ts, .github/workflows/android.yml, src/platform/** (new), small hooks in src/main.tsx / sw registration / Editor version label. Shared hot spots: export.ts only for the toast.
