@@ -4,7 +4,8 @@
  * result: a 4K image of 2160x3840, an MP4 that is a real file, and no console or page errors.
  *
  *   node qa/exports.mjs [bento,cover,drop,birthday,dayinlife]      (env URL, default http://localhost:5173; VIDEO=0 skips the video;
- *   VIDEO_DIR=some/dir keeps the MP4 files and, where ffprobe exists, checks their size and length)
+ *   VIDEO_DIR=some/dir keeps the MP4 files and, where ffprobe exists, checks their size and length;
+ * NO_WEBCODECS=1 forces the real-time MediaRecorder path; the frame-by-frame path is checked by qa/video.mjs)
  */
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -21,6 +22,8 @@ const url = process.env.URL || 'http://localhost:5173';
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
 const page = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage();
+// NO_WEBCODECS=1 hides VideoEncoder, so the app takes its real-time MediaRecorder path (what a browser without WebCodecs gets).
+if (process.env.NO_WEBCODECS) await page.addInitScript(() => delete window.VideoEncoder);
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && errors.push(m.text()));

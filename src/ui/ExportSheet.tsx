@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
+import { downloadAll, exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
 import { neutralImg, nearestFilled } from '../engine/neutral';
 import { placeholderImg } from '../engine/placeholder';
@@ -29,7 +29,12 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
   const layout = layoutOf(d.tpl, d.grid?.layout);
   const pages = pagesOf(d.tpl, layout);
   const tiles = (d.tpl.puzzle?.cols ?? 3) * (layoutOf(d.tpl, d.grid?.layout)?.rows ?? 3);
-  const fmt = useMemo(videoFormat, []);
+  // Whether frame-by-frame encoding works is only known after the browser answers; the file type shown follows it.
+  const [probed, setProbed] = useState(false);
+  useEffect(() => {
+    void probeWebCodecs().then(() => setProbed(true));
+  }, []);
+  const fmt = useMemo(videoFormat, [probed]);
   const [kind, setKind] = useState<Kind>(fmt && !carousel ? 'video' : 'image');
   // Carousel outputs, both on by default. The video needs a browser that can record.
   const [wantSlides, setWantSlides] = useState(true);
