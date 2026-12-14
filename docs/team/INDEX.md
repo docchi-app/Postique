@@ -20,6 +20,7 @@
 | Team process + KB setup, DA review of process | features/team-process.md | live | – | 2026-12-14 |
 | Sample photo swaps (dhaba, maggi, dupatta, hands, bottle, biryani, vintage, friends spread) | features/sample-swaps.md | live | scripts/samples.json, templates samples: | 2026-12-14 |
 | Android back button, overlay close stack, minimize on Home | features/android-back.md | live 1bcfd67 | App.tsx, platform/back.ts | 2026-12-14 |
+| Native save to gallery + share (Android) | features/native-save.md | building | export.ts, ExportSheet.tsx, android/ | 2026-12-14 |
 | Feed scroll smoothness (Home grid) | features/feed-scroll.md | building | Home.tsx, LiveCanvas.tsx | 2026-12-14 |
 | P1a smooth preview: jank meter, filter bitmaps, fitted ladder, qa/smooth.mjs | features/smooth-preview.md | live 51b9123, phone test | photo.ts, resize.ts, LiveCanvas.tsx, measure.ts | 2026-12-14 |
 | P1b WebCodecs video export, Mediabunny, MediaRecorder fallback | features/webcodecs-export.md | live | export.ts, qa/video.mjs | 2026-12-14 |

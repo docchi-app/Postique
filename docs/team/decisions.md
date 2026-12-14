@@ -23,3 +23,4 @@ D-021 2026-12-14 P1 "Smooth" order: P1a smooth preview (jank meter, filter bitma
 D-022 2026-12-14 WebCodecs export only on Chromium/Android WebView and Safari ≥26; Firefox keeps MediaRecorder until its H.264 bug is fixed. (→ webcodecs-export)
 D-023 2026-12-14 Leaving an edited editor asks "Discard your changes?" (in-app dialog, owner). Back order: overlay → editor → Home → minimize. (→ android-back)
 D-024 2026-12-14 Preview pixel ratio capped at 2 by default (maxDpr2 ON: no visible loss on phones, less GPU work, owner editor jank 0% with it); fps60 stays OFF (120 Hz motion looks smoother and the S24 draws a frame in ~0.7 ms). Revisit fps60 for low-end phones. (→ smooth-preview)
+D-025 2026-12-14 Native save: custom Kotlin MediaStore plugin (DCIM/Postique, no READ_MEDIA_*, legacy WRITE_EXTERNAL_STORAGE maxSdk 28) + official @capacitor/filesystem (chunked writes) + @capacitor/share; reject @capacitor-community/media. (→ native-save)
