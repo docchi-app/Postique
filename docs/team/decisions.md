@@ -19,3 +19,5 @@ D-017 2026-12-14 Future native app stack saved (future-stack.md); web app stays 
 D-018 2026-12-14 Capacitor app: Android first; no Play Store until owner tests sideloaded builds; domain later; Sentry crash-only in v1. (→ capacitor-app)
 D-019 2026-12-14 Video export moves to WebCodecs + muxer in WebView; no native encoder in v1. (→ capacitor-app)
 D-020 2026-12-14 Sample photos may come from any country; meaning > Indian setting when no licence-clean Indian photo exists (maggi, dhaba). (→ sample-swaps)
+D-021 2026-12-14 P1 "Smooth" order: P1a smooth preview (jank meter, filter bitmap, fitted ladder prefetch, cloud harness) + P1b WebCodecs export in parallel; P1c native feel after. Owner: smoothness is a must, aesthetics high. (→ smooth-preview, webcodecs-export)
+D-022 2026-12-14 WebCodecs export only on Chromium/Android WebView and Safari ≥26; Firefox keeps MediaRecorder until its H.264 bug is fixed. (→ webcodecs-export)

@@ -17,3 +17,6 @@ B-015 RevenueCat/IAP, notifications, Reels direct share, iOS custom album. T2
 B-016 samples.py: add --check / skip unchanged ids and pin Pillow (re-running re-hashes all photos, busts caches). From sample-swaps builder. T0
 B-017 `vite dev` crashes the editor (drawImage on 0-size canvas in LiveCanvas/Thumb); prod build fine. T0
 B-018 Sample nits: bestie fist looks male under riya/anu; citylights too dark in dump polaroid; maggi without hills. T0
+
+- B-019 P1c native feel (from P1 Plan DA M5): no white flash, SystemBars edge-to-edge + safe areas, press states, @capacitor/haptics at 5 moments, overscroll none, web giveaways; plus filter slider debounce, Android hardware back. Next after P1a.
+- B-020 LATER from P1 Plan DA: shared bottom-sheet with detents, predictive back, glass bars, WebGL/WebGPU renderer (only if 2D proves GPU-bound), OffscreenCanvas render worker, low-end tuning pass (needs reference phone).
