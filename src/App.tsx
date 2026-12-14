@@ -26,8 +26,8 @@ export function App() {
   const s = STRINGS[lang];
   const homeScroll = useRef(0);
 
-  // The measurement build counts editor frames only while the editor is showing and no export runs.
-  useEffect(() => setScreen(draft && !exporting ? 'editor' : 'other'), [draft, exporting]);
+  // The measurement build counts editor frames only while the editor is showing and no export runs; Home's scrolling is metered apart.
+  useEffect(() => setScreen(!draft ? 'home' : exporting ? 'other' : 'editor'), [draft, exporting]);
 
   // Coming back to Home lands where you left it.
   useLayoutEffect(() => {

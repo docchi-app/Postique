@@ -8,6 +8,8 @@ const SWITCHES: { k: keyof Flags; label: string }[] = [
   { k: 'ladderPrefetch', label: 'Shrunk copies made ahead (ladderPrefetch)' },
   { k: 'maxDpr2', label: 'Preview pixel ratio at most 2 (maxDpr2; next time a template opens)' },
   { k: 'fps60', label: 'Draw every 2nd frame on 90/120 Hz (fps60)' },
+  { k: 'feedPauseOnScroll', label: 'Home cards hold still while scrolling (feedPauseOnScroll)' },
+  { k: 'feedLowDpr', label: 'Home cards at pixel ratio 2, 30 fps (feedLowDpr; next time Home shows)' },
 ];
 
 export default function Panel({ onClose }: { onClose: () => void }) {
