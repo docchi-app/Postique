@@ -187,7 +187,7 @@ const qa = {
       for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       b64 = btoa(s);
     }
-    return { name: out.name, bytes: out.blob.size, type: out.type, fmt: fmt.mime, seconds: a.swipe ? swipeSeconds(input) : input.template.duration, ms, peakHeapMB: peak / 1048576, b64 };
+    return { name: out.name, bytes: out.blob.size, type: out.type, fmt: fmt.mime, encoder: out.encoder, seconds: a.swipe ? swipeSeconds(input) : input.template.duration, ms, peakHeapMB: peak / 1048576, b64 };
   },
   videoFormat() {
     return videoFormat();

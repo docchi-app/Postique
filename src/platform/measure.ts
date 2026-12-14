@@ -15,7 +15,9 @@ const gaps: number[] = [];
 /** CPU time of each editor renderFrame call, same window as `gaps`. */
 const renders: number[] = [];
 let editor = false;
-let lastRec: { path: 'webcodecs' | 'mediarecorder'; mime: string; seconds: number; frames: number; late: number; encodeFps?: number } | undefined;
+type RecBase = { mime: string; seconds: number; frames: number };
+/** The last video: frame by frame (WebCodecs, with its encode speed) or real time (MediaRecorder, with its late frames). */
+let lastRec: (RecBase & ({ path: 'webcodecs'; encodeFps: number } | { path: 'mediarecorder'; late: number })) | undefined;
 let faceRuns = 0;
 let faceError = '';
 let started = false;
@@ -152,7 +154,7 @@ function videoDetail(): string {
   if (!t || !lastRec) return '  (no video recording yet)';
   const r = lastRec;
   const over = t.ms - r.seconds * 1000;
-  const how = r.path === 'webcodecs' ? `encoded at ${r.encodeFps?.toFixed(0)} fps (frame by frame, none late)` : `late frames ${r.late} of ${r.frames} (gap >50 ms)`;
+  const how = r.path === 'webcodecs' ? `encoded at ${r.encodeFps.toFixed(0)} fps (frame by frame, none late)` : `late frames ${r.late} of ${r.frames} (gap >50 ms)`;
   return `  encoder ${r.path} ${r.mime} · clip ${r.seconds.toFixed(1)} s · overhead beyond clip ${Math.round(over)} ms · ${how}`;
 }
 

@@ -12,7 +12,9 @@ export const OUT_H = 1920;
 /** Images are saved at twice that: 4K for stories, 2160×2700 for carousel slides. */
 const IMG_SCALE = 2;
 
-export type Exported = { blob: Blob; name: string; type: string };
+/** `encoder` says which path made a video (the QA scripts check it). */
+export type Exported = { blob: Blob; name: string; type: string; encoder?: 'webcodecs' | 'mediarecorder' };
+type Recorded = { blob: Blob; ext: string; type: string; encoder: 'webcodecs' | 'mediarecorder' };
 
 function slug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'postique';
@@ -97,7 +99,7 @@ function recorderFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
 /** What the Save sheet will make: frame-by-frame encoding always gives MP4, whatever MediaRecorder offers. */
 export function videoFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
   const rec = recorderFormat();
-  if (webCodecsOk && rec?.ext !== 'mp4') return { mime: `video/mp4;codecs=${H264}`, ext: 'mp4' };
+  if (webCodecsOk && rec?.ext !== 'mp4') return { mime: WEBCODECS_MIME, ext: 'mp4' };
   return rec;
 }
 
@@ -109,6 +111,7 @@ const KEY_EVERY = 2 * FPS;
 /** Frames waiting in the encoder before the loop pauses. */
 const MAX_QUEUE = 4;
 const H264 = 'avc1.640028'; // High profile, level 4.0: 1080×1920 at 30 fps
+const WEBCODECS_MIME = `video/mp4;codecs=${H264}`;
 
 const encoderConfig = (): VideoEncoderConfig => ({
   codec: H264,
@@ -153,7 +156,7 @@ async function recordFrames(
   seconds: number,
   draw: (t: number) => void,
   onProgress: (p: number) => void,
-): Promise<{ blob: Blob; ext: string; type: string }> {
+): Promise<Recorded> {
   const { Output, Mp4OutputFormat, BufferTarget, EncodedVideoPacketSource, EncodedPacket } = await import('mediabunny');
   const total = Math.max(1, Math.round(seconds * FPS));
   const target = new BufferTarget();
@@ -199,9 +202,9 @@ async function recordFrames(
     if (failure) throw failure;
     await output.finalize();
     const ms = performance.now() - start;
-    noteRecording({ path: 'webcodecs', mime: `video/mp4;codecs=${H264}`, seconds, frames: total, late: 0, encodeFps: (total * 1000) / ms });
+    noteRecording({ path: 'webcodecs', mime: WEBCODECS_MIME, seconds, frames: total, encodeFps: (total * 1000) / ms });
     onProgress(1);
-    return { blob: new Blob([target.buffer!], { type: 'video/mp4' }), ext: 'mp4', type: 'video/mp4' };
+    return { blob: new Blob([target.buffer!], { type: 'video/mp4' }), ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs' };
   } catch (e) {
     await output.cancel().catch(() => {});
     throw e;
@@ -216,7 +219,7 @@ async function record(
   seconds: number,
   draw: (t: number) => void,
   onProgress: (p: number) => void,
-): Promise<{ blob: Blob; ext: string; type: string }> {
+): Promise<Recorded> {
   if (await webCodecsProbe) {
     try {
       return await recordFrames(c, seconds, draw, onProgress);
@@ -238,7 +241,7 @@ async function recordRealtime(
   seconds: number,
   draw: (t: number) => void,
   onProgress: (p: number) => void,
-): Promise<{ blob: Blob; ext: string; type: string }> {
+): Promise<Recorded> {
   const fmt = recorderFormat();
   if (!fmt) throw new Error('This browser cannot record video. Try Chrome or Safari.');
   // Some browsers only capture canvases that are in the page.
@@ -246,7 +249,7 @@ async function recordRealtime(
   document.body.appendChild(c);
   draw(0);
 
-  const stream = c.captureStream(30);
+  const stream = c.captureStream(FPS);
   const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 14_000_000 });
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
@@ -278,7 +281,7 @@ async function recordRealtime(
   c.remove();
   noteRecording({ path: 'mediarecorder', mime: fmt.mime, seconds, frames, late });
   const type = fmt.mime.split(';')[0];
-  return { blob: new Blob(chunks, { type }), ext: fmt.ext, type };
+  return { blob: new Blob(chunks, { type }), ext: fmt.ext, type, encoder: 'mediarecorder' };
 }
 
 /** Records the template playing in real time. Takes as long as the video itself. */
@@ -288,7 +291,7 @@ export async function exportVideo(input: RenderInput, onProgress: (p: number) =>
   c.height = OUT_H;
   const dur = input.template.duration;
   const r = await record(c, dur, (t) => renderFrame(c, input, t), onProgress);
-  return { blob: r.blob, name: `postique-${slug(input.template.name)}.${r.ext}`, type: r.type };
+  return { blob: r.blob, name: `postique-${slug(input.template.name)}.${r.ext}`, type: r.type, encoder: r.encoder };
 }
 
 /* ---------- Swipe video: a carousel panning slide by slide inside a plain feed-post mock ---------- */
@@ -445,7 +448,7 @@ export async function exportSwipeVideo(input: RenderInput, onProgress: (p: numbe
   const p = swipePainter(input);
   try {
     const r = await record(p.c, swipeSeconds(input), p.draw, onProgress);
-    return { blob: r.blob, name: `postique-${slug(input.template.name)}-swipe.${r.ext}`, type: r.type };
+    return { blob: r.blob, name: `postique-${slug(input.template.name)}-swipe.${r.ext}`, type: r.type, encoder: r.encoder };
   } finally {
     p.free();
   }
