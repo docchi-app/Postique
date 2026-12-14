@@ -50,5 +50,8 @@ From the P1 Plan DA: M4 taken as written (gating, fallback, ffprobe check, lazy 
 
 ## Built
 ## Review DA findings + resolution
+2026-12-14 Review DA (archived): no blockers. 6 injected faults + offline chunk all fall back to a playable MP4; UA gate correct; colour tags identical.
+S1 watchdog for stalled encoder → fix round 1. S2 cover 8.1 s vs 7.2 s real time (frame-by-frame draws every frame): accepted, smooth beats fast; yield 8 frames + quick profile.
+N3/N2 probe at sheet open + label update → fix round 1. N4 qa/** paths → fix round 1. N1 last frame t=dur-33 ms: accepted. N5 chunk cached on first Save only; first offline save falls back (fine); licences line later.
 ## Decisions
 D-019, D-022.
