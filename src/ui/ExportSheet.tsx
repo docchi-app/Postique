@@ -119,8 +119,12 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     // The progress bar is for the app (a video takes a moment to copy). The website's downloads start at once.
     const track = (p: number) => isNative && setBusy({ kind: 'save', p });
     track(0);
-    const r = await downloadAll(outs, track);
-    setBusy(null);
+    let r: Awaited<ReturnType<typeof downloadAll>>;
+    try {
+      r = await downloadAll(outs, track);
+    } finally {
+      setBusy(null);
+    }
     if (r !== 'saved') return toast(r === 'denied' ? s.saveDenied : s.saveFailed);
     if (isNative) {
       haptic();
@@ -133,8 +137,12 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     if (busy) return;
     const track = (p: number) => isNative && setBusy({ kind: 'share', p });
     track(0);
-    const r = await shareOrDownload(outs, track);
-    setBusy(null);
+    let r: Awaited<ReturnType<typeof shareOrDownload>>;
+    try {
+      r = await shareOrDownload(outs, track);
+    } finally {
+      setBusy(null);
+    }
     if (r === 'failed') return toast(s.shareFailed);
     // A dismissed share sheet is not a save: the discard prompt stays.
     if (r !== 'cancelled') onSaved();

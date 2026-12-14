@@ -122,6 +122,17 @@ echo "$res" > "$OUT/save-images.json"
 [ "$(jq -r .result <<< "$res")" = saved ] && ok "images saved" || fail "image save result: $(jq -r .result <<< "$res")"
 for i in 0 1; do check_file images "$(jq -r ".files[$i].name" <<< "$res")" "$(jq -r ".files[$i].size" <<< "$res")" "$(jq -r ".files[$i].sha256" <<< "$res")"; done
 
+# ---- a save that fails on its 3rd file leaves nothing behind ----
+echo "== save fails halfway =="
+res=$(cdp '__pqTest.saveRollback()' --await --timeout 120)
+echo "$res" > "$OUT/save-rollback.json"
+[ "$(jq -r .result <<< "$res")" = failed ] && ok "the save reported 'failed'" || fail "rollback save result: $(jq -r .result <<< "$res")"
+for i in 0 1; do
+  n=$(jq -r ".names[$i]" <<< "$res")
+  [ -z "$(media_row images "$n")" ] && ok "$n was removed again (no row in MediaStore)" || fail "$n is still in MediaStore after the failed save"
+done
+[ "$(cache_batches)" = 0 ] && ok "cache/out is empty after the failed save" || fail "cache/out still holds files after the failed save"
+
 # ---- AC7: the share sheet with 3 files ----
 echo "== share 3 files =="
 cdp '__pqTest.share3() && 1' > /dev/null || fail "could not start share3"

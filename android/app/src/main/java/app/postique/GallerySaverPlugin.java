@@ -57,6 +57,38 @@ public class GallerySaverPlugin extends Plugin {
         else call.reject("Storage permission denied", "PERMISSION_DENIED");
     }
 
+    /**
+     * Removes a file this plugin saved (the uri it returned), so a save that fails partway can leave nothing behind.
+     * Only DCIM/Postique entries can be removed.
+     */
+    @PluginMethod
+    public void delete(PluginCall call) {
+        String uri = call.getString("uri");
+        if (uri == null) {
+            call.reject("uri is required", "BAD_ARGS");
+            return;
+        }
+        getBridge().execute(() -> {
+            try {
+                Uri u = Uri.parse(uri);
+                if ("file".equals(u.getScheme())) {
+                    File f = new File(u.getPath()).getCanonicalFile();
+                    File album = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM), ALBUM).getCanonicalFile();
+                    if (!f.getPath().startsWith(album.getPath() + File.separator)) throw new IOException("Not a Postique gallery file");
+                    f.delete();
+                    MediaScannerConnection.scanFile(getContext(), new String[] { f.getAbsolutePath() }, null, null);
+                } else if (u.getAuthority() != null && u.getAuthority().equals(MediaStore.AUTHORITY)) {
+                    getContext().getContentResolver().delete(u, null, null);
+                } else {
+                    throw new IOException("Not a gallery uri");
+                }
+                call.resolve();
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? e.toString() : e.getMessage(), "DELETE_FAILED", e);
+            }
+        });
+    }
+
     /** The copy can take a while for a video: never on the main thread. */
     private void run(PluginCall call) {
         getBridge().execute(() -> {
@@ -108,7 +140,7 @@ public class GallerySaverPlugin extends Plugin {
             ContentValues done = new ContentValues();
             done.put(MediaStore.MediaColumns.IS_PENDING, 0);
             done.put(MediaStore.MediaColumns.DATE_TAKEN, System.currentTimeMillis());
-            cr.update(item, done, null, null);
+            if (cr.update(item, done, null, null) != 1) throw new IOException("MediaStore did not publish the file");
         } catch (IOException | RuntimeException e) {
             // Do not leave a half-written, hidden entry behind.
             try {
@@ -124,7 +156,8 @@ public class GallerySaverPlugin extends Plugin {
     /** Android 7 to 9. */
     private File writePublicFile(File src, String mime, String name) throws IOException {
         File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM), ALBUM);
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new SecurityException("Cannot create " + dir);
+        // Permission is checked before this runs, so a failure here is a plain I/O problem, not "allow storage".
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
         File dst = new File(dir, name);
         for (int n = 1; dst.exists(); n++) {
             int dot = name.lastIndexOf('.');

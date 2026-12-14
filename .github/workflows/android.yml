@@ -42,10 +42,12 @@ jobs:
           java-version: 21
           cache: gradle
       - run: npm ci
-      # PQ_TEST=1 puts the CI-only test hook (window.__pqTest, src/platform/testHook.ts) into THIS debug build, for the emulator job `save`.
       - run: npm run build:native
-        env:
-          PQ_TEST: '1'
+      # The test hook (window.__pqTest) is opt-in (PQ_TEST=1, job apk-test): this APK, the one people install, must not contain it.
+      - name: The test hook is not in this build
+        run: |
+          if grep -rl 'pqTest' dist-native; then echo "FAIL: the test hook is in a build made without PQ_TEST"; exit 1; fi
+          echo "ok: no test hook without PQ_TEST=1"
       - run: npx cap sync android
       - name: Accept Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
@@ -67,12 +69,38 @@ jobs:
           grep -q "name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'" permissions.txt || { echo "FAIL: WRITE_EXTERNAL_STORAGE must be declared with maxSdkVersion 28"; exit 1; }
           [ "$(grep -c "WRITE_EXTERNAL_STORAGE" permissions.txt)" = 1 ] || { echo "FAIL: WRITE_EXTERNAL_STORAGE declared more than once"; exit 1; }
           echo "ok: only WRITE_EXTERNAL_STORAGE (maxSdk 28) and INTERNET"
-      # The test hook is opt-in (PQ_TEST=1): a normal app build must not contain it.
-      - name: The test hook is not in a normal app build
-        run: |
-          npm run build:native
-          if grep -rl 'pqTest' dist-native; then echo "FAIL: the test hook is in a build made without PQ_TEST"; exit 1; fi
-          echo "ok: no test hook without PQ_TEST=1"
+
+  # The same debug APK built with PQ_TEST=1: it has the CI-only test hook (window.__pqTest, src/platform/testHook.ts). Used only by the job `save`; never shared.
+  apk-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build:native
+        env:
+          PQ_TEST: '1'
+      - run: npx cap sync android
+      - name: Accept Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: postique-test-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 3
 
   # The frame-by-frame video export, checked with ffprobe: H.264 1080x1920, duration x 30 frames, constant 33.3 ms steps (qa/video.mjs).
   video:
@@ -110,7 +138,7 @@ jobs:
   # API 34: no storage permission at all. The Android 9 path (permission granted up front, save.sh takes the API as its third argument) is not run:
   # the stock API 28 emulator image has WebView 69, which cannot run the app, and CI cannot update it.
   save:
-    needs: apk
+    needs: apk-test
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -124,7 +152,7 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v4
         with:
-          name: postique-debug-apk
+          name: postique-test-apk
           path: apk
       - name: Enable KVM
         run: |

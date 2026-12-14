@@ -39,6 +39,7 @@ function fakeAndroid() {
   window.__vibrations = 0;
   navigator.vibrate = () => (window.__vibrations++, true);
   window.__gallery = [];
+  window.__deleted = 0;
   window.__writes = [];
   window.__sim = { saveDelay: 0, saveError: null, saveFailOnce: 0, saves: 0, shareError: null, shared: null, rmdirs: 0 };
   const header = (name, ...methods) => ({ name, methods: methods.map((m) => ({ name: m, rtype: 'promise' })) });
@@ -47,7 +48,7 @@ function fakeAndroid() {
       { name: 'App', methods: [{ name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }, { name: 'minimizeApp', rtype: 'promise' }] },
       header('Filesystem', 'writeFile', 'appendFile', 'getUri', 'rmdir', 'readdir'),
       header('Share', 'share'),
-      header('GallerySaver', 'save'),
+      header('GallerySaver', 'save', 'delete'),
     ],
     nativeCallback: () => 'cb',
     nativePromise: async (plugin, method, o) => {
@@ -72,6 +73,11 @@ function fakeAndroid() {
         throw Object.assign(new Error('File does not exist'), { code: 'OS-PLUG-FILE-0008' });
       }
       if (plugin === 'GallerySaver') {
+        if (method === 'delete') {
+          window.__gallery = window.__gallery.filter((g) => g.uri !== o.uri);
+          window.__deleted++;
+          return {};
+        }
         await sleep(sim.saveDelay);
         // saveFailOnce = n: the n-th call fails once (a save that stops halfway), later calls work.
         if (sim.saveFailOnce && ++sim.saves === sim.saveFailOnce) throw Object.assign(new Error('disk full'), { code: 'SAVE_FAILED' });
@@ -79,8 +85,9 @@ function fakeAndroid() {
         const key = o.path.replace('file:///cache/', '');
         const all = concat(staged.get(key));
         staged.delete(key);
-        window.__gallery.push({ name: o.name, mime: o.mime, size: all.length, head: [...all.slice(0, 3)] });
-        return { uri: 'content://media/1', size: all.length };
+        const uri = 'content://media/' + (window.__gallery.length + window.__deleted + 1);
+        window.__gallery.push({ name: o.name, mime: o.mime, size: all.length, head: [...all.slice(0, 3)], uri });
+        return { uri, size: all.length };
       }
       if (plugin === 'Share') {
         sim.shared = o.files.map((f) => f.split('/').pop());
@@ -163,22 +170,21 @@ await session('en', { saveDelay: 700 }, async (page, ui) => {
   check('AC5: no discard prompt after a successful save', !(await ui.discardUp()) && (await page.locator('.grid .card').count()) > 0);
 });
 
-console.log('== Download stops halfway, then is retried ==');
+console.log('== Download stops halfway: nothing is left behind, a retry is clean ==');
 await session('en', { saveFailOnce: 3 }, async (page, ui) => {
   const files = await page.locator('.result img, .result video').count();
   await button(page, 1).click();
   await page.waitForSelector('.sheet .row', { timeout: 30000 });
-  const first = await page.evaluate(() => window.__gallery.map((g) => g.name));
-  check('the first try saved only the files before the failure', first.length === 2, first.join(' '));
-  check('...and said it could not save', (await ui.toast()) === "Couldn't save — try Share", await ui.toast());
+  check(`the 3rd of ${files} files rejects: no rows remain in the gallery`, files >= 3 && (await page.evaluate(() => window.__gallery.length)) === 0, `${await page.evaluate(() => window.__deleted)} removed again`);
+  check('...2 files had been saved and were removed again', (await page.evaluate(() => window.__deleted)) === 2);
+  check('...the toast says it could not save', (await ui.toast()) === "Couldn't save — try Share", await ui.toast());
   await button(page, 1).click();
   await page.waitForSelector('.sheet .row', { timeout: 30000 });
   const all = await page.evaluate(() => window.__gallery.map((g) => g.name));
-  check(`retry: all ${files} files are there once each (no duplicates)`, all.length === files && new Set(all).size === files, all.join(' '));
+  check(`retry: all ${files} files are there once each`, all.length === files && new Set(all).size === files, all.join(' '));
   check('retry: toast "Saved to gallery"', (await ui.toast()) === 'Saved to gallery', await ui.toast());
-  await button(page, 1).click();
-  await page.waitForSelector('.sheet .row', { timeout: 30000 });
-  check('saving the same files again after success makes copies', (await page.evaluate(() => window.__gallery.length)) === files * 2);
+  await ui.leave();
+  check('retry: no discard prompt afterwards', !(await ui.discardUp()));
 });
 
 console.log('== Download fails ==');

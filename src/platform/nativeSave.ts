@@ -14,6 +14,7 @@ import type { Exported } from '../engine/export';
 
 type GallerySaverPlugin = {
   save(o: { path: string; mime: string; name: string }): Promise<{ uri: string; size: number }>;
+  delete(o: { uri: string }): Promise<void>;
 };
 const GallerySaver = registerPlugin<GallerySaverPlugin>('GallerySaver');
 
@@ -66,26 +67,22 @@ async function stage(outs: Exported[], batch: string, onProgress: (p: number) =>
 const removeBatch = (batch: string) => Filesystem.rmdir({ path: `${ROOT}/${batch}`, directory: Directory.Cache, recursive: true }).catch(() => {});
 
 /**
- * Files of a save that stopped halfway. A retry of the same batch skips them, so a carousel is never saved twice;
- * once the whole batch has gone through they are forgotten (saving the same files again later makes copies, as asked).
+ * Puts the files in DCIM/Postique (one album for photos and videos). All or nothing: if file k fails, the k-1 files already
+ * saved are removed again, so a failure leaves nothing behind and a retry never makes duplicates.
  */
-const savedSoFar = new WeakSet<Blob>();
-
-/** Puts the files in DCIM/Postique (one album for photos and videos). */
 export async function saveToGallery(outs: Exported[], onProgress: (p: number) => void = () => {}): Promise<SaveResult> {
   const batch = newBatch();
-  const todo = outs.filter((o) => !savedSoFar.has(o.blob));
+  const saved: string[] = [];
   try {
-    const uris = await stage(todo, batch, (p) => onProgress(p * STAGE_SHARE));
-    for (const [i, o] of todo.entries()) {
-      await GallerySaver.save({ path: uris[i], mime: o.type, name: o.name });
-      savedSoFar.add(o.blob);
-      onProgress(STAGE_SHARE + (1 - STAGE_SHARE) * ((i + 1) / todo.length));
+    const uris = await stage(outs, batch, (p) => onProgress(p * STAGE_SHARE));
+    for (const [i, o] of outs.entries()) {
+      saved.push((await GallerySaver.save({ path: uris[i], mime: o.type, name: o.name })).uri);
+      onProgress(STAGE_SHARE + (1 - STAGE_SHARE) * ((i + 1) / outs.length));
     }
-    for (const o of outs) savedSoFar.delete(o.blob);
     return 'saved';
   } catch (e) {
     console.warn('[postique] save failed', e);
+    await Promise.all(saved.map((uri) => GallerySaver.delete({ uri }).catch(() => {})));
     return (e as { code?: string }).code === 'PERMISSION_DENIED' ? 'denied' : 'failed';
   } finally {
     await removeBatch(batch);

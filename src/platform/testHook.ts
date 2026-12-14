@@ -84,6 +84,18 @@ const hook = {
     log('saveImages', r);
     return r;
   },
+  /** Two good JPEGs, then a file the plugin refuses (unsupported type): the save must fail and leave no row for the first two. */
+  async saveRollback() {
+    const t = tag();
+    const outs: Exported[] = [
+      { blob: await jpeg(600, 800, 40), name: `pqroll-${t}-1.jpg`, type: 'image/jpeg' },
+      { blob: await jpeg(600, 800, 160), name: `pqroll-${t}-2.jpg`, type: 'image/jpeg' },
+      { blob: new Blob(['x']), name: `pqroll-${t}-3.txt`, type: 'text/plain' },
+    ];
+    const r = { names: outs.map((o) => o.name), ...(await measured(outs)) };
+    log('saveRollback', r);
+    return r;
+  },
   /** Opens the share sheet with 2 images and a video (mixed types). The promise stays pending until the sheet is closed. */
   async share3() {
     const t = tag();
