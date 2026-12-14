@@ -3,13 +3,12 @@ Lead: session_01DKV8riwaQ8F1ftsY3r66w8 (lead #1, since 2026-12-12) · Context �
 App main: b378169 (live, Pages green)
 
 ## Active
-- team-process: KB pushed to docchi-app/Postique docs/team (public for now). Done.
+- sample-swaps (B-003, T1): Plan DA running session_01DKV8rh5FT77Hi4xGzGAgrH (started 13:55Z). Next: spec → builder fix/sample-swaps → Review DA → merge.
 
 ## Live children
-none (all builders + DA archived 2026-12-14)
+- session_01DKV8rh5FT77Hi4xGzGAgrH Plan DA sample-swaps (no branch)
 
 ## Waiting on owner
-- Later: move KB to a private repo? (owner chose public for now)
 - B-001 delete old feature branches? (default if silent: keep)
 
 ## Next up
