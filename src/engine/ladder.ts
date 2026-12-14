@@ -1,4 +1,4 @@
-import { ensure, ladder, ladderSide, ready, setWantedListener, want, wanted } from './resize';
+import { covered, ensure, ladder, ladderSide, ready, setWantedListener, want, wanted } from './resize';
 import { renderFrame, STILL_TIME, type RenderInput } from './render';
 import { designSize, isCarousel, SLIDE_H, SLIDE_W, pagesOf, type Img } from './types';
 import { layoutOf } from './layout';
@@ -91,7 +91,7 @@ export async function planLadder(input: RenderInput, liveW: number) {
     const px = need * k;
     if (!(px > 0) || long <= px * 1.5) continue;
     const side = ladderSide(px);
-    if (side * 1.5 >= long || ready(img, side)) continue;
+    if (side * 1.5 >= long || ready(img, side) || covered(img, side)) continue;
     want(img, side);
   }
   schedule();

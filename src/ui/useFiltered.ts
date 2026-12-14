@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { applyFilter, type FilterId } from '../engine/photo';
-import { disposeBitmap, dropSources, filterBitmap, filterWorkerSupported } from '../engine/filterAsync';
+import { disposeBitmap, dropSources, filterBitmap, filterWorkerSupported, holdWorker, WorkerCrash } from '../engine/filterAsync';
 import type { Img } from '../engine/types';
 import { flags } from '../platform/flags';
 
@@ -40,8 +40,11 @@ export function useFiltered(base: Img[], id: FilterId, strength: number, shown: 
   useEffect(() => {
     const r = run.current;
     r.alive = true;
+    holdWorker(true);
     return () => {
       r.alive = false;
+      // The last editor closing also ends the worker, which frees every source it still holds.
+      holdWorker(false);
       if (r.done) freeImgs(r.done);
       dropSources(r.done?.base ?? []);
     };
@@ -85,9 +88,9 @@ export function useFiltered(base: Img[], id: FilterId, strength: number, shown: 
             }, FREE_AFTER_MS);
           }
         }
-      } catch {
-        // No worker here after all: use the synchronous filter from now on.
-        if (r.alive) setFailed(true);
+      } catch (e) {
+        // The worker is gone (or never started): use the synchronous filter from now on. Any other failure only skips this round.
+        if (r.alive && e instanceof WorkerCrash) setFailed(true);
       } finally {
         r.busy = false;
       }

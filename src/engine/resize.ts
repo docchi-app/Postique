@@ -82,8 +82,7 @@ export function ensure(img: Img, side: number): Img {
     out = resize(img.el, img.w, img.h, side);
     if (m.size >= KEEP) {
       const oldest = m.keys().next().value as number;
-      const old = m.get(oldest)!;
-      if (old.el instanceof HTMLCanvasElement) old.el.width = 0;
+      free(m.get(oldest)!);
       m.delete(oldest);
     }
   }
@@ -93,6 +92,29 @@ export function ensure(img: Img, side: number): Img {
 
 /** Is the copy at this size already made? */
 export const ready = (img: Img, side: number) => !!sized.get(img.el as unknown as object)?.has(side);
+
+/** The smallest ready copy that is at least `side` long and at most about twice as big: close enough to draw from without making another. */
+export function covered(img: Img, side: number): Img | undefined {
+  const m = sized.get(img.el as unknown as object);
+  let best: Img | undefined;
+  let bs = side * 2.2;
+  if (m) for (const [k, v] of m) if (k >= side && k <= bs) [best, bs] = [v, k];
+  return best;
+}
+
+/** Hands `img` a ready-made smaller copy (the filter worker makes half and quarter size ones), found by its own long side. */
+export function seed(img: Img, copy: Img) {
+  const key = img.el as unknown as object;
+  let m = sized.get(key);
+  if (!m) sized.set(key, (m = new Map()));
+  m.set(Math.max(copy.w, copy.h), copy);
+}
+
+/** Lets go of a shrunk copy's memory (a canvas, or an image bitmap from the worker). */
+function free(v: Img) {
+  if (v.el instanceof HTMLCanvasElement) v.el.width = 0;
+  else if (v.el instanceof ImageBitmap) v.el.close();
+}
 
 /** A copy of `img` with a long side of at least `need` pixels, never much more. */
 export function fitted(img: Img, need: number): Img {
@@ -106,7 +128,7 @@ export function fitted(img: Img, need: number): Img {
   if (side * 1.5 >= long) return img;
   if (!ladder.live) return ensure(img, side);
   const m = sized.get(img.el as unknown as object);
-  const hit = m?.get(side);
+  const hit = m?.get(side) ?? covered(img, side);
   if (hit) return hit;
   if (want(img, side)) onWanted?.();
   // The nearest bigger copy that is ready (never a smaller one, which would look soft), else the picture itself.
@@ -121,6 +143,6 @@ export function forget(img: Img) {
   wanted.delete(img);
   const m = sized.get(img.el as unknown as object);
   if (!m) return;
-  for (const v of m.values()) if (v.el instanceof HTMLCanvasElement) v.el.width = 0;
+  for (const v of m.values()) free(v);
   sized.delete(img.el as unknown as object);
 }

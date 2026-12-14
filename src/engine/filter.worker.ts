@@ -38,8 +38,24 @@ self.onmessage = (e: MessageEvent<In>) => {
       const data = g.getImageData(0, 0, w, h);
       applyMatrix(data.data, d.m);
       g.putImageData(data, 0, 0);
+      // Half and quarter size copies come along, so the page never has to shrink the picture itself (resize.ts seed()).
+      const rungs: ImageBitmap[] = [];
+      let from: CanvasImageSource = canvas;
+      let rw = w;
+      let rh = h;
+      while (Math.max(rw, rh) >= 640 && rungs.length < 2) {
+        rw = Math.round(rw / 2);
+        rh = Math.round(rh / 2);
+        const c = new OffscreenCanvas(rw, rh);
+        const cg = c.getContext('2d')!;
+        cg.imageSmoothingQuality = 'high';
+        cg.drawImage(from, 0, 0, rw, rh);
+        const bm = c.transferToImageBitmap();
+        rungs.push(bm);
+        from = bm;
+      }
       const out = canvas.transferToImageBitmap();
-      post.postMessage({ job: d.job, bmp: out }, [out]);
+      post.postMessage({ job: d.job, bmp: out, rungs }, [out, ...rungs]);
     } catch (err) {
       post.postMessage({ job: d.job, error: String(err) });
     }
