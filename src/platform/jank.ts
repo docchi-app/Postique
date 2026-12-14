@@ -9,7 +9,8 @@ import { isNative } from './index';
 export const jankEnabled = isNative || /[?&]perf\b/.test(location.search);
 
 export type Frame = { t: number; dt: number };
-export type Loaf = { t: number; dur: number; block: number; top: string };
+export type Loaf = { t: number; dur: number; block: number; top: string; home: boolean };
+export type Screen = 'home' | 'editor' | 'other';
 
 /** Set by the frame-time strip (jankStrip.ts, loaded only when it is switched on). */
 let stripHook: ((dt: number) => void) | null = null;
@@ -26,16 +27,56 @@ let openAt = 0;
 let openFrames: Frame[] = [];
 let openLoafs: Loaf[] = [];
 let observer: PerformanceObserver | null = null;
+// Home: every frame while Home is the screen, and the frames of the last fling (a run of scroll events with gaps under FLING_GAP, plus
+// SETTLE ms after the last one).
+const FLING_GAP = 250;
+const SETTLE = 150;
+let homeFrames: Frame[] = [];
+let homeLoafs: Loaf[] = [];
+let flingFrames: Frame[] = [];
+let flingLoafs: Loaf[] = [];
+let flingStart = 0;
+let flingLast = 0;
+let flings = 0;
+let screen: Screen = 'other';
+export const setJankScreen = (s: Screen) => (screen = s);
 
 /** Called from the page's frame callback with its time and the gap since the previous one. */
 export function jankFrame(t: number, dt: number) {
   if (dt <= 0 || dt >= 500) return; // a pause (background, a sheet opening) is not a slow frame
+  const cut = t - WINDOW;
+  if (screen === 'home') {
+    homeFrames.push({ t, dt });
+    if (flingStart && t >= flingStart && t - flingLast <= SETTLE) flingFrames.push({ t, dt });
+    if (homeFrames[0].t < cut - 1000) homeFrames = homeFrames.filter((f) => f.t >= cut);
+    return;
+  }
   frames.push({ t, dt });
   if (openAt && t - openAt <= OPEN_MS) openFrames.push({ t, dt });
   // Drop what fell out of the window in one go every so often, not a copy of the array on every frame.
-  const cut = t - WINDOW;
   if (frames.length > 0 && frames[0].t < cut - 1000) frames = frames.filter((f) => f.t >= cut);
   stripHook?.(dt);
+}
+
+/** A scroll event on Home: starts a new fling when the last one is over, and keeps the current one going. */
+export function markScroll() {
+  if (screen !== 'home') return;
+  const t = performance.now();
+  if (!flingStart || t - flingLast > FLING_GAP) {
+    flingStart = t;
+    flingFrames = [];
+    flingLoafs = [];
+    flings++;
+  }
+  flingLast = t;
+}
+
+let scrollWatched = false;
+/** Home only: scroll events feed the fling window. One passive listener, kept for the life of the page. */
+export function watchHomeScroll() {
+  if (!jankEnabled || scrollWatched) return;
+  scrollWatched = true;
+  window.addEventListener('scroll', markScroll, { passive: true, capture: true });
 }
 
 /** A template was just opened: the next 2 seconds are reported on their own. */
@@ -53,7 +94,14 @@ export function startLoaf() {
       for (const e of list.getEntries() as unknown as { startTime: number; duration: number; blockingDuration?: number; scripts?: { sourceFunctionName?: string; invoker?: string; sourceURL?: string; sourceCharPosition?: number; duration: number }[] }[]) {
         const s = [...(e.scripts ?? [])].sort((a, b) => b.duration - a.duration)[0];
         const top = s ? `${s.sourceFunctionName || s.invoker || 'script'} ${(s.sourceURL ?? '').split('/').pop() ?? ''}:${s.sourceCharPosition ?? '?'} ${Math.round(s.duration)} ms` : 'no script (style, layout or paint)';
-        const l: Loaf = { t: e.startTime, dur: e.duration, block: e.blockingDuration ?? 0, top };
+        const home = screen === 'home';
+        const l: Loaf = { t: e.startTime, dur: e.duration, block: e.blockingDuration ?? 0, top, home };
+        if (home) {
+          homeLoafs.push(l);
+          if (homeLoafs.length > 100) homeLoafs.shift();
+          if (flingStart && e.startTime >= flingStart - 50 && e.startTime - flingLast <= SETTLE) flingLoafs.push(l);
+          return;
+        }
         loafs.push(l);
         if (loafs.length > 50) loafs.shift();
         if (openAt && e.startTime >= openAt && e.startTime - openAt <= OPEN_MS) openLoafs.push(l);
@@ -67,7 +115,17 @@ export function startLoaf() {
 
 export const loafSupported = () => !!(window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes ?? []).includes('long-animation-frame'));
 
-export const jankData = () => ({ frames: frames.filter((f) => f.t >= performance.now() - WINDOW), loafs: loafs.filter((l) => l.t >= performance.now() - WINDOW), openAt, openFrames, openLoafs });
+export const jankData = () => {
+  const cut = performance.now() - WINDOW;
+  return {
+    frames: frames.filter((f) => f.t >= cut),
+    loafs: loafs.filter((l) => l.t >= cut),
+    openAt,
+    openFrames,
+    openLoafs,
+    home: { frames: homeFrames.filter((f) => f.t >= cut), loafs: homeLoafs.filter((l) => l.t >= cut), flingFrames, flingLoafs, flingStart, flingMs: flingLast - flingStart + SETTLE, flings },
+  };
+};
 
 const KEY = 'postique.strip';
 export const stripWanted = () => {

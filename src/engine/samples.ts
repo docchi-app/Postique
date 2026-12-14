@@ -239,7 +239,7 @@ export function loadSample(id: string, tier: Tier, instant = false): Promise<voi
   return run;
 }
 
-export const loadSamples = (ids: readonly string[], tier: Tier) => Promise.all(ids.map((id) => loadSample(id, tier))).then(() => undefined);
+export const loadSamples = (ids: readonly string[], tier: Tier, instant = false) => Promise.all(ids.map((id) => loadSample(id, tier, instant))).then(() => undefined);
 
 /** Back online: photos that failed get another go, and the brightness hint comes back. */
 if (typeof window !== 'undefined') {

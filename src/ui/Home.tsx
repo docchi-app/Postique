@@ -1,13 +1,16 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { loadSamples, sampleImgs } from '../engine/samples';
 import { defaultGrid, layoutOf } from '../engine/layout';
 import { isCarousel, isPuzzle, pagesOf, type Category, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
 import { TEMPLATES } from '../templates';
 import { GUIDES } from '../templates/guides';
+import { flags } from '../platform/flags';
 import { VersionLabel } from '../platform/MeasurePanel';
 import { Credits } from './Credits';
+import type { RenderInput } from '../engine/render';
 import { LiveCanvas } from './LiveCanvas';
+import { isScrolling } from './scrolling';
 import { haptic, transition } from './motion';
 
 /** Cards rise in on the first visit only; coming back from the editor should feel instant. */
@@ -35,21 +38,10 @@ export function Home({ s, lang, setLang, onPick }: Props) {
     firstVisit = false;
     return v;
   });
-  // Thumbnails are fetched only for cards that come near the screen. Until a photo has loaded, the card shows its
-  // cartoon stand-in, which is the same shape, so nothing jumps. (A ref callback may return its own clean-up.)
-  const watchCard = (t: Template) => (el: HTMLButtonElement | null) => {
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
-        void loadSamples(t.samples, 'thumb');
-        io.disconnect();
-      },
-      { rootMargin: '120px 0px' },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  };
+  // Cards only re-render when their own props change (a category switch keeps the cards it shares), so a Home re-render never touches a canvas.
+  const pickRef = useRef(onPick);
+  pickRef.current = onPick;
+  const pick = useCallback((t: Template) => pickRef.current(t), []);
   const list = useMemo(() => (cat === 'all' ? TEMPLATES : TEMPLATES.filter((t) => t.categories.includes(cat))), [cat]);
 
   return (
@@ -79,36 +71,7 @@ export function Home({ s, lang, setLang, onPick }: Props) {
       </nav>
       <div className="grid">
         {list.map((t, i) => (
-          <button key={t.id} ref={watchCard(t)} className="card" style={{ '--i': i } as CSSProperties} onClick={() => onPick(t)}>
-            <span className="card-frame">
-              <LiveCanvas
-                className="card-canvas"
-                vtName={`card-${t.id}`}
-                autoPan
-                input={{
-                  template: t,
-                  photos: sampleImgs(t.samples, 'thumb'),
-                  text: Object.fromEntries(t.fields.map((f) => [f.key, f.value])),
-                  accent: t.accents[0],
-                  watermark: false,
-                  grid: defaultGrid(t),
-                }}
-              />
-              {isCarousel(t) && <span className="card-badge">⇆ {s.carouselBadge}</span>}
-              {t.layouts && <span className="card-badge low">▦ {s.layoutsBadge(t.layouts.length)}</span>}
-            </span>
-            <span className="card-meta">
-              <span className="card-name">{lang === 'hi' ? t.nameHi : t.name}</span>
-              {GUIDES[t.id] && <span className="card-best">{GUIDES[t.id].best[lang === 'hi' ? 1 : 0]}</span>}
-              <span className="card-sub">
-                {isCarousel(t)
-                  ? `${s.slides(pagesOf(t, layoutOf(t)))} · ${s.photos(t.slots)}`
-                  : isPuzzle(t)
-                    ? `${s.tiles((t.puzzle?.cols ?? 3) * Math.max(...(t.layouts ?? []).map((l) => l.rows ?? 3)))} · ${s.photos(t.slots)}`
-                    : `${s.photos(t.slots)} · ${s.seconds(t.duration)}`}
-              </span>
-            </span>
-          </button>
+          <Card key={t.id} t={t} i={i} s={s} lang={lang} onPick={pick} />
         ))}
       </div>
       <footer className="foot">
@@ -118,6 +81,84 @@ export function Home({ s, lang, setLang, onPick }: Props) {
     </div>
   );
 }
+
+/*
+ * Thumbnails are fetched only for cards that come near the screen (a wide margin, so they have usually arrived before the card is in view).
+ * Until a photo has loaded, the card shows its cartoon stand-in, which is the same shape, so nothing jumps.
+ * One observer serves all the cards (not one per card).
+ */
+const toLoad = new WeakMap<Element, Template>();
+let feedIO: IntersectionObserver | undefined;
+function watchCard(el: HTMLElement, t: Template) {
+  feedIO ??= new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const tpl = toLoad.get(e.target);
+        if (!e.isIntersecting || !tpl) continue;
+        toLoad.delete(e.target);
+        feedIO!.unobserve(e.target);
+        // A card still out of view, or the list in motion, gets its photo at once: no fade to draw while the page scrolls.
+        const r = e.boundingClientRect;
+        const shown = r.bottom > 0 && r.top < innerHeight;
+        void loadSamples(tpl.samples, 'thumb', !shown || isScrolling());
+      }
+    },
+    { rootMargin: '700px 0px' },
+  );
+  toLoad.set(el, t);
+  feedIO.observe(el);
+  return () => {
+    toLoad.delete(el);
+    feedIO?.unobserve(el);
+  };
+}
+
+type CardProps = { t: Template; i: number; s: Strings; lang: Lang; onPick: (t: Template) => void };
+
+const Card = memo(function Card({ t, i, s, lang, onPick }: CardProps) {
+  const ref = useCallback((el: HTMLButtonElement | null) => (el ? watchCard(el, t) : undefined), [t]);
+  // The same object every render, so the canvas is not asked to look again.
+  const input = useMemo<RenderInput>(
+    () => ({
+      template: t,
+      photos: sampleImgs(t.samples, 'thumb'),
+      text: Object.fromEntries(t.fields.map((f) => [f.key, f.value])),
+      accent: t.accents[0],
+      watermark: false,
+      grid: defaultGrid(t),
+    }),
+    [t],
+  );
+  const style = useMemo(() => ({ '--i': i }) as CSSProperties, [i]);
+  return (
+    <button ref={ref} className="card" style={style} onClick={() => onPick(t)}>
+      <span className="card-frame">
+        <LiveCanvas
+          className="card-canvas"
+          vtName={`card-${t.id}`}
+          autoPan
+          pauseOnScroll
+          maxDpr={flags.feedLowDpr ? 2 : 3}
+          maxFps={flags.feedLowDpr ? 30 : undefined}
+          input={input}
+        />
+        {isCarousel(t) && <span className="card-badge">⇆ {s.carouselBadge}</span>}
+        {t.layouts && <span className="card-badge low">▦ {s.layoutsBadge(t.layouts.length)}</span>}
+      </span>
+      <span className="card-meta">
+        <span className="card-name">{lang === 'hi' ? t.nameHi : t.name}</span>
+        {GUIDES[t.id] && <span className="card-best">{GUIDES[t.id].best[lang === 'hi' ? 1 : 0]}</span>}
+        <span className="card-sub">
+          {isCarousel(t)
+            ? `${s.slides(pagesOf(t, layoutOf(t)))} · ${s.photos(t.slots)}`
+            : isPuzzle(t)
+              ? `${s.tiles((t.puzzle?.cols ?? 3) * Math.max(...(t.layouts ?? []).map((l) => l.rows ?? 3)))} · ${s.photos(t.slots)}`
+              : `${s.photos(t.slots)} · ${s.seconds(t.duration)}`}
+        </span>
+      </span>
+    </button>
+  );
+});
 
 export function LangSwitch({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   return (

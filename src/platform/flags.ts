@@ -11,9 +11,13 @@ export type Flags = {
   maxDpr2: boolean;
   /** Screens of 90 Hz or more draw every second frame (motion speed is unchanged). */
   fps60: boolean;
+  /** Home's cards hold their frame while the list scrolls and carry on a moment after it stops. */
+  feedPauseOnScroll: boolean;
+  /** Home's cards are drawn at a pixel ratio of at most 2 and at most 30 frames a second (they are small). */
+  feedLowDpr: boolean;
 };
 
-export const FLAG_DEFAULTS: Flags = { filterBitmap: true, ladderPrefetch: true, maxDpr2: false, fps60: false };
+export const FLAG_DEFAULTS: Flags = { filterBitmap: true, ladderPrefetch: true, maxDpr2: false, fps60: false, feedPauseOnScroll: true, feedLowDpr: true };
 const KEY = 'postique.flags';
 
 function load(): Flags {

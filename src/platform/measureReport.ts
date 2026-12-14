@@ -31,8 +31,10 @@ function block(label: string, fr: Frame[], lf: Loaf[], refresh: number): string[
 
 /** The meter's lines of the report. `refresh` is the screen's frame interval in ms. */
 function jankReport(refresh: number): string[] {
-  const { frames, loafs, openAt, openFrames, openLoafs } = jankData();
+  const { frames, loafs, openAt, openFrames, openLoafs, home } = jankData();
   return [
+    ...block(`Home scroll, last fling (${home.flingStart ? `${Math.round(home.flingMs)} ms; ${home.flings} this session` : 'none yet: fling the list'})`, home.flingFrames, home.flingLoafs, refresh),
+    ...block('Home, last 10 s', home.frames, home.loafs, refresh),
     ...block('Jank, last 10 s', frames, loafs, refresh),
     ...(openAt ? block('First 2 s after the last template open', openFrames, openLoafs, refresh) : ['First 2 s after open: open a template first']),
   ];

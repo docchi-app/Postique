@@ -14,6 +14,8 @@ import { isNative } from '../platform';
 import { flags } from '../platform/flags';
 import { noteRender } from '../platform/measure';
 import { reducedMotion, settled } from './motion';
+import { isScrolling, onScrollEnd } from './scrolling';
+import { onSamples } from '../engine/samples';
 
 type Props = {
   input: RenderInput;
@@ -28,6 +30,10 @@ type Props = {
   /** Seconds to hold the last frame before looping. */
   hold?: number;
   maxDpr?: number;
+  /** Draw at most this many frames a second (a small card does not need more). */
+  maxFps?: number;
+  /** Hold the current frame while the page scrolls and carry on from it after (Home's cards; the `feedPauseOnScroll` switch). */
+  pauseOnScroll?: boolean;
   className?: string;
   /** Name for the shared-element screen transition. */
   vtName?: string;
@@ -52,6 +58,8 @@ type Props = {
 };
 
 const PAN_EVERY = 2.4;
+/** While Home scrolls, only one card per screen frame catches up with a fresh picture (a card that just came into view, or whose photo arrived). */
+let catchUpFrame = -1;
 /** The spring behind every camera move (mode switch and snapping): about half a second to settle. */
 /** The spring that moves the camera between one slide and the whole strip settles in about this long. */
 const SETTLE_MS = 700;
@@ -94,6 +102,8 @@ export function LiveCanvas({
   autoPan,
   hold = 1.5,
   maxDpr = 3,
+  maxFps,
+  pauseOnScroll,
   className,
   vtName,
   holdIntro,
@@ -191,6 +201,15 @@ export function LiveCanvas({
     let tickAt = 0;
     let gapEma = 0;
     let skip = false;
+    // Home's cards: while the page scrolls nothing is drawn (the frame stays as it is); `paused` remembers since when, so the
+    // animation carries on from the same frame. `dirty`: the picture on the canvas is out of date (the card just came into view,
+    // or its photo arrived), so one frame is drawn even while scrolling.
+    let paused = false;
+    let pausedAt = 0;
+    let dirty = false;
+    let force = false;
+    let lastDraw = 0;
+    const minGap = maxFps ? 1000 / maxFps - 5 : 0;
     // The ladder of shrunk photo copies is planned a moment after the photos, the canvas size or the layout last changed.
     let planned: unknown = null;
     let plannedW = 0;
@@ -226,13 +245,51 @@ export function LiveCanvas({
 
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
+      if (visible) dirty = true;
       if (visible && started && !raf) raf = requestAnimationFrame(loop);
     });
     io.observe(c);
+    // Scrolling stopped: carry on from the frame that was held.
+    const offScroll = pauseOnScroll
+      ? onScrollEnd(() => {
+          if (!paused || !alive) return;
+          paused = false;
+          const t = performance.now();
+          start.current += t - pausedAt;
+          last = t;
+          tickAt = 0;
+          if (visible && !raf) raf = requestAnimationFrame(loop);
+        })
+      : undefined;
+    // A photo arrived: a card on screen redraws once, also while scrolling (cards off screen draw when they come into view).
+    const offSamples = pauseOnScroll
+      ? onSamples(() => {
+          if (!visible || !started) return;
+          dirty = true;
+          if (!raf) raf = requestAnimationFrame(loop);
+        })
+      : undefined;
 
     function loop(now: number) {
       raf = 0;
       if (!visible || !alive || !c) return;
+      const holding = !force && !!pauseOnScroll && flags.feedPauseOnScroll && playing && isScrolling();
+      if (holding) {
+        if (!paused) {
+          paused = true;
+          pausedAt = now;
+        }
+        if (!dirty) return;
+        if (catchUpFrame === now) {
+          raf = requestAnimationFrame(loop);
+          return;
+        }
+        catchUpFrame = now;
+      }
+      if (!holding && !force && minGap && playing && now - lastDraw < minGap) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       if (tickAt) {
         const gap = now - tickAt;
         if (gap > 3 && gap < 40) gapEma = gapEma ? gapEma * 0.9 + gap * 0.1 : gap;
@@ -245,11 +302,13 @@ export function LiveCanvas({
       }
       const inp = inputRef.current;
       const dur = inp.template.duration;
-      const secs = playing ? (now - start.current) / 1000 : 0;
+      // A frame drawn while holding still shows the moment the animation was held at.
+      const clock = holding ? pausedAt : now;
+      const secs = playing ? Math.max(0, clock - start.current) / 1000 : 0;
       // Stories loop. Carousels are still images, so they play once and stay.
       const once = isCarousel(inp.template) || isPuzzle(inp.template);
       const t = once ? Math.min(secs, dur) : Math.min(secs % (dur + hold), dur);
-      const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      const dtReal = holding ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
       let view: View | undefined;
       let frame: RenderInput = inp;
       if (stripRef.current && isCarousel(inp.template)) {
@@ -304,7 +363,7 @@ export function LiveCanvas({
         if (Math.abs(target - x) < 0.05) x = target;
         view = { x, w: SLIDE_W };
       }
-      last = now;
+      if (!holding) last = now;
       if (profileRef.current) {
         // A profile is a finished picture, so no intro.
         const tmp = (scratch.current ??= document.createElement('canvas'));
@@ -348,7 +407,9 @@ export function LiveCanvas({
         cropLive.on = false;
         ladder.live = false;
       }
-      raf = requestAnimationFrame(loop);
+      dirty = false;
+      lastDraw = now;
+      if (!holding) raf = requestAnimationFrame(loop);
     }
 
     const begin = (instant: boolean) => {
@@ -358,7 +419,9 @@ export function LiveCanvas({
       last = start.current;
       // The first frame is drawn at once (a screen transition captures it); the intro starts once the transition has finished.
       playing = !hold0;
+      force = true;
       loop(start.current);
+      force = false;
       wrap.current?.classList.add('ready');
       if (instant) wrap.current?.classList.add('instant');
       if (hold0)
@@ -377,9 +440,11 @@ export function LiveCanvas({
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      offScroll?.();
+      offSamples?.();
       mq.removeEventListener?.('change', size);
     };
-  }, [hold, maxDpr, autoPan, strip]);
+  }, [hold, maxDpr, maxFps, pauseOnScroll, autoPan, strip]);
 
   // ---- Touch: hold to compare, drag to pan the strip, tap to place a photo ----
   const gest = useRef<{ x: number; y: number; t: number; lastX: number; lastT: number; vx: number; held: boolean; dragging: boolean; far: boolean; timer: number; cx0: number } | null>(null);

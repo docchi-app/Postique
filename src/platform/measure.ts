@@ -4,7 +4,7 @@
  */
 
 import { isNative } from './index';
-import { jankEnabled, jankFrame, markOpen, showStrip, startLoaf, stripWanted } from './jank';
+import { jankEnabled, jankFrame, markOpen, setJankScreen, showStrip, startLoaf, stripWanted, watchHomeScroll } from './jank';
 
 type Kind = 'image' | 'video';
 type Take = { kind: Kind; ms: number; what: string };
@@ -41,7 +41,7 @@ function tick(now: number) {
   if (last && !document.hidden) {
     const dt = now - last;
     // A pause (app in the background, a sheet opening) is not a slow frame.
-    if (dt < 500) {
+    if (dt < 500 && editor) {
       gaps.push(dt);
       if (gaps.length > KEEP) gaps.shift();
     }
@@ -61,23 +61,31 @@ export function startSampling() {
   }, 500);
 }
 
-/** Frames count only while the editor is the screen and no export runs; the frame loop runs only then. */
-export function setScreen(s: 'editor' | 'other') {
+/**
+ * The editor's frames count only while the editor is the screen and no export runs. Home's frames (and its scroll flings) are kept
+ * apart for the jank meter; the editor's rate figures ignore them.
+ */
+export function setScreen(s: 'home' | 'editor' | 'other') {
   if (!jankEnabled) return; // the website has no panel to show it (unless the address has ?perf): nothing runs
   const was = editor;
   editor = s === 'editor';
+  setJankScreen(s);
   if (editor && !was) {
     markOpen();
     startLoaf();
     if (stripWanted()) showStrip(true);
   }
-  if (s === 'editor' && !raf) {
+  if (s === 'home') {
+    startLoaf();
+    watchHomeScroll();
+  }
+  if (!editor) showStrip(false);
+  if (s !== 'other' && !raf) {
     last = 0;
     raf = requestAnimationFrame(tick);
   } else if (s === 'other' && raf) {
     cancelAnimationFrame(raf);
     raf = 0;
-    showStrip(false);
   }
 }
 
