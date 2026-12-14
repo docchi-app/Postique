@@ -1,6 +1,6 @@
 # NOW (live handover; rewrite on every state change)
 Lead: session_01DKV8rg8Y8HYnRCZycSHkqx (lead #2, since 2026-12-14 ~15:00Z; lead #1 was session_01DKV8riwaQ8F1ftsY3r66w8)
-App main: e83d093 (live, Pages green; Capacitor P0 merged)
+App main: 03d6988 (live, Pages green; P1b WebCodecs export merged)
 
 ## Active
 - capacitor-app (T2) P0: MERGED to main e83d093 (web unchanged; bundle 477.65 kB). APK sent to owner 2026-12-14 from run https://github.com/docchi-app/Postique/actions/runs/49314976195 (artifact postique-debug-apk, 14-day retention; main also builds one per push).
@@ -14,11 +14,11 @@ App main: e83d093 (live, Pages green; Capacitor P0 merged)
 
 ## Live children
 - session_01DKV8ripJqdPrjE3WC2etFk builder P1a smooth preview, branch feat/smooth-preview
-- session_01DKV8rk8NZNTbPfjeTqeWJE builder P1b WebCodecs export, branch feat/webcodecs-export: Review DA no blockers; fix round 1 running (watchdog, yield 8, lazy probe, qa paths)
 - session_01DKV8riK8uE6UVa9spsvKoT builder Android back (T1), branch fix/android-back (owner 15:3xZ: back closes the app)
   Lead check-in trigger every 15 min (send_later chain).
 
 ## Waiting on owner
+- Delete merged branches: feat/cap-p0, feat/webcodecs-export (+ fix/android-back, feat/smooth-preview after merge).
 - Delete merged branches on GitHub (B-001; sessions get 403).
 - Sentry project + DSN (for P2 crash reporting). Domain purchase (not blocking).
 - Device test of P0 APK on cheapest Android phone.
