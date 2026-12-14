@@ -1,5 +1,5 @@
 # Native save to gallery + share (Android)
-Status: building · Tier: T2 · Branch: feat/native-save · Report to: session_01DKV8rg8Y8HYnRCZycSHkqx
+Status: live (merged af60607), owner phone test pending · Tier: T2 · Branch: feat/native-save · Report to: session_01DKV8rg8Y8HYnRCZycSHkqx
 
 ## Why
 Owner (phone test, 2026-12-14): "video saving is not present right now." In the app, Share and Download only show the toast "Saving in the app comes in the next build" (src/engine/export.ts NOT_YET).
@@ -36,3 +36,11 @@ Album visible in Google Photos and Samsung Gallery; the MP4 plays with a thumbna
 
 ## LATER
 IG direct share (needs an FB app id), iOS.
+
+## Built (merged af60607)
+- Java (not Kotlin: the app module has no Kotlin plugin) GallerySaver plugin: MediaStore DCIM/Postique on API 29+, plus a legacy public-dir path with scanFile; delete(uri) rolls back a partial batch. Chunked 1 MB staging into Cache/out; FileProvider limited to out/; cleanup >1 h.
+- @capacitor/share 8.0.3 patched (patch-package): image/* or video/* when all files are one kind, otherwise */*.
+- CI: save job on API 34 (20 MB MP4 + JPEGs, sha256 and size verified in MediaStore; ChooserActivity; dismiss → cancelled). The PQ_TEST hook lives only in a separate postique-test-apk artifact.
+- The API 28 emulator run was dropped (stock image ships WebView 69), so the Android 7–9 path is compiled and reviewed but untested on a device.
+- Review DA: no blockers; fix round 1 covered partial-save rollback, share MIME, a clean artifact and the nits.
+- Owner phone checks are still open: album in Google Photos and Samsung Gallery, MP4 thumbnail, WhatsApp chat and Status (4 images, video, mixed), IG Story video and Feed carousel, discard prompt after Save, Share and cancel.

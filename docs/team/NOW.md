@@ -1,6 +1,6 @@
 # NOW (live handover; rewrite on every state change)
 Lead: session_01DKV8rg8Y8HYnRCZycSHkqx (lead #2, since 2026-12-14 ~15:00Z; lead #1 was session_01DKV8riwaQ8F1ftsY3r66w8)
-App main: 51b9123 (P1a smooth preview + android-back + P1b live)
+App main: af60607 (native save merged)
 
 ## Active
 - capacitor-app (T2) P0: MERGED to main e83d093 (web unchanged; bundle 477.65 kB). APK sent to owner 2026-12-14 from run https://github.com/docchi-app/Postique/actions/runs/49314976195 (artifact postique-debug-apk, 14-day retention; main also builds one per push).
@@ -15,7 +15,7 @@ App main: 51b9123 (P1a smooth preview + android-back + P1b live)
 
 ## Live children
 - session_01DKV8rgueVvBGrqPQmhwoD2 builder feed scroll (features/feed-scroll.md, feat/feed-scroll): DONE c3518e7 CI 49352969524 (pause-on-scroll; fling p50 117→50 ms at 4× CPU); feedLowDpr → default OFF; Review DA done (archived): fix round 1 (blank cards mid-fling, scroll target). Check-in every 15 min.
-- session_01DKV8riW5jHHbDq1QTSasUM builder native save + share (features/native-save.md, feat/native-save, D-025): DONE 1ed5891 CI 49360542449 (API 34 save sha256 ok; API 28 path untested, Java plugin); Review DA session_01DKV8rgHZbqaG9BAVt1ir2R running; retry-duplicate fix asked.
+- native-save MERGED af60607 (builder + DAs archived); owner phone checks pending.
   Combined APK sent to owner 17:0xZ (run 49341192841).
 
 ## Waiting on owner

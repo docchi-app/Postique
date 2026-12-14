@@ -4,3 +4,4 @@
 - P1b webcodecs-export · T2 · builder (Sonnet) + Review DA (Opus) + Plan DA shared with P1a · ~$6 builder est., DA $1.36 · ~40 min wall
 - android-back · T1 · builder (Sonnet) + Review DA (Opus) + 1 fix round · builder ~$5.9, DA ~$2.0 · ~70 min wall
 - P1a smooth-preview · T2 · builder (Sonnet) + Review DA (Opus) + 2 rounds (fixes + merge) · builder ~$8.7 · ~95 min wall
+- native-save · T2 · Plan DA + builder (Sonnet) + Review DA (Opus) + 1 fix round · builder ~$7.3, DAs ~$1.5 · ~90 min wall
