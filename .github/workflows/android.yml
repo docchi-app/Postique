@@ -108,6 +108,8 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          # The default 2 GB emulator ran out of memory when the on-screen keyboard started (the system killed the app).
+          ram-size: 4096M
           script: bash android/ci/smoke.sh apk/app-debug.apk smoke-out
       - uses: actions/upload-artifact@v4
         if: always()

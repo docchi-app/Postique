@@ -1,0 +1,24 @@
+import type { Draft } from './Editor';
+
+const shallow = (a?: object, b?: object) => a === b || (!!a && !!b && Object.keys({ ...a, ...b }).every((k) => (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k]));
+const sameList = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/**
+ * True when two drafts hold the same choices. `set()` makes a new draft object for any tap, even one that changes nothing
+ * (the filter that is already on, a reset of unchanged text), so "edited" has to look at the values, not the object.
+ */
+export function sameEdits(a: Draft, b: Draft) {
+  return (
+    a === b ||
+    (a.tpl === b.tpl &&
+      a.filter === b.filter &&
+      a.strength === b.strength &&
+      a.accent === b.accent &&
+      a.watermark === b.watermark &&
+      shallow(a.text, b.text) &&
+      shallow(a.type, b.type) &&
+      shallow(a.grid, b.grid) &&
+      sameList(a.raw, b.raw) &&
+      sameList(a.crop, b.crop))
+  );
+}
