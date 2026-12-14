@@ -1,5 +1,5 @@
 # Sample photo swaps (B-003)
-Status: building · Tier: T1 · Branch: fix/sample-swaps
+Status: live (merged 255b678, 2026-12-14) · Tier: T1 · Branch: fix/sample-swaps
 Report to: session_01DKV8riwaQ8F1ftsY3r66w8   (send_message with this id, not "@parent")
 
 ## Goal
@@ -55,4 +55,13 @@ Do not edit docs/team/INDEX.md, NOW.md or decisions.md. Do not merge to main. Pu
 MUST taken: ≤3 rule scoped to friends set; per-template meaning table; full back view checked on rendered crops; licence + individual-photographer check; brand-free noodles. SHOULD taken: biryani, bottle-outdoor, vintage-then replaced; keep ids; sw/orphan check; budget; alt/fallback; hi readability.
 Moved to backlog: B-007 spread goa/sunset/kulhad; B-008 samples.py usage/dup checks; B-009 store licence-check fields in samples.json.
 ## Built
+Replaced in place (same ids): friends-dhaba (hands passing chai glass, Mumbai), maggi-hills (masala noodles on yellow enamel plate, no hills: no brand-free hills photo exists),
+dupatta-turned (full back view), hands-linked (B&W two-adult fist bump), bottle-outdoor (unbranded flask), biryani (clay handi), vintage-then (two women wading, film grain).
+New: friends-beach-backs (4 women from behind), friends-roadtrip (silhouettes by hatchback), friends-citylights (hilltop dusk group; dump only), friends-two-now (two women from behind at surf; split + sidebyside).
+Friends spread ≤3 each. 9 `samples:` arrays changed. Home thumbs 594 KB; max template full fetch 298/300 KB (planTiers via qa/harness tiers()).
+QA: harness uses sampleImg; shots.mjs --samples/--all; safezones fixed (was broken on main). Untouched photos restored from main because samples.py re-hashes everything (B-016).
+Sheets (before/after, 390x844 en+hi, export proof): https://claude.ai/artifact/6gBwK9kJN73LRskAcn8nZq
+Not tested: real devices; offline fallback for new ids only by code reading.
 ## Review DA findings + resolution
+Round 1 DO NOT MERGE: hands-linked had rakhis + 3 wrists (siblings); split/sidebyside then (2 women) vs now (5 men); beach profiles + shirt text; AC7 raw sums; sheets not 390x844/hi. All fixed in round 1 → MERGE OK.
+Nits left: bestie fist looks male under riya/anu; citylights dark in dump polaroid; faint car decal; maggi lacks hills; dhaba reads as "handing chai" more than friends (no free 2+ friends chai photo exists).
