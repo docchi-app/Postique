@@ -241,15 +241,17 @@ export function loadSample(id: string, tier: Tier): Promise<void> {
 
 export const loadSamples = (ids: readonly string[], tier: Tier) => Promise.all(ids.map((id) => loadSample(id, tier))).then(() => undefined);
 
-/** Back online: a photo that failed gets another go, and the brightness hint comes back. */
+/** Back online: photos that failed get another go, and the brightness hint comes back. */
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => {
-    for (const e of entries.values()) if (e.state === 'failed') e.state = 'cartoon';
     for (const m of marks.values()) {
       const def = SAMPLES[m.id];
       if (def && !m.luma) m.luma = decodeLuma(def.luma);
     }
+    const again = [...entries.values()].filter((e) => e.state === 'failed');
+    for (const e of again) e.state = 'cartoon';
     bump();
+    for (const e of again) void loadSample(e.def.id, e.tier);
   });
 }
 
@@ -276,6 +278,8 @@ export const FULL_BUDGET = 300 * 1024;
  * of the template). Big slots get `full`, biggest first, until the byte budget is spent; the rest use the thumb.
  */
 export function planTiers(ids: readonly string[], drawn: readonly number[]): Tier[] {
+  // A template that draws its photo without cover() (Glitch) leaves the dry run with nothing to measure: give its photos the full size, in order.
+  if (!drawn.some((v) => v > 0)) drawn = ids.map((_, i) => 1e6 - i);
   const order = ids.map((_, i) => i).sort((a, b) => (drawn[b] ?? 0) - (drawn[a] ?? 0));
   const out: Tier[] = ids.map(() => 'thumb');
   let spent = 0;

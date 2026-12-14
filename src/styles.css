@@ -1946,8 +1946,9 @@ html[lang='hi'] .safe-band span {
 .sample-chip {
   position: absolute;
   left: 50%;
-  top: 8px;
-  transform: translateX(-50%);
+  /* Straddles the top edge of the picture, so it never covers a headline. */
+  top: 0;
+  transform: translate(-50%, -55%);
   z-index: 2;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(8px);
