@@ -23,3 +23,6 @@ bars glide, export shows progress, nothing hangs without feedback.
 
 ## Template art rules
 Text stays inside safe zones (13% top/bottom of story). Text never sits on a carousel seam; photos may. Picked colours get a halo when contrast is poor. Hindi must render correctly in every style.
+
+## Native apps (Capacitor)
+Rules, giveaway checklist and proposed tokens: `research/native-ux.md` (adopt into this file when the capacitor-app spec is final).

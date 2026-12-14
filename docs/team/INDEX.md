@@ -20,4 +20,5 @@
 | Team process + KB setup, DA review of process | features/team-process.md | live | – | 2026-12-14 |
 | Sample photo swaps (dhaba, maggi, dupatta, hands, bottle, biryani, vintage, friends spread) | features/sample-swaps.md | building | scripts/samples.json, templates samples: | 2026-12-14 |
 | Native iOS/Android apps via Capacitor, native plugins, platform polish | features/capacitor-app.md | planned | – | 2026-12-14 |
+| Native UX research: sheets, back, safe areas, haptics, press, web giveaways | research/native-ux.md | research | – | 2026-12-14 |
 | Future native app tech stack (React Native, Expo, Skia, Media3, Supabase, RevenueCat), pricing | future-stack.md | planned | – | 2026-12-14 |
