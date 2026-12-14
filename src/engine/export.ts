@@ -163,9 +163,10 @@ async function recordFrames(
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
   const source = new EncodedVideoPacketSource('avc');
   output.addVideoTrack(source, { frameRate: FPS });
-  await output.start();
 
   let failure: unknown;
+  // Wakes the loop when it waits for the encoder, so an encoder error ends the wait instead of hanging it.
+  let wake: (() => void) | undefined;
   let encoded = 0;
   let muxing = Promise.resolve();
   const encoder = new VideoEncoder({
@@ -175,16 +176,23 @@ async function recordFrames(
         .then(() => onProgress(Math.min(1, ++encoded / total)))
         .catch((e) => (failure ??= e));
     },
-    error: (e) => (failure ??= e),
+    error: (e) => {
+      failure ??= e;
+      wake?.();
+    },
   });
   try {
+    await output.start();
     encoder.configure(encoderConfig());
     const start = performance.now();
     for (let i = 0; i < total; i++) {
       if (failure) throw failure;
       // Wait while the encoder is behind, so frames do not pile up in memory.
       while (encoder.encodeQueueSize > MAX_QUEUE) {
-        await new Promise<void>((r) => encoder.addEventListener('dequeue', () => r(), { once: true }));
+        await new Promise<void>((r) => {
+          wake = r;
+          encoder.addEventListener('dequeue', () => r(), { once: true });
+        });
         if (failure) throw failure;
       }
       draw(i / FPS);
