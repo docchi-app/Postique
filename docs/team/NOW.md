@@ -1,12 +1,13 @@
 # NOW (live handover; rewrite on every state change)
-Lead: session_01DKV8riwaQ8F1ftsY3r66w8 (lead #1, since 2026-12-12) · Context ≈ 110K at last check
+Lead: session_01DKV8riwaQ8F1ftsY3r66w8 (lead #1, since 2026-12-12) · Context ≈ 215K at last check (rotation due soon)
 App main: b378169 (live, Pages green)
 
 ## Active
-- capacitor-app (T2): Plan DA done + UX research saved. Spec draft in features/capacitor-app.md. WAITING owner Q1–Q4 + Apple account + test phone. Next: P0 spike spec → builder.
+- capacitor-app (T2): owner answered (Android first, no Play yet, Sentry yes, domain later). P0 builder session_01DKV8rg32ExJWnUrdegBGQ9 on feat/cap-p0 (14:27Z). Next: Review DA → send APK + checklist to owner → read his report → go/no-go → P1 spec.
 - sample-swaps (B-003, T1): Plan DA done (archived). Builder session_01DKV8rigVnUfA49nmYXxZpb on fix/sample-swaps (started 13:57Z). Next: review meaning table → Review DA → merge → tell owner with before/after sheets.
 
 ## Live children
+- session_01DKV8rg32ExJWnUrdegBGQ9 builder capacitor P0, branch feat/cap-p0
 - session_01DKV8rigVnUfA49nmYXxZpb builder sample-swaps, branch fix/sample-swaps
 
 ## Waiting on owner
