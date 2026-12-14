@@ -15,7 +15,7 @@ const gaps: number[] = [];
 /** CPU time of each editor renderFrame call, same window as `gaps`. */
 const renders: number[] = [];
 let editor = false;
-let lastRec: { mime: string; seconds: number; frames: number; late: number } | undefined;
+let lastRec: { path: 'webcodecs' | 'mediarecorder'; mime: string; seconds: number; frames: number; late: number; encodeFps?: number } | undefined;
 let faceRuns = 0;
 let faceError = '';
 let started = false;
@@ -73,7 +73,7 @@ export function noteRender(ms: number) {
   if (renders.length > KEEP) renders.shift();
 }
 
-/** What the last video recording used: recorder type, clip length, frames drawn and how many came more than 50 ms after the last. */
+/** What the last video used: path (webcodecs or mediarecorder), type, clip length, frames drawn, late frames (real-time path) and encode speed (webcodecs). */
 export function noteRecording(r: NonNullable<typeof lastRec>) {
   if (isNative) lastRec = r;
 }
@@ -152,7 +152,8 @@ function videoDetail(): string {
   if (!t || !lastRec) return '  (no video recording yet)';
   const r = lastRec;
   const over = t.ms - r.seconds * 1000;
-  return `  recorder ${r.mime} · clip ${r.seconds.toFixed(1)} s · overhead beyond clip ${Math.round(over)} ms · late frames ${r.late} of ${r.frames} (gap >50 ms)`;
+  const how = r.path === 'webcodecs' ? `encoded at ${r.encodeFps?.toFixed(0)} fps (frame by frame, none late)` : `late frames ${r.late} of ${r.frames} (gap >50 ms)`;
+  return `  encoder ${r.path} ${r.mime} · clip ${r.seconds.toFixed(1)} s · overhead beyond clip ${Math.round(over)} ms · ${how}`;
 }
 
 /** The text the owner copies and pastes back. */

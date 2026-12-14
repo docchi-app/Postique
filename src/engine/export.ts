@@ -78,8 +78,8 @@ export async function exportImages(input: RenderInput, onProgress: (p: number) =
   return out;
 }
 
-/** Best format this browser can record. MP4 first: WhatsApp and Instagram do not take WebM. */
-export function videoFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
+/** Best format MediaRecorder can record. MP4 first: WhatsApp and Instagram do not take WebM. */
+function recorderFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
   if (typeof MediaRecorder === 'undefined') return null;
   const options: [string, 'mp4' | 'webm'][] = [
     ['video/mp4;codecs=avc1.640028', 'mp4'],
@@ -94,17 +94,152 @@ export function videoFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
   return null;
 }
 
+/** What the Save sheet will make: frame-by-frame encoding always gives MP4, whatever MediaRecorder offers. */
+export function videoFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
+  const rec = recorderFormat();
+  if (webCodecsOk && rec?.ext !== 'mp4') return { mime: `video/mp4;codecs=${H264}`, ext: 'mp4' };
+  return rec;
+}
+
+/* ---------- Frame-by-frame export: WebCodecs H.264 into an MP4, no real-time wait ---------- */
+
+const FPS = 30;
+const BITRATE = 12_000_000;
+const KEY_EVERY = 2 * FPS;
+/** Frames waiting in the encoder before the loop pauses. */
+const MAX_QUEUE = 4;
+const H264 = 'avc1.640028'; // High profile, level 4.0: 1080×1920 at 30 fps
+
+const encoderConfig = (): VideoEncoderConfig => ({
+  codec: H264,
+  width: OUT_W,
+  height: OUT_H,
+  bitrate: BITRATE,
+  framerate: FPS,
+  latencyMode: 'quality',
+  avc: { format: 'avc' },
+});
+
 /**
- * Records frames in real time. A hidden canvas is drawn every frame and captured as a video
- * stream. `draw(t)` paints the frame at `t` seconds; the take lasts `seconds` and takes as long.
+ * Chromium (browsers and the Android WebView) and Safari 26 or newer. Firefox stays on MediaRecorder: its H.264
+ * encoder has a bug (D-022). Everything else too, until it is tested.
  */
+function webCodecsBrowser() {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return false;
+  const ua = navigator.userAgent;
+  if (/Firefox\/|FxiOS\//.test(ua)) return false;
+  if (/Chrome\/|Chromium\//.test(ua)) return true;
+  const safari = /Version\/(\d+)[\d.]* .*Safari\//.exec(ua);
+  return !!safari && +safari[1] >= 26;
+}
+
+/** Whether this browser takes the WebCodecs path; settled soon after the page loads, so the Save sheet can name the file type. */
+let webCodecsOk = false;
+const webCodecsProbe: Promise<boolean> = (async () => {
+  try {
+    if (!webCodecsBrowser()) return false;
+    return (webCodecsOk = !!(await VideoEncoder.isConfigSupported(encoderConfig())).supported);
+  } catch {
+    return false;
+  }
+})();
+
+/**
+ * Draws and encodes every frame at an exact 30 fps timestamp, so the file is smooth however slowly the phone draws.
+ * `draw(t)` paints the frame at `t` seconds on `c`. Mediabunny (loaded only now) packs the encoded frames into the MP4.
+ */
+async function recordFrames(
+  c: HTMLCanvasElement,
+  seconds: number,
+  draw: (t: number) => void,
+  onProgress: (p: number) => void,
+): Promise<{ blob: Blob; ext: string; type: string }> {
+  const { Output, Mp4OutputFormat, BufferTarget, EncodedVideoPacketSource, EncodedPacket } = await import('mediabunny');
+  const total = Math.max(1, Math.round(seconds * FPS));
+  const target = new BufferTarget();
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+  const source = new EncodedVideoPacketSource('avc');
+  output.addVideoTrack(source, { frameRate: FPS });
+  await output.start();
+
+  let failure: unknown;
+  let encoded = 0;
+  let muxing = Promise.resolve();
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => {
+      muxing = muxing
+        .then(() => source.add(EncodedPacket.fromEncodedChunk(chunk), meta))
+        .then(() => onProgress(Math.min(1, ++encoded / total)))
+        .catch((e) => (failure ??= e));
+    },
+    error: (e) => (failure ??= e),
+  });
+  try {
+    encoder.configure(encoderConfig());
+    const start = performance.now();
+    for (let i = 0; i < total; i++) {
+      if (failure) throw failure;
+      // Wait while the encoder is behind, so frames do not pile up in memory.
+      while (encoder.encodeQueueSize > MAX_QUEUE) {
+        await new Promise<void>((r) => encoder.addEventListener('dequeue', () => r(), { once: true }));
+        if (failure) throw failure;
+      }
+      draw(i / FPS);
+      const frame = new VideoFrame(c, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+      try {
+        encoder.encode(frame, { keyFrame: i % KEY_EVERY === 0 });
+      } finally {
+        frame.close();
+      }
+      // Let the page paint the progress bar and the encoder hand back its output.
+      if (i % 4 === 3) await new Promise((r) => setTimeout(r, 0));
+    }
+    await encoder.flush();
+    await muxing;
+    if (failure) throw failure;
+    await output.finalize();
+    const ms = performance.now() - start;
+    noteRecording({ path: 'webcodecs', mime: `video/mp4;codecs=${H264}`, seconds, frames: total, late: 0, encodeFps: (total * 1000) / ms });
+    onProgress(1);
+    return { blob: new Blob([target.buffer!], { type: 'video/mp4' }), ext: 'mp4', type: 'video/mp4' };
+  } catch (e) {
+    await output.cancel().catch(() => {});
+    throw e;
+  } finally {
+    if (encoder.state !== 'closed') encoder.close();
+  }
+}
+
+/** Saves the video frame by frame where the browser can; otherwise, or if that fails part-way, records it in real time. */
 async function record(
   c: HTMLCanvasElement,
   seconds: number,
   draw: (t: number) => void,
   onProgress: (p: number) => void,
 ): Promise<{ blob: Blob; ext: string; type: string }> {
-  const fmt = videoFormat();
+  if (await webCodecsProbe) {
+    try {
+      return await recordFrames(c, seconds, draw, onProgress);
+    } catch (e) {
+      console.warn('WebCodecs export failed, recording in real time instead', e);
+      if (!recorderFormat()) throw e;
+      onProgress(0);
+    }
+  }
+  return recordRealtime(c, seconds, draw, onProgress);
+}
+
+/**
+ * Records frames in real time (the fallback path). A hidden canvas is drawn every frame and captured as a video
+ * stream. `draw(t)` paints the frame at `t` seconds; the take lasts `seconds` and takes as long.
+ */
+async function recordRealtime(
+  c: HTMLCanvasElement,
+  seconds: number,
+  draw: (t: number) => void,
+  onProgress: (p: number) => void,
+): Promise<{ blob: Blob; ext: string; type: string }> {
+  const fmt = recorderFormat();
   if (!fmt) throw new Error('This browser cannot record video. Try Chrome or Safari.');
   // Some browsers only capture canvases that are in the page.
   c.style.cssText = 'position:fixed;left:-9999px;top:0;width:10px;height:18px;opacity:0;pointer-events:none';
@@ -141,7 +276,7 @@ async function record(
   await done;
   stream.getTracks().forEach((tr) => tr.stop());
   c.remove();
-  noteRecording({ mime: fmt.mime, seconds, frames, late });
+  noteRecording({ path: 'mediarecorder', mime: fmt.mime, seconds, frames, late });
   const type = fmt.mime.split(';')[0];
   return { blob: new Blob(chunks, { type }), ext: fmt.ext, type };
 }
