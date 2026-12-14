@@ -27,7 +27,8 @@ adb exec-out screencap -p > "$OUT/home.png"
 
 # ---- Back button ----
 status=0
-screens() { adb logcat -d | grep -c "\[postique\] screen $1"; }
+# Only the app's console lines are read (a full logcat dump every second would slow the emulator down further).
+screens() { adb logcat -d -s Capacitor/Console:I | grep -c "\[postique\] screen $1"; }
 # Waits up to $3 s for more than $2 "screen $1" log lines.
 wait_screen() { for _ in $(seq 1 "$3"); do [ "$(screens "$1")" -gt "$2" ] && return 0; sleep 1; done; return 1; }
 # Presses back and waits up to $2 s for the app to log "screen $1".
@@ -54,19 +55,20 @@ else
   adb shell input tap $((W * 88 / 100)) $((H * 8 / 100))
   if wait_screen save "$saves" 4; then
     adb exec-out screencap -p > "$OUT/save-sheet.png"
-    if back_to editor 5 && focus_is_app; then echo "ok: back closed the Save sheet and stayed in the editor"
+    if back_to editor 20 && focus_is_app; then echo "ok: back closed the Save sheet and stayed in the editor"
     else echo "FAIL: back from the Save sheet did not return to the editor in the app"; status=1; fi
   else
     echo "WARN: could not open the Save sheet by tapping (screen geometry); sheet back is covered by qa/back.mjs"
   fi
   # Back from the editor: Home, app still in the foreground.
   # A template's how-to guide opens by itself the first time and closes first on back (it is a panel), so allow a second press.
-  if (back_to home 3 || back_to home 5) && focus_is_app && adb shell pidof "$PKG" >/dev/null; then echo "ok: back from the editor returned to Home, app in the foreground"
+  # The CI emulator is slow (a back press can take ten seconds to show), hence the long waits.
+  if (back_to home 12 || back_to home 20) && focus_is_app && adb shell pidof "$PKG" >/dev/null; then echo "ok: back from the editor returned to Home, app in the foreground"
   else echo "FAIL: back from the editor did not land on Home in the foreground app"; status=1; fi
   adb exec-out screencap -p > "$OUT/after-back.png"
   # Back on Home: the app goes to the background, still running.
   adb shell input keyevent KEYCODE_BACK
-  for _ in 1 2 3 4 5; do focus_is_app || break; sleep 1; done
+  for _ in $(seq 1 15); do focus_is_app || break; sleep 1; done
   if adb shell pidof "$PKG" >/dev/null && ! focus_is_app; then echo "ok: back on Home sent the app to the background"
   else echo "FAIL: back on Home did not minimize the app (still focused, or the process is gone)"; status=1; fi
   adb exec-out screencap -p > "$OUT/after-home-back.png"
