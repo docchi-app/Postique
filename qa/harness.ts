@@ -14,7 +14,7 @@ import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
 import { designSize, type Img, type Template } from '../src/engine/types';
-import { exportImages, exportVideo, videoFormat } from '../src/engine/export';
+import { exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, swipeSeconds, videoFormat } from '../src/engine/export';
 
 export const LONG_EN = 'Sunday chai with the whole gang at the beach cafe';
 export const LONG_HI = 'दोस्तों के साथ श्रद्धा और क्षमा वाली रविवार की चाय, समुद्र किनारे';
@@ -164,11 +164,23 @@ const qa = {
     const bmp = await createImageBitmap(out.blob);
     return { name: out.name, bytes: out.blob.size, w: bmp.width, h: bmp.height, type: out.type };
   },
-  /** The video the Save sheet would make (takes as long as the video). */
-  async exportVideo(a: Args & { keep?: boolean }) {
+  /** The video the Save sheet would make (a `swipe: true` carousel makes its swipe video). Reports the path used, time and peak JS heap. */
+  async exportVideo(a: Args & { keep?: boolean; swipe?: boolean }) {
+    await probeWebCodecs();
     const fmt = videoFormat();
     if (!fmt) return { error: 'no video format' };
-    const out = await exportVideo(inputOf(a), () => {});
+    const mem = () => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0;
+    let peak = mem();
+    const timer = setInterval(() => (peak = Math.max(peak, mem())), 100);
+    const t0 = performance.now();
+    const input = inputOf(a);
+    let out;
+    try {
+      out = await (a.swipe ? exportSwipeVideo : exportVideo)(input, () => {});
+    } finally {
+      clearInterval(timer);
+    }
+    const ms = performance.now() - t0;
     let b64: string | undefined;
     if (a.keep) {
       const bytes = new Uint8Array(await out.blob.arrayBuffer());
@@ -176,7 +188,7 @@ const qa = {
       for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       b64 = btoa(s);
     }
-    return { name: out.name, bytes: out.blob.size, type: out.type, fmt: fmt.mime, b64 };
+    return { name: out.name, bytes: out.blob.size, type: out.type, fmt: fmt.mime, encoder: out.encoder, seconds: a.swipe ? swipeSeconds(input) : input.template.duration, ms, peakHeapMB: peak / 1048576, b64 };
   },
   videoFormat() {
     return videoFormat();
