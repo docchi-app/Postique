@@ -13,7 +13,7 @@ export type Flags = {
   fps60: boolean;
 };
 
-export const FLAG_DEFAULTS: Flags = { filterBitmap: true, ladderPrefetch: true, maxDpr2: false, fps60: false };
+export const FLAG_DEFAULTS: Flags = { filterBitmap: true, ladderPrefetch: true, maxDpr2: true, fps60: false };
 const KEY = 'postique.flags';
 
 function load(): Flags {
