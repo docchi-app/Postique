@@ -9,13 +9,13 @@ App main: 51b9123 (P1a smooth preview + android-back + P1b live)
   Flags for P1/P2: Google Fonts loaded at runtime; toast English only; edge-to-edge off; default app icon; MediaRecorder in WebView untested on a real phone.
   Result 1 (owner flagship SM-S928B): editor 120 fps, image 1.8 s, video 4.7 s but 34/146 frames late while recording (see features/capacitor-app.md "P0 device results").
   Owner 15:18Z: saved video IS jerky; template preview also looks jerky on open/play (despite rAF 120); app overall not smooth. Smoothness is a must for P1; aesthetics high priority.
+- Owner phone test 17:18Z (build 51b9123, maxDpr2+fps60 ON): editor jank 0%, open first 2 s janky 3.3%, no stalls; video WebCodecs 38 fps encode, none late; template open "better now". Asks: back must not stop at the how-to guide (FIXED inline 51307e3); Home feed scroll not smooth → features/feed-scroll.md.
 - P1 Smooth: P1a, P1b and android-back all MERGED. Next: owner phone test of the combined APK (flags A/B, jank report) → decide maxDpr2/fps60 defaults → P1c feel (B-019).
   Owner asked (15:2xZ): cheap phone? cap preview DPR 2 / 60 fps if meter shows it helps? (both default via flags, decided from owner's A/B report). → go/no-go → P1 (WebCodecs) spec + Plan DA.
 
 ## Live children
-- none (all P1a/P1b/back sessions archived).
-  No live children. Check-in chain stopped.
-  Owner 16:2xZ asked for a ping when the combined APK is ready: sent once Android run on 51b9123 is green.
+- session_01DKV8rgueVvBGrqPQmhwoD2 builder feed scroll (features/feed-scroll.md, feat/feed-scroll): building. Check-in every 15 min.
+  Combined APK sent to owner 17:0xZ (run 49341192841).
 
 ## Waiting on owner
 - Delete merged branches: feat/cap-p0, feat/webcodecs-export , fix/android-back, feat/smooth-preview (all merged).
