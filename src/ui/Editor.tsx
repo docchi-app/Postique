@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
+import { useBack } from '../platform/back';
 import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
 import { placeholderImg } from '../engine/placeholder';
 import { PROFILE_SIZE } from '../engine/profile';
@@ -138,6 +139,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     localStorage.setItem(guideKey, '1');
     setGuideOpen(false);
   };
+  // Phone back closes the soft-photo note, the filter strength panel and the how-to guide before it leaves the editor.
+  useBack(note !== null && !!d.raw[note]?.info, () => setNote(null));
+  useBack(tab === 'filter' && strengthOpen, () => setStrengthOpen(false));
+  useBack(!!guide && guideOpen, closeGuide);
   const multiRef = useRef<HTMLInputElement>(null);
   const oneRef = useRef<HTMLInputElement>(null);
   useEffect(() => {

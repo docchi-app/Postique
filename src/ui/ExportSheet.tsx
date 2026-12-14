@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
+import { useBack } from '../platform/back';
 import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
 import { neutralImg, nearestFilled } from '../engine/neutral';
 import { placeholderImg } from '../engine/placeholder';
@@ -49,6 +50,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview }: Props) {
     if (state === 'making') return;
     setClosing(true);
   };
+  // Phone back closes the sheet (and does nothing while a file is being made).
+  useBack(true, close);
 
   /**
    * Rebuilds every photo the layout uses from its original file, one at a time to keep memory low. A spot with no

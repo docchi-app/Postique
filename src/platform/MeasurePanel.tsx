@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { isNative } from './index';
+import { useBack } from './back';
 import { markHomeReady, report } from './measure';
 
 /**
@@ -12,6 +13,7 @@ export function VersionLabel() {
 
 function Label() {
   const [open, setOpen] = useState(false);
+  useBack(open, () => setOpen(false));
   const taps = useRef<number[]>([]);
   useEffect(markHomeReady, []);
   return (

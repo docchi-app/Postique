@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "8.1.2",
     "@capacitor/core": "^8.7.1",
     "@capacitor/splash-screen": "^8.0.2",
     "react": "^19.0.0",

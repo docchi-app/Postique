@@ -68,7 +68,14 @@ export default defineConfig(({ mode }) => {
     // https://<user>.github.io/<repo>/ on GitHub Pages.
     base: './',
     plugins: [react(), native ? nativeApp() : serviceWorker()],
-    resolve: { alias: native ? [] : [{ find: '@capacitor/core', replacement: fileURLToPath(new URL('./src/platform/capacitor-web.ts', import.meta.url)) }] },
+    resolve: {
+      alias: native
+        ? []
+        : [
+            { find: '@capacitor/core', replacement: fileURLToPath(new URL('./src/platform/capacitor-web.ts', import.meta.url)) },
+            { find: '@capacitor/app', replacement: fileURLToPath(new URL('./src/platform/capacitor-app-web.ts', import.meta.url)) },
+          ],
+    },
     define: { __APP_BUILD__: JSON.stringify(`${pkg.version}+${sha}`), __NATIVE_BUILD__: native },
     build: { outDir: native ? 'dist-native' : 'dist' },
     server: { port: 5173 },
