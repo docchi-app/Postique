@@ -47,10 +47,7 @@ export function startSampling() {
 
 /** The editor counts only while it is the screen and no export is running. */
 export function setScreen(s: 'editor' | 'other') {
-  if (s === screen) return;
   screen = s;
-  // Each visit to the editor starts a fresh sample.
-  if (s === 'editor') gaps.length = 0;
 }
 
 /** Records the first time Home was on screen, as ms since the page started loading. */
