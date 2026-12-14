@@ -6,6 +6,7 @@ import { Editor, newDraft, type Draft } from './ui/Editor';
 import { ExportSheet } from './ui/ExportSheet';
 import { Home } from './ui/Home';
 import { haptic, transition } from './ui/motion';
+import { setScreen } from './platform/measure';
 
 export function App() {
   const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en'));
@@ -16,6 +17,9 @@ export function App() {
   const [, setFontsLoaded] = useState(false);
   const s = STRINGS[lang];
   const homeScroll = useRef(0);
+
+  // The measurement build counts editor frames only while the editor is showing and no export runs.
+  useEffect(() => setScreen(draft && !exporting ? 'editor' : 'other'), [draft, exporting]);
 
   // Coming back to Home lands where you left it.
   useLayoutEffect(() => {

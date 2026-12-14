@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import pkg from './package.json' with { type: 'json' };
 import react from '@vitejs/plugin-react';
 
 /**
@@ -31,10 +32,42 @@ function serviceWorker(): Plugin {
   };
 }
 
-export default defineConfig({
-  // Relative paths, so the built site works at any address, such as
-  // https://<user>.github.io/<repo>/ on GitHub Pages.
-  base: './',
-  plugins: [react(), serviceWorker()],
-  server: { port: 5173 },
+/**
+ * The Android/iOS app build (`vite build --mode native`, output in dist-native/). Everything the app needs is inside it:
+ *  - no service worker (the files are already on the phone);
+ *  - the face finder's wasm runtime copied from node_modules (the website fetches it from jsDelivr);
+ *  - no `viewport-fit=cover`, so the WebView sits below the status bar (edge to edge comes with the polish pass).
+ */
+function nativeApp(): Plugin {
+  let out = 'dist-native';
+  return {
+    name: 'postique-native',
+    apply: 'build',
+    configResolved(c) {
+      out = c.build.outDir;
+    },
+    transformIndexHtml: (html) => html.replace(', viewport-fit=cover', ''),
+    closeBundle() {
+      rmSync(join(out, 'sw.js'), { force: true });
+      const from = join('node_modules', '@mediapipe', 'tasks-vision', 'wasm');
+      const to = join(out, 'vendor', 'mediapipe', 'wasm');
+      mkdirSync(to, { recursive: true });
+      for (const f of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) copyFileSync(join(from, f), join(to, f));
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const native = mode === 'native';
+  // Package version plus the short commit (set by CI), shown in the app and in the measurement report.
+  const sha = (process.env.GITHUB_SHA ?? 'dev').slice(0, 7);
+  return {
+    // Relative paths, so the built site works at any address, such as
+    // https://<user>.github.io/<repo>/ on GitHub Pages.
+    base: './',
+    plugins: [react(), native ? nativeApp() : serviceWorker()],
+    define: { __APP_BUILD__: JSON.stringify(`${pkg.version}+${sha}`) },
+    build: { outDir: native ? 'dist-native' : 'dist' },
+    server: { port: 5173 },
+  };
 });

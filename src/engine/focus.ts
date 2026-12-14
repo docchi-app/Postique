@@ -1,4 +1,5 @@
 import { mainFaces } from './crop';
+import { isNative } from '../platform';
 import { notifyInfo } from './quality';
 import { resize } from './resize';
 import type { Face, Img, PhotoInfo } from './types';
@@ -40,7 +41,7 @@ function startWorker(): Worker | null {
   if (workerFailed) return null;
   if (worker) return worker;
   try {
-    const w = new Worker(new URL('vendor/mediapipe/face-worker.js', document.baseURI));
+    const w = new Worker(new URL('vendor/mediapipe/face-worker.js' + (isNative ? '?wasm=local' : ''), document.baseURI));
     w.onmessage = (e: MessageEvent<{ id: number; faces?: Face[]; error?: string }>) => {
       const done = waiting.get(e.data.id);
       waiting.delete(e.data.id);

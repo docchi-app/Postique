@@ -2,6 +2,8 @@ import { easeInOut, soft, cover, grain, rrect, watermark } from './draw';
 import { inputLayout, isLightInput, renderFrame, slideCount, STILL_TIME, type RenderInput } from './render';
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 import { f, SANS } from '../templates/fonts';
+import { isNative } from '../platform';
+import { toast } from '../platform/toast';
 
 /** Video size. Phones record 1080p reliably; Instagram and WhatsApp show 1080p. */
 export const OUT_W = 1080;
@@ -305,8 +307,18 @@ export async function exportSwipeVideo(input: RenderInput, onProgress: (p: numbe
 }
 
 
+/**
+ * In the app the browser's share and download do nothing (the WebView has neither), so say so instead of failing
+ * silently. Replaced by the native save and share in P2.
+ */
+function notYet(): 'cancelled' {
+  toast('Saving in the app comes in the next build');
+  return 'cancelled';
+}
+
 /** Opens the phone's share sheet when it can take files, otherwise downloads. */
 export async function shareOrDownload(outs: Exported[]): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  if (isNative) return notYet();
   const files = outs.map((o) => new File([o.blob], o.name, { type: o.type }));
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files })) {
@@ -323,6 +335,10 @@ export async function shareOrDownload(outs: Exported[]): Promise<'shared' | 'dow
 
 /** Browsers block many downloads at once, so they go one after another. */
 export async function downloadAll(outs: Exported[]) {
+  if (isNative) {
+    notYet();
+    return;
+  }
   for (const [i, o] of outs.entries()) {
     if (i) await new Promise((r) => setTimeout(r, 350));
     download(o);
