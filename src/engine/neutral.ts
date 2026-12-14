@@ -4,7 +4,8 @@ import type { Img } from './types';
  * An empty spot in a saved file. Sample photos never reach a file, so a spot the person has not filled gets a
  * quiet stand-in made from their own pictures: a heavily blurred copy of the nearest photo they added, darkened a
  * little, so it feels like part of the same set and nobody else's picture appears. On a light (paper) design a
- * dark patch would look like a hole, so it takes the template's accent colour instead, softened toward paper.
+ * dark patch would look like a hole, so the blur is washed toward paper instead. With no photo to copy from, the
+ * template's accent colour, softened toward paper, is used.
  */
 
 /** The nearest filled spot to `slot` (ties go to the earlier one), or -1 when none is filled. */
@@ -32,7 +33,7 @@ function mix(hex: string, into: [number, number, number], k: number): string {
 export function neutralImg(from: Img | null, light: boolean, accent: string): Img {
   const c = document.createElement('canvas');
   const g = c.getContext('2d')!;
-  if (!from || light) {
+  if (!from) {
     c.width = c.height = 4;
     // Paper with a wash of the accent: calm, and clearly a placeholder-free design choice rather than a hole.
     g.fillStyle = mix(accent, [239, 235, 227], 0.62);
@@ -51,7 +52,7 @@ export function neutralImg(from: Img | null, light: boolean, accent: string): Im
   t.drawImage(from.el, 0, 0, tiny.width, tiny.height);
   g.imageSmoothingQuality = 'high';
   g.drawImage(tiny, 0, 0, c.width, c.height);
-  g.fillStyle = 'rgba(0,0,0,0.32)';
+  g.fillStyle = light ? 'rgba(239,235,227,0.6)' : 'rgba(0,0,0,0.32)';
   g.fillRect(0, 0, c.width, c.height);
   tiny.width = 0;
   return { el: c, w: c.width, h: c.height };
