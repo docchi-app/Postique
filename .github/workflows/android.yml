@@ -43,6 +43,11 @@ jobs:
           cache: gradle
       - run: npm ci
       - run: npm run build:native
+      # The test hook (window.__pqTest) is opt-in (PQ_TEST=1, job apk-test): this APK, the one people install, must not contain it.
+      - name: The test hook is not in this build
+        run: |
+          if grep -rl 'pqTest' dist-native; then echo "FAIL: the test hook is in a build made without PQ_TEST"; exit 1; fi
+          echo "ok: no test hook without PQ_TEST=1"
       - run: npx cap sync android
       - name: Accept Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
@@ -55,6 +60,47 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      # AC4: what the merged manifest asks for. Storage write only up to Android 9; no media read permission of any kind.
+      - name: Check the permissions in the APK
+        run: |
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT2" dump permissions android/app/build/outputs/apk/debug/app-debug.apk | tee permissions.txt
+          if grep -E 'READ_MEDIA|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|ACCESS_MEDIA_LOCATION' permissions.txt; then echo "FAIL: a media read permission is declared"; exit 1; fi
+          grep -q "name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'" permissions.txt || { echo "FAIL: WRITE_EXTERNAL_STORAGE must be declared with maxSdkVersion 28"; exit 1; }
+          [ "$(grep -c "WRITE_EXTERNAL_STORAGE" permissions.txt)" = 1 ] || { echo "FAIL: WRITE_EXTERNAL_STORAGE declared more than once"; exit 1; }
+          echo "ok: only WRITE_EXTERNAL_STORAGE (maxSdk 28) and INTERNET"
+
+  # The same debug APK built with PQ_TEST=1: it has the CI-only test hook (window.__pqTest, src/platform/testHook.ts). Used only by the job `save`; never shared.
+  apk-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build:native
+        env:
+          PQ_TEST: '1'
+      - run: npx cap sync android
+      - name: Accept Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: postique-test-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 3
 
   # The frame-by-frame video export, checked with ffprobe: H.264 1080x1920, duration x 30 frames, constant 33.3 ms steps (qa/video.mjs).
   video:
@@ -84,6 +130,49 @@ jobs:
         with:
           name: video-export-check
           path: video-out
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The native save and share on an emulator (src/platform/nativeSave.ts + GallerySaverPlugin.java), driven by android/ci/save.sh:
+  # a 20 MB video and images into DCIM/Postique (MediaStore rows, sizes, sha256), the share sheet with 3 files, old cache batches removed.
+  # API 34: no storage permission at all. The Android 9 path (permission granted up front, save.sh takes the API as its third argument) is not run:
+  # the stock API 28 emulator image has WebView 69, which cannot run the app, and CI cannot update it.
+  save:
+    needs: apk-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: postique-test-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          # A 2 GB phone: the save of a 20 MB video must work within that.
+          ram-size: 2048M
+          script: bash android/ci/save.sh apk/app-debug.apk save-out ${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: save-check-api${{ matrix.api }}
+          path: save-out
           if-no-files-found: ignore
           retention-days: 7
 
