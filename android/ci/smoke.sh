@@ -33,18 +33,6 @@ screens() { adb logcat -d -s Capacitor/Console:I | grep -c "\[postique\] screen 
 wait_screen() { for _ in $(seq 1 "$3"); do [ "$(screens "$1")" -gt "$2" ] && return 0; sleep 1; done; return 1; }
 # Presses back and waits up to $2 s for the app to log "screen $1".
 back_to() { local n; n=$(screens "$1"); adb shell input keyevent KEYCODE_BACK; wait_screen "$1" "$n" "$2"; }
-# Prints "x y", the centre of the first UI node whose text, description or class is $1 (nothing if there is none).
-find_node() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 || return 0
-  python3 - "$OUT/ui.xml" "$1" <<'PY'
-import re, sys, xml.etree.ElementTree as ET
-for n in ET.parse(sys.argv[1]).iter('node'):
-    if sys.argv[2] in (n.get('text'), n.get('content-desc'), n.get('class')):
-        b = list(map(int, re.findall(r'\d+', n.get('bounds'))))
-        print((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
-        break
-PY
-}
 keyboard_up() { adb shell dumpsys input_method | grep -q 'mInputShown=true'; }
 focus_is_app() { adb shell "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'" | grep -q "$PKG"; }
 
@@ -74,9 +62,15 @@ else
     echo "WARN: could not open the Save sheet by tapping (screen geometry); sheet back is covered by qa/back.mjs"
   fi
   # On-screen keyboard: back must hide the keyboard only (Android's default), not leave the editor.
-  adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 35 / 100)) 300; sleep 1
-  pos=$(find_node Text); [ -n "$pos" ] && { adb shell input tap $pos; sleep 2; pos=$(find_node android.widget.EditText); }
-  [ -n "$pos" ] && { adb shell input tap $pos; sleep 3; }
+  # The WebView shows no page content to uiautomator, so the taps use positions worked out for the CI emulator's 320x640 screen with
+  # the first template ("Seamless dump", guide open): scroll to the bottom, drag back up 300 px, then the Text tab sits at (195,272)
+  # and, once it is open and the page is scrolled the same way, the first text field at (160,303). On any other screen size this is skipped.
+  scroll_to() { for _ in 1 2 3; do adb shell input swipe 160 560 160 80 200; done; adb shell input swipe 160 200 160 500 1500; sleep 1; }
+  if [ "$W" = 320 ] && [ "$H" = 640 ]; then
+    scroll_to; adb shell input tap 195 272; sleep 1
+    adb exec-out screencap -p > "$OUT/text-tab.png"
+    scroll_to; adb shell input tap 160 303; sleep 3
+  fi
   if keyboard_up; then
     adb exec-out screencap -p > "$OUT/keyboard.png"
     homes=$(screens home)
