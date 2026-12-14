@@ -1,5 +1,6 @@
 import { watermark } from './draw';
 import { resetCovers } from './luma';
+import { ladder } from './resize';
 import { setPlaceholderDpr } from './placeholder';
 import { drawStrip, type StripChrome } from './strip';
 import { clearMarks, drawMarks } from './marks';
@@ -64,7 +65,8 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   ctx.textAlign = 'left';
   ctx.globalAlpha = 1;
   const grid = input.grid ? (glide ?? resolveGrid(input.template, input.grid)) : undefined;
-  resetCovers(input.photos);
+  // A dry run that only learns which photo sizes are wanted (ladder.ts) must not wipe what the live frame noted for taps.
+  if (!ladder.rec) resetCovers(input.photos);
   // Empty-spot "+" circles size themselves in CSS pixels, so they need the canvas's pixel ratio.
   if (canvas.clientWidth) setPlaceholderDpr(canvas.width / canvas.clientWidth);
   const prevStyle = enterStyle(input.type, input.accent);

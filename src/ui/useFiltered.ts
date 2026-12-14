@@ -52,7 +52,7 @@ export function useFiltered(base: Img[], id: FilterId, strength: number, shown: 
     window.setTimeout(() => {
       old.imgs.forEach((im, k) => im !== old.base[k] && disposeBitmap(im));
       dropSources(old.base);
-    }, 700);
+    }, 400);
   }, [active]);
 
   useEffect(() => {
@@ -73,12 +73,12 @@ export function useFiltered(base: Img[], id: FilterId, strength: number, shown: 
           imgs.forEach((im, k) => im !== w.base[k] && disposeBitmap(im));
         } else {
           setDone(fresh);
-          // The frame that is drawing right now may still hold the old pictures; free them a moment later.
+          // The frame that is drawing right now may still hold the old pictures; free them a moment later (400 ms).
           if (old) {
             window.setTimeout(() => {
               old.imgs.forEach((im, k) => im !== old.base[k] && disposeBitmap(im));
               if (old.base !== w.base) dropSources(old.base.filter((b) => !w.base.includes(b)));
-            }, 700);
+            }, 400);
           }
         }
       } catch {
