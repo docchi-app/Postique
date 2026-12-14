@@ -49,6 +49,8 @@ export function newDraft(tpl: Template): Draft {
   };
 }
 
+let releaseTimer = 0;
+
 /** Which size to load each sample photo at: a dry run of the template tells which spots are big enough for the full picture. */
 export function sampleTiers(d: Draft): Tier[] {
   const ids = d.tpl.samples;
@@ -203,7 +205,14 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     if (sampling) tiers.forEach((t, i) => void loadSample(d.tpl.samples[i], t));
   }, [sampling, tiers, d.tpl]);
   // Full-size sample canvases go when the editor closes: Home only ever holds thumbnails.
-  useEffect(() => () => releaseSamples('full'), []);
+  // Released a moment later and cancelled if the editor mounts again at once (React's development double-mount would otherwise
+  // blank canvases the first render still holds).
+  useEffect(() => {
+    clearTimeout(releaseTimer);
+    return () => {
+      releaseTimer = window.setTimeout(() => releaseSamples('full'), 300);
+    };
+  }, []);
   // A photo that finished loading changes a canvas in place; copies made from it (filters) look again.
   const sampleVer = useSyncExternalStore(onSamples, sampleVersion);
   const seen = sampling ? sampleVer : 0;
