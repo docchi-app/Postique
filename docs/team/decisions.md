@@ -1,0 +1,16 @@
+# Decisions (one line each; newest last)
+D-001 2026-12-12 Template-only, no free editing.
+D-002 2026-12-12 India first; targets Reels, Shorts, WhatsApp Status, IG Stories (TikTok/CapCut banned in India).
+D-003 2026-12-12 Name "Postique"; static web app on GitHub Pages; push to main deploys.
+D-004 2026-12-12 Nothing uploaded; photos stay in the browser.
+D-005 2026-12-12 Keep original files; export re-reads originals; halving downscale to avoid aliasing.
+D-006 2026-12-12 English + Hindi from day one; every type style pairs a Devanagari face.
+D-007 2026-12-13 Text never on carousel seams; photos may cross them. (→ carousel)
+D-008 2026-12-13 Preview-only things (strip chrome, +, marks, overlays, samples) are never exported. (→ carousel, sample-photos)
+D-009 2026-12-13 MediaPipe face model only when needed and not on Data Saver/2g/3g. (→ smart-crop-quality)
+D-010 2026-12-14 Safe zones from organic Story guidance (13%), minimal nudges, no redesign. (→ safe-zones)
+D-011 2026-12-14 Real Unsplash-License sample photos; non-Indian settings OK. (→ sample-photos)
+D-012 2026-12-14 Team process: lead/Plan DA/builder/Review DA, tiers, check-ins, 250K rotation, KB in docs/team. (→ team-process)
+D-013 2026-12-14 Bugs tracked as GitHub issues on docchi-app/Postique; KB links issue numbers.
+D-014 2026-12-14 One builder at a time unless specs list non-overlapping files owned.
+D-015 2026-12-14 Go-live: T0/T1 lead merges then tells owner; T2 waits for owner OK on screenshots.

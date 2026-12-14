@@ -1,0 +1,20 @@
+# INDEX (grep here first; open only the file you need)
+| Topic / keywords | File | Status | Key code (app repo) | Updated |
+|---|---|---|---|---|
+| How we work, roles, tiers, rotation | START.md, process.md | live | – | 2026-12-14 |
+| Current state, live sessions, what's next | NOW.md | live | – | 2026-12-14 |
+| Code map, export sizes, pipeline, hot spots | architecture.md | live | src/engine/*, src/ui/* | 2026-12-14 |
+| UI colours, fonts, motion, touch targets | design-system.md | live | src/styles.css, ui/motion.ts | 2026-12-14 |
+| QA gate, definition of done, qa scripts | qa.md | live | qa/*.mjs | 2026-12-14 |
+| Spec template for builders | templates/spec.md | live | – | 2026-12-14 |
+| Decisions log | decisions.md | live | – | 2026-12-14 |
+| Ideas, parked items, DA leftovers | backlog.md | live | – | 2026-12-14 |
+| Cost per feature | costlog.md | live | – | 2026-12-14 |
+| MVP core: templates, filters, colours, export, share, Hindi, sharpness | features/mvp-core.md | live | templates/*, export.ts, photo.ts, i18n.ts | 2026-12-14 |
+| Grids, layouts, spacing, profile puzzle | features/grids-puzzles.md | live | layout.ts, profile.ts, puzzle*.ts | 2026-12-14 |
+| Type styles, text effects, Hindi text, contrast halo | features/text-styles.md | live | text.ts, typestyle.ts, luma.ts | 2026-12-14 |
+| Carousel strip, seamless, tap +, swipe video | features/carousel.md | live | strip.ts, placeholder.ts, shoreline/frames/gridrun/cutouts | 2026-12-14 |
+| Smart crop, faces, MediaPipe, soft-photo hint | features/smart-crop-quality.md | live | crop.ts, focus.ts, quality.ts | 2026-12-14 |
+| Safe zones, text clear of app UI | features/safe-zones.md | live | safezones.ts, textlog.ts, qa/safezones.mjs | 2026-12-14 |
+| Sample photos, credits, service worker, offline | features/sample-photos.md | live | samples*.ts, neutral.ts, scenes.ts, sw.js | 2026-12-14 |
+| Team process + KB setup, DA review of process | features/team-process.md | live | – | 2026-12-14 |
