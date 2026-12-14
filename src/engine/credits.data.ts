@@ -29,12 +29,12 @@ export const CREDITS: Record<string, { by: string; page: string }> = {
   "page": "https://unsplash.com/photos/dosa-with-masala-and-chutney-breakfast-5oF7d_hPJG4"
  },
  "biryani": {
-  "by": "Perspective Studio",
-  "page": "https://unsplash.com/photos/a-table-filled-with-lots-of-different-types-of-food-DUOpUlw4uLY"
+  "by": "ANOOF C",
+  "page": "https://unsplash.com/photos/delicious-rice-dish-served-in-a-clay-bowl-tPI0nbTSMJY"
  },
  "maggi-hills": {
-  "by": "Eugeniya Belova",
-  "page": "https://unsplash.com/photos/steamed-momos-and-dipping-sauce-served-on-a-white-plate-uY1ijms9wMI"
+  "by": "Kaushal Premlani",
+  "page": "https://unsplash.com/photos/a-yellow-bowl-filled-with-food-on-top-of-a-wooden-table-778v4yb3G8s"
  },
  "coffee-view": {
   "by": "Maheima Kapur",
@@ -85,8 +85,8 @@ export const CREDITS: Record<string, { by: string; page: string }> = {
   "page": "https://unsplash.com/photos/a-long-arched-corridor-with-light-and-shadows-_yj-jov2Z1s"
  },
  "dupatta-turned": {
-  "by": "George Pisarevsky",
-  "page": "https://unsplash.com/photos/l65nEDwiYI0"
+  "by": "Ravi Sharma",
+  "page": "https://unsplash.com/photos/woman-in-black-shirt-standing-near-brown-wooden-wall-during-daytime-3pa_x4vXqp4"
  },
  "silhouette-window": {
   "by": "sean Kong",
@@ -161,12 +161,12 @@ export const CREDITS: Record<string, { by: string; page: string }> = {
   "page": "https://unsplash.com/photos/four-person-hands-wrap-around-shoulders-while-looking-at-sunset-PGnqT0rXWLs"
  },
  "friends-dhaba": {
-  "by": "Nathan Dumlao",
-  "page": "https://unsplash.com/photos/three-person-holding-beverage-cups-6VhPY27jdps"
+  "by": "Harsh Kondekar",
+  "page": "https://unsplash.com/photos/a-couple-of-people-that-are-holding-a-cup-2QiB2kwIIAU"
  },
  "hands-linked": {
-  "by": "Womanizer Toys",
-  "page": "https://unsplash.com/photos/two-hands-with-linked-pinky-fingers-8oB43mw658c"
+  "by": "Sujan Shahi",
+  "page": "https://unsplash.com/photos/a-couple-of-people-that-are-holding-hands-xAPmCP0ItUQ"
  },
  "bangles-hands": {
   "by": "Rejaul Karim",
@@ -177,8 +177,8 @@ export const CREDITS: Record<string, { by: string; page: string }> = {
   "page": "https://unsplash.com/photos/persons-leg-resting-on-vehicle-window-Dt86cdOH-x4"
  },
  "vintage-then": {
-  "by": "Markus Spiske",
-  "page": "https://unsplash.com/photos/a-blurry-photo-of-a-person-walking-down-a-sidewalk-gJNZW3sA7cc"
+  "by": "Caitlin Venerussi",
+  "page": "https://unsplash.com/photos/two-women-standing-on-seashore-ch5QGWmDBFA"
  },
  "concert-crowd": {
   "by": "Joshua Hoehne",
@@ -189,7 +189,19 @@ export const CREDITS: Record<string, { by: string; page: string }> = {
   "page": "https://unsplash.com/photos/silver-vacuum-flask-on-brown-dried-grass-l4VPAybei94"
  },
  "bottle-outdoor": {
-  "by": "Bluewater Sweden",
-  "page": "https://unsplash.com/photos/person-holding-stainless-steel-vacuum-flask-MCRKtrpiI-k"
+  "by": "Brooks Rice",
+  "page": "https://unsplash.com/photos/0b_x7ptjrq8"
+ },
+ "friends-beach-backs": {
+  "by": "Fadjari Wibowo",
+  "page": "https://unsplash.com/photos/four-people-sit-on-a-beach-watching-the-ocean-waves-zOKeedI-yqo"
+ },
+ "friends-citylights": {
+  "by": "Mohammad mahdi kazemi",
+  "page": "https://unsplash.com/photos/five-people-sit-on-a-hilltop-overlooking-a-distant-city-AULkWeKzjWs"
+ },
+ "friends-roadtrip": {
+  "by": "Fabio Traina",
+  "page": "https://unsplash.com/photos/a-group-of-people-standing-on-top-of-a-car-pnYU-KbKfAE"
  }
 };

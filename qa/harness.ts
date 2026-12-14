@@ -6,7 +6,9 @@
 import { TEMPLATES } from '../src/templates';
 import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { fontsReady } from '../src/engine/fonts';
-import { clearSceneCache, scene } from '../src/engine/scenes';
+import { clearSceneCache } from '../src/engine/scenes';
+import { loadSamples, sampleImg } from '../src/engine/samples';
+import { SAMPLE_LIST } from '../src/engine/samples.data';
 import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
@@ -47,7 +49,8 @@ function photosFor(tpl: Template, useReal: boolean): Img[] {
     const name = tpl.samples[i % tpl.samples.length] as SceneName;
     const k = (seen[name] = (seen[name] ?? -1) + 1);
     const r = useReal ? real.get(name + ':' + (k % 4)) ?? real.get(name + ':0') : undefined;
-    out.push(r ?? scene(name));
+    // A sample is its drawn cartoon until qa.loadSamples() has fetched the photos.
+    out.push(r ?? sampleImg(name, 'full'));
   }
   return out;
 }
@@ -82,6 +85,10 @@ const qa = {
   /** Redraws the sample pictures (their lettering uses web fonts, so they must not be cached from before the fonts came in). */
   resetScenes() {
     clearSceneCache();
+  },
+  /** Loads every sample photo at the full tier; shots after this use the real photos instead of the cartoons. */
+  async loadSamples() {
+    await loadSamples(SAMPLE_LIST.map((d) => d.id), 'full');
   },
   async pack(id: PackId) {
     return ensurePack(id);

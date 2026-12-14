@@ -751,17 +751,17 @@
  },
  {
   "id": "friends-roadtrip",
-  "photoPath": "photo-1748645638263-04252cb3c637",
-  "page": "https://unsplash.com/photos/S4UBoegfP2U",
-  "photographer": "Jessica Christian",
-  "handle": "@lovesquish",
+  "photoPath": "photo-1720689526278-aafd1a9f28c8",
+  "page": "https://unsplash.com/photos/a-group-of-people-standing-on-top-of-a-car-pnYU-KbKfAE",
+  "photographer": "Fabio Traina",
+  "handle": "@fabiotraina",
   "license": "Unsplash License",
   "fetched": "2026-12-14",
   "fallback": "friends",
   "focus": {
-   "x": 0.5,
+   "x": 0.45,
    "y": 0.5
   },
-  "alt": "Four friends silhouetted on the roof of a white van parked on a road at golden sunset, seen through a car windscreen."
+  "alt": "Four friends in silhouette on and beside a small hatchback with its boot open, above a sea of clouds at sunset in the mountains."
  }
 ]
