@@ -255,21 +255,6 @@
   "alt": "Heaps of orange and yellow marigolds wrapped in red, pink and orange cloth bundles at a flower market in Jaipur."
  },
  {
-  "id": "city-walk-back",
-  "photoPath": "photo-1521401690595-7500198faf73",
-  "page": "https://unsplash.com/photos/abe5rosE-CQ",
-  "photographer": "Carlos Torres",
-  "handle": "@elcarito",
-  "license": "Unsplash License",
-  "fetched": "2026-12-14",
-  "fallback": "city",
-  "focus": {
-   "x": 0.45,
-   "y": 0.68
-  },
-  "alt": "A man seen from behind walks down a whitewashed village lane with a blue and orange house ahead under a grey sky."
- },
- {
   "id": "night-city-neon",
   "photoPath": "photo-1774986435782-a95f390f8d1e",
   "page": "https://unsplash.com/photos/car-driving-at-night-with-light-streaks-Xn1wT1vMJCQ",
@@ -729,8 +714,8 @@
   "fetched": "2026-12-14",
   "fallback": "product",
   "focus": {
-   "x": 0.78,
-   "y": 0.6
+   "x": 0.5,
+   "y": 0.55
   },
   "alt": "A hand with a ring holding a steel flask by its black loop in a sunlit autumn forest path, torso in dark trousers."
  }

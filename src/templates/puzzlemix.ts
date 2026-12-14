@@ -37,7 +37,7 @@ export const puzzleMixTpl: Template = {
   slots: 5,
   duration: 3,
   accents: ['#D7FF3D', '#FF6A3D', '#F5E6C8', '#2F45FF'],
-  samples: ['himachal-road', 'friends-sunset-backs', 'kulhad-chai', 'mithai', 'mumbai-seaface'],
+  samples: ['himachal-road', 'sunset-tall', 'kulhad-chai', 'mithai', 'mumbai-seaface'],
   fields: [
     { key: 'title', label: 'Text tile', labelHi: 'टेक्स्ट टाइल', value: 'new year' },
     { key: 'sub', label: 'Small line', labelHi: 'छोटी लाइन', value: 'same me ✿' },

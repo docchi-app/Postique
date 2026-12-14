@@ -68,10 +68,6 @@ export const CREDITS: Record<string, { by: string; page: string }> = {
   "by": "M Nitin Bhaskar",
   "page": "https://unsplash.com/photos/a-bunch-of-bags-filled-with-lots-of-flowers-BxzoLudpOtg"
  },
- "city-walk-back": {
-  "by": "Carlos Torres",
-  "page": "https://unsplash.com/photos/abe5rosE-CQ"
- },
  "night-city-neon": {
   "by": "Atul Pandey",
   "page": "https://unsplash.com/photos/car-driving-at-night-with-light-streaks-Xn1wT1vMJCQ"

@@ -42,7 +42,7 @@ export const mosaicTpl: Template = {
   slots: 7,
   duration: 4,
   accents: ['#121214', '#F4EFE6', '#FF4D2E', '#2F45FF'],
-  samples: ['goa-beach-wide', 'friends-sunset-backs', 'sand-feet', 'kulhad-chai', 'sunset-silhouette', 'palm-sky', 'thali'],
+  samples: ['goa-beach-wide', 'kerala-backwater', 'sand-feet', 'kulhad-chai', 'sunset-silhouette', 'palm-sky', 'thali'],
   fields: [
     { key: 'title', label: 'Big title', labelHi: 'बड़ा टाइटल', value: 'LONG WEEKEND' },
     { key: 'tag', label: 'Small line', labelHi: 'छोटी लाइन', value: 'goa · 4 days · 2026' },

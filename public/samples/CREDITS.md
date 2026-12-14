@@ -24,7 +24,6 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; nothing else is
 | `delhi-lane.36e66a` (thumb/, full/) | https://unsplash.com/photos/a-man-is-walking-down-a-narrow-alley-way-g8baCZ9_nGw | Touann Gatouillat Vergos (@touann) | Unsplash License | 2026-12-14 |
 | `autorickshaw.08b55f` (thumb/, full/) | https://unsplash.com/photos/Qtd0c_FanWg | Akshay Nanavati (@anphotos) | Unsplash License | 2026-12-14 |
 | `market-spice.cb7c95` (thumb/, full/) | https://unsplash.com/photos/a-bunch-of-bags-filled-with-lots-of-flowers-BxzoLudpOtg | M Nitin Bhaskar (@nitinbhaskar) | Unsplash License | 2026-12-14 |
-| `city-walk-back.fca1f5` (thumb/, full/) | https://unsplash.com/photos/abe5rosE-CQ | Carlos Torres (@elcarito) | Unsplash License | 2026-12-14 |
 | `night-city-neon.b12967` (thumb/, full/) | https://unsplash.com/photos/car-driving-at-night-with-light-streaks-Xn1wT1vMJCQ | Atul Pandey (@iatulp) | Unsplash License | 2026-12-14 |
 | `monsoon-rain.7db5cd` (thumb/, full/) | https://unsplash.com/photos/ch-gw66rdAg | Sehajpal Singh (@fujix_pal) | Unsplash License | 2026-12-14 |
 | `rajasthan-wall.613125` (thumb/, full/) | https://unsplash.com/photos/a-blue-door-with-a-window-Lw6Q0ip7-rM | Rahul Chakraborty (@hckmstrrahul) | Unsplash License | 2026-12-14 |

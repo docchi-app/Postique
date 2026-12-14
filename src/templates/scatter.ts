@@ -53,7 +53,7 @@ export const scatterTpl: Template = {
   slots: 5,
   duration: 5,
   accents: ['#E8DCC8', '#D9E6E3', '#F3DCDC', '#23232B'],
-  samples: ['friends-sunset-backs', 'hands-linked', 'sunset-silhouette', 'kulhad-chai', 'road-trip-feet'],
+  samples: ['bangles-hands', 'hands-linked', 'sunset-silhouette', 'kulhad-chai', 'road-trip-feet'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'our little archive' },
     { key: 'caption', label: 'Handwritten caption', labelHi: 'हाथ से लिखा कैप्शन', value: 'best days, always' },

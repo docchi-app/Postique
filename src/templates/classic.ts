@@ -26,7 +26,7 @@ export const classicTpl: Template = {
   slots: 9,
   duration: 4,
   accents: ['#141416', '#F3EEE4', '#FF5A36', '#1F3A5F'],
-  samples: ['friends-sunset-backs', 'coffee-view', 'goa-beach-wide', 'thali', 'mumbai-seaface', 'spiti-valley', 'city-walk-back', 'autorickshaw', 'sunset-silhouette'],
+  samples: ['friends-sunset-backs', 'coffee-view', 'goa-beach-wide', 'thali', 'mumbai-seaface', 'spiti-valley', 'delhi-lane', 'autorickshaw', 'sunset-silhouette'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'THE WEEKEND' },
     { key: 'handle', label: 'Name or handle', labelHi: 'नाम या हैंडल', value: '@riya · 12.12.26' },

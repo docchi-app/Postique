@@ -30,12 +30,11 @@ template is a finished design.
   to cross the seams on purpose: one photo runs over several slides and smaller prints straddle the joins. A layout
   can set its own slide count (`pages` on a layout), so Shoreline changes from 3 to 5 slides in the Layout tab.
   Text never sits on a seam; photos may.
-- **Tap + to add a photo.** Until you add a photo, sample pictures show so the template looks finished. After the
+- **Tap + to add a photo.** Until you add a photo, sample photos show so the template looks finished. After the
   first photo, empty spots turn into grey boxes with a **+**. Tap a **+** to add a photo in that exact spot, or tap
   any photo on the preview to replace it (stories, carousels, grids and puzzles all work this way; in the whole
   strip a tap on a photo zooms in, a tap on a **+** adds). The header counts "2 of 5 photos". The grey boxes are
-  drawn by `cover()` only while the editor asks for them, so a saved file never has one: empty spots save as the
-  sample pictures, and the Save sheet says "2 spots are still empty" with an **Add photos** link.
+  drawn by `cover()` only while the editor asks for them, so a saved file never has one: empty spots are saved as a soft blur of your nearest photo (never a sample), and the Save sheet says "2 spots are still empty" with an **Add photos** link.
 - **Swipe video.** The Save sheet for a carousel has two tick boxes, both on by default: **Slides** (2160×2700 JPGs)
   and **Swipe video** (1080×1920, MP4 where the browser can record it, file `postique-<name>-swipe.mp4`). The video
   shows the carousel at 4:5 inside a plain feed-post mock (a generic handle line, slide dots, no app branding) on
@@ -126,6 +125,41 @@ effect and animation in design units, so they scale to every export size.
 - **Whole strip** now shrinks to a low box once the strip has settled, so a phone keeps its screen space; it grows
   back before the strip moves, so nothing resizes during the glide.
 
+## Sample photos
+
+Until a person adds their own photos, every slot shows a **sample photo** so a template looks finished. These are
+real photographs, not drawings. They are for the preview only.
+
+- **Never saved.** A sample never reaches a saved file. With no photo of your own, **Next** still opens the Save sheet but it
+  says "Add your photos first" (पहले अपनी फ़ोटो जोड़ें) with an **Add photos** button, and makes nothing. With some photos
+  and some empty spots, each empty spot is filled in the file with a heavily blurred, slightly darker copy of the nearest photo
+  you added (on light, paper designs, with a soft wash of the accent colour instead). The note "N spots are still empty"
+  stays. This holds for story images and videos, carousel slides and the swipe video, and puzzle tiles.
+- **Visible as samples.** A small **Sample photos** chip sits on top of the preview while samples show. After the first photo you add,
+  empty spots turn into the grey **+** boxes as before.
+- **Licence.** Every photo is from Unsplash under the standard [Unsplash License](https://unsplash.com/license). No
+  Unsplash+ (premium) image is used. `public/samples/CREDITS.md` lists every file with its source URL, photographer,
+  licence and the date it was fetched; the app has a **Photo credits** link in the Home footer. No clear faces of real people (backs, hands, feet,
+  silhouettes, turned-away or tiny figures only) and no visible brand logos.
+- **Budget (metered phones).** WebP, with a JPEG only if a browser cannot decode the WebP. Two sizes: **thumb** (long side about 480 px,
+  aim 13 to 20 KB) for Home cards, and **full** (long side up to 1440 px, aim 110 KB) for the editor preview. All the thumbs
+  together are about 570 KB. Home loads thumbs only for cards near the screen (IntersectionObserver). The editor loads at most
+  300 KB of full images for a template: the big slots get the full image, small slots (a 9-photo grid) use the thumb. Photos are
+  shared between templates where the meaning fits, so a cached thumb is reused.
+- **No blank slots, no layout shift.** A sample draws its cartoon scene at once (the old drawings in `src/engine/scenes.ts`,
+  one per photo as `fallback`), in the photo's own shape, then crossfades to the photo in about 250 ms. Offline, or while loading, the cartoon stays.
+- **Repeat visits.** A small service worker (`public/sw.js`, filled in by `vite.config.ts` at build time) caches the app files and the thumbs:
+  HTML is network first (a deploy shows at once), built files and sample thumbs are cache first, and each deploy
+  gets a new cache name so the old one is deleted. It works under the GitHub Pages path `/Postique/` because it only uses paths relative to where it lives.
+- **Crop and text.** Each photo has a hand-set `focus` point, so crops need no face finder, and an 8x8 brightness grid, so automatic text
+  colour is right from the first frame. Samples are never face-analysed and never get the soft-photo warning (only photos you pick do).
+
+### Adding or changing a sample photo
+
+See `scripts/samples.md`. In short: add an entry to `scripts/samples.json` (Unsplash page, photographer, licence, focus point, fallback scene),
+run `python3 scripts/samples.py` (Python 3 with Pillow, and curl), and use the new id in a template's `samples` array, one id per slot in slot order.
+The script writes `public/samples/{thumb,full}`, `public/samples/CREDITS.md`, and the registry `src/engine/samples.data.ts`.
+
 ## Run it
 
 You need Node.js 20 or newer (https://nodejs.org).
@@ -164,7 +198,7 @@ Open it on a phone connected to the same Wi-Fi.
   step-by-step guide in the editor. The guide opens the first time you use a
   template; tap "How to use" to see it again.
 - Categories: Trending, Carousels, Flashy, Friends, Travel, Birthday, For shops, Recap.
-- Sample pictures until you add your own, so every template looks finished.
+- Sample photos until you add your own, so every template looks finished (never saved in a file).
 - Photos: choose all at once, tap one to replace it, ⇄ to change the order.
 - Filters: 8 looks. Tap the chosen one again to set its strength. Press and hold
   the preview to see the photo without the filter.
@@ -187,7 +221,7 @@ Open it on a phone connected to the same Wi-Fi.
   photos, so phones don't run out of memory).
 - Photos are shrunk in halving steps with high-quality smoothing, so fine
   detail and text don't turn jagged.
-- Sample pictures are redrawn at full export size, and JPGs are saved at 97%.
+- JPGs are saved at 97%.
 - Film grain is subtle, so pictures look clean rather than hazy.
 - A photo that is too small for its spot (a WhatsApp copy, say) gets an amber hint instead of a surprise.
 
@@ -262,7 +296,9 @@ and the other apps directly.
 | `src/engine/probe.ts`, `softphotos.ts` | A dry run of a template that learns how much each photo is enlarged in its spot. |
 | `src/engine/marks.ts` | The amber dots on the preview. Never saved. |
 | `src/engine/safezones.ts`, `textlog.ts` | Safe-zone bands per app, and the text check. Preview only. |
-| `src/engine/scenes.ts` | The sample pictures, drawn in code. |
+| `src/engine/scenes.ts` | Cartoon scenes drawn in code: the fallback while a sample photo loads, and offline. |
+| `src/engine/samples.ts`, `samples.data.ts`, `neutral.ts` | Sample photos: registry, tiered lazy loader with cartoon fallback and crossfade; the blurred stand-in for empty spots in saved files. |
+| `public/sw.js` | Service worker: app files and sample thumbs cached, HTML network first. |
 | `src/engine/export.ts` | Image and video export, the carousel swipe video, sharing and download. |
 | `src/ui/` | Home, Editor and the Save sheet. `motion.ts` holds the transition helpers. |
 | `src/i18n.ts` | English and Hindi text. |
