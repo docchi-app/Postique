@@ -3,7 +3,7 @@ Lead: session_01DKV8riwaQ8F1ftsY3r66w8 (lead #1, since 2026-12-12) · Context �
 App main: b378169 (live, Pages green)
 
 ## Active
-- capacitor-app (T2): owner answered (Android first, no Play yet, Sentry yes, domain later). P0 builder session_01DKV8rg32ExJWnUrdegBGQ9 on feat/cap-p0 (14:27Z). Next: Review DA → send APK + checklist to owner → read his report → go/no-go → P1 spec.
+- capacitor-app (T2): owner answered (Android first, no Play yet, Sentry yes, domain later). P0 builder session_01DKV8rg32ExJWnUrdegBGQ9 on feat/cap-p0 (14:27Z). Next: Review DA → send APK + checklist to owner → read the owner's report → go/no-go → P1 spec.
 - sample-swaps (B-003, T1): Plan DA done (archived). Builder session_01DKV8rigVnUfA49nmYXxZpb on fix/sample-swaps (started 13:57Z). Next: review meaning table → Review DA → merge → tell owner with before/after sheets.
 
 ## Live children
