@@ -140,8 +140,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     setGuideOpen(false);
   };
   // Phone back closes the soft-photo note, the filter strength panel and the how-to guide before it leaves the editor.
-  useBack(note !== null && !!d.raw[note]?.info, () => setNote(null));
-  useBack(tab === 'filter' && strengthOpen, () => setStrengthOpen(false));
+  const noteShown = note !== null && !!d.raw[note]?.info;
+  const strengthShown = tab === 'filter' && strengthOpen;
+  useBack(noteShown, () => setNote(null));
+  useBack(strengthShown, () => setStrengthOpen(false));
   useBack(!!guide && guideOpen, closeGuide);
   const multiRef = useRef<HTMLInputElement>(null);
   const oneRef = useRef<HTMLInputElement>(null);
@@ -702,7 +704,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
             )}
 
             {tab === 'filter' &&
-              (strengthOpen ? (
+              (strengthShown ? (
                 <div className="strength">
                   <div className="strength-row">
                     <span>

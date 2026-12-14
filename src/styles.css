@@ -814,6 +814,9 @@ html[lang='hi'] .crop-seg .seg button {
   font-size: 17px;
   margin: 0 0 8px;
 }
+.note .secondary {
+  margin-top: 10px;
+}
 .note p {
   margin: 0 0 18px;
   color: var(--muted);

@@ -1,17 +1,14 @@
 /**
- * Stands in for `@capacitor/app` in the website build (see vite.config.ts). The website has no hardware back button, so nothing
- * here runs for a visitor; it only keeps the listener and counts `minimizeApp` calls on `window.__capApp`, so qa/back.mjs can press "back".
+ * Stands in for `@capacitor/app` in the website build (see vite.config.ts), which has no hardware back button.
+ * It only keeps the back listener and counts `minimizeApp` calls on `window.__capApp`, so qa/back.mjs can press "back".
  */
-type Hook = { listeners: Record<string, () => void>; minimized: number };
-const hook = (): Hook => {
-  const w = window as unknown as { __capApp?: Hook };
-  return (w.__capApp ??= { listeners: {}, minimized: 0 });
-};
+type Hook = { backButton?: () => void; minimized: number };
+const hook = () => ((window as unknown as { __capApp?: Hook }).__capApp ??= { minimized: 0 });
 
 export const App = {
   addListener: async (event: string, fn: () => void) => {
-    hook().listeners[event] = fn;
-    return { remove: async () => void delete hook().listeners[event] };
+    if (event === 'backButton') hook().backButton = fn;
+    return { remove: async () => void delete hook().backButton };
   },
   minimizeApp: async () => void hook().minimized++,
 };

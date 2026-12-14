@@ -4,14 +4,15 @@ import type { Template } from './engine/types';
 import { STRINGS, type Lang } from './i18n';
 import { Editor, newDraft, type Draft } from './ui/Editor';
 import { ExportSheet } from './ui/ExportSheet';
+import { DiscardDialog } from './ui/DiscardDialog';
 import { Home } from './ui/Home';
 import { haptic, transition } from './ui/motion';
 import { setScreen } from './platform/measure';
 import { closeTopOverlay, listenNativeBack } from './platform/back';
 import { isNative } from './platform';
 
-/** React's dev double-run of effects must not step back twice. */
-const staleStep = { done: false };
+// A refresh inside the editor reloads on Home but keeps the editor's history entry: step off it now, or Home would need two backs.
+if (history.state?.editor) history.back();
 
 export function App() {
   const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en'));
@@ -51,58 +52,65 @@ export function App() {
   }, []);
 
   // The app and the logs know which screen is up (the emulator smoke test, android/ci/smoke.sh, reads this line).
+  const screen = !draft ? 'home' : exporting ? 'save' : 'editor';
   useEffect(() => {
-    if (isNative) console.log('[postique] screen ' + (!draft ? 'home' : exporting ? 'save' : 'editor'));
-  }, [draft, exporting]);
+    if (isNative) console.log('[postique] screen ' + screen);
+  }, [screen]);
 
   // Back goes one level at a time: an open sheet or panel closes first, then the editor returns to Home (see platform/back.ts).
-  const editorId = useRef<string | null>(null);
-  editorId.current = draft ? draft.tpl.id : null;
-  // The arrow in the editor's header leaves the editor outright, even with a panel open; the phone's back closes the panel first.
-  const arrow = useRef(false);
-  const leaveEditor = () => {
-    if (!editorId.current) return false;
-    // The editor's history entry goes with it; the popstate below does the actual leaving.
+  // Leaving an edited editor asks first. "Edited" = the draft is no longer the one from when the template opened or was last saved.
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const savedDraft = useRef<Draft | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const showHome = () =>
+    transition(() => {
+      setConfirm(false);
+      setExporting(false);
+      setDraft(null);
+    });
+  // Leaves outright, taking the editor's history entry with it (the popstate that follows finds no editor and is ignored).
+  const leave = () => {
+    draftRef.current = null;
     history.back();
+    showHome();
+  };
+  // The editor's own back arrow and the phone's back button, once nothing else is open on top.
+  const requestLeave = () => {
+    if (!draftRef.current) return false;
+    if (draftRef.current !== savedDraft.current) setConfirm(true);
+    else leave();
     return true;
   };
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
-      if (!editorId.current) {
-        // Forward onto an editor entry from earlier, or a refresh inside the editor: step off it again.
+      const d = draftRef.current;
+      if (!d) {
+        // Forward onto an editor entry from earlier: step off it again.
         if (e.state?.editor) history.back();
         return;
       }
-      if (arrow.current) arrow.current = false;
-      else if (closeTopOverlay()) {
-        // The browser already stepped back off the editor's entry: put it back, so the editor is still one back away.
-        history.pushState({ editor: editorId.current }, '');
-        return;
-      }
-      transition(() => {
-        setExporting(false);
-        setDraft(null);
-      });
+      const keep = closeTopOverlay() || (d !== savedDraft.current && (setConfirm(true), true));
+      // The browser already stepped back off the editor's entry: put it back, so the editor is still one back away.
+      if (keep) history.pushState({ editor: d.tpl.id }, '');
+      else showHome();
     };
     window.addEventListener('popstate', onPop);
-    // A refresh inside the editor reloads on Home but keeps the editor's history entry: step off it now, or Home would need two backs.
-    if (history.state?.editor && !staleStep.done) {
-      staleStep.done = true;
-      history.back();
-    }
-    const stopNative = listenNativeBack(() => leaveEditor());
+    const stopNative = listenNativeBack(requestLeave);
     return () => {
       window.removeEventListener('popstate', onPop);
       stopNative();
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (t: Template) => {
     haptic();
     homeScroll.current = window.scrollY;
     history.pushState({ editor: t.id }, '');
+    const fresh = newDraft(t);
+    savedDraft.current = fresh;
     transition(() => {
-      setDraft(newDraft(t));
+      setDraft(fresh);
       window.scrollTo(0, 0);
     });
   };
@@ -117,21 +125,20 @@ export function App() {
         s={s}
         lang={lang}
         reviewKey={reviewKey}
-        onBack={() => {
-          arrow.current = true;
-          history.back();
-        }}
+        onBack={requestLeave}
         onExport={() => {
           haptic();
           setExporting(true);
         }}
       />
+      {confirm && <DiscardDialog s={s} onKeep={() => setConfirm(false)} onDiscard={leave} />}
       {exporting && (
         <ExportSheet
           d={draft}
           s={s}
           setWatermark={(v) => setDraft((d) => (d ? { ...d, watermark: v } : d))}
           onClose={() => setExporting(false)}
+          onSaved={() => (savedDraft.current = draftRef.current)}
           onReview={() => {
             setExporting(false);
             setReviewKey((k) => k + 1);
