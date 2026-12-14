@@ -1,5 +1,5 @@
 # Smooth preview (P1a of capacitor-app)
-Status: building · Tier: T2 · Branch: feat/smooth-preview
+Status: live (merged 51b9123), owner phone test pending · Tier: T2 · Branch: feat/smooth-preview
 Report to: session_01DKV8rg8Y8HYnRCZycSHkqx   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -66,3 +66,10 @@ Moved to P1b: M4 WebCodecs. Moved to P1c: M5 feel slice, filter slider debounce,
 ## Review DA findings + resolution
 ## Decisions
 D-021 (P1 order: smooth preview, then video, then feel).
+
+## Built (merged 51b9123)
+- Filter worker → ImageBitmaps (+1/2, 1/4 copies seeded into the ladder); crash/timeout → sync fallback; worker refcounted and terminated when no editor is open.
+- Ladder prefetch; live renderFrame never resizes. Jank meter (p50/p95/p99, janky %, stalls, LoAF). Flags: filterBitmap and ladderPrefetch ON; maxDpr2 and fps60 OFF.
+- Open choreography: history entry pushed before a ≤450 ms preload; back cancels the open.
+- qa/smooth (4× CPU, software raster), main → branch, p50/max: filter-drag 800/1150 → 100/150, filter-pick max 1067 → 100, open max 833 → 633. Open LoAF >50 ms is still unmet on software raster; needs the phone A/B.
+- Pixels unchanged: qa/same 72/72 + 114/114, qa/filter 0 diff, qa/exports 5/5. Entry chunk +4.2 kB gz.

@@ -1,6 +1,6 @@
 # NOW (live handover; rewrite on every state change)
 Lead: session_01DKV8rg8Y8HYnRCZycSHkqx (lead #2, since 2026-12-14 ~15:00Z; lead #1 was session_01DKV8riwaQ8F1ftsY3r66w8)
-App main: 1bcfd67 (android-back merged; P1b live)
+App main: 51b9123 (P1a smooth preview + android-back + P1b live)
 
 ## Active
 - capacitor-app (T2) P0: MERGED to main e83d093 (web unchanged; bundle 477.65 kB). APK sent to owner 2026-12-14 from run https://github.com/docchi-app/Postique/actions/runs/49314976195 (artifact postique-debug-apk, 14-day retention; main also builds one per push).
@@ -9,17 +9,16 @@ App main: 1bcfd67 (android-back merged; P1b live)
   Flags for P1/P2: Google Fonts loaded at runtime; toast English only; edge-to-edge off; default app icon; MediaRecorder in WebView untested on a real phone.
   Result 1 (owner flagship SM-S928B): editor 120 fps, image 1.8 s, video 4.7 s but 34/146 frames late while recording (see features/capacitor-app.md "P0 device results").
   Owner 15:18Z: saved video IS jerky; template preview also looks jerky on open/play (despite rAF 120); app overall not smooth. Smoothness is a must for P1; aesthetics high priority.
-- P1 Smooth: Plan DA done (archived). P1a features/smooth-preview.md + P1b features/webcodecs-export.md building in parallel (D-021, D-022). P1c feel = B-019, after P1a.
+- P1 Smooth: P1a, P1b and android-back all MERGED. Next: owner phone test of the combined APK (flags A/B, jank report) → decide maxDpr2/fps60 defaults → P1c feel (B-019).
   Owner asked (15:2xZ): cheap phone? cap preview DPR 2 / 60 fps if meter shows it helps? (both default via flags, decided from owner's A/B report). → go/no-go → P1 (WebCodecs) spec + Plan DA.
 
 ## Live children
-- session_01DKV8ripJqdPrjE3WC2etFk builder P1a smooth preview, branch feat/smooth-preview: DONE @934eca3 (CI green 49327374716); open stall 660→363 ms, filter drag 830→133 ms/frame (4× CPU headless); Review DA done (archived): no render bugs; fix round 1 DONE @7fc3847 CI 49334924058 (worker crash/timeout fallback; worker returns 1/2+1/4 copies seeded into ladder, filter drag p50 100 max 167 ms; worker refcount+terminate); waiting for back fix on main for N1. Merge ORDER: android-back first, then smooth-preview merges main in and resolves App.tsx open() (cancel flag after await)
-- android-back MERGED 1bcfd67 (builder + DA archived).
-  Lead check-in trigger every 15 min (send_later chain).
-  Owner 16:2xZ: ping owner when the combined APK is ready (after both merges); archive each child as soon as its work is merged/done.
+- none (all P1a/P1b/back sessions archived).
+  No live children. Check-in chain stopped.
+  Owner 16:2xZ asked for a ping when the combined APK is ready: sent once Android run on 51b9123 is green.
 
 ## Waiting on owner
-- Delete merged branches: feat/cap-p0, feat/webcodecs-export (+ fix/android-back, feat/smooth-preview after merge).
+- Delete merged branches: feat/cap-p0, feat/webcodecs-export , fix/android-back, feat/smooth-preview (all merged).
 - Delete merged branches on GitHub (B-001; sessions get 403).
 - Sentry project + DSN (for P2 crash reporting). Domain purchase (not blocking).
 - Device test of P0 APK on cheapest Android phone.
