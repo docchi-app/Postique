@@ -59,6 +59,14 @@ export const ladderSide = (need: number) => Math.ceil(Math.pow(STEP, Math.ceil(M
 /** Sizes asked for during a live frame that were not ready: the idle worker (ladder.ts) makes them. */
 export const wanted = new Map<Img, Set<number>>();
 let onWanted: (() => void) | null = null;
+/** Queues the copy of `img` at `side` for the idle worker. Returns true if it was not queued yet. */
+export function want(img: Img, side: number) {
+  let set = wanted.get(img);
+  if (!set) wanted.set(img, (set = new Set()));
+  if (set.has(side)) return false;
+  set.add(side);
+  return true;
+}
 export const setWantedListener = (fn: (() => void) | null) => (onWanted = fn);
 
 /** The copy of `img` at ladder size `side`, made now if it does not exist yet. */
@@ -100,12 +108,7 @@ export function fitted(img: Img, need: number): Img {
   const m = sized.get(img.el as unknown as object);
   const hit = m?.get(side);
   if (hit) return hit;
-  let set = wanted.get(img);
-  if (!set) wanted.set(img, (set = new Set()));
-  if (!set.has(side)) {
-    set.add(side);
-    onWanted?.();
-  }
+  if (want(img, side)) onWanted?.();
   // The nearest bigger copy that is ready (never a smaller one, which would look soft), else the picture itself.
   let best: Img | undefined;
   let bs = Infinity;

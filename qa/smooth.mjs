@@ -111,7 +111,7 @@ function frameStats(times, t0, t1) {
 }
 
 /** Main-thread tasks from a Chromium trace, with the biggest events inside each long one. */
-function traceTasks(trace, wallStart, wallEnd) {
+function traceTasks(trace) {
   const ev = trace.traceEvents || trace;
   const mainTids = new Set();
   for (const e of ev) if (e.ph === 'M' && e.name === 'thread_name' && e.args?.name === 'CrRendererMain') mainTids.add(e.pid + ':' + e.tid);
@@ -132,8 +132,6 @@ function traceTasks(trace, wallStart, wallEnd) {
         .map((e) => `${e.name}${e.args?.data?.functionName ? '(' + e.args.data.functionName + ')' : ''}${e.args?.data?.url ? '@' + String(e.args.data.url).split('/').pop() + ':' + e.args.data.lineNumber : ''} ${(e.dur / 1000).toFixed(0)}ms`);
       return { ms: Math.round(t.dur / 1000), at: Math.round((t.ts - t0) / 1000), cause: kids };
     });
-  void wallStart;
-  void wallEnd;
   return {
     over16: inWin.length,
     over50: tasks.filter((t) => t.dur / 1000 >= 50).length,
@@ -266,7 +264,7 @@ async function scenarioSwipe(browser, base) {
 const flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? flat(v, p + k + '.') : [[p + k, v]]));
 function median(runs) {
   // Per metric median over runs; lists (worst tasks, LoAF top) come from the run with the largest max frame.
-  const worst = runs.reduce((a, b) => (JSON.stringify(b).length > 0 && (b.max ?? b.maxTask ?? 0) > (a.max ?? a.maxTask ?? 0) ? b : a));
+  const worst = runs.reduce((a, b) => ((b.max ?? b.maxTask ?? 0) > (a.max ?? a.maxTask ?? 0) ? b : a));
   const out = structuredClone(worst);
   for (const [k, v] of flat(runs[0])) {
     if (typeof v !== 'number') continue;

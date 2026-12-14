@@ -54,11 +54,16 @@ let releaseTimer = 0;
 export const keepSamples = () => clearTimeout(releaseTimer);
 
 /** Which size to load each sample photo at: a dry run of the template tells which spots are big enough for the full picture. */
+const tiersOf = new WeakMap<Draft, Tier[]>();
 export function sampleTiers(d: Draft): Tier[] {
+  const hit = tiersOf.get(d);
+  if (hit) return hit;
   const ids = d.tpl.samples;
   const thumbs = sampleImgs(ids, 'thumb');
   const p = probeSlots({ template: d.tpl, photos: thumbs, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type });
-  return planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
+  const out = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
+  tiersOf.set(d, out);
+  return out;
 }
 
 /** A draft saved before type styles existed has no `type`; this fills it in. */

@@ -1,4 +1,4 @@
-import { ensure, ladder, ladderSide, ready, setWantedListener, wanted } from './resize';
+import { ensure, ladder, ladderSide, ready, setWantedListener, want, wanted } from './resize';
 import { renderFrame, STILL_TIME, type RenderInput } from './render';
 import { designSize, isCarousel, SLIDE_H, SLIDE_W, pagesOf, type Img } from './types';
 import { layoutOf } from './layout';
@@ -20,26 +20,19 @@ let draining = false;
 function drain() {
   draining = false;
   // One copy per turn: a copy is the only piece of work that can be long.
-  for (const [img, sides] of wanted) {
-    for (const side of sides) {
-      sides.delete(side);
-      if (sides.size === 0) wanted.delete(img);
-      if (ready(img, side) || closed(img)) {
-        schedule();
-        return;
-      }
-      try {
-        ensure(img, side);
-      } catch {
-        // The picture was released while it waited.
-      }
-      schedule();
-      return;
-    }
-    wanted.delete(img);
+  const first = wanted.entries().next().value;
+  if (!first) return;
+  const [img, sides] = first;
+  const side = sides.values().next().value as number;
+  sides.delete(side);
+  if (sides.size === 0) wanted.delete(img);
+  try {
+    if (!ready(img, side)) ensure(img, side);
+  } catch {
+    // The picture was released while it waited.
   }
+  schedule();
 }
-const closed = (img: Img) => img.el instanceof ImageBitmap && img.el.width === 0;
 function schedule() {
   if (draining || wanted.size === 0) return;
   draining = true;
@@ -52,6 +45,7 @@ export function startLadder() {
 }
 
 let planId = 0;
+let dry: HTMLCanvasElement | null = null;
 const DRY = 160;
 
 /**
@@ -63,7 +57,7 @@ export async function planLadder(input: RenderInput, liveW: number) {
   const t = input.template;
   const layout = layoutOf(t, input.grid?.layout);
   const carousel = isCarousel(t);
-  const cv = document.createElement('canvas');
+  const cv = (dry ??= document.createElement('canvas'));
   const pages = carousel ? pagesOf(t, layout) : 1;
   const frame = { ...input, watermark: false, strip: undefined, guides: false, marks: undefined };
   // Each step is one drawing: a moment of the animation, or one slide of a carousel.
@@ -94,13 +88,11 @@ export async function planLadder(input: RenderInput, liveW: number) {
   const k = liveW / cv.width;
   for (const [img, need] of seen) {
     const long = Math.max(img.w, img.h);
-    const want = need * k;
-    if (!(want > 0) || long <= want * 1.5) continue;
-    const side = ladderSide(want);
+    const px = need * k;
+    if (!(px > 0) || long <= px * 1.5) continue;
+    const side = ladderSide(px);
     if (side * 1.5 >= long || ready(img, side)) continue;
-    let set = wanted.get(img);
-    if (!set) wanted.set(img, (set = new Set()));
-    set.add(side);
+    want(img, side);
   }
   schedule();
 }

@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { jankEnabled } from './jank';
+import { jankEnabled, loadReport } from './jank';
 import { markHomeReady } from './measure';
 
-const loadReport = () => import('./measureReport').then((m) => m.report);
 const Panel = lazy(() => import('./MeasureSheet'));
 
 /**
@@ -19,7 +18,7 @@ function Label() {
   useEffect(markHomeReady, []);
   // The website's ?perf build lets a script read the report.
   useEffect(() => {
-    void loadReport().then((report) => ((window as unknown as { __postiqueReport?: () => Promise<string> }).__postiqueReport = report));
+    (window as unknown as { __postiqueReport?: () => Promise<string> }).__postiqueReport = () => loadReport().then((report) => report());
   }, []);
   return (
     <>

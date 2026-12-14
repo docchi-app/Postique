@@ -6,6 +6,11 @@ import { flags } from '../platform/flags';
 
 type Done = { base: Img[]; id: FilterId; imgs: Img[] };
 
+/** Frees the filtered pictures of a finished round (the ones that are not just the unfiltered photo). */
+const freeImgs = (d: Done) => d.imgs.forEach((im, k) => im !== d.base[k] && disposeBitmap(im));
+/** The frame that is drawing right now may still hold the pictures of a replaced round; they are freed a moment later. */
+const FREE_AFTER_MS = 400;
+
 /**
  * The photos with the chosen filter on, for the live preview.
  *
@@ -37,7 +42,7 @@ export function useFiltered(base: Img[], id: FilterId, strength: number, shown: 
     r.alive = true;
     return () => {
       r.alive = false;
-      if (r.done) r.done.imgs.forEach((im, k) => im !== r.done!.base[k] && disposeBitmap(im));
+      if (r.done) freeImgs(r.done);
       dropSources(r.done?.base ?? []);
     };
   }, []);
@@ -50,9 +55,9 @@ export function useFiltered(base: Img[], id: FilterId, strength: number, shown: 
     r.want = null;
     setDone(null);
     window.setTimeout(() => {
-      old.imgs.forEach((im, k) => im !== old.base[k] && disposeBitmap(im));
+      freeImgs(old);
       dropSources(old.base);
-    }, 400);
+    }, FREE_AFTER_MS);
   }, [active]);
 
   useEffect(() => {
@@ -70,15 +75,14 @@ export function useFiltered(base: Img[], id: FilterId, strength: number, shown: 
         const old = r.done;
         const fresh: Done = { base: w.base, id: w.id, imgs };
         if (!r.alive || !r.active) {
-          imgs.forEach((im, k) => im !== w.base[k] && disposeBitmap(im));
+          freeImgs(fresh);
         } else {
           setDone(fresh);
-          // The frame that is drawing right now may still hold the old pictures; free them a moment later (400 ms).
           if (old) {
             window.setTimeout(() => {
-              old.imgs.forEach((im, k) => im !== old.base[k] && disposeBitmap(im));
+              freeImgs(old);
               if (old.base !== w.base) dropSources(old.base.filter((b) => !w.base.includes(b)));
-            }, 400);
+            }, FREE_AFTER_MS);
           }
         }
       } catch {

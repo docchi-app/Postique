@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flags, setFlag, type Flags } from './flags';
-import { setStrip, stripWanted } from './jank';
+import { loadReport, setStrip, stripWanted } from './jank';
 
-const loadReport = () => import('./measureReport').then((m) => m.report);
 
 const SWITCHES: { k: keyof Flags; label: string }[] = [
   { k: 'filterBitmap', label: 'Filters in a worker (filterBitmap)' },

@@ -80,7 +80,7 @@ export async function filterBitmap(img: Img, id: FilterId, strength: number): Pr
     jobs.set(job, { ok, fail });
     w.postMessage({ t: 'run', job, id: sid, m });
   });
-  return { el: bmp, w: bmp.width, h: bmp.height, src: img.src, sample: img.sample, info: img.info, bias: img.bias };
+  return { ...img, el: bmp, w: bmp.width, h: bmp.height };
 }
 
 /** The worker no longer needs these source photos (they were replaced). */

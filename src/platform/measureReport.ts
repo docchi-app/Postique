@@ -13,15 +13,13 @@ const mb = (n: number) => (n / 1048576).toFixed(0) + ' MB';
 const sorted = (a: number[]) => [...a].sort((x, y) => x - y);
 const at = (a: number[], q: number) => a[Math.min(a.length - 1, Math.floor(a.length * q))];
 
-const q = (s: number[], p: number) => s[Math.min(s.length - 1, Math.floor(s.length * p))] ?? 0;
-
 function block(label: string, fr: Frame[], lf: Loaf[], refresh: number): string[] {
   if (fr.length < 5) return [`${label}: no frames yet`];
   const s = fr.map((f) => f.dt).sort((a, b) => a - b);
   const limit = 1.5 * refresh;
   const janky = (100 * s.filter((d) => d > limit).length) / s.length;
   const out = [
-    `${label}: ${fr.length} frames · p50 ${q(s, 0.5).toFixed(1)} · p95 ${q(s, 0.95).toFixed(1)} · p99 ${q(s, 0.99).toFixed(1)} · max ${s[s.length - 1].toFixed(1)} ms`,
+    `${label}: ${fr.length} frames · p50 ${at(s, 0.5).toFixed(1)} · p95 ${at(s, 0.95).toFixed(1)} · p99 ${at(s, 0.99).toFixed(1)} · max ${s[s.length - 1].toFixed(1)} ms`,
     `  janky ${janky.toFixed(1)}% (gap > ${limit.toFixed(1)} ms) · stalls > 50 ms: ${s.filter((d) => d > 50).length}`,
   ];
   if (loafSupported()) {
