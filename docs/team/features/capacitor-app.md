@@ -1,5 +1,5 @@
 # Native apps via Capacitor (iOS + Android)
-Status: planned (Plan DA) · Tier: T2 · Owner OK to start: 2026-12-14
+Status: spec draft (DA done; waiting owner decisions) · Tier: T2 · Owner OK to start: 2026-12-14
 
 ## Goal
 Ship Postique as real iOS and Android apps by wrapping the existing web app (Vite/React/Canvas) with Capacitor,
@@ -23,3 +23,45 @@ React Native + Skia (future-stack.md) stays the long-term option.
 Is a WebView canvas editor fast enough on low-end Android? Frame pipe canvas→native encoder (speed, memory)?
 Apple guideline 4.2 / 4.3 (minimum functionality, wrapper apps). Secrets/signing keys in a PUBLIC repo CI.
 Phasing (Android first?), what's v1 vs later, store listing/privacy labels, offline bundle size, update path (web code changes need store releases? live updates?).
+
+## DA outcome (2026-12-14, Plan DA session archived): GO with a much smaller v1
+Facts checked: Capacitor 8.x current (8.5, Jul 2026; needs Node 22+, Xcode 26, SPM plugins; CocoaPods trunk read-only). Android WebView has NO
+navigator.share and `<a download>` of blobs does nothing → today's shareOrDownload()/downloadAll() (export.ts ~309-340) fail silently in-app.
+WebCodecs VideoEncoder in Android WebView yes; WKWebView unverified. IG Stories sharing needs a Facebook App ID. macOS runners free for public repos.
+Canvas→native encoder pipe is a dead end (8 MB/frame over the bridge).
+MUST taken:
+- M1 `platform/` adapter (web | native): native save to gallery (Android MediaStore, iOS PHPhotoLibrary add-only) + multi-file share via Filesystem file URIs.
+- M2 Video via WebCodecs VideoEncoder + JS MP4 muxer (e.g. Mediabunny) inside the WebView, MediaRecorder fallback; only the final MP4 crosses the bridge, in chunks. Ships to web too. No native encoder in v1.
+- M3 Low-end Android perf/memory spike FIRST (~₹8–10k phone, Android 11–12): editor fps, export time, peak memory → go/no-go. Cap editor copy 1280 px when deviceMemory ≤4. Recover from render-process-gone with state restored.
+- M4 Signing/secrets: base64 secrets in a protected `release` environment (owner = required reviewer), Play App Signing, never pull_request_target, .gitignore *.jks *.keystore *.p8 *.mobileprovision google-services.json. SW not registered when native and stripped from native build. No runtime CDN fetches (bundle BlazeFace tflite+wasm).
+- M5 Android emulator smoke test in CI (reactivecircus/android-emulator-runner) + ≤10-tap owner checklist per release; store compliance pack (privacy policy page, Data safety, photo picker only (no READ_MEDIA_*), target API at submission).
+SHOULD: haptics, status bar/splash/icon, Android back (sheet→editor→home→exit), keyboard, safe areas, web-giveaway checklist (research/native-ux.md);
+trimmed offline bundle (thumbs + ~12 full samples ≤3 MB, rest lazy); IG Stories direct share on Android; Hindi store listing; Firebase Test Lab low-end runs.
+LATER (backlog B-010..): iOS (phase 2), native encoders, ML Kit/Vision, live updates (Capgo; needs nativeApiVersion gate), deep links (needs a domain), notifications, RevenueCat/IAP, Reels direct share, iOS custom album, crash reporting (owner decision).
+Over-promises removed: "60 fps", "iOS swipe-back", "respect system text size" → replaced by measurable ACs below.
+
+## Phases
+P0 spike (~2 days): Cap 8 Android shell running the current app; measure on 1 low-end + 1 mid phone (owner device and/or Firebase Test Lab). Go/no-go.
+P1 WebCodecs export (web + app; testable by qa/exports.mjs).
+P2 Android v1: M1, M4, M5 + SHOULD → internal track → closed test (personal Play accounts: 12+ testers × 14 days; start early) → production.
+P3 iOS: macOS runner build, TestFlight, XCUITest smoke, PrivacyInfo.xcprivacy, NSPhotoLibraryAddUsageDescription, App Review (4.2 risk: native picker/save/share/haptics/offline).
+P4 IG Stories share, ML Kit, live updates, per data.
+
+## Acceptance criteria (v1 Android)
+AC1 Cold start → Home interactive ≤2.5 s on reference low-end phone; airplane mode: all 40 templates open and export.
+AC2 Editor preview ≥30 fps median low-end, ≥55 mid.
+AC3 8 s story video export ≤12 s low-end, ≤6 s mid; H.264 MP4 1080×1920 30 fps; plays in Gallery; posts to WhatsApp Status and IG Story.
+AC4 10 consecutive 6-photo exports on low-end: no crash / blank WebView.
+AC5 Save → gallery (Pictures/Postique); Share → system sheet with all N carousel files.
+AC6 No network after install except optional lazy samples (proxy log); no READ_MEDIA_* or full-library permission requested.
+AC7 Hardware back: sheet → editor → home → exit; never a white screen.
+AC8 Web app on Pages unchanged: full QA suite passes; sw.js still works on web.
+AC9 Release build signed in CI from protected environment; `git grep` finds no keys; fork PRs build unsigned.
+AC10 AAB download <25 MB.
+
+## Owner decisions (asked 2026-12-14)
+Q1 Android first, iOS after Android is live? (rec: yes)
+Q2 Play account: personal (12 testers × 14 days) or organization (D-U-N-S)? (rec: create now, fastest; recruit 12 testers now)
+Q3 Buy a domain (~₹800/yr) for privacy policy, deep links? (rec: yes, not blocking; policy can live on Pages)
+Q4 Crash reporting (Sentry free, crash-only, no PII) in v1? (rec: yes)
+Also: Apple Developer account (needed for P3) and owner as device tester / reference low-end phone model.

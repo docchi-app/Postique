@@ -8,3 +8,9 @@ B-006 Split app README: user guide vs dev map (move dev notes into architecture.
 B-007 Spread goa-beach-wide (11), sunset-silhouette (10), kulhad-chai (10) using a per-template meaning table. From sample-swaps DA. T1
 B-008 samples.py: warn on id used in >N templates; fail on unused or duplicate-in-template ids. T0
 B-009 samples.json: store licenceChecked date + photographerType for audit. T0
+B-010 iOS app (capacitor-app P3). T2
+B-011 Native encoders (Media3/AVAssetWriter) only if WebCodecs export misses AC3. T2
+B-012 ML Kit/Vision face detection in-app. T1
+B-013 Live updates (Capgo/Capawesome) with nativeApiVersion gate. T2
+B-014 Deep links + own domain. T1
+B-015 RevenueCat/IAP, notifications, Reels direct share, iOS custom album. T2
