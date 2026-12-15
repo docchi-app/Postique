@@ -6,13 +6,12 @@ import { toast } from '../platform/toast';
 import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
 import { neutralImg, nearestFilled } from '../engine/neutral';
 import { placeholderImg } from '../engine/placeholder';
-import { isLightInput } from '../engine/render';
+import { inputPages, isLightInput } from '../engine/render';
 import { softVerdicts } from '../engine/softphotos';
 import { ensurePack } from '../engine/typestyle';
 import type { Img } from '../engine/types';
 import { isCarousel, isPuzzle } from '../engine/types';
 import { layoutOf } from '../engine/layout';
-import { pagesOf } from '../engine/types';
 import type { Strings } from '../i18n';
 import { picker, visibleSlots, type Draft } from './Editor';
 import { haptic, useEased } from './motion';
@@ -47,8 +46,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const swipe = isCarousel(d.tpl);
   // Carousels and puzzles save several images. A carousel can also make a swipe video.
   const carousel = swipe || puzzle;
-  const layout = layoutOf(d.tpl, d.grid?.layout);
-  const pages = pagesOf(d.tpl, layout);
+  const pages = inputPages({ template: d.tpl, grid: d.grid, seq: d.seq });
   const tiles = (d.tpl.puzzle?.cols ?? 3) * (layoutOf(d.tpl, d.grid?.layout)?.rows ?? 3);
   // Whether frame-by-frame encoding works is only known after the browser answers; the file type shown follows it.
   const [probed, setProbed] = useState(false);
@@ -102,7 +100,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       photos[k] = out;
       report(++done / used);
     }
-    const light = isLightInput({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type });
+    const light = isLightInput({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq });
     for (let k = 0; k < used; k++) if (!photos[k]) photos[k] = neutralImg(photos[nearestFilled(k, filled)] ?? null, light, d.accent);
     return photos;
   }
@@ -157,7 +155,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       const used = visibleSlots(d);
       // The chosen type style's fonts must be in before anything is drawn for the file.
       await ensurePack(d.type.pack);
-      const base = { template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type };
+      const base = { template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq };
       let res: Exported[] = [];
       // Time from preparing the photos to the finished files, for the measurement panel (only the app shows it).
       let t0 = performance.now();
@@ -214,7 +212,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const softCount = useMemo(
     () =>
       softVerdicts(
-        { template: d.tpl, photos: d.raw.map((r, i) => r ?? blank(i)), text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type },
+        { template: d.tpl, photos: d.raw.map((r, i) => r ?? blank(i)), text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq },
         d.raw,
       ).filter((v, i) => v.soft && i < visibleSlots(d)).length,
     [d],
@@ -282,7 +280,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                         onClick={() => (makeSlides ? setWantVideo(!wantVideo) : setWantVideo(true))}
                       >
                         <span className="kind-title">▶ {s.swipeVideoOut}</span>
-                        <span className="kind-sub">{s.swipeVideoSub(Math.round(swipeSeconds({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid })), fmt.ext)}</span>
+                        <span className="kind-sub">{s.swipeVideoSub(Math.round(swipeSeconds({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid, seq: d.seq })), fmt.ext)}</span>
                         <span className="tick-box" aria-hidden />
                       </button>
                     )}

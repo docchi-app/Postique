@@ -1,6 +1,6 @@
 import { covered, ensure, ladder, ladderSide, ready, setWantedListener, want, wanted } from './resize';
-import { renderFrame, STILL_TIME, type RenderInput } from './render';
-import { designSize, isCarousel, SLIDE_H, SLIDE_W, pagesOf, type Img } from './types';
+import { inputPages, renderFrame, STILL_TIME, type RenderInput } from './render';
+import { designSize, isCarousel, SLIDE_H, SLIDE_W, type Img } from './types';
 import { layoutOf } from './layout';
 
 /*
@@ -58,7 +58,7 @@ export async function planLadder(input: RenderInput, liveW: number) {
   const layout = layoutOf(t, input.grid?.layout);
   const carousel = isCarousel(t);
   const cv = (dry ??= document.createElement('canvas'));
-  const pages = carousel ? pagesOf(t, layout) : 1;
+  const pages = carousel ? inputPages(input) : 1;
   const frame = { ...input, watermark: false, strip: undefined, guides: false, marks: undefined };
   // Each step is one drawing: a moment of the animation, or one slide of a carousel.
   const steps: { t: number; view?: { x: number; w: number } }[] = [];

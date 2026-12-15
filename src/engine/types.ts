@@ -92,6 +92,78 @@ export type DrawArgs = {
   accent: string;
   /** Templates with layouts: the chosen layout and where its cells are, already worked out. */
   grid?: ResolvedGrid;
+  /** Variable-slide carousels: the body slides, in order. Missing means the template's default count. */
+  seq?: SeqSlide[];
+};
+
+/** One body slide of a variable carousel: a stable id (text keys are `${id}.${key}`) and the variant it was made with. Never derived from position. */
+export type SeqSlide = { id: string; v: number };
+
+/** What a slide's draw() gets: the slide's own photos and words, and where it sits in the post. */
+export type SlideArgs = Omit<DrawArgs, 'photos' | 'text' | 'seq'> & {
+  /** This slide's photos, in the order the slide declares them. */
+  photos: Img[];
+  /** This slide's words. A body slide's keys are its own (`note`, not `b1.note`). */
+  text: Record<string, string>;
+  /** Left edge of this slide in the strip, in design units (i × 360). Slides draw in strip coordinates, so a mark that crosses a seam still lines up. */
+  x: number;
+  /** Position in the post, 0-based, and the number of slides. */
+  i: number;
+  n: number;
+  /** Body slides only: position among the bodies, 0-based. -1 for the cover and the end. */
+  k: number;
+  /** How many body slides there are. */
+  bodies: number;
+  /** The number of photos shown in the whole post (see `SeqSpec.photoCount`). */
+  photoTotal: number;
+  /** Photos shown on the slides before this one (for numbered prints). */
+  num0: number;
+  /** All words of the post, for a slide that needs a word from another slide (the cover's handle). Body keys are namespaced. */
+  all: Record<string, string>;
+};
+
+export type Slide = {
+  /** Head and end slides: indices into the template's shared photo slots (`SeqSpec.fixed`). */
+  fixed?: number[];
+  /** Body slides: how many photo slots of their own. */
+  slots?: number;
+  /** Words. A body slide's keys are local; the editor namespaces them per instance. */
+  fields: Field[];
+  /** Sample photos for a body slide's own slots (until the person adds a photo). Taken from the template's pool when missing. */
+  samples?: SampleId[];
+  /** Photos this slide prints for the post's photo count and print numbers (defaults to its photo count). */
+  prints?: number;
+  draw: (a: SlideArgs) => void;
+};
+
+/** A variable-slide carousel: 1 cover + N bodies + 1 end. Counts are of BODY slides; the post is at most 10 slides. */
+export type SeqSpec = {
+  head: Slide[];
+  /** Body variants. A new slide takes the next variant in turn (A, B, A, B…) and keeps it. */
+  body: Slide[];
+  tail: Slide[];
+  min: number;
+  max: number;
+  def: number;
+  /** Photo slots shared by the head and end slides (a creator's avatar). */
+  fixed: number;
+  /** Sample photos for those, then the pool body slides take theirs from, in order. */
+  fixedSamples: SampleId[];
+  samplePool: SampleId[];
+  /** Name of one body slide, for the buttons and the Text tab: ["tip", "टिप"]. Plural for counts. */
+  unit: { en: [string, string]; hi: [string, string] };
+  /** Home badge, from the data: "3–10 slides". */
+  badge: { en: string; hi: string };
+  /** Fields whose default words carry a count, as templates with `{n}` (body slides) and `{photos}` (prints). Per word set. */
+  counted?: Record<string, { en: string; hinglish: string; hindi: string }>;
+  /** Words for a new body slide, one entry per slide number (en, Hinglish, hi). Keys are the body's local field keys. At least `max` entries. */
+  bank: { en: Record<string, string>[]; hinglish: Record<string, string>[]; hindi: Record<string, string>[] };
+  /** Strip-wide painting before the slides (a ground that runs across the seams), over `w` × `h` design units. */
+  before?: (ctx: CanvasRenderingContext2D, w: number, h: number, accent: string) => void;
+  /** Strip-wide painting after every slide (grain), over `w` × `h` design units. */
+  after?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
+  /** Example copy for the cover and end slides (the body slides' words come from `bank`). The English set is the fields' own values. */
+  copy: { hinglish: Record<string, string>; hindi: Record<string, string> };
 };
 
 /**
@@ -130,6 +202,11 @@ export type Template = {
   samples: SampleId[];
   /** Puzzle only: number of tile columns. The rows come from the chosen layout. */
   puzzle?: { cols: number };
+  /**
+   * Carousel only: the slides can be added and removed (cover + N bodies + end). Made by `defineSeq` (seq.ts), which also fills
+   * `pages`, `slots`, `samples` and `fields` with the values for the default count, so Home, thumbnails and the QA tools work unchanged.
+   */
+  seq?: SeqSpec;
   /** Ways to arrange the photos. The first is the default. `slots` is the most photos any of them uses. */
   layouts?: Layout[];
   /** Which style toggles this template honours. Missing means all three. */
@@ -169,15 +246,18 @@ export function isPuzzle(t: Template) {
 }
 
 /** The whole drawing area in design units. A puzzle is as tall as the layout's rows. */
-export function designSize(t: Template, layout?: Layout) {
+export function designSize(t: Template, layout?: Layout, n?: number) {
   if (isPuzzle(t)) {
     const l = layout ?? t.layouts?.[0];
     return { w: TILE_W * (t.puzzle?.cols ?? 3), h: TILE_H * (l?.rows ?? 3) };
   }
-  return isCarousel(t) ? { w: SLIDE_W * pagesOf(t, layout), h: SLIDE_H } : { w: SLIDE_W, h: STORY_H };
+  return isCarousel(t) ? { w: SLIDE_W * pagesOf(t, layout, n), h: SLIDE_H } : { w: SLIDE_W, h: STORY_H };
 }
 
-/** How many slides a carousel has: the layout's own count when it sets one, else the template's. */
-export function pagesOf(t: Template, layout?: Layout) {
-  return layout?.pages ?? t.pages ?? 3;
+/**
+ * How many slides a carousel has: the layout's own count when it sets one, else the template's. `n` is the number of slides
+ * the person's draft has (variable-slide carousels only; the template's own count is the default one).
+ */
+export function pagesOf(t: Template, layout?: Layout, n?: number) {
+  return n ?? layout?.pages ?? t.pages ?? 3;
 }

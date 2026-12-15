@@ -1,5 +1,5 @@
 import { easeInOut, soft, cover, grain, watermark } from './draw';
-import { inputLayout, isLightInput, renderFrame, slideCount, STILL_TIME, type RenderInput } from './render';
+import { inputLayout, inputPages, isLightInput, renderFrame, STILL_TIME, type RenderInput } from './render';
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 import { isNative } from '../platform';
 import { noteRecording } from '../platform/measure';
@@ -63,17 +63,25 @@ export async function exportImages(input: RenderInput, onProgress: (p: number) =
     onProgress(1);
     return [{ blob, name: `${base}.jpg`, type: 'image/jpeg' }];
   }
-  const pages = slideCount(input.template, input.grid?.layout);
+  const pages = inputPages(input);
   const out: Exported[] = [];
-  for (let i = 0; i < pages; i++) {
-    const c = document.createElement('canvas');
-    c.width = 1080 * IMG_SCALE;
-    c.height = 1350 * IMG_SCALE;
-    renderFrame(c, input, STILL_TIME, { x: i * SLIDE_W, w: SLIDE_W });
-    out.push({ blob: await toJpeg(c), name: `${base}-${i + 1}.jpg`, type: 'image/jpeg' });
-    onProgress((i + 1) / pages);
-    // Let the page breathe between slides, so the progress bar keeps moving.
-    await new Promise((r) => setTimeout(r, 0));
+  // One canvas for every slide (renderFrame clears it), freed at the end: ten 2160×2700 canvases at once would be about 230 MB.
+  const c = document.createElement('canvas');
+  c.width = 1080 * IMG_SCALE;
+  c.height = 1350 * IMG_SCALE;
+  // A post that can reach ten slides numbers its files 01…10, so a gallery or a share sheet lists them in order.
+  const pad = input.template.seq ? 2 : 1;
+  const stem = input.template.seq ? `postique-${slug(input.template.name)}` : base;
+  try {
+    for (let i = 0; i < pages; i++) {
+      renderFrame(c, input, STILL_TIME, { x: i * SLIDE_W, w: SLIDE_W });
+      out.push({ blob: await toJpeg(c), name: `${stem}-${String(i + 1).padStart(pad, '0')}.jpg`, type: 'image/jpeg' });
+      onProgress((i + 1) / pages);
+      // Let the page breathe between slides, so the progress bar keeps moving.
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  } finally {
+    c.width = 0;
   }
   return out;
 }
@@ -332,14 +340,24 @@ export async function exportVideo(input: RenderInput, onProgress: (p: number) =>
 const SWIPE_HOLD = 1.2;
 const SWIPE_PAN = 0.6;
 const SWIPE_END = 1.4;
+/** A variable-slide post of up to ten slides keeps its swipe video to this long: the hold on each slide shrinks (never below SWIPE_HOLD_MIN). */
+const SWIPE_MAX = 15;
+const SWIPE_HOLD_MIN = 0.6;
+
+/** Seconds each slide is held in the swipe video. */
+function swipeHold(input: RenderInput, pages: number) {
+  if (!input.template.seq || pages < 3) return SWIPE_HOLD;
+  const left = SWIPE_MAX - swipeIntro(input) - (pages - 1) * SWIPE_PAN - SWIPE_END;
+  return Math.max(SWIPE_HOLD_MIN, Math.min(SWIPE_HOLD, left / (pages - 2)));
+}
 
 /** How long the first slide plays its intro before the first pan. */
 const swipeIntro = (input: RenderInput) => Math.min(3, Math.max(1.8, input.template.duration));
 
 /** Length of the swipe video in seconds: the intro, then a pan and a hold for each further slide. */
 export function swipeSeconds(input: RenderInput) {
-  const pages = slideCount(input.template, input.grid?.layout);
-  return swipeIntro(input) + (pages - 1) * SWIPE_PAN + Math.max(0, pages - 2) * SWIPE_HOLD + SWIPE_END;
+  const pages = inputPages(input);
+  return swipeIntro(input) + (pages - 1) * SWIPE_PAN + Math.max(0, pages - 2) * swipeHold(input, pages) + SWIPE_END;
 }
 
 /**
@@ -348,8 +366,9 @@ export function swipeSeconds(input: RenderInput) {
  * `t` seconds on `c`; `free()` releases the helper canvases.
  */
 export function swipePainter(input: RenderInput) {
-  const pages = slideCount(input.template, input.grid?.layout);
+  const pages = inputPages(input);
   const intro = swipeIntro(input);
+  const hold = swipeHold(input, pages);
   const dur = input.template.duration;
   const light = isLightInput(input);
 
@@ -394,7 +413,7 @@ export function swipePainter(input: RenderInput) {
       pos = i + easeInOut(u / SWIPE_PAN);
       if (u < SWIPE_PAN) break;
       pos = i + 1;
-      u -= SWIPE_PAN + SWIPE_HOLD;
+      u -= SWIPE_PAN + hold;
     }
     renderFrame(slideCv, clean, Math.min(time, dur), { x: pos * SLIDE_W, w: SLIDE_W });
     g.clearRect(0, 0, OUT_W, OUT_H);

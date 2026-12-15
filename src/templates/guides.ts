@@ -315,10 +315,11 @@ export const GUIDES: Record<string, Guide> = {
     ],
   },
   'w0-dump': {
-    best: ['A month or trip in 8 photos', '8 फ़ोटो में एक महीना या ट्रिप'],
+    best: ['A month or trip in photos', 'फ़ोटो में एक महीना या ट्रिप'],
     steps: [
-      ['Pick up to 8 photos. They are numbered 1 to 8 across the 4 slides.', '8 तक फ़ोटो चुनें। चारों स्लाइड में उन पर 1 से 8 नंबर लगते हैं।'],
+      ['Pick your photos: slides are added to fit them (up to 10 slides). They are numbered 1, 2, 3… across the post.', 'अपनी फ़ोटो चुनें: उनके हिसाब से स्लाइड जुड़ती हैं (10 तक)। पोस्ट में उन पर 1, 2, 3… नंबर लगते हैं।'],
       ['Photo 1 is the cover, so put your best one first.', 'फ़ोटो 1 कवर बनती है, इसलिए सबसे अच्छी फ़ोटो पहले रखें।'],
+      ['Tap + under the preview for another page, or Remove slide to take one out. Your photos are kept.', 'एक और पेज के लिए प्रीव्यू के नीचे + दबाएँ, या किसी को हटाने के लिए स्लाइड हटाएँ। आपकी फ़ोटो बची रहती हैं।'],
       ['The last slide asks friends to comment their favourite number.', 'आख़िरी स्लाइड दोस्तों से उनका फ़ेवरेट नंबर कमेंट करने को कहती है।'],
     ],
   },
@@ -334,7 +335,8 @@ export const GUIDES: Record<string, Guide> = {
     best: ['Tips and how-tos for creators', 'क्रिएटर्स के लिए टिप्स'],
     steps: [
       ['Add one photo: your face or logo, for the cover and the follow card.', 'एक फ़ोटो जोड़ें: आपका चेहरा या लोगो, कवर और फ़ॉलो कार्ड के लिए।'],
-      ['Open Text: write the cover statement and three short tips. Add your @handle if you like.', 'टेक्स्ट खोलें: कवर की बात और तीन छोटी टिप्स लिखें। चाहें तो अपना @हैंडल जोड़ें।'],
+      ['Open Text: write the cover statement and your tips. Add your @handle if you like.', 'टेक्स्ट खोलें: कवर की बात और अपनी टिप्स लिखें। चाहें तो अपना @हैंडल जोड़ें।'],
+      ['Tap + under the preview for more tips (up to 8), or Remove slide for fewer.', 'ज़्यादा टिप्स (8 तक) के लिए प्रीव्यू के नीचे + दबाएँ, या कम के लिए स्लाइड हटाएँ।'],
       ['Pick your brand colour in Colour.', 'रंग में अपना ब्रांड कलर चुनें।'],
     ],
   },

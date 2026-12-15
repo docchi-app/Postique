@@ -6,7 +6,8 @@ import { drawStrip, type StripChrome } from './strip';
 import { clearMarks, drawMarks } from './marks';
 import { enterStyle, restoreStyle, type TypeSel } from './typestyle';
 import { layoutOf, resolveGrid, type GridStyle, type ResolvedGrid } from './layout';
-import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, TILE_H, TILE_W, type Img, type Template } from './types';
+import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, TILE_H, TILE_W, type Img, type SeqSlide, type Template } from './types';
+import { seqPages } from './seq';
 
 export type RenderInput = {
   template: Template;
@@ -24,6 +25,8 @@ export type RenderInput = {
   strip?: StripChrome;
   /** Photo slots to mark with an amber "may look soft" dot. For the preview only, never saved. */
   marks?: number[];
+  /** Variable-slide carousels: the body slides of this draft. Missing means the template's default count. */
+  seq?: SeqSlide[];
 };
 
 /** Part of the design to show, in design units. Used to show one carousel slide or puzzle tile. */
@@ -55,7 +58,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const layout = inputLayout(input);
-  const { w, h } = designSize(input.template, layout);
+  const { w, h } = designSize(input.template, layout, inputSeqPages(input));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (view) {
@@ -83,7 +86,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       ctx.rect(0, 0, w, h);
       ctx.clip();
     }
-    input.template.draw({ ctx, t, photos: input.photos, text: input.text, accent: input.accent, grid });
+    input.template.draw({ ctx, t, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq });
   } finally {
     restoreStyle(prevStyle);
     ctx.restore();
@@ -118,6 +121,11 @@ function tileGuides(ctx: CanvasRenderingContext2D, tpl: Template, w: number, h: 
   ctx.restore();
 }
 
+/** Slides of a variable-slide carousel with this draft's body slides; undefined for every other template (and for a draft with no `seq`: the default count). */
+export function inputSeqPages(input: { template: Template; seq?: SeqSlide[] }) {
+  return input.template.seq && input.seq ? seqPages(input.template.seq, input.seq) : undefined;
+}
+
 /** Size of one visible frame in design units: a slide for carousels, the story or whole puzzle otherwise. */
 export function frameSize(t: Template, layoutId?: string) {
   const d = designSize(t, layoutOf(t, layoutId));
@@ -127,6 +135,11 @@ export function frameSize(t: Template, layoutId?: string) {
 /** How many slides a carousel has with the chosen layout. */
 export function slideCount(t: Template, layoutId?: string) {
   return pagesOf(t, layoutOf(t, layoutId));
+}
+
+/** How many slides this input's carousel has (the draft's own count for a variable-slide carousel). */
+export function inputPages(input: { template: Template; grid?: { layout?: string }; seq?: SeqSlide[] }) {
+  return pagesOf(input.template, layoutOf(input.template, input.grid?.layout), inputSeqPages(input));
 }
 
 /** The moment still images are taken: after every intro animation has finished. */

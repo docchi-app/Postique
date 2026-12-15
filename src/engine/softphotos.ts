@@ -1,4 +1,4 @@
-import { inputLayout, renderFrame, STILL_TIME, type RenderInput } from './render';
+import { inputLayout, inputSeqPages, renderFrame, STILL_TIME, type RenderInput } from './render';
 import { probe } from './probe';
 import { verdict, type Verdict } from './quality';
 import { designSize, isPuzzle, type Img } from './types';
@@ -23,7 +23,7 @@ export type Probed = {
 
 export function probeSlots(input: RenderInput): Probed {
   const layout = inputLayout(input);
-  const { w, h } = designSize(input.template, layout);
+  const { w, h } = designSize(input.template, layout, inputSeqPages(input));
   const cv = (scratch ??= document.createElement('canvas'));
   cv.width = Math.max(8, Math.round(w / 10));
   cv.height = Math.max(8, Math.round(h / 10));

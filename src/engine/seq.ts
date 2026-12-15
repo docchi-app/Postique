@@ -1,0 +1,269 @@
+/*
+ * Variable-slide carousels: a cover, N body slides the person can add and remove, and an end slide.
+ *
+ * A template made by `defineSeq` is a normal `Template` (it fills `pages`, `slots`, `samples` and `fields` for its default count, so Home,
+ * thumbnails, the probe and the QA harness work unchanged). What changes with the draft is `Draft.seq`: the body slides, each with a stable
+ * id and the variant it was made with. Everything slide-shaped is worked out from that list in one place (`slideList`), so no other code
+ * has to know where a slide's photos or words live:
+ *
+ *   photo slots   [shared (cover + end) …, body 1's, body 2's …]     adding or removing a body only touches the end of the list
+ *   words         cover and end keep their keys; a body's are `${id}.${key}`
+ *   numbers       shown from position (the counter, the tip number), never stored
+ */
+import type { Field, Slide, SlideArgs, SeqSlide, Template, SeqSpec } from './types';
+import { SLIDE_H, SLIDE_W } from './types';
+import type { SampleId } from './samples.data';
+
+export type SetId = 'en' | 'hinglish' | 'hindi';
+
+/** One slide of the post as it stands: which slide, which photo slots (indices into `Draft.raw`) and which words it owns. */
+export type Placed = {
+  slide: Slide;
+  kind: 'head' | 'body' | 'tail';
+  /** Body slides: the instance id. */
+  id?: string;
+  /** Raw photo slot indices this slide draws, in the order its draw() expects. */
+  slots: number[];
+  /** Position among the bodies (0-based), -1 for the cover and the end. */
+  k: number;
+};
+
+const bodyOf = (spec: SeqSpec, v: number) => spec.body[((v % spec.body.length) + spec.body.length) % spec.body.length];
+const slotsOfBody = (spec: SeqSpec, v: number) => bodyOf(spec, v).slots ?? 0;
+
+/** The body slides a new draft starts with: ids b1…, variants A, B, A… */
+export function defaultSeq(spec: SeqSpec): SeqSlide[] {
+  return Array.from({ length: spec.def }, (_, i) => ({ id: 'b' + (i + 1), v: i % spec.body.length }));
+}
+
+const idNum = (id: string) => parseInt(id.replace(/\D/g, ''), 10) || 0;
+
+/** The slide "+" adds: the next id after the highest in use, and the next variant in turn. */
+export function nextSlide(spec: SeqSpec, seq: SeqSlide[]): SeqSlide {
+  const top = seq.reduce((m, s) => Math.max(m, idNum(s.id)), 0);
+  return { id: 'b' + (top + 1), v: seq.length % spec.body.length };
+}
+
+/** How many slides the post has. */
+export const seqPages = (spec: SeqSpec, seq: SeqSlide[]) => spec.head.length + seq.length + spec.tail.length;
+
+/** Every slide in reading order, with the photo slots it uses. Cached per `seq` array. */
+const placedCache = new WeakMap<SeqSlide[], Placed[]>();
+export function slideList(tpl: Template, seq: SeqSlide[]): Placed[] {
+  const hit = placedCache.get(seq);
+  if (hit) return hit;
+  const spec = tpl.seq!;
+  const out: Placed[] = [];
+  for (const slide of spec.head) out.push({ slide, kind: 'head', slots: slide.fixed ?? [], k: -1 });
+  let at = spec.fixed;
+  seq.forEach((b, k) => {
+    const slide = bodyOf(spec, b.v);
+    const n = slide.slots ?? 0;
+    out.push({ slide, kind: 'body', id: b.id, slots: Array.from({ length: n }, (_, j) => at + j), k });
+    at += n;
+  });
+  for (const slide of spec.tail) out.push({ slide, kind: 'tail', slots: slide.fixed ?? [], k: -1 });
+  placedCache.set(seq, out);
+  return out;
+}
+
+/** Total photo slots of a draft with this `seq`. */
+export function seqSlots(tpl: Template, seq: SeqSlide[]) {
+  const spec = tpl.seq!;
+  return spec.fixed + seq.reduce((n, b) => n + slotsOfBody(spec, b.v), 0);
+}
+
+/** Where each body's photos sit in `Draft.raw` (`start`, `count`) and the slots in reading order. */
+export function slotMap(tpl: Template, seq: SeqSlide[]) {
+  const spec = tpl.seq!;
+  let at = spec.fixed;
+  const bodies = seq.map((b) => {
+    const count = slotsOfBody(spec, b.v);
+    const m = { id: b.id, v: b.v, start: at, count };
+    at += count;
+    return m;
+  });
+  const seen = new Set<number>();
+  const reading: number[] = [];
+  for (const p of slideList(tpl, seq)) for (const s of p.slots) if (!seen.has(s)) (seen.add(s), reading.push(s));
+  return { fixed: spec.fixed, bodies, total: at, reading };
+}
+
+/** Prints the post shows (what "1 to {photos}" counts): the photos its slides print, shared ones once. */
+export function printCount(tpl: Template, seq: SeqSlide[]) {
+  return slideList(tpl, seq).reduce((n, p) => n + (p.slide.prints ?? p.slots.length), 0);
+}
+
+export type Counts = { n: number; photos: number };
+export const countsOf = (tpl: Template, seq: SeqSlide[]): Counts => ({ n: seq.length, photos: printCount(tpl, seq) });
+
+/** Fills `{n}` and `{photos}` in a word template. */
+export const fillCounts = (s: string, c: Counts) => s.replace(/\{n\}/g, String(c.n)).replace(/\{photos\}/g, String(c.photos));
+
+/** The sample photo for each slot: the cover and end's own, then the pool in turn for the bodies. */
+export function samplesOf(tpl: Template, seq: SeqSlide[]): SampleId[] {
+  const spec = tpl.seq!;
+  const out: SampleId[] = [...spec.fixedSamples];
+  let next = 0;
+  for (const b of seq) {
+    const own = bodyOf(spec, b.v).samples;
+    for (let j = 0; j < slotsOfBody(spec, b.v); j++) out.push(own?.[j] ?? spec.samplePool[next++ % spec.samplePool.length]);
+  }
+  return out;
+}
+
+const bankIndex = (id: string) => Math.max(0, idNum(id) - 1);
+
+/** A body slide's words for a copy set: its bank entry (new slides walk down the bank; a slide that follows the last entry starts again). */
+export function bankText(spec: SeqSpec, set: SetId, id: string): Record<string, string> {
+  const bank = spec.bank[set];
+  return bank[bankIndex(id) % bank.length];
+}
+
+/** Every field of the post in reading order, with a body's keys namespaced and a heading above each slide's group. */
+export function seqFields(tpl: Template, seq: SeqSlide[]): Field[] {
+  const spec = tpl.seq!;
+  const out: Field[] = [];
+  const list = slideList(tpl, seq);
+  const counts = countsOf(tpl, seq);
+  list.forEach((p, i) => {
+    p.slide.fields.forEach((f, j) => {
+      // The cover and end keep their keys; a field that counts ("{n} mistakes") carries the number the post has now.
+      if (p.kind !== 'body') return void out.push(spec.counted?.[f.key] ? { ...f, value: fillCounts(spec.counted[f.key].en, counts) } : f);
+      const own = bankText(spec, 'en', p.id!)[f.key] ?? f.value;
+      const field: Field = { ...f, key: `${p.id}.${f.key}`, value: own };
+      // The heading carries the slide's current number, so it is worked out here, from position.
+      if (j === 0) field.group = [`Slide ${i + 1} · ${spec.unit.en[0]}`, `स्लाइड ${i + 1} · ${spec.unit.hi[0]}`];
+      else delete field.group;
+      out.push(field);
+    });
+  });
+  return out;
+}
+
+/** Which slide (0-based) a field key belongs to. -1 when none. */
+export function slideOfKey(tpl: Template, seq: SeqSlide[], key: string) {
+  const id = key.includes('.') ? key.slice(0, key.indexOf('.')) : '';
+  const list = slideList(tpl, seq);
+  if (id) return list.findIndex((p) => p.id === id);
+  return list.findIndex((p) => p.kind !== 'body' && p.slide.fields.some((f) => f.key === key));
+}
+
+/** The words of a copy set for a post of this shape: every field's default, the set's own words over it, the counted ones filled in. */
+export function seqText(tpl: Template, seq: SeqSlide[], set: SetId): Record<string, string> {
+  const spec = tpl.seq!;
+  const c = countsOf(tpl, seq);
+  const out: Record<string, string> = {};
+  for (const p of slideList(tpl, seq)) {
+    for (const f of p.slide.fields) {
+      if (p.kind === 'body') out[`${p.id}.${f.key}`] = bankText(spec, set, p.id!)[f.key] ?? bankText(spec, 'en', p.id!)[f.key] ?? '';
+      else out[f.key] = set === 'en' ? f.value : (spec.copy[set][f.key] ?? f.value);
+      const counted = p.kind !== 'body' ? spec.counted?.[f.key] : undefined;
+      if (counted) out[f.key] = fillCounts(counted[set], c);
+    }
+  }
+  return out;
+}
+
+/**
+ * The count changed. A counted field that still holds one of the template's own sentences (for the old count) follows the new
+ * count; one the person edited keeps their words. Returns the text with that done.
+ */
+export function followCounts(tpl: Template, before: SeqSlide[], after: SeqSlide[], text: Record<string, string>): Record<string, string> {
+  const counted = tpl.seq!.counted;
+  if (!counted) return text;
+  const was = countsOf(tpl, before);
+  const now = countsOf(tpl, after);
+  if (was.n === now.n && was.photos === now.photos) return text;
+  let out = text;
+  for (const [key, sets] of Object.entries(counted)) {
+    for (const set of ['en', 'hinglish', 'hindi'] as const) {
+      if (text[key] === fillCounts(sets[set], was)) {
+        if (out === text) out = { ...text };
+        out[key] = fillCounts(sets[set], now);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** An edited counted field that names a number that is not the post's count ("Your cover says 3; you have 4 tips"). */
+export type CountWarn = { key: string; said: number; have: number };
+export function countWarnings(tpl: Template, seq: SeqSlide[], text: Record<string, string>): CountWarn[] {
+  const counted = tpl.seq!.counted;
+  if (!counted) return [];
+  const c = countsOf(tpl, seq);
+  const out: CountWarn[] = [];
+  for (const [key, sets] of Object.entries(counted)) {
+    const v = text[key] ?? '';
+    if ((['en', 'hinglish', 'hindi'] as const).some((set) => v === fillCounts(sets[set], c))) continue;
+    // Which number does the template's sentence count? `{n}` (slides) or `{photos}`.
+    const have = sets.en.includes('{photos}') ? c.photos : c.n;
+    const m = /(?:^|[^\d])(\d{1,2})(?!\d)/.exec(v);
+    if (m && +m[1] !== have) out.push({ key, said: +m[1], have });
+  }
+  return out;
+}
+
+/** Is slide `i` of a strip close enough to the canvas to matter? (A slide far off the canvas is skipped; `pad` keeps shadows and tape that reach across a seam.) */
+function onScreen(ctx: CanvasRenderingContext2D, i: number, pad = 48) {
+  const m = ctx.getTransform();
+  const a = m.a * (i * SLIDE_W - pad) + m.e;
+  const b = m.a * ((i + 1) * SLIDE_W + pad) + m.e;
+  return b > 0 && a < ctx.canvas.width;
+}
+
+type SeqTemplate = Omit<Template, 'draw' | 'slots' | 'samples' | 'fields' | 'pages' | 'seq' | 'copy'> & { seq: SeqSpec };
+
+/**
+ * Makes the template. Its `draw` draws every slide of `a.seq` (the default body slides when the caller gives none), each in strip
+ * coordinates, so a slide drawn alone (the editor, a saved slide) is the same picture as that slide of the whole strip.
+ */
+export function defineSeq(base: SeqTemplate): Template {
+  const spec = base.seq;
+  const def = defaultSeq(spec);
+  const tpl: Template = {
+    ...base,
+    format: 'carousel',
+    pages: seqPages(spec, def),
+    slots: 0,
+    samples: [],
+    fields: [],
+    draw({ ctx, t, photos, text, accent, grid, seq }) {
+      const list = slideList(tpl, seq ?? def);
+      const n = list.length;
+      const bodies = n - spec.head.length - spec.tail.length;
+      const total = printCount(tpl, seq ?? def);
+      let num0 = 0;
+      spec.before?.(ctx, n * SLIDE_W, SLIDE_H, accent);
+      for (let i = 0; i < n; i++) {
+        const p = list[i];
+        const before = num0;
+        num0 += p.slide.prints ?? p.slots.length;
+        if (!onScreen(ctx, i)) continue;
+        let local = text;
+        if (p.kind === 'body') {
+          local = {};
+          for (const f of p.slide.fields) local[f.key] = text[`${p.id}.${f.key}`] ?? '';
+        }
+        ctx.save();
+        const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before };
+        p.slide.draw(a);
+        ctx.restore();
+      }
+      spec.after?.(ctx, n * SLIDE_W, SLIDE_H);
+    },
+  };
+  tpl.slots = seqSlots(tpl, def);
+  tpl.samples = samplesOf(tpl, def);
+  tpl.fields = seqFields(tpl, def);
+  tpl.copy = { hinglish: seqText(tpl, def, 'hinglish') };
+  return tpl;
+}
+
+/** The Hindi example copy of a template's default post (QA sheets). */
+export const hindiCopy = (tpl: Template) => seqText(tpl, defaultSeq(tpl.seq!), 'hindi');
+
+/** The number of slides a post can have: bodies + cover + end. */
+export const seqRange = (spec: SeqSpec) => ({ min: spec.head.length + spec.min + spec.tail.length, max: spec.head.length + spec.max + spec.tail.length });
