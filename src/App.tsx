@@ -208,7 +208,7 @@ export function App() {
     draftRef.current = null;
     history.back();
     showHome();
-    draftsChanged();
+    draftsChanged(true);
   };
   const leaving = useRef(false);
   /** Save, then leave. If the post cannot be kept, ask. */
@@ -352,6 +352,8 @@ export function App() {
     if (!sviewRef.current) homeScroll.current = window.scrollY;
     const token = {};
     opening.current = token;
+    // Set at once, before reading the phone, so a back press during the read cancels the open (see `opening`).
+    history.pushState({ editor: id }, '');
     let rec: db.DraftRecord | undefined;
     try {
       rec = await db.getDraft(id);
@@ -361,11 +363,11 @@ export function App() {
     if (opening.current !== token) return;
     if (!rec || !templateOf(rec.tplId)) {
       opening.current = null;
+      history.back();
       toast(sRef.current.restoreFail);
       if (rec) markBroken(id);
       return;
     }
-    history.pushState({ editor: rec.tplId }, '');
     setRestoring({ tplId: rec.tplId, done: 0, total: 0, slow: false });
     const slow = window.setTimeout(() => setRestoring((r) => r && { ...r, slow: true }), 3000);
     try {

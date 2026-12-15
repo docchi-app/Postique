@@ -217,7 +217,7 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
                   )
                 ) : (
                   <>
-                    <button className="dm-main" disabled={!it.openable || mine} onClick={() => onOpenDraft(it.id)} aria-label={`${s.openDraft}: ${name}`}>
+                    <button className="dm-main" disabled={!it.openable || mine || !!currentId} onClick={() => onOpenDraft(it.id)} aria-label={`${s.openDraft}: ${name}`}>
                       {body}
                     </button>
                     {!mine && (

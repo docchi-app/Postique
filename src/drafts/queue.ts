@@ -1,7 +1,7 @@
 import type { Draft } from '../ui/Editor';
 import { visibleSlots } from '../ui/Editor';
 import * as db from './db';
-import { VERSION, encode, filesOf, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
+import { VERSION, encode, filesOf, keptPhotoIds, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
 import { snapshot } from './snap';
 import { draftsChanged } from './bus';
 
@@ -98,7 +98,11 @@ class Saver {
   /** Writes everything that is waiting, now. True when nothing is left unsaved. */
   async flush(): Promise<boolean> {
     clearTimeout(this.timer);
-    await this.drain();
+    // A timer pass may be running (it writes each draft once): go round again until nothing is dirty or a write failed.
+    for (let i = 0; i < 6; i++) {
+      await this.drain();
+      if (!this.pending || this.state.status === 'error') break;
+    }
     if (this.pending) return false;
     // A fresh snapshot of each draft that has changed, so Home shows what the person just left.
     await Promise.all([...this.jobs.values()].filter((j) => j.snapDue).map((j) => this.run(() => this.snap(j))));
@@ -121,7 +125,8 @@ class Saver {
   /** The timer: each draft that is waiting is written once; edits that came in meanwhile wait for the next round. */
   private async tick() {
     await this.drain(false);
-    if (this.pending) this.arm(DEBOUNCE);
+    // After a failed write nothing is retried on a timer: the next edit, a flush, or `retry()` (space freed) tries again.
+    if (this.pending && this.state.status !== 'error') this.arm(DEBOUNCE);
   }
 
   private run<T>(fn: () => Promise<T>): Promise<T> {
@@ -191,7 +196,7 @@ class Saver {
         updated: Date.now(),
         status,
         bytes,
-        photoIds: files.map((f) => photoIdOf(f)!),
+        photoIds: [...files.map((f) => photoIdOf(f)!), ...keptPhotoIds(j.id)],
         have: draft.raw.filter((r) => r?.src).length,
         total: visibleSlots(draft),
       });

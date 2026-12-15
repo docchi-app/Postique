@@ -106,7 +106,7 @@ async function tx<T>(stores: ('drafts' | 'photos')[], mode: IDBTransactionMode, 
       return;
     }
     t.oncomplete = () => resolve(out);
-    t.onerror = () => reject(asError(t.error));
+    // A failing request aborts the transaction (nobody prevents the default), and `onabort` then has the reason in `t.error`.
     t.onabort = () => reject(asError(t.error));
     let ran: T | Promise<T>;
     try {

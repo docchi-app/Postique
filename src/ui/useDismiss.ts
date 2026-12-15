@@ -4,7 +4,8 @@ import { useEffect, type RefObject } from 'react';
 export function useDismiss(ref: RefObject<HTMLElement | null>, active: boolean, onClose: () => void) {
   useEffect(() => {
     if (!active) return;
-    const out = (e: Event) => !ref.current?.contains(e.target as Node) && onClose();
+    // The button that opens the menu toggles it itself.
+    const out = (e: Event) => !ref.current?.contains(e.target as Node) && !(e.target as Element).closest?.('[aria-haspopup="menu"]') && onClose();
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('pointerdown', out, true);
     document.addEventListener('keydown', esc);

@@ -51,8 +51,10 @@ export function softDelete(ids: string[]) {
   draftsChanged();
   commitTimer = window.setTimeout(() => void commitDeletes(), 5000);
   return () => {
-    clearTimeout(commitTimer);
+    // Already removed for good (a later delete committed it): nothing to bring back.
+    if (!ids.every((id) => hidden.has(id))) return;
     ids.forEach((id) => hidden.delete(id));
+    if (!hidden.size) clearTimeout(commitTimer);
     draftsChanged();
   };
 }
@@ -116,7 +118,8 @@ async function load(): Promise<void> {
   })().finally(() => (loading = null));
   return loading;
 }
-bus.addEventListener('change', () => void load());
+// While no list is on screen (editing) a save does not reload the drafts; the next screen that shows them does.
+bus.addEventListener('change', (e) => (subs.size || (e as CustomEvent<boolean>).detail) && void load());
 const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 const snapshot = () => listing;
 

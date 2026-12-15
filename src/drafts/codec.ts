@@ -49,6 +49,10 @@ export class CantOpen extends Error {}
 const ids = new WeakMap<File, string>();
 export const photoIdOf = (f: File) => ids.get(f);
 export const rememberPhoto = (f: File, id: string) => void ids.set(f, id);
+/** Stored photos of a draft that could not be decoded when it was opened: they stay in the database, so a later open can try again. */
+const kept = new Map<string, Set<string>>();
+export const keptPhotoIds = (draftId: string) => [...(kept.get(draftId) ?? [])];
+
 /** Files whose copy is in the database right now. A file the database dropped (its draft no longer shows it) is taken off again. */
 const stored = new WeakSet<File>();
 export const isStored = (f: File) => stored.has(f);
@@ -145,6 +149,7 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
         rememberPhoto(file, rec.id);
         markStored(file);
         img = await loadFile(file, side).catch(() => null);
+        if (!img) kept.set(rec.draftId, (kept.get(rec.draftId) ?? new Set()).add(rec.id));
         // What was learned about the photo last time (faces, sharpness) is put back, so the crop is the one that was on screen.
         if (img?.info && r.info) Object.assign(img.info, r.info, { state: 'done' as const });
       }
