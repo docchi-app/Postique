@@ -43,12 +43,14 @@ const LOOKS: Record<Look['id'], Look> = {
   republic: { id: 'republic', bg: '#FFF6E6', light: true, ink: '#0A1F5C', soft: 'rgba(10,31,92,0.72)', cols: ['#FF8F1F', '#FFFFFF', '#138808'] },
   general: { id: 'general', bg: '#A3104A', light: false, ink: '#FFF3D6', soft: 'rgba(255,243,214,0.8)', cols: ['#FF9F1C', '#FFC21A', '#2E7D32'] },
 };
-/** Colour swatches: free. They paint the arch frame and the share badge, on any occasion. The first is the default. */
+/** Colour swatches: free. They paint the arch frame and the share badge, on any occasion. */
 const SWATCHES = ['#F7B500', '#FFFFFF', '#FF7A1A', '#E91E63', '#3D5AFE'];
 
 type Copy = { greet: string; line: string; kicker: string; mid: string; end: string; endSub: string };
 type Occasion = {
   look: Look;
+  /** The swatch the occasion starts on (the person can pick any other and it stays when they change the occasion). */
+  accent: string;
   /** Chip name [English, Hindi] and the date it falls on (for the chip's small print in the mockup sheets). */
   name: [string, string];
   label: string;
@@ -60,6 +62,7 @@ type Occasion = {
 const OCCASIONS: Occasion[] = [
   {
     look: LOOKS.lohri,
+    accent: '#F7B500',
     name: ['Lohri', 'लोहड़ी'],
     label: 'Lohri · 13 Jan',
     en: {
@@ -81,6 +84,7 @@ const OCCASIONS: Occasion[] = [
   },
   {
     look: LOOKS.sankranti,
+    accent: '#FFFFFF',
     name: ['Sankranti', 'संक्रांति'],
     label: 'Sankranti · 14 Jan',
     en: {
@@ -102,6 +106,7 @@ const OCCASIONS: Occasion[] = [
   },
   {
     look: LOOKS.republic,
+    accent: '#FFFFFF',
     name: ['Republic Day', 'गणतंत्र दिवस'],
     label: 'Republic Day · 26 Jan',
     en: {
@@ -123,6 +128,7 @@ const OCCASIONS: Occasion[] = [
   },
   {
     look: LOOKS.general,
+    accent: '#F7B500',
     name: ['General', 'आम'],
     label: 'General: Holi · 22 Mar, Eid, Diwali, by copy',
     en: {
@@ -418,6 +424,10 @@ const LAYOUTS: Layout[] = [1, 3].flatMap((slides) =>
       nameHi: `${o.name[1]} · ${sl[1]}`,
       pages: slides,
       cells: slides === 1 ? ONE_CELLS : THREE_CELLS,
+      // The editor swaps these in when the look is chosen, while the colour and words are still the previous look's.
+      accent: o.accent,
+      text: o.en,
+      hinglish: o.hinglish,
     };
   }),
 );
@@ -435,7 +445,8 @@ export const festiveTpl: Template = {
   light: (_a, g) => occasionOf(g?.layout).look.light,
   slots: 3,
   duration: 4,
-  accents: SWATCHES,
+  // The default occasion's own swatch first (a new card starts on it), then the rest.
+  accents: [START.accent, ...SWATCHES.filter((c) => c !== START.accent)],
   samples: ['diya-diwali', 'mithai', 'flowers-window'],
   layouts: LAYOUTS,
   noAuto: true,

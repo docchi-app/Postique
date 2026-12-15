@@ -258,7 +258,7 @@ for (const d of drafts) {
       async ({ id, layout, looks, name }) => {
         const rows = [];
         for (const l of looks) {
-          const pics = await window.w0.slides({ id, layout: l.layout ?? layout, accent: l.accent ?? 0, ...(l.text ? { text: l.text } : {}) }, 1);
+          const pics = await window.w0.slides({ id, layout: l.layout ?? layout, ...(l.accent === undefined ? {} : { accent: l.accent }), ...(l.text ? { text: l.text } : {}) }, 1);
           const last = rows[rows.length - 1];
           // One-slide drafts: several looks to a row.
           if (pics.length === 1 && last && last.pics.length < 3) {

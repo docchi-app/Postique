@@ -15,7 +15,7 @@ import { probeSlots } from '../src/engine/softphotos';
 import { placeholderImg } from '../src/engine/placeholder';
 import { hit, hitSlot } from '../src/engine/luma';
 import { SAMPLE_LIST } from '../src/engine/samples.data';
-import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
+import { layoutOf, resolveGrid, type GridStyle, type Layout } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
 import { designSize, pagesOf, type Img, type Template } from '../src/engine/types';
@@ -33,12 +33,13 @@ const DRAFT_COPY = { ...COPY0, ...COPY1 };
 
 const real = new Map<string, Img>();
 
-function textFor(tpl: Template, mode: TextMode): Record<string, string> {
+/** `look`: the layout the text is for; a look with words of its own (the festive card's occasions) starts on those, as the editor does. */
+function textFor(tpl: Template, mode: TextMode, look?: Layout): Record<string, string> {
   const out: Record<string, string> = {};
   let n = 0;
   for (const f of tpl.fields) {
     const keep = f.value.length <= 8 || /^[\d\s.:/'’·%+,-]+$/.test(f.value);
-    out[f.key] = mode === 'default' ? f.value : mode === 'en' ? LONG_EN : mode === 'hi' ? LONG_HI : keep ? f.value : HI_PHRASES[n++ % HI_PHRASES.length];
+    out[f.key] = mode === 'default' ? look?.text?.[f.key] ?? f.value : mode === 'en' ? LONG_EN : mode === 'hi' ? LONG_HI : keep ? f.value : HI_PHRASES[n++ % HI_PHRASES.length];
   }
   return out;
 }
@@ -86,7 +87,8 @@ function photosFor(tpl: Template, useReal: boolean): Img[] {
 function inputOf(a: Args): RenderInput {
   const tpl = tplOf(a.id);
   // A record of some fields is laid over the defaults, so a test can change one word.
-  const text = typeof a.text === 'object' ? { ...textFor(tpl, 'default'), ...a.text } : textFor(tpl, a.text ?? 'default');
+  const look = layoutOf(tpl, a.layout);
+  const text = typeof a.text === 'object' ? { ...textFor(tpl, 'default', look), ...a.text } : textFor(tpl, a.text ?? 'default', look);
   const grid: GridStyle | undefined = tpl.layouts
     ? { layout: a.layout ?? tpl.layouts[0].id, spacing: 'thin', corners: 'round', bg: 'paper', ...tpl.gridDefault, ...(a.bg ? { bg: a.bg } : {}) }
     : undefined;
@@ -95,7 +97,7 @@ function inputOf(a: Args): RenderInput {
     template: tpl,
     photos: photosFor(tpl, !!a.real).map((p, i) => (a.use?.[i] === 'ph' ? placeholderImg(i) : a.use?.[i] ? real.get(a.use[i]!) ?? p : p)),
     text,
-    accent: a.color ?? tpl.accents[a.accent ?? 0],
+    accent: a.color ?? (a.accent === undefined && look?.accent ? look.accent : tpl.accents[a.accent ?? 0]),
     watermark: !!a.watermark,
     grid,
     type: { ...DEFAULT_TYPE, pack: a.pack ?? tpl.typeDefault ?? 'original' },
