@@ -5,7 +5,7 @@ const ROWS = [['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'], ['a', 's', 'd'
 const SYM = [['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'], ['@', '#', '&', '-', '+', '(', ')', '/', '*'], ['!', '"', "'", ':', ';', '?', ',', '.', '⌫']];
 
 /** A drawn phone keyboard whose keys type into the focused box (the page cannot raise the phone's own). Design prototype only. */
-export function MockKeyboard({ done }: { done: () => void }) {
+export function MockKeyboard({ done, bar = true }: { done: () => void; bar?: boolean }) {
   const [shift, setShift] = useState(true);
   const [sym, setSym] = useState(false);
   const type = (k: string) => {
@@ -46,10 +46,12 @@ export function MockKeyboard({ done }: { done: () => void }) {
   const keep = (e: React.PointerEvent | React.MouseEvent) => e.preventDefault();
   return (
     <div className="mock-kb" style={{ height: KB_H }} onPointerDown={keep} onMouseDown={keep}>
-      <div className="mk-top">
-        <span>Mock keyboard · tap keys</span>
-        <button onClick={done}>Done</button>
-      </div>
+      {bar && (
+        <div className="mk-top">
+          <span>Mock keyboard · tap keys</span>
+          <button onClick={done}>Done</button>
+        </div>
+      )}
       {rows.map((r, i) => (
         <div className="mk-row" key={i} style={{ padding: i === 1 ? '0 16px' : '0 3px' }}>
           {r.map((k) => (

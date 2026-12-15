@@ -64,10 +64,10 @@ button { font: inherit; color: inherit; }
 .dirmain { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 860px) { .dirmain { grid-template-columns: 416px minmax(0, 1fr); gap: 44px; } }
 .mockcol { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.fit { width: min(100%, 416px); margin: 0 auto; height: calc(870px * var(--k, 1)); position: relative; }
-.phone { position: absolute; left: 0; top: 0; width: 416px; height: 870px; padding: 13px; border-radius: 44px; background: #050506; box-shadow: 0 0 0 2px #2c2c30, 0 0 0 3px #111, 0 18px 40px rgba(0, 0, 0, 0.25); transform-origin: 0 0; transform: scale(var(--k, 1)); }
-.screen { position: relative; width: 390px; height: 844px; border-radius: 32px; overflow: hidden; background: #0b0b0c; }
-.screen iframe { position: absolute; inset: 0; width: 390px; height: 844px; border: 0; display: block; background: #0b0b0c; }
+.fit { --sw: 390; --sh: 844; width: min(100%, calc((var(--sw) + 26) * 1px)); margin: 0 auto; height: calc((var(--sh) + 26) * 1px * var(--k, 1)); position: relative; }
+.phone { position: absolute; left: 0; top: 0; width: calc((var(--sw) + 26) * 1px); height: calc((var(--sh) + 26) * 1px); padding: 13px; border-radius: 44px; background: #050506; box-shadow: 0 0 0 2px #2c2c30, 0 0 0 3px #111, 0 18px 40px rgba(0, 0, 0, 0.25); transform-origin: 0 0; transform: scale(var(--k, 1)); }
+.screen { position: relative; width: calc(var(--sw) * 1px); height: calc(var(--sh) * 1px); border-radius: 32px; overflow: hidden; background: #0b0b0c; }
+.screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #0b0b0c; }
 .poster { position: absolute; inset: 0; background: #0b0b0c; }
 .poster img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; border-radius: 0; opacity: 0.55; }
 .poster .go { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 56px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--accent-fill); color: var(--on-accent); font-weight: 800; font-size: 17px; cursor: pointer; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); white-space: nowrap; }
@@ -149,12 +149,12 @@ details.earlier .dir:first-of-type{border-top:0}
     <h1>Editor v2: direction A, polished</h1>
     <p class="lead">The owner picked A: a pinned preview with a bottom sheet. This page is the real editor running in a phone frame. The preview now stays at one spot and never drops below a set height, every photo is reachable in a grid, and “How to use” and the Story / Status / Reels view have a visible place. B and C are kept at the bottom as earlier options.</p>
     <div class="facts">
-      <div class="fact"><b>≥ 60 %</b><span>of today's preview height, at every sheet height, on 390×844 and 360×640</span></div>
+      <div class="fact"><b>≥ 60 %</b><span>of today's preview height at every sheet height (65 % on a phone under 390 px wide)</span></div>
       <div class="fact"><b>y = 62 px</b><span>where the preview top stays, closed, half or full (story)</span></div>
       <div class="fact"><b>16.7 / 33.4 ms</b><span>editing p50 / p95 at 4× slowdown, today 33.3 / 50 to 66.7</span></div>
       <div class="fact"><b>44 px</b><span>every touch target, checked by script in all five tools</span></div>
     </div>
-    <p class="how"><b>How to try it:</b> press “Try it”. “Add” hands out sample photos. Drag the sheet's header up, or tap ⌃, to open the photo grid. Tap the title on the card to type with the drawn keyboard. ? shows how to use. “Preview as” shows the Reels safe area. ◁ is Android's back: it steps the sheet down one height at a time.</p>
+    <p class="how"><b>How to try it:</b> press “Try it”. “Add” hands out sample photos. Drag the sheet's header up, or tap ⌃, to open the photo grid. Tap the title on the card to type with the drawn keyboard (✓ next to the box closes it). The 360×640 switch under the phone shows the small phone. ? shows how to use. “Preview as” shows the Reels safe area. ◁ is Android's back: it steps the sheet down one height at a time.</p>
     <nav class="jump" aria-label="Sections">
       <a href="#dir-a"><span class="tag">A</span>Try it</a>
       <a href="#detents">Heights</a>
@@ -162,6 +162,7 @@ details.earlier .dir:first-of-type{border-top:0}
       <a href="#grid">Photo grid</a>
       <a href="#where">Where is…</a>
       <a href="#perf">Speed</a>
+      <a href="#longframes">Long frames</a>
       <a href="#issues">Issues fixed</a>
       <a href="#earlier">Earlier options</a>
     </nav>
@@ -171,7 +172,7 @@ details.earlier .dir:first-of-type{border-top:0}
 
   <section id="detents" aria-labelledby="dt">
     <h2 id="dt">All sheet heights side by side</h2>
-    <p class="sub">The sheet is part of the layout, never over the card. Closed shows only the tool bar. Half is a fixed 30 % of the screen. Full stops where the preview reaches its floor: 35 % of the screen height, which is 60 % of today's preview (today's preview is 58 % of the screen). The preview keeps the same top edge in all three.</p>
+    <p class="sub">The sheet is part of the layout. While you drag it, it moves only as far as the next height (a 6 px rubber-band past it) and the card shrinks with it, so it never covers the card; measured gap at the top of a drag: 2 px at 360×640 and 390×844. Closed shows only the tool bar. Half is a fixed 30 % of the screen. Full stops where the card reaches its floor: 35 % of the screen height on 390 px and wider (60 % of today's card), 37.7 % under 390 px (65 %). At full on a story the “Preview as” row steps aside and ↻ moves to the header, which gives the sheet 46 px more. Only short-lived marks are ever drawn on the card: the dashed outlines on first open, the outline of the box you are editing, and the “Sample photos” tag.</p>
     <h4>390×844</h4>
     <div class="det">
       <figure><img loading="lazy" src="img/a/d390-closed.webp" alt="Closed"><figcaption>Closed · card <b>366×651</b> · 133 % of today's</figcaption></figure>
@@ -182,24 +183,24 @@ details.earlier .dir:first-of-type{border-top:0}
     <div class="det">
       <figure><img loading="lazy" src="img/a/d360-closed.webp" alt="Closed"><figcaption>Closed · card <b>261×464</b> · 125 % of today's</figcaption></figure>
       <figure><img loading="lazy" src="img/a/d360-half.webp" alt="Half"><figcaption>Half · card <b>151×268</b> · 72 %</figcaption></figure>
-      <figure><img loading="lazy" src="img/a/d360-full.webp" alt="Full"><figcaption>Full · card <b>126×224</b> · 60 % (the floor)</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/d360-full.webp" alt="Full"><figcaption>Full · card <b>136×241</b> · 65 % (the floor here)</figcaption></figure>
     </div>
     <div class="tw" style="margin-top:20px"><table class="sizes">
       <thead><tr><th>Story card, CSS px</th><th>Today</th><th>Closed</th><th>Half</th><th>Full</th></tr></thead>
       <tbody>
         <tr><td>390×844</td><td>275×490</td><td>366×651</td><td>233×415</td><td class="best">166×295 (60 %)</td></tr>
-        <tr><td>360×640</td><td>209×371</td><td>261×464</td><td>151×268</td><td class="best">126×224 (60 %)</td></tr>
+        <tr><td>360×640</td><td>209×371</td><td>261×464</td><td>151×268</td><td class="best">136×241 (65 %)</td></tr>
         <tr><td>412×915</td><td>not measured</td><td>388×690</td><td>264×469</td><td>180×320</td></tr>
         <tr><td>Carousel 390×844</td><td>not measured</td><td>358×386</td><td>358×386</td><td>307×330</td></tr>
         <tr><td>Carousel 360×640</td><td>not measured</td><td>328×353</td><td>279×300</td><td>233×251</td></tr>
       </tbody>
     </table></div>
-    <p class="foot" style="margin-top:12px">On a 360×640 phone the aim of 60 % is met at every height, but only just at full: the card is 126 px wide there. Half (72 %) is the height to work in on that phone. The carousel card is limited by width, so closed and half are the same size. Its top edge moves by up to 9 px between heights because the empty bands above and below a slide are cut off.</p>
+    <p class="foot" style="margin-top:12px">Under 390 px wide the floor is 65 % of today's card (136×241 at 360×640, was 126×224). Half (72 %) is the height to work in on that phone. The full sheet is 269 px there (was 240) and 419 px on 390×844 (was 373). The carousel card is limited by width, so closed and half are the same size. Its top edge moves by up to 9 px between heights because the empty bands above and below a slide are cut off.</p>
   </section>
 
   <section id="keyboard" aria-labelledby="kb">
     <h2 id="kb">Keyboard on a small phone</h2>
-    <p class="sub">At 360×640 a 290 px keyboard leaves 350 px. The header and tool bar hide, the card zooms onto the box being edited (1.25 to 2.4×) with the rest dimmed, and the box stays outlined. ‹ › move to the next box. The sheet shrinks to the one field.</p>
+    <p class="sub">At 360×640 a 290 px keyboard leaves 350 px. The header and tool bar hide, the card zooms onto the box being edited (1.25 to 2.4×) with the rest dimmed, and the box stays outlined. ‹ › move to the next box and ✓ in the field row closes the keyboard (the drawn keyboard has no Done bar here; a real phone's back does the same). The sheet shrinks to the one field.</p>
     <div class="pair">
       <figure><img loading="lazy" src="img/a/12-kb-360.webp" alt="Keyboard up at 360 by 640, title box zoomed"><figcaption>360×640, Title</figcaption></figure>
       <figure><img loading="lazy" src="img/a/12b-kb-360-next.webp" alt="Next box after tapping the arrow"><figcaption>After ›: Note 1</figcaption></figure>
@@ -215,6 +216,7 @@ details.earlier .dir:first-of-type{border-top:0}
       <figure><img loading="lazy" src="img/a/04-photo-selected.webp" alt="One photo selected with actions"><figcaption>Photo 2 selected</figcaption></figure>
       <figure><img loading="lazy" src="img/a/04b-crop.webp" alt="Crop options"><figcaption>Crop options</figcaption></figure>
       <figure><img loading="lazy" src="img/a/14-carousel-grid.webp" alt="Carousel grid with two spare photos"><figcaption>Carousel with 2 spare</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/18-grid-360-selected.webp" alt="360 by 640 grid with photo 4 selected and the action footer"><figcaption>360×640, photo 4 selected, footer</figcaption></figure>
     </div>
   </section>
 
@@ -224,9 +226,9 @@ details.earlier .dir:first-of-type{border-top:0}
       <thead><tr><th>Where is</th><th>Answer</th></tr></thead>
       <tbody>
         <tr><td>How to use</td><td>The <b>?</b> button in the header, always. It opens today's how-to for the template inside the sheet, so the card stays visible. A one-line coach also appears in the sheet header on the first two visits to the editor, with a dashed pulse on the photos and words you can tap. It never shows a third time.</td></tr>
-        <tr><td>Story · Status · Reels view</td><td>The “Preview as” row directly under the card. Tap one to show where that app puts its buttons; tap it again to turn it off. Nothing sits over the art. Puzzle templates get Puzzle · Profile in the same place.</td></tr>
-        <tr><td>Replay</td><td>↻ at the left of the same row.</td></tr>
-        <tr><td>Whole carousel strip</td><td>↔ in that row, next to the slide numbers. + and − are pinned at the right; only the numbers scroll. − is always there and says why when it can't remove.</td></tr>
+        <tr><td>Story · Status · Reels view</td><td>The “Preview as” row directly under the card, at closed and half. Tap one to show where that app puts its buttons; tap it again to turn it off. At full it steps aside (↻ moves to the header), and with the keyboard up it hides. Puzzle templates get Puzzle · Profile in the same place.</td></tr>
+        <tr><td>Replay</td><td>↻ at the left of the same row; in the header while the sheet is full.</td></tr>
+        <tr><td>Whole carousel strip</td><td>↔ in that row, next to the slide numbers (in the sheet header on phones under 380 px wide). + and − are pinned at the right; only the numbers scroll, with an edge fade, and the active slide scrolls into view. − is always there and says why when it can't remove.</td></tr>
         <tr><td>More room for the panel</td><td>⌃ at the right of the sheet header, or drag the header, or tap it. ⌄ goes back. The grabber bobs twice the first two times the sheet opens.</td></tr>
         <tr><td>Close the panel</td><td>Tap the active tool, drag the sheet down, or Android back (full → half → closed).</td></tr>
         <tr><td>Crop, move, replace, remove a photo</td><td>Photos → All photos → tap a photo.</td></tr>
@@ -238,6 +240,7 @@ details.earlier .dir:first-of-type{border-top:0}
       <figure><img loading="lazy" src="img/a/10-how-to.webp" alt="How to use open in the sheet"><figcaption>How to use, in the sheet</figcaption></figure>
       <figure><img loading="lazy" src="img/a/11-format-reels.webp" alt="Reels safe area shown on the card"><figcaption>Reels safe area</figcaption></figure>
       <figure><img loading="lazy" src="img/a/13-carousel-spare.webp" alt="Carousel with spare photos and pinned plus and minus"><figcaption>Carousel row, spares</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/17-carousel-360.webp" alt="360 by 640 carousel on slide 4 with the whole-strip button in the sheet header"><figcaption>360×640, slide 4, ↔ in the header</figcaption></figure>
     </div>
   </section>
 
@@ -256,8 +259,32 @@ details.earlier .dir:first-of-type{border-top:0}
     <p class="foot" style="margin-top:12px"><b>Target met at 4× (p95 33.4 ms), not at 6× (66.7 to 83.3 ms).</b> Part of the gain is the smaller card while a panel is open (151×268 against 209×371 in these runs), so fewer pixels are drawn; the closed 261×464 card was not measured. Built in: backing store capped at 1.5× the display size, 1280 px preview photos, one replay 400 ms after the last change that cancels a replay in flight, filter thumbnails made while the phone is idle. A software-rendered test browser, so read it as a comparison, not as phone speed.</p>
   </section>
 
+  <section id="longframes" aria-labelledby="lf">
+    <h2 id="lf">Changing the sheet height: long frames</h2>
+    <p class="sub">The review found a 100 to 133 ms frame when the sheet changes height. Fix: the card keeps its canvas size and glides with a CSS scale (it is re-made at the new size in idle time after it settles), the Look pieces stay mounted between half and full, and the blur behind the dock is off. Measured by toggling half ↔ full eight times on Look, 360×640, 2× pixels. Longest frame of each toggle:</p>
+    <div class="tw"><table>
+      <thead><tr><th>Slowdown</th><th>Before: median / worst</th><th>After: median / worst</th><th>Toggles over 50 ms (of 8)</th></tr></thead>
+      <tbody>
+        <tr><td>4×</td><td>33 / 150 ms</td><td class="best">33 / 117 to 133 ms</td><td>2 before, 1 to 2 after</td></tr>
+        <tr><td>6×</td><td>100 / 150 ms</td><td class="best">67 / 183 ms</td><td>7 before, 5 after</td></tr>
+        <tr><td>4×, Colour or Words panel</td><td>not measured</td><td>33 / 50 ms</td><td>0</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot" style="margin-top:12px"><b>Partly met.</b> The steady toggles are shorter, and the light panels stay at or under 50 ms at 4×. The first time Look opens full it still takes one 117 to 133 ms frame (183 ms at 6×): that is mounting the Layout thumbnails for the first time. Pre-mounting them in idle time is the next step.</p>
+  </section>
+
   <section id="issues" aria-labelledby="is">
     <h2 id="is">A's own issues: found and fixed</h2>
+    <h4>Second round, after the Design review</h4>
+    <ul class="fixed">
+      <li><b>Carousel chips at 360.</b> The active chip scrolls into view on every change, the strip has an edge fade, and under 380 px wide ↔ moves into the sheet header (about 50 px more). Slide 4 never sits under the pinned +.</li>
+      <li><b>The sheet covered the card while you dragged</b> (up to about 96 px at 360). The drag is now clamped to the distance to the next height (a 6 px rubber-band past it) and the card scales down with your finger. Measured with a scripted drag: the gap between card and sheet never goes below 2 px, at 360×640 and 390×844.</li>
+      <li><b>360 full height.</b> The floor is 65 % of today's card under 390 px wide (136×241), the “Preview as” row steps aside at full with ↻ in the header, and the photo action bar is a footer that pushes the grid up. The selected tile scrolls into view; photo 4 and Add stay visible.</li>
+      <li><b>Height change hitch.</b> See the long-frame numbers above (partly met).</li>
+      <li><b>Mockup honesty.</b> No Done bar on the drawn keyboard (✓ in the field row instead), a 360×640 phone switch under each mockup, and the “never over the card” wording now says what is true.</li>
+      <li><b>Also done:</b> a flick snaps to the nearest height (speed of the last three moves, projected 200 ms ahead); closing from half needs more than 60 px or a fast flick, otherwise the sheet snaps back; pulling the body down at the top collapses the sheet (checked with scripted touch events, not on a real screen); while ? is open the tools are unlit and the title has a ✕; the coach line gives the title back after your first tap; Undo re-selects the restored photo; wider Hindi badges.</li>
+    </ul>
+    <h4 style="margin-top:22px">First round</h4>
     <ul class="fixed">
       <li><b>The card jumped and shrank per panel</b> (338 → 221 → 366 px wide, with a floorless full height). Now it has one top edge and a floor, and the sheet's full height stops there.</li>
       <li><b>Heights were hard to find.</b> Added a visible ⌃ / ⌄ button, a bobbing grabber on the first two opens, an “All photos” button on Photos, and tap on the header to switch.</li>
@@ -273,10 +300,21 @@ details.earlier .dir:first-of-type{border-top:0}
     </ul>
     <h4 style="margin-top:22px">Not done</h4>
     <ul class="fixed">
-      <li>The card resizes after you let go of the sheet, not while you drag it (re-drawing it every frame was too heavy).</li>
-      <li>No drag-to-reorder in the grid (‹ › instead), no multi-select, Undo keeps one step.</li>
+      <li><b>Crop in a big photo with drag-to-reposition and pinch-zoom.</b> Today's engine only has four crop choices (Auto, Top, Centre, Bottom), no free position or zoom, so this needs a new crop model in the real build. The Crop row shows the four choices.</li>
+      <li>The first Look open at full still has one long frame (see above).</li>
       <li>Not tried on a real phone or a real keyboard. The page uses a drawn one.</li>
       <li>Colour and Type are two more tools in the bar (five in all), as before.</li>
+    </ul>
+  </section>
+
+  <section id="nextideas" aria-labelledby="ni">
+    <h2 id="ni">Next ideas, not built</h2>
+    <ul class="fixed">
+      <li>The card resizing live while you drag (today it follows with a scale, then re-draws).</li>
+      <li>Long-press to reorder photos in the grid, and multi-select.</li>
+      <li>More than one step of undo.</li>
+      <li>Swipe the card to change slides, hold the card to compare with the original, swipe to change the filter.</li>
+      <li>A pass with a real phone keyboard.</li>
     </ul>
   </section>
 
@@ -306,7 +344,7 @@ details.earlier .dir:first-of-type{border-top:0}
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   DIRS.forEach(function (d) {
-    state[d.k] = { tpl: 'story', lang: 'en', live: false };
+    state[d.k] = { tpl: 'story', lang: 'en', phone: '390', live: false };
     var sec = document.createElement('section');
     sec.className = 'dir'; sec.id = 'dir-' + d.k;
     sec.innerHTML =
@@ -319,6 +357,7 @@ details.earlier .dir:first-of-type{border-top:0}
           '</div></div></div>' +
           '<div class="ctl">' +
             '<div class="seg" role="group" aria-label="Template"><button data-tpl="story" aria-pressed="true">Story</button><button data-tpl="carousel" aria-pressed="false">Carousel</button><button data-tpl="festive" aria-pressed="false">Festive</button></div>' +
+            '<div class="seg" role="group" aria-label="Phone size"><button data-phone="390" aria-pressed="true">390×844</button><button data-phone="360" aria-pressed="false">360×640</button></div>' +
             '<div class="seg" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="hi" aria-pressed="false">हि</button></div>' +
             '<button class="btn" data-back disabled aria-label="Android back">◁ Back</button>' +
             '<button class="btn" data-restart disabled>Restart</button>' +
@@ -354,13 +393,17 @@ details.earlier .dir:first-of-type{border-top:0}
     Array.prototype.forEach.call(sec.querySelectorAll('[data-tpl]'), function (b) {
       b.onclick = function () { st.tpl = b.dataset.tpl; mark('[data-tpl]', 'tpl'); if (st.live) start(); };
     });
+    Array.prototype.forEach.call(sec.querySelectorAll('[data-phone]'), function (b) {
+      b.onclick = function () { st.phone = b.dataset.phone; mark('[data-phone]', 'phone'); setPhone(); if (st.live) start(); };
+    });
     Array.prototype.forEach.call(sec.querySelectorAll('[data-lang]'), function (b) {
       b.onclick = function () { st.lang = b.dataset.lang; mark('[data-lang]', 'lang'); if (st.live) start(); };
     });
     function mark(sel, key) { Array.prototype.forEach.call(sec.querySelectorAll(sel), function (b) { b.setAttribute('aria-pressed', String(b.dataset[key] === st[key])); }); }
     var fit = sec.querySelector('[data-fit]');
-    function size() { var w = fit.parentNode.clientWidth; if (w) fit.style.setProperty('--k', String(Math.min(1, w / 416))); }
-    size();
+    function size() { var w = fit.parentNode.clientWidth, full = (st.phone === '360' ? 360 : 390) + 26; if (w) fit.style.setProperty('--k', String(Math.min(1, w / full))); }
+    function setPhone() { fit.style.setProperty('--sw', st.phone === '360' ? '360' : '390'); fit.style.setProperty('--sh', st.phone === '360' ? '640' : '844'); size(); }
+    setPhone();
     if ('ResizeObserver' in window) new ResizeObserver(size).observe(fit.parentNode); else addEventListener('resize', size);
   }
 

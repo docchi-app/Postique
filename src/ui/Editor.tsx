@@ -483,7 +483,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     setNote(null);
   };
   // `run` turns the draft as it is now into the one the undo goes back to (the saved one, or the one without the slides a pick added).
-  const [undo, setUndo] = useState<{ run: (x: Draft) => Draft; label: string; slide: number; base?: Draft } | null>(null);
+  const [undo, setUndo] = useState<{ run: (x: Draft) => Draft; label: string; slide: number; base?: Draft; sel?: number } | null>(null);
   // The undo offer goes as soon as anything else is edited (putting the old draft back would throw that edit away), and after a few seconds.
   useEffect(() => {
     if (!undo) return;
@@ -522,9 +522,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     if (!undo) return;
     haptic();
     clearSlotState();
-    const { run, slide: at } = undo;
+    const { run, slide: at, sel: sl } = undo;
     set(run);
     setSlide(at);
+    if (sl !== undefined) setSel(sl);
     setUndo(null);
   };
   const putSpare = (k: number) => {
@@ -656,7 +657,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       crop[i] = 'auto';
       return applyAuto({ ...x, raw, crop });
     });
-    setUndo({ run: () => prev, label: t2.removed, slide });
+    setUndo({ run: () => prev, label: t2.removed, slide, sel: i });
   }
 
   function pickFilter(id: FilterId) {
@@ -751,6 +752,16 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   /** A: the "How to use" card lives in the sheet (the preview stays in view); "?" in the header opens it. */
   const [howOpen, setHowOpen] = useState(false);
   const [cropOpen, setCropOpen] = useState(false);
+  /** A, full detent on a story: the Preview-as row steps aside (↻ moves to the header) so the card keeps its floor with a taller sheet. */
+  const rowHidden = isA && !desktop && open && detent === 'full' && !carousel;
+  /** Under 380 px wide: ↔ moves into the sheet header, the card gets a lower floor. */
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 380);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 379px)');
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
   /** A: the grabber bounces the first two times the sheet opens, so the detents get found. */
   const [grabPulse] = useState(() => {
     if (!isA) return false;
@@ -1082,7 +1093,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     ro.observe(fx && outer ? outer : el);
     if (pagerRef.current) ro.observe(pagerRef.current);
     return () => ro.disconnect();
-  }, [v2, fx, carousel, kb]);
+  }, [v2, fx, carousel, kb, rowHidden]);
   // View geometry in design units: a story/puzzle shows the whole frame; a carousel shows one slide with a peek of its neighbours.
   const fz = designSize(d.tpl, layout);
   const vw = carousel ? STRIP_VIEW.w : fz.w;
@@ -1113,15 +1124,55 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const kPx = pwShown / vw;
   // C carousel: the stage hugs the slide, so the slide chips sit right under it instead of at the bottom of the screen.
   const fitH = fx && carousel && !whole && !kb && pw > 0 ? (vh - 2 * cropU) * kPx + 10 : 0;
+  // A: a detent change keeps the canvas at the size it has and glides the card with a CSS scale; the canvas is re-made at the new size
+  // in idle time once the glide has settled (re-making it mid-change was a 100 to 130 ms frame on a slow phone).
+  const [pwView, setPwView] = useState(0);
+  const canGlide = isA && !zoomOn && !kb;
+  useLayoutEffect(() => {
+    if ((!canGlide || pwView === 0 || reducedMotion()) && pwView !== pwShown) setPwView(pwShown);
+  }, [pwShown, canGlide, pwView]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!canGlide || pwView === 0 || Math.abs(pwShown - pwView) < 1) return;
+    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
+    let id2 = 0;
+    const id = window.setTimeout(() => {
+      if (w.requestIdleCallback) id2 = w.requestIdleCallback(() => setPwView(pwShown), { timeout: 700 });
+      else setPwView(pwShown);
+    }, 380);
+    return () => (clearTimeout(id), void id2);
+  }, [pwShown, pwView, canGlide]);
+  const pwRender = isA && canGlide && pwView > 0 && !reducedMotion() ? pwView : pwShown;
+  const kRender = pwRender / vw;
+  const glideRef = useRef({ pwShown, pwRender });
+  glideRef.current = { pwShown, pwRender };
+  const applyScale = () => {
+    const el = prevRef.current;
+    if (!isA || !el) return;
+    const { pwShown: a, pwRender: b } = glideRef.current;
+    const k = b > 0 ? a / b : 1;
+    if (Math.abs(k - 1) < 0.002) {
+      el.style.transition = 'none';
+      el.style.transform = '';
+    } else {
+      el.style.transformOrigin = 'top center';
+      el.style.transition = reducedMotion() ? 'none' : 'transform 340ms cubic-bezier(.22,1,.36,1)';
+      el.style.transform = `scale(${k})`;
+    }
+  };
+  useLayoutEffect(applyScale, [pwShown, pwRender, isA]); // eslint-disable-line react-hooks/exhaustive-deps
   // When the room changes (a panel opens, the keyboard rises) the preview glides to its new size instead of jumping.
   const lastRect = useRef<DOMRect | null>(null);
+  const wasZoom = useRef(false);
   useLayoutEffect(() => {
     const el = prevRef.current;
     if (!v2 || !el) return;
     const r = el.getBoundingClientRect();
     const o = lastRect.current;
     lastRect.current = r;
-    if (!o || reducedMotion() || !r.width) return;
+    const zoomed = zoomOn;
+    const skipA = isA && !zoomed && !wasZoom.current;
+    wasZoom.current = zoomed;
+    if (skipA || !o || reducedMotion() || !r.width) return;
     const dx = o.left - r.left;
     const dy = o.top - r.top;
     const k = o.width / r.width;
@@ -1516,7 +1567,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const previewBox = (
           <div
             className={'preview' + (carousel ? ' carousel strip' : '') + (puzzle ? ' puzzle' : '')}
-            style={{ '--ar': frameAr, ...(v2 && pw ? { '--pw': pwShown + 'px' } : {}) } as CSSProperties}
+            style={{ '--ar': frameAr, ...(v2 && pw ? { '--pw': pwRender + 'px' } : {}) } as CSSProperties}
             onContextMenu={(e) => e.preventDefault()}
           >
             <LiveCanvas
@@ -1742,6 +1793,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           ›
         </button>
       )}
+      {isA && wordSolo && (
+        <button className="wdone round" onClick={() => (document.activeElement as HTMLElement | null)?.blur()} aria-label={t2.howGot}>
+          ✓
+        </button>
+      )}
     </div>
   );
   const lookStack = (
@@ -1756,6 +1812,19 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       {filterBody}
     </>
   );
+  // A: the same keyed pieces in half and full, so a detent change keeps the filter thumbnails mounted instead of re-making them.
+  const lookStackA = [
+    layoutBody && (
+      <h4 className="v2-h" key="hl">
+        {s.tabLayout}
+      </h4>
+    ),
+    layoutBody && <Fragment key="layout">{layoutBody}</Fragment>,
+    <h4 className="v2-h" key="hf">
+      {s.tabFilter}
+    </h4>,
+    <Fragment key="filter">{filterBody}</Fragment>,
+  ];
   const subs: Sub[] = d.tpl.layouts ? ['layout', 'filter', 'colour', 'type'] : ['filter', 'colour', 'type'];
   const subLabel = (x: Sub) => (x === 'layout' ? s.tabLayout : x === 'filter' ? s.tabFilter : x === 'colour' ? s.tabColour : t2.tool.type);
   const subBody = (x: Sub) => (x === 'layout' ? layoutBody : x === 'filter' ? filterBody : x === 'colour' ? colourBody : typeBody);
@@ -1764,22 +1833,20 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     if (t === 'photos') return horizontal ? photosH : isA ? photoGrid : photosBody;
     if (t === 'words') return wordsPanel;
     if (t === 'look') {
-      if (!horizontal) return lookStack;
+      if (!horizontal) return isA ? lookStackA : lookStack;
       if (isA)
-        return (
-          <>
-            {d.tpl.layouts && (
-              <div className="hrow subs" role="tablist">
+        return [
+            d.tpl.layouts && (
+              <div className="hrow subs" role="tablist" key="subs">
                 {(['layout', 'filter'] as Sub[]).map((x) => (
                   <button key={x} role="tab" aria-selected={sub === x} className={'chip' + (sub === x ? ' on' : '')} onClick={() => pickSub(x)}>
                     {subLabel(x)}
                   </button>
                 ))}
               </div>
-            )}
-            {subBody(d.tpl.layouts ? (sub === 'layout' ? 'layout' : 'filter') : 'filter')}
-          </>
-        );
+            ),
+            <Fragment key={d.tpl.layouts && sub === 'layout' ? 'layout' : 'filter'}>{subBody(d.tpl.layouts ? (sub === 'layout' ? 'layout' : 'filter') : 'filter')}</Fragment>,
+        ];
       if (dir === 'c')
         return (
           <>
@@ -1812,30 +1879,116 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   // the preview sits at the top, at a size that never drops below the floor (see editor-v2.css: --a-floor).
   const sheetRef = useRef<HTMLDivElement>(null);
   const sheetTop = useRef<number | null>(null);
-  const drag = useRef<{ y: number; t: number } | null>(null);
+  type DragState = { y: number; t: number; s: { y: number; t: number }[]; cur: 'half' | 'full'; curH: number; halfH: number; fullH: number; sFull: number };
+  const drag = useRef<DragState | null>(null);
   const toggleDetent = () => {
     haptic();
+    setCoach(false);
     setDetent((x) => (x === 'half' ? 'full' : 'half'));
   };
-  const endDrag = (e: React.PointerEvent, cancel: boolean) => {
+  /** A drag moves the sheet only as far as the next detent (a little rubber-band past it), and the card scales down with it, so nothing ever covers the card. */
+  const dragStart = (y: number) => {
+    const el = sheetRef.current;
+    if (!el) return;
+    const probe = (c: string) => el.querySelector<HTMLElement>('.a-probe.' + c)?.offsetHeight ?? 0;
+    const curH = el.offsetHeight;
+    // At full the Preview-as row is hidden (stories), so the full height of a drag target counts that row back in.
+    const fullH = probe('full') + (!carousel && !rowHidden ? 46 : 0);
+    const cardH = prevRef.current?.getBoundingClientRect().height ?? 0;
+    const floorH = (narrow ? 0.377 : 0.35) * (window.visualViewport?.height ?? window.innerHeight);
+    drag.current = { y, t: performance.now(), s: [{ y, t: performance.now() }], cur: detent, curH, halfH: probe('half'), fullH: Math.max(fullH, detent === 'full' ? curH : 0), sFull: cardH > 0 ? Math.min(1, floorH / cardH) : 1 };
+    el.classList.add('dragging');
+    setCoach(false);
+  };
+  const dragLimits = (g: DragState) => (g.cur === 'half' ? { up: -(g.fullH - g.halfH), down: g.halfH } : { up: 0, down: g.fullH - g.halfH });
+  const dragMove = (y: number) => {
+    const g = drag.current;
+    const el = sheetRef.current;
+    if (!g || !el) return;
+    g.s.push({ y, t: performance.now() });
+    if (g.s.length > 3) g.s.shift();
+    const raw = y - g.y;
+    const { up, down } = dragLimits(g);
+    const t = raw < up ? up + Math.max(-6, 0.3 * (raw - up)) : raw > down ? down + Math.min(6, 0.3 * (raw - down)) : raw;
+    el.style.transform = `translateY(${t}px)`;
+    const card = prevRef.current;
+    if (card && g.cur === 'half' && up < 0) {
+      const p = Math.max(0, Math.min(1, t / up));
+      card.style.transformOrigin = 'top center';
+      card.style.transition = 'none';
+      card.style.transform = `scale(${1 + p * (g.sFull - 1)})`;
+    }
+  };
+  const dragEnd = (y: number, cancel: boolean) => {
     const g = drag.current;
     const el = sheetRef.current;
     drag.current = null;
     if (!g || !el) return;
-    const dy = e.clientY - g.y;
-    const v = dy / Math.max(1, performance.now() - g.t);
+    const dy = y - g.y;
+    const a = g.s[0];
+    const b = g.s[g.s.length - 1];
+    const v = b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0;
     sheetTop.current = el.getBoundingClientRect().top;
     el.style.transform = '';
     el.classList.remove('dragging');
-    if (cancel) return;
-    if (Math.abs(dy) < 8) return toggleDetent();
-    haptic();
-    if (dy < -28 || v < -0.45) setDetent('full');
-    else if (dy > 28 || v > 0.45) {
-      if (detent === 'full') setDetent('half');
-      else (setOpen(false), setHowOpen(false));
+    type Det = 'closed' | 'half' | 'full';
+    let next = g.cur as Det;
+    if (!cancel) {
+      if (Math.abs(dy) < 8 && Math.abs(v) < 0.2) next = g.cur === 'half' ? 'full' : 'half';
+      else {
+        const { up, down } = dragLimits(g);
+        const projected = dy + v * 200;
+        const opts: [Det, number][] = g.cur === 'half' ? [['full', up], ['half', 0], ['closed', down]] : [['full', 0], ['half', down]];
+        next = opts.reduce((best, o) => (Math.abs(o[1] - projected) < Math.abs(best[1] - projected) ? o : best))[0];
+        // Closing from half takes a real pull: more than 60 px or a fast flick, else the sheet snaps back.
+        if (next === 'closed' && dy <= 60 && v <= 0.6) next = 'half';
+      }
+      haptic();
     }
+    if (next === 'closed') (setOpen(false), setHowOpen(false), setDetent('half'));
+    else setDetent(next);
+    // The card's drag scale settles on the next frames (or snaps back when nothing changed).
+    window.setTimeout(applyScale, 60);
   };
+  const dragFns = useRef({ start: dragStart, move: dragMove, end: dragEnd });
+  dragFns.current = { start: dragStart, move: dragMove, end: dragEnd };
+  // Pulling the body down while it is scrolled to the top (mostly vertical) drags the sheet too.
+  useEffect(() => {
+    const sc = sheetRef.current?.querySelector<HTMLElement>('.a-scroll');
+    if (!isA || !sc) return;
+    let t0: { x: number; y: number } | null = null;
+    let on = false;
+    const ts = (e: TouchEvent) => ((t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY }), (on = false));
+    const tm = (e: TouchEvent) => {
+      if (!t0) return;
+      const x = e.touches[0].clientX;
+      const y = e.touches[0].clientY;
+      if (!on) {
+        const dy = y - t0.y;
+        if (sc.scrollTop <= 0 && dy > 10 && dy > 2 * Math.abs(x - t0.x)) {
+          on = true;
+          dragFns.current.start(t0.y);
+        } else return;
+      }
+      e.preventDefault();
+      dragFns.current.move(y);
+    };
+    const te = (e: TouchEvent) => {
+      if (on) dragFns.current.end(e.changedTouches[0].clientY, e.type === 'touchcancel');
+      on = false;
+      t0 = null;
+    };
+    sc.addEventListener('touchstart', ts, { passive: true });
+    sc.addEventListener('touchmove', tm, { passive: false });
+    sc.addEventListener('touchend', te);
+    sc.addEventListener('touchcancel', te);
+    return () => {
+      sc.removeEventListener('touchstart', ts);
+      sc.removeEventListener('touchmove', tm);
+      sc.removeEventListener('touchend', te);
+      sc.removeEventListener('touchcancel', te);
+    };
+  }, [isA, open, howOpen, tool, detent, desktop]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const statusText = undo ? undo.label : (hint ?? (coach && coachOk && isA ? t2.coachA : null));
   const sheetTitle = howOpen ? t2.how : tool === 'photos' ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
@@ -1847,17 +2000,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       aria-valuetext={detent}
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).closest('button')) return;
-        drag.current = { y: e.clientY, t: performance.now() };
+        dragFns.current.start(e.clientY);
         e.currentTarget.setPointerCapture?.(e.pointerId);
-        sheetRef.current?.classList.add('dragging');
       }}
-      onPointerMove={(e) => {
-        const g = drag.current;
-        if (!g || !sheetRef.current) return;
-        sheetRef.current.style.transform = `translateY(${Math.max(-150, Math.min(190, e.clientY - g.y))}px)`;
-      }}
-      onPointerUp={(e) => endDrag(e, false)}
-      onPointerCancel={(e) => endDrag(e, true)}
+      onPointerMove={(e) => drag.current && dragFns.current.move(e.clientY)}
+      onPointerUp={(e) => dragFns.current.end(e.clientY, false)}
+      onPointerCancel={(e) => dragFns.current.end(e.clientY, true)}
     >
       <span className={'a-pill' + (grabPulse ? ' pulse' : '')} aria-hidden>
         <i />
@@ -1875,7 +2023,17 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           {t2.allPhotosOpen}
         </button>
       )}
-      {!kb && (
+      {narrow && carousel && !kb && !howOpen && (
+        <button className="a-all a-whole" onPointerDown={stop} aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => (haptic(), setWhole((w) => !w))}>
+          ↔
+        </button>
+      )}
+      {howOpen && (
+        <button className="a-exp" onPointerDown={stop} aria-label={t2.howGot} onClick={() => (haptic(), setHowOpen(false))}>
+          ✕
+        </button>
+      )}
+      {!kb && !howOpen && (
         <button className="a-exp" onPointerDown={stop} aria-label={detent === 'full' ? t2.less : t2.more} aria-pressed={detent === 'full'} onClick={toggleDetent}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden style={{ transform: detent === 'full' ? 'rotate(180deg)' : undefined }}>
             <path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -1993,71 +2151,82 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           <span>{t2.add2}</span>
         </button>
       </div>
-      {sel !== null && d.raw[sel] ? (
-        <div className="pg-actions" role="group" aria-label={s.photoCount(selPos + 1, shown)}>
-          {cropOpen ? (
-            <div className="hrow">
-              <button className="chip ico" aria-label={t2.back} onClick={() => setCropOpen(false)}>
-                ‹
-              </button>
-              <Seg<CropBias>
-                className="crop-seg"
-                label={s.cropLabel}
-                value={d.crop?.[sel] ?? 'auto'}
-                options={[
-                  { id: 'auto', label: s.cropAuto },
-                  { id: 'top', label: s.cropTop },
-                  { id: 'centre', label: s.cropCentre },
-                  { id: 'bottom', label: s.cropBottom },
-                ]}
-                onChange={(v) => {
-                  haptic();
-                  set((x) => {
-                    const crop = [...(x.crop ?? [])];
-                    crop[sel] = v;
-                    return { ...x, crop };
-                  });
-                }}
-              />
-            </div>
-          ) : (
-            <div className="hrow">
-              <button className="chip ico" disabled={selPos <= 0} aria-label={t2.moveL} title={t2.moveL} onClick={() => (swap(sel, order[selPos - 1]), setSel(order[selPos - 1]))}>
-                ‹
-              </button>
-              <button className="chip ico" disabled={selPos >= order.length - 1} aria-label={t2.moveR} title={t2.moveR} onClick={() => (swap(sel, order[selPos + 1]), setSel(order[selPos + 1]))}>
-                ›
-              </button>
-              <button className="chip" onClick={() => setCropOpen(true)}>
-                {t2.crop}
-              </button>
-              <button
-                className="chip"
-                onClick={() => {
-                  slotRef.current = sel;
-                  oneRef.current?.click();
-                }}
-              >
-                {t2.replace}
-              </button>
-              <button className="chip danger" onClick={() => removePhoto(sel)}>
-                {t2.remove}
-              </button>
-            </div>
-          )}
-        </div>
-      ) : (
-        <p className="hint pg-hint">{userCount === 0 ? t2.sampleOnly : s.photoCount(filledShown, shown)}</p>
-      )}
+      {!(sel !== null && d.raw[sel]) && <p className="hint pg-hint">{userCount === 0 ? t2.sampleOnly : s.photoCount(filledShown, shown)}</p>}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </div>
   );
+  // The selected tile stays in view when the action bar pushes the grid up; the active slide chip stays in view on a narrow row.
+  useEffect(() => {
+    if (!isA || sel === null) return;
+    const id = window.setTimeout(() => document.querySelector('.pg-tile.on')?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }), 80);
+    return () => clearTimeout(id);
+  }, [sel, detent, isA]);
+  useEffect(() => {
+    if (!isA || !carousel) return;
+    const id = window.setTimeout(() => document.querySelector<HTMLElement>('.a-row .nums .pchip.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }), 60);
+    return () => clearTimeout(id);
+  }, [isA, carousel, slide, pages, narrow, rowHidden]);
+  const photoActions =
+    sel !== null && d.raw[sel] ? (
+          <div className="pg-actions" role="group" aria-label={s.photoCount(selPos + 1, shown)}>
+            {cropOpen ? (
+              <div className="hrow">
+                <button className="chip ico" aria-label={t2.back} onClick={() => setCropOpen(false)}>
+                  ‹
+                </button>
+                <Seg<CropBias>
+                  className="crop-seg"
+                  label={s.cropLabel}
+                  value={d.crop?.[sel] ?? 'auto'}
+                  options={[
+                    { id: 'auto', label: s.cropAuto },
+                    { id: 'top', label: s.cropTop },
+                    { id: 'centre', label: s.cropCentre },
+                    { id: 'bottom', label: s.cropBottom },
+                  ]}
+                  onChange={(v) => {
+                    haptic();
+                    set((x) => {
+                      const crop = [...(x.crop ?? [])];
+                      crop[sel] = v;
+                      return { ...x, crop };
+                    });
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="hrow">
+                <button className="chip ico" disabled={selPos <= 0} aria-label={t2.moveL} title={t2.moveL} onClick={() => (swap(sel, order[selPos - 1]), setSel(order[selPos - 1]))}>
+                  ‹
+                </button>
+                <button className="chip ico" disabled={selPos >= order.length - 1} aria-label={t2.moveR} title={t2.moveR} onClick={() => (swap(sel, order[selPos + 1]), setSel(order[selPos + 1]))}>
+                  ›
+                </button>
+                <button className="chip" onClick={() => setCropOpen(true)}>
+                  {t2.crop}
+                </button>
+                <button
+                  className="chip"
+                  onClick={() => {
+                    slotRef.current = sel;
+                    oneRef.current?.click();
+                  }}
+                >
+                  {t2.replace}
+                </button>
+                <button className="chip danger" onClick={() => removePhoto(sel)}>
+                  {t2.remove}
+                </button>
+              </div>
+            )}
+          </div>
+    ) : null;
   // C: after a word edit with photos in, the one big button says Save; on the last step it always does.
   const ctaSave = toolList.indexOf(tool) >= toolList.length - 1 || (tool === 'words' && stepDone.photos && stepDone.words);
   const bar = (
     <nav className={'v2-bar' + (dir === 'c' ? ' steps' : '')} aria-label={t2.tools}>
       {toolList.map((t) => {
-        const on = tool === t && open;
+        const on = tool === t && open && !howOpen;
         const done = dir === 'c' && (t === 'photos' || t === 'words' || t === 'look') && stepDone[t];
         return (
           <button key={t} className={'v2-tool' + (on ? ' on' : '') + (done ? ' done' : '')} aria-pressed={on} onClick={() => pickTool(t)}>
@@ -2087,6 +2256,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const dockPanel = open || desktop ? (
     isA && !desktop ? (
       <div ref={sheetRef} className={'a-sheet ' + detent + (wordSolo && tool === 'words' ? ' solo' : '')} role="tabpanel" data-tool={tool}>
+        <i className="a-probe half" aria-hidden />
+        <i className="a-probe full" aria-hidden />
         {!kb && head}
         <div className="a-scroll">
           {howOpen ? (
@@ -2097,10 +2268,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
             </div>
           )}
         </div>
+        {!howOpen && tool === 'photos' && !half && photoActions}
       </div>
     ) : (
       <div className={'h-panel' + (horizontal ? ' hz' : ' vt')} key={tool + (dir === 'c' ? sub : '')} role="tabpanel" data-tool={tool} onPointerUp={optionTap}>
         {howOpen && isA ? howBody : panelOf(tool, horizontal)}
+        {isA && !howOpen && tool === 'photos' && photoActions}
       </div>
     )
   ) : null;
@@ -2173,9 +2346,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       </button>
       {carousel ? (
         <>
-          <button className="pchip tog" aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => (haptic(), setWhole((w) => !w))}>
-            ↔
-          </button>
+          {!narrow && (
+            <button className="pchip tog" aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => (haptic(), setWhole((w) => !w))}>
+              ↔
+            </button>
+          )}
           <div className="nums">
             {Array.from({ length: pages }, (_, i) => (
               <button key={i} className={'pchip' + (i === slide ? ' on' : '')} aria-pressed={i === slide} aria-label={s.slideChip(i + 1, pages)} onClick={() => go(i)}>
@@ -2254,7 +2429,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     ) : null;
   useBack(isC && seeAll, () => setSeeAll(false));
   const v2View = (
-    <div className={`editor v2 dir-${dir}` + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': (mock.on && fakeKb ? vv.h - KB_H : vv.h) + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
+    <div className={`editor v2 dir-${dir}` + (rowHidden ? ' a-nrow' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': (mock.on && fakeKb ? vv.h - KB_H : vv.h) + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
       <header className="v2-top">
         <button className="v2-back" onClick={onBack} aria-label={s.back}>
           ←
@@ -2269,6 +2444,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           </span>
         </span>
         {isC && safeBtn('v2-hbtn')}
+        {isA && rowHidden && (
+          <button className="v2-hbtn" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
+            ↻
+          </button>
+        )}
         {isA && (
           <button className={'v2-hbtn q'} aria-pressed={howOpen} aria-label={t2.how} title={t2.how} onClick={() => (haptic(), setCoach(false), setHowOpen((x) => !x), setOpen(true))}>
             ?
@@ -2284,7 +2464,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           <div
             className={'v2-prev' + (zoomOn ? ' zoomed' : '') + (cropU ? ' crop' : '')}
             ref={prevRef}
-            style={{ ...(zoomOn ? { left: zoomL, top: zoomT } : {}), ...(cropU ? { '--ph': (vh - 2 * cropU) * kPx + 'px', '--ct': cropU * kPx + 'px' } : {}) } as CSSProperties}
+            style={{ ...(zoomOn ? { left: zoomL, top: zoomT } : {}), ...(cropU ? { '--ph': (vh - 2 * cropU) * kRender + 'px', '--ct': cropU * kRender + 'px' } : {}) } as CSSProperties}
           >
             {previewBox}
           </div>
@@ -2301,7 +2481,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
             </button>
           )}
         </div>
-        {isA ? rowA : isC ? pagerC : pager}
+        {isA ? (rowHidden ? null : rowA) : isC ? pagerC : pager}
         {!fx &&
           (undo ? (
             <div className="snack v2-snack" role="status" aria-live="polite">
@@ -2341,7 +2521,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
         </div>
       )}
       {extras}
-      {mock.on && fakeKb && <MockKeyboard done={() => (document.activeElement as HTMLElement | null)?.blur()} />}
+      {mock.on && fakeKb && <MockKeyboard bar={!isA} done={() => (document.activeElement as HTMLElement | null)?.blur()} />}
     </div>
   );
 

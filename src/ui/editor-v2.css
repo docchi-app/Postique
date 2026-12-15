@@ -1181,7 +1181,8 @@ html[lang='hi'] .h-panel.hz .layouts {
   --a-top: calc(52px + env(safe-area-inset-top, 0px));
   --a-bar: calc(60px + env(safe-area-inset-bottom, 0px));
   --a-row: 46px;
-  --a-floor: calc(var(--vvh, 800px) * 0.35 + 18px);
+  --a-fk: 0.35;
+  --a-floor: calc(var(--vvh, 800px) * var(--a-fk) + 18px);
   --a-full: calc(var(--vvh, 800px) - var(--a-top) - var(--a-bar) - var(--a-row) - var(--a-floor));
   --a-half: min(var(--a-full), clamp(196px, calc(var(--vvh, 800px) * 0.3), 270px));
 }
@@ -1686,4 +1687,99 @@ html[lang='hi'] .dir-a .a-body.hz .layouts {
 .dir-a .h-x {
   place-items: center;
   font-size: 11px;
+}
+
+/* ───── A, second round (Design review) ───── */
+@media (max-width: 389px) {
+  .editor.v2.dir-a {
+    --a-fk: 0.377; /* 65 % of today's card on a small phone (136 px wide at 360), 60 % from 390 px up */
+  }
+}
+.editor.v2.dir-a.a-nrow {
+  --a-row: 0px;
+}
+.a-probe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.a-probe.half {
+  height: var(--a-half);
+}
+.a-probe.full {
+  height: var(--a-full);
+}
+.pg-actions {
+  position: static;
+  flex: none;
+  border-top: 1px solid var(--line);
+  padding: 8px 0 calc(6px);
+}
+.pg-actions .hrow {
+  padding-bottom: 0;
+}
+.a-row .nums {
+  padding: 0 14px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+.a-whole[aria-pressed='true'] {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.a-whole {
+  min-width: 44px;
+  padding: 0;
+  font-size: 18px;
+}
+.wdone {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.words.solo .wdone {
+  position: relative;
+}
+html[lang='hi'] .h-add em {
+  padding: 3px 9px;
+  line-height: 1.4;
+}
+html[lang='hi'] .h-panel .layout.on .layout-badge,
+html[lang='hi'] .h-panel .layouts .badge,
+html[lang='hi'] .layouts .sugg {
+  padding-inline: 10px;
+  line-height: 1.5;
+}
+.dir-a .words.solo {
+  grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+}
+html[lang='hi'] .sug {
+  padding: 3px 12px;
+  line-height: 1.5;
+}
+.dir-a .v2-dock {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.dir-a .words.solo .wdone {
+  grid-column: 4;
+  grid-row: 2;
+  width: 44px;
+  height: 46px;
+  border-radius: 12px;
+}
+.v2-prog,
+.v2-prog b {
+  white-space: nowrap;
+}
+.dir-a .v2-title {
+  min-width: 0;
 }

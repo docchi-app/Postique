@@ -38,7 +38,15 @@ Page: the same Artifact (A first; B and C collapsed under "Earlier options"). Co
 - **Look at half** has Layout | Filter chips so the strip fits; Colour and Type stay separate tools (5 in the bar).
 - **Speed** (`tools/perf.mjs`, 360×640, 3 runs, vsync-quantised, editing p50 / p95): 4× today 33.3 / 50 to 66.7, A 16.7 / 33.4 (target <50 met). 6× today 50 to 66.6 / 83 to 133, A 33.3 / 66.7 to 83.3 (not met). Caveat: A's card is smaller while a panel is open (151×268 against 209×371).
 - **Not done:** the card resizes after release, not during the drag; no drag-reorder in the grid; Undo is one step; nothing tried on a real phone or keyboard.
-- Tools added: `audit.mjs`, `shootA.mjs`, `videoA.mjs`, `smoke.mjs`.
+- Tools added: `audit.mjs`, `shootA.mjs`, `videoA.mjs`, `smoke.mjs`, `drag.mjs` (card/sheet gap during a drag), `pull.mjs` (touch pull-down), `longframes.mjs` (long frames on a detent change).
+
+### Round 2 (Design DA on fae8bc9)
+- Carousel row: active chip scrolls into view, edge fade; under 380 px wide ↔ lives in the sheet header.
+- Drag: clamped to the next detent (6 px rubber-band), the card scales down with the finger, flick = last 3 samples projected 200 ms, closing from half needs >60 px or a fast flick, pull-down on the body at scrollTop 0 drags too. Gap card/sheet during a drag: 2 px minimum (360×640 and 390×844).
+- Full detent: floor 0.35 of the screen (60 %), 0.377 under 390 px wide (65 %: 136×241 at 360×640); on a story the Preview-as row steps aside at full and ↻ moves to the header (sheet +46 px: 419 at 390×844, 269 at 360×640); photo actions are a footer under the grid; selected tile scrolls into view.
+- Detent change: card keeps its canvas size and glides with a CSS scale, canvas re-made in idle time; Look pieces keyed so they stay mounted; dock blur off. Long frames (8 toggles, 360×640): 4× median 33 / worst 117–133 ms (before 33 / 150); 6× median 67 / worst 183 (before 100 / 150). First open of Look at full still has one long frame (mounting the Layout thumbnails).
+- Mock: no Done bar on the drawn keyboard in A, ✓ in the field row; 360×640 phone switch on the page.
+- Not done: crop editor with drag and pinch (the engine has only four crop biases).
 
 ## Earlier recommendation (superseded by the owner's pick)
 C, built on B's dock. Kept as an earlier option on the page.

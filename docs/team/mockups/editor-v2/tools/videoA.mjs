@@ -32,7 +32,7 @@ await tap(page.locator('.v2-tool', { hasText: /^Words/ }), 700);
 await tap(page.locator('.field input').first(), 900);                 // keyboard + zoom on the box
 for (const k of ['d', 'i', 'w', 'a', 'l', 'i']) await tap(page.locator('.mk-key', { hasText: new RegExp('^' + k + '$', 'i') }).first(), 150);
 await page.waitForTimeout(1700);
-await tap(page.locator('.mk-top button'), 1100);                      // Done
+await tap(page.locator('.wdone'), 1100);                      // Done
 await tap(page.locator('.v2-tool', { hasText: /^Look/ }), 800);
 await tap(page.locator('.subs .chip').nth(1), 500);
 await tap(page.locator('.filter').nth(2), 1300);

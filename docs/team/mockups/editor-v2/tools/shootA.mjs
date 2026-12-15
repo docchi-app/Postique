@@ -17,7 +17,7 @@ const tool = async (page, re, w = 700) => { await page.locator('.v2-tool', { has
   await page.locator('.pg-actions .chip', { hasText: 'Crop' }).click(); await snap(page, '04b-crop', 500);
   await page.locator('.a-exp').click(); await tool(page, /^Words/); await snap(page, '05-words-half', 700);
   await page.locator('.field input').first().focus(); await snap(page, '06-words-kb', 1500);
-  await page.locator('.mk-top button').tap().catch(() => {}); await page.waitForTimeout(600); await page.locator('.v2-title').click({ force: true }).catch(() => {});
+  await page.locator('.wdone').tap(); await page.waitForTimeout(600); await page.locator('.v2-title').click({ force: true }).catch(() => {});
   await tool(page, /^Look/); await page.locator('.subs .chip').nth(1).click(); await page.waitForTimeout(600); await page.locator('.filter').nth(2).click(); await snap(page, '07-look-half', 1500);
   await page.locator('.a-exp').click(); await snap(page, '08-look-full', 1000);
   await page.locator('.a-exp').click(); await page.waitForTimeout(500);
@@ -49,6 +49,21 @@ const tool = async (page, re, w = 700) => { await page.locator('.v2-tool', { has
   await page.locator('.v2-title').click(); await page.waitForTimeout(7500);
   await snap(page, '13-carousel-spare', 300);
   await page.locator('.a-all').click(); await snap(page, '14-carousel-grid', 900);
+  await browser.close();
+}
+{ // 360x640: carousel on slide 5 (chip scrolled in, fade, ↔ in the sheet header) and the grid with a photo selected
+  const { browser, page } = await mk(360, 640, 'w0-dump');
+  await page.locator('.h-add').click(); await page.waitForTimeout(2800);
+  await page.locator('.nums .pchip').last().click(); await page.waitForTimeout(1200);
+  await page.locator('.v2-title').click(); await page.waitForTimeout(7500);
+  await snap(page, '17-carousel-360', 400);
+  await browser.close();
+}
+{
+  const { browser, page } = await mk(360, 640, 'dump');
+  await page.locator('.h-add').click(); await page.waitForTimeout(2400);
+  await page.locator('.a-all').click(); await page.waitForTimeout(800);
+  await page.locator('.pg-btn').nth(3).click(); await snap(page, '18-grid-360-selected', 900);
   await browser.close();
 }
 { // Hindi 390 + desktop
