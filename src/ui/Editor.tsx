@@ -722,7 +722,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           )}
           {carousel && (
             <>
-              <div className={'chips-pager' + (pages > 6 ? ' many' : '')} role="group" aria-label={s.slideOf(slide + 1, pages)}>
+              <div className={'chips-pager' + (pages > 6 ? ' many' : '') + (seqOn ? ' seq' : '')} role="group" aria-label={s.slideOf(slide + 1, pages)}>
                 {Array.from({ length: pages }, (_, i) => (
                   <button
                     key={i}

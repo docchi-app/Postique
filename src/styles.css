@@ -1757,6 +1757,13 @@ html[lang='hi'] .title-count {
   max-width: 316px;
   margin: 0 auto;
 }
+/* A variable-slide post holds room for two rows of chips from the start (6 per row, "+" last), so the seventh chip does not push the screen down. */
+.chips-pager.seq {
+  max-width: 316px;
+  min-height: 96px;
+  margin: 0 auto;
+  align-content: flex-start;
+}
 .pchip:disabled {
   opacity: 0.38;
   pointer-events: none;
