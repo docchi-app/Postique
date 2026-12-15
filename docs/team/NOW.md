@@ -1,18 +1,14 @@
 # NOW (live handover; rewrite on every state change)
 Lead: session_01DKV8ripTGwZ1S89t6tHxyW (lead #5, since 2026-12-15 11:57Z, owner asked to rotate). Lead #4 was session_01DKV8rfyozw15ghc9a3tFzj (rotated at ~220K, both waves merged, no live children). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
-App main: a0c7c52 (polish-1 LIVE: date-aware copy, variable slides polish, arch taps; wave 1 + variable slides + OTA live)
+App main: 7737caa (editor-v2 LIVE: pinned preview + bottom sheet, Preview with export inside, no Save button; polish-1 live)
 
 ## Live children
-- Builder 2 editor-v2: session_01DKV8ritbojW265UaDdptxy on feat/editor-v2 from 06cfb7f (builder 1 session_01DKV8rhDdFA1trAbveCmHAM archived at ~385K after B1,S2–S5(part),S8,S9,N3). Left: S1 perf, S5 badge, S6 half clipping, S7 44 px, simplify, full gate, screenshots artifact → owner approval → merge.
-- Drafts R1 PAUSED by owner 2026-12-15 (editor first). Builder stopped before any code (archived; no WIP). Resume = new builder from main + spec.
-- Editor keeps the contract props optional (saveStatus 'idle' until drafts resumes); back keeps today's discard prompt.
-- Designer 2 done + archived: "Build notes" (header, autosave states, Preview screen, spacing sheet) at top of the editor-v2 artifact, design/editor-v2 b706691; builder has the summary.
-- Designer 3 (drafts mockups) archived; mockups https://claude.ai/artifact/VUHps8XERva1rSAMvWwocx (design/drafts 1a2fec4).
-- Owner still to pick: nudge copy (draft + new designs) and OK on bundle tagging → needed for R2 (notifications, NATIVE_API 2) after R1.
-- Owner assumption to confirm: header "Save" was Export; it moves inside full-screen Preview.
+None (editor-v2 builders, designers and DAs archived).
+- Drafts R1 PAUSED by owner (editor first) → next candidate; spec in features/drafts.md (R1 build spec + editor-v2 contract props already in Editor).
+- Owner still to pick for R2: nudge copy (draft + new designs) and OK on bundle tagging.
 
 ## Next
-- editor-v2 first → Review DA → owner screenshots → merge. Then drafts R1 (paused), then R2 notifications.
+- Next: ask owner to resume drafts R1 (now unblocked; editor props are in place), then R2 notifications.
 - R2 notifications (draft nudge + new designs, 2–3/week, bundle-tagged) after R1 + owner copy picks.
 - Then: B-029 polish leftovers, B-025, B-021, low-end Android check of 23-photo pick/save.
 - Owner rules for this lead: message the owner only when a batch is done or blocked; owner reviews need phone-real mockups as a Claude artifact page.
@@ -20,10 +16,11 @@ App main: a0c7c52 (polish-1 LIVE: date-aware copy, variable slides polish, arch 
 ## Owner to do
 - (done) OTA phone test PASS: 8aa6cc5 → aa7e191 after cold start (features/ota-updates.md).
 - Phone feel of wave 0 (swipe on Photo dump 4; headless p50 50 ms = shoreline).
-- Delete merged branches (sessions get 403): feat/cap-p0, feat/webcodecs-export, fix/android-back, feat/smooth-preview, feat/feed-scroll, feat/native-save, feat/templates-slice, research/trends-2026-12, research/audit-1b, feat/ota, feat/ota-2, feat/wave0, feat/wave1, feat/variable-slides, design/wave0, design/wave1, design/variable-slides (mockups now superseded), review/wave1-shots, fix/polish-1.
+- Delete merged branches (sessions get 403): feat/cap-p0, feat/webcodecs-export, fix/android-back, feat/smooth-preview, feat/feed-scroll, feat/native-save, feat/templates-slice, research/trends-2026-12, research/audit-1b, feat/ota, feat/ota-2, feat/wave0, feat/wave1, feat/variable-slides, design/wave0, design/wave1, design/variable-slides (mockups now superseded), review/wave1-shots, fix/polish-1, feat/editor-v2, design/editor-v2, design/drafts.
 - Review the 42-line Hinglish bank; swipe file of 20–30 example posts (chat only, never in repo); Sentry DSN (P2); cheap Android 9 phone test; native save/share checks (WhatsApp/IG multi-file, Samsung Gallery/Google Photos album).
 
 ## Done today (lead #5)
+- editor-v2 (direction A) merged 7737caa after 2 Design DAs, Review DA + fix round, owner-approved shots (D-033, D-035, D-036). Leftovers B-031, B-032.
 - polish-1 (B-026/027/028) merged a0c7c52 after Plan DA + Review DA (1 fix round), D-032. Leftovers → B-029.
 
 ## Done today (lead #4)

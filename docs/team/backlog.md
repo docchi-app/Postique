@@ -31,3 +31,4 @@ B-018 Sample nits: bestie fist looks male under riya/anu; citylights too dark in
 - B-029 polish-1 LATER: hidden templates still say "DEC 2026"; show removed slides' words in "Not in your post"; exact ogee hit path; re-added slide returns at the end, not its old spot; thin Hinglish sets on ticket/birthday; one romanisation (pura/poora).
 - B-030 Crop by dragging/pinching one big photo (needs a new crop model; engine has 4 crop biases). From editor-v2 Design DA 2.
 - B-031 editor-v2 LATER (Review DA): split Editor.tsx into Sheet/Header/PhotoGrid/PreviewRow; landscape phone layout (sheet gets no body at 640×360); DOM nodes/listeners grow over 20 editor opens (also on main).
+- B-032 editor-v2 LATER: occasional 67 ms detent spike at 4× CPU (GC/draw); put drag-settle and "All photos" setDetent in a transition; keep half height stable across tools on ≤799 px phones; verify .slot-soft hit pad with elementFromPoint; real-phone pass (keyboard, gestures).

@@ -1,5 +1,5 @@
 # Editor v2 (direction A: pinned preview + bottom sheet)
-Status: building · Tier: T2 · Branch: feat/editor-v2 (from main; port A from design/editor-v2 @ c680f52)
+Status: live 7737caa · Tier: T2 · Branch: feat/editor-v2 (from main; port A from design/editor-v2 @ c680f52)
 Report to: session_01DKV8ripTGwZ1S89t6tHxyW   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -79,4 +79,15 @@ jump from scrolled list; S5 360 header crowding with Undo, 23/23 badge; S6 half 
 S8 spacing scale not really applied (104 raw px, override block); S9 dead CSS (mock keyboard, old editor rules). N3 coach counter. All sent to builder.
 LATER → backlog B-031: split Editor.tsx (~2k lines, 99 hooks); landscape layout; DOM/listener growth over 20 opens (also on main).
 
-## Built / Decisions / Later
+## Built (merged 7737caa, feat/editor-v2 @ 731ba72)
+Builders: session_01DKV8rhDdFA1trAbveCmHAM (port + round 1 part 1, archived ~385K), session_01DKV8ritbojW265UaDdptxy (round 1 part 2).
+Editor.tsx is A only (classic/B/C/mock removed); new Preview.tsx (Plain·Story·Status·Reels, ↻, Save to phone / Share → ExportSheet);
+LiveCanvas replayFrom/onTapAt/holdDraw; Thumb small-copy cache; luma slotBoxes; spacing tokens --sp-1..7/--gutter folded into rules;
+optional contract props saveStatus/saveError/onFreeSpace/onUi/initialUi (App passes nothing until drafts). New qa: editor-v2.mjs (104 checks incl.
+half-detent no-clip en+hi 360/390), editor-audit.mjs (44 px, clipping), editor-perf.mjs (detent + touch drag), editor-shots.mjs.
+Gate all pass; same.mjs 0 diffs (exports identical). Perf 4× (detent/drag/edit p95): 50/33/33, 33/33/33, 50/33/33; 6×: 67/67/50.
+Owner approved screenshots https://claude.ai/artifact/JQ9HE4Z16wKXNr9WdEzW8s and kept "Plain" in Preview (D-036).
+Known/LATER (B-032): occasional 67 ms detent spike at 4× (GC/draw); drag-settle and "All photos" setDetent not in a transition; half height varies
+by tool on ≤799 px tall phones (card shifts ≤18 px between tools); .slot-soft hit pad checked by computed size only. Not tested on real phones.
+
+## Decisions / Later
