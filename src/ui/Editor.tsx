@@ -574,7 +574,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     k === 'photos' ? s.tabPhotos : k === 'layout' ? s.tabLayout : k === 'filter' ? s.tabFilter : k === 'text' ? s.tabText : s.tabColour;
   const setGrid = (patch: Partial<GridStyle & { auto: boolean }>) => set((x) => (x.grid ? { ...x, grid: { ...x.grid, ...patch } } : x));
   /** A look chip: the layout, and (looks with their own colour or words) the new look's defaults where the person has not changed the old look's. */
-  const chooseLayout = (l: Layout) =>
+  const chooseLayout = (l: Layout) => {
+    // "My words" kept for later moves to the new look too: its fields still on the old look's defaults take the new look's, the person's own stay.
+    // Done here and not in the updater below (an updater runs more than once under StrictMode and must not touch a ref).
+    if (mineRef.current && (l.text || l.hinglish) && d.grid) mineRef.current = swapLookText(d.tpl, mineRef.current, layoutOf(d.tpl, d.grid.layout), l);
     set((x) => {
       if (!x.grid) return x;
       const was = layoutOf(x.tpl, x.grid.layout);
@@ -583,6 +586,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       if (l.accent && x.accent === (was?.accent ?? x.tpl.accents[0])) next = { ...next, accent: l.accent };
       return next;
     });
+  };
   const tweak = (patch: Partial<GridStyle>) => {
     haptic();
     setGrid(patch);

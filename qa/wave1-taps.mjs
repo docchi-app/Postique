@@ -5,9 +5,8 @@
  * photo's slot (or one drawn on top of it), and a tap just outside its frame must not pick it. Numbers are the ones in
  * src/templates/wave1/*.ts (same style as qa/wave0-taps.mjs).
  *
- * Known limit, reported rather than hidden: the festive card's arch (and the birthday cover's arch) is tapped as its bounding
- * box, because the engine only knows a circle (`roundPhotos`) besides rectangles. Taps in the empty corners above an arch's
- * curve pick its photo, which is forgiving, not wrong; the arch checks below test the straight body of the arch only.
+ * The festive card's arches and the birthday cover's arch are tapped as the arch (`photoShape({ arch })` in src/engine/luma.ts): the middle
+ * and the straight sides pick the photo; a tap in either top corner of the box, above the curve, picks nothing.
  *
  *   node qa/wave1-taps.mjs      (env URL, default http://localhost:5173; the dev server serving qa/harness.html)
  */
@@ -168,6 +167,18 @@ for (const layout of ['lohri-1', 'lohri-3']) {
         got.every((g) => g === slot),
         got.join(','),
       );
+      // The corners above the curve are empty frame and paper, not the photo; the middle of the arch's top is.
+      const corners = [
+        [cx - w / 2 + 3, cy - h / 2 + 3],
+        [cx + w / 2 - 3, cy - h / 2 + 3],
+        [cx - w / 2 + 12, cy - h / 2 + 12],
+        [cx + w / 2 - 12, cy - h / 2 + 12],
+      ];
+      const k = (0.42 * w) / h;
+      const cn = await page.evaluate(([a, p]) => window.qa.hits(a, p), [{ id: 'w1-festive', layout, use }, corners]);
+      check(`festive ${layout} arch ${slot + 1} (${mode}): top corners above the curve select nothing`, cn.every((g) => g !== slot), cn.join(','));
+      const crown = await page.evaluate(([a, p]) => window.qa.hits(a, p), [{ id: 'w1-festive', layout, use }, [[cx, cy - h / 2 + h * k * 0.5], [cx - w * 0.3, cy - h / 2 + h * k * 0.9]]]);
+      check(`festive ${layout} arch ${slot + 1} (${mode}): the curve's inside (crown) selects the photo`, crown.every((g) => g === slot), crown.join(','));
       const outs = [
         [cx - w / 2 - 14, cy],
         [cx + w / 2 + 14, cy],
@@ -181,6 +192,19 @@ for (const layout of ['lohri-1', 'lohri-3']) {
       );
     }
   }
+}
+// Birthday cover: the arch window (104, 144, 152 x 192; the curve is a half circle 76 high).
+for (const mode of ['ph', 'sample']) {
+  const use = mode === 'ph' ? Array(5).fill('ph') : [];
+  const [bx, by, bw, bh] = [104, 144, 152, 192];
+  const k = bw / 2 / bh;
+  const p = (u, v) => [bx + u * bw, by + v * bh];
+  const a = { id: 'w1-birthday', use };
+  const got = async (pts) => page.evaluate(([a, p]) => window.qa.hits(a, p), [a, pts]);
+  const body = await got([p(0.5, 0.6), p(0.04, 0.6), p(0.96, 0.9), p(0.5, 0.98), p(0.5, k * 0.5)]);
+  check(`birthday cover arch (${mode}): middle, straight sides and the crown select the photo`, body.every((g) => g === 0), body.join(','));
+  const corner = await got([p(0.03, 0.03), p(0.97, 0.03), p(0.05, k * 0.4), p(0.95, k * 0.4)]);
+  check(`birthday cover arch (${mode}): top corners above the curve select nothing`, corner.every((g) => g !== 0), corner.join(','));
 }
 check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();

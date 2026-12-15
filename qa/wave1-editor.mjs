@@ -256,6 +256,40 @@ for (const [time, want] of [
   void s0;
   await ctx.close();
 }
+// ── polish-1 AC7 (N2): "My words" after an occasion switch brings back only what was typed; the rest is the current occasion's
+for (const order of ['occasion first', 'English first']) {
+  const { ctx, page } = await open({ time: '2026-12-15T10:00:00' });
+  await card(page, 'Festive card');
+  await tab(page, /^text$/i);
+  const seg = page.locator('.copyset .seg');
+  const typed = 'my own greeting';
+  await page.locator('.fields .field input').nth(0).fill(typed);
+  const switchOccasion = async (name) => {
+    await tab(page, /layout/i);
+    await page.locator('.layouts .layout', { hasText: new RegExp('^' + name + '$') }).click();
+    await page.waitForTimeout(500);
+    await tab(page, /^text$/i);
+  };
+  const english = async () => {
+    await seg.locator('button', { hasText: 'English' }).click();
+    await page.waitForTimeout(300);
+  };
+  if (order === 'occasion first') {
+    await switchOccasion('Republic Day');
+    await english();
+  } else {
+    await english();
+    await switchOccasion('Republic Day');
+  }
+  let v = await values(page);
+  const republic = v.slice();
+  check(`N2 (${order}): English on Republic Day shows its defaults, not the typed word`, v[0] !== typed && /republic/i.test(v.join(' ')), v.join(' | '));
+  await seg.locator('button', { hasText: 'My words' }).click();
+  await page.waitForTimeout(300);
+  v = await values(page);
+  check(`N2 (${order}): My words = the typed greeting + the other fields' Republic Day defaults (no Lohri words)`, v[0] === typed && v.slice(1).every((x, i) => x === republic[i + 1]) && !/lohri|bonfire/i.test(v.join(' ')), v.join(' | '));
+  await ctx.close();
+}
 {
   const { ctx, page } = await open({ lang: 'hi' });
   await page.locator('.split button').first().waitFor();

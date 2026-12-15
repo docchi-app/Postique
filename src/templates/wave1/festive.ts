@@ -13,6 +13,7 @@
  * The @handle starts empty and is hidden when blank. No text on photos.
  */
 import { easeBack, grain, photoIn, prog, rrect } from '../../engine/draw';
+import { photoShape } from '../../engine/luma';
 import type { Layout } from '../../engine/layout';
 import { hprog, isDevanagari } from '../../engine/text';
 import type { Field, Img, Template } from '../../engine/types';
@@ -208,7 +209,10 @@ function archPhoto(ctx: CanvasRenderingContext2D, img: Img | undefined, x: numbe
     jharokha(ctx, x + 6, y + 8, w - 12, h - 14);
     ctx.stroke();
   }
+  // Taps: the photo is the arch, not its box (the curve starts 0.42 of the width down, as jharokha() draws it).
+  photoShape({ arch: (0.42 * (w - 16)) / (h - 20) });
   photoIn(ctx, img, () => jharokha(ctx, x + 8, y + 12, w - 16, h - 20), x + 8, y + 12, w - 16, h - 20);
+  photoShape('rect');
   ctx.restore();
 }
 

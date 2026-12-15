@@ -10,6 +10,7 @@
  * Builds on birthday (the 1-photo story stays as the Status version).
  */
 import { easeBack, grain, photoIn, prog, rrect } from '../../engine/draw';
+import { photoShape } from '../../engine/luma';
 import { hprog, isDevanagari, paintText } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { ANTON, SERIF, f } from '../fonts';
@@ -160,7 +161,9 @@ export const birthdayW1Tpl: Template = {
         ctx.fillStyle = CREAM;
         arch(ctx, 96, 136, 168, 208);
         ctx.fill();
+        photoShape({ arch: 152 / 2 / 192 });
         photoIn(ctx, photos[0], () => arch(ctx, 104, 144, 152, 192), 104, 144, 152, 192);
+        photoShape('rect');
         ctx.restore();
       }
       ctx.fillStyle = ink;
