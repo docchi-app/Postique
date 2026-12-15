@@ -30,3 +30,12 @@ AC11 Website unchanged: qa/back, qa/exports, qa/nativesave, qa/feed pass; the we
 
 ## LATER
 Bundle signature (before Play), a "stable" channel promoted by workflow_dispatch, delta updates, waiting for Wi-Fi or asking before a ~12 MB download on mobile data.
+
+## Runbook (operators; lead #3, from Review DA rounds 1–2)
+- **How updates reach phones:** every push to main that changes app paths (src/, public/, index.html, package*.json, vite.config, tsconfig, native-api.json, OTA scripts) packs a new bundle under `ota/dev/v{NATIVE_API}/` on Pages. Docs-only pushes ship no bundle; the live `ota/` tree is carried over byte for byte. Phones download in the background and apply only at the next **cold start** (never on leave/return: the photo picker and share sheet count as "leave" on Android 14+).
+- **First publication:** after the merge, run pages.yml by hand (workflow_dispatch on main) with `ota_flag=none` once. Normal pushes refuse to run when no live manifest exists, so the kill switches can't be silently dropped.
+- **Kill switches** (workflow_dispatch on main, `ota_flag`): `disabled` = phones stop fetching and discard pending downloads; `reset` = phones go back to the bundle built into the APK at the next cold start; `keep` (default) = leave the switch as it is; `none` = clear it.
+- **Roll back a bad release:** push a **revert commit** (a new, newer commit), or set `reset`. Never force-push an older commit to main: its commit time is older, so phones ignore it.
+- **If the OTA step fails in CI:** the site still deploys, and the live `ota/` tree is carried forward unchanged; phones stay on what they have. Re-run the job.
+- **Only main publishes.** Dispatches from other branches don't pack or carry bundles.
+- **Native changes** (plugins, Android code) bump NATIVE_API; old APKs then ignore new bundles and the owner must install a new APK.
