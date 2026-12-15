@@ -3,7 +3,8 @@ Lead: session_01DKV8ri5YqkWZ8wE4745obw (lead #6, created by lead #5 at 20:40Z, o
 App main: 7737caa (editor-v2 LIVE: pinned preview + bottom sheet, Preview with export inside, no Save button; polish-1 live)
 
 ## Live children
-- drafts R1 builder session_01DKV8rk1jhiHuSohS3X5B73 (Sonnet high, feat/drafts), started 20:41Z; owner confirmed 'complete it' ~22:50Z. At ~372K context, 7 commits, fixing back/seq-editor QA. Next check-in 23:17Z (trig_01ALXpaBubvMG93qJQ96qJZX). Then Review DA → owner shots → merge.
+- drafts R1 builder session_01DKV8rk1jhiHuSohS3X5B73: DONE 23:34Z, feat/drafts @ 7c3136d (AC1-7,9,10 pass; AC11 partial, Event Timing p95 ~ main baseline; 44 shots qa-shots/drafts/). Idle for fix round.
+- Review DA session_01DKV8rjVMrCFwrCCe6nhUcT (Opus medium) on 7c3136d, started 23:34Z. Check-in ~23:59Z.
 
 ## First steps for lead #6 (owner instruction 2026-12-15 ~20:45Z: "rotate to a new lead, then start drafts")
 1. Tell the owner you're up (one line).
