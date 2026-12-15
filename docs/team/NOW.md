@@ -1,17 +1,29 @@
 # NOW (live handover; rewrite on every state change)
-Lead: session_01DKV8ripTGwZ1S89t6tHxyW (lead #5, since 2026-12-15 11:57Z, owner asked to rotate). Lead #4 was session_01DKV8rfyozw15ghc9a3tFzj (rotated at ~220K, both waves merged, no live children). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
+Lead: lead #6 (session id in its first commit; created by lead #5 at ~20:50Z, owner asked to rotate). Lead #5 was session_01DKV8ripTGwZ1S89t6tHxyW (rotated at ~330K after polish-1 + editor-v2). Lead #4 was session_01DKV8rfyozw15ghc9a3tFzj (rotated at ~220K, both waves merged, no live children). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
 App main: 7737caa (editor-v2 LIVE: pinned preview + bottom sheet, Preview with export inside, no Save button; polish-1 live)
 
 ## Live children
-None (editor-v2 builders, designers and DAs archived).
-- Drafts R1 PAUSED by owner (editor first) → next candidate; spec in features/drafts.md (R1 build spec + editor-v2 contract props already in Editor).
-- Owner still to pick for R2: nudge copy (draft + new designs) and OK on bundle tagging.
+None. No scheduled check-ins pending.
+
+## First steps for lead #6 (owner instruction 2026-12-15 ~20:45Z: "rotate to a new lead, then start drafts")
+1. Tell the owner you're up (one line).
+2. START drafts R1 now; the owner already said go, so don't ask again. Spec: features/drafts.md ("R1 build spec" + ACs AC1–AC7, AC9–AC11; AC8 is R2).
+   Mockups: https://claude.ai/artifact/VUHps8XERva1rSAMvWwocx (design/drafts 1a2fec4). Plan DA was done (outcome in the feature file).
+   Owner decisions: D-034 (Saved ✓ kept, no expiry, cap removes oldest Saved ✓ quietly), D-035 (no Save button; autosave queue + buffered
+   "Saved ✓" signal; Settings via Home top-bar gear with Drafts/Notifications/Language/About; per-draft delete list; picker on full storage).
+   Editor side is DONE: Editor.tsx already takes optional saveStatus/saveError/onFreeSpace/onUi/initialUi (features/editor-v2.md "Contract");
+   the drafts builder wires App.tsx to them and owns App.tsx, Home.tsx, Settings*.tsx, src/drafts/*, DiscardDialog, i18n keys.
+   Update the spec's R1 section first: the editor-v2 builder is gone, so the drafts builder must not touch Editor.tsx except a bug in the contract props.
+3. Flow: spec tweak → Sonnet builder (Report to: your id) → Review DA (Opus) → owner screenshots (artifact page) → merge. Check-ins every ~20 min.
+4. After R1: R2 notifications (draft nudge + new-designs 2–3/week, bundle-tagged, NATIVE_API 2 APK). Owner still to pick nudge copy (8 options on
+   the drafts artifact, screens 5/5b) and OK the bundle tagging (each OTA update tags templates new/seasonal/trending).
+5. Lessons from lead #5: builders/designers hit 350–560K context when they view many screenshots → tell them to capture with scripts, view few
+   images, use subagents, report at 300K; hand off to a fresh builder from the last pushed commit. Push to main = production + OTA.
 
 ## Next
-- Next: ask owner to resume drafts R1 (now unblocked; editor props are in place), then R2 notifications.
-- R2 notifications (draft nudge + new designs, 2–3/week, bundle-tagged) after R1 + owner copy picks.
-- Then: B-029 polish leftovers, B-025, B-021, low-end Android check of 23-photo pick/save.
-- Owner rules for this lead: message the owner only when a batch is done or blocked; owner reviews need phone-real mockups as a Claude artifact page.
+- drafts R1 (now) → R2 notifications → B-032/B-031 editor follow-ups, B-029 polish leftovers, B-030 crop drag/pinch, B-025, B-021.
+- Owner rules: message the owner only when a batch is done or blocked; owner reviews need phone-real mockups as a Claude artifact page.
+- Open owner check: the editor's coach line ends with a stray-looking "?" ("…to change it. ?") — ask if it should go.
 
 ## Owner to do
 - (done) OTA phone test PASS: 8aa6cc5 → aa7e191 after cold start (features/ota-updates.md).
