@@ -135,9 +135,18 @@ for (const lang of ['en', 'hi']) {
   await R.page.locator('.v2-back').click();
   await R.page.waitForTimeout(1500);
   await R.close();
-  R = await launch({ dir, lang, dpr: 2 });
+  // Photos open slowly (each decode waits half a second), so the progress card stays up long enough to see.
+  R = await launch({
+    dir,
+    lang,
+    dpr: 2,
+    init: () => {
+      const decode = window.createImageBitmap.bind(window);
+      window.createImageBitmap = (...a) => new Promise((r) => setTimeout(r, 500)).then(() => decode(...a));
+    },
+  });
   const cdp = await R.ctx.newCDPSession(R.page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 16 });
   await home(R.page);
   await R.page.locator('.dr .dc-open').first().click();
   await R.page.waitForSelector('.restore', { timeout: 15000 }).catch(() => undefined);
@@ -152,10 +161,9 @@ for (const lang of ['en', 'hi']) {
     lang,
     dpr: 2,
     init: () => {
-      const open = indexedDB.open.bind(indexedDB);
-      indexedDB.open = (...a) => {
-        const r = open(...a);
-        queueMicrotask(() => r.dispatchEvent(new Event('error')));
+      indexedDB.open = () => {
+        const r = { error: new DOMException('not allowed in this window', 'SecurityError') };
+        setTimeout(() => r.onerror?.(), 0);
         return r;
       };
     },
