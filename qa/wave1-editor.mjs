@@ -30,7 +30,8 @@ const check = (name, ok, extra = '') => {
 
 /** A fresh page on Home with the clock at `time` (an ISO date), the language set, and optionally storage that throws. */
 async function open({ time = '2026-12-15T10:00:00', lang = 'en', blocked = false } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block' });
+  // The phone's own time zone is far from India's on purpose: the default occasion goes by the date in India.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && errors.push(m.text()));
@@ -79,7 +80,7 @@ const pagerCount = (page) => page.locator('.chips-pager button').count();
   const { ctx, page } = await open();
   const list = await names(page);
   check('Home: Personal has 18 cards, Photo dump first, no category chips', list.length === 18 && list[0] === 'Photo dump' && (await page.locator('.chips').count()) === 0, list.slice(0, 4).join(' | '));
-  check('Home: the control shows Personal 18 | Creator 9', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal18|Creator9');
+  check('Home: the control shows Personal 18 | Creator 10', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal18|Creator10');
   const cards = await page.locator('.grid .card').evaluateAll((els) =>
     Object.fromEntries(els.map((e) => [e.querySelector('.card-name').textContent, { badge: e.querySelector('.card-badge')?.textContent ?? '', sub: e.querySelector('.card-sub').textContent, isNew: !!e.querySelector('.card-new') }])),
   );
@@ -90,7 +91,7 @@ const pagerCount = (page) => page.locator('.chips-pager button').count();
   await page.locator('.split button', { hasText: 'Creator' }).click();
   await page.waitForTimeout(600);
   const cre = await names(page);
-  check('Home: Creator has 9 cards; Festive card and Year wrapped are on both sides, Before / after is Creator only', cre.length === 9 && cre.includes('Festive card') && cre.includes('Year wrapped') && cre.includes('Before / after') && !list.includes('Before / after'), cre.join(' | '));
+  check('Home: Creator has 10 cards; Festive card and Year wrapped are on both sides, Before / after is Creator only', cre.length === 10 && cre.includes('Festive card') && cre.includes('Year wrapped') && cre.includes('Before / after') && !list.includes('Before / after'), cre.join(' | '));
   await page.reload();
   await page.waitForSelector('.grid .card');
   check('Home: the side is remembered across a reload', (await page.locator('.split button.on').innerText()).startsWith('Creator'));
@@ -113,6 +114,27 @@ const pagerCount = (page) => page.locator('.chips-pager button').count();
   await ctx.close();
 }
 
+// ── Legacy keepers open with the D-029 copy the Home cards show (no sample names, an empty handle)
+for (const [name, side, want] of [
+  ['You & me', 'Personal', (v) => v.includes('you') && v.includes('me') && !v.some((x) => /riya|anu/i.test(x))],
+  ['Trip ticket', 'Personal', (v) => v.includes('YOU + 3')],
+  ['Solo cover', 'Personal', (v) => v.includes('main character, no notes')],
+  ['Birthday wish', 'Personal', (v) => v.includes('Happy birthday to me')],
+  ['Product drop story', 'Creator', (v) => v.every((x) => !/studio\.kaya/.test(x))],
+  ['Product carousel', 'Creator', (v) => v.every((x) => !/studio\.kaya/.test(x))],
+]) {
+  const { ctx, page } = await open();
+  if (side === 'Creator') {
+    await page.locator('.split button', { hasText: 'Creator' }).click();
+    await page.waitForTimeout(500);
+  }
+  await card(page, name);
+  await tab(page, /^text$/i);
+  const v = await values(page);
+  check(`${name}: opens with the D-029 copy`, want(v), v.join(' | '));
+  await ctx.close();
+}
+
 // ── Scrapbook: 1 slide / 3 slides chips
 {
   const { ctx, page } = await open();
@@ -129,15 +151,16 @@ const pagerCount = (page) => page.locator('.chips-pager button').count();
 
 // ── Festive: occasions
 for (const [time, want] of [
-  ['2026-12-15T10:00:00', 'Lohri'],
-  ['2026-12-01T00:30:00', 'Lohri'],
-  ['2026-11-30T23:00:00', 'General'],
-  ['2027-01-13T23:30:00', 'Lohri'],
-  ['2027-01-14T08:00:00', 'Sankranti'],
-  ['2027-01-15T08:00:00', 'Republic Day'],
-  ['2027-01-26T20:00:00', 'Republic Day'],
-  ['2027-01-27T08:00:00', 'General'],
-  ['2027-03-22T08:00:00', 'General'],
+  ['2026-12-15T10:00:00Z', 'Lohri'],
+  ['2026-11-30T18:00:00Z', 'General'], // 23:30 on 30 Nov in India
+  ['2026-11-30T18:31:00Z', 'Lohri'], // 00:01 on 1 Dec in India
+  ['2027-01-13T18:00:00Z', 'Lohri'], // 23:30 on 13 Jan
+  ['2027-01-13T18:31:00Z', 'Sankranti'], // 00:01 on 14 Jan
+  ['2027-01-15T18:00:00Z', 'Sankranti'], // 23:30 on 15 Jan (Makar Sankranti 2027)
+  ['2027-01-15T18:31:00Z', 'Republic Day'], // 00:01 on 16 Jan
+  ['2027-01-26T18:00:00Z', 'Republic Day'], // 23:30 on 26 Jan
+  ['2027-01-26T18:31:00Z', 'General'], // 00:01 on 27 Jan
+  ['2027-03-22T08:00:00Z', 'General'],
 ]) {
   const { ctx, page } = await open({ time });
   await card(page, 'Festive card');
@@ -166,7 +189,7 @@ for (const [time, want] of [
   await page.waitForTimeout(500);
   await tab(page, /^text$/i);
   v = await values(page);
-  check('Festive: choosing Sankranti changes the untouched words', v[0] === 'happy sankranti' && v[1] === 'may your kite never get cut' && v[2] === '14 January', v.join(' | '));
+  check('Festive: choosing Sankranti changes the untouched words', v[0] === 'happy sankranti' && v[1] === 'may your kite never get cut' && v[2] === 'Makar Sankranti', v.join(' | '));
   await tab(page, /colour/i);
   const sank = await page.locator('.swatches .swatch').evaluateAll((els) => els.map((e) => e.className.includes('on')));
   check('Festive: ...and moves the swatch to Sankranti\'s (white)', sank[1] === true && sank.filter(Boolean).length === 1, JSON.stringify(sank));
@@ -181,7 +204,7 @@ for (const [time, want] of [
   check('Festive: a picked swatch stays when the occasion changes', mine[3] === true && mine.filter(Boolean).length === 1, JSON.stringify(mine));
   await tab(page, /^text$/i);
   v = await values(page);
-  check('Festive: the words followed to Republic Day', v[0] === 'happy republic day' && v[2] === '26 January', v.join(' | '));
+  check('Festive: the words followed to Republic Day', v[0] === 'happy republic day' && v[1] === 'jai hind, from our family to yours' && v[2] === '26 January', v.join(' | '));
   // Type a handle first (an optional field), then change the occasion: the words still follow.
   await tab(page, /^text$/i);
   await page.locator('.fields .field input').nth(3).fill('myhandle');
@@ -190,7 +213,7 @@ for (const [time, want] of [
   await page.waitForTimeout(500);
   await tab(page, /^text$/i);
   v = await values(page);
-  check('Festive: typing a handle does not stop the words following the occasion', v[3] === 'myhandle' && v[0] === 'happy sankranti' && v[2] === '14 January', v.join(' | '));
+  check('Festive: typing a handle does not stop the words following the occasion', v[3] === 'myhandle' && v[0] === 'happy sankranti' && v[2] === 'Makar Sankranti', v.join(' | '));
   await tab(page, /layout/i);
   await page.locator('.layouts .layout', { hasText: /^Republic Day$/ }).click();
   await page.waitForTimeout(500);
@@ -221,7 +244,7 @@ for (const [time, want] of [
   await page.waitForTimeout(500);
   await tab(page, /^text$/i);
   v = await values(page);
-  check('Festive: changing the occasion on Hinglish follows to its Hinglish', v[1] === 'patang kati, mood nahi' && (await seg.locator('button.on').innerText()) === 'Hinglish', v.join(' | '));
+  check('Festive: changing the occasion on Hinglish follows to its Hinglish', v[1] === 'patang kati, mood nahi' && v[2] === 'Makar Sankranti' && (await seg.locator('button.on').innerText()) === 'Hinglish', v.join(' | '));
   // 3 slides: the same occasion in 3 slides keeps the words.
   await tab(page, /layout/i);
   await page.locator('.layouts .layout', { hasText: /^Sankranti\s*·\s*3\s*slides$/ }).click();
