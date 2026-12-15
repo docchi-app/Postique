@@ -17,7 +17,7 @@ App main: 75d66c8 (stable debug signing key in CI)
 
 - 2026-12-15: owner installed 75d66c8: save + share work. Fixed inline: gallery order (4424d44, slide 1 newest DATE_TAKEN); swipe video without mock post frame (4cf02ef, D-026). Owner asked for OTA web updates → Plan DA done (archived), spec features/ota-updates.md (D-027).
 
-- Templates v2 program (features/templates-v2.md): owner said yes to ~20 templates, Personal/Creator, Indian Gen Z + Hinglish, mockup approval per wave. Plan DA done (archived, D-028). Step 0 running: builder session_01DKV8rh6imC2c9ZXrXiykpV (feat/templates-slice: audit 1A, hide dupes to ~25, honest names/copy, drop trending chip; owner OKs screenshots) ∥ researcher session_01DKV8rkNNgSq4Srra8cP8Ms (research/trends-2026-12). Owner asked for a swipe file of 20–30 example posts (in chat, never in repo).
+- Templates v2 program (features/templates-v2.md): owner said yes to ~20 templates, Personal/Creator, Indian Gen Z + Hinglish, mockup approval per wave. Plan DA done (archived, D-028). Step 0 running: builder session_01DKV8rh6imC2c9ZXrXiykpV (feat/templates-slice: audit 1A, hide dupes to ~25, honest names/copy, drop trending chip; owner OKs screenshots) ∥ trend brief v1 MERGED (research/trends-2026-12.md; top: Photo dump 36, Scrapbook 36, Trip 27, Tips 27, Friends 27, Year recap 18; 68% India sources). Owner to review the 42-line Hinglish bank. Owner asked for a swipe file of 20–30 example posts (in chat, never in repo).
 
 ## Live children
 - session_01DKV8rif4y89TaFpcGeZsDq builder OTA updates (feat/ota): building. Check-in every 15 min.
