@@ -71,4 +71,12 @@ Design DA 1 (C) + Design DA 2 (A, all 5 MUST done by designer except M4 partial 
 Moved to backlog: B-030 crop with drag/pinch (new crop model); live resize during drag; long-press reorder; multi-select; multi-step undo;
 swipe card for slides; hold-to-compare / swipe filters.
 
-## Built / Review DA / Decisions / Later
+## Review DA findings + resolution
+Round 1 (session_01DKV8rhnF36Jc61yUxhnt7o @ 6d5a199): close to mergeable. Verified: build, editor-v2/audit/back/wave1-editor/wave1-taps, same.mjs 0 diffs,
+real CDP touch gestures OK, back at every detent + Preview/Save, desktop, 0 console errors. Blocking B1 stale seq-editor spare count (4 fails).
+Should: S1 Photos detent 67 ms on 1/2 runs at 4× + measure finger drag; S2 reduce-motion keeps looping; S3 keyboard mode after rotation; S4 pull-down
+jump from scrolled list; S5 360 header crowding with Undo, 23/23 badge; S6 half detent clips first rows (Words/Look/Type, en+hi); S7 two <44 px targets;
+S8 spacing scale not really applied (104 raw px, override block); S9 dead CSS (mock keyboard, old editor rules). N3 coach counter. All sent to builder.
+LATER → backlog B-031: split Editor.tsx (~2k lines, 99 hooks); landscape layout; DOM/listener growth over 20 opens (also on main).
+
+## Built / Decisions / Later

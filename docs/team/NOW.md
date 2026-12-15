@@ -3,8 +3,7 @@ Lead: session_01DKV8ripTGwZ1S89t6tHxyW (lead #5, since 2026-12-15 11:57Z, owner 
 App main: a0c7c52 (polish-1 LIVE: date-aware copy, variable slides polish, arch taps; wave 1 + variable slides + OTA live)
 
 ## Live children
-- Builder editor-v2: session_01DKV8rhDdFA1trAbveCmHAM on feat/editor-v2 @ 6d5a199 BUILT (AC1–10 pass, same.mjs 0 diffs; idle awaiting findings). Review DA: (see below). Spec: (spec features/editor-v2.md; port A from design/editor-v2 c680f52 + owner O1–O3: no Save button, Preview+↻ header, autosave signal, spacing).
-- Review DA editor-v2: session_01DKV8rhnF36Jc61yUxhnt7o (started ~17:07Z).
+- Builder editor-v2: session_01DKV8rhDdFA1trAbveCmHAM on feat/editor-v2 @ 6d5a199 BUILT; Review DA round 1 done (1 blocking stale test + S1–S9) → builder fixing + publishing a screenshots artifact for owner. Spec: (spec features/editor-v2.md; port A from design/editor-v2 c680f52 + owner O1–O3: no Save button, Preview+↻ header, autosave signal, spacing).
 - Drafts R1 PAUSED by owner 2026-12-15 (editor first). Builder stopped before any code (archived; no WIP). Resume = new builder from main + spec.
 - Editor keeps the contract props optional (saveStatus 'idle' until drafts resumes); back keeps today's discard prompt.
 - Designer 2 done + archived: "Build notes" (header, autosave states, Preview screen, spacing sheet) at top of the editor-v2 artifact, design/editor-v2 b706691; builder has the summary.
