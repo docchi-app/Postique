@@ -23,6 +23,7 @@
 | Trend brief v1 (Dec 2026) | research/trends-2026-12.md | done | templates-v2 | 2026-12-15 |
 | Templates v2 program (audit, trend engine, waves) | features/templates-v2.md | slice live 8c4c06a; wave 0 building | src/templates, Home.tsx | 2026-12-15 |
 | OTA web updates (Android) | features/ota-updates.md | building | pages.yml, android/, src/platform | 2026-12-15 |
+| Variable slide count (+/− slides, spare photos, undo) | features/variable-slides.md | planned (after wave0) | engine seq, Editor.tsx, export.ts | 2026-12-15 |
 | Native save to gallery + share (Android) | features/native-save.md | live af60607, phone test | export.ts, ExportSheet.tsx, android/ | 2026-12-14 |
 | Feed scroll smoothness (Home grid) | features/feed-scroll.md | live 10155b4, phone test | Home.tsx, LiveCanvas.tsx | 2026-12-14 |
 | P1a smooth preview: jank meter, filter bitmaps, fitted ladder, qa/smooth.mjs | features/smooth-preview.md | live 51b9123, phone test | photo.ts, resize.ts, LiveCanvas.tsx, measure.ts | 2026-12-14 |
