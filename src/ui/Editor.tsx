@@ -252,6 +252,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const { photos: filtered, look } = useFiltered(base, d.filter, strength, shown);
   // The filter chips are made only when the Filter tab is first opened, so opening a template does not pay for them.
   const filterSeenRef = useRef(false);
+  /** The person's own words, kept while they try an example-copy set (see the Text tab's "Example words"). */
+  const mineRef = useRef<Record<string, string> | null>(null);
   if (tab === 'filter') filterSeenRef.current = true;
   const filterSeen = filterSeenRef.current;
   const firstThumb = useMemo(() => (filterSeen ? thumb(base[Math.max(0, d.raw.findIndex(Boolean))], 256) : null), [base, filterSeen]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -791,10 +793,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                       options={[
                         { id: 'en', label: s.copyEn },
                         { id: 'hinglish', label: s.copyHinglish },
+                        // The person's own words get a button of their own once they exist, so a tap on English or Hinglish never loses them.
+                        ...(copySetOf(d.tpl, d.text) === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
                       ]}
                       onChange={(v) => {
                         haptic();
-                        if (v !== 'custom') set((x) => ({ ...x, text: copyText(x.tpl, v) }));
+                        const was = copySetOf(d.tpl, d.text);
+                        if (v === was) return;
+                        if (was === 'custom') mineRef.current = d.text;
+                        const mine = mineRef.current;
+                        if (v === 'custom') {
+                          if (mine) set((x) => ({ ...x, text: mine }));
+                        } else set((x) => ({ ...x, text: copyText(x.tpl, v) }));
                       }}
                     />
                     <p className="hint">{s.copyHint}</p>
@@ -829,7 +839,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                   {s.textHint}{' '}
                   <button
                     className="link"
-                    onClick={() => set((x) => ({ ...x, text: Object.fromEntries(x.tpl.fields.map((f) => [f.key, f.value])) }))}
+                    onClick={() => {
+                      mineRef.current = null;
+                      set((x) => ({ ...x, text: Object.fromEntries(x.tpl.fields.map((f) => [f.key, f.value])) }));
+                    }}
                   >
                     {s.reset}
                   </button>

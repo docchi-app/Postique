@@ -4,8 +4,8 @@
  * (npm run build && npm run preview, URL=http://localhost:4173; the dev server has a React StrictMode photo bug that stops cards from opening):
  *   - Home: the three new templates lead the list, the 2-slide photo dump and the product carousel are still there, and the
  *     Recap, Friends, Travel and Shops chips find the right ones (English and Hindi names)
- *   - Text tab: fields are grouped under headings; the "Example words" switch (English / Hinglish) fills every box, shows no pill once a
- *     word is changed, and Reset text goes back to English
+ *   - Text tab: fields are grouped under headings; the "Example words" switch (English / Hinglish) fills every box; typed words get a
+ *     "My words" button that brings them back after a tap on English or Hinglish; Reset text goes back to English and drops it
  *   - Tips: the handle starts empty with a "@yourname" hint (a placeholder, not a value); the tip details are two-line boxes
  *   - Hindi mode: labels, headings and the switch are in Hindi; the page has 0 console errors
  *
@@ -80,24 +80,34 @@ check('Tips: typing a handle keeps it as typed', (await handle.inputValue()) ===
 
 // ── Example words switch
 const seg = page.locator('.copyset .seg');
-check('Tips: the Example words switch is there with English and Hinglish', (await seg.locator('button').allInnerTexts()).join('|') === 'English|Hinglish');
-check('Tips: after typing a handle, no pill is on (the words are custom)', (await seg.locator('button.on').count()) === 0);
+check('Tips: after typing a handle the switch shows English, Hinglish and My words, with My words on', (await seg.locator('button').allInnerTexts()).join('|') === 'English|Hinglish|My words' && (await seg.locator('button.on').innerText()) === 'My words');
 await seg.locator('button', { hasText: 'Hinglish' }).click();
 await pause();
 v = await values();
 check('Hinglish: the cover statement is the Hinglish one', v[1] === 'yeh 3 carousel galtiyan mat karna', v[1]);
 check('Hinglish: the handle box is empty again (the set has none)', v[0] === '');
 check('Hinglish: the Hinglish button is on', (await seg.locator('button.on').innerText()) === 'Hinglish');
+await seg.locator('button', { hasText: 'My words' }).click();
+await pause();
+v = await values();
+check('My words: tapping it brings back the typed handle and the English words (nothing was lost)', v[0] === 'myshop' && v[1] === '3 carousel mistakes to stop making', v.slice(0, 2).join(' | '));
+await seg.locator('button', { hasText: 'Hinglish' }).click();
+await pause();
 await seg.locator('button', { hasText: 'English' }).click();
 await pause();
 v = await values();
 check('English: back to the English words', v[1] === '3 carousel mistakes to stop making' && (await seg.locator('button.on').innerText()) === 'English');
 await page.locator('.fields .field input').nth(1).fill('my own cover line');
 await pause(200);
-check('Edit: changing a word leaves neither button on', (await seg.locator('button.on').count()) === 0);
+check('Edit: changing a word turns on My words', (await seg.locator('button.on').innerText()) === 'My words');
+await seg.locator('button', { hasText: 'Hinglish' }).click();
+await seg.locator('button', { hasText: 'English' }).click();
+await seg.locator('button', { hasText: 'My words' }).click();
+await pause();
+check('My words: after Hinglish and English, the edited cover line is still there', (await values())[1] === 'my own cover line', (await values())[1]);
 await page.locator('.fields .link', { hasText: /reset/i }).click();
 await pause(200);
-check('Reset text: back to English with its button on', (await seg.locator('button.on').innerText()) === 'English');
+check('Reset text: back to English with its button on, and My words is gone', (await seg.locator('button.on').innerText()) === 'English' && (await seg.locator('button').count()) === 2);
 
 // ── Dump and wrapped: a switch and headings too
 for (const [name, heads, first] of [
@@ -122,6 +132,9 @@ check('Hindi Home: the three names', list.slice(0, 3).join('|') === 'फ़ो�
 await open('टिप्स कैरोसेल: 5 स्लाइड');
 check('Hindi Tips: headings', (await page.locator('.fgroup').allInnerTexts()).join('|') === 'कवर|टिप 1|टिप 2|टिप 3|आख़िरी स्लाइड', (await page.locator('.fgroup').allInnerTexts()).join('|'));
 check('Hindi Tips: the switch is in Hindi', (await page.locator('.copyset .seg-label').innerText()) === 'उदाहरण के शब्द' && (await page.locator('.copyset .seg button').allInnerTexts()).join('|') === 'अंग्रेज़ी|हिंग्लिश');
+await page.locator('.fields .field input').nth(1).fill('मेरी बात');
+await pause(200);
+check('Hindi Tips: once words are typed the third button reads "मेरे शब्द"', (await page.locator('.copyset .seg button').allInnerTexts()).join('|') === 'अंग्रेज़ी|हिंग्लिश|मेरे शब्द');
 check('Hindi Tips: the first label is "आपका हैंडल"', (await page.locator('.fields .field > span').first().innerText()) === 'आपका हैंडल');
 
 check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
