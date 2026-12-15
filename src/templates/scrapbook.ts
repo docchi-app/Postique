@@ -16,8 +16,8 @@ const PRINTS: [number, number, number, number, number][] = [
 
 export const scrapbookTpl: Template = {
   id: 'scrapbook',
-  name: 'Scrapbook',
-  nameHi: 'स्क्रैपबुक',
+  name: '3-slide scrapbook',
+  nameHi: '3 स्लाइड का स्क्रैपबुक',
   format: 'carousel',
   pages: 3,
   light: true,

@@ -119,6 +119,11 @@ const qa = {
   list(all = false) {
     return TEMPLATES.filter((t) => all || isStory({ template: t })).map((t) => ({
       id: t.id,
+      name: t.name,
+      hidden: !!t.hidden,
+      format: t.format ?? 'story',
+      pages: t.pages,
+      slots: t.slots,
       duration: t.duration,
       layouts: t.layouts?.map((l) => l.id) ?? [],
       fields: t.fields.map((f) => ({ key: f.key, value: f.value })),

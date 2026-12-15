@@ -5,6 +5,7 @@ import { MONO, SERIF, f } from './fonts';
 
 export const filmstripTpl: Template = {
   id: 'filmstrip',
+  hidden: true,
   name: 'Film strip',
   nameHi: 'फ़िल्म स्ट्रिप',
   light: true,

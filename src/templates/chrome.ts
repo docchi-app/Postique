@@ -14,6 +14,7 @@ const SPARKS: [number, number, number, number][] = [
 
 export const chromeTpl: Template = {
   id: 'chrome',
+  hidden: true,
   name: 'Chrome Y2K',
   nameHi: 'क्रोम Y2K',
   categories: ['flashy', 'trending', 'birthday'],

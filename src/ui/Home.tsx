@@ -3,7 +3,7 @@ import { loadSamples, sampleImgs } from '../engine/samples';
 import { defaultGrid, layoutOf } from '../engine/layout';
 import { isCarousel, isPuzzle, pagesOf, type Category, type Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
-import { TEMPLATES } from '../templates';
+import { HOME_TEMPLATES } from '../templates';
 import { GUIDES } from '../templates/guides';
 import { flags } from '../platform/flags';
 import { VersionLabel } from '../platform/MeasurePanel';
@@ -18,7 +18,7 @@ let firstVisit = true;
 /** The chosen category survives a trip to the editor and back. */
 let lastCat: 'all' | Category = 'all';
 
-const CATS: ('all' | Category)[] = ['all', 'trending', 'carousel', 'grids', 'flashy', 'friends', 'travel', 'birthday', 'shops', 'recap'];
+const CATS: ('all' | Category)[] = ['all', 'carousel', 'grids', 'flashy', 'friends', 'travel', 'birthday', 'shops', 'recap'];
 
 type Props = {
   s: Strings;
@@ -42,7 +42,7 @@ export function Home({ s, lang, setLang, onPick }: Props) {
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   const pick = useCallback((t: Template) => pickRef.current(t), []);
-  const list = useMemo(() => (cat === 'all' ? TEMPLATES : TEMPLATES.filter((t) => t.categories.includes(cat))), [cat]);
+  const list = useMemo(() => (cat === 'all' ? HOME_TEMPLATES : HOME_TEMPLATES.filter((t) => t.categories.includes(cat))), [cat]);
 
   return (
     <div className={'home' + (intro ? ' intro' : '')}>

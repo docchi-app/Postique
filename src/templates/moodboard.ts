@@ -8,6 +8,7 @@ const DY = 38;
 
 export const moodboardTpl: Template = {
   id: 'moodboard',
+  hidden: true,
   name: 'Moodboard',
   nameHi: 'मूडबोर्ड',
   light: true,

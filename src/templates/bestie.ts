@@ -18,8 +18,8 @@ function torn(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number)
 
 export const bestieTpl: Template = {
   id: 'bestie',
-  name: 'Bestie',
-  nameHi: 'बेस्टी',
+  name: 'Bestie duo',
+  nameHi: 'बेस्टी जोड़ी',
   light: true,
   categories: ['friends', 'trending', 'birthday'],
   slots: 2,

@@ -19,6 +19,7 @@ const LAYOUTS: Layout[] = [
 
 export const classicTpl: Template = {
   id: 'classic',
+  hidden: true,
   name: 'Classic grid',
   nameHi: 'क्लासिक ग्रिड',
   light: (a, g) => gridLight(g, a),

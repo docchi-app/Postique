@@ -35,8 +35,8 @@ const LAYOUTS: Layout[] = [
 
 export const mosaicTpl: Template = {
   id: 'mosaic',
-  name: 'Mosaic',
-  nameHi: 'मोज़ेक',
+  name: 'Photo mosaic',
+  nameHi: 'फ़ोटो मोज़ेक',
   light: (a, g) => gridLight(g, a),
   categories: ['grids', 'trending', 'travel', 'flashy'],
   slots: 7,

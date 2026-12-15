@@ -13,8 +13,8 @@ const SPARKS = [
 
 export const birthdayTpl: Template = {
   id: 'birthday',
-  name: 'Birthday',
-  nameHi: 'जन्मदिन',
+  name: 'Birthday wish',
+  nameHi: 'जन्मदिन की बधाई',
   categories: ['birthday', 'friends'],
   slots: 1,
   duration: 7,

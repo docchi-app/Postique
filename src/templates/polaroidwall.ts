@@ -5,6 +5,7 @@ import { HAND, MONO, SERIF, f } from './fonts';
 
 export const polaroidWallTpl: Template = {
   id: 'polaroidwall',
+  hidden: true,
   name: 'Polaroid line',
   nameHi: 'पोलरॉइड लाइन',
   light: true,

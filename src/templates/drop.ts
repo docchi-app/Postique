@@ -5,8 +5,8 @@ import { ANTON, HAND, MONO, SANS, f } from './fonts';
 
 export const dropTpl: Template = {
   id: 'drop',
-  name: 'New drop',
-  nameHi: 'नया प्रोडक्ट',
+  name: 'Product drop',
+  nameHi: 'प्रोडक्ट ड्रॉप',
   categories: ['shops', 'trending'],
   slots: 2,
   duration: 7,

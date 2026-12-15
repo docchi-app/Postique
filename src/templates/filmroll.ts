@@ -7,6 +7,7 @@ const H = 450;
 
 export const filmrollTpl: Template = {
   id: 'filmroll',
+  hidden: true,
   name: 'Film roll',
   nameHi: 'फ़िल्म रोल',
   format: 'carousel',

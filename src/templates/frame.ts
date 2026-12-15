@@ -5,6 +5,7 @@ import { MONO, SERIF, f } from './fonts';
 
 export const frameTpl: Template = {
   id: 'frame',
+  hidden: true,
   name: 'Gallery frame',
   nameHi: 'गैलरी फ़्रेम',
   categories: ['trending', 'travel'],

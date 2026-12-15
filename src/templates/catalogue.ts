@@ -8,8 +8,8 @@ const H = 450;
 
 export const catalogueTpl: Template = {
   id: 'catalogue',
-  name: 'Shop carousel',
-  nameHi: 'शॉप कैरोसेल',
+  name: '4-slide product carousel',
+  nameHi: '4 स्लाइड का प्रोडक्ट कैरोसेल',
   format: 'carousel',
   pages: 4,
   categories: ['carousel', 'shops'],

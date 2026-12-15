@@ -106,6 +106,8 @@ export type Template = {
   name: string;
   nameHi: string;
   categories: Category[];
+  /** Kept out of the Home list (near-duplicate of a better template). The file, the id and an opened editor still work. */
+  hidden?: boolean;
   /** How many photos the template needs. */
   slots: number;
   /** Video length in seconds. */

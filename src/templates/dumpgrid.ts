@@ -19,8 +19,8 @@ const TILES: [number, number, number, number][] = [
 
 export const dumpGridTpl: Template = {
   id: 'dumpgrid',
-  name: 'Seamless dump',
-  nameHi: 'सीमलेस डंप',
+  name: '2-slide photo dump',
+  nameHi: '2 स्लाइड का फ़ोटो डंप',
   format: 'carousel',
   pages: 2,
   light: (a) => a !== '#0B0B0C',

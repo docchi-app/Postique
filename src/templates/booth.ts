@@ -5,8 +5,8 @@ import { HAND, MONO, f } from './fonts';
 
 export const boothTpl: Template = {
   id: 'booth',
-  name: 'Photo booth',
-  nameHi: 'फ़ोटो बूथ',
+  name: 'Photo booth strip',
+  nameHi: 'फ़ोटो बूथ पट्टी',
   light: (a) => a !== '#141414',
   categories: ['friends', 'trending', 'birthday'],
   slots: 4,

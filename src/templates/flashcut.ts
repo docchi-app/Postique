@@ -8,8 +8,8 @@ const CUT = 0.72;
 
 export const flashcutTpl: Template = {
   id: 'flashcut',
-  name: 'Flash cut',
-  nameHi: 'फ़्लैश कट',
+  name: 'Flash-cut reel',
+  nameHi: 'फ़्लैश कट रील',
   categories: ['flashy', 'trending', 'friends'],
   slots: 5,
   duration: 6,

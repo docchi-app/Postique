@@ -11,6 +11,7 @@ const LAYOUTS: Layout[] = [
 
 export const magGridTpl: Template = {
   id: 'magrid',
+  hidden: true,
   name: 'Magazine grid',
   nameHi: 'मैगज़ीन ग्रिड',
   light: (a, g) => gridLight(g, a),

@@ -15,8 +15,8 @@ const LAYOUTS: Layout[] = [
 
 export const stripsTpl: Template = {
   id: 'strips',
-  name: 'Tall strip',
-  nameHi: 'लंबी पट्टी',
+  name: 'Photo bands',
+  nameHi: 'फ़ोटो पट्टियाँ',
   light: (a, g) => gridLight(g, a),
   categories: ['grids', 'trending', 'travel', 'recap'],
   slots: 4,
