@@ -408,12 +408,23 @@ function card(ctx: CanvasRenderingContext2D, x: number, t: number, img: Img | un
  * so a new card opens on it in 1 slide. Cells are only for the look chips' thumbnails.
  */
 const order = OCCASIONS.map((_, i) => (i + DEF) % OCCASIONS.length);
-const ONE_CELLS = cellsFrom(SW, [[88, 56, 184, 240]]);
-const THREE_CELLS = cellsFrom(SW * 3, [
+const PHOTO_CELLS_1: number[][] = [[88, 56, 184, 240]];
+const PHOTO_CELLS_3: number[][] = [
   [88, 56, 184, 240],
   [SW + M, 72, 148, 216],
   [SW + SW - M - 148, 104, 148, 216],
-]);
+];
+/** A little picture of each occasion's motif for its chip, as outlined (not photo) cells round the first arch: sparks, kites, bunting, toran. */
+const MOTIF_CELLS: Record<Look['id'], number[][]> = {
+  lohri: [[40, 340, 8, 8], [300, 300, 8, 8], [52, 150, 6, 6], [310, 90, 6, 6], [286, 380, 10, 10]],
+  sankranti: [[28, 60, 36, 36, 45], [296, 40, 44, 44, 45], [300, 190, 28, 28, 45]],
+  republic: [[16, 12, 24, 30], [64, 12, 24, 30], [112, 12, 24, 30], [160, 12, 24, 30], [208, 12, 24, 30], [256, 12, 24, 30], [304, 12, 24, 30]],
+  general: [[8, 8, 344, 8], [24, 24, 14, 14], [88, 24, 14, 14], [152, 24, 14, 14], [216, 24, 14, 14], [280, 24, 14, 14]],
+};
+const cellsOfLook = (id: Look['id'], slides: 1 | 3) => [
+  ...cellsFrom(slides === 1 ? SW : SW * 3, slides === 1 ? PHOTO_CELLS_1 : PHOTO_CELLS_3),
+  ...cellsFrom(slides === 1 ? SW : SW * 3, MOTIF_CELLS[id]).map((c) => ({ ...c, text: true })),
+];
 const layoutId = (o: Occasion, slides: 1 | 3) => `${o.look.id}-${slides}`;
 const LAYOUTS: Layout[] = ([1, 3] as const).flatMap((slides) =>
   order.map((k): Layout => {
@@ -425,7 +436,7 @@ const LAYOUTS: Layout[] = ([1, 3] as const).flatMap((slides) =>
       name: three ? `${o.name[0]} ·\u00A03\u00A0slides` : o.name[0],
       nameHi: three ? `${o.name[1]} ·\u00A03\u00A0स्लाइड` : o.name[1],
       pages: slides,
-      cells: slides === 1 ? ONE_CELLS : THREE_CELLS,
+      cells: cellsOfLook(o.look.id, slides),
       // The editor swaps these in when the look is chosen, while the colour and words are still the previous look's.
       accent: o.accent,
       text: o.en,

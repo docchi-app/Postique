@@ -582,7 +582,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                   </button>
                 ))}
               </div>
-              <p className="strip-hint">{s.stripHint}</p>
+              {pages > 1 && <p className="strip-hint">{s.stripHint}</p>}
             </>
           )}
         </div>
@@ -1076,6 +1076,7 @@ function LayoutThumb({ layout, aspect }: { layout: Layout; aspect: number }) {
             height={h}
             rx={rx}
             className={c.text ? 'cell text' : 'cell'}
+            style={layout.accent && !c.text ? { fill: layout.accent } : undefined}
             transform={c.rot ? `rotate(${c.rot} ${x + w / 2} ${y + h / 2})` : undefined}
           />
         );
