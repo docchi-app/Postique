@@ -1,5 +1,5 @@
 # Templates v2: fewer, better, honest (program plan)
-Status: planning (Plan DA) · Tier: T2 program · Report to: session_01DKV8rg8Y8HYnRCZycSHkqx
+Status: step 0 running (Plan DA done) · Tier: T2 program · Report to: session_01DKV8rg8Y8HYnRCZycSHkqx
 
 ## Why (owner, 2026-12-15)
 "We need to focus and design better templates for personal and influencer accounts. The design needs to be better and better organized. The text on a template should say what it's meant for. Ex: one template says '12 months of…' but has only 3 slides and no option to add slides. It's confusing. We need an engine that does trend research, understands what Gen Z / people are using, and only then designs. The goal is not 100s of templates but the best of them."
@@ -20,5 +20,18 @@ Status: planning (Plan DA) · Tier: T2 program · Report to: session_01DKV8rg8Y8
 4. Organization: Personal (Photo dump, Birthday, Trip, Friends, Recap, Couple) and Creator (Product drop, Tips carousel, Before/After, Behind the scenes, Announcement, Profile grid).
 5. Waves of ~8: mockups → owner OK → builder → Review DA.
 
-## Open (for the Plan DA)
+## Plan DA result (session_01DKV8ri3ekQkypRaGRGwhCP, D-028)
+Sequence:
+0. Slice, visible in ~1 day: audit 1A (mechanical: name/copy vs real slots/pages, duplicate clusters, the 32/44 tagged "trending") → hide duplicates (`hidden` flag, files kept) down to ~25; fix names/copy to real counts; drop the "trending" chip. Owner OKs screenshots. In parallel: trend brief v1 + owner swipe file.
+1. Audit 1B (keep/fix/retire, each citing a brief row) → design bar v2 in templates/spec.md + Home spec (Personal | Creator segmented control, default Personal and remembered; ≤3 chips per side or none; shared formats appear in both; carousel/grid become badges).
+2. Variable slide count: its own T2 spec (slide model cover / repeatable body / end, +/− in the Editor, samples, export). Size M–L. Applies to dump, recap, tips, product and BTS carousels; not to stories or puzzles. Until then, copy names the real count.
+3. Wave 1 (6–8, the Home split ships with it): an Opus design session writes REAL draw code in the qa harness; the owner approves PNGs of those renders; the builder ports and hardens; Review DA checks the design bar with before/after shots; the tester panel votes.
+4. Waves 2–3; brief refreshed quarterly, occasions calendar monthly.
+Design bar per template: one focal point; ≤2 typefaces; ≥3-step type scale; 8-pt grid; slide 1 works alone as the cover; the last slide has a job; works with 3 bad photos; contrast; safe zones; Hindi; default copy fits without shrinking below the minimum.
+Copy rules: the name says what it is and the count; example copy reads like a real caption; Hinglish in Latin script; no claims the layout can't hold.
+Trend brief AC: link + date ≤12 months for every claim; ≥40% India sources; reach × fit × freshness scores; evergreen/fad and India Y/N labels; a rejected/US-only list; ≥30-line Hinglish copy bank; 6-month occasions calendar; a format→template table for the top 10–12; ≤1-page summary; no handles or images of real people (public KB).
+Audit AC: 100% of templates and variants; columns id, format, slots/pages, name, copy, mismatch, duplicate cluster, design-bar score, brief row, verdict + reason, Personal/Creator; ≤~20 keepers covering the 12 intents; a contact sheet; every retire names its replacement or "none".
+Later SHOULD: a primitive kit (cover title, numbered tip, caption, date stamp, sticker); text wrap/line limits instead of shrink-only.
+
+## Open (asked of the Plan DA)
 Order of the steps, what is missing, risks, cost, how "trend research" can be trustworthy, and whether the engine needs features (variable slide count, Hinglish fonts, …) before wave 1.
