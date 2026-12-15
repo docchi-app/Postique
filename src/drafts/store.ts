@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Strings } from '../i18n';
 import { SPLIT } from '../ui/homeSplit';
 import * as db from './db';
@@ -78,37 +78,51 @@ const toItem = (r: db.DraftRecord): DraftItem => {
   };
 };
 
-/** The stored drafts, newest first, kept up to date. `ok` is false when this browser window cannot keep drafts at all. */
+/**
+ * The stored drafts, newest first, kept up to date. One shared list for every screen that shows it, loaded once per change: Home
+ * comes back from the editor with the row already there (no jump of the cards below it), and the snapshot URLs are shared too.
+ * `ok` is false when this browser window cannot keep drafts at all.
+ */
+type Listing = { items: DraftItem[]; ready: boolean; ok: boolean };
+let listing: Listing = { items: [], ready: false, ok: true };
+let urls: string[] = [];
+const subs = new Set<() => void>();
+let loading: Promise<void> | null = null;
+let again = false;
+async function load(): Promise<void> {
+  if (loading) {
+    again = true;
+    return loading;
+  }
+  loading = (async () => {
+    do {
+      again = false;
+      let next: Listing;
+      try {
+        const recs = (await db.listDrafts()).filter((r) => !hidden.has(r.id));
+        next = { items: recs.sort((a, b) => b.updated - a.updated).map(toItem), ready: true, ok: true };
+      } catch {
+        next = { items: [], ready: true, ok: false };
+      }
+      const old = urls;
+      urls = next.items.flatMap((i) => (i.snap ? [i.snap] : []));
+      listing = next;
+      subs.forEach((f) => f());
+      // The old pictures are released after the screens have switched to the new ones.
+      setTimeout(() => old.forEach((u) => URL.revokeObjectURL(u)), 1000);
+    } while (again);
+  })().finally(() => (loading = null));
+  return loading;
+}
+bus.addEventListener('change', () => void load());
+const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
+const snapshot = () => listing;
+
 export function useDrafts() {
-  const [items, setItems] = useState<DraftItem[]>([]);
-  const [ready, setReady] = useState(false);
-  const [ok, setOk] = useState(true);
-  const urls = useRef<string[]>([]);
-  const load = useCallback(async () => {
-    try {
-      const recs = (await db.listDrafts()).filter((r) => !hidden.has(r.id));
-      const next = recs.sort((a, b) => b.updated - a.updated).map(toItem);
-      urls.current.forEach((u) => URL.revokeObjectURL(u));
-      urls.current = next.flatMap((i) => (i.snap ? [i.snap] : []));
-      setItems(next);
-      setOk(true);
-    } catch {
-      setItems([]);
-      setOk(false);
-    }
-    setReady(true);
-  }, []);
-  useEffect(() => {
-    void load();
-    bus.addEventListener('change', load);
-    return () => {
-      bus.removeEventListener('change', load);
-      urls.current.forEach((u) => URL.revokeObjectURL(u));
-      urls.current = [];
-    };
-  }, [load]);
-  const usage = useMemo(() => ({ count: items.length, bytes: items.reduce((n, i) => n + i.bytes, 0) }), [items]);
-  return { items, ready, ok, usage, reload: load };
+  const l = useSyncExternalStore(subscribe, snapshot);
+  useEffect(() => void load(), []);
+  const usage = useMemo(() => ({ count: l.items.length, bytes: l.items.reduce((n, i) => n + i.bytes, 0) }), [l.items]);
+  return { items: l.items, ready: l.ready, ok: l.ok, usage, reload: load };
 }
 
 /** Name of a template the way Home's cards say it. */

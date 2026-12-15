@@ -234,12 +234,12 @@ export function App() {
   };
   // The editor's own back arrow and the phone's back button, once nothing else is open on top.
   const requestLeave = () => {
-    if (sviewRef.current) {
+    if (opening.current) {
+      opening.current = null;
       history.back();
       return true;
     }
-    if (opening.current) {
-      opening.current = null;
+    if (sviewRef.current) {
       history.back();
       return true;
     }

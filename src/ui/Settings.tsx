@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Lang, Strings } from '../i18n';
-import { commitDeletes, ago, sizeText, softDelete, templateName, useDrafts, type DraftItem } from '../drafts/store';
+import { ago, sizeText, softDelete, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import * as db from '../drafts/db';
 import { saver } from '../drafts/queue';
 import { useBack } from '../platform/back';
@@ -59,8 +59,6 @@ const IcoLock = () => (
 export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClose, onOpenDraft }: Props) {
   // Back (the phone's button) closes the newest layer: the editor's own sheets under this page do not get it first.
   useBack(true, onClose);
-  // Drafts in the middle of an undo window are really removed when the person leaves Settings.
-  useEffect(() => () => void commitDeletes(), []);
   const { items, usage } = useDrafts();
   const title = view === 'drafts' ? s.rowDrafts : s.settingsTitle;
   return (
