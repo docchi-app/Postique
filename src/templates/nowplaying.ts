@@ -20,6 +20,7 @@ export const nowPlayingTpl: Template = {
   id: 'nowplaying',
   name: 'Now playing',
   nameHi: 'नाउ प्लेइंग',
+  hidden: true, // retired (audit 1B, D-029): copies a music app's player UI
   categories: ['trending', 'friends'],
   slots: 1,
   duration: 7,

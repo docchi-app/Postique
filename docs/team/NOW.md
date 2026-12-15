@@ -1,42 +1,41 @@
 # NOW (live handover; rewrite on every state change)
-Lead: session_01DKV8rg8Y8HYnRCZycSHkqx (lead #2, since 2026-12-14 ~15:00Z; lead #1 was session_01DKV8riwaQ8F1ftsY3r66w8)
-App main: 75d66c8 (stable debug signing key in CI)
+Lead: session_01DKV8rj6ia5C3DnqwkSg4Yj (lead #3, since 2026-12-15 05:23Z). Lead #2 was session_01DKV8rg8Y8HYnRCZycSHkqx (rotated at ~392K context); lead #1 was session_01DKV8riwaQ8F1ftsY3r66w8.
+App main: 8c4c06a+ (templates slice live; native save, feed scroll, P1a/P1b, android-back all live)
 
-## Active
-- capacitor-app (T2) P0: MERGED to main e83d093 (web unchanged; bundle 477.65 kB). APK sent to owner 2026-12-14 from run https://github.com/docchi-app/Postique/actions/runs/49314976195 (artifact postique-debug-apk, 14-day retention; main also builds one per push).
-  Panel now shows: recorder mime, clip length, overhead, late frames; face finder ok/failed/not used; refresh rate; renderFrame p50/p90.
-  Open decision: nosimd mediapipe wasm not bundled (+9.4 MB); no-SIMD WebViews show "failed" and fall back to busiest-part crop. Decide after the owner's panel report.
-  Flags for P1/P2: Google Fonts loaded at runtime; toast English only; edge-to-edge off; default app icon; MediaRecorder in WebView untested on a real phone.
-  Result 1 (owner flagship SM-S928B): editor 120 fps, image 1.8 s, video 4.7 s but 34/146 frames late while recording (see features/capacitor-app.md "P0 device results").
-  Owner 15:18Z: saved video IS jerky; template preview also looks jerky on open/play (despite rAF 120); app overall not smooth. Smoothness is a must for P1; aesthetics high priority.
-- Owner phone test 17:18Z (build 51b9123, maxDpr2+fps60 ON): editor jank 0%, open first 2 s janky 3.3%, no stalls; video WebCodecs 38 fps encode, none late; template open "better now". Asks: back must not stop at the how-to guide (FIXED inline 51307e3); Home feed scroll not smooth → features/feed-scroll.md.
-- P1 Smooth: P1a, P1b and android-back all MERGED. Next: owner phone test of the combined APK (flags A/B, jank report) → decide maxDpr2/fps60 defaults → P1c feel (B-019).
-  Owner asked (15:2xZ): cheap phone? cap preview DPR 2 / 60 fps if meter shows it helps? (both default via flags, decided from owner's A/B report). → go/no-go → P1 (WebCodecs) spec + Plan DA.
+## First steps for lead #3
+1. Tell the owner you're up (one line).
+2. Send each live child below "Report to is now session_01DKV8rj6ia5C3DnqwkSg4Yj". Lead #2 also messages them, but confirm.
+3. Start a check-in chain (send_later, 15 min) over the live children.
 
-- 2026-12-15: owner reported back/save "not working": the APK never installed (debug key changed per run). Fixed with a cached CI debug key; owner told to uninstall once and install run 49452522695 (label 0.1.0+75d66c8).
+## Live children (all report to lead #3)
+- session_01DKV8rif4y89TaFpcGeZsDq: builder, OTA updates (features/ota-updates.md, D-027, branch feat/ota). Nearly done; one smoke job flaky. On done → Review DA → merge → the owner installs ONE last APK by hand (the current APK has no updater). Then verify the label shows the running bundle sha.
+  2026-12-15 05:30Z: builder DONE (5f7f29c, CI green run 49470208065, AC1–11 on emulator). Review DA session_01DKV8rjiMhBBB9iBfZ33AGG: 3 MUST (update applies mid-session on Android 14+ background, e.g. photo picker → reload; docs-only pushes ship 14 MB bundles; OTA-step failure wipes kill switches) + SHOULD 4,5,7 → builder fix round 1 (05:35Z). DA waits for round 2. Builder note: every main push (even docs-only) makes a ~14 MB bundle; consider skipping OTA for docs-only pushes.
+- session_01DKV8rfeYspDWCHUt7qMhgJ: builder, wave 0 templates (feat/wave0). Hardens the owner-APPROVED designs: Year wrapped 5, Photo dump 4, Tips 5. Renders are in docs/team/mockups/wave0 on design/wave0. They go visible on Home near the top; the existing 2-slide photo dump is KEPT (owner); a Hinglish example-copy switch; the Tips @handle starts empty and is hidden when blank (lead call; the owner may override). On done → Review DA (design bar + before/after) → merge (T2, already approved) → included in the next APK/OTA.
+- Audit 1B DONE and MERGED (research/audit-1b.md; session_01DKV8rjyPZrAyQKmj5HodSn archived): 20 keepers, fix 17, retire 23 (8 new incl. nowplaying, recap, editorial), BTS uncovered. Wave 1 briefs = Scrapbook page, Trip, Besties, Birthday, Before/after + Festive card (rec.; Lohri/Sankranti 4 weeks out). T0 fix #1 done: monthrecap calendar follows month/year. Owner YES to all (D-029): nowplaying hidden; Festive in W1; you/me + empty @handle; recap 2 months/slide.
+- session_01DKV8rg8W9FD5EMyXehFDUX: designer, wave 1 (design/wave1): Scrapbook page, Trip, Besties, Birthday, Before/after, Festive + Home Personal|Creator mockup → owner OK on renders.
+  06:08Z: 6 templates rendered (design/wave1, docs/team/mockups/wave1, qa/wave1.mjs OK). Home mockup was static → sent back for the owner's "proper mockup" (real Home.tsx behind ?mock=home-split, phone frame, recording, IG post previews). 06:15Z hi-fi Home pushed (docs/team/mockups/wave1/home/, ?mock=home-split on design/wave1, webm + post previews) and sent to owner for OK. Designer copied wave0 drafts into its branch: on port, take feat/wave0's version. Designer Qs (a) real counts until variable slides (b) swatch = occasion (c) 1-or-3 = one card (d) no flag/emblem: lead agrees, owner to confirm.
+- After feat/wave0 merges: T1 legacy copy pass (sample names/@handles in bestie, cover, birthday, ticket, drop, catalogue, editorial, classic → you/me + empty handle hidden when blank; card sublines min–max) and the variable-slides builder (D-014: one at a time on Editor.tsx/templates).
+- Variable slides: Plan DA DONE (session_01DKV8rj2kwXb9rUa8tyFp8Q, archive). Spec written: features/variable-slides.md (T2). Builder waits for feat/wave0 to merge (D-014: both touch Editor.tsx + wave0 templates). Owner decision pending (P1): 12-month recap = 2 months per body slide (rec.) vs raising the 10 cap.
 
-- 2026-12-15: owner installed 75d66c8: save + share work. Fixed inline: gallery order (4424d44, slide 1 newest DATE_TAKEN); swipe video without mock post frame (4cf02ef, D-026). Owner asked for OTA web updates → Plan DA done (archived), spec features/ota-updates.md (D-027).
+## Programme state: Templates v2 (features/templates-v2.md, D-028)
+- Done: Plan DA; slice (25 on Home, 15 hidden via the `hidden` flag, honest names, no trending chip) MERGED 8c4c06a with owner OK; trend brief v1 MERGED (research/trends-2026-12.md); wave 0 approved.
+- The owner said yes to: ~20 templates, a Personal | Creator Home, Indian Gen Z + Hinglish example copy, mockup approval per wave, starting audit 1B and the slides plan in parallel.
+- Owner still to do: review the 42-line Hinglish bank (sent in chat); a swipe file of 20–30 example posts (chat only, never in the repo; KB is public); maybe a 5–10 person tester panel.
 
-- Templates v2 program (features/templates-v2.md): owner said yes to ~20 templates, Personal/Creator, Indian Gen Z + Hinglish, mockup approval per wave. Plan DA done (archived, D-028). Step 0: builder session_01DKV8rh6imC2c9ZXrXiykpV DONE feat/templates-slice 23c01ca, WAITING owner OK on Home before/after screenshots ( audit 1A, hide dupes to ~25, honest names/copy, drop trending chip; owner OKs screenshots) ∥ trend brief v1 MERGED (research/trends-2026-12.md; top: Photo dump 36, Scrapbook 36, Trip 27, Tips 27, Friends 27, Year recap 18; 68% India sources). Owner to review the 42-line Hinglish bank. Wave 0 design DONE (design/wave0, session_01DKV8rjiPfV4Dnd86jUVoxk idle): Year wrapped 5, Photo dump 4, Tips 5 slides; mockups sent to owner, WAITING owner OK → then builder hardens (hidden:true, Hinglish copy sets in editor, accent contrast, watermark, perf). Owner asked for a swipe file of 20–30 example posts (in chat, never in repo).
-
-## Live children
-- session_01DKV8rif4y89TaFpcGeZsDq builder OTA updates (feat/ota): building. Check-in every 15 min.
-- native-save MERGED af60607 (builder + DAs archived); owner phone checks pending.
-  Combined APK sent to owner 17:0xZ (run 49341192841).
+## Recent fixes (2026-12-15)
+- CI debug key is cached (android.yml): APKs now install over each other. The owner had to uninstall once.
+- Gallery order: slide 1 gets the newest DATE_TAKEN (4424d44). Swipe video has no mock post frame (D-026).
+- Owner's last APK: run 49456323923 (label 5df9323). Save and share confirmed working by the owner.
+- maxDpr2 is ON by default, fps60 OFF (D-024); feedPauseOnScroll ON, feedLowDpr OFF.
 
 ## Waiting on owner
-- Delete merged branches: feat/cap-p0, feat/webcodecs-export , fix/android-back, feat/smooth-preview (all merged).
-- Delete merged branches on GitHub (B-001; sessions get 403).
-- Sentry project + DSN (for P2 crash reporting). Domain purchase (not blocking).
-- Device test of P0 APK on cheapest Android phone.
+- Delete merged branches (sessions get 403): feat/cap-p0, feat/webcodecs-export, fix/android-back, feat/smooth-preview, feat/feed-scroll, feat/native-save, feat/templates-slice, research/trends-2026-12 (+ future ones).
+- Sentry project + DSN (P2). Domain (not blocking). A cheap Android 9 phone test (the legacy save path is untested).
+- Phone checks for native save/share: WhatsApp/IG multi-file, album in Samsung Gallery/Google Photos.
 
-## Next up
-1. Whatever feature/bug the owner asks next (start with tier + Plan DA per START.md).
-2. Backlog candidates: B-002 caption-only safe-zone fix, B-016/B-017 tooling bugs, B-018 sample nits.
-
-## Gotchas for next lead
-- Lead #1 (session_01DKV8riwaQ8F1ftsY3r66w8) handed over 14:58Z; its check-in trigger is deleted; builder re-pointed to lead #2.
+## Gotchas
+- Push to main = production deploy (Pages ~1 min). android.yml builds the APK per push.
+- The CI smoke job sometimes dies (emulator memory); re-run failed jobs once before suspecting code. The video job once failed on apt-get (flake).
+- The qa/same and qa/exports scripts need the dev server (harness.html), not vite preview. URL has no trailing slash.
+- Children's screenshots live in their containers: ask them to commit small renders under docs/team/mockups/ (never public/), or render them yourself.
 - Branch deletion and repo creation are refused from sessions (403).
-- Pushing to Postique main deploys to production immediately.
-- Local clone of the app: /home/user/postique (clone fresh if missing). Previous scratch test scripts are not saved; use qa/*.mjs.
-- create_session makes children (lead #2 shows parent = lead #1; it works fine as lead). Owner may start future leads top-level themselves.
