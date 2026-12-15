@@ -53,7 +53,7 @@ Big task: reply to the lead's status ping in ≤3 lines (done / doing / blocked)
 ## DA outcome
 Plan DA session_01DKV8rj2kwXb9rUa8tyFp8Q (2026-12-15). MUST taken (5): stable slide instances + spare (no photo loss); undo snackbar; count honesty ({n} tokens + edited-copy warning); export canvas reuse + zero-pad + swipe cap; qa/same byte-identical gate.
 SHOULD: auto-grow on multi-pick, Text tab grouping, catalogue. LATER (backlog): reorder, insert-at, duplicate, wrapped/monthrecap month bodies (mockup + owner OK first).
-Owner decision pending (P1, not blocking P0): a true 12-month recap needs 14 slides → DA recommends 2 months per body slide (6 bodies) over raising the 10 cap.
+Owner decided (D-029): 12-month recap = 2 months per body slide (6 bodies); total cap stays 10.
 
 ## Built (lead pastes from builder report at merge)
 ## Review DA findings + resolution
