@@ -1,12 +1,17 @@
 # NOW (live handover; rewrite on every state change)
-Lead: session_01DKV8rfyozw15ghc9a3tFzj (lead #4, since 2026-12-15 07:08Z). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
+Lead: session_01DKV8ripTGwZ1S89t6tHxyW (lead #5, since 2026-12-15 11:57Z, owner asked to rotate). Lead #4 was session_01DKV8rfyozw15ghc9a3tFzj (rotated at ~220K, both waves merged, no live children). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
 App main: 99f9dee (variable slides + wave 1 LIVE; OTA live)
 
 ## Live children
 None (all archived).
 
 ## Next
-- NEXT: B-026 legacy copy pass (T1; legacy template files only; 6 field defaults already done in wave 1). Lead #4 at ~215K context: rotate at 250K or owner call.
+## First steps for lead #5
+1. Tell the owner you're up (one line). No live children; no pending scheduled check-ins.
+2. Ask the owner before starting the next build (lead #4 offered B-026; owner chose to rotate first, so no go-ahead yet).
+3. Next candidate: B-026 legacy copy pass (T1; legacy template files only; 6 field defaults already done in wave 1: bestie, cover, ticket, birthday, drop, catalogue). Remaining: editorial/classic names, card sublines min–max, stale seasonal copy (flashcut SUMMER '26, "december dump", past birthday date, puzzle HELLO 2027 after mid-Jan).
+4. Other follow-ups: B-027 (variable slides polish), B-028 (arch taps), low-end Android check of 23-photo pick/save, wave 1 follow-ups in features/wave1.md Built.
+5. Owner reviews need phone-real mockups (real app screens, phone frame, video, in-context previews).
 
 ## Owner to do
 - (done) OTA phone test PASS: 8aa6cc5 → aa7e191 after cold start (features/ota-updates.md).
