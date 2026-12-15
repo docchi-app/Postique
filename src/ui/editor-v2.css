@@ -721,3 +721,140 @@ html[lang='hi'] .h-panel.hz .layout-name,
 html[lang='hi'] .h-panel.hz .filter span {
   line-height: 1.5;
 }
+
+/* Mock keyboard and save screen (Artifact mockup only) */
+.mock-kb {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  background: #1b1c1f;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 6px;
+  user-select: none;
+  animation: v2-sheet var(--med) var(--ease-out) both;
+}
+.mk-top {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  font-size: 12px;
+  color: var(--muted);
+  border-bottom: 1px solid #2a2b2f;
+}
+.mk-top button {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 15px;
+  min-height: 40px;
+  padding: 0 6px;
+}
+.mk-row {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+}
+.mk-key {
+  flex: 1;
+  height: 82%;
+  display: grid;
+  place-items: center;
+  background: #34363b;
+  border-radius: 8px;
+  font-size: 18px;
+  color: #e8eaed;
+  min-width: 0;
+  touch-action: manipulation;
+}
+.mk-key:active {
+  background: #4a4d54;
+}
+.mk-key.wide {
+  flex: 1.5;
+  background: #2a2c30;
+}
+.mk-key.on {
+  background: var(--accent);
+  color: #0b0b0c;
+}
+.mk-key.space {
+  flex: 5;
+  font-size: 13px;
+  color: var(--muted);
+}
+.mk-key.go {
+  flex: 1.5;
+  background: var(--accent);
+  color: #0b0b0c;
+  font-weight: 700;
+}
+.mock-saved {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(11, 11, 12, 0.94);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  animation: tab-in var(--med) var(--ease-out) both;
+}
+.mock-saved .tick {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0b0b0c;
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  font-weight: 800;
+  animation: v2-check 520ms var(--spring) both;
+}
+.mock-saved h2 {
+  margin: 0;
+  font-size: 24px;
+}
+.mock-saved p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 280px;
+}
+.mock-saved button {
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  font-weight: 700;
+}
+.mock-saved i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: confetti 1.4s var(--ease-out) forwards;
+  opacity: 0;
+}
+@keyframes confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--r));
+  }
+}

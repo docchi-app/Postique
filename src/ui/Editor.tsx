@@ -12,6 +12,8 @@ import { refineFaces, wouldBenefit } from '../engine/focus';
 import { bandsOf, isStory, lintText, SAFE_PRESETS, textBoxes, type SafePreset } from '../engine/safezones';
 import { STRIP_VIEW } from '../engine/strip';
 import './editor-v2.css';
+import { mock, mockFiles } from './mock';
+import { KB_H, MockKeyboard } from './MockKeyboard';
 import { designSize, isCarousel, isPuzzle, SLIDE_W, STORY_H, type CropBias, type Img, type SeqSlide, type Template } from '../engine/types';
 import { inputPages } from '../engine/render';
 import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slotMap, slideOfKey } from '../engine/seq';
@@ -650,7 +652,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   // v2 DESIGN PROTOTYPE (throwaway, branch design/editor-v2 only). `?dir=a|b|c` picks a direction; `?dir=0` is today's editor.
   // The shell never scrolls: header, a preview that scales to the room left, and a dock at the thumb. Same controls as today.
-  const dir = useMemo(() => new URLSearchParams(location.search).get('dir') ?? 'a', []);
+  const dir = useMemo(() => mock.dir ?? new URLSearchParams(location.search).get('dir') ?? 'a', []);
   const v2 = dir !== '0';
   const t2 = V2S[lang === 'hi' ? 'hi' : 'en'];
   const [tool, setToolState] = useState<Tool>('photos');
@@ -662,7 +664,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const [replay, setReplay] = useState({ k: 0, from: 0 });
   const [desktop, setDesktop] = useState(() => window.matchMedia?.('(min-width: 900px)').matches ?? false);
   const [vv, setVv] = useState({ h: window.innerHeight, top: 0 });
-  const [kb, setKb] = useState(false);
+  const [kb0, setKb] = useState(false);
+  const [fakeKb, setFakeKb] = useState(false);
+  const kb = mock.on ? fakeKb : kb0;
   const [coach, setCoach] = useState(true);
   const [nudge, setNudge] = useState<{ text: string; to: Tool | 'save' } | null>(null);
   const lastEdit = useRef<string | null>(null);
@@ -702,6 +706,35 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       document.removeEventListener('focusout', measure);
     };
   }, [v2]);
+  // Mock mode: the picker hands out sample photos, and a drawn keyboard rises while a box is focused.
+  const live = useRef({ addMany, replaceOne, shown });
+  live.current = { addMany, replaceOne, shown };
+  useEffect(() => {
+    if (!mock.on) return;
+    const m = multiRef.current;
+    const o = oneRef.current;
+    if (m) m.click = () => void mockFiles(Math.min(8, Math.max(2, live.current.shown))).then((f) => live.current.addMany(f));
+    if (o) o.click = () => void mockFiles(1).then((f) => live.current.replaceOne(f));
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && !!t.closest('.v2');
+    const on = (e: FocusEvent) => {
+      if (!typing(e.target)) return;
+      setFakeKb(true);
+      // The first key replaces the words, as a tap on a box with a select-all would.
+      const el = e.target as HTMLInputElement;
+      window.setTimeout(() => el.select?.(), 30);
+    };
+    const off = () =>
+      window.setTimeout(() => {
+        const ae = document.activeElement;
+        if (!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA'))) setFakeKb(false);
+      }, 80);
+    document.addEventListener('focusin', on);
+    document.addEventListener('focusout', off);
+    return () => {
+      document.removeEventListener('focusin', on);
+      document.removeEventListener('focusout', off);
+    };
+  }, []);
   // The words that change play again, from the moment they show: a carousel jumps to that slide first.
   const skipText = useRef(true);
   useEffect(() => {
@@ -1111,6 +1144,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                             maxLength={90}
                             placeholder={f.placeholder}
                             data-key={f.key}
+                            inputMode={mock.on ? 'none' : undefined}
                             onFocus={() => focusWord(f.key)}
                             onChange={(e) => editText(f.key, e.target.value.replace(/\n/g, ' '))}
                           />
@@ -1121,6 +1155,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                             placeholder={f.placeholder}
                             autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
                             data-key={f.key}
+                            inputMode={mock.on ? 'none' : undefined}
                             onFocus={() => focusWord(f.key)}
                             onChange={(e) => editText(f.key, e.target.value)}
                           />
@@ -1564,7 +1599,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     </div>
   );
   const v2View = (
-    <div className={`editor v2 dir-${dir}` + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
+    <div className={`editor v2 dir-${dir}` + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': (mock.on && fakeKb ? vv.h - KB_H : vv.h) + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
       <header className="v2-top">
         <button className="v2-back" onClick={onBack} aria-label={s.back}>
           ←
@@ -1647,6 +1682,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
         )}
       </div>
       {extras}
+      {mock.on && fakeKb && <MockKeyboard done={() => (document.activeElement as HTMLElement | null)?.blur()} />}
     </div>
   );
 

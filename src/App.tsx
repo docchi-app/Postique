@@ -12,12 +12,14 @@ import { haptic, transition } from './ui/motion';
 import { setScreen } from './platform/measure';
 import { closeTopOverlay, listenNativeBack } from './platform/back';
 import { isNative } from './platform';
+import { mock } from './ui/mock';
+import { TEMPLATES } from './templates';
 
 // A refresh inside the editor reloads on Home but keeps the editor's history entry: step off it now, or Home would need two backs.
 if (history.state?.editor) history.back();
 
 export function App() {
-  const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en'));
+  const [lang, setLangState] = useState<Lang>(() => (mock.on ? (mock.lang === 'hi' ? 'hi' : 'en') : localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en'));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [exporting, setExporting] = useState(false);
   // Bumped when the Save sheet sends the person back to the Photos tab.
@@ -41,7 +43,7 @@ export function App() {
       setLangState(l);
       document.documentElement.lang = l;
     });
-    localStorage.setItem('postique.lang', l);
+    if (!mock.on) localStorage.setItem('postique.lang', l);
   };
 
   useEffect(() => {
@@ -146,7 +148,14 @@ export function App() {
     });
   };
 
-  if (!draft) return <Home s={s} lang={lang} setLang={setLang} onPick={open} />;
+  // Artifact mockup: the editor opens straight on the chosen template, and "leaving" just starts it again.
+  useEffect(() => {
+    if (!mock.on || draft || opening.current) return;
+    const t = TEMPLATES.find((x) => x.id === mock.tpl);
+    if (t) void open(t);
+  }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!draft) return mock.on ? null : <Home s={s} lang={lang} setLang={setLang} onPick={open} />;
 
   return (
     <>
@@ -163,7 +172,8 @@ export function App() {
         }}
       />
       {confirm && <DiscardDialog s={s} onKeep={() => setConfirm(false)} onDiscard={leave} />}
-      {exporting && (
+      {mock.on && exporting && <MockSaved lang={lang} done={() => setExporting(false)} />}
+      {!mock.on && exporting && (
         <ExportSheet
           d={draft}
           s={s}
@@ -177,5 +187,21 @@ export function App() {
         />
       )}
     </>
+  );
+}
+
+/** Artifact mockup only: what Save ends in. The real app opens the Save sheet (Video / Image, then "Make it"). */
+function MockSaved({ lang, done }: { lang: Lang; done: () => void }) {
+  const hi = lang === 'hi';
+  return (
+    <div className="mock-saved" role="dialog">
+      {Array.from({ length: 24 }, (_, i) => (
+        <i key={i} style={{ '--x': `${Math.cos(i * 0.26) * 150 * (i % 2 ? 1 : -1)}px`, '--y': `${-80 - ((i * 37) % 160)}px`, '--r': `${i * 47}deg`, animationDelay: `${(i % 6) * 30}ms` } as React.CSSProperties} />
+      ))}
+      <div className="tick">✓</div>
+      <h2>{hi ? 'सेव हो गया!' : 'Saved!'}</h2>
+      <p>{hi ? 'मॉकअप: असली ऐप यहाँ वीडियो या इमेज चुनने की शीट खोलता है।' : 'Mockup: the real app opens the Save sheet here (Video or Image, then Make it).'}</p>
+      <button onClick={done}>{hi ? 'एडिट करते रहें' : 'Keep editing'}</button>
+    </div>
   );
 }
