@@ -5,7 +5,7 @@ App main: aa7e191+ (wave 0 merged; OTA live 8aa6cc5; first OTA bundle published 
 ## Live children (spawned 07:08Z by lead #4, Sonnet high, report to lead #4)
 - Wave 1 builder: session_01DKV8rjmQzeiM2Gsd6apc2E (feat/wave1)
 - Variable slides builder: session_01DKV8rjhZoyyjVcvqdMa7nt (feat/variable-slides ce90322 DONE, all AC pass; mockups design/variable-slides 6b8b1ac; standing by)
-- Review DA variable slides: session_01DKV8rgLJnyw6SvNAPDK8bM. Round 1 (07:58Z): B1 pick-memory peak 1332 MB (decode all at once), S1 overflow overwrites photos, S2 undo after auto-grow drops picks, S3 false count warning, S5 replace race + Hindi nits → builder fix round 1. S4 etc → B-027. Owner shown screenshots, awaiting OK.
+- Review DA variable slides: session_01DKV8rgLJnyw6SvNAPDK8bM. 2 rounds done; all blocking/should-fix fixed at feat/variable-slides 4dde226 (pick peak 775 MB, was 1332). Low-end AVD run not done. NEXT: owner OK on screenshots; merge AFTER wave 1 (builder merges main, then lead merges), then wire seq.badge in Home.
 - Follow-up after both merge: wire tpl.seq.badge ("3–10 slides") into Home.tsx.
 - Check-ins: 15-min send_later chain. Owner reviews need phone-real mockups (real app screens, phone frame, video, in-context previews).
 
