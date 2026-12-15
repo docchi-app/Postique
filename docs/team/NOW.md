@@ -3,7 +3,7 @@ Lead: session_01DKV8ripTGwZ1S89t6tHxyW (lead #5, since 2026-12-15 11:57Z, owner 
 App main: 99f9dee (variable slides + wave 1 LIVE; OTA live)
 
 ## Live children
-- Plan DA polish-1: session_01DKV8rgjxqo8aZTaeVvRzjP (B-026/027/028 batch, owner go 2026-12-15; owner: message only when done or blocked).
+- Builder polish-1: session_01DKV8rhkqhszdvoXiUL4tWz on fix/polish-1 (spec features/polish-1.md; Plan DA done+archived). Owner: message only when done or blocked.
 
 ## Next
 ## First steps for lead #5
