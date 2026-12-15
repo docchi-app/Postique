@@ -1,0 +1,307 @@
+<title>Editor v2 directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interactive phone mockups of three redesigns of the Postique template editor: a bottom sheet, a filmstrip dock and a guided dock. Tap tools, add sample photos, type with an on-screen keyboard, swipe carousel slides and save. Includes walkthrough videos, key screens, Hindi and a recommendation.">
+<style>
+/* Layout: a hero, then one block per direction (live phone mockup beside its rationale, then video and key screens), then numbers and the recommendation. */
+:root {
+  --bg: #f4f4f1;
+  --surface: #ffffff;
+  --raised: #ebebe6;
+  --line: #d9d9d2;
+  --fg: #16161a;
+  --muted: #5d5d66;
+  --accent: #4d6a00;
+  --accent-fill: #d7ff3d;
+  --on-accent: #0b0b0c;
+  --font: Geist, 'Anek Devanagari', system-ui, -apple-system, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0b0b0c; --surface: #161618; --raised: #1c1c1f; --line: #2a2a2e; --fg: #f5f5f5; --muted: #a1a1a6; --accent: #d7ff3d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #0b0b0c; --surface: #161618; --raised: #1c1c1f; --line: #2a2a2e; --fg: #f5f5f5; --muted: #a1a1a6; --accent: #d7ff3d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+main { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: clamp(34px, 8vw, 54px); line-height: 1.05; margin: 0; text-wrap: balance; }
+h2 { font-size: 13px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; font-weight: 700; }
+h3 { margin: 0; font-size: 20px; }
+h4 { margin: 0 0 10px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+.lead { max-width: 62ch; color: var(--muted); margin-top: 12px; font-size: 16px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.fact b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.fact span { color: var(--muted); font-size: 13px; }
+.how { margin-top: 18px; padding: 12px 14px; border-radius: 12px; background: var(--raised); color: var(--muted); font-size: 14px; max-width: 70ch; }
+.jump { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.jump a { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px 0 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; font-weight: 600; font-size: 14px; }
+.tag { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); font-weight: 800; font-size: 14px; flex: none; }
+.cap { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.cap small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.badge { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-accent); background: var(--accent-fill); border-radius: 999px; padding: 3px 10px; }
+
+/* one direction */
+.dir { display: flex; flex-direction: column; gap: 24px; scroll-margin-top: 16px; }
+.dirhead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dirmain { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 860px) { .dirmain { grid-template-columns: 416px minmax(0, 1fr); gap: 44px; } }
+.mockcol { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.fit { width: min(100%, 416px); margin: 0 auto; height: calc(870px * var(--k, 1)); position: relative; }
+.phone { position: absolute; left: 0; top: 0; width: 416px; height: 870px; padding: 13px; border-radius: 44px; background: #050506; box-shadow: 0 0 0 2px #2c2c30, 0 0 0 3px #111, 0 18px 40px rgba(0, 0, 0, 0.25); transform-origin: 0 0; transform: scale(var(--k, 1)); }
+.screen { position: relative; width: 390px; height: 844px; border-radius: 32px; overflow: hidden; background: #0b0b0c; }
+.screen iframe { position: absolute; inset: 0; width: 390px; height: 844px; border: 0; display: block; background: #0b0b0c; }
+.poster { position: absolute; inset: 0; background: #0b0b0c; }
+.poster img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; border-radius: 0; opacity: 0.55; }
+.poster .go { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 56px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--accent-fill); color: var(--on-accent); font-weight: 800; font-size: 17px; cursor: pointer; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); white-space: nowrap; }
+.ctl { width: min(100%, 416px); margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+.seg { display: inline-flex; background: var(--raised); border-radius: 999px; padding: 3px; }
+.seg button, .btn { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; }
+.seg button[aria-pressed='true'] { background: var(--surface); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+.btn { background: var(--raised); color: var(--fg); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.seg button:focus-visible, .btn:focus-visible, .go:focus-visible, .chip:focus-visible, .jump a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hint { text-align: center; color: var(--muted); font-size: 13px; max-width: 416px; margin: 0 auto; }
+.text { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.idea { font-size: 16px; max-width: 58ch; }
+.goals { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.goals li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; font-size: 14px; }
+.goals i { font-style: normal; font-weight: 800; color: var(--accent); }
+.cost { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.size { display: flex; gap: 10px; flex-wrap: wrap; }
+.size span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.size b { font-weight: 700; }
+
+/* video and key screens */
+.media { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { .media { grid-template-columns: 220px minmax(0, 1fr); align-items: start; } }
+.media video { width: min(100%, 220px); aspect-ratio: 390 / 844; height: auto; border-radius: 22px; background: #000; display: block; border: 1px solid var(--line); }
+.strip { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; }
+.strip figure { margin: 0; flex: 0 0 min(46vw, 200px); scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; }
+.strip figure.w { flex-basis: min(86vw, 520px); }
+.strip img { width: 100%; height: auto; display: block; border-radius: 10px; }
+.strip figcaption { font-size: 12px; color: var(--muted); }
+
+/* compare */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-weight: 600; font-size: 14px; cursor: pointer; }
+.chip[aria-pressed='true'] { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
+.note { color: var(--muted); font-size: 14px; max-width: 60ch; min-height: 3em; margin: 10px 0 14px; }
+.cols { display: grid; grid-auto-flow: column; grid-auto-columns: min(78vw, 300px); gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; }
+.cols .col { scroll-snap-align: center; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cols img { width: 100%; height: auto; display: block; border-radius: 10px; }
+.cols.wide { grid-auto-columns: min(92vw, 760px); }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 460px; font-variant-numeric: tabular-nums; font-size: 14px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+td.best { font-weight: 700; color: var(--accent); }
+.rec { background: var(--surface); border: 1px solid var(--accent); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.rec ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.rec code, .foot code { background: var(--raised); padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+.foot { color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .strip, .cols, .chips { scroll-behavior: auto; } }
+</style>
+
+<main>
+  <header>
+    <h1>Editor v2: the preview stays put</h1>
+    <p class="lead">Today the preview scrolls off the top while you change things, and the animation ends before you look back. Below are three working redesigns. Each one is the real editor running in a phone frame: tap tools, add photos, type, swipe slides, save.</p>
+    <div class="facts">
+      <div class="fact"><b>−332 px</b><span>where today's preview top ends up after scrolling to the Text controls</span></div>
+      <div class="fact"><b>0 px</b><span>page scroll in v2. Only panels scroll, inside the dock</span></div>
+      <div class="fact"><b>218 × 388</b><span>preview size with the keyboard up (390×544 left over)</span></div>
+      <div class="fact"><b>3 pips</b><span>Photos, Words, Look fill as you go. Save is always in view</span></div>
+    </div>
+    <p class="how"><b>How to try one:</b> press “Try it” on a phone. “Add” hands out sample photos. Tap the title on the card to edit it: a keyboard slides up and the card stays in view. Tap a photo to pick it. ◁ is Android's back button: it closes the open panel first.</p>
+    <nav class="jump" aria-label="Directions">
+      <a href="#dir-a"><span class="tag">A</span>Sheet with detents</a>
+      <a href="#dir-b"><span class="tag">B</span>Filmstrip dock</a>
+      <a href="#dir-c"><span class="tag">C</span>Guided dock</a>
+      <a href="#rec">Recommendation</a>
+    </nav>
+  </header>
+
+  <div id="dirs" style="display:contents"></div>
+
+  <section aria-labelledby="cmp">
+    <h2 id="cmp">Compare the same screen</h2>
+    <div class="chips" id="chips" role="group" aria-label="Screen"></div>
+    <p class="note" id="note" aria-live="polite"></p>
+    <div class="cols" id="cols"></div>
+  </section>
+
+  <section aria-labelledby="m">
+    <h2 id="m">Preview size in CSS pixels (story 9:16)</h2>
+    <div class="tw"><table>
+      <thead><tr><th>Phone, state</th><th>Today</th><th>A</th><th>B</th><th>C</th></tr></thead>
+      <tbody>
+        <tr><td>390×844, Photos open</td><td>275×490</td><td>338×600</td><td>353×627</td><td class="best">353×627</td></tr>
+        <tr><td>390×844, Look open</td><td>275×490, scrolls away</td><td>221×392</td><td>293×520</td><td class="best">314×558</td></tr>
+        <tr><td>390×844, panel closed</td><td>n/a</td><td>366×651</td><td>366×651</td><td>366×651</td></tr>
+        <tr><td>390×544, keyboard up</td><td>not measured</td><td>215×383</td><td>218×388</td><td class="best">218×388</td></tr>
+        <tr><td>360×640, Look open</td><td>209×371, scrolls away</td><td>150×266</td><td>178×316</td><td class="best">199×354</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="rec" aria-labelledby="r">
+    <h2 id="r">Recommendation</h2>
+    <div class="rec">
+      <p><b>Build C on B's dock.</b> It gives the biggest preview and is the only one that tells people what to do next, which is the part that gets them to Save. Borrow A's full detent later for Photos (crop, swap, spare photos).</p>
+      <h3>Open questions, each with a default</h3>
+      <ol>
+        <li>Button wording: “Save” instead of today's “Export”? <b>Default: Save.</b></li>
+        <li>The words animation replays from 0.8 s, a guess. Per-template start times later? <b>Default: ship the guess first.</b></li>
+        <li>Look as one tool (layout, filter, colour, type) as in C, or Colour and Type separate as in A and B? <b>Default: C's grouping.</b></li>
+      </ol>
+      <p class="foot">The mockups run the real editor code from branch <code>design/editor-v2</code> with three stand-ins: sample photos instead of your library, a drawn keyboard, and a “Saved!” screen instead of the Save sheet. Not built yet: the spare-photo list and undo inside the strips. Not tested on a real phone keyboard.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var DIRS = [
+    { k: 'a', n: 'Sheet with detents', idea: 'A tool bar plus a bottom sheet of today\'s controls. Drag the grabber to half or full height; tap the active tool to close it, and the preview takes the room back.',
+      goals: ['Pinned and scaled to the sheet: 221×392 with Look open, 366×651 closed.', 'Every edit replays; tapping a word or photo on the card opens its tool.', 'Bar at the thumb, Save at the top. Back closes the sheet first.', 'Three pips and one nudge pill; no guided path.', 'Largest targets and every word listed. The keyboard shows one box at a time.'],
+      cost: 'Cost: the smallest preview (150×266 at 360×640), and the detents must be discovered.', sizes: [['Look open', '221×392'], ['Closed', '366×651'], ['360×640 Look', '150×266']] },
+    { k: 'b', n: 'Filmstrip dock', idea: 'A tool bar plus one fixed-height horizontal strip. Photos, looks, filters, colours and fonts all scroll sideways. No sheet, no vertical scroll.',
+      goals: ['Pinned: 293×520 with Look open, 353×627 on Photos.', 'Same replay and tap-to-select.', 'Thumb-reach bar; tap the open tool to collapse it.', 'Three pips and a nudge pill; no guided path.', 'Fast to scan. Words one at a time with ‹ ›.'],
+      cost: 'Cost: small controls, hints hidden, nothing says what to do next.', sizes: [['Look open', '293×520'], ['Closed', '366×651'], ['360×640 Look', '178×316']] },
+    { k: 'c', n: 'Guided dock', rec: true, idea: 'B\'s strip, but three steps: Photos, Words, Look. A tick as each is done and one big button, “Next: Words ›”, that ends as “Save”. Look holds Layout, Filter, Colour and Type.',
+      goals: ['Pinned and biggest: 314×558 with Look open; 199×354 at 360×640.', 'Same replay and tap-to-select.', 'Next / Save button in thumb reach; Save also stays in the header.', 'Progress ticks, a nudge pill, and a glowing Save ✓ when all three are done. Nothing is locked.', 'Fewest decisions on screen at once. Hindi checked.'],
+      cost: 'Cost: Colour and Type are one tap deeper, and the big button repeats the header Save.', sizes: [['Look open', '314×558'], ['Closed', '366×651'], ['360×640 Look', '199×354']] }
+  ];
+  var KEY = [['01-open', 'Open'], ['02-photos', 'Photos in'], ['03-words-kb', 'Words, keyboard up'], ['04-look', 'Look'], ['05-carousel', 'Carousel, slide 2'], ['06-ready', 'Ready to save'], ['07-festive', 'Festive card'], ['08-small-look', '360×640'], ['08-small-words-kb', '360 + keyboard'], ['10-hindi-look', 'Hindi'], ['09-wide', 'Desktop 1280']];
+  var TPL = { story: 'dump', carousel: 'w0-dump', festive: 'w1-festive' };
+  var root = document.getElementById('dirs');
+  var rv = 0;
+  var state = {};
+  var stops = {};
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  DIRS.forEach(function (d) {
+    state[d.k] = { tpl: 'story', lang: 'en', live: false };
+    var sec = document.createElement('section');
+    sec.className = 'dir'; sec.id = 'dir-' + d.k;
+    sec.innerHTML =
+      '<div class="dirhead"><span class="tag">' + d.k.toUpperCase() + '</span><h3>' + esc(d.n) + '</h3>' + (d.rec ? '<span class="badge">Recommended</span>' : '') + '</div>' +
+      '<div class="dirmain">' +
+        '<div class="mockcol">' +
+          '<div class="fit" data-fit><div class="phone"><div class="screen">' +
+            '<iframe title="Direction ' + d.k.toUpperCase() + ' mockup" data-frame hidden></iframe>' +
+            '<div class="poster" data-poster><img src="img/' + d.k + '/02-photos.webp" alt=""><button class="go" data-go>▶ Try it</button></div>' +
+          '</div></div></div>' +
+          '<div class="ctl">' +
+            '<div class="seg" role="group" aria-label="Template"><button data-tpl="story" aria-pressed="true">Story</button><button data-tpl="carousel" aria-pressed="false">Carousel</button><button data-tpl="festive" aria-pressed="false">Festive</button></div>' +
+            '<div class="seg" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="hi" aria-pressed="false">हि</button></div>' +
+            '<button class="btn" data-back disabled aria-label="Android back">◁ Back</button>' +
+            '<button class="btn" data-restart disabled>Restart</button>' +
+          '</div>' +
+          '<p class="hint">Tap tools, “Add”, the title on the card, then Save.</p>' +
+        '</div>' +
+        '<div class="text"><p class="idea">' + esc(d.idea) + '</p>' +
+          '<div><h4>Your five goals</h4><ul class="goals">' + d.goals.map(function (g, i) { return '<li><i>' + (i + 1) + '</i><span>' + esc(g) + '</span></li>'; }).join('') + '</ul></div>' +
+          '<div class="size">' + d.sizes.map(function (s) { return '<span>' + esc(s[0]) + ' <b>' + s[1] + '</b></span>'; }).join('') + '</div>' +
+          '<p class="cost">' + esc(d.cost) + '</p></div>' +
+      '</div>' +
+      '<div class="media"><div><h4>Walkthrough, 19 s</h4><video data-v src="video/' + d.k + '.webm" muted loop playsinline controls preload="metadata"></video></div>' +
+        '<div style="min-width:0"><h4>Key screens</h4><div class="strip">' + KEY.map(function (k) { return '<figure' + (k[0] === '09-wide' ? ' class="w"' : '') + '><img loading="lazy" decoding="async" src="img/' + d.k + '/' + k[0] + '.webp" alt="' + esc(d.n + ': ' + k[1]) + '"><figcaption>' + esc(k[1]) + '</figcaption></figure>'; }).join('') + '</div></div></div>';
+    root.appendChild(sec);
+    wire(d.k, sec);
+  });
+
+  function wire(k, sec) {
+    var st = state[k];
+    var frame = sec.querySelector('[data-frame]'), poster = sec.querySelector('[data-poster]');
+    var back = sec.querySelector('[data-back]'), restart = sec.querySelector('[data-restart]');
+    function url() { return 'app/index.html?r=' + (++rv) + '#mock=1&dir=' + k + '&tpl=' + TPL[st.tpl] + '&lang=' + st.lang; }
+    function start() {
+      // One live editor at a time: the others go back to their poster.
+      Object.keys(stops).forEach(function (o) { if (o !== k) stops[o](); });
+      st.live = true; frame.hidden = false; poster.hidden = true; back.disabled = false; restart.disabled = false;
+      frame.src = url();
+    }
+    function stop() { if (!st.live) return; st.live = false; frame.src = 'about:blank'; frame.hidden = true; poster.hidden = false; back.disabled = true; restart.disabled = true; }
+    stops[k] = stop;
+    sec.querySelector('[data-go]').onclick = start;
+    restart.onclick = start;
+    back.onclick = function () { try { frame.contentWindow.history.back(); } catch (e) { start(); } };
+    Array.prototype.forEach.call(sec.querySelectorAll('[data-tpl]'), function (b) {
+      b.onclick = function () { st.tpl = b.dataset.tpl; mark('[data-tpl]', 'tpl'); if (st.live) start(); };
+    });
+    Array.prototype.forEach.call(sec.querySelectorAll('[data-lang]'), function (b) {
+      b.onclick = function () { st.lang = b.dataset.lang; mark('[data-lang]', 'lang'); if (st.live) start(); };
+    });
+    function mark(sel, key) { Array.prototype.forEach.call(sec.querySelectorAll(sel), function (b) { b.setAttribute('aria-pressed', String(b.dataset[key] === st[key])); }); }
+    // The phone frame is 416 px wide; it shrinks to fit narrow screens.
+    var fit = sec.querySelector('[data-fit]');
+    function size() { var w = fit.parentNode.clientWidth; fit.style.setProperty('--k', String(Math.min(1, w / 416))); }
+    size();
+    if ('ResizeObserver' in window) new ResizeObserver(size).observe(fit.parentNode); else addEventListener('resize', size);
+  }
+
+  // Compare the same screen
+  var ST = [
+    { id: 'open', label: 'Open', f: '01-open', t: 'The moment the editor opens: sample photos, a hint on the card, the first step ready.' },
+    { id: 'photos', label: 'Photos', f: '02-photos', t: 'Four photos added. A nudge pill offers the next step.' },
+    { id: 'words', label: 'Words + keyboard', f: '03-words-kb', t: 'Keyboard up: one box at a time, the card still visible and replaying the edit.' },
+    { id: 'look', label: 'Look', f: '04-look', t: 'Layout and filter. This is where the directions differ most in preview size.' },
+    { id: 'carousel', label: 'Carousel', f: '05-carousel', t: 'Photo dump carousel on slide 2: slide chips with add and remove sit under the strip.' },
+    { id: 'ready', label: 'Ready to save', f: '06-ready', t: 'Photos, words and look done: three pips full, Save ✓ glows.' },
+    { id: 'festive', label: 'Festive card', f: '07-festive', t: 'Festive card: the looks are occasions (Lohri, Sankranti, Republic Day...).' },
+    { id: 'small', label: '360×640', f: '08-small-look', t: 'A cheap Android phone, Look open.' },
+    { id: 'smallkb', label: '360 + keyboard', f: '08-small-words-kb', t: 'Smallest case: 360 wide, keyboard up. The card is small but still there.' },
+    { id: 'hiw', label: 'Hindi: Words', f: '10-hindi-words', t: 'Hindi labels and title.' },
+    { id: 'hil', label: 'Hindi: Look', f: '10-hindi-look', t: 'Hindi labels on the Look strip.' },
+    { id: 'wide', label: 'Desktop 1280', f: '09-wide', t: 'Card on the left, controls in a 440 px column on the right.', wide: true }
+  ];
+  var chips = document.getElementById('chips'), cols = document.getElementById('cols'), note = document.getElementById('note');
+  var cur = ST[0];
+  function render() {
+    var h = '';
+    if (cur.id === 'open') h += col('before', 'Today', '01-open', '·');
+    if (cur.id === 'photos') h += col('before', 'Today', '02-photos-top', '·');
+    DIRS.forEach(function (d) { h += col(d.k, d.n, cur.f, d.k.toUpperCase()); });
+    cols.innerHTML = h;
+    cols.className = 'cols' + (cur.wide ? ' wide' : '');
+    note.textContent = cur.t;
+    Array.prototype.forEach.call(chips.children, function (c) { c.setAttribute('aria-pressed', String(c.dataset.id === cur.id)); });
+  }
+  function col(dir, name, file, tag) {
+    return '<figure class="col"><figcaption class="cap"><span class="tag" style="' + (tag === '·' ? 'background:var(--raised);color:var(--muted)' : '') + '">' + tag + '</span>' + esc(name) + '</figcaption><img loading="lazy" decoding="async" src="img/' + dir + '/' + file + '.webp" alt="' + esc(name + ': ' + cur.label) + '"></figure>';
+  }
+  ST.forEach(function (s) {
+    var b = document.createElement('button');
+    b.className = 'chip'; b.textContent = s.label; b.dataset.id = s.id; b.setAttribute('aria-pressed', 'false');
+    b.onclick = function () { cur = s; render(); };
+    chips.appendChild(b);
+  });
+  render();
+
+  // Walkthrough videos play only while on screen.
+  var vs = document.querySelectorAll('video[data-v]');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { var v = e.target; if (e.isIntersecting) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }); }, { threshold: 0.4 });
+    Array.prototype.forEach.call(vs, function (v) { io.observe(v); });
+  }
+})();
+</script>

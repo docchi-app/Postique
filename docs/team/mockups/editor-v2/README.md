@@ -2,6 +2,8 @@
 
 **Problem.** Today the preview sits at the top of a scrolling page. At 390×844, once you reach the Text controls the preview's top is at −332 px, and the animation has finished by the time you scroll back.
 
+**Main deliverable: the Artifact page** (clickable phone mockups of all three, running this real editor; page source in `artifact/index.html`, app built with `npm run build` and copied under `app/`). Mock mode is `#mock=1&dir=a|b|c&tpl=dump|w0-dump|w1-festive&lang=en|hi`: sample photos instead of the picker, a drawn keyboard (`MockKeyboard.tsx`), a "Saved!" screen instead of the Save sheet.
+
 **How to run.** `npm run build && npm run preview`, then `/?dir=a|b|c` (`?dir=0` = today's editor). Built on the real Editor (`src/ui/Editor.tsx`, `editor-v2.css`; `LiveCanvas` got `replayFrom` and `onTapAt`). Re-shoot with `tools/` (Playwright).
 
 ## Shared by all three (goals 1, 2, 5)
