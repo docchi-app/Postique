@@ -27,7 +27,7 @@
 | Variable slide count (+/− slides, spare photos, undo) | features/variable-slides.md | live 99f9dee | engine seq, Editor.tsx, export.ts | 2026-12-15 |
 | Polish 1: date-aware copy, variable slides polish, arch taps, festive My words | features/polish-1.md | live a0c7c52 | templates/datecopy.ts, engine/seq.ts, luma.ts, Editor.tsx | 2026-12-15 |
 | Editor v2 (A: pinned preview + bottom sheet, no Save button, autosave signal) | features/editor-v2.md | live 7737caa | Editor.tsx, LiveCanvas.tsx | 2026-12-15 |
-| Drafts on device + come-back notifications (local only) | features/drafts.md | paused (editor first) | src/drafts, App.tsx, Home.tsx | 2026-12-15 |
+| Drafts on device + come-back notifications (local only) | features/drafts.md | building R1 (feat/drafts) | src/drafts, App.tsx, Home.tsx | 2026-12-15 |
 | Native save to gallery + share (Android) | features/native-save.md | live af60607, phone test | export.ts, ExportSheet.tsx, android/ | 2026-12-14 |
 | Feed scroll smoothness (Home grid) | features/feed-scroll.md | live 10155b4, phone test | Home.tsx, LiveCanvas.tsx | 2026-12-14 |
 | P1a smooth preview: jank meter, filter bitmaps, fitted ladder, qa/smooth.mjs | features/smooth-preview.md | live 51b9123, phone test | photo.ts, resize.ts, LiveCanvas.tsx, measure.ts | 2026-12-14 |

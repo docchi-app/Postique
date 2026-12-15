@@ -1,6 +1,6 @@
 # Drafts + come-back notifications (everything on the phone)
-Status: PAUSED (owner 2026-12-15: editor first) · Tier: T2 · Issues: owner ask 2026-12-15 · Branch: design/drafts (mockups) → feat/drafts (R1), feat/draft-nudges (R2)
-Report to: session_01DKV8ripTGwZ1S89t6tHxyW   (use this id with send_message, not "@parent")
+Status: building R1 (lead #6, 2026-12-15 ~21:00Z) · Tier: T2 · Issues: owner ask 2026-12-15 · Branch: design/drafts (mockups) → feat/drafts (R1), feat/draft-nudges (R2)
+Report to: session_01DKV8ri5YqkWZ8wE4745obw   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
 Never lose an edit: autosave drafts on the device and let users continue from Home; on the Android app, gently bring them back
@@ -55,9 +55,12 @@ first edit of a new post when full (quietly remove oldest Saved ✓ with a toast
 Saved ✓ after export (D-034); i18n en/hi.
 Save queue (owner): one writer, coalesce to the latest draft per id, debounce 800 ms, writes in requestIdleCallback-sized chunks, photos written once
 at pick (dedupe), flush on visibilitychange:hidden / App pause / before picker; never blocks input; status → saveStatus (saving shown only >600 ms).
-Contract with feat/editor-v2: see features/editor-v2.md "Contract". Builder of editor-v2 owns Editor.tsx; you own App.tsx/Home/Settings/src/drafts.
+Editor side is DONE (editor-v2 live 7737caa): Editor.tsx already takes optional saveStatus/saveError/onFreeSpace/onUi/initialUi (features/editor-v2.md
+"Contract"). The editor-v2 builder is gone: you wire App.tsx to those props and do NOT edit Editor.tsx, except a real bug in the contract props
+(tell the lead first). Back from the editor already calls App's leave/requestLeave; replace the discard prompt there.
+Context hygiene (lessons from lead #5): capture screenshots with scripts, view few images yourself, use subagents for QA runs; tell the lead at 300K.
 Files owned: src/drafts/*, src/App.tsx, src/ui/Home.tsx, src/ui/Settings*.tsx (new), src/ui/DiscardDialog.tsx, src/i18n.ts (new keys), qa/drafts*.mjs.
-Report to: session_01DKV8ripTGwZ1S89t6tHxyW. Branch feat/drafts. Add commits only; never merge to main; never edit INDEX/NOW/decisions.
+Report to: session_01DKV8ri5YqkWZ8wE4745obw. Branch feat/drafts. Add commits only; never merge to main; never edit INDEX/NOW/decisions.
 
 ## ACs
 AC1 restore after cold start is pixel-identical (text, photos, crops, filter, layout, seq, spare); AC2 open+back without edits = no draft;
