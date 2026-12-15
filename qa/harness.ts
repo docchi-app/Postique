@@ -11,6 +11,7 @@ import { fontsReady } from '../src/engine/fonts';
 import { clearSceneCache } from '../src/engine/scenes';
 import { loadSamples, planTiers, sampleImg, sampleImgs, SAMPLES } from '../src/engine/samples';
 import { probeSlots } from '../src/engine/softphotos';
+import { placeholderImg } from '../src/engine/placeholder';
 import { SAMPLE_LIST } from '../src/engine/samples.data';
 import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
@@ -46,6 +47,10 @@ type Args = {
   bg?: GridStyle['bg'];
   /** Per slot: a photo added with addPhoto/makeBad (its key), or null for the template's own sample. */
   use?: (string | null)[];
+  /** Draw the "Made with Postique" mark, as a saved file does. */
+  watermark?: boolean;
+  /** Any accent colour (#RRGGBB), instead of one of the template's own. */
+  color?: string;
 };
 
 function tplOf(id: string) {
@@ -72,17 +77,18 @@ function photosFor(tpl: Template, useReal: boolean): Img[] {
 
 function inputOf(a: Args): RenderInput {
   const tpl = tplOf(a.id);
-  const text = typeof a.text === 'object' ? a.text : textFor(tpl, a.text ?? 'default');
+  // A record of some fields is laid over the defaults, so a test can change one word.
+  const text = typeof a.text === 'object' ? { ...textFor(tpl, 'default'), ...a.text } : textFor(tpl, a.text ?? 'default');
   const grid: GridStyle | undefined = tpl.layouts
     ? { layout: a.layout ?? tpl.layouts[0].id, spacing: 'thin', corners: 'round', bg: 'paper', ...tpl.gridDefault, ...(a.bg ? { bg: a.bg } : {}) }
     : undefined;
   if (grid && a.layout) grid.layout = a.layout;
   return {
     template: tpl,
-    photos: photosFor(tpl, !!a.real).map((p, i) => (a.use?.[i] ? real.get(a.use[i]!) ?? p : p)),
+    photos: photosFor(tpl, !!a.real).map((p, i) => (a.use?.[i] === 'ph' ? placeholderImg(i) : a.use?.[i] ? real.get(a.use[i]!) ?? p : p)),
     text,
-    accent: tpl.accents[a.accent ?? 0],
-    watermark: false,
+    accent: a.color ?? tpl.accents[a.accent ?? 0],
+    watermark: !!a.watermark,
     grid,
     type: { ...DEFAULT_TYPE, pack: a.pack ?? tpl.typeDefault ?? 'original' },
   };
@@ -160,6 +166,13 @@ const qa = {
     real.set('bad:busy', derive('market-spice', [0, 0, 1, 1]));
     real.set('bad:wide', derive('goa-beach-wide', [0, 0.38, 1, 0.19]));
     return ['bad:dark', 'bad:busy', 'bad:wide'];
+  },
+  /** A portrait that the face finder would have answered for (`info.kind === 'face'`, a face above the middle), key `face:portrait`. Call after loadSamples. */
+  makeFace() {
+    const im = derive('silhouette-window', [0, 0, 1, 1]);
+    im.info = { ow: im.w, oh: im.h, state: 'done', refine: 'none', kind: 'face', faces: [{ x: 0.36, y: 0.2, w: 0.28, h: 0.2 }], focus: { x: 0.5, y: 0.3 } };
+    real.set('face:portrait', im);
+    return 'face:portrait';
   },
   async pack(id: PackId) {
     return ensurePack(id);

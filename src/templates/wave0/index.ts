@@ -1,8 +1,6 @@
 /*
- * Wave 0 drafts: three hero templates waiting for the owner's OK (docs/team/mockups/wave0/).
- * They are NOT in TEMPLATES (src/templates/index.ts), so Home and the editor never show them; only the QA harness
- * draws them. On approval the builder registers them (or, once the slice's `hidden` flag is on main, adds them with
- * `hidden: true` first).
+ * The three wave-0 templates (registered in src/templates/index.ts) and their Hinglish / Hindi example copy, which the QA
+ * harness and qa/wave0.mjs read for the mockup sheets. Each template also carries its Hinglish set as `copy.hinglish` (the Text tab's switch).
  */
 import type { Template } from '../../engine/types';
 import { dumpCopy, dumpW0Tpl } from './dump';

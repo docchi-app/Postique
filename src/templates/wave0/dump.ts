@@ -10,7 +10,7 @@ import { doodleArrow, easeBack, grain, photoIn, prog, scribble, star, tape } fro
 import { hprog, paintText } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { HAND, SANS, f } from '../fonts';
-import { M, SH, SW, TAU, counter, fitLines, paintLines, rise, seeded } from './kit';
+import { M, SH, SW, TAU, accentOn, contrast, counter, fitLines, onColour, paintLines, rise, seeded, shade } from './kit';
 
 const N = 4;
 const W = SW * N;
@@ -51,6 +51,12 @@ function header(ctx: CanvasRenderingContext2D, x: number, label: string, i: numb
   ctx.textAlign = 'left';
 }
 
+/**
+ * The accent as a round chip (number stickers, the big sticker): the accent itself, unless it is too pale to show on a
+ * white print border or the paper (white, pale yellow), when it is taken down to a dark tone of the same hue.
+ */
+const chipOf = (accent: string) => (contrast(accent, '#FFFFFF') >= 2 ? accent : shade(accent, -0.55));
+
 type P = { cx: number; cy: number; w: number; h: number; rot: number; n: number; tape?: string };
 
 /**
@@ -75,20 +81,43 @@ function printN(ctx: CanvasRenderingContext2D, img: Img | undefined, p: P, accen
   tape(ctx, 0, -p.h / 2, Math.min(64, p.w * 0.38), -0.06 + (p.n % 3) * 0.05, p.tape ?? KRAFT);
   // Number sticker
   ctx.translate(p.w / 2 - 10, p.h / 2 - 10);
+  const chip = chipOf(accent);
   ctx.beginPath();
   ctx.arc(0, 0, 12, 0, TAU);
-  ctx.fillStyle = accent;
+  ctx.fillStyle = chip;
   ctx.fill();
   ctx.strokeStyle = '#FFFFFF';
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = onColour(chip, INK, '#FFFFFF');
   ctx.font = f(800, 12, SANS);
   ctx.textAlign = 'center';
   ctx.fillText(String(p.n), 0, 4.5);
   ctx.restore();
   ctx.textAlign = 'left';
 }
+
+/** Example copy: Hinglish (Latin script, the Text tab's "Hinglish" switch) and Hindi (Devanagari; kept for the QA sheets, the UI's Hindi mode is separate). English is the template's own field values. */
+export const dumpCopy = {
+  hinglish: {
+    title: 'bas yahi sab chal raha tha',
+    date: "DEC '26",
+    n1: 'chai zyada, neend kam',
+    n2: 'pagal dost, pakki yaadein',
+    sticker: '10/10',
+    ask: 'fav kaunsi hai?',
+    askSub: 'number comment karo, 1 se 8',
+  },
+  hindi: {
+    title: 'बस यही सब चल रहा था',
+    date: 'दिसंबर 26',
+    n1: 'चाय ज़्यादा, नींद कम',
+    n2: 'पागल दोस्त, पक्की यादें',
+    sticker: '10/10',
+    ask: 'तुम्हारी फ़ेवरेट कौन-सी?',
+    askSub: 'नंबर कमेंट करो, 1 से 8',
+  },
+};
 
 export const dumpW0Tpl: Template = {
   id: 'w0-dump',
@@ -98,21 +127,27 @@ export const dumpW0Tpl: Template = {
   pages: N,
   categories: ['carousel', 'friends', 'travel'],
   light: true,
+  // The watermark sits on the last slide, which is moss green: it is white there. (`light` still gives the swipe video its paper backdrop.)
+  endLight: false,
   slots: 8,
   duration: 4,
   accents: ['#E4572E', '#3C4B25', '#2F5BFF', '#C2185B'],
   samples: ['friends-roadtrip', 'road-trip-feet', 'kulhad-chai', 'gokarna-coast', 'friends-beach-backs', 'cake-candles', 'maggi-hills', 'concert-crowd'],
   fields: [
-    { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'december, mostly' },
+    { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'december, mostly', group: ['Cover', 'कवर'] },
     { key: 'date', label: 'Date', labelHi: 'तारीख़', value: "DEC '26" },
-    { key: 'n1', label: 'Note on slide 2', labelHi: 'स्लाइड 2 का नोट', value: 'too much chai' },
+    { key: 'n1', label: 'Note on slide 2', labelHi: 'स्लाइड 2 का नोट', value: 'too much chai', group: ['Slides 2 and 3', 'स्लाइड 2 और 3'] },
     { key: 'n2', label: 'Note on slide 3', labelHi: 'स्लाइड 3 का नोट', value: 'the gang ♡' },
     { key: 'sticker', label: 'Sticker', labelHi: 'स्टिकर', value: '10/10' },
-    { key: 'ask', label: 'Last slide', labelHi: 'आख़िरी स्लाइड', value: "which one's your fav?" },
+    { key: 'ask', label: 'Last slide', labelHi: 'आख़िरी स्लाइड', value: "which one's your fav?", group: ['Last slide', 'आख़िरी स्लाइड'] },
     { key: 'askSub', label: 'Last slide, small', labelHi: 'आख़िरी स्लाइड, छोटा', value: 'comment the number, 1 to 8' },
   ],
+  copy: { hinglish: dumpCopy.hinglish },
   draw({ ctx, t, photos, text, accent }) {
     const washi = accent + '8C';
+    // Doodles (star, arrow, scribble) sit on the paper: the accent, nudged only if it would fade into it.
+    const doodle = accentOn(accent, PAPER);
+    const chip = chipOf(accent);
 
     // ── 1. Cover: one hero print and the title. Works alone in the feed.
     paper(ctx, 0, PAPER, 'rgba(70,60,30,0.16)', 1);
@@ -125,7 +160,7 @@ export const dumpW0Tpl: Template = {
       ctx.translate(304, 96);
       ctx.rotate(0.2);
       ctx.scale(sp, sp);
-      ctx.fillStyle = accent;
+      ctx.fillStyle = doodle;
       star(ctx, 0, 0, 20);
       ctx.fill();
       ctx.restore();
@@ -148,7 +183,7 @@ export const dumpW0Tpl: Template = {
     ctx.fillStyle = INK;
     const n1 = fitLines(ctx, (s) => f(700, s, HAND), text.n1 || '', 104, 2, 28, 20, 0.9, 'dump n1');
     rise(ctx, hprog(prog(t, 0.8, 0.5)), 6, () => paintLines(ctx, n1, x2 + 232, 80, { t, start: 0.8 }));
-    doodleArrow(ctx, x2 + 304, 80 + (n1.lines.length - 1) * n1.lead + 10, x2 + 280, 144, accent, prog(t, 1, 0.6));
+    doodleArrow(ctx, x2 + 304, 80 + (n1.lines.length - 1) * n1.lead + 10, x2 + 280, 144, doodle, prog(t, 1, 0.6));
 
     // ── 3. Two prints, a note and a sticker.
     const x3 = SW * 2;
@@ -161,20 +196,20 @@ export const dumpW0Tpl: Template = {
     rise(ctx, hprog(prog(t, 0.7, 0.5)), 6, () => paintLines(ctx, n2, x3 + 192, 304, { t, start: 0.7 }));
     ctx.font = f(700, n2.size, HAND);
     const n2w = Math.min(SW - M - 192, Math.max(...n2.lines.map((l) => ctx.measureText(l).width)));
-    scribble(ctx, x3 + 192, 304 + (n2.lines.length - 1) * n2.lead + 10, n2w, accent, prog(t, 0.9, 0.5));
+    scribble(ctx, x3 + 192, 304 + (n2.lines.length - 1) * n2.lead + 10, n2w, doodle, prog(t, 0.9, 0.5));
     const stp = prog(t, 1.1, 0.5, easeBack);
     if (stp > 0 && text.sticker) {
       ctx.save();
       ctx.translate(x3 + 288, 392);
       ctx.rotate(-0.18);
       ctx.scale(stp, stp);
-      ctx.fillStyle = accent;
+      ctx.fillStyle = chip;
       star(ctx, 0, 0, 44);
       ctx.fill();
       ctx.beginPath();
       ctx.arc(0, 0, 30, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = onColour(chip, INK, '#FFFFFF');
       const sl = fitLines(ctx, (s) => f(700, s, HAND), text.sticker, 52, 1, 24, 16, 1, 'dump sticker');
       ctx.textAlign = 'center';
       paintText(ctx, sl.lines[0] ?? '', 0, 8, { keep: true });
@@ -199,27 +234,5 @@ export const dumpW0Tpl: Template = {
     paintLines(ctx, sl, x4 + M, Math.max(aEnd + 32, 392), { t, start: 0.8 });
 
     grain(ctx, 0.12, W, SH);
-  },
-};
-
-/** Example copy for the owner's review (not wired into the editor yet). */
-export const dumpCopy = {
-  hinglish: {
-    title: 'bas yahi sab chal raha tha',
-    date: "DEC '26",
-    n1: 'chai zyada, neend kam',
-    n2: 'pagal dost, pakki yaadein',
-    sticker: '10/10',
-    ask: 'fav kaunsi hai?',
-    askSub: 'number comment karo, 1 se 8',
-  },
-  hindi: {
-    title: 'बस यही सब चल रहा था',
-    date: 'दिसंबर 26',
-    n1: 'चाय ज़्यादा, नींद कम',
-    n2: 'पागल दोस्त, पक्की यादें',
-    sticker: '10/10',
-    ask: 'तुम्हारी फ़ेवरेट कौन-सी?',
-    askSub: 'नंबर कमेंट करो, 1 से 8',
   },
 };

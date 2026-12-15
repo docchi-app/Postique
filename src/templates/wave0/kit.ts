@@ -5,7 +5,9 @@
  * multiple of G = 8 units (24 px saved), so the layout sits on an 8-pt grid. Side margin M = 24 units: it clears the
  * 3:4 profile-grid crop of a 4:5 post (about 11 units each side) and keeps text off the carousel seams.
  */
-import { ellipsize, fitFont, wrap } from '../../engine/draw';
+import { cover, ellipsize, fitFont, wrap } from '../../engine/draw';
+import { roundPhotos } from '../../engine/luma';
+import type { Img } from '../../engine/types';
 import { isDevanagari, lineScale, paintText, type PaintOpts } from '../../engine/text';
 
 export const G = 8;
@@ -136,4 +138,63 @@ export function lum(hex: string) {
     return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   };
   return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
+
+/** WCAG contrast ratio of two #RRGGBB colours (1…21). */
+export function contrast(a: string, b: string) {
+  const la = lum(a);
+  const lb = lum(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** `fg` laid over `bg` at `alpha`, as a solid #RRGGBB. */
+export function blend(fg: string, bg: string, alpha: number) {
+  const f = parseInt(fg.slice(1, 7), 16);
+  const b = parseInt(bg.slice(1, 7), 16);
+  const ch = (s: number) => Math.round(((f >> s) & 255) * alpha + ((b >> s) & 255) * (1 - alpha));
+  return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0')}`;
+}
+
+/** Whichever of two inks reads better on `bg` (the one with more contrast). */
+export const onColour = (bg: string, dark: string, light: string) => (contrast(bg, dark) >= contrast(bg, light) ? dark : light);
+
+/**
+ * `fg` at `alpha` over `bg` as an rgba() string, with the alpha raised (in steps of 0.05) until the blended colour has at
+ * least `min` contrast against `bg`. A designed soft grey keeps its look on the colours it was designed for and gets
+ * firmer on the ones it would have faded into (a dark accent, a very light one).
+ */
+export function soften(fg: string, bg: string, alpha: number, min = 4.5) {
+  let a = alpha;
+  while (a < 1 && contrast(blend(fg, bg, a), bg) < min) a = Math.min(1, a + 0.05);
+  const n = parseInt(fg.slice(1, 7), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${+a.toFixed(2)})`;
+}
+
+/**
+ * An accent used as a colour of its own (big type, a swipe, a star) on `bg`. As picked when it has `min` contrast
+ * with the ground; otherwise nudged lighter or darker (never past white or black) until it does, keeping its hue.
+ */
+export function accentOn(accent: string, bg: string, min = 3) {
+  if (contrast(accent, bg) >= min) return accent;
+  const dir = lum(bg) < 0.4 ? 1 : -1;
+  for (let k = 1; k <= 10; k++) {
+    const c = shade(accent, dir * k * 0.1);
+    if (contrast(c, bg) >= min) return c;
+  }
+  return dir > 0 ? '#FFFFFF' : '#000000';
+}
+
+/**
+ * A photo cropped to a circle (an avatar, a CD): `cover()` inside a circular clip, with the circle's bounding square as the
+ * box (so taps and the empty "+" spot line up with it) and the corners of that square marked as not part of the photo.
+ */
+export function circlePhoto(ctx: CanvasRenderingContext2D, img: Img | undefined, cx: number, cy: number, r: number, clipR = r, zoom = 1, fy = 0.4) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, clipR, 0, TAU);
+  ctx.clip();
+  roundPhotos(true);
+  cover(ctx, img, cx - r, cy - r, r * 2, r * 2, zoom, fy);
+  roundPhotos(false);
+  ctx.restore();
 }

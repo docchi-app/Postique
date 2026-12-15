@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { Fragment, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { useBack } from '../platform/back';
 import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
@@ -96,6 +96,20 @@ export function slotImages(d: Draft, tiers?: Tier[]): Img[] {
 
 /** Lets the Save sheet open the photo picker from a tap, which the browser only allows straight from a tap. */
 export const picker = { open: null as null | (() => void) };
+
+/** Which example-copy set the text is on: one of the template's sets as it stands, or `custom` once any word was changed. */
+type CopySet = 'en' | 'hinglish' | 'custom';
+
+/** The text of one example-copy set: every field's English default, with the set's own words laid over it. */
+function copyText(tpl: Template, set: 'en' | 'hinglish'): Record<string, string> {
+  const en = Object.fromEntries(tpl.fields.map((f) => [f.key, f.value]));
+  return set === 'en' ? en : { ...en, ...tpl.copy?.hinglish };
+}
+
+function copySetOf(tpl: Template, text: Record<string, string>): CopySet {
+  const same = (a: Record<string, string>) => tpl.fields.every((f) => (text[f.key] ?? '') === (a[f.key] ?? ''));
+  return same(copyText(tpl, 'en')) ? 'en' : same(copyText(tpl, 'hinglish')) ? 'hinglish' : 'custom';
+}
 
 type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
 
@@ -769,15 +783,47 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
 
             {tab === 'text' && (
               <div className="fields">
-                {d.tpl.fields.map((f, i) => (
-                  <label key={f.key} className="field" style={{ '--i': i } as CSSProperties}>
-                    <span>{lang === 'hi' ? f.labelHi : f.label}</span>
-                    <input
-                      value={d.text[f.key] ?? ''}
-                      maxLength={40}
-                      onChange={(e) => set((x) => ({ ...x, text: { ...x.text, [f.key]: e.target.value } }))}
+                {d.tpl.copy?.hinglish && (
+                  <div className="copyset">
+                    <Seg<CopySet>
+                      label={s.exampleCopy}
+                      value={copySetOf(d.tpl, d.text)}
+                      options={[
+                        { id: 'en', label: s.copyEn },
+                        { id: 'hinglish', label: s.copyHinglish },
+                      ]}
+                      onChange={(v) => {
+                        haptic();
+                        if (v !== 'custom') set((x) => ({ ...x, text: copyText(x.tpl, v) }));
+                      }}
                     />
-                  </label>
+                    <p className="hint">{s.copyHint}</p>
+                  </div>
+                )}
+                {d.tpl.fields.map((f, i) => (
+                  <Fragment key={f.key}>
+                    {f.group && <div className="fgroup">{lang === 'hi' ? f.group[1] : f.group[0]}</div>}
+                    <label className="field" style={{ '--i': i } as CSSProperties}>
+                      <span>{lang === 'hi' ? f.labelHi : f.label}</span>
+                      {f.multiline ? (
+                        <textarea
+                          rows={2}
+                          value={d.text[f.key] ?? ''}
+                          maxLength={90}
+                          placeholder={f.placeholder}
+                          onChange={(e) => set((x) => ({ ...x, text: { ...x.text, [f.key]: e.target.value.replace(/\n/g, ' ') } }))}
+                        />
+                      ) : (
+                        <input
+                          value={d.text[f.key] ?? ''}
+                          maxLength={40}
+                          placeholder={f.placeholder}
+                          autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
+                          onChange={(e) => set((x) => ({ ...x, text: { ...x.text, [f.key]: e.target.value } }))}
+                        />
+                      )}
+                    </label>
+                  </Fragment>
                 ))}
                 <p className="hint">
                   {s.textHint}{' '}
@@ -950,11 +996,12 @@ function Seg<T extends string>({
   onChange: (v: T) => void;
   className?: string;
 }) {
-  const i = Math.max(0, options.findIndex((o) => o.id === value));
+  const at = options.findIndex((o) => o.id === value);
+  const i = Math.max(0, at);
   return (
     <div className={'seg-row' + (className ? ' ' + className : '')}>
       {label && <span className="seg-label">{label}</span>}
-      <div className="seg" role="group" aria-label={label} style={{ '--n': options.length, '--i': i } as CSSProperties}>
+      <div className={'seg' + (at < 0 ? ' none' : '')} role="group" aria-label={label} style={{ '--n': options.length, '--i': i } as CSSProperties}>
         <span className="seg-pill" />
         {options.map((o) => (
           <button key={o.id} className={o.id === value ? 'on' : ''} aria-pressed={o.id === value} onClick={() => o.id !== value && onChange(o.id)}>

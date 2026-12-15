@@ -314,4 +314,28 @@ export const GUIDES: Record<string, Guide> = {
       ['Fill in details, price and the 3 order steps.', 'डिटेल, दाम और ऑर्डर के 3 स्टेप भरें।'],
     ],
   },
+  'w0-dump': {
+    best: ['A month or trip in 8 photos', '8 फ़ोटो में एक महीना या ट्रिप'],
+    steps: [
+      ['Pick up to 8 photos. They are numbered 1 to 8 across the 4 slides.', '8 तक फ़ोटो चुनें। चारों स्लाइड में उन पर 1 से 8 नंबर लगते हैं।'],
+      ['Photo 1 is the cover, so put your best one first.', 'फ़ोटो 1 कवर बनती है, इसलिए सबसे अच्छी फ़ोटो पहले रखें।'],
+      ['The last slide asks friends to comment their favourite number.', 'आख़िरी स्लाइड दोस्तों से उनका फ़ेवरेट नंबर कमेंट करने को कहती है।'],
+    ],
+  },
+  'w0-wrapped': {
+    best: ['Your year in 5 slides', '5 स्लाइड में आपका साल'],
+    steps: [
+      ['Pick 4 photos. Photo 1 goes on the CD on the cover.', '4 फ़ोटो चुनें। फ़ोटो 1 कवर की सीडी पर लगती है।'],
+      ['Open Text: set your big number, top 3 moments and word of the year.', 'टेक्स्ट खोलें: बड़ा नंबर, टॉप 3 पल और साल का शब्द लिखें।'],
+      ['The last slide asks for a comment: change the question if you like.', 'आख़िरी स्लाइड कमेंट माँगती है: चाहें तो सवाल बदल दें।'],
+    ],
+  },
+  'w0-tips': {
+    best: ['Tips and how-tos for creators', 'क्रिएटर्स के लिए टिप्स'],
+    steps: [
+      ['Add one photo: your face or logo, for the cover and the follow card.', 'एक फ़ोटो जोड़ें: आपका चेहरा या लोगो, कवर और फ़ॉलो कार्ड के लिए।'],
+      ['Open Text: write the cover statement and three short tips. Add your @handle if you like.', 'टेक्स्ट खोलें: कवर की बात और तीन छोटी टिप्स लिखें। चाहें तो अपना @हैंडल जोड़ें।'],
+      ['Pick your brand colour in Colour.', 'रंग में अपना ब्रांड कलर चुनें।'],
+    ],
+  },
 };

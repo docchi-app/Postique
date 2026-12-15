@@ -38,7 +38,16 @@ const SHORT = { 'w0-wrapped': 'wrapped', 'w0-dump': 'dump', 'w0-tips': 'tips' };
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ deviceScaleFactor: 1 });
 const page = await ctx.newPage();
-page.on('pageerror', (e) => console.error('page error:', e.message));
+let errors = 0;
+page.on('pageerror', (e) => (errors++, console.error('page error:', e.message)));
+page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && (errors++, console.error('console error:', m.text())));
+// Film grain and the bad-photo noise use Math.random: seeded (as in qa/same.mjs), two runs of the same code give the same bytes,
+// so a change in the renders is a change in the drawing. SEED=0 turns it off.
+if (process.env.SEED !== '0')
+  await page.addInitScript(() => {
+    let s = 12345;
+    Math.random = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+  });
 await page.route('**/qa/samples/**', (r) => r.continue({ url: r.request().url().replace('/qa/samples/', '/samples/') }));
 await page.goto(url + '/qa/harness.html');
 await page.waitForFunction(() => window.qa);
@@ -137,6 +146,7 @@ for (const d of drafts) {
     ['en', 'English example copy (defaults), sample photos', {}],
     ['hinglish', 'Hinglish example copy (from the brief copy bank)', { text: d.copy.hinglish }],
     ['hindi', 'Hindi (Devanagari) copy: shapes and line height', { text: d.copy.hindi }],
+    ...(d.id === 'w0-tips' ? [['handle', 'English copy with a handle typed in (the handle line and the follow card name appear)', { text: { handle: '@yourname' } }]] : []),
     ['bad', 'Three bad photos in the first slots: dark + noisy, busy market, 4:1 panorama', { use: bad }],
   ];
   for (const [tag, label, extra] of variants) {
@@ -165,3 +175,5 @@ for (const d of drafts) {
   console.log(save(`${s}-before-after.jpg`, u));
 }
 await browser.close();
+console.log(errors ? `FAIL: ${errors} console/page error(s)` : '0 console errors');
+if (errors) process.exit(1);

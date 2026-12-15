@@ -6,11 +6,17 @@
  * Type scale: 11 / 16–18 sans · 32–40 Unbounded · 96 Unbounded numerals.
  * Photo-light: one photo, the creator's avatar, on the cover and the last slide. No text on photos.
  */
-import { easeBack, grain, photoIn, prog, rrect, tape } from '../../engine/draw';
+import { easeBack, grain, prog, rrect, tape } from '../../engine/draw';
 import { hprog } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { DISPLAY, SANS, f } from '../fonts';
-import { M, SH, SW, TAU, ascent, counter, fitLines, lum, paintLines, rise, shade } from './kit';
+import { M, SH, SW, TAU, ascent, circlePhoto, counter, fitLines, onColour, paintLines, rise, shade, soften } from './kit';
+
+/** "@name" from what was typed: trimmed, a missing "@" added, nothing at all when blank. */
+const tidyHandle = (v?: string) => {
+  const h = (v ?? '').trim();
+  return h ? (h.startsWith('@') ? h : '@' + h) : '';
+};
 
 const N = 5;
 const W = SW * N;
@@ -24,7 +30,7 @@ function avatar(ctx: CanvasRenderingContext2D, img: Img | undefined, cx: number,
   ctx.arc(cx, cy, r + 2, 0, TAU);
   ctx.fillStyle = ring;
   ctx.fill();
-  photoIn(ctx, img, () => (ctx.beginPath(), ctx.arc(cx, cy, r, 0, TAU)), cx - r, cy - r, r * 2, r * 2);
+  circlePhoto(ctx, img, cx, cy, r);
   ctx.restore();
 }
 
@@ -51,6 +57,36 @@ function note(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h:
   ctx.restore();
 }
 
+/** Example copy: Hinglish (Latin script, the Text tab's "Hinglish" switch) and Hindi (Devanagari; kept for the QA sheets, the UI's Hindi mode is separate). English is the template's own field values. */
+export const tipsCopy = {
+  hinglish: {
+    handle: '',
+    title: 'yeh 3 carousel galtiyan mat karna',
+    sub: 'maine sab ki hain, tumhe nahi karni',
+    h1: 'pehli slide pe hook nahi',
+    b1: 'point pehle bolo. mystery ke liye koi swipe nahi karta.',
+    h2: 'ek slide pe sab kuch',
+    b2: 'ek slide, ek idea. do hain toh do slides.',
+    h3: 'end pe kuch nahi',
+    b3: 'last slide ka kaam hai: save, share ya comment.',
+    cta: 'save kar lo, baad mein kaam aayega',
+    follow: 'har hafte ek tip, follow karo',
+  },
+  hindi: {
+    handle: '',
+    title: 'कैरोसेल की 3 गलतियाँ जो मत करना',
+    sub: 'मैंने सब की हैं, आपको नहीं करनी',
+    h1: 'पहली स्लाइड पर हुक नहीं',
+    b1: 'बात पहले कहो। रहस्य के लिए कोई स्वाइप नहीं करता।',
+    h2: 'एक स्लाइड पर सब कुछ',
+    b2: 'एक स्लाइड, एक बात। दो हैं तो दो स्लाइड।',
+    h3: 'आख़िर में कुछ नहीं',
+    b3: 'आख़िरी स्लाइड का काम: सेव, शेयर या कमेंट।',
+    cta: 'सेव कर लो, बाद में काम आएगा',
+    follow: 'हर हफ़्ते एक टिप, फ़ॉलो करो',
+  },
+};
+
 export const tipsTpl: Template = {
   id: 'w0-tips',
   name: 'Tips carousel: 5 slides',
@@ -58,29 +94,33 @@ export const tipsTpl: Template = {
   format: 'carousel',
   pages: N,
   categories: ['carousel', 'shops'],
-  light: true,
+  // A light ground (any default colour) gets the dark watermark; a dark brand colour gets the white one.
+  light: (accent) => onColour(accent, INK, CREAM) === INK,
   slots: 1,
   duration: 4,
   accents: ['#5CCFC6', '#FF9EC4', '#C6F432', '#D9DCE1'],
   samples: ['silhouette-window'],
   fields: [
-    { key: 'handle', label: 'Your handle', labelHi: 'आपका हैंडल', value: '@yourname' },
+    // The handle starts empty (a made-up "@yourname" on a saved post is worse than none). When blank, nothing is drawn for it.
+    { key: 'handle', label: 'Your handle', labelHi: 'आपका हैंडल', value: '', placeholder: '@yourname', group: ['Cover', 'कवर'] },
     { key: 'title', label: 'Cover statement', labelHi: 'कवर की बात', value: '3 carousel mistakes to stop making' },
     { key: 'sub', label: 'Cover small line', labelHi: 'कवर की छोटी लाइन', value: "i made all of them, so you don't have to" },
-    { key: 'h1', label: 'Tip 1', labelHi: 'टिप 1', value: 'no hook on slide 1' },
+    { key: 'h1', label: 'Tip 1', labelHi: 'टिप 1', value: 'no hook on slide 1', group: ['Tip 1', 'टिप 1'] },
     { key: 'b1', label: 'Tip 1 detail', labelHi: 'टिप 1 डिटेल', value: 'say the payoff first. nobody swipes for a mystery.', multiline: true },
-    { key: 'h2', label: 'Tip 2', labelHi: 'टिप 2', value: 'too much on one slide' },
+    { key: 'h2', label: 'Tip 2', labelHi: 'टिप 2', value: 'too much on one slide', group: ['Tip 2', 'टिप 2'] },
     { key: 'b2', label: 'Tip 2 detail', labelHi: 'टिप 2 डिटेल', value: 'one idea per slide. if it needs two, make it two.', multiline: true },
-    { key: 'h3', label: 'Tip 3', labelHi: 'टिप 3', value: 'ending with nothing' },
+    { key: 'h3', label: 'Tip 3', labelHi: 'टिप 3', value: 'ending with nothing', group: ['Tip 3', 'टिप 3'] },
     { key: 'b3', label: 'Tip 3 detail', labelHi: 'टिप 3 डिटेल', value: 'the last slide needs a job: a save, a share or a comment.', multiline: true },
-    { key: 'cta', label: 'Last slide', labelHi: 'आख़िरी स्लाइड', value: 'save this for your next carousel' },
+    { key: 'cta', label: 'Last slide', labelHi: 'आख़िरी स्लाइड', value: 'save this for your next carousel', group: ['Last slide', 'आख़िरी स्लाइड'] },
     { key: 'follow', label: 'Follow line', labelHi: 'फ़ॉलो लाइन', value: 'follow for a tip every week' },
   ],
+  copy: { hinglish: tipsCopy.hinglish },
   draw({ ctx, t, photos, text, accent }) {
-    // Brand colour ground; ink flips to cream if someone picks a dark colour.
+    // Brand colour ground; the ink is whichever of dark and cream reads better on it, and the soft grey is firmed up if it would fade.
     const bg = accent;
-    const ink = lum(bg) > 0.3 ? INK : CREAM;
-    const soft = lum(bg) > 0.3 ? 'rgba(11,26,26,0.62)' : 'rgba(255,251,239,0.72)';
+    const ink = onColour(bg, INK, CREAM);
+    const soft = ink === INK ? soften(INK, bg, 0.62) : soften(CREAM, bg, 0.72);
+    const handle = tidyHandle(text.handle);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, SH);
     // A faint diagonal light, so the colour field has depth.
@@ -103,9 +143,11 @@ export const tipsTpl: Template = {
 
     // ── 1. Cover: who, the statement (with a highlighter swipe on its first line), a swipe button.
     avatar(ctx, photos[0], M + 16, 40, 16, ink);
-    ctx.fillStyle = ink;
-    ctx.font = f(800, 14, SANS);
-    ctx.fillText(text.handle || '', M + 40, 45);
+    if (handle) {
+      ctx.fillStyle = ink;
+      ctx.font = f(800, 14, SANS);
+      ctx.fillText(handle, M + 40, 45);
+    }
     head(0, '', 1);
     const tl = fitLines(ctx, (s) => f(900, s, DISPLAY), text.title || '', SW - M * 2, 5, 40, 28, 1.12, 'tips title');
     const tBase = 112 + ascent(ctx, tl.lines[0] ?? '');
@@ -127,9 +169,14 @@ export const tipsTpl: Template = {
       ctx.fill();
       ctx.restore();
     }
-    ctx.fillStyle = ink;
+    // The first line sits on the highlighter, so it is always dark ink; the rest sit on the colour.
     ctx.font = f(900, tl.size, DISPLAY);
-    rise(ctx, hp, 8, () => paintLines(ctx, tl, M, tBase, { t, start: 0.1, keep: true }));
+    rise(ctx, hp, 8, () => {
+      ctx.fillStyle = INK;
+      paintLines(ctx, { ...tl, lines: tl.lines.slice(0, 1) }, M, tBase, { t, start: 0.1, keep: true });
+      ctx.fillStyle = ink;
+      paintLines(ctx, { ...tl, lines: tl.lines.slice(1) }, M, tBase + tl.lead, { t, start: 0.1, keep: true });
+    });
     const tEnd = tBase + (tl.lines.length - 1) * tl.lead;
     ctx.fillStyle = soft;
     const sl = fitLines(ctx, (s) => f(500, s, SANS), text.sub || '', SW - M * 2 - 64, 2, 16, 13, 1.4, 'tips sub');
@@ -227,44 +274,21 @@ export const tipsTpl: Template = {
       ctx.fill();
       ctx.shadowColor = 'transparent';
       avatar(ctx, photos[0], x5 + M + 40, cy + 40, 24, shade(bg, -0.2));
-      ctx.fillStyle = INK;
-      const hw = fitLines(ctx, (s) => f(800, s, SANS), text.handle || '', SW - M * 2 - 96, 1, 16, 12, 1, 'tips handle');
-      paintLines(ctx, hw, x5 + M + 80, cy + 36, { keep: true });
-      ctx.fillStyle = 'rgba(11,26,26,0.7)';
-      const fw = fitLines(ctx, (s) => f(500, s, SANS), text.follow || '', SW - M * 2 - 96, 1, 14, 11, 1, 'tips follow');
-      paintLines(ctx, fw, x5 + M + 80, cy + 56, { keep: true });
+      if (handle) {
+        ctx.fillStyle = INK;
+        const hw = fitLines(ctx, (s) => f(800, s, SANS), handle, SW - M * 2 - 96, 1, 16, 12, 1, 'tips handle');
+        paintLines(ctx, hw, x5 + M + 80, cy + 36, { keep: true });
+        ctx.fillStyle = 'rgba(11,26,26,0.7)';
+        const fw = fitLines(ctx, (s) => f(500, s, SANS), text.follow || '', SW - M * 2 - 96, 1, 14, 11, 1, 'tips follow');
+        paintLines(ctx, fw, x5 + M + 80, cy + 56, { keep: true });
+      } else {
+        // No handle: the follow line stands alone, a step bolder, centred on the avatar.
+        ctx.fillStyle = INK;
+        const fw = fitLines(ctx, (s) => f(700, s, SANS), text.follow || '', SW - M * 2 - 96, 1, 16, 12, 1, 'tips follow');
+        paintLines(ctx, fw, x5 + M + 80, cy + 40 + ascent(ctx, fw.lines[0] ?? '') / 2, { keep: true });
+      }
     });
 
     grain(ctx, 0.06, W, SH);
-  },
-};
-
-/** Example copy for the owner's review (not wired into the editor yet). */
-export const tipsCopy = {
-  hinglish: {
-    handle: '@yourname',
-    title: 'yeh 3 carousel galtiyan mat karna',
-    sub: 'maine sab ki hain, tumhe nahi karni',
-    h1: 'pehli slide pe hook nahi',
-    b1: 'point pehle bolo. mystery ke liye koi swipe nahi karta.',
-    h2: 'ek slide pe sab kuch',
-    b2: 'ek slide, ek idea. do hain toh do slides.',
-    h3: 'end pe kuch nahi',
-    b3: 'last slide ka kaam hai: save, share ya comment.',
-    cta: 'save kar lo, baad mein kaam aayega',
-    follow: 'har hafte ek tip, follow karo',
-  },
-  hindi: {
-    handle: '@yourname',
-    title: 'कैरोसेल की 3 गलतियाँ जो मत करना',
-    sub: 'मैंने सब की हैं, आपको नहीं करनी',
-    h1: 'पहली स्लाइड पर हुक नहीं',
-    b1: 'बात पहले कहो। रहस्य के लिए कोई स्वाइप नहीं करता।',
-    h2: 'एक स्लाइड पर सब कुछ',
-    b2: 'एक स्लाइड, एक बात। दो हैं तो दो स्लाइड।',
-    h3: 'आख़िर में कुछ नहीं',
-    b3: 'आख़िरी स्लाइड का काम: सेव, शेयर या कमेंट।',
-    cta: 'सेव कर लो, बाद में काम आएगा',
-    follow: 'हर हफ़्ते एक टिप, फ़ॉलो करो',
   },
 };

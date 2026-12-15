@@ -33,6 +33,12 @@ function isLight(t: Template, accent: string, grid?: GridStyle) {
   return typeof t.light === 'function' ? t.light(accent, grid) : !!t.light;
 }
 
+/** Is the corner where the watermark sits light? That is the last slide's, which a carousel may set apart (`endLight`). */
+function isLightAtMark(t: Template, accent: string, grid?: GridStyle) {
+  const e = t.endLight;
+  return e === undefined ? isLight(t, accent, grid) : typeof e === 'function' ? e(accent, grid) : e;
+}
+
 /** Is the design light overall, so marks on top of it are drawn dark? */
 export const isLightInput = (input: RenderInput) => isLight(input.template, input.accent, input.grid);
 
@@ -83,7 +89,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
     ctx.restore();
   }
   if (input.guides && isPuzzle(input.template)) tileGuides(ctx, input.template, w, h);
-  if (input.watermark) watermark(ctx, isLight(input.template, input.accent, input.grid), w, h);
+  if (input.watermark) watermark(ctx, isLightAtMark(input.template, input.accent, input.grid), w, h);
   if (input.strip) drawStrip(ctx, input.strip);
   if (canvas.clientWidth) {
     if (input.marks?.length) drawMarks(ctx, input.marks, canvas.width / canvas.clientWidth);
