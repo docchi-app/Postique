@@ -3,7 +3,7 @@ Lead: session_01DKV8ripTGwZ1S89t6tHxyW (lead #5, since 2026-12-15 11:57Z, owner 
 App main: 99f9dee (variable slides + wave 1 LIVE; OTA live)
 
 ## Live children
-- Builder polish-1: session_01DKV8rhkqhszdvoXiUL4tWz on fix/polish-1 @ bd17ba3 BUILT (AC1–11 pass); Review DA session_01DKV8riBHsKNan3eoQvrQ7g attacking it. (spec features/polish-1.md; Plan DA done+archived). Owner: message only when done or blocked. Builder told to also fix AC5 residuals (w0-dump, w1-scrapbook, ticket, dayinlife).
+- Builder polish-1: session_01DKV8rhkqhszdvoXiUL4tWz on fix/polish-1 @ bd17ba3 BUILT (AC1–11 pass); Review DA round 1: no blocking (archived); builder fixing S1/S2/S3/N2 (see feature file). (spec features/polish-1.md; Plan DA done+archived). Owner: message only when done or blocked. Builder told to also fix AC5 residuals (w0-dump, w1-scrapbook, ticket, dayinlife).
 - Designer editor-v2: session_01DKV8rhtz6xcyXtBCv8gQBF on design/editor-v2 (owner 2026-12-15: preview scrolls away while editing, animations finish unseen; wants a pinned preview, top space management, a 'finish' hook). Flow: 2–3 directions → Design DA → owner picks from mockups → spec (T2) after polish-1 merges (Editor.tsx hot spot).
 
 ## Next

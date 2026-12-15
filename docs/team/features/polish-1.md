@@ -1,5 +1,5 @@
 # Polish batch 1 (B-026 legacy copy, B-027 variable slides polish, B-028 arch taps + N2)
-Status: building · Tier: T1 · Issues: B-026, B-027, B-028 · Branch: fix/polish-1
+Status: review · Tier: T1 · Issues: B-026, B-027, B-028 · Branch: fix/polish-1
 Report to: session_01DKV8ripTGwZ1S89t6tHxyW   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -69,5 +69,10 @@ Moved to LATER (backlog): hidden templates' "DEC 2026"; removed words in "Not in
 
 ## Built (lead pastes from builder report at merge)
 ## Review DA findings + resolution
+Round 1 (session_01DKV8riBHsKNan3eoQvrQ7g, @bd17ba3): no blocking. Reran build, same (only listed copy diffs), datecopy, seq-cycles, seq-editor,
+wave1-editor, taps, video, safezones: all pass. Taken: S1 drop unedited removed-slide keys (else a re-added slide keeps the old language);
+S2 Hinglish fixes (flashcut "YEH WEEKEND EKDUM FILMY THA"/"END TAK DEKHNA", cover "main character, bas", dumpgrid "camera roll se, chun ke ♡",
+birthday "aaj sab maaf, birthday hai"); S3 festive default occasion from the per-draft snapshot; N2 recap/w0-dump cover use the previous month on days 1–5.
+Accepted as is: N1 roundPhotos removed (spec deviation, caller moved to photoShape('round')); N3 thin Hinglish sets on ticket/birthday; N4 romanisation; N6 re-added slide goes to the end.
 ## Decisions (→ D-ids)
 ## Incidents / Later
