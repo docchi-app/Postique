@@ -3,7 +3,7 @@ Lead: session_01DKV8ri5YqkWZ8wE4745obw (lead #6, created by lead #5 at 20:40Z, o
 App main: 7737caa (editor-v2 LIVE: pinned preview + bottom sheet, Preview with export inside, no Save button; polish-1 live)
 
 ## Live children
-None. No scheduled check-ins pending.
+- drafts R1 builder session_01DKV8rk1jhiHuSohS3X5B73 (Sonnet high, feat/drafts from 357ed55), started 20:41Z. Check-in send_later 21:02Z (trig_01X1vLLE8M33yRLgxPrsQBk8).
 
 ## First steps for lead #6 (owner instruction 2026-12-15 ~20:45Z: "rotate to a new lead, then start drafts")
 1. Tell the owner you're up (one line).
