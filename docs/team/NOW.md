@@ -4,7 +4,9 @@ App main: aa7e191+ (wave 0 merged; OTA live 8aa6cc5; first OTA bundle published 
 
 ## Live children (spawned 07:08Z by lead #4, Sonnet high, report to lead #4)
 - Wave 1 builder: session_01DKV8rjmQzeiM2Gsd6apc2E (feat/wave1)
-- Variable slides builder: session_01DKV8rjhZoyyjVcvqdMa7nt (feat/variable-slides)
+- Variable slides builder: session_01DKV8rjhZoyyjVcvqdMa7nt (feat/variable-slides ce90322 DONE, all AC pass; mockups design/variable-slides 6b8b1ac; standing by)
+- Review DA variable slides: session_01DKV8rgLJnyw6SvNAPDK8bM (Opus medium, 07:49Z). Owner shown screenshots, awaiting OK.
+- Follow-up after both merge: wire tpl.seq.badge ("3–10 slides") into Home.tsx.
 - Check-ins: 15-min send_later chain. Owner reviews need phone-real mockups (real app screens, phone frame, video, in-context previews).
 
 ## Building now (specs written)
