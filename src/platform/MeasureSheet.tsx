@@ -36,7 +36,8 @@ function Updates() {
         Running {st.plugin} · native API {st.nativeApi}
       </div>
       {st.updated && <div>{st.updated}</div>}
-      {st.pending && <div>Pending: {st.pending} (starts the next time the app is reopened)</div>}
+      {st.pending && <div>Pending: {st.pending} (starts the next time the app is opened from cold: close it, then open it)</div>}
+      {st.resetByHand && !st.pending && <div>Reset by hand: staying on the built-in bundle; only a newer push will be fetched.</div>}
       <pre style={{ margin: '6px 0', maxHeight: 110, overflow: 'auto', whiteSpace: 'pre-wrap', opacity: 0.8 }}>{st.log.slice(-8).join('\n') || 'no events yet'}</pre>
       <button
         className="ghost"

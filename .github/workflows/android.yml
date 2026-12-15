@@ -163,7 +163,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 33
+          # API 34: on Android 14+ a photo picker or the share sheet counts as leaving the app, which must not reload the page.
+          api-level: 34
           target: google_apis
           arch: x86_64
           disable-animations: true

@@ -87,6 +87,7 @@ export default defineConfig(({ mode }) => {
         : [
             { find: '@capacitor/core', replacement: fileURLToPath(new URL('./src/platform/capacitor-web.ts', import.meta.url)) },
             { find: '@capacitor/app', replacement: fileURLToPath(new URL('./src/platform/capacitor-app-web.ts', import.meta.url)) },
+            // The updater module is imported only as './ota' (inside platform/) or './platform/ota' (main.tsx): keep it that way, or widen this.
             { find: /^\.\/(platform\/)?ota$/, replacement: fileURLToPath(new URL('./src/platform/ota-web.ts', import.meta.url)) },
             { find: /^@capacitor\/(filesystem|share)$/, replacement: fileURLToPath(new URL('./src/platform/capacitor-plugins-web.ts', import.meta.url)) },
           ],
