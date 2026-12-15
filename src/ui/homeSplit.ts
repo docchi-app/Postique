@@ -3,7 +3,10 @@
  * Not for main: the Home split builder replaces this with the real lists and copy (templates-v2, D-028/D-029).
  * Lists: the 20 audit-1B keepers that stay on Home, the 3 wave-0 drafts and the 6 wave-1 drafts. Shared templates
  * (Year wrapped, Festive card, Profile puzzle) appear on both sides. Card names say what the template is; the badge
- * says how many slides (a range once variable slides ships) and the subline how many photos.
+ * says how many slides and the subline how many photos: real counts today (ranges such as "3–10 slides" once variable
+ * slides ships; lead, 2026-12-15).
+ * Legacy keepers whose default copy still has sample names or a sample @handle show the D-029 copy here ("you / me",
+ * no names, empty handle) through `text`; their template files still need that copy pass (audit-1b fix lists).
  */
 import type { Template } from '../engine/types';
 import { TEMPLATES } from '../templates';
@@ -26,6 +29,18 @@ export type MockCard = {
   /** Subline: photos (and the format for stories). */
   sub: string;
   isNew?: boolean;
+  /** Default copy shown on the card instead of the template's own (copy pass pending in the template file). */
+  text?: Record<string, string>;
+};
+
+/** D-029 copy for legacy keepers (audit-1b fix lists), until their template files get the copy pass. */
+const COPY_PASS: Record<string, Record<string, string>> = {
+  ticket: { name: 'YOU + 3' },
+  cover: { line: 'main character, no notes' },
+  birthday: { name: 'Happy birthday to me' },
+  bestie: { a: 'you', b: 'me' },
+  drop: { handle: '' },
+  catalogue: { handle: '' },
 };
 
 const ALL = [...TEMPLATES, dumpW0Tpl, tipsTpl, wrappedTpl, ...DRAFTS];
@@ -35,22 +50,22 @@ const T = (id: string) => {
   return t;
 };
 type Row = [id: string, name: string, nameHi: string, best: string, badge: string | undefined, sub: string, isNew?: boolean];
-const card = ([id, name, nameHi, best, badge, sub, isNew]: Row): MockCard => ({ t: T(id), name, nameHi, best, badge, sub, isNew });
+const card = ([id, name, nameHi, best, badge, sub, isNew]: Row): MockCard => ({ t: T(id), name, nameHi, best, badge, sub, isNew, text: COPY_PASS[id] });
 
 const SHARED = {
   wrapped: ['w0-wrapped', 'Year wrapped', 'साल का रैप', 'Your year, album style', '5 slides', '4 photos'] as Row,
-  festive: ['w1-festive', 'Festive card', 'त्योहार कार्ड', 'Lohri, Sankranti, Republic Day', '1 or 3 slides', '1–3 photos', true] as Row,
+  festive: ['w1-festive', 'Festive card', 'त्योहार कार्ड', 'Lohri, Sankranti, Republic Day', '1 or 3 slides', '1 or 3 photos', true] as Row,
   puzzle: ['puzzle', 'Profile puzzle', 'प्रोफ़ाइल पज़ल', 'A big picture on your profile', undefined, '3, 6 or 9 posts · 1 photo'] as Row,
 };
 
 export const SPLIT: Record<Side, MockCard[]> = {
   personal: (
     [
-      ['w0-dump', 'Photo dump', 'फ़ोटो डंप', 'The week, the month, the trip', '3–10 slides', '4–20 photos'],
-      ['w1-trip', 'Trip', 'ट्रिप', 'Long weekends and holidays', '3–10 slides', '3–12 photos', true],
-      ['w1-birthday', 'Birthday', 'बर्थडे', 'Your birthday, or a friend’s', '3–10 slides', '2–12 photos', true],
-      ['w1-besties', 'Besties', 'बेस्टीज़', 'Nights out with your people', '2–4 slides', '5–7 photos', true],
-      ['w1-scrapbook', 'Scrapbook page', 'स्क्रैपबुक पेज', 'One day worth keeping', '1 or 3 slides', '3–7 photos', true],
+      ['w0-dump', 'Photo dump', 'फ़ोटो डंप', 'The week, the month, the trip', '4 slides', '8 photos'],
+      ['w1-trip', 'Trip', 'ट्रिप', 'Long weekends and holidays', '5 slides', '5 photos', true],
+      ['w1-birthday', 'Birthday', 'बर्थडे', 'Your birthday, or a friend’s', '4 slides', '5 photos', true],
+      ['w1-besties', 'Besties', 'बेस्टीज़', 'Nights out with your people', '3 slides', '5 photos', true],
+      ['w1-scrapbook', 'Scrapbook page', 'स्क्रैपबुक पेज', 'One day worth keeping', '1 or 3 slides', '3 or 7 photos', true],
       SHARED.festive,
       SHARED.wrapped,
       ['monthrecap', 'Month recap', 'महीने का रीकैप', 'Monthly recap', '3 slides', '6 photos'],
@@ -68,9 +83,9 @@ export const SPLIT: Record<Side, MockCard[]> = {
   ).map(card),
   creator: (
     [
-      ['w0-tips', 'Tips carousel', 'टिप्स कैरोसेल', 'Weekly tips that get saved', '3–10 slides', '1 photo'],
-      ['w1-beforeafter', 'Before / after', 'पहले / बाद', 'Makeovers, services, edits', '1–3 slides', '2–6 photos', true],
-      ['catalogue', 'Product carousel', 'प्रोडक्ट कैरोसेल', 'Selling with details', '3–10 slides', '3–10 photos'],
+      ['w0-tips', 'Tips carousel', 'टिप्स कैरोसेल', 'Weekly tips that get saved', '5 slides', '1 photo'],
+      ['w1-beforeafter', 'Before / after', 'पहले / बाद', 'Makeovers, services, edits', '1 or 3 slides', '2 or 6 photos', true],
+      ['catalogue', 'Product carousel', 'प्रोडक्ट कैरोसेल', 'Selling with details', '4 slides', '3 photos'],
       ['drop', 'Product drop story', 'प्रोडक्ट ड्रॉप स्टोरी', 'Selling one product', undefined, 'Story · 2 photos'],
       ['countdown', 'Announcement', 'ऐलान', 'Big reveals', undefined, 'Story · 1 photo'],
       [...SHARED.festive.slice(0, 3), 'Greetings from your page', ...SHARED.festive.slice(4)] as Row,
