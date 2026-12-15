@@ -75,7 +75,7 @@ const useTool = async (n) => {
 const tab = () => useTool(2); // the old "Text" tab is now the Words tool
 const count = () => page.locator('.v2-sub b').innerText();
 // Spare photos ("Not in your post"): thumbs in the Photos tool, half or full.
-const spareN = async () => (await useTool(1), page.locator('.a-sheet .h-thumb.spare, .a-sheet .pg-tile.spare').count());
+const spareN = async () => (await useTool(1), page.locator('.a-sheet .h-thumb.spare:visible, .a-sheet .pg-tile.spare:visible').count());
 // The undo offer / hint: in the sheet header while the sheet is open.
 const status = () => page.locator('.a-title.status, .v2-status span').first().innerText().catch(() => '');
 const undoBtn = () => page.locator('.a-undo, .v2-status button').first();

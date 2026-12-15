@@ -330,7 +330,7 @@ export function LiveCanvas({
       const clock = holding ? pausedAt : now;
       const secs = playing ? Math.max(0, clock - start.current) / 1000 : 0;
       // Stories loop. Carousels are still images, so they play once and stay.
-      const once = isCarousel(inp.template) || isPuzzle(inp.template);
+      const once = reducedMotion() || isCarousel(inp.template) || isPuzzle(inp.template);
       const t = once ? Math.min(secs, dur) : Math.min(secs % (dur + hold), dur);
       const dtReal = holding ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
       let view: View | undefined;

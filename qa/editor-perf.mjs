@@ -78,9 +78,33 @@ for (const tool of ['Photos', 'Words', 'Look']) {
   const s = [...runs].sort((a, b) => a - b);
   detent[tool] = { median: s[4], worst: s[7] };
 }
-console.log(JSON.stringify({ rate, idle, edit, detent }));
+// A real finger drag on the sheet header (touch events through CDP, live card scale): up to full, then down to half, 5 times.
+const drag = [];
+await tap(page.locator('.v2-tool', { hasText: /^Photos/ }));
+await page.waitForTimeout(300);
+if (!(await page.locator('.a-sheet').count())) await tap(page.locator('.v2-tool', { hasText: /^Photos/ }));
+await page.waitForTimeout(1200);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+for (let r = 0; r < 5; r++) {
+  for (const dir of [-1, 1]) {
+    const hb = await page.locator('.a-head').boundingBox();
+    const x = hb.x + hb.width / 2 - 60;
+    const y = hb.y + hb.height / 2;
+    await rec();
+    await touch('touchStart', x, y);
+    for (let i = 1; i <= 14; i++) {
+      await touch('touchMove', x, y + dir * i * 14);
+      await page.waitForTimeout(16);
+    }
+    await touch('touchEnd', x, y + dir * 14 * 14);
+    await page.waitForTimeout(1300);
+    drag.push((await stop()).max);
+  }
+}
+const dragWorst = Math.max(...drag);
+console.log(JSON.stringify({ rate, idle, edit, detent, drag, dragWorst }));
 const worst = Math.max(...Object.values(detent).map((d) => d.worst));
-const ok = edit.p95 <= 50 && worst <= 50;
-console.log(`${ok ? 'ok  ' : 'FAIL'} editing p95 ${edit.p95} ms (≤ 50), detent worst ${worst} ms (≤ 50) at ${rate}x`);
+const ok = edit.p95 <= 50 && worst <= 50 && dragWorst <= 50;
+console.log(`${ok ? 'ok  ' : 'FAIL'} editing p95 ${edit.p95} ms (≤ 50), detent worst ${worst} ms, finger-drag worst ${dragWorst} ms (≤ 50) at ${rate}x`);
 await browser.close();
 process.exit(rate <= 4 && !ok ? 1 : 0);

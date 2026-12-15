@@ -776,13 +776,20 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // The coach mark shows at most twice per phone.
   const [coachOk] = useState(() => {
     try {
-      const n = Number(localStorage.getItem('postique.coach') || 0);
-      localStorage.setItem('postique.coach', String(n + 1));
-      return n < 2;
+      return Number(localStorage.getItem('postique.coach') || 0) < 2;
     } catch {
       return true;
     }
   });
+  // The count goes up only when the coach line really is shown (the editor opened with it on screen), not on every open.
+  useEffect(() => {
+    if (!coachOk) return;
+    try {
+      localStorage.setItem('postique.coach', String(Number(localStorage.getItem('postique.coach') || 0) + 1));
+    } catch {
+      // Private window: it just shows every time.
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const rt = useRef(0);
   const hintTimer = useRef(0);
   const flash = (text: string) => {
@@ -815,8 +822,14 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     mq.addEventListener('change', on);
     const vp = window.visualViewport;
     let base = window.innerHeight;
+    let baseW = window.innerWidth;
     const measure = () => {
       const h = vp?.height ?? window.innerHeight;
+      // A rotation or a resize of the window starts the "tallest height seen" over: it is only a reference for the keyboard.
+      if (window.innerWidth !== baseW) {
+        baseW = window.innerWidth;
+        base = h;
+      }
       if (h > base) base = h;
       const ae = document.activeElement;
       const typing = !!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
@@ -1733,7 +1746,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const dy = y - t0.y;
         if (sc.scrollTop <= 0 && dy > 10 && dy > 2 * Math.abs(x - t0.x)) {
           on = true;
-          dragFns.current.start(t0.y);
+          dragFns.current.start(y);
         } else return;
       }
       e.preventDefault();
@@ -1784,12 +1797,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           {s.undo}
         </button>
       )}
-      {!howOpen && tool === 'photos' && detent === 'half' && !kb && (
+      {!howOpen && !undo && tool === 'photos' && detent === 'half' && !kb && (
         <button className="a-all" onPointerDown={stop} onClick={() => (haptic(), setDetent('full'))}>
           {t2.allPhotosOpen}
         </button>
       )}
-      {narrow && carousel && !kb && !howOpen && (
+      {narrow && carousel && !kb && !howOpen && !undo && (
         <button className="a-all a-whole" onPointerDown={stop} aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => (haptic(), setWhole((w) => !w))}>
           ↔
         </button>
@@ -1799,7 +1812,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           ✕
         </button>
       )}
-      {!kb && !howOpen && (
+      {!kb && !howOpen && !undo && (
         <button className="a-exp a-q" onPointerDown={stop} aria-label={t2.how} title={t2.how} aria-pressed={howOpen} onClick={() => (haptic(), setCoach(false), setHowOpen(true))}>
           ?
         </button>
