@@ -1,7 +1,6 @@
-import { easeInOut, soft, cover, grain, rrect, watermark } from './draw';
+import { easeInOut, soft, cover, grain, watermark } from './draw';
 import { inputLayout, isLightInput, renderFrame, slideCount, STILL_TIME, type RenderInput } from './render';
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
-import { f, SANS } from '../templates/fonts';
 import { isNative } from '../platform';
 import { noteRecording } from '../platform/measure';
 
@@ -353,14 +352,12 @@ export function swipePainter(input: RenderInput) {
   const intro = swipeIntro(input);
   const dur = input.template.duration;
   const light = isLightInput(input);
-  const ink = light ? '#17171A' : '#F7F5F0';
-  const sub = light ? 'rgba(23,23,26,0.35)' : 'rgba(247,245,240,0.4)';
 
   const c = document.createElement('canvas');
   c.width = OUT_W;
   c.height = OUT_H;
   const g = c.getContext('2d')!;
-  // The carousel is drawn here at 4:5, then placed in the post.
+  // The carousel is drawn here at 4:5, then centred on the 9:16 backdrop.
   const slideCv = document.createElement('canvas');
   slideCv.width = OUT_W;
   slideCv.height = 1350;
@@ -386,16 +383,8 @@ export function swipePainter(input: RenderInput) {
     }
   }
 
-  const HEAD = 120;
-  const FOOT = 110;
-  // Centre what is actually drawn, from the top of the avatar to the bottom of the second caption line, then
-  // lift it a hair (an optical centre sits a little above the middle). Centring the HEAD+image+FOOT block
-  // alone left the caption lines hanging below it: 196 px of air above the post and only 130 below.
-  const AVATAR_TOP = HEAD / 2 - 34;
-  const CAPTION_END = HEAD + 1350 + FOOT / 2 + 82 + 14;
-  const LIFT = 12;
-  const top = Math.round((OUT_H - (CAPTION_END - AVATAR_TOP)) / 2 - AVATAR_TOP - LIFT);
-  const imgY = top + HEAD;
+  // Only the slides, centred on the backdrop: no mock post (no handle, dots or caption bars). Owner pick "C", 2026-12-15.
+  const imgY = Math.round((OUT_H - 1350) / 2);
 
   const draw = (time: number) => {
     // Where the pan is, in slides: the intro first, then an eased pan and a hold per slide.
@@ -410,22 +399,7 @@ export function swipePainter(input: RenderInput) {
     renderFrame(slideCv, clean, Math.min(time, dur), { x: pos * SLIDE_W, w: SLIDE_W });
     g.clearRect(0, 0, OUT_W, OUT_H);
     g.drawImage(bg, 0, 0);
-    // The post: handle line, the carousel, dots.
     g.save();
-    g.fillStyle = light ? '#C9C5BC' : 'rgba(255,255,255,0.28)';
-    g.beginPath();
-    g.arc(70, top + HEAD / 2, 34, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = ink;
-    g.font = f(700, 38, SANS);
-    g.textBaseline = 'middle';
-    g.fillText('yourhandle', 124, top + HEAD / 2 - 2);
-    for (let i = 0; i < 3; i++) {
-      g.beginPath();
-      g.arc(OUT_W - 64 - i * 22, top + HEAD / 2, 5, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.textBaseline = 'alphabetic';
     if (light) {
       g.shadowColor = 'rgba(40,30,15,0.16)';
       g.shadowBlur = 44;
@@ -436,29 +410,6 @@ export function swipePainter(input: RenderInput) {
       g.shadowColor = 'transparent';
     }
     g.drawImage(slideCv, 0, imgY);
-    const dotsY = imgY + 1350 + FOOT / 2;
-    const gap = 30;
-    const x0 = OUT_W / 2 - ((pages - 1) * gap) / 2;
-    for (let i = 0; i < pages; i++) {
-      const near = Math.max(0, 1 - Math.abs(pos - i));
-      g.globalAlpha = 1;
-      g.fillStyle = sub;
-      g.beginPath();
-      g.arc(x0 + i * gap, dotsY, 8, 0, Math.PI * 2);
-      g.fill();
-      g.globalAlpha = near;
-      g.fillStyle = ink;
-      g.beginPath();
-      g.arc(x0 + i * gap, dotsY, 8, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.globalAlpha = 1;
-    // Two quiet lines where a caption would be.
-    g.fillStyle = sub;
-    rrect(g, 40, dotsY + 52, 520, 14, 7);
-    g.fill();
-    rrect(g, 40, dotsY + 82, 340, 14, 7);
-    g.fill();
     g.restore();
     if (input.watermark) {
       g.save();
