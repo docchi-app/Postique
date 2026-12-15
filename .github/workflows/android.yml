@@ -58,9 +58,15 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: postique-debug-keystore-v1
+      - name: Make the debug signing key if the cache had none
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep -m1 SHA256
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        run: ANDROID_USER_HOME="$HOME/.android" ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: postique-debug-apk
