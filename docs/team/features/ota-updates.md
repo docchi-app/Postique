@@ -30,3 +30,14 @@ AC11 Website unchanged: qa/back, qa/exports, qa/nativesave, qa/feed pass; the we
 
 ## LATER
 Bundle signature (before Play), a "stable" channel promoted by workflow_dispatch, delta updates, waiting for Wi-Fi or asking before a ~12 MB download on mobile data.
+
+## Runbook (builder's notes, 2026-12-15)
+- **How it works now:** the app downloads the newest bundle after Home renders (status "pending") and switches to it only at a cold start (new app process, before React). Leaving the app, a photo picker or the share sheet never reloads the page. A bundle that has not said "ready" 10 s after Home's frame is rolled back by the plugin; its sha is remembered and not fetched again. 3 failed downloads of one sha: given up.
+- **First publication:** run the Pages workflow by hand once with `ota_flag = none`. A normal push refuses to publish when the live manifest is missing (it might be a lost kill switch) and just deploys the website.
+- **Only `main` publishes.** Other refs deploy the website only and keep the live `ota/` folder as it is.
+- **Docs-only pushes** (nothing under src/, public/, index.html, package*.json, vite.config.ts, tsconfig.json, native-api.json, the ota scripts) publish no new bundle; the live `ota/` tree is copied into the deploy unchanged (`scripts/ota-pack.mjs --carry-only`). The same copy runs if packing fails.
+- **Kill switches** (workflow_dispatch `ota_flag`): `disabled` = stop updating, `reset` = every app goes back to the web build inside its APK at its next cold start and stays there, `none` = clear them, `keep` (default, and every push) = leave them as they are.
+- **Rolling back a bad bundle:** either revert the commit on main (the revert is a newer commit, so phones take it), or dispatch with `ota_flag = reset`. **Force-pushing an older commit to main does NOT reach phones**: the app only takes a bundle whose commit time is not older than its own.
+- **Native changes:** edit anything under android/ or a Capacitor/Capgo plugin version -> bump `nativeApi` in native-api.json and run `node scripts/native-api.mjs --update` (CI fails otherwise). Old APKs keep reading their own channel (ota/dev/v<N>/), which every deploy carries along.
+- **A build without git** fails (`npm run build:native` needs the commit time).
+- **Emulator test** (android/ci/ota.sh, job `ota`): if the emulator's Play services restart and stop the app, the script starts it again and prints a "note:" line.
