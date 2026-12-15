@@ -67,6 +67,7 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
         {pw > 0 && (
           <div className={'preview' + (carousel ? ' carousel strip' : '')} style={{ '--ar': ar, '--pw': pw + 'px' } as CSSProperties}>
             <LiveCanvas
+              key={profile ? 'profile' : 'plain'}
               className="preview-canvas"
               input={{ ...input, guides: false }}
               replayKey={replay}

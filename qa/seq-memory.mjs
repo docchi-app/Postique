@@ -111,7 +111,8 @@ page.on('download', async (d) => {
   await d.saveAs(f);
   saved.push(f);
 });
-const saveBtn = page.getByRole('button', { name: /^(Save|Download)/ }).first();
+// Scoped to the Save sheet: the Preview behind it has its own "Save to phone" button.
+const saveBtn = page.getByRole('dialog', { name: 'Save and share' }).getByRole('button', { name: /^(Save|Download)/ }).first();
 if (await saveBtn.count()) {
   await saveBtn.click();
   await page.waitForTimeout(350 * (slides + 3));

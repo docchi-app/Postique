@@ -1638,3 +1638,25 @@ html[lang='hi'] .sug {
   min-height: 48px;
   font-size: 16px;
 }
+
+/* Header type (designer sheet): title 15/20 over status 12/16; Hindi 15/24 over 12/20. Same 56 px bar in both. */
+.v2-title {
+  gap: 0;
+}
+.v2-title .title-name {
+  font-size: 15px;
+  line-height: 20px;
+}
+.v2-sub {
+  font-size: 12px;
+  line-height: 16px;
+}
+html[lang='hi'] .v2-top {
+  height: calc(56px + env(safe-area-inset-top, 0px));
+}
+html[lang='hi'] .v2-title .title-name {
+  line-height: 24px;
+}
+html[lang='hi'] .v2-sub {
+  line-height: 20px;
+}

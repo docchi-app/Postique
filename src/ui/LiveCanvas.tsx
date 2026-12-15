@@ -306,7 +306,7 @@ export function LiveCanvas({
           catchUp.n++;
         }
       }
-      if (!force && playing && now < holdUntil) {
+      if (!force && playing && lastDraw > 0 && now < holdUntil) {
         raf = requestAnimationFrame(loop);
         return;
       }

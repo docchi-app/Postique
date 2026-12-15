@@ -172,7 +172,7 @@ check('...leaving no extra history entry', (await page.evaluate(() => history.le
 
 // 3b. The whole v2 chain, unedited: Preview -> tool sheet full -> half -> closed -> leave with no prompt.
 await openCard(0, true);
-await page.locator('.a-head .a-exp').click();
+await page.locator('.a-head .a-exp:not(.a-q)').click();
 await pause(700);
 check('3b: sheet is at full', (await detent()) === 'full');
 await openPreview();

@@ -159,7 +159,7 @@ type Tool = 'photos' | 'words' | 'look' | 'colour' | 'type';
 type Sub = 'layout' | 'filter' | 'colour' | 'type';
 const TOOLS: Tool[] = ['photos', 'words', 'look', 'colour', 'type'];
 
-/** v2 prototype strings (English | Hindi). */
+/** Editor strings (English | Hindi). */
 const V2S = {
   en: {
     tool: { photos: 'Photos', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
@@ -174,26 +174,18 @@ const V2S = {
     notSavedQuota: 'Your phone is out of space, so this post could not be saved.',
     notSavedOther: 'This post could not be saved on this phone.',
     freeSpace: 'Free up space',
-    gotIt: 'OK',
     add: 'Add',
     replace: 'Replace',
     resize: 'Resize panel',
     replay: 'Replay',
     spare: (n: number) => `${n} spare`,
-    keep: 'Keep samples',
-    seeAll: 'See all',
-    allPhotos: 'All photos',
     rmEnds: "The cover and the last slide can't be removed",
     prev: 'Previous box',
     next: 'Next box',
     tools: 'Tools',
-    coach: 'Tap a photo or a word to change it',
-    nextTo: (x: string) => `Next: ${x}`,
-    progress: (n: number) => `${n} of 3 steps`,
     how: 'How to use',
     crop: 'Crop',
     back: 'Back',
-    howShort: 'How to',
     howGot: 'Got it',
     howBest: 'Works best with',
     howGeneric: ['Add your photos: tap Photos, then Add.', 'Tap a word on the card to type your own.', 'Try a look, then Save.'],
@@ -201,7 +193,6 @@ const V2S = {
     more: 'More room',
     less: 'Less room',
     allPhotosOpen: 'All photos',
-    grid: 'Photo grid',
     moveL: 'Move earlier',
     moveR: 'Move later',
     remove: 'Remove',
@@ -210,10 +201,7 @@ const V2S = {
     notInPost: 'Not in your post',
     add2: 'Add photos',
     sampleOnly: 'Sample picture. Add yours to crop or move.',
-    safeOff: 'Safe area off',
-    safeOn: 'Safe area on',
     previewAs: 'Preview as',
-    nudge: { photos: 'Nice! Now add photos ›', words: 'Photos in. Now your words ›', look: 'Looking good. Pick a look ›', save: 'All set. Save it ›' },
   },
   hi: {
     tool: { photos: 'फ़ोटो', words: 'शब्द', look: 'लुक', colour: 'रंग', type: 'फ़ॉन्ट' } as Record<Tool, string>,
@@ -228,26 +216,18 @@ const V2S = {
     notSavedQuota: 'फ़ोन में जगह नहीं है, इसलिए यह पोस्ट सेव नहीं हो सकी।',
     notSavedOther: 'यह पोस्ट इस फ़ोन में सेव नहीं हो सकी।',
     freeSpace: 'जगह खाली करें',
-    gotIt: 'ठीक है',
     add: 'जोड़ें',
     replace: 'बदलें',
     resize: 'पैनल का आकार',
     replay: 'फिर चलाएँ',
     spare: (n: number) => `${n} अलग`,
-    keep: 'ये फ़ोटो रखें',
-    seeAll: 'सब देखें',
-    allPhotos: 'सभी फ़ोटो',
     rmEnds: 'पहली और आख़िरी स्लाइड हटाई नहीं जा सकतीं',
     prev: 'पिछला बॉक्स',
     next: 'अगला बॉक्स',
     tools: 'औज़ार',
-    coach: 'फ़ोटो या शब्द पर टैप करके बदलें',
-    nextTo: (x: string) => `आगे: ${x}`,
-    progress: (n: number) => `3 में से ${n} कदम`,
     how: 'कैसे इस्तेमाल करें',
     crop: 'क्रॉप',
     back: 'वापस',
-    howShort: 'मदद',
     howGot: 'समझ गया',
     howBest: 'इनके लिए सबसे अच्छा',
     howGeneric: ['फ़ोटो जोड़ने के लिए फ़ोटो खोलें, फिर जोड़ें।', 'अपने शब्द लिखने के लिए कार्ड पर शब्द पर टैप करें।', 'एक लुक चुनें, फिर सेव करें।'],
@@ -255,7 +235,6 @@ const V2S = {
     more: 'ज़्यादा जगह',
     less: 'कम जगह',
     allPhotosOpen: 'सभी फ़ोटो',
-    grid: 'फ़ोटो ग्रिड',
     moveL: 'पहले करें',
     moveR: 'बाद में करें',
     remove: 'हटाएँ',
@@ -264,10 +243,7 @@ const V2S = {
     notInPost: 'पोस्ट में नहीं है',
     add2: 'फ़ोटो जोड़ें',
     sampleOnly: 'नमूना तस्वीर। क्रॉप या जगह बदलने के लिए अपनी जोड़ें।',
-    safeOff: 'सेफ़ एरिया बंद',
-    safeOn: 'सेफ़ एरिया चालू',
     previewAs: 'ऐसे देखें',
-    nudge: { photos: 'बढ़िया! अब फ़ोटो जोड़ें ›', words: 'फ़ोटो लग गए। अब शब्द ›', look: 'अच्छा लग रहा है। लुक चुनें ›', save: 'सब तैयार। सेव करें ›' },
   },
 };
 
@@ -754,8 +730,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   };
 
   // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  // v2 DESIGN PROTOTYPE (throwaway, branch design/editor-v2 only). `?dir=a|b|c` picks a direction; `?dir=0` is today's editor.
-  // The shell never scrolls: header, a preview that scales to the room left, and a dock at the thumb. Same controls as today.
+  // The shell never scrolls: header, a preview that scales to the room left, and the tools (a bottom sheet with detents, or a right panel on desktop).
   const t2 = V2S[lang === 'hi' ? 'hi' : 'en'];
   const [tool, setToolState] = useState<Tool>(() => (TOOLS.includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos'));
   const [open, setOpen] = useState(initialUi?.detent !== 'closed');
@@ -921,6 +896,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useBack(open && !desktop && detent === 'full', () => setDetent('half'));
   useBack(howOpen, () => setHowOpen(false));
   const toolList = TOOLS;
+  // A layout with fewer photo spots can leave the selected photo out of the post: nothing to act on then.
+  useEffect(() => {
+    if (sel !== null && !order.includes(sel)) setSel(null);
+  }, [order, sel]);
   // The photo grid is made while the phone is idle, so Photos can go from strip to grid without mounting it.
   useEffect(() => {
     if (!open || tool !== 'photos' || gridReady) return;
@@ -1529,8 +1508,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           <span>{t2.add}</span>
           {userCount > 0 && <em>{Math.min(userCount, cap)}/{cap}</em>}
         </button>
-        {order.map((i, pos) => {
-          const img = slotImages(d, tiers, samples)[i];
+        {(() => {
+          const imgs = slotImages(d, tiers, samples);
+          return order.map((i, pos) => {
+          const img = imgs[i];
           return (
             <div className="h-slot" key={i}>
               <button
@@ -1555,7 +1536,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               )}
             </div>
           );
-        })}
+          });
+        })()}
       </div>
       </div>
       {sel !== null && d.raw[sel] && (
