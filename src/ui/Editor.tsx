@@ -284,6 +284,8 @@ type Props = {
   initialUi?: EditorUi;
 };
 
+/** The 8 px under the picture plus the 8 px above the stage (.v2-fit): editor-v2.css adds the same 16 back in --a-floor. */
+const STAGE_PAD = 16;
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
 
 export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
@@ -1015,8 +1017,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const outer = outerRef.current;
     if (!el) return;
     const m = () => {
-      if (outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - (pagerRef.current?.offsetHeight ?? 0) - 16 });
-      else setBox({ w: el.clientWidth, h: el.clientHeight - 16 });
+      if (outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - (pagerRef.current?.offsetHeight ?? 0) - STAGE_PAD });
+      else setBox({ w: el.clientWidth, h: el.clientHeight - STAGE_PAD });
     };
     m();
     const ro = new ResizeObserver(m);
