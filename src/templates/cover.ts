@@ -10,7 +10,7 @@ const fields = byDate((c) => [
   { key: 'badge', label: 'Badge', labelHi: 'बैज', value: 'NEW ERA' },
   { key: 'issue', label: 'Small print', labelHi: 'छोटा टेक्स्ट', value: `VOL. 03 — ${c.monthShort} ${c.year}` },
 ]);
-const copy = byDate(() => ({ hinglish: { line: 'main character, koi notes nahi', badge: 'NAYA ERA' } }));
+const copy = byDate(() => ({ hinglish: { line: 'main character, bas', badge: 'NAYA ERA' } }));
 
 export const coverTpl: Template = {
   id: 'cover',

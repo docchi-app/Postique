@@ -5,7 +5,7 @@
  * a new slide fills its spots from the spare ones first, and saving ignores spare. The editor keeps the Draft from before a change,
  * so "Undo" is just putting it back.
  */
-import { bankText, followCounts, nextSlide, samplesOf, seqSlots, slideList, slotMap, type SetId } from '../engine/seq';
+import { bankText, bodyEdited, followCounts, nextSlide, samplesOf, seqSlots, slideList, slotMap, type SetId } from '../engine/seq';
 import type { CropBias, Img, SeqSlide } from '../engine/types';
 import { isDevanagari } from '../engine/text';
 import type { Draft } from './Editor';
@@ -44,7 +44,7 @@ export function addSlide(d: Draft, set: SetId): Draft {
   const own = bankText(spec, set, made.id);
   const text = { ...followCounts(d.tpl, seq, after, d.text) };
   const placed = slideList(d.tpl, after).find((p) => p.id === made.id)!;
-  // A slide that comes back under the id of a removed one finds its words still there; only a slide with none takes the bank's.
+  // A slide that comes back under the id of a removed one finds its words still there (if they were the person's); only a slide with none takes the bank's.
   for (const f of placed.slide.fields) text[`${made.id}.${f.key}`] ??= own[f.key] ?? '';
   return { ...d, seq: after, raw, crop, text, spare };
 }
@@ -63,7 +63,10 @@ export function removeSlide(d: Draft, id: string): Draft {
   raw.splice(at.start, at.count);
   crop.splice(at.start, at.count);
   const after = seq.filter((b) => b.id !== id);
-  return { ...d, seq: after, raw, crop, spare, text: followCounts(d.tpl, seq, after, d.text) };
+  // The words stay under the slide's id for a "+" that brings it back, but only if the person wrote them: words that are still a copy set's
+  // own (what "+" would give again, in whatever language the post is in by then) are dropped.
+  const text = bodyEdited(d.tpl, at, d.text) ? d.text : Object.fromEntries(Object.entries(d.text).filter(([k]) => !k.startsWith(id + '.')));
+  return { ...d, seq: after, raw, crop, spare, text: followCounts(d.tpl, seq, after, text) };
 }
 
 /** Empty photo spots across the whole post. */

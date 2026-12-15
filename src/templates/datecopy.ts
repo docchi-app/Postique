@@ -36,13 +36,13 @@ export type DateCopy = {
   weekday: string;
   /** '26' */
   yy: string;
-  /** The month after, 'JANUARY' (the recap's "see you in …"). */
-  nextMonth: string;
   /** '15', '12' */
   dd: string;
   mm: string;
   /** '15.12.2026' */
   dmy: string;
+  /** The month a recap is about: the current one, except on the first 5 days of a month, when people are still recapping the one before. */
+  recap: { year: number; month: number; monthName: string; monthShort: string; monthHi: string; yy: string; nextMonth: string };
   /** The year "HELLO …" names: this year from 15 Dec to 15 Jan (it is the new year's greeting), else null. */
   hello: number | null;
 };
@@ -70,6 +70,14 @@ export function istParts(ms: number) {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** The month of a recap (see `DateCopy.recap`). */
+function recapOf(year: number, month: number, day: number): DateCopy['recap'] {
+  const m = day <= 5 ? (month + 10) % 12 + 1 : month;
+  const y = day <= 5 && month === 1 ? year - 1 : year;
+  const name = MONTHS[m - 1];
+  return { year: y, month: m, monthName: name, monthShort: name.slice(0, 3), monthHi: MONTHS_HI[m - 1], yy: pad(y % 100), nextMonth: MONTHS[m % 12] };
+}
+
 function resolve(ms: number): DateCopy {
   const { year, month, day } = istParts(ms);
   const md = month * 100 + day;
@@ -83,10 +91,10 @@ function resolve(ms: number): DateCopy {
     monthHi: MONTHS_HI[month - 1],
     weekday: WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()],
     yy: pad(year % 100),
-    nextMonth: MONTHS[month % 12],
     dd: pad(day),
     mm: pad(month),
     dmy: `${pad(day)}.${pad(month)}.${year}`,
+    recap: recapOf(year, month, day),
     hello: md >= 1215 ? year + 1 : md <= 115 ? year : null,
   };
 }

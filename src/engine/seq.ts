@@ -16,7 +16,7 @@ import type { SampleId } from './samples.data';
 import { byDate } from '../templates/datecopy';
 
 export type SetId = 'en' | 'hinglish' | 'hindi';
-const SETS: readonly SetId[] = ['en', 'hinglish', 'hindi'];
+export const SETS: readonly SetId[] = ['en', 'hinglish', 'hindi'];
 
 /** One slide of the post as it stands: which slide, which photo slots (indices into `Draft.raw`) and which words it owns. */
 type Placed = {
@@ -147,6 +147,13 @@ const bankIndex = (id: string) => Math.max(0, idNum(id) - 1);
 export function bankText(spec: SeqSpec, set: SetId, id: string): Record<string, string> {
   const bank = spec.bank[set];
   return bank[bankIndex(id) % bank.length];
+}
+
+/** Does body `id`'s text in `text` differ from what the bank gives for every copy set, i.e. did the person write it? */
+export function bodyEdited(tpl: Template, { id, v }: SeqSlide, text: Record<string, string>): boolean {
+  const spec = tpl.seq!;
+  const keys = bodyOf(spec, v).fields.map((f) => f.key);
+  return SETS.every((set) => keys.some((k) => (text[`${id}.${k}`] ?? '') !== (bankText(spec, set, id)[k] ?? bankText(spec, 'en', id)[k] ?? '')));
 }
 
 /** Every field of the post in reading order, with a body's keys namespaced and a heading above each slide's group. */

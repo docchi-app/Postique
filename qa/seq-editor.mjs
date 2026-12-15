@@ -236,6 +236,19 @@ await pause(600);
 const hinglishSlide = await fieldValues();
 check('polish: a slide added after switching to Hinglish has Hinglish words (the removed English ones are not brought back)', !hinglishSlide.includes('no sleep, no regrets') && hinglishSlide.includes('neend nahi, pachtava nahi'), hinglishSlide.join(' | '));
 
+// polish S1: a removed slide's words are kept only if the person wrote them
+await open('Tips carousel');
+await tab(/^Text$/);
+await goChip(3);
+await removeBtn().click();
+await pause(400);
+await page.locator('.fields .field input').nth(1).fill('कैरोसेल की गलतियाँ');
+await pause(300);
+await add().click();
+await pause(600);
+const hindiTip = await fieldValues();
+check('polish S1 Tips: remove b2 unedited, type Devanagari, "+": b2 comes back in the Hindi bank', /[\u0900-\u097F]/.test(hindiTip[hindiTip.length - 4]) && /[\u0900-\u097F]/.test(hindiTip[hindiTip.length - 3]), hindiTip.slice(-4, -2).join(' / '));
+
 // ── AC6: discard prompt
 await open('Photo dump');
 await add().click();

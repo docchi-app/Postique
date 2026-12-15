@@ -99,7 +99,7 @@ function printN(ctx: CanvasRenderingContext2D, img: Img | undefined, p: P, accen
 /** The cover's date is the current month and year (see datecopy.ts): the cover's words and the copy sets are read through the date. */
 const dated = byDate((c) => ({
   hinglish: { date: stamp(c), title: 'pura mahina, bas yahi', ask: 'fav kaunsi hai?' },
-  hindi: { date: `${c.monthHi} ${c.yy}`, ask: 'तुम्हारी फ़ेवरेट कौन-सी?' },
+  hindi: { date: `${c.recap.monthHi} ${c.recap.yy}`, ask: 'तुम्हारी फ़ेवरेट कौन-सी?' },
 }));
 const copy = {
   get hinglish() {
@@ -145,7 +145,7 @@ const bank = {
 };
 
 /** "DEC '26" */
-const stamp = (c: DateCopy) => `${c.monthShort} '${c.yy}`;
+const stamp = (c: DateCopy) => `${c.recap.monthShort} '${c.recap.yy}`;
 const coverFields = byDate((c): Field[] => [
   { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'the month, mostly', group: ['Cover', 'कवर'] },
   { key: 'date', label: 'Date', labelHi: 'तारीख़', value: stamp(c) },

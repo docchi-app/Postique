@@ -32,7 +32,7 @@ export const birthdayTpl: Template = {
   get fields() {
     return fields();
   },
-  copy: { hinglish: { note: 'sab maaf hai, birthday hai' } },
+  copy: { hinglish: { note: 'aaj sab maaf, birthday hai' } },
   draw({ ctx, t, photos, text, accent }) {
     // Soft glowing gradient
     const g = ctx.createLinearGradient(0, 0, 360, 640);

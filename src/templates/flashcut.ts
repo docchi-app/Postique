@@ -20,7 +20,7 @@ export const flashcutTpl: Template = {
     { key: 'title', label: 'Ending', labelHi: 'आख़िर में', value: 'THE WEEKEND' },
     { key: 'sub', label: 'Small print', labelHi: 'छोटा टेक्स्ट', value: 'WATCH TILL THE END' },
   ],
-  copy: { hinglish: { words: 'YEH WEEKEND THA POORI FILM', title: 'WEEKEND KA MOOD', sub: 'AAKHIR TAK DEKHNA' } },
+  copy: { hinglish: { words: 'YEH WEEKEND EKDUM FILMY THA', title: 'WEEKEND KA MOOD', sub: 'END TAK DEKHNA' } },
   draw({ ctx, t, photos, text, accent }) {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, 360, 640);

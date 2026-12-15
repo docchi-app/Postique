@@ -24,12 +24,12 @@ export function monthGrid(month: string, year: string): { offset: number; days: 
 }
 
 const fields = byDate((c) => [
-  { key: 'month', label: 'Month', labelHi: 'महीना', value: c.monthName },
-  { key: 'year', label: 'Year', labelHi: 'साल', value: String(c.year) },
+  { key: 'month', label: 'Month', labelHi: 'महीना', value: c.recap.monthName },
+  { key: 'year', label: 'Year', labelHi: 'साल', value: String(c.recap.year) },
   { key: 'line', label: 'Line', labelHi: 'लाइन', value: 'my month in photos' },
-  { key: 'outro', label: 'Last line', labelHi: 'आख़िरी लाइन', value: `see you in ${c.nextMonth.toLowerCase()}` },
+  { key: 'outro', label: 'Last line', labelHi: 'आख़िरी लाइन', value: `see you in ${c.recap.nextMonth.toLowerCase()}` },
 ]);
-const copy = byDate((c) => ({ hinglish: { line: 'mera mahina, photos mein', outro: `${c.nextMonth.toLowerCase()} mein milte hain` } }));
+const copy = byDate((c) => ({ hinglish: { line: 'mera mahina, photos mein', outro: `${c.recap.nextMonth.toLowerCase()} mein milte hain` } }));
 
 export const monthRecapTpl: Template = {
   id: 'monthrecap',

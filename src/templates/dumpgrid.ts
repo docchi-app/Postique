@@ -33,7 +33,7 @@ export const dumpGridTpl: Template = {
     { key: 'label', label: 'Sticker', labelHi: 'स्टिकर', value: 'camera roll, sorted ♡' },
     { key: 'note', label: 'Little note', labelHi: 'छोटा नोट', value: 'swipe for more →' },
   ],
-  copy: { hinglish: { label: 'camera roll saaf kiya ♡', note: 'aage swipe karo →' } },
+  copy: { hinglish: { label: 'camera roll se, chun ke ♡', note: 'aage swipe karo →' } },
   draw({ ctx, t, photos, text, accent }) {
     const dark = accent === '#0B0B0C';
     ctx.fillStyle = accent;
