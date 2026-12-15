@@ -1,5 +1,5 @@
 # Drafts + come-back notifications (everything on the phone)
-Status: planned (mockups) · Tier: T2 · Issues: owner ask 2026-12-15 · Branch: design/drafts (mockups) → feat/drafts (R1), feat/draft-nudges (R2)
+Status: building R1 · Tier: T2 · Issues: owner ask 2026-12-15 · Branch: design/drafts (mockups) → feat/drafts (R1), feat/draft-nudges (R2)
 Report to: session_01DKV8ripTGwZ1S89t6tHxyW   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -44,11 +44,25 @@ Home "Continue editing" row (1/3/10+ drafts, Saved ✓, overflow Delete), empty 
 notification soft-ask sheet (en+hi); Android notification in shade + private lock screen (en/hi/Hinglish); Settings › Drafts (privacy line,
 storage used, notification toggle, Delete all; web variant); cap reached toast + prompt; restore loading with progress.
 
-## ACs (draft, for the spec after owner OK)
+## R1 build spec (feat/drafts) — owner go 2026-12-15
+Mockups approved: https://claude.ai/artifact/VUHps8XERva1rSAMvWwocx (design/drafts @ 1a2fec4). Owner: no Save button in the editor;
+every change saves through a queue so the app never hangs; tell the user it saved (buffered). R1 = drafts + Settings, no notifications (R2).
+Scope: src/drafts/{db,codec,queue}.ts; App.tsx (draft persistence, leave flow: back = silent save + "Saved as draft" toast, DiscardDialog only as
+write-failure fallback, restore with progress, saveStatus to Editor); Home.tsx (Continue editing row, See all, gear in top bar); new Settings page
+(Drafts manager: list, sort size/date, select, delete selected, swipe/⋯ delete, Delete all at bottom, live storage bar; Notifications section
+placeholder for R2 hidden in R1; Language; About & privacy "Drafts stay on this phone. Nothing is uploaded."; web variant line); cap picker at the
+first edit of a new post when full (quietly remove oldest Saved ✓ with a toast, else picker "Delete & continue" / "Don't save this one");
+Saved ✓ after export (D-034); i18n en/hi.
+Save queue (owner): one writer, coalesce to the latest draft per id, debounce 800 ms, writes in requestIdleCallback-sized chunks, photos written once
+at pick (dedupe), flush on visibilitychange:hidden / App pause / before picker; never blocks input; status → saveStatus (saving shown only >600 ms).
+Contract with feat/editor-v2: see features/editor-v2.md "Contract". Builder of editor-v2 owns Editor.tsx; you own App.tsx/Home/Settings/src/drafts.
+Files owned: src/drafts/*, src/App.tsx, src/ui/Home.tsx, src/ui/Settings*.tsx (new), src/ui/DiscardDialog.tsx, src/i18n.ts (new keys), qa/drafts*.mjs.
+Report to: session_01DKV8ripTGwZ1S89t6tHxyW. Branch feat/drafts. Add commits only; never merge to main; never edit INDEX/NOW/decisions.
+
+## ACs
 AC1 restore after cold start is pixel-identical (text, photos, crops, filter, layout, seq, spare); AC2 open+back without edits = no draft;
 AC3 kill mid-save never corrupts; AC4 old-version and unknown-template fixtures; AC5 quota/private-mode fallbacks; AC6 draft survives an OTA bundle switch;
-AC7 export of a restored 23-photo draft = fresh export bytes, no OOM on 2 GB; AC8 notifications in emulator (schedule, cancel, quiet hours, tap opens,
-no exact alarm, denied permission); AC9 zero new network hosts; AC10 web build has no notification plugin code, existing qa passes.
+AC7 export of a restored 23-photo draft = fresh export bytes, no OOM on 2 GB; AC8 (R2 only) notifications in emulator; AC9 zero new network hosts; AC11 typing fast for 10 s at 4× CPU throttle: input p95 ≤50 ms with autosave on, ≤1 write in flight; AC10 web build has no notification plugin code, existing qa passes.
 
 ## Built / Review DA / Decisions / Later
 LATER: notification thumbnail, scroll restore, reschedule after reboot, app badge (not on Chrome Android).
