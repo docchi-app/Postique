@@ -1,5 +1,5 @@
 # Variable slide count (templates-v2 step 2)
-Status: planned (builder starts after feat/wave0 merges; D-014 overlap on Editor.tsx + src/templates/wave0) · Tier: T2 · Branch: feat/variable-slides
+Status: planned (builder starts after feat/wave0 merges, in parallel with feat/wave1 under D-014 split files) · Tier: T2 · Branch: feat/variable-slides
 Report to: session_01DKV8rj6ia5C3DnqwkSg4Yj   (use this id with send_message, not "@parent")
 
 ## Goal
@@ -31,7 +31,7 @@ AC4 New body copy comes from a per-template bank in en, Hinglish and hi with ≥
 AC5 Export: n JPEGs in order, names zero-padded `-01…-10`, short slug; one reused 2160×2700 canvas freed at the end (width=0); peak heap at 10 slides measured and reported. Swipe video ≤15 s at max (hold shrinks, ≥0.6 s).
 AC6 Discard prompt: any add/remove counts as an edit (sameEdits compares seq ids+v and spare); undo back to the start clears it.
 AC7 qa/same byte-identical for every non-seq template (CI gate). Converted templates at def count give per-slide export PNGs byte-identical to their fixed versions; strip-preview diffs only at seams, listed.
-AC8 w0-tips and w0-dump converted (tips: one avatar slot shared by head+tail; dump bodies A = 3 prints + note, B = 2 prints + note, prints numbered 1…N, ask "1 to {photos}"). Home card: name without count + badge "3–10 slides".
+AC8 w0-tips and w0-dump converted (tips: one avatar slot shared by head+tail; dump bodies A = 3 prints + note, B = 2 prints + note, prints numbered 1…N, ask "1 to {photos}"). Home card: name without count + badge "3–10 slides" — badge text comes from template data (e.g. seq min/max) that Home reads; do NOT edit Home.tsx/homeSplit.ts (owned by the wave-1 builder, running in parallel; coordinate via the lead).
 
 ## Files owned
 src/engine/* (seq, render, pagesOf, export, swipe), src/ui/Editor.tsx, LiveCanvas.tsx, strings.ts, src/templates/wave0/{tips,dump}*, catalogue (only if stretch), qa/*.mjs additions. Others: ask first.
