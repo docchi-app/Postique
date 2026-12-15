@@ -139,8 +139,6 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
     setPicked(new Set());
     saver.retry();
   };
-  const [est, setEst] = useState<{ usage: number; quota: number } | null>(null);
-  useEffect(() => void db.estimate().then(setEst), [items]);
   return (
     <div className="st-body dm">
       <p className="priv">
@@ -156,7 +154,7 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
         <div className="st-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={s.storageUsed}>
           <i className={pct >= 90 ? 'hot' : ''} style={{ width: pct + '%' }} />
         </div>
-        <div className="st-n">{isNative ? s.limitLine : s.limitWeb}{!isNative && est ? ` ${sizeText(est.usage)}` : ''}</div>
+        <div className="st-n">{isNative ? s.limitLine : s.limitWeb}</div>
       </div>
       {items.length > 0 && (
         <div className="dm-bar">

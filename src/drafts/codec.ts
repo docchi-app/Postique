@@ -2,9 +2,10 @@ import type { Draft } from '../ui/Editor';
 import { TEMPLATES } from '../templates';
 import { loadFile, PREVIEW_SIDE } from '../engine/photo';
 import { normalizeType, type TypeSel } from '../engine/typestyle';
+import { defaultSeq } from '../engine/seq';
 import type { CropBias, Img, PhotoInfo, SeqSlide } from '../engine/types';
 import type { FilterId } from '../engine/photo';
-import type { GridStyle } from '../engine/layout';
+import { defaultGrid, type GridStyle } from '../engine/layout';
 import type { PhotoRecord } from './db';
 
 /**
@@ -52,6 +53,10 @@ export class CantOpen extends Error {
 const ids = new WeakMap<File, string>();
 export const photoIdOf = (f: File) => ids.get(f);
 export const rememberPhoto = (f: File, id: string) => void ids.set(f, id);
+/** Files whose copy is in the database right now. A file the database dropped (its draft no longer shows it) is taken off again. */
+const stored = new WeakSet<File>();
+export const isStored = (f: File) => stored.has(f);
+export const markStored = (f: File, yes = true) => void (yes ? stored.add(f) : stored.delete(f));
 
 /** Every picked photo file of a draft, spares included, in a stable order. */
 export function filesOf(d: Draft): File[] {
@@ -126,8 +131,9 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   const j = parse(json, v);
   const tpl = templateOf(j.tpl);
   if (!tpl) throw new CantOpen('unknown-template');
-  const refs = [...(j.raw ?? []), ...(j.spare ?? [])].filter((r): r is StoredPhoto => !!r);
-  const side = j.seq ? (j.raw.length >= 12 ? 1280 : j.raw.length >= 6 ? 1536 : PREVIEW_SIDE) : tpl.slots >= 6 ? 1536 : PREVIEW_SIDE;
+  const rawIn = j.raw ?? [];
+  const refs = [...rawIn, ...(j.spare ?? [])].filter((r): r is StoredPhoto => !!r);
+  const side = j.seq ? (rawIn.length >= 12 ? 1280 : rawIn.length >= 6 ? 1536 : PREVIEW_SIDE) : tpl.slots >= 6 ? 1536 : PREVIEW_SIDE;
   const imgs = new Map<string, Img | null>();
   let done = 0;
   progress?.(0, refs.length);
@@ -139,6 +145,7 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
       if (rec) {
         const file = new File([rec.blob], rec.name, { type: rec.type, lastModified: rec.modified });
         rememberPhoto(file, rec.id);
+        markStored(file);
         img = await loadFile(file, side).catch(() => null);
         // What was learned about the photo last time (faces, sharpness) is put back, so the crop is the one that was on screen.
         if (img?.info && r.info) Object.assign(img.info, r.info, { state: 'done' as const });
@@ -149,18 +156,22 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   };
   await Promise.all(Array.from({ length: Math.min(3, refs.length) }, worker));
   const pick = (r: StoredPhoto | null) => (r ? (imgs.get(r.p) ?? null) : null);
+  // A record written by an older build may lack fields; the template's own defaults fill the gaps (a missing `seq` is the default slide set).
+  const seq = j.seq ?? (tpl.seq ? defaultSeq(tpl.seq) : undefined);
+  const want = j.seq ? rawIn.length : Math.max(tpl.slots, rawIn.length);
+  const raw = Array.from({ length: want }, (_, i) => pick(rawIn[i] ?? null));
   const draft: Draft = {
     tpl,
-    seq: j.seq,
-    raw: j.raw.map(pick),
+    seq,
+    raw,
     filter: j.filter ?? 'original',
     strength: j.strength ?? 70,
-    text: j.text ?? Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])),
+    text: { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...j.text },
     accent: j.accent ?? tpl.accents[0],
     watermark: j.watermark ?? true,
-    grid: j.grid,
+    grid: j.grid ?? defaultGrid(tpl),
     type: normalizeType(j.type),
-    crop: j.crop ?? Array(j.raw.length).fill('auto'),
+    crop: Array.from({ length: want }, (_, i) => j.crop?.[i] ?? 'auto'),
   };
   const spare = (j.spare ?? []).flatMap((s) => {
     const img = pick(s);

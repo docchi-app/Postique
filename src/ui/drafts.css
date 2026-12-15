@@ -759,8 +759,8 @@ button.setrow:active {
   white-space: nowrap;
   padding: var(--sp-1) var(--sp-3);
   border-radius: 999px;
-  background: rgba(255, 176, 32, 0.14);
-  border: 1px solid rgba(255, 176, 32, 0.35);
+  background: rgba(11, 11, 12, 0.88);
+  border: 1px solid rgba(255, 176, 32, 0.5);
   color: var(--amber);
   font-size: 12px;
   font-weight: 600;

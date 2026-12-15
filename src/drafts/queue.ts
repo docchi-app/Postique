@@ -1,7 +1,7 @@
 import type { Draft } from '../ui/Editor';
 import { visibleSlots } from '../ui/Editor';
 import * as db from './db';
-import { encode, filesOf, photoIdOf, rememberPhoto } from './codec';
+import { encode, filesOf, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
 import { snapshot } from './snap';
 import { draftsChanged } from './bus';
 
@@ -18,7 +18,7 @@ import { draftsChanged } from './bus';
 
 export type SaveState = { status: 'idle' | 'saving' | 'saved' | 'error'; error?: 'quota' | 'unavailable' };
 
-type Job = { id: string; draft: Draft; ui?: unknown; status: db.DraftStatus; dirty: boolean; snapDue: boolean };
+type Job = { id: string; draft: Draft; ui?: unknown; status: db.DraftStatus; dirty: boolean; snapDue: boolean; files?: File[] };
 
 const DEBOUNCE = 800;
 const SNAP_AFTER = 3000;
@@ -61,11 +61,12 @@ class Saver {
   save(id: string, draft: Draft, ui: unknown, status: db.DraftStatus) {
     const j = this.jobs.get(id);
     if (j) Object.assign(j, { draft, ui, status, dirty: true, snapDue: false });
-    else this.jobs.set(id, { id, draft, ui, status, dirty: true, snapDue: false });
+    // `files` starts as the photos the draft has now: a restored draft's photos are already on the device, so one removed later is noticed.
+    else this.jobs.set(id, { id, draft, ui, status, dirty: true, snapDue: false, files: filesOf(draft) });
     // Photos are copied now, not at the debounce, so a draft whose photos are on the device is never far behind.
     for (const f of filesOf(draft)) {
       if (!photoIdOf(f)) rememberPhoto(f, id + '.' + rand());
-      if (this.copies.has(f) || this.queued.has(f)) continue;
+      if (isStored(f) || this.copies.has(f) || this.queued.has(f)) continue;
       this.queued.add(f);
       void this.run(() => this.copy(f, id))
         .catch(() => undefined)
@@ -119,12 +120,16 @@ class Saver {
   }
 
   private copy(f: File, draftId: string): Promise<void> {
+    if (isStored(f)) return Promise.resolve();
     let p = this.copies.get(f);
     if (!p) {
-      p = db.putPhoto({ id: photoIdOf(f)!, draftId, blob: f, name: f.name, type: f.type, modified: f.lastModified });
+      p = db.putPhoto({ id: photoIdOf(f)!, draftId, blob: f, name: f.name, type: f.type, modified: f.lastModified }).then(() => markStored(f));
       this.copies.set(f, p);
-      // A failed copy is tried again next time it is needed.
-      p.catch(() => this.copies.delete(f));
+      // Settled either way: a failed copy is tried again next time it is needed.
+      p.then(
+        () => this.copies.delete(f),
+        () => this.copies.delete(f),
+      );
     }
     return p;
   }
@@ -179,6 +184,9 @@ class Saver {
         have: draft.raw.filter((r) => r?.src).length,
         total: visibleSlots(draft),
       });
+      // The write dropped the copies of photos this draft no longer shows; if one comes back (Undo), it is copied again.
+      j.files?.filter((f) => !files.includes(f)).forEach((f) => markStored(f, false));
+      j.files = files;
       j.snapDue = !j.dirty;
       stats.writes++;
       stats.lastMs = performance.now() - t0;
