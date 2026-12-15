@@ -1,5 +1,5 @@
 # Polish batch 1 (B-026 legacy copy, B-027 variable slides polish, B-028 arch taps + N2)
-Status: review · Tier: T1 · Issues: B-026, B-027, B-028 · Branch: fix/polish-1
+Status: live a0c7c52 · Tier: T1 · Issues: B-026, B-027, B-028 · Branch: fix/polish-1
 Report to: session_01DKV8ripTGwZ1S89t6tHxyW   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -68,6 +68,13 @@ Plan DA session_01DKV8rgjxqo8aZTaeVvRzjP. MUST taken: M1–M5. SHOULD taken: S1�
 Moved to LATER (backlog): hidden templates' "DEC 2026"; removed words in "Not in your post"; precise ogee hit path.
 
 ## Built (lead pastes from builder report at merge)
+Merged a0c7c52 (branch bd17ba3 + round-1 fixes 8d59363). Builder session_01DKV8rhkqhszdvoXiUL4tWz.
+- `src/templates/datecopy.ts`: nowMs/pinNow, per-draft IST snapshot dateCopy() refreshed in newDraft, byDate() memo for getter `fields`/`copy`; `recap` = previous month on days 1–5. Festive current() reads the snapshot. Harness pins 15 Dec 2026 12:00 IST (qa.setNow).
+- B-026 date-aware copy: flashcut, dumpgrid, dump, birthday (today), puzzle (HELLO {year} 15 Dec–15 Jan, else "the feed, refreshed"), cover (VOL. 03 — {MON YYYY}), split ("now"), monthrecap (+ outro "see you in {next month}"), plus w0-dump, w1-scrapbook, ticket, dayinlife (lead-approved extension). Hinglish sets on these. classic empty handle + guard; editorial "by me". qa/contact.mjs per-look captions.
+- B-027: nextSlide = lowest free id, variant (idNum-1)%variants; removeSlide keeps id.* text only if edited (bodyEdited); samplesOf id-derived offsets; `.chips-pager.seq` reserves 2 rows; swipe from 8 slides pan 0.45 / intro 1.8 (10 slides = 15.00 s, 0.97 s hold).
+- B-028: luma.ts photoShape('rect'|'round'|{arch:k}), ellipse hit when v<k (roundPhotos removed; kit.ts uses photoShape('round')). Editor occasion switch + chooseLayout swap mineRef.
+- New QA: qa/datecopy.mjs, qa/seq-cycles.mjs; extended seq-editor, wave1-taps, wave1-editor.
+- Not tested: real phones, iOS Safari, Firefox WebM, a tab open across midnight (Home thumbs keep the old date until the next draft).
 ## Review DA findings + resolution
 Round 1 (session_01DKV8riBHsKNan3eoQvrQ7g, @bd17ba3): no blocking. Reran build, same (only listed copy diffs), datecopy, seq-cycles, seq-editor,
 wave1-editor, taps, video, safezones: all pass. Taken: S1 drop unedited removed-slide keys (else a re-added slide keeps the old language);
