@@ -36,6 +36,7 @@ const LAYOUTS: Layout[] = [
 
 export const cutoutsTpl: Template = {
   id: 'cutouts',
+  hidden: true,
   name: 'Cut-outs',
   nameHi: 'कट-आउट्स',
   format: 'carousel',

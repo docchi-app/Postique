@@ -13,6 +13,7 @@ const BURSTS: [number, number][] = [
 
 export const glitchTpl: Template = {
   id: 'glitch',
+  hidden: true,
   name: 'Glitch',
   nameHi: 'ग्लिच',
   categories: ['flashy', 'trending'],

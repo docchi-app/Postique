@@ -8,8 +8,8 @@ const H = 450;
 
 export const panoramaTpl: Template = {
   id: 'panorama',
-  name: 'Panorama',
-  nameHi: 'पैनोरमा',
+  name: '3-slide panorama',
+  nameHi: '3 स्लाइड का पैनोरमा',
   format: 'carousel',
   pages: 3,
   categories: ['carousel', 'travel', 'trending'],

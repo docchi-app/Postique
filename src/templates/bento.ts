@@ -46,8 +46,8 @@ const LAYOUTS: Layout[] = [
 
 export const bentoTpl: Template = {
   id: 'bento',
-  name: 'Bento',
-  nameHi: 'बेंटो',
+  name: 'Bento recap',
+  nameHi: 'बेंटो रीकैप',
   light: (a, g) => gridLight(g, a),
   categories: ['grids', 'trending', 'friends', 'recap'],
   slots: 6,

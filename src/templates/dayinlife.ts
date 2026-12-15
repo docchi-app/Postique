@@ -15,7 +15,7 @@ export const dayInLifeTpl: Template = {
   samples: ['kulhad-chai', 'delhi-lane', 'thali', 'sunset-silhouette', 'popcorn-movie'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'a day in my life' },
-    { key: 'date', label: 'Date', labelHi: 'तारीख़', value: 'SAT, 13 DEC' },
+    { key: 'date', label: 'Date', labelHi: 'तारीख़', value: 'SAT, 12 DEC' },
     { key: 't1', label: 'Time 1', labelHi: 'समय 1', value: '07:30' },
     { key: 'l1', label: 'Moment 1', labelHi: 'पल 1', value: 'chai before anything' },
     { key: 't2', label: 'Time 2', labelHi: 'समय 2', value: '10:00' },

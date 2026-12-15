@@ -5,8 +5,8 @@ import { ANTON, MONO, SERIF, SANS, f } from './fonts';
 
 export const coverTpl: Template = {
   id: 'cover',
-  name: 'Cover story',
-  nameHi: 'कवर स्टोरी',
+  name: 'Magazine cover',
+  nameHi: 'मैगज़ीन कवर',
   categories: ['trending', 'friends'],
   slots: 1,
   duration: 7,

@@ -28,6 +28,7 @@ const LAYOUTS: Layout[] = [
 
 export const puzzleMixTpl: Template = {
   id: 'puzzlemix',
+  hidden: true,
   name: 'Puzzle mix',
   nameHi: 'पज़ल मिक्स',
   format: 'puzzle',

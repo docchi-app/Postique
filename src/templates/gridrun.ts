@@ -28,6 +28,7 @@ const LAYOUTS: Layout[] = [
 
 export const gridRunTpl: Template = {
   id: 'gridrun',
+  hidden: true,
   name: 'Grid run',
   nameHi: 'ग्रिड रन',
   format: 'carousel',

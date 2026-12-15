@@ -8,8 +8,8 @@ const H = 450;
 
 export const editorialTpl: Template = {
   id: 'editorial',
-  name: 'Magazine',
-  nameHi: 'मैगज़ीन',
+  name: '3-slide magazine',
+  nameHi: '3 स्लाइड की मैगज़ीन',
   format: 'carousel',
   pages: 3,
   light: true,
@@ -21,7 +21,7 @@ export const editorialTpl: Template = {
   fields: [
     { key: 'mag', label: 'Magazine name', labelHi: 'मैगज़ीन का नाम', value: 'SUNDAY' },
     { key: 'issue', label: 'Issue line', labelHi: 'इश्यू लाइन', value: 'THE SOFT LIFE ISSUE' },
-    { key: 'cover', label: 'Cover line', labelHi: 'कवर लाइन', value: '12 things that made my year' },
+    { key: 'cover', label: 'Cover line', labelHi: 'कवर लाइन', value: 'my year, in 3 pages' },
     { key: 'quote', label: 'Big quote', labelHi: 'बड़ा कोट', value: 'I said yes to everything this year.' },
     { key: 'credit', label: 'Credit', labelHi: 'क्रेडिट', value: 'words & photos by riya' },
   ],

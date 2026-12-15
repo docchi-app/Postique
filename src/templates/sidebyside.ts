@@ -14,6 +14,7 @@ const KIND: Record<string, string> = { 'cols-2': 'DIPTYCH', 'rows-2': 'DIPTYCH',
 
 export const sideBySideTpl: Template = {
   id: 'sidebyside',
+  hidden: true,
   name: 'Side by side',
   nameHi: 'साथ-साथ',
   light: (a, g) => gridLight(g, a),

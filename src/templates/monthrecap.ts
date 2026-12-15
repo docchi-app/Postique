@@ -9,8 +9,8 @@ const MARKED = [3, 8, 14, 17, 21, 25, 31];
 
 export const monthRecapTpl: Template = {
   id: 'monthrecap',
-  name: 'Month in photos',
-  nameHi: 'महीने की झलक',
+  name: '3-slide month recap',
+  nameHi: '3 स्लाइड का महीने का रीकैप',
   format: 'carousel',
   pages: 3,
   categories: ['carousel', 'recap', 'friends'],

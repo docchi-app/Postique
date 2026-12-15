@@ -26,6 +26,7 @@ const LAYOUTS: Layout[] = [
 
 export const framesTpl: Template = {
   id: 'frames',
+  hidden: true,
   name: 'Frames',
   nameHi: 'फ़्रेम्स',
   format: 'carousel',

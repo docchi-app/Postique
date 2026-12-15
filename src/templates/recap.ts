@@ -13,8 +13,8 @@ function countUp(v: string, p: number) {
 
 export const recapTpl: Template = {
   id: 'recap',
-  name: 'Year recap',
-  nameHi: 'साल की झलक',
+  name: 'Year in numbers',
+  nameHi: 'साल, आँकड़ों में',
   categories: ['recap', 'trending'],
   slots: 3,
   duration: 8,
@@ -22,7 +22,7 @@ export const recapTpl: Template = {
   samples: ['himachal-road', 'goa-beach-wide', 'kulhad-chai'],
   fields: [
     { key: 'year', label: 'Year', labelHi: 'साल', value: '2026' },
-    { key: 'sub', label: 'Subtitle', labelHi: 'सबटाइटल', value: 'in photos' },
+    { key: 'sub', label: 'Subtitle', labelHi: 'सबटाइटल', value: 'in numbers' },
     { key: 's1', label: 'Stat 1', labelHi: 'आँकड़ा 1', value: '1,284' },
     { key: 'l1', label: 'Stat 1 label', labelHi: 'आँकड़ा 1 नाम', value: 'photos taken' },
     { key: 's2', label: 'Stat 2', labelHi: 'आँकड़ा 2', value: 'Goa' },

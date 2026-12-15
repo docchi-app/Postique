@@ -8,8 +8,8 @@ const REVEAL = STEP * 3;
 
 export const countdownTpl: Template = {
   id: 'countdown',
-  name: 'Countdown',
-  nameHi: 'काउंटडाउन',
+  name: 'Countdown reveal',
+  nameHi: 'काउंटडाउन रिवील',
   categories: ['flashy', 'birthday', 'shops'],
   slots: 1,
   duration: 6,

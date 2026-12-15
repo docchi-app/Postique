@@ -8,6 +8,7 @@ const H = 450;
 
 export const journalTpl: Template = {
   id: 'journal',
+  hidden: true,
   name: 'Weekend journal',
   nameHi: 'वीकेंड जर्नल',
   format: 'carousel',

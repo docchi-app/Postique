@@ -31,8 +31,8 @@ const LAYOUTS: Layout[] = [
 
 export const dumpTpl: Template = {
   id: 'dump',
-  name: 'Photo dump',
-  nameHi: 'फ़ोटो डंप',
+  name: 'Photo dump story',
+  nameHi: 'फ़ोटो डंप स्टोरी',
   categories: ['trending', 'friends', 'travel'],
   light: true,
   slots: 4,
