@@ -315,8 +315,8 @@ function motif(ctx: CanvasRenderingContext2D, x: number, t: number, L: Look, see
     }
     ctx.stroke();
     const pennants = 11;
-    // On a multi-slide card the "01 / 03" counter sits at the top right: the last pennants are left out so none is cut by it.
-    for (let i = 0; i < (n > 1 ? 9 : pennants); i++) {
+    // On a multi-slide card the "01 / 03" counter sits at the top right: the last three are left out so the green one clears it.
+    for (let i = 0; i < (n > 1 ? 8 : pennants); i++) {
       const u = (i + 0.5) / pennants;
       const px = x - 8 + u * (SW + 16);
       const py = at(u);
