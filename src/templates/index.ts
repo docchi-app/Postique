@@ -39,9 +39,18 @@ import { cutoutsTpl } from './cutouts';
 import { framesTpl } from './frames';
 import { gridRunTpl } from './gridrun';
 import { shorelineTpl } from './shoreline';
+import { dumpW0Tpl } from './wave0/dump';
+import { tipsTpl } from './wave0/tips';
+import { wrappedTpl } from './wave0/wrapped';
 
-/** Home order: personal templates first, a mix of looks; shop templates at the end. */
+/**
+ * Home order: personal templates first, a mix of looks; shop templates at the end.
+ * The three wave-0 templates (owner OK 2026-12-15) lead: the 4-slide photo dump, the 5-slide year wrapped, the 5-slide tips carousel.
+ */
 export const TEMPLATES: Template[] = [
+  dumpW0Tpl,
+  wrappedTpl,
+  tipsTpl,
   dumpGridTpl,
   bentoTpl,
   shorelineTpl,

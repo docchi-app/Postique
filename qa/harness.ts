@@ -4,11 +4,15 @@
  * Not part of the app: nothing in src/ imports it.
  */
 import { TEMPLATES } from '../src/templates';
+import { DRAFTS, DRAFT_COPY } from '../src/templates/wave0';
+import { shrinkLog } from '../src/templates/wave0/kit';
 import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { fontsReady } from '../src/engine/fonts';
 import { clearSceneCache } from '../src/engine/scenes';
 import { loadSamples, planTiers, sampleImg, sampleImgs, SAMPLES } from '../src/engine/samples';
 import { probeSlots } from '../src/engine/softphotos';
+import { placeholderImg } from '../src/engine/placeholder';
+import { hit, hitSlot } from '../src/engine/luma';
 import { SAMPLE_LIST } from '../src/engine/samples.data';
 import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
@@ -34,10 +38,26 @@ function textFor(tpl: Template, mode: TextMode): Record<string, string> {
   return out;
 }
 
-type Args = { id: string; layout?: string; text?: TextMode | Record<string, string>; pack?: PackId; accent?: number; real?: boolean; bg?: GridStyle['bg'] };
+type Args = {
+  id: string;
+  layout?: string;
+  text?: TextMode | Record<string, string>;
+  pack?: PackId;
+  accent?: number;
+  real?: boolean;
+  bg?: GridStyle['bg'];
+  /** Per slot: a photo added with addPhoto/makeBad (its key), or null for the template's own sample. */
+  use?: (string | null)[];
+  /** Time of the frame (seconds); the harness default is the still moment. */
+  t?: number;
+  /** Draw the "Made with Postique" mark, as a saved file does. */
+  watermark?: boolean;
+  /** Any accent colour (#RRGGBB), instead of one of the template's own. */
+  color?: string;
+};
 
 function tplOf(id: string) {
-  const t = TEMPLATES.find((x) => x.id === id);
+  const t = TEMPLATES.find((x) => x.id === id) ?? DRAFTS.find((x) => x.id === id);
   if (!t) throw new Error('no template ' + id);
   return t;
 }
@@ -60,20 +80,34 @@ function photosFor(tpl: Template, useReal: boolean): Img[] {
 
 function inputOf(a: Args): RenderInput {
   const tpl = tplOf(a.id);
-  const text = typeof a.text === 'object' ? a.text : textFor(tpl, a.text ?? 'default');
+  // A record of some fields is laid over the defaults, so a test can change one word.
+  const text = typeof a.text === 'object' ? { ...textFor(tpl, 'default'), ...a.text } : textFor(tpl, a.text ?? 'default');
   const grid: GridStyle | undefined = tpl.layouts
     ? { layout: a.layout ?? tpl.layouts[0].id, spacing: 'thin', corners: 'round', bg: 'paper', ...tpl.gridDefault, ...(a.bg ? { bg: a.bg } : {}) }
     : undefined;
   if (grid && a.layout) grid.layout = a.layout;
   return {
     template: tpl,
-    photos: photosFor(tpl, !!a.real),
+    photos: photosFor(tpl, !!a.real).map((p, i) => (a.use?.[i] === 'ph' ? placeholderImg(i) : a.use?.[i] ? real.get(a.use[i]!) ?? p : p)),
     text,
-    accent: tpl.accents[a.accent ?? 0],
-    watermark: false,
+    accent: a.color ?? tpl.accents[a.accent ?? 0],
+    watermark: !!a.watermark,
     grid,
     type: { ...DEFAULT_TYPE, pack: a.pack ?? tpl.typeDefault ?? 'original' },
   };
+}
+
+/** A canvas copy of a loaded sample photo, cut to the box (sx, sy, sw, sh as 0..1) and run through `paint`. */
+function derive(id: string, box: [number, number, number, number], paint?: (g: CanvasRenderingContext2D, w: number, h: number) => void): Img {
+  const src = sampleImg(id as never, 'full');
+  const [bx, by, bw, bh] = box;
+  const c = document.createElement('canvas');
+  c.width = Math.round(src.w * bw);
+  c.height = Math.round(src.h * bh);
+  const g = c.getContext('2d')!;
+  g.drawImage(src.el, src.w * bx, src.h * by, c.width, c.height, 0, 0, c.width, c.height);
+  paint?.(g, c.width, c.height);
+  return { el: c, w: c.width, h: c.height };
 }
 
 const qa = {
@@ -102,6 +136,78 @@ const qa = {
     const tiers = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
     const kb = (i: number) => (tiers[i] === 'full' ? SAMPLES[ids[i]].kb : SAMPLES[ids[i]].tkb);
     return { ids, tiers, fullKB: Math.round(ids.reduce((n, _, i) => n + (tiers[i] === 'full' ? kb(i) : 0), 0)), totalKB: Math.round(ids.reduce((n, _, i) => n + kb(i), 0)) };
+  },
+  /** Wave 0 drafts: ids and their Hinglish / Hindi example copy. */
+  drafts() {
+    return DRAFTS.map((t) => ({ id: t.id, pages: t.pages, slots: t.slots, name: t.name, copy: DRAFT_COPY[t.id] }));
+  },
+  /** Default copy that had to shrink since the last call (wave-0 kit). Empties the list. */
+  shrinks() {
+    return shrinkLog.splice(0);
+  },
+  /**
+   * Three "bad" photos made from the repo's own samples (call after loadSamples): `bad:dark` (an evening shot taken
+   * down to a murky, noisy underexposure), `bad:busy` (a crowded market at full clutter) and `bad:wide` (a 4:1
+   * panorama strip, the wrong shape for every slot).
+   */
+  makeBad() {
+    real.set(
+      'bad:dark',
+      derive('friends-citylights', [0, 0, 1, 1], (g, w, h) => {
+        g.fillStyle = 'rgba(4,4,10,0.78)';
+        g.fillRect(0, 0, w, h);
+        const d = g.getImageData(0, 0, w, h);
+        for (let i = 0; i < d.data.length; i += 4) {
+          const n = (Math.random() - 0.5) * 18;
+          d.data[i] += n;
+          d.data[i + 1] += n;
+          d.data[i + 2] += n;
+        }
+        g.putImageData(d, 0, 0);
+      }),
+    );
+    real.set('bad:busy', derive('market-spice', [0, 0, 1, 1]));
+    real.set('bad:wide', derive('goa-beach-wide', [0, 0.38, 1, 0.19]));
+    return ['bad:dark', 'bad:busy', 'bad:wide'];
+  },
+  /**
+   * Which photo slot a tap would pick at each point (design units, whole strip), after drawing the template once with the given
+   * photos (`use: ['ph', ...]` gives empty spots). -1 = nothing. For the tap-target checks (qa/wave0-taps.mjs).
+   */
+  hits(a: Args, pts: [number, number][], scale = 3) {
+    const input = inputOf(a);
+    const { w, h } = designSize(input.template);
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * scale);
+    c.height = Math.round(h * scale);
+    renderFrame(c, input, STILL_TIME);
+    return pts.map(([x, y]) => (hitSlot(x * scale, y * scale), hit.slot));
+  },
+  /** Median milliseconds of `n` draws (no encoding) of the whole template at `scale` pixels per design unit, for the perf checks. */
+  drawMs(a: Args, scale = 3, n = 7, slide?: number) {
+    const input = inputOf(a);
+    const { w, h } = designSize(input.template);
+    const c = document.createElement('canvas');
+    // With `slide`, one carousel slide is drawn alone (the editor preview and the saved slide images do this); otherwise the whole design.
+    const view = slide === undefined ? undefined : { x: slide * 360, w: 360 };
+    c.width = Math.round((view ? 360 : w) * scale);
+    c.height = Math.round(h * scale);
+    renderFrame(c, input, a.t ?? STILL_TIME, view);
+    const xs: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const t0 = performance.now();
+      renderFrame(c, input, a.t ?? STILL_TIME, view);
+      c.getContext('2d')!.getImageData(0, 0, 1, 1); // forces the queued drawing to finish
+      xs.push(performance.now() - t0);
+    }
+    return xs.sort((x, y) => x - y)[n >> 1];
+  },
+  /** A portrait that the face finder would have answered for (`info.kind === 'face'`, a face above the middle), key `face:portrait`. Call after loadSamples. */
+  makeFace() {
+    const im = derive('silhouette-window', [0, 0, 1, 1]);
+    im.info = { ow: im.w, oh: im.h, state: 'done', refine: 'none', kind: 'face', faces: [{ x: 0.36, y: 0.2, w: 0.28, h: 0.2 }], focus: { x: 0.5, y: 0.3 } };
+    real.set('face:portrait', im);
+    return 'face:portrait';
   },
   async pack(id: PackId) {
     return ensurePack(id);
@@ -132,15 +238,16 @@ const qa = {
     }));
   },
   /** Draws a story at time `t` and returns a PNG data URL; `overlay` adds the bands and the text boxes in them. */
-  shot(a: Args & { t?: number; scale?: number; overlay?: SafePreset }) {
+  shot(a: Args & { t?: number; scale?: number; overlay?: SafePreset; slide?: number }) {
     const input = inputOf(a);
     const layout = layoutOf(input.template, input.grid?.layout);
     const { w, h } = designSize(input.template, layout);
     const s = a.scale ?? 1;
     const cv = document.createElement('canvas');
-    cv.width = Math.round(w * s);
+    // `slide`: only that slide of a carousel, drawn the way the editor preview and the saved slide images draw it (a view of the strip).
+    cv.width = Math.round((a.slide === undefined ? w : 360) * s);
     cv.height = Math.round(h * s);
-    renderFrame(cv, input, a.t ?? STILL_TIME);
+    renderFrame(cv, input, a.t ?? STILL_TIME, a.slide === undefined ? undefined : { x: a.slide * 360, w: 360 });
     if (a.overlay) {
       const g = cv.getContext('2d')!;
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -168,6 +275,16 @@ const qa = {
     const [out] = await exportImages(inputOf({ ...a, real: a.real }));
     const bmp = await createImageBitmap(out.blob);
     return { name: out.name, bytes: out.blob.size, w: bmp.width, h: bmp.height, type: out.type };
+  },
+  /** Every image the Save sheet would save (a carousel: one per slide, a puzzle: one per tile), with `watermark` as asked. */
+  async exportImageList(a: Args) {
+    const outs = await exportImages(inputOf(a));
+    const list = [];
+    for (const o of outs) {
+      const bmp = await createImageBitmap(o.blob);
+      list.push({ name: o.name, bytes: o.blob.size, w: bmp.width, h: bmp.height, type: o.type });
+    }
+    return list;
   },
   /** The video the Save sheet would make (a `swipe: true` carousel makes its swipe video). Reports the path used, time and peak JS heap. */
   async exportVideo(a: Args & { keep?: boolean; swipe?: boolean }) {

@@ -28,6 +28,10 @@ const cases = [
   { id: 'bento', label: '4 s story' },
   { id: 'recap', label: '8 s story' },
   { id: 'catalogue', label: 'carousel swipe', swipe: true },
+  // Wave 0 (owner OK 2026-12-15): the three new carousels, swipe videos only (no mock post: D-026).
+  { id: 'w0-wrapped', label: 'wrapped swipe (5 slides)', swipe: true },
+  { id: 'w0-dump', label: 'photo dump swipe (4 slides)', swipe: true },
+  { id: 'w0-tips', label: 'tips swipe (5 slides)', swipe: true },
 ];
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 // CHROME_CHANNEL=chrome uses an installed Google Chrome (CI): it has the H.264 encoder the export needs.

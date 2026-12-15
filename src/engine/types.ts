@@ -72,6 +72,10 @@ export type Field = {
   value: string;
   /** Long text gets a textarea. */
   multiline?: boolean;
+  /** A heading [English, Hindi] the editor shows above this field and the ones after it, up to the next field that has one. Use it on templates with many fields. */
+  group?: [string, string];
+  /** Shown greyed in the editor while the field is empty. Use it for a field that starts blank (a handle): the saved file shows nothing, never the hint. */
+  placeholder?: string;
 };
 
 export type Category = 'trending' | 'carousel' | 'grids' | 'flashy' | 'friends' | 'travel' | 'birthday' | 'shops' | 'recap';
@@ -103,6 +107,11 @@ export type Template = {
   pages?: number;
   /** Light background, so the watermark is drawn dark. */
   light?: boolean | ((accent: string, grid?: GridStyle) => boolean);
+  /**
+   * Carousels: is the corner of the LAST slide light, when that differs from `light` (a light carousel that ends on a dark
+   * slide)? The watermark sits there on a saved slide, so this picks its colour. `light` still picks the swipe video's backdrop.
+   */
+  endLight?: boolean | ((accent: string, grid?: GridStyle) => boolean);
   name: string;
   nameHi: string;
   categories: Category[];
@@ -113,6 +122,8 @@ export type Template = {
   /** Video length in seconds. */
   duration: number;
   fields: Field[];
+  /** Example copy sets the Text tab can switch to (the template's own field values are the English set). Keys are field keys; a missing key keeps its default. */
+  copy?: { hinglish?: Record<string, string> };
   /** First one is the default. */
   accents: string[];
   /** Sample photos (registry ids, see samples.ts) shown until the user adds their own, one per slot, in slot order. */

@@ -31,7 +31,25 @@ await page.goto(url + '/qa/harness.html');
 await page.waitForFunction(() => window.qa);
 await page.evaluate(() => window.qa.init());
 let bad = 0;
+// A carousel (the wave-0 templates, `w0-*`) saves one JPEG per slide at 2160x2700 and, as a video, only the swipe video (the Save sheet's own rule).
+const cars = new Set((await page.evaluate(() => window.qa.list(true))).filter((t) => !t.story).map((t) => t.id));
 for (const id of ids) {
+  if (cars.has(id)) {
+    const list = await page.evaluate((id) => window.qa.exportImageList({ id, watermark: true }), id);
+    const pages = (await page.evaluate((id) => window.qa.drafts().find((d) => d.id === id)?.pages ?? 0, id)) || list.length;
+    const okImgs = list.length === pages && list.every((o) => o.w === 2160 && o.h === 2700 && o.bytes > 60_000 && o.type === 'image/jpeg');
+    let line = `${id}: ${list.length} slide images ${list[0]?.w}x${list[0]?.h}, ${(list.reduce((n, o) => n + o.bytes, 0) / 1e6).toFixed(2)} MB total ${okImgs ? 'ok' : 'BAD'}`;
+    if (!okImgs) bad++;
+    if (process.env.VIDEO !== '0') {
+      const t0 = Date.now();
+      const v = await page.evaluate(([id, keep]) => window.qa.exportVideo({ id, keep, swipe: true }), [id, !!process.env.VIDEO_DIR]);
+      const okVid = !v.error && v.type === 'video/mp4' && v.bytes > 100_000;
+      line += `, swipe video ${v.error ?? `${v.type} ${(v.bytes / 1e6).toFixed(2)} MB in ${((Date.now() - t0) / 1000).toFixed(1)} s`} ${okVid ? 'ok' : 'BAD'}`;
+      if (!okVid) bad++;
+    }
+    console.log(line);
+    continue;
+  }
   const img = await page.evaluate((id) => window.qa.exportImage({ id }), id);
   const okImg = img.w === 2160 && img.h === 3840 && img.bytes > 100_000;
   let line = `${id}: image ${img.w}x${img.h} ${(img.bytes / 1e6).toFixed(2)} MB ${okImg ? 'ok' : 'BAD'}`;

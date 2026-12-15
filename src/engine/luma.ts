@@ -67,15 +67,27 @@ type Rec = {
   bh: number;
   /** Which photo slot this is, or -1 when it is not one of the template's photos. */
   slot: number;
+  /** The picture shows in a circle (the largest ellipse in its box): a tap in the box's corners is not on it. */
+  round: boolean;
 };
 const MAX = 40;
-const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1 }));
+const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1, round: false }));
 let count = 0;
 let slotList: Img[] | null = null;
+
+let roundOn = false;
+/**
+ * A template drawing a photo in a circle calls `roundPhotos(true)` before the `cover()` and `roundPhotos(false)` after it,
+ * so a tap on the corner of the circle's box (which is empty paper or background) does not count as a tap on the photo.
+ */
+export function roundPhotos(on: boolean) {
+  roundOn = on;
+}
 
 /** Called at the start of every frame. `photos` lets each drawn picture be tied to its slot. */
 export function resetCovers(photos?: Img[]) {
   count = 0;
+  roundOn = false;
   slotList = photos ?? null;
 }
 
@@ -89,6 +101,7 @@ export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: numbe
   r.by = by;
   r.bw = bw;
   r.bh = bh;
+  r.round = roundOn;
   r.a = m.a;
   r.b = m.b;
   r.c = m.c;
@@ -177,6 +190,11 @@ export function hitSlot(px: number, py: number) {
     if (Math.abs(det) < 1e-9) continue;
     inverse(r, det, px, py);
     if (P[0] < r.bx || P[0] > r.bx + r.bw || P[1] < r.by || P[1] > r.by + r.bh) continue;
+    if (r.round) {
+      const u = (P[0] - r.bx) / r.bw - 0.5;
+      const v = (P[1] - r.by) / r.bh - 0.5;
+      if (u * u + v * v > 0.25) continue;
+    }
     hit.slot = r.slot;
     hit.empty = !!r.img.ph;
     return;

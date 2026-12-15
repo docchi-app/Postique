@@ -80,6 +80,16 @@ for (const tpl of list) {
   }
   if (tpl.story && diff) changedStories.add(tpl.id);
 }
+// Templates only the second build has (a feature that adds some) are not compared; they are listed, and any the first build had that the second lost fail.
+const idOf = (k) => k.split(/[/@]/)[0];
+const ids = (h) => new Set([...h.keys()].map(idOf));
+const added = [...ids(hashes[1])].filter((i) => !ids(hashes[0]).has(i));
+const lost = [...ids(hashes[0])].filter((i) => !ids(hashes[1]).has(i));
+if (lost.length) {
+  bad++;
+  console.log('MISSING from the second build (must not):', lost.join(', '));
+}
+console.log(`only in the second build (new, not compared): ${added.join(', ') || 'none'}`);
 console.log(`carousels, grids and puzzles: ${rows.carousel[0]} identical, ${rows.carousel[1]} different`);
 console.log(`stories: ${rows.story[0]} identical, ${rows.story[1]} different; changed: ${[...changedStories].join(', ')}`);
 console.log(`unchanged stories: ${list.filter((t) => t.story && !changedStories.has(t.id)).map((t) => t.id).join(', ') || 'none'}`);
