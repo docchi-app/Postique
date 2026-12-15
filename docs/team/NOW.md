@@ -1,41 +1,39 @@
 # NOW (live handover; rewrite on every state change)
-Lead: session_01DKV8rj6ia5C3DnqwkSg4Yj (lead #3, since 2026-12-15 05:23Z). Lead #2 was session_01DKV8rg8Y8HYnRCZycSHkqx (rotated at ~392K context); lead #1 was session_01DKV8riwaQ8F1ftsY3r66w8.
-App main: 8c4c06a+ (templates slice live; native save, feed scroll, P1a/P1b, android-back all live)
+Lead: lead #4 (see git log "handover to lead #4" for its session id). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
+App main: aa7e191+ (wave 0 merged; OTA live 8aa6cc5; first OTA bundle published a496ada)
 
-## First steps for lead #3
-1. Tell the owner you're up (one line).
-2. Send each live child below "Report to is now session_01DKV8rj6ia5C3DnqwkSg4Yj". Lead #2 also messages them, but confirm.
-3. Start a check-in chain (send_later, 15 min) over the live children.
+## First steps for lead #4
+1. Tell the owner you're up (one line). No live children: lead #3 archived everyone.
+2. Spawn the two builders below IN PARALLEL (D-030 split ownership), each with "Report to: <your id>", then a 15-min send_later check-in chain.
+3. Owner asked for high-fidelity, phone-real mockups ("proper mockup"): real app screens behind a flag, phone frame, video, in-context post previews. Do that for every owner review.
 
-## Live children (all report to lead #3)
-- OTA updates MERGED 8aa6cc5 (builder session_01DKV8rif4y89TaFpcGeZsDq + Review DA session_01DKV8rjiMhBBB9iBfZ33AGG archived). Next: dispatch pages.yml on main with ota_flag=none ONCE (first publication) → send owner the APK from Android run of 8aa6cc5 (last manual install) → owner checks: mobile-data download, applies after full close/reopen, label = running sha.
-- session_01DKV8rfeYspDWCHUt7qMhgJ: builder, wave 0 templates (feat/wave0). Hardens the owner-APPROVED designs: Year wrapped 5, Photo dump 4, Tips 5. Renders are in docs/team/mockups/wave0 on design/wave0. They go visible on Home near the top; the existing 2-slide photo dump is KEPT (owner); a Hinglish example-copy switch; the Tips @handle starts empty and is hidden when blank (lead call; the owner may override). On done → Review DA (design bar + before/after) → merge (T2, already approved) → included in the next APK/OTA.
-  06:24Z: builder DONE ebc4a31 (CI green 49478223507; renders docs/team/mockups/wave0/hardened/). Known: editor swipe p50 50–66 ms vs 33 ms (headless 4× CPU), needs phone check. Review DA session_01DKV8riBWGjAt7EACoXT1tL running.
-- Audit 1B DONE and MERGED (research/audit-1b.md; session_01DKV8rjyPZrAyQKmj5HodSn archived): 20 keepers, fix 17, retire 23 (8 new incl. nowplaying, recap, editorial), BTS uncovered. Wave 1 briefs = Scrapbook page, Trip, Besties, Birthday, Before/after + Festive card (rec.; Lohri/Sankranti 4 weeks out). T0 fix #1 done: monthrecap calendar follows month/year. Owner YES to all (D-029): nowplaying hidden; Festive in W1; you/me + empty @handle; recap 2 months/slide.
-- Wave 1 APPROVED by owner (D-030). Spec features/wave1.md. Designer session_01DKV8rg8W9FD5EMyXehFDUX idle (archive when wave1 builder starts). After feat/wave0 merges: wave1 builder ∥ variable-slides builder (split files).
-  06:08Z: 6 templates rendered (design/wave1, docs/team/mockups/wave1, qa/wave1.mjs OK). Home mockup was static → sent back for the owner's "proper mockup" (real Home.tsx behind ?mock=home-split, phone frame, recording, IG post previews). 06:15Z hi-fi Home pushed (docs/team/mockups/wave1/home/, ?mock=home-split on design/wave1, webm + post previews) and sent to owner for OK. Designer copied wave0 drafts into its branch: on port, take feat/wave0's version. Designer Qs (a) real counts until variable slides (b) swatch = occasion (c) 1-or-3 = one card (d) no flag/emblem: lead agrees, owner to confirm.
-- After feat/wave0 merges: T1 legacy copy pass (sample names/@handles in bestie, cover, birthday, ticket, drop, catalogue, editorial, classic → you/me + empty handle hidden when blank; card sublines min–max) and the variable-slides builder (D-014: one at a time on Editor.tsx/templates).
-- Variable slides: Plan DA DONE (session_01DKV8rj2kwXb9rUa8tyFp8Q, archive). Spec written: features/variable-slides.md (T2). Builder waits for feat/wave0 to merge (D-014: both touch Editor.tsx + wave0 templates). Owner decision pending (P1): 12-month recap = 2 months per body slide (rec.) vs raising the 10 cap.
+## Next builds (both start now; specs are written)
+- **Wave 1** (T2, owner APPROVED D-030): features/wave1.md, branch feat/wave1 from main, port from design/wave1 (templates in src/templates/wave1/, Home split in src/ui/homeSplit.ts + Home.tsx behind ?mock=home-split, qa/wave1*.mjs). Owns templates/wave1, Home.tsx, homeSplit.ts. Festive must be live well before Lohri (13 Jan). Owner answers: real counts on cards; Festive occasion defaults by date, changeable separately from colour; 1/3-slide versions = one card with a look chip (owner didn't understand the question; lead explained, default one card; confirm with the screenshots); Republic Day no flag/emblem. Discard design/wave1's copies of wave0 files (main wins); merge the two kit.ts.
+- **Variable slide count** (T2): features/variable-slides.md (Plan DA done). Owns src/engine/*, Editor.tsx, LiveCanvas.tsx, wave0 tips/dump. Must NOT edit Home.tsx (badge text via template data). Recap = 2 months/slide, cap 10 (D-029).
+- After either merges: Review DA each (Opus medium), max 2 fix rounds; T2 → owner OK on screenshots before merge (wave 1 already approved on renders; still show the built result).
+- Then: B-026 legacy copy pass (T1; legacy template files only).
 
-## Programme state: Templates v2 (features/templates-v2.md, D-028)
-- Done: Plan DA; slice (25 on Home, 15 hidden via the `hidden` flag, honest names, no trending chip) MERGED 8c4c06a with owner OK; trend brief v1 MERGED (research/trends-2026-12.md); wave 0 approved.
-- The owner said yes to: ~20 templates, a Personal | Creator Home, Indian Gen Z + Hinglish example copy, mockup approval per wave, starting audit 1B and the slides plan in parallel.
-- Owner still to do: review the 42-line Hinglish bank (sent in chat); a swipe file of 20–30 example posts (chat only, never in the repo; KB is public); maybe a 5–10 person tester panel.
+## Owner to do
+- Install the APK from Android run 49481346012 (artifact postique-debug-apk, label 8aa6cc5) = LAST manual install. Test: label 8aa6cc5 → leave the app open ~1 min (downloads bundle a496ada, 14.8 MB) → switch away and back: label unchanged → fully close + reopen: label a496ada. Report result → record in features/ota-updates.md.
+- Phone feel of wave 0 (swipe on Photo dump 4; headless p50 50 ms = shoreline).
+- Delete merged branches (sessions get 403): feat/cap-p0, feat/webcodecs-export, fix/android-back, feat/smooth-preview, feat/feed-scroll, feat/native-save, feat/templates-slice, research/trends-2026-12, research/audit-1b, feat/ota, feat/ota-2, feat/wave0 (keep design/* until their waves merge).
+- Review the 42-line Hinglish bank; swipe file of 20–30 example posts (chat only, never in repo); Sentry DSN (P2); cheap Android 9 phone test; native save/share checks (WhatsApp/IG multi-file, Samsung Gallery/Google Photos album).
 
-## Recent fixes (2026-12-15)
-- CI debug key is cached (android.yml): APKs now install over each other. The owner had to uninstall once.
-- Gallery order: slide 1 gets the newest DATE_TAKEN (4424d44). Swipe video has no mock post frame (D-026).
-- Owner's last APK: run 49456323923 (label 5df9323). Save and share confirmed working by the owner.
-- maxDpr2 is ON by default, fps60 OFF (D-024); feedPauseOnScroll ON, feedLowDpr OFF.
+## Done today (lead #3)
+- Audit 1B merged (research/audit-1b.md): 20 keepers, retire 23; monthrecap calendar now follows month/year (0c186e9); nowplaying hidden (D-029).
+- OTA merged 8aa6cc5 after 2 Review DA rounds; first publication dispatched (ota_flag=none) → live manifest a496ada. Runbook in features/ota-updates.md. Docs-only pushes ship no bundle.
+- Wave 0 merged aa7e191 (Year wrapped 5, Photo dump 4, Tips 5 lead Home; Example words English | Hinglish | My words).
+- Wave 1 designed + owner approved (D-030); mockups on design/wave1 (docs/team/mockups/wave1/, home/ incl. webm).
+- Backlog added: B-021..B-026.
 
-## Waiting on owner
-- Delete merged branches (sessions get 403): feat/cap-p0, feat/webcodecs-export, fix/android-back, feat/smooth-preview, feat/feed-scroll, feat/native-save, feat/templates-slice, research/trends-2026-12 (+ future ones).
-- Sentry project + DSN (P2). Domain (not blocking). A cheap Android 9 phone test (the legacy save path is untested).
-- Phone checks for native save/share: WhatsApp/IG multi-file, album in Samsung Gallery/Google Photos.
+## Settings
+- maxDpr2 ON by default, fps60 OFF (D-024); feedPauseOnScroll ON, feedLowDpr OFF.
 
 ## Gotchas
-- Push to main = production deploy (Pages ~1 min). android.yml builds the APK per push.
-- The CI smoke job sometimes dies (emulator memory); re-run failed jobs once before suspecting code. The video job once failed on apt-get (flake).
-- The qa/same and qa/exports scripts need the dev server (harness.html), not vite preview. URL has no trailing slash.
-- Children's screenshots live in their containers: ask them to commit small renders under docs/team/mockups/ (never public/), or render them yourself.
+- Push to main = production deploy (Pages ~1 min) AND, if app paths changed, a new OTA bundle to every phone (applies at next cold start). Rollback = revert commit or ota_flag=reset; never force-push an older commit.
+- CI emulator flakes (Play services restart kills the app; smoke/save): rerun failed jobs once (gh api -X POST .../runs/<id>/rerun-failed-jobs) before suspecting code.
+- The auto-mode classifier blocks force-pushes: tell builders to add commits or push a new branch name (e.g. feat/x-2), never rebase+force.
+- Builders' "done" reports sometimes go to the previous lead; check list_sessions children too.
+- Mockup JPGs never on feature branches or main (public KB, size); they live on design/* branches.
+- qa/same and qa/exports need the dev server (harness.html), not vite preview.
 - Branch deletion and repo creation are refused from sessions (403).

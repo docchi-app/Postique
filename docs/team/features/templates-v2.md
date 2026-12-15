@@ -35,3 +35,6 @@ Later SHOULD: a primitive kit (cover title, numbered tip, caption, date stamp, s
 
 ## Open (asked of the Plan DA)
 Order of the steps, what is missing, risks, cost, how "trend research" can be trustworthy, and whether the engine needs features (variable slide count, Hinglish fonts, …) before wave 1.
+
+## Wave 0 built (merged aa7e191, 2026-12-15)
+feat/wave0 @ fcdcc09: w0-wrapped (5), w0-dump (4), w0-tips (5) lead Home; 2-slide dump + product carousel kept. Text tab "Example words" English | Hinglish | My words (typed words kept); per-slide field groups; Tips @handle empty → hidden. Hardening: any accent readable (hero ≥4.5), Dump endLight watermark, CD hub face bias, exact rotated/circle taps, off-screen slide culling, cached shadow sprites (kit.softShadow). QA: qa/wave0*.mjs (see qa.md). Review DA session_01DKV8riBWGjAt7EACoXT1tL: no MUST; SHOULD docs-out / keep typed words / hero contrast fixed. Perf: dump swipe p50 50 ms (4× CPU headless) = shoreline; later B-021, B-025. Not tested: phone swipe feel, native save order on device.
