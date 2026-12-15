@@ -5,14 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      ota_disabled:
-        description: 'Android app web updates: stop updating (kill switch; bundles already installed stay)'
-        type: boolean
-        default: false
-      ota_reset:
-        description: 'Android app web updates: send every app back to the web build inside its APK, and keep it there'
-        type: boolean
-        default: false
+      ota_flag:
+        description: 'Android app web updates: keep = leave the switches as they are; none = clear them; disabled = stop updating (bundles installed stay); reset = every app goes back to the web build inside its APK and stays there'
+        type: choice
+        options: [keep, none, disabled, reset]
+        default: keep
 
 permissions:
   contents: read
@@ -39,15 +36,12 @@ jobs:
       - name: Web update for the Android app
         continue-on-error: true
         env:
-          OTA_DISABLED: ${{ inputs.ota_disabled }}
-          OTA_RESET: ${{ inputs.ota_reset }}
+          OTA_FLAG: ${{ inputs.ota_flag }}
         run: |
           set -e
           npm run build:native
-          FLAGS=""
-          [ "$OTA_DISABLED" = "true" ] && FLAGS="$FLAGS --disabled"
-          [ "$OTA_RESET" = "true" ] && FLAGS="$FLAGS --reset"
-          node scripts/ota-pack.mjs --dir dist-native --out dist --sha "${GITHUB_SHA::7}" --live https://docchi-app.github.io/Postique/ota/ $FLAGS
+          node scripts/ota-pack.mjs --dir dist-native --out dist --sha "${GITHUB_SHA::7}" \
+            --live "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ota/" --flag "${OTA_FLAG:-keep}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

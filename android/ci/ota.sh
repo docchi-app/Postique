@@ -83,20 +83,26 @@ wait_log "ota: manifest not reachable" 60 && ok "AC1 offline: update check faile
 start_server
 
 # ===== AC5: a wrong checksum is discarded =====
-publish b eeeeeee '.sha256="0000000000000000000000000000000000000000000000000000000000000000"'
+publish b eeeeeee '.commitTime=9000 | .sha256="0000000000000000000000000000000000000000000000000000000000000000"'
 cold_start
 if wait_log "ota: (download of eeeeeee failed|checksum of eeeeeee does not match)" 120; then ok "AC5 checksum mismatch: bundle discarded"; else fail "AC5 no discard line"; con | grep 'ota:' | tail; fi
 cold_start
 running bbbbbbb 120 "AC5 still on the good bundle: "
 
 # ===== AC3: a bundle that needs a newer native API is not downloaded =====
-publish b ddddddd '.nativeApi=2'
+publish b ddddddd '.nativeApi=2 | .commitTime=9000'
 cold_start
 if wait_log "ota: bundle ddddddd needs native API 2, this app has 1: not downloading" 120; then ok "AC3 incompatible bundle blocked"; else fail "AC3 no block line"; con | grep 'ota:' | tail; fi
 [ "$(requests ddddddd.zip)" = 0 ] && ok "AC3 its zip was never requested" || fail "AC3 the zip of the incompatible bundle was requested"
 
+# ===== a manifest older than the running bundle (the APK can be newer than the website) is ignored =====
+publish b ggggggg '.commitTime=500'
+cold_start
+wait_log "ota: bundle ggggggg is not newer than the running one" 120 && ok "a stale manifest is ignored (no downgrade)" || fail "a stale manifest was not ignored"
+[ "$(requests ggggggg.zip)" = 0 ] && ok "its zip was never requested" || fail "the zip of the stale bundle was requested"
+
 # ===== AC6: kill switch =====
-publish b fffffff '.disabled=true'
+publish b fffffff '.disabled=true | .commitTime=9000'
 cold_start
 wait_log "ota: updates are switched off in the manifest" 120 && ok "AC6 disabled flag stops updating" || fail "AC6 disabled not honoured"
 [ "$(requests fffffff.zip)" = 0 ] && ok "AC6 nothing was downloaded while disabled" || fail "AC6 downloaded while disabled"
@@ -121,6 +127,8 @@ sleep 20
 publish b bbbbbbb '.reset=true'
 cold_start
 wait_log "ota: manifest says reset" 120 && ok "AC6 reset flag seen" || fail "AC6 reset flag not honoured"
+running bbbbbbb 30 "AC6 the reset waits until the app is left (never mid-session): "
+leave_and_return
 running aaaaaaa 120 "AC6 after manifest reset: "
 publish b bbbbbbb
 cold_start

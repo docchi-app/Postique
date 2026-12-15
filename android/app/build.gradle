@@ -27,6 +27,15 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    sourceSets {
+        debug {
+            // Plain http to the host machine, only for the emulator test's build (-PotaBase): see android/app/src/otatest/AndroidManifest.xml.
+            if (otaTestBase) {
+                manifest.srcFile 'src/otatest/AndroidManifest.xml'
+                res.srcDirs += ['src/otatest/res']
+            }
+        }
+    }
     buildFeatures {
         buildConfig true
     }

@@ -24,6 +24,8 @@ export type Manifest = {
   sha256: string;
   size: number;
   created?: string;
+  /** When the commit was made (unix seconds). A bundle is only taken if it is newer than the one running (the APK may be newer than the website). */
+  commitTime?: number;
   /** Kill switch: stop updating (bundles already installed stay). */
   disabled?: boolean;
   /** Everyone goes back to the bundle built into the APK, and stays there while this is set. */
@@ -44,6 +46,9 @@ const SEEN_KEY = 'postique.ota.seen';
 
 /** The short commit this bundle was built from (`__APP_BUILD__` is `<package version>+<sha>`). */
 const MY_SHA = __APP_BUILD__.split('+')[1] ?? '';
+const MY_TIME = typeof __COMMIT_TIME__ === 'number' ? __COMMIT_TIME__ : 0;
+/** A healthy bundle that has painted something but not Home's label by now still says it is ready (the plugin's own deadline is 10 s). */
+const READY_FALLBACK_MS = 7000;
 
 function load<T>(key: string, empty: T): T {
   try {
@@ -77,6 +82,9 @@ let readyResolve: () => void = () => {};
 const homeReady = new Promise<void>((r) => (readyResolve = r));
 window.addEventListener('pq-home-ready', () => void otaReady());
 if (S.homeReadyMs) void otaReady();
+window.setTimeout(() => {
+  if (!readyDone && document.getElementById('root')?.childElementCount) void otaReady();
+}, READY_FALLBACK_MS);
 
 /**
  * Home's first frame is up: tell the plugin this bundle works (without this it rolls back). Called through the `pq-home-ready` event
@@ -167,15 +175,17 @@ async function check(i: NativeInfo) {
   save(SEEN_KEY, m.sha);
   const cur = (await CapacitorUpdater.current()).bundle;
   if (m.reset) {
-    if (cur.version !== 'builtin') {
-      log('manifest says reset: back to the built-in bundle');
-      await CapacitorUpdater.reset();
+    // Queued like any update: the plugin switches when the app goes to the background, never under the user's hands.
+    if (cur.version !== 'builtin' && (await CapacitorUpdater.getNextBundle())?.id !== 'builtin') {
+      log('manifest says reset: back to the built-in bundle when the app is next left');
+      await CapacitorUpdater.next({ id: 'builtin' });
     }
     return;
   }
   if (m.disabled) return log('updates are switched off in the manifest');
   if (m.nativeApi > i.nativeApi) return log(`bundle ${m.sha} needs native API ${m.nativeApi}, this app has ${i.nativeApi}: not downloading`);
   if (m.sha === MY_SHA) return;
+  if (m.commitTime && m.commitTime <= MY_TIME) return log(`bundle ${m.sha} is not newer than the running one (${MY_SHA}): ignored`);
   if (load<string[]>(BAD_KEY, []).includes(m.sha)) return log(`bundle ${m.sha} failed here before: skipped`);
   const next = await CapacitorUpdater.getNextBundle();
   if (next?.version === m.sha) return;
@@ -239,7 +249,8 @@ export async function resetToBuiltin() {
   save(UPDATED_KEY, null);
   save(PENDING_KEY, null);
   // Stay on the built-in bundle: the newest bundle the website offers, and the one just left, are not fetched again (a newer one is).
-  const skip = [load<string>(SEEN_KEY, ''), MY_SHA].filter(Boolean);
-  save(BAD_KEY, [...load<string[]>(BAD_KEY, []), ...skip].slice(-20));
+  const onBuiltin = (await CapacitorUpdater.current()).bundle.version === 'builtin';
+  const skip = [load<string>(SEEN_KEY, ''), onBuiltin ? '' : MY_SHA].filter(Boolean);
+  save(BAD_KEY, [...new Set([...load<string[]>(BAD_KEY, []), ...skip])].slice(-20));
   await CapacitorUpdater.reset();
 }
