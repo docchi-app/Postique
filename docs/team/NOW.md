@@ -3,7 +3,7 @@ Lead: session_01DKV8ripTGwZ1S89t6tHxyW (lead #5, since 2026-12-15 11:57Z, owner 
 App main: a0c7c52 (polish-1 LIVE: date-aware copy, variable slides polish, arch taps; wave 1 + variable slides + OTA live)
 
 ## Live children
-- Designer editor-v2: session_01DKV8rhtz6xcyXtBCv8gQBF on design/editor-v2 (owner 2026-12-15: preview scrolls away while editing, animations finish unseen; wants a pinned preview, top space management, a 'finish' hook). 3 directions done (rec C), artifact https://claude.ai/artifact/3WsnWPceVyjRRuD6kD7V3S; Design DA (archived) verdict C + 5 MUST (keyboard zoom on 360×640, honest step ticks, one lime CTA, carousel spares/space, low-end perf); C revised (design/editor-v2 010b937, artifact v4) and shown to owner 2026-12-15 ~13:50Z; WAITING for owner pick. Low-end perf (p95<50 ms at 4×) not met in prototype → build AC. Flow: 2–3 directions → Design DA → owner picks from mockups → spec (T2) after polish-1 merges (Editor.tsx hot spot).
+- Designer 2 editor-v2: session_01DKV8rizeBuWmfHBHTigUwr on design/editor-v2 (from 010b937). Owner 2026-12-15 picked direction A (bottom sheet + detents) over C: fix A so the preview is never pushed high or squeezed (min size per detent), add a full photo grid (see/work on all photos), explicit 'How to use' (coach + ?) and Story/Status/Reels format switch, port the Design DA fixes, hunt A's own issues. Next: Design DA on A → owner. Designer 1 session_01DKV8rhtz6xcyXtBCv8gQBF archived (564K context). Artifact https://claude.ai/artifact/3WsnWPceVyjRRuD6kD7V3S.
 
 ## Next
 - editor-v2 (T2): Design DA → designer revises (+ clickable phone mockup in the artifact) → owner picks a direction → spec + builder (Editor.tsx now free).
