@@ -423,6 +423,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     haptic();
     setGrid(patch);
   };
+  const copySet = copySetOf(d.tpl, d.text, layout);
   const suggested = userCount > 0 && d.tpl.layouts && !d.tpl.noAuto ? suggestLayout(d.tpl, d.raw.filter((r): r is Img => !!r)) : '';
   // Width / height of what the preview shows, so it can size itself.
   const frameAr = profile ? PROFILE_SIZE.w / PROFILE_SIZE.h : designSize(d.tpl, layout).w / designSize(d.tpl, layout).h;
@@ -805,16 +806,16 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                   <div className="copyset">
                     <Seg<CopySet>
                       label={s.exampleCopy}
-                      value={copySetOf(d.tpl, d.text, layout)}
+                      value={copySet}
                       options={[
                         { id: 'en', label: s.copyEn },
                         { id: 'hinglish', label: s.copyHinglish },
                         // The person's own words get a button of their own once they exist, so a tap on English or Hinglish never loses them.
-                        ...(copySetOf(d.tpl, d.text, layout) === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
+                        ...(copySet === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
                       ]}
                       onChange={(v) => {
                         haptic();
-                        const was = copySetOf(d.tpl, d.text, layout);
+                        const was = copySet;
                         if (v === was) return;
                         if (was === 'custom') mineRef.current = d.text;
                         const mine = mineRef.current;

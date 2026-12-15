@@ -15,7 +15,7 @@ import { hprog } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { cellsFrom } from '../seam';
 import { HAND, SANS, f } from '../fonts';
-import { M, SH, SW, TAU, accentOn, fitLines, handSize, header, onScreen, paintLines, printAt, rise, seeded, shade, softShadow, widest } from '../wave0/kit';
+import { M, SH, SW, TAU, accentOn, fitLines, ground, handSize, header, onScreen, paintLines, printAt, rise, seeded, shade, softShadow, widest } from '../wave0/kit';
 
 const KRAFT = '#E8DBC2';
 const INK = '#2B2118';
@@ -27,8 +27,7 @@ const label = f(700, 11, SANS);
 
 /** Graph paper: a fine 8-unit grid with a stronger line every 32, and a few fibres. */
 function paper(ctx: CanvasRenderingContext2D, x: number, seed: number) {
-  ctx.fillStyle = KRAFT;
-  ctx.fillRect(x, 0, SW, SH);
+  ground(ctx, x, KRAFT);
   ctx.lineWidth = 0.5;
   for (let g = 8; g < SW; g += 8) {
     ctx.strokeStyle = g % 32 ? 'rgba(80,110,120,0.10)' : 'rgba(80,110,120,0.20)';
@@ -124,8 +123,6 @@ function page(ctx: CanvasRenderingContext2D, x: number, t: number, photos: Img[]
   const tl = fitLines(ctx, hand, title, titleW, 2, handSize(title, 48), handSize(title, 32), 0.92, 'scrap title');
   const tBase = 408 - (tl.lines.length - 1) * tl.lead;
   rise(ctx, hprog(prog(t, 0.4, 0.6)), 8, () => paintLines(ctx, tl, x + M, tBase, { t, start: 0.4 }));
-  const tw = widest(ctx, tl, hand);
-  return { tw, tBase, tl };
 }
 
 /** Example copy (both looks in one set): Hinglish from the brief's bank [28][29], Hindi in Devanagari. English is the template's own. */

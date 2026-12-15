@@ -18,7 +18,7 @@ import { hprog, isDevanagari } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { cellsFrom } from '../seam';
 import { DISPLAY, SERIF, f } from '../fonts';
-import { M, SH, SW, TAU, fitLines, ground, header, onColour, onScreen, paintLines, rise, seeded, softShadow } from '../wave0/kit';
+import { M, SH, SW, TAU, counter, fitLines, ground, header, onColour, onScreen, paintLines, rise, seeded, softShadow } from '../wave0/kit';
 
 const disp = (s: number) => f(900, s, DISPLAY);
 const serifI = (s: number) => f(400, s, SERIF, true);
@@ -210,7 +210,8 @@ function motif(ctx: CanvasRenderingContext2D, x: number, t: number, L: Look, see
     g.addColorStop(0, 'rgba(255,122,26,0.55)');
     g.addColorStop(1, 'rgba(255,122,26,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(x, 0, SW, SH);
+    // The glow is fully clear above y = 130 (radius 360 from SH + 40), so only the part that shows is filled.
+    ctx.fillRect(x, 130, SW, SH - 130);
     for (let i = 0; i < 46; i++) {
       const sx = x + 8 + r() * (SW - 16);
       const sp = 12 + r() * 30;
@@ -367,9 +368,9 @@ function motif(ctx: CanvasRenderingContext2D, x: number, t: number, L: Look, see
 type Txt = Record<string, string>;
 
 /** The "01 / 03" counter of a multi-slide card, on a small patch of the ground so bunting, toran and kites never run through it. */
-function counter(ctx: CanvasRenderingContext2D, x: number, L: Look, i: number, n: number) {
+function counterPatch(ctx: CanvasRenderingContext2D, x: number, L: Look, i: number, n: number) {
   ctx.font = kickFont;
-  const w = ctx.measureText(`${String(i).padStart(2, '0')} / ${String(n).padStart(2, '0')}`).width;
+  const w = ctx.measureText(counter(i, n)).width;
   ctx.fillStyle = L.bg;
   rrect(ctx, x + SW - M - w - 6, 26, w + 12, 20, 10);
   ctx.fill();
@@ -380,13 +381,13 @@ function counter(ctx: CanvasRenderingContext2D, x: number, L: Look, i: number, n
 function card(ctx: CanvasRenderingContext2D, x: number, t: number, img: Img | undefined, text: Txt, L: Look, frame: string, i: number, n: number) {
   ground(ctx, x, L.bg);
   motif(ctx, x, t, L, 3 + i, 0, n);
-  if (n > 1) counter(ctx, x, L, i, n);
+  if (n > 1) counterPatch(ctx, x, L, i, n);
   archPhoto(ctx, img, x + 88, 56, 184, 240, L, frame, prog(t, 0.1, 0.7, easeBack));
   // Kicker: the date, and the handle when there is one.
   const kick = [text.kicker || '', text.handle || ''].filter(Boolean).join(' · ');
   ctx.fillStyle = L.soft;
   ctx.textAlign = 'center';
-  const kl = fitLines(ctx, (s) => f(900, s, DISPLAY), isDevanagari(kick) ? kick : kick.toUpperCase(), SW - M * 2, 1, 10, 9, 1, 'fest kicker');
+  const kl = fitLines(ctx, disp, isDevanagari(kick) ? kick : kick.toUpperCase(), SW - M * 2, 1, 10, 9, 1, 'fest kicker');
   paintLines(ctx, kl, x + SW / 2, 320, { keep: true, plain: true });
   // Greeting: the focal line.
   ctx.fillStyle = L.ink;
@@ -414,12 +415,12 @@ const THREE_CELLS = cellsFrom(SW * 3, [
   [SW + SW - M - 148, 104, 148, 216],
 ]);
 const layoutId = (o: Occasion, slides: 1 | 3) => `${o.look.id}-${slides}`;
-const LAYOUTS: Layout[] = [1, 3].flatMap((slides) =>
+const LAYOUTS: Layout[] = ([1, 3] as const).flatMap((slides) =>
   order.map((k): Layout => {
     const o = OCCASIONS[k];
     const sl = slides === 1 ? ['1 slide', '1 स्लाइड'] : ['3 slides', '3 स्लाइड'];
     return {
-      id: layoutId(o, slides as 1 | 3),
+      id: layoutId(o, slides),
       name: `${o.name[0]} · ${sl[0]}`,
       nameHi: `${o.name[1]} · ${sl[1]}`,
       pages: slides,
@@ -465,9 +466,8 @@ export const festiveTpl: Template = {
     const L = occasionOf(grid?.layout.id).look;
     const N = grid?.layout.pages ?? 1;
     // The swatch is free: it is the arch frame and the share badge, on any occasion.
-    const frame = accent;
 
-    if (onScreen(ctx, 0)) card(ctx, 0, t, photos[0], text, L, frame, 1, N);
+    if (onScreen(ctx, 0)) card(ctx, 0, t, photos[0], text, L, accent, 1, N);
     if (N === 1) {
       grain(ctx, 0.1, SW, SH);
       return;
@@ -478,9 +478,9 @@ export const festiveTpl: Template = {
     if (onScreen(ctx, 1)) {
       ground(ctx, x2, L.bg);
       motif(ctx, x2, t, L, 9, 1, 3);
-      counter(ctx, x2, L, 2, 3);
-      archPhoto(ctx, photos[1], x2 + M, 72, 148, 216, L, frame, prog(t, 0.1, 0.7, easeBack));
-      archPhoto(ctx, photos[2], x2 + SW - M - 148, 104, 148, 216, L, frame, prog(t, 0.3, 0.7, easeBack));
+      counterPatch(ctx, x2, L, 2, 3);
+      archPhoto(ctx, photos[1], x2 + M, 72, 148, 216, L, accent, prog(t, 0.1, 0.7, easeBack));
+      archPhoto(ctx, photos[2], x2 + SW - M - 148, 104, 148, 216, L, accent, prog(t, 0.3, 0.7, easeBack));
       ctx.fillStyle = L.ink;
       const mid = text.mid || '';
       const ml = fitLines(ctx, serifI, mid, SW - M * 2, 2, isDevanagari(mid) ? 26 : 32, 22, 0.95, 'fest mid');
@@ -492,9 +492,9 @@ export const festiveTpl: Template = {
     if (onScreen(ctx, 2)) {
       ground(ctx, x3, L.bg);
       motif(ctx, x3, t, L, 13, 2, 3);
-      counter(ctx, x3, L, 3, 3);
+      counterPatch(ctx, x3, L, 3, 3);
       // A small copy of the card's arch: the thing being sent.
-      archPhoto(ctx, photos[0], x3 + M, 64, 88, 120, L, frame, prog(t, 0.1, 0.6, easeBack));
+      archPhoto(ctx, photos[0], x3 + M, 64, 88, 120, L, accent, prog(t, 0.1, 0.6, easeBack));
       ctx.fillStyle = L.ink;
       const end = text.end || '';
       const el = fitLines(ctx, disp, end, SW - M * 2, 4, isDevanagari(end) ? 30 : 34, 22, 1.08, 'fest end');
@@ -511,11 +511,11 @@ export const festiveTpl: Template = {
         ctx.save();
         ctx.translate(x3 + SW - M - 32, 376);
         ctx.scale(pk, pk);
-        ctx.fillStyle = frame;
+        ctx.fillStyle = accent;
         ctx.beginPath();
         ctx.arc(0, 0, 32, 0, TAU);
         ctx.fill();
-        ctx.fillStyle = onColour(frame, '#14100C', '#FFFFFF');
+        ctx.fillStyle = onColour(accent, '#14100C', '#FFFFFF');
         ctx.beginPath();
         ctx.moveTo(-16, 2);
         ctx.lineTo(16, -12);
@@ -543,7 +543,7 @@ export const festiveCopy = {
   },
   /** For the looks sheet: each occasion in English, then in Hinglish (layout = its 1-slide chip). */
   looks: OCCASIONS.flatMap((o) => [
-    { layout: layoutId(o, 1), label: o.label + ' (EN)', text: { ...o.en } },
-    { layout: layoutId(o, 1), label: o.label + ' (Hinglish)', text: { ...o.hinglish } },
+    { layout: layoutId(o, 1), label: o.label + ' (EN)', text: o.en },
+    { layout: layoutId(o, 1), label: o.label + ' (Hinglish)', text: o.hinglish },
   ]),
 };

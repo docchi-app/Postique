@@ -273,14 +273,6 @@ export const tripTpl: Template = {
       ctx.strokeStyle = onTeal;
       ctx.lineWidth = 2;
       ctx.setLineDash([3, 5]);
-      ctx.beginPath();
-      pts.forEach(([px, py], i) => {
-        if (i === 0) ctx.moveTo(px, py);
-        else {
-          const [qx, qy] = pts[i - 1];
-          ctx.bezierCurveTo(qx + 40, qy, px - 40, py, px, py);
-        }
-      });
       ctx.save();
       ctx.beginPath();
       ctx.rect(x5, 0, M + 32 + 260 * mp, SH);

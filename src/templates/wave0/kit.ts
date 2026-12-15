@@ -5,7 +5,7 @@
  * multiple of G = 8 units (24 px saved), so the layout sits on an 8-pt grid. Side margin M = 24 units: it clears the
  * 3:4 profile-grid crop of a 4:5 post (about 11 units each side) and keeps text off the carousel seams.
  */
-import { cover, ellipsize, fitFont, photoIn, rrect, wrap } from '../../engine/draw';
+import { cover, ellipsize, fitFont, photoIn, wrap } from '../../engine/draw';
 import { roundPhotos } from '../../engine/luma';
 import type { Img } from '../../engine/types';
 import { isDevanagari, lineScale, paintText, type PaintOpts } from '../../engine/text';
@@ -345,20 +345,6 @@ export function printAt(
   photoIn(ctx, img, () => (ctx.beginPath(), ctx.rect(-p.w / 2 + b, -p.h / 2 + b, iw, ih)), -p.w / 2 + b, -p.h / 2 + b, iw, ih);
   after?.(p.w, p.h);
   ctx.restore();
-}
-
-/** A rounded pill of colour `bg` with a one-line label centred in it; returns its width. Font is set by the caller. */
-export function pill(ctx: CanvasRenderingContext2D, label: string, x: number, y: number, h: number, bg: string, fg: string, padX = 12, align: 'left' | 'center' | 'right' = 'left') {
-  const w = ctx.measureText(label).width + padX * 2;
-  const left = align === 'left' ? x : align === 'center' ? x - w / 2 : x - w;
-  ctx.fillStyle = bg;
-  rrect(ctx, left, y, w, h, h / 2);
-  ctx.fill();
-  ctx.fillStyle = fg;
-  ctx.textAlign = 'center';
-  paintText(ctx, label, left + w / 2, y + h / 2 + ascent(ctx, label) / 2 - 0.5, { keep: true });
-  ctx.textAlign = 'left';
-  return w;
 }
 
 /** Widest line of a wrapped block, with the font of that block. */

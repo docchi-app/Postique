@@ -314,19 +314,6 @@ button:disabled {
 html[lang='hi'] .tagline {
   letter-spacing: 0;
 }
-.chips {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 0 16px 16px;
-  scrollbar-width: none;
-}
-.intro .chips {
-  animation: rise var(--slow) var(--ease-out) 60ms both;
-}
-.chips::-webkit-scrollbar {
-  display: none;
-}
 .chip {
   flex: none;
   height: 36px;
@@ -1557,12 +1544,6 @@ html[lang='hi'] .seg button {
 }
 
 /* The layouts badge sits at the bottom right, away from the titles templates put top left. */
-.card-badge.low {
-  top: auto;
-  left: auto;
-  bottom: 10px;
-  right: 10px;
-}
 
 /* Text tab: type styles, effect, colour and animation */
 .tblock {

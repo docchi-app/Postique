@@ -64,7 +64,7 @@ export function Home({ s, lang, setLang, onPick }: Props) {
       <p className="tagline">{side === 'personal' ? s.tagline : s.taglineCreator}</p>
       <div className="grid" key={side}>
         {SPLIT[side].map((c, i) => (
-          <Card key={c.t.id} c={c} i={i} s={s} lang={lang} onPick={pick} />
+          <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} onPick={pick} />
         ))}
       </div>
       <footer className="foot">
@@ -110,13 +110,12 @@ type CardProps = {
   c: HomeCard;
   i: number;
   s: Strings;
-  lang: Lang;
+  hi: boolean;
   onPick: (t: Template) => void;
 };
 
-const Card = memo(function Card({ c, i, s, lang, onPick }: CardProps) {
+const Card = memo(function Card({ c, i, s, hi, onPick }: CardProps) {
   const t = c.t;
-  const hi = lang === 'hi';
   const ref = useCallback((el: HTMLButtonElement | null) => (el ? watchCard(el, t) : undefined), [t]);
   // The same object every render, so the canvas is not asked to look again.
   const input = useMemo<RenderInput>(

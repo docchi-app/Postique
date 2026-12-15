@@ -51,7 +51,7 @@ const card = ([id, best, o]: Row): HomeCard => {
 };
 
 const WRAPPED: Row = ['w0-wrapped', 'Your year, album style', { name: ['Year wrapped', 'साल का रैप'] }];
-const FESTIVE: Row = ['w1-festive', 'Lohri, Sankranti, Republic Day', { isNew: true }];
+const festive = (best: string): Row => ['w1-festive', best, { isNew: true }];
 const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profile puzzle', 'प्रोफ़ाइल पज़ल'] }];
 
 export const SPLIT: Record<Side, HomeCard[]> = {
@@ -62,7 +62,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
       ['w1-birthday', 'Your birthday, or a friend’s', { isNew: true }],
       ['w1-besties', 'Nights out with your people', { isNew: true }],
       ['w1-scrapbook', 'One day worth keeping', { isNew: true }],
-      FESTIVE,
+      festive('Lohri, Sankranti, Republic Day'),
       WRAPPED,
       ['monthrecap', 'Monthly recap', { name: ['Month recap', 'महीने का रीकैप'] }],
       ['dump', 'Photo dumps', { name: ['Photo dump story', 'फ़ोटो डंप स्टोरी'] }],
@@ -84,7 +84,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
       ['catalogue', 'Selling with details', { name: ['Product carousel', 'प्रोडक्ट कैरोसेल'] }],
       ['drop', 'Selling one product', { name: ['Product drop story', 'प्रोडक्ट ड्रॉप स्टोरी'] }],
       ['countdown', 'Big reveals', { name: ['Announcement', 'ऐलान'] }],
-      [FESTIVE[0], 'Greetings from your page', FESTIVE[2]],
+      festive('Greetings from your page'),
       ['dayinlife', 'A day at the studio', { name: ['Day in my life', 'मेरा एक दिन'] }],
       WRAPPED,
       PUZZLE,

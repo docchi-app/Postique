@@ -28,12 +28,14 @@ const stampFont = f(900, 10, DISPLAY);
 /** Faint halftone dots on the violet, so it reads as a printed backdrop, not flat colour. */
 function dots(ctx: CanvasRenderingContext2D, x: number, col: string) {
   ctx.fillStyle = col;
+  // One path for all the dots (they never overlap), one fill.
+  ctx.beginPath();
   for (let yy = 12; yy < SH; yy += 16)
     for (let xx = 12 + ((yy / 16) % 2) * 8; xx < SW; xx += 16) {
-      ctx.beginPath();
+      ctx.moveTo(x + xx + 1.4, yy);
       ctx.arc(x + xx, yy, 1.4, 0, TAU);
-      ctx.fill();
     }
+  ctx.fill();
 }
 
 /** Frame geometry of the strip: 4 frames of 104 × 76 on white paper with an 8-unit border and a 32-unit foot. */
