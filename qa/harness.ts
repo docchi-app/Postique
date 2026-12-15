@@ -144,7 +144,7 @@ const qa = {
   /** The sample photo sizes the editor would fetch for a template (its own dry run and byte budget), in KB. */
   tiers(a: Args) {
     const input = inputOf(a);
-    const ids = input.template.samples;
+    const ids = input.seq ? samplesOf(input.template, input.seq) : input.template.samples;
     const thumbs = sampleImgs(ids, 'thumb');
     const p = probeSlots({ ...input, photos: thumbs });
     const tiers = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));

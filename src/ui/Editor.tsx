@@ -755,6 +755,24 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           <div className="tab-body" key={tab + (strengthOpen ? '-s' : '')}>
             {tab === 'photos' && (
               <>
+                {seqOn && (d.spare?.length ?? 0) > 0 && (
+                  <div className="spare">
+                    <div className="spare-title">{s.spareTitle(d.spare!.length)}</div>
+                    <div className="spare-row">
+                      {d.spare!.map((sp, k) => (
+                        <div className="spare-item" key={k}>
+                          <button className="spare-btn" onClick={() => putSpare(k)} aria-label={s.sparePlace} title={s.sparePlace}>
+                            <Thumb img={sp.img} className="slot-img" />
+                          </button>
+                          <button className="spare-x" onClick={() => dropSpare(k)} aria-label={s.spareDrop} title={s.spareDrop}>
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="hint">{emptySpots(d) > 0 || canAdd(d) ? s.spareHint : s.spareNoRoom}</p>
+                  </div>
+                )}
                 <div className="slots">
                   {(() => {
                     const imgs = slotImages(d, tiers, samples);
@@ -814,24 +832,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                     });
                   })()}
                 </div>
-                {seqOn && (d.spare?.length ?? 0) > 0 && (
-                  <div className="spare">
-                    <div className="spare-title">{s.spareTitle(d.spare!.length)}</div>
-                    <div className="spare-row">
-                      {d.spare!.map((sp, k) => (
-                        <div className="spare-item" key={k}>
-                          <button className="spare-btn" onClick={() => putSpare(k)} aria-label={s.sparePlace} title={s.sparePlace}>
-                            <Thumb img={sp.img} className="slot-img" />
-                          </button>
-                          <button className="spare-x" onClick={() => dropSpare(k)} aria-label={s.spareDrop} title={s.spareDrop}>
-                            ✕
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                    <p className="hint">{emptySpots(d) > 0 || canAdd(d) ? s.spareHint : s.spareNoRoom}</p>
-                  </div>
-                )}
                 <button className="primary wide" onClick={() => multiRef.current?.click()}>
                   {s.addPhotos(cap)}
                   {userCount > 0 && (
