@@ -1666,7 +1666,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const probe = (c: string) => el.querySelector<HTMLElement>('.a-probe.' + c)?.offsetHeight ?? 0;
     const curH = el.offsetHeight;
     // At full the Preview-as row is hidden (stories), so the full height of a drag target counts that row back in.
-    const fullH = probe('full') + (!carousel && !rowHidden ? 46 : 0);
+    const fullH = probe('full') + (!carousel && !rowHidden ? 48 : 0);
     const cardH = prevRef.current?.getBoundingClientRect().height ?? 0;
     const floorH = (narrow ? 0.377 : 0.35) * (window.visualViewport?.height ?? window.innerHeight);
     drag.current = { y, t: performance.now(), s: [{ y, t: performance.now() }], cur: detent, curH, halfH: probe('half'), fullH: Math.max(fullH, detent === 'full' ? curH : 0), sFull: cardH > 0 ? Math.min(1, floorH / cardH) : 1 };
@@ -2051,9 +2051,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   };
   const rowA = (
     <div className={'v2-pager c a-row' + (carousel ? ' car' : '')} ref={pagerRef} role="group" aria-label={carousel ? s.slideOf(slide + 1, pages) : t2.previewAs}>
-      <button className="pchip tog" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
-        ↻
-      </button>
       {carousel ? (
         <>
           {!narrow && (
@@ -2196,7 +2193,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         <button className="v2-hbtn" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
           ↻
         </button>
-        <button className="v2-save" onClick={() => (haptic(), setPreviewOpen(true))}>
+        <button className="v2-preview" onClick={() => (haptic(), setPreviewOpen(true))}>
           {t2.preview}
         </button>
       </header>

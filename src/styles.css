@@ -7,6 +7,15 @@
   --muted: #a1a1a6;
   --accent: #d7ff3d;
   --radius: 16px;
+  /* One spacing scale (editor v2 and later screens): 4 · 8 · 12 · 16 · 20 · 24 · 32. Side gutter = --sp-4. */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --gutter: var(--sp-4);
   --font: Geist, 'Anek Devanagari', system-ui, -apple-system, sans-serif;
   /* Motion: one vocabulary everywhere */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
