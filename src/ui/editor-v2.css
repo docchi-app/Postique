@@ -1559,3 +1559,82 @@ html[lang='hi'] .sug {
   font-weight: 700;
   color: var(--muted);
 }
+
+/* ── Spacing (owner O3): one scale, 16 px gutters ──────────────────────────────────────────
+   Tokens live in styles.css: --sp-1..7 = 4 · 8 · 12 · 16 · 20 · 24 · 32, --gutter = 16.
+   Sheet content (every tool, half and full) starts and ends 16 px from the screen edge; rows of chips and thumbnails scroll edge to edge
+   but rest on that gutter; gaps are 8 between buttons, 12 between thumbnails and chips, 20 between sections; the sheet ends 24 px under its last row. */
+.a-head {
+  padding: var(--sp-3) var(--sp-2) 0 var(--gutter);
+}
+.a-row {
+  gap: var(--sp-2);
+}
+.a-body.hz .hrow,
+.a-body.hz .subs,
+.a-body.hz .tstyles,
+.a-body.hz .type-opts,
+.a-body.hz .swatches,
+.a-body.hz .layouts,
+.a-body.hz .filters {
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+}
+.a-body.hz .hrow,
+.a-body.hz .swatches,
+.a-body.hz .layouts,
+.a-body.hz .filters,
+.a-body.hz .tstyles {
+  gap: var(--sp-3);
+}
+.a-body.hz .hrow {
+  padding-top: var(--sp-2);
+  padding-bottom: var(--sp-2);
+}
+.a-body.hz .hrow.subs {
+  gap: var(--sp-2);
+}
+.a-body.hz .swatches {
+  padding-top: var(--sp-2);
+  padding-bottom: var(--sp-2);
+}
+.a-body.hz .type-opts {
+  gap: var(--sp-5);
+}
+.a-body.hz .words,
+.a-body.hz .photo-error {
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+  margin-left: 0;
+  margin-right: 0;
+}
+.h-add,
+.h-thumb {
+  width: 72px;
+  height: 72px;
+}
+.a-sheet .a-scroll .a-body.vt {
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+  padding-bottom: var(--sp-6);
+}
+.a-sheet .a-scroll .a-body.vt .filters,
+.a-sheet .a-scroll .a-body.vt .layouts,
+.a-sheet .a-scroll .a-body.vt .swatches,
+.a-sheet .a-scroll .a-body.vt .tstyles {
+  gap: var(--sp-3);
+}
+.a-body.vt .v2-h {
+  margin-top: var(--sp-5);
+}
+.a-body.vt .v2-h:first-child {
+  margin-top: 0;
+}
+.a-body.vt .tblock {
+  margin-top: var(--sp-5);
+}
+.field input,
+.field textarea {
+  min-height: 48px;
+  font-size: 16px;
+}

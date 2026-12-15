@@ -38,7 +38,7 @@ for (const id of ids) {
     const list = await page.evaluate((id) => window.qa.exportImageList({ id, watermark: true }), id);
     const pages = (await page.evaluate((id) => window.qa.drafts().find((d) => d.id === id)?.pages ?? 0, id)) || list.length;
     const okImgs = list.length === pages && list.every((o) => o.w === 2160 && o.h === 2700 && o.bytes > 60_000 && o.type === 'image/jpeg');
-    let line = `${id}: ${list.length} slide images ${list[0]?.w}x${list[0]?.h}, ${(list.reduce((n, o) => n + o.bytes, 0) / 1e6).toFixed(2)} MB total ${okImgs ? 'ok' : 'BAD'}`;
+    let line = `${id}: ${list.length} slide images ${list[0]?.w}x${list[0]?.h}, ${(list.reduce((n, o) => n + o.bytes, 0) / 1e6).toFixed(2)} MB (${list.reduce((n, o) => n + o.bytes, 0)} B) total ${okImgs ? 'ok' : 'BAD'}`;
     if (!okImgs) bad++;
     if (process.env.VIDEO !== '0') {
       const t0 = Date.now();
@@ -52,7 +52,7 @@ for (const id of ids) {
   }
   const img = await page.evaluate((id) => window.qa.exportImage({ id }), id);
   const okImg = img.w === 2160 && img.h === 3840 && img.bytes > 100_000;
-  let line = `${id}: image ${img.w}x${img.h} ${(img.bytes / 1e6).toFixed(2)} MB ${okImg ? 'ok' : 'BAD'}`;
+  let line = `${id}: image ${img.w}x${img.h} ${(img.bytes / 1e6).toFixed(2)} MB (${img.bytes} B) ${okImg ? 'ok' : 'BAD'}`;
   if (!okImg) bad++;
   if (process.env.VIDEO !== '0') {
     const t0 = Date.now();

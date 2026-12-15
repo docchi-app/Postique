@@ -144,7 +144,7 @@ check('history did not grow across repeated opens', len1 <= len0, `length ${len0
 // (v2: the how-to guide is a panel in the tool sheet and DOES catch back now; the old "back leaves in one press with the guide open" has no equivalent.)
 await openCard(0, true);
 check('the tool sheet is open on arrival', await toolsUp());
-await page.locator('.v2-top .v2-hbtn.q').click();
+await page.locator('.v2-hbtn.q, .a-head .a-q').first().click();
 await pause();
 check('how-to opens in the sheet', await has(page.locator('.a-sheet .how')));
 await webBack();
