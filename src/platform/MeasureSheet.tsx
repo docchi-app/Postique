@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flags, setFlag, type Flags } from './flags';
 import { loadReport, setStrip, stripWanted } from './jank';
+import type { OtaState } from './ota';
 
 
 const SWITCHES: { k: keyof Flags; label: string }[] = [
@@ -11,6 +12,45 @@ const SWITCHES: { k: keyof Flags; label: string }[] = [
   { k: 'feedPauseOnScroll', label: 'Home cards hold still while scrolling (feedPauseOnScroll)' },
   { k: 'feedLowDpr', label: 'Home cards at pixel ratio 2, 30 fps (feedLowDpr; next time Home shows)' },
 ];
+
+/** Web updates over the air (app only; the website never loads ./ota). */
+function Updates() {
+  const [st, setSt] = useState<OtaState>();
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!__NATIVE_BUILD__) return;
+    let alive = true;
+    const refresh = () => import('./ota').then((m) => m.otaState()).then((s) => alive && setSt(s), () => {});
+    void refresh();
+    const id = window.setInterval(refresh, 2000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
+  if (!st) return null;
+  return (
+    <div style={{ margin: '10px 0', fontSize: 12, lineHeight: 1.45 }}>
+      <div style={{ fontWeight: 600 }}>Updates over the air</div>
+      <div>
+        Running {st.plugin} · native API {st.nativeApi}
+      </div>
+      {st.updated && <div>{st.updated}</div>}
+      {st.pending && <div>Pending: {st.pending} (starts the next time the app is reopened)</div>}
+      <pre style={{ margin: '6px 0', maxHeight: 110, overflow: 'auto', whiteSpace: 'pre-wrap', opacity: 0.8 }}>{st.log.slice(-8).join('\n') || 'no events yet'}</pre>
+      <button
+        className="ghost"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          void import('./ota').then((m) => m.resetToBuiltin()).finally(() => setBusy(false));
+        }}
+      >
+        Reset to built-in
+      </button>
+    </div>
+  );
+}
 
 export default function Panel({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState('Measuring…');
@@ -85,6 +125,7 @@ export default function Panel({ onClose }: { onClose: () => void }) {
               Frame-time strip on the editor (for screen recording)
             </label>
           </div>
+          {__NATIVE_BUILD__ && <Updates />}
           <button className="primary wide" onClick={copy}>
             {copied ? 'Copied' : 'Copy report'}
           </button>

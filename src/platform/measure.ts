@@ -114,6 +114,8 @@ export function markHomeReady() {
   S.homeReadyMs = Math.round(performance.now());
   // The emulator smoke test (android/ci/smoke.sh) waits for this line in logcat.
   console.log('[postique] home ready');
+  // The over-the-air update module (platform/ota.ts, app only) tells the updater plugin that this bundle works.
+  window.dispatchEvent(new Event('pq-home-ready'));
 }
 
 export function recordTake(kind: Kind, ms: number, what: string) {

@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      ota_disabled:
+        description: 'Android app web updates: stop updating (kill switch; bundles already installed stay)'
+        type: boolean
+        default: false
+      ota_reset:
+        description: 'Android app web updates: send every app back to the web build inside its APK, and keep it there'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,6 +34,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Web update for the Android app (docs/team/features/ota-updates.md): the app build zipped into dist/ota/, next to the website.
+      # continue-on-error: whatever goes wrong here, the website deploy below still happens (the app just finds no newer bundle).
+      - name: Web update for the Android app
+        continue-on-error: true
+        env:
+          OTA_DISABLED: ${{ inputs.ota_disabled }}
+          OTA_RESET: ${{ inputs.ota_reset }}
+        run: |
+          set -e
+          npm run build:native
+          FLAGS=""
+          [ "$OTA_DISABLED" = "true" ] && FLAGS="$FLAGS --disabled"
+          [ "$OTA_RESET" = "true" ] && FLAGS="$FLAGS --reset"
+          node scripts/ota-pack.mjs --dir dist-native --out dist --sha "${GITHUB_SHA::7}" --live https://docchi-app.github.io/Postique/ota/ $FLAGS
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
