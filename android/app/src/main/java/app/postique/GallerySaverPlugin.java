@@ -93,7 +93,7 @@ public class GallerySaverPlugin extends Plugin {
     private void run(PluginCall call) {
         getBridge().execute(() -> {
             try {
-                call.resolve(copy(call.getString("path"), call.getString("mime"), call.getString("name")));
+                call.resolve(copy(call.getString("path"), call.getString("mime"), call.getString("name"), takenAt(call)));
             } catch (SecurityException e) {
                 call.reject(e.getMessage(), "PERMISSION_DENIED", e);
             } catch (Exception e) {
@@ -102,7 +102,13 @@ public class GallerySaverPlugin extends Plugin {
         });
     }
 
-    private JSObject copy(String path, String mime, String name) throws IOException {
+    /** Galleries list newest first; the caller gives each slide a time so slide 1 shows first. Default: now. */
+    private static long takenAt(PluginCall call) {
+        Double t = call.getDouble("takenAt");
+        return t == null ? System.currentTimeMillis() : t.longValue();
+    }
+
+    private JSObject copy(String path, String mime, String name, long takenAt) throws IOException {
         // Only files this app staged itself (cache/out) may be copied out.
         File src = new File(Uri.parse(path).getPath()).getCanonicalFile();
         String root = new File(getContext().getCacheDir(), "out").getCanonicalPath() + File.separator;
@@ -111,14 +117,14 @@ public class GallerySaverPlugin extends Plugin {
         name = new File(name).getName();
         JSObject out = new JSObject();
         out.put("size", src.length());
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) out.put("uri", insertMediaStore(src, mime, name).toString());
-        else out.put("uri", Uri.fromFile(writePublicFile(src, mime, name)).toString());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) out.put("uri", insertMediaStore(src, mime, name, takenAt).toString());
+        else out.put("uri", Uri.fromFile(writePublicFile(src, mime, name, takenAt)).toString());
         // Best effort: a leftover is removed by the hourly cleanup.
         src.delete();
         return out;
     }
 
-    private Uri insertMediaStore(File src, String mime, String name) throws IOException {
+    private Uri insertMediaStore(File src, String mime, String name, long takenAt) throws IOException {
         ContentResolver cr = getContext().getContentResolver();
         Uri collection;
         if (mime.startsWith("video/")) collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
@@ -139,7 +145,7 @@ public class GallerySaverPlugin extends Plugin {
             }
             ContentValues done = new ContentValues();
             done.put(MediaStore.MediaColumns.IS_PENDING, 0);
-            done.put(MediaStore.MediaColumns.DATE_TAKEN, System.currentTimeMillis());
+            done.put(MediaStore.MediaColumns.DATE_TAKEN, takenAt);
             if (cr.update(item, done, null, null) != 1) throw new IOException("MediaStore did not publish the file");
         } catch (IOException | RuntimeException e) {
             // Do not leave a half-written, hidden entry behind.
@@ -154,7 +160,7 @@ public class GallerySaverPlugin extends Plugin {
     }
 
     /** Android 7 to 9. */
-    private File writePublicFile(File src, String mime, String name) throws IOException {
+    private File writePublicFile(File src, String mime, String name, long takenAt) throws IOException {
         File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM), ALBUM);
         // Permission is checked before this runs, so a failure here is a plain I/O problem, not "allow storage".
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
@@ -169,6 +175,7 @@ public class GallerySaverPlugin extends Plugin {
             dst.delete();
             throw e;
         }
+        dst.setLastModified(takenAt);
         MediaScannerConnection.scanFile(getContext(), new String[] { dst.getAbsolutePath() }, new String[] { mime }, null);
         return dst;
     }

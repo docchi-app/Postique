@@ -13,7 +13,7 @@ import { Share } from '@capacitor/share';
 import type { Exported } from '../engine/export';
 
 type GallerySaverPlugin = {
-  save(o: { path: string; mime: string; name: string }): Promise<{ uri: string; size: number }>;
+  save(o: { path: string; mime: string; name: string; takenAt?: number }): Promise<{ uri: string; size: number }>;
   delete(o: { uri: string }): Promise<void>;
 };
 const GallerySaver = registerPlugin<GallerySaverPlugin>('GallerySaver');
@@ -75,9 +75,12 @@ export async function saveToGallery(outs: Exported[], onProgress: (p: number) =>
   const saved: string[] = [];
   try {
     const uris = await stage(outs, batch, (p) => onProgress(p * STAGE_SHARE));
-    for (const [i, o] of outs.entries()) {
-      saved.push((await GallerySaver.save({ path: uris[i], mime: o.type, name: o.name })).uri);
-      onProgress(STAGE_SHARE + (1 - STAGE_SHARE) * ((i + 1) / outs.length));
+    // Galleries list newest first: slide 1 gets the newest time (1 s apart) and is saved last, so a carousel reads 1, 2, 3.
+    const base = Date.now();
+    for (let n = 0, i = outs.length - 1; i >= 0; i--, n++) {
+      const o = outs[i];
+      saved.push((await GallerySaver.save({ path: uris[i], mime: o.type, name: o.name, takenAt: base - i * 1000 })).uri);
+      onProgress(STAGE_SHARE + (1 - STAGE_SHARE) * ((n + 1) / outs.length));
     }
     return 'saved';
   } catch (e) {
