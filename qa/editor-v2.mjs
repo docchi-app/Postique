@@ -31,7 +31,8 @@ async function open(w, h, card, lang = 'en') {
   await page.reload();
   await page.waitForSelector('.grid .card');
   await page.waitForTimeout(900);
-  const c = page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: card }) }).first();
+  // A number is the card's place in Home (names are in the page language).
+  const c = typeof card === 'number' ? page.locator('.grid .card').nth(card) : page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: card }) }).first();
   await c.scrollIntoViewIfNeeded();
   await c.click();
   await page.waitForSelector('.editor.v2 .a-sheet');
@@ -84,6 +85,33 @@ async function floors(w, h, narrow) {
 await floors(390, 844, false);
 await floors(412, 915, false);
 await floors(360, 640, true);
+
+// AC1 + AC9 (S6): at the half detent every tool shows its first full row and keeps the preview floor; en + hi, a story and a carousel.
+async function halfFit(w, h, narrow, lang, card, nm) {
+  const { ctx, page } = await open(w, h, card, lang);
+  const today = Math.min(0.58 * h, 640);
+  const need = (narrow ? 0.65 : 0.6) * today - 1;
+  for (const [i, t] of ['Photos', 'Words', 'Look', 'Colour', 'Type'].entries()) {
+    if (i > 0) await page.locator('.v2-tool').nth(i).tap();
+    await page.waitForTimeout(600);
+    const r = await page.evaluate(() => {
+      const sh = document.querySelector('.a-sheet');
+      const sc = document.querySelector('.a-scroll');
+      const bottom = sc.getBoundingClientRect().bottom + 0.5;
+      const f = sh.dataset.tool === 'words' ? document.querySelector('.a-sheet .fields label.field') : null;
+      return { half: sh.classList.contains('half'), over: f ? Math.round(f.getBoundingClientRect().bottom - bottom) : Math.max(0, sc.scrollHeight - sc.clientHeight) };
+    });
+    const ch = (await rect(page, CARD)).h;
+    check(`${w}x${h} ${lang} ${nm} ${t} half: first row fits, preview ≥ floor`, r.half && r.over <= 1 && ch >= need, `over ${r.over}px, card ${Math.round(ch)} ≥ ${Math.round(need)}`);
+  }
+  await ctx.close();
+}
+for (const lang of ['en', 'hi']) {
+  for (const [card, nm] of [[8, 'story'], [0, 'carousel'], [4, 'scrapbook']]) {
+    await halfFit(360, 640, true, lang, card, nm);
+    await halfFit(390, 844, false, lang, card, nm);
+  }
+}
 
 // AC2: drag behaviour at 390x844.
 {

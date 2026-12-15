@@ -41,7 +41,20 @@ const page_eval = () =>
       return true;
     };
     const name = (e) => (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ').slice(0, 2).join('.') : e.tagName) + '[' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height) + ']';
-    const small = [...document.querySelectorAll('.editor.v2 button, .editor.v2 input, .editor.v2 textarea, .editor.v2 [role=tab], .editor.v2 [role=button], .editor.v2 a, .editor.v2 .link, .editor.v2 .slot-soft')].filter((e) => vis(e) && !e.closest('.h-panel[style*="display: none"]') && (e.getBoundingClientRect().width < 43.5 || e.getBoundingClientRect().height < 43.5) && !e.matches('.pchip.add[disabled]')).map(name);
+    // The hit area is the box, or its ::before/::after when that is a bigger positioned box (a small mark with an invisible 44 px pad).
+    const hit = (e) => {
+      const r = e.getBoundingClientRect();
+      let w = r.width;
+      let h = r.height;
+      for (const ps of ['::before', '::after']) {
+        const c = getComputedStyle(e, ps);
+        if (c.content === 'none' || c.position !== 'absolute') continue;
+        w = Math.max(w, parseFloat(c.width) || 0);
+        h = Math.max(h, parseFloat(c.height) || 0);
+      }
+      return { w, h };
+    };
+    const small = [...document.querySelectorAll('.editor.v2 button, .editor.v2 input, .editor.v2 textarea, .editor.v2 [role=tab], .editor.v2 [role=button], .editor.v2 a, .editor.v2 .link, .editor.v2 .slot-soft')].filter((e) => vis(e) && !e.closest('.h-panel[style*="display: none"]') && (hit(e).w < 43.5 || hit(e).h < 43.5) && !e.matches('.pchip.add[disabled]')).map(name);
     const clipped = [...document.querySelectorAll('.editor.v2 .lbl, .editor.v2 .chip, .editor.v2 .fmt-b, .editor.v2 .fmt-l, .editor.v2 .a-title, .editor.v2 .v2-preview, .editor.v2 .a-all, .editor.v2 .h-add span, .editor.v2 .seg button, .editor.v2 .tchip span')].filter((e) => vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis').map((e) => name(e) + ' ' + (e.textContent || '').trim().slice(0, 18));
     return { small, clipped, hscroll: document.documentElement.scrollWidth > innerWidth + 1 };
   });

@@ -573,6 +573,11 @@ html[lang='hi'] .tagline {
   box-shadow: 0 0 0 2px var(--bg);
   transition: transform var(--med) var(--spring);
 }
+.slot-soft::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
 .slot-soft:active::before {
   transform: scale(0.88);
 }

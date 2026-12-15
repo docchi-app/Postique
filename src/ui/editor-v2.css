@@ -12,7 +12,8 @@
   --a-fk: 0.35;
   --a-floor: calc(var(--vvh, 800px) * var(--a-fk) + 18px);
   --a-full: calc(var(--vvh, 800px) - var(--a-top) - var(--a-bar) - var(--a-row) - var(--a-floor));
-  --a-half: min(var(--a-full), clamp(196px, calc(var(--vvh, 800px) * 0.3), 270px));
+  --a-half-base: clamp(196px, calc(var(--vvh, 800px) * 0.3), 270px);
+  --a-half: min(var(--a-full), var(--a-half-base));
   position: fixed;
   left: 0;
   right: 0;
@@ -467,6 +468,10 @@ html[lang='hi'] .v2-tool .lbl {
   box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.4);
   will-change: transform;
 }
+.a-sheet {
+  /* A tool may ask for a little more room at the half detent (--a-half-x) so its first full row shows; the probe inside reads the same height. */
+  --a-half: min(var(--a-full), calc(var(--a-half-base) + var(--a-half-x, 0px)));
+}
 .a-sheet.half {
   height: var(--a-half);
 }
@@ -917,19 +922,15 @@ html[lang='hi'] .h-add svg {
   margin-top: var(--sp-1);
 }
 .h-add em {
-  position: absolute;
-  top: -6px;
-  right: -6px;
+  margin-top: var(--sp-1);
   background: var(--raised);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--line);
   font-style: normal;
   font-size: 10px;
+  line-height: 1;
   padding: var(--sp-1) var(--sp-2);
   border-radius: 999px;
-}
-html[lang='hi'] .h-add em {
-  line-height: 1.4;
 }
 .h-slot {
   position: relative;
@@ -1295,4 +1296,53 @@ html[lang='hi'] .h-add em {
   background: var(--raised);
   border: 1px solid var(--line);
   color: var(--text);
+}
+/* The "or reset the words" link in a hint is 19 px tall; its hit area is 44 px without changing how it looks. */
+.editor.v2 .hint .link {
+  position: relative;
+}
+.editor.v2 .hint .link::after {
+  content: '';
+  position: absolute;
+  inset: -13px -8px;
+}
+
+/* At half the example-words hint steps aside, so the first field of the words fits under the seg. */
+.a-sheet.half .copyset .hint {
+  display: none;
+}
+/* Short phones (360 × 640 and the like): the half detent has about 140 px of body, so every tool's first full row has to fit in it.
+   A tighter grabber row, no example-words hint, tighter first rows, and (only where still needed) a few px more sheet. */
+@media (max-height: 799px) {
+  .editor.v2 .a-head {
+    padding-top: var(--sp-2);
+    min-height: 44px;
+  }
+  .a-sheet.half .fields {
+    gap: var(--sp-2);
+  }
+  .a-sheet.half .field {
+    gap: var(--sp-1);
+  }
+  .a-sheet.half .copyset .seg-row {
+    margin: 0;
+  }
+  .a-body.hz .hrow.subs {
+    padding-top: var(--sp-1);
+  }
+  .a-body.hz .tblock {
+    margin-top: var(--sp-1);
+  }
+  .a-body.hz .type-opts .seg-row.stack {
+    gap: var(--sp-1);
+  }
+  .a-sheet[data-tool='words'] {
+    --a-half-x: 16px;
+  }
+  .a-sheet[data-tool='look'] {
+    --a-half-x: 8px;
+  }
+  .a-sheet[data-tool='type'] {
+    --a-half-x: 12px;
+  }
 }
