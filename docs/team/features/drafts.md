@@ -34,6 +34,11 @@ D2 1 nudge per draft (quiet hours, max 1/day, 3/week, stop after 3 ignored stay 
 Q1 notification copy English only, witty "pull them back" style (designer writes 8, owner picks). Q2 after "Not now" ask once more after the 3rd draft.
 Q3 cap: quietly remove oldest Saved ✓; unfinished always ask. Q4 Settings › Drafts entry: owner picks from mockup (gear in See all / Home footer / top bar).
 
+Owner round 2 (2026-12-15): Settings = top-bar gear → real Settings page (Drafts, Notifications, Language, About/Privacy), since more settings come.
+Settings › Drafts lists every draft (size, status, sort, select, delete selected); "Free space" opens it in select mode. "Delete an unfinished draft?"
+= picker shown at the first edit of a new post when storage is full and no Saved ✓ is left. NEW: "new designs" local notifications, 2–3/week max,
+content carried in OTA bundles (no new hosts), not on a draft-nudge day, quiet hours, own toggle, may show the template's sample image, English witty copy.
+
 ## Mockups (designer, artifact page)
 Home "Continue editing" row (1/3/10+ drafts, Saved ✓, overflow Delete), empty state, "Can't open" card; "Saved as draft" toast + fallback dialog;
 notification soft-ask sheet (en+hi); Android notification in shade + private lock screen (en/hi/Hinglish); Settings › Drafts (privacy line,
