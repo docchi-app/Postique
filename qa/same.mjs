@@ -26,6 +26,8 @@ for (const url of urls) {
   const page = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage();
   await page.addInitScript(() => {
     let s = 12345;
+    // Reseeded before every shot, so a template added to one build cannot shift the random stream (grain, sparks) of the ones after it.
+    window.__reseed = () => (s = 12345);
     Math.random = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
   });
   await page.goto(url + '/qa/harness.html');
@@ -41,7 +43,7 @@ for (const url of urls) {
     for (const tpl of list)
       for (const layout of tpl.layouts.length ? tpl.layouts : [undefined])
         for (const t of times) {
-          const d = await page.evaluate((a) => window.qa.shot(a), { id: tpl.id, layout, t, scale: 1 });
+          const d = await page.evaluate((a) => (window.__reseed(), window.qa.shot(a)), { id: tpl.id, layout, t, scale: 1 });
           h.set(`${tpl.id}${layout ? '/' + layout : ''}@${t}`, crypto.createHash('sha256').update(d).digest('hex').slice(0, 12));
         }
     return h;
