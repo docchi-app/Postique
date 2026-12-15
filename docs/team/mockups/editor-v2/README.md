@@ -53,3 +53,6 @@ C, built on B's dock. Kept as an earlier option on the page.
 
 ## Decided by the lead
 Save wording; 0.8 s words replay start (a guess; `textAt` per template later); C's Look grouping.
+
+### Build notes (after the owner approved A)
+Artifact section "Build notes" (top of the page): header without Save (back; Preview, ↻; autosave status by the title: Saving… after 600 ms, Saved ✓ fading after 1.5 s, amber Not saved opens Free up space), the full-screen Preview screen, and the spacing sheet (tokens 4/8/12/16/20/24/32, 16 px gutter, row heights, before/after). Drawn in HTML in `artifact/index.html`, not in the prototype code.

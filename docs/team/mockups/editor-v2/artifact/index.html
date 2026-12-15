@@ -142,6 +142,49 @@ details.earlier[open]>summary::after{content:"\2212"}
 details.earlier .dir{padding:8px 0 32px;border-top:1px solid var(--line)}
 details.earlier .dir:first-of-type{border-top:0}
 @media (max-width:520px){.det{grid-template-columns:repeat(3,minmax(110px,1fr));overflow-x:auto}}
+
+/* build notes: drawn app pieces (dark like the app) */
+.dm{--w:390;width:calc(var(--w)*1px);max-width:100%;background:#0b0b0c;color:#f5f5f5;border-radius:18px;overflow:hidden;font-family:Geist,'Anek Devanagari',system-ui,sans-serif;position:relative}
+.dm *{box-sizing:border-box}
+.dm .hd{height:56px;display:flex;align-items:center;gap:8px;padding:0 16px 0 4px}
+.dm .hd.old{height:52px;gap:4px;padding:0 12px 0 4px}
+.dm .ib{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font-size:22px;color:#f5f5f5}
+.dm .ib.o{box-shadow:inset 0 0 0 1.5px #3c3c42;font-size:20px}
+.dm .mid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.dm .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:15px;line-height:20px}
+.dm .st{font-size:12px;line-height:16px;color:#a1a1a6;white-space:nowrap;display:flex;gap:4px;align-items:center}
+.dm .st.amber{color:#ffb84d;font-weight:600}
+.dm .st.amber::after{content:'›';font-size:16px}
+.dm .st.fade{animation:fadeout 3s ease-in-out infinite}
+@keyframes fadeout{0%,35%{opacity:1}60%,100%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.dm .st.fade{animation:none}}
+.dm .pill{flex:none;height:44px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1.5px #3c3c42;color:#f5f5f5}
+.dm .pill.lime{background:#d7ff3d;color:#0b0b0c;box-shadow:none;font-weight:700}
+.dm .pips{display:flex;gap:4px;margin-right:6px}.dm .pips i{width:16px;height:4px;border-radius:2px;background:#2a2a2e}.dm .pips i.on{background:#d7ff3d}
+html[lang=hi] .dm.hi .nm,.dm.hi .nm{line-height:24px}.dm.hi .st{line-height:20px}
+.hdgrid{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.hdgrid figure{margin:0;display:flex;flex-direction:column;gap:6px;max-width:100%}
+.hdgrid figcaption,.cap2{font-size:12px;color:var(--muted)}
+.pv{height:calc(var(--h)*1px);display:flex;flex-direction:column;padding:0 16px 16px}
+.pv .hd{padding:0 0 0 0}
+.pv .cardwrap{flex:1;min-height:0;display:flex;align-items:flex-start;justify-content:center;padding-top:8px}
+.pv .cardbox{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;border-radius:12px;overflow:hidden}
+.pv .cardbox img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
+.pv .band{position:absolute;left:0;right:0;background:rgba(0,0,0,.45);font-size:9px;letter-spacing:.06em;color:#fff;display:flex;align-items:center;justify-content:center;text-transform:uppercase}
+.pv .fm{display:flex;gap:8px;margin-top:12px}.pv .fm span{flex:1;height:44px;border-radius:12px;display:grid;place-items:center;font-size:13px;font-weight:600;color:#a1a1a6;box-shadow:inset 0 0 0 1px #2a2a2e}.pv .fm span.on{color:#f5f5f5;background:#1c1c1f;box-shadow:inset 0 0 0 1.5px #d7ff3d}
+.pv .cta{display:flex;gap:8px;margin-top:16px}.pv .cta .pill{flex:1;height:52px;justify-content:center}.pv .cta .pill.lime{flex:1.5}
+.guide{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed rgba(255,90,140,.9);z-index:3;pointer-events:none}
+.ba{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));align-items:start}
+.ba h4{margin:0 0 8px}
+.strip2{display:flex;overflow:hidden}
+.th{flex:none;border-radius:14px;background:linear-gradient(135deg,#7a5a3a,#d9a066)}.th:nth-child(2n){background:linear-gradient(135deg,#8a3a2a,#e0733a)}.th:nth-child(3n){background:linear-gradient(135deg,#3a5a6a,#9ac3d6)}
+.th.add{background:none;border:1.5px dashed #d7ff3d;color:#d7ff3d;display:grid;place-items:center;font-size:12px;font-weight:700}
+.sh{background:#161618;border:1px solid #2a2a2e;border-bottom:0;border-radius:20px 20px 0 0}
+.sh .head{position:relative;display:flex;align-items:center}
+.sh .pillbar{position:absolute;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:#55555d}
+.sh .ttl{font-weight:700;font-size:15px;flex:1}
+.mk{position:absolute;font-size:10px;color:#ff7aa8;background:rgba(11,11,12,.8);padding:0 3px;z-index:4;white-space:nowrap}
+.tk{width:100%;min-width:480px}
 </style>
 
 <main>
@@ -156,6 +199,7 @@ details.earlier .dir:first-of-type{border-top:0}
     </div>
     <p class="how"><b>How to try it:</b> press “Try it”. “Add” hands out sample photos. Drag the sheet's header up, or tap ⌃, to open the photo grid. Tap the title on the card to type with the drawn keyboard (✓ next to the box closes it). The 360×640 switch under the phone shows the small phone. ? shows how to use. “Preview as” shows the Reels safe area. ◁ is Android's back: it steps the sheet down one height at a time.</p>
     <nav class="jump" aria-label="Sections">
+      <a href="#build">Build notes</a>
       <a href="#dir-a"><span class="tag">A</span>Try it</a>
       <a href="#detents">Heights</a>
       <a href="#keyboard">Keyboard</a>
@@ -167,6 +211,68 @@ details.earlier .dir:first-of-type{border-top:0}
       <a href="#earlier">Earlier options</a>
     </nav>
   </header>
+
+
+  <section id="build" aria-labelledby="bn">
+    <h2 id="bn">Build notes</h2>
+    <p class="sub">The owner approved A. Two things to build from: the header without Save (autosave, Preview), and one spacing system. Everything on this section is drawn at real size; the rest of the page is the prototype.</p>
+
+    <h3 style="font-size:17px;margin:0 0 6px">1. Header: back on the left, Preview and ↻ on the right</h3>
+    <p class="sub">No Save button. The post saves itself. Preview opens full screen and holds “Save to phone” and “Share”. The autosave signal sits where the photo count is: it replaces the count for a moment, and “Not saved” stays until it is fixed. “Saving…” shows only if the save takes longer than 600 ms. “Saved ✓” shows, then fades after 1.5 s. “Not saved” is amber with a ›, and a tap opens Free up space. The three progress pips leave the header (they were tied to the Save button&#39;s lime state).</p>
+    <h4 style="margin-top:18px">English</h4><div class="hdgrid"><figure><div class="dm" style="--w:390"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">Photo dump story</span><span class="st ">4 of 4 photos</span></span><span class="pill">Preview</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>390 wide · Resting: photo count</figcaption></figure><figure><div class="dm" style="--w:390"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">Photo dump story</span><span class="st ">Saving…</span></span><span class="pill">Preview</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>390 wide · Saving… (only after 600 ms)</figcaption></figure><figure><div class="dm" style="--w:390"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">Photo dump story</span><span class="st fade">Saved ✓</span></span><span class="pill">Preview</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>390 wide · Saved ✓ (fades after 1.5 s)</figcaption></figure><figure><div class="dm" style="--w:390"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">Photo dump story</span><span class="st amber">Not saved</span></span><span class="pill">Preview</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>390 wide · Not saved (amber; tap opens Free up space)</figcaption></figure><figure><div class="dm" style="--w:360"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">Photo dump story</span><span class="st ">4 of 4 photos</span></span><span class="pill">Preview</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>360 wide · Resting: photo count</figcaption></figure><figure><div class="dm" style="--w:360"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">Photo dump story</span><span class="st ">Saving…</span></span><span class="pill">Preview</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>360 wide · Saving… (only after 600 ms)</figcaption></figure><figure><div class="dm" style="--w:360"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">Photo dump story</span><span class="st fade">Saved ✓</span></span><span class="pill">Preview</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>360 wide · Saved ✓ (fades after 1.5 s)</figcaption></figure><figure><div class="dm" style="--w:360"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">Photo dump story</span><span class="st amber">Not saved</span></span><span class="pill">Preview</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>360 wide · Not saved (amber; tap opens Free up space)</figcaption></figure></div><h4 style="margin-top:18px">Hindi</h4><div class="hdgrid"><figure><div class="dm hi" style="--w:390"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">फ़ोटो डंप स्टोरी</span><span class="st ">4 में से 4 फ़ोटो</span></span><span class="pill">प्रीव्यू</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>390 wide · Resting: photo count</figcaption></figure><figure><div class="dm hi" style="--w:390"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">फ़ोटो डंप स्टोरी</span><span class="st ">सेव हो रहा है…</span></span><span class="pill">प्रीव्यू</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>390 wide · Saving… (only after 600 ms)</figcaption></figure><figure><div class="dm hi" style="--w:390"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">फ़ोटो डंप स्टोरी</span><span class="st fade">सेव हो गया ✓</span></span><span class="pill">प्रीव्यू</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>390 wide · Saved ✓ (fades after 1.5 s)</figcaption></figure><figure><div class="dm hi" style="--w:390"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">फ़ोटो डंप स्टोरी</span><span class="st amber">सेव नहीं हुआ</span></span><span class="pill">प्रीव्यू</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>390 wide · Not saved (amber; tap opens Free up space)</figcaption></figure><figure><div class="dm hi" style="--w:360"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">फ़ोटो डंप स्टोरी</span><span class="st ">4 में से 4 फ़ोटो</span></span><span class="pill">प्रीव्यू</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>360 wide · Resting: photo count</figcaption></figure><figure><div class="dm hi" style="--w:360"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">फ़ोटो डंप स्टोरी</span><span class="st ">सेव हो रहा है…</span></span><span class="pill">प्रीव्यू</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>360 wide · Saving… (only after 600 ms)</figcaption></figure><figure><div class="dm hi" style="--w:360"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">फ़ोटो डंप स्टोरी</span><span class="st fade">सेव हो गया ✓</span></span><span class="pill">प्रीव्यू</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>360 wide · Saved ✓ (fades after 1.5 s)</figcaption></figure><figure><div class="dm hi" style="--w:360"><div class="hd"><span class="ib" aria-hidden="true">←</span><span class="mid"><span class="nm">फ़ोटो डंप स्टोरी</span><span class="st amber">सेव नहीं हुआ</span></span><span class="pill">प्रीव्यू</span><span class="ib o" aria-hidden="true">↻</span></div></div><figcaption>360 wide · Not saved (amber; tap opens Free up space)</figcaption></figure></div>
+    <p class="foot" style="margin-top:10px">At 360 the title has about 136 px: “Photo dump story” fits at 15 px, longer names get an ellipsis, and the Hindi title and status use 24 and 20 px line heights so the matras are not clipped. Under 340 px wide drop the word “Preview” to a 44 px icon.</p>
+
+    <h3 style="font-size:17px;margin:28px 0 6px">Preview, full screen</h3>
+    <p class="sub">The post plays at the largest size that fits. The Story · Status · Reels switch is under it (tap the on one to turn the frame off, as in the sheet today). ↻ replays. Close (✕, or Android back) returns to the editor at the same sheet height. “Save to phone” is the only lime button on this screen.</p>
+    <div class="hdgrid"><figure><div class="dm pv" style="--w:390;--h:844"><div class="hd"><span class="ib" aria-label="Close">✕</span><span class="mid"><span class="nm">Preview</span></span><span class="ib o" aria-hidden="true">↻</span></div>
+<div class="cardwrap"><div class="cardbox"><img src="img/a/card.webp" alt="The post playing in the Reels frame"><span class="band" style="top:0;height:11%">Profile &amp; progress bar</span><span class="band" style="bottom:0;height:20%">Reply bar &amp; buttons</span></div></div>
+<div class="fm"><span>Story</span><span>Status</span><span class="on">Reels</span></div>
+<div class="cta"><span class="pill lime">Save to phone</span><span class="pill">Share</span></div></div><figcaption>390×844 · English · Reels frame on</figcaption></figure><figure><div class="dm pv hi" style="--w:360;--h:640"><div class="hd"><span class="ib" aria-label="Close">✕</span><span class="mid"><span class="nm">प्रीव्यू</span></span><span class="ib o" aria-hidden="true">↻</span></div>
+<div class="cardwrap"><div class="cardbox"><img src="img/a/card.webp" alt="The post playing in the Reels frame"><span class="band" style="top:0;height:11%">प्रोफ़ाइल और प्रोग्रेस बार</span><span class="band" style="bottom:0;height:20%">रिप्लाई बार और बटन</span></div></div>
+<div class="fm"><span>स्टोरी</span><span>स्टेटस</span><span class="on">रील्स</span></div>
+<div class="cta"><span class="pill lime">फ़ोन में सेव करें</span><span class="pill">शेयर करें</span></div></div><figcaption>360×640 · Hindi · the card shrinks first, buttons keep 52 px</figcaption></figure></div>
+
+    <h3 style="font-size:17px;margin:32px 0 6px">2. Spacing sheet</h3>
+    <p class="sub">One scale, four pixels at the bottom: <b>4 · 8 · 12 · 16 · 20 · 24 · 32</b>. Every padding, gap and margin in the editor is one of these. Heights of rows are multiples of 4, and text line heights too.</p>
+    <div class="tw"><table class="tk">
+      <thead><tr><th>Token</th><th>Used for</th></tr></thead>
+      <tbody>
+        <tr><td>4</td><td>icon to label inside a button; progress dots; the gap in a stacked title and status line</td></tr>
+        <tr><td>8</td><td>gap between buttons in a row (header, Preview buttons, grid tiles, chips); space above and below a strip inside the sheet; the sheet pill's distance from the top edge</td></tr>
+        <tr><td>12</td><td>gap between thumbnails and filter chips in a strip; space between the card and the row under it</td></tr>
+        <tr><td>16</td><td><b>The gutter</b>: screen edge, sheet side padding, grid side padding, row side padding, Preview screen sides; button side padding</td></tr>
+        <tr><td>20</td><td>space between two sections in a full sheet (Layout, then Filter); the sheet's top corner radius</td></tr>
+        <tr><td>24</td><td>space above the Preview buttons; bottom padding of a scrolling sheet (plus the home-bar inset)</td></tr>
+        <tr><td>32</td><td>the biggest gap: between the card and the sheet on desktop; empty-state padding</td></tr>
+      </tbody>
+    </table></div>
+    <h4 style="margin-top:18px">Row heights and type</h4>
+    <div class="tw"><table class="tk">
+      <thead><tr><th>Piece</th><th>Today</th><th>New</th><th>Type, size / line</th></tr></thead>
+      <tbody>
+        <tr><td>Header (plus top inset)</td><td>52</td><td>56</td><td>title 15/20, status 12/16 (Hindi 15/24, 12/20)</td></tr>
+        <tr><td>Sheet header</td><td>48, pill at 2, padding 12/6/0/16</td><td>48, pill at 8, padding 8/8/0/16</td><td>title 15/20 bold</td></tr>
+        <tr><td>Row under the card</td><td>46, side 8, gap 6</td><td>48, side 16, gap 8</td><td>13/16 labels, 44 px buttons</td></tr>
+        <tr><td>Tool bar (plus bottom inset)</td><td>60</td><td>64</td><td>labels 11/16, icons 28</td></tr>
+        <tr><td>Photo strip</td><td>thumb 68, gap 10, side 12, top 2, bottom 6</td><td>thumb 72, gap 12, side 16, top 8, bottom 8</td><td>number badge 12/16</td></tr>
+        <tr><td>Grid</td><td>side 16, gap 8, top 2, bottom 8</td><td>side 16, gap 8, top 8, bottom 16</td><td></td></tr>
+        <tr><td>Chips and segmented buttons</td><td>36 to 44</td><td>44</td><td>14/20, side padding 16</td></tr>
+        <tr><td>Text field in the sheet</td><td>46</td><td>48</td><td>16/24 (16 stops the iOS zoom)</td></tr>
+        <tr><td>Preview screen buttons</td><td>n/a</td><td>52, gap 8, top 16</td><td>16/24 bold</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot" style="margin-top:10px"><b>Two numbers in the floor maths change:</b> the row under the card (46 → 48, also the constant used while dragging) and the header and tool bar (<code>--a-top</code> 52 → 56, <code>--a-bar</code> 60 → 64). Together that costs the card 10 px at half; the floor rule itself stays (35 % of the screen, 37.7 % under 390 px).</p>
+
+    <h4 style="margin-top:22px">Before and after</h4>
+    <p class="cap2" style="margin-bottom:8px">Pink dashed lines are the 16 px gutters. Header first, then the sheet header with the photo strip.</p>
+    <div class="ba">
+      <div><h4>Header, before</h4><div class="dm" style="--w:390"><div class="hd old"><span class="ib">←</span><span class="mid"><span class="nm">Photo dump story</span><span class="pips" style="margin-top:4px;margin-right:0"><i class="on"></i><i class="on"></i><i></i></span></span><span class="ib o" style="font-size:20px;width:44px;height:44px">?</span><span class="pill lime" style="height:44px;padding:0 20px">Save</span></div></div><p class="cap2" style="margin-top:6px">52 tall, 12 px right, 4 px gaps: Save sits tight against ?, and the pips fight the title.</p></div>
+      <div><h4>Header, after</h4><div class="dm" style="--w:390"><div class="hd"><span class="ib">←</span><span class="mid"><span class="nm">Photo dump story</span><span class="pips" style="margin-top:4px;margin-right:0"></span><span class="st">4 of 4 photos</span></span><span class="pill">Preview</span><span class="ib o">↻</span></div></div><p class="cap2" style="margin-top:6px">56 tall, 16 px right, 8 px gaps, one status line.</p></div>
+      <div><h4>Sheet and photo strip, before</h4><div class="dm sh" style="--w:390;background:#161618;border-radius:20px 20px 0 0"><div class="head" style="height:48px;padding:12px 6px 0 16px"><span class="pillbar" style="top:6px"></span><span class="ttl">Photos · 4/4</span><span class="ib" style="width:44px;height:44px">⌃</span></div><div class="strip2" style="gap:10px;padding:2px 12px 6px"><span class="th add" style="width:68px;height:68px">+ Add</span><span class="th" style="width:68px;height:68px"></span><span class="th" style="width:68px;height:68px"></span><span class="th" style="width:68px;height:68px"></span><span class="th" style="width:68px;height:68px"></span></div><div class="guide" style="left:12px"></div><div class="guide" style="right:12px;border-left:0;border-right:1px dashed rgba(255,90,140,.9)"></div><span class="mk" style="left:14px;top:126px">gutter 12 · gap 10 · thumb 68 · strip pad 2/6</span><div style="height:24px"></div></div><p class="cap2" style="margin-top:6px">Strip starts at 12 px, thumbs 68 with 10 px gaps, 2 px above the thumbs: they touch the sheet header.</p></div>
+      <div><h4>Sheet and photo strip, after</h4><div class="dm sh" style="--w:390;background:#161618;border-radius:20px 20px 0 0"><div class="head" style="height:48px;padding:8px 6px 0 16px"><span class="pillbar" style="top:8px"></span><span class="ttl">Photos · 4/4</span><span class="ib" style="width:44px;height:44px">⌃</span></div><div class="strip2" style="gap:12px;padding:8px 16px 8px"><span class="th add" style="width:72px;height:72px">+ Add</span><span class="th" style="width:72px;height:72px"></span><span class="th" style="width:72px;height:72px"></span><span class="th" style="width:72px;height:72px"></span><span class="th" style="width:72px;height:72px"></span></div><div class="guide" style="left:16px"></div><div class="guide" style="right:16px;border-left:0;border-right:1px dashed rgba(255,90,140,.9)"></div><span class="mk" style="left:18px;top:138px">gutter 16 · gap 12 · thumb 72 · strip pad 8/8</span><div style="height:24px"></div></div><p class="cap2" style="margin-top:6px">Strip starts at the 16 px gutter, thumbs 72 with 12 px gaps, 8 px above and below.</p></div>
+    </div>
+    <p class="foot" style="margin-top:12px">The photo strip at 360 still shows 4 thumbs (16 + 4×72 + 3×12 = 340). The “Add” tile is the first of them, so the fifth photo scrolls in from the right edge, never cut at the gutter: the strip has a 16 px fade.</p>
+  </section>
 
   <div id="dirs-a" style="display:contents"></div>
 
