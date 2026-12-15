@@ -6,7 +6,7 @@ App main: a0c7c52 (polish-1 LIVE: date-aware copy, variable slides polish, arch 
 - Builder editor-v2: session_01DKV8rhDdFA1trAbveCmHAM on feat/editor-v2 (spec features/editor-v2.md; port A from design/editor-v2 c680f52 + owner O1–O3: no Save button, Preview+↻ header, autosave signal, spacing).
 - Drafts R1 PAUSED by owner 2026-12-15 (editor first). Builder stopped before any code (archived; no WIP). Resume = new builder from main + spec.
 - Editor keeps the contract props optional (saveStatus 'idle' until drafts resumes); back keeps today's discard prompt.
-- Designer 2: session_01DKV8rizeBuWmfHBHTigUwr doing header (Preview/↻/saved signal) + spacing sheet → sends to editor-v2 builder, then archive.
+- Designer 2 done + archived: "Build notes" (header, autosave states, Preview screen, spacing sheet) at top of the editor-v2 artifact, design/editor-v2 b706691; builder has the summary.
 - Designer 3 (drafts mockups) archived; mockups https://claude.ai/artifact/VUHps8XERva1rSAMvWwocx (design/drafts 1a2fec4).
 - Owner still to pick: nudge copy (draft + new designs) and OK on bundle tagging → needed for R2 (notifications, NATIVE_API 2) after R1.
 - Owner assumption to confirm: header "Save" was Export; it moves inside full-screen Preview.
