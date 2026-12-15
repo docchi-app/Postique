@@ -17,6 +17,8 @@ App main: 75d66c8 (stable debug signing key in CI)
 
 - 2026-12-15: owner installed 75d66c8: save + share work. Fixed inline: gallery order (4424d44, slide 1 newest DATE_TAKEN); swipe video without mock post frame (4cf02ef, D-026). Owner asked for OTA web updates → Plan DA done (archived), spec features/ota-updates.md (D-027).
 
+- Templates v2 program (features/templates-v2.md): owner said yes to ~20 templates, Personal/Creator, Indian Gen Z + Hinglish, mockup approval per wave. Plan DA session_01DKV8ri3ekQkypRaGRGwhCP running; audit + trend brief start after it.
+
 ## Live children
 - session_01DKV8rif4y89TaFpcGeZsDq builder OTA updates (feat/ota): building. Check-in every 15 min.
 - native-save MERGED af60607 (builder + DAs archived); owner phone checks pending.
