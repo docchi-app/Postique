@@ -60,7 +60,7 @@ for (const [w, h] of [[390, 844], [360, 640], [412, 915]]) {
       await page.locator('.grid .card').nth(idx).click();
       await page.waitForSelector('.editor.v2 .a-sheet');
       await page.waitForTimeout(1500);
-      await page.setInputFiles('input[type=file][multiple]', [...files, { name: 'tiny.jpg', mimeType: 'image/jpeg', buffer: TINY }]);
+      await page.setInputFiles('input[type=file][multiple]', [...files.map((f) => ({ name: f.split('/').pop(), mimeType: 'image/jpeg', buffer: fs.readFileSync(f) })), { name: 'tiny.jpg', mimeType: 'image/jpeg', buffer: TINY }]);
       await page.waitForTimeout(2500);
       const found = new Set();
       const note = async (tag) => {
