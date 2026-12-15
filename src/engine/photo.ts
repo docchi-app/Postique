@@ -28,6 +28,15 @@ export function exportSide(base: number, slots: number) {
   return Math.round(Math.min(base, Math.max(2048, base * Math.sqrt(2 / Math.max(1, slots)))));
 }
 
+/**
+ * The same for a post that can hold many photos (a variable-slide carousel at ten slides has up to 23): every print on a slide is
+ * small (at most about 1700 px across in a 2160-wide file, 850 in the 1080-wide swipe video), so past ten photos each is decoded no
+ * bigger than that, which keeps the whole set in memory on a 2 GB phone.
+ */
+export function exportSideMany(base: number, slots: number) {
+  return slots > 10 ? Math.min(exportSide(base, slots), base === IMAGE_SIDE ? 1792 : 1280) : exportSide(base, slots);
+}
+
 /** Decodes a file at full size, upright (uses the phone's EXIF rotation). */
 async function decode(file: File): Promise<{ el: CanvasImageSource; w: number; h: number }> {
   try {

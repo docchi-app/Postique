@@ -507,7 +507,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     const sp = d.tpl.seq!;
     const hi = lang === 'hi';
     const where = placed[slideOfKey(d.tpl, d.seq!, w.key)]?.kind === 'tail' ? s.seqEnd : s.seqCover;
-    const noun = sp.counted?.[w.key]?.en.includes('{photos}') ? s.photosWord : sp.unit[hi ? 'hi' : 'en'][1].toLowerCase();
+    const noun = /\{photos[}|]/.test(sp.counted?.[w.key]?.en ?? '') ? s.photosWord : sp.unit[hi ? 'hi' : 'en'][1].toLowerCase();
     return s.countWarn(where, w.said, w.have, noun);
   };
   // The Text tab opens at the words of the slide the person is on.
@@ -660,7 +660,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           )}
           {carousel && (
             <>
-              <div className="chips-pager" role="group" aria-label={s.slideOf(slide + 1, pages)}>
+              <div className={'chips-pager' + (pages > 6 ? ' many' : '')} role="group" aria-label={s.slideOf(slide + 1, pages)}>
                 {Array.from({ length: pages }, (_, i) => (
                   <button
                     key={i}

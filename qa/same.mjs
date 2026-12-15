@@ -43,6 +43,12 @@ for (const url of urls) {
         for (const t of times) {
           const d = await page.evaluate((a) => window.qa.shot(a), { id: tpl.id, layout, t, scale: 1 });
           h.set(`${tpl.id}${layout ? '/' + layout : ''}@${t}`, crypto.createHash('sha256').update(d).digest('hex').slice(0, 12));
+          // A carousel is also drawn one slide at a time (the preview and every saved slide): each slide alone must match too.
+          if (!tpl.story && t === 3.2 && !layout)
+            for (let i = 0; i < (tpl.pages ?? 3); i++) {
+              const s1 = await page.evaluate((a) => window.qa.shot(a), { id: tpl.id, t, scale: 1, slide: i });
+              h.set(`${tpl.id}@${t}#slide${i + 1}`, crypto.createHash('sha256').update(s1).digest('hex').slice(0, 12));
+            }
         }
     return h;
   };

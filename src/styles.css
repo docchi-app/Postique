@@ -1774,6 +1774,10 @@ html[lang='hi'] .title-count {
   border-color: var(--accent);
   color: #0b0b0c;
 }
+.chips-pager.many {
+  max-width: 316px;
+  margin: 0 auto;
+}
 .pchip:disabled {
   opacity: 0.38;
   pointer-events: none;
@@ -1800,9 +1804,11 @@ html[lang='hi'] .title-count {
 }
 .snack {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
   bottom: calc(20px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
   z-index: 950;
   display: flex;
   align-items: center;

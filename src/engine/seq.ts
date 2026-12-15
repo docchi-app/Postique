@@ -97,8 +97,12 @@ export function printCount(tpl: Template, seq: SeqSlide[]) {
 export type Counts = { n: number; photos: number };
 export const countsOf = (tpl: Template, seq: SeqSlide[]): Counts => ({ n: seq.length, photos: printCount(tpl, seq) });
 
-/** Fills `{n}` and `{photos}` in a word template. */
-export const fillCounts = (s: string, c: Counts) => s.replace(/\{n\}/g, String(c.n)).replace(/\{photos\}/g, String(c.photos));
+/** Fills `{n}` and `{photos}` in a word template; `{n|mistake|mistakes}` picks the singular for 1 and the plural otherwise. */
+export const fillCounts = (s: string, c: Counts) =>
+  s
+    .replace(/\{(n|photos)\|([^|}]*)\|([^}]*)\}/g, (_, k: 'n' | 'photos', one: string, many: string) => (c[k] === 1 ? one : many))
+    .replace(/\{n\}/g, String(c.n))
+    .replace(/\{photos\}/g, String(c.photos));
 
 /** The sample photo for each slot: the cover and end's own, then the pool in turn for the bodies. */
 export function samplesOf(tpl: Template, seq: SeqSlide[]): SampleId[] {
@@ -199,7 +203,7 @@ export function countWarnings(tpl: Template, seq: SeqSlide[], text: Record<strin
     const v = text[key] ?? '';
     if ((['en', 'hinglish', 'hindi'] as const).some((set) => v === fillCounts(sets[set], c))) continue;
     // Which number does the template's sentence count? `{n}` (slides) or `{photos}`.
-    const have = sets.en.includes('{photos}') ? c.photos : c.n;
+    const have = /\{photos[}|]/.test(sets.en) ? c.photos : c.n;
     const m = /(?:^|[^\d])(\d{1,2})(?!\d)/.exec(v);
     if (m && +m[1] !== have) out.push({ key, said: +m[1], have });
   }

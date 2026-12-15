@@ -56,10 +56,10 @@ const values = () => page.locator('.fields .field input, .fields .field textarea
 // ── Home, English
 await home('en');
 let list = await names();
-check('Home: first three are Photo dump, Year wrapped, Tips carousel', list.slice(0, 3).join('|') === 'Photo dump: 4 slides|Year wrapped: 5 slides|Tips carousel: 5 slides', list.slice(0, 4).join(' | '));
+check('Home: first three are Photo dump, Year wrapped, Tips carousel', list.slice(0, 3).join('|') === 'Photo dump|Year wrapped: 5 slides|Tips carousel', list.slice(0, 4).join(' | '));
 check('Home: the 2-slide photo dump is still listed', list.some((n) => /2-slide photo dump/i.test(n)), list.filter((n) => /dump/i.test(n)).join(' | '));
 check('Home: the product carousel is still listed', list.some((n) => /product carousel/i.test(n)), list.filter((n) => /carousel/i.test(n)).join(' | '));
-for (const [chip, want] of [['Recap', 'Year wrapped: 5 slides'], ['Friends', 'Photo dump: 4 slides'], ['Travel', 'Photo dump: 4 slides'], ['For shops', 'Tips carousel: 5 slides']]) {
+for (const [chip, want] of [['Recap', 'Year wrapped: 5 slides'], ['Friends', 'Photo dump'], ['Travel', 'Photo dump'], ['For shops', 'Tips carousel']]) {
   await page.locator('.chips .chip', { hasText: new RegExp('^' + chip + '$', 'i') }).click();
   await pause(600);
   const l = await names();
@@ -68,12 +68,12 @@ for (const [chip, want] of [['Recap', 'Year wrapped: 5 slides'], ['Friends', 'Ph
 
 // ── Tips: handle, groups, tip boxes
 await home('en');
-await open('Tips carousel: 5 slides');
+await open('Tips carousel');
 let v = await values();
 check('Tips: 11 fields', v.length === 11, String(v.length));
 const handle = page.locator('.fields .field input').first();
 check('Tips: the handle box is empty and shows "@yourname" as a hint', (await handle.inputValue()) === '' && (await handle.getAttribute('placeholder')) === '@yourname');
-check('Tips: fields sit under 5 headings (Cover, Tip 1, Tip 2, Tip 3, Last slide)', (await page.locator('.fgroup').allInnerTexts()).join('|').toLowerCase() === 'cover|tip 1|tip 2|tip 3|last slide', (await page.locator('.fgroup').allInnerTexts()).join('|'));
+check('Tips: fields sit under 5 headings (Cover, Slide 2 · Tip, Slide 3 · Tip, Slide 4 · Tip, Last slide)', (await page.locator('.fgroup').allInnerTexts()).join('|').toLowerCase() === 'cover|slide 2 · tip|slide 3 · tip|slide 4 · tip|last slide', (await page.locator('.fgroup').allInnerTexts()).join('|'));
 check('Tips: the three tip details are two-line boxes', (await page.locator('.fields .field textarea').count()) === 3);
 await handle.fill('myshop');
 check('Tips: typing a handle keeps it as typed', (await handle.inputValue()) === 'myshop');
@@ -111,7 +111,7 @@ check('Reset text: back to English with its button on, and My words is gone', (a
 
 // ── Dump and wrapped: a switch and headings too
 for (const [name, heads, first] of [
-  ['Photo dump: 4 slides', 'cover|slides 2 and 3|last slide', 'december, mostly'],
+  ['Photo dump', 'cover|slide 2 · page|slide 3 · page|last slide', 'december, mostly'],
   ['Year wrapped: 5 slides', 'cover|most played|tracklist|the vibe|last slide', 'my year, wrapped'],
 ]) {
   await page.getByRole('button', { name: /^(←|back)/i }).first().click().catch(() => {});
@@ -128,9 +128,9 @@ for (const [name, heads, first] of [
 // ── Hindi
 await home('hi');
 list = await names();
-check('Hindi Home: the three names', list.slice(0, 3).join('|') === 'फ़ोटो डंप: 4 स्लाइड|साल का रैप: 5 स्लाइड|टिप्स कैरोसेल: 5 स्लाइड', list.slice(0, 3).join(' | '));
-await open('टिप्स कैरोसेल: 5 स्लाइड');
-check('Hindi Tips: headings', (await page.locator('.fgroup').allInnerTexts()).join('|') === 'कवर|टिप 1|टिप 2|टिप 3|आख़िरी स्लाइड', (await page.locator('.fgroup').allInnerTexts()).join('|'));
+check('Hindi Home: the three names', list.slice(0, 3).join('|') === 'फ़ोटो डंप|साल का रैप: 5 स्लाइड|टिप्स कैरोसेल', list.slice(0, 3).join(' | '));
+await open('टिप्स कैरोसेल');
+check('Hindi Tips: headings', (await page.locator('.fgroup').allInnerTexts()).join('|') === 'कवर|स्लाइड 2 · टिप|स्लाइड 3 · टिप|स्लाइड 4 · टिप|आख़िरी स्लाइड', (await page.locator('.fgroup').allInnerTexts()).join('|'));
 check('Hindi Tips: the switch is in Hindi', (await page.locator('.copyset .seg-label').innerText()) === 'उदाहरण के शब्द' && (await page.locator('.copyset .seg button').allInnerTexts()).join('|') === 'अंग्रेज़ी|हिंग्लिश');
 await page.locator('.fields .field input').nth(1).fill('मेरी बात');
 await pause(200);

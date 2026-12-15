@@ -151,6 +151,12 @@ const qa = {
     const kb = (i: number) => (tiers[i] === 'full' ? SAMPLES[ids[i]].kb : SAMPLES[ids[i]].tkb);
     return { ids, tiers, fullKB: Math.round(ids.reduce((n, _, i) => n + (tiers[i] === 'full' ? kb(i) : 0), 0)), totalKB: Math.round(ids.reduce((n, _, i) => n + kb(i), 0)) };
   },
+  /** Variable-slide carousels: the fewest, default and most body slides, and the slide counts they make. */
+  seqInfo(id: string) {
+    const sp = tplOf(id).seq;
+    if (!sp) throw new Error(id + ' has no seq');
+    return { min: sp.min, def: sp.def, max: sp.max, head: sp.head.length, tail: sp.tail.length };
+  },
   /** Wave 0 drafts: ids and their Hinglish / Hindi example copy. */
   drafts() {
     return DRAFTS.map((t) => ({ id: t.id, pages: t.pages, slots: t.slots, name: t.name, copy: DRAFT_COPY[t.id] }));

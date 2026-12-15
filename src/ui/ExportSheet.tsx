@@ -3,7 +3,7 @@ import { cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVid
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
 import { toast } from '../platform/toast';
-import { applyFilter, exportSide, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
+import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
 import { neutralImg, nearestFilled } from '../engine/neutral';
 import { placeholderImg } from '../engine/placeholder';
 import { inputPages, isLightInput } from '../engine/render';
@@ -146,6 +146,9 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     if (r !== 'cancelled') onSaved();
   }
 
+  // A variable-slide post can hold many photos: they are decoded a little smaller (see exportSideMany).
+  const sideOf = d.seq ? exportSideMany : exportSide;
+
   async function make() {
     haptic();
     setState('making');
@@ -167,7 +170,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         // Slides first (4096 px photos), then the video (2560 px photos), so only one set is in memory.
         const slidesShare = makeVideo ? 0.3 : 1;
         if (makeSlides) {
-          const photos = await prepare(exportSide(IMAGE_SIDE, used), (p) => setTarget(slidesShare * 0.3 * p));
+          const photos = await prepare(sideOf(IMAGE_SIDE, used), (p) => setTarget(slidesShare * 0.3 * p));
           await new Promise((r) => setTimeout(r, 60));
           res = await exportImages({ ...base, photos }, (p) => setTarget(slidesShare * (0.3 + 0.7 * p)));
           release(photos);
@@ -175,13 +178,13 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         }
         if (makeVideo) {
           const from = makeSlides ? slidesShare : 0;
-          const photos = await prepare(exportSide(VIDEO_SIDE, used), (p) => setTarget(from + (1 - from) * 0.08 * p));
+          const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setTarget(from + (1 - from) * 0.08 * p));
           res = [...res, await exportSwipeVideo({ ...base, photos }, (p) => setTarget(from + (1 - from) * (0.08 + 0.92 * p)))];
           release(photos);
           took('video', 'swipe video');
         }
       } else {
-        const side = exportSide(kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE, used);
+        const side = sideOf(kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE, used);
         const photos = await prepare(side, (p) => kind === 'image' && setTarget(0.3 * p));
         const input = { ...base, photos };
         if (kind === 'video') {

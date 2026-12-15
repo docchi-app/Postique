@@ -321,7 +321,7 @@ export const tipsTpl = defineSeq({
     unit: { en: ['Tip', 'Tips'], hi: ['टिप', 'टिप्स'] },
     badge: { en: '3–10 slides', hi: '3–10 स्लाइड' },
     counted: {
-      title: { en: '{n} carousel mistakes to stop making', hinglish: 'yeh {n} carousel galtiyan mat karna', hindi: 'कैरोसेल की {n} गलतियाँ जो मत करना' },
+      title: { en: '{n} carousel {n|mistake|mistakes} to stop making', hinglish: 'yeh {n} carousel {n|galti|galtiyan} mat karna', hindi: 'कैरोसेल की {n} {n|गलती|गलतियाँ} जो मत करना' },
     },
     bank,
     copy,
