@@ -55,6 +55,7 @@ button { font: inherit; color: inherit; }
 .tag { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); font-weight: 800; font-size: 14px; flex: none; }
 .cap { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
 .cap small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.badge.old { background: var(--raised); color: var(--muted); }
 .badge { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-accent); background: var(--accent-fill); border-radius: 999px; padding: 3px 10px; }
 
 /* one direction */
@@ -123,23 +124,39 @@ td.best { font-weight: 700; color: var(--accent); }
 <main>
   <header>
     <h1>Editor v2: the preview stays put</h1>
-    <p class="lead">Today the preview scrolls off the top while you change things, and the animation ends before you look back. Below are three working redesigns. Each one is the real editor running in a phone frame: tap tools, add photos, type, swipe slides, save.</p>
+    <p class="lead">Today the preview scrolls off the top while you change things, and the animation ends before you look back. The Design review chose direction C. It is first below, revised after that review; A and B stay as earlier options. Each one is the real editor running in a phone frame: tap tools, add photos, type, swipe slides, save.</p>
     <div class="facts">
       <div class="fact"><b>−332 px</b><span>where today's preview top ends up after scrolling to the Text controls</span></div>
       <div class="fact"><b>0 px</b><span>page scroll in v2. Only panels scroll, inside the dock</span></div>
-      <div class="fact"><b>218 × 388</b><span>preview size with the keyboard up (390×544 left over)</span></div>
+      <div class="fact"><b>1.25–2.4×</b><span>zoom onto the words you are typing, with the keyboard up (C)</span></div>
       <div class="fact"><b>3 pips</b><span>Photos, Words, Look fill as you go. Save is always in view</span></div>
     </div>
     <p class="how"><b>How to try one:</b> press “Try it” on a phone. “Add” hands out sample photos. Tap the title on the card to edit it: a keyboard slides up and the card stays in view. Tap a photo to pick it. ◁ is Android's back button: it closes the open panel first.</p>
     <nav class="jump" aria-label="Directions">
-      <a href="#dir-a"><span class="tag">A</span>Sheet with detents</a>
-      <a href="#dir-b"><span class="tag">B</span>Filmstrip dock</a>
       <a href="#dir-c"><span class="tag">C</span>Guided dock</a>
-      <a href="#rec">Recommendation</a>
+      <a href="#perf">Speed</a>
+      <a href="#dir-a"><span class="tag">A</span>Earlier: sheet</a>
+      <a href="#dir-b"><span class="tag">B</span>Earlier: filmstrip</a>
+      <a href="#next">Next ideas</a>
     </nav>
   </header>
 
   <div id="dirs" style="display:contents"></div>
+
+  <section id="perf" aria-labelledby="pf">
+    <h2 id="pf">Speed on a slow phone: today against C</h2>
+    <p class="lead" style="margin:0 0 14px">Frame gaps of the playing card in headless Chromium at 360×640, 2× pixels, with the CPU slowed 4× and 6× (browser vsync steps: 16.7 ms). “Editing” is three filter taps, switching to Words and typing 11 letters. Lower is better; the target was p95 under 50 ms at 4×.</p>
+    <div class="tw"><table>
+      <thead><tr><th>Slowdown, phase</th><th>Today p50 / p95</th><th>C p50 / p95</th></tr></thead>
+      <tbody>
+        <tr><td>4×, card playing</td><td>16.7 / 33.4 ms</td><td>16.7 / 33.4 ms</td></tr>
+        <tr><td>4×, editing</td><td>33.3 / 50 to 66.6 ms</td><td class="best">16.7 to 33.3 / 50 ms</td></tr>
+        <tr><td>6×, card playing</td><td>50 / 66.7 ms</td><td class="best">33.4 / 66.7 ms</td></tr>
+        <tr><td>6×, editing</td><td>50 / 116.7 ms</td><td class="best">50 / 100 ms</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot" style="margin-top:12px"><b>Result: not met.</b> C is slightly smoother than today, but its 4× editing p95 is about 50 ms, not under it. It stays as an acceptance criterion for the real build. What C already does: backing store capped at 1.5× the display size, photo copies for the preview cut from 2048 to 1280 px, one replay 400 ms after the last tap, filter thumbnails made while the phone is idle. Still to do in the build: spread the filter work over several frames, and render the Look panel in pieces. These numbers come from a software-rendered test browser, so read them as a comparison, not as phone speeds.</p>
+  </section>
 
   <section aria-labelledby="cmp">
     <h2 id="cmp">Compare the same screen</h2>
@@ -150,29 +167,42 @@ td.best { font-weight: 700; color: var(--accent); }
 
   <section aria-labelledby="m">
     <h2 id="m">Preview size in CSS pixels (story 9:16)</h2>
+    <p class="foot" style="margin:0 0 10px">C now spends 34 px on a hint line above the dock and 44 px on the big button row, which is why its Photos size is a little under B's. With the keyboard up C hides the header, so the card zooms instead of shrinking.</p>
     <div class="tw"><table>
       <thead><tr><th>Phone, state</th><th>Today</th><th>A</th><th>B</th><th>C</th></tr></thead>
       <tbody>
-        <tr><td>390×844, Photos open</td><td>275×490</td><td>338×600</td><td>353×627</td><td class="best">353×627</td></tr>
-        <tr><td>390×844, Look open</td><td>275×490, scrolls away</td><td>221×392</td><td>293×520</td><td class="best">314×558</td></tr>
+        <tr><td>390×844, Photos open</td><td>275×490</td><td>338×600</td><td>353×627</td><td class="best">334×593</td></tr>
+        <tr><td>390×844, Look open</td><td>275×490, scrolls away</td><td>221×392</td><td>293×520</td><td class="best">309×549</td></tr>
         <tr><td>390×844, panel closed</td><td>n/a</td><td>366×651</td><td>366×651</td><td>366×651</td></tr>
-        <tr><td>390×544, keyboard up</td><td>not measured</td><td>215×383</td><td>218×388</td><td class="best">218×388</td></tr>
-        <tr><td>360×640, Look open</td><td>209×371, scrolls away</td><td>150×266</td><td>178×316</td><td class="best">199×354</td></tr>
+        <tr><td>390×544, keyboard up</td><td>not measured</td><td>215×383</td><td>218×388</td><td class="best">zooms to the box</td></tr>
+        <tr><td>360×640, Look open</td><td>209×371, scrolls away</td><td>150×266</td><td>178×316</td><td class="best">194×345</td></tr>
       </tbody>
     </table></div>
   </section>
 
   <section id="rec" aria-labelledby="r">
-    <h2 id="r">Recommendation</h2>
+    <h2 id="r">Decided</h2>
     <div class="rec">
-      <p><b>Build C on B's dock.</b> It gives the biggest preview and is the only one that tells people what to do next, which is the part that gets them to Save. Borrow A's full detent later for Photos (crop, swap, spare photos).</p>
-      <h3>Open questions, each with a default</h3>
+      <p><b>Build C.</b> It has the biggest preview and the only explicit “what next”. The earlier options A and B stay above for reference. Borrow A's full-height sheet later for Photos if “See all” proves too small.</p>
+      <h3>Defaults accepted by the lead</h3>
       <ol>
-        <li>Button wording: “Save” instead of today's “Export”? <b>Default: Save.</b></li>
-        <li>The words animation replays from 0.8 s, a guess. Per-template start times later? <b>Default: ship the guess first.</b></li>
-        <li>Look as one tool (layout, filter, colour, type) as in C, or Colour and Type separate as in A and B? <b>Default: C's grouping.</b></li>
+        <li>The big button and the header say “Save”, not “Export”.</li>
+        <li>The words animation replays from 0.8 s (a guess; per-template start times come later).</li>
+        <li>Look is one tool (layout, filter, colour, type), as in C.</li>
       </ol>
-      <p class="foot">The mockups run the real editor code from branch <code>design/editor-v2</code> with three stand-ins: sample photos instead of your library, a drawn keyboard, and a “Saved!” screen instead of the Save sheet. Not built yet: the spare-photo list and undo inside the strips. Not tested on a real phone keyboard.</p>
+      <p class="foot">The mockups run the real editor code from branch <code>design/editor-v2</code> with three stand-ins: sample photos instead of your library, a drawn keyboard that types, and a “Saved!” screen instead of the Save sheet. Not built: a pause button (only ↻ replay), the dashed pulse on photos (words only), spare-photo undo beyond one step. Not tested on a real phone keyboard.</p>
+    </div>
+  </section>
+
+  <section id="next" aria-labelledby="nx">
+    <h2 id="nx">Next ideas, not built</h2>
+    <div class="rec" style="border-color:var(--line)">
+      <ul class="goals">
+        <li><i>·</i><span>Swipe on the card to change the filter.</span></li>
+        <li><i>·</i><span>Hold the card to compare with the original photo.</span></li>
+        <li><i>·</i><span>Undo and redo for everything, not just slides.</span></li>
+        <li><i>·</i><span>“Saved as draft” when you press back.</span></li>
+      </ul>
     </div>
   </section>
 </main>
@@ -180,16 +210,17 @@ td.best { font-weight: 700; color: var(--accent); }
 <script>
 (function () {
   var DIRS = [
-    { k: 'a', n: 'Sheet with detents', idea: 'A tool bar plus a bottom sheet of today\'s controls. Drag the grabber to half or full height; tap the active tool to close it, and the preview takes the room back.',
+    { k: 'c', n: 'Guided dock', rec: true, idea: 'A pinned card, a compact dock and three steps: Photos, Words, Look. One lime button at a time: "Next: Words ›" pulses once when a step is done and ends as "Save". The header Save is a quiet outline until all three steps are done, then it turns lime.',
+      goals: ['Pinned and biggest: 309×549 with Look open. Keyboard up at 360×640: the header and step bar hide and the card zooms to the box you are typing in, the rest dimmed.', 'The box being edited is outlined on the card in every state. Tap a word or photo to jump to its tool. One replay, 400 ms after your last tap; a ↻ button replays on demand.', 'The big button is in thumb reach. Nothing floats over the card: hints sit in a line above the dock.', 'Steps tick when you open one and look for 1.5 s, or tap any option in it (the current one too). Photos tick on adding photos or "Keep samples". No reward for fiddling.', 'Carousel: slide chips sit right under the strip, + and − pinned at the right (− is always there and says why when it cannot remove). Spare photos sit at the head of the photo strip.'],
+      cost: 'Cost: Colour and Type are one tap deeper (under Look). Speed at 4× is about the same as today, not yet under 50 ms (see Speed).', sizes: [['Look open', '309×549'], ['Closed', '366×651'], ['360×640 Look', '194×345']] },
+    { k: 'a', n: 'Sheet with detents', earlier: true, idea: 'A tool bar plus a bottom sheet of today\'s controls. Drag the grabber to half or full height; tap the active tool to close it, and the preview takes the room back.',
       goals: ['Pinned and scaled to the sheet: 221×392 with Look open, 366×651 closed.', 'Every edit replays; tapping a word or photo on the card opens its tool.', 'Bar at the thumb, Save at the top. Back closes the sheet first.', 'Three pips and one nudge pill; no guided path.', 'Largest targets and every word listed. The keyboard shows one box at a time.'],
       cost: 'Cost: the smallest preview (150×266 at 360×640), and the detents must be discovered.', sizes: [['Look open', '221×392'], ['Closed', '366×651'], ['360×640 Look', '150×266']] },
-    { k: 'b', n: 'Filmstrip dock', idea: 'A tool bar plus one fixed-height horizontal strip. Photos, looks, filters, colours and fonts all scroll sideways. No sheet, no vertical scroll.',
+    { k: 'b', n: 'Filmstrip dock', earlier: true, idea: 'A tool bar plus one fixed-height horizontal strip. Photos, looks, filters, colours and fonts all scroll sideways. No sheet, no vertical scroll.',
       goals: ['Pinned: 293×520 with Look open, 353×627 on Photos.', 'Same replay and tap-to-select.', 'Thumb-reach bar; tap the open tool to collapse it.', 'Three pips and a nudge pill; no guided path.', 'Fast to scan. Words one at a time with ‹ ›.'],
-      cost: 'Cost: small controls, hints hidden, nothing says what to do next.', sizes: [['Look open', '293×520'], ['Closed', '366×651'], ['360×640 Look', '178×316']] },
-    { k: 'c', n: 'Guided dock', rec: true, idea: 'B\'s strip, but three steps: Photos, Words, Look. A tick as each is done and one big button, “Next: Words ›”, that ends as “Save”. Look holds Layout, Filter, Colour and Type.',
-      goals: ['Pinned and biggest: 314×558 with Look open; 199×354 at 360×640.', 'Same replay and tap-to-select.', 'Next / Save button in thumb reach; Save also stays in the header.', 'Progress ticks, a nudge pill, and a glowing Save ✓ when all three are done. Nothing is locked.', 'Fewest decisions on screen at once. Hindi checked.'],
-      cost: 'Cost: Colour and Type are one tap deeper, and the big button repeats the header Save.', sizes: [['Look open', '314×558'], ['Closed', '366×651'], ['360×640 Look', '199×354']] }
+      cost: 'Cost: small controls, hints hidden, nothing says what to do next.', sizes: [['Look open', '293×520'], ['Closed', '366×651'], ['360×640 Look', '178×316']] }
   ];
+  var KEYC = [['01-open', 'Open'], ['02-photos', 'Photos in: Next pulses'], ['03b-words', 'Words, box outlined'], ['03-words-kb', 'Keyboard up: zoom to the box'], ['08-small-words-kb', '360×640 + keyboard'], ['04-look', 'Look'], ['06-ready', 'Ready: Save turns lime'], ['05-carousel', 'Carousel: chips under the slide'], ['05b-carousel-spare', 'Spare photos, Undo'], ['05c-see-all', 'See all: crop and swap'], ['07-festive', 'Festive card'], ['08-small-look', '360×640 Look'], ['10-hindi-words', 'Hindi: Words'], ['10-hindi-look', 'Hindi: Look'], ['09-wide', 'Desktop 1280']];
   var KEY = [['01-open', 'Open'], ['02-photos', 'Photos in'], ['03-words-kb', 'Words, keyboard up'], ['04-look', 'Look'], ['05-carousel', 'Carousel, slide 2'], ['06-ready', 'Ready to save'], ['07-festive', 'Festive card'], ['08-small-look', '360×640'], ['08-small-words-kb', '360 + keyboard'], ['10-hindi-look', 'Hindi'], ['09-wide', 'Desktop 1280']];
   var TPL = { story: 'dump', carousel: 'w0-dump', festive: 'w1-festive' };
   var root = document.getElementById('dirs');
@@ -203,7 +234,7 @@ td.best { font-weight: 700; color: var(--accent); }
     var sec = document.createElement('section');
     sec.className = 'dir'; sec.id = 'dir-' + d.k;
     sec.innerHTML =
-      '<div class="dirhead"><span class="tag">' + d.k.toUpperCase() + '</span><h3>' + esc(d.n) + '</h3>' + (d.rec ? '<span class="badge">Recommended</span>' : '') + '</div>' +
+      '<div class="dirhead"><span class="tag">' + d.k.toUpperCase() + '</span><h3>' + esc(d.n) + '</h3>' + (d.rec ? '<span class="badge">Recommended</span>' : '') + (d.earlier ? '<span class="badge old">Earlier option</span>' : '') + '</div>' +
       '<div class="dirmain">' +
         '<div class="mockcol">' +
           '<div class="fit" data-fit><div class="phone"><div class="screen">' +
@@ -224,7 +255,7 @@ td.best { font-weight: 700; color: var(--accent); }
           '<p class="cost">' + esc(d.cost) + '</p></div>' +
       '</div>' +
       '<div class="media"><div><h4>Walkthrough, 19 s</h4><video data-v src="video/' + d.k + '.webm" muted loop playsinline controls preload="metadata"></video></div>' +
-        '<div style="min-width:0"><h4>Key screens</h4><div class="strip">' + KEY.map(function (k) { return '<figure' + (k[0] === '09-wide' ? ' class="w"' : '') + '><img loading="lazy" decoding="async" src="img/' + d.k + '/' + k[0] + '.webp" alt="' + esc(d.n + ': ' + k[1]) + '"><figcaption>' + esc(k[1]) + '</figcaption></figure>'; }).join('') + '</div></div></div>';
+        '<div style="min-width:0"><h4>Key screens</h4><div class="strip">' + (d.k === 'c' ? KEYC : KEY).map(function (k) { return '<figure' + (k[0] === '09-wide' ? ' class="w"' : '') + '><img loading="lazy" decoding="async" src="img/' + d.k + '/' + k[0] + '.webp" alt="' + esc(d.n + ': ' + k[1]) + '"><figcaption>' + esc(k[1]) + '</figcaption></figure>'; }).join('') + '</div></div></div>';
     root.appendChild(sec);
     wire(d.k, sec);
   });

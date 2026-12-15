@@ -14,7 +14,7 @@ import { STRIP_VIEW } from '../engine/strip';
 import './editor-v2.css';
 import { mock, mockFiles } from './mock';
 import { KB_H, MockKeyboard } from './MockKeyboard';
-import { designSize, isCarousel, isPuzzle, SLIDE_W, STORY_H, type CropBias, type Img, type SeqSlide, type Template } from '../engine/types';
+import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropBias, type Img, type SeqSlide, type Template } from '../engine/types';
 import { inputPages } from '../engine/render';
 import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
@@ -164,6 +164,12 @@ const V2S = {
     add: 'Add',
     replace: 'Replace',
     resize: 'Resize panel',
+    replay: 'Replay',
+    spare: (n: number) => `${n} spare`,
+    keep: 'Keep samples',
+    seeAll: 'See all',
+    allPhotos: 'All photos',
+    rmEnds: "The cover and the last slide can't be removed",
     prev: 'Previous box',
     next: 'Next box',
     tools: 'Tools',
@@ -178,6 +184,12 @@ const V2S = {
     add: 'जोड़ें',
     replace: 'बदलें',
     resize: 'पैनल का आकार',
+    replay: 'फिर चलाएँ',
+    spare: (n: number) => `${n} अलग`,
+    keep: 'ये फ़ोटो रखें',
+    seeAll: 'सब देखें',
+    allPhotos: 'सभी फ़ोटो',
+    rmEnds: 'पहली और आख़िरी स्लाइड हटाई नहीं जा सकतीं',
     prev: 'पिछला बॉक्स',
     next: 'अगला बॉक्स',
     tools: 'औज़ार',
@@ -219,6 +231,11 @@ type Props = {
 
 export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) {
   const [tab, setTab] = useState<Tab>('photos');
+  const dir = useMemo(() => mock.dir ?? new URLSearchParams(location.search).get('dir') ?? 'a', []);
+  const v2 = dir !== '0';
+  /** Direction C is the recommended one: the Design DA's fixes apply to it only (A and B stay as the earlier options). */
+  const isC = dir === 'c';
+  const [warm, setWarm] = useState(false);
   const [strengthOpen, setStrengthOpen] = useState(false);
   useEffect(() => {
     if (reviewKey) setTab('photos');
@@ -340,7 +357,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const seen = sampling ? sampleVer : 0;
 
   // Smaller copies for the live preview keep filtering fast on phones.
-  const base = useMemo(() => slotImages(d, tiers, samples).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, PREVIEW_SIDE) })), [d.raw, d.tpl, d.seq, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => slotImages(d, tiers, samples).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, isC ? 1280 : PREVIEW_SIDE) })), [d.raw, d.tpl, d.seq, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useDeferredValue(d.strength);
   // Only the photos the layout uses are filtered; the others wait until a layout needs them.
   const { photos: filtered, look } = useFiltered(base, d.filter, strength, shown);
@@ -348,7 +365,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const filterSeenRef = useRef(false);
   /** The person's own words, kept while they try an example-copy set (see the Text tab's "Example words"). */
   const mineRef = useRef<Record<string, string> | null>(null);
-  if (tab === 'filter') filterSeenRef.current = true;
+  if (tab === 'filter' || (isC && warm)) filterSeenRef.current = true;
   const filterSeen = filterSeenRef.current;
   const firstThumb = useMemo(() => (filterSeen ? thumb(base[Math.max(0, d.raw.findIndex(Boolean))], 256) : null), [base, filterSeen]); // eslint-disable-line react-hooks/exhaustive-deps
   const filterThumbs = useMemo(() => (firstThumb ? FILTERS.map((f) => ({ ...f, img: applyFilter(firstThumb, f.id, 80) })) : []), [firstThumb]);
@@ -652,8 +669,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   // v2 DESIGN PROTOTYPE (throwaway, branch design/editor-v2 only). `?dir=a|b|c` picks a direction; `?dir=0` is today's editor.
   // The shell never scrolls: header, a preview that scales to the room left, and a dock at the thumb. Same controls as today.
-  const dir = useMemo(() => mock.dir ?? new URLSearchParams(location.search).get('dir') ?? 'a', []);
-  const v2 = dir !== '0';
   const t2 = V2S[lang === 'hi' ? 'hi' : 'en'];
   const [tool, setToolState] = useState<Tool>('photos');
   const [open, setOpen] = useState(true);
@@ -669,6 +684,42 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const kb = mock.on ? fakeKb : kb0;
   const [coach, setCoach] = useState(true);
   const [nudge, setNudge] = useState<{ text: string; to: Tool | 'save' } | null>(null);
+  const [ticked, setTicked] = useState<Record<Step, boolean>>({ photos: false, words: false, look: false });
+  const [pulse, setPulse] = useState(0);
+  const [hint, setHint] = useState<string | null>(null);
+  const [seeAll, setSeeAll] = useState(false);
+  const [activeBox, setActiveBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [introBoxes, setIntroBoxes] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
+  // The coach mark shows at most twice per phone (always in the mockup).
+  const [coachOk] = useState(() => {
+    if (!isC || mock.on) return true;
+    try {
+      const n = Number(localStorage.getItem('postique.coach') || 0);
+      localStorage.setItem('postique.coach', String(n + 1));
+      return n < 2;
+    } catch {
+      return true;
+    }
+  });
+  const rt = useRef(0);
+  const hintTimer = useRef(0);
+  const flash = (text: string) => {
+    setHint(text);
+    clearTimeout(hintTimer.current);
+    hintTimer.current = window.setTimeout(() => setHint(null), 3200);
+  };
+  useEffect(() => () => (clearTimeout(rt.current), clearTimeout(hintTimer.current)), []);
+  /** One replay, 400 ms after the last change (C); a newer change cancels the one waiting. Reduced motion shows the settled frame instead. */
+  const queueReplay = (from: number, before?: () => void) => {
+    clearTimeout(rt.current);
+    rt.current = window.setTimeout(
+      () => {
+        before?.();
+        replayAt(reducedMotion() ? d.tpl.duration : from);
+      },
+      isC ? 400 : from > 0.5 ? 500 : 320,
+    );
+  };
   const lastEdit = useRef<string | null>(null);
   const focusAfter = useRef<string | null>(null);
   const replayAt = (from: number) => setReplay((r) => ({ k: r.k + 1, from }));
@@ -742,15 +793,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       skipText.current = false;
       return;
     }
-    const id = window.setTimeout(() => {
+    queueReplay(0.8, () => {
       const k = lastEdit.current;
       if (k && seqOn) {
         const at = slideOfKey(d.tpl, d.seq!, k);
         if (at >= 0) setSlide(at);
       }
-      replayAt(0.8);
-    }, 500);
-    return () => clearTimeout(id);
+    });
   }, [d.text]); // eslint-disable-line react-hooks/exhaustive-deps
   // A photo, filter, colour, type or layout change: a quick replay.
   const skipLook = useRef(true);
@@ -759,20 +808,22 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       skipLook.current = false;
       return;
     }
-    const id = window.setTimeout(() => replayAt(0.3), 320);
-    return () => clearTimeout(id);
-  }, [d.raw, d.filter, d.strength, d.accent, d.type, d.grid]);
+    queueReplay(0.3);
+  }, [d.raw, d.filter, d.strength, d.accent, d.type, d.grid]); // eslint-disable-line react-hooks/exhaustive-deps
   // Progress: photos → words → look. Nothing is locked: it only counts.
   const init = useRef({ filter: d.filter, accent: d.accent, type: JSON.stringify(d.type), grid: JSON.stringify(d.grid) });
-  const stepDone: Record<Step, boolean> = {
-    photos: userCount > 0,
-    words: copySet === 'custom',
-    look: d.filter !== init.current.filter || d.accent !== init.current.accent || JSON.stringify(d.type) !== init.current.type || (!!d.grid && !d.grid.auto && init.current.grid !== JSON.stringify(d.grid)),
-  };
+  // C: a step ticks when it was opened and seen for 1.5 s, or any option in it was tapped (the current one too). Photos: adding photos or "keep samples".
+  const stepDone: Record<Step, boolean> = isC
+    ? { photos: userCount > 0 || ticked.photos, words: ticked.words, look: ticked.look }
+    : {
+        photos: userCount > 0,
+        words: copySet === 'custom',
+        look: d.filter !== init.current.filter || d.accent !== init.current.accent || JSON.stringify(d.type) !== init.current.type || (!!d.grid && !d.grid.auto && init.current.grid !== JSON.stringify(d.grid)),
+      };
   const doneN = (stepDone.photos ? 1 : 0) + (stepDone.words ? 1 : 0) + (stepDone.look ? 1 : 0);
   const nudged = useRef(new Set<Step>());
   useEffect(() => {
-    if (!v2) return;
+    if (!v2 || isC) return;
     const order: Step[] = ['photos', 'words', 'look'];
     const st = order.find((x) => stepDone[x] && !nudged.current.has(x));
     if (!st) return;
@@ -793,6 +844,34 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     id = window.setTimeout(check, 1400);
     return () => clearTimeout(id);
   }, [stepDone.photos, stepDone.words, stepDone.look]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!isC || !open || (tool !== 'words' && tool !== 'look')) return;
+    const t = tool as Step;
+    const id = window.setTimeout(() => setTicked((x) => (x[t] ? x : { ...x, [t]: true })), 1500);
+    return () => clearTimeout(id);
+  }, [isC, open, tool]);
+  const optionTap = (e: React.PointerEvent) => {
+    if (!isC || (tool !== 'words' && tool !== 'look')) return;
+    if ((e.target as HTMLElement).closest('button, input, textarea, .seg, .filter, .layout, .swatch, .tchip')) setTicked((x) => (x[tool as Step] ? x : { ...x, [tool as Step]: true }));
+  };
+  // The next button pulses once when a step is done (instead of a floating pill).
+  const doneKey = `${stepDone.photos}${stepDone.words}${stepDone.look}`;
+  const firstPulse = useRef(true);
+  useEffect(() => {
+    if (!isC) return;
+    if (firstPulse.current) {
+      firstPulse.current = false;
+      return;
+    }
+    setPulse((n) => n + 1);
+  }, [doneKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The filter thumbnails are made while the phone is idle after the photos arrive, so Look opens with them ready.
+  useEffect(() => {
+    if (!isC || userCount === 0) return;
+    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
+    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setWarm(true), { timeout: 1500 }) : window.setTimeout(() => setWarm(true), 600);
+    return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
+  }, [isC, userCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const toolTab = (t: Tool, sb: Sub): Tab => (t === 'photos' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : dir === 'c' && !desktop ? (sb === 'layout' ? 'layout' : sb === 'filter' ? 'filter' : sb === 'colour' ? 'colour' : 'text') : 'filter');
   const pickTool = (t: Tool, again = true) => {
     haptic();
@@ -868,21 +947,83 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     setSel(slot);
     pickTool('photos', false);
   };
+  // C: the box of the words being edited, outlined on the card in every state and zoomed to while the keyboard is up.
+  const normTxt = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
+  useEffect(() => {
+    if (!isC || !open || tool !== 'words') {
+      setActiveBox(null);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
+      const val = normTxt(d.text[f?.key ?? ''] ?? '');
+      if (!f || !val) return setActiveBox(null);
+      const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq }).filter((t) => t.user);
+      const b = boxes.find((t) => normTxt(t.text) === val) ?? boxes.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ?? boxes.find((t) => normTxt(t.text).includes(val));
+      setActiveBox(b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null);
+    }, 280);
+    return () => clearTimeout(id);
+  }, [isC, open, tool, wordKeyOk, d.text, slide, kb]); // eslint-disable-line react-hooks/exhaustive-deps
+  // First open: a dashed pulse around the words that can be tapped.
+  useEffect(() => {
+    if (!isC || !coachOk) return;
+    const id = window.setTimeout(() => {
+      const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq }).filter((t) => t.user);
+      setIntroBoxes(boxes.slice(0, 4).map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })));
+      window.setTimeout(() => setIntroBoxes([]), 3600);
+    }, 1800);
+    return () => clearTimeout(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The picture's box: the room the stage has, and the widest preview that fits it.
   const stageRef = useRef<HTMLDivElement>(null);
+  const outerRef = useRef<HTMLDivElement>(null);
+  const pagerRef = useRef<HTMLDivElement>(null);
   const prevRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
     const el = stageRef.current;
+    const outer = outerRef.current;
     if (!v2 || !el) return;
-    const m = () => setBox({ w: el.clientWidth, h: el.clientHeight - 18 });
+    const m = () => {
+      if (isC && outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - (pagerRef.current?.offsetHeight ?? 0) - 18 });
+      else setBox({ w: el.clientWidth, h: el.clientHeight - 18 });
+    };
     m();
     const ro = new ResizeObserver(m);
-    ro.observe(el);
+    ro.observe(isC && outer ? outer : el);
+    if (pagerRef.current) ro.observe(pagerRef.current);
     return () => ro.disconnect();
-  }, [v2]);
-  const fitAr = carousel ? STRIP_VIEW.w / STRIP_VIEW.h : frameAr;
+  }, [v2, isC, carousel, kb]);
+  // View geometry in design units: a story/puzzle shows the whole frame; a carousel shows one slide with a peek of its neighbours.
+  const fz = designSize(d.tpl, layout);
+  const vw = carousel ? STRIP_VIEW.w : fz.w;
+  const vh = carousel ? STRIP_VIEW.h : fz.h;
+  const vx = carousel ? slide * SLIDE_W + SLIDE_W / 2 - vw / 2 : 0;
+  const vy = carousel ? SLIDE_H / 2 - vh / 2 : 0;
+  // C: the empty bands above and below one slide are cut off, so the slide sits at the top of the stage.
+  const cropU = isC && carousel && !whole ? 27 : 0;
+  const fitAr = carousel ? vw / (vh - 2 * cropU) : frameAr;
   const pw = box.w ? Math.max(72, Math.min(box.w - (carousel ? 0 : 24), box.h * fitAr)) : 0;
+  // C, keyboard up: the card zooms to the words being edited (full width, 1.25 to 2.4 times), the rest dimmed.
+  const zoomOn = isC && kb && !!activeBox && !whole && !profile && pw > 0;
+  let pwShown = pw;
+  let zoomL = 0;
+  let zoomT = 0;
+  if (zoomOn && activeBox) {
+    const k1 = pw / vw;
+    const z = Math.max(1.25, Math.min(2.4, (box.w - 32) / Math.max(1, activeBox.w * k1)));
+    pwShown = pw * z;
+    const k2 = k1 * z;
+    const cx = (activeBox.x + activeBox.w / 2 - vx) * k2;
+    const cy = (activeBox.y + activeBox.h / 2 - vy - cropU) * k2;
+    const ph2 = (vh - 2 * cropU) * k2;
+    const fitX = (a: number, size: number, avail: number) => (size <= avail ? (avail - size) / 2 : Math.max(avail - size, Math.min(0, avail / 2 - a)));
+    zoomL = fitX(cx, pwShown, box.w);
+    zoomT = fitX(cy, ph2, box.h) + 10;
+  }
+  const kPx = pwShown / vw;
+  // C carousel: the stage hugs the slide, so the slide chips sit right under it instead of at the bottom of the screen.
+  const fitH = isC && carousel && !whole && !kb && pw > 0 ? (vh - 2 * cropU) * kPx + 10 : 0;
   // When the room changes (a panel opens, the keyboard rises) the preview glides to its new size instead of jumping.
   const lastRect = useRef<DOMRect | null>(null);
   useLayoutEffect(() => {
@@ -897,7 +1038,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     const k = o.width / r.width;
     if (Math.abs(dx) + Math.abs(dy) < 2 && Math.abs(k - 1) < 0.01) return;
     el.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px,${dy}px) scale(${k})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
-  }, [pw, box.h, frameAr, v2]);
+  }, [pwShown, zoomL, zoomT, box.h, frameAr, v2]);
   useEffect(() => {
     if (v2 && coach) {
       const id = window.setTimeout(() => setCoach(false), 7000);
@@ -1276,10 +1417,17 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
               </>
   );
 
+  /** A box in design units as a rectangle on the preview, in percent of the view. */
+  const boxStyle = (b: { x: number; y: number; w: number; h: number }, pad: number): CSSProperties => ({
+    left: `${((b.x - pad - vx) / vw) * 100}%`,
+    top: `${((b.y - pad - vy) / vh) * 100}%`,
+    width: `${((b.w + 2 * pad) / vw) * 100}%`,
+    height: `${((b.h + 2 * pad) / vh) * 100}%`,
+  });
   const previewBox = (
           <div
             className={'preview' + (carousel ? ' carousel strip' : '') + (puzzle ? ' puzzle' : '')}
-            style={{ '--ar': frameAr, ...(v2 && pw ? { '--pw': pw + 'px' } : {}) } as CSSProperties}
+            style={{ '--ar': frameAr, ...(v2 && pw ? { '--pw': pwShown + 'px' } : {}) } as CSSProperties}
             onContextMenu={(e) => e.preventDefault()}
           >
             <LiveCanvas
@@ -1287,7 +1435,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
               className="preview-canvas"
               vtName={`card-${d.tpl.id}`}
               holdIntro
-              maxDpr={3}
+              maxDpr={isC ? 1.5 : 3}
               replayKey={d.tpl.id + ':' + d.type.motion + ':' + replay.k}
               replayFrom={replay.from}
               onTapAt={v2 ? tapWords : undefined}
@@ -1321,6 +1469,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
             {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
+            {isC && !whole && activeBox && tool === 'words' && open && <div className={'v2-outline' + (zoomOn ? ' dim' : '')} style={boxStyle(activeBox, 4)} />}
+            {isC && !whole && introBoxes.map((b, i) => <div key={i} className="v2-intro" style={boxStyle(b, 6)} />)}
           </div>
   );
 
@@ -1374,7 +1524,24 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const wordSolo = dir === 'a' ? kb : !desktop;
   const photosH = (
     <>
-      <div className="hrow">
+      <div className={isC ? 'pstrip' : undefined}>
+      <div className={'hrow' + (isC ? ' fade' : '')}>
+        {isC && seqOn && (d.spare?.length ?? 0) > 0 && (
+          <>
+            <span className="spare-badge">{t2.spare(d.spare!.length)}</span>
+            {d.spare!.map((sp, k) => (
+              <div className="h-slot" key={'sp' + k}>
+                <button className="h-thumb spare" onClick={() => putSpare(k)} aria-label={s.sparePlace} title={s.sparePlace}>
+                  <Thumb img={sp.img} className="slot-img" />
+                </button>
+                <button className="h-x" onClick={() => dropSpare(k)} aria-label={s.spareDrop} title={s.spareDrop}>
+                  ✕
+                </button>
+              </div>
+            ))}
+            <span className="h-sep" />
+          </>
+        )}
         <button className="h-add" onClick={() => multiRef.current?.click()}>
           <Ico n="plus" />
           <span>{t2.add}</span>
@@ -1407,6 +1574,26 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
             </div>
           );
         })}
+        {isC && userCount === 0 && (
+          <button
+            className="h-keep"
+            onClick={() => {
+              haptic();
+              setTicked((x) => ({ ...x, photos: true }));
+            }}
+          >
+            {t2.keep}
+          </button>
+        )}
+      </div>
+      {isC && (
+        <button className="h-seeall" onClick={() => setSeeAll(true)}>
+          {t2.seeAll}
+          <em>
+            {Math.min(userCount, cap)}/{cap}
+          </em>
+        </button>
+      )}
       </div>
       {sel !== null && d.raw[sel] && (
         <div className="hrow h-actions">
@@ -1535,6 +1722,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       <i />
     </div>
   );
+  // C: after a word edit with photos in, the one big button says Save; on the last step it always does.
+  const ctaSave = toolList.indexOf(tool) >= toolList.length - 1 || (tool === 'words' && stepDone.photos && stepDone.words);
   const bar = (
     <nav className={'v2-bar' + (dir === 'c' ? ' steps' : '')} aria-label={t2.tools}>
       {toolList.map((t) => {
@@ -1549,15 +1738,16 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       })}
       {dir === 'c' && (
         <button
-          className={'v2-cta' + (doneN === 3 ? ' ready' : '')}
+          key={pulse}
+          className={'v2-cta' + (ctaSave && doneN === 3 ? ' ready' : '') + (pulse ? ' pulse' : '')}
           onClick={() => {
             haptic();
             const i = toolList.indexOf(tool);
-            if (i >= 0 && i < toolList.length - 1) pickTool(toolList[i + 1], false);
+            if (!ctaSave && i >= 0 && i < toolList.length - 1) pickTool(toolList[i + 1], false);
             else onExport();
           }}
         >
-          {toolList.indexOf(tool) < toolList.length - 1 ? t2.nextTo(toolLabel(toolList[toolList.indexOf(tool) + 1])) : t2.save}
+          {ctaSave ? t2.save : t2.nextTo(toolLabel(toolList[toolList.indexOf(tool) + 1]))}
         </button>
       )}
     </nav>
@@ -1570,7 +1760,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
         <div className="a-scroll">{tool === 'photos' && detent === 'half' ? photosH : panelOf(tool, false)}</div>
       </div>
     ) : (
-      <div className={'h-panel' + (horizontal ? ' hz' : ' vt')} key={tool + (dir === 'c' ? sub : '')} role="tabpanel" data-tool={tool}>
+      <div className={'h-panel' + (horizontal ? ' hz' : ' vt')} key={tool + (dir === 'c' ? sub : '')} role="tabpanel" data-tool={tool} onPointerUp={optionTap}>
         {panelOf(tool, horizontal)}
       </div>
     )
@@ -1598,6 +1788,70 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       </div>
     </div>
   );
+  const spec2 = d.tpl.seq;
+  const canRm = seqOn && onBody && canRemove(d);
+  const pagerC = carousel && (
+    <div className="v2-pager c" ref={pagerRef} role="group" aria-label={s.slideOf(slide + 1, pages)}>
+      <button className="pchip tog" aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => (haptic(), setWhole((w) => !w))}>
+        ↔
+      </button>
+      <div className="nums">
+        {Array.from({ length: pages }, (_, i) => (
+          <button key={i} className={'pchip' + (i === slide ? ' on' : '')} aria-pressed={i === slide} aria-label={s.slideChip(i + 1, pages)} onClick={() => go(i)}>
+            {i + 1}
+          </button>
+        ))}
+      </div>
+      {seqOn && spec2 && (
+        <div className="pin">
+          <button className="pchip add" aria-label={s.addSlide} aria-disabled={!canAdd(d)} onClick={() => (canAdd(d) ? addOne() : flash(s.seqMax(seqRange(spec2).max)))}>
+            +
+          </button>
+          <button className="pchip add rm" aria-label={s.removeSlide} aria-disabled={!canRm} onClick={() => (canRm ? removeOne() : flash(onBody ? s.seqMin(seqRange(spec2).min) : t2.rmEnds))}>
+            −
+          </button>
+        </div>
+      )}
+    </div>
+  );
+  const safeBtn = (cls: string) =>
+    story ? (
+      <button
+        className={cls + (safeOn ? ' on' : '')}
+        aria-pressed={safeOn}
+        aria-label={s.safeZones}
+        onClick={() => {
+          haptic();
+          const on = !safeOn;
+          setSafe(on ? safePreset : null);
+          saveSafe(on, safePreset);
+        }}
+      >
+        <svg viewBox="0 0 16 24" width="13" height="20" aria-hidden>
+          <rect x="1" y="1" width="14" height="22" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="2" y="2" width="12" height="4" fill="currentColor" opacity="0.55" />
+          <rect x="2" y="17" width="12" height="5" fill="currentColor" opacity="0.55" />
+        </svg>
+      </button>
+    ) : puzzle ? (
+      <button className={cls} aria-pressed={profile} aria-label={s.profileView} onClick={() => setProfile((p) => !p)}>
+        ▦
+      </button>
+    ) : null;
+  const statusRow =
+    isC && (undo || hint || (coach && coachOk)) ? (
+      <div className="v2-status" role="status" aria-live="polite">
+        {undo ? (
+          <>
+            <span>{undo.label}</span>
+            <button onClick={undoNow}>{s.undo}</button>
+          </>
+        ) : (
+          <span>{hint ?? t2.coach}</span>
+        )}
+      </div>
+    ) : null;
+  useBack(isC && seeAll, () => setSeeAll(false));
   const v2View = (
     <div className={`editor v2 dir-${dir}` + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': (mock.on && fakeKb ? vv.h - KB_H : vv.h) + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
       <header className="v2-top">
@@ -1613,74 +1867,67 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
             <b aria-live="polite">{s.photoCount(filledShown, shown)}</b>
           </span>
         </span>
-        <button className={'v2-save' + (doneN === 3 ? ' glow' : '')} onClick={onExport}>
+        {isC && safeBtn('v2-hbtn')}
+        <button className={'v2-save' + (isC ? (doneN === 3 ? ' ready' : ' quiet') : doneN === 3 ? ' glow' : '')} onClick={onExport}>
           {t2.save}
           {doneN === 3 && <span aria-hidden> ✓</span>}
         </button>
       </header>
-      <div className="v2-stage">
-        <div className="v2-fit" ref={stageRef}>
-          <div className="v2-prev" ref={prevRef}>
+      <div className="v2-stage" ref={outerRef}>
+        <div className={'v2-fit' + (fitH ? ' top' : '')} ref={stageRef} style={fitH ? { flex: 'none', height: fitH } : undefined}>
+          <div
+            className={'v2-prev' + (zoomOn ? ' zoomed' : '') + (cropU ? ' crop' : '')}
+            ref={prevRef}
+            style={{ ...(zoomOn ? { left: zoomL, top: zoomT } : {}), ...(cropU ? { '--ph': (vh - 2 * cropU) * kPx + 'px', '--ct': cropU * kPx + 'px' } : {}) } as CSSProperties}
+          >
             {previewBox}
           </div>
-          {coach && <div className="v2-coach">{t2.coach}</div>}
-          {story && (
-            <button
-              className={'v2-safe' + (safeOn ? ' on' : '')}
-              aria-pressed={safeOn}
-              aria-label={s.safeZones}
-              onClick={() => {
-                haptic();
-                const on = !safeOn;
-                setSafe(on ? safePreset : null);
-                saveSafe(on, safePreset);
-              }}
-            >
-              <svg viewBox="0 0 16 24" width="13" height="20" aria-hidden>
-                <rect x="1" y="1" width="14" height="22" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                <rect x="2" y="2" width="12" height="4" fill="currentColor" opacity="0.55" />
-                <rect x="2" y="17" width="12" height="5" fill="currentColor" opacity="0.55" />
-              </svg>
-            </button>
-          )}
-          {puzzle && (
-            <button className="v2-safe" aria-pressed={profile} aria-label={s.profileView} onClick={() => setProfile((p) => !p)}>
-              ▦
-            </button>
-          )}
-          {carousel && (
-            <button className={'v2-safe'} aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => setWhole((w) => !w)}>
+          {coach && !isC && <div className="v2-coach">{t2.coach}</div>}
+          {!isC && safeBtn('v2-safe')}
+          {!isC && carousel && (
+            <button className="v2-safe" aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => setWhole((w) => !w)}>
               ↔
             </button>
           )}
-        </div>
-        {pager}
-        {undo ? (
-          <div className="snack v2-snack" role="status" aria-live="polite">
-            <span>{undo.label}</span>
-            <button onClick={undoNow}>{s.undo}</button>
-          </div>
-        ) : (
-          nudge && (
-            <button className="v2-nudge" onClick={doNudge}>
-              {nudge.text}
+          {isC && !kb && (
+            <button className="v2-replay" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
+              ↻
             </button>
-          )
-        )}
+          )}
+        </div>
+        {isC ? pagerC : pager}
+        {!isC &&
+          (undo ? (
+            <div className="snack v2-snack" role="status" aria-live="polite">
+              <span>{undo.label}</span>
+              <button onClick={undoNow}>{s.undo}</button>
+            </div>
+          ) : (
+            nudge && (
+              <button className="v2-nudge" onClick={doNudge}>
+                {nudge.text}
+              </button>
+            )
+          ))}
       </div>
       <div className={'v2-dock ' + dir}>
-        {dir === 'c' && !desktop ? (
-          <>
-            {dockPanel}
-            {bar}
-          </>
-        ) : (
-          <>
-            {dockPanel}
-            {bar}
-          </>
-        )}
+        {statusRow}
+        {dockPanel}
+        {bar}
       </div>
+      {isC && seeAll && (
+        <div className="see-wrap" onClick={() => setSeeAll(false)}>
+          <div className="see-sheet" role="dialog" aria-label={t2.allPhotos} onClick={(e) => e.stopPropagation()}>
+            <div className="see-head">
+              <b>{t2.allPhotos}</b>
+              <button onClick={() => setSeeAll(false)} aria-label="✕">
+                ✕
+              </button>
+            </div>
+            <div className="see-body">{photosBody}</div>
+          </div>
+        </div>
+      )}
       {extras}
       {mock.on && fakeKb && <MockKeyboard done={() => (document.activeElement as HTMLElement | null)?.blur()} />}
     </div>
