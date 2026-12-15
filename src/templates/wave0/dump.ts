@@ -10,7 +10,7 @@ import { doodleArrow, easeBack, grain, photoIn, prog, scribble, star, tape } fro
 import { hprog, paintText } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { HAND, SANS, f } from '../fonts';
-import { M, SH, SW, TAU, accentOn, contrast, counter, fitLines, onScreen, paintLines, rise, seeded, shade } from './kit';
+import { M, SH, SW, TAU, accentOn, contrast, counter, fitLines, onScreen, paintLines, rise, seeded, shade, softShadow } from './kit';
 
 const N = 4;
 const W = SW * N;
@@ -73,12 +73,9 @@ function printN(ctx: CanvasRenderingContext2D, img: Img | undefined, p: P, accen
   ctx.rotate(p.rot);
   ctx.globalAlpha = Math.min(1, k * 1.6);
   const b = 8;
-  ctx.shadowColor = 'rgba(40,30,10,0.26)';
-  ctx.shadowBlur = 14;
-  ctx.shadowOffsetY = 6;
+  softShadow(ctx, 'rect', -p.w / 2, -p.h / 2, p.w, p.h, 0, 14, 6, 'rgba(40,30,10,0.26)');
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-  ctx.shadowColor = 'transparent';
   photoIn(ctx, img, () => (ctx.beginPath(), ctx.rect(-p.w / 2 + b, -p.h / 2 + b, p.w - b * 2, p.h - b * 2)), -p.w / 2 + b, -p.h / 2 + b, p.w - b * 2, p.h - b * 2);
   tape(ctx, 0, -p.h / 2, Math.min(64, p.w * 0.38), -0.06 + (p.n % 3) * 0.05, p.tape ?? KRAFT);
   // Number sticker

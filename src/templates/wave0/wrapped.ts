@@ -7,10 +7,10 @@
  * Text never sits on a photo, so dark, busy or odd-shaped photos cannot hide it.
  */
 import { photoIn, prog, rrect, grain } from '../../engine/draw';
-import { hprog, paintText } from '../../engine/text';
+import { hprog, isDevanagari, paintText } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { ANTON, MONO, f } from '../fonts';
-import { M, SH, SW, TAU, accentOn, ascent, circlePhoto, counter, fit, fitLines, onColour, onScreen, paintLines, rise, seeded } from './kit';
+import { M, SH, SW, TAU, accentOn, ascent, circlePhoto, counter, fit, fitLines, onColour, onScreen, paintLines, rise, seeded, softShadow } from './kit';
 
 const N = 5;
 const W = SW * N;
@@ -44,15 +44,11 @@ function discBias(img: Img | undefined, r: number) {
 
 /** A printed CD: the photo on the disc, a duochrome sheen, grooves, the clear hub and the hole. */
 function disc(ctx: CanvasRenderingContext2D, img: Img | undefined, cx: number, cy: number, r: number, spin: number, hole: string) {
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.45)';
-  ctx.shadowBlur = 28;
-  ctx.shadowOffsetY = 12;
+  softShadow(ctx, 'circle', cx - r, cy - r, r * 2, r * 2, 0, 28, 12, 'rgba(0,0,0,0.45)');
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, TAU);
   ctx.fillStyle = '#C9CCD3';
   ctx.fill();
-  ctx.restore();
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -213,8 +209,10 @@ export const wrappedTpl: Template = {
     const spin = (t - 3.2) * 0.35;
     // Any accent must stay readable: type in the accent is nudged on the ground it sits on (a dark pick on berry would vanish),
     // and what is written on an accent fill takes the ink that reads best. The designed colours pass through unchanged.
-    const onBerry = accentOn(accent, BERRY);
-    const onViolet = accentOn(accent, VIOLET);
+    const onBerry = accentOn(accent, BERRY, 4.5);
+    const onViolet = accentOn(accent, VIOLET, 4.5);
+    // Small labels follow the language of the cover line: Devanagari there gives Hindi labels, anything else English.
+    const hi = isDevanagari(text.title || '');
     const fillInk = onColour(accent, INK, CREAM);
     const pill = accentOn(accent, VIOLET, 2.2);
     const pillInk = onColour(pill, INK, CREAM);
@@ -222,7 +220,7 @@ export const wrappedTpl: Template = {
     // ── 1. Cover: cover line, the disc, the year. Works alone in the feed.
     if (onScreen(ctx, 0)) {
       ground(ctx, 0, BERRY, 'rgba(255,95,162,0.22)', 180, 230);
-      header(ctx, 0, 'YEAR RECAP', 1, 'rgba(255,241,244,0.7)');
+      header(ctx, 0, hi ? 'साल की झलक' : 'YEAR RECAP', 1, 'rgba(255,241,244,0.7)');
       const hp = hprog(prog(t, 0, 0.6));
       ctx.fillStyle = CREAM;
       const tl = fitLines(ctx, (s) => f(400, s, ANTON), text.title || '', SW - M * 2, 2, 32, 24, 1.1, 'wrapped title');
@@ -246,7 +244,7 @@ export const wrappedTpl: Template = {
     if (onScreen(ctx, 1)) {
       const x2 = SW;
       ground(ctx, x2, VIOLET, 'rgba(127,231,224,0.14)', 300, 80);
-      header(ctx, x2, 'MOST PLAYED', 2, 'rgba(255,241,244,0.7)');
+      header(ctx, x2, hi ? 'सबसे ज़्यादा सुना' : 'MOST PLAYED', 2, 'rgba(255,241,244,0.7)');
       ctx.fillStyle = onViolet;
       fit(ctx, (s) => f(400, s, ANTON), text.stat || '', SW - M * 2, 120, 64, 'wrapped stat');
       rise(ctx, hprog(prog(t, 0.2, 0.7)), 10, () => paintText(ctx, text.stat || '', x2 + M, 168, { t, start: 0.2 }));
@@ -267,7 +265,7 @@ export const wrappedTpl: Template = {
       cg.addColorStop(1, '#A9ADB6');
       ctx.fillStyle = cg;
       ctx.fillRect(x3, 0, SW, SH);
-      header(ctx, x3, 'TRACKLIST', 3, 'rgba(22,7,15,0.7)');
+      header(ctx, x3, hi ? 'ट्रैकलिस्ट' : 'TRACKLIST', 3, 'rgba(22,7,15,0.7)');
       for (let k = 0; k < 3; k++) {
         const y = 104 + k * 56;
         const p = prog(t, 0.2 + k * 0.15, 0.6);
@@ -299,7 +297,7 @@ export const wrappedTpl: Template = {
     if (onScreen(ctx, 3)) {
       const x4 = SW * 3;
       ground(ctx, x4, BERRY, 'rgba(255,181,71,0.16)', 60, 420);
-      header(ctx, x4, 'THE VIBE', 4, 'rgba(255,241,244,0.7)');
+      header(ctx, x4, hi ? 'वाइब' : 'THE VIBE', 4, 'rgba(255,241,244,0.7)');
       rise(ctx, prog(t, 0.1, 0.8), 12, () => photoIn(ctx, photos[3], () => rrect(ctx, x4 + M, 64, SW - M * 2, 200, 8), x4 + M, 64, SW - M * 2, 200, 1.02));
       ctx.fillStyle = onBerry;
       fit(ctx, (s) => f(400, s, ANTON), text.word || '', SW - M * 2, 104, 56, 'wrapped word');
@@ -316,7 +314,7 @@ export const wrappedTpl: Template = {
     if (onScreen(ctx, 4)) {
       const x5 = SW * 4;
       ground(ctx, x5, VIOLET, 'rgba(255,95,162,0.18)', 280, 300);
-      header(ctx, x5, 'OUTRO', 5, 'rgba(255,241,244,0.7)');
+      header(ctx, x5, hi ? 'आख़िर में' : 'OUTRO', 5, 'rgba(255,241,244,0.7)');
       ctx.fillStyle = CREAM;
       const ol = fitLines(ctx, (s) => f(400, s, ANTON), text.outro || '', SW - M * 2, 3, 64, 40, 1.0, 'wrapped outro');
       const oBase = 72 + ascent(ctx, ol.lines[0] ?? '');

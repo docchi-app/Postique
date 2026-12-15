@@ -7,15 +7,15 @@
  * Photo-light: one photo, the creator's avatar, on the cover and the last slide. No text on photos.
  */
 import { easeBack, grain, prog, rrect, tape } from '../../engine/draw';
-import { hprog } from '../../engine/text';
+import { hprog, isDevanagari } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { DISPLAY, SANS, f } from '../fonts';
-import { M, SH, SW, TAU, ascent, circlePhoto, counter, fitLines, onColour, onScreen, paintLines, rise, shade, soften } from './kit';
+import { M, SH, SW, TAU, ascent, circlePhoto, counter, fitLines, onColour, onScreen, paintLines, rise, shade, soften, softShadow } from './kit';
 
 /** "@name" from what was typed: trimmed, a missing "@" added, nothing at all when blank. */
 const tidyHandle = (v?: string) => {
   const h = (v ?? '').trim();
-  return h ? (h.startsWith('@') ? h : '@' + h) : '';
+  return h === '' || h === '@' ? '' : h.startsWith('@') ? h : '@' + h;
 };
 
 const N = 5;
@@ -40,12 +40,9 @@ function note(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h:
   ctx.translate(x + w / 2, y + h / 2);
   ctx.rotate(rot);
   ctx.translate(-w / 2, -h / 2);
-  ctx.shadowColor = 'rgba(0,30,30,0.28)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 8;
+  softShadow(ctx, 'rect', 0, 0, w, h, 0, 18, 8, 'rgba(0,30,30,0.28)');
   ctx.fillStyle = NOTE;
   ctx.fillRect(0, 0, w, h);
-  ctx.shadowColor = 'transparent';
   // The bottom edge curls a little: a darker band fading up.
   const g = ctx.createLinearGradient(0, h - 24, 0, h);
   g.addColorStop(0, 'rgba(120,90,0,0)');
@@ -121,6 +118,8 @@ export const tipsTpl: Template = {
     const ink = onColour(bg, INK, CREAM);
     const soft = ink === INK ? soften(INK, bg, 0.62) : soften(CREAM, bg, 0.72);
     const handle = tidyHandle(text.handle);
+    // Small labels follow the language of the cover statement: Devanagari there gives Hindi labels, anything else English.
+    const hi = isDevanagari(text.title || '');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, SH);
     // A faint diagonal light, so the colour field has depth.
@@ -161,11 +160,15 @@ export const tipsTpl: Template = {
         ctx.fillStyle = NOTE;
         ctx.globalAlpha = 0.95;
         ctx.beginPath();
-        const y0 = tBase - tl.size * 0.42;
-        ctx.moveTo(M - 6, y0 - tl.size * 0.2);
-        ctx.lineTo(M - 6 + (lw + 14) * swipe, y0 - tl.size * 0.26);
-        ctx.lineTo(M - 6 + (lw + 14) * swipe, y0 + tl.size * 0.5);
-        ctx.lineTo(M - 6, y0 + tl.size * 0.56);
+        // Latin: a bar over the x-height. Devanagari hangs its marks above the line and sits lower, so the bar is sized from the
+        // glyphs actually drawn (top of the tallest mark to just under the baseline) and covers the whole word, matras and all.
+        const dv = isDevanagari(tl.lines[0]);
+        const top = dv ? tBase - ascent(ctx, tl.lines[0]) - tl.size * 0.08 : tBase - tl.size * 0.42 - tl.size * 0.2;
+        const bot = dv ? tBase + tl.size * 0.14 : tBase - tl.size * 0.42 + tl.size * 0.5;
+        ctx.moveTo(M - 6, top);
+        ctx.lineTo(M - 6 + (lw + 14) * swipe, top - tl.size * 0.06);
+        ctx.lineTo(M - 6 + (lw + 14) * swipe, bot);
+        ctx.lineTo(M - 6, bot + tl.size * 0.06);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
@@ -213,7 +216,7 @@ export const tipsTpl: Template = {
     for (let k = 0; k < 3; k++) {
       if (!onScreen(ctx, k + 1)) continue;
       const x = SW * (k + 1);
-      head(x, `TIP ${k + 1} OF 3`, k + 2);
+      head(x, hi ? `टिप ${k + 1} / 3` : `TIP ${k + 1} OF 3`, k + 2);
       ctx.fillStyle = ink;
       ctx.font = f(900, 96, DISPLAY);
       rise(ctx, prog(t, 0.1, 0.5), 10, () => ctx.fillText(String(k + 1), x + M - 4, 152));
@@ -271,13 +274,10 @@ export const tipsTpl: Template = {
       const fp = prog(t, 0.6, 0.6);
       rise(ctx, fp, 10, () => {
         const cy = SH - M - 80;
+        softShadow(ctx, 'rrect', x5 + M, cy, SW - M * 2, 80, 16, 12, 4, 'rgba(0,30,30,0.18)');
         ctx.fillStyle = CREAM;
-        ctx.shadowColor = 'rgba(0,30,30,0.18)';
-        ctx.shadowBlur = 12;
-        ctx.shadowOffsetY = 4;
         rrect(ctx, x5 + M, cy, SW - M * 2, 80, 16);
         ctx.fill();
-        ctx.shadowColor = 'transparent';
         avatar(ctx, photos[0], x5 + M + 40, cy + 40, 24, shade(bg, -0.2));
         if (handle) {
           ctx.fillStyle = INK;

@@ -212,3 +212,70 @@ export function onScreen(ctx: CanvasRenderingContext2D, i: number, pad = 48) {
   const b = m.a * ((i + 1) * SW + pad) + m.e;
   return b > 0 && a < ctx.canvas.width;
 }
+
+const shadowSprites = new Map<string, HTMLCanvasElement>();
+
+/**
+ * The soft shadow of a rectangle, rounded rectangle or circle at (x, y, w, h), blitted from a sprite that is blurred once and
+ * reused, instead of asking the canvas to blur on every frame (the expensive part of a `shadowBlur`). Paint the shape itself
+ * after it. `blur` and `dy` are in device pixels, exactly as `shadowBlur` / `shadowOffsetY` take them (they do not scale with
+ * the canvas), so at every size the shadow is the one the plain properties would have drawn. The sprite is made for the current
+ * scale and rotation (a tilted print or note gets its own, tilted once) and is placed on whole device pixels with no
+ * resampling, which is what makes it cheap; the offset stays straight down on the screen, as a real shadow's does.
+ * Draws through the current alpha, like a real shadow.
+ */
+export function softShadow(
+  ctx: CanvasRenderingContext2D,
+  shape: 'rect' | 'rrect' | 'circle',
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+  blur: number,
+  dy: number,
+  color: string,
+) {
+  const m = ctx.getTransform();
+  const S = Math.round(Math.hypot(m.a, m.b) * 100) / 100 || 1;
+  const rot = shape === 'circle' ? 0 : Math.round(Math.atan2(m.b, m.a) * 1000) / 1000;
+  const key = [shape, w, h, radius, blur, dy, color, S, rot].join('|');
+  const padPx = Math.ceil(blur * 1.6 + Math.abs(dy)) + 2;
+  const c = Math.abs(Math.cos(rot));
+  const sn = Math.abs(Math.sin(rot));
+  const wPx = Math.ceil((w * c + h * sn) * S) + padPx * 2;
+  const hPx = Math.ceil((w * sn + h * c) * S) + padPx * 2;
+  let sp = shadowSprites.get(key);
+  if (!sp) {
+    if (shadowSprites.size > 48) shadowSprites.clear();
+    sp = document.createElement('canvas');
+    sp.width = wPx;
+    sp.height = hPx;
+    const g = sp.getContext('2d')!;
+    // The shape is drawn far to the left, off the sprite, and only its shadow (pushed back by shadowOffsetX) lands on it.
+    const away = wPx + 16;
+    g.shadowColor = color;
+    g.shadowBlur = blur;
+    g.shadowOffsetX = away;
+    g.shadowOffsetY = dy;
+    g.fillStyle = '#000';
+    g.translate(wPx / 2 - away, hPx / 2);
+    g.rotate(rot);
+    g.scale(S, S);
+    g.beginPath();
+    if (shape === 'circle') g.arc(0, 0, w / 2, 0, TAU);
+    else if (shape === 'rrect') g.roundRect(-w / 2, -h / 2, w, h, radius);
+    else g.rect(-w / 2, -h / 2, w, h);
+    g.fill();
+    shadowSprites.set(key, sp);
+  }
+  // The shape's centre on the canvas, in device pixels; the sprite goes there with its own centre.
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const dxp = Math.round(m.a * cx + m.c * cy + m.e - wPx / 2);
+  const dyp = Math.round(m.b * cx + m.d * cy + m.f - hPx / 2);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(sp, dxp, dyp);
+  ctx.restore();
+}
