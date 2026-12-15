@@ -51,6 +51,13 @@ jobs:
       - run: npx cap sync android
       - name: Accept Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      # Same debug signing key on every run, so a new APK installs over the last one on a phone (Android refuses an
+      # update signed with a different key). The key is a throwaway debug key, kept in the Actions cache, never in git.
+      - name: Reuse the debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: postique-debug-keystore-v1
       - name: Build debug APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
