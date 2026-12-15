@@ -24,7 +24,7 @@ if (dir === '0') {
   await page.waitForTimeout(1500);
 } else {
   await tap(page.locator('.v2-tool', { hasText: /^Look/ })); await page.waitForTimeout(800);
-  if (dir === 'c') { await tap(page.locator('.subs .chip', { hasText: 'Filter' })); await page.waitForTimeout(600); }
+  if (dir === 'c' || dir === 'a') { await tap(page.locator('.subs .chip', { hasText: 'Filter' })); await page.waitForTimeout(600); }
   for (const i of [1, 2, 3]) { await tap(page.locator('.filter').nth(i)); await page.waitForTimeout(700); }
   await tap(page.locator('.v2-tool', { hasText: /^Words/ })); await page.waitForTimeout(600);
   const f = page.locator('.field input').first(); await f.fill(''); await f.pressSequentially('diwali dump', { delay: 120 });

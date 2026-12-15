@@ -1391,9 +1391,9 @@ html[lang='hi'] .v2-save {
   font-size: 20px;
   font-weight: 700;
   box-shadow: inset 0 0 0 1.5px #3c3c42;
-  width: 40px;
-  height: 40px;
-  margin: 2px 2px;
+  width: 44px;
+  height: 44px;
+  margin: 0;
 }
 .v2-hbtn.q[aria-pressed='true'] {
   color: var(--text);
@@ -1620,4 +1620,27 @@ html[lang='hi'] .h-add {
 }
 html[lang='hi'] .h-add svg {
   margin-top: 4px;
+}
+.dir-a .a-sheet .chip,
+.dir-a .a-sheet .seg button {
+  min-height: 44px;
+}
+/* A, half detent: the Look strips must fit the short sheet without cutting a label */
+.dir-a .a-body.hz .layouts,
+html[lang='hi'] .dir-a .a-body.hz .layouts {
+  padding-top: 16px;
+  padding-bottom: 4px;
+}
+.dir-a .a-body.hz .layout {
+  gap: 3px;
+}
+.dir-a .a-body.hz .layout-box {
+  height: 52px;
+}
+.dir-a .a-body.hz .subs {
+  padding-bottom: 2px;
+}
+.dir-a .a-head {
+  min-height: 48px;
+  padding-top: 12px;
 }
