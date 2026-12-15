@@ -4,7 +4,8 @@
  * Not part of the app: nothing in src/ imports it.
  */
 import { TEMPLATES } from '../src/templates';
-import { DRAFTS, DRAFT_COPY } from '../src/templates/wave0';
+import { DRAFTS as DRAFTS0, DRAFT_COPY as COPY0 } from '../src/templates/wave0';
+import { WAVE1, DRAFT_COPY as COPY1 } from '../src/templates/wave1';
 import { shrinkLog } from '../src/templates/wave0/kit';
 import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { fontsReady } from '../src/engine/fonts';
@@ -17,7 +18,7 @@ import { SAMPLE_LIST } from '../src/engine/samples.data';
 import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
-import { designSize, type Img, type Template } from '../src/engine/types';
+import { designSize, pagesOf, type Img, type Template } from '../src/engine/types';
 import { exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, swipeSeconds, videoFormat } from '../src/engine/export';
 
 export const LONG_EN = 'Sunday chai with the whole gang at the beach cafe';
@@ -25,6 +26,10 @@ export const LONG_HI = 'दोस्तों के साथ श्रद्�
 /** Long Hindi that reads like a person wrote it: short values (years, times, numbers) stay as they are. For the contact sheets. */
 const HI_PHRASES = ['छोटी-छोटी खुशियाँ और बड़ी यादें', 'दोस्तों के साथ श्रद्धा और क्षमा', 'रविवार की चाय, समुद्र किनारे', 'हमेशा साथ, हर मौसम में', 'यह हमारा सबसे प्यारा हिस्सा है', 'सुबह की धूप और ठंडी हवा'];
 export type TextMode = 'default' | 'en' | 'hi' | 'realhi';
+
+/** Wave 0 and wave 1 templates, and their Hinglish / Hindi example copy (the mockup and hardening scripts read these). */
+const DRAFTS: Template[] = [...DRAFTS0, ...WAVE1];
+const DRAFT_COPY = { ...COPY0, ...COPY1 };
 
 const real = new Map<string, Img>();
 
@@ -137,9 +142,17 @@ const qa = {
     const kb = (i: number) => (tiers[i] === 'full' ? SAMPLES[ids[i]].kb : SAMPLES[ids[i]].tkb);
     return { ids, tiers, fullKB: Math.round(ids.reduce((n, _, i) => n + (tiers[i] === 'full' ? kb(i) : 0), 0)), totalKB: Math.round(ids.reduce((n, _, i) => n + kb(i), 0)) };
   },
-  /** Wave 0 drafts: ids and their Hinglish / Hindi example copy. */
+  /** Wave 0 and wave 1 templates: ids, looks (layouts, with their slide counts), accents and their Hinglish / Hindi example copy. */
   drafts() {
-    return DRAFTS.map((t) => ({ id: t.id, pages: t.pages, slots: t.slots, name: t.name, copy: DRAFT_COPY[t.id] }));
+    return DRAFTS.map((t) => ({
+      id: t.id,
+      pages: t.pages,
+      slots: t.slots,
+      name: t.name,
+      accents: t.accents.length,
+      layouts: t.layouts?.map((l) => ({ id: l.id, pages: pagesOf(t, l) })) ?? [],
+      copy: DRAFT_COPY[t.id],
+    }));
   },
   /** Default copy that had to shrink since the last call (wave-0 kit). Empties the list. */
   shrinks() {
@@ -176,7 +189,7 @@ const qa = {
    */
   hits(a: Args, pts: [number, number][], scale = 3) {
     const input = inputOf(a);
-    const { w, h } = designSize(input.template);
+    const { w, h } = designSize(input.template, layoutOf(input.template, input.grid?.layout));
     const c = document.createElement('canvas');
     c.width = Math.round(w * scale);
     c.height = Math.round(h * scale);
@@ -186,7 +199,7 @@ const qa = {
   /** Median milliseconds of `n` draws (no encoding) of the whole template at `scale` pixels per design unit, for the perf checks. */
   drawMs(a: Args, scale = 3, n = 7, slide?: number) {
     const input = inputOf(a);
-    const { w, h } = designSize(input.template);
+    const { w, h } = designSize(input.template, layoutOf(input.template, input.grid?.layout));
     const c = document.createElement('canvas');
     // With `slide`, one carousel slide is drawn alone (the editor preview and the saved slide images do this); otherwise the whole design.
     const view = slide === undefined ? undefined : { x: slide * 360, w: 360 };

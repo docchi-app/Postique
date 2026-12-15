@@ -1,5 +1,8 @@
 export type Lang = 'en' | 'hi';
 
+/** "3", "1 or 3", "3, 6 or 9": a short list of counts for a card's subline. */
+const orList = (ns: number[], or: string) => (ns.length < 2 ? String(ns[0]) : `${ns.slice(0, -1).join(', ')} ${or} ${ns[ns.length - 1]}`);
+
 const en = {
   tagline: 'Pick a template. Add your photos. Post.',
   all: 'All',
@@ -14,6 +17,17 @@ const en = {
   photos: (n: number) => (n === 1 ? '1 photo' : `${n} photos`),
   seconds: (n: number) => `${n}s`,
   slides: (n: number) => `${n} slides`,
+  personal: 'Personal',
+  creator: 'Creator',
+  splitLabel: 'Personal or Creator',
+  taglineCreator: 'Posts for your page: tips, drops, before / after.',
+  newChip: 'New',
+  story: 'Story',
+  reel: 'Reel',
+  slidesList: (ns: number[]) => (ns.length === 1 && ns[0] === 1 ? '1 slide' : `${orList(ns, 'or')} slides`),
+  photosList: (ns: number[]) => (ns.length === 1 && ns[0] === 1 ? '1 photo' : `${orList(ns, 'or')} photos`),
+  photosRange: (a: number, b: number) => `${a}–${b} photos`,
+  postsList: (ns: number[]) => `${orList(ns, 'or')} posts`,
   carouselBadge: 'Carousel',
   slideOf: (i: number, n: number) => `Slide ${i} of ${n}`,
   carouselOut: 'Carousel images',
@@ -192,6 +206,17 @@ const hi: Dict = {
   photos: (n) => `${n} फ़ोटो`,
   seconds: (n) => `${n} सेकंड`,
   slides: (n) => `${n} स्लाइड`,
+  personal: 'पर्सनल',
+  creator: 'क्रिएटर',
+  splitLabel: 'पर्सनल या क्रिएटर',
+  taglineCreator: 'आपके पेज के लिए: टिप्स, ड्रॉप, पहले / बाद।',
+  newChip: 'नया',
+  story: 'स्टोरी',
+  reel: 'रील',
+  slidesList: (ns) => `${orList(ns, 'या')} स्लाइड`,
+  photosList: (ns) => `${orList(ns, 'या')} फ़ोटो`,
+  photosRange: (a, b) => `${a}–${b} फ़ोटो`,
+  postsList: (ns) => `${orList(ns, 'या')} पोस्ट`,
   carouselBadge: 'कैरोसेल',
   slideOf: (i, n) => `स्लाइड ${i} / ${n}`,
   carouselOut: 'कैरोसेल फ़ोटो',

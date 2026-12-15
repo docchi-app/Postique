@@ -1,10 +1,8 @@
 import { memo, useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { loadSamples, sampleImgs } from '../engine/samples';
-import { defaultGrid, layoutOf } from '../engine/layout';
-import { isCarousel, isPuzzle, pagesOf, type Category, type Template } from '../engine/types';
+import { defaultGrid } from '../engine/layout';
+import type { Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
-import { HOME_TEMPLATES } from '../templates';
-import { GUIDES } from '../templates/guides';
 import { flags } from '../platform/flags';
 import { VersionLabel } from '../platform/MeasurePanel';
 import { Credits } from './Credits';
@@ -12,13 +10,10 @@ import type { RenderInput } from '../engine/render';
 import { LiveCanvas } from './LiveCanvas';
 import { isScrolling } from './scrolling';
 import { haptic, transition } from './motion';
+import { cardLine, readSide, saveSide, SPLIT, type HomeCard, type Side } from './homeSplit';
 
 /** Cards rise in on the first visit only; coming back from the editor should feel instant. */
 let firstVisit = true;
-/** The chosen category survives a trip to the editor and back. */
-let lastCat: 'all' | Category = 'all';
-
-const CATS: ('all' | Category)[] = ['all', 'carousel', 'grids', 'flashy', 'friends', 'travel', 'birthday', 'shops', 'recap'];
 
 type Props = {
   s: Strings;
@@ -27,23 +22,27 @@ type Props = {
   onPick: (t: Template) => void;
 };
 
+const SIDES: Side[] = ['personal', 'creator'];
+
+/** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
 export function Home({ s, lang, setLang, onPick }: Props) {
-  const [cat, setCatState] = useState<'all' | Category>(lastCat);
-  const setCat = (c: 'all' | Category) => {
-    lastCat = c;
-    setCatState(c);
-  };
+  const [side, setSideState] = useState<Side>(readSide);
   const [intro] = useState(() => {
     const v = firstVisit;
     firstVisit = false;
     return v;
   });
-  // Cards only re-render when their own props change (a category switch keeps the cards it shares), so a Home re-render never touches a canvas.
+  // Cards only re-render when their own props change, so a Home re-render never touches a canvas.
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   const pick = useCallback((t: Template) => pickRef.current(t), []);
-  const list = useMemo(() => (cat === 'all' ? HOME_TEMPLATES : HOME_TEMPLATES.filter((t) => t.categories.includes(cat))), [cat]);
-
+  const set = (v: Side) => {
+    if (v === side) return;
+    haptic();
+    saveSide(v);
+    transition(() => setSideState(v));
+    window.scrollTo({ top: 0 });
+  };
   return (
     <div className={'home' + (intro ? ' intro' : '')}>
       <header className="top">
@@ -53,25 +52,19 @@ export function Home({ s, lang, setLang, onPick }: Props) {
         </div>
         <LangSwitch lang={lang} setLang={setLang} />
       </header>
-      <p className="tagline">{s.tagline}</p>
-      <nav className="chips" aria-label="Categories">
-        {CATS.map((c) => (
-          <button
-            key={c}
-            className={'chip' + (c === cat ? ' on' : '')}
-            onClick={() => {
-              if (c === cat) return;
-              haptic();
-              transition(() => setCat(c));
-            }}
-          >
-            {s[c]}
+      <div className={'split ' + side} role="tablist" aria-label={s.splitLabel}>
+        <span className="split-pill" />
+        {SIDES.map((v) => (
+          <button key={v} role="tab" aria-selected={v === side} className={v === side ? 'on' : ''} onClick={() => set(v)}>
+            {s[v]}
+            <small>{SPLIT[v].length}</small>
           </button>
         ))}
-      </nav>
-      <div className="grid">
-        {list.map((t, i) => (
-          <Card key={t.id} t={t} i={i} s={s} lang={lang} onPick={pick} />
+      </div>
+      <p className="tagline">{side === 'personal' ? s.tagline : s.taglineCreator}</p>
+      <div className="grid" key={side}>
+        {SPLIT[side].map((c, i) => (
+          <Card key={c.t.id} c={c} i={i} s={s} lang={lang} onPick={pick} />
         ))}
       </div>
       <footer className="foot">
@@ -113,23 +106,32 @@ function watchCard(el: HTMLElement, t: Template) {
   };
 }
 
-type CardProps = { t: Template; i: number; s: Strings; lang: Lang; onPick: (t: Template) => void };
+type CardProps = {
+  c: HomeCard;
+  i: number;
+  s: Strings;
+  lang: Lang;
+  onPick: (t: Template) => void;
+};
 
-const Card = memo(function Card({ t, i, s, lang, onPick }: CardProps) {
+const Card = memo(function Card({ c, i, s, lang, onPick }: CardProps) {
+  const t = c.t;
+  const hi = lang === 'hi';
   const ref = useCallback((el: HTMLButtonElement | null) => (el ? watchCard(el, t) : undefined), [t]);
   // The same object every render, so the canvas is not asked to look again.
   const input = useMemo<RenderInput>(
     () => ({
       template: t,
       photos: sampleImgs(t.samples, 'thumb'),
-      text: Object.fromEntries(t.fields.map((f) => [f.key, f.value])),
+      text: { ...Object.fromEntries(t.fields.map((f) => [f.key, f.value])), ...c.text },
       accent: t.accents[0],
       watermark: false,
       grid: defaultGrid(t),
     }),
-    [t],
+    [t, c.text],
   );
   const style = useMemo(() => ({ '--i': i }) as CSSProperties, [i]);
+  const line = cardLine(c, s);
   return (
     <button ref={ref} className="card" style={style} onClick={() => onPick(t)}>
       <span className="card-frame">
@@ -142,19 +144,13 @@ const Card = memo(function Card({ t, i, s, lang, onPick }: CardProps) {
           maxFps={flags.feedLowDpr ? 30 : undefined}
           input={input}
         />
-        {isCarousel(t) && <span className="card-badge">⇆ {s.carouselBadge}</span>}
-        {t.layouts && <span className="card-badge low">▦ {s.layoutsBadge(t.layouts.length)}</span>}
+        {line.badge && <span className="card-badge">⇆ {line.badge}</span>}
+        {c.isNew && <span className="card-new">{s.newChip}</span>}
       </span>
       <span className="card-meta">
-        <span className="card-name">{lang === 'hi' ? t.nameHi : t.name}</span>
-        {GUIDES[t.id] && <span className="card-best">{GUIDES[t.id].best[lang === 'hi' ? 1 : 0]}</span>}
-        <span className="card-sub">
-          {isCarousel(t)
-            ? `${s.slides(pagesOf(t, layoutOf(t)))} · ${s.photos(t.slots)}`
-            : isPuzzle(t)
-              ? `${s.tiles((t.puzzle?.cols ?? 3) * Math.max(...(t.layouts ?? []).map((l) => l.rows ?? 3)))} · ${s.photos(t.slots)}`
-              : `${s.photos(t.slots)} · ${s.seconds(t.duration)}`}
-        </span>
+        <span className="card-name">{c.name[hi ? 1 : 0]}</span>
+        {!hi && <span className="card-best">{c.best}</span>}
+        <span className="card-sub">{line.sub}</span>
       </span>
     </button>
   );

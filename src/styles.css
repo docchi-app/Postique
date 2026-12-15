@@ -2044,3 +2044,56 @@ html[lang='hi'] .safe-band span {
 .credit-list span {
   color: var(--muted);
 }
+
+/* ---------- Home: Personal | Creator ---------- */
+.split {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 4px 16px 16px;
+  padding: 4px;
+  background: var(--raised);
+  border-radius: 999px;
+}
+.split-pill {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  height: calc(100% - 8px);
+  border-radius: 999px;
+  background: var(--text);
+  transition: transform var(--med) var(--spring);
+}
+.split.creator .split-pill {
+  transform: translateX(100%);
+}
+.split button {
+  position: relative;
+  height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: color var(--med) ease;
+}
+.split button.on {
+  color: var(--bg);
+}
+.split button small {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.7;
+}
+.card-new {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+}
