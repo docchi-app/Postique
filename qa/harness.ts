@@ -15,18 +15,23 @@ import { probeSlots } from '../src/engine/softphotos';
 import { placeholderImg } from '../src/engine/placeholder';
 import { hit, hitSlot } from '../src/engine/luma';
 import { SAMPLE_LIST } from '../src/engine/samples.data';
-import { layoutOf, resolveGrid, type GridStyle, type Layout } from '../src/engine/layout';
+import { layoutOf, layoutSlots, resolveGrid, type GridStyle, type Layout } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
 import { designSize, pagesOf, type Img, type SeqSlide, type Template } from '../src/engine/types';
 import { defaultSeq, nextSlide, samplesOf, seqFields, seqSlots } from '../src/engine/seq';
+import { SPLIT } from '../src/ui/homeSplit';
+import { freshDateCopy, pinNow } from '../src/templates/datecopy';
 import { exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, swipeSeconds, videoFormat } from '../src/engine/export';
+
+/** The harness clock stands at 15 Dec 2026, noon in India, so default copy that follows the date is the same on every run (see src/templates/datecopy.ts). `qa.setNow` moves it. */
+pinNow(Date.UTC(2026, 11, 15, 6, 30));
 
 export const LONG_EN = 'Sunday chai with the whole gang at the beach cafe';
 export const LONG_HI = 'दोस्तों के साथ श्रद्धा और क्षमा वाली रविवार की चाय, समुद्र किनारे';
 /** Long Hindi that reads like a person wrote it: short values (years, times, numbers) stay as they are. For the contact sheets. */
 const HI_PHRASES = ['छोटी-छोटी खुशियाँ और बड़ी यादें', 'दोस्तों के साथ श्रद्धा और क्षमा', 'रविवार की चाय, समुद्र किनारे', 'हमेशा साथ, हर मौसम में', 'यह हमारा सबसे प्यारा हिस्सा है', 'सुबह की धूप और ठंडी हवा'];
-export type TextMode = 'default' | 'en' | 'hi' | 'realhi';
+export type TextMode = 'default' | 'hinglish' | 'en' | 'hi' | 'realhi';
 
 /** Wave 0 and wave 1 templates, and their Hinglish / Hindi example copy (the mockup and hardening scripts read these). */
 const DRAFTS: Template[] = [...DRAFTS0, ...WAVE1];
@@ -40,7 +45,18 @@ function textFor(tpl: Template, mode: TextMode, look?: Layout, seq?: SeqSlide[])
   let n = 0;
   for (const f of seq && tpl.seq ? seqFields(tpl, seq) : tpl.fields) {
     const keep = f.value.length <= 8 || /^[\d\s.:/'’·%+,-]+$/.test(f.value);
-    out[f.key] = mode === 'default' ? look?.text?.[f.key] ?? f.value : mode === 'en' ? LONG_EN : mode === 'hi' ? LONG_HI : keep ? f.value : HI_PHRASES[n++ % HI_PHRASES.length];
+    out[f.key] =
+      mode === 'hinglish'
+        ? look?.hinglish?.[f.key] ?? tpl.copy?.hinglish?.[f.key] ?? look?.text?.[f.key] ?? f.value
+        : mode === 'default'
+        ? look?.text?.[f.key] ?? f.value
+        : mode === 'en'
+        ? LONG_EN
+        : mode === 'hi'
+        ? LONG_HI
+        : keep
+        ? f.value
+        : HI_PHRASES[n++ % HI_PHRASES.length];
   }
   return out;
 }
@@ -136,6 +152,25 @@ const qa = {
   LONG_HI,
   STILL_TIME,
   PACK_IDS: [...PACK_IDS] as PackId[],
+  /** Moves the harness clock (an ISO date-time, e.g. '2027-01-02T06:30:00Z'); the date copy is worked out again. Returns what the templates now call today. */
+  setNow(iso: string) {
+    pinNow(Date.parse(iso));
+    return freshDateCopy();
+  },
+  /** The ids on Home (Personal and Creator). */
+  homeIds() {
+    return [...new Set([...SPLIT.personal, ...SPLIT.creator].map((c) => c.t.id))];
+  },
+  /** Every template's default words (English and Hinglish, each look's own over them), for checks on stale copy. */
+  defaultCopy() {
+    return [...TEMPLATES, ...DRAFTS].map((t) => ({
+      id: t.id,
+      hidden: !!t.hidden,
+      en: t.fields.map((f) => f.value),
+      hinglish: t.fields.map((f) => t.copy?.hinglish?.[f.key] ?? f.value),
+      looks: (t.layouts ?? []).flatMap((l) => [...Object.values(l.text ?? {}), ...Object.values(l.hinglish ?? {})]),
+    }));
+  },
   async init() {
     await fontsReady();
     await document.fonts.ready;
@@ -267,6 +302,8 @@ const qa = {
       slots: t.slots,
       duration: t.duration,
       layouts: t.layouts?.map((l) => l.id) ?? [],
+      /** Each look's own slide and photo counts (the contact sheet's captions). */
+      looks: Object.fromEntries((t.layouts ?? []).map((l) => [l.id, { pages: pagesOf(t, l), slots: layoutSlots(l) }])),
       fields: t.fields.map((f) => ({ key: f.key, value: f.value })),
       accents: t.accents.length,
       story: isStory({ template: t }),

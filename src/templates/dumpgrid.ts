@@ -30,9 +30,10 @@ export const dumpGridTpl: Template = {
   accents: ['#FAFAF7', '#0B0B0C', '#F3E9DC', '#E6EEFF'],
   samples: ['friends-sunset-backs', 'cafe-window', 'sand-feet', 'mithai', 'autorickshaw', 'delhi-lane', 'holi-colour'],
   fields: [
-    { key: 'label', label: 'Sticker', labelHi: 'स्टिकर', value: 'december dump ♡' },
+    { key: 'label', label: 'Sticker', labelHi: 'स्टिकर', value: 'camera roll, sorted ♡' },
     { key: 'note', label: 'Little note', labelHi: 'छोटा नोट', value: 'swipe for more →' },
   ],
+  copy: { hinglish: { label: 'camera roll saaf kiya ♡', note: 'aage swipe karo →' } },
   draw({ ctx, t, photos, text, accent }) {
     const dark = accent === '#0B0B0C';
     ctx.fillStyle = accent;

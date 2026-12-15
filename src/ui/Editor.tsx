@@ -22,6 +22,7 @@ import { useFiltered } from './useFiltered';
 import { haptic, reducedMotion } from './motion';
 import { toast } from '../platform/toast';
 import { Thumb } from './Thumb';
+import { freshDateCopy } from '../templates/datecopy';
 
 export type Draft = {
   tpl: Template;
@@ -45,6 +46,8 @@ export type Draft = {
 };
 
 export function newDraft(tpl: Template): Draft {
+  // Words that follow the date are worked out now and stay as they are for as long as this draft is open (see datecopy.ts).
+  freshDateCopy();
   return {
     tpl,
     seq: tpl.seq ? defaultSeq(tpl.seq) : undefined,

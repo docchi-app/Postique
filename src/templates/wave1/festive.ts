@@ -17,6 +17,7 @@ import type { Layout } from '../../engine/layout';
 import { hprog, isDevanagari } from '../../engine/text';
 import type { Field, Img, Template } from '../../engine/types';
 import { cellsFrom } from '../seam';
+import { nowMs } from '../datecopy';
 import { DISPLAY, SERIF, f } from '../fonts';
 import { M, SH, SW, TAU, counter, fitLines, ground, header, onColour, onScreen, paintLines, rise, seeded, softShadow } from '../wave0/kit';
 
@@ -478,8 +479,8 @@ const fieldsFor = (o: Occasion): Field[] => [
 let built: { def: number; layouts: Layout[]; fields: Field[]; accents: string[]; copy: { hinglish: Record<string, string> } } | undefined;
 let checkedAt = 0;
 function current() {
-  const now = Date.now();
-  if (!built || now - checkedAt > 30_000) {
+  const now = nowMs();
+  if (!built || Math.abs(now - checkedAt) > 30_000) {
     checkedAt = now;
     const def = defaultOccasion(new Date(now));
     if (built?.def !== def) {

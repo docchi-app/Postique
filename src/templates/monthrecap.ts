@@ -1,6 +1,7 @@
 import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
 import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
+import { byDate } from './datecopy';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 
 const W = 1080;
@@ -23,6 +24,14 @@ export function monthGrid(month: string, year: string): { offset: number; days: 
   return { offset, days };
 }
 
+const fields = byDate((c) => [
+  { key: 'month', label: 'Month', labelHi: 'महीना', value: c.monthName },
+  { key: 'year', label: 'Year', labelHi: 'साल', value: String(c.year) },
+  { key: 'line', label: 'Line', labelHi: 'लाइन', value: 'my month in photos' },
+  { key: 'outro', label: 'Last line', labelHi: 'आख़िरी लाइन', value: `see you in ${c.nextMonth.toLowerCase()}` },
+]);
+const copy = byDate((c) => ({ hinglish: { line: 'mera mahina, photos mein', outro: `${c.nextMonth.toLowerCase()} mein milte hain` } }));
+
 export const monthRecapTpl: Template = {
   id: 'monthrecap',
   name: '3-slide month recap',
@@ -34,12 +43,13 @@ export const monthRecapTpl: Template = {
   duration: 3.5,
   accents: ['#D7FF3D', '#FF8FB1', '#8FD3FF', '#FFB35C'],
   samples: ['kulhad-chai', 'friends-dhaba', 'biryani', 'diya-diwali', 'sunset-silhouette', 'flowers-window'],
-  fields: [
-    { key: 'month', label: 'Month', labelHi: 'महीना', value: 'DECEMBER' },
-    { key: 'year', label: 'Year', labelHi: 'साल', value: '2026' },
-    { key: 'line', label: 'Line', labelHi: 'लाइन', value: 'my month in photos' },
-    { key: 'outro', label: 'Last line', labelHi: 'आख़िरी लाइन', value: 'see you in january' },
-  ],
+  // This month and year (see datecopy.ts), so the words are getters.
+  get fields() {
+    return fields();
+  },
+  get copy() {
+    return copy();
+  },
   draw({ ctx, t, photos, text, accent }) {
     ctx.fillStyle = '#0E0E10';
     ctx.fillRect(0, 0, W, H);

@@ -2,6 +2,7 @@ import { easeBack, fitFont, grain, photoIn, prog, rrect, star } from '../engine/
 import { cellsOf, type Layout } from '../engine/layout';
 import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
+import { byDate } from './datecopy';
 import { HAND, MONO, SERIF, f } from './fonts';
 
 type Card = { x: number; y: number; w: number; h: number; r: number; tape: number };
@@ -29,6 +30,14 @@ const LAYOUTS: Layout[] = [
   },
 ];
 
+const fields = byDate((c) => [
+  { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'the week, mostly' },
+  { key: 'note1', label: 'Note 1', labelHi: 'नोट 1', value: 'the gang ♡' },
+  { key: 'note2', label: 'Note 2', labelHi: 'नोट 2', value: 'too much chai' },
+  { key: 'date', label: 'Date', labelHi: 'तारीख़', value: `${String(c.day).padStart(2, '0')} ${String(c.month).padStart(2, '0')} '${String(c.year % 100).padStart(2, '0')}` },
+  { key: 'sticker', label: 'Sticker', labelHi: 'स्टिकर', value: '10/10' },
+]);
+
 export const dumpTpl: Template = {
   id: 'dump',
   name: 'Photo dump story',
@@ -41,13 +50,11 @@ export const dumpTpl: Template = {
   samples: ['friends-citylights', 'chai-hand', 'goa-beach-wide', 'market-spice'],
   layouts: LAYOUTS,
   gridOptions: { spacing: false, corners: false, bg: false },
-  fields: [
-    { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'december dump' },
-    { key: 'note1', label: 'Note 1', labelHi: 'नोट 1', value: 'the gang ♡' },
-    { key: 'note2', label: 'Note 2', labelHi: 'नोट 2', value: 'too much chai' },
-    { key: 'date', label: 'Date', labelHi: 'तारीख़', value: "12 12 '26" },
-    { key: 'sticker', label: 'Sticker', labelHi: 'स्टिकर', value: '10/10' },
-  ],
+  // The date is today's (see datecopy.ts), so the words are getters.
+  get fields() {
+    return fields();
+  },
+  copy: { hinglish: { title: 'random hai, par apna hai', note1: 'apni gang ♡', note2: 'bohot saari chai' } },
   draw({ ctx, t, photos, text, accent, grid }) {
     ctx.fillStyle = '#EFEBE3';
     ctx.fillRect(0, 0, 360, 640);

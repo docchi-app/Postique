@@ -2,6 +2,7 @@ import { clamp, easeOut, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, tile, type Layout } from '../engine/layout';
 import { hprog, isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
+import { byDate } from './datecopy';
 import { ANTON, MONO, f } from './fonts';
 
 // One photo across every tile. The layouts only differ in how many rows the puzzle has.
@@ -11,6 +12,14 @@ const LAYOUTS: Layout[] = [
   { id: 'rows-2', name: '6 posts', nameHi: '6 पोस्ट', cells: whole, rows: 2 },
   { id: 'rows-1', name: '3 posts', nameHi: '3 पोस्ट', cells: whole, rows: 1 },
 ];
+
+const fields = byDate((c) => [
+  { key: 'title', label: 'Big title', labelHi: 'बड़ा टाइटल', value: c.hello ? `HELLO ${c.hello}` : 'the feed, refreshed' },
+  { key: 'sub', label: 'Small line', labelHi: 'छोटी लाइन', value: c.hello ? 'new year, new feed' : 'same me, better edit' },
+]);
+const copy = byDate((c): { hinglish: Record<string, string> } => ({
+  hinglish: c.hello ? { sub: 'naya saal, wahi hum, thoda better' } : { title: 'feed ka naya look', sub: 'wahi hum, thoda better' },
+}));
 
 export const puzzleTpl: Template = {
   id: 'puzzle',
@@ -24,10 +33,13 @@ export const puzzleTpl: Template = {
   duration: 3,
   accents: ['#FFFFFF', '#D7FF3D', '#FF6A3D', '#F5E6C8'],
   samples: ['ladakh-tall'],
-  fields: [
-    { key: 'title', label: 'Big title', labelHi: 'बड़ा टाइटल', value: 'HELLO 2027' },
-    { key: 'sub', label: 'Small line', labelHi: 'छोटी लाइन', value: 'new year, new feed' },
-  ],
+  // "HELLO 2027" only in the weeks around New Year (see datecopy.ts), so the words are getters.
+  get fields() {
+    return fields();
+  },
+  get copy() {
+    return copy();
+  },
   layouts: LAYOUTS,
   gridOptions: { spacing: false, corners: false, bg: false },
   gridDefault: { spacing: 'none', corners: 'sharp', bg: 'paper' },

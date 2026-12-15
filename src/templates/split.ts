@@ -14,9 +14,10 @@ export const splitTpl: Template = {
   samples: ['vintage-then', 'friends-two-now'],
   fields: [
     { key: 'top', label: 'Top label', labelHi: 'ऊपर का लेबल', value: '2016' },
-    { key: 'bottom', label: 'Bottom label', labelHi: 'नीचे का लेबल', value: '2026' },
+    { key: 'bottom', label: 'Bottom label', labelHi: 'नीचे का लेबल', value: 'now' },
     { key: 'middle', label: 'Middle', labelHi: 'बीच में', value: 'same people. new chapter.' },
   ],
+  copy: { hinglish: { bottom: 'ab', middle: 'wahi log. naya chapter.' } },
   draw({ ctx, t, photos, text, accent }) {
     ctx.fillStyle = '#0B0B0C';
     ctx.fillRect(0, 0, 360, 640);

@@ -16,10 +16,11 @@ export const flashcutTpl: Template = {
   accents: ['#D7FF3D', '#FF2E63', '#00E5FF', '#FFFFFF'],
   samples: ['road-trip-feet', 'goa-beach-wide', 'friends-beach-backs', 'party-balloons', 'sunset-tall'],
   fields: [
-    { key: 'words', label: 'Beat words (5)', labelHi: 'बीट शब्द (5)', value: 'THIS IS OUR BEST SUMMER' },
-    { key: 'title', label: 'Ending', labelHi: 'आख़िर में', value: 'SUMMER ’26' },
+    { key: 'words', label: 'Beat words (5)', labelHi: 'बीट शब्द (5)', value: 'THIS WEEKEND WAS A MOVIE' },
+    { key: 'title', label: 'Ending', labelHi: 'आख़िर में', value: 'THE WEEKEND' },
     { key: 'sub', label: 'Small print', labelHi: 'छोटा टेक्स्ट', value: 'WATCH TILL THE END' },
   ],
+  copy: { hinglish: { words: 'YEH WEEKEND THA POORI FILM', title: 'WEEKEND KA MOOD', sub: 'AAKHIR TAK DEKHNA' } },
   draw({ ctx, t, photos, text, accent }) {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, 360, 640);

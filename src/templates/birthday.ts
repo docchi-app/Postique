@@ -1,6 +1,7 @@
 import { easeBack, fitFont, grain, photoIn, prog, star } from '../engine/draw';
 import { hprog, isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
+import { byDate } from './datecopy';
 import { HAND, MONO, SERIF, f } from './fonts';
 
 const SPARKS = [
@@ -11,6 +12,13 @@ const SPARKS = [
   [180, 96, 8, 2.8],
 ];
 
+const fields = byDate((c) => [
+  { key: 'age', label: 'Number', labelHi: 'नंबर', value: '25' },
+  { key: 'name', label: 'Name', labelHi: 'नाम', value: 'Happy birthday to me' },
+  { key: 'note', label: 'Note', labelHi: 'नोट', value: 'main character energy' },
+  { key: 'date', label: 'Date', labelHi: 'तारीख़', value: c.dmy },
+]);
+
 export const birthdayTpl: Template = {
   id: 'birthday',
   name: 'Birthday wish',
@@ -20,12 +28,11 @@ export const birthdayTpl: Template = {
   duration: 7,
   accents: ['#B69CFF', '#FF8FB1', '#FFB35C', '#7FD8BE'],
   samples: ['cake-candles'],
-  fields: [
-    { key: 'age', label: 'Number', labelHi: 'नंबर', value: '25' },
-    { key: 'name', label: 'Name', labelHi: 'नाम', value: 'Happy birthday to me' },
-    { key: 'note', label: 'Note', labelHi: 'नोट', value: 'main character energy' },
-    { key: 'date', label: 'Date', labelHi: 'तारीख़', value: '14.12.2026' },
-  ],
+  // The date is today's (see datecopy.ts), so the words are a getter.
+  get fields() {
+    return fields();
+  },
+  copy: { hinglish: { note: 'sab maaf hai, birthday hai' } },
   draw({ ctx, t, photos, text, accent }) {
     // Soft glowing gradient
     const g = ctx.createLinearGradient(0, 0, 360, 640);
