@@ -39,3 +39,5 @@ Bundle signature (before Play), a "stable" channel promoted by workflow_dispatch
 - **If the OTA step fails in CI:** the site still deploys, and the live `ota/` tree is carried forward unchanged; phones stay on what they have. Re-run the job.
 - **Only main publishes.** Dispatches from other branches don't pack or carry bundles.
 - **Native changes** (plugins, Android code) bump NATIVE_API; old APKs then ignore new bundles and the owner must install a new APK.
+- **A build without git fails** (`npm run build:native` needs the commit time to tell newer bundles from older ones; CI sets `PQ_COMMIT_TIME` only for the emulator test).
+- **Other branches:** a dispatch off main packs no bundle, but its deploy still copies the live `ota/` tree unchanged (otherwise that deploy would delete it).
