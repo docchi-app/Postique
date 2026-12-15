@@ -39,7 +39,7 @@ con() { adb logcat -d -s Capacitor/Console:I | tr -d '\r'; }
 wait_log() { for _ in $(seq 1 "$2"); do con | grep -qE "$1" && return 0; sleep 1; done; return 1; }
 launch() { adb shell am start -W -n "$PKG/.MainActivity" > /dev/null || { echo "FAIL: launch"; exit 1; }; }
 # What the app said so far, kept for reading when a check fails (logcat is cleared at every start).
-snap() { { echo "--- $1"; con | grep 'ota:' | sed 's/.*Msg: //'; } >> "$OUT/ota-events.txt"; }
+snap() { { echo "--- $1"; con | grep 'ota:' | sed 's/.*Msg: //'; } >> "$OUT/ota-events.txt"; con > "$OUT/console-$(date +%s).txt"; }
 cold_start() { snap "before cold start"; adb shell am force-stop "$PKG"; adb logcat -c; launch; }
 # The plugin switches to a downloaded bundle when the app goes to the background (never mid-session); the next visit shows it.
 leave_and_return() { snap "before leave and return"; adb logcat -c; adb shell input keyevent KEYCODE_HOME; sleep 15; launch; }
@@ -61,6 +61,8 @@ running() {
 }
 
 adb install -r "$APK" || { echo "FAIL: install"; exit 1; }
+# A bigger log buffer: the plugin is chatty and a line the test waits for must not be pushed out.
+adb logcat -G 16M > /dev/null 2>&1 || true
 
 # ===== AC1: A -> B, offline start, AC7: what the user stored survives, AC8: the label shows the running bundle =====
 publish b bbbbbbb
