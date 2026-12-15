@@ -125,7 +125,8 @@ function swapLookText(tpl: Template, text: Record<string, string>, from: Layout 
   const hinglish = differ.filter((k) => text[k] === hi[k]).length > differ.filter((k) => text[k] === en[k]).length;
   const old = hinglish ? hi : en;
   const next = copyText(tpl, hinglish ? 'hinglish' : 'en', to);
-  return Object.fromEntries(tpl.fields.map((f) => [f.key, (text[f.key] ?? '') === (old[f.key] ?? '') ? next[f.key] : (text[f.key] ?? '')]));
+  // Spread over the existing text, so any key that is not a field here is kept as it is.
+  return { ...text, ...Object.fromEntries(tpl.fields.filter((f) => (text[f.key] ?? '') === (old[f.key] ?? '')).map((f) => [f.key, next[f.key]])) };
 }
 
 type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
@@ -434,7 +435,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     haptic();
     setGrid(patch);
   };
-  const copySet = copySetOf(d.tpl, d.text, layout);
   const suggested = userCount > 0 && d.tpl.layouts && !d.tpl.noAuto ? suggestLayout(d.tpl, d.raw.filter((r): r is Img => !!r)) : '';
   // Width / height of what the preview shows, so it can size itself.
   const frameAr = profile ? PROFILE_SIZE.w / PROFILE_SIZE.h : designSize(d.tpl, layout).w / designSize(d.tpl, layout).h;
@@ -817,16 +817,16 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                   <div className="copyset">
                     <Seg<CopySet>
                       label={s.exampleCopy}
-                      value={copySet}
+                      value={copySetOf(d.tpl, d.text, layout)}
                       options={[
                         { id: 'en', label: s.copyEn },
                         { id: 'hinglish', label: s.copyHinglish },
                         // The person's own words get a button of their own once they exist, so a tap on English or Hinglish never loses them.
-                        ...(copySet === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
+                        ...(copySetOf(d.tpl, d.text, layout) === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
                       ]}
                       onChange={(v) => {
                         haptic();
-                        const was = copySet;
+                        const was = copySetOf(d.tpl, d.text, layout);
                         if (v === was) return;
                         if (was === 'custom') mineRef.current = d.text;
                         const mine = mineRef.current;
