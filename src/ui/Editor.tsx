@@ -1,4 +1,4 @@
-import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { Fragment, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, loadFiles, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { useBack } from '../platform/back';
 import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
@@ -833,7 +833,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       if (h > base) base = h;
       const ae = document.activeElement;
       const typing = !!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
-      setVv({ h, top: vp?.offsetTop ?? 0 });
+      const top = vp?.offsetTop ?? 0;
+      // The same numbers keep the same object: a focus change on a button must not re-render the whole editor.
+      setVv((v) => (v.h === h && v.top === top ? v : { h, top }));
       setKb(typing && h < base - 140);
     };
     measure();
@@ -1662,7 +1664,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const toggleDetent = () => {
     haptic();
     setCoach(false);
-    setDetent((x) => (x === 'half' ? 'full' : 'half'));
+    // A transition: React renders it in slices between frames instead of one 40+ ms task inside the click.
+    startTransition(() => setDetent((x) => (x === 'half' ? 'full' : 'half')));
   };
   /** A drag moves the sheet only as far as the next detent (a little rubber-band past it), and the card scales down with it, so nothing ever covers the card. */
   const dragStart = (y: number) => {
