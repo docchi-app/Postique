@@ -96,10 +96,10 @@ if wait_log "ota: bundle ddddddd needs native API 2, this app has 1: not downloa
 [ "$(requests ddddddd.zip)" = 0 ] && ok "AC3 its zip was never requested" || fail "AC3 the zip of the incompatible bundle was requested"
 
 # ===== a manifest older than the running bundle (the APK can be newer than the website) is ignored =====
-publish b ggggggg '.commitTime=500'
+publish b 1234567 '.commitTime=500'
 cold_start
-wait_log "ota: bundle ggggggg is not newer than the running one" 120 && ok "a stale manifest is ignored (no downgrade)" || fail "a stale manifest was not ignored"
-[ "$(requests ggggggg.zip)" = 0 ] && ok "its zip was never requested" || fail "the zip of the stale bundle was requested"
+wait_log "ota: bundle 1234567 is not newer than the running one" 120 && ok "a stale manifest is ignored (no downgrade)" || fail "a stale manifest was not ignored"
+[ "$(requests 1234567.zip)" = 0 ] && ok "its zip was never requested" || fail "the zip of the stale bundle was requested"
 
 # ===== AC6: kill switch =====
 publish b fffffff '.disabled=true | .commitTime=9000'
@@ -135,7 +135,7 @@ cold_start
 wait_log "ota: downloaded bbbbbbb" 120 || fail "AC6 could not get back onto bbbbbbb for the button test"
 leave_and_return
 running bbbbbbb 120 "AC6 before the button: "
-cdp "(async()=>{const v=document.querySelector('.ver');for(let i=0;i<5;i++)v.click();await new Promise(r=>setTimeout(r,1500));const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Reset to built-in');if(!b)return 'no button';b.click();return 'clicked'})()" --await > "$OUT/button.txt" 2>&1
+cdp "(async()=>{const v=document.querySelector('.ver');for(let i=0;i<5;i++)v.click();let b;for(let i=0;i<40&&!b;i++){await new Promise(r=>setTimeout(r,500));b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Reset to built-in')}if(!b)return 'no button';b.click();return 'clicked'})()" --await --timeout 40 > "$OUT/button.txt" 2>&1
 cat "$OUT/button.txt"
 adb exec-out screencap -p > "$OUT/panel.png"
 grep -q clicked "$OUT/button.txt" && ok "AC6 the panel has a Reset to built-in button" || fail "AC6 no Reset to built-in button"
