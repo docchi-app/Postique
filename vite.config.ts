@@ -62,13 +62,17 @@ function nativeApp(): Plugin {
 }
 
 /** When HEAD was committed (unix seconds), or PQ_COMMIT_TIME (the emulator test fakes it); 0 when git is not there. Lets the app tell a newer web update from an older one. */
-function commitTime(): number {
+function commitTime(native: boolean): number {
   if (process.env.PQ_COMMIT_TIME) return Number(process.env.PQ_COMMIT_TIME);
   try {
-    return Number(execSync('git show -s --format=%ct HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()) || 0;
+    const t = Number(execSync('git show -s --format=%ct HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()) || 0;
+    if (t) return t;
   } catch {
-    return 0;
+    /* no git */
   }
+  // An app build without a commit time could never tell a newer web update from an older one: stop rather than ship that.
+  if (native) throw new Error('npm run build:native needs git (or PQ_COMMIT_TIME) to know the commit time');
+  return 0;
 }
 
 export default defineConfig(({ mode }) => {
@@ -96,7 +100,7 @@ export default defineConfig(({ mode }) => {
       __APP_BUILD__: JSON.stringify(`${pkg.version}+${sha}`),
       __NATIVE_BUILD__: native,
       __NATIVE_API__: nativeApi.nativeApi,
-      __COMMIT_TIME__: commitTime(),
+      __COMMIT_TIME__: commitTime(native),
       // CI-only test hook for the native save (platform/testHook.ts). Off unless PQ_TEST=1, so a normal app build does not contain it.
       __PQ_TEST__: native && process.env.PQ_TEST === '1',
     },

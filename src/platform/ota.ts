@@ -276,8 +276,13 @@ export async function startOta() {
     log('startup bookkeeping done');
     await Promise.race([homeReady, new Promise((r) => window.setTimeout(r, HOME_WAIT_MS))]);
     log('checking for an update');
-    await check(i);
-    await prune();
+    try {
+      await check(i);
+      await prune();
+    } finally {
+      // The emulator test waits for this before it changes what the server says.
+      log('check done');
+    }
   } catch (e) {
     log(`error: ${msgOf(e)}`);
   }

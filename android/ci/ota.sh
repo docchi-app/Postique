@@ -27,6 +27,7 @@ start_server() { node "$HERE/ota-server.mjs" "$SERVE" 8080 "$REQ" > "$OUT/server
 stop_server() { kill "$SERVER" 2> /dev/null; wait "$SERVER" 2> /dev/null; }
 # publish <bundle folder> <sha as named in the manifest> [jq edit of the manifest]: copies the zip under that sha's name and writes the manifest.
 publish() {
+  settled
   local zip; zip=$(ls "$BUNDLES/$1"/ota/dev/v1/*.zip | head -1)
   cp "$zip" "$CHAN/$2.zip"
   jq ".sha=\"$2\" | .url=\"$2.zip\" | ${3:-.}" "$BUNDLES/$1/ota/dev/v1/manifest.json" > "$CHAN/manifest.json"
@@ -53,7 +54,19 @@ wait_log() {
 launch() { adb shell am start -W -n "$PKG/.MainActivity" > /dev/null || { echo "FAIL: launch"; exit 1; }; }
 # What the app said so far, kept for reading when a check fails (logcat is cleared at every start).
 snap() { { echo "--- $1"; con | grep 'ota:' | sed 's/.*Msg: //'; } >> "$OUT/ota-events.txt"; con > "$OUT/console-$(date +%s).txt"; }
-cold_start() { snap "before cold start"; adb shell am force-stop "$PKG"; adb logcat -c; launch; }
+# Starts the app from scratch and waits for its script to run ("ota: start"); if that does not show in 30 s (the system sometimes stops the app or the
+# page never loads on this emulator), starts it once more and says so.
+cold_start() {
+  STARTED=1
+  snap "before cold start"; adb shell am force-stop "$PKG"; adb logcat -c; launch
+  if ! wait_log 'ota: start' 30; then
+    echo "note: the app's script did not start within 30 s; starting it again"
+    adb shell am force-stop "$PKG"; adb logcat -c; launch
+    wait_log 'ota: start' 90 || fail "the app's script never started"
+  fi
+}
+# The update check of the last start has finished (every outcome logs "ota: check done"): the server may be changed now.
+settled() { [ -n "${STARTED:-}" ] || return 0; wait_log 'ota: check done' 120 || echo "note: no 'ota: check done' in the last start's log"; }
 # Leaving the app and coming back (a photo picker or the share sheet does the same on Android 14+): nothing may change, the page must not reload.
 leave_and_return() { snap "before leave and return"; adb logcat -c; adb shell input keyevent KEYCODE_HOME; sleep 15; launch; sleep 8; }
 # After leave_and_return: the page was not reloaded (a reload would log "ota: start" again).
@@ -158,7 +171,7 @@ wait_log "ota: downloaded bbbbbbb" 120 || fail "AC6 could not get back onto bbbb
 cold_start
 running bbbbbbb 120 "AC6 before the button: "
 adb logcat -c
-cdp "(async()=>{const v=document.querySelector('.ver');for(let i=0;i<5;i++)v.click();let b;for(let i=0;i<40&&!b;i++){await new Promise(r=>setTimeout(r,500));b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Reset to built-in')}if(!b)return 'no button';b.click();return 'clicked'})()" --await --timeout 40 > "$OUT/button.txt" 2>&1
+cdp "(async()=>{const v=document.querySelector('.ver');for(let t=0;t<8&&!document.querySelector('[role=dialog]');t++){for(let i=0;i<5;i++)v.click();await new Promise(r=>setTimeout(r,1500))}let b;for(let i=0;i<40&&!b;i++){await new Promise(r=>setTimeout(r,500));b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Reset to built-in')}if(!b)return 'no button';b.click();return 'clicked'})()" --await --timeout 40 > "$OUT/button.txt" 2>&1
 cat "$OUT/button.txt"
 adb exec-out screencap -p > "$OUT/panel.png"
 grep -q clicked "$OUT/button.txt" && ok "AC6 the panel has a Reset to built-in button" || fail "AC6 no Reset to built-in button"
