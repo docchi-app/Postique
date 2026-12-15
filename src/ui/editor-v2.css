@@ -10,7 +10,7 @@
   --a-bar: calc(64px + env(safe-area-inset-bottom, 0px));
   --a-row: 48px;
   --a-fk: 0.35;
-  --a-floor: calc(var(--vvh, 800px) * var(--a-fk) + 18px);
+  --a-floor: calc(var(--vvh, 800px) * var(--a-fk) + 16px);
   --a-full: calc(var(--vvh, 800px) - var(--a-top) - var(--a-bar) - var(--a-row) - var(--a-floor));
   --a-half-base: clamp(196px, calc(var(--vvh, 800px) * 0.3), 270px);
   --a-half: min(var(--a-full), var(--a-half-base));
@@ -213,7 +213,7 @@ html[lang='hi'] .v2-preview {
   position: relative;
 }
 .v2-fit {
-  padding-top: 10px; /* with the 8 px under the picture this is the 18 px Editor.tsx takes off the stage height (box.h) and --a-floor adds back */
+  padding-top: var(--sp-2); /* with the 8 px under the picture this is the 16 px Editor.tsx takes off the stage height (box.h) and --a-floor adds back */
   flex: 1;
   min-height: 0;
   position: relative;
@@ -1337,12 +1337,12 @@ html[lang='hi'] .h-add svg {
     gap: var(--sp-1);
   }
   .a-sheet[data-tool='words'] {
-    --a-half-x: 16px;
+    --a-half-x: 18px;
   }
   .a-sheet[data-tool='look'] {
     --a-half-x: 8px;
   }
   .a-sheet[data-tool='type'] {
-    --a-half-x: 12px;
+    --a-half-x: 14px;
   }
 }

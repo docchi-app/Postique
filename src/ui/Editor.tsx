@@ -1015,8 +1015,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const outer = outerRef.current;
     if (!el) return;
     const m = () => {
-      if (outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - (pagerRef.current?.offsetHeight ?? 0) - 18 });
-      else setBox({ w: el.clientWidth, h: el.clientHeight - 18 });
+      if (outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - (pagerRef.current?.offsetHeight ?? 0) - 16 });
+      else setBox({ w: el.clientWidth, h: el.clientHeight - 16 });
     };
     m();
     const ro = new ResizeObserver(m);
