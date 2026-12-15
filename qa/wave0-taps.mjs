@@ -36,6 +36,9 @@ const at = (cx, cy, rot, u, v) => [cx + u * Math.cos(rot) - v * Math.sin(rot), c
 
 // Dump: [slot, cx, cy, w, h, rot] (the border is 8 units: the photo is inside it; same numbers as src/templates/wave0/dump.ts).
 const X = 360;
+// A variable-slide carousel numbers its photo slots cover, end, then the pages (src/engine/seq.ts), so print n (reading order) is slot SLOT[n].
+const SLOT = [0, 3, 4, 5, 6, 7, 1, 2];
+const printOf = (slot) => SLOT.indexOf(slot);
 const prints = [
   [0, 172, 188, 232, 248, -0.035],
   [1, X + 128, 176, 184, 216, -0.05],
@@ -48,18 +51,19 @@ const prints = [
 ];
 for (const mode of ['ph', 'sample']) {
   const use = mode === 'ph' ? Array(8).fill('ph') : [];
-  for (const [slot, cx, cy, w, h, rot] of prints) {
+  for (const [print, cx, cy, w, h, rot] of prints) {
+    const slot = SLOT[print];
     // Points 80% of the way to each corner of the photo (inside the border) and the middle. Where another print sits on top, skip.
     const inner = [[0, 0], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [a * (w / 2 - 14), b * (h / 2 - 14)])];
     const pts = inner.map(([u, v]) => at(cx, cy, rot, u, v));
     const got = await page.evaluate(([a, p]) => window.qa.hits(a, p), [{ id: 'w0-dump', use }, pts]);
     // A point may be under a later (higher) print: that is correct, and only slot differences from the stack order are allowed.
-    const ok = got.every((g, i) => g === slot || (g > slot && !(i === 0)));
-    check(`dump print ${slot + 1} (${mode}): middle and corners`, got[0] === slot && ok, got.join(','));
+    const ok = got.every((g, i) => g === slot || (printOf(g) > print && !(i === 0)));
+    check(`dump print ${print + 1} (${mode}): middle and corners`, got[0] === slot && ok, got.join(','));
     // Just outside the frame (past the border by 10 units): never this slot.
     const out = [[w / 2 + 10, 0], [-w / 2 - 10, 0], [0, h / 2 + 10], [0, -h / 2 - 10]].map(([u, v]) => at(cx, cy, rot, u, v));
     const g2 = await page.evaluate(([a, p]) => window.qa.hits(a, p), [{ id: 'w0-dump', use }, out]);
-    check(`dump print ${slot + 1} (${mode}): outside the frame is not this print`, g2.every((g) => g !== slot), g2.join(','));
+    check(`dump print ${print + 1} (${mode}): outside the frame is not this print`, g2.every((g) => g !== slot), g2.join(','));
   }
 }
 // Wrapped: the CD on the cover (slot 0, centre (180, ~218), r from the code) and the small one on the outro.

@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { cropLive } from '../engine/crop';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
-import { GridTween, layoutOf, resolveGrid } from '../engine/layout';
+import { GridTween, resolveGrid } from '../engine/layout';
 import { hit, hitSlot } from '../engine/luma';
 import { markAt } from '../engine/marks';
 import { PROFILE_SIZE, renderProfile } from '../engine/profile';
-import { frameSize, renderFrame, type RenderInput, type View } from '../engine/render';
+import { frameSize, inputPages, renderFrame, type RenderInput, type View } from '../engine/render';
 import { STRIP_VIEW } from '../engine/strip';
-import { isCarousel, isPuzzle, pagesOf, SLIDE_H, SLIDE_W } from '../engine/types';
+import { isCarousel, isPuzzle, SLIDE_H, SLIDE_W } from '../engine/types';
 import { planLadder, startLadder } from '../engine/ladder';
 import { ladder } from '../engine/resize';
 import { isNative } from '../platform';
@@ -320,8 +320,7 @@ export function LiveCanvas({
       let view: View | undefined;
       let frame: RenderInput = inp;
       if (stripRef.current && isCarousel(inp.template)) {
-        const layout = layoutOf(inp.template, inp.grid?.layout);
-        const pages = pagesOf(inp.template, layout);
+        const pages = inputPages(inp);
         const totalW = pages * SLIDE_W;
         const wWhole = totalW + WHOLE_PAD;
         const cur = Math.max(0, Math.min(slideRef.current, pages - 1));
@@ -365,7 +364,7 @@ export function LiveCanvas({
         frameInput.strip = chrome;
         frame = frameInput;
       } else if (isCarousel(inp.template)) {
-        const pages = pagesOf(inp.template, layoutOf(inp.template, inp.grid?.layout));
+        const pages = inputPages(inp);
         const target = (autoPan ? Math.floor(secs / PAN_EVERY) % pages : Math.min(slideRef.current, pages - 1)) * SLIDE_W;
         x += (target - x) * (1 - Math.exp(-dtReal * 8));
         if (Math.abs(target - x) < 0.05) x = target;
@@ -505,7 +504,7 @@ export function LiveCanvas({
     if (g.dragging) {
       const r = ref.current!.getBoundingClientRect();
       const unitsPerPx = lastView.current.w / (r.width || 1);
-      const pages = pagesOf(inputRef.current.template, layoutOf(inputRef.current.template, inputRef.current.grid?.layout));
+      const pages = inputPages(inputRef.current);
       const lo = SLIDE_W / 2;
       const hi = pages * SLIDE_W - SLIDE_W / 2;
       let cx = g.cx0 - dx * unitsPerPx;
@@ -528,7 +527,7 @@ export function LiveCanvas({
     if (g.held) cb.current.onHold?.(false);
     if (g.dragging) {
       drag.current.active = false;
-      const pages = pagesOf(inputRef.current.template, layoutOf(inputRef.current.template, inputRef.current.grid?.layout));
+      const pages = inputPages(inputRef.current);
       const cam0 = cam.current;
       // Snap to the nearest slide, leaning the way the finger was flicking.
       const lean = Math.max(-SLIDE_W * 0.6, Math.min(SLIDE_W * 0.6, g.vx * 0.12));
@@ -565,7 +564,7 @@ export function LiveCanvas({
       }
       const v = lastView.current;
       const dx = v.x + (px / (ref.current!.width || 1)) * v.w;
-      const pages = pagesOf(inputRef.current.template, layoutOf(inputRef.current.template, inputRef.current.grid?.layout));
+      const pages = inputPages(inputRef.current);
       cb.current.onZoom?.(Math.max(0, Math.min(pages - 1, Math.floor(dx / SLIDE_W))));
       return;
     }
@@ -574,7 +573,7 @@ export function LiveCanvas({
 
   const fs = strip
     ? compact
-      ? wholeBox(pagesOf(input.template, layoutOf(input.template, input.grid?.layout)), boxW)
+      ? wholeBox(inputPages(input), boxW)
       : STRIP_VIEW
     : profile
       ? PROFILE_SIZE

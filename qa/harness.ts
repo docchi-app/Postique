@@ -7,7 +7,7 @@ import { TEMPLATES } from '../src/templates';
 import { DRAFTS as DRAFTS0, DRAFT_COPY as COPY0 } from '../src/templates/wave0';
 import { WAVE1, DRAFT_COPY as COPY1 } from '../src/templates/wave1';
 import { shrinkLog } from '../src/templates/wave0/kit';
-import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
+import { inputSeqPages, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { fontsReady } from '../src/engine/fonts';
 import { clearSceneCache } from '../src/engine/scenes';
 import { loadSamples, planTiers, sampleImg, sampleImgs, SAMPLES } from '../src/engine/samples';
@@ -18,7 +18,8 @@ import { SAMPLE_LIST } from '../src/engine/samples.data';
 import { layoutOf, resolveGrid, type GridStyle, type Layout } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
-import { designSize, pagesOf, type Img, type Template } from '../src/engine/types';
+import { designSize, pagesOf, type Img, type SeqSlide, type Template } from '../src/engine/types';
+import { defaultSeq, nextSlide, samplesOf, seqFields, seqSlots } from '../src/engine/seq';
 import { exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, swipeSeconds, videoFormat } from '../src/engine/export';
 
 export const LONG_EN = 'Sunday chai with the whole gang at the beach cafe';
@@ -34,10 +35,10 @@ const DRAFT_COPY = { ...COPY0, ...COPY1 };
 const real = new Map<string, Img>();
 
 /** `look`: the layout the text is for; a look with words of its own (the festive card's occasions) starts on those, as the editor does. */
-function textFor(tpl: Template, mode: TextMode, look?: Layout): Record<string, string> {
+function textFor(tpl: Template, mode: TextMode, look?: Layout, seq?: SeqSlide[]): Record<string, string> {
   const out: Record<string, string> = {};
   let n = 0;
-  for (const f of tpl.fields) {
+  for (const f of seq && tpl.seq ? seqFields(tpl, seq) : tpl.fields) {
     const keep = f.value.length <= 8 || /^[\d\s.:/'’·%+,-]+$/.test(f.value);
     out[f.key] = mode === 'default' ? look?.text?.[f.key] ?? f.value : mode === 'en' ? LONG_EN : mode === 'hi' ? LONG_HI : keep ? f.value : HI_PHRASES[n++ % HI_PHRASES.length];
   }
@@ -60,7 +61,17 @@ type Args = {
   watermark?: boolean;
   /** Any accent colour (#RRGGBB), instead of one of the template's own. */
   color?: string;
+  /** Variable-slide carousels: how many body slides (the template's default when missing). Ids b1…, variants in turn, like the editor's "+". */
+  bodies?: number;
 };
+
+/** The body slides of a variable-slide carousel with `n` bodies, made the way the editor's "+" makes them. */
+export function seqOf(tpl: Template, n?: number): SeqSlide[] | undefined {
+  if (!tpl.seq) return undefined;
+  const seq = defaultSeq(tpl.seq).slice(0, n ?? tpl.seq.def);
+  while (seq.length < (n ?? 0)) seq.push(nextSlide(tpl.seq, seq));
+  return seq;
+}
 
 function tplOf(id: string) {
   const t = TEMPLATES.find((x) => x.id === id) ?? DRAFTS.find((x) => x.id === id);
@@ -68,12 +79,13 @@ function tplOf(id: string) {
   return t;
 }
 
-function photosFor(tpl: Template, useReal: boolean): Img[] {
-  const n = tpl.slots;
+function photosFor(tpl: Template, useReal: boolean, seq?: SeqSlide[]): Img[] {
+  const n = seq && tpl.seq ? seqSlots(tpl, seq) : tpl.slots;
+  const samples = seq && tpl.seq ? samplesOf(tpl, seq) : tpl.samples;
   const out: Img[] = [];
   const seen: Record<string, number> = {};
   for (let i = 0; i < n; i++) {
-    const name = tpl.samples[i % tpl.samples.length];
+    const name = samples[i % samples.length];
     // Real photos are filed by kind of scene (portrait, beach, ...), the sample's `fallback`.
     const kind = SAMPLES[name].fallback;
     const k = (seen[kind] = (seen[kind] ?? -1) + 1);
@@ -86,21 +98,23 @@ function photosFor(tpl: Template, useReal: boolean): Img[] {
 
 function inputOf(a: Args): RenderInput {
   const tpl = tplOf(a.id);
+  const seq = seqOf(tpl, a.bodies);
   // A record of some fields is laid over the defaults, so a test can change one word.
   const look = layoutOf(tpl, a.layout);
-  const text = typeof a.text === 'object' ? { ...textFor(tpl, 'default', look), ...a.text } : textFor(tpl, a.text ?? 'default', look);
+  const text = typeof a.text === 'object' ? { ...textFor(tpl, 'default', look, seq), ...a.text } : textFor(tpl, a.text ?? 'default', look, seq);
   const grid: GridStyle | undefined = tpl.layouts
     ? { layout: a.layout ?? tpl.layouts[0].id, spacing: 'thin', corners: 'round', bg: 'paper', ...tpl.gridDefault, ...(a.bg ? { bg: a.bg } : {}) }
     : undefined;
   if (grid && a.layout) grid.layout = a.layout;
   return {
     template: tpl,
-    photos: photosFor(tpl, !!a.real).map((p, i) => (a.use?.[i] === 'ph' ? placeholderImg(i) : a.use?.[i] ? real.get(a.use[i]!) ?? p : p)),
+    photos: photosFor(tpl, !!a.real, seq).map((p, i) => (a.use?.[i] === 'ph' ? placeholderImg(i) : a.use?.[i] ? real.get(a.use[i]!) ?? p : p)),
     text,
     accent: a.color ?? (a.accent === undefined && look?.accent ? look.accent : tpl.accents[a.accent ?? 0]),
     watermark: !!a.watermark,
     grid,
     type: { ...DEFAULT_TYPE, pack: a.pack ?? tpl.typeDefault ?? 'original' },
+    seq,
   };
 }
 
@@ -137,12 +151,18 @@ const qa = {
   /** The sample photo sizes the editor would fetch for a template (its own dry run and byte budget), in KB. */
   tiers(a: Args) {
     const input = inputOf(a);
-    const ids = input.template.samples;
+    const ids = input.seq ? samplesOf(input.template, input.seq) : input.template.samples;
     const thumbs = sampleImgs(ids, 'thumb');
     const p = probeSlots({ ...input, photos: thumbs });
     const tiers = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
     const kb = (i: number) => (tiers[i] === 'full' ? SAMPLES[ids[i]].kb : SAMPLES[ids[i]].tkb);
     return { ids, tiers, fullKB: Math.round(ids.reduce((n, _, i) => n + (tiers[i] === 'full' ? kb(i) : 0), 0)), totalKB: Math.round(ids.reduce((n, _, i) => n + kb(i), 0)) };
+  },
+  /** Variable-slide carousels: the fewest, default and most body slides, and the slide counts they make. */
+  seqInfo(id: string) {
+    const sp = tplOf(id).seq;
+    if (!sp) throw new Error(id + ' has no seq');
+    return { min: sp.min, def: sp.def, max: sp.max, head: sp.head.length, tail: sp.tail.length };
   },
   /** Wave 0 and wave 1 templates: ids, looks (layouts, with their slide counts), accents and their Hinglish / Hindi example copy. */
   drafts() {
@@ -191,7 +211,7 @@ const qa = {
    */
   hits(a: Args, pts: [number, number][], scale = 3) {
     const input = inputOf(a);
-    const { w, h } = designSize(input.template, layoutOf(input.template, input.grid?.layout));
+    const { w, h } = designSize(input.template, layoutOf(input.template, input.grid?.layout), inputSeqPages(input));
     const c = document.createElement('canvas');
     c.width = Math.round(w * scale);
     c.height = Math.round(h * scale);
@@ -201,7 +221,7 @@ const qa = {
   /** Median milliseconds of `n` draws (no encoding) of the whole template at `scale` pixels per design unit, for the perf checks. */
   drawMs(a: Args, scale = 3, n = 7, slide?: number) {
     const input = inputOf(a);
-    const { w, h } = designSize(input.template, layoutOf(input.template, input.grid?.layout));
+    const { w, h } = designSize(input.template, layoutOf(input.template, input.grid?.layout), inputSeqPages(input));
     const c = document.createElement('canvas');
     // With `slide`, one carousel slide is drawn alone (the editor preview and the saved slide images do this); otherwise the whole design.
     const view = slide === undefined ? undefined : { x: slide * 360, w: 360 };
@@ -256,7 +276,7 @@ const qa = {
   shot(a: Args & { t?: number; scale?: number; overlay?: SafePreset; slide?: number }) {
     const input = inputOf(a);
     const layout = layoutOf(input.template, input.grid?.layout);
-    const { w, h } = designSize(input.template, layout);
+    const { w, h } = designSize(input.template, layout, inputSeqPages(input));
     const s = a.scale ?? 1;
     const cv = document.createElement('canvas');
     // `slide`: only that slide of a carousel, drawn the way the editor preview and the saved slide images draw it (a view of the strip).
@@ -301,6 +321,28 @@ const qa = {
     }
     return list;
   },
+  /** Like exportImageList, plus the time and the peak JS heap while the files were made (the 10-slide memory check). */
+  async exportImageStats(a: Args) {
+    const mem = () => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0;
+    const before = mem();
+    let peak = before;
+    const timer = setInterval(() => (peak = Math.max(peak, mem())), 20);
+    const t0 = performance.now();
+    let outs;
+    try {
+      outs = await exportImages(inputOf(a));
+    } finally {
+      clearInterval(timer);
+    }
+    const ms = performance.now() - t0;
+    const list = [];
+    for (const o of outs) {
+      const bmp = await createImageBitmap(o.blob);
+      list.push({ name: o.name, bytes: o.blob.size, w: bmp.width, h: bmp.height });
+      bmp.close();
+    }
+    return { list, ms, beforeMB: before / 1048576, peakMB: peak / 1048576 };
+  },
   /** The video the Save sheet would make (a `swipe: true` carousel makes its swipe video). Reports the path used, time and peak JS heap. */
   async exportVideo(a: Args & { keep?: boolean; swipe?: boolean }) {
     await probeWebCodecs();
@@ -338,7 +380,7 @@ const qa = {
   bench(a: Args & { n?: number }) {
     const input = inputOf(a);
     const layout = layoutOf(input.template, input.grid?.layout);
-    const { w, h } = designSize(input.template, layout);
+    const { w, h } = designSize(input.template, layout, inputSeqPages(input));
     const cv = document.createElement('canvas');
     cv.width = Math.round(w * 1.5);
     cv.height = Math.round(h * 1.5);

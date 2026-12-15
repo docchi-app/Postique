@@ -5,11 +5,12 @@
  * change the slide count (Scrapbook, Before / after, Festive card) is ONE card, and 1 or 3 slides is a look chip in its editor.
  *
  * The badge says how many slides and the subline how many photos, worked out from the template itself, so they stay true
- * when a template changes: "5 slides", "1 or 3 slides", "Story · 4 photos". (When variable slides ship they become ranges.)
+ * when a template changes: "5 slides", "1 or 3 slides", "Story · 4 photos". A variable-slide carousel (`Template.seq`) says its range, from its own data.
  */
 import { layoutSlots } from '../engine/layout';
 import { pagesOf, isCarousel, isPuzzle, type Template } from '../engine/types';
-import type { Strings } from '../i18n';
+import { STRINGS, type Strings } from '../i18n';
+import { photoRange } from '../engine/seq';
 import { TEMPLATES } from '../templates';
 
 export type Side = 'personal' | 'creator';
@@ -86,6 +87,11 @@ export function cardLine(c: HomeCard, s: Strings): { badge?: string; sub: string
   const t = c.t;
   const ls = t.layouts?.length ? t.layouts : undefined;
   const photos = uniq(ls ? ls.map(layoutSlots) : [t.slots]);
+  if (t.seq) {
+    // A variable-slide carousel says its range, from its own data: "3–10 slides", "6–23 photos".
+    const { min, max } = photoRange(t);
+    return { badge: t.seq.badge[s === STRINGS.hi ? 'hi' : 'en'], sub: min === max ? s.photosList([min]) : s.photosRange(min, max) };
+  }
   if (isCarousel(t)) {
     const pages = uniq(ls ? ls.map((l) => pagesOf(t, l)) : [pagesOf(t)]);
     return { badge: s.slidesList(pages), sub: s.photosList(photos) };

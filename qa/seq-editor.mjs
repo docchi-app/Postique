@@ -1,0 +1,267 @@
+#!/usr/bin/env node
+/*
+ * Variable slide count in the real editor (templates with `seq`: Photo dump, Tips carousel), against a built site
+ * (npm run build && npm run preview, URL=http://localhost:4173; the dev server has a React StrictMode photo bug).
+ *
+ *   AC1  "+" chip after the last slide appends and moves the camera there; "Remove slide" only on a body slide; both stop at the
+ *        limits with a hint; cover and end cannot be removed
+ *   AC2  removing keeps the slide's photos ("Not in your post"), a new slide fills from them first, Undo restores the exact draft,
+ *        a multi-pick with more photos than spots adds slides ("Added 2 slides…"), and Save ignores the spare ones
+ *   AC3  counted copy follows the count while it is the default; an edited one warns ("Your cover says 3; you have 4 tips")
+ *   AC4  new slides get words from the bank (never empty), in English, Hinglish and Hindi
+ *   AC6  any add/remove counts as an edit for the discard prompt; adding then removing is back to "not edited"
+ *   Hindi labels for the buttons, hints, headings and the warning; 0 console errors
+ *
+ *   node qa/seq-editor.mjs [OUT_DIR]      (env URL, default http://localhost:4173; OUT_DIR gets phone-size screenshots)
+ */
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  ({ chromium } = require('/opt/node22/lib/node_modules/playwright'));
+}
+const url = process.env.URL || 'http://localhost:4173';
+const out = process.argv[2];
+if (out) fs.mkdirSync(out, { recursive: true });
+const photoDir = path.resolve(import.meta.dirname, '../public/samples/full');
+const photos = fs.readdirSync(photoDir).filter((f) => f.endsWith('.jpg')).sort().map((f) => path.join(photoDir, f));
+
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && errors.push(m.text()));
+let bad = 0;
+const check = (name, ok, extra = '') => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${extra ? ' (' + extra + ')' : ''}`);
+  if (!ok) bad++;
+};
+const pause = (ms = 350) => page.waitForTimeout(ms);
+const shot = async (name) => out && (await page.screenshot({ path: path.join(out, name + '.png') }));
+
+async function open(name, lang = 'en') {
+  await page.goto('about:blank');
+  await page.goto(url);
+  // Tips sits on Home's Creator side, the dump on Personal (the side is remembered on the device).
+  await page.evaluate(([l, side]) => (localStorage.clear(), localStorage.setItem('postique.lang', l), localStorage.setItem('postique.homeSide', side)), [lang, /Tips|टिप्स/.test(name) ? 'creator' : 'personal']);
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name + '$') }) }).first().click();
+  await page.waitForSelector('.editor');
+  await pause(900);
+  if ((await page.locator('.guide.open').count()) > 0) {
+    await page.locator('.guide.open .secondary').click();
+    await pause();
+  }
+}
+const chips = () => page.locator('.chips-pager .pchip:not(.add)').count();
+const onChip = async () => (await page.locator('.chips-pager .pchip.on').innerText()).trim();
+const add = () => page.locator('.pchip.add');
+const removeBtn = () => page.getByRole('button', { name: /^(Remove slide|स्लाइड हटाएँ)$/ });
+const goChip = (i) => page.locator('.chips-pager .pchip:not(.add)').nth(i - 1).click().then(() => pause(500));
+const tab = (re) => page.getByRole('tab', { name: re }).click().then(() => pause());
+const count = () => page.locator('.title-count').innerText();
+const pick = async (n) => {
+  await page.locator('input[type=file][multiple]').setInputFiles(photos.slice(0, n));
+  await page.waitForFunction(() => !document.querySelector('.slot-btn.loading'), null, { timeout: 20000 });
+  await pause(500);
+};
+const back = async () => {
+  await page.locator('.top .ghost').first().click();
+  await pause(500);
+};
+const fieldValues = () => page.locator('.fields .field input, .fields .field textarea').evaluateAll((els) => els.map((e) => e.value));
+const groups = () => page.locator('.fgroup').allInnerTexts();
+
+// ── AC1: the pager
+await open('Photo dump');
+check('AC1 dump opens with 4 slide chips and a "+" chip after them', (await chips()) === 4 && (await add().count()) === 1);
+check('AC1 on the cover there is no "Remove slide"', (await removeBtn().count()) === 0);
+await goChip(2);
+check('AC1 on a body slide there is "Remove slide"', (await removeBtn().count()) === 1);
+await goChip(4);
+check('AC1 on the end slide there is no "Remove slide"', (await removeBtn().count()) === 0);
+await add().click();
+await pause(900);
+check('AC1 "+" adds a slide and the camera moves to it (chip 4 is on, 5 chips)', (await chips()) === 5 && (await onChip()) === '4', `${await chips()} chips, on ${await onChip()}`);
+await shot('01-added');
+for (let i = 0; i < 5; i++) if (await add().isEnabled()) await add().click();
+await pause(900);
+check('AC1 "+" stops at 10 slides: disabled with the hint "Up to 10 slides"', (await chips()) === 10 && (await add().isDisabled()) && (await page.locator('.seq-hint', { hasText: 'Up to 10 slides' }).count()) === 1, `${await chips()} chips`);
+await shot('02-max');
+await goChip(2);
+while ((await chips()) > 3 && (await removeBtn().isEnabled())) {
+  await removeBtn().click();
+  await pause(250);
+  if ((await onChip()) === '1' || (await removeBtn().count()) === 0) await goChip(2);
+}
+check('AC1 "Remove slide" stops at 3 slides: disabled with the hint "At least 3 slides"', (await chips()) === 3 && (await removeBtn().isDisabled()) && (await page.locator('.seq-hint', { hasText: 'At least 3 slides' }).count()) === 1, `${await chips()} chips`);
+await shot('03-min');
+
+// ── AC2: photos are never lost
+await open('Photo dump');
+await pick(8);
+check('AC2 8 photos fill the 8 spots', (await count()).startsWith('8 of 8'), await count());
+await goChip(2);
+await removeBtn().click();
+await pause(500);
+check('AC2 removing a page: 3 slides, snackbar "Slide 2 removed · Undo"', (await chips()) === 3 && /Slide 2 removed/.test(await page.locator('.snack').innerText()) && (await page.locator('.snack button').innerText()) === 'Undo');
+await shot('04-removed-snackbar');
+check('AC2 its 3 photos are kept: "Not in your post (3)"', (await page.getByText('Not in your post (3)').count()) === 1);
+check('AC2 the count shows the photos still in the post (5 of 5)', (await count()).startsWith('5 of 5'), await count());
+await page.locator('.snack button').click();
+await pause(500);
+check('AC2 Undo puts the exact draft back: 4 slides, 8 of 8, nothing set aside', (await chips()) === 4 && (await count()).startsWith('8 of 8') && (await page.getByText(/Not in your post/).count()) === 0);
+await goChip(2);
+await removeBtn().click();
+await pause(400);
+await page.locator('.snack').waitFor({ state: 'visible' });
+await add().click();
+await pause(700);
+// The new slide is the next variant in turn (a 2-print page after the 3-print one), so it takes 2 of the 3 set-aside photos.
+check('AC2 a new slide fills from the spare photos first (2 of 3 used, 1 left set aside, 7 of 7)', (await page.getByText('Not in your post (1)').count()) === 1 && (await count()).startsWith('7 of 7'), await count());
+// remove again and check Save ignores spare
+await goChip(2);
+await removeBtn().click();
+await pause(400);
+await page.getByRole('button', { name: /^Export$/ }).click();
+await pause(700);
+check('AC2 Save counts only the slides in the post (3 images)', (await page.getByText(/^3 images/).count()) >= 1, (await page.locator('.kind-sub').allInnerTexts()).join(' | '));
+await page.locator('.sheet .ghost').first().click();
+await pause(500);
+
+// ── AC2 auto-grow
+await open('Photo dump');
+await pick(12);
+check('AC2 12 photos for 8 spots add 2 slides (6 slides, 12 of 13 spots)', (await chips()) === 6, `${await chips()} chips, ${await count()}`);
+check('AC2 the snackbar says "Added 2 slides for your photos"', /Added 2 slides for your photos/.test(await page.locator('.snack').innerText().catch(() => '')));
+await shot('05-autogrow');
+check('AC2 the pick fills 12 of the 13 spots (reading order: the new pages come before the end slide)', (await count()).startsWith('12 of 13'), await count());
+check('Pick button reads "Choose up to 23 photos" on the dump', (await page.getByRole('button', { name: /^Choose up to 23 photos/ }).count()) === 1);
+check('The undo offer sits in the preview column and does not cover the tabs', await page.evaluate(() => {
+  const a = document.querySelector('.snack')?.getBoundingClientRect();
+  const b = document.querySelector('.tabs')?.getBoundingClientRect();
+  return !!a && !!b && (a.bottom <= b.top || a.top >= b.bottom);
+}));
+await page.locator('.snack button').click();
+await pause(500);
+check('S2 Undo takes only the added slides out: 4 slides, their 5 photos set aside, the 7 in the original spots stay', (await chips()) === 4 && (await count()).startsWith('7 of 8') && (await page.getByText('Not in your post (5)').count()) === 1, `${await chips()} chips, ${await count()}`);
+
+// ── S1: a pick that overflows a full post never replaces a placed photo
+await open('Photo dump');
+await pick(23);
+check('S1 23 photos fill the 10-slide post', (await chips()) === 10 && (await count()).startsWith('23 of 23'), `${await chips()} chips, ${await count()}`);
+const firstThumb = await page.locator('.slots .slot').first().locator('canvas, img').first().evaluate((e) => (e.toDataURL ? e.toDataURL().length : e.src.length)).catch(() => 0);
+await pick(3);
+check('S1 3 more photos on a full post go to "Not in your post (3)" and replace nothing', (await page.getByText('Not in your post (3)').count()) === 1 && (await count()).startsWith('23 of 23'), await count());
+const firstThumb2 = await page.locator('.slots .slot').first().locator('canvas, img').first().evaluate((e) => (e.toDataURL ? e.toDataURL().length : e.src.length)).catch(() => 0);
+check('S1 the cover photo is the same one as before', firstThumb === firstThumb2 && firstThumb !== 0, `${firstThumb} / ${firstThumb2}`);
+
+// ── reading order: the first picked photo lands on the cover
+await open('Photo dump');
+await pick(2);
+check('Photos fill in reading order: the cover first, then the pages', (await page.locator('.slot.real').count()) === 2 && (await page.locator('.slots .slot').first().locator('.slot-tag').count()) === 0);
+
+// ── AC6: discard prompt
+await open('Photo dump');
+await add().click();
+await pause(500);
+await back();
+check('AC6 adding a slide counts as an edit: leaving asks first', (await page.getByRole('dialog').count()) >= 1 && (await page.locator('.editor').count()) === 1);
+await page.keyboard.press('Escape');
+await pause(400);
+// The editor is still on the slide that was just added.
+await removeBtn().click();
+await pause(400);
+await back();
+check('AC6 add then remove is back to "not edited": leaving does not ask', (await page.locator('.editor').count()) === 0, `${await page.locator('.editor').count()} editors`);
+
+// ── AC3 + AC4: tips (counted copy, bank)
+await open('Tips carousel');
+await tab(/^Text$/);
+let v = await fieldValues();
+check('AC3 tips cover says "3 carousel mistakes to stop making" at 3 tips', v[1] === '3 carousel mistakes to stop making', v[1]);
+check('AC3 headings: Cover, Slide 2 · Tip, Slide 3 · Tip, Slide 4 · Tip, Last slide', (await groups()).join('|').toLowerCase() === 'cover|slide 2 · tip|slide 3 · tip|slide 4 · tip|last slide', (await groups()).join('|'));
+await add().click();
+await pause(600);
+v = await fieldValues();
+check('AC3 after "+", the unedited cover statement follows the count ("4 …")', v[1] === '4 carousel mistakes to stop making', v[1]);
+check('AC4 the new tip has words from the bank (not empty)', v[v.length - 4].length > 3 && v[v.length - 3].length > 3, v.slice(-4, -2).join(' / '));
+check('AC3 headings now include Slide 5 · Tip', (await groups()).join('|').toLowerCase().includes('slide 5 · tip'), (await groups()).join('|'));
+await page.locator('.fields .field input').nth(1).fill('3 big mistakes');
+await pause(300);
+check('AC3 an edited statement warns: "Your cover says 3; you have 4 tips."', (await page.getByText('Your cover says 3; you have 4 tips.').count()) === 1);
+await shot('06-count-warning');
+await page.locator('.fields .field input').nth(1).fill('big mistakes');
+await pause(300);
+check('AC3 no number in the words, no warning', (await page.locator('.count-warn').count()) === 0);
+// Hinglish: the example-words switch fills every box, new slides follow it
+await page.getByRole('button', { name: /^Hinglish$/ }).click();
+await pause(400);
+v = await fieldValues();
+check('AC4 Hinglish fills the cover with the count ("yeh 4 carousel galtiyan mat karna")', v[1] === 'yeh 4 carousel galtiyan mat karna', v[1]);
+await add().click();
+await pause(600);
+v = await fieldValues();
+check('AC4 a slide added on Hinglish gets Hinglish words', /[a-z]/.test(v[v.length - 4]) && !/carousel/.test(v[v.length - 4]) && v[1] === 'yeh 5 carousel galtiyan mat karna', `${v[1]} | ${v.slice(-4, -2).join(' / ')}`);
+
+// ── S3 and the singular wording
+await open('Photo dump');
+await tab(/^Text$/);
+const askSub = page.locator('.fields .field input').last();
+await askSub.fill('comment a number, 1 to 8 :)');
+await pause(300);
+check('S3 "1 to 8" on an 8-photo post does not warn (the last number is compared, not the first)', (await page.locator('.count-warn').count()) === 0);
+await askSub.fill('comment 1 to 5');
+await pause(300);
+check('S3 "1 to 5" on an 8-photo post warns "says 5; you have 8 photos"', (await page.getByText('Your last slide says 5; you have 8 photos.').count()) === 1);
+await askSub.fill('comment 1 to ८');
+await pause(300);
+check('S3 a Devanagari 8 counts as 8 (no warning)', (await page.locator('.count-warn').count()) === 0);
+await open('Tips carousel');
+await tab(/^Text$/);
+await goChip(2);
+await removeBtn().click();
+await pause(300);
+await goChip(2);
+await removeBtn().click();
+await pause(400);
+await page.locator('.fields .field input').nth(1).fill('3 big mistakes');
+await pause(300);
+check('Singular: "you have 1 tip." at one tip', (await page.getByText('Your cover says 3; you have 1 tip.').count()) === 1, await page.locator('.count-warn').allInnerTexts().then((a) => a.join('|')));
+
+// ── a template whose pages hold no photos must not grow when the avatar is replaced
+await open('Tips carousel');
+await pick(1);
+await pick(1);
+check('Tips: picking an avatar twice does not add tip slides (5 slides)', (await chips()) === 5, `${await chips()} chips`);
+check('Tips: the second pick replaces the avatar (still 1 of 1) and the first one is kept in "Not in your post (1)"', (await count()).startsWith('1 of 1') && (await page.getByText('Not in your post (1)').count()) === 1, await count());
+
+// ── Hindi labels
+await open('फ़ोटो डंप', 'hi');
+check('Hindi: the "+" chip is labelled स्लाइड जोड़ें', (await add().getAttribute('aria-label')) === 'स्लाइड जोड़ें');
+await goChip(2);
+check('Hindi: the remove button says स्लाइड हटाएँ', (await removeBtn().count()) === 1);
+for (let i = 0; i < 6; i++) if (await add().isEnabled()) await add().click();
+await pause(500);
+check('Hindi: the limit hint says 10 स्लाइड तक', (await page.locator('.seq-hint', { hasText: '10 स्लाइड तक' }).count()) === 1);
+await tab(/^(टेक्स्ट)$/);
+check('Hindi: slide headings read "स्लाइड 2 · पेज"', (await groups()).some((g) => /स्लाइड 2 · पेज/.test(g)), (await groups()).join('|'));
+await open('टिप्स कैरोसेल', 'hi');
+await tab(/^(टेक्स्ट)$/);
+await add().click();
+await pause(500);
+await page.locator('.fields .field input').nth(1).fill('3 गलतियाँ');
+await pause(300);
+check('Hindi: the count warning is in Hindi', (await page.getByText('आपके कवर पर 3 लिखा है; आपके पास 4 टिप्स हैं।').count()) === 1, await page.locator('.count-warn').allInnerTexts().then((a) => a.join('|')));
+await shot('07-hindi');
+
+check('0 console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+await browser.close();
+console.log(bad ? `\n${bad} FAILED` : '\nall passed');
+process.exit(bad ? 1 : 0);

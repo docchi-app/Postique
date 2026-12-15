@@ -1,5 +1,5 @@
 import { Fragment, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { applyFilter, FILTERS, loadFile, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
+import { applyFilter, FILTERS, loadFile, loadFiles, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { useBack } from '../platform/back';
 import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
 import { placeholderImg } from '../engine/placeholder';
@@ -10,12 +10,17 @@ import { onMeasured } from '../engine/quality';
 import { probeSlots, verdictsOf } from '../engine/softphotos';
 import { refineFaces, wouldBenefit } from '../engine/focus';
 import { bandsOf, isStory, lintText, SAFE_PRESETS, type SafePreset } from '../engine/safezones';
-import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, STORY_H, type CropBias, type Img, type Template } from '../engine/types';
+import { designSize, isCarousel, isPuzzle, SLIDE_W, STORY_H, type CropBias, type Img, type SeqSlide, type Template } from '../engine/types';
+import { inputPages } from '../engine/render';
+import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slotMap, slideOfKey } from '../engine/seq';
+import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
+import { sameEdits } from './draftEdits';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
 import { LiveCanvas } from './LiveCanvas';
 import { useFiltered } from './useFiltered';
-import { haptic } from './motion';
+import { haptic, reducedMotion } from './motion';
+import { toast } from '../platform/toast';
 import { Thumb } from './Thumb';
 
 export type Draft = {
@@ -33,11 +38,16 @@ export type Draft = {
   type: TypeSel;
   /** Per photo: which part to show when the photo is taller or wider than its spot. `auto` keeps faces in frame. */
   crop: CropBias[];
+  /** Variable-slide carousels: the body slides (id + variant, fixed when the slide was made). `raw` and `crop` follow the slot order of `slotMap`. */
+  seq?: SeqSlide[];
+  /** Photos of slides the person removed, kept so none is lost: "Not in your post" in the Photos tab. Never saved. */
+  spare?: Spare[];
 };
 
 export function newDraft(tpl: Template): Draft {
   return {
     tpl,
+    seq: tpl.seq ? defaultSeq(tpl.seq) : undefined,
     raw: Array(tpl.slots).fill(null),
     filter: 'original',
     strength: 70,
@@ -59,9 +69,9 @@ const tiersOf = new WeakMap<Draft, Tier[]>();
 export function sampleTiers(d: Draft): Tier[] {
   const hit = tiersOf.get(d);
   if (hit) return hit;
-  const ids = d.tpl.samples;
+  const ids = draftSamples(d);
   const thumbs = sampleImgs(ids, 'thumb');
-  const p = probeSlots({ template: d.tpl, photos: thumbs, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type });
+  const p = probeSlots({ template: d.tpl, photos: thumbs, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq });
   const out = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
   tiersOf.set(d, out);
   return out;
@@ -74,6 +84,8 @@ export function withType(d: Omit<Draft, 'type' | 'crop'> & { type?: Partial<Type
 
 /** How many photo slots the current layout shows. */
 export function visibleSlots(d: Draft) {
+  // A variable-slide carousel has exactly the spots its slides have.
+  if (d.seq) return d.raw.length;
   const l = layoutOf(d.tpl, d.grid?.layout);
   return l ? layoutSlots(l) : d.tpl.slots;
 }
@@ -89,9 +101,9 @@ export function applyAuto(d: Draft): Draft {
  * The picture each slot shows: the person's photo; a sample photo until they add their first one; after that an
  * empty spot (the grey "+"). `tiers` says which size of sample to use per slot (small ones are fine for small spots).
  */
-export function slotImages(d: Draft, tiers?: Tier[]): Img[] {
+export function slotImages(d: Draft, tiers?: Tier[], samples = draftSamples(d)): Img[] {
   const user = d.raw.some(Boolean);
-  return d.raw.map((r, i) => r ?? (user ? placeholderImg(i) : sampleImg(d.tpl.samples[i % d.tpl.samples.length], tiers?.[i] ?? 'thumb')));
+  return d.raw.map((r, i) => r ?? (user ? placeholderImg(i) : sampleImg(samples[i % samples.length], tiers?.[i] ?? 'thumb')));
 }
 
 /** Lets the Save sheet open the photo picker from a tap, which the browser only allows straight from a tap. */
@@ -102,16 +114,22 @@ type CopySet = 'en' | 'hinglish' | 'custom';
 
 /**
  * The text of one example-copy set: every field's English default, with the set's own words laid over it. A look that has
- * its own words (the festive card's occasions, `Layout.text` / `Layout.hinglish`) lays them over the template's.
+ * its own words (the festive card's occasions, `Layout.text` / `Layout.hinglish`) lays them over the template's. A
+ * variable-slide carousel's words come from its slides (`seq`).
  */
-function copyText(tpl: Template, set: 'en' | 'hinglish', look?: Layout): Record<string, string> {
+function copyText(tpl: Template, set: 'en' | 'hinglish', look?: Layout, seq?: SeqSlide[]): Record<string, string> {
+  if (tpl.seq && seq) return seqText(tpl, seq, set);
   const en = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...look?.text };
   return set === 'en' ? en : { ...en, ...tpl.copy?.hinglish, ...look?.hinglish };
 }
 
-function copySetOf(tpl: Template, text: Record<string, string>, look?: Layout): CopySet {
-  const same = (a: Record<string, string>) => tpl.fields.every((f) => (text[f.key] ?? '') === (a[f.key] ?? ''));
-  return same(copyText(tpl, 'en', look)) ? 'en' : same(copyText(tpl, 'hinglish', look)) ? 'hinglish' : 'custom';
+/** Every field of the post, in reading order: the template's own, or for a variable-slide carousel the ones its slides have. */
+const fieldsOf = (d: Draft) => (d.tpl.seq && d.seq ? seqFields(d.tpl, d.seq) : d.tpl.fields);
+
+function copySetOf(tpl: Template, text: Record<string, string>, look?: Layout, seq?: SeqSlide[]): CopySet {
+  const fields = tpl.seq && seq ? seqFields(tpl, seq) : tpl.fields;
+  const same = (a: Record<string, string>) => fields.every((f) => (text[f.key] ?? '') === (a[f.key] ?? ''));
+  return same(copyText(tpl, 'en', look, seq)) ? 'en' : same(copyText(tpl, 'hinglish', look, seq)) ? 'hinglish' : 'custom';
 }
 
 /**
@@ -206,7 +224,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const carousel = isCarousel(d.tpl);
   const puzzle = isPuzzle(d.tpl);
   const layout = layoutOf(d.tpl, d.grid?.layout);
-  const pages = carousel ? pagesOf(d.tpl, layout) : 1;
+  const pages = carousel ? inputPages({ template: d.tpl, grid: d.grid, seq: d.seq }) : 1;
   const tabs: Tab[] = d.tpl.layouts ? ['photos', 'layout', 'filter', 'text', 'colour'] : ['photos', 'filter', 'text', 'colour'];
   const shown = visibleSlots(d);
   const [profile, setProfile] = useState(false);
@@ -246,10 +264,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   // Until the person adds a photo, real sample photos show (a sample is never saved). Each slot loads only the size it needs:
   // a dry run of the template tells which spots are big enough for the full picture, within a byte budget.
   const sampling = userCount === 0;
-  const tiers = useMemo(() => (sampling ? sampleTiers(d) : d.tpl.samples.map((): Tier => 'thumb')), [sampling, d.tpl, d.grid?.layout]); // eslint-disable-line react-hooks/exhaustive-deps
+  const samples = useMemo(() => draftSamples(d), [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tiers = useMemo(() => (sampling ? sampleTiers(d) : samples.map((): Tier => 'thumb')), [sampling, d.tpl, d.grid?.layout, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (sampling) tiers.forEach((t, i) => void loadSample(d.tpl.samples[i], t));
-  }, [sampling, tiers, d.tpl]);
+    if (sampling) tiers.forEach((t, i) => void loadSample(samples[i], t));
+  }, [sampling, tiers, samples]);
   // Full-size sample canvases go when the editor closes: Home only ever holds thumbnails.
   // Released a moment later and cancelled if the editor mounts again at once (React's development double-mount would otherwise
   // blank canvases the first render still holds).
@@ -264,7 +283,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const seen = sampling ? sampleVer : 0;
 
   // Smaller copies for the live preview keep filtering fast on phones.
-  const base = useMemo(() => slotImages(d, tiers).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, PREVIEW_SIDE) })), [d.raw, d.tpl, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => slotImages(d, tiers, samples).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, PREVIEW_SIDE) })), [d.raw, d.tpl, d.seq, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useDeferredValue(d.strength);
   // Only the photos the layout uses are filtered; the others wait until a layout needs them.
   const { photos: filtered, look } = useFiltered(base, d.filter, strength, shown);
@@ -294,8 +313,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const [measured, bumpMeasured] = useReducer((n: number) => n + 1, 0);
   useEffect(() => onMeasured(bumpMeasured), []);
   const probed = useMemo(
-    () => probeSlots({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type }),
-    [base, d.tpl, d.grid, d.raw], // eslint-disable-line react-hooks/exhaustive-deps
+    () => probeSlots({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq }),
+    [base, d.tpl, d.grid, d.raw, d.seq], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const verdicts = useMemo(() => verdictsOf(probed, d.raw), [probed, d.raw, measured]);
   // Without a browser face finder, the bigger one is downloaded (about 2 MB) only when a photo would gain from it:
@@ -312,40 +331,150 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const lint = useMemo(
     () =>
       safeOn
-        ? lintText({ template: d.tpl, photos: base, text: deferredText, accent: d.accent, watermark: false, grid: d.grid, type: d.type }, safePreset)
+        ? lintText({ template: d.tpl, photos: base, text: deferredText, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq }, safePreset)
         : [],
-    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type],
+    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type, d.seq],
   );
   const softSlots = verdicts.flatMap((v, i) => (v.soft && i < shown ? [i] : []));
   const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
   // Photos in slots the layout does not show are kept, in case the user switches back.
   const cap = d.grid?.auto ? d.tpl.slots : shown;
-  const pickSide = d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE;
+  // A post of many slides holds many photos at once: each is kept a little smaller. `n` is the number of photo spots the post will have.
+  const sideFor = (n: number) => (d.seq ? (n >= 12 ? 1280 : n >= 6 ? 1536 : PREVIEW_SIDE) : d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE);
+  const pickSide = sideFor(d.raw.length);
+
+  // ── Variable-slide carousels: add / remove a slide, and the one-step undo.
+  const seqOn = !!d.tpl.seq && !!d.seq;
+  const spec = d.tpl.seq;
+  const placed = useMemo(() => (seqOn ? slideList(d.tpl, d.seq!) : []), [seqOn, d.tpl, d.seq]);
+  const cur = placed[slide];
+  const onBody = cur?.kind === 'body';
+  // Photo spots in the order the person reads the post (cover, pages, end): the Photos tab and a multi-pick follow it.
+  const order = useMemo(() => (seqOn ? slotMap(d.tpl, d.seq!).reading : Array.from({ length: shown }, (_, i) => i)), [seqOn, d.tpl, d.seq, shown]);
+  /** Which word set new slides take: Hinglish while the post is on it, Hindi when the cover is in Devanagari, else English. */
+  const wordSet = (x: Draft) => setOf(x, copySetOf(x.tpl, x.text, layoutOf(x.tpl, x.grid?.layout), x.seq) === 'hinglish');
+  // Anything keyed by photo spot (busy shimmers, the soft-photo note) means something else once slides come or go.
+  const clearSlotState = () => {
+    setBusy([]);
+    setNote(null);
+  };
+  // `run` turns the draft as it is now into the one the undo goes back to (the saved one, or the one without the slides a pick added).
+  const [undo, setUndo] = useState<{ run: (x: Draft) => Draft; label: string; slide: number; base?: Draft } | null>(null);
+  // The undo offer goes as soon as anything else is edited (putting the old draft back would throw that edit away), and after a few seconds.
+  useEffect(() => {
+    if (!undo) return;
+    if (!undo.base) setUndo((u) => (u && !u.base ? { ...u, base: d } : u));
+    else if (!sameEdits(d, undo.base)) setUndo(null);
+  }, [d, undo]);
+  useEffect(() => {
+    if (!undo) return;
+    const id = window.setTimeout(() => setUndo(null), 6000);
+    return () => clearTimeout(id);
+  }, [undo?.run]); // eslint-disable-line react-hooks/exhaustive-deps
+  const addOne = () => {
+    if (!spec || !canAdd(d)) return;
+    haptic();
+    clearSlotState();
+    setUndo(null);
+    const at = spec.head.length + d.seq!.length;
+    set((x) => addSlide(x, wordSet(x)));
+    setSlide(at);
+  };
+  const removeOne = () => {
+    if (!spec || !cur || !onBody || !canRemove(d)) return;
+    haptic();
+    clearSlotState();
+    const id = cur.id!;
+    const bodiesLeft = d.seq!.length - 1;
+    set((x) => removeSlide(x, id));
+    // Stay on the page that took its place; after the last page, go to the one before.
+    setSlide(slide < spec.head.length + bodiesLeft ? slide : slide - 1);
+    {
+      const prev = d;
+      setUndo({ run: () => prev, label: s.slideRemoved(slide + 1), slide });
+    }
+  };
+  const undoNow = () => {
+    if (!undo) return;
+    haptic();
+    clearSlotState();
+    const { run, slide: at } = undo;
+    set(run);
+    setSlide(at);
+    setUndo(null);
+  };
+  const putSpare = (k: number) => {
+    const r = placeSpare(d, k, wordSet(d));
+    if (!r) return toast(s.spareNoRoom);
+    haptic();
+    clearSlotState();
+    set(() => r);
+    const changed = r.raw.findIndex((x, i) => x !== d.raw[i]);
+    const at = slideList(r.tpl, r.seq!).findIndex((p) => p.slots.includes(changed));
+    if (at >= 0) setSlide(at);
+  };
+  const dropSpare = (k: number) => {
+    haptic();
+    set((x) => ({ ...x, spare: (x.spare ?? []).filter((_, i) => i !== k) }));
+  };
+
+  /** Which slide a photo spot belongs to (the cover and end by name, a page by id): a late photo only goes in if its spot still does. */
+  const ownerOf = (x: Draft, slot: number) => (x.seq ? (slideList(x.tpl, x.seq).find((p) => p.slots.includes(slot)) as { id?: string; kind: string } | undefined) : undefined);
+  const ownerKey = (x: Draft, slot: number) => {
+    const o = ownerOf(x, slot);
+    return o ? (o.id ?? o.kind) : '';
+  };
 
   async function addMany(files: File[]) {
     if (!files.length) return;
-    const list = files.slice(0, cap);
-    // Which slots these photos will land in, so only those shimmer.
-    const empty = d.raw.map((r, i) => (r || i >= cap ? -1 : i)).filter((i) => i >= 0);
-    const targets = [...empty, ...d.raw.map((_, i) => i).filter((i) => i < cap)].slice(0, list.length);
-    setBusy(targets);
+    // A variable-slide post grows to hold the photos (up to its most slides): "Added 2 slides for your photos · Undo".
+    let at = d;
+    let added: string[] = [];
+    if (seqOn) {
+      const g = growFor(d, Math.min(files.length, maxSlots(d)), wordSet(d));
+      at = g.d;
+      added = g.ids;
+      // From the latest draft, not the one this render saw.
+      if (added.length) set((x) => growFor(x, Math.min(files.length, maxSlots(x)), wordSet(x)).d);
+    }
+    // Photos beyond the spots the post can offer are kept as "Not in your post", never laid over a photo already placed.
+    const list = files.slice(0, seqOn ? maxSlots(at) : cap);
+    const reading = seqOn ? slotMap(at.tpl, at.seq!).reading : d.raw.map((_, i) => i).filter((i) => i < cap);
+    // A post whose pages hold no photo (Tips: one avatar) has a fixed set of spots: a new pick replaces them in order, and the photo it
+    // replaces is kept as spare. Otherwise a variable-slide pick fills empty spots only, and the rest waits as spare.
+    const fixedSpots = !!d.tpl.seq && d.tpl.seq.body.every((b) => !b.slots);
+    const fill = (rd: number[], raw: (Img | null)[]) => {
+      const empty = rd.filter((i) => !raw[i]);
+      return seqOn && !fixedSpots ? empty.slice(0, list.length) : [...empty, ...rd.filter((i) => !empty.includes(i))].slice(0, list.length);
+    };
+    setBusy(fill(reading, at.raw));
     setLoadError(false);
     try {
-      // A photo that fails to open is skipped; the rest still go in.
-      const imgs = await Promise.all(list.map((f) => loadFile(f, pickSide).catch(() => null)));
+      // A photo that fails to open is skipped; the rest still go in. A few at a time, so the full-size decodes do not pile up.
+      const imgs = await loadFiles(list, sideFor(at.raw.length));
       if (imgs.some((i) => !i)) setLoadError(true);
       set((x) => {
         const raw = [...x.raw];
         const crop = [...(x.crop ?? [])];
-        targets.forEach((slot, k) => {
-          const img = imgs[k];
-          if (img) {
+        // Slides may have come or gone while the photos were opening: work the spots out again from the draft as it is now.
+        const targets = fill(x.seq ? slotMap(x.tpl, x.seq).reading : reading, x.raw);
+        const rest: Spare[] = [];
+        imgs.forEach((img, k) => {
+          if (!img) return;
+          const slot = targets[k];
+          if (slot !== undefined && slot < raw.length) {
+            if (seqOn && raw[slot]) rest.push({ img: raw[slot]!, crop: crop[slot] ?? 'auto' });
             raw[slot] = img;
             crop[slot] = 'auto';
-          }
+          } else if (seqOn) rest.push({ img, crop: 'auto' });
         });
-        return applyAuto({ ...x, raw, crop });
+        return applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) });
       });
+      if (added.length) {
+        const ids = added;
+        // Undo takes the added slides back out (their photos wait in "Not in your post"); photos in spots that were already empty stay.
+        setUndo({ run: (x) => ids.reduce((y, id) => removeSlide(y, id), x), label: s.slidesAdded(ids.length), slide });
+      }
     } finally {
       setBusy([]);
     }
@@ -355,6 +484,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     const f = files[0];
     if (!f) return;
     const i = slotRef.current;
+    const owner = ownerKey(d, i);
     setBusy([i]);
     setLoadError(false);
     try {
@@ -364,6 +494,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
         return;
       }
       set((x) => {
+        // The spot may belong to another slide by now (one was added or removed while the photo opened): then the photo is set aside instead.
+        if (i >= x.raw.length || ownerKey(x, i) !== owner) return x.seq ? { ...x, spare: [...(x.spare ?? []), { img, crop: 'auto' as const }] } : x;
         const raw = [...x.raw];
         const crop = [...(x.crop ?? [])];
         raw[i] = img;
@@ -375,9 +507,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     }
   }
 
-  function swap(i: number) {
+  function swap(i: number, j: number) {
     haptic();
-    const j = (i + 1) % shown;
     set((x) => {
       // Only what the person added moves. (Swapping the sample pictures used to turn them into "photos":
       // the counter jumped to "2 of 4" and the layout changed by itself.)
@@ -416,6 +547,24 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     slotRef.current = slot;
     oneRef.current?.click();
   };
+
+  // The cover or the end slide says a number that the post no longer has ("Your cover says 3; you have 4 tips").
+  // The words' shape only changes with the template, the slides or the text, not with every keystroke elsewhere.
+  const fields = useMemo(() => fieldsOf(d), [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
+  const copySet = useMemo(() => copySetOf(d.tpl, d.text, layout, d.seq), [d.tpl, d.text, layout, d.seq]);
+  const warns = useMemo(() => (seqOn ? countWarnings(d.tpl, d.seq!, d.text) : []), [seqOn, d.tpl, d.seq, d.text]);
+  const countWarnText = (w: CountWarn) => {
+    const end = placed[slideOfKey(d.tpl, d.seq!, w.key)]?.kind === 'tail';
+    const one = w.have === 1;
+    const noun = w.noun === 'photos' ? (one ? s.photoWord : s.photosWord) : d.tpl.seq!.unit[lang === 'hi' ? 'hi' : 'en'][one ? 0 : 1].toLowerCase();
+    return s.countWarn(end, w.said, w.have, noun);
+  };
+  // The Text tab opens at the words of the slide the person is on.
+  useEffect(() => {
+    if (!seqOn || tab !== 'text') return;
+    const el = document.querySelector<HTMLElement>(`.fields [data-slide="${slide}"]`);
+    el?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }, [seqOn, tab, slide]);
 
   const name = lang === 'hi' ? d.tpl.nameHi : d.tpl.name;
   const tabLabel = (k: Tab) =>
@@ -512,6 +661,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                 guides: puzzle && !profile,
                 type: d.type,
                 marks: tab === 'photos' ? softSlots : undefined,
+                seq: d.seq,
               }}
             />
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
@@ -569,7 +719,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           )}
           {carousel && (
             <>
-              <div className="chips-pager" role="group" aria-label={s.slideOf(slide + 1, pages)}>
+              <div className={'chips-pager' + (pages > 6 ? ' many' : '')} role="group" aria-label={s.slideOf(slide + 1, pages)}>
                 {Array.from({ length: pages }, (_, i) => (
                   <button
                     key={i}
@@ -581,8 +731,34 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                     {i + 1}
                   </button>
                 ))}
+                {seqOn && (
+                  <button className="pchip add" aria-label={s.addSlide} title={s.addSlide} disabled={!canAdd(d)} onClick={addOne}>
+                    +
+                  </button>
+                )}
               </div>
-              {pages > 1 && <p className="strip-hint">{s.stripHint}</p>}
+              {seqOn && spec && (
+                <div className="seq-row">
+                  {onBody && (
+                    <button className="secondary small-btn" disabled={!canRemove(d)} onClick={removeOne}>
+                      {s.removeSlide}
+                    </button>
+                  )}
+                  {!canAdd(d) ? (
+                    <span className="seq-hint">{s.seqMax(seqRange(spec).max)}</span>
+                  ) : onBody && !canRemove(d) ? (
+                    <span className="seq-hint">{s.seqMin(seqRange(spec).min)}</span>
+                  ) : null}
+                </div>
+              )}
+              {undo ? (
+                <div className="snack" role="status" aria-live="polite">
+                  <span>{undo.label}</span>
+                  <button onClick={undoNow}>{s.undo}</button>
+                </div>
+              ) : (
+                pages > 1 && <p className="strip-hint">{s.stripHint}</p>
+              )}
             </>
           )}
         </div>
@@ -639,14 +815,34 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           <div className="tab-body" key={tab + (strengthOpen ? '-s' : '')}>
             {tab === 'photos' && (
               <>
+                {seqOn && (d.spare?.length ?? 0) > 0 && (
+                  <div className="spare">
+                    <div className="spare-title">{s.spareTitle(d.spare!.length)}</div>
+                    <div className="spare-row">
+                      {d.spare!.map((sp, k) => (
+                        <div className="spare-item" key={k}>
+                          <button className="spare-btn" onClick={() => putSpare(k)} aria-label={s.sparePlace} title={s.sparePlace}>
+                            <Thumb img={sp.img} className="slot-img" />
+                          </button>
+                          <button className="spare-x" onClick={() => dropSpare(k)} aria-label={s.spareDrop} title={s.spareDrop}>
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="hint">{emptySpots(d) > 0 || canAdd(d) ? s.spareHint : s.spareNoRoom}</p>
+                  </div>
+                )}
                 <div className="slots">
-                  {slotImages(d, tiers)
-                    .slice(0, shown)
-                    .map((img, i) => {
+                  {(() => {
+                    const imgs = slotImages(d, tiers, samples);
+                    return order.map((i, pos) => {
+                      const img = imgs[i];
                       // Only a photo the person picked has faces to look at, so only it gets a crop choice.
                       const real = !!d.raw[i]?.info;
+                      const nextSlot = order[(pos + 1) % order.length];
                       return (
-                        <div className={'slot' + (real ? ' real' : '')} key={i} style={{ '--i': i } as CSSProperties}>
+                        <div className={'slot' + (real ? ' real' : '')} key={i} style={{ '--i': pos } as CSSProperties}>
                           <div className="slot-thumb">
                             <button
                               className={'slot-btn' + (busy.includes(i) ? ' loading' : '')}
@@ -656,7 +852,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                               }}
                             >
                               <Thumb img={img} ver={seen} className="slot-img" />
-                              <span className="slot-n">{i + 1}</span>
+                              <span className="slot-n">{pos + 1}</span>
                               {!d.raw[i] && <span className="slot-tag">{s.sample}</span>}
                             </button>
                             {verdicts[i]?.soft && (
@@ -686,17 +882,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                               }}
                             />
                           )}
-                          {d.raw.length > 1 && (d.raw[i] || d.raw[(i + 1) % shown]) && (
-                            <button className="swap" onClick={() => swap(i)} aria-label={s.swap} title={s.swap}>
+                          {d.raw.length > 1 && (d.raw[i] || d.raw[nextSlot]) && (
+                            <button className="swap" onClick={() => swap(i, nextSlot)} aria-label={s.swap} title={s.swap}>
                               ⇄
                             </button>
                           )}
                         </div>
                       );
-                    })}
+                    });
+                  })()}
                 </div>
                 <button className="primary wide" onClick={() => multiRef.current?.click()}>
-                  {s.addPhotos(cap)}
+                  {seqOn && maxSlots(d) > 1 ? s.addPhotosUpTo(maxSlots(d)) : s.addPhotos(cap)}
                   {userCount > 0 && (
                     <span className="count">
                       {Math.min(userCount, cap)}/{cap}
@@ -817,59 +1014,67 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                   <div className="copyset">
                     <Seg<CopySet>
                       label={s.exampleCopy}
-                      value={copySetOf(d.tpl, d.text, layout)}
+                      value={copySet}
                       options={[
                         { id: 'en', label: s.copyEn },
                         { id: 'hinglish', label: s.copyHinglish },
                         // The person's own words get a button of their own once they exist, so a tap on English or Hinglish never loses them.
-                        ...(copySetOf(d.tpl, d.text, layout) === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
+                        ...(copySet === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
                       ]}
                       onChange={(v) => {
                         haptic();
-                        const was = copySetOf(d.tpl, d.text, layout);
+                        const was = copySet;
                         if (v === was) return;
                         if (was === 'custom') mineRef.current = d.text;
                         const mine = mineRef.current;
                         if (v === 'custom') {
-                          if (mine) set((x) => ({ ...x, text: mine }));
-                        } else set((x) => ({ ...x, text: copyText(x.tpl, v, layoutOf(x.tpl, x.grid?.layout)) }));
+                          if (mine) set((x) => ({ ...x, text: x.seq ? { ...copyText(x.tpl, 'en', undefined, x.seq), ...mine } : mine }));
+                        } else set((x) => ({ ...x, text: copyText(x.tpl, v, layoutOf(x.tpl, x.grid?.layout), x.seq) }));
                       }}
                     />
                     <p className="hint">{s.copyHint}</p>
                   </div>
                 )}
-                {d.tpl.fields.map((f, i) => (
-                  <Fragment key={f.key}>
-                    {f.group && <div className="fgroup">{lang === 'hi' ? f.group[1] : f.group[0]}</div>}
-                    <label className="field" style={{ '--i': i } as CSSProperties}>
-                      <span>{lang === 'hi' ? f.labelHi : f.label}</span>
-                      {f.multiline ? (
-                        <textarea
-                          rows={2}
-                          value={d.text[f.key] ?? ''}
-                          maxLength={90}
-                          placeholder={f.placeholder}
-                          onChange={(e) => set((x) => ({ ...x, text: { ...x.text, [f.key]: e.target.value.replace(/\n/g, ' ') } }))}
-                        />
-                      ) : (
-                        <input
-                          value={d.text[f.key] ?? ''}
-                          maxLength={40}
-                          placeholder={f.placeholder}
-                          autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
-                          onChange={(e) => set((x) => ({ ...x, text: { ...x.text, [f.key]: e.target.value } }))}
-                        />
+                {fields.map((f, i) => {
+                  const warn = warns.find((w) => w.key === f.key);
+                  return (
+                    <Fragment key={f.key}>
+                      {f.group && (
+                        <div className="fgroup" data-slide={seqOn ? slideOfKey(d.tpl, d.seq!, f.key) : undefined}>
+                          {lang === 'hi' ? f.group[1] : f.group[0]}
+                        </div>
                       )}
-                    </label>
-                  </Fragment>
-                ))}
+                      <label className="field" style={{ '--i': i } as CSSProperties}>
+                        <span>{lang === 'hi' ? f.labelHi : f.label}</span>
+                        {f.multiline ? (
+                          <textarea
+                            rows={2}
+                            value={d.text[f.key] ?? ''}
+                            maxLength={90}
+                            placeholder={f.placeholder}
+                            onChange={(e) => set((x) => ({ ...x, text: { ...x.text, [f.key]: e.target.value.replace(/\n/g, ' ') } }))}
+                          />
+                        ) : (
+                          <input
+                            value={d.text[f.key] ?? ''}
+                            maxLength={40}
+                            placeholder={f.placeholder}
+                            autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
+                            onChange={(e) => set((x) => ({ ...x, text: { ...x.text, [f.key]: e.target.value } }))}
+                          />
+                        )}
+                        {warn && <em className="count-warn">{countWarnText(warn)}</em>}
+                      </label>
+                    </Fragment>
+                  );
+                })}
                 <p className="hint">
                   {s.textHint}{' '}
                   <button
                     className="link"
                     onClick={() => {
                       mineRef.current = null;
-                      set((x) => ({ ...x, text: copyText(x.tpl, 'en', layoutOf(x.tpl, x.grid?.layout)) }));
+                      set((x) => ({ ...x, text: copyText(x.tpl, 'en', layoutOf(x.tpl, x.grid?.layout), x.seq) }));
                     }}
                   >
                     {s.reset}

@@ -72,7 +72,7 @@ let v = await values();
 check('Tips: 11 fields', v.length === 11, String(v.length));
 const handle = page.locator('.fields .field input').first();
 check('Tips: the handle box is empty and shows "@yourname" as a hint', (await handle.inputValue()) === '' && (await handle.getAttribute('placeholder')) === '@yourname');
-check('Tips: fields sit under 5 headings (Cover, Tip 1, Tip 2, Tip 3, Last slide)', (await page.locator('.fgroup').allInnerTexts()).join('|').toLowerCase() === 'cover|tip 1|tip 2|tip 3|last slide', (await page.locator('.fgroup').allInnerTexts()).join('|'));
+check('Tips: fields sit under 5 headings (Cover, Slide 2 · Tip, Slide 3 · Tip, Slide 4 · Tip, Last slide)', (await page.locator('.fgroup').allInnerTexts()).join('|').toLowerCase() === 'cover|slide 2 · tip|slide 3 · tip|slide 4 · tip|last slide', (await page.locator('.fgroup').allInnerTexts()).join('|'));
 check('Tips: the three tip details are two-line boxes', (await page.locator('.fields .field textarea').count()) === 3);
 await handle.fill('myshop');
 check('Tips: typing a handle keeps it as typed', (await handle.inputValue()) === 'myshop');
@@ -110,7 +110,7 @@ check('Reset text: back to English with its button on, and My words is gone', (a
 
 // ── Dump and wrapped: a switch and headings too
 for (const [name, heads, first] of [
-  ['Photo dump', 'cover|slides 2 and 3|last slide', 'december, mostly'],
+  ['Photo dump', 'cover|slide 2 · page|slide 3 · page|last slide', 'december, mostly'],
   ['Year wrapped', 'cover|most played|tracklist|the vibe|last slide', 'my year, wrapped'],
 ]) {
   await page.getByRole('button', { name: /^(←|back)/i }).first().click().catch(() => {});
@@ -130,7 +130,7 @@ list = await names();
 check('Hindi Home: Personal leads with the Hindi names', list[0] === 'फ़ोटो डंप' && list.includes('साल का रैप'), list.slice(0, 3).join(' | '));
 check('Hindi Home: the control is in Hindi', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'पर्सनल18|क्रिएटर10', (await page.locator('.split button').allInnerTexts()).join('|'));
 await open('टिप्स कैरोसेल', 'क्रिएटर');
-check('Hindi Tips: headings', (await page.locator('.fgroup').allInnerTexts()).join('|') === 'कवर|टिप 1|टिप 2|टिप 3|आख़िरी स्लाइड', (await page.locator('.fgroup').allInnerTexts()).join('|'));
+check('Hindi Tips: headings', (await page.locator('.fgroup').allInnerTexts()).join('|') === 'कवर|स्लाइड 2 · टिप|स्लाइड 3 · टिप|स्लाइड 4 · टिप|आख़िरी स्लाइड', (await page.locator('.fgroup').allInnerTexts()).join('|'));
 check('Hindi Tips: the switch is in Hindi', (await page.locator('.copyset .seg-label').innerText()) === 'उदाहरण के शब्द' && (await page.locator('.copyset .seg button').allInnerTexts()).join('|') === 'अंग्रेज़ी|हिंग्लिश');
 await page.locator('.fields .field input').nth(1).fill('मेरी बात');
 await pause(200);
