@@ -38,9 +38,11 @@ con() { adb logcat -d -s Capacitor/Console:I | tr -d '\r'; }
 # wait_log <regex> <seconds>
 wait_log() { for _ in $(seq 1 "$2"); do con | grep -qE "$1" && return 0; sleep 1; done; return 1; }
 launch() { adb shell am start -W -n "$PKG/.MainActivity" > /dev/null || { echo "FAIL: launch"; exit 1; }; }
-cold_start() { adb shell am force-stop "$PKG"; adb logcat -c; launch; }
+# What the app said so far, kept for reading when a check fails (logcat is cleared at every start).
+snap() { { echo "--- $1"; con | grep 'ota:' | sed 's/.*Msg: //'; } >> "$OUT/ota-events.txt"; }
+cold_start() { snap "before cold start"; adb shell am force-stop "$PKG"; adb logcat -c; launch; }
 # The plugin switches to a downloaded bundle when the app goes to the background (never mid-session); the next visit shows it.
-leave_and_return() { adb logcat -c; adb shell input keyevent KEYCODE_HOME; sleep 15; launch; }
+leave_and_return() { snap "before leave and return"; adb logcat -c; adb shell input keyevent KEYCODE_HOME; sleep 15; launch; }
 cdp() {
   local pid
   pid=$(adb shell pidof "$PKG" | tr -d '\r' | awk '{print $1}')
@@ -48,7 +50,8 @@ cdp() {
   adb forward "tcp:$PORT" "localabstract:webview_devtools_remote_$pid" > /dev/null || return 1
   node "$HERE/cdp.mjs" "$PORT" "$@"
 }
-label() { cdp "document.querySelector('.ver')?.textContent ?? ''" 2> /dev/null | tr -d '"'; }
+# The page may be reloading (the plugin reloads it after a reset): try a few times.
+label() { local l; for _ in 1 2 3 4 5 6; do l=$(cdp "document.querySelector('.ver')?.textContent ?? ''" 2> /dev/null | tr -d '"'); [ -n "$l" ] && break; sleep 3; done; echo "$l"; }
 # running <sha>: the app says it is ready on that bundle (Home's first frame), and its label shows it
 running() {
   if wait_log "\[postique\] ota: ready, running $1" "${2:-90}"; then
@@ -102,6 +105,7 @@ wait_log "ota: updates are switched off in the manifest" 120 && ok "AC6 disabled
 publish c ccccccc
 cold_start
 wait_log "ota: downloaded ccccccc" 120 && ok "AC2 broken bundle ccccccc queued" || fail "AC2 ccccccc not downloaded"
+snap "before the broken bundle starts"
 adb logcat -c
 adb shell input keyevent KEYCODE_HOME; sleep 15
 launch
@@ -137,6 +141,7 @@ adb logcat -d > "$OUT/logcat.txt"
 if grep -i 'capgo\.app' "$OUT/logcat.txt" | grep -vi 'package\|class\|ee\.forgr'; then fail "AC4 a capgo.app address shows up in logcat"; else ok "AC4 no capgo.app address in logcat"; fi
 if grep -vE ' /ota/dev/v1/' "$REQ" | grep .; then fail "AC4 the server was asked for something that is not an update file"; else ok "AC4 the app asked only for update files"; fi
 if grep -A3 'FATAL EXCEPTION' "$OUT/logcat.txt" | grep "Process: $PKG"; then fail "crash in logcat"; fi
+snap "end"
 con > "$OUT/console.txt"
 stop_server
 

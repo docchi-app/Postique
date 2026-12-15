@@ -29,7 +29,8 @@ const config: CapacitorConfig = {
       resetWhenUpdate: true,
       // A bundle that has not said "ready" (after Home's first frame) in this time is rolled back.
       appReadyTimeout: 10000,
-      autoDeleteFailed: true,
+      // Off: a bundle that failed stays on the phone marked as failed (src/platform/ota.ts keeps the newest 3), which is how the app knows not to fetch it again.
+      autoDeleteFailed: false,
       autoDeletePrevious: true,
       // https only, for downloads too. Off only in the emulator test.
       httpsOnly: !otaTest,

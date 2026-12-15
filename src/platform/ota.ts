@@ -111,6 +111,9 @@ async function otaReady() {
 const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // ---- At start: what happened since the last launch ------------------------------------------------------------------------------------
+/** Failed bundles the plugin keeps (autoDeleteFailed is off, see capacitor.config.ts): their record lives in the plugin, not only in localStorage, so a kill right after the rollback cannot lose it. */
+const KEEP_FAILED = 3;
+
 async function reconcile() {
   const failed = await CapacitorUpdater.getFailedUpdate();
   if (failed?.bundle) {
@@ -121,6 +124,10 @@ async function reconcile() {
     const pending = load<{ sha: string } | null>(PENDING_KEY, null);
     if (pending?.sha === sha) save(PENDING_KEY, null);
   }
+  // Every failed bundle still on the phone is a sha not to fetch again. Keep the newest few (their zips are ~12 MB each), delete the rest.
+  const errors = (await CapacitorUpdater.list()).bundles.filter((b) => b.status === 'error').sort((a, b) => b.downloaded.localeCompare(a.downloaded));
+  if (errors.length) save(BAD_KEY, [...new Set([...load<string[]>(BAD_KEY, []), ...errors.map((b) => b.version)])].slice(-20));
+  for (const b of errors.slice(KEEP_FAILED)) await CapacitorUpdater.delete({ id: b.id }).catch(() => {});
 }
 
 // ---- The check ------------------------------------------------------------------------------------------------------------------------
