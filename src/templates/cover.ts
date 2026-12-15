@@ -1,7 +1,16 @@
 import { barcode, cover, ellipsize, fitFont, grain, prog, easeBack, spaced } from '../engine/draw';
 import { fontPx, hprog, isDevanagari, paintText, paintUnits, reachDown, reachUp, ringText } from '../engine/text';
 import { SAFE_BOTTOM, SAFE_TOP, type Template } from '../engine/types';
+import { byDate } from './datecopy';
 import { ANTON, MONO, SERIF, SANS, f } from './fonts';
+
+const fields = byDate((c) => [
+  { key: 'title', label: 'Big word', labelHi: 'बड़ा शब्द', value: 'MOOD' },
+  { key: 'line', label: 'Line', labelHi: 'लाइन', value: 'main character, no notes' },
+  { key: 'badge', label: 'Badge', labelHi: 'बैज', value: 'NEW ERA' },
+  { key: 'issue', label: 'Small print', labelHi: 'छोटा टेक्स्ट', value: `VOL. 03 — ${c.monthShort} ${c.year}` },
+]);
+const copy = byDate(() => ({ hinglish: { line: 'main character, bas', badge: 'NAYA ERA' } }));
 
 export const coverTpl: Template = {
   id: 'cover',
@@ -12,12 +21,13 @@ export const coverTpl: Template = {
   duration: 7,
   accents: ['#D7FF3D', '#FF5A36', '#FFFFFF', '#8FD3FF'],
   samples: ['dupatta-turned'],
-  fields: [
-    { key: 'title', label: 'Big word', labelHi: 'बड़ा शब्द', value: 'MOOD' },
-    { key: 'line', label: 'Line', labelHi: 'लाइन', value: 'main character, no notes' },
-    { key: 'badge', label: 'Badge', labelHi: 'बैज', value: 'NEW ERA' },
-    { key: 'issue', label: 'Small print', labelHi: 'छोटा टेक्स्ट', value: 'VOL. 03 — DEC 2026' },
-  ],
+  // The issue is this month's (see datecopy.ts), so the words are a getter.
+  get fields() {
+    return fields();
+  },
+  get copy() {
+    return copy();
+  },
   draw({ ctx, t, photos, text, accent }) {
     // Photo, slowly pushing in.
     const z = 1.04 + 0.06 * Math.min(1, t / 7);

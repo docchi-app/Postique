@@ -5,7 +5,7 @@
  * a new slide fills its spots from the spare ones first, and saving ignores spare. The editor keeps the Draft from before a change,
  * so "Undo" is just putting it back.
  */
-import { bankText, followCounts, nextSlide, samplesOf, seqSlots, slideList, slotMap, type SetId } from '../engine/seq';
+import { bankText, bodyEdited, followCounts, nextSlide, samplesOf, seqSlots, slideList, slotMap, type SetId } from '../engine/seq';
 import type { CropBias, Img, SeqSlide } from '../engine/types';
 import { isDevanagari } from '../engine/text';
 import type { Draft } from './Editor';
@@ -44,11 +44,12 @@ export function addSlide(d: Draft, set: SetId): Draft {
   const own = bankText(spec, set, made.id);
   const text = { ...followCounts(d.tpl, seq, after, d.text) };
   const placed = slideList(d.tpl, after).find((p) => p.id === made.id)!;
-  for (const f of placed.slide.fields) text[`${made.id}.${f.key}`] = own[f.key] ?? '';
+  // A slide that comes back under the id of a removed one finds its words still there (if they were the person's); only a slide with none takes the bank's.
+  for (const f of placed.slide.fields) text[`${made.id}.${f.key}`] ??= own[f.key] ?? '';
   return { ...d, seq: after, raw, crop, text, spare };
 }
 
-/** Takes a body slide out. Its photos are kept as spare; its words go with it. */
+/** Takes a body slide out. Its photos are kept as spare; its words stay in `text` (under its id) until a slide with that id comes back. */
 export function removeSlide(d: Draft, id: string): Draft {
   if (!canRemove(d)) return d;
   const seq = d.seq!;
@@ -62,8 +63,10 @@ export function removeSlide(d: Draft, id: string): Draft {
   raw.splice(at.start, at.count);
   crop.splice(at.start, at.count);
   const after = seq.filter((b) => b.id !== id);
-  const kept = Object.fromEntries(Object.entries(d.text).filter(([k]) => !k.startsWith(id + '.')));
-  return { ...d, seq: after, raw, crop, spare, text: followCounts(d.tpl, seq, after, kept) };
+  // The words stay under the slide's id for a "+" that brings it back, but only if the person wrote them: words that are still a copy set's
+  // own (what "+" would give again, in whatever language the post is in by then) are dropped.
+  const text = bodyEdited(d.tpl, at, d.text) ? d.text : Object.fromEntries(Object.entries(d.text).filter(([k]) => !k.startsWith(id + '.')));
+  return { ...d, seq: after, raw, crop, spare, text: followCounts(d.tpl, seq, after, text) };
 }
 
 /** Empty photo spots across the whole post. */
@@ -114,6 +117,13 @@ export function placeSpare(d: Draft, i: number, set: SetId): Draft | null {
   if (!canAdd(d)) return null;
   // The slide takes the spare photos in turn; the chosen one goes first.
   return addSlide({ ...d, spare: [pick, ...rest] }, set);
+}
+
+/** The words of the slides the post has: a removed slide's words stay in `Draft.text` but are not part of what the post says. */
+export function liveText(d: Draft): Record<string, string> {
+  if (!d.seq) return d.text;
+  const ids = new Set(d.seq.map((s) => s.id));
+  return Object.fromEntries(Object.entries(d.text).filter(([k]) => !k.includes('.') || ids.has(k.slice(0, k.indexOf('.')))));
 }
 
 /** The same slides, photos and spare ones? (For the discard prompt.) */

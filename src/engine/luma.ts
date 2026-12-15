@@ -67,27 +67,30 @@ type Rec = {
   bh: number;
   /** Which photo slot this is, or -1 when it is not one of the template's photos. */
   slot: number;
-  /** The picture shows in a circle (the largest ellipse in its box): a tap in the box's corners is not on it. */
-  round: boolean;
+  /** What the picture is cut to: a tap outside that shape (a circle's or an arch's empty corners) is not on it. */
+  shape: PhotoShape;
 };
 const MAX = 40;
-const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1, round: false }));
+const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1, shape: 'rect' }));
 let count = 0;
 let slotList: Img[] | null = null;
 
-let roundOn = false;
+/** What shape the photos drawn next are cut to: the whole box, the largest circle in it, or an arch (`arch` = how high its curved top is, as a share of the box's height: straight sides below it, the upper half of an ellipse above). */
+export type PhotoShape = 'rect' | 'round' | { arch: number };
+let shapeNow: PhotoShape = 'rect';
 /**
- * A template drawing a photo in a circle calls `roundPhotos(true)` before the `cover()` and `roundPhotos(false)` after it,
- * so a tap on the corner of the circle's box (which is empty paper or background) does not count as a tap on the photo.
+ * A template drawing a photo cut to a circle or an arch calls `photoShape(…)` before the `cover()` and `photoShape('rect')` after it,
+ * so a tap on a corner of the box that is empty paper or background (outside the circle, above the arch's curve) does not count as a tap on the photo.
+ * It only changes where taps land; the picture is drawn as before.
  */
-export function roundPhotos(on: boolean) {
-  roundOn = on;
+export function photoShape(shape: PhotoShape) {
+  shapeNow = shape;
 }
 
 /** Called at the start of every frame. `photos` lets each drawn picture be tied to its slot. */
 export function resetCovers(photos?: Img[]) {
   count = 0;
-  roundOn = false;
+  shapeNow = 'rect';
   slotList = photos ?? null;
 }
 
@@ -101,7 +104,7 @@ export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: numbe
   r.by = by;
   r.bw = bw;
   r.bh = bh;
-  r.round = roundOn;
+  r.shape = shapeNow;
   r.a = m.a;
   r.b = m.b;
   r.c = m.c;
@@ -190,10 +193,17 @@ export function hitSlot(px: number, py: number) {
     if (Math.abs(det) < 1e-9) continue;
     inverse(r, det, px, py);
     if (P[0] < r.bx || P[0] > r.bx + r.bw || P[1] < r.by || P[1] > r.by + r.bh) continue;
-    if (r.round) {
+    if (r.shape !== 'rect') {
       const u = (P[0] - r.bx) / r.bw - 0.5;
-      const v = (P[1] - r.by) / r.bh - 0.5;
-      if (u * u + v * v > 0.25) continue;
+      const v = (P[1] - r.by) / r.bh;
+      if (r.shape === 'round') {
+        if (u * u + (v - 0.5) * (v - 0.5) > 0.25) continue;
+      } else if (v < r.shape.arch) {
+        // Above the curve's start the photo is the ellipse centred on (middle, k) with half-width 1/2 and half-height k.
+        const k = r.shape.arch;
+        const dv = (k - v) / k;
+        if ((u / 0.5) * (u / 0.5) + dv * dv > 1) continue;
+      }
     }
     hit.slot = r.slot;
     hit.empty = !!r.img.ph;

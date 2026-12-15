@@ -38,7 +38,7 @@ for (const tpl of list)
     // A story is 360 x 640; scale the picture so every card is H high (carousels are wider, not taller).
     const sc = H / (tpl.format === 'story' ? 640 : tpl.format === 'puzzle' ? 360 * (layout?.startsWith('rows-1') ? 1 : layout?.includes('6') || layout?.startsWith('rows-2') ? 2 : 3) : 450);
     const d = await page.evaluate((a) => window.qa.shot(a), { id: tpl.id, layout, t: 3.2, scale: Math.min(1, sc * 1.0) });
-    cells.push({ d, label: `${tpl.id}${layout ? ' / ' + layout : ''}`, sub: `${tpl.format}${tpl.format === 'carousel' ? ' ' + (tpl.pages ?? '') : ''} · ${tpl.slots} photos`, hidden: tpl.hidden });
+    cells.push({ d, label: `${tpl.id}${layout ? ' / ' + layout : ''}`, sub: `${tpl.format}${tpl.format === 'carousel' ? ' ' + (tpl.looks[layout]?.pages ?? tpl.pages ?? '') : ''} · ${tpl.looks[layout]?.slots ?? tpl.slots} photos`, hidden: tpl.hidden });
   }
 const view = await ctx.newPage();
 await view.setViewportSize({ width, height: 800 });

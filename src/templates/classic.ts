@@ -30,7 +30,7 @@ export const classicTpl: Template = {
   samples: ['friends-roadtrip', 'coffee-view', 'goa-beach-wide', 'thali', 'mumbai-seaface', 'spiti-valley', 'delhi-lane', 'autorickshaw', 'sunset-silhouette'],
   fields: [
     { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'THE WEEKEND' },
-    { key: 'handle', label: 'Name or handle', labelHi: 'नाम या हैंडल', value: '@riya · 12.12.26' },
+    { key: 'handle', label: 'Name or handle', labelHi: 'नाम या हैंडल', value: '' },
   ],
   layouts: LAYOUTS,
   // Title below the top buttons, the handle line above the bottom ones: the photos give up the room.
@@ -58,16 +58,18 @@ export const classicTpl: Template = {
       tile(ctx, photos[i], c, { p: prog(t, d, 0.7, easeOut), enter: 'pop', zoom: 1 + 0.06 * (1 - prog(t, d, 1.6)) });
     });
 
-    // Footer: a rule that draws itself, then the handle
-    const fp = prog(t, 0.9, 0.8);
-    ctx.save();
-    ctx.fillStyle = sub;
-    ctx.fillRect(18, SAFE_BOTTOM - 20, 324 * fp, 1);
-    ctx.globalAlpha = fp;
-    ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : ink;
-    ctx.font = f(700, 9, MONO);
-    ctx.font = f(700, 9, MONO);
-    spaced(ctx, ellipsize(ctx, (text.handle || '').toUpperCase(), 230, 1.4), 18, SAFE_BOTTOM - 4, 1.4);
-    ctx.restore();
+    // Footer: a rule that draws itself, then the handle. Nothing to say, nothing drawn.
+    const handle = (text.handle || '').trim();
+    if (handle) {
+      const fp = prog(t, 0.9, 0.8);
+      ctx.save();
+      ctx.fillStyle = sub;
+      ctx.fillRect(18, SAFE_BOTTOM - 20, 324 * fp, 1);
+      ctx.globalAlpha = fp;
+      ctx.fillStyle = grid.style.bg === 'paper' ? deep(accent) : ink;
+      ctx.font = f(700, 9, MONO);
+      spaced(ctx, ellipsize(ctx, handle.toUpperCase(), 230, 1.4), 18, SAFE_BOTTOM - 4, 1.4);
+      ctx.restore();
+    }
   },
 };

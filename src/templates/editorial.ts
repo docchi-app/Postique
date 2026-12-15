@@ -25,7 +25,7 @@ export const editorialTpl: Template = {
     { key: 'issue', label: 'Issue line', labelHi: 'इश्यू लाइन', value: 'THE SOFT LIFE ISSUE' },
     { key: 'cover', label: 'Cover line', labelHi: 'कवर लाइन', value: 'my year, in 3 pages' },
     { key: 'quote', label: 'Big quote', labelHi: 'बड़ा कोट', value: 'I said yes to everything this year.' },
-    { key: 'credit', label: 'Credit', labelHi: 'क्रेडिट', value: 'words & photos by riya' },
+    { key: 'credit', label: 'Credit', labelHi: 'क्रेडिट', value: 'words & photos by me' },
   ],
   draw({ ctx, t, photos, text, accent }) {
     ctx.fillStyle = '#F4F1EA';

@@ -342,21 +342,27 @@ const SWIPE_END = 1.4;
 /** A variable-slide post of up to ten slides keeps its swipe video to this long: the hold on each slide shrinks (never below SWIPE_HOLD_MIN). */
 const SWIPE_MAX = 15;
 const SWIPE_HOLD_MIN = 0.6;
+/** From this many slides a variable-slide post pans faster and starts sooner, so a slide still gets about a second (0.65 s was too short to read). */
+const SWIPE_LONG = 8;
+const SWIPE_LONG_PAN = 0.45;
+const SWIPE_LONG_INTRO = 1.8;
 
-/** Seconds each slide is held in the swipe video. */
-function swipeHold(input: RenderInput, pages: number) {
-  if (!input.template.seq || pages < 3) return SWIPE_HOLD;
-  const left = SWIPE_MAX - swipeIntro(input) - (pages - 1) * SWIPE_PAN - SWIPE_END;
-  return Math.max(SWIPE_HOLD_MIN, Math.min(SWIPE_HOLD, left / (pages - 2)));
+/** The swipe video's timing: how long the first slide plays before the first pan, each pan, and the hold on each slide after it. */
+function swipeTiming(input: RenderInput, pages: number) {
+  const seq = !!input.template.seq;
+  const long = seq && pages >= SWIPE_LONG;
+  const intro = long ? SWIPE_LONG_INTRO : Math.min(3, Math.max(1.8, input.template.duration));
+  const pan = long ? SWIPE_LONG_PAN : SWIPE_PAN;
+  if (!seq || pages < 3) return { intro, pan, hold: SWIPE_HOLD };
+  const left = SWIPE_MAX - intro - (pages - 1) * pan - SWIPE_END;
+  return { intro, pan, hold: Math.max(SWIPE_HOLD_MIN, Math.min(SWIPE_HOLD, left / (pages - 2))) };
 }
-
-/** How long the first slide plays its intro before the first pan. */
-const swipeIntro = (input: RenderInput) => Math.min(3, Math.max(1.8, input.template.duration));
 
 /** Length of the swipe video in seconds: the intro, then a pan and a hold for each further slide. */
 export function swipeSeconds(input: RenderInput) {
   const pages = inputPages(input);
-  return swipeIntro(input) + (pages - 1) * SWIPE_PAN + Math.max(0, pages - 2) * swipeHold(input, pages) + SWIPE_END;
+  const { intro, pan, hold } = swipeTiming(input, pages);
+  return intro + (pages - 1) * pan + Math.max(0, pages - 2) * hold + SWIPE_END;
 }
 
 /**
@@ -366,8 +372,7 @@ export function swipeSeconds(input: RenderInput) {
  */
 export function swipePainter(input: RenderInput) {
   const pages = inputPages(input);
-  const intro = swipeIntro(input);
-  const hold = swipeHold(input, pages);
+  const { intro, pan, hold } = swipeTiming(input, pages);
   const dur = input.template.duration;
   const light = isLightInput(input);
 
@@ -409,10 +414,10 @@ export function swipePainter(input: RenderInput) {
     let pos = 0;
     let u = time - intro;
     for (let i = 0; i < pages - 1 && u > 0; i++) {
-      pos = i + easeInOut(u / SWIPE_PAN);
-      if (u < SWIPE_PAN) break;
+      pos = i + easeInOut(u / pan);
+      if (u < pan) break;
       pos = i + 1;
-      u -= SWIPE_PAN + hold;
+      u -= pan + hold;
     }
     renderFrame(slideCv, clean, Math.min(time, dur), { x: pos * SLIDE_W, w: SLIDE_W });
     g.clearRect(0, 0, OUT_W, OUT_H);

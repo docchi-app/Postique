@@ -1,13 +1,13 @@
 import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
 import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
+import { byDate, MONTHS_HI } from './datecopy';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 
 const W = 1080;
 const H = 450;
 const MARKED = [3, 8, 14, 17, 21, 25, 31];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const MONTHS_HI = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
 
 /** Monday-first offset of the 1st and the number of days, from the month/year fields.
  *  Unknown month → December; unknown year → 2026. */
@@ -23,6 +23,14 @@ export function monthGrid(month: string, year: string): { offset: number; days: 
   return { offset, days };
 }
 
+const fields = byDate((c) => [
+  { key: 'month', label: 'Month', labelHi: 'महीना', value: c.recap.monthName },
+  { key: 'year', label: 'Year', labelHi: 'साल', value: String(c.recap.year) },
+  { key: 'line', label: 'Line', labelHi: 'लाइन', value: 'my month in photos' },
+  { key: 'outro', label: 'Last line', labelHi: 'आख़िरी लाइन', value: `see you in ${c.recap.nextMonth.toLowerCase()}` },
+]);
+const copy = byDate((c) => ({ hinglish: { line: 'mera mahina, photos mein', outro: `${c.recap.nextMonth.toLowerCase()} mein milte hain` } }));
+
 export const monthRecapTpl: Template = {
   id: 'monthrecap',
   name: '3-slide month recap',
@@ -34,12 +42,13 @@ export const monthRecapTpl: Template = {
   duration: 3.5,
   accents: ['#D7FF3D', '#FF8FB1', '#8FD3FF', '#FFB35C'],
   samples: ['kulhad-chai', 'friends-dhaba', 'biryani', 'diya-diwali', 'sunset-silhouette', 'flowers-window'],
-  fields: [
-    { key: 'month', label: 'Month', labelHi: 'महीना', value: 'DECEMBER' },
-    { key: 'year', label: 'Year', labelHi: 'साल', value: '2026' },
-    { key: 'line', label: 'Line', labelHi: 'लाइन', value: 'my month in photos' },
-    { key: 'outro', label: 'Last line', labelHi: 'आख़िरी लाइन', value: 'see you in january' },
-  ],
+  // This month and year (see datecopy.ts), so the words are getters.
+  get fields() {
+    return fields();
+  },
+  get copy() {
+    return copy();
+  },
   draw({ ctx, t, photos, text, accent }) {
     ctx.fillStyle = '#0E0E10';
     ctx.fillRect(0, 0, W, H);

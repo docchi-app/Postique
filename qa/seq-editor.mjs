@@ -123,8 +123,8 @@ await pause(400);
 await page.locator('.snack').waitFor({ state: 'visible' });
 await add().click();
 await pause(700);
-// The new slide is the next variant in turn (a 2-print page after the 3-print one), so it takes 2 of the 3 set-aside photos.
-check('AC2 a new slide fills from the spare photos first (2 of 3 used, 1 left set aside, 7 of 7)', (await page.getByText('Not in your post (1)').count()) === 1 && (await count()).startsWith('7 of 7'), await count());
+// The new slide is the removed one coming back (lowest free id: b1, a 3-print page), so it takes all 3 set-aside photos.
+check('AC2 a new slide fills from the spare photos first (all 3 used, none left set aside, 8 of 8)', (await page.getByText(/Not in your post/).count()) === 0 && (await count()).startsWith('8 of 8'), await count());
 // remove again and check Save ignores spare
 await goChip(2);
 await removeBtn().click();
@@ -166,6 +166,88 @@ check('S1 the cover photo is the same one as before', firstThumb === firstThumb2
 await open('Photo dump');
 await pick(2);
 check('Photos fill in reading order: the cover first, then the pages', (await page.locator('.slot.real').count()) === 2 && (await page.locator('.slots .slot').first().locator('.slot-tag').count()) === 0);
+
+// ── polish-1 AC1: a removed slide comes back as itself (its id, its words, its spare photos) even after the undo is gone
+await open('Photo dump');
+await pick(12);
+check('polish AC1 12 photos grow the dump to 6 slides', (await chips()) === 6, `${await chips()} chips, ${await count()}`);
+const full = await count();
+await page.locator('.snack button').click().catch(() => {});
+await pause(400);
+await open('Photo dump');
+await pick(12);
+await tab(/^Text$/);
+const heads = await groups();
+const b4Words = 'my own b4 words';
+await page.locator('.fields .field', { has: page.locator('input, textarea') }).evaluateAll((els, args) => {
+  // The first input after the heading of slide 5 (index 4).
+  const fields = document.querySelector('.fields');
+  const head = fields.querySelector('.fgroup[data-slide="4"]');
+  let n = head;
+  while (n && !(n.querySelector && n.querySelector('input, textarea')) && n !== null) n = n.nextElementSibling;
+  const input = (head.querySelector && head.querySelector('input, textarea')) || n?.querySelector('input, textarea');
+  if (!input) throw new Error('no input under slide 5');
+  const set = Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set;
+  set.call(input, args);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}, b4Words);
+await pause(300);
+const withEdit = await fieldValues();
+check('polish AC1 the words of slide 5 (b4) are edited', withEdit.includes(b4Words), heads.join('|'));
+await goChip(5);
+await removeBtn().click();
+await pause(400);
+check('polish AC1 b4 is removed (5 slides)', (await chips()) === 5);
+await page.waitForTimeout(7000);
+check('polish AC1 the undo offer is gone after 6 s', (await page.locator('.snack').count()) === 0);
+await add().click();
+await pause(800);
+check('polish AC1 "+" brings b4 back: 6 slides, the edited words, and its photos', (await chips()) === 6 && (await fieldValues()).includes(b4Words) && (await count()) === full && (await page.getByText(/Not in your post/).count()) === 0, `${await chips()} chips, ${await count()} (was ${full})`);
+
+// ── polish-1 AC9: two chip rows are reserved from the start: the 7th chip does not move anything below it
+await open('Photo dump');
+// The row's distance below the chips (page scroll does not matter).
+const rowTop = () => page.evaluate(() => Math.round((document.querySelector('.seq-row')?.getBoundingClientRect().top ?? -1) - (document.querySelector('.chips-pager')?.getBoundingClientRect().top ?? 0)));
+const top4 = await rowTop();
+await add().click();
+await pause(500);
+await add().click();
+await pause(500);
+const top6 = await rowTop();
+await shot('08-chips-6');
+await add().click();
+await pause(500);
+const top7 = await rowTop();
+await shot('09-chips-7');
+check('polish AC9 4, 6 and 7 slides: the row under the chips stays put (no layout jump at the 7th chip)', top4 > 0 && top4 === top6 && top6 === top7, `${top4} / ${top6} / ${top7}`);
+check('polish AC9 the "+" chip is visible on every count (7 chips)', await add().isVisible());
+
+// A removed slide's words do not come back in the wrong language: switching the example words starts every slide's words over
+await open('Photo dump');
+await add().click();
+await pause(500);
+await removeBtn().click();
+await pause(400);
+await tab(/^Text$/);
+await page.getByRole('button', { name: /^Hinglish$/ }).click();
+await pause(400);
+await add().click();
+await pause(600);
+const hinglishSlide = await fieldValues();
+check('polish: a slide added after switching to Hinglish has Hinglish words (the removed English ones are not brought back)', !hinglishSlide.includes('no sleep, no regrets') && hinglishSlide.includes('neend nahi, pachtava nahi'), hinglishSlide.join(' | '));
+
+// polish S1: a removed slide's words are kept only if the person wrote them
+await open('Tips carousel');
+await tab(/^Text$/);
+await goChip(3);
+await removeBtn().click();
+await pause(400);
+await page.locator('.fields .field input').nth(1).fill('कैरोसेल की गलतियाँ');
+await pause(300);
+await add().click();
+await pause(600);
+const hindiTip = await fieldValues();
+check('polish S1 Tips: remove b2 unedited, type Devanagari, "+": b2 comes back in the Hindi bank', /[\u0900-\u097F]/.test(hindiTip[hindiTip.length - 4]) && /[\u0900-\u097F]/.test(hindiTip[hindiTip.length - 3]), hindiTip.slice(-4, -2).join(' / '));
 
 // ── AC6: discard prompt
 await open('Photo dump');

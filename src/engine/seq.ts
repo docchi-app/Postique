@@ -13,9 +13,10 @@
 import type { Field, Slide, SlideArgs, SeqSlide, Template, SeqSpec } from './types';
 import { SLIDE_H, SLIDE_W } from './types';
 import type { SampleId } from './samples.data';
+import { byDate } from '../templates/datecopy';
 
 export type SetId = 'en' | 'hinglish' | 'hindi';
-const SETS: readonly SetId[] = ['en', 'hinglish', 'hindi'];
+export const SETS: readonly SetId[] = ['en', 'hinglish', 'hindi'];
 
 /** One slide of the post as it stands: which slide, which photo slots (indices into `Draft.raw`) and which words it owns. */
 type Placed = {
@@ -32,17 +33,25 @@ type Placed = {
 const bodyOf = (spec: SeqSpec, v: number) => spec.body[((v % spec.body.length) + spec.body.length) % spec.body.length];
 const slotsOfBody = (spec: SeqSpec, v: number) => bodyOf(spec, v).slots ?? 0;
 
+/** A body slide's variant is a function of its id (b1 → A, b2 → B, b3 → A …), so the same id always makes the same kind of slide. */
+const variantOf = (spec: SeqSpec, num: number) => Math.max(0, num - 1) % spec.body.length;
+
 /** The body slides a new draft starts with: ids b1…, variants A, B, A… */
 export function defaultSeq(spec: SeqSpec): SeqSlide[] {
-  return Array.from({ length: spec.def }, (_, i) => ({ id: 'b' + (i + 1), v: i % spec.body.length }));
+  return Array.from({ length: spec.def }, (_, i) => ({ id: 'b' + (i + 1), v: variantOf(spec, i + 1) }));
 }
 
 const idNum = (id: string) => parseInt(id.replace(/\D/g, ''), 10) || 0;
 
-/** The slide "+" adds: the next id after the highest in use, and the next variant in turn. */
+/**
+ * The slide "+" adds: the lowest id number not in use (a slide removed from the middle comes back as itself, with its words and its
+ * bank entry, and the ids never pass the number of slides the template allows), with the variant that id was made with.
+ */
 export function nextSlide(spec: SeqSpec, seq: SeqSlide[]): SeqSlide {
-  const top = seq.reduce((m, s) => Math.max(m, idNum(s.id)), 0);
-  return { id: 'b' + (top + 1), v: seq.length % spec.body.length };
+  const used = new Set(seq.map((s) => idNum(s.id)));
+  let num = 1;
+  while (used.has(num)) num++;
+  return { id: 'b' + num, v: variantOf(spec, num) };
 }
 
 /** How many slides the post has. */
@@ -105,13 +114,28 @@ const fillCounts = (s: string, c: Counts) =>
     .replace(/\{n\}/g, String(c.n))
     .replace(/\{photos\}/g, String(c.photos));
 
-/** The sample photo for each slot: the cover and end's own, then the pool in turn for the bodies. */
+/** How many of a variant's photo spots take their sample from the shared pool (the others have one of their own). */
+const pooledSlots = (spec: SeqSpec, v: number) => {
+  const own = bodyOf(spec, v).samples;
+  let n = 0;
+  for (let j = 0; j < slotsOfBody(spec, v); j++) if (own?.[j] === undefined) n++;
+  return n;
+};
+
+/**
+ * The sample photo for each slot: the cover and end's own, then the pool in turn for the bodies. Where a body starts in the pool comes
+ * from its id (the pooled spots of the slides before it, as if none was removed), not from how many slides are in front of it, so
+ * taking a slide out never changes the pictures of the others.
+ */
 export function samplesOf(tpl: Template, seq: SeqSlide[]): SampleId[] {
   const spec = tpl.seq!;
   const out: SampleId[] = [...spec.fixedSamples];
-  let next = 0;
+  // `start[n]`: where body n starts in the pool, counting the pooled spots of bodies 1 … n-1.
+  const start = [0, 0];
+  for (const b of seq) for (let n = start.length; n <= idNum(b.id); n++) start[n] = start[n - 1] + pooledSlots(spec, variantOf(spec, n - 1));
   for (const b of seq) {
     const own = bodyOf(spec, b.v).samples;
+    let next = start[idNum(b.id)] ?? 0;
     for (let j = 0; j < slotsOfBody(spec, b.v); j++) out.push(own?.[j] ?? spec.samplePool[next++ % spec.samplePool.length]);
   }
   return out;
@@ -123,6 +147,13 @@ const bankIndex = (id: string) => Math.max(0, idNum(id) - 1);
 export function bankText(spec: SeqSpec, set: SetId, id: string): Record<string, string> {
   const bank = spec.bank[set];
   return bank[bankIndex(id) % bank.length];
+}
+
+/** Does body `id`'s text in `text` differ from what the bank gives for every copy set, i.e. did the person write it? */
+export function bodyEdited(tpl: Template, { id, v }: SeqSlide, text: Record<string, string>): boolean {
+  const spec = tpl.seq!;
+  const keys = bodyOf(spec, v).fields.map((f) => f.key);
+  return SETS.every((set) => keys.some((k) => (text[`${id}.${k}`] ?? '') !== (bankText(spec, set, id)[k] ?? bankText(spec, 'en', id)[k] ?? '')));
 }
 
 /** Every field of the post in reading order, with a body's keys namespaced and a heading above each slide's group. */
@@ -265,8 +296,9 @@ export function defineSeq(base: SeqTemplate): Template {
   };
   tpl.slots = seqSlots(tpl, def);
   tpl.samples = samplesOf(tpl, def);
-  tpl.fields = seqFields(tpl, def);
-  tpl.copy = { hinglish: seqText(tpl, def, 'hinglish') };
+  // Cover and end words can follow the date (a slide's `fields` may be a getter, see datecopy.ts), so these are read through it too.
+  const dated = byDate(() => ({ fields: seqFields(tpl, def), copy: { hinglish: seqText(tpl, def, 'hinglish') } }));
+  Object.defineProperties(tpl, { fields: { get: () => dated().fields, enumerable: true }, copy: { get: () => dated().copy, enumerable: true } });
   return tpl;
 }
 

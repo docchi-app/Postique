@@ -1,7 +1,23 @@
 import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
 import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
+import { byDate } from './datecopy';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
+
+const fields = byDate((c) => [
+  { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'a day in my life' },
+  { key: 'date', label: 'Date', labelHi: 'तारीख़', value: `${c.weekday}, ${c.day} ${c.monthShort}` },
+  { key: 't1', label: 'Time 1', labelHi: 'समय 1', value: '07:30' },
+  { key: 'l1', label: 'Moment 1', labelHi: 'पल 1', value: 'chai before anything' },
+  { key: 't2', label: 'Time 2', labelHi: 'समय 2', value: '10:00' },
+  { key: 'l2', label: 'Moment 2', labelHi: 'पल 2', value: 'city walk' },
+  { key: 't3', label: 'Time 3', labelHi: 'समय 3', value: '13:30' },
+  { key: 'l3', label: 'Moment 3', labelHi: 'पल 3', value: 'lunch with the gang' },
+  { key: 't4', label: 'Time 4', labelHi: 'समय 4', value: '18:00' },
+  { key: 'l4', label: 'Moment 4', labelHi: 'पल 4', value: 'sunset, obviously' },
+  { key: 't5', label: 'Time 5', labelHi: 'समय 5', value: '22:00' },
+  { key: 'l5', label: 'Moment 5', labelHi: 'पल 5', value: 'movie night' },
+]);
 
 export const dayInLifeTpl: Template = {
   id: 'dayinlife',
@@ -13,20 +29,11 @@ export const dayInLifeTpl: Template = {
   duration: 7,
   accents: ['#FF5A36', '#2F45FF', '#2E8B57', '#1A1A1A'],
   samples: ['kulhad-chai', 'delhi-lane', 'thali', 'sunset-silhouette', 'popcorn-movie'],
-  fields: [
-    { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'a day in my life' },
-    { key: 'date', label: 'Date', labelHi: 'तारीख़', value: 'SAT, 12 DEC' },
-    { key: 't1', label: 'Time 1', labelHi: 'समय 1', value: '07:30' },
-    { key: 'l1', label: 'Moment 1', labelHi: 'पल 1', value: 'chai before anything' },
-    { key: 't2', label: 'Time 2', labelHi: 'समय 2', value: '10:00' },
-    { key: 'l2', label: 'Moment 2', labelHi: 'पल 2', value: 'city walk' },
-    { key: 't3', label: 'Time 3', labelHi: 'समय 3', value: '13:30' },
-    { key: 'l3', label: 'Moment 3', labelHi: 'पल 3', value: 'lunch with the gang' },
-    { key: 't4', label: 'Time 4', labelHi: 'समय 4', value: '18:00' },
-    { key: 'l4', label: 'Moment 4', labelHi: 'पल 4', value: 'sunset, obviously' },
-    { key: 't5', label: 'Time 5', labelHi: 'समय 5', value: '22:00' },
-    { key: 'l5', label: 'Moment 5', labelHi: 'पल 5', value: 'movie night' },
-  ],
+  // The date is today's (see datecopy.ts), so the words are a getter.
+  get fields() {
+    return fields();
+  },
+  copy: { hinglish: { title: 'mera ek din', l1: 'sabse pehle chai', l3: 'gang ke saath lunch', l4: 'sunset, obviously ♡', l5: 'raat ko movie' } },
   draw({ ctx, t, photos, text, accent }) {
     ctx.fillStyle = '#F7F4EE';
     ctx.fillRect(0, 0, 360, 640);

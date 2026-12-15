@@ -13,10 +13,12 @@
  * The @handle starts empty and is hidden when blank. No text on photos.
  */
 import { easeBack, grain, photoIn, prog, rrect } from '../../engine/draw';
+import { photoShape } from '../../engine/luma';
 import type { Layout } from '../../engine/layout';
 import { hprog, isDevanagari } from '../../engine/text';
 import type { Field, Img, Template } from '../../engine/types';
 import { cellsFrom } from '../seam';
+import { byDate } from '../datecopy';
 import { DISPLAY, SERIF, f } from '../fonts';
 import { M, SH, SW, TAU, counter, fitLines, ground, header, onColour, onScreen, paintLines, rise, seeded, softShadow } from '../wave0/kit';
 
@@ -150,23 +152,13 @@ const OCCASIONS: Occasion[] = [
   },
 ];
 
-/** Month and day (as 113 for 13 Jan) in India, where the festivals are, whatever the phone's own time zone. */
-function istMonthDay(now: Date) {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', month: 'numeric', day: 'numeric' }).formatToParts(now);
-    const n = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-    return n('month') * 100 + n('day');
-  } catch {
-    return (now.getMonth() + 1) * 100 + now.getDate();
-  }
-}
-
 /**
  * The occasion a new card starts on: the next upcoming one by date (in IST). Lohri from 1 Dec until 13 Jan, Sankranti 14 and 15 Jan
  * (Makar Sankranti is Fri 15 Jan in 2027), Republic Day from 16 until 26 Jan, then General (Holi, Eid, Diwali… by copy) for the rest of the year.
+ * `month` and `day` are today's in India (the draft's `dateCopy()`).
  */
-export function defaultOccasion(now = new Date()): number {
-  const md = istMonthDay(now);
+export function defaultOccasion({ month, day }: { month: number; day: number }): number {
+  const md = month * 100 + day;
   if (md >= 1201 || md <= 113) return 0;
   if (md <= 115) return 1;
   if (md <= 126) return 2;
@@ -175,9 +167,12 @@ export function defaultOccasion(now = new Date()): number {
 
 const occasionOf = (layout?: string) => OCCASIONS.find((o) => layout?.startsWith(o.look.id + '-')) ?? OCCASIONS[current().def];
 
+/** How far down the arch's curve ends, as a share of its width (the tap shape in archPhoto uses the same). */
+const SHOULDER = 0.42;
+
 /** A jharokha (Mughal arch) window: straight sides, an ogee top meeting in a point. x/y top-left. */
 function jharokha(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  const s = y + w * 0.42;
+  const s = y + w * SHOULDER;
   ctx.beginPath();
   ctx.moveTo(x, y + h);
   ctx.lineTo(x, s);
@@ -207,7 +202,10 @@ function archPhoto(ctx: CanvasRenderingContext2D, img: Img | undefined, x: numbe
     jharokha(ctx, x + 6, y + 8, w - 12, h - 14);
     ctx.stroke();
   }
+  // Taps: the photo is the arch, not its box (the curve starts 0.42 of the width down, as jharokha() draws it).
+  photoShape({ arch: (SHOULDER * (w - 16)) / (h - 20) });
   photoIn(ctx, img, () => jharokha(ctx, x + 8, y + 12, w - 16, h - 20), x + 8, y + 12, w - 16, h - 20);
+  photoShape('rect');
   ctx.restore();
 }
 
@@ -472,23 +470,14 @@ const fieldsFor = (o: Occasion): Field[] => [
 
 /**
  * What depends on today's date: the chips in order (the upcoming occasion first, so a new card opens on it), the fields' starting
- * words, the swatches (that occasion's own first) and the Hinglish set. Built when a card is opened or Home draws it, and again only
- * when the date in India moves the default (checked at most every 30 s), so the template never goes stale in a tab left open.
+ * words, the swatches (that occasion's own first) and the Hinglish set. Read through the per-draft date snapshot (datecopy.ts), like the
+ * other date-driven templates: it is worked out when a draft is opened and does not change under it.
  */
-let built: { def: number; layouts: Layout[]; fields: Field[]; accents: string[]; copy: { hinglish: Record<string, string> } } | undefined;
-let checkedAt = 0;
-function current() {
-  const now = Date.now();
-  if (!built || now - checkedAt > 30_000) {
-    checkedAt = now;
-    const def = defaultOccasion(new Date(now));
-    if (built?.def !== def) {
-      const o = OCCASIONS[def];
-      built = { def, layouts: layoutsFor(def), fields: fieldsFor(o), accents: [o.accent, ...SWATCHES.filter((c) => c !== o.accent)], copy: { hinglish: o.hinglish } };
-    }
-  }
-  return built!;
-}
+const current = byDate((c) => {
+  const def = defaultOccasion(c);
+  const o = OCCASIONS[def];
+  return { def, layouts: layoutsFor(def), fields: fieldsFor(o), accents: [o.accent, ...SWATCHES.filter((x) => x !== o.accent)], copy: { hinglish: o.hinglish } };
+});
 
 export const festiveTpl: Template = {
   id: 'w1-festive',

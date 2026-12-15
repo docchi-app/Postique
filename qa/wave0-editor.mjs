@@ -110,7 +110,7 @@ check('Reset text: back to English with its button on, and My words is gone', (a
 
 // ── Dump and wrapped: a switch and headings too
 for (const [name, heads, first] of [
-  ['Photo dump', 'cover|slide 2 · page|slide 3 · page|last slide', 'december, mostly'],
+  ['Photo dump', 'cover|slide 2 · page|slide 3 · page|last slide', 'the month, mostly'],
   ['Year wrapped', 'cover|most played|tracklist|the vibe|last slide', 'my year, wrapped'],
 ]) {
   await page.getByRole('button', { name: /^(←|back)/i }).first().click().catch(() => {});

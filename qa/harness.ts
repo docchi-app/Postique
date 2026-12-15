@@ -15,18 +15,25 @@ import { probeSlots } from '../src/engine/softphotos';
 import { placeholderImg } from '../src/engine/placeholder';
 import { hit, hitSlot } from '../src/engine/luma';
 import { SAMPLE_LIST } from '../src/engine/samples.data';
-import { layoutOf, resolveGrid, type GridStyle, type Layout } from '../src/engine/layout';
+import { layoutOf, layoutSlots, resolveGrid, type GridStyle, type Layout } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
 import { designSize, pagesOf, type Img, type SeqSlide, type Template } from '../src/engine/types';
-import { defaultSeq, nextSlide, samplesOf, seqFields, seqSlots } from '../src/engine/seq';
+import { bankText, defaultSeq, nextSlide, samplesOf, seqFields, seqSlots, seqText, slotMap } from '../src/engine/seq';
+import { addSlide, removeSlide } from '../src/ui/seqEdit';
+import type { Draft } from '../src/ui/Editor';
+import { SPLIT } from '../src/ui/homeSplit';
+import { dateCopy, pinNow } from '../src/templates/datecopy';
 import { exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, swipeSeconds, videoFormat } from '../src/engine/export';
+
+/** The harness clock stands at 15 Dec 2026, noon in India, so default copy that follows the date is the same on every run (see src/templates/datecopy.ts). `qa.setNow` moves it. */
+pinNow(Date.UTC(2026, 11, 15, 6, 30));
 
 export const LONG_EN = 'Sunday chai with the whole gang at the beach cafe';
 export const LONG_HI = 'दोस्तों के साथ श्रद्धा और क्षमा वाली रविवार की चाय, समुद्र किनारे';
 /** Long Hindi that reads like a person wrote it: short values (years, times, numbers) stay as they are. For the contact sheets. */
 const HI_PHRASES = ['छोटी-छोटी खुशियाँ और बड़ी यादें', 'दोस्तों के साथ श्रद्धा और क्षमा', 'रविवार की चाय, समुद्र किनारे', 'हमेशा साथ, हर मौसम में', 'यह हमारा सबसे प्यारा हिस्सा है', 'सुबह की धूप और ठंडी हवा'];
-export type TextMode = 'default' | 'en' | 'hi' | 'realhi';
+export type TextMode = 'default' | 'hinglish' | 'en' | 'hi' | 'realhi';
 
 /** Wave 0 and wave 1 templates, and their Hinglish / Hindi example copy (the mockup and hardening scripts read these). */
 const DRAFTS: Template[] = [...DRAFTS0, ...WAVE1];
@@ -40,7 +47,18 @@ function textFor(tpl: Template, mode: TextMode, look?: Layout, seq?: SeqSlide[])
   let n = 0;
   for (const f of seq && tpl.seq ? seqFields(tpl, seq) : tpl.fields) {
     const keep = f.value.length <= 8 || /^[\d\s.:/'’·%+,-]+$/.test(f.value);
-    out[f.key] = mode === 'default' ? look?.text?.[f.key] ?? f.value : mode === 'en' ? LONG_EN : mode === 'hi' ? LONG_HI : keep ? f.value : HI_PHRASES[n++ % HI_PHRASES.length];
+    out[f.key] =
+      mode === 'hinglish'
+        ? look?.hinglish?.[f.key] ?? tpl.copy?.hinglish?.[f.key] ?? look?.text?.[f.key] ?? f.value
+        : mode === 'default'
+        ? look?.text?.[f.key] ?? f.value
+        : mode === 'en'
+        ? LONG_EN
+        : mode === 'hi'
+        ? LONG_HI
+        : keep
+        ? f.value
+        : HI_PHRASES[n++ % HI_PHRASES.length];
   }
   return out;
 }
@@ -136,6 +154,73 @@ const qa = {
   LONG_HI,
   STILL_TIME,
   PACK_IDS: [...PACK_IDS] as PackId[],
+  /** Moves the harness clock (an ISO date-time, e.g. '2027-01-02T06:30:00Z'); the date copy is worked out again. Returns what the templates now call today. */
+  setNow(iso: string) {
+    pinNow(Date.parse(iso));
+    return dateCopy();
+  },
+  /**
+   * Variable-slide posts under random "+" and "Remove": `cycles` random steps (seeded), checking after each that no two present body slides
+   * share bank words, ids stay within the template's max and the bank's size, variants follow ids, and a removal leaves every other slide's
+   * sample photos alone (no user photos). Then a removed slide's edited words come back with the slide. Returns the problems found.
+   */
+  seqCycles(id: string, seed: number, cycles: number) {
+    const tpl = tplOf(id);
+    const spec = tpl.seq!;
+    let s = seed >>> 0;
+    const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const mk = (seq: SeqSlide[]): Draft => ({ tpl, seq, raw: Array(seqSlots(tpl, seq)).fill(null), crop: Array(seqSlots(tpl, seq)).fill('auto'), text: seqText(tpl, seq, 'en') }) as unknown as Draft;
+    let d = mk(defaultSeq(spec));
+    const problems: string[] = [];
+    const samplesById = (x: Draft) => {
+      const all = samplesOf(tpl, x.seq!);
+      return Object.fromEntries(slotMap(tpl, x.seq!).bodies.map((b) => [b.id, all.slice(b.start, b.start + b.count).join(',')]));
+    };
+    const bankSize = Math.min(spec.bank.en.length, spec.bank.hinglish.length, spec.bank.hindi.length);
+    if (spec.max > bankSize) problems.push(`max ${spec.max} > bank ${bankSize}`);
+    let adds = 0;
+    let removes = 0;
+    for (let i = 0; i < cycles; i++) {
+      const before = d;
+      const grow = d.seq!.length <= spec.min ? true : d.seq!.length >= spec.max ? false : rnd() < 0.5;
+      if (grow) {
+        const was = d.seq!.length;
+        d = addSlide(d, 'en');
+        adds++;
+        const made = d.seq![d.seq!.length - 1];
+        if (d.seq!.length !== was + 1) problems.push(`step ${i}: add did nothing`);
+        if (made.v !== (parseInt(made.id.slice(1), 10) - 1) % spec.body.length) problems.push(`step ${i}: ${made.id} has variant ${made.v}`);
+      } else {
+        const at = d.seq![Math.floor(rnd() * d.seq!.length)];
+        const was = samplesById(d);
+        d = removeSlide(d, at.id);
+        removes++;
+        const now = samplesById(d);
+        for (const k of Object.keys(now)) if (now[k] !== was[k]) problems.push(`step ${i}: removing ${at.id} changed the samples of ${k}: ${was[k]} → ${now[k]}`);
+      }
+      const ids = d.seq!.map((x) => x.id);
+      if (new Set(ids).size !== ids.length) problems.push(`step ${i}: duplicate ids ${ids}`);
+      for (const x of ids) if (parseInt(x.slice(1), 10) > spec.max) problems.push(`step ${i}: id ${x} over max ${spec.max}`);
+      const words = ids.map((x) => JSON.stringify(bankText(spec, 'en', x)));
+      if (new Set(words).size !== words.length) problems.push(`step ${i}: two slides share bank words (${ids})`);
+      if (before.seq === d.seq) problems.push(`step ${i}: nothing changed`);
+    }
+    return { problems, adds, removes, ids: d.seq!.map((x) => x.id), bankSize, max: spec.max };
+  },
+  /** The ids on Home (Personal and Creator). */
+  homeIds() {
+    return [...new Set([...SPLIT.personal, ...SPLIT.creator].map((c) => c.t.id))];
+  },
+  /** Every template's default words (English and Hinglish, each look's own over them), for checks on stale copy. */
+  defaultCopy() {
+    return [...TEMPLATES, ...DRAFTS].map((t) => ({
+      id: t.id,
+      hidden: !!t.hidden,
+      en: t.fields.map((f) => f.value),
+      hinglish: t.fields.map((f) => t.copy?.hinglish?.[f.key] ?? f.value),
+      looks: (t.layouts ?? []).flatMap((l) => [...Object.values(l.text ?? {}), ...Object.values(l.hinglish ?? {})]),
+    }));
+  },
   async init() {
     await fontsReady();
     await document.fonts.ready;
@@ -163,6 +248,10 @@ const qa = {
     const sp = tplOf(id).seq;
     if (!sp) throw new Error(id + ' has no seq');
     return { min: sp.min, def: sp.def, max: sp.max, head: sp.head.length, tail: sp.tail.length };
+  },
+  /** The body slides of a variable-slide carousel with `n` bodies, as the editor's "+" makes them (ids and variants). */
+  seqOf(id: string, n: number) {
+    return seqOf(tplOf(id), n);
   },
   /** Wave 0 and wave 1 templates: ids, looks (layouts, with their slide counts), accents and their Hinglish / Hindi example copy. */
   drafts() {
@@ -267,6 +356,8 @@ const qa = {
       slots: t.slots,
       duration: t.duration,
       layouts: t.layouts?.map((l) => l.id) ?? [],
+      /** Each look's own slide and photo counts (the contact sheet's captions). */
+      looks: Object.fromEntries((t.layouts ?? []).map((l) => [l.id, { pages: pagesOf(t, l), slots: layoutSlots(l) }])),
       fields: t.fields.map((f) => ({ key: f.key, value: f.value })),
       accents: t.accents.length,
       story: isStory({ template: t }),
