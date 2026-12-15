@@ -4,9 +4,11 @@
  *
  * The app ships its own copy of the web build. On launch, once Home is on screen, this module reads a small manifest from the website
  * (ota/dev/v<nativeApi>/manifest.json on GitHub Pages), and if it names a newer bundle that this APK can run, downloads the zip, checks its
- * sha256 and queues it with @capgo/capacitor-updater in manual mode (no call to the plugin vendor's cloud: see capacitor.config.ts). The
- * plugin switches to the queued bundle when the app next goes to the background, never mid-session. A bundle must call `otaReady()` (Home's
- * first frame) within 10 s, or the plugin rolls back to the previous one and this module remembers the failed sha so it is not fetched again.
+ * sha256 and leaves it downloaded (status 'pending') with @capgo/capacitor-updater in manual mode (no call to the plugin vendor's cloud: see
+ * capacitor.config.ts). It is never queued with the plugin's `next()`: the plugin would switch to it whenever the app goes to the background,
+ * and on Android 14+ a photo picker or the share sheet counts as that. Instead, the first thing a COLD START (a new app process, told by the
+ * NativeInfo plugin) does is `set()` the newest downloaded bundle. A bundle must call `otaReady()` (Home's first frame) within 10 s, or the
+ * plugin rolls back to the previous one and this module remembers the failed sha so it is not fetched again.
  *
  * Everything here sits in its own try/catch and starts before React, so a bundle whose screens fail to render can still fetch a fixed one.
  */
@@ -14,7 +16,7 @@ import { registerPlugin } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { S } from './measure';
 
-type NativeInfo = { nativeApi: number; otaBase: string; otaTest: boolean };
+type NativeInfo = { nativeApi: number; otaBase: string; otaTest: boolean; /** True for the first page of a new app process. */ coldStart: boolean };
 const Native = registerPlugin<{ getInfo(): Promise<NativeInfo> }>('NativeInfo');
 
 export type Manifest = {
@@ -24,8 +26,8 @@ export type Manifest = {
   sha256: string;
   size: number;
   created?: string;
-  /** When the commit was made (unix seconds). A bundle is only taken if it is newer than the one running (the APK may be newer than the website). */
-  commitTime?: number;
+  /** When the commit was made (unix seconds). A bundle is only taken if it is not older than the one running (the APK may be newer than the website). */
+  commitTime: number;
   /** Kill switch: stop updating (bundles already installed stay). */
   disabled?: boolean;
   /** Everyone goes back to the bundle built into the APK, and stays there while this is set. */
@@ -43,12 +45,16 @@ const BAD_KEY = 'postique.ota.bad';
 const PENDING_KEY = 'postique.ota.pending';
 const UPDATED_KEY = 'postique.ota.updated';
 const SEEN_KEY = 'postique.ota.seen';
+/** Set when the manifest asks for a reset; done at the next cold start. */
+const RESET_KEY = 'postique.ota.reset';
+/** Download failures per sha: after 3, the sha is left alone (a download is ~14 MB, maybe on mobile data). */
+const FAILS_KEY = 'postique.ota.fails';
+const MAX_FAILS = 3;
+const RESET_BY_HAND_KEY = 'postique.ota.resetbyhand';
 
 /** The short commit this bundle was built from (`__APP_BUILD__` is `<package version>+<sha>`). */
 const MY_SHA = __APP_BUILD__.split('+')[1] ?? '';
 const MY_TIME = typeof __COMMIT_TIME__ === 'number' ? __COMMIT_TIME__ : 0;
-/** A healthy bundle that has painted something but not Home's label by now still says it is ready (the plugin's own deadline is 10 s). */
-const READY_FALLBACK_MS = 7000;
 
 function load<T>(key: string, empty: T): T {
   try {
@@ -82,9 +88,6 @@ let readyResolve: () => void = () => {};
 const homeReady = new Promise<void>((r) => (readyResolve = r));
 window.addEventListener('pq-home-ready', () => void otaReady());
 if (S.homeReadyMs) void otaReady();
-window.setTimeout(() => {
-  if (!readyDone && document.getElementById('root')?.childElementCount) void otaReady();
-}, READY_FALLBACK_MS);
 
 /**
  * Home's first frame is up: tell the plugin this bundle works (without this it rolls back). Called through the `pq-home-ready` event
@@ -149,7 +152,8 @@ function validManifest(m: unknown): m is Manifest {
     typeof x.url === 'string' &&
     typeof x.sha256 === 'string' &&
     /^[0-9a-f]{64}$/.test(x.sha256) &&
-    typeof x.size === 'number'
+    typeof x.size === 'number' &&
+    typeof x.commitTime === 'number'
   );
 }
 
@@ -175,25 +179,33 @@ async function check(i: NativeInfo) {
   save(SEEN_KEY, m.sha);
   const cur = (await CapacitorUpdater.current()).bundle;
   if (m.reset) {
-    // Queued like any update: the plugin switches when the app goes to the background, never under the user's hands.
-    if (cur.version !== 'builtin' && (await CapacitorUpdater.getNextBundle())?.id !== 'builtin') {
-      log('manifest says reset: back to the built-in bundle when the app is next left');
-      await CapacitorUpdater.next({ id: 'builtin' });
+    // Done at the next cold start, never under the user's hands.
+    if (cur.version !== 'builtin' && !load<boolean>(RESET_KEY, false)) {
+      log('manifest says reset: back to the built-in bundle at the next cold start');
+      save(RESET_KEY, true);
     }
     return;
   }
   if (m.disabled) return log('updates are switched off in the manifest');
   if (m.nativeApi > i.nativeApi) return log(`bundle ${m.sha} needs native API ${m.nativeApi}, this app has ${i.nativeApi}: not downloading`);
   if (m.sha === MY_SHA) return;
-  if (m.commitTime && m.commitTime <= MY_TIME) return log(`bundle ${m.sha} is not newer than the running one (${MY_SHA}): ignored`);
+  if (m.commitTime < MY_TIME) return log(`bundle ${m.sha} is older than the running one (${MY_SHA}): ignored`);
   if (load<string[]>(BAD_KEY, []).includes(m.sha)) return log(`bundle ${m.sha} failed here before: skipped`);
-  const next = await CapacitorUpdater.getNextBundle();
-  if (next?.version === m.sha) return;
 
   // The zip must sit in the same folder tree as the manifest (host and path pinned), and be https unless this is the test build.
   const zip = new URL(m.url, manifestUrl);
   if (!zip.href.startsWith(i.otaBase) || (!i.otaTest && zip.protocol !== 'https:')) return log(`bundle address ${zip.href} is outside ${i.otaBase}: refused`);
   if (m.size > MAX_ZIP) return log(`bundle is ${m.size} bytes: refused`);
+
+  // Already downloaded and waiting for a cold start (or a failed bundle's record): nothing to fetch.
+  const have = (await CapacitorUpdater.list()).bundles.find((x) => x.version === m.sha && x.status === 'pending');
+  if (have) return;
+  const fails = load<Record<string, number>>(FAILS_KEY, {});
+  if ((fails[m.sha] ?? 0) >= MAX_FAILS) return log(`bundle ${m.sha} failed to download ${MAX_FAILS} times: given up`);
+  const failed = (why: string) => {
+    save(FAILS_KEY, { ...fails, [m.sha]: (fails[m.sha] ?? 0) + 1 });
+    log(why);
+  };
 
   log(`downloading ${m.sha} (${(m.size / 1048576).toFixed(1)} MB)`);
   let b;
@@ -201,40 +213,83 @@ async function check(i: NativeInfo) {
     // The plugin checks the sha256 while it unpacks and throws on a mismatch.
     b = await CapacitorUpdater.download({ url: zip.href, version: m.sha, checksum: m.sha256 });
   } catch (e) {
-    return log(`download of ${m.sha} failed (${msgOf(e)}); discarded`);
+    return failed(`download of ${m.sha} failed (${msgOf(e)}); discarded`);
   }
   if (b.checksum && b.checksum.toLowerCase() !== m.sha256) {
     await CapacitorUpdater.delete({ id: b.id }).catch(() => {});
-    return log(`checksum of ${m.sha} does not match the manifest; discarded`);
+    return failed(`checksum of ${m.sha} does not match the manifest; discarded`);
   }
-  await CapacitorUpdater.next({ id: b.id });
   save(PENDING_KEY, { sha: m.sha, from: MY_SHA });
-  log(`downloaded ${m.sha}; it starts the next time the app is reopened`);
+  save(RESET_BY_HAND_KEY, null);
+  log(`downloaded ${m.sha}; it starts the next time the app is opened from cold (closed, then opened)`);
+}
+
+/**
+ * Keeps the newest downloaded bundle and the running one; deletes older downloads that were superseded. Failed ones are kept (reconcile).
+ * Not while the running bundle is still on probation (the plugin may need to roll back to the previous one).
+ */
+async function prune() {
+  if (!readyDone) return;
+  const { bundles } = await CapacitorUpdater.list();
+  const cur = (await CapacitorUpdater.current()).bundle;
+  const newest = bundles.filter((b) => b.status === 'pending').sort((a, b) => b.downloaded.localeCompare(a.downloaded))[0];
+  for (const b of bundles) {
+    if (b.id === cur.id || b.id === newest?.id || b.status === 'error' || b.status === 'downloading') continue;
+    await CapacitorUpdater.delete({ id: b.id }).catch(() => {});
+  }
+}
+
+/** The first thing a cold start does: go to the manifest's reset, or the newest downloaded bundle. Resolves only if nothing was applied (the page reloads otherwise). */
+async function applyAtColdStart() {
+  if (load<boolean>(RESET_KEY, false)) {
+    save(RESET_KEY, null);
+    if ((await CapacitorUpdater.current()).bundle.version !== 'builtin') {
+      log('cold start: reset to the built-in bundle');
+      await CapacitorUpdater.reset();
+      return;
+    }
+  }
+  const bad = load<string[]>(BAD_KEY, []);
+  const { bundles } = await CapacitorUpdater.list();
+  const cur = (await CapacitorUpdater.current()).bundle;
+  const staged = bundles
+    .filter((b) => b.status === 'pending' && b.id !== cur.id && !bad.includes(b.version))
+    .sort((a, b) => b.downloaded.localeCompare(a.downloaded))[0];
+  if (!staged) return;
+  log(`cold start: switching to ${staged.version}`);
+  try {
+    await CapacitorUpdater.set({ id: staged.id });
+  } catch (e) {
+    log(`switching to ${staged.version} failed (${msgOf(e)}); discarded`);
+    await CapacitorUpdater.delete({ id: staged.id }).catch(() => {});
+  }
 }
 
 /** Called once from main.tsx before React renders. Never throws. */
 export async function startOta() {
   try {
     const i = await infoReady;
-    log(`start: running ${MY_SHA}, native API ${i.nativeApi}`);
+    log(`start: running ${MY_SHA}, native API ${i.nativeApi}${i.coldStart ? ' (cold start)' : ''}`);
+    if (i.coldStart) await applyAtColdStart();
     // A plugin call that never answers must not keep the update check from running.
     await Promise.race([reconcile(), new Promise((r) => window.setTimeout(r, 8000))]);
     log('startup bookkeeping done');
     await Promise.race([homeReady, new Promise((r) => window.setTimeout(r, HOME_WAIT_MS))]);
     log('checking for an update');
     await check(i);
+    await prune();
   } catch (e) {
     log(`error: ${msgOf(e)}`);
   }
 }
 
 // ---- For the measurement panel --------------------------------------------------------------------------------------------------------
-export type OtaState = { running: string; plugin: string; nativeApi: number; pending: string; updated: string; log: string[] };
+export type OtaState = { running: string; plugin: string; nativeApi: number; pending: string; updated: string; log: string[]; resetByHand: boolean };
 
 export async function otaState(): Promise<OtaState> {
   const i = await infoReady;
   const cur = (await CapacitorUpdater.current()).bundle;
-  const next = await CapacitorUpdater.getNextBundle();
+  const next = (await CapacitorUpdater.list()).bundles.filter((b) => b.status === 'pending').sort((a, b) => b.downloaded.localeCompare(a.downloaded))[0];
   const u = load<{ sha: string; from: string } | null>(UPDATED_KEY, null);
   return {
     running: MY_SHA,
@@ -243,15 +298,18 @@ export async function otaState(): Promise<OtaState> {
     pending: next?.version ?? '',
     updated: u && u.sha === MY_SHA ? `Updated to ${u.sha} (from ${u.from})` : '',
     log: load<string[]>(LOG_KEY, []),
+    resetByHand: load<boolean>(RESET_BY_HAND_KEY, false),
   };
 }
 
 /** The panel's "Reset to built-in" button: the app reloads on the bundle that came in the APK. */
 export async function resetToBuiltin() {
   log('reset to built-in by hand');
+  save(RESET_BY_HAND_KEY, true);
   save(UPDATED_KEY, null);
   save(PENDING_KEY, null);
   // Stay on the built-in bundle: the newest bundle the website offers, and the one just left, are not fetched again (a newer one is).
+  save(RESET_KEY, null);
   const onBuiltin = (await CapacitorUpdater.current()).bundle.version === 'builtin';
   const skip = [load<string>(SEEN_KEY, ''), onBuiltin ? '' : MY_SHA].filter(Boolean);
   save(BAD_KEY, [...new Set([...load<string[]>(BAD_KEY, []), ...skip])].slice(-20));

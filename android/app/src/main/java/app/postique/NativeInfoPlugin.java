@@ -14,12 +14,19 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "NativeInfo")
 public class NativeInfoPlugin extends Plugin {
 
+    /** False until the first page of this app process has asked: web updates are switched on only at a cold start (new process), never when the app returns from the background. */
+    private static boolean asked = false;
+
     @PluginMethod
     public void getInfo(PluginCall call) {
         JSObject r = new JSObject();
         r.put("nativeApi", BuildConfig.NATIVE_API);
         r.put("otaBase", BuildConfig.OTA_BASE);
         r.put("otaTest", BuildConfig.OTA_TEST);
+        synchronized (NativeInfoPlugin.class) {
+            r.put("coldStart", !asked);
+            asked = true;
+        }
         call.resolve(r);
     }
 }

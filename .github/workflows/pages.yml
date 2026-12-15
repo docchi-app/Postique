@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the app-changed check compares with the commit before the push
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,8 +34,25 @@ jobs:
       - run: npm ci
       - run: npm run build
       # Web update for the Android app (docs/team/features/ota-updates.md): the app build zipped into dist/ota/, next to the website.
-      # continue-on-error: whatever goes wrong here, the website deploy below still happens (the app just finds no newer bundle).
+      # A new bundle is made only when a file that is in the app changed (a docs-only push would make every phone download ~14 MB for nothing).
+      - name: Did the app change?
+        id: app
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          changed=true
+          if [ "${{ github.event_name }}" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qE '^(src/|public/|index\.html$|package(-lock)?\.json$|vite\.config\.ts$|tsconfig\.json$|native-api\.json$|scripts/ota-(pack|mirror)\.mjs$)'; then
+              changed=true
+            else
+              changed=false
+            fi
+          fi
+          echo "changed=$changed" | tee -a "$GITHUB_OUTPUT"
+      # continue-on-error: whatever goes wrong here, the website deploy below still happens.
       - name: Web update for the Android app
+        id: pack
+        if: steps.app.outputs.changed == 'true'
         continue-on-error: true
         env:
           OTA_FLAG: ${{ inputs.ota_flag }}
@@ -42,6 +61,12 @@ jobs:
           npm run build:native
           node scripts/ota-pack.mjs --dir dist-native --out dist --sha "${GITHUB_SHA::7}" \
             --live "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ota/" --flag "${OTA_FLAG:-keep}"
+      # No new bundle (nothing in the app changed) or packing failed: copy what is live now into this deploy unchanged. A Pages deploy replaces the
+      # whole site, so without this the kill switches in the manifest, and the zips a phone may be downloading, would vanish.
+      - name: Keep the live web updates as they are
+        if: always() && steps.app.outputs.changed != 'true' || always() && steps.pack.outcome == 'failure'
+        continue-on-error: true
+        run: node scripts/ota-pack.mjs --carry-only --out dist --live "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ota/"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

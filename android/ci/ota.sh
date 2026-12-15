@@ -41,8 +41,10 @@ launch() { adb shell am start -W -n "$PKG/.MainActivity" > /dev/null || { echo "
 # What the app said so far, kept for reading when a check fails (logcat is cleared at every start).
 snap() { { echo "--- $1"; con | grep 'ota:' | sed 's/.*Msg: //'; } >> "$OUT/ota-events.txt"; con > "$OUT/console-$(date +%s).txt"; }
 cold_start() { snap "before cold start"; adb shell am force-stop "$PKG"; adb logcat -c; launch; }
-# The plugin switches to a downloaded bundle when the app goes to the background (never mid-session); the next visit shows it.
-leave_and_return() { snap "before leave and return"; adb logcat -c; adb shell input keyevent KEYCODE_HOME; sleep 15; launch; }
+# Leaving the app and coming back (a photo picker or the share sheet does the same on Android 14+): nothing may change, the page must not reload.
+leave_and_return() { snap "before leave and return"; adb logcat -c; adb shell input keyevent KEYCODE_HOME; sleep 15; launch; sleep 8; }
+# After leave_and_return: the page was not reloaded (a reload would log "ota: start" again).
+not_reloaded() { if con | grep -q 'ota: start'; then fail "$1: the page reloaded when the app was left and reopened"; else ok "$1: leaving and reopening the app did not reload the page"; fi; }
 cdp() {
   local pid
   pid=$(adb shell pidof "$PKG" | tr -d '\r' | awk '{print $1}')
@@ -73,11 +75,14 @@ cdp "localStorage.setItem('postique.lang','hi'); localStorage.setItem('pq.ota.se
 wait_log "ota: downloaded bbbbbbb" 120 && ok "AC1 bbbbbbb downloaded after Home rendered" || fail "AC1 bbbbbbb not downloaded"
 adb exec-out screencap -p > "$OUT/a-before.png"
 leave_and_return
-running bbbbbbb 120 "AC1 after leaving and returning: "
+not_reloaded "AC1 update downloaded"
+[ "$(label)" = "0.1.0+aaaaaaa" ] && ok "AC1 still running aaaaaaa after leaving and reopening" || fail "AC1 the running bundle changed without a cold start"
+cold_start
+running bbbbbbb 120 "AC1 after a cold start: "
 adb exec-out screencap -p > "$OUT/b-running.png"
 [ "$(cdp "localStorage.getItem('pq.ota.sentinel') + localStorage.getItem('postique.lang')" 2> /dev/null | tr -d '"')" = "kepthi" ] && ok "AC7 localStorage survived the update" || fail "AC7 localStorage lost"
 cold_start
-running bbbbbbb 120 "AC1 cold start: "
+running bbbbbbb 120 "AC1 second cold start: "
 stop_server
 cold_start
 running bbbbbbb 120 "AC1 offline start: "
@@ -113,10 +118,7 @@ wait_log "ota: updates are switched off in the manifest" 120 && ok "AC6 disabled
 publish c ccccccc
 cold_start
 wait_log "ota: downloaded ccccccc" 120 && ok "AC2 broken bundle ccccccc queued" || fail "AC2 ccccccc not downloaded"
-snap "before the broken bundle starts"
-adb logcat -c
-adb shell input keyevent KEYCODE_HOME; sleep 15
-launch
+cold_start
 # Back on the good bundle by itself (the plugin gives the broken one 10 s), and the app says why.
 if wait_log "ota: bundle ccccccc did not start and was rolled back" 120; then ok "AC2 rolled back and logged"; else fail "AC2 no rollback line"; con | grep 'ota:' | tail; fi
 running bbbbbbb 60 "AC2 after rollback: "
@@ -129,13 +131,16 @@ sleep 20
 publish b bbbbbbb '.reset=true'
 cold_start
 wait_log "ota: manifest says reset" 120 && ok "AC6 reset flag seen" || fail "AC6 reset flag not honoured"
-running bbbbbbb 30 "AC6 the reset waits until the app is left (never mid-session): "
+running bbbbbbb 30 "AC6 the reset waits for a cold start: "
 leave_and_return
+not_reloaded "AC6 reset flagged"
+cold_start
+wait_log "ota: cold start: reset to the built-in bundle" 120 && ok "AC6 reset done at the cold start" || fail "AC6 no reset at the cold start"
 running aaaaaaa 120 "AC6 after manifest reset: "
 publish b bbbbbbb
 cold_start
 wait_log "ota: downloaded bbbbbbb" 120 || fail "AC6 could not get back onto bbbbbbb for the button test"
-leave_and_return
+cold_start
 running bbbbbbb 120 "AC6 before the button: "
 cdp "(async()=>{const v=document.querySelector('.ver');for(let i=0;i<5;i++)v.click();let b;for(let i=0;i<40&&!b;i++){await new Promise(r=>setTimeout(r,500));b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Reset to built-in')}if(!b)return 'no button';b.click();return 'clicked'})()" --await --timeout 40 > "$OUT/button.txt" 2>&1
 cat "$OUT/button.txt"

@@ -2,5 +2,5 @@
 import type { OtaState } from './ota';
 
 export const startOta = async (): Promise<void> => {};
-export const otaState = async (): Promise<OtaState> => ({ running: '', plugin: '', nativeApi: 0, pending: '', updated: '', log: [] });
+export const otaState = async (): Promise<OtaState> => ({ running: '', plugin: '', nativeApi: 0, pending: '', updated: '', log: [], resetByHand: false });
 export const resetToBuiltin = async (): Promise<void> => {};
