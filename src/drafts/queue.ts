@@ -3,6 +3,7 @@ import { visibleSlots } from '../ui/Editor';
 import * as db from './db';
 import { encode, filesOf, photoIdOf, rememberPhoto } from './codec';
 import { snapshot } from './snap';
+import { draftsChanged } from './bus';
 
 /**
  * The save queue: the only thing that writes drafts.
@@ -72,6 +73,11 @@ class Saver {
     }
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => void this.drain(), DEBOUNCE);
+  }
+
+  /** A new post opens: whatever the last one reported is not about this one. */
+  clearState() {
+    if (!this.pending) this.emit({ status: 'idle' });
   }
 
   /** Stops saving a draft (it was deleted). */
@@ -176,6 +182,7 @@ class Saver {
       j.snapDue = !j.dirty;
       stats.writes++;
       stats.lastMs = performance.now() - t0;
+      draftsChanged();
       if (!this.pending) {
         this.emit({ status: 'saved' });
         clearTimeout(this.snapTimer);
@@ -221,7 +228,10 @@ class Saver {
     j.snapDue = false;
     try {
       const b = await snapshot(j.draft);
-      if (b && this.jobs.has(j.id) && !j.dirty) await db.setSnap(j.id, b);
+      if (b && this.jobs.has(j.id) && !j.dirty) {
+        await db.setSnap(j.id, b);
+        draftsChanged();
+      }
     } catch {
       // The card just has no picture.
     }

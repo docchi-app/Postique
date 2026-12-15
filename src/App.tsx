@@ -1,20 +1,32 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { App as CapApp } from '@capacitor/app';
 import { fontsReady } from './engine/fonts';
 import type { Template } from './engine/types';
 import { STRINGS, type Lang } from './i18n';
 import { loadSample } from './engine/samples';
-import { Editor, keepSamples, newDraft, sampleTiers, type Draft } from './ui/Editor';
+import { Editor, keepSamples, newDraft, sampleTiers, type Draft, type EditorUi } from './ui/Editor';
 import { ExportSheet } from './ui/ExportSheet';
 import { DiscardDialog } from './ui/DiscardDialog';
 import { sameEdits } from './ui/draftEdits';
 import { Home } from './ui/Home';
+import './ui/drafts.css';
+import { Settings, type SettingsView } from './ui/Settings';
+import { CapHost, RestoreOverlay } from './ui/CapPicker';
 import { haptic, transition } from './ui/motion';
 import { setScreen } from './platform/measure';
 import { closeTopOverlay, listenNativeBack } from './platform/back';
 import { isNative } from './platform';
+import { toast } from './platform/toast';
+import * as db from './drafts/db';
+import { CantOpen, decode, photoIdsIn, templateOf } from './drafts/codec';
+import { saver, type SaveState } from './drafts/queue';
+import { draftsChanged } from './drafts/bus';
+import { commitDeletes, markBroken, newId, templateName } from './drafts/store';
 
-// A refresh inside the editor reloads on Home but keeps the editor's history entry: step off it now, or Home would need two backs.
-if (history.state?.editor) history.back();
+// A refresh inside the editor (or Settings) reloads on Home but keeps their history entries: step off them now, or Home would need extra backs.
+if (history.state?.editor || history.state?.settings) history.back();
+
+type Confirm = null | 'discard' | 'fail';
 
 export function App() {
   const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en'));
@@ -24,6 +36,8 @@ export function App() {
   const [reviewKey, setReviewKey] = useState(0);
   const [, setFontsLoaded] = useState(false);
   const s = STRINGS[lang];
+  const sRef = useRef(s);
+  sRef.current = s;
   const homeScroll = useRef(0);
 
   // The measurement build counts editor frames only while the editor is showing and no export runs; Home's scrolling is metered apart.
@@ -59,37 +73,179 @@ export function App() {
     if (isNative) console.log('[postique] screen ' + screen);
   }, [screen]);
 
+  /* ---------------------------------------------------------------- drafts */
+  // The id the post has in storage once the person has really edited it; null until then (open + back with no edits keeps nothing).
+  const idRef = useRef<string | null>(null);
+  // The draft as it was when it was exported ("Saved ✓" while it still matches).
+  const exported = useRef<Draft | null>(null);
+  const uiRef = useRef<EditorUi | undefined>(undefined);
+  const initialUi = useRef<EditorUi | undefined>(undefined);
+  // The person said "Don't save this one" at the full-storage prompt: this post is not kept as a draft.
+  const [noSaveShown, setNoSaveState] = useState(false);
+  const noSave = useRef(false);
+  const creating = useRef(false);
+  const creatingP = useRef<Promise<void>>(Promise.resolve());
+  const [saveState, setSaveState] = useState<SaveState>(saver.state);
+  const [cap, setCap] = useState<null | { kind: 'count' | 'size'; resolve: (r: 'ok' | 'skip') => void }>(null);
+  const [restoring, setRestoring] = useState<null | { tplId: string; done: number; total: number; slow: boolean }>(null);
+  const [sview, setSview] = useState<SettingsView | null>(null);
+  const [freeMode, setFreeMode] = useState(false);
+  const sviewRef = useRef(sview);
+  sviewRef.current = sview;
+
+  useEffect(() => saver.subscribe(setSaveState), []);
+  useEffect(() => {
+    saver.onEvict = () => toast(sRef.current.toastEvict);
+    db.persist();
+    // Photos no draft points at (a write that was cut short) are cleaned up once, a few seconds after start and never mid-edit.
+    const id = window.setTimeout(() => {
+      if (!draftRef.current && !opening.current && !saver.pending) void db.sweep().catch(() => undefined);
+    }, 4000);
+    return () => clearTimeout(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Whatever is waiting is written when the page may go away: hidden, paused, or the photo picker about to open (the phone can end the app there).
+  useEffect(() => {
+    const hide = () => {
+      if (document.visibilityState === 'visible') return;
+      saver.flushSoon();
+      void commitDeletes();
+    };
+    const pick = (e: Event) => (e.target as Element | null)?.closest?.('input[type="file"]') && saver.flushSoon();
+    const soon = () => saver.flushSoon();
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', soon);
+    document.addEventListener('click', pick, true);
+    const pause = CapApp.addListener('pause', soon);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', soon);
+      document.removeEventListener('click', pick, true);
+      void pause.then((h) => h.remove());
+    };
+  }, []);
+
+  /** Hands the newest state of the post to the save queue (cheap: nothing is written here). */
+  const schedule = (d: Draft) => {
+    const id = idRef.current;
+    if (!id) return;
+    const ex = exported.current;
+    saver.save(id, d, uiRef.current, ex && sameEdits(d, ex) ? 'saved' : 'draft');
+  };
+
+  /**
+   * The first real edit of a new post: it becomes a draft. When storage is full the oldest "Saved ✓" draft goes quietly; with none left,
+   * the person picks an unfinished one to delete, or lets this post go unsaved (it keeps working either way).
+   */
+  const beginDraft = async () => {
+    try {
+      const recs = await db.listDrafts();
+      let left = recs;
+      const old = recs.filter((r) => r.status === 'saved').sort((a, b) => a.updated - b.updated);
+      let evicted = false;
+      while (db.isFull(db.usageOf(left)) && old.length) {
+        const v = old.shift()!;
+        await db.deleteDrafts([v.id]);
+        left = left.filter((r) => r.id !== v.id);
+        evicted = true;
+      }
+      if (evicted) {
+        draftsChanged();
+        toast(sRef.current.toastEvict);
+      }
+      const u = db.usageOf(left);
+      if (db.isFull(u)) {
+        const r = await new Promise<'ok' | 'skip'>((resolve) => setCap({ kind: u.count >= db.MAX_DRAFTS ? 'count' : 'size', resolve }));
+        setCap(null);
+        if (r === 'skip') {
+          noSave.current = true;
+          setNoSaveState(true);
+          return;
+        }
+      }
+    } catch {
+      // Storage is not available: the post still gets an id, the save queue reports the failure and the editor says "Not saved".
+    }
+    idRef.current = newId();
+    saver.clearState();
+    if (draftRef.current) schedule(draftRef.current);
+  };
+
+  // Every real change of a post is saved; the very first one makes it a draft.
+  useEffect(() => {
+    if (!draft || noSave.current) return;
+    if (idRef.current) return schedule(draft);
+    if (creating.current || !savedDraft.current || sameEdits(draft, savedDraft.current)) return;
+    creating.current = true;
+    creatingP.current = beginDraft().finally(() => (creating.current = false));
+  }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ------------------------------------------------------------------ back */
   // Back goes one level at a time: an open sheet or panel closes first, then the editor returns to Home (see platform/back.ts).
-  // Leaving an edited editor asks first. "Edited" = the draft is no longer the one from when the template opened or was last saved.
+  // Leaving saves the post as a draft without asking; the question only comes up when the write failed (or the person chose not to keep it).
   const draftRef = useRef(draft);
   draftRef.current = draft;
+  // The draft as it was when the template opened, was restored, or was last exported: "edited" = it differs from that.
   const savedDraft = useRef<Draft | null>(null);
   const edited = () => !!draftRef.current && !!savedDraft.current && !sameEdits(draftRef.current, savedDraft.current);
   // The draft being opened, from the tap until the editor shows (a view transition can take a moment). Back in that gap cancels the open.
-  const opening = useRef<Draft | null>(null);
-  const [confirm, setConfirm] = useState(false);
+  const opening = useRef<object | null>(null);
+  const [confirm, setConfirm] = useState<Confirm>(null);
   const showHome = () =>
     transition(() => {
-      setConfirm(false);
+      setConfirm(null);
       setExporting(false);
       setDraft(null);
     });
   // Leaves outright, taking the editor's history entry with it (the popstate that follows finds no editor and is ignored).
   const leave = () => {
+    if (idRef.current) saver.forget(idRef.current);
+    idRef.current = null;
+    exported.current = null;
+    noSave.current = false;
+    setNoSaveState(false);
     draftRef.current = null;
     history.back();
     showHome();
+    draftsChanged();
+  };
+  const leaving = useRef(false);
+  /** Save, then leave. If the post cannot be kept, ask. */
+  const leaveFlow = async () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    try {
+      await creatingP.current;
+      const id = idRef.current;
+      if (!id) {
+        // Nothing is kept: a post the person chose not to save asks before it goes; one with no edits just goes.
+        if (noSave.current && edited()) setConfirm('discard');
+        else leave();
+        return;
+      }
+      if (await saver.flush()) {
+        const ex = exported.current;
+        if (!(ex && draftRef.current && sameEdits(draftRef.current, ex))) toast(sRef.current.toastSavedDraft);
+        leave();
+      } else setConfirm('fail');
+    } finally {
+      leaving.current = false;
+    }
   };
   // The editor's own back arrow and the phone's back button, once nothing else is open on top.
   const requestLeave = () => {
+    if (sviewRef.current) {
+      history.back();
+      return true;
+    }
     if (opening.current) {
       opening.current = null;
       history.back();
       return true;
     }
     if (!draftRef.current) return false;
-    if (edited()) setConfirm(true);
-    else leave();
+    if (!idRef.current && !creating.current && !(noSave.current && edited())) leave();
+    else void leaveFlow();
     return true;
   };
   useEffect(() => {
@@ -100,15 +256,21 @@ export function App() {
         opening.current = null;
         return;
       }
-      if (!d) {
-        // Forward onto an editor entry from earlier: step off it again.
-        if (e.state?.editor) history.back();
+      if (sviewRef.current) {
+        // Settings: one level per step; the state says which one is showing now.
+        setSview((e.state?.settings as SettingsView | undefined) ?? null);
         return;
       }
-      const keep = closeTopOverlay() || (edited() && (setConfirm(true), true));
+      if (!d) {
+        // Forward onto an editor or Settings entry from earlier: step off it again.
+        if (e.state?.editor || e.state?.settings) history.back();
+        return;
+      }
       // The browser already stepped back off the editor's entry: put it back, so the editor is still one back away.
-      if (keep) history.pushState({ editor: d.tpl.id }, '');
-      else showHome();
+      if (closeTopOverlay()) return void history.pushState({ editor: d.tpl.id }, '');
+      if (!idRef.current && !creating.current && !(noSave.current && edited())) return showHome();
+      history.pushState({ editor: d.tpl.id }, '');
+      void leaveFlow();
     };
     window.addEventListener('popstate', onPop);
     const stopNative = listenNativeBack(requestLeave);
@@ -117,6 +279,44 @@ export function App() {
       stopNative();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* -------------------------------------------------------------- settings */
+  const openSettings = (v: SettingsView, free = false) => {
+    if (!draftRef.current) homeScroll.current = window.scrollY;
+    setFreeMode(free);
+    history.pushState({ settings: v }, '');
+    setSview(v);
+  };
+  const navSettings = (v: SettingsView) => {
+    setFreeMode(false);
+    history.pushState({ settings: v }, '');
+    setSview(v);
+  };
+
+  /* ------------------------------------------------------------------ open */
+  // The sample photos the editor will show are loaded (and decoded) before the screen transition starts, so nothing
+  // arrives and redraws while the intro plays. Capped, so a slow network never holds the open back for long.
+  const preload = async (d: Draft) => {
+    try {
+      const tiers = sampleTiers(d);
+      await Promise.race([Promise.all(d.tpl.samples.map((id, i) => loadSample(id, tiers[i], true))), new Promise((r) => setTimeout(r, 450))]);
+    } catch {
+      // The preload only makes the intro smoother; the editor opens without it.
+    }
+  };
+  /** Shows a draft in the editor (a fresh one, or one read back from the phone). */
+  const show = (d: Draft, id: string | null, ex: Draft | null, ui?: EditorUi) => {
+    idRef.current = id;
+    exported.current = ex;
+    uiRef.current = ui;
+    initialUi.current = ui;
+    noSave.current = false;
+    setNoSaveState(false);
+    saver.clearState();
+    setSview(null);
+    setDraft(d);
+    window.scrollTo(0, 0);
+  };
 
   const open = async (t: Template) => {
     if (opening.current || draftRef.current) return;
@@ -128,27 +328,81 @@ export function App() {
     const fresh = newDraft(t);
     savedDraft.current = fresh;
     opening.current = fresh;
-    // The sample photos the editor will show are loaded (and decoded) before the screen transition starts, so nothing
-    // arrives and redraws while the intro plays. Capped, so a slow network never holds the open back for long.
-    try {
-      const tiers = sampleTiers(fresh);
-      await Promise.race([Promise.all(t.samples.map((id, i) => loadSample(id, tiers[i], true))), new Promise((r) => setTimeout(r, 450))]);
-    } catch {
-      // The preload only makes the intro smoother; the editor opens without it.
-    }
+    await preload(fresh);
     // Back was pressed meanwhile: the open was dropped.
     if (opening.current !== fresh) return;
     transition(() => {
       if (opening.current !== fresh) return;
       opening.current = null;
-      setDraft(fresh);
-      window.scrollTo(0, 0);
+      show(fresh, null, null);
     });
   };
 
-  if (!draft) return <Home s={s} lang={lang} setLang={setLang} onPick={open} />;
+  /** Opens a draft from the phone: its photos are read back (with progress), then the editor shows exactly where the person left. */
+  const openDraft = async (id: string) => {
+    if (opening.current || draftRef.current) return;
+    haptic();
+    keepSamples();
+    if (!sviewRef.current) homeScroll.current = window.scrollY;
+    const token = {};
+    opening.current = token;
+    let rec: db.DraftRecord | undefined;
+    try {
+      rec = await db.getDraft(id);
+    } catch {
+      rec = undefined;
+    }
+    if (opening.current !== token) return;
+    if (!rec || !templateOf(rec.tplId)) {
+      opening.current = null;
+      toast(sRef.current.restoreFail);
+      if (rec) markBroken(id);
+      return;
+    }
+    history.pushState({ editor: rec.tplId }, '');
+    setRestoring({ tplId: rec.tplId, done: 0, total: 0, slow: false });
+    const slow = window.setTimeout(() => setRestoring((r) => r && { ...r, slow: true }), 3000);
+    try {
+      const recs = await db.getPhotos(photoIdsIn(rec.json));
+      const photos = new Map(recs.flatMap((r) => (r ? [[r.id, r] as const] : [])));
+      const d = await decode(rec.json, rec.v, photos, (done, total) => opening.current === token && setRestoring((r) => r && { ...r, done, total }));
+      if (opening.current !== token) return;
+      await preload(d);
+      if (opening.current !== token) return;
+      savedDraft.current = d;
+      const status = rec.status;
+      const ui = rec.ui as EditorUi | undefined;
+      transition(() => {
+        if (opening.current !== token) return;
+        opening.current = null;
+        show(d, id, status === 'saved' ? d : null, ui);
+      });
+    } catch (e) {
+      if (opening.current === token) {
+        opening.current = null;
+        history.back();
+      }
+      if (e instanceof CantOpen) markBroken(id);
+      toast(sRef.current.restoreFail);
+    } finally {
+      clearTimeout(slow);
+      setRestoring(null);
+    }
+  };
 
-  return (
+  const capDelete = async (victim: string) => {
+    try {
+      await db.deleteDrafts([victim]);
+      saver.forget(victim);
+      draftsChanged();
+      toast(sRef.current.toastCapOk);
+      cap?.resolve('ok');
+    } catch {
+      cap?.resolve('skip');
+    }
+  };
+
+  const view = draft ? (
     <>
       <Editor
         d={draft}
@@ -161,21 +415,74 @@ export function App() {
           haptic();
           setExporting(true);
         }}
+        saveStatus={noSaveShown ? 'idle' : saveState.status}
+        saveError={saveState.error}
+        onFreeSpace={() => openSettings('drafts', true)}
+        onUi={(ui) => {
+          uiRef.current = ui;
+          if (draftRef.current) schedule(draftRef.current);
+        }}
+        initialUi={initialUi.current}
       />
-      {confirm && <DiscardDialog s={s} onKeep={() => setConfirm(false)} onDiscard={leave} />}
+      {noSaveShown && <span className="ns-chip">{s.notSavedChip}</span>}
+      {confirm && (
+        <DiscardDialog
+          s={s}
+          fail={confirm === 'fail' ? (saveState.error ?? 'unavailable') : undefined}
+          onKeep={() => {
+            setConfirm(null);
+            if (confirm === 'fail') saver.retry();
+          }}
+          onFree={() => {
+            setConfirm(null);
+            openSettings('drafts', true);
+          }}
+          onDiscard={leave}
+        />
+      )}
       {exporting && (
         <ExportSheet
           d={draft}
           s={s}
           setWatermark={(v) => setDraft((d) => (d ? { ...d, watermark: v } : d))}
           onClose={() => setExporting(false)}
-          onSaved={() => (savedDraft.current = draftRef.current)}
+          onSaved={() => {
+            savedDraft.current = draftRef.current;
+            // The post was saved to the phone: its draft stays as "Saved ✓".
+            if (idRef.current && draftRef.current) {
+              exported.current = draftRef.current;
+              schedule(draftRef.current);
+            }
+          }}
           onReview={() => {
             setExporting(false);
             setReviewKey((k) => k + 1);
           }}
         />
       )}
+    </>
+  ) : (
+    <Home s={s} lang={lang} setLang={setLang} onPick={open} onOpenDraft={openDraft} onSeeAll={() => openSettings('drafts')} onSettings={() => openSettings('main')} />
+  );
+
+  return (
+    <>
+      {view}
+      {sview && (
+        <Settings
+          s={s}
+          lang={lang}
+          setLang={setLang}
+          view={sview}
+          free={freeMode}
+          currentId={idRef.current}
+          onNav={navSettings}
+          onClose={() => history.back()}
+          onOpenDraft={openDraft}
+        />
+      )}
+      {cap && <CapHost s={s} lang={lang} kind={cap.kind} onDelete={capDelete} onSkip={() => cap.resolve('skip')} />}
+      {restoring && <RestoreOverlay s={s} name={templateName(restoring.tplId, lang === 'hi')} done={restoring.done} total={restoring.total} slow={restoring.slow} />}
     </>
   );
 }
