@@ -1,0 +1,1172 @@
+<title>Postique drafts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="High-fidelity phone mockups for a drafts and come-back reminders feature in a template-based Reels and Stories maker. Tap through Home with a Continue editing row, leaving the editor, a notification soft-ask, Android notifications in English, Hindi and Hinglish, Settings, limits and restore loading. Dark theme with a lime accent, Hindi toggle, open decisions D1 to D4. Also called design review page or clickable prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Anek+Devanagari:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* Layout concept: one long review page. A sticky bar (language, phone width), a short intro, a flow strip and the open
+   decisions, then nine sections. Each section is a sideways rail of real-size phone frames built from the app's own CSS tokens. */
+:root {
+  --bg: #0b0b0c;          /* the app's background, used inside every phone */
+  --surface: #161618;
+  --raised: #1c1c1f;
+  --line: #2a2a2e;
+  --text: #f5f5f5;
+  --muted: #a1a1a6;
+  --accent: #d7ff3d;      /* the app's lime */
+  --amber: #ffb020;       /* hints and warnings in the app */
+  --danger: #ff7a6b;      /* delete, only where something is lost */
+  --pg: #060607;          /* the page ground, a touch darker than a phone so frames stand out */
+  --pg-line: #1d1d21;
+  --font: Geist, 'Anek Devanagari', system-ui, -apple-system, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fast: 180ms; --med: 320ms; --slow: 520ms;
+  --pw: 390px;
+  --ph: 844px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0; background: var(--pg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  padding-block: 0 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--pg); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+.wrap { max-width: 1240px; margin: 0 auto; }
+
+/* ---------- Page chrome ---------- */
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
+  padding: 6px 0; background: rgba(6, 6, 7, 0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--pg-line);
+}
+.bar .name { font-family: var(--serif); font-style: italic; font-size: 24px; letter-spacing: -0.4px; display: flex; align-items: baseline; gap: 2px; }
+.bar .name i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.ctrls { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.seg { display: inline-flex; background: var(--raised); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { min-height: 44px; min-width: 52px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); transition: background var(--fast) ease, color var(--fast) ease; }
+.seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.seg button.hi { font-family: 'Anek Devanagari', sans-serif; }
+.cl { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+.grp { display: inline-flex; align-items: center; }
+
+.hero { padding-block: 40px 8px; display: grid; gap: 28px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
+h1 { font-size: clamp(32px, 5.2vw, 54px); line-height: 1.04; letter-spacing: -0.03em; font-weight: 600; margin: 0 0 16px; text-wrap: balance; }
+h1 em { font-family: var(--serif); font-weight: 400; letter-spacing: -0.01em; }
+.lede { font-size: 17px; line-height: 1.5; color: #d9d9dc; max-width: 36em; margin: 0 0 12px; }
+.lede + .lede { color: var(--muted); font-size: 15px; }
+.stays { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
+.stays h2 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; font-weight: 700; }
+.stays ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.stays li { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.4; min-width: 0; }
+.stays li svg { flex: none; width: 20px; height: 20px; color: var(--accent); margin-top: 1px; }
+.stays li span { min-width: 0; }
+.stays li b { font-weight: 600; }
+.stays .no { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+
+/* flow strip */
+.flow { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; counter-reset: st; }
+.flow li { position: relative; min-width: 0; }
+.flow a { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 44px; padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: var(--text); transition: border-color var(--fast) ease, transform var(--med) var(--spring); }
+.flow a:hover { border-color: #3d3d43; transform: translateY(-2px); }
+.flow li:not(:last-child)::after { content: ""; position: absolute; right: -9px; top: 50%; width: 8px; height: 8px; border-top: 2px solid var(--muted); border-right: 2px solid var(--muted); transform: translateY(-50%) rotate(45deg); opacity: 0.55; z-index: 1; }
+.flow .g { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--raised); color: var(--accent); }
+.flow .g svg { width: 18px; height: 18px; }
+.flow b { font-size: 14px; font-weight: 600; line-height: 1.2; }
+.flow small { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.flow li.only-android a { border-style: dashed; }
+.flow .tag { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--amber); }
+
+/* decisions */
+.dec-wrap { margin-top: 44px; }
+h2.sec-h { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.02em; font-weight: 600; margin: 0; text-wrap: balance; }
+.sec-p { color: var(--muted); max-width: 46em; margin: 6px 0 0; font-size: 15px; }
+.decs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; margin-top: 18px; }
+.dec { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dec .dk { display: flex; align-items: center; gap: 10px; }
+.dec .dk b { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 9px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); }
+.dec h3 { font-size: 16px; margin: 0; font-weight: 600; line-height: 1.25; }
+.opt { border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.4; border: 1px solid var(--line); color: #cfcfd3; }
+.opt.rec { border-color: rgba(215, 255, 61, 0.45); background: rgba(215, 255, 61, 0.06); color: var(--text); }
+.opt .rl { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--bg); background: var(--accent); padding: 2px 7px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; }
+.dec .go { margin-top: auto; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 14px; text-decoration: none; }
+.qs { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 6px 16px; }
+.qs h3 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; font-weight: 700; }
+.qs ol { margin: 0; padding: 0; list-style: none; }
+.qs li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.45; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; }
+.qs li:first-child { border-top: 0; }
+.qs li b { color: var(--accent); font-weight: 700; }
+.qs li em { font-style: normal; color: var(--muted); display: block; }
+
+/* sections and rails */
+.sec { margin-top: 64px; scroll-margin-top: 80px; }
+.sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.sec-head .t { min-width: 0; flex: 1 1 320px; }
+.sec-no { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.arrows { display: inline-flex; gap: 8px; }
+.arrows button { width: 44px; height: 44px; border-radius: 50%; background: var(--raised); border: 1px solid var(--line); display: grid; place-items: center; transition: background var(--fast) ease, transform 90ms ease; }
+.arrows button:active { transform: scale(0.92); }
+.arrows button:disabled { opacity: 0.3; cursor: default; }
+.arrows svg { width: 18px; height: 18px; }
+.rail { display: flex; gap: 28px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 22px 2px 14px; margin-top: 4px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; outline-offset: -2px; }
+.fig { flex: none; width: min(var(--pw), calc(100% - 26px)); scroll-snap-align: start; margin: 0; min-width: 0; }
+.fig figcaption { padding-top: 14px; display: grid; gap: 4px; }
+.fig figcaption h3 { font-size: 15px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fig figcaption p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.fig figcaption p b { color: var(--text); font-weight: 600; }
+.ctl { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
+.pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--raised); font-size: 13px; font-weight: 600; transition: transform 90ms ease, border-color var(--fast) ease; }
+.pill:active { transform: scale(0.95); }
+.pill[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.badge { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--accent); color: var(--bg); }
+.badge.alt { background: var(--raised); color: var(--muted); border: 1px solid var(--line); }
+.badge.new { background: transparent; color: var(--amber); border: 1px solid rgba(255, 176, 32, 0.5); }
+.note-list { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 52em; }
+.note-list li { display: flex; gap: 10px; font-size: 14px; color: #cfcfd3; line-height: 1.45; }
+.note-list li::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: 8px; border-radius: 50%; background: var(--accent); }
+
+/* copy cards */
+.copy { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 18px; }
+.copy section { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; min-width: 0; }
+.copy h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.copy ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.copy li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.copy li.rec { border-color: rgba(215, 255, 61, 0.45); background: rgba(215, 255, 61, 0.06); }
+.copy li b { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.copy li span { display: block; font-size: 13px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+.copy li i { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent); }
+.copy .hindi li b, .copy .hindi li span { font-family: 'Anek Devanagari', Geist, sans-serif; line-height: 1.5; }
+
+/* D2 timelines */
+.tls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 12px; margin-top: 14px; }
+.tl { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; min-width: 0; }
+.tl h4 { margin: 0 0 14px; font-size: 14px; font-weight: 600; }
+.lane { margin-bottom: 12px; }
+.lane .ln { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+.ax { position: relative; height: 34px; border-radius: 10px; background: var(--raised); overflow: hidden; }
+.ax .q { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,0.07) 0 4px, transparent 4px 9px); }
+.ax .mk { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--text); }
+.ax .mk.n { background: var(--accent); box-shadow: 0 0 0 4px rgba(215, 255, 61, 0.2); }
+.ax .mk.g { background: transparent; border: 2px dashed var(--muted); }
+.ax .ar { position: absolute; top: 50%; height: 2px; background: var(--muted); opacity: 0.6; }
+.ticks { position: relative; height: 18px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ticks span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); }
+.rules { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.rules span { font-size: 13px; padding: 8px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; }
+
+/* ---------- The phone: the app's own look ---------- */
+.phone { position: relative; width: 100%; height: var(--ph); background: var(--bg); border: 1px solid #2f2f34; border-radius: 40px; overflow: hidden; isolation: isolate; box-shadow: 0 40px 70px -40px #000, 0 0 0 6px #0f0f11;
+  font-family: var(--font); font-size: 15px; line-height: 1.5; color: var(--text); }
+.phone.hi { --font: 'Anek Devanagari', Geist, system-ui, sans-serif; line-height: 1.45; }
+.phone.crop { height: 360px; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); box-shadow: none; }
+.phone * { -webkit-tap-highlight-color: transparent; }
+.sb { position: absolute; z-index: 60; top: 0; left: 0; right: 0; height: 36px; display: flex; align-items: center; justify-content: space-between; padding: 6px 26px 0; font-size: 13px; font-weight: 600; pointer-events: none; font-family: Geist, system-ui, sans-serif; }
+.sb svg { height: 12px; width: auto; display: block; }
+.sb .ri { display: flex; gap: 6px; align-items: center; }
+.gest { position: absolute; z-index: 90; bottom: 8px; left: 50%; width: 118px; height: 4px; margin-left: -59px; border-radius: 9px; background: rgba(255, 255, 255, 0.4); pointer-events: none; }
+.scr { position: absolute; inset: 36px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+.sc { flex: 1; overflow-y: auto; scrollbar-width: none; padding-bottom: 80px; }
+.sc::-webkit-scrollbar { display: none; }
+.lay { position: absolute; inset: 0; z-index: 50; pointer-events: none; }
+.lay > * { pointer-events: auto; }
+.lay.still *, .tw.still * { animation: none !important; }
+.tw { position: absolute; left: 0; right: 0; bottom: 30px; z-index: 55; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
+.tw > * { pointer-events: auto; }
+.phone button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.6); } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(215, 255, 61, 0.55); border-color: var(--accent); } 100% { box-shadow: 0 0 0 14px rgba(215, 255, 61, 0); } }
+@keyframes breathe { 50% { transform: scale(1.35); } }
+
+/* Home (copied from src/styles.css) */
+.top { display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 16px; }
+.brand { display: flex; align-items: baseline; gap: 2px; }
+.logo { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 30px; letter-spacing: -0.5px; line-height: 1.2; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: breathe 3s var(--ease-in-out) infinite; }
+.lang { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--raised); border-radius: 999px; padding: 3px; }
+.lang-pill { position: absolute; top: 3px; left: 3px; width: calc(50% - 3px); height: calc(100% - 6px); border-radius: 999px; background: var(--text); transition: transform var(--med) var(--spring); }
+.lang button { position: relative; height: 30px; min-width: 40px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); font-family: Geist, sans-serif; }
+.lang button.hi { font-family: 'Anek Devanagari', sans-serif; }
+.lang button.on { color: var(--bg); }
+.split { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 4px 16px 16px; padding: 4px; background: var(--raised); border-radius: 999px; }
+.split-pill { position: absolute; top: 4px; left: 4px; width: calc(50% - 4px); height: calc(100% - 8px); border-radius: 999px; background: var(--text); }
+.split span.b { position: relative; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; color: var(--muted); }
+.split span.b.on { color: var(--bg); }
+.split small { margin-left: 6px; font-size: 12px; font-weight: 500; opacity: 0.7; }
+.tagline { margin: 4px 16px 16px; font-size: 28px; line-height: 1.15; letter-spacing: -0.6px; font-weight: 600; max-width: 16em; }
+.phone.hi .tagline { line-height: 1.3; font-size: 26px; letter-spacing: 0; }
+.grid { columns: 2; column-gap: 12px; padding: 0 16px; }
+.card { display: flex; flex-direction: column; text-align: left; gap: 10px; width: 100%; break-inside: avoid; margin-bottom: 20px; cursor: pointer; }
+.card-frame { position: relative; display: block; width: 100%; border-radius: 16px; overflow: hidden; background: var(--raised); }
+.card-frame img { display: block; width: 100%; height: auto; }
+.card-badge { position: absolute; top: 10px; left: 10px; font-size: 11px; font-weight: 600; padding: 5px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.card-new { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 999px; background: var(--accent); color: var(--bg); }
+.card-meta { display: flex; flex-direction: column; gap: 2px; padding: 0 2px; }
+.card-name { font-weight: 600; }
+.card-best { color: var(--accent); font-size: 13px; }
+.card-sub { color: var(--muted); font-size: 13px; }
+.primary { background: var(--accent); color: #0b0b0c; font-weight: 600; border-radius: 999px; height: 48px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform 90ms ease, opacity var(--fast) ease; }
+.primary:active, .secondary:active { transform: scale(0.96); }
+.primary.small { position: relative; height: 38px; padding: 0 16px; font-size: 14px; }
+.primary.small::after { content: ""; position: absolute; inset: -4px -2px; }
+.primary:disabled { opacity: 0.35; cursor: not-allowed; }
+.secondary { background: var(--raised); border: 1px solid var(--line); border-radius: 999px; height: 48px; padding: 0 22px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; transition: transform 90ms ease; }
+.wide { width: 100%; }
+.ghost { height: 48px; width: 100%; border-radius: 999px; font-weight: 600; color: var(--muted); }
+.ghost.d { color: var(--danger); }
+
+/* Continue editing row (new) */
+.dr { margin: 2px 0 14px; }
+.dr-h { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 36px; }
+.dr-h h2 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.cnt { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--raised); border-radius: 999px; padding: 1px 8px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.cnt.full { color: var(--amber); background: rgba(255, 176, 32, 0.12); }
+.dr-h button { min-height: 44px; margin-block: -4px; padding: 0 4px 0 16px; color: var(--accent); font-weight: 600; font-size: 13px; }
+.dr-s { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; }
+.dr-s::-webkit-scrollbar { display: none; }
+.dc { position: relative; flex: none; width: min(272px, calc(100% - 56px)); scroll-snap-align: start; display: flex; align-items: center; gap: 10px; min-height: 80px; padding: 8px 0 8px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; cursor: pointer; transition: transform var(--med) var(--spring), border-color var(--fast) ease; }
+.dc:active { transform: scale(0.985); }
+.dr.one .dc { flex: 1; width: auto; }
+.dc.fresh { animation: pulse 1.8s var(--ease-out) 1; }
+.dc-t { position: relative; flex: none; width: 52px; height: 64px; border-radius: 10px; overflow: hidden; background: var(--raised); }
+.dc-t img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.dc-t .ck { position: absolute; right: 3px; bottom: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--bg); display: grid; place-items: center; }
+.dc-t .ck svg { width: 11px; height: 11px; }
+.dc-t.warn { display: grid; place-items: center; background: var(--raised); border: 1px dashed #4a4a50; }
+.dc-t.warn span { width: 26px; height: 26px; border-radius: 50%; background: var(--amber); color: #1a1200; font-weight: 800; display: grid; place-items: center; font-size: 15px; }
+.dc-b { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.dc-b .n { font-weight: 600; font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-b .m { font-size: 12px; color: var(--muted); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-b .ok { color: var(--accent); font-weight: 600; }
+.dc-b .ex { color: var(--amber); font-weight: 600; display: flex; align-items: center; gap: 4px; }
+.dc-b .ex svg { width: 12px; height: 12px; flex: none; }
+.dc.broken .n { white-space: normal; }
+.pbar { height: 4px; border-radius: 9px; background: var(--line); margin-top: 6px; overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--accent); border-radius: 9px; }
+.dc-m { flex: none; align-self: flex-start; width: 44px; height: 44px; margin: -4px 0 0; display: grid; place-items: center; color: var(--muted); border-radius: 50%; }
+.dc-m:active { background: var(--raised); }
+.dc-x { flex: none; min-height: 44px; margin-right: 6px; padding: 0 14px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--danger); }
+
+/* Overlays */
+.scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); animation: fade var(--med) var(--ease-out) both; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 24px 24px 0 0; padding: 10px 20px 30px; max-height: 92%; overflow-y: auto; scrollbar-width: none; animation: sheet-up var(--slow) var(--spring) both; }
+.sheet::-webkit-scrollbar { display: none; }
+.grabber { width: 40px; height: 4px; border-radius: 999px; background: var(--line); margin: 0 auto 12px; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 44px; }
+.sheet-head h2 { margin: 0; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.ib { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); flex: none; }
+.ib:active { background: var(--raised); }
+.ib svg { width: 20px; height: 20px; }
+.note-wrap { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, 0.55); animation: fade var(--fast) ease both; }
+.note { position: relative; width: min(100%, 360px); background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px 22px 20px; animation: pop var(--med) var(--spring) both; }
+.note-i { width: 30px; height: 30px; border-radius: 50%; background: var(--amber); color: #1a1200; font-weight: 800; display: grid; place-items: center; margin-bottom: 12px; }
+.note h3 { font-size: 17px; margin: 0 0 8px; line-height: 1.3; }
+.note p { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.note .secondary, .note .ghost { margin-top: 10px; }
+.note .primary.d { background: var(--danger); }
+.link { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 2px; font-weight: 600; font-size: 14px; color: var(--accent); }
+.pop { position: absolute; z-index: 5; min-width: 196px; background: var(--raised); border: 1px solid #38383d; border-radius: 16px; padding: 6px; box-shadow: 0 24px 40px -12px rgba(0, 0, 0, 0.85); animation: pop var(--med) var(--spring) both; transform-origin: top right; }
+.pop button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border-radius: 10px; font-size: 15px; font-weight: 500; text-align: left; }
+.pop button:active { background: var(--surface); }
+.pop button svg { width: 18px; height: 18px; flex: none; }
+.pop button.d { color: var(--danger); }
+.snack { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; width: min(100%, 340px); min-height: 48px; padding: 4px 4px 4px 16px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); font-size: 14px; font-weight: 500; line-height: 1.35; animation: rise var(--med) var(--ease-out) both; box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.8); }
+.snack .sm { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 0; }
+.snack .sm svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
+.snack button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 700; color: var(--accent); }
+.rowbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 4px 8px 0; text-align: left; border-top: 1px solid var(--line); }
+.rowbtn:first-child { border-top: 0; }
+.rowbtn .thumb { flex: none; width: 40px; height: 50px; border-radius: 8px; overflow: hidden; background: var(--raised); }
+.rowbtn .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.rowbtn .tx { flex: 1; min-width: 0; }
+.rowbtn .tx b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.rowbtn .tx span { display: block; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.radio { flex: none; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; border: 2px solid #4a4a50; display: grid; place-items: center; transition: border-color var(--fast) ease; }
+.radio i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform var(--med) var(--spring); }
+.radio.on { border-color: var(--accent); }
+.radio.on i { transform: scale(1); }
+.cap-list { margin: 4px 0 14px; padding: 0 12px; background: var(--raised); border-radius: 16px; }
+.sheet p.sp { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.sheet h3.sh { margin: 4px 0 8px; font-size: 20px; line-height: 1.25; font-weight: 600; }
+
+/* Notification preview inside the soft-ask */
+.nt { display: block; width: 100%; text-align: left; background: #2b2b30; border-radius: 22px; padding: 12px 16px 14px; color: #ececef; font-family: Geist, 'Anek Devanagari', system-ui, sans-serif; }
+.phone.hi .nt, .nt.hi { font-family: 'Anek Devanagari', Geist, sans-serif; }
+.nt-h { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #b9b9bf; margin-bottom: 6px; line-height: 1.2; }
+.nt-i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; }
+.nt-i svg { width: 12px; height: 12px; }
+.nt-h .ch { margin-left: auto; width: 14px; height: 14px; opacity: 0.8; }
+.nt-h .ch svg { width: 14px; height: 14px; display: block; }
+.nt-t { font-size: 14px; font-weight: 600; line-height: 1.35; color: #fff; }
+.nt-b { font-size: 14px; line-height: 1.4; color: #cfcfd5; margin-top: 1px; }
+.nt.prev { background: #1f1f23; border: 1px solid var(--line); }
+.bul { display: grid; gap: 10px; margin: 14px 0 18px; padding: 0; list-style: none; }
+.bul li { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
+.bul .bi { flex: none; width: 28px; height: 28px; border-radius: 50%; background: rgba(215, 255, 61, 0.12); color: var(--accent); display: grid; place-items: center; }
+.bul .bi svg { width: 15px; height: 15px; }
+.fine { font-size: 12px; color: var(--muted); text-align: center; margin: 8px 0 0; line-height: 1.4; }
+
+/* System permission dialog (Android draws this) */
+.sysd { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.6); animation: fade var(--fast) ease both; font-family: Roboto, 'Google Sans', Geist, 'Anek Devanagari', system-ui, sans-serif; }
+.sysd > div { width: min(100%, 312px); background: #2b2930; border-radius: 28px; padding: 24px 20px 20px; text-align: center; color: #e6e0e9; animation: pop var(--med) var(--spring) both; }
+.sysd svg.bell { width: 24px; height: 24px; color: #d0bcff; }
+.sysd h4 { margin: 14px 0 20px; font-size: 20px; line-height: 1.3; font-weight: 400; }
+.sysd button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 8px; border-radius: 24px; background: #36343b; color: #d0bcff; font-weight: 500; font-size: 15px; font-family: inherit; }
+.sysd button:first-of-type { margin-top: 0; }
+
+/* Editor, today's look */
+.ed { display: flex; flex-direction: column; height: 100%; transition: transform var(--slow) var(--ease-out), opacity var(--slow) var(--ease-out); transform-origin: 50% 40%; }
+.ed.leaving { transform: scale(0.965); opacity: 0.78; }
+.eb { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; height: 64px; padding: 0 16px 0 8px; gap: 4px; }
+.et { text-align: center; min-width: 0; }
+.et b { display: block; font-size: 16px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.et span { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; }
+.seg2 { position: relative; align-self: center; width: min(300px, calc(100% - 48px)); height: 44px; margin: 4px 0 12px; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; background: var(--raised); border-radius: 999px; }
+.seg2 span { position: relative; display: grid; place-items: center; font-size: 15px; font-weight: 600; color: var(--muted); border-radius: 999px; }
+.seg2 span.on { background: #0f0f11; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.prev-box { position: relative; background: #111113; padding: 18px 0 18px 45px; overflow: hidden; }
+.prev-box img { display: block; height: auto; border-radius: 4px; max-width: none; }
+.chips { display: flex; justify-content: center; gap: 8px; padding: 14px 16px 10px; }
+.chips button { width: 44px; height: 44px; border-radius: 50%; background: var(--raised); border: 1px solid var(--line); font-weight: 700; color: var(--muted); display: grid; place-items: center; transition: transform 90ms ease; }
+.chips button:active { transform: scale(0.92); }
+.chips button.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.chips button.add { background: none; border: 1px dashed #4a4a50; color: var(--text); font-size: 22px; font-weight: 400; }
+.hint { margin: 14px 28px 0; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.howto { margin: 16px; padding: 14px; border: 1px solid rgba(215, 255, 61, 0.35); border-radius: 16px; background: var(--surface); display: flex; gap: 12px; align-items: center; font-size: 14px; }
+.howto i { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--bg); font-family: var(--serif); font-size: 16px; display: grid; place-items: center; }
+.howto small { color: var(--muted); margin-left: 6px; }
+
+/* Restore */
+.sk { background: linear-gradient(100deg, #19191c 30%, #29292e 50%, #19191c 70%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; border-radius: 12px; }
+.rs-prev { margin: 18px 0 0 45px; height: 230px; border-radius: 6px; }
+.rs-chips { display: flex; justify-content: center; gap: 8px; padding: 14px 0 10px; }
+.rs-chips .sk { width: 44px; height: 44px; border-radius: 50%; }
+.tiles { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 6px 16px 0; }
+.tiles i { display: block; aspect-ratio: 1; border-radius: 6px; background: var(--raised); overflow: hidden; }
+.tiles i img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.12); transition: opacity var(--med) var(--ease-out), transform var(--med) var(--ease-out); }
+.tiles i.on img { opacity: 1; transform: none; }
+.rs-card { margin: 16px 16px 0; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+.rs-card .l1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; font-size: 15px; }
+.rs-card .l1 span { color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rs-card .pb { height: 6px; border-radius: 9px; background: var(--line); margin: 12px 0 10px; overflow: hidden; }
+.rs-card .pb i { display: block; height: 100%; width: 100%; background: var(--accent); border-radius: 9px; transform-origin: left; transform: scaleX(0); transition: transform 200ms var(--ease-out); }
+.rs-card .l2 { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.rs-card .cancel { margin-top: 4px; min-height: 44px; min-width: 44px; padding: 0 12px 0 0; display: flex; align-items: center; font-weight: 600; font-size: 14px; color: var(--muted); }
+.fade-in { animation: fade var(--slow) var(--ease-out) both; }
+
+/* Settings */
+.stt { padding: 4px 16px 0; display: grid; gap: 12px; }
+.c2 { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+.priv { display: flex; gap: 12px; align-items: flex-start; }
+.priv .pi { flex: none; width: 36px; height: 36px; border-radius: 12px; background: rgba(215, 255, 61, 0.12); color: var(--accent); display: grid; place-items: center; }
+.priv .pi svg { width: 18px; height: 18px; }
+.priv b { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.priv span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+.st-l { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 600; }
+.st-l span { color: var(--muted); font-weight: 500; font-size: 13px; font-variant-numeric: tabular-nums; }
+.sbar { display: flex; gap: 2px; height: 10px; border-radius: 9px; background: var(--raised); overflow: hidden; margin: 12px 0 8px; }
+.sbar i { display: block; height: 100%; background: var(--accent); transition: flex-basis var(--slow) var(--ease-out); flex: none; }
+.st-n { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.swrow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; text-align: left; }
+.swrow .tx { flex: 1; min-width: 0; }
+.swrow b { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.swrow span.s { display: block; font-size: 13px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+.sw { position: relative; flex: none; width: 52px; height: 32px; border-radius: 999px; background: #3a3a40; transition: background var(--med) var(--ease-out); }
+.sw::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #d8d8dc; transition: transform var(--med) var(--spring), background var(--fast) ease; }
+.sw.on { background: var(--accent); }
+.sw.on::after { transform: translateX(20px); background: var(--bg); }
+.warnrow { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px; border-radius: 12px; background: rgba(255, 176, 32, 0.1); border: 1px solid rgba(255, 176, 32, 0.3); font-size: 13px; line-height: 1.45; }
+.warnrow .note-i { width: 22px; height: 22px; font-size: 12px; margin: 1px 0 0; flex: none; }
+.warnrow button { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--amber); margin-top: 2px; }
+.info { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.info svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.dangerbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border-radius: 16px; border: 1px solid rgba(255, 122, 107, 0.35); color: var(--danger); font-weight: 600; transition: background var(--fast) ease, transform 90ms ease; }
+.dangerbtn:active { background: rgba(255, 122, 107, 0.1); transform: scale(0.985); }
+.dangerbtn:disabled { opacity: 0.35; cursor: default; }
+.dangerbtn svg { width: 18px; height: 18px; }
+
+/* Android system screens */
+.phone.sys { background: #0e0f12; border-color: #2f2f34; }
+.shade { display: flex; flex-direction: column; height: 100%; background: linear-gradient(#1c1d22, #0e0f12 70%); font-family: Geist, 'Anek Devanagari', system-ui, sans-serif; }
+.shade .dt { padding: 14px 24px 4px; font-size: 26px; font-weight: 400; color: #e8e8ec; letter-spacing: -0.3px; }
+.shade .dt small { display: block; font-size: 13px; color: #a9a9b0; }
+.qs-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px 6px; }
+.qs-g span { display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 14px; border-radius: 30px; background: #2b2d33; font-size: 13px; color: #d9d9de; }
+.qs-g span.on { background: #a8c7fa; color: #0b2a57; }
+.qs-g span i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); }
+.qs-g span.on i { background: rgba(11, 42, 87, 0.22); }
+.nl { flex: 1; overflow: hidden; padding: 12px 16px 0; display: grid; gap: 14px; align-content: start; }
+.anno { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 0 0 6px 6px; }
+.anno.mute { color: #a9a9b0; }
+.nl .nt { padding: 14px 18px 16px; border-radius: 24px; background: #2b2d33; transition: transform 90ms ease; cursor: pointer; }
+.nl .nt:active { transform: scale(0.985); }
+.nl .nt-h { font-size: 12px; }
+.nl .nt-t { font-size: 15px; }
+.nl .nt-b { font-size: 14px; }
+.shade .clr { display: flex; justify-content: space-between; padding: 8px 26px 36px; font-size: 13px; color: #a8c7fa; font-weight: 500; }
+.lock { display: flex; flex-direction: column; align-items: center; height: 100%; background: radial-gradient(120% 70% at 20% 0%, #3b3a63 0%, transparent 60%), radial-gradient(100% 60% at 90% 90%, #1f4a4a 0%, transparent 60%), #14151c; font-family: Geist, 'Anek Devanagari', system-ui, sans-serif; }
+.lock .lk { width: 18px; height: 18px; margin-top: 18px; color: #d9d9de; }
+.lock .tm { font-size: 92px; line-height: 1; font-weight: 300; letter-spacing: -3px; margin-top: 10px; color: #eeeef2; font-variant-numeric: tabular-nums; }
+.lock .dd { font-size: 15px; color: #d0d0d6; margin-top: 6px; }
+.lock .nw { width: 100%; padding: 36px 16px 0; }
+.lock .nt { background: rgba(43, 45, 51, 0.92); border-radius: 24px; padding: 14px 18px 16px; }
+.lock .bt { margin-top: auto; width: 100%; display: flex; justify-content: space-between; padding: 0 36px 54px; }
+.lock .bt i { width: 52px; height: 52px; border-radius: 50%; background: rgba(0, 0, 0, 0.45); display: block; }
+
+.foot { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--pg-line); font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; }
+
+@media (max-width: 880px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .flow { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(168px, 62%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+  .flow li { scroll-snap-align: start; }
+}
+@media (max-width: 520px) {
+  .bar { padding: 4px 0; }
+  .bar .name, .cl { display: none; }
+  .ctrls { width: 100%; flex-wrap: nowrap; justify-content: space-between; gap: 8px; }
+  .seg button { min-width: 48px; padding: 0 12px; }
+  .qs li { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+</style>
+
+<div class="wrap">
+  <div class="bar" role="toolbar" aria-label="Preview settings">
+    <span class="name">Postique<i></i></span>
+    <div class="ctrls">
+      <span class="grp"><span class="cl">App language</span>
+        <span class="seg" id="seg-lang" role="group" aria-label="App language"><button data-lang="en" aria-pressed="true">EN</button><button class="hi" data-lang="hi" aria-pressed="false">हिं</button></span></span>
+      <span class="grp"><span class="cl">Phone width</span>
+        <span class="seg" id="seg-pw" role="group" aria-label="Phone width in pixels" title="Phone width in pixels"><button data-pw="390" aria-pressed="true">390</button><button data-pw="360" aria-pressed="false">360</button></span></span>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Mockups for the lead · branch design/drafts</p>
+      <h1>Never lose an edit. <em>Come back to it.</em></h1>
+      <p class="lede">Leave the editor and Postique keeps your post as a draft. It waits in a Continue editing row on Home. In the Android app, one gentle reminder a few hours later brings you back to the same spot.</p>
+      <p class="lede">Every screen below is clickable and built at real phone size from the app's own colours and type. Switch to Hindi or to a 360 px phone in the bar above, and tap through. Frames with a Reset button can be replayed.</p>
+    </div>
+    <aside class="stays" aria-label="What stays on the phone">
+      <h2>Stays on the phone</h2>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>The draft.</b> Text, crops, filter, colours, layout.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/></svg><span><b>A copy of each photo you picked.</b> So a draft still opens if the gallery changes.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span><b>The reminder.</b> Scheduled on the phone itself, no server.</span></li>
+      </ul>
+      <p class="no">Never leaves the phone: photos, text, drafts, usage. Not built: accounts, cloud sync, server push, web notifications.</p>
+    </aside>
+  </header>
+
+  <ol class="flow" aria-label="The flow">
+    <li><a href="#s-leave"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><b>Edit</b><small>Photos are copied to the phone as you pick them</small></a></li>
+    <li><a href="#s-leave"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span><b>Leave</b><small>Back saves silently, no question</small></a></li>
+    <li><a href="#s-leave"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span><b>Toast</b><small>“Saved as draft”, and a card on Home</small></a></li>
+    <li class="only-android"><a href="#s-notif"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></span><b>Notification</b><small>About 3 h later</small><span class="tag">Android app only</span></a></li>
+    <li class="only-android"><a href="#s-notif"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a2 2 0 0 1 4 0v6l3.5.7a2 2 0 0 1 1.5 2.4L17 19a2 2 0 0 1-2 1.5h-4a2 2 0 0 1-1.6-.8L5 14.5"/></svg></span><b>Tap</b><small>Opens that draft, nothing else first</small><span class="tag">Android app only</span></a></li>
+    <li><a href="#s-restore"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span><b>Restore</b><small>Photos reload from the phone, with progress</small></a></li>
+  </ol>
+
+  <section class="dec-wrap" id="s-decide" style="scroll-margin-top:80px">
+    <h2 class="sec-h">Open decisions</h2>
+    <p class="sec-p">The recommendation is always first. Section 9 shows D1, D2 and D3 side by side.</p>
+    <div class="decs">
+      <article class="dec"><div class="dk"><b>D1</b></div><h3>After a post is saved, what happens to its draft?</h3>
+        <div class="opt rec"><span class="rl">Recommended</span>Keep it as “Saved ✓” for 7 days. No reminders for it.</div>
+        <div class="opt">Delete it at once.</div><a class="go" href="#s-d">See D1 →</a></article>
+      <article class="dec"><div class="dk"><b>D2</b></div><h3>How often do reminders come?</h3>
+        <div class="opt rec"><span class="rl">Recommended</span>One per draft, about 3 h after you leave. Quiet hours 22:00 to 09:00 move it to ~19:00 next day. Max 1 a day, 3 a week. Stops after 3 ignored.</div>
+        <div class="opt">Two per draft.</div><a class="go" href="#s-d">See D2 →</a></article>
+      <article class="dec"><div class="dk"><b>D3</b></div><h3>Do unfinished drafts expire?</h3>
+        <div class="opt rec"><span class="rl">Recommended</span>No. The size cap (10 drafts, about 400 MB) handles storage.</div>
+        <div class="opt">After 30 days, with an “Expires in 3 days” chip on the card.</div><a class="go" href="#s-d">See D3 →</a></article>
+      <article class="dec"><div class="dk"><b>D4</b></div><h3>Reminders need a new APK.</h3>
+        <div class="opt rec"><span class="rl">Needs owner OK</span>Owner reinstalls once. Old APKs stop getting OTA bundles until then.</div>
+        <div class="opt">Ship drafts alone first (R1). Reminders wait for the APK (R2).</div></article>
+    </div>
+    <div class="qs">
+      <h3>Smaller questions, each with the default I built to</h3>
+      <ol>
+        <li><b>Q1</b><span>Does Hinglish ship?<em>Default: no. Notifications follow the app language (EN or हिं). Hinglish copy is ready if the owner wants it.</em></span></li>
+        <li><b>Q2</b><span>What if someone taps Not now on the soft-ask?<em>Default: ask once more after their 3rd draft. Never ask again after Android's Don't allow. Settings › Drafts always works.</em></span></li>
+        <li><b>Q3</b><span>When the cap is full, what gets removed?<em>Default: the oldest Saved ✓ draft goes silently, with a toast. An unfinished draft is never removed without asking.</em></span></li>
+        <li><b>Q4</b><span>Where do people find Settings › Drafts?<em>Default: the gear in the All drafts sheet and a footer link on Home. No new icon in the top bar.</em></span></li>
+        <li><b>Q5</b><span>How is progress worded?<em>Default: “4 of 6 photos”, the same wording the editor already uses (“0 of 8 photos”).</em></span></li>
+      </ol>
+    </div>
+  </section>
+
+  <div id="sections"></div>
+
+  <footer class="foot"><span>Source: docs/team/mockups/drafts/ on branch design/drafts.</span><span>Snapshots are real renders of the live templates with their sample photos.</span><span>Nothing on this page is uploaded or stored.</span></footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const G = { lang: 'en', pw: 390 };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const IMG = 'img/';
+
+/* ---------- Icons ---------- */
+const sv = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+const ic = {
+  dots: `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`,
+  back: sv('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
+  close: sv('<path d="M6 6l12 12M18 6 6 18"/>'),
+  gear: sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>'),
+  trash: sv('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/>'),
+  open: sv('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  check: sv('<path d="m5 12 5 5 9-10"/>'),
+  lock: sv('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  bell: sv('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/>'),
+  moon: sv('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>'),
+  phone: sv('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'),
+  hour: sv('<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>'),
+  info: sv('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
+  chev: sv('<path d="m6 9 6 6 6-6"/>'),
+  left: sv('<path d="m15 6-6 6 6 6"/>'),
+  right: sv('<path d="m9 6 6 6-6 6"/>'),
+};
+const PMARK = `<svg viewBox="0 0 24 24" aria-hidden="true"><text x="11" y="18" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="18" fill="#0b0b0c">P</text></svg>`;
+const SB = `<div class="sb" aria-hidden="true"><span>9:41</span><span class="ri"><svg viewBox="0 0 16 12" fill="currentColor"><path d="M8 11 .6 3.6a10.5 10.5 0 0 1 14.8 0Z"/></svg><svg viewBox="0 0 14 12" fill="currentColor"><path d="M14 0v12H0Z"/></svg><svg viewBox="0 0 24 12" fill="none"><rect x=".5" y=".5" width="20" height="11" rx="3" stroke="currentColor" opacity=".6"/><rect x="2" y="2" width="14" height="8" rx="1.5" fill="currentColor"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".6"/></svg></span></div>`;
+
+/* ---------- Copy (app UI strings, English | Hindi) ---------- */
+const L = {
+  tag: ['Pick a template. Add your photos. Post.', 'टेम्पलेट चुनें। अपनी फ़ोटो डालें। पोस्ट करें।'],
+  personal: ['Personal', 'पर्सनल'], creator: ['Creator', 'क्रिएटर'],
+  cont: ['Continue editing', 'एडिट जारी रखें'], all: ['See all', 'सभी देखें'], yours: ['Your drafts', 'आपके ड्राफ़्ट'],
+  open: ['Open', 'खोलें'], delD: ['Delete draft', 'ड्राफ़्ट हटाएँ'], del: ['Delete', 'हटाएँ'],
+  more: ['More options', 'और विकल्प'], settings: ['Drafts settings', 'ड्राफ़्ट सेटिंग'], close: ['Close', 'बंद करें'], back: ['Back', 'वापस'],
+  saved: ['Saved ✓', 'सेव हो गया ✓'],
+  cant: ["Can't open this draft", 'यह ड्राफ़्ट नहीं खुल सकता'], cantSub: ['Older app version', 'पुराना ऐप वर्शन'],
+  cantTap: ["This draft can't be opened. Delete it to free space.", 'यह ड्राफ़्ट नहीं खुल सकता। जगह खाली करने के लिए इसे हटाएँ।'],
+  expires: ['Expires in 3 days', '3 दिन में हट जाएगा'],
+  tSaved: ['Saved as draft', 'ड्राफ़्ट में सेव हो गया'],
+  tEvict: ['Oldest saved draft removed to make room', 'जगह बनाने के लिए सबसे पुराना सेव ड्राफ़्ट हटाया गया'],
+  tDel: ['Draft deleted', 'ड्राफ़्ट हट गया'], undo: ['Undo', 'वापस लाएँ'],
+  tAll: ['All drafts deleted', 'सारे ड्राफ़्ट हट गए'],
+  tOn: ['Reminders are on', 'रिमाइंडर चालू हैं'],
+  tOff: ['Reminders are off. You can turn them on in Settings.', 'रिमाइंडर बंद हैं। सेटिंग में चालू कर सकते हैं।'],
+  tSys: ['Opens Android settings', 'Android सेटिंग खुलेगी'],
+  tDisc: ['Post discarded', 'पोस्ट छोड़ दी गई'],
+  exp: ['Export', 'सेव करें'], whole: ['Whole strip', 'पूरी पट्टी'], one: ['One slide', 'एक स्लाइड'],
+  stripHint: ['Photos cross the white lines on purpose: on Instagram the slides join into one picture.', 'फ़ोटो सफ़ेद लाइनों के पार जानबूझकर जाती हैं: Instagram पर स्लाइड जुड़कर एक तस्वीर बनती है।'],
+  how: ['How to use', 'कैसे इस्तेमाल करें'], howSub: ['A month or trip in photos', 'फ़ोटो में एक महीना या ट्रिप'],
+  fTitle: ["Couldn't save your draft", 'ड्राफ़्ट सेव नहीं हो सका'],
+  fFull: ["This phone is out of space, so your edits can't be kept. If you leave now, they are lost.", 'फ़ोन में जगह नहीं है, इसलिए आपके बदलाव सेव नहीं हो सकते। अभी बाहर निकलने पर वे मिट जाएँगे।'],
+  fPriv: ["This browser window doesn't allow saving drafts. If you leave now, your edits are lost.", 'यह ब्राउज़र विंडो ड्राफ़्ट सेव करने नहीं देती। अभी बाहर निकलने पर आपके बदलाव मिट जाएँगे।'],
+  keep: ['Keep editing', 'एडिट करते रहें'], discard: ['Discard', 'छोड़ दें'], free: ['Free up space', 'जगह खाली करें'],
+  sTitle: ['Want a nudge to finish this?', 'पोस्ट पूरी करने के लिए याद दिलाएँ?'],
+  sBody: ['If you leave a post unfinished, we can remind you once, a few hours later.', 'अगर कोई पोस्ट अधूरी रह जाए, तो हम कुछ घंटे बाद एक बार याद दिला सकते हैं।'],
+  sB1: ['Opens right where you stopped', 'ठीक वहीं खुलेगी जहाँ आपने छोड़ा था'],
+  sB2: ['At most one a day, never at night', 'दिन में ज़्यादा से ज़्यादा एक, रात में कभी नहीं'],
+  sB3: ['Stays on this phone. Nothing is uploaded.', 'सब कुछ इसी फ़ोन में रहता है। कुछ भी अपलोड नहीं होता।'],
+  sYes: ['Remind me', 'हाँ, याद दिलाएँ'], sNo: ['Not now', 'अभी नहीं'],
+  sFine: ['Change this any time in Settings › Drafts.', 'इसे कभी भी सेटिंग › ड्राफ़्ट में बदल सकते हैं।'],
+  sysT: ['Allow Postique to send you notifications?', 'क्या Postique को आपको सूचनाएँ भेजने की अनुमति देनी है?'], sysY: ['Allow', 'अनुमति दें'], sysN: ["Don't allow", 'अनुमति न दें'],
+  stTitle: ['Drafts', 'ड्राफ़्ट'],
+  privA: ['Drafts stay on this phone. Nothing is uploaded.', 'ड्राफ़्ट इसी फ़ोन में रहते हैं। कुछ भी अपलोड नहीं होता।'],
+  privAs: ['Photos you add are copied here so a draft still opens later.', 'जो फ़ोटो आप जोड़ते हैं उनकी कॉपी यहीं रहती है, ताकि ड्राफ़्ट बाद में भी खुले।'],
+  privW: ['Drafts stay in this browser. The browser may clear them.', 'ड्राफ़्ट इसी ब्राउज़र में रहते हैं। ब्राउज़र इन्हें हटा सकता है।'],
+  privWs: ['Save your post when it is done. For drafts that matter, use the Postique app.', 'पोस्ट पूरी होते ही सेव कर लें। ज़रूरी ड्राफ़्ट के लिए Postique ऐप इस्तेमाल करें।'],
+  used: ['Storage used', 'इस्तेमाल हुई जगह'],
+  usedCap: ['Up to 10 drafts or about 400 MB, whichever comes first.', 'ज़्यादा से ज़्यादा 10 ड्राफ़्ट या लगभग 400 MB, जो पहले हो।'],
+  usedWeb: ['The browser decides how much space drafts can use.', 'ड्राफ़्ट को कितनी जगह मिलेगी, यह ब्राउज़र तय करता है।'],
+  remT: ['Come-back reminders', 'वापस आने के रिमाइंडर'],
+  remS: ['One gentle nudge a few hours after you leave a post unfinished. Never at night.', 'पोस्ट अधूरी छोड़ने के कुछ घंटे बाद एक हल्का रिमाइंडर। रात में कभी नहीं।'],
+  remBlock: ['Notifications are off for Postique in Android settings.', 'Android सेटिंग में Postique की सूचनाएँ बंद हैं।'], remOpen: ['Open settings', 'सेटिंग खोलें'],
+  remWeb: ['Reminders need the Postique app for Android.', 'रिमाइंडर के लिए Android पर Postique ऐप चाहिए।'],
+  delAll: ['Delete all drafts', 'सारे ड्राफ़्ट हटाएँ'], cancel: ['Cancel', 'रद्द करें'], delAllBtn: ['Delete all', 'सब हटाएँ'],
+  daBody: ['The drafts and their photo copies are removed from this phone. Photos in your gallery are not touched.', 'ड्राफ़्ट और उनकी फ़ोटो कॉपी इस फ़ोन से हट जाएँगी। आपकी गैलरी की फ़ोटो को कुछ नहीं होगा।'],
+  daBodyW: ['The drafts and their photo copies are removed from this browser. Photos on your phone are not touched.', 'ड्राफ़्ट और उनकी फ़ोटो कॉपी इस ब्राउज़र से हट जाएँगी। आपके फ़ोन की फ़ोटो को कुछ नहीं होगा।'],
+  noDrafts: ['No drafts yet', 'अभी कोई ड्राफ़्ट नहीं'],
+  cTitle: ['Delete an unfinished draft?', 'कोई अधूरा ड्राफ़्ट हटाएँ?'],
+  cCount: ['Postique keeps up to 10 drafts. To keep this post too, delete one of these.', 'Postique ज़्यादा से ज़्यादा 10 ड्राफ़्ट रखता है। इस पोस्ट को भी रखने के लिए इनमें से एक हटाएँ।'],
+  cSize: ['Your drafts use 400 MB, the most Postique keeps. To keep this post too, delete one of these.', 'आपके ड्राफ़्ट 400 MB लेते हैं, जो Postique की सीमा है। इस पोस्ट को भी रखने के लिए इनमें से एक हटाएँ।'],
+  cGo: ['Delete and save', 'हटाएँ और सेव करें'], cPick: ['Pick one to delete', 'हटाने के लिए एक चुनें'], cDisc: ['Discard this post instead', 'इसके बजाय यह पोस्ट छोड़ दें'], oldest: ['Oldest first', 'सबसे पुराने पहले'],
+  rsTitle: ['Opening your draft', 'आपका ड्राफ़्ट खुल रहा है'],
+  rsSub: ['Loading from this phone. Nothing is downloaded.', 'फ़ोन से लोड हो रहा है। कुछ भी डाउनलोड नहीं हो रहा।'],
+  rsSlow: ['Big drafts take a few seconds. Your draft is safe.', 'बड़े ड्राफ़्ट में कुछ सेकंड लगते हैं। आपका ड्राफ़्ट सुरक्षित है।'],
+  rsDone: ['Ready', 'तैयार'],
+};
+const t = (P, k) => L[k][P.l() === 'hi' ? 1 : 0];
+const photosTxt = (n, tot, l) => l === 'hi' ? `${tot} में से ${n} फ़ोटो` : tot === 1 ? `${n} of 1 photo` : `${n} of ${tot} photos`;
+const ago = (m, l) => {
+  const h = l === 'hi';
+  if (m < 2) return h ? 'अभी' : 'Just now';
+  if (m < 60) return h ? `${m} मिनट पहले` : `${m} min ago`;
+  if (m < 1440) { const x = Math.round(m / 60); return h ? (x === 1 ? 'एक घंटा पहले' : `${x} घंटे पहले`) : `${x} h ago`; }
+  if (m < 2880) return h ? 'कल' : 'Yesterday';
+  const d = Math.round(m / 1440);
+  if (d >= 14) { const w = Math.round(d / 7); return h ? `${w} हफ़्ते पहले` : `${w} weeks ago`; }
+  return h ? `${d} दिन पहले` : `${d} days ago`;
+};
+
+/* ---------- Data: templates and drafts ---------- */
+const TP = {
+  dump: { n: ['Photo dump', 'फ़ोटो डंप'], b: ['The week, the month, the trip', ''], sub: ['6–23 photos', '6–23 फ़ोटो'], badge: ['3–10 slides', '3–10 स्लाइड'] },
+  trip: { n: ['Trip', 'ट्रिप'], b: ['Long weekends and holidays', ''], sub: ['5 photos', '5 फ़ोटो'], badge: ['5 slides', '5 स्लाइड'], isNew: 1 },
+  booth: { n: ['Photo booth strip', 'फ़ोटो बूथ पट्टी'], b: ['Selfies with your people', ''], sub: ['Story · 4 photos', 'स्टोरी · 4 फ़ोटो'] },
+  ticket: { n: ['Trip ticket', 'ट्रिप टिकट'], b: ['Trip announcements', ''], sub: ['Story · 3 photos', 'स्टोरी · 3 फ़ोटो'] },
+  birthday: { n: ['Birthday', 'बर्थडे'] }, besties: { n: ['Besties', 'बेस्टीज़'] }, scrapbook: { n: ['Scrapbook page', 'स्क्रैपबुक पेज'] },
+  festive: { n: ['Festive card', 'त्योहार कार्ड'] }, wrapped: { n: ['Year wrapped', 'साल का रैप'] }, duo: { n: ['You & me', 'तुम और मैं'] },
+};
+let UID = 100;
+const D = (id, tpl, have, total, min, status = 'draft', mb) => ({ id, tpl, have, total, min, status, mb: mb ?? Math.round(have * 4.6 + 3), exp: 0 });
+const B10 = () => [D(1, 'dump', 4, 6, 125), D(2, 'trip', 3, 5, 300), D(3, 'booth', 2, 4, 1700), D(4, 'birthday', 2, 4, 4400), D(5, 'besties', 1, 3, 7200), D(6, 'scrapbook', 5, 8, 11500), D(7, 'festive', 2, 3, 15000), D(8, 'wrapped', 3, 5, 20200), D(9, 'ticket', 2, 3, 24500), D(10, 'duo', 1, 2, 33000)];
+const pick = (...ids) => ids.map((i) => B10().find((d) => d.id === i));
+const NEWD = () => ({ id: ++UID, tpl: 'dump', have: 4, total: 6, min: 0, status: 'draft', mb: 24, exp: 0 });
+
+/* ---------- Phone engine ---------- */
+const PH = {}, ALL = [];
+function lng(P) { return P.cfg.lang === 'hn' ? 'en' : (P.cfg.lang || G.lang); }
+function mkPhone(id, cfg) {
+  const P = { id, cfg, s: null, root: null, ivs: [], tms: [], l: null };
+  P.l = () => lng(P);
+  P.init = () => {
+    P.ivs.forEach(clearInterval); P.tms.forEach(clearTimeout); P.ivs = []; P.tms = [];
+    const c = P.cfg;
+    P.s = {
+      screen: c.screen, drafts: (c.drafts || []).map((d) => ({ ...d })), ov: c.ov ? { ...c.ov } : null,
+      toast: c.toast ? { ...c.toast } : null, edit: c.edit ? { ...c.edit } : null, rem: c.rem ?? true, sysblock: !!c.sysblock,
+      leaving: !!c.leaving, fresh: c.fresh || null, rest: c.rest ? { ...c.rest } : null, undo: null, softDone: false,
+    };
+    P.shownOv = undefined; P.shownToast = undefined;
+    drawScr(P); drawLay(P); drawToast(P);
+    if (P.s.toast && !P.s.toast.sticky) hideLater(P, P.s.toast);
+  };
+  return P;
+}
+function keepScroll(root) {
+  const m = {};
+  $$('[data-keep]', root).forEach((e) => (m[e.dataset.keep] = [e.scrollLeft, e.scrollTop]));
+  return m;
+}
+function restoreScroll(root, m) { $$('[data-keep]', root).forEach((e) => { const v = m[e.dataset.keep]; if (v) { e.scrollLeft = v[0]; e.scrollTop = v[1]; } }); }
+function drawScr(P) {
+  const scr = $('.scr', P.root), keep = keepScroll(scr);
+  const f = SCR[P.s.screen];
+  scr.innerHTML = f(P);
+  restoreScroll(scr, keep);
+  P.root.classList.toggle('hi', P.l() === 'hi');
+  P.root.classList.toggle('sys', P.s.screen === 'shade' || P.s.screen === 'lock');
+  measure(P);
+}
+function drawLay(P) {
+  const lay = $('.lay', P.root), again = P.shownOv === P.s.ov;
+  const keep = keepScroll(lay);
+  lay.innerHTML = P.s.ov ? OV[P.s.ov.k](P) : '';
+  restoreScroll(lay, keep);
+  lay.classList.toggle('still', again);
+  P.shownOv = P.s.ov;
+  if (P.s.ov && P.s.ov.k === 'menu') placeMenu(P);
+}
+function drawToast(P) {
+  const tw = $('.tw', P.root), again = P.shownToast === P.s.toast;
+  const x = P.s.toast;
+  tw.innerHTML = x ? `<div class="snack" role="status" aria-live="polite"><span class="sm">${x.ico === false ? '' : ic.check}<span>${esc(x.txt || t(P, x.k))}</span></span>${x.act ? `<button data-a="${x.act}">${t(P, 'undo')}</button>` : ''}</div>` : '';
+  tw.classList.toggle('still', again);
+  P.shownToast = x;
+}
+function setOv(P, ov) { P.s.ov = ov; drawLay(P); }
+function showToast(P, k, o = {}) {
+  const x = { k, ...o };
+  P.s.toast = x; drawToast(P);
+  if (!x.sticky) hideLater(P, x);
+}
+function hideLater(P, x) {
+  const id = setTimeout(() => { if (P.s.toast === x) { P.s.toast = null; if (x.act === 'undo') P.s.undo = null; drawToast(P); } }, x.act ? 5200 : 2800);
+  P.tms.push(id);
+}
+function measure(P) {
+  const out = $$('[data-meas="' + P.id + '"]');
+  if (!out.length) return;
+  const row = $('.dr', P.root), c1 = $('.card', P.root);
+  const pr = P.root.getBoundingClientRect();
+  out.forEach((o) => {
+    if (!row || !c1) { o.textContent = ''; return; }
+    o.textContent = `Row height ${Math.round(row.offsetHeight + 14)} px. First template card starts at ${Math.round(c1.getBoundingClientRect().top - pr.top)} px of ${Math.round(pr.height)}.`;
+  });
+}
+function placeMenu(P) {
+  const ov = P.s.ov, pop = $('.pop', P.root);
+  const btn = $(`.dc[data-id="${ov.id}"] .dc-m`, P.root);
+  if (!pop || !btn) return;
+  const pr = P.root.getBoundingClientRect(), br = btn.getBoundingClientRect();
+  pop.style.right = Math.max(8, pr.right - br.right + 6) + 'px';
+  const below = br.bottom - pr.top - 4;
+  if (below + pop.offsetHeight > pr.height - 40) pop.style.top = Math.max(8, br.top - pr.top - pop.offsetHeight) + 'px';
+  else pop.style.top = below + 'px';
+}
+
+/* ---------- Pieces ---------- */
+function topBar(P) {
+  const hi = P.l() === 'hi';
+  return `<header class="top"><div class="brand"><span class="logo">Postique</span><span class="dot"></span></div>
+  <div class="lang" role="group" aria-label="Language"><span class="lang-pill" style="transform:${hi ? 'translateX(100%)' : 'none'}"></span><button class="${hi ? '' : 'on'}" data-a="glang" data-v="en">EN</button><button class="hi ${hi ? 'on' : ''}" data-a="glang" data-v="hi">हिं</button></div></header>`;
+}
+function dcard(P, d) {
+  const hi = P.l() === 'hi', tp = TP[d.tpl], nm = tp.n[hi ? 1 : 0];
+  if (d.status === 'broken') {
+    return `<div class="dc broken" data-id="${d.id}" data-a="brokentap" role="button" tabindex="0"><div class="dc-t warn"><span>!</span></div>
+    <div class="dc-b"><span class="n">${t(P, 'cant')}</span><span class="m">${t(P, 'cantSub')}</span></div>
+    <button class="dc-x" data-a="del" data-id="${d.id}" aria-label="${t(P, 'del')}">${t(P, 'del')}</button></div>`;
+  }
+  const saved = d.status === 'saved';
+  let l2 = ago(d.min, P.l());
+  if (d.exp) l2 = `<span class="ex">${ic.hour}${t(P, 'expires')}</span>`;
+  const l3 = saved ? `<span class="m ok">${t(P, 'saved')}</span>` : `<span class="m">${photosTxt(d.have, d.total, P.l())}</span><div class="pbar"><i style="width:${Math.round((d.have / d.total) * 100)}%"></i></div>`;
+  return `<div class="dc${P.s.fresh === d.id ? ' fresh' : ''}" data-id="${d.id}" data-a="open" role="button" tabindex="0" aria-label="${esc(nm)}">
+    <div class="dc-t"><img src="${IMG}t-${d.tpl}.jpg" alt="">${saved ? `<span class="ck">${ic.check}</span>` : ''}</div>
+    <div class="dc-b"><span class="n">${esc(nm)}</span><span class="m">${l2}</span>${l3}</div>
+    <button class="dc-m" data-a="menu" data-id="${d.id}" aria-label="${t(P, 'more')}" aria-haspopup="menu">${ic.dots}</button></div>`;
+}
+function rowHTML(P) {
+  const dr = P.s.drafts, one = dr.length === 1, full = dr.length >= 10;
+  return `<section class="dr${one ? ' one' : ''}" aria-label="${t(P, 'cont')}"><div class="dr-h"><h2>${t(P, 'cont')}<span class="cnt${full ? ' full' : ''}">${full ? '10 / 10' : dr.length}</span></h2>${dr.length > 1 ? `<button data-a="all">${t(P, 'all')}</button>` : ''}</div>
+  <div class="dr-s" data-keep="dr">${dr.map((d) => dcard(P, d)).join('')}</div></section>`;
+}
+function gridHTML(P) {
+  const hi = P.l() === 'hi';
+  const c = (k) => {
+    const x = TP[k];
+    return `<button class="card" tabindex="-1" aria-hidden="true"><span class="card-frame"><img src="${IMG}d-${k}.jpg" alt="">${x.badge ? `<span class="card-badge">⇆ ${x.badge[hi ? 1 : 0]}</span>` : ''}${x.isNew ? `<span class="card-new">${hi ? 'नया' : 'New'}</span>` : ''}</span>
+    <span class="card-meta"><span class="card-name">${x.n[hi ? 1 : 0]}</span>${hi ? '' : `<span class="card-best">${x.b[0]}</span>`}<span class="card-sub">${x.sub[hi ? 1 : 0]}</span></span></button>`;
+  };
+  return `<div class="grid">${c('dump')}${c('trip')}${c('booth')}${c('ticket')}</div>`;
+}
+function stdSheetHead(P, title, extra = '') {
+  return `<div class="grabber"></div><div class="sheet-head"><h2>${title}</h2><span style="display:flex">${extra}<button class="ib" data-a="ovclose" aria-label="${t(P, 'close')}">${ic.close}</button></span></div>`;
+}
+
+/* ---------- Screens ---------- */
+const SCR = {
+  home(P) {
+    const hi = P.l() === 'hi';
+    const row = P.s.drafts.length ? rowHTML(P) : '';
+    return `<div class="sc" data-keep="sc">${topBar(P)}${row}
+    <div class="split" role="group"><span class="split-pill"></span><span class="b on">${t(P, 'personal')}<small>18</small></span><span class="b">${t(P, 'creator')}<small>10</small></span></div>
+    <p class="tagline">${t(P, 'tag')}</p>${gridHTML(P)}</div>`;
+  },
+  editor(P) {
+    const e = P.s.edit, hi = P.l() === 'hi', tp = TP[e.tpl];
+    const dump = e.tpl === 'dump';
+    const chips = [1, 2, 3, 4].map((n, i) => `<button class="${i === 0 ? 'on' : ''}" tabindex="-1">${n}</button>`).join('') + `<button class="add" data-a="addphoto" aria-label="+1">+</button>`;
+    return `<div class="ed${P.s.leaving ? ' leaving' : ''}"><header class="eb"><button class="ib" data-a="back" aria-label="${t(P, 'back')}">${ic.back}</button>
+    <div class="et"><b>${esc(tp.n[hi ? 1 : 0])}</b><span>${photosTxt(e.have, e.total, P.l())}</span></div><button class="primary small" data-a="expo">${t(P, 'exp')}</button></header>
+    <div class="seg2"><span>${t(P, 'whole')}</span><span class="on">${t(P, 'one')}</span></div>
+    <div class="prev-box"><img src="${IMG}${dump ? 'editor-slide' : 'd-' + e.tpl}.jpg" width="${dump ? 345 : 300}" alt=""></div>
+    <div class="chips">${chips}</div><p class="hint">${t(P, 'stripHint')}</p>
+    <div class="howto"><i>i</i><span><b>${t(P, 'how')}</b><small>${t(P, 'howSub')}</small></span></div></div>`;
+  },
+  restore(P) {
+    const r = P.s.rest, hi = P.l() === 'hi', tp = TP[r.tpl];
+    const tiles = Array.from({ length: r.have }, (_, i) => `<i class="${i < r.n ? 'on' : ''}"><img src="${IMG}t-${['dump', 'trip', 'booth', 'ticket', 'birthday', 'besties', 'scrapbook', 'festive', 'wrapped', 'duo'][i % 10]}.jpg" alt=""></i>`).join('');
+    return `<div class="ed"><header class="eb"><button class="ib" data-a="rcancel" aria-label="${t(P, 'back')}">${ic.back}</button>
+    <div class="et"><b>${esc(tp.n[hi ? 1 : 0])}</b><span>${photosTxt(r.n, r.have, P.l())}</span></div><button class="primary small" disabled>${t(P, 'exp')}</button></header>
+    <div class="seg2 sk" style="background-color:var(--raised)"><span></span><span></span></div>
+    <div class="sk rs-prev"></div><div class="rs-chips"><span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span></div>
+    <div class="tiles" aria-hidden="true">${tiles}</div>
+    <div class="rs-card" role="status" aria-live="polite"><div class="l1"><b>${t(P, 'rsTitle')}</b><span data-r="n">${r.n} / ${r.have}</span></div>
+    <div class="pb"><i data-r="bar" style="transform:scaleX(${r.n / r.have})"></i></div><div class="l2">${t(P, 'rsSub')}<br>${t(P, 'rsSlow')}</div>
+    <button class="cancel" data-a="rcancel">${t(P, 'cancel')}</button></div></div>`;
+  },
+  settings(P) {
+    const web = P.cfg.web, dr = P.s.drafts, mb = dr.reduce((a, d) => a + d.mb, 0), n = dr.length, hi = P.l() === 'hi';
+    const segs = dr.map((d, i) => `<i style="flex-basis:${(d.mb / 400) * 100}%;opacity:${(1 - i * 0.16).toFixed(2)}" title="${d.mb} MB"></i>`).join('');
+    const mbT = hi ? `400 MB में से ${mb} MB` : `${mb} MB of 400 MB`;
+    const nT = hi ? `10 में से ${n} ड्राफ़्ट` : `${n} of 10 drafts`;
+    let rem = '';
+    if (web) rem = `<div class="c2"><div class="info">${ic.info}<span>${t(P, 'remWeb')}</span></div></div>`;
+    else {
+      const on = P.s.rem && !P.s.sysblock;
+      rem = `<div class="c2"><button class="swrow" role="switch" aria-checked="${on}" data-a="tog"><span class="tx"><b>${t(P, 'remT')}</b><span class="s">${t(P, 'remS')}</span></span><span class="sw${on ? ' on' : ''}"></span></button>
+      ${P.s.sysblock ? `<div class="warnrow"><span class="note-i">!</span><span>${t(P, 'remBlock')}<br><button data-a="sysopen">${t(P, 'remOpen')}</button></span></div>` : ''}</div>`;
+    }
+    return `<div class="ed"><header class="eb"><button class="ib" data-a="sback" aria-label="${t(P, 'back')}">${ic.back}</button><div class="et"><b>${t(P, 'stTitle')}</b></div><span></span></header>
+    <div class="sc" data-keep="sc" style="padding-top:6px"><div class="stt">
+      <div class="c2"><div class="priv"><span class="pi">${web ? ic.info : ic.lock}</span><div><b>${t(P, web ? 'privW' : 'privA')}</b><span>${t(P, web ? 'privWs' : 'privAs')}</span></div></div></div>
+      <div class="c2"><div class="st-l">${t(P, 'used')}<span>${mbT}</span></div><div class="sbar" role="img" aria-label="${mbT}">${segs}</div><div class="st-n">${nT}. ${t(P, web ? 'usedWeb' : 'usedCap')}</div></div>
+      ${rem}
+      <button class="dangerbtn" data-a="delall" ${n ? '' : 'disabled'}>${ic.trash}${t(P, 'delAll')}</button></div></div></div>`;
+  },
+  shade(P) {
+    const nl = P.cfg.nl, hn = nl === 'hn', hi = nl === 'hi';
+    const lab = ['A', 'B', 'C'];
+    const days = hi ? 'मंगल, 15 दिसं' : 'Tue, 15 Dec';
+    const list = NOTE[nl].map((n, i) => `<div><div class="anno${i ? ' mute' : ''}">${lab[i]} ${i === 0 ? '· recommended' : ''}</div>${ntHTML(nl, n[0], n[1], hi ? '3 घं.' : '3 h')}</div>`).join('');
+    return `<div class="shade ${hi ? 'hi' : ''}"><div class="dt">${days}<small>${hi ? 'सूचनाएँ' : 'Notifications'}</small></div>
+    <div class="qs-g"><span class="on"><i></i>Wi-Fi</span><span><i></i>Bluetooth</span><span><i></i>${hi ? 'टॉर्च' : 'Torch'}</span><span><i></i>${hi ? 'ऑटो-रोटेट' : 'Auto-rotate'}</span></div>
+    <div class="nl">${list}</div><div class="clr"><span>${hi ? 'सूचनाएँ मैनेज करें' : 'Manage'}</span><span>${hi ? 'सब हटाएँ' : 'Clear all'}</span></div></div>`;
+  },
+  lock(P) {
+    const nl = P.cfg.nl, hi = nl === 'hi';
+    const pub = PUB[nl];
+    return `<div class="lock ${hi ? 'hi' : ''}"><span class="lk">${ic.lock}</span><div class="tm">9:41</div><div class="dd">${hi ? 'मंगलवार, 15 दिसंबर' : 'Tuesday, 15 December'}</div>
+    <div class="nw"><div class="anno">Public version: no name, no count, no photo</div>${ntHTML(nl, pub[0], pub[1], hi ? '3 घं.' : '3 h')}</div>
+    <div class="bt"><i></i><i></i></div></div>`;
+  },
+};
+const NOTE = {
+  en: [['Your Photo dump is waiting', '2 photos to go. Pick up where you left off.'], ['Almost there', 'Your Photo dump needs 2 more photos.'], ['Ready when you are', 'Your Photo dump is one tap away.']],
+  hi: [['आपका फ़ोटो डंप इंतज़ार कर रहा है', 'बस 2 फ़ोटो बाकी। वहीं से आगे बढ़ें जहाँ छोड़ा था।'], ['लगभग हो गया!', 'आपके फ़ोटो डंप में 2 फ़ोटो और चाहिए।'], ['जब मन करे, लौट आइए', 'आपका फ़ोटो डंप यहीं रखा है, बस एक टैप दूर।']],
+  hn: [['Aapka Photo dump wait kar raha hai', 'Bas 2 photos baaki. Wahin se shuru karein?'], ['Almost ho gaya!', 'Photo dump mein bas 2 photos aur chahiye.'], ['Jab mann ho, wapas aaiye', 'Aapka Photo dump yahin rakha hai, bas ek tap door.']],
+};
+const PUB = { en: ['A post is waiting for you', 'Tap to continue'], hi: ['आपकी एक पोस्ट इंतज़ार कर रही है', 'जारी रखने के लिए टैप करें'], hn: ['Aapki ek post wait kar rahi hai', 'Jaari rakhne ke liye tap karein'] };
+function ntHTML(nl, title, body, when) {
+  return `<button class="nt ${nl === 'hi' ? 'hi' : ''}" data-a="ntap"><span class="nt-h"><span class="nt-i">${PMARK}</span><span>Postique</span><span>·</span><span>${when}</span><span class="ch">${ic.chev}</span></span><span class="nt-t" style="display:block">${esc(title)}</span><span class="nt-b" style="display:block">${esc(body)}</span></button>`;
+}
+
+/* ---------- Overlays ---------- */
+const OV = {
+  menu(P) {
+    return `<div class="scrim" data-a="ovclose" style="background:rgba(0,0,0,.35)"></div><div class="pop" role="menu"><button role="menuitem" data-a="open" data-id="${P.s.ov.id}">${ic.open}${t(P, 'open')}</button><button class="d" role="menuitem" data-a="del" data-id="${P.s.ov.id}">${ic.trash}${t(P, 'delD')}</button></div>`;
+  },
+  all(P) {
+    const dr = P.s.drafts, rows = dr.map((d) => {
+      if (d.status === 'broken') return `<div class="rowbtn"><span class="thumb" style="display:grid;place-items:center;background:var(--raised);border:1px dashed #4a4a50"><span style="width:22px;height:22px;border-radius:50%;background:var(--amber);color:#1a1200;font-weight:800;display:grid;place-items:center;font-size:13px">!</span></span><span class="tx"><b>${t(P, 'cant')}</b><span>${t(P, 'cantSub')}</span></span><button class="ib" data-a="del" data-id="${d.id}" aria-label="${t(P, 'del')}">${ic.trash}</button></div>`;
+      const sub = d.status === 'saved' ? `<span style="color:var(--accent);font-weight:600">${t(P, 'saved')}</span> · ${ago(d.min, P.l())}` : `${ago(d.min, P.l())} · ${photosTxt(d.have, d.total, P.l())}`;
+      return `<div class="rowbtn" data-a="open" data-id="${d.id}" role="button" tabindex="0"><span class="thumb"><img src="${IMG}t-${d.tpl}.jpg" alt=""></span><span class="tx"><b>${esc(TP[d.tpl].n[P.l() === 'hi' ? 1 : 0])}</b><span>${sub}</span></span><button class="ib" data-a="del" data-id="${d.id}" aria-label="${t(P, 'delD')}">${ic.trash}</button></div>`;
+    }).join('');
+    const full = dr.length >= 10;
+    return `<div class="scrim" data-a="ovclose"></div><div class="sheet" role="dialog" aria-label="${t(P, 'yours')}" style="height:78%;display:flex;flex-direction:column;overflow:hidden">
+    <div class="grabber"></div><div class="sheet-head"><h2>${t(P, 'yours')}<span class="cnt${full ? ' full' : ''}">${full ? '10 / 10' : dr.length}</span></h2><span style="display:flex"><button class="ib" data-a="stgo" aria-label="${t(P, 'settings')}">${ic.gear}</button><button class="ib" data-a="ovclose" aria-label="${t(P, 'close')}">${ic.close}</button></span></div>
+    <div data-keep="list" style="flex:1;overflow-y:auto;scrollbar-width:none;margin-inline:-4px;padding-inline:4px">${rows || `<p class="sp">${t(P, 'noDrafts')}</p>`}</div></div>`;
+  },
+  soft(P) {
+    const nl = P.cfg.nl || (P.l() === 'hi' ? 'hi' : 'en'), n = NOTE[nl === 'hn' ? 'en' : nl][0];
+    return `<div class="scrim" data-a="ovclose"></div><div class="sheet" role="dialog" aria-label="${t(P, 'sTitle')}"><div class="grabber"></div>
+    <div class="nt prev ${P.l() === 'hi' ? 'hi' : ''}" aria-hidden="true"><span class="nt-h"><span class="nt-i">${PMARK}</span><span>Postique</span><span>·</span><span>${P.l() === 'hi' ? 'अभी' : 'now'}</span></span><span class="nt-t" style="display:block">${esc(n[0])}</span><span class="nt-b" style="display:block">${esc(n[1])}</span></div>
+    <h3 class="sh" style="margin-top:18px">${t(P, 'sTitle')}</h3><p class="sp">${t(P, 'sBody')}</p>
+    <ul class="bul"><li><span class="bi">${ic.open}</span><span>${t(P, 'sB1')}</span></li><li><span class="bi">${ic.moon}</span><span>${t(P, 'sB2')}</span></li><li><span class="bi">${ic.phone}</span><span>${t(P, 'sB3')}</span></li></ul>
+    <button class="primary wide" data-a="softyes">${t(P, 'sYes')}</button><button class="ghost" data-a="softno" style="margin-top:6px">${t(P, 'sNo')}</button><p class="fine">${t(P, 'sFine')}</p></div>`;
+  },
+  perm(P) {
+    return `<div class="sysd" role="alertdialog" aria-label="${t(P, 'sysT')}"><div>${ic.bell.replace('<svg ', '<svg class="bell" ')}<h4>${t(P, 'sysT')}</h4><button data-a="permyes">${t(P, 'sysY')}</button><button data-a="permno">${t(P, 'sysN')}</button></div></div>`;
+  },
+  dfail(P) {
+    const full = P.s.ov.kind === 'full';
+    return `<div class="note-wrap" data-a="ovclose"><div class="note" role="alertdialog" aria-label="${t(P, 'fTitle')}" data-stop="1"><div class="note-i">!</div><h3>${t(P, 'fTitle')}</h3><p>${t(P, full ? 'fFull' : 'fPriv')}</p>
+    <button class="primary wide" data-a="ovclose">${t(P, 'keep')}</button>
+    ${full ? `<button class="link" data-a="stgo">${t(P, 'free')}</button>` : ''}
+    <button class="secondary wide" data-a="discard" style="margin-top:${full ? 2 : 10}px">${t(P, 'discard')}</button></div></div>`;
+  },
+  cap(P) {
+    const ov = P.s.ov;
+    const old = P.s.drafts.filter((d) => d.status === 'draft').sort((a, b) => b.min - a.min).slice(0, 3);
+    const rows = old.map((d) => `<button class="rowbtn" data-a="cappick" data-id="${d.id}" role="radio" aria-checked="${ov.pick === d.id}"><span class="thumb"><img src="${IMG}t-${d.tpl}.jpg" alt=""></span><span class="tx"><b>${esc(TP[d.tpl].n[P.l() === 'hi' ? 1 : 0])}</b><span>${ago(d.min, P.l())} · ${photosTxt(d.have, d.total, P.l())}</span></span><span class="radio${ov.pick === d.id ? ' on' : ''}"><i></i></span></button>`).join('');
+    return `<div class="scrim" data-a="ovclose"></div><div class="sheet" role="dialog" aria-label="${t(P, 'cTitle')}"><div class="grabber"></div>
+    <h3 class="sh">${t(P, 'cTitle')}</h3><p class="sp">${t(P, ov.kind === 'size' ? 'cSize' : 'cCount')}</p>
+    <div class="st-n" style="margin:0 0 6px 4px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:11px">${t(P, 'oldest')}</div>
+    <div class="cap-list" role="radiogroup">${rows}</div>
+    <button class="primary wide" data-a="capgo" ${ov.pick ? '' : 'disabled'}>${ov.pick ? t(P, 'cGo') : t(P, 'cPick')}</button>
+    <button class="secondary wide" data-a="ovclose" style="margin-top:10px">${t(P, 'keep')}</button><button class="ghost" data-a="discard" style="margin-top:2px">${t(P, 'cDisc')}</button></div>`;
+  },
+  delall(P) {
+    const n = P.s.drafts.length, hi = P.l() === 'hi';
+    return `<div class="note-wrap" data-a="ovclose"><div class="note" role="alertdialog" data-stop="1"><h3>${hi ? `सारे ${n} ड्राफ़्ट हटाएँ?` : `Delete all ${n} drafts?`}</h3><p>${t(P, P.cfg.web ? 'daBodyW' : 'daBody')}</p>
+    <button class="primary wide d" data-a="delallgo">${t(P, 'delAllBtn')}</button><button class="secondary wide" data-a="ovclose">${t(P, 'cancel')}</button></div></div>`;
+  },
+};
+
+/* ---------- Actions ---------- */
+function goHome(P, o = {}) {
+  P.s.screen = 'home'; P.s.edit = null; P.s.leaving = false; P.s.rest = null;
+  drawScr(P);
+  if (o.fresh) { P.s.fresh = o.fresh; P.tms.push(setTimeout(() => { P.s.fresh = null; const el = $('.dc.fresh', P.root); el && el.classList.remove('fresh'); }, 2000)); }
+}
+function leave(P) {
+  const e = P.s.edit, c = P.cfg, mode = c.leaveMode || 'ok';
+  if (!e.isNew && !e.changed) { P.s.leaving = true; drawScr(P); P.tms.push(setTimeout(() => goHome(P), reduce ? 0 : 200)); return; }
+  if (mode === 'full' || mode === 'private') return setOv(P, { k: 'dfail', kind: mode });
+  if (mode === 'cap') return setOv(P, { k: 'cap', kind: c.capKind || 'count', pick: null });
+  saveDraft(P);
+}
+function saveDraft(P, dropId) {
+  const e = P.s.edit;
+  if (dropId) P.s.drafts = P.s.drafts.filter((d) => d.id !== dropId);
+  let d = e.id ? P.s.drafts.find((x) => x.id === e.id) : null;
+  if (d) { d.have = e.have; d.min = 0; P.s.drafts = [d, ...P.s.drafts.filter((x) => x !== d)]; }
+  else { d = { id: ++UID, tpl: e.tpl, have: e.have, total: e.total, min: 0, status: 'draft', mb: Math.round(e.have * 4.6 + 3), exp: 0 }; P.s.drafts = [d, ...P.s.drafts]; }
+  P.s.leaving = true; drawScr(P);
+  P.tms.push(setTimeout(() => {
+    goHome(P, { fresh: d.id });
+    showToast(P, 'tSaved');
+    if (P.cfg.soft && !P.s.softDone) { P.s.softDone = true; P.tms.push(setTimeout(() => setOv(P, { k: 'soft' }), 1100)); }
+  }, reduce ? 0 : 320));
+}
+function startRestore(P, d, per) {
+  P.s.rest = { tpl: d.tpl, have: d.have, n: 0, id: d.id, per };
+  P.s.screen = 'restore'; P.s.ov = null; drawLay(P); drawScr(P);
+  runRestore(P);
+}
+function runRestore(P) {
+  const r = P.s.rest;
+  P.ivs.forEach(clearInterval); P.ivs = [];
+  const iv = setInterval(() => {
+    if (!P.s.rest || P.s.rest !== r) return clearInterval(iv);
+    r.n++;
+    const nEl = $('[data-r="n"]', P.root), bar = $('[data-r="bar"]', P.root), tiles = $$('.tiles i', P.root), sub = $('.et span', P.root);
+    if (nEl) nEl.textContent = `${r.n} / ${r.have}`;
+    if (bar) bar.style.transform = `scaleX(${r.n / r.have})`;
+    if (tiles[r.n - 1]) tiles[r.n - 1].classList.add('on');
+    if (sub) sub.textContent = photosTxt(r.n, r.have, P.l());
+    if (r.n >= r.have) {
+      clearInterval(iv);
+      P.tms.push(setTimeout(() => {
+        if (P.s.rest !== r) return;
+        const d = P.s.drafts.find((x) => x.id === r.id) || { id: r.id, tpl: r.tpl, have: r.have, total: r.have };
+        P.s.edit = { id: d.id, tpl: r.tpl, have: r.have, total: d.total || r.have, changed: false };
+        P.s.rest = null; P.s.screen = 'editor'; drawScr(P);
+        const ed = $('.ed', P.root); ed && ed.classList.add('fade-in');
+      }, reduce ? 0 : 500));
+    }
+  }, reduce ? 10 : r.per);
+  P.ivs.push(iv);
+}
+const ACT = {
+  glang(P, el) { setLang(el.dataset.v); },
+  open(P, el, ev) {
+    ev.stopPropagation();
+    const d = P.s.drafts.find((x) => x.id === +el.dataset.id);
+    if (!d || d.status === 'broken') return;
+    startRestore(P, d, Math.max(40, Math.min(110, 700 / d.have)));
+  },
+  menu(P, el, ev) { ev.stopPropagation(); setOv(P, { k: 'menu', id: +el.dataset.id }); },
+  all(P) { setOv(P, { k: 'all' }); },
+  ovclose(P, el, ev) { if (el.classList.contains('note-wrap') && ev.target.closest('.note')) return; setOv(P, null); },
+  del(P, el, ev) {
+    ev.stopPropagation();
+    const id = +el.dataset.id, i = P.s.drafts.findIndex((d) => d.id === id);
+    if (i < 0) return;
+    const [d] = P.s.drafts.splice(i, 1);
+    P.s.undo = { d, i };
+    if (P.s.ov && P.s.ov.k === 'menu') P.s.ov = null;
+    drawScr(P); drawLay(P); showToast(P, 'tDel', { act: 'undo' });
+    if (P.s.screen === 'settings') drawScr(P);
+  },
+  undo(P) { if (!P.s.undo) return; P.s.drafts.splice(P.s.undo.i, 0, P.s.undo.d); P.s.undo = null; P.s.toast = null; drawToast(P); drawScr(P); if (P.s.ov && P.s.ov.k === 'all') drawLay(P); },
+  brokentap(P) { showToast(P, 'cantTap', { ico: false }); },
+  back(P) { leave(P); },
+  addphoto(P) { const e = P.s.edit; if (e.have < e.total) { e.have++; e.changed = true; const s = $('.et span', P.root); if (s) s.textContent = photosTxt(e.have, e.total, P.l()); } },
+  expo(P) {},
+  discard(P) { setOv(P, null); P.s.leaving = true; drawScr(P); P.tms.push(setTimeout(() => { goHome(P); showToast(P, 'tDisc', { ico: false }); }, reduce ? 0 : 300)); },
+  stgo(P) { P.s.ov = null; drawLay(P); P.s.back = P.s.screen === 'editor' ? 'editor' : 'home'; P.s.screen = 'settings'; drawScr(P); },
+  sback(P) { P.s.screen = P.s.back || (P.s.edit ? 'editor' : 'home'); if (P.s.screen === 'editor' && !P.s.edit) P.s.screen = 'home'; drawScr(P); },
+  softyes(P) { setOv(P, { k: 'perm' }); },
+  softno(P) { setOv(P, null); },
+  permyes(P) { P.s.rem = true; P.s.sysblock = false; setOv(P, null); showToast(P, 'tOn'); },
+  permno(P) { P.s.rem = false; P.s.sysblock = true; setOv(P, null); showToast(P, 'tOff', { ico: false }); },
+  tog(P) { if (P.s.sysblock) return showToast(P, 'tSys', { ico: false }); P.s.rem = !P.s.rem; const sw = $('.sw', P.root); sw.classList.toggle('on', P.s.rem); $('[role=switch]', P.root).setAttribute('aria-checked', P.s.rem); },
+  sysopen(P) { showToast(P, 'tSys', { ico: false }); },
+  delall(P) { if (P.s.drafts.length) setOv(P, { k: 'delall' }); },
+  delallgo(P) { P.s.drafts = []; setOv(P, null); drawScr(P); showToast(P, 'tAll'); },
+  cappick(P, el) { P.s.ov.pick = +el.dataset.id; drawLay(P); },
+  capgo(P) { const id = P.s.ov.pick; if (!id) return; P.s.ov = null; drawLay(P); saveDraft(P, id); },
+  rcancel(P) { P.ivs.forEach(clearInterval); P.s.rest = null; goHome(P); },
+  ntap(P) { const t = PH['p-restore']; if (!t) return; t.root.closest('.fig').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center', inline: 'center' }); setTimeout(() => ctlPlay(t), reduce ? 0 : 600); },
+};
+function ctlPlay(P) {
+  P.ivs.forEach(clearInterval); P.tms.forEach(clearTimeout); P.ivs = []; P.tms = [];
+  P.s.rest = { tpl: 'dump', have: 23, n: 0, id: 99, per: 190 };
+  P.s.screen = 'restore'; P.s.edit = null; drawScr(P); runRestore(P);
+}
+
+/* ---------- Page: sections ---------- */
+const FIGS = [];
+const sec = (id, no, h, p, figs, extra = '') => ({ id, no, h, p, figs, extra });
+const H = (id, label, note, cfg, o = {}) => ({ id, label, note, cfg, ...o });
+
+const SECTIONS = [
+  sec('s-home', '1', 'Home: Continue editing', 'A compact row at the top of Home. Each card is a snapshot, the template name, time ago and progress. The row scrolls sideways. Tap a card to restore it, tap ⋯ for Delete. Tap ⋯, then Delete, then Undo.', [
+    H('h1', '1 draft', '<span data-meas="h1"></span>', { screen: 'home', drafts: pick(1) }, { reset: 1 }),
+    H('h3', '3 drafts', 'The next card peeks in, so it is clear the row scrolls.', { screen: 'home', drafts: pick(1, 2, 3) }, { reset: 1 }),
+    H('h10', '10 drafts, the cap', 'At 10 the count turns amber (10 / 10). See all opens a list.', { screen: 'home', drafts: B10() }, { reset: 1 }),
+    H('hsv', 'Saved ✓ and the ⋯ menu', 'D1 (recommended): after a post is saved, its draft stays 7 days as Saved ✓. The menu is open on the Saved ✓ card.', { screen: 'home', drafts: [{ ...D(1, 'dump', 6, 6, 40, 'saved') }, ...pick(2, 3)], ov: { k: 'menu', id: 1 } }, { reset: 1, badge: 'D1' }),
+    H('hall', 'See all', 'A sheet with every draft. Trash deletes with Undo. The gear opens Settings › Drafts.', { screen: 'home', drafts: B10(), ov: { k: 'all' } }, { reset: 1 }),
+  ], `<ul class="note-list"><li>Tap any card in these frames: it restores (section 8), opens the editor, and Back returns here. Add a photo with + first and Back shows the “Saved as draft” toast and moves the card to the front.</li><li>The row sits above Personal | Creator and costs about 134 px. The templates stay in view. When there are no drafts the row does not exist.</li></ul>`),
+
+  sec('s-empty', '2', 'No drafts, and a draft that cannot open', 'With no drafts Home is exactly today’s Home: no empty box, no hint. A draft made by an older app version, or for a template that no longer exists, shows its own card with a Delete button. Home never throws.', [
+    H('e0', 'No drafts', 'Nothing added. The row only exists once there is something to continue.', { screen: 'home', drafts: [] }),
+    H('e1', 'Can’t open this draft', 'The card keeps the same height as the others. Tap the card for a hint, Delete removes it (with Undo).', { screen: 'home', drafts: [D(7, 'dump', 3, 6, 4400, 'broken')] }, { reset: 1 }),
+    H('e2', 'In a longer row', 'Same card between normal drafts, here with Delete tapped once.', { screen: 'home', drafts: [D(7, 'trip', 3, 6, 40, 'broken'), ...pick(1, 2)] }, { reset: 1 }),
+  ]),
+
+  sec('s-leave', '3', 'Leaving the editor', 'Back saves in silence. The only feedback is a toast: “Saved as draft”. The editor below is today’s editor. If saving fails (phone full, private browsing), the same kind of dialog the app already uses asks before anything is lost.', [
+    H('l1', 'Saved as draft', 'The leave moment: the editor eases back and the toast appears. Tap Reset, then Back, to watch it land on Home. After the toast, the soft-ask follows (section 4).', { screen: 'editor', edit: { isNew: true, tpl: 'dump', have: 4, total: 8, changed: true }, leaving: true, toast: { k: 'tSaved', sticky: true }, drafts: pick(2, 3), soft: true, leaveMode: 'ok' }, { reset: 1, badge: 'Toast' }),
+    H('l2', 'Couldn’t save: phone is full', 'The dialog keeps the app’s own look. Keep editing is the main button. Free up space goes to Settings › Drafts.', { screen: 'editor', edit: { isNew: true, tpl: 'dump', have: 4, total: 8, changed: true }, ov: { k: 'dfail', kind: 'full' }, leaveMode: 'full' }, { reset: 1 }),
+    H('l3', 'Couldn’t save: private browsing', 'Web only. Same dialog, no Free up space link.', { screen: 'editor', edit: { isNew: true, tpl: 'dump', have: 4, total: 8, changed: true }, ov: { k: 'dfail', kind: 'private' }, leaveMode: 'private', web: true }, { reset: 1 }),
+  ]),
+
+  sec('s-ask', '4', 'Reminder soft-ask', 'Shown once, the first time someone leaves a draft unfinished, and only in the Android app. It shows exactly what the reminder will look like. Remind me leads to Android’s own permission dialog, which cannot be styled.', [
+    H('a1', 'English', 'Tap Remind me to see the system dialog. Allow turns reminders on, Don’t allow shows the blocked state in Settings.', { screen: 'home', drafts: [{ ...D(11, 'dump', 4, 6, 0), }, ...pick(2, 3)], fresh: 11, ov: { k: 'soft' }, lang: 'en', nl: 'en' }, { reset: 1, badge: 'EN' }),
+    H('a2', 'हिन्दी', 'Same sheet, same buttons. The preview shows the Hindi notification.', { screen: 'home', drafts: [{ ...D(11, 'dump', 4, 6, 0) }, ...pick(2, 3)], fresh: 11, ov: { k: 'soft' }, lang: 'hi', nl: 'hi' }, { reset: 1, badge: 'हिं' }),
+  ], `<ul class="note-list"><li>“Not now” closes the sheet and nothing else happens. See Q2 above for when it may ask again.</li><li>Reminders only exist in the Android app. The web build never shows this sheet (no notification code ships there).</li></ul>`),
+
+  sec('s-notif', '5', 'Android notification', 'How the reminder looks in the shade and on a private lock screen. The lock screen never shows the template name, the photo count or a photo. Three copy options per language. A is my pick in each. Tap a notification to jump to the restore.', [
+    H('n1', 'English, shade', 'Three options, stacked so they can be compared.', { screen: 'shade', nl: 'en', lang: 'en' }),
+    H('n2', 'English, lock screen', 'Private. Android shows only the public text.', { screen: 'lock', nl: 'en', lang: 'en' }),
+    H('n3', 'हिन्दी, shade', 'Devanagari in Anek, the same face as the app.', { screen: 'shade', nl: 'hi', lang: 'hi' }),
+    H('n4', 'हिन्दी, lock screen', '', { screen: 'lock', nl: 'hi', lang: 'hi' }),
+    H('n5', 'Hinglish, shade', 'Roman letters, Hindi words. See Q1.', { screen: 'shade', nl: 'hn', lang: 'hn' }),
+    H('n6', 'Hinglish, lock screen', '', { screen: 'lock', nl: 'hn', lang: 'hn' }),
+  ], `<div class="copy" id="copy"></div><ul class="note-list"><li>When no photo is missing, the title stays and the body becomes “Ready to save. One tap to finish.” (हिन्दी: “सेव करने के लिए तैयार। बस एक टैप।”)</li><li>The small icon is the Postique mark on the lime accent. No large icon, no photo (a thumbnail is a LATER item).</li><li>Tapping opens the draft in the editor. No Home screen first, no extra step.</li></ul>`),
+
+  sec('s-settings', '6', 'Settings › Drafts', 'The privacy line comes first, because it is the promise. Then what the drafts use, the reminder switch, and Delete all behind a confirm. Reachable from the gear in the All drafts sheet and a footer link on Home.', [
+    H('t1', 'Android app', 'Try the switch, and Delete all. Delete all asks first, then clears the bar.', { screen: 'settings', drafts: [D(1, 'dump', 4, 6, 125, 'draft', 38), D(2, 'trip', 3, 5, 300, 'draft', 22), D(3, 'booth', 2, 4, 1700, 'draft', 41), D(4, 'birthday', 2, 4, 4400, 'draft', 25)], rem: true }, { reset: 1, badge: 'Android' }),
+    H('t2', 'Notifications blocked', 'If Android’s permission was denied, the switch cannot work. The row explains and links to the system settings.', { screen: 'settings', drafts: [D(1, 'dump', 4, 6, 125, 'draft', 38), D(2, 'trip', 3, 5, 300, 'draft', 22), D(3, 'booth', 2, 4, 1700, 'draft', 41), D(4, 'birthday', 2, 4, 4400, 'draft', 25)], rem: false, sysblock: true }, { reset: 1, badge: 'Android' }),
+    H('t3', 'Web variant', 'The browser may clear drafts, so the line says so. No reminder switch, only a short note.', { screen: 'settings', drafts: [D(1, 'dump', 4, 6, 125, 'draft', 38), D(2, 'trip', 3, 5, 300, 'draft', 22), D(3, 'booth', 2, 4, 1700, 'draft', 41), D(4, 'birthday', 2, 4, 4400, 'draft', 25)], web: true }, { reset: 1, badge: 'Web' }),
+  ]),
+
+  sec('s-limits', '7', 'Limits', 'Postique keeps up to 10 drafts and about 400 MB. A finished Saved ✓ draft can go quietly, with a toast. An unfinished one is never removed without asking.', [
+    H('m1', 'Oldest saved draft removed', 'Shown on Home after saving into a full row. The removed draft was a Saved ✓ one (see Q3).', { screen: 'home', drafts: [{ ...D(21, 'dump', 5, 6, 0), }, ...B10().slice(0, 9)], fresh: 21, toast: { k: 'tEvict', sticky: true, ico: false } }, { reset: 1 }),
+    H('m2', 'Delete an unfinished draft? 10 drafts', 'All 10 are unfinished, so the person chooses. Nothing is pre-selected. The button wakes up once one is picked.', { screen: 'editor', edit: { isNew: true, tpl: 'dump', have: 4, total: 8, changed: true }, ov: { k: 'cap', kind: 'count', pick: null }, drafts: B10(), leaveMode: 'cap', capKind: 'count' }, { reset: 1 }),
+    H('m3', 'Same prompt, 400 MB full', 'Same sheet, only the sentence changes.', { screen: 'editor', edit: { isNew: true, tpl: 'dump', have: 4, total: 8, changed: true }, ov: { k: 'cap', kind: 'size', pick: null }, drafts: B10().slice(0, 7), leaveMode: 'cap', capKind: 'size' }, { reset: 1 }),
+  ]),
+
+  sec('s-restore', '8', 'Reopening a big draft', 'A 23-photo draft reloads its photos from the phone, so it takes a moment. The screen shows the editor’s shape, a tile for each photo as it arrives, and an honest count. Back cancels and keeps the draft.', [
+    H('r1', '23 photos', 'Starts part-way. Play replays it from 0 and lands in the editor.', { screen: 'restore', rest: { tpl: 'dump', have: 23, n: 14, id: 99, per: 190 }, drafts: [D(99, 'dump', 23, 23, 300)] }, { play: 1, badge: '23 photos' }),
+  ], `<ul class="note-list"><li>Smaller drafts use the same screen and finish in under a second, so it flashes by instead of sticking.</li><li>If reduce-motion is on, the count still advances, but nothing glides or fades.</li></ul>`),
+];
+
+/* ---------- Section 9: decisions shown visually ---------- */
+function d2Timelines() {
+  const X = (h) => ((h - 12) / 36 * 100).toFixed(2);
+  const ticks = [12, 18, 24, 30, 36, 42, 48].map((h) => `<span style="left:${X(h)}%">${String(h % 24).padStart(2, '0')}:00</span>`).join('');
+  const q = `<div class="q" style="left:${X(22)}%;width:${(11 / 36 * 100).toFixed(2)}%"></div><div class="q" style="left:${X(46)}%;width:${(2 / 36 * 100).toFixed(2)}%"></div>`;
+  const lane = (name, marks, arrows = '') => `<div class="lane"><div class="ln">${name}</div><div class="ax" aria-hidden="true">${q}${arrows}${marks}</div></div>`;
+  const mk = (h, c) => `<span class="mk ${c}" style="left:${X(h)}%"></span>`;
+  const ar = (a, b) => `<span class="ar" style="left:${X(a)}%;width:${(b - a) / 36 * 100}%"></span>`;
+  return `<div class="tls">
+  <div class="tl"><h4>You leave at 16:10</h4>
+    ${lane('<span class="badge">A</span> One reminder, about 3 h later, at 19:10', mk(16.17, '') + mk(19.17, 'n'), ar(16.17, 19.17))}
+    ${lane('<span class="badge alt">B</span> Two per draft: a second one next day at ~19:00', mk(16.17, '') + mk(19.17, 'n') + mk(43, 'n'), ar(16.17, 19.17))}
+    <div class="ticks" aria-hidden="true">${ticks}</div></div>
+  <div class="tl"><h4>You leave at 21:40, late in the evening</h4>
+    ${lane('<span class="badge">A</span> 00:40 is a quiet hour, so it moves to ~19:00 next day', mk(21.67, '') + mk(24.67, 'g') + mk(43, 'n'), ar(21.67, 43))}
+    <div class="ticks" aria-hidden="true">${ticks}</div>
+    <div class="legend"><span><i style="background:var(--text)"></i>You leave</span><span><i style="background:var(--accent)"></i>Reminder</span><span><i style="border:2px dashed var(--muted)"></i>Skipped</span><span>Hatched = quiet hours 22:00 to 09:00</span></div></div></div>
+  <div class="rules"><span>Max 1 a day</span><span>Max 3 a week</span><span>Stops after 3 ignored</span><span>Cancelled when you save, delete or reopen the draft</span></div>`;
+}
+const SEC9 = {
+  id: 's-d', no: '9', h: 'D1 to D3, side by side', p: 'Where the owner’s choices change what you see. The recommendation is always on the left.',
+};
+
+/* ---------- Build the page ---------- */
+function figHTML(f) {
+  const ctl = (f.reset || f.play) ? `<div class="ctl">${f.play ? `<button class="pill" data-play="${f.id}">▶ Play</button>` : ''}${f.reset ? `<button class="pill" data-reset="${f.id}">↺ Reset</button>` : ''}</div>` : '';
+  return `<figure class="fig"><div class="phone${f.crop ? ' crop' : ''}" id="${f.pid || 'ph-' + f.id}">${SB}<div class="scr"></div><div class="lay"></div><div class="tw"></div><i class="gest"></i></div>
+  <figcaption><h3>${esc(f.label)}${f.badge ? `<span class="badge${/^D/.test(f.badge) ? ' new' : ''}">${esc(f.badge)}</span>` : ''}${f.alt ? '<span class="badge alt">Alternative</span>' : ''}${f.rec ? '<span class="badge">Recommended</span>' : ''}</h3><p>${f.note}</p>${ctl}</figcaption></figure>`;
+}
+function secHTML(s) {
+  return `<section class="sec" id="${s.id}"><div class="sec-head"><div class="t"><div class="sec-no">${s.no ? 'Screen ' + s.no : ''}</div><h2 class="sec-h">${s.h}</h2><p class="sec-p">${s.p}</p></div>
+  <div class="arrows" aria-hidden="false"><button data-dir="-1" aria-label="Previous frame">${ic.left}</button><button data-dir="1" aria-label="Next frame">${ic.right}</button></div></div>
+  <div class="rail" tabindex="0" role="group" aria-label="${esc(s.h)} frames, scroll sideways">${s.figs.map(figHTML).join('')}</div>${s.extra || ''}</section>`;
+}
+function build() {
+  // Section 9 frames
+  const crop = { screen: 'home' };
+  const sec9 = {
+    ...SEC9,
+    figs: [
+      H('d1a', 'Right after saving: kept as Saved ✓', 'The finished post stays for 7 days, quiet and without reminders. Handy for making a variation.', { ...crop, drafts: [D(1, 'dump', 6, 6, 3, 'saved'), ...pick(2, 3)], fresh: 1 }, { crop: 1, rec: 1, badge: 'D1' }),
+      H('d1b', 'Right after saving: deleted at once', 'The row stays shorter. No second chance to reopen the finished post.', { ...crop, drafts: pick(2, 3) }, { crop: 1, alt: 1, badge: 'D1' }),
+      H('d3a', 'Unfinished drafts never expire', 'Cards stay as they are. The size cap does the cleanup.', { ...crop, drafts: [D(31, 'scrapbook', 5, 8, 41000), D(32, 'duo', 1, 2, 43000)] }, { crop: 1, rec: 1, badge: 'D3' }),
+      H('d3b', 'Expire after 30 days', 'The chip replaces the time line, so the card does not grow. It shows for the last 3 days only.', { ...crop, drafts: [{ ...D(31, 'scrapbook', 5, 8, 41000), exp: 3 }, { ...D(32, 'duo', 1, 2, 42500), exp: 3 }] }, { crop: 1, alt: 1, badge: 'D3' }),
+    ],
+    extra: `<h3 style="margin:36px 0 0;font-size:18px">D2: when a reminder comes</h3><p class="sec-p" style="margin-top:4px">Each bar is 36 hours from noon. The recommendation is lane A.</p>${d2Timelines()}`,
+  };
+  const all = [...SECTIONS, sec9];
+  $('#sections').innerHTML = all.map((s) => secHTML(s)).join('');
+  all.forEach((s) => s.figs.forEach((f) => {
+    const el = $('#' + (f.pid || 'ph-' + f.id)) || $(`#ph-${f.id}`);
+    const P = mkPhone(f.id, f.cfg);
+    P.root = el;
+    PH[f.id] = P; ALL.push(P); if (f.id === 'r1') PH['p-restore'] = P;
+    P.init();
+    el.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-a]');
+      if (!a || !el.contains(a)) { if (P.s.ov && P.s.ov.k === 'menu') setOv(P, null); return; }
+      const fn = ACT[a.dataset.a];
+      if (fn) fn(P, a, e);
+    });
+    el.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]')) { e.preventDefault(); e.target.click(); }
+      if (e.key === 'Escape' && P.s.ov) setOv(P, null);
+    });
+  }));
+  // copy cards
+  const cp = $('#copy');
+  if (cp) {
+    const nm = { en: 'English', hi: 'हिन्दी', hn: 'Hinglish' };
+    cp.innerHTML = ['en', 'hi', 'hn'].map((k) => `<section class="${k === 'hi' ? 'hindi' : ''}"><h3>${nm[k]}</h3><ol>${NOTE[k].map((n, i) => `<li class="${i === 0 ? 'rec' : ''}">${i === 0 ? '<i>Recommended</i>' : ''}<b>${esc(n[0])}</b><span>${esc(n[1])}</span></li>`).join('')}</ol></section>`).join('');
+  }
+  wireRails();
+}
+function wireRails() {
+  $$('.sec').forEach((sec) => {
+    const rail = $('.rail', sec), btns = $$('.arrows button', sec);
+    const step = () => { const f = $('.fig', rail); return f ? f.getBoundingClientRect().width + 28 : 320; };
+    const upd = () => { const more = rail.scrollWidth > rail.clientWidth + 4; $('.arrows', sec).style.visibility = more ? 'visible' : 'hidden'; btns[0].disabled = rail.scrollLeft < 4; btns[1].disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 4; };
+    const go = (d) => rail.scrollBy({ left: d * step(), behavior: reduce ? 'auto' : 'smooth' });
+    btns.forEach((b) => b.addEventListener('click', () => go(+b.dataset.dir)));
+    rail.addEventListener('keydown', (e) => { if (e.target !== rail) return; if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } });
+    rail.addEventListener('scroll', upd, { passive: true });
+    addEventListener('resize', upd);
+    new ResizeObserver(upd).observe(rail);
+    upd();
+  });
+}
+document.addEventListener('click', (e) => {
+  const r = e.target.closest('[data-reset]'), p = e.target.closest('[data-play]');
+  if (r) PH[r.dataset.reset].init();
+  if (p) ctlPlay(PH[p.dataset.play]);
+});
+
+/* ---------- Global controls ---------- */
+function setLang(l) {
+  G.lang = l;
+  $$('#seg-lang button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === l));
+  document.documentElement.lang = l === 'hi' ? 'hi' : 'en';
+  ALL.forEach((P) => { if (!P.cfg.lang) { drawScr(P); drawLay(P); drawToast(P); } });
+}
+function setPw(w) {
+  G.pw = w;
+  const r = document.documentElement.style;
+  r.setProperty('--pw', w + 'px'); r.setProperty('--ph', (w === 360 ? 780 : 844) + 'px');
+  $$('#seg-pw button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.pw === w));
+  requestAnimationFrame(() => ALL.forEach((P) => { measure(P); if (P.s.ov && P.s.ov.k === 'menu') placeMenu(P); }));
+}
+$('#seg-lang').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setLang(b.dataset.lang); });
+$('#seg-pw').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setPw(+b.dataset.pw); });
+
+build();
+document.fonts && document.fonts.ready.then(() => ALL.forEach(measure));
+})();
+</script>
