@@ -217,8 +217,11 @@ export async function startOta() {
   try {
     const i = await infoReady;
     log(`start: running ${MY_SHA}, native API ${i.nativeApi}`);
-    await reconcile();
+    // A plugin call that never answers must not keep the update check from running.
+    await Promise.race([reconcile(), new Promise((r) => window.setTimeout(r, 8000))]);
+    log('startup bookkeeping done');
     await Promise.race([homeReady, new Promise((r) => window.setTimeout(r, HOME_WAIT_MS))]);
+    log('checking for an update');
     await check(i);
   } catch (e) {
     log(`error: ${msgOf(e)}`);
