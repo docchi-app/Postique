@@ -1,6 +1,6 @@
 # NOW (live handover; rewrite on every state change)
 Lead: session_01DKV8rg8Y8HYnRCZycSHkqx (lead #2, since 2026-12-14 ~15:00Z; lead #1 was session_01DKV8riwaQ8F1ftsY3r66w8)
-App main: 10155b4 (feed-scroll + native-save merged)
+App main: 75d66c8 (stable debug signing key in CI)
 
 ## Active
 - capacitor-app (T2) P0: MERGED to main e83d093 (web unchanged; bundle 477.65 kB). APK sent to owner 2026-12-14 from run https://github.com/docchi-app/Postique/actions/runs/49314976195 (artifact postique-debug-apk, 14-day retention; main also builds one per push).
@@ -12,6 +12,8 @@ App main: 10155b4 (feed-scroll + native-save merged)
 - Owner phone test 17:18Z (build 51b9123, maxDpr2+fps60 ON): editor jank 0%, open first 2 s janky 3.3%, no stalls; video WebCodecs 38 fps encode, none late; template open "better now". Asks: back must not stop at the how-to guide (FIXED inline 51307e3); Home feed scroll not smooth → features/feed-scroll.md.
 - P1 Smooth: P1a, P1b and android-back all MERGED. Next: owner phone test of the combined APK (flags A/B, jank report) → decide maxDpr2/fps60 defaults → P1c feel (B-019).
   Owner asked (15:2xZ): cheap phone? cap preview DPR 2 / 60 fps if meter shows it helps? (both default via flags, decided from owner's A/B report). → go/no-go → P1 (WebCodecs) spec + Plan DA.
+
+- 2026-12-15: owner reported back/save "not working": the APK never installed (debug key changed per run). Fixed with a cached CI debug key; owner told to uninstall once and install run 49452522695 (label 0.1.0+75d66c8).
 
 ## Live children
 - feed-scroll MERGED 10155b4 (builder + DA archived). No live children; check-in chain stopped.

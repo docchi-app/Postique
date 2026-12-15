@@ -92,3 +92,6 @@ Files owned: android/**, capacitor.config.ts, .github/workflows/android.yml, src
    face finder ok; JS heap 10 MB peak.
    Read: editor and image are fine. Real-time MediaRecorder recording stutters even on a flagship, so the saved video can come out choppy.
    This argues for P1 (WebCodecs, frame-by-frame encode, not tied to real time). Still needed: a low-end phone (~₹8–10k, Android 11–12) for the floor.
+
+## Debug signing (2026-12-15)
+Each CI run used to sign with a fresh debug key, so Android refused to install a new APK over the old one. The owner kept running the old build and reported back and save as "not working". Fix (a7dce66, 75d66c8): android.yml apk job creates ~/.android/debug.keystore if missing, keeps it in the Actions cache (key postique-debug-keystore-v1, never in git) and builds with ANDROID_USER_HOME. The owner has to uninstall once (from 75d66c8 on); later APKs update in place. For Play we will need a real upload key held as a repo secret (owner).
