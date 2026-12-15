@@ -15,6 +15,8 @@ App main: 75d66c8 (stable debug signing key in CI)
 
 - 2026-12-15: owner reported back/save "not working": the APK never installed (debug key changed per run). Fixed with a cached CI debug key; owner told to uninstall once and install run 49452522695 (label 0.1.0+75d66c8).
 
+- 2026-12-15: owner installed 75d66c8: save + share work. Fixed inline: gallery order (4424d44, slide 1 newest DATE_TAKEN); swipe video without mock post frame (4cf02ef, D-026). Owner asked for OTA web updates → Plan DA session_01DKV8ribomUFtLXBCwELF5y.
+
 ## Live children
 - feed-scroll MERGED 10155b4 (builder + DA archived). No live children; check-in chain stopped.
 - native-save MERGED af60607 (builder + DAs archived); owner phone checks pending.
