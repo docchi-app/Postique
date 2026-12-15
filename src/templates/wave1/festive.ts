@@ -15,7 +15,7 @@
 import { easeBack, grain, photoIn, prog, rrect } from '../../engine/draw';
 import type { Layout } from '../../engine/layout';
 import { hprog, isDevanagari } from '../../engine/text';
-import type { Img, Template } from '../../engine/types';
+import type { Field, Img, Template } from '../../engine/types';
 import { cellsFrom } from '../seam';
 import { DISPLAY, SERIF, f } from '../fonts';
 import { M, SH, SW, TAU, counter, fitLines, ground, header, onColour, onScreen, paintLines, rise, seeded, softShadow } from '../wave0/kit';
@@ -90,7 +90,7 @@ const OCCASIONS: Occasion[] = [
     en: {
       greet: 'happy sankranti',
       line: 'may your kite never get cut',
-      kicker: '14 January',
+      kicker: 'Makar Sankranti',
       mid: 'til-gud, terrace, all day',
       end: 'send this to the family group',
       endSub: "they'll forward it anyway",
@@ -98,7 +98,7 @@ const OCCASIONS: Occasion[] = [
     hinglish: {
       greet: 'happy sankranti',
       line: 'patang kati, mood nahi',
-      kicker: '14 January',
+      kicker: 'Makar Sankranti',
       mid: 'til-gud khao, meetha bolo',
       end: 'family group mein bhejo',
       endSub: 'waise bhi forward ho jayega',
@@ -111,7 +111,7 @@ const OCCASIONS: Occasion[] = [
     label: 'Republic Day · 26 Jan',
     en: {
       greet: 'happy republic day',
-      line: 'jai hind, and a happy long weekend',
+      line: 'jai hind, from our family to yours',
       kicker: '26 January',
       mid: 'parade on tv, chai in hand',
       end: 'send this to the family group',
@@ -119,7 +119,7 @@ const OCCASIONS: Occasion[] = [
     },
     hinglish: {
       greet: 'happy republic day',
-      line: 'jai hind, long weekend mubarak',
+      line: 'jai hind, apno ke saath',
       kicker: '26 January',
       mid: 'parade TV pe, chai haath mein',
       end: 'family group mein bhejo',
@@ -150,20 +150,30 @@ const OCCASIONS: Occasion[] = [
   },
 ];
 
+/** Month and day (as 113 for 13 Jan) in India, where the festivals are, whatever the phone's own time zone. */
+function istMonthDay(now: Date) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', month: 'numeric', day: 'numeric' }).formatToParts(now);
+    const n = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+    return n('month') * 100 + n('day');
+  } catch {
+    return (now.getMonth() + 1) * 100 + now.getDate();
+  }
+}
+
 /**
- * The occasion a new card starts on: the next upcoming one by date. Lohri from 1 Dec until 13 Jan, Sankranti on 14 Jan,
- * Republic Day until 26 Jan, then General (Holi, Eid, Diwali… by copy) for the rest of the year.
+ * The occasion a new card starts on: the next upcoming one by date (in IST). Lohri from 1 Dec until 13 Jan, Sankranti 14 and 15 Jan
+ * (Makar Sankranti is Fri 15 Jan in 2027), Republic Day from 16 until 26 Jan, then General (Holi, Eid, Diwali… by copy) for the rest of the year.
  */
 export function defaultOccasion(now = new Date()): number {
-  const md = (now.getMonth() + 1) * 100 + now.getDate();
+  const md = istMonthDay(now);
   if (md >= 1201 || md <= 113) return 0;
-  if (md <= 114) return 1;
+  if (md <= 115) return 1;
   if (md <= 126) return 2;
   return 3;
 }
-const DEF = defaultOccasion();
 
-const occasionOf = (layout?: string) => OCCASIONS.find((o) => layout?.startsWith(o.look.id + '-')) ?? OCCASIONS[DEF];
+const occasionOf = (layout?: string) => OCCASIONS.find((o) => layout?.startsWith(o.look.id + '-')) ?? OCCASIONS[current().def];
 
 /** A jharokha (Mughal arch) window: straight sides, an ogee top meeting in a point. x/y top-left. */
 function jharokha(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
@@ -304,9 +314,10 @@ function motif(ctx: CanvasRenderingContext2D, x: number, t: number, L: Look, see
       else ctx.lineTo(px, at(u));
     }
     ctx.stroke();
-    const n = 11;
-    for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) / n;
+    const pennants = 11;
+    // On a multi-slide card the "01 / 03" counter sits at the top right: the last pennants are left out so none is cut by it.
+    for (let i = 0; i < (n > 1 ? 9 : pennants); i++) {
+      const u = (i + 0.5) / pennants;
       const px = x - 8 + u * (SW + 16);
       const py = at(u);
       const k = prog(t, 0.1 + i * 0.05, 0.4, easeBack);
@@ -322,6 +333,10 @@ function motif(ctx: CanvasRenderingContext2D, x: number, t: number, L: Look, see
       ctx.lineTo(0, 26);
       ctx.closePath();
       ctx.fill();
+      // A thin navy edge, so the white pennants stand out on the cream.
+      ctx.strokeStyle = 'rgba(10,31,92,0.3)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
       ctx.restore();
     }
   } else {
@@ -407,7 +422,6 @@ function card(ctx: CanvasRenderingContext2D, x: number, t: number, img: Img | un
  * The looks: every occasion in 1 slide and in 3 slides (8 chips). The date's upcoming occasion comes first in each group,
  * so a new card opens on it in 1 slide. Cells are only for the look chips' thumbnails.
  */
-const order = OCCASIONS.map((_, i) => (i + DEF) % OCCASIONS.length);
 const PHOTO_CELLS_1: number[][] = [[88, 56, 184, 240]];
 const PHOTO_CELLS_3: number[][] = [
   [88, 56, 184, 240],
@@ -426,8 +440,9 @@ const cellsOfLook = (id: Look['id'], slides: 1 | 3) => [
   ...cellsFrom(slides === 1 ? SW : SW * 3, MOTIF_CELLS[id]).map((c) => ({ ...c, text: true })),
 ];
 const layoutId = (o: Occasion, slides: 1 | 3) => `${o.look.id}-${slides}`;
-const LAYOUTS: Layout[] = ([1, 3] as const).flatMap((slides) =>
-  order.map((k): Layout => {
+const layoutsFor = (def: number): Layout[] =>
+  ([1, 3] as const).flatMap((slides) =>
+  OCCASIONS.map((_, i) => (i + def) % OCCASIONS.length).map((k): Layout => {
     const o = OCCASIONS[k];
     // The 1-slide look is just the occasion; the 3-slide one says so (non-breaking inside "· 3 slides", so a chip breaks after the name).
     const three = slides === 3;
@@ -445,8 +460,35 @@ const LAYOUTS: Layout[] = ([1, 3] as const).flatMap((slides) =>
   }),
 );
 
-/** English copy of the default occasion: what the fields start with. */
-const START = OCCASIONS[DEF];
+const fieldsFor = (o: Occasion): Field[] => [
+  { key: 'greet', label: 'Greeting', labelHi: 'बधाई', value: o.en.greet, group: ['The card', 'कार्ड'] },
+  { key: 'line', label: 'Line', labelHi: 'लाइन', value: o.en.line },
+  { key: 'kicker', label: 'Date', labelHi: 'तारीख़', value: o.en.kicker },
+  { key: 'handle', label: 'Your @handle (optional)', labelHi: 'आपका @हैंडल (चाहें तो)', value: '', placeholder: '@yourname' },
+  { key: 'mid', label: 'Slide 2 line', labelHi: 'स्लाइड 2 की लाइन', value: o.en.mid, group: ['Slides 2 and 3 (3-slide looks)', 'स्लाइड 2 और 3 (3 स्लाइड)'] },
+  { key: 'end', label: 'Last slide', labelHi: 'आख़िरी स्लाइड', value: o.en.end },
+  { key: 'endSub', label: 'Last slide, small', labelHi: 'आख़िरी स्लाइड, छोटा', value: o.en.endSub },
+];
+
+/**
+ * What depends on today's date: the chips in order (the upcoming occasion first, so a new card opens on it), the fields' starting
+ * words, the swatches (that occasion's own first) and the Hinglish set. Built when a card is opened or Home draws it, and again only
+ * when the date in India moves the default (checked at most every 30 s), so the template never goes stale in a tab left open.
+ */
+let built: { def: number; layouts: Layout[]; fields: Field[]; accents: string[]; copy: { hinglish: Record<string, string> } } | undefined;
+let checkedAt = 0;
+function current() {
+  const now = Date.now();
+  if (!built || now - checkedAt > 30_000) {
+    checkedAt = now;
+    const def = defaultOccasion(new Date(now));
+    if (built?.def !== def) {
+      const o = OCCASIONS[def];
+      built = { def, layouts: layoutsFor(def), fields: fieldsFor(o), accents: [o.accent, ...SWATCHES.filter((c) => c !== o.accent)], copy: { hinglish: o.hinglish } };
+    }
+  }
+  return built!;
+}
 
 export const festiveTpl: Template = {
   id: 'w1-festive',
@@ -458,22 +500,22 @@ export const festiveTpl: Template = {
   light: (_a, g) => occasionOf(g?.layout).look.light,
   slots: 3,
   duration: 4,
-  // The default occasion's own swatch first (a new card starts on it), then the rest.
-  accents: [START.accent, ...SWATCHES.filter((c) => c !== START.accent)],
   samples: ['diya-diwali', 'mithai', 'flowers-window'],
-  layouts: LAYOUTS,
   noAuto: true,
   gridOptions: { spacing: false, corners: false, bg: false },
-  fields: [
-    { key: 'greet', label: 'Greeting', labelHi: 'बधाई', value: START.en.greet, group: ['The card', 'कार्ड'] },
-    { key: 'line', label: 'Line', labelHi: 'लाइन', value: START.en.line },
-    { key: 'kicker', label: 'Date', labelHi: 'तारीख़', value: START.en.kicker },
-    { key: 'handle', label: 'Your @handle (optional)', labelHi: 'आपका @हैंडल (चाहें तो)', value: '', placeholder: '@yourname' },
-    { key: 'mid', label: 'Slide 2 line', labelHi: 'स्लाइड 2 की लाइन', value: START.en.mid, group: ['Slides 2 and 3 (3-slide looks)', 'स्लाइड 2 और 3 (3 स्लाइड)'] },
-    { key: 'end', label: 'Last slide', labelHi: 'आख़िरी स्लाइड', value: START.en.end },
-    { key: 'endSub', label: 'Last slide, small', labelHi: 'आख़िरी स्लाइड, छोटा', value: START.en.endSub },
-  ],
-  copy: { hinglish: START.hinglish },
+  // Date-dependent (see current()): the swatches (the default occasion's own first), the chips, the fields' words and the Hinglish set.
+  get accents() {
+    return current().accents;
+  },
+  get layouts() {
+    return current().layouts;
+  },
+  get fields() {
+    return current().fields;
+  },
+  get copy() {
+    return current().copy;
+  },
   draw({ ctx, t, photos, text, accent, grid }) {
     const L = occasionOf(grid?.layout.id).look;
     const N = grid?.layout.pages ?? 1;
@@ -544,7 +586,7 @@ export const festiveTpl: Template = {
 
 /** Hindi example copy (Lohri), kept for the QA sheets; the UI's Hindi mode is separate. */
 export const festiveCopy = {
-  hinglish: START.hinglish,
+  hinglish: OCCASIONS[0].hinglish,
   hindi: {
     greet: 'लोहड़ी की लख-लख बधाइयाँ',
     line: 'आग, गजक और अपने लोग',
