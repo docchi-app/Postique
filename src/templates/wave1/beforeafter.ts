@@ -165,6 +165,9 @@ const THREE: Layout = {
   nameHi: '3 जोड़ी',
   pages: 3,
   cells: cellsFrom(SW * 3, [...pairCells(0), ...pairCells(SW), ...pairCells(SW * 2)]),
+  // The 3-pair look's own line under the cover (the 1-pair look's is about one job); the editor swaps it in with the look.
+  text: { kicker: 'one week · three glow-ups' },
+  hinglish: { kicker: 'ek hafta · teen glow-ups' },
 };
 
 export const beforeAfterTpl: Template = {

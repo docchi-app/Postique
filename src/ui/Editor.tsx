@@ -106,7 +106,7 @@ type CopySet = 'en' | 'hinglish' | 'custom';
  */
 function copyText(tpl: Template, set: 'en' | 'hinglish', look?: Layout): Record<string, string> {
   const en = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...look?.text };
-  return set === 'en' ? en : { ...en, ...(look?.hinglish ?? tpl.copy?.hinglish) };
+  return set === 'en' ? en : { ...en, ...tpl.copy?.hinglish, ...look?.hinglish };
 }
 
 function copySetOf(tpl: Template, text: Record<string, string>, look?: Layout): CopySet {
