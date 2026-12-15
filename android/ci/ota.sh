@@ -53,7 +53,9 @@ wait_log() {
 }
 launch() { adb shell am start -W -n "$PKG/.MainActivity" > /dev/null || { echo "FAIL: launch"; exit 1; }; }
 # What the app said so far, kept for reading when a check fails (logcat is cleared at every start).
-snap() { { echo "--- $1"; con | grep 'ota:' | sed 's/.*Msg: //'; } >> "$OUT/ota-events.txt"; con > "$OUT/console-$(date +%s).txt"; }
+# A crash of the app is a failure (logcat is cleared at every start, so look before it is).
+crashcheck() { if adb logcat -d -b crash | tr -d '\r' | grep -q 'app.postique'; then fail "the app crashed ($1)"; adb logcat -d -b crash | grep -A12 'app.postique' | head -30; fi; }
+snap() { crashcheck "$1"; { echo "--- $1"; con | grep 'ota:' | sed 's/.*Msg: //'; } >> "$OUT/ota-events.txt"; con > "$OUT/console-$(date +%s).txt"; }
 # Starts the app from scratch and waits for its script to run ("ota: start"); if that does not show in 30 s (the system sometimes stops the app or the
 # page never loads on this emulator), starts it once more and says so.
 cold_start() {
@@ -141,6 +143,20 @@ publish b fffffff '.disabled=true | .commitTime=9000'
 cold_start
 wait_log "ota: updates are switched off in the manifest" 120 && ok "AC6 disabled flag stops updating" || fail "AC6 disabled not honoured"
 [ "$(requests fffffff.zip)" = 0 ] && ok "AC6 nothing was downloaded while disabled" || fail "AC6 downloaded while disabled"
+
+# ===== AC6: a kill switch also stops a bundle downloaded BEFORE it was set =====
+publish b 7654321 '.commitTime=9000'
+cold_start
+wait_log "ota: downloaded 7654321" 120 && ok "AC6 7654321 downloaded (pending)" || fail "AC6 7654321 not downloaded"
+settled
+publish b 7654321 '.commitTime=9000 | .disabled=true'
+cold_start
+wait_log "ota: updates are switched off in the manifest" 120 && ok "AC6 disabled seen after the download" || fail "AC6 disabled not seen"
+settled
+cold_start
+wait_log "ota: start" 30
+running bbbbbbb 120 "AC6 the bundle downloaded before the switch did not start: "
+con | grep -q "cold start: switching to 7654321" && fail "AC6 a bundle downloaded before the kill switch was applied" || ok "AC6 no switch to the pending bundle while disabled"
 
 # ===== AC2: a bundle that never starts rolls back within one launch =====
 publish c ccccccc

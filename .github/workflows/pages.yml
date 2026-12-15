@@ -57,7 +57,7 @@ jobs:
       # continue-on-error: whatever goes wrong here, the website deploy below still happens.
       - name: Web update for the Android app
         id: pack
-        if: steps.app.outputs.changed == 'true'
+        if: github.ref == 'refs/heads/main' && steps.app.outputs.changed == 'true'
         continue-on-error: true
         env:
           OTA_FLAG: ${{ inputs.ota_flag }}

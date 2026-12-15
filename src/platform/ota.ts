@@ -51,6 +51,8 @@ const RESET_KEY = 'postique.ota.reset';
 const FAILS_KEY = 'postique.ota.fails';
 const MAX_FAILS = 3;
 const RESET_BY_HAND_KEY = 'postique.ota.resetbyhand';
+/** 'disabled' or 'reset' once the manifest has said so: a bundle downloaded earlier must not start at a cold start while a switch is on. Cleared when the manifest no longer says it. */
+const SWITCH_KEY = 'postique.ota.switch';
 
 /** The short commit this bundle was built from (`__APP_BUILD__` is `<package version>+<sha>`). */
 const MY_SHA = __APP_BUILD__.split('+')[1] ?? '';
@@ -157,35 +159,52 @@ function validManifest(m: unknown): m is Manifest {
   );
 }
 
-async function check(i: NativeInfo) {
+type Fetched = { m: Manifest } | { why: string };
+
+/** Reads and checks the manifest. `why` says what went wrong (for the log). */
+async function fetchManifest(i: NativeInfo, ms: number): Promise<Fetched> {
   // The address is pinned: the website's ota folder, or (debug build for the emulator test only) the test server it was built with.
-  if (i.otaBase !== PAGES_BASE && !i.otaTest) return log(`refusing update address ${i.otaBase}`);
-  const manifestUrl = `${i.otaBase}${CHANNEL}/v${i.nativeApi}/manifest.json`;
+  if (i.otaBase !== PAGES_BASE && !i.otaTest) return { why: `refusing update address ${i.otaBase}` };
   const ctl = new AbortController();
-  const timer = window.setTimeout(() => ctl.abort(), 10000);
-  let m: unknown;
+  const timer = window.setTimeout(() => ctl.abort(), ms);
   try {
-    const res = await fetch(`${manifestUrl}?t=${Date.now()}`, { cache: 'no-store', signal: ctl.signal });
-    if (res.status === 404) return log('no update channel published yet');
-    if (!res.ok) return log(`manifest: http ${res.status}`);
-    m = await res.json();
+    const res = await fetch(`${i.otaBase}${CHANNEL}/v${i.nativeApi}/manifest.json?t=${Date.now()}`, { cache: 'no-store', signal: ctl.signal });
+    if (res.status === 404) return { why: 'no update channel published yet' };
+    if (!res.ok) return { why: `manifest: http ${res.status}` };
+    const m: unknown = await res.json();
+    return validManifest(m) ? { m } : { why: 'manifest is not valid; ignored' };
   } catch (e) {
-    return log(`manifest not reachable (${msgOf(e)}); staying on ${MY_SHA}`);
+    return { why: `manifest not reachable (${msgOf(e)}); staying on ${MY_SHA}` };
   } finally {
     clearTimeout(timer);
   }
-  if (!validManifest(m)) return log('manifest is not valid; ignored');
+}
 
-  save(SEEN_KEY, m.sha);
-  const cur = (await CapacitorUpdater.current()).bundle;
-  if (m.reset) {
-    // Done at the next cold start, never under the user's hands.
-    if (cur.version !== 'builtin' && !load<boolean>(RESET_KEY, false)) {
-      log('manifest says reset: back to the built-in bundle at the next cold start');
-      save(RESET_KEY, true);
-    }
-    return;
+/**
+ * What the manifest's kill switches mean for this phone: remembered (the cold start reads it before it can ask), and everything downloaded
+ * before the switch was set is thrown away. A reset is carried out at the next cold start, never under the user's hands.
+ */
+async function noteSwitch(m: Manifest) {
+  if (m.reset || m.disabled) {
+    save(SWITCH_KEY, m.reset ? 'reset' : 'disabled');
+    save(PENDING_KEY, null);
+    const { bundles } = await CapacitorUpdater.list();
+    for (const b of bundles) if (b.status === 'pending') await CapacitorUpdater.delete({ id: b.id }).catch(() => {});
+  } else save(SWITCH_KEY, null);
+  if (m.reset && (await CapacitorUpdater.current()).bundle.version !== 'builtin' && !load<boolean>(RESET_KEY, false)) {
+    log('manifest says reset: back to the built-in bundle at the next cold start');
+    save(RESET_KEY, true);
   }
+}
+
+async function check(i: NativeInfo) {
+  const manifestUrl = `${i.otaBase}${CHANNEL}/v${i.nativeApi}/manifest.json`;
+  const r = await fetchManifest(i, 10000);
+  if ('why' in r) return log(r.why);
+  const m = r.m;
+  save(SEEN_KEY, m.sha);
+  await noteSwitch(m);
+  if (m.reset) return;
   if (m.disabled) return log('updates are switched off in the manifest');
   if (m.nativeApi > i.nativeApi) return log(`bundle ${m.sha} needs native API ${m.nativeApi}, this app has ${i.nativeApi}: not downloading`);
   if (m.sha === MY_SHA) return;
@@ -240,7 +259,13 @@ async function prune() {
 }
 
 /** The first thing a cold start does: go to the manifest's reset, or the newest downloaded bundle. Resolves only if nothing was applied (the page reloads otherwise). */
-async function applyAtColdStart() {
+async function applyAtColdStart(i: NativeInfo) {
+  // Something is waiting to be applied: ask the website first (briefly), so a kill switch set since the download is honoured before it is too late.
+  const waiting = (await CapacitorUpdater.list()).bundles.some((b) => b.status === 'pending');
+  if (waiting || load<boolean>(RESET_KEY, false)) {
+    const r = await fetchManifest(i, 4000);
+    if ('m' in r) await noteSwitch(r.m);
+  }
   if (load<boolean>(RESET_KEY, false)) {
     save(RESET_KEY, null);
     if ((await CapacitorUpdater.current()).bundle.version !== 'builtin') {
@@ -249,6 +274,7 @@ async function applyAtColdStart() {
       return;
     }
   }
+  if (load<string | null>(SWITCH_KEY, null)) return log(`cold start: updates are switched off (${load<string>(SWITCH_KEY, '')}); not switching bundles`);
   const bad = load<string[]>(BAD_KEY, []);
   const { bundles } = await CapacitorUpdater.list();
   const cur = (await CapacitorUpdater.current()).bundle;
@@ -270,7 +296,7 @@ export async function startOta() {
   try {
     const i = await infoReady;
     log(`start: running ${MY_SHA}, native API ${i.nativeApi}${i.coldStart ? ' (cold start)' : ''}`);
-    if (i.coldStart) await applyAtColdStart();
+    if (i.coldStart) await applyAtColdStart(i);
     // A plugin call that never answers must not keep the update check from running.
     await Promise.race([reconcile(), new Promise((r) => window.setTimeout(r, 8000))]);
     log('startup bookkeeping done');
