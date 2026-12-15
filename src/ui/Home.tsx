@@ -122,12 +122,12 @@ const Card = memo(function Card({ c, i, s, hi, onPick }: CardProps) {
     () => ({
       template: t,
       photos: sampleImgs(t.samples, 'thumb'),
-      text: { ...Object.fromEntries(t.fields.map((f) => [f.key, f.value])), ...c.text },
+      text: Object.fromEntries(t.fields.map((f) => [f.key, f.value])),
       accent: t.accents[0],
       watermark: false,
       grid: defaultGrid(t),
     }),
-    [t, c.text],
+    [t],
   );
   const style = useMemo(() => ({ '--i': i }) as CSSProperties, [i]);
   const line = cardLine(c, s);

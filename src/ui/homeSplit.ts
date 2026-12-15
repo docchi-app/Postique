@@ -6,8 +6,6 @@
  *
  * The badge says how many slides and the subline how many photos, worked out from the template itself, so they stay true
  * when a template changes: "5 slides", "1 or 3 slides", "Story · 4 photos". (When variable slides ship they become ranges.)
- * Legacy keepers whose default copy still has sample names or a sample @handle show the D-029 copy ("you / me", no names,
- * empty handle) on their card through `text`; their template files still need that copy pass (audit-1b fix lists).
  */
 import { layoutSlots } from '../engine/layout';
 import { pagesOf, isCarousel, isPuzzle, type Template } from '../engine/types';
@@ -26,18 +24,6 @@ export type HomeCard = {
   isNew: boolean;
   /** `reel` for a story template that is a Reel (the subline says so). */
   kind: 'story' | 'reel';
-  /** Default copy shown on the card instead of the template's own (copy pass pending in the template file). */
-  text?: Record<string, string>;
-};
-
-/** D-029 copy for legacy keepers (audit-1b fix lists), until their template files get the copy pass. */
-const COPY_PASS: Record<string, Record<string, string>> = {
-  ticket: { name: 'YOU + 3' },
-  cover: { line: 'main character, no notes' },
-  birthday: { name: 'Happy birthday to me' },
-  bestie: { a: 'you', b: 'me' },
-  drop: { handle: '' },
-  catalogue: { handle: '' },
 };
 
 type Row = [id: string, best: string, opts?: { name?: [string, string]; isNew?: boolean; kind?: 'reel' }];
@@ -47,7 +33,7 @@ const byId = new Map(TEMPLATES.map((t) => [t.id, t]));
 const card = ([id, best, o]: Row): HomeCard => {
   const t = byId.get(id);
   if (!t) throw new Error('Home: no template ' + id);
-  return { t, name: o?.name ?? [t.name, t.nameHi], best, isNew: !!o?.isNew, kind: o?.kind ?? 'story', text: COPY_PASS[id] };
+  return { t, name: o?.name ?? [t.name, t.nameHi], best, isNew: !!o?.isNew, kind: o?.kind ?? 'story' };
 };
 
 const WRAPPED: Row = ['w0-wrapped', 'Your year, album style', { name: ['Year wrapped', 'साल का रैप'] }];
@@ -62,7 +48,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
       ['w1-birthday', 'Your birthday, or a friend’s', { isNew: true }],
       ['w1-besties', 'Nights out with your people', { isNew: true }],
       ['w1-scrapbook', 'One day worth keeping', { isNew: true }],
-      festive('Lohri, Sankranti, Republic Day'),
+      festive('Festival wishes, all year'),
       WRAPPED,
       ['monthrecap', 'Monthly recap', { name: ['Month recap', 'महीने का रीकैप'] }],
       ['dump', 'Photo dumps', { name: ['Photo dump story', 'फ़ोटो डंप स्टोरी'] }],
@@ -86,6 +72,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
       ['countdown', 'Big reveals', { name: ['Announcement', 'ऐलान'] }],
       festive('Greetings from your page'),
       ['dayinlife', 'A day at the studio', { name: ['Day in my life', 'मेरा एक दिन'] }],
+      ['split', 'Before and after, then and now', { name: ['Then / now', 'तब / अब'] }],
       WRAPPED,
       PUZZLE,
     ] as Row[]

@@ -27,7 +27,7 @@ export const catalogueTpl: Template = {
     { key: 's1', label: 'Step 1', labelHi: 'स्टेप 1', value: 'DM us “BOTTLE”' },
     { key: 's2', label: 'Step 2', labelHi: 'स्टेप 2', value: 'Pay by UPI' },
     { key: 's3', label: 'Step 3', labelHi: 'स्टेप 3', value: 'At your door in 3 days' },
-    { key: 'handle', label: 'Handle', labelHi: 'हैंडल', value: '@studio.kaya' },
+    { key: 'handle', label: 'Handle', labelHi: 'हैंडल', value: '', placeholder: '@yourname' },
   ],
   draw({ ctx, t, photos, text, accent }) {
     const fg = '#F4F1EA';
