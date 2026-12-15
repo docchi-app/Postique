@@ -20,3 +20,7 @@ B-018 Sample nits: bestie fist looks male under riya/anu; citylights too dark in
 
 - B-019 P1c native feel (from P1 Plan DA M5): no white flash, SystemBars edge-to-edge + safe areas, press states, @capacitor/haptics at 5 moments, overscroll none, web giveaways; plus filter slider debounce, Android hardware back. Next after P1a.
 - B-020 LATER from P1 Plan DA: shared bottom-sheet with detents, predictive back, glass bars, WebGL/WebGPU renderer (only if 2D proves GPU-bound), OffscreenCanvas render worker, low-end tuning pass (needs reference phone).
+- B-021 Engine-wide: skip redraws of a settled carousel in LiveCanvas (idle CPU/battery; does not help swipe p50). From wave0 Review DA.
+- B-022 OTA: on a slow network the cold-start set() reload can land ~4 s after Home shows (lost tap). Skip the switch this launch if the manifest peek finishes after homeReady. From OTA Review DA.
+- B-023 OTA: assert the emulator's contacted host set is only the test server (AC4 evidence). From OTA Review DA #6.
+- B-024 Variable slides LATER: reorder, insert-at, duplicate slide; wrapped/monthrecap month bodies (mockup + owner OK first). From variable-slides Plan DA.
