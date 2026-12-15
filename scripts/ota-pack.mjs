@@ -1,5 +1,5 @@
 // Packs the app build (dist-native/) as a web update for the Android app (docs/team/features/ota-updates.md).
-//   node scripts/ota-pack.mjs --dir dist-native --out dist --sha abc1234 [--native-api N] [--live https://docchi-app.github.io/Postique/ota/] [--disabled] [--reset]
+//   node scripts/ota-pack.mjs --dir dist-native --out dist --sha abc1234 [--native-api N] [--live <https://.../ota/>] [--flag keep|none|disabled|reset]
 // Writes <out>/ota/dev/v<N>/<sha>.zip and manifest.json. With --live it also carries the previous bundles forward (the manifest on the
 // website now, and the ones it lists), so a phone that is in the middle of downloading the old one does not get a 404.
 // Everything is written to a scratch folder first and moved in at the end: a failure leaves <out> untouched.
@@ -11,7 +11,9 @@ import { join, resolve } from 'node:path';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => (args.includes(`--${k}`) ? args[args.indexOf(`--${k}`) + 1] : d);
-const flag = (k) => args.includes(`--${k}`);
+// What the kill switches say: keep (default: whatever the website says now), none (clear them), disabled (stop updating), reset (everyone back to the APK's own web build).
+const flagMode = opt('flag', 'keep');
+if (!['keep', 'none', 'disabled', 'reset'].includes(flagMode)) throw new Error(`--flag must be keep, none, disabled or reset (got ${flagMode})`);
 const dir = resolve(opt('dir', 'dist-native'));
 const out = resolve(opt('out', 'dist'));
 const sha = opt('sha');
@@ -42,8 +44,9 @@ const manifest = {
   sha256: createHash('sha256').update(bytes).digest('hex'),
   size: statSync(zip).size,
   created: new Date().toISOString(),
-  ...(flag('disabled') ? { disabled: true } : {}),
-  ...(flag('reset') ? { reset: true } : {}),
+  commitTime: Number(process.env.PQ_COMMIT_TIME || execFileSync('git', ['show', '-s', '--format=%ct', 'HEAD'], { encoding: 'utf8' }).trim()),
+  ...(flagMode === 'disabled' ? { disabled: true } : {}),
+  ...(flagMode === 'reset' ? { reset: true } : {}),
   prev: [],
 };
 
@@ -53,16 +56,27 @@ if (live) {
     const res = await fetch(`${base}manifest.json?t=${Date.now()}`);
     if (res.ok) {
       const old = await res.json();
+      // A kill switch stays on until someone clears it (a normal deploy must not undo it).
+      if (flagMode === 'keep') {
+        if (old.disabled) manifest.disabled = true;
+        if (old.reset) manifest.reset = true;
+      }
       // The bundle the website offers now, then the ones it still listed.
       const entries = [{ sha: old.sha, file: old.url }, ...(old.prev ?? [])].filter((e) => e.sha !== sha && /^[0-9a-f]{7,40}$/.test(e.sha) && /^[0-9a-f]+\.zip$/.test(e.file));
       for (const e of entries.slice(0, KEEP_PREVIOUS)) {
         const z = await fetch(base + e.file);
-        if (!z.ok) continue;
+        if (!z.ok) {
+          console.log(`previous bundle ${e.sha} could not be fetched (http ${z.status}): not carried forward`);
+          continue;
+        }
         writeFileSync(join(chan, e.file), Buffer.from(await z.arrayBuffer()));
         manifest.prev.push(e);
       }
-    } else console.log(`no live manifest (http ${res.status}): nothing to carry forward`);
+    } else if (res.status === 404) console.log('no live manifest yet: nothing to carry forward');
+    else throw new Error(`live manifest: http ${res.status}`);
   } catch (e) {
+    // Not knowing what the switches say is not allowed to lift them: stop (the website still deploys, without a web update this time).
+    if (flagMode === 'keep') throw e;
     console.log(`could not carry the previous bundles forward: ${e.message}`);
   }
 }

@@ -4,7 +4,7 @@
 // so the test can tell which files the app asked for (a blocked or discarded bundle's zip must not have been fetched, or must have been rejected).
 import { appendFileSync, createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { join, normalize } from 'node:path';
+import { join, normalize, relative } from 'node:path';
 
 const [root, port, logFile] = process.argv.slice(2);
 createServer((req, res) => {
@@ -17,7 +17,7 @@ createServer((req, res) => {
     res.writeHead(204, { 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, HEAD' }).end();
     return log(204);
   }
-  if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {
+  if (relative(root, file).startsWith('..') || !existsSync(file) || !statSync(file).isFile()) {
     res.writeHead(404).end('not found');
     return log(404);
   }
@@ -36,4 +36,5 @@ createServer((req, res) => {
   log(200);
   if (req.method === 'HEAD') res.end();
   else createReadStream(file).pipe(res);
-}).listen(Number(port), '0.0.0.0', () => console.log(`ota test server on ${port}, root ${root}`));
+// Only this machine: the emulator reaches it as 10.0.2.2.
+}).listen(Number(port), '127.0.0.1', () => console.log(`ota test server on ${port}, root ${root}`));

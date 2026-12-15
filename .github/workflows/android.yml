@@ -139,15 +139,18 @@ jobs:
       - run: npm ci
       - name: Bundles b (good) and c (never starts)
         run: |
+          # Fake commit times (the app only takes a bundle whose commit is newer than its own): a 1000, b 2000, c 3000.
+          export PQ_COMMIT_TIME=2000
           PQ_SHA=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb npm run build:native
           node scripts/ota-pack.mjs --dir dist-native --out ota-test/b --sha bbbbbbb
           cp -r dist-native broken
           node android/ci/ota-break.mjs broken
-          node scripts/ota-pack.mjs --dir broken --out ota-test/c --sha ccccccc
+          PQ_COMMIT_TIME=3000 node scripts/ota-pack.mjs --dir broken --out ota-test/c --sha ccccccc
       - name: The app, built at aaaaaaa and pointed at the test server
         env:
           PQ_SHA: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
           PQ_OTA_TEST: '1'
+          PQ_COMMIT_TIME: '1000'
         run: |
           npm run build:native
           npx cap sync android
