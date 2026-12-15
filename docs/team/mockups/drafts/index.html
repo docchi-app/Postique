@@ -137,7 +137,7 @@ h2.sec-h { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.02em; font-weig
 .note-list li::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: 8px; border-radius: 50%; background: var(--accent); }
 
 /* copy cards */
-.copy { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 18px; }
+.copy { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 10px; margin-top: 18px; }
 .copy section { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; min-width: 0; }
 .copy h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
 .copy ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -145,6 +145,7 @@ h2.sec-h { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.02em; font-weig
 .copy li.rec { border-color: rgba(215, 255, 61, 0.45); background: rgba(215, 255, 61, 0.06); }
 .copy li b { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; }
 .copy li span { display: block; font-size: 13px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+.copy li em { display: block; font-style: normal; font-size: 11px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
 .copy li i { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent); }
 .copy .hindi li b, .copy .hindi li span { font-family: 'Anek Devanagari', Geist, sans-serif; line-height: 1.5; }
 
@@ -257,8 +258,14 @@ h2.sec-h { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.02em; font-weig
 .dc-b .n { font-weight: 600; font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dc-b .m { font-size: 12px; color: var(--muted); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dc-b .ok { color: var(--accent); font-weight: 600; }
-.dc-b .ex { color: var(--amber); font-weight: 600; display: flex; align-items: center; gap: 4px; }
-.dc-b .ex svg { width: 12px; height: 12px; flex: none; }
+.hl { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: 14px; }
+.top .tr { display: flex; align-items: center; gap: 6px; }
+.gb { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); color: var(--text); }
+.gb svg { width: 20px; height: 20px; }
+.gb:active { transform: scale(0.94); }
+.ftr { margin: 4px 16px 0; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 13px; color: var(--muted); }
+.ftr button, .ftr span.fl { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.ftr p { width: 100%; margin: 0 0 4px; }
 .dc.broken .n { white-space: normal; }
 .pbar { height: 4px; border-radius: 9px; background: var(--line); margin-top: 6px; overflow: hidden; }
 .pbar i { display: block; height: 100%; background: var(--accent); border-radius: 9px; }
@@ -490,30 +497,26 @@ h2.sec-h { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.02em; font-weig
   </ol>
 
   <section class="dec-wrap" id="s-decide" style="scroll-margin-top:80px">
-    <h2 class="sec-h">Open decisions</h2>
-    <p class="sec-p">The recommendation is always first. Section 9 shows D1, D2 and D3 side by side.</p>
+    <h2 class="sec-h">Decisions</h2>
+    <p class="sec-p">The owner has settled D1 to D4 and Q1, Q2, Q3 and Q5. One choice is still open: where Settings › Drafts lives (Q4). Screen 6b draws three options, all clickable, with my recommendation.</p>
     <div class="decs">
       <article class="dec"><div class="dk"><b>D1</b></div><h3>After a post is saved, what happens to its draft?</h3>
-        <div class="opt rec"><span class="rl">Recommended</span>Keep it as “Saved ✓” for 7 days. No reminders for it.</div>
-        <div class="opt">Delete it at once.</div><a class="go" href="#s-d">See D1 →</a></article>
+        <div class="opt rec"><span class="rl">Decided</span>It stays as “Saved ✓”, with no expiry and no reminders. Only the storage cap removes it, oldest Saved ✓ first, quietly with a toast.</div><a class="go" href="#s-d">See D1 →</a></article>
       <article class="dec"><div class="dk"><b>D2</b></div><h3>How often do reminders come?</h3>
-        <div class="opt rec"><span class="rl">Recommended</span>One per draft, about 3 h after you leave. Quiet hours 22:00 to 09:00 move it to ~19:00 next day. Max 1 a day, 3 a week. Stops after 3 ignored.</div>
-        <div class="opt">Two per draft.</div><a class="go" href="#s-d">See D2 →</a></article>
+        <div class="opt rec"><span class="rl">Decided</span>One per draft, about 3 h after you leave. Quiet hours 22:00 to 09:00 move it to ~19:00 next day. Max 1 a day, 3 a week. Stops after 3 ignored.</div><a class="go" href="#s-d">See D2 →</a></article>
       <article class="dec"><div class="dk"><b>D3</b></div><h3>Do unfinished drafts expire?</h3>
-        <div class="opt rec"><span class="rl">Recommended</span>No. The size cap (10 drafts, about 400 MB) handles storage.</div>
-        <div class="opt">After 30 days, with an “Expires in 3 days” chip on the card.</div><a class="go" href="#s-d">See D3 →</a></article>
+        <div class="opt rec"><span class="rl">Decided</span>No. The size cap (10 drafts, about 400 MB) handles storage.</div></article>
       <article class="dec"><div class="dk"><b>D4</b></div><h3>Reminders need a new APK.</h3>
-        <div class="opt rec"><span class="rl">Needs owner OK</span>Owner reinstalls once. Old APKs stop getting OTA bundles until then.</div>
-        <div class="opt">Ship drafts alone first (R1). Reminders wait for the APK (R2).</div></article>
+        <div class="opt rec"><span class="rl">Decided</span>OK. The owner reinstalls once. Old APKs stop getting OTA bundles until then.</div></article>
     </div>
     <div class="qs">
-      <h3>Smaller questions, each with the default I built to</h3>
+      <h3>Smaller questions</h3>
       <ol>
-        <li><b>Q1</b><span>Does Hinglish ship?<em>Default: no. Notifications follow the app language (EN or हिं). Hinglish copy is ready if the owner wants it.</em></span></li>
-        <li><b>Q2</b><span>What if someone taps Not now on the soft-ask?<em>Default: ask once more after their 3rd draft. Never ask again after Android's Don't allow. Settings › Drafts always works.</em></span></li>
-        <li><b>Q3</b><span>When the cap is full, what gets removed?<em>Default: the oldest Saved ✓ draft goes silently, with a toast. An unfinished draft is never removed without asking.</em></span></li>
-        <li><b>Q4</b><span>Where do people find Settings › Drafts?<em>Default: the gear in the All drafts sheet and a footer link on Home. No new icon in the top bar.</em></span></li>
-        <li><b>Q5</b><span>How is progress worded?<em>Default: “4 of 6 photos”, the same wording the editor already uses (“0 of 8 photos”).</em></span></li>
+        <li><b>Q1</b><span>Notification language and copy<em>Settled: English only, whatever the app language. Eight options in screen 5, my top 3 marked.</em></span></li>
+        <li><b>Q2</b><span>After “Not now” on the soft-ask<em>Settled: ask once more after their 3rd draft. Never ask after Android’s Don’t allow.</em></span></li>
+        <li><b>Q3</b><span>When the cap is full<em>Settled: the oldest Saved ✓ draft goes quietly, with a toast. Unfinished drafts always ask first.</em></span></li>
+        <li><b>Q4</b><span>Where do people find Settings › Drafts?<em>Open. The owner picks from screen 6b. I recommend (a), a gear in the See all drafts sheet.</em></span></li>
+        <li><b>Q5</b><span>Progress wording<em>Settled: “4 of 6 photos”.</em></span></li>
       </ol>
     </div>
   </section>
@@ -566,7 +569,7 @@ const L = {
   saved: ['Saved ✓', 'सेव हो गया ✓'],
   cant: ["Can't open this draft", 'यह ड्राफ़्ट नहीं खुल सकता'], cantSub: ['Older app version', 'पुराना ऐप वर्शन'],
   cantTap: ["This draft can't be opened. Delete it to free space.", 'यह ड्राफ़्ट नहीं खुल सकता। जगह खाली करने के लिए इसे हटाएँ।'],
-  expires: ['Expires in 3 days', '3 दिन में हट जाएगा'],
+  credits: ['Photo credits', 'फ़ोटो क्रेडिट'], draftsLink: ['Drafts and reminders', 'ड्राफ़्ट और रिमाइंडर'], foot: ['Nothing you make leaves your phone.', 'आप जो भी बनाते हैं, वह आपके फ़ोन से बाहर नहीं जाता।'],
   tSaved: ['Saved as draft', 'ड्राफ़्ट में सेव हो गया'],
   tEvict: ['Oldest saved draft removed to make room', 'जगह बनाने के लिए सबसे पुराना सेव ड्राफ़्ट हटाया गया'],
   tDel: ['Draft deleted', 'ड्राफ़्ट हट गया'], undo: ['Undo', 'वापस लाएँ'],
@@ -638,14 +641,15 @@ const TP = {
   festive: { n: ['Festive card', 'त्योहार कार्ड'] }, wrapped: { n: ['Year wrapped', 'साल का रैप'] }, duo: { n: ['You & me', 'तुम और मैं'] },
 };
 let UID = 100;
-const D = (id, tpl, have, total, min, status = 'draft', mb) => ({ id, tpl, have, total, min, status, mb: mb ?? Math.round(have * 4.6 + 3), exp: 0 });
-const B10 = () => [D(1, 'dump', 4, 6, 125), D(2, 'trip', 3, 5, 300), D(3, 'booth', 2, 4, 1700), D(4, 'birthday', 2, 4, 4400), D(5, 'besties', 1, 3, 7200), D(6, 'scrapbook', 5, 8, 11500), D(7, 'festive', 2, 3, 15000), D(8, 'wrapped', 3, 5, 20200), D(9, 'ticket', 2, 3, 24500), D(10, 'duo', 1, 2, 33000)];
+const D = (id, tpl, have, total, min, status = 'draft', mb) => ({ id, tpl, have, total, min, status, mb: mb ?? Math.round(have * 4.6 + 3) });
+const B10 = () => [D(1, 'dump', 4, 6, 125), D(2, 'trip', 3, 5, 300), D(3, 'booth', 4, 4, 1700, 'saved'), D(4, 'birthday', 2, 4, 4400), D(5, 'besties', 1, 3, 7200), D(6, 'scrapbook', 5, 8, 11500), D(7, 'festive', 3, 3, 15000, 'saved'), D(8, 'wrapped', 3, 5, 20200), D(9, 'ticket', 2, 3, 24500), D(10, 'duo', 1, 2, 33000)];
+const UNF = () => B10().map((d) => (d.status === 'saved' ? { ...d, status: 'draft', have: d.total - 1 } : d));
 const pick = (...ids) => ids.map((i) => B10().find((d) => d.id === i));
-const NEWD = () => ({ id: ++UID, tpl: 'dump', have: 4, total: 6, min: 0, status: 'draft', mb: 24, exp: 0 });
+const NEWD = () => ({ id: ++UID, tpl: 'dump', have: 4, total: 6, min: 0, status: 'draft', mb: 24 });
 
 /* ---------- Phone engine ---------- */
 const PH = {}, ALL = [];
-function lng(P) { return P.cfg.lang === 'hn' ? 'en' : (P.cfg.lang || G.lang); }
+function lng(P) { return P.cfg.lang || G.lang; }
 function mkPhone(id, cfg) {
   const P = { id, cfg, s: null, root: null, ivs: [], tms: [], l: null };
   P.l = () => lng(P);
@@ -659,6 +663,7 @@ function mkPhone(id, cfg) {
     };
     P.shownOv = undefined; P.shownToast = undefined;
     drawScr(P); drawLay(P); drawToast(P);
+    if (c.scrollEnd) { const go = () => { const sc = $('.sc', P.root); if (sc) sc.scrollTop = sc.scrollHeight; }; go(); requestAnimationFrame(go); P.tms.push(setTimeout(go, 400)); }
     if (P.s.toast && !P.s.toast.sticky) hideLater(P, P.s.toast);
   };
   return P;
@@ -727,9 +732,10 @@ function placeMenu(P) {
 
 /* ---------- Pieces ---------- */
 function topBar(P) {
-  const hi = P.l() === 'hi';
-  return `<header class="top"><div class="brand"><span class="logo">Postique</span><span class="dot"></span></div>
-  <div class="lang" role="group" aria-label="Language"><span class="lang-pill" style="transform:${hi ? 'translateX(100%)' : 'none'}"></span><button class="${hi ? '' : 'on'}" data-a="glang" data-v="en">EN</button><button class="hi ${hi ? 'on' : ''}" data-a="glang" data-v="hi">हिं</button></div></header>`;
+  const hi = P.l() === 'hi', c = P.cfg;
+  const lang = `<div class="lang" role="group" aria-label="Language"><span class="lang-pill" style="transform:${hi ? 'translateX(100%)' : 'none'}"></span><button class="${hi ? '' : 'on'}" data-a="glang" data-v="en">EN</button><button class="hi ${hi ? 'on' : ''}" data-a="glang" data-v="hi">हिं</button></div>`;
+  const gear = c.gear ? `<button class="gb${c.hl === 'top' ? ' hl' : ''}" data-a="stgo" aria-label="${t(P, 'settings')}">${ic.gear}</button>` : '';
+  return `<header class="top"><div class="brand"><span class="logo">Postique</span><span class="dot"></span></div><div class="tr">${lang}${gear}</div></header>`;
 }
 function dcard(P, d) {
   const hi = P.l() === 'hi', tp = TP[d.tpl], nm = tp.n[hi ? 1 : 0];
@@ -740,7 +746,6 @@ function dcard(P, d) {
   }
   const saved = d.status === 'saved';
   let l2 = ago(d.min, P.l());
-  if (d.exp) l2 = `<span class="ex">${ic.hour}${t(P, 'expires')}</span>`;
   const l3 = saved ? `<span class="m ok">${t(P, 'saved')}</span>` : `<span class="m">${photosTxt(d.have, d.total, P.l())}</span><div class="pbar"><i style="width:${Math.round((d.have / d.total) * 100)}%"></i></div>`;
   return `<div class="dc${P.s.fresh === d.id ? ' fresh' : ''}" data-id="${d.id}" data-a="open" role="button" tabindex="0" aria-label="${esc(nm)}">
     <div class="dc-t"><img src="${IMG}t-${d.tpl}.jpg" alt="">${saved ? `<span class="ck">${ic.check}</span>` : ''}</div>
@@ -761,6 +766,10 @@ function gridHTML(P) {
   };
   return `<div class="grid">${c('dump')}${c('trip')}${c('booth')}${c('ticket')}</div>`;
 }
+function footHTML(P) {
+  const c = P.cfg;
+  return `<footer class="ftr"><p>${t(P, 'foot')}</p><span class="fl">${t(P, 'credits')}</span>${c.flink ? `<button class="${c.hl === 'foot' ? 'hl' : ''}" data-a="stgo">${t(P, 'draftsLink')}</button>` : ''}</footer>`;
+}
 function stdSheetHead(P, title, extra = '') {
   return `<div class="grabber"></div><div class="sheet-head"><h2>${title}</h2><span style="display:flex">${extra}<button class="ib" data-a="ovclose" aria-label="${t(P, 'close')}">${ic.close}</button></span></div>`;
 }
@@ -772,7 +781,7 @@ const SCR = {
     const row = P.s.drafts.length ? rowHTML(P) : '';
     return `<div class="sc" data-keep="sc">${topBar(P)}${row}
     <div class="split" role="group"><span class="split-pill"></span><span class="b on">${t(P, 'personal')}<small>18</small></span><span class="b">${t(P, 'creator')}<small>10</small></span></div>
-    <p class="tagline">${t(P, 'tag')}</p>${gridHTML(P)}</div>`;
+    <p class="tagline">${t(P, 'tag')}</p>${gridHTML(P)}${footHTML(P)}</div>`;
   },
   editor(P) {
     const e = P.s.edit, hi = P.l() === 'hi', tp = TP[e.tpl];
@@ -817,30 +826,32 @@ const SCR = {
       <button class="dangerbtn" data-a="delall" ${n ? '' : 'disabled'}>${ic.trash}${t(P, 'delAll')}</button></div></div></div>`;
   },
   shade(P) {
-    const nl = P.cfg.nl, hn = nl === 'hn', hi = nl === 'hi';
-    const lab = ['A', 'B', 'C'];
-    const days = hi ? 'मंगल, 15 दिसं' : 'Tue, 15 Dec';
-    const list = NOTE[nl].map((n, i) => `<div><div class="anno${i ? ' mute' : ''}">${lab[i]} ${i === 0 ? '· recommended' : ''}</div>${ntHTML(nl, n[0], n[1], hi ? '3 घं.' : '3 h')}</div>`).join('');
-    return `<div class="shade ${hi ? 'hi' : ''}"><div class="dt">${days}<small>${hi ? 'सूचनाएँ' : 'Notifications'}</small></div>
-    <div class="qs-g"><span class="on"><i></i>Wi-Fi</span><span><i></i>Bluetooth</span><span><i></i>${hi ? 'टॉर्च' : 'Torch'}</span><span><i></i>${hi ? 'ऑटो-रोटेट' : 'Auto-rotate'}</span></div>
-    <div class="nl">${list}</div><div class="clr"><span>${hi ? 'सूचनाएँ मैनेज करें' : 'Manage'}</span><span>${hi ? 'सब हटाएँ' : 'Clear all'}</span></div></div>`;
+    const rest = P.cfg.set === 'rest', idx = rest ? [3, 4, 5, 6, 7] : [0, 1, 2];
+    const list = idx.map((i) => `<div><div class="anno${i > 2 ? ' mute' : ''}">#${i + 1}${i < 3 ? ' · top pick' : ''}</div>${ntHTML(NOTE[i][0], NOTE[i][1], '3 h')}</div>`).join('');
+    return `<div class="shade"><div class="dt">Tue, 15 Dec<small>Notifications</small></div>
+    ${rest ? '' : '<div class="qs-g"><span class="on"><i></i>Wi-Fi</span><span><i></i>Bluetooth</span><span><i></i>Torch</span><span><i></i>Auto-rotate</span></div>'}
+    <div class="nl">${list}</div><div class="clr"><span>Manage</span><span>Clear all</span></div></div>`;
   },
   lock(P) {
-    const nl = P.cfg.nl, hi = nl === 'hi';
-    const pub = PUB[nl];
-    return `<div class="lock ${hi ? 'hi' : ''}"><span class="lk">${ic.lock}</span><div class="tm">9:41</div><div class="dd">${hi ? 'मंगलवार, 15 दिसंबर' : 'Tuesday, 15 December'}</div>
-    <div class="nw"><div class="anno">Public version: no name, no count, no photo</div>${ntHTML(nl, pub[0], pub[1], hi ? '3 घं.' : '3 h')}</div>
+    return `<div class="lock"><span class="lk">${ic.lock}</span><div class="tm">9:41</div><div class="dd">Tuesday, 15 December</div>
+    <div class="nw"><div class="anno">Public version: no template, no count, no photo</div>${ntHTML(PUB[0], PUB[1], '3 h')}</div>
     <div class="bt"><i></i><i></i></div></div>`;
   },
 };
-const NOTE = {
-  en: [['Your Photo dump is waiting', '2 photos to go. Pick up where you left off.'], ['Almost there', 'Your Photo dump needs 2 more photos.'], ['Ready when you are', 'Your Photo dump is one tap away.']],
-  hi: [['आपका फ़ोटो डंप इंतज़ार कर रहा है', 'बस 2 फ़ोटो बाकी। वहीं से आगे बढ़ें जहाँ छोड़ा था।'], ['लगभग हो गया!', 'आपके फ़ोटो डंप में 2 फ़ोटो और चाहिए।'], ['जब मन करे, लौट आइए', 'आपका फ़ोटो डंप यहीं रखा है, बस एक टैप दूर।']],
-  hn: [['Aapka Photo dump wait kar raha hai', 'Bas 2 photos baaki. Wahin se shuru karein?'], ['Almost ho gaya!', 'Photo dump mein bas 2 photos aur chahiye.'], ['Jab mann ho, wapas aaiye', 'Aapka Photo dump yahin rakha hai, bas ek tap door.']],
-};
-const PUB = { en: ['A post is waiting for you', 'Tap to continue'], hi: ['आपकी एक पोस्ट इंतज़ार कर रही है', 'जारी रखने के लिए टैप करें'], hn: ['Aapki ek post wait kar rahi hai', 'Jaari rakhne ke liye tap karein'] };
-function ntHTML(nl, title, body, when) {
-  return `<button class="nt ${nl === 'hi' ? 'hi' : ''}" data-a="ntap"><span class="nt-h"><span class="nt-i">${PMARK}</span><span>Postique</span><span>·</span><span>${when}</span><span class="ch">${ic.chev}</span></span><span class="nt-t" style="display:block">${esc(title)}</span><span class="nt-b" style="display:block">${esc(body)}</span></button>`;
+/* Reminder copy: English only, whatever the app language (owner call). Title up to 40, body up to 70 characters. */
+const NOTE = [
+  ['Your Photo dump is still buffering 👀', 'So close. 2 more photos and it’s ready to post.'],
+  ['Chai still hot? Finish your Photo dump', '2 photos to go. Beat the chai going cold ☕'],
+  ['Plot twist: your Photo dump isn’t done', '2 photos left. Tap to write the ending.'],
+  ['2 photos between you and a post', 'Your Photo dump is one tap from the feed.'],
+  ['Photo dump, but make it finished', 'Just 2 photos left. You’ve basically done it.'],
+  ['Your Photo dump just needs 2 more', 'Add them and it’s post-ready in a tap.'],
+  ['Main character move: finish the dump', 'Your Photo dump has 2 photos to go.'],
+  ['Almost post-ready, Photo dump edition', '2 photos to go. The feed can wait a minute.'],
+];
+const PUB = ['Your draft is still buffering 👀', 'Tap to pick it back up.'];
+function ntHTML(title, body, when) {
+  return `<button class="nt" data-a="ntap"><span class="nt-h"><span class="nt-i">${PMARK}</span><span>Postique</span><span>·</span><span>${when}</span><span class="ch">${ic.chev}</span></span><span class="nt-t" style="display:block">${esc(title)}</span><span class="nt-b" style="display:block">${esc(body)}</span></button>`;
 }
 
 /* ---------- Overlays ---------- */
@@ -851,18 +862,18 @@ const OV = {
   all(P) {
     const dr = P.s.drafts, rows = dr.map((d) => {
       if (d.status === 'broken') return `<div class="rowbtn"><span class="thumb" style="display:grid;place-items:center;background:var(--raised);border:1px dashed #4a4a50"><span style="width:22px;height:22px;border-radius:50%;background:var(--amber);color:#1a1200;font-weight:800;display:grid;place-items:center;font-size:13px">!</span></span><span class="tx"><b>${t(P, 'cant')}</b><span>${t(P, 'cantSub')}</span></span><button class="ib" data-a="del" data-id="${d.id}" aria-label="${t(P, 'del')}">${ic.trash}</button></div>`;
-      const sub = d.status === 'saved' ? `<span style="color:var(--accent);font-weight:600">${t(P, 'saved')}</span> · ${ago(d.min, P.l())}` : `${ago(d.min, P.l())} · ${photosTxt(d.have, d.total, P.l())}`;
+      const sub = d.status === 'saved' ? `<span style="color:var(--accent);font-weight:600;display:inline">${t(P, 'saved')}</span> · ${ago(d.min, P.l())}` : `${ago(d.min, P.l())} · ${photosTxt(d.have, d.total, P.l())}`;
       return `<div class="rowbtn" data-a="open" data-id="${d.id}" role="button" tabindex="0"><span class="thumb"><img src="${IMG}t-${d.tpl}.jpg" alt=""></span><span class="tx"><b>${esc(TP[d.tpl].n[P.l() === 'hi' ? 1 : 0])}</b><span>${sub}</span></span><button class="ib" data-a="del" data-id="${d.id}" aria-label="${t(P, 'delD')}">${ic.trash}</button></div>`;
     }).join('');
     const full = dr.length >= 10;
     return `<div class="scrim" data-a="ovclose"></div><div class="sheet" role="dialog" aria-label="${t(P, 'yours')}" style="height:78%;display:flex;flex-direction:column;overflow:hidden">
-    <div class="grabber"></div><div class="sheet-head"><h2>${t(P, 'yours')}<span class="cnt${full ? ' full' : ''}">${full ? '10 / 10' : dr.length}</span></h2><span style="display:flex"><button class="ib" data-a="stgo" aria-label="${t(P, 'settings')}">${ic.gear}</button><button class="ib" data-a="ovclose" aria-label="${t(P, 'close')}">${ic.close}</button></span></div>
+    <div class="grabber"></div><div class="sheet-head"><h2>${t(P, 'yours')}<span class="cnt${full ? ' full' : ''}">${full ? '10 / 10' : dr.length}</span></h2><span style="display:flex"><button class="ib${P.cfg.hl === 'gear' ? ' hl' : ''}" data-a="stgo" aria-label="${t(P, 'settings')}">${ic.gear}</button><button class="ib" data-a="ovclose" aria-label="${t(P, 'close')}">${ic.close}</button></span></div>
     <div data-keep="list" style="flex:1;overflow-y:auto;scrollbar-width:none;margin-inline:-4px;padding-inline:4px">${rows || `<p class="sp">${t(P, 'noDrafts')}</p>`}</div></div>`;
   },
   soft(P) {
-    const nl = P.cfg.nl || (P.l() === 'hi' ? 'hi' : 'en'), n = NOTE[nl === 'hn' ? 'en' : nl][0];
+    const n = NOTE[0];
     return `<div class="scrim" data-a="ovclose"></div><div class="sheet" role="dialog" aria-label="${t(P, 'sTitle')}"><div class="grabber"></div>
-    <div class="nt prev ${P.l() === 'hi' ? 'hi' : ''}" aria-hidden="true"><span class="nt-h"><span class="nt-i">${PMARK}</span><span>Postique</span><span>·</span><span>${P.l() === 'hi' ? 'अभी' : 'now'}</span></span><span class="nt-t" style="display:block">${esc(n[0])}</span><span class="nt-b" style="display:block">${esc(n[1])}</span></div>
+    <div class="nt prev" aria-hidden="true"><span class="nt-h"><span class="nt-i">${PMARK}</span><span>Postique</span><span>·</span><span>now</span></span><span class="nt-t" style="display:block">${esc(n[0])}</span><span class="nt-b" style="display:block">${esc(n[1])}</span></div>
     <h3 class="sh" style="margin-top:18px">${t(P, 'sTitle')}</h3><p class="sp">${t(P, 'sBody')}</p>
     <ul class="bul"><li><span class="bi">${ic.open}</span><span>${t(P, 'sB1')}</span></li><li><span class="bi">${ic.moon}</span><span>${t(P, 'sB2')}</span></li><li><span class="bi">${ic.phone}</span><span>${t(P, 'sB3')}</span></li></ul>
     <button class="primary wide" data-a="softyes">${t(P, 'sYes')}</button><button class="ghost" data-a="softno" style="margin-top:6px">${t(P, 'sNo')}</button><p class="fine">${t(P, 'sFine')}</p></div>`;
@@ -913,7 +924,7 @@ function saveDraft(P, dropId) {
   if (dropId) P.s.drafts = P.s.drafts.filter((d) => d.id !== dropId);
   let d = e.id ? P.s.drafts.find((x) => x.id === e.id) : null;
   if (d) { d.have = e.have; d.min = 0; P.s.drafts = [d, ...P.s.drafts.filter((x) => x !== d)]; }
-  else { d = { id: ++UID, tpl: e.tpl, have: e.have, total: e.total, min: 0, status: 'draft', mb: Math.round(e.have * 4.6 + 3), exp: 0 }; P.s.drafts = [d, ...P.s.drafts]; }
+  else { d = { id: ++UID, tpl: e.tpl, have: e.have, total: e.total, min: 0, status: 'draft', mb: Math.round(e.have * 4.6 + 3) }; P.s.drafts = [d, ...P.s.drafts]; }
   P.s.leaving = true; drawScr(P);
   P.tms.push(setTimeout(() => {
     goHome(P, { fresh: d.id });
@@ -999,7 +1010,6 @@ function ctlPlay(P) {
 }
 
 /* ---------- Page: sections ---------- */
-const FIGS = [];
 const sec = (id, no, h, p, figs, extra = '') => ({ id, no, h, p, figs, extra });
 const H = (id, label, note, cfg, o = {}) => ({ id, label, note, cfg, ...o });
 
@@ -1007,8 +1017,8 @@ const SECTIONS = [
   sec('s-home', '1', 'Home: Continue editing', 'A compact row at the top of Home. Each card is a snapshot, the template name, time ago and progress. The row scrolls sideways. Tap a card to restore it, tap ⋯ for Delete. Tap ⋯, then Delete, then Undo.', [
     H('h1', '1 draft', '<span data-meas="h1"></span>', { screen: 'home', drafts: pick(1) }, { reset: 1 }),
     H('h3', '3 drafts', 'The next card peeks in, so it is clear the row scrolls.', { screen: 'home', drafts: pick(1, 2, 3) }, { reset: 1 }),
-    H('h10', '10 drafts, the cap', 'At 10 the count turns amber (10 / 10). See all opens a list.', { screen: 'home', drafts: B10() }, { reset: 1 }),
-    H('hsv', 'Saved ✓ and the ⋯ menu', 'D1 (recommended): after a post is saved, its draft stays 7 days as Saved ✓. The menu is open on the Saved ✓ card.', { screen: 'home', drafts: [{ ...D(1, 'dump', 6, 6, 40, 'saved') }, ...pick(2, 3)], ov: { k: 'menu', id: 1 } }, { reset: 1, badge: 'D1' }),
+    H('h10', '10 drafts, the cap', 'At 10 the count turns amber (10 / 10). Saved ✓ cards sit among the unfinished ones. See all opens a list.', { screen: 'home', drafts: B10() }, { reset: 1 }),
+    H('hsv', 'Saved ✓ and the ⋯ menu', 'D1 (decided): after a post is saved, its draft stays as Saved ✓ with no expiry. The menu is open on it.', { screen: 'home', drafts: [{ ...D(1, 'dump', 6, 6, 40, 'saved') }, ...pick(2, 3)], ov: { k: 'menu', id: 1 } }, { reset: 1, badge: 'D1' }),
     H('hall', 'See all', 'A sheet with every draft. Trash deletes with Undo. The gear opens Settings › Drafts.', { screen: 'home', drafts: B10(), ov: { k: 'all' } }, { reset: 1 }),
   ], `<ul class="note-list"><li>Tap any card in these frames: it restores (section 8), opens the editor, and Back returns here. Add a photo with + first and Back shows the “Saved as draft” toast and moves the card to the front.</li><li>The row sits above Personal | Creator and costs about 134 px. The templates stay in view. When there are no drafts the row does not exist.</li></ul>`),
 
@@ -1025,29 +1035,32 @@ const SECTIONS = [
   ]),
 
   sec('s-ask', '4', 'Reminder soft-ask', 'Shown once, the first time someone leaves a draft unfinished, and only in the Android app. It shows exactly what the reminder will look like. Remind me leads to Android’s own permission dialog, which cannot be styled.', [
-    H('a1', 'English', 'Tap Remind me to see the system dialog. Allow turns reminders on, Don’t allow shows the blocked state in Settings.', { screen: 'home', drafts: [{ ...D(11, 'dump', 4, 6, 0), }, ...pick(2, 3)], fresh: 11, ov: { k: 'soft' }, lang: 'en', nl: 'en' }, { reset: 1, badge: 'EN' }),
-    H('a2', 'हिन्दी', 'Same sheet, same buttons. The preview shows the Hindi notification.', { screen: 'home', drafts: [{ ...D(11, 'dump', 4, 6, 0) }, ...pick(2, 3)], fresh: 11, ov: { k: 'soft' }, lang: 'hi', nl: 'hi' }, { reset: 1, badge: 'हिं' }),
-  ], `<ul class="note-list"><li>“Not now” closes the sheet and nothing else happens. See Q2 above for when it may ask again.</li><li>Reminders only exist in the Android app. The web build never shows this sheet (no notification code ships there).</li></ul>`),
+    H('a1', 'English app', 'Tap Remind me to see the system dialog. Allow turns reminders on, Don’t allow shows the blocked state in Settings.', { screen: 'home', drafts: [{ ...D(11, 'dump', 4, 6, 0) }, ...pick(2, 3)], fresh: 11, ov: { k: 'soft' }, lang: 'en' }, { reset: 1, badge: 'EN' }),
+    H('a2', 'हिन्दी app', 'Same sheet, same buttons. The preview stays English, because the reminders are English whatever the app language.', { screen: 'home', drafts: [{ ...D(11, 'dump', 4, 6, 0) }, ...pick(2, 3)], fresh: 11, ov: { k: 'soft' }, lang: 'hi' }, { reset: 1, badge: 'हिं' }),
+  ], `<ul class="note-list"><li>“Not now” closes the sheet. It asks once more after the 3rd draft. After Android’s Don’t allow it never asks again; Settings › Drafts shows the blocked state.</li><li>Reminders only exist in the Android app. The web build never shows this sheet (no notification code ships there).</li></ul>`),
 
-  sec('s-notif', '5', 'Android notification', 'How the reminder looks in the shade and on a private lock screen. The lock screen never shows the template name, the photo count or a photo. Three copy options per language. A is my pick in each. Tap a notification to jump to the restore.', [
-    H('n1', 'English, shade', 'Three options, stacked so they can be compared.', { screen: 'shade', nl: 'en', lang: 'en' }),
-    H('n2', 'English, lock screen', 'Private. Android shows only the public text.', { screen: 'lock', nl: 'en', lang: 'en' }),
-    H('n3', 'हिन्दी, shade', 'Devanagari in Anek, the same face as the app.', { screen: 'shade', nl: 'hi', lang: 'hi' }),
-    H('n4', 'हिन्दी, lock screen', '', { screen: 'lock', nl: 'hi', lang: 'hi' }),
-    H('n5', 'Hinglish, shade', 'Roman letters, Hindi words. See Q1.', { screen: 'shade', nl: 'hn', lang: 'hn' }),
-    H('n6', 'Hinglish, lock screen', '', { screen: 'lock', nl: 'hn', lang: 'hn' }),
-  ], `<div class="copy" id="copy"></div><ul class="note-list"><li>When no photo is missing, the title stays and the body becomes “Ready to save. One tap to finish.” (हिन्दी: “सेव करने के लिए तैयार। बस एक टैप।”)</li><li>The small icon is the Postique mark on the lime accent. No large icon, no photo (a thumbnail is a LATER item).</li><li>Tapping opens the draft in the editor. No Home screen first, no extra step.</li></ul>`),
+  sec('s-notif', '5', 'Android notification', 'Eight English options, whatever the app language, each with the template name and what is left woven in. Playful, never guilt-trippy. My top three are marked. The lock screen is private: it shows a generic line with no template, no count and no photo. Tap a notification to jump to the restore.', [
+    H('n1', 'Top 3, in the shade', 'Stacked so they can be compared. This is the order I would ship them in.', { screen: 'shade', set: 'top', lang: 'en' }, { badge: 'Top 3' }),
+    H('n2', 'The other 5', 'Same shade, options 4 to 8.', { screen: 'shade', set: 'rest', lang: 'en' }),
+    H('n3', 'Private lock screen', 'Android shows only this public text. One line is used for all eight.', { screen: 'lock', lang: 'en' }),
+  ], `<div class="copy" id="copy"></div><ul class="note-list"><li>Why these three. #1 is the familiar internet joke and says exactly what is left. #2 is a small Indian moment (the chai) that makes finishing feel quick. #3 is a cliffhanger with no pressure in it. The other five are safer and plainer.</li><li>Rules every line follows: no ALL CAPS, at most one emoji, nothing like “you forgot” or “we miss you”, title up to 40 and body up to 70 characters.</li><li>When no photo is missing: “Your Photo dump is ready to post / All photos are in. One tap to export.”</li><li>The template name goes in as it appears on Home. Names that do not read as things (Besties, You &amp; me) may need their own line. Tell me and I will write them.</li><li>The small icon is the Postique mark on the lime accent. No large icon, no photo (a thumbnail is a LATER item). Tapping opens the draft in the editor, no Home screen first.</li></ul>`),
 
-  sec('s-settings', '6', 'Settings › Drafts', 'The privacy line comes first, because it is the promise. Then what the drafts use, the reminder switch, and Delete all behind a confirm. Reachable from the gear in the All drafts sheet and a footer link on Home.', [
+  sec('s-settings', '6', 'Settings › Drafts', 'The privacy line comes first, because it is the promise. Then what the drafts use, the reminder switch, and Delete all behind a confirm. Section 6b shows three ways to reach it.', [
     H('t1', 'Android app', 'Try the switch, and Delete all. Delete all asks first, then clears the bar.', { screen: 'settings', drafts: [D(1, 'dump', 4, 6, 125, 'draft', 38), D(2, 'trip', 3, 5, 300, 'draft', 22), D(3, 'booth', 2, 4, 1700, 'draft', 41), D(4, 'birthday', 2, 4, 4400, 'draft', 25)], rem: true }, { reset: 1, badge: 'Android' }),
     H('t2', 'Notifications blocked', 'If Android’s permission was denied, the switch cannot work. The row explains and links to the system settings.', { screen: 'settings', drafts: [D(1, 'dump', 4, 6, 125, 'draft', 38), D(2, 'trip', 3, 5, 300, 'draft', 22), D(3, 'booth', 2, 4, 1700, 'draft', 41), D(4, 'birthday', 2, 4, 4400, 'draft', 25)], rem: false, sysblock: true }, { reset: 1, badge: 'Android' }),
     H('t3', 'Web variant', 'The browser may clear drafts, so the line says so. No reminder switch, only a short note.', { screen: 'settings', drafts: [D(1, 'dump', 4, 6, 125, 'draft', 38), D(2, 'trip', 3, 5, 300, 'draft', 22), D(3, 'booth', 2, 4, 1700, 'draft', 41), D(4, 'birthday', 2, 4, 4400, 'draft', 25)], web: true }, { reset: 1, badge: 'Web' }),
   ]),
 
-  sec('s-limits', '7', 'Limits', 'Postique keeps up to 10 drafts and about 400 MB. A finished Saved ✓ draft can go quietly, with a toast. An unfinished one is never removed without asking.', [
-    H('m1', 'Oldest saved draft removed', 'Shown on Home after saving into a full row. The removed draft was a Saved ✓ one (see Q3).', { screen: 'home', drafts: [{ ...D(21, 'dump', 5, 6, 0), }, ...B10().slice(0, 9)], fresh: 21, toast: { k: 'tEvict', sticky: true, ico: false } }, { reset: 1 }),
-    H('m2', 'Delete an unfinished draft? 10 drafts', 'All 10 are unfinished, so the person chooses. Nothing is pre-selected. The button wakes up once one is picked.', { screen: 'editor', edit: { isNew: true, tpl: 'dump', have: 4, total: 8, changed: true }, ov: { k: 'cap', kind: 'count', pick: null }, drafts: B10(), leaveMode: 'cap', capKind: 'count' }, { reset: 1 }),
-    H('m3', 'Same prompt, 400 MB full', 'Same sheet, only the sentence changes.', { screen: 'editor', edit: { isNew: true, tpl: 'dump', have: 4, total: 8, changed: true }, ov: { k: 'cap', kind: 'size', pick: null }, drafts: B10().slice(0, 7), leaveMode: 'cap', capKind: 'size' }, { reset: 1 }),
+  sec('s-entry', '6b', 'Where Settings › Drafts lives', 'Three entry points, all clickable. Tap the dashed gear or link to open Settings. The owner picks one. My recommendation is (a).', [
+    H('q4a', '(a) Gear in the See all sheet', 'Nothing new on Home. The gear appears exactly when there are drafts to manage. Two taps from Home.', { screen: 'home', drafts: pick(1, 2, 3), ov: { k: 'all' }, hl: 'gear' }, { reset: 1, badge: 'Recommended' }),
+    H('q4b', '(b) Home footer link', 'Quiet, next to Photo credits. It sits below all the templates, so few people will scroll that far.', { screen: 'home', drafts: pick(1, 2, 3), flink: true, hl: 'foot', scrollEnd: true }, { reset: 1 }),
+    H('q4c', '(c) Gear in the top bar', 'Always visible and the easiest to find. Adds a 44 px button beside EN | हिं. It still fits at 360 px.', { screen: 'home', drafts: pick(1, 2, 3), gear: true, hl: 'top' }, { reset: 1 }),
+  ], `<ul class="note-list"><li><b style="color:var(--text)">Why (a).</b> Settings › Drafts only matters once a draft exists, and (a) leaves Home exactly as it is today for everyone else. It also keeps the top bar to the brand and the language switch.</li><li>The gap in (a): someone who taps Don’t allow before they have any draft cannot find the switch yet. That is fine, because the blocked row appears in Settings the first time they have a draft.</li><li>Pick (c) instead if the owner expects Settings to grow beyond drafts. A top-bar gear is the natural home for that.</li></ul>`),
+
+  sec('s-limits', '7', 'Limits', 'Postique keeps up to 10 drafts and about 400 MB. When it is full, the oldest Saved ✓ draft goes quietly, with a toast. An unfinished draft is never removed without asking.', [
+    H('m1', 'Oldest saved draft removed', 'Shown on Home after saving into a full row. The one removed was the oldest Saved ✓ draft.', { screen: 'home', drafts: [{ ...D(21, 'dump', 5, 6, 0), }, ...B10().filter((d) => d.id !== 7).slice(0, 9)], fresh: 21, toast: { k: 'tEvict', sticky: true, ico: false } }, { reset: 1 }),
+    H('m2', 'Delete an unfinished draft? 10 drafts', 'All 10 are unfinished, so the person chooses. Nothing is pre-selected. The button wakes up once one is picked.', { screen: 'editor', edit: { isNew: true, tpl: 'dump', have: 4, total: 8, changed: true }, ov: { k: 'cap', kind: 'count', pick: null }, drafts: UNF(), leaveMode: 'cap', capKind: 'count' }, { reset: 1 }),
+    H('m3', 'Same prompt, 400 MB full', 'Same sheet, only the sentence changes.', { screen: 'editor', edit: { isNew: true, tpl: 'dump', have: 4, total: 8, changed: true }, ov: { k: 'cap', kind: 'size', pick: null }, drafts: UNF().slice(0, 7), leaveMode: 'cap', capKind: 'size' }, { reset: 1 }),
   ]),
 
   sec('s-restore', '8', 'Reopening a big draft', 'A 23-photo draft reloads its photos from the phone, so it takes a moment. The screen shows the editor’s shape, a tile for each photo as it arrives, and an honest count. Back cancels and keeps the draft.', [
@@ -1065,24 +1078,23 @@ function d2Timelines() {
   const ar = (a, b) => `<span class="ar" style="left:${X(a)}%;width:${(b - a) / 36 * 100}%"></span>`;
   return `<div class="tls">
   <div class="tl"><h4>You leave at 16:10</h4>
-    ${lane('<span class="badge">A</span> One reminder, about 3 h later, at 19:10', mk(16.17, '') + mk(19.17, 'n'), ar(16.17, 19.17))}
-    ${lane('<span class="badge alt">B</span> Two per draft: a second one next day at ~19:00', mk(16.17, '') + mk(19.17, 'n') + mk(43, 'n'), ar(16.17, 19.17))}
+    ${lane('One reminder, about 3 h later, at 19:10', mk(16.17, '') + mk(19.17, 'n'), ar(16.17, 19.17))}
     <div class="ticks" aria-hidden="true">${ticks}</div></div>
   <div class="tl"><h4>You leave at 21:40, late in the evening</h4>
-    ${lane('<span class="badge">A</span> 00:40 is a quiet hour, so it moves to ~19:00 next day', mk(21.67, '') + mk(24.67, 'g') + mk(43, 'n'), ar(21.67, 43))}
+    ${lane('00:40 is a quiet hour, so it moves to ~19:00 next day', mk(21.67, '') + mk(24.67, 'g') + mk(43, 'n'), ar(21.67, 43))}
     <div class="ticks" aria-hidden="true">${ticks}</div>
     <div class="legend"><span><i style="background:var(--text)"></i>You leave</span><span><i style="background:var(--accent)"></i>Reminder</span><span><i style="border:2px dashed var(--muted)"></i>Skipped</span><span>Hatched = quiet hours 22:00 to 09:00</span></div></div></div>
   <div class="rules"><span>Max 1 a day</span><span>Max 3 a week</span><span>Stops after 3 ignored</span><span>Cancelled when you save, delete or reopen the draft</span></div>`;
 }
 const SEC9 = {
-  id: 's-d', no: '9', h: 'D1 to D3, side by side', p: 'Where the owner’s choices change what you see. The recommendation is always on the left.',
+  id: 's-d', no: '9', h: 'D1 and D2 in pictures', p: 'Both are settled. D3 needs no picture: unfinished drafts simply never expire.',
 };
 
 /* ---------- Build the page ---------- */
 function figHTML(f) {
   const ctl = (f.reset || f.play) ? `<div class="ctl">${f.play ? `<button class="pill" data-play="${f.id}">▶ Play</button>` : ''}${f.reset ? `<button class="pill" data-reset="${f.id}">↺ Reset</button>` : ''}</div>` : '';
   return `<figure class="fig"><div class="phone${f.crop ? ' crop' : ''}" id="${f.pid || 'ph-' + f.id}">${SB}<div class="scr"></div><div class="lay"></div><div class="tw"></div><i class="gest"></i></div>
-  <figcaption><h3>${esc(f.label)}${f.badge ? `<span class="badge${/^D/.test(f.badge) ? ' new' : ''}">${esc(f.badge)}</span>` : ''}${f.alt ? '<span class="badge alt">Alternative</span>' : ''}${f.rec ? '<span class="badge">Recommended</span>' : ''}</h3><p>${f.note}</p>${ctl}</figcaption></figure>`;
+  <figcaption><h3>${esc(f.label)}${f.badge ? `<span class="badge${/^D/.test(f.badge) ? ' new' : ''}">${esc(f.badge)}</span>` : ''}${f.rec ? '<span class="badge">' + (f.badge === 'D1' ? 'Decided' : 'Recommended') + '</span>' : ''}</h3><p>${f.note}</p>${ctl}</figcaption></figure>`;
 }
 function secHTML(s) {
   return `<section class="sec" id="${s.id}"><div class="sec-head"><div class="t"><div class="sec-no">${s.no ? 'Screen ' + s.no : ''}</div><h2 class="sec-h">${s.h}</h2><p class="sec-p">${s.p}</p></div>
@@ -1095,12 +1107,9 @@ function build() {
   const sec9 = {
     ...SEC9,
     figs: [
-      H('d1a', 'Right after saving: kept as Saved ✓', 'The finished post stays for 7 days, quiet and without reminders. Handy for making a variation.', { ...crop, drafts: [D(1, 'dump', 6, 6, 3, 'saved'), ...pick(2, 3)], fresh: 1 }, { crop: 1, rec: 1, badge: 'D1' }),
-      H('d1b', 'Right after saving: deleted at once', 'The row stays shorter. No second chance to reopen the finished post.', { ...crop, drafts: pick(2, 3) }, { crop: 1, alt: 1, badge: 'D1' }),
-      H('d3a', 'Unfinished drafts never expire', 'Cards stay as they are. The size cap does the cleanup.', { ...crop, drafts: [D(31, 'scrapbook', 5, 8, 41000), D(32, 'duo', 1, 2, 43000)] }, { crop: 1, rec: 1, badge: 'D3' }),
-      H('d3b', 'Expire after 30 days', 'The chip replaces the time line, so the card does not grow. It shows for the last 3 days only.', { ...crop, drafts: [{ ...D(31, 'scrapbook', 5, 8, 41000), exp: 3 }, { ...D(32, 'duo', 1, 2, 42500), exp: 3 }] }, { crop: 1, alt: 1, badge: 'D3' }),
+      H('d1a', 'Right after saving: Saved ✓', 'The finished post stays as a quiet Saved ✓ card. No reminders, no expiry. Handy for making a variation. Only the storage cap removes it, oldest first (section 7).', { ...crop, drafts: [D(1, 'dump', 6, 6, 3, 'saved'), ...pick(2, 3)], fresh: 1 }, { crop: 1, rec: 1, badge: 'D1' }),
     ],
-    extra: `<h3 style="margin:36px 0 0;font-size:18px">D2: when a reminder comes</h3><p class="sec-p" style="margin-top:4px">Each bar is 36 hours from noon. The recommendation is lane A.</p>${d2Timelines()}`,
+    extra: `<h3 style="margin:36px 0 0;font-size:18px">D2: when a reminder comes</h3><p class="sec-p" style="margin-top:4px">Each bar is 36 hours from noon. One reminder per draft.</p>${d2Timelines()}`,
   };
   const all = [...SECTIONS, sec9];
   $('#sections').innerHTML = all.map((s) => secHTML(s)).join('');
@@ -1124,10 +1133,12 @@ function build() {
   // copy cards
   const cp = $('#copy');
   if (cp) {
-    const nm = { en: 'English', hi: 'हिन्दी', hn: 'Hinglish' };
-    cp.innerHTML = ['en', 'hi', 'hn'].map((k) => `<section class="${k === 'hi' ? 'hindi' : ''}"><h3>${nm[k]}</h3><ol>${NOTE[k].map((n, i) => `<li class="${i === 0 ? 'rec' : ''}">${i === 0 ? '<i>Recommended</i>' : ''}<b>${esc(n[0])}</b><span>${esc(n[1])}</span></li>`).join('')}</ol></section>`).join('');
+    const n = (x) => [...x].length;
+    cp.innerHTML = NOTE.map((o, i) => `<li class="${i < 3 ? 'rec' : ''}">${i < 3 ? `<i>Top pick ${i + 1}</i>` : `<i style="color:var(--muted)">Option ${i + 1}</i>`}<b>${esc(o[0])}</b><span>${esc(o[1])}</span><em>${n(o[0])} + ${n(o[1])} characters</em></li>`).join('');
+    cp.outerHTML = `<ol class="copy" id="copy" style="list-style:none;padding:0">${cp.innerHTML}</ol>`;
   }
   wireRails();
+  addEventListener('load', () => ALL.forEach((P) => { if (P.cfg.scrollEnd && !P.s.touched) { const sc = $('.sc', P.root); if (sc) sc.scrollTop = sc.scrollHeight; } }));
 }
 function wireRails() {
   $$('.sec').forEach((sec) => {
