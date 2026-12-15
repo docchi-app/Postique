@@ -291,7 +291,8 @@ await webBack();
 const dlg = page.getByRole('dialog', { name: 'Discard your changes?' });
 check('dialog is aria-modal', (await dlg.getAttribute('aria-modal')) === 'true');
 check('dialog has a description', ((await dlg.evaluate((el) => document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent)) ?? '').length > 10);
-check('focus starts on Keep editing', (await page.evaluate(() => document.activeElement?.textContent)) === 'Keep editing');
+const focusAt = await page.evaluate(() => (document.activeElement?.tagName ?? '') + ' ' + (document.activeElement?.className ?? '') + ' ' + (document.activeElement?.textContent ?? '').slice(0, 30));
+check('focus starts on Keep editing', focusAt.endsWith('Keep editing'), focusAt);
 let inside = true;
 for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab']) {
   await page.keyboard.press(key);
