@@ -1,5 +1,5 @@
 # Variable slide count (templates-v2 step 2)
-Status: building (wave0 merged aa7e191; in parallel with feat/wave1 under D-014 split files) · Tier: T2 · Branch: feat/variable-slides
+Status: LIVE 99f9dee (merged 2026-12-15, owner approved; D-031) · Tier: T2 · Branch: feat/variable-slides
 Report to: session_01DKV8rfyozw15ghc9a3tFzj   (use this id with send_message, not "@parent")
 
 ## Goal
@@ -56,6 +56,12 @@ SHOULD: auto-grow on multi-pick, Text tab grouping, catalogue. LATER (backlog): 
 Owner decided (D-029): 12-month recap = 2 months per body slide (6 bodies); total cap stays 10.
 
 ## Built (lead pastes from builder report at merge)
+feat/variable-slides @ fc167e7, merged 99f9dee (after wave 1). Template.seq + defineSeq (src/engine/seq.ts); Draft.seq/spare, slotMap [cover+end, then pages], seqEdit.ts (add/remove/place spare/auto-grow). w0-dump (pages A=3 prints, B=2; 3–10 slides, up to 23 photos) and w0-tips (1–8 tips, shared avatar) converted; default post byte-identical (qa/same, per slide too).
+Editor: "+" chip, Remove slide, inline undo bar, "Not in your post" row, auto-grow on multi-pick (undo removes only added slides; overflow never overwrites, goes to spare; Tips re-pick replaces avatar, old → spare), Text tab grouped by slide, counted copy ({n}/{photos}, plurals) + edited-number warning (en/hi, Devanagari digits), word banks en/Hinglish/hi ×8. copyText/copySetOf(tpl, set, look?, seq?).
+Export: 01..10 names, one reused canvas, swipe ≤15 s, decode smaller past 10 photos, picks decoded 3 at a time. Memory (desktop headless, 23 × 12 MP): pick peak 775–787 MB (was 1332), save 1041–1129 MB vs main 8-photo 936.
+Home card reads seq.badge ("3–10 slides · 6–23 photos"). QA: qa/seq-editor, seq-memory, seq-sheets. Live smoke 0 errors.
+Not tested: low-end Android 2 GB AVD, iOS Safari, real phone gestures. Later: B-027.
+Review DA: round 1 B1 pick memory, S1 overflow overwrite, S2 undo of auto-grow, S3 false count warning, S5 replace race, Hindi nits → fixed; round 2 Tips re-pick regression → fixed.
 ## Review DA findings + resolution
 ## Decisions (→ D-ids)
 ## Incidents / Later

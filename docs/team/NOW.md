@@ -1,24 +1,21 @@
 # NOW (live handover; rewrite on every state change)
 Lead: session_01DKV8rfyozw15ghc9a3tFzj (lead #4, since 2026-12-15 07:08Z). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
-App main: 7c629c1 (wave 1 LIVE; OTA live; wave 0 aa7e191)
+App main: 99f9dee (variable slides + wave 1 LIVE; OTA live)
 
-## Live children (spawned 07:08Z by lead #4, Sonnet high, report to lead #4)
-- Wave 1: MERGED 7c629c1 (owner approved, D-031). Builder session_01DKV8rjmQzeiM2Gsd6apc2E idle (archive). Feature file updated.
-- Variable slides builder: session_01DKV8rjhZoyyjVcvqdMa7nt: owner APPROVED (D-031); now merging main into feat/variable-slides (hazards: copyText(tpl,set,look?,seq?), pagesOf n undefined w/o seq, harness/i18n) + wiring seq.badge in homeSplit.cardLine. Then lead merges.
-- Review DA variable slides: session_01DKV8rgLJnyw6SvNAPDK8bM. 2 rounds done; all blocking/should-fix fixed at feat/variable-slides 4dde226 (pick peak 775 MB, was 1332). Low-end AVD run not done. NEXT: owner OK on screenshots; merge AFTER wave 1 (builder merges main, then lead merges), then wire seq.badge in Home.
-- Follow-up after both merge: wire tpl.seq.badge ("3–10 slides") into Home.tsx.
-- Check-ins: 15-min send_later chain. Owner reviews need phone-real mockups (real app screens, phone frame, video, in-context previews).
+## Live children
+None (all archived).
 
-## Building now (specs written)
-- **Variable slide count** (T2): features/variable-slides.md (Plan DA done). Owns src/engine/*, Editor.tsx, LiveCanvas.tsx, wave0 tips/dump. Must NOT edit Home.tsx (badge text via template data). Recap = 2 months/slide, cap 10 (D-029).
-- After either merges: Review DA each (Opus medium), max 2 fix rounds; T2 → owner OK on screenshots before merge (wave 1 already approved on renders; still show the built result).
-- Then: B-026 legacy copy pass (T1; legacy template files only).
+## Next
+- NEXT: B-026 legacy copy pass (T1; legacy template files only; 6 field defaults already done in wave 1). Lead #4 at ~215K context: rotate at 250K or owner call.
 
 ## Owner to do
 - (done) OTA phone test PASS: 8aa6cc5 → aa7e191 after cold start (features/ota-updates.md).
 - Phone feel of wave 0 (swipe on Photo dump 4; headless p50 50 ms = shoreline).
-- Delete merged branches (sessions get 403): feat/cap-p0, feat/webcodecs-export, fix/android-back, feat/smooth-preview, feat/feed-scroll, feat/native-save, feat/templates-slice, research/trends-2026-12, research/audit-1b, feat/ota, feat/ota-2, feat/wave0 (keep design/* until their waves merge).
+- Delete merged branches (sessions get 403): feat/cap-p0, feat/webcodecs-export, fix/android-back, feat/smooth-preview, feat/feed-scroll, feat/native-save, feat/templates-slice, research/trends-2026-12, research/audit-1b, feat/ota, feat/ota-2, feat/wave0, feat/wave1, feat/variable-slides, design/wave0, design/wave1, design/variable-slides (mockups now superseded), review/wave1-shots.
 - Review the 42-line Hinglish bank; swipe file of 20–30 example posts (chat only, never in repo); Sentry DSN (P2); cheap Android 9 phone test; native save/share checks (WhatsApp/IG multi-file, Samsung Gallery/Google Photos album).
+
+## Done today (lead #4)
+- OTA phone test PASS. Wave 1 merged 7c629c1, variable slides merged 99f9dee (both 2 Review DA rounds, owner approved, D-031). 9 retired templates stay hidden. Live smoke clean.
 
 ## Done today (lead #3)
 - Audit 1B merged (research/audit-1b.md): 20 keepers, retire 23; monthrecap calendar now follows month/year (0c186e9); nowplaying hidden (D-029).
