@@ -143,7 +143,7 @@ for (const [time, want] of [
   await card(page, 'Festive card');
   await tab(page, /layout/i);
   const on = await onChip(page);
-  check(`Festive on ${time.slice(0, 10)}: opens on ${want}, 1 slide`, on === `${want} · 1 slide`, on);
+  check(`Festive on ${time.slice(0, 10)}: opens on ${want} (1 slide)`, on === want, on);
   await ctx.close();
 }
 {
@@ -151,7 +151,7 @@ for (const [time, want] of [
   await card(page, 'Festive card');
   await tab(page, /layout/i);
   const chips = await chipNames(page);
-  check('Festive: 8 look chips, the 1-slide occasions then the 3-slide ones', chips.length === 8 && chips.slice(0, 4).every((c) => /1 slide/.test(c)) && chips.slice(4).every((c) => /3 slides/.test(c)), chips.map((c) => c.replace(/\s+/g, ' ')).join(' | '));
+  check('Festive: 8 look chips, the 1-slide occasions then the 3-slide ones', chips.length === 8 && chips.slice(0, 4).every((c) => !/slides?/.test(c)) && chips.slice(4).every((c) => /3\s*slides/.test(c)), chips.map((c) => c.replace(/\s+/g, ' ')).join(' | '));
   check('Festive: no flag, emblem or chakra words anywhere in the chips', !chips.some((c) => /flag|emblem|chakra/i.test(c)));
   await tab(page, /^text$/i);
   let v = await values(page);
@@ -162,7 +162,7 @@ for (const [time, want] of [
   check('Festive: the swatch on is the first (Lohri\'s gold)', lohriSwatch[0] === true && lohriSwatch.filter(Boolean).length === 1, JSON.stringify(lohriSwatch));
   // Choose Sankranti: untouched words and swatch follow.
   await tab(page, /layout/i);
-  await page.locator('.layouts .layout', { hasText: 'Sankranti · 1 slide' }).click();
+  await page.locator('.layouts .layout', { hasText: /^Sankranti$/ }).click();
   await page.waitForTimeout(500);
   await tab(page, /^text$/i);
   v = await values(page);
@@ -174,7 +174,7 @@ for (const [time, want] of [
   await page.locator('.swatches .swatch').nth(3).click();
   await page.waitForTimeout(300);
   await tab(page, /layout/i);
-  await page.locator('.layouts .layout', { hasText: 'Republic Day · 1 slide' }).click();
+  await page.locator('.layouts .layout', { hasText: /^Republic Day$/ }).click();
   await page.waitForTimeout(500);
   await tab(page, /colour/i);
   const mine = await page.locator('.swatches .swatch').evaluateAll((els) => els.map((e) => e.className.includes('on')));
@@ -186,20 +186,20 @@ for (const [time, want] of [
   await tab(page, /^text$/i);
   await page.locator('.fields .field input').nth(3).fill('myhandle');
   await tab(page, /layout/i);
-  await page.locator('.layouts .layout', { hasText: 'Sankranti · 1 slide' }).click();
+  await page.locator('.layouts .layout', { hasText: /^Sankranti$/ }).click();
   await page.waitForTimeout(500);
   await tab(page, /^text$/i);
   v = await values(page);
   check('Festive: typing a handle does not stop the words following the occasion', v[3] === 'myhandle' && v[0] === 'happy sankranti' && v[2] === '14 January', v.join(' | '));
   await tab(page, /layout/i);
-  await page.locator('.layouts .layout', { hasText: 'Republic Day · 1 slide' }).click();
+  await page.locator('.layouts .layout', { hasText: /^Republic Day$/ }).click();
   await page.waitForTimeout(500);
   await tab(page, /^text$/i);
   await page.locator('.fields .field input').nth(3).fill('');
   // Type a word, change the occasion: typed words stay (every field).
   await page.locator('.fields .field input').nth(0).fill('my own greeting');
   await tab(page, /layout/i);
-  await page.locator('.layouts .layout', { hasText: 'General · 1 slide' }).click();
+  await page.locator('.layouts .layout', { hasText: /^General$/ }).click();
   await page.waitForTimeout(500);
   await tab(page, /^text$/i);
   v = await values(page);
@@ -217,14 +217,14 @@ for (const [time, want] of [
   v = await values(page);
   check('Festive: Hinglish gives this occasion\'s Hinglish', v[0] === 'happy holi' && v[1] === 'rang laga, tension bhaga', v.join(' | '));
   await tab(page, /layout/i);
-  await page.locator('.layouts .layout', { hasText: 'Sankranti · 1 slide' }).click();
+  await page.locator('.layouts .layout', { hasText: /^Sankranti$/ }).click();
   await page.waitForTimeout(500);
   await tab(page, /^text$/i);
   v = await values(page);
   check('Festive: changing the occasion on Hinglish follows to its Hinglish', v[1] === 'patang kati, mood nahi' && (await seg.locator('button.on').innerText()) === 'Hinglish', v.join(' | '));
   // 3 slides: the same occasion in 3 slides keeps the words.
   await tab(page, /layout/i);
-  await page.locator('.layouts .layout', { hasText: 'Sankranti · 3 slides' }).click();
+  await page.locator('.layouts .layout', { hasText: /^Sankranti\s*·\s*3\s*slides$/ }).click();
   await page.waitForTimeout(600);
   check('Festive: Sankranti · 3 slides makes 3 slides and 3 photo spots', (await pagerCount(page)) === 3 && /of 3 photo/.test(await page.locator('.editor .top').innerText()), `${await pagerCount(page)} / ${await page.locator('.editor .top').innerText()}`);
   await tab(page, /^text$/i);
@@ -239,7 +239,7 @@ for (const [time, want] of [
   await card(page, 'त्योहार कार्ड');
   await tab(page, /लेआउट/);
   const chips = await chipNames(page);
-  check('Hindi: the festive look chips are in Hindi', chips.length === 8 && chips[0].includes('स्लाइड') && /लोहड़ी|संक्रांति|गणतंत्र|आम/.test(chips.join(' ')), chips.map((c) => c.replace(/\s+/g, ' ')).join(' | '));
+  check('Hindi: the festive look chips are in Hindi', chips.length === 8 && chips[4].includes('स्लाइड') && /लोहड़ी|संक्रांति|गणतंत्र|आम/.test(chips.join(' ')), chips.map((c) => c.replace(/\s+/g, ' ')).join(' | '));
   await ctx.close();
 }
 

@@ -418,11 +418,12 @@ const layoutId = (o: Occasion, slides: 1 | 3) => `${o.look.id}-${slides}`;
 const LAYOUTS: Layout[] = ([1, 3] as const).flatMap((slides) =>
   order.map((k): Layout => {
     const o = OCCASIONS[k];
-    const sl = slides === 1 ? ['1 slide', '1 स्लाइड'] : ['3 slides', '3 स्लाइड'];
+    // The 1-slide look is just the occasion; the 3-slide one says so (non-breaking inside "· 3 slides", so a chip breaks after the name).
+    const three = slides === 3;
     return {
       id: layoutId(o, slides),
-      name: `${o.name[0]} · ${sl[0]}`,
-      nameHi: `${o.name[1]} · ${sl[1]}`,
+      name: three ? `${o.name[0]} ·\u00A03\u00A0slides` : o.name[0],
+      nameHi: three ? `${o.name[1]} ·\u00A03\u00A0स्लाइड` : o.name[1],
       pages: slides,
       cells: slides === 1 ? ONE_CELLS : THREE_CELLS,
       // The editor swaps these in when the look is chosen, while the colour and words are still the previous look's.

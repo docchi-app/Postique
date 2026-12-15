@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 /*
- * High-fidelity Home mockup from the REAL app (branch-only preview, design/wave1): the app at /?mock=home-split,
+ * Phone-framed screenshots and videos from the REAL app (Home Personal | Creator, each wave-1 editor, post previews),
  * driven in a phone-sized browser and framed with an Android status bar and nav bar.
  *
- *   node qa/wave1-hifi.mjs OUTDIR        (dev server up; URL=http://localhost:5173)
+ *   node qa/wave1-hifi.mjs OUTDIR        (URL = the app, best a built site: npm run build && npx vite preview; HARNESS_URL = the dev server for the frames, default URL)
  *
  * Writes (deviceScaleFactor 2):
- *   home-personal-top.jpg, home-personal-scrolled.jpg, home-creator-top.jpg, home-editor-trip.jpg  (390 × 844 phone)
+ *   home-personal-top.jpg, home-personal-scrolled.jpg, home-creator-top.jpg, home-personal-hindi.jpg  (390 × 844 phone)
+ *   editor-<template>.jpg   each wave-1 editor on its default look; editor-<template>-looks.jpg the Layout tab (templates with look chips)
  *   home-lowend-360.jpg                                                                             (360 × 800, 3-button nav)
  *   home-split.webm   switching tabs, scrolling, opening a wave-1 card and coming back
+ *   swipe-<template>.webm   the live preview swiped through the slides of a carousel
  *   post-<template>.jpg   each wave-1 hero slide as a feed post (generic feed UI, no app logos) in the same phone frame
  */
 import { createRequire } from 'node:module';
@@ -24,6 +26,8 @@ const out = process.argv[2];
 if (!out) throw new Error('usage: node qa/wave1-hifi.mjs OUTDIR');
 mkdirSync(out, { recursive: true });
 const url = process.env.URL || 'http://localhost:5173';
+// The frames and the post previews are drawn on the QA harness page, which only the dev server serves (a built site has no qa/).
+const harness = process.env.HARNESS_URL || url;
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
 
@@ -49,15 +53,17 @@ async function newPage(ph, video) {
 const settle = (page, ms = 1200) => page.waitForTimeout(ms);
 const cardNamed = (page, name) => page.locator('.card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name + '$') }) }).first();
 async function openHome(page) {
-  await page.goto(url + '/?mock=home-split');
-  await page.waitForSelector('.seg');
+  await page.goto(url + '/');
+  await page.evaluate(() => (localStorage.clear(), localStorage.setItem('postique.guide.skip', '1'), localStorage.setItem('postique.lang', 'en')));
+  await page.reload();
+  await page.waitForSelector('.split');
   await page.evaluate(() => document.fonts.ready);
   await settle(page, 1800);
 }
 
 // One page (not recorded) that frames screenshots: status bar, the shot, nav bar, rounded corners.
 const { page: framer } = await newPage(PHONE, false);
-await framer.goto(url + '/qa/harness.html');
+await framer.goto(harness + '/qa/harness.html');
 await framer.waitForFunction(() => window.qa);
 async function frame(png, ph, name, kb = 420) {
   const d = await framer.evaluate(
@@ -151,16 +157,48 @@ async function frame(png, ph, name, kb = 420) {
   await settle(page, 1600);
   await frame(await page.screenshot(), PHONE, 'home-personal-scrolled.jpg');
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.click('.seg button:nth-of-type(2)');
+  await page.click('.split button:nth-of-type(2)');
   await settle(page, 1600);
   await frame(await page.screenshot(), PHONE, 'home-creator-top.jpg');
-  // Open a wave-1 card: the editor with the real draw code.
-  await page.click('.seg button:nth-of-type(1)');
-  await settle(page, 1500);
-  await cardNamed(page, 'Trip').click();
-  await page.waitForSelector('.home', { state: 'detached' });
-  await settle(page, 3500);
-  await frame(await page.screenshot(), PHONE, 'home-editor-trip.jpg');
+  // Hindi Home.
+  await page.click('.split button:nth-of-type(1)');
+  await page.evaluate(() => (localStorage.setItem('postique.lang', 'hi')));
+  await page.reload();
+  await page.waitForSelector('.split');
+  await settle(page, 1800);
+  await frame(await page.screenshot(), PHONE, 'home-personal-hindi.jpg');
+  await page.evaluate(() => (localStorage.setItem('postique.lang', 'en')));
+  await page.reload();
+  await page.waitForSelector('.split');
+  await settle(page, 1200);
+  // Each wave-1 editor with the real draw code, on its default look; templates with look chips also get the Layout tab.
+  const EDITORS = [
+    ['Trip', 'trip', 'personal', false],
+    ['Birthday', 'birthday', 'personal', false],
+    ['Besties', 'besties', 'personal', false],
+    ['Scrapbook page', 'scrapbook', 'personal', true],
+    ['Festive card', 'festive', 'personal', true],
+    ['Before / after', 'beforeafter', 'creator', true],
+  ];
+  for (const [name, short, side, looks] of EDITORS) {
+    await page.click(`.split button:nth-of-type(${side === 'personal' ? 1 : 2})`);
+    await settle(page, 1200);
+    await cardNamed(page, name).click();
+    await page.waitForSelector('.home', { state: 'detached' });
+    await settle(page, 3200);
+    await frame(await page.screenshot(), PHONE, `editor-${short}.jpg`);
+    if (looks) {
+      await page.getByRole('tab', { name: /layout/i }).click();
+      await settle(page, 900);
+      await page.locator('.layouts').scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollBy(0, 160));
+      await settle(page, 500);
+      await frame(await page.screenshot(), PHONE, `editor-${short}-looks.jpg`);
+    }
+    await page.goBack();
+    await page.waitForSelector('.split');
+    await settle(page, 900);
+  }
   await ctx.close();
 }
 // ── Low-end check: 360 × 800, 3-button nav.
@@ -181,11 +219,11 @@ async function frame(png, ph, name, kb = 420) {
   await scroll(900);
   await scroll(2000);
   await scroll(0);
-  await page.click('.seg button:nth-of-type(2)');
+  await page.click('.split button:nth-of-type(2)');
   await settle(page, 1500);
   await scroll(900);
   await scroll(0);
-  await page.click('.seg button:nth-of-type(1)');
+  await page.click('.split button:nth-of-type(1)');
   await settle(page, 1200);
   await cardNamed(page, 'Besties').click();
   await settle(page, 3000);
@@ -199,11 +237,36 @@ async function frame(png, ph, name, kb = 420) {
   rmSync(out + '/.video', { recursive: true, force: true });
 }
 
+// ── Swipe videos: the live preview of a carousel dragged through its slides.
+for (const [name, short] of [['Trip', 'trip'], ['Besties', 'besties']]) {
+  const { ctx, page } = await newPage(PHONE, true);
+  await openHome(page);
+  await cardNamed(page, name).click();
+  await page.waitForSelector('.home', { state: 'detached' });
+  await settle(page, 2500);
+  const box = await page.locator('.editor canvas').first().boundingBox();
+  const y = box.y + box.height / 2;
+  const drag = async (from, to) => {
+    await page.mouse.move(box.x + box.width * from, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * to, y, { steps: 14 });
+    await page.mouse.up();
+    await settle(page, 1100);
+  };
+  for (let i = 0; i < 4; i++) await drag(0.85, 0.15);
+  for (let i = 0; i < 4; i++) await drag(0.15, 0.85);
+  const v = page.video();
+  await ctx.close();
+  renameSync(await v.path(), `${out}/swipe-${short}.webm`);
+  console.log(`swipe-${short}.webm ${Math.round(statSync(`${out}/swipe-${short}.webm`).size / 1024)} kB`);
+  rmSync(out + '/.video', { recursive: true, force: true });
+}
+
 // ── Post previews: each wave-1 hero slide in a generic feed post, in the phone frame.
 {
   const { ctx, page } = await newPage(PHONE, false);
   await page.route('**/qa/samples/**', (r) => r.continue({ url: r.request().url().replace('/qa/samples/', '/samples/') }));
-  await page.goto(url + '/qa/harness.html');
+  await page.goto(harness + '/qa/harness.html');
   await page.waitForFunction(() => window.qa);
   await page.evaluate(() => window.qa.init());
   await page.evaluate(() => window.qa.loadSamples());
@@ -218,7 +281,10 @@ async function frame(png, ph, name, kb = 420) {
     ['w1-festive', 'festive', 'lohri di lakh lakh vadhaiyan 🔥'],
   ];
   for (const [id, short, caption] of POSTS) {
-    const pages = await page.evaluate((id) => window.qa.drafts().find((d) => d.id === id).pages, id);
+    const pages = await page.evaluate((id) => {
+      const d = window.qa.drafts().find((x) => x.id === id);
+      return d.layouts[0]?.pages ?? d.pages;
+    }, id);
     await page.evaluate(
       async ({ id, caption, pages }) => {
         const src = window.qa.shot({ id, scale: 2 });
