@@ -12,6 +12,7 @@ import { clearSceneCache } from '../src/engine/scenes';
 import { loadSamples, planTiers, sampleImg, sampleImgs, SAMPLES } from '../src/engine/samples';
 import { probeSlots } from '../src/engine/softphotos';
 import { placeholderImg } from '../src/engine/placeholder';
+import { hit, hitSlot } from '../src/engine/luma';
 import { SAMPLE_LIST } from '../src/engine/samples.data';
 import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
@@ -47,6 +48,8 @@ type Args = {
   bg?: GridStyle['bg'];
   /** Per slot: a photo added with addPhoto/makeBad (its key), or null for the template's own sample. */
   use?: (string | null)[];
+  /** Time of the frame (seconds); the harness default is the still moment. */
+  t?: number;
   /** Draw the "Made with Postique" mark, as a saved file does. */
   watermark?: boolean;
   /** Any accent colour (#RRGGBB), instead of one of the template's own. */
@@ -167,6 +170,38 @@ const qa = {
     real.set('bad:wide', derive('goa-beach-wide', [0, 0.38, 1, 0.19]));
     return ['bad:dark', 'bad:busy', 'bad:wide'];
   },
+  /**
+   * Which photo slot a tap would pick at each point (design units, whole strip), after drawing the template once with the given
+   * photos (`use: ['ph', ...]` gives empty spots). -1 = nothing. For the tap-target checks (qa/wave0-taps.mjs).
+   */
+  hits(a: Args, pts: [number, number][], scale = 3) {
+    const input = inputOf(a);
+    const { w, h } = designSize(input.template);
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * scale);
+    c.height = Math.round(h * scale);
+    renderFrame(c, input, STILL_TIME);
+    return pts.map(([x, y]) => (hitSlot(x * scale, y * scale), hit.slot));
+  },
+  /** Median milliseconds of `n` draws (no encoding) of the whole template at `scale` pixels per design unit, for the perf checks. */
+  drawMs(a: Args, scale = 3, n = 7, slide?: number) {
+    const input = inputOf(a);
+    const { w, h } = designSize(input.template);
+    const c = document.createElement('canvas');
+    // With `slide`, one carousel slide is drawn alone (the editor preview and the saved slide images do this); otherwise the whole design.
+    const view = slide === undefined ? undefined : { x: slide * 360, w: 360 };
+    c.width = Math.round((view ? 360 : w) * scale);
+    c.height = Math.round(h * scale);
+    renderFrame(c, input, a.t ?? STILL_TIME, view);
+    const xs: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const t0 = performance.now();
+      renderFrame(c, input, a.t ?? STILL_TIME, view);
+      c.getContext('2d')!.getImageData(0, 0, 1, 1); // forces the queued drawing to finish
+      xs.push(performance.now() - t0);
+    }
+    return xs.sort((x, y) => x - y)[n >> 1];
+  },
   /** A portrait that the face finder would have answered for (`info.kind === 'face'`, a face above the middle), key `face:portrait`. Call after loadSamples. */
   makeFace() {
     const im = derive('silhouette-window', [0, 0, 1, 1]);
@@ -203,15 +238,16 @@ const qa = {
     }));
   },
   /** Draws a story at time `t` and returns a PNG data URL; `overlay` adds the bands and the text boxes in them. */
-  shot(a: Args & { t?: number; scale?: number; overlay?: SafePreset }) {
+  shot(a: Args & { t?: number; scale?: number; overlay?: SafePreset; slide?: number }) {
     const input = inputOf(a);
     const layout = layoutOf(input.template, input.grid?.layout);
     const { w, h } = designSize(input.template, layout);
     const s = a.scale ?? 1;
     const cv = document.createElement('canvas');
-    cv.width = Math.round(w * s);
+    // `slide`: only that slide of a carousel, drawn the way the editor preview and the saved slide images draw it (a view of the strip).
+    cv.width = Math.round((a.slide === undefined ? w : 360) * s);
     cv.height = Math.round(h * s);
-    renderFrame(cv, input, a.t ?? STILL_TIME);
+    renderFrame(cv, input, a.t ?? STILL_TIME, a.slide === undefined ? undefined : { x: a.slide * 360, w: 360 });
     if (a.overlay) {
       const g = cv.getContext('2d')!;
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -239,6 +275,16 @@ const qa = {
     const [out] = await exportImages(inputOf({ ...a, real: a.real }));
     const bmp = await createImageBitmap(out.blob);
     return { name: out.name, bytes: out.blob.size, w: bmp.width, h: bmp.height, type: out.type };
+  },
+  /** Every image the Save sheet would save (a carousel: one per slide, a puzzle: one per tile), with `watermark` as asked. */
+  async exportImageList(a: Args) {
+    const outs = await exportImages(inputOf(a));
+    const list = [];
+    for (const o of outs) {
+      const bmp = await createImageBitmap(o.blob);
+      list.push({ name: o.name, bytes: o.blob.size, w: bmp.width, h: bmp.height, type: o.type });
+    }
+    return list;
   },
   /** The video the Save sheet would make (a `swipe: true` carousel makes its swipe video). Reports the path used, time and peak JS heap. */
   async exportVideo(a: Args & { keep?: boolean; swipe?: boolean }) {

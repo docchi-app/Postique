@@ -58,7 +58,9 @@ export function fitLines(
       let out = ok ? balance(ctx, text, maxW, lines) : lines;
       if (!ok) {
         out = lines.slice(0, maxLines);
-        out[out.length - 1] = ellipsize(ctx, out[out.length - 1], maxW);
+        // Words were dropped (more lines than allowed): the last kept line ends with "…" even if it fits on its own.
+        const last = out[out.length - 1];
+        out[out.length - 1] = lines.length > maxLines && !last.endsWith('…') ? ellipsize(ctx, last.trimEnd() + ' …', maxW).replace(/ …$/, '…') : ellipsize(ctx, last, maxW);
       }
       return { lines: out, size: s, lead: s * lead * lineScale(text) };
     }
@@ -197,4 +199,16 @@ export function circlePhoto(ctx: CanvasRenderingContext2D, img: Img | undefined,
   cover(ctx, img, cx - r, cy - r, r * 2, r * 2, zoom, fy);
   roundPhotos(false);
   ctx.restore();
+}
+
+/**
+ * Is slide `i` of a strip (x = i × SW) close enough to the canvas to matter? The preview and the saved slide images draw one
+ * slide at a time, but a template's draw() runs for the whole strip, so each slide's drawing is skipped when it is far off the
+ * canvas (a margin of `pad` units keeps shadows, tape over the seams and rotated prints that reach into the next slide).
+ */
+export function onScreen(ctx: CanvasRenderingContext2D, i: number, pad = 48) {
+  const m = ctx.getTransform();
+  const a = m.a * (i * SW - pad) + m.e;
+  const b = m.a * ((i + 1) * SW + pad) + m.e;
+  return b > 0 && a < ctx.canvas.width;
 }

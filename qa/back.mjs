@@ -61,10 +61,14 @@ async function fresh() {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForSelector('.grid .card');
+  await pause(1500); // the cards' rise-in and first thumbnails settle before any scroll is measured
 }
+// The checks run on these templates, found by name so new templates added at the top of Home do not change what is tested.
+const CARDS = { 0: '2-slide photo dump', 1: 'Bento recap', 2: 'Trip carousel, 3–5 slides', 6: 'Day in my life' };
 async function openCard(n, keepGuide = false) {
-  const card = page.locator('.grid .card').nth(n);
+  const card = page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: new RegExp('^' + CARDS[n].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) });
   await card.scrollIntoViewIfNeeded();
+  await pause(300); // let a scroll in motion come to rest before reading where Home is
   const y = await scrollY();
   await card.click();
   await page.waitForSelector('.editor');

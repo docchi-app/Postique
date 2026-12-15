@@ -10,7 +10,7 @@ import { photoIn, prog, rrect, grain } from '../../engine/draw';
 import { hprog, paintText } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { ANTON, MONO, f } from '../fonts';
-import { M, SH, SW, TAU, accentOn, ascent, circlePhoto, counter, fit, fitLines, onColour, paintLines, rise, seeded } from './kit';
+import { M, SH, SW, TAU, accentOn, ascent, circlePhoto, counter, fit, fitLines, onColour, onScreen, paintLines, rise, seeded } from './kit';
 
 const N = 5;
 const W = SW * N;
@@ -220,116 +220,126 @@ export const wrappedTpl: Template = {
     const pillInk = onColour(pill, INK, CREAM);
 
     // ── 1. Cover: cover line, the disc, the year. Works alone in the feed.
-    ground(ctx, 0, BERRY, 'rgba(255,95,162,0.22)', 180, 230);
-    header(ctx, 0, 'YEAR RECAP', 1, 'rgba(255,241,244,0.7)');
-    const hp = hprog(prog(t, 0, 0.6));
-    ctx.fillStyle = CREAM;
-    const tl = fitLines(ctx, (s) => f(400, s, ANTON), text.title || '', SW - M * 2, 2, 32, 24, 1.1, 'wrapped title');
-    const tTop = 64;
-    const tBase = tTop + ascent(ctx, tl.lines[0] ?? '');
-    rise(ctx, hp, 8, () => paintLines(ctx, tl, M, tBase, { t, start: 0 }));
-    const titleBottom = tBase + (tl.lines.length - 1) * tl.lead + 8;
-    // The disc fills what the title leaves, and overlaps the year a little.
-    const discBottom = 320;
-    const r = Math.max(80, Math.min(112, (discBottom - titleBottom - 16) / 2));
-    const dp = prog(t, 0.15, 0.9);
-    rise(ctx, dp, 16, () => disc(ctx, photos[0], SW / 2, discBottom - r, r, spin, BERRY));
-    ctx.fillStyle = onBerry;
-    fit(ctx, (s) => f(400, s, ANTON), text.year || '', SW - M * 2, 152, 96, 'wrapped year');
-    ctx.textAlign = 'center';
-    rise(ctx, hprog(prog(t, 0.35, 0.7)), 12, () => paintText(ctx, text.year || '', SW / 2, SH - M, { t, start: 0.35 }));
-    ctx.textAlign = 'left';
+    if (onScreen(ctx, 0)) {
+      ground(ctx, 0, BERRY, 'rgba(255,95,162,0.22)', 180, 230);
+      header(ctx, 0, 'YEAR RECAP', 1, 'rgba(255,241,244,0.7)');
+      const hp = hprog(prog(t, 0, 0.6));
+      ctx.fillStyle = CREAM;
+      const tl = fitLines(ctx, (s) => f(400, s, ANTON), text.title || '', SW - M * 2, 2, 32, 24, 1.1, 'wrapped title');
+      const tTop = 64;
+      const tBase = tTop + ascent(ctx, tl.lines[0] ?? '');
+      rise(ctx, hp, 8, () => paintLines(ctx, tl, M, tBase, { t, start: 0 }));
+      const titleBottom = tBase + (tl.lines.length - 1) * tl.lead + 8;
+      // The disc fills what the title leaves, and overlaps the year a little.
+      const discBottom = 320;
+      const r = Math.max(80, Math.min(112, (discBottom - titleBottom - 16) / 2));
+      const dp = prog(t, 0.15, 0.9);
+      rise(ctx, dp, 16, () => disc(ctx, photos[0], SW / 2, discBottom - r, r, spin, BERRY));
+      ctx.fillStyle = onBerry;
+      fit(ctx, (s) => f(400, s, ANTON), text.year || '', SW - M * 2, 152, 96, 'wrapped year');
+      ctx.textAlign = 'center';
+      rise(ctx, hprog(prog(t, 0.35, 0.7)), 12, () => paintText(ctx, text.year || '', SW / 2, SH - M, { t, start: 0.35 }));
+      ctx.textAlign = 'left';
+    }
 
     // ── 2. Most played: the big number, what it counts, one photo.
-    const x2 = SW;
-    ground(ctx, x2, VIOLET, 'rgba(127,231,224,0.14)', 300, 80);
-    header(ctx, x2, 'MOST PLAYED', 2, 'rgba(255,241,244,0.7)');
-    ctx.fillStyle = onViolet;
-    fit(ctx, (s) => f(400, s, ANTON), text.stat || '', SW - M * 2, 120, 64, 'wrapped stat');
-    rise(ctx, hprog(prog(t, 0.2, 0.7)), 10, () => paintText(ctx, text.stat || '', x2 + M, 168, { t, start: 0.2 }));
-    ctx.fillStyle = CREAM;
-    fit(ctx, (s) => f(400, s, ANTON), text.statLabel || '', SW - M * 2, 32, 22, 'wrapped statLabel');
-    paintText(ctx, text.statLabel || '', x2 + M, 208, { t, start: 0.4 });
-    const pp = prog(t, 0.3, 0.8);
-    rise(ctx, pp, 12, () => photoIn(ctx, photos[1], () => rrect(ctx, x2 + M, 240, SW - M * 2, 184, 8), x2 + M, 240, SW - M * 2, 184, 1.02));
+    if (onScreen(ctx, 1)) {
+      const x2 = SW;
+      ground(ctx, x2, VIOLET, 'rgba(127,231,224,0.14)', 300, 80);
+      header(ctx, x2, 'MOST PLAYED', 2, 'rgba(255,241,244,0.7)');
+      ctx.fillStyle = onViolet;
+      fit(ctx, (s) => f(400, s, ANTON), text.stat || '', SW - M * 2, 120, 64, 'wrapped stat');
+      rise(ctx, hprog(prog(t, 0.2, 0.7)), 10, () => paintText(ctx, text.stat || '', x2 + M, 168, { t, start: 0.2 }));
+      ctx.fillStyle = CREAM;
+      fit(ctx, (s) => f(400, s, ANTON), text.statLabel || '', SW - M * 2, 32, 22, 'wrapped statLabel');
+      paintText(ctx, text.statLabel || '', x2 + M, 208, { t, start: 0.4 });
+      const pp = prog(t, 0.3, 0.8);
+      rise(ctx, pp, 12, () => photoIn(ctx, photos[1], () => rrect(ctx, x2 + M, 240, SW - M * 2, 184, 8), x2 + M, 240, SW - M * 2, 184, 1.02));
+    }
 
     // ── 3. Tracklist: the top 3 moments with their month. Chrome slide for rhythm.
-    const x3 = SW * 2;
-    const cg = ctx.createLinearGradient(x3, 0, x3 + SW, SH);
-    cg.addColorStop(0, '#F1F2F5');
-    cg.addColorStop(0.45, '#C9CCD3');
-    cg.addColorStop(0.55, '#E4E6EA');
-    cg.addColorStop(1, '#A9ADB6');
-    ctx.fillStyle = cg;
-    ctx.fillRect(x3, 0, SW, SH);
-    header(ctx, x3, 'TRACKLIST', 3, 'rgba(22,7,15,0.7)');
-    for (let k = 0; k < 3; k++) {
-      const y = 104 + k * 56;
-      const p = prog(t, 0.2 + k * 0.15, 0.6);
-      rise(ctx, p, 8, () => {
-        if (k === 0) {
-          ctx.fillStyle = accent;
-          rrect(ctx, x3 + M - 8, y - 32, SW - M * 2 + 16, 48, 8);
-          ctx.fill();
-        }
-        ctx.fillStyle = k === 0 ? fillInk : INK;
-        ctx.font = f(700, 14, MONO);
-        ctx.fillText(String(k + 1).padStart(2, '0'), x3 + M, y);
-        fit(ctx, (s) => f(400, s, ANTON), text['t' + (k + 1)] || '', 216, 28, 20, `wrapped t${k + 1}`);
-        paintText(ctx, text['t' + (k + 1)] || '', x3 + 64, y, { t, start: 0.2 + k * 0.15, keep: k === 0 });
-        ctx.font = f(700, 10, MONO);
-        ctx.textAlign = 'right';
-        ctx.fillText(text['m' + (k + 1)] || '', x3 + SW - M, y);
-        ctx.textAlign = 'left';
-        if (k > 0) {
-          ctx.fillStyle = 'rgba(22,7,15,0.18)';
-          ctx.fillRect(x3 + M, y + 16, SW - M * 2, 1);
-        }
-      });
+    if (onScreen(ctx, 2)) {
+      const x3 = SW * 2;
+      const cg = ctx.createLinearGradient(x3, 0, x3 + SW, SH);
+      cg.addColorStop(0, '#F1F2F5');
+      cg.addColorStop(0.45, '#C9CCD3');
+      cg.addColorStop(0.55, '#E4E6EA');
+      cg.addColorStop(1, '#A9ADB6');
+      ctx.fillStyle = cg;
+      ctx.fillRect(x3, 0, SW, SH);
+      header(ctx, x3, 'TRACKLIST', 3, 'rgba(22,7,15,0.7)');
+      for (let k = 0; k < 3; k++) {
+        const y = 104 + k * 56;
+        const p = prog(t, 0.2 + k * 0.15, 0.6);
+        rise(ctx, p, 8, () => {
+          if (k === 0) {
+            ctx.fillStyle = accent;
+            rrect(ctx, x3 + M - 8, y - 32, SW - M * 2 + 16, 48, 8);
+            ctx.fill();
+          }
+          ctx.fillStyle = k === 0 ? fillInk : INK;
+          ctx.font = f(700, 14, MONO);
+          ctx.fillText(String(k + 1).padStart(2, '0'), x3 + M, y);
+          fit(ctx, (s) => f(400, s, ANTON), text['t' + (k + 1)] || '', 216, 28, 20, `wrapped t${k + 1}`);
+          paintText(ctx, text['t' + (k + 1)] || '', x3 + 64, y, { t, start: 0.2 + k * 0.15, keep: k === 0 });
+          ctx.font = f(700, 10, MONO);
+          ctx.textAlign = 'right';
+          ctx.fillText(text['m' + (k + 1)] || '', x3 + SW - M, y);
+          ctx.textAlign = 'left';
+          if (k > 0) {
+            ctx.fillStyle = 'rgba(22,7,15,0.18)';
+            ctx.fillRect(x3 + M, y + 16, SW - M * 2, 1);
+          }
+        });
+      }
+      rise(ctx, prog(t, 0.6, 0.8), 12, () => photoIn(ctx, photos[2], () => rrect(ctx, x3 + M, 256, SW - M * 2, 168, 8), x3 + M, 256, SW - M * 2, 168, 1.02));
     }
-    rise(ctx, prog(t, 0.6, 0.8), 12, () => photoIn(ctx, photos[2], () => rrect(ctx, x3 + M, 256, SW - M * 2, 168, 8), x3 + M, 256, SW - M * 2, 168, 1.02));
 
     // ── 4. The vibe: one photo, then the word of the year.
-    const x4 = SW * 3;
-    ground(ctx, x4, BERRY, 'rgba(255,181,71,0.16)', 60, 420);
-    header(ctx, x4, 'THE VIBE', 4, 'rgba(255,241,244,0.7)');
-    rise(ctx, prog(t, 0.1, 0.8), 12, () => photoIn(ctx, photos[3], () => rrect(ctx, x4 + M, 64, SW - M * 2, 200, 8), x4 + M, 64, SW - M * 2, 200, 1.02));
-    ctx.fillStyle = onBerry;
-    fit(ctx, (s) => f(400, s, ANTON), text.word || '', SW - M * 2, 104, 56, 'wrapped word');
-    // Hindi matras hang below the baseline: lift the word so its lowest mark clears the line under it.
-    const wDesc = ctx.measureText(text.word || 'x').actualBoundingBoxDescent || 0;
-    const wBase = Math.min(368, 384 - wDesc);
-    rise(ctx, hprog(prog(t, 0.4, 0.7)), 10, () => paintText(ctx, text.word || '', x4 + M, wBase, { t, start: 0.4 }));
-    ctx.fillStyle = CREAM;
-    const vl = fitLines(ctx, (s) => f(700, s, MONO), text.vibe || '', SW - M * 2, 2, 14, 11, 1.45, 'wrapped vibe');
-    paintLines(ctx, vl, x4 + M, 408, { t, start: 0.6 });
+    if (onScreen(ctx, 3)) {
+      const x4 = SW * 3;
+      ground(ctx, x4, BERRY, 'rgba(255,181,71,0.16)', 60, 420);
+      header(ctx, x4, 'THE VIBE', 4, 'rgba(255,241,244,0.7)');
+      rise(ctx, prog(t, 0.1, 0.8), 12, () => photoIn(ctx, photos[3], () => rrect(ctx, x4 + M, 64, SW - M * 2, 200, 8), x4 + M, 64, SW - M * 2, 200, 1.02));
+      ctx.fillStyle = onBerry;
+      fit(ctx, (s) => f(400, s, ANTON), text.word || '', SW - M * 2, 104, 56, 'wrapped word');
+      // Hindi matras hang below the baseline: lift the word so its lowest mark clears the line under it.
+      const wDesc = ctx.measureText(text.word || 'x').actualBoundingBoxDescent || 0;
+      const wBase = Math.min(368, 384 - wDesc);
+      rise(ctx, hprog(prog(t, 0.4, 0.7)), 10, () => paintText(ctx, text.word || '', x4 + M, wBase, { t, start: 0.4 }));
+      ctx.fillStyle = CREAM;
+      const vl = fitLines(ctx, (s) => f(700, s, MONO), text.vibe || '', SW - M * 2, 2, 14, 11, 1.45, 'wrapped vibe');
+      paintLines(ctx, vl, x4 + M, 408, { t, start: 0.6 });
+    }
 
     // ── 5. Outro: sign-off, the disc again, and a job (a comment).
-    const x5 = SW * 4;
-    ground(ctx, x5, VIOLET, 'rgba(255,95,162,0.18)', 280, 300);
-    header(ctx, x5, 'OUTRO', 5, 'rgba(255,241,244,0.7)');
-    ctx.fillStyle = CREAM;
-    const ol = fitLines(ctx, (s) => f(400, s, ANTON), text.outro || '', SW - M * 2, 3, 64, 40, 1.0, 'wrapped outro');
-    const oBase = 72 + ascent(ctx, ol.lines[0] ?? '');
-    rise(ctx, hprog(prog(t, 0.1, 0.7)), 10, () => paintLines(ctx, ol, x5 + M, oBase, { t, start: 0.1 }));
-    ctx.font = f(400, ol.size, ANTON);
-    const oLast = ol.lines[ol.lines.length - 1] ?? '';
-    const oBottom = oBase + (ol.lines.length - 1) * ol.lead + (ctx.measureText(oLast).actualBoundingBoxDescent || 0);
-    // The ask, in an accent pill: what the last slide is for.
-    const ask = text.ask || '';
-    const al = fitLines(ctx, (s) => f(700, s, MONO), ask, SW - M * 2 - 32, 2, 14, 11, 1.4, 'wrapped ask');
-    const aw = Math.max(...al.lines.map((l) => ctx.measureText(l).width)) + 32;
-    const ah = 24 + al.lead * al.lines.length;
-    // The disc takes the room between the sign-off and the pill (smaller when the sign-off runs to 3 lines).
-    const dr = Math.max(40, Math.min(72, (SH - M - ah - 16 - (oBottom + 16)) / 2));
-    rise(ctx, prog(t, 0.3, 0.9), 12, () => disc(ctx, photos[0], x5 + SW - M - dr, oBottom + 16 + dr, dr, spin * 1.3, VIOLET));
-    rise(ctx, prog(t, 0.5, 0.6), 8, () => {
-      ctx.fillStyle = pill;
-      rrect(ctx, x5 + M, SH - M - ah, aw, ah, ah / 2 > 24 ? 16 : ah / 2);
-      ctx.fill();
-      ctx.fillStyle = pillInk;
-      paintLines(ctx, al, x5 + M + 16, SH - M - ah + 12 + al.lead * 0.78, { keep: true });
-    });
+    if (onScreen(ctx, 4)) {
+      const x5 = SW * 4;
+      ground(ctx, x5, VIOLET, 'rgba(255,95,162,0.18)', 280, 300);
+      header(ctx, x5, 'OUTRO', 5, 'rgba(255,241,244,0.7)');
+      ctx.fillStyle = CREAM;
+      const ol = fitLines(ctx, (s) => f(400, s, ANTON), text.outro || '', SW - M * 2, 3, 64, 40, 1.0, 'wrapped outro');
+      const oBase = 72 + ascent(ctx, ol.lines[0] ?? '');
+      rise(ctx, hprog(prog(t, 0.1, 0.7)), 10, () => paintLines(ctx, ol, x5 + M, oBase, { t, start: 0.1 }));
+      ctx.font = f(400, ol.size, ANTON);
+      const oLast = ol.lines[ol.lines.length - 1] ?? '';
+      const oBottom = oBase + (ol.lines.length - 1) * ol.lead + (ctx.measureText(oLast).actualBoundingBoxDescent || 0);
+      // The ask, in an accent pill: what the last slide is for.
+      const ask = text.ask || '';
+      const al = fitLines(ctx, (s) => f(700, s, MONO), ask, SW - M * 2 - 32, 2, 14, 11, 1.4, 'wrapped ask');
+      const aw = Math.max(...al.lines.map((l) => ctx.measureText(l).width)) + 32;
+      const ah = 24 + al.lead * al.lines.length;
+      // The disc takes the room between the sign-off and the pill (smaller when the sign-off runs to 3 lines).
+      const dr = Math.max(40, Math.min(72, (SH - M - ah - 16 - (oBottom + 16)) / 2));
+      rise(ctx, prog(t, 0.3, 0.9), 12, () => disc(ctx, photos[0], x5 + SW - M - dr, oBottom + 16 + dr, dr, spin * 1.3, VIOLET));
+      rise(ctx, prog(t, 0.5, 0.6), 8, () => {
+        ctx.fillStyle = pill;
+        rrect(ctx, x5 + M, SH - M - ah, aw, ah, ah / 2 > 24 ? 16 : ah / 2);
+        ctx.fill();
+        ctx.fillStyle = pillInk;
+        paintLines(ctx, al, x5 + M + 16, SH - M - ah + 12 + al.lead * 0.78, { keep: true });
+      });
+    }
 
     grain(ctx, 0.08, W, SH);
     // Paper-white specks, like a print under a lamp.

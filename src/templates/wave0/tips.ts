@@ -10,7 +10,7 @@ import { easeBack, grain, prog, rrect, tape } from '../../engine/draw';
 import { hprog } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { DISPLAY, SANS, f } from '../fonts';
-import { M, SH, SW, TAU, ascent, circlePhoto, counter, fitLines, onColour, paintLines, rise, shade, soften } from './kit';
+import { M, SH, SW, TAU, ascent, circlePhoto, counter, fitLines, onColour, onScreen, paintLines, rise, shade, soften } from './kit';
 
 /** "@name" from what was typed: trimmed, a missing "@" added, nothing at all when blank. */
 const tidyHandle = (v?: string) => {
@@ -142,72 +142,76 @@ export const tipsTpl: Template = {
     };
 
     // ── 1. Cover: who, the statement (with a highlighter swipe on its first line), a swipe button.
-    avatar(ctx, photos[0], M + 16, 40, 16, ink);
-    if (handle) {
-      ctx.fillStyle = ink;
-      ctx.font = f(800, 14, SANS);
-      ctx.fillText(handle, M + 40, 45);
-    }
-    head(0, '', 1);
-    const tl = fitLines(ctx, (s) => f(900, s, DISPLAY), text.title || '', SW - M * 2, 5, 40, 28, 1.12, 'tips title');
-    const tBase = 112 + ascent(ctx, tl.lines[0] ?? '');
-    const hp = hprog(prog(t, 0.1, 0.6));
-    // Highlighter swipe behind the first line.
-    const swipe = prog(t, 0.5, 0.5);
-    if (swipe > 0 && tl.lines[0]) {
-      const lw = ctx.measureText(tl.lines[0]).width;
-      ctx.save();
-      ctx.fillStyle = NOTE;
-      ctx.globalAlpha = 0.95;
-      ctx.beginPath();
-      const y0 = tBase - tl.size * 0.42;
-      ctx.moveTo(M - 6, y0 - tl.size * 0.2);
-      ctx.lineTo(M - 6 + (lw + 14) * swipe, y0 - tl.size * 0.26);
-      ctx.lineTo(M - 6 + (lw + 14) * swipe, y0 + tl.size * 0.5);
-      ctx.lineTo(M - 6, y0 + tl.size * 0.56);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-    // The first line sits on the highlighter, so it is always dark ink; the rest sit on the colour.
-    ctx.font = f(900, tl.size, DISPLAY);
-    rise(ctx, hp, 8, () => {
-      ctx.fillStyle = INK;
-      paintLines(ctx, { ...tl, lines: tl.lines.slice(0, 1) }, M, tBase, { t, start: 0.1, keep: true });
-      ctx.fillStyle = ink;
-      paintLines(ctx, { ...tl, lines: tl.lines.slice(1) }, M, tBase + tl.lead, { t, start: 0.1, keep: true });
-    });
-    const tEnd = tBase + (tl.lines.length - 1) * tl.lead;
-    ctx.fillStyle = soft;
-    const sl = fitLines(ctx, (s) => f(500, s, SANS), text.sub || '', SW - M * 2 - 64, 2, 16, 13, 1.4, 'tips sub');
-    rise(ctx, prog(t, 0.6, 0.5), 6, () => paintLines(ctx, sl, M, tEnd + 40, { t, start: 0.6 }));
-    // Swipe button
-    const bp = prog(t, 0.9, 0.5, easeBack);
-    if (bp > 0) {
-      ctx.save();
-      ctx.translate(SW - M - 24, SH - M - 24);
-      ctx.scale(bp, bp);
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.arc(0, 0, 24, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = bg;
-      ctx.lineWidth = 2.5;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-9, 0);
-      ctx.lineTo(9, 0);
-      ctx.moveTo(2, -7);
-      ctx.lineTo(9, 0);
-      ctx.lineTo(2, 7);
-      ctx.stroke();
-      ctx.restore();
+    if (onScreen(ctx, 0)) {
+      avatar(ctx, photos[0], M + 16, 40, 16, ink);
+      if (handle) {
+        ctx.fillStyle = ink;
+        ctx.font = f(800, 14, SANS);
+        ctx.fillText(handle, M + 40, 45);
+      }
+      head(0, '', 1);
+      const tl = fitLines(ctx, (s) => f(900, s, DISPLAY), text.title || '', SW - M * 2, 5, 40, 28, 1.12, 'tips title');
+      const tBase = 112 + ascent(ctx, tl.lines[0] ?? '');
+      const hp = hprog(prog(t, 0.1, 0.6));
+      // Highlighter swipe behind the first line.
+      const swipe = prog(t, 0.5, 0.5);
+      if (swipe > 0 && tl.lines[0]) {
+        const lw = ctx.measureText(tl.lines[0]).width;
+        ctx.save();
+        ctx.fillStyle = NOTE;
+        ctx.globalAlpha = 0.95;
+        ctx.beginPath();
+        const y0 = tBase - tl.size * 0.42;
+        ctx.moveTo(M - 6, y0 - tl.size * 0.2);
+        ctx.lineTo(M - 6 + (lw + 14) * swipe, y0 - tl.size * 0.26);
+        ctx.lineTo(M - 6 + (lw + 14) * swipe, y0 + tl.size * 0.5);
+        ctx.lineTo(M - 6, y0 + tl.size * 0.56);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      // The first line sits on the highlighter, so it is always dark ink; the rest sit on the colour.
+      ctx.font = f(900, tl.size, DISPLAY);
+      rise(ctx, hp, 8, () => {
+        ctx.fillStyle = INK;
+        paintLines(ctx, { ...tl, lines: tl.lines.slice(0, 1) }, M, tBase, { t, start: 0.1, keep: true });
+        ctx.fillStyle = ink;
+        paintLines(ctx, { ...tl, lines: tl.lines.slice(1) }, M, tBase + tl.lead, { t, start: 0.1, keep: true });
+      });
+      const tEnd = tBase + (tl.lines.length - 1) * tl.lead;
+      ctx.fillStyle = soft;
+      const sl = fitLines(ctx, (s) => f(500, s, SANS), text.sub || '', SW - M * 2 - 64, 2, 16, 13, 1.4, 'tips sub');
+      rise(ctx, prog(t, 0.6, 0.5), 6, () => paintLines(ctx, sl, M, tEnd + 40, { t, start: 0.6 }));
+      // Swipe button
+      const bp = prog(t, 0.9, 0.5, easeBack);
+      if (bp > 0) {
+        ctx.save();
+        ctx.translate(SW - M - 24, SH - M - 24);
+        ctx.scale(bp, bp);
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = bg;
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-9, 0);
+        ctx.lineTo(9, 0);
+        ctx.moveTo(2, -7);
+        ctx.lineTo(9, 0);
+        ctx.lineTo(2, 7);
+        ctx.stroke();
+        ctx.restore();
+      }
+
     }
 
     // ── 2–4. One tip per slide: a big numeral, then the tip on a sticky note.
     const ROT = [-0.026, 0.018, -0.014];
     for (let k = 0; k < 3; k++) {
+      if (!onScreen(ctx, k + 1)) continue;
       const x = SW * (k + 1);
       head(x, `TIP ${k + 1} OF 3`, k + 2);
       ctx.fillStyle = ink;
@@ -234,60 +238,62 @@ export const tipsTpl: Template = {
     }
 
     // ── 5. The job: save this, follow me.
-    const x5 = SW * 4;
-    head(x5, '', 5);
-    // Bookmark icon (the save button people know), in note yellow with an ink line.
-    const ip = prog(t, 0.1, 0.6, easeBack);
-    if (ip > 0) {
-      ctx.save();
-      ctx.translate(x5 + M + 28, 112);
-      ctx.scale(ip, ip);
-      ctx.rotate(-0.08);
-      ctx.beginPath();
-      ctx.moveTo(-24, -36);
-      ctx.lineTo(24, -36);
-      ctx.lineTo(24, 36);
-      ctx.lineTo(0, 18);
-      ctx.lineTo(-24, 36);
-      ctx.closePath();
-      ctx.fillStyle = NOTE;
-      ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 3;
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.fillStyle = ink;
-    const cl = fitLines(ctx, (s) => f(900, s, DISPLAY), text.cta || '', SW - M * 2, 3, 36, 24, 1.12, 'tips cta');
-    const cBase = 184 + ascent(ctx, cl.lines[0] ?? '');
-    rise(ctx, hprog(prog(t, 0.3, 0.6)), 8, () => paintLines(ctx, cl, x5 + M, cBase, { t, start: 0.3, keep: true }));
-    // Follow card
-    const fp = prog(t, 0.6, 0.6);
-    rise(ctx, fp, 10, () => {
-      const cy = SH - M - 80;
-      ctx.fillStyle = CREAM;
-      ctx.shadowColor = 'rgba(0,30,30,0.18)';
-      ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 4;
-      rrect(ctx, x5 + M, cy, SW - M * 2, 80, 16);
-      ctx.fill();
-      ctx.shadowColor = 'transparent';
-      avatar(ctx, photos[0], x5 + M + 40, cy + 40, 24, shade(bg, -0.2));
-      if (handle) {
-        ctx.fillStyle = INK;
-        const hw = fitLines(ctx, (s) => f(800, s, SANS), handle, SW - M * 2 - 96, 1, 16, 12, 1, 'tips handle');
-        paintLines(ctx, hw, x5 + M + 80, cy + 36, { keep: true });
-        ctx.fillStyle = 'rgba(11,26,26,0.7)';
-        const fw = fitLines(ctx, (s) => f(500, s, SANS), text.follow || '', SW - M * 2 - 96, 1, 14, 11, 1, 'tips follow');
-        paintLines(ctx, fw, x5 + M + 80, cy + 56, { keep: true });
-      } else {
-        // No handle: the follow line stands alone, a step bolder, centred on the avatar.
-        ctx.fillStyle = INK;
-        const fw = fitLines(ctx, (s) => f(700, s, SANS), text.follow || '', SW - M * 2 - 96, 1, 16, 12, 1, 'tips follow');
-        paintLines(ctx, fw, x5 + M + 80, cy + 40 + ascent(ctx, fw.lines[0] ?? '') / 2, { keep: true });
+    if (onScreen(ctx, 4)) {
+      const x5 = SW * 4;
+      head(x5, '', 5);
+      // Bookmark icon (the save button people know), in note yellow with an ink line.
+      const ip = prog(t, 0.1, 0.6, easeBack);
+      if (ip > 0) {
+        ctx.save();
+        ctx.translate(x5 + M + 28, 112);
+        ctx.scale(ip, ip);
+        ctx.rotate(-0.08);
+        ctx.beginPath();
+        ctx.moveTo(-24, -36);
+        ctx.lineTo(24, -36);
+        ctx.lineTo(24, 36);
+        ctx.lineTo(0, 18);
+        ctx.lineTo(-24, 36);
+        ctx.closePath();
+        ctx.fillStyle = NOTE;
+        ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
       }
-    });
+      ctx.fillStyle = ink;
+      const cl = fitLines(ctx, (s) => f(900, s, DISPLAY), text.cta || '', SW - M * 2, 3, 36, 24, 1.12, 'tips cta');
+      const cBase = 184 + ascent(ctx, cl.lines[0] ?? '');
+      rise(ctx, hprog(prog(t, 0.3, 0.6)), 8, () => paintLines(ctx, cl, x5 + M, cBase, { t, start: 0.3, keep: true }));
+      // Follow card
+      const fp = prog(t, 0.6, 0.6);
+      rise(ctx, fp, 10, () => {
+        const cy = SH - M - 80;
+        ctx.fillStyle = CREAM;
+        ctx.shadowColor = 'rgba(0,30,30,0.18)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
+        rrect(ctx, x5 + M, cy, SW - M * 2, 80, 16);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        avatar(ctx, photos[0], x5 + M + 40, cy + 40, 24, shade(bg, -0.2));
+        if (handle) {
+          ctx.fillStyle = INK;
+          const hw = fitLines(ctx, (s) => f(800, s, SANS), handle, SW - M * 2 - 96, 1, 16, 12, 1, 'tips handle');
+          paintLines(ctx, hw, x5 + M + 80, cy + 36, { keep: true });
+          ctx.fillStyle = 'rgba(11,26,26,0.7)';
+          const fw = fitLines(ctx, (s) => f(500, s, SANS), text.follow || '', SW - M * 2 - 96, 1, 14, 11, 1, 'tips follow');
+          paintLines(ctx, fw, x5 + M + 80, cy + 56, { keep: true });
+        } else {
+          // No handle: the follow line stands alone, a step bolder, centred on the avatar.
+          ctx.fillStyle = INK;
+          const fw = fitLines(ctx, (s) => f(700, s, SANS), text.follow || '', SW - M * 2 - 96, 1, 16, 12, 1, 'tips follow');
+          paintLines(ctx, fw, x5 + M + 80, cy + 40 + ascent(ctx, fw.lines[0] ?? '') / 2, { keep: true });
+        }
+      });
+    }
 
     grain(ctx, 0.06, W, SH);
   },
