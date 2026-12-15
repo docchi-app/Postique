@@ -3,12 +3,17 @@ Lead: session_01DKV8ripTGwZ1S89t6tHxyW (lead #5, since 2026-12-15 11:57Z, owner 
 App main: a0c7c52 (polish-1 LIVE: date-aware copy, variable slides polish, arch taps; wave 1 + variable slides + OTA live)
 
 ## Live children
-- Designer 2 editor-v2: session_01DKV8rizeBuWmfHBHTigUwr on design/editor-v2 (from 010b937). Owner 2026-12-15 picked direction A (bottom sheet + detents) over C: fix A so the preview is never pushed high or squeezed (min size per detent), add a full photo grid (see/work on all photos), explicit 'How to use' (coach + ?) and Story/Status/Reels format switch, port the Design DA fixes, hunt A's own issues. A reworked (fae8bc9, artifact A first; floor 60% at full detent, 4× p95 33 ms); Design DA 2 (archived): close, 5 MUST (360 chips, sheet covers card mid-drag, 360 full detent 65% + hide Preview-as row at full, detent-change hitch → CSS scale glide, honest mockup + 360 toggle); designer 2 final round done (c680f52, 360 toggle on page), A shown to owner 15:13Z; WAITING approval. Build ACs: detent-change long frame (Look first open: pre-mount layout thumbs), crop as big photo with drag/pinch needs a new crop model. Designer 1 session_01DKV8rhtz6xcyXtBCv8gQBF archived (564K context). Artifact https://claude.ai/artifact/3WsnWPceVyjRRuD6kD7V3S.
-- drafts + notifications: Plan DA done (archived), plan in features/drafts.md; designer 3 session_01DKV8rgd6bEqQzFuPotHpxN mockups done (design/drafts a82b508, artifact https://claude.ai/artifact/VUHps8XERva1rSAMvWwocx), owner answered (D-034); v2 page shown 14:47Z with 8 witty English nudges + 3 Settings-entry options; owner round 2: Settings = top-bar gear page, per-draft delete list, picker trigger, + new-designs notifications (2–3/week, bundle-carried) → designer 3 v3 shown 15:01Z (artifact VUHps8XERva1rSAMvWwocx, 1a2fec4); WAITING copy picks + bundle tagging OK + go for R1.
+- Builder editor-v2: session_01DKV8rhDdFA1trAbveCmHAM on feat/editor-v2 (spec features/editor-v2.md; port A from design/editor-v2 c680f52 + owner O1–O3: no Save button, Preview+↻ header, autosave signal, spacing).
+- Builder drafts R1: session_01DKV8ri1o8AuU1zHM6MiPus on feat/drafts (spec features/drafts.md "R1 build spec"; drafts + save queue + Settings page).
+- The two builders share the App↔Editor contract (editor-v2.md "Contract") and message each other directly, cc lead.
+- Designer 2: session_01DKV8rizeBuWmfHBHTigUwr doing header (Preview/↻/saved signal) + spacing sheet → sends to editor-v2 builder, then archive.
+- Designer 3 (drafts mockups) archived; mockups https://claude.ai/artifact/VUHps8XERva1rSAMvWwocx (design/drafts 1a2fec4).
+- Owner still to pick: nudge copy (draft + new designs) and OK on bundle tagging → needed for R2 (notifications, NATIVE_API 2) after R1.
+- Owner assumption to confirm: header "Save" was Export; it moves inside full-screen Preview.
 
 ## Next
-- editor-v2 (T2): Design DA → designer revises (+ clickable phone mockup in the artifact) → owner picks a direction → spec + builder (Editor.tsx now free).
-- drafts (T2): Plan DA → mockups (owner wants mockups) → spec; editor integration sequenced with editor-v2.
+- editor-v2 + drafts R1 building in parallel → Review DA each → owner screenshots → merge (order: whichever is ready; the other merges main in, no force-push).
+- R2 notifications (draft nudge + new designs, 2–3/week, bundle-tagged) after R1 + owner copy picks.
 - Then: B-029 polish leftovers, B-025, B-021, low-end Android check of 23-photo pick/save.
 - Owner rules for this lead: message the owner only when a batch is done or blocked; owner reviews need phone-real mockups as a Claude artifact page.
 
