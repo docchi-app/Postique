@@ -3,7 +3,8 @@ Lead: session_01DKV8rfyozw15ghc9a3tFzj (lead #4, since 2026-12-15 07:08Z). Lead 
 App main: aa7e191+ (wave 0 merged; OTA live 8aa6cc5; first OTA bundle published a496ada)
 
 ## Live children (spawned 07:08Z by lead #4, Sonnet high, report to lead #4)
-- Wave 1 builder: session_01DKV8rjmQzeiM2Gsd6apc2E (feat/wave1)
+- Wave 1 builder: session_01DKV8rjmQzeiM2Gsd6apc2E (feat/wave1 bf54a28 DONE, AC1–9 pass except arch taps = bounding box; hook commit 5963238; shots on review/wave1-shots, never merge)
+- Review DA wave 1: session_01DKV8rhATytjPQ9qDFTogcB (08:16Z). Owner shown wave 1 shots, awaiting OK. Merge order: wave 1 first, then variable slides merges main.
 - Variable slides builder: session_01DKV8rjhZoyyjVcvqdMa7nt (feat/variable-slides ce90322 DONE, all AC pass; mockups design/variable-slides 6b8b1ac; standing by)
 - Review DA variable slides: session_01DKV8rgLJnyw6SvNAPDK8bM. 2 rounds done; all blocking/should-fix fixed at feat/variable-slides 4dde226 (pick peak 775 MB, was 1332). Low-end AVD run not done. NEXT: owner OK on screenshots; merge AFTER wave 1 (builder merges main, then lead merges), then wire seq.badge in Home.
 - Follow-up after both merge: wire tpl.seq.badge ("3–10 slides") into Home.tsx.
