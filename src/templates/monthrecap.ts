@@ -6,6 +6,22 @@ import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 const W = 1080;
 const H = 450;
 const MARKED = [3, 8, 14, 17, 21, 25, 31];
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MONTHS_HI = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+
+/** Monday-first offset of the 1st and the number of days, from the month/year fields.
+ *  Unknown month → December; unknown year → 2026. */
+export function monthGrid(month: string, year: string): { offset: number; days: number } {
+  const m0 = month.trim().toLowerCase();
+  let m = MONTHS.findIndex((n) => m0.startsWith(n));
+  if (m < 0) m = MONTHS_HI.findIndex((n) => m0.startsWith(n) || m0.startsWith(n.replace('़', '')));
+  if (m < 0) m = 11;
+  const y = Number.parseInt(year, 10);
+  const yr = Number.isFinite(y) && y > 1900 && y < 3000 ? y : 2026;
+  const offset = (new Date(yr, m, 1).getDay() + 6) % 7;
+  const days = new Date(yr, m + 1, 0).getDate();
+  return { offset, days };
+}
 
 export const monthRecapTpl: Template = {
   id: 'monthrecap',
@@ -52,10 +68,12 @@ export const monthRecapTpl: Template = {
       ctx.font = f(700, 8, MONO);
       ctx.fillText(days[c], 28 + c * 44, 176);
     }
-    for (let d = 1; d <= 31; d++) {
-      const i = d + 1;
+    const grid = monthGrid(text.month || '', text.year || '');
+    const rowH = grid.offset + grid.days > 35 ? 36 : 42;
+    for (let d = 1; d <= grid.days; d++) {
+      const i = d - 1 + grid.offset;
       const cx = 32 + (i % 7) * 44;
-      const cy = 208 + Math.floor(i / 7) * 42;
+      const cy = 208 + Math.floor(i / 7) * rowH;
       const on = MARKED.includes(d);
       const p = prog(t, 0.3 + d * 0.025, 0.4);
       ctx.globalAlpha = p;
