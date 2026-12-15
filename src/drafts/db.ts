@@ -108,7 +108,13 @@ async function tx<T>(stores: ('drafts' | 'photos')[], mode: IDBTransactionMode, 
     t.oncomplete = () => resolve(out);
     t.onerror = () => reject(asError(t.error));
     t.onabort = () => reject(asError(t.error));
-    Promise.resolve(run(t)).then(
+    let ran: T | Promise<T>;
+    try {
+      ran = run(t);
+    } catch (e) {
+      ran = Promise.reject(e);
+    }
+    Promise.resolve(ran).then(
       (v) => (out = v),
       (e) => {
         try {

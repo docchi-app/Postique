@@ -41,6 +41,8 @@ export async function commitDeletes() {
   }
   ids.forEach((id) => hidden.delete(id));
   draftsChanged();
+  // Room was made: a save that failed for lack of space tries again.
+  saver.retry();
 }
 export function softDelete(ids: string[]) {
   void commitDeletes();

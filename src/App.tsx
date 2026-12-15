@@ -174,6 +174,8 @@ export function App() {
   // Every real change of a post is saved; the very first one makes it a draft.
   useEffect(() => {
     if (!draft || noSave.current) return;
+    // A draft just opened from the phone is the same object it was restored as: nothing changed, nothing to write.
+    if (draft === savedDraft.current) return;
     if (idRef.current) return schedule(draft);
     if (creating.current || !savedDraft.current || sameEdits(draft, savedDraft.current)) return;
     creating.current = true;
@@ -417,7 +419,7 @@ export function App() {
         }}
         saveStatus={noSaveShown ? 'idle' : saveState.status}
         saveError={saveState.error}
-        onFreeSpace={() => openSettings('drafts', true)}
+        onFreeSpace={saveState.error === 'quota' ? () => openSettings('drafts', true) : undefined}
         onUi={(ui) => {
           uiRef.current = ui;
           if (draftRef.current) schedule(draftRef.current);

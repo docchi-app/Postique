@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import type { Lang, Strings } from '../i18n';
 import { ago, sizeText, softDelete, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import * as db from '../drafts/db';
-import { saver } from '../drafts/queue';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
 import { deleteWithUndo } from './DraftRow';
@@ -135,7 +134,6 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
     haptic();
     deleteWithUndo(ids, s);
     setPicked(new Set());
-    saver.retry();
   };
   return (
     <div className="st-body dm">
@@ -274,7 +272,6 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
             const ids = deletable.map((i) => i.id);
             const undo = softDelete(ids);
             undoToast(s.toastAllDeleted, s.undo, undo);
-            saver.retry();
           }}
         />
       )}
