@@ -14,7 +14,7 @@ App main: aa7e191+ (wave 0 merged; OTA live 8aa6cc5; first OTA bundle published 
 - Then: B-026 legacy copy pass (T1; legacy template files only).
 
 ## Owner to do
-- Install the APK from Android run 49481346012 (artifact postique-debug-apk, label 8aa6cc5) = LAST manual install. Test: label 8aa6cc5 → leave the app open ~1 min (downloads bundle a496ada, 14.8 MB) → switch away and back: label unchanged → fully close + reopen: label a496ada. Report result → record in features/ota-updates.md.
+- (done) OTA phone test PASS: 8aa6cc5 → aa7e191 after cold start (features/ota-updates.md).
 - Phone feel of wave 0 (swipe on Photo dump 4; headless p50 50 ms = shoreline).
 - Delete merged branches (sessions get 403): feat/cap-p0, feat/webcodecs-export, fix/android-back, feat/smooth-preview, feat/feed-scroll, feat/native-save, feat/templates-slice, research/trends-2026-12, research/audit-1b, feat/ota, feat/ota-2, feat/wave0 (keep design/* until their waves merge).
 - Review the 42-line Hinglish bank; swipe file of 20–30 example posts (chat only, never in repo); Sentry DSN (P2); cheap Android 9 phone test; native save/share checks (WhatsApp/IG multi-file, Samsung Gallery/Google Photos album).

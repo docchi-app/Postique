@@ -22,7 +22,7 @@
 | Android back button, overlay close stack, minimize on Home | features/android-back.md | live 1bcfd67 | App.tsx, platform/back.ts | 2026-12-14 |
 | Trend brief v1 (Dec 2026) | research/trends-2026-12.md | done | templates-v2 | 2026-12-15 |
 | Templates v2 program (audit, trend engine, waves) | features/templates-v2.md | slice 8c4c06a + wave 0 aa7e191 live; wave 1 approved | src/templates, Home.tsx | 2026-12-15 |
-| OTA web updates (Android), runbook | features/ota-updates.md | live 8aa6cc5 | pages.yml, android/, src/platform | 2026-12-15 |
+| OTA web updates (Android), runbook | features/ota-updates.md | live 8aa6cc5, phone PASS | pages.yml, android/, src/platform | 2026-12-15 |
 | Wave 1 templates + Personal/Creator Home | features/wave1.md | approved, builds after wave0 | src/templates/wave1, Home.tsx, homeSplit.ts | 2026-12-15 |
 | Variable slide count (+/− slides, spare photos, undo) | features/variable-slides.md | planned (after wave0) | engine seq, Editor.tsx, export.ts | 2026-12-15 |
 | Native save to gallery + share (Android) | features/native-save.md | live af60607, phone test | export.ts, ExportSheet.tsx, android/ | 2026-12-14 |

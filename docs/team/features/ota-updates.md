@@ -48,3 +48,6 @@ Apply only at cold start; kill switch deletes pending bundles + persisted switch
 Not tested: real Pages download over mobile data, real phone cold-start apply, host-set assertion (B-023).
 ## Review DA findings + resolution
 Review DA session_01DKV8rjiMhBBB9iBfZ33AGG, 2 rounds. R1 MUST: mid-session apply on Android 14+ background (photo picker) → cold start only; docs-only pushes shipped 14 MB bundles → path filter; OTA-step failure wiped kill switches → carry-only mirror. R2 MUST: kill switch vs already-downloaded bundle → delete pending + switch key; branch dispatch shipped branch bundle → pack main-only. Later: B-022, B-023.
+
+## Owner phone test (2026-12-15) PASS
+APK from run 49481346012 installed, label 8aa6cc5 → full close + reopen → label aa7e191 (latest main app bundle, newer than a496ada because wave 0 merged meanwhile). OTA works end to end; future app changes reach the phone on the next cold start, no reinstall.
