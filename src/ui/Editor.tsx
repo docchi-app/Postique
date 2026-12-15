@@ -1,5 +1,5 @@
 import { Fragment, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { applyFilter, FILTERS, loadFile, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
+import { applyFilter, FILTERS, loadFile, loadFiles, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { useBack } from '../platform/back';
 import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
 import { placeholderImg } from '../engine/placeholder';
@@ -320,8 +320,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
   // Photos in slots the layout does not show are kept, in case the user switches back.
   const cap = d.grid?.auto ? d.tpl.slots : shown;
-  // A post of many slides holds many photos at once: each is kept a little smaller.
-  const pickSide = d.raw.length >= 12 && d.seq ? 1280 : d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE;
+  // A post of many slides holds many photos at once: each is kept a little smaller. `n` is the number of photo spots the post will have.
+  const sideFor = (n: number) => (d.seq ? (n >= 12 ? 1280 : n >= 6 ? 1536 : PREVIEW_SIDE) : d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE);
+  const pickSide = sideFor(d.raw.length);
 
   // ── Variable-slide carousels: add / remove a slide, and the one-step undo.
   const seqOn = !!d.tpl.seq && !!d.seq;
@@ -338,7 +339,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     setBusy([]);
     setNote(null);
   };
-  const [undo, setUndo] = useState<{ prev: Draft; label: string; slide: number; base?: Draft } | null>(null);
+  // `run` turns the draft as it is now into the one the undo goes back to (the saved one, or the one without the slides a pick added).
+  const [undo, setUndo] = useState<{ run: (x: Draft) => Draft; label: string; slide: number; base?: Draft } | null>(null);
   // The undo offer goes as soon as anything else is edited (putting the old draft back would throw that edit away), and after a few seconds.
   useEffect(() => {
     if (!undo) return;
@@ -349,7 +351,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     if (!undo) return;
     const id = window.setTimeout(() => setUndo(null), 6000);
     return () => clearTimeout(id);
-  }, [undo?.prev]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [undo?.run]); // eslint-disable-line react-hooks/exhaustive-deps
   const addOne = () => {
     if (!spec || !canAdd(d)) return;
     haptic();
@@ -368,14 +370,17 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     set((x) => removeSlide(x, id));
     // Stay on the page that took its place; after the last page, go to the one before.
     setSlide(slide < spec.head.length + bodiesLeft ? slide : slide - 1);
-    setUndo({ prev: d, label: s.slideRemoved(slide + 1), slide });
+    {
+      const prev = d;
+      setUndo({ run: () => prev, label: s.slideRemoved(slide + 1), slide });
+    }
   };
   const undoNow = () => {
     if (!undo) return;
     haptic();
     clearSlotState();
-    const { prev, slide: at } = undo;
-    set(() => prev);
+    const { run, slide: at } = undo;
+    set(run);
     setSlide(at);
     setUndo(null);
   };
@@ -394,48 +399,60 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     set((x) => ({ ...x, spare: (x.spare ?? []).filter((_, i) => i !== k) }));
   };
 
+  /** Which slide a photo spot belongs to (the cover and end by name, a page by id): a late photo only goes in if its spot still does. */
+  const ownerOf = (x: Draft, slot: number) => (x.seq ? (slideList(x.tpl, x.seq).find((p) => p.slots.includes(slot)) as { id?: string; kind: string } | undefined) : undefined);
+  const ownerKey = (x: Draft, slot: number) => {
+    const o = ownerOf(x, slot);
+    return o ? (o.id ?? o.kind) : '';
+  };
+
   async function addMany(files: File[]) {
     if (!files.length) return;
     // A variable-slide post grows to hold the photos (up to its most slides): "Added 2 slides for your photos · Undo".
-    const prev = d;
     let at = d;
-    let added = 0;
+    let added: string[] = [];
     if (seqOn) {
       const g = growFor(d, Math.min(files.length, maxSlots(d)), wordSet(d));
       at = g.d;
-      added = g.added;
+      added = g.ids;
       // From the latest draft, not the one this render saw.
-      if (added) set((x) => growFor(x, Math.min(files.length, maxSlots(x)), wordSet(x)).d);
+      if (added.length) set((x) => growFor(x, Math.min(files.length, maxSlots(x)), wordSet(x)).d);
     }
-    const list = files.slice(0, seqOn ? at.raw.length : cap);
-    // Which slots these photos will land in, so only those shimmer.
+    // Photos beyond the spots the post can offer are kept as "Not in your post", never laid over a photo already placed.
+    const list = files.slice(0, seqOn ? maxSlots(at) : cap);
     const reading = seqOn ? slotMap(at.tpl, at.seq!).reading : d.raw.map((_, i) => i).filter((i) => i < cap);
-    // Empty spots first, then the rest in reading order (each spot once).
+    // Non-seq: empty spots first, then the rest in reading order (each spot once). Variable-slide: empty spots only.
     const fill = (rd: number[], raw: (Img | null)[]) => {
       const empty = rd.filter((i) => !raw[i]);
-      return [...empty, ...rd.filter((i) => !empty.includes(i))].slice(0, list.length);
+      return seqOn ? empty.slice(0, list.length) : [...empty, ...rd.filter((i) => !empty.includes(i))].slice(0, list.length);
     };
     setBusy(fill(reading, at.raw));
     setLoadError(false);
     try {
-      // A photo that fails to open is skipped; the rest still go in.
-      const imgs = await Promise.all(list.map((f) => loadFile(f, pickSide).catch(() => null)));
+      // A photo that fails to open is skipped; the rest still go in. A few at a time, so the full-size decodes do not pile up.
+      const imgs = await loadFiles(list, sideFor(at.raw.length));
       if (imgs.some((i) => !i)) setLoadError(true);
       set((x) => {
         const raw = [...x.raw];
         const crop = [...(x.crop ?? [])];
         // Slides may have come or gone while the photos were opening: work the spots out again from the draft as it is now.
         const targets = fill(x.seq ? slotMap(x.tpl, x.seq).reading : reading, x.raw);
-        targets.forEach((slot, k) => {
-          const img = imgs[k];
-          if (img && slot < raw.length) {
+        const rest: Spare[] = [];
+        imgs.forEach((img, k) => {
+          if (!img) return;
+          const slot = targets[k];
+          if (slot !== undefined && slot < raw.length) {
             raw[slot] = img;
             crop[slot] = 'auto';
-          }
+          } else if (seqOn) rest.push({ img, crop: 'auto' });
         });
-        return applyAuto({ ...x, raw, crop });
+        return applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) });
       });
-      if (added) setUndo({ prev, label: s.slidesAdded(added), slide });
+      if (added.length) {
+        const ids = added;
+        // Undo takes the added slides back out (their photos wait in "Not in your post"); photos in spots that were already empty stay.
+        setUndo({ run: (x) => ids.reduce((y, id) => removeSlide(y, id), x), label: s.slidesAdded(ids.length), slide });
+      }
     } finally {
       setBusy([]);
     }
@@ -445,6 +462,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     const f = files[0];
     if (!f) return;
     const i = slotRef.current;
+    const owner = ownerKey(d, i);
     setBusy([i]);
     setLoadError(false);
     try {
@@ -454,6 +472,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
         return;
       }
       set((x) => {
+        // The spot may belong to another slide by now (one was added or removed while the photo opened): then the photo is dropped.
+        if (i >= x.raw.length || ownerKey(x, i) !== owner) return x;
         const raw = [...x.raw];
         const crop = [...(x.crop ?? [])];
         raw[i] = img;
@@ -512,9 +532,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const copySet = useMemo(() => copySetOf(d.tpl, d.text, d.seq), [d.tpl, d.text, d.seq]);
   const warns = useMemo(() => (seqOn ? countWarnings(d.tpl, d.seq!, d.text) : []), [seqOn, d.tpl, d.seq, d.text]);
   const countWarnText = (w: CountWarn) => {
-    const where = placed[slideOfKey(d.tpl, d.seq!, w.key)]?.kind === 'tail' ? s.seqEnd : s.seqCover;
-    const noun = w.noun === 'photos' ? s.photosWord : d.tpl.seq!.unit[lang === 'hi' ? 'hi' : 'en'][1].toLowerCase();
-    return s.countWarn(where, w.said, w.have, noun);
+    const end = placed[slideOfKey(d.tpl, d.seq!, w.key)]?.kind === 'tail';
+    const one = w.have === 1;
+    const noun = w.noun === 'photos' ? (one ? s.photoWord : s.photosWord) : d.tpl.seq!.unit[lang === 'hi' ? 'hi' : 'en'][one ? 0 : 1].toLowerCase();
+    return s.countWarn(end, w.said, w.have, noun);
   };
   // The Text tab opens at the words of the slide the person is on.
   useEffect(() => {
@@ -698,7 +719,14 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                   ) : null}
                 </div>
               )}
-              <p className="strip-hint">{s.stripHint}</p>
+              {undo ? (
+                <div className="snack" role="status" aria-live="polite">
+                  <span>{undo.label}</span>
+                  <button onClick={undoNow}>{s.undo}</button>
+                </div>
+              ) : (
+                <p className="strip-hint">{s.stripHint}</p>
+              )}
             </>
           )}
         </div>
@@ -833,7 +861,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                   })()}
                 </div>
                 <button className="primary wide" onClick={() => multiRef.current?.click()}>
-                  {s.addPhotos(cap)}
+                  {seqOn && maxSlots(d) > 1 ? s.addPhotosUpTo(maxSlots(d)) : s.addPhotos(cap)}
                   {userCount > 0 && (
                     <span className="count">
                       {Math.min(userCount, cap)}/{cap}
@@ -1118,12 +1146,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
         </section>
       </div>
 
-      {undo && (
-        <div className="snack" role="status" aria-live="polite">
-          <span>{undo.label}</span>
-          <button onClick={undoNow}>{s.undo}</button>
-        </div>
-      )}
       <input
         ref={multiRef}
         type="file"

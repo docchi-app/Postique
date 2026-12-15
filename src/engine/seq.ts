@@ -206,8 +206,10 @@ export function countWarnings(tpl: Template, seq: SeqSlide[], text: Record<strin
     // Which number does the template's sentence count? `{n}` (slides) or `{photos}`.
     const noun = /\{photos[}|]/.test(sets.en) ? 'photos' : 'slides';
     const have = noun === 'photos' ? c.photos : c.n;
-    const m = /(?:^|[^\d])(\d{1,2})(?!\d)/.exec(v);
-    if (m && +m[1] !== have) out.push({ key, said: +m[1], have, noun });
+    // The number the sentence counts: "1 to {photos}" ends on it, "{n} mistakes" starts with it. Devanagari digits count too.
+    const nums = [...v.replace(/[०-९]/g, (ch) => String('०१२३४५६७८९'.indexOf(ch))).matchAll(/(?<!\d)\d{1,2}(?!\d)/g)].map((m) => +m[0]);
+    const said = noun === 'photos' ? nums[nums.length - 1] : nums[0];
+    if (said !== undefined && said !== have) out.push({ key, said, have, noun });
   }
   return out;
 }

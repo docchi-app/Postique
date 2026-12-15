@@ -70,17 +70,19 @@ export function removeSlide(d: Draft, id: string): Draft {
 export const emptySpots = (d: Draft) => d.raw.filter((r) => !r).length;
 
 /** Adds slides until there are at least `photos` empty spots (or the post is full). Returns the draft and how many slides were added. */
-export function growFor(d: Draft, photos: number, set: SetId): { d: Draft; added: number } {
+export function growFor(d: Draft, photos: number, set: SetId): { d: Draft; added: number; ids: string[] } {
   let cur = d;
   let added = 0;
+  const ids: string[] = [];
   while (emptySpots(cur) < photos && canAdd(cur)) {
     const next = addSlide(cur, set);
     // A slide with no photo spots (a tip) cannot make room for a photo: stop rather than fill the post with them.
     if (next.raw.length === cur.raw.length) break;
     cur = next;
     added++;
+    ids.push(next.seq![next.seq!.length - 1].id);
   }
-  return { d: cur, added };
+  return { d: cur, added, ids };
 }
 
 /** Photo spots the post would have at its most slides (variants in turn), to cap a multi-pick. */

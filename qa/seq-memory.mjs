@@ -67,12 +67,15 @@ await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: n
 await page.waitForSelector('.editor');
 await page.waitForTimeout(1200);
 const base = { heap: (await cdp.send('Runtime.getHeapUsage')).usedSize / 1048576, rss: rssMB() };
+peak.heap = peak.rss = 0;
 await page.locator('input[type=file][multiple]').setInputFiles(files);
 await page.waitForFunction(() => !document.querySelector('.slot-btn.loading'), null, { timeout: 120000 });
 await page.waitForTimeout(800);
 const slides = await page.locator('.chips-pager .pchip:not(.add)').count();
+const pickPeak = { heap: peak.heap, rss: peak.rss };
 const afterPick = { heap: (await cdp.send('Runtime.getHeapUsage')).usedSize / 1048576, rss: rssMB() };
 console.log(`${name}: ${n} photos picked → ${slides} slides; ${await page.locator('.title-count').innerText()}`);
+console.log(`picking the photos: peak JS heap ${pickPeak.heap.toFixed(0)} MB, peak renderer ${pickPeak.rss.toFixed(0)} MB`);
 console.log(`editor with the photos: JS heap ${afterPick.heap.toFixed(0)} MB, renderer ${afterPick.rss.toFixed(0)} MB (before: ${base.heap.toFixed(0)} / ${base.rss.toFixed(0)} MB)`);
 
 peak.heap = peak.rss = 0;

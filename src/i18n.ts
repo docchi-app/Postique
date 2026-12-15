@@ -32,6 +32,7 @@ const en = {
   tabText: 'Text',
   tabColour: 'Colour',
   addPhotos: (n: number) => (n === 1 ? 'Choose your photo' : `Choose ${n} photos`),
+  addPhotosUpTo: (n: number) => `Choose up to ${n} photos`,
   replace: 'Tap a photo to change it',
   sample: 'Sample',
   sampleChip: 'Sample photos',
@@ -186,10 +187,9 @@ const en = {
   spareNoRoom: 'No empty spot: remove a photo or add a slide first.',
   sparePlace: 'Put this photo in your post',
   spareDrop: 'Let this photo go',
-  seqCover: 'cover',
-  seqEnd: 'last slide',
+  photoWord: 'photo',
   photosWord: 'photos',
-  countWarn: (where: string, said: number, have: number, noun: string) => `Your ${where} says ${said}; you have ${have} ${noun}.`,
+  countWarn: (end: boolean, said: number, have: number, noun: string) => `Your ${end ? 'last slide' : 'cover'} says ${said}; you have ${have} ${noun}.`,
 };
 
 type Dict = typeof en;
@@ -226,6 +226,7 @@ const hi: Dict = {
   tabText: 'टेक्स्ट',
   tabColour: 'रंग',
   addPhotos: (n) => `${n} फ़ोटो चुनें`,
+  addPhotosUpTo: (n) => `${n} तक फ़ोटो चुनें`,
   replace: 'बदलने के लिए फ़ोटो पर टैप करें',
   sample: 'नमूना',
   sampleChip: 'नमूना फ़ोटो',
@@ -373,17 +374,16 @@ const hi: Dict = {
   seqMax: (n) => `${n} स्लाइड तक`,
   seqMin: (n) => `कम से कम ${n} स्लाइड`,
   slideRemoved: (i) => `स्लाइड ${i} हटाई गई`,
-  slidesAdded: (n) => `आपकी फ़ोटो के लिए ${n} स्लाइड जोड़ी गईं`,
+  slidesAdded: (n) => (n === 1 ? 'आपकी फ़ोटो के लिए 1 स्लाइड जोड़ी गई' : `आपकी फ़ोटो के लिए ${n} स्लाइड जोड़ी गईं`),
   undo: 'वापस लाएँ',
   spareTitle: (n) => `आपकी पोस्ट में नहीं (${n})`,
   spareHint: 'अगली खाली जगह में रखने के लिए फ़ोटो पर टैप करें। ✕ से हट जाती है।',
   spareNoRoom: 'कोई खाली जगह नहीं: पहले कोई फ़ोटो हटाएँ या स्लाइड जोड़ें।',
   sparePlace: 'यह फ़ोटो पोस्ट में रखें',
   spareDrop: 'यह फ़ोटो हटा दें',
-  seqCover: 'कवर',
-  seqEnd: 'आख़िरी स्लाइड',
+  photoWord: 'फ़ोटो',
   photosWord: 'फ़ोटो',
-  countWarn: (where, said, have, noun) => `आपके ${where} पर ${said} लिखा है; आपके पास ${have} ${noun} हैं।`,
+  countWarn: (end, said, have, noun) => `${end ? 'आपकी आख़िरी स्लाइड' : 'आपके कवर'} पर ${said} लिखा है; आपके पास ${have} ${noun} ${have === 1 ? 'है' : 'हैं'}।`,
 };
 
 export const STRINGS: Record<Lang, Dict> = { en, hi };

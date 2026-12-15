@@ -1803,22 +1803,15 @@ html[lang='hi'] .title-count {
   color: var(--muted);
 }
 .snack {
-  position: fixed;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
-  width: max-content;
-  bottom: calc(20px + env(safe-area-inset-bottom));
-  z-index: 950;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px 16px;
-  max-width: min(92vw, 440px);
-  padding: 8px 8px 8px 16px;
+  width: min(100%, 340px);
+  padding: 4px 4px 4px 16px;
   border-radius: 14px;
   background: var(--raised);
   border: 1px solid var(--line);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   font-size: 14px;
   font-weight: 500;
   animation: rise var(--med) var(--ease-out) both;

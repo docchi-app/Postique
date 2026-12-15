@@ -140,9 +140,26 @@ await pick(12);
 check('AC2 12 photos for 8 spots add 2 slides (6 slides, 12 of 13 spots)', (await chips()) === 6, `${await chips()} chips, ${await count()}`);
 check('AC2 the snackbar says "Added 2 slides for your photos"', /Added 2 slides for your photos/.test(await page.locator('.snack').innerText().catch(() => '')));
 await shot('05-autogrow');
+check('AC2 the pick fills 12 of the 13 spots (reading order: the new pages come before the end slide)', (await count()).startsWith('12 of 13'), await count());
+check('Pick button reads "Choose up to 23 photos" on the dump', (await page.getByRole('button', { name: /^Choose up to 23 photos/ }).count()) === 1);
+check('The undo offer sits in the preview column and does not cover the tabs', await page.evaluate(() => {
+  const a = document.querySelector('.snack')?.getBoundingClientRect();
+  const b = document.querySelector('.tabs')?.getBoundingClientRect();
+  return !!a && !!b && (a.bottom <= b.top || a.top >= b.bottom);
+}));
 await page.locator('.snack button').click();
 await pause(500);
-check('AC2 Undo takes the added slides and the photos back out (4 slides, none picked)', (await chips()) === 4 && (await count()).startsWith('0 of 8'), `${await chips()} chips, ${await count()}`);
+check('S2 Undo takes only the added slides out: 4 slides, their 5 photos set aside, the 7 in the original spots stay', (await chips()) === 4 && (await count()).startsWith('7 of 8') && (await page.getByText('Not in your post (5)').count()) === 1, `${await chips()} chips, ${await count()}`);
+
+// ── S1: a pick that overflows a full post never replaces a placed photo
+await open('Photo dump');
+await pick(23);
+check('S1 23 photos fill the 10-slide post', (await chips()) === 10 && (await count()).startsWith('23 of 23'), `${await chips()} chips, ${await count()}`);
+const firstThumb = await page.locator('.slots .slot').first().locator('canvas, img').first().evaluate((e) => (e.toDataURL ? e.toDataURL().length : e.src.length)).catch(() => 0);
+await pick(3);
+check('S1 3 more photos on a full post go to "Not in your post (3)" and replace nothing', (await page.getByText('Not in your post (3)').count()) === 1 && (await count()).startsWith('23 of 23'), await count());
+const firstThumb2 = await page.locator('.slots .slot').first().locator('canvas, img').first().evaluate((e) => (e.toDataURL ? e.toDataURL().length : e.src.length)).catch(() => 0);
+check('S1 the cover photo is the same one as before', firstThumb === firstThumb2 && firstThumb !== 0, `${firstThumb} / ${firstThumb2}`);
 
 // ── reading order: the first picked photo lands on the cover
 await open('Photo dump');
@@ -191,6 +208,31 @@ await add().click();
 await pause(600);
 v = await fieldValues();
 check('AC4 a slide added on Hinglish gets Hinglish words', /[a-z]/.test(v[v.length - 4]) && !/carousel/.test(v[v.length - 4]) && v[1] === 'yeh 5 carousel galtiyan mat karna', `${v[1]} | ${v.slice(-4, -2).join(' / ')}`);
+
+// ── S3 and the singular wording
+await open('Photo dump');
+await tab(/^Text$/);
+const askSub = page.locator('.fields .field input').last();
+await askSub.fill('comment a number, 1 to 8 :)');
+await pause(300);
+check('S3 "1 to 8" on an 8-photo post does not warn (the last number is compared, not the first)', (await page.locator('.count-warn').count()) === 0);
+await askSub.fill('comment 1 to 5');
+await pause(300);
+check('S3 "1 to 5" on an 8-photo post warns "says 5; you have 8 photos"', (await page.getByText('Your last slide says 5; you have 8 photos.').count()) === 1);
+await askSub.fill('comment 1 to ८');
+await pause(300);
+check('S3 a Devanagari 8 counts as 8 (no warning)', (await page.locator('.count-warn').count()) === 0);
+await open('Tips carousel');
+await tab(/^Text$/);
+await goChip(2);
+await removeBtn().click();
+await pause(300);
+await goChip(2);
+await removeBtn().click();
+await pause(400);
+await page.locator('.fields .field input').nth(1).fill('3 big mistakes');
+await pause(300);
+check('Singular: "you have 1 tip." at one tip', (await page.getByText('Your cover says 3; you have 1 tip.').count()) === 1, await page.locator('.count-warn').allInnerTexts().then((a) => a.join('|')));
 
 // ── a template whose pages hold no photos must not grow when the avatar is replaced
 await open('Tips carousel');
