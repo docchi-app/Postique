@@ -78,8 +78,7 @@ class Saver {
       }
     }
     // 800 ms after the last change, but never later than 5 s after the first unsaved one: a long burst of typing still saves on the way.
-    clearTimeout(this.timer);
-    this.timer = window.setTimeout(() => void this.drain(), Math.max(0, Math.min(DEBOUNCE, MAX_WAIT - (Date.now() - j.since))));
+    this.arm(Math.max(0, Math.min(DEBOUNCE, MAX_WAIT - (Date.now() - j.since))));
   }
 
   /** A new post opens: whatever the last one reported is not about this one. */
@@ -112,8 +111,17 @@ class Saver {
 
   /** Tries again after the person freed space. */
   retry() {
+    this.arm(0);
+  }
+
+  private arm(ms: number) {
     clearTimeout(this.timer);
-    this.timer = window.setTimeout(() => void this.drain(), 0);
+    this.timer = window.setTimeout(() => void this.tick(), ms);
+  }
+  /** The timer: each draft that is waiting is written once; edits that came in meanwhile wait for the next round. */
+  private async tick() {
+    await this.drain(false);
+    if (this.pending) this.arm(DEBOUNCE);
   }
 
   private run<T>(fn: () => Promise<T>): Promise<T> {
@@ -137,12 +145,14 @@ class Saver {
     return p;
   }
 
-  private drain(): Promise<void> {
+  /** `all`: keep writing until nothing is dirty (flush). Otherwise one pass over what is dirty now. */
+  private drain(all = true): Promise<void> {
     if (!this.drainP) {
       const p = this.run(async () => {
-        for (let j = this.next(); j; j = this.next()) {
+        const round = [...this.jobs.values()].filter((j) => j.dirty);
+        for (let j = all ? this.next() : round.shift(); j; j = all ? this.next() : round.shift()) {
           if (!(await this.write(j))) break;
-          if (this.next()) await idle();
+          if (all ? this.next() : round.length) await idle();
         }
       }).finally(() => {
         if (this.drainP === p) this.drainP = null;
