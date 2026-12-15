@@ -16,6 +16,9 @@ on:
       - 'package-lock.json'
       - 'vite.config.ts'
       - 'tsconfig.json'
+      - 'native-api.json'
+      - 'capacitor.config.ts'
+      - 'scripts/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
 
@@ -49,6 +52,15 @@ jobs:
           if grep -rl 'pqTest' dist-native; then echo "FAIL: the test hook is in a build made without PQ_TEST"; exit 1; fi
           echo "ok: no test hook without PQ_TEST=1"
       - run: npx cap sync android
+      # AC4 (web updates): every call to the update plugin's vendor is off in the config the app ships, and updates are https only.
+      - name: The update plugin makes no call to its vendor
+        run: |
+          node -e '
+            const c = JSON.parse(require("fs").readFileSync("android/app/src/main/assets/capacitor.config.json", "utf8")).plugins.CapacitorUpdater;
+            const bad = ["autoUpdate:false", "directUpdate:false", "updateUrl:", "statsUrl:", "channelUrl:", "httpsOnly:true"].filter((kv) => { const [k, v] = kv.split(":"); return String(c?.[k]) !== (v === "" ? "" : v); });
+            if (bad.length) { console.error("FAIL: CapacitorUpdater config is not locked down:", bad.join(", "), JSON.stringify(c)); process.exit(1); }
+            console.log("ok: CapacitorUpdater autoUpdate off, no vendor URLs, https only");
+          '
       - name: Accept Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       # Same debug signing key on every run, so a new APK installs over the last one on a phone (Android refuses an
@@ -82,6 +94,85 @@ jobs:
           grep -q "name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'" permissions.txt || { echo "FAIL: WRITE_EXTERNAL_STORAGE must be declared with maxSdkVersion 28"; exit 1; }
           [ "$(grep -c "WRITE_EXTERNAL_STORAGE" permissions.txt)" = 1 ] || { echo "FAIL: WRITE_EXTERNAL_STORAGE declared more than once"; exit 1; }
           echo "ok: only WRITE_EXTERNAL_STORAGE (maxSdk 28) and INTERNET"
+
+  # Things that must stay true for web updates over the air (docs/team/features/ota-updates.md).
+  ota-guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # android/** or a Capacitor/Capgo plugin version changed: native-api.json must say so (and go up since main).
+      - name: Native API number is current
+        run: |
+          git fetch origin main:refs/remotes/origin/main || true
+          node scripts/native-api.mjs
+      - run: npm ci
+      - run: npm run build
+      # AC11: the website carries no updater (the app's update module and the plugin are in the app build only).
+      - name: No updater code in the website build
+        run: |
+          if grep -rEl 'CapacitorUpdater|capgo|postique\.ota' dist; then echo "FAIL: updater code in the website build"; exit 1; fi
+          echo "ok: the website build has no updater code"
+
+  # AC10: web updates on an emulator. The app (commit aaaaaaa) is built to look for updates at a server on this machine instead of GitHub Pages
+  # (debug build only: -PotaBase, PQ_OTA_TEST), and bundles with other commit ids are built and served (android/ci/ota.sh says which cases run).
+  ota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: Bundles b (good) and c (never starts)
+        run: |
+          PQ_SHA=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb npm run build:native
+          node scripts/ota-pack.mjs --dir dist-native --out ota-test/b --sha bbbbbbb
+          cp -r dist-native broken
+          node android/ci/ota-break.mjs broken
+          node scripts/ota-pack.mjs --dir broken --out ota-test/c --sha ccccccc
+      - name: The app, built at aaaaaaa and pointed at the test server
+        env:
+          PQ_SHA: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          PQ_OTA_TEST: '1'
+        run: |
+          npm run build:native
+          npx cap sync android
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          cd android && ./gradlew --no-daemon assembleDebug -PotaBase=http://10.0.2.2:8080/ota/
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          ram-size: 4096M
+          script: bash android/ci/ota.sh android/app/build/outputs/apk/debug/app-debug.apk ota-test ota-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ota-check
+          path: ota-out
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The same debug APK built with PQ_TEST=1: it has the CI-only test hook (window.__pqTest, src/platform/testHook.ts). Used only by the job `save`; never shared.
   apk-test:

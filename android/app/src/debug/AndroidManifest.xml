@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only. Plain http to the build machine, for the emulator test of web updates (android/ci/ota.sh): 10.0.2.2 is the host as seen from the emulator.
+     The release build has none of this (and the update check refuses any address but the website's unless the build was made with -PotaBase). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>
