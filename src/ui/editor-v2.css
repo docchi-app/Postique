@@ -1554,3 +1554,8 @@ html[lang='hi'] .sug {
   border: 1px solid var(--line);
   color: var(--text);
 }
+.a-exp.a-q {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--muted);
+}

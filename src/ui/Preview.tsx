@@ -51,7 +51,7 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  const pw = box.w ? Math.max(72, Math.min(box.w - 32, box.h * ar)) : 0;
+  const pw = box.w ? Math.max(72, Math.min(box.w - 32, (box.h - 16) * ar)) : 0;
   return (
     <div className="pv" role="dialog" aria-modal="true" aria-label={t.title}>
       <header className="pv-top">

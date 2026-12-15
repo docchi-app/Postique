@@ -1807,6 +1807,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         </button>
       )}
       {!kb && !howOpen && (
+        <button className="a-exp a-q" onPointerDown={stop} aria-label={t2.how} title={t2.how} aria-pressed={howOpen} onClick={() => (haptic(), setCoach(false), setHowOpen(true))}>
+          ?
+        </button>
+      )}
+      {!kb && !howOpen && (
         <button className="a-exp" onPointerDown={stop} aria-label={detent === 'full' ? t2.less : t2.more} aria-pressed={detent === 'full'} onClick={toggleDetent}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden style={{ transform: detent === 'full' ? 'rotate(180deg)' : undefined }}>
             <path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -2187,9 +2192,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {saveSignal}
           </span>
         </span>
-        <button className="v2-hbtn q" aria-pressed={howOpen} aria-label={t2.how} title={t2.how} onClick={() => (haptic(), setCoach(false), setHowOpen((x) => !x), setOpen(true))}>
-          ?
-        </button>
+        {desktop && (
+          <button className="v2-hbtn q" aria-pressed={howOpen} aria-label={t2.how} title={t2.how} onClick={() => (haptic(), setCoach(false), setHowOpen((x) => !x))}>
+            ?
+          </button>
+        )}
         <button className="v2-hbtn" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
           ↻
         </button>

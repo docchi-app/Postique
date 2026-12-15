@@ -2,9 +2,11 @@
 /*
  * Back-button behaviour on the website; the app's Android back button runs the same handler, which the website stand-in for
  * @capacitor/app (window.__capApp) lets this script press. Checks, against a built site (npm run build && npm run preview, URL=http://localhost:4173; the dev server has a React StrictMode photo bug that stops cards from opening):
+ * Editor v2 (direction A): the editor has no Save button; Preview (header pill) opens the full-screen Preview whose "Save to phone" / "Share"
+ * open the Save sheet. Back goes Save sheet -> Preview -> tool sheet (full -> half -> closed) -> editor leave (discard prompt if edited).
  *   - a sheet closes before the editor is left, and Home's scroll position comes back
  *   - closing a sheet with its own X leaves no history entry behind (one back still leaves the editor)
- *   - the filter strength panel closes before (the how-to guide does not catch back) the editor is left, and the header arrow leaves outright
+ *   - the filter strength panel and the how-to panel (both now catch back) close before the editor is left, and the header arrow leaves outright
  *   - a refresh inside the editor needs only one back to leave the app
  *   - native path: sheet, then editor, then (on Home) the app is sent to the background
  *
@@ -34,19 +36,44 @@ const check = (name, ok, extra = '') => {
 };
 const pause = (ms = 450) => page.waitForTimeout(ms);
 const has = async (loc) => (await loc.count()) > 0;
-const editorUp = () => has(page.locator('.editor'));
+const editorUp = () => has(page.locator('.editor.v2'));
+const previewUp = () => has(page.locator('.pv'));
+const toolsUp = () => has(page.locator('.editor.v2 .a-sheet'));
+const detent = () => page.evaluate(() => (document.querySelector('.a-sheet')?.className.match(/\b(half|full)\b/) ?? [])[1] ?? 'closed');
 const sheetUp = () => has(page.getByRole('dialog', { name: 'Save and share' }));
 const discardUp = () => has(page.getByRole('dialog', { name: 'Discard your changes?' }));
 const homeUp = () => has(page.locator('.grid .card'));
 const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
 const webBack = async () => (await page.goBack(), await pause(600));
 const nativeBack = async () => (await page.evaluate(() => window.__capApp.backButton()), await pause(600));
-const openSheet = async () => (await page.locator('.editor .top .primary').click(), await pause());
-const arrow = async () => (await page.locator('.editor .top .ghost').click(), await pause(600));
-const pickFilter = async () => {
-  await page.getByRole('tab', { name: /filter/i }).click();
+// The Save sheet is reached through Preview: header pill, then "Save to phone" (the first .primary in the Preview footer).
+const openPreview = async () => (await page.locator('.v2-top .v2-preview').click(), await pause(600));
+const openSheet = async () => {
+  if (!(await previewUp())) await openPreview();
+  await page.locator('.pv-actions .primary').click();
   await pause();
-  await page.locator('.filters .filter').nth(1).click();
+};
+const arrow = async () => (await page.locator('.v2-top .v2-back').click(), await pause(600));
+const closeTools = async () => {
+  if (await toolsUp()) {
+    await page.locator('.v2-tool.on').click();
+    await pause(500);
+  }
+};
+// Look tool = Layout + Filter. At the half detent the Layout | Filter chips switch between them, so the Filter chip is pressed when the filters are not showing.
+const showFilters = async () => {
+  if (!(await has(page.locator('.v2-bar .v2-tool:nth-child(3).on')))) {
+    await page.locator('.v2-bar .v2-tool:nth-child(3)').click(); // another tool switches, a closed sheet opens
+    await pause();
+  }
+  if (!(await page.locator('.a-sheet .filters .filter').first().isVisible().catch(() => false))) {
+    await page.locator('.a-sheet [role=tab]').filter({ hasText: /filter/i }).click();
+    await pause();
+  }
+};
+const pickFilter = async () => {
+  await showFilters();
+  await page.locator('.a-sheet .filters .filter').nth(1).click();
   await pause(200);
 };
 const openStrength = async () => {
@@ -66,7 +93,7 @@ async function fresh() {
 // The checks run on these templates, found by name so new templates added at the top of Home do not change what is tested.
 // Home is Personal | Creator (wave 1): a card on the other side is reached with that side's tab first.
 const CARDS = { 0: 'Photo dump grid', 1: 'Month recap', 2: 'Besties', 6: 'Then / now' };
-async function openCard(n, keepGuide = false) {
+async function openCard(n, keepTools = false) {
   const card = page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: new RegExp('^' + CARDS[n].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) });
   if (!(await has(card))) {
     await page.locator('.split button:not(.on)').click();
@@ -76,13 +103,10 @@ async function openCard(n, keepGuide = false) {
   await pause(300); // let a scroll in motion come to rest before reading where Home is
   const y = await scrollY();
   await card.click();
-  await page.waitForSelector('.editor');
+  await page.waitForSelector('.editor.v2');
   await pause();
-  // A template's how-to guide opens by itself the first time; it counts as a panel for back, so most checks dismiss it first.
-  if (!keepGuide && (await has(page.locator('.guide.open')))) {
-    await page.locator('.guide.open .secondary').click();
-    await pause();
-  }
+  // The tool sheet opens by itself (half) and counts as a panel for back (Preview -> sheet full -> half -> closed -> leave), so most checks close it first.
+  if (!keepTools) await closeTools();
   return y;
 }
 
@@ -92,36 +116,46 @@ const y0 = await openCard(6);
 check('Home was scrolled before opening', y0 > 100, `scrollY ${y0}`);
 const len0 = await page.evaluate(() => history.length);
 await openSheet();
-check('Save sheet is open', await sheetUp());
+check('Save sheet is open (opened from Preview)', (await sheetUp()) && (await previewUp()));
 await webBack();
-check('back closes the Save sheet, the editor stays', !(await sheetUp()) && (await editorUp()));
+check('back closes the Save sheet, Preview and the editor stay', !(await sheetUp()) && (await previewUp()) && (await editorUp()));
 await webBack();
-check('second back returns to Home with no prompt', (await homeUp()) && !(await editorUp()) && !(await discardUp()));
+check('second back closes Preview, the editor stays', !(await previewUp()) && (await editorUp()) && !(await discardUp()));
+await webBack();
+check('third back returns to Home with no prompt', (await homeUp()) && !(await editorUp()) && !(await discardUp()));
 const y1 = await scrollY();
 check('Home scroll position restored', Math.abs(y1 - y0) <= 2, `${y0} -> ${y1}`);
 
 // 2. Closing the sheet with its X leaves no history entry: one back still leaves the editor, and history does not grow.
 await openCard(6);
 await openSheet();
-await page.getByRole('button', { name: 'Close' }).click();
+await page.getByRole('dialog', { name: 'Save and share' }).getByRole('button', { name: 'Close' }).click();
 await pause(600);
-check('X closes the Save sheet', !(await sheetUp()) && (await editorUp()));
+check('X closes the Save sheet', !(await sheetUp()) && (await editorUp()) && (await previewUp()));
+await page.locator('.pv-top .v2-back').click(); // Preview's own close: no history entry either
+await pause(600);
+check('Preview closes with its own arrow, the editor stays', !(await previewUp()) && (await editorUp()));
 await webBack();
 check('one back after X leaves the editor (no dangling entry)', (await homeUp()) && !(await editorUp()));
 const len1 = await page.evaluate(() => history.length);
 check('history did not grow across repeated opens', len1 <= len0, `length ${len0} -> ${len1}`);
 
 // 3. Panels close before the editor is left; an edited editor then asks before discarding.
+// (v2: the how-to guide is a panel in the tool sheet and DOES catch back now; the old "back leaves in one press with the guide open" has no equivalent.)
 await openCard(0, true);
-if (await has(page.locator('.guide.open'))) {
-  await webBack();
-  check('back with the how-to guide open leaves the editor in one press', (await homeUp()) && !(await editorUp()));
-  await openCard(0);
-} else console.log('skip  template 0 has no first-use guide');
+check('the tool sheet is open on arrival', await toolsUp());
+await page.locator('.v2-top .v2-hbtn.q').click();
+await pause();
+check('how-to opens in the sheet', await has(page.locator('.a-sheet .how')));
+await webBack();
+check('back closes the how-to panel first', !(await has(page.locator('.a-sheet .how'))) && (await editorUp()) && !(await discardUp()));
+check('...that back left the tool sheet itself open', (await toolsUp()) && (await has(page.locator('.v2-tool.on'))));
 await openStrength();
 check('strength panel is open', await has(page.locator('.strength')));
 await webBack();
 check('back closes the strength panel first', !(await has(page.locator('.strength'))) && (await editorUp()) && !(await discardUp()));
+await webBack();
+check('back closes the tool sheet before the prompt', !(await toolsUp()) && (await editorUp()) && !(await discardUp()));
 await webBack();
 check('edited: back asks "Discard your changes?"', (await discardUp()) && (await editorUp()));
 await webBack();
@@ -135,6 +169,22 @@ await page.getByRole('button', { name: 'Discard' }).click();
 await pause(600);
 check('Discard goes Home', (await homeUp()) && !(await editorUp()) && !(await discardUp()));
 check('...leaving no extra history entry', (await page.evaluate(() => history.length)) <= len0);
+
+// 3b. The whole v2 chain, unedited: Preview -> tool sheet full -> half -> closed -> leave with no prompt.
+await openCard(0, true);
+await page.locator('.a-head .a-exp').click();
+await pause(700);
+check('3b: sheet is at full', (await detent()) === 'full');
+await openPreview();
+check('3b: Preview is open over the full sheet', await previewUp());
+await webBack();
+check('3b: back closes Preview, the sheet stays full', !(await previewUp()) && (await detent()) === 'full');
+await webBack();
+check('3b: back full -> half', (await detent()) === 'half' && (await editorUp()));
+await webBack();
+check('3b: back half -> closed', !(await toolsUp()) && (await editorUp()) && !(await discardUp()));
+await webBack();
+check('3b: back leaves the unedited editor with no prompt', (await homeUp()) && !(await editorUp()) && !(await discardUp()));
 
 // 4. The header arrow: unedited leaves outright, even with a panel open; edited asks first.
 await openCard(0);
@@ -159,7 +209,9 @@ check('native back closes credits', !(await has(page.getByRole('dialog'))));
 await openCard(2);
 await openSheet();
 await nativeBack();
-check('native back closes the Save sheet', !(await sheetUp()) && (await editorUp()));
+check('native back closes the Save sheet', !(await sheetUp()) && (await previewUp()) && (await editorUp()));
+await nativeBack();
+check('native back closes Preview', !(await previewUp()) && (await editorUp()));
 await nativeBack();
 check('native back leaves the editor', (await homeUp()) && !(await editorUp()));
 check('not minimized yet', (await page.evaluate(() => window.__capApp.minimized)) === 0);
@@ -169,6 +221,8 @@ check('native back on Home minimizes the app', (await page.evaluate(() => window
 // 7. Native path, edited: back asks; back again keeps editing; then Discard.
 await openCard(2);
 await pickFilter();
+await nativeBack();
+check('native back, edited: closes the tool sheet first', !(await toolsUp()) && (await editorUp()) && !(await discardUp()));
 await nativeBack();
 check('native back, edited: asks', await discardUp());
 await nativeBack();
@@ -195,6 +249,8 @@ await page.waitForSelector('.result', { timeout: 90000 });
 await webBack();
 check('back closes the sheet once the file is ready', !(await sheetUp()) && (await editorUp()));
 await webBack();
+check('...then Preview', !(await previewUp()) && (await editorUp()) && !(await discardUp()));
+await webBack();
 check('edited and not saved: back asks', await discardUp());
 await page.getByRole('button', { name: 'Keep editing' }).click();
 await pause();
@@ -203,33 +259,34 @@ await page.locator('.sheet .primary.wide').click();
 await page.waitForSelector('.result', { timeout: 90000 });
 await page.locator('.sheet .row .secondary.wide').click(); // download the files: now "saved"
 await pause(1000);
-await page.getByRole('button', { name: 'Close' }).click();
+await page.getByRole('dialog', { name: 'Save and share' }).getByRole('button', { name: 'Close' }).click();
 await pause(600);
+await webBack(); // Preview
 await webBack();
 check('after saving, back leaves with no prompt', (await homeUp()) && !(await discardUp()));
 
 // 9a. Taps that change nothing are not edits: the filter that is already on, the type style already chosen, text reset while unchanged.
 await fresh();
 await openCard(0);
-await page.getByRole('tab', { name: /filter/i }).click();
-await pause();
-await page.locator('.filters .filter.on').click();
+await showFilters();
+await page.locator('.a-sheet .filters .filter.on').click();
 await pause(200);
-await page.getByRole('tab', { name: /text/i }).click();
+await page.locator('.v2-bar .v2-tool:nth-child(5)').click(); // Type
 await pause();
-await page.locator('.tchip.on').click();
+await page.locator('.a-sheet .tchip.on').click();
 await pause(600);
-await page.locator('.hint .link').click();
+await page.locator('.v2-bar .v2-tool:nth-child(2)').click(); // Words
+await pause();
+await page.locator('.a-sheet .hint .link').click();
 await pause(200);
+await closeTools();
 await webBack();
 check('taps that change nothing are not edits (no prompt)', (await homeUp()) && !(await discardUp()));
 
 // 9b. The dialog is modal: labelled, focus stays inside, Esc keeps editing, focus returns to where it was.
 await openCard(0);
-await page.getByRole('tab', { name: /filter/i }).click();
-await pause();
-await page.locator('.filters .filter').nth(1).click();
-await pause(200);
+await pickFilter();
+await closeTools(); // the tool button now holds the focus
 await webBack();
 const dlg = page.getByRole('dialog', { name: 'Discard your changes?' });
 check('dialog is aria-modal', (await dlg.getAttribute('aria-modal')) === 'true');
@@ -244,7 +301,7 @@ check('Tab and Shift+Tab keep focus inside the dialog', inside);
 await page.keyboard.press('Escape');
 await pause(300);
 check('Esc = Keep editing', !(await discardUp()) && (await editorUp()));
-check('focus returns to the filter that had it', await page.evaluate(() => !!document.activeElement?.classList.contains('filter')));
+check('focus returns to the control that had it (the tool button)', await page.evaluate(() => !!document.activeElement?.classList.contains('v2-tool')));
 await arrow();
 await page.getByRole('button', { name: 'Discard' }).click();
 await pause(600);
