@@ -1,5 +1,5 @@
 # NOW (live handover; rewrite on every state change)
-Lead: lead #6 (session id in its first commit; created by lead #5 at ~20:50Z, owner asked to rotate). Lead #5 was session_01DKV8ripTGwZ1S89t6tHxyW (rotated at ~330K after polish-1 + editor-v2). Lead #4 was session_01DKV8rfyozw15ghc9a3tFzj (rotated at ~220K, both waves merged, no live children). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
+Lead: session_01DKV8ri5YqkWZ8wE4745obw (lead #6, created by lead #5 at 20:40Z, owner asked to rotate). Lead #5 was session_01DKV8ripTGwZ1S89t6tHxyW (rotated at ~330K after polish-1 + editor-v2). Lead #4 was session_01DKV8rfyozw15ghc9a3tFzj (rotated at ~220K, both waves merged, no live children). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
 App main: 7737caa (editor-v2 LIVE: pinned preview + bottom sheet, Preview with export inside, no Save button; polish-1 live)
 
 ## Live children
