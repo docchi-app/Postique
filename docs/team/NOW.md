@@ -1,5 +1,5 @@
 # NOW (live handover; rewrite on every state change)
-Lead: lead #4 (see git log "handover to lead #4" for its session id). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
+Lead: session_01DKV8rfyozw15ghc9a3tFzj (lead #4, since 2026-12-15 07:08Z). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
 App main: aa7e191+ (wave 0 merged; OTA live 8aa6cc5; first OTA bundle published a496ada)
 
 ## First steps for lead #4
