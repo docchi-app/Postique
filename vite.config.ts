@@ -1,9 +1,11 @@
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import pkg from './package.json' with { type: 'json' };
+import nativeApi from './native-api.json' with { type: 'json' };
 import react from '@vitejs/plugin-react';
 
 /**
@@ -59,10 +61,25 @@ function nativeApp(): Plugin {
   };
 }
 
+/** When HEAD was committed (unix seconds), or PQ_COMMIT_TIME (the emulator test fakes it); 0 when git is not there. Lets the app tell a newer web update from an older one. */
+function commitTime(native: boolean): number {
+  if (process.env.PQ_COMMIT_TIME) return Number(process.env.PQ_COMMIT_TIME);
+  try {
+    const t = Number(execSync('git show -s --format=%ct HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()) || 0;
+    if (t) return t;
+  } catch {
+    /* no git */
+  }
+  // An app build without a commit time could never tell a newer web update from an older one: stop rather than ship that.
+  if (native) throw new Error('npm run build:native needs git (or PQ_COMMIT_TIME) to know the commit time');
+  return 0;
+}
+
 export default defineConfig(({ mode }) => {
   const native = mode === 'native';
   // Package version plus the short commit (set by CI), shown in the app and in the measurement report.
-  const sha = (process.env.GITHUB_SHA ?? 'dev').slice(0, 7);
+  // PQ_SHA is for the emulator test of web updates (android/ci/ota.sh), which needs bundles with different commits.
+  const sha = (process.env.PQ_SHA ?? process.env.GITHUB_SHA ?? 'dev').slice(0, 7);
   return {
     // Relative paths, so the built site works at any address, such as
     // https://<user>.github.io/<repo>/ on GitHub Pages.
@@ -74,12 +91,16 @@ export default defineConfig(({ mode }) => {
         : [
             { find: '@capacitor/core', replacement: fileURLToPath(new URL('./src/platform/capacitor-web.ts', import.meta.url)) },
             { find: '@capacitor/app', replacement: fileURLToPath(new URL('./src/platform/capacitor-app-web.ts', import.meta.url)) },
+            // The updater module is imported only as './ota' (inside platform/) or './platform/ota' (main.tsx): keep it that way, or widen this.
+            { find: /^\.\/(platform\/)?ota$/, replacement: fileURLToPath(new URL('./src/platform/ota-web.ts', import.meta.url)) },
             { find: /^@capacitor\/(filesystem|share)$/, replacement: fileURLToPath(new URL('./src/platform/capacitor-plugins-web.ts', import.meta.url)) },
           ],
     },
     define: {
       __APP_BUILD__: JSON.stringify(`${pkg.version}+${sha}`),
       __NATIVE_BUILD__: native,
+      __NATIVE_API__: nativeApi.nativeApi,
+      __COMMIT_TIME__: commitTime(native),
       // CI-only test hook for the native save (platform/testHook.ts). Off unless PQ_TEST=1, so a normal app build does not contain it.
       __PQ_TEST__: native && process.env.PQ_TEST === '1',
     },

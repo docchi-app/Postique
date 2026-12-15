@@ -104,6 +104,16 @@ function videoDetail(): string {
   return `  encoder ${r.path} ${r.mime} · clip ${r.seconds.toFixed(1)} s · ${how}`;
 }
 
+/** Which web bundle is running and what the update check did (app only). */
+async function otaLine(): Promise<string> {
+  try {
+    const o = await (await import('./ota')).otaState();
+    return `Web bundle: ${o.plugin} · native API ${o.nativeApi}${o.updated ? ` · ${o.updated}` : ''}${o.pending ? ` · pending ${o.pending}` : ''} · last: ${o.log.at(-1) ?? 'none'}`;
+  } catch (e) {
+    return `Web bundle: unknown (${e instanceof Error ? e.message : e})`;
+  }
+}
+
 /** The text the owner copies and pastes back. */
 export async function report(): Promise<string> {
   const f = fps();
@@ -123,6 +133,7 @@ export async function report(): Promise<string> {
     `Editor fps (page frame rate while the editor is open): ${f.fps ? `${f.fps.toFixed(0)} median, ${f.slowFps!.toFixed(0)} slowest 10%` : 'no sample (open a template and let it play)'} · ${f.frames} frames · display ${refreshHz()}`,
     `Editor renderFrame CPU time: ${renderTimes()}`,
     ...jankReport(hz ? 1000 / hz : 16.7),
+    ...(__NATIVE_BUILD__ ? [await otaLine()] : []),
     `Switches: ${(Object.keys(flags) as (keyof typeof flags)[]).map((k) => `${k} ${flags[k] ? 'on' : 'off'}`).join(' · ')}`,
     `Last image export: ${take('image')}`,
     `Last video export: ${take('video')}`,
