@@ -192,6 +192,12 @@ await pause(600);
 v = await fieldValues();
 check('AC4 a slide added on Hinglish gets Hinglish words', /[a-z]/.test(v[v.length - 4]) && !/carousel/.test(v[v.length - 4]) && v[1] === 'yeh 5 carousel galtiyan mat karna', `${v[1]} | ${v.slice(-4, -2).join(' / ')}`);
 
+// ── a template whose pages hold no photos must not grow when the avatar is replaced
+await open('Tips carousel');
+await pick(1);
+await pick(1);
+check('Tips: picking an avatar twice does not add tip slides (5 slides)', (await chips()) === 5, `${await chips()} chips`);
+
 // ── Hindi labels
 await open('फ़ोटो डंप', 'hi');
 check('Hindi: the "+" chip is labelled स्लाइड जोड़ें', (await add().getAttribute('aria-label')) === 'स्लाइड जोड़ें');

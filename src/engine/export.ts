@@ -71,11 +71,10 @@ export async function exportImages(input: RenderInput, onProgress: (p: number) =
   c.height = 1350 * IMG_SCALE;
   // A post that can reach ten slides numbers its files 01…10, so a gallery or a share sheet lists them in order.
   const pad = input.template.seq ? 2 : 1;
-  const stem = input.template.seq ? `postique-${slug(input.template.name)}` : base;
   try {
     for (let i = 0; i < pages; i++) {
       renderFrame(c, input, STILL_TIME, { x: i * SLIDE_W, w: SLIDE_W });
-      out.push({ blob: await toJpeg(c), name: `${stem}-${String(i + 1).padStart(pad, '0')}.jpg`, type: 'image/jpeg' });
+      out.push({ blob: await toJpeg(c), name: `${base}-${String(i + 1).padStart(pad, '0')}.jpg`, type: 'image/jpeg' });
       onProgress((i + 1) / pages);
       // Let the page breathe between slides, so the progress bar keeps moving.
       await new Promise((r) => setTimeout(r, 0));

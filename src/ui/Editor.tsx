@@ -12,7 +12,7 @@ import { refineFaces, wouldBenefit } from '../engine/focus';
 import { bandsOf, isStory, lintText, SAFE_PRESETS, type SafePreset } from '../engine/safezones';
 import { designSize, isCarousel, isPuzzle, SLIDE_W, STORY_H, type CropBias, type Img, type SeqSlide, type Template } from '../engine/types';
 import { inputPages } from '../engine/render';
-import { countWarnings, defaultSeq, seqFields, seqText, slideList, slideOfKey, slotMap } from '../engine/seq';
+import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { sameEdits } from './draftEdits';
 import type { Lang, Strings } from '../i18n';
@@ -101,9 +101,8 @@ export function applyAuto(d: Draft): Draft {
  * The picture each slot shows: the person's photo; a sample photo until they add their first one; after that an
  * empty spot (the grey "+"). `tiers` says which size of sample to use per slot (small ones are fine for small spots).
  */
-export function slotImages(d: Draft, tiers?: Tier[]): Img[] {
+export function slotImages(d: Draft, tiers?: Tier[], samples = draftSamples(d)): Img[] {
   const user = d.raw.some(Boolean);
-  const samples = draftSamples(d);
   return d.raw.map((r, i) => r ?? (user ? placeholderImg(i) : sampleImg(samples[i % samples.length], tiers?.[i] ?? 'thumb')));
 }
 
@@ -265,7 +264,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const seen = sampling ? sampleVer : 0;
 
   // Smaller copies for the live preview keep filtering fast on phones.
-  const base = useMemo(() => slotImages(d, tiers).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, PREVIEW_SIDE) })), [d.raw, d.tpl, d.seq, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => slotImages(d, tiers, samples).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, PREVIEW_SIDE) })), [d.raw, d.tpl, d.seq, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useDeferredValue(d.strength);
   // Only the photos the layout uses are filtered; the others wait until a layout needs them.
   const { photos: filtered, look } = useFiltered(base, d.filter, strength, shown);
@@ -315,7 +314,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       safeOn
         ? lintText({ template: d.tpl, photos: base, text: deferredText, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq }, safePreset)
         : [],
-    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type],
+    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type, d.seq],
   );
   const softSlots = verdicts.flatMap((v, i) => (v.soft && i < shown ? [i] : []));
   const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
@@ -405,14 +404,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       const g = growFor(d, Math.min(files.length, maxSlots(d)), wordSet(d));
       at = g.d;
       added = g.added;
+      // From the latest draft, not the one this render saw.
       if (added) set((x) => growFor(x, Math.min(files.length, maxSlots(x)), wordSet(x)).d);
     }
     const list = files.slice(0, seqOn ? at.raw.length : cap);
     // Which slots these photos will land in, so only those shimmer.
     const reading = seqOn ? slotMap(at.tpl, at.seq!).reading : d.raw.map((_, i) => i).filter((i) => i < cap);
-    const empty = reading.filter((i) => !at.raw[i]);
-    const targets = [...empty, ...reading].slice(0, list.length);
-    setBusy(targets);
+    // Empty spots first, then the rest in reading order (each spot once).
+    const fill = (rd: number[], raw: (Img | null)[]) => {
+      const empty = rd.filter((i) => !raw[i]);
+      return [...empty, ...rd.filter((i) => !empty.includes(i))].slice(0, list.length);
+    };
+    setBusy(fill(reading, at.raw));
     setLoadError(false);
     try {
       // A photo that fails to open is skipped; the rest still go in.
@@ -421,9 +424,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       set((x) => {
         const raw = [...x.raw];
         const crop = [...(x.crop ?? [])];
+        // Slides may have come or gone while the photos were opening: work the spots out again from the draft as it is now.
+        const targets = fill(x.seq ? slotMap(x.tpl, x.seq).reading : reading, x.raw);
         targets.forEach((slot, k) => {
           const img = imgs[k];
-          if (img) {
+          if (img && slot < raw.length) {
             raw[slot] = img;
             crop[slot] = 'auto';
           }
@@ -502,12 +507,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   };
 
   // The cover or the end slide says a number that the post no longer has ("Your cover says 3; you have 4 tips").
+  // The words' shape only changes with the template, the slides or the text, not with every keystroke elsewhere.
+  const fields = useMemo(() => fieldsOf(d), [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
+  const copySet = useMemo(() => copySetOf(d.tpl, d.text, d.seq), [d.tpl, d.text, d.seq]);
   const warns = useMemo(() => (seqOn ? countWarnings(d.tpl, d.seq!, d.text) : []), [seqOn, d.tpl, d.seq, d.text]);
-  const countWarnText = (w: { key: string; said: number; have: number }) => {
-    const sp = d.tpl.seq!;
-    const hi = lang === 'hi';
+  const countWarnText = (w: CountWarn) => {
     const where = placed[slideOfKey(d.tpl, d.seq!, w.key)]?.kind === 'tail' ? s.seqEnd : s.seqCover;
-    const noun = /\{photos[}|]/.test(sp.counted?.[w.key]?.en ?? '') ? s.photosWord : sp.unit[hi ? 'hi' : 'en'][1].toLowerCase();
+    const noun = w.noun === 'photos' ? s.photosWord : d.tpl.seq!.unit[lang === 'hi' ? 'hi' : 'en'][1].toLowerCase();
     return s.countWarn(where, w.said, w.have, noun);
   };
   // The Text tab opens at the words of the slide the person is on.
@@ -686,9 +692,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                     </button>
                   )}
                   {!canAdd(d) ? (
-                    <span className="seq-hint">{s.seqMax(spec.head.length + spec.max + spec.tail.length)}</span>
+                    <span className="seq-hint">{s.seqMax(seqRange(spec).max)}</span>
                   ) : onBody && !canRemove(d) ? (
-                    <span className="seq-hint">{s.seqMin(spec.head.length + spec.min + spec.tail.length)}</span>
+                    <span className="seq-hint">{s.seqMin(seqRange(spec).min)}</span>
                   ) : null}
                 </div>
               )}
@@ -751,7 +757,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
               <>
                 <div className="slots">
                   {(() => {
-                    const imgs = slotImages(d, tiers);
+                    const imgs = slotImages(d, tiers, samples);
                     return order.map((i, pos) => {
                       const img = imgs[i];
                       // Only a photo the person picked has faces to look at, so only it gets a crop choice.
@@ -948,28 +954,28 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                   <div className="copyset">
                     <Seg<CopySet>
                       label={s.exampleCopy}
-                      value={copySetOf(d.tpl, d.text, d.seq)}
+                      value={copySet}
                       options={[
                         { id: 'en', label: s.copyEn },
                         { id: 'hinglish', label: s.copyHinglish },
                         // The person's own words get a button of their own once they exist, so a tap on English or Hinglish never loses them.
-                        ...(copySetOf(d.tpl, d.text, d.seq) === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
+                        ...(copySet === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
                       ]}
                       onChange={(v) => {
                         haptic();
-                        const was = copySetOf(d.tpl, d.text, d.seq);
+                        const was = copySet;
                         if (v === was) return;
                         if (was === 'custom') mineRef.current = d.text;
                         const mine = mineRef.current;
                         if (v === 'custom') {
-                          if (mine) set((x) => ({ ...x, text: mine }));
+                          if (mine) set((x) => ({ ...x, text: x.seq ? { ...copyText(x.tpl, 'en', x.seq), ...mine } : mine }));
                         } else set((x) => ({ ...x, text: copyText(x.tpl, v, x.seq) }));
                       }}
                     />
                     <p className="hint">{s.copyHint}</p>
                   </div>
                 )}
-                {fieldsOf(d).map((f, i) => {
+                {fields.map((f, i) => {
                   const warn = warns.find((w) => w.key === f.key);
                   return (
                     <Fragment key={f.key}>

@@ -74,7 +74,10 @@ export function growFor(d: Draft, photos: number, set: SetId): { d: Draft; added
   let cur = d;
   let added = 0;
   while (emptySpots(cur) < photos && canAdd(cur)) {
-    cur = addSlide(cur, set);
+    const next = addSlide(cur, set);
+    // A slide with no photo spots (a tip) cannot make room for a photo: stop rather than fill the post with them.
+    if (next.raw.length === cur.raw.length) break;
+    cur = next;
     added++;
   }
   return { d: cur, added };

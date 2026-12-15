@@ -15,9 +15,10 @@ import { SLIDE_H, SLIDE_W } from './types';
 import type { SampleId } from './samples.data';
 
 export type SetId = 'en' | 'hinglish' | 'hindi';
+const SETS: readonly SetId[] = ['en', 'hinglish', 'hindi'];
 
 /** One slide of the post as it stands: which slide, which photo slots (indices into `Draft.raw`) and which words it owns. */
-export type Placed = {
+type Placed = {
   slide: Slide;
   kind: 'head' | 'body' | 'tail';
   /** Body slides: the instance id. */
@@ -58,7 +59,7 @@ export function slideList(tpl: Template, seq: SeqSlide[]): Placed[] {
   let at = spec.fixed;
   seq.forEach((b, k) => {
     const slide = bodyOf(spec, b.v);
-    const n = slide.slots ?? 0;
+    const n = slotsOfBody(spec, b.v);
     out.push({ slide, kind: 'body', id: b.id, slots: Array.from({ length: n }, (_, j) => at + j), k });
     at += n;
   });
@@ -90,15 +91,15 @@ export function slotMap(tpl: Template, seq: SeqSlide[]) {
 }
 
 /** Prints the post shows (what "1 to {photos}" counts): the photos its slides print, shared ones once. */
-export function printCount(tpl: Template, seq: SeqSlide[]) {
+function printCount(tpl: Template, seq: SeqSlide[]) {
   return slideList(tpl, seq).reduce((n, p) => n + (p.slide.prints ?? p.slots.length), 0);
 }
 
-export type Counts = { n: number; photos: number };
-export const countsOf = (tpl: Template, seq: SeqSlide[]): Counts => ({ n: seq.length, photos: printCount(tpl, seq) });
+type Counts = { n: number; photos: number };
+const countsOf = (tpl: Template, seq: SeqSlide[]): Counts => ({ n: seq.length, photos: printCount(tpl, seq) });
 
 /** Fills `{n}` and `{photos}` in a word template; `{n|mistake|mistakes}` picks the singular for 1 and the plural otherwise. */
-export const fillCounts = (s: string, c: Counts) =>
+const fillCounts = (s: string, c: Counts) =>
   s
     .replace(/\{(n|photos)\|([^|}]*)\|([^}]*)\}/g, (_, k: 'n' | 'photos', one: string, many: string) => (c[k] === 1 ? one : many))
     .replace(/\{n\}/g, String(c.n))
@@ -181,7 +182,7 @@ export function followCounts(tpl: Template, before: SeqSlide[], after: SeqSlide[
   if (was.n === now.n && was.photos === now.photos) return text;
   let out = text;
   for (const [key, sets] of Object.entries(counted)) {
-    for (const set of ['en', 'hinglish', 'hindi'] as const) {
+    for (const set of SETS) {
       if (text[key] === fillCounts(sets[set], was)) {
         if (out === text) out = { ...text };
         out[key] = fillCounts(sets[set], now);
@@ -193,7 +194,7 @@ export function followCounts(tpl: Template, before: SeqSlide[], after: SeqSlide[
 }
 
 /** An edited counted field that names a number that is not the post's count ("Your cover says 3; you have 4 tips"). */
-export type CountWarn = { key: string; said: number; have: number };
+export type CountWarn = { key: string; said: number; have: number; noun: 'photos' | 'slides' };
 export function countWarnings(tpl: Template, seq: SeqSlide[], text: Record<string, string>): CountWarn[] {
   const counted = tpl.seq!.counted;
   if (!counted) return [];
@@ -201,11 +202,12 @@ export function countWarnings(tpl: Template, seq: SeqSlide[], text: Record<strin
   const out: CountWarn[] = [];
   for (const [key, sets] of Object.entries(counted)) {
     const v = text[key] ?? '';
-    if ((['en', 'hinglish', 'hindi'] as const).some((set) => v === fillCounts(sets[set], c))) continue;
+    if (SETS.some((set) => v === fillCounts(sets[set], c))) continue;
     // Which number does the template's sentence count? `{n}` (slides) or `{photos}`.
-    const have = /\{photos[}|]/.test(sets.en) ? c.photos : c.n;
+    const noun = /\{photos[}|]/.test(sets.en) ? 'photos' : 'slides';
+    const have = noun === 'photos' ? c.photos : c.n;
     const m = /(?:^|[^\d])(\d{1,2})(?!\d)/.exec(v);
-    if (m && +m[1] !== have) out.push({ key, said: +m[1], have });
+    if (m && +m[1] !== have) out.push({ key, said: +m[1], have, noun });
   }
   return out;
 }

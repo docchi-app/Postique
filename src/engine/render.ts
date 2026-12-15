@@ -132,11 +132,6 @@ export function frameSize(t: Template, layoutId?: string) {
   return isCarousel(t) ? { w: SLIDE_W, h: d.h } : d;
 }
 
-/** How many slides a carousel has with the chosen layout. */
-export function slideCount(t: Template, layoutId?: string) {
-  return pagesOf(t, layoutOf(t, layoutId));
-}
-
 /** How many slides this input's carousel has (the draft's own count for a variable-slide carousel). */
 export function inputPages(input: { template: Template; grid?: { layout?: string }; seq?: SeqSlide[] }) {
   return pagesOf(input.template, layoutOf(input.template, input.grid?.layout), inputSeqPages(input));
