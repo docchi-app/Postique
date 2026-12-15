@@ -218,6 +218,23 @@ export function slotCorner(slot: number, out: { x: number; y: number }) {
   return false;
 }
 
+/** Bounding boxes (device pixels of the canvas) of the photo spots drawn last frame, topmost per spot: for the editor's "tap me" hint. */
+export function slotBoxes() {
+  const out = new Map<number, { x0: number; y0: number; x1: number; y1: number }>();
+  for (let i = count - 1; i >= 0; i--) {
+    const r = recs[i];
+    if (r.slot < 0 || !r.img || out.has(r.slot)) continue;
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const [qx, qy] of [[r.bx, r.by], [r.bx + r.bw, r.by], [r.bx, r.by + r.bh], [r.bx + r.bw, r.by + r.bh]]) {
+      xs.push(r.a * qx + r.c * qy + r.e);
+      ys.push(r.b * qx + r.d * qy + r.f);
+    }
+    out.set(r.slot, { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
+  }
+  return [...out.values()];
+}
+
 /** Brightness (0..1) of the topmost picture under a thin box, or -1 when no picture is there. Used to pick a seam line colour. */
 export function lumaAt(m: DOMMatrix, x0: number, y0: number, x1: number, y1: number) {
   lumaBehind(m, x0, y0, x1, y1);

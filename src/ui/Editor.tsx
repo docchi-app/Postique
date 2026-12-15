@@ -11,6 +11,7 @@ import { probeSlots, verdictsOf } from '../engine/softphotos';
 import { refineFaces, wouldBenefit } from '../engine/focus';
 import { bandsOf, isStory, lintText, SAFE_PRESETS, textBoxes, type SafePreset } from '../engine/safezones';
 import { STRIP_VIEW } from '../engine/strip';
+import { slotBoxes } from '../engine/luma';
 import './editor-v2.css';
 import { mock, mockFiles } from './mock';
 import { KB_H, MockKeyboard } from './MockKeyboard';
@@ -176,6 +177,29 @@ const V2S = {
     coach: 'Tap a photo or a word to change it',
     nextTo: (x: string) => `Next: ${x}`,
     progress: (n: number) => `${n} of 3 steps`,
+    how: 'How to use',
+    crop: 'Crop',
+    back: 'Back',
+    howShort: 'How to',
+    howGot: 'Got it',
+    howBest: 'Works best with',
+    howGeneric: ['Add your photos: tap Photos, then Add.', 'Tap a word on the card to type your own.', 'Try a look, then Save.'],
+    coachA: 'Tap a photo or a word on the card to change it. ? shows how.',
+    more: 'More room',
+    less: 'Less room',
+    allPhotosOpen: 'All photos',
+    grid: 'Photo grid',
+    moveL: 'Move earlier',
+    moveR: 'Move later',
+    remove: 'Remove',
+    removed: 'Photo removed',
+    place: 'Tap a spare to place it',
+    notInPost: 'Not in your post',
+    add2: 'Add photos',
+    sampleOnly: 'Sample picture. Add yours to crop or move.',
+    safeOff: 'Safe area off',
+    safeOn: 'Safe area on',
+    previewAs: 'Preview as',
     nudge: { photos: 'Nice! Now add photos ›', words: 'Photos in. Now your words ›', look: 'Looking good. Pick a look ›', save: 'All set. Save it ›' },
   },
   hi: {
@@ -196,6 +220,29 @@ const V2S = {
     coach: 'फ़ोटो या शब्द पर टैप करके बदलें',
     nextTo: (x: string) => `आगे: ${x}`,
     progress: (n: number) => `3 में से ${n} कदम`,
+    how: 'कैसे इस्तेमाल करें',
+    crop: 'क्रॉप',
+    back: 'वापस',
+    howShort: 'मदद',
+    howGot: 'समझ गया',
+    howBest: 'इनके लिए सबसे अच्छा',
+    howGeneric: ['फ़ोटो जोड़ने के लिए फ़ोटो खोलें, फिर जोड़ें।', 'अपने शब्द लिखने के लिए कार्ड पर शब्द पर टैप करें।', 'एक लुक चुनें, फिर सेव करें।'],
+    coachA: 'कार्ड पर फ़ोटो या शब्द पर टैप करके बदलें। ? में तरीका है।',
+    more: 'ज़्यादा जगह',
+    less: 'कम जगह',
+    allPhotosOpen: 'सभी फ़ोटो',
+    grid: 'फ़ोटो ग्रिड',
+    moveL: 'पहले करें',
+    moveR: 'बाद में करें',
+    remove: 'हटाएँ',
+    removed: 'फ़ोटो हटाई गई',
+    place: 'अलग फ़ोटो पर टैप करके लगाएँ',
+    notInPost: 'पोस्ट में नहीं है',
+    add2: 'फ़ोटो जोड़ें',
+    sampleOnly: 'नमूना तस्वीर। क्रॉप या जगह बदलने के लिए अपनी जोड़ें।',
+    safeOff: 'सेफ़ एरिया बंद',
+    safeOn: 'सेफ़ एरिया चालू',
+    previewAs: 'ऐसे देखें',
     nudge: { photos: 'बढ़िया! अब फ़ोटो जोड़ें ›', words: 'फ़ोटो लग गए। अब शब्द ›', look: 'अच्छा लग रहा है। लुक चुनें ›', save: 'सब तैयार। सेव करें ›' },
   },
 };
@@ -235,6 +282,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const v2 = dir !== '0';
   /** Direction C is the recommended one: the Design DA's fixes apply to it only (A and B stay as the earlier options). */
   const isC = dir === 'c';
+  const isA = dir === 'a';
+  /** The Design DA fixes (keyboard zoom, honest ticks, one replay, DPR cap, ...) are built into A (the owner's pick) and C; B stays an earlier option. */
+  const fx = isA || isC;
   const [warm, setWarm] = useState(false);
   const [strengthOpen, setStrengthOpen] = useState(false);
   useEffect(() => {
@@ -357,7 +407,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const seen = sampling ? sampleVer : 0;
 
   // Smaller copies for the live preview keep filtering fast on phones.
-  const base = useMemo(() => slotImages(d, tiers, samples).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, isC ? 1280 : PREVIEW_SIDE) })), [d.raw, d.tpl, d.seq, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => slotImages(d, tiers, samples).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, fx ? 1280 : PREVIEW_SIDE) })), [d.raw, d.tpl, d.seq, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useDeferredValue(d.strength);
   // Only the photos the layout uses are filtered; the others wait until a layout needs them.
   const { photos: filtered, look } = useFiltered(base, d.filter, strength, shown);
@@ -365,7 +415,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const filterSeenRef = useRef(false);
   /** The person's own words, kept while they try an example-copy set (see the Text tab's "Example words"). */
   const mineRef = useRef<Record<string, string> | null>(null);
-  if (tab === 'filter' || (isC && warm)) filterSeenRef.current = true;
+  if (tab === 'filter' || (fx && warm)) filterSeenRef.current = true;
   const filterSeen = filterSeenRef.current;
   const firstThumb = useMemo(() => (filterSeen ? thumb(base[Math.max(0, d.raw.findIndex(Boolean))], 256) : null), [base, filterSeen]); // eslint-disable-line react-hooks/exhaustive-deps
   const filterThumbs = useMemo(() => (firstThumb ? FILTERS.map((f) => ({ ...f, img: applyFilter(firstThumb, f.id, 80) })) : []), [firstThumb]);
@@ -594,6 +644,21 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     });
   }
 
+  /** A: take a photo out of its spot (the sample shows again); the one-step undo brings it back. */
+  function removePhoto(i: number) {
+    haptic();
+    const prev = d;
+    setSel(null);
+    set((x) => {
+      const raw = [...x.raw];
+      const crop = [...(x.crop ?? [])];
+      raw[i] = null;
+      crop[i] = 'auto';
+      return applyAuto({ ...x, raw, crop });
+    });
+    setUndo({ run: () => prev, label: t2.removed, slide });
+  }
+
   function pickFilter(id: FilterId) {
     haptic();
     if (id === d.filter && id !== 'original') {
@@ -683,6 +748,21 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const [fakeKb, setFakeKb] = useState(false);
   const kb = mock.on ? fakeKb : kb0;
   const [coach, setCoach] = useState(true);
+  /** A: the "How to use" card lives in the sheet (the preview stays in view); "?" in the header opens it. */
+  const [howOpen, setHowOpen] = useState(false);
+  const [cropOpen, setCropOpen] = useState(false);
+  /** A: the grabber bounces the first two times the sheet opens, so the detents get found. */
+  const [grabPulse] = useState(() => {
+    if (!isA) return false;
+    if (mock.on) return true;
+    try {
+      const n = Number(localStorage.getItem('postique.grab') || 0);
+      localStorage.setItem('postique.grab', String(n + 1));
+      return n < 2;
+    } catch {
+      return true;
+    }
+  });
   const [nudge, setNudge] = useState<{ text: string; to: Tool | 'save' } | null>(null);
   const [ticked, setTicked] = useState<Record<Step, boolean>>({ photos: false, words: false, look: false });
   const [pulse, setPulse] = useState(0);
@@ -690,9 +770,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const [seeAll, setSeeAll] = useState(false);
   const [activeBox, setActiveBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [introBoxes, setIntroBoxes] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
+  const [introPhotos, setIntroPhotos] = useState<CSSProperties[]>([]);
   // The coach mark shows at most twice per phone (always in the mockup).
   const [coachOk] = useState(() => {
-    if (!isC || mock.on) return true;
+    if (!fx || mock.on) return true;
     try {
       const n = Number(localStorage.getItem('postique.coach') || 0);
       localStorage.setItem('postique.coach', String(n + 1));
@@ -717,7 +798,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
         before?.();
         replayAt(reducedMotion() ? d.tpl.duration : from);
       },
-      isC ? 400 : from > 0.5 ? 500 : 320,
+      fx ? 400 : from > 0.5 ? 500 : 320,
     );
   };
   const lastEdit = useRef<string | null>(null);
@@ -813,7 +894,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   // Progress: photos → words → look. Nothing is locked: it only counts.
   const init = useRef({ filter: d.filter, accent: d.accent, type: JSON.stringify(d.type), grid: JSON.stringify(d.grid) });
   // C: a step ticks when it was opened and seen for 1.5 s, or any option in it was tapped (the current one too). Photos: adding photos or "keep samples".
-  const stepDone: Record<Step, boolean> = isC
+  const stepDone: Record<Step, boolean> = fx
     ? { photos: userCount > 0 || ticked.photos, words: ticked.words, look: ticked.look }
     : {
         photos: userCount > 0,
@@ -823,7 +904,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const doneN = (stepDone.photos ? 1 : 0) + (stepDone.words ? 1 : 0) + (stepDone.look ? 1 : 0);
   const nudged = useRef(new Set<Step>());
   useEffect(() => {
-    if (!v2 || isC) return;
+    if (!v2 || fx) return;
     const order: Step[] = ['photos', 'words', 'look'];
     const st = order.find((x) => stepDone[x] && !nudged.current.has(x));
     if (!st) return;
@@ -845,13 +926,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     return () => clearTimeout(id);
   }, [stepDone.photos, stepDone.words, stepDone.look]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!isC || !open || (tool !== 'words' && tool !== 'look')) return;
+    if (!fx || !open || (tool !== 'words' && tool !== 'look')) return;
     const t = tool as Step;
     const id = window.setTimeout(() => setTicked((x) => (x[t] ? x : { ...x, [t]: true })), 1500);
     return () => clearTimeout(id);
-  }, [isC, open, tool]);
+  }, [fx, open, tool]);
   const optionTap = (e: React.PointerEvent) => {
-    if (!isC || (tool !== 'words' && tool !== 'look')) return;
+    if (!fx || (tool !== 'words' && tool !== 'look')) return;
     if ((e.target as HTMLElement).closest('button, input, textarea, .seg, .filter, .layout, .swatch, .tchip')) setTicked((x) => (x[tool as Step] ? x : { ...x, [tool as Step]: true }));
   };
   // The next button pulses once when a step is done (instead of a floating pill).
@@ -867,20 +948,23 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   }, [doneKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // The filter thumbnails are made while the phone is idle after the photos arrive, so Look opens with them ready.
   useEffect(() => {
-    if (!isC || userCount === 0) return;
+    if (!fx || userCount === 0) return;
     const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
     const id = w.requestIdleCallback ? w.requestIdleCallback(() => setWarm(true), { timeout: 1500 }) : window.setTimeout(() => setWarm(true), 600);
     return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
-  }, [isC, userCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fx, userCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const toolTab = (t: Tool, sb: Sub): Tab => (t === 'photos' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : dir === 'c' && !desktop ? (sb === 'layout' ? 'layout' : sb === 'filter' ? 'filter' : sb === 'colour' ? 'colour' : 'text') : 'filter');
   const pickTool = (t: Tool, again = true) => {
     haptic();
     setCoach(false);
     setNudge(null);
-    if (t === tool && open && again && !desktop) {
+    if (t === tool && open && again && !desktop && !howOpen) {
       setOpen(false);
+      setDetent('half');
       return;
     }
+    setHowOpen(false);
+    if (t !== tool) setDetent('half');
     setToolState(t);
     setOpen(true);
     setStrengthOpen(false);
@@ -892,7 +976,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     setStrengthOpen(false);
     setTab(sb === 'layout' ? 'layout' : sb === 'filter' ? 'filter' : sb === 'colour' ? 'colour' : 'text');
   };
-  useBack(v2 && open && !desktop, () => setOpen(false));
+  useBack(v2 && open && !desktop, () => (setOpen(false), setDetent('half'), setHowOpen(false)));
+  useBack(isA && open && !desktop && detent === 'full', () => setDetent('half'));
+  useBack(isA && howOpen, () => setHowOpen(false));
   const toolList: Tool[] = dir === 'c' ? ['photos', 'words', 'look'] : ['photos', 'words', 'look', 'colour', 'type'];
   const wordKeys = useMemo(() => fieldsOf(d).map((f) => f.key), [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   const wordKeyOk = wordKey && wordKeys.includes(wordKey) ? wordKey : (wordKeys[0] ?? null);
@@ -950,7 +1036,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   // C: the box of the words being edited, outlined on the card in every state and zoomed to while the keyboard is up.
   const normTxt = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
   useEffect(() => {
-    if (!isC || !open || tool !== 'words') {
+    if (!fx || !open || tool !== 'words') {
       setActiveBox(null);
       return;
     }
@@ -963,14 +1049,17 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       setActiveBox(b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null);
     }, 280);
     return () => clearTimeout(id);
-  }, [isC, open, tool, wordKeyOk, d.text, slide, kb]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fx, open, tool, wordKeyOk, d.text, slide, kb]); // eslint-disable-line react-hooks/exhaustive-deps
   // First open: a dashed pulse around the words that can be tapped.
   useEffect(() => {
-    if (!isC || !coachOk) return;
+    if (!fx || !coachOk) return;
     const id = window.setTimeout(() => {
+      // Photos first: the words hit-test below runs a dry render that rewrites the photo spots.
+      const cv = document.querySelector<HTMLCanvasElement>('.v2 .preview-canvas');
+      if (cv && cv.width) setIntroPhotos(slotBoxes().slice(0, 3).map((b) => ({ left: (b.x0 / cv.width) * 100 + '%', top: (b.y0 / cv.height) * 100 + '%', width: ((b.x1 - b.x0) / cv.width) * 100 + '%', height: ((b.y1 - b.y0) / cv.height) * 100 + '%' })));
       const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq }).filter((t) => t.user);
-      setIntroBoxes(boxes.slice(0, 4).map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })));
-      window.setTimeout(() => setIntroBoxes([]), 3600);
+      setIntroBoxes(boxes.slice(0, 3).map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })));
+      window.setTimeout(() => (setIntroBoxes([]), setIntroPhotos([])), 3600);
     }, 1800);
     return () => clearTimeout(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -985,15 +1074,15 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     const outer = outerRef.current;
     if (!v2 || !el) return;
     const m = () => {
-      if (isC && outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - (pagerRef.current?.offsetHeight ?? 0) - 18 });
+      if (fx && outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - (pagerRef.current?.offsetHeight ?? 0) - 18 });
       else setBox({ w: el.clientWidth, h: el.clientHeight - 18 });
     };
     m();
     const ro = new ResizeObserver(m);
-    ro.observe(isC && outer ? outer : el);
+    ro.observe(fx && outer ? outer : el);
     if (pagerRef.current) ro.observe(pagerRef.current);
     return () => ro.disconnect();
-  }, [v2, isC, carousel, kb]);
+  }, [v2, fx, carousel, kb]);
   // View geometry in design units: a story/puzzle shows the whole frame; a carousel shows one slide with a peek of its neighbours.
   const fz = designSize(d.tpl, layout);
   const vw = carousel ? STRIP_VIEW.w : fz.w;
@@ -1001,11 +1090,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const vx = carousel ? slide * SLIDE_W + SLIDE_W / 2 - vw / 2 : 0;
   const vy = carousel ? SLIDE_H / 2 - vh / 2 : 0;
   // C: the empty bands above and below one slide are cut off, so the slide sits at the top of the stage.
-  const cropU = isC && carousel && !whole ? 27 : 0;
+  const cropU = fx && carousel && !whole ? 27 : 0;
   const fitAr = carousel ? vw / (vh - 2 * cropU) : frameAr;
   const pw = box.w ? Math.max(72, Math.min(box.w - (carousel ? 0 : 24), box.h * fitAr)) : 0;
   // C, keyboard up: the card zooms to the words being edited (full width, 1.25 to 2.4 times), the rest dimmed.
-  const zoomOn = isC && kb && !!activeBox && !whole && !profile && pw > 0;
+  const zoomOn = fx && kb && !!activeBox && !whole && !profile && pw > 0;
   let pwShown = pw;
   let zoomL = 0;
   let zoomT = 0;
@@ -1023,7 +1112,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   }
   const kPx = pwShown / vw;
   // C carousel: the stage hugs the slide, so the slide chips sit right under it instead of at the bottom of the screen.
-  const fitH = isC && carousel && !whole && !kb && pw > 0 ? (vh - 2 * cropU) * kPx + 10 : 0;
+  const fitH = fx && carousel && !whole && !kb && pw > 0 ? (vh - 2 * cropU) * kPx + 10 : 0;
   // When the room changes (a panel opens, the keyboard rises) the preview glides to its new size instead of jumping.
   const lastRect = useRef<DOMRect | null>(null);
   useLayoutEffect(() => {
@@ -1435,7 +1524,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
               className="preview-canvas"
               vtName={`card-${d.tpl.id}`}
               holdIntro
-              maxDpr={isC ? 1.5 : 3}
+              maxDpr={fx ? 1.5 : 3}
               replayKey={d.tpl.id + ':' + d.type.motion + ':' + replay.k}
               replayFrom={replay.from}
               onTapAt={v2 ? tapWords : undefined}
@@ -1469,8 +1558,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
             {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
-            {isC && !whole && activeBox && tool === 'words' && open && <div className={'v2-outline' + (zoomOn ? ' dim' : '')} style={boxStyle(activeBox, 4)} />}
-            {isC && !whole && introBoxes.map((b, i) => <div key={i} className="v2-intro" style={boxStyle(b, 6)} />)}
+            {fx && !whole && activeBox && tool === 'words' && open && <div className={'v2-outline' + (zoomOn ? ' dim' : '')} style={boxStyle(activeBox, 4)} />}
+            {fx && !whole && introBoxes.map((b, i) => <div key={i} className="v2-intro" style={boxStyle(b, 6)} />)}
+            {fx && !whole && introPhotos.map((b, i) => <div key={'p' + i} className="v2-intro photo" style={b} />)}
           </div>
   );
 
@@ -1524,9 +1614,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const wordSolo = dir === 'a' ? kb : !desktop;
   const photosH = (
     <>
-      <div className={isC ? 'pstrip' : undefined}>
-      <div className={'hrow' + (isC ? ' fade' : '')}>
-        {isC && seqOn && (d.spare?.length ?? 0) > 0 && (
+      <div className={fx ? 'pstrip' : undefined}>
+      <div className={'hrow' + (fx ? ' fade' : '')}>
+        {fx && seqOn && (d.spare?.length ?? 0) > 0 && (
           <>
             <span className="spare-badge">{t2.spare(d.spare!.length)}</span>
             {d.spare!.map((sp, k) => (
@@ -1574,7 +1664,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
             </div>
           );
         })}
-        {isC && userCount === 0 && (
+        {fx && userCount === 0 && (
           <button
             className="h-keep"
             onClick={() => {
@@ -1629,6 +1719,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
               ⇄ {s.swap}
             </button>
           )}
+          {isA && (
+            <button className="chip danger" onClick={() => removePhoto(sel)}>
+              {t2.remove}
+            </button>
+          )}
         </div>
       )}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
@@ -1666,10 +1761,25 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const subBody = (x: Sub) => (x === 'layout' ? layoutBody : x === 'filter' ? filterBody : x === 'colour' ? colourBody : typeBody);
   /** The panel of a tool: vertical (today's controls) in a sheet or on desktop, one horizontal strip on a phone dock. */
   const panelOf = (t: Tool, horizontal: boolean) => {
-    if (t === 'photos') return horizontal ? photosH : photosBody;
+    if (t === 'photos') return horizontal ? photosH : isA ? photoGrid : photosBody;
     if (t === 'words') return wordsPanel;
     if (t === 'look') {
       if (!horizontal) return lookStack;
+      if (isA)
+        return (
+          <>
+            {d.tpl.layouts && (
+              <div className="hrow subs" role="tablist">
+                {(['layout', 'filter'] as Sub[]).map((x) => (
+                  <button key={x} role="tab" aria-selected={sub === x} className={'chip' + (sub === x ? ' on' : '')} onClick={() => pickSub(x)}>
+                    {subLabel(x)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {subBody(d.tpl.layouts ? (sub === 'layout' ? 'layout' : 'filter') : 'filter')}
+          </>
+        );
       if (dir === 'c')
         return (
           <>
@@ -1698,28 +1808,249 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     else pickTool(nudge.to, false);
     setNudge(null);
   };
-  const dragY = useRef<number | null>(null);
-  const grab = (
+  // ── Direction A: the sheet. Detents: closed (tool bar only) · half · full. The preview is never covered: the sheet is part of the layout and
+  // the preview sits at the top, at a size that never drops below the floor (see editor-v2.css: --a-floor).
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const sheetTop = useRef<number | null>(null);
+  const drag = useRef<{ y: number; t: number } | null>(null);
+  const toggleDetent = () => {
+    haptic();
+    setDetent((x) => (x === 'half' ? 'full' : 'half'));
+  };
+  const endDrag = (e: React.PointerEvent, cancel: boolean) => {
+    const g = drag.current;
+    const el = sheetRef.current;
+    drag.current = null;
+    if (!g || !el) return;
+    const dy = e.clientY - g.y;
+    const v = dy / Math.max(1, performance.now() - g.t);
+    sheetTop.current = el.getBoundingClientRect().top;
+    el.style.transform = '';
+    el.classList.remove('dragging');
+    if (cancel) return;
+    if (Math.abs(dy) < 8) return toggleDetent();
+    haptic();
+    if (dy < -28 || v < -0.45) setDetent('full');
+    else if (dy > 28 || v > 0.45) {
+      if (detent === 'full') setDetent('half');
+      else (setOpen(false), setHowOpen(false));
+    }
+  };
+  const stop = (e: React.PointerEvent) => e.stopPropagation();
+  const statusText = undo ? undo.label : (hint ?? (coach && coachOk && isA ? t2.coachA : null));
+  const sheetTitle = howOpen ? t2.how : tool === 'photos' ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
+  const head = (
     <div
-      className="a-grab"
+      className="a-head"
       role="separator"
       aria-label={t2.resize}
+      aria-valuetext={detent}
       onPointerDown={(e) => {
-        dragY.current = e.clientY;
+        if ((e.target as HTMLElement).closest('button')) return;
+        drag.current = { y: e.clientY, t: performance.now() };
         e.currentTarget.setPointerCapture?.(e.pointerId);
+        sheetRef.current?.classList.add('dragging');
       }}
-      onPointerUp={(e) => {
-        const y0 = dragY.current;
-        dragY.current = null;
-        if (y0 === null) return;
-        const dy = e.clientY - y0;
-        haptic();
-        if (dy < -20) setDetent('full');
-        else if (dy > 20) detent === 'full' ? setDetent('half') : setOpen(false);
-        else setDetent(detent === 'half' ? 'full' : 'half');
+      onPointerMove={(e) => {
+        const g = drag.current;
+        if (!g || !sheetRef.current) return;
+        sheetRef.current.style.transform = `translateY(${Math.max(-150, Math.min(190, e.clientY - g.y))}px)`;
       }}
+      onPointerUp={(e) => endDrag(e, false)}
+      onPointerCancel={(e) => endDrag(e, true)}
     >
-      <i />
+      <span className={'a-pill' + (grabPulse ? ' pulse' : '')} aria-hidden>
+        <i />
+      </span>
+      <span className={'a-title' + (statusText ? ' status' : '')} role={statusText ? 'status' : undefined} aria-live="polite">
+        {statusText ?? sheetTitle}
+      </span>
+      {undo && (
+        <button className="a-undo" onPointerDown={stop} onClick={undoNow}>
+          {s.undo}
+        </button>
+      )}
+      {!howOpen && tool === 'photos' && detent === 'half' && !kb && (
+        <button className="a-all" onPointerDown={stop} onClick={() => (haptic(), setDetent('full'))}>
+          {t2.allPhotosOpen}
+        </button>
+      )}
+      {!kb && (
+        <button className="a-exp" onPointerDown={stop} aria-label={detent === 'full' ? t2.less : t2.more} aria-pressed={detent === 'full'} onClick={toggleDetent}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden style={{ transform: detent === 'full' ? 'rotate(180deg)' : undefined }}>
+            <path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+  useLayoutEffect(() => {
+    const el = sheetRef.current;
+    if (!isA || !el) {
+      sheetTop.current = null;
+      return;
+    }
+    const top = el.getBoundingClientRect().top;
+    const old = sheetTop.current;
+    sheetTop.current = top;
+    if (reducedMotion()) return;
+    const ease = 'cubic-bezier(.22,1,.36,1)';
+    if (old === null) {
+      el.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: ease });
+      return;
+    }
+    const dy = old - top;
+    if (Math.abs(dy) >= 2) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: ease });
+  }, [isA, open, detent, desktop, kb, howOpen]);
+  // The how-to card: today's guide for this template (or three generic lines), in the sheet so the picture stays in view.
+  const howSteps = guide ? guide.steps.map((x) => x[lang === 'hi' ? 1 : 0]) : t2.howGeneric;
+  const howBody = (
+    <div className="how">
+      {guide && (
+        <p className="how-best">
+          <b>{t2.howBest}</b> {guide.best[lang === 'hi' ? 1 : 0]}
+        </p>
+      )}
+      <ol>
+        {howSteps.map((x, i) => (
+          <li key={i}>
+            <i>{i + 1}</i>
+            <span>{x}</span>
+          </li>
+        ))}
+      </ol>
+      <button
+        className="how-got"
+        onClick={() => {
+          haptic();
+          setHowOpen(false);
+          if (guide) localStorage.setItem(guideKey, '1');
+        }}
+      >
+        {t2.howGot}
+      </button>
+    </div>
+  );
+  // The photo grid (full detent of Photos, and the Photos panel on a wide screen): every photo and the spares; move, crop, replace, remove.
+  useEffect(() => setCropOpen(false), [sel]);
+  const selPos = sel === null ? -1 : order.indexOf(sel);
+  const photoGrid = (
+    <div className="pgrid-wrap">
+      {seqOn && (d.spare?.length ?? 0) > 0 && (
+        <>
+          <h4 className="v2-h">
+            {t2.notInPost} · {t2.spare(d.spare!.length)}
+          </h4>
+          <div className="pgrid">
+            {d.spare!.map((sp, k) => (
+              <div className="pg-tile spare" key={'sp' + k}>
+                <button className="pg-btn" onClick={() => putSpare(k)} aria-label={s.sparePlace} title={s.sparePlace}>
+                  <Thumb img={sp.img} className="slot-img" />
+                </button>
+                <button className="pg-x" onClick={() => dropSpare(k)} aria-label={s.spareDrop} title={s.spareDrop}>
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="hint">{emptySpots(d) > 0 || canAdd(d) ? t2.place : s.spareNoRoom}</p>
+        </>
+      )}
+      <div className="pgrid">
+        {(() => {
+          const imgs = slotImages(d, tiers, samples);
+          return order.map((i, pos) => {
+            const real = !!d.raw[i];
+            return (
+              <div className={'pg-tile' + (sel === i ? ' on' : '')} key={i}>
+                <button
+                  className={'pg-btn' + (busy.includes(i) ? ' loading' : '')}
+                  aria-label={s.photoCount(pos + 1, shown)}
+                  aria-pressed={sel === i}
+                  onClick={() => {
+                    haptic();
+                    if (!real) {
+                      slotRef.current = i;
+                      oneRef.current?.click();
+                    } else setSel(sel === i ? null : i);
+                  }}
+                >
+                  <Thumb img={imgs[i]} ver={seen} className="slot-img" />
+                  <span className="slot-n">{pos + 1}</span>
+                  {!real && <span className="slot-tag">{s.sample}</span>}
+                </button>
+                {verdicts[i]?.soft && (
+                  <button className="slot-soft" onClick={() => setNote(i)} aria-label={s.softBadge}>
+                    !
+                  </button>
+                )}
+              </div>
+            );
+          });
+        })()}
+        <button className="pg-add" onClick={() => multiRef.current?.click()}>
+          <Ico n="plus" />
+          <span>{t2.add2}</span>
+        </button>
+      </div>
+      {sel !== null && d.raw[sel] ? (
+        <div className="pg-actions" role="group" aria-label={s.photoCount(selPos + 1, shown)}>
+          {cropOpen ? (
+            <div className="hrow">
+              <button className="chip ico" aria-label={t2.back} onClick={() => setCropOpen(false)}>
+                ‹
+              </button>
+              <Seg<CropBias>
+                className="crop-seg"
+                label={s.cropLabel}
+                value={d.crop?.[sel] ?? 'auto'}
+                options={[
+                  { id: 'auto', label: s.cropAuto },
+                  { id: 'top', label: s.cropTop },
+                  { id: 'centre', label: s.cropCentre },
+                  { id: 'bottom', label: s.cropBottom },
+                ]}
+                onChange={(v) => {
+                  haptic();
+                  set((x) => {
+                    const crop = [...(x.crop ?? [])];
+                    crop[sel] = v;
+                    return { ...x, crop };
+                  });
+                }}
+              />
+            </div>
+          ) : (
+            <div className="hrow">
+              <button className="chip ico" disabled={selPos <= 0} aria-label={t2.moveL} title={t2.moveL} onClick={() => (swap(sel, order[selPos - 1]), setSel(order[selPos - 1]))}>
+                ‹
+              </button>
+              <button className="chip ico" disabled={selPos >= order.length - 1} aria-label={t2.moveR} title={t2.moveR} onClick={() => (swap(sel, order[selPos + 1]), setSel(order[selPos + 1]))}>
+                ›
+              </button>
+              <button className="chip" onClick={() => setCropOpen(true)}>
+                {t2.crop}
+                <em>{[s.cropAuto, s.cropTop, s.cropCentre, s.cropBottom][['auto', 'top', 'centre', 'bottom'].indexOf(d.crop?.[sel] ?? 'auto')]}</em>
+              </button>
+              <button
+                className="chip"
+                onClick={() => {
+                  slotRef.current = sel;
+                  oneRef.current?.click();
+                }}
+              >
+                {t2.replace}
+              </button>
+              <button className="chip danger" onClick={() => removePhoto(sel)}>
+                {t2.remove}
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <p className="hint pg-hint">{userCount === 0 ? t2.sampleOnly : s.photoCount(filledShown, shown)}</p>
+      )}
+      {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </div>
   );
   // C: after a word edit with photos in, the one big button says Save; on the last step it always does.
@@ -1752,16 +2083,25 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       )}
     </nav>
   );
-  const horizontal = !desktop && dir !== 'a';
+  const horizontal = !desktop && !isA && dir !== 'a';
+  const half = detent === 'half';
   const dockPanel = open || desktop ? (
-    dir === 'a' && !desktop ? (
-      <div className={'a-sheet ' + detent + (wordSolo && tool === 'words' ? ' solo' : '')} key={tool} role="tabpanel">
-        {!kb && grab}
-        <div className="a-scroll">{tool === 'photos' && detent === 'half' ? photosH : panelOf(tool, false)}</div>
+    isA && !desktop ? (
+      <div ref={sheetRef} className={'a-sheet ' + detent + (wordSolo && tool === 'words' ? ' solo' : '')} role="tabpanel" data-tool={tool}>
+        {!kb && head}
+        <div className="a-scroll">
+          {howOpen ? (
+            howBody
+          ) : (
+            <div className={'h-panel ' + (half && tool !== 'words' ? 'hz' : 'vt') + ' a-body'} key={tool} data-tool={tool} onPointerUp={optionTap}>
+              {panelOf(tool, half && tool !== 'words')}
+            </div>
+          )}
+        </div>
       </div>
     ) : (
       <div className={'h-panel' + (horizontal ? ' hz' : ' vt')} key={tool + (dir === 'c' ? sub : '')} role="tabpanel" data-tool={tool} onPointerUp={optionTap}>
-        {panelOf(tool, horizontal)}
+        {howOpen && isA ? howBody : panelOf(tool, horizontal)}
       </div>
     )
   ) : null;
@@ -1812,6 +2152,68 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           </button>
         </div>
       )}
+    </div>
+  );
+  // A: one row under the picture, always there (so the picture never moves): replay ↻, and the view controls of this kind of post.
+  const pickFormat = (v: SafePreset) => {
+    haptic();
+    if (safeOn && safePreset === v) {
+      setSafe(null);
+      saveSafe(false, v);
+      return;
+    }
+    setSafePreset(v);
+    setSafe(v);
+    saveSafe(true, v);
+    flash((lint.length ? s.safeBad : s.safeOk) + ' ' + s.safeHint);
+  };
+  const rowA = (
+    <div className={'v2-pager c a-row' + (carousel ? ' car' : '')} ref={pagerRef} role="group" aria-label={carousel ? s.slideOf(slide + 1, pages) : t2.previewAs}>
+      <button className="pchip tog" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
+        ↻
+      </button>
+      {carousel ? (
+        <>
+          <button className="pchip tog" aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => (haptic(), setWhole((w) => !w))}>
+            ↔
+          </button>
+          <div className="nums">
+            {Array.from({ length: pages }, (_, i) => (
+              <button key={i} className={'pchip' + (i === slide ? ' on' : '')} aria-pressed={i === slide} aria-label={s.slideChip(i + 1, pages)} onClick={() => go(i)}>
+                {i + 1}
+              </button>
+            ))}
+          </div>
+          {seqOn && spec2 && (
+            <div className="pin">
+              <button className="pchip add" aria-label={s.addSlide} aria-disabled={!canAdd(d)} onClick={() => (canAdd(d) ? addOne() : flash(s.seqMax(seqRange(spec2).max)))}>
+                +
+              </button>
+              <button className="pchip add rm" aria-label={s.removeSlide} aria-disabled={!canRm} onClick={() => (canRm ? removeOne() : flash(onBody ? s.seqMin(seqRange(spec2).min) : t2.rmEnds))}>
+                −
+              </button>
+            </div>
+          )}
+        </>
+      ) : story ? (
+        <div className="fmt" role="group" aria-label={t2.previewAs}>
+          <span className="fmt-l">{t2.previewAs}</span>
+          {(['story', 'status', 'reels'] as SafePreset[]).map((id) => (
+            <button key={id} className={'fmt-b' + (safeOn && safePreset === id ? ' on' : '')} aria-pressed={safeOn && safePreset === id} onClick={() => pickFormat(id)}>
+              {id === 'story' ? s.safeStory : id === 'reels' ? s.safeReels : s.safeStatus}
+            </button>
+          ))}
+        </div>
+      ) : puzzle ? (
+        <div className="fmt" role="group" aria-label={t2.previewAs}>
+          <span className="fmt-l">{t2.previewAs}</span>
+          {(['puzzle', 'profile'] as const).map((id) => (
+            <button key={id} className={'fmt-b' + ((id === 'profile') === profile ? ' on' : '')} aria-pressed={(id === 'profile') === profile} onClick={() => (haptic(), setProfile(id === 'profile'))}>
+              {id === 'puzzle' ? s.puzzleView : s.profileView}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
   const safeBtn = (cls: string) =>
@@ -1868,7 +2270,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           </span>
         </span>
         {isC && safeBtn('v2-hbtn')}
-        <button className={'v2-save' + (isC ? (doneN === 3 ? ' ready' : ' quiet') : doneN === 3 ? ' glow' : '')} onClick={onExport}>
+        {isA && (
+          <button className={'v2-hbtn q'} aria-pressed={howOpen} aria-label={t2.how} title={t2.how} onClick={() => (haptic(), setCoach(false), setHowOpen((x) => !x), setOpen(true))}>
+            ?
+          </button>
+        )}
+        <button className={'v2-save' + (fx ? (doneN === 3 ? ' ready' : ' quiet') : doneN === 3 ? ' glow' : '')} onClick={onExport}>
           {t2.save}
           {doneN === 3 && <span aria-hidden> ✓</span>}
         </button>
@@ -1882,9 +2289,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           >
             {previewBox}
           </div>
-          {coach && !isC && <div className="v2-coach">{t2.coach}</div>}
-          {!isC && safeBtn('v2-safe')}
-          {!isC && carousel && (
+          {coach && !fx && <div className="v2-coach">{t2.coach}</div>}
+          {!fx && safeBtn('v2-safe')}
+          {!fx && carousel && (
             <button className="v2-safe" aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => setWhole((w) => !w)}>
               ↔
             </button>
@@ -1895,8 +2302,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
             </button>
           )}
         </div>
-        {isC ? pagerC : pager}
-        {!isC &&
+        {isA ? rowA : isC ? pagerC : pager}
+        {!fx &&
           (undo ? (
             <div className="snack v2-snack" role="status" aria-live="polite">
               <span>{undo.label}</span>
@@ -1912,6 +2319,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       </div>
       <div className={'v2-dock ' + dir}>
         {statusRow}
+        {isA && (!open || desktop) && statusText && (
+          <div className="v2-status" role="status" aria-live="polite">
+            <span>{statusText}</span>
+            {undo && <button onClick={undoNow}>{s.undo}</button>}
+          </div>
+        )}
         {dockPanel}
         {bar}
       </div>
