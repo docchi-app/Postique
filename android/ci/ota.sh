@@ -35,8 +35,21 @@ requests() { grep -c "$1" "$REQ"; }
 
 # ---- the app ----
 con() { adb logcat -d -s Capacitor/Console:I | tr -d '\r'; }
+# The emulator's Google Play services restart themselves a minute or two after boot and take the app down with them (their font provider: seen in
+# the smoke and save jobs too). That is not the app: start it again, at most twice, and say so.
+restarts=0
 # wait_log <regex> <seconds>
-wait_log() { for _ in $(seq 1 "$2"); do con | grep -qE "$1" && return 0; sleep 1; done; return 1; }
+wait_log() {
+  for _ in $(seq 1 "$2"); do
+    con | grep -qE "$1" && return 0
+    if [ -z "$(adb shell pidof "$PKG" | tr -d '\r')" ] && [ "$restarts" -lt 2 ]; then
+      restarts=$((restarts + 1)); echo "note: the system stopped the app (emulator Play services restart); starting it again ($restarts)"
+      launch
+    fi
+    sleep 1
+  done
+  return 1
+}
 launch() { adb shell am start -W -n "$PKG/.MainActivity" > /dev/null || { echo "FAIL: launch"; exit 1; }; }
 # What the app said so far, kept for reading when a check fails (logcat is cleared at every start).
 snap() { { echo "--- $1"; con | grep 'ota:' | sed 's/.*Msg: //'; } >> "$OUT/ota-events.txt"; con > "$OUT/console-$(date +%s).txt"; }
@@ -57,7 +70,9 @@ label() { local l; for _ in 1 2 3 4 5 6; do l=$(cdp "document.querySelector('.ve
 # running <sha>: the app says it is ready on that bundle (Home's first frame), and its label shows it
 running() {
   if wait_log "\[postique\] ota: ready, running $1" "${2:-90}"; then
-    local l; l=$(label)
+    local l
+    # The page may still be switching over (a reset reloads it): look a few times.
+    for _ in 1 2 3 4 5; do l=$(label); [[ "$l" == *"+$1"* ]] && break; sleep 4; done
     if [[ "$l" == *"+$1"* ]]; then ok "$3running $1 (label $l)"; else fail "$3ready on $1 but the label says '$l'"; fi
   else fail "$3never ready on $1"; con | grep 'ota:' | tail -5; fi
 }
@@ -105,7 +120,7 @@ if wait_log "ota: bundle ddddddd needs native API 2, this app has 1: not downloa
 # ===== a manifest older than the running bundle (the APK can be newer than the website) is ignored =====
 publish b 1234567 '.commitTime=500'
 cold_start
-wait_log "ota: bundle 1234567 is not newer than the running one" 120 && ok "a stale manifest is ignored (no downgrade)" || fail "a stale manifest was not ignored"
+wait_log "ota: bundle 1234567 is older than the running one" 120 && ok "a stale manifest is ignored (no downgrade)" || fail "a stale manifest was not ignored"
 [ "$(requests 1234567.zip)" = 0 ] && ok "its zip was never requested" || fail "the zip of the stale bundle was requested"
 
 # ===== AC6: kill switch =====
@@ -142,6 +157,7 @@ cold_start
 wait_log "ota: downloaded bbbbbbb" 120 || fail "AC6 could not get back onto bbbbbbb for the button test"
 cold_start
 running bbbbbbb 120 "AC6 before the button: "
+adb logcat -c
 cdp "(async()=>{const v=document.querySelector('.ver');for(let i=0;i<5;i++)v.click();let b;for(let i=0;i<40&&!b;i++){await new Promise(r=>setTimeout(r,500));b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Reset to built-in')}if(!b)return 'no button';b.click();return 'clicked'})()" --await --timeout 40 > "$OUT/button.txt" 2>&1
 cat "$OUT/button.txt"
 adb exec-out screencap -p > "$OUT/panel.png"
