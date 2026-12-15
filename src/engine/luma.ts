@@ -94,6 +94,22 @@ export function resetCovers(photos?: Img[]) {
   slotList = photos ?? null;
 }
 
+/**
+ * Runs `fn`, a draw that is not the live preview (a draft's snapshot), and puts back what the live frame noted for taps and text
+ * contrast, so the editor's "tap a word or photo" keeps working while the preview holds still.
+ */
+export function keepCovers<T>(fn: () => T): T {
+  const n = count;
+  const saved = recs.slice(0, n).map((r) => ({ ...r }));
+  const [sh, sl] = [shapeNow, slotList];
+  try {
+    return fn();
+  } finally {
+    saved.forEach((r, i) => Object.assign(recs[i], r));
+    [count, shapeNow, slotList] = [n, sh, sl];
+  }
+}
+
 /** `cover()` tells us where it drew a picture: the full picture rectangle, and the box it fills, in the current transform. */
 export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number, bx = x, by = y, bw = w, bh = h) {
   if (count >= MAX) return;
