@@ -1,5 +1,5 @@
 # Drafts + come-back notifications (everything on the phone)
-Status: building R1 · Tier: T2 · Issues: owner ask 2026-12-15 · Branch: design/drafts (mockups) → feat/drafts (R1), feat/draft-nudges (R2)
+Status: PAUSED (owner 2026-12-15: editor first); R1 WIP on feat/drafts · Tier: T2 · Issues: owner ask 2026-12-15 · Branch: design/drafts (mockups) → feat/drafts (R1), feat/draft-nudges (R2)
 Report to: session_01DKV8ripTGwZ1S89t6tHxyW   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)

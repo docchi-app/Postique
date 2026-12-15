@@ -4,15 +4,15 @@ App main: a0c7c52 (polish-1 LIVE: date-aware copy, variable slides polish, arch 
 
 ## Live children
 - Builder editor-v2: session_01DKV8rhDdFA1trAbveCmHAM on feat/editor-v2 (spec features/editor-v2.md; port A from design/editor-v2 c680f52 + owner O1–O3: no Save button, Preview+↻ header, autosave signal, spacing).
-- Builder drafts R1: session_01DKV8ri1o8AuU1zHM6MiPus on feat/drafts (spec features/drafts.md "R1 build spec"; drafts + save queue + Settings page).
-- The two builders share the App↔Editor contract (editor-v2.md "Contract") and message each other directly, cc lead.
+- Drafts R1 PAUSED by owner 2026-12-15 (editor first). Builder session_01DKV8ri1o8AuU1zHM6MiPus told to push WIP to feat/drafts and stop (archive after reply). Resume = new builder from feat/drafts + spec.
+- Editor keeps the contract props optional (saveStatus 'idle' until drafts resumes); back keeps today's discard prompt.
 - Designer 2: session_01DKV8rizeBuWmfHBHTigUwr doing header (Preview/↻/saved signal) + spacing sheet → sends to editor-v2 builder, then archive.
 - Designer 3 (drafts mockups) archived; mockups https://claude.ai/artifact/VUHps8XERva1rSAMvWwocx (design/drafts 1a2fec4).
 - Owner still to pick: nudge copy (draft + new designs) and OK on bundle tagging → needed for R2 (notifications, NATIVE_API 2) after R1.
 - Owner assumption to confirm: header "Save" was Export; it moves inside full-screen Preview.
 
 ## Next
-- editor-v2 + drafts R1 building in parallel → Review DA each → owner screenshots → merge (order: whichever is ready; the other merges main in, no force-push).
+- editor-v2 first → Review DA → owner screenshots → merge. Then drafts R1 (paused), then R2 notifications.
 - R2 notifications (draft nudge + new designs, 2–3/week, bundle-tagged) after R1 + owner copy picks.
 - Then: B-029 polish leftovers, B-025, B-021, low-end Android check of 23-photo pick/save.
 - Owner rules for this lead: message the owner only when a batch is done or blocked; owner reviews need phone-real mockups as a Claude artifact page.
