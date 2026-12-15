@@ -28,8 +28,20 @@ Changes to C only (`isC` in `Editor.tsx`, `editor-v2.css`): keyboard at 360×640
 **Speed** (`tools/perf.mjs`, 360×640, 2×, headless Chromium, vsync-quantised): 4×, editing p50/p95 today 33.3 / 50–66.6 ms, C 16.7–33.3 / 50 ms. 6×, editing today 50 / 116.7, C 50 / 100. **p95 under 50 ms at 4× is not met** → keep as a build AC (spread filter work over frames, render the Look panel in pieces).
 Not built: ❚❚ pause, photo pulse, the LATER list (swipe filter, hold to compare, global undo, draft on back).
 
-## Recommendation
-**C**, built on B's dock. It gives the largest preview and the only explicit "what next". Borrow A's full detent for Photos (crop, swap, spare photos) later. Prototype gaps: spare-photo list, add/remove undo UI inside strips, the how-to guide (a one-time coach mark replaces it), real keyboard testing on a phone.
+## Owner decision (2026-12-15): A. Built out as "A, polished"
+Page: the same Artifact (A first; B and C collapsed under "Earlier options"). Code: `dir=a` in `Editor.tsx`, `editor-v2.css` (section "Direction A, the owner's pick"). The Design DA fixes now run in A and C (`fx = isA || isC`); B is untouched.
+- **Preview.** Top-anchored at one spot (y = 62 px, story), floor = 35 % of the screen height = 60 % of today's preview (today's is 58 % of the screen). Closed: tool bar only. Half: fixed 30 % (196 to 270 px). Full: stops at the floor (`--a-full`). The sheet is in the layout, never over the card. A fixed 46 px row under the card (↻, "Preview as" Story · Status · Reels, or the carousel numbers with pinned + and −).
+  Story card, CSS px: 390×844 today 275×490, closed 366×651, half 233×415 (85 %), full 166×295 (60 %). 360×640 today 209×371, closed 261×464, half 151×268 (72 %), full 126×224 (60 %). 412×915 closed 388×690, half 264×469, full 180×320. Carousel (width-limited): 390 half 358×386, full 307×330; 360 half 279×300, full 233×251 (top moves up to 9 px). `tools/audit.mjs` prints every tool × height × screen and lists targets under 44 px (none).
+- **Sheet.** Moves only from its header (drag, or tap to toggle; ⌃ / ⌄ button; grabber bobs on the first two opens). Strips pan sideways, the body scrolls vertically. Android back: full → half → closed → leave prompt. Status (coach, hints, Undo) lives in the sheet header, or in a strip above the bar when closed.
+- **Photo grid** (Photos, full): every photo and the spares; ‹ › move, Crop (Auto / Top / Centre / Bottom), Replace, Remove (+ Undo). Photos half is the strip with "All photos".
+- **How to use / format.** `?` in the header opens today's guide inside the sheet; a coach line shows twice per phone (`postique.coach`) with dashed pulses on photos and words. "Preview as" row (tap again to turn off).
+- **Look at half** has Layout | Filter chips so the strip fits; Colour and Type stay separate tools (5 in the bar).
+- **Speed** (`tools/perf.mjs`, 360×640, 3 runs, vsync-quantised, editing p50 / p95): 4× today 33.3 / 50 to 66.7, A 16.7 / 33.4 (target <50 met). 6× today 50 to 66.6 / 83 to 133, A 33.3 / 66.7 to 83.3 (not met). Caveat: A's card is smaller while a panel is open (151×268 against 209×371).
+- **Not done:** the card resizes after release, not during the drag; no drag-reorder in the grid; Undo is one step; nothing tried on a real phone or keyboard.
+- Tools added: `audit.mjs`, `shootA.mjs`, `videoA.mjs`, `smoke.mjs`.
+
+## Earlier recommendation (superseded by the owner's pick)
+C, built on B's dock. Kept as an earlier option on the page.
 
 ## Decided by the lead
 Save wording; 0.8 s words replay start (a guess; `textAt` per template later); C's Look grouping.

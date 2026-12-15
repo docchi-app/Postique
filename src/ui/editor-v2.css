@@ -1644,3 +1644,46 @@ html[lang='hi'] .dir-a .a-body.hz .layouts {
   min-height: 48px;
   padding-top: 12px;
 }
+.pg-tile.on .pg-btn {
+  box-shadow: none;
+}
+.pg-tile.on .pg-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 3px var(--accent);
+  pointer-events: none;
+}
+.pg-actions .hrow {
+  gap: 6px;
+}
+.pg-actions .chip {
+  padding: 0 12px;
+}
+/* A: the ✕ on a spare keeps its look but gets a 44 px hit area */
+.dir-a .h-x {
+  top: -14px;
+  right: -14px;
+  width: 44px;
+  height: 44px;
+  background: none;
+  box-shadow: none;
+  display: grid;
+}
+.dir-a .h-x::before {
+  content: '';
+  grid-area: 1 / 1;
+  justify-self: end;
+  align-self: start;
+  margin: 14px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #000;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.dir-a .h-x {
+  place-items: center;
+  font-size: 11px;
+}

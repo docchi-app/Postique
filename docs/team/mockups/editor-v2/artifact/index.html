@@ -1,6 +1,6 @@
-<title>Editor v2 directions</title>
+<title>Editor v2, direction A</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="Interactive phone mockups of three redesigns of the Postique template editor: a bottom sheet, a filmstrip dock and a guided dock. Tap tools, add sample photos, type with an on-screen keyboard, swipe carousel slides and save. Includes walkthrough videos, key screens, Hindi and a recommendation.">
+<meta name="claude:search" content="Interactive phone mockup of the Postique template editor redesign the owner picked: a pinned preview with a bottom sheet that has closed, half and full heights. Tap tools, add sample photos, drag the sheet, open the photo grid, type with a drawn keyboard, check the Story, Status and Reels safe areas and save. Also shows all heights side by side, small-phone sizes, speed numbers, a Where-is list and the earlier options B and C.">
 <style>
 /* Layout: a hero, then one block per direction (live phone mockup beside its rationale, then video and key screens), then numbers and the recommendation. */
 :root {
@@ -119,114 +119,190 @@ td.best { font-weight: 700; color: var(--accent); }
 .rec code, .foot code { background: var(--raised); padding: 1px 6px; border-radius: 6px; font-size: 13px; }
 .foot { color: var(--muted); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .strip, .cols, .chips { scroll-behavior: auto; } }
+.sizes td.best,.sizes td.hi{color:var(--fg)}
+.det{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.det figure{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.det img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line)}
+.det figcaption{font-size:13px;color:var(--muted)}
+.det figcaption b{color:var(--fg);font-variant-numeric:tabular-nums}
+.pair{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));max-width:760px}
+.pair figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.pair img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line)}
+.pair figcaption{font-size:13px;color:var(--muted)}
+.where td:first-child{font-weight:600;white-space:nowrap}
+.where td{vertical-align:top}
+.fixed li{margin-bottom:6px}
+.fixed{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.sub{color:var(--muted);font-size:14px;max-width:70ch;margin:0 0 14px}
+details.earlier{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:0 18px}
+details.earlier>summary{min-height:56px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;list-style:none}
+details.earlier>summary::-webkit-details-marker{display:none}
+details.earlier>summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--muted)}
+details.earlier[open]>summary::after{content:"\2212"}
+details.earlier .dir{padding:8px 0 32px;border-top:1px solid var(--line)}
+details.earlier .dir:first-of-type{border-top:0}
+@media (max-width:520px){.det{grid-template-columns:repeat(3,minmax(110px,1fr));overflow-x:auto}}
 </style>
 
 <main>
   <header>
-    <h1>Editor v2: the preview stays put</h1>
-    <p class="lead">Today the preview scrolls off the top while you change things, and the animation ends before you look back. The Design review chose direction C. It is first below, revised after that review; A and B stay as earlier options. Each one is the real editor running in a phone frame: tap tools, add photos, type, swipe slides, save.</p>
+    <h1>Editor v2: direction A, polished</h1>
+    <p class="lead">The owner picked A: a pinned preview with a bottom sheet. This page is the real editor running in a phone frame. The preview now stays at one spot and never drops below a set height, every photo is reachable in a grid, and “How to use” and the Story / Status / Reels view have a visible place. B and C are kept at the bottom as earlier options.</p>
     <div class="facts">
-      <div class="fact"><b>−332 px</b><span>where today's preview top ends up after scrolling to the Text controls</span></div>
-      <div class="fact"><b>0 px</b><span>page scroll in v2. Only panels scroll, inside the dock</span></div>
-      <div class="fact"><b>1.25–2.4×</b><span>zoom onto the words you are typing, with the keyboard up (C)</span></div>
-      <div class="fact"><b>3 pips</b><span>Photos, Words, Look fill as you go. Save is always in view</span></div>
+      <div class="fact"><b>≥ 60 %</b><span>of today's preview height, at every sheet height, on 390×844 and 360×640</span></div>
+      <div class="fact"><b>y = 62 px</b><span>where the preview top stays, closed, half or full (story)</span></div>
+      <div class="fact"><b>16.7 / 33.4 ms</b><span>editing p50 / p95 at 4× slowdown, today 33.3 / 50 to 66.7</span></div>
+      <div class="fact"><b>44 px</b><span>every touch target, checked by script in all five tools</span></div>
     </div>
-    <p class="how"><b>How to try one:</b> press “Try it” on a phone. “Add” hands out sample photos. Tap the title on the card to edit it: a keyboard slides up and the card stays in view. Tap a photo to pick it. ◁ is Android's back button: it closes the open panel first.</p>
-    <nav class="jump" aria-label="Directions">
-      <a href="#dir-c"><span class="tag">C</span>Guided dock</a>
+    <p class="how"><b>How to try it:</b> press “Try it”. “Add” hands out sample photos. Drag the sheet's header up, or tap ⌃, to open the photo grid. Tap the title on the card to type with the drawn keyboard. ? shows how to use. “Preview as” shows the Reels safe area. ◁ is Android's back: it steps the sheet down one height at a time.</p>
+    <nav class="jump" aria-label="Sections">
+      <a href="#dir-a"><span class="tag">A</span>Try it</a>
+      <a href="#detents">Heights</a>
+      <a href="#keyboard">Keyboard</a>
+      <a href="#grid">Photo grid</a>
+      <a href="#where">Where is…</a>
       <a href="#perf">Speed</a>
-      <a href="#dir-a"><span class="tag">A</span>Earlier: sheet</a>
-      <a href="#dir-b"><span class="tag">B</span>Earlier: filmstrip</a>
-      <a href="#next">Next ideas</a>
+      <a href="#issues">Issues fixed</a>
+      <a href="#earlier">Earlier options</a>
     </nav>
   </header>
 
-  <div id="dirs" style="display:contents"></div>
+  <div id="dirs-a" style="display:contents"></div>
+
+  <section id="detents" aria-labelledby="dt">
+    <h2 id="dt">All sheet heights side by side</h2>
+    <p class="sub">The sheet is part of the layout, never over the card. Closed shows only the tool bar. Half is a fixed 30 % of the screen. Full stops where the preview reaches its floor: 35 % of the screen height, which is 60 % of today's preview (today's preview is 58 % of the screen). The preview keeps the same top edge in all three.</p>
+    <h4>390×844</h4>
+    <div class="det">
+      <figure><img loading="lazy" src="img/a/d390-closed.webp" alt="Closed"><figcaption>Closed · card <b>366×651</b> · 133 % of today's</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/d390-half.webp" alt="Half"><figcaption>Half · card <b>233×415</b> · 85 %</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/d390-full.webp" alt="Full"><figcaption>Full · card <b>166×295</b> · 60 % (the floor)</figcaption></figure>
+    </div>
+    <h4 style="margin-top:22px">360×640, the small phone</h4>
+    <div class="det">
+      <figure><img loading="lazy" src="img/a/d360-closed.webp" alt="Closed"><figcaption>Closed · card <b>261×464</b> · 125 % of today's</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/d360-half.webp" alt="Half"><figcaption>Half · card <b>151×268</b> · 72 %</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/d360-full.webp" alt="Full"><figcaption>Full · card <b>126×224</b> · 60 % (the floor)</figcaption></figure>
+    </div>
+    <div class="tw" style="margin-top:20px"><table class="sizes">
+      <thead><tr><th>Story card, CSS px</th><th>Today</th><th>Closed</th><th>Half</th><th>Full</th></tr></thead>
+      <tbody>
+        <tr><td>390×844</td><td>275×490</td><td>366×651</td><td>233×415</td><td class="best">166×295 (60 %)</td></tr>
+        <tr><td>360×640</td><td>209×371</td><td>261×464</td><td>151×268</td><td class="best">126×224 (60 %)</td></tr>
+        <tr><td>412×915</td><td>not measured</td><td>388×690</td><td>264×469</td><td>180×320</td></tr>
+        <tr><td>Carousel 390×844</td><td>not measured</td><td>358×386</td><td>358×386</td><td>307×330</td></tr>
+        <tr><td>Carousel 360×640</td><td>not measured</td><td>328×353</td><td>279×300</td><td>233×251</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot" style="margin-top:12px">On a 360×640 phone the aim of 60 % is met at every height, but only just at full: the card is 126 px wide there. Half (72 %) is the height to work in on that phone. The carousel card is limited by width, so closed and half are the same size. Its top edge moves by up to 9 px between heights because the empty bands above and below a slide are cut off.</p>
+  </section>
+
+  <section id="keyboard" aria-labelledby="kb">
+    <h2 id="kb">Keyboard on a small phone</h2>
+    <p class="sub">At 360×640 a 290 px keyboard leaves 350 px. The header and tool bar hide, the card zooms onto the box being edited (1.25 to 2.4×) with the rest dimmed, and the box stays outlined. ‹ › move to the next box. The sheet shrinks to the one field.</p>
+    <div class="pair">
+      <figure><img loading="lazy" src="img/a/12-kb-360.webp" alt="Keyboard up at 360 by 640, title box zoomed"><figcaption>360×640, Title</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/12b-kb-360-next.webp" alt="Next box after tapping the arrow"><figcaption>After ›: Note 1</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/06-words-kb.webp" alt="Keyboard up at 390 by 844"><figcaption>390×844, same behaviour</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="grid" aria-labelledby="gr">
+    <h2 id="gr">Photo grid: see and work on every photo</h2>
+    <p class="sub">Photos, then “All photos” or the ⌃ button (or drag the header up). The card stays in view above. Tap a photo to select it: ‹ › move it earlier or later, Crop opens Auto / Top / Centre / Bottom, Replace opens the picker, Remove puts the sample back and offers Undo. Tapping a sample opens the picker for that spot. In a carousel the grid starts with the spares (“Not in your post”): tap one to place it, ✕ to drop it.</p>
+    <div class="pair">
+      <figure><img loading="lazy" src="img/a/03-photo-grid.webp" alt="Photo grid"><figcaption>Grid, nothing selected</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/04-photo-selected.webp" alt="One photo selected with actions"><figcaption>Photo 2 selected</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/04b-crop.webp" alt="Crop options"><figcaption>Crop options</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/14-carousel-grid.webp" alt="Carousel grid with two spare photos"><figcaption>Carousel with 2 spare</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="where" aria-labelledby="wh">
+    <h2 id="wh">Where is…</h2>
+    <div class="tw"><table class="where">
+      <thead><tr><th>Where is</th><th>Answer</th></tr></thead>
+      <tbody>
+        <tr><td>How to use</td><td>The <b>?</b> button in the header, always. It opens today's how-to for the template inside the sheet, so the card stays visible. A one-line coach also appears in the sheet header on the first two visits to the editor, with a dashed pulse on the photos and words you can tap. It never shows a third time.</td></tr>
+        <tr><td>Story · Status · Reels view</td><td>The “Preview as” row directly under the card. Tap one to show where that app puts its buttons; tap it again to turn it off. Nothing sits over the art. Puzzle templates get Puzzle · Profile in the same place.</td></tr>
+        <tr><td>Replay</td><td>↻ at the left of the same row.</td></tr>
+        <tr><td>Whole carousel strip</td><td>↔ in that row, next to the slide numbers. + and − are pinned at the right; only the numbers scroll. − is always there and says why when it can't remove.</td></tr>
+        <tr><td>More room for the panel</td><td>⌃ at the right of the sheet header, or drag the header, or tap it. ⌄ goes back. The grabber bobs twice the first two times the sheet opens.</td></tr>
+        <tr><td>Close the panel</td><td>Tap the active tool, drag the sheet down, or Android back (full → half → closed).</td></tr>
+        <tr><td>Crop, move, replace, remove a photo</td><td>Photos → All photos → tap a photo.</td></tr>
+        <tr><td>Spare photos</td><td>The head of the photo strip (“2 spare”, tap to place, ✕ to drop) and the top of the grid.</td></tr>
+        <tr><td>Save</td><td>Header, top right. An outline until Photos, Words and Look are done, then lime. It is the only lime button.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="pair" style="margin-top:18px">
+      <figure><img loading="lazy" src="img/a/10-how-to.webp" alt="How to use open in the sheet"><figcaption>How to use, in the sheet</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/11-format-reels.webp" alt="Reels safe area shown on the card"><figcaption>Reels safe area</figcaption></figure>
+      <figure><img loading="lazy" src="img/a/13-carousel-spare.webp" alt="Carousel with spare photos and pinned plus and minus"><figcaption>Carousel row, spares</figcaption></figure>
+    </div>
+  </section>
 
   <section id="perf" aria-labelledby="pf">
-    <h2 id="pf">Speed on a slow phone: today against C</h2>
-    <p class="lead" style="margin:0 0 14px">Frame gaps of the playing card in headless Chromium at 360×640, 2× pixels, with the CPU slowed 4× and 6× (browser vsync steps: 16.7 ms). “Editing” is three filter taps, switching to Words and typing 11 letters. Lower is better; the target was p95 under 50 ms at 4×.</p>
+    <h2 id="pf">Speed on a slow phone</h2>
+    <p class="sub">Frame gaps of the playing card in headless Chromium, 360×640, 2× pixels, CPU slowed 4× and 6× (vsync steps of 16.7 ms). Three runs each. “Editing” is three filter taps, then Words and typing 11 letters. Target: p95 under 50 ms at 4×.</p>
     <div class="tw"><table>
-      <thead><tr><th>Slowdown, phase</th><th>Today p50 / p95</th><th>C p50 / p95</th></tr></thead>
+      <thead><tr><th>Slowdown, phase</th><th>Today p50 / p95</th><th>A p50 / p95</th></tr></thead>
       <tbody>
-        <tr><td>4×, card playing</td><td>16.7 / 33.4 ms</td><td>16.7 / 33.4 ms</td></tr>
-        <tr><td>4×, editing</td><td>33.3 / 50 to 66.6 ms</td><td class="best">16.7 to 33.3 / 50 ms</td></tr>
-        <tr><td>6×, card playing</td><td>50 / 66.7 ms</td><td class="best">33.4 / 66.7 ms</td></tr>
-        <tr><td>6×, editing</td><td>50 / 116.7 ms</td><td class="best">50 / 100 ms</td></tr>
+        <tr><td>4×, card playing</td><td>16.7 to 33.3 / 33.4 to 50</td><td class="best">16.7 / 16.7 to 16.8</td></tr>
+        <tr><td>4×, editing</td><td>33.3 to 33.4 / 50 to 66.7</td><td class="best">16.7 / 33.4 (all three runs)</td></tr>
+        <tr><td>6×, card playing</td><td>33.4 to 50 / 50 to 66.7</td><td class="best">16.7 to 33.3 / 33.4 to 50</td></tr>
+        <tr><td>6×, editing</td><td>50 to 66.6 / 83.4 to 133.3</td><td class="best">33.3 / 66.7 to 83.3</td></tr>
       </tbody>
     </table></div>
-    <p class="foot" style="margin-top:12px"><b>Result: not met.</b> C is slightly smoother than today, but its 4× editing p95 is about 50 ms, not under it. It stays as an acceptance criterion for the real build. What C already does: backing store capped at 1.5× the display size, photo copies for the preview cut from 2048 to 1280 px, one replay 400 ms after the last tap, filter thumbnails made while the phone is idle. Still to do in the build: spread the filter work over several frames, and render the Look panel in pieces. These numbers come from a software-rendered test browser, so read them as a comparison, not as phone speeds.</p>
+    <p class="foot" style="margin-top:12px"><b>Target met at 4× (p95 33.4 ms), not at 6× (66.7 to 83.3 ms).</b> Part of the gain is the smaller card while a panel is open (151×268 against 209×371 in these runs), so fewer pixels are drawn; the closed 261×464 card was not measured. Built in: backing store capped at 1.5× the display size, 1280 px preview photos, one replay 400 ms after the last change that cancels a replay in flight, filter thumbnails made while the phone is idle. A software-rendered test browser, so read it as a comparison, not as phone speed.</p>
   </section>
 
-  <section aria-labelledby="cmp">
-    <h2 id="cmp">Compare the same screen</h2>
-    <div class="chips" id="chips" role="group" aria-label="Screen"></div>
-    <p class="note" id="note" aria-live="polite"></p>
-    <div class="cols" id="cols"></div>
+  <section id="issues" aria-labelledby="is">
+    <h2 id="is">A's own issues: found and fixed</h2>
+    <ul class="fixed">
+      <li><b>The card jumped and shrank per panel</b> (338 → 221 → 366 px wide, with a floorless full height). Now it has one top edge and a floor, and the sheet's full height stops there.</li>
+      <li><b>Heights were hard to find.</b> Added a visible ⌃ / ⌄ button, a bobbing grabber on the first two opens, an “All photos” button on Photos, and tap on the header to switch.</li>
+      <li><b>No way to see all photos or the spares.</b> Added the grid with move, crop, replace, remove and Undo.</li>
+      <li><b>Drag fighting scrolls.</b> The sheet moves only from its header. Strips pan sideways, the body scrolls vertically. Checked by script: a sideways strip swipe leaves the sheet where it is.</li>
+      <li><b>Sheet covering the card.</b> It cannot: it is in the layout. Measured: card bottom 477, sheet top 531 at half.</li>
+      <li><b>Android back</b> left the editor with the sheet open. Now full → half → closed, then the leave prompt. Checked by script.</li>
+      <li><b>Half height cut the Look strip</b> at 360×640 (labels like “4 कार्ड” clipped). Look now has Layout | Filter chips and smaller layout thumbs.</li>
+      <li><b>Targets under 44 px</b>: the ? button (40), the Type chips (36), the spare ✕ (26). All 44 now; the audit script finds none.</li>
+      <li><b>Safe-area and ↔ buttons sat on the art, the hint pill floated over it.</b> Moved to the row under the card and the sheet header.</li>
+      <li><b>Hindi:</b> “सेव” and “जोड़ें” line-height, the “4/4” badge over the Add label.</li>
+      <li><b>Found while shooting:</b> a selected photo's ring was hidden under the image, and Remove was cut off at 390 px. Both fixed.</li>
+    </ul>
+    <h4 style="margin-top:22px">Not done</h4>
+    <ul class="fixed">
+      <li>The card resizes after you let go of the sheet, not while you drag it (re-drawing it every frame was too heavy).</li>
+      <li>No drag-to-reorder in the grid (‹ › instead), no multi-select, Undo keeps one step.</li>
+      <li>Not tried on a real phone or a real keyboard. The page uses a drawn one.</li>
+      <li>Colour and Type are two more tools in the bar (five in all), as before.</li>
+    </ul>
   </section>
 
-  <section aria-labelledby="m">
-    <h2 id="m">Preview size in CSS pixels (story 9:16)</h2>
-    <p class="foot" style="margin:0 0 10px">C now spends 34 px on a hint line above the dock and 44 px on the big button row, which is why its Photos size is a little under B's. With the keyboard up C hides the header, so the card zooms instead of shrinking.</p>
-    <div class="tw"><table>
-      <thead><tr><th>Phone, state</th><th>Today</th><th>A</th><th>B</th><th>C</th></tr></thead>
-      <tbody>
-        <tr><td>390×844, Photos open</td><td>275×490</td><td>338×600</td><td>353×627</td><td class="best">334×593</td></tr>
-        <tr><td>390×844, Look open</td><td>275×490, scrolls away</td><td>221×392</td><td>293×520</td><td class="best">309×549</td></tr>
-        <tr><td>390×844, panel closed</td><td>n/a</td><td>366×651</td><td>366×651</td><td>366×651</td></tr>
-        <tr><td>390×544, keyboard up</td><td>not measured</td><td>215×383</td><td>218×388</td><td class="best">zooms to the box</td></tr>
-        <tr><td>360×640, Look open</td><td>209×371, scrolls away</td><td>150×266</td><td>178×316</td><td class="best">194×345</td></tr>
-      </tbody>
-    </table></div>
-  </section>
-
-  <section id="rec" aria-labelledby="r">
-    <h2 id="r">Decided</h2>
-    <div class="rec">
-      <p><b>Build C.</b> It has the biggest preview and the only explicit “what next”. The earlier options A and B stay above for reference. Borrow A's full-height sheet later for Photos if “See all” proves too small.</p>
-      <h3>Defaults accepted by the lead</h3>
-      <ol>
-        <li>The big button and the header say “Save”, not “Export”.</li>
-        <li>The words animation replays from 0.8 s (a guess; per-template start times come later).</li>
-        <li>Look is one tool (layout, filter, colour, type), as in C.</li>
-      </ol>
-      <p class="foot">The mockups run the real editor code from branch <code>design/editor-v2</code> with three stand-ins: sample photos instead of your library, a drawn keyboard that types, and a “Saved!” screen instead of the Save sheet. Not built: a pause button (only ↻ replay), the dashed pulse on photos (words only), spare-photo undo beyond one step. Not tested on a real phone keyboard.</p>
-    </div>
-  </section>
-
-  <section id="next" aria-labelledby="nx">
-    <h2 id="nx">Next ideas, not built</h2>
-    <div class="rec" style="border-color:var(--line)">
-      <ul class="goals">
-        <li><i>·</i><span>Swipe on the card to change the filter.</span></li>
-        <li><i>·</i><span>Hold the card to compare with the original photo.</span></li>
-        <li><i>·</i><span>Undo and redo for everything, not just slides.</span></li>
-        <li><i>·</i><span>“Saved as draft” when you press back.</span></li>
-      </ul>
-    </div>
+  <section id="earlier" aria-labelledby="el">
+    <h2 id="el">Earlier options</h2>
+    <details class="earlier" id="earlier-b"><summary><span class="tag">B</span>Earlier option: filmstrip dock</summary><div id="dirs-b"></div></details>
+    <details class="earlier" id="earlier-c" style="margin-top:12px"><summary><span class="tag">C</span>Earlier option: guided dock</summary><div id="dirs-c"></div></details>
+    <p class="foot" style="margin-top:12px">B and C are as they were after the previous round (C with the Design review's fixes). Their sizes are in the table of the earlier page version: C 309×549 with Look open at 390×844, B 293×520.</p>
   </section>
 </main>
 
 <script>
 (function () {
   var DIRS = [
-    { k: 'c', n: 'Guided dock', rec: true, idea: 'A pinned card, a compact dock and three steps: Photos, Words, Look. One lime button at a time: "Next: Words ›" pulses once when a step is done and ends as "Save". The header Save is a quiet outline until all three steps are done, then it turns lime.',
-      goals: ['Pinned and biggest: 309×549 with Look open. Keyboard up at 360×640: the header and step bar hide and the card zooms to the box you are typing in, the rest dimmed.', 'The box being edited is outlined on the card in every state. Tap a word or photo to jump to its tool. One replay, 400 ms after your last tap; a ↻ button replays on demand.', 'The big button is in thumb reach. Nothing floats over the card: hints sit in a line above the dock.', 'Steps tick when you open one and look for 1.5 s, or tap any option in it (the current one too). Photos tick on adding photos or "Keep samples". No reward for fiddling.', 'Carousel: slide chips sit right under the strip, + and − pinned at the right (− is always there and says why when it cannot remove). Spare photos sit at the head of the photo strip.'],
-      cost: 'Cost: Colour and Type are one tap deeper (under Look). Speed at 4× is about the same as today, not yet under 50 ms (see Speed).', sizes: [['Look open', '309×549'], ['Closed', '366×651'], ['360×640 Look', '194×345']] },
-    { k: 'a', n: 'Sheet with detents', earlier: true, idea: 'A tool bar plus a bottom sheet of today\'s controls. Drag the grabber to half or full height; tap the active tool to close it, and the preview takes the room back.',
-      goals: ['Pinned and scaled to the sheet: 221×392 with Look open, 366×651 closed.', 'Every edit replays; tapping a word or photo on the card opens its tool.', 'Bar at the thumb, Save at the top. Back closes the sheet first.', 'Three pips and one nudge pill; no guided path.', 'Largest targets and every word listed. The keyboard shows one box at a time.'],
-      cost: 'Cost: the smallest preview (150×266 at 360×640), and the detents must be discovered.', sizes: [['Look open', '221×392'], ['Closed', '366×651'], ['360×640 Look', '150×266']] },
-    { k: 'b', n: 'Filmstrip dock', earlier: true, idea: 'A tool bar plus one fixed-height horizontal strip. Photos, looks, filters, colours and fonts all scroll sideways. No sheet, no vertical scroll.',
-      goals: ['Pinned: 293×520 with Look open, 353×627 on Photos.', 'Same replay and tap-to-select.', 'Thumb-reach bar; tap the open tool to collapse it.', 'Three pips and a nudge pill; no guided path.', 'Fast to scan. Words one at a time with ‹ ›.'],
-      cost: 'Cost: small controls, hints hidden, nothing says what to do next.', sizes: [['Look open', '293×520'], ['Closed', '366×651'], ['360×640 Look', '178×316']] }
+    { k: 'a', n: 'Sheet with detents', goalsTitle: 'The owner’s points, one by one', idea: 'A tool bar and a bottom sheet of today’s controls. The card is pinned at the top and the sheet takes only what is left above a floor. The sheet has three heights: closed, half and full.',
+      goals: ['Preview: top edge never moves; never under 60 % of today’s height; full stops at that floor. See all heights below.', 'All photos: a grid with every photo and the spares, reachable from Photos. Move, crop, replace, remove. The card stays visible.', 'How to use: the ? button, plus a light coach shown twice. Story · Status · Reels: a visible switch under the card.', 'Design review fixes ported: keyboard zoom, honest ticks, one lime button, carousel row, speed, Hindi, 44 px.', 'A’s own problems: heights found, drag, back, small phone, desktop. List below.'],
+      cost: 'Cost: on a 360×640 phone the card is 151×268 at half and 126×224 at full. Colour and Type stay as separate tools, five in the bar.', sizes: [['390 half', '233×415'], ['390 full', '166×295'], ['360 half', '151×268']], key: [['01-open', 'Open: coach line, dashed pulses'], ['02-photos-half', 'Photos, half'], ['03-photo-grid', 'Photo grid, full'], ['04-photo-selected', 'A photo selected'], ['06-words-kb', 'Keyboard: zoom to the box'], ['12-kb-360', '360×640 + keyboard'], ['07-look-half', 'Look, half'], ['08-look-full', 'Look, full'], ['09-closed', 'Closed: card at full size'], ['10-how-to', 'How to use'], ['11-format-reels', 'Reels safe area'], ['13-carousel-spare', 'Carousel, spares'], ['14-carousel-grid', 'Carousel grid'], ['15-hindi-look', 'Hindi, 360×640'], ['16-desktop', 'Desktop 1280']] },
+    { k: 'b', n: 'Filmstrip dock', earlier: true, idea: 'A tool bar plus one fixed-height horizontal strip. No sheet, no vertical scroll.', goalsTitle: 'Your five goals',
+      goals: ['Pinned: 293×520 with Look open.', 'Same replay and tap-to-select.', 'Thumb-reach bar.', 'Three pips and a nudge pill.', 'Fast to scan; words one at a time.'], cost: 'Cost: small controls, nothing says what to do next.', sizes: [['Look open', '293×520']],
+      key: [['01-open', 'Open'], ['02-photos', 'Photos in'], ['03-words-kb', 'Words, keyboard'], ['04-look', 'Look'], ['05-carousel', 'Carousel'], ['06-ready', 'Ready'], ['08-small-look', '360×640'], ['09-wide', 'Desktop 1280']] },
+    { k: 'c', n: 'Guided dock', earlier: true, idea: 'B plus three guided steps and one big “Next” button that ends as “Save”.', goalsTitle: 'Your five goals',
+      goals: ['309×549 with Look open; keyboard zoom.', 'Box outlined; one replay after 400 ms.', 'Next button in thumb reach.', 'Honest ticks.', 'Carousel chips and spares.'], cost: 'Cost: Colour and Type are one tap deeper; speed about as today at 4×.', sizes: [['Look open', '309×549']],
+      key: [['01-open', 'Open'], ['02-photos', 'Photos in'], ['03-words-kb', 'Keyboard zoom'], ['04-look', 'Look'], ['05-carousel', 'Carousel'], ['06-ready', 'Ready'], ['08-small-look', '360×640'], ['09-wide', 'Desktop 1280']] }
   ];
-  var KEYC = [['01-open', 'Open'], ['02-photos', 'Photos in: Next pulses'], ['03b-words', 'Words, box outlined'], ['03-words-kb', 'Keyboard up: zoom to the box'], ['08-small-words-kb', '360×640 + keyboard'], ['04-look', 'Look'], ['06-ready', 'Ready: Save turns lime'], ['05-carousel', 'Carousel: chips under the slide'], ['05b-carousel-spare', 'Spare photos, Undo'], ['05c-see-all', 'See all: crop and swap'], ['07-festive', 'Festive card'], ['08-small-look', '360×640 Look'], ['10-hindi-words', 'Hindi: Words'], ['10-hindi-look', 'Hindi: Look'], ['09-wide', 'Desktop 1280']];
-  var KEY = [['01-open', 'Open'], ['02-photos', 'Photos in'], ['03-words-kb', 'Words, keyboard up'], ['04-look', 'Look'], ['05-carousel', 'Carousel, slide 2'], ['06-ready', 'Ready to save'], ['07-festive', 'Festive card'], ['08-small-look', '360×640'], ['08-small-words-kb', '360 + keyboard'], ['10-hindi-look', 'Hindi'], ['09-wide', 'Desktop 1280']];
   var TPL = { story: 'dump', carousel: 'w0-dump', festive: 'w1-festive' };
-  var root = document.getElementById('dirs');
-  var rv = 0;
-  var state = {};
-  var stops = {};
+  var rv = 0, state = {}, stops = {};
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   DIRS.forEach(function (d) {
@@ -234,12 +310,12 @@ td.best { font-weight: 700; color: var(--accent); }
     var sec = document.createElement('section');
     sec.className = 'dir'; sec.id = 'dir-' + d.k;
     sec.innerHTML =
-      '<div class="dirhead"><span class="tag">' + d.k.toUpperCase() + '</span><h3>' + esc(d.n) + '</h3>' + (d.rec ? '<span class="badge">Recommended</span>' : '') + (d.earlier ? '<span class="badge old">Earlier option</span>' : '') + '</div>' +
+      '<div class="dirhead"><span class="tag">' + d.k.toUpperCase() + '</span><h3>' + esc(d.n) + '</h3>' + (d.earlier ? '<span class="badge old">Earlier option</span>' : '<span class="badge">Owner’s pick</span>') + '</div>' +
       '<div class="dirmain">' +
         '<div class="mockcol">' +
           '<div class="fit" data-fit><div class="phone"><div class="screen">' +
             '<iframe title="Direction ' + d.k.toUpperCase() + ' mockup" data-frame hidden></iframe>' +
-            '<div class="poster" data-poster><img src="img/' + d.k + '/02-photos.webp" alt=""><button class="go" data-go>▶ Try it</button></div>' +
+            '<div class="poster" data-poster><img src="img/' + d.k + '/' + (d.k === 'a' ? '02-photos-half' : '02-photos') + '.webp" alt=""><button class="go" data-go>▶ Try it</button></div>' +
           '</div></div></div>' +
           '<div class="ctl">' +
             '<div class="seg" role="group" aria-label="Template"><button data-tpl="story" aria-pressed="true">Story</button><button data-tpl="carousel" aria-pressed="false">Carousel</button><button data-tpl="festive" aria-pressed="false">Festive</button></div>' +
@@ -250,13 +326,13 @@ td.best { font-weight: 700; color: var(--accent); }
           '<p class="hint">Tap tools, “Add”, the title on the card, then Save.</p>' +
         '</div>' +
         '<div class="text"><p class="idea">' + esc(d.idea) + '</p>' +
-          '<div><h4>Your five goals</h4><ul class="goals">' + d.goals.map(function (g, i) { return '<li><i>' + (i + 1) + '</i><span>' + esc(g) + '</span></li>'; }).join('') + '</ul></div>' +
+          '<div><h4>' + esc(d.goalsTitle) + '</h4><ul class="goals">' + d.goals.map(function (g, i) { return '<li><i>' + (i + 1) + '</i><span>' + esc(g) + '</span></li>'; }).join('') + '</ul></div>' +
           '<div class="size">' + d.sizes.map(function (s) { return '<span>' + esc(s[0]) + ' <b>' + s[1] + '</b></span>'; }).join('') + '</div>' +
           '<p class="cost">' + esc(d.cost) + '</p></div>' +
       '</div>' +
-      '<div class="media"><div><h4>Walkthrough, 19 s</h4><video data-v src="video/' + d.k + '.webm" muted loop playsinline controls preload="metadata"></video></div>' +
-        '<div style="min-width:0"><h4>Key screens</h4><div class="strip">' + (d.k === 'c' ? KEYC : KEY).map(function (k) { return '<figure' + (k[0] === '09-wide' ? ' class="w"' : '') + '><img loading="lazy" decoding="async" src="img/' + d.k + '/' + k[0] + '.webp" alt="' + esc(d.n + ': ' + k[1]) + '"><figcaption>' + esc(k[1]) + '</figcaption></figure>'; }).join('') + '</div></div></div>';
-    root.appendChild(sec);
+      '<div class="media"><div><h4>Walkthrough' + (d.k === 'a' ? ', 19 s' : '') + '</h4><video data-v src="video/' + d.k + '.webm" muted loop playsinline controls preload="none"></video></div>' +
+        '<div style="min-width:0"><h4>Key screens</h4><div class="strip">' + d.key.map(function (k) { return '<figure' + (k[0] === '16-desktop' || k[0] === '09-wide' ? ' class="w"' : '') + '><img loading="lazy" decoding="async" src="img/' + d.k + '/' + k[0] + '.webp" alt="' + esc(d.n + ': ' + k[1]) + '"><figcaption>' + esc(k[1]) + '</figcaption></figure>'; }).join('') + '</div></div></div>';
+    document.getElementById('dirs-' + d.k).appendChild(sec);
     wire(d.k, sec);
   });
 
@@ -266,7 +342,6 @@ td.best { font-weight: 700; color: var(--accent); }
     var back = sec.querySelector('[data-back]'), restart = sec.querySelector('[data-restart]');
     function url() { return 'app/index.html?r=' + (++rv) + '#mock=1&dir=' + k + '&tpl=' + TPL[st.tpl] + '&lang=' + st.lang; }
     function start() {
-      // One live editor at a time: the others go back to their poster.
       Object.keys(stops).forEach(function (o) { if (o !== k) stops[o](); });
       st.live = true; frame.hidden = false; poster.hidden = true; back.disabled = false; restart.disabled = false;
       frame.src = url();
@@ -283,56 +358,17 @@ td.best { font-weight: 700; color: var(--accent); }
       b.onclick = function () { st.lang = b.dataset.lang; mark('[data-lang]', 'lang'); if (st.live) start(); };
     });
     function mark(sel, key) { Array.prototype.forEach.call(sec.querySelectorAll(sel), function (b) { b.setAttribute('aria-pressed', String(b.dataset[key] === st[key])); }); }
-    // The phone frame is 416 px wide; it shrinks to fit narrow screens.
     var fit = sec.querySelector('[data-fit]');
-    function size() { var w = fit.parentNode.clientWidth; fit.style.setProperty('--k', String(Math.min(1, w / 416))); }
+    function size() { var w = fit.parentNode.clientWidth; if (w) fit.style.setProperty('--k', String(Math.min(1, w / 416))); }
     size();
     if ('ResizeObserver' in window) new ResizeObserver(size).observe(fit.parentNode); else addEventListener('resize', size);
   }
 
-  // Compare the same screen
-  var ST = [
-    { id: 'open', label: 'Open', f: '01-open', t: 'The moment the editor opens: sample photos, a hint on the card, the first step ready.' },
-    { id: 'photos', label: 'Photos', f: '02-photos', t: 'Four photos added. A nudge pill offers the next step.' },
-    { id: 'words', label: 'Words + keyboard', f: '03-words-kb', t: 'Keyboard up: one box at a time, the card still visible and replaying the edit.' },
-    { id: 'look', label: 'Look', f: '04-look', t: 'Layout and filter. This is where the directions differ most in preview size.' },
-    { id: 'carousel', label: 'Carousel', f: '05-carousel', t: 'Photo dump carousel on slide 2: slide chips with add and remove sit under the strip.' },
-    { id: 'ready', label: 'Ready to save', f: '06-ready', t: 'Photos, words and look done: three pips full, Save ✓ glows.' },
-    { id: 'festive', label: 'Festive card', f: '07-festive', t: 'Festive card: the looks are occasions (Lohri, Sankranti, Republic Day...).' },
-    { id: 'small', label: '360×640', f: '08-small-look', t: 'A cheap Android phone, Look open.' },
-    { id: 'smallkb', label: '360 + keyboard', f: '08-small-words-kb', t: 'Smallest case: 360 wide, keyboard up. The card is small but still there.' },
-    { id: 'hiw', label: 'Hindi: Words', f: '10-hindi-words', t: 'Hindi labels and title.' },
-    { id: 'hil', label: 'Hindi: Look', f: '10-hindi-look', t: 'Hindi labels on the Look strip.' },
-    { id: 'wide', label: 'Desktop 1280', f: '09-wide', t: 'Card on the left, controls in a 440 px column on the right.', wide: true }
-  ];
-  var chips = document.getElementById('chips'), cols = document.getElementById('cols'), note = document.getElementById('note');
-  var cur = ST[0];
-  function render() {
-    var h = '';
-    if (cur.id === 'open') h += col('before', 'Today', '01-open', '·');
-    if (cur.id === 'photos') h += col('before', 'Today', '02-photos-top', '·');
-    DIRS.forEach(function (d) { h += col(d.k, d.n, cur.f, d.k.toUpperCase()); });
-    cols.innerHTML = h;
-    cols.className = 'cols' + (cur.wide ? ' wide' : '');
-    note.textContent = cur.t;
-    Array.prototype.forEach.call(chips.children, function (c) { c.setAttribute('aria-pressed', String(c.dataset.id === cur.id)); });
-  }
-  function col(dir, name, file, tag) {
-    return '<figure class="col"><figcaption class="cap"><span class="tag" style="' + (tag === '·' ? 'background:var(--raised);color:var(--muted)' : '') + '">' + tag + '</span>' + esc(name) + '</figcaption><img loading="lazy" decoding="async" src="img/' + dir + '/' + file + '.webp" alt="' + esc(name + ': ' + cur.label) + '"></figure>';
-  }
-  ST.forEach(function (s) {
-    var b = document.createElement('button');
-    b.className = 'chip'; b.textContent = s.label; b.dataset.id = s.id; b.setAttribute('aria-pressed', 'false');
-    b.onclick = function () { cur = s; render(); };
-    chips.appendChild(b);
-  });
-  render();
-
-  // Walkthrough videos play only while on screen.
   var vs = document.querySelectorAll('video[data-v]');
   if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { var v = e.target; if (e.isIntersecting) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }); }, { threshold: 0.4 });
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { var v = e.target; if (e.isIntersecting) { if (v.preload === 'none') v.preload = 'metadata'; var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }); }, { threshold: 0.4 });
     Array.prototype.forEach.call(vs, function (v) { io.observe(v); });
   }
 })();
 </script>
+

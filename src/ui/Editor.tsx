@@ -2030,7 +2030,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
               </button>
               <button className="chip" onClick={() => setCropOpen(true)}>
                 {t2.crop}
-                <em>{[s.cropAuto, s.cropTop, s.cropCentre, s.cropBottom][['auto', 'top', 'centre', 'bottom'].indexOf(d.crop?.[sel] ?? 'auto')]}</em>
               </button>
               <button
                 className="chip"
