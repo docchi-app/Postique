@@ -1,5 +1,5 @@
 # Wave 1 templates + Personal | Creator Home
-Status: approved (owner 2026-12-15, D-030); building (wave0 merged aa7e191) · Tier: T2 · Branch: feat/wave1 (from main, port from design/wave1)
+Status: LIVE 7c629c1 (merged 2026-12-15, owner approved shots; D-031) · Tier: T2 · Branch: feat/wave1 (from main, port from design/wave1)
 Report to: session_01DKV8rfyozw15ghc9a3tFzj   (use this id with send_message, not "@parent")
 
 ## Goal
@@ -42,6 +42,13 @@ Big task: reply to the lead's status ping in ≤3 lines (done / doing / blocked)
 Design per templates-v2 process (no Plan DA: renders approved by owner after audit 1B brief). Owner answers 2026-12-15: real counts until variable slides; Festive colour default but occasion changeable; one card per 1/3 variant (lead default, owner asked for explanation); no flag/emblem.
 
 ## Built
+feat/wave1 @ 231cc69, merged 7c629c1. Scrapbook page, Trip (5), Besties (3), Birthday (4), Before/after, Festive card; Home = Personal 18 | Creator 10 (explicit lists in ui/homeSplit.ts, side in localStorage, counts from templates, New chip, Hindi); 9 retired templates hidden:true.
+Scrapbook/Before-after/Festive = one card each; 1|3 slides = layout chips (Layout.pages). Festive occasions Lohri/Sankranti/Republic Day/General = chips (8), default per draft in IST: Lohri 1 Dec–13 Jan, Sankranti 14–15 Jan (Makar Sankranti 2027 = 15 Jan), Republic 16–26 Jan, else General.
+Editor exception (lead-approved, commit 5963238 + d419157): Layout.accent/text/hinglish swap swatch + words on chip tap only where still the old look's defaults; LayoutThumb fills with Layout.accent; strip hint only when >1 slide.
+One kit (wave0/kit.ts). Legacy keepers' defaults moved to D-029 copy (bestie, cover, ticket, birthday, drop, catalogue); COPY_PASS removed. qa/same now reseeds per shot.
+QA: qa/wave1{,-editor,-taps,-slices,-contrast,-exports,-hifi}.mjs; contrast min 4.66. Live smoke: Home shows Creator/Festive/Trip, 0 console errors.
+Not done: arch taps bounding box (B-028); fitLines memo, static texture sprites, shared font helpers, Template.categories removal; not on a real phone/iOS. Shots: branch review/wave1-shots (never merge).
 ## Review DA findings + resolution
+Round 1 (0 blocking): S1 qa/same false diffs from shared random stream → reseed per shot; S2 Home/editor copy mismatch on 6 legacy cards → defaults moved to D-029; S3 Sankranti 2027 = 15 Jan, kicker "Makar Sankranti", no "long weekend"; S4 9 templates off Home → hidden:true (owner: keep hidden), Then/now on P+C; N1 IST per-draft default; N4 evergreen card line; N5 pennant visibility. Round 2: clean. Left: N2 My-words across occasions, N3, N6 arch taps (B-028), N7.
 ## Decisions (→ D-030)
 ## Incidents / Later

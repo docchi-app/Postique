@@ -1,17 +1,15 @@
 # NOW (live handover; rewrite on every state change)
 Lead: session_01DKV8rfyozw15ghc9a3tFzj (lead #4, since 2026-12-15 07:08Z). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
-App main: aa7e191+ (wave 0 merged; OTA live 8aa6cc5; first OTA bundle published a496ada)
+App main: 7c629c1 (wave 1 LIVE; OTA live; wave 0 aa7e191)
 
 ## Live children (spawned 07:08Z by lead #4, Sonnet high, report to lead #4)
-- Wave 1 builder: session_01DKV8rjmQzeiM2Gsd6apc2E (feat/wave1 bf54a28 DONE, AC1–9 pass except arch taps = bounding box; hook commit 5963238; shots on review/wave1-shots, never merge)
-- Review DA wave 1 (archived): 2 rounds, 0 open at feat/wave1 29c1e7d (+ pennant nit). Note for merge record: qa/same exits 1 on purpose (catalogue/bestie/cover/ticket/birthday/drop changed by the D-029 copy fix). BOTH branches review-clean; merge waits ONLY on owner OK. Owner also asked: keep 9 old templates hidden? (bento, shoreline, legacy scrapbook, editorial, mosaic, scatter, panorama, strips, recap)
-- Variable slides builder: session_01DKV8rjhZoyyjVcvqdMa7nt (feat/variable-slides ce90322 DONE, all AC pass; mockups design/variable-slides 6b8b1ac; standing by)
+- Wave 1: MERGED 7c629c1 (owner approved, D-031). Builder session_01DKV8rjmQzeiM2Gsd6apc2E idle (archive). Feature file updated.
+- Variable slides builder: session_01DKV8rjhZoyyjVcvqdMa7nt: owner APPROVED (D-031); now merging main into feat/variable-slides (hazards: copyText(tpl,set,look?,seq?), pagesOf n undefined w/o seq, harness/i18n) + wiring seq.badge in homeSplit.cardLine. Then lead merges.
 - Review DA variable slides: session_01DKV8rgLJnyw6SvNAPDK8bM. 2 rounds done; all blocking/should-fix fixed at feat/variable-slides 4dde226 (pick peak 775 MB, was 1332). Low-end AVD run not done. NEXT: owner OK on screenshots; merge AFTER wave 1 (builder merges main, then lead merges), then wire seq.badge in Home.
 - Follow-up after both merge: wire tpl.seq.badge ("3–10 slides") into Home.tsx.
 - Check-ins: 15-min send_later chain. Owner reviews need phone-real mockups (real app screens, phone frame, video, in-context previews).
 
 ## Building now (specs written)
-- **Wave 1** (T2, owner APPROVED D-030): features/wave1.md, branch feat/wave1 from main, port from design/wave1 (templates in src/templates/wave1/, Home split in src/ui/homeSplit.ts + Home.tsx behind ?mock=home-split, qa/wave1*.mjs). Owns templates/wave1, Home.tsx, homeSplit.ts. Festive must be live well before Lohri (13 Jan). Owner answers: real counts on cards; Festive occasion defaults by date, changeable separately from colour; 1/3-slide versions = one card with a look chip (owner didn't understand the question; lead explained, default one card; confirm with the screenshots); Republic Day no flag/emblem. Discard design/wave1's copies of wave0 files (main wins); merge the two kit.ts.
 - **Variable slide count** (T2): features/variable-slides.md (Plan DA done). Owns src/engine/*, Editor.tsx, LiveCanvas.tsx, wave0 tips/dump. Must NOT edit Home.tsx (badge text via template data). Recap = 2 months/slide, cap 10 (D-029).
 - After either merges: Review DA each (Opus medium), max 2 fix rounds; T2 → owner OK on screenshots before merge (wave 1 already approved on renders; still show the built result).
 - Then: B-026 legacy copy pass (T1; legacy template files only).
