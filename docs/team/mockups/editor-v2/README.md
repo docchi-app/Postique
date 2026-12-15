@@ -6,7 +6,7 @@
 
 ## Shared by all three (goals 1, 2, 5)
 - **Never scrolls away.** Fixed shell: header (back · name · 3 progress pips · Save) / stage / dock. The preview is the widest 9:16 (or 4:5 strip, or puzzle) that fits the room left, and glides to its new size when a panel opens or the keyboard rises. Closed dock: 366×651 at 390×844.
-- **Keyboard.** Words shows one box at a time (‹ ›), so the preview stays 218×388 at 390×544 (today it is off-screen).
+- **Keyboard.** Words shows one box at a time (‹ ›), so the preview stays 218×388 at 390×544.
 - **Every edit replays.** Words: 0.5 s after you stop typing, a carousel jumps to that slide and the animation replays from 0.8 s. Photo / filter / colour / type / layout: replay from 0.3 s. Tap a word on the preview: Words opens with that box focused. Tap a photo: Photos opens with it picked (an empty spot opens the picker).
 - **Android back** closes the open panel first, then asks about discarding.
 - **Hook (goal 4).** Pips fill as Photos, Words, Look are done. One nudge pill after each ("Photos in. Now your words ›", 6 s, never while typing). When all three are done, Save ✓ glows. Nothing is locked; Save is always in the header.
