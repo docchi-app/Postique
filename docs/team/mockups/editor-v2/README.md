@@ -1,0 +1,30 @@
+# Editor v2: pinned preview (branch `design/editor-v2`, throwaway prototype, never merged)
+
+**Problem.** Today the preview sits at the top of a scrolling page. At 390×844, once you reach the Text controls the preview's top is at −332 px, and the animation has finished by the time you scroll back.
+
+**How to run.** `npm run build && npm run preview`, then `/?dir=a|b|c` (`?dir=0` = today's editor). Built on the real Editor (`src/ui/Editor.tsx`, `editor-v2.css`; `LiveCanvas` got `replayFrom` and `onTapAt`). Re-shoot with `tools/` (Playwright).
+
+## Shared by all three (goals 1, 2, 5)
+- **Never scrolls away.** Fixed shell: header (back · name · 3 progress pips · Save) / stage / dock. The preview is the widest 9:16 (or 4:5 strip, or puzzle) that fits the room left, and glides to its new size when a panel opens or the keyboard rises. Closed dock: 366×651 at 390×844.
+- **Keyboard.** Words shows one box at a time (‹ ›), so the preview stays 218×388 at 390×544 (today it is off-screen).
+- **Every edit replays.** Words: 0.5 s after you stop typing, a carousel jumps to that slide and the animation replays from 0.8 s. Photo / filter / colour / type / layout: replay from 0.3 s. Tap a word on the preview: Words opens with that box focused. Tap a photo: Photos opens with it picked (an empty spot opens the picker).
+- **Android back** closes the open panel first, then asks about discarding.
+- **Hook (goal 4).** Pips fill as Photos, Words, Look are done. One nudge pill after each ("Photos in. Now your words ›", 6 s, never while typing). When all three are done, Save ✓ glows. Nothing is locked; Save is always in the header.
+- 44 px targets, safe areas, Hindi labels (checked), carousel chips with + / − always under the preview, desktop ≥900 px = preview left, 440 px controls right.
+
+## The three directions
+| | A. Sheet with detents | B. Filmstrip dock | C. Guided dock (recommended) |
+|---|---|---|---|
+| Idea | Tool bar + bottom sheet of today's controls. Drag the grabber: half / full; tap the active tool to close. | Tool bar + one fixed-height horizontal strip. No sheet, no vertical scroll. | B's strip, but 3 steps (Photos · Words · Look) with ticks and a big **Next: Words ›** that ends as **Save**. Look holds Layout · Filter · Colour · Type. |
+| Preview, Look open, 390×844 | 221×392 | 293×520 | 314×558 |
+| 360×640, Look open | 150×266 | 178×316 | 199×354 |
+| Best at | Big targets, all words visible, crop/swap in full detent | Biggest steady preview, fastest to scan | Finishing: always one obvious next move |
+| Costs | Smallest preview; detents must be discovered | Small controls; words one at a time; no guidance | Colour and Type are one tap deeper; CTA repeats header Save |
+
+## Recommendation
+**C**, built on B's dock. It gives the largest preview and the only explicit "what next". Borrow A's full detent for Photos (crop, swap, spare photos) later. Prototype gaps: spare-photo list, add/remove undo UI inside strips, the how-to guide (a one-time coach mark replaces it), real keyboard testing on a phone.
+
+## Open questions (default if no answer)
+1. Save button wording: "Save" (today "Export")? Default: Save.
+2. Where the words animation "starts" is a guess (0.8 s). Default: add `textAt` per template later; ship the guess first.
+3. Keep Look as one tool (layout+filter+colour+type) or split Colour/Type out as in A/B? Default: C's grouping.
