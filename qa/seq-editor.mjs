@@ -239,6 +239,7 @@ await open('Tips carousel');
 await pick(1);
 await pick(1);
 check('Tips: picking an avatar twice does not add tip slides (5 slides)', (await chips()) === 5, `${await chips()} chips`);
+check('Tips: the second pick replaces the avatar (still 1 of 1) and the first one is kept in "Not in your post (1)"', (await count()).startsWith('1 of 1') && (await page.getByText('Not in your post (1)').count()) === 1, await count());
 
 // ── Hindi labels
 await open('फ़ोटो डंप', 'hi');

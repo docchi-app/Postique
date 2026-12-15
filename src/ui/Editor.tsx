@@ -421,10 +421,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     // Photos beyond the spots the post can offer are kept as "Not in your post", never laid over a photo already placed.
     const list = files.slice(0, seqOn ? maxSlots(at) : cap);
     const reading = seqOn ? slotMap(at.tpl, at.seq!).reading : d.raw.map((_, i) => i).filter((i) => i < cap);
-    // Non-seq: empty spots first, then the rest in reading order (each spot once). Variable-slide: empty spots only.
+    // A post whose pages hold no photo (Tips: one avatar) has a fixed set of spots: a new pick replaces them in order, and the photo it
+    // replaces is kept as spare. Otherwise a variable-slide pick fills empty spots only, and the rest waits as spare.
+    const fixedSpots = !!d.tpl.seq && d.tpl.seq.body.every((b) => !b.slots);
     const fill = (rd: number[], raw: (Img | null)[]) => {
       const empty = rd.filter((i) => !raw[i]);
-      return seqOn ? empty.slice(0, list.length) : [...empty, ...rd.filter((i) => !empty.includes(i))].slice(0, list.length);
+      return seqOn && !fixedSpots ? empty.slice(0, list.length) : [...empty, ...rd.filter((i) => !empty.includes(i))].slice(0, list.length);
     };
     setBusy(fill(reading, at.raw));
     setLoadError(false);
@@ -442,6 +444,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           if (!img) return;
           const slot = targets[k];
           if (slot !== undefined && slot < raw.length) {
+            if (seqOn && raw[slot]) rest.push({ img: raw[slot]!, crop: crop[slot] ?? 'auto' });
             raw[slot] = img;
             crop[slot] = 'auto';
           } else if (seqOn) rest.push({ img, crop: 'auto' });
@@ -472,8 +475,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
         return;
       }
       set((x) => {
-        // The spot may belong to another slide by now (one was added or removed while the photo opened): then the photo is dropped.
-        if (i >= x.raw.length || ownerKey(x, i) !== owner) return x;
+        // The spot may belong to another slide by now (one was added or removed while the photo opened): then the photo is set aside instead.
+        if (i >= x.raw.length || ownerKey(x, i) !== owner) return x.seq ? { ...x, spare: [...(x.spare ?? []), { img, crop: 'auto' as const }] } : x;
         const raw = [...x.raw];
         const crop = [...(x.crop ?? [])];
         raw[i] = img;
