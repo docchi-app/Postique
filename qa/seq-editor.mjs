@@ -222,6 +222,20 @@ await shot('09-chips-7');
 check('polish AC9 4, 6 and 7 slides: the row under the chips stays put (no layout jump at the 7th chip)', top4 > 0 && top4 === top6 && top6 === top7, `${top4} / ${top6} / ${top7}`);
 check('polish AC9 the "+" chip is visible on every count (7 chips)', await add().isVisible());
 
+// A removed slide's words do not come back in the wrong language: switching the example words starts every slide's words over
+await open('Photo dump');
+await add().click();
+await pause(500);
+await removeBtn().click();
+await pause(400);
+await tab(/^Text$/);
+await page.getByRole('button', { name: /^Hinglish$/ }).click();
+await pause(400);
+await add().click();
+await pause(600);
+const hinglishSlide = await fieldValues();
+check('polish: a slide added after switching to Hinglish has Hinglish words (the removed English ones are not brought back)', !hinglishSlide.includes('no sleep, no regrets') && hinglishSlide.includes('neend nahi, pachtava nahi'), hinglishSlide.join(' | '));
+
 // ── AC6: discard prompt
 await open('Photo dump');
 await add().click();

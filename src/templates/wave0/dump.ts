@@ -10,7 +10,7 @@ import { doodleArrow, easeBack, grain, photoIn, prog, scribble, star, tape } fro
 import { defineSeq, hindiCopy } from '../../engine/seq';
 import { hprog, paintText } from '../../engine/text';
 import type { Field, Img, Slide } from '../../engine/types';
-import { byDate, dateCopy, type DateCopy } from '../datecopy';
+import { byDate, type DateCopy } from '../datecopy';
 import { HAND, SANS, f } from '../fonts';
 import { M, SH, SW, TAU, accentOn, contrast, counter, fitLines, paintLines, rise, seeded, shade, softShadow } from './kit';
 
@@ -97,13 +97,16 @@ function printN(ctx: CanvasRenderingContext2D, img: Img | undefined, p: P, accen
 }
 
 /** The cover's date is the current month and year (see datecopy.ts): the cover's words and the copy sets are read through the date. */
+const dated = byDate((c) => ({
+  hinglish: { date: stamp(c), title: 'pura mahina, bas yahi', ask: 'fav kaunsi hai?' },
+  hindi: { date: `${c.monthHi} ${c.yy}`, ask: 'तुम्हारी फ़ेवरेट कौन-सी?' },
+}));
 const copy = {
   get hinglish() {
-    return { date: stamp(dateCopy()), title: 'pura mahina, bas yahi', ask: 'fav kaunsi hai?' };
+    return dated().hinglish;
   },
   get hindi() {
-    const c = dateCopy();
-    return { date: `${c.monthHi} ${c.yy}`, ask: 'तुम्हारी फ़ेवरेट कौन-सी?' };
+    return dated().hindi;
   },
 };
 
