@@ -54,7 +54,7 @@ const page_eval = () =>
       }
       return { w, h };
     };
-    const small = [...document.querySelectorAll('.editor.v2 button, .editor.v2 input, .editor.v2 textarea, .editor.v2 [role=tab], .editor.v2 [role=button], .editor.v2 a, .editor.v2 .link, .editor.v2 .slot-soft')].filter((e) => vis(e) && !e.closest('.h-panel[style*="display: none"]') && (hit(e).w < 43.5 || hit(e).h < 43.5) && !e.matches('.pchip.add[disabled]')).map(name);
+    const small = [...document.querySelectorAll('.editor.v2 button, .editor.v2 input, .editor.v2 textarea, .editor.v2 [role=tab], .editor.v2 [role=button], .editor.v2 a, .editor.v2 .link, .editor.v2 .slot-soft')].filter((e) => vis(e) && !e.closest('.h-panel[style*="display: none"]') && ((b) => b.w < 43.5 || b.h < 43.5)(hit(e)) && !e.matches('.pchip.add[disabled]')).map(name);
     const clipped = [...document.querySelectorAll('.editor.v2 .lbl, .editor.v2 .chip, .editor.v2 .fmt-b, .editor.v2 .fmt-l, .editor.v2 .a-title, .editor.v2 .v2-preview, .editor.v2 .a-all, .editor.v2 .h-add span, .editor.v2 .seg button, .editor.v2 .tchip span')].filter((e) => vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis').map((e) => name(e) + ' ' + (e.textContent || '').trim().slice(0, 18));
     return { small, clipped, hscroll: document.documentElement.scrollWidth > innerWidth + 1 };
   });

@@ -58,10 +58,15 @@ async function dragHead(page, dy, { ms = 400, hold = true } = {}) {
 }
 const detentOf = (page) => page.evaluate(() => (document.querySelector('.a-sheet')?.className.match(/\b(half|full)\b/) ?? [])[1] ?? (document.querySelector('.editor.v2.is-open') ? '?' : 'closed'));
 
+/** AC1: the preview is never smaller than 60 % (65 % on a 360 px phone) of today's card height. */
+const previewFloor = (h, narrow) => {
+  const today = Math.min(0.58 * h, 640);
+  return { today, need: (narrow ? 0.65 : 0.6) * today - 1 };
+};
+
 async function floors(w, h, narrow) {
   const { ctx, page } = await open(w, h, 'Photo dump story');
-  const today = Math.min(0.58 * h, 640);
-  const need = (narrow ? 0.65 : 0.6) * today - 1;
+  const { today, need } = previewFloor(h, narrow);
   const tag = `${w}x${h}`;
   const half = await rect(page, CARD);
   check(`${tag} story half: preview ≥ ${narrow ? 65 : 60}% of today's (${Math.round(today)})`, half.h >= need, `${Math.round(half.h)}px = ${Math.round((half.h / today) * 100)}%`);
@@ -89,8 +94,7 @@ await floors(360, 640, true);
 // AC1 + AC9 (S6): at the half detent every tool shows its first full row and keeps the preview floor; en + hi, a story and a carousel.
 async function halfFit(w, h, narrow, lang, card, nm) {
   const { ctx, page } = await open(w, h, card, lang);
-  const today = Math.min(0.58 * h, 640);
-  const need = (narrow ? 0.65 : 0.6) * today - 1;
+  const { need } = previewFloor(h, narrow);
   for (const [i, t] of ['Photos', 'Words', 'Look', 'Colour', 'Type'].entries()) {
     if (i > 0) await page.locator('.v2-tool').nth(i).tap();
     await page.waitForTimeout(600);
@@ -99,10 +103,10 @@ async function halfFit(w, h, narrow, lang, card, nm) {
       const sc = document.querySelector('.a-scroll');
       const bottom = sc.getBoundingClientRect().bottom + 0.5;
       const f = sh.dataset.tool === 'words' ? document.querySelector('.a-sheet .fields label.field') : null;
-      return { half: sh.classList.contains('half'), over: f ? Math.round(f.getBoundingClientRect().bottom - bottom) : Math.max(0, sc.scrollHeight - sc.clientHeight) };
+      return { over: f ? Math.round(f.getBoundingClientRect().bottom - bottom) : Math.max(0, sc.scrollHeight - sc.clientHeight) };
     });
     const ch = (await rect(page, CARD)).h;
-    check(`${w}x${h} ${lang} ${nm} ${t} half: first row fits, preview ≥ floor`, r.half && r.over <= 1 && ch >= need, `over ${r.over}px, card ${Math.round(ch)} ≥ ${Math.round(need)}`);
+    check(`${w}x${h} ${lang} ${nm} ${t} half: first row fits, preview ≥ floor`, (await detentOf(page)) === 'half' && r.over <= 1 && ch >= need, `over ${r.over}px, card ${Math.round(ch)} ≥ ${Math.round(need)}`);
   }
   await ctx.close();
 }
