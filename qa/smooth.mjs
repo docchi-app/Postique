@@ -206,14 +206,18 @@ async function scenarioFilter(browser, base) {
   for (let i = 0; i < 6; i++) photos.push({ name: `p${i}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(await page.evaluate(makePhoto, i + 1), 'base64') });
   await page.setInputFiles('input[type=file][multiple]', photos);
   await sleep(page, 4000);
-  await page.getByRole('tab', { name: /filter/i }).click();
+  // Editor v2: Look is the third tool; where the template has layouts its Layout | Filter chips switch, so press Filter.
+  await page.locator('.v2-bar .v2-tool:nth-child(3)').click();
+  await sleep(page, 400);
+  const fsub = page.locator('.a-sheet [role=tab]').filter({ hasText: /filter/i });
+  if (await fsub.count()) await fsub.first().click();
   await sleep(page, 600);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   const pick = await measure(page, browser, async () => {
-    await page.locator('.filter').nth(1).click();
+    await page.locator('.a-sheet .filters .filter').nth(1).click();
     await sleep(page, 1500);
   });
-  await page.locator('.filter.on').click();
+  await page.locator('.a-sheet .filters .filter.on').click();
   await page.waitForSelector('input[type=range]');
   const drag = await measure(page, browser, async () => {
     await page.evaluate(async () => {

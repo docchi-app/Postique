@@ -113,26 +113,28 @@ async function session(lang, sim, run) {
   await page.evaluate((s) => Object.assign(window.__sim, s), sim);
   await page.waitForSelector('.grid .card');
   await page.locator('.grid .card').nth(2).click();
-  await page.waitForSelector('.editor');
+  await page.waitForSelector('.editor.v2 .a-sheet');
   await page.waitForTimeout(500);
-  if (await page.locator('.guide.open').count()) {
-    await page.locator('.guide.open .secondary').click();
-    await page.waitForTimeout(300);
-  }
   await page.locator('input[type=file][multiple]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
   await page.waitForTimeout(1200);
-  await page.locator('.editor .top .primary').click();
+  // Editor v2: no Save button in the editor. Preview (header pill) > "Save to phone" opens the Save sheet.
+  await page.locator('.v2-top .v2-preview').click();
+  await page.waitForTimeout(600);
+  await page.locator('.pv-actions .primary').click();
   await page.waitForTimeout(500);
   await page.locator('.sheet .primary.wide').click();
   await page.waitForSelector('.result', { timeout: 90000 });
   const ui = {
-    toast: () => page.evaluate(() => (document.querySelector('[role=status]')?.style.opacity === '1' ? document.querySelector('[role=status]').textContent : '')),
+    // The editor now has other role=status nodes (save signal, sheet title), so pick the one the toast sets opacity on.
+    toast: () => page.evaluate(() => [...document.querySelectorAll('[role=status]')].find((e) => e.style.opacity === '1')?.textContent ?? ''),
     discardUp: async () => (await page.locator('.note').count()) > 0,
-    // Close the sheet, then the editor's own back arrow: that is what asks to discard.
+    // Close the Save sheet, then Preview (it sits over the editor), then the editor's own back arrow: that is what asks to discard.
     leave: async () => {
       await page.locator('.sheet-head .ghost').click();
       await page.waitForTimeout(600);
-      await page.locator('.editor .top .ghost').click();
+      await page.locator('.pv-top .v2-back').click();
+      await page.waitForTimeout(500);
+      await page.locator('.v2-top .v2-back').click();
       await page.waitForTimeout(600);
     },
     shot: async (name) => shots && (await page.screenshot({ path: `${shots}/${name}.png` })),

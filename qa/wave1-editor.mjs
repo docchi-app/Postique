@@ -64,16 +64,29 @@ async function open({ time = '2026-12-15T10:00:00', lang = 'en', blocked = false
 const names = (page) => page.locator('.grid .card .card-name').allInnerTexts();
 async function card(page, name) {
   await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) }).first().click();
-  await page.waitForSelector('.editor');
+  await page.waitForSelector('.editor.v2 .a-sheet');
   await page.waitForTimeout(500);
-  if ((await page.locator('.guide.open').count()) > 0) await page.locator('.guide.open .secondary').click();
 }
-const tab = (page, re) => page.getByRole('tab', { name: re }).click().then(() => page.waitForTimeout(300));
+// Editor v2: the old tabs are tools in the bar (Photos, Words, Look, Colour, Type). Layout lives in Look: at the half detent its Layout | Filter chips switch.
+const tool = async (page, n) => {
+  if (!(await page.locator(`.v2-bar .v2-tool:nth-child(${n}).on`).count())) await page.locator(`.v2-bar .v2-tool:nth-child(${n})`).click();
+};
+const tab = async (page, re) => {
+  const src = String(re);
+  if (/layout|लेआउट/.test(src)) {
+    await tool(page, 3);
+    const t = page.locator('.a-sheet [role=tab]').filter({ hasText: /layout|लेआउट/i });
+    if ((await t.count()) && (await t.first().getAttribute('aria-selected')) !== 'true') await t.first().click();
+  } else if (/colour/.test(src)) await tool(page, 4);
+  else await tool(page, 2); // /^text$/i is the Words tool
+  await page.waitForTimeout(300);
+};
+const headCount = (page) => page.locator('.v2-top .v2-sub b').innerText();
 const values = (page) => page.locator('.fields .field input, .fields .field textarea').evaluateAll((els) => els.map((e) => e.value));
 const chipNames = (page) => page.locator('.layouts .layout .layout-name').allInnerTexts();
 const onChip = async (page) => (await page.locator('.layouts .layout.on .layout-name').innerText()).replace(/\s+/g, ' ');
 const swatchOn = (page) => page.locator('.swatches .swatch.on').evaluate((e) => getComputedStyle(e).getPropertyValue('--c') || e.style.background || e.getAttribute('style'));
-const pagerCount = (page) => page.locator('.chips-pager button').count();
+const pagerCount = (page) => page.locator('.a-row .nums .pchip').count();
 
 // ── Home
 {
@@ -139,12 +152,12 @@ for (const [name, side, want] of [
 {
   const { ctx, page } = await open();
   await card(page, 'Scrapbook page');
-  check('Scrapbook: opens on 1 slide (one slide in the pager, "of 3 photos": the 1-slide look\'s 3)', (await pagerCount(page)) === 1 && /of 3 photo/.test(await page.locator('.editor .top').innerText()), await page.locator('.editor .top').innerText());
+  check('Scrapbook: opens on 1 slide (one slide in the pager, "of 3 photos": the 1-slide look\'s 3)', (await pagerCount(page)) === 1 && /of 3 photo/.test(await headCount(page)), await headCount(page));
   await tab(page, /layout/i);
   check('Scrapbook: two look chips "1 slide" and "3 slides", the 1-slide look on', (await chipNames(page)).join('|') === '1 slide|3 slides' && (await onChip(page)) === '1 slide', (await chipNames(page)).join('|'));
   await page.locator('.layouts .layout', { hasText: '3 slides' }).click();
   await page.waitForTimeout(600);
-  check('Scrapbook: the 3-slide look makes 3 slides (pager) and 7 photo spots', (await pagerCount(page)) === 3 && /of 7 photo/.test(await page.locator('.editor .top').innerText()), `${await pagerCount(page)} / ${await page.locator('.editor .top').innerText()}`);
+  check('Scrapbook: the 3-slide look makes 3 slides (pager) and 7 photo spots', (await pagerCount(page)) === 3 && /of 7 photo/.test(await headCount(page)), `${await pagerCount(page)} / ${await headCount(page)}`);
   check('Scrapbook: no spacing / corners / background toggles', !/spacing|border|corners|background/i.test((await page.locator('.seg-row').allInnerTexts()).join(' ')));
   await ctx.close();
 }
@@ -249,7 +262,7 @@ for (const [time, want] of [
   await tab(page, /layout/i);
   await page.locator('.layouts .layout', { hasText: /^Sankranti\s*·\s*3\s*slides$/ }).click();
   await page.waitForTimeout(600);
-  check('Festive: Sankranti · 3 slides makes 3 slides and 3 photo spots', (await pagerCount(page)) === 3 && /of 3 photo/.test(await page.locator('.editor .top').innerText()), `${await pagerCount(page)} / ${await page.locator('.editor .top').innerText()}`);
+  check('Festive: Sankranti · 3 slides makes 3 slides and 3 photo spots', (await pagerCount(page)) === 3 && /of 3 photo/.test(await headCount(page)), `${await pagerCount(page)} / ${await headCount(page)}`);
   await tab(page, /^text$/i);
   v = await values(page);
   check('Festive: ...and keeps the Hinglish words', v[1] === 'patang kati, mood nahi', v.join(' | '));

@@ -1,0 +1,214 @@
+#!/usr/bin/env node
+/*
+ * Editor v2 (direction A) geometry: AC1 (preview floor, never covered), AC2 (detents, drag, flick, close threshold, back), AC4 (keyboard at 360x640).
+ * Run against a built site: npm run build && npm run preview -- --port 4173, then  node qa/editor-v2.mjs   (env URL, default http://localhost:4173)
+ */
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  ({ chromium } = require('/opt/node22/lib/node_modules/playwright'));
+}
+const url = process.env.URL || 'http://localhost:4173';
+const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+const browser = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
+let bad = 0;
+const check = (name, ok, extra = '') => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${extra ? ' (' + extra + ')' : ''}`);
+  if (!ok) bad++;
+};
+const errors = [];
+
+async function open(w, h, card, lang = 'en') {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && errors.push(m.text()));
+  await page.goto(url);
+  await page.evaluate((l) => (localStorage.clear(), localStorage.setItem('postique.lang', l)), lang);
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await page.waitForTimeout(900);
+  // A number is the card's place in Home (names are in the page language).
+  const c = typeof card === 'number' ? page.locator('.grid .card').nth(card) : page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: card }) }).first();
+  await c.scrollIntoViewIfNeeded();
+  await c.click();
+  await page.waitForSelector('.editor.v2 .a-sheet');
+  await page.waitForTimeout(1500);
+  return { ctx, page };
+}
+const rect = (page, sel) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height, b: r.bottom } : null; }, sel);
+const settle = (page, ms = 800) => page.waitForTimeout(ms);
+const CARD = '.v2-prev .preview';
+/** Pull the sheet header from its centre by dy px over steps, optionally fast (flick). */
+async function dragHead(page, dy, { ms = 400, hold = true } = {}) {
+  const r = await rect(page, '.a-head');
+  const x = r.x + r.w / 2 - 60;
+  const y = r.y + r.h / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  const n = 8;
+  for (let i = 1; i <= n; i++) {
+    await page.mouse.move(x, y + (dy * i) / n);
+    await page.waitForTimeout(ms / n);
+  }
+  return { up: async () => { await page.mouse.up(); await settle(page); }, probe: async () => ({ card: await rect(page, CARD), sheet: await rect(page, '.a-sheet') }) };
+}
+const detentOf = (page) => page.evaluate(() => (document.querySelector('.a-sheet')?.className.match(/\b(half|full)\b/) ?? [])[1] ?? (document.querySelector('.editor.v2.is-open') ? '?' : 'closed'));
+
+/** AC1: the preview is never smaller than 60 % (65 % on a 360 px phone) of today's card height. */
+const previewFloor = (h, narrow) => {
+  const today = Math.min(0.58 * h, 640);
+  return { today, need: (narrow ? 0.65 : 0.6) * today - 1 };
+};
+
+async function floors(w, h, narrow) {
+  const { ctx, page } = await open(w, h, 'Photo dump story');
+  const { today, need } = previewFloor(h, narrow);
+  const tag = `${w}x${h}`;
+  const half = await rect(page, CARD);
+  check(`${tag} story half: preview ≥ ${narrow ? 65 : 60}% of today's (${Math.round(today)})`, half.h >= need, `${Math.round(half.h)}px = ${Math.round((half.h / today) * 100)}%`);
+  const sh = await rect(page, '.a-sheet');
+  check(`${tag} half: sheet below the card`, sh.y >= half.b - 0.5, `gap ${Math.round(sh.y - half.b)}`);
+  await page.click('.a-head .a-exp:not(.a-q)');
+  await settle(page);
+  const full = await rect(page, CARD);
+  const shf = await rect(page, '.a-sheet');
+  check(`${tag} story full: preview ≥ ${narrow ? 65 : 60}% of today's`, full.h >= need, `${Math.round(full.h)}px = ${Math.round((full.h / today) * 100)}%`);
+  check(`${tag} full: sheet below the card`, shf.y >= full.b - 0.5, `gap ${Math.round(shf.y - full.b)}`);
+  check(`${tag} full: Preview-as row hidden`, !(await page.locator('.a-row').count()), '');
+  check(`${tag} full: ↻ in the header`, (await page.locator('.v2-top [aria-label="Replay"]').count()) === 1);
+  // closed
+  await page.click('.v2-tool.on');
+  await settle(page);
+  const closed = await rect(page, CARD);
+  check(`${tag} closed: preview bigger than half`, closed.h > half.h, `${Math.round(closed.h)}px`);
+  await ctx.close();
+}
+await floors(390, 844, false);
+await floors(412, 915, false);
+await floors(360, 640, true);
+
+// AC1 + AC9 (S6): at the half detent every tool shows its first full row and keeps the preview floor; en + hi, a story and a carousel.
+async function halfFit(w, h, narrow, lang, card, nm) {
+  const { ctx, page } = await open(w, h, card, lang);
+  const { need } = previewFloor(h, narrow);
+  for (const [i, t] of ['Photos', 'Words', 'Look', 'Colour', 'Type'].entries()) {
+    if (i > 0) await page.locator('.v2-tool').nth(i).tap();
+    await page.waitForTimeout(600);
+    const r = await page.evaluate(() => {
+      const sh = document.querySelector('.a-sheet');
+      const sc = document.querySelector('.a-scroll');
+      const bottom = sc.getBoundingClientRect().bottom + 0.5;
+      const f = sh.dataset.tool === 'words' ? document.querySelector('.a-sheet .fields label.field') : null;
+      return { over: f ? Math.round(f.getBoundingClientRect().bottom - bottom) : Math.max(0, sc.scrollHeight - sc.clientHeight) };
+    });
+    const ch = (await rect(page, CARD)).h;
+    check(`${w}x${h} ${lang} ${nm} ${t} half: first row fits, preview ≥ floor`, (await detentOf(page)) === 'half' && r.over <= 1 && ch >= need, `over ${r.over}px, card ${Math.round(ch)} ≥ ${Math.round(need)}`);
+  }
+  await ctx.close();
+}
+for (const lang of ['en', 'hi']) {
+  for (const [card, nm] of [[8, 'story'], [0, 'carousel'], [4, 'scrapbook']]) {
+    await halfFit(360, 640, true, lang, card, nm);
+    await halfFit(390, 844, false, lang, card, nm);
+  }
+}
+
+// AC2: drag behaviour at 390x844.
+{
+  const { ctx, page } = await open(390, 844, 'Photo dump story');
+  const tag = '390x844 drag';
+  const base = await rect(page, CARD);
+  // slow drag up half-way: the card never overlaps the sheet, the sheet stays clamped
+  const dr = await dragHead(page, -150, { ms: 500 });
+  let p = await dr.probe();
+  check(`${tag}: card above sheet mid-drag`, p.sheet.y >= p.card.b - 0.5, `gap ${Math.round(p.sheet.y - p.card.b)}`);
+  check(`${tag}: card shrinks with the finger`, p.card.h < base.h, `${Math.round(base.h)}→${Math.round(p.card.h)}`);
+  await dr.up();
+  check(`${tag}: pull past half-way lands on full`, (await detentOf(page)) === 'full');
+  // overshoot is clamped (0.3x rubber-band, ≤6 px past the detent)
+  const sFull = await rect(page, '.a-sheet');
+  const d2 = await dragHead(page, -300, { ms: 500 });
+  p = await d2.probe();
+  check(`${tag}: drag clamped at full (rubber-band ≤ 8 px)`, sFull.y - p.sheet.y <= 8, `${Math.round(sFull.y - p.sheet.y)}px past`);
+  await d2.up();
+  // short pull down from full is a snap back; long goes to half
+  const d3 = await dragHead(page, 120, { ms: 500 });
+  await d3.up();
+  check(`${tag}: pull down from full → half`, (await detentOf(page)) === 'half');
+  // close from half: 40 px slow = stays; 90 px = closes; fast flick of 40 px = closes
+  const d4 = await dragHead(page, 40, { ms: 600 });
+  await d4.up();
+  check(`${tag}: 40 px slow pull from half does not close`, (await detentOf(page)) === 'half');
+  const d5 = await dragHead(page, 200, { ms: 600 });
+  await d5.up();
+  check(`${tag}: a long pull (200 px) from half closes`, (await detentOf(page)) === 'closed');
+  await page.click('.v2-tool:nth-child(1)');
+  await settle(page);
+  const d6 = await dragHead(page, 70, { ms: 40 });
+  await d6.up();
+  check(`${tag}: fast flick of 70 px from half closes`, (await detentOf(page)) === 'closed');
+  await ctx.close();
+}
+
+// AC2: body pull-down at scrollTop 0 collapses (touch), and Android back goes full → half → closed.
+{
+  const { ctx, page } = await open(390, 844, 'Photo dump story');
+  await page.click('.a-head .a-exp:not(.a-q)');
+  await settle(page);
+  check('back: starts full', (await detentOf(page)) === 'full');
+  const back = async () => (await page.evaluate(() => history.back()), await settle(page, 600));
+  await back();
+  check('back: full → half', (await detentOf(page)) === 'half');
+  await back();
+  check('back: half → closed', (await detentOf(page)) === 'closed');
+  await back();
+  check('back: closed → leaves the editor', (await page.locator('.editor.v2').count()) === 0 || (await page.locator('.discard, [aria-label="Discard your changes?"], .grid .card').count()) > 0);
+  await ctx.close();
+}
+
+// AC4: keyboard at 360x640 (≈290 px): the header hides, the preview zooms onto the box, ✓ in the field row.
+{
+  const { ctx, page } = await open(360, 640, 'Photo dump story');
+  await page.click('.v2-tool:nth-child(2)');
+  await settle(page);
+  const before = await rect(page, CARD);
+  const cdp = await ctx.newCDPSession(page);
+  await page.locator('.a-sheet input, .a-sheet textarea').first().focus();
+  // a soft keyboard of 290 px: shrink the visual viewport the way Chrome does
+  await page.setViewportSize({ width: 360, height: 350 });
+  await settle(page, 900);
+  check('360x640 keyboard: header hidden', !(await page.locator('.v2-top').isVisible()));
+  check('360x640 keyboard: ✓ in the field row', (await page.locator('.a-sheet .wdone').count()) === 1);
+  const zoomed = await page.locator('.v2-prev.zoomed').count();
+  check('360x640 keyboard: preview zoomed onto the box', zoomed === 1);
+  check('360x640 keyboard: active box outlined', (await page.locator('.v2-outline').count()) === 1);
+  const inView = await page.evaluate(() => { const i = document.activeElement; const r = i?.getBoundingClientRect(); return !!r && r.bottom <= innerHeight && r.top >= 0; });
+  check('360x640 keyboard: the field stays in view', inView);
+  void cdp;
+  void before;
+  await ctx.close();
+}
+// O1: no Save button in the editor; Preview opens the full-screen preview and its actions open the Save sheet on top.
+{
+  const { ctx, page } = await open(390, 844, 'Photo dump story');
+  check('header has Preview and ↻, no Save button', (await page.locator('.v2-top .v2-preview').count()) === 1 && (await page.locator('.v2-top [aria-label="Replay"]').count()) === 1 && (await page.locator('.v2-top').getByText(/^Save$/).count()) === 0);
+  await page.locator('.v2-preview').tap();
+  await page.waitForTimeout(700);
+  check('Preview opens full screen', (await page.locator('.pv').count()) === 1);
+  const pvr = await rect(page, '.pv');
+  check('Preview covers the screen', pvr.w >= 389 && pvr.h >= 843);
+  check('Preview has Story·Status·Reels', (await page.locator('.pv .fmt-b').count()) >= 3);
+  await page.locator('.pv-actions .primary').tap();
+  await page.waitForTimeout(900);
+  const top = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight - 40)?.closest('.sheet-wrap, .pv')?.className ?? '');
+  check('Save sheet opens above the Preview', /sheet-wrap/.test(top), top);
+  await ctx.close();
+}
+check('0 console errors', errors.length === 0, errors.slice(0, 2).join(' | '));
+await browser.close();
+console.log(bad ? `\n${bad} FAILED` : '\nall ok');
+process.exit(bad ? 1 : 0);

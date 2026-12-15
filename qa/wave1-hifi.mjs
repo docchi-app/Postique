@@ -7,7 +7,8 @@
  *
  * Writes (deviceScaleFactor 2):
  *   home-personal-top.jpg, home-personal-scrolled.jpg, home-creator-top.jpg, home-personal-hindi.jpg  (390 × 844 phone)
- *   editor-<template>.jpg   each wave-1 editor on its default look; editor-<template>-looks.jpg the Layout tab (templates with look chips)
+ *   editor-<template>.jpg   each wave-1 editor on its default look; editor-<template>-looks.jpg the Look tool with its Layout chips (templates with look chips)
+ *   (editor v2: leaving the editor is its back arrow, because the browser's back first closes the open tool sheet)
  *   home-lowend-360.jpg                                                                             (360 × 800, 3-button nav)
  *   home-split.webm   switching tabs, scrolling, opening a wave-1 card and coming back
  *   swipe-<template>.webm   the live preview swiped through the slides of a carousel
@@ -188,14 +189,16 @@ async function frame(png, ph, name, kb = 420) {
     await settle(page, 3200);
     await frame(await page.screenshot(), PHONE, `editor-${short}.jpg`);
     if (looks) {
-      await page.getByRole('tab', { name: /layout/i }).click();
+      await page.locator('.v2-bar .v2-tool:nth-child(3)').click(); // Look = Layout + Filter; the Layout | Filter chips switch at the half detent
       await settle(page, 900);
-      await page.locator('.layouts').scrollIntoViewIfNeeded();
-      await page.evaluate(() => window.scrollBy(0, 160));
+      const sub = page.locator('.a-sheet [role=tab]').filter({ hasText: /layout/i });
+      if ((await sub.count()) && (await sub.first().getAttribute('aria-selected')) !== 'true') await sub.first().click();
       await settle(page, 500);
+      await page.locator('.layouts').scrollIntoViewIfNeeded();
+      await settle(page, 300);
       await frame(await page.screenshot(), PHONE, `editor-${short}-looks.jpg`);
     }
-    await page.goBack();
+    await page.locator('.v2-top .v2-back').click();
     await page.waitForSelector('.split');
     await settle(page, 900);
   }
@@ -227,7 +230,7 @@ async function frame(png, ph, name, kb = 420) {
   await settle(page, 1200);
   await cardNamed(page, 'Besties').click();
   await settle(page, 3000);
-  await page.goBack();
+  await page.locator('.v2-top .v2-back').click();
   await settle(page, 1500);
   const v = page.video();
   await ctx.close();
@@ -244,7 +247,7 @@ for (const [name, short] of [['Trip', 'trip'], ['Besties', 'besties']]) {
   await cardNamed(page, name).click();
   await page.waitForSelector('.home', { state: 'detached' });
   await settle(page, 2500);
-  const box = await page.locator('.editor canvas').first().boundingBox();
+  const box = await page.locator('.editor.v2 .v2-prev canvas').first().boundingBox();
   const y = box.y + box.height / 2;
   const drag = async (from, to) => {
     await page.mouse.move(box.x + box.width * from, y);
