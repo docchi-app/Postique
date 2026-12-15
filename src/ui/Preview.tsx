@@ -1,0 +1,112 @@
+/**
+ * Full-screen preview (editor v2, owner O1): the post plays as it will look, in the frame of the app it is going to
+ * (Story · Status · Reels), and the export actions live here. "Save to phone" and "Share" both open the Save sheet (ExportSheet),
+ * which keeps its own Video / Image choice and progress.
+ */
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { LiveCanvas } from './LiveCanvas';
+import { haptic } from './motion';
+import { useBack } from '../platform/back';
+import type { RenderInput } from '../engine/render';
+import type { Strings } from '../i18n';
+
+export type FormatOpt = { id: string; label: string };
+
+type Props = {
+  input: RenderInput;
+  /** Width / height of what is shown (one slide of a carousel is shown at a time). */
+  ar: number;
+  /** Design-unit width of what is shown, so a carousel view can be sized from its peek view. */
+  carousel: boolean;
+  pages: number;
+  slide: number;
+  onSlide: (i: number) => void;
+  profile?: boolean;
+  /** Story/Status/Reels (story posts) or Puzzle/Profile: the frame the post is shown in. */
+  formats?: { value: string; options: FormatOpt[]; set: (id: string) => void };
+  /** Safe-zone overlay of the chosen frame (story posts). */
+  overlay?: ReactNode;
+  s: Strings;
+  strings: { title: string; close: string; save: string; share: string; replay: string; frame: string };
+  onClose: () => void;
+  onExport: () => void;
+};
+
+export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, formats, overlay, s, strings: t, onClose, onExport }: Props) {
+  useBack(true, onClose);
+  const room = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [replay, setReplay] = useState(0);
+  useLayoutEffect(() => {
+    const el = room.current;
+    if (!el) return;
+    const m = () => setBox({ w: el.clientWidth, h: el.clientHeight });
+    m();
+    const ro = new ResizeObserver(m);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const pw = box.w ? Math.max(72, Math.min(box.w - 32, box.h * ar)) : 0;
+  return (
+    <div className="pv" role="dialog" aria-modal="true" aria-label={t.title}>
+      <header className="pv-top">
+        <button className="v2-back" onClick={onClose} aria-label={t.close}>
+          ✕
+        </button>
+        <span className="pv-title">{t.title}</span>
+        <button className="v2-hbtn" aria-label={t.replay} title={t.replay} onClick={() => (haptic(), setReplay((n) => n + 1))}>
+          ↻
+        </button>
+      </header>
+      <div className="pv-room" ref={room}>
+        {pw > 0 && (
+          <div className={'preview' + (carousel ? ' carousel strip' : '')} style={{ '--ar': ar, '--pw': pw + 'px' } as CSSProperties}>
+            <LiveCanvas
+              className="preview-canvas"
+              input={{ ...input, guides: false }}
+              replayKey={replay}
+              slide={slide}
+              strip={carousel}
+              profile={profile}
+              onSlide={onSlide}
+              maxDpr={1.5}
+            />
+            {overlay}
+          </div>
+        )}
+      </div>
+      {carousel && pages > 1 && (
+        <div className="pv-dots" role="group">
+          {Array.from({ length: pages }, (_, i) => (
+            <button key={i} className={'pchip' + (i === slide ? ' on' : '')} aria-pressed={i === slide} aria-label={s.slideChip(i + 1, pages)} onClick={() => onSlide(i)}>
+              {i + 1}
+            </button>
+          ))}
+        </div>
+      )}
+      {formats && (
+        <div className="fmt pv-fmt" role="group" aria-label={t.frame}>
+          <span className="fmt-l">{t.frame}</span>
+          {formats.options.map((o) => (
+            <button key={o.id} className={'fmt-b' + (formats.value === o.id ? ' on' : '')} aria-pressed={formats.value === o.id} onClick={() => (haptic(), formats.set(o.id))}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <footer className="pv-actions">
+        <button className="primary wide" onClick={onExport}>
+          {t.save}
+        </button>
+        <button className="chip wide" onClick={onExport}>
+          {t.share}
+        </button>
+      </footer>
+    </div>
+  );
+}

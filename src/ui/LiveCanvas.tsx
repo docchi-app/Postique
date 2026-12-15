@@ -19,8 +19,12 @@ import { onSamples, samplesLoaded } from '../engine/samples';
 
 type Props = {
   input: RenderInput;
-  /** Change to play the animation from the start again. */
+  /** Change to play the animation from the start again (or from `replayFrom` seconds in). */
   replayKey?: unknown;
+  /** Seconds into the animation that a replay starts at: the moment the edit shows. */
+  replayFrom?: number;
+  /** A tap on the picture, in design units of the whole frame (a strip: of the whole strip). Return true to say it was used. */
+  onTapAt?: (ux: number, uy: number) => boolean;
   /** Change to crossfade from the current picture to the new one. */
   fadeKey?: unknown;
   /** Carousel: which slide to show. Moves there with an ease. */
@@ -99,6 +103,8 @@ type Cam = { cx: number; lw: number; vx: number; vlw: number; ready: boolean };
 export function LiveCanvas({
   input,
   replayKey,
+  replayFrom = 0,
+  onTapAt,
   fadeKey,
   slide = 0,
   autoPan,
@@ -162,11 +168,13 @@ export function LiveCanvas({
   const cam = useRef<Cam>({ cx: 0, lw: 0, vx: 0, vlw: 0, ready: false });
   const drag = useRef({ active: false, cx: 0 });
   const lastView = useRef<View>({ x: 0, w: 1, y: 0, h: 1 });
-  const cb = useRef({ onSlide, onZoom, onHold, onTapSlot, onMark });
-  cb.current = { onSlide, onZoom, onHold, onTapSlot, onMark };
+  const cb = useRef({ onSlide, onZoom, onHold, onTapSlot, onMark, onTapAt });
+  cb.current = { onSlide, onZoom, onHold, onTapSlot, onMark, onTapAt };
+  const fromRef = useRef(replayFrom);
+  fromRef.current = replayFrom;
 
   useEffect(() => {
-    start.current = performance.now();
+    start.current = performance.now() - fromRef.current * 1000;
   }, [replayKey]);
 
   // Crossfade: copy what is on screen into a top layer and fade it away.
@@ -557,6 +565,17 @@ export function LiveCanvas({
     hitSlot(px, py);
     const slot = hit.slot;
     const empty = hit.empty;
+    // The words hit-test runs a dry render, which rewrites the photo spots it just found: read them first.
+    if (cb.current.onTapAt && !(strip && wholeRef.current)) {
+      const c = ref.current!;
+      const fx = px / (c.width || 1);
+      const fy = py / (c.height || 1);
+      const v = lastView.current;
+      const fsz = strip ? STRIP_VIEW : frameSize(inputRef.current.template, inputRef.current.grid?.layout);
+      const ux = strip ? v.x + fx * v.w : fx * fsz.w;
+      const uy = strip ? (v.y ?? 0) + fy * (v.h ?? SLIDE_H) : fy * fsz.h;
+      if (cb.current.onTapAt(ux, uy)) return;
+    }
     if (strip && wholeRef.current) {
       if (slot >= 0 && empty) {
         cb.current.onTapSlot?.(slot, true);
