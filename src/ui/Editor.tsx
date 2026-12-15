@@ -1,4 +1,4 @@
-import { Fragment, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, loadFiles, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { useBack } from '../platform/back';
 import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
@@ -9,7 +9,9 @@ import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, lo
 import { onMeasured } from '../engine/quality';
 import { probeSlots, verdictsOf } from '../engine/softphotos';
 import { refineFaces, wouldBenefit } from '../engine/focus';
-import { bandsOf, isStory, lintText, SAFE_PRESETS, type SafePreset } from '../engine/safezones';
+import { bandsOf, isStory, lintText, SAFE_PRESETS, textBoxes, type SafePreset } from '../engine/safezones';
+import { STRIP_VIEW } from '../engine/strip';
+import './editor-v2.css';
 import { designSize, isCarousel, isPuzzle, SLIDE_W, STORY_H, type CropBias, type Img, type SeqSlide, type Template } from '../engine/types';
 import { inputPages } from '../engine/render';
 import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slotMap, slideOfKey } from '../engine/seq';
@@ -148,6 +150,59 @@ function swapLookText(tpl: Template, text: Record<string, string>, from: Layout 
 }
 
 type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
+type Tool = 'photos' | 'words' | 'look' | 'colour' | 'type';
+type Sub = 'layout' | 'filter' | 'colour' | 'type';
+type Step = 'photos' | 'words' | 'look';
+
+/** v2 prototype strings (English | Hindi). */
+const V2S = {
+  en: {
+    tool: { photos: 'Photos', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
+    save: 'Save',
+    add: 'Add',
+    replace: 'Replace',
+    resize: 'Resize panel',
+    prev: 'Previous box',
+    next: 'Next box',
+    tools: 'Tools',
+    coach: 'Tap a photo or a word to change it',
+    nextTo: (x: string) => `Next: ${x}`,
+    progress: (n: number) => `${n} of 3 steps`,
+    nudge: { photos: 'Nice! Now add photos ›', words: 'Photos in. Now your words ›', look: 'Looking good. Pick a look ›', save: 'All set. Save it ›' },
+  },
+  hi: {
+    tool: { photos: 'फ़ोटो', words: 'शब्द', look: 'लुक', colour: 'रंग', type: 'फ़ॉन्ट' } as Record<Tool, string>,
+    save: 'सेव',
+    add: 'जोड़ें',
+    replace: 'बदलें',
+    resize: 'पैनल का आकार',
+    prev: 'पिछला बॉक्स',
+    next: 'अगला बॉक्स',
+    tools: 'औज़ार',
+    coach: 'फ़ोटो या शब्द पर टैप करके बदलें',
+    nextTo: (x: string) => `आगे: ${x}`,
+    progress: (n: number) => `3 में से ${n} कदम`,
+    nudge: { photos: 'बढ़िया! अब फ़ोटो जोड़ें ›', words: 'फ़ोटो लग गए। अब शब्द ›', look: 'अच्छा लग रहा है। लुक चुनें ›', save: 'सब तैयार। सेव करें ›' },
+  },
+};
+
+const ICO: Record<string, string> = {
+  photos: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm2 11 3.5-4.5 2.5 3 2-2.5L19 16zM8.5 9.2a1.2 1.2 0 1 0 0 .01',
+  words: 'M4 6h16M4 12h10M4 18h14',
+  look: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',
+  colour: 'M12 3.5s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.700 12 3.500 12 3.500z',
+  type: 'M5 6V4h14v2M12 4v16M9 20h6',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M5 12.500l4.500 4.500L19 7.500',
+};
+function Ico({ n }: { n: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={ICO[n]} />
+    </svg>
+  );
+}
+
 
 type Props = {
   d: Draft;
@@ -592,6 +647,1011 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
     return (lang === 'hi' ? f?.nameHi : f?.name) ?? '';
   };
 
+  // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  // v2 DESIGN PROTOTYPE (throwaway, branch design/editor-v2 only). `?dir=a|b|c` picks a direction; `?dir=0` is today's editor.
+  // The shell never scrolls: header, a preview that scales to the room left, and a dock at the thumb. Same controls as today.
+  const dir = useMemo(() => new URLSearchParams(location.search).get('dir') ?? 'a', []);
+  const v2 = dir !== '0';
+  const t2 = V2S[lang === 'hi' ? 'hi' : 'en'];
+  const [tool, setToolState] = useState<Tool>('photos');
+  const [open, setOpen] = useState(true);
+  const [detent, setDetent] = useState<'half' | 'full'>('half');
+  const [sub, setSub] = useState<Sub>(d.tpl.layouts ? 'layout' : 'filter');
+  const [sel, setSel] = useState<number | null>(null);
+  const [wordKey, setWordKey] = useState<string | null>(null);
+  const [replay, setReplay] = useState({ k: 0, from: 0 });
+  const [desktop, setDesktop] = useState(() => window.matchMedia?.('(min-width: 900px)').matches ?? false);
+  const [vv, setVv] = useState({ h: window.innerHeight, top: 0 });
+  const [kb, setKb] = useState(false);
+  const [coach, setCoach] = useState(true);
+  const [nudge, setNudge] = useState<{ text: string; to: Tool | 'save' } | null>(null);
+  const lastEdit = useRef<string | null>(null);
+  const focusAfter = useRef<string | null>(null);
+  const replayAt = (from: number) => setReplay((r) => ({ k: r.k + 1, from }));
+  const editText = (key: string, value: string) => {
+    lastEdit.current = key;
+    set((x) => ({ ...x, text: { ...x.text, [key]: value } }));
+  };
+  useEffect(() => {
+    if (!v2) return;
+    const mq = window.matchMedia('(min-width: 900px)');
+    const on = () => setDesktop(mq.matches);
+    mq.addEventListener('change', on);
+    const vp = window.visualViewport;
+    let base = window.innerHeight;
+    const measure = () => {
+      const h = vp?.height ?? window.innerHeight;
+      if (h > base) base = h;
+      const ae = document.activeElement;
+      const typing = !!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
+      setVv({ h, top: vp?.offsetTop ?? 0 });
+      setKb(typing && h < base - 140);
+    };
+    measure();
+    vp?.addEventListener('resize', measure);
+    vp?.addEventListener('scroll', measure);
+    window.addEventListener('resize', measure);
+    document.addEventListener('focusin', measure);
+    document.addEventListener('focusout', measure);
+    return () => {
+      mq.removeEventListener('change', on);
+      vp?.removeEventListener('resize', measure);
+      vp?.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+      document.removeEventListener('focusin', measure);
+      document.removeEventListener('focusout', measure);
+    };
+  }, [v2]);
+  // The words that change play again, from the moment they show: a carousel jumps to that slide first.
+  const skipText = useRef(true);
+  useEffect(() => {
+    if (skipText.current) {
+      skipText.current = false;
+      return;
+    }
+    const id = window.setTimeout(() => {
+      const k = lastEdit.current;
+      if (k && seqOn) {
+        const at = slideOfKey(d.tpl, d.seq!, k);
+        if (at >= 0) setSlide(at);
+      }
+      replayAt(0.8);
+    }, 500);
+    return () => clearTimeout(id);
+  }, [d.text]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A photo, filter, colour, type or layout change: a quick replay.
+  const skipLook = useRef(true);
+  useEffect(() => {
+    if (skipLook.current) {
+      skipLook.current = false;
+      return;
+    }
+    const id = window.setTimeout(() => replayAt(0.3), 320);
+    return () => clearTimeout(id);
+  }, [d.raw, d.filter, d.strength, d.accent, d.type, d.grid]);
+  // Progress: photos → words → look. Nothing is locked: it only counts.
+  const init = useRef({ filter: d.filter, accent: d.accent, type: JSON.stringify(d.type), grid: JSON.stringify(d.grid) });
+  const stepDone: Record<Step, boolean> = {
+    photos: userCount > 0,
+    words: copySet === 'custom',
+    look: d.filter !== init.current.filter || d.accent !== init.current.accent || JSON.stringify(d.type) !== init.current.type || (!!d.grid && !d.grid.auto && init.current.grid !== JSON.stringify(d.grid)),
+  };
+  const doneN = (stepDone.photos ? 1 : 0) + (stepDone.words ? 1 : 0) + (stepDone.look ? 1 : 0);
+  const nudged = useRef(new Set<Step>());
+  useEffect(() => {
+    if (!v2) return;
+    const order: Step[] = ['photos', 'words', 'look'];
+    const st = order.find((x) => stepDone[x] && !nudged.current.has(x));
+    if (!st) return;
+    let id = 0;
+    const check = () => {
+      const ae = document.activeElement;
+      // Never while the person is still typing.
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+        id = window.setTimeout(check, 1000);
+        return;
+      }
+      nudged.current.add(st);
+      haptic();
+      const to = order.find((x) => !stepDone[x]);
+      setNudge(to ? { text: t2.nudge[to], to } : { text: t2.nudge.save, to: 'save' });
+      id = window.setTimeout(() => setNudge(null), 6000);
+    };
+    id = window.setTimeout(check, 1400);
+    return () => clearTimeout(id);
+  }, [stepDone.photos, stepDone.words, stepDone.look]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toolTab = (t: Tool, sb: Sub): Tab => (t === 'photos' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : dir === 'c' && !desktop ? (sb === 'layout' ? 'layout' : sb === 'filter' ? 'filter' : sb === 'colour' ? 'colour' : 'text') : 'filter');
+  const pickTool = (t: Tool, again = true) => {
+    haptic();
+    setCoach(false);
+    setNudge(null);
+    if (t === tool && open && again && !desktop) {
+      setOpen(false);
+      return;
+    }
+    setToolState(t);
+    setOpen(true);
+    setStrengthOpen(false);
+    setTab(toolTab(t, sub));
+  };
+  const pickSub = (sb: Sub) => {
+    haptic();
+    setSub(sb);
+    setStrengthOpen(false);
+    setTab(sb === 'layout' ? 'layout' : sb === 'filter' ? 'filter' : sb === 'colour' ? 'colour' : 'text');
+  };
+  useBack(v2 && open && !desktop, () => setOpen(false));
+  const toolList: Tool[] = dir === 'c' ? ['photos', 'words', 'look'] : ['photos', 'words', 'look', 'colour', 'type'];
+  const wordKeys = useMemo(() => fieldsOf(d).map((f) => f.key), [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wordKeyOk = wordKey && wordKeys.includes(wordKey) ? wordKey : (wordKeys[0] ?? null);
+  const focusWord = (k: string) => {
+    setWordKey(k);
+    if (seqOn) {
+      const at = slideOfKey(d.tpl, d.seq!, k);
+      if (at >= 0 && at !== slide) setSlide(at);
+    }
+  };
+  const moveWord = (delta: number) => {
+    haptic();
+    const i = wordKeys.indexOf(wordKeyOk ?? '');
+    const nk = wordKeys[(i + delta + wordKeys.length) % wordKeys.length];
+    focusAfter.current = nk;
+    focusWord(nk);
+  };
+  useEffect(() => {
+    const k = focusAfter.current;
+    if (!k) return;
+    focusAfter.current = null;
+    document.querySelector<HTMLElement>(`.v2 [data-key="${k}"]`)?.focus();
+  });
+  // Swiping to another slide while on Words moves the box to that slide's words.
+  useEffect(() => {
+    if (!v2 || !seqOn || tool !== 'words') return;
+    const f = fieldsOf(d).find((x) => slideOfKey(d.tpl, d.seq!, x.key) === slide);
+    if (f && f.key !== wordKey) setWordKey(f.key);
+  }, [slide]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A tap on the picture: on a word it opens Words at that box; on a photo, Photos with that photo picked (an empty spot goes straight to the picker).
+  const tapWords = (ux: number, uy: number) => {
+    if (!v2) return false;
+    const norm = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
+    const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq });
+    const pad = 6;
+    const b = boxes.find((t) => t.user && ux >= t.x - pad && ux <= t.x + t.w + pad && uy >= t.y - pad && uy <= t.y + t.h + pad);
+    if (!b) return false;
+    const n = norm(b.text);
+    const flist = fieldsOf(d);
+    const f = flist.find((x) => norm(d.text[x.key] ?? '') === n) ?? flist.find((x) => n.length > 1 && norm(d.text[x.key] ?? '').includes(n));
+    if (!f) return false;
+    haptic();
+    pickTool('words', false);
+    focusAfter.current = f.key;
+    focusWord(f.key);
+    return true;
+  };
+  const tapSlot = (slot: number, empty: boolean) => {
+    if (slot < 0 || slot >= shown) return;
+    setCoach(false);
+    if (empty || !d.raw[slot]) return openSlot(slot);
+    setSel(slot);
+    pickTool('photos', false);
+  };
+  // The picture's box: the room the stage has, and the widest preview that fits it.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const prevRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!v2 || !el) return;
+    const m = () => setBox({ w: el.clientWidth, h: el.clientHeight - 18 });
+    m();
+    const ro = new ResizeObserver(m);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [v2]);
+  const fitAr = carousel ? STRIP_VIEW.w / STRIP_VIEW.h : frameAr;
+  const pw = box.w ? Math.max(72, Math.min(box.w - (carousel ? 0 : 24), box.h * fitAr)) : 0;
+  // When the room changes (a panel opens, the keyboard rises) the preview glides to its new size instead of jumping.
+  const lastRect = useRef<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    const el = prevRef.current;
+    if (!v2 || !el) return;
+    const r = el.getBoundingClientRect();
+    const o = lastRect.current;
+    lastRect.current = r;
+    if (!o || reducedMotion() || !r.width) return;
+    const dx = o.left - r.left;
+    const dy = o.top - r.top;
+    const k = o.width / r.width;
+    if (Math.abs(dx) + Math.abs(dy) < 2 && Math.abs(k - 1) < 0.01) return;
+    el.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px,${dy}px) scale(${k})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }, [pw, box.h, frameAr, v2]);
+  useEffect(() => {
+    if (v2 && coach) {
+      const id = window.setTimeout(() => setCoach(false), 7000);
+      return () => clearTimeout(id);
+    }
+  }, [v2, coach]);
+
+  // ── The panels, as pieces: the classic editor and every v2 direction put the same controls in different places.
+  const photosBody = (
+              <>
+                {seqOn && (d.spare?.length ?? 0) > 0 && (
+                  <div className="spare">
+                    <div className="spare-title">{s.spareTitle(d.spare!.length)}</div>
+                    <div className="spare-row">
+                      {d.spare!.map((sp, k) => (
+                        <div className="spare-item" key={k}>
+                          <button className="spare-btn" onClick={() => putSpare(k)} aria-label={s.sparePlace} title={s.sparePlace}>
+                            <Thumb img={sp.img} className="slot-img" />
+                          </button>
+                          <button className="spare-x" onClick={() => dropSpare(k)} aria-label={s.spareDrop} title={s.spareDrop}>
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="hint">{emptySpots(d) > 0 || canAdd(d) ? s.spareHint : s.spareNoRoom}</p>
+                  </div>
+                )}
+                <div className="slots">
+                  {(() => {
+                    const imgs = slotImages(d, tiers, samples);
+                    return order.map((i, pos) => {
+                      const img = imgs[i];
+                      // Only a photo the person picked has faces to look at, so only it gets a crop choice.
+                      const real = !!d.raw[i]?.info;
+                      const nextSlot = order[(pos + 1) % order.length];
+                      return (
+                        <div className={'slot' + (real ? ' real' : '')} key={i} style={{ '--i': pos } as CSSProperties}>
+                          <div className="slot-thumb">
+                            <button
+                              className={'slot-btn' + (busy.includes(i) ? ' loading' : '')}
+                              onClick={() => {
+                                slotRef.current = i;
+                                oneRef.current?.click();
+                              }}
+                            >
+                              <Thumb img={img} ver={seen} className="slot-img" />
+                              <span className="slot-n">{pos + 1}</span>
+                              {!d.raw[i] && <span className="slot-tag">{s.sample}</span>}
+                            </button>
+                            {verdicts[i]?.soft && (
+                              <button className="slot-soft" onClick={() => setNote(i)} aria-label={s.softBadge} title={s.softBadge}>
+                                !
+                              </button>
+                            )}
+                          </div>
+                          {real && (
+                            <Seg<CropBias>
+                              className="crop-seg"
+                              label={s.cropLabel}
+                              value={d.crop?.[i] ?? 'auto'}
+                              options={[
+                                { id: 'auto', label: s.cropAuto },
+                                { id: 'top', label: s.cropTop },
+                                { id: 'centre', label: s.cropCentre },
+                                { id: 'bottom', label: s.cropBottom },
+                              ]}
+                              onChange={(v) => {
+                                haptic();
+                                set((x) => {
+                                  const crop = [...(x.crop ?? [])];
+                                  crop[i] = v;
+                                  return { ...x, crop };
+                                });
+                              }}
+                            />
+                          )}
+                          {d.raw.length > 1 && (d.raw[i] || d.raw[nextSlot]) && (
+                            <button className="swap" onClick={() => swap(i, nextSlot)} aria-label={s.swap} title={s.swap}>
+                              ⇄
+                            </button>
+                          )}
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+                <button className="primary wide" onClick={() => multiRef.current?.click()}>
+                  {seqOn && maxSlots(d) > 1 ? s.addPhotosUpTo(maxSlots(d)) : s.addPhotos(cap)}
+                  {userCount > 0 && (
+                    <span className="count">
+                      {Math.min(userCount, cap)}/{cap}
+                    </span>
+                  )}
+                </button>
+                {loadError && <p className="warn photo-error">{s.photoError}</p>}
+                {d.raw.slice(shown).some(Boolean) && <p className="hint">{s.extraKept}</p>}
+                <p className="hint">{userCount > 0 ? s.tapToAdd : carousel ? s.replace + ' · ' + s.swipeHint : s.replace}</p>
+                {d.raw.some((r) => r?.info) && <p className="hint">{s.cropHint}</p>}
+              </>
+  );
+  const layoutBody = d.grid && d.tpl.layouts ? (
+              <>
+                <div className="layouts">
+                  {d.tpl.layouts.map((l, i) => (
+                    <button
+                      key={l.id}
+                      className={'layout' + (d.grid!.layout === l.id ? ' on' : '')}
+                      style={{ '--i': i } as CSSProperties}
+                      aria-pressed={d.grid!.layout === l.id}
+                      onClick={() => {
+                        haptic();
+                        chooseLayout(l);
+                      }}
+                    >
+                      <span className="layout-box">
+                        <LayoutThumb layout={l} aspect={designSize(d.tpl, l).w / designSize(d.tpl, l).h} />
+                        {suggested === l.id && <span className="sug">{s.suggested}</span>}
+                      </span>
+                      <span className="layout-name">{lang === 'hi' ? l.nameHi : l.name}</span>
+                    </button>
+                  ))}
+                </div>
+                {(d.tpl.gridOptions?.spacing ?? true) && (
+                  <Seg
+                    label={d.tpl.layouts[0].kind === 'scatter' ? s.border : s.spacing}
+                    value={d.grid.spacing}
+                    options={[
+                      { id: 'none', label: s.none },
+                      { id: 'thin', label: s.thin },
+                      { id: 'thick', label: s.thick },
+                    ]}
+                    onChange={(v) => tweak({ spacing: v })}
+                  />
+                )}
+                {(d.tpl.gridOptions?.corners ?? true) && (
+                  <Seg
+                    label={s.corners}
+                    value={d.grid.corners}
+                    options={[
+                      { id: 'sharp', label: s.sharp },
+                      { id: 'round', label: s.round },
+                    ]}
+                    onChange={(v) => tweak({ corners: v })}
+                  />
+                )}
+                {(d.tpl.gridOptions?.bg ?? true) && (
+                  <Seg
+                    label={s.background}
+                    value={d.grid.bg}
+                    options={[
+                      { id: 'paper', label: s.paper },
+                      { id: 'accent', label: s.colourBg },
+                      { id: 'blur', label: s.blur },
+                    ]}
+                    onChange={(v) => tweak({ bg: v })}
+                  />
+                )}
+                <p className="hint">{d.grid.auto && userCount > 0 ? s.layoutAuto : s.layoutHint}</p>
+              </>
+  ) : null;
+  const filterBody = (
+              (strengthShown ? (
+                <div className="strength">
+                  <div className="strength-row">
+                    <span>
+                      {filterName(d.filter)} · {s.strength}
+                    </span>
+                    <span className="num">{d.strength}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={d.strength}
+                    style={{ '--p': `${d.strength}%` } as CSSProperties}
+                    onChange={(e) => set((x) => ({ ...x, strength: Number(e.target.value) }))}
+                  />
+                  <button className="secondary wide" onClick={() => setStrengthOpen(false)}>
+                    {s.done}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="filters">
+                    {filterThumbs.map((f, i) => (
+                      <button
+                        key={f.id}
+                        className={'filter' + (d.filter === f.id ? ' on' : '')}
+                        style={{ '--i': i } as CSSProperties}
+                        onClick={() => pickFilter(f.id)}
+                      >
+                        <Thumb img={f.img} className="filter-img" />
+                        <span>{lang === 'hi' ? f.nameHi : f.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="hint">{d.filter === 'original' ? s.holdCompare : s.tapAgain + ' · ' + s.holdCompare}</p>
+                </>
+              ))
+  );
+  const wordsBody = (
+<>
+                {d.tpl.copy?.hinglish && (
+                  <div className="copyset">
+                    <Seg<CopySet>
+                      label={s.exampleCopy}
+                      value={copySet}
+                      options={[
+                        { id: 'en', label: s.copyEn },
+                        { id: 'hinglish', label: s.copyHinglish },
+                        // The person's own words get a button of their own once they exist, so a tap on English or Hinglish never loses them.
+                        ...(copySet === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
+                      ]}
+                      onChange={(v) => {
+                        haptic();
+                        const was = copySet;
+                        if (v === was) return;
+                        if (was === 'custom') mineRef.current = d.text;
+                        const mine = mineRef.current;
+                        if (v === 'custom') {
+                          if (mine) set((x) => ({ ...x, text: x.seq ? { ...copyText(x.tpl, 'en', undefined, x.seq), ...mine } : mine }));
+                        } else set((x) => ({ ...x, text: copyText(x.tpl, v, layoutOf(x.tpl, x.grid?.layout), x.seq) }));
+                      }}
+                    />
+                    <p className="hint">{s.copyHint}</p>
+                  </div>
+                )}
+                {fields.map((f, i) => {
+                  const warn = warns.find((w) => w.key === f.key);
+                  return (
+                    <Fragment key={f.key}>
+                      {f.group && (
+                        <div className="fgroup" data-slide={seqOn ? slideOfKey(d.tpl, d.seq!, f.key) : undefined}>
+                          {lang === 'hi' ? f.group[1] : f.group[0]}
+                        </div>
+                      )}
+                      <label className={'field' + (wordKeyOk === f.key ? ' cur' : '')} style={{ '--i': i } as CSSProperties}>
+                        <span>{lang === 'hi' ? f.labelHi : f.label}</span>
+                        {f.multiline ? (
+                          <textarea
+                            rows={2}
+                            value={d.text[f.key] ?? ''}
+                            maxLength={90}
+                            placeholder={f.placeholder}
+                            data-key={f.key}
+                            onFocus={() => focusWord(f.key)}
+                            onChange={(e) => editText(f.key, e.target.value.replace(/\n/g, ' '))}
+                          />
+                        ) : (
+                          <input
+                            value={d.text[f.key] ?? ''}
+                            maxLength={40}
+                            placeholder={f.placeholder}
+                            autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
+                            data-key={f.key}
+                            onFocus={() => focusWord(f.key)}
+                            onChange={(e) => editText(f.key, e.target.value)}
+                          />
+                        )}
+                        {warn && <em className="count-warn">{countWarnText(warn)}</em>}
+                      </label>
+                    </Fragment>
+                  );
+                })}
+                <p className="hint">
+                  {s.textHint}{' '}
+                  <button
+                    className="link"
+                    onClick={() => {
+                      mineRef.current = null;
+                      set((x) => ({ ...x, text: copyText(x.tpl, 'en', layoutOf(x.tpl, x.grid?.layout), x.seq) }));
+                    }}
+                  >
+                    {s.reset}
+                  </button>
+                </p>
+</>
+  );
+  const typeBody = (
+<>
+                <div className="tblock">
+                  <div className="tlabel">{s.typeStyle}</div>
+                  <div className="tstyles" role="group" aria-label={s.typeStyle}>
+                    {PACKS.map((p, i) => {
+                      const on = d.type.pack === p.id;
+                      const busy = loadingPack === p.id;
+                      const glyph: CSSProperties =
+                        p.id === 'original'
+                          ? { fontFamily: 'Anton, "Anek Devanagari", sans-serif', fontWeight: 400 }
+                          : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
+                      return (
+                        <button
+                          key={p.id}
+                          className={'tchip' + (on ? ' on' : '') + (busy ? ' loading' : '')}
+                          style={{ '--i': i } as CSSProperties}
+                          aria-pressed={on}
+                          aria-busy={busy}
+                          title={busy ? s.fontLoading : undefined}
+                          onClick={() => void pickPack(p.id)}
+                        >
+                          <span className="tc-aa" style={glyph}>
+                            {chipText}
+                          </span>
+                          <span className="tc-name">{lang === 'hi' ? p.nameHi : p.name}</span>
+                          {busy && <span className="tc-spin" aria-hidden />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {packError && <p className="warn">{s.fontOffline}</p>}
+                </div>
+
+                <div className="type-opts">
+                <Seg<Effect>
+                  className="stack"
+                  label={s.effect}
+                  value={d.type.effect}
+                  options={EFFECTS.map((id) => ({ id, label: effectLabel(s, id) }))}
+                  onChange={(v) => {
+                    haptic();
+                    setType({ effect: v });
+                  }}
+                />
+                <Seg<TextColour>
+                  className="stack"
+                  label={s.textColour}
+                  value={d.type.colour}
+                  options={COLOURS.map((id) => ({ id, label: colourLabel(s, id) }))}
+                  onChange={(v) => {
+                    haptic();
+                    setType({ colour: v });
+                  }}
+                />
+                <div className="tblock">
+                  <div className="tlabel">{s.animation}</div>
+                  <div className="tmotions" role="group" aria-label={s.animation}>
+                    {MOTIONS.map((m) => (
+                      <button
+                        key={m}
+                        className={'chip' + (d.type.motion === m ? ' on' : '')}
+                        aria-pressed={d.type.motion === m}
+                        onClick={() => {
+                          haptic();
+                          setType({ motion: m });
+                        }}
+                      >
+                        {motionLabel(s, m)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                </div>
+                <p className="hint">{s.typeHint}</p>
+</>
+  );
+  const colourBody = (
+              <>
+                <div className="swatches">
+                  {d.tpl.accents.map((c, i) => (
+                    <button
+                      key={c}
+                      className={'swatch' + (d.accent === c ? ' on' : '')}
+                      style={{ background: c, '--i': i } as CSSProperties}
+                      onClick={() => {
+                        haptic();
+                        set((x) => ({ ...x, accent: c }));
+                      }}
+                      aria-label={c}
+                    />
+                  ))}
+                </div>
+                <p className="hint">{s.colourHint}</p>
+              </>
+  );
+
+  const previewBox = (
+          <div
+            className={'preview' + (carousel ? ' carousel strip' : '') + (puzzle ? ' puzzle' : '')}
+            style={{ '--ar': frameAr, ...(v2 && pw ? { '--pw': pw + 'px' } : {}) } as CSSProperties}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <LiveCanvas
+              key={profile ? 'profile' : 'plain'}
+              className="preview-canvas"
+              vtName={`card-${d.tpl.id}`}
+              holdIntro
+              maxDpr={3}
+              replayKey={d.tpl.id + ':' + d.type.motion + ':' + replay.k}
+              replayFrom={replay.from}
+              onTapAt={v2 ? tapWords : undefined}
+              fadeKey={fadeKey}
+              slide={slide}
+              profile={profile}
+              strip={carousel}
+              whole={whole}
+              onSlide={go}
+              onZoom={(i) => {
+                haptic();
+                setSlide(i);
+                setWhole(false);
+              }}
+              onHold={setHolding}
+              onTapSlot={v2 ? tapSlot : openSlot}
+              onMark={setNote}
+              input={{
+                template: d.tpl,
+                photos: previewPhotos,
+                text: d.text,
+                accent: d.accent,
+                watermark: d.watermark,
+                grid: d.grid,
+                guides: puzzle && !profile,
+                type: d.type,
+                marks: tab === 'photos' ? softSlots : undefined,
+                seq: d.seq,
+              }}
+            />
+            <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
+            {sampling && <span className="sample-chip">{s.sampleChip}</span>}
+            {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
+          </div>
+  );
+
+  const extras = (
+    <>
+      <input
+        ref={multiRef}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = '';
+          void addMany(files);
+        }}
+      />
+      {note !== null && d.raw[note]?.info && (
+        <div className="note-wrap" onClick={(e) => e.target === e.currentTarget && setNote(null)}>
+          <div className="note" role="dialog" aria-label={s.softTitle}>
+            <span className="note-i" aria-hidden>
+              !
+            </span>
+            <h3>{s.softTitle}</h3>
+            <p>
+              {verdicts[note]?.why === 'small' || !verdicts[note]?.why
+                ? s.softSmall(d.raw[note]!.info!.ow, d.raw[note]!.info!.oh)
+                : s.softBlur(d.raw[note]!.info!.ow, d.raw[note]!.info!.oh)}
+            </p>
+            <button className="primary wide" onClick={() => setNote(null)} autoFocus>
+              {s.softGotIt}
+            </button>
+          </div>
+        </div>
+      )}
+      <input
+        ref={oneRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = '';
+          void replaceOne(files);
+        }}
+      />
+    </>
+  );
+  // ── v2 shell: header · stage (preview that scales) · dock
+  const toolLabel = (t: Tool) => t2.tool[t];
+  const wordSolo = dir === 'a' ? kb : !desktop;
+  const photosH = (
+    <>
+      <div className="hrow">
+        <button className="h-add" onClick={() => multiRef.current?.click()}>
+          <Ico n="plus" />
+          <span>{t2.add}</span>
+          {userCount > 0 && <em>{Math.min(userCount, cap)}/{cap}</em>}
+        </button>
+        {order.map((i, pos) => {
+          const img = slotImages(d, tiers, samples)[i];
+          return (
+            <div className="h-slot" key={i}>
+              <button
+                className={'h-thumb' + (sel === i ? ' on' : '') + (busy.includes(i) ? ' loading' : '')}
+                aria-label={s.photoCount(pos + 1, shown)}
+                onClick={() => {
+                  haptic();
+                  if (!d.raw[i]) {
+                    slotRef.current = i;
+                    oneRef.current?.click();
+                  } else setSel(sel === i ? null : i);
+                }}
+              >
+                <Thumb img={img} ver={seen} className="slot-img" />
+                <span className="slot-n">{pos + 1}</span>
+                {!d.raw[i] && <span className="slot-tag">{s.sample}</span>}
+              </button>
+              {verdicts[i]?.soft && (
+                <button className="slot-soft" onClick={() => setNote(i)} aria-label={s.softBadge}>
+                  !
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {sel !== null && d.raw[sel] && (
+        <div className="hrow h-actions">
+          <button
+            className="chip"
+            onClick={() => {
+              slotRef.current = sel;
+              oneRef.current?.click();
+            }}
+          >
+            {t2.replace}
+          </button>
+          <Seg<CropBias>
+            className="crop-seg"
+            value={d.crop?.[sel] ?? 'auto'}
+            options={[
+              { id: 'auto', label: s.cropAuto },
+              { id: 'top', label: s.cropTop },
+              { id: 'centre', label: s.cropCentre },
+              { id: 'bottom', label: s.cropBottom },
+            ]}
+            onChange={(v) => {
+              haptic();
+              set((x) => {
+                const crop = [...(x.crop ?? [])];
+                crop[sel] = v;
+                return { ...x, crop };
+              });
+            }}
+          />
+          {d.raw.length > 1 && (
+            <button className="chip" onClick={() => swap(sel, order[(order.indexOf(sel) + 1) % order.length])}>
+              ⇄ {s.swap}
+            </button>
+          )}
+        </div>
+      )}
+      {loadError && <p className="warn photo-error">{s.photoError}</p>}
+    </>
+  );
+  const wordsPanel = (
+    <div className={'words' + (wordSolo ? ' solo' : '')}>
+      {wordSolo && (
+        <button className="wprev round" onClick={() => moveWord(-1)} aria-label={t2.prev}>
+          ‹
+        </button>
+      )}
+      <div className="fields">{wordsBody}</div>
+      {wordSolo && (
+        <button className="wnext round" onClick={() => moveWord(1)} aria-label={t2.next}>
+          ›
+        </button>
+      )}
+    </div>
+  );
+  const lookStack = (
+    <>
+      {layoutBody && (
+        <>
+          <h4 className="v2-h">{s.tabLayout}</h4>
+          {layoutBody}
+        </>
+      )}
+      <h4 className="v2-h">{s.tabFilter}</h4>
+      {filterBody}
+    </>
+  );
+  const subs: Sub[] = d.tpl.layouts ? ['layout', 'filter', 'colour', 'type'] : ['filter', 'colour', 'type'];
+  const subLabel = (x: Sub) => (x === 'layout' ? s.tabLayout : x === 'filter' ? s.tabFilter : x === 'colour' ? s.tabColour : t2.tool.type);
+  const subBody = (x: Sub) => (x === 'layout' ? layoutBody : x === 'filter' ? filterBody : x === 'colour' ? colourBody : typeBody);
+  /** The panel of a tool: vertical (today's controls) in a sheet or on desktop, one horizontal strip on a phone dock. */
+  const panelOf = (t: Tool, horizontal: boolean) => {
+    if (t === 'photos') return horizontal ? photosH : photosBody;
+    if (t === 'words') return wordsPanel;
+    if (t === 'look') {
+      if (!horizontal) return lookStack;
+      if (dir === 'c')
+        return (
+          <>
+            <div className="hrow subs" role="tablist">
+              {subs.map((x) => (
+                <button key={x} role="tab" aria-selected={sub === x} className={'chip' + (sub === x ? ' on' : '')} onClick={() => pickSub(x)}>
+                  {subLabel(x)}
+                </button>
+              ))}
+            </div>
+            {subBody(sub)}
+          </>
+        );
+      return (
+        <>
+          {layoutBody}
+          {filterBody}
+        </>
+      );
+    }
+    return t === 'colour' ? colourBody : typeBody;
+  };
+  const doNudge = () => {
+    if (!nudge) return;
+    if (nudge.to === 'save') onExport();
+    else pickTool(nudge.to, false);
+    setNudge(null);
+  };
+  const dragY = useRef<number | null>(null);
+  const grab = (
+    <div
+      className="a-grab"
+      role="separator"
+      aria-label={t2.resize}
+      onPointerDown={(e) => {
+        dragY.current = e.clientY;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      }}
+      onPointerUp={(e) => {
+        const y0 = dragY.current;
+        dragY.current = null;
+        if (y0 === null) return;
+        const dy = e.clientY - y0;
+        haptic();
+        if (dy < -20) setDetent('full');
+        else if (dy > 20) detent === 'full' ? setDetent('half') : setOpen(false);
+        else setDetent(detent === 'half' ? 'full' : 'half');
+      }}
+    >
+      <i />
+    </div>
+  );
+  const bar = (
+    <nav className={'v2-bar' + (dir === 'c' ? ' steps' : '')} aria-label={t2.tools}>
+      {toolList.map((t) => {
+        const on = tool === t && open;
+        const done = dir === 'c' && (t === 'photos' || t === 'words' || t === 'look') && stepDone[t];
+        return (
+          <button key={t} className={'v2-tool' + (on ? ' on' : '') + (done ? ' done' : '')} aria-pressed={on} onClick={() => pickTool(t)}>
+            <span className="ico">{done ? <Ico n="check" /> : <Ico n={t} />}</span>
+            <span className="lbl">{toolLabel(t)}</span>
+          </button>
+        );
+      })}
+      {dir === 'c' && (
+        <button
+          className={'v2-cta' + (doneN === 3 ? ' ready' : '')}
+          onClick={() => {
+            haptic();
+            const i = toolList.indexOf(tool);
+            if (i >= 0 && i < toolList.length - 1) pickTool(toolList[i + 1], false);
+            else onExport();
+          }}
+        >
+          {toolList.indexOf(tool) < toolList.length - 1 ? t2.nextTo(toolLabel(toolList[toolList.indexOf(tool) + 1])) : t2.save}
+        </button>
+      )}
+    </nav>
+  );
+  const horizontal = !desktop && dir !== 'a';
+  const dockPanel = open || desktop ? (
+    dir === 'a' && !desktop ? (
+      <div className={'a-sheet ' + detent + (wordSolo && tool === 'words' ? ' solo' : '')} key={tool} role="tabpanel">
+        {!kb && grab}
+        <div className="a-scroll">{tool === 'photos' && detent === 'half' ? photosH : panelOf(tool, false)}</div>
+      </div>
+    ) : (
+      <div className={'h-panel' + (horizontal ? ' hz' : ' vt')} key={tool + (dir === 'c' ? sub : '')} role="tabpanel" data-tool={tool}>
+        {panelOf(tool, horizontal)}
+      </div>
+    )
+  ) : null;
+  const pager = carousel && (
+    <div className="v2-pager" role="group" aria-label={s.slideOf(slide + 1, pages)}>
+      <div className="chips-pager">
+        {Array.from({ length: pages }, (_, i) => (
+          <button key={i} className={'pchip' + (i === slide ? ' on' : '')} aria-pressed={i === slide} aria-label={s.slideChip(i + 1, pages)} onClick={() => go(i)}>
+            {i + 1}
+          </button>
+        ))}
+        {seqOn && (
+          <>
+            <button className="pchip add" aria-label={s.addSlide} disabled={!canAdd(d)} onClick={addOne}>
+              +
+            </button>
+            {onBody && (
+              <button className="pchip add rm" aria-label={s.removeSlide} disabled={!canRemove(d)} onClick={removeOne}>
+                −
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+  const v2View = (
+    <div className={`editor v2 dir-${dir}` + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
+      <header className="v2-top">
+        <button className="v2-back" onClick={onBack} aria-label={s.back}>
+          ←
+        </button>
+        <span className="v2-title">
+          <span className="title-name">{name}</span>
+          <span className="v2-prog" aria-label={t2.progress(doneN)}>
+            <i className={stepDone.photos ? 'on' : ''} />
+            <i className={stepDone.words ? 'on' : ''} />
+            <i className={stepDone.look ? 'on' : ''} />
+            <b aria-live="polite">{s.photoCount(filledShown, shown)}</b>
+          </span>
+        </span>
+        <button className={'v2-save' + (doneN === 3 ? ' glow' : '')} onClick={onExport}>
+          {t2.save}
+          {doneN === 3 && <span aria-hidden> ✓</span>}
+        </button>
+      </header>
+      <div className="v2-stage">
+        <div className="v2-fit" ref={stageRef}>
+          <div className="v2-prev" ref={prevRef}>
+            {previewBox}
+          </div>
+          {coach && <div className="v2-coach">{t2.coach}</div>}
+          {story && (
+            <button
+              className={'v2-safe' + (safeOn ? ' on' : '')}
+              aria-pressed={safeOn}
+              aria-label={s.safeZones}
+              onClick={() => {
+                haptic();
+                const on = !safeOn;
+                setSafe(on ? safePreset : null);
+                saveSafe(on, safePreset);
+              }}
+            >
+              <svg viewBox="0 0 16 24" width="13" height="20" aria-hidden>
+                <rect x="1" y="1" width="14" height="22" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                <rect x="2" y="2" width="12" height="4" fill="currentColor" opacity="0.55" />
+                <rect x="2" y="17" width="12" height="5" fill="currentColor" opacity="0.55" />
+              </svg>
+            </button>
+          )}
+          {puzzle && (
+            <button className="v2-safe" aria-pressed={profile} aria-label={s.profileView} onClick={() => setProfile((p) => !p)}>
+              ▦
+            </button>
+          )}
+          {carousel && (
+            <button className={'v2-safe'} aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => setWhole((w) => !w)}>
+              ↔
+            </button>
+          )}
+        </div>
+        {pager}
+        {undo ? (
+          <div className="snack v2-snack" role="status" aria-live="polite">
+            <span>{undo.label}</span>
+            <button onClick={undoNow}>{s.undo}</button>
+          </div>
+        ) : (
+          nudge && (
+            <button className="v2-nudge" onClick={doNudge}>
+              {nudge.text}
+            </button>
+          )
+        )}
+      </div>
+      <div className={'v2-dock ' + dir}>
+        {dir === 'c' && !desktop ? (
+          <>
+            {dockPanel}
+            {bar}
+          </>
+        ) : (
+          <>
+            {dockPanel}
+            {bar}
+          </>
+        )}
+      </div>
+      {extras}
+    </div>
+  );
+
+  if (v2) return v2View;
+
   return (
     <div className="editor">
       <header className="top bar">
@@ -625,49 +1685,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
               }}
             />
           )}
-          <div
-            className={'preview' + (carousel ? ' carousel strip' : '') + (puzzle ? ' puzzle' : '')}
-            style={{ '--ar': frameAr } as CSSProperties}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <LiveCanvas
-              key={profile ? 'profile' : 'plain'}
-              className="preview-canvas"
-              vtName={`card-${d.tpl.id}`}
-              holdIntro
-              maxDpr={3}
-              replayKey={d.tpl.id + ':' + d.type.motion}
-              fadeKey={fadeKey}
-              slide={slide}
-              profile={profile}
-              strip={carousel}
-              whole={whole}
-              onSlide={go}
-              onZoom={(i) => {
-                haptic();
-                setSlide(i);
-                setWhole(false);
-              }}
-              onHold={setHolding}
-              onTapSlot={openSlot}
-              onMark={setNote}
-              input={{
-                template: d.tpl,
-                photos: previewPhotos,
-                text: d.text,
-                accent: d.accent,
-                watermark: d.watermark,
-                grid: d.grid,
-                guides: puzzle && !profile,
-                type: d.type,
-                marks: tab === 'photos' ? softSlots : undefined,
-                seq: d.seq,
-              }}
-            />
-            <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
-            {sampling && <span className="sample-chip">{s.sampleChip}</span>}
-            {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
-          </div>
+          {previewBox}
           {story && (
             <div className="safe-row">
               <button
@@ -813,412 +1831,16 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
           </div>
 
           <div className="tab-body" key={tab + (strengthOpen ? '-s' : '')}>
-            {tab === 'photos' && (
-              <>
-                {seqOn && (d.spare?.length ?? 0) > 0 && (
-                  <div className="spare">
-                    <div className="spare-title">{s.spareTitle(d.spare!.length)}</div>
-                    <div className="spare-row">
-                      {d.spare!.map((sp, k) => (
-                        <div className="spare-item" key={k}>
-                          <button className="spare-btn" onClick={() => putSpare(k)} aria-label={s.sparePlace} title={s.sparePlace}>
-                            <Thumb img={sp.img} className="slot-img" />
-                          </button>
-                          <button className="spare-x" onClick={() => dropSpare(k)} aria-label={s.spareDrop} title={s.spareDrop}>
-                            ✕
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                    <p className="hint">{emptySpots(d) > 0 || canAdd(d) ? s.spareHint : s.spareNoRoom}</p>
-                  </div>
-                )}
-                <div className="slots">
-                  {(() => {
-                    const imgs = slotImages(d, tiers, samples);
-                    return order.map((i, pos) => {
-                      const img = imgs[i];
-                      // Only a photo the person picked has faces to look at, so only it gets a crop choice.
-                      const real = !!d.raw[i]?.info;
-                      const nextSlot = order[(pos + 1) % order.length];
-                      return (
-                        <div className={'slot' + (real ? ' real' : '')} key={i} style={{ '--i': pos } as CSSProperties}>
-                          <div className="slot-thumb">
-                            <button
-                              className={'slot-btn' + (busy.includes(i) ? ' loading' : '')}
-                              onClick={() => {
-                                slotRef.current = i;
-                                oneRef.current?.click();
-                              }}
-                            >
-                              <Thumb img={img} ver={seen} className="slot-img" />
-                              <span className="slot-n">{pos + 1}</span>
-                              {!d.raw[i] && <span className="slot-tag">{s.sample}</span>}
-                            </button>
-                            {verdicts[i]?.soft && (
-                              <button className="slot-soft" onClick={() => setNote(i)} aria-label={s.softBadge} title={s.softBadge}>
-                                !
-                              </button>
-                            )}
-                          </div>
-                          {real && (
-                            <Seg<CropBias>
-                              className="crop-seg"
-                              label={s.cropLabel}
-                              value={d.crop?.[i] ?? 'auto'}
-                              options={[
-                                { id: 'auto', label: s.cropAuto },
-                                { id: 'top', label: s.cropTop },
-                                { id: 'centre', label: s.cropCentre },
-                                { id: 'bottom', label: s.cropBottom },
-                              ]}
-                              onChange={(v) => {
-                                haptic();
-                                set((x) => {
-                                  const crop = [...(x.crop ?? [])];
-                                  crop[i] = v;
-                                  return { ...x, crop };
-                                });
-                              }}
-                            />
-                          )}
-                          {d.raw.length > 1 && (d.raw[i] || d.raw[nextSlot]) && (
-                            <button className="swap" onClick={() => swap(i, nextSlot)} aria-label={s.swap} title={s.swap}>
-                              ⇄
-                            </button>
-                          )}
-                        </div>
-                      );
-                    });
-                  })()}
-                </div>
-                <button className="primary wide" onClick={() => multiRef.current?.click()}>
-                  {seqOn && maxSlots(d) > 1 ? s.addPhotosUpTo(maxSlots(d)) : s.addPhotos(cap)}
-                  {userCount > 0 && (
-                    <span className="count">
-                      {Math.min(userCount, cap)}/{cap}
-                    </span>
-                  )}
-                </button>
-                {loadError && <p className="warn photo-error">{s.photoError}</p>}
-                {d.raw.slice(shown).some(Boolean) && <p className="hint">{s.extraKept}</p>}
-                <p className="hint">{userCount > 0 ? s.tapToAdd : carousel ? s.replace + ' · ' + s.swipeHint : s.replace}</p>
-                {d.raw.some((r) => r?.info) && <p className="hint">{s.cropHint}</p>}
-              </>
-            )}
-
-            {tab === 'layout' && d.grid && d.tpl.layouts && (
-              <>
-                <div className="layouts">
-                  {d.tpl.layouts.map((l, i) => (
-                    <button
-                      key={l.id}
-                      className={'layout' + (d.grid!.layout === l.id ? ' on' : '')}
-                      style={{ '--i': i } as CSSProperties}
-                      aria-pressed={d.grid!.layout === l.id}
-                      onClick={() => {
-                        haptic();
-                        chooseLayout(l);
-                      }}
-                    >
-                      <span className="layout-box">
-                        <LayoutThumb layout={l} aspect={designSize(d.tpl, l).w / designSize(d.tpl, l).h} />
-                        {suggested === l.id && <span className="sug">{s.suggested}</span>}
-                      </span>
-                      <span className="layout-name">{lang === 'hi' ? l.nameHi : l.name}</span>
-                    </button>
-                  ))}
-                </div>
-                {(d.tpl.gridOptions?.spacing ?? true) && (
-                  <Seg
-                    label={d.tpl.layouts[0].kind === 'scatter' ? s.border : s.spacing}
-                    value={d.grid.spacing}
-                    options={[
-                      { id: 'none', label: s.none },
-                      { id: 'thin', label: s.thin },
-                      { id: 'thick', label: s.thick },
-                    ]}
-                    onChange={(v) => tweak({ spacing: v })}
-                  />
-                )}
-                {(d.tpl.gridOptions?.corners ?? true) && (
-                  <Seg
-                    label={s.corners}
-                    value={d.grid.corners}
-                    options={[
-                      { id: 'sharp', label: s.sharp },
-                      { id: 'round', label: s.round },
-                    ]}
-                    onChange={(v) => tweak({ corners: v })}
-                  />
-                )}
-                {(d.tpl.gridOptions?.bg ?? true) && (
-                  <Seg
-                    label={s.background}
-                    value={d.grid.bg}
-                    options={[
-                      { id: 'paper', label: s.paper },
-                      { id: 'accent', label: s.colourBg },
-                      { id: 'blur', label: s.blur },
-                    ]}
-                    onChange={(v) => tweak({ bg: v })}
-                  />
-                )}
-                <p className="hint">{d.grid.auto && userCount > 0 ? s.layoutAuto : s.layoutHint}</p>
-              </>
-            )}
-
-            {tab === 'filter' &&
-              (strengthShown ? (
-                <div className="strength">
-                  <div className="strength-row">
-                    <span>
-                      {filterName(d.filter)} · {s.strength}
-                    </span>
-                    <span className="num">{d.strength}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={d.strength}
-                    style={{ '--p': `${d.strength}%` } as CSSProperties}
-                    onChange={(e) => set((x) => ({ ...x, strength: Number(e.target.value) }))}
-                  />
-                  <button className="secondary wide" onClick={() => setStrengthOpen(false)}>
-                    {s.done}
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <div className="filters">
-                    {filterThumbs.map((f, i) => (
-                      <button
-                        key={f.id}
-                        className={'filter' + (d.filter === f.id ? ' on' : '')}
-                        style={{ '--i': i } as CSSProperties}
-                        onClick={() => pickFilter(f.id)}
-                      >
-                        <Thumb img={f.img} className="filter-img" />
-                        <span>{lang === 'hi' ? f.nameHi : f.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="hint">{d.filter === 'original' ? s.holdCompare : s.tapAgain + ' · ' + s.holdCompare}</p>
-                </>
-              ))}
-
-            {tab === 'text' && (
-              <div className="fields">
-                {d.tpl.copy?.hinglish && (
-                  <div className="copyset">
-                    <Seg<CopySet>
-                      label={s.exampleCopy}
-                      value={copySet}
-                      options={[
-                        { id: 'en', label: s.copyEn },
-                        { id: 'hinglish', label: s.copyHinglish },
-                        // The person's own words get a button of their own once they exist, so a tap on English or Hinglish never loses them.
-                        ...(copySet === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
-                      ]}
-                      onChange={(v) => {
-                        haptic();
-                        const was = copySet;
-                        if (v === was) return;
-                        if (was === 'custom') mineRef.current = d.text;
-                        const mine = mineRef.current;
-                        if (v === 'custom') {
-                          if (mine) set((x) => ({ ...x, text: x.seq ? { ...copyText(x.tpl, 'en', undefined, x.seq), ...mine } : mine }));
-                        } else set((x) => ({ ...x, text: copyText(x.tpl, v, layoutOf(x.tpl, x.grid?.layout), x.seq) }));
-                      }}
-                    />
-                    <p className="hint">{s.copyHint}</p>
-                  </div>
-                )}
-                {fields.map((f, i) => {
-                  const warn = warns.find((w) => w.key === f.key);
-                  return (
-                    <Fragment key={f.key}>
-                      {f.group && (
-                        <div className="fgroup" data-slide={seqOn ? slideOfKey(d.tpl, d.seq!, f.key) : undefined}>
-                          {lang === 'hi' ? f.group[1] : f.group[0]}
-                        </div>
-                      )}
-                      <label className="field" style={{ '--i': i } as CSSProperties}>
-                        <span>{lang === 'hi' ? f.labelHi : f.label}</span>
-                        {f.multiline ? (
-                          <textarea
-                            rows={2}
-                            value={d.text[f.key] ?? ''}
-                            maxLength={90}
-                            placeholder={f.placeholder}
-                            onChange={(e) => set((x) => ({ ...x, text: { ...x.text, [f.key]: e.target.value.replace(/\n/g, ' ') } }))}
-                          />
-                        ) : (
-                          <input
-                            value={d.text[f.key] ?? ''}
-                            maxLength={40}
-                            placeholder={f.placeholder}
-                            autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
-                            onChange={(e) => set((x) => ({ ...x, text: { ...x.text, [f.key]: e.target.value } }))}
-                          />
-                        )}
-                        {warn && <em className="count-warn">{countWarnText(warn)}</em>}
-                      </label>
-                    </Fragment>
-                  );
-                })}
-                <p className="hint">
-                  {s.textHint}{' '}
-                  <button
-                    className="link"
-                    onClick={() => {
-                      mineRef.current = null;
-                      set((x) => ({ ...x, text: copyText(x.tpl, 'en', layoutOf(x.tpl, x.grid?.layout), x.seq) }));
-                    }}
-                  >
-                    {s.reset}
-                  </button>
-                </p>
-
-                <div className="tblock">
-                  <div className="tlabel">{s.typeStyle}</div>
-                  <div className="tstyles" role="group" aria-label={s.typeStyle}>
-                    {PACKS.map((p, i) => {
-                      const on = d.type.pack === p.id;
-                      const busy = loadingPack === p.id;
-                      const glyph: CSSProperties =
-                        p.id === 'original'
-                          ? { fontFamily: 'Anton, "Anek Devanagari", sans-serif', fontWeight: 400 }
-                          : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
-                      return (
-                        <button
-                          key={p.id}
-                          className={'tchip' + (on ? ' on' : '') + (busy ? ' loading' : '')}
-                          style={{ '--i': i } as CSSProperties}
-                          aria-pressed={on}
-                          aria-busy={busy}
-                          title={busy ? s.fontLoading : undefined}
-                          onClick={() => void pickPack(p.id)}
-                        >
-                          <span className="tc-aa" style={glyph}>
-                            {chipText}
-                          </span>
-                          <span className="tc-name">{lang === 'hi' ? p.nameHi : p.name}</span>
-                          {busy && <span className="tc-spin" aria-hidden />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {packError && <p className="warn">{s.fontOffline}</p>}
-                </div>
-
-                <Seg<Effect>
-                  className="stack"
-                  label={s.effect}
-                  value={d.type.effect}
-                  options={EFFECTS.map((id) => ({ id, label: effectLabel(s, id) }))}
-                  onChange={(v) => {
-                    haptic();
-                    setType({ effect: v });
-                  }}
-                />
-                <Seg<TextColour>
-                  className="stack"
-                  label={s.textColour}
-                  value={d.type.colour}
-                  options={COLOURS.map((id) => ({ id, label: colourLabel(s, id) }))}
-                  onChange={(v) => {
-                    haptic();
-                    setType({ colour: v });
-                  }}
-                />
-                <div className="tblock">
-                  <div className="tlabel">{s.animation}</div>
-                  <div className="tmotions" role="group" aria-label={s.animation}>
-                    {MOTIONS.map((m) => (
-                      <button
-                        key={m}
-                        className={'chip' + (d.type.motion === m ? ' on' : '')}
-                        aria-pressed={d.type.motion === m}
-                        onClick={() => {
-                          haptic();
-                          setType({ motion: m });
-                        }}
-                      >
-                        {motionLabel(s, m)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <p className="hint">{s.typeHint}</p>
-              </div>
-            )}
-
-            {tab === 'colour' && (
-              <>
-                <div className="swatches">
-                  {d.tpl.accents.map((c, i) => (
-                    <button
-                      key={c}
-                      className={'swatch' + (d.accent === c ? ' on' : '')}
-                      style={{ background: c, '--i': i } as CSSProperties}
-                      onClick={() => {
-                        haptic();
-                        set((x) => ({ ...x, accent: c }));
-                      }}
-                      aria-label={c}
-                    />
-                  ))}
-                </div>
-                <p className="hint">{s.colourHint}</p>
-              </>
-            )}
+            {tab === 'photos' && photosBody}
+            {tab === 'layout' && layoutBody}
+            {tab === 'filter' && filterBody}
+            {tab === 'text' && (<div className="fields">{wordsBody}{typeBody}</div>)}
+            {tab === 'colour' && colourBody}
           </div>
         </section>
       </div>
 
-      <input
-        ref={multiRef}
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = '';
-          void addMany(files);
-        }}
-      />
-      {note !== null && d.raw[note]?.info && (
-        <div className="note-wrap" onClick={(e) => e.target === e.currentTarget && setNote(null)}>
-          <div className="note" role="dialog" aria-label={s.softTitle}>
-            <span className="note-i" aria-hidden>
-              !
-            </span>
-            <h3>{s.softTitle}</h3>
-            <p>
-              {verdicts[note]?.why === 'small' || !verdicts[note]?.why
-                ? s.softSmall(d.raw[note]!.info!.ow, d.raw[note]!.info!.oh)
-                : s.softBlur(d.raw[note]!.info!.ow, d.raw[note]!.info!.oh)}
-            </p>
-            <button className="primary wide" onClick={() => setNote(null)} autoFocus>
-              {s.softGotIt}
-            </button>
-          </div>
-        </div>
-      )}
-      <input
-        ref={oneRef}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = '';
-          void replaceOne(files);
-        }}
-      />
+      {extras}
     </div>
   );
 }
