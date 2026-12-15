@@ -14,7 +14,7 @@ Branch `feat/templates-slice`. Mechanical only: the name and the default copy ag
 |---|---|---|---|
 | dumpgrid | carousel, 2 slides | Seamless dump → **2-slide photo dump** | Dump carousel |
 | bento | story, 4 s | Bento → **Bento recap** | Grid collage (story) |
-| shoreline | carousel, 3 slides | Shoreline → **Trip carousel, 3 to 5 slides** | Seamless trip carousel |
+| shoreline | carousel, 3 slides | Shoreline → **Trip carousel, 3–5 slides** | Seamless trip carousel |
 | booth | story, 6 s | Photo booth → **Photo booth strip** | Friends duo / booth |
 | scrapbook | carousel, 3 slides | Scrapbook → **3-slide scrapbook** | Scrapbook carousel (unique) |
 | puzzle | puzzle, 3 cols | Profile puzzle (unchanged) | Profile puzzle |
@@ -51,7 +51,7 @@ Branch `feat/templates-slice`. Mechanical only: the name and the default copy ag
 | glitch | Glitch | Bold title on one photo (story) | Bold-title cluster: Countdown reveal covers announcements. "NEW ERA / SEASON 02 - OUT NOW" claims a release and repeats the cover badge. | countdown |
 | chrome | Chrome Y2K | Bold title on one photo (story) | Bold-title cluster: title is the label "ERA". Y2K look is distinct but Birthday wish covers the party use. | birthday |
 | frame | Gallery frame | Bold title on one photo (story) | One-photo cluster: Magazine cover and the 3-slide panorama already give a single hero photo. | cover, panorama |
-| journal | Weekend journal | Trip story carousel | Trip story carousel: Trip carousel (3 to 5 slides) covers trips; the text-only first slide adds little. | shoreline |
+| journal | Weekend journal | Trip story carousel | Trip story carousel: Trip carousel (3-5 slides) covers trips; the text-only first slide adds little. | shoreline |
 | frames | Frames | Seamless trip carousel | Gallery carousel: same prints-on-photo look as Trip carousel; copy "Little frames / moments I kept" are labels; layout names are backdrops, not counts. | shoreline |
 | gridrun | Grid run | Dump carousel; Seamless carousel | Dump carousel: 2-slide photo dump covers it; name "Grid run" says nothing. | dumpgrid |
 | cutouts | Cut-outs | Portrait carousel | Portrait carousel with the same dark-sunset look as Trip carousel; "main character era" is a label. Distinct cut-out idea: first candidate to restore for the Personal wave. | editorial, scrapbook |
@@ -66,7 +66,7 @@ Default copy shows `key="value"`; a changed value reads `old → new`. "Photos" 
 |---|---|---|---|---|---|---|---|---|
 | dumpgrid | carousel | 7 photos, 2 slides | Seamless dump → **2-slide photo dump** / सीमलेस डंप → **2 स्लाइड का फ़ोटो डंप** | label="december dump ♡"<br>note="swipe for more →" | Name does not say it is 2 slides. 7 photos over 2 slides (guide is right). [fixed name] | Dump carousel | yes | on Home |
 | bento | story | 6 photos | Bento → **Bento recap** / बेंटो → **बेंटो रीकैप** | title="little things"<br>tag="dec · week 50" | Name vague. Card says "6 photos" but the default layout (bento-5) uses 5; layouts 4/5/6 pick by photo count. [fixed name] | Grid collage (story) | yes | on Home |
-| shoreline | carousel | 6 photos, 3 slides | Shoreline → **Trip carousel, 3 to 5 slides** / शोरलाइन → **ट्रिप कैरोसेल, 3 से 5 स्लाइड** | title="Shoreline days"<br>caption="salt in my hair"<br>place="GOKARNA"<br>date="DEC 2026" | Name opaque (not a trip, not a count). Card says "6 photos"; default shore-3 uses 4 (3/4/5 slides use 4/5/6). [fixed name] | Seamless trip carousel | yes | on Home |
+| shoreline | carousel | 6 photos, 3 slides | Shoreline → **Trip carousel, 3–5 slides** / शोरलाइन → **ट्रिप कैरोसेल, 3–5 स्लाइड** | title="Shoreline days"<br>caption="salt in my hair"<br>place="GOKARNA"<br>date="DEC 2026" | Name opaque (not a trip, not a count). Card says "6 photos"; default shore-3 uses 4 (3/4/5 slides use 4/5/6). [fixed name] | Seamless trip carousel | yes | on Home |
 | booth | story | 4 photos | Photo booth → **Photo booth strip** / फ़ोटो बूथ → **फ़ोटो बूथ पट्टी** | line="us, again"<br>date="13.12.26" | Name does not say strip. Copy OK. [fixed name] | Friends duo / booth | yes | on Home |
 | scrapbook | carousel | 6 photos, 3 slides | Scrapbook → **3-slide scrapbook** / स्क्रैपबुक → **3 स्लाइड का स्क्रैपबुक** | title="our little adventures"<br>n1="core memory"<br>n2="we laughed so much"<br>n3="again soon?" | Name has no count (always 3 slides). "PAGE 01 / PAGE 02" are fixed text. [fixed name] | Scrapbook carousel (unique) | yes | on Home |
 | puzzle | puzzle | 1 photos | Profile puzzle / प्रोफ़ाइल पज़ल | title="HELLO 2027"<br>sub="new year, new feed" | Copy "HELLO 2027" is time-bound (editable). Layouts 3/6/9 posts cut the same single photo. OK. | Profile puzzle | yes | on Home |
@@ -147,6 +147,12 @@ The layouts of a template are its own switcher in the editor. A hidden template 
 | puzzlemix / mix-6 | 6 posts / 6 पोस्ट | 3 | 2 rows | Profile puzzle | hidden | posts in the profile grid |
 | strips / strip-3 | 3 bands / 3 पट्टी | 3 | - | Photo bands (story) | on Home | picked by photo count (Auto), or by hand in Layout |
 | strips / strip-4 | 4 bands / 4 पट्टी | 4 | - | Photo bands (story) | on Home | picked by photo count (Auto), or by hand in Layout |
+
+## QA run on this branch (2026-12-15)
+- `npm run build` clean. `qa/same.mjs` (main vs branch): carousels/grids/puzzles identical except `editorial` (copy changed, 3 of 3 moments); stories identical except `dayinlife`, `recap` (copy changed). All 40 templates, hidden included, still draw.
+- `qa/exports.mjs`, `qa/back.mjs`, `qa/nativesave.mjs`: all pass, 0 console errors. `qa/safezones.mjs`: PASS. `qa/feed.mjs` (4x CPU, main vs branch): branch no worse (25 cards instead of 40), 0 errors.
+- Home at 412 px: 25 cards, chips All, Carousels, Grids, Flashy, Friends, Travel, Birthday, For shops, Recap; every chip still has cards. English and Hindi card names fit on one line.
+
 
 ## Follow-ups seen but not done (out of this slice)
 - Home card subline shows the *most* photos any layout uses (e.g. Bento "6 photos", default layout uses 5). Say "up to 6" when the Home split ships.

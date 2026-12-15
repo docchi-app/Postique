@@ -33,8 +33,8 @@ const LAYOUTS: Layout[] = [
 
 export const shorelineTpl: Template = {
   id: 'shoreline',
-  name: 'Trip carousel, 3 to 5 slides',
-  nameHi: 'ट्रिप कैरोसेल, 3 से 5 स्लाइड',
+  name: 'Trip carousel, 3–5 slides',
+  nameHi: 'ट्रिप कैरोसेल, 3–5 स्लाइड',
   format: 'carousel',
   pages: 3,
   light: (a, g) => gridLight(g, a),
