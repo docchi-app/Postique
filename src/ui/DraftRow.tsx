@@ -1,14 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Lang, Strings } from '../i18n';
-import { ago, softDelete, templateName, useDrafts, type DraftItem } from '../drafts/store';
+import * as db from '../drafts/db';
+import { ago, deleteWithUndo, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import { haptic } from './motion';
-import { undoToast } from './undoToast';
-
-/** Deletes one draft with an Undo toast. */
-export function deleteWithUndo(ids: string[], s: Strings) {
-  const undo = softDelete(ids);
-  undoToast(ids.length === 1 ? s.toastDeleted : s.toastDeletedN(ids.length), s.undo, undo);
-}
+import { useDismiss } from './useDismiss';
 
 const Check = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -21,7 +16,7 @@ export const GearIcon = () => (
     <path d="M19.4 14.4a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h0a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v0a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z" />
   </svg>
 );
-const Dots = () => (
+export const Dots = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden>
     <circle cx="12" cy="5.5" r="1.7" />
     <circle cx="12" cy="12" r="1.7" />
@@ -34,17 +29,7 @@ type CardProps = { it: DraftItem; s: Strings; lang: Lang; onOpen: (id: string) =
 function DraftCard({ it, s, lang, onOpen }: CardProps) {
   const [menu, setMenu] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: Event) => !box.current?.contains(e.target as Node) && setMenu(false);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
-    document.addEventListener('pointerdown', close, true);
-    document.addEventListener('keydown', esc);
-    return () => {
-      document.removeEventListener('pointerdown', close, true);
-      document.removeEventListener('keydown', esc);
-    };
-  }, [menu]);
+  useDismiss(box, menu, () => setMenu(false));
   const name = templateName(it.tplId, lang === 'hi');
   const del = () => {
     setMenu(false);
@@ -112,13 +97,13 @@ function DraftCard({ it, s, lang, onOpen }: CardProps) {
 export function DraftRow({ s, lang, onOpen, onAll }: { s: Strings; lang: Lang; onOpen: (id: string) => void; onAll: () => void }) {
   const { items } = useDrafts();
   if (!items.length) return null;
-  const full = items.length >= 10;
+  const full = items.length >= db.MAX_DRAFTS;
   return (
     <section className={'dr' + (items.length === 1 ? ' one' : '')} aria-label={s.continueEditing}>
       <div className="dr-h">
         <h2>
           {s.continueEditing}
-          <span className={'cnt' + (full ? ' full' : '')}>{full ? `${items.length} / 10` : items.length}</span>
+          <span className={'cnt' + (full ? ' full' : '')}>{full ? `${items.length} / ${db.MAX_DRAFTS}` : items.length}</span>
         </h2>
         {items.length > 1 && <button onClick={onAll}>{s.seeAll}</button>}
       </div>

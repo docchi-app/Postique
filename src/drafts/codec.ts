@@ -27,7 +27,7 @@ type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'f
 type StoredPhoto = { p: string; info?: StoredInfo };
 type StoredSpare = StoredPhoto & { crop: CropBias };
 
-export type StoredDraft = {
+type StoredDraft = {
   tpl: string;
   raw: (StoredPhoto | null)[];
   filter: FilterId;
@@ -42,12 +42,8 @@ export type StoredDraft = {
   spare?: StoredSpare[];
 };
 
-export type OpenFail = 'newer' | 'unknown-template' | 'corrupt' | 'photos-missing';
-export class CantOpen extends Error {
-  constructor(public reason: OpenFail) {
-    super(reason);
-  }
-}
+/** This build cannot open the record: a newer format, a template that is gone, or damaged data. */
+export class CantOpen extends Error {}
 
 /** The file a photo was copied from, and the id it has on the device. Set when a photo is written or restored, so it is copied once. */
 const ids = new WeakMap<File, string>();
@@ -58,12 +54,15 @@ const stored = new WeakSet<File>();
 export const isStored = (f: File) => stored.has(f);
 export const markStored = (f: File, yes = true) => void (yes ? stored.add(f) : stored.delete(f));
 
-/** Every picked photo file of a draft, spares included, in a stable order. */
+/** Every picked photo file of a draft, spares included, in a stable order. The last answer is kept: while only words change, `raw` and `spare` are the same arrays. */
+let lastFiles: { raw: Draft['raw']; spare: Draft['spare']; out: File[] } | null = null;
 export function filesOf(d: Draft): File[] {
-  const out: File[] = [];
-  const add = (i?: Img | null) => i?.src && !out.includes(i.src) && out.push(i.src);
-  d.raw.forEach(add);
-  d.spare?.forEach((s) => add(s.img));
+  if (lastFiles && lastFiles.raw === d.raw && lastFiles.spare === d.spare) return lastFiles.out;
+  const set = new Set<File>();
+  d.raw.forEach((i) => i?.src && set.add(i.src));
+  d.spare?.forEach((s) => s.img.src && set.add(s.img.src));
+  const out = [...set];
+  lastFiles = { raw: d.raw, spare: d.spare, out };
   return out;
 }
 
@@ -74,8 +73,7 @@ const keepInfo = (i?: PhotoInfo): StoredInfo | undefined =>
 /** `idOf` gives the stored id of a photo file (every file of the draft has one by the time the draft is encoded). */
 export function encode(d: Draft, idOf: (f: File) => string): string {
   const ph = (i: Img): StoredPhoto => ({ p: idOf(i.src!), info: keepInfo(i.info) });
-  const out: StoredDraft & { v: number } = {
-    v: VERSION,
+  const out: StoredDraft = {
     tpl: d.tpl.id,
     // A sample photo or an empty spot has no file: it stays null and the template's sample shows again.
     raw: d.raw.map((i) => (i?.src ? ph(i) : null)),

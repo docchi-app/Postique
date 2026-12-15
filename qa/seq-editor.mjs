@@ -36,6 +36,15 @@ const photos = fs.readdirSync(photoDir).filter((f) => f.endsWith('.jpg')).sort()
 
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+// Drafts save every edit and leave without asking. These checks are about the leave prompt itself, which now only appears when the
+// draft cannot be kept, so this run makes storage unavailable (as in a private window). The drafts flow is covered by qa/drafts.mjs.
+await ctx.addInitScript(() => {
+  indexedDB.open = () => {
+    const r = { error: new DOMException('not allowed in this window', 'SecurityError') };
+    setTimeout(() => r.onerror?.(), 0);
+    return r;
+  };
+});
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -290,7 +299,7 @@ await open('Photo dump');
 await add().click();
 await pause(500);
 await back();
-check('AC6 adding a slide counts as an edit: leaving asks first', (await page.getByRole('dialog', { name: 'Discard your changes?' }).count()) === 1 && (await page.locator('.editor.v2').count()) === 1);
+check('AC6 adding a slide counts as an edit: leaving asks first', (await page.getByRole('dialog', { name: /Discard your changes\?|Couldn't save your draft/ }).count()) === 1 && (await page.locator('.editor.v2').count()) === 1);
 await page.keyboard.press('Escape');
 await pause(400);
 // The editor is still on the slide that was just added.

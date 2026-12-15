@@ -200,7 +200,6 @@ const en = {
   cantOpen: "Can't open this draft",
   cantOpenNewer: 'Made with a newer app version',
   cantOpenOld: 'Older app version',
-  cantOpenTap: "This draft can't be opened. Delete it to free space.",
   agoNow: 'Just now',
   agoMin: (n: number) => `${n} min ago`,
   agoHour: (n: number) => `${n} h ago`,
@@ -222,7 +221,6 @@ const en = {
   rowDraftsSub: (n: number, size: string) => (n === 0 ? 'No drafts yet' : `${n} ${n === 1 ? 'draft' : 'drafts'} · ${size}`),
   rowLang: 'Language',
   rowAbout: 'About and privacy',
-  rowAboutSub: 'Nothing is uploaded',
   privApp: 'Drafts stay on this phone. Nothing is uploaded.',
   privAppSub: 'Photos you add are copied here so a draft still opens later.',
   privWeb: 'Drafts stay in this browser. The browser may clear them.',
@@ -261,8 +259,6 @@ const en = {
   freeBanner: 'Your phone is full. The biggest drafts come first.',
   aboutBody: 'Postique has no account and no server for your posts. Photos, drafts and reminders never leave this phone.',
   aboutBodyWeb: 'Everything runs in this browser. Nothing is uploaded.',
-  sizeMB: (mb: string) => `${mb} MB`,
-  selected: (n: number) => `${n} selected`,
   rowMenu: (name: string) => `${name}: options`,
 };
 
@@ -465,7 +461,6 @@ const hi: Dict = {
   cantOpen: 'यह ड्राफ़्ट नहीं खुल सकता',
   cantOpenNewer: 'नए ऐप वर्शन में बना था',
   cantOpenOld: 'पुराना ऐप वर्शन',
-  cantOpenTap: 'यह ड्राफ़्ट नहीं खुल सकता। जगह खाली करने के लिए इसे हटाएँ।',
   agoNow: 'अभी',
   agoMin: (n: number) => `${n} मिनट पहले`,
   agoHour: (n: number) => (n === 1 ? 'एक घंटा पहले' : `${n} घंटे पहले`),
@@ -487,7 +482,6 @@ const hi: Dict = {
   rowDraftsSub: (n: number, size: string) => (n === 0 ? 'अभी कोई ड्राफ़्ट नहीं' : `${n} ड्राफ़्ट · ${size}`),
   rowLang: 'भाषा',
   rowAbout: 'ऐप और प्राइवेसी',
-  rowAboutSub: 'कुछ भी अपलोड नहीं होता',
   privApp: 'ड्राफ़्ट इसी फ़ोन में रहते हैं। कुछ भी अपलोड नहीं होता।',
   privAppSub: 'जो फ़ोटो आप जोड़ते हैं उनकी कॉपी यहीं रहती है, ताकि ड्राफ़्ट बाद में भी खुले।',
   privWeb: 'ड्राफ़्ट इसी ब्राउज़र में रहते हैं। ब्राउज़र इन्हें हटा सकता है।',
@@ -526,8 +520,6 @@ const hi: Dict = {
   freeBanner: 'फ़ोन भरा हुआ है। सबसे बड़े ड्राफ़्ट सबसे ऊपर हैं।',
   aboutBody: 'Postique में कोई अकाउंट नहीं है और आपकी पोस्ट के लिए कोई सर्वर नहीं। फ़ोटो, ड्राफ़्ट और रिमाइंडर इस फ़ोन से बाहर नहीं जाते।',
   aboutBodyWeb: 'सब कुछ इसी ब्राउज़र में चलता है। कुछ भी अपलोड नहीं होता।',
-  sizeMB: (mb: string) => `${mb} MB`,
-  selected: (n: number) => `${n} चुने`,
   rowMenu: (name: string) => `${name}: विकल्प`,
 };
 

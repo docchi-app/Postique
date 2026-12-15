@@ -745,9 +745,6 @@ button.setrow:active {
   text-align: center;
   font-size: 12px !important;
 }
-.note .danger.primary {
-  margin-top: 0;
-}
 
 /* "Not saved as a draft" chip (the person chose not to delete a draft to make room) */
 .ns-chip {

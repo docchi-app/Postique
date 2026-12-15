@@ -83,8 +83,8 @@ export function App() {
   // The person said "Don't save this one" at the full-storage prompt: this post is not kept as a draft.
   const [noSaveShown, setNoSaveState] = useState(false);
   const noSave = useRef(false);
-  const creating = useRef(false);
-  const creatingP = useRef<Promise<void>>(Promise.resolve());
+  // Set while the first edit of a post is becoming a draft (the full-storage check can take a moment).
+  const creating = useRef<Promise<void> | null>(null);
   const [saveState, setSaveState] = useState<SaveState>(saver.state);
   const [cap, setCap] = useState<null | { kind: 'count' | 'size'; resolve: (r: 'ok' | 'skip') => void }>(null);
   const [restoring, setRestoring] = useState<null | { tplId: string; done: number; total: number; slow: boolean }>(null);
@@ -142,14 +142,14 @@ export function App() {
       const recs = await db.listDrafts();
       let left = recs;
       const old = recs.filter((r) => r.status === 'saved').sort((a, b) => a.updated - b.updated);
-      let evicted = false;
+      const gone: string[] = [];
       while (db.isFull(db.usageOf(left)) && old.length) {
         const v = old.shift()!;
-        await db.deleteDrafts([v.id]);
+        gone.push(v.id);
         left = left.filter((r) => r.id !== v.id);
-        evicted = true;
       }
-      if (evicted) {
+      if (gone.length) {
+        await db.deleteDrafts(gone);
         draftsChanged();
         toast(sRef.current.toastEvict);
       }
@@ -178,8 +178,7 @@ export function App() {
     if (draft === savedDraft.current) return;
     if (idRef.current) return schedule(draft);
     if (creating.current || !savedDraft.current || sameEdits(draft, savedDraft.current)) return;
-    creating.current = true;
-    creatingP.current = beginDraft().finally(() => (creating.current = false));
+    creating.current = beginDraft().finally(() => (creating.current = null));
   }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ------------------------------------------------------------------ back */
@@ -217,7 +216,7 @@ export function App() {
     if (leaving.current) return;
     leaving.current = true;
     try {
-      await creatingP.current;
+      await creating.current;
       const id = idRef.current;
       if (!id) {
         // Nothing is kept: a post the person chose not to save asks before it goes; one with no edits just goes.
@@ -229,11 +228,16 @@ export function App() {
         const ex = exported.current;
         if (!(ex && draftRef.current && sameEdits(draftRef.current, ex))) toast(sRef.current.toastSavedDraft);
         leave();
+      } else if (!edited()) {
+        // Back to how it was when opened, restored or last exported: nothing is lost by leaving.
+        leave();
       } else setConfirm('fail');
     } finally {
       leaving.current = false;
     }
   };
+  // Nothing was kept and nothing needs asking: leaving is just leaving.
+  const nothingToKeep = () => !idRef.current && !creating.current && !(noSave.current && edited());
   // The editor's own back arrow and the phone's back button, once nothing else is open on top.
   const requestLeave = () => {
     if (opening.current) {
@@ -246,7 +250,7 @@ export function App() {
       return true;
     }
     if (!draftRef.current) return false;
-    if (!idRef.current && !creating.current && !(noSave.current && edited())) leave();
+    if (nothingToKeep()) leave();
     else void leaveFlow();
     return true;
   };
@@ -270,7 +274,7 @@ export function App() {
       }
       // The browser already stepped back off the editor's entry: put it back, so the editor is still one back away.
       if (closeTopOverlay()) return void history.pushState({ editor: d.tpl.id }, '');
-      if (!idRef.current && !creating.current && !(noSave.current && edited())) return showHome();
+      if (nothingToKeep()) return showHome();
       history.pushState({ editor: d.tpl.id }, '');
       void leaveFlow();
     };
@@ -369,7 +373,8 @@ export function App() {
       const photos = new Map(recs.flatMap((r) => (r ? [[r.id, r] as const] : [])));
       const d = await decode(rec.json, rec.v, photos, (done, total) => opening.current === token && setRestoring((r) => r && { ...r, done, total }));
       if (opening.current !== token) return;
-      await preload(d);
+      // Sample pictures only show while the post has none of the person's own.
+      if (!d.raw.some(Boolean)) await preload(d);
       if (opening.current !== token) return;
       savedDraft.current = d;
       const status = rec.status;

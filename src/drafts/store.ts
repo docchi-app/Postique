@@ -4,6 +4,7 @@ import { SPLIT } from '../ui/homeSplit';
 import * as db from './db';
 import { bus, draftsChanged } from './bus';
 import { saver } from './queue';
+import { undoToast } from '../ui/undoToast';
 import { templateOf, VERSION } from './codec';
 
 /** One draft as the lists show it. `bytes` is its size on the device. */
@@ -83,10 +84,9 @@ const toItem = (r: db.DraftRecord): DraftItem => {
 /**
  * The stored drafts, newest first, kept up to date. One shared list for every screen that shows it, loaded once per change: Home
  * comes back from the editor with the row already there (no jump of the cards below it), and the snapshot URLs are shared too.
- * `ok` is false when this browser window cannot keep drafts at all.
  */
-type Listing = { items: DraftItem[]; ready: boolean; ok: boolean };
-let listing: Listing = { items: [], ready: false, ok: true };
+type Listing = { items: DraftItem[] };
+let listing: Listing = { items: [] };
 let urls: string[] = [];
 const subs = new Set<() => void>();
 let loading: Promise<void> | null = null;
@@ -102,9 +102,9 @@ async function load(): Promise<void> {
       let next: Listing;
       try {
         const recs = (await db.listDrafts()).filter((r) => !hidden.has(r.id));
-        next = { items: recs.sort((a, b) => b.updated - a.updated).map(toItem), ready: true, ok: true };
+        next = { items: recs.sort((a, b) => b.updated - a.updated).map(toItem) };
       } catch {
-        next = { items: [], ready: true, ok: false };
+        next = { items: [] };
       }
       const old = urls;
       urls = next.items.flatMap((i) => (i.snap ? [i.snap] : []));
@@ -124,7 +124,13 @@ export function useDrafts() {
   const l = useSyncExternalStore(subscribe, snapshot);
   useEffect(() => void load(), []);
   const usage = useMemo(() => ({ count: l.items.length, bytes: l.items.reduce((n, i) => n + i.bytes, 0) }), [l.items]);
-  return { items: l.items, ready: l.ready, ok: l.ok, usage, reload: load };
+  return { items: l.items, usage };
+}
+
+/** Deletes drafts with an Undo toast (`message` overrides the default "Draft deleted" / "N drafts deleted"). */
+export function deleteWithUndo(ids: string[], s: Strings, message?: string) {
+  const undo = softDelete(ids);
+  undoToast(message ?? (ids.length === 1 ? s.toastDeleted : s.toastDeletedN(ids.length)), s.undo, undo);
 }
 
 /** Name of a template the way Home's cards say it. */

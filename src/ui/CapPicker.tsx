@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { Lang, Strings } from '../i18n';
 import { ago, sizeText, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import { useBack } from '../platform/back';
@@ -11,7 +11,6 @@ export function CapPicker({ s, lang, kind, items, onDelete, onSkip }: { s: Strin
   useBack(true, onSkip);
   const id = useId();
   const [pick, setPick] = useState<string | null>(null);
-  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -25,7 +24,7 @@ export function CapPicker({ s, lang, kind, items, onDelete, onSkip }: { s: Strin
   const oldest = [...items].sort((a, b) => a.updated - b.updated);
   return (
     <div className="note-wrap capw">
-      <div ref={box} className="note cap" role="dialog" aria-modal="true" aria-labelledby={id + 't'} aria-describedby={id + 'b'}>
+      <div className="note cap" role="dialog" aria-modal="true" aria-labelledby={id + 't'} aria-describedby={id + 'b'}>
         <h3 id={id + 't'}>{s.capTitle}</h3>
         <p id={id + 'b'}>{kind === 'count' ? s.capCount : s.capSize}</p>
         <ul className="cap-list" role="radiogroup" aria-label={s.capTitle}>
@@ -44,7 +43,7 @@ export function CapPicker({ s, lang, kind, items, onDelete, onSkip }: { s: Strin
             </li>
           ))}
         </ul>
-        <button className="primary wide" disabled={!pick} onClick={() => pick && onDelete(pick)}>
+        <button className="primary wide" disabled={!pick} onClick={() => onDelete(pick!)}>
           {s.capGo}
         </button>
         <button className="secondary wide" onClick={onSkip}>

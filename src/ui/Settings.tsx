@@ -1,12 +1,13 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Lang, Strings } from '../i18n';
-import { ago, sizeText, softDelete, templateName, useDrafts, type DraftItem } from '../drafts/store';
+import { ago, deleteWithUndo, sizeText, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import * as db from '../drafts/db';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
-import { deleteWithUndo } from './DraftRow';
+import { Dots } from './DraftRow';
+import { Confirm } from './Confirm';
+import { useDismiss } from './useDismiss';
 import { LangSwitch } from './Home';
-import { undoToast } from './undoToast';
 import { haptic } from './motion';
 
 export type SettingsView = 'main' | 'drafts';
@@ -145,7 +146,7 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
       <div className="stt">
         <div className="st-l">
           {s.storageUsed}
-          <span>{sizeText(usage.bytes)}{isNative && ` / 400 MB`}</span>
+          <span>{sizeText(usage.bytes)}{isNative && ` / ${sizeText(db.MAX_BYTES)}`}</span>
         </div>
         <div className="st-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={s.storageUsed}>
           <i className={pct >= 90 ? 'hot' : ''} style={{ width: pct + '%' }} />
@@ -221,11 +222,7 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
                     </button>
                     {!mine && (
                       <button className="dm-more" aria-label={s.rowMenu(name)} aria-haspopup="menu" aria-expanded={menu === it.id} onClick={() => setMenu(menu === it.id ? null : it.id)}>
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden>
-                          <circle cx="12" cy="5.5" r="1.7" />
-                          <circle cx="12" cy="12" r="1.7" />
-                          <circle cx="12" cy="18.5" r="1.7" />
-                        </svg>
+                        <Dots />
                       </button>
                     )}
                     {menu === it.id && (
@@ -270,8 +267,7 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
           onYes={() => {
             setConfirmAll(false);
             const ids = deletable.map((i) => i.id);
-            const undo = softDelete(ids);
-            undoToast(s.toastAllDeleted, s.undo, undo);
+            deleteWithUndo(ids, s, s.toastAllDeleted);
           }}
         />
       )}
@@ -281,56 +277,10 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
 
 function Menu({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const close = (e: Event) => !ref.current?.contains(e.target as Node) && onClose();
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('pointerdown', close, true);
-    document.addEventListener('keydown', esc);
-    return () => {
-      document.removeEventListener('pointerdown', close, true);
-      document.removeEventListener('keydown', esc);
-    };
-  }, [onClose]);
+  useDismiss(ref, true, onClose);
   return (
     <div className="dc-menu dm-menu" role="menu" ref={ref}>
       {children}
-    </div>
-  );
-}
-
-/** A small yes/no dialog in the app's own style: Esc and back mean "no", focus stays inside. */
-export function Confirm({ title, body, yes, no, onYes, onNo, danger = true }: { title: string; body: string; yes: string; no: string; onYes: () => void; onNo: () => void; danger?: boolean }) {
-  useBack(true, onNo);
-  const id = useId();
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onNo();
-      } else if (e.key === 'Tab') {
-        const items = Array.from(box.current?.querySelectorAll('button') ?? []);
-        const at = items.indexOf(document.activeElement as HTMLButtonElement);
-        const next = e.shiftKey ? (at <= 0 ? items.length - 1 : at - 1) : at < 0 || at === items.length - 1 ? 0 : at + 1;
-        e.preventDefault();
-        items[next]?.focus();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div className="note-wrap" onClick={(e) => e.target === e.currentTarget && onNo()}>
-      <div ref={box} className="note" role="dialog" aria-modal="true" aria-labelledby={id + 't'} aria-describedby={id + 'b'}>
-        <h3 id={id + 't'}>{title}</h3>
-        <p id={id + 'b'}>{body}</p>
-        <button className="primary wide" onClick={onNo} autoFocus>
-          {no}
-        </button>
-        <button className={'secondary wide' + (danger ? ' danger' : '')} onClick={onYes}>
-          {yes}
-        </button>
-      </div>
     </div>
   );
 }

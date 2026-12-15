@@ -24,6 +24,15 @@ const url = process.env.URL || 'http://localhost:5173';
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
 const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 800 }, serviceWorkers: 'block' });
+// Drafts save every edit and leave without asking. These checks are about the leave prompt itself, which now only appears when the
+// draft cannot be kept, so this run makes storage unavailable (as in a private window). The drafts flow is covered by qa/drafts.mjs.
+await ctx.addInitScript(() => {
+  indexedDB.open = () => {
+    const r = { error: new DOMException('not allowed in this window', 'SecurityError') };
+    setTimeout(() => r.onerror?.(), 0);
+    return r;
+  };
+});
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -41,7 +50,7 @@ const previewUp = () => has(page.locator('.pv'));
 const toolsUp = () => has(page.locator('.editor.v2 .a-sheet'));
 const detent = () => page.evaluate(() => (document.querySelector('.a-sheet')?.className.match(/\b(half|full)\b/) ?? [])[1] ?? 'closed');
 const sheetUp = () => has(page.getByRole('dialog', { name: 'Save and share' }));
-const discardUp = () => has(page.getByRole('dialog', { name: 'Discard your changes?' }));
+const discardUp = () => has(page.getByRole('dialog', { name: /Discard your changes\?|Couldn't save your draft/ }));
 const homeUp = () => has(page.locator('.grid .card'));
 const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
 const webBack = async () => (await page.goBack(), await pause(600));
@@ -288,7 +297,7 @@ await openCard(0);
 await pickFilter();
 await closeTools(); // the tool button now holds the focus
 await webBack();
-const dlg = page.getByRole('dialog', { name: 'Discard your changes?' });
+const dlg = page.getByRole('dialog', { name: /Discard your changes\?|Couldn't save your draft/ });
 check('dialog is aria-modal', (await dlg.getAttribute('aria-modal')) === 'true');
 check('dialog has a description', ((await dlg.evaluate((el) => document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent)) ?? '').length > 10);
 const focusAt = await page.evaluate(() => (document.activeElement?.tagName ?? '') + ' ' + (document.activeElement?.className ?? '') + ' ' + (document.activeElement?.textContent ?? '').slice(0, 30));

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 
 export const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-type VTDocument = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown> } };
+type VTDocument = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown>; ready: Promise<unknown>; updateCallbackDone: Promise<unknown> } };
 
 let running: Promise<unknown> | null = null;
 
@@ -18,6 +18,9 @@ export function transition(change: () => void) {
     return;
   }
   const vt = d.startViewTransition(() => flushSync(change));
+  // A newer transition skips the running one: its promises reject with AbortError, which is fine (the change itself still ran).
+  vt.ready.catch(() => undefined);
+  vt.updateCallbackDone.catch(() => undefined);
   const done = vt.finished.catch(() => undefined);
   running = done;
   void done.then(() => {

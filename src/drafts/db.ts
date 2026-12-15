@@ -7,7 +7,7 @@
  * Nothing here ever touches the network.
  */
 
-export const DB_NAME = 'postique-drafts';
+const DB_NAME = 'postique-drafts';
 const DB_VERSION = 1;
 
 export type DraftStatus = 'draft' | 'saved';
@@ -37,7 +37,7 @@ export type DraftRecord = {
 export type PhotoRecord = { id: string; draftId: string; blob: Blob; name: string; type: string; modified: number };
 
 /** Why a write did not happen: the phone is out of room, or the browser does not allow it (private window, blocked, broken). */
-export type DbFail = 'quota' | 'unavailable';
+type DbFail = 'quota' | 'unavailable';
 
 export class DbError extends Error {
   constructor(
@@ -134,16 +134,6 @@ const wrap = <T>(r: IDBRequest<T>) =>
     r.onerror = () => reject(r.error);
   });
 
-/** True when drafts can be kept at all in this browser window. */
-export async function available(): Promise<boolean> {
-  try {
-    await open();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export const putPhoto = (p: PhotoRecord) => tx(['photos'], 'readwrite', (t) => void t.objectStore('photos').put(p));
 
 /**
@@ -167,9 +157,6 @@ export const listDrafts = () => tx(['drafts'], 'readonly', (t) => wrap(t.objectS
 export const getPhotos = (ids: string[]) =>
   tx(['photos'], 'readonly', (t) => Promise.all(ids.map((id) => wrap(t.objectStore('photos').get(id)) as Promise<PhotoRecord | undefined>)));
 
-/** Photos of this draft already on the device (id → size), so a restored draft does not copy them again. */
-export const photoIdsOf = (draftId: string) => tx(['photos'], 'readonly', async (t) => (await wrap(t.objectStore('photos').index('draft').getAllKeys(draftId))).map(String));
-
 export const deleteDrafts = (ids: string[]) =>
   tx(['drafts', 'photos'], 'readwrite', async (t) => {
     for (const id of ids) {
@@ -177,19 +164,6 @@ export const deleteDrafts = (ids: string[]) =>
       const keys = await wrap(t.objectStore('photos').index('draft').getAllKeys(id));
       for (const k of keys) t.objectStore('photos').delete(k);
     }
-  });
-
-export const clearAll = () =>
-  tx(['drafts', 'photos'], 'readwrite', (t) => {
-    t.objectStore('drafts').clear();
-    t.objectStore('photos').clear();
-  });
-
-/** Moves only the status of a record (Saved ✓ after an export), without rewriting the draft. */
-export const setStatus = (id: string, status: DraftStatus) =>
-  tx(['drafts'], 'readwrite', async (t) => {
-    const r = (await wrap(t.objectStore('drafts').get(id))) as DraftRecord | undefined;
-    if (r && r.status !== status) t.objectStore('drafts').put({ ...r, status });
   });
 
 /** Stores a fresh snapshot on a record without rewriting the draft (and keeps `bytes` right). */
@@ -212,16 +186,6 @@ export async function sweep(): Promise<void> {
   });
 }
 
-/** Storage the browser reports for this site: what is used and the room it says is left. Missing in some browsers. */
-export async function estimate(): Promise<{ usage: number; quota: number } | null> {
-  try {
-    const e = await navigator.storage?.estimate?.();
-    return e && typeof e.quota === 'number' ? { usage: e.usage ?? 0, quota: e.quota } : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Asks the browser not to clear the drafts under storage pressure. Best effort; the answer is not needed. */
 export function persist() {
   try {
@@ -235,6 +199,6 @@ export function persist() {
 export const MAX_DRAFTS = 10;
 export const MAX_BYTES = 400 * 1024 * 1024;
 
-export type Usage = { count: number; bytes: number };
-export const usageOf = (recs: DraftRecord[]): Usage => ({ count: recs.length, bytes: recs.reduce((n, r) => n + r.bytes, 0) });
+type Usage = { count: number; bytes: number };
+export const usageOf = (recs: { bytes: number }[]): Usage => ({ count: recs.length, bytes: recs.reduce((n, r) => n + r.bytes, 0) });
 export const isFull = (u: Usage, extra = 0) => u.count >= MAX_DRAFTS || u.bytes + extra > MAX_BYTES;

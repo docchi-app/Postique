@@ -1,7 +1,7 @@
 import type { Draft } from '../ui/Editor';
 import { visibleSlots } from '../ui/Editor';
 import * as db from './db';
-import { encode, filesOf, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
+import { VERSION, encode, filesOf, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
 import { snapshot } from './snap';
 import { draftsChanged } from './bus';
 
@@ -18,10 +18,11 @@ import { draftsChanged } from './bus';
 
 export type SaveState = { status: 'idle' | 'saving' | 'saved' | 'error'; error?: 'quota' | 'unavailable' };
 
-type Job = { id: string; draft: Draft; ui?: unknown; status: db.DraftStatus; dirty: boolean; snapDue: boolean; files?: File[] };
+type Job = { id: string; draft: Draft; ui?: unknown; status: db.DraftStatus; dirty: boolean; snapDue: boolean; files?: File[]; scanned?: File[]; since: number };
 
 const DEBOUNCE = 800;
 const SNAP_AFTER = 3000;
+const MAX_WAIT = 5000;
 
 /** Waits for an idle moment (a frame or two on a busy page), at most `ms`. Safari has no requestIdleCallback: a short timeout stands in. */
 const idle = (ms = 120) =>
@@ -31,9 +32,6 @@ const idle = (ms = 120) =>
   });
 
 const rand = () => Math.random().toString(36).slice(2, 8);
-
-/** Counters for the QA scripts (writes, the most writes ever in flight). No content. */
-export const stats = { writes: 0, inflight: 0, maxInflight: 0, lastMs: 0 };
 
 class Saver {
   private jobs = new Map<string, Job>();
@@ -59,21 +57,29 @@ class Saver {
 
   /** The newest state of a draft to keep. Cheap: nothing is written here. */
   save(id: string, draft: Draft, ui: unknown, status: db.DraftStatus) {
-    const j = this.jobs.get(id);
-    if (j) Object.assign(j, { draft, ui, status, dirty: true, snapDue: false });
+    const files = filesOf(draft);
+    let j = this.jobs.get(id);
     // `files` starts as the photos the draft has now: a restored draft's photos are already on the device, so one removed later is noticed.
-    else this.jobs.set(id, { id, draft, ui, status, dirty: true, snapDue: false, files: filesOf(draft) });
-    // Photos are copied now, not at the debounce, so a draft whose photos are on the device is never far behind.
-    for (const f of filesOf(draft)) {
-      if (!photoIdOf(f)) rememberPhoto(f, id + '.' + rand());
-      if (isStored(f) || this.copies.has(f) || this.queued.has(f)) continue;
-      this.queued.add(f);
-      void this.run(() => this.copy(f, id))
-        .catch(() => undefined)
-        .finally(() => this.queued.delete(f));
+    if (!j) this.jobs.set(id, (j = { id, draft, ui, status, dirty: true, snapDue: false, files, since: Date.now() }));
+    else {
+      Object.assign(j, { draft, ui, status, snapDue: false });
+      if (!j.dirty) [j.dirty, j.since] = [true, Date.now()];
     }
+    // Photos are copied now, not at the debounce, so a draft whose photos are on the device is never far behind. Typing changes no photo: skip the scan.
+    if (j.scanned !== files) {
+      j.scanned = files;
+      for (const f of files) {
+        if (!photoIdOf(f)) rememberPhoto(f, id + '.' + rand());
+        if (isStored(f) || this.copies.has(f) || this.queued.has(f)) continue;
+        this.queued.add(f);
+        void this.run(() => this.copy(f, id))
+          .catch(() => undefined)
+          .finally(() => this.queued.delete(f));
+      }
+    }
+    // 800 ms after the last change, but never later than 5 s after the first unsaved one: a long burst of typing still saves on the way.
     clearTimeout(this.timer);
-    this.timer = window.setTimeout(() => void this.drain(), DEBOUNCE);
+    this.timer = window.setTimeout(() => void this.drain(), Math.max(0, Math.min(DEBOUNCE, MAX_WAIT - (Date.now() - j.since))));
   }
 
   /** A new post opens: whatever the last one reported is not about this one. */
@@ -84,9 +90,6 @@ class Saver {
   /** Stops saving a draft (it was deleted). */
   forget(id: string) {
     this.jobs.delete(id);
-  }
-  has(id: string) {
-    return this.jobs.has(id);
   }
   /** Is anything waiting to be written? */
   get pending() {
@@ -139,7 +142,7 @@ class Saver {
       const p = this.run(async () => {
         for (let j = this.next(); j; j = this.next()) {
           if (!(await this.write(j))) break;
-          await idle();
+          if (this.next()) await idle();
         }
       }).finally(() => {
         if (this.drainP === p) this.drainP = null;
@@ -156,16 +159,14 @@ class Saver {
   private async write(j: Job): Promise<boolean> {
     const { draft, ui, status } = j;
     j.dirty = false;
-    const t0 = performance.now();
-    stats.inflight++;
-    stats.maxInflight = Math.max(stats.maxInflight, stats.inflight);
     this.emit({ status: 'saving' });
     try {
       const files = filesOf(draft);
       for (const f of files) {
         if (!photoIdOf(f)) rememberPhoto(f, j.id + '.' + rand());
+        const real = !isStored(f);
         await this.copy(f, j.id);
-        await idle();
+        if (real) await idle();
       }
       const json = encode(draft, (f) => photoIdOf(f)!);
       const bytes = files.reduce((n, f) => n + f.size, 0) + json.length * 2;
@@ -173,7 +174,7 @@ class Saver {
       if (!this.jobs.has(j.id)) return true; // deleted while it waited
       await db.putDraft({
         id: j.id,
-        v: 1,
+        v: VERSION,
         tplId: draft.tpl.id,
         json,
         ui,
@@ -185,11 +186,10 @@ class Saver {
         total: visibleSlots(draft),
       });
       // The write dropped the copies of photos this draft no longer shows; if one comes back (Undo), it is copied again.
-      j.files?.filter((f) => !files.includes(f)).forEach((f) => markStored(f, false));
+      // Photos the write dropped from the database are no longer "stored": if one comes back (Undo), it is copied again.
+      new Set([...(j.files ?? []), ...(j.scanned ?? [])]).forEach((f) => files.includes(f) || markStored(f, false));
       j.files = files;
       j.snapDue = !j.dirty;
-      stats.writes++;
-      stats.lastMs = performance.now() - t0;
       draftsChanged();
       if (!this.pending) {
         this.emit({ status: 'saved' });
@@ -201,8 +201,6 @@ class Saver {
       j.dirty = true;
       this.emit({ status: 'error', error: (e as db.DbError).reason ?? 'unavailable' });
       return false;
-    } finally {
-      stats.inflight--;
     }
   }
 
@@ -243,17 +241,6 @@ class Saver {
     } catch {
       // The card just has no picture.
     }
-  }
-
-  /** Moves a draft's status only ("Saved ✓" after an export). Rides the next write if one is waiting. */
-  async mark(id: string, status: db.DraftStatus) {
-    const j = this.jobs.get(id);
-    if (j) {
-      j.status = status;
-      j.dirty = true;
-      clearTimeout(this.timer);
-      this.timer = window.setTimeout(() => void this.drain(), 0);
-    } else await this.run(() => db.setStatus(id, status)).catch(() => undefined);
   }
 }
 
