@@ -2,12 +2,12 @@
 Lead: session_01DKV8rfyozw15ghc9a3tFzj (lead #4, since 2026-12-15 07:08Z). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
 App main: aa7e191+ (wave 0 merged; OTA live 8aa6cc5; first OTA bundle published a496ada)
 
-## First steps for lead #4
-1. Tell the owner you're up (one line). No live children: lead #3 archived everyone.
-2. Spawn the two builders below IN PARALLEL (D-030 split ownership), each with "Report to: <your id>", then a 15-min send_later check-in chain.
-3. Owner asked for high-fidelity, phone-real mockups ("proper mockup"): real app screens behind a flag, phone frame, video, in-context post previews. Do that for every owner review.
+## Live children (spawned 07:08Z by lead #4, Sonnet high, report to lead #4)
+- Wave 1 builder: session_01DKV8rjmQzeiM2Gsd6apc2E (feat/wave1)
+- Variable slides builder: session_01DKV8rjhZoyyjVcvqdMa7nt (feat/variable-slides)
+- Check-ins: 15-min send_later chain. Owner reviews need phone-real mockups (real app screens, phone frame, video, in-context previews).
 
-## Next builds (both start now; specs are written)
+## Building now (specs written)
 - **Wave 1** (T2, owner APPROVED D-030): features/wave1.md, branch feat/wave1 from main, port from design/wave1 (templates in src/templates/wave1/, Home split in src/ui/homeSplit.ts + Home.tsx behind ?mock=home-split, qa/wave1*.mjs). Owns templates/wave1, Home.tsx, homeSplit.ts. Festive must be live well before Lohri (13 Jan). Owner answers: real counts on cards; Festive occasion defaults by date, changeable separately from colour; 1/3-slide versions = one card with a look chip (owner didn't understand the question; lead explained, default one card; confirm with the screenshots); Republic Day no flag/emblem. Discard design/wave1's copies of wave0 files (main wins); merge the two kit.ts.
 - **Variable slide count** (T2): features/variable-slides.md (Plan DA done). Owns src/engine/*, Editor.tsx, LiveCanvas.tsx, wave0 tips/dump. Must NOT edit Home.tsx (badge text via template data). Recap = 2 months/slide, cap 10 (D-029).
 - After either merges: Review DA each (Opus medium), max 2 fix rounds; T2 → owner OK on screenshots before merge (wave 1 already approved on renders; still show the built result).

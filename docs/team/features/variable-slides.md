@@ -1,6 +1,6 @@
 # Variable slide count (templates-v2 step 2)
-Status: planned (builder starts after feat/wave0 merges, in parallel with feat/wave1 under D-014 split files) · Tier: T2 · Branch: feat/variable-slides
-Report to: session_01DKV8rj6ia5C3DnqwkSg4Yj   (use this id with send_message, not "@parent")
+Status: building (wave0 merged aa7e191; in parallel with feat/wave1 under D-014 split files) · Tier: T2 · Branch: feat/variable-slides
+Report to: session_01DKV8rfyozw15ghc9a3tFzj   (use this id with send_message, not "@parent")
 
 ## Goal
 Carousels whose concept is a sequence (tips, photo dump; later product, recap, BTS, wrapped bodies) get "add / remove slide" in the editor, 1 cover + N body + end, without ever losing a user's photo or text.
