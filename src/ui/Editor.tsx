@@ -114,6 +114,20 @@ function copySetOf(tpl: Template, text: Record<string, string>, look?: Layout): 
   return same(copyText(tpl, 'en', look)) ? 'en' : same(copyText(tpl, 'hinglish', look)) ? 'hinglish' : 'custom';
 }
 
+/**
+ * Moves the words from one look's defaults to another's, field by field: a field still holding the old look's default (in the
+ * English or the Hinglish set, whichever the text mostly is) takes the new look's; any other field is the person's and stays.
+ */
+function swapLookText(tpl: Template, text: Record<string, string>, from: Layout | undefined, to: Layout): Record<string, string> {
+  const en = copyText(tpl, 'en', from);
+  const hi = copyText(tpl, 'hinglish', from);
+  const differ = tpl.fields.map((f) => f.key).filter((k) => en[k] !== hi[k]);
+  const hinglish = differ.filter((k) => text[k] === hi[k]).length > differ.filter((k) => text[k] === en[k]).length;
+  const old = hinglish ? hi : en;
+  const next = copyText(tpl, hinglish ? 'hinglish' : 'en', to);
+  return Object.fromEntries(tpl.fields.map((f) => [f.key, (text[f.key] ?? '') === (old[f.key] ?? '') ? next[f.key] : (text[f.key] ?? '')]));
+}
+
 type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
 
 type Props = {
@@ -412,10 +426,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
       if (!x.grid) return x;
       const was = layoutOf(x.tpl, x.grid.layout);
       let next: Draft = { ...x, grid: { ...x.grid, layout: l.id, auto: false } };
-      if (l.text || l.hinglish) {
-        const sets = copySetOf(x.tpl, x.text, was);
-        if (sets !== 'custom') next = { ...next, text: copyText(x.tpl, sets, l) };
-      }
+      if (l.text || l.hinglish) next = { ...next, text: swapLookText(x.tpl, x.text, was, l) };
       if (l.accent && x.accent === (was?.accent ?? x.tpl.accents[0])) next = { ...next, accent: l.accent };
       return next;
     });

@@ -182,6 +182,20 @@ for (const [time, want] of [
   await tab(page, /^text$/i);
   v = await values(page);
   check('Festive: the words followed to Republic Day', v[0] === 'happy republic day' && v[2] === '26 January', v.join(' | '));
+  // Type a handle first (an optional field), then change the occasion: the words still follow.
+  await tab(page, /^text$/i);
+  await page.locator('.fields .field input').nth(3).fill('myhandle');
+  await tab(page, /layout/i);
+  await page.locator('.layouts .layout', { hasText: 'Sankranti · 1 slide' }).click();
+  await page.waitForTimeout(500);
+  await tab(page, /^text$/i);
+  v = await values(page);
+  check('Festive: typing a handle does not stop the words following the occasion', v[3] === 'myhandle' && v[0] === 'happy sankranti' && v[2] === '14 January', v.join(' | '));
+  await tab(page, /layout/i);
+  await page.locator('.layouts .layout', { hasText: 'Republic Day · 1 slide' }).click();
+  await page.waitForTimeout(500);
+  await tab(page, /^text$/i);
+  await page.locator('.fields .field input').nth(3).fill('');
   // Type a word, change the occasion: typed words stay (every field).
   await page.locator('.fields .field input').nth(0).fill('my own greeting');
   await tab(page, /layout/i);
@@ -189,7 +203,7 @@ for (const [time, want] of [
   await page.waitForTimeout(500);
   await tab(page, /^text$/i);
   v = await values(page);
-  check('Festive: typed words stay when the occasion changes', v[0] === 'my own greeting' && v[2] === '26 January', v.join(' | '));
+  check('Festive: a typed word stays when the occasion changes, the untouched fields still follow', v[0] === 'my own greeting' && v[2] === '22 March' && v[1] === 'colour first, questions later', v.join(' | '));
   const seg = page.locator('.copyset .seg');
   check('Festive: the Example words switch shows My words on', (await seg.locator('button.on').innerText()) === 'My words', (await seg.locator('button').allInnerTexts()).join('|'));
   // Reset text: back to the current occasion's English.

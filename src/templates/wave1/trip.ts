@@ -225,7 +225,7 @@ export const tripTpl: Template = {
     { key: 'd1', label: 'Day 1 caption', labelHi: 'दिन 1 का कैप्शन', value: 'went out for chai, ended up in the hills' },
     { key: 'd2', label: 'Day 2 caption', labelHi: 'दिन 2 का कैप्शन', value: 'no plan, so it was perfect' },
     { key: 'd3', label: 'Day 3 caption', labelHi: 'दिन 3 का कैप्शन', value: 'zero network, full peace' },
-    { key: 'stops', label: 'Stops (with ·)', labelHi: 'रुकने की जगहें (· से)', value: 'Delhi · Mandi · Kasol · Manali' },
+    { key: 'stops', label: 'Stops (with ·, up to 6)', labelHi: 'रुकने की जगहें (· से, 6 तक)', value: 'Delhi · Mandi · Kasol · Manali' },
     { key: 'ask', label: 'Last slide', labelHi: 'आख़िरी स्लाइड', value: 'where should we go next?' },
     { key: 'askSub', label: 'Last slide, small', labelHi: 'आख़िरी स्लाइड, छोटा', value: 'drop a place in the comments' },
   ],
@@ -256,7 +256,7 @@ export const tripTpl: Template = {
       header(ctx, x5, '', 5, N, 'rgba(251,247,238,0.7)', label);
       caps(ctx, 'the route', x5 + M, 40, 11, 'rgba(251,247,238,0.7)');
       const stops = (text.stops || '')
-        .split(/\s*[·•,|>→-]\s*/)
+        .split(/\s*[·•,|>→]|\s+-\s+\s*/)
         .map((s) => s.trim())
         .filter(Boolean)
         .slice(0, 6);

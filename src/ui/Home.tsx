@@ -52,10 +52,10 @@ export function Home({ s, lang, setLang, onPick }: Props) {
         </div>
         <LangSwitch lang={lang} setLang={setLang} />
       </header>
-      <div className={'split ' + side} role="tablist" aria-label={s.splitLabel}>
+      <div className={'split ' + side} role="group" aria-label={s.splitLabel}>
         <span className="split-pill" />
         {SIDES.map((v) => (
-          <button key={v} role="tab" aria-selected={v === side} className={v === side ? 'on' : ''} onClick={() => set(v)}>
+          <button key={v} aria-pressed={v === side} className={v === side ? 'on' : ''} onClick={() => set(v)}>
             {s[v]}
             <small>{SPLIT[v].length}</small>
           </button>
