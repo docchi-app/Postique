@@ -61,6 +61,10 @@ type Props = {
   onMark?: (slot: number) => void;
 };
 
+/** The editor's sheet is moving: the picture sits still (its last frame is scaled by CSS) for a moment so the move is not competing with drawing. */
+let holdUntil = 0;
+export const holdDraw = (ms: number) => void (holdUntil = performance.now() + ms);
+
 const PAN_EVERY = 2.4;
 /** While Home scrolls, up to this many cards per screen frame catch up with a fresher picture (their own photos arrived since the last draw). A card that never drew is always drawn at once. */
 const CATCH_UP = 3;
@@ -301,6 +305,10 @@ export function LiveCanvas({
           }
           catchUp.n++;
         }
+      }
+      if (!force && playing && now < holdUntil) {
+        raf = requestAnimationFrame(loop);
+        return;
       }
       if (!holding && !force && minGap && playing && now - lastDraw < minGap) {
         raf = requestAnimationFrame(loop);

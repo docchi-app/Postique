@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /*
- * The wave-0 templates in the real app (Home and the editor's Text tab), against a built site
+ * The wave-0 templates in the real app (Home and the editor's Words tool, formerly the Text tab; editor v2), against a built site
  * (npm run build && npm run preview, URL=http://localhost:4173; the dev server has a React StrictMode photo bug that stops cards from opening):
  *   - Home (Personal | Creator, wave 1): Photo dump leads Personal, Year wrapped is on both sides, Tips carousel and the product
  *     carousel are on Creator, the photo dump grid is still on Personal (English and Hindi names)
- *   - Text tab: fields are grouped under headings; the "Example words" switch (English / Hinglish) fills every box; typed words get a
+ *   - Words tool: fields are grouped under headings; the "Example words" switch (English / Hinglish) fills every box; typed words get a
  *     "My words" button that brings them back after a tap on English or Hinglish; Reset text goes back to English and drops it
  *   - Tips: the handle starts empty with a "@yourname" hint (a placeholder, not a value); the tip details are two-line boxes
  *   - Hindi mode: labels, headings and the switch are in Hindi; the page has 0 console errors
@@ -44,13 +44,10 @@ async function open(name, side) {
   if (side) await page.locator('.split button', { hasText: side }).click();
   if (side) await pause(600);
   await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) }).first().click();
-  await page.waitForSelector('.editor');
+  await page.waitForSelector('.editor.v2 .a-sheet');
   await pause();
-  if ((await page.locator('.guide.open').count()) > 0) {
-    await page.locator('.guide.open .secondary').click();
-    await pause();
-  }
-  await page.getByRole('tab', { name: /^(text|टेक्स्ट)$/i }).click();
+  // Editor v2: the old Text tab is the Words tool (second in the tool bar).
+  await page.locator('.v2-bar .v2-tool:nth-child(2)').click();
   await pause();
 }
 const values = () => page.locator('.fields .field input, .fields .field textarea').evaluateAll((els) => els.map((e) => e.value));
@@ -113,7 +110,7 @@ for (const [name, heads, first] of [
   ['Photo dump', 'cover|slide 2 · page|slide 3 · page|last slide', 'the month, mostly'],
   ['Year wrapped', 'cover|most played|tracklist|the vibe|last slide', 'my year, wrapped'],
 ]) {
-  await page.getByRole('button', { name: /^(←|back)/i }).first().click().catch(() => {});
+  await page.locator('.v2-top .v2-back').click().catch(() => {});
   await home('en');
   await open(name);
   check(`${name}: headings`, (await page.locator('.fgroup').allInnerTexts()).join('|').toLowerCase() === heads, (await page.locator('.fgroup').allInnerTexts()).join('|'));

@@ -66,7 +66,7 @@ async function floors(w, h, narrow) {
   check(`${tag} story half: preview ≥ ${narrow ? 65 : 60}% of today's (${Math.round(today)})`, half.h >= need, `${Math.round(half.h)}px = ${Math.round((half.h / today) * 100)}%`);
   const sh = await rect(page, '.a-sheet');
   check(`${tag} half: sheet below the card`, sh.y >= half.b - 0.5, `gap ${Math.round(sh.y - half.b)}`);
-  await page.click('.a-head .a-exp');
+  await page.click('.a-head .a-exp:not(.a-q)');
   await settle(page);
   const full = await rect(page, CARD);
   const shf = await rect(page, '.a-sheet');
@@ -125,7 +125,7 @@ await floors(360, 640, true);
 // AC2: body pull-down at scrollTop 0 collapses (touch), and Android back goes full → half → closed.
 {
   const { ctx, page } = await open(390, 844, 'Photo dump story');
-  await page.click('.a-head .a-exp');
+  await page.click('.a-head .a-exp:not(.a-q)');
   await settle(page);
   check('back: starts full', (await detentOf(page)) === 'full');
   const back = async () => (await page.evaluate(() => history.back()), await settle(page, 600));

@@ -20,7 +20,7 @@ import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlot
 import { sameEdits } from './draftEdits';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
-import { LiveCanvas } from './LiveCanvas';
+import { holdDraw, LiveCanvas } from './LiveCanvas';
 import { Preview } from './Preview';
 import { useFiltered } from './useFiltered';
 import { haptic, reducedMotion } from './motion';
@@ -759,8 +759,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const t2 = V2S[lang === 'hi' ? 'hi' : 'en'];
   const [tool, setToolState] = useState<Tool>(() => (TOOLS.includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos'));
   const [open, setOpen] = useState(initialUi?.detent !== 'closed');
-  const [detent, setDetent] = useState<'half' | 'full'>(initialUi?.detent === 'full' ? 'full' : 'half');
+  const [detent, setDetentRaw] = useState<'half' | 'full'>(initialUi?.detent === 'full' ? 'full' : 'half');
+  const setDetent = (v: 'half' | 'full' | ((x: 'half' | 'full') => 'half' | 'full')) => (holdDraw(450), setDetentRaw(v));
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [gridReady, setGridReady] = useState(false);
   const [sub, setSub] = useState<Sub>(d.tpl.layouts ? 'layout' : 'filter');
   const [sel, setSel] = useState<number | null>(null);
   const [wordKey, setWordKey] = useState<string | null>(null);
@@ -895,6 +897,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const toolTab = (t: Tool): Tab => (t === 'photos' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : 'filter');
   const pickTool = (t: Tool, again = true) => {
     haptic();
+    holdDraw(450);
     setCoach(false);
     if (t === tool && open && again && !desktop && !howOpen) {
       setOpen(false);
@@ -918,6 +921,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useBack(open && !desktop && detent === 'full', () => setDetent('half'));
   useBack(howOpen, () => setHowOpen(false));
   const toolList = TOOLS;
+  // The photo grid is made while the phone is idle, so Photos can go from strip to grid without mounting it.
+  useEffect(() => {
+    if (!open || tool !== 'photos' || gridReady) return;
+    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
+    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setGridReady(true), { timeout: 1200 }) : window.setTimeout(() => setGridReady(true), 500);
+    return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
+  }, [open, tool, gridReady]);
   const wordKeys = useMemo(() => fieldsOf(d).map((f) => f.key), [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   const wordKeyOk = wordKey && wordKeys.includes(wordKey) ? wordKey : (wordKeys[0] ?? null);
   const focusWord = (k: string) => {
@@ -1718,6 +1728,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       }
       haptic();
     }
+    holdDraw(450);
     if (next === 'closed') (setOpen(false), setHowOpen(false), setDetent('half'));
     else setDetent(next);
     // The card's drag scale settles on the next frames (or snaps back when nothing changed).
@@ -2024,6 +2035,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           <div className="a-scroll">
             {howOpen ? (
               howBody
+            ) : tool === 'photos' ? (
+              // Strip (half) and grid (full) are both kept once the grid has been made at idle: a detent change is then a CSS switch, not a mount of every thumbnail.
+              <>
+                <div className="h-panel hz a-body" key="ph" data-tool={tool} style={half ? undefined : { display: 'none' }}>
+                  {photosH}
+                </div>
+                {(!half || gridReady) && (
+                  <div className="h-panel vt a-body" key="pv" data-tool={tool} style={half ? { display: 'none' } : undefined}>
+                    {photoGrid}
+                  </div>
+                )}
+              </>
             ) : (
               <div className={'h-panel ' + (half && tool !== 'words' ? 'hz' : 'vt') + ' a-body'} key={tool} data-tool={tool}>
                 {panelOf(tool, half && tool !== 'words')}
