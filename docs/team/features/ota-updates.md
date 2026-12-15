@@ -1,5 +1,5 @@
 # Over-the-air web updates (Android app)
-Status: building · Tier: T2 · Branch: feat/ota · Report to: session_01DKV8rg8Y8HYnRCZycSHkqx
+Status: live · Tier: T2 · Branch: feat/ota · Report to: session_01DKV8rg8Y8HYnRCZycSHkqx
 
 ## Why
 Owner (2026-12-15): "Every change needs a new APK?" The app ships its own copy of the web build (dist-native), so website deploys never reach it. The owner chose OTA updates.
@@ -41,3 +41,10 @@ Bundle signature (before Play), a "stable" channel promoted by workflow_dispatch
 - **Native changes** (plugins, Android code) bump NATIVE_API; old APKs then ignore new bundles and the owner must install a new APK.
 - **A build without git fails** (`npm run build:native` needs the commit time to tell newer bundles from older ones; CI sets `PQ_COMMIT_TIME` only for the emulator test).
 - **Other branches:** a dispatch off main packs no bundle, but its deploy still copies the live `ota/` tree unchanged (otherwise that deploy would delete it).
+
+## Built (merged 8aa6cc5, 2026-12-15, from feat/ota-2 @ b0d3a37)
+src/platform/ota.ts (+ ota-web.ts stub for the website), scripts/ota-pack.mjs + ota-mirror.mjs, pages.yml ("Did the app change?", pack main-only, carry-only fallback, ota_flag dispatch), android/ci/ota.sh on API 34.
+Apply only at cold start; kill switch deletes pending bundles + persisted switch key; 3 failed downloads per sha then stop; superseded pending pruned; commitTime required (build:native fails without it).
+Not tested: real Pages download over mobile data, real phone cold-start apply, host-set assertion (B-023).
+## Review DA findings + resolution
+Review DA session_01DKV8rjiMhBBB9iBfZ33AGG, 2 rounds. R1 MUST: mid-session apply on Android 14+ background (photo picker) → cold start only; docs-only pushes shipped 14 MB bundles → path filter; OTA-step failure wiped kill switches → carry-only mirror. R2 MUST: kill switch vs already-downloaded bundle → delete pending + switch key; branch dispatch shipped branch bundle → pack main-only. Later: B-022, B-023.
