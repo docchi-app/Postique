@@ -1,5 +1,13 @@
 apply plugin: 'com.android.application'
 
+// The native API number (../../native-api.json): what this APK can do. A web bundle sent over the air runs here only if its own number is not higher.
+def nativeApi = new groovy.json.JsonSlurper().parse(file('../../native-api.json')).nativeApi
+// Set by CI only. Every CI build gets a higher versionCode than the one before (a newer APK installs over an older one, and drops a stale OTA bundle).
+def ciRun = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+def ciSha = (System.getenv('GITHUB_SHA') ?: 'dev').take(7)
+// Debug builds only, for the emulator test (android/ci/ota.sh): the address the app looks for web updates at instead of the website's.
+def otaTestBase = project.findProperty('otaBase') ?: ''
+
 android {
     namespace = "app.postique"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +15,11 @@ android {
         applicationId "app.postique"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode ciRun
+        versionName "0.1.0+${ciSha}"
+        buildConfigField "int", "NATIVE_API", "${nativeApi}"
+        buildConfigField "String", "OTA_BASE", '"https://docchi-app.github.io/Postique/ota/"'
+        buildConfigField "boolean", "OTA_TEST", "false"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,7 +27,25 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    sourceSets {
+        debug {
+            // Plain http to the host machine, only for the emulator test's build (-PotaBase): see android/app/src/otatest/AndroidManifest.xml.
+            if (otaTestBase) {
+                manifest.srcFile 'src/otatest/AndroidManifest.xml'
+                res.srcDirs += ['src/otatest/res']
+            }
+        }
+    }
+    buildFeatures {
+        buildConfig true
+    }
     buildTypes {
+        debug {
+            if (otaTestBase) {
+                buildConfigField "String", "OTA_BASE", "\"${otaTestBase}\""
+                buildConfigField "boolean", "OTA_TEST", "true"
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
