@@ -28,8 +28,8 @@ export const bestieTpl: Template = {
   samples: ['hands-linked', 'bangles-hands'],
   fields: [
     { key: 'title', label: 'Big line', labelHi: 'बड़ी लाइन', value: 'you & me' },
-    { key: 'a', label: 'Name 1', labelHi: 'नाम 1', value: 'riya' },
-    { key: 'b', label: 'Name 2', labelHi: 'नाम 2', value: 'anu' },
+    { key: 'a', label: 'Name 1', labelHi: 'नाम 1', value: 'you' },
+    { key: 'b', label: 'Name 2', labelHi: 'नाम 2', value: 'me' },
     { key: 'since', label: 'Since', labelHi: 'कब से', value: 'since 2016' },
   ],
   draw({ ctx, t, photos, text, accent }) {

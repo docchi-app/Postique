@@ -13,6 +13,8 @@ export const panoramaTpl: Template = {
   format: 'carousel',
   pages: 3,
   categories: ['carousel', 'travel', 'trending'],
+  // Off Home since wave 1 (the Personal | Creator lists are explicit; audit 1B retires it). File, id and an opened editor still work.
+  hidden: true,
   slots: 2,
   duration: 4,
   accents: ['#D7FF3D', '#FFFFFF', '#FF8A3D', '#8FD3FF'],

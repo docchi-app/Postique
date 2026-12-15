@@ -1,6 +1,6 @@
 # Wave 1 templates + Personal | Creator Home
-Status: approved (owner 2026-12-15, D-030); builder starts after feat/wave0 merges · Tier: T2 · Branch: feat/wave1 (from main, port from design/wave1)
-Report to: session_01DKV8rj6ia5C3DnqwkSg4Yj   (use this id with send_message, not "@parent")
+Status: approved (owner 2026-12-15, D-030); building (wave0 merged aa7e191) · Tier: T2 · Branch: feat/wave1 (from main, port from design/wave1)
+Report to: session_01DKV8rfyozw15ghc9a3tFzj   (use this id with send_message, not "@parent")
 
 ## Goal
 Ship the 6 owner-approved wave-1 templates and the Personal | Creator Home exactly as the approved renders (design/wave1, docs/team/mockups/wave1/ incl. home/), hardened like wave 0.

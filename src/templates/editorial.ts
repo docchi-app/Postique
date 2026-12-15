@@ -14,6 +14,8 @@ export const editorialTpl: Template = {
   pages: 3,
   light: true,
   categories: ['carousel', 'trending', 'recap'],
+  // Off Home since wave 1 (the Personal | Creator lists are explicit; audit 1B retires it). File, id and an opened editor still work.
+  hidden: true,
   slots: 3,
   duration: 3.5,
   accents: ['#C8102E', '#111111', '#2F45FF', '#B8860B'],

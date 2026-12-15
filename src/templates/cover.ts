@@ -14,7 +14,7 @@ export const coverTpl: Template = {
   samples: ['dupatta-turned'],
   fields: [
     { key: 'title', label: 'Big word', labelHi: 'बड़ा शब्द', value: 'MOOD' },
-    { key: 'line', label: 'Line', labelHi: 'लाइन', value: 'Riya, unbothered.' },
+    { key: 'line', label: 'Line', labelHi: 'लाइन', value: 'main character, no notes' },
     { key: 'badge', label: 'Badge', labelHi: 'बैज', value: 'NEW ERA' },
     { key: 'issue', label: 'Small print', labelHi: 'छोटा टेक्स्ट', value: 'VOL. 03 — DEC 2026' },
   ],

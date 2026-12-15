@@ -22,6 +22,8 @@ export const scrapbookTpl: Template = {
   pages: 3,
   light: true,
   categories: ['carousel', 'friends', 'trending', 'travel'],
+  // Off Home since wave 1 (the Personal | Creator lists are explicit; audit 1B retires it). File, id and an opened editor still work.
+  hidden: true,
   slots: 6,
   duration: 3.5,
   accents: ['#FF5A36', '#2F45FF', '#E0447C', '#2E8B57'],

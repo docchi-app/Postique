@@ -30,6 +30,14 @@ export type Layout = {
   rows?: number;
   /** Carousel layouts: how many slides this layout makes. Missing means the template's own count. */
   pages?: number;
+  /**
+   * Looks that bring their own defaults (the festive card's occasions): the colour swatch, the English words (laid over the
+   * template's field values) and their Hinglish version. The editor swaps to them when this look is chosen, but only while the
+   * colour or the words are still the previous look's defaults, so nothing the person typed or picked is lost.
+   */
+  accent?: string;
+  text?: Record<string, string>;
+  hinglish?: Record<string, string>;
 };
 
 export type GridSpacing = 'none' | 'thin' | 'thick';

@@ -50,6 +50,8 @@ export const scatterTpl: Template = {
   nameHi: 'पोलरॉइड बिखरे',
   light: (a, g) => gridLight(g, a),
   categories: ['grids', 'trending', 'friends', 'travel'],
+  // Off Home since wave 1 (the Personal | Creator lists are explicit; audit 1B retires it). File, id and an opened editor still work.
+  hidden: true,
   slots: 5,
   duration: 5,
   accents: ['#E8DCC8', '#D9E6E3', '#F3DCDC', '#23232B'],

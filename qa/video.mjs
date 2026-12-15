@@ -32,6 +32,10 @@ const cases = [
   { id: 'w0-wrapped', label: 'wrapped swipe (5 slides)', swipe: true },
   { id: 'w0-dump', label: 'photo dump swipe (4 slides)', swipe: true },
   { id: 'w0-tips', label: 'tips swipe (5 slides)', swipe: true },
+  // Wave 1: the longest strip, and a 3-slide look of the templates whose looks change the slide count.
+  { id: 'w1-trip', label: 'trip swipe (5 slides)', swipe: true },
+  { id: 'w1-festive', layout: 'lohri-3', label: 'festive swipe (3-slide look)', swipe: true },
+  { id: 'w1-scrapbook', layout: 'sb-3', label: 'scrapbook swipe (3-slide look)', swipe: true },
 ];
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 // CHROME_CHANNEL=chrome uses an installed Google Chrome (CI): it has the H.264 encoder the export needs.
@@ -67,12 +71,12 @@ const probe = (args) => {
   }
 };
 for (const c of cases) {
-  const v = await page.evaluate((a) => window.qa.exportVideo(a), { id: c.id, swipe: !!c.swipe, keep: true });
+  const v = await page.evaluate((a) => window.qa.exportVideo(a), { id: c.id, layout: c.layout, swipe: !!c.swipe, keep: true });
   if (v.error) {
     fail(`${c.label}: ${v.error}`);
     continue;
   }
-  const file = path.join(dir, `${c.id}${c.swipe ? '-swipe' : ''}.mp4`);
+  const file = path.join(dir, `${c.id}${c.layout ? '-' + c.layout : ''}${c.swipe ? '-swipe' : ''}.mp4`);
   fs.writeFileSync(file, Buffer.from(v.b64, 'base64'));
   const info = JSON.parse(probe(['-select_streams', 'v:0', '-show_entries', 'stream=codec_name,profile,width,height,r_frame_rate:format=format_name,duration', '-of', 'json', file]));
   const st = info.streams[0];

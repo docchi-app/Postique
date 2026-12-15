@@ -2,19 +2,22 @@
 Lead: session_01DKV8rfyozw15ghc9a3tFzj (lead #4, since 2026-12-15 07:08Z). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
 App main: aa7e191+ (wave 0 merged; OTA live 8aa6cc5; first OTA bundle published a496ada)
 
-## First steps for lead #4
-1. Tell the owner you're up (one line). No live children: lead #3 archived everyone.
-2. Spawn the two builders below IN PARALLEL (D-030 split ownership), each with "Report to: <your id>", then a 15-min send_later check-in chain.
-3. Owner asked for high-fidelity, phone-real mockups ("proper mockup"): real app screens behind a flag, phone frame, video, in-context post previews. Do that for every owner review.
+## Live children (spawned 07:08Z by lead #4, Sonnet high, report to lead #4)
+- Wave 1 builder: session_01DKV8rjmQzeiM2Gsd6apc2E (feat/wave1 bf54a28 DONE, AC1–9 pass except arch taps = bounding box; hook commit 5963238; shots on review/wave1-shots, never merge)
+- Review DA wave 1 (archived): 2 rounds, 0 open at feat/wave1 29c1e7d (+ pennant nit). Note for merge record: qa/same exits 1 on purpose (catalogue/bestie/cover/ticket/birthday/drop changed by the D-029 copy fix). BOTH branches review-clean; merge waits ONLY on owner OK. Owner also asked: keep 9 old templates hidden? (bento, shoreline, legacy scrapbook, editorial, mosaic, scatter, panorama, strips, recap)
+- Variable slides builder: session_01DKV8rjhZoyyjVcvqdMa7nt (feat/variable-slides ce90322 DONE, all AC pass; mockups design/variable-slides 6b8b1ac; standing by)
+- Review DA variable slides: session_01DKV8rgLJnyw6SvNAPDK8bM. 2 rounds done; all blocking/should-fix fixed at feat/variable-slides 4dde226 (pick peak 775 MB, was 1332). Low-end AVD run not done. NEXT: owner OK on screenshots; merge AFTER wave 1 (builder merges main, then lead merges), then wire seq.badge in Home.
+- Follow-up after both merge: wire tpl.seq.badge ("3–10 slides") into Home.tsx.
+- Check-ins: 15-min send_later chain. Owner reviews need phone-real mockups (real app screens, phone frame, video, in-context previews).
 
-## Next builds (both start now; specs are written)
+## Building now (specs written)
 - **Wave 1** (T2, owner APPROVED D-030): features/wave1.md, branch feat/wave1 from main, port from design/wave1 (templates in src/templates/wave1/, Home split in src/ui/homeSplit.ts + Home.tsx behind ?mock=home-split, qa/wave1*.mjs). Owns templates/wave1, Home.tsx, homeSplit.ts. Festive must be live well before Lohri (13 Jan). Owner answers: real counts on cards; Festive occasion defaults by date, changeable separately from colour; 1/3-slide versions = one card with a look chip (owner didn't understand the question; lead explained, default one card; confirm with the screenshots); Republic Day no flag/emblem. Discard design/wave1's copies of wave0 files (main wins); merge the two kit.ts.
 - **Variable slide count** (T2): features/variable-slides.md (Plan DA done). Owns src/engine/*, Editor.tsx, LiveCanvas.tsx, wave0 tips/dump. Must NOT edit Home.tsx (badge text via template data). Recap = 2 months/slide, cap 10 (D-029).
 - After either merges: Review DA each (Opus medium), max 2 fix rounds; T2 → owner OK on screenshots before merge (wave 1 already approved on renders; still show the built result).
 - Then: B-026 legacy copy pass (T1; legacy template files only).
 
 ## Owner to do
-- Install the APK from Android run 49481346012 (artifact postique-debug-apk, label 8aa6cc5) = LAST manual install. Test: label 8aa6cc5 → leave the app open ~1 min (downloads bundle a496ada, 14.8 MB) → switch away and back: label unchanged → fully close + reopen: label a496ada. Report result → record in features/ota-updates.md.
+- (done) OTA phone test PASS: 8aa6cc5 → aa7e191 after cold start (features/ota-updates.md).
 - Phone feel of wave 0 (swipe on Photo dump 4; headless p50 50 ms = shoreline).
 - Delete merged branches (sessions get 403): feat/cap-p0, feat/webcodecs-export, fix/android-back, feat/smooth-preview, feat/feed-scroll, feat/native-save, feat/templates-slice, research/trends-2026-12, research/audit-1b, feat/ota, feat/ota-2, feat/wave0 (keep design/* until their waves merge).
 - Review the 42-line Hinglish bank; swipe file of 20–30 example posts (chat only, never in repo); Sentry DSN (P2); cheap Android 9 phone test; native save/share checks (WhatsApp/IG multi-file, Samsung Gallery/Google Photos album).

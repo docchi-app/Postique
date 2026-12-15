@@ -112,20 +112,39 @@ export const picker = { open: null as null | (() => void) };
 /** Which example-copy set the text is on: one of the template's sets as it stands, or `custom` once any word was changed. */
 type CopySet = 'en' | 'hinglish' | 'custom';
 
-/** The text of one example-copy set: every field's English default, with the set's own words laid over it. */
-function copyText(tpl: Template, set: 'en' | 'hinglish', seq?: SeqSlide[]): Record<string, string> {
+/**
+ * The text of one example-copy set: every field's English default, with the set's own words laid over it. A look that has
+ * its own words (the festive card's occasions, `Layout.text` / `Layout.hinglish`) lays them over the template's. A
+ * variable-slide carousel's words come from its slides (`seq`).
+ */
+function copyText(tpl: Template, set: 'en' | 'hinglish', look?: Layout, seq?: SeqSlide[]): Record<string, string> {
   if (tpl.seq && seq) return seqText(tpl, seq, set);
-  const en = Object.fromEntries(tpl.fields.map((f) => [f.key, f.value]));
-  return set === 'en' ? en : { ...en, ...tpl.copy?.hinglish };
+  const en = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...look?.text };
+  return set === 'en' ? en : { ...en, ...tpl.copy?.hinglish, ...look?.hinglish };
 }
 
 /** Every field of the post, in reading order: the template's own, or for a variable-slide carousel the ones its slides have. */
 const fieldsOf = (d: Draft) => (d.tpl.seq && d.seq ? seqFields(d.tpl, d.seq) : d.tpl.fields);
 
-function copySetOf(tpl: Template, text: Record<string, string>, seq?: SeqSlide[]): CopySet {
+function copySetOf(tpl: Template, text: Record<string, string>, look?: Layout, seq?: SeqSlide[]): CopySet {
   const fields = tpl.seq && seq ? seqFields(tpl, seq) : tpl.fields;
   const same = (a: Record<string, string>) => fields.every((f) => (text[f.key] ?? '') === (a[f.key] ?? ''));
-  return same(copyText(tpl, 'en', seq)) ? 'en' : same(copyText(tpl, 'hinglish', seq)) ? 'hinglish' : 'custom';
+  return same(copyText(tpl, 'en', look, seq)) ? 'en' : same(copyText(tpl, 'hinglish', look, seq)) ? 'hinglish' : 'custom';
+}
+
+/**
+ * Moves the words from one look's defaults to another's, field by field: a field still holding the old look's default (in the
+ * English or the Hinglish set, whichever the text mostly is) takes the new look's; any other field is the person's and stays.
+ */
+function swapLookText(tpl: Template, text: Record<string, string>, from: Layout | undefined, to: Layout): Record<string, string> {
+  const en = copyText(tpl, 'en', from);
+  const hi = copyText(tpl, 'hinglish', from);
+  const differ = tpl.fields.map((f) => f.key).filter((k) => en[k] !== hi[k]);
+  const hinglish = differ.filter((k) => text[k] === hi[k]).length > differ.filter((k) => text[k] === en[k]).length;
+  const old = hinglish ? hi : en;
+  const next = copyText(tpl, hinglish ? 'hinglish' : 'en', to);
+  // Spread over the existing text, so any key that is not a field here is kept as it is.
+  return { ...text, ...Object.fromEntries(tpl.fields.filter((f) => (text[f.key] ?? '') === (old[f.key] ?? '')).map((f) => [f.key, next[f.key]])) };
 }
 
 type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
@@ -333,7 +352,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   // Photo spots in the order the person reads the post (cover, pages, end): the Photos tab and a multi-pick follow it.
   const order = useMemo(() => (seqOn ? slotMap(d.tpl, d.seq!).reading : Array.from({ length: shown }, (_, i) => i)), [seqOn, d.tpl, d.seq, shown]);
   /** Which word set new slides take: Hinglish while the post is on it, Hindi when the cover is in Devanagari, else English. */
-  const wordSet = (x: Draft) => setOf(x, copySetOf(x.tpl, x.text, x.seq) === 'hinglish');
+  const wordSet = (x: Draft) => setOf(x, copySetOf(x.tpl, x.text, layoutOf(x.tpl, x.grid?.layout), x.seq) === 'hinglish');
   // Anything keyed by photo spot (busy shimmers, the soft-photo note) means something else once slides come or go.
   const clearSlotState = () => {
     setBusy([]);
@@ -532,7 +551,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   // The cover or the end slide says a number that the post no longer has ("Your cover says 3; you have 4 tips").
   // The words' shape only changes with the template, the slides or the text, not with every keystroke elsewhere.
   const fields = useMemo(() => fieldsOf(d), [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
-  const copySet = useMemo(() => copySetOf(d.tpl, d.text, d.seq), [d.tpl, d.text, d.seq]);
+  const copySet = useMemo(() => copySetOf(d.tpl, d.text, layout, d.seq), [d.tpl, d.text, layout, d.seq]);
   const warns = useMemo(() => (seqOn ? countWarnings(d.tpl, d.seq!, d.text) : []), [seqOn, d.tpl, d.seq, d.text]);
   const countWarnText = (w: CountWarn) => {
     const end = placed[slideOfKey(d.tpl, d.seq!, w.key)]?.kind === 'tail';
@@ -551,6 +570,16 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const tabLabel = (k: Tab) =>
     k === 'photos' ? s.tabPhotos : k === 'layout' ? s.tabLayout : k === 'filter' ? s.tabFilter : k === 'text' ? s.tabText : s.tabColour;
   const setGrid = (patch: Partial<GridStyle & { auto: boolean }>) => set((x) => (x.grid ? { ...x, grid: { ...x.grid, ...patch } } : x));
+  /** A look chip: the layout, and (looks with their own colour or words) the new look's defaults where the person has not changed the old look's. */
+  const chooseLayout = (l: Layout) =>
+    set((x) => {
+      if (!x.grid) return x;
+      const was = layoutOf(x.tpl, x.grid.layout);
+      let next: Draft = { ...x, grid: { ...x.grid, layout: l.id, auto: false } };
+      if (l.text || l.hinglish) next = { ...next, text: swapLookText(x.tpl, x.text, was, l) };
+      if (l.accent && x.accent === (was?.accent ?? x.tpl.accents[0])) next = { ...next, accent: l.accent };
+      return next;
+    });
   const tweak = (patch: Partial<GridStyle>) => {
     haptic();
     setGrid(patch);
@@ -728,7 +757,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                   <button onClick={undoNow}>{s.undo}</button>
                 </div>
               ) : (
-                <p className="strip-hint">{s.stripHint}</p>
+                pages > 1 && <p className="strip-hint">{s.stripHint}</p>
               )}
             </>
           )}
@@ -889,7 +918,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                       aria-pressed={d.grid!.layout === l.id}
                       onClick={() => {
                         haptic();
-                        setGrid({ layout: l.id, auto: false });
+                        chooseLayout(l);
                       }}
                     >
                       <span className="layout-box">
@@ -999,8 +1028,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                         if (was === 'custom') mineRef.current = d.text;
                         const mine = mineRef.current;
                         if (v === 'custom') {
-                          if (mine) set((x) => ({ ...x, text: x.seq ? { ...copyText(x.tpl, 'en', x.seq), ...mine } : mine }));
-                        } else set((x) => ({ ...x, text: copyText(x.tpl, v, x.seq) }));
+                          if (mine) set((x) => ({ ...x, text: x.seq ? { ...copyText(x.tpl, 'en', undefined, x.seq), ...mine } : mine }));
+                        } else set((x) => ({ ...x, text: copyText(x.tpl, v, layoutOf(x.tpl, x.grid?.layout), x.seq) }));
                       }}
                     />
                     <p className="hint">{s.copyHint}</p>
@@ -1045,7 +1074,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                     className="link"
                     onClick={() => {
                       mineRef.current = null;
-                      set((x) => ({ ...x, text: copyText(x.tpl, 'en', x.seq) }));
+                      set((x) => ({ ...x, text: copyText(x.tpl, 'en', layoutOf(x.tpl, x.grid?.layout), x.seq) }));
                     }}
                   >
                     {s.reset}
@@ -1252,6 +1281,7 @@ function LayoutThumb({ layout, aspect }: { layout: Layout; aspect: number }) {
             height={h}
             rx={rx}
             className={c.text ? 'cell text' : 'cell'}
+            style={layout.accent && !c.text ? { fill: layout.accent } : undefined}
             transform={c.rot ? `rotate(${c.rot} ${x + w / 2} ${y + h / 2})` : undefined}
           />
         );

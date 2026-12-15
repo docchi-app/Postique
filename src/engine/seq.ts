@@ -270,6 +270,16 @@ export function defineSeq(base: SeqTemplate): Template {
   return tpl;
 }
 
+/** The body slides of a post with `n` bodies, made the way "+" makes them (ids b1…, variants in turn). */
+export function seqOfLength(spec: SeqSpec, n: number): SeqSlide[] {
+  const seq = defaultSeq(spec).slice(0, n);
+  while (seq.length < n) seq.push(nextSlide(spec, seq));
+  return seq;
+}
+
+/** The fewest and most photo spots a variable-slide post can have (for Home's "6–23 photos"). */
+export const photoRange = (tpl: Template) => ({ min: seqSlots(tpl, seqOfLength(tpl.seq!, tpl.seq!.min)), max: seqSlots(tpl, seqOfLength(tpl.seq!, tpl.seq!.max)) });
+
 /** The Hindi example copy of a template's default post (QA sheets). */
 export const hindiCopy = (tpl: Template) => seqText(tpl, defaultSeq(tpl.seq!), 'hindi');
 

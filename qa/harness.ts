@@ -4,7 +4,8 @@
  * Not part of the app: nothing in src/ imports it.
  */
 import { TEMPLATES } from '../src/templates';
-import { DRAFTS, DRAFT_COPY } from '../src/templates/wave0';
+import { DRAFTS as DRAFTS0, DRAFT_COPY as COPY0 } from '../src/templates/wave0';
+import { WAVE1, DRAFT_COPY as COPY1 } from '../src/templates/wave1';
 import { shrinkLog } from '../src/templates/wave0/kit';
 import { inputSeqPages, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { fontsReady } from '../src/engine/fonts';
@@ -14,10 +15,10 @@ import { probeSlots } from '../src/engine/softphotos';
 import { placeholderImg } from '../src/engine/placeholder';
 import { hit, hitSlot } from '../src/engine/luma';
 import { SAMPLE_LIST } from '../src/engine/samples.data';
-import { layoutOf, resolveGrid, type GridStyle } from '../src/engine/layout';
+import { layoutOf, resolveGrid, type GridStyle, type Layout } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
-import { designSize, type Img, type SeqSlide, type Template } from '../src/engine/types';
+import { designSize, pagesOf, type Img, type SeqSlide, type Template } from '../src/engine/types';
 import { defaultSeq, nextSlide, samplesOf, seqFields, seqSlots } from '../src/engine/seq';
 import { exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, swipeSeconds, videoFormat } from '../src/engine/export';
 
@@ -27,14 +28,19 @@ export const LONG_HI = 'दोस्तों के साथ श्रद्�
 const HI_PHRASES = ['छोटी-छोटी खुशियाँ और बड़ी यादें', 'दोस्तों के साथ श्रद्धा और क्षमा', 'रविवार की चाय, समुद्र किनारे', 'हमेशा साथ, हर मौसम में', 'यह हमारा सबसे प्यारा हिस्सा है', 'सुबह की धूप और ठंडी हवा'];
 export type TextMode = 'default' | 'en' | 'hi' | 'realhi';
 
+/** Wave 0 and wave 1 templates, and their Hinglish / Hindi example copy (the mockup and hardening scripts read these). */
+const DRAFTS: Template[] = [...DRAFTS0, ...WAVE1];
+const DRAFT_COPY = { ...COPY0, ...COPY1 };
+
 const real = new Map<string, Img>();
 
-function textFor(tpl: Template, mode: TextMode, seq?: SeqSlide[]): Record<string, string> {
+/** `look`: the layout the text is for; a look with words of its own (the festive card's occasions) starts on those, as the editor does. */
+function textFor(tpl: Template, mode: TextMode, look?: Layout, seq?: SeqSlide[]): Record<string, string> {
   const out: Record<string, string> = {};
   let n = 0;
   for (const f of seq && tpl.seq ? seqFields(tpl, seq) : tpl.fields) {
     const keep = f.value.length <= 8 || /^[\d\s.:/'’·%+,-]+$/.test(f.value);
-    out[f.key] = mode === 'default' ? f.value : mode === 'en' ? LONG_EN : mode === 'hi' ? LONG_HI : keep ? f.value : HI_PHRASES[n++ % HI_PHRASES.length];
+    out[f.key] = mode === 'default' ? look?.text?.[f.key] ?? f.value : mode === 'en' ? LONG_EN : mode === 'hi' ? LONG_HI : keep ? f.value : HI_PHRASES[n++ % HI_PHRASES.length];
   }
   return out;
 }
@@ -94,7 +100,8 @@ function inputOf(a: Args): RenderInput {
   const tpl = tplOf(a.id);
   const seq = seqOf(tpl, a.bodies);
   // A record of some fields is laid over the defaults, so a test can change one word.
-  const text = typeof a.text === 'object' ? { ...textFor(tpl, 'default', seq), ...a.text } : textFor(tpl, a.text ?? 'default', seq);
+  const look = layoutOf(tpl, a.layout);
+  const text = typeof a.text === 'object' ? { ...textFor(tpl, 'default', look, seq), ...a.text } : textFor(tpl, a.text ?? 'default', look, seq);
   const grid: GridStyle | undefined = tpl.layouts
     ? { layout: a.layout ?? tpl.layouts[0].id, spacing: 'thin', corners: 'round', bg: 'paper', ...tpl.gridDefault, ...(a.bg ? { bg: a.bg } : {}) }
     : undefined;
@@ -103,7 +110,7 @@ function inputOf(a: Args): RenderInput {
     template: tpl,
     photos: photosFor(tpl, !!a.real, seq).map((p, i) => (a.use?.[i] === 'ph' ? placeholderImg(i) : a.use?.[i] ? real.get(a.use[i]!) ?? p : p)),
     text,
-    accent: a.color ?? tpl.accents[a.accent ?? 0],
+    accent: a.color ?? (a.accent === undefined && look?.accent ? look.accent : tpl.accents[a.accent ?? 0]),
     watermark: !!a.watermark,
     grid,
     type: { ...DEFAULT_TYPE, pack: a.pack ?? tpl.typeDefault ?? 'original' },
@@ -157,9 +164,17 @@ const qa = {
     if (!sp) throw new Error(id + ' has no seq');
     return { min: sp.min, def: sp.def, max: sp.max, head: sp.head.length, tail: sp.tail.length };
   },
-  /** Wave 0 drafts: ids and their Hinglish / Hindi example copy. */
+  /** Wave 0 and wave 1 templates: ids, looks (layouts, with their slide counts), accents and their Hinglish / Hindi example copy. */
   drafts() {
-    return DRAFTS.map((t) => ({ id: t.id, pages: t.pages, slots: t.slots, name: t.name, copy: DRAFT_COPY[t.id] }));
+    return DRAFTS.map((t) => ({
+      id: t.id,
+      pages: t.pages,
+      slots: t.slots,
+      name: t.name,
+      accents: t.accents.length,
+      layouts: t.layouts?.map((l) => ({ id: l.id, pages: pagesOf(t, l) })) ?? [],
+      copy: DRAFT_COPY[t.id],
+    }));
   },
   /** Default copy that had to shrink since the last call (wave-0 kit). Empties the list. */
   shrinks() {
@@ -196,7 +211,7 @@ const qa = {
    */
   hits(a: Args, pts: [number, number][], scale = 3) {
     const input = inputOf(a);
-    const { w, h } = designSize(input.template, undefined, inputSeqPages(input));
+    const { w, h } = designSize(input.template, layoutOf(input.template, input.grid?.layout), inputSeqPages(input));
     const c = document.createElement('canvas');
     c.width = Math.round(w * scale);
     c.height = Math.round(h * scale);
@@ -206,7 +221,7 @@ const qa = {
   /** Median milliseconds of `n` draws (no encoding) of the whole template at `scale` pixels per design unit, for the perf checks. */
   drawMs(a: Args, scale = 3, n = 7, slide?: number) {
     const input = inputOf(a);
-    const { w, h } = designSize(input.template, undefined, inputSeqPages(input));
+    const { w, h } = designSize(input.template, layoutOf(input.template, input.grid?.layout), inputSeqPages(input));
     const c = document.createElement('canvas');
     // With `slide`, one carousel slide is drawn alone (the editor preview and the saved slide images do this); otherwise the whole design.
     const view = slide === undefined ? undefined : { x: slide * 360, w: 360 };
