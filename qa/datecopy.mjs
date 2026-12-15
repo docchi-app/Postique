@@ -3,7 +3,7 @@
  * Copy that follows the date (src/templates/datecopy.ts): with the harness clock at 15 Dec 2026, 2 Jan 2027 and 20 Jan 2027, no template
  * on Home says "2026", "december" / "DEC 2026" (unless that is the pinned month) or "SUMMER", in English or in Hinglish.
  * The puzzle reads HELLO 2027, HELLO 2027, "the feed, refreshed"; the birthday shows the pinned date.
- * w0-wrapped is a recap OF 2026 ("Year wrapped") and is allowed to say so; the others it reports are listed as residuals.
+ * w0-wrapped is a recap OF 2026 ("Year wrapped") and is the one template allowed to say so.
  *
  *   node qa/datecopy.mjs            (needs `npm run dev` on :5173, or URL=...)
  */
@@ -23,7 +23,6 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(url + '/qa/harness.html');
 await page.waitForFunction(() => window.qa);
-const LISTED = ['flashcut', 'dumpgrid', 'dump', 'birthday', 'puzzle', 'cover', 'split', 'monthrecap'];
 const ALLOWED = new Set(['w0-wrapped']); // a recap of 2026
 const days = [
   ['2026-12-15T06:30:00Z', 'DECEMBER', 'HELLO 2027', '15.12.2026'],
@@ -54,11 +53,7 @@ for (const [iso, month, puzzle, dmy] of days) {
         else if (/december|dec\b/i.test(s) && !(today.month === 12 && pinnedMonth.test(s))) bad.push(`${t.id}/${set}: ${s}`);
       }
   }
-  // 2026 is the pinned year on 15 Dec: only the listed templates must be free of it; the rest are reported as residuals.
-  const listed = bad.filter((b) => LISTED.includes(b.split('/')[0]));
-  const rest = [...new Set(bad.filter((b) => !LISTED.includes(b.split('/')[0])).map((b) => b.split('/')[0]))];
-  ok(listed.length === 0, `${iso.slice(0, 10)} listed templates free of stale words ${listed.join(' | ')}`);
-  if (rest.length) console.log(`  residual on Home (not in this batch): ${rest.join(', ')}`);
+  ok(bad.length === 0, `${iso.slice(0, 10)} no stale words on Home (${home.length - ALLOWED.size} templates) ${bad.join(' | ')}`);
   for (const set of ['en', 'hinglish']) {
     const p = all.find((t) => t.id === 'puzzle')[set][0];
     ok(set === 'en' || puzzle.startsWith('HELLO') ? p === puzzle : !/hello|20\d\d/i.test(p), `${iso.slice(0, 10)} puzzle ${set}: "${p}" (want ${puzzle})`);

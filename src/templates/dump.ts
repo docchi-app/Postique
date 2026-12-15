@@ -34,7 +34,7 @@ const fields = byDate((c) => [
   { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'the week, mostly' },
   { key: 'note1', label: 'Note 1', labelHi: 'नोट 1', value: 'the gang ♡' },
   { key: 'note2', label: 'Note 2', labelHi: 'नोट 2', value: 'too much chai' },
-  { key: 'date', label: 'Date', labelHi: 'तारीख़', value: `${String(c.day).padStart(2, '0')} ${String(c.month).padStart(2, '0')} '${String(c.year % 100).padStart(2, '0')}` },
+  { key: 'date', label: 'Date', labelHi: 'तारीख़', value: `${String(c.day).padStart(2, '0')} ${String(c.month).padStart(2, '0')} '${c.yy}` },
   { key: 'sticker', label: 'Sticker', labelHi: 'स्टिकर', value: '10/10' },
 ]);
 

@@ -6,7 +6,7 @@
  * 3:4 profile-grid crop of a 4:5 post (about 11 units each side) and keeps text off the carousel seams.
  */
 import { cover, ellipsize, fitFont, photoIn, wrap } from '../../engine/draw';
-import { roundPhotos } from '../../engine/luma';
+import { photoShape } from '../../engine/luma';
 import type { Img } from '../../engine/types';
 import { isDevanagari, lineScale, paintText, type PaintOpts } from '../../engine/text';
 
@@ -195,9 +195,9 @@ export function circlePhoto(ctx: CanvasRenderingContext2D, img: Img | undefined,
   ctx.beginPath();
   ctx.arc(cx, cy, clipR, 0, TAU);
   ctx.clip();
-  roundPhotos(true);
+  photoShape('round');
   cover(ctx, img, cx - r, cy - r, r * 2, r * 2, zoom, fy);
-  roundPhotos(false);
+  photoShape('rect');
   ctx.restore();
 }
 

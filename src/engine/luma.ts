@@ -67,17 +67,15 @@ type Rec = {
   bh: number;
   /** Which photo slot this is, or -1 when it is not one of the template's photos. */
   slot: number;
-  /** The picture shows in a circle (the largest ellipse in its box): a tap in the box's corners is not on it. */
-  round: boolean;
-  /** The picture shows in an arch: straight sides, and a top that is the upper half of an ellipse as high as this share of the box (0 = not an arch). */
-  arch: number;
+  /** What the picture is cut to: a tap outside that shape (a circle's or an arch's empty corners) is not on it. */
+  shape: PhotoShape;
 };
 const MAX = 40;
-const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1, round: false, arch: 0 }));
+const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1, shape: 'rect' }));
 let count = 0;
 let slotList: Img[] | null = null;
 
-/** What shape the photos drawn next are cut to: the whole box, a circle in it, or an arch (`arch` = how high its curved top is, as a share of the box's height). */
+/** What shape the photos drawn next are cut to: the whole box, the largest circle in it, or an arch (`arch` = how high its curved top is, as a share of the box's height: straight sides below it, the upper half of an ellipse above). */
 export type PhotoShape = 'rect' | 'round' | { arch: number };
 let shapeNow: PhotoShape = 'rect';
 /**
@@ -87,10 +85,6 @@ let shapeNow: PhotoShape = 'rect';
  */
 export function photoShape(shape: PhotoShape) {
   shapeNow = shape;
-}
-/** `photoShape('round')` / `photoShape('rect')` as a switch: the circle photos' own call. */
-export function roundPhotos(on: boolean) {
-  photoShape(on ? 'round' : 'rect');
 }
 
 /** Called at the start of every frame. `photos` lets each drawn picture be tied to its slot. */
@@ -110,8 +104,7 @@ export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: numbe
   r.by = by;
   r.bw = bw;
   r.bh = bh;
-  r.round = shapeNow === 'round';
-  r.arch = typeof shapeNow === 'object' ? shapeNow.arch : 0;
+  r.shape = shapeNow;
   r.a = m.a;
   r.b = m.b;
   r.c = m.c;
@@ -200,19 +193,16 @@ export function hitSlot(px: number, py: number) {
     if (Math.abs(det) < 1e-9) continue;
     inverse(r, det, px, py);
     if (P[0] < r.bx || P[0] > r.bx + r.bw || P[1] < r.by || P[1] > r.by + r.bh) continue;
-    if (r.round) {
+    if (r.shape !== 'rect') {
       const u = (P[0] - r.bx) / r.bw - 0.5;
-      const v = (P[1] - r.by) / r.bh - 0.5;
-      if (u * u + v * v > 0.25) continue;
-    }
-    if (r.arch > 0) {
-      // Above the curve's start (v < k) the photo is the ellipse centred on (middle, k) with half-width 1/2 and half-height k; below it, the straight sides.
-      const k = r.arch;
       const v = (P[1] - r.by) / r.bh;
-      if (v < k) {
-        const u = ((P[0] - r.bx) / r.bw - 0.5) / 0.5;
+      if (r.shape === 'round') {
+        if (u * u + (v - 0.5) * (v - 0.5) > 0.25) continue;
+      } else if (v < r.shape.arch) {
+        // Above the curve's start the photo is the ellipse centred on (middle, k) with half-width 1/2 and half-height k.
+        const k = r.shape.arch;
         const dv = (k - v) / k;
-        if (u * u + dv * dv > 1) continue;
+        if ((u / 0.5) * (u / 0.5) + dv * dv > 1) continue;
       }
     }
     hit.slot = r.slot;

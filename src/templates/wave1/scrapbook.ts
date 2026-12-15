@@ -12,8 +12,9 @@
 import { doodleArrow, easeBack, grain, heart, prog, rrect, scribble, star, tape } from '../../engine/draw';
 import type { Layout } from '../../engine/layout';
 import { hprog } from '../../engine/text';
-import type { Img, Template } from '../../engine/types';
+import type { Field, Img, Template } from '../../engine/types';
 import { cellsFrom } from '../seam';
+import { byDate, type DateCopy } from '../datecopy';
 import { HAND, SANS, f } from '../fonts';
 import { M, SH, SW, TAU, accentOn, fitLines, ground, handSize, header, onScreen, paintLines, printAt, rise, seeded, shade, softShadow, widest } from '../wave0/kit';
 
@@ -126,11 +127,11 @@ function page(ctx: CanvasRenderingContext2D, x: number, t: number, photos: Img[]
 }
 
 /** Example copy (both looks in one set): Hinglish from the brief's bank [28][29], Hindi in Devanagari. English is the template's own. */
-export const scrapbookCopy = {
+const copy = byDate((c) => ({
   hinglish: {
     title: 'dil ki diary ka ek page',
     place: 'Gokarna',
-    date: "14 Dec '26",
+    date: stamp(c),
     note: 'jo saath the, tag karo',
     n1: 'raat ke 2 baje maggi, best decision',
     end: 'jo saath the, unko bhejo',
@@ -139,11 +140,25 @@ export const scrapbookCopy = {
   hindi: {
     title: 'दिल की डायरी का एक पन्ना',
     place: 'गोकर्ण',
-    date: '14 दिसंबर',
+    date: `${c.day} ${c.monthHi}`,
     note: 'जो साथ थे, उन्हें टैग करो',
     n1: 'रात के दो बजे की मैगी',
     end: 'जो साथ थे, उन्हें भेजो',
     endSub: 'और अगला पन्ना प्लान करो',
+  },
+}));
+
+/** '15 Dec \'26': the page's date is today's (see datecopy.ts). */
+function stamp(c: DateCopy) {
+  return `${c.day} ${c.monthShort[0]}${c.monthShort.slice(1).toLowerCase()} '${c.yy}`;
+}
+
+export const scrapbookCopy = {
+  get hinglish() {
+    return copy().hinglish;
+  },
+  get hindi() {
+    return copy().hindi;
   },
 };
 
@@ -177,6 +192,16 @@ const THREE: Layout = {
   ]),
 };
 
+const fields = byDate((c): Field[] => [
+  { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'lore of my life, vol. 1', group: ['The page', 'पेज'] },
+  { key: 'place', label: 'Place', labelHi: 'जगह', value: 'Gokarna' },
+  { key: 'date', label: 'Date', labelHi: 'तारीख़', value: stamp(c) },
+  { key: 'note', label: 'Small note (1 slide)', labelHi: 'छोटा नोट (1 स्लाइड)', value: 'tag who was there' },
+  { key: 'n1', label: 'Note on slide 2', labelHi: 'स्लाइड 2 का नोट', value: 'maggi at 2 am hits different', group: ['Slides 2 and 3 (3-slide look)', 'स्लाइड 2 और 3 (3 स्लाइड)'] },
+  { key: 'end', label: 'Last slide', labelHi: 'आख़िरी स्लाइड', value: 'send this to who was there' },
+  { key: 'endSub', label: 'Last slide, small', labelHi: 'आख़िरी स्लाइड, छोटा', value: 'and plan vol. 2' },
+]);
+
 export const scrapbookTpl: Template = {
   id: 'w1-scrapbook',
   name: 'Scrapbook page',
@@ -192,16 +217,13 @@ export const scrapbookTpl: Template = {
   layouts: [ONE, THREE],
   noAuto: true,
   gridOptions: { spacing: false, corners: false, bg: false },
-  fields: [
-    { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'lore of my life, vol. 1', group: ['The page', 'पेज'] },
-    { key: 'place', label: 'Place', labelHi: 'जगह', value: 'Gokarna' },
-    { key: 'date', label: 'Date', labelHi: 'तारीख़', value: "14 Dec '26" },
-    { key: 'note', label: 'Small note (1 slide)', labelHi: 'छोटा नोट (1 स्लाइड)', value: 'tag who was there' },
-    { key: 'n1', label: 'Note on slide 2', labelHi: 'स्लाइड 2 का नोट', value: 'maggi at 2 am hits different', group: ['Slides 2 and 3 (3-slide look)', 'स्लाइड 2 और 3 (3 स्लाइड)'] },
-    { key: 'end', label: 'Last slide', labelHi: 'आख़िरी स्लाइड', value: 'send this to who was there' },
-    { key: 'endSub', label: 'Last slide, small', labelHi: 'आख़िरी स्लाइड, छोटा', value: 'and plan vol. 2' },
-  ],
-  copy: { hinglish: scrapbookCopy.hinglish },
+  // The date is today's (see datecopy.ts), so the words are getters.
+  get fields() {
+    return fields();
+  },
+  get copy() {
+    return copy();
+  },
   draw({ ctx, t, photos, text, accent, grid }) {
     const three = grid?.layout.id === THREE.id;
     const N = three ? 3 : 1;

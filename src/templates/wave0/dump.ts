@@ -9,7 +9,8 @@
 import { doodleArrow, easeBack, grain, photoIn, prog, scribble, star, tape } from '../../engine/draw';
 import { defineSeq, hindiCopy } from '../../engine/seq';
 import { hprog, paintText } from '../../engine/text';
-import type { Img, Slide } from '../../engine/types';
+import type { Field, Img, Slide } from '../../engine/types';
+import { byDate, dateCopy, type DateCopy } from '../datecopy';
 import { HAND, SANS, f } from '../fonts';
 import { M, SH, SW, TAU, accentOn, contrast, counter, fitLines, paintLines, rise, seeded, shade, softShadow } from './kit';
 
@@ -95,9 +96,15 @@ function printN(ctx: CanvasRenderingContext2D, img: Img | undefined, p: P, accen
   ctx.textAlign = 'left';
 }
 
+/** The cover's date is the current month and year (see datecopy.ts): the cover's words and the copy sets are read through the date. */
 const copy = {
-  hinglish: { date: "DEC '26", ask: 'fav kaunsi hai?' },
-  hindi: { date: 'दिसंबर 26', ask: 'तुम्हारी फ़ेवरेट कौन-सी?' },
+  get hinglish() {
+    return { date: stamp(dateCopy()), title: 'pura mahina, bas yahi', ask: 'fav kaunsi hai?' };
+  },
+  get hindi() {
+    const c = dateCopy();
+    return { date: `${c.monthHi} ${c.yy}`, ask: 'तुम्हारी फ़ेवरेट कौन-सी?' };
+  },
 };
 
 /** Words for a new page, one entry per page number (the first two are the template's own). Page A uses the note; page B the note and the sticker. */
@@ -134,13 +141,19 @@ const bank = {
   ],
 };
 
+/** "DEC '26" */
+const stamp = (c: DateCopy) => `${c.monthShort} '${c.yy}`;
+const coverFields = byDate((c): Field[] => [
+  { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'the month, mostly', group: ['Cover', 'कवर'] },
+  { key: 'date', label: 'Date', labelHi: 'तारीख़', value: stamp(c) },
+]);
+
 /** ── Cover: one hero print and the title. Works alone in the feed. */
 const cover: Slide = {
   fixed: [0],
-  fields: [
-    { key: 'title', label: 'Title', labelHi: 'टाइटल', value: 'december, mostly', group: ['Cover', 'कवर'] },
-    { key: 'date', label: 'Date', labelHi: 'तारीख़', value: "DEC '26" },
-  ],
+  get fields() {
+    return coverFields();
+  },
   draw(a) {
     const { ctx, t, photos, text, accent, x, n } = a;
     const washi = accent + '8C';

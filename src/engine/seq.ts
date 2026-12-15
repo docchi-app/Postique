@@ -13,6 +13,7 @@
 import type { Field, Slide, SlideArgs, SeqSlide, Template, SeqSpec } from './types';
 import { SLIDE_H, SLIDE_W } from './types';
 import type { SampleId } from './samples.data';
+import { byDate } from '../templates/datecopy';
 
 export type SetId = 'en' | 'hinglish' | 'hindi';
 const SETS: readonly SetId[] = ['en', 'hinglish', 'hindi'];
@@ -129,10 +130,12 @@ const pooledSlots = (spec: SeqSpec, v: number) => {
 export function samplesOf(tpl: Template, seq: SeqSlide[]): SampleId[] {
   const spec = tpl.seq!;
   const out: SampleId[] = [...spec.fixedSamples];
+  // `start[n]`: where body n starts in the pool, counting the pooled spots of bodies 1 … n-1.
+  const start = [0, 0];
+  for (const b of seq) for (let n = start.length; n <= idNum(b.id); n++) start[n] = start[n - 1] + pooledSlots(spec, variantOf(spec, n - 1));
   for (const b of seq) {
     const own = bodyOf(spec, b.v).samples;
-    let next = 0;
-    for (let i = 1; i < idNum(b.id); i++) next += pooledSlots(spec, variantOf(spec, i));
+    let next = start[idNum(b.id)] ?? 0;
     for (let j = 0; j < slotsOfBody(spec, b.v); j++) out.push(own?.[j] ?? spec.samplePool[next++ % spec.samplePool.length]);
   }
   return out;
@@ -286,8 +289,9 @@ export function defineSeq(base: SeqTemplate): Template {
   };
   tpl.slots = seqSlots(tpl, def);
   tpl.samples = samplesOf(tpl, def);
-  tpl.fields = seqFields(tpl, def);
-  tpl.copy = { hinglish: seqText(tpl, def, 'hinglish') };
+  // Cover and end words can follow the date (a slide's `fields` may be a getter, see datecopy.ts), so these are read through it too.
+  const dated = byDate(() => ({ fields: seqFields(tpl, def), copy: { hinglish: seqText(tpl, def, 'hinglish') } }));
+  Object.defineProperties(tpl, { fields: { get: () => dated().fields, enumerable: true }, copy: { get: () => dated().copy, enumerable: true } });
   return tpl;
 }
 

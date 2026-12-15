@@ -18,7 +18,7 @@ import type { Layout } from '../../engine/layout';
 import { hprog, isDevanagari } from '../../engine/text';
 import type { Field, Img, Template } from '../../engine/types';
 import { cellsFrom } from '../seam';
-import { nowMs } from '../datecopy';
+import { istParts, nowMs } from '../datecopy';
 import { DISPLAY, SERIF, f } from '../fonts';
 import { M, SH, SW, TAU, counter, fitLines, ground, header, onColour, onScreen, paintLines, rise, seeded, softShadow } from '../wave0/kit';
 
@@ -154,13 +154,8 @@ const OCCASIONS: Occasion[] = [
 
 /** Month and day (as 113 for 13 Jan) in India, where the festivals are, whatever the phone's own time zone. */
 function istMonthDay(now: Date) {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', month: 'numeric', day: 'numeric' }).formatToParts(now);
-    const n = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-    return n('month') * 100 + n('day');
-  } catch {
-    return (now.getMonth() + 1) * 100 + now.getDate();
-  }
+  const { month, day } = istParts(+now);
+  return month * 100 + day;
 }
 
 /**
@@ -177,9 +172,12 @@ export function defaultOccasion(now = new Date()): number {
 
 const occasionOf = (layout?: string) => OCCASIONS.find((o) => layout?.startsWith(o.look.id + '-')) ?? OCCASIONS[current().def];
 
+/** How far down the arch's curve ends, as a share of its width (the tap shape in archPhoto uses the same). */
+const SHOULDER = 0.42;
+
 /** A jharokha (Mughal arch) window: straight sides, an ogee top meeting in a point. x/y top-left. */
 function jharokha(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  const s = y + w * 0.42;
+  const s = y + w * SHOULDER;
   ctx.beginPath();
   ctx.moveTo(x, y + h);
   ctx.lineTo(x, s);
@@ -210,7 +208,7 @@ function archPhoto(ctx: CanvasRenderingContext2D, img: Img | undefined, x: numbe
     ctx.stroke();
   }
   // Taps: the photo is the arch, not its box (the curve starts 0.42 of the width down, as jharokha() draws it).
-  photoShape({ arch: (0.42 * (w - 16)) / (h - 20) });
+  photoShape({ arch: (SHOULDER * (w - 16)) / (h - 20) });
   photoIn(ctx, img, () => jharokha(ctx, x + 8, y + 12, w - 16, h - 20), x + 8, y + 12, w - 16, h - 20);
   photoShape('rect');
   ctx.restore();

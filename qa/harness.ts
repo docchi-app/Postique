@@ -23,7 +23,7 @@ import { bankText, defaultSeq, nextSlide, samplesOf, seqFields, seqSlots, seqTex
 import { addSlide, removeSlide } from '../src/ui/seqEdit';
 import type { Draft } from '../src/ui/Editor';
 import { SPLIT } from '../src/ui/homeSplit';
-import { freshDateCopy, pinNow } from '../src/templates/datecopy';
+import { dateCopy, pinNow } from '../src/templates/datecopy';
 import { exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, swipeSeconds, videoFormat } from '../src/engine/export';
 
 /** The harness clock stands at 15 Dec 2026, noon in India, so default copy that follows the date is the same on every run (see src/templates/datecopy.ts). `qa.setNow` moves it. */
@@ -157,7 +157,7 @@ const qa = {
   /** Moves the harness clock (an ISO date-time, e.g. '2027-01-02T06:30:00Z'); the date copy is worked out again. Returns what the templates now call today. */
   setNow(iso: string) {
     pinNow(Date.parse(iso));
-    return freshDateCopy();
+    return dateCopy();
   },
   /**
    * Variable-slide posts under random "+" and "Remove": `cycles` random steps (seeded), checking after each that no two present body slides

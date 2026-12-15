@@ -1753,15 +1753,14 @@ html[lang='hi'] .title-count {
   border-color: var(--accent);
   color: #0b0b0c;
 }
-.chips-pager.many {
+.chips-pager.many,
+.chips-pager.seq {
   max-width: 316px;
   margin: 0 auto;
 }
 /* A variable-slide post holds room for two rows of chips from the start (6 per row, "+" last), so the seventh chip does not push the screen down. */
 .chips-pager.seq {
-  max-width: 316px;
   min-height: 96px;
-  margin: 0 auto;
   align-content: flex-start;
 }
 .pchip:disabled {

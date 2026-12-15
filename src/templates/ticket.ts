@@ -1,7 +1,17 @@
 import { barcode, cover, fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
 import { isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
+import { byDate } from './datecopy';
 import { ANTON, MONO, SANS, f } from './fonts';
+
+const fields = byDate((c) => [
+  { key: 'dest', label: 'Place', labelHi: 'जगह', value: 'GOA' },
+  { key: 'from', label: 'From', labelHi: 'कहाँ से', value: 'BOM' },
+  { key: 'to', label: 'To', labelHi: 'कहाँ तक', value: 'GOI' },
+  { key: 'name', label: 'Name', labelHi: 'नाम', value: 'YOU + 3' },
+  { key: 'date', label: 'Date', labelHi: 'तारीख़', value: `${c.day} ${c.monthShort}` },
+  { key: 'seat', label: 'Seat', labelHi: 'सीट', value: '1A' },
+]);
 
 export const ticketTpl: Template = {
   id: 'ticket',
@@ -12,14 +22,11 @@ export const ticketTpl: Template = {
   duration: 7,
   accents: ['#D7FF3D', '#FF8A3D', '#8FD3FF', '#FF6FB5'],
   samples: ['friends-beach-backs', 'sunset-tall'],
-  fields: [
-    { key: 'dest', label: 'Place', labelHi: 'जगह', value: 'GOA' },
-    { key: 'from', label: 'From', labelHi: 'कहाँ से', value: 'BOM' },
-    { key: 'to', label: 'To', labelHi: 'कहाँ तक', value: 'GOI' },
-    { key: 'name', label: 'Name', labelHi: 'नाम', value: 'YOU + 3' },
-    { key: 'date', label: 'Date', labelHi: 'तारीख़', value: '12 DEC' },
-    { key: 'seat', label: 'Seat', labelHi: 'सीट', value: '1A' },
-  ],
+  // The date is today's (see datecopy.ts), so the words are a getter.
+  get fields() {
+    return fields();
+  },
+  copy: { hinglish: { name: 'TUM + 3' } },
   draw({ ctx, t, photos, text, accent }) {
     // Blurred-feel backdrop from the second photo, darkened.
     cover(ctx, photos[1] ?? photos[0], 0, 0, 360, 640, 1.3);

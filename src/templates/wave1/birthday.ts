@@ -56,6 +56,10 @@ function sprinkles(ctx: CanvasRenderingContext2D, x: number, seed: number, cols:
   }
 }
 
+/** The cover's photo window; its curve is a half circle, so for taps the arch is as high as half the width (`photoShape`). */
+const PA = { x: 104, y: 144, w: 152, h: 192 };
+const PHOTO_ARCH_SHAPE = { arch: PA.w / 2 / PA.h };
+
 /** An arch-topped window path (a cake-box window), x/y top-left. */
 function arch(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
   ctx.beginPath();
@@ -161,8 +165,8 @@ export const birthdayW1Tpl: Template = {
         ctx.fillStyle = CREAM;
         arch(ctx, 96, 136, 168, 208);
         ctx.fill();
-        photoShape({ arch: 152 / 2 / 192 });
-        photoIn(ctx, photos[0], () => arch(ctx, 104, 144, 152, 192), 104, 144, 152, 192);
+        photoShape(PHOTO_ARCH_SHAPE);
+        photoIn(ctx, photos[0], () => arch(ctx, PA.x, PA.y, PA.w, PA.h), PA.x, PA.y, PA.w, PA.h);
         photoShape('rect');
         ctx.restore();
       }

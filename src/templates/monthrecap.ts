@@ -1,14 +1,13 @@
 import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
 import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
-import { byDate } from './datecopy';
+import { byDate, MONTHS_HI } from './datecopy';
 import { ANTON, MONO, SANS, SERIF, f } from './fonts';
 
 const W = 1080;
 const H = 450;
 const MARKED = [3, 8, 14, 17, 21, 25, 31];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const MONTHS_HI = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
 
 /** Monday-first offset of the 1st and the number of days, from the month/year fields.
  *  Unknown month → December; unknown year → 2026. */
