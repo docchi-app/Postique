@@ -4,6 +4,8 @@
  * Not part of the app: nothing in src/ imports it.
  */
 import { TEMPLATES } from '../src/templates';
+import { DRAFTS, DRAFT_COPY } from '../src/templates/wave0';
+import { shrinkLog } from '../src/templates/wave0/kit';
 import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { fontsReady } from '../src/engine/fonts';
 import { clearSceneCache } from '../src/engine/scenes';
@@ -34,10 +36,20 @@ function textFor(tpl: Template, mode: TextMode): Record<string, string> {
   return out;
 }
 
-type Args = { id: string; layout?: string; text?: TextMode | Record<string, string>; pack?: PackId; accent?: number; real?: boolean; bg?: GridStyle['bg'] };
+type Args = {
+  id: string;
+  layout?: string;
+  text?: TextMode | Record<string, string>;
+  pack?: PackId;
+  accent?: number;
+  real?: boolean;
+  bg?: GridStyle['bg'];
+  /** Per slot: a photo added with addPhoto/makeBad (its key), or null for the template's own sample. */
+  use?: (string | null)[];
+};
 
 function tplOf(id: string) {
-  const t = TEMPLATES.find((x) => x.id === id);
+  const t = TEMPLATES.find((x) => x.id === id) ?? DRAFTS.find((x) => x.id === id);
   if (!t) throw new Error('no template ' + id);
   return t;
 }
@@ -67,13 +79,26 @@ function inputOf(a: Args): RenderInput {
   if (grid && a.layout) grid.layout = a.layout;
   return {
     template: tpl,
-    photos: photosFor(tpl, !!a.real),
+    photos: photosFor(tpl, !!a.real).map((p, i) => (a.use?.[i] ? real.get(a.use[i]!) ?? p : p)),
     text,
     accent: tpl.accents[a.accent ?? 0],
     watermark: false,
     grid,
     type: { ...DEFAULT_TYPE, pack: a.pack ?? tpl.typeDefault ?? 'original' },
   };
+}
+
+/** A canvas copy of a loaded sample photo, cut to the box (sx, sy, sw, sh as 0..1) and run through `paint`. */
+function derive(id: string, box: [number, number, number, number], paint?: (g: CanvasRenderingContext2D, w: number, h: number) => void): Img {
+  const src = sampleImg(id as never, 'full');
+  const [bx, by, bw, bh] = box;
+  const c = document.createElement('canvas');
+  c.width = Math.round(src.w * bw);
+  c.height = Math.round(src.h * bh);
+  const g = c.getContext('2d')!;
+  g.drawImage(src.el, src.w * bx, src.h * by, c.width, c.height, 0, 0, c.width, c.height);
+  paint?.(g, c.width, c.height);
+  return { el: c, w: c.width, h: c.height };
 }
 
 const qa = {
@@ -102,6 +127,39 @@ const qa = {
     const tiers = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
     const kb = (i: number) => (tiers[i] === 'full' ? SAMPLES[ids[i]].kb : SAMPLES[ids[i]].tkb);
     return { ids, tiers, fullKB: Math.round(ids.reduce((n, _, i) => n + (tiers[i] === 'full' ? kb(i) : 0), 0)), totalKB: Math.round(ids.reduce((n, _, i) => n + kb(i), 0)) };
+  },
+  /** Wave 0 drafts: ids and their Hinglish / Hindi example copy. */
+  drafts() {
+    return DRAFTS.map((t) => ({ id: t.id, pages: t.pages, slots: t.slots, name: t.name, copy: DRAFT_COPY[t.id] }));
+  },
+  /** Default copy that had to shrink since the last call (wave-0 kit). Empties the list. */
+  shrinks() {
+    return shrinkLog.splice(0);
+  },
+  /**
+   * Three "bad" photos made from the repo's own samples (call after loadSamples): `bad:dark` (an evening shot taken
+   * down to a murky, noisy underexposure), `bad:busy` (a crowded market at full clutter) and `bad:wide` (a 4:1
+   * panorama strip, the wrong shape for every slot).
+   */
+  makeBad() {
+    real.set(
+      'bad:dark',
+      derive('friends-citylights', [0, 0, 1, 1], (g, w, h) => {
+        g.fillStyle = 'rgba(4,4,10,0.78)';
+        g.fillRect(0, 0, w, h);
+        const d = g.getImageData(0, 0, w, h);
+        for (let i = 0; i < d.data.length; i += 4) {
+          const n = (Math.random() - 0.5) * 18;
+          d.data[i] += n;
+          d.data[i + 1] += n;
+          d.data[i + 2] += n;
+        }
+        g.putImageData(d, 0, 0);
+      }),
+    );
+    real.set('bad:busy', derive('market-spice', [0, 0, 1, 1]));
+    real.set('bad:wide', derive('goa-beach-wide', [0, 0.38, 1, 0.19]));
+    return ['bad:dark', 'bad:busy', 'bad:wide'];
   },
   async pack(id: PackId) {
     return ensurePack(id);
