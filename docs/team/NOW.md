@@ -4,7 +4,7 @@ App main: a0c7c52 (polish-1 LIVE: date-aware copy, variable slides polish, arch 
 
 ## Live children
 - Designer 2 editor-v2: session_01DKV8rizeBuWmfHBHTigUwr on design/editor-v2 (from 010b937). Owner 2026-12-15 picked direction A (bottom sheet + detents) over C: fix A so the preview is never pushed high or squeezed (min size per detent), add a full photo grid (see/work on all photos), explicit 'How to use' (coach + ?) and Story/Status/Reels format switch, port the Design DA fixes, hunt A's own issues. Next: Design DA on A → owner. Designer 1 session_01DKV8rhtz6xcyXtBCv8gQBF archived (564K context). Artifact https://claude.ai/artifact/3WsnWPceVyjRRuD6kD7V3S.
-- Plan DA drafts+notify: session_01DKV8rjrgEkyYWpp9iuvQ8B (owner 2026-12-15: local drafts + come-back notifications, everything on the phone only). Flow: Plan DA → designer mockups → Design DA? → owner.
+- drafts + notifications: Plan DA done (archived), plan in features/drafts.md; drafts mockups designer starting.
 
 ## Next
 - editor-v2 (T2): Design DA → designer revises (+ clickable phone mockup in the artifact) → owner picks a direction → spec + builder (Editor.tsx now free).
