@@ -17,7 +17,7 @@ export const dropTpl: Template = {
     { key: 'product', label: 'Product', labelHi: 'प्रोडक्ट', value: 'The Kaya bottle' },
     { key: 'price', label: 'Price', labelHi: 'दाम', value: '₹1,299' },
     { key: 'cta', label: 'How to buy', labelHi: 'कैसे ख़रीदें', value: 'DM “BOTTLE” to order' },
-    { key: 'handle', label: 'Handle', labelHi: 'हैंडल', value: '@studio.kaya' },
+    { key: 'handle', label: 'Handle', labelHi: 'हैंडल', value: '', placeholder: '@yourname' },
   ],
   draw({ ctx, t, photos, text, accent }) {
     ctx.fillStyle = accent;

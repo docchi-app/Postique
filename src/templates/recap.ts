@@ -16,6 +16,8 @@ export const recapTpl: Template = {
   name: 'Year in numbers',
   nameHi: 'साल, आँकड़ों में',
   categories: ['recap', 'trending'],
+  // Off Home since wave 1 (the Personal | Creator lists are explicit; audit 1B retires it). File, id and an opened editor still work.
+  hidden: true,
   slots: 3,
   duration: 8,
   accents: ['#D7FF3D', '#FF5A36', '#B69CFF', '#8FD3FF'],

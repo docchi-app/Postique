@@ -39,6 +39,8 @@ export const mosaicTpl: Template = {
   nameHi: 'फ़ोटो मोज़ेक',
   light: (a, g) => gridLight(g, a),
   categories: ['grids', 'trending', 'travel', 'flashy'],
+  // Off Home since wave 1 (the Personal | Creator lists are explicit; audit 1B retires it). File, id and an opened editor still work.
+  hidden: true,
   slots: 7,
   duration: 4,
   accents: ['#121214', '#F4EFE6', '#FF4D2E', '#2F45FF'],

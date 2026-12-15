@@ -19,6 +19,8 @@ export const stripsTpl: Template = {
   nameHi: 'फ़ोटो पट्टियाँ',
   light: (a, g) => gridLight(g, a),
   categories: ['grids', 'trending', 'travel', 'recap'],
+  // Off Home since wave 1 (the Personal | Creator lists are explicit; audit 1B retires it). File, id and an opened editor still work.
+  hidden: true,
   slots: 4,
   duration: 4,
   accents: ['#F5E9D3', '#FFD9CF', '#CFE3F5', '#121214'],

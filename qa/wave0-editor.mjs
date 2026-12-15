@@ -2,8 +2,8 @@
 /*
  * The wave-0 templates in the real app (Home and the editor's Text tab), against a built site
  * (npm run build && npm run preview, URL=http://localhost:4173; the dev server has a React StrictMode photo bug that stops cards from opening):
- *   - Home: the three new templates lead the list, the 2-slide photo dump and the product carousel are still there, and the
- *     Recap, Friends, Travel and Shops chips find the right ones (English and Hindi names)
+ *   - Home (Personal | Creator, wave 1): Photo dump leads Personal, Year wrapped is on both sides, Tips carousel and the product
+ *     carousel are on Creator, the photo dump grid is still on Personal (English and Hindi names)
  *   - Text tab: fields are grouped under headings; the "Example words" switch (English / Hinglish) fills every box; typed words get a
  *     "My words" button that brings them back after a tap on English or Hinglish; Reset text goes back to English and drops it
  *   - Tips: the handle starts empty with a "@yourname" hint (a placeholder, not a value); the tip details are two-line boxes
@@ -40,7 +40,9 @@ async function home(lang) {
   await page.waitForSelector('.grid .card');
 }
 const names = () => page.locator('.grid .card .card-name').allInnerTexts();
-async function open(name) {
+async function open(name, side) {
+  if (side) await page.locator('.split button', { hasText: side }).click();
+  if (side) await pause(600);
   await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) }).first().click();
   await page.waitForSelector('.editor');
   await pause();
@@ -56,19 +58,16 @@ const values = () => page.locator('.fields .field input, .fields .field textarea
 // ── Home, English
 await home('en');
 let list = await names();
-check('Home: first three are Photo dump, Year wrapped, Tips carousel', list.slice(0, 3).join('|') === 'Photo dump: 4 slides|Year wrapped: 5 slides|Tips carousel: 5 slides', list.slice(0, 4).join(' | '));
-check('Home: the 2-slide photo dump is still listed', list.some((n) => /2-slide photo dump/i.test(n)), list.filter((n) => /dump/i.test(n)).join(' | '));
-check('Home: the product carousel is still listed', list.some((n) => /product carousel/i.test(n)), list.filter((n) => /carousel/i.test(n)).join(' | '));
-for (const [chip, want] of [['Recap', 'Year wrapped: 5 slides'], ['Friends', 'Photo dump: 4 slides'], ['Travel', 'Photo dump: 4 slides'], ['For shops', 'Tips carousel: 5 slides']]) {
-  await page.locator('.chips .chip', { hasText: new RegExp('^' + chip + '$', 'i') }).click();
-  await pause(600);
-  const l = await names();
-  check(`Home: the ${chip} chip lists ${want}`, l.includes(want), l.slice(0, 5).join(' | '));
-}
+check('Home: Personal leads with Photo dump and lists Year wrapped and the photo dump grid', list[0] === 'Photo dump' && list.includes('Year wrapped') && list.includes('Photo dump grid'), list.slice(0, 5).join(' | '));
+check('Home: the Personal | Creator control shows the counts', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal18|Creator10', (await page.locator('.split button').allInnerTexts()).join('|'));
+await page.locator('.split button', { hasText: 'Creator' }).click();
+await pause(600);
+const cre = await names();
+check('Home: Creator lists Tips carousel, Before / after, the product carousel and Year wrapped', ['Tips carousel', 'Before / after', 'Product carousel', 'Year wrapped'].every((n) => cre.includes(n)), cre.join(' | '));
 
 // ── Tips: handle, groups, tip boxes
 await home('en');
-await open('Tips carousel: 5 slides');
+await open('Tips carousel', 'Creator');
 let v = await values();
 check('Tips: 11 fields', v.length === 11, String(v.length));
 const handle = page.locator('.fields .field input').first();
@@ -111,8 +110,8 @@ check('Reset text: back to English with its button on, and My words is gone', (a
 
 // ── Dump and wrapped: a switch and headings too
 for (const [name, heads, first] of [
-  ['Photo dump: 4 slides', 'cover|slides 2 and 3|last slide', 'december, mostly'],
-  ['Year wrapped: 5 slides', 'cover|most played|tracklist|the vibe|last slide', 'my year, wrapped'],
+  ['Photo dump', 'cover|slides 2 and 3|last slide', 'december, mostly'],
+  ['Year wrapped', 'cover|most played|tracklist|the vibe|last slide', 'my year, wrapped'],
 ]) {
   await page.getByRole('button', { name: /^(←|back)/i }).first().click().catch(() => {});
   await home('en');
@@ -128,8 +127,9 @@ for (const [name, heads, first] of [
 // ── Hindi
 await home('hi');
 list = await names();
-check('Hindi Home: the three names', list.slice(0, 3).join('|') === 'फ़ोटो डंप: 4 स्लाइड|साल का रैप: 5 स्लाइड|टिप्स कैरोसेल: 5 स्लाइड', list.slice(0, 3).join(' | '));
-await open('टिप्स कैरोसेल: 5 स्लाइड');
+check('Hindi Home: Personal leads with the Hindi names', list[0] === 'फ़ोटो डंप' && list.includes('साल का रैप'), list.slice(0, 3).join(' | '));
+check('Hindi Home: the control is in Hindi', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'पर्सनल18|क्रिएटर10', (await page.locator('.split button').allInnerTexts()).join('|'));
+await open('टिप्स कैरोसेल', 'क्रिएटर');
 check('Hindi Tips: headings', (await page.locator('.fgroup').allInnerTexts()).join('|') === 'कवर|टिप 1|टिप 2|टिप 3|आख़िरी स्लाइड', (await page.locator('.fgroup').allInnerTexts()).join('|'));
 check('Hindi Tips: the switch is in Hindi', (await page.locator('.copyset .seg-label').innerText()) === 'उदाहरण के शब्द' && (await page.locator('.copyset .seg button').allInnerTexts()).join('|') === 'अंग्रेज़ी|हिंग्लिश');
 await page.locator('.fields .field input').nth(1).fill('मेरी बात');

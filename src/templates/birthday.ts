@@ -22,7 +22,7 @@ export const birthdayTpl: Template = {
   samples: ['cake-candles'],
   fields: [
     { key: 'age', label: 'Number', labelHi: 'नंबर', value: '25' },
-    { key: 'name', label: 'Name', labelHi: 'नाम', value: 'Happy birthday, Anu' },
+    { key: 'name', label: 'Name', labelHi: 'नाम', value: 'Happy birthday to me' },
     { key: 'note', label: 'Note', labelHi: 'नोट', value: 'main character energy' },
     { key: 'date', label: 'Date', labelHi: 'तारीख़', value: '14.12.2026' },
   ],

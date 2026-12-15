@@ -5,7 +5,7 @@
  * multiple of G = 8 units (24 px saved), so the layout sits on an 8-pt grid. Side margin M = 24 units: it clears the
  * 3:4 profile-grid crop of a 4:5 post (about 11 units each side) and keeps text off the carousel seams.
  */
-import { cover, ellipsize, fitFont, wrap } from '../../engine/draw';
+import { cover, ellipsize, fitFont, photoIn, wrap } from '../../engine/draw';
 import { roundPhotos } from '../../engine/luma';
 import type { Img } from '../../engine/types';
 import { isDevanagari, lineScale, paintText, type PaintOpts } from '../../engine/text';
@@ -214,6 +214,10 @@ export function onScreen(ctx: CanvasRenderingContext2D, i: number, pad = 48) {
 }
 
 const shadowSprites = new Map<string, HTMLCanvasElement>();
+/** A custom shadow shape (an arch, a window): traces its outline into the box (x, y, w, h) without filling it. Same function = same sprite. */
+export type ShadowTrace = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => void;
+const traceIds = new WeakMap<ShadowTrace, number>();
+let traceCount = 0;
 
 /**
  * The soft shadow of a rectangle, rounded rectangle or circle at (x, y, w, h), blitted from a sprite that is blurred once and
@@ -226,7 +230,7 @@ const shadowSprites = new Map<string, HTMLCanvasElement>();
  */
 export function softShadow(
   ctx: CanvasRenderingContext2D,
-  shape: 'rect' | 'rrect' | 'circle',
+  shape: 'rect' | 'rrect' | 'circle' | ShadowTrace,
   x: number,
   y: number,
   w: number,
@@ -238,8 +242,10 @@ export function softShadow(
 ) {
   const m = ctx.getTransform();
   const S = Math.round(Math.hypot(m.a, m.b) * 100) / 100 || 1;
+  const fn = typeof shape === 'function' ? shape : undefined;
+  if (fn && !traceIds.has(fn)) traceIds.set(fn, ++traceCount);
   const rot = shape === 'circle' ? 0 : Math.round(Math.atan2(m.b, m.a) * 1000) / 1000;
-  const key = [shape, w, h, radius, blur, dy, color, S, rot].join('|');
+  const key = [fn ? 'fn' + traceIds.get(fn) : shape, w, h, radius, blur, dy, color, S, rot].join('|');
   const padPx = Math.ceil(blur * 1.6 + Math.abs(dy)) + 2;
   const c = Math.abs(Math.cos(rot));
   const sn = Math.abs(Math.sin(rot));
@@ -263,7 +269,8 @@ export function softShadow(
     g.rotate(rot);
     g.scale(S, S);
     g.beginPath();
-    if (shape === 'circle') g.arc(0, 0, w / 2, 0, TAU);
+    if (fn) fn(g, -w / 2, -h / 2, w, h);
+    else if (shape === 'circle') g.arc(0, 0, w / 2, 0, TAU);
     else if (shape === 'rrect') g.roundRect(-w / 2, -h / 2, w, h, radius);
     else g.rect(-w / 2, -h / 2, w, h);
     g.fill();
@@ -279,3 +286,81 @@ export function softShadow(
   ctx.drawImage(sp, dxp, dyp);
   ctx.restore();
 }
+
+/* ── Wave 1 additions ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * The slide header every wave-1 slide shares: a label at the left margin and the "02 / 05" counter at the right, both
+ * on the 40 baseline. A one-slide post (n = 1) has no counter. `font` is the template's label face.
+ */
+export function header(ctx: CanvasRenderingContext2D, x: number, label: string, i: number, n: number, col: string, font: string) {
+  ctx.fillStyle = col;
+  ctx.font = font;
+  ctx.textAlign = 'left';
+  if (label) ctx.fillText(label, x + M, 40);
+  if (n > 1) {
+    ctx.textAlign = 'right';
+    ctx.fillText(counter(i, n), x + SW - M, 40);
+  }
+  ctx.textAlign = 'left';
+}
+
+export type PrintBox = {
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+  rot: number;
+  /** White border (same on every side unless `bottom` is set, as on an instant print). */
+  border?: number;
+  bottom?: number;
+  paper?: string;
+  shadow?: string;
+};
+
+/**
+ * A printed photo, centred on (cx, cy), dropped in with a little bounce from `start` seconds. The border frames any
+ * photo (dark, busy, wrong shape) so the print still reads as a print. `after` draws on top in the print's own
+ * rotated space (origin at its centre): tape, stickers, numbers.
+ */
+export function printAt(
+  ctx: CanvasRenderingContext2D,
+  img: Img | undefined,
+  p: PrintBox,
+  k: number,
+  after?: (w: number, h: number) => void,
+) {
+  if (k <= 0) return;
+  const b = p.border ?? 8;
+  const bb = p.bottom ?? b;
+  ctx.save();
+  ctx.translate(p.cx, p.cy - (1 - k) * 24);
+  ctx.rotate(p.rot);
+  ctx.globalAlpha *= Math.min(1, k * 1.6);
+  softShadow(ctx, 'rect', -p.w / 2, -p.h / 2, p.w, p.h, 0, 14, 6, p.shadow ?? 'rgba(40,30,10,0.26)');
+  ctx.fillStyle = p.paper ?? '#FFFFFF';
+  ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+  const iw = p.w - b * 2;
+  const ih = p.h - b - bb;
+  photoIn(ctx, img, () => (ctx.beginPath(), ctx.rect(-p.w / 2 + b, -p.h / 2 + b, iw, ih)), -p.w / 2 + b, -p.h / 2 + b, iw, ih);
+  after?.(p.w, p.h);
+  ctx.restore();
+}
+
+/** Widest line of a wrapped block, with the font of that block. */
+export function widest(ctx: CanvasRenderingContext2D, l: Lines, font: (s: number) => string) {
+  ctx.font = font(l.size);
+  return Math.max(0, ...l.lines.map((s) => ctx.measureText(s).width));
+}
+
+/** A slide-local fill: the slide at `x` painted `col`. */
+export function ground(ctx: CanvasRenderingContext2D, x: number, col: string) {
+  ctx.fillStyle = col;
+  ctx.fillRect(x, 0, SW, SH);
+}
+
+/**
+ * Size for a handwritten (Caveat) line: Devanagari falls back to Anek Devanagari, which stands much taller and
+ * heavier at the same size, so Hindi starts at 80% to keep the same visual weight and line count.
+ */
+export const handSize = (text: string, size: number) => (isDevanagari(text) ? Math.round(size * 0.8) : size);

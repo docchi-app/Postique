@@ -100,15 +100,33 @@ export const picker = { open: null as null | (() => void) };
 /** Which example-copy set the text is on: one of the template's sets as it stands, or `custom` once any word was changed. */
 type CopySet = 'en' | 'hinglish' | 'custom';
 
-/** The text of one example-copy set: every field's English default, with the set's own words laid over it. */
-function copyText(tpl: Template, set: 'en' | 'hinglish'): Record<string, string> {
-  const en = Object.fromEntries(tpl.fields.map((f) => [f.key, f.value]));
-  return set === 'en' ? en : { ...en, ...tpl.copy?.hinglish };
+/**
+ * The text of one example-copy set: every field's English default, with the set's own words laid over it. A look that has
+ * its own words (the festive card's occasions, `Layout.text` / `Layout.hinglish`) lays them over the template's.
+ */
+function copyText(tpl: Template, set: 'en' | 'hinglish', look?: Layout): Record<string, string> {
+  const en = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...look?.text };
+  return set === 'en' ? en : { ...en, ...tpl.copy?.hinglish, ...look?.hinglish };
 }
 
-function copySetOf(tpl: Template, text: Record<string, string>): CopySet {
+function copySetOf(tpl: Template, text: Record<string, string>, look?: Layout): CopySet {
   const same = (a: Record<string, string>) => tpl.fields.every((f) => (text[f.key] ?? '') === (a[f.key] ?? ''));
-  return same(copyText(tpl, 'en')) ? 'en' : same(copyText(tpl, 'hinglish')) ? 'hinglish' : 'custom';
+  return same(copyText(tpl, 'en', look)) ? 'en' : same(copyText(tpl, 'hinglish', look)) ? 'hinglish' : 'custom';
+}
+
+/**
+ * Moves the words from one look's defaults to another's, field by field: a field still holding the old look's default (in the
+ * English or the Hinglish set, whichever the text mostly is) takes the new look's; any other field is the person's and stays.
+ */
+function swapLookText(tpl: Template, text: Record<string, string>, from: Layout | undefined, to: Layout): Record<string, string> {
+  const en = copyText(tpl, 'en', from);
+  const hi = copyText(tpl, 'hinglish', from);
+  const differ = tpl.fields.map((f) => f.key).filter((k) => en[k] !== hi[k]);
+  const hinglish = differ.filter((k) => text[k] === hi[k]).length > differ.filter((k) => text[k] === en[k]).length;
+  const old = hinglish ? hi : en;
+  const next = copyText(tpl, hinglish ? 'hinglish' : 'en', to);
+  // Spread over the existing text, so any key that is not a field here is kept as it is.
+  return { ...text, ...Object.fromEntries(tpl.fields.filter((f) => (text[f.key] ?? '') === (old[f.key] ?? '')).map((f) => [f.key, next[f.key]])) };
 }
 
 type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
@@ -403,6 +421,16 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
   const tabLabel = (k: Tab) =>
     k === 'photos' ? s.tabPhotos : k === 'layout' ? s.tabLayout : k === 'filter' ? s.tabFilter : k === 'text' ? s.tabText : s.tabColour;
   const setGrid = (patch: Partial<GridStyle & { auto: boolean }>) => set((x) => (x.grid ? { ...x, grid: { ...x.grid, ...patch } } : x));
+  /** A look chip: the layout, and (looks with their own colour or words) the new look's defaults where the person has not changed the old look's. */
+  const chooseLayout = (l: Layout) =>
+    set((x) => {
+      if (!x.grid) return x;
+      const was = layoutOf(x.tpl, x.grid.layout);
+      let next: Draft = { ...x, grid: { ...x.grid, layout: l.id, auto: false } };
+      if (l.text || l.hinglish) next = { ...next, text: swapLookText(x.tpl, x.text, was, l) };
+      if (l.accent && x.accent === (was?.accent ?? x.tpl.accents[0])) next = { ...next, accent: l.accent };
+      return next;
+    });
   const tweak = (patch: Partial<GridStyle>) => {
     haptic();
     setGrid(patch);
@@ -554,7 +582,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                   </button>
                 ))}
               </div>
-              <p className="strip-hint">{s.stripHint}</p>
+              {pages > 1 && <p className="strip-hint">{s.stripHint}</p>}
             </>
           )}
         </div>
@@ -693,7 +721,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                       aria-pressed={d.grid!.layout === l.id}
                       onClick={() => {
                         haptic();
-                        setGrid({ layout: l.id, auto: false });
+                        chooseLayout(l);
                       }}
                     >
                       <span className="layout-box">
@@ -789,22 +817,22 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                   <div className="copyset">
                     <Seg<CopySet>
                       label={s.exampleCopy}
-                      value={copySetOf(d.tpl, d.text)}
+                      value={copySetOf(d.tpl, d.text, layout)}
                       options={[
                         { id: 'en', label: s.copyEn },
                         { id: 'hinglish', label: s.copyHinglish },
                         // The person's own words get a button of their own once they exist, so a tap on English or Hinglish never loses them.
-                        ...(copySetOf(d.tpl, d.text) === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
+                        ...(copySetOf(d.tpl, d.text, layout) === 'custom' || mineRef.current ? [{ id: 'custom' as const, label: s.copyMine }] : []),
                       ]}
                       onChange={(v) => {
                         haptic();
-                        const was = copySetOf(d.tpl, d.text);
+                        const was = copySetOf(d.tpl, d.text, layout);
                         if (v === was) return;
                         if (was === 'custom') mineRef.current = d.text;
                         const mine = mineRef.current;
                         if (v === 'custom') {
                           if (mine) set((x) => ({ ...x, text: mine }));
-                        } else set((x) => ({ ...x, text: copyText(x.tpl, v) }));
+                        } else set((x) => ({ ...x, text: copyText(x.tpl, v, layoutOf(x.tpl, x.grid?.layout)) }));
                       }}
                     />
                     <p className="hint">{s.copyHint}</p>
@@ -841,7 +869,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey }: Props) 
                     className="link"
                     onClick={() => {
                       mineRef.current = null;
-                      set((x) => ({ ...x, text: Object.fromEntries(x.tpl.fields.map((f) => [f.key, f.value])) }));
+                      set((x) => ({ ...x, text: copyText(x.tpl, 'en', layoutOf(x.tpl, x.grid?.layout)) }));
                     }}
                   >
                     {s.reset}
@@ -1048,6 +1076,7 @@ function LayoutThumb({ layout, aspect }: { layout: Layout; aspect: number }) {
             height={h}
             rx={rx}
             className={c.text ? 'cell text' : 'cell'}
+            style={layout.accent && !c.text ? { fill: layout.accent } : undefined}
             transform={c.rot ? `rotate(${c.rot} ${x + w / 2} ${y + h / 2})` : undefined}
           />
         );

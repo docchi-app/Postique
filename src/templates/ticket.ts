@@ -16,7 +16,7 @@ export const ticketTpl: Template = {
     { key: 'dest', label: 'Place', labelHi: 'जगह', value: 'GOA' },
     { key: 'from', label: 'From', labelHi: 'कहाँ से', value: 'BOM' },
     { key: 'to', label: 'To', labelHi: 'कहाँ तक', value: 'GOI' },
-    { key: 'name', label: 'Name', labelHi: 'नाम', value: 'RIYA + 3' },
+    { key: 'name', label: 'Name', labelHi: 'नाम', value: 'YOU + 3' },
     { key: 'date', label: 'Date', labelHi: 'तारीख़', value: '12 DEC' },
     { key: 'seat', label: 'Seat', labelHi: 'सीट', value: '1A' },
   ],

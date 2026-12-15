@@ -42,6 +42,7 @@ import { shorelineTpl } from './shoreline';
 import { dumpW0Tpl } from './wave0/dump';
 import { tipsTpl } from './wave0/tips';
 import { wrappedTpl } from './wave0/wrapped';
+import { WAVE1 } from './wave1';
 
 /**
  * Home order: personal templates first, a mix of looks; shop templates at the end.
@@ -51,6 +52,7 @@ export const TEMPLATES: Template[] = [
   dumpW0Tpl,
   wrappedTpl,
   tipsTpl,
+  ...WAVE1,
   dumpGridTpl,
   bentoTpl,
   shorelineTpl,
@@ -92,9 +94,3 @@ export const TEMPLATES: Template[] = [
   dropTpl,
   catalogueTpl,
 ];
-
-/**
- * What Home lists: every template except the hidden ones (near-duplicates, see docs/team/research/audit-1a.md).
- * A hidden template keeps its file and id, and its editor still opens (QA scripts use TEMPLATES, which has them all).
- */
-export const HOME_TEMPLATES: Template[] = TEMPLATES.filter((t) => !t.hidden);
