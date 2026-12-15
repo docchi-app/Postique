@@ -47,7 +47,8 @@ const shot = async (name) => out && (await page.screenshot({ path: path.join(out
 async function open(name, lang = 'en') {
   await page.goto('about:blank');
   await page.goto(url);
-  await page.evaluate((l) => (localStorage.clear(), localStorage.setItem('postique.lang', l)), lang);
+  // Tips sits on Home's Creator side, the dump on Personal (the side is remembered on the device).
+  await page.evaluate(([l, side]) => (localStorage.clear(), localStorage.setItem('postique.lang', l), localStorage.setItem('postique.homeSide', side)), [lang, /Tips|टिप्स/.test(name) ? 'creator' : 'personal']);
   await page.reload();
   await page.waitForSelector('.grid .card');
   await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name + '$') }) }).first().click();
