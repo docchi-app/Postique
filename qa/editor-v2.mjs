@@ -160,6 +160,22 @@ await floors(360, 640, true);
   void before;
   await ctx.close();
 }
+// O1: no Save button in the editor; Preview opens the full-screen preview and its actions open the Save sheet on top.
+{
+  const { ctx, page } = await open(390, 844, 'Photo dump story');
+  check('header has Preview and ↻, no Save button', (await page.locator('.v2-top .v2-preview').count()) === 1 && (await page.locator('.v2-top [aria-label="Replay"]').count()) === 1 && (await page.locator('.v2-top').getByText(/^Save$/).count()) === 0);
+  await page.locator('.v2-preview').tap();
+  await page.waitForTimeout(700);
+  check('Preview opens full screen', (await page.locator('.pv').count()) === 1);
+  const pvr = await rect(page, '.pv');
+  check('Preview covers the screen', pvr.w >= 389 && pvr.h >= 843);
+  check('Preview has Story·Status·Reels', (await page.locator('.pv .fmt-b').count()) >= 3);
+  await page.locator('.pv-actions .primary').tap();
+  await page.waitForTimeout(900);
+  const top = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight - 40)?.closest('.sheet-wrap, .pv')?.className ?? '');
+  check('Save sheet opens above the Preview', /sheet-wrap/.test(top), top);
+  await ctx.close();
+}
 check('0 console errors', errors.length === 0, errors.slice(0, 2).join(' | '));
 await browser.close();
 console.log(bad ? `\n${bad} FAILED` : '\nall ok');

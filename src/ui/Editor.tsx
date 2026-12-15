@@ -2253,7 +2253,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       {previewOpen && (
         <Preview
           input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq }}
-          ar={carousel ? SLIDE_W / SLIDE_H : frameAr}
+          ar={carousel ? STRIP_VIEW.w / STRIP_VIEW.h : frameAr}
           carousel={carousel}
           pages={pages}
           slide={slide}
