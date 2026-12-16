@@ -1,9 +1,9 @@
 /*
  * Shell flags (Music R1, W1). `musicTab()` switches the bottom tab bar (Templates | Music), the "Start with a song" card on Home and the
- * Music tab. It is compiled in and off until the music work (W3) ships: users never see an empty tab, and OTA carries the change.
- * QA / dev override: localStorage['postique.dev.music'] = '1', read once when the app starts (a reload applies a change).
+ * Music tab. It is on now that the music work (W3) has shipped, and OTA carries the change.
+ * QA / dev override: localStorage['postique.dev.music'] = '0' turns it off (W1's Home), '1' on; read once when the app starts (a reload applies a change).
  */
-const MUSIC_TAB_DEFAULT = false;
+const MUSIC_TAB_DEFAULT = true;
 
 function read(): boolean {
   try {
