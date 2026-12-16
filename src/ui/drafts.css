@@ -242,6 +242,10 @@
   animation: pop var(--med) var(--spring) both;
   transform-origin: top right;
 }
+.dc-menu.fixed {
+  position: fixed;
+  z-index: 60;
+}
 .dc-menu button {
   display: flex;
   align-items: center;
