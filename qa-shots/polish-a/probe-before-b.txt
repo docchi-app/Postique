@@ -1,0 +1,157 @@
+## b-01-home-top.png
+page scrollH=3390 vh=800 bodyOverflow=visible htmlOsb=auto dialog=-
+
+## b-02-home-scrolled.png
+page scrollH=3390 vh=800 bodyOverflow=visible htmlOsb=auto dialog=-
+
+## b-03-home-bottom.png
+page scrollH=3390 vh=800 bodyOverflow=visible htmlOsb=auto dialog=-
+
+## b-04-home-creator.png
+page scrollH=1970 vh=800 bodyOverflow=visible htmlOsb=auto dialog=-
+
+## b-05-home-drafts.png
+h-scroller div.dr-s "Photo dump12 min ago4 of" start=16 end=-2712 snap=x mandatory osb=auto x=0..360
+page scrollH=3532 vh=800 bodyOverflow=visible htmlOsb=auto dialog=-
+
+## b-06-home-drafts-row-end.png
+h-scroller div.dr-s "Photo dump12 min ago4 of" start=16 end=16 snap=x mandatory osb=auto x=0..360
+page scrollH=3532 vh=800 bodyOverflow=visible htmlOsb=auto dialog=-
+
+## b-07-home-card-menu.png
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.act-sheet "Photo dumpDelete draftCa"
+
+## b chain card-menu: before=0,0,0 after=0,0,0 LOCKED
+
+## b-08-settings.png
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.settings "SettingsDrafts6 drafts ·"
+
+## b chain settings: before=0,0,0,0 after=0,0,0,0 LOCKED
+
+## b-09-settings-drafts.png
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.settings "DraftsDrafts stay on thi"
+
+## b-10-settings-drafts-scrolled.png
+ring-clip? gap=0 header.st-top.scrolled "Drafts" in div.settings "DraftsDrafts sta
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.settings "DraftsDrafts stay on thi"
+
+## b-11-settings-drafts-select.png
+ring-clip? gap=0 header.st-top.scrolled "Drafts" in div.settings "DraftsDrafts sta
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.settings "DraftsDrafts stay on thi"
+
+## b-12-settings-notify.png
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.settings "Notifications!Notificati"
+
+## b-13-ed-open.png
+h-scroller div.hrow.fade "Add1Sample2Sample3Sample" start=16 end=-316 snap=none osb=contain x=1..359
+ring-clip? gap=-11 span.sample-chip "Sample photos" in div.v2-prev.crop "OriginalSamp
+ring-clip? gap=0 div.a-sheet.half "Tap a photo or a word on" in div.editor.v2.is-open "←Birthd
+ring-clip? gap=-66 button.h-thumb "4Sample" in div.hrow.fade "Add1Sample2Samp
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=-
+
+## b-14-ed-photos-half.png
+h-scroller div.hrow.fade "Add1Sample2Sample3Sample" start=16 end=-316 snap=none osb=contain x=1..359
+ring-clip? gap=-11 span.sample-chip "Sample photos" in div.v2-prev.crop "OriginalSamp
+ring-clip? gap=0 div.a-sheet.half "Tap a photo or a word on" in div.editor.v2.is-open "←Birthd
+ring-clip? gap=-66 button.h-thumb "4Sample" in div.hrow.fade "Add1Sample2Samp
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=-
+
+## b chain ed-photos-half: before=0,0 after=0,0 LOCKED
+
+## b-15-ed-photos-full.png
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.a-sheet.full "Photos · 0/5↔?Add1Samp
+
+## b-16-ed-words-half.png
+ring-clip? gap=-11 span.sample-chip "Sample photos" in div.v2-prev.crop "OriginalSamp
+ring-clip? gap=0 div.a-sheet.half "Words↔?Age (big number)C" in div.editor.v2.is-open "←Birthd
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=-
+
+## b-17-ed-words-full.png
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.a-sheet.full "Words↔?Age (big number
+
+## b-18-ed-look-half.png
+h-scroller div.filters "OriginalWarmFilmSoftVivi" start=16 end=-396 snap=none osb=contain x=1..359
+ring-clip? gap=-11 span.sample-chip "Sample photos" in div.v2-prev.crop "OriginalSamp
+ring-clip? gap=0 div.a-sheet.half "Look↔?OriginalWarmFilmSo" in div.editor.v2.is-open "←Birthd
+ring-clip? gap=-54 canvas.filter-img in div.filters "OriginalWarmFilmS
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=-
+
+## b chain ed-look-half: before=0,0 after=0,0 LOCKED
+
+## b-19-ed-look-full.png
+h-scroller div.filters "OriginalWarmFilmSoftVivi" start=4 end=-552 snap=none osb=contain x=17..343
+ring-clip? gap=3 canvas.filter-img in div.filters "OriginalWarmFilmS
+ring-clip? gap=-46 canvas.filter-img in div.filters "OriginalWarmFilmS
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.a-sheet.full "Look↔?FilterOriginalWa
+
+## b-20-ed-colour-half.png
+ring-clip? gap=-11 span.sample-chip "Sample photos" in div.v2-prev.crop "OriginalSamp
+ring-clip? gap=0 div.a-sheet.half "Colour↔?Each template ha" in div.editor.v2.is-open "←Birthd
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=-
+
+## b-21-ed-colour-full.png
+ring-clip? gap=-2 button.swatch.on in div.a-scroll "Each template ha
+ring-clip? gap=0 button.swatch in div.a-scroll "Each template ha
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.a-sheet.full "Colour↔?Each template 
+
+## b-22-ed-type-half.png
+h-scroller div.tstyles "Aa आOriginalAa आPosterAa" start=16 end=-1036 snap=none osb=contain x=1..359
+h-scroller div.type-opts "EffectNoneOutlineShadowG" start=16 end=-1410 snap=none osb=contain x=1..359
+ring-clip? gap=-11 span.sample-chip "Sample photos" in div.v2-prev.crop "OriginalSamp
+ring-clip? gap=0 div.a-sheet.half "Type↔?Type styleAa आOrig" in div.editor.v2.is-open "←Birthd
+ring-clip? gap=-33 span.seg-pill in div.type-opts "EffectNoneOutli
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=-
+
+## b-23-ed-type-full.png
+h-scroller div.tstyles "Aa आOriginalAa आPosterAa" start=4 end=-1048 snap=none osb=contain x=13..347
+ring-clip? gap=-44 span.seg-pill in div.a-scroll "Type styleAa आOr
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.a-sheet.full "Type↔?Type styleAa आOr
+
+## b-24-ed-photos-added.png
+clipped-text span.a-title "Photos · 5/5"
+h-scroller div.hrow.fade "Add5/512345" start=16 end=-316 snap=none osb=contain x=1..359
+ring-clip? gap=0 div.a-sheet.half "Photos · 5/5All photos↔?" in div.editor.v2.is-open "←Birthd
+ring-clip? gap=-66 button.h-thumb "4" in div.hrow.fade "Add5/512345"
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=-
+
+## b-25-ed-all-photos.png
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.a-sheet.full "Photos · 5/5↔?Add5/512
+
+## b chain all-photos: before=0,0 after=0,0 LOCKED
+
+## b-26-ed-help.png
+ring-clip? gap=0 i "1" in div.a-scroll "1Add your photos
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.a-sheet.full "How to use✕1Add your p
+
+## b-27-ed-words-focus.png
+ring-clip? gap=0 div.a-sheet.half "Words↔?Age (big number)C" in div.editor.v2.is-open "←Birthd
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=-
+
+## b-28-ed-preview.png
+off-screen -33..393 canvas
+off-screen -33..393 canvas.ghost
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.pv "✕Preview↻1234Save to pho"
+
+## b-29-ed-export.png
+tap<44 29x36 button.ghost "✕"
+tap<44 13x13 input
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.sheet "Save and share✕⇆ Slides4"
+
+## b chain export: before=0,0 after=0,0 LOCKED
+
+## b editor FAILED: TimeoutError: locator.click: Timeout 30000ms exceeded.
+
+## b-30-cap-picker.png
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.note.cap "Delete an unfinished dra"
+
+## b chain cap-picker: before=0,0 after=0,0 LOCKED
+
+## b-31-confirm-delete-all.png
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.note "Delete all draftsThe dra"
+
+## b chain confirm: before=0,0,0,0 after=0,0,0,0 LOCKED
+
+## b-32-end.png
+page scrollH=800 vh=800 bodyOverflow=hidden htmlOsb=auto dialog=div.note "Delete all draftsThe dra"
+
+## b page errors: 0 
