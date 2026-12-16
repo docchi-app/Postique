@@ -1,7 +1,38 @@
 # NOW (live handover; rewrite on every state change)
-Lead: lead #7 session_01DKV8rijNRxuo9iTK1T4AXY (created by lead #6, rotated at ~300K after drafts R1). Lead #6 was session_01DKV8ri5YqkWZ8wE4745obw. Lead #5 session_01DKV8ripTGwZ1S89t6tHxyW; #4 session_01DKV8rfyozw15ghc9a3tFzj; #3 session_01DKV8rj6ia5C3DnqwkSg4Yj; #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
-App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped, language only in Settings; CI smoke fixed for editor-v2 back)
+Lead: lead #8 (created 04:00 IST 2026-12-17 by lead #7 session_01DKV8rijNRxuo9iTK1T4AXY, owner-ordered rotation). Earlier leads: #6 session_01DKV8ri5YqkWZ8wE4745obw, #5 session_01DKV8ripTGwZ1S89t6tHxyW, #4 session_01DKV8rfyozw15ghc9a3tFzj, #3 session_01DKV8rj6ia5C3DnqwkSg4Yj, #2 session_01DKV8rg8Y8HYnRCZycSHkqx, #1 session_01DKV8riwaQ8F1ftsY3r66w8.
+App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OTA channel v2), new Home look (W1, tab bar flagged off), beat engine + Short/Long + 8 transitions with live tiles (W2/W2b), Photo dump Reel (w2-beatdump), size guard. Trending OFF until launch (D-050).
 
+## FIRST, at utmost priority (owner): B-041 (docs/team/backlog.md), all together
+1. Swiping inside editor sheets (vertical body; horizontal photo strip/pills/tiles) often doesn't respond until the owner touches elsewhere. Must be instant like Instagram/CapCut. Test with REAL touch events (CDP Input.dispatchTouchEvent with mobile emulation, plus the Android emulator), not wheel/mouse.
+2. The Type sheet doesn't scroll at the half detent (the Animation row is cut off).
+3. Carousel preview slides go under the header/preview row.
+Plus a sweep of every sheet × detent × template (carousel/story) at 390/360, en+hi. Owner shot: branch design/owner-bugs-1217.
+Process: Design DA audit → builder → owner shots + APK. Owner wants it fast; no stuck sessions.
+
+## In flight: music release 1 (W3), features/music-w3.md
+- Integration branch feat/music-w3 @ b194057 (W3a library + Music tab, W3b audio export + editor Music tool + My songs, 8 approved tracks in music/v1/). Builders archived.
+- Review DA session_01DKV8rkR69NJDF133kEMwyd is reviewing it (all W3 scripts green; shots → design/music-w3-review; MUSTs may be fixed on fix/music-w3-review). It must verify whether editor-v2/home-tabs/scroll-lock/wave1-editor/back failures on feat/music-w3 are regressions vs main.
+- Then: an owner review page (music shots + exports WITH sound) + APK → owner OK → merge feat/music-w3 to main (W3 flips the musicTab flag). Check OTA v2 after.
+- Owner phone (S24 Ultra, WebView 158) has the fast path: H.264+AAC, A/V ±16.7 ms (task 0). D-051 slow path for phones without H.264 = B-042, the NEXT package (options: native Media3 = new APK, needs owner OK; WASM H.264 = licence check; (c) MediaRecorder video + remuxed AAC).
+
+## Owner prefs and decisions this session (see decisions D-044..D-053)
+- Message the owner only for done/blocked; review pages as Claude artifacts (phone-real shots); never write "published", say "created/updated".
+- Music: Postique beats (8 approved, D-052) + My songs first; trending later (Apple terms: no sync, no analysis). The whole app moves to the mockup look step by step. Transitions: Auto + 7 styles.
+- Gemini "ears" (Claudio MCP) deferred; the owner said "tomorrow".
+- AAC via WASM ships with an About notice; licence review before Play launch.
+
+## Children rules (learned the hard way)
+- Builders: report at 250K and hand off; interrupt any child polling CI past that (W2 hit 582K, W3b 613K).
+- Only ONE session dispatches CI per branch (android.yml concurrency cancels in-progress runs). Docs-only pushes don't trigger android.yml.
+- create_session with source_revision may clone a stale commit if a push races; tell the child the exact sha.
+
+## Gotchas
+- GOTCHA: after a NATIVE_API bump the first Pages run fails to pack (no live manifest for the new v): dispatch pages.yml by hand with ota_flag=none (done 17:06Z: v2 live at 06927e8; v1 stays at ab739df for older APKs).
+- GOTCHA: android.yml uses concurrency cancel-in-progress per ref. Only ONE session runs or dispatches CI on a branch; run control runs on a separate branch (e.g. ci/ota-control). The ota job failed AC1 on 2 of 3 attempts with the same app code: flaky, B-039 harden the label read.
+- notify CI: the test APK must not take the live OTA (fixed d23ac88); lock-screen checks run on a tall screen.
+- First Pages run after a NATIVE_API bump: dispatch pages.yml with ota_flag=none.
+
+## Archive of the 2026-12-16 lead #7 log
 ## Scheduled (owner)
 - 04:00 IST 2026-12-17 (22:30Z): start B-041 owner bugs, ALL TOGETHER, utmost priority: (3) swipe/scroll in sheets (vertical + horizontal) often doesn't respond until other touches; (1) Type sheet scroll at half detent; (2) carousel under the header; plus a sweep for similar. BEFORE starting: if the current work (W1/W2 review + merge) is complete, ROTATE THE LEAD: create a new lead session, hand off via NOW.md, and the new lead runs B-041.
 
