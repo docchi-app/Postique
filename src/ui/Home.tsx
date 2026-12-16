@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { loadSamples, sampleImgs } from '../engine/samples';
+import { loadSamples, onSamples, sampleImgs, samplesLoaded } from '../engine/samples';
 import { defaultGrid } from '../engine/layout';
 import type { Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
@@ -9,11 +9,12 @@ import { Credits } from './Credits';
 import type { RenderInput } from '../engine/render';
 import { LiveCanvas } from './LiveCanvas';
 import { isScrolling } from './scrolling';
-import { haptic, transition } from './motion';
+import { haptic, reducedMotion, transition } from './motion';
 import { cardLine, readSide, saveSide, SPLIT, type HomeCard, type Side } from './homeSplit';
 import { DraftRow, GearIcon } from './DraftRow';
 import { startUsage } from '../usage/queue';
 import { loadTrending, trendingNow } from '../usage/trending';
+import { markSeen, observeSeen, unseenIds, useUnseen } from '../notify/api';
 
 /** Cards rise in on the first visit only; coming back from the editor should feel instant. */
 let firstVisit = true;
@@ -26,13 +27,20 @@ type Props = {
   onOpenDraft: (id: string) => void;
   onSeeAll: () => void;
   onSettings: () => void;
+  /** A tap on a "new designs" notification: show the side holding the first new card and scroll to it. */
+  reveal?: { ids: string[]; key: number } | null;
+  /** Home has taken the reveal (it is not asked for again when Home comes back from the editor). */
+  onRevealed?: () => void;
 };
 
 const SIDES: Side[] = ['personal', 'creator'];
 
 /** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
-export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Props) {
+export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, reveal, onRevealed }: Props) {
   const [side, setSideState] = useState<Side>(readSide);
+  // Templates this phone has not shown on screen yet (app only): their cards carry the "New" chip until seen.
+  const unseen = useUnseen();
+  const toReveal = useRef<string | null>(null);
   const [intro] = useState(() => {
     const v = firstVisit;
     firstVisit = false;
@@ -61,9 +69,45 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Pro
     transition(() => setSideState(v));
     window.scrollTo({ top: 0 });
   };
+  // Arriving from a "new designs" notification: pick the side that holds the first new card, then scroll to it (below, once that side is drawn).
+  useEffect(() => {
+    if (!reveal) return;
+    onRevealed?.();
+    const id = reveal.ids.find((i) => unseenIds().includes(i)) ?? unseenIds()[0] ?? reveal.ids[0];
+    if (!id) return;
+    const holds = (v: Side) => SPLIT[v].some((c) => c.t.id === id);
+    const target = holds(side) ? side : SIDES.find(holds);
+    toReveal.current = id;
+    if (target && target !== side) {
+      saveSide(target);
+      setSideState(target);
+    } else setScrollTick((n) => n + 1);
+  }, [reveal]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A 1 px divider under the opaque header once the page has scrolled under it.
+  const topRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const on = () => topRef.current?.classList.toggle('scrolled', window.scrollY > 2);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  const [scrollTick, setScrollTick] = useState(0);
+  useEffect(() => {
+    const id = toReveal.current;
+    // Waits until the side holding the card is the one on screen (this effect also runs in the commit that asks for the switch).
+    if (!id || !SPLIT[side].some((c) => c.t.id === id)) return;
+    toReveal.current = null;
+    // The cards of a side are drawn a frame after it switches.
+    const t = window.setTimeout(() => {
+      const el = document.querySelector(`[data-tid="${CSS.escape(id)}"]`);
+      el?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      markSeen([id]);
+    }, 120);
+    return () => clearTimeout(t);
+  }, [side, scrollTick]);
   return (
     <div className={'home' + (intro ? ' intro' : '')}>
-      <header className="top">
+      <header className="top" ref={topRef}>
         <div className="brand">
           <span className="logo">Postique</span>
           <span className="dot" />
@@ -87,7 +131,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Pro
       <p className="tagline">{side === 'personal' ? s.tagline : s.taglineCreator}</p>
       <div className="grid" key={side}>
         {SPLIT[side].map((c, i) => (
-          <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={trending.has(c.t.id)} onPick={pick} />
+          <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={trending.has(c.t.id)} fresh={unseen.has(c.t.id)} onPick={pick} />
         ))}
       </div>
       <footer className="foot">
@@ -135,12 +179,49 @@ type CardProps = {
   s: Strings;
   hi: boolean;
   trending: boolean;
+  /** Not yet seen on this phone (app only): shows the "New" chip even when the template is not marked new. */
+  fresh: boolean;
   onPick: (t: Template) => void;
 };
 
-const Card = memo(function Card({ c, i, s, hi, trending, onPick }: CardProps) {
+/** Templates whose first seconds show empty frames (the booth strip takes its shots one by one): their card waits behind a shimmer until its photos are in, then starts with every frame filled. */
+const REVEALS = new Set(['booth']);
+/** Where in the intro such a card starts once its photos are in: every frame is already filled (the shots land by 2.4 s); the loop later replays the reveal. */
+const REVEAL_FROM = 2.6;
+/** Still waiting for the photos after this long (offline): show the card as it is. */
+const SKELETON_MAX_MS = 2500;
+
+function useSamplesIn(t: Template, wanted: boolean) {
+  const all = t.samples.length;
+  const [ready, setReady] = useState(() => !wanted || samplesLoaded(t.samples, 'thumb') >= all);
+  useEffect(() => {
+    if (ready) return;
+    const check = () => samplesLoaded(t.samples, 'thumb') >= all && setReady(true);
+    check();
+    const off = onSamples(check);
+    const giveUp = window.setTimeout(() => setReady(true), SKELETON_MAX_MS);
+    return () => {
+      off();
+      clearTimeout(giveUp);
+    };
+  }, [ready, t, all]);
+  return ready;
+}
+
+const Card = memo(function Card({ c, i, s, hi, trending, fresh, onPick }: CardProps) {
   const t = c.t;
-  const ref = useCallback((el: HTMLButtonElement | null) => (el ? watchCard(el, t) : undefined), [t]);
+  const ref = useCallback(
+    (el: HTMLButtonElement | null) => {
+      if (!el) return;
+      const stopLoad = watchCard(el, t);
+      const stopSeen = observeSeen(el, t.id);
+      return () => {
+        stopLoad();
+        stopSeen();
+      };
+    },
+    [t],
+  );
   // The same object every render, so the canvas is not asked to look again.
   const input = useMemo<RenderInput>(
     () => ({
@@ -155,8 +236,9 @@ const Card = memo(function Card({ c, i, s, hi, trending, onPick }: CardProps) {
   );
   const style = useMemo(() => ({ '--i': i }) as CSSProperties, [i]);
   const line = cardLine(c, s);
+  const waiting = !useSamplesIn(t, REVEALS.has(t.id));
   return (
-    <button ref={ref} className="card" style={style} onClick={() => onPick(t)}>
+    <button ref={ref} className="card" data-tid={t.id} style={style} onClick={() => onPick(t)}>
       <span className="card-frame">
         <LiveCanvas
           className="card-canvas"
@@ -165,10 +247,13 @@ const Card = memo(function Card({ c, i, s, hi, trending, onPick }: CardProps) {
           pauseOnScroll
           maxDpr={flags.feedLowDpr ? 2 : 3}
           maxFps={flags.feedLowDpr ? 30 : undefined}
+          replayKey={waiting ? 0 : 1}
+          replayFrom={REVEALS.has(t.id) && !waiting ? REVEAL_FROM : 0}
           input={input}
         />
+        {waiting && <span className="card-skel" aria-hidden />}
         {line.badge && <span className="card-badge">⇆ {line.badge}</span>}
-        {c.isNew ? <span className="card-new">{s.newChip}</span> : trending && <span className="card-new card-trend">🔥 {s.trendChip}</span>}
+        {c.isNew || fresh ? <span className="card-new">{s.newChip}</span> : trending && <span className="card-new card-trend">🔥 {s.trendChip}</span>}
       </span>
       <span className="card-meta">
         <span className="card-name">{c.name[hi ? 1 : 0]}</span>

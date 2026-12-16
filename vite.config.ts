@@ -93,6 +93,9 @@ export default defineConfig(({ mode }) => {
             { find: '@capacitor/app', replacement: fileURLToPath(new URL('./src/platform/capacitor-app-web.ts', import.meta.url)) },
             // The updater module is imported only as './ota' (inside platform/) or './platform/ota' (main.tsx): keep it that way, or widen this.
             { find: /^\.\/(platform\/)?ota$/, replacement: fileURLToPath(new URL('./src/platform/ota-web.ts', import.meta.url)) },
+            // Notifications are app-only: every import of the notify folder's public files (api, boot, cancel) becomes the empty stand-in, so the site ships none of it.
+            // Keep outside imports to those three, written as './notify/<name>' or '../notify/<name>' (the files inside the folder import each other as './x').
+            { find: /^(\.{1,2}\/)+notify\/(api|boot|cancel)$/, replacement: fileURLToPath(new URL('./src/notify/web.ts', import.meta.url)) },
             { find: /^@capacitor\/(filesystem|share)$/, replacement: fileURLToPath(new URL('./src/platform/capacitor-plugins-web.ts', import.meta.url)) },
           ],
     },
@@ -103,6 +106,8 @@ export default defineConfig(({ mode }) => {
       __COMMIT_TIME__: commitTime(native),
       // CI-only test hook for the native save (platform/testHook.ts). Off unless PQ_TEST=1, so a normal app build does not contain it.
       __PQ_TEST__: native && process.env.PQ_TEST === '1',
+      // Two console lines the notification tests read (draft opened / draft gone). On for PQ_TEST builds, or PQ_LOG=1 (qa/notify-ui.mjs); off in the shipped app.
+      __PQ_LOG__: native && (process.env.PQ_TEST === '1' || process.env.PQ_LOG === '1'),
     },
     build: { outDir: native ? 'dist-native' : 'dist' },
     server: { port: 5173 },

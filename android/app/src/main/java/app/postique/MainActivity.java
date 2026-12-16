@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
         // Plugins written in this app are registered before the bridge starts.
         registerPlugin(GallerySaverPlugin.class);
         registerPlugin(NativeInfoPlugin.class);
+        registerPlugin(NotifyPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

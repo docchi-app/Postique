@@ -1,8 +1,10 @@
 let el: HTMLDivElement | null = null;
 let timer = 0;
+let holds = 0;
+let queue: { message: string; ms: number }[] = [];
+let shown: { message: string; ms: number } | null = null;
 
-/** A small message at the bottom of the screen. Plain DOM, so it works from engine code as well as from React. */
-export function toast(message: string, ms = 4000) {
+function show(message: string, ms: number) {
   if (!el) {
     el = document.createElement('div');
     el.setAttribute('role', 'status');
@@ -14,8 +16,52 @@ export function toast(message: string, ms = 4000) {
       'transition:opacity .2s ease;pointer-events:none';
     document.body.appendChild(el);
   }
+  shown = { message, ms };
   el.textContent = message;
   el.style.opacity = '1';
   clearTimeout(timer);
-  timer = window.setTimeout(() => el && (el.style.opacity = '0'), ms);
+  timer = window.setTimeout(done, ms);
+}
+
+/** The visible toast ran out: fade it, then the next queued one (if no sheet is open) follows. */
+function done() {
+  shown = null;
+  if (el) el.style.opacity = '0';
+  if (!holds && queue.length) timer = window.setTimeout(next, 250);
+}
+
+function next() {
+  const q = queue.shift();
+  if (q && !holds) show(q.message, q.ms);
+}
+
+/**
+ * A small message at the bottom of the screen. Plain DOM, so it works from engine code as well as from React.
+ * While a sheet or dialog holds the toasts (`holdToasts`), the message waits in a queue and shows after it closes: a toast never covers a sheet's buttons.
+ */
+export function toast(message: string, ms = 4000) {
+  if (holds) {
+    queue.push({ message, ms });
+    return;
+  }
+  show(message, ms);
+}
+
+/** A sheet or dialog opens: a toast on screen goes back to the queue and new ones wait. Call the returned function when it closes. */
+export function holdToasts(): () => void {
+  if (!holds++ && shown) {
+    queue.unshift(shown);
+    shown = null;
+    clearTimeout(timer);
+    if (el) el.style.opacity = '0';
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--holds === 0 && queue.length) {
+      clearTimeout(timer);
+      timer = window.setTimeout(next, 300);
+    }
+  };
 }

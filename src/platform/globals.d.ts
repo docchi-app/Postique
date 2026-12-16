@@ -8,3 +8,4 @@ declare const __COMMIT_TIME__: number;
 declare const __NATIVE_BUILD__: boolean;
 /** True only in the CI test build of the app (`PQ_TEST=1 vite build --mode native`). */
 declare const __PQ_TEST__: boolean;
+declare const __PQ_LOG__: boolean;

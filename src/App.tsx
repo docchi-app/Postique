@@ -22,6 +22,9 @@ import { CantOpen, decode, photoIdsIn, templateOf } from './drafts/codec';
 import { saver, type SaveState } from './drafts/queue';
 import { draftsChanged } from './drafts/bus';
 import { commitDeletes, markBroken, newId, templateName } from './drafts/store';
+import { cancelDrafts } from './notify/cancel';
+import { noteDraftSaved, onNotifyTap, useSoftAsk, type TapRoute } from './notify/api';
+import { NotifySheet } from './ui/NotifySheet';
 
 // A refresh inside the editor (or Settings) reloads on Home but keeps their history entries: step off them now, or Home would need extra backs.
 if (history.state?.editor || history.state?.settings) history.back();
@@ -187,8 +190,10 @@ export function App() {
   /* ------------------------------------------------------------------ back */
   // Back goes one level at a time: an open sheet or panel closes first, then the editor returns to Home (see platform/back.ts).
   // Leaving saves the post as a draft without asking; the question only comes up when the write failed (or the person chose not to keep it).
+  // Set by leave(), cleared by show(): until then renders must not copy the old post back into draftRef (Home's state lands a frame later, in a view transition).
+  const didLeave = useRef(false);
   const draftRef = useRef(draft);
-  draftRef.current = draft;
+  if (!didLeave.current) draftRef.current = draft;
   // The draft as it was when the template opened, was restored, or was last exported: "edited" = it differs from that.
   const savedDraft = useRef<Draft | null>(null);
   const edited = () => !!draftRef.current && !!savedDraft.current && !sameEdits(draftRef.current, savedDraft.current);
@@ -203,6 +208,7 @@ export function App() {
     });
   // Leaves outright, taking the editor's history entry with it (the popstate that follows finds no editor and is ignored).
   const leave = () => {
+    didLeave.current = true;
     if (idRef.current) saver.forget(idRef.current);
     idRef.current = null;
     exported.current = null;
@@ -231,7 +237,10 @@ export function App() {
         if (!edited() && createdHere.current && !exported.current) {
           // Changed and changed back: the post is as it was when it opened, so the draft made this session was never needed.
           await db.deleteDrafts([id]).catch(() => undefined);
-        } else if (edited()) toast(sRef.current.toastSavedDraft);
+        } else if (edited()) {
+          toast(sRef.current.toastSavedDraft);
+          noteDraftSaved();
+        }
         leave();
       } else if (!edited()) {
         // Back to how it was when opened, restored or last exported: nothing is lost by leaving.
@@ -317,6 +326,9 @@ export function App() {
   };
   /** Shows a draft in the editor (a fresh one, or one read back from the phone). */
   const show = (d: Draft, id: string | null, ex: Draft | null, ui?: EditorUi) => {
+    // The emulator test (android/ci/notify.sh) reads which draft opened from this line.
+    if (__PQ_LOG__) console.log('[postique] draft opened ' + (id ?? 'new'));
+    didLeave.current = false;
     idRef.current = id;
     createdHere.current = false;
     exported.current = ex;
@@ -385,6 +397,7 @@ export function App() {
       if (!d.raw.some(Boolean)) await preload(d);
       if (opening.current !== token) return;
       savedDraft.current = d;
+      cancelDrafts([id]);
       const status = rec.status;
       const ui = rec.ui as EditorUi | undefined;
       transition(() => {
@@ -404,6 +417,50 @@ export function App() {
       setRestoring(null);
     }
   };
+
+  /* --------------------------------------------------- notification taps */
+  // A tap on a notification (app-only; the website build has no notifications). Draft: that draft opens, even from inside another draft (it is saved
+  // first). Missing or already finished draft: Home and a short note. New designs: Home, on the side holding the first new card (Home scrolls to it).
+  const [reveal, setReveal] = useState<{ ids: string[]; key: number } | null>(null);
+  const soft = useSoftAsk(!draft && !sview && !restoring && !cap);
+  const leaveForTap = async (): Promise<boolean> => {
+    // A draft that is still opening finishes first.
+    for (let i = 0; i < 40 && opening.current; i++) await new Promise((r) => setTimeout(r, 100));
+    setSview(null);
+    if (!draftRef.current) return true;
+    // Leaving takes the editor's history entry with it; wait for that to settle before anything is pushed on top.
+    const popped = new Promise<void>((resolve) => {
+      const done = () => {
+        window.removeEventListener('popstate', done);
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = window.setTimeout(done, 500);
+      window.addEventListener('popstate', done);
+    });
+    setExporting(false);
+    if (nothingToKeep()) leave();
+    else await leaveFlow();
+    // The "couldn't save" question is up: the person stays where they are.
+    if (draftRef.current) return false;
+    await popped;
+    return true;
+  };
+  const onTap = async (r: TapRoute) => {
+    if (r.kind === 'draft' && draftRef.current && idRef.current === r.draftId) return;
+    if (!(await leaveForTap())) return;
+    if (r.kind === 'new') return setReveal({ ids: r.ids, key: Date.now() });
+    if (r.kind === 'home') return;
+    const rec = await db.getDraft(r.draftId).catch(() => undefined);
+    if (!rec || rec.status === 'saved' || !templateOf(rec.tplId)) {
+      if (__PQ_LOG__) console.log('[postique] notify tap: draft ' + r.draftId + ' is gone, Home');
+      return toast(sRef.current.toastNudgeGone);
+    }
+    await openDraft(r.draftId);
+  };
+  const tapRef = useRef(onTap);
+  tapRef.current = onTap;
+  useEffect(() => onNotifyTap((r) => void tapRef.current(r)), []);
 
   const capDelete = async (victim: string) => {
     try {
@@ -467,6 +524,8 @@ export function App() {
             if (idRef.current && draftRef.current) {
               exported.current = draftRef.current;
               schedule(draftRef.current);
+              // A finished post is not nudged.
+              cancelDrafts([idRef.current]);
             }
           }}
           onReview={() => {
@@ -477,7 +536,7 @@ export function App() {
       )}
     </>
   ) : (
-    <Home s={s} lang={lang} onPick={open} onOpenDraft={openDraft} onSeeAll={() => openSettings('drafts')} onSettings={() => openSettings('main')} />
+    <Home s={s} lang={lang} onPick={open} onOpenDraft={openDraft} onSeeAll={() => openSettings('drafts')} onSettings={() => openSettings('main')} reveal={reveal} onRevealed={() => setReveal(null)} />
   );
 
   return (
@@ -496,6 +555,7 @@ export function App() {
           onOpenDraft={openDraft}
         />
       )}
+      {soft.open && <NotifySheet s={s} onYes={soft.accept} onNo={soft.later} />}
       {cap && <CapHost s={s} lang={lang} kind={cap.kind} onDelete={capDelete} onSkip={() => cap.resolve('skip')} />}
       {restoring && <RestoreOverlay s={s} name={templateName(restoring.tplId, lang === 'hi')} done={restoring.done} total={restoring.total} slow={restoring.slow} />}
     </>

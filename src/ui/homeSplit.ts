@@ -80,6 +80,50 @@ export const SPLIT: Record<Side, HomeCard[]> = {
   ).map(card),
 };
 
+/**
+ * What a notification calls each template in a sentence ("Your <name> is still buffering"): a short name of at most 12 characters (the longest
+ * title has to fit in 40), or "post" when the name does not read as a thing ("Besties", "You & me", "Then / now"). Every card on Home needs an entry:
+ * qa/notify-copy.mjs fails when one is missing or too long. English only, whatever the app language.
+ */
+export const NOTIF_NAME: Record<string, string> = {
+  'w0-dump': 'Photo dump',
+  'w1-trip': 'Trip',
+  'w1-birthday': 'Birthday',
+  'w1-besties': 'post',
+  'w1-scrapbook': 'Scrapbook',
+  'w1-festive': 'Festive card',
+  'w0-wrapped': 'Year wrapped',
+  monthrecap: 'Month recap',
+  dump: 'Dump story',
+  flashcut: 'Reel',
+  booth: 'Booth strip',
+  ticket: 'Trip ticket',
+  bestie: 'post',
+  cover: 'Solo cover',
+  birthday: 'Birthday',
+  split: 'post',
+  puzzle: 'Puzzle',
+  dumpgrid: 'Dump grid',
+  'w0-tips': 'Carousel',
+  'w1-beforeafter': 'post',
+  catalogue: 'Carousel',
+  drop: 'Product drop',
+  countdown: 'Announcement',
+  dayinlife: 'post',
+};
+
+/** A card's name on Home (English), by template id. */
+export const homeNameOf = (id: string): string => {
+  for (const side of [SPLIT.personal, SPLIT.creator]) {
+    const c = side.find((x) => x.t.id === id);
+    if (c) return c.name[0];
+  }
+  return byId.get(id)?.name ?? id;
+};
+
+/** What a notification calls this template (see NOTIF_NAME); an id with no entry falls back to "post". */
+export const notifNameOf = (id: string): string => NOTIF_NAME[id] ?? 'post';
+
 const uniq = (a: number[]) => [...new Set(a)].sort((x, y) => x - y);
 
 /** What a card says about its size, in the app's language: the carousel badge and the subline. Counts come from the template. */

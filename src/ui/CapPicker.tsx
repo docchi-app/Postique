@@ -2,6 +2,9 @@ import { useEffect, useId, useState } from 'react';
 import type { Lang, Strings } from '../i18n';
 import { ago, sizeText, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import { useBack } from '../platform/back';
+import { useScrollLock } from './useScrollLock';
+import { useToastHold } from './useToastHold';
+import { BrokenMark, brokenTitle } from './DraftRow';
 
 /**
  * "Delete an unfinished draft?" Shown at the first edit of a new post when the drafts are full (10, or about 400 MB) and no
@@ -9,6 +12,8 @@ import { useBack } from '../platform/back';
  */
 export function CapPicker({ s, lang, kind, items, onDelete, onSkip }: { s: Strings; lang: Lang; kind: 'count' | 'size'; items: DraftItem[]; onDelete: (id: string) => void; onSkip: () => void }) {
   useBack(true, onSkip);
+  useScrollLock();
+  useToastHold();
   const id = useId();
   const [pick, setPick] = useState<string | null>(null);
   useEffect(() => {
@@ -32,9 +37,9 @@ export function CapPicker({ s, lang, kind, items, onDelete, onSkip }: { s: Strin
             <li key={it.id}>
               <button role="radio" aria-checked={pick === it.id} className={pick === it.id ? 'on' : ''} onClick={() => setPick(it.id)}>
                 <span className="radio" aria-hidden />
-                <span className="thumb">{it.snap ? <img src={it.snap} alt="" /> : null}</span>
+                <span className="thumb">{!it.openable ? <BrokenMark /> : it.snap ? <img src={it.snap} alt="" /> : null}</span>
                 <span className="tx">
-                  <b>{it.openable ? templateName(it.tplId, lang === 'hi') : s.cantOpen}</b>
+                  <b>{it.openable ? templateName(it.tplId, lang === 'hi') : brokenTitle(s, it)}</b>
                   <span>
                     {ago(it.updated, s)} · {sizeText(it.bytes)}
                   </span>
@@ -57,6 +62,8 @@ export function CapPicker({ s, lang, kind, items, onDelete, onSkip }: { s: Strin
 
 /** Shown while a draft's photos are read back from the phone (after a short delay, so a quick open never flashes it). */
 export function RestoreOverlay({ s, name, done, total, slow }: { s: Strings; name: string; done: number; total: number; slow: boolean }) {
+  useScrollLock();
+  useToastHold();
   return (
     <div className="restore" role="status" aria-live="polite">
       <div className="rs-card">

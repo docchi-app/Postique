@@ -86,6 +86,8 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
+  flex-wrap: wrap;
+  align-content: center;
   min-height: 80px;
   padding: var(--sp-2) 0 var(--sp-2) var(--sp-2);
   background: var(--surface);
@@ -184,16 +186,20 @@
   color: var(--accent);
   font-weight: 600;
 }
-.dc.broken .n {
+.dc.broken .n,
+.dc.broken .m {
   white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
+/* A full row of the card (under the thumbnail and the text), so it runs to the card's right edge. */
 .pbar {
   display: block;
+  flex: 0 0 calc(100% - var(--sp-2));
   height: 4px;
   border-radius: 9px;
   background: var(--line);
-  margin-top: var(--sp-2);
-  margin-right: var(--sp-2);
   overflow: hidden;
 }
 .pbar i {
@@ -228,38 +234,79 @@
   font-weight: 600;
   color: var(--danger);
 }
-.dc-menu {
-  position: absolute;
-  z-index: 8;
-  right: var(--sp-2);
-  top: 48px;
-  min-width: 180px;
-  background: var(--raised);
-  border: 1px solid #38383d;
-  border-radius: 14px;
-  padding: var(--sp-1);
-  box-shadow: 0 24px 40px -12px rgba(0, 0, 0, 0.85);
-  animation: pop var(--med) var(--spring) both;
-  transform-origin: top right;
-}
-.dc-menu.fixed {
+/* Bottom action sheet (Home's draft ⋯ and Settings › Drafts rows): scrim, panel at the foot, separate Cancel. */
+.act-wrap {
   position: fixed;
-  z-index: 60;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  overscroll-behavior: contain;
+  touch-action: none;
+  animation: fade var(--med) var(--ease-out) both;
 }
-.dc-menu button {
+.act-sheet {
+  width: 100%;
+  max-width: 480px;
+  padding: var(--sp-3) var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-radius: 20px 20px 0 0;
+  animation: sheet-up var(--med) var(--ease-out) both;
+}
+.act-sheet .grabber {
+  margin-bottom: var(--sp-3);
+}
+.act-title {
+  margin: 0 0 var(--sp-3);
+  padding: 0 var(--sp-2);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.act-list {
+  background: var(--raised);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.act-list button {
   display: flex;
   align-items: center;
+  justify-content: center;
   width: 100%;
-  min-height: 48px;
-  padding: 0 var(--sp-3);
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 500;
+  min-height: 56px;
+  padding: 0 var(--sp-4);
+  font-size: 16px;
+  font-weight: 600;
   color: var(--danger);
-  text-align: left;
 }
-.dc-menu button:active {
+.act-list button + button {
+  border-top: 1px solid var(--line);
+}
+.act-list button:active {
   background: var(--surface);
+}
+.act-cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  margin-top: var(--sp-2);
+  border-radius: 14px;
+  background: var(--raised);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+.act-cancel:active {
+  background: var(--bg);
 }
 
 /* Settings page (overlay over Home or the editor) */
@@ -283,9 +330,12 @@
   padding: 0 var(--sp-2);
   padding-top: env(safe-area-inset-top);
   box-sizing: content-box;
-  background: rgba(11, 11, 12, 0.86);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  background: var(--bg);
+  transition: box-shadow var(--fast) ease;
+}
+.st-top.scrolled,
+.top.scrolled {
+  box-shadow: 0 1px 0 var(--line);
 }
 .st-top h1 {
   flex: 1;
@@ -564,6 +614,10 @@ button.setrow:active {
   object-position: top;
   display: block;
 }
+.thumb:has(> .dwarn) {
+  background: none;
+  border: 1px dashed #4a4a50;
+}
 .thumb .dwarn {
   font-style: normal;
   width: 22px;
@@ -640,10 +694,6 @@ button.setrow:active {
 }
 .dm-more:active {
   background: var(--raised);
-}
-.dm-menu {
-  top: 44px;
-  right: var(--sp-2);
 }
 .dm-empty {
   display: grid;
@@ -874,11 +924,121 @@ button.setrow:active {
 @media (prefers-reduced-motion: reduce) {
   .restore,
   .settings,
-  .dc-menu {
+  .act-wrap,
+  .act-sheet {
     animation: none;
     opacity: 1;
   }
   .undo-toast {
     transition: none;
   }
+}
+
+/* Notifications (app only): Settings › Notifications and the soft-ask sheet */
+.setrow.dim {
+  opacity: 0.55;
+}
+.sw {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  transition: background var(--fast) var(--ease-out);
+}
+.sw::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform var(--fast) var(--ease-out), background var(--fast) var(--ease-out);
+}
+.sw.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.sw.on::after {
+  transform: translateX(18px);
+  background: #0b0b0c;
+}
+.warnrow {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.warnrow .note-i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0b0b0c;
+  background: #ffb84d;
+}
+.warnrow button {
+  /* 44 px tall hit area; the text keeps its place (the extra height is pulled back with negative margins). */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -6px 0 -14px;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 14px;
+}
+.st-fine {
+  margin: var(--sp-3) var(--sp-1) 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.ns-sheet h3 {
+  margin: 0 0 var(--sp-2);
+  font-size: 20px;
+  line-height: 1.25;
+}
+.ns-sheet > p:first-of-type {
+  margin-bottom: var(--sp-4);
+}
+.ns-bul {
+  list-style: none;
+  margin: 0 0 var(--sp-6);
+  padding: var(--sp-4);
+  display: grid;
+  gap: var(--sp-3);
+  border-radius: 18px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.ns-bul li {
+  position: relative;
+  padding-left: var(--sp-5);
+}
+.ns-bul li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
 }
