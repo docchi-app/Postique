@@ -1,5 +1,5 @@
 # Drafts + come-back notifications (everything on the phone)
-Status: R1 live f3d2a22 + polish d5b8557 (2026-12-16); R2 notifications next · Tier: T2 · Issues: owner ask 2026-12-15 · Branch: design/drafts (mockups) → feat/drafts (R1), feat/draft-nudges (R2)
+Status: R1 live f3d2a22 + polish d5b8557 (2026-12-16); R2 notifications building (feat/draft-nudges) · Tier: T2 · Issues: owner ask 2026-12-15 · Branch: design/drafts (mockups) → feat/drafts (R1), feat/draft-nudges (R2)
 Report to: session_01DKV8ri5YqkWZ8wE4745obw (lead #6)   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -93,6 +93,71 @@ what's-new list / manual new-seasonal-trending tags"):
 Permission: soft-ask sheet (screen 4) after the first draft is saved, then Android's prompt (Android 13+); "Not now" → ask once more after the
 3rd draft (Q2). Settings › Notifications: Draft reminders, New designs; when the OS permission is off, a row that opens app settings.
 Web build: no notification code (AC10). Next: Plan DA on this R2 plan → spec → Sonnet builder → Review DA → owner shots + phone test (new APK).
+
+## R2 Plan DA outcome (session_01DKV8rhwxwSNAQxudPrbHyG, 2026-12-16) → lead decisions D-039
+MUST taken (all 5): M1 "seen" = card on screen, schedule on pause · M2 one ledger + pure plan() · M3 slot window 10:00–20:00 + own boot
+handling · M4 own native plugin (public version) · M5 tap routing cold/warm/OTA. SHOULD S1–S7 taken into the spec below. LATER L1–L3 → B-034.
+Lead note for the owner: bundles download only when the app is opened, so "new designs" reaches people who open the app, not dormant users (L1 later).
+
+## R2 build spec (feat/draft-nudges) — owner go 2026-12-16 (D-038, D-039)
+Report to: session_01DKV8rijNRxuo9iTK1T4AXY (lead #7). Branch feat/draft-nudges. Add commits only; never merge to main; never edit INDEX/NOW/decisions.
+Goal: Android app only (new APK, NATIVE_API 2): (1) one draft nudge per unfinished draft, (2) one "new designs" notification when an update
+adds templates this phone has not seen on screen. Everything local; no server, no fetch, no new hosts. Copy: "R2 plan" above (exact strings).
+Non-goals: web notifications, thumbnails/large icon, trending, manifest-borne what's-new (B-034), OEM autostart guidance, time-zone re-plan.
+
+Design (proceed on these):
+1 Native: own Capacitor plugin `NotifyPlugin.java` beside GallerySaverPlugin/NativeInfoPlugin (no @capacitor/local-notifications):
+  AlarmManager.setAndAllowWhileIdle (inexact) + BroadcastReceiver that posts the notification + BOOT_COMPLETED receiver that re-arms from a
+  native store and DROPS items more than 2 h past due. Two channels "Draft reminders" / "New designs", lockscreen VISIBILITY_PRIVATE, each
+  notification carries setPublicVersion (draft: "Your draft is still buffering 👀" / "Tap to pick it back up."; new designs: plain generic line).
+  Methods: schedule(items), cancel(ids), cancelAll(), getPending(), getDelivered/ledger sync, areEnabled(), requestPermission(), openAppSettings();
+  tap event {v:1, kind, draftId|ids[]} delivered to JS (cold start: held until JS asks). Bump NATIVE_API to 2 (fingerprint check must fail
+  without the bump). Manifest: POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED; NO SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM.
+2 JS: src/notify/plan.ts pure: plan(now, ledger, drafts, unseen, prefs) → schedule[]. Rules: slots only 10:00–20:00 local; draft nudge ~3 h
+  after leaving, if that lands outside the window → next day ~19:00; drafts max 1/day + 3/week; "1 per draft" = lifetime, used only when
+  delivered; pick the most recently edited unfinished (not Saved ✓) draft not yet nudged. New designs: max 1 per bundle, 2/week, never on a day
+  with a draft nudge (draft wins, new-design moves to the next allowed day). Ignored = delivered with no tap before the next delivery; 3 ignored
+  in a row (both kinds) = stop until a tap or a Settings toggle change. Ledger in localStorage pq.notify.v1 {id,kind,draftId|ids,at,state};
+  delivered = at<now and not in getPending().
+  src/notify/run.ts: on pause/hidden → plan + schedule; on resume/cold start → cancelAll + reconcile ledger. Cancel on draft resume, export
+  (Saved ✓), every delete path (Settings delete, Delete all, makeRoom/cap eviction).
+3 Seen templates (S1, M1): pq.seen.v1 = ids whose Home card was ≥50% on screen ≥1 s (IntersectionObserver, both Home sides). Baseline: no key
+  = first run after install / clear data / R2 landing → store ALL current homeSplit ids silently. Written on every launch regardless of
+  permission/toggles. Unseen = current homeSplit ids − seen; hidden/retired never count. CI: a homeSplit id that disappears needs a note.
+  "New" badge (S2) = static isNew OR device-unseen; device-unseen clears once seen.
+4 Tap (M5): listener in the pre-React module beside ota.ts; queue until drafts db + Home ready. Draft tap → open that draft (in editor: flush
+  first). Missing draft or Saved ✓ → Home + toast. New-designs tap → Home side holding the first unseen card, scroll to it, mark seen.
+  Unknown v/kind → Home. Never throw.
+5 Permission (S3): soft-ask sheet (mockup screen 4) on Home after the first "Saved as draft" toast settles, never in editor/picker; "Not now" →
+  once more after the 3rd draft; after Android has shown its prompt twice, never soft-ask again, only the Settings row. <13: soft ask sets the
+  in-app toggle only. One ask covers both kinds; after Allow both on. Re-check areEnabled on every resume.
+  Settings › Notifications (unhide): Draft reminders, New designs toggles; OS permission off → row "Turn on in Android settings" (opens app settings).
+6 Gating (S5): notify code runs only if Capacitor.isPluginAvailable('Notify') AND NativeInfo.nativeApi ≥ 2; otherwise Settings › Notifications
+  hidden. Web build: alias the notify module to a stub (like ./ota) so dist/ has no notify code.
+7 Copy (S4): per-template field notifName ('post' for names that don't read as a thing: Besties, You & me, …); CI fails if a visible template
+  lacks the decision. Lengths by [...s].length: titles ≤40, bodies ≤70, worst case = longest visible name, N=22, n=2 digits, all 3 rotations +
+  ready + 1-photo variants. Rotation per draft (stable by draft id).
+
+ACs (R2):
+AC8a node unit tests of plan() with a fake clock: each rule, window edges (09:59/10:00/20:00/21:59), quiet-hour rollover, week boundary, caps,
+  draft-beats-new-designs, 3-ignored stop + reset, lifetime per draft.
+AC8b emulator (CI, PQ_TEST flag: 3 h → 20 s, window off): pm grant POST_NOTIFICATIONS; leave a draft → notification appears; dumpsys
+  notification --noredact shows title/body/channel/visibility PRIVATE + public version without template name; uiautomator tap → that draft
+  opens (app killed, backgrounded, inside another draft) ; deleted draft → Home + toast. Optional: adb reboot → alarm restored.
+AC12 baseline: fresh install → no new-designs notification. Add a template id to a test bundle, cold start, scroll past the new card, background
+  → nothing scheduled; cold start without scrolling to it → exactly 1 scheduled.
+AC13 APK permissions (aapt2 dump permissions in CI): has POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED; lacks SCHEDULE_EXACT_ALARM, USE_EXACT_ALARM.
+  dumpsys alarm: no exact alarm for the app.
+AC14 copy CI check (item 7). AC9 zero new hosts and no fetch on the notify path. AC10 grep dist/: no "Notify"/notify module; all existing qa passes
+  (drafts.mjs, drafts-back, same.mjs, back.mjs, smoke). Old APK (nativeApi 1) on the new bundle: no Notifications section, no errors.
+Files owned: android/app/src/main/java/**/NotifyPlugin.java (+ receivers), AndroidManifest.xml, MainActivity.java (register), native-api
+  fingerprint files, src/notify/*, src/ota.ts neighbour (listener), src/App.tsx, src/ui/Home.tsx (IntersectionObserver, badge, scroll-to),
+  src/ui/Settings*.tsx, src/drafts/* (cancel hooks only), template data (notifName field), vite.config (stub alias), src/i18n.ts, qa/notify*.mjs,
+  android/ci/*. Editor.tsx: don't touch.
+Context hygiene: screenshots via scripts, few images yourself, subagents for QA runs; report to the lead at 300K and hand off from the last
+pushed commit. Reply to status pings in ≤3 lines. Self-QA: simplify + code-review skills, qa.md gate, then report AC by AC.
+Shots for the owner (capture at the end): soft-ask sheet, Settings › Notifications (on / OS-off row), notification in shade (draft A/B/C, ready,
+new designs 1 and 2+), lock screen public version, Home scrolled to new card with badge. Phone-real frames.
 
 ## Built (R1, builder session_01DKV8rk1jhiHuSohS3X5B73, merged f3d2a22)
 src/drafts/{db,codec,queue,store,bus,snap}.ts (IndexedDB drafts+photos, versioned codec, single-writer queue: 800 ms debounce, 5 s max-wait,
