@@ -8,7 +8,8 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
   Builder 2 session_01DKV8riAjtYVjLByE4S3XWN started 09:03Z from 98d9a52 (owns CI fixes, rename Alerts→Notifications, code-review, shots on design/draft-nudges, AC report). Builder 1 TODO list: CI 49758411563 notify emulator job (AC8b/AC12, expect fix rounds on notify.sh dump parsing),
   code-review skill, owner shots on design/* (shade shots via CI), AC-by-AC report. Deviations: "Alerts"→rename to Notifications (lead); kept: window end exclusive, pre-10:00 target → same-day 19:00, ignored = untapped at next plan, notifName ≤12 chars, Notify.getInfo instead of NativeInfo.
 - R2 Plan DA done (5 MUST all taken, D-039; LATER → B-034), archived. Next after builder: Review DA → owner shots + APK phone test.
-- Builder pinged 08:46Z; ping every 10–15 min.
+- 09:50Z: branch @ 775e776, CI 49765640495: notify (AC8b) green, apk/ota-guards/save/video green; SMOKE red on 3 commits in a row
+  (regression, suspected soft-ask sheet over Home after first draft) → sent to builder 2. Alerts→Notifications rename still pending.
 CI: green on 7a88600 (Android smoke flaked once, rerun passed 08:46Z).
 
 ## First steps for lead #7 (owner 2026-12-16 ~08:30Z: "use your recommended wording, start R2"; owner already said go, don't ask again)
