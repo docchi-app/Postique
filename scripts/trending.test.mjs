@@ -64,6 +64,9 @@ test('new templates are boosted by 7/days live, up to x3', () => {
   const rows = mk({ ...steady(), fresh: [26, 26, 26, 0, 0, 0, 0, 0, 0, 0] });
   const plain = rank({ rows: rows.filter((r) => r.tid !== 'fresh').concat(rows.filter((r) => r.tid === 'fresh')), ids: [...IDS, 'fresh'], day: DAY, cfg: { ...CFG0(), newMax: 1 } });
   const boosted = rank({ rows, ids: [...IDS, 'fresh'], day: DAY, cfg: CFG0() });
+  // The ship date decides, not the first counted day: shipped 3 weeks ago = no boost even if quiet until now; shipped 2 days ago = boosted.
+  const old = rank({ rows, ids: [...IDS, 'fresh'], day: DAY, cfg: CFG0(), firstSeen: { fresh: shift(DAY, 21) } });
+  assert.ok(ids(old).indexOf('fresh') === -1 || ids(old).indexOf('fresh') >= ids(boosted).indexOf('fresh'), 'an old template gets no boost');
   const p = (o) => ids(o).indexOf('fresh');
   assert.ok(p(boosted) !== -1, 'boosted fresh reaches the list');
   assert.ok(p(plain) === -1 || p(boosted) < p(plain), 'boost moves it up');
@@ -151,24 +154,26 @@ test('cli: counter down (401 / not there): live carried forward; counter up: ran
   assert.ok(Object.keys(f).sort().join() === 'day,items,v', 'ranks only');
 });
 
-test('cli: off switch stays off until "on"', async () => {
-  const off = { v: 1, day: DAY, items: [], off: true };
+test('cli: off switch is repo state (TRENDING_OFF or "off" in the block file), not live-file state', async () => {
   const rows = mk(steady());
-  const { srv, base } = await serve({ '/trending/v1.json': { body: off }, '/x': { auth: 'secret', body: { rows } } });
-  const args = (o) => ['--out', o, '--day', DAY, '--live', base + '/trending/v1.json', '--counter', base];
+  const { srv, base } = await serve({ '/trending/v1.json': { body: LIVE }, '/x': { auth: 'secret', body: { rows } } });
+  const args = (o, extra = []) => ['--out', o, '--day', DAY, '--live', base + '/trending/v1.json', '--counter', base, ...extra];
   let out = tmp();
-  await cli(args(out), { TRENDING_READ_KEY: 'secret' });
-  assert.equal(JSON.parse(readFileSync(out, 'utf8')).off, true, 'keep: stays off');
+  await cli(args(out), { TRENDING_READ_KEY: 'secret', TRENDING_OFF: 'true' });
+  assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')), { v: 1, day: DAY, items: [] });
+  const blockFile = join(mkdtempSync(join(tmpdir(), 'trend-block-')), 'block.json');
+  writeFileSync(blockFile, JSON.stringify({ block: [], off: true }));
   out = tmp();
-  await cli(args(out), { TRENDING_READ_KEY: 'secret', TRENDING_FLAG: 'on' });
-  assert.equal(JSON.parse(readFileSync(out, 'utf8')).items.length, 5, 'on: ranked again');
-  out = tmp();
-  await cli(args(out), { TRENDING_READ_KEY: 'secret', TRENDING_FLAG: 'off' });
-  srv.closeAllConnections(); srv.close();
+  await cli(args(out, ['--block', blockFile]), { TRENDING_READ_KEY: 'secret' });
   assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')).items, []);
+  out = tmp();
+  await cli(args(out), { TRENDING_READ_KEY: 'secret' });
+  srv.closeAllConnections();
+  srv.close();
+  assert.equal(JSON.parse(readFileSync(out, 'utf8')).items.length, 5, 'not off: ranked');
 });
 
-test('cli: live file unreadable (5xx) with the default flag: nothing is published (it may hold the off switch)', async () => {
+test('cli: live file unreadable (5xx) is not special: the counter still ranks', async () => {
   const rows = mk(steady());
   const srv = createServer((req, res) => (req.url.startsWith('/x') ? res.writeHead(200).end(JSON.stringify({ rows })) : res.writeHead(500).end()));
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
@@ -178,5 +183,5 @@ test('cli: live file unreadable (5xx) with the default flag: nothing is publishe
   srv.closeAllConnections();
   srv.close();
   assert.equal(r.code, 0);
-  assert.ok(!existsSync(out));
+  assert.equal(JSON.parse(readFileSync(out, 'utf8')).items.length, 5);
 });

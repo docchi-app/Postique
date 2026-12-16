@@ -26,13 +26,20 @@ const post = (env, body, h = {}, now = NOW) =>
   handle(new Request('https://w.example/c', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'cf-connecting-ip': '10.0.0.' + ++ipn, 'content-type': 'text/plain', ...h } }), env, now);
 const item = (t = 'w0-dump', d = '2026-12-16') => ({ t, d });
 
-test('a valid batch adds one count per template and day', async () => {
+test('a valid batch adds one count per template, on the server\'s day', async () => {
   const env = mkenv();
   const r = await post(env, { v: 1, items: [item(), item('booth', '2026-12-15')] });
   assert.equal(r.status, 204);
-  assert.deepEqual(rows(env), [{ day: '2026-12-15', tid: 'booth', n: 1 }, { day: '2026-12-16', tid: 'w0-dump', n: 1 }]);
+  assert.deepEqual(rows(env), [{ day: '2026-12-16', tid: 'booth', n: 1 }, { day: '2026-12-16', tid: 'w0-dump', n: 1 }]);
   await post(env, { v: 1, items: [item(), item()] }); // duplicate inside one request counts once
   assert.equal(rows(env).find((x) => x.tid === 'w0-dump').n, 2);
+});
+
+test('one request cannot spread counts over many days (backdated records all land on today)', async () => {
+  const env = mkenv();
+  const days = Array.from({ length: 15 }, (_, k) => new Date(NOW - k * 86_400_000).toISOString().slice(0, 10));
+  await post(env, { v: 1, items: days.map((d) => item('booth', d)) });
+  assert.deepEqual(rows(env), [{ day: '2026-12-16', tid: 'booth', n: 1 }]);
 });
 
 test('rejects what the app never sends (400)', async () => {

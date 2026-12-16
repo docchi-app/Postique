@@ -37,7 +37,11 @@ function reply(status, body, origin) {
   return new Response(JSON.stringify(body), { status, headers: h });
 }
 
-/** The items worth counting, or null if the request is malformed or nothing in it can be counted. */
+/**
+ * The template ids worth counting (each once), or null if the request is malformed or nothing in it can be counted.
+ * The client's day is only checked against the 14-day window: the count is stored on the server's own UTC day (see handle()),
+ * so one request can never add to many different days.
+ */
 export function validate(text, now) {
   if (new TextEncoder().encode(text).length > MAX_BODY) return null;
   let o;
@@ -49,12 +53,12 @@ export function validate(text, now) {
   if (!o || o.v !== 1 || !Array.isArray(o.items) || !o.items.length || o.items.length > MAX_ITEMS) return null;
   const oldest = utcDay(now - PAST_DAYS * DAY);
   const newest = utcDay(now + DAY);
-  const out = new Map();
+  const out = new Set();
   for (const i of o.items) {
     if (!i || typeof i.t !== 'string' || typeof i.d !== 'string' || !DAY_RE.test(i.d) || Object.keys(i).length !== 2 || Number.isNaN(Date.parse(i.d))) return null;
     // A template this worker does not know yet (a newer app), or a day outside the window: skip that record, count the rest.
     if (!KNOWN.has(i.t) || i.d < oldest || i.d > newest) continue;
-    out.set(i.d + ' ' + i.t, { d: i.d, t: i.t }); // one count per template per day per request
+    out.add(i.t); // one count per template per request
   }
   return out.size ? [...out.values()] : null;
 }
@@ -79,11 +83,12 @@ export async function handle(req, env, now = Date.now()) {
     if (len > MAX_BODY) return reply(400, { error: 'bad' }, cors);
     const ip = req.headers.get('cf-connecting-ip') || 'unknown';
     if (limited(ip, now) || (env.RL && !(await env.RL.limit({ key: ip })).success)) return reply(429, { error: 'slow down' }, cors);
-    const items = validate(await req.text(), now);
-    if (!items) return reply(400, { error: 'bad' }, cors);
+    const tids = validate(await req.text(), now);
+    if (!tids) return reply(400, { error: 'bad' }, cors);
+    const day = utcDay(now);
     const up = env.DB.prepare('INSERT INTO counts (day, tid, n) VALUES (?1, ?2, 1) ON CONFLICT (day, tid) DO UPDATE SET n = n + 1');
     await env.DB.batch([
-      ...items.map((i) => up.bind(i.d, i.t)),
+      ...tids.map((t) => up.bind(day, t)),
       env.DB.prepare('DELETE FROM counts WHERE day < ?1').bind(utcDay(now - KEEP_DAYS * DAY)),
     ]);
     return reply(204, undefined, cors);

@@ -2,8 +2,8 @@
 //   node scripts/trending.mjs --out dist/trending/v1.json --live https://<owner>.github.io/<repo>/trending/v1.json
 // Reads the counter (src/usage/counter.json url + TRENDING_READ_KEY), writes {v:1, day, items:[{id, rank}]} (ranks only).
 // Counter unreachable, not set up, or no key: the file that is live now is carried forward unchanged. Nothing at all: no file, exit 0.
-// TRENDING_FLAG (pages.yml dispatch): keep | off (write an empty list and keep it off) | on (clear "off").
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// The off switch is repo state, not live-file state: "off": true in scripts/trending-block.json, or the repo variable TRENDING_OFF=true.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -34,9 +34,9 @@ function median(v) {
 
 /**
  * rows: [{day, tid, n}] from the counter. ids: ids shown on Home (hidden templates never rank). day: today, UTC.
- * prev: ids that trend now (for hysteresis). block: ids that must not trend. Returns [{id, rank}] best first, or [] on a cold start.
+ * prev: ids that trend now (for hysteresis). block: ids that must not trend. firstSeen: {id: day it first shipped} (worker/first-seen.json). Returns [{id, rank}] best first, or [] on a cold start.
  */
-export function rank({ rows, ids, day, prev = [], block = [], cfg = CFG }) {
+export function rank({ rows, ids, day, prev = [], block = [], firstSeen = {}, cfg = CFG }) {
   const visible = new Set(ids);
   const blocked = new Set(block);
   const live = rows.filter((r) => visible.has(r.tid) && r.n > 0 && daysBetween(r.day, day) >= 0);
@@ -62,8 +62,9 @@ export function rank({ rows, ids, day, prev = [], block = [], cfg = CFG }) {
   const eligible = [];
   for (const [id, s] of stat) {
     if (blocked.has(id) || s.week < cfg.minWeek || s.days.size < cfg.minDays) continue;
-    // A template first counted less than a week ago is boosted by 7 / days live, up to x3, so a new arrival can reach the list.
-    const age = daysBetween(s.first, day);
+    // A template that shipped less than a week ago is boosted by 7 / days live, up to x3, so a new arrival can reach the list.
+    // (Without a ship date the first day it was counted stands in.)
+    const age = daysBetween(firstSeen[id] ?? s.first, day);
     eligible.push({ id, score: s.score * (age < cfg.newDays ? Math.min(cfg.newMax, cfg.newDays / Math.max(age, 1)) : 1) });
   }
   if (total7 < cfg.coldTotal || eligible.length < cfg.coldEligible) return [];
@@ -99,32 +100,32 @@ function arg(name, fallback) {
 async function main() {
   const out = arg('out', 'dist/trending/v1.json');
   const day = arg('day', utcDay());
-  const flag = (process.env.TRENDING_FLAG || 'keep').trim() || 'keep';
   const url = (arg('counter', '') || JSON.parse(readFileSync(new URL('../src/usage/counter.json', import.meta.url), 'utf8')).url || '').replace(/\/+$/, '');
   const key = process.env.TRENDING_READ_KEY || '';
   const ids = JSON.parse(readFileSync(arg('ids', new URL('../worker/ids.json', import.meta.url)), 'utf8'));
-  const block = JSON.parse(readFileSync(arg('block', new URL('./trending-block.json', import.meta.url)), 'utf8')).block ?? [];
+  const cfg = JSON.parse(readFileSync(arg('block', new URL('./trending-block.json', import.meta.url)), 'utf8'));
+  const block = cfg.block ?? [];
+  const off = cfg.off === true || process.env.TRENDING_OFF === 'true';
+  const firstSeenFile = arg('first-seen', new URL('../worker/first-seen.json', import.meta.url));
+  const firstSeen = existsSync(firstSeenFile) ? JSON.parse(readFileSync(firstSeenFile, 'utf8')) : {};
 
   const liveUrl = arg('live', '');
-  // Both reads start together; the counter's answer is only used if the file is not switched off.
+  // Both reads start together (the counter is not asked at all while switched off).
   const [liveRaw, data] = await Promise.all([
     liveUrl ? getJson(liveUrl, { cache: 'no-store' }, 15_000) : null,
-    url && key ? getJson(url + '/x?days=28', { headers: { authorization: 'Bearer ' + key } }) : null,
+    url && key && !off ? getJson(url + '/x?days=28', { headers: { authorization: 'Bearer ' + key } }) : null,
   ]);
   const live = validFile(liveRaw) ? liveRaw : null;
-  // The off switch lives in the live file: if that file cannot be read right now, do not publish a ranking that might switch chips back on.
-  if (liveUrl && liveRaw === undefined && flag === 'keep') return console.log('trending: could not read the live file (it may hold the off switch): nothing written');
-
   const write = (file, why) => {
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, JSON.stringify(file) + '\n');
     console.log(`trending: ${why}; ${file.items.length} item(s)`);
   };
 
-  if (flag === 'off' || (flag === 'keep' && live?.off)) return write({ v: 1, day, items: [], off: true }, 'switched off');
+  if (off) return write({ v: 1, day, items: [] }, 'switched off (repo setting)');
 
   if (data && Array.isArray(data.rows)) {
-    const items = rank({ rows: data.rows, ids, day, prev: live?.items.map((i) => i.id) ?? [], block });
+    const items = rank({ rows: data.rows, ids, day, prev: live?.items.map((i) => i.id) ?? [], block, firstSeen });
     return write({ v: 1, day, items }, 'ranked from ' + data.rows.length + ' rows');
   }
   if (live) return write(live, 'counter not available (not set up, no key, or down): carried the live file forward');

@@ -13,11 +13,6 @@ on:
         type: choice
         options: [keep, none, disabled, reset]
         default: keep
-      trending_flag:
-        description: 'Trending chips: keep = leave as they are; off = switch them off (the ranking stays empty until "on"); on = switch them on again'
-        type: choice
-        options: [keep, off, on]
-        default: keep
 
 permissions:
   contents: read
@@ -26,7 +21,9 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Only a newer push replaces a run in progress. The daily schedule and hand-started runs queue instead: a scheduled run must never cancel a push's
+  # run (that push's web update for the app would never be made).
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   build:
@@ -81,7 +78,7 @@ jobs:
         if: always() && steps.app.outputs.changed != 'true' || always() && steps.pack.outcome == 'failure'
         continue-on-error: true
         run: node scripts/ota-pack.mjs --carry-only --out dist --live "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ota/"
-      # Warns (red step, deploy unaffected) when the counter's template list is behind the app: run `node scripts/trending-ids.mjs`, then the "Counter worker" workflow.
+      # Warns (red step, deploy unaffected) when worker/ids.json or first-seen.json is behind the app: run `node scripts/trending-ids.mjs` and commit. (The "Counter worker" workflow rebuilds the list itself before each deploy.)
       - name: Counter template list in sync
         continue-on-error: true
         run: node scripts/trending-ids.mjs --check
@@ -91,7 +88,8 @@ jobs:
         continue-on-error: true
         env:
           TRENDING_READ_KEY: ${{ secrets.TRENDING_READ_KEY }}
-          TRENDING_FLAG: ${{ inputs.trending_flag }}
+          # Switch the chips off without a deploy: repo Settings > Variables > TRENDING_OFF = true (or "off": true in scripts/trending-block.json).
+          TRENDING_OFF: ${{ vars.TRENDING_OFF }}
         run: node scripts/trending.mjs --out dist/trending/v1.json --live "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/trending/v1.json"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

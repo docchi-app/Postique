@@ -43,6 +43,34 @@ async function chips(trendingBody, { lang = 'en', status = 200, shot } = {}) {
   return out;
 }
 
+// ---- Dormant: a build whose counter.json url is empty (the shipped state) queues nothing and sends nothing.
+//   Build WITHOUT the QA url (npm run build), then:  DORMANT=1 node qa/trending.mjs
+if (process.env.DORMANT) {
+  const b = await launch({});
+  const reqs = [];
+  await b.ctx.route('**/trending/v1.json', (r) => r.fulfill({ status: 404 }));
+  b.page.on('request', (r) => r.method() === 'POST' && reqs.push(r.url()));
+  await home(b.page);
+  await openCard(b.page, 'Solo cover');
+  await addPhotos(b.page, 1);
+  await b.page.locator('.v2-top .v2-preview').click();
+  await b.page.waitForTimeout(800);
+  await b.page.locator('.pv-actions .primary').click();
+  await b.page.waitForTimeout(800);
+  await b.page.locator('.sheet-body .primary.wide').click();
+  await b.page.waitForSelector('.sheet-body .result', { timeout: 120000 });
+  await b.page.locator('.sheet-body .secondary.wide').click(); // Save
+  await sleep(800);
+  await b.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await sleep(500);
+  check('dormant: a save queues nothing (no pq.usage.v1 key)', (await b.page.evaluate(() => localStorage.getItem('pq.usage.v1'))) === null);
+  check('dormant: no POST at all', reqs.length === 0, reqs.join());
+  check('dormant: 0 console errors', b.errors.length === 0, b.errors.join(' | '));
+  await b.close();
+  console.log(st.bad ? `\n${st.bad} of ${st.n} FAILED` : `\nall ${st.n} passed`);
+  process.exit(st.bad ? 1 : 0);
+}
+
 // ---- AC6: chips
 const six = ['w0-dump', 'w1-trip', 'w0-wrapped', 'booth', 'cover', 'ticket']; // w1-trip is "New"
 let r = await chips(file(six), { shot: 'home-trending-en.png' });
