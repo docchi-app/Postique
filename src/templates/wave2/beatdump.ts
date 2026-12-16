@@ -19,8 +19,6 @@ export const beatDumpTpl: Template = {
   name: 'Photo dump reel',
   nameHi: 'फ़ोटो डंप रील',
   categories: ['trending', 'friends', 'travel'],
-  // Off Home until the lead lists it in homeSplit.ts (then drop `hidden`, add the id to qa/notify-known-ids.json and run scripts/trending-ids.mjs).
-  hidden: true,
   slots: 8,
   // The Short plan with no music: one photo a beat, 3 bars of 3.2 s.
   duration: 9.6,

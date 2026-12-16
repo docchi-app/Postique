@@ -70,6 +70,13 @@ Goes with features/reels-v1.md (Reels templates, Short/Long length, beat-plan mo
   - JioSaavn/Gaana scrapers: unofficial.
 - **Trending timing** must come from licensed BPM metadata (provider TBD), so trending cuts follow the song's tempo and are approximate. Exact sync stays for Postique beats and My songs.
 
+## S2 result: audio in the export (spike/audio-export @ 8f7bf0d, spike-notes/S2.md): GO, estimate M
+- **Sync is exact.** Each beat's click lands within frame rounding of its flash frame (worst 16.5 ms against a 33 ms limit); the audio itself is ≤ 0.4 ms off. Tested on 10 s and 20 s with WAV/MP3/M4A. Audio adds about 0.16 MB per 10 s, and videoBudget subtracts it.
+- **No native AAC encoder** in CI Chrome or the emulator's WebView 113 (Opus only). The fallback is Mediabunny's WASM AAC encoder: a lazy-loaded 1.1 MB chunk (289 KB gzipped). It comes from FFmpeg under LGPL, which needs a licence notice and must stay a separately loaded file. AAC patent licensing has not been checked yet (owner call).
+- **Without WebCodecs H.264** (the emulator, older phones) the video is saved silent; a MediaRecorder fallback breaks sync. The first W3 task is a real-phone check.
+- **Memory:** decodeAudioData holds the whole song as PCM (about 92 MB for a 4 min song). For My songs, decode only the chosen section plus margin, or cap the input length.
+- **Players that ignore the MP4 edit list** play the audio 21 ms late, which is below what people notice.
+
 ## Open questions (answer before build)
 - **Q1. Preview + chart source terms** (Apple / Deezer / other): may we stream, analyse and cache? What attribution is required? → research report.
 - **Q2. Trending alignment.** Does a beat map from the 30 s clip line up with the song in Instagram when started at our start time? → spike S1.

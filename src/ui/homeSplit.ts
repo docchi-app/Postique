@@ -45,6 +45,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
   personal: (
     [
       ['w0-dump', 'The week, the month, the trip', { name: ['Photo dump', 'फ़ोटो डंप'] }],
+      ['w2-beatdump', 'A cut on every beat', { isNew: true, kind: 'reel' }],
       ['w1-trip', 'Long weekends and holidays', { isNew: true }],
       ['w1-birthday', 'Your birthday, or a friend’s', { isNew: true }],
       ['w1-besties', 'Nights out with your people', { isNew: true }],
@@ -70,7 +71,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
       ['w1-beforeafter', 'Makeovers, services, edits', { isNew: true }],
       ['catalogue', 'Selling with details', { name: ['Product carousel', 'प्रोडक्ट कैरोसेल'] }],
       ['drop', 'Selling one product', { name: ['Product drop story', 'प्रोडक्ट ड्रॉप स्टोरी'] }],
-      ['countdown', 'Big reveals', { name: ['Announcement', 'ऐलान'] }],
+      ['countdown', 'Big reveals', { name: ['Announcement', 'ऐलान'], kind: 'reel' }],
       festive('Greetings from your page'),
       ['dayinlife', 'A day at the studio', { name: ['Day in my life', 'मेरा एक दिन'] }],
       ['split', 'Before and after, then and now', { name: ['Then / now', 'तब / अब'] }],
@@ -96,6 +97,7 @@ export const NOTIF_NAME: Record<string, string> = {
   monthrecap: 'Month recap',
   dump: 'Dump story',
   flashcut: 'Reel',
+  'w2-beatdump': 'Photo dump',
   booth: 'Booth strip',
   ticket: 'Trip ticket',
   bestie: 'post',

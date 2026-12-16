@@ -31,12 +31,18 @@ type Props = {
   reveal?: { ids: string[]; key: number } | null;
   /** Home has taken the reveal (it is not asked for again when Home comes back from the editor). */
   onRevealed?: () => void;
+  /** Music R1 (flag): the tab bar shows, so Home leaves room under its footer and offers the "Start with a song" card. */
+  music?: boolean;
+  /** Home stays mounted while the Music tab shows: hidden, so its cards stop drawing. */
+  hidden?: boolean;
+  /** The "Start with a song" card: opens the Music tab. */
+  onMusic?: () => void;
 };
 
 const SIDES: Side[] = ['personal', 'creator'];
 
 /** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
-export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, reveal, onRevealed }: Props) {
+export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, reveal, onRevealed, music, hidden, onMusic }: Props) {
   const [side, setSideState] = useState<Side>(readSide);
   // Templates this phone has not shown on screen yet (app only): their cards carry the "New" chip until seen.
   const unseen = useUnseen();
@@ -106,7 +112,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
     return () => clearTimeout(t);
   }, [side, scrollTick]);
   return (
-    <div className={'home' + (intro ? ' intro' : '')}>
+    <div className={'home' + (intro ? ' intro' : '') + (music ? ' tabbed' : '')} hidden={hidden}>
       <header className="top" ref={topRef}>
         <div className="brand">
           <span className="logo">Postique</span>
@@ -119,6 +125,22 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
         </div>
       </header>
       <DraftRow s={s} lang={lang} onOpen={onOpenDraft} onAll={onSeeAll} />
+      {music && (
+        <button className="hero" onClick={onMusic}>
+          <span className="hero-stack" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="hero-txt">
+            <b>{s.heroTitle}</b>
+            <span>{s.heroSub}</span>
+          </span>
+          <span className="hero-go" aria-hidden>
+            <Arrow />
+          </span>
+        </button>
+      )}
       <div className={'split ' + side} role="group" aria-label={s.splitLabel}>
         <span className="split-pill" />
         {SIDES.map((v) => (
@@ -128,7 +150,9 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
           </button>
         ))}
       </div>
-      <p className="tagline">{side === 'personal' ? s.tagline : s.taglineCreator}</p>
+      <div className="sechead">
+        <h2>{side === 'personal' ? s.tagline : s.taglineCreator}</h2>
+      </div>
       <div className="grid" key={side}>
         {SPLIT[side].map((c, i) => (
           <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={trending.has(c.t.id)} fresh={unseen.has(c.t.id)} onPick={pick} />
@@ -252,7 +276,7 @@ const Card = memo(function Card({ c, i, s, hi, trending, fresh, onPick }: CardPr
           input={input}
         />
         {waiting && <span className="card-skel" aria-hidden />}
-        {line.badge && <span className="card-badge">⇆ {line.badge}</span>}
+        {line.badge ? <span className="card-badge">⇆ {line.badge}</span> : c.kind === 'reel' && <span className="card-badge"><Play /> {s.reel}</span>}
         {c.isNew || fresh ? <span className="card-new">{s.newChip}</span> : trending && <span className="card-new card-trend">🔥 {s.trendChip}</span>}
       </span>
       <span className="card-meta">
@@ -263,6 +287,18 @@ const Card = memo(function Card({ c, i, s, hi, trending, fresh, onPick }: CardPr
     </button>
   );
 });
+
+const Arrow = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+// A play triangle, not a note: the note would promise sound that is not saved yet.
+const Play = () => (
+  <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden>
+    <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" />
+  </svg>
+);
 
 export function LangSwitch({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   return (
