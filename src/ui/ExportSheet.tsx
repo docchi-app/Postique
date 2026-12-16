@@ -15,6 +15,7 @@ import { layoutOf } from '../engine/layout';
 import type { Strings } from '../i18n';
 import { picker, visibleSlots, type Draft } from './Editor';
 import { haptic, useEased } from './motion';
+import { useScrollLock } from './useScrollLock';
 import { recordTake } from '../platform/measure';
 
 type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void;
@@ -78,6 +79,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   };
   // Phone back closes the sheet (and does nothing while a file is being made).
   useBack(true, close);
+  useScrollLock();
 
   /**
    * Rebuilds every photo the layout uses from its original file, one at a time to keep memory low. A spot with no

@@ -65,19 +65,27 @@ wait_shade() {
   return 1
 }
 open_shade() { adb shell cmd statusbar expand-notifications; sleep 2; }
-# Taps the notification whose text matches $1 (uiautomator finds it in the open shade).
+# Taps the notification whose text matches $1 (uiautomator finds it in the open shade). Other apps' notifications (the emulator's "Enable Google Play
+# services" ones) can fill the first screen of the shade: when the text is not there, the shade is scrolled up and read again.
 tap_notification() {
   open_shade
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-  adb pull /sdcard/ui.xml "$OUT/ui-$2.xml" > /dev/null 2>&1
-  local xy
-  xy=$(node -e '
-    const x = require("fs").readFileSync(process.argv[1], "utf8");
-    const re = /<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g;
-    let m, hit;
-    while ((m = re.exec(x))) if (new RegExp(process.argv[2]).test(m[1].replace(/&apos;/g, "\x27").replace(/&amp;/g, "&"))) { hit = m; break; }
-    if (hit) console.log(Math.round((+hit[2] + +hit[4]) / 2) + " " + Math.round((+hit[3] + +hit[5]) / 2));
-  ' "$OUT/ui-$2.xml" "$1")
+  local size w h xy
+  size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+  w=${size%x*}; h=${size#*x}
+  for try in 1 2 3 4; do
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb pull /sdcard/ui.xml "$OUT/ui-$2.xml" > /dev/null 2>&1
+    xy=$(node -e '
+      const x = require("fs").readFileSync(process.argv[1], "utf8");
+      const re = /<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g;
+      let m, hit;
+      while ((m = re.exec(x))) if (new RegExp(process.argv[2]).test(m[1].replace(/&apos;/g, "\x27").replace(/&amp;/g, "&"))) { hit = m; break; }
+      if (hit) console.log(Math.round((+hit[2] + +hit[4]) / 2) + " " + Math.round((+hit[3] + +hit[5]) / 2));
+    ' "$OUT/ui-$2.xml" "$1")
+    [ -n "$xy" ] && break
+    adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300
+    sleep 1
+  done
   [ -n "$xy" ] || return 1
   adb shell input tap $xy
 }
@@ -150,6 +158,37 @@ grep -qE '3 (more )?photos?' <<< "$rec" && ok "body says 3 photos are left" || f
 # The lock screen shows the public version. The dump prints it as a nested Notification without its text, so this checks that it exists; its words
 # (generic, no template, no count) come from src/notify/copy.ts, which qa/notify-copy.mjs checks.
 if grep -q 'publicVersion=Notification(' <<< "$rec"; then ok "the notification carries a public version"; else fail "no public version (publicVersion=null)"; fi
+# What the lock screen actually draws (secure lock, private content hidden): read from the screen with uiautomator, not from the store.
+# Only this one draft notification is in the shade here, so the system has nothing to bundle under a bare "Postique" header.
+echo "== lock screen, public version =="
+adb shell locksettings set-pin 1234 > /dev/null 2>&1 || fail "could not set a lock PIN"
+adb shell settings put secure lock_screen_allow_private_notifications 0
+adb shell settings put secure lock_screen_show_notifications 1
+adb shell input keyevent KEYCODE_SLEEP; sleep 2
+adb shell input keyevent KEYCODE_WAKEUP; sleep 3
+lockui=""
+for _ in $(seq 1 6); do
+  adb shell uiautomator dump /sdcard/lock.xml > /dev/null 2>&1
+  lockui=$(adb shell cat /sdcard/lock.xml 2> /dev/null | tr -d '\r' | sed -e 's/&apos;/\x27/g' -e 's/&amp;/\&/g')
+  grep -q 'Your draft is still buffering' <<< "$lockui" && break
+  adb shell input keyevent KEYCODE_WAKEUP; sleep 2
+done
+echo "$lockui" > "$OUT/lock-public.xml"
+adb exec-out screencap -p > "$OUT/lock-public.png"
+if grep -q 'Your draft is still buffering' <<< "$lockui"; then ok "lock screen shows the public title"; else fail "lock screen does not show the public title (see lock-public.png / lock-public.xml)"; fi
+if grep -q 'Tap to pick it back up' <<< "$lockui"; then ok "lock screen shows the public text"; else fail "lock screen does not show the public text"; fi
+if grep -q 'Photo dump' <<< "$lockui"; then fail "lock screen shows the template name"; else ok "lock screen does not show the template name"; fi
+# Back to an unlocked phone for the tap scenarios below: no PIN, no keyguard, shade closed.
+adb shell locksettings clear --old 1234 > /dev/null 2>&1 || adb shell locksettings clear --old 1234
+adb shell settings put secure lock_screen_allow_private_notifications 1
+for _ in $(seq 1 6); do
+  adb shell input keyevent KEYCODE_WAKEUP; sleep 1
+  adb shell wm dismiss-keyguard > /dev/null 2>&1
+  adb shell input swipe 540 1800 540 400 200 > /dev/null 2>&1; sleep 1
+  adb shell dumpsys window | tr -d '\r' | grep -qE 'mShowingLockscreen=true|isKeyguardShowing=true|KeyguardShowing=true' || break
+done
+adb shell cmd statusbar collapse > /dev/null 2>&1
+home_key
 echo "== alarms =="
 adb shell dumpsys alarm | tr -d '\r' | grep -B2 -A6 "$PKG" > "$OUT/alarm.txt" || true
 if grep -qE 'exactAllowReason=(permission|policy_permission)' "$OUT/alarm.txt"; then fail "the app holds an exact alarm"; else ok "dumpsys alarm: no exact alarm for the app"; fi

@@ -23,6 +23,7 @@ import { GUIDES } from '../templates/guides';
 import { holdDraw, LiveCanvas } from './LiveCanvas';
 import { Preview } from './Preview';
 import { useFiltered } from './useFiltered';
+import { useScrollLock } from './useScrollLock';
 import { haptic, reducedMotion } from './motion';
 import { toast } from '../platform/toast';
 import { Thumb } from './Thumb';
@@ -188,7 +189,7 @@ const V2S = {
     back: 'Back',
     howGot: 'Got it',
     howBest: 'Works best with',
-    howGeneric: ['Add your photos: tap Photos, then Add.', 'Tap a word on the card to type your own.', 'Try a look, then Save.'],
+    howGeneric: ['Add your photos: tap Photos, then Add.', 'Tap a word on the card to type your own.', 'Try a look, then Preview to save.'],
     coachA: 'Tap a photo or a word on the card to change it.',
     more: 'More room',
     less: 'Less room',
@@ -230,7 +231,7 @@ const V2S = {
     back: 'वापस',
     howGot: 'समझ गया',
     howBest: 'इनके लिए सबसे अच्छा',
-    howGeneric: ['फ़ोटो जोड़ने के लिए फ़ोटो खोलें, फिर जोड़ें।', 'अपने शब्द लिखने के लिए कार्ड पर शब्द पर टैप करें।', 'एक लुक चुनें, फिर सेव करें।'],
+    howGeneric: ['फ़ोटो जोड़ने के लिए फ़ोटो खोलें, फिर जोड़ें।', 'अपने शब्द लिखने के लिए कार्ड पर शब्द पर टैप करें।', 'एक लुक चुनें, फिर प्रीव्यू में सेव करें।'],
     coachA: 'कार्ड पर फ़ोटो या शब्द पर टैप करके बदलें।',
     more: 'ज़्यादा जगह',
     less: 'कम जगह',
@@ -289,6 +290,8 @@ const STAGE_PAD = 16;
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
 
 export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
+  // The editor is a pinned full-screen layer: the page under it (Home) is not drawn, and nothing may scroll it back in.
+  useScrollLock();
   const [tab, setTab] = useState<Tab>('photos');
   const [warm, setWarm] = useState(false);
   const [strengthOpen, setStrengthOpen] = useState(false);
@@ -1448,7 +1451,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
             {!whole && activeBox && tool === 'words' && open && <div className={'v2-outline' + (zoomOn ? ' dim' : '')} style={boxStyle(activeBox, 4)} />}
             {!whole && introBoxes.map((b, i) => <div key={i} className="v2-intro" style={boxStyle(b, 6)} />)}
-            {!whole && introPhotos.map((b, i) => <div key={'p' + i} className="v2-intro photo" style={b} />)}
+            {!whole && tool !== 'words' && introPhotos.map((b, i) => <div key={'p' + i} className="v2-intro photo" style={b} />)}
           </div>
   );
 
@@ -1774,8 +1777,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     };
   }, [open, howOpen, tool, detent, desktop]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
-  const statusText = undo ? undo.label : (hint ?? (coach && coachOk ? t2.coachA : null));
-  const sheetTitle = howOpen ? t2.how : tool === 'photos' ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
+  const statusText = undo ? undo.label : (hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
+  const sheetTitle = howOpen ? t2.how : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
   const head = (
     <div
       className="a-head"
@@ -1939,7 +1942,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           <span>{t2.add2}</span>
         </button>
       </div>
-      {!(sel !== null && d.raw[sel]) && <p className="hint pg-hint">{userCount === 0 ? t2.sampleOnly : s.photoCount(filledShown, shown)}</p>}
+      {!(sel !== null && d.raw[sel]) && userCount === 0 && <p className="hint pg-hint">{t2.sampleOnly}</p>}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </div>
   );
@@ -2295,13 +2298,15 @@ function Seg<T extends string>({
   return (
     <div className={'seg-row' + (className ? ' ' + className : '')}>
       {label && <span className="seg-label">{label}</span>}
-      <div className={'seg' + (at < 0 ? ' none' : '')} role="group" aria-label={label} style={{ '--n': options.length, '--i': i } as CSSProperties}>
-        <span className="seg-pill" />
-        {options.map((o) => (
-          <button key={o.id} className={o.id === value ? 'on' : ''} aria-pressed={o.id === value} onClick={() => o.id !== value && onChange(o.id)}>
-            {o.label}
-          </button>
-        ))}
+      <div className="seg-scroll">
+        <div className={'seg' + (at < 0 ? ' none' : '')} role="group" aria-label={label} style={{ '--n': options.length, '--i': i } as CSSProperties}>
+          <span className="seg-pill" />
+          {options.map((o) => (
+            <button key={o.id} className={o.id === value ? 'on' : ''} aria-pressed={o.id === value} onClick={() => o.id !== value && onChange(o.id)}>
+              {o.label}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

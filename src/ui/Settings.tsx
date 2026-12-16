@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Lang, Strings } from '../i18n';
 import { ago, deleteWithUndo, sizeText, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import * as db from '../drafts/db';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
-import { Dots } from './DraftRow';
+import { BrokenMark, brokenTitle, Dots } from './DraftRow';
+import { ActionSheet } from './ActionSheet';
 import { Confirm } from './Confirm';
-import { useDismiss } from './useDismiss';
+import { useScrollLock } from './useScrollLock';
 import { LangSwitch } from './Home';
 import { haptic } from './motion';
 import { useNotifySettings } from '../notify/api';
@@ -67,12 +68,15 @@ const IcoLock = () => (
 export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClose, onOpenDraft }: Props) {
   // Back (the phone's button) closes the newest layer: the editor's own sheets under this page do not get it first.
   useBack(true, onClose);
+  useScrollLock();
   const { items, usage } = useDrafts();
   const notify = useNotifySettings();
+  // A 1 px divider under the opaque header once the page has scrolled under it.
+  const topRef = useRef<HTMLElement>(null);
   const title = view === 'drafts' ? s.rowDrafts : view === 'alerts' ? s.rowAlerts : s.settingsTitle;
   return (
-    <div className="settings" role="dialog" aria-modal="true" aria-label={title}>
-      <header className="st-top">
+    <div className="settings" role="dialog" aria-modal="true" aria-label={title} onScroll={(e) => topRef.current?.classList.toggle('scrolled', e.currentTarget.scrollTop > 2)}>
+      <header className="st-top" ref={topRef}>
         <button className="ib" onClick={onClose} aria-label={s.back}>
           <Back />
         </button>
@@ -217,14 +221,14 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
             const on = picked.has(it.id);
             const body = (
               <>
-                <span className="thumb">{it.snap ? <img src={it.snap} alt="" /> : it.openable ? null : <i className="dwarn">!</i>}</span>
+                <span className="thumb">{!it.openable ? <BrokenMark /> : it.snap ? <img src={it.snap} alt="" /> : null}</span>
                 <span className="tx">
-                  <b>{it.openable ? name : s.cantOpen}</b>
+                  <b>{it.openable ? name : brokenTitle(s, it)}</b>
                   <span>
                     {ago(it.updated, s)} · {sizeText(it.bytes)}
                   </span>
                 </span>
-                <span className={'dchip' + (it.status === 'saved' ? ' ok' : '')}>{it.status === 'saved' ? s.savedTick : s.unfinished}</span>
+                {it.openable && it.status === 'saved' && <span className="dchip ok">{s.savedTick}</span>}
               </>
             );
             return (
@@ -251,7 +255,7 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
                       </button>
                     )}
                     {menu === it.id && (
-                      <Menu onClose={() => setMenu(null)}>
+                      <ActionSheet title={it.openable ? name : brokenTitle(s, it)} cancel={s.cancel} menuClass="dm-menu" onClose={() => setMenu(null)}>
                         <button
                           role="menuitem"
                           onClick={() => {
@@ -261,7 +265,7 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
                         >
                           {s.deleteDraft}
                         </button>
-                      </Menu>
+                      </ActionSheet>
                     )}
                   </>
                 )}
@@ -296,16 +300,6 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
           }}
         />
       )}
-    </div>
-  );
-}
-
-function Menu({ children, onClose }: { children: ReactNode; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useDismiss(ref, true, onClose);
-  return (
-    <div className="dc-menu dm-menu" role="menu" ref={ref}>
-      {children}
     </div>
   );
 }

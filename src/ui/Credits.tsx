@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import { SAMPLE_LIST } from '../engine/samples.data';
 import { useBack } from '../platform/back';
+import { useScrollLock } from './useScrollLock';
+import { useToastHold } from './useToastHold';
 import type { Strings } from '../i18n';
 
 /** The footer link and the small page that thanks the photographers of the sample photos. */
 export function Credits({ s }: { s: Strings }) {
   const [open, setOpen] = useState(false);
   useBack(open, () => setOpen(false));
+  useScrollLock(open);
+  useToastHold(open);
   // The photographers' names are a separate small file, fetched only when this page is opened.
   const [credits, setCredits] = useState<Record<string, { by: string; page: string }>>({});
   useEffect(() => {

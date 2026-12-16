@@ -31,6 +31,8 @@ final class NotifyCore {
     static final String ACTION_TAP = "app.postique.NOTIFY_TAP";
     static final String CH_DRAFT = "draft_reminders";
     static final String CH_NEW = "new_designs";
+    /** The brand lime (#D7FF3D): tints the small icon and the app name of every notification (the icon itself is white on transparent). */
+    static final int BRAND = 0xFFD7FF3D;
     /** After a reboot, a notification more than this far past its time is dropped (it would arrive hours late and out of place). */
     static final long BOOT_GRACE_MS = 2L * 60 * 60 * 1000;
     private static final int KEEP_DELIVERED = 60;
@@ -282,6 +284,7 @@ final class NotifyCore {
         // What the lock screen shows: nothing about the template, the count or the photos.
         android.app.Notification pub = new NotificationCompat.Builder(c, channelId)
             .setSmallIcon(R.drawable.ic_stat_postique)
+            .setColor(BRAND)
             .setContentTitle(item.optString("publicTitle"))
             .setContentText(item.optString("publicBody"))
             .build();
@@ -289,6 +292,7 @@ final class NotifyCore {
         String body = item.optString("body");
         android.app.Notification n = new NotificationCompat.Builder(c, channelId)
             .setSmallIcon(R.drawable.ic_stat_postique)
+            .setColor(BRAND)
             .setContentTitle(item.optString("title"))
             .setContentText(body)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
