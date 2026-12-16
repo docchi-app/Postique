@@ -55,6 +55,21 @@ Goes with features/reels-v1.md (Reels templates, Short/Long length, beat-plan mo
    - Source and terms: research running, to be confirmed before build.
 8. **Owner rule kept:** no leaving the app to listen or choose. Only "Open Instagram" at the end leaves.
 
+## Q1 result: preview + chart sources (lead research, 2026-12-16)
+- **Charts:**
+  - Apple's India Top Songs feed (rss.marketingtools.apple.com/api/v2/in/music/most-played/50/songs.json): live, free, metadata only (no published feed terms).
+  - Optional cross-check: YouTube Data API mostPopular, music category, region IN.
+- **Previews:** the iTunes Search/Lookup API previewUrl (country=IN), streamed from Apple only.
+  - Required: "Provided courtesy of iTunes" plus an Apple Music badge linking to the song.
+  - Forbidden: download, cache or save the clip; play it "synchronized with video"; use it "for entertainment" (it must promote store content).
+  - → The clip plays only in the list and song sheet, to help pick. It stops in the editor and preview. No beat maps from previews: server-side analysis means a download, which is forbidden.
+  - Before launch, ask Apple to confirm that a non-selling Reels app counts as "promoting".
+- **Avoid:**
+  - Deezer: non-commercial only; no copies or data mining.
+  - Spotify: preview_url is gone, and analysis is explicitly banned.
+  - JioSaavn/Gaana scrapers: unofficial.
+- **Trending timing** must come from licensed BPM metadata (provider TBD), so trending cuts follow the song's tempo and are approximate. Exact sync stays for Postique beats and My songs.
+
 ## Open questions (answer before build)
 - **Q1. Preview + chart source terms** (Apple / Deezer / other): may we stream, analyse and cache? What attribution is required? → research report.
 - **Q2. Trending alignment.** Does a beat map from the 30 s clip line up with the song in Instagram when started at our start time? → spike S1.
