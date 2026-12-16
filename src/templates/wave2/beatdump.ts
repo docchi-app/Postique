@@ -12,6 +12,8 @@ import { REELS_BOTTOM, REELS_W } from '../../engine/beat/safe';
 import type { Template } from '../../engine/types';
 import { ANTON, MONO, f } from '../fonts';
 
+const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
 export const beatDumpTpl: Template = {
   id: 'w2-beatdump',
   name: 'Photo dump reel',
@@ -62,11 +64,22 @@ export const beatDumpTpl: Template = {
     ctx.fillStyle = 'rgba(255,255,255,0.88)';
     ctx.font = f(700, 14, MONO);
     ctx.fillText(`${beat.photo + 1} / ${n}`, 26, REELS_BOTTOM - 8);
-    const sub = text.sub || '';
+    const sub = (text.sub || '').toUpperCase();
     if (sub) {
+      // The small print takes the room right of the counter: it shrinks to fit it, and a line that still does not fit is cut at a whole letter.
       ctx.textAlign = 'right';
       ctx.globalAlpha = hprog(easeOut(clamp(beat.segT / 0.3)));
-      ctx.fillText(sub.toUpperCase().slice(0, 28), 296, REELS_BOTTOM - 8);
+      const room = 296 - 26 - 64;
+      let fs = 14;
+      ctx.font = f(700, fs, MONO);
+      while (fs > 9 && ctx.measureText(sub).width > room) ctx.font = f(700, (fs -= 1), MONO);
+      let line = sub;
+      if (ctx.measureText(line).width > room) {
+        const letters = Array.from(GRAPHEMES.segment(sub), (s) => s.segment);
+        while (letters.length > 1 && ctx.measureText(letters.join('') + '…').width > room) letters.pop();
+        line = letters.join('') + '…';
+      }
+      ctx.fillText(line, 296, REELS_BOTTOM - 8);
       ctx.globalAlpha = 1;
       ctx.textAlign = 'left';
     }

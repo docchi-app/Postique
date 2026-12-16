@@ -1,5 +1,5 @@
 import { watermark } from './draw';
-import { resetCovers } from './luma';
+import { keepCovers, resetCovers } from './luma';
 import { ladder } from './resize';
 import { setPlaceholderDpr } from './placeholder';
 import { drawStrip, type StripChrome } from './strip';
@@ -87,13 +87,16 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   const timing = spec ? inputTiming(input) : undefined;
   // "The still moment" of a beat template is one of its own cuts, not 3.2 s (which lands on a cut's first frame). A frame of a video at
   // exactly 3.2 s (frame 96) is a video frame, not the still: `video` says so.
-  const tt = timing && spec && !video && t === STILL_TIME ? stillSeconds(spec, timing) : t;
+  const still = !!timing && !!spec && !video && t === STILL_TIME;
+  const tt = still && timing && spec ? stillSeconds(spec, timing) : t;
   const clock = timing ? beatClock(timing, tt, input.template.slots) : undefined;
-  // Transitions run on a whole video frame only: not on a view of a strip, a profile or a dry run.
-  const act = clock && timing && spec && input.reel && !view && !input.strip && !ladder.rec ? activeAt(spec, timing, input.reel.tr, clock.f, input.reel.music) : null;
+  // Transitions run on a whole video frame only: not on a view of a strip, a profile or a dry run, and never on a still (a saved picture, a
+  // thumbnail): no wash, no glitch, whatever the music's timing puts near that moment.
+  const live = !!clock && !!timing && !!spec && !!input.reel && !still && !view && !input.strip && !ladder.rec;
+  const act = live ? activeAt(spec!, timing!, input.reel!.tr, clock!.f, input.reel!.music) : null;
+  const up = live ? readyFor(spec!, timing!, input.reel!.tr, clock!.f, input.reel!.music) : null;
   const twoSided = !!act && !ONE_SIDED.has(act.type);
-  const comingUp = !!clock && !!timing && !!spec && !!input.reel && !view && !input.strip && !ladder.rec && !!readyFor(spec, timing, input.reel.tr, clock.f, input.reel.music);
-  if (!act && holding(canvas) && !comingUp) release(canvas);
+  if (!act && !up && holding(canvas)) release(canvas);
 
   /** Paints the template on `g` (its transform is set), at `sec`, with the beat clock `clk`. */
   const paint = (g: CanvasRenderingContext2D, sec: number, clk: BeatClock | undefined, pre?: () => void) => {
@@ -117,17 +120,23 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
     }
   };
 
-  if (twoSided && act && timing && clock && spec) {
-    // The live frame goes on a scratch canvas; the other side is frozen (painted once per cut) and the two are mixed onto the output.
-    const cw = canvas.width;
-    const ch = canvas.height;
-    const before = act.dt < 0;
-    const fz = frozen(canvas, `${inputId(input)}:${act.cut}:${before ? 'in' : 'out'}:${cw}x${ch}`, cw, ch, (cv) => {
+  const cw = canvas.width;
+  const ch = canvas.height;
+  const frozenKey = (cut: number, side: 'in' | 'out') => `${inputId(input)}:${cut}:${side}:${cw}x${ch}`;
+  /** The frozen side of a cut: the incoming frame at the cut ('in') or the outgoing one just before it ('out'), painted once. */
+  const freeze = (cut: number, at: number, side: 'in' | 'out') =>
+    frozen(canvas, frozenKey(cut, side), cw, ch, (cv) => {
       const g = cv.getContext('2d')!;
       g.setTransform(cw / w, 0, 0, ch / h, 0, 0);
-      const sec = (before ? act.at : act.at - 1) / FPS;
-      paint(g, sec, beatClock(timing, sec, input.template.slots));
+      const sec = (side === 'in' ? at : at - 1) / FPS;
+      // The frozen side is not what is on screen: it must not leave its photo's place in the tap records (a tap picks the visible photo).
+      keepCovers(() => paint(g, sec, beatClock(timing!, sec, input.template.slots)));
     });
+
+  if (twoSided && act && timing && clock && spec) {
+    // The live frame goes on a scratch canvas; the other side is frozen (painted once per cut) and the two are mixed onto the output.
+    const before = act.dt < 0;
+    const fz = freeze(act.cut, act.at, before ? 'in' : 'out');
     const sc = scratch(canvas, cw, ch);
     const sg = sc.getContext('2d')!;
     sg.setTransform(cw / w, 0, 0, ch / h, 0, 0);
@@ -137,7 +146,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
     // Restore the design-unit transform for the watermark below.
     ctx.setTransform(cw / w, 0, 0, ch / h, 0, 0);
     // The last frame before the cut becomes the frozen outgoing side of the frames after it: no second render.
-    if (before && act.dt >= -1) keepAsFrozen(canvas, `${inputId(input)}:${act.cut}:out:${cw}x${ch}`, cw, ch, sc);
+    if (before && act.dt >= -1) keepAsFrozen(canvas, frozenKey(act.cut, 'out'), cw, ch, sc);
   } else {
     const zoom = act && act.type === 'zoom' ? zoomScale(act) : 1;
     stats.draws++;
@@ -151,23 +160,10 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
     }
   }
   // The next frame opens a mix window: get its frozen side ready now (a frame before the window, so the window's frames cost only the mix).
-  if (clock && timing && spec && input.reel && !view && !input.strip && !ladder.rec) {
-    const up = readyFor(spec, timing, input.reel.tr, clock.f, input.reel.music);
-    if (up) {
-      const cw = canvas.width;
-      const ch = canvas.height;
-      if (up.kind === 'in') {
-        frozen(canvas, `${inputId(input)}:${up.act.cut}:in:${cw}x${ch}`, cw, ch, (cv) => {
-          const g = cv.getContext('2d')!;
-          g.setTransform(cw / w, 0, 0, ch / h, 0, 0);
-          const sec = up.act.at / FPS;
-          paint(g, sec, beatClock(timing, sec, input.template.slots));
-        });
-      } else if (!act) {
-        // The window opens on the cut: the frame just drawn is its outgoing side. A copy, not a render.
-        keepAsFrozen(canvas, `${inputId(input)}:${up.act.cut}:out:${cw}x${ch}`, cw, ch, canvas);
-      }
-    }
+  if (up) {
+    if (up.kind === 'in') freeze(up.act.cut, up.act.at, 'in');
+    // The window opens on the cut: the frame just drawn is its outgoing side. A copy, not a render.
+    else if (!act) keepAsFrozen(canvas, frozenKey(up.act.cut, 'out'), cw, ch, canvas);
   }
   if (input.guides && isPuzzle(input.template)) tileGuides(ctx, input.template, w, h);
   if (input.watermark) watermark(ctx, isLightAtMark(input.template, input.accent, input.grid), w, h);

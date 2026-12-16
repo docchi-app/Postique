@@ -1,6 +1,7 @@
 import { easeInOut, soft, cover, grain, watermark } from './draw';
 import { inputLayout, inputPages, inputSeconds, isLightInput, renderFrame, STILL_TIME, type RenderInput } from './render';
 import { release as releaseTransitions } from './beat/transitions';
+import { FPS } from './beat/types';
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 import { isNative } from '../platform';
 import { noteRecording } from '../platform/measure';
@@ -112,7 +113,6 @@ export function videoFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
 
 /* ---------- Frame-by-frame export: WebCodecs H.264 into an MP4, no real-time wait ---------- */
 
-const FPS = 30;
 const KEY_EVERY = 2 * FPS;
 /** Frames waiting in the encoder before the loop pauses. */
 const MAX_QUEUE = 4;

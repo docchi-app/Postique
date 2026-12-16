@@ -26,7 +26,7 @@ export type BeatPlanSpec = {
   stillBeat?: number;
 };
 
-/** Music timing; W3 fills it. Missing means no music: the fixed 0.8 s grid. `beats` are seconds from the start of the reel. */
+/** Music timing; W3 fills it. Missing means no music: the fixed 0.8 s grid. `beats` are the song's beat times in seconds; the first one is where the reel starts. */
 export type BeatSource = { bpm: number; beats?: number[]; energy?: number /* 0..1 */ };
 
 /** Compiled plan, all in frames at 30 fps. */
@@ -69,8 +69,6 @@ export type BeatClock = {
   down: boolean;
   /** Seconds since the last accent (text pop, flash); a large number before the first. */
   accent: number;
-  /** Index of that accent, among the accents (0-based). */
-  accentIdx: number;
   /** Seconds since the start of the end card, or -1 before it. */
   outroT: number;
   outro: boolean;

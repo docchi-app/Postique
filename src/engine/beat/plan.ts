@@ -34,7 +34,8 @@ export function compilePlan(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource):
   const cutEvery = spec.cutEvery[len];
   const bpm = src ? src.bpm : (60 * cutEvery) / GRID_SEC;
   const beatSec = src ? 60 / src.bpm : GRID_SEC / cutEvery;
-  const beats = src?.beats;
+  // A song's beat list may start after 0 (a section that begins on a later beat): the reel starts on its first beat, so that is time 0.
+  const beats = src?.beats && src.beats.length ? src.beats.map((b) => b - src.beats![0]) : undefined;
   const at = (i: number) => beatTime(i, beatSec, beats);
   const aim = AIM[len];
   // The bar count: the one whose length is closest to the target inside the range, else the nearest overall under the cap.
@@ -101,4 +102,3 @@ export function boundaries(t: BeatTiming): number[] {
   return b;
 }
 
-export const planSeconds = (t: BeatTiming) => t.frames / FPS;

@@ -4,7 +4,7 @@ import { FPS, type BeatClock, type BeatTiming } from './types';
 const EPS = 1e-4;
 
 /** Index of the last element of the ascending list that is <= x, or -1. */
-function lastAtOrBefore(list: number[], x: number) {
+export function lastAtOrBefore(list: number[], x: number) {
   let lo = 0;
   let hi = list.length - 1;
   let at = -1;
@@ -43,7 +43,6 @@ export function beatClock(timing: BeatTiming, t: number, slots: number): BeatClo
     sinceBeat: (f - timing.beatFrames[beatIdx]) / FPS,
     down: beatIdx % 4 === 0,
     accent: sinceAccent,
-    accentIdx: Math.max(0, ai),
     outroT: outro ? (f - timing.outroFrame) / FPS : -1,
     outro,
   };

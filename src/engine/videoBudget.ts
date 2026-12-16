@@ -18,7 +18,8 @@ export const RETRY_SHARE = 0.8;
  */
 export function videoBitrate(seconds: number, audioBps = 0): number {
   const fit = Math.floor(((MAX_VIDEO_BYTES * 8) / Math.max(seconds, 0.001) - audioBps) * BITRATE_HEADROOM);
-  return Math.max(0, Math.min(VIDEO_BITRATE, fit));
+  // Never below 400 kbps: an encoder refuses 0, and a clip so long that audio takes the whole budget is not something the app makes.
+  return Math.max(400_000, Math.min(VIDEO_BITRATE, fit));
 }
 
 /** Bitrate of the one re-encode, for a file that came out over the cap. */

@@ -104,12 +104,24 @@ for (const bpm of BPMS) {
   for (let i = 0; i < 80; i++) beats.push((i * 0.5) * (1 + 0.02 * Math.sin(i / 9)) + (rnd() - 0.5) * 0.06 * 0.5);
   for (const len of ['short', 'long']) {
     const t = compilePlan(FLASHCUT, len, { bpm: 120, beats });
-    for (let i = 0; i < t.beatFrames.length; i++) ok(t.beatFrames[i] === Math.round(beats[i] * 30), `drift ${len} beat ${i}`);
-    ok(t.frames === Math.round(beats[t.bars * 4] * 30), 'drift total from absolute time');
+    for (let i = 0; i < t.beatFrames.length; i++) ok(t.beatFrames[i] === Math.round((beats[i] - beats[0]) * 30), `drift ${len} beat ${i}`);
+    ok(t.frames === Math.round((beats[t.bars * 4] - beats[0]) * 30), 'drift total from absolute time');
     ok(t.frames / 30 >= RANGE[len][0] - 0.3 && t.frames / 30 <= RANGE[len][1] + 0.3, `drift ${len} range ${t.frames / 30}`);
     // No accumulation: the last beat is as close to its time as the first.
     const last = t.beatFrames.length - 1;
-    ok(Math.abs(t.beatFrames[last] - beats[last] * 30) <= 0.5 + 1e-9, 'drift no accumulation');
+    ok(Math.abs(t.beatFrames[last] - (beats[last] - beats[0]) * 30) <= 0.5 + 1e-9, 'drift no accumulation');
+  }
+}
+
+// A song whose beat list starts after 0 (a section on a later beat): the reel starts on its first beat, so the length and the cuts do not shift.
+{
+  const base = Array.from({ length: 80 }, (_, i) => i * 0.5);
+  for (const len of ['short', 'long']) {
+    const a = compilePlan(FLASHCUT, len, { bpm: 120, beats: base });
+    const c = compilePlan(FLASHCUT, len, { bpm: 120, beats: base.map((x) => x + 0.35) });
+    assert.deepEqual(c.beatFrames, a.beatFrames);
+    assert.equal(c.frames, a.frames);
+    n += 2;
   }
 }
 

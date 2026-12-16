@@ -1,5 +1,6 @@
 import { easeInOut } from '../draw';
 import { transitionAt } from './auto';
+import { lastAtOrBefore } from './clock';
 import { boundaries } from './plan';
 import { FPS, type BeatPlanSpec, type BeatSource, type BeatTiming, type TransitionId } from './types';
 
@@ -45,14 +46,7 @@ export function activeAt(spec: BeatPlanSpec, timing: BeatTiming, tr: TransitionI
   if (tr === 'cut') return null;
   const bs = boundaries(timing);
   // The boundary at or before f (post side) and the one after it (pre side).
-  let lo = 0;
-  let hi = bs.length - 1;
-  let last = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (bs[mid] <= f) (last = mid), (lo = mid + 1);
-    else hi = mid - 1;
-  }
+  const last = lastAtOrBefore(bs, f);
   for (const i of [last, last + 1]) {
     if (i < 0 || i >= bs.length) continue;
     const at = bs[i];
@@ -139,9 +133,9 @@ export function compose(ctx: CanvasRenderingContext2D, w: number, h: number, a: 
     ctx.drawImage(out, -e * w, 0, w, h);
     ctx.drawImage(inn, (1 - e) * w, 0, w, h);
   } else if (a.type === 'whip') {
-    // Eased hard at both ends, so the middle (the cut) is the fastest; a 6-tap smear along the push, three taps on each side. Each tap blits only the
+    // Eased at both ends, so the middle (the cut) is the fastest; a 6-tap smear along the push, three taps on each side. Each tap blits only the
     // part of its side that is on screen, so the whole smear costs about three frames' worth of pixels.
-    const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    const e = easeInOut(p);
     const spread = w * 0.09 * Math.sin(Math.PI * p);
     for (const [img, x] of [[out, -e * w], [inn, (1 - e) * w]] as const) {
       for (let j = 0; j < 3; j++) {
@@ -211,10 +205,13 @@ export function frozen(owner: HTMLCanvasElement, key: string, w: number, h: numb
 /** After the last frame before a cut, the live outgoing frame becomes the frozen side for the frames after it: no second render. */
 export function keepAsFrozen(owner: HTMLCanvasElement, key: string, w: number, h: number, from: HTMLCanvasElement) {
   const hp = sized(owner, w, h);
+  // A preview draws a video frame twice or more (60 Hz over 30 fps): the copy for this cut is made once.
+  if (hp.key === key) return;
   const g = hp.frozen.getContext('2d')!;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, w, h);
+  g.globalCompositeOperation = 'copy';
   g.drawImage(from, 0, 0);
+  g.globalCompositeOperation = 'source-over';
   stats.copies++;
   hp.key = key;
 }

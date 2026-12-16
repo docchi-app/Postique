@@ -141,19 +141,23 @@ export function TransitionRow({ value, onChange, s }: Props) {
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(frame);
     };
-    const io = new IntersectionObserver(
-      (es) => {
-        visible = es.some((e) => e.isIntersecting);
-        if (visible) kick();
-      },
-      { threshold: 0.01 },
-    );
-    io.observe(el);
+    // Without IntersectionObserver (an old WebView) the tiles simply keep playing while the panel is mounted.
+    const io =
+      typeof IntersectionObserver === 'undefined'
+        ? null
+        : new IntersectionObserver(
+            (es) => {
+              visible = es.some((e) => e.isIntersecting);
+              if (visible) kick();
+            },
+            { threshold: 0.01 },
+          );
+    io?.observe(el);
     document.addEventListener('visibilitychange', kick);
     kick();
     return () => {
       cancelAnimationFrame(raf);
-      io.disconnect();
+      io?.disconnect();
       document.removeEventListener('visibilitychange', kick);
       for (const c of cvs) c.width = c.height = 0;
     };

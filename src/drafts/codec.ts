@@ -7,7 +7,7 @@ import type { CropBias, Img, PhotoInfo, SeqSlide } from '../engine/types';
 import type { FilterId } from '../engine/photo';
 import { defaultGrid, type GridStyle } from '../engine/layout';
 import type { PhotoRecord } from './db';
-import { normalizeReel } from '../ui/reels/reel';
+import { normalizeReel } from '../engine/beat/choice';
 
 /**
  * Draft ⇄ stored form.

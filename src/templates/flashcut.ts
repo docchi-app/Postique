@@ -28,7 +28,7 @@ export const flashcutTpl: Template = {
     if (!beat) return;
     const words = (text.words || '').split(/\s+/).filter(Boolean);
     // Every cut is a beat of the plan (2 beats), the end card holds the last bar. The photos cycle in Long; each pass flips the zoom and the tilt.
-    const local = beat.outro ? beat.outroT : beat.segT;
+    const local = beat.segT;
     const flip = beat.pass % 2 ? -1 : 1;
 
     if (!beat.outro) {
