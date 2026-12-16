@@ -12,7 +12,9 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 - Trending builder session_01DKV8rkHDNee5wAFG2wEakP: fix round 1 done @ 962ccdd; rerunning a smoke flake. Then: owner review page.
 - R2 state: branch @ 36d29df; Review DA + SHOULD fixes done; web shots design/draft-nudges 4f06a18. save(34) cause = GMS kill before Home renders
   (save.sh relaunch once). Earlier smoke "slowdown" = flake.
-- Trending deploy waits on OWNER Cloudflare setup (features/trending.md).
+- 11:42Z OWNER did Cloudflare setup (subdomain postique, 3 secrets) → counter URL https://postique-counter.postique.workers.dev; trending builder
+  setting counter.json + first-merge safety. Owner review page (trending + R2 web shots, shade shots pending): https://claude.ai/artifact/C9JNLHmbRvEtYhY7MTbWnd
+  (artifact slug 5a3d2dbf-db29-4f35-ba52-101131d281da; add shade/lock shots when the emulator helper commits them).
 
 ## First steps for lead #7 (owner 2026-12-16 ~08:30Z: "use your recommended wording, start R2"; owner already said go, don't ask again)
 1. Tell the owner you're up (one line).
