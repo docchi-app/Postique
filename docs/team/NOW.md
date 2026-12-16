@@ -3,7 +3,7 @@ Lead: lead #7 session_01DKV8rijNRxuo9iTK1T4AXY (created by lead #6, rotated at ~
 App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped, language only in Settings; CI smoke fixed for editor-v2 back)
 
 ## Scheduled (owner)
-- 04:00 IST 2026-12-17 (22:30Z): start B-041 owner bugs (Type sheet scroll at half detent; carousel under the header; plus a sweep for similar). BEFORE starting: if the current work (W1/W2 review + merge) is complete, ROTATE THE LEAD: create a new lead session, hand off via NOW.md, and the new lead runs B-041.
+- 04:00 IST 2026-12-17 (22:30Z): start B-041 owner bugs, ALL TOGETHER, utmost priority: (3) swipe/scroll in sheets (vertical + horizontal) often doesn't respond until other touches; (1) Type sheet scroll at half detent; (2) carousel under the header; plus a sweep for similar. BEFORE starting: if the current work (W1/W2 review + merge) is complete, ROTATE THE LEAD: create a new lead session, hand off via NOW.md, and the new lead runs B-041.
 
 ## Live children
 - Status size guard MERGED ab739df (14:46Z; CI green after a hung smoke job was re-run); builder archived. Check the OTA manifest sha.
