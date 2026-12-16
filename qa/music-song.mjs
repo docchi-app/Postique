@@ -60,10 +60,12 @@ for (const cfg of CFGS) {
   await page.locator('.ms-tgrid .card').first().click();
   await page.waitForSelector('.editor.v2', { timeout: 15000 });
   await page.waitForTimeout(800);
-  const pending = await page.evaluate((id) => JSON.parse(JSON.stringify(window.__pqMusic.handoff.takePendingReel(id))), tid);
-  const map = JSON.parse(fs.readFileSync(path.join(FIX, dhol.map), 'utf8'));
-  const onDown = pending && map.downbeats.some((d) => Math.abs(d - pending.music.start) < 0.002);
-  check(`[${tag}] the editor gets the song: pending reel has the song, Short, start on a downbeat`, pending && pending.music.id === dhol.id && pending.music.src === 'own' && pending.len === 'short' && onDown, JSON.stringify(pending));
+  // The new draft took the handoff (nothing is left pending) and opened on the Music tool with the song set.
+  const left = await page.evaluate((id) => window.__pqMusic.handoff.takePendingReel(id), tid);
+  const onTool = await page.locator('.v2-tool.on .lbl').innerText();
+  const who = await page.locator('.mu-who b').innerText().catch(() => '');
+  const title = cfg.lang === "hi" ? dhol.titleHi || dhol.title : dhol.title;
+  check(`[${tag}] the editor gets the song: handoff taken, Music tool open, the song set`, left === null && /Music|संगीत/.test(onTool) && (who.startsWith(title) || who.startsWith(dhol.title)), `${JSON.stringify(left)} · ${onTool} · ${who}`);
   check(`[${tag}] opening the editor stopped the song`, await page.evaluate(() => window.__pqMusic.player.state().id === null));
   // back: editor -> Templates for this song -> Music
   // The editor closes its open tool sheet first (existing behaviour); then the next Back leaves it.
@@ -98,6 +100,37 @@ for (const cfg of CFGS) {
   await page.locator('.rl-split button:last-child').click({ force: true }).catch(() => undefined);
   await page.waitForTimeout(300);
   check('a 14 s song: Short stays selected after tapping Long', (await page.locator('.rl-split button.on b').innerText()) === 'Short');
+  await b.close();
+}
+// A song-first open that Back drops while the photos load must not make the next Reel open on the Music tool (review fix: the musicFirst flag).
+{
+  const b = await boot({ tab: true });
+  const { page } = b;
+  await page.locator(`.ms-row[data-song="own:${dhol.id}"] .ms-hit`).click();
+  await page.waitForSelector('.ms-sheet');
+  await page.waitForTimeout(500);
+  await page.locator('.ms-sheet .primary.wide').click();
+  await page.waitForSelector('.ms-song .ms-tgrid .card', { timeout: 15000 });
+  await page.waitForTimeout(400);
+  const tid = await page.locator('.ms-tgrid .card').first().getAttribute('data-tid');
+  // Sample photos answer slowly, so the editor is still loading when Back comes.
+  await b.ctx.route('**/samples/**', async (r) => (await new Promise((ok) => setTimeout(ok, 2500)), r.continue()));
+  await page.locator('.ms-tgrid .card').first().click();
+  await page.waitForTimeout(150);
+  await page.evaluate(() => window.__capApp.backButton());
+  await page.waitForTimeout(3500);
+  const dropped = (await page.locator('.editor.v2').count()) === 0;
+  await b.ctx.unroute('**/samples/**');
+  // Templates for this song -> Music -> Templates, then the same Reel from Home.
+  for (let i = 0; i < 2 && (await page.locator('.ms-song, .ms-tab:not([hidden])').count()); i++) {
+    await page.evaluate(() => window.__capApp.backButton());
+    await page.waitForTimeout(900);
+  }
+  await page.locator(`.card[data-tid="${tid}"], [data-tid="${tid}"]`).first().click();
+  await page.waitForSelector('.editor.v2', { timeout: 15000 });
+  await page.waitForTimeout(800);
+  const onTool = await page.locator('.v2-tool.on .lbl').innerText();
+  check('a song-first open dropped by Back leaves no Music-first behind: the next Reel from Home opens on Photos', dropped && !/Music|संगीत/.test(onTool), `dropped ${dropped} · ${onTool}`);
   await b.close();
 }
 console.log(st.bad ? `\n${st.bad} of ${st.n} FAILED` : `\nall ${st.n} passed`);

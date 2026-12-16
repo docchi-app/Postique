@@ -72,6 +72,8 @@ export type Draft = {
 export function newDraft(tpl: Template): Draft {
   // Words that follow the date are worked out now and stay as they are for as long as this draft is open (see datecopy.ts).
   refreshDateCopy();
+  // A new draft that did not start from a song never opens on the Music tool, even if an earlier song-first open was dropped by Back.
+  musicFirst = null;
   return {
     tpl,
     seq: tpl.seq ? defaultSeq(tpl.seq) : undefined,
@@ -88,14 +90,18 @@ export function newDraft(tpl: Template): Draft {
   };
 }
 
-/** The Music tool opens first on a Reel that started from a song (Templates for this song, music R1 W3). Read once by the editor. */
-let musicFirst = false;
+/**
+ * The Music tool opens first on a Reel that started from a song (Templates for this song, music R1 W3). It is the song object of that one new draft,
+ * not a plain flag: an open that Back drops before the editor shows must not make the next Reel (from Home, or a reopened draft) open on Music.
+ */
+let musicFirst: object | null = null;
 /** A Reel that starts from a song (handoff.ts) begins with its length and music. Only a NEW draft asks; a reopened draft never does. */
 function pendingReel(tplId: string): Partial<ReelChoice> {
   const p = takePendingReel(tplId);
   if (!p) return {};
-  musicFirst = true;
-  return { len: p.len, music: p.music };
+  const music = { ...p.music };
+  musicFirst = music;
+  return { len: p.len, music };
 }
 
 let releaseTimer = 0;
@@ -772,8 +778,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const t2 = V2S[lang === 'hi' ? 'hi' : 'en'];
   const [tool, setToolState] = useState<Tool>(() => {
     // A Reel that started from a song opens on its Music tool, once.
-    const first = musicFirst && !!d.tpl.beat && !initialUi;
-    musicFirst = false;
+    const first = !!musicFirst && d.reel?.music === musicFirst && !initialUi;
+    musicFirst = null;
     if (first) return 'music';
     return (d.tpl.beat ? REEL_TOOLS : TOOLS).includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos';
   });
