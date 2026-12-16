@@ -477,7 +477,7 @@ export function App() {
       )}
     </>
   ) : (
-    <Home s={s} lang={lang} setLang={setLang} onPick={open} onOpenDraft={openDraft} onSeeAll={() => openSettings('drafts')} onSettings={() => openSettings('main')} />
+    <Home s={s} lang={lang} onPick={open} onOpenDraft={openDraft} onSeeAll={() => openSettings('drafts')} onSettings={() => openSettings('main')} />
   );
 
   return (

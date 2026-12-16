@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Lang, Strings } from '../i18n';
 import * as db from '../drafts/db';
 import { ago, deleteWithUndo, templateName, useDrafts, type DraftItem } from '../drafts/store';
@@ -27,12 +28,31 @@ export const Dots = () => (
 type CardProps = { it: DraftItem; s: Strings; lang: Lang; onOpen: (id: string) => void };
 
 function DraftCard({ it, s, lang, onOpen }: CardProps) {
-  const [menu, setMenu] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useDismiss(box, menu, () => setMenu(false));
+  // The menu is drawn in <body> at the ⋯ button's place: inside the row's sideways scroller it would be clipped.
+  const [menu, setMenu] = useState<{ top: number; right: number } | null>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const close = () => setMenu(null);
+  useDismiss(pop, !!menu, close);
+  const place = () => {
+    const r = btn.current?.getBoundingClientRect();
+    // Follow the ⋯ button when the row or page scrolls (focus can scroll the card into view); close once it leaves the screen.
+    if (!r || r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return close();
+    setMenu({ top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) });
+  };
+  useEffect(() => {
+    if (!menu) return;
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [!!menu]);
+  const toggle = () => (menu ? close() : place());
   const name = templateName(it.tplId, lang === 'hi');
   const del = () => {
-    setMenu(false);
+    close();
     haptic();
     deleteWithUndo([it.id], s);
   };
@@ -54,7 +74,7 @@ function DraftCard({ it, s, lang, onOpen }: CardProps) {
   }
   const saved = it.status === 'saved';
   return (
-    <div className="dc" data-draft={it.id} ref={box}>
+    <div className="dc" data-draft={it.id}>
       <button className="dc-open" onClick={() => onOpen(it.id)} aria-label={`${s.openDraft}: ${name}`}>
         <span className="dc-t">
           {it.snap ? <img src={it.snap} alt="" /> : null}
@@ -79,16 +99,18 @@ function DraftCard({ it, s, lang, onOpen }: CardProps) {
           )}
         </span>
       </button>
-      <button className="dc-m" onClick={() => setMenu((m) => !m)} aria-label={s.moreOptions} aria-haspopup="menu" aria-expanded={menu}>
+      <button className="dc-m" ref={btn} onClick={toggle} aria-label={s.moreOptions} aria-haspopup="menu" aria-expanded={!!menu}>
         <Dots />
       </button>
-      {menu && (
-        <div className="dc-menu" role="menu">
-          <button role="menuitem" onClick={del}>
-            {s.deleteDraft}
-          </button>
-        </div>
-      )}
+      {menu &&
+        createPortal(
+          <div className="dc-menu fixed" role="menu" ref={pop} style={{ top: menu.top, right: menu.right }}>
+            <button role="menuitem" onClick={del}>
+              {s.deleteDraft}
+            </button>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

@@ -19,7 +19,6 @@ let firstVisit = true;
 type Props = {
   s: Strings;
   lang: Lang;
-  setLang: (l: Lang) => void;
   onPick: (t: Template) => void;
   /** Drafts: open one, see them all (Settings › Drafts), and the Settings page itself. */
   onOpenDraft: (id: string) => void;
@@ -30,7 +29,7 @@ type Props = {
 const SIDES: Side[] = ['personal', 'creator'];
 
 /** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
-export function Home({ s, lang, setLang, onPick, onOpenDraft, onSeeAll, onSettings }: Props) {
+export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Props) {
   const [side, setSideState] = useState<Side>(readSide);
   const [intro] = useState(() => {
     const v = firstVisit;
@@ -56,7 +55,6 @@ export function Home({ s, lang, setLang, onPick, onOpenDraft, onSeeAll, onSettin
           <span className="dot" />
         </div>
         <div className="tr">
-          <LangSwitch lang={lang} setLang={setLang} />
           <button className="gb" onClick={onSettings} aria-label={s.settingsBtn}>
             <GearIcon />
           </button>
