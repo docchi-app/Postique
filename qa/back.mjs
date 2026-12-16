@@ -533,6 +533,26 @@ m0 = await minimized();
 await nativeBackM();
 check('10f ...and the next back minimises', (await minimized()) === m0 + 1);
 
+// (g) A page that opened on a Music entry with nothing below it (history length 1): the Templates tab and back replace the entry instead of leaving the page.
+{
+  const solo = await ctxM.newPage();
+  await solo.goto(url);
+  await solo.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('postique.dev.music', '1');
+    history.replaceState({ tab: 'music' }, '');
+  });
+  await solo.reload();
+  await solo.waitForSelector('.tabs');
+  await solo.waitForTimeout(1200);
+  check('10g a page opened on Music alone: history length 1, Music shows', (await solo.evaluate(() => history.length)) === 1 && (await solo.locator('.music-tab').isVisible()));
+  await solo.locator('.tabs button').nth(0).click();
+  await solo.waitForTimeout(700);
+  check('10g the Templates tab shows Templates (the page is not left)', solo.url().startsWith(url) && (await solo.locator('.home').isVisible()) && !(await solo.locator('.music-tab').isVisible()));
+  check('10g ...and the Music entry is gone', (await solo.evaluate(() => history.state?.tab ?? null)) === null);
+  await solo.close();
+}
+
 check('10 no console errors on the Music runs', errorsM.length === 0, errorsM.join(' | ').slice(0, 300));
 await ctxM.close();
 

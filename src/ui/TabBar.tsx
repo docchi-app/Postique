@@ -22,14 +22,16 @@ export const NoteIcon = ({ size = 22 }: { size?: number }) => (
 
 /**
  * Bottom tab bar: Templates | Music. Opaque (no backdrop blur: it sits over a grid of live canvases). While it shows, `<html>` carries
- * `has-tabs`, which lifts toasts above it (styles.css). Sheets, dialogs and Settings sit above it.
+ * `has-tabs` (unless a full-screen page covers it), which lifts toasts above it (styles.css). Sheets, dialogs and Settings sit above it.
  */
-export function TabBar({ s, tab, onTab }: { s: Strings; tab: Tab; onTab: (t: Tab) => void }) {
+export function TabBar({ s, tab, onTab, covered }: { s: Strings; tab: Tab; onTab: (t: Tab) => void; covered?: boolean }) {
+  // `covered`: a full-screen page (Settings) is over the bar, so toasts need no lift.
   useEffect(() => {
+    if (covered) return;
     const root = document.documentElement;
     root.classList.add('has-tabs');
     return () => root.classList.remove('has-tabs');
-  }, []);
+  }, [covered]);
   const item = (t: Tab, label: string, icon: ReactNode) => (
     <button type="button" className={tab === t ? 'on' : ''} aria-current={tab === t ? 'page' : undefined} onClick={() => onTab(t)}>
       {icon}

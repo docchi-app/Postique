@@ -35,6 +35,18 @@ if (history.state?.editor || history.state?.settings || (history.state?.tab && !
 
 type Confirm = null | 'discard' | 'fail';
 
+/** Resolves at the next popstate (or after 500 ms when none comes): a history step has settled and a new entry can be pushed. */
+const popSettled = () =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      window.removeEventListener('popstate', done);
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = window.setTimeout(done, 500);
+    window.addEventListener('popstate', done);
+  });
+
 export function App() {
   const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en'));
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -69,6 +81,14 @@ export function App() {
     tabRef.current = next;
     setTab(next);
   };
+  /** Music to Templates. The Music entry normally sits on top of Templates, so back is the way off it; a page that opened on it has nothing below, so it is replaced. */
+  const leaveMusic = () => {
+    if (history.length > 1) history.back(); // onPop shows Templates
+    else {
+      history.replaceState(null, '');
+      showTab('templates');
+    }
+  };
   const onTab = (next: Tab) => {
     if (draftRef.current || opening.current) return;
     if (next === tabRef.current) {
@@ -81,7 +101,7 @@ export function App() {
       scrolls.current.templates = window.scrollY;
       history.pushState({ tab: 'music' }, '');
       showTab('music');
-    } else if (history.state?.tab === 'music') history.back(); // onPop shows Templates: back, never a push
+    } else if (history.state?.tab === 'music') leaveMusic(); // back, never a push
     else showTab('templates');
   };
 
@@ -300,7 +320,7 @@ export function App() {
     if (!draftRef.current) {
       // Music goes back to Templates; Templates is the end of the line (the app goes to the background).
       if (tabRef.current !== 'music') return false;
-      history.back();
+      leaveMusic();
       return true;
     }
     if (nothingToKeep()) leave();
@@ -470,15 +490,7 @@ export function App() {
     setSview(null);
     if (!draftRef.current) return true;
     // Leaving takes the editor's history entry with it; wait for that to settle before anything is pushed on top.
-    const popped = new Promise<void>((resolve) => {
-      const done = () => {
-        window.removeEventListener('popstate', done);
-        clearTimeout(timer);
-        resolve();
-      };
-      const timer = window.setTimeout(done, 500);
-      window.addEventListener('popstate', done);
-    });
+    const popped = popSettled();
     setExporting(false);
     if (nothingToKeep()) leave();
     else await leaveFlow();
@@ -493,18 +505,9 @@ export function App() {
     if (r.kind === 'new') {
       // New designs live on Templates: step off the Music tab first (same settle as above), then Home picks the side and scrolls to the card.
       if (tabRef.current === 'music') {
-        const back = new Promise<void>((resolve) => {
-          const done = () => {
-            window.removeEventListener('popstate', done);
-            clearTimeout(timer);
-            resolve();
-          };
-          const timer = window.setTimeout(done, 500);
-          window.addEventListener('popstate', done);
-        });
-        history.back();
+        const back = popSettled();
+        leaveMusic();
         await back;
-        if (tabRef.current === 'music') showTab('templates');
       }
       return setReveal({ ids: r.ids, key: Date.now() });
     }
@@ -609,7 +612,7 @@ export function App() {
         onMusic={() => onTab('music')}
       />
       {tab === 'music' && <MusicTab s={s} onSettings={() => openSettings('main')} />}
-      {tabs && <TabBar s={s} tab={tab} onTab={onTab} />}
+      {tabs && <TabBar s={s} tab={tab} onTab={onTab} covered={!!sview} />}
     </>
   );
 
