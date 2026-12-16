@@ -3,8 +3,9 @@ Lead: session_01DKV8ri5YqkWZ8wE4745obw (lead #6, created by lead #5 at 20:40Z, o
 App main: 7737caa (editor-v2 LIVE: pinned preview + bottom sheet, Preview with export inside, no Save button; polish-1 live)
 
 ## Live children
-- drafts R1 builder session_01DKV8rk1jhiHuSohS3X5B73: DONE 23:34Z, feat/drafts @ 7c3136d (AC1-7,9,10 pass; AC11 partial, Event Timing p95 ~ main baseline; 44 shots qa-shots/drafts/). Idle for fix round.
-- Review DA session_01DKV8rjVMrCFwrCCe6nhUcT (Opus medium) on 7c3136d, started 23:34Z. Check-in ~23:59Z.
+- drafts R1 builder session_01DKV8rk1jhiHuSohS3X5B73: fix round 1 since 00:01Z (S1 storage-on back test, S2 add+undo makes draft, S3 no toast without write, L3 aboutBody 'reminders'). Check-in 00:27Z.
+- Review DA session_01DKV8rjVMrCFwrCCe6nhUcT DONE 00:00Z @ 7c3136d: 0 MUST, mergeable after owner shots. LATER L1 makeRoom vs pending undo, L2 multi-tab sweep, L4 web storage bar vs 400 MB; AC11 restate 'ev p95 <= main+8 ms, raf p95 <= 50' (main itself fails 50).
+- Next: owner review artifact page from qa-shots/drafts/ (44 shots, 4.4 MB) after fix round.
 
 ## First steps for lead #6 (owner instruction 2026-12-15 ~20:45Z: "rotate to a new lead, then start drafts")
 1. Tell the owner you're up (one line).
