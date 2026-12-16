@@ -1,5 +1,5 @@
 # Automatic trending (B-035)
-Status: merged 7df2f94 (2026-12-16, owner approved shots), DORMANT until counter.json url is set after the Worker answers · Tier: T2 · Issues: owner 2026-12-16 (D-040, D-041) · Branch: feat/trending
+Status: LIVE 2026-12-16 (merged 7df2f94; Worker verified 400/401; counting on in a0e019b). Chips appear after cold-start thresholds (~1–2 weeks) · Tier: T2 · Issues: owner 2026-12-16 (D-040, D-041) · Branch: feat/trending
 Report to: session_01DKV8rijNRxuo9iTK1T4AXY (lead #7)   (use this id with send_message, not "@parent")
 
 ## Goal

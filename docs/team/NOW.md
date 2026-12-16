@@ -9,7 +9,8 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 - R2 emulator helper session_01DKV8rjWgxYxndx1yMv1JYY (11:39Z): GMS-kill flakes (smoke/save/notify) → reliable CI (2 green in a row), + shade/lock
   shots on design/draft-nudges.
 - R2 builder 2 session_01DKV8riAjtYVjLByE4S3XWN at 282K, went idle with red CI → asked for handoff note, then archive.
-- Trending builder session_01DKV8rkHDNee5wAFG2wEakP: fix round 1 done @ 962ccdd; rerunning a smoke flake. Then: owner review page.
+- Trending LIVE: merged 7df2f94, Worker deployed + verified (400/401), counting on a0e019b. Builder session_01DKV8rkHDNee5wAFG2wEakP → archive.
+  Watch: first nightly trending run 02:17Z (Action summary saves/day); main CI for 7df2f94/a0e019b (check BOTH workflows).
 - R2 state: branch @ 36d29df; Review DA + SHOULD fixes done; web shots design/draft-nudges 4f06a18. save(34) cause = GMS kill before Home renders
   (save.sh relaunch once). Earlier smoke "slowdown" = flake.
 - 11:42Z OWNER did Cloudflare setup (subdomain postique, 3 secrets) → counter URL https://postique-counter.postique.workers.dev; trending builder
