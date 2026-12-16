@@ -174,23 +174,30 @@ lock_off() {
   adb shell locksettings clear --old "$PIN" > /dev/null 2>&1
   adb shell wm dismiss-keyguard > /dev/null 2>&1; sleep 2
 }
-lock_shot() { # name  (a notification is already in the shade)
-  # Android folds four or more notifications of one app into a bare "Postique" row: a shot needs exactly one.
+lock_shot() { # name  expected-public-title  (exactly one Postique notification is in the shade)
+  # Android folds several notifications of one app into a bare "Postique" row: a shot needs exactly one.
   note "$1: Postique notifications in the shade: $(shade | grep -c 'NotificationRecord(')"
   lock_on
   adb shell input keyevent KEYCODE_SLEEP; sleep 3
   adb shell input keyevent KEYCODE_WAKEUP; sleep 4
+  local ui="" i
+  for i in 1 2 3 4 5 6; do
+    ui=$(screen_text "$1")
+    grep -q "$2" <<< "$ui" && break
+    adb shell input keyevent KEYCODE_WAKEUP; sleep 2
+  done
   shot "$1"
-  note "$1 shows: $(screen_text "$1")"
+  note "$1 shows: $ui"
+  grep -q "$2" <<< "$ui" && ok "$1: the lock screen shows '$2'" || fail "$1: the lock screen does not show '$2'"
   lock_off
 }
 cold
 cdp '__pqTestNotify.switchOn()' > /dev/null
 cdp '__pqTestNotify.clearLedger()' > /dev/null
 cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
-seed_rot w0-dump 5 8 0 > /dev/null
+cdp '__pqTestNotify.seedDraft({tpl:"w0-dump",have:5,total:8})' --await > /dev/null
 home_key
-wait_shade 90 'Photo dump' && lock_shot lock-draft-public || fail "lock draft: no notification"
+wait_shade 90 'Photo dump' && lock_shot lock-draft-public 'still buffering' || fail "lock draft: no notification"
 cold
 cdp '__pqTestNotify.clearLedger()' > /dev/null
 cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
@@ -198,7 +205,7 @@ id=$(cdp '__pqTestNotify.state().homeIds' | jq -r '.[-1]'); cdp "__pqTestNotify.
 sleep 4
 cold
 home_key
-wait_shade 90 'channel=new_designs' && lock_shot lock-new-public || fail "lock new: no notification"
+wait_shade 90 'channel=new_designs' && lock_shot lock-new-public 'New designs just dropped' || fail "lock new: no notification"
 demo exit
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d > "$OUT/logcat.txt"
