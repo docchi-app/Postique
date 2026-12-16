@@ -1,9 +1,10 @@
 # NOW (live handover; rewrite on every state change)
-Lead: lead #7 (session id in its first commit; created by lead #6 ~08:35Z, rotated at ~300K after drafts R1). Lead #6 was session_01DKV8ri5YqkWZ8wE4745obw. Lead #5 session_01DKV8ripTGwZ1S89t6tHxyW; #4 session_01DKV8rfyozw15ghc9a3tFzj; #3 session_01DKV8rj6ia5C3DnqwkSg4Yj; #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
+Lead: lead #7 session_01DKV8rijNRxuo9iTK1T4AXY (created by lead #6, rotated at ~300K after drafts R1). Lead #6 was session_01DKV8ri5YqkWZ8wE4745obw. Lead #5 session_01DKV8ripTGwZ1S89t6tHxyW; #4 session_01DKV8rfyozw15ghc9a3tFzj; #3 session_01DKV8rj6ia5C3DnqwkSg4Yj; #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
 App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped, language only in Settings; CI smoke fixed for editor-v2 back)
 
 ## Live children
-None. No scheduled check-ins. CI green on 3ca877e; Android run for 7a88600 (coach line) not yet checked: check it first.
+- R2 Plan DA session_01DKV8rhwxwSNAQxudPrbHyG (Opus medium, started ~08:30Z), reports MUST/SHOULD/LATER to lead #7.
+CI: Android run 49752075315 (7a88600) smoke job failed (app process gone = emulator flake pattern); failed jobs re-run ~08:30Z, check result.
 
 ## First steps for lead #7 (owner 2026-12-16 ~08:30Z: "use your recommended wording, start R2"; owner already said go, don't ask again)
 1. Tell the owner you're up (one line).
