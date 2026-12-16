@@ -1,6 +1,6 @@
 # Music in Postique: end-to-end plan (D-047, D-048)
 
-Status: PLAN, waiting for the owner's OK on the round-2 mockup. Mockup: https://claude.ai/artifact/Kbkv6A7kYbvMRBzKkhQh7q (files on branch design/music-flow).
+Status: PLAN. Release 1 = Postique beats + My songs (D-049); trending later. Spikes S2/S3 running. Mockup: https://claude.ai/artifact/Kbkv6A7kYbvMRBzKkhQh7q (files on branch design/music-flow).
 Goes with features/reels-v1.md (Reels templates, Short/Long length, beat-plan model).
 
 ## What the user gets
@@ -87,7 +87,7 @@ Goes with features/reels-v1.md (Reels templates, Short/Long length, beat-plan mo
    - qa/video.mjs checks the frame grid, the audio track, A/V sync ≤ 1 frame and ≤ 15 MB.
 4. **Music tab + picker + editor music bar + My songs + Postique beats library v1** (OTA). Owner phone test.
 5. **Reels wave V1 templates** (6–8) on the beat plan.
-6. **Trending music** (after Q1/Q2 pass).
+6. **Trending music:** LATER (D-049). Tempo-only sync from licensed BPM data; the clip plays only in the picker.
 7. **Look steps 2–3:** editor, then settings.
 
 Part C of reels-v1 (video clips in templates) stays a separate spike after step 4.
