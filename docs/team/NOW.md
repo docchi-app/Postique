@@ -2,6 +2,9 @@
 Lead: lead #7 session_01DKV8rijNRxuo9iTK1T4AXY (created by lead #6, rotated at ~300K after drafts R1). Lead #6 was session_01DKV8ri5YqkWZ8wE4745obw. Lead #5 session_01DKV8ripTGwZ1S89t6tHxyW; #4 session_01DKV8rfyozw15ghc9a3tFzj; #3 session_01DKV8rj6ia5C3DnqwkSg4Yj; #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
 App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped, language only in Settings; CI smoke fixed for editor-v2 back)
 
+## Scheduled (owner)
+- 04:00 IST 2026-12-17 (22:30Z): start B-041 owner bugs (Type sheet scroll at half detent; carousel under the header; plus a sweep for similar). BEFORE starting: if the current work (W1/W2 review + merge) is complete, ROTATE THE LEAD: create a new lead session, hand off via NOW.md, and the new lead runs B-041.
+
 ## Live children
 - Status size guard MERGED ab739df (14:46Z; CI green after a hung smoke job was re-run); builder archived. Check the OTA manifest sha.
 - Music (D-047..D-049): plan features/music.md. Release 1 = Postique beats + My songs; trending later. Mockup round 3 Kbkv6A7kYbvMRBzKkhQh7q (design session session_01DKV8rkRBMgWH89poRY4rMM idle). Spikes: S2 audio export session_01DKV8rhAWi4W9FCHYHHGVwG (spike/audio-export), S3 beats generator session_01DKV8rh4givPr5GRgJckABK (spike/beats-gen, owner listening page). Never merge spikes.
