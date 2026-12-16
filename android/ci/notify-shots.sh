@@ -71,7 +71,7 @@ new_shot() { # name count
   cdp '__pqTestNotify.clearLedger()' > /dev/null
   cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
   local ids
-  ids=$(cdp '__pqTestNotify.state().homeIds' | jq -r '.[]' | head -"$2")
+  ids=$(cdp '__pqTestNotify.state().homeIds' | jq -r '.[]' | tail -"$2")
   for x in $ids; do cdp "__pqTestNotify.forgetSeen('$x')" > /dev/null; done
   sleep 4 # localStorage reaches the disk a moment after the write; a force-stop right away can lose it
   cold
@@ -114,7 +114,7 @@ draft_shot_lock
 cold
 cdp '__pqTestNotify.clearLedger()' > /dev/null
 cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
-id=$(cdp '__pqTestNotify.state().homeIds' | jq -r '.[0]'); cdp "__pqTestNotify.forgetSeen('$id')" > /dev/null
+id=$(cdp '__pqTestNotify.state().homeIds' | jq -r '.[-1]'); cdp "__pqTestNotify.forgetSeen('$id')" > /dev/null
 sleep 4
 cold
 home_key
