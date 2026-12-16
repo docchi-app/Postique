@@ -14,7 +14,9 @@ PORT=9222
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 SERVE=$OUT/serve
-CHAN=$SERVE/ota/dev/v1
+# The channel folder is named after the app's native API (ota-pack writes ota/dev/v<NATIVE_API>); the app asks for its own.
+NAPI=$(basename "$(ls -d "$BUNDLES"/b/ota/dev/v* | head -1)")
+CHAN=$SERVE/ota/dev/$NAPI
 REQ=$OUT/requests.log
 : > "$REQ"
 mkdir -p "$CHAN"
@@ -28,9 +30,9 @@ stop_server() { kill "$SERVER" 2> /dev/null; wait "$SERVER" 2> /dev/null; }
 # publish <bundle folder> <sha as named in the manifest> [jq edit of the manifest]: copies the zip under that sha's name and writes the manifest.
 publish() {
   settled
-  local zip; zip=$(ls "$BUNDLES/$1"/ota/dev/v1/*.zip | head -1)
+  local zip; zip=$(ls "$BUNDLES/$1"/ota/dev/$NAPI/*.zip | head -1)
   cp "$zip" "$CHAN/$2.zip"
-  jq ".sha=\"$2\" | .url=\"$2.zip\" | ${3:-.}" "$BUNDLES/$1/ota/dev/v1/manifest.json" > "$CHAN/manifest.json"
+  jq ".sha=\"$2\" | .url=\"$2.zip\" | ${3:-.}" "$BUNDLES/$1/ota/dev/$NAPI/manifest.json" > "$CHAN/manifest.json"
 }
 requests() { grep -c "$1" "$REQ"; }
 
@@ -199,7 +201,7 @@ wait_log "ota: bundle bbbbbbb failed here before: skipped" 60 && ok "AC6 the but
 # ===== AC4: only the test server was asked for anything =====
 adb logcat -d > "$OUT/logcat.txt"
 if grep -i 'capgo\.app' "$OUT/logcat.txt" | grep -vi 'package\|class\|ee\.forgr'; then fail "AC4 a capgo.app address shows up in logcat"; else ok "AC4 no capgo.app address in logcat"; fi
-if grep -vE ' /ota/dev/v1/' "$REQ" | grep .; then fail "AC4 the server was asked for something that is not an update file"; else ok "AC4 the app asked only for update files"; fi
+if grep -vE  " /ota/dev/$NAPI/" "$REQ" | grep .; then fail "AC4 the server was asked for something that is not an update file"; else ok "AC4 the app asked only for update files"; fi
 if grep -A3 'FATAL EXCEPTION' "$OUT/logcat.txt" | grep "Process: $PKG"; then fail "crash in logcat"; fi
 snap "end"
 con > "$OUT/console.txt"
