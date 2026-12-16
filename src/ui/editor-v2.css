@@ -603,7 +603,7 @@ html[lang='hi'] .v2-tool .lbl {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: none; /* no chain to the page, no glow at the top: pulling the body down there drags the sheet (Editor.tsx), never scrolls */
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
 }

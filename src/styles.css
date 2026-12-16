@@ -1976,20 +1976,30 @@ html[lang='hi'] .safe-band span {
   background: var(--text);
 }
 
-/* Scroll chaining: an inner scroller of any dialog, sheet or menu never hands the rest of its swipe to what is behind it. The page itself is held by
-   useScrollLock (src/ui/useScrollLock.ts); this covers the scroller's own overscroll (rubber band, edge glow, pull-to-refresh). */
-[role='dialog'],
-[role='dialog'] *,
-[role='menu'],
-.a-sheet,
-.a-sheet *,
-.sheet-wrap,
-.sheet-wrap *,
-.note-wrap,
-.note-wrap *,
-.pv,
-.pv * {
+/* Scroll chaining (B-041). `contain` goes ONLY on boxes the user really scrolls vertically (sheet/dialog bodies, lists; the editor sheet body, .a-scroll, has its own in editor-v2.css), never on a descendant:
+   Chromium and WebView end the scroll chain at ANY overflow:hidden/auto box whose overscroll-behavior is not auto, even one that cannot scroll
+   (thumbs, pills, rounded tiles), so a swipe starting there scrolled nothing. The page itself is held by useScrollLock (src/ui/useScrollLock.ts).
+   Horizontal rows keep `contain` on x only (no back-swipe, no edge glow) and hand a vertical swipe to the body behind them. */
+.sheet,
+.note.cap,
+.cap-list,
+.settings {
   overscroll-behavior: contain;
+}
+.hrow,
+.filters,
+.layouts,
+.tstyles,
+.tmotions,
+.result.many,
+.swatches,
+.seg-scroll,
+.type-opts .seg-scroll,
+.nums,
+.pv-dots,
+.dr-s {
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
 }
 
 /* Full-screen Preview of a carousel: the strip is wider than the slide (it holds the neighbours' peek); the clip shows only the slide, centred. */
