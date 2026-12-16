@@ -2,7 +2,7 @@
 # Owner screenshots of the notifications as Android shows them: the shade (private version) and the lock screen (public version), for each wording.
 # Run inside reactivecircus/android-emulator-runner (job `notify-shots`, branch feat/ci-shots only; never on main).
 # The emulator image is API 34 "default" (no Google apps, no Play services): the shade holds only Postique's notification, and nothing restarts under it.
-# The screen is made phone-sized (1080x2340 at 440 dpi) and the status bar shows a calm demo state (09:41, full battery, full signal).
+# The screen is made phone-sized (a Pixel 5 profile: 1080x2340; the default emulator screen is only 320x640 and Android stretches it to at most 1080x1920) and the status bar shows a calm demo state (09:41, full battery, full signal).
 # Uses the PQ_TEST build (3 h = 20 s). Usage: android/ci/notify-shots.sh path/to/app-debug.apk [output-dir]
 set -u
 APK=${1:?apk path}
@@ -41,8 +41,8 @@ if [ "${DEMO:-1}" = 1 ]; then
   demo enter
   demo clock -e hhmm 0941
   demo battery -e level 100 -e plugged false
-  demo network -e wifi show -e level 4
-  demo network -e mobile show -e datatype none -e level 4
+  demo network -e wifi show -e level 4 -e fully true
+  demo network -e mobile show -e datatype none -e level 4 -e fully true
   demo notifications -e visible false
   note "demo status bar on"
 fi

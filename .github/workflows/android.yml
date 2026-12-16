@@ -355,9 +355,7 @@ jobs:
       matrix:
         include:
           # Image with Google apps: Play services off, other apps' notices switched off before each shot.
-          - { name: gapis-n6, target: google_apis, demo: '1', profile: 'Nexus 6' }
           - { name: gapis-p5, target: google_apis, demo: '1', profile: 'pixel_5' }
-          - { name: gapis-p6, target: google_apis, demo: '1', profile: 'pixel_6' }
           # Image without Google apps (no Play services, no notices): with and without the calm demo status bar (the first try lost the emulator).
     steps:
       - uses: actions/checkout@v4
