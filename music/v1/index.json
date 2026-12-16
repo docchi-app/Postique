@@ -1,0 +1,151 @@
+{
+ "schema": 1,
+ "rev": 1,
+ "updated": "2026-12-16",
+ "tracks": [
+  {
+   "id": "punjabi-desi-swag",
+   "title": "Desi Swag",
+   "vibe": "desi",
+   "bpm": 104,
+   "length": 36.9231,
+   "bars": 16,
+   "file": "punjabi-desi-swag.1f2d2eb8.m4a",
+   "bytes": 615248,
+   "map": "punjabi-desi-swag.1d0cab12.json",
+   "hook": 2.3077,
+   "tags": [
+    "punjabi",
+    "hip-hop",
+    "dhol"
+   ],
+   "isNew": true
+  },
+  {
+   "id": "punjabi-dhol-bounce",
+   "title": "Dhol Bounce",
+   "vibe": "desi",
+   "bpm": 124,
+   "length": 36.7742,
+   "bars": 19,
+   "file": "punjabi-dhol-bounce.a6e704f4.m4a",
+   "bytes": 615305,
+   "map": "punjabi-dhol-bounce.00c6e57a.json",
+   "hook": 3.871,
+   "tags": [
+    "bhangra",
+    "dhol",
+    "party"
+   ],
+   "isNew": true
+  },
+  {
+   "id": "lofi-chai-break",
+   "title": "Chai Break",
+   "vibe": "lofi",
+   "bpm": 90,
+   "length": 37.3333,
+   "bars": 14,
+   "file": "lofi-chai-break.2e79cd47.m4a",
+   "bytes": 628718,
+   "map": "lofi-chai-break.e67b733b.json",
+   "hook": 2.6667,
+   "tags": [
+    "lofi",
+    "chill",
+    "sitar"
+   ],
+   "isNew": true
+  },
+  {
+   "id": "lofi-monsoon-window",
+   "title": "Monsoon Window",
+   "vibe": "lofi",
+   "bpm": 92,
+   "length": 36.5217,
+   "bars": 14,
+   "file": "lofi-monsoon-window.350c7076.m4a",
+   "bytes": 607335,
+   "map": "lofi-monsoon-window.ad943a68.json",
+   "hook": 2.6087,
+   "tags": [
+    "lofi",
+    "rain",
+    "bansuri"
+   ],
+   "isNew": true
+  },
+  {
+   "id": "lofi-rooftop-tabla",
+   "title": "Rooftop Tabla",
+   "vibe": "lofi",
+   "bpm": 94,
+   "length": 35.7447,
+   "bars": 14,
+   "file": "lofi-rooftop-tabla.b5883ffb.m4a",
+   "bytes": 600230,
+   "map": "lofi-rooftop-tabla.ccd2a211.json",
+   "hook": 2.5532,
+   "tags": [
+    "lofi",
+    "tabla",
+    "harmonium"
+   ],
+   "isNew": true
+  },
+  {
+   "id": "edm-baraat-trap",
+   "title": "Baraat Trap",
+   "vibe": "edm",
+   "bpm": 145,
+   "length": 39.7241,
+   "bars": 24,
+   "file": "edm-baraat-trap.5c591bfa.m4a",
+   "bytes": 641798,
+   "map": "edm-baraat-trap.dbae03f0.json",
+   "hook": 0,
+   "tags": [
+    "trap",
+    "shehnai",
+    "hype"
+   ],
+   "isNew": true
+  },
+  {
+   "id": "edm-neon-drop",
+   "title": "Neon Drop",
+   "vibe": "edm",
+   "bpm": 126,
+   "length": 38.0952,
+   "bars": 20,
+   "file": "edm-neon-drop.8d5f3182.m4a",
+   "bytes": 615647,
+   "map": "edm-neon-drop.12b254ff.json",
+   "hook": 0,
+   "tags": [
+    "edm",
+    "house",
+    "hype"
+   ],
+   "isNew": true
+  },
+  {
+   "id": "festive-kirtan-rush",
+   "title": "Kirtan Rush",
+   "vibe": "dev",
+   "bpm": 112,
+   "length": 38.5714,
+   "bars": 18,
+   "file": "festive-kirtan-rush.907771c7.m4a",
+   "bytes": 633191,
+   "map": "festive-kirtan-rush.bf36d6ae.json",
+   "hook": 2.1429,
+   "tags": [
+    "devotional",
+    "festive",
+    "harmonium"
+   ],
+   "isNew": true
+  }
+ ]
+}
