@@ -1,9 +1,7 @@
 # Notification shots v2 (Android 14 emulator, Pixel 5 profile, 1080x2340)
 
 From `feat/draft-nudges` @ 8ea05f5 (small icon = the app mark in brand lime; draft lock-screen text), shot by the CI job `notify-shots`
-(`android/ci/notify-shots.sh`, branch `feat/ci-shots`, run 
-49837932528, sha 1228c08)
-). PQ_TEST build, so a nudge arrives in seconds; Google Play services and the other Google apps' notices are off; demo status bar 9:41.
+(`android/ci/notify-shots.sh`, branch `feat/ci-shots` @ 1228c08, run 49837932528). PQ_TEST build, so a nudge arrives in seconds; Google Play services and the other Google apps' notices are off; demo status bar 9:41.
 
 | File | What it shows |
 |---|---|
