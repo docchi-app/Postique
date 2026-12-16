@@ -1,0 +1,28 @@
+let el: HTMLDivElement | null = null;
+let timer = 0;
+
+/** A toast with one action ("Draft deleted · Undo"). Plain DOM like `toast()`, so any screen can call it. Gone after `ms`. */
+export function undoToast(message: string, label: string, onUndo: () => void, ms = 5000) {
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'undo-toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+  }
+  const box = el;
+  box.replaceChildren();
+  const text = document.createElement('span');
+  text.textContent = message;
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = () => {
+    clearTimeout(timer);
+    box.classList.remove('show');
+    onUndo();
+  };
+  box.append(text, b);
+  box.classList.add('show');
+  clearTimeout(timer);
+  timer = window.setTimeout(() => box.classList.remove('show'), ms);
+}

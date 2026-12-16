@@ -11,6 +11,7 @@ import { LiveCanvas } from './LiveCanvas';
 import { isScrolling } from './scrolling';
 import { haptic, transition } from './motion';
 import { cardLine, readSide, saveSide, SPLIT, type HomeCard, type Side } from './homeSplit';
+import { DraftRow, GearIcon } from './DraftRow';
 
 /** Cards rise in on the first visit only; coming back from the editor should feel instant. */
 let firstVisit = true;
@@ -20,12 +21,16 @@ type Props = {
   lang: Lang;
   setLang: (l: Lang) => void;
   onPick: (t: Template) => void;
+  /** Drafts: open one, see them all (Settings › Drafts), and the Settings page itself. */
+  onOpenDraft: (id: string) => void;
+  onSeeAll: () => void;
+  onSettings: () => void;
 };
 
 const SIDES: Side[] = ['personal', 'creator'];
 
 /** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
-export function Home({ s, lang, setLang, onPick }: Props) {
+export function Home({ s, lang, setLang, onPick, onOpenDraft, onSeeAll, onSettings }: Props) {
   const [side, setSideState] = useState<Side>(readSide);
   const [intro] = useState(() => {
     const v = firstVisit;
@@ -50,8 +55,14 @@ export function Home({ s, lang, setLang, onPick }: Props) {
           <span className="logo">Postique</span>
           <span className="dot" />
         </div>
-        <LangSwitch lang={lang} setLang={setLang} />
+        <div className="tr">
+          <LangSwitch lang={lang} setLang={setLang} />
+          <button className="gb" onClick={onSettings} aria-label={s.settingsBtn}>
+            <GearIcon />
+          </button>
+        </div>
       </header>
+      <DraftRow s={s} lang={lang} onOpen={onOpenDraft} onAll={onSeeAll} />
       <div className={'split ' + side} role="group" aria-label={s.splitLabel}>
         <span className="split-pill" />
         {SIDES.map((v) => (

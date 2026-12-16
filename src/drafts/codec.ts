@@ -1,0 +1,185 @@
+import type { Draft } from '../ui/Editor';
+import { TEMPLATES } from '../templates';
+import { loadFile, PREVIEW_SIDE } from '../engine/photo';
+import { normalizeType, type TypeSel } from '../engine/typestyle';
+import { defaultSeq } from '../engine/seq';
+import type { CropBias, Img, PhotoInfo, SeqSlide } from '../engine/types';
+import type { FilterId } from '../engine/photo';
+import { defaultGrid, type GridStyle } from '../engine/layout';
+import type { PhotoRecord } from './db';
+
+/**
+ * Draft ⇄ stored form.
+ *
+ * A stored draft is plain JSON whose photos are references (`p` = photo id). The pictures themselves are the original files, kept
+ * in the `photos` store; opening a draft decodes them again exactly as picking them did, so a restored draft draws the same pixels.
+ *
+ * Versioning: `VERSION` is the format written now. `MIGRATIONS[n]` turns version n JSON into n+1; opening a record walks them up.
+ * A record from a NEWER app (version above VERSION) or one of a template this build no longer has is "can't open": the card on Home
+ * says so and offers Delete. Home and the list never parse `json`, so one bad record can never break them.
+ */
+export const VERSION = 1;
+
+type Json = Record<string, unknown>;
+const MIGRATIONS: Record<number, (j: Json) => Json> = {};
+
+type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'focus' | 'sharp' | 'blocky'>;
+type StoredPhoto = { p: string; info?: StoredInfo };
+type StoredSpare = StoredPhoto & { crop: CropBias };
+
+type StoredDraft = {
+  tpl: string;
+  raw: (StoredPhoto | null)[];
+  filter: FilterId;
+  strength: number;
+  text: Record<string, string>;
+  accent: string;
+  watermark: boolean;
+  grid?: GridStyle & { auto: boolean };
+  type: TypeSel;
+  crop: CropBias[];
+  seq?: SeqSlide[];
+  spare?: StoredSpare[];
+};
+
+/** This build cannot open the record: a newer format, a template that is gone, or damaged data. */
+export class CantOpen extends Error {}
+
+/** The file a photo was copied from, and the id it has on the device. Set when a photo is written or restored, so it is copied once. */
+const ids = new WeakMap<File, string>();
+export const photoIdOf = (f: File) => ids.get(f);
+export const rememberPhoto = (f: File, id: string) => void ids.set(f, id);
+/** Stored photos of a draft that could not be decoded when it was opened: they stay in the database, so a later open can try again. */
+const kept = new Map<string, Set<string>>();
+export const keptPhotoIds = (draftId: string) => [...(kept.get(draftId) ?? [])];
+
+/** Files whose copy is in the database right now. A file the database dropped (its draft no longer shows it) is taken off again. */
+const stored = new WeakSet<File>();
+export const isStored = (f: File) => stored.has(f);
+export const markStored = (f: File, yes = true) => void (yes ? stored.add(f) : stored.delete(f));
+
+/** Every picked photo file of a draft, spares included, in a stable order. The last answer is kept: while only words change, `raw` and `spare` are the same arrays. */
+let lastFiles: { raw: Draft['raw']; spare: Draft['spare']; out: File[] } | null = null;
+export function filesOf(d: Draft): File[] {
+  if (lastFiles && lastFiles.raw === d.raw && lastFiles.spare === d.spare) return lastFiles.out;
+  const set = new Set<File>();
+  d.raw.forEach((i) => i?.src && set.add(i.src));
+  d.spare?.forEach((s) => s.img.src && set.add(s.img.src));
+  const out = [...set];
+  lastFiles = { raw: d.raw, spare: d.spare, out };
+  return out;
+}
+
+const keepInfo = (i?: PhotoInfo): StoredInfo | undefined =>
+  // A photo that has not been looked at yet has nothing worth keeping: opening the draft looks again.
+  i && i.state === 'done' ? { ow: i.ow, oh: i.oh, refine: i.refine, kind: i.kind, faces: i.faces, focus: i.focus, sharp: i.sharp, blocky: i.blocky } : undefined;
+
+/** `idOf` gives the stored id of a photo file (every file of the draft has one by the time the draft is encoded). */
+export function encode(d: Draft, idOf: (f: File) => string): string {
+  const ph = (i: Img): StoredPhoto => ({ p: idOf(i.src!), info: keepInfo(i.info) });
+  const out: StoredDraft = {
+    tpl: d.tpl.id,
+    // A sample photo or an empty spot has no file: it stays null and the template's sample shows again.
+    raw: d.raw.map((i) => (i?.src ? ph(i) : null)),
+    filter: d.filter,
+    strength: d.strength,
+    text: d.text,
+    accent: d.accent,
+    watermark: d.watermark,
+    grid: d.grid,
+    type: d.type,
+    crop: d.crop,
+    seq: d.seq,
+    spare: d.spare?.filter((s) => s.img.src).map((s) => ({ ...ph(s.img), crop: s.crop })),
+  };
+  return JSON.stringify(out);
+}
+
+/** The ids of every photo a stored draft refers to. Never throws: an unreadable record just has none. */
+export function photoIdsIn(json: string): string[] {
+  try {
+    const j = JSON.parse(json) as Partial<StoredDraft>;
+    return [...(j.raw ?? []).map((r) => r?.p), ...(j.spare ?? []).map((s) => s.p)].filter((x): x is string => !!x);
+  } catch {
+    return [];
+  }
+}
+
+/** Parses and migrates; throws CantOpen. */
+export function parse(json: string, v: number): StoredDraft {
+  let j: Json;
+  try {
+    j = JSON.parse(json) as Json;
+  } catch {
+    throw new CantOpen('corrupt');
+  }
+  if (!j || typeof j !== 'object') throw new CantOpen('corrupt');
+  if (v > VERSION) throw new CantOpen('newer');
+  for (let n = v; n < VERSION; n++) {
+    const up = MIGRATIONS[n];
+    if (!up) throw new CantOpen('corrupt');
+    j = up(j);
+  }
+  return j as unknown as StoredDraft;
+}
+
+export const templateOf = (id: string) => TEMPLATES.find((t) => t.id === id);
+
+/**
+ * Rebuilds a draft. `photos` are the stored copies; each is decoded again (a few at a time, like picking), and `progress(done, total)`
+ * is told as they arrive. A photo whose copy is gone leaves its spot empty (the sample shows) rather than failing the whole draft.
+ */
+export async function decode(json: string, v: number, photos: Map<string, PhotoRecord>, progress?: (done: number, total: number) => void): Promise<Draft> {
+  const j = parse(json, v);
+  const tpl = templateOf(j.tpl);
+  if (!tpl) throw new CantOpen('unknown-template');
+  const rawIn = j.raw ?? [];
+  const refs = [...rawIn, ...(j.spare ?? [])].filter((r): r is StoredPhoto => !!r);
+  const side = j.seq ? (rawIn.length >= 12 ? 1280 : rawIn.length >= 6 ? 1536 : PREVIEW_SIDE) : tpl.slots >= 6 ? 1536 : PREVIEW_SIDE;
+  const imgs = new Map<string, Img | null>();
+  let done = 0;
+  progress?.(0, refs.length);
+  const queue = [...refs];
+  const worker = async () => {
+    for (let r = queue.shift(); r; r = queue.shift()) {
+      const rec = photos.get(r.p);
+      let img: Img | null = null;
+      if (rec) {
+        const file = new File([rec.blob], rec.name, { type: rec.type, lastModified: rec.modified });
+        rememberPhoto(file, rec.id);
+        markStored(file);
+        img = await loadFile(file, side).catch(() => null);
+        if (!img) kept.set(rec.draftId, (kept.get(rec.draftId) ?? new Set()).add(rec.id));
+        // What was learned about the photo last time (faces, sharpness) is put back, so the crop is the one that was on screen.
+        if (img?.info && r.info) Object.assign(img.info, r.info, { state: 'done' as const });
+      }
+      imgs.set(r.p, img);
+      progress?.(++done, refs.length);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(3, refs.length) }, worker));
+  const pick = (r: StoredPhoto | null) => (r ? (imgs.get(r.p) ?? null) : null);
+  // A record written by an older build may lack fields; the template's own defaults fill the gaps (a missing `seq` is the default slide set).
+  const seq = j.seq ?? (tpl.seq ? defaultSeq(tpl.seq) : undefined);
+  const want = j.seq ? rawIn.length : Math.max(tpl.slots, rawIn.length);
+  const raw = Array.from({ length: want }, (_, i) => pick(rawIn[i] ?? null));
+  const draft: Draft = {
+    tpl,
+    seq,
+    raw,
+    filter: j.filter ?? 'original',
+    strength: j.strength ?? 70,
+    text: { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...j.text },
+    accent: j.accent ?? tpl.accents[0],
+    watermark: j.watermark ?? true,
+    grid: j.grid ?? defaultGrid(tpl),
+    type: normalizeType(j.type),
+    crop: Array.from({ length: want }, (_, i) => j.crop?.[i] ?? 'auto'),
+  };
+  const spare = (j.spare ?? []).flatMap((s) => {
+    const img = pick(s);
+    return img ? [{ img, crop: s.crop }] : [];
+  });
+  if (spare.length) draft.spare = spare;
+  return draft;
+}
