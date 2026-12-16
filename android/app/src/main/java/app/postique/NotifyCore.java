@@ -255,7 +255,7 @@ final class NotifyCore {
 
         Intent tap = new Intent(c, MainActivity.class)
             .setAction(ACTION_TAP)
-            .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra("pq_v", 1)
             .putExtra("pq_id", id)
             .putExtra("pq_kind", kind)

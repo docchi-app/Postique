@@ -30,6 +30,8 @@ export type Config = {
   newPerWeek: number;
   /** This many untapped notifications in a row stop everything. */
   ignoredStop: number;
+  /** One notification a day, either kind. */
+  oneADay: boolean;
 };
 export type Planned = { id: string; kind: Kind; at: number; draftId?: string; ids?: string[] };
 
@@ -45,9 +47,10 @@ export const DEFAULTS: Config = {
   draftsPerWeek: 3,
   newPerWeek: 2,
   ignoredStop: 3,
+  oneADay: true,
 };
-/** The emulator test (PQ_TEST build): seconds instead of hours, any time of day. */
-export const TEST_CONFIG: Config = { ...DEFAULTS, delayMs: 20000, newDelayMs: 25000, window: null };
+/** The emulator test (PQ_TEST build): seconds instead of hours, any time of day, and none of the caps (one test run makes many notifications in minutes). */
+export const TEST_CONFIG: Config = { ...DEFAULTS, delayMs: 20000, newDelayMs: 25000, window: null, oneADay: false, draftsPerWeek: 999, newPerWeek: 999, ignoredStop: 999 };
 
 const dayKey = (ms: number) => {
   const d = new Date(ms);
@@ -92,7 +95,7 @@ function firstFree(first: number, kind: Kind, taken: LedgerEntry[], cfg: Config,
     const day = dayKey(at);
     const dayTaken = taken.some((e) => dayKey(e.at) === day);
     const week = taken.filter((e) => e.kind === kind && e.at > at - 7 * DAY && e.at <= at).length;
-    if (!dayTaken && week < cap) return at;
+    if ((!dayTaken || !cfg.oneADay) && week < cap) return at;
     // Next day's slot. Without a window (test) any time works: just move on a day.
     at = cfg.window ? localAt(at, 1, rollHour) : at + DAY;
   }

@@ -323,6 +323,8 @@ export function App() {
   };
   /** Shows a draft in the editor (a fresh one, or one read back from the phone). */
   const show = (d: Draft, id: string | null, ex: Draft | null, ui?: EditorUi) => {
+    // The emulator test (android/ci/notify.sh) reads which draft opened from this line.
+    if (isNative) console.log('[postique] draft opened ' + (id ?? 'new'));
     idRef.current = id;
     createdHere.current = false;
     exported.current = ex;
@@ -450,7 +452,10 @@ export function App() {
     } catch {
       rec = undefined;
     }
-    if (!rec || rec.status === 'saved' || !templateOf(rec.tplId)) return toast(sRef.current.toastNudgeGone);
+    if (!rec || rec.status === 'saved' || !templateOf(rec.tplId)) {
+      if (isNative) console.log('[postique] notify tap: draft ' + r.draftId + ' is gone, Home');
+      return toast(sRef.current.toastNudgeGone);
+    }
     await openDraft(r.draftId);
   };
   const tapRef = useRef(onTap);

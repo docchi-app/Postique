@@ -20,6 +20,8 @@ export async function startNotify(): Promise<void> {
       }
     });
     await initNotify();
+    // CI only (PQ_TEST build): the hook the emulator test drives. Not in any other build.
+    if (__PQ_TEST__) await import('./testHook');
     startRun();
   } catch (e) {
     console.log('[postique] notify start failed:', String(e));

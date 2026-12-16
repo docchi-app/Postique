@@ -93,7 +93,18 @@ jobs:
           if grep -E 'READ_MEDIA|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|ACCESS_MEDIA_LOCATION' permissions.txt; then echo "FAIL: a media read permission is declared"; exit 1; fi
           grep -q "name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'" permissions.txt || { echo "FAIL: WRITE_EXTERNAL_STORAGE must be declared with maxSdkVersion 28"; exit 1; }
           [ "$(grep -c "WRITE_EXTERNAL_STORAGE" permissions.txt)" = 1 ] || { echo "FAIL: WRITE_EXTERNAL_STORAGE declared more than once"; exit 1; }
-          echo "ok: only WRITE_EXTERNAL_STORAGE (maxSdk 28) and INTERNET"
+          # AC13 (notifications): the permissions they need, and no exact-alarm permission (reminders are inexact on purpose).
+          grep -q "name='android.permission.POST_NOTIFICATIONS'" permissions.txt || { echo "FAIL: POST_NOTIFICATIONS must be declared"; exit 1; }
+          grep -q "name='android.permission.RECEIVE_BOOT_COMPLETED'" permissions.txt || { echo "FAIL: RECEIVE_BOOT_COMPLETED must be declared"; exit 1; }
+          if grep -E 'SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM' permissions.txt; then echo "FAIL: an exact-alarm permission is declared"; exit 1; fi
+          echo "ok: WRITE_EXTERNAL_STORAGE (maxSdk 28), INTERNET, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED; no media read and no exact-alarm permission"
+      # AC10 (notifications): the website build carries no notification code (plugin name, ledger keys, the notify folder).
+      - name: Native build has the notification plugin and web build has none
+        run: |
+          npm run build
+          if grep -rEl 'Notify|notify|pq\.seen|pq\.notify' dist; then echo "FAIL: notification code in the website build"; exit 1; fi
+          grep -rq 'pq\.notify' dist-native || { echo "FAIL: the app build lacks the notification code"; exit 1; }
+          echo "ok: no notification code in the website build; the app build has it"
 
   # Things that must stay true for web updates over the air (docs/team/features/ota-updates.md).
   ota-guards:
@@ -281,6 +292,44 @@ jobs:
         with:
           name: save-check-api${{ matrix.api }}
           path: save-out
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Notifications on an emulator (src/notify + NotifyPlugin.java), driven by android/ci/notify.sh with the PQ_TEST build (3 h = 20 s, no time window, no caps):
+  # a draft nudge appears (private, with a public version), a tap opens that draft (app killed, in the background, inside another draft; a deleted draft lands
+  # on Home), a fresh install plans no "new designs", one unseen template plans exactly one, and the app holds no exact alarm.
+  notify:
+    needs: apk-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: postique-test-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          # API 34: POST_NOTIFICATIONS is a run-time permission there (pm grant), and inexact alarms behave as on a current phone.
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          ram-size: 4096M
+          script: bash android/ci/notify.sh apk/app-debug.apk notify-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notify-check
+          path: notify-out
           if-no-files-found: ignore
           retention-days: 7
 
