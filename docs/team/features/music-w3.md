@@ -567,7 +567,7 @@ S2 never ran on a real phone (no native AAC, no WebCodecs H.264 in the emulator)
   - the chunk is **prefetched** (`import()` at idle) when a song is first set in the editor, so an offline save still finds it:
     - native: it is in the OTA bundle (`dist-native/assets`);
     - web: the SW caches `assets/` cache-first once fetched.
-- **No WebCodecs H.264** (`probeWebCodecs()` false) → the existing real-time MediaRecorder path, **silent** (S2: the mixed MediaRecorder track breaks sync and gives WebM/Opus). `audio: 'none'`, `audioWhy: 'no-h264'`.
+- **No WebCodecs H.264** (`probeWebCodecs()` false) → OVERRIDDEN by D-051: the slow path still saves WITH music (see §7 OQ-W3-2). The old text follows: the existing real-time MediaRecorder path, **silent** (S2: the mixed MediaRecorder track breaks sync and gives WebM/Opus). `audio: 'none'`, `audioWhy: 'no-h264'`.
 - **Own track not cached and offline** at save → the save sheet asks first: "<title> needs the internet once. [Save without music] [Cancel]".
 - **Save sheet line** (decided before encoding, DA fix 5):
   - "1080 × 1920 · 9.2 s · with music";
@@ -718,7 +718,11 @@ S2 never ran on a real phone (no native AAC, no WebCodecs H.264 in the emulator)
 - **OQ-W3-1. AAC encoder licence (patents + LGPL).** Phones without a native AAC encoder (S2 found none in CI Chrome or the emulator) use a WASM AAC encoder taken from FFmpeg (LGPL 2.1+). AAC encoding can need a patent licence, which the phone maker's built-in encoder already covers, but ours does not.
   - **Default:** ship the WASM AAC encoder as a separate lazy file, with the LGPL notice in About (§4.8). Flag it for a **licence review before the Play Store launch**. If the review says no: the WASM path is switched off and those phones save silent, with the honest copy that already exists.
 - **OQ-W3-2. If the owner's phone (task 0) cannot encode H.264 in WebCodecs**, what should Save do?
-  - **Default:** save silent with "This phone can't put music into videos yet. Add the song in Instagram when you post." A native encoder (Media3 Transformer) is a later APK feature, not R1.
+  - **OWNER ANSWER (D-051): no silent save. A slow phone may be slow, but it still saves WITH music.** W3b task 0 picks the slow path after the real-phone check, then the lead decides:
+    - (a) a native Android encoder (Media3 Transformer / MediaCodec). It is frame-exact, gives MP4 + AAC, and is usually fast. It needs a new APK (NATIVE_API 3).
+    - (b) a WASM H.264 encoder, frame by frame. It is slow but OTA-only. Its licence needs checking: x264 is GPL; openh264 builds are not covered by Cisco's patent licence.
+    - The progress copy shows the honest time, e.g. "This phone takes a little longer: about 1 min".
+    - Silent export stays only as a last-resort error path; it is never the plan.
 - **OQ-W3-3. Postique beats need the internet the first time each one is played** (≈ 600 KB each). Offline, only songs already played, and your own songs, work.
   - **Default:** yes, download on first use. Do not bundle any track in the app (keeps the OTA small, per the plan).
 - **OQ-W3-4. "Reels with music" on Home: Personal and Creator sides, or Personal only?**
