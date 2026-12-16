@@ -6,12 +6,13 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 - R2 builder 1 session_01DKV8rfcB1R2iJXhhtymyPX hit 344K, archived 09:04Z after pushing a0e76cb (qa/notify-ui.mjs + notify-mock.mjs, UNVERIFIED, no shot script).
   Smoke failed on 98d9a52 (same symptoms as the main flake; simplify touched seen.ts/run.ts/App.tsx) → builder 2 checks CI run 49759708223 first.
   Builder 2 session_01DKV8riAjtYVjLByE4S3XWN started 09:03Z from 98d9a52 (owns CI fixes, rename Alerts→Notifications, code-review, shots on design/draft-nudges, AC report). Builder 1 TODO list: CI 49758411563 notify emulator job (AC8b/AC12, expect fix rounds on notify.sh dump parsing),
-  code-review skill, owner shots on design/* (shade shots via CI), AC-by-AC report. Deviations: "Alerts"→rename to Notifications (lead); kept: window end exclusive, pre-10:00 target → same-day 19:00, ignored = untapped at next plan, notifName ≤12 chars, Notify.getInfo instead of NativeInfo.
+  code-review skill, owner shots on design/* (shade shots via CI), AC-by-AC report. Deviations kept: window end exclusive, pre-10:00 target → same-day 19:00, ignored = untapped at next plan, notifName ≤12 chars, Notify.getInfo instead of NativeInfo.
 - R2 Plan DA done (5 MUST all taken, D-039; LATER → B-034), archived. Next after builder: Review DA → owner shots + APK phone test.
 - 09:50Z: branch @ 775e776, CI 49765640495: notify (AC8b) green, apk/ota-guards/save/video green; SMOKE red on 3 commits in a row
   (regression). 10:07Z: builder pushed a604230 = smoke waits 40 s for Home ("emulator takes ~20 s"): REJECTED by lead, back→Home must match main;
   builder told to find the blocking work on the leave path and revert the wait. Web shots on design/draft-nudges 4f06a18 (qa-shots/draft-nudges, en+hi).
-  Alerts→Notifications rename still pending. Builder 2 not replying to messages: if silent at next check, interrupt + resend.
+  Rename not needed: visible label is already "Notifications" (en+hi); only internal keys say alerts (lead verified). 10:24Z builder interrupted
+  and replied: measuring back→Home vs main, will revert the 40 s wait; also asked to check save(34) old-batch failure. Emulator shade shots on feat/draft-nudges-shots.
 CI: green on 7a88600 (Android smoke flaked once, rerun passed 08:46Z).
 
 ## First steps for lead #7 (owner 2026-12-16 ~08:30Z: "use your recommended wording, start R2"; owner already said go, don't ask again)
