@@ -2,7 +2,7 @@
 # Owner screenshots of the notifications as Android shows them: the shade (private version) and the lock screen (public version), for each wording.
 # Run inside reactivecircus/android-emulator-runner (job `notify-shots`, branch feat/ci-shots only; never on main).
 # The emulator image is API 34 "default" (no Google apps, no Play services): the shade holds only Postique's notification, and nothing restarts under it.
-# The screen is made phone-sized (1080x2400 at 420 dpi, a Pixel 6) and the status bar shows a calm demo state (09:41, full battery, full signal).
+# The screen is made phone-sized (1080x2340 at 440 dpi) and the status bar shows a calm demo state (09:41, full battery, full signal).
 # Uses the PQ_TEST build (3 h = 20 s). Usage: android/ci/notify-shots.sh path/to/app-debug.apk [output-dir]
 set -u
 APK=${1:?apk path}
@@ -25,17 +25,30 @@ else
 fi
 adb install -r "$APK" || { echo "FAIL: install"; exit 1; }
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || fail "pm grant"
-adb shell wm size 1080x2400; adb shell wm density 420
-# Calm status bar (demo mode): the clock, the battery and the signal of a phone in somebody's hand.
-adb shell settings put global sysui_demo_allowed 1
+adb shell wm size 1080x2340; adb shell wm density 440
+# Calm status bar (demo mode): the clock, the battery and the signal of a phone in somebody's hand. DEMO=0 leaves the real status bar.
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null 2>&1; }
-demo enter
-demo clock -e hhmm 0941
-demo battery -e level 100 -e plugged false
-demo network -e wifi show -e level 4
-demo network -e mobile show -e datatype none -e level 4
-demo notifications -e visible false
-note "demo status bar on"
+if [ "${DEMO:-1}" = 1 ]; then
+  adb shell settings put global sysui_demo_allowed 1
+  demo enter
+  demo clock -e hhmm 0941
+  demo battery -e level 100 -e plugged false
+  demo network -e wifi show -e level 4
+  demo network -e mobile show -e datatype none -e level 4
+  demo notifications -e visible false
+  note "demo status bar on"
+fi
+# The whole log, live: if the emulator goes away the files up to then are still uploaded.
+adb logcat -v threadtime > "$OUT/logcat-live.txt" 2> /dev/null &
+trap 'kill %1 2> /dev/null' EXIT
+# Other apps' notices (e.g. "Enable Google Play services" on an image with Google apps, once Play services are off) are not part of a shot:
+# any package other than ours and the system with a notification in the shade is switched off, which also takes its notices away.
+quiet_others() {
+  local pk
+  for pk in $(adb shell dumpsys notification --noredact | tr -d '\r' | grep -oE 'NotificationRecord\([^ ]* pkg=[^ ]*' | sed 's/.*pkg=//' | sort -u); do
+    case "$pk" in "$PKG"|android|com.android.systemui|com.android.shell) ;; *) adb shell pm disable-user --user 0 "$pk" > /dev/null 2>&1 && note "switched off $pk (its notice was in the shade)" ;; esac
+  done
+}
 
 launch() {
   adb logcat -c
@@ -58,7 +71,7 @@ cold() { adb shell am force-stop "$PKG"; sleep 1; launch && hook_ready; }
 home_key() { adb shell input keyevent KEYCODE_HOME; sleep 1; }
 shade() { adb shell dumpsys notification --noredact | tr -d '\r' | awk -v p="pkg=$PKG" '/NotificationRecord\(/ { keep = index($0, p) > 0 } keep'; }
 wait_shade() { for _ in $(seq 1 "$1"); do shade | grep -qE "$2" && return 0; sleep 1; done; return 1; }
-shot() { adb exec-out screencap -p > "$OUT/$1.png"; ok "$1.png"; }
+shot() { quiet_others; sleep 2; adb exec-out screencap -p > "$OUT/$1.png"; ok "$1.png"; }
 # Rotation of a draft id, the same hash as src/notify/copy.ts rotationOf.
 rot() { node -e 'let h=5381;for(const c of process.argv[1])h=((h<<5)+h+c.charCodeAt(0))|0;console.log(Math.abs(h)%3)' "$1"; }
 # Seeds a draft of template $1 with $2 of $3 photos until its id has rotation $4 (other drafts are deleted); prints the id.
