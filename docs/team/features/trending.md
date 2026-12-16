@@ -57,3 +57,5 @@ MUST 1 off switch lost when a run can't read the live file → keep it in the re
 and skip its OTA bundle → cancel only push runs · 3 Worker lets one POST count 16 backdated days → count on server UTC day, once per tid/request.
 SHOULD: worker redeploy on push (new ids rejected otherwise); first-seen date from git for the boost; D1 id leaked in log + pin wrangler;
 privacy link must open the system browser. LATER: About text overclaims while dormant (harmless); dormant QA check (asked anyway).
+Fix round 1 @ 962ccdd: all MUST + SHOULD done (off switch in repo, cancel only push runs, server-day counting, worker redeploy on push,
+first-seen.json boost, D1 id hidden + wrangler 4.174.0 pinned, DORMANT qa). Tests 25/25 node, DORMANT 3/3. Privacy link not emulator-verified.
