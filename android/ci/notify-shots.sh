@@ -157,15 +157,7 @@ new_shot() { # name count
 # Other apps first (their notices fill the shade and push the Clear all button off the screen), then what is left.
 quiet_others; sleep 6; quiet_others; sleep 2
 clear_noise
-echo "== shade, private version =="
-draft_shot shade-draft-A w0-dump 5 8 0 'Photo dump'
-draft_shot shade-draft-B w0-tips 2 6 1 'Carousel'
-draft_shot shade-draft-C w0-dump 1 6 2 'Photo dump'
-draft_shot shade-draft-ready w0-dump 8 8 0 'ready to post'
-new_shot shade-new-1 1
-new_shot shade-new-2plus 2
-
-echo "== lock screen, public version =="
+echo "== lock screen, public version: the draft first (a fresh state: one notification, nothing unseen) =="
 # The lock screen shows the public version only when private notifications are off for the lock screen.
 lock_on() { adb shell locksettings set-pin "$PIN" > /dev/null || fail "set-pin"; }
 # The app cannot be started over a locked screen: take the PIN off again between two scenarios.
@@ -198,6 +190,15 @@ cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
 cdp '__pqTestNotify.seedDraft({tpl:"w0-dump",have:5,total:8})' --await > /dev/null
 home_key
 wait_shade 90 'Photo dump' && lock_shot lock-draft-public 'still buffering' || fail "lock draft: no notification"
+echo "== shade, private version =="
+draft_shot shade-draft-A w0-dump 5 8 0 'Photo dump'
+draft_shot shade-draft-B w0-tips 2 6 1 'Carousel'
+draft_shot shade-draft-C w0-dump 1 6 2 'Photo dump'
+draft_shot shade-draft-ready w0-dump 8 8 0 'ready to post'
+new_shot shade-new-1 1
+new_shot shade-new-2plus 2
+
+echo "== lock screen, public version: new designs =="
 cold
 cdp '__pqTestNotify.clearLedger()' > /dev/null
 cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
