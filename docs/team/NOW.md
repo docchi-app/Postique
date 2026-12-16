@@ -10,7 +10,9 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
   to 9820e7e). Shade/lock shots job hung 34 min (run 49789435576) → helper fixing; not blocking.
 - 12:40Z OWNER phone test (APK run 49790311494): soft-ask + Settings OK; reminder not seen yet (window). Issues D-044 → UI polish builder
   session_01DKV8rjbJ2cduwLp8usSAzF on feat/draft-nudges (remove fake preview in soft-ask, editor sheet clipping/padding, global scroll lock)
-  + Design DA session_01DKV8rg4Cg1Ztq97HHkczY5 auditing ALL overlays → round 2 to the builder + UI polish checklist for qa.md.
+  Design DA done (7 MUST, 9 SHOULD; shots design/audit-ui) → split: builder A = editor/sheets/toasts/scroll-lock hook + lock-screen draft
+  public text + notification small icon; builder B session_01DKV8riah2y5cPMBZ83B5sc = Home/Settings/Preview/drafts items + ⋯ → action sheet.
+  Shots helper re-shoots shade/lock after A's fix. UI polish checklist added to qa.md.
   Then new APK → owner re-test. R2 merge after owner OK.
 - R2 builder 2 session_01DKV8riAjtYVjLByE4S3XWN at 282K, went idle with red CI → asked for handoff note, then archive.
 - Trending LIVE: merged 7df2f94, Worker deployed + verified (400/401), counting on a0e019b. Builder session_01DKV8rkHDNee5wAFG2wEakP → archive.

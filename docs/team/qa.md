@@ -14,3 +14,19 @@
 4. simplify + code-review skills on the diff; security-review when touching network, sw.js or file input.
 5. Report: AC1..n pass/fail with evidence; "not tested" (e.g. real low-end Android, iOS Safari, MediaRecorder on device).
 qa-shots/ may live on the branch for review but is never merged to main.
+
+## UI polish (owner rule D-044; every UI change, before the owner sees it)
+- Shots at 390x844 and 360x800 @2x, dark, en + hi, of every changed screen and every detent of every sheet (qa/audit-ui.mjs).
+- No ring, shadow, focus outline or selected pill touches a clipping edge: ≥2 px clear on all 4 sides, first and last item included.
+- Every horizontal scroller: start/end padding = gutter (16), last item fully reachable, a peek of the next, no overflow past the screen.
+- No text cut mid-word/sentence: one line ends in an ellipsis, multi-line uses line-clamp; check the longest hi string at 360.
+- Every tap target ≥44x44 (visual can be smaller; pad the hit area).
+- Every sheet/dialog/menu: scrim, page behind locked (wheel + touch), Back closes it, scrim tap closes non-destructive ones.
+- One transient at a time: a toast never covers a sheet button; toasts queue behind dialogs.
+- Sheet heights fit their content; no empty band under a single row at half.
+- Sticky headers opaque (or blur + divider); content never readable behind titles.
+- No fake, sample or stale data presented as real: names, counts, sizes, badges match the draft; copy names buttons that exist.
+- One spacing scale (4/8/12/16/24) and the radii in design-system.md; left edges of header text and content align.
+- Bottom CTAs clear the gesture bar (safe-area bottom + 16) and the keyboard.
+- Empty, broken and loading states look intentional (shimmer, icon, one action), same look everywhere.
+- Patterns: Instagram, CapCut, Canva, Snapseed, Google Photos. Bottom sheets for actions, centred dialogs only for destructive confirms.
