@@ -72,16 +72,6 @@ wait_shade() {
   return 1
 }
 open_shade() { adb shell cmd statusbar expand-notifications; sleep 2; }
-# The emulator's own apps (Google, Digital Wellbeing, Messages, "Settings Services") post notifications a minute or two after boot, a different number each run.
-# The lock screen has room for about three cards and puts the rest behind a row of icons: with four of theirs ahead of ours the draft notification was a bare
-# "P" icon and the lock-screen check failed (run 49882703954 attempt 2). Blocking their notifications cancels the ones showing and stops new ones.
-quiet_others() {
-  local p
-  for p in $(adb shell dumpsys notification --noredact | tr -d '\r' | grep -oE 'NotificationRecord\([^ ]+ pkg=[A-Za-z0-9._]+' | awk '{print $2}' | sed 's/^pkg=//' | sort -u | grep -v "^$PKG$"); do
-    adb shell pm revoke "$p" android.permission.POST_NOTIFICATIONS > /dev/null 2>&1 && note "notifications of $p switched off" || true
-  done
-  adb shell cmd statusbar collapse > /dev/null 2>&1 || true
-}
 # Taps the notification whose text matches $1 (uiautomator finds it in the open shade). Other apps' notifications (the emulator's "Enable Google Play
 # services" ones) can fill the first screen of the shade: when the text is not there, the shade is scrolled up and read again.
 tap_notification() {
@@ -178,7 +168,13 @@ if grep -q 'publicVersion=Notification(' <<< "$rec"; then ok "the notification c
 # What the lock screen actually draws (secure lock, private content hidden): read from the screen with uiautomator, not from the store.
 # Only this one draft notification is in the shade here, so the system has nothing to bundle under a bare "Postique" header.
 echo "== lock screen, public version =="
-quiet_others
+# The emulator's own apps (Phone, Google, Digital Wellbeing, "Settings Services", Messages) keep posting notifications, a different number and order each run
+# (blocking them with pm revoke did not remove them: run 49894528096). The lock screen draws only as many cards as fit the screen height and puts the rest
+# behind a row of small icons, so with four of theirs ahead of ours the draft notification was a bare "P" icon (runs 49882703954 and 49894528096). A tall
+# screen for this one check leaves room for all of them; the size is reset before the tap scenarios.
+phys=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | head -1)
+adb shell wm size "${phys%x*}x$(( ${phys#*x} * 3 ))" > /dev/null 2>&1 || note "could not enlarge the screen"
+sleep 2
 adb shell locksettings set-pin 1234 > /dev/null 2>&1 || fail "could not set a lock PIN"
 adb shell settings put secure lock_screen_allow_private_notifications 0
 adb shell settings put secure lock_screen_show_notifications 1
@@ -196,6 +192,8 @@ adb exec-out screencap -p > "$OUT/lock-public.png"
 if grep -q 'Your draft is still buffering' <<< "$lockui"; then ok "lock screen shows the public title"; else fail "lock screen does not show the public title (see lock-public.png / lock-public.xml)"; fi
 if grep -q 'Tap to pick it back up' <<< "$lockui"; then ok "lock screen shows the public text"; else fail "lock screen does not show the public text"; fi
 if grep -q 'Photo dump' <<< "$lockui"; then fail "lock screen shows the template name"; else ok "lock screen does not show the template name"; fi
+adb shell wm size reset > /dev/null 2>&1
+sleep 2
 # Back to an unlocked phone for the tap scenarios below: no PIN, no keyguard, shade closed.
 adb shell locksettings clear --old 1234 > /dev/null 2>&1 || adb shell locksettings clear --old 1234
 adb shell settings put secure lock_screen_allow_private_notifications 1
