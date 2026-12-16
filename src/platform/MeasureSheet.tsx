@@ -53,6 +53,69 @@ function Updates() {
   );
 }
 
+/** Music R1 (W3b task 0): what saving a Reel with music needs on this phone. The text is for the owner to copy into chat. */
+function AudioCheck() {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [copied, setCopied] = useState(false);
+  const area = useRef<HTMLTextAreaElement>(null);
+  async function run() {
+    setBusy(true);
+    setText('Running…\n');
+    const lines: string[] = [];
+    try {
+      const { runAudioCheck } = await import('./audioCheck');
+      const out = await runAudioCheck(file, (l) => {
+        lines.push(l);
+        setText(lines.join('\n'));
+      });
+      setText(out);
+    } catch (e) {
+      setText(lines.join('\n') + '\nFAILED: ' + String(e));
+    }
+    setBusy(false);
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      area.current?.select();
+      document.execCommand('copy');
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  }
+  return (
+    <div style={{ margin: '12px 0', fontSize: 13 }}>
+      <div style={{ fontWeight: 600 }}>Audio check (music)</div>
+      <p className="hint" style={{ margin: '4px 0 8px' }}>
+        Pick a song from this phone (any MP3 or M4A), then Run. It saves a 10 s click-track video to the gallery: play it and see if each white flash has a click.
+      </p>
+      <input type="file" accept="audio/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+      <div style={{ display: 'flex', gap: 8, margin: '8px 0' }}>
+        <button className="primary" disabled={busy} onClick={run}>
+          {busy ? 'Running…' : 'Run audio check'}
+        </button>
+        {text && !busy && (
+          <button className="ghost" onClick={copy}>
+            {copied ? 'Copied' : 'Copy result'}
+          </button>
+        )}
+      </div>
+      {text && (
+        <textarea
+          ref={area}
+          readOnly
+          value={text}
+          rows={14}
+          style={{ width: '100%', boxSizing: 'border-box', background: 'var(--surface)', color: 'inherit', border: '1px solid var(--line)', borderRadius: 10, padding: 10, font: '11px/1.4 ui-monospace,monospace' }}
+        />
+      )}
+    </div>
+  );
+}
+
 export default function Panel({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState('Measuring…');
   const [copied, setCopied] = useState(false);
@@ -71,8 +134,11 @@ export default function Panel({ onClose }: { onClose: () => void }) {
   }, []);
 
   async function copy() {
+    // The Audio check's last result goes with the report (music R1 W3b): one copy holds both.
+    const audio = await import('./audioCheck').then((m) => m.lastAudioReport()).catch(() => '');
+    const all = audio ? `${text}\n\n--- Audio check ---\n${audio}` : text;
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(all);
     } catch {
       // The WebView may refuse the clipboard API; select the text and use the old way.
       area.current?.select();
@@ -126,6 +192,7 @@ export default function Panel({ onClose }: { onClose: () => void }) {
               Frame-time strip on the editor (for screen recording)
             </label>
           </div>
+          <AudioCheck />
           {__NATIVE_BUILD__ && <Updates />}
           <button className="primary wide" onClick={copy}>
             {copied ? 'Copied' : 'Copy report'}

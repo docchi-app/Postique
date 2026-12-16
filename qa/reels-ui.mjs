@@ -32,7 +32,8 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
     await page.waitForTimeout(900);
     const q = (s) => page.locator(s);
     const prev = q('.preview[data-reel]');
-    check(`${tag}: the Look panel has a Reel tab and its blocks (Short | Long, Transitions)`, (await q('.rl-split').count()) === 1 && (await q('.rl-tiles .rl-tile').count()) === 8 && (await q('[role=tab]').filter({ hasText: lang === 'hi' ? 'रील' : 'Reel' }).count()) === 1);
+    // W3b moved Short | Long into the Music tool: the Look panel keeps the Transitions row.
+    check(`${tag}: the Look panel has a Reel tab and its Transitions (Short | Long moved to Music)`, (await q('.rl-split').count()) === 0 && (await q('.rl-tiles .rl-tile').count()) === 8 && (await q('[role=tab]').filter({ hasText: lang === 'hi' ? 'रील' : 'Reel' }).count()) === 1);
     check(`${tag}: starts on Short / Auto`, (await prev.getAttribute('data-reel')) === 'short:auto' && Math.abs(+(await prev.getAttribute('data-secs')) - 9.6) < 0.01);
     await shot('look-half');
     // Tiles: size, scroller ends.
@@ -59,8 +60,12 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
     check(`${tag}: a peek of the next tile shows at the right edge`, geo.peek);
     check(`${tag}: nothing overflows the screen sideways`, geo.docW <= geo.vw, `${geo.docW} > ${geo.vw}`);
     await shot('look-half-tiles');
-    // Short <-> Long.
+    // Short <-> Long (in the Music tool since W3b), then back to Look.
+    await page.locator('.v2-tool').nth(1).tap();
+    await page.waitForTimeout(700);
     await q('.rl-split button').nth(1).tap();
+    await page.waitForTimeout(700);
+    await page.locator('.v2-tool').nth(2).tap();
     await page.waitForTimeout(700);
     let secs = +(await prev.getAttribute('data-secs'));
     check(`${tag}: Long makes the preview loop 17.6 s`, Math.abs(secs - 17.6) < 0.01 && (await prev.getAttribute('data-reel')).startsWith('long:'), String(secs));
@@ -86,7 +91,7 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
     // Full detent: the same blocks stacked, with the hint.
     await q('.a-sheet .a-head').first().tap().catch(() => undefined);
     await page.waitForTimeout(800);
-    check(`${tag}: at the full detent the split, the row and the hint line show above the filters`, (await q('.rl-split').count()) === 1 && (await q('.rl-hint').isVisible()), '');
+    check(`${tag}: at the full detent the transitions row and the hint line show above the filters`, (await q('.rl-tiles').count()) === 1 && (await q('.rl-hint').isVisible()), '');
     const hint = (await q('.rl-hint').innerText()).trim();
     check(`${tag}: the hint line describes the selected effect`, hint.length > 10, hint);
     await shot('look-full');

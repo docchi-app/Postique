@@ -8,6 +8,7 @@ import type { FilterId } from '../engine/photo';
 import { defaultGrid, type GridStyle } from '../engine/layout';
 import type { PhotoRecord } from './db';
 import { normalizeReel } from '../engine/beat/choice';
+import type { ReelMusic } from '../music/types';
 
 /**
  * Draft ⇄ stored form.
@@ -42,7 +43,7 @@ type StoredDraft = {
   seq?: SeqSlide[];
   spare?: StoredSpare[];
   /** Beat templates only (music R1). Self-versioned, so the draft format stays at VERSION 1 and an older build just ignores it. */
-  reel?: { v: number; len: string; tr: string };
+  reel?: { v: number; len: string; tr: string; music?: ReelMusic };
 };
 
 /** This build cannot open the record: a newer format, a template that is gone, or damaged data. */
@@ -97,7 +98,7 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
   };
   // Written for beat templates only: `v` is the reel object's own version (an unknown one reads as the defaults, never "can't open").
   const reel = normalizeReel(d.reel, d.tpl);
-  if (reel) out.reel = { v: 1, len: reel.len, tr: reel.tr };
+  if (reel) out.reel = { v: 1, len: reel.len, tr: reel.tr, ...(reel.music ? { music: { ...reel.music } } : {}) };
   return JSON.stringify(out);
 }
 

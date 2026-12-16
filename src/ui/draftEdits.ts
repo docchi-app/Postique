@@ -18,6 +18,11 @@ export function sameEdits(a: Draft, b: Draft) {
       a.watermark === b.watermark &&
       a.reel?.len === b.reel?.len &&
       a.reel?.tr === b.reel?.tr &&
+      a.reel?.music?.src === b.reel?.music?.src &&
+      a.reel?.music?.id === b.reel?.music?.id &&
+      a.reel?.music?.start === b.reel?.music?.start &&
+      a.reel?.music?.sync === b.reel?.music?.sync &&
+      a.reel?.music?.vol === b.reel?.music?.vol &&
       (a.text === b.text || shallow(liveText(a), liveText(b))) &&
       shallow(a.type, b.type) &&
       shallow(a.grid, b.grid) &&

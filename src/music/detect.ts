@@ -133,7 +133,6 @@ export function detect(env: Env, fps = FPS): Detected | null {
   const nl = peak(onL);
   const onP = new Float32Array(n);
   for (let i = 0; i < n; i++) onP[i] = onE[i] / ne + 2 * (onL[i] / nl);
-  const on = onE;
   const minL = Math.round((fps * 60) / MAX_BPM);
   const maxL = Math.round((fps * 60) / MIN_BPM);
   // Autocorrelation at a (fractional) lag, linear between hops.
@@ -141,7 +140,7 @@ export function detect(env: Env, fps = FPS): Detected | null {
     let s = 0;
     const li = Math.floor(l);
     const fr = l - li;
-    for (let f = li + 1; f < n; f++) s += on[f] * (on[f - li] * (1 - fr) + on[f - li - 1] * fr);
+    for (let f = li + 1; f < n; f++) s += onE[f] * (onE[f - li] * (1 - fr) + onE[f - li - 1] * fr);
     return s;
   };
   // A pulse at lag l also shows at 2l, 3l and 4l; a spurious lag does not. The tempo is the lag with the best score over the four,
@@ -348,7 +347,7 @@ export function finishPeaks(ps: PeakState, buckets = 480): { peaks: Float32Array
 export function hookOf(downbeats: number[], bpm: number, length: number, energy: Float32Array): number {
   if (!downbeats.length) return 0;
   const win = (16 * 60) / bpm;
-  const at = (t: number) => {
+  const loud = (t: number) => {
     let s = 0;
     for (let a = t; a < t + win; a += 0.25) s += energy[Math.min(energy.length - 1, Math.max(0, Math.floor(a)))] ?? 0;
     return s;
@@ -356,12 +355,16 @@ export function hookOf(downbeats: number[], bpm: number, length: number, energy:
   let best = -1;
   let hook = downbeats[0];
   for (const d of downbeats) {
-    if (d < length * 0.15 || d > length * 0.7) continue;
-    const s = at(d);
+    // The whole 16 beats must be in the song (a hook near the end would run out of audio).
+    if (d < length * 0.15 || d > length * 0.7 || d + win > length) continue;
+    const s = loud(d);
     if (s > best) {
       best = s;
       hook = d;
     }
   }
-  return best < 0 ? (downbeats.find((d) => d >= length * 0.15) ?? downbeats[0]) : hook;
+  if (best >= 0) return hook;
+  // None qualifies (a short song): the first bar past 15% that still has 16 beats after it, else the first bar that does, else the first bar.
+  const fits = downbeats.filter((d) => d + win <= length);
+  return fits.find((d) => d >= length * 0.15) ?? fits[0] ?? downbeats[0];
 }

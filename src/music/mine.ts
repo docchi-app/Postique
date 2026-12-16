@@ -133,7 +133,11 @@ function analyse(id: string): Promise<void> {
   return job;
 }
 
+/** A row the person removed while its beat was being found must not come back when the analysis ends. */
+const alive = (r: Rec) => cache?.includes(r) || loose.includes(r);
+
 async function fail(r: Rec, err: Err) {
+  if (!alive(r)) return;
   r.status = 'error';
   r.err = err;
   delete r.blob;
@@ -159,7 +163,9 @@ async function viaWorker(blob: Blob): Promise<Analysis> {
 
 async function run(id: string) {
   const r = (await load()).find((x) => x.id === id) ?? loose.find((x) => x.id === id);
-  if (!r || !r.blob) return;
+  if (!r) return;
+  // A 'finding' row that has lost its file (evicted, unreadable) can never finish: it says so instead of spinning for ever.
+  if (!r.blob) return fail(r, 'decode');
   let a: Analysis;
   try {
     try {
@@ -173,6 +179,7 @@ async function run(id: string) {
   } catch {
     return fail(r, 'decode');
   }
+  if (!alive(r)) return;
   if (a.length < MIN_SECONDS) {
     r.length = a.length;
     return fail(r, 'short');
