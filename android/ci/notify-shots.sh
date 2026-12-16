@@ -143,6 +143,8 @@ new_shot() { # name count
   adb shell cmd statusbar collapse; sleep 1
 }
 
+# Other apps first (their notices fill the shade and push the Clear all button off the screen), then what is left.
+quiet_others; sleep 6; quiet_others; sleep 2
 clear_noise
 echo "== shade, private version =="
 draft_shot shade-draft-A w0-dump 5 8 0 'Photo dump'
