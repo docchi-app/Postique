@@ -33,6 +33,16 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Local notifications (NotifyPlugin): an inexact alarm rings NotifyReceiver, which shows the notification; after a reboot or an app update
+             NotifyBootReceiver arms the stored ones again. Neither is reachable by other apps. -->
+        <receiver android:name=".NotifyReceiver" android:exported="false" />
+        <receiver android:name=".NotifyBootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
     <!-- Permissions -->
@@ -40,4 +50,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 7 to 9 only, to write DCIM/Postique. Android 10+ saves through MediaStore and asks for nothing. No READ_MEDIA_* anywhere. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- Notifications (Android 13+ asks at run time). Boot: arm the stored alarms again. No exact-alarm permission (SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM): CI checks. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 </manifest>

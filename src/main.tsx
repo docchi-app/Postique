@@ -9,6 +9,8 @@ if (isNative) {
   startSampling();
   // Web updates over the air: its own module, started before React so a bundle whose screens fail still checks for a fixed one.
   if (__NATIVE_BUILD__) void import('./platform/ota').then((m) => m.startOta());
+  // Notifications (drafts and new designs): the tap listener starts here too, before React, so a tap that started the app is never missed.
+  if (__NATIVE_BUILD__) void import('./notify/boot').then((m) => m.startNotify());
   // Leftovers of earlier exports (share files, a cut-off save) older than an hour.
   void import('./platform/nativeSave').then((m) => m.cleanOldBatches());
   // CI only: a hook that saves and shares test files (see platform/testHook.ts). Not in any other build.

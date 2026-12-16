@@ -9,8 +9,10 @@ import { Confirm } from './Confirm';
 import { useDismiss } from './useDismiss';
 import { LangSwitch } from './Home';
 import { haptic } from './motion';
+import { useNotifySettings } from '../notify/api';
+import { NotifyPage, notifySub } from './SettingsNotify';
 
-export type SettingsView = 'main' | 'drafts';
+export type SettingsView = 'main' | 'drafts' | 'alerts';
 
 type Props = {
   s: Strings;
@@ -42,6 +44,12 @@ const IcoDrafts = () => (
     <path d="M8 8h5M8 12h5M20 7v12a1.5 1.5 0 0 1-1.5 1.5" />
   </svg>
 );
+const IcoBell = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
+    <path d="M10 21a2 2 0 0 0 4 0" />
+  </svg>
+);
 const IcoLang = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <circle cx="12" cy="12" r="9" />
@@ -60,7 +68,8 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
   // Back (the phone's button) closes the newest layer: the editor's own sheets under this page do not get it first.
   useBack(true, onClose);
   const { items, usage } = useDrafts();
-  const title = view === 'drafts' ? s.rowDrafts : s.settingsTitle;
+  const notify = useNotifySettings();
+  const title = view === 'drafts' ? s.rowDrafts : view === 'alerts' ? s.rowAlerts : s.settingsTitle;
   return (
     <div className="settings" role="dialog" aria-modal="true" aria-label={title}>
       <header className="st-top">
@@ -85,6 +94,20 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
                 <Chev />
               </span>
             </button>
+            {notify.available && (
+              <button className="setrow" onClick={() => onNav('alerts')}>
+                <span className="si">
+                  <IcoBell />
+                </span>
+                <span className="tx">
+                  <b>{s.rowAlerts}</b>
+                  <span className="s">{notifySub(s, notify.prefs, notify.blocked)}</span>
+                </span>
+                <span className="cv">
+                  <Chev />
+                </span>
+              </button>
+            )}
             <div className="setrow">
               <span className="si">
                 <IcoLang />
@@ -105,6 +128,8 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
             </div>
           </div>
         </div>
+      ) : view === 'alerts' ? (
+        <NotifyPage s={s} />
       ) : (
         <DraftsManager s={s} lang={lang} items={items} usage={usage} free={free} currentId={currentId} onOpenDraft={onOpenDraft} />
       )}

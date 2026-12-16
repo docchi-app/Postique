@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { loadSamples, sampleImgs } from '../engine/samples';
 import { defaultGrid } from '../engine/layout';
 import type { Template } from '../engine/types';
@@ -12,6 +12,7 @@ import { isScrolling } from './scrolling';
 import { haptic, transition } from './motion';
 import { cardLine, readSide, saveSide, SPLIT, type HomeCard, type Side } from './homeSplit';
 import { DraftRow, GearIcon } from './DraftRow';
+import { markSeen, observeSeen, unseenIds, useUnseen } from '../notify/api';
 
 /** Cards rise in on the first visit only; coming back from the editor should feel instant. */
 let firstVisit = true;
@@ -24,13 +25,20 @@ type Props = {
   onOpenDraft: (id: string) => void;
   onSeeAll: () => void;
   onSettings: () => void;
+  /** A tap on a "new designs" notification: show the side holding the first new card and scroll to it. */
+  reveal?: { ids: string[]; key: number } | null;
+  /** Home has taken the reveal (it is not asked for again when Home comes back from the editor). */
+  onRevealed?: () => void;
 };
 
 const SIDES: Side[] = ['personal', 'creator'];
 
 /** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
-export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Props) {
+export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, reveal, onRevealed }: Props) {
   const [side, setSideState] = useState<Side>(readSide);
+  // Templates this phone has not shown on screen yet (app only): their cards carry the "New" chip until seen.
+  const unseen = useUnseen();
+  const toReveal = useRef<string | null>(null);
   const [intro] = useState(() => {
     const v = firstVisit;
     firstVisit = false;
@@ -47,6 +55,33 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Pro
     transition(() => setSideState(v));
     window.scrollTo({ top: 0 });
   };
+  // Arriving from a "new designs" notification: pick the side that holds the first new card, then scroll to it (below, once that side is drawn).
+  useEffect(() => {
+    if (!reveal) return;
+    onRevealed?.();
+    const id = reveal.ids.find((i) => unseenIds().includes(i)) ?? unseenIds()[0] ?? reveal.ids[0];
+    if (!id) return;
+    const holds = (v: Side) => SPLIT[v].some((c) => c.t.id === id);
+    const target = holds(side) ? side : SIDES.find(holds);
+    toReveal.current = id;
+    if (target && target !== side) {
+      saveSide(target);
+      setSideState(target);
+    } else setScrollTick((n) => n + 1);
+  }, [reveal]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [scrollTick, setScrollTick] = useState(0);
+  useEffect(() => {
+    const id = toReveal.current;
+    if (!id) return;
+    toReveal.current = null;
+    // The cards of a side are drawn a frame after it switches.
+    const t = window.setTimeout(() => {
+      const el = document.querySelector(`[data-tid="${CSS.escape(id)}"]`);
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      markSeen([id]);
+    }, 120);
+    return () => clearTimeout(t);
+  }, [side, scrollTick]);
   return (
     <div className={'home' + (intro ? ' intro' : '')}>
       <header className="top">
@@ -73,7 +108,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Pro
       <p className="tagline">{side === 'personal' ? s.tagline : s.taglineCreator}</p>
       <div className="grid" key={side}>
         {SPLIT[side].map((c, i) => (
-          <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} onPick={pick} />
+          <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} fresh={unseen.has(c.t.id)} onPick={pick} />
         ))}
       </div>
       <footer className="foot">
@@ -120,12 +155,25 @@ type CardProps = {
   i: number;
   s: Strings;
   hi: boolean;
+  /** Not yet seen on this phone (app only): shows the "New" chip even when the template is not marked new. */
+  fresh: boolean;
   onPick: (t: Template) => void;
 };
 
-const Card = memo(function Card({ c, i, s, hi, onPick }: CardProps) {
+const Card = memo(function Card({ c, i, s, hi, fresh, onPick }: CardProps) {
   const t = c.t;
-  const ref = useCallback((el: HTMLButtonElement | null) => (el ? watchCard(el, t) : undefined), [t]);
+  const ref = useCallback(
+    (el: HTMLButtonElement | null) => {
+      if (!el) return;
+      const stopLoad = watchCard(el, t);
+      const stopSeen = observeSeen(el, t.id);
+      return () => {
+        stopLoad();
+        stopSeen();
+      };
+    },
+    [t],
+  );
   // The same object every render, so the canvas is not asked to look again.
   const input = useMemo<RenderInput>(
     () => ({
@@ -141,7 +189,7 @@ const Card = memo(function Card({ c, i, s, hi, onPick }: CardProps) {
   const style = useMemo(() => ({ '--i': i }) as CSSProperties, [i]);
   const line = cardLine(c, s);
   return (
-    <button ref={ref} className="card" style={style} onClick={() => onPick(t)}>
+    <button ref={ref} className="card" data-tid={t.id} style={style} onClick={() => onPick(t)}>
       <span className="card-frame">
         <LiveCanvas
           className="card-canvas"
@@ -153,7 +201,7 @@ const Card = memo(function Card({ c, i, s, hi, onPick }: CardProps) {
           input={input}
         />
         {line.badge && <span className="card-badge">⇆ {line.badge}</span>}
-        {c.isNew && <span className="card-new">{s.newChip}</span>}
+        {(c.isNew || fresh) && <span className="card-new">{s.newChip}</span>}
       </span>
       <span className="card-meta">
         <span className="card-name">{c.name[hi ? 1 : 0]}</span>

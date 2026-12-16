@@ -7,6 +7,8 @@
  * Nothing here ever touches the network.
  */
 
+import { cancelDrafts } from '../notify/cancel';
+
 const DB_NAME = 'postique-drafts';
 const DB_VERSION = 1;
 
@@ -164,7 +166,7 @@ export const deleteDrafts = (ids: string[]) =>
       const keys = await wrap(t.objectStore('photos').index('draft').getAllKeys(id));
       for (const k of keys) t.objectStore('photos').delete(k);
     }
-  });
+  }).then(() => cancelDrafts(ids));
 
 /** Stores a fresh snapshot on a record without rewriting the draft (and keeps `bytes` right). */
 export const setSnap = (id: string, snap: Blob) =>

@@ -22,6 +22,9 @@ import { CantOpen, decode, photoIdsIn, templateOf } from './drafts/codec';
 import { saver, type SaveState } from './drafts/queue';
 import { draftsChanged } from './drafts/bus';
 import { commitDeletes, markBroken, newId, templateName } from './drafts/store';
+import { cancelDrafts } from './notify/cancel';
+import { noteDraftSaved, onNotifyTap, useSoftAsk, type TapRoute } from './notify/api';
+import { NotifySheet } from './ui/NotifySheet';
 
 // A refresh inside the editor (or Settings) reloads on Home but keeps their history entries: step off them now, or Home would need extra backs.
 if (history.state?.editor || history.state?.settings) history.back();
@@ -231,7 +234,10 @@ export function App() {
         if (!edited() && createdHere.current && !exported.current) {
           // Changed and changed back: the post is as it was when it opened, so the draft made this session was never needed.
           await db.deleteDrafts([id]).catch(() => undefined);
-        } else if (edited()) toast(sRef.current.toastSavedDraft);
+        } else if (edited()) {
+          toast(sRef.current.toastSavedDraft);
+          noteDraftSaved();
+        }
         leave();
       } else if (!edited()) {
         // Back to how it was when opened, restored or last exported: nothing is lost by leaving.
@@ -385,6 +391,7 @@ export function App() {
       if (!d.raw.some(Boolean)) await preload(d);
       if (opening.current !== token) return;
       savedDraft.current = d;
+      cancelDrafts([id]);
       const status = rec.status;
       const ui = rec.ui as EditorUi | undefined;
       transition(() => {
@@ -404,6 +411,51 @@ export function App() {
       setRestoring(null);
     }
   };
+
+  /* --------------------------------------------------- notification taps */
+  // A tap on a notification (app-only; the website build has no notifications). Draft: that draft opens, even from inside another draft (it is saved
+  // first). Missing or already finished draft: Home and a short note. New designs: Home, on the side holding the first new card (Home scrolls to it).
+  const [reveal, setReveal] = useState<{ ids: string[]; key: number } | null>(null);
+  const soft = useSoftAsk(!draft && !sview && !restoring && !cap);
+  const leaveForTap = async (): Promise<boolean> => {
+    // A draft that is still opening finishes first.
+    for (let i = 0; i < 40 && opening.current; i++) await new Promise((r) => setTimeout(r, 100));
+    setSview(null);
+    if (!draftRef.current) return true;
+    // Leaving takes the editor's history entry with it; wait for that to settle before anything is pushed on top.
+    const popped = new Promise<void>((resolve) => {
+      const done = () => {
+        window.removeEventListener('popstate', done);
+        resolve();
+      };
+      window.addEventListener('popstate', done);
+      setTimeout(done, 500);
+    });
+    setExporting(false);
+    if (nothingToKeep()) leave();
+    else await leaveFlow();
+    // The "couldn't save" question is up: the person stays where they are.
+    if (draftRef.current) return false;
+    await popped;
+    return true;
+  };
+  const onTap = async (r: TapRoute) => {
+    if (r.kind === 'draft' && draftRef.current && idRef.current === r.draftId) return;
+    if (!(await leaveForTap())) return;
+    if (r.kind === 'new') return setReveal({ ids: r.ids, key: Date.now() });
+    if (r.kind === 'home') return;
+    let rec: db.DraftRecord | undefined;
+    try {
+      rec = await db.getDraft(r.draftId);
+    } catch {
+      rec = undefined;
+    }
+    if (!rec || rec.status === 'saved' || !templateOf(rec.tplId)) return toast(sRef.current.toastNudgeGone);
+    await openDraft(r.draftId);
+  };
+  const tapRef = useRef(onTap);
+  tapRef.current = onTap;
+  useEffect(() => onNotifyTap((r) => void tapRef.current(r)), []);
 
   const capDelete = async (victim: string) => {
     try {
@@ -467,6 +519,8 @@ export function App() {
             if (idRef.current && draftRef.current) {
               exported.current = draftRef.current;
               schedule(draftRef.current);
+              // A finished post is not nudged.
+              cancelDrafts([idRef.current]);
             }
           }}
           onReview={() => {
@@ -477,7 +531,7 @@ export function App() {
       )}
     </>
   ) : (
-    <Home s={s} lang={lang} onPick={open} onOpenDraft={openDraft} onSeeAll={() => openSettings('drafts')} onSettings={() => openSettings('main')} />
+    <Home s={s} lang={lang} onPick={open} onOpenDraft={openDraft} onSeeAll={() => openSettings('drafts')} onSettings={() => openSettings('main')} reveal={reveal} onRevealed={() => setReveal(null)} />
   );
 
   return (
@@ -496,6 +550,7 @@ export function App() {
           onOpenDraft={openDraft}
         />
       )}
+      {soft.open && <NotifySheet s={s} onYes={soft.accept} onNo={soft.later} />}
       {cap && <CapHost s={s} lang={lang} kind={cap.kind} onDelete={capDelete} onSkip={() => cap.resolve('skip')} />}
       {restoring && <RestoreOverlay s={s} name={templateName(restoring.tplId, lang === 'hi')} done={restoring.done} total={restoring.total} slow={restoring.slow} />}
     </>
