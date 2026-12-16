@@ -65,19 +65,27 @@ wait_shade() {
   return 1
 }
 open_shade() { adb shell cmd statusbar expand-notifications; sleep 2; }
-# Taps the notification whose text matches $1 (uiautomator finds it in the open shade).
+# Taps the notification whose text matches $1 (uiautomator finds it in the open shade). Other apps' notifications (the emulator's "Enable Google Play
+# services" ones) can fill the first screen of the shade: when the text is not there, the shade is scrolled up and read again.
 tap_notification() {
   open_shade
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-  adb pull /sdcard/ui.xml "$OUT/ui-$2.xml" > /dev/null 2>&1
-  local xy
-  xy=$(node -e '
-    const x = require("fs").readFileSync(process.argv[1], "utf8");
-    const re = /<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g;
-    let m, hit;
-    while ((m = re.exec(x))) if (new RegExp(process.argv[2]).test(m[1].replace(/&apos;/g, "\x27").replace(/&amp;/g, "&"))) { hit = m; break; }
-    if (hit) console.log(Math.round((+hit[2] + +hit[4]) / 2) + " " + Math.round((+hit[3] + +hit[5]) / 2));
-  ' "$OUT/ui-$2.xml" "$1")
+  local size w h xy
+  size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+  w=${size%x*}; h=${size#*x}
+  for try in 1 2 3 4; do
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb pull /sdcard/ui.xml "$OUT/ui-$2.xml" > /dev/null 2>&1
+    xy=$(node -e '
+      const x = require("fs").readFileSync(process.argv[1], "utf8");
+      const re = /<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g;
+      let m, hit;
+      while ((m = re.exec(x))) if (new RegExp(process.argv[2]).test(m[1].replace(/&apos;/g, "\x27").replace(/&amp;/g, "&"))) { hit = m; break; }
+      if (hit) console.log(Math.round((+hit[2] + +hit[4]) / 2) + " " + Math.round((+hit[3] + +hit[5]) / 2));
+    ' "$OUT/ui-$2.xml" "$1")
+    [ -n "$xy" ] && break
+    adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300
+    sleep 1
+  done
   [ -n "$xy" ] || return 1
   adb shell input tap $xy
 }
