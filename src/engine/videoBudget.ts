@@ -12,10 +12,16 @@ export const BITRATE_HEADROOM = 0.92;
 /** When the file still comes out over the cap, it is encoded once more at this share of the first bitrate. */
 export const RETRY_SHARE = 0.8;
 
-/** Target bitrate (bits per second) for a clip of `seconds`: 12 Mbps, or lower when 12 Mbps would pass 15 MB. */
-export function videoBitrate(seconds: number): number {
-  const fit = Math.floor(((MAX_VIDEO_BYTES * 8) / Math.max(seconds, 0.001)) * BITRATE_HEADROOM);
-  return Math.min(VIDEO_BITRATE, fit);
+/** The AAC track of a Reel with music: 128 kbps stereo at 48 kHz (spike S2). Its bytes count against the same 15 MB. */
+export const AUDIO_BITRATE = 128_000;
+
+/**
+ * Target video bitrate (bits per second) for a clip of `seconds`: 12 Mbps, or lower when 12 Mbps would pass 15 MB.
+ * `audioBps` is the bitrate of the audio track that goes into the same file (0 for a silent video): it comes off the budget first.
+ */
+export function videoBitrate(seconds: number, audioBps = 0): number {
+  const fit = Math.floor(((MAX_VIDEO_BYTES * 8) / Math.max(seconds, 0.001) - audioBps) * BITRATE_HEADROOM);
+  return Math.min(VIDEO_BITRATE, Math.max(1_000_000, fit));
 }
 
 /** Bitrate of the one re-encode, for a file that came out over the cap. */

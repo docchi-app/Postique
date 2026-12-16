@@ -3,7 +3,8 @@ import { inputLayout, inputPages, isLightInput, renderFrame, STILL_TIME, type Re
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 import { isNative } from '../platform';
 import { noteRecording } from '../platform/measure';
-import { MAX_VIDEO_BYTES, retryBitrate, VIDEO_BITRATE, videoBitrate } from './videoBudget';
+import { AUDIO_BITRATE, MAX_VIDEO_BYTES, retryBitrate, VIDEO_BITRATE, videoBitrate } from './videoBudget';
+import type { AudioPath, Music } from './audioExport';
 
 /** Video size. Phones record 1080p reliably; Instagram and WhatsApp show 1080p. */
 export const OUT_W = 1080;
@@ -12,8 +13,8 @@ export const OUT_H = 1920;
 const IMG_SCALE = 2;
 
 /** `encoder` says which path made a video (the QA scripts check it). */
-export type Exported = { blob: Blob; name: string; type: string; encoder?: 'webcodecs' | 'mediarecorder' };
-type Recorded = { blob: Blob; ext: string; type: string; encoder: 'webcodecs' | 'mediarecorder' };
+export type Exported = { blob: Blob; name: string; type: string; encoder?: 'webcodecs' | 'mediarecorder'; audio?: AudioPath };
+type Recorded = { blob: Blob; ext: string; type: string; encoder: 'webcodecs' | 'mediarecorder'; audio?: AudioPath };
 
 function slug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'postique';
@@ -171,6 +172,7 @@ async function recordFrames(
   draw: (t: number) => void,
   onProgress: (p: number) => void,
   bitrate: number,
+  music?: Music,
 ): Promise<Recorded> {
   const { Output, Mp4OutputFormat, BufferTarget, EncodedVideoPacketSource, EncodedPacket } = await import('mediabunny');
   const total = Math.max(1, Math.round(seconds * FPS));
@@ -178,6 +180,22 @@ async function recordFrames(
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
   const source = new EncodedVideoPacketSource('avc');
   output.addVideoTrack(source, { frameRate: FPS });
+  // Music (spike S2): the song's section, decoded, faded and encoded to AAC by Mediabunny, as a second track. A song that cannot be
+  // decoded or encoded saves the Reel silent (audio = 'none'); the caller sees that in the result.
+  let audio: AudioPath = 'none';
+  let audioIn: { buffer: AudioBuffer; src: InstanceType<typeof import('mediabunny').AudioBufferSource> } | undefined;
+  if (music) {
+    try {
+      const a = await import('./audioExport');
+      const prepared = await a.prepareAudio(music, seconds);
+      const src = a.aacSource();
+      output.addAudioTrack(src);
+      audioIn = { buffer: prepared.buffer, src };
+      audio = prepared.path;
+    } catch (e) {
+      console.warn('[postique] the music could not be prepared, saving the Reel silent', e);
+    }
+  }
 
   let failure: unknown;
   // Ends whatever the loop is waiting for (a free slot in the encoder, the final flush) when something goes wrong.
@@ -215,6 +233,11 @@ async function recordFrames(
     await output.start();
     encoder.configure(encoderConfig(bitrate));
     const start = performance.now();
+    // The audio goes in alongside the video loop (not awaited here): the muxer holds a track back until the other one has caught up.
+    const audioDone = audioIn
+      ? audioIn.src.add(audioIn.buffer).then(() => audioIn!.src.close())
+      : Promise.resolve();
+    audioDone.catch(fail);
     for (let i = 0; i < total; i++) {
       if (failure) throw failure;
       // Wait while the encoder is behind, so frames do not pile up in memory.
@@ -239,14 +262,14 @@ async function recordFrames(
       if (i % YIELD_EVERY === YIELD_EVERY - 1) await new Promise((r) => setTimeout(r, 0));
     }
     await Promise.race([encoder.flush(), failed]);
-    await Promise.race([muxing, failed]);
+    await Promise.race([Promise.all([muxing, audioDone]), failed]);
     if (failure) throw failure;
     await output.finalize();
     const ms = performance.now() - start;
     const blob = new Blob([target.buffer!], { type: 'video/mp4' });
     noteRecording({ path: 'webcodecs', mime: WEBCODECS_MIME, seconds, frames: total, bitrate, bytes: blob.size, encodeFps: (total * 1000) / ms });
     onProgress(1);
-    return { blob, ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs' };
+    return { blob, ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs', audio };
   } catch (e) {
     await output.cancel().catch(() => {});
     throw e;
@@ -263,17 +286,19 @@ async function encodeOnce(
   draw: (t: number) => void,
   onProgress: (p: number) => void,
   bitrate: number,
+  music?: Music,
 ): Promise<Recorded> {
   if (await probeWebCodecs()) {
     try {
-      return await recordFrames(c, seconds, draw, onProgress, bitrate);
+      return await recordFrames(c, seconds, draw, onProgress, bitrate, music);
     } catch (e) {
       console.warn('WebCodecs export failed, recording in real time instead', e);
       if (!recorderFormat()) throw e;
       onProgress(0);
     }
   }
-  return recordRealtime(c, seconds, draw, onProgress, bitrate);
+  // The real-time recorder makes a silent file (music needs the frame-by-frame path).
+  return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate)), audio: 'none' };
 }
 
 /**
@@ -285,15 +310,17 @@ async function record(
   seconds: number,
   draw: (t: number) => void,
   onProgress: (p: number) => void,
+  music?: Music,
 ): Promise<Recorded> {
-  const bitrate = videoBitrate(seconds);
-  const first = await encodeOnce(c, seconds, draw, onProgress, bitrate);
+  // The audio track's bytes are part of the 15 MB: its bitrate comes off the video's budget.
+  const bitrate = videoBitrate(seconds, music ? AUDIO_BITRATE : 0);
+  const first = await encodeOnce(c, seconds, draw, onProgress, bitrate, music);
   console.info(`[postique] video ${first.encoder} ${seconds.toFixed(1)} s at ${bitrate} bps: ${first.blob.size} bytes`);
   if (first.blob.size <= MAX_VIDEO_BYTES) return first;
   const lower = retryBitrate(bitrate);
   try {
     onProgress(0);
-    const second = await encodeOnce(c, seconds, draw, onProgress, lower);
+    const second = await encodeOnce(c, seconds, draw, onProgress, lower, music);
     console.info(`[postique] video over ${MAX_VIDEO_BYTES} bytes, re-encoded at ${lower} bps: ${second.blob.size} bytes`);
     return second.blob.size < first.blob.size ? second : first;
   } catch (e) {
@@ -356,14 +383,17 @@ async function recordRealtime(
   return { blob, ext: fmt.ext, type, encoder: 'mediarecorder' };
 }
 
-/** Records the template playing in real time. Takes as long as the video itself. */
-export async function exportVideo(input: RenderInput, onProgress: (p: number) => void): Promise<Exported> {
+/** Any drawing as a video (a QA harness draws its own flash frames with this). `music` adds the song's section as an AAC track. */
+export const recordClip = record;
+
+/** Records the template playing (frame by frame where it can). `music`: a song and where to start; the Reel is saved with its section as sound. */
+export async function exportVideo(input: RenderInput, onProgress: (p: number) => void, music?: Music): Promise<Exported> {
   const c = document.createElement('canvas');
   c.width = OUT_W;
   c.height = OUT_H;
   const dur = input.template.duration;
-  const r = await record(c, dur, (t) => renderFrame(c, input, t), onProgress);
-  return { blob: r.blob, name: `postique-${slug(input.template.name)}.${r.ext}`, type: r.type, encoder: r.encoder };
+  const r = await record(c, dur, (t) => renderFrame(c, input, t), onProgress, music);
+  return { blob: r.blob, name: `postique-${slug(input.template.name)}.${r.ext}`, type: r.type, encoder: r.encoder, audio: r.audio };
 }
 
 /* ---------- Swipe video: a carousel panning slide by slide inside a plain feed-post mock ---------- */

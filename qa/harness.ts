@@ -25,6 +25,7 @@ import type { Draft } from '../src/ui/Editor';
 import { SPLIT } from '../src/ui/homeSplit';
 import { dateCopy, pinNow } from '../src/templates/datecopy';
 import { exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, swipeSeconds, videoFormat } from '../src/engine/export';
+import { audioProbe, audioSync, decodeBench } from '../src/engine/audioTest';
 
 /** The harness clock stands at 15 Dec 2026, noon in India, so default copy that follows the date is the same on every run (see src/templates/datecopy.ts). `qa.setNow` moves it. */
 pinNow(Date.UTC(2026, 11, 15, 6, 30));
@@ -480,6 +481,10 @@ const qa = {
   videoFormat() {
     return videoFormat();
   },
+  /** Spike S2 (qa/audio-sync.mjs): a flash-and-click clip exported with music; what the browser can encode; decoding a long song. */
+  audioSync,
+  audioProbe,
+  decodeBench,
   /** Every piece of text of a story at time `t`, editable or not, with its box in design units. */
   boxes(a: Args & { t?: number }) {
     return textBoxes(inputOf(a), a.t ?? STILL_TIME);
