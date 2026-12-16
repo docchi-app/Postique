@@ -5,7 +5,7 @@ import { defaultGrid } from '../../engine/layout';
 import type { RenderInput } from '../../engine/render';
 import { loadSamples, sampleImgs } from '../../engine/samples';
 import type { Template } from '../../engine/types';
-import type { Lang, Strings } from '../../i18n';
+import type { Lang } from '../../i18n';
 import { flags } from '../../platform/flags';
 import { toast } from '../../platform/toast';
 import { LiveCanvas } from '../../ui/LiveCanvas';
@@ -36,7 +36,7 @@ export const beatSource = (song: Song, start: number): BeatSource => ({ bpm: son
 
 const MIN_LONG = 15;
 
-const SongCard = ({ c, hi, len, music, onPick, s }: { c: HomeCard; hi: boolean; len: ReelLen; music: BeatSource; onPick: () => void; s: Strings }) => {
+const SongCard = ({ c, hi, len, music, onPick }: { c: HomeCard; hi: boolean; len: ReelLen; music: BeatSource; onPick: () => void }) => {
   const t = c.t;
   const l = lengthsOf(t.beat!).includes(len) ? len : lengthsOf(t.beat!)[0];
   const input = useMemo<RenderInput>(
@@ -51,7 +51,6 @@ const SongCard = ({ c, hi, len, music, onPick, s }: { c: HomeCard; hi: boolean; 
     }),
     [t, l, music],
   );
-  void s;
   return (
     <button className="card" data-tid={t.id} onClick={onPick}>
       <span className="card-frame">
@@ -72,7 +71,7 @@ const SongCard = ({ c, hi, len, music, onPick, s }: { c: HomeCard; hi: boolean; 
  * Templates for this song (mockup A4 / D4): the song bar, Short | Long with the real length for this song, and every beat template cut to its beats.
  * A tap on a card hands the song to the editor (setPendingReel) and opens that template.
  */
-export function SongTemplates({ s, lang, route, onBack, onOpen, onGone }: { s: Strings; lang: Lang; route: { src: SongSrc; id: string }; onBack: () => void; onOpen: (t: Template) => void; onGone: () => void }) {
+export function SongTemplates({ lang, route, onBack, onOpen, onGone }: { lang: Lang; route: { src: SongSrc; id: string }; onBack: () => void; onOpen: (t: Template) => void; onGone: () => void }) {
   const m = MUSIC_STRINGS[lang];
   const hi = lang === 'hi';
   const [song, setSong] = useState<Song | null>(null);
@@ -217,7 +216,7 @@ export function SongTemplates({ s, lang, route, onBack, onOpen, onGone }: { s: S
           <div className="ms-tgrid">
             {cards.map((c, i) => (
               <div key={c.t.id} style={{ '--i': i } as CSSProperties}>
-                <SongCard c={c} hi={hi} len={mode} music={music} onPick={() => pick(c)} s={s} />
+                <SongCard c={c} hi={hi} len={mode} music={music} onPick={() => pick(c)} />
               </div>
             ))}
           </div>

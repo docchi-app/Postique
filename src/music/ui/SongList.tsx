@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Lang, Strings } from '../../i18n';
+import type { Lang } from '../../i18n';
 import { toast } from '../../platform/toast';
 import { ActionSheet } from '../../ui/ActionSheet';
 import { Confirm } from '../../ui/Confirm';
@@ -93,8 +93,7 @@ function FilePick({ className, children, onFile, label }: { className: string; c
  * The rows under MusicControls: Postique beats (by vibe), My songs, or search results across both; with their loading, offline, empty and no-result states.
  * `picker`: the Add music sheet (a tap opens the row in place, with Use); otherwise a tap opens the song sheet.
  */
-export function SongList({ s, m, lang, b, update, picker, suggest, onOpenSong, onUse }: { s: Strings; m: MusicStrings; lang: Lang; b: Browse; update: (p: Partial<Browse>) => void; picker?: boolean; suggest?: Vibe[]; onOpenSong?: (song: Song) => void; onUse?: (song: Song) => void }) {
-  void s;
+export function SongList({ m, lang, b, update, picker, suggest, onOpenSong, onUse }: { m: MusicStrings; lang: Lang; b: Browse; update: (p: Partial<Browse>) => void; picker?: boolean; suggest?: Vibe[]; onOpenSong?: (song: Song) => void; onUse?: (song: Song) => void }) {
   const { own, state, offline } = useLibrary();
   const mine = useMine();
   const p = usePlayerState();

@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { Lang } from '../../i18n';
-import { STRINGS } from '../../i18n';
 import * as player from '../player';
 import { MUSIC_STRINGS } from '../strings';
 import type { Song, Vibe } from '../types';
@@ -46,7 +45,6 @@ function Sheet({ onClose, onUse, suggest, lang }: { onClose: () => void; onUse: 
         <MusicControls m={m} lang={lang} b={b} update={update} />
         <div className="ms-sbody pick">
           <SongList
-            s={STRINGS[lang]}
             m={m}
             lang={lang}
             b={b}

@@ -17,13 +17,11 @@ for (const cfg of CFGS) {
   const tag = `${cfg.w}x${cfg.h} ${cfg.lang}`;
   // default on: NO override in storage
   const b = await launch({ ...cfg });
-  const net = { on: true };
   const fs = await import('node:fs');
   const path = await import('node:path');
   const { FIX } = await import('./music-common.mjs');
   await b.ctx.route('**/music/v1/**', (route) => {
     const name = route.request().url().split('/music/v1/')[1].split('?')[0];
-    if (!net.on) return route.abort('internetdisconnected');
     return route.fulfill({ status: 200, body: fs.readFileSync(path.join(FIX, name)) });
   });
   const { page } = b;
@@ -54,13 +52,11 @@ for (const cfg of CFGS) {
     const fr = row.querySelector('.card-frame').getBoundingClientRect();
     return { w: Math.round(cards[0].width), ratio: fr.height / fr.width, first: Math.round(cards[0].left), padL: parseFloat(getComputedStyle(row).paddingLeft), padR: parseFloat(getComputedStyle(row).paddingRight), overflow: row.scrollWidth > row.clientWidth, vw: innerWidth };
   });
-  check(`[${tag}] the cards are 132 wide, 9:16, the row starts at the 16 gutter and scrolls`, geo.w === 132 && Math.abs(geo.ratio - 16 / 9) < 0.03 && geo.first === 16 && geo.padL === 16 && geo.overflow === false || (geo.w === 132 && geo.first === 16), JSON.stringify(geo));
+  check(`[${tag}] the cards are 132 wide, 9:16, the row starts at the 16 gutter and scrolls`, geo.w === 132 && Math.abs(geo.ratio - 16 / 9) < 0.03 && geo.first === 16 && geo.padL === 16 && geo.padR === 16 && geo.overflow, JSON.stringify(geo));
   const note = await page.locator('.ms-reels .card-badge svg path').first().getAttribute('d');
   check(`[${tag}] the Reel badge shows the note (sound is saved now)`, /M9 18V5/.test(note ?? ''), note);
-  const errs = b.errors.filter((e) => !/Unexpected duplicate/.test(e) || true);
-  check(`[${tag}] no duplicate view-transition names, 0 console errors`, errs.length === 0, errs.join(' | ').slice(0, 300));
+  check(`[${tag}] no duplicate view-transition names, 0 console errors`, b.errors.length === 0, b.errors.join(' | ').slice(0, 300));
   // no index (offline, empty DB): neutral tiles, no real covers
-  net.on = false;
   const c2 = await launch({ ...cfg });
   await c2.ctx.route('**/music/v1/**', (route) => route.abort('internetdisconnected'));
   await c2.page.goto(URL_);

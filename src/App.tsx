@@ -658,7 +658,7 @@ export function App() {
         onMusic={() => onTab('music')}
       />
       {tab === 'music' && <MusicTab s={s} lang={lang} onSettings={() => openSettings('main')} onUse={onUseSong} hidden={!!songRoute} />}
-      {tab === 'music' && songRoute && <SongTemplates s={s} lang={lang} route={songRoute} onBack={() => void requestLeave()} onOpen={open} onGone={() => history.back()} />}
+      {tab === 'music' && songRoute && <SongTemplates lang={lang} route={songRoute} onBack={() => void requestLeave()} onOpen={open} onGone={() => history.back()} />}
       {tabs && !songRoute && <TabBar s={s} tab={tab} onTab={onTab} covered={!!sview} />}
     </>
   );

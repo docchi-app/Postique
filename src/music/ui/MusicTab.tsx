@@ -63,7 +63,7 @@ export function MusicTab({ s, lang, onSettings, onUse, hidden }: { s: Strings; l
         </button>
       </header>
       <MusicControls m={m} lang={lang} b={b} update={update} headRef={head} />
-      <SongList s={s} m={m} lang={lang} b={b} update={update} onOpenSong={setSheet} />
+      <SongList m={m} lang={lang} b={b} update={update} onOpenSong={setSheet} />
       {current && !rowVisible && !sheet && !hidden && <MiniPlayer song={current} lang={lang} m={m} p={p} offline={offline} onOpen={() => setSheet(current)} onUse={() => onUse(current)} />}
       {addQa && (
         <AddMusicSheet
