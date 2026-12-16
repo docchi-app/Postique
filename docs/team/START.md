@@ -35,6 +35,11 @@ pick a filter, colour and type style, change the words, save. Everything runs in
 7. Merge → lead updates INDEX/NOW/decisions/feature file here in one commit → delete branch, archive children.
 8. Rotation check (see below).
 
+## UI quality bar (owner, 2026-12-16)
+Design must be top notch on a real phone: no clipped rings/pills, even margins, scrollers padded to the edge, no fake or wrong data on screen,
+every sheet/dialog locks the page behind it (no scroll chaining). Take sheet/scroll/gesture patterns from popular apps (Instagram, CapCut,
+Canva, Snapseed, Google Photos). Every UI change passes the checklist in `qa.md` ("UI polish") on phone-real shots before the owner sees it.
+
 ## Comms rules
 - Every spawned child gets `Report to: <lead session id>` and uses that id, not "@parent".
 - Big builder/reviewer tasks: lead asks for a **minimal** status every 10–15 min (send_later), child replies in ≤3 lines.
