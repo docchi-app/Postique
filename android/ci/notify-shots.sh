@@ -13,6 +13,8 @@ status=0
 fail() { echo "FAIL: $*"; status=1; }
 ok() { echo "ok: $*"; }
 
+# Google Play services restart a minute or two after boot and take the app down with them (font provider). The shots do not need them: switch them off.
+for p in com.google.android.gms com.google.android.gsf com.android.vending; do adb shell pm disable-user --user 0 $p > /dev/null 2>&1 && echo "note: disabled $p" || echo "note: could not disable $p"; done
 adb install -r "$APK" || { echo "FAIL: install"; exit 1; }
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || fail "pm grant"
 # A phone-sized screen on the CI emulator (the Pixel 6 profile took the whole emulator down on the first try).
