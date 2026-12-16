@@ -8,6 +8,7 @@ const exp = Math.exp, sin = Math.sin;
 // shared noise source (deterministic per call via seed)
 function noiseGen(seed) { let x = (seed * 2654435761) >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return (x / 4294967296) * 2 - 1; }; }
 let NSEED = 1;
+export const resetNoise = (seed = 1) => { NSEED = seed; }; // per-track determinism, independent of render order
 const noise = () => noiseGen(NSEED++);
 
 // ---------------- drums ----------------
@@ -453,3 +454,13 @@ export function rain(durS, { v = 1, seed = 21 } = {}) {
   }
   return o;
 }
+
+// vocal-chop-style lead: a formant "voice" (vowel a/o/e/u) with a fast attack, short release, light vibrato. No samples.
+const VOW = {
+  a: [[800, 9, 130], [1150, 6, 160], [2900, 3, 280]],
+  o: [[450, 9, 110], [800, 6, 130], [2830, 2, 280]],
+  e: [[400, 8, 100], [2000, 6, 220], [2800, 3, 280]],
+  u: [[325, 9, 90], [700, 5, 120], [2530, 2, 260]],
+};
+export const vox = (pitch, { vowel = 'a', dur = 0.2, v = 1 } = {}) =>
+  reed(pitch, { H: 36, formants: VOW[vowel], vib: 0.12, vibRate: 5.5, vibDelay: 0.08, tilt: 1.05, att: 0.006, rel: 0.05, breath: 0.015, glide: 0.04, dur, v });

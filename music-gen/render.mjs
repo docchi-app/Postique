@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SR, Bus, reverb, delay, compress, pumpEnv, applyEnv, limit, filtBus, dbToGain, lufs, writeWav } from './lib/dsp.mjs';
 import { Song } from './lib/song.mjs';
+import { resetNoise } from './lib/inst.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(HERE, 'out');
@@ -66,6 +67,7 @@ function measure(file) {
 
 export async function renderTrack(def) {
   const t0 = Date.now();
+  resetNoise(def.seed);
   const song = new Song({ bpm: def.bpm, sections: def.sections, seed: def.seed, tail: def.tail ?? 4, swing: def.swing ?? 0 });
   def.compose(song);
   let master = def.mix(song);

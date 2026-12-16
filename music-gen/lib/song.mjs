@@ -56,7 +56,9 @@ export class Song {
     return {
       bpm: this.bpm, offset: 0, timeSignature: [4, 4], bars: this.bars, length: +this.length.toFixed(4), loop: true,
       beats, downbeats,
-      sections: this.sections.map((s) => ({ name: s.name, kind: s.kind ?? s.name, startBar: s.start, bars: s.bars, start: +(s.start * this.barLen).toFixed(4), end: +(s.end * this.barLen).toFixed(4), energy: s.energy ?? null })),
+      sections: this.sections.map((s) => ({ name: s.name, kind: s.kind ?? s.name, startBar: s.start, bars: s.bars, start: +(s.start * this.barLen).toFixed(4), end: +(s.end * this.barLen).toFixed(4), energy: s.energy ?? null, ...(s.default ? { default: true } : {}) })),
+      // the app's default section: the first drop (falls back to the first section)
+      drop: +(((this.sections.find((x) => x.default) || this.sections.find((x) => (x.kind ?? x.name) === 'drop') || this.sections[0]).start) * this.barLen).toFixed(4),
     };
   }
 }

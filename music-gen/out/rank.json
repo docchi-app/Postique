@@ -1,0 +1,74 @@
+[
+ {
+  "id": "edm-neon-drop",
+  "ref": "EDM ref",
+  "drop_s": 15.2381,
+  "fluxVsEDM": 0.94,
+  "bandDist_dB": 1.42,
+  "lowBars": "50%",
+  "score": ""
+ },
+ {
+  "id": "edm-baraat-trap",
+  "ref": "EDM ref",
+  "drop_s": 13.2414,
+  "fluxVsEDM": 1.06,
+  "bandDist_dB": 1.42,
+  "lowBars": "29%",
+  "score": ""
+ },
+ {
+  "id": "punjabi-dhol-bounce",
+  "ref": "",
+  "drop_s": 3.871,
+  "fluxVsEDM": 1.16,
+  "bandDist_dB": 1.2,
+  "lowBars": "5%",
+  "score": 2.99
+ },
+ {
+  "id": "lofi-monsoon-window",
+  "ref": "",
+  "drop_s": 2.6087,
+  "fluxVsEDM": 1.09,
+  "bandDist_dB": 0.93,
+  "lowBars": "7%",
+  "score": 1.71
+ },
+ {
+  "id": "lofi-chai-break",
+  "ref": "",
+  "drop_s": 2.6667,
+  "fluxVsEDM": 1.05,
+  "bandDist_dB": 0.92,
+  "lowBars": "7%",
+  "score": 1.14
+ },
+ {
+  "id": "lofi-rooftop-tabla",
+  "ref": "",
+  "drop_s": 2.5532,
+  "fluxVsEDM": 0.99,
+  "bandDist_dB": 1.11,
+  "lowBars": "7%",
+  "score": -0.32
+ },
+ {
+  "id": "punjabi-desi-swag",
+  "ref": "",
+  "drop_s": 2.3077,
+  "fluxVsEDM": 1.06,
+  "bandDist_dB": 1.73,
+  "lowBars": "6%",
+  "score": -0.61
+ },
+ {
+  "id": "festive-kirtan-rush",
+  "ref": "",
+  "drop_s": 2.1429,
+  "fluxVsEDM": 0.95,
+  "bandDist_dB": 1.74,
+  "lowBars": "11%",
+  "score": -4.92
+ }
+]
