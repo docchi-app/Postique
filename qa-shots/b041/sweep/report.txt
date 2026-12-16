@@ -1,0 +1,120 @@
+390-en-carousel-photos-half {"det":"half","max":0,"body":[588,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 44..64 vs picture top 56"]}
+390-en-carousel-photos-full {"det":"full","max":40,"body":[476,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..68 vs picture top 56"]}
+390-en-carousel-words-half {"det":"half","max":673,"body":[588,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 44..64 vs picture top 56"]}
+390-en-carousel-words-full {"det":"full","max":606,"body":[476,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..68 vs picture top 56"]}
+390-en-carousel-look-half {"det":"half","max":0,"body":[588,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 44..64 vs picture top 56"]}
+390-en-carousel-look-full {"det":"full","max":0,"body":[476,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..68 vs picture top 56"]}
+390-en-carousel-colour-half {"det":"half","max":0,"body":[588,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 44..64 vs picture top 56"]}
+390-en-carousel-colour-full {"det":"full","max":0,"body":[476,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..68 vs picture top 56"]}
+390-en-carousel-type-half {"det":"half","max":52,"body":[558,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 44..64 vs picture top 56"]}
+390-en-carousel-type-full {"det":"full","max":153,"body":[476,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..68 vs picture top 56"]}
+390-en-reel-photos-half {"det":"half","max":0,"body":[588,780],"issues":[]}
+390-en-reel-photos-full {"det":"full","max":0,"body":[428,780],"issues":[]}
+390-en-reel-words-half {"det":"half","max":120,"body":[588,780],"issues":[]}
+390-en-reel-words-full {"det":"full","max":5,"body":[428,780],"issues":[]}
+390-en-reel-look-half {"det":"half","max":0,"body":[476,780],"issues":[]}
+390-en-reel-look-full {"det":"full","max":87,"body":[428,780],"issues":[]}
+390-en-reel-colour-half {"det":"half","max":0,"body":[588,780],"issues":[]}
+390-en-reel-colour-full {"det":"full","max":0,"body":[428,780],"issues":[]}
+390-en-reel-type-half {"det":"half","max":52,"body":[558,780],"issues":[]}
+390-en-reel-type-full {"det":"full","max":105,"body":[428,780],"issues":[]}
+390-en-story-photos-half {"det":"half","max":0,"body":[588,780],"issues":[]}
+390-en-story-photos-full {"det":"full","max":0,"body":[428,780],"issues":[]}
+390-en-story-words-half {"det":"half","max":375,"body":[588,780],"issues":[]}
+390-en-story-words-full {"det":"full","max":260,"body":[428,780],"issues":[]}
+390-en-story-look-half {"det":"half","max":0,"body":[588,780],"issues":[]}
+390-en-story-look-full {"det":"full","max":12,"body":[428,780],"issues":[]}
+390-en-story-colour-half {"det":"half","max":0,"body":[588,780],"issues":[]}
+390-en-story-colour-full {"det":"full","max":0,"body":[428,780],"issues":[]}
+390-en-story-type-half {"det":"half","max":52,"body":[558,780],"issues":[]}
+390-en-story-type-full {"det":"full","max":105,"body":[428,780],"issues":[]}
+360-en-carousel-photos-half {"det":"half","max":0,"body":[557,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 45..65 vs picture top 56"]}
+360-en-carousel-photos-full {"det":"full","max":68,"body":[483,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..68 vs picture top 56"]}
+360-en-carousel-words-half {"det":"half","max":686,"body":[557,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 45..65 vs picture top 56"]}
+360-en-carousel-words-full {"det":"full","max":657,"body":[483,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..68 vs picture top 56"]}
+360-en-carousel-look-half {"det":"half","max":0,"body":[557,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 45..65 vs picture top 56"]}
+360-en-carousel-look-full {"det":"full","max":0,"body":[483,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..68 vs picture top 56"]}
+360-en-carousel-colour-half {"det":"half","max":0,"body":[557,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 45..65 vs picture top 56"]}
+360-en-carousel-colour-full {"det":"full","max":0,"body":[483,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..68 vs picture top 56"]}
+360-en-carousel-type-half {"det":"half","max":65,"body":[527,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 45..65 vs picture top 56"]}
+360-en-carousel-type-full {"det":"full","max":204,"body":[483,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..68 vs picture top 56"]}
+360-en-reel-photos-half {"det":"half","max":0,"body":[557,736],"issues":[]}
+360-en-reel-photos-full {"det":"full","max":20,"body":[435,736],"issues":[]}
+360-en-reel-words-half {"det":"half","max":133,"body":[557,736],"issues":[]}
+360-en-reel-words-full {"det":"full","max":56,"body":[435,736],"issues":[]}
+360-en-reel-look-half {"det":"half","max":49,"body":[483,736],"issues":[]}
+360-en-reel-look-full {"det":"full","max":138,"body":[435,736],"issues":[]}
+360-en-reel-colour-half {"det":"half","max":0,"body":[557,736],"issues":[]}
+360-en-reel-colour-full {"det":"full","max":0,"body":[435,736],"issues":[]}
+360-en-reel-type-half {"det":"half","max":65,"body":[527,736],"issues":[]}
+360-en-reel-type-full {"det":"full","max":156,"body":[435,736],"issues":[]}
+360-en-story-photos-half {"det":"half","max":0,"body":[557,736],"issues":[]}
+360-en-story-photos-full {"det":"full","max":0,"body":[435,736],"issues":[]}
+360-en-story-words-half {"det":"half","max":388,"body":[557,736],"issues":[]}
+360-en-story-words-full {"det":"full","max":311,"body":[435,736],"issues":[]}
+360-en-story-look-half {"det":"half","max":0,"body":[557,736],"issues":[]}
+360-en-story-look-full {"det":"full","max":63,"body":[435,736],"issues":[]}
+360-en-story-colour-half {"det":"half","max":0,"body":[557,736],"issues":[]}
+360-en-story-colour-full {"det":"full","max":0,"body":[435,736],"issues":[]}
+360-en-story-type-half {"det":"half","max":65,"body":[527,736],"issues":[]}
+360-en-story-type-full {"det":"full","max":156,"body":[435,736],"issues":[]}
+360-hi-carousel-photos-half {"det":"half","max":0,"body":[557,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 45..69 vs picture top 56"]}
+360-hi-carousel-photos-full {"det":"full","max":68,"body":[483,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..72 vs picture top 56"]}
+360-hi-carousel-words-half {"det":"half","max":722,"body":[557,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 45..69 vs picture top 56"]}
+360-hi-carousel-words-full {"det":"full","max":694,"body":[483,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..72 vs picture top 56"]}
+360-hi-carousel-look-half {"det":"half","max":0,"body":[557,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 45..69 vs picture top 56"]}
+360-hi-carousel-look-full {"det":"full","max":0,"body":[483,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..72 vs picture top 56"]}
+360-hi-carousel-colour-half {"det":"half","max":0,"body":[557,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 45..69 vs picture top 56"]}
+360-hi-carousel-colour-full {"det":"full","max":0,"body":[483,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..72 vs picture top 56"]}
+360-hi-carousel-type-half {"det":"half","max":65,"body":[527,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 45..69 vs picture top 56"]}
+360-hi-carousel-type-full {"det":"full","max":224,"body":[483,736],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..72 vs picture top 56"]}
+360-hi-reel-photos-half {"det":"half","max":0,"body":[557,736],"issues":[]}
+360-hi-reel-photos-full {"det":"full","max":20,"body":[435,736],"issues":[]}
+360-hi-reel-words-half {"det":"half","max":124,"body":[557,736],"issues":[]}
+360-hi-reel-words-full {"det":"full","max":48,"body":[435,736],"issues":[]}
+360-hi-reel-look-half {"det":"half","max":49,"body":[483,736],"issues":[]}
+360-hi-reel-look-full {"det":"full","max":163,"body":[435,736],"issues":[]}
+360-hi-reel-colour-half {"det":"half","max":0,"body":[557,736],"issues":[]}
+360-hi-reel-colour-full {"det":"full","max":0,"body":[435,736],"issues":[]}
+360-hi-reel-type-half {"det":"half","max":65,"body":[527,736],"issues":[]}
+360-hi-reel-type-full {"det":"full","max":176,"body":[435,736],"issues":[]}
+360-hi-story-photos-half {"det":"half","max":0,"body":[557,736],"issues":[]}
+360-hi-story-photos-full {"det":"full","max":0,"body":[435,736],"issues":[]}
+360-hi-story-words-half {"det":"half","max":394,"body":[557,736],"issues":[]}
+360-hi-story-words-full {"det":"full","max":318,"body":[435,736],"issues":[]}
+360-hi-story-look-half {"det":"half","max":0,"body":[557,736],"issues":[]}
+360-hi-story-look-full {"det":"full","max":77,"body":[435,736],"issues":[]}
+360-hi-story-colour-half {"det":"half","max":0,"body":[557,736],"issues":[]}
+360-hi-story-colour-full {"det":"full","max":0,"body":[435,736],"issues":[]}
+360-hi-story-type-half {"det":"half","max":65,"body":[527,736],"issues":[]}
+360-hi-story-type-full {"det":"full","max":176,"body":[435,736],"issues":[]}
+390-hi-carousel-photos-half {"det":"half","max":0,"body":[588,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 44..68 vs picture top 56"]}
+390-hi-carousel-photos-full {"det":"full","max":40,"body":[476,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..72 vs picture top 56"]}
+390-hi-carousel-words-half {"det":"half","max":709,"body":[588,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 44..68 vs picture top 56"]}
+390-hi-carousel-words-full {"det":"full","max":643,"body":[476,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..72 vs picture top 56"]}
+390-hi-carousel-look-half {"det":"half","max":0,"body":[588,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 44..68 vs picture top 56"]}
+390-hi-carousel-look-full {"det":"full","max":0,"body":[476,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..72 vs picture top 56"]}
+390-hi-carousel-colour-half {"det":"half","max":0,"body":[588,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 44..68 vs picture top 56"]}
+390-hi-carousel-colour-full {"det":"full","max":0,"body":[476,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..72 vs picture top 56"]}
+390-hi-carousel-type-half {"det":"half","max":52,"body":[558,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 44..68 vs picture top 56"]}
+390-hi-carousel-type-full {"det":"full","max":173,"body":[476,780],"issues":["MUST picture top 56 < header bottom 56 + 4","MUST sample chip clipped: chip 48..72 vs picture top 56"]}
+390-hi-reel-photos-half {"det":"half","max":0,"body":[588,780],"issues":[]}
+390-hi-reel-photos-full {"det":"full","max":0,"body":[428,780],"issues":[]}
+390-hi-reel-words-half {"det":"half","max":111,"body":[588,780],"issues":[]}
+390-hi-reel-words-full {"det":"full","max":0,"body":[428,780],"issues":[]}
+390-hi-reel-look-half {"det":"half","max":0,"body":[476,780],"issues":[]}
+390-hi-reel-look-full {"det":"full","max":112,"body":[428,780],"issues":[]}
+390-hi-reel-colour-half {"det":"half","max":0,"body":[588,780],"issues":[]}
+390-hi-reel-colour-full {"det":"full","max":0,"body":[428,780],"issues":[]}
+390-hi-reel-type-half {"det":"half","max":52,"body":[558,780],"issues":[]}
+390-hi-reel-type-full {"det":"full","max":125,"body":[428,780],"issues":[]}
+390-hi-story-photos-half {"det":"half","max":0,"body":[588,780],"issues":[]}
+390-hi-story-photos-full {"det":"full","max":0,"body":[428,780],"issues":[]}
+390-hi-story-words-half {"det":"half","max":381,"body":[588,780],"issues":[]}
+390-hi-story-words-full {"det":"full","max":267,"body":[428,780],"issues":[]}
+390-hi-story-look-half {"det":"half","max":0,"body":[588,780],"issues":[]}
+390-hi-story-look-full {"det":"full","max":26,"body":[428,780],"issues":[]}
+390-hi-story-colour-half {"det":"half","max":0,"body":[588,780],"issues":[]}
+390-hi-story-colour-full {"det":"full","max":0,"body":[428,780],"issues":[]}
+390-hi-story-type-half {"det":"half","max":52,"body":[558,780],"issues":[]}
+390-hi-story-type-full {"det":"full","max":125,"body":[428,780],"issues":[]}
