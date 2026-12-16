@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status-bar icon of the notifications: a white post frame with a dot (Android tints and masks it, only the shape counts). -->
+<!-- Status-bar icon of the notifications: the app mark (the italic P and its dot, as on the launcher icon) in white on transparent.
+     Android masks it to one colour and tints it with the brand lime set in NotifyCore (setColor); only the shape counts. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,6 +8,9 @@
     android:viewportHeight="24">
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M6,3h12a2,2 0 0,1 2,2v14a2,2 0 0,1 -2,2H6a2,2 0 0,1 -2,-2V5a2,2 0 0,1 2,-2zM7,6v9h10V6H7zM9,17v2h4v-2H9zM15,17v2h2v-2h-2z"
-        android:fillType="evenOdd" />
+        android:fillType="evenOdd"
+        android:pathData="M6.8,20 L9.7,20 L10.7,15 L14.2,15 C18,15 20.6,12.7 20.6,9.5 C20.6,6.2 18.2,4 14.6,4 L9.4,4 Z M11.9,6.4 L14.1,6.4 C15.8,6.4 17.6,7.3 17.6,9.5 C17.6,11.6 16,12.6 14.1,12.6 L11,12.6 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M17.6,19.4 a1.9,1.9 0 1,0 3.8,0 a1.9,1.9 0 1,0 -3.8,0 z" />
 </vector>
