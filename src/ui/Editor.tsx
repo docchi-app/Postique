@@ -1764,6 +1764,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   };
   const dragFns = useRef({ start: dragStart, move: dragMove, end: dragEnd });
   dragFns.current = { start: dragStart, move: dragMove, end: dragEnd };
+  // A tool starts at its first row: the body is one element for every tool, so it kept the last tool's scrollTop and the new tool's first row sat cut under
+  // the sheet title. (A detent change keeps the person's own scroll: the browser clamps it when the body no longer overflows.)
+  useLayoutEffect(() => {
+    const sc = sheetRef.current?.querySelector<HTMLElement>('.a-scroll');
+    if (sc) sc.scrollTop = 0;
+  }, [tool, open, howOpen]);
   // Pulling the body down while it is scrolled to the top (mostly vertical) drags the sheet too. All listeners are passive: a non-passive touchmove
   // on the body made every swipe wait for the main thread (a canvas re-render is 40 to 130 ms on a phone) before the browser could scroll.
   // Nothing needs preventDefault: at scrollTop 0 a downward pull scrolls nothing (.a-scroll has overscroll-behavior-y: none: no glow, no chain),

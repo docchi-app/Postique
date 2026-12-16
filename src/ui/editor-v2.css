@@ -898,7 +898,7 @@ html[lang='hi'] .sug {
   display: none;
 }
 .a-sheet[data-tool='type'] {
-  --a-half-x: 54px; /* B-041: +24 so the Animation row peeks ≥ 24 px under Text colour at half (it was ~10 px: nothing said "scroll") */
+  --a-half-x: 64px; /* B-041: +34 so the Animation row peeks ≥ 24 px under Text colour at half on every phone (390x844: 42 px, 360x800: 29 px; it was ~10) */
 }
 .a-body.hz .tstyles {
   margin: 0;
@@ -1447,7 +1447,7 @@ html[lang='hi'] .h-add svg {
     --a-half-x: 8px;
   }
   .a-sheet[data-tool='type'] {
-    --a-half-x: 70px; /* 46 + the same 24 peek */
+    --a-half-x: 80px; /* 46 + 24 peek + 10: 360 hi (taller Devanagari rows) showed only ~15 px of Animation at 70 */
   }
 }
 /* Type scrolls inside the half sheet: air under its last row when scrolled to the end. */
