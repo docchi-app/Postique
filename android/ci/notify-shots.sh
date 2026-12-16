@@ -73,6 +73,7 @@ new_shot() { # name count
   local ids
   ids=$(cdp '__pqTestNotify.state().homeIds' | jq -r '.[]' | head -"$2")
   for x in $ids; do cdp "__pqTestNotify.forgetSeen('$x')" > /dev/null; done
+  sleep 4 # localStorage reaches the disk a moment after the write; a force-stop right away can lose it
   cold
   home_key
   wait_shade 90 'channel=new_designs' || { fail "$1: no notification"; return; }
@@ -114,6 +115,7 @@ cold
 cdp '__pqTestNotify.clearLedger()' > /dev/null
 cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
 id=$(cdp '__pqTestNotify.state().homeIds' | jq -r '.[0]'); cdp "__pqTestNotify.forgetSeen('$id')" > /dev/null
+sleep 4
 cold
 home_key
 wait_shade 90 'channel=new_designs' && lock_shot lock-new-public || fail "lock new: no notification"
