@@ -260,6 +260,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The emulator jobs below (save, notify, smoke) run their script through android/ci/emu-run.sh: it switches the emulator's Google Play services off
+  # (they crash now and then and take the app down with them), records the whole logcat, and runs the test once more only if logcat proves such a kill.
   # The native save and share on an emulator (src/platform/nativeSave.ts + GallerySaverPlugin.java), driven by android/ci/save.sh:
   # a 20 MB video and images into DCIM/Postique (MediaStore rows, sizes, sha256), the share sheet with 3 files, old cache batches removed.
   # API 34: no storage permission at all. The Android 9 path (permission granted up front, save.sh takes the API as its third argument) is not run:
@@ -294,7 +296,7 @@ jobs:
           disable-animations: true
           # A 2 GB phone: the save of a 20 MB video must work within that.
           ram-size: 2048M
-          script: bash android/ci/save.sh apk/app-debug.apk save-out ${{ matrix.api }}
+          script: bash android/ci/emu-run.sh android/ci/save.sh apk/app-debug.apk save-out ${{ matrix.api }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -332,7 +334,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           ram-size: 4096M
-          script: bash android/ci/notify.sh apk/app-debug.apk notify-out
+          script: bash android/ci/emu-run.sh android/ci/notify.sh apk/app-debug.apk notify-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -364,7 +366,7 @@ jobs:
           disable-animations: true
           # The default 2 GB emulator ran out of memory when the on-screen keyboard started (the system killed the app).
           ram-size: 4096M
-          script: bash android/ci/smoke.sh apk/app-debug.apk smoke-out
+          script: bash android/ci/emu-run.sh android/ci/smoke.sh apk/app-debug.apk smoke-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
