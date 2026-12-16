@@ -3,8 +3,18 @@ Lead: session_01DKV8ri5YqkWZ8wE4745obw (lead #6, created by lead #5 at 20:40Z, o
 App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped, language only in Settings; CI smoke fixed for editor-v2 back)
 
 ## Live children
-None. Builder session_01DKV8rk1jhiHuSohS3X5B73 and Review DA session_01DKV8rjVMrCFwrCCe6nhUcT archived. No scheduled check-ins.
-CI green on 3ca877e (smoke rerun after an emulator stall: 3 back presses leave the editor, back on Home minimizes). Coach-line "?" removed 7a88600 (owner).
+None. No scheduled check-ins. CI green on 3ca877e; Android run for 7a88600 (coach line) not yet checked: check it first.
+
+## First steps for lead #7 (owner 2026-12-16 ~08:30Z: "use your recommended wording, start R2"; owner already said go, don't ask again)
+1. Tell the owner you're up (one line).
+2. R2 notifications: plan is in features/drafts.md "R2 plan" (D-038). Run a Plan DA (Opus medium) on it now → write the R2 spec section
+   (feat/draft-nudges, NATIVE_API 2, AC8 + new ACs: baseline-on-first-run, no notification for old templates, quiet hours/caps, copy length CI,
+   web build has no plugin) → Sonnet builder → Review DA → owner shots (artifact page, phone-real) + owner phone test of the new APK.
+3. Open owner question (ask with a recommendation, don't block R2 on it): trending-by-usage needs uploading usage counts (breaks D-004,
+   About text, AC9). Options (a) opt-in anonymous counts when a backend exists, (b) lead/trend brief picks "trending" by hand in a bundle,
+   (c) drop. Lead #6 recommended (b) now, (a) later. Asked the owner at ~08:35Z.
+4. Lessons: builder hit 480K context on R1 → tell builders to report at 300K and hand off from the last pushed commit; check BOTH CI workflows
+   after every merge; on review pages check popovers inside horizontal scrollers.
 
 ## Next
 - R2 notifications (needs owner: nudge copy pick, 8 options on drafts mockup artifact screens 5/5b; OK on bundle tagging new/seasonal/trending) → B-032/B-031 editor follow-ups, B-029 polish leftovers, B-030 crop drag/pinch, B-025, B-021.

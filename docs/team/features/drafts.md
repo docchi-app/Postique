@@ -67,6 +67,33 @@ AC1 restore after cold start is pixel-identical (text, photos, crops, filter, la
 AC3 kill mid-save never corrupts; AC4 old-version and unknown-template fixtures; AC5 quota/private-mode fallbacks; AC6 draft survives an OTA bundle switch;
 AC7 export of a restored 23-photo draft = fresh export bytes, no OOM on 2 GB; AC8 (R2 only) notifications in emulator; AC9 zero new network hosts; AC11 typing fast for 10 s at 4× CPU throttle: input p95 ≤50 ms with autosave on, ≤1 write in flight; AC10 web build has no notification plugin code, existing qa passes.
 
+## R2 plan (owner 2026-12-16, D-038) — notifications, Android app only, new APK (NATIVE_API 2)
+Owner: "use your recommended wording, start R2". New-design notifications reshaped by the owner (replaces screen 5b's "bundle carries a
+what's-new list / manual new-seasonal-trending tags"):
+1. Draft nudge (as planned, D-034 rules): 1 per unfinished draft ~3 h after leaving, quiet hours 22:00–09:00 → next day ~19:00, max 1/day and
+   3/week, stop after 3 ignored, cancel on resume/save/delete, tap opens the draft, inexact alarms only, private on lock screen.
+   Copy (lead pick = designer's top 3, rotated per draft so repeats differ; English only, template name as on Home, N = photos left):
+   A "Your {name} is still buffering 👀" / "So close. {N} more photos and it's ready to post."
+   B "Chai still hot? Finish your {name}" / "{N} photos to go. Beat the chai going cold ☕"
+   C "Plot twist: your {name} isn't done" / "{N} photos left. Tap to write the ending."
+   N = 1 → "1 more photo"/"1 photo". No photos missing → "Your {name} is ready to post" / "All photos are in. One tap to export."
+   Lock screen (public version): "Your draft is still buffering 👀" / "Tap to pick it back up." Names that don't read as things (Besties,
+   You & me) → use "post": "Your post is still buffering". Titles ≤40, bodies ≤70 chars (CI check).
+2. New templates on existing installs: when an OTA bundle (or APK update) adds templates this phone has not seen, schedule ONE local
+   notification for the next allowed slot (quiet hours, never on a draft-nudge day, max 1 per bundle, max 2/week). Detection on the device:
+   compare visible template ids with the stored "seen" list; the first run after install (or after R2 lands) stores the baseline silently, so
+   nobody gets a notification for templates that already existed. No tags, no server, no new hosts. Hidden/retired templates never count.
+   Copy (lead pick, designer top pick 1 + plain fallback): 1 new → "Your feed is about to get a glow-up" / "{name} just dropped. Tap to try
+   it with your photos." 2+ new → "{n} new designs just dropped" / "{name} and more. Tap to see them." Tap → Home scrolled to the first new
+   card, with a "New" badge (exists). Own toggle in Settings › Notifications (with Draft reminders).
+3. Trending (LATER, blocked): owner wants "most used templates become trending, then notify". That needs usage counts from many phones, which
+   breaks D-004 ("nothing uploaded"), the About text and AC9 (no new hosts), and needs a backend (future-stack.md). Not in R2; owner to choose:
+   (a) opt-in anonymous counts (template id only) once a backend exists, privacy text updated; (b) lead/trend-brief picks "trending" by hand
+   and ships it in a bundle; (c) drop trending. Lead recommends (b) now, (a) when the backend lands.
+Permission: soft-ask sheet (screen 4) after the first draft is saved, then Android's prompt (Android 13+); "Not now" → ask once more after the
+3rd draft (Q2). Settings › Notifications: Draft reminders, New designs; when the OS permission is off, a row that opens app settings.
+Web build: no notification code (AC10). Next: Plan DA on this R2 plan → spec → Sonnet builder → Review DA → owner shots + phone test (new APK).
+
 ## Built (R1, builder session_01DKV8rk1jhiHuSohS3X5B73, merged f3d2a22)
 src/drafts/{db,codec,queue,store,bus,snap}.ts (IndexedDB drafts+photos, versioned codec, single-writer queue: 800 ms debounce, 5 s max-wait,
 flush on hidden/pause/picker, orphan sweep ~2 s after start), App.tsx leave/restore flow, DraftRow.tsx (Home row), Settings*.tsx, undoToast.ts,
