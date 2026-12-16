@@ -170,9 +170,17 @@ adb exec-out screencap -p > "$OUT/lock-public.png"
 if grep -q 'Your draft is still buffering' <<< "$lockui"; then ok "lock screen shows the public title"; else fail "lock screen does not show the public title (see lock-public.png / lock-public.xml)"; fi
 if grep -q 'Tap to pick it back up' <<< "$lockui"; then ok "lock screen shows the public text"; else fail "lock screen does not show the public text"; fi
 if grep -q 'Photo dump' <<< "$lockui"; then fail "lock screen shows the template name"; else ok "lock screen does not show the template name"; fi
-adb shell locksettings clear --old 1234 > /dev/null 2>&1
+# Back to an unlocked phone for the tap scenarios below: no PIN, no keyguard, shade closed.
+adb shell locksettings clear --old 1234 > /dev/null 2>&1 || adb shell locksettings clear --old 1234
 adb shell settings put secure lock_screen_allow_private_notifications 1
-adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard > /dev/null 2>&1; sleep 2
+for _ in $(seq 1 6); do
+  adb shell input keyevent KEYCODE_WAKEUP; sleep 1
+  adb shell wm dismiss-keyguard > /dev/null 2>&1
+  adb shell input swipe 540 1800 540 400 200 > /dev/null 2>&1; sleep 1
+  adb shell dumpsys window | tr -d '\r' | grep -qE 'mShowingLockscreen=true|isKeyguardShowing=true|KeyguardShowing=true' || break
+done
+adb shell cmd statusbar collapse > /dev/null 2>&1
+home_key
 echo "== alarms =="
 adb shell dumpsys alarm | tr -d '\r' | grep -B2 -A6 "$PKG" > "$OUT/alarm.txt" || true
 if grep -qE 'exactAllowReason=(permission|policy_permission)' "$OUT/alarm.txt"; then fail "the app holds an exact alarm"; else ok "dumpsys alarm: no exact alarm for the app"; fi

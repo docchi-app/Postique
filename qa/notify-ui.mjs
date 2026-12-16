@@ -527,6 +527,11 @@ await section('TAP', async () => {
   check('TAP ... it logs that the draft is gone', logs.some((l) => /notify tap: draft nope is gone/.test(l)));
   await page.waitForTimeout(4500);
 
+  // A toast waits behind an open sheet or dialog (here the soft-ask, which the steps above left open): "Not now" closes it, then the toast can show.
+  if (await sheetUp(page)) {
+    await page.locator('.ns-sheet button', { hasText: 'Not now' }).click();
+    await page.waitForTimeout(600);
+  }
   // Finished draft ("Saved ✓") from Home.
   await tap('tapS');
   check('TAP a finished (saved) draft: stays on Home with the toast', (await toastGone()) && !(await editorUp()) && (await homeUp()));
