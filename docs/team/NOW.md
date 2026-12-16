@@ -8,6 +8,8 @@ App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OT
 3. Carousel preview slides go under the header/preview row.
 Plus a sweep of every sheet × detent × template (carousel/story) at 390/360, en+hi. Owner shot: branch design/owner-bugs-1217.
 Process: Design DA audit → builder → owner shots + APK. Owner wants it fast; no stuck sessions.
+- 22:31Z lead #8 (session_01DKV8rgtwq7o6zXMSDe4a8s) up. Design DA session_01DKV8rkQkoc7BPAyZBErjDW auditing (real-touch CDP repro + root causes; output design/b041-audit, docs/team/reviews/b041-design-da.md). Next: spec features/b041-sheet-touch.md → Sonnet builder on fix/sheet-touch from main.
+- W3 Review DA session_01DKV8rkR69NJDF133kEMwyd re-pointed to lead #8.
 
 ## In flight: music release 1 (W3), features/music-w3.md
 - Integration branch feat/music-w3 @ b194057 (W3a library + Music tab, W3b audio export + editor Music tool + My songs, 8 approved tracks in music/v1/). Builders archived.
