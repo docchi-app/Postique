@@ -16,8 +16,8 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
   code-review skill, owner shots on design/* (shade shots via CI), AC-by-AC report. Deviations kept: window end exclusive, pre-10:00 target → same-day 19:00, ignored = untapped at next plan, notifName ≤12 chars, Notify.getInfo instead of NativeInfo.
 - R2 Plan DA done (5 MUST all taken, D-039; LATER → B-034), archived. Next after builder: Review DA → owner shots + APK phone test.
 - 09:50Z: branch @ 775e776, CI 49765640495: notify (AC8b) green, apk/ota-guards/save/video green; SMOKE red on 3 commits in a row
-  (regression). 10:07Z: builder pushed a604230 = smoke waits 40 s for Home ("emulator takes ~20 s"): REJECTED by lead, back→Home must match main;
-  builder told to find the blocking work on the leave path and revert the wait. Web shots on design/draft-nudges 4f06a18 (qa-shots/draft-nudges, en+hi).
+  → 10:46Z proven FLAKE (same sha 98d9a52 pass+fail; app answers back in ~1.5 s; GMS thrash lags presses ~20 s). Wait reverted to 15 s in 0edf385.
+  Real bug found: android/ci/ota.sh hardcoded ota/dev/v1 but NATIVE_API 2 publishes to v2 → fixed 0edf385 (OTA job never green on R2 before). Web shots on design/draft-nudges 4f06a18 (qa-shots/draft-nudges, en+hi).
   Rename not needed: visible label is already "Notifications" (en+hi); only internal keys say alerts (lead verified). 10:24Z builder interrupted
   and replied: measuring back→Home vs main, will revert the 40 s wait; also asked to check save(34) old-batch failure. Emulator shade shots on feat/draft-nudges-shots.
 CI: green on 7a88600 (Android smoke flaked once, rerun passed 08:46Z).
@@ -65,6 +65,8 @@ CI: green on 7a88600 (Android smoke flaked once, rerun passed 08:46Z).
 - maxDpr2 ON by default, fps60 OFF (D-024); feedPauseOnScroll ON, feedLowDpr OFF.
 
 ## Gotchas
+- NATIVE_API bump moves the OTA dev channel path (ota/dev/vN/): CI scripts must not hardcode v1.
+- GMS thrash on the CI emulator makes smoke/save fail intermittently; prove a regression with the same sha on two runs before blaming code.
 - After every merge check BOTH workflows (Pages + Android debug APK). The smoke job was red for 3 merges unnoticed.
 - Review pages: check popovers/menus inside horizontal scrollers (clipping) before sending to the owner.
 - Push to main = production deploy (Pages ~1 min) AND, if app paths changed, a new OTA bundle to every phone (applies at next cold start). Rollback = revert commit or ota_flag=reset; never force-push an older commit.
