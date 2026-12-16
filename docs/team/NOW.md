@@ -1,15 +1,14 @@
 # NOW (live handover; rewrite on every state change)
 Lead: session_01DKV8ri5YqkWZ8wE4745obw (lead #6, created by lead #5 at 20:40Z, owner asked to rotate). Lead #5 was session_01DKV8ripTGwZ1S89t6tHxyW (rotated at ~330K after polish-1 + editor-v2). Lead #4 was session_01DKV8rfyozw15ghc9a3tFzj (rotated at ~220K, both waves merged, no live children). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
-App main: 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped, language only in Settings; CI smoke fixed for editor-v2 back)
+App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped, language only in Settings; CI smoke fixed for editor-v2 back)
 
 ## Live children
 None. Builder session_01DKV8rk1jhiHuSohS3X5B73 and Review DA session_01DKV8rjVMrCFwrCCe6nhUcT archived. No scheduled check-ins.
-CI green on 3ca877e (smoke rerun after an emulator stall: 3 back presses leave the editor, back on Home minimizes). Owner question open: remove stray "?" at end of the editor coach line.
+CI green on 3ca877e (smoke rerun after an emulator stall: 3 back presses leave the editor, back on Home minimizes). Coach-line "?" removed 7a88600 (owner).
 
 ## Next
 - R2 notifications (needs owner: nudge copy pick, 8 options on drafts mockup artifact screens 5/5b; OK on bundle tagging new/seasonal/trending) → B-032/B-031 editor follow-ups, B-029 polish leftovers, B-030 crop drag/pinch, B-025, B-021.
 - Owner rules: message the owner only when a batch is done or blocked; owner reviews need phone-real mockups as a Claude artifact page.
-- Open owner check: the editor's coach line ends with a stray-looking "?" ("…to change it. ?") — ask if it should go.
 
 ## Owner to do
 - (done) OTA phone test PASS: 8aa6cc5 → aa7e191 after cold start (features/ota-updates.md).
