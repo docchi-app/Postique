@@ -5,7 +5,7 @@ import { GridTween, resolveGrid } from '../engine/layout';
 import { hit, hitSlot } from '../engine/luma';
 import { markAt } from '../engine/marks';
 import { PROFILE_SIZE, renderProfile } from '../engine/profile';
-import { frameSize, inputPages, renderFrame, type RenderInput, type View } from '../engine/render';
+import { frameSize, inputPages, inputSeconds, renderFrame, type RenderInput, type View } from '../engine/render';
 import { STRIP_VIEW } from '../engine/strip';
 import { isCarousel, isPuzzle, SLIDE_H, SLIDE_W } from '../engine/types';
 import { planLadder, startLadder } from '../engine/ladder';
@@ -227,6 +227,8 @@ export function LiveCanvas({
     let lastDraw = 0;
     const minGap = maxFps ? 1000 / maxFps - 5 : 0;
     // The ladder of shrunk photo copies is planned a moment after the photos, the canvas size or the layout last changed.
+    let calmSrc: RenderInput | null = null;
+    let calmOut: RenderInput | null = null;
     let planned: unknown = null;
     let plannedW = 0;
     let plannedKey = '';
@@ -324,14 +326,21 @@ export function LiveCanvas({
         raf = requestAnimationFrame(loop);
         return;
       }
-      const inp = inputRef.current;
-      const dur = inp.template.duration;
+      let inp = inputRef.current;
+      // Reduced motion: Auto shows only the calm effect (a fade). Made once per input, so the transition's frozen frame stays valid.
+      if (reducedMotion() && inp.reel?.tr === 'auto') {
+        if (calmSrc !== inp) (calmSrc = inp), (calmOut = { ...inp, reel: { ...inp.reel, tr: 'fade' } });
+        inp = calmOut!;
+      }
+      // A beat template's length is its plan's (Short or Long), and it loops with no hold: the end card is inside the plan.
+      const dur = inputSeconds(inp);
+      const holdS = inp.template.beat ? 0 : hold;
       // A frame drawn while holding still shows the moment the animation was held at.
       const clock = holding ? pausedAt : now;
       const secs = playing ? Math.max(0, clock - start.current) / 1000 : 0;
       // Stories loop. Carousels are still images, so they play once and stay.
       const once = reducedMotion() || isCarousel(inp.template) || isPuzzle(inp.template);
-      const t = once ? Math.min(secs, dur) : Math.min(secs % (dur + hold), dur);
+      const t = once ? Math.min(secs, dur) : Math.min(secs % (dur + holdS), dur);
       const dtReal = holding ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
       let view: View | undefined;
       let frame: RenderInput = inp;
@@ -424,7 +433,7 @@ export function LiveCanvas({
       const r0 = isNative ? performance.now() : 0;
       ladder.live = flags.ladderPrefetch;
       try {
-        renderFrame(c, frame, t, view, glide);
+        renderFrame(c, frame, t, view, glide, true);
         if (isNative) noteRender(performance.now() - r0);
       } finally {
         cropLive.on = false;

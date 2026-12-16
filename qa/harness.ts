@@ -7,7 +7,11 @@ import { TEMPLATES } from '../src/templates';
 import { DRAFTS as DRAFTS0, DRAFT_COPY as COPY0 } from '../src/templates/wave0';
 import { WAVE1, DRAFT_COPY as COPY1 } from '../src/templates/wave1';
 import { shrinkLog } from '../src/templates/wave0/kit';
-import { inputSeqPages, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
+import { inputSeconds, inputSeqPages, inputTiming, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
+import { stats as beatStats } from '../src/engine/beat/transitions';
+import { autoFor } from '../src/engine/beat/auto';
+import { boundaries } from '../src/engine/beat/plan';
+import type { BeatSource, ReelLen, TransitionId } from '../src/engine/beat/types';
 import { fontsReady } from '../src/engine/fonts';
 import { clearSceneCache } from '../src/engine/scenes';
 import { loadSamples, planTiers, sampleImg, sampleImgs, SAMPLES } from '../src/engine/samples';
@@ -81,6 +85,8 @@ type Args = {
   color?: string;
   /** Variable-slide carousels: how many body slides (the template's default when missing). Ids b1…, variants in turn, like the editor's "+". */
   bodies?: number;
+  /** Beat templates: length, transition and music timing. Missing = the Home card's input (Short, no music, no transitions). */
+  reel?: { len: ReelLen; tr: TransitionId; music?: BeatSource };
 };
 
 /** The body slides of a variable-slide carousel with `n` bodies, made the way the editor's "+" makes them. */
@@ -133,7 +139,16 @@ function inputOf(a: Args): RenderInput {
     grid,
     type: { ...DEFAULT_TYPE, pack: a.pack ?? tpl.typeDefault ?? 'original' },
     seq,
+    reel: a.reel,
   };
+}
+
+/** A fast hash of canvas pixels (FNV-1a over every byte), for "same pixels" checks. */
+function hashPixels(cv: HTMLCanvasElement) {
+  const d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+  let hsh = 2166136261;
+  for (let i = 0; i < d.length; i++) hsh = Math.imul(hsh ^ d[i], 16777619);
+  return (hsh >>> 0).toString(16);
 }
 
 /** A canvas copy of a loaded sample photo, cut to the box (sx, sy, sw, sh as 0..1) and run through `paint`. */
@@ -475,10 +490,86 @@ const qa = {
       for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       b64 = btoa(s);
     }
-    return { name: out.name, bytes: out.blob.size, type: out.type, fmt: fmt.mime, encoder: out.encoder, seconds: a.swipe ? swipeSeconds(input) : input.template.duration, ms, peakHeapMB: peak / 1048576, b64 };
+    return { name: out.name, bytes: out.blob.size, type: out.type, fmt: fmt.mime, encoder: out.encoder, seconds: a.swipe ? swipeSeconds(input) : inputSeconds(input), ms, peakHeapMB: peak / 1048576, b64 };
   },
   videoFormat() {
     return videoFormat();
+  },
+  /** The compiled beat plan of a beat template's input (frames at 30 fps), and the length in seconds. */
+  plan(a: Args) {
+    const input = inputOf(a);
+    const t = inputTiming(input);
+    return t ? { ...t, seconds: inputSeconds(input), auto: input.template.beat ? boundaries(t).map((_, i) => autoFor(input.template.beat!, t, i + 1, a.reel?.music?.energy)) : [] } : null;
+  },
+  /**
+   * Frames `from`..`to` (video frame numbers) drawn at `w`×`h` through the same renderFrame path as an export. For each: a hash of its pixels,
+   * its mean luma, and the mean absolute difference from the frame before it in the list (frame-diff energy). `png` also returns the frame as a data URL.
+   */
+  frames(a: Args & { from: number; to: number; w?: number; h?: number; png?: boolean }) {
+    const input = inputOf(a);
+    // The same frames with the transition off (tr 'cut'): `dev` is how far each frame is from its plain self (mean abs difference).
+    const plain: RenderInput | null = input.reel ? { ...input, reel: { ...input.reel, tr: 'cut' } } : null;
+    const w = a.w ?? 180;
+    const h = a.h ?? Math.round((w * 16) / 9);
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true })!;
+    const out: { f: number; hash: string; plain: string; dev: number; luma: number; diff: number; png?: string }[] = [];
+    let prev: Uint8ClampedArray | null = null;
+    for (let f = a.from; f <= a.to; f++) {
+      let plainHash = '';
+      let pd: Uint8ClampedArray | null = null;
+      if (plain) {
+        (window as unknown as { __reseed?: () => void }).__reseed?.();
+      renderFrame(cv, plain, f / 30, undefined, undefined, true);
+        pd = new Uint8ClampedArray(g.getImageData(0, 0, w, h).data);
+        let ph = 2166136261;
+        for (let i = 0; i < pd.length; i += 4) ph = Math.imul(ph ^ pd[i] ^ (pd[i + 1] << 8) ^ (pd[i + 2] << 16), 16777619);
+        plainHash = (ph >>> 0).toString(16);
+      }
+      (window as unknown as { __reseed?: () => void }).__reseed?.();
+      renderFrame(cv, input, f / 30, undefined, undefined, true);
+      const d = g.getImageData(0, 0, w, h).data;
+      let dev = 0;
+      if (pd) for (let i = 0; i < d.length; i += 4) dev += Math.abs(d[i] - pd[i]) + Math.abs(d[i + 1] - pd[i + 1]) + Math.abs(d[i + 2] - pd[i + 2]);
+      let hsh = 2166136261;
+      let luma = 0;
+      let diff = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        hsh = Math.imul(hsh ^ d[i] ^ (d[i + 1] << 8) ^ (d[i + 2] << 16), 16777619);
+        luma += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        if (prev) diff += Math.abs(d[i] - prev[i]) + Math.abs(d[i + 1] - prev[i + 1]) + Math.abs(d[i + 2] - prev[i + 2]);
+      }
+      const px = d.length / 4;
+      out.push({ f, hash: (hsh >>> 0).toString(16), plain: plainHash, dev: dev / (px * 3), luma: luma / px, diff: prev ? diff / (px * 3) : 0, png: a.png ? cv.toDataURL('image/png') : undefined });
+      prev = new Uint8ClampedArray(d);
+    }
+    return out;
+  },
+  /** Render counters (beat engine): live template draws and frozen ones since the last reset. */
+  resetCounters() {
+    beatStats.draws = beatStats.frozen = beatStats.copies = 0;
+  },
+  counters() {
+    return { ...beatStats };
+  },
+  /** Draws every frame of the video once (as an export does, at a small size) and reports the counters, for the cost rule. */
+  drawAll(a: Args & { w?: number }) {
+    const input = inputOf(a);
+    const w = a.w ?? 180;
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = Math.round((w * 16) / 9);
+    const n = Math.round(inputSeconds(input) * 30);
+    beatStats.draws = beatStats.frozen = beatStats.copies = 0;
+    const frozenAt: number[] = [];
+    for (let f = 0; f < n; f++) {
+      const z = beatStats.frozen;
+      renderFrame(cv, input, f / 30, undefined, undefined, true);
+      if (beatStats.frozen !== z) frozenAt.push(f);
+    }
+    return { frames: n, ...beatStats, frozenAt, hash: hashPixels(cv) };
   },
   /** Every piece of text of a story at time `t`, editable or not, with its box in design units. */
   boxes(a: Args & { t?: number }) {
@@ -497,7 +588,7 @@ const qa = {
     for (let r = 0; r < 5; r++) {
       const t0 = performance.now();
       for (let i = 0; i < n; i++) {
-        renderFrame(cv, input, (i / n) * input.template.duration);
+        renderFrame(cv, input, (i / n) * inputSeconds(input));
         // Reading a pixel back makes the browser finish the drawing, so the time is the real cost of a frame.
         cv.getContext('2d')!.getImageData(0, 0, 1, 1);
       }

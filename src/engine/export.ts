@@ -1,5 +1,6 @@
 import { easeInOut, soft, cover, grain, watermark } from './draw';
-import { inputLayout, inputPages, isLightInput, renderFrame, STILL_TIME, type RenderInput } from './render';
+import { inputLayout, inputPages, inputSeconds, isLightInput, renderFrame, STILL_TIME, type RenderInput } from './render';
+import { release as releaseTransitions } from './beat/transitions';
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 import { isNative } from '../platform';
 import { noteRecording } from '../platform/measure';
@@ -361,8 +362,14 @@ export async function exportVideo(input: RenderInput, onProgress: (p: number) =>
   const c = document.createElement('canvas');
   c.width = OUT_W;
   c.height = OUT_H;
-  const dur = input.template.duration;
-  const r = await record(c, dur, (t) => renderFrame(c, input, t), onProgress);
+  // A beat template's length comes from its plan (Short or Long, 240 to 600 frames), the others' from the template.
+  const dur = inputSeconds(input);
+  let r: Recorded;
+  try {
+    r = await record(c, dur, (t) => renderFrame(c, input, t, undefined, undefined, true), onProgress);
+  } finally {
+    releaseTransitions(c);
+  }
   return { blob: r.blob, name: `postique-${slug(input.template.name)}.${r.ext}`, type: r.type, encoder: r.encoder };
 }
 

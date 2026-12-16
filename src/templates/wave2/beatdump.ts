@@ -1,0 +1,74 @@
+/*
+ * Photo dump, a cut on every beat (wave 2, a beat template, OQ2 of music R1).
+ * Concept: the photo dump as a Reel. One full-frame photo per cut, each a little closer than the one before, a lime "photo dump" title
+ * that pops on the beat and a k / N counter. With no music a cut is 0.8 s; with a song it is its beat. It is also where the transitions
+ * (Flash, Zoom, Slide, Whip, Glitch, Fade) show best, because every cut is full frame.
+ * Look: black, photos edge to edge, one lime accent, Anton title (like the other Reels).
+ * Scale: title 44 · counter 14 mono · counter and title sit between SAFE_TOP and SAFE_BOTTOM (Reels bottom band).
+ */
+import { clamp, cover, easeOut, fitFont, grain } from '../../engine/draw';
+import { hprog, paintText } from '../../engine/text';
+import { SAFE_BOTTOM, type Template } from '../../engine/types';
+import { ANTON, MONO, f } from '../fonts';
+
+export const beatDumpTpl: Template = {
+  id: 'w2-beatdump',
+  name: 'Photo dump reel',
+  nameHi: 'फ़ोटो डंप रील',
+  categories: ['trending', 'friends', 'travel'],
+  // Off Home until the lead lists it in homeSplit.ts (then drop `hidden`, add the id to qa/notify-known-ids.json and run scripts/trending-ids.mjs).
+  hidden: true,
+  slots: 8,
+  // The Short plan with no music: one photo a beat, 3 bars of 3.2 s.
+  duration: 9.6,
+  beat: { cutEvery: { short: 1, long: 1 }, accents: 'beat', autoPref: 'whip', stillBeat: 3 },
+  accents: ['#D7FF3D', '#FF5A36', '#00E5FF', '#FFFFFF'],
+  samples: ['friends-citylights', 'chai-hand', 'goa-beach-wide', 'market-spice', 'road-trip-feet', 'party-balloons', 'sunset-tall', 'friends-beach-backs'],
+  fields: [
+    { key: 'title', label: 'Title', labelHi: 'शीर्षक', value: 'photo dump' },
+    { key: 'sub', label: 'Small print', labelHi: 'छोटा टेक्स्ट', value: 'this month' },
+  ],
+  copy: { hinglish: { title: 'photo dump', sub: 'is mahine' } },
+  draw({ ctx, photos, text, accent, beat }) {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, 360, 640);
+    if (!beat) return;
+    const n = photos.length;
+    const flip = beat.pass % 2 ? -1 : 1;
+    // A slow push in each photo, drifting a little to the side, the other way on the next pass.
+    const u = clamp(beat.segT / Math.max(0.3, beat.segLen));
+    cover(ctx, photos[beat.photo], 0, 0, 360, 640, 1.04 + 0.07 * u, 0.45 + flip * (beat.photo % 2 ? -1 : 1) * 0.04 * u);
+    const shade = ctx.createLinearGradient(0, 640 * 0.58, 0, 640);
+    shade.addColorStop(0, 'rgba(0,0,0,0)');
+    shade.addColorStop(1, 'rgba(0,0,0,0.72)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 360, 640);
+
+    // The title pops on every cut.
+    const title = text.title || '';
+    if (title) {
+      const pop = 1 + 0.14 * Math.max(0, 1 - beat.segT / 0.16);
+      ctx.save();
+      ctx.translate(24, SAFE_BOTTOM - 40);
+      ctx.scale(pop, pop);
+      ctx.fillStyle = accent;
+      fitFont(ctx, (s) => f(400, s, ANTON), title.toUpperCase(), 280, 46, 22);
+      ctx.textAlign = 'left';
+      paintText(ctx, title.toUpperCase(), 0, 0, { t: beat.segT, start: 0, photo: true, shade: 0.3 });
+      ctx.restore();
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.font = f(700, 14, MONO);
+    ctx.fillText(`${beat.photo + 1} / ${n}`, 26, SAFE_BOTTOM - 14);
+    const sub = text.sub || '';
+    if (sub) {
+      ctx.textAlign = 'right';
+      ctx.globalAlpha = hprog(easeOut(clamp(beat.segT / 0.3)));
+      ctx.fillText(sub.toUpperCase().slice(0, 28), 300, SAFE_BOTTOM - 14);
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'left';
+    }
+    grain(ctx, 0.08);
+  },
+};

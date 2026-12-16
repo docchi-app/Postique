@@ -28,6 +28,10 @@ import { haptic, reducedMotion } from './motion';
 import { toast } from '../platform/toast';
 import { Thumb } from './Thumb';
 import { refreshDateCopy } from '../templates/datecopy';
+import { ReelPanel } from './reels/ReelPanel';
+import { DEFAULT_REEL, reelOf, reelSeconds, type ReelChoice } from './reels/reel';
+import { REEL_STRINGS } from './reels/strings';
+import { inputTiming } from '../engine/render';
 
 export type Draft = {
   tpl: Template;
@@ -48,6 +52,8 @@ export type Draft = {
   seq?: SeqSlide[];
   /** Photos of slides the person removed, kept so none is lost: "Not in your post" in the Photos tab. Never saved. */
   spare?: Spare[];
+  /** Beat templates (Reels): the length and the transition. Saved with the draft (codec.ts, `reel: { v: 1, len, tr }`). */
+  reel?: ReelChoice;
 };
 
 export function newDraft(tpl: Template): Draft {
@@ -65,6 +71,7 @@ export function newDraft(tpl: Template): Draft {
     grid: defaultGrid(tpl),
     type: { ...DEFAULT_TYPE, pack: tpl.typeDefault ?? 'original' },
     crop: Array(tpl.slots).fill('auto'),
+    reel: tpl.beat ? { ...DEFAULT_REEL } : undefined,
   };
 }
 
@@ -157,7 +164,7 @@ function swapLookText(tpl: Template, text: Record<string, string>, from: Layout 
 
 type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
 type Tool = 'photos' | 'words' | 'look' | 'colour' | 'type';
-type Sub = 'layout' | 'filter' | 'colour' | 'type';
+type Sub = 'layout' | 'filter' | 'colour' | 'type' | 'reel';
 const TOOLS: Tool[] = ['photos', 'words', 'look', 'colour', 'type'];
 
 /** Editor strings (English | Hindi). */
@@ -743,7 +750,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const setDetent = (v: 'half' | 'full' | ((x: 'half' | 'full') => 'half' | 'full')) => (holdDraw(450), setDetentRaw(v));
   const [previewOpen, setPreviewOpen] = useState(false);
   const [gridReady, setGridReady] = useState(false);
-  const [sub, setSub] = useState<Sub>(d.tpl.layouts ? 'layout' : 'filter');
+  const [sub, setSub] = useState<Sub>(d.tpl.beat ? 'reel' : d.tpl.layouts ? 'layout' : 'filter');
   const [sel, setSel] = useState<number | null>(null);
   const [wordKey, setWordKey] = useState<string | null>(null);
   const [replay, setReplay] = useState({ k: 0, from: 0 });
@@ -809,7 +816,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     rt.current = window.setTimeout(
       () => {
         before?.();
-        replayAt(reducedMotion() ? d.tpl.duration : from);
+        replayAt(reducedMotion() ? reelSeconds(d) : from);
       },
       400,
     );
@@ -817,6 +824,14 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const lastEdit = useRef<string | null>(null);
   const focusAfter = useRef<string | null>(null);
   const replayAt = (from: number) => setReplay((r) => ({ k: r.k + 1, from }));
+  /** A length or transition pick on a Reel: saved with the draft; the preview restarts just before the first cut, so the effect shows at once. */
+  const setReel = (patch: Partial<ReelChoice>) => {
+    const next = { ...(d.reel ?? DEFAULT_REEL), ...patch };
+    set((x) => ({ ...x, reel: { ...(x.reel ?? DEFAULT_REEL), ...patch } }));
+    const t = inputTiming({ template: d.tpl, reel: next });
+    const first = t?.cutFrames[1] ?? t?.outroFrame ?? 0;
+    replayAt(reducedMotion() ? reelSeconds({ tpl: d.tpl, reel: next }) : Math.max(0, first / 30 - 0.4));
+  };
   const editText = (key: string, value: string) => {
     lastEdit.current = key;
     set((x) => ({ ...x, text: { ...x.text, [key]: value } }));
@@ -910,7 +925,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     haptic();
     setSub(sb);
     setStrengthOpen(false);
-    setTab(sb === 'layout' ? 'layout' : sb === 'filter' ? 'filter' : sb === 'colour' ? 'colour' : 'text');
+    setTab(sb === 'layout' ? 'layout' : sb === 'filter' || sb === 'reel' ? 'filter' : sb === 'colour' ? 'colour' : 'text');
   };
   useBack(open && !desktop, () => (setOpen(false), setDetent('half'), setHowOpen(false)));
   useBack(open && !desktop && detent === 'full', () => setDetent('half'));
@@ -1444,6 +1459,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 type: d.type,
                 marks: tab === 'photos' ? softSlots : undefined,
                 seq: d.seq,
+                reel: reelOf(d),
               }}
             />
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
@@ -1625,7 +1641,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </div>
   );
   // A: the same keyed pieces in half and full, so a detent change keeps the filter thumbnails mounted instead of re-making them.
+  const reelBlock = d.tpl.beat ? <ReelPanel tpl={d.tpl} reel={d.reel} lang={lang === 'hi' ? 'hi' : 'en'} onChange={setReel} /> : null;
   const lookStackA = [
+    reelBlock && <Fragment key="reel">{reelBlock}</Fragment>,
     layoutBody && (
       <h4 className="v2-h" key="hl">
         {s.tabLayout}
@@ -1637,25 +1655,28 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </h4>,
     <Fragment key="filter">{filterBody}</Fragment>,
   ];
-  const subLabel = (x: Sub) => (x === 'layout' ? s.tabLayout : x === 'filter' ? s.tabFilter : x === 'colour' ? s.tabColour : t2.tool.type);
-  const subBody = (x: Sub) => (x === 'layout' ? layoutBody : x === 'filter' ? filterBody : x === 'colour' ? colourBody : typeBody);
+  const subLabel = (x: Sub) => (x === 'reel' ? REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'].tab : x === 'layout' ? s.tabLayout : x === 'filter' ? s.tabFilter : x === 'colour' ? s.tabColour : t2.tool.type);
+  const subBody = (x: Sub) => (x === 'reel' ? reelBlock : x === 'layout' ? layoutBody : x === 'filter' ? filterBody : x === 'colour' ? colourBody : typeBody);
   /** The panel of a tool: the full-height body in the sheet (and on desktop), or one horizontal strip at the half detent. */
   const panelOf = (t: Tool, horizontal: boolean) => {
     if (t === 'photos') return horizontal ? photosH : photoGrid;
     if (t === 'words') return wordsPanel;
     if (t === 'look') {
       if (!horizontal) return lookStackA;
+      // Half detent: a Look tool with more than one part (layouts; a Reel's length and transitions) gets a row of sub tabs.
+      const subs: Sub[] = d.tpl.beat ? ['reel', 'filter'] : d.tpl.layouts ? ['layout', 'filter'] : [];
+      const shown: Sub = subs.includes(sub) ? sub : 'filter';
       return [
-        d.tpl.layouts && (
+        subs.length > 0 && (
           <div className="hrow subs" role="tablist" key="subs">
-            {(['layout', 'filter'] as Sub[]).map((x) => (
-              <button key={x} role="tab" aria-selected={sub === x} className={'chip' + (sub === x ? ' on' : '')} onClick={() => pickSub(x)}>
+            {subs.map((x) => (
+              <button key={x} role="tab" aria-selected={shown === x} className={'chip' + (shown === x ? ' on' : '')} onClick={() => pickSub(x)}>
                 {subLabel(x)}
               </button>
             ))}
           </div>
         ),
-        <Fragment key={d.tpl.layouts && sub === 'layout' ? 'layout' : 'filter'}>{subBody(d.tpl.layouts && sub === 'layout' ? 'layout' : 'filter')}</Fragment>,
+        <Fragment key={shown}>{subBody(shown)}</Fragment>,
       ];
     }
     return t === 'colour' ? colourBody : typeBody;
@@ -2028,10 +2049,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </nav>
   );
   const half = detent === 'half';
+  /** A Reel's Look tool at the half detent shows the length and transitions (more than one strip tall): the sheet gets a little more room and the body scrolls. */
+  const reelOpen = !!d.tpl.beat && tool === 'look' && sub === 'reel' && half;
   const dockPanel =
     open || desktop ? (
       !desktop ? (
-        <div ref={sheetRef} className={'a-sheet ' + detent + (wordSolo && tool === 'words' ? ' solo' : '')} role="tabpanel" data-tool={tool}>
+        <div
+          ref={sheetRef}
+          className={'a-sheet ' + detent + (wordSolo && tool === 'words' ? ' solo' : '')}
+          role="tabpanel"
+          data-tool={tool}
+          style={reelOpen ? ({ '--a-half-x': '120px' } as CSSProperties) : undefined}
+        >
           <i className="a-probe half" aria-hidden />
           <i className="a-probe full" aria-hidden />
           {!kb && head}
@@ -2051,7 +2080,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 )}
               </>
             ) : (
-              <div className={'h-panel ' + (half && tool !== 'words' ? 'hz' : 'vt') + ' a-body'} key={tool} data-tool={tool}>
+              <div className={'h-panel ' + (half && tool !== 'words' && !reelOpen ? 'hz' : 'vt') + ' a-body'} key={tool} data-tool={tool}>
                 {panelOf(tool, half && tool !== 'words')}
               </div>
             )}
@@ -2255,7 +2284,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       {extras}
       {previewOpen && (
         <Preview
-          input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq }}
+          input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d) }}
           ar={carousel ? STRIP_VIEW.w / STRIP_VIEW.h : frameAr}
           carousel={carousel}
           pages={pages}

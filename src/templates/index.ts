@@ -43,6 +43,7 @@ import { dumpW0Tpl } from './wave0/dump';
 import { tipsTpl } from './wave0/tips';
 import { wrappedTpl } from './wave0/wrapped';
 import { WAVE1 } from './wave1';
+import { WAVE2 } from './wave2';
 
 /**
  * Home order: personal templates first, a mix of looks; shop templates at the end.
@@ -53,6 +54,7 @@ export const TEMPLATES: Template[] = [
   wrappedTpl,
   tipsTpl,
   ...WAVE1,
+  ...WAVE2,
   dumpGridTpl,
   bentoTpl,
   shorelineTpl,
