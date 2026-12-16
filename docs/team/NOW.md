@@ -6,7 +6,8 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 (owner 10:30Z: run sessions in parallel, no stuck sessions → lead checks all children every 10 min, interrupts any silent >15 min)
 - R2 save(34) fixer session_01DKV8rfsdRiCru1k4qF1txi (Sonnet high, 10:32Z): "old batch survived the restart" on a604230.
 - R2 Review DA session_01DKV8rhijCuehpEZ5geWuBu (Opus medium, 10:32Z) on feat/draft-nudges.
-- Trending design session_01DKV8ri4nT2dkMWrkDATu3R (Opus medium, 10:32Z): B-035 plan (D-040, D-041 on by default, no off-switch).
+- Trending builder session_01DKV8rkHDNee5wAFG2wEakP (Sonnet high, 10:36Z) on feat/trending, spec features/trending.md @ 0e5de8f (design session done, archived).
+  Deploy blocked on OWNER Cloudflare setup (steps in trending.md); code + local tests proceed meanwhile.
 - R2 builder 1 session_01DKV8rfcB1R2iJXhhtymyPX hit 344K, archived 09:04Z after pushing a0e76cb (qa/notify-ui.mjs + notify-mock.mjs, UNVERIFIED, no shot script).
   Smoke failed on 98d9a52 (same symptoms as the main flake; simplify touched seen.ts/run.ts/App.tsx) → builder 2 checks CI run 49759708223 first.
   Builder 2 session_01DKV8riAjtYVjLByE4S3XWN started 09:03Z from 98d9a52 (owns CI fixes, rename Alerts→Notifications, code-review, shots on design/draft-nudges, AC report). Builder 1 TODO list: CI 49758411563 notify emulator job (AC8b/AC12, expect fix rounds on notify.sh dump parsing),
