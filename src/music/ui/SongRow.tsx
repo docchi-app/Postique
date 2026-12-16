@@ -3,7 +3,6 @@ import { entryOf } from '../library';
 import type { MusicStrings } from '../strings';
 import type { PlayerState, Song } from '../types';
 import { Cover, Eq, Icon, PlayButton } from './Covers';
-import { useCanSaveWithMusic } from './hooks';
 import { togglePreview } from './preview';
 
 export const titleOf = (song: Song, lang: Lang) => (lang === 'hi' && song.src === 'own' && entryOf(song.id)?.titleHi) || song.title;
@@ -32,6 +31,8 @@ type Props = {
   m: MusicStrings;
   p: PlayerState;
   offline: boolean;
+  /** Whether this phone can save the song into the video (null: not known yet). The list asks once for all its rows. */
+  mux: boolean | null;
   /** Add music sheet: a tap opens the row in place (▶ and Use) instead of the song sheet. */
   picker?: boolean;
   open?: boolean;
@@ -42,12 +43,12 @@ type Props = {
 };
 
 /** One song: cover, title, sub, tags, ▶. Tapping the row body is `onBody` (the song sheet, or expanding in the picker). */
-export function SongRow({ song, lang, m, p, offline, picker, open, onBody, onUse, onMenu, onRemove }: Props) {
+export function SongRow({ song, lang, m, p, offline, mux, picker, open, onBody, onUse, onMenu, onRemove }: Props) {
   const title = titleOf(song, lang);
   const mine = p.id === song.id && p.tag === 'prev';
   const playing = mine && (p.playing || p.loading);
   const sub = song.src === 'mine' ? (song.status === 'finding' ? m.finding : song.status === 'error' ? errCopy(m, song.err) : m.subMine(song.length)) : m.subOwn(song.length);
-  const tags = tagsOf(song, m, offline, useCanSaveWithMusic());
+  const tags = tagsOf(song, m, offline, mux);
   const shown = open ? tags.slice(0, 1) : tags;
   const blocked = song.src === 'own' && song.status === 'remote' && offline;
   const noPlay = song.src === 'mine' && song.status !== 'ready';

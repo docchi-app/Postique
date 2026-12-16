@@ -4,7 +4,7 @@
  * phone can encode H.264 through WebCodecs; a phone that cannot gets the honest "can't add music on this phone yet" copy and NO promise anywhere.
  * Also: no track carries the "New" badge (none is new in release 1).      node qa/music-copy.mjs     (env URL, default http://localhost:4173)
  */
-import { boot, makeChecker, openMusic } from './music-common.mjs';
+import { boot, makeChecker, openAddMusic } from './music-common.mjs';
 
 const { st, check } = makeChecker();
 const OK = "try{VideoEncoder.isConfigSupported=async(c)=>({supported:true,config:c});}catch(e){}";
@@ -39,9 +39,7 @@ for (const lang of ['en', 'hi']) {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
     // Add music sheet
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('pq-add-music', { detail: { suggest: ['desi'] } })));
-    await page.waitForSelector('.ms-sheet.tall');
-    await page.waitForTimeout(800);
+    await openAddMusic(page);
     const add = await page.locator('.ms-sheet.tall').innerText();
     check(`[${tag}] Add music: ${mode === 'can' ? 'promises the music in the video' : 'no promise, says it cannot yet'}`, mode === 'can' ? W.promise.test(add) && !add.includes(W.noInfo) : !W.promise.test(add) && add.includes(W.noInfo), add.replace(/\n/g, ' | ').slice(0, 200));
     await b.close();

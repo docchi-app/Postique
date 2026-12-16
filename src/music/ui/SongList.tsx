@@ -97,6 +97,7 @@ function FilePick({ className, children, onFile, label }: { className: string; c
 export function SongList({ m, lang, b, update, picker, suggest, onOpenSong, onUse }: { m: MusicStrings; lang: Lang; b: Browse; update: (p: Partial<Browse>) => void; picker?: boolean; suggest?: Vibe[]; onOpenSong?: (song: Song) => void; onUse?: (song: Song) => void }) {
   const { own, state, offline } = useLibrary();
   const mine = useMine();
+  const mux = useCanSaveWithMusic();
   const p = usePlayerState();
   const [open, setOpen] = useState<string | null>(null);
   const [menu, setMenu] = useState<Song | null>(null);
@@ -120,6 +121,7 @@ export function SongList({ m, lang, b, update, picker, suggest, onOpenSong, onUs
       m={m}
       p={p}
       offline={offline}
+      mux={mux}
       picker={picker}
       open={picker && open === song.src + song.id}
       onBody={() => (picker ? setOpen((o) => (o === song.src + song.id ? null : song.src + song.id)) : onOpenSong?.(song))}

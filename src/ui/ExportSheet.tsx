@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { recordSave } from '../usage/queue';
-import { cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
+import { cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
 import { toast } from '../platform/toast';
@@ -21,6 +21,7 @@ import { recordTake } from '../platform/measure';
 import { reelOf, reelSeconds } from './reels/reel';
 import { musicBytes, useReelMusic } from './reels/useMusic';
 import { isCached } from '../music/library';
+import { useCanSaveWithMusic } from '../music/ui/hooks';
 import { mr } from '../music/strings-reel';
 
 type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void;
@@ -81,19 +82,12 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const carousel = swipe || puzzle;
   const pages = inputPages({ template: d.tpl, grid: d.grid, seq: d.seq });
   const tiles = (d.tpl.puzzle?.cols ?? 3) * (layoutOf(d.tpl, d.grid?.layout)?.rows ?? 3);
-  // Whether frame-by-frame encoding works is only known after the browser answers; the file type shown follows it.
-  const [probed, setProbed] = useState(false);
-  useEffect(() => {
-    void probeWebCodecs().then(() => setProbed(true));
-  }, []);
-  const fmt = useMemo(videoFormat, [probed]);
+  // Whether frame-by-frame encoding works is only known after the browser answers (one probe, shared with the Music screens); the file type shown follows it.
+  const h264 = useCanSaveWithMusic();
+  const fmt = useMemo(videoFormat, [h264 !== null]);
   // Music (music R1, W3b): the Reel's song and whether this phone can put it into the video. Said BEFORE encoding, never "with music" unless the file has it.
   const mctx = useReelMusic(d);
   const mus = mr();
-  const [h264, setH264] = useState<boolean | null>(null);
-  useEffect(() => {
-    void probeWebCodecs().then(setH264);
-  }, []);
   const hasSong = !!d.tpl.beat && !!mctx.m;
   const wantMusic = hasSong && mctx.state === 'ready' && (mctx.m?.vol ?? 0) > 0;
   /** What the Save sheet says it will make. */

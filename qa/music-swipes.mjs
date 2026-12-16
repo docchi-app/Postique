@@ -6,7 +6,7 @@
  * search / segments / chips block scrolls the list (up) or closes the sheet (down).
  *   URL=http://localhost:4173 node qa/music-swipes.mjs
  */
-import { boot, makeChecker } from './music-common.mjs';
+import { boot, makeChecker, openAddMusic } from './music-common.mjs';
 const { st, check } = makeChecker();
 const note = (s) => console.log('note ' + s);
 
@@ -61,9 +61,7 @@ for (const cfg of [{ w: 390, h: 844, lang: 'en' }, { w: 360, h: 800, lang: 'hi' 
   await page.waitForTimeout(500);
   check(`[${tag}] song sheet: Back closes it (and stays on the Music tab)`, (await page.locator('.ms-sheet').count()) === 0 && (await page.locator('.ms-tab:not([hidden]) .ms-head').count()) === 1);
   // 2. Add music sheet
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('pq-add-music', { detail: { suggest: ['desi'] } })));
-  await page.waitForSelector('.ms-sheet.tall');
-  await page.waitForTimeout(800);
+  await openAddMusic(page);
   s0 = await scrolls(page, '.ms-sheet');
   const ab = await page.locator('.ms-sheet .ms-sbody').boundingBox();
   await swipe(page, ab.x + ab.width / 2, ab.y + ab.height * 0.8, ab.y + ab.height * 0.2);
@@ -87,19 +85,15 @@ for (const cfg of [{ w: 390, h: 844, lang: 'en' }, { w: 360, h: 800, lang: 'hi' 
   check(`[${tag}] Add music: a swipe down from the list at the top closes the sheet`, (await page.locator('.ms-sheet').count()) === 0);
   // title row drag, and a swipe down on the control block at the top
   for (const [what, pick] of [['title row', '.ms-shead'], ['search/segment block', '.ms-head']]) {
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('pq-add-music', { detail: { suggest: ['desi'] } })));
-    await page.waitForSelector('.ms-sheet.tall');
-    await page.waitForTimeout(800);
+    await openAddMusic(page);
     const hd = await page.locator('.ms-sheet ' + pick).boundingBox();
     await swipe(page, hd.x + 60, hd.y + 12, hd.y + 420);
     check(`[${tag}] Add music: a drag down from the ${what} closes it`, (await page.locator('.ms-sheet').count()) === 0);
   }
   // scrim tap, Back
   for (const how of ['scrim', 'back']) {
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('pq-add-music', { detail: { suggest: ['desi'] } })));
-    await page.waitForSelector('.ms-sheet.tall');
-    await page.waitForTimeout(800);
-    if (how === 'scrim') await page.mouse.click(ab.x + ab.width / 2, 12);
+    await openAddMusic(page);
+    if (how === 'scrim') await page.mouse.click(ab.x + ab.width / 2, 12);  // the scrim is the 44 px above the tall sheet
     else await page.goBack();
     await page.waitForTimeout(500);
     check(`[${tag}] Add music: ${how === 'scrim' ? 'a tap on the scrim' : 'Back'} closes it`, (await page.locator('.ms-sheet').count()) === 0);

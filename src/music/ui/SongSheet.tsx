@@ -101,7 +101,7 @@ export function useSheet(onClose: () => void) {
     const el = sheet.current;
     if (!el) return;
     let t0: { x: number; y: number; last: number; sc: HTMLElement | null; list: HTMLElement | null } | null = null;
-    let mode: 'idle' | 'drag' | 'proxy' | 'native' | 'skip' = 'idle';
+    let mode: 'idle' | 'drag' | 'proxy' | 'ignore' = 'idle';
     const ts = (e: TouchEvent) => {
       mode = 'idle';
       t0 = null;
@@ -111,18 +111,18 @@ export function useSheet(onClose: () => void) {
       t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, last: e.touches[0].clientY, sc, list: sc ? null : el.querySelector<HTMLElement>('.ms-sbody') };
     };
     const tm = (e: TouchEvent) => {
-      if (!t0 || mode === 'skip' || mode === 'native') return;
+      if (!t0 || mode === 'ignore') return;
       const y = e.touches[0].clientY;
       if (mode === 'idle') {
         const dy = y - t0.y;
         const dx = e.touches[0].clientX - t0.x;
         if (Math.abs(dy) < 10 && Math.abs(dx) < 10) return;
-        if (Math.abs(dy) < 2 * Math.abs(dx)) return void (mode = 'skip');
+        if (Math.abs(dy) < 2 * Math.abs(dx)) return void (mode = 'ignore');
         const target = t0.sc ?? t0.list;
         if (dy > 0 && (!target || target.scrollTop <= 0)) {
           mode = 'drag';
           live.current.start(y);
-        } else mode = t0.sc ? 'native' : 'proxy';
+        } else mode = t0.sc ? 'ignore' : 'proxy';
       }
       if (mode === 'drag') {
         e.preventDefault();

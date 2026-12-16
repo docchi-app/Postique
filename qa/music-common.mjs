@@ -38,6 +38,13 @@ export async function openMusic(page) {
   await page.waitForTimeout(400);
 }
 
+/** Opens the Add music sheet the way the editor does (its event), suggesting the desi vibe. */
+export async function openAddMusic(page) {
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('pq-add-music', { detail: { suggest: ['desi'] } })));
+  await page.waitForSelector('.ms-sheet.tall');
+  await page.waitForTimeout(800);
+}
+
 export const songs = (net) => Object.keys(net.hits).filter((k) => k.endsWith('.m4a')).length;
 export const jsons = (net) => Object.keys(net.hits).filter((k) => /\.[0-9a-f]{8}\.json$/.test(k)).length;
 export const player = (page, fn, arg) => page.evaluate(`(async () => { const L = window.__pqMusic.library, P = window.__pqMusic.player; return (${fn.toString()})(L, P, ${JSON.stringify(arg ?? null)}); })()`);
