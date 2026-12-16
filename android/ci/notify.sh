@@ -48,7 +48,14 @@ hook_ready() {
   return 1
 }
 # A cold start: the app process is stopped first (a warm `am start` only brings the old one to the front and logs no "home ready").
-cold() { adb shell am force-stop "$PKG"; sleep 1; launch && hook_ready; }
+cold() {
+  adb shell am force-stop "$PKG"; sleep 1
+  launch || return 1
+  hook_ready && return 0
+  # The usual cause is a web update that replaced the test bundle (the PQ_TEST bundle has the hook, the live site's has not).
+  adb logcat -d | grep -E 'ota: (downloading|cold start: switching)' | head -3 | sed 's/^/note: /'
+  return 1
+}
 home_key() { adb shell input keyevent KEYCODE_HOME; sleep 1; }
 # What is in the shade for this app, with nothing redacted.
 # (Only records of this app; each scenario waits for its own template's name, so a record of an earlier scenario in the archive part of the dump never counts.)
@@ -65,6 +72,16 @@ wait_shade() {
   return 1
 }
 open_shade() { adb shell cmd statusbar expand-notifications; sleep 2; }
+# The emulator's own apps (Google, Digital Wellbeing, Messages, "Settings Services") post notifications a minute or two after boot, a different number each run.
+# The lock screen has room for about three cards and puts the rest behind a row of icons: with four of theirs ahead of ours the draft notification was a bare
+# "P" icon and the lock-screen check failed (run 49882703954 attempt 2). Blocking their notifications cancels the ones showing and stops new ones.
+quiet_others() {
+  local p
+  for p in $(adb shell dumpsys notification --noredact | tr -d '\r' | grep -oE 'NotificationRecord\([^ ]+ pkg=[A-Za-z0-9._]+' | awk '{print $2}' | sed 's/^pkg=//' | sort -u | grep -v "^$PKG$"); do
+    adb shell pm revoke "$p" android.permission.POST_NOTIFICATIONS > /dev/null 2>&1 && note "notifications of $p switched off" || true
+  done
+  adb shell cmd statusbar collapse > /dev/null 2>&1 || true
+}
 # Taps the notification whose text matches $1 (uiautomator finds it in the open shade). Other apps' notifications (the emulator's "Enable Google Play
 # services" ones) can fill the first screen of the shade: when the text is not there, the shade is scrolled up and read again.
 tap_notification() {
@@ -161,6 +178,7 @@ if grep -q 'publicVersion=Notification(' <<< "$rec"; then ok "the notification c
 # What the lock screen actually draws (secure lock, private content hidden): read from the screen with uiautomator, not from the store.
 # Only this one draft notification is in the shade here, so the system has nothing to bundle under a bare "Postique" header.
 echo "== lock screen, public version =="
+quiet_others
 adb shell locksettings set-pin 1234 > /dev/null 2>&1 || fail "could not set a lock PIN"
 adb shell settings put secure lock_screen_allow_private_notifications 0
 adb shell settings put secure lock_screen_show_notifications 1
@@ -289,4 +307,6 @@ p=$(cdp '__pqTestNotify.pending()' --await); echo "$p" > "$OUT/pending-seen.json
 [ "$(jq -r '.pending | length' <<< "$p")" = 0 ] && ok "template seen: nothing scheduled" || fail "scheduled although the template was seen: $p"
 
 adb logcat -d > "$OUT/logcat.txt"
+# The test APK must never have fetched a web update (its update address is a closed port, see apk-test in android.yml): a swapped bundle has no test hook.
+if [ -f "$OUT/logcat-full.txt" ] && grep -qE 'ota: (downloaded|cold start: switching)' "$OUT/logcat-full.txt"; then fail "the test APK took a web update (ota: downloaded/switching in logcat-full.txt)"; else ok "no web update was fetched by the test APK"; fi
 exit $status

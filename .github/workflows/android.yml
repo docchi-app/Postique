@@ -197,7 +197,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The same debug APK built with PQ_TEST=1: it has the CI-only test hook (window.__pqTest, src/platform/testHook.ts). Used only by the job `save`; never shared.
+  # The same debug APK built with PQ_TEST=1: it has the CI-only test hook (window.__pqTest, src/platform/testHook.ts). Used by the jobs `save` and `notify`; never shared.
+  # Its web-update address (-PotaBase) points at a closed local port: the update check then finds nothing. Without that, the app looks for the live website's
+  # bundle, and when a push to main landed while this run was going (a newer commit than this APK's) it downloaded that bundle, which has no test hook, and
+  # the next cold start ran it: "window.__pqTestNotify is not defined" in every scenario after the first (the red notify runs on main, 2026-12-16).
   apk-test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -221,7 +224,7 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon assembleDebug -PotaBase=https://127.0.0.1:9/ota/
       - uses: actions/upload-artifact@v4
         with:
           name: postique-test-apk
