@@ -1,0 +1,82 @@
+{
+ "punjabi-dhol-bounce": {
+  "title": "Dhol Bounce",
+  "vibe": "desi",
+  "tags": [
+   "bhangra",
+   "dhol",
+   "party"
+  ],
+  "isNew": true
+ },
+ "punjabi-desi-swag": {
+  "title": "Desi Swag",
+  "vibe": "desi",
+  "tags": [
+   "punjabi",
+   "hip-hop",
+   "dhol"
+  ],
+  "isNew": true
+ },
+ "lofi-chai-break": {
+  "title": "Chai Break",
+  "vibe": "lofi",
+  "tags": [
+   "lofi",
+   "chill",
+   "sitar"
+  ],
+  "isNew": true
+ },
+ "lofi-monsoon-window": {
+  "title": "Monsoon Window",
+  "vibe": "lofi",
+  "tags": [
+   "lofi",
+   "rain",
+   "bansuri"
+  ],
+  "isNew": true
+ },
+ "lofi-rooftop-tabla": {
+  "title": "Rooftop Tabla",
+  "vibe": "lofi",
+  "tags": [
+   "lofi",
+   "tabla",
+   "harmonium"
+  ],
+  "isNew": true
+ },
+ "edm-neon-drop": {
+  "title": "Neon Drop",
+  "vibe": "edm",
+  "tags": [
+   "edm",
+   "house",
+   "hype"
+  ],
+  "isNew": true
+ },
+ "edm-baraat-trap": {
+  "title": "Baraat Trap",
+  "vibe": "edm",
+  "tags": [
+   "trap",
+   "shehnai",
+   "hype"
+  ],
+  "isNew": true
+ },
+ "festive-kirtan-rush": {
+  "title": "Kirtan Rush",
+  "vibe": "dev",
+  "tags": [
+   "devotional",
+   "festive",
+   "harmonium"
+  ],
+  "isNew": true
+ }
+}
