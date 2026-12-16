@@ -312,19 +312,204 @@ button:disabled {
   margin: 0 auto;
   padding-bottom: 40px;
 }
-.tagline {
-  margin: 4px 16px 16px;
-  font-size: 28px;
-  line-height: 1.15;
-  letter-spacing: -0.6px;
-  font-weight: 600;
-  max-width: 16em;
+/* Section head: today's one-line tagline for the side, as a 15/600 row (the 28 px headline it replaces took ~70 px above the fold). */
+.sechead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  margin: 4px 0 8px;
+  padding: 0 16px;
 }
-.intro .tagline {
+.sechead h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.intro .sechead {
   animation: rise var(--slow) var(--ease-out) both;
 }
-html[lang='hi'] .tagline {
-  letter-spacing: 0;
+/* "Start with a song" (Music tab on): a card that opens the Music tab. */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: calc(100% - 32px);
+  margin: 4px 16px 16px;
+  padding: 16px;
+  border-radius: 20px;
+  text-align: left;
+  background: linear-gradient(135deg, #1f2410 0%, #161618 60%);
+  border: 1px solid #2f3818;
+  transition: transform var(--fast) var(--ease-out);
+}
+.hero:active {
+  transform: scale(0.98);
+}
+.hero-stack {
+  flex: none;
+  position: relative;
+  width: 72px;
+  height: 56px;
+}
+/* Neutral tiles, not song art: nothing here is a real song (no fake data). */
+.hero-stack i {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(145deg, #2c3317, #1b1d1f);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+.hero-stack i:nth-child(1) {
+  left: 0;
+  top: 8px;
+  transform: rotate(-8deg);
+}
+.hero-stack i:nth-child(2) {
+  left: 12px;
+  top: 2px;
+  transform: rotate(2deg);
+  background: linear-gradient(145deg, #34401a, #202226);
+}
+.hero-stack i:nth-child(3) {
+  left: 24px;
+  top: 6px;
+  transform: rotate(10deg);
+  background: linear-gradient(145deg, #3d4b1d, #24262a);
+}
+.hero-txt {
+  flex: 1;
+  min-width: 0;
+}
+.hero-txt b {
+  display: block;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.hero-txt span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.hero-go {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--bg);
+}
+/* Bottom tab bar (Music tab on). Opaque, no blur: it sits over a grid of live canvases and a blur would redraw on every scroll frame. */
+.tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  height: calc(60px + env(safe-area-inset-bottom));
+  padding: 0 8px env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  view-transition-name: tabbar;
+}
+.tabs-in {
+  display: flex;
+  align-items: center;
+  height: 59px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.tabs button {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 14px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tabs button:focus-visible {
+  outline-offset: -2px;
+}
+.tabs button.on {
+  color: var(--text);
+}
+.tabs button.on svg {
+  color: var(--accent);
+}
+.tabs button:active svg {
+  transform: scale(0.9);
+}
+.tabs svg {
+  transition: transform var(--fast) var(--ease-out);
+}
+/* While the bar shows: the footer clears it, and toasts sit above it. */
+.home.tabbed {
+  padding-bottom: calc(60px + env(safe-area-inset-bottom) + 24px);
+}
+.home.tabbed .foot {
+  padding-bottom: 12px;
+}
+:root.has-tabs {
+  --toast-bottom: calc(60px + env(safe-area-inset-bottom) + 16px);
+}
+.has-tabs .undo-toast {
+  bottom: var(--toast-bottom);
+}
+/* Music tab (placeholder until W3) */
+.music-tab {
+  min-height: 100dvh;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-bottom: calc(60px + env(safe-area-inset-bottom));
+}
+.music-top h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+.music-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: calc(100dvh - 60px - 60px - env(safe-area-inset-bottom));
+  color: var(--muted);
+}
+.music-ic {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--raised);
+}
+.music-empty p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
 }
 .chip {
   flex: none;
@@ -352,10 +537,6 @@ html[lang='hi'] .tagline {
   .grid {
     columns: 3;
     column-gap: 20px;
-  }
-  .tagline {
-    font-size: 44px;
-    margin-bottom: 24px;
   }
 }
 @media (min-width: 1100px) {
@@ -403,6 +584,9 @@ html[lang='hi'] .tagline {
   pointer-events: none;
 }
 .card-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   position: absolute;
   top: 10px;
   left: 10px;
@@ -1729,7 +1913,7 @@ html[lang='hi'] .safe-band span {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin: 4px 16px 16px;
+  margin: 4px 16px 12px;
   padding: 4px;
   background: var(--raised);
   border-radius: 999px;
