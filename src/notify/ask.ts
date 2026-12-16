@@ -122,7 +122,8 @@ export function useSoftAsk(active: boolean) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!s.want || !active) return setOpen(false);
-    const t = window.setTimeout(() => setOpen(true), 1200);
+    // The "Saved as draft" toast stays 4 s (platform/toast.ts) and fades; the sheet comes after it, never on top of it.
+    const t = window.setTimeout(() => setOpen(true), 4400);
     return () => clearTimeout(t);
   }, [s.want, active]);
   return { open, accept: () => void acceptSoftAsk(), later: laterSoftAsk };

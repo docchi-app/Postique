@@ -156,7 +156,10 @@ echo "== cleanup at start =="
 now=$(adb shell date +%s | tr -d '\r')
 adb shell "run-as $PKG sh -c 'mkdir -p cache/out/1000-old cache/out/$((now - 7200))000-2h cache/out/${now}000-fresh && echo x > cache/out/1000-old/a.jpg && echo x > cache/out/$((now - 7200))000-2h/a.jpg && echo x > cache/out/${now}000-fresh/a.jpg'"
 adb shell am force-stop "$PKG"
-launch
+# The emulator's Google Play services restart now and then and take the app down with them (their font provider; logcat says "Killing ... depends on
+# provider com.google.android.gms"). That is not the app: start it once more, and say so.
+before=$status
+launch || { status=$before; echo "note: the system stopped the app (emulator Play services restart); starting it again"; launch; }
 # The cleanup runs a moment after the page starts (a lazy chunk, then a few bridge calls): wait for it, up to 40 s.
 for _ in $(seq 1 40); do
   left=$(adb shell "run-as $PKG ls cache/out" | tr -d '\r')

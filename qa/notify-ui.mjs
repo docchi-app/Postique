@@ -11,7 +11,7 @@
  *
  *   WEB       the website build has no Notifications row, no soft-ask, and no notify code in dist/
  *   BASE      an old APK (native API 1, or no plugin) with this bundle: nothing about notifications, no errors
- *   ASK       fresh app: no sheet; after the first saved draft the sheet shows ~1.2 s after Home; "Turn on" asks Android, both switches on, no second sheet; "Not now" path
+ *   ASK       fresh app: no sheet; after the first saved draft the sheet shows ~4.4 s after Home (after the toast); "Turn on" asks Android, both switches on, no second sheet; "Not now" path
  *   ASKB      Android refuses its prompt twice: never asked again, Settings shows the blocked row and "Open Android settings"
  *   SETTINGS  the two switches persist across a reload (pq.notify.prefs.v1)
  *   LEAVE     leaving the app plans: one schedule call, wording from src/notify/copy.ts, time in the 10:00-20:00 window; coming back cancels
@@ -87,8 +87,8 @@ async function freshApp(opts = {}) {
 }
 const prefsOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('pq.notify.prefs.v1') || 'null'));
 const sheetUp = (page) => page.locator('.ns-sheet').count().then((n) => n > 0);
-/** True when no sheet shows during `ms` (the sheet comes ~1.2 s after Home is up, so 2.6 s is a fair wait). */
-const noSheetFor = async (page, ms = 2600) => {
+/** True when no sheet shows during `ms` (the sheet comes ~4.4 s after Home is up (after the 4 s toast), so 5.2 s is a fair wait). */
+const noSheetFor = async (page, ms = 5200) => {
   const t = Date.now();
   while (Date.now() - t < ms) {
     if (await sheetUp(page)) return false;
@@ -165,7 +165,7 @@ await section('BASE', async () => {
     await page.goto(app.url);
     await page.waitForSelector('.grid .card');
     await makeDraft(page);
-    check(`BASE [${label}] no soft-ask after a saved draft`, await noSheetFor(page, 2600));
+    check(`BASE [${label}] no soft-ask after a saved draft`, await noSheetFor(page, 5200));
     await leaveApp(page);
     await page.waitForTimeout(500);
     check(`BASE [${label}] leaving the app calls nothing on Notify (but getInfo)`, (await calls(page)).every((c) => c.method === 'getInfo'), JSON.stringify((await calls(page)).map((c) => c.method)));
@@ -181,15 +181,15 @@ await section('ASK', async () => {
   const L = await freshApp({ enabled: false, canPrompt: true, answer: 'allow' });
   const { page } = L;
   await appHome(page, app.url);
-  check('ASK fresh profile: no soft-ask on Home', await noSheetFor(page, 2600));
+  check('ASK fresh profile: no soft-ask on Home', await noSheetFor(page, 5200));
   check('ASK ... and nothing asked of Android yet', (await calls(page, 'requestPermission')).length === 0);
 
   // The first draft, with a photo, made through the real UI.
   const { toast, homeAt } = await makeDraft(page, { tpl: 'Trip', photos: 3, word: 'Weekend away' });
   check('ASK the draft saves with the "Saved as draft" toast and one record', toast && (await draftCount(page)) === 1);
-  const shown = await waitFor(() => sheetUp(page), 4500, 50);
+  const shown = await waitFor(() => sheetUp(page), 8000, 50);
   const dt = Date.now() - homeAt;
-  check('ASK the soft-ask sheet shows after Home is back, ~1.2 s later (not in the editor)', shown && dt >= 700 && dt <= 3500, `${dt} ms`);
+  check('ASK the soft-ask sheet shows after Home is back, ~4.4 s later (after the toast has gone, not in the editor)', shown && dt >= 4000 && dt <= 7000 && (await U.toasts(page)).length === 0, `${dt} ms`);
   check('ASK ... it reads "Want a nudge now and then?" with Turn on / Not now', /Want a nudge now and then\?/.test(await page.locator('.ns-sheet').innerText()) && (await page.locator('.ns-sheet button', { hasText: 'Turn on' }).count()) === 1 && (await page.locator('.ns-sheet button', { hasText: 'Not now' }).count()) === 1);
   check('ASK ... Android was not asked before the person said yes', (await calls(page, 'requestPermission')).length === 0);
 
@@ -204,9 +204,9 @@ await section('ASK', async () => {
   check('ASK ... and no blocked warning', (await page.locator('.warnrow').count()) === 0);
   await page.goto(app.url);
   await page.waitForSelector('.grid .card');
-  check('ASK the sheet does not come back after a reload', await noSheetFor(page, 2600));
+  check('ASK the sheet does not come back after a reload', await noSheetFor(page, 5200));
   await makeDraft(page, { tpl: 'Birthday' });
-  check('ASK ... nor after the 2nd saved draft', await noSheetFor(page, 2600));
+  check('ASK ... nor after the 2nd saved draft', await noSheetFor(page, 5200));
   noErr(L, 'ASK');
   await L.close();
 
@@ -214,7 +214,7 @@ await section('ASK', async () => {
   const O = await freshApp({ sdk: 32, enabled: true, canPrompt: false });
   await appHome(O.page, app.url);
   await makeDraft(O.page);
-  check('ASK [Android 12] the sheet shows', await waitFor(() => sheetUp(O.page), 4500, 50));
+  check('ASK [Android 12] the sheet shows', await waitFor(() => sheetUp(O.page), 8000, 50));
   await O.page.locator('.ns-sheet button', { hasText: 'Turn on' }).click();
   await O.page.waitForTimeout(500);
   check('ASK [Android 12] "Turn on" switches both on without calling requestPermission', (await calls(O.page, 'requestPermission')).length === 0 && (await prefsOf(O.page))?.draft === true && (await prefsOf(O.page))?.newDesigns === true);
@@ -225,25 +225,25 @@ await section('ASK', async () => {
   const np = N.page;
   await appHome(np, app.url);
   await makeDraft(np);
-  check('NOTNOW draft 1: the sheet shows', await waitFor(() => sheetUp(np), 4500, 50));
+  check('NOTNOW draft 1: the sheet shows', await waitFor(() => sheetUp(np), 8000, 50));
   await np.locator('.ns-sheet button', { hasText: 'Not now' }).click();
   await np.waitForTimeout(500);
   check('NOTNOW "Not now" closes the sheet and asks Android nothing', !(await sheetUp(np)) && (await calls(np, 'requestPermission')).length === 0);
   const pf = await prefsOf(np);
   check('NOTNOW ... both switches stay off', !pf?.draft && !pf?.newDesigns, JSON.stringify(pf));
   await makeDraft(np, { tpl: 'Birthday' });
-  check('NOTNOW draft 2: no sheet', await noSheetFor(np, 2600));
+  check('NOTNOW draft 2: no sheet', await noSheetFor(np, 5200));
   await makeDraft(np, { tpl: 'Scrapbook page' });
-  check('NOTNOW draft 3: the sheet shows again', await waitFor(() => sheetUp(np), 4500, 50));
+  check('NOTNOW draft 3: the sheet shows again', await waitFor(() => sheetUp(np), 8000, 50));
   await np.locator('.ns-sheet button', { hasText: 'Not now' }).click();
   await np.waitForTimeout(500);
   await makeDraft(np, { tpl: 'Trip' });
-  check('NOTNOW draft 4: never again', await noSheetFor(np, 2600));
+  check('NOTNOW draft 4: never again', await noSheetFor(np, 5200));
   await makeDraft(np, { tpl: 'Birthday' });
-  check('NOTNOW draft 5: never again', await noSheetFor(np, 2600));
+  check('NOTNOW draft 5: never again', await noSheetFor(np, 5200));
   await np.goto(app.url);
   await np.waitForSelector('.grid .card');
-  check('NOTNOW after a reload: never again', await noSheetFor(np, 2600));
+  check('NOTNOW after a reload: never again', await noSheetFor(np, 5200));
   noErr(N, 'NOTNOW');
   await N.close();
 });
@@ -254,24 +254,24 @@ await section('ASKB', async () => {
   const { page } = L;
   await appHome(page, app.url);
   await makeDraft(page);
-  check('ASKB draft 1: the sheet shows', await waitFor(() => sheetUp(page), 4500, 50));
+  check('ASKB draft 1: the sheet shows', await waitFor(() => sheetUp(page), 8000, 50));
   await page.locator('.ns-sheet button', { hasText: 'Turn on' }).click();
   await page.waitForTimeout(700);
   let rq = await calls(page, 'requestPermission');
   check('ASKB Android\'s prompt was shown and refused once', rq.length === 1 && (await phone(page)).os.denied === 1);
   check('ASKB ... the switches stay off and the sheet closes', !(await sheetUp(page)) && !(await prefsOf(page))?.draft);
   await makeDraft(page, { tpl: 'Birthday' });
-  check('ASKB draft 2: no sheet', await noSheetFor(page, 2600));
+  check('ASKB draft 2: no sheet', await noSheetFor(page, 5200));
   await makeDraft(page, { tpl: 'Scrapbook page' });
-  check('ASKB draft 3: the sheet shows once more', await waitFor(() => sheetUp(page), 4500, 50));
+  check('ASKB draft 3: the sheet shows once more', await waitFor(() => sheetUp(page), 8000, 50));
   await page.locator('.ns-sheet button', { hasText: 'Turn on' }).click();
   await page.waitForTimeout(700);
   rq = await calls(page, 'requestPermission');
   check('ASKB Android refused a second time (2 prompts in all, none after)', rq.length === 2 && (await phone(page)).os.canPrompt === false, `prompts=${rq.length}`);
   await makeDraft(page, { tpl: 'Trip' });
-  check('ASKB draft 4: never asked again', await noSheetFor(page, 2600));
+  check('ASKB draft 4: never asked again', await noSheetFor(page, 5200));
   await makeDraft(page, { tpl: 'Birthday' });
-  check('ASKB draft 5: never asked again', await noSheetFor(page, 2600));
+  check('ASKB draft 5: never asked again', await noSheetFor(page, 5200));
   check('ASKB ... Android was not asked a third time', (await calls(page, 'requestPermission')).length === 2);
 
   await openNotifyPage(page);
