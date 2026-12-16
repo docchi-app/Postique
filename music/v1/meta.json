@@ -1,6 +1,7 @@
 {
  "punjabi-dhol-bounce": {
   "title": "Dhol Bounce",
+  "titleHi": "ढोल बाउंस",
   "vibe": "desi",
   "tags": [
    "bhangra",
@@ -11,6 +12,7 @@
  },
  "punjabi-desi-swag": {
   "title": "Desi Swag",
+  "titleHi": "देसी स्वैग",
   "vibe": "desi",
   "tags": [
    "punjabi",
@@ -21,6 +23,7 @@
  },
  "lofi-chai-break": {
   "title": "Chai Break",
+  "titleHi": "चाय ब्रेक",
   "vibe": "lofi",
   "tags": [
    "lofi",
@@ -31,6 +34,7 @@
  },
  "lofi-monsoon-window": {
   "title": "Monsoon Window",
+  "titleHi": "मानसून विंडो",
   "vibe": "lofi",
   "tags": [
    "lofi",
@@ -41,6 +45,7 @@
  },
  "lofi-rooftop-tabla": {
   "title": "Rooftop Tabla",
+  "titleHi": "रूफ़टॉप तबला",
   "vibe": "lofi",
   "tags": [
    "lofi",
@@ -51,6 +56,7 @@
  },
  "edm-neon-drop": {
   "title": "Neon Drop",
+  "titleHi": "नियॉन ड्रॉप",
   "vibe": "edm",
   "tags": [
    "edm",
@@ -61,6 +67,7 @@
  },
  "edm-baraat-trap": {
   "title": "Baraat Trap",
+  "titleHi": "बारात ट्रैप",
   "vibe": "edm",
   "tags": [
    "trap",
@@ -71,6 +78,7 @@
  },
  "festive-kirtan-rush": {
   "title": "Kirtan Rush",
+  "titleHi": "कीर्तन रश",
   "vibe": "dev",
   "tags": [
    "devotional",

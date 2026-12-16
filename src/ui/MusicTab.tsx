@@ -1,4 +1,5 @@
 import type { Strings } from '../i18n';
+import '../music/player'; // registers the player (and the QA hook)
 import { GearIcon } from './DraftRow';
 import { NoteIcon } from './TabBar';
 
