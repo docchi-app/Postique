@@ -10,6 +10,11 @@ import { useScrollLock } from './useScrollLock';
 import { useBack } from '../platform/back';
 import type { RenderInput } from '../engine/render';
 import type { Strings } from '../i18n';
+import { STRIP_VIEW } from '../engine/strip';
+import { SLIDE_W } from '../engine/types';
+
+/** The part of the strip's width that is the current slide; the rest is the peek of the neighbours (the editor shows it, the full-screen preview does not). */
+const SLIDE_SHARE = SLIDE_W / STRIP_VIEW.w;
 
 export type FormatOpt = { id: string; label: string };
 
@@ -53,7 +58,8 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  const pw = box.w ? Math.max(72, Math.min(box.w - 32, (box.h - 16) * ar)) : 0;
+  // A carousel keeps the strip (swipe works) but is cropped to the current slide, centred, so no sliver of the next one shows.
+  const pw = box.w ? Math.max(72, Math.min((box.w - 32) / (carousel ? SLIDE_SHARE : 1), (box.h - 16) * ar)) : 0;
   return (
     <div className="pv" role="dialog" aria-modal="true" aria-label={t.title}>
       <header className="pv-top">
@@ -67,19 +73,21 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
       </header>
       <div className="pv-room" ref={room}>
         {pw > 0 && (
-          <div className={'preview' + (carousel ? ' carousel strip' : '')} style={{ '--ar': ar, '--pw': pw + 'px' } as CSSProperties}>
-            <LiveCanvas
-              key={profile ? 'profile' : 'plain'}
-              className="preview-canvas"
-              input={{ ...input, guides: false }}
-              replayKey={replay}
-              slide={slide}
-              strip={carousel}
-              profile={profile}
-              onSlide={onSlide}
-              maxDpr={1.5}
-            />
-            {overlay}
+          <div className={'pv-clip' + (carousel ? ' crop' : '')} style={{ '--clip': pw * (carousel ? SLIDE_SHARE : 1) + 'px' } as CSSProperties}>
+            <div className={'preview' + (carousel ? ' carousel strip' : '')} style={{ '--ar': ar, '--pw': pw + 'px' } as CSSProperties}>
+              <LiveCanvas
+                key={profile ? 'profile' : 'plain'}
+                className="preview-canvas"
+                input={{ ...input, guides: false }}
+                replayKey={replay}
+                slide={slide}
+                strip={carousel}
+                profile={profile}
+                onSlide={onSlide}
+                maxDpr={1.5}
+              />
+              {overlay}
+            </div>
           </div>
         )}
       </div>

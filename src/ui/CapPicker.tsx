@@ -3,6 +3,7 @@ import type { Lang, Strings } from '../i18n';
 import { ago, sizeText, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import { useBack } from '../platform/back';
 import { useScrollLock } from './useScrollLock';
+import { BrokenMark, brokenTitle } from './DraftRow';
 
 /**
  * "Delete an unfinished draft?" Shown at the first edit of a new post when the drafts are full (10, or about 400 MB) and no
@@ -34,9 +35,9 @@ export function CapPicker({ s, lang, kind, items, onDelete, onSkip }: { s: Strin
             <li key={it.id}>
               <button role="radio" aria-checked={pick === it.id} className={pick === it.id ? 'on' : ''} onClick={() => setPick(it.id)}>
                 <span className="radio" aria-hidden />
-                <span className="thumb">{it.snap ? <img src={it.snap} alt="" /> : null}</span>
+                <span className="thumb">{it.snap ? <img src={it.snap} alt="" /> : it.openable ? null : <BrokenMark />}</span>
                 <span className="tx">
-                  <b>{it.openable ? templateName(it.tplId, lang === 'hi') : s.cantOpen}</b>
+                  <b>{it.openable ? templateName(it.tplId, lang === 'hi') : brokenTitle(s, it)}</b>
                   <span>
                     {ago(it.updated, s)} · {sizeText(it.bytes)}
                   </span>

@@ -231,9 +231,9 @@ button:disabled {
   position: sticky;
   top: 0;
   z-index: 5;
-  background: rgba(11, 11, 12, 0.8);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  /* Opaque: cards must not show through behind the logo. A 1 px divider appears once the page has scrolled (.scrolled, set by Home). */
+  background: var(--bg);
+  transition: box-shadow var(--fast) ease;
   view-transition-name: topbar;
 }
 .brand {
@@ -259,28 +259,34 @@ button:disabled {
     transform: scale(1.35);
   }
 }
+/* Two 44 px buttons (the hit area), the visible capsule is the 36 px ::before and the pill 30 px, as before. */
 .lang {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 44px 44px;
+  height: 44px;
+}
+.lang::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
   background: var(--raised);
   border-radius: 999px;
-  padding: 3px;
 }
 .lang-pill {
   position: absolute;
-  top: 3px;
+  top: 7px;
   left: 3px;
-  width: calc(50% - 3px);
-  height: calc(100% - 6px);
+  width: 41px;
+  height: 30px;
   border-radius: 999px;
   background: var(--text);
   transition: transform var(--med) var(--spring);
 }
 .lang button {
   position: relative;
-  height: 30px;
-  min-width: 40px;
+  height: 44px;
+  min-width: 44px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
@@ -380,6 +386,15 @@ html[lang='hi'] .tagline {
 }
 .card:active .live {
   transform: scale(0.97);
+}
+.card-skel {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: var(--radius);
+  background: linear-gradient(100deg, var(--surface) 30%, #222226 50%, var(--surface) 70%) 0 0 / 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+  pointer-events: none;
 }
 .card-badge {
   position: absolute;
@@ -1660,8 +1675,18 @@ html[lang='hi'] .safe-band span {
 .need-photos .primary {
   margin-top: 18px;
 }
+.foot .link,
+.foot .ver {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.foot .ver {
+  padding-block: 0 !important; /* beats the inline padding set by the version label */
+}
 .foot {
   display: flex;
+  align-items: center;
   justify-content: center;
   padding: 28px 16px calc(36px + env(safe-area-inset-bottom));
   font-size: 13px;
@@ -1756,4 +1781,15 @@ html[lang='hi'] .safe-band span {
 .pv,
 .pv * {
   overscroll-behavior: contain;
+}
+
+/* Full-screen Preview of a carousel: the strip is wider than the slide (it holds the neighbours' peek); the clip shows only the slide, centred. */
+.pv-clip.crop {
+  display: flex;
+  justify-content: center;
+  width: var(--clip);
+  overflow: hidden;
+}
+.pv-clip.crop .preview.carousel.strip {
+  flex: none;
 }
