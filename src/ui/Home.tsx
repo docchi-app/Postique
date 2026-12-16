@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { loadSamples, sampleImgs } from '../engine/samples';
+import { loadSamples, onSamples, sampleImgs, samplesLoaded } from '../engine/samples';
 import { defaultGrid } from '../engine/layout';
 import type { Template } from '../engine/types';
 import type { Lang, Strings } from '../i18n';
@@ -69,6 +69,14 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
       setSideState(target);
     } else setScrollTick((n) => n + 1);
   }, [reveal]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A 1 px divider under the opaque header once the page has scrolled under it.
+  const topRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const on = () => topRef.current?.classList.toggle('scrolled', window.scrollY > 2);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
   const [scrollTick, setScrollTick] = useState(0);
   useEffect(() => {
     const id = toReveal.current;
@@ -85,7 +93,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
   }, [side, scrollTick]);
   return (
     <div className={'home' + (intro ? ' intro' : '')}>
-      <header className="top">
+      <header className="top" ref={topRef}>
         <div className="brand">
           <span className="logo">Postique</span>
           <span className="dot" />
@@ -161,6 +169,30 @@ type CardProps = {
   onPick: (t: Template) => void;
 };
 
+/** Templates whose first seconds show empty frames (the booth strip takes its shots one by one): their card waits behind a shimmer until its photos are in, then starts with every frame filled. */
+const REVEALS = new Set(['booth']);
+/** Where in the intro such a card starts once its photos are in: every frame is already filled (the shots land by 2.4 s); the loop later replays the reveal. */
+const REVEAL_FROM = 2.6;
+/** Still waiting for the photos after this long (offline): show the card as it is. */
+const SKELETON_MAX_MS = 2500;
+
+function useSamplesIn(t: Template, wanted: boolean) {
+  const all = t.samples.length;
+  const [ready, setReady] = useState(() => !wanted || samplesLoaded(t.samples, 'thumb') >= all);
+  useEffect(() => {
+    if (ready) return;
+    const check = () => samplesLoaded(t.samples, 'thumb') >= all && setReady(true);
+    check();
+    const off = onSamples(check);
+    const giveUp = window.setTimeout(() => setReady(true), SKELETON_MAX_MS);
+    return () => {
+      off();
+      clearTimeout(giveUp);
+    };
+  }, [ready, t, all]);
+  return ready;
+}
+
 const Card = memo(function Card({ c, i, s, hi, fresh, onPick }: CardProps) {
   const t = c.t;
   const ref = useCallback(
@@ -189,6 +221,7 @@ const Card = memo(function Card({ c, i, s, hi, fresh, onPick }: CardProps) {
   );
   const style = useMemo(() => ({ '--i': i }) as CSSProperties, [i]);
   const line = cardLine(c, s);
+  const waiting = !useSamplesIn(t, REVEALS.has(t.id));
   return (
     <button ref={ref} className="card" data-tid={t.id} style={style} onClick={() => onPick(t)}>
       <span className="card-frame">
@@ -199,8 +232,11 @@ const Card = memo(function Card({ c, i, s, hi, fresh, onPick }: CardProps) {
           pauseOnScroll
           maxDpr={flags.feedLowDpr ? 2 : 3}
           maxFps={flags.feedLowDpr ? 30 : undefined}
+          replayKey={waiting ? 0 : 1}
+          replayFrom={REVEALS.has(t.id) && !waiting ? REVEAL_FROM : 0}
           input={input}
         />
+        {waiting && <span className="card-skel" aria-hidden />}
         {line.badge && <span className="card-badge">⇆ {line.badge}</span>}
         {(c.isNew || fresh) && <span className="card-new">{s.newChip}</span>}
       </span>

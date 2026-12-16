@@ -474,7 +474,8 @@ await section('AC4', async () => {
   check('AC4 Home shows 5 cards with this mix and 0 page errors', (await U.cards(page)) === 5 && L.errors.length === 0, `${await U.cards(page)} cards ${L.errors.join('|').slice(0, 150)}`);
   check('AC4 v:99 (newer app) and unknown template are "Can\'t open" cards with a Delete button', (await page.locator('.dc.broken').count()) === 2 && (await page.locator('.dc.broken .dc-x').count()) === 2, `${await page.locator('.dc.broken').count()} broken`);
   const why = await page.locator('.dc.broken .m').allInnerTexts();
-  check('AC4 the newer one says "Made with a newer app version", the unknown one says "Older app version"', why[0] === 'Made with a newer app version' && why[1] === 'Older app version', why.join(' / '));
+  const ttl = await page.locator('.dc.broken .n').allInnerTexts();
+  check('AC4 the newer one is titled "Needs app update", the unknown one "Can\'t open this draft" with "Older app version" (one look, S12)', ttl[0] === 'Needs app update' && ttl[1] === "Can't open this draft" && why[1] === 'Older app version', ttl.join(' / ') + ' | ' + why.join(' / '));
   check('AC4 the damaged-json draft still looks normal until it is tapped', (await page.locator('.dc[data-draft=dmg1]:not(.broken)').count()) === 1);
   await page.locator('.dc[data-draft=dmg1] .dc-open').click();
   const t = await U.waitToast(page, /couldn't be opened/, 6000);
@@ -507,7 +508,7 @@ await section('AC4', async () => {
   await page.locator('.setrow').first().click();
   await page.waitForSelector('.dm');
   const rows = await page.locator('.dm-row .tx b').allInnerTexts();
-  check('AC4 Settings > Drafts lists them too ("Can\'t open this draft" rows) with 0 page errors', rows.filter((r) => /Can't open/.test(r)).length === 2 && L.errors.length === 0, rows.join(' | '));
+  check('AC4 Settings > Drafts lists them too ("Can\'t open this draft" rows) with 0 page errors', rows.filter((r) => /Can't open|Needs app update/.test(r)).length === 2 && L.errors.length === 0, rows.join(' | '));
   noErr(L, 'AC4');
   await L.close();
 });

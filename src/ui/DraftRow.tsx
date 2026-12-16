@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useState } from 'react';
 import type { Lang, Strings } from '../i18n';
 import * as db from '../drafts/db';
 import { ago, deleteWithUndo, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import { haptic } from './motion';
-import { useDismiss } from './useDismiss';
+import { ActionSheet } from './ActionSheet';
 
 const Check = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -25,31 +24,20 @@ export const Dots = () => (
   </svg>
 );
 
+/** The one look of a draft this app version cannot open (Home, Settings, the full-storage picker): a ! icon, "Needs app update" (or "Can't open"), and only Delete. */
+export const brokenTitle = (s: Strings, it: DraftItem) => (it.why === 'newer' ? s.needsUpdate : s.cantOpen);
+export const BrokenMark = () => (
+  <i className="dwarn" aria-hidden>
+    !
+  </i>
+);
+
 type CardProps = { it: DraftItem; s: Strings; lang: Lang; onOpen: (id: string) => void };
 
 function DraftCard({ it, s, lang, onOpen }: CardProps) {
-  // The menu is drawn in <body> at the ⋯ button's place: inside the row's sideways scroller it would be clipped.
-  const [menu, setMenu] = useState<{ top: number; right: number } | null>(null);
-  const pop = useRef<HTMLDivElement>(null);
-  const btn = useRef<HTMLButtonElement>(null);
-  const close = () => setMenu(null);
-  useDismiss(pop, !!menu, close);
-  const place = () => {
-    const r = btn.current?.getBoundingClientRect();
-    // Follow the ⋯ button when the row or page scrolls (focus can scroll the card into view); close once it leaves the screen.
-    if (!r || r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return close();
-    setMenu({ top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) });
-  };
-  useEffect(() => {
-    if (!menu) return;
-    window.addEventListener('scroll', place, true);
-    window.addEventListener('resize', place);
-    return () => {
-      window.removeEventListener('scroll', place, true);
-      window.removeEventListener('resize', place);
-    };
-  }, [!!menu]);
-  const toggle = () => (menu ? close() : place());
+  // The ⋯ menu is a bottom action sheet drawn in <body> (like Instagram / Google Photos), so the row's sideways scroller cannot clip it.
+  const [menu, setMenu] = useState(false);
+  const close = useCallback(() => setMenu(false), []);
   const name = templateName(it.tplId, lang === 'hi');
   const del = () => {
     close();
@@ -63,8 +51,8 @@ function DraftCard({ it, s, lang, onOpen }: CardProps) {
           <span aria-hidden>!</span>
         </div>
         <div className="dc-b">
-          <span className="n">{s.cantOpen}</span>
-          <span className="m">{it.why === 'newer' ? s.cantOpenNewer : s.cantOpenOld}</span>
+          <span className="n">{brokenTitle(s, it)}</span>
+          <span className="m">{it.why === 'newer' ? ago(it.updated, s) : s.cantOpenOld}</span>
         </div>
         <button className="dc-x" onClick={del} aria-label={s.deleteDraft}>
           {s.del}
@@ -87,30 +75,24 @@ function DraftCard({ it, s, lang, onOpen }: CardProps) {
         <span className="dc-b">
           <span className="n">{name}</span>
           <span className="m">{ago(it.updated, s)}</span>
-          {saved ? (
-            <span className="m ok">{s.savedTick}</span>
-          ) : (
-            <>
-              <span className="m">{s.draftPhotos(it.have, it.total)}</span>
-              <span className="pbar" aria-hidden>
-                <i style={{ width: `${it.total ? Math.round((Math.min(it.have, it.total) / it.total) * 100) : 0}%` }} />
-              </span>
-            </>
-          )}
+          {saved ? <span className="m ok">{s.savedTick}</span> : <span className="m">{s.draftPhotos(it.have, it.total)}</span>}
         </span>
       </button>
-      <button className="dc-m" ref={btn} onClick={toggle} aria-label={s.moreOptions} aria-haspopup="menu" aria-expanded={!!menu}>
+      <button className="dc-m" onClick={() => setMenu(true)} aria-label={s.moreOptions} aria-haspopup="menu" aria-expanded={menu}>
         <Dots />
       </button>
-      {menu &&
-        createPortal(
-          <div className="dc-menu fixed" role="menu" ref={pop} style={{ top: menu.top, right: menu.right }}>
-            <button role="menuitem" onClick={del}>
-              {s.deleteDraft}
-            </button>
-          </div>,
-          document.body,
-        )}
+      {!saved && (
+        <span className="pbar" aria-hidden>
+          <i style={{ width: `${it.total ? Math.round((Math.min(it.have, it.total) / it.total) * 100) : 0}%` }} />
+        </span>
+      )}
+      {menu && (
+        <ActionSheet title={name} cancel={s.cancel} menuClass="dc-menu" onClose={close}>
+          <button role="menuitem" onClick={del}>
+            {s.deleteDraft}
+          </button>
+        </ActionSheet>
+      )}
     </div>
   );
 }
