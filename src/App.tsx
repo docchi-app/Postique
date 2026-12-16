@@ -78,6 +78,8 @@ export function App() {
   const idRef = useRef<string | null>(null);
   // The draft as it was when it was exported ("Saved ✓" while it still matches).
   const exported = useRef<Draft | null>(null);
+  // The draft record was made in this editor session (not opened from the phone).
+  const createdHere = useRef(false);
   const uiRef = useRef<EditorUi | undefined>(undefined);
   const initialUi = useRef<EditorUi | undefined>(undefined);
   // The person said "Don't save this one" at the full-storage prompt: this post is not kept as a draft.
@@ -167,6 +169,7 @@ export function App() {
       // Storage is not available: the post still gets an id, the save queue reports the failure and the editor says "Not saved".
     }
     idRef.current = newId();
+    createdHere.current = true;
     saver.clearState();
     if (draftRef.current) schedule(draftRef.current);
   };
@@ -225,8 +228,10 @@ export function App() {
         return;
       }
       if (await saver.flush()) {
-        const ex = exported.current;
-        if (!(ex && draftRef.current && sameEdits(draftRef.current, ex))) toast(sRef.current.toastSavedDraft);
+        if (!edited() && createdHere.current && !exported.current) {
+          // Changed and changed back: the post is as it was when it opened, so the draft made this session was never needed.
+          await db.deleteDrafts([id]).catch(() => undefined);
+        } else if (edited()) toast(sRef.current.toastSavedDraft);
         leave();
       } else if (!edited()) {
         // Back to how it was when opened, restored or last exported: nothing is lost by leaving.
@@ -313,6 +318,7 @@ export function App() {
   /** Shows a draft in the editor (a fresh one, or one read back from the phone). */
   const show = (d: Draft, id: string | null, ex: Draft | null, ui?: EditorUi) => {
     idRef.current = id;
+    createdHere.current = false;
     exported.current = ex;
     uiRef.current = ui;
     initialUi.current = ui;

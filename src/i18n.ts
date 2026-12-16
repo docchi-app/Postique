@@ -257,7 +257,7 @@ const en = {
   delSelNone: 'Select drafts to delete',
   delSel: (n: number) => `Delete ${n} selected`,
   freeBanner: 'Your phone is full. The biggest drafts come first.',
-  aboutBody: 'Postique has no account and no server for your posts. Photos, drafts and reminders never leave this phone.',
+  aboutBody: 'Postique has no account and no server for your posts. Photos and drafts never leave this phone.',
   aboutBodyWeb: 'Everything runs in this browser. Nothing is uploaded.',
   rowMenu: (name: string) => `${name}: options`,
 };
@@ -518,7 +518,7 @@ const hi: Dict = {
   delSelNone: 'हटाने के लिए ड्राफ़्ट चुनें',
   delSel: (n: number) => `${n} चुने हुए हटाएँ`,
   freeBanner: 'फ़ोन भरा हुआ है। सबसे बड़े ड्राफ़्ट सबसे ऊपर हैं।',
-  aboutBody: 'Postique में कोई अकाउंट नहीं है और आपकी पोस्ट के लिए कोई सर्वर नहीं। फ़ोटो, ड्राफ़्ट और रिमाइंडर इस फ़ोन से बाहर नहीं जाते।',
+  aboutBody: 'Postique में कोई अकाउंट नहीं है और आपकी पोस्ट के लिए कोई सर्वर नहीं। फ़ोटो और ड्राफ़्ट इस फ़ोन से बाहर नहीं जाते।',
   aboutBodyWeb: 'सब कुछ इसी ब्राउज़र में चलता है। कुछ भी अपलोड नहीं होता।',
   rowMenu: (name: string) => `${name}: विकल्प`,
 };
