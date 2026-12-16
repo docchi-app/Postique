@@ -11,8 +11,8 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
   to 9820e7e). Shade/lock shots job hung 34 min (run 49789435576) → helper fixing; not blocking.
 - 12:40Z OWNER phone test (APK run 49790311494): soft-ask + Settings OK; reminder not seen yet (window). Issues D-044 → UI polish builder
   session_01DKV8rjbJ2cduwLp8usSAzF on feat/draft-nudges (remove fake preview in soft-ask, editor sheet clipping/padding, global scroll lock)
-  Design DA done (7 MUST, 9 SHOULD; shots design/audit-ui) → split: builder A = editor/sheets/toasts/scroll-lock hook + lock-screen draft
-  public text + notification small icon; builder B session_01DKV8riah2y5cPMBZ83B5sc = Home/Settings/Preview/drafts items + ⋯ → action sheet.
+  Design DA done (shots design/audit-ui). Builder A (archived, 266K, idled awaiting 'go') pushed scroll lock 6411807; builder B done 8a11a3f
+  (archived). Remaining → builder A2 session_01DKV8rhrtbDwqxNCvNqQ8Ww (14:03Z): editor M1-M7, S13-15, ✕, lock-screen draft text, small icon.
   Shots helper re-shoots shade/lock after A's fix. UI polish checklist added to qa.md.
   Then new APK → owner re-test. R2 merge after owner OK.
 - R2 builder 2 session_01DKV8riAjtYVjLByE4S3XWN at 282K, went idle with red CI → asked for handoff note, then archive.
@@ -67,6 +67,7 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 - maxDpr2 ON by default, fps60 OFF (D-024); feedPauseOnScroll ON, feedLowDpr OFF.
 
 ## Gotchas
+- Children sometimes stop and wait for a lead "go" (status need_input). Brief them "never wait for a go" and check status_bucket=blocked at every check-in.
 - (fixed d19f570) A code push whose Pages run was cancelled by a docs-only push got NO OTA bundle (7a88600, 7df2f94, a0e019b today;
   phones sat on d5b8557 until a manual dispatch packed a53a042 at ~12:05Z). pages.yml now diffs against the LIVE bundle's sha. After any merge,
   check ota/dev/v1/manifest.json sha matches main's last app commit.
