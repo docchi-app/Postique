@@ -40,6 +40,8 @@ const cases = [
   { id: 'w0-dump', bodies: 6, label: 'photo dump swipe (8 slides)', swipe: true, pages: 8 },
   { id: 'w0-dump', bodies: 8, label: 'photo dump swipe (10 slides)', swipe: true, pages: 10 },
 ];
+// D-045: every video stays at or under 15 MB (WhatsApp's media limit is about 16 MB), at the bitrate rule of src/engine/videoBudget.ts.
+const MAX_BYTES = 15_000_000;
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 // CHROME_CHANNEL=chrome uses an installed Google Chrome (CI): it has the H.264 encoder the export needs.
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(process.env.CHROME_CHANNEL ? { channel: process.env.CHROME_CHANNEL } : {}), ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
@@ -58,6 +60,7 @@ async function openHarness(before) {
   return pg;
 }
 const page = await openHarness();
+const sizes = [];
 const fail = (msg) => {
   problems.push(msg);
   console.log('  FAIL ' + msg);
@@ -104,6 +107,10 @@ for (const c of cases) {
     if (v.seconds > 15.001) fail(`${c.label}: ${v.seconds.toFixed(2)} s is over 15 s`);
     if (hold < 0.9) fail(`${c.label}: hold ${hold.toFixed(2)} s is under 0.9 s`);
   }
+  sizes.push({ label: c.label, seconds: v.seconds, bytes: v.bytes });
+  const planned = Math.min(12_000_000, Math.floor(((MAX_BYTES * 8) / v.seconds) * 0.92));
+  console.log(`  size rule: ${(planned / 1e6).toFixed(2)} Mbps planned, ${(v.bytes / 1e6).toFixed(2)} MB made (cap ${MAX_BYTES / 1e6} MB)`);
+  if (v.bytes > MAX_BYTES) fail(`${c.label}: ${v.bytes} bytes is over the ${MAX_BYTES} byte cap`);
   if (v.encoder !== 'webcodecs') fail(`made by ${v.encoder}, not WebCodecs (it fell back, or the browser cannot encode H.264)`);
   if (st.codec_name !== 'h264' || st.width !== 1080 || st.height !== 1920) fail('not H.264 1080x1920');
   if (!/mp4/.test(info.format.format_name)) fail('not an MP4');
@@ -113,6 +120,12 @@ for (const c of cases) {
   if (worst > 0.5) fail(`step is not constant (worst error ${worst.toFixed(2)} ms)`);
   if (!hasFastStart(file)) fail('moov atom is after mdat (not fast-start)');
 }
+// The longest video any carousel can make (the app's own figure, from the harness) must be among the files checked above, so the cap held there.
+const longest = await page.evaluate(() => window.qa.longestSwipe());
+const longestMade = Math.max(...sizes.map((x) => x.seconds));
+console.log(`longest possible export: ${longest.id} ${longest.bodies ? longest.bodies + ' bodies, ' : ''}${longest.seconds.toFixed(2)} s; longest checked: ${longestMade.toFixed(2)} s`);
+if (longest.seconds > 15.001) fail(`the longest swipe video is ${longest.seconds.toFixed(2)} s, the size rule assumes 15 s at most`);
+if (longestMade < longest.seconds - 0.01) fail(`no checked video is as long as the longest possible one (${longest.seconds.toFixed(2)} s)`);
 /** Fast-start means the `moov` box comes before `mdat`. */
 function hasFastStart(file) {
   const b = fs.readFileSync(file);
@@ -162,6 +175,49 @@ for (const [label, before] of Object.entries(stuck)) {
   if (v.encoder !== 'mediarecorder') fail(`${label}: expected the MediaRecorder fallback, got ${v.encoder ?? v.error}`);
   if (info.codec_name !== 'h264' || info.width !== 1080 || info.height !== 1920) fail(`${label}: the fallback file is not H.264 1080x1920`);
   if (secs > 20) fail(`${label}: took ${secs.toFixed(1)} s, the watchdog should end it in about 5 s plus the real-time recording`);
+}
+// The size guard's second take: the first take's frames are padded with H.264 filler data (valid, ignored by players) until the file is far
+// over 15 MB, so the app must encode the 15 s clip again at 80% of its budget and save that one, a valid MP4 under the cap.
+{
+  const logs = [];
+  const pg = await openHarness(() => {
+    const Real = window.VideoEncoder;
+    let n = 0;
+    window.VideoEncoder = class extends Real {
+      constructor(init) {
+        const first = n++ === 0;
+        super(
+          first
+            ? {
+                ...init,
+                output(chunk, meta) {
+                  const frame = new Uint8Array(chunk.byteLength);
+                  chunk.copyTo(frame);
+                  const pad = 100_000; // one filler-data NAL (type 12) with its 4-byte length
+                  const out = new Uint8Array(frame.length + 4 + pad);
+                  out.set(frame);
+                  new DataView(out.buffer).setUint32(frame.length, pad, false);
+                  out[frame.length + 4] = 12;
+                  init.output(new EncodedVideoChunk({ type: chunk.type, timestamp: chunk.timestamp, duration: chunk.duration, data: out }), meta);
+                },
+              }
+            : init,
+        );
+      }
+    };
+  });
+  pg.on('console', (m) => logs.push(m.text()));
+  await pg.evaluate(() => window.qa.loadSamples?.());
+  const v = await pg.evaluate((a) => window.qa.exportVideo(a), { id: 'w0-dump', bodies: 8, swipe: true, keep: true, real: true });
+  const file = path.join(dir, 'retry-swipe.mp4');
+  if (v.b64) fs.writeFileSync(file, Buffer.from(v.b64, 'base64'));
+  const retried = logs.find((l) => /over 15000000 bytes, re-encoded at (\d+) bps/.test(l));
+  const info = v.b64 ? JSON.parse(probe(['-select_streams', 'v:0', '-show_entries', 'stream=codec_name,width,height,nb_read_packets', '-count_packets', '-of', 'json', file])).streams[0] : {};
+  console.log(`size guard retry: ${(v.bytes / 1e6).toFixed(2)} MB by ${v.encoder}; ${retried ?? 'no re-encode logged'}; ${info.codec_name} ${info.width}x${info.height}, ${info.nb_read_packets} packets`);
+  if (!retried) fail('retry: the over-size first take was not encoded again');
+  if (v.error || v.bytes > MAX_BYTES) fail(`retry: ${v.error ?? v.bytes + ' bytes'} is over the cap`);
+  if (v.encoder !== 'webcodecs') fail('retry: not made by WebCodecs');
+  if (info.codec_name !== 'h264' || info.width !== 1080 || info.height !== 1920 || +info.nb_read_packets !== Math.round(v.seconds * FPS)) fail('retry: the second take is not a full H.264 1080x1920 file');
 }
 await browser.close();
 console.log(problems.length ? 'FAILED' : 'all video checks passed');

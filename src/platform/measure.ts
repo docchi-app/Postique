@@ -16,7 +16,7 @@ const gaps: number[] = [];
 /** CPU time of each editor renderFrame call, same window as `gaps`. */
 const renders: number[] = [];
 let editor = false;
-type RecBase = { mime: string; seconds: number; frames: number };
+type RecBase = { mime: string; seconds: number; frames: number; bitrate: number; bytes: number };
 /** The last video: frame by frame (WebCodecs, with its encode speed) or real time (MediaRecorder, with its late frames). */
 export type Rec = RecBase & ({ path: 'webcodecs'; encodeFps: number } | { path: 'mediarecorder'; late: number });
 let started = false;

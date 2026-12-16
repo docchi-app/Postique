@@ -18,7 +18,7 @@ import { SAMPLE_LIST } from '../src/engine/samples.data';
 import { layoutOf, layoutSlots, resolveGrid, type GridStyle, type Layout } from '../src/engine/layout';
 import { isStory, lintText, bandsOf, textBoxes, type SafePreset } from '../src/engine/safezones';
 import { DEFAULT_TYPE, ensurePack, PACK_IDS, type PackId } from '../src/engine/typestyle';
-import { designSize, pagesOf, type Img, type SeqSlide, type Template } from '../src/engine/types';
+import { designSize, isCarousel, pagesOf, type Img, type SeqSlide, type Template } from '../src/engine/types';
 import { bankText, defaultSeq, nextSlide, samplesOf, seqFields, seqSlots, seqText, slotMap } from '../src/engine/seq';
 import { addSlide, removeSlide } from '../src/ui/seqEdit';
 import type { Draft } from '../src/ui/Editor';
@@ -252,6 +252,23 @@ const qa = {
   /** The body slides of a variable-slide carousel with `n` bodies, as the editor's "+" makes them (ids and variants). */
   seqOf(id: string, n: number) {
     return seqOf(tplOf(id), n);
+  },
+  /**
+   * The longest swipe video any carousel can make: every look of every carousel, every slide count a variable post allows
+   * (qa/video.mjs and qa/bitrate.mjs read it for the 15 MB size rule).
+   */
+  longestSwipe() {
+    let best = { id: '', layout: '', bodies: 0, seconds: 0 };
+    for (const t of [...TEMPLATES, ...DRAFTS].filter((x) => isCarousel(x))) {
+      const looks = t.layouts?.map((l) => l.id) ?? [undefined];
+      const counts = t.seq ? Array.from({ length: t.seq.max - t.seq.min + 1 }, (_, i) => t.seq!.min + i) : [undefined];
+      for (const layout of looks)
+        for (const bodies of counts) {
+          const seconds = swipeSeconds(inputOf({ id: t.id, layout, bodies }));
+          if (seconds > best.seconds) best = { id: t.id, layout: layout ?? '', bodies: bodies ?? 0, seconds };
+        }
+    }
+    return best;
   },
   /** Wave 0 and wave 1 templates: ids, looks (layouts, with their slide counts), accents and their Hinglish / Hindi example copy. */
   drafts() {
