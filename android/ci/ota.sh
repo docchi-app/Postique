@@ -16,6 +16,8 @@ OUT=$(cd "$OUT" && pwd)
 SERVE=$OUT/serve
 # The channel folder is named after the app's native API (ota-pack writes ota/dev/v<NATIVE_API>); the app asks for its own.
 NAPI=$(basename "$(ls -d "$BUNDLES"/b/ota/dev/v* | head -1)")
+# The app's own native API as a number (the channel folder is v<N>); the "incompatible" bundle of AC3 needs one more than that.
+NAPI_N=${NAPI#v}
 CHAN=$SERVE/ota/dev/$NAPI
 REQ=$OUT/requests.log
 : > "$REQ"
@@ -129,9 +131,10 @@ cold_start
 running bbbbbbb 120 "AC5 still on the good bundle: "
 
 # ===== AC3: a bundle that needs a newer native API is not downloaded =====
-publish b ddddddd '.nativeApi=2 | .commitTime=9000'
+# Built relative to the app under test (one above its own native API), so a NATIVE_API bump cannot turn it into a compatible bundle.
+publish b ddddddd ".nativeApi=$((NAPI_N + 1)) | .commitTime=9000"
 cold_start
-if wait_log "ota: bundle ddddddd needs native API 2, this app has 1: not downloading" 120; then ok "AC3 incompatible bundle blocked"; else fail "AC3 no block line"; con | grep 'ota:' | tail; fi
+if wait_log "ota: bundle ddddddd needs native API $((NAPI_N + 1)), this app has $NAPI_N: not downloading" 120; then ok "AC3 incompatible bundle blocked"; else fail "AC3 no block line"; con | grep 'ota:' | tail; fi
 [ "$(requests ddddddd.zip)" = 0 ] && ok "AC3 its zip was never requested" || fail "AC3 the zip of the incompatible bundle was requested"
 
 # ===== a manifest older than the running bundle (the APK can be newer than the website) is ignored =====
