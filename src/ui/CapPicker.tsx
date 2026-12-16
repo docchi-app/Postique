@@ -35,7 +35,7 @@ export function CapPicker({ s, lang, kind, items, onDelete, onSkip }: { s: Strin
             <li key={it.id}>
               <button role="radio" aria-checked={pick === it.id} className={pick === it.id ? 'on' : ''} onClick={() => setPick(it.id)}>
                 <span className="radio" aria-hidden />
-                <span className="thumb">{it.snap ? <img src={it.snap} alt="" /> : it.openable ? null : <BrokenMark />}</span>
+                <span className="thumb">{!it.openable ? <BrokenMark /> : it.snap ? <img src={it.snap} alt="" /> : null}</span>
                 <span className="tx">
                   <b>{it.openable ? templateName(it.tplId, lang === 'hi') : brokenTitle(s, it)}</b>
                   <span>

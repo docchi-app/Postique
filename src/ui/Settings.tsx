@@ -221,7 +221,7 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
             const on = picked.has(it.id);
             const body = (
               <>
-                <span className="thumb">{it.snap ? <img src={it.snap} alt="" /> : it.openable ? null : <BrokenMark />}</span>
+                <span className="thumb">{!it.openable ? <BrokenMark /> : it.snap ? <img src={it.snap} alt="" /> : null}</span>
                 <span className="tx">
                   <b>{it.openable ? name : brokenTitle(s, it)}</b>
                   <span>

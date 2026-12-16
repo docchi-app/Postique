@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useBack } from '../platform/back';
+import { useScrollLock } from './useScrollLock';
 
 /**
  * A bottom action sheet (Instagram, Google Photos): a scrim, the actions in a rounded panel at the foot of the screen, and a separate
@@ -9,6 +10,7 @@ import { useBack } from '../platform/back';
  */
 export function ActionSheet({ title, cancel, menuClass, onClose, children }: { title: string; cancel: string; menuClass: string; onClose: () => void; children: ReactNode }) {
   useBack(true, onClose);
+  useScrollLock();
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', esc);
