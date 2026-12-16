@@ -3,7 +3,7 @@ Lead: lead #7 session_01DKV8rijNRxuo9iTK1T4AXY (created by lead #6, rotated at ~
 App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped, language only in Settings; CI smoke fixed for editor-v2 back)
 
 ## Live children
-- Status size guard: session_01DKV8rj3Ey7mFjPhjMDbzeH (unarchived 13:55Z) on fix/status-size from main (D-045); lead merges after checks (T0/T1).
+- Status size guard: builder session_01DKV8rgogpfkCVASsSVCs5F (13:54Z) on fix/status-size from main (D-045); lead merges after checks. (Read-only check session refused to build on a peer message: start builders with the task in their first prompt.)
 (owner 10:30Z: run sessions in parallel, no stuck sessions → lead checks all children every 10 min, interrupts foreground CI loops / silent >15 min)
 - R2 builder 3 DONE @ dc7281d: AC3 was a stale test (fixed); ALL Android jobs green run 49788036172; full AC report in session (archived):
   AC8a 43, AC8b 29 ok, AC12, AC13, AC14, AC9/10 ok; drafts 173, drafts-back 26, back, same.mjs 0 diffs. Not tested: old APK on new bundle, reboot re-arm.
