@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # the app-changed check compares with the commit before the push
+          fetch-depth: 0 # the app-changed check compares with the commit the live phone bundle was built from
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -42,8 +42,6 @@ jobs:
       # A new bundle is made only when a file that is in the app changed (a docs-only push would make every phone download ~14 MB for nothing).
       - name: Did the app change?
         id: app
-        env:
-          BEFORE: ${{ github.event.before }}
         run: |
           changed=true
           # Only a push or a hand-started run on main can mean "the app changed" (a run on another branch would send that branch's app to every phone;
@@ -52,8 +50,13 @@ jobs:
             echo "changed=false" | tee -a "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "${{ github.event_name }}" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            if git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qE '^(src/|public/|index\.html$|package(-lock)?\.json$|vite\.config\.ts$|tsconfig\.json$|native-api\.json$|scripts/ota-(pack|mirror)\.mjs$)'; then
+          # Compare with the commit the LIVE phone bundle was built from, not with the previous push: a push whose run was cancelled by a
+          # later docs-only push would otherwise never reach phones (happened 2026-12-16: 7a88600, 7df2f94, a0e019b). Unknown live sha → pack.
+          NAPI=$(node -p "require('./native-api.json').nativeApi")
+          LIVE=$(curl -fsS "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ota/dev/v${NAPI}/manifest.json" 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{process.stdout.write(JSON.parse(s).sha||'')}catch{}})" || true)
+          echo "live bundle: ${LIVE:-none}"
+          if [ "${{ github.event_name }}" = push ] && [ -n "$LIVE" ] && git cat-file -e "${LIVE}^{commit}" 2>/dev/null; then
+            if git diff --name-only "$LIVE" "$GITHUB_SHA" | grep -qE '^(src/|public/|index\.html$|package(-lock)?\.json$|vite\.config\.ts$|tsconfig\.json$|native-api\.json$|scripts/ota-(pack|mirror)\.mjs$)'; then
               changed=true
             else
               changed=false
