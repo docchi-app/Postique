@@ -4,6 +4,8 @@
  * (`npx vite --port 5173`) with ffmpeg fixtures. Hooks on: localStorage['postique.dev.hooks'] = '1' (the player's audio clock, and `data-t` on the
  * canvas, the time of the frame drawn).
  *
+ * (Run it against a freshly started dev server: it imports /src modules by URL, and a server that has hot-updated a file serves the app a different instance.)
+ *
  * AC-B4 (preview sync), Postique beat "Desi Swag" in Flash-cut, 20 s with sound:
  *   - drawn t vs (audio clock - section start): at most 1 frame apart on every sampled frame, across the loop seam too;
  *   - the plan's cut frames sit on the song's beats (1 frame);
@@ -262,6 +264,7 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
   if (OUT) await page.screenshot({ path: `${OUT}/390-en-music-short-song.png` });
   // A reopened draft ignores a pending reel: (set one, reopen) is covered in qa/drafts-music.mjs.
   // The song is removed from the phone: the draft opens on the fixed grid with the banner and keeps reel.music in its record.
+  await addPhotos(page, 3);
   await page.waitForTimeout(2500);
   await page.evaluate(async (id) => { const M = await import('/src/music/mine.ts'); await M.removeMine(id); }, id);
   await page.goto(process.env.URL);
