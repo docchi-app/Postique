@@ -1,9 +1,10 @@
 import { lengthsOf } from './plan';
 import type { ReelLen, TransitionId } from './types';
 import type { Template } from '../types';
+import type { ReelMusic } from '../../music/types';
 
-/** What a draft remembers about a Reel: its length and its transition (W3 adds the song inside the same object). Pure, so the draft codec can use it. */
-export type ReelChoice = { len: ReelLen; tr: TransitionId };
+/** What a draft remembers about a Reel: its length, its transition and its song (music R1 W3b). Pure, so the draft codec can use it. */
+export type ReelChoice = { len: ReelLen; tr: TransitionId; music?: ReelMusic };
 export const DEFAULT_REEL: ReelChoice = { len: 'short', tr: 'auto' };
 
 const LENS: ReelLen[] = ['short', 'long'];
@@ -14,10 +15,23 @@ const TRS: TransitionId[] = ['auto', 'cut', 'flash', 'zoom', 'slide', 'whip', 'g
  * `stored`: the value came from a saved record, so it must carry `v: 1` (only version 1 is understood; a newer one, or anything odd, falls
  * back to the defaults and never fails the draft).
  */
+/**
+ * The song of a stored reel, made safe: an unknown `src`, a missing `id` or a non-finite `start` / `vol` drops the song (the Reel opens without
+ * music), never the draft. `vol` is clamped to 0..1, `start` to ≥ 0, `sync` defaults to on.
+ */
+export function normalizeMusic(m: unknown): ReelMusic | undefined {
+  const j = m as { src?: unknown; id?: unknown; start?: unknown; sync?: unknown; vol?: unknown } | null | undefined;
+  if (!j || typeof j !== 'object') return undefined;
+  if ((j.src !== 'own' && j.src !== 'mine') || typeof j.id !== 'string' || !j.id) return undefined;
+  if (typeof j.start !== 'number' || !Number.isFinite(j.start) || typeof j.vol !== 'number' || !Number.isFinite(j.vol)) return undefined;
+  return { src: j.src, id: j.id, start: Math.max(0, j.start), sync: j.sync !== false, vol: Math.max(0, Math.min(1, j.vol)) };
+}
+
 export function normalizeReel(r: unknown, tpl: Template, stored = false): ReelChoice | undefined {
   if (!tpl.beat) return undefined;
-  const j = r as { v?: unknown; len?: unknown; tr?: unknown } | null | undefined;
+  const j = r as { v?: unknown; len?: unknown; tr?: unknown; music?: unknown } | null | undefined;
   if (!j || typeof j !== 'object' || (stored && j.v !== 1) || !LENS.includes(j.len as ReelLen) || !TRS.includes(j.tr as TransitionId)) return { ...DEFAULT_REEL };
   const len = j.len as ReelLen;
-  return { len: lengthsOf(tpl.beat).includes(len) ? len : 'short', tr: j.tr as TransitionId };
+  const music = normalizeMusic((j as { music?: unknown }).music);
+  return { len: lengthsOf(tpl.beat).includes(len) ? len : 'short', tr: j.tr as TransitionId, ...(music ? { music } : {}) };
 }
