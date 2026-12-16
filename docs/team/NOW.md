@@ -1,5 +1,5 @@
 # NOW (live handover; rewrite on every state change)
-Lead: session_01DKV8ri5YqkWZ8wE4745obw (lead #6, created by lead #5 at 20:40Z, owner asked to rotate). Lead #5 was session_01DKV8ripTGwZ1S89t6tHxyW (rotated at ~330K after polish-1 + editor-v2). Lead #4 was session_01DKV8rfyozw15ghc9a3tFzj (rotated at ~220K, both waves merged, no live children). Lead #3 was session_01DKV8rj6ia5C3DnqwkSg4Yj (rotated at ~320K, 2026-12-15 ~07:10Z); #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
+Lead: lead #7 (session id in its first commit; created by lead #6 ~08:35Z, rotated at ~300K after drafts R1). Lead #6 was session_01DKV8ri5YqkWZ8wE4745obw. Lead #5 session_01DKV8ripTGwZ1S89t6tHxyW; #4 session_01DKV8rfyozw15ghc9a3tFzj; #3 session_01DKV8rj6ia5C3DnqwkSg4Yj; #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
 App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped, language only in Settings; CI smoke fixed for editor-v2 back)
 
 ## Live children
@@ -17,7 +17,7 @@ None. No scheduled check-ins. CI green on 3ca877e; Android run for 7a88600 (coac
    after every merge; on review pages check popovers inside horizontal scrollers.
 
 ## Next
-- R2 notifications (needs owner: nudge copy pick, 8 options on drafts mockup artifact screens 5/5b; OK on bundle tagging new/seasonal/trending) → B-032/B-031 editor follow-ups, B-029 polish leftovers, B-030 crop drag/pinch, B-025, B-021.
+- R2 notifications (now, see First steps) → B-032/B-031 editor follow-ups, B-029 polish leftovers, B-030 crop drag/pinch, B-025, B-021.
 - Owner rules: message the owner only when a batch is done or blocked; owner reviews need phone-real mockups as a Claude artifact page.
 
 ## Owner to do
