@@ -104,7 +104,11 @@ async function main() {
   const block = JSON.parse(readFileSync(arg('block', new URL('./trending-block.json', import.meta.url)), 'utf8')).block ?? [];
 
   const liveUrl = arg('live', '');
-  const liveRaw = liveUrl ? await getJson(liveUrl, { cache: 'no-store' }, 15_000) : null;
+  // Both reads start together; the counter's answer is only used if the file is not switched off.
+  const [liveRaw, data] = await Promise.all([
+    liveUrl ? getJson(liveUrl, { cache: 'no-store' }, 15_000) : null,
+    url && key ? getJson(url + '/x?days=28', { headers: { authorization: 'Bearer ' + key } }) : null,
+  ]);
   const live = validFile(liveRaw) ? liveRaw : null;
 
   const write = (file, why) => {
@@ -115,7 +119,6 @@ async function main() {
 
   if (flag === 'off' || (flag === 'keep' && live?.off)) return write({ v: 1, day, items: [], off: true }, 'switched off');
 
-  const data = url && key ? await getJson(url + '/x?days=28', { headers: { authorization: 'Bearer ' + key } }) : null;
   if (data && Array.isArray(data.rows)) {
     const items = rank({ rows: data.rows, ids, day, prev: live?.items.map((i) => i.id) ?? [], block });
     return write({ v: 1, day, items }, 'ranked from ' + data.rows.length + ' rows');

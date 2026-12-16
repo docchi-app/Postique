@@ -39,7 +39,7 @@ function reply(status, body, origin) {
 
 /** The items worth counting, or null if the request is not exactly what the app sends. */
 export function validate(text, now) {
-  if (text.length > MAX_BODY || new TextEncoder().encode(text).length > MAX_BODY) return null;
+  if (new TextEncoder().encode(text).length > MAX_BODY) return null;
   let o;
   try {
     o = JSON.parse(text);

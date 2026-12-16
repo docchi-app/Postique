@@ -13,7 +13,7 @@ import { haptic, transition } from './motion';
 import { cardLine, readSide, saveSide, SPLIT, type HomeCard, type Side } from './homeSplit';
 import { DraftRow, GearIcon } from './DraftRow';
 import { startUsage } from '../usage/queue';
-import { loadTrending } from '../usage/trending';
+import { loadTrending, trendingNow } from '../usage/trending';
 
 /** Cards rise in on the first visit only; coming back from the editor should feel instant. */
 let firstVisit = true;
@@ -30,9 +30,6 @@ type Props = {
 
 const SIDES: Side[] = ['personal', 'creator'];
 
-/** Template ids that can carry a Trending chip: the cards on Home. */
-const HOME_IDS: ReadonlySet<string> = new Set([...SPLIT.personal, ...SPLIT.creator].map((c) => c.t.id));
-
 /** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
 export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Props) {
   const [side, setSideState] = useState<Side>(readSide);
@@ -46,13 +43,15 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Pro
   pickRef.current = onPick;
   const pick = useCallback((t: Template) => pickRef.current(t), []);
   // Trending (src/usage): send queued save counts now that Home is up, and read the daily ranking. A failure just means no chips.
-  const [trending, setTrending] = useState<ReadonlySet<string>>(new Set());
+  const [trending, setTrending] = useState<ReadonlySet<string>>(() => new Set(trendingNow()));
   useEffect(() => {
     startUsage();
     let live = true;
-    void loadTrending(HOME_IDS).then((ids) => live && ids.length && setTrending(new Set(ids)));
+    // A moment after the first cards are up: the chips are only decoration.
+    const t = setTimeout(() => void loadTrending().then((ids) => live && ids.length && setTrending(new Set(ids))), 1500);
     return () => {
       live = false;
+      clearTimeout(t);
     };
   }, []);
   const set = (v: Side) => {

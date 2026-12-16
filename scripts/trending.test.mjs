@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { rank, validFile } from './trending.mjs';
+import { CFG, rank, validFile } from './trending.mjs';
 
 const DAY = '2026-12-16';
 const IDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
@@ -32,9 +32,7 @@ test('minimum counts: needs 20 saves in 7 days over at least 3 days', () => {
   assert.ok(ids(out).includes('z'), '24 saves on 3 days');
 });
 
-function CFG0() {
-  return { window: 14, halfLife: 3, clipMin: 50, clipMult: 3, minWeek: 20, minDays: 3, coldTotal: 200, coldEligible: 3, top: 5, keep: 8, newDays: 7, newMax: 3 };
-}
+const CFG0 = () => CFG;
 
 test('decay: with the same total, recent days outrank older ones', () => {
   const rows = mk({ ...steady(), old: [0, 0, 0, 40, 40, 40, 40, 0, 0, 0], recent: [40, 40, 40, 40, 0, 0, 0, 0, 0, 0] });

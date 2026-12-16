@@ -65,6 +65,7 @@ let sending = false;
 export async function flushUsage(now = Date.now()): Promise<void> {
   if (!COUNTER_URL || sending) return;
   const st = read();
+  if (!st.q.length) return;
   prune(st, now);
   write(st); // keeps the pruning even when the send fails
   if (!st.q.length) return;

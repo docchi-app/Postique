@@ -1,5 +1,6 @@
 import counter from './counter.json';
 import { isNative } from '../platform';
+import { SITE_BASE } from '../platform/site';
 
 /*
  * The one place the automatic-trending addresses live (docs/team/features/trending.md).
@@ -9,6 +10,6 @@ import { isNative } from '../platform';
  * The only hosts the app talks to for this are Pages and the counter (the OTA and AC9 host check).
  */
 export const COUNTER_URL: string = counter.url.replace(/\/+$/, '');
-export const TRENDING_URL = isNative ? 'https://docchi-app.github.io/Postique/trending/v1.json' : new URL('trending/v1.json', document.baseURI).href;
+export const TRENDING_URL = isNative ? SITE_BASE + 'trending/v1.json' : new URL('trending/v1.json', document.baseURI).href;
 /** The privacy page (public/privacy.html), at the live site's address so the app and the Play listing point at the same page. */
-export const PRIVACY_URL = 'https://docchi-app.github.io/Postique/privacy.html';
+export const PRIVACY_URL = SITE_BASE + 'privacy.html';

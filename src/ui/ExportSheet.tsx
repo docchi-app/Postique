@@ -129,13 +129,13 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       haptic();
       toast(s.savedToGallery);
     }
-    countSave();
-    onSaved();
+    saved();
   }
 
-  /** One anonymous count for Trending: which template, nothing else (src/usage). Hidden templates are not on Home, so not counted. */
-  function countSave() {
+  /** A save worked: one anonymous count for Trending (which template, nothing else; hidden templates are not on Home, so not counted), then the parent's follow-up. */
+  function saved() {
     if (!d.tpl.hidden) recordSave(d.tpl.id);
+    onSaved();
   }
 
   async function share() {
@@ -150,10 +150,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     }
     if (r === 'failed') return toast(s.shareFailed);
     // A dismissed share sheet is not a save: the discard prompt stays.
-    if (r !== 'cancelled') {
-      countSave();
-      onSaved();
-    }
+    if (r !== 'cancelled') saved();
   }
 
   // A variable-slide post can hold many photos: they are decoded a little smaller (see exportSideMany).

@@ -49,13 +49,9 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           changed=true
-          # The daily Trending run changes no app file: no new bundle, the live ones are carried over.
-          if [ "${{ github.event_name }}" = schedule ]; then
-            echo "changed=false" | tee -a "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # Only main makes web updates: a run on another branch would send that branch's app to every phone.
-          if [ "$GITHUB_REF" != refs/heads/main ]; then
+          # Only a push or a hand-started run on main can mean "the app changed" (a run on another branch would send that branch's app to every phone;
+          # the daily Trending run changes no app file). Any other trigger keeps the live bundles.
+          if [ "$GITHUB_REF" != refs/heads/main ] || { [ "${{ github.event_name }}" != push ] && [ "${{ github.event_name }}" != workflow_dispatch ]; }; then
             echo "changed=false" | tee -a "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -85,6 +81,10 @@ jobs:
         if: always() && steps.app.outputs.changed != 'true' || always() && steps.pack.outcome == 'failure'
         continue-on-error: true
         run: node scripts/ota-pack.mjs --carry-only --out dist --live "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ota/"
+      # Warns (red step, deploy unaffected) when the counter's template list is behind the app: run `node scripts/trending-ids.mjs`, then the "Counter worker" workflow.
+      - name: Counter template list in sync
+        continue-on-error: true
+        run: node scripts/trending-ids.mjs --check
       # Trending: rank the templates from the anonymous save counts into dist/trending/v1.json (ranks only). Counter down, not set up, or no key:
       # the file that is live now is carried forward; nothing live: no file, and the app shows no chips. Never blocks the deploy.
       - name: Trending ranking
