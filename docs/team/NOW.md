@@ -8,7 +8,7 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
   PQ_LOG in cleanOldBatches (it swallows errors). Watch it on the final merge run.
 - R2 Review DA done 10:40Z (1 MUST save(34), 4 SHOULD, see drafts.md), archived. SHOULD fixer session_01DKV8rjZPRkd5wxQitv3MJM (Sonnet high, 10:41Z):
   S2 ids CI check, S3 public-version assert, S4 cancel shown notification, L1 ledger ack. Soft-ask-over-toast → builder 2.
-- Trending builder session_01DKV8rkHDNee5wAFG2wEakP (Sonnet high, 10:36Z) on feat/trending, spec features/trending.md @ 0e5de8f (design session done, archived).
+- Trending builder session_01DKV8rkHDNee5wAFG2wEakP done @ 9a3f908 (kept for the fix round). Trending Review DA started 11:19Z (Opus medium).
   Deploy blocked on OWNER Cloudflare setup (steps in trending.md); code + local tests proceed meanwhile.
 - R2 builder 1 session_01DKV8rfcB1R2iJXhhtymyPX hit 344K, archived 09:04Z after pushing a0e76cb (qa/notify-ui.mjs + notify-mock.mjs, UNVERIFIED, no shot script).
   Smoke failed on 98d9a52 (same symptoms as the main flake; simplify touched seen.ts/run.ts/App.tsx) → builder 2 checks CI run 49759708223 first.

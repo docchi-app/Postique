@@ -1,5 +1,5 @@
 # Automatic trending (B-035)
-Status: building (code; deploy waits on owner's Cloudflare setup) · Tier: T2 · Issues: owner 2026-12-16 (D-040, D-041) · Branch: feat/trending
+Status: review (feat/trending @ 9a3f908; deploy waits on owner's Cloudflare setup) · Tier: T2 · Issues: owner 2026-12-16 (D-040, D-041) · Branch: feat/trending
 Report to: session_01DKV8rijNRxuo9iTK1T4AXY (lead #7)   (use this id with send_message, not "@parent")
 
 ## Goal
@@ -42,3 +42,11 @@ AC7 hosts = Pages + counter only; no request with empty queue. AC8 About/Setting
 ## Risks
 Manipulation (clip/min counts/ranks only/block list); GitHub disables schedules after 60 d idle (also runs on push); free tier ~50k saves/day;
 ad blockers undercount; Cloudflare sees IPs in transit (wording says "doesn't store"); EU web ePrivacy (owner accepted).
+
+## Built (builder session_01DKV8rkHDNee5wAFG2wEakP @ 9a3f908; shots design/trending @ efc49b9)
+AC1–4, 6–8 PASS (qa/trending.mjs 25/25, worker 9 tests + wrangler dev smoke, scripts/trending.test.mjs 14). AC5 code done, not run in CI
+(pages.yml branch dispatch would deploy to production; worker.yml only dispatchable from main + needs secrets). Android CI green except a
+save (34) flake. counter URL lives in src/usage/counter.json {"url":""}: empty = dormant; set it after worker.yml prints the workers.dev address.
+Worker: CF rate-limit binding only allows 10/60 s → 30/60 s + in-isolate 30/10 min map; skips uncountable records instead of 400ing the batch.
+Off switch lives in the live trending file (dispatch input trending_flag keep|off|on). Known weakness: new-template ×3 boost uses first day seen
+in the 28-day window. "Trending now" row and the notification not built (SHOULD → later). SITE_BASE also feeds ota.ts PAGES_BASE.
