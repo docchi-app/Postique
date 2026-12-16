@@ -50,3 +50,10 @@ save (34) flake. counter URL lives in src/usage/counter.json {"url":""}: empty =
 Worker: CF rate-limit binding only allows 10/60 s → 30/60 s + in-isolate 30/10 min map; skips uncountable records instead of 400ing the batch.
 Off switch lives in the live trending file (dispatch input trending_flag keep|off|on). Known weakness: new-template ×3 boost uses first day seen
 in the 28-day window. "Trending now" row and the notification not built (SHOULD → later). SITE_BASE also feeds ota.ts PAGES_BASE.
+
+## Review DA (session_01DKV8rkADSiAEeyRDvtggZp @ 9a3f908) → fix round 1 (trending builder)
+Ran test:trending 24/24, tsc, qa/trending 25/25; privacy/dormant/SITE_BASE/sw.js/New-wins all OK.
+MUST 1 off switch lost when a run can't read the live file → keep it in the repo · 2 pages.yml cancel-in-progress + schedule can cancel a push run
+and skip its OTA bundle → cancel only push runs · 3 Worker lets one POST count 16 backdated days → count on server UTC day, once per tid/request.
+SHOULD: worker redeploy on push (new ids rejected otherwise); first-seen date from git for the boost; D1 id leaked in log + pin wrangler;
+privacy link must open the system browser. LATER: About text overclaims while dormant (harmless); dormant QA check (asked anyway).
