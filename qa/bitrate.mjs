@@ -8,7 +8,7 @@
  *   node qa/bitrate.mjs      (no browser, no dev server; needs Node 22.18 or newer to load the .ts file)
  */
 import assert from 'node:assert/strict';
-import { MAX_VIDEO_BYTES, VIDEO_BITRATE, videoBitrate, retryBitrate } from '../src/engine/videoBudget.ts';
+import { AUDIO_BITRATE, MAX_VIDEO_BYTES, VIDEO_BITRATE, videoBitrate, retryBitrate } from '../src/engine/videoBudget.ts';
 
 const LONGEST = 15;
 const rule = (s) => Math.min(12_000_000, Math.floor(((15_000_000 * 8) / s) * 0.92));
@@ -48,6 +48,13 @@ assert.equal(videoBitrate(20), Math.floor(((15_000_000 * 8) / 20) * 0.92));
 assert.ok(videoBitrate(20) > 5_400_000 && videoBitrate(20) < 5_600_000, '20 s is about 5.5 Mbps');
 assert.equal(videoBitrate(20, 128_000), Math.floor(((15_000_000 * 8) / 20 - 128_000) * 0.92));
 assert.equal(videoBitrate(9, 0), videoBitrate(9));
+// W3b: the AAC track is 128 kbps; with it the planned file (video + audio) of 8, 10, 15 and 20 s stays at or under 13.83 MB (15 MB x 0.92).
+assert.equal(AUDIO_BITRATE, 128_000);
+for (const s of [8, 10, 15, 20]) {
+  const planned = ((videoBitrate(s, AUDIO_BITRATE) + AUDIO_BITRATE) * s) / 8 / 1e6;
+  console.log(`${String(s).padStart(4)} s with music: ${(videoBitrate(s, AUDIO_BITRATE) / 1e6).toFixed(2)} Mbps video + 0.128 audio = ${planned.toFixed(2)} MB planned`);
+  assert.ok(planned <= 13.83 + 1e-9, `${s} s with music plans ${planned.toFixed(2)} MB`);
+}
 assert.equal(retryBitrate(7_360_000), 5_888_000);
 assert.equal(retryBitrate(12_000_000), 9_600_000);
 console.log('bitrate rule ok');
