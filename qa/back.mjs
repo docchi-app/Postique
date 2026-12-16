@@ -9,10 +9,15 @@
  *   - the filter strength panel and the how-to panel (both now catch back) close before the editor is left, and the header arrow leaves outright
  *   - a refresh inside the editor needs only one back to leave the app
  *   - native path: sheet, then editor, then (on Home) the app is sent to the background
+ * Music R1 W1 (section 10, flag on through localStorage postique.dev.music): the Templates | Music tabs. Music has one history entry, Templates none;
+ * the Templates tab from Music is a back step, never a push; back order overlay > editor > Music > Templates > minimise; each tab keeps its scroll;
+ * an editor opened from Music (through Settings > Drafts) returns to Music; a refresh on Music shows Music with the flag on and Templates with it off.
+ * (The "new designs" notification tap while on Music needs the app build: qa/home-tabs.mjs section APP.)
  *
  *   node qa/back.mjs      (env URL, default http://localhost:5173)
  */
 import { createRequire } from 'node:module';
+import { seed } from './drafts-lib.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -350,6 +355,186 @@ check('refresh in the editor lands on Home', (await homeUp()) && !(await editorU
 check('...without a stale editor history state', (await page.evaluate(() => history.state?.editor ?? null)) === null);
 await webBack();
 check('one back after refresh leaves the app', page.url() === 'about:blank', page.url());
+
+
+// 10. Music tab (Music R1 W1). Its own context: storage works here (a draft is opened from the Music tab through Settings > Drafts).
+const ctxM = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 800 }, serviceWorkers: 'block' });
+const pg = await ctxM.newPage();
+const errorsM = [];
+pg.on('pageerror', (e) => errorsM.push(String(e)));
+pg.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_|Transition was skipped/.test(m.text()) && errorsM.push(m.text()));
+const pause2 = (ms = 600) => pg.waitForTimeout(ms);
+const webBackM = async () => (await pg.goBack(), await pause2());
+const nativeBackM = async () => (await pg.evaluate(() => window.__capApp.backButton()), await pause2());
+const minimized = () => pg.evaluate(() => window.__capApp.minimized);
+const musicUp = () => pg.locator('.music-tab').isVisible();
+const templatesUp = () => pg.locator('.home').isVisible();
+const barUp = () => pg.locator('.tabs').isVisible();
+const scrollYM = () => pg.evaluate(() => Math.round(window.scrollY));
+const tabTap = async (i) => (await pg.locator('.tabs button').nth(i).click(), await pause2(500));
+async function freshM(flag = '1') {
+  await pg.goto('about:blank');
+  await pg.goto(url);
+  await pg.evaluate((f) => {
+    localStorage.clear();
+    if (f) localStorage.setItem('postique.dev.music', f);
+  }, flag);
+  await pg.reload();
+  await pg.waitForSelector('.grid .card');
+  await pause2(1500);
+}
+
+// (a) Templates, nothing open: back minimises.
+await freshM();
+check('10a the flag shows the bar on Templates', (await barUp()) && (await templatesUp()));
+let m0 = await minimized();
+await nativeBackM();
+check('10a Templates, nothing open: back = minimise', (await minimized()) === m0 + 1 && (await templatesUp()));
+
+// (b) Music -> back -> Templates with its scroll restored; back again -> minimise. Native and web.
+for (const [kind, backFn] of [['native', nativeBackM], ['web', webBackM]]) {
+  await freshM();
+  await pg.evaluate(() => window.scrollTo(0, 900));
+  await pause2(500);
+  const y = await scrollYM();
+  await tabTap(1);
+  check(`10b [${kind}] the Music tab shows, Templates is hidden`, (await musicUp()) && !(await templatesUp()));
+  check(`10b [${kind}] Music pushed exactly one entry: {tab: 'music'}`, (await pg.evaluate(() => history.state?.tab)) === 'music');
+  await backFn();
+  check(`10b [${kind}] back from Music = Templates`, (await templatesUp()) && !(await musicUp()));
+  const y2 = await scrollYM();
+  check(`10b [${kind}] Templates scroll restored to +-2 px`, y > 500 && Math.abs(y2 - y) <= 2, `${y} -> ${y2}`);
+  if (kind === 'native') {
+    m0 = await minimized();
+    await nativeBackM();
+    check('10b [native] back again on Templates = minimise', (await minimized()) === m0 + 1);
+  }
+}
+
+// (c) Tab hopping never grows the stack: Templates -> Music -> Templates x5 by taps.
+await freshM();
+const lenC = await pg.evaluate(() => history.length);
+for (let i = 0; i < 5; i++) {
+  await tabTap(1);
+  await tabTap(0);
+}
+check('10c 5 tab round trips: history.length never above start + 1 (the one Music entry)', (await pg.evaluate(() => history.length)) <= lenC + 1, `${lenC} -> ${await pg.evaluate(() => history.length)}`);
+check('10c ...and we are on Templates, with no Music entry under us', (await templatesUp()) && (await pg.evaluate(() => history.state?.tab ?? null)) === null);
+m0 = await minimized();
+await nativeBackM();
+check('10c ...so one back minimises (no entry left to step through)', (await minimized()) === m0 + 1);
+// Tapping the tab you are on is not a navigation.
+await freshM();
+const lenC2 = await pg.evaluate(() => history.length);
+await tabTap(0);
+await tabTap(0);
+check('10c tapping the active Templates tab pushes nothing', (await pg.evaluate(() => history.length)) === lenC2);
+
+// (d) An editor opened from Music (Music > gear > Settings > Drafts > open) returns to Music.
+await freshM();
+await seed(pg, [{ tplId: 'w0-dump', have: 4, total: 8, updatedAgo: 5 }]);
+await pg.reload();
+await pg.waitForSelector('.grid .card');
+await pause2(1200);
+const openFromMusic = async () => {
+  await tabTap(1);
+  await pg.locator('.music-top .gb').click();
+  await pg.waitForSelector('.settings');
+  await pause2(400);
+  await pg.locator('.settings .setrow').nth(0).click();
+  await pg.waitForSelector('.dm-row .dm-main');
+  await pause2(400);
+  await pg.locator('.dm-row .dm-main').first().click();
+  await pg.waitForSelector('.editor.v2');
+  await pause2(900);
+};
+await openFromMusic();
+check('10d the editor opened from Music (no tab bar in the editor)', !(await barUp()));
+await pg.locator('.v2-top .v2-back').click();
+await pause2(1500);
+check('10d leaving the editor (arrow) returns to Music, bar back', (await musicUp()) && (await barUp()) && !(await pg.locator('.settings').isVisible()));
+check('10d ...on the Music entry', (await pg.evaluate(() => history.state?.tab)) === 'music' && !(await pg.evaluate(() => history.state?.settings)) && !(await pg.evaluate(() => history.state?.editor)));
+m0 = await minimized();
+await nativeBackM();
+check('10d ...and back from there is Templates', (await templatesUp()) && !(await musicUp()) && (await minimized()) === m0);
+await nativeBackM();
+check('10d ...then minimise', (await minimized()) === m0 + 1);
+// Same, with the back button (the tool sheet that opens by itself closes first).
+await freshM();
+await openFromMusic();
+await nativeBackM();
+check('10d [native] back closes the tool sheet first', !(await pg.locator('.editor.v2 .a-sheet').count()) && (await pg.locator('.editor.v2').count()) === 1);
+await nativeBackM();
+await pause2(900);
+check('10d [native] the next back leaves the editor for Music', (await musicUp()) && (await barUp()) && !(await pg.locator('.editor.v2').count()));
+await webBackM();
+check('10d [web] back from there is Templates', (await templatesUp()) && !(await musicUp()));
+
+// (e) Music + Settings: back closes Settings first.
+await freshM();
+await tabTap(1);
+await pg.locator('.music-top .gb').click();
+await pg.waitForSelector('.settings');
+await pause2(400);
+check('10e Settings is open over Music', await pg.locator('.settings').isVisible());
+await nativeBackM();
+check('10e back closes Settings first, Music stays', !(await pg.locator('.settings').isVisible()) && (await musicUp()));
+await nativeBackM();
+check('10e the next back is Templates', (await templatesUp()) && !(await musicUp()));
+// ...and a sub-level of Settings: one level per back.
+await freshM();
+await tabTap(1);
+await pg.locator('.music-top .gb').click();
+await pg.waitForSelector('.settings');
+await pg.locator('.settings .setrow').nth(0).click();
+await pause2(500);
+await webBackM();
+check('10e web back from Settings > Drafts = Settings main, still over Music', (await pg.locator('.settings').isVisible()) && !(await pg.locator('.dm-list, .dm-empty').count()));
+await webBackM();
+check('10e ...then Music', !(await pg.locator('.settings').isVisible()) && (await musicUp()));
+
+// (f) A refresh on Music: flag on -> Music; flag off -> Templates, and one back = minimise.
+await freshM();
+await tabTap(1);
+await pg.reload();
+await pg.waitForSelector('.tabs');
+await pause2(1200);
+check('10f refresh on Music, flag on: Music shows', (await musicUp()) && (await barUp()));
+await nativeBackM();
+check('10f ...and back is Templates', (await templatesUp()) && !(await musicUp()));
+await freshM();
+await tabTap(1);
+await pg.evaluate(() => localStorage.setItem('postique.dev.music', '0'));
+await pg.reload();
+await pg.waitForSelector('.grid .card');
+await pause2(1200);
+check('10f refresh on Music, flag off: Templates shows, no bar, no Music', (await templatesUp()) && !(await barUp()) && !(await musicUp()));
+check('10f ...the Music entry was stepped off (no tab state)', (await pg.evaluate(() => history.state?.tab ?? null)) === null);
+m0 = await minimized();
+await nativeBackM();
+check('10f ...one back = minimise', (await minimized()) === m0 + 1);
+// Refresh inside an editor that was opened from Music: lands on Music (flag on).
+await freshM();
+await seed(pg, [{ tplId: 'w0-dump', have: 4, total: 8, updatedAgo: 5 }]);
+await pg.reload();
+await pg.waitForSelector('.grid .card');
+await pause2(1200);
+await openFromMusic();
+await pg.reload();
+await pg.waitForSelector('.tabs');
+await pause2(1500);
+check('10f refresh in an editor opened from Music: lands on Music with the bar', (await musicUp()) && (await barUp()) && !(await pg.locator('.editor.v2').count()));
+// The stack under that editor holds Settings levels (Music > Settings > Drafts > editor); the refresh stepped off the editor only, so the first back steps
+// off the Settings entries by itself (as it always did for an editor opened from Settings) and the next one is Templates.
+await nativeBackM();
+if (await musicUp()) await nativeBackM();
+check('10f ...within two backs it is Templates (the Settings entries step themselves off)', (await templatesUp()) && !(await musicUp()) && !(await pg.locator('.settings').isVisible()));
+m0 = await minimized();
+await nativeBackM();
+check('10f ...and the next back minimises', (await minimized()) === m0 + 1);
+
+check('10 no console errors on the Music runs', errorsM.length === 0, errorsM.join(' | ').slice(0, 300));
+await ctxM.close();
 
 check('no console errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 await browser.close();

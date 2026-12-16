@@ -14,6 +14,7 @@
  *   URLS="main=http://localhost:5198,branch=http://localhost:5199" node qa/feed.mjs
  *   env: THROTTLE (default 4), RUNS (default 3, median is reported), ONLY=fling,rest,enter,hold, OUT=file.json, SPEED (finger speed px/s, default 3700),
  *        FLAGS='{"feedPauseOnScroll":false}' (written to localStorage "postique.flags" before the page loads; older builds ignore it),
+ *        DEV_MUSIC=1 turns the Music tab (bar over the cards) on in every build listed (localStorage postique.dev.music; builds without it ignore it)
  *        APP=1 also prints the app's own jank report (the build must serve ?perf; branch only)
  *
  * Headless Chromium here has no real GPU, so texture-upload and compositing costs do not show; main-thread work does.
@@ -139,6 +140,8 @@ async function openApp(browser, base) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && errors.push(m.text()));
   if (process.env.FLAGS) await page.addInitScript((f) => localStorage.setItem('postique.flags', f), process.env.FLAGS);
+  // The Music tab on (Music R1: the bar is fixed over the cards); older builds ignore the key.
+  if (process.env.DEV_MUSIC) await page.addInitScript(() => localStorage.setItem('postique.dev.music', '1'));
   await page.addInitScript(recorder);
   await page.goto(base + (process.env.APP ? '/?perf' : '/'));
   await page.waitForSelector('.card');

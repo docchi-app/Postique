@@ -402,6 +402,13 @@ button:disabled {
   font-size: 13px;
   line-height: 18px;
 }
+/* Devanagari lines are taller than the Latin 18 px line: give them their own height so the 2-line clamp never shaves a matra. */
+html[lang='hi'] .hero-txt b {
+  line-height: 26px;
+}
+html[lang='hi'] .hero-txt span {
+  line-height: 22px;
+}
 .hero-go {
   flex: none;
   width: 36px;
