@@ -62,8 +62,13 @@ async function leave() {
     items.push(it);
     entries.push({ ...p, state: 'scheduled' });
   }
+  // Saved first (the app may be frozen right after the call); taken back if the phone refused, so a nudge that never rang is not counted as sent.
   saveLedger([...kept, ...entries]);
-  await Notify.schedule({ items });
+  try {
+    await Notify.schedule({ items });
+  } catch {
+    saveLedger(kept);
+  }
 }
 
 async function resume() {

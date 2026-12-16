@@ -72,7 +72,8 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
   const [scrollTick, setScrollTick] = useState(0);
   useEffect(() => {
     const id = toReveal.current;
-    if (!id) return;
+    // Waits until the side holding the card is the one on screen (this effect also runs in the commit that asks for the switch).
+    if (!id || !SPLIT[side].some((c) => c.t.id === id)) return;
     toReveal.current = null;
     // The cards of a side are drawn a frame after it switches.
     const t = window.setTimeout(() => {
