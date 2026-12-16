@@ -19,7 +19,7 @@ CI: green on 7a88600 (Android smoke flaked once, rerun passed 08:46Z).
 2. R2 notifications: plan is in features/drafts.md "R2 plan" (D-038). Run a Plan DA (Opus medium) on it now → write the R2 spec section
    (feat/draft-nudges, NATIVE_API 2, AC8 + new ACs: baseline-on-first-run, no notification for old templates, quiet hours/caps, copy length CI,
    web build has no plugin) → Sonnet builder → Review DA → owner shots (artifact page, phone-real) + owner phone test of the new APK.
-3. Open owner question (ask with a recommendation, don't block R2 on it): trending-by-usage needs uploading usage counts (breaks D-004,
+3. ANSWERED D-040 (owner 10:10Z): trending = automatic from usage, B-035; lead proposes design after R2. Old text: trending-by-usage needs uploading usage counts (breaks D-004,
    About text, AC9). Options (a) opt-in anonymous counts when a backend exists, (b) lead/trend brief picks "trending" by hand in a bundle,
    (c) drop. Lead #6 recommended (b) now, (a) later. Asked the owner at ~08:35Z.
 4. Lessons: builder hit 480K context on R1 → tell builders to report at 300K and hand off from the last pushed commit; check BOTH CI workflows
