@@ -159,6 +159,14 @@ pushed commit. Reply to status pings in ≤3 lines. Self-QA: simplify + code-rev
 Shots for the owner (capture at the end): soft-ask sheet, Settings › Notifications (on / OS-off row), notification in shade (draft A/B/C, ready,
 new designs 1 and 2+), lock screen public version, Home scrolled to new card with badge. Phone-real frames.
 
+## R2 Review DA (session_01DKV8rhijCuehpEZ5geWuBu @ 1bfafe5)
+Ran notify-plan 42/42, notify-copy ok, notify-ui 147/147, dist/ clean; CI notify (AC8b/12/13) green.
+MUST 1 save (34) "cleanup at start" red on branch (→ save fixer session_01DKV8rfsdRiCru1k4qF1txi).
+SHOULD 1 soft-ask lands over the 4 s toast (ask.ts:125 → builder 2) · 2 CI check for removed/renamed homeSplit ids · 3 AC8b public version must
+not contain the name · 4 cancelForDrafts doesn't cancel a shown notification · LATER 1 ledger counts a never-scheduled nudge as delivered
+(→ all 4 to SHOULD fixer session_01DKV8rjZPRkd5wxQitv3MJM). LATER 2 exported MainActivity accepts a forged tap (low) · 3 seen baseline also
+written on nativeApi 1, so long-unscrolled cards count as new after the APK install (matches M1; owner note) → B-036.
+
 ## Built (R1, builder session_01DKV8rk1jhiHuSohS3X5B73, merged f3d2a22)
 src/drafts/{db,codec,queue,store,bus,snap}.ts (IndexedDB drafts+photos, versioned codec, single-writer queue: 800 ms debounce, 5 s max-wait,
 flush on hidden/pause/picker, orphan sweep ~2 s after start), App.tsx leave/restore flow, DraftRow.tsx (Home row), Settings*.tsx, undoToast.ts,

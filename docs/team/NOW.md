@@ -5,7 +5,8 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 ## Live children
 (owner 10:30Z: run sessions in parallel, no stuck sessions → lead checks all children every 10 min, interrupts any silent >15 min)
 - R2 save(34) fixer session_01DKV8rfsdRiCru1k4qF1txi (Sonnet high, 10:32Z): "old batch survived the restart" on a604230.
-- R2 Review DA session_01DKV8rhijCuehpEZ5geWuBu (Opus medium, 10:32Z) on feat/draft-nudges.
+- R2 Review DA done 10:40Z (1 MUST save(34), 4 SHOULD, see drafts.md), archived. SHOULD fixer session_01DKV8rjZPRkd5wxQitv3MJM (Sonnet high, 10:41Z):
+  S2 ids CI check, S3 public-version assert, S4 cancel shown notification, L1 ledger ack. Soft-ask-over-toast → builder 2.
 - Trending builder session_01DKV8rkHDNee5wAFG2wEakP (Sonnet high, 10:36Z) on feat/trending, spec features/trending.md @ 0e5de8f (design session done, archived).
   Deploy blocked on OWNER Cloudflare setup (steps in trending.md); code + local tests proceed meanwhile.
 - R2 builder 1 session_01DKV8rfcB1R2iJXhhtymyPX hit 344K, archived 09:04Z after pushing a0e76cb (qa/notify-ui.mjs + notify-mock.mjs, UNVERIFIED, no shot script).
