@@ -190,7 +190,7 @@ adb logcat -c
 tap_notification 'Trip ticket' inside || fail "could not find the notification to tap (inside another draft)"
 if wait_log "draft opened $D" 40; then ok "tap while inside draft C opened draft D"; else fail "tap (inside another draft) did not open draft $D (opened: $(last_opened))"; fi
 
-echo "== tap, draft deleted =="
+echo "== draft deleted: its notification goes; draft finished elsewhere: tap lands on Home =="
 cold
 cdp '__pqTestNotify.clearLedger()' > /dev/null
 cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
@@ -198,10 +198,21 @@ E=$(cdp '__pqTestNotify.seedDraft({tpl:"cover",have:0,total:3})' --await | tr -d
 home_key
 wait_shade 90 'Solo cover' > /dev/null || fail "no notification for draft E"
 cdp "__pqTestNotify.deleteDraft('$E')" --await > /dev/null 2>&1
+gone=0
+for _ in $(seq 1 30); do shade | grep -q 'Solo cover' || { gone=1; break; }; sleep 1; done
+[ "$gone" = 1 ] && ok "deleting a draft took its notification out of the shade" || fail "the notification of a deleted draft is still in the shade"
+# A draft finished on a route the notification code does not see (Saved ✓ written quietly): the notification stays, its tap lands on Home with a note.
+cold
+cdp '__pqTestNotify.clearLedger()' > /dev/null
+cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
+F=$(cdp '__pqTestNotify.seedDraft({tpl:"cover",have:0,total:3})' --await | tr -d '"')
+home_key
+wait_shade 90 'Solo cover' > /dev/null || fail "no notification for draft F"
+cdp "__pqTestNotify.finishQuietly('$F')" --await > /dev/null 2>&1
 adb logcat -c
-tap_notification 'Solo cover' gone || fail "could not find the notification to tap (deleted draft)"
-if wait_log "draft $E is gone, Home" 40; then ok "tap on a deleted draft: Home and a note, no crash"; else fail "tap on a deleted draft did not land on Home"; fi
-adb shell pidof "$PKG" > /dev/null && ok "app still running after the deleted-draft tap" || fail "app died"
+tap_notification 'Solo cover' gone || fail "could not find the notification to tap (finished draft)"
+if wait_log "draft $F is gone, Home" 40; then ok "tap on a finished draft: Home and a note, no crash"; else fail "tap on a finished draft did not land on Home"; fi
+adb shell pidof "$PKG" > /dev/null && ok "app still running after the finished-draft tap" || fail "app died"
 
 # ---- AC12 part 2: a template the phone has not seen ----
 echo "== new designs =="

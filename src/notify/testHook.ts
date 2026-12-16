@@ -34,6 +34,12 @@ const hook = {
     await db.deleteDrafts([id]);
     draftsChanged(true);
   },
+  /** Marks a draft "Saved ✓" without telling the notification code (as if it had been finished on another route), so its notification can still be tapped. */
+  async finishQuietly(id: string) {
+    const r = await db.getDraft(id);
+    if (r) await db.putDraft({ ...r, status: 'saved' });
+    draftsChanged(true);
+  },
   /** Removes every draft (a clean start for the next scenario). */
   async clearDrafts() {
     await db.deleteDrafts((await db.listDrafts()).map((r) => r.id));
