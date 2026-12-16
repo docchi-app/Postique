@@ -101,6 +101,22 @@ wait_log() { # $1 pattern, $2 seconds
   return 1
 }
 last_opened() { adb logcat -d | grep -oE '\[postique\] draft opened [A-Za-z0-9]+' | tail -1 | awk '{print $4}'; }
+# Taps the notification matching $1 and waits (up to $4 s) for the log line $3; if it does not come, goes Home and taps again, up to 3 times.
+# Why: the emulator's own notifications ("Enable Google Play services", from Google, Phone, Messages...) are re-posted every so often, and one arriving between
+# the uiautomator dump and the tap shifts the shade, so the tap lands on THEIR row (run 49901153063: it opened Android settings, and our notification stayed).
+# $2 names the ui dump file. Returns 1 when the notification cannot be found, or the line never came.
+tap_until() {
+  local a
+  for a in 1 2 3; do
+    adb logcat -c
+    tap_notification "$1" "$2" || return 1
+    wait_log "$3" "$4" && return 0
+    note "tap $a on '$1' did not lead to '$3' (foreground: $(adb shell dumpsys window | tr -d '\r' | grep -m1 -oE 'mCurrentFocus=.*' | cut -c1-120))"
+    adb shell cmd statusbar collapse > /dev/null 2>&1
+    home_key
+  done
+  return 1
+}
 
 # ---- AC13 on the installed app: no exact-alarm permission ----
 perms=$(adb shell dumpsys package "$PKG" | tr -d '\r' | sed -n '/requested permissions:/,/install permissions:/p')
@@ -211,9 +227,7 @@ if grep -qE 'exactAllowReason=(permission|policy_permission)' "$OUT/alarm.txt"; 
 
 echo "== tap, app killed =="
 adb shell am kill "$PKG"; sleep 2
-adb logcat -c
-tap_notification 'Photo dump' killed || { fail "could not find the notification to tap"; adb exec-out screencap -p > "$OUT/tap-killed.png"; }
-if wait_log "draft opened $A" 60; then ok "tap with the app killed opened draft $A"; else fail "tap (app killed) did not open draft $A (opened: $(last_opened))"; fi
+if tap_until 'Photo dump' killed "draft opened $A" 40; then ok "tap with the app killed opened draft $A"; else fail "tap (app killed) did not open draft $A (opened: $(last_opened))"; fi
 adb exec-out screencap -p > "$OUT/after-tap-killed.png"
 
 echo "== tap, app in the background =="
@@ -224,9 +238,7 @@ B=$(cdp '__pqTestNotify.seedDraft({tpl:"w0-tips",have:2,total:6})' --await | tr 
 note "seeded draft B=$B"
 home_key
 rec=$(wait_shade 90 'Carousel') || fail "no notification for draft B"
-adb logcat -c
-tap_notification 'Carousel' warm || fail "could not find the notification to tap (warm)"
-if wait_log "draft opened $B" 30; then ok "tap with the app in the background opened draft $B"; else fail "tap (background) did not open draft $B (opened: $(last_opened))"; fi
+if tap_until 'Carousel' warm "draft opened $B" 25; then ok "tap with the app in the background opened draft $B"; else fail "tap (background) did not open draft $B (opened: $(last_opened))"; fi
 
 echo "== tap, app inside another draft =="
 # Draft C is older than D: opening C and leaving means D is the one nudged.
@@ -241,9 +253,7 @@ cdp "document.querySelector('[data-draft=\"$C\"] .dc-open').click()" > /dev/null
 wait_log "draft opened $C" 30 && ok "draft C is open in the editor" || fail "draft C did not open"
 home_key
 wait_shade 90 'Trip ticket' > /dev/null || fail "no notification while inside draft C"
-adb logcat -c
-tap_notification 'Trip ticket' inside || fail "could not find the notification to tap (inside another draft)"
-if wait_log "draft opened $D" 40; then ok "tap while inside draft C opened draft D"; else fail "tap (inside another draft) did not open draft $D (opened: $(last_opened))"; fi
+if tap_until 'Trip ticket' inside "draft opened $D" 30; then ok "tap while inside draft C opened draft D"; else fail "tap (inside another draft) did not open draft $D (opened: $(last_opened))"; fi
 
 echo "== draft deleted: its notification goes; draft finished elsewhere: tap lands on Home =="
 cold
@@ -264,9 +274,7 @@ F=$(cdp '__pqTestNotify.seedDraft({tpl:"cover",have:0,total:3})' --await | tr -d
 home_key
 wait_shade 90 'Solo cover' > /dev/null || fail "no notification for draft F"
 cdp "__pqTestNotify.finishQuietly('$F')" --await > /dev/null 2>&1
-adb logcat -c
-tap_notification 'Solo cover' gone || fail "could not find the notification to tap (finished draft)"
-if wait_log "draft $F is gone, Home" 40; then ok "tap on a finished draft: Home and a note, no crash"; else fail "tap on a finished draft did not land on Home"; fi
+if tap_until 'Solo cover' gone "draft $F is gone, Home" 30; then ok "tap on a finished draft: Home and a note, no crash"; else fail "tap on a finished draft did not land on Home"; fi
 adb shell pidof "$PKG" > /dev/null && ok "app still running after the finished-draft tap" || fail "app died"
 
 # ---- AC12 part 2: a template the phone has not seen ----
