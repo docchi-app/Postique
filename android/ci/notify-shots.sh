@@ -53,6 +53,23 @@ quiet_others() {
   done
 }
 
+# The emulator posts two notices of its own (Android System: "Serial console enabled", "keyboard configured"). They exist before Postique's first
+# notification, so "Clear all" in the shade removes them once, at the start; they are not posted again.
+clear_noise() {
+  adb shell cmd statusbar expand-notifications; sleep 3
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+  adb pull /sdcard/ui.xml "$OUT/ui-clear-noise.xml" > /dev/null 2>&1
+  local xy
+  xy=$(node -e '
+    const x = require("fs").readFileSync(process.argv[1], "utf8");
+    const m = /<node [^>]*?text="Clear all"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(x);
+    if (m) console.log(Math.round((+m[1] + +m[3]) / 2) + " " + Math.round((+m[2] + +m[4]) / 2));
+  ' "$OUT/ui-clear-noise.xml")
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 2; note "cleared the emulator's own notices"; else note "no Clear all button (nothing to clear)"; fi
+  adb shell cmd statusbar collapse; sleep 1
+  note "left in the shade after clearing: $(adb shell dumpsys notification --noredact | tr -d '\r' | grep -oE 'NotificationRecord\([^ ]* pkg=[^ ]*' | sed 's/.*pkg=//' | sort | uniq -c | tr '\n' ' ')"
+}
+
 launch() {
   adb logcat -c
   adb shell am start -W -n "$PKG/.MainActivity" > /dev/null || { echo "FAIL: launch"; exit 1; }
@@ -126,6 +143,7 @@ new_shot() { # name count
   adb shell cmd statusbar collapse; sleep 1
 }
 
+clear_noise
 echo "== shade, private version =="
 draft_shot shade-draft-A w0-dump 5 8 0 'Photo dump'
 draft_shot shade-draft-B w0-tips 2 6 1 'Carousel'
