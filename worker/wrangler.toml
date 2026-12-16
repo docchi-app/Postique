@@ -14,9 +14,9 @@ binding = "DB"
 database_name = "postique-counter"
 database_id = "00000000-0000-0000-0000-000000000000" # placeholder: worker.yml looks the real id up and never commits it
 
-# Best-effort limit per IP, kept in Cloudflare's memory only (the Worker never stores an address). Cloudflare allows 10 or 60 seconds.
-[[unsafe.bindings]]
+# Best-effort limit per IP, kept in Cloudflare's memory only (the Worker never stores an address). Cloudflare allows a period of 10 or 60 seconds;
+# the 10-minute limit is the Worker's own in-memory one (src/index.js).
+[[ratelimits]]
 name = "RL"
-type = "ratelimit"
 namespace_id = "1001"
 simple = { limit = 30, period = 60 }
