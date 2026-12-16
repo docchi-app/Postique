@@ -125,6 +125,12 @@ draft_shot() { # name tpl have total rotation waitpattern
   seed_rot "$2" "$3" "$4" "$5" > /dev/null || { fail "$1: no draft with rotation $5"; return; }
   home_key
   wait_shade 90 "$6" || { fail "$1: no notification"; return; }
+  if [ "$1" = shade-draft-A ]; then
+    # The small icon in the status bar (demo mode hides notification icons by default: show them for this one shot).
+    demo notifications -e visible true; sleep 3
+    shot statusbar-icon
+    demo notifications -e visible false; sleep 1
+  fi
   adb shell cmd statusbar expand-notifications; sleep 3
   shot "$1"
   note "$1 shows: $(screen_text "$1")"
@@ -169,6 +175,8 @@ lock_off() {
   adb shell wm dismiss-keyguard > /dev/null 2>&1; sleep 2
 }
 lock_shot() { # name  (a notification is already in the shade)
+  # Android folds four or more notifications of one app into a bare "Postique" row: a shot needs exactly one.
+  note "$1: Postique notifications in the shade: $(shade | grep -c 'NotificationRecord(')"
   lock_on
   adb shell input keyevent KEYCODE_SLEEP; sleep 3
   adb shell input keyevent KEYCODE_WAKEUP; sleep 4
@@ -191,14 +199,6 @@ sleep 4
 cold
 home_key
 wait_shade 90 'channel=new_designs' && lock_shot lock-new-public || fail "lock new: no notification"
-# Diagnosis: the same draft again, now that the lock screen has shown a public version once.
-cold
-cdp '__pqTestNotify.clearLedger()' > /dev/null
-cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
-seed_rot w0-dump 5 8 0 > /dev/null
-home_key
-wait_shade 90 'Photo dump' && lock_shot lock-draft-public-again || fail "lock draft again: no notification"
-echo "$(shade | grep -c 'publicVersion=Notification(') record(s) with a public version" 
 demo exit
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d > "$OUT/logcat.txt"
