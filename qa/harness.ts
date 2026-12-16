@@ -10,6 +10,7 @@ import { shrinkLog } from '../src/templates/wave0/kit';
 import { inputSeconds, inputSeqPages, inputTiming, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { stats as beatStats } from '../src/engine/beat/transitions';
 import { autoFor } from '../src/engine/beat/auto';
+import { activeAt } from '../src/engine/beat/transitions';
 import { boundaries } from '../src/engine/beat/plan';
 import type { BeatSource, ReelLen, TransitionId } from '../src/engine/beat/types';
 import { fontsReady } from '../src/engine/fonts';
@@ -387,6 +388,7 @@ const qa = {
       pages: t.pages,
       slots: t.slots,
       duration: t.duration,
+      beat: !!t.beat,
       layouts: t.layouts?.map((l) => l.id) ?? [],
       /** Each look's own slide and photo counts (the contact sheet's captions). */
       looks: Object.fromEntries((t.layouts ?? []).map((l) => [l.id, { pages: pagesOf(t, l), slots: layoutSlots(l) }])),
@@ -544,6 +546,31 @@ const qa = {
       const px = d.length / 4;
       out.push({ f, hash: (hsh >>> 0).toString(16), plain: plainHash, dev: dev / (px * 3), luma: luma / px, diff: prev ? diff / (px * 3) : 0, png: a.png ? cv.toDataURL('image/png') : undefined });
       prev = new Uint8ClampedArray(d);
+    }
+    return out;
+  },
+  /**
+   * Milliseconds each frame of a whole video takes to draw at the preview size (every frame, in order, one pixel read back so the browser
+   * finishes the drawing), with whether the frame is inside a transition window. For the "no slower in a window" check (qa/editor-perf.mjs).
+   */
+  frameTimes(a: Args & { w?: number }) {
+    const input = inputOf(a);
+    const w = a.w ?? 540;
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = Math.round((w * 16) / 9);
+    const g = cv.getContext('2d', { willReadFrequently: true })!;
+    const n = Math.round(inputSeconds(input) * 30);
+    const t = inputTiming(input);
+    // Inside a window = a frame the transition actually changes (its own pre/post frames); the frame before it (where the incoming side is made ready) is outside.
+    const spec = input.template.beat;
+    const win = (f: number) => (t && spec && input.reel ? !!activeAt(spec, t, input.reel.tr, f, input.reel.music) : false);
+    const out: { ms: number; inWin: boolean }[] = [];
+    for (let f = 0; f < n; f++) {
+      const t0 = performance.now();
+      renderFrame(cv, input, f / 30, undefined, undefined, true);
+      g.getImageData(0, 0, 1, 1);
+      out.push({ ms: performance.now() - t0, inWin: win(f) });
     }
     return out;
   },

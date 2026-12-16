@@ -81,6 +81,19 @@ export function rng(seed: number) {
   };
 }
 
+/**
+ * What to get ready for the NEXT whole frame (`Math.floor(f) + 1`): for a two-sided transition whose window opens there, either the incoming
+ * frame (when the window has frames before the cut: it is painted one frame early, outside the window, so the window's own frames cost only the
+ * mix) or, when the window opens on the cut itself, a copy of the outgoing frame being drawn now (no render at all).
+ */
+export function readyFor(spec: BeatPlanSpec, timing: BeatTiming, tr: TransitionId, f: number, music?: BeatSource): { kind: 'in' | 'out'; act: Active } | null {
+  const next = Math.floor(f + 1e-6) + 1;
+  const a = activeAt(spec, timing, tr, next, music);
+  if (!a || ONE_SIDED.has(a.type)) return null;
+  if (a.pre > 0) return a.dt === -a.pre ? { kind: 'in', act: a } : null;
+  return a.dt === 0 ? { kind: 'out', act: a } : null;
+}
+
 /** Where in the window the frame sits, 0..1 exclusive: 0 and 1 would be the plain frames just outside. */
 const place = (a: Active) => (a.dt + a.pre + 1) / (a.pre + a.post + 1);
 
@@ -110,9 +123,12 @@ export function compose(ctx: CanvasRenderingContext2D, w: number, h: number, a: 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, w, h);
   const p = place(a);
+  // Slide and Fade cover the whole frame with their two images, so they need no black underneath (a full-frame fill saved on every frame).
+  if (a.type !== 'fade' && a.type !== 'slide') {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+  }
   if (a.type === 'fade') {
     // The mix is exactly half at the cut frame, so it is the frame furthest from its plain self (the strongest).
     ctx.drawImage(out, 0, 0, w, h);
@@ -123,13 +139,17 @@ export function compose(ctx: CanvasRenderingContext2D, w: number, h: number, a: 
     ctx.drawImage(out, -e * w, 0, w, h);
     ctx.drawImage(inn, (1 - e) * w, 0, w, h);
   } else if (a.type === 'whip') {
-    // Eased hard at both ends, so the middle (the cut) is the fastest; six taps along the push smear each side.
+    // Eased hard at both ends, so the middle (the cut) is the fastest; a 6-tap smear along the push, three taps on each side. Each tap blits only the
+    // part of its side that is on screen, so the whole smear costs about three frames' worth of pixels.
     const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
     const spread = w * 0.09 * Math.sin(Math.PI * p);
     for (const [img, x] of [[out, -e * w], [inn, (1 - e) * w]] as const) {
-      for (let j = 0; j < 6; j++) {
+      for (let j = 0; j < 3; j++) {
         ctx.globalAlpha = 1 / (j + 1);
-        ctx.drawImage(img, x + (j - 2.5) * (spread / 2.5), 0, w, h);
+        const dx = x + (j - 1) * (spread / 1.25);
+        const x0 = Math.max(0, dx);
+        const x1 = Math.min(w, dx + w);
+        if (x1 > x0) ctx.drawImage(img, x0 - dx, 0, x1 - x0, h, x0, 0, x1 - x0, h);
       }
     }
   } else if (a.type === 'glitch') {

@@ -115,33 +115,33 @@ for (const tr of ['glitch', 'slide', 'whip', 'fade', 'flash', 'zoom', 'auto']) {
   if (r.frozen > cuts) fail(`${tr}: ${r.frozen} frozen renders for ${cuts} cuts`);
 }
 
-// Contact sheets: frames c-4..c+8 of every type, as a grid (rows = types).
-const sheet = await page.evaluate(async ({ types, cut }) => {
-  const W = 135;
-  const H = 240;
-  const from = cut - 4;
-  const to = cut + 8;
-  const cols = to - from + 1;
+// Contact sheet: frames c-4..c+8 of every transition (rows: Cut, the six effects, and Auto at a cut where it picks a zoom), each frame drawn at the
+// preview size (540 px wide) and shown at SHEET_W (default 216).
+const SHEET_W = +(process.env.SHEET_W || 216);
+const rowsSpec = [...['cut', ...TYPES].map((tr) => [tr, CUT, tr]), ['auto', 120, 'auto (zoom)']];
+const sheet = await page.evaluate(async ({ rows, W }) => {
+  const H = Math.round((W * 16) / 9);
+  const cols = 13;
   const cv = document.createElement('canvas');
   cv.width = cols * W;
-  cv.height = types.length * H;
+  cv.height = rows.length * H;
   const g = cv.getContext('2d');
   g.fillStyle = '#111';
   g.fillRect(0, 0, cv.width, cv.height);
-  for (const [row, tr] of types.entries()) {
-    const rows = window.qa.frames({ id: 'flashcut', reel: { len: 'long', tr }, from, to, w: W, png: true });
-    for (const [col, r] of rows.entries()) {
+  for (const [row, [tr, cut, label]] of rows.entries()) {
+    const fr = window.qa.frames({ id: 'flashcut', reel: { len: 'long', tr }, from: cut - 4, to: cut + 8, w: 540, png: true });
+    for (const [col, r] of fr.entries()) {
       const img = new Image();
       img.src = r.png;
       await img.decode();
       g.drawImage(img, col * W, row * H, W, H);
       g.fillStyle = r.f === cut ? '#d7ff3d' : '#fff';
-      g.font = '12px monospace';
-      g.fillText(`${tr} ${r.f - cut >= 0 ? '+' : ''}${r.f - cut}`, col * W + 4, row * H + 14);
+      g.font = '13px monospace';
+      g.fillText(`${label} ${r.f - cut >= 0 ? '+' : ''}${r.f - cut}`, col * W + 4, row * H + 16);
     }
   }
   return cv.toDataURL('image/png');
-}, { types: TYPES, cut: CUT });
+}, { rows: rowsSpec, W: SHEET_W });
 fs.writeFileSync(path.join(out, 'transitions-contact.png'), Buffer.from(sheet.split(',')[1], 'base64'));
 console.log('contact sheet: ' + path.join(out, 'transitions-contact.png'));
 await browser.close();

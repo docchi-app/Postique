@@ -10,7 +10,7 @@ import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, TILE_H, TILE_W, typ
 import { seqPages } from './seq';
 import { planFor } from './beat/plan';
 import { beatClock } from './beat/clock';
-import { activeAt, compose, frozen, holding, keepAsFrozen, ONE_SIDED, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
+import { activeAt, compose, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
 import { FPS, type BeatClock, type BeatSource, type BeatTiming, type ReelLen, type TransitionId } from './beat/types';
 
 export type RenderInput = {
@@ -92,7 +92,8 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   // Transitions run on a whole video frame only: not on a view of a strip, a profile or a dry run.
   const act = clock && timing && spec && input.reel && !view && !input.strip && !ladder.rec ? activeAt(spec, timing, input.reel.tr, clock.f, input.reel.music) : null;
   const twoSided = !!act && !ONE_SIDED.has(act.type);
-  if (!act && holding(canvas)) release(canvas);
+  const comingUp = !!clock && !!timing && !!spec && !!input.reel && !view && !input.strip && !ladder.rec && !!readyFor(spec, timing, input.reel.tr, clock.f, input.reel.music);
+  if (!act && holding(canvas) && !comingUp) release(canvas);
 
   /** Paints the template on `g` (its transform is set), at `sec`, with the beat clock `clk`. */
   const paint = (g: CanvasRenderingContext2D, sec: number, clk: BeatClock | undefined, pre?: () => void) => {
@@ -146,6 +147,25 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       if (a > 0.001) {
         ctx.fillStyle = `rgba(255,255,255,${a})`;
         ctx.fillRect(0, 0, w, h);
+      }
+    }
+  }
+  // The next frame opens a mix window: get its frozen side ready now (a frame before the window, so the window's frames cost only the mix).
+  if (clock && timing && spec && input.reel && !view && !input.strip && !ladder.rec) {
+    const up = readyFor(spec, timing, input.reel.tr, clock.f, input.reel.music);
+    if (up) {
+      const cw = canvas.width;
+      const ch = canvas.height;
+      if (up.kind === 'in') {
+        frozen(canvas, `${inputId(input)}:${up.act.cut}:in:${cw}x${ch}`, cw, ch, (cv) => {
+          const g = cv.getContext('2d')!;
+          g.setTransform(cw / w, 0, 0, ch / h, 0, 0);
+          const sec = up.act.at / FPS;
+          paint(g, sec, beatClock(timing, sec, input.template.slots));
+        });
+      } else if (!act) {
+        // The window opens on the cut: the frame just drawn is its outgoing side. A copy, not a render.
+        keepAsFrozen(canvas, `${inputId(input)}:${up.act.cut}:out:${cw}x${ch}`, cw, ch, canvas);
       }
     }
   }

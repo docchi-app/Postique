@@ -1,6 +1,7 @@
 import { clamp, cover, easeBack, easeInOut, fitFont, grain, prog, rand } from '../engine/draw';
 import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
+import { REELS_BOTTOM, REELS_CX, REELS_W } from '../engine/beat/safe';
 import { ANTON, SERIF, f } from './fonts';
 
 export const countdownTpl: Template = {
@@ -82,16 +83,18 @@ export const countdownTpl: Template = {
       const tp = prog(rt, 0.35, 0.6, easeBack);
       const th = hprog(tp);
       ctx.save();
-      // A little higher than before, so the line under the title ends above the bottom buttons.
-      ctx.translate(180, 504 + (1 - th) * 40);
+      // A little higher than before, so the line under the title ends above the bottom buttons. It pops in (a scale, from the spot it settles on),
+      // so it is inside the Reels safe zone on every frame of its entrance, not only once it has landed.
+      ctx.translate(REELS_CX, REELS_BOTTOM - 48);
+      ctx.scale(0.8 + 0.2 * th, 0.8 + 0.2 * th);
       ctx.globalAlpha = clamp(th);
       ctx.fillStyle = '#fff';
-      fitFont(ctx, (s) => f(400, s, ANTON), (text.title || '').toUpperCase(), 320, 74, 24);
+      fitFont(ctx, (s) => f(400, s, ANTON), (text.title || '').toUpperCase(), REELS_W, 74, 18);
       ctx.textAlign = 'center';
       paintText(ctx, (text.title || '').toUpperCase(), 0, 0, { t: rt, start: 0.35, photo: true, shade: 0.4 });
       ctx.fillStyle = accent;
-      fitFont(ctx, (s) => f(400, s, SERIF, true), text.sub || '', 300, 26, 12);
-      paintText(ctx, text.sub || '', 0, 36, { t: rt, start: 0.5, photo: true, shade: 0.5 });
+      fitFont(ctx, (s) => f(400, s, SERIF, true), text.sub || '', REELS_W + 20, 26, 10);
+      paintText(ctx, text.sub || '', 0, 30, { t: rt, start: 0.5, photo: true, shade: 0.5 });
       ctx.restore();
       ctx.textAlign = 'left';
 

@@ -1424,6 +1424,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             className={'preview' + (carousel ? ' carousel strip' : '') + (puzzle ? ' puzzle' : '')}
             style={{ '--ar': frameAr, ...(pw ? { '--pw': pwRender + 'px' } : {}) } as CSSProperties}
             onContextMenu={(e) => e.preventDefault()}
+            data-reel={d.tpl.beat ? `${(d.reel ?? DEFAULT_REEL).len}:${(d.reel ?? DEFAULT_REEL).tr}` : undefined}
+            data-secs={d.tpl.beat ? reelSeconds(d) : undefined}
           >
             <LiveCanvas
               key={profile ? 'profile' : 'plain'}

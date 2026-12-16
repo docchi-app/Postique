@@ -4,11 +4,12 @@
  * that pops on the beat and a k / N counter. With no music a cut is 0.8 s; with a song it is its beat. It is also where the transitions
  * (Flash, Zoom, Slide, Whip, Glitch, Fade) show best, because every cut is full frame.
  * Look: black, photos edge to edge, one lime accent, Anton title (like the other Reels).
- * Scale: title 44 · counter 14 mono · counter and title sit between SAFE_TOP and SAFE_BOTTOM (Reels bottom band).
+ * Scale: title 46 · counter 14 mono · title, counter and small print sit above the Reels bottom band (engine/beat/safe.ts).
  */
 import { clamp, cover, easeOut, fitFont, grain } from '../../engine/draw';
 import { hprog, paintText } from '../../engine/text';
-import { SAFE_BOTTOM, type Template } from '../../engine/types';
+import { REELS_BOTTOM, REELS_W } from '../../engine/beat/safe';
+import type { Template } from '../../engine/types';
 import { ANTON, MONO, f } from '../fonts';
 
 export const beatDumpTpl: Template = {
@@ -49,10 +50,10 @@ export const beatDumpTpl: Template = {
     if (title) {
       const pop = 1 + 0.14 * Math.max(0, 1 - beat.segT / 0.16);
       ctx.save();
-      ctx.translate(24, SAFE_BOTTOM - 40);
+      ctx.translate(24, REELS_BOTTOM - 40);
       ctx.scale(pop, pop);
       ctx.fillStyle = accent;
-      fitFont(ctx, (s) => f(400, s, ANTON), title.toUpperCase(), 280, 46, 22);
+      fitFont(ctx, (s) => f(400, s, ANTON), title.toUpperCase(), REELS_W, 46, 18);
       ctx.textAlign = 'left';
       paintText(ctx, title.toUpperCase(), 0, 0, { t: beat.segT, start: 0, photo: true, shade: 0.3 });
       ctx.restore();
@@ -60,12 +61,12 @@ export const beatDumpTpl: Template = {
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(255,255,255,0.88)';
     ctx.font = f(700, 14, MONO);
-    ctx.fillText(`${beat.photo + 1} / ${n}`, 26, SAFE_BOTTOM - 14);
+    ctx.fillText(`${beat.photo + 1} / ${n}`, 26, REELS_BOTTOM - 8);
     const sub = text.sub || '';
     if (sub) {
       ctx.textAlign = 'right';
       ctx.globalAlpha = hprog(easeOut(clamp(beat.segT / 0.3)));
-      ctx.fillText(sub.toUpperCase().slice(0, 28), 300, SAFE_BOTTOM - 14);
+      ctx.fillText(sub.toUpperCase().slice(0, 28), 296, REELS_BOTTOM - 8);
       ctx.globalAlpha = 1;
       ctx.textAlign = 'left';
     }

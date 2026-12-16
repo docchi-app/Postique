@@ -40,18 +40,35 @@ const cases = [
   { id: 'w0-dump', bodies: 6, label: 'photo dump swipe (8 slides)', swipe: true, pages: 8 },
   { id: 'w0-dump', bodies: 8, label: 'photo dump swipe (10 slides)', swipe: true, pages: 10 },
 ];
+// Music R1 W2: the beat templates, Short and Long, with no music and with synthetic songs of 90, 128 and 175 BPM (no audio: only their timing is
+// used). `transition: 'auto'` is what a new draft makes. `spikes`: with plain cuts, the frame-to-frame change peaks on exactly the plan's cuts.
+const SONGS = [undefined, { bpm: 90 }, { bpm: 128 }, { bpm: 175 }];
+for (const id of ['flashcut', 'countdown'])
+  for (const len of ['short', 'long'])
+    for (const music of SONGS) cases.push({ id, label: `${id} ${len} ${music ? music.bpm + ' BPM' : 'no music'}`, reel: { len, tr: 'auto', music }, beat: true, tag: `${len}-${music ? music.bpm : 'none'}` });
+for (const len of ['short', 'long']) cases.push({ id: 'w2-beatdump', label: `beatdump ${len} no music`, reel: { len, tr: 'auto' }, beat: true, tag: len });
+// Plain cuts: the spikes sit on the cuts (and the end card).
+for (const [id, len, music] of [['flashcut', 'short', undefined], ['flashcut', 'long', { bpm: 128 }], ['w2-beatdump', 'long', { bpm: 90 }]])
+  cases.push({ id, label: `${id} ${len} plain cuts ${music ? music.bpm + ' BPM' : 'no music'}`, reel: { len, tr: 'cut', music }, beat: true, spikes: true, tag: `cut-${len}-${music ? music.bpm : 'none'}` });
+// The longest a Reel gets: a 20 s Long (a slow song, 600 frames) with Glitch on every cut (high-entropy frames at about 5.5 Mbps) stays under 15 MB.
+cases.push({ id: 'flashcut', label: 'flashcut 20 s Long, Glitch on every cut', reel: { len: 'long', tr: 'glitch', music: { bpm: 48, beats: Array.from({ length: 80 }, (_, i) => i * 1.249) } }, beat: true, frames: 600, tag: 'long-glitch-20s' });
+// Glitch on every cut of the densest Reels: a cut every beat (beatdump) at 90 and at 175 BPM.
+for (const bpm of [90, 175]) cases.push({ id: 'w2-beatdump', label: `beatdump Long ${bpm} BPM, Glitch on every cut`, reel: { len: 'long', tr: 'glitch', music: { bpm } }, beat: true, tag: `long-glitch-${bpm}` });
 // D-045: every video stays at or under 15 MB (WhatsApp's media limit is about 16 MB), at the bitrate rule of src/engine/videoBudget.ts.
 const MAX_BYTES = 15_000_000;
+if (process.env.ONLY) for (let i = cases.length - 1; i >= 0; i--) if (!new RegExp(process.env.ONLY).test(cases[i].label)) cases.splice(i, 1);
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 // CHROME_CHANNEL=chrome uses an installed Google Chrome (CI): it has the H.264 encoder the export needs.
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(process.env.CHROME_CHANNEL ? { channel: process.env.CHROME_CHANNEL } : {}), ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
 const problems = [];
+const logs = [];
 /** A harness page; `before` runs in the page ahead of the app's code. */
 async function openHarness(before) {
   const pg = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage();
   pg.on('pageerror', (e) => problems.push(String(e)));
   pg.on('console', (m) => {
     if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) problems.push(m.text());
+    if (/\[postique\] video/.test(m.text())) logs.push(m.text());
   });
   if (before) await pg.addInitScript(before);
   await pg.goto(url + '/qa/harness.html');
@@ -77,12 +94,12 @@ const probe = (args) => {
   }
 };
 for (const c of cases) {
-  const v = await page.evaluate((a) => window.qa.exportVideo(a), { id: c.id, layout: c.layout, swipe: !!c.swipe, keep: true, bodies: c.bodies });
+  const v = await page.evaluate((a) => window.qa.exportVideo(a), { id: c.id, layout: c.layout, swipe: !!c.swipe, keep: true, bodies: c.bodies, reel: c.reel });
   if (v.error) {
     fail(`${c.label}: ${v.error}`);
     continue;
   }
-  const file = path.join(dir, `${c.id}${c.layout ? '-' + c.layout : ''}${c.pages ? '-' + c.pages : ''}${c.swipe ? '-swipe' : ''}.mp4`);
+  const file = path.join(dir, `${c.id}${c.layout ? '-' + c.layout : ''}${c.pages ? '-' + c.pages : ''}${c.swipe ? '-swipe' : ''}${c.tag ? '-' + c.tag : ''}.mp4`);
   fs.writeFileSync(file, Buffer.from(v.b64, 'base64'));
   const info = JSON.parse(probe(['-select_streams', 'v:0', '-show_entries', 'stream=codec_name,profile,width,height,r_frame_rate:format=format_name,duration', '-of', 'json', file]));
   const st = info.streams[0];
@@ -119,6 +136,35 @@ for (const c of cases) {
   if (dup) fail(`${dup} repeated presentation times`);
   if (worst > 0.5) fail(`step is not constant (worst error ${worst.toFixed(2)} ms)`);
   if (!hasFastStart(file)) fail('moov atom is after mdat (not fast-start)');
+  if (c.beat) {
+    // The plan says how long the video is: exactly its frames, whatever the length and the song.
+    const plan = await page.evaluate((a) => window.qa.plan(a), { id: c.id, reel: c.reel });
+    if (pts.length !== plan.frames) fail(`${c.label}: ${pts.length} frames, the plan has ${plan.frames}`);
+    if (c.frames && plan.frames !== c.frames) fail(`${c.label}: the plan has ${plan.frames} frames, want ${c.frames}`);
+    const sec = plan.frames / FPS;
+    if (c.reel.len === 'short' && (sec < 7 || sec > 10.6)) fail(`${c.label}: a Short of ${sec.toFixed(2)} s`);
+    if (c.reel.len === 'long' && (sec < 15 || sec > 20.01)) fail(`${c.label}: a Long of ${sec.toFixed(2)} s`);
+    const last = logs.splice(0).filter((l) => /re-encoded|bps:/.test(l));
+    const retried = last.some((l) => /re-encoded/.test(l));
+    console.log(`  plan: ${plan.frames} frames (${sec.toFixed(2)} s), ${plan.cutFrames.length} segments, size rule took ${retried ? 'the retry (80%)' : 'the first take'}`);
+    if (c.spikes) {
+      // Frame-to-frame change, 54x96 grey: the biggest jumps are the cuts and the start of the end card, no other frame.
+      const W = 54;
+      const H = 96;
+      const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `scale=${W}:${H}`, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 28 });
+      const n = raw.length / (W * H);
+      const diff = [0];
+      for (let i = 1; i < n; i++) {
+        let s = 0;
+        for (let k = 0; k < W * H; k++) s += Math.abs(raw[i * W * H + k] - raw[(i - 1) * W * H + k]);
+        diff.push(s / (W * H));
+      }
+      const want = [...plan.cutFrames.slice(1), ...(plan.outroFrame < plan.frames ? [plan.outroFrame] : [])];
+      const top = diff.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).slice(0, want.length).map((x) => x[1]).sort((a, b) => a - b);
+      console.log(`  spikes: top ${want.length} frame jumps at ${top.join(',')}`);
+      if (top.join() !== want.join()) fail(`${c.label}: frame-diff spikes at ${top.join(',')} are not the cuts ${want.join(',')}`);
+    }
+  }
 }
 // The longest video any carousel can make (the app's own figure, from the harness) must be among the files checked above, so the cap held there.
 const longest = await page.evaluate(() => window.qa.longestSwipe());

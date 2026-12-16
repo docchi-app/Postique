@@ -2,6 +2,7 @@ import { clamp, cover, easeBack, easeOut, fitFont, grain, prog, rrect, spaced } 
 import { currentStyle, motionOverride } from '../engine/typestyle';
 import { hprog, isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
+import { REELS_CX, REELS_W } from '../engine/beat/safe';
 import { ANTON, MONO, f } from './fonts';
 
 export const flashcutTpl: Template = {
@@ -42,13 +43,14 @@ export const flashcutTpl: Template = {
       if (word) {
         const sp = easeBack(clamp(local / 0.22));
         ctx.save();
-        ctx.translate(180, 340);
+        ctx.translate(REELS_CX, 340);
         ctx.rotate((idx % 2 ? 1 : -1) * flip * 0.05);
         const hs = hprog(sp);
         // A small pulse on every beat that is not a cut.
         const pulse = 1 + 0.05 * Math.max(0, 1 - beat.accent / 0.16);
-        ctx.scale((1.5 - 0.5 * hs) * pulse, (1.5 - 0.5 * hs) * pulse);
-        const size = fitFont(ctx, (s) => f(400, s, ANTON), word, 320, 150, 40);
+        // Pops in from smaller (not bigger) so the word is inside the Reels safe zone on the accent frame itself.
+        ctx.scale((0.78 + 0.22 * hs) * pulse, (0.78 + 0.22 * hs) * pulse);
+        const size = fitFont(ctx, (s) => f(400, s, ANTON), word, REELS_W, 150, 28);
         ctx.textAlign = 'center';
         // The accent drop-shadow outline is part of the original look: a chosen effect or animation replaces it.
         if (!motionOverride() && currentStyle().effect === 'none') {
@@ -66,10 +68,10 @@ export const flashcutTpl: Template = {
       ctx.fillRect(0, 0, 360, 640);
       const tp = hprog(prog(local, 0.05, 0.5, easeBack));
       ctx.save();
-      ctx.translate(180, 330);
+      ctx.translate(REELS_CX, 330);
       ctx.scale(tp, tp);
       const title = (text.title || '').toUpperCase();
-      const size = fitFont(ctx, (s) => f(400, s, ANTON), title, 290, 76, 24);
+      const size = fitFont(ctx, (s) => f(400, s, ANTON), title, REELS_W - 32, 76, 18);
       const tw = ctx.measureText(title).width;
       ctx.fillStyle = accent;
       // Hindi marks stand taller than the letters, so its chip is a little taller.
@@ -83,8 +85,14 @@ export const flashcutTpl: Template = {
       ctx.restore();
       ctx.globalAlpha = prog(local, 0.4, 0.5);
       ctx.fillStyle = '#fff';
-      ctx.font = f(700, 10, MONO);
-      spaced(ctx, (text.sub || '').toUpperCase(), 180, 400, 2, 'center');
+      // The small print shrinks (and tightens) until it fits the Reels safe width, however long the person's line is.
+      const sub = (text.sub || '').toUpperCase();
+      let fs = 10;
+      let sp = 2;
+      const measure = () => ((ctx.font = f(700, fs, MONO)), ctx.measureText(sub).width + sp * Math.max(0, sub.length - 1));
+      while (measure() > REELS_W + 30 && fs > 6) fs -= 0.5;
+      if (measure() > REELS_W + 30) sp = 0.5;
+      spaced(ctx, sub, REELS_CX, 400, sp, 'center');
       ctx.globalAlpha = 1;
     }
 
