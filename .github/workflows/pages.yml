@@ -38,6 +38,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Postique beats (docs/team/features/music-w3.md): the committed songs next to the site, never in the app bundle (the web update below packs dist-native).
+      - name: Music library
+        run: |
+          mkdir -p dist/music && cp -r music/v1 dist/music/v1
+          node scripts/music-index.mjs --check --dir dist/music/v1
       # Web update for the Android app (docs/team/features/ota-updates.md): the app build zipped into dist/ota/, next to the website.
       # A new bundle is made only when a file that is in the app changed (a docs-only push would make every phone download ~14 MB for nothing).
       - name: Did the app change?
