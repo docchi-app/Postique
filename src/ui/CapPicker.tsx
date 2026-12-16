@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import type { Lang, Strings } from '../i18n';
 import { ago, sizeText, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import { useBack } from '../platform/back';
+import { useScrollLock } from './useScrollLock';
 
 /**
  * "Delete an unfinished draft?" Shown at the first edit of a new post when the drafts are full (10, or about 400 MB) and no
@@ -9,6 +10,7 @@ import { useBack } from '../platform/back';
  */
 export function CapPicker({ s, lang, kind, items, onDelete, onSkip }: { s: Strings; lang: Lang; kind: 'count' | 'size'; items: DraftItem[]; onDelete: (id: string) => void; onSkip: () => void }) {
   useBack(true, onSkip);
+  useScrollLock();
   const id = useId();
   const [pick, setPick] = useState<string | null>(null);
   useEffect(() => {
@@ -57,6 +59,7 @@ export function CapPicker({ s, lang, kind, items, onDelete, onSkip }: { s: Strin
 
 /** Shown while a draft's photos are read back from the phone (after a short delay, so a quick open never flashes it). */
 export function RestoreOverlay({ s, name, done, total, slow }: { s: Strings; name: string; done: number; total: number; slow: boolean }) {
+  useScrollLock();
   return (
     <div className="restore" role="status" aria-live="polite">
       <div className="rs-card">

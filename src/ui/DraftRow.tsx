@@ -5,6 +5,7 @@ import * as db from '../drafts/db';
 import { ago, deleteWithUndo, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import { haptic } from './motion';
 import { useDismiss } from './useDismiss';
+import { useScrollLock } from './useScrollLock';
 
 const Check = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -34,6 +35,7 @@ function DraftCard({ it, s, lang, onOpen }: CardProps) {
   const btn = useRef<HTMLButtonElement>(null);
   const close = () => setMenu(null);
   useDismiss(pop, !!menu, close);
+  useScrollLock(!!menu);
   const place = () => {
     const r = btn.current?.getBoundingClientRect();
     // Follow the ⋯ button when the row or page scrolls (focus can scroll the card into view); close once it leaves the screen.

@@ -762,12 +762,8 @@ html[lang='hi'] .v2-tool .lbl {
 .a-body.hz .hint {
   display: none;
 }
-.a-body.hz .hrow {
-  gap: var(--sp-3);
-  padding: var(--sp-2) var(--gutter);
-}
 .a-body.hz .hrow.subs {
-  gap: var(--sp-2);
+  --row-gap: var(--sp-2);
 }
 .subs .chip, .h-actions .chip {
   flex: none;
@@ -780,11 +776,56 @@ html[lang='hi'] .v2-tool .lbl {
 .h-actions .seg {
   min-width: 240px;
 }
+/* One recipe for every sideways row of the half sheet (Photos, Look tabs / layouts / filters, Colour, Type):
+   - starts and ends on the 16 px side margin: a spacer after the last tile (the scrollbar-free flex padding-end is not honoured by every WebView),
+     and scroll-padding, so scrollIntoView (the selected tile) rests on that margin too;
+   - 8 px above and below (--ring-room): a selected tile's 2 + 2 px ring (and its 8 % grow) is never cut by the row's own overflow;
+   - the same gap (--row-gap) between tiles, 4 px between a tile and its label. */
+.a-sheet {
+  --ring-room: var(--sp-2);
+}
+.a-body.hz .hrow,
+.a-body.hz .layouts,
+.a-body.hz .filters,
+.a-body.hz .swatches,
+.a-body.hz .tstyles,
+.a-body.hz .type-opts {
+  --row-gap: var(--sp-3);
+  gap: var(--row-gap);
+  padding: var(--ring-room) 0 var(--ring-room) var(--gutter);
+  scroll-padding-inline: var(--gutter);
+}
+.a-body.hz .hrow::after,
+.a-body.hz .layouts::after,
+.a-body.hz .filters::after,
+.a-body.hz .swatches::after,
+.a-body.hz .tstyles::after,
+.a-body.hz .type-opts::after {
+  content: '';
+  flex: none;
+  width: var(--gutter);
+  margin-left: calc(var(--row-gap) * -1);
+}
+.a-body.hz .type-opts,
+.a-body.hz .hrow.subs {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* The half sheet's content is one or two rows: they start 12 px under the header (4 here + 8 of the row's own) in every tool, and the
+   room that is left over is shared above and below, so a short row (Photos, Look, Colour) sits in the sheet, not on top of a hole. */
+.a-scroll > .h-panel.hz {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--sp-1);
+  padding-bottom: var(--sp-1);
+  justify-content: flex-start; /* a WebView without `safe` keeps the rows at the top */
+  justify-content: safe center; /* never centres a tall panel (Type) past the top of its scroller */
+}
+
 /* Look: layouts */
 .a-body.hz .layouts {
   margin: 0;
-  gap: var(--sp-3);
-  padding: var(--gutter) var(--gutter) var(--sp-1);
 }
 .a-body.hz .layout {
   width: 62px;
@@ -815,15 +856,14 @@ html[lang='hi'] .sug {
 }
 /* Look: filters and strength */
 .a-body.hz .filters {
-  gap: var(--sp-3);
-  padding: 0 var(--gutter) var(--sp-1);
+  margin: 0;
 }
 .a-body.hz .filter-img {
   width: 56px;
   height: 56px;
 }
 .a-body.hz .strength {
-  padding: 0 var(--gutter) var(--sp-1);
+  padding: 0 var(--gutter);
 }
 .a-body.hz .strength .secondary {
   display: none;
@@ -833,9 +873,8 @@ html[lang='hi'] .sug {
 }
 /* Colour */
 .a-body.hz .swatches {
-  gap: var(--sp-3);
+  margin: 0;
   overflow-x: auto;
-  padding: var(--sp-2) var(--gutter);
   scrollbar-width: none;
 }
 .a-body.hz .swatch {
@@ -846,15 +885,13 @@ html[lang='hi'] .sug {
   display: none;
 }
 .a-body.hz .tstyles {
-  gap: var(--sp-3);
-  padding: 0 var(--gutter) var(--sp-1);
+  margin: 0;
 }
 .a-body.hz .type-opts {
+  --row-gap: var(--sp-5);
   display: flex;
   align-items: center;
-  gap: var(--sp-5);
   overflow-x: auto;
-  padding: 0 var(--gutter) var(--sp-1);
   scrollbar-width: none;
 }
 .a-body.hz .type-opts > * {
@@ -891,8 +928,8 @@ html[lang='hi'] .sug {
 .pstrip .hrow.fade {
   flex: 1;
   min-width: 0;
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--gutter)), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - var(--gutter)), transparent);
 }
 .h-add {
   position: relative;
@@ -1341,6 +1378,13 @@ html[lang='hi'] .h-add svg {
   .a-body.hz .type-opts .seg-row.stack {
     gap: var(--sp-1);
   }
+  .a-sheet {
+    --ring-room: 6px; /* the ring (4 px; 4.3 grown on a Colour swatch) still clears; Type at half in Hindi needs every px */
+  }
+  .a-scroll > .h-panel.hz {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
   .a-sheet[data-tool='words'] {
     --a-half-x: 18px;
   }
@@ -1348,6 +1392,6 @@ html[lang='hi'] .h-add svg {
     --a-half-x: 8px;
   }
   .a-sheet[data-tool='type'] {
-    --a-half-x: 14px;
+    --a-half-x: 30px;
   }
 }

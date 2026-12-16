@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LiveCanvas } from './LiveCanvas';
 import { haptic } from './motion';
+import { useScrollLock } from './useScrollLock';
 import { useBack } from '../platform/back';
 import type { RenderInput } from '../engine/render';
 import type { Strings } from '../i18n';
@@ -34,6 +35,7 @@ type Props = {
 
 export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, formats, overlay, s, strings: t, onClose, onExport }: Props) {
   useBack(true, onClose);
+  useScrollLock();
   const room = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [replay, setReplay] = useState(0);

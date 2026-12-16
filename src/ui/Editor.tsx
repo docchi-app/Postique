@@ -23,6 +23,7 @@ import { GUIDES } from '../templates/guides';
 import { holdDraw, LiveCanvas } from './LiveCanvas';
 import { Preview } from './Preview';
 import { useFiltered } from './useFiltered';
+import { useScrollLock } from './useScrollLock';
 import { haptic, reducedMotion } from './motion';
 import { toast } from '../platform/toast';
 import { Thumb } from './Thumb';
@@ -289,6 +290,8 @@ const STAGE_PAD = 16;
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
 
 export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
+  // The editor is a pinned full-screen layer: the page under it (Home) is not drawn, and nothing may scroll it back in.
+  useScrollLock();
   const [tab, setTab] = useState<Tab>('photos');
   const [warm, setWarm] = useState(false);
   const [strengthOpen, setStrengthOpen] = useState(false);

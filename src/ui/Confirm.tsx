@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { useBack } from '../platform/back';
+import { useScrollLock } from './useScrollLock';
 
 /**
  * A small modal in the app's own style: a primary "no" (the safe choice, focused first), an optional extra action, and the "yes" below.
@@ -7,6 +8,7 @@ import { useBack } from '../platform/back';
  */
 export function Confirm({ title, body, yes, no, onYes, onNo, extra, danger = true }: { title: string; body: string; yes: string; no: string; onYes: () => void; onNo: () => void; extra?: { label: string; onClick: () => void }; danger?: boolean }) {
   useBack(true, onNo);
+  useScrollLock();
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const before = useRef(document.activeElement as HTMLElement | null);

@@ -7,6 +7,7 @@ import { isNative } from '../platform';
 import { Dots } from './DraftRow';
 import { Confirm } from './Confirm';
 import { useDismiss } from './useDismiss';
+import { useScrollLock } from './useScrollLock';
 import { LangSwitch } from './Home';
 import { haptic } from './motion';
 import { useNotifySettings } from '../notify/api';
@@ -67,6 +68,7 @@ const IcoLock = () => (
 export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClose, onOpenDraft }: Props) {
   // Back (the phone's button) closes the newest layer: the editor's own sheets under this page do not get it first.
   useBack(true, onClose);
+  useScrollLock();
   const { items, usage } = useDrafts();
   const notify = useNotifySettings();
   const title = view === 'drafts' ? s.rowDrafts : view === 'alerts' ? s.rowAlerts : s.settingsTitle;
@@ -303,6 +305,7 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
 function Menu({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(ref, true, onClose);
+  useScrollLock();
   return (
     <div className="dc-menu dm-menu" role="menu" ref={ref}>
       {children}

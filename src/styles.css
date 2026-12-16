@@ -1630,11 +1630,13 @@ html[lang='hi'] .safe-band span {
 .sample-chip {
   position: absolute;
   left: 50%;
-  /* Straddles the top edge of the picture, so it never covers a headline. */
-  top: 0;
-  transform: translate(-50%, -55%);
+  /* Inside the top edge of the picture, in the band every template keeps free of headlines (the Story safe zone). Straddling the edge got the
+     pill's upper half cut by the picture's own clip. */
+  top: 10px;
+  transform: translateX(-50%);
   z-index: 2;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #fff;
@@ -1738,4 +1740,20 @@ html[lang='hi'] .safe-band span {
   border-radius: 999px;
   background: var(--accent);
   color: var(--bg);
+}
+
+/* Scroll chaining: an inner scroller of any dialog, sheet or menu never hands the rest of its swipe to what is behind it. The page itself is held by
+   useScrollLock (src/ui/useScrollLock.ts); this covers the scroller's own overscroll (rubber band, edge glow, pull-to-refresh). */
+[role='dialog'],
+[role='dialog'] *,
+[role='menu'],
+.a-sheet,
+.a-sheet *,
+.sheet-wrap,
+.sheet-wrap *,
+.note-wrap,
+.note-wrap *,
+.pv,
+.pv * {
+  overscroll-behavior: contain;
 }
