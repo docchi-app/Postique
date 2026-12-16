@@ -29,6 +29,8 @@ adb shell settings put secure lock_screen_show_notifications 1
 adb install -r "$APK" || { echo "FAIL: install"; exit 1; }
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || fail "pm grant"
 adb shell wm size 1080x2340; adb shell wm density 440
+sleep 2
+note "wm size now: $(adb shell wm size | tr -d '\r' | tr '\n' ' ') density: $(adb shell wm density | tr -d '\r' | tr '\n' ' ')"
 # Calm status bar (demo mode): the clock, the battery and the signal of a phone in somebody's hand. DEMO=0 leaves the real status bar.
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null 2>&1; }
 if [ "${DEMO:-1}" = 1 ]; then
