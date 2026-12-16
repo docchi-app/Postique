@@ -12,10 +12,10 @@ Process: Design DA audit → builder → owner shots + APK. Owner wants it fast;
 - W3 Review DA session_01DKV8rkR69NJDF133kEMwyd re-pointed to lead #8.
 
 ## In flight: music release 1 (W3), features/music-w3.md
-- Integration branch feat/music-w3 @ b194057 (W3a library + Music tab, W3b audio export + editor Music tool + My songs, 8 approved tracks in music/v1/). Builders archived.
-- Review DA session_01DKV8rkR69NJDF133kEMwyd is reviewing it (all W3 scripts green; shots → design/music-w3-review; MUSTs may be fixed on fix/music-w3-review). It must verify whether editor-v2/home-tabs/scroll-lock/wave1-editor/back failures on feat/music-w3 are regressions vs main.
-- Then: an owner review page (music shots + exports WITH sound) + APK → owner OK → merge feat/music-w3 to main (W3 flips the musicTab flag). Check OTA v2 after.
-- Owner phone (S24 Ultra, WebView 158) has the fast path: H.264+AAC, A/V ±16.7 ms (task 0). D-051 slow path for phones without H.264 = B-042, the NEXT package (options: native Media3 = new APK, needs owner OK; WASM H.264 = licence check; (c) MediaRecorder video + remuxed AAC).
+- feat/music-w3 @ 69da2c9 (Review DA done: 1 MUST fixed (musicFirst leak), 0 open; NO regressions vs main; shots design/music-w3-review 90cad8a; CI green run 49918470438). Review DA to archive.
+- W3 polish builder session_01DKV8rkHrKTbRxCis8onyTa on fix/music-w3-polish (SHOULDs: honest "Saves with music" gated on probeWebCodecs, result-card copy, offline reason, polish, music sheets close/swipe). No CI dispatch by it.
+- Plan: when B-041 and W3 polish are done → one combined owner page (B-041 shots + music shots + exports WITH sound) + ONE APK from a preview branch (main+fix/sheet-touch+feat/music-w3+polish) → owner OK → merge B-041 to main, then W3 (flips musicTab). Check OTA v2 after.
+- Owner phone (S24 Ultra) has the fast path. D-051 slow path = B-042, the NEXT package.
 
 ## Owner prefs and decisions this session (see decisions D-044..D-053)
 - Message the owner only for done/blocked; review pages as Claude artifacts (phone-real shots); never write "published", say "created/updated".
