@@ -184,6 +184,8 @@ cold
 cdp '__pqTestNotify.clearLedger()' > /dev/null
 cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
 cdp "__pqTestNotify.forgetSeen('$X')" > /dev/null
+# localStorage reaches the disk a moment after the write; a force-stop right away can lose it (this was the one flake of this script).
+sleep 4
 # Cold start without scrolling to the card: exactly one scheduled.
 cold
 st=$(cdp '__pqTestNotify.state()'); echo "$st" > "$OUT/state-new.json"
@@ -199,6 +201,7 @@ grep -q 'glow-up' <<< "$rec" && ok "new-designs copy (glow-up)" || fail "unexpec
 cold
 cdp '__pqTestNotify.clearLedger()' > /dev/null
 cdp "__pqTestNotify.forgetSeen('$X')" > /dev/null
+sleep 4
 cold
 cdp "document.querySelector('[data-tid=\"$X\"]').scrollIntoView({block:'center'})" > /dev/null
 sleep 3
