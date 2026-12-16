@@ -220,8 +220,10 @@ html[lang='hi'] .v2-preview {
   align-items: flex-start;
   justify-content: center;
 }
-.v2-fit.top {
-  align-items: flex-start; /* the Home header's .top rule (space-between, centred) must not reach the carousel's fitted stage */
+/* Carousel: the stage hugs the slide (height set inline). Not named .top: the Home header's global .top rule (padding 0 16, sticky, z 5, border)
+   used to reach it and removed the 8 px above the picture, so the slide sat flush under the header. */
+.v2-fit.hug {
+  flex: none;
 }
 .editor.v2.kb .v2-fit {
   overflow: hidden;
@@ -895,7 +897,7 @@ html[lang='hi'] .sug {
   display: none;
 }
 .a-sheet[data-tool='type'] {
-  --a-half-x: 30px;
+  --a-half-x: 54px; /* B-041: +24 so the Animation row peeks ≥ 24 px under Text colour at half (it was ~10 px: nothing said "scroll") */
 }
 .a-body.hz .tstyles {
   margin: 0;
@@ -1444,7 +1446,7 @@ html[lang='hi'] .h-add svg {
     --a-half-x: 8px;
   }
   .a-sheet[data-tool='type'] {
-    --a-half-x: 46px;
+    --a-half-x: 70px; /* 46 + the same 24 peek */
   }
 }
 /* Type scrolls inside the half sheet: air under its last row when scrolled to the end. */

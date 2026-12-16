@@ -707,10 +707,12 @@ html[lang='hi'] .hero-txt span {
     transform: translateY(8px);
   }
 }
+/* Entrance is opacity only: a staggered transform animation (delay) on an item inside a scroller made a swipe that starts on it scroll nothing for
+   ~300 ms (B-041, reproduced in a fresh page; opacity-only: scrolls at once). */
 .filter,
 .field,
 .swatch {
-  animation: rise var(--med) var(--ease-out) both;
+  animation: fade var(--med) var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 35ms);
 }
 @media (min-width: 900px) {
@@ -1314,7 +1316,7 @@ html[lang='hi'] .ghost {
   color: var(--muted);
   font-size: 12px;
   font-weight: 500;
-  animation: rise var(--med) var(--ease-out) both;
+  animation: fade var(--med) var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 35ms);
   transition:
     color var(--fast) ease,
@@ -1516,7 +1518,7 @@ html[lang='hi'] .seg button {
   background: var(--surface);
   border: 1px solid var(--line);
   color: var(--muted);
-  animation: rise var(--med) var(--ease-out) both;
+  animation: fade var(--med) var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 30ms);
   transition:
     transform var(--med) var(--spring),
@@ -1848,7 +1850,7 @@ html[lang='hi'] .safe-band span {
   left: 50%;
   /* Inside the top edge of the picture, in the band every template keeps free of headlines (the Story safe zone). Straddling the edge got the
      pill's upper half cut by the picture's own clip. */
-  top: 10px;
+  top: calc(var(--ct, 2px) + 8px); /* a carousel crops --ct off the top of .preview (editor-v2.css .v2-prev.crop): start below the cut, 10 px elsewhere */
   transform: translateX(-50%);
   z-index: 2;
   background: rgba(0, 0, 0, 0.6);

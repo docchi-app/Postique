@@ -21,6 +21,7 @@ const CFGS = { a: { w: 390, h: 844, lang: 'en' }, b: { w: 360, h: 800, lang: 'hi
 const TPLS = { carousel: 0, reel: 1, story: 9 }; // Home grid order (Personal side): Photo dump carousel, Photo dump reel, Photo dump story
 const pickCfg = (process.env.CFG || 'a,b').split(',');
 const pickTpl = (process.env.TPL || 'carousel,story,reel').split(',');
+const pickTool = (process.env.TOOLS || '').split(',').filter(Boolean);
 const FIX_CSS = process.env.FIX_CSS || `.a-sheet .a-scroll * { overscroll-behavior-y: auto !important; }`;
 const app = process.env.APP_URL ? { url: process.env.APP_URL, stop: () => {} } : await serve(process.env.DIST || 'dist-native', Number(process.env.PORT || 4174));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -61,7 +62,9 @@ for (const k of pickCfg) {
         .map((e, i) => {
           e.dataset.tq = 'h' + i;
           const r = e.getBoundingClientRect();
-          return { id: 'h' + i, name: name(e), x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, vis: vis(r), max: e.scrollWidth - e.clientWidth };
+          // A tile to tap that is not the selected one: tapping the selected filter again opens the strength slider instead of choosing (that is a mode, not a tap-and-swipe).
+          const kid = [...e.children].map((c) => [c, c.getBoundingClientRect()]).find(([c, b]) => !/\b(on|sel|selected|active|cur)\b/.test(c.className) && c.getAttribute('aria-pressed') !== 'true' && b.left > r.left + 20 && b.right < r.right - 20 && b.right < innerWidth - 10);
+          return { id: 'h' + i, name: name(e), x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, vis: vis(r), max: e.scrollWidth - e.clientWidth, tx: kid ? kid[1].left + kid[1].width / 2 : Math.max(30, r.left + 60) };
         })
         .filter((o) => o.vis);
       // Vertical starts: the middle of every visible row (any horizontal scroller or direct child row), plus empty space at the left gutter.
@@ -90,6 +93,7 @@ for (const k of pickCfg) {
     await page.waitForSelector('.editor.v2 .a-sheet', { timeout: 20000 }).catch(() => {});
     await sleep(1500);
     for (const [tool, n] of Object.entries(U.TOOL)) {
+      if (pickTool.length && !pickTool.includes(tool)) continue;
       for (const det of ['half', 'full']) {
         const key = `${k}/${cfg.w}/${cfg.lang} ${tpl} ${tool} ${det}`;
         // Scenario 1: first swipe right after the tool tap / detent change, no settle wait (the sheet is still animating).
@@ -132,7 +136,7 @@ for (const k of pickCfg) {
           await sleep(80);
           const b = await pos('v');
           await swipe(g.x, s.v.y + s.v.h - 30, 0, -100, 10, 16); // same direction: a pull down at the top is a sheet drag (can close it), not a scroll
-          await judge(`${key} V second-swipe-during-momentum`, 'v', b, s.v.max + 1e3);
+          await judge(`${key} V second-swipe-during-momentum`, 'v', b, s.v.max);
         }
         // Horizontal: every row, first swipe; then tap a pill in it and swipe again at once.
         await reset('v');
@@ -145,11 +149,14 @@ for (const k of pickCfg) {
           await judge(`${key} H ${h.name} first`, h.id, 0, h.max);
           await reset(h.id);
           await sleep(150);
-          await tap(Math.max(30, h.x - 60), h.y);
-          await sleep(30);
+          const h0 = (await scan()).h.find((o) => o.name === h.name) || h; // tile positions after the reset
+          await tap(h0.tx, h0.y);
+          // 150 ms is as fast as a person aims a second swipe; the tap re-lays the sheet out (Look shows the strength slider), so the row is measured after that.
+          await sleep(150);
           s = await scan();
           const hh = s.h.find((o) => o.name === h.name) || h;
           const b = await pos(hh.id);
+          if (process.env.DEBUG_TOUCH) console.log('dbg', JSON.stringify({ hh, h, b, at: await page.evaluate(([x, y]) => { const t = document.elementFromPoint(x, y); return t && (t.tagName + '.' + t.className + ' < ' + (t.parentElement && t.parentElement.tagName + '.' + t.parentElement.className)); }, [Math.min(hh.x + 80, cfg.w - 20), hh.y]), sheet: await page.evaluate(() => document.querySelector('.a-sheet')?.className), tl: await page.evaluate(() => document.querySelector('.a-sheet .a-scroll')?.scrollTop) }));
           await swipe(Math.min(hh.x + 80, cfg.w - 20), hh.y, -160, 0);
           await judge(`${key} H ${hh.name} after-pill-tap`, hh.id, b, hh.max);
         }

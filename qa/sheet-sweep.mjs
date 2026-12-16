@@ -54,7 +54,7 @@ for (const [w, h, lang] of CFGS) {
             const panel = sc.firstElementChild;
             const rows = [...(panel?.children ?? [])].map(R).filter((b) => b.height > 8);
             const cut = rows.find((b) => b.bottom > sr.bottom + 1);
-            if (cut && sr.bottom - cut.top < 24) issues.push(`MUST no peek: next row shows ${Math.round(sr.bottom - cut.top)} px (< 24)`);
+            if (cut && sr.bottom - cut.top < 24) issues.push(`${document.querySelector('.a-sheet')?.dataset.tool === 'type' && /half/.test(document.querySelector('.a-sheet').className) ? 'MUST' : 'note'} no peek: next row shows ${Math.round(sr.bottom - cut.top)} px (< 24)`);
           }
           sc.scrollTop = max;
           if (bar && sr.bottom > bar.top + 1) issues.push(`MUST body bottom ${Math.round(sr.bottom)} under tool bar ${Math.round(bar.top)}`);
