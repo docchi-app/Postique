@@ -11,6 +11,8 @@ import { sameEdits } from './ui/draftEdits';
 import { Home } from './ui/Home';
 import { TabBar, type Tab } from './ui/TabBar';
 import { MusicTab } from './ui/MusicTab';
+import { SongTemplates } from './music/ui/SongTemplates';
+import type { Song, SongSrc } from './music/types';
 import { musicTab } from './ui/shellFlags';
 import './ui/drafts.css';
 import { Settings, type SettingsView } from './ui/Settings';
@@ -34,6 +36,16 @@ import { NotifySheet } from './ui/NotifySheet';
 if (history.state?.editor || history.state?.settings || (history.state?.tab && !musicTab())) history.back();
 
 type Confirm = null | 'discard' | 'fail';
+
+/** Templates for this song is a history entry of its own: {tab: 'music', song: '<src>:<id>'}. */
+type SongRoute = { src: SongSrc; id: string };
+const parseSong = (st: unknown): SongRoute | null => {
+  const v = (st as { tab?: string; song?: unknown } | null)?.song;
+  if ((st as { tab?: string } | null)?.tab !== 'music' || typeof v !== 'string') return null;
+  const at = v.indexOf(':');
+  const src = v.slice(0, at);
+  return at > 0 && (src === 'own' || src === 'mine') ? { src, id: v.slice(at + 1) } : null;
+};
 
 /** Resolves at the next popstate (or after 500 ms when none comes): a history step has settled and a new entry can be pushed. */
 const popSettled = () =>
@@ -64,16 +76,34 @@ export function App() {
   const [tab, setTab] = useState<Tab>(() => (tabs && history.state?.tab === 'music' ? 'music' : 'templates'));
   const tabRef = useRef(tab);
   tabRef.current = tab;
+  // Templates for this song (Music tab, W3a): on top of the Music tab, its own history entry. The entries above it (the editor) carry the song too.
+  const [songRoute, setSongRoute] = useState<SongRoute | null>(() => (tabs && history.state?.tab === 'music' ? parseSong(history.state) : null));
+  const songRef = useRef(songRoute);
+  songRef.current = songRoute;
   const scrolls = useRef<Record<Tab, number>>({ templates: 0, music: 0 });
-  const stateOf = (o: object) => (tabRef.current === 'music' ? { ...o, tab: 'music' } : o);
+  const stateOf = (o: object) => (tabRef.current === 'music' ? { ...o, tab: 'music', ...(songRef.current ? { song: songRef.current.src + ':' + songRef.current.id } : {}) } : o);
+  /** The page scroll to remember for the screen under an editor or Settings (Templates for this song is a page of its own and starts at the top). */
+  const keepScroll = () => {
+    if (!songRef.current) scrolls.current[tabRef.current] = window.scrollY;
+  };
+  /** "Use this song": Templates for this song opens on top of the Music tab. */
+  const onUseSong = (song: Song) => {
+    if (draftRef.current || opening.current) return;
+    haptic();
+    scrolls.current.music = window.scrollY;
+    const r = { src: song.src, id: song.id };
+    songRef.current = r;
+    history.pushState({ tab: 'music', song: r.src + ':' + r.id }, '');
+    setSongRoute(r);
+  };
 
   // The measurement build counts editor frames only while the editor is showing and no export runs; Home's scrolling is metered apart.
   useEffect(() => setScreen(!draft ? (tab === 'music' ? 'other' : 'home') : exporting ? 'other' : 'editor'), [draft, exporting, tab]);
 
   // Coming back to Home (or to a tab) lands where you left it.
   useLayoutEffect(() => {
-    if (!draft) window.scrollTo(0, scrolls.current[tab]);
-  }, [draft, tab]);
+    if (!draft) window.scrollTo(0, songRoute ? 0 : scrolls.current[tab]);
+  }, [draft, tab, songRoute]);
   /** Shows a tab, remembering where the one it leaves was scrolled to. */
   const showTab = (next: Tab) => {
     if (next === tabRef.current) return;
@@ -125,7 +155,7 @@ export function App() {
   }, []);
 
   // The app and the logs know which screen is up (the emulator smoke test, android/ci/smoke.sh, reads this line).
-  const screen = !draft ? (tab === 'music' ? 'music' : 'home') : exporting ? 'save' : 'editor';
+  const screen = !draft ? (songRoute ? 'music-song' : tab === 'music' ? 'music' : 'home') : exporting ? 'save' : 'editor';
   useEffect(() => {
     if (isNative) console.log('[postique] screen ' + screen);
   }, [screen]);
@@ -318,7 +348,11 @@ export function App() {
       return true;
     }
     if (!draftRef.current) {
-      // Music goes back to Templates; Templates is the end of the line (the app goes to the background).
+      // Templates for this song goes back to Music; Music goes back to Templates; Templates is the end of the line (the app goes to the background).
+      if (songRef.current) {
+        history.back(); // onPop shows the Music tab again
+        return true;
+      }
       if (tabRef.current !== 'music') return false;
       leaveMusic();
       return true;
@@ -343,8 +377,14 @@ export function App() {
       if (!d) {
         // Forward onto an editor or Settings entry from earlier: step off it again.
         if (e.state?.editor || e.state?.settings) history.back();
-        else if (tabs) showTab(e.state?.tab === 'music' ? 'music' : 'templates');
-        else if (e.state?.tab) history.back();
+        else if (tabs) {
+          // A sheet or menu open on the Music tab: back closes it and keeps the entry (the editor does the same below).
+          if (tabRef.current === 'music' && closeTopOverlay()) return void history.pushState(stateOf({}), '');
+          const r = e.state?.tab === 'music' ? parseSong(e.state) : null;
+          songRef.current = r;
+          setSongRoute(r);
+          showTab(e.state?.tab === 'music' ? 'music' : 'templates');
+        } else if (e.state?.tab) history.back();
         return;
       }
       // The browser already stepped back off the editor's entry: put it back, so the editor is still one back away.
@@ -363,7 +403,7 @@ export function App() {
 
   /* -------------------------------------------------------------- settings */
   const openSettings = (v: SettingsView, free = false) => {
-    if (!draftRef.current) scrolls.current[tabRef.current] = window.scrollY;
+    if (!draftRef.current) keepScroll();
     setFreeMode(free);
     history.pushState(stateOf({ settings: v }), '');
     setSview(v);
@@ -407,7 +447,7 @@ export function App() {
     if (opening.current || draftRef.current) return;
     haptic();
     keepSamples();
-    scrolls.current[tabRef.current] = window.scrollY;
+    keepScroll();
     // Set at once, before the preload below, so a back press during it can cancel the open (see `opening`).
     history.pushState(stateOf({ editor: t.id }), '');
     const fresh = newDraft(t);
@@ -428,7 +468,7 @@ export function App() {
     if (opening.current || draftRef.current) return;
     haptic();
     keepSamples();
-    if (!sviewRef.current) scrolls.current[tabRef.current] = window.scrollY;
+    if (!sviewRef.current) keepScroll();
     const token = {};
     opening.current = token;
     // Set at once, before reading the phone, so a back press during the read cancels the open (see `opening`).
@@ -611,8 +651,9 @@ export function App() {
         hidden={tab === 'music'}
         onMusic={() => onTab('music')}
       />
-      {tab === 'music' && <MusicTab s={s} onSettings={() => openSettings('main')} />}
-      {tabs && <TabBar s={s} tab={tab} onTab={onTab} covered={!!sview} />}
+      {tab === 'music' && <MusicTab s={s} lang={lang} onSettings={() => openSettings('main')} onUse={onUseSong} hidden={!!songRoute} />}
+      {tab === 'music' && songRoute && <SongTemplates s={s} lang={lang} route={songRoute} onBack={() => void requestLeave()} onOpen={open} onGone={() => history.back()} />}
+      {tabs && !songRoute && <TabBar s={s} tab={tab} onTab={onTab} covered={!!sview} />}
     </>
   );
 

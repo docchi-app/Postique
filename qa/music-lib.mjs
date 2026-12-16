@@ -17,7 +17,7 @@ const ID = index.tracks[0].id;
 
 /** A browser whose /music/v1/ is served from the fixtures. `net` can be changed by the test: online, offline, or another index. */
 async function boot(opts = {}) {
-  const b = await launch({ ...opts, init: "localStorage.setItem('postique.dev.hooks', '1');" + (opts.extra ?? '') });
+  const b = await launch({ ...opts, init: "try{localStorage.setItem('postique.dev.hooks', '1');" + (opts.extra ?? '') + '}catch(e){}' });
   const net = { on: true, index: null, hits: {} };
   await b.ctx.route('**/music/v1/**', async (route) => {
     const name = route.request().url().split('/music/v1/')[1].split('?')[0];
