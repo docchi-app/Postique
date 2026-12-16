@@ -3,26 +3,16 @@ Lead: lead #7 session_01DKV8rijNRxuo9iTK1T4AXY (created by lead #6, rotated at ~
 App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped, language only in Settings; CI smoke fixed for editor-v2 back)
 
 ## Live children
-(owner 10:30Z: run sessions in parallel, no stuck sessions → lead checks all children every 10 min, interrupts any silent >15 min)
-- save(34) = flake (app code identical to green 775e776; fresh run 49776972423 on 1bfafe5 save green); fixer archived. If it recurs: add a retry +
-  PQ_LOG in cleanOldBatches (it swallows errors). Watch it on the final merge run.
-- R2 Review DA done 10:40Z (1 MUST save(34), 4 SHOULD, see drafts.md), archived. SHOULD fixer session_01DKV8rjZPRkd5wxQitv3MJM (Sonnet high, 10:41Z):
-  S2 ids CI check, S3 public-version assert, S4 cancel shown notification, L1 ledger ack. Soft-ask-over-toast → builder 2.
-- Trending: Review DA done (3 MUST), fix round 1 done @ 962ccdd (11:31Z); builder session_01DKV8rkHDNee5wAFG2wEakP polls android CI.
-  Watch: android `ota` job ran >40 min on 9a3f908 (also hung 28 min on R2 earlier) → if it recurs on main, add a job timeout.
-  Next: owner review page (R2 + trending shots, one artifact) once both CI green; trending deploy waits on owner Cloudflare setup.
-  Deploy blocked on OWNER Cloudflare setup (steps in trending.md); code + local tests proceed meanwhile.
-- R2 builder 1 session_01DKV8rfcB1R2iJXhhtymyPX hit 344K, archived 09:04Z after pushing a0e76cb (qa/notify-ui.mjs + notify-mock.mjs, UNVERIFIED, no shot script).
-  Smoke failed on 98d9a52 (same symptoms as the main flake; simplify touched seen.ts/run.ts/App.tsx) → builder 2 checks CI run 49759708223 first.
-  Builder 2 session_01DKV8riAjtYVjLByE4S3XWN started 09:03Z from 98d9a52 (owns CI fixes, rename Alerts→Notifications, code-review, shots on design/draft-nudges, AC report). Builder 1 TODO list: CI 49758411563 notify emulator job (AC8b/AC12, expect fix rounds on notify.sh dump parsing),
-  code-review skill, owner shots on design/* (shade shots via CI), AC-by-AC report. Deviations kept: window end exclusive, pre-10:00 target → same-day 19:00, ignored = untapped at next plan, notifName ≤12 chars, Notify.getInfo instead of NativeInfo.
-- R2 Plan DA done (5 MUST all taken, D-039; LATER → B-034), archived. Next after builder: Review DA → owner shots + APK phone test.
-- 09:50Z: branch @ 775e776, CI 49765640495: notify (AC8b) green, apk/ota-guards/save/video green; SMOKE red on 3 commits in a row
-  → 10:46Z proven FLAKE (same sha 98d9a52 pass+fail; app answers back in ~1.5 s; GMS thrash lags presses ~20 s). Wait reverted to 15 s in 0edf385.
-  Real bug found: android/ci/ota.sh hardcoded ota/dev/v1 but NATIVE_API 2 publishes to v2 → fixed 0edf385 (OTA job never green on R2 before). Web shots on design/draft-nudges 4f06a18 (qa-shots/draft-nudges, en+hi).
-  Rename not needed: visible label is already "Notifications" (en+hi); only internal keys say alerts (lead verified). 10:24Z builder interrupted
-  and replied: measuring back→Home vs main, will revert the 40 s wait; also asked to check save(34) old-batch failure. Emulator shade shots on feat/draft-nudges-shots.
-CI: green on 7a88600 (Android smoke flaked once, rerun passed 08:46Z).
+(owner 10:30Z: run sessions in parallel, no stuck sessions → lead checks all children every 10 min, interrupts foreground CI loops / silent >15 min)
+- R2 builder 3 session_01DKV8rjCJfZc7UhTuECo8VL (11:39Z): ota AC3 red on 36d29df ("zip of the incompatible bundle was requested": possible real
+  NATIVE_API 2 gating regression = release blocker) + final AC report. Owns src/ota.ts, android/ci/ota.sh.
+- R2 emulator helper session_01DKV8rjWgxYxndx1yMv1JYY (11:39Z): GMS-kill flakes (smoke/save/notify) → reliable CI (2 green in a row), + shade/lock
+  shots on design/draft-nudges.
+- R2 builder 2 session_01DKV8riAjtYVjLByE4S3XWN at 282K, went idle with red CI → asked for handoff note, then archive.
+- Trending builder session_01DKV8rkHDNee5wAFG2wEakP: fix round 1 done @ 962ccdd; rerunning a smoke flake. Then: owner review page.
+- R2 state: branch @ 36d29df; Review DA + SHOULD fixes done; web shots design/draft-nudges 4f06a18. save(34) cause = GMS kill before Home renders
+  (save.sh relaunch once). Earlier smoke "slowdown" = flake.
+- Trending deploy waits on OWNER Cloudflare setup (features/trending.md).
 
 ## First steps for lead #7 (owner 2026-12-16 ~08:30Z: "use your recommended wording, start R2"; owner already said go, don't ask again)
 1. Tell the owner you're up (one line).
