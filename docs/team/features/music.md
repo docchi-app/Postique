@@ -1,0 +1,78 @@
+# Music in Postique: end-to-end plan (D-047, D-048)
+
+Status: PLAN, waiting for the owner's OK on the round-2 mockup. Mockup: https://claude.ai/artifact/Kbkv6A7kYbvMRBzKkhQh7q (files on branch design/music-flow).
+Goes with features/reels-v1.md (Reels templates, Short/Long length, beat-plan model).
+
+## What the user gets
+- **Two ways in:**
+  - a Music tab (song first → templates for this song);
+  - "Add music" inside every Reel template (template first).
+  - A bottom tab bar on Home: Templates | Music.
+- **Three music sources:**
+
+  | Source | Hear it in the app | Beat timing | Saved video |
+  |---|---|---|---|
+  | Postique beats (our own songs) | full song | exact (we made it) | WITH sound |
+  | My songs (a file from the phone) | full song | found on the phone | WITH sound |
+  | Trending (from public charts) | 30 s clip, in the app | from the clip | silent + "add in Instagram at m:ss" card |
+
+- **Editor:**
+  - music bar: song, Change, Short 8–10 s | Long 15–20 s, a section picker (drag a box on the waveform), "Synced to beat", volume;
+  - **Transitions** row: Auto (default), Cut, Flash, Zoom punch, Slide, Whip, Glitch, Fade, applied to the whole Reel, peaking on the beat.
+- **Preview** plays the song with the cuts (every source, trending included).
+- **Save/share:**
+  - with sound → Instagram Reels / WhatsApp Status / More;
+  - trending → silent file, plus a card: song name with Copy, start time, 3 steps.
+- **Look:** the mockup's look becomes the app's look, step by step (Home + tab bar first, then editor, then settings).
+
+## How it is built
+1. **Beat plan (engine).**
+   - Templates describe cuts and accents in beats, not seconds; frame = beat × 60/BPM × 30.
+   - The Short/Long length snaps to whole bars.
+   - Without music, a fixed 0.8 s grid.
+   - Owner: features/reels-v1.md Part B.
+2. **Transitions (engine).** Eight effects as pure draw functions (t, beatPhase) around each cut, 120–250 ms, peaking on the beat. Auto picks by the song's energy and BPM.
+3. **Audio in the export.**
+   - Decode the song, take the chosen section, fade the last 300 ms, and encode AAC with WebCodecs AudioEncoder.
+   - Mux the AAC with Mediabunny next to the H.264 track.
+   - Fallback: MediaRecorder with a mixed audio track.
+   - The ≤15 MB guard counts the audio (+128 kbps).
+4. **Beat detection.** Done on the phone in a Web Worker, as in the beat mockup (onset envelope → tempo 70–180 → phase → peaks → downbeat). Cached per song.
+5. **Postique beats library.**
+   - 16–24 tracks across 4 vibes (Bollywood/Punjabi pop, Lo-fi/chill, EDM/hype, Devotional/festive), 30–60 s each, loopable.
+   - Made by us: a generator script plus CC0 sample packs (dhol, tabla, 808, bells), rendered to AAC at about 300–600 KB each.
+   - Each track has an exact beat map in JSON.
+   - Hosted on Pages under music/v1/ and downloaded on first use, not in the OTA bundle.
+   - The owner approves them on a listening page first.
+6. **My songs.**
+   - A file input (audio/*); the file stays on the phone, in IndexedDB next to drafts.
+   - Beats are found on the phone.
+   - The draft stores the song reference plus its section.
+7. **Trending.**
+   - A daily job in pages.yml, like scripts/trending.mjs, reads a public India chart and writes trending/music-v1.json: id, title, artist, cover, preview URL, BPM, beat map, start hint.
+   - Beat maps are computed in CI from the 30 s clip.
+   - The app streams the clip to play it; it is never saved into a video.
+   - Source and terms: research running, to be confirmed before build.
+8. **Owner rule kept:** no leaving the app to listen or choose. Only "Open Instagram" at the end leaves.
+
+## Open questions (answer before build)
+- **Q1. Preview + chart source terms** (Apple / Deezer / other): may we stream, analyse and cache? What attribution is required? → research report.
+- **Q2. Trending alignment.** Does a beat map from the 30 s clip line up with the song in Instagram when started at our start time? → spike S1.
+- **Q3. AAC encoding** on Android WebView (AudioEncoder support) and file size. → spike S2.
+- **Q4. Postique beats quality.** Can a generator plus CC0 samples sound good enough? → spike S3, with an owner listening page.
+
+## Order (each step: Plan DA → spec → builder → Review DA → owner shots/phone test)
+0. **Now:** finish R2 polish → APK → owner re-test → merge R2.
+1. **Spikes, in parallel** (no merges, about 1–2 h each): S1 trending alignment, S2 audio export, S3 beats generator.
+   - Research Q1 is already running.
+   - The mockup round 2 (transitions, copy) is in progress.
+2. **Look step 1:** Home in the new look plus the Templates | Music tab bar (OTA).
+3. **Engine:**
+   - beat plan + Short/Long + transitions + audio mux (OTA);
+   - qa/video.mjs checks the frame grid, the audio track, A/V sync ≤ 1 frame and ≤ 15 MB.
+4. **Music tab + picker + editor music bar + My songs + Postique beats library v1** (OTA). Owner phone test.
+5. **Reels wave V1 templates** (6–8) on the beat plan.
+6. **Trending music** (after Q1/Q2 pass).
+7. **Look steps 2–3:** editor, then settings.
+
+Part C of reels-v1 (video clips in templates) stays a separate spike after step 4.

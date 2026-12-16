@@ -36,3 +36,4 @@
 | Native UX research: sheets, back, safe areas, haptics, press, web giveaways | research/native-ux.md | research | – | 2026-12-14 |
 | Future native app tech stack (React Native, Expo, Skia, Media3, Supabase, RevenueCat), pricing | future-stack.md | planned | – | 2026-12-14 |
 - features/reels-v1.md: Reels wave V1, beat sync, length choice, photos + video clips plan (D-046)
+- features/music.md: music end to end (sources, editor music bar, transitions, audio export, trending clips, look rollout) (D-047, D-048)
