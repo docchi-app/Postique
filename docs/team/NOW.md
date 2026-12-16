@@ -4,8 +4,8 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 
 ## Live children
 (owner 10:30Z: run sessions in parallel, no stuck sessions → lead checks all children every 10 min, interrupts foreground CI loops / silent >15 min)
-- R2 builder 3 session_01DKV8rjCJfZc7UhTuECo8VL (11:39Z): ota AC3 red on 36d29df ("zip of the incompatible bundle was requested": possible real
-  NATIVE_API 2 gating regression = release blocker) + final AC report. Owns src/ota.ts, android/ci/ota.sh.
+- R2 builder 3 DONE @ dc7281d: AC3 was a stale test (fixed); ALL Android jobs green run 49788036172; full AC report in session (archived):
+  AC8a 43, AC8b 29 ok, AC12, AC13, AC14, AC9/10 ok; drafts 173, drafts-back 26, back, same.mjs 0 diffs. Not tested: old APK on new bundle, reboot re-arm.
 - R2 emulator helper session_01DKV8rjWgxYxndx1yMv1JYY (11:39Z): GMS-kill flakes (smoke/save/notify) → reliable CI (2 green in a row), + shade/lock
   shots on design/draft-nudges.
 - R2 builder 2 session_01DKV8riAjtYVjLByE4S3XWN at 282K, went idle with red CI → asked for handoff note, then archive.
@@ -60,6 +60,9 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 - maxDpr2 ON by default, fps60 OFF (D-024); feedPauseOnScroll ON, feedLowDpr OFF.
 
 ## Gotchas
+- (fixed d19f570) A code push whose Pages run was cancelled by a docs-only push got NO OTA bundle (7a88600, 7df2f94, a0e019b today;
+  phones sat on d5b8557 until a manual dispatch packed a53a042 at ~12:05Z). pages.yml now diffs against the LIVE bundle's sha. After any merge,
+  check ota/dev/v1/manifest.json sha matches main's last app commit.
 - NATIVE_API bump moves the OTA dev channel path (ota/dev/vN/): CI scripts must not hardcode v1.
 - GMS thrash on the CI emulator makes smoke/save fail intermittently; prove a regression with the same sha on two runs before blaming code.
 - After every merge check BOTH workflows (Pages + Android debug APK). The smoke job was red for 3 merges unnoticed.
