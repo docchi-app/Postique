@@ -1739,3 +1739,11 @@ html[lang='hi'] .safe-band span {
   background: var(--accent);
   color: var(--bg);
 }
+/* Bottom left: the top corners are taken (slides badge, New), and a wide badge such as "3–10 slides" would run under a top-right chip. */
+.card-new.card-trend {
+  top: auto;
+  right: auto;
+  bottom: 10px;
+  left: 10px;
+  background: var(--text);
+}

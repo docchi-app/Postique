@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # Daily Trending ranking (docs/team/features/trending.md). A scheduled run rebuilds and redeploys the site but packs no web update for the app.
+  schedule:
+    - cron: '17 2 * * *'
   workflow_dispatch:
     inputs:
       ota_flag:
@@ -18,7 +21,9 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Only a newer push replaces a run in progress. The daily schedule and hand-started runs queue instead: a scheduled run must never cancel a push's
+  # run (that push's web update for the app would never be made).
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   build:
@@ -41,8 +46,9 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           changed=true
-          # Only main makes web updates: a run on another branch would send that branch's app to every phone.
-          if [ "$GITHUB_REF" != refs/heads/main ]; then
+          # Only a push or a hand-started run on main can mean "the app changed" (a run on another branch would send that branch's app to every phone;
+          # the daily Trending run changes no app file). Any other trigger keeps the live bundles.
+          if [ "$GITHUB_REF" != refs/heads/main ] || { [ "${{ github.event_name }}" != push ] && [ "${{ github.event_name }}" != workflow_dispatch ]; }; then
             echo "changed=false" | tee -a "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -72,6 +78,19 @@ jobs:
         if: always() && steps.app.outputs.changed != 'true' || always() && steps.pack.outcome == 'failure'
         continue-on-error: true
         run: node scripts/ota-pack.mjs --carry-only --out dist --live "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ota/"
+      # Warns (red step, deploy unaffected) when worker/ids.json or first-seen.json is behind the app: run `node scripts/trending-ids.mjs` and commit. (The "Counter worker" workflow rebuilds the list itself before each deploy.)
+      - name: Counter template list in sync
+        continue-on-error: true
+        run: node scripts/trending-ids.mjs --check
+      # Trending: rank the templates from the anonymous save counts into dist/trending/v1.json (ranks only). Counter down, not set up, or no key:
+      # the file that is live now is carried forward; nothing live: no file, and the app shows no chips. Never blocks the deploy.
+      - name: Trending ranking
+        continue-on-error: true
+        env:
+          TRENDING_READ_KEY: ${{ secrets.TRENDING_READ_KEY }}
+          # Switch the chips off without a deploy: repo Settings > Variables > TRENDING_OFF = true (or "off": true in scripts/trending-block.json).
+          TRENDING_OFF: ${{ vars.TRENDING_OFF }}
+        run: node scripts/trending.mjs --out dist/trending/v1.json --live "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/trending/v1.json"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

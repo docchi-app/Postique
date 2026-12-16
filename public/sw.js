@@ -5,6 +5,7 @@
  *    is a new build, so activating its worker deletes every older shell cache.
  *  - Sample thumbnails (samples/thumb/*, named with a content hash): cache first in one long-lived cache, so a repeat
  *    visit costs nothing. Files no longer in this build are pruned when the worker activates.
+ *  - Trending ranking (trending/v1.json, rewritten daily): network first, like pages, so a new day shows up at once.
  *  - Everything else (full-size samples, fonts, face-finder files) goes straight to the network and the browser's own cache.
  * The build id and the thumbnail list below are filled in by the build (vite.config.ts). Under `vite dev` this file is not used.
  */
@@ -39,7 +40,9 @@ async function networkFirst(req) {
     if (res.ok) cache.put(req, res.clone());
     return res;
   } catch (err) {
-    const hit = (await cache.match(req)) || (await cache.match(SCOPE)) || (await cache.match(SCOPE + 'index.html'));
+    // Only a page falls back to the app shell; the trending file falls back to its own last copy or fails.
+    const shell = req.mode === 'navigate';
+    const hit = (await cache.match(req)) || (shell && ((await cache.match(SCOPE)) || (await cache.match(SCOPE + 'index.html'))));
     if (hit) return hit;
     throw err;
   }
@@ -60,7 +63,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return;
   const rel = url.pathname.slice(SCOPE.length);
-  if (req.mode === 'navigate') event.respondWith(networkFirst(req));
+  if (req.mode === 'navigate' || rel === 'trending/v1.json') event.respondWith(networkFirst(req));
   else if (rel.startsWith('samples/thumb/')) event.respondWith(cacheFirst(req, SAMPLES));
   else if (rel.startsWith('assets/')) event.respondWith(cacheFirst(req, SHELL));
 });

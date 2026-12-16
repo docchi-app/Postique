@@ -13,6 +13,7 @@
  * Everything here sits in its own try/catch and starts before React, so a bundle whose screens fail to render can still fetch a fixed one.
  */
 import { registerPlugin } from '@capacitor/core';
+import { SITE_BASE } from './site';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { S } from './measure';
 
@@ -35,7 +36,7 @@ export type Manifest = {
 };
 
 /** The only place updates come from (release builds). The emulator test points a debug build elsewhere (NativeInfo.otaTest). */
-const PAGES_BASE = 'https://docchi-app.github.io/Postique/ota/';
+const PAGES_BASE = SITE_BASE + 'ota/';
 const CHANNEL = 'dev';
 const MAX_ZIP = 60 * 1024 * 1024;
 /** Home has this long to appear before the update check starts anyway (a bundle whose screens fail to render must still be able to fetch a fix). */

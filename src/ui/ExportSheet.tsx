@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { recordSave } from '../usage/queue';
 import { cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
@@ -128,6 +129,16 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       haptic();
       toast(s.savedToGallery);
     }
+    saved();
+  }
+
+  /** A save worked: one anonymous count for Trending (which template, nothing else; hidden templates are not on Home, so not counted), then the parent's follow-up. */
+  function saved() {
+    try {
+      if (!d.tpl.hidden) recordSave(d.tpl.id);
+    } catch {
+      // Counting must never get in the way of a finished save.
+    }
     onSaved();
   }
 
@@ -143,7 +154,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     }
     if (r === 'failed') return toast(s.shareFailed);
     // A dismissed share sheet is not a save: the discard prompt stays.
-    if (r !== 'cancelled') onSaved();
+    if (r !== 'cancelled') saved();
   }
 
   // A variable-slide post can hold many photos: they are decoded a little smaller (see exportSideMany).
