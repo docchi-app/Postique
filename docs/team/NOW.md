@@ -5,8 +5,8 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 ## Live children
 - R2 builder session_01DKV8rfcB1R2iJXhhtymyPX (Sonnet high, started ~08:33Z) on feat/draft-nudges, spec = drafts.md "R2 build spec" @ 0dfcca9.
 - R2 Plan DA done (5 MUST all taken, D-039; LATER → B-034), archived. Next after builder: Review DA → owner shots + APK phone test.
-- Check-in scheduled 08:46Z (smoke rerun + child status); ping the builder every 10–15 min.
-CI: Android run 49752075315 (7a88600) smoke job failed (app process gone = emulator flake pattern); failed jobs re-run ~08:30Z, check result.
+- Builder pinged 08:46Z; ping every 10–15 min.
+CI: green on 7a88600 (Android smoke flaked once, rerun passed 08:46Z).
 
 ## First steps for lead #7 (owner 2026-12-16 ~08:30Z: "use your recommended wording, start R2"; owner already said go, don't ask again)
 1. Tell the owner you're up (one line).
