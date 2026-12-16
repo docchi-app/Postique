@@ -3,7 +3,7 @@
  * Not used by the app. `audioSync` exports a clip whose video flashes white on the beat frames and whose audio is the click track
  * the caller sends; the caller then demuxes the file and measures how far each click is from its flash.
  */
-import { OUT_H, OUT_W, probeWebCodecs, recordClip } from './export';
+import { OUT_H, OUT_W, probeWebCodecs, recordClip, setTestVideoCodec } from './export';
 import { nativeAac } from './audioExport';
 
 const FPS = 30;
@@ -18,6 +18,8 @@ export type SyncArgs = {
   bpm: number;
   /** Export without music (the baseline for size and time). */
   silent?: boolean;
+  /** 'vp9': the frame-by-frame path encodes VP9 (for the CI emulator, whose WebView has no H.264 encoder). */
+  codec?: 'vp9';
 };
 
 const heap = () => (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0;
@@ -33,6 +35,7 @@ function toBase64(blob: Blob): Promise<string> {
 
 export async function audioSync(a: SyncArgs) {
   await probeWebCodecs();
+  setTestVideoCodec(a.codec);
   const file = Uint8Array.from(atob(a.fileB64), (ch) => ch.charCodeAt(0)).buffer;
   const c = document.createElement('canvas');
   c.width = OUT_W;
@@ -86,6 +89,7 @@ export async function audioSync(a: SyncArgs) {
       b64: await toBase64(r.blob),
     };
   } finally {
+    setTestVideoCodec(undefined);
     clearInterval(timer);
     c.width = noise.width = 0;
   }
@@ -136,4 +140,27 @@ export async function decodeBench(a: { minutes?: number } = {}) {
   const t0 = performance.now();
   const section = await decodeSection(wav, 30, 20);
   return { minutes, fileMB: wav.byteLength / 1048576, ms: performance.now() - t0, heapDeltaMB: (heap() - h0) / 1048576, sectionSeconds: section.duration };
+}
+
+/**
+ * The audio half alone, for a WebView that cannot encode H.264: decode the section, fade it, encode AAC and mux an audio-only MP4, with the
+ * same code the export uses. The caller measures the clicks against their beats (no video to compare with).
+ */
+export async function audioOnly(a: SyncArgs) {
+  const { Output, Mp4OutputFormat, BufferTarget } = await import('mediabunny');
+  const { prepareAudio, aacSource } = await import('./audioExport');
+  const file = Uint8Array.from(atob(a.fileB64), (ch) => ch.charCodeAt(0)).buffer;
+  const t0 = performance.now();
+  const prepared = await prepareAudio({ file, start: a.start }, a.seconds);
+  const t1 = performance.now();
+  const target = new BufferTarget();
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+  const src = aacSource();
+  output.addAudioTrack(src);
+  await output.start();
+  await src.add(prepared.buffer);
+  src.close();
+  await output.finalize();
+  const blob = new Blob([target.buffer!], { type: 'audio/mp4' });
+  return { bytes: blob.size, ms: performance.now() - t0, decodeMs: t1 - t0, audio: prepared.path, encoder: 'audio-only', flashFrames: [] as number[], peakHeapMB: 0, b64: await toBase64(blob) };
 }

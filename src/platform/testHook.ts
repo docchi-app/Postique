@@ -5,7 +5,7 @@
  */
 import { saveToGallery, shareFiles } from './nativeSave';
 import type { Exported } from '../engine/export';
-import { audioProbe, audioSync, decodeBench } from '../engine/audioTest';
+import { audioOnly, audioProbe, audioSync, decodeBench } from '../engine/audioTest';
 
 const MB = 1024 * 1024;
 
@@ -66,6 +66,7 @@ async function measured(outs: Exported[]) {
 const hook = {
   /** Spike S2 (qa/audio-sync.mjs over CDP): see src/engine/audioTest.ts. */
   audioSync,
+  audioOnly,
   audioProbe,
   decodeBench,
   /** Saves one fake MP4 of `mb` MB (default 20). Resolves with its name, size and sha256, and how the save went. */

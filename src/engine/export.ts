@@ -123,16 +123,18 @@ const YIELD_EVERY = 8;
 const H264 = 'avc1.640028'; // High profile, level 4.0: 1080×1920 at 30 fps
 const WEBCODECS_MIME = `video/mp4;codecs=${H264}`;
 
+/**
+ * QA only (src/engine/audioTest.ts): encode VP9 instead of H.264 in the frame-by-frame path. The CI emulator's WebView has no H.264 encoder
+ * (Chromium only uses hardware encoders on Android), so this is the only way to run the whole music export there. Never set by the app.
+ */
+let testCodec: 'vp9' | undefined;
+export const setTestVideoCodec = (c?: 'vp9') => void (testCodec = c);
+
 /** `bitrate` is the clip's own budget (videoBudget.ts); the support probe uses the 12 Mbps top. */
-const encoderConfig = (bitrate = VIDEO_BITRATE): VideoEncoderConfig => ({
-  codec: H264,
-  width: OUT_W,
-  height: OUT_H,
-  bitrate,
-  framerate: FPS,
-  latencyMode: 'quality',
-  avc: { format: 'avc' },
-});
+const encoderConfig = (bitrate = VIDEO_BITRATE): VideoEncoderConfig =>
+  testCodec === 'vp9'
+    ? { codec: 'vp09.00.40.08', width: OUT_W, height: OUT_H, bitrate, framerate: FPS, latencyMode: 'quality' }
+    : { codec: H264, width: OUT_W, height: OUT_H, bitrate, framerate: FPS, latencyMode: 'quality', avc: { format: 'avc' } };
 
 /**
  * Chromium (browsers and the Android WebView) and Safari 26 or newer. Firefox stays on MediaRecorder: its H.264
@@ -178,7 +180,7 @@ async function recordFrames(
   const total = Math.max(1, Math.round(seconds * FPS));
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
-  const source = new EncodedVideoPacketSource('avc');
+  const source = new EncodedVideoPacketSource(testCodec ?? 'avc');
   output.addVideoTrack(source, { frameRate: FPS });
   // Music (spike S2): the song's section, decoded, faded and encoded to AAC by Mediabunny, as a second track. A song that cannot be
   // decoded or encoded saves the Reel silent (audio = 'none'); the caller sees that in the result.
@@ -288,7 +290,7 @@ async function encodeOnce(
   bitrate: number,
   music?: Music,
 ): Promise<Recorded> {
-  if (await probeWebCodecs()) {
+  if (testCodec || (await probeWebCodecs())) {
     try {
       return await recordFrames(c, seconds, draw, onProgress, bitrate, music);
     } catch (e) {

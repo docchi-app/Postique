@@ -78,16 +78,21 @@ const ALL = [
   { fmt: 'm4a', bpm: 128, seconds: 10 },
   { fmt: 'wav', bpm: 128, seconds: 10, silent: true },
   { fmt: 'wav', bpm: 128, seconds: 20, silent: true },
+  { fmt: 'wav', bpm: 128, seconds: 10, codec: 'vp9' },
+  { fmt: 'wav', bpm: 128, seconds: 20, audioOnly: true },
 ];
+// The CI emulator's WebView has no H.264 encoder (and no AAC one): the whole export is run with VP9 video, and the audio half alone as an audio-only MP4.
 const ANDROID = [
-  { fmt: 'wav', bpm: 128, seconds: 10 },
-  { fmt: 'wav', bpm: 128, seconds: 20 },
-  { fmt: 'mp3', bpm: 128, seconds: 10 },
-  { fmt: 'm4a', bpm: 128, seconds: 10 },
-  { fmt: 'wav', bpm: 128, seconds: 10, silent: true },
-  { fmt: 'wav', bpm: 128, seconds: 20, silent: true },
+  { fmt: 'wav', bpm: 128, seconds: 20, audioOnly: true },
+  { fmt: 'mp3', bpm: 128, seconds: 20, audioOnly: true },
+  { fmt: 'wav', bpm: 128, seconds: 10, codec: 'vp9' },
+  { fmt: 'wav', bpm: 128, seconds: 10, silent: true, codec: 'vp9' },
+  { fmt: 'wav', bpm: 128, seconds: 20, codec: 'vp9' },
+  { fmt: 'mp3', bpm: 128, seconds: 10, codec: 'vp9' },
+  { fmt: 'm4a', bpm: 128, seconds: 10, codec: 'vp9' },
+  { fmt: 'wav', bpm: 128, seconds: 20, silent: true, codec: 'vp9' },
 ];
-const name = (c) => `${c.silent ? 'silent' : c.fmt}-${c.bpm}-${c.seconds}`;
+const name = (c) => `${c.audioOnly ? 'aonly-' : c.codec ? c.codec + '-' : ''}${c.silent ? 'silent' : c.fmt}-${c.bpm}-${c.seconds}`;
 const want = process.env.CASES?.split(',');
 const cases = (process.env.CDP ? ANDROID : ALL).filter((c) => !want || want.includes(name(c)));
 
@@ -109,7 +114,7 @@ async function openTarget() {
     };
     return {
       label: 'Android WebView',
-      call: (fn, args, timeoutS = 900) =>
+      call: (fn, args, timeoutS = 600) =>
         new Promise((resolve, reject) => {
           const my = ++id;
           const timer = setTimeout(() => reject(new Error(`${fn}: no answer in ${timeoutS} s`)), timeoutS * 1000);
@@ -211,10 +216,11 @@ function analyse(file, c, r) {
   const a = info.streams.find((s) => s.codec_type === 'audio');
   const res = {
     case: name(c),
-    video: v && `${v.codec_name} ${v.width}x${v.height}`,
+    video: v ? `${v.codec_name} ${v.width}x${v.height}` : 'no video',
     audio: a && `${a.codec_name} ${a.profile} ${a.sample_rate} Hz ${a.channels} ch ${(a.bit_rate / 1000) | 0} kbps`,
     mb: r.bytes / 1e6,
     exportS: r.ms / 1000,
+    decodeS: r.decodeMs && r.decodeMs / 1000,
     audioPath: r.audio,
     encoder: r.encoder,
     peakHeapMB: r.peakHeapMB,
@@ -234,10 +240,10 @@ function analyse(file, c, r) {
   const vDur = c.seconds;
   const aDur = parseFloat(a.duration);
   res.audioDurS = aDur;
-  res.videoDurS = parseFloat(v.duration);
+  res.videoDurS = v ? parseFloat(v.duration) : 0;
   if (Math.abs(aDur - vDur) > 0.05) fail(`${name(c)}: audio lasts ${aDur.toFixed(3)} s, video ${vDur} s`);
 
-  const { flashes, frames, firstMs } = flashTimes(file);
+  const { flashes, frames, firstMs } = c.audioOnly ? { flashes: [], frames: 0, firstMs: 0 } : flashTimes(file);
   res.frames = frames;
   const beat = 60000 / c.bpm;
   const nBeats = Math.ceil((c.seconds * 1000) / beat - 0.01);
@@ -249,7 +255,8 @@ function analyse(file, c, r) {
     let missing = 0;
     for (let k = 0; k < nBeats; k++) {
       const t = k * beat;
-      const fl = flashes.find((f) => Math.abs(f.ms - t) < FRAME_MS);
+      // Audio-only: there is no flash; the beat's own time stands in for it (the offsets are then the audio's error alone).
+      const fl = c.audioOnly ? { ms: t } : flashes.find((f) => Math.abs(f.ms - t) < FRAME_MS);
       // The click of beat k: the one nearest its time, if within 100 ms (a click in the faded last 300 ms may be too quiet to count; skipped below).
       const ck = clicks.reduce((b, v2) => (Math.abs(v2 - t) < Math.abs(b - t) ? v2 : b), Infinity);
       if (!fl) {
@@ -298,7 +305,7 @@ for (const c of cases) {
   const start = PHASE + 8 * (60 / c.bpm);
   let r;
   try {
-    r = await target.call('audioSync', { fileB64: bytes.toString('base64'), start, seconds: c.seconds, bpm: c.bpm, silent: !!c.silent });
+    r = await target.call(c.audioOnly ? 'audioOnly' : 'audioSync', { fileB64: bytes.toString('base64'), start, seconds: c.seconds, bpm: c.bpm, silent: !!c.silent, codec: c.codec });
   } catch (e) {
     fail(`${name(c)}: export failed: ${e.message}`);
     continue;
@@ -308,10 +315,11 @@ for (const c of cases) {
   delete r.b64;
   const res = analyse(file, c, r);
   results.cases.push(res);
+  fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
   const p = res.player;
   console.log(
     `${name(c).padEnd(14)} ${res.video} + ${res.audio ?? 'no audio'} | ${res.mb.toFixed(2)} MB, export ${res.exportS.toFixed(1)} s, audio via ${res.audioPath}` +
-      (p ? ` | A/V offset mean ${p.meanMs.toFixed(1)} ms, range ${p.minMs.toFixed(1)}..${p.maxMs.toFixed(1)}, audio-only ${p.audioOnlyMeanMs.toFixed(1)} ms (worst ${p.audioOnlyWorstAbsMs.toFixed(1)}), ${p.beats} beats` : '') +
+      (p ? ` | ${c.audioOnly ? 'audio-only error' : 'A/V offset'} mean ${p.meanMs.toFixed(1)} ms, range ${p.minMs.toFixed(1)}..${p.maxMs.toFixed(1)}, audio-only ${p.audioOnlyMeanMs.toFixed(1)} ms (worst ${p.audioOnlyWorstAbsMs.toFixed(1)}), ${p.beats} beats` : '') +
       (res.naive ? ` | edit list ignored: mean ${res.naive.meanMs.toFixed(1)} ms` : '') +
       (res.fade ? ` | fade mid ${(100 * res.fade.mid).toFixed(0)}% last ${(100 * res.fade.last).toFixed(0)}%` : ''),
   );
