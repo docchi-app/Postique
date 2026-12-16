@@ -1,8 +1,7 @@
 import { inputSeconds } from '../../engine/render';
 import type { BeatSource, ReelLen, TransitionId } from '../../engine/beat/types';
 import { DEFAULT_REEL, normalizeReel, type ReelChoice } from '../../engine/beat/choice';
-import { lengthsOf } from '../../engine/beat/plan';
-import { planFor } from '../../engine/beat/plan';
+import { lengthsOf, planFor } from '../../engine/beat/plan';
 import type { Template } from '../../engine/types';
 import type { ReelMusic, Song } from '../../music/types';
 

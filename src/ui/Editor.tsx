@@ -964,7 +964,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const id = w.requestIdleCallback ? w.requestIdleCallback(() => setWarm(true), { timeout: 1500 }) : window.setTimeout(() => setWarm(true), 600);
     return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
   }, [userCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  const toolTab = (t: Tool): Tab => (t === 'photos' ? 'photos' : t === 'music' ? 'filter' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : 'filter');
+  const toolTab = (t: Tool): Tab => (t === 'photos' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : 'filter');
   const pickTool = (t: Tool, again = true) => {
     haptic();
     holdDraw(450);

@@ -332,7 +332,7 @@ async function record(
   const lower = retryBitrate(bitrate);
   try {
     onProgress(0);
-    const second = mark(await encodeOnce(c, seconds, draw, onProgress, lower, audio));
+    const second = mark(await encodeOnce(c, seconds, draw, onProgress, lower, first.audioWhy ? undefined : audio));
     console.info(`[postique] video over ${MAX_VIDEO_BYTES} bytes, re-encoded at ${lower} bps: ${second.blob.size} bytes`);
     return second.blob.size < first.blob.size ? second : first;
   } catch (e) {

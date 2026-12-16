@@ -134,8 +134,11 @@ export default function Panel({ onClose }: { onClose: () => void }) {
   }, []);
 
   async function copy() {
+    // The Audio check's last result goes with the report (music R1 W3b): one copy holds both.
+    const audio = await import('./audioCheck').then((m) => m.lastAudioReport()).catch(() => '');
+    const all = audio ? `${text}\n\n--- Audio check ---\n${audio}` : text;
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(all);
     } catch {
       // The WebView may refuse the clipboard API; select the text and use the old way.
       area.current?.select();

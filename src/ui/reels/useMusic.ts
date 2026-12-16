@@ -60,8 +60,9 @@ export function useReelMusic(d: { tpl: Template; reel?: ReelChoice }): MusicCtx 
     const b = onLibrary(bump);
     return () => (a(), b());
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The plan's beats depend on the song, the start and sync only: a volume tick or a transition pick keeps the same object (and its cached plan).
+  const beat = useMemo(() => beatSourceFor(song, m), [song, m?.src, m?.id, m?.start, m?.sync]); // eslint-disable-line react-hooks/exhaustive-deps
   return useMemo(() => {
-    const beat = beatSourceFor(song, m);
     const state: MusicState = !m ? 'none' : !looked ? 'loading' : !song || song.status === 'error' || (song.status === 'remote' && !song.beats?.length) ? 'missing' : song.status === 'finding' ? 'finding' : 'ready';
     const seconds = reelSeconds(d, beat);
     return { m, song, state, beat, start: m ? sectionStart(m, beat) : 0, seconds };

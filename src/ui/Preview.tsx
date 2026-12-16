@@ -12,12 +12,15 @@ import type { RenderInput } from '../engine/render';
 import type { Strings } from '../i18n';
 import { STRIP_VIEW } from '../engine/strip';
 import { SLIDE_W } from '../engine/types';
-import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
+import { mr } from '../music/strings-reel';
 import { reelClock, useReelSound } from './reels/useSound';
 import type { MusicCtx } from './reels/useMusic';
 
 /** The part of the strip's width that is the current slide; the rest is the peek of the neighbours (the editor shows it, the full-screen preview does not). */
 const SLIDE_SHARE = SLIDE_W / STRIP_VIEW.w;
+
+/** A Reel with no song: what the sound hook is given when the template has none. */
+const NO_MUSIC: MusicCtx = { m: undefined, song: null, state: 'none', beat: undefined, start: 0, seconds: 0 };
 
 export type FormatOpt = { id: string; label: string };
 
@@ -50,16 +53,8 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [replay, setReplay] = useState(0);
   // The tap that opened this screen was the gesture: the song starts by itself, from the first beat, and stops when the screen closes.
-  const noMusic: MusicCtx = { m: undefined, song: null, state: 'none', beat: undefined, start: 0, seconds: 0 };
-  const sound = useReelSound(music ?? noMusic, true);
-  const lang = (() => {
-    try {
-      return localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en';
-    } catch {
-      return 'en';
-    }
-  })();
-  const ms = MUSIC_REEL_STRINGS[lang];
+  const sound = useReelSound(music ?? NO_MUSIC, true);
+  const ms = mr();
   const startSound = sound.start;
   // The Save sheet opens over this screen: the song stops, so it does not play through the export.
   const saveNow = () => (sound.stop(), onExport());

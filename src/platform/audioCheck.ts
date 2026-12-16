@@ -88,6 +88,49 @@ async function h264Speed(out: Log) {
   }
 }
 
+/** The text of the last run: the general "Copy report" of the Measurements sheet adds it, so one copy holds both. */
+let lastReport = '';
+export const lastAudioReport = () => lastReport;
+
+/** (c) MediaRecorder: which types it records, and a real 1.5 s take of the canvas (type, size, how long until the first data): the data for a video-only recording remuxed with exact AAC. */
+async function recorderTrial(out: Log) {
+  if (typeof MediaRecorder === 'undefined') return out('(c2) MediaRecorder: missing');
+  const types = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  out(`(c2) MediaRecorder types: ${types.map((m) => `${m.replace('video/', '')}=${MediaRecorder.isTypeSupported(m)}`).join(' · ')}`);
+  const mime = types.find((m) => MediaRecorder.isTypeSupported(m));
+  if (!mime) return;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 540;
+    c.height = 960;
+    const g = c.getContext('2d')!;
+    const stream = c.captureStream(30);
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4e6 });
+    const chunks: Blob[] = [];
+    let first = -1;
+    const t0 = performance.now();
+    rec.ondataavailable = (e) => {
+      if (e.data.size) {
+        if (first < 0) first = performance.now() - t0;
+        chunks.push(e.data);
+      }
+    };
+    const done = new Promise<void>((r) => (rec.onstop = () => r()));
+    rec.start(250);
+    for (let i = 0; i < 45; i++) {
+      g.fillStyle = `hsl(${i * 8},70%,50%)`;
+      g.fillRect(0, 0, 540, 960);
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    rec.stop();
+    await done;
+    const size = chunks.reduce((s, b) => s + b.size, 0);
+    out(`(c2) MediaRecorder take of 1.5 s as ${mime}: ${(size / 1e3).toFixed(0)} KB, first data after ${Math.round(first)} ms (${(performance.now() - t0).toFixed(0)} ms in all)`);
+  } catch (e) {
+    out(`(c2) MediaRecorder take failed: ${String(e).slice(0, 80)}`);
+  }
+}
+
 export async function runAudioCheck(file: File | null, out: Log): Promise<string> {
   const lines: string[] = [];
   const log: Log = (l) => (lines.push(l), out(l));
@@ -97,6 +140,7 @@ export async function runAudioCheck(file: File | null, out: Log): Promise<string
 
   await h264Trials(log);
   await h264Speed(log);
+  await recorderTrial(log);
 
   // (b) native AAC, (c) the WASM encoder
   const { nativeAac, loadWasmAac, AUDIO_BITRATE } = await import('../engine/audioExport');
@@ -185,5 +229,6 @@ export async function runAudioCheck(file: File | null, out: Log): Promise<string
   } catch (e) {
     log(`(d) FAILED: ${String(e).slice(0, 120)}`);
   }
-  return lines.join('\n');
+  lastReport = lines.join('\n');
+  return lastReport;
 }

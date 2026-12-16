@@ -28,7 +28,7 @@ export function snapStart(song: Song, want: number, seconds: number, sync: boole
     const fits = song.downbeats.filter((d) => d <= max + 1e-6);
     if (fits.length) return fits.reduce((b, d) => (Math.abs(d - clamped) < Math.abs(b - clamped) ? d : b), fits[0]);
   }
-  return Math.round(clamped / SNAP_STEP) * SNAP_STEP > max ? max : Math.round(clamped / SNAP_STEP) * SNAP_STEP;
+  return Math.min(max, Math.round(clamped / SNAP_STEP) * SNAP_STEP);
 }
 
 /** The previous or next bar (a downbeat; with sync off, a 4-beat step) from `start`, for the arrow keys. */
@@ -50,7 +50,7 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
   const [w, setW] = useState(0);
   // While a finger is down the box follows it freely; on release it snaps and the real start is reported.
   const [drag, setDrag] = useState<number | null>(null);
-  const g = useRef<{ x: number; s: number; id: number } | null>(null);
+  const g = useRef<{ x: number; s: number } | null>(null);
   const len = Math.max(1, song.length);
   const inner = Math.max(1, w - 2 * INSET);
   const shown = drag ?? start;
@@ -125,7 +125,7 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
     // A tap outside the box centres it there; a press inside the box holds it where it is.
     const inside = s >= start && s <= start + seconds;
     const base = inside ? start : s - seconds / 2;
-    g.current = { x: e.clientX, s: base, id: e.pointerId };
+    g.current = { x: e.clientX, s: base };
     setDrag(Math.min(Math.max(0, base), Math.max(0, len - seconds)));
   };
   const move = (e: React.PointerEvent) => {

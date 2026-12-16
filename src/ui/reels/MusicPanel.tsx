@@ -1,5 +1,5 @@
 import './reels.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { lengthsOf } from '../../engine/beat/plan';
 import type { ReelLen } from '../../engine/beat/types';
 import type { Template } from '../../engine/types';
@@ -70,7 +70,8 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
       return [l, s.lenFixed(lengthSeconds(tpl, l))];
     }),
   ) as Record<ReelLen, string>;
-  const disabled = song ? offered.filter((l) => !lengthFits(tpl, l, song, sync)) : [];
+  // Each check compiles a plan (a fresh beat source each time): only when the song or the sync switch changes, not on every volume tick.
+  const disabled = useMemo(() => (song ? offered.filter((l) => !lengthFits(tpl, l, song, sync)) : []), [tpl, song, sync]); // eslint-disable-line react-hooks/exhaustive-deps
   const split = offered.length > 1 && (
     <LengthSplit value={r.len} options={offered} labels={{ short: rs.short, long: rs.long }} subs={Object.fromEntries(LENGTH_ORDER.map((l) => [l, disabled.includes(l) ? s.longDisabled : subs[l]])) as Record<ReelLen, string>} label={rs.length} disabled={disabled} onChange={onLen} />
   );

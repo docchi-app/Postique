@@ -10,22 +10,21 @@ import type { Decoded } from '../../music/types';
 import type { MusicCtx } from './useMusic';
 
 /** The song time now while this Reel's sound plays, else null. Other sounds (a preview in the Music tab) never drive a Reel. */
-export const reelClock = (): number | null => {
-  const s = player.state();
-  return s.playing && s.tag === 'reel' ? player.clock() : null;
-};
+let reelOn = player.state().playing && player.state().tag === 'reel';
+player.onPlayer((s) => void (reelOn = s.playing && s.tag === 'reel'));
+export const reelClock = (): number | null => (reelOn ? player.clock() : null);
 
 /** Cuts of a My song's section are decoded once per (song, start, length); the player then loops that buffer sample-accurately. */
-const cache = new Map<string, Decoded>();
+let cached: { key: string; d: Promise<Decoded> } | undefined;
 async function sectionFor(ctx: MusicCtx): Promise<Decoded | undefined> {
   const { song, m } = ctx;
   if (!song || !m || song.src !== 'mine') return undefined;
   const key = `${song.id}:${ctx.start.toFixed(4)}:${ctx.seconds.toFixed(4)}`;
-  const have = cache.get(key);
-  if (have) return have;
-  const d = await decodeRange(await songBytes('mine', song.id), ctx.start, ctx.seconds);
-  cache.clear();
-  cache.set(key, d);
+  if (cached?.key === key) return cached.d;
+  // The promise is kept, so two starts on a cold key share one decode; one section only (about 9 MB for a Long one).
+  const d = songBytes('mine', song.id).then((b) => decodeRange(b, ctx.start, ctx.seconds));
+  cached = { key, d };
+  d.catch(() => cached?.d === d && (cached = undefined));
   return d;
 }
 
