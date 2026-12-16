@@ -1,3 +1,5 @@
+> SUPERSEDED by ../../shade-v2/ (true 1080x2340, new icon, working lock-screen draft text). These are 1080x1920 and show the old icon.
+
 # Notification shots on an Android emulator
 
 Real Android 14 (API 34 emulator, Google APIs image, 1080x2340 at 440 dpi, demo status bar 9:41). Made by the CI job `notify-shots`
