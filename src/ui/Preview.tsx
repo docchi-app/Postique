@@ -12,6 +12,9 @@ import type { RenderInput } from '../engine/render';
 import type { Strings } from '../i18n';
 import { STRIP_VIEW } from '../engine/strip';
 import { SLIDE_W } from '../engine/types';
+import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
+import { reelClock, useReelSound } from './reels/useSound';
+import type { MusicCtx } from './reels/useMusic';
 
 /** The part of the strip's width that is the current slide; the rest is the peek of the neighbours (the editor shows it, the full-screen preview does not). */
 const SLIDE_SHARE = SLIDE_W / STRIP_VIEW.w;
@@ -32,18 +35,36 @@ type Props = {
   formats?: { value: string; options: FormatOpt[]; set: (id: string) => void };
   /** Safe-zone overlay of the chosen frame (story posts). */
   overlay?: ReactNode;
+  /** A Reel's song (music R1, W3b): the preview plays it from the first beat and shows "Playing with <song>" or "No music". Absent on templates that are not Reels. */
+  music?: MusicCtx;
   s: Strings;
   strings: { title: string; close: string; save: string; share: string; replay: string; frame: string };
   onClose: () => void;
   onExport: () => void;
 };
 
-export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, formats, overlay, s, strings: t, onClose, onExport }: Props) {
+export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, formats, overlay, music, s, strings: t, onClose, onExport }: Props) {
   useBack(true, onClose);
   useScrollLock();
   const room = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [replay, setReplay] = useState(0);
+  // The tap that opened this screen was the gesture: the song starts by itself, from the first beat, and stops when the screen closes.
+  const noMusic: MusicCtx = { m: undefined, song: null, state: 'none', beat: undefined, start: 0, seconds: 0 };
+  const sound = useReelSound(music ?? noMusic, true);
+  const lang = (() => {
+    try {
+      return localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en';
+    } catch {
+      return 'en';
+    }
+  })();
+  const ms = MUSIC_REEL_STRINGS[lang];
+  const startSound = sound.start;
+  const canPlay = !!music && music.state === 'ready' && !!music.m && music.m.vol > 0;
+  useEffect(() => {
+    if (canPlay) void startSound();
+  }, [canPlay]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const el = room.current;
     if (!el) return;
@@ -85,12 +106,19 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
                 profile={profile}
                 onSlide={onSlide}
                 maxDpr={1.5}
+                audioClock={canPlay ? reelClock : undefined}
+                audioStart={music?.start ?? 0}
               />
               {overlay}
             </div>
           </div>
         )}
       </div>
+      {music && (
+        <p className="pv-music" role="status">
+          {canPlay ? ms.previewWith(music.song?.title ?? '') : ms.previewNone}
+        </p>
+      )}
       {carousel && pages > 1 && (
         <div className="pv-dots" role="group">
           {Array.from({ length: pages }, (_, i) => (
