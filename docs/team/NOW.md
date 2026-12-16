@@ -1,5 +1,5 @@
 # NOW (live handover; rewrite on every state change)
-Lead: lead #8 (created 04:00 IST 2026-12-17 by lead #7 session_01DKV8rijNRxuo9iTK1T4AXY, owner-ordered rotation). Earlier leads: #6 session_01DKV8ri5YqkWZ8wE4745obw, #5 session_01DKV8ripTGwZ1S89t6tHxyW, #4 session_01DKV8rfyozw15ghc9a3tFzj, #3 session_01DKV8rj6ia5C3DnqwkSg4Yj, #2 session_01DKV8rg8Y8HYnRCZycSHkqx, #1 session_01DKV8riwaQ8F1ftsY3r66w8.
+Lead: lead #8 session_01DKV8rgtwq7o6zXMSDe4a8s (created 04:00 IST 2026-12-17 by lead #7 session_01DKV8rijNRxuo9iTK1T4AXY, owner-ordered rotation). Earlier leads: #6 session_01DKV8ri5YqkWZ8wE4745obw, #5 session_01DKV8ripTGwZ1S89t6tHxyW, #4 session_01DKV8rfyozw15ghc9a3tFzj, #3 session_01DKV8rj6ia5C3DnqwkSg4Yj, #2 session_01DKV8rg8Y8HYnRCZycSHkqx, #1 session_01DKV8riwaQ8F1ftsY3r66w8.
 App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OTA channel v2), new Home look (W1, tab bar flagged off), beat engine + Short/Long + 8 transitions with live tiles (W2/W2b), Photo dump Reel (w2-beatdump), size guard. Trending OFF until launch (D-050).
 
 ## FIRST, at utmost priority (owner): B-041 (docs/team/backlog.md), all together
