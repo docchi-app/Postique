@@ -839,7 +839,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const mstr = MUSIC_REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'];
   const [addOpen, setAddOpen] = useState(false);
   const sound = useReelSound(mctx, !previewOpen);
-  useBack(addOpen, () => setAddOpen(false));
   // The WASM AAC encoder (on phones without a native one) is fetched once a song is set, so an offline save still finds it.
   useEffect(() => {
     if (d.reel?.music) void import('../engine/audioExport').then((a) => a.prefetchAac());
@@ -2366,7 +2365,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         {bar}
       </div>
       {extras}
-      {d.tpl.beat && <AddMusicSheet open={addOpen} onClose={() => setAddOpen(false)} onUse={(song) => void useSong(song)} suggest={suggestVibes(d.tpl.id)} />}
+      {d.tpl.beat && <AddMusicSheet open={addOpen} onClose={() => setAddOpen(false)} onUse={(song) => void useSong(song)} suggest={suggestVibes(d.tpl.id)} lang={lang === 'hi' ? 'hi' : 'en'} />}
       {previewOpen && (
         <Preview
           input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d, mctx.beat) }}
