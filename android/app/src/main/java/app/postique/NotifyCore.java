@@ -174,7 +174,11 @@ final class NotifyCore {
         write(c, "pending", left);
     }
 
-    /** Cancels one draft's waiting notification and takes down the ones already showing (a draft was deleted or finished). */
+    /**
+     * A draft was deleted, finished or opened: disarms its waiting notification and takes down one already in the shade.
+     * A shown one is found through the delivered log (its id is "d-" + draftId + "-" + time, as planned in src/notify/plan.ts); the log keeps
+     * entries until the web layer acknowledges them, and at that point the shade has been cleared anyway.
+     */
     static synchronized void cancelForDrafts(Context c, JSONArray draftIds) {
         JSONArray all = read(c, "pending");
         JSONArray left = new JSONArray();
@@ -185,6 +189,18 @@ final class NotifyCore {
             else left.put(o);
         }
         write(c, "pending", left);
+
+        JSONArray shown = read(c, "delivered");
+        NotificationManagerCompat nmc = NotificationManagerCompat.from(c);
+        for (int i = 0; i < shown.length(); i++) {
+            JSONObject o = shown.optJSONObject(i);
+            if (o == null || !o.optBoolean("posted")) continue;
+            String id = o.optString("id");
+            for (int j = 0; j < draftIds.length(); j++) {
+                String d = draftIds.optString(j);
+                if (!d.isEmpty() && id.startsWith("d-" + d + "-")) nmc.cancel(notificationId(id));
+            }
+        }
     }
 
     static synchronized void cancelAll(Context c, boolean alsoShowing) {

@@ -13,7 +13,16 @@
 export type Kind = 'draft' | 'new';
 export type LedgerState = 'scheduled' | 'delivered' | 'tapped';
 /** One notification, from the moment it was planned. `at` is when it was due (ms). */
-export type LedgerEntry = { id: string; kind: Kind; draftId?: string; ids?: string[]; at: number; state: LedgerState };
+export type LedgerEntry = {
+  id: string;
+  kind: Kind;
+  draftId?: string;
+  ids?: string[];
+  at: number;
+  state: LedgerState;
+  /** The phone listed it as waiting after schedule() (run.ts). Only then may "due, and no longer waiting" count as delivered; see reconcile(). */
+  armed?: boolean;
+};
 export type DraftInfo = { id: string; status: 'draft' | 'saved'; updated: number };
 export type Prefs = { draft: boolean; newDesigns: boolean; /** Streaks of ignored notifications start counting after this moment (ms). */ resetAt: number };
 export type Config = {
@@ -143,7 +152,9 @@ type NativeState = { pending: { id: string; at: number }[]; delivered: { id: str
 
 /**
  * Brings the ledger in line with what the phone says happened. A planned notification that was shown is "delivered"; one the phone did not show
- * (notifications were off then) or never rang is dropped; one the phone no longer lists at all and that was due counts as delivered.
+ * (notifications were off then) or never rang is dropped; one the phone no longer lists at all and that was due counts as delivered, but only if
+ * the phone had accepted it (`armed`): if the app died between saving the ledger and the phone taking the list, the nudge never existed and is dropped,
+ * so a draft's one lifetime nudge is not used up without showing.
  * Called when the app comes to the front, just before everything still waiting is cancelled, so planned entries that remain are removed.
  */
 export function reconcile(ledger: LedgerEntry[], native: NativeState, now: number): LedgerEntry[] {
@@ -158,8 +169,8 @@ export function reconcile(ledger: LedgerEntry[], native: NativeState, now: numbe
     const d = delivered.get(e.id);
     if (d) {
       if (d.posted) out.push({ ...e, at: d.at || e.at, state: 'delivered' });
-    } else if (!pending.has(e.id) && e.at < now) {
-      // Neither waiting nor in the phone's delivered log (the log was cleared): due and gone, so it went out.
+    } else if (e.armed && !pending.has(e.id) && e.at < now) {
+      // Accepted by the phone, neither waiting nor in its delivered log (the log was cleared): due and gone, so it went out.
       out.push({ ...e, state: 'delivered' });
     }
     // Still waiting: about to be cancelled with everything else. Dropped.

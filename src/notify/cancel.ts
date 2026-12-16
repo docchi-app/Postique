@@ -1,5 +1,6 @@
 /**
- * A draft was deleted, finished or opened: its waiting notification goes, and any in the shade. Called from the drafts database (every delete path
+ * A draft was deleted, finished or opened: its waiting notification goes, and one already showing in the shade is taken down (native side: pending
+ * alarms by draftId, shown ones through the delivered log). Called from the drafts database (every delete path
  * ends there) and from App. Never throws, never waits for the phone.
  */
 import { available, Notify } from './native';

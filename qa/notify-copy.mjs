@@ -60,8 +60,33 @@ for (const n of homeNames) check(M.newCopy([n, 'x']), `new 2: ${n}`);
 check(M.newCopy(Array.from({ length: 12 }, (_, i) => homeNames[i % homeNames.length])), 'new 12');
 check(M.PUBLIC_DRAFT, 'public draft');
 check(M.PUBLIC_NEW, 'public new');
-// The lock-screen text never carries a template name.
-for (const n of names) if (n !== 'post' && (M.PUBLIC_DRAFT.title + M.PUBLIC_DRAFT.body + M.PUBLIC_NEW.title + M.PUBLIC_NEW.body).includes(n)) fail(`public text contains "${n}"`);
+// The lock-screen text (setPublicVersion) never carries a template name (notification name or Home name, any case), a count or a photo word,
+// and is never the private text: PUBLIC_DRAFT must differ from the title of every private draft wording, PUBLIC_NEW from every new-designs one.
+const lock = (c) => `${c.title}\n${c.body}`.toLowerCase();
+for (const [label, pub] of [['PUBLIC_DRAFT', M.PUBLIC_DRAFT], ['PUBLIC_NEW', M.PUBLIC_NEW]]) {
+  if (!pub || typeof pub.title !== 'string' || typeof pub.body !== 'string' || !pub.title.trim() || !pub.body.trim()) {
+    fail(`${label}: missing title or body`);
+    continue;
+  }
+  for (const n of new Set([...names, ...homeNames])) if (n !== 'post' && lock(pub).includes(n.toLowerCase())) fail(`${label} contains the template name "${n}"`);
+  if (/\d/.test(lock(pub)) || /photo/i.test(lock(pub))) fail(`${label} carries a count or a photo word: ${lock(pub)}`);
+}
+for (const name of names) {
+  for (const left of [0, 1, 2, 9, 22]) {
+    for (let r = 0; r < M.ROTATIONS; r++) {
+      const c = M.draftCopy(name, left, 22, r);
+      if (c.title === M.PUBLIC_DRAFT.title) fail(`PUBLIC_DRAFT.title equals the private title: ${c.title}`);
+      if (c.body === M.PUBLIC_DRAFT.body) fail(`PUBLIC_DRAFT.body equals the private body: ${c.body}`);
+    }
+  }
+  // Total unknown: the private body is deliberately the public body, the title still names the template.
+  const u = M.draftCopy(name, 0, 0, 0);
+  if (u.title === M.PUBLIC_DRAFT.title) fail(`PUBLIC_DRAFT.title equals the private title (unknown total): ${u.title}`);
+}
+for (const c of [M.newCopy([homeNames[0]]), M.newCopy([homeNames[0], 'x'])]) {
+  if (c.title === M.PUBLIC_NEW.title) fail(`PUBLIC_NEW.title equals the private title: ${c.title}`);
+  if (c.body === M.PUBLIC_NEW.body) fail(`PUBLIC_NEW.body equals the private body: ${c.body}`);
+}
 
 console.log(`${ids.length} templates on Home, ${names.length} notification names; longest title ${worstT[1]} ("${worstT[0]}"), longest body ${worstB[1]} ("${worstB[0]}")`);
 console.log(bad ? `${bad} problem(s)` : 'copy ok');

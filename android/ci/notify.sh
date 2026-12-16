@@ -115,6 +115,32 @@ cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
 A=$(cdp '__pqTestNotify.seedDraft({tpl:"w0-dump",have:5,total:8})' --await | tr -d '"')
 note "seeded draft A=$A (3 photos left)"
 home_key
+# The lock-screen words are not in the dumpsys record (the nested public version prints without text), so read what the web layer handed to the
+# plugin: the waiting item in the app's own store (debug APK, run-as). Its public title/body must exist, not name the template and not be the private ones.
+item=""
+for _ in $(seq 1 15); do
+  item=$(adb shell run-as "$PKG" cat shared_prefs/pq_notify.xml 2> /dev/null | tr -d '\r' | node -e '
+    const x = require("fs").readFileSync(0, "utf8");
+    const m = /<string name="pending">([\s\S]*?)<\/string>/.exec(x);
+    if (!m) process.exit(0);
+    const dec = (s) => s.replace(/&quot;/g, "\"").replace(/&apos;/g, "\x27").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    const it = JSON.parse(dec(m[1])).find((i) => i.kind === "draft");
+    if (it) console.log(JSON.stringify(it));
+  ' 2> /dev/null)
+  [ -n "$item" ] && break
+  sleep 1
+done
+echo "$item" > "$OUT/pending-item-draft.json"
+if [ -z "$item" ]; then
+  fail "could not read the waiting draft item from the app store (run-as)"
+else
+  pt=$(jq -r '.publicTitle // ""' <<< "$item"); pb=$(jq -r '.publicBody // ""' <<< "$item")
+  t=$(jq -r '.title // ""' <<< "$item"); b=$(jq -r '.body // ""' <<< "$item")
+  if [ -n "$pt" ] && [ -n "$pb" ]; then ok "the item carries a public title and body"; else fail "public title/body missing in the item: $item"; fi
+  if grep -qi 'Photo dump' <<< "$pt $pb"; then fail "the public text names the template: $pt / $pb"; else ok "public text does not name the template"; fi
+  if grep -qE '[0-9]|photo' <<< "$pt $pb"; then fail "the public text carries a count or a photo word: $pt / $pb"; else ok "public text carries no count"; fi
+  if [ "$pt" != "$t" ] && [ "$pb" != "$b" ]; then ok "public title and body differ from the private ones"; else fail "public text equals the private text: title '$t' / '$pt', body '$b' / '$pb'"; fi
+fi
 rec=$(wait_shade 90 'Photo dump') && ok "a draft notification was posted" || { fail "no draft notification in 90 s"; echo "$rec" > "$OUT/shade-missing.txt"; adb logcat -d > "$OUT/logcat.txt"; exit 1; }
 echo "$rec" > "$OUT/shade-draft.txt"
 grep -q 'channel=draft_reminders' <<< "$rec" && ok "channel Draft reminders" || fail "not on the draft_reminders channel"

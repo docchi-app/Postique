@@ -68,6 +68,16 @@ async function leave() {
     await Notify.schedule({ items });
   } catch {
     saveLedger(kept);
+    return;
+  }
+  // Marked as accepted only once the phone lists them as waiting: reconcile() counts a due entry the phone no longer lists as delivered only then,
+  // so an app that died before this point (list saved, phone never told) does not lose the draft's one nudge.
+  try {
+    const waiting = new Set((await Notify.getPending()).pending.map((x) => x.id));
+    const accepted = new Set(entries.map((e) => e.id).filter((id) => waiting.has(id)));
+    if (accepted.size) saveLedger(loadLedger().map((e) => (accepted.has(e.id) ? { ...e, armed: true } : e)));
+  } catch {
+    // Not marked: if it rings, the phone's delivered log says so; if not, the entry is dropped rather than counted.
   }
 }
 

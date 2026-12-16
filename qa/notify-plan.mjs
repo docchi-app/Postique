@@ -138,7 +138,19 @@ t('reconcile: shown = delivered; not shown (notifications were off) = dropped; w
   assert.deepEqual(out.map((e) => [e.id, e.state]), [['a', 'delivered'], ['d', 'tapped']]);
   assert.equal(out[0].at, T(14, 14, 3));
 });
-t('reconcile: due, not waiting and not in the delivered log = delivered (the phone forgot it)', () => assert.equal(P.reconcile([sent('a', 'draft', T(14, 14), {}, 'scheduled')], { pending: [], delivered: [] }, T(14, 16))[0].state, 'delivered'));
+t('reconcile: due, armed (the phone accepted it), not waiting and not in the delivered log = delivered (the phone forgot it)', () => assert.equal(P.reconcile([sent('a', 'draft', T(14, 14), { armed: true }, 'scheduled')], { pending: [], delivered: [] }, T(14, 16))[0].state, 'delivered'));
+t('reconcile: due but never armed (the app died before the phone took the list) is dropped, so the draft keeps its one nudge', () => {
+  // Ledger saved, schedule() never reached the phone, the app is opened again after `at`: the entry must not count as sent.
+  const l = [sent('d-x-1', 'draft', T(14, 14), { draftId: 'x' }, 'scheduled')];
+  const out = P.reconcile(l, { pending: [], delivered: [] }, T(14, 16));
+  assert.deepEqual(out, []);
+  // ...and the draft is planned again (the lifetime nudge is unused).
+  assert.equal(P.plan(T(14, 16), out, [draft('x', 9)], [], prefs).filter((p) => p.kind === 'draft' && p.draftId === 'x').length, 1);
+  // The same entry armed and gone from the phone is delivered, and the draft is not planned again.
+  const armed = P.reconcile([{ ...l[0], armed: true }], { pending: [], delivered: [] }, T(14, 16));
+  assert.equal(armed[0].state, 'delivered');
+  assert.equal(P.plan(T(14, 16), armed, [draft('x', 9)], [], prefs).filter((p) => p.draftId === 'x').length, 0);
+});
 t('applyTap marks the entry tapped; an unknown one is added', () => {
   const a = P.applyTap([sent('a', 'draft', T(14, 14), { draftId: 'a' })], { id: 'a', kind: 'draft', draftId: 'a' }, T(14, 15));
   assert.equal(a[0].state, 'tapped');

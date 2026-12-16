@@ -98,6 +98,14 @@ jobs:
           grep -q "name='android.permission.RECEIVE_BOOT_COMPLETED'" permissions.txt || { echo "FAIL: RECEIVE_BOOT_COMPLETED must be declared"; exit 1; }
           if grep -E 'SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM' permissions.txt; then echo "FAIL: an exact-alarm permission is declared"; exit 1; fi
           echo "ok: WRITE_EXTERNAL_STORAGE (maxSdk 28), INTERNET, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED; no media read and no exact-alarm permission"
+      # Notification rules without a phone: the plan() unit tests (AC8a), the copy limits and lock-screen text (AC14), and the Home template-id list
+      # (a template that leaves Home or is renamed needs a note in qa/notify-known-ids.json, or phones would be told about "new" designs they have seen).
+      - name: Notification checks (plan, copy, template ids)
+        run: |
+          git fetch origin main:refs/remotes/origin/main || true
+          node qa/notify-plan.mjs
+          node qa/notify-copy.mjs
+          node qa/notify-ids.mjs
       # AC10 (notifications): the website build carries no notification code (plugin name, ledger keys, the notify folder).
       - name: Native build has the notification plugin and web build has none
         run: |
