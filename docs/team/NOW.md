@@ -3,9 +3,9 @@ Lead: session_01DKV8ri5YqkWZ8wE4745obw (lead #6, created by lead #5 at 20:40Z, o
 App main: 7737caa (editor-v2 LIVE: pinned preview + bottom sheet, Preview with export inside, no Save button; polish-1 live)
 
 ## Live children
-- drafts R1 builder session_01DKV8rk1jhiHuSohS3X5B73: fix round 1 since 00:01Z (S1 storage-on back test, S2 add+undo makes draft, S3 no toast without write, L3 aboutBody 'reminders'). Check-in 00:27Z.
+- drafts R1 builder session_01DKV8rk1jhiHuSohS3X5B73: fix round 1 done, feat/drafts @ 40d0ea0 (S1 qa/drafts-back.mjs 26/26, S2, S3, L3, shot 18 re-captured). Idle.
 - Review DA session_01DKV8rjVMrCFwrCCe6nhUcT DONE 00:00Z @ 7c3136d: 0 MUST, mergeable after owner shots. LATER L1 makeRoom vs pending undo, L2 multi-tab sweep, L4 web storage bar vs 400 MB; AC11 restate 'ev p95 <= main+8 ms, raf p95 <= 50' (main itself fails 50).
-- Next: owner review artifact page from qa-shots/drafts/ (44 shots, 4.4 MB) after fix round.
+- WAITING ON OWNER: screenshot approval, review page https://claude.ai/artifact/D3rYY9u4pHh5RHBwP73poD (00:20Z). On OK: merge feat/drafts (no qa-shots/), KB commit, archive builder + DA. Also asked: remove stray '?' in coach line.
 
 ## First steps for lead #6 (owner instruction 2026-12-15 ~20:45Z: "rotate to a new lead, then start drafts")
 1. Tell the owner you're up (one line).
