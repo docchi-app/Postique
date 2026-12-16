@@ -1,6 +1,7 @@
 import type { GridStyle, Layout, ResolvedGrid } from './layout';
 import type { PackId } from './typestyle';
 import type { SampleId } from './samples.data';
+import type { BeatClock, BeatPlanSpec } from './beat/types';
 
 /** A picture ready to draw: a photo the user picked, a sample scene, or a filtered copy. */
 export type Img = {
@@ -94,6 +95,8 @@ export type DrawArgs = {
   grid?: ResolvedGrid;
   /** Variable-slide carousels: the body slides, in order. Missing means the template's default count. */
   seq?: SeqSlide[];
+  /** Beat templates: where in the beat plan this frame is (set for every frame; see engine/beat). */
+  beat?: BeatClock;
 };
 
 /** One body slide of a variable carousel: a stable id (text keys are `${id}.${key}`) and the variant it was made with. Never derived from position. */
@@ -191,8 +194,13 @@ export type Template = {
   hidden?: boolean;
   /** How many photos the template needs. */
   slots: number;
-  /** Video length in seconds. */
+  /**
+   * Video length in seconds. A beat template (`beat`) is timed by its plan instead; its `duration` is the Short plan's length with no music,
+   * for any reader that does not know about plans.
+   */
   duration: number;
+  /** A reel timed in beats: cuts, accents and the end card come from the plan (see engine/beat), and Short/Long and transitions apply. */
+  beat?: BeatPlanSpec;
   fields: Field[];
   /** Example copy sets the Text tab can switch to (the template's own field values are the English set). Keys are field keys; a missing key keeps its default. */
   copy?: { hinglish?: Record<string, string> };

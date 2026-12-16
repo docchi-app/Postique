@@ -1,5 +1,5 @@
 import { watermark } from './draw';
-import { resetCovers } from './luma';
+import { keepCovers, resetCovers } from './luma';
 import { ladder } from './resize';
 import { setPlaceholderDpr } from './placeholder';
 import { drawStrip, type StripChrome } from './strip';
@@ -8,6 +8,10 @@ import { enterStyle, restoreStyle, type TypeSel } from './typestyle';
 import { layoutOf, resolveGrid, type GridStyle, type ResolvedGrid } from './layout';
 import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, TILE_H, TILE_W, type Img, type SeqSlide, type Template } from './types';
 import { seqPages } from './seq';
+import { planFor } from './beat/plan';
+import { beatClock } from './beat/clock';
+import { activeAt, compose, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
+import { FPS, type BeatClock, type BeatSource, type BeatTiming, type ReelLen, type TransitionId } from './beat/types';
 
 export type RenderInput = {
   template: Template;
@@ -27,6 +31,11 @@ export type RenderInput = {
   marks?: number[];
   /** Variable-slide carousels: the body slides of this draft. Missing means the template's default count. */
   seq?: SeqSlide[];
+  /**
+   * Beat templates: the length, the transition and (later) the song's timing. Missing means the Short plan with no music and no
+   * transitions (a Home card).
+   */
+  reel?: { len: ReelLen; tr: TransitionId; music?: BeatSource };
 };
 
 /** Part of the design to show, in design units. Used to show one carousel slide or puzzle tile. */
@@ -52,9 +61,9 @@ export function inputLayout(input: RenderInput) {
 
 /**
  * Draws one frame of a template onto a canvas. With a view, only that part is shown.
- * `glide` replaces the cells while a layout change is in progress.
+ * `glide` replaces the cells while a layout change is in progress. `video` marks a frame of a video (so a beat template's still moment is not substituted at 3.2 s).
  */
-export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: number, view?: View, glide?: ResolvedGrid) {
+export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: number, view?: View, glide?: ResolvedGrid, video = false) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const layout = inputLayout(input);
@@ -69,27 +78,92 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
     ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
   }
   ctx.imageSmoothingQuality = 'high';
-  ctx.save();
-  ctx.textBaseline = 'alphabetic';
-  ctx.textAlign = 'left';
-  ctx.globalAlpha = 1;
   const grid = input.grid ? (glide ?? resolveGrid(input.template, input.grid)) : undefined;
   // A dry run that only learns which photo sizes are wanted (ladder.ts) must not wipe what the live frame noted for taps.
   if (!ladder.rec) resetCovers(input.photos);
   // Empty-spot "+" circles size themselves in CSS pixels, so they need the canvas's pixel ratio.
   if (canvas.clientWidth) setPlaceholderDpr(canvas.width / canvas.clientWidth);
-  const prevStyle = enterStyle(input.type, input.accent);
-  try {
-    if (input.strip) {
-      // Nothing is drawn beside the strip, so a template's shadows never spill into the margin.
-      ctx.beginPath();
-      ctx.rect(0, 0, w, h);
-      ctx.clip();
+  const spec = input.template.beat;
+  const timing = spec ? inputTiming(input) : undefined;
+  // "The still moment" of a beat template is one of its own cuts, not 3.2 s (which lands on a cut's first frame). A frame of a video at
+  // exactly 3.2 s (frame 96) is a video frame, not the still: `video` says so.
+  const still = !!timing && !!spec && !video && t === STILL_TIME;
+  const tt = still && timing && spec ? stillSeconds(spec, timing) : t;
+  const clock = timing ? beatClock(timing, tt, input.template.slots) : undefined;
+  // Transitions run on a whole video frame only: not on a view of a strip, a profile or a dry run, and never on a still (a saved picture, a
+  // thumbnail): no wash, no glitch, whatever the music's timing puts near that moment.
+  const live = !!clock && !!timing && !!spec && !!input.reel && !still && !view && !input.strip && !ladder.rec;
+  const act = live ? activeAt(spec!, timing!, input.reel!.tr, clock!.f, input.reel!.music) : null;
+  const up = live ? readyFor(spec!, timing!, input.reel!.tr, clock!.f, input.reel!.music) : null;
+  const twoSided = !!act && !ONE_SIDED.has(act.type);
+  if (!act && !up && holding(canvas)) release(canvas);
+
+  /** Paints the template on `g` (its transform is set), at `sec`, with the beat clock `clk`. */
+  const paint = (g: CanvasRenderingContext2D, sec: number, clk: BeatClock | undefined, pre?: () => void) => {
+    g.save();
+    g.textBaseline = 'alphabetic';
+    g.textAlign = 'left';
+    g.globalAlpha = 1;
+    const prevStyle = enterStyle(input.type, input.accent);
+    try {
+      if (input.strip) {
+        // Nothing is drawn beside the strip, so a template's shadows never spill into the margin.
+        g.beginPath();
+        g.rect(0, 0, w, h);
+        g.clip();
+      }
+      pre?.();
+      input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk });
+    } finally {
+      restoreStyle(prevStyle);
+      g.restore();
     }
-    input.template.draw({ ctx, t, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq });
-  } finally {
-    restoreStyle(prevStyle);
-    ctx.restore();
+  };
+
+  const cw = canvas.width;
+  const ch = canvas.height;
+  const frozenKey = (cut: number, side: 'in' | 'out') => `${inputId(input)}:${cut}:${side}:${cw}x${ch}`;
+  /** The frozen side of a cut: the incoming frame at the cut ('in') or the outgoing one just before it ('out'), painted once. */
+  const freeze = (cut: number, at: number, side: 'in' | 'out') =>
+    frozen(canvas, frozenKey(cut, side), cw, ch, (cv) => {
+      const g = cv.getContext('2d')!;
+      g.setTransform(cw / w, 0, 0, ch / h, 0, 0);
+      const sec = (side === 'in' ? at : at - 1) / FPS;
+      // The frozen side is not what is on screen: it must not leave its photo's place in the tap records (a tap picks the visible photo).
+      keepCovers(() => paint(g, sec, beatClock(timing!, sec, input.template.slots)));
+    });
+
+  if (twoSided && act && timing && clock && spec) {
+    // The live frame goes on a scratch canvas; the other side is frozen (painted once per cut) and the two are mixed onto the output.
+    const before = act.dt < 0;
+    const fz = freeze(act.cut, act.at, before ? 'in' : 'out');
+    const sc = scratch(canvas, cw, ch);
+    const sg = sc.getContext('2d')!;
+    sg.setTransform(cw / w, 0, 0, ch / h, 0, 0);
+    stats.draws++;
+    paint(sg, tt, clock);
+    compose(ctx, cw, ch, act, before ? sc : fz, before ? fz : sc, act.cut * 7919 + hashOf(input.template.id));
+    // Restore the design-unit transform for the watermark below.
+    ctx.setTransform(cw / w, 0, 0, ch / h, 0, 0);
+    // The last frame before the cut becomes the frozen outgoing side of the frames after it: no second render.
+    if (before && act.dt >= -1) keepAsFrozen(canvas, frozenKey(act.cut, 'out'), cw, ch, sc);
+  } else {
+    const zoom = act && act.type === 'zoom' ? zoomScale(act) : 1;
+    stats.draws++;
+    paint(ctx, tt, clock, zoom === 1 ? undefined : () => (ctx.translate(w / 2, h / 2), ctx.scale(zoom, zoom), ctx.translate(-w / 2, -h / 2)));
+    if (act && ONE_SIDED.has(act.type)) {
+      const a = washAlpha(act);
+      if (a > 0.001) {
+        ctx.fillStyle = `rgba(255,255,255,${a})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+  }
+  // The next frame opens a mix window: get its frozen side ready now (a frame before the window, so the window's frames cost only the mix).
+  if (up) {
+    if (up.kind === 'in') freeze(up.act.cut, up.act.at, 'in');
+    // The window opens on the cut: the frame just drawn is its outgoing side. A copy, not a render.
+    else if (!act) keepAsFrozen(canvas, frozenKey(up.act.cut, 'out'), cw, ch, canvas);
   }
   if (input.guides && isPuzzle(input.template)) tileGuides(ctx, input.template, w, h);
   if (input.watermark) watermark(ctx, isLightAtMark(input.template, input.accent, input.grid), w, h);
@@ -98,6 +172,35 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
     if (input.marks?.length) drawMarks(ctx, input.marks, canvas.width / canvas.clientWidth);
     else clearMarks();
   }
+}
+
+/* ---------- Beat templates: plan, length and the still moment ---------- */
+
+const ids = new WeakMap<object, number>();
+let idSeq = 0;
+/** A number for an input object, so a frozen frame is reused only for the input it was painted from. */
+const inputId = (i: object) => ids.get(i) ?? (ids.set(i, ++idSeq), idSeq);
+const hashOf = (s: string) => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7);
+
+/** The compiled beat plan of an input whose template has one (Short with no music when the input asks for none). */
+export function inputTiming(input: { template: Template; reel?: { len: ReelLen; music?: BeatSource } }): BeatTiming | undefined {
+  const spec = input.template.beat;
+  if (!spec) return undefined;
+  const len = input.reel?.len;
+  const offered = spec.lengths ?? ['short', 'long'];
+  return planFor(spec, len && offered.includes(len) ? len : offered[0], input.reel?.music);
+}
+
+/** How long the video is, in seconds: the plan's length for a beat template, else the template's own. The one place the length is read. */
+export function inputSeconds(input: { template: Template; reel?: { len: ReelLen; music?: BeatSource } }): number {
+  const t = inputTiming(input);
+  return t ? t.frames / FPS : input.template.duration;
+}
+
+/** Seconds of the still moment of a beat template: its `stillBeat` (4 by default), plus 0.4 s so the beat's pop has landed. */
+export function stillSeconds(spec: NonNullable<Template['beat']>, timing: BeatTiming) {
+  const i = Math.min(spec.stillBeat ?? 4, timing.beatFrames.length - 1);
+  return Math.min(timing.frames - 1, timing.beatFrames[i] + Math.round(0.4 * FPS)) / FPS;
 }
 
 /** Faint lines where the puzzle is cut into posts. Light and dark together, so they show on any photo. */

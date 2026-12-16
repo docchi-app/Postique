@@ -18,6 +18,7 @@ import { picker, visibleSlots, type Draft } from './Editor';
 import { haptic, useEased } from './motion';
 import { useScrollLock } from './useScrollLock';
 import { recordTake } from '../platform/measure';
+import { reelOf, reelSeconds } from './reels/reel';
 
 type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void;
   /** The person saved or shared the files (not just made them). */
@@ -171,7 +172,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       const used = visibleSlots(d);
       // The chosen type style's fonts must be in before anything is drawn for the file.
       await ensurePack(d.type.pack);
-      const base = { template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq };
+      const base = { template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d) };
       let res: Exported[] = [];
       // Time from preparing the photos to the finished files, for the measurement panel (only the app shows it).
       let t0 = performance.now();
@@ -305,7 +306,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                   <>
                     <button className={'kind' + (kind === 'video' ? ' on' : '')} onClick={() => setKind('video')} disabled={!fmt}>
                       <span className="kind-title">▶ {s.video}</span>
-                      <span className="kind-sub">{fmt ? s.videoSub(d.tpl.duration, fmt.ext) : s.noVideo}</span>
+                      <span className="kind-sub">{fmt ? s.videoSub(Math.round(reelSeconds(d) * 10) / 10, fmt.ext) : s.noVideo}</span>
                     </button>
                     <button className={'kind' + (kind === 'image' ? ' on' : '')} onClick={() => setKind('image')}>
                       <span className="kind-title">▢ {s.image}</span>

@@ -16,6 +16,8 @@ export function sameEdits(a: Draft, b: Draft) {
       a.strength === b.strength &&
       a.accent === b.accent &&
       a.watermark === b.watermark &&
+      a.reel?.len === b.reel?.len &&
+      a.reel?.tr === b.reel?.tr &&
       (a.text === b.text || shallow(liveText(a), liveText(b))) &&
       shallow(a.type, b.type) &&
       shallow(a.grid, b.grid) &&

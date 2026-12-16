@@ -7,6 +7,7 @@ import type { CropBias, Img, PhotoInfo, SeqSlide } from '../engine/types';
 import type { FilterId } from '../engine/photo';
 import { defaultGrid, type GridStyle } from '../engine/layout';
 import type { PhotoRecord } from './db';
+import { normalizeReel } from '../engine/beat/choice';
 
 /**
  * Draft ⇄ stored form.
@@ -40,6 +41,8 @@ type StoredDraft = {
   crop: CropBias[];
   seq?: SeqSlide[];
   spare?: StoredSpare[];
+  /** Beat templates only (music R1). Self-versioned, so the draft format stays at VERSION 1 and an older build just ignores it. */
+  reel?: { v: number; len: string; tr: string };
 };
 
 /** This build cannot open the record: a newer format, a template that is gone, or damaged data. */
@@ -92,6 +95,9 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
     seq: d.seq,
     spare: d.spare?.filter((s) => s.img.src).map((s) => ({ ...ph(s.img), crop: s.crop })),
   };
+  // Written for beat templates only: `v` is the reel object's own version (an unknown one reads as the defaults, never "can't open").
+  const reel = normalizeReel(d.reel, d.tpl);
+  if (reel) out.reel = { v: 1, len: reel.len, tr: reel.tr };
   return JSON.stringify(out);
 }
 
@@ -181,5 +187,8 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
     return img ? [{ img, crop: s.crop }] : [];
   });
   if (spare.length) draft.spare = spare;
+  // A record without `reel`, with a newer one or with odd values opens on Short / Auto; a template that is no longer a beat template ignores it.
+  const reel = normalizeReel(j.reel, tpl, true);
+  if (reel) draft.reel = reel;
   return draft;
 }

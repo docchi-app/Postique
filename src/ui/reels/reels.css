@@ -1,0 +1,192 @@
+/* Reel controls of the Look panel (music R1, W2): Short | Long split and the Transitions row. Tokens from styles.css. */
+.rl-split {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 2), 1fr);
+  padding: 4px;
+  background: var(--raised);
+  border-radius: 999px;
+}
+.rl-pill {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  bottom: 4px;
+  width: calc((100% - 8px) / var(--n, 2));
+  border-radius: 999px;
+  background: var(--text);
+  transform: translateX(calc(100% * var(--i, 0)));
+  transition: transform var(--med) var(--spring);
+}
+.rl-split button {
+  position: relative;
+  min-height: 48px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  transition: color var(--med);
+  min-width: 0;
+}
+.rl-split button b {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rl-split button small {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  opacity: 0.75;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rl-split button.on {
+  color: var(--bg);
+}
+.rl-split button:focus-visible {
+  outline-offset: -2px;
+}
+
+.rl-tr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.rl-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.rl-h b {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.rl-h span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+  text-align: right;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Edge to edge, resting on the 16 px gutter; a spacer after the last tile, scroll padding for the selected one, and 4 px above and below so a pressed tile is never clipped. */
+.rl-tiles {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: var(--sp-1) 0 var(--sp-1) var(--gutter);
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+.rl-tiles::-webkit-scrollbar {
+  display: none;
+}
+.rl-tiles::after {
+  content: '';
+  flex: none;
+  width: var(--gutter);
+  margin-left: calc(var(--sp-2) * -1);
+}
+.rl-tile {
+  flex: none;
+  width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.rl-th {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 96px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: transform var(--med) var(--spring);
+}
+.rl-th canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rl-tile.on {
+  color: var(--text);
+}
+/* The ring is inside the tile, so it can never pass the scroller's edge. */
+.rl-tile.on .rl-th::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.rl-tile:active .rl-th {
+  transform: scale(0.95);
+}
+.rl-tl {
+  max-width: 72px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rl-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* The Reel panel of the Look tool: the split, then the transitions, spaced on the scale. */
+.rl-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-top: var(--sp-2);
+}
+/* The sub tabs sit inside a vertical body here (the Reel panel at the half detent): on the same 16 px gutter as the rows below them. */
+.a-sheet .a-body.vt > .hrow.subs {
+  padding-inline: 0;
+  padding-bottom: var(--sp-1);
+}
+/* Like every hint in the half sheet, the line under the row shows at the full detent only: the half one is a strip with no room for it. */
+.a-sheet.half .rl-hint {
+  display: none;
+}
+html[lang='hi'] .rl-hint {
+  min-height: 32px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rl-pill,
+  .rl-th {
+    transition-duration: 1ms;
+  }
+}

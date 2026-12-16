@@ -12,10 +12,14 @@ export const BITRATE_HEADROOM = 0.92;
 /** When the file still comes out over the cap, it is encoded once more at this share of the first bitrate. */
 export const RETRY_SHARE = 0.8;
 
-/** Target bitrate (bits per second) for a clip of `seconds`: 12 Mbps, or lower when 12 Mbps would pass 15 MB. */
-export function videoBitrate(seconds: number): number {
-  const fit = Math.floor(((MAX_VIDEO_BYTES * 8) / Math.max(seconds, 0.001)) * BITRATE_HEADROOM);
-  return Math.min(VIDEO_BITRATE, fit);
+/**
+ * Target bitrate (bits per second) for a clip of `seconds`: 12 Mbps, or lower when 12 Mbps would pass 15 MB.
+ * `audioBps` is a soundtrack's share of the same file (0 for a silent video; 128 kbps for AAC music): it comes off the budget.
+ */
+export function videoBitrate(seconds: number, audioBps = 0): number {
+  const fit = Math.floor(((MAX_VIDEO_BYTES * 8) / Math.max(seconds, 0.001) - audioBps) * BITRATE_HEADROOM);
+  // Never below 400 kbps: an encoder refuses 0, and a clip so long that audio takes the whole budget is not something the app makes.
+  return Math.max(400_000, Math.min(VIDEO_BITRATE, fit));
 }
 
 /** Bitrate of the one re-encode, for a file that came out over the cap. */

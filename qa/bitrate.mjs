@@ -36,6 +36,18 @@ for (let s = 0.5; s <= 60; s += 0.25) {
   assert.ok(b > 0 && b <= 12_000_000, `${s} s: ${b}`);
   assert.ok((b * s) / 8 <= MAX_VIDEO_BYTES, `${s} s: ${(b * s) / 8} bytes planned`);
 }
+// W2: reels run 8 to 20 s. 20 s is about 5.5 Mbps; music's share (AAC, 128 kbps) comes off the budget first.
+for (const s of [8, 9.6, 10, 15, 17.6, 20]) {
+  for (const audio of [0, 128_000]) {
+    const b = videoBitrate(s, audio);
+    assert.ok(b > 0 && b <= 12_000_000, `${s} s +${audio}: ${b}`);
+    assert.ok(((b + audio) * s) / 8 <= MAX_VIDEO_BYTES, `${s} s +${audio}: ${((b + audio) * s) / 8} bytes planned`);
+  }
+}
+assert.equal(videoBitrate(20), Math.floor(((15_000_000 * 8) / 20) * 0.92));
+assert.ok(videoBitrate(20) > 5_400_000 && videoBitrate(20) < 5_600_000, '20 s is about 5.5 Mbps');
+assert.equal(videoBitrate(20, 128_000), Math.floor(((15_000_000 * 8) / 20 - 128_000) * 0.92));
+assert.equal(videoBitrate(9, 0), videoBitrate(9));
 assert.equal(retryBitrate(7_360_000), 5_888_000);
 assert.equal(retryBitrate(12_000_000), 9_600_000);
 console.log('bitrate rule ok');
