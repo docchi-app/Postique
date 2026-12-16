@@ -43,6 +43,18 @@ const mem = new Map<string, db.TrackRecord>();
 const progress = new Map<string, number>();
 const listeners = new Set<() => void>();
 let restored: Promise<void> | null = null;
+/** The last network try failed (or the phone says it is offline): "Needs internet" tags show, ▶ of an uncached song is off. */
+let netFail = false;
+const setNet = (down: boolean) => {
+  if (netFail === down) return;
+  netFail = down;
+  emit();
+};
+export const netDown = (): boolean => netFail || (typeof navigator !== 'undefined' && navigator.onLine === false);
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => setNet(false));
+  window.addEventListener('offline', () => emit());
+}
 let inflightIndex: Promise<TrackEntry[]> | null = null;
 
 const emit = () => listeners.forEach((cb) => cb());
@@ -143,10 +155,12 @@ export function loadIndex(force = false): Promise<TrackEntry[]> {
       all = entries;
       indexAt = Date.now();
       state = 'ready';
+      setNet(false);
       void db.setMeta('index', body).then(() => db.setMeta('indexAt', indexAt)).catch(() => undefined);
     } catch {
       // Offline, slow, broken or newer than this app understands: the last good index stays.
       state = all.length ? 'ready' : 'offline';
+      setNet(true);
     }
     emit();
     return listed();
@@ -274,7 +288,11 @@ async function download(e: TrackEntry): Promise<db.TrackRecord> {
       mem.set(e.id, rec);
       if ((err as { name?: string })?.name === 'QuotaExceededError') toast(ms().quota);
     }
+    setNet(false);
     return rec;
+  } catch (err) {
+    setNet(true);
+    throw err;
   } finally {
     progress.delete(e.id);
     release();
@@ -384,6 +402,24 @@ export async function evict(keep?: string): Promise<void> {
     total -= info.size;
   }
   emit();
+}
+
+/** How many drafts use this song (the "Used in N drafts" question before removing a My song). 0 when the drafts cannot be read. */
+export async function draftsUsing(src: 'own' | 'mine', id: string): Promise<number> {
+  try {
+    let n = 0;
+    for (const r of await listDrafts()) {
+      try {
+        const m = (JSON.parse(r.json) as { reel?: { music?: { src?: string; id?: string } } }).reel?.music;
+        if (m && m.src === src && m.id === id) n++;
+      } catch {
+        // not JSON
+      }
+    }
+    return n;
+  } catch {
+    return 0;
+  }
 }
 
 /** Songs the phone holds (id, bytes, last use): for QA and for the cache note. */

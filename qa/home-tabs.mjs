@@ -43,9 +43,17 @@ const FLAG_ON = () => {
     // about:blank has no storage
   }
 };
+const FLAG_OFF = () => {
+  try {
+    localStorage.setItem('postique.dev.music', '0');
+  } catch {
+    // about:blank has no storage
+  }
+};
 /** A fresh phone-sized context on the website build; the flag is set before any app code runs. */
 async function open({ flag, w = 390, h = 844, lang = 'en', dpr = 1 } = {}) {
-  const L = await launch({ w, h, lang, dpr, init: flag ? FLAG_ON : undefined });
+  // The compiled-in default is on since W3a, so "off" is asked for through the override.
+  const L = await launch({ w, h, lang, dpr, init: flag ? FLAG_ON : FLAG_OFF });
   await L.page.goto(URL_);
   await L.page.waitForSelector('.grid .card');
   await L.page.waitForTimeout(1500);
@@ -92,8 +100,8 @@ if (want('OFF')) {
   check('OFF no hero', (await count(page, '.hero')) === 0);
   check('OFF <html> does not carry has-tabs', !(await page.evaluate(() => document.documentElement.classList.contains('has-tabs'))));
   check('OFF the tagline <p> is gone', (await count(page, '.tagline')) === 0);
-  check('OFF the section head shows the Personal tagline', (await page.locator('.sechead h2').innerText()) === STRINGS.en.tagline);
-  const sh = await rect(page, '.sechead');
+  check('OFF the section head shows the Personal tagline', (await page.locator('.sechead:not(.ms-sec-head) h2').innerText()) === STRINGS.en.tagline);
+  const sh = await rect(page, '.sechead:not(.ms-sec-head)');
   check('OFF the section head is a compact row (<= 40 px tall for one line)', sh && sh.h <= 40, `h=${sh?.h}`);
   for (const [side, label] of [['personal', 'Personal'], ['creator', 'Creator']]) {
     if (side === 'creator') {
@@ -106,7 +114,7 @@ if (want('OFF')) {
     const counts = await page.locator('.split button small').allInnerTexts();
     check(`OFF ${label}: the split counts match`, counts.join() === `${SPLIT.personal.length},${SPLIT.creator.length}`, counts.join());
     const tag = side === 'personal' ? STRINGS.en.tagline : STRINGS.en.taglineCreator;
-    check(`OFF ${label}: section head = that side's tagline`, (await page.locator('.sechead h2').innerText()) === tag);
+    check(`OFF ${label}: section head = that side's tagline`, (await page.locator('.sechead:not(.ms-sec-head) h2').innerText()) === tag);
     const chips = await page.locator('.grid .card-new:not(.card-trend)').count();
     const isNew = SPLIT[side].filter((c) => c.isNew).length;
     check(`OFF ${label}: a "New" chip on every isNew card`, chips >= isNew, `${chips} chips, ${isNew} isNew`);
@@ -129,7 +137,7 @@ if (want('OFF')) {
   await page.goBack();
   await page.waitForTimeout(500);
   check('OFF Back closes Settings', !(await visible(page, '.settings')));
-  check('OFF in hi the section head and split are Hindi', (await page.locator('.sechead h2').innerText()) === STRINGS.hi.tagline && (await page.locator('.split button').first().innerText()).includes(STRINGS.hi.personal));
+  check('OFF in hi the section head and split are Hindi', (await page.locator('.sechead:not(.ms-sec-head) h2').innerText()) === STRINGS.hi.tagline && (await page.locator('.split button').first().innerText()).includes(STRINGS.hi.personal));
   check('OFF the history stack never got a tab entry', (await page.evaluate(() => history.state?.tab ?? null)) === null);
   noErr('OFF', L);
   await L.close();
@@ -186,7 +194,7 @@ if (want('ON')) {
     // Order down the page.
     const ys = await page.evaluate(() => {
       const t = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1;
-      return { top: t('header.top'), hero: t('.hero'), split: t('.split'), sech: t('.sechead'), grid: t('.grid') };
+      return { top: t('header.top'), hero: t('.hero'), split: t('.split'), sech: t('.sechead:not(.ms-sec-head)'), grid: t('.grid') };
     });
     check(`${tag}: order header < hero < split < section head < grid`, ys.top < ys.hero && ys.hero < ys.split && ys.split < ys.sech && ys.sech < ys.grid, JSON.stringify(ys));
     // Left edges at the 16 px gutter (AC6).
@@ -194,7 +202,7 @@ if (want('ON')) {
       logo: document.querySelector('.logo')?.getBoundingClientRect().left,
       hero: document.querySelector('.hero')?.getBoundingClientRect().left,
       split: document.querySelector('.split')?.getBoundingClientRect().left,
-      sech: document.querySelector('.sechead h2')?.getBoundingClientRect().left,
+      sech: document.querySelector('.sechead:not(.ms-sec-head) h2')?.getBoundingClientRect().left,
       card: document.querySelector('.grid .card')?.getBoundingClientRect().left,
     }));
     check(`${tag}: left edges of logo, hero, split, section head and grid are all 16`, Object.values(lefts).every((v) => Math.abs(v - 16) < 0.6), JSON.stringify(lefts));
@@ -214,11 +222,14 @@ if (want('ON')) {
     await page.waitForTimeout(500);
     check(`${tag}: the hero opens the Music tab`, (await visible(page, '.music-tab')) && !(await visible(page, '.home')));
     check(`${tag}: ...aria-current moved to Music, history gained one entry`, (await page.locator('.tabs button[aria-current=page]').innerText()) === S.tabMusic && (await page.evaluate(() => history.length)) === len0 + 1);
-    check(`${tag}: ...Music has a header and an empty state with no buttons`, (await page.locator('.music-top h1').innerText()) === S.musicTitle && (await page.locator('.music-empty p').innerText()) === S.musicSoon && (await count(page, '.music-empty button, .music-empty a')) === 0);
+    check(`${tag}: ...Music has its header (the placeholder gave way to the real tab, W3a)`, (await page.locator('.music-top h1').innerText()) === S.musicTitle && (await count(page, '.ms-head .ms-search input')) === 1);
     check(`${tag}: ...the bar stays`, await visible(page, '.tabs'));
-    const empty = await rect(page, '.music-empty');
+    const lastRow = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      return new Promise((res) => setTimeout(() => res(document.querySelector('.ms-tab .ms-list')?.lastElementChild?.getBoundingClientRect().bottom ?? 0), 300));
+    });
     const barTop = (await rect(page, '.tabs')).top;
-    check(`${tag}: ...the empty state clears the bar`, empty.bottom <= barTop + 0.5, `${empty.bottom} vs ${barTop}`);
+    check(`${tag}: ...the end of the list clears the bar`, lastRow <= barTop + 0.5, `${lastRow} vs ${barTop}`);
     noErr(tag, L);
     await L.close();
   }

@@ -15,6 +15,13 @@ import { DraftRow, GearIcon } from './DraftRow';
 import { startUsage } from '../usage/queue';
 import { loadTrending, trendingNow } from '../usage/trending';
 import { markSeen, observeSeen, unseenIds, useUnseen } from '../notify/api';
+import { NoteIcon } from './TabBar';
+import { loadIndex, ownSongs } from '../music/library';
+import { MUSIC_STRINGS } from '../music/strings';
+import type { Song } from '../music/types';
+import { vibeOf } from '../music/vibes';
+import { beatCards } from '../music/ui/beatCards';
+import '../music/music.css';
 
 /** Cards rise in on the first visit only; coming back from the editor should feel instant. */
 let firstVisit = true;
@@ -68,6 +75,18 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
       clearTimeout(t);
     };
   }, []);
+  // Music tab on: the hero shows the first songs of the library (the index is read at most once per 6 h); with none yet, W1's neutral tiles.
+  const [, setSongsTick] = useState(0);
+  useEffect(() => {
+    if (!music) return;
+    let live = true;
+    void loadIndex().then(() => live && setSongsTick((n) => n + 1));
+    return () => {
+      live = false;
+    };
+  }, [music]);
+  const covers = music ? ownSongs().slice(0, 3) : [];
+  const reels = useMemo(() => (music ? beatCards() : []), [music]);
   const set = (v: Side) => {
     if (v === side) return;
     haptic();
@@ -128,9 +147,13 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
       {music && (
         <button className="hero" onClick={onMusic}>
           <span className="hero-stack" aria-hidden>
-            <i />
-            <i />
-            <i />
+            {covers.length ? covers.map((c) => <HeroCover key={c.id} song={c} />) : (
+              <>
+                <i />
+                <i />
+                <i />
+              </>
+            )}
           </span>
           <span className="hero-txt">
             <b>{s.heroTitle}</b>
@@ -150,12 +173,25 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
           </button>
         ))}
       </div>
+      {reels.length > 0 && (
+        <>
+          <div className="sechead ms-sec-head">
+            <h2>{MUSIC_STRINGS[lang].reelsWithMusic}</h2>
+            <span className="tag-new">{s.newChip}</span>
+          </div>
+          <div className="ms-reels">
+            {reels.map((c, i) => (
+              <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={false} fresh={false} onPick={pick} music row />
+            ))}
+          </div>
+        </>
+      )}
       <div className="sechead">
         <h2>{side === 'personal' ? s.tagline : s.taglineCreator}</h2>
       </div>
       <div className="grid" key={side}>
         {SPLIT[side].map((c, i) => (
-          <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={trending.has(c.t.id)} fresh={unseen.has(c.t.id)} onPick={pick} />
+          <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={trending.has(c.t.id)} fresh={unseen.has(c.t.id)} onPick={pick} music={!!music} />
         ))}
       </div>
       <footer className="foot">
@@ -206,6 +242,10 @@ type CardProps = {
   /** Not yet seen on this phone (app only): shows the "New" chip even when the template is not marked new. */
   fresh: boolean;
   onPick: (t: Template) => void;
+  /** Music is on (W3): the Reel badge says ♪, because Reels are saved with their sound now. */
+  music?: boolean;
+  /** One of the "Reels with music" row: the same card, narrower; it does not take the `data-tid` the "new designs" scroll looks for. */
+  row?: boolean;
 };
 
 /** Templates whose first seconds show empty frames (the booth strip takes its shots one by one): their card waits behind a shimmer until its photos are in, then starts with every frame filled. */
@@ -232,7 +272,7 @@ function useSamplesIn(t: Template, wanted: boolean) {
   return ready;
 }
 
-const Card = memo(function Card({ c, i, s, hi, trending, fresh, onPick }: CardProps) {
+const Card = memo(function Card({ c, i, s, hi, trending, fresh, onPick, music, row }: CardProps) {
   const t = c.t;
   const ref = useCallback(
     (el: HTMLButtonElement | null) => {
@@ -262,11 +302,11 @@ const Card = memo(function Card({ c, i, s, hi, trending, fresh, onPick }: CardPr
   const line = cardLine(c, s);
   const waiting = !useSamplesIn(t, REVEALS.has(t.id));
   return (
-    <button ref={ref} className="card" data-tid={t.id} style={style} onClick={() => onPick(t)}>
+    <button ref={ref} className="card" {...(row ? { 'data-rid': t.id } : { 'data-tid': t.id })} style={style} onClick={() => onPick(t)}>
       <span className="card-frame">
         <LiveCanvas
           className="card-canvas"
-          vtName={`card-${t.id}`}
+          vtName={row ? undefined : `card-${t.id}`}
           autoPan
           pauseOnScroll
           maxDpr={flags.feedLowDpr ? 2 : 3}
@@ -276,7 +316,11 @@ const Card = memo(function Card({ c, i, s, hi, trending, fresh, onPick }: CardPr
           input={input}
         />
         {waiting && <span className="card-skel" aria-hidden />}
-        {line.badge ? <span className="card-badge">⇆ {line.badge}</span> : c.kind === 'reel' && <span className="card-badge"><Play /> {s.reel}</span>}
+        {line.badge ? <span className="card-badge">⇆ {line.badge}</span> : c.kind === 'reel' && (
+            <span className="card-badge">
+              {music ? <NoteIcon size={11} /> : <Play />} {s.reel}
+            </span>
+          )}
         {c.isNew || fresh ? <span className="card-new">{s.newChip}</span> : trending && <span className="card-new card-trend">🔥 {s.trendChip}</span>}
       </span>
       <span className="card-meta">
@@ -293,12 +337,21 @@ const Arrow = () => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </svg>
 );
-// A play triangle, not a note: the note would promise sound that is not saved yet.
+// A play triangle with the Music tab off (the note would promise sound that is not saved); with it on, Reels are saved with their sound and the badge says ♪.
 const Play = () => (
   <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden>
     <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" />
   </svg>
 );
+
+const HeroCover = ({ song }: { song: Song }) => {
+  const v = vibeOf(song.vibe);
+  return (
+    <i className="real" style={v ? { background: `linear-gradient(140deg, ${v.from}, ${v.to})` } : undefined}>
+      {v && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: v.glyph }} />}
+    </i>
+  );
+};
 
 export function LangSwitch({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   return (
