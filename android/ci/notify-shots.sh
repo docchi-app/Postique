@@ -23,6 +23,9 @@ if adb shell pm list packages | tr -d '\r' | grep -q 'package:com.google.android
 else
   note "no Play services on this emulator image"
 fi
+# Set before any notification exists: SystemUI reads them when a notification arrives, and a shot taken right after a change showed the plain redaction.
+adb shell settings put secure lock_screen_allow_private_notifications 0
+adb shell settings put secure lock_screen_show_notifications 1
 adb install -r "$APK" || { echo "FAIL: install"; exit 1; }
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || fail "pm grant"
 adb shell wm size 1080x2340; adb shell wm density 440
@@ -133,11 +136,7 @@ new_shot shade-new-2plus 2
 
 echo "== lock screen, public version =="
 # The lock screen shows the public version only when private notifications are off for the lock screen.
-lock_on() {
-  adb shell locksettings set-pin "$PIN" > /dev/null || fail "set-pin"
-  adb shell settings put secure lock_screen_allow_private_notifications 0
-  adb shell settings put secure lock_screen_show_notifications 1
-}
+lock_on() { adb shell locksettings set-pin "$PIN" > /dev/null || fail "set-pin"; }
 # The app cannot be started over a locked screen: take the PIN off again between two scenarios.
 lock_off() {
   adb shell input keyevent KEYCODE_WAKEUP; sleep 1
@@ -167,6 +166,14 @@ sleep 4
 cold
 home_key
 wait_shade 90 'channel=new_designs' && lock_shot lock-new-public || fail "lock new: no notification"
+# Diagnosis: the same draft again, now that the lock screen has shown a public version once.
+cold
+cdp '__pqTestNotify.clearLedger()' > /dev/null
+cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
+seed_rot w0-dump 5 8 0 > /dev/null
+home_key
+wait_shade 90 'Photo dump' && lock_shot lock-draft-public-again || fail "lock draft again: no notification"
+echo "$(shade | grep -c 'publicVersion=Notification(') record(s) with a public version" 
 demo exit
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d > "$OUT/logcat.txt"

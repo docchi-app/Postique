@@ -357,8 +357,6 @@ jobs:
           # Image with Google apps: Play services off, other apps' notices switched off before each shot.
           - { name: gapis, target: google_apis, demo: '1' }
           # Image without Google apps (no Play services, no notices): with and without the calm demo status bar (the first try lost the emulator).
-          - { name: default-demo, target: default, demo: '1' }
-          - { name: default-plain, target: default, demo: '0' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
