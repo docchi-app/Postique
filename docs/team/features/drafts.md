@@ -1,6 +1,6 @@
 # Drafts + come-back notifications (everything on the phone)
-Status: building R1 (lead #6, 2026-12-15 ~21:00Z) · Tier: T2 · Issues: owner ask 2026-12-15 · Branch: design/drafts (mockups) → feat/drafts (R1), feat/draft-nudges (R2)
-Report to: session_01DKV8ri5YqkWZ8wE4745obw   (use this id with send_message, not "@parent")
+Status: R1 live f3d2a22 + polish d5b8557 (2026-12-16); R2 notifications next · Tier: T2 · Issues: owner ask 2026-12-15 · Branch: design/drafts (mockups) → feat/drafts (R1), feat/draft-nudges (R2)
+Report to: session_01DKV8ri5YqkWZ8wE4745obw (lead #6)   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
 Never lose an edit: autosave drafts on the device and let users continue from Home; on the Android app, gently bring them back
@@ -67,5 +67,27 @@ AC1 restore after cold start is pixel-identical (text, photos, crops, filter, la
 AC3 kill mid-save never corrupts; AC4 old-version and unknown-template fixtures; AC5 quota/private-mode fallbacks; AC6 draft survives an OTA bundle switch;
 AC7 export of a restored 23-photo draft = fresh export bytes, no OOM on 2 GB; AC8 (R2 only) notifications in emulator; AC9 zero new network hosts; AC11 typing fast for 10 s at 4× CPU throttle: input p95 ≤50 ms with autosave on, ≤1 write in flight; AC10 web build has no notification plugin code, existing qa passes.
 
-## Built / Review DA / Decisions / Later
+## Built (R1, builder session_01DKV8rk1jhiHuSohS3X5B73, merged f3d2a22)
+src/drafts/{db,codec,queue,store,bus,snap}.ts (IndexedDB drafts+photos, versioned codec, single-writer queue: 800 ms debounce, 5 s max-wait,
+flush on hidden/pause/picker, orphan sweep ~2 s after start), App.tsx leave/restore flow, DraftRow.tsx (Home row), Settings*.tsx, undoToast.ts,
+useDismiss.ts; engine/luma.ts keepCovers() (snapshot must not clobber tap data); ui/motion.ts swallows skipped-view-transition AbortError.
+QA: qa/drafts.mjs 173 checks (~150 s), drafts-back (storage ON, 26), drafts-net, drafts-export (AC6/AC7), drafts-perf, drafts-shots.
+qa/back.mjs + qa/seq-editor.mjs now run with IndexedDB off (leave prompt only on failure); storage-on back lives in drafts-back.mjs.
+AC1–7, 9, 10 pass; AC11 restated: ev p95 <= main + 8 ms and rAF p95 <= 50 ms (main itself hits 56 ms ev p95; drafts not a regression).
+Defaults taken: ⋯ menu delete only (no swipe); Notifications section hidden in R1; card "N of M photos" = filled/visible slots; one snapshot (slide 1).
+Not tested: real Android WebView IDB / content-URI / App pause, iOS Safari, real quota, 2 GB OOM.
+
+## Review DA (session_01DKV8rjVMrCFwrCCe6nhUcT @ 7c3136d): 0 MUST
+same.mjs 0 diffs (179+114), all suites green, back with storage ON OK. Fix round 1 @ 4568e2d: S1 storage-on back test, S2 add+undo no longer
+makes a draft, S3 no "Saved as draft" toast when nothing was written, L3 no "reminders" in About. Shot 18 re-captured @ 40d0ea0.
+
+## Owner review (2026-12-16, D-037)
+Approved. Asked: card ⋯ menu was clipped by the row's sideways scroller (portal to body, follows the button on scroll) and language switch only
+in Settings (removed from Home top bar) → lead T0 fix d5b8557 (drafts.mjs 173/173, drafts-back 26/26, drafts-net, back.mjs pass).
+Lesson: the lead missed the clipped menu on the review page; check popovers inside scrollers in shots.
+
+## Later
+B-033: makeRoom can evict a Saved ✓ draft pending Undo; second web tab sweep can delete another tab's just-picked photos; web storage bar drawn
+against 400 MB while copy says the browser decides; codec re-runs photo analysis then overwrites (benign in Chromium, untested with native
+FaceDetector); Settings history entries stay under the editor when a draft is opened from Settings; two toasts can overlap.
 LATER: notification thumbnail, scroll restore, reschedule after reboot, app badge (not on Chrome Android).

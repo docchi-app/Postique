@@ -8,3 +8,4 @@
 - feed-scroll · T2 · builder (Sonnet) + Review DA (Opus) + 1 fix round · builder ~$4.0 · ~105 min wall
 - polish-1 (B-026/027/028) · T1 · Plan DA + builder (Sonnet) + Review DA (Opus) + 1 fix round · builder ~$8.1, DAs ~$3.6 · ~65 min wall
 - editor-v2 · T2 · 3 designers + 2 Design DAs + builder ×2 (Sonnet) + Review DA (Opus) + 1 fix round · builders ~$22, designers ~$25, DAs ~$7 · ~8 h wall incl. design
+- drafts R1 · T2 · builder (Sonnet, 1 fix round, reached ~480K context) + Review DA (Opus) + lead T0 polish · builder ~$16.5, DA ~$4.4 · ~4 h wall (incl. owner wait)

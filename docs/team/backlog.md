@@ -32,3 +32,4 @@ B-018 Sample nits: bestie fist looks male under riya/anu; citylights too dark in
 - B-030 Crop by dragging/pinching one big photo (needs a new crop model; engine has 4 crop biases). From editor-v2 Design DA 2.
 - B-031 editor-v2 LATER (Review DA): split Editor.tsx into Sheet/Header/PhotoGrid/PreviewRow; landscape phone layout (sheet gets no body at 640×360); DOM nodes/listeners grow over 20 editor opens (also on main).
 - B-032 editor-v2 LATER: occasional 67 ms detent spike at 4× CPU (GC/draw); put drag-settle and "All photos" setDetent in a transition; keep half height stable across tools on ≤799 px phones; verify .slot-soft hit pad with elementFromPoint; real-phone pass (keyboard, gestures).
+- B-033 drafts R1 LATER (Review DA + builder): makeRoom vs pending Undo; multi-tab orphan sweep; web storage bar vs 400 MB copy; codec analysis race with native FaceDetector; Settings history under editor; overlapping toasts. Details features/drafts.md "Later".
