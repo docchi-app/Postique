@@ -9,9 +9,9 @@
  *   node qa/reels-ui.mjs [OUT]      (env URL, default http://localhost:5173; OUT keeps the screenshots)
  */
 import fs from 'node:fs';
-import { launch, home, openCard, addPhotos, readDb, makeChecker } from './drafts-lib.mjs';
-
+// drafts-lib reads URL when it loads, so the default is set first.
 process.env.URL ||= 'http://localhost:5173';
+const { launch, home, openCard, addPhotos, readDb, makeChecker } = await import('./drafts-lib.mjs');
 const OUT = process.argv[2] || '';
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const { st, check } = makeChecker();

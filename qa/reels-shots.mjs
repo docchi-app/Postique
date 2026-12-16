@@ -7,9 +7,9 @@
  *   node qa/reels-shots.mjs OUT      (env URL, default http://localhost:5173)
  */
 import fs from 'node:fs';
-import { launch, home, openCard, addPhotos } from './drafts-lib.mjs';
-
+// drafts-lib reads URL when it loads, so the default is set first.
 process.env.URL ||= 'http://localhost:5173';
+const { launch, home, openCard, addPhotos } = await import('./drafts-lib.mjs');
 const OUT = process.argv[2];
 if (!OUT) throw new Error('usage: node qa/reels-shots.mjs OUT');
 fs.mkdirSync(OUT, { recursive: true });
