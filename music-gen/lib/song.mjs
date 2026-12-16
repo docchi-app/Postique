@@ -46,7 +46,7 @@ export class Song {
   // place a mono hit with humanize
   hit(bus, sig, time, { gain = 1, pan = 0, jitter = 0.003, vel = 0.12 } = {}) {
     const j = (this.r() * 2 - 1) * jitter, g = gain * (1 - vel * this.r());
-    this.b(bus).addMono(sig, (time + j) * SR, g, pan);
+    this.b(bus).addMono(sig, Math.max(0, time + j) * SR, g, pan); // never start before 0 (would cut the attack at the loop seam)
   }
   addSt(bus, st, time, gain = 1) { this.b(bus).addStereo(st, time * SR, gain); }
   addM(bus, sig, time, gain = 1, pan = 0) { this.b(bus).addMono(sig, time * SR, gain, pan); }

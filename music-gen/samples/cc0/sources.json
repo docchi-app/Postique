@@ -1,0 +1,419 @@
+{
+ "tabla_na": {
+  "id": 130421,
+  "title": "na.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130421/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130421_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 0.72
+  }
+ },
+ "tabla_na_open": {
+  "id": 130422,
+  "title": "na-open.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130422/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130422_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 1.4
+  }
+ },
+ "tabla_na_sharp": {
+  "id": 130428,
+  "title": "na_sharp.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130428/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130428_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 0.24
+  }
+ },
+ "tabla_tas": {
+  "id": 130426,
+  "title": "tas.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130426/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130426_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 1.1
+  }
+ },
+ "tabla_tun": {
+  "id": 130416,
+  "title": "tun.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130416/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130416_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 1.6
+  }
+ },
+ "tabla_te": {
+  "id": 130429,
+  "title": "te.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130429/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130429_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 0.18
+  }
+ },
+ "tabla_te2": {
+  "id": 130418,
+  "title": "te_2.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130418/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130418_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 0.33
+  }
+ },
+ "tabla_re": {
+  "id": 130427,
+  "title": "re.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130427/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130427_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 0.28
+  }
+ },
+ "tabla_ke": {
+  "id": 130423,
+  "title": "ke_3.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130423/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130423_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 0.08
+  }
+ },
+ "tabla_ghe": {
+  "id": 130404,
+  "title": "ghe_3.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130404/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130404_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 1.6
+  }
+ },
+ "tabla_ghe_short": {
+  "id": 130411,
+  "title": "ghe_4.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130411/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130411_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 0.8
+  }
+ },
+ "tabla_ghe_low": {
+  "id": 130409,
+  "title": "ghe_6.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130409/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130409_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 2
+  }
+ },
+ "tabla_ghe_high": {
+  "id": 130414,
+  "title": "ghe_8.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130414/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130414_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 0.58
+  }
+ },
+ "tabla_dhec": {
+  "id": 130407,
+  "title": "dhec.wav",
+  "author": "mmiron",
+  "page": "https://freesound.org/people/mmiron/sounds/130407/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/130/130407_1565498-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 0.33
+  }
+ },
+ "dholak_bass": {
+  "id": 479246,
+  "title": "DHOLAK-085-01.wav",
+  "author": "iyankc",
+  "page": "https://freesound.org/people/iyankc/sounds/479246/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/479/479246_10274254-hq.mp3",
+  "slice": {
+   "start": 2.456,
+   "length": 0.21
+  }
+ },
+ "dholak_bass2": {
+  "id": 479246,
+  "title": "DHOLAK-085-01.wav",
+  "author": "iyankc",
+  "page": "https://freesound.org/people/iyankc/sounds/479246/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/479/479246_10274254-hq.mp3",
+  "slice": {
+   "start": 4.232,
+   "length": 0.34
+  }
+ },
+ "dholak_tak": {
+  "id": 479246,
+  "title": "DHOLAK-085-01.wav",
+  "author": "iyankc",
+  "page": "https://freesound.org/people/iyankc/sounds/479246/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/479/479246_10274254-hq.mp3",
+  "slice": {
+   "start": 0.557,
+   "length": 0.35
+  }
+ },
+ "dholak_tak2": {
+  "id": 479246,
+  "title": "DHOLAK-085-01.wav",
+  "author": "iyankc",
+  "page": "https://freesound.org/people/iyankc/sounds/479246/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/479/479246_10274254-hq.mp3",
+  "slice": {
+   "start": 1.98,
+   "length": 0.34
+  }
+ },
+ "dholak_tak3": {
+  "id": 479246,
+  "title": "DHOLAK-085-01.wav",
+  "author": "iyankc",
+  "page": "https://freesound.org/people/iyankc/sounds/479246/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/479/479246_10274254-hq.mp3",
+  "slice": {
+   "start": 3.39,
+   "length": 0.35
+  }
+ },
+ "dholak_tak4": {
+  "id": 479246,
+  "title": "DHOLAK-085-01.wav",
+  "author": "iyankc",
+  "page": "https://freesound.org/people/iyankc/sounds/479246/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/479/479246_10274254-hq.mp3",
+  "slice": {
+   "start": 4.807,
+   "length": 0.34
+  }
+ },
+ "dholak_skin": {
+  "id": 536872,
+  "title": "DHOLAK (BASS SKIN)",
+  "author": "curesforbrokenhearts",
+  "page": "https://freesound.org/people/curesforbrokenhearts/sounds/536872/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/536/536872_8738244-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 1.3
+  }
+ },
+ "ghanta": {
+  "id": 274316,
+  "title": "Ghanta-Leather-Mallet-2015-05-16",
+  "author": "the_very_Real_Horst",
+  "page": "https://freesound.org/people/the_very_Real_Horst/sounds/274316/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/274/274316_3597112-hq.mp3",
+  "slice": {
+   "start": 24.909,
+   "length": 4
+  }
+ },
+ "ghanta2": {
+  "id": 274316,
+  "title": "Ghanta-Leather-Mallet-2015-05-16",
+  "author": "the_very_Real_Horst",
+  "page": "https://freesound.org/people/the_very_Real_Horst/sounds/274316/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/274/274316_3597112-hq.mp3",
+  "slice": {
+   "start": 33.326,
+   "length": 4
+  }
+ },
+ "temple_bell": {
+  "id": 668647,
+  "title": "temple_bell_002.wav",
+  "author": "tec_studio",
+  "page": "https://freesound.org/people/tec_studio/sounds/668647/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/668/668647_1431924-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 8
+  }
+ },
+ "bell01": {
+  "id": 390202,
+  "title": "BELL 01",
+  "author": "ganapataye",
+  "page": "https://freesound.org/people/ganapataye/sounds/390202/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/390/390202_2432239-hq.mp3",
+  "slice": {
+   "start": 0,
+   "length": 8
+  }
+ },
+ "harm_48": {
+  "id": 330410,
+  "title": "Harmonium Samples - All Keys and Drones",
+  "author": "donyaquick",
+  "page": "https://freesound.org/people/donyaquick/sounds/330410/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/330/330410_1089898-hq.mp3",
+  "slice": {
+   "start": 118,
+   "length": 6
+  },
+  "midi": 48
+ },
+ "harm_51": {
+  "id": 330410,
+  "title": "Harmonium Samples - All Keys and Drones",
+  "author": "donyaquick",
+  "page": "https://freesound.org/people/donyaquick/sounds/330410/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/330/330410_1089898-hq.mp3",
+  "slice": {
+   "start": 145.5,
+   "length": 6
+  },
+  "midi": 51
+ },
+ "harm_54": {
+  "id": 330410,
+  "title": "Harmonium Samples - All Keys and Drones",
+  "author": "donyaquick",
+  "page": "https://freesound.org/people/donyaquick/sounds/330410/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/330/330410_1089898-hq.mp3",
+  "slice": {
+   "start": 170.5,
+   "length": 6
+  },
+  "midi": 54
+ },
+ "harm_57": {
+  "id": 330410,
+  "title": "Harmonium Samples - All Keys and Drones",
+  "author": "donyaquick",
+  "page": "https://freesound.org/people/donyaquick/sounds/330410/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/330/330410_1089898-hq.mp3",
+  "slice": {
+   "start": 201.5,
+   "length": 6
+  },
+  "midi": 57
+ },
+ "harm_60": {
+  "id": 330410,
+  "title": "Harmonium Samples - All Keys and Drones",
+  "author": "donyaquick",
+  "page": "https://freesound.org/people/donyaquick/sounds/330410/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/330/330410_1089898-hq.mp3",
+  "slice": {
+   "start": 229.5,
+   "length": 6
+  },
+  "midi": 60
+ },
+ "harm_63": {
+  "id": 330410,
+  "title": "Harmonium Samples - All Keys and Drones",
+  "author": "donyaquick",
+  "page": "https://freesound.org/people/donyaquick/sounds/330410/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/330/330410_1089898-hq.mp3",
+  "slice": {
+   "start": 261,
+   "length": 6
+  },
+  "midi": 63
+ },
+ "harm_66": {
+  "id": 330410,
+  "title": "Harmonium Samples - All Keys and Drones",
+  "author": "donyaquick",
+  "page": "https://freesound.org/people/donyaquick/sounds/330410/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/330/330410_1089898-hq.mp3",
+  "slice": {
+   "start": 292.5,
+   "length": 6
+  },
+  "midi": 66
+ },
+ "harm_69": {
+  "id": 330410,
+  "title": "Harmonium Samples - All Keys and Drones",
+  "author": "donyaquick",
+  "page": "https://freesound.org/people/donyaquick/sounds/330410/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/330/330410_1089898-hq.mp3",
+  "slice": {
+   "start": 320,
+   "length": 6
+  },
+  "midi": 69
+ },
+ "harm_72": {
+  "id": 330410,
+  "title": "Harmonium Samples - All Keys and Drones",
+  "author": "donyaquick",
+  "page": "https://freesound.org/people/donyaquick/sounds/330410/",
+  "licence": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "preview": "https://cdn.freesound.org/previews/330/330410_1089898-hq.mp3",
+  "slice": {
+   "start": 348,
+   "length": 6
+  },
+  "midi": 72
+ }
+}

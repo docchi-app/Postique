@@ -3,89 +3,89 @@
   "id": "punjabi-dhol-bounce",
   "title": "Dhol Bounce",
   "vibe": "Bollywood/Punjabi pop",
-  "bpm": 100,
+  "bpm": 124,
   "key": "A minor",
   "bars": 22,
-  "length": 52.8,
+  "length": 42.58,
   "wav": {
    "lufs": -14.1,
    "truePeak": -1.6
   },
   "m4a": {
-   "lufs": -14.1,
-   "truePeak": -1.5,
-   "samplePeak": -1.48,
-   "kbps": 96,
-   "bytes": 654888
+   "lufs": -14.3,
+   "truePeak": -1.1,
+   "samplePeak": -1.16,
+   "kbps": 113,
+   "bytes": 619373
   },
-  "ceil": -3.3899999999999997,
-  "renderMs": 19674
+  "ceil": -2,
+  "renderMs": 16047
  },
  {
   "id": "bollywood-tabla-romance",
   "title": "Tabla Romance",
   "vibe": "Bollywood/Punjabi pop",
-  "bpm": 92,
+  "bpm": 108,
   "key": "D major",
-  "bars": 22,
-  "length": 57.39,
+  "bars": 18,
+  "length": 40,
   "wav": {
    "lufs": -14.1,
-   "truePeak": -3.1
+   "truePeak": -1.2
   },
   "m4a": {
-   "lufs": -14.1,
-   "truePeak": -2.2,
-   "samplePeak": -2.17,
-   "kbps": 96,
-   "bytes": 710399
+   "lufs": -14.3,
+   "truePeak": -0.8,
+   "samplePeak": -1.37,
+   "kbps": 120,
+   "bytes": 633463
   },
-  "ceil": -4.5,
-  "renderMs": 29452
+  "ceil": -2,
+  "renderMs": 11381
  },
  {
   "id": "lofi-chai-break",
   "title": "Chai Break",
   "vibe": "Lo-fi/chill",
-  "bpm": 82,
+  "bpm": 90,
   "key": "C major",
   "bars": 16,
-  "length": 46.83,
+  "length": 42.67,
   "wav": {
-   "lufs": -14.2,
-   "truePeak": -1.9
+   "lufs": -14,
+   "truePeak": -1.3
   },
   "m4a": {
-   "lufs": -14.2,
-   "truePeak": -1.5,
-   "samplePeak": -1.5,
-   "kbps": 103,
-   "bytes": 632719
+   "lufs": -14.1,
+   "truePeak": -1.4,
+   "samplePeak": -1.54,
+   "kbps": 113,
+   "bytes": 640999
   },
   "ceil": -2,
-  "renderMs": 9613
+  "renderMs": 12605
  },
  {
   "id": "lofi-monsoon-window",
   "title": "Monsoon Window",
   "vibe": "Lo-fi/chill",
-  "bpm": 72,
+  "bpm": 92,
   "key": "D dorian (Kafi)",
-  "bars": 14,
-  "length": 46.67,
+  "bars": 16,
+  "length": 41.74,
   "wav": {
    "lufs": -14,
-   "truePeak": -2
+   "truePeak": -3.5
   },
   "m4a": {
-   "lufs": -14,
+   "lufs": -14.2,
    "truePeak": -1.8,
-   "samplePeak": -1.77,
-   "kbps": 103,
-   "bytes": 620220
+   "samplePeak": -2.01,
+   "kbps": 115,
+   "bytes": 621445
   },
-  "ceil": -2,
-  "renderMs": 9537
+  "ceil": -3.88,
+  "renderMs": 21373
  },
  {
   "id": "edm-neon-drop",
@@ -97,17 +97,17 @@
   "length": 38.1,
   "wav": {
    "lufs": -13.9,
-   "truePeak": -1
+   "truePeak": -1.3
   },
   "m4a": {
    "lufs": -14.2,
-   "truePeak": -1.5,
-   "samplePeak": -1.53,
+   "truePeak": -1.6,
+   "samplePeak": -1.96,
    "kbps": 126,
-   "bytes": 615663
+   "bytes": 615159
   },
   "ceil": -2,
-  "renderMs": 6746
+  "renderMs": 7337
  },
  {
   "id": "edm-baraat-trap",
@@ -118,61 +118,127 @@
   "bars": 24,
   "length": 39.72,
   "wav": {
-   "lufs": -13.9,
-   "truePeak": -1.7
+   "lufs": -14,
+   "truePeak": -2.1
   },
   "m4a": {
-   "lufs": -14,
-   "truePeak": -1.3,
-   "samplePeak": -1.38,
+   "lufs": -14.1,
+   "truePeak": -2.2,
+   "samplePeak": -2.22,
    "kbps": 121,
-   "bytes": 643797
+   "bytes": 639273
   },
-  "ceil": -2,
-  "renderMs": 9996
+  "ceil": -2.55,
+  "renderMs": 14323
  },
  {
   "id": "devotional-aarti-bells",
   "title": "Aarti Bells",
   "vibe": "Devotional/festive",
-  "bpm": 84,
+  "bpm": 104,
   "key": "D major (Bilawal)",
-  "bars": 20,
-  "length": 57.14,
+  "bars": 18,
+  "length": 41.54,
   "wav": {
-   "lufs": -14,
-   "truePeak": -1.5
+   "lufs": -14.1,
+   "truePeak": -2.4
   },
   "m4a": {
-   "lufs": -14.1,
-   "truePeak": -1.1,
-   "samplePeak": -1.06,
-   "kbps": 96,
-   "bytes": 704889
+   "lufs": -14.2,
+   "truePeak": -1.5,
+   "samplePeak": -1.92,
+   "kbps": 116,
+   "bytes": 620460
   },
-  "ceil": -2,
-  "renderMs": 56050
+  "ceil": -3.1,
+  "renderMs": 29927
  },
  {
   "id": "festive-diwali-dhamaka",
   "title": "Diwali Dhamaka",
   "vibe": "Devotional/festive",
-  "bpm": 118,
+  "bpm": 120,
   "key": "D Khamaj (mixolydian)",
   "bars": 22,
-  "length": 44.75,
+  "length": 44,
   "wav": {
-   "lufs": -13.9,
+   "lufs": -14,
    "truePeak": -1.7
   },
   "m4a": {
-   "lufs": -14,
-   "truePeak": -1.7,
-   "samplePeak": -1.74,
-   "kbps": 108,
-   "bytes": 635533
+   "lufs": -14.1,
+   "truePeak": -1.3,
+   "samplePeak": -1.36,
+   "kbps": 109,
+   "bytes": 615150
   },
   "ceil": -2,
-  "renderMs": 26736
+  "renderMs": 10595
+ },
+ {
+  "id": "punjabi-desi-swag",
+  "title": "Desi Swag",
+  "vibe": "Bollywood/Punjabi pop",
+  "bpm": 104,
+  "key": "E minor",
+  "bars": 18,
+  "length": 41.54,
+  "wav": {
+   "lufs": -14.1,
+   "truePeak": -1.4
+  },
+  "m4a": {
+   "lufs": -14.3,
+   "truePeak": -1.3,
+   "samplePeak": -1.51,
+   "kbps": 116,
+   "bytes": 628636
+  },
+  "ceil": -2,
+  "renderMs": 13832
+ },
+ {
+  "id": "lofi-rooftop-tabla",
+  "title": "Rooftop Tabla",
+  "vibe": "Lo-fi/chill",
+  "bpm": 94,
+  "key": "C# dorian (Kafi)",
+  "bars": 16,
+  "length": 40.85,
+  "wav": {
+   "lufs": -14.2,
+   "truePeak": -0.3
+  },
+  "m4a": {
+   "lufs": -14.3,
+   "truePeak": -1.1,
+   "samplePeak": -1.12,
+   "kbps": 118,
+   "bytes": 649153
+  },
+  "ceil": -2,
+  "renderMs": 8523
+ },
+ {
+  "id": "festive-kirtan-rush",
+  "title": "Kirtan Rush",
+  "vibe": "Devotional/festive",
+  "bpm": 112,
+  "key": "D major",
+  "bars": 18,
+  "length": 38.57,
+  "wav": {
+   "lufs": -14.1,
+   "truePeak": -1.4
+  },
+  "m4a": {
+   "lufs": -14.2,
+   "truePeak": -1,
+   "samplePeak": -1.17,
+   "kbps": 125,
+   "bytes": 626379
+  },
+  "ceil": -2,
+  "renderMs": 7764
  }
 ]

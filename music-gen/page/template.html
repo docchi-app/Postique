@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Postique beats listening test</title>
-<meta name="claude:search" content="A listening page for eight generated background songs in four vibes: Bollywood/Punjabi pop, lo-fi, EDM and devotional/festive. Each card has a player, BPM, length, key, a section timeline and a pad that flashes on every beat from the song's beat map. Like a music library or sample-pack preview.">
+<meta name="claude:search" content="A listening page for eleven generated background songs in four vibes: Bollywood/Punjabi pop, lo-fi, EDM and devotional/festive. Each card has a player, BPM, length, key, a section timeline and a pad that flashes on every beat from the song's beat map. Like a music library or sample-pack preview.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Hind:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -47,15 +47,17 @@ footer{color:var(--dim);font-size:14px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1>Postique beats: 8 songs made by code</h1>
-<p class="lede">Every sound here is synthesized by our generator (dhol, tabla, tumbi, sitar, shehnai, harmonium, bells, 808s). No samples, no licences. Tap a pad to play; it flashes on each beat from the song's beat map, brighter on the first beat of each bar. Tap the timeline to jump to a section.</p>
-<div class="facts"><div><b>4 vibes</b><span>2 songs each</span></div><div><b>38–57 s</b><span>loop cleanly, fixed BPM</span></div><div><b>−14 LUFS</b><span>peaks under −1 dBFS</span></div><div><b>Exact beats</b><span>maps come from the score</span></div></div>
+<h1>Postique beats: 11 songs, round 2</h1>
+<p class="lede">Round 2 after your notes: the two EDM tracks are unchanged; every other track is faster, starts with a 2-bar intro, drops earlier and hits harder, and 3 new tracks were added. Dhol, tabla, harmonium and bells are now recorded CC0 samples (credits at the bottom); shehnai, tumbi, sitar, bansuri and manjira stay synthesized because no clearly CC0 recordings exist. Tap a pad to play; it flashes on each beat from the song's beat map, brighter on the first beat of each bar. Tap the timeline to jump.</p>
+<div class="facts"><div><b>11 songs</b><span>4 vibes</span></div><div><b>38–44 s</b><span>loop cleanly, 90–145 BPM</span></div><div><b>−14 LUFS</b><span>peaks under −1 dBFS</span></div><div><b>Exact beats</b><span>maps come from the score</span></div></div>
 </div></header>
 <main class="band" style="padding-top:0"><div class="wrap" id="list"></div></main>
-<footer class="band"><div class="wrap"><p>Spike S3. Files are the shipping AAC streams (96–128 kbps), served here in an .mp4 wrapper. Judge on phone speakers and on earphones: would you put it on a Reel?</p></div></footer>
+<section class="band" style="padding-top:0"><div class="wrap"><h2>Recorded samples (all CC0 1.0, Freesound)</h2><ul id="credits" class="note" style="padding-left:18px"></ul></div></section>
+<footer class="band"><div class="wrap"><p>Spike S3, round 2. Files are the shipping AAC streams (96–128 kbps), served here in an .mp4 wrapper. Judge on phone speakers and on earphones: would you put it on a Reel?</p></div></footer>
 <script>
 {
 const T = /*TRACKS*/[];
+const C = /*CREDITS*/[];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
 const play = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', pause = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
@@ -63,13 +65,15 @@ const vibes = [...new Set(T.map((t) => t.vibe))];
 document.getElementById('list').innerHTML = vibes.map((v) => `<section class="vibe"><h2>${esc(v)}</h2><div class="grid">${T.filter((t) => t.vibe === v).map((t) => `
 <article class="card" id="c-${esc(t.id)}">
 <button class="pad" id="p-${esc(t.id)}" aria-label="Play ${esc(t.title)}"><i></i>${play}</button>
-<div class="meta"><h3>${esc(t.title)}</h3><div class="tags"><span><b>${t.bpm}</b> BPM</span><span><b>${fmt(t.length)}</b></span><span>${esc(t.key)}</span></div><div class="count" id="n-${esc(t.id)}"></div></div>
+<div class="meta"><h3>${esc(t.title)}</h3><div class="tags"><span><b>${t.bpm}</b> BPM</span><span><b>${fmt(t.length)}</b></span><span>${esc(t.key)}</span>${t.drop != null ? `<span>drop at <b>${fmt(t.drop)}</b></span>` : ''}</div><div class="count" id="n-${esc(t.id)}"></div></div>
 <div class="tl" id="t-${esc(t.id)}" role="group" aria-label="Sections">${t.sections.map((s) => `<div class="k-${esc(s.kind)}" style="flex:${s.end - s.start}" data-s="${s.start}">${esc(s.name)}</div>`).join('')}<span class="ph"></span></div>
+<p class="note"><b>What changed:</b> ${esc(t.changes)}</p>
 <p class="note">${esc(t.note)}</p>
 <p class="tech">${t.kbps} kbps AAC · ${t.kB} KB · ${t.lufs} LUFS · peak ${t.peak} dBFS</p>
 <audio id="a-${esc(t.id)}" src="tracks/${esc(t.id)}.mp4" preload="none" loop></audio>
 </article>`).join('')}</div></section>`).join('');
 
+document.getElementById('credits').innerHTML = C.map((c) => `<li>${esc(c.title)} by ${esc(c.author)} · <a href="${esc(c.page)}" style="color:var(--acc)">freesound #${c.id}</a> · CC0 1.0</li>`).join('');
 let cur = null;
 const el = (p, id) => document.getElementById(p + '-' + id);
 function lastLE(arr, t) { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }

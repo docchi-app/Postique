@@ -35,11 +35,11 @@ for (const t of report) {
   const beatsOk = map.beats.length === map.bars * 4 && map.downbeats.length === map.bars && map.beats.every((b, k) => Math.abs(b - k * 60 / map.bpm) < 1e-3);
   const sectionsOk = map.sections[0].start === 0 && Math.abs(map.sections.at(-1).end - map.length) < 1e-3;
   const checks = {
-    length: t.length >= 30 && t.length <= 60,
+    length: t.length >= 30 && t.length <= 45,
     wholeBars: Math.abs(dec.n / SR - map.length) < 0.03,
     lufs: Math.abs(t.m4a.lufs + 14) <= 0.5,
     noClip: t.m4a.samplePeak <= -1.0,
-    size: t.m4a.bytes <= 720 * 1024,
+    size: t.m4a.bytes <= 660 * 1024,
     beatMap: beatsOk && sectionsOk,
     aacLag0: best === 0,
     seam: seam <= typ * 0.5,
