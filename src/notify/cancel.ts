@@ -12,7 +12,9 @@ export function cancelDrafts(ids: string[]): void {
       if (!ok) return;
       const set = new Set(ids);
       // Planned entries of these drafts leave the ledger; ones already sent stay (a draft is nudged once in its life, even if it was re-created).
-      saveLedger(loadLedger().filter((e) => !(e.state === 'scheduled' && e.draftId && set.has(e.draftId))));
+      const ledger = loadLedger();
+      const left = ledger.filter((e) => !(e.state === 'scheduled' && e.draftId && set.has(e.draftId)));
+      if (left.length !== ledger.length) saveLedger(left);
       return Notify.cancelForDrafts({ draftIds: ids });
     })
     .catch(() => undefined);

@@ -91,12 +91,18 @@ async function askOs(): Promise<boolean> {
   }
 }
 
-/** "Turn on" on the soft-ask sheet. */
-export async function acceptSoftAsk(): Promise<void> {
-  const ok = snap.os || (snap.canPrompt ? await askOs() : true);
+/** The sheet was answered: counts it, and remembers how many drafts had been saved by then. */
+function answered() {
   const a = loadAsk();
   a.asks++;
   a.askedAtSaves = a.saves;
+  return a;
+}
+
+/** "Turn on" on the soft-ask sheet. */
+async function acceptSoftAsk(): Promise<void> {
+  const ok = snap.os || (snap.canPrompt ? await askOs() : true);
+  const a = answered();
   // Done once they said yes, or Android will not ask again.
   if (ok || a.osDenied >= 2) a.done = true;
   saveAsk(a);
@@ -105,11 +111,8 @@ export async function acceptSoftAsk(): Promise<void> {
 }
 
 /** "Not now". */
-export function laterSoftAsk() {
-  const a = loadAsk();
-  a.asks++;
-  a.askedAtSaves = a.saves;
-  saveAsk(a);
+function laterSoftAsk() {
+  saveAsk(answered());
   set({ want: due() });
 }
 
@@ -138,8 +141,9 @@ export function useNotifySettings() {
       if (!on) return setPrefs({ [key]: false });
       if (snap.os) return setPrefs({ [key]: true });
       // Android has them off: its own prompt when it can still show one, otherwise Android's settings page.
-      if (snap.canPrompt && snap.osDenied < 2 && (await askOs())) return setPrefs({ [key]: true });
-      if (!snap.os && !(snap.canPrompt && snap.osDenied < 2)) void Notify.openAppSettings().catch(() => undefined);
+      const canAsk = snap.canPrompt && snap.osDenied < 2;
+      if (canAsk && (await askOs())) return setPrefs({ [key]: true });
+      if (!snap.os && !canAsk) void Notify.openAppSettings().catch(() => undefined);
     },
     openAndroidSettings: () => void Notify.openAppSettings().catch(() => undefined),
   };

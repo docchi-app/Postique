@@ -60,7 +60,7 @@ async function leave() {
     const it = toNative(p, recs);
     if (!it) continue;
     items.push(it);
-    entries.push({ id: p.id, kind: p.kind, draftId: p.draftId, ids: p.ids, at: p.at, state: 'scheduled' });
+    entries.push({ ...p, state: 'scheduled' });
   }
   saveLedger([...kept, ...entries]);
   await Notify.schedule({ items });
@@ -68,9 +68,8 @@ async function leave() {
 
 async function resume() {
   if (!(await available())) return;
-  await refreshOs();
   try {
-    const n = await Notify.getPending();
+    const [n] = await Promise.all([Notify.getPending(), refreshOs()]);
     saveLedger(reconcile(loadLedger(), n, Date.now()));
     if (n.delivered.length) await Notify.ackDelivered({ ids: n.delivered.map((d) => d.id) });
   } catch {
@@ -94,9 +93,16 @@ let started = false;
 export function startRun() {
   if (started) return;
   started = true;
-  document.addEventListener('visibilitychange', () => void queue(document.visibilityState === 'hidden' ? leave : resume));
-  void CapApp.addListener('pause', () => void queue(leave));
-  void CapApp.addListener('resume', () => void queue(resume));
+  // The page going hidden and the app pausing are the same moment seen from two sides: whichever comes second finds it already done.
+  let away = false;
+  const go = (hidden: boolean) => {
+    if (hidden === away) return;
+    away = hidden;
+    void queue(hidden ? leave : resume);
+  };
+  document.addEventListener('visibilitychange', () => go(document.visibilityState === 'hidden'));
+  void CapApp.addListener('pause', () => go(true));
+  void CapApp.addListener('resume', () => go(false));
   // A cold start counts as coming to the front.
   void queue(resume);
 }

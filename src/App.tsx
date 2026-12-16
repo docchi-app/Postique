@@ -324,7 +324,7 @@ export function App() {
   /** Shows a draft in the editor (a fresh one, or one read back from the phone). */
   const show = (d: Draft, id: string | null, ex: Draft | null, ui?: EditorUi) => {
     // The emulator test (android/ci/notify.sh) reads which draft opened from this line.
-    if (isNative) console.log('[postique] draft opened ' + (id ?? 'new'));
+    if (__PQ_TEST__) console.log('[postique] draft opened ' + (id ?? 'new'));
     idRef.current = id;
     createdHere.current = false;
     exported.current = ex;
@@ -428,10 +428,11 @@ export function App() {
     const popped = new Promise<void>((resolve) => {
       const done = () => {
         window.removeEventListener('popstate', done);
+        clearTimeout(timer);
         resolve();
       };
+      const timer = window.setTimeout(done, 500);
       window.addEventListener('popstate', done);
-      setTimeout(done, 500);
     });
     setExporting(false);
     if (nothingToKeep()) leave();
@@ -446,14 +447,9 @@ export function App() {
     if (!(await leaveForTap())) return;
     if (r.kind === 'new') return setReveal({ ids: r.ids, key: Date.now() });
     if (r.kind === 'home') return;
-    let rec: db.DraftRecord | undefined;
-    try {
-      rec = await db.getDraft(r.draftId);
-    } catch {
-      rec = undefined;
-    }
+    const rec = await db.getDraft(r.draftId).catch(() => undefined);
     if (!rec || rec.status === 'saved' || !templateOf(rec.tplId)) {
-      if (isNative) console.log('[postique] notify tap: draft ' + r.draftId + ' is gone, Home');
+      if (__PQ_TEST__) console.log('[postique] notify tap: draft ' + r.draftId + ' is gone, Home');
       return toast(sRef.current.toastNudgeGone);
     }
     await openDraft(r.draftId);

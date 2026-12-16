@@ -27,7 +27,7 @@ export function rotationOf(draftId: string): number {
 export function draftCopy(name: string, left: number, total: number, rotation: number): Copy {
   if (total > 0 && left <= 0) return { title: `Your ${name} is ready to post`, body: 'All photos are in. One tap to export.' };
   if (total <= 0) return { title: `Your ${name} is still buffering 👀`, body: PUBLIC_DRAFT.body };
-  switch (rotation % ROTATIONS) {
+  switch (rotation) {
     case 0:
       return { title: `Your ${name} is still buffering 👀`, body: `So close. ${left === 1 ? '1 more photo' : `${left} more photos`} and it's ready to post.` };
     case 1:

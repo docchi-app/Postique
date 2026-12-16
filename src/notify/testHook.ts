@@ -8,9 +8,9 @@ import { VERSION, encode } from '../drafts/codec';
 import { draftsChanged } from '../drafts/bus';
 import { newDraft } from '../ui/Editor';
 import { TEMPLATES } from '../templates';
-import { homeIds, unseenIds } from './seen';
+import { forgetSeen, HOME_IDS, SEEN_KEY, unseenIds } from './seen';
 import { Notify } from './native';
-import { LEDGER_KEY, loadLedger, loadPrefs, savePrefs, saveAsk, loadAsk } from './store';
+import { loadLedger, loadPrefs, savePrefs, saveAsk, saveLedger, loadAsk } from './store';
 
 const hook = {
   /** Turns both switches on, as if the soft-ask had been accepted (Android's permission is granted by the script with `pm grant`). */
@@ -41,15 +41,12 @@ const hook = {
   },
   /** What the web layer knows: ledger, switches, templates not yet seen. */
   state() {
-    return { ledger: loadLedger(), prefs: loadPrefs(), unseen: unseenIds(), homeIds: homeIds(), seen: JSON.parse(localStorage.getItem('pq.seen.v1') || 'null') };
+    return { ledger: loadLedger(), prefs: loadPrefs(), unseen: unseenIds(), homeIds: HOME_IDS, seen: JSON.parse(localStorage.getItem(SEEN_KEY) || 'null') };
   },
   /** Pretends `id` is a template this phone has never shown (as after an update that adds it): takes it out of the seen list. Needs a cold start to show. */
-  forgetSeen(id: string) {
-    const list: string[] = JSON.parse(localStorage.getItem('pq.seen.v1') || '[]');
-    localStorage.setItem('pq.seen.v1', JSON.stringify(list.filter((x) => x !== id)));
-  },
+  forgetSeen,
   clearLedger() {
-    localStorage.removeItem(LEDGER_KEY);
+    saveLedger([]);
   },
   /** What is waiting on the phone to ring. */
   pending: () => Notify.getPending(),

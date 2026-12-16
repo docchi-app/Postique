@@ -9,7 +9,7 @@ import { Credits } from './Credits';
 import type { RenderInput } from '../engine/render';
 import { LiveCanvas } from './LiveCanvas';
 import { isScrolling } from './scrolling';
-import { haptic, transition } from './motion';
+import { haptic, reducedMotion, transition } from './motion';
 import { cardLine, readSide, saveSide, SPLIT, type HomeCard, type Side } from './homeSplit';
 import { DraftRow, GearIcon } from './DraftRow';
 import { markSeen, observeSeen, unseenIds, useUnseen } from '../notify/api';
@@ -77,7 +77,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
     // The cards of a side are drawn a frame after it switches.
     const t = window.setTimeout(() => {
       const el = document.querySelector(`[data-tid="${CSS.escape(id)}"]`);
-      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
       markSeen([id]);
     }, 120);
     return () => clearTimeout(t);

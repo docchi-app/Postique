@@ -12,13 +12,7 @@ export async function startNotify(): Promise<void> {
     // The seen-templates list (and its first-run baseline) is kept on every launch, whatever the switches say.
     getSeen();
     if (!(await available())) return;
-    await Notify.addListener('tap', (e) => {
-      try {
-        recordTap(e);
-      } catch {
-        // never throw into the bridge
-      }
-    });
+    await Notify.addListener('tap', recordTap);
     await initNotify();
     // CI only (PQ_TEST build): the hook the emulator test drives. Not in any other build.
     if (__PQ_TEST__) await import('./testHook');

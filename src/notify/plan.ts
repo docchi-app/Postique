@@ -69,7 +69,7 @@ function nextAt(ms: number, hour: number): number {
   return today > ms ? today : localAt(ms, 1, hour);
 }
 
-export function inWindow(ms: number, w: Config['window']): boolean {
+function inWindow(ms: number, w: Config['window']): boolean {
   if (!w) return true;
   const d = new Date(ms);
   const m = d.getHours() * 60 + d.getMinutes();
@@ -87,10 +87,13 @@ export function ignoredStreak(ledger: LedgerEntry[], resetAt: number): number {
   return n;
 }
 
-/** The first moment at or after `first` that every cap allows. `rollHour` is where the search moves to when a day is taken. */
-function firstFree(first: number, kind: Kind, taken: LedgerEntry[], cfg: Config, rollHour: number): number | null {
-  const cap = kind === 'draft' ? cfg.draftsPerWeek : cfg.newPerWeek;
-  let at = first;
+/** When a notification of this kind goes: its delay after `now` (moved into the window), then the first moment from there that every cap allows. */
+function slotFor(kind: Kind, now: number, taken: LedgerEntry[], cfg: Config): number | null {
+  const draft = kind === 'draft';
+  const cap = draft ? cfg.draftsPerWeek : cfg.newPerWeek;
+  const rollHour = draft ? cfg.draftRollHour : cfg.newRollHour;
+  const t = now + (draft ? cfg.delayMs : cfg.newDelayMs);
+  let at = inWindow(t, cfg.window) ? t : nextAt(t, rollHour);
   for (let tries = 0; tries < 21; tries++) {
     const day = dayKey(at);
     const dayTaken = taken.some((e) => dayKey(e.at) === day);
@@ -113,9 +116,7 @@ export function plan(now: number, ledger: LedgerEntry[], drafts: DraftInfo[], un
     const nudged = new Set(done.filter((e) => e.kind === 'draft').map((e) => e.draftId));
     const pick = drafts.filter((d) => d.status === 'draft' && !nudged.has(d.id)).sort((a, b) => b.updated - a.updated)[0];
     if (pick) {
-      const t = now + cfg.delayMs;
-      const first = inWindow(t, cfg.window) ? t : nextAt(t, cfg.draftRollHour);
-      const at = firstFree(first, 'draft', taken, cfg, cfg.draftRollHour);
+      const at = slotFor('draft', now, taken, cfg);
       if (at != null) {
         const p: Planned = { id: `d-${pick.id}-${at}`, kind: 'draft', at, draftId: pick.id };
         out.push(p);
@@ -128,10 +129,8 @@ export function plan(now: number, ledger: LedgerEntry[], drafts: DraftInfo[], un
     const told = new Set(done.filter((e) => e.kind === 'new').flatMap((e) => e.ids ?? []));
     const fresh = unseen.filter((id) => !told.has(id));
     if (fresh.length) {
-      const t = now + cfg.newDelayMs;
-      const first = inWindow(t, cfg.window) ? t : nextAt(t, cfg.newRollHour);
       // The planned draft nudge (if any) is in `taken`, so a day with one is skipped: the draft wins.
-      const at = firstFree(first, 'new', taken, cfg, cfg.newRollHour);
+      const at = slotFor('new', now, taken, cfg);
       if (at != null) out.push({ id: `n-${at}`, kind: 'new', at, ids: fresh });
     }
   }
@@ -140,7 +139,7 @@ export function plan(now: number, ledger: LedgerEntry[], drafts: DraftInfo[], un
 
 /* ------------------------------------------------------------ the ledger */
 
-export type NativeState = { pending: { id: string; at: number }[]; delivered: { id: string; at: number; posted: boolean }[] };
+type NativeState = { pending: { id: string; at: number }[]; delivered: { id: string; at: number; posted: boolean }[] };
 
 /**
  * Brings the ledger in line with what the phone says happened. A planned notification that was shown is "delivered"; one the phone did not show
