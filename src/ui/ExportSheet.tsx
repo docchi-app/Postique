@@ -134,7 +134,11 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
 
   /** A save worked: one anonymous count for Trending (which template, nothing else; hidden templates are not on Home, so not counted), then the parent's follow-up. */
   function saved() {
-    if (!d.tpl.hidden) recordSave(d.tpl.id);
+    try {
+      if (!d.tpl.hidden) recordSave(d.tpl.id);
+    } catch {
+      // Counting must never get in the way of a finished save.
+    }
     onSaved();
   }
 

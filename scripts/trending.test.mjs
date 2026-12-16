@@ -167,3 +167,16 @@ test('cli: off switch stays off until "on"', async () => {
   srv.closeAllConnections(); srv.close();
   assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')).items, []);
 });
+
+test('cli: live file unreadable (5xx) with the default flag: nothing is published (it may hold the off switch)', async () => {
+  const rows = mk(steady());
+  const srv = createServer((req, res) => (req.url.startsWith('/x') ? res.writeHead(200).end(JSON.stringify({ rows })) : res.writeHead(500).end()));
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  const out = tmp();
+  const r = await cli(['--out', out, '--day', DAY, '--live', base + '/trending/v1.json', '--counter', base], { TRENDING_READ_KEY: 'secret' });
+  srv.closeAllConnections();
+  srv.close();
+  assert.equal(r.code, 0);
+  assert.ok(!existsSync(out));
+});

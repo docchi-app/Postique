@@ -37,7 +37,7 @@ function reply(status, body, origin) {
   return new Response(JSON.stringify(body), { status, headers: h });
 }
 
-/** The items worth counting, or null if the request is not exactly what the app sends. */
+/** The items worth counting, or null if the request is malformed or nothing in it can be counted. */
 export function validate(text, now) {
   if (new TextEncoder().encode(text).length > MAX_BODY) return null;
   let o;
@@ -51,11 +51,12 @@ export function validate(text, now) {
   const newest = utcDay(now + DAY);
   const out = new Map();
   for (const i of o.items) {
-    if (!i || typeof i.t !== 'string' || typeof i.d !== 'string' || !KNOWN.has(i.t) || !DAY_RE.test(i.d)) return null;
-    if (Object.keys(i).length !== 2 || i.d < oldest || i.d > newest || Number.isNaN(Date.parse(i.d))) return null;
+    if (!i || typeof i.t !== 'string' || typeof i.d !== 'string' || !DAY_RE.test(i.d) || Object.keys(i).length !== 2 || Number.isNaN(Date.parse(i.d))) return null;
+    // A template this worker does not know yet (a newer app), or a day outside the window: skip that record, count the rest.
+    if (!KNOWN.has(i.t) || i.d < oldest || i.d > newest) continue;
     out.set(i.d + ' ' + i.t, { d: i.d, t: i.t }); // one count per template per day per request
   }
-  return [...out.values()];
+  return out.size ? [...out.values()] : null;
 }
 
 function same(a, b) {

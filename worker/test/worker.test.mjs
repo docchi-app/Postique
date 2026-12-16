@@ -41,7 +41,7 @@ test('rejects what the app never sends (400)', async () => {
     'not json',
     { v: 2, items: [item()] },
     { v: 1, items: [] },
-    { v: 1, items: [item('nope')] },
+    { v: 1, items: [item('nope')] }, // nothing countable
     { v: 1, items: [item('gridrun')] }, // hidden template
     { v: 1, items: [item('booth', '2026-12-01')] }, // older than 14 days
     { v: 1, items: [item('booth', '2026-12-18')] }, // after tomorrow
@@ -52,6 +52,13 @@ test('rejects what the app never sends (400)', async () => {
   ];
   for (const b of bad) assert.equal((await post(env, b)).status, 400, JSON.stringify(b).slice(0, 60));
   assert.deepEqual(rows(env), []);
+});
+
+test('a record the worker cannot count is skipped; the rest of the batch still counts', async () => {
+  const env = mkenv();
+  const r = await post(env, { v: 1, items: [item('brand-new-template'), item('booth'), item('booth', '2026-11-01')] });
+  assert.equal(r.status, 204);
+  assert.deepEqual(rows(env), [{ day: '2026-12-16', tid: 'booth', n: 1 }]);
 });
 
 test('rate limit: 31st request from one address in 10 minutes is 429', async () => {

@@ -26,7 +26,10 @@ const empty = (): State => ({ v: 1, q: [], s: { d: '', t: [] } });
 function read(): State {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (o && o.v === 1 && Array.isArray(o.q) && o.s && Array.isArray(o.s.t)) return o;
+    if (o && o.v === 1 && Array.isArray(o.q) && o.s && Array.isArray(o.s.t)) {
+      o.q = o.q.filter((i: Item) => i && typeof i.t === 'string' && typeof i.d === 'string');
+      return o;
+    }
   } catch {
     // Missing or damaged: start over.
   }
@@ -81,6 +84,7 @@ export async function flushUsage(now = Date.now()): Promise<void> {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
     });
     const gone = res.ok || (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429);
     if (gone) {

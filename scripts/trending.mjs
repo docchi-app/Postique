@@ -80,12 +80,14 @@ export function validFile(o) {
   return !!o && o.v === 1 && /^\d{4}-\d{2}-\d{2}$/.test(o.day) && Array.isArray(o.items) && o.items.every((i) => typeof i.id === 'string' && Number.isInteger(i.rank));
 }
 
+/** The parsed JSON; null when the address has nothing (404); undefined when it could not be read (down, timeout, bad answer). */
 async function getJson(url, init = {}, ms = 20_000) {
   try {
     const res = await fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
-    return res.ok ? await res.json() : null;
+    if (res.status === 404) return null;
+    return res.ok ? await res.json() : undefined;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -110,6 +112,8 @@ async function main() {
     url && key ? getJson(url + '/x?days=28', { headers: { authorization: 'Bearer ' + key } }) : null,
   ]);
   const live = validFile(liveRaw) ? liveRaw : null;
+  // The off switch lives in the live file: if that file cannot be read right now, do not publish a ranking that might switch chips back on.
+  if (liveUrl && liveRaw === undefined && flag === 'keep') return console.log('trending: could not read the live file (it may hold the off switch): nothing written');
 
   const write = (file, why) => {
     mkdirSync(dirname(out), { recursive: true });

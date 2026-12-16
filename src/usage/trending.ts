@@ -17,17 +17,19 @@ export const trendingNow = (): string[] => cached?.ids ?? [];
 export async function loadTrending(): Promise<string[]> {
   if (cached && Date.now() - cached.at < FRESH_MS) return cached.ids;
   const ids = await fetchTrending();
-  cached = { at: Date.now(), ids };
-  return ids;
+  // Only a read that worked is kept: a failure (offline, slow) must not hide the chips for half an hour.
+  if (ids) cached = { at: Date.now(), ids };
+  return ids ?? cached?.ids ?? [];
 }
 
-async function fetchTrending(): Promise<string[]> {
+/** null = the read failed; [] = it worked and nothing trends. */
+async function fetchTrending(): Promise<string[] | null> {
   try {
     const res = await fetch(TRENDING_URL, { signal: AbortSignal.timeout(6000), credentials: 'omit', cache: 'no-cache' });
-    if (!res.ok) return [];
-    return parseTrending(await res.json());
+    if (res.status === 404) return []; // no ranking published (yet)
+    return res.ok ? parseTrending(await res.json()) : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
