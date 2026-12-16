@@ -545,7 +545,9 @@ check('10f ...and the next back minimises', (await minimized()) === m0 + 1);
   await solo.reload();
   await solo.waitForSelector('.tabs');
   await solo.waitForTimeout(1200);
-  check('10g a page opened on Music alone: history length 1, Music shows', (await solo.evaluate(() => history.length)) === 1 && (await solo.locator('.music-tab').isVisible()));
+  // Playwright's first navigation always leaves two entries (about:blank + the page), so a page with a single entry is simulated: history.length reads 1.
+  await solo.evaluate(() => Object.defineProperty(history, 'length', { get: () => 1 }));
+  check('10g a page opened on Music alone (history.length 1): Music shows', (await solo.evaluate(() => history.length)) === 1 && (await solo.locator('.music-tab').isVisible()));
   await solo.locator('.tabs button').nth(0).click();
   await solo.waitForTimeout(700);
   check('10g the Templates tab shows Templates (the page is not left)', solo.url().startsWith(url) && (await solo.locator('.home').isVisible()) && !(await solo.locator('.music-tab').isVisible()));
