@@ -470,7 +470,7 @@ const qa = {
     return { list, ms, beforeMB: before / 1048576, peakMB: peak / 1048576 };
   },
   /** The video the Save sheet would make (a `swipe: true` carousel makes its swipe video). Reports the path used, time and peak JS heap. */
-  async exportVideo(a: Args & { keep?: boolean; swipe?: boolean }) {
+  async exportVideo(a: Args & { keep?: boolean; swipe?: boolean; music?: { b64: string; start: number; vol: number } }) {
     await probeWebCodecs();
     const fmt = videoFormat();
     if (!fmt) return { error: 'no video format' };
@@ -481,7 +481,8 @@ const qa = {
     const input = inputOf(a);
     let out;
     try {
-      out = await (a.swipe ? exportSwipeVideo : exportVideo)(input, () => {});
+      const song = a.music ? { src: Uint8Array.from(atob(a.music.b64), (c) => c.charCodeAt(0)).buffer, start: a.music.start, vol: a.music.vol } : undefined;
+      out = await (a.swipe ? exportSwipeVideo(input, () => {}) : exportVideo(input, () => {}, song));
     } finally {
       clearInterval(timer);
     }
@@ -493,7 +494,7 @@ const qa = {
       for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       b64 = btoa(s);
     }
-    return { name: out.name, bytes: out.blob.size, type: out.type, fmt: fmt.mime, encoder: out.encoder, seconds: a.swipe ? swipeSeconds(input) : inputSeconds(input), ms, peakHeapMB: peak / 1048576, b64 };
+    return { name: out.name, bytes: out.blob.size, type: out.type, fmt: fmt.mime, encoder: out.encoder, audio: out.audio, audioWhy: out.audioWhy, seconds: a.swipe ? swipeSeconds(input) : inputSeconds(input), ms, peakHeapMB: peak / 1048576, b64 };
   },
   videoFormat() {
     return videoFormat();
