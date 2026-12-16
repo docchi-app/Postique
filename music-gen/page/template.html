@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postique beats listening test</title>
+<meta name="claude:search" content="A listening page for eight generated background songs in four vibes: Bollywood/Punjabi pop, lo-fi, EDM and devotional/festive. Each card has a player, BPM, length, key, a section timeline and a pad that flashes on every beat from the song's beat map. Like a music library or sample-pack preview.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Hind:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0e5357,#082c2e);--card:light-dark(#0a4245,#0b393c);--ink:#f7f1e3;--dim:light-dark(#bcd9d6,#9fc2bf);--acc:#ffb627;--rose:#ff6b8b;--line:light-dark(#2f7478,#1f5558)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Hind,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,5vw,50px)/1.05 'Baloo 2',system-ui,sans-serif;margin:0 0 10px}
+h2{font:800 26px/1.1 'Baloo 2',system-ui,sans-serif;margin:0}
+p{margin:0 0 10px;max-width:70ch}
+.lede{color:var(--dim);font-size:17px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:16px}
+.facts b{display:block;font:800 26px/1 'Baloo 2',system-ui,sans-serif;color:var(--acc)}
+.facts span{color:var(--dim);font-size:14px}
+.vibe{margin-top:28px}
+.vibe>h2{margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.card{background:var(--card);border-radius:18px;padding:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 18px;align-items:start}
+.pad{width:96px;height:96px;border-radius:50%;border:0;cursor:pointer;background:#0006;color:var(--ink);display:grid;place-items:center;position:relative;font:700 15px Hind,sans-serif}
+.pad:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.pad i{position:absolute;inset:0;border-radius:50%;background:var(--acc);opacity:0;pointer-events:none}
+.pad svg{position:relative;width:34px;height:34px;fill:currentColor}
+.pad.on{color:#1a1200}
+.meta h3{font:800 22px/1.1 'Baloo 2',system-ui,sans-serif;margin:2px 0 4px}
+.tags{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--dim);font-size:14px}
+.tags b{color:var(--ink);font-weight:600}
+.count{font:800 18px/1 'Baloo 2',sans-serif;color:var(--acc);margin-top:8px;min-height:18px}
+.tl{grid-column:1/-1;position:relative;height:34px;border-radius:8px;overflow:hidden;display:flex;cursor:pointer;background:#0004}
+.tl div{border-right:2px solid var(--card);display:flex;align-items:center;padding-left:8px;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden}
+.tl .k-intro,.tl .k-outro,.tl .k-break{background:#ffffff14}.tl .k-verse,.tl .k-groove,.tl .k-bhajan{background:#ffffff26}.tl .k-build{background:#ff6b8b55}.tl .k-drop{background:#ffb62766}
+.tl .ph{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:0;border:0;padding:0}
+.note{grid-column:1/-1;color:var(--dim);font-size:14px;margin:0}
+.tech{grid-column:1/-1;color:var(--dim);font-size:13px;margin:-6px 0 0}
+footer{color:var(--dim);font-size:14px}
+@media(prefers-reduced-motion:reduce){.pad i{display:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Postique beats: 8 songs made by code</h1>
+<p class="lede">Every sound here is synthesized by our generator (dhol, tabla, tumbi, sitar, shehnai, harmonium, bells, 808s). No samples, no licences. Tap a pad to play; it flashes on each beat from the song's beat map, brighter on the first beat of each bar. Tap the timeline to jump to a section.</p>
+<div class="facts"><div><b>4 vibes</b><span>2 songs each</span></div><div><b>38–57 s</b><span>loop cleanly, fixed BPM</span></div><div><b>−14 LUFS</b><span>peaks under −1 dBFS</span></div><div><b>Exact beats</b><span>maps come from the score</span></div></div>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap" id="list"></div></main>
+<footer class="band"><div class="wrap"><p>Spike S3. Files are the shipping AAC streams (96–128 kbps), served here in an .mp4 wrapper. Judge on phone speakers and on earphones: would you put it on a Reel?</p></div></footer>
+<script>
+{
+const T = /*TRACKS*/[];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+const play = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', pause = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+const vibes = [...new Set(T.map((t) => t.vibe))];
+document.getElementById('list').innerHTML = vibes.map((v) => `<section class="vibe"><h2>${esc(v)}</h2><div class="grid">${T.filter((t) => t.vibe === v).map((t) => `
+<article class="card" id="c-${esc(t.id)}">
+<button class="pad" id="p-${esc(t.id)}" aria-label="Play ${esc(t.title)}"><i></i>${play}</button>
+<div class="meta"><h3>${esc(t.title)}</h3><div class="tags"><span><b>${t.bpm}</b> BPM</span><span><b>${fmt(t.length)}</b></span><span>${esc(t.key)}</span></div><div class="count" id="n-${esc(t.id)}"></div></div>
+<div class="tl" id="t-${esc(t.id)}" role="group" aria-label="Sections">${t.sections.map((s) => `<div class="k-${esc(s.kind)}" style="flex:${s.end - s.start}" data-s="${s.start}">${esc(s.name)}</div>`).join('')}<span class="ph"></span></div>
+<p class="note">${esc(t.note)}</p>
+<p class="tech">${t.kbps} kbps AAC · ${t.kB} KB · ${t.lufs} LUFS · peak ${t.peak} dBFS</p>
+<audio id="a-${esc(t.id)}" src="tracks/${esc(t.id)}.mp4" preload="none" loop></audio>
+</article>`).join('')}</div></section>`).join('');
+
+let cur = null;
+const el = (p, id) => document.getElementById(p + '-' + id);
+function lastLE(arr, t) { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
+function stop(t) { const a = el('a', t.id); a.pause(); const p = el('p', t.id); p.innerHTML = '<i></i>' + play; p.classList.remove('on'); p.setAttribute('aria-label', 'Play ' + t.title); }
+async function toggle(t) {
+  const a = el('a', t.id);
+  if (cur === t && !a.paused) { stop(t); cur = null; return; }
+  if (cur) stop(cur);
+  cur = t;
+  const p = el('p', t.id); p.innerHTML = '<i></i>' + pause; p.setAttribute('aria-label', 'Pause ' + t.title);
+  try { await a.play(); } catch (e) { el('n', t.id).textContent = 'Tap again to play'; }
+}
+for (const t of T) {
+  el('p', t.id).addEventListener('click', () => toggle(t));
+  el('t', t.id).addEventListener('click', (e) => {
+    const box = e.currentTarget.getBoundingClientRect(), x = (e.clientX - box.left) / box.width;
+    const sec = e.target.dataset && e.target.dataset.s ? +e.target.dataset.s : x * t.length;
+    const a = el('a', t.id);
+    if (cur !== t || a.paused) toggle(t).then(() => { a.currentTime = sec; }); else a.currentTime = sec;
+  });
+}
+function frame() {
+  if (cur) {
+    const t = cur, a = el('a', t.id), time = a.currentTime;
+    const k = lastLE(t.beats, time), bt = k >= 0 ? t.beats[k] : 0, down = k >= 0 && k % 4 === 0;
+    const age = time - bt, f = a.paused ? 0 : Math.exp(-age / (down ? 0.16 : 0.1));
+    const p = el('p', t.id), glow = p.firstElementChild;
+    glow.style.opacity = (down ? 1 : 0.55) * f;
+    glow.style.background = down ? 'var(--acc)' : 'var(--rose)';
+    p.classList.toggle('on', f > 0.45);
+    p.style.transform = `scale(${1 + 0.06 * f * (down ? 1 : 0.5)})`;
+    const sec = t.sections.find((s) => time >= s.start && time < s.end);
+    el('n', t.id).textContent = k >= 0 ? `Bar ${Math.floor(k / 4) + 1} · beat ${(k % 4) + 1}${sec ? ' · ' + sec.name : ''}` : '';
+    el('t', t.id).querySelector('.ph').style.left = (100 * time / t.length) + '%';
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+[
+ {
+  "id": "punjabi-dhol-bounce",
+  "bpm": 100,
+  "sec": 52.8,
+  "lufs": -14.1,
+  "peak": -1.48,
+  "kB": 640,
+  "lag": 0,
+  "seam": 0,
+  "fails": "-"
+ },
+ {
+  "id": "bollywood-tabla-romance",
+  "bpm": 92,
+  "sec": 57.39,
+  "lufs": -14.1,
+  "peak": -2.17,
+  "kB": 694,
+  "lag": 0,
+  "seam": 0.014,
+  "fails": "-"
+ },
+ {
+  "id": "lofi-chai-break",
+  "bpm": 82,
+  "sec": 46.83,
+  "lufs": -14.2,
+  "peak": -1.5,
+  "kB": 618,
+  "lag": 0,
+  "seam": 0.029,
+  "fails": "-"
+ },
+ {
+  "id": "lofi-monsoon-window",
+  "bpm": 72,
+  "sec": 46.67,
+  "lufs": -14,
+  "peak": -1.77,
+  "kB": 606,
+  "lag": 0,
+  "seam": 0.175,
+  "fails": "-"
+ },
+ {
+  "id": "edm-neon-drop",
+  "bpm": 126,
+  "sec": 38.1,
+  "lufs": -14.2,
+  "peak": -1.53,
+  "kB": 601,
+  "lag": 0,
+  "seam": 0.034,
+  "fails": "-"
+ },
+ {
+  "id": "edm-baraat-trap",
+  "bpm": 145,
+  "sec": 39.72,
+  "lufs": -14,
+  "peak": -1.38,
+  "kB": 629,
+  "lag": 0,
+  "seam": 0.009,
+  "fails": "-"
+ },
+ {
+  "id": "devotional-aarti-bells",
+  "bpm": 84,
+  "sec": 57.14,
+  "lufs": -14.1,
+  "peak": -1.06,
+  "kB": 688,
+  "lag": 0,
+  "seam": 0.019,
+  "fails": "-"
+ },
+ {
+  "id": "festive-diwali-dhamaka",
+  "bpm": 118,
+  "sec": 44.75,
+  "lufs": -14,
+  "peak": -1.74,
+  "kB": 621,
+  "lag": 0,
+  "seam": 0.005,
+  "fails": "-"
+ }
+]
