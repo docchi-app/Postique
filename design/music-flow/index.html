@@ -255,6 +255,23 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .stage{flex:1;min-height:0;display:grid;place-items:center;padding:8px 16px;position:relative}
 .stage .cv{border-radius:14px;overflow:hidden;background:#000;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .stage canvas{display:block;width:100%;height:100%}
+.stage .playing{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:center;pointer-events:none}
+.stage .playing span{max-width:100%;padding:5px 10px;border-radius:12px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:11.5px;line-height:15px;font-weight:600;color:#fff;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.stage .playing[hidden]{display:none}
+.lp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.lp-h b{font-size:15px;font-weight:600}
+.lp-h span{font-size:12px;color:var(--muted)}
+.trs{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none;overscroll-behavior-x:contain}
+.trs::-webkit-scrollbar{display:none}
+.trs::after{content:"";flex:none;width:8px}
+.trc{flex:none;width:72px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);padding-bottom:2px}
+.trc .th{position:relative;width:60px;height:80px;border-radius:12px;overflow:hidden;background:#000;box-shadow:inset 0 0 0 1px var(--line);transition:transform var(--med) var(--spring)}
+.trc .th canvas{display:block;width:100%;height:100%}
+.trc.on{color:var(--text)}
+.trc.on .th::after{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 2.5px var(--accent)}
+.trc:active .th{transform:scale(.95)}
+.tl{white-space:nowrap}
+.tool .new{position:absolute;top:12px;left:calc(50% + 10px);width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .stage .over{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 .stage .over span{background:rgba(0,0,0,.6);backdrop-filter:blur(8px);padding:8px 12px;border-radius:999px;font-size:12px;font-weight:600;color:#ddd}
 .mpanel{flex:none;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:12px 16px 12px;display:flex;flex-direction:column;gap:12px;box-shadow:0 -10px 28px rgba(0,0,0,.35)}
@@ -304,7 +321,8 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .pv .round{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);display:grid;place-items:center;color:#fff}
 .pv .pvbot{position:absolute;left:0;right:0;bottom:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;z-index:3;background:linear-gradient(to top,rgba(0,0,0,.7),rgba(0,0,0,0))}
 .pv .mlabel{flex:1;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:999px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);font-size:13px;font-weight:600;overflow:hidden;white-space:nowrap}
-.pv .mlabel span{overflow:hidden;text-overflow:ellipsis}
+.pv .mlabel{white-space:normal;padding:6px 12px;border-radius:16px;line-height:1.3}
+.pv .mlabel span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .pv .bigplay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2}
 .pv .bigplay i{width:72px;height:72px;border-radius:50%;background:rgba(0,0,0,.5);display:grid;place-items:center;animation:toast var(--med) var(--spring) both}
 
@@ -625,7 +643,7 @@ const TPL=[
   {id:'month',name:'Month recap',sub:'Polaroids drop in',ev:{short:2,long:4},ph:[2,5,13,15,10,11]},
   {id:'words',name:'Kinetic words',sub:'Words pop on the beat',ev:{short:1,long:1},ph:[7,4,16,1,12,5]},
 ];
-const st={stack:['home'],seg:'trend',vibe:'all',q:'',sheet:null,song:null,tpl:'dump',len:'short',start:null,sync:true,vol:.8,photos:[],flow:'A',mine:[],expand:null,pexp:null,
+const st={tr:'auto',tool:'music',lookSeen:false,stack:['home'],seg:'trend',vibe:'all',q:'',sheet:null,song:null,tpl:'dump',len:'short',start:null,sync:true,vol:.8,photos:[],flow:'A',mine:[],expand:null,pexp:null,
   trendLoaded:false,trendMore:false,forceLoading:false,saved:null};
 const byId=id=>TREND.find(t=>t.id===id)||OWN.find(t=>t.id===id)||st.mine.find(t=>t.id===id);
 const song=()=>st.song?byId(st.song):null;
@@ -701,20 +719,19 @@ function drawCover(cx,img,x,y,w,h,z=1,dx=0,dy=0){if(!img||!img.complete||!img.na
   const iw=img.naturalWidth,ih=img.naturalHeight,r=w/h;let sw,sh;if(iw/ih>r){sh=ih;sw=sh*r;}else{sw=iw;sh=sw/r;}sw/=z;sh/=z;
   const sx=clamp((iw-sw)/2-dx*sw,0,iw-sw),sy=clamp((ih-sh)/2-dy*sh,0,ih-sh);cx.drawImage(img,sx,sy,sw,sh,x,y,w,h);}
 const WORDS=['wait','for','it','yaar','this','is','us','no','filter','just','vibes','again'];
-function drawReel(cx,W,H,t,p,tpl,photos,o={}){
+function drawBase(cx,W,H,t,p,tpl,photos,o={}){
   const len=o.len||st.len,cuts=cutsFor(tpl,p,len),dur=p.dur,f=W/540;t=((t%dur)+dur)%dur;
   let k=0;while(k+1<cuts.length&&cuts[k+1]<=t+1e-4)k++;
   const s0=cuts[k],s1=cuts[k+1]??dur,u=clamp((t-s0)/Math.max(.05,s1-s0),0,1),since=t-s0;
   let bi=-1;if(p.beats.length){bi=0;while(bi+1<p.beats.length&&p.beats[bi+1]<=t)bi++;}
-  const sb=bi>=0?t-p.beats[bi]:9,down=bi>=0&&bi%4===0,img=IMG[photos[k%photos.length]],prev=IMG[photos[(k-1+photos.length*9)%photos.length]];
+  const sb=bi>=0?t-p.beats[bi]:9,down=bi>=0&&bi%4===0,img=IMG[photos[k%photos.length]];
   cx.save();cx.fillStyle='#000';cx.fillRect(0,0,W,H);cx.textBaseline='alphabetic';
   const pop=x=>1+.14*Math.max(0,1-x/.16);
   const grad=(y0)=>{const g=cx.createLinearGradient(0,H*y0,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.7)');cx.fillStyle=g;cx.fillRect(0,H*y0,W,H*(1-y0));};
   if(tpl.id==='dump'){drawCover(cx,img,0,0,W,H,1.04+.07*u,(k%2?-1:1)*.025*u);
-    if(down&&sb<.09){cx.fillStyle=`rgba(255,255,255,${.55*(1-sb/.09)})`;cx.fillRect(0,0,W,H);}
     grad(.62);cx.save();cx.translate(36*f,H-128*f);const sc=pop(since);cx.scale(sc,sc);cx.fillStyle='#d7ff3d';cx.font=`700 ${54*f}px Geist,sans-serif`;cx.fillText('photo dump',0,0);cx.restore();
     cx.fillStyle='rgba(255,255,255,.85)';cx.font=`500 ${24*f}px Geist,sans-serif`;cx.fillText(`${k+1} / ${cuts.length}`,38*f,H-84*f);}
-  else if(tpl.id==='trip'){const tr=.16;if(since<tr&&k>0){const e=1-Math.pow(1-since/tr,3);drawCover(cx,prev,-e*W,0,W,H,1.06);drawCover(cx,img,(1-e)*W,0,W,H,1.04);}else drawCover(cx,img,0,0,W,H,1.04+.05*u,0,.02*u);
+  else if(tpl.id==='trip'){drawCover(cx,img,0,0,W,H,1.04+.05*u,0,.02*u);
     const g=cx.createLinearGradient(0,0,0,H*.3);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H*.3);grad(.75);
     cx.fillStyle='#fff';cx.font=`700 ${30*f}px Geist,sans-serif`;const txt='TRIP RECAP',sp=7*f,tw=[...txt].reduce((s,ch)=>s+cx.measureText(ch).width+sp,-sp);let x=(W-tw)/2;for(const ch of txt){cx.fillText(ch,x,(o.badge?170:96)*f);x+=cx.measureText(ch).width+sp;}
     const n=cuts.length,y=H-90*f,x0=48*f,x1=W-48*f;cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=4*f;cx.beginPath();cx.moveTo(x0,y);cx.lineTo(x1,y);cx.stroke();
@@ -725,7 +742,6 @@ function drawReel(cx,W,H,t,p,tpl,photos,o={}){
     cx.fillStyle='#fff';cx.font=`700 ${40*f}px Geist,sans-serif`;cx.fillText('top 5',40*f,H-110*f);cx.font=`500 ${22*f}px Geist,sans-serif`;cx.fillStyle='rgba(255,255,255,.8)';cx.fillText('of the month',42*f,H-76*f);}
   else if(tpl.id==='flash'){drawCover(cx,img,0,0,W,H,1.02+.03*u);cx.fillStyle='rgba(255,160,80,.10)';cx.fillRect(0,0,W,H);
     const v=cx.createRadialGradient(W/2,H/2,W*.35,W/2,H/2,H*.7);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.6)');cx.fillStyle=v;cx.fillRect(0,0,W,H);
-    if(since<.13){cx.fillStyle=`rgba(255,255,255,${.9*(1-since/.13)})`;cx.fillRect(0,0,W,H);}
     cx.fillStyle=sb<.3?'#ff4d3d':'rgba(255,77,61,.35)';cx.beginPath();cx.arc(48*f,64*f,10*f,0,7);cx.fill();cx.fillStyle='#fff';cx.font=`600 ${24*f}px ui-monospace,Menlo,monospace`;cx.fillText('REC',68*f,72*f);
     cx.fillStyle='#ffb54a';cx.font=`600 ${30*f}px ui-monospace,Menlo,monospace`;cx.fillText('00:'+String(Math.floor(t)).padStart(2,'0'),W-150*f,H-70*f);}
   else if(tpl.id==='month'){try{cx.filter=`blur(${18*f}px) brightness(.55)`;}catch(e){}drawCover(cx,img,-20*f,-20*f,W+40*f,H+40*f,1.2);cx.filter='none';cx.fillStyle='rgba(0,0,0,.25)';cx.fillRect(0,0,W,H);
@@ -735,13 +751,53 @@ function drawReel(cx,W,H,t,p,tpl,photos,o={}){
   else{drawCover(cx,img,0,0,W,H,1.05+.05*u);cx.fillStyle='rgba(0,0,0,.28)';cx.fillRect(0,0,W,H);
     const w=WORDS[(bi>=0?bi:Math.floor(t/.5))%WORDS.length],sc=pop(bi>=0?sb:since);cx.save();cx.translate(W/2,H*.52);cx.scale(sc,sc);cx.font=`800 ${96*f}px Geist,sans-serif`;cx.textAlign='center';
     const tw=cx.measureText(w).width;if(down||bi<0){cx.fillStyle='#d7ff3d';cx.fillRect(-tw/2-18*f,-82*f,tw+36*f,108*f);cx.fillStyle='#0b0b0c';}else cx.fillStyle='#fff';cx.fillText(w,0,0);cx.restore();}
-  if(o.progress){cx.fillStyle='rgba(255,255,255,.3)';cx.fillRect(24*f,22*f,W-48*f,5*f);cx.fillStyle='#fff';cx.fillRect(24*f,22*f,(W-48*f)*t/dur,5*f);}
   cx.restore();}
+/* ---- transitions on the beat: each peaks on the cut (the cut sits on a beat) and lasts 120–250 ms ---- */
+const TRS=[['auto','Auto'],['cut','Cut'],['flash','Flash'],['zoom','Zoom punch'],['slide','Slide'],['whip','Whip'],['glitch','Glitch'],['fade','Fade']];
+const TRW={cut:[0,0],flash:[.04,.18],zoom:[.06,.2],slide:[.11,.11],whip:[.085,.085],glitch:[.03,.2],fade:[.125,.125]};
+const OFF=[];function off(i,W,H){let c=OFF[i];if(!c){c=OFF[i]=document.createElement('canvas');}if(c.width!==W||c.height!==H){c.width=W;c.height=H;}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.filter='none';return c;}
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+function composeTr(cx,W,H,type,dt,dOut,dIn,seed){
+  const w=TRW[type]||[0,0],pre=w[0],post=w[1];
+  if(type==='cut'||dt<-pre||dt>post){(dt<0?dOut:dIn)(cx);return;}
+  const one=dt<0?dOut:dIn;
+  if(type==='flash'){one(cx);const a=dt<0?.45*(1+dt/pre):.92*Math.pow(1-dt/post,1.6);cx.fillStyle=`rgba(255,255,255,${a})`;cx.fillRect(0,0,W,H);return;}
+  if(type==='zoom'){const A=off(0,W,H);one(A.getContext('2d'));const s=dt<0?1+.07*(1+dt/pre):1+.22*Math.pow(1-dt/post,2);cx.fillStyle='#000';cx.fillRect(0,0,W,H);cx.drawImage(A,(W-W*s)/2,(H-H*s)/2,W*s,H*s);
+    if(dt>=0){cx.fillStyle=`rgba(255,255,255,${.18*Math.pow(1-dt/post,2)})`;cx.fillRect(0,0,W,H);}return;}
+  const A=off(0,W,H),B=off(1,W,H);
+  if(type==='fade'){dOut(A.getContext('2d'));dIn(B.getContext('2d'));const e=(dt+pre)/(pre+post);cx.drawImage(A,0,0);cx.globalAlpha=e;cx.drawImage(B,0,0);cx.globalAlpha=1;return;}
+  if(type==='slide'||type==='whip'){dOut(A.getContext('2d'));dIn(B.getContext('2d'));const e=eio((dt+pre)/(pre+post));cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+    if(type==='slide'){cx.drawImage(A,-e*W,0);cx.drawImage(B,(1-e)*W,0);return;}
+    const sm=Math.sin(Math.PI*e),n=6;for(let i=0;i<n;i++){const o=(i/(n-1)-.5)*W*.18*sm;cx.globalAlpha=i===n>>1?1:.22;cx.drawImage(A,-e*W+o,0);cx.drawImage(B,(1-e)*W+o,0);}cx.globalAlpha=1;
+    cx.fillStyle=`rgba(255,255,255,${.12*sm})`;cx.fillRect(0,0,W,H);return;}
+  if(type==='glitch'){one(A.getContext('2d'));const i=dt<0?1+dt/pre:1-dt/post,r=rng((seed+1)*977+Math.floor(dt*60));cx.drawImage(A,0,0);
+    if(dt>=0&&i>.5)dOut(B.getContext('2d'));
+    for(let b=0;b<9;b++){const y=r()*H,h=(.02+r()*.09)*H,ox=(r()-.5)*W*.16*i,src=dt>=0&&i>.5&&r()<.4?B:A;cx.drawImage(src,0,y,W,h,ox,y,W,h);}
+    cx.globalCompositeOperation='lighter';cx.globalAlpha=.32*i;cx.drawImage(A,W*.025*i,0);cx.globalAlpha=.22*i;cx.drawImage(A,-W*.02*i,H*.004);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
+    cx.fillStyle=`rgba(255,0,90,${.08*i})`;cx.fillRect(0,0,W,H);return;}
+  one(cx);}
+function autoTr(tpl,p,cuts,ci){if(p.fixed)return ci%2?'fade':'cut';const bpm=p.bpm||100,bl=p.dur/Math.max(1,p.nb),c=cuts[ci%cuts.length]||0,down=Math.round(c/bl)%4===0;
+  const pref={trip:'slide',flash:'flash',month:'zoom',top5:'zoom',words:'glitch',dump:'flash'}[tpl.id]||'flash';
+  const pool=bpm>=115?['cut','whip','glitch','zoom']:bpm<=88?['fade','slide','cut','fade']:['cut','slide','zoom','cut'];
+  return down?pref:pool[(ci*7+3)%pool.length];}
+function drawReel(cx,W,H,t,p,tpl,photos,o={}){
+  const len=o.len||st.len,cuts=cutsFor(tpl,p,len),dur=p.dur,md=x=>((x%dur)+dur)%dur;t=md(t);
+  let k=0;while(k+1<cuts.length&&cuts[k+1]<=t+1e-4)k++;
+  const nx=k+1<cuts.length?cuts[k+1]:dur;let c,ci;if(nx-t<t-cuts[k]){c=nx;ci=k+1;}else{c=cuts[k];ci=k;}
+  const dt=t-c,sel=o.tr||st.tr||'auto',type=sel==='auto'?autoTr(tpl,p,cuts,ci):sel;
+  const tOut=dt<0?t:md(c-.004),tIn=dt>=0?t:md(c+.004);
+  composeTr(cx,W,H,type,dt,x=>drawBase(x,W,H,tOut,p,tpl,photos,o),x=>drawBase(x,W,H,tIn,p,tpl,photos,o),ci);
+  if(o.progress){const f=W/540;cx.fillStyle='rgba(255,255,255,.3)';cx.fillRect(24*f,22*f,W-48*f,5*f);cx.fillStyle='#fff';cx.fillRect(24*f,22*f,(W-48*f)*t/dur,5*f);}}
+function drawTrThumb(c,type,now){const cx=c.getContext('2d'),W=c.width,H=c.height,ph=(now/1000)%1.1,loop=Math.floor(now/1100);
+  const ty=type==='auto'?['flash','slide','zoom','whip','glitch','fade'][loop%6]:type,dt=ph-.55;
+  const d=im=>x=>{x.fillStyle='#000';x.fillRect(0,0,W,H);drawCover(x,IMG[im],0,0,W,H,1.05);};
+  composeTr(cx,W,H,ty,dt,d(loop%2?3:8),d(loop%2?8:3),loop);
+  const on=Math.abs(dt)<.06;cx.fillStyle=on?'#d7ff3d':'rgba(255,255,255,.55)';cx.beginPath();cx.arc(W/2,H-7*(W/56),(on?3.2:2.2)*(W/56),0,7);cx.fill();}
 
 /* ================= html pieces ================= */
 function ppHTML(tr,label='preview'){const me=P.id===tr.id&&P.tag==='prev',on=me&&P.playing,ld=me&&P.loading;
   return `<button class="pp" data-a="pp" data-id="${tr.id}" aria-label="${on?'Pause':'Play'} ${label}: ${esc(tr.title)}"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="16"/><circle class="fg" data-ring="${tr.id}" cx="18" cy="18" r="16" stroke-dasharray="100.5" stroke-dashoffset="100.5"/></svg>${ld?'<span class="spin"></span>':on?PAUSE:PLAY}</button>`;}
-function tagsHTML(tr){if(tr.src==='trend')return '<span class="tag">Beat map</span><span class="tag amber">Saves silent</span>';
+function tagsHTML(tr){if(tr.src==='trend')return '<span class="tag">Beat map</span><span class="tag">Add in Instagram</span>';
   if(tr.src==='own')return '<span class="tag">Exact beats</span><span class="tag lime">Saves with music</span>';
   if(tr.status==='ready')return `<span class="tag">${Math.round(tr.bpm)} BPM found</span><span class="tag lime">Saves with music</span>`;return '';}
 function rowHTML(tr,ctx,i){const me=P.id===tr.id&&P.tag==='prev',playing=me&&(P.playing||P.loading);
@@ -758,7 +814,7 @@ function skel(n){return Array.from({length:n},()=>`<div class="row sk" aria-hidd
 function match(tr,q){const n=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');const qq=n(q);if(!qq)return true;
   return [tr.title,tr.artist,VNAME[tr.vibe]||'',srcName(tr),tr.gen==='bhangra'?'dhol punjabi bhangra':tr.gen==='tabla'?'tabla bollywood flute':tr.gen==='bells'?'bells aarti harmonium':tr.gen==='festive'?'shehnai dhol diwali':''].some(s=>n(s).includes(qq));}
 function mctlHTML(ctx){const segs=[['trend','Trending'],['own','Postique beats'],['mine','My songs']],i=segs.findIndex(s=>s[0]===st.seg);
-  const info={trend:'Updated from public charts. Saved without sound: you add the song in Instagram. Names here are samples.',own:'Made for Postique with exact beats. Saved with the music in your video.',mine:'Songs from your phone. The beat is found on your phone; nothing is uploaded.'}[st.seg];
+  const info={trend:'Tap ▶ to hear any song. Your Reel previews with it here. Instagram adds the song when you post, and we show you how. (Sample names.)',own:'Made for Postique with exact beats. Saved with the music in your video.',mine:'Songs from your phone. The beat is found on your phone; nothing is uploaded.'}[st.seg];
   return `<div class="split" style="--n:3;--i:${i}" role="tablist" aria-label="Music source"><span class="pill"></span>${segs.map(([v,l])=>`<button role="tab" aria-selected="${v===st.seg}" class="${v===st.seg?'on':''}" data-a="seg" data-v="${v}">${l}</button>`).join('')}</div>
    ${st.seg!=='mine'&&!st.q?`<div class="chips" role="group" aria-label="Vibe">${VIBES.map(([v,l])=>`<button class="chip${v===st.vibe?' on':''}" aria-pressed="${v===st.vibe}" data-a="vibe" data-v="${v}">${l}</button>`).join('')}</div>`:''}
    ${st.q?'':`<p class="info">${ic(IC.info,16)}<span>${info}</span></p>`}`;}
@@ -812,17 +868,17 @@ photos:()=>{const t=tplOf(),tr=song(),n=st.photos.length;return `<header class="
  <div class="scroll" data-scroll><div class="pgrid">${IMG.map((im,i)=>{const k=st.photos.indexOf(i);return `<button class="ph${k>=0?' on':''}" data-a="ph" data-i="${i}" aria-pressed="${k>=0}" aria-label="Sample photo ${i+1}"><img src="p/${String(i).padStart(2,'0')}.jpg" alt="" loading="lazy"><span class="ck">${k>=0?k+1:''}</span></button>`;}).join('')}</div></div>
  <div class="cta"><button class="primary wide" data-a="next" data-cta ${n<3?'disabled':''}>${n<3?'Pick at least 3 photos':'Next · '+n+' photos'}</button></div>`;},
 editor:()=>{const t=tplOf();return `<header class="top bar">${backBtn()}<div class="ttl c">${t.name}<small>Saved</small></div><button class="pv-btn" data-a="preview">Preview</button></header>
- <div class="stage" data-stage><button class="cv" data-a="reel" aria-label="Play or pause"><canvas data-ecv></canvas><span class="over" data-eover></span></button></div>
- <div class="mpanel" data-mpanel>${panelHTML()}</div>
- <nav class="dock" aria-label="Tools">${[['Photos',IC.photo],['Music',IC.note],['Look',IC.look],['Words',IC.text]].map(([l,d])=>`<button class="tool${l==='Music'?' on':''}" data-a="${l==='Music'?'none':'na'}" data-v="${l}">${ic(d,22)}${l}</button>`).join('')}</nav>`;},
+ <div class="stage" data-stage><button class="cv" data-a="reel" aria-label="Play or pause"><canvas data-ecv></canvas><span class="over" data-eover></span><span class="playing" data-eplay hidden></span></button></div>
+ <div class="mpanel" data-mpanel>${st.tool==='look'?lookHTML():panelHTML()}</div>
+ <nav class="dock" aria-label="Tools">${[['Photos',IC.photo],['Music',IC.note],['Look',IC.look],['Words',IC.text]].map(([l,d])=>`<button class="tool${l.toLowerCase()===st.tool?' on':''}" data-a="tool" data-v="${l}" aria-pressed="${l.toLowerCase()===st.tool}">${ic(d,22)}${l}${l==='Look'&&!st.lookSeen?'<span class="new" aria-label="new"></span>':''}</button>`).join('')}</nav>`;},
 preview:()=>{const tr=song();return `<div class="stagefs"><button data-a="reel" aria-label="Play or pause" style="display:grid;place-items:center;width:100%;height:100%"><canvas data-pcv></canvas></button><div class="bigplay" data-bigplay></div></div>
  <div class="pvtop"><button class="round" data-a="back" aria-label="Close preview">${ic(IC.close,22)}</button><span class="tag" style="background:rgba(0,0,0,.45);color:#fff;height:28px;padding:0 10px">${st.len==='short'?'Short':'Long'} · ${plan().dur.toFixed(1)} s</span><span style="width:44px"></span></div>
- <div class="pvbot"><div class="mlabel">${ic(tr?IC.note:IC.mute,16)}<span>${tr?esc(tr.title)+' · '+esc(tr.artist):'No music'}</span></div><button class="primary" data-a="save">Save</button></div>`;},
+ <div class="pvbot"><div class="mlabel">${ic(tr?IC.note:IC.mute,16)}<span data-pvlabel>${tr?'Playing with '+esc(tr.title):'No music'}</span></div><button class="primary" data-a="save">Save</button></div>`;},
 share:()=>{const s=st.saved||{},tr=byId(s.id)||song(),trend=tr&&tr.src==='trend';
  return `<header class="top bar"><button class="ib" data-a="done" aria-label="Close">${ic(IC.close)}</button><div class="ttl c">Saved</div><span style="width:44px;flex:none"></span></header>
  <div class="scroll" data-scroll style="padding:0 16px 24px">
-  <div class="shtop"><div class="shthumb"><canvas data-scv></canvas><span class="snd">${ic(trend||!tr?IC.mute:IC.note,12)} ${trend||!tr?'No sound':'With music'}</span></div>
-   <div><div class="ok"><i>${ic(IC.check,16)}</i>${trend||!tr?'Saved without sound':'Saved with music'}</div><p>${trend?'Your Reel is in your gallery. Add the song in Instagram so the cuts match.':tr?'Your Reel is in your gallery with '+esc(tr.title)+' inside it.':'Your Reel is in your gallery.'}</p></div></div>
+  <div class="shtop"><div class="shthumb"><canvas data-scv></canvas><span class="snd">${ic(!tr?IC.mute:trend?IC.ig:IC.note,12)} ${!tr?'No music':trend?'In Instagram':'With music'}</span></div>
+   <div><div class="ok"><i>${ic(IC.check,16)}</i>${!tr?'Saved':trend?'Saved, ready for Instagram':'Saved with music'}</div><p>${trend?'Instagram adds the song when you post. Three steps, and the cuts land on its beats.':tr?'Your Reel is in your gallery with '+esc(tr.title)+' inside it.':'Your Reel is in your gallery.'}</p></div></div>
   ${trend?`<div class="howto"><p class="big">Add <b>${esc(tr.title)}</b> in Instagram, start at <span class="tm">${fmt(s.a)}</span></p>
     <button class="copy" data-a="copy"><span>${esc(tr.title)}<small>${esc(tr.artist)} · start at ${fmt(s.a)}</small></span><em>${ic(IC.copy,16)} Copy</em></button>
     <ol class="steps"><li><i>1</i><span><b>Open Instagram, tap +, then Reel.</b> Pick this video from your gallery.</span></li>
@@ -841,30 +897,31 @@ function panelHTML(){const tr=song(),t=tplOf();
      <div><p class="hint" style="margin:0 0 8px">Suggested for ${t.name}</p><div class="recs">${recs.map(id=>{const r=byId(id);return `<button class="rec" data-a="quickuse" data-id="${id}">${cov(r)}<span>${esc(r.title)}</span></button>`;}).join('')}</div></div>
      <p class="hint" style="font-size:12px">Without music, photos change on a fixed 0.8 s timer.</p>`;}
   const trend=tr.src==='trend';
-  return `<div class="mrow">${cov(tr)}<span class="meta"><b><em>${esc(tr.title)}</em></b><span class="sub">${srcName(tr)} · ${Math.round(tr.bpm||0)} BPM${trend?' · saves silent':''}</span></span><button class="secondary sm" data-a="openpicker">Change</button></div>
+  return `<div class="mrow">${cov(tr)}<span class="meta"><b><em>${esc(tr.title)}</em></b><span class="sub">${srcName(tr)} · ${Math.round(tr.bpm||0)} BPM</span></span><button class="secondary sm" data-a="openpicker">Change</button></div>
    ${lenHTML()}${canLen(tr,'long')?'':`<p class="hint" style="font-size:12px;margin-top:-4px;color:#ffcf7a">This song is ${fmt(tr.dur||tr.len)}: only Short fits.</p>`}
    ${spHTML('ed')}
    <div class="ctrls"><button class="sw" role="switch" aria-checked="${st.sync}" data-a="sync"><span class="tr"><i></i></span>Synced to beat</button>
-    ${trend?`<span class="silentnote">Saved silent. You add it in Instagram at <b data-silentat>${fmt(plan().a)}</b></span>`:`<label class="vol">${ic(IC.vol,20)}<input type="range" min="0" max="1" step=".01" value="${st.vol}" data-vol aria-label="Music volume"></label>`}</div>`;}
+    ${trend?`<span class="silentnote">Instagram adds it when you post, from <b data-silentat>${fmt(plan().a)}</b></span>`:`<label class="vol">${ic(IC.vol,20)}<input type="range" min="0" max="1" step=".01" value="${st.vol}" data-vol aria-label="Music volume"></label>`}</div>`;}
 function guideHTML(sheet){const J=(k,b,l)=>`<button class="jump" data-a="jump" data-v="${k}"><b>${b}</b>${l}</button>`;
   return `${sheet?'':'<h2>Music + Reels flow</h2>'}<p class="lead">A clickable mockup to try on a phone. Nothing is built yet. Every song is a demo sound made in this page; trending names are samples, not real songs. Tap play: audio needs your phone’s sound on.</p>
-  <h3>A · Song first (Music tab)</h3><div class="jumps">${J('a1','A1','Home with the Music entry')}${J('a2','A2','Music tab')}${J('a4','A4','Templates for a song')}${J('a6','A6','Editor with the music bar')}${J('a9t','A9','Share: trending song (silent)')}${J('a9o','A9','Share: Postique beat (with music)')}</div>
+  <h3>A · Song first (Music tab)</h3><div class="jumps">${J('a1','A1','Home with the Music entry')}${J('a2','A2','Music tab')}${J('a4','A4','Templates for a song')}${J('a6','A6','Editor with the music bar')}${J('a7','A7','Editor: transitions on the beat')}${J('a9t','A9','Share: trending song (add in Instagram)')}${J('a9o','A9','Share: Postique beat (with music)')}</div>
   <h3>B · Template first</h3><div class="jumps">${J('b1','B1','Template → photos')}${J('b3','B3','Editor: Add music step')}</div>
   <h3>C · My songs</h3><div class="jumps">${J('c1','C1','Pick a song file, find the beat')}</div>
   <h3>D · States</h3><div class="jumps">${J('d1','D1','Empty My songs')}${J('d2','D2','No search results')}${J('d3','D3','Loading rows')}${J('d4','D4','Song too short for Long')}</div>
   <h3>Open questions</h3><ul class="qs">
    <li><b>Trending beat maps need a technical test</b><span>Does our beat map line up with the exact version Instagram plays, at the start time we show? Test on real phones before we promise it.</span></li>
    <li><b>Preview source and terms to confirm</b><span>Trending previews play inside Postique (30 s, small attribution line, no link-out to listen). Which provider, and do its terms allow this?</span></li>
-   <li><b>Licensing is decided after launch</b><span>Until then trending songs save silent and our own beats save with audio.</span></li></ul>
+   <li><b>Licensing is decided after launch</b><span>Until then trending songs are added in Instagram when you post; our own beats save with audio.</span></li></ul>
   <h3>Design choices to confirm</h3><ul class="qs" style="--x:0">
+   <li><span>Transitions sit in the editor’s Look tab and apply to the whole Reel. Auto picks a mix for the song; each effect peaks on the beat.</span></li>
    <li><span>A bottom tab bar (Templates | Music) is new to the app. Home also gets a “Start with a song” entry.</span></li>
    <li><span>Reel length: Short 8–10 s, Long 15–20 s (D-046). Cuts snap to whole bars, so lengths show to 0.1 s.</span></li>
-   <li><span>Trending rows are labelled “Saves silent” before you pick, so the share screen is no surprise.</span></li></ul>
+   <li><span>Trending rows say “Add in Instagram”: you hear the song here, and Instagram adds it when you post.</span></li></ul>
   <p class="small">Photos: the app’s Unsplash sample set. Your song file stays on your phone (decoded in the browser).</p>
   ${sheet?'':`<h3>Phone size</h3><div class="sizes"><button class="chip${PW===390?' on':''}" data-a="size" data-v="390">390 × 844</button><button class="chip${PW===360?' on':''}" data-a="size" data-v="360">360 × 800</button></div>`}`;}
 function sheetHTML(s){
   if(s.name==='song'){const tr=byId(s.id),trend=tr.src==='trend',own=tr.src==='own';
-    const facts=trend?[[IC.beat,'Cuts match this exact song','We use a beat map of one exact version. No audio is saved in your video.'],[IC.mute,'Saved without sound','After saving, add the song in Instagram. We show you where it starts.'],[IC.phone,'Listen here','The 30 s preview plays inside Postique.']]
+    const facts=trend?[[IC.vol,'Hear it here','Tap ▶ for a 30 s preview. Your Reel previews with the song in Postique.'],[IC.beat,'Cuts match this exact song','We use a beat map of one exact version.'],[IC.ig,'Instagram adds the song when you post','We show you where it starts, with a copy button and 3 steps.']]
       :own?[[IC.beat,'Exact beats','Made in Postique, so every cut lands on the beat.'],[IC.note,'Saved with the music','The song is inside your video, ready for Reels and Status.']]
       :[[IC.beat,'Beat found on your phone',Math.round(tr.bpm)+' BPM'],[IC.note,'Saved with your song','Instagram may mute well-known songs; you can also save a silent copy.']];
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(tr.title)}"><div class="grab" data-grab><i></i></div><div class="sbody">
@@ -879,7 +936,7 @@ function sheetHTML(s){
      <div class="scroll" data-mscroll><div data-mlist>${listHTML('picker')}</div></div></div>`;
   if(s.name==='save'){const tr=song(),trend=tr&&tr.src==='trend',p=plan();
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Saving"><div class="grab"><i></i></div><div class="sbody"><div class="shead" style="padding:0"><h2>Saving your Reel</h2><span class="hint" data-savepct style="font-variant-numeric:tabular-nums">0%</span></div>
-      <div class="prog"><i data-saveprog></i></div><p class="hint">1080 × 1920 · ${p.dur.toFixed(1)} s · ${trend||!tr?'without sound':'with music'}${trend?'. Next we show you how to add the song in Instagram.':''}</p>
+      <div class="prog"><i data-saveprog></i></div><p class="hint">1080 × 1920 · ${p.dur.toFixed(1)} s · ${!tr?'no music':trend?'video only':'with music'}${trend?'. Instagram adds the song when you post; next we show you how.':''}</p>
       <button class="ghost wide" data-a="closesheet" style="margin-top:12px">Cancel</button></div></div>`;}
   if(s.name==='guide')return `<div class="sheet tall" role="dialog" aria-modal="true" aria-label="Guide"><div class="grab" data-grab><i></i></div><div class="shead"><h2>Guide &amp; open questions</h2><button class="ib" data-a="closesheet" aria-label="Close">${ic(IC.close,22)}</button></div><div class="sbody guide">${guideHTML(true)}</div></div>`;
   return '';}
@@ -913,7 +970,9 @@ function mount(s){clk0=performance.now();sizeAll();
 function mountSheet(){sizeAll();const sc=$('#sheet [data-mscroll]');if(sc)sc.addEventListener('scroll',()=>{const h=$('#sheet [data-mhead]');if(h)h.classList.toggle('lined',sc.scrollTop>4);},{passive:true});if(st.sheet&&st.sheet.name==='picker')loadTrend();drawSPs();}
 function refreshMusic(){$$('[data-mctl]').forEach(e=>e.innerHTML=mctlHTML());$$('[data-mlist]').forEach(e=>e.innerHTML=listHTML(e.closest('.sheet')?'picker':'music'));
   $$('.search .x').forEach(x=>x.hidden=!st.q);sizeAll();drawSPs();renderMini();}
-function refreshPanel(){const p=$('[data-mpanel]');if(p){p.innerHTML=panelHTML();sizeAll();drawSPs();}}
+function refreshPanel(){const p=$('[data-mpanel]');if(p){p.innerHTML=st.tool==='look'?lookHTML():panelHTML();sizeAll();drawSPs();}}
+const TRD={auto:'Auto mixes effects for this song, with a bigger one on the first beat of each bar.',cut:'Clean cuts, exactly on the beat.',flash:'A white flash peaks on each beat.',zoom:'The new photo punches in on the beat.',slide:'Photos slide across and meet on the beat.',whip:'A fast blurred pan that lands on the beat.',glitch:'A short digital glitch on each beat.',fade:'A quick cross-fade centred on the beat.'};
+function lookHTML(){return `<div class="lp-h"><b>Transitions</b><span>On the beat · whole Reel</span></div><div class="trs" role="radiogroup" aria-label="Transitions">${TRS.map(([v,l])=>`<button class="trc${st.tr===v?' on':''}" role="radio" aria-checked="${st.tr===v}" data-a="trpick" data-v="${v}"><span class="th"><canvas data-trcv="${v}"></canvas></span><span class="tl">${l}</span></button>`).join('')}</div><p class="hint" data-trhint>${TRD[st.tr]}</p><p class="hint" style="font-size:12px">Filters, colour and type stay as in today’s Look tab.</p>`;}
 function refreshAfterReady(tr){if(top()==='music'||st.sheet)ui();if(top()==='tpls'&&tr.id===st.song){const l=$('.lenrow');if(l)l.innerHTML=lenHTML();}if(top()==='editor'&&tr.id===st.song)refreshPanel();}
 function renderMini(){const m=$('[data-mini]');if(!m)return;const tr=P.id&&P.tag==='prev'?byId(P.id):null;
   if(!tr){m.innerHTML='';return;}const on=P.playing||P.loading;
@@ -931,6 +990,7 @@ let trendT;function loadTrend(){if(st.trendLoaded||trendT)return;trendT=setTimeo
 const DPR=()=>Math.min(2,devicePixelRatio||1);
 function fit(c,w,h){const d=DPR();c.style.width=w+'px';c.style.height=h+'px';c.width=Math.round(w*d);c.height=Math.round(h*d);}
 function sizeAll(){
+  $$('[data-trcv]').forEach(c=>fit(c,c.parentElement.clientWidth,c.parentElement.clientHeight));
   $$('[data-tcv]').forEach(c=>{const r=c.parentElement;fit(c,r.clientWidth,r.clientHeight);});
   const stg=$('[data-stage]');if(stg){const c=$('[data-ecv]'),w0=stg.clientWidth-32,h0=stg.clientHeight-16;let h=h0,w=h*9/16;if(w>w0){w=w0;h=w*16/9;}c.parentElement.style.width=w+'px';c.parentElement.style.height=h+'px';fit(c,w,h);}
   const pc=$('[data-pcv]');if(pc){const r=pc.closest('.stagefs');let h=r.clientHeight,w=h*9/16;if(w>r.clientWidth){w=r.clientWidth;h=w*16/9;}fit(pc,w,h);}
@@ -961,13 +1021,15 @@ function frame(now){requestAnimationFrame(frame);const s=top();
   const ssw=$('[data-sswave]');if(ssw){const tr=byId(ssw.dataset.sswave);const a=tr.hook||0,me=P.id===tr.id&&P.tag==='prev';drawWave(ssw,tr,a,a+30,me?pos():a);const tm=$('[data-sstm]');if(tm)tm.textContent=me&&(P.playing||P.pausedAt>a)?fmt(pos()-a):'0:30';}
   if(now-lastT<30)return;lastT=now;
   if(s==='tpls'){const tr=song(),p=plan(tr),t=reelT(p);$$('[data-tcv]').forEach(c=>{const tp=TPL.find(x=>x.id===c.dataset.tcv);drawReel(c.getContext('2d'),c.width,c.height,t,p,tp,tp.ph,{badge:true});});}
+  if(s==='editor'){$$('[data-trcv]').forEach(c=>drawTrThumb(c,c.dataset.trcv,now));const pl=$('[data-eplay]'),tr=song(),on=tr&&reelPlaying();if(pl){const m=on?'Playing with '+tr.title:'';if(pl.dataset.m!==m){pl.dataset.m=m;pl.hidden=!m;pl.innerHTML=m?'<span>♪ '+esc(m)+'</span>':'';}}}
+  if(s==='preview'){const l=$('[data-pvlabel]'),tr=song();if(l&&tr){const m=(reelPlaying()?'Playing with ':'Paused · ')+tr.title;if(l.textContent!==m)l.textContent=m;}}
   if(s==='editor'){const c=$('[data-ecv]');if(c){const p=plan(),t=reelT(p);drawReel(c.getContext('2d'),c.width,c.height,t,p,tplOf(),photosFor(tplOf()));
     const ov=$('[data-eover]');const msg=!song()?'No music yet · fixed timing':(!reelPlaying()?'Paused · tap to play':'');if(ov.dataset.m!==msg){ov.dataset.m=msg;ov.innerHTML=msg?`<span>${msg}</span>`:'';}}drawSPs();}
   if(st.sheet||$('[data-sp="mx"]'))drawSPs();
   if(s==='preview'){const c=$('[data-pcv]');if(c){const p=plan();drawReel(c.getContext('2d'),c.width,c.height,reelT(p),p,tplOf(),photosFor(tplOf()),{progress:true});
     const bp=$('[data-bigplay]');const show=song()&&!reelPlaying();if(bp.dataset.v!==String(show)){bp.dataset.v=show;bp.innerHTML=show?`<i>${PLAY.replace('class="ic"','width="28" height="28"')}</i>`:'';}}}
   if(s==='share'){const c=$('[data-scv]');if(c){const sv=st.saved,tr=byId(sv.id);const p=tr&&tr.ready?getPlan(tr,sv.len,sv.a,sv.sync):fixedPlan(sv.len);const pp=p.ok?p:fixedPlan(sv.len);
-    drawReel(c.getContext('2d'),c.width,c.height,((now-clk0)/1000)%pp.dur,pp,TPL.find(x=>x.id===sv.tpl),sv.photos,{len:sv.len});}}}
+    drawReel(c.getContext('2d'),c.width,c.height,((now-clk0)/1000)%pp.dur,pp,TPL.find(x=>x.id===sv.tpl),sv.photos,{len:sv.len,tr:sv.tr});}}}
 requestAnimationFrame(frame);
 
 /* ================= section picker drag ================= */
@@ -992,18 +1054,19 @@ const JUMP={
   a1:()=>resetTo(['home']),
   a2:()=>{st.seg='trend';st.q='';st.vibe='all';st.forceLoading=false;resetTo(['music']);},
   a4:()=>{setSong('o1');st.flow='A';resetTo(['music','tpls']);},
-  a6:()=>{setSong('o1');st.flow='A';st.tpl='dump';st.photos=[0,2,3,5,8,9,12,13];resetTo(['music','tpls','photos','editor']);},
+  a6:()=>{st.tool='music';setSong('o1');st.flow='A';st.tpl='dump';st.photos=[0,2,3,5,8,9,12,13];resetTo(['music','tpls','photos','editor']);},
   a9t:()=>{setSong('t1');st.tpl='dump';st.photos=[0,2,3,5,8,9,12,13];ensure(song()).then(()=>{st.saved=mkSaved();resetTo(['home','share']);});},
   a9o:()=>{setSong('o1');st.tpl='trip';st.photos=TPL[1].ph;ensure(song()).then(()=>{st.saved=mkSaved();resetTo(['home','share']);});},
+  a7:()=>{setSong('o5');st.flow='A';st.tpl='dump';st.tr='zoom';st.photos=[0,2,3,5,8,9,12,13];st.tool='look';st.lookSeen=true;st.panelH=null;resetTo(['music','tpls','photos','editor']);},
   b1:()=>{st.flow='B';st.song=null;st.tpl='dump';st.photos=[];resetTo(['home','photos']);},
-  b3:()=>{st.flow='B';st.song=null;st.tpl='trip';st.photos=TPL[1].ph.slice();resetTo(['home','photos','editor']);},
+  b3:()=>{st.tool='music';st.flow='B';st.song=null;st.tpl='trip';st.photos=TPL[1].ph.slice();resetTo(['home','photos','editor']);},
   c1:()=>{st.seg='mine';st.q='';st.forceLoading=false;resetTo(['music']);},
   d1:()=>{stopAll();st.mine=[];st.expand=null;st.seg='mine';st.q='';st.forceLoading=false;resetTo(['music']);},
   d2:()=>{st.seg='trend';st.q='qawwali remix';st.forceLoading=false;resetTo(['music']);},
   d3:()=>{st.seg='trend';st.q='';st.vibe='all';st.forceLoading=true;resetTo(['music']);},
   d4:()=>{setSong('t5');st.flow='A';st.len='short';resetTo(['music','tpls']);}};
 function setSong(id){st.song=id;st.start=null;const tr=byId(id);if(st.len==='long'&&!canLen(tr,'long'))st.len='short';}
-function mkSaved(){const tr=song(),p=plan();return {id:st.song,a:p.a,len:st.len,sync:st.sync,tpl:st.tpl,photos:photosFor(tplOf()).slice(),dur:p.dur};}
+function mkSaved(){const tr=song(),p=plan();return {id:st.song,a:p.a,len:st.len,sync:st.sync,tpl:st.tpl,photos:photosFor(tplOf()).slice(),dur:p.dur,tr:st.tr};}
 function chooseSong(id){const tr=byId(id);if(!tr.ready){if(tr.src!=='mine')ensure(tr).then(()=>chooseSong(id));return;}
   st.song=id;st.start=tr.src==='mine'?(tr.selStart??tr.hook):null;if(st.len==='long'&&!canLen(tr,'long'))st.len='short';
   if(st.sheet&&st.sheet.name==='picker'){closeSheet();refreshPanel();playReel();setTimeout(()=>toast('Added '+tr.title),60);return;}
@@ -1044,7 +1107,10 @@ const A={
   hometpl(el){stopAll();st.flow='B';st.song=null;st.start=null;st.tpl=el.dataset.id;st.photos=[];push('photos');},
   ph(el){const i=+el.dataset.i,k=st.photos.indexOf(i);if(k>=0)st.photos.splice(k,1);else if(st.photos.length<12)st.photos.push(i);else{toast('Up to 12 photos');return;}updPhotos();},
   autopick(){const t=tplOf();st.photos=[...t.ph,...IMG.map((_,i)=>i).filter(i=>!t.ph.includes(i))].slice(0,8);updPhotos();},
-  next(){if(st.photos.length>=3)push('editor');},
+  next(){if(st.photos.length>=3){st.tool='music';push('editor');}},
+  tool(el){const v=el.dataset.v.toLowerCase();if(v!=='music'&&v!=='look'){toast(el.dataset.v+': works as in today’s editor');return;}if(st.tool===v)return;const p=$('[data-mpanel]');if(st.tool==='music'&&p)st.panelH=p.offsetHeight;st.tool=v;if(v==='look'){st.lookSeen=true;const nd=$('.tool .new');if(nd)nd.outerHTML='';}
+    $$('.dock .tool').forEach(b=>{const on=b.dataset.v.toLowerCase()===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});refreshPanel();},
+  trpick(el){st.tr=el.dataset.v;$$('.trc').forEach(b=>{const on=b.dataset.v===st.tr;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});const h=$('[data-trhint]');if(h)h.textContent=TRD[st.tr];},
   sync(){st.sync=!st.sync;refreshPanel();if(reelPlaying())playReel();},
   preview(){push('preview');},
   save(){if(P.tag==='reel')pause();openSheet('save');let p=0;clearInterval(saveTimer);
