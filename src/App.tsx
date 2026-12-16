@@ -9,10 +9,13 @@ import { ExportSheet } from './ui/ExportSheet';
 import { DiscardDialog } from './ui/DiscardDialog';
 import { sameEdits } from './ui/draftEdits';
 import { Home } from './ui/Home';
+import { TabBar, type Tab } from './ui/TabBar';
+import { MusicTab } from './ui/MusicTab';
+import { musicTab } from './ui/shellFlags';
 import './ui/drafts.css';
 import { Settings, type SettingsView } from './ui/Settings';
 import { CapHost, RestoreOverlay } from './ui/CapPicker';
-import { haptic, transition } from './ui/motion';
+import { haptic, reducedMotion, transition } from './ui/motion';
 import { setScreen } from './platform/measure';
 import { closeTopOverlay, listenNativeBack } from './platform/back';
 import { isNative } from './platform';
@@ -27,9 +30,22 @@ import { noteDraftSaved, onNotifyTap, useSoftAsk, type TapRoute } from './notify
 import { NotifySheet } from './ui/NotifySheet';
 
 // A refresh inside the editor (or Settings) reloads on Home but keeps their history entries: step off them now, or Home would need extra backs.
-if (history.state?.editor || history.state?.settings) history.back();
+// Same for a Music-tab entry when the tab is off (an older bundle with the tab on, or the flag switched off since).
+if (history.state?.editor || history.state?.settings || (history.state?.tab && !musicTab())) history.back();
 
 type Confirm = null | 'discard' | 'fail';
+
+/** Resolves at the next popstate (or after 500 ms when none comes): a history step has settled and a new entry can be pushed. */
+const popSettled = () =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      window.removeEventListener('popstate', done);
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = window.setTimeout(done, 500);
+    window.addEventListener('popstate', done);
+  });
 
 export function App() {
   const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en'));
@@ -41,15 +57,53 @@ export function App() {
   const s = STRINGS[lang];
   const sRef = useRef(s);
   sRef.current = s;
-  const homeScroll = useRef(0);
+  // Music R1: the Templates | Music tabs (flag, see ui/shellFlags.ts). Templates has no history entry; Music has one ({tab: 'music'}),
+  // so back from Music is Templates and tab hopping never grows the stack. Each tab keeps its own scroll position.
+  const tabs = musicTab();
+  // The entries on top of a Music entry (editor, Settings) carry `tab` too, so a refresh there knows where it came from.
+  const [tab, setTab] = useState<Tab>(() => (tabs && history.state?.tab === 'music' ? 'music' : 'templates'));
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  const scrolls = useRef<Record<Tab, number>>({ templates: 0, music: 0 });
+  const stateOf = (o: object) => (tabRef.current === 'music' ? { ...o, tab: 'music' } : o);
 
   // The measurement build counts editor frames only while the editor is showing and no export runs; Home's scrolling is metered apart.
-  useEffect(() => setScreen(!draft ? 'home' : exporting ? 'other' : 'editor'), [draft, exporting]);
+  useEffect(() => setScreen(!draft ? (tab === 'music' ? 'other' : 'home') : exporting ? 'other' : 'editor'), [draft, exporting, tab]);
 
-  // Coming back to Home lands where you left it.
+  // Coming back to Home (or to a tab) lands where you left it.
   useLayoutEffect(() => {
-    if (!draft) window.scrollTo(0, homeScroll.current);
-  }, [draft]);
+    if (!draft) window.scrollTo(0, scrolls.current[tab]);
+  }, [draft, tab]);
+  /** Shows a tab, remembering where the one it leaves was scrolled to. */
+  const showTab = (next: Tab) => {
+    if (next === tabRef.current) return;
+    scrolls.current[tabRef.current] = window.scrollY;
+    tabRef.current = next;
+    setTab(next);
+  };
+  /** Music to Templates. The Music entry normally sits on top of Templates, so back is the way off it; a page that opened on it has nothing below, so it is replaced. */
+  const leaveMusic = () => {
+    if (history.length > 1) history.back(); // onPop shows Templates
+    else {
+      history.replaceState(null, '');
+      showTab('templates');
+    }
+  };
+  const onTab = (next: Tab) => {
+    if (draftRef.current || opening.current) return;
+    if (next === tabRef.current) {
+      // The tab you are on: back to its top (the Instagram pattern).
+      window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+      return;
+    }
+    haptic();
+    if (next === 'music') {
+      scrolls.current.templates = window.scrollY;
+      history.pushState({ tab: 'music' }, '');
+      showTab('music');
+    } else if (history.state?.tab === 'music') leaveMusic(); // back, never a push
+    else showTab('templates');
+  };
 
   const setLang = (l: Lang) => {
     if (l === lang) return;
@@ -71,7 +125,7 @@ export function App() {
   }, []);
 
   // The app and the logs know which screen is up (the emulator smoke test, android/ci/smoke.sh, reads this line).
-  const screen = !draft ? 'home' : exporting ? 'save' : 'editor';
+  const screen = !draft ? (tab === 'music' ? 'music' : 'home') : exporting ? 'save' : 'editor';
   useEffect(() => {
     if (isNative) console.log('[postique] screen ' + screen);
   }, [screen]);
@@ -263,7 +317,12 @@ export function App() {
       history.back();
       return true;
     }
-    if (!draftRef.current) return false;
+    if (!draftRef.current) {
+      // Music goes back to Templates; Templates is the end of the line (the app goes to the background).
+      if (tabRef.current !== 'music') return false;
+      leaveMusic();
+      return true;
+    }
     if (nothingToKeep()) leave();
     else void leaveFlow();
     return true;
@@ -284,12 +343,14 @@ export function App() {
       if (!d) {
         // Forward onto an editor or Settings entry from earlier: step off it again.
         if (e.state?.editor || e.state?.settings) history.back();
+        else if (tabs) showTab(e.state?.tab === 'music' ? 'music' : 'templates');
+        else if (e.state?.tab) history.back();
         return;
       }
       // The browser already stepped back off the editor's entry: put it back, so the editor is still one back away.
-      if (closeTopOverlay()) return void history.pushState({ editor: d.tpl.id }, '');
+      if (closeTopOverlay()) return void history.pushState(stateOf({ editor: d.tpl.id }), '');
       if (nothingToKeep()) return showHome();
-      history.pushState({ editor: d.tpl.id }, '');
+      history.pushState(stateOf({ editor: d.tpl.id }), '');
       void leaveFlow();
     };
     window.addEventListener('popstate', onPop);
@@ -302,14 +363,14 @@ export function App() {
 
   /* -------------------------------------------------------------- settings */
   const openSettings = (v: SettingsView, free = false) => {
-    if (!draftRef.current) homeScroll.current = window.scrollY;
+    if (!draftRef.current) scrolls.current[tabRef.current] = window.scrollY;
     setFreeMode(free);
-    history.pushState({ settings: v }, '');
+    history.pushState(stateOf({ settings: v }), '');
     setSview(v);
   };
   const navSettings = (v: SettingsView) => {
     setFreeMode(false);
-    history.pushState({ settings: v }, '');
+    history.pushState(stateOf({ settings: v }), '');
     setSview(v);
   };
 
@@ -346,9 +407,9 @@ export function App() {
     if (opening.current || draftRef.current) return;
     haptic();
     keepSamples();
-    homeScroll.current = window.scrollY;
+    scrolls.current[tabRef.current] = window.scrollY;
     // Set at once, before the preload below, so a back press during it can cancel the open (see `opening`).
-    history.pushState({ editor: t.id }, '');
+    history.pushState(stateOf({ editor: t.id }), '');
     const fresh = newDraft(t);
     savedDraft.current = fresh;
     opening.current = fresh;
@@ -367,11 +428,11 @@ export function App() {
     if (opening.current || draftRef.current) return;
     haptic();
     keepSamples();
-    if (!sviewRef.current) homeScroll.current = window.scrollY;
+    if (!sviewRef.current) scrolls.current[tabRef.current] = window.scrollY;
     const token = {};
     opening.current = token;
     // Set at once, before reading the phone, so a back press during the read cancels the open (see `opening`).
-    history.pushState({ editor: id }, '');
+    history.pushState(stateOf({ editor: id }), '');
     let rec: db.DraftRecord | undefined;
     try {
       rec = await db.getDraft(id);
@@ -429,15 +490,7 @@ export function App() {
     setSview(null);
     if (!draftRef.current) return true;
     // Leaving takes the editor's history entry with it; wait for that to settle before anything is pushed on top.
-    const popped = new Promise<void>((resolve) => {
-      const done = () => {
-        window.removeEventListener('popstate', done);
-        clearTimeout(timer);
-        resolve();
-      };
-      const timer = window.setTimeout(done, 500);
-      window.addEventListener('popstate', done);
-    });
+    const popped = popSettled();
     setExporting(false);
     if (nothingToKeep()) leave();
     else await leaveFlow();
@@ -449,7 +502,15 @@ export function App() {
   const onTap = async (r: TapRoute) => {
     if (r.kind === 'draft' && draftRef.current && idRef.current === r.draftId) return;
     if (!(await leaveForTap())) return;
-    if (r.kind === 'new') return setReveal({ ids: r.ids, key: Date.now() });
+    if (r.kind === 'new') {
+      // New designs live on Templates: step off the Music tab first (same settle as above), then Home picks the side and scrolls to the card.
+      if (tabRef.current === 'music') {
+        const back = popSettled();
+        leaveMusic();
+        await back;
+      }
+      return setReveal({ ids: r.ids, key: Date.now() });
+    }
     if (r.kind === 'home') return;
     const rec = await db.getDraft(r.draftId).catch(() => undefined);
     if (!rec || rec.status === 'saved' || !templateOf(rec.tplId)) {
@@ -536,7 +597,23 @@ export function App() {
       )}
     </>
   ) : (
-    <Home s={s} lang={lang} onPick={open} onOpenDraft={openDraft} onSeeAll={() => openSettings('drafts')} onSettings={() => openSettings('main')} reveal={reveal} onRevealed={() => setReveal(null)} />
+    <>
+      <Home
+        s={s}
+        lang={lang}
+        onPick={open}
+        onOpenDraft={openDraft}
+        onSeeAll={() => openSettings('drafts')}
+        onSettings={() => openSettings('main')}
+        reveal={reveal}
+        onRevealed={() => setReveal(null)}
+        music={tabs}
+        hidden={tab === 'music'}
+        onMusic={() => onTab('music')}
+      />
+      {tab === 'music' && <MusicTab s={s} onSettings={() => openSettings('main')} />}
+      {tabs && <TabBar s={s} tab={tab} onTab={onTab} covered={!!sview} />}
+    </>
   );
 
   return (

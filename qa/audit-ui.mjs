@@ -2,7 +2,8 @@
 /*
  * Design DA UI audit: phone-real screenshots of every overlay / scroller screen of the APP build (fake Android shell), plus a geometry probe per shot
  * (small tap targets, clipped text, scrollers without end padding, rings/shadows clipped by an overflow parent, page scrollable behind an overlay).
- *   PQ_COMMIT_TIME=1 npm run build:native && node qa/audit-ui.mjs qa-shots/audit     (CFG=a,b,c to pick viewports)
+ *   PQ_COMMIT_TIME=1 npm run build:native && node qa/audit-ui.mjs qa-shots/audit     (CFG=a,b,c,d to pick viewports)
+ *   MUSIC=1 node qa/audit-ui.mjs qa-shots/audit-on    the Music tab flag on (localStorage postique.dev.music): hero, tab bar over the cards, Music placeholder; toasts and sheets over the bar
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,8 +14,9 @@ import { launchApp, serve } from './notify-mock.mjs';
 const OUT = process.argv[2] || 'qa-shots/audit';
 fs.mkdirSync(OUT, { recursive: true });
 const app = process.env.APP_URL ? { url: process.env.APP_URL, stop: () => {} } : await serve('dist-native', 4174);
-const CFGS = { a: { w: 390, h: 844, lang: 'en' }, b: { w: 360, h: 800, lang: 'en' }, c: { w: 360, h: 800, lang: 'hi' } };
-const pick = (process.env.CFG || 'a,b,c').split(',');
+const CFGS = { a: { w: 390, h: 844, lang: 'en' }, b: { w: 360, h: 800, lang: 'en' }, c: { w: 360, h: 800, lang: 'hi' }, d: { w: 390, h: 844, lang: 'hi' } };
+const pick = (process.env.CFG || 'a,b,c,d').split(',');
+const MUSIC = process.env.MUSIC === '1';
 const report = [];
 
 function probe() {
@@ -108,8 +110,28 @@ async function run(key) {
     report.push(`## ${key} chain ${label}: before=${before} after=${after} ${JSON.stringify(before) === JSON.stringify(after) ? 'LOCKED' : 'MOVED'}`);
   };
 
+  if (MUSIC)
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('postique.dev.music', '1');
+      } catch {
+        // no storage
+      }
+    });
   await U.goHome(page, app.url);
   await shot('home-top');
+  if (MUSIC)
+    await tryDo('music tab', async () => {
+      await page.locator('.tabs button').nth(1).click();
+      await shot('music-tab');
+      await page.locator('.music-top .gb').click();
+      await page.waitForSelector('.settings');
+      await shot('music-settings');
+      await page.goBack();
+      await page.waitForTimeout(500);
+      await page.locator('.tabs button').nth(0).click();
+      await page.waitForTimeout(500);
+    });
   await tryDo('home scrolled', async () => {
     await page.mouse.wheel(0, 1400);
     await shot('home-scrolled');
