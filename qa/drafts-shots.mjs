@@ -118,8 +118,11 @@ for (const lang of ['en', 'hi']) {
   await reload();
   await openCard(page, 10);
   await addPhotos(page, 2);
+  // "Saved ✓" shows for 1.5 s once the write is done (about a second after the last change): catch it while it is up.
+  await page.waitForSelector('.v2-sig:not(.err):not(.fade)', { timeout: 8000 }).catch(() => undefined);
+  await page.screenshot({ path: path.join(out, `18-editor-saved-signal.${lang}.png`) });
+  console.log('shot 18-editor-saved-signal', lang);
   await page.waitForTimeout(1500);
-  await shot('18-editor-saved-signal');
   await page.locator('.v2-back').click();
   await page.waitForTimeout(900);
 
