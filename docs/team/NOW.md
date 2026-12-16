@@ -8,7 +8,10 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
   AC8a 43, AC8b 29 ok, AC12, AC13, AC14, AC9/10 ok; drafts 173, drafts-back 26, back, same.mjs 0 diffs. Not tested: old APK on new bundle, reboot re-arm.
 - R2 emulator helper session_01DKV8rjWgxYxndx1yMv1JYY: emu-run.sh DONE (2 green runs same sha 9820e7e; lead fast-forwarded feat/draft-nudges
   to 9820e7e). Shade/lock shots job hung 34 min (run 49789435576) → helper fixing; not blocking.
-- 12:25Z OWNER phone test: APK = artifact postique-debug-apk of run 49790311494 (9820e7e, all green). Waiting for owner result.
+- 12:40Z OWNER phone test (APK run 49790311494): soft-ask + Settings OK; reminder not seen yet (window). Issues D-044 → UI polish builder
+  session_01DKV8rjbJ2cduwLp8usSAzF on feat/draft-nudges (remove fake preview in soft-ask, editor sheet clipping/padding, global scroll lock)
+  + Design DA session_01DKV8rg4Cg1Ztq97HHkczY5 auditing ALL overlays → round 2 to the builder + UI polish checklist for qa.md.
+  Then new APK → owner re-test. R2 merge after owner OK.
 - R2 builder 2 session_01DKV8riAjtYVjLByE4S3XWN at 282K, went idle with red CI → asked for handoff note, then archive.
 - Trending LIVE: merged 7df2f94, Worker deployed + verified (400/401), counting on a0e019b. Builder session_01DKV8rkHDNee5wAFG2wEakP → archive.
   Watch: first nightly trending run 02:17Z (Action summary saves/day); main CI for 7df2f94/a0e019b (check BOTH workflows).
