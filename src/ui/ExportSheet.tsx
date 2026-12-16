@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { recordSave } from '../usage/queue';
 import { cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
@@ -128,7 +129,13 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       haptic();
       toast(s.savedToGallery);
     }
+    countSave();
     onSaved();
+  }
+
+  /** One anonymous count for Trending: which template, nothing else (src/usage). Hidden templates are not on Home, so not counted. */
+  function countSave() {
+    if (!d.tpl.hidden) recordSave(d.tpl.id);
   }
 
   async function share() {
@@ -143,7 +150,10 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     }
     if (r === 'failed') return toast(s.shareFailed);
     // A dismissed share sheet is not a save: the discard prompt stays.
-    if (r !== 'cancelled') onSaved();
+    if (r !== 'cancelled') {
+      countSave();
+      onSaved();
+    }
   }
 
   // A variable-slide post can hold many photos: they are decoded a little smaller (see exportSideMany).

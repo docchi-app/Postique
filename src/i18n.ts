@@ -221,7 +221,7 @@ const en = {
   rowDraftsSub: (n: number, size: string) => (n === 0 ? 'No drafts yet' : `${n} ${n === 1 ? 'draft' : 'drafts'} · ${size}`),
   rowLang: 'Language',
   rowAbout: 'About and privacy',
-  privApp: 'Drafts stay on this phone. Nothing is uploaded.',
+  privApp: 'Drafts stay on this phone. Photos and words are never uploaded.',
   privAppSub: 'Photos you add are copied here so a draft still opens later.',
   privWeb: 'Drafts stay in this browser. The browser may clear them.',
   privWebSub: 'Save your post when it is done. For drafts that matter, use the Postique app.',
@@ -257,9 +257,12 @@ const en = {
   delSelNone: 'Select drafts to delete',
   delSel: (n: number) => `Delete ${n} selected`,
   freeBanner: 'Your phone is full. The biggest drafts come first.',
-  aboutBody: 'Postique has no account and no server for your posts. Photos and drafts never leave this phone.',
-  aboutBodyWeb: 'Everything runs in this browser. Nothing is uploaded.',
+  aboutBody: "Postique has no account. Your photos, words and drafts never leave this phone. To find trending designs, saving a post sends one anonymous count: which template and the date. No device ID, no photos, no text, and our counter doesn't store your IP address.",
+  aboutBodyWeb: 'Everything runs in this browser. Photos and words are never uploaded. Saving a post sends one anonymous count (template and date) for Trending.',
   rowMenu: (name: string) => `${name}: options`,
+  // Trending (automatic, from saves)
+  trendChip: 'Trending',
+  privacyLink: 'Privacy page',
 };
 
 type Dict = typeof en;
@@ -482,7 +485,7 @@ const hi: Dict = {
   rowDraftsSub: (n: number, size: string) => (n === 0 ? 'अभी कोई ड्राफ़्ट नहीं' : `${n} ड्राफ़्ट · ${size}`),
   rowLang: 'भाषा',
   rowAbout: 'ऐप और प्राइवेसी',
-  privApp: 'ड्राफ़्ट इसी फ़ोन में रहते हैं। कुछ भी अपलोड नहीं होता।',
+  privApp: 'ड्राफ़्ट इसी फ़ोन में रहते हैं। फ़ोटो और शब्द कभी अपलोड नहीं होते।',
   privAppSub: 'जो फ़ोटो आप जोड़ते हैं उनकी कॉपी यहीं रहती है, ताकि ड्राफ़्ट बाद में भी खुले।',
   privWeb: 'ड्राफ़्ट इसी ब्राउज़र में रहते हैं। ब्राउज़र इन्हें हटा सकता है।',
   privWebSub: 'पोस्ट पूरी होते ही सेव कर लें। ज़रूरी ड्राफ़्ट के लिए Postique ऐप इस्तेमाल करें।',
@@ -518,9 +521,12 @@ const hi: Dict = {
   delSelNone: 'हटाने के लिए ड्राफ़्ट चुनें',
   delSel: (n: number) => `${n} चुने हुए हटाएँ`,
   freeBanner: 'फ़ोन भरा हुआ है। सबसे बड़े ड्राफ़्ट सबसे ऊपर हैं।',
-  aboutBody: 'Postique में कोई अकाउंट नहीं है और आपकी पोस्ट के लिए कोई सर्वर नहीं। फ़ोटो और ड्राफ़्ट इस फ़ोन से बाहर नहीं जाते।',
-  aboutBodyWeb: 'सब कुछ इसी ब्राउज़र में चलता है। कुछ भी अपलोड नहीं होता।',
+  aboutBody: 'Postique में कोई अकाउंट नहीं है। आपकी फ़ोटो, शब्द और ड्राफ़्ट इस फ़ोन से बाहर नहीं जाते। ट्रेंडिंग डिज़ाइन जानने के लिए, पोस्ट सेव करने पर एक बेनाम गिनती जाती है: कौन-सा टेम्पलेट और तारीख। कोई डिवाइस ID नहीं, कोई फ़ोटो या टेक्स्ट नहीं, और हमारा काउंटर आपका IP पता सेव नहीं करता।',
+  aboutBodyWeb: 'सब कुछ इसी ब्राउज़र में चलता है। फ़ोटो और शब्द कभी अपलोड नहीं होते। पोस्ट सेव करने पर ट्रेंडिंग के लिए एक बेनाम गिनती (टेम्पलेट और तारीख) जाती है।',
   rowMenu: (name: string) => `${name}: विकल्प`,
+  // Trending (automatic, from saves)
+  trendChip: 'ट्रेंडिंग',
+  privacyLink: 'प्राइवेसी पेज',
 };
 
 export const STRINGS: Record<Lang, Dict> = { en, hi };

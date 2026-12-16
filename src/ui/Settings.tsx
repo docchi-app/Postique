@@ -9,6 +9,7 @@ import { Confirm } from './Confirm';
 import { useDismiss } from './useDismiss';
 import { LangSwitch } from './Home';
 import { haptic } from './motion';
+import { PRIVACY_URL } from '../usage/config';
 
 export type SettingsView = 'main' | 'drafts';
 
@@ -102,6 +103,11 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
             <div>
               <b>{s.rowAbout}</b>
               <p>{isNative ? s.aboutBody : s.aboutBodyWeb}</p>
+              <p>
+                <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
+                  {s.privacyLink}
+                </a>
+              </p>
             </div>
           </div>
         </div>

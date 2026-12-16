@@ -394,6 +394,13 @@ button.setrow:active {
   line-height: 1.45;
 }
 
+.about p a {
+  display: inline-block;
+  padding: var(--sp-2) 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+
 /* Drafts manager */
 .dm .priv {
   margin: 0;

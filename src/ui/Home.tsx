@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { loadSamples, sampleImgs } from '../engine/samples';
 import { defaultGrid } from '../engine/layout';
 import type { Template } from '../engine/types';
@@ -12,6 +12,8 @@ import { isScrolling } from './scrolling';
 import { haptic, transition } from './motion';
 import { cardLine, readSide, saveSide, SPLIT, type HomeCard, type Side } from './homeSplit';
 import { DraftRow, GearIcon } from './DraftRow';
+import { startUsage } from '../usage/queue';
+import { loadTrending } from '../usage/trending';
 
 /** Cards rise in on the first visit only; coming back from the editor should feel instant. */
 let firstVisit = true;
@@ -28,6 +30,9 @@ type Props = {
 
 const SIDES: Side[] = ['personal', 'creator'];
 
+/** Template ids that can carry a Trending chip: the cards on Home. */
+const HOME_IDS: ReadonlySet<string> = new Set([...SPLIT.personal, ...SPLIT.creator].map((c) => c.t.id));
+
 /** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
 export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Props) {
   const [side, setSideState] = useState<Side>(readSide);
@@ -40,6 +45,16 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Pro
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   const pick = useCallback((t: Template) => pickRef.current(t), []);
+  // Trending (src/usage): send queued save counts now that Home is up, and read the daily ranking. A failure just means no chips.
+  const [trending, setTrending] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    startUsage();
+    let live = true;
+    void loadTrending(HOME_IDS).then((ids) => live && ids.length && setTrending(new Set(ids)));
+    return () => {
+      live = false;
+    };
+  }, []);
   const set = (v: Side) => {
     if (v === side) return;
     haptic();
@@ -73,7 +88,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings }: Pro
       <p className="tagline">{side === 'personal' ? s.tagline : s.taglineCreator}</p>
       <div className="grid" key={side}>
         {SPLIT[side].map((c, i) => (
-          <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} onPick={pick} />
+          <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={trending.has(c.t.id)} onPick={pick} />
         ))}
       </div>
       <footer className="foot">
@@ -120,10 +135,11 @@ type CardProps = {
   i: number;
   s: Strings;
   hi: boolean;
+  trending: boolean;
   onPick: (t: Template) => void;
 };
 
-const Card = memo(function Card({ c, i, s, hi, onPick }: CardProps) {
+const Card = memo(function Card({ c, i, s, hi, trending, onPick }: CardProps) {
   const t = c.t;
   const ref = useCallback((el: HTMLButtonElement | null) => (el ? watchCard(el, t) : undefined), [t]);
   // The same object every render, so the canvas is not asked to look again.
@@ -153,7 +169,7 @@ const Card = memo(function Card({ c, i, s, hi, onPick }: CardProps) {
           input={input}
         />
         {line.badge && <span className="card-badge">⇆ {line.badge}</span>}
-        {c.isNew && <span className="card-new">{s.newChip}</span>}
+        {c.isNew ? <span className="card-new">{s.newChip}</span> : trending && <span className="card-new card-trend">🔥 {s.trendChip}</span>}
       </span>
       <span className="card-meta">
         <span className="card-name">{c.name[hi ? 1 : 0]}</span>

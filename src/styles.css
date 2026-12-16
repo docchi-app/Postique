@@ -1739,3 +1739,6 @@ html[lang='hi'] .safe-band span {
   background: var(--accent);
   color: var(--bg);
 }
+.card-new.card-trend {
+  background: var(--text);
+}
