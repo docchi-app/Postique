@@ -82,11 +82,11 @@ else
   fi
   # Back from the editor: Home, app still in the foreground.
   # Editor v2: back first steps the bottom sheet down (full -> half -> closed), then leaves, so allow up to 3 presses.
-  # The CI emulator is slow (a back press can take ten seconds to show), hence the long waits; never press again once Home showed.
+  # The CI emulator is slow (a back press can take twenty seconds to show), hence the long waits; never press again once Home showed.
   home_n=$(screens home); presses=0
   while [ $presses -lt 3 ]; do
     presses=$((presses + 1)); adb shell input keyevent KEYCODE_BACK
-    if wait_screen home "$home_n" 15; then break; fi
+    if wait_screen home "$home_n" 40; then break; fi
   done
   echo "info: $presses back press(es) to leave the editor"
   if [ "$(screens home)" -gt "$home_n" ] && focus_is_app && adb shell pidof "$PKG" >/dev/null; then echo "ok: back from the editor returned to Home, app in the foreground"
