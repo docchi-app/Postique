@@ -5,6 +5,8 @@ name: Audio export spike (S2)
 on:
   push:
     branches: ['spike/**']
+    paths-ignore:
+      - 'spike-notes/**'
   workflow_dispatch:
 
 permissions:
