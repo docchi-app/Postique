@@ -3,6 +3,7 @@
  * Owner shots of the Reel controls (music R1 W2), for the UI polish check (qa.md): 390x844 and 360x800 at 2x, dark, English and Hindi.
  *   - Flash-cut reel, Look > Reel at the half detent with Short and with Long selected; the Transitions row at its start and its end;
  *     each of the 8 transitions selected; the full detent with the hint line; the Save sheet showing the new length;
+ *   - the same row with reduced motion (every tile a still at its peak frame);
  *   - the Announcement (countdown) editor; a template without a beat plan (its Look panel is unchanged).
  *   node qa/reels-shots.mjs OUT      (env URL, default http://localhost:5173)
  */
@@ -55,6 +56,19 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
     await page.waitForSelector('.kind-sub');
     await page.waitForTimeout(700);
     await page.screenshot({ path: tag('flashcut-save-sheet-long') });
+    await L.close();
+    // The same row with reduced motion: every tile is a still at its effect's peak frame, so one shot shows all eight effects.
+    L = await launch({ w, h, dpr: 2, lang, reduce: true });
+    page = L.page;
+    await home(page);
+    await openCard(page, lang === 'hi' ? 'फ़्लैश' : 'Flash-cut');
+    await addPhotos(page, 5);
+    await page.locator('.v2-tool').nth(2).tap();
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: tag('flashcut-look-half-peak') });
+    await page.locator('.rl-tiles').evaluate((el) => (el.scrollLeft = el.scrollWidth));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: tag('flashcut-transitions-end-peak') });
     await L.close();
     // Announcement (countdown).
     L = await launch({ w, h, dpr: 2, lang });

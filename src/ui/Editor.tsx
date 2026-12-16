@@ -1643,7 +1643,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </div>
   );
   // A: the same keyed pieces in half and full, so a detent change keeps the filter thumbnails mounted instead of re-making them.
-  const reelBlock = d.tpl.beat ? <ReelPanel tpl={d.tpl} reel={d.reel} lang={lang === 'hi' ? 'hi' : 'en'} onChange={setReel} /> : null;
+  // The Transitions tiles play on the draft's first two photos (the samples until the person adds their own).
+  const reelPhotos = useMemo(() => (userCount > 0 ? base.filter((_, i) => d.raw[i]) : base).slice(0, 2), [base, d.raw, userCount]);
+  const reelBlock = d.tpl.beat ? <ReelPanel tpl={d.tpl} reel={d.reel} lang={lang === 'hi' ? 'hi' : 'en'} photos={reelPhotos} onChange={setReel} /> : null;
   const lookStackA = [
     reelBlock && <Fragment key="reel">{reelBlock}</Fragment>,
     layoutBody && (

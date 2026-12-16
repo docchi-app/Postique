@@ -5,7 +5,10 @@
  *   - Short <-> Long changes the preview's loop length (data-secs, from inputSeconds) and the export sheet's duration text, and is saved with the draft;
  *   - choosing each of the 8 transitions updates the preview (data-reel), the tile and the hint line, and is saved;
  *   - the first and last tiles are fully visible after scrolling, with the ring at least 2 px from the scroller's edges; tiles are at least 44 px;
- *   - no horizontal overflow past the screen, the tiles' scroller rests on the 16 px gutter at both ends, 0 console errors.
+ *   - no horizontal overflow past the screen, the tiles' scroller rests on the 16 px gutter at both ends, 0 console errors;
+ *   - each tile plays ITS effect on the draft's photos: every pair of the 7 effect tiles differs in pixels at some moment of the loop,
+ *     a tile changes over time, and with reduced motion each tile is a still at the effect's peak (all different from Cut's);
+ *   - the tiles' one rAF runs while the sheet is open and not at all once it is closed.
  *   node qa/reels-ui.mjs [OUT]      (env URL, default http://localhost:5173; OUT keeps the screenshots)
  */
 import fs from 'node:fs';
@@ -20,7 +23,18 @@ const HINT = { en: 'Mixes effects, a bigger one on each bar.', hi: 'ऑटो �
 
 for (const [w, h] of [[390, 844], [360, 800]]) {
   for (const lang of ['en', 'hi']) {
-    const L = await launch({ w, h, dpr: 2, lang });
+    // Counts the tiles' frame callbacks (the only rAF callback that reads a tile's data-tr).
+    const L = await launch({
+      w,
+      h,
+      dpr: 2,
+      lang,
+      init: () => {
+        window.__trRaf = 0;
+        const raf = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (cb) => raf((t) => (String(cb).includes('dataset.tr') && window.__trRaf++, cb(t)));
+      },
+    });
     const { page } = L;
     const tag = `${w}x${h} ${lang}`;
     const shot = (name) => OUT && page.screenshot({ path: `${OUT}/${w}-${lang}-${name}.png` });
@@ -59,6 +73,38 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
     check(`${tag}: a peek of the next tile shows at the right edge`, geo.peek);
     check(`${tag}: nothing overflows the screen sideways`, geo.docW <= geo.vw, `${geo.docW} > ${geo.vw}`);
     await shot('look-half-tiles');
+    // Each tile plays its own effect: sample all 8 tiles every ~30 ms for two loops and compare the pairs.
+    const mot = await page.evaluate(async () => {
+      const cvs = [...document.querySelectorAll('canvas[data-tr]')];
+      const px = () => cvs.map((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data);
+      const n = cvs.length;
+      const maxDiff = Array.from({ length: n }, () => Array(n).fill(0));
+      const own = Array(n).fill(0);
+      let prev = px();
+      for (let k = 0; k < 75; k++) {
+        await new Promise((r) => setTimeout(r, 30));
+        const cur = px();
+        for (let i = 0; i < n; i++) {
+          let d0 = 0;
+          for (let q = 0; q < cur[i].length; q += 4) if (cur[i][q] !== prev[i][q] || cur[i][q + 1] !== prev[i][q + 1]) d0++;
+          own[i] = Math.max(own[i], d0);
+          for (let j = i + 1; j < n; j++) {
+            let d = 0;
+            for (let q = 0; q < cur[i].length; q += 4) if (cur[i][q] !== cur[j][q] || cur[i][q + 1] !== cur[j][q + 1] || cur[i][q + 2] !== cur[j][q + 2]) d++;
+            maxDiff[i][j] = Math.max(maxDiff[i][j], d);
+          }
+        }
+        prev = cur;
+      }
+      return { maxDiff, own, ids: cvs.map((c) => c.dataset.tr) };
+    });
+    const flat = [];
+    for (let i = 1; i < 8; i++) for (let j = i + 1; j < 8; j++) flat.push([mot.ids[i], mot.ids[j], mot.maxDiff[i][j]]);
+    const same = flat.filter((x) => !(x[2] > 0));
+    check(`${tag}: every pair of the 7 effect tiles differs in pixels at some moment (pixel diff > 0)`, same.length === 0, same.map((x) => x[0] + '/' + x[1]).join(' '));
+    check(`${tag}: Cut and Whip tiles differ`, mot.maxDiff[1][5] > 0, String(mot.maxDiff[1][5]));
+    check(`${tag}: every tile animates`, mot.own.every((d) => d > 0), mot.own.join(','));
+    check(`${tag}: the tiles' rAF is running while the sheet is open`, (await page.evaluate(() => window.__trRaf)) > 20);
     // Short <-> Long.
     await q('.rl-split button').nth(1).tap();
     await page.waitForTimeout(700);
@@ -98,7 +144,17 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
     const subs = await q('.kind-sub').allInnerTexts();
     check(`${tag}: the export sheet says 17.6 for Long`, subs.some((s) => s.includes('17.6')), subs.join(' | '));
     await shot('export');
-    await page.keyboard.press('Escape');
+    // Sheet closed: no tile callbacks at all. (Close the export sheet and the preview with their X, then tap the Look tool again to close the Look sheet.)
+    await q('.sheet[role=dialog] button.ghost').first().tap();
+    await page.waitForTimeout(700);
+    await q('.pv .v2-back').tap();
+    await page.waitForTimeout(700);
+    await page.locator('.v2-tool').nth(2).tap();
+    await page.waitForTimeout(800);
+    const closedTiles = await q('.rl-tiles').count();
+    await page.evaluate(() => (window.__trRaf = 0));
+    await page.waitForTimeout(700);
+    check(`${tag}: no tile rAF callbacks while the sheet is closed`, closedTiles === 0 && (await page.evaluate(() => window.__trRaf)) === 0, `${closedTiles} tiles, ${await page.evaluate(() => window.__trRaf)} callbacks`);
     // A template without a beat plan: neither block.
     await L.close();
     const L2 = await launch({ w, h, dpr: 2, lang });
@@ -108,6 +164,36 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
     await L2.page.waitForTimeout(800);
     check(`${tag}: a non-beat template shows no Reel blocks`, (await L2.page.locator('.rl-split, .rl-tiles').count()) === 0 && (await L2.page.locator('.preview[data-reel]').count()) === 0);
     if (OUT) await L2.page.screenshot({ path: `${OUT}/${w}-${lang}-nonbeat-look.png` });
+    if (lang === 'en') {
+      // Reduced motion: each tile is one still at its effect's peak frame, and no frame loop keeps running.
+      const R = await launch({ w, h, dpr: 2, lang, reduce: true, init: () => ((window.__trRaf = 0), void 0) });
+      await home(R.page);
+      await openCard(R.page, 'Flash-cut');
+      await addPhotos(R.page, 5);
+      await R.page.locator('.v2-tool').nth(2).tap();
+      await R.page.waitForTimeout(1200);
+      const still = await R.page.evaluate(async () => {
+        const cvs = [...document.querySelectorAll('canvas[data-tr]')];
+        const grab = () => cvs.map((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data);
+        const a = grab();
+        await new Promise((r) => setTimeout(r, 400));
+        const b = grab();
+        const moved = a.some((x, i) => x.some((v, q) => v !== b[i][q]));
+        const bad = [];
+        for (let i = 2; i < 8; i++) {
+          let d = 0;
+          for (let q = 0; q < a[i].length; q += 4) if (a[i][q] !== a[1][q] || a[i][q + 1] !== a[1][q + 1] || a[i][q + 2] !== a[1][q + 2]) d++;
+          if (d === 0) bad.push(cvs[i].dataset.tr);
+        }
+        let lit = 0;
+        for (let q = 0; q < a[1].length; q += 4) if (a[1][q] + a[1][q + 1] + a[1][q + 2] > 60) lit++;
+        return { moved, bad, lit: lit / (a[1].length / 4) };
+      });
+      check(`${tag}: reduced motion: the tiles are stills (nothing changes)`, !still.moved);
+      check(`${tag}: reduced motion: each effect's peak frame differs from the Cut tile, and the photo shows`, still.bad.length === 0 && still.lit > 0.2, JSON.stringify(still));
+      if (OUT) await R.page.screenshot({ path: `${OUT}/${w}-${lang}-look-half-reduced.png` });
+      await R.close();
+    }
     check(`${tag}: 0 console errors`, L.errors.length + L2.errors.length === 0, [...L.errors, ...L2.errors].join(' | ').slice(0, 300));
     await L2.close();
   }
