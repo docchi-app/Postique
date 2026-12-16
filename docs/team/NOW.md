@@ -4,7 +4,8 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 
 ## Live children
 - Status size guard MERGED ab739df (14:46Z; CI green after a hung smoke job was re-run); builder archived. Check the OTA manifest sha.
-- Music (D-047, D-048): e2e plan features/music.md. Mockup round 1 sent to the owner (Kbkv6A7kYbvMRBzKkhQh7q). Round 2 (trending copy leads with 'tap ▶ to hear', 8 working beat transitions) is with design session session_01DKV8rkRBMgWH89poRY4rMM (branch design/music-flow). A lead sub-agent is researching preview/chart source terms (Q1). Next: spikes S1–S3 after R2 merges.
+- Music (D-047..D-049): plan features/music.md. Release 1 = Postique beats + My songs; trending later. Mockup round 3 Kbkv6A7kYbvMRBzKkhQh7q (design session session_01DKV8rkRBMgWH89poRY4rMM idle). Spikes: S2 audio export session_01DKV8rhAWi4W9FCHYHHGVwG (spike/audio-export), S3 beats generator session_01DKV8rh4givPr5GRgJckABK (spike/beats-gen, owner listening page). Never merge spikes.
+- R2 re-test page for the owner: https://claude.ai/artifact/MsjhoTvBXJt6GusAPXGkGj (shade-v2 shots 728fec5; helper archived). APK waits on ota green: AC1 fails on 8ea05f5 twice; A2 is diagnosing.
 (owner 10:30Z: run sessions in parallel, no stuck sessions → lead checks all children every 10 min, interrupts foreground CI loops / silent >15 min)
 - R2 builder 3 DONE @ dc7281d: AC3 was a stale test (fixed); ALL Android jobs green run 49788036172; full AC report in session (archived):
   AC8a 43, AC8b 29 ok, AC12, AC13, AC14, AC9/10 ok; drafts 173, drafts-back 26, back, same.mjs 0 diffs. Not tested: old APK on new bundle, reboot re-arm.
