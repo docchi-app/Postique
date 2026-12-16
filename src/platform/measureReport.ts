@@ -101,7 +101,7 @@ function videoDetail(): string {
     r.path === 'webcodecs'
       ? `encoded at ${r.encodeFps.toFixed(0)} fps, frame by frame, none late`
       : `overhead beyond clip ${Math.round(t.ms - r.seconds * 1000)} ms · late frames ${r.late} of ${r.frames} (gap >50 ms)`;
-  return `  encoder ${r.path} ${r.mime} · clip ${r.seconds.toFixed(1)} s · ${how}`;
+  return `  encoder ${r.path} ${r.mime} · clip ${r.seconds.toFixed(1)} s · ${(r.bitrate / 1e6).toFixed(1)} Mbps → ${(r.bytes / 1e6).toFixed(1)} MB · ${how}`;
 }
 
 /** Which web bundle is running and what the update check did (app only). */

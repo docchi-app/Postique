@@ -3,6 +3,7 @@ import { inputLayout, inputPages, isLightInput, renderFrame, STILL_TIME, type Re
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 import { isNative } from '../platform';
 import { noteRecording } from '../platform/measure';
+import { MAX_VIDEO_BYTES, retryBitrate, VIDEO_BITRATE, videoBitrate } from './videoBudget';
 
 /** Video size. Phones record 1080p reliably; Instagram and WhatsApp show 1080p. */
 export const OUT_W = 1080;
@@ -111,7 +112,6 @@ export function videoFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
 /* ---------- Frame-by-frame export: WebCodecs H.264 into an MP4, no real-time wait ---------- */
 
 const FPS = 30;
-const BITRATE = 12_000_000;
 const KEY_EVERY = 2 * FPS;
 /** Frames waiting in the encoder before the loop pauses. */
 const MAX_QUEUE = 4;
@@ -122,11 +122,12 @@ const YIELD_EVERY = 8;
 const H264 = 'avc1.640028'; // High profile, level 4.0: 1080×1920 at 30 fps
 const WEBCODECS_MIME = `video/mp4;codecs=${H264}`;
 
-const encoderConfig = (): VideoEncoderConfig => ({
+/** `bitrate` is the clip's own budget (videoBudget.ts); the support probe uses the 12 Mbps top. */
+const encoderConfig = (bitrate = VIDEO_BITRATE): VideoEncoderConfig => ({
   codec: H264,
   width: OUT_W,
   height: OUT_H,
-  bitrate: BITRATE,
+  bitrate,
   framerate: FPS,
   latencyMode: 'quality',
   avc: { format: 'avc' },
@@ -169,6 +170,7 @@ async function recordFrames(
   seconds: number,
   draw: (t: number) => void,
   onProgress: (p: number) => void,
+  bitrate: number,
 ): Promise<Recorded> {
   const { Output, Mp4OutputFormat, BufferTarget, EncodedVideoPacketSource, EncodedPacket } = await import('mediabunny');
   const total = Math.max(1, Math.round(seconds * FPS));
@@ -211,7 +213,7 @@ async function recordFrames(
   }, 500);
   try {
     await output.start();
-    encoder.configure(encoderConfig());
+    encoder.configure(encoderConfig(bitrate));
     const start = performance.now();
     for (let i = 0; i < total; i++) {
       if (failure) throw failure;
@@ -241,9 +243,10 @@ async function recordFrames(
     if (failure) throw failure;
     await output.finalize();
     const ms = performance.now() - start;
-    noteRecording({ path: 'webcodecs', mime: WEBCODECS_MIME, seconds, frames: total, encodeFps: (total * 1000) / ms });
+    const blob = new Blob([target.buffer!], { type: 'video/mp4' });
+    noteRecording({ path: 'webcodecs', mime: WEBCODECS_MIME, seconds, frames: total, bitrate, bytes: blob.size, encodeFps: (total * 1000) / ms });
     onProgress(1);
-    return { blob: new Blob([target.buffer!], { type: 'video/mp4' }), ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs' };
+    return { blob, ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs' };
   } catch (e) {
     await output.cancel().catch(() => {});
     throw e;
@@ -253,23 +256,50 @@ async function recordFrames(
   }
 }
 
-/** Saves the video frame by frame where the browser can; otherwise, or if that fails part-way, records it in real time. */
-async function record(
+/** One take at `bitrate`: frame by frame where the browser can, otherwise (or if that fails part-way) in real time. */
+async function encodeOnce(
   c: HTMLCanvasElement,
   seconds: number,
   draw: (t: number) => void,
   onProgress: (p: number) => void,
+  bitrate: number,
 ): Promise<Recorded> {
   if (await probeWebCodecs()) {
     try {
-      return await recordFrames(c, seconds, draw, onProgress);
+      return await recordFrames(c, seconds, draw, onProgress, bitrate);
     } catch (e) {
       console.warn('WebCodecs export failed, recording in real time instead', e);
       if (!recorderFormat()) throw e;
       onProgress(0);
     }
   }
-  return recordRealtime(c, seconds, draw, onProgress);
+  return recordRealtime(c, seconds, draw, onProgress, bitrate);
+}
+
+/**
+ * Saves the video, kept to MAX_VIDEO_BYTES (WhatsApp's media limit, D-045): the bitrate is picked from the clip's length first, and a file
+ * that still comes out too big is encoded once more at 80% of that. The size never fails an export: if the second take fails, the first stays.
+ */
+async function record(
+  c: HTMLCanvasElement,
+  seconds: number,
+  draw: (t: number) => void,
+  onProgress: (p: number) => void,
+): Promise<Recorded> {
+  const bitrate = videoBitrate(seconds);
+  const first = await encodeOnce(c, seconds, draw, onProgress, bitrate);
+  console.info(`[postique] video ${first.encoder} ${seconds.toFixed(1)} s at ${bitrate} bps: ${first.blob.size} bytes`);
+  if (first.blob.size <= MAX_VIDEO_BYTES) return first;
+  const lower = retryBitrate(bitrate);
+  try {
+    onProgress(0);
+    const second = await encodeOnce(c, seconds, draw, onProgress, lower);
+    console.info(`[postique] video over ${MAX_VIDEO_BYTES} bytes, re-encoded at ${lower} bps: ${second.blob.size} bytes`);
+    return second.blob.size < first.blob.size ? second : first;
+  } catch (e) {
+    console.warn('[postique] video re-encode failed, keeping the first take', e);
+    return first;
+  }
 }
 
 /**
@@ -281,6 +311,7 @@ async function recordRealtime(
   seconds: number,
   draw: (t: number) => void,
   onProgress: (p: number) => void,
+  bitrate: number,
 ): Promise<Recorded> {
   const fmt = recorderFormat();
   if (!fmt) throw new Error('This browser cannot record video. Try Chrome or Safari.');
@@ -290,7 +321,7 @@ async function recordRealtime(
   draw(0);
 
   const stream = c.captureStream(FPS);
-  const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 14_000_000 });
+  const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: bitrate });
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<void>((res) => (rec.onstop = () => res()));
@@ -319,9 +350,10 @@ async function recordRealtime(
   await done;
   stream.getTracks().forEach((tr) => tr.stop());
   c.remove();
-  noteRecording({ path: 'mediarecorder', mime: fmt.mime, seconds, frames, late });
   const type = fmt.mime.split(';')[0];
-  return { blob: new Blob(chunks, { type }), ext: fmt.ext, type, encoder: 'mediarecorder' };
+  const blob = new Blob(chunks, { type });
+  noteRecording({ path: 'mediarecorder', mime: fmt.mime, seconds, frames, bitrate, bytes: blob.size, late });
+  return { blob, ext: fmt.ext, type, encoder: 'mediarecorder' };
 }
 
 /** Records the template playing in real time. Takes as long as the video itself. */

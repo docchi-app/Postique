@@ -1,0 +1,22 @@
+/**
+ * The size budget of an exported video (D-045). WhatsApp refuses media over about 16 MB, so every video stays at or under 15 MB (decimal:
+ * 15,000,000 bytes, a margin under the limit). Kept free of imports so the QA unit check (qa/bitrate.mjs) can load it on its own.
+ */
+
+/** The most bytes a video file may have. */
+export const MAX_VIDEO_BYTES = 15_000_000;
+/** The usual target bitrate: 1080x1920 at 12 Mbps looks clean and is what short clips keep. */
+export const VIDEO_BITRATE = 12_000_000;
+/** An encoder's file lands a little over or under its target; 8% headroom keeps it under the cap on the first try. */
+export const BITRATE_HEADROOM = 0.92;
+/** When the file still comes out over the cap, it is encoded once more at this share of the first bitrate. */
+export const RETRY_SHARE = 0.8;
+
+/** Target bitrate (bits per second) for a clip of `seconds`: 12 Mbps, or lower when 12 Mbps would pass 15 MB. */
+export function videoBitrate(seconds: number): number {
+  const fit = Math.floor(((MAX_VIDEO_BYTES * 8) / Math.max(seconds, 0.001)) * BITRATE_HEADROOM);
+  return Math.min(VIDEO_BITRATE, fit);
+}
+
+/** Bitrate of the one re-encode, for a file that came out over the cap. */
+export const retryBitrate = (bitrate: number) => Math.floor(bitrate * RETRY_SHARE);

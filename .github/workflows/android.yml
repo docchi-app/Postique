@@ -232,6 +232,7 @@ jobs:
         run: |
           npx vite --port 5173 > vite.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:5173/qa/harness.html > /dev/null && break; sleep 1; done
+          node qa/bitrate.mjs
           node qa/video.mjs
       - uses: actions/upload-artifact@v4
         if: always()
