@@ -12,6 +12,7 @@ import { Home } from './ui/Home';
 import { TabBar, type Tab } from './ui/TabBar';
 import { MusicTab } from './ui/MusicTab';
 import { SongTemplates } from './music/ui/SongTemplates';
+import { closeMusicOverlay } from './music/overlays';
 import type { Song, SongSrc } from './music/types';
 import { musicTab } from './ui/shellFlags';
 import './ui/drafts.css';
@@ -90,11 +91,16 @@ export function App() {
   const onUseSong = (song: Song) => {
     if (draftRef.current || opening.current) return;
     haptic();
-    scrolls.current.music = window.scrollY;
-    const r = { src: song.src, id: song.id };
-    songRef.current = r;
-    history.pushState({ tab: 'music', song: r.src + ':' + r.id }, '');
-    setSongRoute(r);
+    // A frame later: the song sheet that was just closed holds the page still while it unmounts, and the browser notes the scroll of the entry it
+    // is leaving when the new one is pushed. After the unlock both are the real position.
+    requestAnimationFrame(() => {
+      if (draftRef.current || opening.current || songRef.current) return;
+      scrolls.current.music = window.scrollY;
+      const r = { src: song.src, id: song.id };
+      songRef.current = r;
+      history.pushState({ tab: 'music', song: r.src + ':' + r.id }, '');
+      setSongRoute(r);
+    });
   };
 
   // The measurement build counts editor frames only while the editor is showing and no export runs; Home's scrolling is metered apart.
@@ -379,7 +385,7 @@ export function App() {
         if (e.state?.editor || e.state?.settings) history.back();
         else if (tabs) {
           // A sheet or menu open on the Music tab: back closes it and keeps the entry (the editor does the same below).
-          if (tabRef.current === 'music' && closeTopOverlay()) return void history.pushState(stateOf({}), '');
+          if (tabRef.current === 'music' && closeMusicOverlay()) return void history.pushState(stateOf({}), '');
           const r = e.state?.tab === 'music' ? parseSong(e.state) : null;
           songRef.current = r;
           setSongRoute(r);

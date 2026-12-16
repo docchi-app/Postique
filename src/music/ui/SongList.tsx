@@ -5,6 +5,7 @@ import { ActionSheet } from '../../ui/ActionSheet';
 import { Confirm } from '../../ui/Confirm';
 import { draftsUsing, loadIndex } from '../library';
 import { addMine, removeMine } from '../mine';
+import { useMusicOverlay } from '../overlays';
 import { matches } from '../search';
 import type { MusicStrings } from '../strings';
 import type { Song, Vibe } from '../types';
@@ -76,7 +77,7 @@ function FilePick({ className, children, onFile, label }: { className: string; c
       <input
         type="file"
         accept={ACCEPT}
-        className="vh"
+        className="ms-file"
         aria-label={label}
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -101,6 +102,8 @@ export function SongList({ s, m, lang, b, update, picker, suggest, onOpenSong, o
   const [menu, setMenu] = useState<Song | null>(null);
   const [rm, setRm] = useState<{ song: Song; n: number } | null>(null);
   const q = b.q.trim();
+  useMusicOverlay(!!menu, () => setMenu(null));
+  useMusicOverlay(!!rm, () => setRm(null));
 
   const pick = (f: File) => void addMine(f).catch(() => toast(m.errDecode));
   const askRemove = async (song: Song) => {

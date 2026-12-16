@@ -207,6 +207,6 @@ void (async () => {
   } catch {
     return;
   }
-  const library = await import('./library');
-  (window as unknown as { __pqMusic: unknown }).__pqMusic = { library, player: { play, pause, stop, state, clock, unlock, setGain }, ctx: () => ctx };
+  const [library, handoff] = await Promise.all([import('./library'), import('./handoff')]);
+  (window as unknown as { __pqMusic: unknown }).__pqMusic = { library, handoff, player: { play, pause, stop, state, clock, unlock, setGain }, ctx: () => ctx };
 })();

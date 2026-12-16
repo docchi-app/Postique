@@ -306,7 +306,7 @@ const Card = memo(function Card({ c, i, s, hi, trending, fresh, onPick, music, r
       <span className="card-frame">
         <LiveCanvas
           className="card-canvas"
-          vtName={`card-${t.id}`}
+          vtName={row ? undefined : `card-${t.id}`}
           autoPan
           pauseOnScroll
           maxDpr={flags.feedLowDpr ? 2 : 3}

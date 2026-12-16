@@ -1,14 +1,14 @@
 /* Music R1, W3a: the Music tab, rows, song sheet, mini player, Templates for this song, Add music sheet. Tokens from styles.css; shapes from design/music-flow. */
 
 /* ---------- tab + sticky control block ---------- */
-.ms-tab {
+.ms-tab.music-tab {
   min-height: 100dvh;
   max-width: 1280px;
   margin: 0 auto;
   padding-bottom: calc(60px + env(safe-area-inset-bottom) + 88px);
   scroll-padding-bottom: 80px;
 }
-.ms-tab[hidden] {
+.ms-tab.music-tab[hidden] {
   display: none;
 }
 .ms-tab .top.scrolled {
@@ -136,14 +136,28 @@
   flex: none;
   width: 1px;
 }
+/* 44 px to tap, a 36 px pill drawn inside (4 px above and below keep its ring off the scroller's edge). */
 .ms-chips .chip {
   position: relative;
+  isolation: isolate;
+  height: 44px;
+  background: none;
+  border: 0;
   white-space: nowrap;
 }
-.ms-chips .chip::after {
+.ms-chips .chip::before {
   content: '';
   position: absolute;
-  inset: -4px 0;
+  inset: 4px 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: background-color var(--fast) ease, border-color var(--fast) ease;
+}
+.ms-chips .chip.on::before {
+  background: var(--text);
+  border-color: var(--text);
 }
 .ms-info {
   display: flex;
@@ -376,18 +390,39 @@ html[lang='hi'] .ms-tag {
     transform: rotate(360deg);
   }
 }
-.ms-row .primary.sm,
-.ms-mini .primary.sm {
-  height: 36px;
+/* "Use": a 44 px button around a 36 px pill. */
+.ms-use {
+  flex: none;
+  position: relative;
+  isolation: isolate;
+  height: 44px;
+  min-width: 56px;
   padding: 0 16px;
   font-size: 14px;
-  position: relative;
+  font-weight: 600;
+  color: #0b0b0c;
+  transition: transform var(--med) var(--spring);
 }
-.ms-row .primary.sm::after,
-.ms-mini .primary.sm::after {
+.ms-use::before {
   content: '';
   position: absolute;
-  inset: -4px -2px;
+  inset: 4px 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.ms-row .ms-use {
+  margin-right: 12px;
+}
+.ms-use:active {
+  transform: scale(0.94);
+}
+.ms-use:disabled::before {
+  opacity: 0.35;
+}
+.ms-use:disabled {
+  opacity: 1;
+  color: rgba(11, 11, 12, 0.6);
 }
 .ms-menu {
   flex: none;
@@ -558,7 +593,22 @@ html[lang='hi'] .ms-empty p {
   white-space: nowrap;
 }
 .ms-label {
+  position: relative;
   cursor: pointer;
+}
+/* The real input covers its label: tapping the button opens the phone's picker, and the input is as big as the button. */
+.ms-file {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+.ms-empty .ghost,
+.ms-acts .ghost {
+  min-height: 44px;
 }
 .ms-label:focus-within {
   outline: 2px solid var(--accent);

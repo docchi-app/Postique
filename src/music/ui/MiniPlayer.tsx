@@ -36,7 +36,7 @@ export function MiniPlayer({ song, lang, m, p, offline, onOpen, onUse }: { song:
         </b>
         <span className="ms-sub">{song.src === 'own' ? m.subOwn(song.length) : m.subMine(song.length)}</span>
       </span>
-      <button type="button" className="primary sm" onClick={onUse} disabled={blocked}>
+      <button type="button" className="ms-use" onClick={onUse} disabled={blocked}>
         {m.use}
       </button>
       <PlayButton song={song} p={p} label={(p.playing ? m.pause : m.play)(title)} onToggle={() => void togglePreview(song)} />

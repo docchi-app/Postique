@@ -78,7 +78,7 @@ export function SongRow({ song, lang, m, p, offline, picker, open, onBody, onUse
       )}
       {!noPlay && <PlayButton song={song} p={p} label={(playing && p.playing ? m.pause : m.play)(title)} disabled={blocked} onToggle={() => void togglePreview(song)} />}
       {open && onUse && (
-        <button type="button" className="primary sm" onClick={onUse} disabled={blocked}>
+        <button type="button" className="ms-use" onClick={onUse} disabled={blocked}>
           {m.use}
         </button>
       )}

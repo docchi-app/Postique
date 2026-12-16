@@ -5,6 +5,7 @@ import { useBack } from '../../platform/back';
 import { useScrollLock } from '../../ui/useScrollLock';
 import { useToastHold } from '../../ui/useToastHold';
 import { isCached, onLibrary, trackPeaks } from '../library';
+import { useMusicOverlay } from '../overlays';
 import * as player from '../player';
 import type { MusicStrings } from '../strings';
 import { mmss } from '../strings';
@@ -26,6 +27,7 @@ export function useSheet(onClose: () => void) {
     window.setTimeout(onClose, 230);
   };
   useBack(true, close);
+  useMusicOverlay(true, close);
   useScrollLock();
   useToastHold();
   useEffect(() => {

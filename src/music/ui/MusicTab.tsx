@@ -3,11 +3,20 @@ import type { Lang, Strings } from '../../i18n';
 import { GearIcon } from '../../ui/DraftRow';
 import * as player from '../player';
 import { MUSIC_STRINGS } from '../strings';
-import type { Song } from '../types';
+import type { Song, Vibe } from '../types';
+
+const hooksOn = () => {
+  try {
+    return localStorage.getItem('postique.dev.hooks') === '1';
+  } catch {
+    return false;
+  }
+};
 import { useBrowse, useLibrary, useMine, usePlayerState, useRowVisible, useScrolledClass } from './hooks';
 import { MiniPlayer } from './MiniPlayer';
 import { MusicControls, SongList } from './SongList';
 import { SongSheet } from './SongSheet';
+import { AddMusicSheet } from './AddMusicSheet';
 import '../music.css';
 
 /**
@@ -18,6 +27,14 @@ export function MusicTab({ s, lang, onSettings, onUse, hidden }: { s: Strings; l
   const m = MUSIC_STRINGS[lang];
   const [b, update] = useBrowse(true);
   const [sheet, setSheet] = useState<Song | null>(null);
+  // QA only (localStorage['postique.dev.hooks'] = '1'): the Add music sheet has no caller until the editor's music bar (W3b) uses it, so the checks open it here.
+  const [addQa, setAddQa] = useState<Vibe[] | null>(null);
+  useEffect(() => {
+    if (!hooksOn()) return;
+    const on = (e: Event) => setAddQa((e as CustomEvent<{ suggest?: Vibe[] }>).detail?.suggest ?? []);
+    window.addEventListener('pq-add-music', on);
+    return () => window.removeEventListener('pq-add-music', on);
+  }, []);
   const head = useRef<HTMLDivElement>(null);
   useScrolledClass(head);
   const p = usePlayerState();
@@ -38,7 +55,7 @@ export function MusicTab({ s, lang, onSettings, onUse, hidden }: { s: Strings; l
   }, [hidden]);
 
   return (
-    <div className="ms-tab" hidden={hidden}>
+    <div className="ms-tab music-tab" hidden={hidden}>
       <header className="top music-top">
         <h1>{s.musicTitle}</h1>
         <button className="gb" onClick={onSettings} aria-label={s.settingsBtn}>
@@ -48,6 +65,19 @@ export function MusicTab({ s, lang, onSettings, onUse, hidden }: { s: Strings; l
       <MusicControls m={m} lang={lang} b={b} update={update} headRef={head} />
       <SongList s={s} m={m} lang={lang} b={b} update={update} onOpenSong={setSheet} />
       {current && !rowVisible && !sheet && !hidden && <MiniPlayer song={current} lang={lang} m={m} p={p} offline={offline} onOpen={() => setSheet(current)} onUse={() => onUse(current)} />}
+      {addQa && (
+        <AddMusicSheet
+          open
+          lang={lang}
+          suggest={addQa}
+          onClose={() => setAddQa(null)}
+          onUse={(song) => {
+            const w = window as unknown as { __pqUsed?: string[] };
+            (w.__pqUsed ??= []).push(song.src + ':' + song.id);
+            setAddQa(null);
+          }}
+        />
+      )}
       {sheet && (
         <SongSheet
           song={own.find((x) => x.id === sheet.id) ?? mine.find((x) => x.id === sheet.id) ?? sheet}
