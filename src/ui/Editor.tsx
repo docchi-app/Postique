@@ -2143,7 +2143,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           className={'a-sheet ' + detent + (wordSolo && tool === 'words' ? ' solo' : '')}
           role="tabpanel"
           data-tool={tool}
-          style={reelOpen ? ({ '--a-half-x': tool === 'music' ? '210px' : '120px' } as CSSProperties) : undefined}
+          style={reelOpen ? ({ '--a-half-x': tool === 'music' ? (mctx.state === 'missing' ? '70px' : '210px') : '120px' } as CSSProperties) : undefined}
         >
           <i className="a-probe half" aria-hidden />
           <i className="a-probe full" aria-hidden />

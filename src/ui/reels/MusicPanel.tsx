@@ -129,7 +129,7 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
         </div>
       )}
       {split}
-      {longOnlyShort && ctx.song && <p className="mu-note warn">{s.onlyShortFits(ctx.song.length)}</p>}
+      {longOnlyShort && ctx.song && <p className="mu-note warn">{s.onlyShortFits(Math.round(ctx.song.length))}</p>}
       {song && (
         <>
           <div className="mu-bar">
@@ -151,7 +151,7 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
         <div>
           <div className="mu-vol">
             {m.vol <= 0 ? MUTE : SPK}
-            <input type="range" min={0} max={1} step={0.01} value={m.vol} aria-label={s.volume} aria-valuetext={`${Math.round(m.vol * 100)}%`} onChange={(e) => onMusic({ vol: +e.target.value })} />
+            <input type="range" min={0} max={1} step={0.01} value={m.vol} style={{ '--p': `${Math.round(m.vol * 100)}%` } as React.CSSProperties} aria-label={s.volume} aria-valuetext={`${Math.round(m.vol * 100)}%`} onChange={(e) => onMusic({ vol: +e.target.value })} />
           </div>
           {m.vol <= 0 && <p className="mu-note">{s.muted}</p>}
         </div>

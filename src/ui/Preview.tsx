@@ -61,6 +61,8 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
   })();
   const ms = MUSIC_REEL_STRINGS[lang];
   const startSound = sound.start;
+  // The Save sheet opens over this screen: the song stops, so it does not play through the export.
+  const saveNow = () => (sound.stop(), onExport());
   const canPlay = !!music && music.state === 'ready' && !!music.m && music.m.vol > 0;
   useEffect(() => {
     if (canPlay) void startSound();
@@ -88,7 +90,7 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
           ✕
         </button>
         <span className="pv-title">{t.title}</span>
-        <button className="v2-hbtn" aria-label={t.replay} title={t.replay} onClick={() => (haptic(), setReplay((n) => n + 1))}>
+        <button className="v2-hbtn" aria-label={t.replay} title={t.replay} onClick={() => (haptic(), setReplay((n) => n + 1), canPlay && void startSound())}>
           ↻
         </button>
       </header>
@@ -139,10 +141,10 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
         </div>
       )}
       <footer className="pv-actions">
-        <button className="primary wide" onClick={onExport}>
+        <button className="primary wide" onClick={saveNow}>
           {t.save}
         </button>
-        <button className="chip wide" onClick={onExport}>
+        <button className="chip wide" onClick={saveNow}>
           {t.share}
         </button>
       </footer>
