@@ -58,6 +58,8 @@ const en = {
   cancel: 'Cancel',
   silentCopy: 'Also save a silent copy',
   silentCopyFine: 'Instagram may mute some well-known songs.',
+  silentMaking: 'Making a silent copy',
+  silentDone: 'Silent copy saved',
   slowPhone: (secs: number) => `This phone takes a little longer: about ${secs < 90 ? Math.max(10, Math.round(secs / 5) * 5) + ' s' : Math.round(secs / 60) + ' min'}.`,
   // About
   licences: 'Open-source licences',
@@ -118,6 +120,8 @@ const hi: typeof en = {
   cancel: 'रद्द करें',
   silentCopy: 'बिना आवाज़ की कॉपी भी सेव करें',
   silentCopyFine: 'Instagram जाने-माने गाने म्यूट कर सकता है।',
+  silentMaking: 'बिना आवाज़ की कॉपी बन रही है',
+  silentDone: 'बिना आवाज़ की कॉपी सेव हुई',
   slowPhone: (secs) => `इस फ़ोन में थोड़ा ज़्यादा समय लगता है: लगभग ${secs < 90 ? Math.max(10, Math.round(secs / 5) * 5) + ' सेकंड' : Math.round(secs / 60) + ' मिनट'}।`,
   licences: 'ओपन-सोर्स लाइसेंस',
   licencesTitle: 'ओपन-सोर्स लाइसेंस',

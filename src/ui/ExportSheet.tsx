@@ -95,6 +95,9 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   /** What the Save sheet says it will make. */
   const musicLine = !hasSong || mctx.state === 'none' ? '' : !wantMusic ? mus.saveWithout : h264 === false ? mus.saveWithoutNoH264 : mus.saveWith;
   const [askNet, setAskNet] = useState(false);
+  /** "Also save a silent copy" (My songs only): progress 0..1 while it is made and saved, else null. */
+  const [silent, setSilent] = useState<number | null>(null);
+  const shownSilent = useEased(silent ?? 0, 8);
   const [noMusicOnce, setNoMusicOnce] = useState(false);
   const [kind, setKind] = useState<Kind>(fmt && !carousel ? 'video' : 'image');
   // Carousel outputs, both on by default. The video needs a browser that can record.
@@ -182,6 +185,26 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       // Counting must never get in the way of a finished save.
     }
     onSaved();
+  }
+
+  /** A copy of the Reel with no sound, for when Instagram mutes a well-known song (SHOULD of music R1 W3b). Made and saved in one go, with its own progress. */
+  async function silentCopy() {
+    if (silent !== null || busy) return;
+    setSilent(0);
+    try {
+      await ensurePack(d.type.pack);
+      const used = visibleSlots(d);
+      const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setSilent(0.15 * p));
+      const o = await exportVideo({ template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d, mctx.beat), photos }, (p) => setSilent(0.15 + 0.7 * p));
+      release(photos);
+      const r = await downloadAll([{ ...o, name: o.name.replace(/(\.\w+)$/, '-silent$1') }], (p) => setSilent(0.85 + 0.15 * p));
+      toast(r === 'saved' ? mus.silentDone : r === 'denied' ? s.saveDenied : s.saveFailed);
+    } catch (e) {
+      console.error(e);
+      toast(s.saveFailed);
+    } finally {
+      setSilent(null);
+    }
   }
 
   async function share() {
@@ -446,6 +469,21 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                     </button>
                   </div>
                   <p className="hint">{s.shareNote}</p>
+                  {silent !== null ? (
+                    <Progress label={mus.silentMaking} value={shownSilent} />
+                  ) : (
+                    hasSong &&
+                    mctx.m?.src === 'mine' &&
+                    outs[0]?.audio &&
+                    outs[0].audio !== 'none' && (
+                      <div className="silent-copy">
+                        <button className="link center" onClick={() => void silentCopy()}>
+                          {mus.silentCopy}
+                        </button>
+                        <p className="hint">{mus.silentCopyFine}</p>
+                      </div>
+                    )
+                  )}
                   <button className="link center" onClick={() => setState('idle')}>
                     {s.again}
                   </button>

@@ -79,6 +79,13 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
     await page.waitForSelector('.mu-track', { timeout: 20000 });
     await page.waitForTimeout(1500);
     await shot('music-song');
+    // The full detent of the same sheet (UI polish: every detent).
+    await page.locator('.a-head').first().tap();
+    await page.waitForTimeout(900);
+    await shot('music-song-full');
+    check(`${tag}: at the full detent the whole Music panel scrolls inside the sheet, nothing overflows`, (await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) && (await page.locator('.mu-vol input').isVisible()));
+    await page.locator('.a-head').first().tap();
+    await page.waitForTimeout(800);
     const rec = await lastMusic(page);
     check(`${tag}: Use sets the song and the draft stores reel.music`, !!rec && rec.src === 'own' && rec.sync === true && Math.abs(rec.vol - 0.8) < 1e-9 && rec.start >= 0, JSON.stringify(rec));
     const song = await page.evaluate(async () => { const s = await window.__pqMusic.library.getOwnSong(JSON.parse(JSON.stringify(window.__pqLast ?? 'x')) && 'punjabi-desi-swag'); return { downbeats: s.downbeats, length: s.length, bpm: s.bpm, id: s.id }; });
@@ -254,6 +261,23 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
   check('tapping the disabled Long does nothing', /short/.test((await page.locator('.preview[data-reel]').getAttribute('data-reel')) ?? ''));
   if (OUT) await page.screenshot({ path: `${OUT}/390-en-music-short-song.png` });
   // A reopened draft ignores a pending reel: (set one, reopen) is covered in qa/drafts-music.mjs.
+  // The song is removed from the phone: the draft opens on the fixed grid with the banner and keeps reel.music in its record.
+  await page.waitForTimeout(2500);
+  await page.evaluate(async (id) => { const M = await import('/src/music/mine.ts'); await M.removeMine(id); }, id);
+  await page.goto(process.env.URL);
+  await page.waitForSelector('.grid .card');
+  await page.waitForTimeout(800);
+  await page.locator('.draft-row, .drow, [data-draft]').first().click();
+  await page.waitForSelector('.editor.v2 .a-sheet', { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  if (!(await page.locator('.mu').count())) await page.locator('.v2-tool').nth(1).tap();
+  await page.waitForTimeout(800);
+  const ban = await page.locator('.mu-banner').innerText().catch(() => '');
+  check('a removed My song: the draft opens with the banner "isn\'t on this phone any more" and a Change button', /isn't on this phone any more/.test(ban) && /Change/.test(ban), ban);
+  const subs2 = await page.locator('.rl-split button small').allInnerTexts();
+  check('a removed My song: the Reel opens on the fixed 0.8 s grid', subs2.every((x) => /fixed/.test(x)) && +(await page.locator('.preview[data-secs]').getAttribute('data-secs')) > 9.5, subs2.join('|'));
+  check('a removed My song: the record keeps reel.music until the song is changed', (await lastMusic(page))?.id === id, JSON.stringify(await lastMusic(page)));
+  if (OUT) await page.screenshot({ path: `${OUT}/390-en-music-missing.png` });
   check('14 s song: 0 console errors', L.errors.length === 0, L.errors.slice(0, 2).join(' | '));
   await L.close();
 }
