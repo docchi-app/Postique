@@ -11,7 +11,7 @@ import type { MusicStrings } from '../strings';
 import type { Song, Vibe } from '../types';
 import { VIBES } from '../vibes';
 import { Icon } from './Covers';
-import { useLibrary, useMine, usePlayerState, type Browse } from './hooks';
+import { useCanSaveWithMusic, useLibrary, useMine, usePlayerState, type Browse } from './hooks';
 import { SongRow } from './SongRow';
 
 const ACCEPT = 'audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac';
@@ -19,6 +19,7 @@ const ACCEPT = 'audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac';
 /** Search, the Postique beats | My songs split, the vibe chips and the one-line note. Opaque; the tab pins it under its header. */
 export function MusicControls({ m, lang, b, update, headRef }: { m: MusicStrings; lang: Lang; b: Browse; update: (p: Partial<Browse>) => void; headRef?: React.Ref<HTMLDivElement> }) {
   const searching = b.q.trim().length > 0;
+  const mux = useCanSaveWithMusic();
   return (
     <div className="ms-head" ref={headRef}>
       <div className="ms-search">
@@ -48,7 +49,7 @@ export function MusicControls({ m, lang, b, update, headRef }: { m: MusicStrings
       {!searching && (
         <p className="ms-info">
           <Icon name="info" size={16} />
-          <span>{b.seg === 'own' ? m.infoOwn : m.infoMine}</span>
+          <span>{b.seg === 'mine' ? m.infoMine : mux === true ? m.infoOwnSaves : mux === false ? m.infoOwnNo : m.infoOwn}</span>
         </p>
       )}
     </div>

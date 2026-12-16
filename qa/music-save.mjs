@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * The Save sheet and the result of a Reel with a song (music R1, W3b §4.7, AC-B7 UI part), in the real app:
- *   - the Save sheet says "with music" BEFORE encoding, and the result says "Saved with music" with the song's name and a "With music" badge,
+ *   - the Save sheet says "with music" BEFORE encoding, and the result says "Made with music" ("Saved with music" only after Download) with the song's name and a "With music" badge,
  *     only when the file has an AAC track (checked from the made file with ffprobe);
  *   - a browser without WebCodecs H.264 (forced): the sheet says "without music: this phone can't add music to videos yet" up front, the file is made
  *     silent, and the result says "Saved without music" + the reason; it NEVER says "with music";
@@ -48,6 +48,13 @@ async function makeAndRead(L, tag, shot) {
   await sleep(500);
   const status = await page.locator('.sound-status').innerText();
   const withClass = await page.locator('.sound-status.ok').count();
+  // Nothing is kept yet: Download has not been tapped. Then tap it and read the card again.
+  const saveBtn = page.locator('.sheet .row .secondary.wide');
+  const downloaded = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
+  await saveBtn.tap();
+  await downloaded;
+  await sleep(700);
+  const savedStatus = await page.locator('.sound-status').innerText();
   const badge = await page.locator('.sound-badge').innerText();
   const blobUrl = await page.locator('.result video').getAttribute('src');
   const bytes = await page.evaluate(async (u) => { const b = await (await fetch(u)).blob(); const a = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); }, blobUrl);
@@ -56,7 +63,7 @@ async function makeAndRead(L, tag, shot) {
   const hasAudio = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', f]).toString().includes('audio');
   if (OUT && shot) await page.screenshot({ path: `${OUT}/${tag}.png` });
   if (OUT) fs.copyFileSync(f, `${OUT}/${tag}.mp4`);
-  return { sub, status, ok: withClass === 1, badge, hasAudio };
+  return { sub, status, savedStatus, ok: withClass === 1, badge, hasAudio };
 }
 
 for (const lang of ['en', 'hi']) {
@@ -66,19 +73,35 @@ for (const lang of ['en', 'hi']) {
   let L = await reel(undefined, lang);
   let r = await makeAndRead(L, `${lang}-with-music`, true);
   check(`${lang}: the sheet says "with music" before encoding`, WITH.test(r.sub) && !WITHOUT.test(r.sub.replace(/without|बिना/g, 'X')), r.sub);
-  check(`${lang}: the result says Saved with music, with the badge, and the file has an AAC track`, r.ok && (lang === 'hi' ? /संगीत के साथ सेव हुई/.test(r.status) : /Saved with music/.test(r.status)) && /Desi Swag/.test(r.status) && /♪/.test(r.badge) && r.hasAudio, JSON.stringify(r));
+  check(`${lang}: before Download the result says Made with music (nothing is "saved" or "in your gallery" yet), with the badge, and the file has an AAC track`, r.ok && (lang === 'hi' ? /संगीत के साथ बनी/.test(r.status) && !/सेव हुई|गैलरी/.test(r.status) : /Made with music/.test(r.status) && !/Saved|gallery/.test(r.status)) && /Desi Swag/.test(r.status) && /♪/.test(r.badge) && r.hasAudio, JSON.stringify(r));
+  check(`${lang}: after Download it says Saved with music`, lang === 'hi' ? /संगीत के साथ सेव हुई/.test(r.savedStatus) : /Saved with music/.test(r.savedStatus), r.savedStatus);
   check(`${lang}: 0 console errors`, L.errors.length === 0, L.errors.slice(0, 2).join(' | '));
   await L.close();
   // 2. No H.264 in WebCodecs.
   L = await reel(noH264, lang);
   r = await makeAndRead(L, `${lang}-no-h264`, true);
   check(`${lang}: no H.264: the sheet says up front it will be without music (and the reason)`, WITHOUT.test(r.sub) && (lang === 'hi' ? /अभी वीडियो में संगीत नहीं जोड़ सकता/.test(r.sub) : /can't add music to videos yet/.test(r.sub)), r.sub);
-  check(`${lang}: no H.264: the result says Saved without music + the reason, never "with music", and the file is silent`, !r.ok && !r.hasAudio && (lang === 'hi' ? /बिना संगीत के सेव हुई/.test(r.status) && !/संगीत के साथ सेव हुई/.test(r.status) : /Saved without music/.test(r.status) && !/Saved with music/.test(r.status)) && /Instagram/.test(r.status) && /🔇|No music|संगीत नहीं/.test(r.badge), JSON.stringify(r));
+  check(`${lang}: no H.264: the result says Made without music + the reason, never "with music", and the file is silent`, !r.ok && !r.hasAudio && (lang === 'hi' ? /बिना संगीत के बनी/.test(r.status) && !/संगीत के साथ/.test(r.status) : /Made without music/.test(r.status) && !/with music/.test(r.status)) && /Instagram/.test(r.status) && /🔇|No music|संगीत नहीं/.test(r.badge), JSON.stringify(r));
+  check(`${lang}: no H.264: after Download it says Saved without music`, lang === 'hi' ? /बिना संगीत के सेव हुई/.test(r.savedStatus) : /Saved without music/.test(r.savedStatus), r.savedStatus);
   await L.close();
   // 3. Volume 0.
   L = await reel(undefined, lang, 0);
   r = await makeAndRead(L, `${lang}-muted`, false);
-  check(`${lang}: volume 0: the sheet says without music; the file has no audio; the result says Saved without music and no reason`, WITHOUT.test(r.sub) && !r.hasAudio && !r.ok && !/Instagram/.test(r.status), JSON.stringify(r));
+  check(`${lang}: volume 0: the sheet says without music; the file has no audio; the result says Made without music and no reason`, WITHOUT.test(r.sub) && !r.hasAudio && !r.ok && !/Instagram/.test(r.status), JSON.stringify(r));
+  await L.close();
+}
+// 4. A Postique beat that is not on the phone when the file is made and the network is down: the reason is the OFFLINE one, never the encoder's.
+for (const lang of ['en', 'hi']) {
+  const L = await reel(undefined, lang);
+  const { page } = L;
+  await L.ctx.route('**/music/v1/**', (r) => r.abort('internetdisconnected'));
+  await page.evaluate(() => new Promise((res, rej) => { const q = indexedDB.open('postique-music'); q.onerror = () => rej(q.error); q.onsuccess = () => { const db = q.result; const t = db.transaction('tracks', 'readwrite'); t.objectStore('tracks').clear(); t.oncomplete = () => (db.close(), res()); }; }));
+  await page.locator('.sheet .primary.wide').first().tap();
+  await page.waitForSelector('.sound-status', { timeout: 60000 });
+  const status = await page.locator('.sound-status').innerText();
+  const again = await page.locator('.sound-status .mu-btn').count();
+  const ok = lang === 'hi' ? /के लिए एक बार इंटरनेट चाहिए/.test(status) && !/कुछ गड़बड़/.test(status) : /needs the internet once/.test(status) && !/went wrong/.test(status);
+  check(`${lang}: own track not on the phone + offline: the card gives the offline reason (not the encoder's), says "without music", offers Try again`, ok && again === 1 && /Desi Swag/.test(status) && (lang === 'hi' ? /बिना संगीत के बनी/.test(status) : /Made without music/.test(status)), JSON.stringify(status));
   await L.close();
 }
 if (st.bad) { console.log(`\n${st.bad} FAILED of ${st.n}`); process.exit(1); }

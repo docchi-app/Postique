@@ -47,21 +47,25 @@ function Progress({ label, value }: { label: string; value: number }) {
   );
 }
 
-/** What the saved file really holds: "Saved with music" only when it has an AAC track (music R1, W3b). */
-function SoundStatus({ out, title, onAgain }: { out: Exported; title: string; onAgain: () => void }) {
+/**
+ * What the file really holds. It is only "Saved" once Download has worked (the website saves nothing before that, and a share is not a save);
+ * until then it is "Made". "With music" only when the file has an AAC track (music R1, W3b).
+ */
+function SoundStatus({ out, title, saved, onAgain }: { out: Exported; title: string; saved: boolean; onAgain: () => void }) {
   const ms = mr();
   const withSound = !!out.audio && out.audio !== 'none';
-  const why = out.audioWhy === 'no-h264' ? ms.whyNoH264 : out.audioWhy === 'encoder' ? ms.whyEncoder : out.audioWhy === 'offline' ? ms.whyEncoder : '';
+  const why = out.audioWhy === 'no-h264' ? ms.whyNoH264 : out.audioWhy === 'encoder' ? ms.whyEncoder : out.audioWhy === 'offline' ? ms.whyOffline(title) : '';
+  const head = withSound ? (saved ? ms.savedWith : ms.madeWith) : saved ? ms.savedWithout : ms.madeWithout;
   return (
     <div className={'sound-status' + (withSound ? ' ok' : '')} role="status">
       <span className="ss-ic" aria-hidden>
         {withSound ? '✓' : '♪'}
       </span>
       <span className="ss-t">
-        <b>{withSound ? ms.savedWith : ms.savedWithout}</b>
-        {withSound ? <small>{ms.savedWithSub(title)}</small> : why && <small>{why}</small>}
+        <b>{head}</b>
+        {withSound ? <small>{saved ? ms.savedWithSub(title) : ms.madeWithSub(title)}</small> : why && <small>{why}</small>}
       </span>
-      {!withSound && out.audioWhy === 'encoder' && (
+      {!withSound && (out.audioWhy === 'encoder' || out.audioWhy === 'offline') && (
         <button className="mu-btn" onClick={onAgain}>
           {ms.tryAgain}
         </button>
@@ -110,6 +114,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const [target, setTarget] = useState(0);
   const shown = useEased(target, state === 'making' && kind === 'image' && !carousel ? 3 : 8);
   const [outs, setOuts] = useState<Exported[]>([]);
+  /** Download has worked for these files (the result card says "Saved" only then). */
+  const [didSave, setDidSave] = useState(false);
   const [closing, setClosing] = useState(false);
   // Saving to the gallery or preparing a share takes a moment for a video: the buttons give way to a progress bar.
   const [busy, setBusy] = useState<{ kind: 'save' | 'share'; p: number } | null>(null);
@@ -174,6 +180,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       haptic();
       toast(s.savedToGallery);
     }
+    setDidSave(true);
     saved();
   }
 
@@ -288,6 +295,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       // Let the bar finish before showing the result.
       await new Promise((r) => setTimeout(r, 380));
       setOuts(res);
+      setDidSave(false);
       setState('ready');
       haptic();
     } catch (e) {
@@ -438,7 +446,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
           ) : (
             <>
               {puzzle && <p className="post-hint">{s.puzzleHint}</p>}
-              {hasSong && outs[0]?.type.startsWith('video') && <SoundStatus out={outs[0]} title={mctx.song?.title ?? ''} onAgain={() => void make()} />}
+              {hasSong && outs[0]?.type.startsWith('video') && <SoundStatus out={outs[0]} title={mctx.song?.title ?? ''} saved={didSave} onAgain={() => void make()} />}
               <div className={'result' + (outs.length > 1 ? ' many' : '') + (puzzle ? ' tiles' : '')}>
                 {outs.map((o, i) =>
                   o.type.startsWith('video') ? (

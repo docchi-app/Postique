@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "rev": 2,
+ "rev": 3,
  "updated": "2026-12-16",
  "tracks": [
   {
@@ -19,8 +19,7 @@
     "punjabi",
     "hip-hop",
     "dhol"
-   ],
-   "isNew": true
+   ]
   },
   {
    "id": "punjabi-dhol-bounce",
@@ -38,8 +37,7 @@
     "bhangra",
     "dhol",
     "party"
-   ],
-   "isNew": true
+   ]
   },
   {
    "id": "lofi-chai-break",
@@ -57,8 +55,7 @@
     "lofi",
     "chill",
     "sitar"
-   ],
-   "isNew": true
+   ]
   },
   {
    "id": "lofi-monsoon-window",
@@ -76,8 +73,7 @@
     "lofi",
     "rain",
     "bansuri"
-   ],
-   "isNew": true
+   ]
   },
   {
    "id": "lofi-rooftop-tabla",
@@ -95,8 +91,7 @@
     "lofi",
     "tabla",
     "harmonium"
-   ],
-   "isNew": true
+   ]
   },
   {
    "id": "edm-baraat-trap",
@@ -114,8 +109,7 @@
     "trap",
     "shehnai",
     "hype"
-   ],
-   "isNew": true
+   ]
   },
   {
    "id": "edm-neon-drop",
@@ -133,8 +127,7 @@
     "edm",
     "house",
     "hype"
-   ],
-   "isNew": true
+   ]
   },
   {
    "id": "festive-kirtan-rush",
@@ -152,8 +145,7 @@
     "devotional",
     "festive",
     "harmonium"
-   ],
-   "isNew": true
+   ]
   }
  ]
 }

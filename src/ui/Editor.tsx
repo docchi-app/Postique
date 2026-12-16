@@ -894,7 +894,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const start = full.status === 'ready' && full.beats?.length ? snapStart(full, full.hook, seconds, true) : full.hook;
     const music: ReelMusic = { src: full.src, id: full.id, start, sync: true, vol: d.reel?.music?.vol ?? 0.8 };
     set((x) => ({ ...x, reel: { ...(x.reel ?? DEFAULT_REEL), len, music } }));
-    toast(mstr.added(full.title));
+    // In the sheet's own status line (one transient, clear of the tool bar), not a toast over the bar.
+    flash(mstr.added(full.title));
     replayAt(0);
   };
   const editText = (key: string, value: string) => {

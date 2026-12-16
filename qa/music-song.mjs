@@ -20,7 +20,7 @@ const expected = (e, len) => {
   const t = compilePlan(SPEC, len, { bpm: map.bpm, beats: map.beats.filter((b) => b >= e.hook - 1e-3) });
   return `${(t.frames / 30).toFixed(1)} s · ${t.bars * 4} beats`;
 };
-const hiExpected = (e, len) => expected(e, len).replace(' s · ', ' सेकंड · ').replace(' beats', ' बीट');
+const hiExpected = (e, len) => expected(e, len).replace(' s · ', ' सेकंड ∙ ').replace(' beats', ' बीट');
 
 const { st, check } = makeChecker();
 const CFGS = [

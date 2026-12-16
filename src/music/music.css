@@ -1068,3 +1068,14 @@ html[lang='hi'] .ms-hint {
 .sechead.ms-sec-head {
   margin-top: 8px;
 }
+
+/* Templates for this song: every card has a visible frame, so a dark one (the countdown) is not lost against the page. */
+.ms-tgrid .card-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+  z-index: 1;
+}

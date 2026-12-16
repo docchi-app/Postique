@@ -188,7 +188,7 @@ export function SongTemplates({ lang, route, onBack, onOpen, onGone }: { lang: L
               <b>
                 <em>{title}</em>
               </b>
-              <span className="ms-sub">{song.src === 'own' ? m.tplSongLine(Math.round(song.bpm)) : m.sheetLine(m.subMine(0).split(' · ')[0], song.length, Math.round(song.bpm))}</span>
+              <span className="ms-sub">{song.src === 'own' ? m.tplSongLine(Math.round(song.bpm)) : m.sheetLine(m.sheetArtistMine, song.length, Math.round(song.bpm))}</span>
             </span>
             <button type="button" className="ms-pp" aria-label={playing ? m.pauseSongLoop : m.playSongLoop} aria-pressed={playing} onClick={() => void toggle()}>
               {playing ? (

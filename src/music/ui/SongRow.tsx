@@ -3,20 +3,26 @@ import { entryOf } from '../library';
 import type { MusicStrings } from '../strings';
 import type { PlayerState, Song } from '../types';
 import { Cover, Eq, Icon, PlayButton } from './Covers';
+import { useCanSaveWithMusic } from './hooks';
 import { togglePreview } from './preview';
 
 export const titleOf = (song: Song, lang: Lang) => (lang === 'hi' && song.src === 'own' && entryOf(song.id)?.titleHi) || song.title;
 
 const errCopy = (m: MusicStrings, e?: Song['err']) => (e === 'short' ? m.errShort : e === 'big' ? m.errBig : e === 'quota' ? m.errQuota : m.errDecode);
 
+type Tag = { text: string; cls?: string };
+
+/** "Saves with music" only on a phone that can (`mux` true). A phone that cannot says so once, in the info line and the song sheet, not on every row; until it has answered: no claim. */
+const savesTag = (m: MusicStrings, mux: boolean | null): Tag[] => (mux === true ? [{ text: m.tagSaves, cls: 'lime' }] : []);
+
 /** The tags of a row: what it is and what it does. A song that cannot be fetched now says so. */
-export function tagsOf(song: Song, m: MusicStrings, offline: boolean): { text: string; cls?: string }[] {
-  const out: { text: string; cls?: string }[] = [];
+export function tagsOf(song: Song, m: MusicStrings, offline: boolean, mux: boolean | null): Tag[] {
+  const out: Tag[] = [];
   if (song.src === 'own') {
-    out.push({ text: m.tagExact }, { text: m.tagSaves, cls: 'lime' });
+    out.push({ text: m.tagExact }, ...savesTag(m, mux));
     if (entryOf(song.id)?.isNew) out.push({ text: m.tagNew, cls: 'lime' });
     if (offline && song.status === 'remote') out.push({ text: m.tagNet, cls: 'amber' });
-  } else if (song.status === 'ready') out.push({ text: m.tagBpm(Math.round(song.bpm)) }, { text: m.tagSaves, cls: 'lime' });
+  } else if (song.status === 'ready') out.push({ text: m.tagBpm(Math.round(song.bpm)) }, ...savesTag(m, mux));
   return out;
 }
 
@@ -41,7 +47,7 @@ export function SongRow({ song, lang, m, p, offline, picker, open, onBody, onUse
   const mine = p.id === song.id && p.tag === 'prev';
   const playing = mine && (p.playing || p.loading);
   const sub = song.src === 'mine' ? (song.status === 'finding' ? m.finding : song.status === 'error' ? errCopy(m, song.err) : m.subMine(song.length)) : m.subOwn(song.length);
-  const tags = tagsOf(song, m, offline);
+  const tags = tagsOf(song, m, offline, useCanSaveWithMusic());
   const shown = open ? tags.slice(0, 1) : tags;
   const blocked = song.src === 'own' && song.status === 'remote' && offline;
   const noPlay = song.src === 'mine' && song.status !== 'ready';

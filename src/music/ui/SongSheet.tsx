@@ -11,11 +11,23 @@ import type { MusicStrings } from '../strings';
 import { mmss } from '../strings';
 import type { PlayerState, Song } from '../types';
 import { Cover, Icon, PlayButton, type IconName } from './Covers';
-import { usePlayerState } from './hooks';
+import { useCanSaveWithMusic, usePlayerState } from './hooks';
 import { previewRange, togglePreview } from './preview';
 import { tagsOf, titleOf } from './SongRow';
 
-/** A sheet's open/close: it animates out, then really closes. Drag the grab handle down to close it (Instagram, Google Photos). */
+/** The nearest element between `from` and `root` that scrolls vertically and has something to scroll. */
+function scrollerOf(from: EventTarget | null, root: HTMLElement): HTMLElement | null {
+  for (let n = from as HTMLElement | null; n && n !== root; n = n.parentElement) {
+    if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) return n;
+  }
+  return null;
+}
+
+/**
+ * A sheet's open/close: it animates out, then really closes. It closes like Instagram / Google Photos / the editor's sheets: a drag down on the
+ * grab handle, or on anywhere in the body once its list is scrolled to the top; a tap on the scrim; Back; Escape.
+ * A swipe that starts on the fixed block above the list (Add music: search, segments, chips) scrolls the list (swipe up) or pulls the sheet (swipe down).
+ */
 export function useSheet(onClose: () => void) {
   const [out, setOut] = useState(false);
   const closing = useRef(false);
@@ -35,42 +47,108 @@ export function useSheet(onClose: () => void) {
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
   }); // eslint-disable-line react-hooks/exhaustive-deps
-  /** Pointer handlers for the grab handle: the sheet follows the finger, and goes if it was pulled far or flicked. */
+
+  /** The sheet follows the finger and goes if it was pulled far or flicked; one drag at a time, from the handle (pointer) or the body (touch). */
+  const drag = useRef<{ y0: number; t: number; lastY: number; v: number; dy: number } | null>(null);
+  const dragStart = (y: number) => {
+    const el = sheet.current;
+    if (!el || closing.current) return;
+    drag.current = { y0: y, t: performance.now(), lastY: y, v: 0, dy: 0 };
+    el.style.animation = 'none';
+    el.style.transition = '';
+  };
+  const dragMove = (y: number) => {
+    const g = drag.current;
+    const el = sheet.current;
+    if (!g || !el) return;
+    const now = performance.now();
+    g.dy = Math.max(0, y - g.y0);
+    g.v = (y - g.lastY) / Math.max(1, now - g.t);
+    g.t = now;
+    g.lastY = y;
+    el.style.transform = `translateY(${g.dy}px)`;
+  };
+  const dragEnd = (cancel: boolean) => {
+    const g = drag.current;
+    const el = sheet.current;
+    drag.current = null;
+    if (!g || !el) return;
+    if (!cancel && (g.dy > el.offsetHeight * 0.3 || g.v > 0.6)) {
+      // Carry on down from where the finger let go, then the real close.
+      el.style.transition = 'transform 200ms var(--ease-out)';
+      el.style.transform = 'translateY(100%)';
+      close();
+    } else {
+      el.style.transition = 'transform 200ms var(--ease-out)';
+      el.style.transform = '';
+      window.setTimeout(() => (el.style.transition = ''), 220);
+    }
+  };
+  /** Pointer handlers for the grab handle. */
   const grab = {
     onPointerDown: (e: React.PointerEvent) => {
-      const el = sheet.current;
-      if (!el) return;
-      const y0 = e.clientY;
-      let dy = 0;
-      let t0 = performance.now();
-      let lastY = y0;
-      let v = 0;
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-      el.style.animation = 'none';
-      const move = (ev: PointerEvent) => {
-        dy = Math.max(0, ev.clientY - y0);
-        const now = performance.now();
-        v = (ev.clientY - lastY) / Math.max(1, now - t0);
-        t0 = now;
-        lastY = ev.clientY;
-        el.style.transform = `translateY(${dy}px)`;
-      };
-      const up = () => {
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', up);
-        window.removeEventListener('pointercancel', up);
-        if (dy > el.offsetHeight * 0.3 || v > 0.6) close();
-        else {
-          el.style.transition = 'transform 200ms var(--ease-out)';
-          el.style.transform = '';
-          window.setTimeout(() => (el.style.transition = ''), 220);
-        }
-      };
-      window.addEventListener('pointermove', move);
-      window.addEventListener('pointerup', up);
-      window.addEventListener('pointercancel', up);
+      dragStart(e.clientY);
     },
+    onPointerMove: (e: React.PointerEvent) => dragMove(e.clientY),
+    onPointerUp: () => dragEnd(false),
+    onPointerCancel: () => dragEnd(true),
   };
+  // The rest of the sheet, by touch. The sheet's own scroller keeps its native scrolling; the sheet takes the gesture only for a pull down at the top.
+  const live = useRef({ start: dragStart, move: dragMove, end: dragEnd });
+  live.current = { start: dragStart, move: dragMove, end: dragEnd };
+  useEffect(() => {
+    const el = sheet.current;
+    if (!el) return;
+    let t0: { x: number; y: number; last: number; sc: HTMLElement | null; list: HTMLElement | null } | null = null;
+    let mode: 'idle' | 'drag' | 'proxy' | 'native' | 'skip' = 'idle';
+    const ts = (e: TouchEvent) => {
+      mode = 'idle';
+      t0 = null;
+      if ((e.target as HTMLElement).closest('.ms-grab') || e.touches.length !== 1) return;
+      const sc = scrollerOf(e.target, el);
+      // A swipe that starts outside every scroller (the Add music search block) drives the list instead.
+      t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, last: e.touches[0].clientY, sc, list: sc ? null : el.querySelector<HTMLElement>('.ms-sbody') };
+    };
+    const tm = (e: TouchEvent) => {
+      if (!t0 || mode === 'skip' || mode === 'native') return;
+      const y = e.touches[0].clientY;
+      if (mode === 'idle') {
+        const dy = y - t0.y;
+        const dx = e.touches[0].clientX - t0.x;
+        if (Math.abs(dy) < 10 && Math.abs(dx) < 10) return;
+        if (Math.abs(dy) < 2 * Math.abs(dx)) return void (mode = 'skip');
+        const target = t0.sc ?? t0.list;
+        if (dy > 0 && (!target || target.scrollTop <= 0)) {
+          mode = 'drag';
+          live.current.start(y);
+        } else mode = t0.sc ? 'native' : 'proxy';
+      }
+      if (mode === 'drag') {
+        e.preventDefault();
+        live.current.move(y);
+      } else if (mode === 'proxy') {
+        e.preventDefault();
+        if (t0.list) t0.list.scrollTop -= y - t0.last;
+        t0.last = y;
+      }
+    };
+    const te = (e: TouchEvent) => {
+      if (mode === 'drag') live.current.end(e.type === 'touchcancel');
+      mode = 'idle';
+      t0 = null;
+    };
+    el.addEventListener('touchstart', ts, { passive: true });
+    el.addEventListener('touchmove', tm, { passive: false });
+    el.addEventListener('touchend', te);
+    el.addEventListener('touchcancel', te);
+    return () => {
+      el.removeEventListener('touchstart', ts);
+      el.removeEventListener('touchmove', tm);
+      el.removeEventListener('touchend', te);
+      el.removeEventListener('touchcancel', te);
+    };
+  }, []);
   return { out, close, sheet, grab };
 }
 
@@ -148,16 +226,12 @@ export function SongSheet({ song, lang, m, offline, onClose, onUse }: { song: So
   const mine = p.id === song.id && p.tag === 'prev';
   const left = Math.max(0, to - (mine ? p.pos : from));
   const own = song.src === 'own';
+  const mux = useCanSaveWithMusic();
   const blocked = own && song.status === 'remote' && offline;
-  const facts: [IconName, string, string][] = own
-    ? [
-        ['beat', m.factOwn1[0], m.factOwn1[1]],
-        ['note', m.factOwn2[0], m.factOwn2[1]],
-      ]
-    : [
-        ['beat', m.factMine1(Math.round(song.bpm))[0], m.factMine1(Math.round(song.bpm))[1]],
-        ['note', m.factMine2[0], m.factMine2[1]],
-      ];
+  // The second fact is the "saved with the music" promise: only on a phone that can keep it; one that cannot gets the honest line.
+  const fact1 = own ? m.factOwn1 : m.factMine1(Math.round(song.bpm));
+  const fact2 = mux === true ? (own ? m.factOwn2 : m.factMine2) : mux === false ? m.factNo : null;
+  const facts: [IconName, string, string][] = [['beat', fact1[0], fact1[1]], ...(fact2 ? [['note', fact2[0], fact2[1]] as [IconName, string, string]] : [])];
   return createPortal(
     <div className={'ms-layer' + (out ? ' out' : '')}>
       <div className="ms-scrim" onClick={close} />
@@ -170,9 +244,9 @@ export function SongSheet({ song, lang, m, offline, onClose, onUse }: { song: So
             <Cover song={song} size="lg" />
             <span className="ms-meta">
               <b>{title}</b>
-              <span className="ms-sub">{m.sheetLine(own ? m.sheetArtist : m.subMine(0).split(' · ')[0], song.length, Math.round(song.bpm))}</span>
+              <span className="ms-sub">{m.sheetLine(own ? m.sheetArtist : m.sheetArtistMine, song.length, Math.round(song.bpm))}</span>
               <span className="ms-tags">
-                {tagsOf(song, m, offline).map((t) => (
+                {tagsOf(song, m, offline, mux).map((t) => (
                   <span key={t.text} className={'ms-tag' + (t.cls ? ' ' + t.cls : '')}>
                     {t.text}
                   </span>
