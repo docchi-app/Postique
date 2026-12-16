@@ -15,11 +15,8 @@ ok() { echo "ok: $*"; }
 
 adb install -r "$APK" || { echo "FAIL: install"; exit 1; }
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || fail "pm grant"
-adb shell settings put global show_touches 0
-# Same clock in every shot (a demo status bar), so the frames look alike.
-adb shell settings put global sysui_demo_allowed 1
-demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
-demo enter; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false; demo network -e wifi show -e level 4; demo notifications -e visible false
+# A phone-sized screen on the CI emulator (the Pixel 6 profile took the whole emulator down on the first try).
+adb shell wm size 1080x2340; adb shell wm density 440
 
 launch() {
   adb logcat -c
@@ -121,6 +118,6 @@ cold
 home_key
 wait_shade 90 'channel=new_designs' && lock_shot lock-new-public || fail "lock new: no notification"
 adb shell locksettings clear --old 1234 > /dev/null 2>&1
-demo exit
+adb shell wm size reset; adb shell wm density reset
 adb logcat -d > "$OUT/logcat.txt"
 exit $status
