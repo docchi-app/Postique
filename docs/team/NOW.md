@@ -4,7 +4,7 @@ App main: 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped,
 
 ## Live children
 None. Builder session_01DKV8rk1jhiHuSohS3X5B73 and Review DA session_01DKV8rjVMrCFwrCCe6nhUcT archived. No scheduled check-ins.
-Waiting: Android CI run on 3ca877e (smoke fix). Owner question open: remove stray "?" at end of the editor coach line.
+CI green on 3ca877e (smoke rerun after an emulator stall: 3 back presses leave the editor, back on Home minimizes). Owner question open: remove stray "?" at end of the editor coach line.
 
 ## Next
 - R2 notifications (needs owner: nudge copy pick, 8 options on drafts mockup artifact screens 5/5b; OK on bundle tagging new/seasonal/trending) → B-032/B-031 editor follow-ups, B-029 polish leftovers, B-030 crop drag/pinch, B-025, B-021.
