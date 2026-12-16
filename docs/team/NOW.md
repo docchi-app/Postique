@@ -4,7 +4,8 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 
 ## Live children
 (owner 10:30Z: run sessions in parallel, no stuck sessions → lead checks all children every 10 min, interrupts any silent >15 min)
-- R2 save(34) fixer session_01DKV8rfsdRiCru1k4qF1txi (Sonnet high, 10:32Z): "old batch survived the restart" on a604230.
+- save(34) = flake (app code identical to green 775e776; fresh run 49776972423 on 1bfafe5 save green); fixer archived. If it recurs: add a retry +
+  PQ_LOG in cleanOldBatches (it swallows errors). Watch it on the final merge run.
 - R2 Review DA done 10:40Z (1 MUST save(34), 4 SHOULD, see drafts.md), archived. SHOULD fixer session_01DKV8rjZPRkd5wxQitv3MJM (Sonnet high, 10:41Z):
   S2 ids CI check, S3 public-version assert, S4 cancel shown notification, L1 ledger ack. Soft-ask-over-toast → builder 2.
 - Trending builder session_01DKV8rkHDNee5wAFG2wEakP (Sonnet high, 10:36Z) on feat/trending, spec features/trending.md @ 0e5de8f (design session done, archived).
