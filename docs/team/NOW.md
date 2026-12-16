@@ -8,7 +8,7 @@ App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OT
 3. Carousel preview slides go under the header/preview row.
 Plus a sweep of every sheet × detent × template (carousel/story) at 390/360, en+hi. Owner shot: branch design/owner-bugs-1217.
 Process: Design DA audit → builder → owner shots + APK. Owner wants it fast; no stuck sessions.
-- 22:31Z lead #8 (session_01DKV8rgtwq7o6zXMSDe4a8s) up. Design DA session_01DKV8rkQkoc7BPAyZBErjDW auditing (real-touch CDP repro + root causes; output design/b041-audit, docs/team/reviews/b041-design-da.md). DA DONE 22:52Z (design/b041-audit 8cbb20b, root cause: `.a-sheet *` overscroll-behavior contain). Spec features/b041-sheet-touch.md (ca9af4b). Builder session_01DKV8rfzZQLHFe2kpTb3AxD on fix/sheet-touch (22:53Z). Design DA idle (kept for a quick re-check of the built branch).
+- 22:31Z lead #8 (session_01DKV8rgtwq7o6zXMSDe4a8s) up. Design DA session_01DKV8rkQkoc7BPAyZBErjDW auditing (real-touch CDP repro + root causes; output design/b041-audit, docs/team/reviews/b041-design-da.md). DA DONE 22:52Z (design/b041-audit 8cbb20b, root cause: `.a-sheet *` overscroll-behavior contain). Spec features/b041-sheet-touch.md (ca9af4b). Builder session_01DKV8rfzZQLHFe2kpTb3AxD on fix/sheet-touch (22:53Z). BUILT cea3719: gate 54→0 FAIL, overlays 25/25, sweep 0 MUST, CI green 49931813981, Android touch job added. Design DA re-check PASS (archived). Builder fixing 2 SHOULDs (scrollTop reset on tool change, 360 hi peek). Then lead merges to main (T1; a branch APK would lose the fix to OTA on the 2nd cold start) → owner page (draft in lead scratchpad) + main APK.
 - W3 Review DA session_01DKV8rkR69NJDF133kEMwyd re-pointed to lead #8.
 
 ## In flight: music release 1 (W3), features/music-w3.md

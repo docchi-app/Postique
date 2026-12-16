@@ -45,3 +45,4 @@ B-041 2026-12-16 OWNER BUGS (phone shot on design/owner-bugs-1217, shots/): (1) 
 B-042 2026-12-16 D-051 slow path (phones without WebCodecs H.264 must still save WITH music). The owner's S24 Ultra (WebView 158) has the fast path: real test video was H.264 + AAC with A/V within ±16.7 ms (task 0). So W3 ships the fast path; the slow path is the NEXT package after W3 (native Media3 encoder in a new APK vs WASM H.264 with a licence check). Until then those phones see an honest "can't add music on this phone yet".
 
 B-043 2026-12-17 Pre-existing main QA failures (W3 Review DA): qa/editor-v2.mjs (13 fails), wave1-editor (3), scroll-lock (.ns-sheet timeout) fail the same on main. Fix or update the stale scripts; drafts-reel "main drops reel" check is stale.
+B-044 2026-12-17 Colour sheet at half has an empty ~60 px band above the swatches (B-041 Design DA LATER; qa.md: no empty band under a single row). Photos half also shows a band under the strip.
