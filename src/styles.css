@@ -1218,6 +1218,10 @@ html[lang='hi'] .ghost {
   border-radius: 999px;
   padding: var(--sp-1);
 }
+/* A plain wrapper everywhere; the Type tool's half sheet makes it the horizontal scroller of a labelled row. */
+.seg-scroll {
+  display: contents;
+}
 .seg-pill {
   position: absolute;
   top: var(--sp-1);

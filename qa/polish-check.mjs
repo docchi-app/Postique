@@ -73,8 +73,12 @@ for (const lang of ['en', 'hi']) {
             // the visible top of the first tile (row top + its own padding)
             const kid = [...rows[0].children].find((k) => k.getBoundingClientRect().height > 0);
             out.first = Math.round((kid.getBoundingClientRect().top - head.bottom) * 10) / 10;
+            // A tall panel (Type: three labelled rows) scrolls inside the half sheet: its last row must rest above the bottom edge once scrolled to the end.
+            const sc = sheet.querySelector('.a-scroll');
+            sc.scrollTop = sc.scrollHeight;
             const lastRow = rows.at(-1).getBoundingClientRect();
             out.hole = Math.round((scroller.bottom - lastRow.bottom) * 10) / 10;
+            sc.scrollTop = 0;
             out.top = out.first;
           }
           out.sheetH = Math.round(sheet.getBoundingClientRect().height);

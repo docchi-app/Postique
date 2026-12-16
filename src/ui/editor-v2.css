@@ -558,7 +558,11 @@ html[lang='hi'] .v2-tool .lbl {
   line-height: 1.25;
   color: var(--muted);
   white-space: normal;
-  max-height: 2.5em;
+  /* Never cut mid-sentence without an ellipsis: two lines at most. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .a-all, .a-undo {
   flex: none;
@@ -641,6 +645,11 @@ html[lang='hi'] .v2-tool .lbl {
 .a-sheet .a-scroll .a-body.vt .swatches,
 .a-sheet .a-scroll .a-body.vt .tstyles {
   gap: var(--sp-3);
+}
+/* The selected swatch's ring (4 px, grown 8%) must clear the scroller's clipping edge on every side: ≥ ring + 2. */
+.a-sheet .a-scroll .a-body.vt .swatches {
+  padding: var(--sp-2);
+  margin: 0 calc(var(--sp-2) * -1);
 }
 .v2-h {
   margin: var(--sp-3) 0 var(--sp-1);
@@ -884,32 +893,70 @@ html[lang='hi'] .sug {
 .a-body.hz .tblock .tlabel {
   display: none;
 }
+.a-sheet[data-tool='type'] {
+  --a-half-x: 30px;
+}
 .a-body.hz .tstyles {
   margin: 0;
 }
+/* Type at half: the font tiles, then one labelled row per option (Effect, Text colour, Animation), each label at the gutter and its own
+   pills scrolling to the screen edge. The sheet scrolls down to the last row. */
 .a-body.hz .type-opts {
-  --row-gap: var(--sp-5);
+  --lab-w: 84px;
   display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  overflow: visible;
+  padding: 0;
+}
+.a-body.hz .type-opts::after {
+  content: none;
+}
+.a-body.hz .type-opts > * {
+  margin: 0;
+}
+.a-body.hz .type-opts .seg-row, .a-body.hz .type-opts .tblock {
+  display: flex;
+  flex-direction: row;
   align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-left: var(--gutter);
+}
+.a-body.hz .type-opts .seg-label, .a-body.hz .type-opts .tblock .tlabel {
+  display: block;
+  flex: none;
+  width: var(--lab-w);
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.25;
+}
+.a-body.hz .type-opts .seg-scroll, .a-body.hz .type-opts .tmotions {
+  display: flex;
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.a-body.hz .type-opts > * {
+.a-body.hz .type-opts .seg-scroll::-webkit-scrollbar {
+  display: none;
+}
+.a-body.hz .type-opts .seg-scroll::after, .a-body.hz .type-opts .tmotions::after {
+  content: '';
   flex: none;
-  margin: 0;
-}
-.a-body.hz .type-opts .seg-row {
-  gap: var(--sp-2);
-}
-.a-body.hz .type-opts .seg-label {
-  min-width: 0;
+  width: calc(var(--gutter) - var(--sp-2));
 }
 .a-body.hz .type-opts .seg {
-  min-width: 210px;
+  flex: none;
+  width: max-content;
+  max-width: none;
+  grid-template-columns: repeat(var(--n, 2), 1fr);
 }
-.a-body.hz .type-opts .tblock {
-  display: flex;
-  align-items: center;
+.a-body.hz .type-opts .seg button {
+  padding: 0 var(--sp-3);
 }
 .a-body.hz .tmotions {
   display: flex;
@@ -1375,9 +1422,6 @@ html[lang='hi'] .h-add svg {
   .a-body.hz .tblock {
     margin-top: var(--sp-1);
   }
-  .a-body.hz .type-opts .seg-row.stack {
-    gap: var(--sp-1);
-  }
   .a-sheet {
     --ring-room: 6px; /* the ring (4 px; 4.3 grown on a Colour swatch) still clears; Type at half in Hindi needs every px */
   }
@@ -1392,6 +1436,10 @@ html[lang='hi'] .h-add svg {
     --a-half-x: 8px;
   }
   .a-sheet[data-tool='type'] {
-    --a-half-x: 30px;
+    --a-half-x: 46px;
   }
+}
+/* Type scrolls inside the half sheet: air under its last row when scrolled to the end. */
+.a-sheet[data-tool='type'] .a-scroll > .h-panel.hz {
+  padding-bottom: var(--sp-2);
 }
