@@ -4,7 +4,7 @@
  * of the phone. What the PHONE does (alarms, the shade, real taps) is the emulator's job (android/ci/notify.sh); this checks what the web layer decides and shows.
  *
  *   npm run build                                   # website build  -> dist/        (section WEB)
- *   PQ_COMMIT_TIME=1 npm run build:native           # app build      -> dist-native/ (every other section)
+ *   PQ_LOG=1 PQ_COMMIT_TIME=1 npm run build:native  # app build      -> dist-native/ (every other section)
  *   node qa/notify-ui.mjs                           # starts `vite preview` on 4173 / 4174 itself when nothing answers there
  *   ONLY=ASK,TAP node qa/notify-ui.mjs              # sections: WEB BASE ASK ASKB SETTINGS LEAVE TAP NEW
  *   APP_URL=http://localhost:4174 WEB_URL=http://localhost:4173 to use servers you already run
@@ -44,7 +44,8 @@ await build({ entryPoints: [path.join(root, 'src/notify/copy.ts')], outdir: tmp,
 const C = await import(pathToFileURL(path.join(tmp, 'copy.mjs')).href);
 rmSync(tmp, { recursive: true, force: true });
 
-const isVT = (e) => /Transition was skipped/.test(e);
+// "Transition was skipped" (src/ui/motion.ts, known) and Chromium warning about vibrate() before any tap on a reloaded page (no phone here) are not errors.
+const isVT = (e) => /Transition was skipped|Blocked call to navigator.vibrate/.test(e);
 /** Page errors of a launched page; an unhandled "Transition was skipped" is reported as a note (it is in src/ui/motion.ts, intermittent, loses nothing). */
 const noErr = (L, name) => {
   const rest = L.errors.filter((e) => !isVT(e));
@@ -549,6 +550,8 @@ await section('TAP', async () => {
     check(`TAP unknown [${label}]: Home, no editor, no toast`, (await homeUp()) && !(await editorUp()) && (await U.toasts(page)).length === 0 && !since(k).some((l) => l.includes('draft opened')));
   }
   // ... and from inside the editor an unknown tap goes to Home.
+  // The soft-ask sheet comes up on Home after a draft was saved; it would cover the cards.
+  if (await sheetUp(page)) await page.getByRole('button', { name: 'Not now' }).click();
   await U.openDraftCard(page, 0);
   await fireTap(page, { v: 9, id: 'x5', kind: 'draft', draftId: 'tapA' });
   check('TAP unknown version from inside the editor: back to Home', await waitFor(async () => (await homeUp()) && !(await editorUp()), 8000));

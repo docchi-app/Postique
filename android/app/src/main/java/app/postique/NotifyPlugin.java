@@ -136,7 +136,7 @@ public class NotifyPlugin extends Plugin {
         call.resolve();
     }
 
-    /** A draft was deleted, finished or opened: its waiting notification goes (one already showing is taken down by cancelAll on resume). */
+    /** A draft was deleted, finished or opened: its waiting notification goes, and one already showing is taken down. */
     @PluginMethod
     public void cancelForDrafts(PluginCall call) {
         JSArray ids = call.getArray("draftIds");

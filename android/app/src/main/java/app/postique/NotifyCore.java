@@ -174,7 +174,7 @@ final class NotifyCore {
         write(c, "pending", left);
     }
 
-    /** Cancels the waiting notifications of these drafts (deleted or finished). One already showing is taken down by cancelAll when the app comes to the front. */
+    /** Cancels one draft's waiting notification and takes down the ones already showing (a draft was deleted or finished). */
     static synchronized void cancelForDrafts(Context c, JSONArray draftIds) {
         JSONArray all = read(c, "pending");
         JSONArray left = new JSONArray();

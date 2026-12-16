@@ -106,6 +106,8 @@ export default defineConfig(({ mode }) => {
       __COMMIT_TIME__: commitTime(native),
       // CI-only test hook for the native save (platform/testHook.ts). Off unless PQ_TEST=1, so a normal app build does not contain it.
       __PQ_TEST__: native && process.env.PQ_TEST === '1',
+      // Two console lines the notification tests read (draft opened / draft gone). On for PQ_TEST builds, or PQ_LOG=1 (qa/notify-ui.mjs); off in the shipped app.
+      __PQ_LOG__: native && (process.env.PQ_TEST === '1' || process.env.PQ_LOG === '1'),
     },
     build: { outDir: native ? 'dist-native' : 'dist' },
     server: { port: 5173 },

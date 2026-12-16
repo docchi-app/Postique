@@ -190,8 +190,10 @@ export function App() {
   /* ------------------------------------------------------------------ back */
   // Back goes one level at a time: an open sheet or panel closes first, then the editor returns to Home (see platform/back.ts).
   // Leaving saves the post as a draft without asking; the question only comes up when the write failed (or the person chose not to keep it).
+  // Set by leave(), cleared by show(): until then renders must not copy the old post back into draftRef (Home's state lands a frame later, in a view transition).
+  const didLeave = useRef(false);
   const draftRef = useRef(draft);
-  draftRef.current = draft;
+  if (!didLeave.current) draftRef.current = draft;
   // The draft as it was when the template opened, was restored, or was last exported: "edited" = it differs from that.
   const savedDraft = useRef<Draft | null>(null);
   const edited = () => !!draftRef.current && !!savedDraft.current && !sameEdits(draftRef.current, savedDraft.current);
@@ -206,6 +208,7 @@ export function App() {
     });
   // Leaves outright, taking the editor's history entry with it (the popstate that follows finds no editor and is ignored).
   const leave = () => {
+    didLeave.current = true;
     if (idRef.current) saver.forget(idRef.current);
     idRef.current = null;
     exported.current = null;
@@ -324,7 +327,8 @@ export function App() {
   /** Shows a draft in the editor (a fresh one, or one read back from the phone). */
   const show = (d: Draft, id: string | null, ex: Draft | null, ui?: EditorUi) => {
     // The emulator test (android/ci/notify.sh) reads which draft opened from this line.
-    if (__PQ_TEST__) console.log('[postique] draft opened ' + (id ?? 'new'));
+    if (__PQ_LOG__) console.log('[postique] draft opened ' + (id ?? 'new'));
+    didLeave.current = false;
     idRef.current = id;
     createdHere.current = false;
     exported.current = ex;
@@ -449,7 +453,7 @@ export function App() {
     if (r.kind === 'home') return;
     const rec = await db.getDraft(r.draftId).catch(() => undefined);
     if (!rec || rec.status === 'saved' || !templateOf(rec.tplId)) {
-      if (__PQ_TEST__) console.log('[postique] notify tap: draft ' + r.draftId + ' is gone, Home');
+      if (__PQ_LOG__) console.log('[postique] notify tap: draft ' + r.draftId + ' is gone, Home');
       return toast(sRef.current.toastNudgeGone);
     }
     await openDraft(r.draftId);
