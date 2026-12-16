@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { Strings } from '../i18n';
 import { useBack } from '../platform/back';
 import { useScrollLock } from './useScrollLock';
+import { useToastHold } from './useToastHold';
 
 /**
  * The notification soft-ask (mockup screen 4): a bottom sheet on Home, shown after the first draft is saved. It says what the person would get
@@ -11,6 +12,7 @@ import { useScrollLock } from './useScrollLock';
 export function NotifySheet({ s, onYes, onNo }: { s: Strings; onYes: () => void; onNo: () => void }) {
   useBack(true, onNo);
   useScrollLock();
+  useToastHold();
   const id = useId();
   return (
     <div className="note-wrap capw">

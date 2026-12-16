@@ -100,11 +100,11 @@ async function run(key) {
   };
   /** Does the page behind move? Wheel + touch-ish scroll on the backdrop, report scrollY before/after. */
   const chain = async (label, x, y) => {
-    const before = await page.evaluate(() => [scrollY, ...[...document.querySelectorAll('.grid,.home,.v2-stage,.st-body')].map((e) => e.scrollTop)]);
+    const before = await page.evaluate(() => [scrollY, ...[...document.querySelectorAll('.grid,.home,.v2-stage,.st-body,.settings,.a-scroll')].map((e) => e.scrollTop)]);
     await page.mouse.move(x, y);
     await page.mouse.wheel(0, 600);
     await page.waitForTimeout(400);
-    const after = await page.evaluate(() => [scrollY, ...[...document.querySelectorAll('.grid,.home,.v2-stage,.st-body')].map((e) => e.scrollTop)]);
+    const after = await page.evaluate(() => [scrollY, ...[...document.querySelectorAll('.grid,.home,.v2-stage,.st-body,.settings,.a-scroll')].map((e) => e.scrollTop)]);
     report.push(`## ${key} chain ${label}: before=${before} after=${after} ${JSON.stringify(before) === JSON.stringify(after) ? 'LOCKED' : 'MOVED'}`);
   };
 
@@ -233,8 +233,8 @@ async function run(key) {
       await page.locator('.pv-actions button').first().click();
       await shot('ed-export', { wait: 900 });
       await chain('export', cfg.w / 2, 100);
-      // Export sits on top of Preview: Back twice until the editor top bar is back.
-      for (let i = 0; i < 3 && !(await page.locator('.v2-top .v2-back').count()); i++) {
+      // Export sits on top of Preview: Back (up to three times) until neither is open and the editor is reachable.
+      for (let i = 0; i < 3 && (await page.locator('.pv, .sheet-wrap').count()); i++) {
         await page.goBack();
         await page.waitForTimeout(600);
       }

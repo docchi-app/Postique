@@ -157,6 +157,12 @@ button:disabled {
   color: var(--text);
   background: var(--raised);
 }
+/* The ✕ of a sheet header: the glyph stays small, the hit area is 44 x 44 (its right edge keeps the old place). */
+.sheet-head .ghost {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -4px -8px -4px 0;
+}
 .link {
   color: var(--accent);
   text-decoration: underline;

@@ -514,16 +514,17 @@ html[lang='hi'] .v2-tool .lbl {
   align-items: center;
   gap: var(--sp-2);
   min-height: 48px;
-  padding: var(--sp-3) var(--sp-2) 0 var(--gutter);
+  padding: var(--gutter) var(--sp-2) 0 var(--gutter);
   touch-action: none;
   cursor: grab;
 }
+/* The grabber bar sits at y 2..7; the controls start at y 16: 9 px clear, never touching. */
 .a-pill {
   position: absolute;
-  top: 2px;
+  top: 0;
   left: 50%;
   width: 64px;
-  height: 22px;
+  height: 9px;
   margin-left: -32px;
   display: grid;
   place-items: center;
@@ -1103,6 +1104,13 @@ html[lang='hi'] .h-add svg {
   gap: var(--sp-2);
   padding: var(--sp-1) var(--gutter) var(--sp-2);
 }
+/* In the full sheet the body already keeps the 16 px gutter: the grid, its heading and its caption start on it (not 32 px in). */
+.a-body.vt .pgrid {
+  padding-inline: 0;
+}
+.a-body.vt .pgrid-wrap .v2-h, .a-body.vt .pgrid-wrap .hint {
+  padding-inline: 0;
+}
 .pg-tile {
   position: relative;
   aspect-ratio: 1;
@@ -1404,7 +1412,7 @@ html[lang='hi'] .h-add svg {
    A tighter grabber row, no example-words hint, tighter first rows, and (only where still needed) a few px more sheet. */
 @media (max-height: 799px) {
   .editor.v2 .a-head {
-    padding-top: var(--sp-2);
+    padding-top: 14px; /* grabber 2..7, controls from 14: 7 px clear on the short phones */
     min-height: 44px;
   }
   .a-sheet.half .fields {

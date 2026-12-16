@@ -1451,7 +1451,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
             {!whole && activeBox && tool === 'words' && open && <div className={'v2-outline' + (zoomOn ? ' dim' : '')} style={boxStyle(activeBox, 4)} />}
             {!whole && introBoxes.map((b, i) => <div key={i} className="v2-intro" style={boxStyle(b, 6)} />)}
-            {!whole && introPhotos.map((b, i) => <div key={'p' + i} className="v2-intro photo" style={b} />)}
+            {!whole && tool !== 'words' && introPhotos.map((b, i) => <div key={'p' + i} className="v2-intro photo" style={b} />)}
           </div>
   );
 
@@ -1942,7 +1942,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           <span>{t2.add2}</span>
         </button>
       </div>
-      {!(sel !== null && d.raw[sel]) && <p className="hint pg-hint">{userCount === 0 ? t2.sampleOnly : s.photoCount(filledShown, shown)}</p>}
+      {!(sel !== null && d.raw[sel]) && userCount === 0 && <p className="hint pg-hint">{t2.sampleOnly}</p>}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </div>
   );
