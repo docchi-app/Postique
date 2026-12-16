@@ -1,7 +1,7 @@
 # Notification shots on an Android emulator
 
 Real Android 14 (API 34 emulator, Google APIs image, 1080x2340 at 440 dpi, demo status bar 9:41). Made by the CI job `notify-shots`
-(`android/ci/notify-shots.sh`, branch `feat/ci-shots`, run 49790311494's successor on sha 099d158). The PQ_TEST build is used so a draft nudge
+(`android/ci/notify-shots.sh`, branch `feat/ci-shots`, run 49798725325 on sha 099d158). The PQ_TEST build is used so a draft nudge
 arrives in seconds. Google Play services are off and the other apps' notices are switched off, so the shade holds only Postique.
 The grey "Android System" group under the card is the emulator's own (serial console, keyboard); a phone does not have it.
 
