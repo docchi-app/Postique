@@ -100,10 +100,26 @@ for (const lang of ['en', 'hi']) {
   r = await makeAndRead(L, `${lang}-no-h264-desktop-flag`, false);
   check(`${lang}: no H.264, flag on, desktop browser: no "Get the app" line`, !GET_APP.test(r.status) && /Instagram/.test(r.status), r.status);
   await L.close();
-  // 2a2. A config that passes the probe but fails while encoding (every configure() throws): the real-time recorder saves it, and the result is honest (review M1).
+  // 2a2. A config that passes the probe but fails while encoding (every configure() throws): the take gives up after its budget while rungs are left, so the reason
+  // is the "encoder" one (Try again), not "this phone can't"; the file is silent and the result never says "with music" (review M1, r2 MUST2b).
   L = await reel(() => { const R = VideoEncoder; window.VideoEncoder = class extends R { configure() { throw new Error('stub: configure refused'); } }; }, lang);
   r = await makeAndRead(L, `${lang}-runtime-fail`, false);
-  check(`${lang}: every config fails at configure(): Made without music + the reason, silent file, never "with music"`, !r.ok && !r.hasAudio && (lang === 'hi' ? /बिना संगीत के बनी/.test(r.status) && !/संगीत के साथ/.test(r.status) : /Made without music/.test(r.status) && !/with music/.test(r.status)) && /Instagram/.test(r.status), JSON.stringify(r));
+  const again = await L.page.locator('.sound-status .mu-btn').count();
+  check(`${lang}: every config fails at configure(), rungs left: Made without music + "something went wrong" + Try again, silent file, never "with music"`, !r.ok && !r.hasAudio && again === 1 && (lang === 'hi' ? /बिना संगीत के बनी/.test(r.status) && !/संगीत के साथ/.test(r.status) && /कुछ गड़बड़/.test(r.status) : /Made without music/.test(r.status) && !/with music/.test(r.status) && /went wrong/.test(r.status)), JSON.stringify(r));
+  await L.close();
+  // 2a3. ONE config is "supported" and it fails at configure(): no rung is left after the take, so the result says "this phone can't" (no-h264), and when the Save sheet
+  // is opened again it no longer promises music (review r2 MUST2a: the sheet used to keep its first answer for the whole session).
+  L = await reel(() => { const R = VideoEncoder; const ok = R.isConfigSupported.bind(R); R.isConfigSupported = async (c) => (c.codec === 'avc1.640028' && c.width === 1080 ? ok(c) : { supported: false, config: c }); window.VideoEncoder = class extends R { configure() { throw new Error('stub: configure refused'); } }; }, lang);
+  const before = (await L.page.locator('.kind-sub').allInnerTexts()).join(' | ');
+  r = await makeAndRead(L, `${lang}-last-rung-fails`, false);
+  check(`${lang}: the only rung fails: the sheet promised music before, the result is honest (no-h264 reason), silent file`, WITH.test(before) && !r.ok && !r.hasAudio && /Instagram/.test(r.status), `${before} | ${r.status}`);
+  await L.page.goBack();
+  await L.page.waitForSelector('.kind-sub', { state: 'detached', timeout: 5000 }).catch(() => {});
+  await L.page.locator('.pv-actions .primary').tap();
+  await L.page.waitForSelector('.kind-sub');
+  await sleep(500);
+  const reopened = (await L.page.locator('.kind-sub').allInnerTexts()).join(' | ');
+  check(`${lang}: after that failure the Save sheet, opened again, says "without music" up front`, WITHOUT.test(reopened) && !WITH.test(reopened.replace(/without|बिना/g, 'X')), reopened);
   await L.close();
   // 2b. Only the rotated 1920x1080 rung works (B-042a AC6): the sheet and the result still say "with music", the file has AAC and is stored landscape with a rotation.
   L = await reel(onlyRung4, lang);

@@ -319,7 +319,8 @@ const failing = () => {
     configure(cfg) {
       const f = window.__fail;
       window.__configures.push(`${cfg.codec} ${cfg.width}x${cfg.height}`);
-      this.__bad = !!f?.match(cfg);
+      this.__bad = !!f?.match(cfg) && !(f.times !== undefined && f.times <= 0);
+      if (this.__bad && f.times !== undefined) f.times--;
       if (this.__bad && f.mode === 'configure') throw new Error('stub: configure refused');
       return super.configure(cfg);
     }
@@ -328,7 +329,12 @@ const failing = () => {
         const mode = window.__fail.mode;
         this.__n++;
         if (mode === 'encode') {
-          if (this.__n === 12) this.__init.error(new DOMException('stub: the encoder died', 'EncodingError'));
+          // `hide`: the page goes to the background just before the encoder dies (document.hidden + a visibilitychange), as when the app is backgrounded.
+          if (this.__n === 12 && window.__fail.hide) {
+            Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+            document.dispatchEvent(new Event('visibilitychange'));
+          }
+          if (this.__n === 12) this.__init.error(new DOMException('stub: the encoder died', window.__fail.errName || 'EncodingError'));
           if (this.__n >= 12) return;
         }
         if (mode === 'stall') return;
@@ -341,7 +347,8 @@ const failing = () => {
   };
 };
 const bothStubs = `(${stub})();(${failing})();`;
-const setFail = (pg, mode, match) => pg.evaluate(([m, f]) => (window.__fail = { mode: m, match: new Function('c', `return ${f}`) }), [mode, match]);
+const setFail = (pg, mode, match, extra = {}) => pg.evaluate(([m, f, x]) => (window.__fail = { mode: m, match: new Function('c', `return ${f}`), ...x }), [mode, match, extra]);
+const lsBad = (pg) => pg.evaluate(() => localStorage.getItem('pq-bad-h264'));
 const save = (pg, music) => pg.evaluate((a) => window.qa.exportVideo(a), { id: 'bento', keep: true, ...(music ? { music: { b64: song, start: 0, vol: 1 } } : {}) });
 const confs = (pg) => pg.evaluate(() => window.__configures);
 
@@ -409,25 +416,100 @@ if (want('runtime')) {
     if (v.b64) checkFile(file, label, 3, Math.round(v.seconds * FPS), false);
     await pg.close();
   }
-  // C. Every config fails: three tries per save (two demotions), then the real-time recorder with the honest "no-h264" reason. A save walks down
-  // three configs at a time and remembers them: nine configs = three saves, the fourth asks the encoder nothing.
+  // C. Every config fails: a save may give up on two configs (remembered as bad) and a third try that fails ends the take (marks nothing more); the real-time
+  // recorder then makes the silent file. While a rung is left the reason is "encoder" (Try again); once no rung is left it is "no-h264" (the honest copy).
+  // Nine configs: saves 1-4 give up on two each and leave one on trial; the fifth fails on the last one; after that the encoder is not asked at all.
   {
     const label = 'runtime: every config fails';
     const pg = await open('', bothStubs);
     await setFail(pg, 'configure', 'true');
-    let n = 0;
-    for (const save_ of [1, 2, 3, 4]) {
+    const whys = [];
+    let last = 0;
+    for (let n = 1; n <= 8; n++) {
       const v = await save(pg, true);
       const c = await confs(pg);
-      console.log(`${label}, save ${save_}: ${v.error ?? `${v.encoder}, audio ${v.audio}, why ${v.audioWhy}, format ${v.fmt}`}; configure() calls so far ${c.length}`);
-      if (v.encoder !== 'mediarecorder' || v.audio !== 'none' || v.audioWhy !== 'no-h264') fail(`${label}, save ${save_}: ${v.encoder} / audio ${v.audio} / why ${v.audioWhy}, want mediarecorder / none / no-h264`);
-      const want_ = Math.min(9, save_ * 3);
-      if (c.length !== want_) fail(`${label}, save ${save_}: ${c.length} configure() calls, want ${want_}`);
-      n = c.length;
+      whys.push(v.audioWhy);
+      console.log(`${label}, save ${n}: ${v.error ?? `${v.encoder}, audio ${v.audio}, why ${v.audioWhy}`}; configure() calls this save ${c.length - last}, ${c.length} in all`);
+      if (v.encoder !== 'mediarecorder' || v.audio !== 'none') fail(`${label}, save ${n}: ${v.encoder} / audio ${v.audio}, want mediarecorder / none`);
+      if (v.audioWhy === 'no-h264') {
+        const again = await save(pg, true);
+        const c2 = await confs(pg);
+        console.log(`  one more save: ${again.encoder}, why ${again.audioWhy}, configure() calls ${c2.length - c.length}`);
+        if (c2.length !== c.length || again.audioWhy !== 'no-h264' || again.encoder !== 'mediarecorder') fail(`${label}: after the last config the encoder is still asked (${c2.length - c.length} calls) / why ${again.audioWhy}`);
+        break;
+      }
+      last = c.length;
     }
     const r = await pg.evaluate(() => window.qa.ladder());
-    if (r.rung !== null || n !== 9) fail(`${label}: the ladder still offers ${JSON.stringify(r.rung)} after nine failures`);
-    if (r.note.fails?.length !== 9) fail(`${label}: ${r.note.fails?.length} runtime fails logged, want 9`);
+    const total = (await confs(pg)).length;
+    if (r.rung !== null || whys.join() !== 'encoder,encoder,encoder,encoder,no-h264' || total !== 13) fail(`${label}: reasons ${whys.join()}, ${total} configure() calls, ladder ${JSON.stringify(r.rung)}; want encoder x4 then no-h264, 13 calls, none left`);
+    if (r.note.fails?.length !== 9) fail(`${label}: ${r.note.fails?.length} runtime fails logged, want 9 (every config was given up on once)`);
+    await pg.close();
+  }
+  // C1. The page is in the background when the encoder dies (hidden + visibilitychange), or the OS takes the codec back (QuotaExceededError): that says nothing
+  // about the rung. It is tried once more on the same rung; nothing is remembered (no session mark, no localStorage write).
+  for (const t of [
+    { label: 'runtime: encoder dies while the page is hidden, once', extra: { hide: true, times: 1 }, times: 'once' },
+    { label: 'runtime: QuotaExceededError (codec reclaimed), once', extra: { errName: 'QuotaExceededError', times: 1 }, times: 'once' },
+    { label: 'runtime: encoder dies while the page is hidden, again and again', extra: { hide: true }, times: 'always' },
+  ]) {
+    if (!want(t.label)) continue;
+    const pg = await open('', bothStubs);
+    await setFail(pg, 'encode', `c.codec === '${HIGH}'`, t.extra);
+    const v = await save(pg, true);
+    await pg.evaluate(() => Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }));
+    const c = await confs(pg);
+    const r = await pg.evaluate(() => window.qa.ladder());
+    const stored = await lsBad(pg);
+    console.log(`${t.label}: ${v.error ?? `${v.encoder}, rung ${v.rung?.rung}, audio ${v.audio}, why ${v.audioWhy}`}; configure() calls ${c.join(' | ')}; stored ${stored}; skipped ${JSON.stringify(r.note.skipped)}; ladder rung ${r.rung?.rung}`);
+    if (stored || r.note.skipped?.length || r.rung?.rung !== 1) fail(`${t.label}: a take that died in the background marked the rung bad (stored ${stored}, skipped ${JSON.stringify(r.note.skipped)}, rung ${r.rung?.rung})`);
+    if (t.times === 'once') {
+      if (v.encoder !== 'webcodecs' || v.rung?.rung !== 1 || v.audio === 'none' || c.join() !== `${HIGH} 1080x1920,${HIGH} 1080x1920`) fail(`${t.label}: want the same rung 1 tried twice and a file with music (got ${v.encoder}, rung ${v.rung?.rung}, audio ${v.audio}, ${c.join(' | ')})`);
+    } else if (v.encoder !== 'mediarecorder' || v.audio !== 'none' || v.audioWhy !== 'encoder' || c.length !== 2) {
+      fail(`${t.label}: want MediaRecorder, silent, reason "encoder" (Try again) after two tries (got ${v.encoder}, ${v.audio}, ${v.audioWhy}, ${c.length} configure() calls)`);
+    }
+    await pg.close();
+  }
+  // C3. Size retry: one save has ONE demotion budget (the retry cannot demote twice more) and a retry that lost the song keeps the first take WITH music (even over the cap).
+  {
+    const label = 'runtime: size retry shares the budget and keeps the song';
+    // The first take is on rung 2: High fails at configure() (demotion 1), Main takes it and its frames are padded (300 kB each) to 36 MB. The retry's Main and
+    // Baseline fail too: with the budget left (one demotion) the retry demotes once, gives up on the next and the real-time recorder (silent) must NOT replace the first take.
+    const padMain = () => {
+      const Real = window.VideoEncoder;
+      window.VideoEncoder = class extends Real {
+        constructor(init) {
+          const st = { pad: false };
+          super({
+            ...init,
+            output(chunk, meta) {
+              if (!st.pad) return init.output(chunk, meta);
+              const frame = new Uint8Array(chunk.byteLength);
+              chunk.copyTo(frame);
+              const pad = 300_000;
+              const o = new Uint8Array(frame.length + 4 + pad);
+              o.set(frame);
+              new DataView(o.buffer).setUint32(frame.length, pad, false);
+              o[frame.length + 4] = 12;
+              init.output(new EncodedVideoChunk({ type: chunk.type, timestamp: chunk.timestamp, duration: chunk.duration, data: o }), meta);
+            },
+          });
+          this.__st = st;
+        }
+        configure(cfg) {
+          this.__st.pad = cfg.codec === 'avc1.4D0028' && window.__configures.length <= 2;
+          return super.configure(cfg);
+        }
+      };
+    };
+    const pg = await open('', `(${padMain})();(${failing})();(${stub})();`);
+    // Wrapping order: failing() wraps padMain's class, so its configure() logs, then calls the padding class.
+    await setFail(pg, 'configure', `c.codec === '${HIGH}' || window.__configures.length >= 3`);
+    const v = await save(pg, true);
+    const c = await confs(pg);
+    console.log(`${label}: ${v.error ?? `${(v.bytes / 1e6).toFixed(1)} MB by ${v.encoder} rung ${v.rung?.rung}, audio ${v.audio}, why ${v.audioWhy}`}; configure() calls ${c.join(' | ')}`);
+    if (v.error || v.encoder !== 'webcodecs' || v.audio === 'none' || v.bytes < MAX_BYTES) fail(`${label}: want the padded first take kept with its music (got ${v.error ?? v.encoder}, audio ${v.audio}, ${v.bytes} bytes)`);
+    if (c.length !== 4) fail(`${label}: ${c.length} configure() calls (${c.join(' | ')}), want 4: High, Main, then the retry's Main and Baseline`);
     await pg.close();
   }
   // C2. A failure that is not the encoder's (here VideoFrame cannot be made, like a drawing error) says nothing about the rung: no fall-through, nothing remembered.
@@ -449,7 +531,7 @@ if (want('runtime')) {
     await setFail(pg, 'configure', `c.codec === '${HIGH}'`);
     const v = await save(pg, true);
     console.log(`${label}: ${v.error ?? `${v.encoder}, audio ${v.audio}, why ${v.audioWhy}`}; configure() calls ${(await confs(pg)).join(' | ')}`);
-    if (v.encoder !== 'mediarecorder' || (await confs(pg)).length !== 1) fail(`${label}: ${v.encoder}, ${(await confs(pg)).length} configure() calls`);
+    if (v.encoder !== 'mediarecorder' || v.audioWhy !== 'encoder' || (await confs(pg)).length !== 1) fail(`${label}: ${v.encoder}, why ${v.audioWhy}, ${(await confs(pg)).length} configure() calls`);
     await pg.close();
   }
 }

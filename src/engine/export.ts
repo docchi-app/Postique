@@ -26,8 +26,16 @@ class AudioError extends Error {}
 
 /** The video encoder (or the muxer behind it) failed: configure() refused, the encoder errored or stopped answering. Only these move the ladder down. */
 class CodecError extends Error {
+  /** The page was hidden at some point during the take (app or tab in the background). */
+  hidden = false;
+  readonly quota: boolean;
   constructor(cause: unknown) {
     super(String(cause));
+    this.quota = (cause as { name?: string } | null)?.name === 'QuotaExceededError';
+  }
+  /** Not the config's fault: a backgrounded page loses its codec (QuotaExceededError) or wakes up with the stall timer expired. Never counted against a rung. */
+  get transient() {
+    return this.hidden || this.quota;
   }
 }
 
@@ -361,6 +369,11 @@ async function recordFrames(
   const audioSrc = audio ? (await import('./audioExport')).aacSource() : undefined;
   if (audioSrc) output.addAudioTrack(audioSrc);
 
+  // Was the page in the background during the take? Then a failure says nothing about the rung (see CodecError.transient).
+  let wasHidden = document.hidden;
+  const onVisibility = () => void (document.hidden && (wasHidden = true));
+  document.addEventListener('visibilitychange', onVisibility);
+
   let failure: unknown;
   // Ends whatever the loop is waiting for (a free slot in the encoder, the final flush) when something goes wrong.
   let wake: (() => void) | undefined;
@@ -444,21 +457,29 @@ async function recordFrames(
     return { blob, ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs', audio: audio ? audio.path : 'none', bitrate: config.bitrate };
   } catch (e) {
     await output.cancel().catch(() => {});
+    if (e instanceof CodecError) e.hidden = wasHidden;
     throw e;
   } finally {
+    document.removeEventListener('visibilitychange', onVisibility);
     clearInterval(watchdog);
     if (encoder.state !== 'closed') encoder.close();
     if (stage) stage.width = 0;
   }
 }
 
-/** How many rungs one take may give up on (and move down from) before it falls back to the real-time recorder. */
+/** How many rungs one save (both its takes) may give up on and move down from before it falls back to the real-time recorder. */
 const MAX_DEMOTIONS = 2;
+/** What one save has used up so far: shared by its first take and its size retry, so the retry cannot demote twice more. */
+type Budget = { demotions: number; sameRungRetry: boolean };
 
 /**
  * One take at `bitrate` (the clip's 1080p budget; `exact`: the encoder's own bitrate, used as is): frame by frame where the browser can, otherwise
  * (or if that fails part-way) in real time. A rung that passed the probe but fails while encoding (configure error, stalled encoder, error mid-encode)
- * is remembered as bad and the take starts again on the next rung, twice at most; then the real-time recorder takes over. A forced rung never moves.
+ * is remembered as bad and the take starts again on the next rung, twice at most per save; then the real-time recorder takes over. A forced rung never moves.
+ * A failure while the page was in the background (or a QuotaExceededError: the OS took the codec back) is not the rung's fault: it is not remembered, and the
+ * take is tried once more on the same rung before the real-time recorder takes over.
+ * The real-time recorder's file is silent: with music asked for, the reason is "no-h264" only when no rung is left; if a rung is left (the take just gave up, or
+ * the failure was not the rung's) it is "encoder", which offers Try again.
  */
 async function encodeOnce(
   c: HTMLCanvasElement,
@@ -468,11 +489,12 @@ async function encodeOnce(
   bitrate: number,
   audio?: PreparedAudio,
   exact = false,
+  budget: Budget = { demotions: 0, sameRungRetry: false },
 ): Promise<Recorded> {
   let rung = await probeLadder();
+  const none = !rung;
   let withAudio = audio;
   let audioWhy: AudioWhy | undefined;
-  let demotions = 0;
   let lastError: unknown;
   while (rung) {
     try {
@@ -493,19 +515,32 @@ async function encodeOnce(
         console.warn('WebCodecs export failed, recording in real time instead', e);
         break;
       }
-      // Not the sound's fault: this config does not work on this phone. The cached rung moves down either way, so later saves do not repeat it.
-      const failed = rung;
-      rung = await demote(failed, e);
-      if (demotions++ >= MAX_DEMOTIONS || !rung) {
+      if (e.transient) {
+        runtimeFails.push(`runtime fail ${rungLabel(rung)} (page in the background or codec reclaimed, not counted): ${String(e).slice(0, 60)}`);
+        if (!budget.sameRungRetry) {
+          budget.sameRungRetry = true;
+          console.warn(`[postique] ${rungLabel(rung)} failed while the page was in the background, trying it once more`, e);
+          continue;
+        }
+        console.warn('WebCodecs export failed again, recording in real time instead', e);
+        break;
+      }
+      // This config does not work on this phone. Past the save's budget the take gives up (and marks nothing more); otherwise it is remembered
+      // as bad and the take starts again one rung down, so later saves do not repeat it either.
+      if (budget.demotions >= MAX_DEMOTIONS) {
         console.warn('WebCodecs export failed, recording in real time instead', e);
         break;
       }
-      console.warn(`[postique] trying the next rung: ${rungLabel(rung)}`);
+      budget.demotions++;
+      rung = await demote(rung, e);
+      if (rung) console.warn(`[postique] trying the next rung: ${rungLabel(rung)}`);
+      else console.warn('WebCodecs export failed and no rung is left, recording in real time instead', e);
     }
   }
   if (lastError !== undefined && !recorderFormat()) throw lastError;
   // The real-time recorder makes a silent file: music needs the frame-by-frame path (spike S2: a mixed MediaRecorder track breaks the sync).
-  return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate)), audio: 'none', ...(audioWhy ? { audioWhy } : audio ? { audioWhy: 'no-h264' as const } : {}) };
+  const why = audioWhy ?? (audio ? (none || !rung ? 'no-h264' : 'encoder') : undefined);
+  return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate)), audio: 'none', ...(why ? { audioWhy: why } : {}) };
 }
 
 /**
@@ -536,7 +571,8 @@ async function record(
   const mark = (r: Recorded): Recorded => (audioWhy && !r.audioWhy ? { ...r, audio: 'none', audioWhy } : r);
   // The audio track's bytes are part of the 15 MB: its bitrate comes off the video's budget.
   const bitrate = videoBitrate(seconds, audio ? AUDIO_BITRATE : 0);
-  const first = mark(await encodeOnce(c, seconds, draw, onProgress, bitrate, audio));
+  const budget: Budget = { demotions: 0, sameRungRetry: false };
+  const first = mark(await encodeOnce(c, seconds, draw, onProgress, bitrate, audio, false, budget));
   // The bitrate the encoder really got (a smaller rung scales the budget down), not the 1080p budget.
   const used = first.bitrate ?? bitrate;
   console.info(`[postique] video ${first.encoder}${first.encoder === 'webcodecs' && taken ? ` rung ${taken.rung}` : ''} ${seconds.toFixed(1)} s at ${used} bps${audio ? ' + ' + first.audio : ''}: ${first.blob.size} bytes`);
@@ -545,8 +581,10 @@ async function record(
   const lower = retryBitrate(used);
   try {
     onProgress(0);
-    const second = mark(await encodeOnce(c, seconds, draw, onProgress, lower, first.audioWhy ? undefined : audio, true));
+    const second = mark(await encodeOnce(c, seconds, draw, onProgress, lower, first.audioWhy ? undefined : audio, true, budget));
     console.info(`[postique] video over ${MAX_VIDEO_BYTES} bytes, re-encoded at ${lower} bps: ${second.blob.size} bytes`);
+    // A second take that lost the song (its encoder failed) is not worth the smaller file: the Reel with its music stays.
+    if (audio && first.audio !== 'none' && second.audio === 'none') return first;
     return second.blob.size < first.blob.size ? second : first;
   } catch (e) {
     console.warn('[postique] video re-encode failed, keeping the first take', e);
