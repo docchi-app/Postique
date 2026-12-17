@@ -26,8 +26,14 @@ export type BeatPlanSpec = {
   stillBeat?: number;
 };
 
-/** Music timing; W3 fills it. Missing means no music: the fixed 0.8 s grid. `beats` are the song's beat times in seconds; the first one is where the reel starts. */
-export type BeatSource = { bpm: number; beats?: number[]; energy?: number /* 0..1 */ };
+/** A real hit in a song (B-048), seconds from the start of the song file: part of a roll ("tak tak tak"), an accent (a crash, a chop) or the drop. */
+export type Hit = { t: number; kind: 'roll' | 'accent' | 'drop' };
+
+/**
+ * Music timing; W3 fills it. Missing means no music: the fixed 0.8 s grid. `beats` are the song's beat times in seconds; the first one is where the reel starts.
+ * `hits` are on the same clock as `beats` (the song file's); without them the cuts follow the beat grid alone.
+ */
+export type BeatSource = { bpm: number; beats?: number[]; energy?: number /* 0..1 */; hits?: Hit[] };
 
 /** Compiled plan, all in frames at 30 fps. */
 export type BeatTiming = {

@@ -8,7 +8,7 @@
  *
  * AC-B4 (preview sync), Postique beat "Desi Swag" in Flash-cut, 20 s with sound:
  *   - drawn t vs (audio clock - section start): at most 1 frame apart on every sampled frame, across the loop seam too;
- *   - the plan's cut frames sit on the song's beats (1 frame);
+ *   - the plan's cut frames sit on the song's beats or hits (1 frame);
  *   - pausing continues silently from the same t (no jump).
  * AC-B5 (390 and 360, en and hi): the Music tool only on Reels; Use sets the song and autosaves `reel.music`; dragging the box moves neither the page
  *   nor the sheet and snaps to a downbeat; Long is disabled for a 14 s song; sync off shows the fixed labels; volume 0 shows the mute icon; the box is
@@ -207,10 +207,11 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
         const spec = { cutEvery: { short: 2, long: 2 }, outroBeats: { short: 4, long: 4 }, accents: 'beat', autoPref: 'flash' };
         const p = compilePlan(spec, 'short', src);
         const b0 = src.beats[0];
-        return { cuts: p.cutFrames.slice(1), beatT: src.beats.map((b) => b - b0), cutEvery: 2, bf: p.beatFrames };
+        return { cuts: p.cutFrames.slice(1), beatT: src.beats.map((b) => b - b0), hitT: (src.hits ?? []).map((h) => h.t - b0), cutEvery: 2, bf: p.beatFrames };
       });
-      const cutErr = Math.max(...plan.cuts.map((f, i) => Math.abs(f / 30 - plan.beatT[(i + 1) * 2])));
-      check(`${tag}: the plan's cut frames sit on the song's beats (within 1 frame)`, plan.cuts.length >= 3 && cutErr <= FRAME, `${plan.cuts.length} cuts, worst ${(cutErr * 1000).toFixed(1)} ms`);
+      // B-048: a cut sits on a beat, or on one of the song's hits (a roll, a drop); the nth cut is no longer always the nth grid beat.
+      const cutErr = Math.max(...plan.cuts.map((f) => Math.min(...[...plan.beatT, ...plan.hitT].map((x) => Math.abs(f / 30 - x)))));
+      check(`${tag}: the plan's cut frames sit on the song's beats or hits (within 1 frame)`, plan.cuts.length >= 3 && cutErr <= FRAME, `${plan.cuts.length} cuts, worst ${(cutErr * 1000).toFixed(1)} ms`);
       // Pause: the picture goes on from the same moment, silent.
       const t1 = +(await page.locator('canvas[data-t]').getAttribute('data-t'));
       await page.locator('.mu-pill').tap();

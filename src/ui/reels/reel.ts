@@ -34,7 +34,8 @@ export function beatSourceFor(song: Song | null | undefined, m: ReelMusic | unde
   const from = b[i];
   const out: number[] = [];
   for (let j = i; j < b.length && b[j] <= from + WINDOW; j++) out.push(b[j]);
-  return { bpm: song.bpm, beats: out, ...(song.energy !== undefined ? { energy: song.energy } : {}) };
+  const hits = song.hits?.filter((h) => h.t >= from - 1e-6 && h.t <= from + WINDOW);
+  return { bpm: song.bpm, beats: out, ...(song.energy !== undefined ? { energy: song.energy } : {}), ...(hits?.length ? { hits } : {}) };
 }
 
 /** Where in the song the audio starts: the plan's first beat when synced, else the stored start. */

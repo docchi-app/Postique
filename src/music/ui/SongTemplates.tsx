@@ -32,7 +32,7 @@ export function sectionStart(song: Song): number {
 }
 
 /** The song as a beat source for a reel that starts at `start`. */
-export const beatSource = (song: Song, start: number): BeatSource => ({ bpm: song.bpm, beats: song.beats?.filter((b) => b >= start - 1e-3), energy: song.energy });
+export const beatSource = (song: Song, start: number): BeatSource => ({ bpm: song.bpm, beats: song.beats?.filter((b) => b >= start - 1e-3), energy: song.energy, ...(song.hits?.length ? { hits: song.hits.filter((h) => h.t >= start - 1e-3) } : {}) });
 
 const MIN_LONG = 15;
 

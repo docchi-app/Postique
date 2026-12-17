@@ -1,4 +1,4 @@
-import { FPS, type BeatPlanSpec, type BeatSource, type BeatTiming, type ReelLen } from './types';
+import { FPS, type BeatPlanSpec, type BeatSource, type BeatTiming, type Hit, type ReelLen } from './types';
 
 /** Seconds a cut lasts with no music: every cut is exactly this long (0.8 s = 24 frames). */
 export const GRID_SEC = 0.8;
@@ -6,6 +6,71 @@ export const GRID_SEC = 0.8;
 export const MIN_SEG_FRAMES = 9;
 /** Lengths worth aiming for and the range each must land in (seconds). */
 const AIM = { short: { target: 9, lo: 8, hi: 10, cap: 10.5 }, long: { target: 17.5, lo: 15, hi: 20, cap: 20 } } as const;
+
+/** What a cut candidate is worth when two are closer than MIN_SEG_FRAMES: the higher one stays. */
+const PRI_GRID = 1;
+const PRI_HIT = 2;
+const PRI_DROP = 3;
+type Cand = { f: number; pri: number; /** Where the cut goes instead if this one loses (an accent that replaced a grid cut). */ alt?: number };
+
+/**
+ * The cuts of a reel whose song has hits (B-048), as frames after 0. The beat grid (every `cutEvery` beats) is the base; on top of it
+ *   - inside a roll (a run of `roll` hits at most a beat apart) the grid is off and the cuts are the roll's hits, thinned to MIN_SEG_FRAMES apart;
+ *   - a `drop` always cuts: it replaces the nearest grid cut when that is within half a cut length, else it is added;
+ *   - an `accent` replaces the grid cut of the beat it falls in (and does nothing where the beat has no cut).
+ * Where two cuts are closer than MIN_SEG_FRAMES the higher-ranked one stays (drop, then roll / accent, then grid), else the earlier.
+ * With no hits this is exactly the old grid walk. `grid` and `hits` are already inside 0 < f < outroFrame.
+ */
+function hitCuts(grid: number[], hits: { f: number; kind: Hit['kind'] }[], beatFrames: number[], cutEvery: number, beatSec: number): number[] {
+  const nb = beatFrames.length - 1;
+  const rolls = hits.filter((h) => h.kind === 'roll').map((h) => h.f);
+  const spans: [number, number][] = [];
+  const maxGap = beatSec * FPS;
+  for (let i = 0; i < rolls.length; ) {
+    let j = i;
+    while (j + 1 < rolls.length && rolls[j + 1] - rolls[j] <= maxGap) j++;
+    if (j > i) spans.push([rolls[i], rolls[j]]);
+    i = j + 1;
+  }
+  const inSpan = (f: number) => spans.some(([a, b]) => f >= a && f <= b);
+  const cands = new Map<number, Cand>(); // by frame
+  const add = (c: Cand) => {
+    const old = cands.get(c.f);
+    if (!old || old.pri < c.pri) cands.set(c.f, c);
+  };
+  for (const f of grid) if (!inSpan(f)) add({ f, pri: PRI_GRID });
+  for (const h of hits) {
+    if (h.kind === 'roll') {
+      if (inSpan(h.f)) add({ f: h.f, pri: PRI_HIT }); // a lone roll hit is no roll
+    }
+    else if (h.kind === 'drop') {
+      let near: number | undefined;
+      for (const g of cands.keys()) if (cands.get(g)!.pri === PRI_GRID && (near === undefined || Math.abs(g - h.f) < Math.abs(near - h.f))) near = g;
+      const replaces = near !== undefined && Math.abs(near - h.f) <= (cutEvery * beatSec * FPS) / 2;
+      if (replaces) cands.delete(near!);
+      add({ f: h.f, pri: PRI_DROP, ...(replaces ? { alt: near } : {}) });
+    } else {
+      // An accent: the grid cut of its beat, if that beat has one.
+      let j = 0;
+      while (j + 1 < nb && beatFrames[j + 1] <= h.f) j++;
+      const g = beatFrames[j];
+      if (j > 0 && j % cutEvery === 0 && cands.get(g)?.pri === PRI_GRID && !inSpan(h.f)) {
+        cands.delete(g);
+        add({ f: h.f, pri: PRI_HIT, alt: g });
+      }
+    }
+  }
+  const out: Cand[] = [{ f: 0, pri: Infinity }];
+  const place = (c: Cand): boolean => {
+    const near = out.filter((o) => Math.abs(c.f - o.f) < MIN_SEG_FRAMES);
+    if (near.some((o) => o.pri >= c.pri)) return false;
+    for (const o of near) out.splice(out.indexOf(o), 1);
+    out.push(c);
+    return true;
+  };
+  for (const c of [...cands.values()].sort((a, b) => a.f - b.f)) if (!place(c) && c.alt !== undefined) place({ f: c.alt, pri: PRI_GRID });
+  return out.map((o) => o.f).sort((a, b) => a - b);
+}
 
 /** The lengths a template offers. */
 export const lengthsOf = (spec: BeatPlanSpec): ReelLen[] => spec.lengths ?? ['short', 'long'];
@@ -58,13 +123,20 @@ export function compilePlan(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource):
   const frames = beatFrames[nb];
   const outBeats = spec.outroBeats?.[len] ?? 0;
   const outroFrame = spec.outroAt !== undefined ? beatFrames[Math.min(nb, spec.outroAt)] : outBeats > 0 ? beatFrames[nb - outBeats] : frames;
-  const cutFrames = [0];
-  for (let i = cutEvery; !spec.noCuts && i < nb; i += cutEvery) {
-    const f = beatFrames[i];
-    if (f >= outroFrame) break;
-    if (f - cutFrames[cutFrames.length - 1] < MIN_SEG_FRAMES) continue;
-    cutFrames.push(f);
-  }
+  const origin = src?.beats?.[0] ?? 0;
+  // An accent or a drop within 2 frames of a beat IS that beat (the song's beat times and its hits are measured apart): it takes the beat's frame,
+  // so the cut counts as a beat cut (it replaces the grid cut instead of sitting beside it, and Auto sees a downbeat). Rolls keep their own frames.
+  const snap = (f: number, kind: Hit['kind']) => (kind === 'roll' ? f : beatFrames.find((b) => Math.abs(b - f) <= 2) ?? f);
+  const hitFrames =
+    spec.noCuts || !src?.hits?.length
+      ? []
+      : src.hits
+          .map((h) => ({ f: snap(Math.round((h.t - origin) * FPS), h.kind), kind: h.kind }))
+          .filter((h) => h.f > 0 && h.f < outroFrame)
+          .sort((a, b) => a.f - b.f);
+  const grid: number[] = [];
+  for (let i = cutEvery; !spec.noCuts && i < nb && beatFrames[i] < outroFrame; i += cutEvery) grid.push(beatFrames[i]);
+  const cutFrames = hitCuts(grid, hitFrames, beatFrames, cutEvery, beatSec);
   // A last cut that leaves the final segment too short is dropped too.
   while (cutFrames.length > 1 && outroFrame - cutFrames[cutFrames.length - 1] < MIN_SEG_FRAMES) cutFrames.pop();
   const step = spec.accents === 'beat' ? 1 : spec.accents === 'half' ? 2 : 4;

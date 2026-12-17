@@ -287,5 +287,46 @@ try {
   check('A3 visibilitychange hidden pauses', vis === false);
   await b.close();
 }
+// B-048: a song on the phone whose index entry now names another map (the same audio) gets the new map, and the song is not downloaded again.
+{
+  const old = fs.readdirSync(FIX).filter((f) => f.startsWith(ID + '.') && f.endsWith('.json') && f !== index.tracks[0].map && !JSON.parse(fs.readFileSync(path.join(FIX, f), 'utf8')).hits);
+  check('B048 fixture: the folder still holds the map this track had before hits', old.length === 1, old.join());
+  const oldIndex = JSON.parse(JSON.stringify(index));
+  oldIndex.tracks[0].map = old[0];
+  const b = await boot({ dir: tmpProfile('lib-b048') });
+  const { page, net } = b;
+  net.index = JSON.stringify(oldIndex);
+  await lib(page, (L) => L.loadIndex(true));
+  const first = await lib(page, async (L, P, id) => { const s = await L.fetchOwnSong(id); return { hits: s.hits?.length ?? 0, beats: s.beats.length }; }, ID);
+  check('B048 downloaded with the old map: no hits', first.hits === 0 && first.beats > 0 && songs(net) === 1, JSON.stringify(first));
+  // An older app's record has no mapHash: drop it from the stored record, as a phone that cached the song before this change has it.
+  await page.evaluate(() => new Promise((res, rej) => {
+    const r = indexedDB.open('postique-music');
+    r.onsuccess = () => {
+      const t = r.result.transaction('tracks', 'readwrite');
+      const st = t.objectStore('tracks');
+      st.openCursor().onsuccess = (e) => { const c = e.target.result; if (c) { const v = c.value; delete v.mapHash; c.update(v); c.continue(); } };
+      t.oncomplete = () => res();
+      t.onerror = () => rej(t.error);
+    };
+    r.onerror = () => rej(r.error);
+  }));
+  await page.reload();
+  await page.waitForFunction(() => !!window.__pqMusic, null, { timeout: 8000 });
+  net.index = null; // the real (current) index, whose map has hits
+  await lib(page, async (L) => { await L.loadIndex(); await L.loadIndex(true); }); // the app's own start-up load may still be in flight
+  const mapsBefore = maps(net);
+  const refreshed = await lib(page, async (L, P, id) => { const s = await L.fetchOwnSong(id); return { hits: s.hits?.length ?? 0, kinds: [...new Set((s.hits ?? []).map((h) => h.kind))].sort() }; }, ID);
+  check('B048 a cached song gets the new map (hits) when the index names another map hash', refreshed.hits > 0 && refreshed.kinds.includes('drop'), JSON.stringify(refreshed));
+  check('B048 the audio is not downloaded again', songs(net) === 1, JSON.stringify(Object.keys(net.hits)));
+  check('B048 the new map was fetched once', maps(net) === mapsBefore + 1 && net.hits[index.tracks[0].map] === 1, JSON.stringify(net.hits));
+  // It is stored: a new session needs no map request.
+  await page.reload();
+  await page.waitForFunction(() => !!window.__pqMusic, null, { timeout: 8000 });
+  await lib(page, async (L) => { await L.loadIndex(); await L.loadIndex(true); });
+  const again = await lib(page, async (L, P, id) => (await L.fetchOwnSong(id)).hits?.length ?? 0, ID);
+  check('B048 the refreshed map is kept: hits after a reload, no second map request', again === refreshed.hits && net.hits[index.tracks[0].map] === 1 && songs(net) === 1, `${again} ${JSON.stringify(net.hits)}`);
+  await b.close();
+}
 console.log(st.bad ? `\n${st.bad} of ${st.n} FAILED` : `\nall ${st.n} passed`);
 process.exit(st.bad ? 1 : 0);
