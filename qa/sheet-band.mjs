@@ -2,7 +2,7 @@
 /*
  * B-044: no empty band under the last row of a half-height sheet (qa.md "UI polish": sheet heights fit their content).
  * For every tool of a template (and every sub tab of Look / Music) at the half detent: the gap from the lowest content to the sheet's bottom must be
- * ≤ the standard bottom padding (24 px = --sp-6) and the sheet must not be taller than its content needs unless the body scrolls (content taller than the cap).
+ * ≤ the standard bottom padding (24 px = --sp-6: 16 sheet + 8 ring room). A sheet whose body scrolls (content taller than the cap) is full to the cap and passes.
  * Sheets that scroll (content > cap) are fine: they are full to the cap.   SHOTS=dir saves one screenshot per case.
  *
  *   npm run build && npm run preview -- --port 4173 ;  node qa/sheet-band.mjs      (env URL, default http://localhost:4173)
@@ -77,7 +77,7 @@ for (const [w, h] of SIZES) {
               const paints = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none' || parseFloat(cs.borderBottomWidth) > 0 || cs.boxShadow !== 'none';
               if (e.children.length && !paints && !/^(BUTTON|LABEL|SELECT)$/.test(e.tagName)) continue;
               const q = e.getBoundingClientRect();
-              if (!q.width || !q.height || getComputedStyle(e).visibility === 'hidden' || e.closest('[style*="display: none"]')) continue;
+              if (!q.width || !q.height || cs.visibility === 'hidden') continue;
               if (q.bottom > low) low = q.bottom;
             }
             return { tool: sh.dataset.tool, half: /\bhalf\b/.test(sh.className), band: Math.round(sb - Math.min(low, sc.getBoundingClientRect().bottom)), scrolls: sc.scrollHeight > sc.clientHeight + 1, sheetH: Math.round(sh.getBoundingClientRect().height) };

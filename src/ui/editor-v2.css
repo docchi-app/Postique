@@ -471,23 +471,21 @@ html[lang='hi'] .v2-tool .lbl {
   will-change: transform;
 }
 .a-sheet {
-  /* A tool may ask for a little more room at the half detent (--a-half-x) so its first full row shows; the probe inside reads the same height. */
+  /* A tool may ask for a little more room at the half detent (--a-half-x) so its first full row shows. It is the CAP of the half height (the sheet fits its content below it); the probe inside reads the cap. */
   --a-half: min(var(--a-full), calc(var(--a-half-base) + var(--a-half-x, 0px)));
 }
 /* B-044: half is content-fitted: as tall as the tool's rows need, never taller than the half cap (--a-half). A tool with one row (Photos, Look, Colour,
    Music with no list) hugs it instead of sitting on an empty band; a tool with more (Words, Type, a Reel's Look) fills the cap and scrolls. */
-.a-sheet.half:not(.solo) {
+.a-sheet.half {
   height: auto;
   max-height: var(--a-half);
-}
-.a-sheet.solo.half {
-  height: auto;
 }
 .a-sheet.full {
   height: var(--a-full);
 }
 .a-sheet.solo {
   height: auto;
+  max-height: none;
 }
 .a-sheet.dragging {
   z-index: 5;
@@ -1414,6 +1412,10 @@ html[lang='hi'] .h-add svg {
   inset: -13px -8px;
 }
 
+/* Hindi's group label (Cover, Details) is 19 px tall at line-height normal; it pushed the first field's border 6 px under the sheet on a 360x640 carousel. */
+.a-sheet.half .fgroup {
+  line-height: 1.2;
+}
 /* At half the example-words hint steps aside, so the first field of the words fits under the seg. */
 .a-sheet.half .copyset .hint {
   display: none;
@@ -1430,10 +1432,6 @@ html[lang='hi'] .h-add svg {
   }
   .a-sheet.half .field {
     gap: var(--sp-1);
-  }
-  /* Hindi's group label (Cover, Details) is 19 px tall at line-height normal and pushed the first field's border 6 px under the sheet on a 360x640 carousel. */
-  .a-sheet.half .fgroup {
-    line-height: 1.2;
   }
   .a-sheet.half .copyset .seg-row {
     margin: 0;

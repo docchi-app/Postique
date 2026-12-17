@@ -114,6 +114,7 @@ check('a transition change is an edit (autosave fires)', result.trEdit === false
 check(`every beat template (${result.beatIds.join(', ')}) x length x transition round-trips`, result.all.length === 0, result.all.slice(0, 3).join(' | '));
 
 // Compatibility: the other build's codec opens a record this build wrote. A reel-aware build keeps `reel` on its next save; a pre-reel build ignores and drops it.
+if (urlA === url && !preReel) console.log('note: URL_A is this same build, so this is a round trip; serve an older commit and set URL_A + PRE_REEL=1 for the cross-build check');
 let pageA = null;
 try {
   pageA = await open(urlA);

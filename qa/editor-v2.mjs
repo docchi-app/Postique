@@ -103,8 +103,9 @@ async function halfFit(w, h, narrow, lang, card, nm) {
       const sc = document.querySelector('.a-scroll');
       const bottom = sc.getBoundingClientRect().bottom + 0.5;
       // Words: the first field. Type (B-041): the style row; Type half scrolls on purpose, the row after it must peek (below). Others: the body must not overflow.
-      const f = sh.dataset.tool === 'words' ? document.querySelector('.a-sheet .fields label.field') : sh.dataset.tool === 'type' ? document.querySelector('.a-sheet .tstyles') : null;
-      const next = sh.dataset.tool === 'type' ? document.querySelector('.a-sheet .type-opts .seg-row, .a-sheet .type-opts .tblock') : null;
+      const isType = sh.dataset.tool === 'type';
+      const f = sh.dataset.tool === 'words' ? document.querySelector('.a-sheet .fields label.field') : isType ? document.querySelector('.a-sheet .tstyles') : null;
+      const next = isType ? document.querySelector('.a-sheet .type-opts .seg-row, .a-sheet .type-opts .tblock') : null;
       const overflow = Math.max(0, sc.scrollHeight - sc.clientHeight);
       return {
         over: f ? Math.round(f.getBoundingClientRect().bottom - bottom) : overflow,

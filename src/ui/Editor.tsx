@@ -1786,9 +1786,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useEffect(() => {
     const el = sheetRef.current;
     if (!open || detent !== 'half' || !el) return;
-    const read = () => (halfFit.current = { key: fitKey, h: el.offsetHeight });
-    read();
-    const ro = new ResizeObserver(read);
+    // The observer reports once when it starts, so no separate first read.
+    const ro = new ResizeObserver(() => (halfFit.current = { key: fitKey, h: el.offsetHeight }));
     ro.observe(el);
     return () => ro.disconnect();
   }, [open, detent, fitKey]);
@@ -1808,7 +1807,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const fullH = probe('full') + (!carousel && !rowHidden ? 48 : 0);
     const cardH = prevRef.current?.getBoundingClientRect().height ?? 0;
     const floorH = (narrow ? 0.377 : 0.35) * (window.visualViewport?.height ?? window.innerHeight);
-    drag.current = { y, t: performance.now(), s: [{ y, t: performance.now() }], cur: detent, curH, halfH: detent === 'half' ? curH : halfFit.current?.key === fitKey ? Math.min(halfFit.current.h, probe('half')) : probe('half'), fullH: Math.max(fullH, detent === 'full' ? curH : 0), sFull: cardH > 0 ? Math.min(1, floorH / cardH) : 1 };
+    drag.current = { y, t: performance.now(), s: [{ y, t: performance.now() }], cur: detent, curH, halfH: Math.min(halfFit.current?.key === fitKey ? halfFit.current.h : Infinity, probe('half')), fullH: Math.max(fullH, detent === 'full' ? curH : 0), sFull: cardH > 0 ? Math.min(1, floorH / cardH) : 1 };
     el.classList.add('dragging');
     setCoach(false);
   };
