@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "rev": 3,
- "updated": "2026-12-16",
+ "rev": 4,
+ "updated": "2026-12-17",
  "tracks": [
   {
    "id": "punjabi-desi-swag",
@@ -13,7 +13,7 @@
    "bars": 16,
    "file": "punjabi-desi-swag.1f2d2eb8.m4a",
    "bytes": 615248,
-   "map": "punjabi-desi-swag.1d0cab12.json",
+   "map": "punjabi-desi-swag.ac0745a7.json",
    "hook": 2.3077,
    "tags": [
     "punjabi",
@@ -31,7 +31,7 @@
    "bars": 19,
    "file": "punjabi-dhol-bounce.a6e704f4.m4a",
    "bytes": 615305,
-   "map": "punjabi-dhol-bounce.00c6e57a.json",
+   "map": "punjabi-dhol-bounce.bf7d651f.json",
    "hook": 3.871,
    "tags": [
     "bhangra",
@@ -49,7 +49,7 @@
    "bars": 14,
    "file": "lofi-chai-break.2e79cd47.m4a",
    "bytes": 628718,
-   "map": "lofi-chai-break.e67b733b.json",
+   "map": "lofi-chai-break.0139a93a.json",
    "hook": 2.6667,
    "tags": [
     "lofi",
@@ -67,7 +67,7 @@
    "bars": 14,
    "file": "lofi-monsoon-window.350c7076.m4a",
    "bytes": 607335,
-   "map": "lofi-monsoon-window.ad943a68.json",
+   "map": "lofi-monsoon-window.c414944c.json",
    "hook": 2.6087,
    "tags": [
     "lofi",
@@ -85,7 +85,7 @@
    "bars": 14,
    "file": "lofi-rooftop-tabla.b5883ffb.m4a",
    "bytes": 600230,
-   "map": "lofi-rooftop-tabla.ccd2a211.json",
+   "map": "lofi-rooftop-tabla.3cf84041.json",
    "hook": 2.5532,
    "tags": [
     "lofi",
@@ -103,7 +103,7 @@
    "bars": 24,
    "file": "edm-baraat-trap.5c591bfa.m4a",
    "bytes": 641798,
-   "map": "edm-baraat-trap.dbae03f0.json",
+   "map": "edm-baraat-trap.4db742de.json",
    "hook": 0,
    "tags": [
     "trap",
@@ -121,7 +121,7 @@
    "bars": 20,
    "file": "edm-neon-drop.8d5f3182.m4a",
    "bytes": 615647,
-   "map": "edm-neon-drop.12b254ff.json",
+   "map": "edm-neon-drop.e24b7e24.json",
    "hook": 0,
    "tags": [
     "edm",
@@ -139,7 +139,7 @@
    "bars": 18,
    "file": "festive-kirtan-rush.907771c7.m4a",
    "bytes": 633191,
-   "map": "festive-kirtan-rush.bf36d6ae.json",
+   "map": "festive-kirtan-rush.007fd21e.json",
    "hook": 2.1429,
    "tags": [
     "devotional",
