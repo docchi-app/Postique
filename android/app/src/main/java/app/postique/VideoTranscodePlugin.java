@@ -86,6 +86,15 @@ public class VideoTranscodePlugin extends Plugin {
 
     @PluginMethod
     public void transcode(PluginCall call) {
+        // An exception that leaves a plugin method kills the whole app (Capacitor rethrows it on its plugin thread): whatever goes wrong here becomes a rejection.
+        try {
+            prepare(call);
+        } catch (Throwable t) {
+            call.reject(String.valueOf(t), "internal");
+        }
+    }
+
+    private void prepare(PluginCall call) {
         final String fault = BuildConfig.DEBUG ? call.getString("fault") : null;
         if ("throw".equals(fault)) throw new IllegalStateException("injected fault: the plugin threw");
         final String webm = call.getString("webmPath");

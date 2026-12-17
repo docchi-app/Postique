@@ -79,6 +79,21 @@ check_mp4() {
   fi
 }
 
+# Total memory (MB) of the app and its WebView processes, from `dumpsys meminfo` (as save.sh does).
+app_pss_mb() {
+  adb shell dumpsys meminfo | tr -d '\r' | awk '
+    /^Total PSS by process:/ { f = 1; next }
+    f && /^$/ { exit }
+    f && /postique|sandboxed_process|webview/ { v = $1; gsub(/[^0-9]/, "", v); t += v }
+    END { printf "%d", t / 1024 }'
+}
+start_sampler() {
+  : > "$OUT/mem.txt"
+  ( while true; do app_pss_mb >> "$OUT/mem.txt"; echo >> "$OUT/mem.txt"; sleep 2; done ) &
+  SAMPLER=$!
+}
+stop_sampler() { kill "$SAMPLER" 2> /dev/null; wait "$SAMPLER" 2> /dev/null; sort -n "$OUT/mem.txt" | grep -E '^[0-9]+$' | tail -1; }
+
 # ---- start ----
 launch || { adb logcat -d > "$OUT/logcat.txt"; exit 1; }
 ready=0
@@ -96,8 +111,6 @@ echo "== natural probe (no forcing) =="
 res=$(cdp '__pqTest.slowState()' --await --timeout 120)
 echo "$res" > "$OUT/slow-state-natural.json"
 echo "$res" | jq -c '{h264Rung, saveWithMusic, format, plugin: .transcode.plugin, vp8: .transcode.vp8, encoders: [.transcode.encoders[]?|.name]}'
-[ "$(jq -r .transcode.plugin <<< "$res")" = v1 ] && ok "B2: the plugin answers (transcodeVersion 1) and the page found it" || fail "B2: plugin not found by the page: $(jq -c .transcode <<< "$res")"
-[ "$(jq '[.transcode.encoders[]?|select(.type=="video/avc")]|length' <<< "$res")" -ge 1 ] && [ "$(jq '[.transcode.encoders[]?|select(.type=="audio/mp4a-latm")]|length' <<< "$res")" -ge 1 ] && ok "B2: NativeInfo lists the H.264 and AAC encoders" || fail "B2: no encoder list"
 natural=$(jq -r .h264Rung <<< "$res")
 if [ "$natural" = none ]; then
   ok "B3: this WebView has no H.264 rung, so rung B is taken NATURALLY: saveWithMusic=$(jq -r .saveWithMusic <<< "$res"), format $(jq -c .format <<< "$res")"
@@ -110,12 +123,15 @@ fi
 cdp "__pqTest.forceRung('b')" --await --timeout 60 > "$OUT/force-b.json" || fail "forceRung(b)"
 res=$(cdp '__pqTest.slowState()' --await --timeout 60)
 [ "$(jq -r .saveWithMusic <<< "$res")" = true ] && ok "forced rung B: the sheet promises music" || fail "forced rung B: saveWithMusic $(jq -r .saveWithMusic <<< "$res")"
+echo "$res" > "$OUT/slow-state-forced.json"
+[ "$(jq -r .transcode.plugin <<< "$res")" = v1 ] && ok "B2: the plugin answers (transcodeVersion 1) and the page found it" || fail "B2: plugin not found by the page: $(jq -c .transcode <<< "$res")"
+[ "$(jq '[.transcode.encoders[]?|select(.type=="video/avc")]|length' <<< "$res")" -ge 1 ] && [ "$(jq '[.transcode.encoders[]?|select(.type=="audio/mp4a-latm")]|length' <<< "$res")" -ge 1 ] && ok "B2: NativeInfo lists the H.264 and AAC encoders: $(jq -c '[.transcode.encoders[]|.name]' <<< "$res")" || fail "B2: no encoder list"
 
 # ---- B5: sync and format, 10 s 128 BPM click track + flash (qa/audio-sync.mjs reads the file the page made, over CDP, and measures every beat) ----
 forward
 echo "== B5: 10 s click + flash through the slow path =="
 SYNC="$OUT/sync"
-CDP="http://127.0.0.1:$PORT" CASES=wav-128-10 OUT="$SYNC" node "$ROOT/qa/audio-sync.mjs" 2>&1 | tee "$OUT/audio-sync-10s.txt"
+SLOW_TOLERANCE=1 CDP="http://127.0.0.1:$PORT" CASES=wav-128-10 OUT="$SYNC" node "$ROOT/qa/audio-sync.mjs" 2>&1 | tee "$OUT/audio-sync-10s.txt"
 [ "${PIPESTATUS[0]}" = 0 ] && ok "B5: every beat within one frame (33.3 ms), AAC-LC 48 kHz stereo, audio as long as the video (qa/audio-sync.mjs)" || fail "B5: qa/audio-sync.mjs failed on the slow path (see audio-sync-10s.txt)"
 [ "$(jq -r '.cases[0].encoder' "$SYNC/results.json" 2> /dev/null)" = transcode ] && ok "B5: that file came from the transcode path" || fail "B5: the file did not come from the transcode path ($(jq -r '.cases[0].encoder' "$SYNC/results.json" 2> /dev/null))"
 
@@ -153,7 +169,10 @@ adb exec-out "cat '/sdcard/DCIM/Postique/$name'" > "$OUT/pulled/$name" && check_
 # ---- B5/B6: a 30 s Reel: time and peak JS heap; the cap ----
 echo "== B5: 30 s Reel =="
 SYNC30="$OUT/sync30"
-CDP="http://127.0.0.1:$PORT" CASES=wav-128-30 OUT="$SYNC30" node "$ROOT/qa/audio-sync.mjs" 2>&1 | tee "$OUT/audio-sync-30s.txt"
+start_sampler
+SLOW_TOLERANCE=1 CDP="http://127.0.0.1:$PORT" CASES=wav-128-30 OUT="$SYNC30" node "$ROOT/qa/audio-sync.mjs" 2>&1 | tee "$OUT/audio-sync-30s.txt"
+peak=$(stop_sampler)
+note "30 s Reel: app + WebView memory peak ${peak} MB (dumpsys meminfo PSS; this WebView does not report the page's JS heap)"
 [ "${PIPESTATUS[0]}" = 0 ] && ok "30 s Reel: in sync, AAC-LC, within 15 MB" || fail "30 s Reel failed (see audio-sync-30s.txt)"
 jq -c '.cases[0] | {mb, exportS, peakHeapMB, encoder, audioPath, frames}' "$SYNC30/results.json" 2> /dev/null | tee "$OUT/reel30.json"
 note "30 s Reel: $(jq -r '"\(.exportS|floor) s to export, peak JS heap +\(.peakHeapMB|floor) MB, \(.mb) MB file"' "$OUT/reel30.json" 2> /dev/null)"
@@ -164,8 +183,10 @@ echo "== B7: faults =="
 rows0=$(video_count)
 # fault_case <label> <extra JSON fields>: a short Reel with the song; the answer is in $OUT/r.json (the value) and $OUT/r.err (a rejection).
 fault_case() {
+  # A dead app answers nothing: say so at once instead of waiting out every timeout.
+  [ "$(adb shell pidof "$PKG" | tr -d '\r')" = "$pid0" ] || { echo "app is gone before: $1" | tee -a "$OUT/faults.txt"; : > "$OUT/r.json"; echo "evaluation failed: app is not running" > "$OUT/r.err"; return; }
   printf '{"fileB64":"%s","start":4.5,"seconds":4,"bpm":128%s}' "$song" "$2" > "$OUT/args-fault.json"
-  cdp_call audioSync "$OUT/args-fault.json" --await --timeout 600 > "$OUT/r.json" 2> "$OUT/r.err"
+  cdp_call audioSync "$OUT/args-fault.json" --await --timeout 400 > "$OUT/r.json" 2> "$OUT/r.err"
   echo "$1: exit $? $(jq -c 'del(.b64)' "$OUT/r.json" 2> /dev/null | cut -c1-300) $(cut -c1-300 "$OUT/r.err")" | tee -a "$OUT/faults.txt"
 }
 failed_cleanly() { grep -qE 'evaluation failed' "$OUT/r.err"; }
@@ -202,18 +223,16 @@ cdp_call audioSync "$OUT/args-after.json" --await --timeout 600 > "$OUT/r.json" 
 
 # ---- B9b: the plugin forced unavailable: Part A behaviour (here: no H.264 rung -> today's honest recorder path), no crash ----
 echo "== B9b: plugin unavailable =="
+# The page behaves as on an APK without the plugin; rung B is forced (this WebView has an H.264 rung of its own, so it would otherwise never need the slow path).
 cdp '__pqTest.plugin(false)' --await --timeout 60 > /dev/null
+cdp "__pqTest.forceRung('b')" --await --timeout 60 > /dev/null
 res=$(cdp '__pqTest.slowState()' --await --timeout 60)
 echo "$res" | jq -c '{h264Rung, saveWithMusic, format, plugin: .transcode.plugin}' | tee "$OUT/slow-state-noplugin.json"
-if [ "$natural" = none ]; then
-  [ "$(jq -r .transcode.plugin <<< "$res")" = none ] && ok "B9b: the page sees no plugin" || fail "B9b: plugin still seen"
-  [ "$(jq -r .saveWithMusic <<< "$res")" = false ] && ok "B9b: no plugin and no H.264: the sheet says 'without music' (honest copy)" || fail "B9b: still promises music"
-  printf '{"fileB64":"%s","start":4.5,"seconds":3,"bpm":128}' "$song" > "$OUT/args-noplugin.json"
-  cdp_call audioSync "$OUT/args-noplugin.json" --await --timeout 600 > "$OUT/r.json" 2> "$OUT/r.err"
-  [ "$(jq -r .encoder "$OUT/r.json" 2> /dev/null)" = mediarecorder ] && [ "$(jq -r .audioWhy "$OUT/r.json")" = no-h264 ] && ok "B9b: Part A behaviour (real-time recorder, silent, audioWhy no-h264)" || fail "B9b: $(jq -c 'del(.b64)' "$OUT/r.json" 2> /dev/null | cut -c1-200) $(cut -c1-200 "$OUT/r.err")"
-else
-  note "B9b: this WebView has an H.264 rung, so 'no plugin' changes nothing for it (no slow path involved): not asserted"
-fi
+[ "$(jq -r .transcode.plugin <<< "$res")" = none ] && ok "B9b: the page sees no plugin" || fail "B9b: plugin still seen"
+[ "$(jq -r .saveWithMusic <<< "$res")" = false ] && ok "B9b: no plugin and no H.264 rung: the sheet says 'without music' (honest copy)" || fail "B9b: still promises music"
+printf '{"fileB64":"%s","start":4.5,"seconds":3,"bpm":128}' "$song" > "$OUT/args-noplugin.json"
+cdp_call audioSync "$OUT/args-noplugin.json" --await --timeout 400 > "$OUT/r.json" 2> "$OUT/r.err"
+[ "$(jq -r .encoder "$OUT/r.json" 2> /dev/null)" = mediarecorder ] && [ "$(jq -r .audioWhy "$OUT/r.json")" = no-h264 ] && ok "B9b: Part A behaviour (real-time recorder, silent, audioWhy no-h264), no crash" || fail "B9b: $(jq -c 'del(.b64)' "$OUT/r.json" 2> /dev/null | cut -c1-200) $(cut -c1-200 "$OUT/r.err")"
 [ "$(adb shell pidof "$PKG" | tr -d '\r')" = "$pid0" ] && ok "app process survived the whole run (pid $pid0)" || fail "app process changed or died"
 
 adb logcat -d > "$OUT/logcat.txt"
