@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 /*
- * B-044: no empty band under the last row of a half-height sheet (qa.md "UI polish": sheet heights fit their content).
- * For every tool of a template (and every sub tab of Look / Music) at the half detent: the gap from the lowest content to the sheet's bottom must be
- * ≤ the standard bottom padding (24 px = --sp-6: 16 sheet + 8 ring room). A sheet whose body scrolls (content taller than the cap) is full to the cap and passes.
- * Sheets that scroll (content > cap) are fine: they are full to the cap.   SHOTS=dir saves one screenshot per case.
+ * B-044 (half sheet fits its content, one height per template, no void under a carousel's chips). At the half detent, for every tool of a template
+ * (and every sub tab of Look / Music), on 360x800, 393x873 and 412x915, en + hi:
+ *   - M1: tapping any tool or sub tab moves the sheet's top by 0 px (one fitted half per template, not per tool);
+ *   - band: the tallest one-row tool (Photos, Colour, Look) has <= 24 px (--sp-6) under its last row, i.e. the sheet is as tall as that tool needs
+ *     (stories and reels; a carousel sits at the half cap); a shorter tool is reported with its spare px, a body that scrolls is full to the cap;
+ *   - M2: carousels (Trip, Birthday, Besties): the gap from the slide chips to the sheet's top is <= 24 px.
+ *   SHOTS=dir saves one screenshot per case.
  *
  *   npm run build && npm run preview -- --port 4173 ;  node qa/sheet-band.mjs      (env URL, default http://localhost:4173)
  */
@@ -25,7 +28,8 @@ const check = (name, ok, extra = '') => {
 };
 const MAX_BAND = 24; // --sp-6, the sheet's standard bottom padding under the last row
 const SIZES = [[360, 800], [393, 873], [412, 915]];
-const CARDS = [['Photo dump story', 'story'], ['Photo dump reel', 'reel'], ['Trip', 'carousel']];
+const CARDS = [['Photo dump story', 'story'], ['Photo dump reel', 'reel'], ['Trip', 'carousel'], ['Birthday', 'carousel'], ['Besties', 'carousel']];
+const ONE_ROW = new Set(['photos', 'colour', 'look']);
 
 // Home order is the same in every language: find each card's place once, by its English name.
 const cardIdx = {};
@@ -57,22 +61,22 @@ for (const [w, h] of SIZES) {
       await page.waitForSelector('.editor.v2 .a-sheet');
       await page.waitForTimeout(1300);
       const n = await page.locator('.v2-bar .v2-tool').count();
+      const seen = [];
       for (let i = 0; i < n; i++) {
         // Tapping the tool that is on closes the sheet.
         if (!(await page.locator('.v2-bar .v2-tool').nth(i).evaluate((e) => e.classList.contains('on')))) await page.locator('.v2-bar .v2-tool').nth(i).tap();
         await page.waitForTimeout(500);
         if (!(await page.locator('.a-sheet').count())) continue;
-        const subs = await page.locator('.a-sheet [role=tab]').count();
+        const subs = await page.locator('.a-sheet > .a-scroll [role=tab]').count();
         for (let s = 0; s < Math.max(1, subs); s++) {
-          if (subs) (await page.locator('.a-sheet [role=tab]').nth(s).tap(), await page.waitForTimeout(450));
+          if (subs) (await page.locator('.a-sheet > .a-scroll [role=tab]').nth(s).tap(), await page.waitForTimeout(450));
           const r = await page.evaluate(() => {
             const sh = document.querySelector('.a-sheet');
-            const sc = document.querySelector('.a-scroll');
+            const sc = document.querySelector('.a-sheet > .a-scroll');
             const sb = sh.getBoundingClientRect().bottom;
             let low = 0;
-            // Leaves only: a panel or a row box spans its own padding, which is exactly what is being measured.
+            // Leaves only: a panel or a row box spans its own padding, which is exactly what is being measured ... or a box that paints something (a tile's fill or outline).
             for (const e of sc.querySelectorAll('*')) {
-              // ... or a box that paints something (a segmented control's track, a tile's fill or outline).
               const cs = getComputedStyle(e);
               const paints = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none' || parseFloat(cs.borderBottomWidth) > 0 || cs.boxShadow !== 'none';
               if (e.children.length && !paints && !/^(BUTTON|LABEL|SELECT)$/.test(e.tagName)) continue;
@@ -80,12 +84,29 @@ for (const [w, h] of SIZES) {
               if (!q.width || !q.height || cs.visibility === 'hidden') continue;
               if (q.bottom > low) low = q.bottom;
             }
-            return { tool: sh.dataset.tool, half: /\bhalf\b/.test(sh.className), band: Math.round(sb - Math.min(low, sc.getBoundingClientRect().bottom)), scrolls: sc.scrollHeight > sc.clientHeight + 1, sheetH: Math.round(sh.getBoundingClientRect().height) };
+            return { tool: sh.dataset.tool, half: /\bhalf\b/.test(sh.className), top: Math.round(sh.getBoundingClientRect().top * 10) / 10, band: Math.round(sb - Math.min(low, sc.getBoundingClientRect().bottom)), scrolls: sc.scrollHeight > sc.clientHeight + 1, sheetH: Math.round(sh.getBoundingClientRect().height) };
           });
-          const label = `${w}x${h} ${lang} ${nm} ${r.tool}${subs ? ' tab ' + (s + 1) : ''}`;
           if (!r.half) continue;
-          check(`${label}: no empty band under the last row`, r.scrolls || r.band <= MAX_BAND, `band ${r.band}px, sheet ${r.sheetH}px${r.scrolls ? ', scrolls' : ''}`);
-          if (shots) await page.screenshot({ path: `${shots}/${w}x${h}-${lang}-${nm}-${r.tool}${subs ? '-' + (s + 1) : ''}.png` });
+          seen.push({ ...r, label: `${r.tool}${subs ? ' tab ' + (s + 1) : ''}` });
+          if (shots) await page.screenshot({ path: `${shots}/${w}x${h}-${lang}-${nm}-${card.replace(/\W+/g, '-')}-${r.tool}${subs ? '-' + (s + 1) : ''}.png` });
+        }
+      }
+      const tag = `${w}x${h} ${lang} ${card}`;
+      const tops = [...new Set(seen.map((x) => x.top))];
+      check(`${tag}: switching tools at half moves the sheet by 0 px`, tops.length === 1, `sheet tops ${tops.join(', ')} over ${seen.length} tools/tabs`);
+      if (nm === 'carousel') {
+        // Back to the first tool (Photos) so the chips are the ones of the half sheet.
+        const gap = await page.evaluate(() => Math.round(document.querySelector('.a-sheet').getBoundingClientRect().top - document.querySelector('.a-row').getBoundingClientRect().bottom));
+        check(`${tag}: gap from the slide chips to the sheet <= 24 px`, gap <= MAX_BAND, `gap ${gap}px`);
+      } else {
+        const one = seen.filter((x) => ONE_ROW.has(x.tool));
+        // A Reel's Look is taller than the cap: its half is the cap and that tool scrolls. Otherwise the sheet is as tall as the tallest one-row tool.
+        if (one.some((x) => x.scrolls)) console.log(`info ${tag}: a tool is taller than the half cap, the sheet is the cap (${seen[0].sheetH}px); spare px: ${one.filter((x) => !x.scrolls).map((x) => `${x.label} ${x.band}`).join(', ')}`);
+        else {
+          const tight = Math.min(...one.map((x) => x.band));
+          // +2: a Hindi label's line box and the tile's rounding
+          check(`${tag}: the tallest one-row tool has <= 24 px under its last row`, tight <= MAX_BAND + 2, `band ${tight}px, sheet ${seen[0].sheetH}px`);
+          console.log(`info ${tag}: spare px under the last row: ${one.map((x) => `${x.label} ${x.band}`).join(', ')}`);
         }
       }
       await ctx.close();

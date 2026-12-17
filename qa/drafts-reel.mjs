@@ -12,7 +12,9 @@
  *     URL_A is this same build and the record must KEEP its `reel` on the next save. To test a build from before reel (it drops `reel`),
  *     serve an old commit and run with PRE_REEL=1.
  *
- *   URL=http://localhost:5173 node qa/drafts-reel.mjs
+ *   URL=http://localhost:5173 node qa/drafts-reel.mjs     (URL_A unset: the same build, a round trip only; it prints a note)
+ *   Gate run (qa.md): serve the PREVIOUS main commit (git worktree of main's parent commit, `npx vite --port 5198`) and pass it as URL_A, so a record this
+ *   build wrote is opened by the build that is live today:  URL_A=http://localhost:5198 node qa/drafts-reel.mjs
  *   URL=http://localhost:5173 URL_A=http://localhost:5198 PRE_REEL=1 node qa/drafts-reel.mjs      (URL_A = a pre-reel commit served by `vite --port 5198`)
  */
 import { createRequire } from 'node:module';
@@ -26,7 +28,10 @@ try {
 const url = process.env.URL || 'http://localhost:5173';
 const urlA = process.env.URL_A || url;
 const preReel = process.env.PRE_REEL === '1';
-if (preReel && urlA === url) throw new Error('PRE_REEL=1 needs URL_A: serve a pre-reel commit and pass its URL');
+if (preReel && new URL(urlA).origin === new URL(url).origin) {
+  console.error('PRE_REEL=1 needs URL_A: serve a pre-reel commit on another port and pass its URL');
+  process.exit(1);
+}
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
 let bad = 0;

@@ -109,14 +109,15 @@ async function halfFit(w, h, narrow, lang, card, nm) {
       const overflow = Math.max(0, sc.scrollHeight - sc.clientHeight);
       return {
         over: f ? Math.round(f.getBoundingClientRect().bottom - bottom) : overflow,
-        // Type half: how much of the next row shows under the first one (B-041 AC5: at least 24 px, or the body fits whole).
+        // Type half: how much of the next row shows under the first one (B-041 AC5: at least 24 px, a fade at the bottom edge, or the body fits whole).
         peek: next ? Math.round(Math.min(bottom, next.getBoundingClientRect().bottom) - Math.max(f.getBoundingClientRect().bottom, next.getBoundingClientRect().top)) : null,
         overflow,
+        fade: sh.hasAttribute('data-more'), // the bottom-edge fade the half sheet shows while a scrolling body has more below
       };
     });
     const ch = (await rect(page, CARD)).h;
-    const peekOk = r.peek === null || r.overflow === 0 || r.peek >= 24;
-    check(`${w}x${h} ${lang} ${nm} ${t} half: first row fits${r.peek === null ? '' : ', the next row peeks ≥ 24 px'}, preview ≥ floor`, (await detentOf(page)) === 'half' && r.over <= 1 && peekOk && ch >= need, `over ${r.over}px${r.peek === null ? '' : ', peek ' + r.peek + 'px'}, card ${Math.round(ch)} ≥ ${Math.round(need)}`);
+    const peekOk = r.peek === null || r.overflow === 0 || r.peek >= 24 || r.fade;
+    check(`${w}x${h} ${lang} ${nm} ${t} half: first row fits${r.peek === null ? '' : ', more below shows (peek ≥ 24 px or the fade)'}, preview ≥ floor`, (await detentOf(page)) === 'half' && r.over <= 1 && peekOk && ch >= need, `over ${r.over}px${r.peek === null ? '' : ', peek ' + r.peek + 'px'}, card ${Math.round(ch)} ≥ ${Math.round(need)}`);
   }
   await ctx.close();
 }
