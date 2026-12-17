@@ -6,7 +6,7 @@ App main: see git log. LIVE today: B-042 Part A (H.264 ladder, 211218a), B-043 +
 ## Owner mood 2026-12-17: frustrated by slow delivery. Small fixes = one review round max, no repeated flake runs, merge when evidence is clear.
 
 ## Live children (lead #11 owns them; re-point them to your id with send_message on start)
-- B-042b builder session_01DKV8rffPyBqbJJ5ckKahPn on feat/b042b-transcode @ 3023646 (pushed 14:3xZ), android.yml run 50077756596 (told: ONE run, D-057). Review DA session_01DKV8rgN6CiJnPCFvhJ6Mow started 15:05Z in parallel with CI. Spec features/b042-slow-path.md "Part B: spec". After DA: fix round (max 1) → owner APK test → merge (dispatch pages.yml with ota_flag=none after the first failing Pages run; turn APP_MUSIC_SLOW_PATH on in the same merge).
+- B-042b builder session_01DKV8rffPyBqbJJ5ckKahPn on feat/b042b-transcode @ a823991 (review fix round done: M1,S1-S4,S6; crash fix e5c4783). CI run 50096430175: transcode/video/save/ota/touch green; notify lock-screen check flaked; smoke hang (known). Review DA archived; LATER → B-047. NEXT: owner APK test (debug APK artifact 17134704654, toggle: tap version label 5× → Measure panel → slow-path test) → merge (dispatch pages.yml ota_flag=none after the first failing Pages run; APP_MUSIC_SLOW_PATH on in the same merge).
 - B-046 MERGED (lead #11, 13:40Z, no extra DA: CSS only; sheet-band + editor-v2 ok; shots design/b044 c08a26d qa-shots/b046/). Builder archived.
 
 ## CI state
