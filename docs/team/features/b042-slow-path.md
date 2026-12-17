@@ -73,6 +73,11 @@ SHOULD taken: VP8 intermediate reused for size retry (B), intermediates cleaned 
 
 ## Built (lead pastes from builder report at merge)
 ## Review DA findings + resolution
+Round 1 (session_01DKV8rjYWMChkbW3m4m1Z2H on 5bb8dbc): 2 MUST, 4 SHOULD. Taken → fix builder session_01DKV8rgmkkBT5jiEaE2Hoyc:
+M1 runtime fall-through to the next rung on encoder failure (badConfigs, ≤2 demotions, persisted by UA+build); M2 "Get the app for music" only on Android web AND behind APP_MUSIC_SLOW_PATH=false until Part B ships (else a false promise);
+S1 rotated stage without smoothing, rung-5 'medium' quality; S2 size retry at 0.8× actual rung bitrate; S4 log the real bitrate.
+S3 → owner: check a rung-4 (rotated) file in Gallery, WhatsApp and an IG Reel upload before merge. LATER: re-probe when the cached result was none; localStorage probe cache.
+Verified: vrung all pass; sync ±16.5 ms on rungs 1,3,4,5; music-save/music-export/exports/video green; nativesave failures pre-existing (main 3–6 flaky); no vrung in dist; OTA +3.7 KB.
 ## Decisions (→ D-ids)
 D-055: Part B approved after Part A is live; test on the owner's S24 only (cheap phones unproven, accepted); 720p last rung OK; website gets "Get the app for music".
 ## Incidents / Later

@@ -3,7 +3,7 @@ Lead: lead #10 session_01DKV8rguuscbqu4KEessMUJ (fresh top-level, started by own
 App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OTA channel v2), new Home look (W1, tab bar flagged off), beat engine + Short/Long + 8 transitions with live tiles (W2/W2b), Photo dump Reel (w2-beatdump), size guard. Trending OFF until launch (D-050).
 
 ## Lead #10 up (08:20Z). Leads #8, #9 archived.
-- B-042 (T2): spec features/b042-slow-path.md. Part A BUILT feat/b042a-ladder @ 5bb8dbc (all ACs pass headless; builder session_01DKV8rgCXixUsQE7NiJCP2J ~250K, keep only for questions; fix round = fresh builder). Review DA session_01DKV8rjYWMChkbW3m4m1Z2H running (09:28Z). Open: runtime fallthrough if a rung fails mid-encode (not built), AC6b gating to Android, nativesave 5 fails claimed pre-existing. Part B waits for A live (owner OK D-055).
+- B-042 (T2): spec features/b042-slow-path.md. Part A on feat/b042a-ladder (built 5bb8dbc, builder archived). Review DA done (2 MUST, archived). Fix builder session_01DKV8rgmkkBT5jiEaE2Hoyc (10:14Z) on the same branch. Next: owner checks a rotated rung-4 file (Gallery/WhatsApp/IG) + OK → merge → Part B (owner OK D-055).
 - Then B-043 (stale QA scripts), B-044 (Colour sheet empty band).
 
 ## Lead #8 at 246K context (00:45Z): owner told. Session lineage depth 7 of max 8: a lead created by this one (depth 8) can't spawn builders, so the NEXT LEAD must be started by the owner as a fresh top-level session (prompt: "In docchi-app/Postique read docs/team/START.md, then NOW.md"). W3 merged dee5426 after owner OK. Next lead starts with B-042.
