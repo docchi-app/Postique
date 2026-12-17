@@ -13,8 +13,8 @@
  * How: the generator does not expose its events cleanly (every hit is humanised and mixed), so the times come from the audio itself:
  *   1. onsets: spectral flux of the decoded m4a (22.05 kHz mono, 512-sample frames every 128), peak-picked, then moved to the steepest rise of
  *      a 2 ms envelope, so the time is the attack and not the frame centre;
- *   2. what each onset is comes from the map's sections: `drop` = the start of every drop section; `roll` = onsets in a build (and in the last bar
- *      before a drop) where neighbours are at most 0.4 beat apart (triplets, 16ths and faster) in a run of 4 or more; `accent` = the start of every
+ *   2. what each onset is comes from the map's sections: `drop` = the start of every drop section; `roll` = onsets in the last 2 bars of a build (and in the last bar
+ *      before a drop) in a run of 4 or more (16ths or faster, 0.4 beat apart; 0.6 bridges a gap) that speeds up (and only above 95 BPM); `accent` = the start of every
  *      other section after the first (a crash or a vocal chop);
  *   3. self-check: every hit must sit within 1 frame (33 ms) of the steepest rise of the plain full-band 1 ms envelope and have clearly more
  *      energy after it than before it. A hit that fails is not written; the script prints the count and the max error per track.
@@ -261,24 +261,35 @@ function classify(map, det) {
     const t = markAt(det, s.start);
     if (t !== null) put(t, isDrop ? 'drop' : 'accent');
   });
-  // rolls: zones are the build sections and the last bar before each drop
+  // rolls: zones are the last 2 bars of each build and the last bar before each drop
   const zones = [];
   secs.forEach((s, i) => {
-    if (s.kind === 'build') zones.push([s.start, s.end]);
+    if (s.kind === 'build') zones.push([Math.max(s.start, s.end - 2 * bar), s.end]); // a build's roll is its last 2 bars
     // The last bar before a drop that does not follow another drop (that one is a groove, not a roll).
     const prev = secs[i - 1];
     if ((s.kind === 'drop' || s.name === 'drop') && prev && prev.kind !== 'drop') zones.push([Math.max(0, s.start - bar), s.start - 0.03]);
   });
   const inZone = (t) => zones.some(([a, b]) => t >= a - 0.02 && t <= b);
   const zoned = ons.filter((o) => inZone(o.t));
-  // A run is onsets at most 0.4 beat apart; 4 or more of them are a roll.
+  // A run is onsets at most 0.6 beat apart. It is a roll when it has 4 or more, it speeds up (the second half's usual gap is at most 0.75 of the
+  // first's: a build or a fill, not a groove that happens to be busy) and the song is faster than 95 BPM (a slow lo-fi kit has no roll to cut on).
+  const gaps = (r) => r.slice(1).map((o, i) => (o.t - r[i].t) / beat);
+  const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  const speedsUp = (r) => {
+    const g = gaps(r);
+    const h = Math.floor(g.length / 2);
+    return median(g.slice(h)) <= 0.75 * median(g.slice(0, h));
+  };
   let run = [];
   const flush = () => {
-    if (run.length >= 4) for (const o of run) put(o.t, 'roll');
+    // The run starts where the hits first come at most 0.4 beat apart (16ths or faster): the 8th-note hats before that are the groove.
+    while (run.length > 1 && run[1].t - run[0].t > 0.4 * beat) run.shift();
+    while (run.length > 1 && run[run.length - 1].t - run[run.length - 2].t > 0.4 * beat) run.pop();
+    if (run.length >= 4 && map.bpm > 95 && speedsUp(run)) for (const o of run) put(o.t, 'roll');
     run = [];
   };
   for (const o of zoned) {
-    if (run.length && o.t - run[run.length - 1].t > 0.4 * beat) flush();
+    if (run.length && o.t - run[run.length - 1].t > 0.6 * beat) flush();
     run.push(o);
   }
   flush();

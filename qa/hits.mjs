@@ -61,6 +61,8 @@ for (const t of idx.tracks) {
     ok(h.t >= prev && h.t >= 0 && h.t <= m.length, `${t.id}: hit ${h.t} not sorted / outside the song`);
     prev = h.t;
   }
+  // A slow kit has no roll to cut on (B-048 review): no roll hits at or below 95 BPM.
+  if (m.bpm <= 95) ok(!m.hits.some((h) => h.kind === 'roll'), `${t.id}: roll hits at ${m.bpm} BPM`);
   for (const s of m.sections.filter((x) => x.kind === 'drop')) {
     ok(m.hits.some((h) => h.kind === 'drop' && Math.abs(h.t - s.start) <= 0.05), `${t.id}: no drop hit at ${s.start}`);
   }
@@ -120,8 +122,8 @@ function oldCuts(spec, t) {
   for (let i = 1; i < a.length; i++) ok(a[i] - a[i - 1] >= MIN_SEG_FRAMES, 'roll min segment');
   assert.deepEqual(a.filter((f) => f < 90), base.filter((f) => f < 90), 'before the roll: the grid');
   // A drop off the grid moves the nearest cut there; a drop between far cuts is added.
-  const d1 = cuts([{ t: 62 / FPS, kind: 'drop' }]); // grid cut at 60: moved to 62
-  ok(d1.includes(62) && !d1.includes(60), 'drop replaces the near grid cut');
+  const d1 = cuts([{ t: 64 / FPS, kind: 'drop' }]); // grid cut at 60: moved to 64 (62 would snap to the beat)
+  ok(d1.includes(64) && !d1.includes(60), 'drop replaces the near grid cut');
   const d2 = cuts([{ t: 45 / FPS, kind: 'drop' }]); // 15 frames from the grid cuts at 30 and 60
   ok(d2.includes(45), 'drop is cut');
   for (let i = 1; i < d2.length; i++) ok(d2[i] - d2[i - 1] >= MIN_SEG_FRAMES, 'drop min segment');
@@ -130,6 +132,27 @@ function oldCuts(spec, t) {
   ok(ac1.includes(66) && !ac1.includes(60), 'accent replaces the cut of its beat');
   const ac2 = cuts([{ t: 82 / FPS, kind: 'accent' }]); // beat 5 (frame 75): no cut
   assert.deepEqual(ac2, base, 'accent in a beat without a cut changes nothing');
+}
+
+/* ---------- accent / drop snap to a beat within 2 frames ---------- */
+{
+  const beats = Array.from({ length: 90 }, (_, i) => i * 0.5); // 120 BPM: beat k at frame 15k
+  const spec = SPECS.flashcut; // a cut every 2 beats
+  const plan = (hits, s = spec) => compilePlan(s, 'short', { bpm: 120, beats, hits });
+  // A drop 1 frame after beat 4 (frame 60) takes frame 60: the grid cut stays a beat cut.
+  assert.ok(plan([{ t: 61 / FPS, kind: 'drop' }]).cutFrames.includes(60), 'drop snaps to the beat');
+  assert.ok(!plan([{ t: 61 / FPS, kind: 'drop' }]).cutFrames.includes(61), 'and not beside it');
+  // An accent 2 frames BEFORE beat 4 still replaces beat 4's cut (it lands in beat 3 by time, so only the snap finds beat 4).
+  const acc = plan([{ t: 58 / FPS, kind: 'accent' }]).cutFrames;
+  assert.ok(acc.includes(60) && !acc.includes(58), 'accent before the beat snaps to it');
+  // Auto sees a downbeat: a drop at frame 120 (beat 8, a bar's first) +1 frame still gets the template's own pick.
+  const t = plan([{ t: 121 / FPS, kind: 'drop' }]);
+  assert.ok(t.cutFrames.includes(120) && autoFor(spec, t, t.cutFrames.indexOf(120), 0.5) === spec.autoPref, 'drop on a downbeat gets autoPref');
+  // cutFrames always ascend.
+  for (const hits of [[{ t: 61 / FPS, kind: 'drop' }, { t: 58 / FPS, kind: 'accent' }, { t: 1.5, kind: 'roll' }, { t: 1.6, kind: 'roll' }]]) {
+    const c = plan(hits).cutFrames;
+    assert.deepEqual(c, [...c].sort((a, b) => a - b));
+  }
 }
 
 /* ---------- AC4: Baraat Trap ---------- */

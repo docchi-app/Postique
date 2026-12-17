@@ -69,7 +69,7 @@ function hitCuts(grid: number[], hits: { f: number; kind: Hit['kind'] }[], beatF
     return true;
   };
   for (const c of [...cands.values()].sort((a, b) => a.f - b.f)) if (!place(c) && c.alt !== undefined) place({ f: c.alt, pri: PRI_GRID });
-  return out.map((o) => o.f);
+  return out.map((o) => o.f).sort((a, b) => a - b);
 }
 
 /** The lengths a template offers. */
@@ -124,7 +124,16 @@ export function compilePlan(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource):
   const outBeats = spec.outroBeats?.[len] ?? 0;
   const outroFrame = spec.outroAt !== undefined ? beatFrames[Math.min(nb, spec.outroAt)] : outBeats > 0 ? beatFrames[nb - outBeats] : frames;
   const origin = src?.beats?.[0] ?? 0;
-  const hitFrames = spec.noCuts || !src?.hits?.length ? [] : src.hits.map((h) => ({ f: Math.round((h.t - origin) * FPS), kind: h.kind })).filter((h) => h.f > 0 && h.f < outroFrame).sort((a, b) => a.f - b.f);
+  // An accent or a drop within 2 frames of a beat IS that beat (the song's beat times and its hits are measured apart): it takes the beat's frame,
+  // so the cut counts as a beat cut (it replaces the grid cut instead of sitting beside it, and Auto sees a downbeat). Rolls keep their own frames.
+  const snap = (f: number, kind: Hit['kind']) => (kind === 'roll' ? f : beatFrames.find((b) => Math.abs(b - f) <= 2) ?? f);
+  const hitFrames =
+    spec.noCuts || !src?.hits?.length
+      ? []
+      : src.hits
+          .map((h) => ({ f: snap(Math.round((h.t - origin) * FPS), h.kind), kind: h.kind }))
+          .filter((h) => h.f > 0 && h.f < outroFrame)
+          .sort((a, b) => a.f - b.f);
   const grid: number[] = [];
   for (let i = cutEvery; !spec.noCuts && i < nb && beatFrames[i] < outroFrame; i += cutEvery) grid.push(beatFrames[i]);
   const cutFrames = hitCuts(grid, hitFrames, beatFrames, cutEvery, beatSec);
