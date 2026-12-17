@@ -226,6 +226,8 @@ const release = () => {
 };
 
 const fetching = new Map<string, Promise<db.TrackRecord>>();
+/** `<id>:<map file>` of the map refreshes already tried this session. */
+const mapTried = new Set<string>();
 
 async function fetchBytes(e: TrackEntry): Promise<ArrayBuffer> {
   const res = await fetch(LIBRARY_BASE + e.file, { credentials: 'omit' });
@@ -271,17 +273,23 @@ async function peaksOf(bytes: ArrayBuffer): Promise<Float32Array> {
   return out;
 }
 
+/** The beat map file the index names for a track, checked for the fields the plan needs. */
+async function fetchMap(e: TrackEntry): Promise<BeatMap> {
+  const res = await fetch(LIBRARY_BASE + e.map, { credentials: 'omit' });
+  if (!res.ok) throw new Error('map ' + res.status);
+  const map = (await res.json()) as BeatMap;
+  if (!Array.isArray(map.beats) || !Array.isArray(map.downbeats) || typeof map.bpm !== 'number') throw new Error('beat map not usable');
+  return map;
+}
+
 async function download(e: TrackEntry): Promise<db.TrackRecord> {
   await slot();
   progress.set(e.id, 0);
   emit();
   try {
-    const [bytes, mapRes] = await Promise.all([fetchBytes(e), fetch(LIBRARY_BASE + e.map, { credentials: 'omit' })]);
+    const [bytes, map] = await Promise.all([fetchBytes(e), fetchMap(e)]);
     if (bytes.byteLength !== e.bytes) throw new Error(`song is ${bytes.byteLength} bytes, expected ${e.bytes}`);
-    if (!mapRes.ok) throw new Error('map ' + mapRes.status);
-    const map = (await mapRes.json()) as BeatMap;
-    if (!Array.isArray(map.beats) || !Array.isArray(map.downbeats) || typeof map.bpm !== 'number') throw new Error('beat map not usable');
-    const rec: db.TrackRecord = { id: e.id, hash: hashOf(e.file), bytes, map, peaks: await peaksOf(bytes), used: Date.now() };
+    const rec: db.TrackRecord = { id: e.id, hash: hashOf(e.file), mapHash: hashOf(e.map), bytes, map, peaks: await peaksOf(bytes), used: Date.now() };
     try {
       await db.putTrack(rec);
       mem.delete(e.id);
@@ -304,6 +312,28 @@ async function download(e: TrackEntry): Promise<db.TrackRecord> {
   }
 }
 
+/**
+ * A song on the phone whose index entry now names another map (the same audio): the new map is fetched and stored, the song is not downloaded again.
+ * Offline or a bad map: the record as it is (its old map still works, the plan just has no hits).
+ */
+async function refreshMap(e: TrackEntry, rec: db.TrackRecord): Promise<db.TrackRecord> {
+  // One try per map per session: offline, the next call must not wait on the network again.
+  const key = e.id + ':' + e.map;
+  if (mapTried.has(key)) return rec;
+  mapTried.add(key);
+  try {
+    const next: db.TrackRecord = { ...rec, map: await fetchMap(e), mapHash: hashOf(e.map), used: Date.now() };
+    try {
+      await db.putTrack(next);
+    } catch {
+      mem.set(e.id, next); // a full phone: the new map still serves this session
+    }
+    return next;
+  } catch {
+    return rec;
+  }
+}
+
 /** The song's record: from memory or the phone, else downloaded now. Rejects when the song is unknown, or not on the phone and not reachable. */
 async function record(id: string): Promise<db.TrackRecord> {
   await restore();
@@ -313,18 +343,19 @@ async function record(id: string): Promise<db.TrackRecord> {
   const m = mem.get(id);
   if (m && m.hash === hashOf(e.file)) return m;
   const have = cached.get(id);
+  let stale: db.TrackRecord | undefined;
   if (have && have.hash === hashOf(e.file)) {
     const rec = await db.getTrack(id).catch(() => undefined);
     if (rec && rec.hash === hashOf(e.file)) {
       have.used = Date.now();
       void db.touchTrack(id);
-      return rec;
-    }
-    cached.delete(id);
+      if (rec.mapHash === hashOf(e.map)) return rec;
+      stale = rec;
+    } else cached.delete(id);
   }
   let p = fetching.get(id);
   if (!p) {
-    p = download(e).finally(() => fetching.delete(id));
+    p = (stale ? refreshMap(e, stale) : download(e)).finally(() => fetching.delete(id));
     fetching.set(id, p);
   }
   const rec = await p;

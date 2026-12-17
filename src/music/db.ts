@@ -10,7 +10,8 @@ import type { BeatMap } from './types';
 export const DB_NAME = 'postique-music';
 export const DB_VERSION = 1;
 
-export type TrackRecord = { id: string; hash: string; bytes: ArrayBuffer; map: BeatMap; peaks: Float32Array; used: number };
+/** `mapHash`: the hash8 of the map file `map` was read from; older records have none (B-048: a map that gained `hits` is fetched again, the song is not). */
+export type TrackRecord = { id: string; hash: string; mapHash?: string; bytes: ArrayBuffer; map: BeatMap; peaks: Float32Array; used: number };
 export type StoreName = 'tracks' | 'mine' | 'meta';
 
 let opening: Promise<IDBDatabase> | null = null;
