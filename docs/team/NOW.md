@@ -6,11 +6,12 @@ App main: see git log. LIVE today: B-042 Part A (H.264 ladder, 211218a), B-043 +
 ## Owner mood 2026-12-17: frustrated by slow delivery. Small fixes = one review round max, no repeated flake runs, merge when evidence is clear.
 
 ## Live children (lead #11 owns them; re-point them to your id with send_message on start)
-- B-042b builder session_01DKV8rffPyBqbJJ5ckKahPn on feat/b042b-transcode (started 12:59Z from 18a9669): native Media3 transcode, NATIVE_API 3 (owner OK D-055). Spec features/b042-slow-path.md "Part B: spec". After build: Review DA → owner APK test → merge (dispatch pages.yml with ota_flag=none after the first failing Pages run; turn APP_MUSIC_SLOW_PATH on in the same merge).
+- B-042b builder session_01DKV8rffPyBqbJJ5ckKahPn on feat/b042b-transcode @ 3023646 (pushed 14:3xZ), android.yml run 50077756596 (told: ONE run, D-057). Review DA session_01DKV8rgN6CiJnPCFvhJ6Mow started 15:05Z in parallel with CI. Spec features/b042-slow-path.md "Part B: spec". After DA: fix round (max 1) → owner APK test → merge (dispatch pages.yml with ota_flag=none after the first failing Pages run; turn APP_MUSIC_SLOW_PATH on in the same merge).
 - B-046 MERGED (lead #11, 13:40Z, no extra DA: CSS only; sheet-band + editor-v2 ok; shots design/b044 c08a26d qa-shots/b046/). Builder archived.
 
 ## CI state
-- main ca6ae3c: Pages + android.yml queued at 13:21Z (check once). 18a9669 android.yml green, Pages green. OTA v2 manifest was 4461e3b (12:50Z); expect ca6ae3c after this Pages run.
+- main 40c404c (B-046): Pages green, OTA v2 manifest = 40c404c. android.yml: ota flaked (AC6, passed on rerun), smoke hung 30 min at emulator boot (cancelled; not code; not re-run per D-057).
+- Lead #10 archived 14:50Z (owner asked).
 
 ## Owner prefs and decisions this session (see decisions D-044..D-053)
 - Message the owner only for done/blocked; review pages as Claude artifacts (phone-real shots); never write "published", say "created/updated".
