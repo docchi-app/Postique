@@ -6,7 +6,7 @@ App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OT
 
 ## B-041 MERGED 101bffd (00:06Z 2026-12-17), live + OTA v2 manifest 101bffd. Owner page https://claude.ai/artifact/KewMwGQHRkXFs7qe1zyYVa (owner phone test pending). features/b041-sheet-touch.md. Main android.yml run 49937971731 (check green). Leftovers: B-044 (Colour empty band), 3 Look-full no-peek notes.
 
-## Music release 1 (W3) MERGED dee5426 (owner approved 2026-12-17 ~00:50Z, D-054). musicTab ON. Check: Pages + android.yml for dee5426, OTA v2 manifest = dee5426, music/v1/index.json live. W3 builder session_01DKV8rkHrKTbRxCis8onyTa to archive.
+## Music release 1 (W3) MERGED dee5426 (owner approved 2026-12-17 ~00:50Z, D-054). musicTab ON. Verified: Pages green, OTA v2 manifest = dee5426, music/v1/index.json live; android.yml run 49978813068 green on attempt 2 (attempt 1: ota AC1 "never ready on bbbbbbb" = B-039 flake again, smoke hung). W3 builder archived. No live children.
 - NEXT: B-042 (D-051 slow path for phones without WebCodecs H.264; options: native Media3 = new APK + NATIVE_API bump, needs owner OK; WASM H.264 = licence check; MediaRecorder video + remuxed AAC). Then B-043 (stale QA scripts), B-044.
 
 ## Owner prefs and decisions this session (see decisions D-044..D-053)
