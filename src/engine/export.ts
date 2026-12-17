@@ -29,13 +29,16 @@ class CodecError extends Error {
   /** The page was hidden at some point during the take (app or tab in the background). */
   hidden = false;
   readonly quota: boolean;
-  constructor(cause: unknown) {
+  /** configure() itself threw: a refusal of the config is the config's fault whether or not the page was in the background. */
+  readonly atConfigure: boolean;
+  constructor(cause: unknown, atConfigure = false) {
     super(String(cause));
     this.quota = (cause as { name?: string } | null)?.name === 'QuotaExceededError';
+    this.atConfigure = atConfigure;
   }
   /** Not the config's fault: a backgrounded page loses its codec (QuotaExceededError) or wakes up with the stall timer expired. Never counted against a rung. */
   get transient() {
-    return this.hidden || this.quota;
+    return this.quota || (this.hidden && !this.atConfigure);
   }
 }
 
@@ -412,7 +415,7 @@ async function recordFrames(
     try {
       encoder.configure(config);
     } catch (e) {
-      throw new CodecError(e);
+      throw new CodecError(e, true);
     }
     const start = performance.now();
     // The audio goes in alongside the video loop (not awaited here): the muxer holds a track back until the other one has caught up.
@@ -470,7 +473,7 @@ async function recordFrames(
 /** How many rungs one save (both its takes) may give up on and move down from before it falls back to the real-time recorder. */
 const MAX_DEMOTIONS = 2;
 /** What one save has used up so far: shared by its first take and its size retry, so the retry cannot demote twice more. */
-type Budget = { demotions: number; sameRungRetry: boolean };
+type Budget = { demotions: number };
 
 /**
  * One take at `bitrate` (the clip's 1080p budget; `exact`: the encoder's own bitrate, used as is): frame by frame where the browser can, otherwise
@@ -489,10 +492,11 @@ async function encodeOnce(
   bitrate: number,
   audio?: PreparedAudio,
   exact = false,
-  budget: Budget = { demotions: 0, sameRungRetry: false },
+  budget: Budget = { demotions: 0 },
 ): Promise<Recorded> {
   let rung = await probeLadder();
-  const none = !rung;
+  // A background failure is tried once more on the same rung (per take, and again after a move down a rung).
+  let sameRungRetried = false;
   let withAudio = audio;
   let audioWhy: AudioWhy | undefined;
   let lastError: unknown;
@@ -517,8 +521,8 @@ async function encodeOnce(
       }
       if (e.transient) {
         runtimeFails.push(`runtime fail ${rungLabel(rung)} (page in the background or codec reclaimed, not counted): ${String(e).slice(0, 60)}`);
-        if (!budget.sameRungRetry) {
-          budget.sameRungRetry = true;
+        if (!sameRungRetried) {
+          sameRungRetried = true;
           console.warn(`[postique] ${rungLabel(rung)} failed while the page was in the background, trying it once more`, e);
           continue;
         }
@@ -533,13 +537,14 @@ async function encodeOnce(
       }
       budget.demotions++;
       rung = await demote(rung, e);
+      sameRungRetried = false;
       if (rung) console.warn(`[postique] trying the next rung: ${rungLabel(rung)}`);
       else console.warn('WebCodecs export failed and no rung is left, recording in real time instead', e);
     }
   }
   if (lastError !== undefined && !recorderFormat()) throw lastError;
   // The real-time recorder makes a silent file: music needs the frame-by-frame path (spike S2: a mixed MediaRecorder track breaks the sync).
-  const why = audioWhy ?? (audio ? (none || !rung ? 'no-h264' : 'encoder') : undefined);
+  const why = audioWhy ?? (audio ? (rung ? 'encoder' : 'no-h264') : undefined);
   return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate)), audio: 'none', ...(why ? { audioWhy: why } : {}) };
 }
 
@@ -571,7 +576,7 @@ async function record(
   const mark = (r: Recorded): Recorded => (audioWhy && !r.audioWhy ? { ...r, audio: 'none', audioWhy } : r);
   // The audio track's bytes are part of the 15 MB: its bitrate comes off the video's budget.
   const bitrate = videoBitrate(seconds, audio ? AUDIO_BITRATE : 0);
-  const budget: Budget = { demotions: 0, sameRungRetry: false };
+  const budget: Budget = { demotions: 0 };
   const first = mark(await encodeOnce(c, seconds, draw, onProgress, bitrate, audio, false, budget));
   // The bitrate the encoder really got (a smaller rung scales the budget down), not the 1080p budget.
   const used = first.bitrate ?? bitrate;

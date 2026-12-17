@@ -321,6 +321,10 @@ const failing = () => {
       window.__configures.push(`${cfg.codec} ${cfg.width}x${cfg.height}`);
       this.__bad = !!f?.match(cfg) && !(f.times !== undefined && f.times <= 0);
       if (this.__bad && f.times !== undefined) f.times--;
+      if (this.__bad && f.mode === 'configure' && f.hide) {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
       if (this.__bad && f.mode === 'configure') throw new Error('stub: configure refused');
       return super.configure(cfg);
     }
@@ -468,6 +472,18 @@ if (want('runtime')) {
     } else if (v.encoder !== 'mediarecorder' || v.audio !== 'none' || v.audioWhy !== 'encoder' || c.length !== 2) {
       fail(`${t.label}: want MediaRecorder, silent, reason "encoder" (Try again) after two tries (got ${v.encoder}, ${v.audio}, ${v.audioWhy}, ${c.length} configure() calls)`);
     }
+    await pg.close();
+  }
+  // C1b. A configure() that throws is the config's fault even when the page is in the background (the user switched app right after tapping Save): demoted and counted.
+  {
+    const label = 'runtime: configure() throws while the page is hidden';
+    const pg = await open('', bothStubs);
+    await setFail(pg, 'configure', `c.codec === '${HIGH}'`, { hide: true });
+    const v = await save(pg, true);
+    await pg.evaluate(() => Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }));
+    const stored = await lsBad(pg);
+    console.log(`${label}: ${v.error ?? `${v.encoder}, rung ${v.rung?.rung}, audio ${v.audio}`}; stored ${stored}`);
+    if (v.encoder !== 'webcodecs' || v.rung?.rung !== 2 || v.audio === 'none' || !stored?.includes('"avc1.640028 1080x1920":1')) fail(`${label}: want rung 2 with music and the High failure counted (got ${v.encoder}, rung ${v.rung?.rung}, stored ${stored})`);
     await pg.close();
   }
   // C3. Size retry: one save has ONE demotion budget (the retry cannot demote twice more) and a retry that lost the song keeps the first take WITH music (even over the cap).
