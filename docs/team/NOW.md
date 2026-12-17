@@ -2,6 +2,8 @@
 Lead: lead #9 session_01DKV8rgxKFCwvJRk8ngMRvg (created 06:25Z 2026-12-17 by lead #8 session_01DKV8rgtwq7o6zXMSDe4a8s at owner request; lineage depth 8 = limit, it may not be able to spawn children → owner starts a fresh top-level lead if so). Earlier: #7 session_01DKV8rijNRxuo9iTK1T4AXY, #6 session_01DKV8ri5YqkWZ8wE4745obw.
 App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OTA channel v2), new Home look (W1, tab bar flagged off), beat engine + Short/Long + 8 transitions with live tiles (W2/W2b), Photo dump Reel (w2-beatdump), size guard. Trending OFF until launch (D-050).
 
+## Lead #9 (session_01DKV8rgxKFCwvJRk8ngMRvg, depth 8) could NOT spawn children (create_session refused: lineage depth limit). Owner must start the next lead as a fresh top-level session. B-042 not started.
+
 ## Lead #8 at 246K context (00:45Z): owner told. Session lineage depth 7 of max 8: a lead created by this one (depth 8) can't spawn builders, so the NEXT LEAD must be started by the owner as a fresh top-level session (prompt: "In docchi-app/Postique read docs/team/START.md, then NOW.md"). W3 merged dee5426 after owner OK. Next lead starts with B-042.
 
 ## B-041 MERGED 101bffd (00:06Z 2026-12-17), live + OTA v2 manifest 101bffd. Owner page https://claude.ai/artifact/KewMwGQHRkXFs7qe1zyYVa (owner phone test pending). features/b041-sheet-touch.md. Main android.yml run 49937971731 (check green). Leftovers: B-044 (Colour empty band), 3 Look-full no-peek notes.
