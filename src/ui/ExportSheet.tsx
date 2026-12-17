@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { recordSave } from '../usage/queue';
-import { cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
+import { CancelledError, cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
 import { toast } from '../platform/toast';
@@ -109,6 +109,16 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const files = swipe ? (makeSlides ? pages : 0) + (makeVideo ? 1 : 0) : 0;
   const [state, setState] = useState<'idle' | 'making' | 'ready' | 'error'>('idle');
   const [target, setTarget] = useState(0);
+  /** The slow path (B-042b, this phone has no H.264 of its own): when it started (ms), for the "takes a little longer" line; Cancel stops it. */
+  const [slowAt, setSlowAt] = useState<number | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const abort = useRef<AbortController | null>(null);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (slowAt === null) return;
+    const id = window.setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [slowAt]);
   const shown = useEased(target, state === 'making' && kind === 'image' && !carousel ? 3 : 8);
   const [outs, setOuts] = useState<Exported[]>([]);
   /** Download has worked for these files (the result card says "Saved" only then). */
@@ -240,7 +250,11 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     setAskNet(false);
     setState('making');
     setTarget(0);
+    setCancelling(false);
     void cleanOldExports();
+    const ac = new AbortController();
+    abort.current = ac;
+    const slow = { signal: ac.signal, onSlow: () => setSlowAt(performance.now()) };
     try {
       const used = visibleSlots(d);
       // The chosen type style's fonts must be in before anything is drawn for the file.
@@ -266,7 +280,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         if (makeVideo) {
           const from = makeSlides ? slidesShare : 0;
           const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setTarget(from + (1 - from) * 0.08 * p));
-          res = [...res, await exportSwipeVideo({ ...base, photos }, (p) => setTarget(from + (1 - from) * (0.08 + 0.92 * p)))];
+          res = [...res, await exportSwipeVideo({ ...base, photos }, (p) => setTarget(from + (1 - from) * (0.08 + 0.92 * p)), slow)];
           release(photos);
           took('video', 'swipe video');
         }
@@ -277,7 +291,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         if (kind === 'video') {
           // The song: its bytes from the library or from My songs; a song that is gone saves the Reel silent (and the result says so).
           const bytes = wantMusic && !withoutMusic && !noMusicOnce ? await musicBytes(mctx.m!) : null;
-          res = [await exportVideo(input, setTarget, bytes ? { src: bytes, start: mctx.start, vol: mctx.m!.vol } : undefined)];
+          res = [await exportVideo(input, setTarget, bytes ? { src: bytes, start: mctx.start, vol: mctx.m!.vol } : undefined, slow)];
           if (wantMusic && !bytes && !withoutMusic && !noMusicOnce) res = res.map((o) => ({ ...o, audio: 'none' as const, audioWhy: 'offline' as const }));
           took('video', `${used} photos`);
         } else {
@@ -296,8 +310,15 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       setState('ready');
       haptic();
     } catch (e) {
-      console.error(e);
-      setState('error');
+      // Cancel (slow path only): back to the start, no error; the files made so far are already deleted.
+      if (e instanceof CancelledError) setState('idle');
+      else {
+        console.error(e);
+        setState('error');
+      }
+    } finally {
+      abort.current = null;
+      setSlowAt(null);
     }
   }
 
@@ -439,7 +460,18 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
               )}
             </>
           ) : state === 'making' ? (
-            <Progress label={label} value={shown} />
+            <>
+              <Progress label={label} value={shown} />
+              {slowAt !== null && (
+                <div className="slow-path">
+                  {/* A guess from the speed so far: shown after 2 s, and only once there is progress to judge by. Rounded to 5 s, so it does not flicker. */}
+                  {performance.now() - slowAt > 2000 && target > 0.02 && <p className="hint">{mus.slowPhone(((performance.now() - slowAt) / 1000 / target))}</p>}
+                  <button className="link center" disabled={cancelling} onClick={() => (setCancelling(true), abort.current?.abort())}>
+                    {mus.cancel}
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
             <>
               {puzzle && <p className="post-hint">{s.puzzleHint}</p>}

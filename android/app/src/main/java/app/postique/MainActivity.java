@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GallerySaverPlugin.class);
         registerPlugin(NativeInfoPlugin.class);
         registerPlugin(NotifyPlugin.class);
+        registerPlugin(VideoTranscodePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

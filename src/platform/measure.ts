@@ -4,6 +4,7 @@
  */
 
 import { isNative } from './index';
+import type { EncoderInfo } from './nativeInfo';
 import { jankEnabled, jankFrame, markOpen, setJankScreen, showStrip, startLoaf, stripWanted, watchHomeScroll } from './jank';
 
 type Kind = 'image' | 'video';
@@ -18,7 +19,15 @@ const renders: number[] = [];
 let editor = false;
 type RecBase = { mime: string; seconds: number; frames: number; bitrate: number; bytes: number };
 /** The last video: frame by frame (WebCodecs, with its encode speed) or real time (MediaRecorder, with its late frames). */
-export type Rec = RecBase & ({ path: 'webcodecs'; encodeFps: number; rung?: string } | { path: 'mediarecorder'; late: number });
+export type Rec = RecBase &
+  (
+    | { path: 'webcodecs'; encodeFps: number; rung?: string }
+    | { path: 'mediarecorder'; late: number }
+    /** The slow path (B-042b): the VP8 WebM's size, how long the phone's transcoder took, the encoders it used and the picture it made. */
+    | { path: 'transcode'; encodeFps: number; rung: string; webmBytes: number; transcodeMs: number; encoder: string; picture: string }
+  );
+/** What the app's slow path has to work with (B-042b): the transcode plugin, WebCodecs VP8 and the phone's H.264 / AAC encoders. */
+export type TranscodeNote = { plugin: string; vp8: boolean | string; encoders: EncoderInfo[] };
 /** The H.264 ladder's last probe (B-042a): every config tried with the browser's answer, the one taken ('' = none) and how long the probe took. */
 export type LadderNote = { tried: string[]; taken: string; ms: number; /** configs left out because they failed while encoding before */ skipped?: string[]; /** "runtime fail <rung>: <error>" lines of this session */ fails?: string[] };
 let started = false;
@@ -30,6 +39,7 @@ export const S = {
   takes,
   lastRec: undefined as Rec | undefined,
   ladder: undefined as LadderNote | undefined,
+  transcode: undefined as TranscodeNote | undefined,
   faceRuns: 0,
   faceError: '',
   homeReadyMs: 0,
@@ -107,6 +117,11 @@ export function noteRecording(r: NonNullable<typeof S.lastRec>) {
 /** The H.264 ladder's probe result, for the report (local only, never sent anywhere). */
 export function noteLadder(n: LadderNote) {
   S.ladder = n;
+}
+
+/** The slow path's probe result (B-042b), for the report. */
+export function noteTranscodeInfo(n: TranscodeNote) {
+  S.transcode = n;
 }
 
 /** The face finder: one call per finished run, or with the error when it fails. */

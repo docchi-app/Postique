@@ -3,7 +3,7 @@
  * normal screens. `audioSync` exports a clip whose video flashes white on the beat frames and whose audio is the click-track song the caller sends;
  * qa/audio-sync.mjs then demuxes the file and measures how far each click is from its flash.
  */
-import { currentRung, OUT_H, OUT_W, probeLadder, recordClip } from './export';
+import { CancelledError, currentRung, OUT_H, OUT_W, probeLadder, recordClip } from './export';
 import { nativeAac } from './audioExport';
 
 const FPS = 30;
@@ -19,6 +19,8 @@ export type SyncArgs = {
   /** Export without music (the baseline for size and time). */
   silent?: boolean;
   vol?: number;
+  /** B-042b: cancel the save once its progress reaches this (0..1): the slow path must stop and clean up. */
+  cancelAt?: number;
 };
 
 const heap = () => (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0;
@@ -69,7 +71,8 @@ export function flashClip(bpm: number, seconds: number) {
   return { c, draw, flash: [...flash].sort((x, y) => x - y), done: () => (c.width = noise.width = 0) };
 }
 
-export async function audioSync(a: SyncArgs) {
+/** `onBlob`: the Android test build saves the finished file to the gallery and reports what it did (its answer comes back as `extra`). */
+export async function audioSync(a: SyncArgs, onBlob?: (blob: Blob) => Promise<unknown>) {
   await probeLadder();
   const src = Uint8Array.from(atob(a.fileB64), (ch) => ch.charCodeAt(0)).buffer;
   const clip = flashClip(a.bpm, a.seconds);
@@ -77,9 +80,18 @@ export async function audioSync(a: SyncArgs) {
   let peak = heap0;
   const timer = setInterval(() => (peak = Math.max(peak, heap())), 100);
   const t0 = performance.now();
+  const ac = new AbortController();
+  const progress = (p: number) => a.cancelAt !== undefined && p >= a.cancelAt && ac.abort();
   try {
-    const r = await recordClip(clip.c, a.seconds, clip.draw, () => {}, a.silent ? undefined : { src, start: a.start, vol: a.vol ?? 1 });
+    let r: Awaited<ReturnType<typeof recordClip>>;
+    try {
+      r = await recordClip(clip.c, a.seconds, clip.draw, progress, a.silent ? undefined : { src, start: a.start, vol: a.vol ?? 1 }, { signal: ac.signal });
+    } catch (e) {
+      if (e instanceof CancelledError) return { cancelled: true, ms: performance.now() - t0 };
+      throw e;
+    }
     return {
+      ...(onBlob ? { extra: await onBlob(r.blob) } : {}),
       bytes: r.blob.size,
       ms: performance.now() - t0,
       encoder: r.encoder,

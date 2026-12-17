@@ -65,6 +65,11 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // B-042b: re-encodes the VP8 WebM the page makes (plus the song as WAV) into H.264 + AAC MP4 on the phone's own encoders (android/.../VideoTranscodePlugin.java).
+    // Apache-2.0. Pinned exactly; a bump is a native change (NATIVE_API) and needs the About licences page checked (src/ui/Settings.tsx).
+    implementation "androidx.media3:media3-transformer:$media3Version"
+    implementation "androidx.media3:media3-effect:$media3Version"
+    implementation "androidx.media3:media3-common:$media3Version"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

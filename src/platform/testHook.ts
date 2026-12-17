@@ -5,6 +5,7 @@
  */
 import { saveToGallery, shareFiles } from './nativeSave';
 import type { Exported } from '../engine/export';
+import { audioProbe, audioSync, type SyncArgs } from '../engine/audioTest';
 
 const MB = 1024 * 1024;
 
@@ -73,6 +74,46 @@ const hook = {
     log('forceRung', r);
     return r;
   },
+  /**
+   * B-042b: what the Save sheet would decide on this phone, without touching the sheet: the natural H.264 probe (before any forcing), whether the slow path
+   * (rung B) works, whether the sheet would promise music, and the file type it would name.
+   */
+  async slowState() {
+    const { currentRung, probeLadder, probeWebCodecs, videoFormat } = await import('../engine/export');
+    const { S } = await import('./measure');
+    const rung = await probeLadder();
+    const music = await probeWebCodecs();
+    const r = { h264Rung: rung?.rung ?? 'none', saveWithMusic: music, format: videoFormat(), current: currentRung()?.rung ?? 'none', transcode: S.transcode, note: S.ladder };
+    log('slowState', r);
+    return r;
+  },
+  /** B9b: with `false` the page behaves as on an APK without the transcode plugin; `true` puts the real one back. Starts the probes over. */
+  async plugin(on: boolean) {
+    const w = window as { __pqTranscode?: unknown };
+    if (on) delete w.__pqTranscode;
+    else w.__pqTranscode = null;
+    const { forceRung } = await import('../engine/export');
+    forceRung(null);
+    log('plugin', { on });
+    return on;
+  },
+  /** The music QA's click-track export (qa/audio-sync.mjs, CDP mode). `save`: also put the file in the gallery; `fault`: a plugin fault for this call (B7). */
+  async audioSync(a: SyncArgs & { save?: boolean; fault?: string }) {
+    (window as { __pqFault?: string }).__pqFault = a.fault;
+    try {
+      const r = await audioSync(a, a.save
+        ? async (blob) => {
+            const outs: Exported[] = [{ blob, name: `pqslow-${tag()}.mp4`, type: 'video/mp4' }];
+            return { files: await describe(outs), ...(await measured(outs)) };
+          }
+        : undefined);
+      log('audioSync', { ...r, b64: undefined });
+      return r;
+    } finally {
+      (window as { __pqFault?: string }).__pqFault = undefined;
+    }
+  },
+  audioProbe,
   /** Saves one fake MP4 of `mb` MB (default 20). Resolves with its name, size and sha256, and how the save went. */
   async saveVideo(mb = 20) {
     const name = `pqtest-${tag()}.mp4`;

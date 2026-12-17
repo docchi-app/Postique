@@ -4,7 +4,8 @@ import { release as releaseTransitions } from './beat/transitions';
 import { FPS } from './beat/types';
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 import { isNative } from '../platform';
-import { noteLadder, noteRecording } from '../platform/measure';
+import { noteLadder, noteRecording, noteTranscodeInfo } from '../platform/measure';
+import type { TranscodeBackend, TranscodeSession } from '../platform/transcodeApi';
 import { AUDIO_BITRATE, MAX_VIDEO_BYTES, retryBitrate, rungBitrate, VIDEO_BITRATE, videoBitrate } from './videoBudget';
 import type { AudioPath, AudioWhy, Music, PreparedAudio } from './audioExport';
 
@@ -17,12 +18,20 @@ export const OUT_H = 1920;
 const IMG_SCALE = 2;
 
 /** `encoder` says which path made a video (the QA scripts check it). */
-export type Exported = { blob: Blob; name: string; type: string; encoder?: 'webcodecs' | 'mediarecorder'; audio?: AudioPath; audioWhy?: AudioWhy };
+/** 'transcode' is the slow path (B-042b): frames encoded as VP8, finished into H.264 + AAC by the phone's own encoders. */
+export type Exported = { blob: Blob; name: string; type: string; encoder?: 'webcodecs' | 'mediarecorder' | 'transcode'; audio?: AudioPath; audioWhy?: AudioWhy };
 /** `bitrate` is the video bitrate the encoder was really given (the size retry takes its share of it). */
-type Recorded = { blob: Blob; ext: string; type: string; encoder: 'webcodecs' | 'mediarecorder'; audio?: AudioPath; audioWhy?: AudioWhy; bitrate?: number };
+type Recorded = { ms?: number; blob: Blob; ext: string; type: string; encoder: 'webcodecs' | 'mediarecorder' | 'transcode'; audio?: AudioPath; audioWhy?: AudioWhy; bitrate?: number };
 
 /** The audio track could not be encoded or muxed: the video is fine, so it is taken again without sound (not by the real-time recorder). */
 class AudioError extends Error {}
+
+/** The person cancelled the save (the Save sheet offers Cancel on the slow path, B-042b): nothing is kept and nothing is tried instead. */
+export class CancelledError extends Error {
+  constructor() {
+    super('Cancelled');
+  }
+}
 
 /** The video encoder (or the muxer behind it) failed: configure() refused, the encoder errored or stopped answering. Only these move the ladder down. */
 class CodecError extends Error {
@@ -133,6 +142,8 @@ function recorderFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
 export function videoFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
   const rec = recorderFormat();
   if (taken && rec?.ext !== 'mp4') return { mime: mimeOf(taken), ext: 'mp4' };
+  // Rung B always gives MP4 too (in the app, where MediaRecorder offers WebM on exactly these phones).
+  if (!taken && rungBReady && rec?.ext !== 'mp4') return { mime: 'video/mp4', ext: 'mp4' };
   return rec;
 }
 
@@ -151,8 +162,12 @@ const YIELD_EVERY = 8;
  *   1-3  1080×1920 portrait, High / Main / Baseline (rung 1 is the one this app always used)
  *   4    1920×1080 landscape with the first profile that passes: frames are drawn turned 90° and the MP4 says "rotate 90°", so players show portrait
  *   5    720×1280 portrait with the first profile that passes (smaller bitrate)
+ * Rung B (B-042b, the app only) is for phones where none of these passes: the frames are encoded as VP8 into a WebM, which the phone's own
+ * H.264 + AAC encoders turn into the same MP4 (src/platform/transcode.ts, android/.../VideoTranscodePlugin.java).
  */
-export type VideoRung = { rung: 1 | 2 | 3 | 4 | 5; codec: string; width: number; height: number; rotated: boolean };
+export type VideoRung = { rung: 1 | 2 | 3 | 4 | 5 | 'B'; codec: string; width: number; height: number; rotated: boolean };
+/** The slow path's intermediate: VP8 (libvpx inside Chrome, there wherever WebCodecs is) at the full 1080×1920. */
+const RUNG_B: VideoRung = { rung: 'B', codec: 'vp8', width: OUT_W, height: OUT_H, rotated: false };
 
 /** Level 4.0 in every profile: 1080×1920 (and 1920×1080) at 30 fps is 8160 macroblocks, under its 8192 limit. */
 const PROFILES = [
@@ -161,16 +176,17 @@ const PROFILES = [
   { codec: 'avc1.42E028', name: 'Baseline' },
 ] as const;
 const RUNGS = [1, 2, 3, 4, 5] as const;
+type H264Rung = (typeof RUNGS)[number];
 
 /** The configs one rung tries, in order (rungs 4 and 5 try the three profiles). */
-function rungConfigs(rung: VideoRung['rung']): VideoRung[] {
+function rungConfigs(rung: H264Rung): VideoRung[] {
   if (rung <= 3) return [{ rung, codec: PROFILES[rung - 1].codec, width: OUT_W, height: OUT_H, rotated: false }];
   const rotated = rung === 4;
   return PROFILES.map(({ codec }) => ({ rung, codec, width: rotated ? OUT_H : 720, height: rotated ? OUT_W : 1280, rotated }));
 }
 
 const rungLabel = (r: VideoRung) => `${r.rung} ${PROFILES.find((p) => p.codec === r.codec)?.name ?? r.codec} ${r.width}x${r.height}${r.rotated ? ' rotated' : ''}`;
-const mimeOf = (r: VideoRung) => `video/mp4;codecs=${r.codec}`;
+const mimeOf = (r: VideoRung) => (r.rung === 'B' ? 'video/webm;codecs=vp8' : `video/mp4;codecs=${r.codec}`);
 
 /** The bitrate a rung really gets from a clip's 1080p budget (videoBudget.ts): scaled to the rung's picture size. */
 const rungBps = (r: VideoRung, budget: number) => rungBitrate(budget, r.width * r.height);
@@ -183,7 +199,7 @@ const encoderConfig = (r: VideoRung, bitrate = rungBps(r, VIDEO_BITRATE)): Video
   bitrate,
   framerate: FPS,
   latencyMode: 'quality',
-  avc: { format: 'avc' },
+  ...(r.rung === 'B' ? {} : { avc: { format: 'avc' as const } }),
 });
 
 /**
@@ -199,13 +215,38 @@ function webCodecsBrowser() {
   return !!safari && +safari[1] >= 26;
 }
 
-/** The rung `?vrung=1..5|none` forces (dev builds and the CI test build only: a production build never reads the address). */
+/**
+ * The rung `?vrung=1..5|none|b` forces (dev builds and the CI test build only: a production build never reads the address). In the app, the measure panel's
+ * "slow path test" switch (`slowForcedByHand`, only ever set from that panel) forces `b`, so the owner can try rung B on a phone that does not need it.
+ */
 let forced: string | null | undefined;
-const forcedRung = (): VideoRung['rung'] | 'none' | undefined => {
-  if (!(import.meta.env.DEV || __PQ_TEST__)) return undefined;
-  const v = forced !== undefined ? forced : new URLSearchParams(location.search).get('vrung');
-  return v === 'none' ? v : RUNGS.find((r) => String(r) === v);
+const forcedRung = (): H264Rung | 'none' | 'b' | undefined => {
+  let v: string | null | undefined;
+  if (import.meta.env.DEV || __PQ_TEST__) v = forced !== undefined ? forced : new URLSearchParams(location.search).get('vrung');
+  else if (slowForcedByHand()) v = 'b';
+  return v === 'none' || v === 'b' ? v : RUNGS.find((r) => String(r) === v);
 };
+
+/** The measure panel's "slow path test" switch (app only; the key and the code are compiled out of the website). */
+export function slowForcedByHand(): boolean {
+  if (!(__NATIVE_BUILD__ && isNative)) return false;
+  try {
+    return localStorage.getItem('pq-slow-test') === '1';
+  } catch {
+    return false; // no storage: not forced
+  }
+}
+export function forceSlowByHand(on: boolean) {
+  if (!__NATIVE_BUILD__) return;
+  try {
+    if (on) localStorage.setItem('pq-slow-test', '1');
+    else localStorage.removeItem('pq-slow-test');
+  } catch {
+    /* storage may be blocked */
+  }
+  // The Save sheet asks again: the ladder and the slow path are probed from scratch.
+  forceRung(null);
+}
 
 /**
  * Configs that said "supported" but then failed while encoding (configure error, stalled encoder, error mid-encode). Within the session the ladder
@@ -272,6 +313,8 @@ export function forceRung(v: string | null) {
   ladderGen++;
   taken = null;
   ladder = undefined;
+  rungB = undefined;
+  rungBReady = false;
 }
 
 /** Asks the browser which rung it can encode, once; later calls share the answer. Logs every config tried (measure panel, audio check). */
@@ -283,7 +326,7 @@ export function probeLadder(): Promise<VideoRung | null> {
     let found: VideoRung | null = null;
     const force = forcedRung();
     const skipped: string[] = [];
-    if (webCodecsBrowser() && force !== 'none') {
+    if (webCodecsBrowser() && force !== 'none' && force !== 'b') {
       for (const cfg of (force ? [force] : RUNGS).flatMap(rungConfigs)) {
         // A forced rung is always asked (the QA forces rungs on purpose); otherwise a config that failed while encoding is not tried again.
         if (!force && bad().has(cfgKey(cfg))) {
@@ -330,9 +373,57 @@ function demote(r: VideoRung, e: unknown): Promise<VideoRung | null> {
 /** The rung in use (null until `probeLadder()` has settled, and when no rung works). */
 export const currentRung = () => taken;
 
-/** Whether this browser can save a Reel frame by frame (some rung works): what the Save sheet's "with music" words depend on. Boolean view of `probeLadder()`. */
+/**
+ * The slow path's native half. The CI test build (and `npm run dev`) can put a stand-in on `window.__pqTranscode` (an object: used as the backend; null:
+ * "this APK has no plugin"); otherwise only the app has one. Never in the website's build.
+ */
+async function transcodeBackend(): Promise<TranscodeBackend | null> {
+  if (import.meta.env.DEV || __PQ_TEST__) {
+    const stub = (window as { __pqTranscode?: TranscodeBackend | null }).__pqTranscode;
+    if (stub !== undefined) return stub;
+  }
+  if (!(__NATIVE_BUILD__ && isNative)) return null;
+  return (await import('../platform/transcode')).backend();
+}
+
+/** Rung B can run: WebCodecs VP8 works here and the app's transcode plugin is there. Asked once per probe; the answer is logged for the measure panel. */
+let rungB: Promise<TranscodeBackend | null> | undefined;
+/** Set once the slow path has been probed and works (the Save sheet reads `videoFormat()` after `probeWebCodecs()` settled). */
+let rungBReady = false;
+function probeRungB(): Promise<TranscodeBackend | null> {
+  return (rungB ??= (async () => {
+    // Only where H.264 is out of reach (or forced): a phone that has a rung never asks.
+    const f = forcedRung();
+    if (!webCodecsBrowser() || f === 'none' || (f && f !== 'b')) return null;
+    // VP8 is only asked where the plugin is (a phone without it never needs the answer).
+    const be = await transcodeBackend();
+    const vp8: boolean | string = be
+      ? await VideoEncoder.isConfigSupported(encoderConfig(RUNG_B, 20_000_000)).then(
+          (r) => !!r.supported,
+          (e) => `error ${String(e).slice(0, 60)}`,
+        )
+      : false;
+    noteTranscodeInfo({ plugin: be ? `v${be.info.version}` : 'none', vp8, encoders: be?.info.encoders ?? [] });
+    console.info(`[postique] slow path (rung B): plugin ${be ? 'v' + be.info.version : 'none'}, VP8 ${vp8}`);
+    rungBReady = !!be && vp8 === true;
+    return rungBReady ? be : null;
+  })());
+}
+
+/**
+ * Whether rung B is the way to save: no H.264 rung works (or rung B is forced) and the app can finish a WebM. `probeLadder()` first, so a phone that
+ * has a rung never loads the plugin. Resolves the backend, or null.
+ */
+async function slowPath(): Promise<TranscodeBackend | null> {
+  return (await probeLadder()) ? null : probeRungB();
+}
+
+/**
+ * Whether this phone can save a Reel with its music inside: some H.264 rung works, or the app's slow path (rung B) does. What the Save sheet's
+ * "with music" words depend on. Boolean view of the probes.
+ */
 export async function probeWebCodecs(): Promise<boolean> {
-  return !!(await probeLadder());
+  return !!(await probeLadder()) || !!(await slowPath());
 }
 
 /**
@@ -348,12 +439,15 @@ async function recordFrames(
   rung: VideoRung,
   audio?: PreparedAudio,
   exact = false,
+  signal?: AbortSignal,
 ): Promise<Recorded> {
-  const { Output, Mp4OutputFormat, BufferTarget, EncodedVideoPacketSource, EncodedPacket } = await import('mediabunny');
+  const { Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, EncodedVideoPacketSource, EncodedPacket } = await import('mediabunny');
   const total = Math.max(1, Math.round(seconds * FPS));
   const target = new BufferTarget();
-  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
-  const source = new EncodedVideoPacketSource('avc');
+  // Rung B makes a video-only WebM with VP8 (no audio, no rotation: the phone's transcoder does the rest); every other rung an MP4 with H.264.
+  const webm = rung.rung === 'B';
+  const output = new Output({ format: webm ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+  const source = new EncodedVideoPacketSource(webm ? 'vp8' : 'avc');
   // The turned rung (4) draws landscape frames; the track says "rotate 90°" so every player shows the portrait picture.
   output.addVideoTrack(source, { frameRate: FPS, ...(rung.rotated ? { rotation: 90 as const } : {}) });
   // The rotation and the scaling below assume the callers' 1080×1920 portrait canvas; anything else falls back to the real-time recorder (encodeOnce catches this).
@@ -423,6 +517,7 @@ async function recordFrames(
     audioDone.catch(fail);
     for (let i = 0; i < total; i++) {
       if (failure) throw failure;
+      if (signal?.aborted) throw new CancelledError();
       // Wait while the encoder is behind, so frames do not pile up in memory.
       while (encoder.encodeQueueSize > MAX_QUEUE) {
         await new Promise<void>((r) => {
@@ -430,6 +525,7 @@ async function recordFrames(
           encoder.addEventListener('dequeue', () => r(), { once: true });
         });
         if (failure) throw failure;
+        if (signal?.aborted) throw new CancelledError();
       }
       draw(i / FPS);
       toStage();
@@ -454,10 +550,12 @@ async function recordFrames(
     if (failure) throw failure;
     await output.finalize();
     const ms = performance.now() - start;
-    const blob = new Blob([target.buffer!], { type: 'video/mp4' });
-    noteRecording({ path: 'webcodecs', mime: mimeOf(rung), rung: rungLabel(rung), seconds, frames: total, bitrate: config.bitrate!, bytes: blob.size, encodeFps: (total * 1000) / ms });
+    const type = webm ? 'video/webm' : 'video/mp4';
+    const blob = new Blob([target.buffer!], { type });
+    // The slow path reports the whole save (with the transcode) itself.
+    if (!webm) noteRecording({ path: 'webcodecs', mime: mimeOf(rung), rung: rungLabel(rung), seconds, frames: total, bitrate: config.bitrate!, bytes: blob.size, encodeFps: (total * 1000) / ms });
     onProgress(1);
-    return { blob, ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs', audio: audio ? audio.path : 'none', bitrate: config.bitrate };
+    return { blob, ext: webm ? 'webm' : 'mp4', type, encoder: 'webcodecs', audio: audio ? audio.path : 'none', bitrate: config.bitrate, ms };
   } catch (e) {
     await output.cancel().catch(() => {});
     if (e instanceof CodecError) e.hidden = wasHidden;
@@ -472,8 +570,107 @@ async function recordFrames(
 
 /** How many rungs one save (both its takes) may give up on and move down from before it falls back to the real-time recorder. */
 const MAX_DEMOTIONS = 2;
-/** What one save has used up so far: shared by its first take and its size retry, so the retry cannot demote twice more. */
-type Budget = { demotions: number };
+/**
+ * What one save has used up or holds so far: shared by its first take and its size retry, so the retry cannot demote twice more, and on the slow path
+ * (B-042b) cannot render again (it re-runs the staged WebM at a lower bitrate).
+ */
+type SaveCtx = {
+  demotions: number;
+  /** The slow path's files in the app cache, kept until the save ends (`record` closes them, whatever happens). */
+  tc?: TranscodeSession;
+  /** The song is staged for the transcode and has not failed yet. */
+  tcAudio?: boolean;
+  signal?: AbortSignal;
+  /** Called when the slow path starts, so the Save sheet can say "this phone takes a little longer" and offer Cancel. */
+  onSlow?: () => void;
+};
+
+/** The slow path's progress: the frames are 0..60 %, copying the files to the app cache up to 65 %, the transcode the rest. */
+const FRAMES_END = 0.6;
+const STAGE_END = 0.65;
+/** The VP8 WebM is held in memory and copied once: kept to this size (long clips get a lower bitrate, which the final 15 MB cap makes lossless in practice). */
+const WEBM_MAX_BYTES = 48_000_000;
+const webmBitrate = (seconds: number) => Math.max(6_000_000, Math.min(20_000_000, Math.floor((WEBM_MAX_BYTES * 8) / Math.max(seconds, 0.001))));
+
+/**
+ * One take on the slow path (rung B, B-042b): the frames go through WebCodecs VP8 into a WebM (exact timestamps, high bitrate, video only), which with
+ * the song as WAV is handed to the phone's transcoder: H.264 + AAC on the platform encoders, an MP4 back. A second take (the size retry) reuses the
+ * staged files, so nothing is drawn again. If the song makes the transcode fail, the same WebM is finished without it ("encoder"): the picture is kept.
+ */
+async function recordViaTranscode(
+  c: HTMLCanvasElement,
+  seconds: number,
+  draw: (t: number) => void,
+  onProgress: (p: number) => void,
+  bitrate: number,
+  audio: PreparedAudio | undefined,
+  be: TranscodeBackend,
+  ctx: SaveCtx,
+): Promise<Recorded> {
+  ctx.onSlow?.();
+  const frames = Math.max(1, Math.round(seconds * FPS));
+  // Cancel ends whatever is running (the frame loop checks the signal itself).
+  const onAbort = () => ctx.tc?.cancel();
+  ctx.signal?.addEventListener('abort', onAbort);
+  // The backend's errors carry a `code` (transcodeApi.ts): checked by that, not by class, so a stand-in backend needs no import from the app.
+  const codeOf = (e: unknown) => (e as { code?: string } | null)?.code;
+  const asCancel = (e: unknown) => (codeOf(e) === 'cancelled' ? new CancelledError() : e);
+  try {
+    let frameMs = 0;
+    let webmBytes = 0;
+    if (!ctx.tc) {
+      const webm = await recordFrames(c, seconds, draw, (p) => onProgress(FRAMES_END * p), webmBitrate(seconds), RUNG_B, undefined, true, ctx.signal);
+      frameMs = webm.ms ?? 0;
+      webmBytes = webm.blob.size;
+      const wav = audio ? (await import('./audioExport')).wavOf(audio.buffer) : null;
+      const session = be.open();
+      ctx.tc = session;
+      ctx.tcAudio = !!wav;
+      if (ctx.signal?.aborted) throw new CancelledError();
+      await session.stage(webm.blob, wav, (p) => onProgress(FRAMES_END + (STAGE_END - FRAMES_END) * p));
+    } else {
+      onProgress(STAGE_END);
+    }
+    const session = ctx.tc;
+    const run = (withAudio: boolean) => session.run({ bitrate, audio: withAudio, onProgress: (p) => onProgress(STAGE_END + (1 - STAGE_END) * p) });
+    let out: Awaited<ReturnType<typeof run>>;
+    let audioWhy: AudioWhy | undefined = audio && !ctx.tcAudio ? 'encoder' : undefined;
+    try {
+      out = await run(!!ctx.tcAudio);
+    } catch (e) {
+      // The song may be what the transcoder cannot take (a odd WAV, an encoder without AAC): the picture is still good, so it is finished silent.
+      // A full disk or a cancel is the same without it.
+      if (!ctx.tcAudio || codeOf(e) === 'cancelled' || codeOf(e) === 'disk') throw e;
+      console.warn('[postique] the transcode with the song failed, finishing the Reel without it', e);
+      ctx.tcAudio = false;
+      audioWhy = 'encoder';
+      out = await run(false);
+    }
+    if (out.frames && out.frames !== frames) console.warn(`[postique] the transcode wrote ${out.frames} frames, the clip has ${frames}`);
+    const picture = `${out.width}x${out.height}${out.rotation ? ` turned ${out.rotation}°` : ''}${out.fallbacks ? ` (changed by the transcoder: ${out.fallbacks})` : ''}`;
+    if (out.fallbacks || out.rotation || out.width !== OUT_W || out.height !== OUT_H) console.warn(`[postique] the transcoder changed the picture: ${picture}`);
+    noteRecording({
+      path: 'transcode',
+      mime: 'video/mp4',
+      rung: 'B vp8 → h264',
+      seconds,
+      frames: out.frames || frames,
+      bitrate,
+      bytes: out.blob.size,
+      encodeFps: frameMs ? (frames * 1000) / frameMs : 0,
+      webmBytes,
+      transcodeMs: out.ms,
+      encoder: `${out.encoderName} + ${out.audioEncoderName || 'no audio'}`,
+      picture,
+    });
+    onProgress(1);
+    return { blob: out.blob, ext: 'mp4', type: 'video/mp4', encoder: 'transcode', audio: ctx.tcAudio ? 'native' : 'none', ...(audioWhy ? { audioWhy } : {}), bitrate };
+  } catch (e) {
+    throw asCancel(e);
+  } finally {
+    ctx.signal?.removeEventListener('abort', onAbort);
+  }
+}
 
 /**
  * One take at `bitrate` (the clip's 1080p budget; `exact`: the encoder's own bitrate, used as is): frame by frame where the browser can, otherwise
@@ -492,7 +689,7 @@ async function encodeOnce(
   bitrate: number,
   audio?: PreparedAudio,
   exact = false,
-  budget: Budget = { demotions: 0 },
+  ctx: SaveCtx = { demotions: 0 },
 ): Promise<Recorded> {
   let rung = await probeLadder();
   // A background failure is tried once more on the same rung (per take, and again after a move down a rung).
@@ -502,8 +699,9 @@ async function encodeOnce(
   let lastError: unknown;
   while (rung) {
     try {
-      return { ...(await recordFrames(c, seconds, draw, onProgress, bitrate, rung, withAudio, exact)), ...(audioWhy ? { audioWhy } : {}) };
+      return { ...(await recordFrames(c, seconds, draw, onProgress, bitrate, rung, withAudio, exact, ctx.signal)), ...(audioWhy ? { audioWhy } : {}) };
     } catch (e) {
+      if (e instanceof CancelledError) throw e;
       if (e instanceof AudioError && withAudio) {
         // The sound could not be made: the picture is still taken frame by frame, without it, and the result says so.
         console.warn('[postique] the music could not be encoded, saving the Reel without it', e);
@@ -531,20 +729,35 @@ async function encodeOnce(
       }
       // This config does not work on this phone. Past the save's budget the take gives up (and marks nothing more); otherwise it is remembered
       // as bad and the take starts again one rung down, so later saves do not repeat it either.
-      if (budget.demotions >= MAX_DEMOTIONS) {
+      if (ctx.demotions >= MAX_DEMOTIONS) {
         console.warn('WebCodecs export failed, recording in real time instead', e);
         break;
       }
-      budget.demotions++;
+      ctx.demotions++;
       rung = await demote(rung, e);
       sameRungRetried = false;
       if (rung) console.warn(`[postique] trying the next rung: ${rungLabel(rung)}`);
       else console.warn('WebCodecs export failed and no rung is left, recording in real time instead', e);
     }
   }
+  // Rung B (B-042b, the app only): no H.264 rung works (or the ones that did gave up), so the frames are encoded as VP8 and finished by the phone's own
+  // H.264 + AAC encoders. A drawing error is not the codec's: it would fail the same way here.
+  const be = lastError === undefined || lastError instanceof CodecError ? await probeRungB() : null;
+  if (be) {
+    try {
+      return await recordViaTranscode(c, seconds, draw, onProgress, bitrate, audio, be, ctx);
+    } catch (e) {
+      if (e instanceof CancelledError) throw e;
+      console.warn('[postique] the slow path failed', e);
+      lastError = e;
+      onProgress(0);
+      // A WebM never reaches the app's gallery (WhatsApp and Instagram refuse it): only a recorder that makes an MP4 may take over; otherwise "Try again".
+      if (recorderFormat()?.ext !== 'mp4') throw e;
+    }
+  }
   if (lastError !== undefined && !recorderFormat()) throw lastError;
   // The real-time recorder makes a silent file: music needs the frame-by-frame path (spike S2: a mixed MediaRecorder track breaks the sync).
-  const why = audioWhy ?? (audio ? (rung ? 'encoder' : 'no-h264') : undefined);
+  const why = audioWhy ?? (audio ? (rung || be ? 'encoder' : 'no-h264') : undefined);
   return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate)), audio: 'none', ...(why ? { audioWhy: why } : {}) };
 }
 
@@ -558,6 +771,27 @@ async function record(
   draw: (t: number) => void,
   onProgress: (p: number) => void,
   music?: Music,
+  opts: SaveOpts = {},
+): Promise<Recorded> {
+  const ctx: SaveCtx = { demotions: 0, ...opts };
+  try {
+    return await recordTakes(c, seconds, draw, onProgress, music, ctx);
+  } finally {
+    // The slow path's files (WebM, WAV, MP4) in the app cache: gone whether the save worked, failed or was cancelled.
+    await ctx.tc?.close();
+  }
+}
+
+/** What a caller of exportVideo / exportSwipeVideo can add: a way to cancel, and a call when the slow path starts. */
+export type SaveOpts = { signal?: AbortSignal; onSlow?: () => void };
+
+async function recordTakes(
+  c: HTMLCanvasElement,
+  seconds: number,
+  draw: (t: number) => void,
+  onProgress: (p: number) => void,
+  music: Music | undefined,
+  ctx: SaveCtx,
 ): Promise<Recorded> {
   // The song's section is decoded once, for both takes. A song that cannot be read or encoded saves the Reel silent, and the result says why.
   let audio: PreparedAudio | undefined;
@@ -566,7 +800,9 @@ async function record(
     if (music.vol <= 0) audioWhy = 'muted';
     else {
       try {
-        audio = await (await import('./audioExport')).prepareAudio(music, seconds);
+        // On the slow path the phone encodes the AAC: the song is only decoded (no AAC encoder to load, probe or fail offline).
+        const ae = await import('./audioExport');
+        audio = (await slowPath()) ? await ae.prepareDecoded(music, seconds) : await ae.prepareAudio(music, seconds);
       } catch (e) {
         console.warn('[postique] the music could not be prepared, saving the Reel silent', e);
         audioWhy = 'encoder';
@@ -576,17 +812,16 @@ async function record(
   const mark = (r: Recorded): Recorded => (audioWhy && !r.audioWhy ? { ...r, audio: 'none', audioWhy } : r);
   // The audio track's bytes are part of the 15 MB: its bitrate comes off the video's budget.
   const bitrate = videoBitrate(seconds, audio ? AUDIO_BITRATE : 0);
-  const budget: Budget = { demotions: 0 };
-  const first = mark(await encodeOnce(c, seconds, draw, onProgress, bitrate, audio, false, budget));
+  const first = mark(await encodeOnce(c, seconds, draw, onProgress, bitrate, audio, false, ctx));
   // The bitrate the encoder really got (a smaller rung scales the budget down), not the 1080p budget.
   const used = first.bitrate ?? bitrate;
-  console.info(`[postique] video ${first.encoder}${first.encoder === 'webcodecs' && taken ? ` rung ${taken.rung}` : ''} ${seconds.toFixed(1)} s at ${used} bps${audio ? ' + ' + first.audio : ''}: ${first.blob.size} bytes`);
+  console.info(`[postique] video ${first.encoder}${first.encoder === 'webcodecs' && taken ? ` rung ${taken.rung}` : first.encoder === 'transcode' ? ' rung B' : ''} ${seconds.toFixed(1)} s at ${used} bps${audio ? ' + ' + first.audio : ''}: ${first.blob.size} bytes`);
   if (first.blob.size <= MAX_VIDEO_BYTES) return first;
   // 80% of what the first take really used, with no floor (the 720p rung's 3 Mbps floor would make a retry as big as the first take).
   const lower = retryBitrate(used);
   try {
     onProgress(0);
-    const second = mark(await encodeOnce(c, seconds, draw, onProgress, lower, first.audioWhy ? undefined : audio, true, budget));
+    const second = mark(await encodeOnce(c, seconds, draw, onProgress, lower, first.audioWhy ? undefined : audio, true, ctx));
     console.info(`[postique] video over ${MAX_VIDEO_BYTES} bytes, re-encoded at ${lower} bps: ${second.blob.size} bytes`);
     // The cap is what keeps WhatsApp Status and shares from failing: the take within it wins, even if its song was lost (the first take is over it, so a
     // second one within it always wins). Then, if neither fits, the smaller one (as always). A song lost in the retry is the retry's own failure ("encoder"), never
@@ -594,6 +829,7 @@ async function record(
     const pick = second.blob.size <= MAX_VIDEO_BYTES || second.blob.size < first.blob.size ? second : first;
     return pick === second && audio && first.audio !== 'none' && second.audio === 'none' ? { ...second, audioWhy: 'encoder' } : pick;
   } catch (e) {
+    if (e instanceof CancelledError) throw e;
     console.warn('[postique] video re-encode failed, keeping the first take', e);
     return first;
   }
@@ -655,7 +891,7 @@ async function recordRealtime(
 
 /** Records the template playing in real time. Takes as long as the video itself. */
 /** `music`: a song, where to start and its volume; the Reel is saved with that section as sound (`Exported.audio` says what the file really holds). */
-export async function exportVideo(input: RenderInput, onProgress: (p: number) => void, music?: Music): Promise<Exported> {
+export async function exportVideo(input: RenderInput, onProgress: (p: number) => void, music?: Music, opts?: SaveOpts): Promise<Exported> {
   const c = document.createElement('canvas');
   c.width = OUT_W;
   c.height = OUT_H;
@@ -663,7 +899,7 @@ export async function exportVideo(input: RenderInput, onProgress: (p: number) =>
   const dur = inputSeconds(input);
   let r: Recorded;
   try {
-    r = await record(c, dur, (t) => renderFrame(c, input, t, undefined, undefined, true), onProgress, music);
+    r = await record(c, dur, (t) => renderFrame(c, input, t, undefined, undefined, true), onProgress, music, opts);
   } finally {
     releaseTransitions(c);
   }
@@ -791,10 +1027,10 @@ export function swipePainter(input: RenderInput) {
 }
 
 /** Records the swipe video in real time. */
-export async function exportSwipeVideo(input: RenderInput, onProgress: (p: number) => void): Promise<Exported> {
+export async function exportSwipeVideo(input: RenderInput, onProgress: (p: number) => void, opts?: SaveOpts): Promise<Exported> {
   const p = swipePainter(input);
   try {
-    const r = await record(p.c, swipeSeconds(input), p.draw, onProgress);
+    const r = await record(p.c, swipeSeconds(input), p.draw, onProgress, undefined, opts);
     return { blob: r.blob, name: `postique-${slug(input.template.name)}-swipe.${r.ext}`, type: r.type, encoder: r.encoder };
   } finally {
     p.free();

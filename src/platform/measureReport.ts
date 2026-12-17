@@ -100,8 +100,10 @@ function videoDetail(): string {
   const how =
     r.path === 'webcodecs'
       ? `encoded at ${r.encodeFps.toFixed(0)} fps, frame by frame, none late`
-      : `overhead beyond clip ${Math.round(t.ms - r.seconds * 1000)} ms · late frames ${r.late} of ${r.frames} (gap >50 ms)`;
-  return `  encoder ${r.path} ${r.mime}${r.path === 'webcodecs' && r.rung ? ` (rung ${r.rung})` : ''} · clip ${r.seconds.toFixed(1)} s · ${(r.bitrate / 1e6).toFixed(1)} Mbps → ${(r.bytes / 1e6).toFixed(1)} MB · ${how}`;
+      : r.path === 'transcode'
+        ? `slow path: frames at ${r.encodeFps.toFixed(0)} fps into a ${(r.webmBytes / 1e6).toFixed(1)} MB WebM, then ${(r.transcodeMs / 1000).toFixed(1)} s in ${r.encoder} · picture ${r.picture}`
+        : `overhead beyond clip ${Math.round(t.ms - r.seconds * 1000)} ms · late frames ${r.late} of ${r.frames} (gap >50 ms)`;
+  return `  encoder ${r.path} ${r.mime}${r.path !== 'mediarecorder' && r.rung ? ` (rung ${r.rung})` : ''} · clip ${r.seconds.toFixed(1)} s · ${(r.bitrate / 1e6).toFixed(1)} Mbps → ${(r.bytes / 1e6).toFixed(1)} MB · ${how}`;
 }
 
 /** The H.264 ladder: which rung the phone took and the answer for every config tried (B-042a). */
@@ -110,6 +112,14 @@ function ladderDetail(): string {
   if (!l) return '  H.264 ladder: not probed yet (opens with the Save sheet)';
   const extra = `${l.skipped?.length ? ` · skipped (failed while encoding before): ${l.skipped.join(', ')}` : ''}${l.fails?.length ? ` · ${l.fails.join(' · ')}` : ''}`;
   return `  H.264 ladder: ${l.taken ? `took ${l.taken}` : 'no rung works (Reels save without music)'} · ${l.ms.toFixed(0)} ms · tried: ${l.tried.join(', ') || 'nothing (no WebCodecs)'}${extra}`;
+}
+
+/** The slow path (B-042b): the transcode plugin, WebCodecs VP8 and the phone's own H.264 / AAC encoders, as the page was told. */
+function transcodeDetail(): string {
+  const t = S.transcode;
+  if (!t) return '  Slow path (rung B): not probed (only when no H.264 rung works, or forced)';
+  const enc = t.encoders.map((e) => `${e.name}${e.hardware ? ' (hw)' : ' (sw)'}${e.type === 'video/avc' ? ` ≤${e.maxWidth}x${e.maxHeight}${e.portrait1080x1920 ? '' : ' no 1080x1920'}` : ' aac'}`).join(', ');
+  return `  Slow path (rung B): plugin ${t.plugin} · VP8 ${t.vp8} · encoders: ${enc || 'none listed'}`;
 }
 
 /** Which web bundle is running and what the update check did (app only). */
@@ -147,6 +157,7 @@ export async function report(): Promise<string> {
     `Last video export: ${take('video')}`,
     videoDetail(),
     ladderDetail(),
+    transcodeDetail(),
     `Face finder: ${S.faceError ? `failed: ${S.faceError}${S.faceRuns ? ` (after ${S.faceRuns} ok runs)` : ''}` : S.faceRuns ? `ok (${S.faceRuns} runs)` : 'not used yet (needs a portrait or square photo)'}`,
     `JS heap: ${h ? `${mb(h.usedJSHeapSize)} now · ${mb(S.peakHeap)} peak · limit ${mb(h.jsHeapSizeLimit)}` : 'not reported'}`,
   ].join('\n');

@@ -69,6 +69,17 @@ async function ladderTrial(out: Log) {
   for (const t of l.fails ?? []) out(`(a1)   ${t}`);
 }
 
+/** The slow path (B-042b, the app only): whether rung B works when no H.264 rung does, the plugin and the phone's own encoders. */
+async function slowTrial(out: Log) {
+  const { probeWebCodecs } = await import('../engine/export');
+  const { S } = await import('./measure');
+  const music = await probeWebCodecs();
+  const t = S.transcode;
+  if (!t) return out(`(a1b) slow path (rung B): not needed here (an H.264 rung works, or this is the website) · Reels with music: ${music}`);
+  out(`(a1b) slow path (rung B): plugin ${t.plugin}, VP8 ${t.vp8} · Reels with music: ${music}`);
+  for (const e of t.encoders) out(`(a1b)   ${e.type === 'video/avc' ? 'H.264' : 'AAC'} encoder ${e.name} (${e.hardware ? 'hardware' : 'software'})${e.type === 'video/avc' ? `, up to ${e.maxWidth}x${e.maxHeight}, 1080x1920 ${e.portrait1080x1920 ? 'ok' : 'NOT supported'}` : ''}`);
+}
+
 /** Really encodes 30 frames at the ladder's rung (1080x1920 when the first rung works): whether the encoder works and how fast (the fps decides how long a save takes). */
 async function h264Speed(out: Log) {
   try {
@@ -157,6 +168,7 @@ export async function runAudioCheck(file: File | null, out: Log): Promise<string
 
   await h264Trials(log);
   await ladderTrial(log);
+  await slowTrial(log);
   await h264Speed(log);
   await recorderTrial(log);
 

@@ -18,8 +18,8 @@ type GallerySaverPlugin = {
 };
 const GallerySaver = registerPlugin<GallerySaverPlugin>('GallerySaver');
 
-const CHUNK = 1024 * 1024;
-const ROOT = 'out';
+export const CHUNK = 1024 * 1024;
+export const ROOT = 'out';
 const MAX_AGE_MS = 60 * 60 * 1000;
 /** How much of the progress bar the copy to the cache takes; the rest is the copy into the gallery. */
 const STAGE_SHARE = 0.9;
@@ -28,7 +28,7 @@ export type SaveResult = 'saved' | 'denied' | 'failed';
 export type ShareResult = 'shared' | 'cancelled' | 'failed';
 
 /** `<time in ms>-<random>`: the time is what the cleanup reads, so it needs no file dates. */
-const newBatch = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+export const newBatch = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 function base64(part: Blob): Promise<string> {
   return new Promise((res, rej) => {
@@ -42,29 +42,37 @@ function base64(part: Blob): Promise<string> {
   });
 }
 
-/** Writes every file into Cache/out/<batch>/, one 1 MB slice at a time. `onProgress` gets 0..1. */
+/** Writes one Blob to Cache/<path>, one 1 MB slice at a time (never one big string). `onSlice` gets the bytes of each slice as it lands. */
+export async function writeBlob(blob: Blob, path: string, onSlice: (bytes: number) => void = () => {}): Promise<string> {
+  let off = 0;
+  do {
+    const part = blob.slice(off, off + CHUNK);
+    const data = await base64(part);
+    if (off === 0) await Filesystem.writeFile({ path, directory: Directory.Cache, data, recursive: true });
+    else await Filesystem.appendFile({ path, directory: Directory.Cache, data });
+    off += part.size;
+    onSlice(part.size);
+  } while (off < blob.size);
+  return (await Filesystem.getUri({ path, directory: Directory.Cache })).uri;
+}
+
+/** Writes every file into Cache/out/<batch>/. `onProgress` gets 0..1. */
 async function stage(outs: Exported[], batch: string, onProgress: (p: number) => void): Promise<string[]> {
   const total = outs.reduce((n, o) => n + o.blob.size, 0) || 1;
   let done = 0;
   const uris: string[] = [];
   for (const o of outs) {
-    const path = `${ROOT}/${batch}/${o.name}`;
-    let off = 0;
-    do {
-      const part = o.blob.slice(off, off + CHUNK);
-      const data = await base64(part);
-      if (off === 0) await Filesystem.writeFile({ path, directory: Directory.Cache, data, recursive: true });
-      else await Filesystem.appendFile({ path, directory: Directory.Cache, data });
-      off += part.size;
-      done += part.size;
-      onProgress(done / total);
-    } while (off < o.blob.size);
-    uris.push((await Filesystem.getUri({ path, directory: Directory.Cache })).uri);
+    uris.push(
+      await writeBlob(o.blob, `${ROOT}/${batch}/${o.name}`, (n) => {
+        done += n;
+        onProgress(done / total);
+      }),
+    );
   }
   return uris;
 }
 
-const removeBatch = (batch: string) => Filesystem.rmdir({ path: `${ROOT}/${batch}`, directory: Directory.Cache, recursive: true }).catch(() => {});
+export const removeBatch = (batch: string) => Filesystem.rmdir({ path: `${ROOT}/${batch}`, directory: Directory.Cache, recursive: true }).catch(() => {});
 
 /**
  * Puts the files in DCIM/Postique (one album for photos and videos). All or nothing: if file k fails, the k-1 files already
