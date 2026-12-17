@@ -1,18 +1,17 @@
 # NOW (live handover; rewrite on every state change)
-Lead: lead #10 session_01DKV8rguuscbqu4KEessMUJ (fresh top-level, started by owner 08:20Z 2026-12-17, lineage depth 0). Earlier: #9 session_01DKV8rgxKFCwvJRk8ngMRvg (depth 8, did no work), #8 session_01DKV8rgtwq7o6zXMSDe4a8s, #7 session_01DKV8rijNRxuo9iTK1T4AXY.
-App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OTA channel v2), new Home look (W1, tab bar flagged off), beat engine + Short/Long + 8 transitions with live tiles (W2/W2b), Photo dump Reel (w2-beatdump), size guard. Trending OFF until launch (D-050).
+Lead: lead #11 (see below; created by lead #10 at 334K context, 13:22Z 2026-12-17). Earlier: #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg, #8 session_01DKV8rgtwq7o6zXMSDe4a8s.
+App main: see git log. LIVE today: B-042 Part A (H.264 ladder, 211218a), B-043 + B-044 (c5275f8). Trending OFF until launch (D-050).
 
-## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage").
-## Lead #10 up (08:20Z). Leads #8, #9 archived.
-- B-042 Part A LIVE: merge 211218a, Pages green, OTA v2 manifest = 4461e3b (12:50Z); android.yml main run 50056675827 pending (check once). Part B spec written (b042-slow-path.md "Part B: spec"); builder starting. android.yml now runs on main only + dispatch (D-057).
-- B-043 + B-044 MERGED (13:2xZ). Leftover B-046 (centre short one-row tools in the half). Builder archived.
+## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
+## Owner mood 2026-12-17: frustrated by slow delivery. Small fixes = one review round max, no repeated flake runs, merge when evidence is clear.
 
-## Lead #8 at 246K context (00:45Z): owner told. Session lineage depth 7 of max 8: a lead created by this one (depth 8) can't spawn builders, so the NEXT LEAD must be started by the owner as a fresh top-level session (prompt: "In docchi-app/Postique read docs/team/START.md, then NOW.md"). W3 merged dee5426 after owner OK. Next lead starts with B-042.
+## Live children (lead #11 owns them; re-point them to your id with send_message on start)
+- B-042b builder session_01DKV8rffPyBqbJJ5ckKahPn on feat/b042b-transcode (started 12:59Z from 18a9669): native Media3 transcode, NATIVE_API 3 (owner OK D-055). Spec features/b042-slow-path.md "Part B: spec". After build: Review DA → owner APK test → merge (dispatch pages.yml with ota_flag=none after the first failing Pages run; turn APP_MUSIC_SLOW_PATH on in the same merge).
+- B-046 builder session_01DKV8rgT4bZoQdULD2xveiH (~257K context, small task only): centre short one-row tools (Colour, Photos) vertically in the shared half; branch fix/b046 from main ca6ae3c, one commit + one shots commit on design/b044. Lead #11: look at the shots, merge without another DA if sheet-band/editor-v2 pass, tell the owner.
+- Owner question open: "do B-046 now without an extra review?" (lead #10 started it anyway since the builder had begun).
 
-## B-041 MERGED 101bffd (00:06Z 2026-12-17), live + OTA v2 manifest 101bffd. Owner page https://claude.ai/artifact/KewMwGQHRkXFs7qe1zyYVa (owner phone test pending). features/b041-sheet-touch.md. Main android.yml run 49937971731 (check green). Leftovers: B-044 (Colour empty band), 3 Look-full no-peek notes.
-
-## Music release 1 (W3) MERGED dee5426 (owner approved 2026-12-17 ~00:50Z, D-054). musicTab ON. Verified: Pages green, OTA v2 manifest = dee5426, music/v1/index.json live; android.yml run 49978813068 green on attempt 2 (attempt 1: ota AC1 "never ready on bbbbbbb" = B-039 flake again, smoke hung). W3 builder archived. No live children.
-- NEXT: B-042 (D-051 slow path for phones without WebCodecs H.264; options: native Media3 = new APK + NATIVE_API bump, needs owner OK; WASM H.264 = licence check; MediaRecorder video + remuxed AAC). Then B-043 (stale QA scripts), B-044.
+## CI state
+- main ca6ae3c: Pages + android.yml queued at 13:21Z (check once). 18a9669 android.yml green, Pages green. OTA v2 manifest was 4461e3b (12:50Z); expect ca6ae3c after this Pages run.
 
 ## Owner prefs and decisions this session (see decisions D-044..D-053)
 - Message the owner only for done/blocked; review pages as Claude artifacts (phone-real shots); never write "published", say "created/updated".
