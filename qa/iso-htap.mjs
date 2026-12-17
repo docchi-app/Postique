@@ -1,0 +1,32 @@
+// Isolation: tap a tile in a horizontal row, then swipe the row 30 ms later (fresh page). DIST PORT TOOL=look SEL=.filters GAP=30 DET=full W H LANG TPL
+import { launch } from './drafts-lib.mjs';
+import * as U from './drafts-ui.mjs';
+import { serve } from './notify-mock.mjs';
+const e = process.env;
+const app = await serve(e.DIST || 'dist-native', Number(e.PORT || 4182));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { page, ctx, close } = await launch({ w: Number(e.W || 390), h: Number(e.H || 844), lang: e.LANG || 'en' });
+const cdp = await ctx.newCDPSession(page);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1, id: 1 }] });
+const swipe = async (x0, y0, dx, dy, steps = 12, dt = 16) => { await touch('touchStart', x0, y0); for (let i = 1; i <= steps; i++) { await sleep(dt); await touch('touchMove', x0 + (dx * i) / steps, y0 + (dy * i) / steps); } await sleep(dt); await touch('touchEnd'); };
+await U.goHome(page, app.url);
+await page.locator('.grid .card').nth(Number(e.TPL || 0)).click();
+await page.waitForSelector('.editor.v2 .a-sheet'); await sleep(1500);
+await U.useTool(page, U.TOOL[e.TOOL || 'look']);
+if ((await U.detent(page)) !== (e.DET || 'full')) (await page.locator('.a-head .a-exp').last().click(), await sleep(900));
+await sleep(600);
+const row = () => page.evaluate((sel) => { const t = document.querySelector('.a-sheet ' + sel); const b = t.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, max: t.scrollWidth - t.clientWidth }; }, e.SEL || '.filters');
+let r = await row();
+console.log(JSON.stringify(r));
+if (e.SHOT) await page.screenshot({ path: e.SHOT + '-before.png' });
+if (e.PRE) { await swipe(Math.min(r.x + 80, 370), r.y, -160, 0); await sleep(450); await page.evaluate((sel) => { document.querySelector('.a-sheet ' + sel).scrollLeft = 0; }, e.SEL || '.filters'); await sleep(150); r = await row(); }
+await touch('touchStart', Math.max(30, r.x - Number(e.DX || 60)), r.y); await sleep(60); await touch('touchEnd');
+await sleep(Number(e.GAP || 30));
+r = await row();
+if (e.SHOT) await page.screenshot({ path: e.SHOT + '-after.png' });
+const before = await page.evaluate((sel) => document.querySelector('.a-sheet ' + sel).scrollLeft, e.SEL || '.filters');
+console.log('at', await page.evaluate(([x, y]) => { const t = document.elementFromPoint(x, y); return t && (t.tagName + '.' + t.className); }, [Math.min(r.x + 80, 370), r.y]));
+await swipe(Math.min(r.x + 80, 370), r.y, -160, 0);
+await sleep(500);
+console.log('before', before, 'after', await page.evaluate((sel) => document.querySelector('.a-sheet ' + sel).scrollLeft, e.SEL || '.filters'));
+await close(); app.stop();
