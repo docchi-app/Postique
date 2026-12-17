@@ -189,6 +189,46 @@ if (want('fault')) {
     r.audio === 'none' && r.audioWhy === 'encoder' && p.v?.codec_name === 'h264' && !p.a ? ok('the song makes the transcode fail: the same WebM is finished silent, audioWhy "encoder", MP4 playable') : fail('song fault ' + JSON.stringify({ a: r.audio, w: r.audioWhy, p }));
     events(stub) === 'open,stage,run,run,close' ? ok('and no second render: ' + events(stub)) : fail('events ' + events(stub));
   }
+  {
+    // A failure that is not the song's (a hiccup): the same job is tried once more WITH the song. The Reel never loses its music for that.
+    const { pg, stub } = await open('?vrung=b', noMp4Recorder);
+    await pg.evaluate(() => (window.__pqStubMode = { failOnce: 'internal' }));
+    const r = await run(pg, args(3));
+    const runs = stub.filter((e) => e.ev === 'run');
+    r.audio === 'native' && !r.audioWhy && runs.length === 2 && runs.every((e) => e.audio) ? ok('a hiccup (not the song): run again with the song; the Reel keeps its music') : fail('failOnce ' + JSON.stringify({ a: r.audio, w: r.audioWhy, runs }));
+  }
+  {
+    // The page goes to the background while the VP8 frames are drawn (the codec is taken back): that take is tried once more, no "Try again".
+    const { pg, stub } = await open('?vrung=b', () => {
+      const real = MediaRecorder.isTypeSupported.bind(MediaRecorder);
+      MediaRecorder.isTypeSupported = (t) => !/mp4/.test(t) && real(t);
+      const configure = VideoEncoder.prototype.configure;
+      const encode = VideoEncoder.prototype.encode;
+      let vp8 = false;
+      let thrown = false;
+      VideoEncoder.prototype.configure = function (c) {
+        vp8 = c.codec === 'vp8';
+        return configure.call(this, c);
+      };
+      VideoEncoder.prototype.encode = function (f, o) {
+        if (vp8 && !thrown) {
+          thrown = true;
+          throw new DOMException('codec reclaimed', 'QuotaExceededError');
+        }
+        return encode.call(this, f, o);
+      };
+    });
+    const r = await run(pg, args(3));
+    r.encoder === 'transcode' && r.audio === 'native' && events(stub) === 'open,stage,run,close' ? ok('VP8 codec reclaimed once: the take is retried, the save works, with the song') : fail('transient ' + JSON.stringify({ e: r.encoder, a: r.audio, ev: events(stub) }));
+  }
+  {
+    // Two takes that fail for rung B's own reasons: rung B is given up for the session and the Save sheet stops promising music (honest copy).
+    const { pg } = await open('?vrung=b', noMp4Recorder);
+    await pg.evaluate(() => (window.__pqStubMode = { failAll: 'internal' }));
+    for (let i = 0; i < 2; i++) await run(pg, args(2, { silent: true })).catch(() => {});
+    const l = await pg.evaluate(() => window.qa.ladder());
+    l.music === false ? ok('after 2 failed takes rung B is given up: the sheet no longer says "with music"') : fail('still promises music after 2 failures: ' + l.music);
+  }
   for (const code of ['internal', 'unsupported', 'io']) {
     const { pg, stub } = await open('?vrung=b', noMp4Recorder);
     await pg.evaluate((c) => (window.__pqStubMode = { failAll: c }), code);

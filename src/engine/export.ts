@@ -315,6 +315,7 @@ export function forceRung(v: string | null) {
   ladder = undefined;
   rungB = undefined;
   rungBReady = false;
+  if (import.meta.env.DEV || __PQ_TEST__) slowFails = 0;
 }
 
 /** Asks the browser which rung it can encode, once; later calls share the answer. Logs every config tried (measure panel, audio check). */
@@ -390,12 +391,18 @@ async function transcodeBackend(): Promise<TranscodeBackend | null> {
 let rungB: Promise<TranscodeBackend | null> | undefined;
 /** Set once the slow path has been probed and works (the Save sheet reads `videoFormat()` after `probeWebCodecs()` settled). */
 let rungBReady = false;
+/**
+ * Takes on the slow path that failed for a reason of its own (not a cancel, not a full disk) this session. From the second one rung B is given up for the
+ * session: the next probe says no, so the Save sheet stops promising music and the save goes the way it did before rung B existed.
+ */
+const MAX_SLOW_FAILS = 2;
+let slowFails = 0;
 function probeRungB(): Promise<TranscodeBackend | null> {
   return (rungB ??= (async () => {
     const gen = ladderGen;
     // Only where H.264 is out of reach (or forced): a phone that has a rung never asks.
     const f = forcedRung();
-    if (!webCodecsBrowser() || f === 'none' || (f && f !== 'b')) return null;
+    if (slowFails >= MAX_SLOW_FAILS || !webCodecsBrowser() || f === 'none' || (f && f !== 'b')) return null;
     // VP8 is only asked where the plugin is (a phone without it never needs the answer).
     const be = await transcodeBackend();
     const vp8: boolean | string = be
@@ -643,13 +650,19 @@ async function recordViaTranscode(
     try {
       out = await run(!!ctx.tcAudio);
     } catch (e) {
-      // The song may be what the transcoder cannot take (a odd WAV, an encoder without AAC): the picture is still good, so it is finished silent.
-      // A full disk or a cancel is the same without it.
-      if (!ctx.tcAudio || codeOf(e) === 'cancelled' || codeOf(e) === 'disk') throw e;
-      console.warn('[postique] the transcode with the song failed, finishing the Reel without it', e);
-      ctx.tcAudio = false;
-      audioWhy = 'encoder';
-      out = await run(false);
+      // A full disk or a cancel is the same without the song.
+      if (codeOf(e) === 'cancelled' || codeOf(e) === 'disk') throw e;
+      if (ctx.tcAudio && (e as { audio?: boolean }).audio === true) {
+        // The song is what the transcoder cannot take (an odd WAV, an encoder without AAC): the picture is still good, so it is finished without it, and the result says so.
+        console.warn('[postique] the song could not be transcoded, finishing the Reel without it', e);
+        ctx.tcAudio = false;
+        audioWhy = 'encoder';
+        out = await run(false);
+      } else {
+        // Anything else may be a hiccup (the codec busy, the app in the background): once more, with the song. A Reel never loses its music unless the song itself is the problem.
+        console.warn('[postique] the transcode failed, trying once more', e);
+        out = await run(!!ctx.tcAudio);
+      }
     }
     if (ctx.signal?.aborted) throw new CancelledError();
     if (out.frames && out.frames !== frames) console.warn(`[postique] the transcode wrote ${out.frames} frames, the clip has ${frames}`);
@@ -679,6 +692,42 @@ async function recordViaTranscode(
 }
 
 /**
+ * One take on rung B, or null when rung B is not available. A page that went to the background while the frames were drawn (or a codec the OS took back)
+ * is not rung B's fault: that take is tried once more. Any other failure counts against rung B (MAX_SLOW_FAILS), except a full disk.
+ */
+async function slowTake(
+  c: HTMLCanvasElement,
+  seconds: number,
+  draw: (t: number) => void,
+  onProgress: (p: number) => void,
+  bitrate: number,
+  audio: PreparedAudio | undefined,
+  ctx: SaveCtx,
+): Promise<Recorded | null> {
+  const be = await probeRungB();
+  if (!be) return null;
+  for (let again = false; ; again = true) {
+    try {
+      return await recordViaTranscode(c, seconds, draw, onProgress, bitrate, audio, be, ctx);
+    } catch (e) {
+      if (e instanceof CancelledError) throw e;
+      if (e instanceof CodecError && e.transient && !again) {
+        console.warn('[postique] the slow path was interrupted (page in the background or codec reclaimed), trying it once more', e);
+        onProgress(0);
+        continue;
+      }
+      console.warn('[postique] the slow path failed', e);
+      if ((e as { code?: string }).code !== 'disk' && ++slowFails >= MAX_SLOW_FAILS) {
+        // Given up for this session: the next probe says no (the Save sheet stops promising music).
+        rungB = undefined;
+        rungBReady = false;
+      }
+      throw e;
+    }
+  }
+}
+
+/**
  * One take at `bitrate` (the clip's 1080p budget; `exact`: the encoder's own bitrate, used as is): frame by frame where the browser can, otherwise
  * (or if that fails part-way) in real time. A rung that passed the probe but fails while encoding (configure error, stalled encoder, error mid-encode)
  * is remembered as bad and the take starts again on the next rung, twice at most per save; then the real-time recorder takes over. A forced rung never moves.
@@ -697,6 +746,11 @@ async function encodeOnce(
   exact = false,
   ctx: SaveCtx = { demotions: 0 },
 ): Promise<Recorded> {
+  // The size retry of a slow-path save re-runs the staged files: no H.264 re-render first (a failure here is the caller's to catch: the first take stays).
+  if (ctx.tc) {
+    const r = await slowTake(c, seconds, draw, onProgress, bitrate, audio, ctx);
+    if (r) return r;
+  }
   let rung = await probeLadder();
   // A background failure is tried once more on the same rung (per take, and again after a move down a rung).
   let sameRungRetried = false;
@@ -748,13 +802,15 @@ async function encodeOnce(
   }
   // Rung B (B-042b, the app only): no H.264 rung works (or the ones that did gave up), so the frames are encoded as VP8 and finished by the phone's own
   // H.264 + AAC encoders. A drawing error is not the codec's: it would fail the same way here.
-  const be = lastError === undefined || lastError instanceof CodecError ? await probeRungB() : null;
-  if (be) {
+  let slowTried = false;
+  if (lastError === undefined || lastError instanceof CodecError) {
     try {
-      return await recordViaTranscode(c, seconds, draw, onProgress, bitrate, audio, be, ctx);
+      const r = await slowTake(c, seconds, draw, onProgress, bitrate, audio, ctx);
+      slowTried = !!r;
+      if (r) return r;
     } catch (e) {
       if (e instanceof CancelledError) throw e;
-      console.warn('[postique] the slow path failed', e);
+      slowTried = true;
       lastError = e;
       onProgress(0);
       // A WebM never reaches the app's gallery (WhatsApp and Instagram refuse it): only a recorder that makes an MP4 may take over; otherwise "Try again".
@@ -763,7 +819,7 @@ async function encodeOnce(
   }
   if (lastError !== undefined && !recorderFormat()) throw lastError;
   // The real-time recorder makes a silent file: music needs the frame-by-frame path (spike S2: a mixed MediaRecorder track breaks the sync).
-  const why = audioWhy ?? (audio ? (rung || be ? 'encoder' : 'no-h264') : undefined);
+  const why = audioWhy ?? (audio ? (rung || slowTried ? 'encoder' : 'no-h264') : undefined);
   return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate, ctx.signal)), audio: 'none', ...(why ? { audioWhy: why } : {}) };
 }
 

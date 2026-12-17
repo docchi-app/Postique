@@ -26,7 +26,7 @@ const CODES: TranscodeCode[] = ['unsupported', 'io', 'disk', 'cancelled', 'inter
 function toError(e: unknown): TranscodeError {
   if (e instanceof TranscodeError) return e;
   const code = (e as { code?: string }).code as TranscodeCode;
-  return new TranscodeError(CODES.includes(code) ? code : 'internal', (e as Error)?.message ?? String(e));
+  return new TranscodeError(CODES.includes(code) ? code : 'internal', (e as Error)?.message ?? String(e), (e as { data?: { audio?: boolean } }).data?.audio === true);
 }
 
 /** The finished MP4 as a Blob. The WebView serves app files itself (no base64 of the whole file); if that fails, it is read in slices. */
@@ -86,8 +86,13 @@ class Session implements TranscodeSession {
     try {
       const outUri = (await Filesystem.getUri({ path, directory: Directory.Cache })).uri;
       let r: TranscodeResult & { uri: string };
+      // A Cancel that landed while the listener and the path were being set up has nothing to stop yet: look again right before starting.
+      if (this.cancelled) throw new TranscodeError('cancelled', 'Cancelled');
       try {
-        r = await VideoTranscode.transcode({ webmPath: this.webm, wavPath: audio && this.wav ? this.wav : null, bitrate: Math.round(bitrate), outPath: outUri, fault: testFault() });
+        const started = VideoTranscode.transcode({ webmPath: this.webm, wavPath: audio && this.wav ? this.wav : null, bitrate: Math.round(bitrate), outPath: outUri, fault: testFault() });
+        // The native side orders a cancel after the start it was sent behind: one that lands during this very call still finds the job.
+        if (this.cancelled) void VideoTranscode.cancel().catch(() => {});
+        r = await started;
       } catch (e) {
         throw toError(e);
       }

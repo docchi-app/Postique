@@ -12,6 +12,8 @@ export class TranscodeError extends Error {
   constructor(
     readonly code: TranscodeCode,
     message: string,
+    /** The failure is the song's, not the picture's: the page may finish the Reel without it (and say so). */
+    readonly audio = false,
   ) {
     super(message);
   }

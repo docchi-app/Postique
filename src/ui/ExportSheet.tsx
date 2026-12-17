@@ -110,12 +110,14 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const [state, setState] = useState<'idle' | 'making' | 'ready' | 'error'>('idle');
   const [target, setTarget] = useState(0);
   /** The slow path (B-042b, this phone has no H.264 of its own): when it started (ms), for the "takes a little longer" line; Cancel stops it. */
-  const [slowAt, setSlowAt] = useState<{ t: number; from: number } | null>(null);
-  const latest = useRef(0);
+  const [slowAt, setSlowAt] = useState<number | null>(null);
+  /** Where the estimate of the time left starts from: the moment and progress of the first reading, restarted when progress goes back (the size retry). */
+  const seen = useRef<{ t: number; p: number } | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const [, tick] = useState(0);
-  latest.current = target;
+  if (slowAt === null) seen.current = null;
+  else if (!seen.current || target < seen.current.p) seen.current = { t: performance.now(), p: target };
   useEffect(() => {
     if (slowAt === null) return;
     const id = window.setInterval(() => tick((n) => n + 1), 1000);
@@ -256,7 +258,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     void cleanOldExports();
     const ac = new AbortController();
     abort.current = ac;
-    const slow = { signal: ac.signal, onSlow: () => setSlowAt((s) => s ?? { t: performance.now(), from: latest.current }) };
+    const slow = { signal: ac.signal, onSlow: () => setSlowAt((s) => s ?? performance.now()) };
     try {
       const used = visibleSlots(d);
       // The chosen type style's fonts must be in before anything is drawn for the file.
@@ -470,9 +472,9 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
               <Progress label={label} value={shown} />
               {slowAt !== null && (
                 <div className="slow-path">
-                  {/* A guess from the speed so far: shown after 2 s, and only once there is progress to judge by. Rounded to 5 s, so it does not flicker. */}
-                  {performance.now() - slowAt.t > 2000 && target - slowAt.from > 0.02 && (
-                    <p className="hint">{mus.slowPhone(((performance.now() - slowAt.t) / 1000 / (target - slowAt.from)) * (1 - slowAt.from))}</p>
+                  {/* The time LEFT, a guess from the speed so far: shown after 2 s of the slow path, and only once there is progress to judge by. Rounded to 5 s, so it does not flicker. */}
+                  {seen.current && performance.now() - slowAt > 2000 && target - seen.current.p > 0.02 && (
+                    <p className="hint">{mus.slowPhone(((performance.now() - seen.current.t) / 1000 / (target - seen.current.p)) * (1 - target))}</p>
                   )}
                   <button className="link center" disabled={cancelling} onClick={() => (setCancelling(true), abort.current?.abort())}>
                     {mus.cancel}

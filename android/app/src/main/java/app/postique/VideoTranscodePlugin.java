@@ -117,7 +117,7 @@ public class VideoTranscodePlugin extends Plugin {
             return;
         }
         if ("audio".equals(fault) && wav != null) {
-            call.reject("injected fault: the song cannot be transcoded", "internal");
+            call.reject("injected fault: the song cannot be transcoded", "internal", audioFault());
             return;
         }
         if ("disk".equals(fault)) {
@@ -188,7 +188,7 @@ public class VideoTranscodePlugin extends Plugin {
 
                         @Override
                         public void onError(Composition composition, ExportResult result, ExportException e) {
-                            finish(job, codeOf(e), describe(e));
+                            finish(job, codeOf(e), describe(e), isAudioFailure(e) ? audioFault() : null);
                         }
 
                         @Override
@@ -268,12 +268,28 @@ public class VideoTranscodePlugin extends Plugin {
 
     /** Ends a job with a rejection. A failed or cancelled transcode leaves no partial file behind. */
     private void finish(@Nullable Job j, String code, String message) {
+        finish(j, code, message, null);
+    }
+
+    /** `data` {audio: true} says the failure is the song's (its decoder, its processing, its AAC encoder), so the page may finish the picture without it. */
+    private void finish(@Nullable Job j, String code, String message, @Nullable JSObject data) {
         if (j == null || j.finished) return;
         j.finished = true;
         stopTicker(j);
         //noinspection ResultOfMethodCallIgnored
         j.out.delete();
-        j.call.reject(message, code);
+        if (data == null) j.call.reject(message, code);
+        else j.call.reject(message, code, data);
+    }
+
+    private static JSObject audioFault() {
+        JSObject o = new JSObject();
+        o.put("audio", true);
+        return o;
+    }
+
+    private static boolean isAudioFailure(ExportException e) {
+        return e.errorCode == ExportException.ERROR_CODE_AUDIO_PROCESSING_FAILED || (e.codecInfo != null && !e.codecInfo.isVideo);
     }
 
     private void stopTicker(Job j) {

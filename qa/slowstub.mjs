@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 /** window.__pqStubMode: { delayMs: how long each run takes (default 0; progress ticks every 100 ms), failAudio: first run with audio rejects with this code,
- *  failAll: every run rejects with this code, oversize: the first run encodes at this many times the bitrate (to trip the 15 MB guard) } */
+ *  failAll: every run rejects with this code, failOnce: the first run rejects with this code (not the song's fault), oversize: the first run encodes at this many times the bitrate (to trip the 15 MB guard) } */
 
 const stubSource = () => {
   const b64 = async (blob) => {
@@ -22,7 +22,7 @@ const stubSource = () => {
     for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return btoa(s);
   };
-  const err = (code, message) => Object.assign(new Error(message ?? code), { code });
+  const err = (code, message, audio) => Object.assign(new Error(message ?? code), { code, ...(audio ? { audio: true } : {}) });
   window.__pqTranscode = {
     info: { version: 1, encoders: [{ name: 'ffmpeg-stand-in', type: 'video/avc', hardware: false, maxWidth: 4096, maxHeight: 4096, portrait1080x1920: true }] },
     open() {
@@ -45,7 +45,8 @@ const stubSource = () => {
           runs++;
           ev({ ev: 'run', n: runs, bitrate, audio });
           if (mode.failAll) throw err(mode.failAll);
-          if (audio && mode.failAudio) throw err(mode.failAudio);
+          if (mode.failOnce && runs === 1) throw err(mode.failOnce);
+          if (audio && mode.failAudio) throw err(mode.failAudio, undefined, true);
           const steps = Math.max(1, Math.round((mode.delayMs ?? 0) / 100));
           for (let i = 1; i <= steps; i++) {
             if (cancelled) throw err('cancelled', 'Cancelled');
