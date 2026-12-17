@@ -41,3 +41,4 @@
 - features/music-w3.md (live dee5426): W3 build spec (W3a library + Music tab, W3b audio pipeline + editor music bar + My songs); starts after W1+W2 merge
 - features/b041-sheet-touch.md (live 101bffd): B-041 sheet touch/scroll (overscroll-behavior), Type half scroll, carousel under header
 - features/b042-slow-path.md (building): B-042 slow path with music: A = H.264 config ladder (OTA), B = VP8 → native Media3 transcode (APK v3)
+- features/b043-b044-qa-colour.md (building): B-043 stale QA scripts green again, B-044 half sheets fit content (no empty band)
