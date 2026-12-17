@@ -38,5 +38,5 @@
 - features/reels-v1.md: Reels wave V1, beat sync, length choice, photos + video clips plan (D-046)
 - features/music.md: music end to end (sources, editor music bar, transitions, audio export, trending clips, look rollout) (D-047, D-048)
 - features/music-r1.md: build specs W1 (Home look + tab bar, flag) and W2 (beat engine, Short/Long, transitions), W3 outline
-- features/music-w3.md: W3 build spec (W3a library + Music tab, W3b audio pipeline + editor music bar + My songs); starts after W1+W2 merge
+- features/music-w3.md (live dee5426): W3 build spec (W3a library + Music tab, W3b audio pipeline + editor music bar + My songs); starts after W1+W2 merge
 - features/b041-sheet-touch.md (live 101bffd): B-041 sheet touch/scroll (overscroll-behavior), Type half scroll, carousel under header

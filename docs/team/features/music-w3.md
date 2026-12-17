@@ -727,3 +727,6 @@ S2 never ran on a real phone (no native AAC, no WebCodecs H.264 in the emulator)
   - **Default:** yes, download on first use. Do not bundle any track in the app (keeps the OTA small, per the plan).
 - **OQ-W3-4. "Reels with music" on Home: Personal and Creator sides, or Personal only?**
   - **Default:** both sides, above the section head. It is a one-line change later.
+
+## Merged
+dee5426 (2026-12-17, D-054). Review DA: 1 MUST fixed (musicFirst leak 69da2c9), 0 regressions vs main. Polish (fix/music-w3-polish 9f914c6): SHOULDs a-e. Merged with main 101bffd (95a08ea). CI run 49941607209 green. Shots design/music-w3-polish ef30329. Owner page 4Wsz7Jrc8uF9jbk2qvKJpM.
