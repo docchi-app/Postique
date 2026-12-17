@@ -37,6 +37,7 @@ AC5 Forcing: a dev/test switch forces a rung (`?vrung=1..5|none`, dev builds + t
 AC6 Honest UI: the Save sheet's "with music" gating uses the ladder result; rung 5 adds no new copy (720p is silent to the user unless owner Q3 says otherwise); share screen still states what the file holds (`Exported.audio`).
 AC7 Telemetry: the measure panel and audioCheck log which rung was taken and the `supported` answer for every rung tried (no network, local only).
 AC8 Size guard/size retry still works on every rung (smaller bitrate re-encode); no regression in qa/exports, qa/video, qa/music-export*, qa/audio-sync, qa/nativesave (or whatever covers native save on web), drafts-export.
+AC6b (owner Q4, D-055) Website only (not the app), when the save is without music for no-h264: the honest note gets one extra line "Get the app for music" (i18n en + hi; link to the Play listing if a constant exists, else plain text, flag it). Never shown inside the app.
 AC9 No NATIVE_API bump, no android/ change, no new dependency.
 
 ## Part B: outline (B-042b, starts after owner OK on Q1 and after Part A is merged + live)
@@ -73,4 +74,5 @@ SHOULD taken: VP8 intermediate reused for size retry (B), intermediates cleaned 
 ## Built (lead pastes from builder report at merge)
 ## Review DA findings + resolution
 ## Decisions (→ D-ids)
+D-055: Part B approved after Part A is live; test on the owner's S24 only (cheap phones unproven, accepted); 720p last rung OK; website gets "Get the app for music".
 ## Incidents / Later
