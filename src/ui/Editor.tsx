@@ -1748,29 +1748,26 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   ) : null;
   const subLabel = (x: Sub) => (x === 'reel' ? REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'].tab : x === 'layout' ? s.tabLayout : x === 'filter' ? s.tabFilter : x === 'colour' ? s.tabColour : t2.tool.type);
   const subBody = (x: Sub) => (x === 'reel' ? reelBlock : x === 'layout' ? layoutBody : x === 'filter' ? filterBody : x === 'colour' ? colourBody : typeBody);
+  // Half detent: a Look tool with more than one part (layouts; a Reel's length and transitions) gets a row of sub tabs.
+  const lookSubs: Sub[] = d.tpl.beat ? ['reel', 'filter'] : d.tpl.layouts ? ['layout', 'filter'] : [];
+  const lookHalf = (shown: Sub) => [
+    lookSubs.length > 0 && (
+      <div className="hrow subs" role="tablist" key="subs">
+        {lookSubs.map((x) => (
+          <button key={x} role="tab" aria-selected={shown === x} className={'chip' + (shown === x ? ' on' : '')} onClick={() => pickSub(x)}>
+            {subLabel(x)}
+          </button>
+        ))}
+      </div>
+    ),
+    <Fragment key={shown}>{subBody(shown)}</Fragment>,
+  ];
   /** The panel of a tool: the full-height body in the sheet (and on desktop), or one horizontal strip at the half detent. */
   const panelOf = (t: Tool, horizontal: boolean) => {
     if (t === 'photos') return horizontal ? photosH : photoGrid;
     if (t === 'words') return wordsPanel;
     if (t === 'music') return musicBlock;
-    if (t === 'look') {
-      if (!horizontal) return lookStackA;
-      // Half detent: a Look tool with more than one part (layouts; a Reel's length and transitions) gets a row of sub tabs.
-      const subs: Sub[] = d.tpl.beat ? ['reel', 'filter'] : d.tpl.layouts ? ['layout', 'filter'] : [];
-      const shown: Sub = subs.includes(sub) ? sub : 'filter';
-      return [
-        subs.length > 0 && (
-          <div className="hrow subs" role="tablist" key="subs">
-            {subs.map((x) => (
-              <button key={x} role="tab" aria-selected={shown === x} className={'chip' + (shown === x ? ' on' : '')} onClick={() => pickSub(x)}>
-                {subLabel(x)}
-              </button>
-            ))}
-          </div>
-        ),
-        <Fragment key={shown}>{subBody(shown)}</Fragment>,
-      ];
-    }
+    if (t === 'look') return horizontal ? lookHalf(lookSubs.includes(sub) ? sub : 'filter') : lookStackA;
     return t === 'colour' ? colourBody : typeBody;
   };
   // ── Direction A: the sheet. Detents: closed (tool bar only) · half · full. The preview is never covered: the sheet is part of the layout and
@@ -1779,6 +1776,45 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const sheetTop = useRef<number | null>(null);
   type DragState = { y: number; t: number; s: { y: number; t: number }[]; cur: 'half' | 'full'; curH: number; halfH: number; fullH: number; sFull: number };
   const drag = useRef<DragState | null>(null);
+  /** B-044: ONE half height per template: as tall as the tallest of the one-row tools (Photos, Colour, Look and each of its sub tabs, a Reel's too), never above the half cap
+   *  (CSS, --a-half). Measured once from a hidden copy of those panels when the editor opens, and again when their rows can change (language, layouts,
+   *  window width, fonts), never per tool: switching tools at half does not move the sheet. Words, Type and Music are taller than a strip
+   *  and scroll inside it; a Reel's Look is taller than the cap, so a Reel's half is the cap. A carousel keeps the cap: its stage is as wide as the screen, so a lower sheet only adds a void. */
+  const [halfFitH, setHalfFitH] = useState<number | null>(null);
+  const [measure, setMeasure] = useState(true); // the hidden copy is in the page only while it is being read
+  const ghostRef = useRef<HTMLDivElement>(null);
+  const fitCover = !desktop && !carousel;
+  const fitDeps = [lang, !!layoutBody, fitCover];
+  useEffect(() => setMeasure(true), fitDeps); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    let w = window.innerWidth;
+    const again = () => window.innerWidth !== w && ((w = window.innerWidth), setMeasure(true)); // a keyboard changes the height, not the width
+    window.addEventListener('resize', again);
+    void document.fonts?.ready.then(() => setMeasure(true));
+    return () => window.removeEventListener('resize', again);
+  }, []);
+  useLayoutEffect(() => {
+    const g = ghostRef.current;
+    const head = sheetRef.current?.querySelector<HTMLElement>('.a-head');
+    if (!measure || !g || !head) return; // no sheet yet (closed) or the keyboard is up: stays due
+    const rows = [...g.querySelectorAll<HTMLElement>('.a-body')].map((e) => e.offsetHeight);
+    // sheet = top border + header + the tallest row panel
+    if (rows.length) setHalfFitH(Math.ceil(1 + head.offsetHeight + Math.max(...rows)));
+    setMeasure(false);
+  }, [measure, kb, open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ghost = fitCover && measure && !kb && (
+    <div className="a-ghost" ref={ghostRef} aria-hidden inert>
+      {[
+        <Fragment key="p">{photosH}</Fragment>,
+        <Fragment key="c">{colourBody}</Fragment>,
+        ...(lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x)}</Fragment>),
+      ].map((n, i) => (
+        <div className="a-scroll" key={i}>
+          <div className="h-panel hz a-body">{n}</div>
+        </div>
+      ))}
+    </div>
+  );
   const toggleDetent = () => {
     haptic();
     setCoach(false);
@@ -1901,6 +1937,19 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       sc.style.overflowY = '';
     };
   }, [open, howOpen, tool, detent, desktop]);
+  // A body that scrolls inside the half sheet fades out at its bottom edge while there is more below (the cue Type, Words and a Reel's Look rely on).
+  useEffect(() => {
+    const el = sheetRef.current;
+    const sc = el?.querySelector<HTMLElement>('.a-scroll');
+    if (!el || !sc || !open || desktop) return;
+    const mark = () => (sc.scrollHeight - sc.clientHeight - sc.scrollTop > 2 ? el.setAttribute('data-more', '') : el.removeAttribute('data-more'));
+    mark();
+    sc.addEventListener('scroll', mark, { passive: true });
+    const ro = new ResizeObserver(mark);
+    ro.observe(sc);
+    if (sc.firstElementChild) ro.observe(sc.firstElementChild);
+    return () => (sc.removeEventListener('scroll', mark), ro.disconnect());
+  }, [open, desktop, tool, detent, howOpen, sub]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const statusText = undo ? undo.label : (hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
   const sheetTitle = howOpen ? t2.how : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
@@ -2153,7 +2202,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </nav>
   );
   const half = detent === 'half';
-  /** A Reel's Look tool at the half detent shows the length and transitions (more than one strip tall): the sheet gets a little more room and the body scrolls. */
+  /** A Reel's Look tool and Music at the half detent are more than one strip tall: they are a body that scrolls inside the half sheet. */
   const reelOpen = !!d.tpl.beat && ((tool === 'look' && sub === 'reel') || tool === 'music') && half;
   const dockPanel =
     open || desktop ? (
@@ -2163,8 +2212,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           className={'a-sheet ' + detent + (wordSolo && tool === 'words' ? ' solo' : '')}
           role="tabpanel"
           data-tool={tool}
-          style={reelOpen ? ({ '--a-half-x': tool === 'music' ? (mctx.state === 'missing' ? '70px' : '210px') : '120px' } as CSSProperties) : undefined}
+          style={halfFitH && fitCover ? ({ '--a-fit': halfFitH + 'px' } as CSSProperties) : undefined}
         >
+          {ghost}
           <i className="a-probe half" aria-hidden />
           <i className="a-probe full" aria-hidden />
           {!kb && head}
@@ -2339,7 +2389,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         ? { value: profile ? 'profile' : 'puzzle', options: [{ id: 'puzzle', label: s.puzzleView }, { id: 'profile', label: s.profileView }], set: (id: string) => setProfile(id === 'profile') }
         : undefined;
   return (
-    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
+    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
       <header className="v2-top">
         <button className="v2-back" onClick={onBack} aria-label={s.back}>
           ←

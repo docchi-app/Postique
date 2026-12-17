@@ -8,9 +8,14 @@
  *   - a template without `beat` writes no `reel` and ignores one it finds;
  *   - the stored format stays VERSION 1;
  *   - sameEdits sees a length or a transition change (autosave then fires), and equal reels are equal;
- *   - the main-branch codec opens a record written by this branch (and drops `reel`).
+ *   - a second build's codec (URL_A) opens a record written by this one, never CantOpen. Reel has been on main since W2/W3, so by default
+ *     URL_A is this same build and the record must KEEP its `reel` on the next save. To test a build from before reel (it drops `reel`),
+ *     serve an old commit and run with PRE_REEL=1.
  *
- *   URL=http://localhost:5173 URL_A=http://localhost:5198 node qa/drafts-reel.mjs      (URL_A = main served by `vite --port 5198`)
+ *   URL=http://localhost:5173 node qa/drafts-reel.mjs     (URL_A unset: the same build, a round trip only; it prints a note)
+ *   Gate run (qa.md): serve the PREVIOUS main commit (git worktree of main's parent commit, `npx vite --port 5198`) and pass it as URL_A, so a record this
+ *   build wrote is opened by the build that is live today:  URL_A=http://localhost:5198 node qa/drafts-reel.mjs
+ *   URL=http://localhost:5173 URL_A=http://localhost:5198 PRE_REEL=1 node qa/drafts-reel.mjs      (URL_A = a pre-reel commit served by `vite --port 5198`)
  */
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -21,7 +26,12 @@ try {
   ({ chromium } = require('/opt/node22/lib/node_modules/playwright'));
 }
 const url = process.env.URL || 'http://localhost:5173';
-const urlA = process.env.URL_A || 'http://localhost:5198';
+const urlA = process.env.URL_A || url;
+const preReel = process.env.PRE_REEL === '1';
+if (preReel && new URL(urlA).origin === new URL(url).origin) {
+  console.error('PRE_REEL=1 needs URL_A: serve a pre-reel commit on another port and pass its URL');
+  process.exit(1);
+}
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
 let bad = 0;
@@ -109,12 +119,13 @@ check('a length change is an edit (autosave fires)', result.lenEdit === false);
 check('a transition change is an edit (autosave fires)', result.trEdit === false);
 check(`every beat template (${result.beatIds.join(', ')}) x length x transition round-trips`, result.all.length === 0, result.all.slice(0, 3).join(' | '));
 
-// Forward compatibility: the MAIN build's codec opens a record this branch wrote (it ignores `reel` and drops it on its next save).
+// Compatibility: the other build's codec opens a record this build wrote. A reel-aware build keeps `reel` on its next save; a pre-reel build ignores and drops it.
+if (urlA === url && !preReel) console.log('note: URL_A is this same build, so this is a round trip; serve an older commit and set URL_A + PRE_REEL=1 for the cross-build check');
 let pageA = null;
 try {
   pageA = await open(urlA);
 } catch (e) {
-  check(`main build is served at ${urlA} (URL_A)`, false, String(e).slice(0, 120));
+  check(`the other build is served at ${urlA} (URL_A)`, false, String(e).slice(0, 120));
 }
 if (pageA) {
   const main = await pageA.evaluate(async (json) => {
@@ -127,8 +138,12 @@ if (pageA) {
       return { ok: false, error: e.constructor.name + ':' + e.message };
     }
   }, result.json);
-  check('the main-branch codec opens a record written with reel (no CantOpen)', main.ok && main.tpl === 'flashcut', JSON.stringify(main));
-  check('main drops reel on its next save (Short / Auto then), still VERSION 1', main.ok && !main.hasReelAfter && main.version === 1, JSON.stringify(main));
+  check('the other build\'s codec opens a record written with reel (no CantOpen)', main.ok && main.tpl === 'flashcut', JSON.stringify(main));
+  check(
+    preReel ? 'a pre-reel build drops reel on its next save (Short / Auto then), still VERSION 1' : 'a reel-aware build (main) keeps reel on its next save, still VERSION 1',
+    main.ok && main.hasReelAfter === !preReel && main.version === 1,
+    JSON.stringify(main),
+  );
 }
 check('0 page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 await browser.close();

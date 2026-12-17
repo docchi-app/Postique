@@ -92,8 +92,8 @@ const pagerCount = (page) => page.locator('.a-row .nums .pchip').count();
 {
   const { ctx, page } = await open();
   const list = await names(page);
-  check('Home: Personal has 18 cards, Photo dump first, no category chips', list.length === 18 && list[0] === 'Photo dump' && (await page.locator('.chips').count()) === 0, list.slice(0, 4).join(' | '));
-  check('Home: the control shows Personal 18 | Creator 10', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal18|Creator10');
+  check('Home: Personal has 19 cards, Photo dump first, no category chips', list.length === 19 && list[0] === 'Photo dump' && (await page.locator('.chips').count()) === 0, list.slice(0, 4).join(' | '));
+  check('Home: the control shows Personal 19 | Creator 10', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal19|Creator10');
   const cards = await page.locator('.grid .card').evaluateAll((els) =>
     Object.fromEntries(els.map((e) => [e.querySelector('.card-name').textContent, { badge: e.querySelector('.card-badge')?.textContent ?? '', sub: e.querySelector('.card-sub').textContent, isNew: !!e.querySelector('.card-new') }])),
   );
@@ -112,7 +112,7 @@ const pagerCount = (page) => page.locator('.a-row .nums .pchip').count();
 }
 {
   const { ctx, page } = await open({ blocked: true });
-  check('Home: with storage blocked it still opens, on Personal', (await page.locator('.split button.on').innerText()).startsWith('Personal') && (await page.locator('.grid .card').count()) === 18);
+  check('Home: with storage blocked it still opens, on Personal', (await page.locator('.split button.on').innerText()).startsWith('Personal') && (await page.locator('.grid .card').count()) === 19);
   await page.locator('.split button', { hasText: 'Creator' }).click();
   await page.waitForTimeout(500);
   check('Home: with storage blocked the tabs still switch', (await page.locator('.split button.on').innerText()).startsWith('Creator'));

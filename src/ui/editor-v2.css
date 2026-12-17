@@ -471,9 +471,12 @@ html[lang='hi'] .v2-tool .lbl {
   will-change: transform;
 }
 .a-sheet {
-  /* A tool may ask for a little more room at the half detent (--a-half-x) so its first full row shows; the probe inside reads the same height. */
-  --a-half: min(var(--a-full), calc(var(--a-half-base) + var(--a-half-x, 0px)));
+  /* The cap of the half height (--a-half-x-t: a few px more on short phones so Words' first field shows), and the half itself: the measured fit under
+     it. A carousel has no --a-fit and sits at the cap. The probe inside reads --a-half too. */
+  --a-half-t: min(var(--a-full), calc(var(--a-half-base) + var(--a-half-x-t, 0px)));
+  --a-half: min(var(--a-fit, var(--a-half-t)), var(--a-half-t));
 }
+/* B-044: ONE half height per template (--a-fit, measured in Editor.tsx: the tallest one-row tool), never above the cap (--a-half-t). */
 .a-sheet.half {
   height: var(--a-half);
 }
@@ -650,6 +653,10 @@ html[lang='hi'] .v2-tool .lbl {
 .a-sheet .a-scroll .a-body.vt .tstyles {
   gap: var(--sp-3);
 }
+/* Half: the row's own scroller pad (4 px: a tile's ring) counts toward the 24 px under the last row, so a Reel's Look / Music body hugs it like the strips do. */
+.a-sheet.half .a-scroll .a-body.vt {
+  padding-bottom: var(--sp-5);
+}
 /* The selected swatch's ring (4 px, grown 8%) must clear the scroller's clipping edge on every side: ≥ ring + 2. */
 .a-sheet .a-scroll .a-body.vt .swatches {
   padding: var(--sp-2);
@@ -824,16 +831,13 @@ html[lang='hi'] .v2-tool .lbl {
   padding-top: 0;
   padding-bottom: 0;
 }
-/* The half sheet's content is one or two rows: they start 12 px under the header (4 here + 8 of the row's own) in every tool, and the
-   room that is left over is shared above and below, so a short row (Photos, Look, Colour) sits in the sheet, not on top of a hole. */
+/* The half sheet's content is one or two rows: they start 12 px under the header (4 here + 8 of the row's own) in every tool and end 24 px
+   above the sheet's bottom edge (16 here + 8 of the row's own). The sheet is as tall as that (see .a-sheet.half), so there is no band to centre in. */
 .a-scroll > .h-panel.hz {
-  min-height: 100%;
   display: flex;
   flex-direction: column;
   padding-top: var(--sp-1);
-  padding-bottom: var(--sp-1);
-  justify-content: flex-start; /* a WebView without `safe` keeps the rows at the top */
-  justify-content: safe center; /* never centres a tall panel (Type) past the top of its scroller */
+  padding-bottom: var(--sp-4);
 }
 
 /* Look: layouts */
@@ -896,9 +900,6 @@ html[lang='hi'] .sug {
 /* Type */
 .a-body.hz .tblock .tlabel {
   display: none;
-}
-.a-sheet[data-tool='type'] {
-  --a-half-x: 64px; /* B-041: +34 so the Animation row peeks ≥ 24 px under Text colour at half on every phone (390x844: 42 px, 360x800: 29 px; it was ~10) */
 }
 .a-body.hz .tstyles {
   margin: 0;
@@ -1407,6 +1408,10 @@ html[lang='hi'] .h-add svg {
   inset: -13px -8px;
 }
 
+/* Hindi's group label (Cover, Details) is 19 px tall at line-height normal; it pushed the first field's border 6 px under the sheet on a 360x640 carousel. */
+.a-sheet.half .fgroup {
+  line-height: 1.2;
+}
 /* At half the example-words hint steps aside, so the first field of the words fits under the seg. */
 .a-sheet.half .copyset .hint {
   display: none;
@@ -1440,17 +1445,43 @@ html[lang='hi'] .h-add svg {
     padding-top: 0;
     padding-bottom: 0;
   }
-  .a-sheet[data-tool='words'] {
-    --a-half-x: 18px;
-  }
-  .a-sheet[data-tool='look'] {
-    --a-half-x: 8px;
-  }
-  .a-sheet[data-tool='type'] {
-    --a-half-x: 80px; /* 46 + 24 peek + 10: 360 hi (taller Devanagari rows) showed only ~15 px of Animation at 70 */
+  .a-sheet {
+    --a-half-x-t: 18px; /* Words' first field (Hindi: taller labels) needs this much more than the base half on a short phone */
   }
 }
 /* Type scrolls inside the half sheet: air under its last row when scrolled to the end. */
 .a-sheet[data-tool='type'] .a-scroll > .h-panel.hz {
   padding-bottom: var(--sp-2);
+}
+
+/* The hidden copy of the one-row panels the sheet measures to find its half height (Editor.tsx): out of flow, never seen, never focusable. */
+.a-ghost {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout;
+}
+.a-ghost .a-scroll {
+  flex: none;
+  overflow: visible;
+}
+.a-ghost .h-panel {
+  animation: none;
+}
+/* A body that scrolls inside the half sheet fades at its bottom edge while there is more below (Type, Words, a Reel's Look). */
+.a-sheet.half[data-more] .a-scroll {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+/* Carousel: its stage is as wide as the screen, so the sheet keeps the cap and the room left over goes ABOVE the picture: the chips end 20 px over the sheet
+   (the spacer shrinks to nothing on a phone with no room left), never an empty band between them. */
+.editor.v2.a-car .v2-fit.hug {
+  margin-top: auto;
+}
+.editor.v2.a-car .v2-stage::after {
+  content: '';
+  flex: 0 1 var(--sp-5);
 }
