@@ -4,7 +4,7 @@ name: Android debug APK
 # Runs only for changes that can alter the app; docs and QA-only pushes skip it. The Pages deploy (pages.yml) is separate and untouched.
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main]  # D-057: feature branches run it by workflow_dispatch, once per checkpoint
     paths:
       - 'android/**'
       - 'capacitor.config.ts'

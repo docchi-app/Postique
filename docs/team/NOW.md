@@ -4,7 +4,7 @@ App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OT
 
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage").
 ## Lead #10 up (08:20Z). Leads #8, #9 archived.
-- B-042 Part A MERGED 211218a (12:5xZ). Check once: Pages run, ota/dev/v2/manifest sha = 211218a, android.yml. Builders for A archived. NEXT: Part B spec (VP8 → native Media3 transcode, NATIVE_API 3, owner OK D-055) → Plan DA already done (see spec outline) → builder. Turn APP_MUSIC_SLOW_PATH on when B ships.
+- B-042 Part A LIVE: merge 211218a, Pages green, OTA v2 manifest = 4461e3b (12:50Z); android.yml main run 50056675827 pending (check once). Part B spec written (b042-slow-path.md "Part B: spec"); builder starting. android.yml now runs on main only + dispatch (D-057).
 - B-043 + B-044 (T1, Plan DA skipped: test-only + one layout bug; Review DA after): spec features/b043-b044-qa-colour.md, builder session_01DKV8rgT4bZoQdULD2xveiH on fix/b043-b044 (10:15Z), in parallel with B-042a fixes (separate files).
 
 ## Lead #8 at 246K context (00:45Z): owner told. Session lineage depth 7 of max 8: a lead created by this one (depth 8) can't spawn builders, so the NEXT LEAD must be started by the owner as a fresh top-level session (prompt: "In docchi-app/Postique read docs/team/START.md, then NOW.md"). W3 merged dee5426 after owner OK. Next lead starts with B-042.

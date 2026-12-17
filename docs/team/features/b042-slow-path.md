@@ -40,14 +40,25 @@ AC8 Size guard/size retry still works on every rung (smaller bitrate re-encode);
 AC6b (owner Q4, D-055) Website only (not the app), when the save is without music for no-h264: the honest note gets one extra line "Get the app for music" (i18n en + hi; link to the Play listing if a constant exists, else plain text, flag it). Never shown inside the app.
 AC9 No NATIVE_API bump, no android/ change, no new dependency.
 
-## Part B: outline (B-042b, starts after owner OK on Q1 and after Part A is merged + live)
-Plugin `VideoTranscode.transcode({webmPath, wavPath, bitrate, outPath})` → `{uri, width, height, rotation, encoderName}` with progress events and cancel;
-JS feature-detect via `Capacitor.isPluginAvailable('VideoTranscode')` + a NativeInfo version field (never NATIVE_API alone); web build never imports it.
-VP8 WebCodecs WebM intermediate staged via the existing Filesystem chunks; PCM WAV audio; platform AAC (no WASM AAC on APK phones).
-Progress: frames 0–60 %, transcode 60–100 %, ETA line ("This phone takes a little longer"). Size retry re-transcodes the intermediate (no re-render).
-Fault injection (plugin throws, disk full, cancel) → playable file + right audioWhy + no orphans. Today's WebM-saved bug routed through the plugin (no audio).
-NativeInfo lists MediaCodec encoders for telemetry. About licences: Media3 (Apache-2.0). CI emulator (no Chrome H.264) = rung-B test bed; a v2 build = no-plugin test.
-Full spec section written by the lead before B-042b starts.
+## Part B: spec (B-042b) · Branch feat/b042b-transcode · builder reports to session_01DKV8rguuscbqu4KEessMUJ
+Goal: on the Android app, a phone where every H.264 rung fails (probe or runtime) still saves a Reel as MP4 H.264 + AAC WITH music, frame-exact. Also fixes the live bug that such phones save WebM (WhatsApp/IG reject it).
+Flow: frames → WebCodecs VP8 VideoEncoder (Chrome's own libvpx; exact PTS i/30) → Mediabunny WebM, video only, high bitrate → staged to app cache via the existing Filesystem chunk path (nativeSave.ts) → song as PCM WAV (same PreparedAudio, 48 kHz stereo) staged beside it → native `VideoTranscode.transcode` (Media3 Transformer, Composition of video + audio sequences) → H.264 + AAC on the platform encoders → MP4 in cache → GallerySaver as today. Frames never cross the bridge.
+ACs:
+B1 Native plugin `VideoTranscode` (android/app/src/main/java/app/postique/VideoTranscodePlugin.java, Media3 transformer + effect + common, pinned exact version, Apache-2.0): `transcode({webmPath, wavPath|null, bitrate, outPath})` → `{uri, width, height, rotation, encoderName, ms}`; progress events (0–1); `cancel()`. Errors carry a code (unsupported / io / disk / cancelled / internal). Output 1080×1920 portrait when the encoder allows; Transformer fallbacks (smaller size or rotation) are reported in the result, never silent.
+B2 NATIVE_API 2 → 3 (native-api.json + fingerprint per features/ota-updates.md). NativeInfo adds `transcodeVersion` and the device's MediaCodec H.264/AAC encoder list (names, max sizes) for telemetry. JS feature-detects with Capacitor.isPluginAvailable('VideoTranscode') AND NativeInfo.transcodeVersion ≥ 1; never by NATIVE_API alone. The web build never imports the plugin.
+B3 Export order: ladder rungs (Part A) → if none left on a native app with the plugin: rung B (VP8 → transcode) → else today's MediaRecorder honest path. Save sheet says "with music" up front when rung B is available. ?vrung=b forces it (dev/test only). audioWhy and the share copy stay honest (no "with music" unless the MP4 has AAC).
+B4 Progress: frames 0–60 %, transcode 60–100 %, plus an ETA line "This phone takes a little longer: about N s" after 2 s (en + hi). Cancel works in both stages and deletes intermediates.
+B5 Sync and format on the CI emulator (it has no Chrome H.264 = natural rung-B test bed): 10 s 128 BPM click + flash: every beat within 33 ms, exactly round(dur×30) frames, constant 33.3 ms PTS, H.264 + AAC-LC 48 kHz, audio starts at 0 (ffprobe on the pulled file). Also a 30 s Reel: time and peak JS heap reported.
+B6 Size: bitrate from videoBudget; the size retry re-transcodes the same WebM at 0.8× (no re-render). Intermediates (WebM, WAV, MP4) deleted after save/cancel/failure; cleanOldBatches also sweeps them.
+B7 Faults (injected in the test APK): plugin throws, disk full, cancel mid-transcode → a playable file or a clean "Try again", right audioWhy, no orphans in cache.
+B8 Today's WebM bug: when rung B is available, a silent real-time save never ships WebM on the app; silent saves also go through transcode (no audio).
+B9 Compatibility: (a) a v2 APK on this bundle: it can't load the bundle (OTA rule), check it stays on its last bundle and works; (b) a v3 APK with the plugin forced unavailable → Part A behaviour, no crash; (c) website unchanged (qa/exports, music-save).
+B10 About licences adds Media3 (Apache-2.0). APK size delta reported (expect +2–3 MB).
+B11 When B is merged, the lead turns APP_MUSIC_SLOW_PATH on (website line "Get the app for music") in the same merge.
+Rollout (lead): merge → first Pages run after the NATIVE_API bump fails to pack → dispatch pages.yml once with ota_flag=none (gotcha in NOW) → owner installs the new APK (D-055 OK) on the S24 and checks one forced-rung-B save (?vrung=b only in the test build: give the owner a debug APK with a hidden toggle in Measure panel).
+Files owned: android/app/src/main/java/app/postique/VideoTranscodePlugin.java (new), NativeInfoPlugin.java, MainActivity.java (register), android/app/build.gradle (deps), native-api.json, src/engine/export.ts (rung B only), src/platform/nativeSave.ts (staging), src/platform/* new transcode bridge, src/ui/ExportSheet.tsx (progress/ETA copy), i18n strings, About licences, android/ci/* scripts, qa/*.
+Defaults: Q1 Transformer can't do 1080×1920 → accept its fallback, report it. Q2 VP8 bitrate for the intermediate → 20 Mbps (quality headroom), WebM never shown to the user. Q3 WAV staging over ~10 MB for 60 s Reels is fine.
+CI (D-057): android.yml no longer runs on feat/** pushes. Run it by workflow_dispatch on your branch, at most once per real checkpoint (target ≤ 3 runs total); rerun a failed job once at most. Push at checkpoints only.
 
 ## Files owned (Part A)
 src/engine/export.ts, src/engine/videoBudget.ts (if needed), src/platform/audioCheck.ts, src/platform/MeasurePanel.tsx / measure*.ts (telemetry line only),
