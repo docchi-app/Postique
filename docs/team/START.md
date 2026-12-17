@@ -40,6 +40,13 @@ Design must be top notch on a real phone: no clipped rings/pills, even margins, 
 every sheet/dialog locks the page behind it (no scroll chaining). Take sheet/scroll/gesture patterns from popular apps (Instagram, CapCut,
 Canva, Snapseed, Google Photos). Every UI change passes the checklist in `qa.md` ("UI polish") on phone-real shots before the owner sees it.
 
+## GitHub usage (owner, 2026-12-17, D-057)
+GitHub can block the account for too many CI runs or pushes. Keep both low:
+- Builders push only at real checkpoints (end of a work block, before hand-off, final), not after every edit. No WIP pushes "just in case".
+- Never dispatch or re-run CI in loops; one CI run per merge to main, re-run a failed job at most once.
+- The lead batches docs (NOW/INDEX/decisions/spec) into one commit per state change that matters (start, merge, rotation), and merges ready items to main together in one push where possible.
+- Test files and shots go on one design/* branch per feature, pushed once.
+
 ## Comms rules
 - Every spawned child gets `Report to: <lead session id>` and uses that id, not "@parent".
 - Big builder/reviewer tasks: lead asks for a **minimal** status every 10–15 min (send_later), child replies in ≤3 lines.

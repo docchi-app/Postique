@@ -2,6 +2,7 @@
 Lead: lead #10 session_01DKV8rguuscbqu4KEessMUJ (fresh top-level, started by owner 08:20Z 2026-12-17, lineage depth 0). Earlier: #9 session_01DKV8rgxKFCwvJRk8ngMRvg (depth 8, did no work), #8 session_01DKV8rgtwq7o6zXMSDe4a8s, #7 session_01DKV8rijNRxuo9iTK1T4AXY.
 App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OTA channel v2), new Home look (W1, tab bar flagged off), beat engine + Short/Long + 8 transitions with live tiles (W2/W2b), Photo dump Reel (w2-beatdump), size guard. Trending OFF until launch (D-050).
 
+## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage").
 ## Lead #10 up (08:20Z). Leads #8, #9 archived.
 - B-042 (T2): spec features/b042-slow-path.md. Part A feat/b042a-ladder: OWNER OK 11:2xZ (D-056). Review DA r2 (archived): 2 MUST (backgrounding marks rungs bad; stale music promise / wrong audioWhy after fall-through) + 3 SHOULD → fix builder session_01DKV8rgmkkBT5jiEaE2Hoyc (last round). Then lead verifies qa (vrung, video, music-save, audio-sync) → merge → check Pages + OTA manifest + android.yml → Part B.
 - B-043 + B-044 (T1, Plan DA skipped: test-only + one layout bug; Review DA after): spec features/b043-b044-qa-colour.md, builder session_01DKV8rgT4bZoQdULD2xveiH on fix/b043-b044 (10:15Z), in parallel with B-042a fixes (separate files).
