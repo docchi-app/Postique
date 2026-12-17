@@ -29,7 +29,7 @@ import { addSlide, removeSlide } from '../src/ui/seqEdit';
 import type { Draft } from '../src/ui/Editor';
 import { SPLIT } from '../src/ui/homeSplit';
 import { dateCopy, pinNow } from '../src/templates/datecopy';
-import { currentRung, exportImages, exportSwipeVideo, exportVideo, OUT_H, OUT_W, probeLadder, recordClip, swipeSeconds, videoFormat } from '../src/engine/export';
+import { currentRung, exportImages, exportSwipeVideo, exportVideo, OUT_H, OUT_W, probeLadder, probeWebCodecs, recordClip, swipeSeconds, videoFormat } from '../src/engine/export';
 import { audioProbe, audioSync } from '../src/engine/audioTest';
 
 /** The harness clock stands at 15 Dec 2026, noon in India, so default copy that follows the date is the same on every run (see src/templates/datecopy.ts). `qa.setNow` moves it. */
@@ -636,8 +636,9 @@ const qa = {
   /** The ladder's pick and every answer it got (`?vrung=` forces a rung; qa/vrung.mjs stubs isConfigSupported). */
   async ladder() {
     const rung = await probeLadder();
+    const music = await probeWebCodecs();
     const { S } = await import('../src/platform/measure');
-    return { rung, note: S.ladder, format: videoFormat() };
+    return { rung, music, note: S.ladder, transcode: S.transcode, format: videoFormat() };
   },
   /** The ladder line of the measure report and the Audio check's ladder lines (B-042a AC7). */
   async telemetry() {

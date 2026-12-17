@@ -178,6 +178,18 @@ button:disabled {
   line-height: 1.45;
   margin: 12px 0 0;
 }
+/* B-042b: the slow path's note and Cancel under the progress bar (44 px hit area, centred). */
+.slow-path {
+  text-align: center;
+}
+.slow-path .link {
+  min-height: 44px;
+  padding: 0 16px;
+  margin-top: 4px;
+}
+.slow-path .link:disabled {
+  opacity: 0.5;
+}
 .warn {
   color: #ffb35c;
   font-size: 13px;

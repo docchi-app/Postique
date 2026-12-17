@@ -1,7 +1,9 @@
 // Runs one JavaScript expression in the app's WebView over the Chrome DevTools socket and prints the result as JSON.
-// Usage: node cdp.mjs <port> '<expression>' [--await] [--timeout <seconds>]
+// Usage: node cdp.mjs <port> '<expression>' [--await] [--timeout <seconds>]      (an expression starting with @ is a file to read it from: a command line cannot carry megabytes)
 // The caller forwards the port first: adb forward tcp:<port> localabstract:webview_devtools_remote_<pid>. Needs Node 22 (global WebSocket).
-const [port, expression, ...flags] = process.argv.slice(2);
+import { readFileSync } from 'node:fs';
+const [port, given, ...flags] = process.argv.slice(2);
+const expression = given.startsWith('@') ? readFileSync(given.slice(1), 'utf8') : given;
 const awaitPromise = flags.includes('--await');
 const t = flags.indexOf('--timeout');
 const seconds = t >= 0 ? Number(flags[t + 1]) : 60;

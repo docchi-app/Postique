@@ -309,6 +309,45 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # B-042b: the slow path (rung B) on an emulator, driven by android/ci/transcode.sh with the PQ_TEST build. The emulator's WebView has no H.264 encoder for WebCodecs,
+  # which makes it the natural test bed: VP8 WebM + the song as WAV -> the VideoTranscode plugin (Media3 Transformer) -> H.264 + AAC MP4 -> DCIM/Postique. The files are
+  # pulled from the phone and measured with ffprobe / ffmpeg (sync, frame count, constant 33.3 ms steps, AAC-LC 48 kHz); faults and cancel leave nothing in cache/out.
+  transcode:
+    needs: apk-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: ffmpeg and ffprobe (QA tools, not app dependencies)
+        run: command -v ffprobe || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+      - uses: actions/download-artifact@v4
+        with:
+          name: postique-test-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          ram-size: 4096M
+          script: bash android/ci/emu-run.sh android/ci/transcode.sh apk/app-debug.apk transcode-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: transcode-check
+          path: transcode-out
+          if-no-files-found: ignore
+          retention-days: 7
+
   # Notifications on an emulator (src/notify + NotifyPlugin.java), driven by android/ci/notify.sh with the PQ_TEST build (3 h = 20 s, no time window, no caps):
   # a draft nudge appears (private, with a public version), a tap opens that draft (app killed, in the background, inside another draft; a deleted draft lands
   # on Home), a fresh install plans no "new designs", one unseen template plans exactly one, and the app holds no exact alarm.

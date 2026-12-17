@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+/*
+ * B-042b: the Save sheet's "this phone takes a little longer" note and Cancel button on the slow path, in the real app (desktop Chromium with the ffmpeg
+ * stand-in for the transcoder, qa/slowstub.mjs), at the S24's size (360x780 @3x) and 390x844: shots of the sheet mid VP8 stage and mid transcode, Cancel
+ * checked to be on screen, 44 px high, tappable; a tap goes back to the start with no error.   node qa/slowcancel.mjs OUT   (env URL, default http://localhost:5173)
+ */
+import fs from 'node:fs';
+process.env.URL ||= 'http://localhost:5173';
+const base = process.env.URL;
+process.env.URL = base.replace(/\/?(\?.*)?$/, '/?vrung=b');
+const { launch, home, openCard, addPhotos, makeChecker } = await import('./drafts-lib.mjs');
+const { exposeTranscodeStub, stubSource } = await import('./slowstub.mjs');
+const OUT = process.argv[2] || '';
+if (OUT) fs.mkdirSync(OUT, { recursive: true });
+const { st, check } = makeChecker();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+for (const [w, h, dpr] of [[360, 780, 3], [390, 844, 2]]) {
+  const L = await launch({
+    w, h, dpr,
+    init: () => {
+      // rung B is the only way: no H.264 rung; the stand-in takes 12 s to finish; the recorder offers no MP4
+      VideoEncoder.isConfigSupported = ((real) => async (c) => (/^avc/.test(c.codec) ? { supported: false, config: c } : real(c)))(VideoEncoder.isConfigSupported.bind(VideoEncoder));
+      window.__pqStubMode = { delayMs: 12000 };
+    },
+  });
+  const { page } = L;
+  await page.addInitScript(stubSource);
+  await exposeTranscodeStub(page);
+  await home(page);
+  await openCard(page, 'Flash-cut');
+  await addPhotos(page, 5);
+  await page.locator('.v2-tool').nth(1).tap();
+  await page.locator('.mu-tile').first().tap();
+  await page.waitForSelector('.mu-track', { timeout: 20000 });
+  await sleep(1500);
+  await page.locator('.v2-preview').tap();
+  await page.waitForSelector('.pv');
+  await sleep(600);
+  await page.locator('.pv-actions .primary').tap();
+  await page.waitForSelector('.kind-sub');
+  await page.locator('.sheet .primary.wide').first().tap();
+  const tag = `${w}x${h}`;
+  // the first moment of the save (photos and song still being prepared): Cancel is already there
+  await page.locator('.slow-path .link').waitFor({ timeout: 3000 });
+  if (OUT) await page.screenshot({ path: `${OUT}/${tag}-start.png` });
+  check(`${tag}: Cancel is there from the first moment (${await page.locator('.making-row .num').innerText()})`, true);
+  // mid VP8 stage: the note and Cancel must be there as soon as the slow path starts
+  const cancel = page.locator('.slow-path .link');
+  await cancel.waitFor({ timeout: 15000 });
+  const pct = async () => +(await page.locator('.making-row .num').innerText()).replace('%', '');
+  const box = async () => {
+    const b = await cancel.boundingBox();
+    const vp = page.viewportSize();
+    return { b, onScreen: !!b && b.y >= 0 && b.y + b.height <= vp.height && b.x >= 0 && b.x + b.width <= vp.width };
+  };
+  for (let i = 0; i < 300 && (await pct()) < 30; i++) await sleep(50);
+  let bx = await box();
+  console.log(tag, 'VP8 stage', await pct(), '%', JSON.stringify(bx.b));
+  check(`${tag}: Cancel is on screen during the VP8 stage (${await pct()} %)`, bx.onScreen && bx.b.height >= 44, JSON.stringify(bx.b));
+  if (OUT) await page.screenshot({ path: `${OUT}/${tag}-vp8.png` });
+  // mid transcode: progress past 65 %
+  for (let i = 0; i < 400 && (await pct()) < 75; i++) await sleep(100);
+  bx = await box();
+  console.log(tag, 'transcode', await pct(), '%', JSON.stringify(bx.b), 'note:', await page.locator('.slow-path .hint').allInnerTexts());
+  check(`${tag}: Cancel is on screen during the transcode (${await pct()} %)`, bx.onScreen && bx.b.height >= 44, JSON.stringify(bx.b));
+  if (OUT) await page.screenshot({ path: `${OUT}/${tag}-transcode.png` });
+  await cancel.tap();
+  await page.waitForSelector('.kinds', { timeout: 15000 });
+  check(`${tag}: a tap on Cancel goes back to the start, no error`, (await page.locator('.warn').count()) === 0);
+  // Cancel pressed straight away (while photos and the song are prepared): the save stops, the sheet is back at the start, and a new save still works
+  await page.waitForSelector('.kinds');
+  await page.locator('.sheet .primary.wide').first().tap();
+  await page.locator('.slow-path .link').tap();
+  await page.waitForSelector('.kinds', { timeout: 30000 });
+  check(`${tag}: Cancel at the very start goes back, no error`, (await page.locator('.warn').count()) === 0);
+  await L.close();
+}
+console.log(st.bad ? 'FAILED' : 'slow-path Cancel checks passed');
+process.exit(st.bad ? 1 : 0);

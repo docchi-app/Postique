@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flags, setFlag, type Flags } from './flags';
 import { loadReport, setStrip, stripWanted } from './jank';
 import type { OtaState } from './ota';
+import { forceSlowByHand, slowForcedByHand } from '../engine/export';
 
 
 const SWITCHES: { k: keyof Flags; label: string }[] = [
@@ -122,6 +123,7 @@ export default function Panel({ onClose }: { onClose: () => void }) {
   const area = useRef<HTMLTextAreaElement>(null);
   const [, again] = useState(0);
   const [strip, setStripOn] = useState(stripWanted);
+  const [slow, setSlow] = useState(slowForcedByHand);
   useEffect(() => {
     let alive = true;
     const refresh = () => loadReport().then((report) => report()).then((t) => alive && setText(t));
@@ -191,6 +193,19 @@ export default function Panel({ onClose }: { onClose: () => void }) {
               />
               Frame-time strip on the editor (for screen recording)
             </label>
+            {__NATIVE_BUILD__ && (
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  type="checkbox"
+                  checked={slow}
+                  onChange={(e) => {
+                    forceSlowByHand(e.target.checked);
+                    setSlow(e.target.checked);
+                  }}
+                />
+                Test: save Reels by the slow path (VP8, then the phone's H.264 encoder), even if this phone has H.264
+              </label>
+            )}
           </div>
           <AudioCheck />
           {__NATIVE_BUILD__ && <Updates />}

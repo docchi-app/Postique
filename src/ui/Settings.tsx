@@ -190,6 +190,13 @@ function LicencesSheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
             <br />
             {a('https://github.com/Vanilagy/mediabunny/tree/main/packages/aac-encoder', m.licSource + ' (package)')} · {a('https://ffmpeg.org/download.html', m.licSource + ' (FFmpeg)')} · {a('https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html', m.licText)}
           </p>
+          {isNative && (
+            <p>
+              <b>AndroidX Media3</b>
+              <br />
+              {m.licMedia3} {a('https://github.com/androidx/media', m.licSource)} · {a('https://www.apache.org/licenses/LICENSE-2.0', 'Apache-2.0')}
+            </p>
+          )}
           <p>{m.licCredits}</p>
         </div>
       </div>

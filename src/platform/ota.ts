@@ -12,13 +12,11 @@
  *
  * Everything here sits in its own try/catch and starts before React, so a bundle whose screens fail to render can still fetch a fixed one.
  */
-import { registerPlugin } from '@capacitor/core';
+import { Native, type NativeInfo } from './nativeInfo';
 import { SITE_BASE } from './site';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { S } from './measure';
 
-type NativeInfo = { nativeApi: number; otaBase: string; otaTest: boolean; /** True for the first page of a new app process. */ coldStart: boolean };
-const Native = registerPlugin<{ getInfo(): Promise<NativeInfo> }>('NativeInfo');
 
 export type Manifest = {
   sha: string;

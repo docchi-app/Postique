@@ -3,7 +3,7 @@
  * It points at something that does not exist yet: the app only plays music on those phones after B-042b (the slow path) ships. Flip this to
  * true in the change that ships B-042b, never before.
  */
-export const APP_MUSIC_SLOW_PATH = false;
+export const APP_MUSIC_SLOW_PATH = true;
 
 /** The line shows on the website (never inside the app) for Android browsers, once the app can really do it. QA forces the flag with `window.__pqAppMusic` (dev and test builds only). */
 export function showGetApp(isNative: boolean): boolean {
