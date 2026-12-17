@@ -1139,7 +1139,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }
   const kPx = pwShown / vw;
   // C carousel: the stage hugs the slide, so the slide chips sit right under it instead of at the bottom of the screen.
-  const fitH = carousel && !whole && !kb && pw > 0 ? (vh - 2 * cropU) * kPx + 10 : 0;
+  const fitH = carousel && !whole && !kb && pw > 0 ? (vh - 2 * cropU) * kPx + STAGE_PAD : 0;
   // A: a detent change keeps the canvas at the size it has and glides the card with a CSS scale; the canvas is re-made at the new size
   // in idle time once the glide has settled (re-making it mid-change was a 100 to 130 ms frame on a slow phone).
   const [pwView, setPwView] = useState(0);
@@ -1717,7 +1717,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </div>
   );
   // A: the same keyed pieces in half and full, so a detent change keeps the filter thumbnails mounted instead of re-making them.
-  const reelBlock = d.tpl.beat ? <ReelPanel tpl={d.tpl} reel={d.reel} lang={lang === 'hi' ? 'hi' : 'en'} onChange={setReel} withLength={false} /> : null;
+  // The Transitions tiles play on the draft's first two photos (the samples until the person adds their own).
+  const reelPhotos = useMemo(() => (userCount > 0 ? base.filter((_, i) => d.raw[i]) : base).slice(0, 2), [base, d.raw, userCount]);
+  const reelBlock = d.tpl.beat ? <ReelPanel tpl={d.tpl} reel={d.reel} lang={lang === 'hi' ? 'hi' : 'en'} photos={reelPhotos} onChange={setReel} withLength={false} /> : null;
   const lookStackA = [
     reelBlock && <Fragment key="reel">{reelBlock}</Fragment>,
     layoutBody && (
@@ -1850,7 +1852,16 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   };
   const dragFns = useRef({ start: dragStart, move: dragMove, end: dragEnd });
   dragFns.current = { start: dragStart, move: dragMove, end: dragEnd };
-  // Pulling the body down while it is scrolled to the top (mostly vertical) drags the sheet too.
+  // A tool starts at its first row: the body is one element for every tool, so it kept the last tool's scrollTop and the new tool's first row sat cut under
+  // the sheet title. (A detent change keeps the person's own scroll: the browser clamps it when the body no longer overflows.)
+  useLayoutEffect(() => {
+    const sc = sheetRef.current?.querySelector<HTMLElement>('.a-scroll');
+    if (sc) sc.scrollTop = 0;
+  }, [tool, open, howOpen]);
+  // Pulling the body down while it is scrolled to the top (mostly vertical) drags the sheet too. All listeners are passive: a non-passive touchmove
+  // on the body made every swipe wait for the main thread (a canvas re-render is 40 to 130 ms on a phone) before the browser could scroll.
+  // Nothing needs preventDefault: at scrollTop 0 a downward pull scrolls nothing (.a-scroll has overscroll-behavior-y: none: no glow, no chain),
+  // and while the sheet is being dragged the body is frozen with overflow hidden so a drag back up cannot scroll it too.
   useEffect(() => {
     const sc = sheetRef.current?.querySelector<HTMLElement>('.a-scroll');
     if (!sc) return;
@@ -1865,26 +1876,29 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const dy = y - t0.y;
         if (sc.scrollTop <= 0 && dy > 10 && dy > 2 * Math.abs(x - t0.x)) {
           on = true;
+          sc.style.overflowY = 'hidden';
           dragFns.current.start(y);
         } else return;
       }
-      e.preventDefault();
       dragFns.current.move(y);
     };
     const te = (e: TouchEvent) => {
       if (on) dragFns.current.end(e.changedTouches[0].clientY, e.type === 'touchcancel');
       on = false;
       t0 = null;
+      sc.style.overflowY = '';
     };
-    sc.addEventListener('touchstart', ts, { passive: true });
-    sc.addEventListener('touchmove', tm, { passive: false });
-    sc.addEventListener('touchend', te);
-    sc.addEventListener('touchcancel', te);
+    const opt = { passive: true };
+    sc.addEventListener('touchstart', ts, opt);
+    sc.addEventListener('touchmove', tm, opt);
+    sc.addEventListener('touchend', te, opt);
+    sc.addEventListener('touchcancel', te, opt);
     return () => {
       sc.removeEventListener('touchstart', ts);
       sc.removeEventListener('touchmove', tm);
       sc.removeEventListener('touchend', te);
       sc.removeEventListener('touchcancel', te);
+      sc.style.overflowY = '';
     };
   }, [open, howOpen, tool, detent, desktop]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
@@ -2350,7 +2364,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         </button>
       </header>
       <div className="v2-stage" ref={outerRef}>
-        <div className={'v2-fit' + (fitH ? ' top' : '')} ref={stageRef} style={fitH ? { flex: 'none', height: fitH } : undefined}>
+        <div className={'v2-fit' + (fitH ? ' hug' : '')} ref={stageRef} style={fitH ? { flex: 'none', height: fitH } : undefined}>
           <div
             className={'v2-prev' + (zoomOn ? ' zoomed' : '') + (cropU ? ' crop' : '')}
             ref={prevRef}

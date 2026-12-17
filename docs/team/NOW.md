@@ -1,9 +1,44 @@
 # NOW (live handover; rewrite on every state change)
-Lead: lead #7 session_01DKV8rijNRxuo9iTK1T4AXY (created by lead #6, rotated at ~300K after drafts R1). Lead #6 was session_01DKV8ri5YqkWZ8wE4745obw. Lead #5 session_01DKV8ripTGwZ1S89t6tHxyW; #4 session_01DKV8rfyozw15ghc9a3tFzj; #3 session_01DKV8rj6ia5C3DnqwkSg4Yj; #2 session_01DKV8rg8Y8HYnRCZycSHkqx; #1 session_01DKV8riwaQ8F1ftsY3r66w8.
-App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + polish d5b8557: card menu unclipped, language only in Settings; CI smoke fixed for editor-v2 back)
+Lead: lead #8 session_01DKV8rgtwq7o6zXMSDe4a8s (created 04:00 IST 2026-12-17 by lead #7 session_01DKV8rijNRxuo9iTK1T4AXY, owner-ordered rotation). Earlier leads: #6 session_01DKV8ri5YqkWZ8wE4745obw, #5 session_01DKV8ripTGwZ1S89t6tHxyW, #4 session_01DKV8rfyozw15ghc9a3tFzj, #3 session_01DKV8rj6ia5C3DnqwkSg4Yj, #2 session_01DKV8rg8Y8HYnRCZycSHkqx, #1 session_01DKV8riwaQ8F1ftsY3r66w8.
+App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OTA channel v2), new Home look (W1, tab bar flagged off), beat engine + Short/Long + 8 transitions with live tiles (W2/W2b), Photo dump Reel (w2-beatdump), size guard. Trending OFF until launch (D-050).
 
+## FIRST, at utmost priority (owner): B-041 (docs/team/backlog.md), all together
+1. Swiping inside editor sheets (vertical body; horizontal photo strip/pills/tiles) often doesn't respond until the owner touches elsewhere. Must be instant like Instagram/CapCut. Test with REAL touch events (CDP Input.dispatchTouchEvent with mobile emulation, plus the Android emulator), not wheel/mouse.
+2. The Type sheet doesn't scroll at the half detent (the Animation row is cut off).
+3. Carousel preview slides go under the header/preview row.
+Plus a sweep of every sheet × detent × template (carousel/story) at 390/360, en+hi. Owner shot: branch design/owner-bugs-1217.
+Process: Design DA audit → builder → owner shots + APK. Owner wants it fast; no stuck sessions.
+- 22:31Z lead #8 (session_01DKV8rgtwq7o6zXMSDe4a8s) up. Design DA session_01DKV8rkQkoc7BPAyZBErjDW auditing (real-touch CDP repro + root causes; output design/b041-audit, docs/team/reviews/b041-design-da.md). DA DONE 22:52Z (design/b041-audit 8cbb20b, root cause: `.a-sheet *` overscroll-behavior contain). Spec features/b041-sheet-touch.md (ca9af4b). Builder session_01DKV8rfzZQLHFe2kpTb3AxD on fix/sheet-touch (22:53Z). BUILT cea3719: gate 54→0 FAIL, overlays 25/25, sweep 0 MUST, CI green 49931813981, Android touch job added. Design DA re-check PASS (archived). Builder fixing 2 SHOULDs (scrollTop reset on tool change, 360 hi peek). Then lead merges to main (T1) → owner page (draft in lead scratchpad) + main APK.
+- W3 Review DA session_01DKV8rkR69NJDF133kEMwyd re-pointed to lead #8.
+
+## In flight: music release 1 (W3), features/music-w3.md
+- feat/music-w3 @ 69da2c9 (Review DA done: 1 MUST fixed (musicFirst leak), 0 open; NO regressions vs main; shots design/music-w3-review 90cad8a; CI green run 49918470438). Review DA to archive.
+- W3 polish builder session_01DKV8rkHrKTbRxCis8onyTa on fix/music-w3-polish (SHOULDs: honest "Saves with music" gated on probeWebCodecs, result-card copy, offline reason, polish, music sheets close/swipe). No CI dispatch by it.
+- W3 polish DONE 00:03Z: fix/music-w3-polish @ 9f914c6, shots design/music-w3-polish 4dc1227, all W3 scripts green. Next: after B-041 merges, the same builder merges main into fix/music-w3-polish (conflicts Editor.tsx reelBlock, ReelPanel.tsx, qa/reels-ui.mjs), re-runs scripts, owns android.yml on it.
+- OTA GOTCHA: a branch APK keeps its own bundle only while its commit time is newer than the live main bundle (ota.ts ignores older bundles); the next app merge to main replaces it at the 2nd cold start. So the owner's W3 APK must be built on top of current main.
+- Plan: when B-041 and W3 polish are done → one combined owner page (B-041 shots + music shots + exports WITH sound) + ONE APK from a preview branch (main+fix/sheet-touch+feat/music-w3+polish) → owner OK → merge B-041 to main, then W3 (flips musicTab). Check OTA v2 after.
+- Owner phone (S24 Ultra) has the fast path. D-051 slow path = B-042, the NEXT package.
+
+## Owner prefs and decisions this session (see decisions D-044..D-053)
+- Message the owner only for done/blocked; review pages as Claude artifacts (phone-real shots); never write "published", say "created/updated".
+- Music: Postique beats (8 approved, D-052) + My songs first; trending later (Apple terms: no sync, no analysis). The whole app moves to the mockup look step by step. Transitions: Auto + 7 styles.
+- Gemini "ears" (Claudio MCP) deferred; the owner said "tomorrow".
+- AAC via WASM ships with an About notice; licence review before Play launch.
+
+## Children rules (learned the hard way)
+- Builders: report at 250K and hand off; interrupt any child polling CI past that (W2 hit 582K, W3b 613K).
+- Only ONE session dispatches CI per branch (android.yml concurrency cancels in-progress runs). Docs-only pushes don't trigger android.yml.
+- create_session with source_revision may clone a stale commit if a push races; tell the child the exact sha.
+
+## Gotchas
+- GOTCHA: after a NATIVE_API bump the first Pages run fails to pack (no live manifest for the new v): dispatch pages.yml by hand with ota_flag=none (done 17:06Z: v2 live at 06927e8; v1 stays at ab739df for older APKs).
+- GOTCHA: android.yml uses concurrency cancel-in-progress per ref. Only ONE session runs or dispatches CI on a branch; run control runs on a separate branch (e.g. ci/ota-control). The ota job failed AC1 on 2 of 3 attempts with the same app code: flaky, B-039 harden the label read.
+- notify CI: the test APK must not take the live OTA (fixed d23ac88); lock-screen checks run on a tall screen.
+- First Pages run after a NATIVE_API bump: dispatch pages.yml with ota_flag=none.
+
+## Archive of the 2026-12-16 lead #7 log
 ## Scheduled (owner)
-- 04:00 IST 2026-12-17 (22:30Z): start B-041 owner bugs (Type sheet scroll at half detent; carousel under the header; plus a sweep for similar). BEFORE starting: if the current work (W1/W2 review + merge) is complete, ROTATE THE LEAD: create a new lead session, hand off via NOW.md, and the new lead runs B-041.
+- 04:00 IST 2026-12-17 (22:30Z): start B-041 owner bugs, ALL TOGETHER, utmost priority: (3) swipe/scroll in sheets (vertical + horizontal) often doesn't respond until other touches; (1) Type sheet scroll at half detent; (2) carousel under the header; plus a sweep for similar. BEFORE starting: if the current work (W1/W2 review + merge) is complete, ROTATE THE LEAD: create a new lead session, hand off via NOW.md, and the new lead runs B-041.
 
 ## Live children
 - Status size guard MERGED ab739df (14:46Z; CI green after a hung smoke job was re-run); builder archived. Check the OTA manifest sha.
@@ -12,6 +47,9 @@ App main: 7a88600 (coach line '?' removed) on 3ca877e (drafts R1 LIVE f3d2a22 + 
 - GOTCHA: android.yml uses concurrency cancel-in-progress per ref. Only ONE session runs or dispatches CI on a branch; run control runs on a separate branch (e.g. ci/ota-control). The ota job failed AC1 on 2 of 3 attempts with the same app code: flaky, B-039 harden the label read.
 - Music library v1 (D-052): branch music/library-v1 @ 23e4fcf (music/v1/: 8 tracks + maps + index + CREDITS). W3 merges it. Generator on spike/beats-gen; S3 archived.
 - W3 spec ready: features/music-w3.md. Preconditions: W1+W2 merged plus lead T0; then the lead cuts feat/music-w3, commits §2 contract verbatim, spawns W3a and W3b. W3 merges to main only once owner-approved tracks are in music/v1/. Owner OQs (defaults): AAC with About notice and licence review before Play; no H.264 → silent save with honest copy; beats download on first use; Reels with music on both Home sides.
+- W3 BUILT: feat/music-w3 @ b194057 (W3a + W3b final; both builders archived). Review DA session_01DKV8rkR69NJDF133kEMwyd is running (it may fix MUSTs on fix/music-w3-review). It must verify the builders' claim that editor-v2/home-tabs/scroll-lock/wave1-editor/back fail on feat/music-w3: are they regressions vs main? Then owner shots + APK, then merge to main.
+- notify CI fixed (d23ac88, test-only: no live OTA in test APK, tall lock screen, tap verify). W2b tiles merged 27524f5. W3a final merged into feat/music-w3 (02e0176), W3a archived. W3b session_01DKV8riYRN6XJ9xP2HQANZP finishing (3ffd937). Owner phone audio check: fast path OK (S24U, ±16.7 ms). D-051 slow path = B-042 after W3.
+- W3 RUNNING: integration branch feat/music-w3 (contract 078e491 + library merge 396beb8). W3a session_01DKV8rjN827hdKYUEyPYFQi (feat/music-w3a, library + Music tab). W3b session_01DKV8riYRN6XJ9xP2HQANZP (feat/music-w3b, audio + editor bar + My songs; task 0 phone check → lead picks native (new APK) vs WASM per D-051). Lead merges each M1 into feat/music-w3.
 - W1+W2 MERGED (D-053): 4403f06, 1c7d4bb, T0 e249ea9. Next: W2b tiles follow-up merge; then W3 per features/music-w3.md §1 (cut feat/music-w3 from main, commit the §2 contract, spawn W3a and W3b; include branch music/library-v1).
 - OWNER REVIEW PAGE (W1 + W2): https://claude.ai/artifact/T419UH6jMLFgYPnfUNP1yK. W2 archived at 582K context (it kept polling CI without reading messages); its work is done at feat/beat-engine 8f3b456. W2b session_01DKV8rkNgXYFi1QaphLP7p7 is building the live per-effect transition tiles (lead MUST). W1 CI is all green (smoke hung, then passed on re-run).
 - W1 DONE (builder archived): feat/look-home @ b4e403f; shots design/look-home bdb20f3 qa-shots/look-home/. CI run 49870065032: all green but smoke, which was still running; a smoke/notify failure earlier may be from the popSettled refactor in App.tsx leaveForTap (unproven). Wrong Claude-Session trailer on b8ba66f (left as is).

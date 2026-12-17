@@ -1,0 +1,26 @@
+// Isolation probe for one sheet-touch scenario in a FRESH page. DIST, PORT, TOOL=type DET=half TPL=0 W=390 H=844 LANG=en DELAY=60 SEL=.tstyles
+import { launch } from './drafts-lib.mjs';
+import * as U from './drafts-ui.mjs';
+import { serve } from './notify-mock.mjs';
+const e = process.env;
+const app = await serve(e.DIST || 'dist-native', Number(e.PORT || 4180));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { page, ctx, close } = await launch({ w: Number(e.W || 390), h: Number(e.H || 844), lang: e.LANG || 'en' });
+const cdp = await ctx.newCDPSession(page);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1, id: 1 }] });
+const swipe = async (x0, y0, dx, dy, steps = 12, dt = 16) => { await touch('touchStart', x0, y0); for (let i = 1; i <= steps; i++) { await sleep(dt); await touch('touchMove', x0 + (dx * i) / steps, y0 + (dy * i) / steps); } await sleep(dt); await touch('touchEnd'); };
+await U.goHome(page, app.url);
+if (e.CSS) await page.addStyleTag({ content: e.CSS });
+await page.locator('.grid .card').nth(Number(e.TPL || 0)).click();
+await page.waitForSelector('.editor.v2 .a-sheet'); await sleep(1500);
+const n = U.TOOL[e.TOOL || 'type'];
+if ((await U.detent(page)) === 'full') (await page.locator('.a-head .a-exp').last().click(), await sleep(600));
+const tb = await page.locator(`.v2-bar .v2-tool:nth-child(${n})`).boundingBox();
+await touch('touchStart', tb.x + tb.width / 2, tb.y + tb.height / 2); await sleep(60); await touch('touchEnd');
+await sleep(Number(e.DELAY || 60));
+const r = await page.evaluate((sel) => { const sc = document.querySelector('.a-sheet .a-scroll'); const t = document.querySelector('.a-sheet ' + sel); const b = t.getBoundingClientRect(); const s = sc.getBoundingClientRect(); return { x: Math.min(b.left + b.width / 2, innerWidth - 40), y: b.top + b.height / 2, sy: s.top, sh: s.height, max: sc.scrollHeight - sc.clientHeight, cls: document.querySelector('.a-sheet').className, el: document.elementFromPoint(Math.min(b.left + b.width / 2, innerWidth - 40), b.top + b.height / 2)?.className }; }, e.SEL || '.tstyles');
+console.log(JSON.stringify(r));
+await swipe(r.x, r.y, 0, -Math.min(140, r.sh - 20));
+await sleep(500);
+console.log('scrollTop', await page.evaluate(() => document.querySelector('.a-sheet .a-scroll').scrollTop));
+await close(); app.stop();
