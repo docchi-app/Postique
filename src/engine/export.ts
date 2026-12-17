@@ -188,6 +188,8 @@ const forcedRung = (): VideoRung['rung'] | 'none' | undefined => {
 /** The rung the Save sheet's probe settled on (null: none works, or not probed yet). */
 let taken: VideoRung | null = null;
 let ladder: Promise<VideoRung | null> | undefined;
+/** Bumped by forceRung(): a probe that was still asking when the rung was forced must not overwrite the newer answer. */
+let ladderGen = 0;
 
 /**
  * Forces a rung (1..5), `none`, or `null` for the real probe again. Dev and test builds only (the QA harness and the CI hook call it);
@@ -195,6 +197,7 @@ let ladder: Promise<VideoRung | null> | undefined;
  */
 export function forceRung(v: string | null) {
   forced = v;
+  ladderGen++;
   taken = null;
   ladder = undefined;
 }
@@ -202,6 +205,7 @@ export function forceRung(v: string | null) {
 /** Asks the browser which rung it can encode, once; later calls share the answer. Logs every config tried (measure panel, audio check). */
 export function probeLadder(): Promise<VideoRung | null> {
   return (ladder ??= (async () => {
+    const gen = ladderGen;
     const t0 = performance.now();
     const tried: { label: string; supported: boolean | string }[] = [];
     let found: VideoRung | null = null;
@@ -221,10 +225,12 @@ export function probeLadder(): Promise<VideoRung | null> {
         }
       }
     }
-    taken = found;
     const ms = performance.now() - t0;
     const answers = tried.map((t) => `${t.label} ${t.supported}`);
-    noteLadder({ tried: answers, taken: found ? rungLabel(found) : '', ms });
+    if (gen === ladderGen) {
+      taken = found;
+      noteLadder({ tried: answers, taken: found ? rungLabel(found) : '', ms });
+    }
     console.info(`[postique] H.264 ladder: ${found ? rungLabel(found) : 'none'} in ${ms.toFixed(0)} ms; tried ${answers.join(', ') || 'nothing'}`);
     return found;
   })());
@@ -258,6 +264,8 @@ async function recordFrames(
   const source = new EncodedVideoPacketSource('avc');
   // The turned rung (4) draws landscape frames; the track says "rotate 90°" so every player shows the portrait picture.
   output.addVideoTrack(source, { frameRate: FPS, ...(rung.rotated ? { rotation: 90 as const } : {}) });
+  // The rotation and the scaling below assume the callers' 1080×1920 portrait canvas; anything else falls back to the real-time recorder (encodeOnce catches this).
+  if (c.width !== OUT_W || c.height !== OUT_H) throw new Error(`The frame canvas is ${c.width}x${c.height}, the ladder expects ${OUT_W}x${OUT_H}`);
   // Rungs whose picture size is not the canvas's (4: turned, 5: smaller) copy each frame onto their own canvas first.
   const stage = rung.rotated || rung.width !== c.width ? document.createElement('canvas') : undefined;
   const stageGc = stage && Object.assign(stage, { width: rung.width, height: rung.height }).getContext('2d', { alpha: false })!;
