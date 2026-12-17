@@ -29,7 +29,7 @@ import { addSlide, removeSlide } from '../src/ui/seqEdit';
 import type { Draft } from '../src/ui/Editor';
 import { SPLIT } from '../src/ui/homeSplit';
 import { dateCopy, pinNow } from '../src/templates/datecopy';
-import { exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, swipeSeconds, videoFormat } from '../src/engine/export';
+import { currentRung, exportImages, exportSwipeVideo, exportVideo, OUT_H, OUT_W, probeLadder, recordClip, swipeSeconds, videoFormat } from '../src/engine/export';
 import { audioProbe, audioSync } from '../src/engine/audioTest';
 
 /** The harness clock stands at 15 Dec 2026, noon in India, so default copy that follows the date is the same on every run (see src/templates/datecopy.ts). `qa.setNow` moves it. */
@@ -164,6 +164,35 @@ function derive(id: string, box: [number, number, number, number], paint?: (g: C
   g.drawImage(src.el, src.w * bx, src.h * by, c.width, c.height, 0, 0, c.width, c.height);
   paint?.(g, c.width, c.height);
   return { el: c, w: c.width, h: c.height };
+}
+
+/**
+ * Four coloured corner squares on grey (red top-left, green top-right, blue bottom-left, white bottom-right): a saved file that came out
+ * mirrored, upside down or sideways shows it at once (qa/vrung.mjs, B-042a AC3).
+ */
+async function markerClip(a: { seconds?: number }) {
+  const c = document.createElement('canvas');
+  c.width = OUT_W;
+  c.height = OUT_H;
+  const g = c.getContext('2d')!;
+  const sq = 240;
+  const draw = () => {
+    g.fillStyle = '#404040';
+    g.fillRect(0, 0, OUT_W, OUT_H);
+    for (const [x, y, col] of [[0, 0, '#f00'], [OUT_W - sq, 0, '#0f0'], [0, OUT_H - sq, '#00f'], [OUT_W - sq, OUT_H - sq, '#fff']] as const) {
+      g.fillStyle = col;
+      g.fillRect(x, y, sq, sq);
+    }
+  };
+  try {
+    const r = await recordClip(c, a.seconds ?? 2, draw, () => {});
+    const bytes = new Uint8Array(await r.blob.arrayBuffer());
+    let b64 = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return { bytes: r.blob.size, encoder: r.encoder, rung: currentRung(), b64: btoa(b64) };
+  } finally {
+    c.width = 0;
+  }
 }
 
 const qa = {
@@ -471,7 +500,7 @@ const qa = {
   },
   /** The video the Save sheet would make (a `swipe: true` carousel makes its swipe video). Reports the path used, time and peak JS heap. */
   async exportVideo(a: Args & { keep?: boolean; swipe?: boolean; music?: { b64: string; start: number; vol: number } }) {
-    await probeWebCodecs();
+    await probeLadder();
     const fmt = videoFormat();
     if (!fmt) return { error: 'no video format' };
     const mem = () => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0;
@@ -494,7 +523,7 @@ const qa = {
       for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       b64 = btoa(s);
     }
-    return { name: out.name, bytes: out.blob.size, type: out.type, fmt: fmt.mime, encoder: out.encoder, audio: out.audio, audioWhy: out.audioWhy, seconds: a.swipe ? swipeSeconds(input) : inputSeconds(input), ms, peakHeapMB: peak / 1048576, b64 };
+    return { name: out.name, bytes: out.blob.size, type: out.type, fmt: fmt.mime, encoder: out.encoder, rung: currentRung(), audio: out.audio, audioWhy: out.audioWhy, seconds: a.swipe ? swipeSeconds(input) : inputSeconds(input), ms, peakHeapMB: peak / 1048576, b64 };
   },
   videoFormat() {
     return videoFormat();
@@ -603,6 +632,23 @@ const qa = {
   /** W3b (qa/audio-sync.mjs): a flash-and-click clip exported with music; what the browser can encode. */
   audioSync,
   audioProbe,
+  markerClip,
+  /** The ladder's pick and every answer it got (`?vrung=` forces a rung; qa/vrung.mjs stubs isConfigSupported). */
+  async ladder() {
+    const rung = await probeLadder();
+    const { S } = await import('../src/platform/measure');
+    return { rung, note: S.ladder, format: videoFormat() };
+  },
+  /** The ladder line of the measure report and the Audio check's ladder lines (B-042a AC7). */
+  async telemetry() {
+    await probeLadder();
+    const { report } = await import('../src/platform/measureReport');
+    const { runAudioCheck } = await import('../src/platform/audioCheck');
+    const ladderLine = (await report()).split('\n').find((l) => /H\.264 ladder/.test(l)) ?? '';
+    const lines: string[] = [];
+    await runAudioCheck(null, (l) => lines.push(l));
+    return { ladderLine, audioCheck: lines };
+  },
   /** Every piece of text of a story at time `t`, editable or not, with its box in design units. */
   boxes(a: Args & { t?: number }) {
     return textBoxes(inputOf(a), a.t ?? STILL_TIME);

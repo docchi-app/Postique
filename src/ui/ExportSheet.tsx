@@ -23,6 +23,7 @@ import { musicBytes, useReelMusic } from './reels/useMusic';
 import { isCached } from '../music/library';
 import { useCanSaveWithMusic } from '../music/ui/hooks';
 import { mr } from '../music/strings-reel';
+import { showGetApp } from '../music/appMusic';
 
 type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void;
   /** The person saved or shared the files (not just made them). */
@@ -65,6 +66,8 @@ function SoundStatus({ out, title, saved, onAgain }: { out: Exported; title: str
       <span className="ss-t">
         <b>{head}</b>
         {withSound ? <small>{saved ? ms.savedWithSub(title) : ms.madeWithSub(title)}</small> : why && <small>{why}</small>}
+        {/* B-042a AC6b (D-055): Android browsers on the website only, and only once the app can do it (appMusic.ts). Plain text: no Play listing constant exists yet. */}
+        {!withSound && out.audioWhy === 'no-h264' && showGetApp(isNative) && <small>{ms.getAppForMusic}</small>}
       </span>
       {!withSound && (out.audioWhy === 'encoder' || out.audioWhy === 'offline') && (
         <button className="mu-btn" onClick={onAgain}>

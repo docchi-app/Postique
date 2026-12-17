@@ -3,7 +3,7 @@
  * normal screens. `audioSync` exports a clip whose video flashes white on the beat frames and whose audio is the click-track song the caller sends;
  * qa/audio-sync.mjs then demuxes the file and measures how far each click is from its flash.
  */
-import { OUT_H, OUT_W, probeWebCodecs, recordClip } from './export';
+import { currentRung, OUT_H, OUT_W, probeLadder, recordClip } from './export';
 import { nativeAac } from './audioExport';
 
 const FPS = 30;
@@ -70,7 +70,7 @@ export function flashClip(bpm: number, seconds: number) {
 }
 
 export async function audioSync(a: SyncArgs) {
-  await probeWebCodecs();
+  await probeLadder();
   const src = Uint8Array.from(atob(a.fileB64), (ch) => ch.charCodeAt(0)).buffer;
   const clip = flashClip(a.bpm, a.seconds);
   const heap0 = heap();
@@ -83,6 +83,7 @@ export async function audioSync(a: SyncArgs) {
       bytes: r.blob.size,
       ms: performance.now() - t0,
       encoder: r.encoder,
+      rung: currentRung(),
       audio: r.audio ?? 'none',
       audioWhy: r.audioWhy,
       flashFrames: clip.flash,
@@ -106,6 +107,7 @@ export async function audioProbe() {
     out.audioEncoderError = String(e);
   }
   out.mediabunnyCanEncodeAac = await nativeAac();
+  out.h264Rung = (await probeLadder())?.rung ?? 'none';
   try {
     out.h264 = (await VideoEncoder.isConfigSupported({ codec: 'avc1.640028', width: 1080, height: 1920, bitrate: 12e6, framerate: 30, avc: { format: 'avc' } })).supported;
   } catch (e) {

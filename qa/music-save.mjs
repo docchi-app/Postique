@@ -19,6 +19,8 @@ if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const { st, check } = makeChecker();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const noH264 = () => { try { VideoEncoder.isConfigSupported = async (c) => ({ supported: false, config: c }); } catch { /* none */ } };
+// B-042a: a phone whose encoder refuses every 1080-wide picture (portrait) but takes 1920x1080: the ladder lands on the rotated rung 4.
+const onlyRung4 = () => { try { const real = VideoEncoder.isConfigSupported.bind(VideoEncoder); VideoEncoder.isConfigSupported = async (c) => (c.width === 1080 ? { supported: false, config: c } : real(c)); } catch { /* a worker: none */ } };
 
 async function reel(init, lang, vol) {
   const L = await launch({ w: 390, h: 844, dpr: 2, lang, init });
@@ -64,7 +66,7 @@ async function makeAndRead(L, tag, shot) {
   const hasAudio = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', f]).toString().includes('audio');
   if (OUT && shot) await page.screenshot({ path: `${OUT}/${tag}-saved.png` });
   if (OUT) fs.copyFileSync(f, `${OUT}/${tag}.mp4`);
-  return { sub, status, savedStatus, ok: withClass === 1, badge, hasAudio };
+  return { sub, status, savedStatus, ok: withClass === 1, badge, hasAudio, file: f };
 }
 
 for (const lang of ['en', 'hi']) {
@@ -75,6 +77,7 @@ for (const lang of ['en', 'hi']) {
   let r = await makeAndRead(L, `${lang}-with-music`, true);
   check(`${lang}: the sheet says "with music" before encoding`, WITH.test(r.sub) && !WITHOUT.test(r.sub.replace(/without|बिना/g, 'X')), r.sub);
   check(`${lang}: before Download the result says Made with music (nothing is "saved" or "in your gallery" yet), with the badge, and the file has an AAC track`, r.ok && (lang === 'hi' ? /संगीत के साथ बनी/.test(r.status) && !/सेव हुई|गैलरी/.test(r.status) : /Made with music/.test(r.status) && !/Saved|gallery/.test(r.status)) && /Desi Swag/.test(r.status) && /♪/.test(r.badge) && r.hasAudio, JSON.stringify(r));
+  check(`${lang}: a save with music has no "Get the app" line`, !/Get the app|ऐप लें/.test(r.status), r.status);
   check(`${lang}: after Download it says Saved with music`, lang === 'hi' ? /संगीत के साथ सेव हुई/.test(r.savedStatus) : /Saved with music/.test(r.savedStatus), r.savedStatus);
   check(`${lang}: 0 console errors`, L.errors.length === 0, L.errors.slice(0, 2).join(' | '));
   await L.close();
@@ -83,7 +86,47 @@ for (const lang of ['en', 'hi']) {
   r = await makeAndRead(L, `${lang}-no-h264`, true);
   check(`${lang}: no H.264: the sheet says up front it will be without music (and the reason)`, WITHOUT.test(r.sub) && (lang === 'hi' ? /अभी वीडियो में संगीत नहीं जोड़ सकता/.test(r.sub) : /can't add music to videos yet/.test(r.sub)), r.sub);
   check(`${lang}: no H.264: the result says Made without music + the reason, never "with music", and the file is silent`, !r.ok && !r.hasAudio && (lang === 'hi' ? /बिना संगीत के बनी/.test(r.status) && !/संगीत के साथ/.test(r.status) : /Made without music/.test(r.status) && !/with music/.test(r.status)) && /Instagram/.test(r.status) && /🔇|No music|संगीत नहीं/.test(r.badge), JSON.stringify(r));
+  // B-042a AC6b (D-055), review M2: "Get the app for music" is off (APP_MUSIC_SLOW_PATH = false until B-042b ships), whatever the phone.
+  check(`${lang}: no H.264 (flag off): the note has no "Get the app" line`, !/Get the app|ऐप लें/.test(r.status), r.status);
   check(`${lang}: no H.264: after Download it says Saved without music`, lang === 'hi' ? /बिना संगीत के सेव हुई/.test(r.savedStatus) : /Saved without music/.test(r.savedStatus), r.savedStatus);
+  await L.close();
+  // 2a. The flag forced ON (test hook `window.__pqAppMusic`): the line shows for an Android browser only. (Inside the app it is never shown: the code checks isNative, and the app build's save is qa/nativesave.mjs.)
+  const GET_APP = lang === 'hi' ? /संगीत के लिए ऐप लें/ : /Get the app for music/;
+  L = await reel(() => { window.__pqAppMusic = true; Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' }); VideoEncoder.isConfigSupported = async (c) => ({ supported: false, config: c }); }, lang);
+  r = await makeAndRead(L, `${lang}-no-h264-android-flag`, true);
+  check(`${lang}: no H.264, flag on, Android: the note has "Get the app for music"`, GET_APP.test(r.status) && !r.hasAudio, r.status);
+  await L.close();
+  L = await reel(() => { window.__pqAppMusic = true; VideoEncoder.isConfigSupported = async (c) => ({ supported: false, config: c }); }, lang);
+  r = await makeAndRead(L, `${lang}-no-h264-desktop-flag`, false);
+  check(`${lang}: no H.264, flag on, desktop browser: no "Get the app" line`, !GET_APP.test(r.status) && /Instagram/.test(r.status), r.status);
+  await L.close();
+  // 2a2. A config that passes the probe but fails while encoding (every configure() throws): the take gives up after its budget while rungs are left, so the reason
+  // is the "encoder" one (Try again), not "this phone can't"; the file is silent and the result never says "with music" (review M1, r2 MUST2b).
+  L = await reel(() => { const R = VideoEncoder; window.VideoEncoder = class extends R { configure() { throw new Error('stub: configure refused'); } }; }, lang);
+  r = await makeAndRead(L, `${lang}-runtime-fail`, false);
+  const again = await L.page.locator('.sound-status .mu-btn').count();
+  check(`${lang}: every config fails at configure(), rungs left: Made without music + "something went wrong" + Try again, silent file, never "with music"`, !r.ok && !r.hasAudio && again === 1 && (lang === 'hi' ? /बिना संगीत के बनी/.test(r.status) && !/संगीत के साथ/.test(r.status) && /कुछ गड़बड़/.test(r.status) : /Made without music/.test(r.status) && !/with music/.test(r.status) && /went wrong/.test(r.status)), JSON.stringify(r));
+  await L.close();
+  // 2a3. ONE config is "supported" and it fails at configure(): no rung is left after the take, so the result says "this phone can't" (no-h264), and when the Save sheet
+  // is opened again it no longer promises music (review r2 MUST2a: the sheet used to keep its first answer for the whole session).
+  L = await reel(() => { const R = VideoEncoder; const ok = R.isConfigSupported.bind(R); R.isConfigSupported = async (c) => (c.codec === 'avc1.640028' && c.width === 1080 ? ok(c) : { supported: false, config: c }); window.VideoEncoder = class extends R { configure() { throw new Error('stub: configure refused'); } }; }, lang);
+  const before = (await L.page.locator('.kind-sub').allInnerTexts()).join(' | ');
+  r = await makeAndRead(L, `${lang}-last-rung-fails`, false);
+  check(`${lang}: the only rung fails: the sheet promised music before, the result is honest (no-h264 reason), silent file`, WITH.test(before) && !r.ok && !r.hasAudio && /Instagram/.test(r.status), `${before} | ${r.status}`);
+  await L.page.goBack();
+  await L.page.waitForSelector('.kind-sub', { state: 'detached', timeout: 5000 }).catch(() => {});
+  await L.page.locator('.pv-actions .primary').tap();
+  await L.page.waitForSelector('.kind-sub');
+  await sleep(500);
+  const reopened = (await L.page.locator('.kind-sub').allInnerTexts()).join(' | ');
+  check(`${lang}: after that failure the Save sheet, opened again, says "without music" up front`, WITHOUT.test(reopened) && !WITH.test(reopened.replace(/without|बिना/g, 'X')), reopened);
+  await L.close();
+  // 2b. Only the rotated 1920x1080 rung works (B-042a AC6): the sheet and the result still say "with music", the file has AAC and is stored landscape with a rotation.
+  L = await reel(onlyRung4, lang);
+  r = await makeAndRead(L, `${lang}-rung4`, true);
+  const v4 = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:stream_side_data=rotation', '-of', 'json', r.file]).toString()).streams[0];
+  check(`${lang}: only rung 4 works: the sheet says "with music" and no new copy, the result says Made with music, the file has AAC and is stored 1920x1080 with rotation`, WITH.test(r.sub) && !WITHOUT.test(r.sub.replace(/without|बिना/g, 'X')) && r.ok && r.hasAudio && v4.width === 1920 && v4.height === 1080 && v4.side_data_list?.[0]?.rotation === -90, `${r.sub} | ${JSON.stringify(v4)}`);
+  check(`${lang}: only rung 4 works: 0 console errors`, L.errors.length === 0, L.errors.slice(0, 2).join(' | '));
   await L.close();
   // 3. Volume 0.
   L = await reel(undefined, lang, 0);

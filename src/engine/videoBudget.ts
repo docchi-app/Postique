@@ -27,3 +27,16 @@ export const AUDIO_BITRATE = 128_000;
 
 /** Bitrate of the one re-encode, for a file that came out over the cap. */
 export const retryBitrate = (bitrate: number) => Math.floor(bitrate * RETRY_SHARE);
+
+/** The 720p rung of the H.264 ladder (B-042a) never goes below this: a 720p picture under 3 Mbps blocks up on photo motion. */
+const SMALL_RUNG_FLOOR = 3_000_000;
+const FULL_PIXELS = 1920 * 1080;
+
+/**
+ * A clip's bitrate on a rung with `pixels` per frame: the 1080p budget scaled by the pixel ratio (720×1280 gets 44%), never below SMALL_RUNG_FLOOR
+ * and never above the budget itself (a long clip's budget can already be under the floor). 1080p rungs pass through unchanged.
+ */
+export function rungBitrate(bitrate: number, pixels: number): number {
+  if (pixels >= FULL_PIXELS) return bitrate;
+  return Math.min(bitrate, Math.max(SMALL_RUNG_FLOOR, Math.floor((bitrate * pixels) / FULL_PIXELS)));
+}

@@ -180,18 +180,25 @@ function hasFastStart(file) {
   return moov >= 0 && mdat >= 0 && moov < mdat;
 }
 
-// Stuck encoders. The app must give up after its 5 s watchdog and still save a playable file with MediaRecorder.
+// Stuck encoders. The app gives up on a stuck rung after its 5 s watchdog and (B-042a, review M1) takes the same Reel again on the next rung,
+// twice at most, before the real-time recorder (MediaRecorder) takes over. `__stuckOnly`: the codec string that sticks (unset: every rung sticks).
 const stuck = {
   // Frames go in, nothing ever frees a slot: the loop waits for a free slot forever.
   'queue never drains': () => {
     const Real = window.VideoEncoder;
     window.VideoEncoder = class extends Real {
       n = 0;
-      encode() {
-        this.n++;
+      stuck = false;
+      configure(cfg) {
+        this.stuck = !window.__stuckOnly || cfg.codec === window.__stuckOnly;
+        return super.configure(cfg);
+      }
+      encode(frame, opts) {
+        if (this.stuck) this.n++;
+        else super.encode(frame, opts);
       }
       get encodeQueueSize() {
-        return this.n;
+        return this.stuck ? this.n : super.encodeQueueSize;
       }
     };
   },
@@ -200,27 +207,41 @@ const stuck = {
     const Real = window.VideoEncoder;
     window.VideoEncoder = class extends Real {
       n = 0;
+      stuck = false;
+      configure(cfg) {
+        this.stuck = !window.__stuckOnly || cfg.codec === window.__stuckOnly;
+        return super.configure(cfg);
+      }
       encode(frame, opts) {
-        if (++this.n <= 118) super.encode(frame, opts);
+        if (!this.stuck || ++this.n <= 118) super.encode(frame, opts);
       }
       flush() {
-        return new Promise(() => {});
+        return this.stuck ? new Promise(() => {}) : super.flush();
       }
     };
   },
 };
-for (const [label, before] of Object.entries(stuck)) {
+const stuckCases = [
+  // Every rung sticks: three tries of 5 s (rung 1, 2, 3), then MediaRecorder.
+  ...Object.entries(stuck).map(([label, before]) => ({ label: `${label}, every rung`, before, only: undefined, encoder: 'mediarecorder', maxSecs: 45 })),
+  // Only High sticks: the Reel is taken again on rung 2 (Main) and stays frame by frame (WebCodecs), about 5 s later.
+  ...Object.entries(stuck).map(([label, before]) => ({ label: `${label}, High only`, before, only: 'avc1.640028', encoder: 'webcodecs', maxSecs: 30 })),
+];
+for (const { label, before, only, encoder, maxSecs } of stuckCases) {
   const pg = await openHarness(before);
+  if (only) await pg.evaluate((o) => (window.__stuckOnly = o), only);
   const t0 = Date.now();
   const v = await pg.evaluate((a) => window.qa.exportVideo(a), { id: 'bento', keep: true });
   const secs = (Date.now() - t0) / 1000;
-  const file = path.join(dir, `stuck-${label.replace(/ /g, '-')}.mp4`);
+  const file = path.join(dir, `stuck-${label.replace(/[ ,]+/g, '-')}.mp4`);
   if (v.b64) fs.writeFileSync(file, Buffer.from(v.b64, 'base64'));
   const info = v.b64 ? JSON.parse(probe(['-select_streams', 'v:0', '-show_entries', 'stream=codec_name,width,height', '-of', 'json', file])).streams[0] : {};
-  console.log(`stuck encoder (${label}): saved by ${v.encoder} in ${secs.toFixed(1)} s, ${((v.bytes ?? 0) / 1e6).toFixed(2)} MB, ${info.codec_name} ${info.width}x${info.height}`);
-  if (v.encoder !== 'mediarecorder') fail(`${label}: expected the MediaRecorder fallback, got ${v.encoder ?? v.error}`);
-  if (info.codec_name !== 'h264' || info.width !== 1080 || info.height !== 1920) fail(`${label}: the fallback file is not H.264 1080x1920`);
-  if (secs > 20) fail(`${label}: took ${secs.toFixed(1)} s, the watchdog should end it in about 5 s plus the real-time recording`);
+  console.log(`stuck encoder (${label}): saved by ${v.encoder}${v.rung ? ` rung ${v.rung.rung}` : ''} in ${secs.toFixed(1)} s, ${((v.bytes ?? 0) / 1e6).toFixed(2)} MB, ${info.codec_name} ${info.width}x${info.height}`);
+  if (v.encoder !== encoder) fail(`${label}: expected ${encoder}, got ${v.encoder ?? v.error}`);
+  if (only && v.rung?.rung !== 2) fail(`${label}: expected the file from rung 2, got rung ${v.rung?.rung}`);
+  if (info.codec_name !== 'h264' || info.width !== 1080 || info.height !== 1920) fail(`${label}: the file is not H.264 1080x1920`);
+  if (secs > maxSecs) fail(`${label}: took ${secs.toFixed(1)} s (limit ${maxSecs}): each stuck rung should end after its 5 s watchdog`);
+  await pg.close();
 }
 // The size guard's second take: the first take's frames are padded with H.264 filler data (valid, ignored by players) until the file is far
 // over 15 MB, so the app must encode the 15 s clip again at 80% of its budget and save that one, a valid MP4 under the cap.

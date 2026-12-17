@@ -4,8 +4,8 @@ import { release as releaseTransitions } from './beat/transitions';
 import { FPS } from './beat/types';
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 import { isNative } from '../platform';
-import { noteRecording } from '../platform/measure';
-import { AUDIO_BITRATE, MAX_VIDEO_BYTES, retryBitrate, VIDEO_BITRATE, videoBitrate } from './videoBudget';
+import { noteLadder, noteRecording } from '../platform/measure';
+import { AUDIO_BITRATE, MAX_VIDEO_BYTES, retryBitrate, rungBitrate, VIDEO_BITRATE, videoBitrate } from './videoBudget';
 import type { AudioPath, AudioWhy, Music, PreparedAudio } from './audioExport';
 
 export type { AudioPath, AudioWhy, Music };
@@ -18,10 +18,29 @@ const IMG_SCALE = 2;
 
 /** `encoder` says which path made a video (the QA scripts check it). */
 export type Exported = { blob: Blob; name: string; type: string; encoder?: 'webcodecs' | 'mediarecorder'; audio?: AudioPath; audioWhy?: AudioWhy };
-type Recorded = { blob: Blob; ext: string; type: string; encoder: 'webcodecs' | 'mediarecorder'; audio?: AudioPath; audioWhy?: AudioWhy };
+/** `bitrate` is the video bitrate the encoder was really given (the size retry takes its share of it). */
+type Recorded = { blob: Blob; ext: string; type: string; encoder: 'webcodecs' | 'mediarecorder'; audio?: AudioPath; audioWhy?: AudioWhy; bitrate?: number };
 
 /** The audio track could not be encoded or muxed: the video is fine, so it is taken again without sound (not by the real-time recorder). */
 class AudioError extends Error {}
+
+/** The video encoder (or the muxer behind it) failed: configure() refused, the encoder errored or stopped answering. Only these move the ladder down. */
+class CodecError extends Error {
+  /** The page was hidden at some point during the take (app or tab in the background). */
+  hidden = false;
+  readonly quota: boolean;
+  /** configure() itself threw: a refusal of the config is the config's fault whether or not the page was in the background. */
+  readonly atConfigure: boolean;
+  constructor(cause: unknown, atConfigure = false) {
+    super(String(cause));
+    this.quota = (cause as { name?: string } | null)?.name === 'QuotaExceededError';
+    this.atConfigure = atConfigure;
+  }
+  /** Not the config's fault: a backgrounded page loses its codec (QuotaExceededError) or wakes up with the stall timer expired. Never counted against a rung. */
+  get transient() {
+    return this.quota || (this.hidden && !this.atConfigure);
+  }
+}
 
 function slug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'postique';
@@ -113,7 +132,7 @@ function recorderFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
 /** What the Save sheet will make: frame-by-frame encoding always gives MP4, whatever MediaRecorder offers. */
 export function videoFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
   const rec = recorderFormat();
-  if (webCodecsOk && rec?.ext !== 'mp4') return { mime: WEBCODECS_MIME, ext: 'mp4' };
+  if (taken && rec?.ext !== 'mp4') return { mime: mimeOf(taken), ext: 'mp4' };
   return rec;
 }
 
@@ -126,14 +145,41 @@ const MAX_QUEUE = 4;
 const STALL_MS = 5000;
 /** Frames drawn between pauses that let the page paint the progress bar. */
 const YIELD_EVERY = 8;
-const H264 = 'avc1.640028'; // High profile, level 4.0: 1080×1920 at 30 fps
-const WEBCODECS_MIME = `video/mp4;codecs=${H264}`;
+/**
+ * The H.264 ladder (B-042a, D-051 slow path). Cheap encoders often refuse High profile or the 1080×1920 portrait size, so the probe walks down
+ * these rungs and keeps the first the browser says it can encode. Every rung makes the same file: MP4, H.264, 30 fps, PTS = i/30, the same AAC.
+ *   1-3  1080×1920 portrait, High / Main / Baseline (rung 1 is the one this app always used)
+ *   4    1920×1080 landscape with the first profile that passes: frames are drawn turned 90° and the MP4 says "rotate 90°", so players show portrait
+ *   5    720×1280 portrait with the first profile that passes (smaller bitrate)
+ */
+export type VideoRung = { rung: 1 | 2 | 3 | 4 | 5; codec: string; width: number; height: number; rotated: boolean };
 
-/** `bitrate` is the clip's own budget (videoBudget.ts); the support probe uses the 12 Mbps top. */
-const encoderConfig = (bitrate = VIDEO_BITRATE): VideoEncoderConfig => ({
-  codec: H264,
-  width: OUT_W,
-  height: OUT_H,
+/** Level 4.0 in every profile: 1080×1920 (and 1920×1080) at 30 fps is 8160 macroblocks, under its 8192 limit. */
+const PROFILES = [
+  { codec: 'avc1.640028', name: 'High' },
+  { codec: 'avc1.4D0028', name: 'Main' },
+  { codec: 'avc1.42E028', name: 'Baseline' },
+] as const;
+const RUNGS = [1, 2, 3, 4, 5] as const;
+
+/** The configs one rung tries, in order (rungs 4 and 5 try the three profiles). */
+function rungConfigs(rung: VideoRung['rung']): VideoRung[] {
+  if (rung <= 3) return [{ rung, codec: PROFILES[rung - 1].codec, width: OUT_W, height: OUT_H, rotated: false }];
+  const rotated = rung === 4;
+  return PROFILES.map(({ codec }) => ({ rung, codec, width: rotated ? OUT_H : 720, height: rotated ? OUT_W : 1280, rotated }));
+}
+
+const rungLabel = (r: VideoRung) => `${r.rung} ${PROFILES.find((p) => p.codec === r.codec)?.name ?? r.codec} ${r.width}x${r.height}${r.rotated ? ' rotated' : ''}`;
+const mimeOf = (r: VideoRung) => `video/mp4;codecs=${r.codec}`;
+
+/** The bitrate a rung really gets from a clip's 1080p budget (videoBudget.ts): scaled to the rung's picture size. */
+const rungBps = (r: VideoRung, budget: number) => rungBitrate(budget, r.width * r.height);
+
+/** `bitrate` is what the encoder is given; the support probe uses the rung's share of the 12 Mbps top. */
+const encoderConfig = (r: VideoRung, bitrate = rungBps(r, VIDEO_BITRATE)): VideoEncoderConfig => ({
+  codec: r.codec,
+  width: r.width,
+  height: r.height,
   bitrate,
   framerate: FPS,
   latencyMode: 'quality',
@@ -153,19 +199,140 @@ function webCodecsBrowser() {
   return !!safari && +safari[1] >= 26;
 }
 
-/** Whether this browser takes the WebCodecs path. Known only after `probeWebCodecs()` has settled (the Save sheet starts it when it opens). */
-let webCodecsOk = false;
-let webCodecsProbe: Promise<boolean> | undefined;
-/** Asks the browser once whether it can encode our H.264 settings; later calls share the answer. */
-export function probeWebCodecs(): Promise<boolean> {
-  return (webCodecsProbe ??= (async () => {
+/** The rung `?vrung=1..5|none` forces (dev builds and the CI test build only: a production build never reads the address). */
+let forced: string | null | undefined;
+const forcedRung = (): VideoRung['rung'] | 'none' | undefined => {
+  if (!(import.meta.env.DEV || __PQ_TEST__)) return undefined;
+  const v = forced !== undefined ? forced : new URLSearchParams(location.search).get('vrung');
+  return v === 'none' ? v : RUNGS.find((r) => String(r) === v);
+};
+
+/**
+ * Configs that said "supported" but then failed while encoding (configure error, stalled encoder, error mid-encode). Within the session the ladder
+ * skips one at once. In localStorage (per browser build + user agent) a failure is only counted: from the second one the config is skipped for good,
+ * so one unlucky take (a backgrounded tab that stalls) cannot lock a phone out of a rung that works.
+ */
+const BAD_KEY = 'pq-bad-h264';
+const BAD_AFTER = 2;
+const badConfigs = new Set<string>();
+let badLoaded = false;
+/** Runtime failures this session, newest last, for the measure panel and the Audio check. */
+const runtimeFails: string[] = [];
+const badId = () => `${__APP_BUILD__} ${navigator.userAgent}`;
+const cfgKey = (r: VideoRung) => `${r.codec} ${r.width}x${r.height}`;
+const storedFails = (): Record<string, number> => {
+  try {
+    const o = JSON.parse(localStorage.getItem(BAD_KEY) || 'null');
+    return o?.id === badId() && o.fails && typeof o.fails === 'object' ? o.fails : {};
+  } catch {
+    return {}; // no storage: the session list is enough
+  }
+};
+function bad() {
+  if (!badLoaded) {
+    badLoaded = true;
+    for (const [k, n] of Object.entries(storedFails())) if (n >= BAD_AFTER) badConfigs.add(k);
+  }
+  return badConfigs;
+}
+function markBad(r: VideoRung) {
+  bad().add(cfgKey(r));
+  try {
+    const fails = storedFails();
+    fails[cfgKey(r)] = (fails[cfgKey(r)] ?? 0) + 1;
+    localStorage.setItem(BAD_KEY, JSON.stringify({ id: badId(), fails }));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** The rung the Save sheet's probe settled on (null: none works, or not probed yet). */
+let taken: VideoRung | null = null;
+let ladder: Promise<VideoRung | null> | undefined;
+/** Bumped by forceRung(): a probe that was still asking when the rung was forced must not overwrite the newer answer. */
+let ladderGen = 0;
+
+/**
+ * Forces a rung (1..5), `none`, or `null` for the real probe again. Dev and test builds only (the QA harness and the CI hook call it);
+ * a production build ignores it. The next probe starts over.
+ */
+export function forceRung(v: string | null) {
+  forced = v;
+  // A fresh start for the QA: no remembered failures either (the list lives in localStorage). Dev and test builds only: it never wipes a user's list.
+  if (import.meta.env.DEV || __PQ_TEST__) {
+    badConfigs.clear();
+    badLoaded = true;
+    runtimeFails.length = 0;
     try {
-      if (!webCodecsBrowser()) return false;
-      return (webCodecsOk = !!(await VideoEncoder.isConfigSupported(encoderConfig())).supported);
+      localStorage.removeItem(BAD_KEY);
     } catch {
-      return false;
+      /* ignore */
     }
+  }
+  ladderGen++;
+  taken = null;
+  ladder = undefined;
+}
+
+/** Asks the browser which rung it can encode, once; later calls share the answer. Logs every config tried (measure panel, audio check). */
+export function probeLadder(): Promise<VideoRung | null> {
+  return (ladder ??= (async () => {
+    const gen = ladderGen;
+    const t0 = performance.now();
+    const tried: { label: string; supported: boolean | string }[] = [];
+    let found: VideoRung | null = null;
+    const force = forcedRung();
+    const skipped: string[] = [];
+    if (webCodecsBrowser() && force !== 'none') {
+      for (const cfg of (force ? [force] : RUNGS).flatMap(rungConfigs)) {
+        // A forced rung is always asked (the QA forces rungs on purpose); otherwise a config that failed while encoding is not tried again.
+        if (!force && bad().has(cfgKey(cfg))) {
+          skipped.push(rungLabel(cfg));
+          continue;
+        }
+        let supported: boolean | string;
+        try {
+          supported = !!(await VideoEncoder.isConfigSupported(encoderConfig(cfg))).supported;
+        } catch (e) {
+          supported = `error ${String(e).slice(0, 60)}`;
+        }
+        tried.push({ label: rungLabel(cfg), supported });
+        if (supported === true) {
+          found = cfg;
+          break;
+        }
+      }
+    }
+    const ms = performance.now() - t0;
+    const answers = tried.map((t) => `${t.label} ${t.supported}`);
+    if (gen === ladderGen) {
+      taken = found;
+      noteLadder({ tried: answers, taken: found ? rungLabel(found) : '', ms, skipped, fails: [...runtimeFails] });
+    }
+    console.info(`[postique] H.264 ladder: ${found ? rungLabel(found) : 'none'} in ${ms.toFixed(0)} ms; tried ${answers.join(', ') || 'nothing'}${skipped.length ? `; skipped (failed before) ${skipped.join(', ')}` : ''}`);
+    return found;
   })());
+}
+
+/**
+ * A rung that passed `isConfigSupported` failed while encoding: remember it as bad and probe again, so the next take (and every later Save) starts
+ * on the next rung. Returns the rung now taken (null: none left).
+ */
+function demote(r: VideoRung, e: unknown): Promise<VideoRung | null> {
+  runtimeFails.push(`runtime fail ${rungLabel(r)}: ${String(e).slice(0, 80)}`);
+  console.warn(`[postique] runtime fail ${rungLabel(r)}:`, e);
+  markBad(r);
+  ladderGen++;
+  ladder = undefined;
+  return probeLadder();
+}
+
+/** The rung in use (null until `probeLadder()` has settled, and when no rung works). */
+export const currentRung = () => taken;
+
+/** Whether this browser can save a Reel frame by frame (some rung works): what the Save sheet's "with music" words depend on. Boolean view of `probeLadder()`. */
+export async function probeWebCodecs(): Promise<boolean> {
+  return !!(await probeLadder());
 }
 
 /**
@@ -178,17 +345,37 @@ async function recordFrames(
   draw: (t: number) => void,
   onProgress: (p: number) => void,
   bitrate: number,
+  rung: VideoRung,
   audio?: PreparedAudio,
+  exact = false,
 ): Promise<Recorded> {
   const { Output, Mp4OutputFormat, BufferTarget, EncodedVideoPacketSource, EncodedPacket } = await import('mediabunny');
   const total = Math.max(1, Math.round(seconds * FPS));
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
   const source = new EncodedVideoPacketSource('avc');
-  output.addVideoTrack(source, { frameRate: FPS });
+  // The turned rung (4) draws landscape frames; the track says "rotate 90°" so every player shows the portrait picture.
+  output.addVideoTrack(source, { frameRate: FPS, ...(rung.rotated ? { rotation: 90 as const } : {}) });
+  // The rotation and the scaling below assume the callers' 1080×1920 portrait canvas; anything else falls back to the real-time recorder (encodeOnce catches this).
+  if (c.width !== OUT_W || c.height !== OUT_H) throw new Error(`The frame canvas is ${c.width}x${c.height}, the ladder expects ${OUT_W}x${OUT_H}`);
+  // Rungs whose picture size is not the canvas's (4: turned, 5: smaller) copy each frame onto their own canvas first.
+  const stage = rung.rotated || rung.width !== c.width ? document.createElement('canvas') : undefined;
+  const stageGc = stage && Object.assign(stage, { width: rung.width, height: rung.height }).getContext('2d', { alpha: false })!;
+  // Set once: drawImage leaves the transform alone. (0,-1,1,0,0,H) maps the portrait point (x, y) to (y, H - x): turned 90° counter-clockwise, which a "rotate 90° clockwise" track undoes. Exact, no resampling.
+  // The turned copy moves whole pixels, so smoothing is off (nearest-neighbour: exact, 2.5x cheaper). The 720p copy keeps the default quality: 'medium' and 'high' came out pixel-identical and 2.5x slower here.
+  if (stageGc && rung.rotated) {
+    stageGc.setTransform(0, -1, 1, 0, 0, rung.height);
+    stageGc.imageSmoothingEnabled = false;
+  }
+  const toStage = () => (rung.rotated ? stageGc?.drawImage(c, 0, 0) : stageGc?.drawImage(c, 0, 0, rung.width, rung.height));
   // The soundtrack (music R1, W3b): decoded, faded and scaled already (`audio`); Mediabunny encodes it to AAC as a second track of the MP4.
   const audioSrc = audio ? (await import('./audioExport')).aacSource() : undefined;
   if (audioSrc) output.addAudioTrack(audioSrc);
+
+  // Was the page in the background during the take? Then a failure says nothing about the rung (see CodecError.transient).
+  let wasHidden = document.hidden;
+  const onVisibility = () => void (document.hidden && (wasHidden = true));
+  document.addEventListener('visibilitychange', onVisibility);
 
   let failure: unknown;
   // Ends whatever the loop is waiting for (a free slot in the encoder, the final flush) when something goes wrong.
@@ -198,8 +385,8 @@ async function recordFrames(
   failed.catch(() => {});
   const fail = (e: unknown) => {
     if (failure !== undefined) return;
-    failure = e;
-    stopWaiting(e);
+    failure = e instanceof AudioError ? e : new CodecError(e);
+    stopWaiting(failure);
     wake?.();
   };
   let encoded = 0;
@@ -224,7 +411,12 @@ async function recordFrames(
   }, 500);
   try {
     await output.start();
-    encoder.configure(encoderConfig(bitrate));
+    const config = encoderConfig(rung, exact ? bitrate : rungBps(rung, bitrate));
+    try {
+      encoder.configure(config);
+    } catch (e) {
+      throw new CodecError(e, true);
+    }
     const start = performance.now();
     // The audio goes in alongside the video loop (not awaited here): the muxer holds a track back until the other one has caught up.
     const audioDone = audioSrc && audio ? audioSrc.add(audio.buffer).then(() => audioSrc.close()).catch((e) => Promise.reject(new AudioError(String(e)))) : Promise.resolve();
@@ -240,37 +432,58 @@ async function recordFrames(
         if (failure) throw failure;
       }
       draw(i / FPS);
-      const frame = new VideoFrame(c, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+      toStage();
+      const frame = new VideoFrame(stage ?? c, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
       try {
         // The clock for "no output" starts when the encoder gets its first frame after being empty.
         if (submitted === outputs) lastOutput = performance.now();
         submitted++;
-        encoder.encode(frame, { keyFrame: i % KEY_EVERY === 0 });
+        try {
+          encoder.encode(frame, { keyFrame: i % KEY_EVERY === 0 });
+        } catch (e) {
+          throw new CodecError(e);
+        }
       } finally {
         frame.close();
       }
       // Let the page paint the progress bar and the encoder hand back its output.
       if (i % YIELD_EVERY === YIELD_EVERY - 1) await new Promise((r) => setTimeout(r, 0));
     }
-    await Promise.race([encoder.flush(), failed]);
+    await Promise.race([encoder.flush().catch((e) => Promise.reject(new CodecError(e))), failed]);
     await Promise.race([Promise.all([muxing, audioDone]), failed]);
     if (failure) throw failure;
     await output.finalize();
     const ms = performance.now() - start;
     const blob = new Blob([target.buffer!], { type: 'video/mp4' });
-    noteRecording({ path: 'webcodecs', mime: WEBCODECS_MIME, seconds, frames: total, bitrate, bytes: blob.size, encodeFps: (total * 1000) / ms });
+    noteRecording({ path: 'webcodecs', mime: mimeOf(rung), rung: rungLabel(rung), seconds, frames: total, bitrate: config.bitrate!, bytes: blob.size, encodeFps: (total * 1000) / ms });
     onProgress(1);
-    return { blob, ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs', audio: audio ? audio.path : 'none' };
+    return { blob, ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs', audio: audio ? audio.path : 'none', bitrate: config.bitrate };
   } catch (e) {
     await output.cancel().catch(() => {});
+    if (e instanceof CodecError) e.hidden = wasHidden;
     throw e;
   } finally {
+    document.removeEventListener('visibilitychange', onVisibility);
     clearInterval(watchdog);
     if (encoder.state !== 'closed') encoder.close();
+    if (stage) stage.width = 0;
   }
 }
 
-/** One take at `bitrate`: frame by frame where the browser can, otherwise (or if that fails part-way) in real time. */
+/** How many rungs one save (both its takes) may give up on and move down from before it falls back to the real-time recorder. */
+const MAX_DEMOTIONS = 2;
+/** What one save has used up so far: shared by its first take and its size retry, so the retry cannot demote twice more. */
+type Budget = { demotions: number };
+
+/**
+ * One take at `bitrate` (the clip's 1080p budget; `exact`: the encoder's own bitrate, used as is): frame by frame where the browser can, otherwise
+ * (or if that fails part-way) in real time. A rung that passed the probe but fails while encoding (configure error, stalled encoder, error mid-encode)
+ * is remembered as bad and the take starts again on the next rung, twice at most per save; then the real-time recorder takes over. A forced rung never moves.
+ * A failure while the page was in the background (or a QuotaExceededError: the OS took the codec back) is not the rung's fault: it is not remembered, and the
+ * take is tried once more on the same rung before the real-time recorder takes over.
+ * The real-time recorder's file is silent: with music asked for, the reason is "no-h264" only when no rung is left; if a rung is left (the take just gave up, or
+ * the failure was not the rung's) it is "encoder", which offers Try again.
+ */
 async function encodeOnce(
   c: HTMLCanvasElement,
   seconds: number,
@@ -278,24 +491,61 @@ async function encodeOnce(
   onProgress: (p: number) => void,
   bitrate: number,
   audio?: PreparedAudio,
+  exact = false,
+  budget: Budget = { demotions: 0 },
 ): Promise<Recorded> {
-  if (await probeWebCodecs()) {
+  let rung = await probeLadder();
+  // A background failure is tried once more on the same rung (per take, and again after a move down a rung).
+  let sameRungRetried = false;
+  let withAudio = audio;
+  let audioWhy: AudioWhy | undefined;
+  let lastError: unknown;
+  while (rung) {
     try {
-      return await recordFrames(c, seconds, draw, onProgress, bitrate, audio);
+      return { ...(await recordFrames(c, seconds, draw, onProgress, bitrate, rung, withAudio, exact)), ...(audioWhy ? { audioWhy } : {}) };
     } catch (e) {
-      if (e instanceof AudioError && audio) {
+      if (e instanceof AudioError && withAudio) {
         // The sound could not be made: the picture is still taken frame by frame, without it, and the result says so.
         console.warn('[postique] the music could not be encoded, saving the Reel without it', e);
+        withAudio = undefined;
+        audioWhy = 'encoder';
         onProgress(0);
-        return { ...(await recordFrames(c, seconds, draw, onProgress, bitrate)), audioWhy: 'encoder' };
+        continue;
       }
-      console.warn('WebCodecs export failed, recording in real time instead', e);
-      if (!recorderFormat()) throw e;
+      lastError = e;
       onProgress(0);
+      // Only the encoder's own failures say anything about the rung (not a drawing error, nor a forced rung, which is a test tool).
+      if (forcedRung() || !(e instanceof CodecError)) {
+        console.warn('WebCodecs export failed, recording in real time instead', e);
+        break;
+      }
+      if (e.transient) {
+        runtimeFails.push(`runtime fail ${rungLabel(rung)} (page in the background or codec reclaimed, not counted): ${String(e).slice(0, 60)}`);
+        if (!sameRungRetried) {
+          sameRungRetried = true;
+          console.warn(`[postique] ${rungLabel(rung)} failed while the page was in the background, trying it once more`, e);
+          continue;
+        }
+        console.warn('WebCodecs export failed again, recording in real time instead', e);
+        break;
+      }
+      // This config does not work on this phone. Past the save's budget the take gives up (and marks nothing more); otherwise it is remembered
+      // as bad and the take starts again one rung down, so later saves do not repeat it either.
+      if (budget.demotions >= MAX_DEMOTIONS) {
+        console.warn('WebCodecs export failed, recording in real time instead', e);
+        break;
+      }
+      budget.demotions++;
+      rung = await demote(rung, e);
+      sameRungRetried = false;
+      if (rung) console.warn(`[postique] trying the next rung: ${rungLabel(rung)}`);
+      else console.warn('WebCodecs export failed and no rung is left, recording in real time instead', e);
     }
   }
+  if (lastError !== undefined && !recorderFormat()) throw lastError;
   // The real-time recorder makes a silent file: music needs the frame-by-frame path (spike S2: a mixed MediaRecorder track breaks the sync).
-  return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate)), audio: 'none', ...(audio ? { audioWhy: 'no-h264' as const } : {}) };
+  const why = audioWhy ?? (audio ? (rung ? 'encoder' : 'no-h264') : undefined);
+  return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate)), audio: 'none', ...(why ? { audioWhy: why } : {}) };
 }
 
 /**
@@ -326,15 +576,23 @@ async function record(
   const mark = (r: Recorded): Recorded => (audioWhy && !r.audioWhy ? { ...r, audio: 'none', audioWhy } : r);
   // The audio track's bytes are part of the 15 MB: its bitrate comes off the video's budget.
   const bitrate = videoBitrate(seconds, audio ? AUDIO_BITRATE : 0);
-  const first = mark(await encodeOnce(c, seconds, draw, onProgress, bitrate, audio));
-  console.info(`[postique] video ${first.encoder} ${seconds.toFixed(1)} s at ${bitrate} bps${audio ? ' + ' + first.audio : ''}: ${first.blob.size} bytes`);
+  const budget: Budget = { demotions: 0 };
+  const first = mark(await encodeOnce(c, seconds, draw, onProgress, bitrate, audio, false, budget));
+  // The bitrate the encoder really got (a smaller rung scales the budget down), not the 1080p budget.
+  const used = first.bitrate ?? bitrate;
+  console.info(`[postique] video ${first.encoder}${first.encoder === 'webcodecs' && taken ? ` rung ${taken.rung}` : ''} ${seconds.toFixed(1)} s at ${used} bps${audio ? ' + ' + first.audio : ''}: ${first.blob.size} bytes`);
   if (first.blob.size <= MAX_VIDEO_BYTES) return first;
-  const lower = retryBitrate(bitrate);
+  // 80% of what the first take really used, with no floor (the 720p rung's 3 Mbps floor would make a retry as big as the first take).
+  const lower = retryBitrate(used);
   try {
     onProgress(0);
-    const second = mark(await encodeOnce(c, seconds, draw, onProgress, lower, first.audioWhy ? undefined : audio));
+    const second = mark(await encodeOnce(c, seconds, draw, onProgress, lower, first.audioWhy ? undefined : audio, true, budget));
     console.info(`[postique] video over ${MAX_VIDEO_BYTES} bytes, re-encoded at ${lower} bps: ${second.blob.size} bytes`);
-    return second.blob.size < first.blob.size ? second : first;
+    // The cap is what keeps WhatsApp Status and shares from failing: the take within it wins, even if its song was lost (the first take is over it, so a
+    // second one within it always wins). Then, if neither fits, the smaller one (as always). A song lost in the retry is the retry's own failure ("encoder"), never
+    // "this phone can't", because the first take just had it.
+    const pick = second.blob.size <= MAX_VIDEO_BYTES || second.blob.size < first.blob.size ? second : first;
+    return pick === second && audio && first.audio !== 'none' && second.audio === 'none' ? { ...second, audioWhy: 'encoder' } : pick;
   } catch (e) {
     console.warn('[postique] video re-encode failed, keeping the first take', e);
     return first;
@@ -392,7 +650,7 @@ async function recordRealtime(
   const type = fmt.mime.split(';')[0];
   const blob = new Blob(chunks, { type });
   noteRecording({ path: 'mediarecorder', mime: fmt.mime, seconds, frames, bitrate, bytes: blob.size, late });
-  return { blob, ext: fmt.ext, type, encoder: 'mediarecorder' };
+  return { blob, ext: fmt.ext, type, encoder: 'mediarecorder', bitrate };
 }
 
 /** Records the template playing in real time. Takes as long as the video itself. */

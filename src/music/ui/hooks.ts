@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { probeWebCodecs } from '../../engine/export';
+import { currentRung, probeWebCodecs } from '../../engine/export';
 import { toast } from '../../platform/toast';
 import * as library from '../library';
 import { listMine, onMine } from '../mine';
@@ -124,20 +124,17 @@ export function useRowVisible(key: string | null, enabled: boolean): boolean {
   return vis;
 }
 
-let muxKnown: boolean | null = null;
 /**
  * Whether this phone can put the song INTO a saved video (frame-by-frame H.264 through WebCodecs; the real-time recorder saves silent).
  * `null` until the browser has answered. The "saves with music" words show only on `true`; `false` gets the honest copy (D-051).
+ * Read again every time the Save sheet opens (the probe's answer is cached in export.ts): a save that fell through to a lower rung, or found no rung
+ * that really encodes, changes the answer, and the sheet must not keep promising music.
  */
 export function useCanSaveWithMusic(): boolean | null {
-  const [ok, set] = useState<boolean | null>(muxKnown);
+  const [ok, set] = useState<boolean | null>(() => (currentRung() ? true : null));
   useEffect(() => {
-    if (muxKnown !== null) return;
     let live = true;
-    void probeWebCodecs().then((v) => {
-      muxKnown = v;
-      if (live) set(v);
-    });
+    void probeWebCodecs().then((v) => live && set(v));
     return () => {
       live = false;
     };

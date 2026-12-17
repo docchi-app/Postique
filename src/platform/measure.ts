@@ -18,7 +18,9 @@ const renders: number[] = [];
 let editor = false;
 type RecBase = { mime: string; seconds: number; frames: number; bitrate: number; bytes: number };
 /** The last video: frame by frame (WebCodecs, with its encode speed) or real time (MediaRecorder, with its late frames). */
-export type Rec = RecBase & ({ path: 'webcodecs'; encodeFps: number } | { path: 'mediarecorder'; late: number });
+export type Rec = RecBase & ({ path: 'webcodecs'; encodeFps: number; rung?: string } | { path: 'mediarecorder'; late: number });
+/** The H.264 ladder's last probe (B-042a): every config tried with the browser's answer, the one taken ('' = none) and how long the probe took. */
+export type LadderNote = { tried: string[]; taken: string; ms: number; /** configs left out because they failed while encoding before */ skipped?: string[]; /** "runtime fail <rung>: <error>" lines of this session */ fails?: string[] };
 let started = false;
 const takes: Take[] = [];
 /** Everything the report (measureReport.ts, loaded only when the panel opens) reads. */
@@ -27,6 +29,7 @@ export const S = {
   renders,
   takes,
   lastRec: undefined as Rec | undefined,
+  ladder: undefined as LadderNote | undefined,
   faceRuns: 0,
   faceError: '',
   homeReadyMs: 0,
@@ -99,6 +102,11 @@ export function noteRender(ms: number) {
 /** What the last video used: path (webcodecs or mediarecorder), type, clip length, frames drawn, late frames (real-time path) and encode speed (webcodecs). */
 export function noteRecording(r: NonNullable<typeof S.lastRec>) {
   if (isNative) S.lastRec = r;
+}
+
+/** The H.264 ladder's probe result, for the report (local only, never sent anywhere). */
+export function noteLadder(n: LadderNote) {
+  S.ladder = n;
 }
 
 /** The face finder: one call per finished run, or with the error when it fails. */
