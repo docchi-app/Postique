@@ -48,6 +48,7 @@ async function makeAndRead(L, tag, shot) {
   await sleep(500);
   const status = await page.locator('.sound-status').innerText();
   const withClass = await page.locator('.sound-status.ok').count();
+  if (OUT && shot) await page.screenshot({ path: `${OUT}/${tag}-made.png` });
   // Nothing is kept yet: Download has not been tapped. Then tap it and read the card again.
   const saveBtn = page.locator('.sheet .row .secondary.wide');
   const downloaded = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
@@ -61,7 +62,7 @@ async function makeAndRead(L, tag, shot) {
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pq-save-')), `${tag}.mp4`);
   fs.writeFileSync(f, Buffer.from(bytes, 'base64'));
   const hasAudio = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', f]).toString().includes('audio');
-  if (OUT && shot) await page.screenshot({ path: `${OUT}/${tag}.png` });
+  if (OUT && shot) await page.screenshot({ path: `${OUT}/${tag}-saved.png` });
   if (OUT) fs.copyFileSync(f, `${OUT}/${tag}.mp4`);
   return { sub, status, savedStatus, ok: withClass === 1, badge, hasAudio };
 }
