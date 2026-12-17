@@ -26,6 +26,7 @@ try {
 const url = process.env.URL || 'http://localhost:5173';
 const urlA = process.env.URL_A || url;
 const preReel = process.env.PRE_REEL === '1';
+if (preReel && urlA === url) throw new Error('PRE_REEL=1 needs URL_A: serve a pre-reel commit and pass its URL');
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
 let bad = 0;
