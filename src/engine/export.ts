@@ -392,6 +392,7 @@ let rungB: Promise<TranscodeBackend | null> | undefined;
 let rungBReady = false;
 function probeRungB(): Promise<TranscodeBackend | null> {
   return (rungB ??= (async () => {
+    const gen = ladderGen;
     // Only where H.264 is out of reach (or forced): a phone that has a rung never asks.
     const f = forcedRung();
     if (!webCodecsBrowser() || f === 'none' || (f && f !== 'b')) return null;
@@ -405,8 +406,10 @@ function probeRungB(): Promise<TranscodeBackend | null> {
       : false;
     noteTranscodeInfo({ plugin: be ? `v${be.info.version}` : 'none', vp8, encoders: be?.info.encoders ?? [] });
     console.info(`[postique] slow path (rung B): plugin ${be ? 'v' + be.info.version : 'none'}, VP8 ${vp8}`);
-    rungBReady = !!be && vp8 === true;
-    return rungBReady ? be : null;
+    const ready = !!be && vp8 === true;
+    // A probe that was still asking when forceRung() started over must not overwrite the newer answer.
+    if (gen === ladderGen) rungBReady = ready;
+    return ready ? be : null;
   })());
 }
 
@@ -608,6 +611,8 @@ async function recordViaTranscode(
   ctx: SaveCtx,
 ): Promise<Recorded> {
   ctx.onSlow?.();
+  // A Cancel pressed between two takes (the size retry) has no listener to hear it.
+  if (ctx.signal?.aborted) throw new CancelledError();
   const frames = Math.max(1, Math.round(seconds * FPS));
   // Cancel ends whatever is running (the frame loop checks the signal itself).
   const onAbort = () => ctx.tc?.cancel();
@@ -646,6 +651,7 @@ async function recordViaTranscode(
       audioWhy = 'encoder';
       out = await run(false);
     }
+    if (ctx.signal?.aborted) throw new CancelledError();
     if (out.frames && out.frames !== frames) console.warn(`[postique] the transcode wrote ${out.frames} frames, the clip has ${frames}`);
     const picture = `${out.width}x${out.height}${out.rotation ? ` turned ${out.rotation}°` : ''}${out.fallbacks ? ` (changed by the transcoder: ${out.fallbacks})` : ''}`;
     if (out.fallbacks || out.rotation || out.width !== OUT_W || out.height !== OUT_H) console.warn(`[postique] the transcoder changed the picture: ${picture}`);
@@ -758,7 +764,7 @@ async function encodeOnce(
   if (lastError !== undefined && !recorderFormat()) throw lastError;
   // The real-time recorder makes a silent file: music needs the frame-by-frame path (spike S2: a mixed MediaRecorder track breaks the sync).
   const why = audioWhy ?? (audio ? (rung || be ? 'encoder' : 'no-h264') : undefined);
-  return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate)), audio: 'none', ...(why ? { audioWhy: why } : {}) };
+  return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate, ctx.signal)), audio: 'none', ...(why ? { audioWhy: why } : {}) };
 }
 
 /**
@@ -845,6 +851,7 @@ async function recordRealtime(
   draw: (t: number) => void,
   onProgress: (p: number) => void,
   bitrate: number,
+  signal?: AbortSignal,
 ): Promise<Recorded> {
   const fmt = recorderFormat();
   if (!fmt) throw new Error('This browser cannot record video. Try Chrome or Safari.');
@@ -874,7 +881,7 @@ async function recordRealtime(
       const t = (now - start) / 1000;
       draw(Math.min(t, seconds));
       onProgress(Math.min(1, t / seconds));
-      if (t >= seconds + 0.15) resolve();
+      if (t >= seconds + 0.15 || signal?.aborted) resolve();
       else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -883,6 +890,7 @@ async function recordRealtime(
   await done;
   stream.getTracks().forEach((tr) => tr.stop());
   c.remove();
+  if (signal?.aborted) throw new CancelledError();
   const type = fmt.mime.split(';')[0];
   const blob = new Blob(chunks, { type });
   noteRecording({ path: 'mediarecorder', mime: fmt.mime, seconds, frames, bitrate, bytes: blob.size, late });
