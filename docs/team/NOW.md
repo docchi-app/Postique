@@ -6,8 +6,8 @@ App main: see git log. LIVE today: B-042 Part A (H.264 ladder, 211218a), B-043 +
 ## Owner mood 2026-12-17: frustrated by slow delivery. Small fixes = one review round max, no repeated flake runs, merge when evidence is clear.
 
 ## Live children (lead #11 owns them; re-point them to your id with send_message on start)
-- B-042b builder session_01DKV8rffPyBqbJJ5ckKahPn @ a823991: owner S24 test OK except NO Cancel button (D-058). Builder fixing + emulator shots on design/b042b; lead checks shots → merge (no 2nd phone test). Merge steps: dispatch pages.yml ota_flag=none after the first failing Pages run; APP_MUSIC_SLOW_PATH on in the same merge.
-- NEXT after merge: B-048 spec features/b048-beat-hits.md (committed) → Sonnet builder on feat/b048-hits → Review DA one round.
+- B-042b MERGED (lead #11, 2026-12-17 ~19:25Z, NATIVE_API 3, APP_MUSIC_SLOW_PATH on). First Pages run will fail to pack → dispatch pages.yml ota_flag=none once. v2 APKs now stay on the last v2 bundle until they install the new APK. Builder archived.
+- NOW: B-048 spec features/b048-beat-hits.md (committed) → Sonnet builder on feat/b048-hits → Review DA one round.
 - B-046 MERGED (lead #11, 13:40Z, no extra DA: CSS only; sheet-band + editor-v2 ok; shots design/b044 c08a26d qa-shots/b046/). Builder archived.
 
 ## CI state

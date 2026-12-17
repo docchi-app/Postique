@@ -1,5 +1,5 @@
 # B-042 Reels with music on phones without our H.264 setting (D-051 slow path)
-Status: Part A LIVE (merge 211218a, 2026-12-17); Part B next · Tier: T2 · Branch: feat/b042a-ladder (part A); feat/b042b-transcode (part B, after owner OK)
+Status: Part A LIVE (merge 211218a); Part B LIVE (merge 2026-12-17, NATIVE_API 3) · Tier: T2 · Branch: feat/b042a-ladder (part A); feat/b042b-transcode (part B, after owner OK)
 Report to: session_01DKV8rguuscbqu4KEessMUJ   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -99,3 +99,10 @@ Verified: vrung all pass; sync ±16.5 ms on rungs 1,3,4,5; music-save/music-expo
 ## Decisions (→ D-ids)
 D-055: Part B approved after Part A is live; test on the owner's S24 only (cheap phones unproven, accepted); 720p last rung OK; website gets "Get the app for music".
 ## Incidents / Later
+
+## Part B: built + merged (2026-12-17, lead #11)
+Rung B (app only): when no H.264 rung works (or ?vrung=b / Measure-panel switch), WebCodecs VP8 → WebM (≤48 MB) + song as WAV → VideoTranscode plugin (Media3 Transformer 1.10.1) → H.264 + AAC MP4 → gallery. Retry once on transient failures; silent finish only on song faults; rung B given up after 2 own failures per session (honest copy). Cancel shown from the first moment of every video save. NATIVE_API 3, APK +3.2 MB.
+CI (emulator, real Media3): B1–B11 pass; beats within 1 frame (mean 9.8 ms); audio ends ~50 ms before video (SLOW_TOLERANCE 60 ms); 30 s Reel 491 s on the software emulator, PSS peak 519 MB. Run 1 crashed the app on plugin throw → fixed e5c4783.
+Review DA (opus): M1 transient retry, S1–S4, S6 fixed (a823991); S5 accepted; L1–L4 → B-047.
+Owner S24 (D-058): music, sync, app-switch retry, normal save OK; Cancel missing → fixed 6dfba73 (not reproduced on desktop; Cancel now from the start), shots design/b042b qa-shots/b042b. Not tested: cheap phones, natural rung B on a real phone, size retry on HW encoders.
+APP_MUSIC_SLOW_PATH on in the merge (website: plain-text "Get the app for music", no Play link yet).
