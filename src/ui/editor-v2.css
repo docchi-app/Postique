@@ -474,8 +474,14 @@ html[lang='hi'] .v2-tool .lbl {
   /* A tool may ask for a little more room at the half detent (--a-half-x) so its first full row shows; the probe inside reads the same height. */
   --a-half: min(var(--a-full), calc(var(--a-half-base) + var(--a-half-x, 0px)));
 }
-.a-sheet.half {
-  height: var(--a-half);
+/* B-044: half is content-fitted: as tall as the tool's rows need, never taller than the half cap (--a-half). A tool with one row (Photos, Look, Colour,
+   Music with no list) hugs it instead of sitting on an empty band; a tool with more (Words, Type, a Reel's Look) fills the cap and scrolls. */
+.a-sheet.half:not(.solo) {
+  height: auto;
+  max-height: var(--a-half);
+}
+.a-sheet.solo.half {
+  height: auto;
 }
 .a-sheet.full {
   height: var(--a-full);
@@ -649,6 +655,10 @@ html[lang='hi'] .v2-tool .lbl {
 .a-sheet .a-scroll .a-body.vt .swatches,
 .a-sheet .a-scroll .a-body.vt .tstyles {
   gap: var(--sp-3);
+}
+/* Half: the row's own scroller pad (4 px: a tile's ring) counts toward the 24 px under the last row, so a Reel's Look / Music body hugs it like the strips do. */
+.a-sheet.half .a-scroll .a-body.vt {
+  padding-bottom: var(--sp-5);
 }
 /* The selected swatch's ring (4 px, grown 8%) must clear the scroller's clipping edge on every side: ≥ ring + 2. */
 .a-sheet .a-scroll .a-body.vt .swatches {
@@ -824,16 +834,13 @@ html[lang='hi'] .v2-tool .lbl {
   padding-top: 0;
   padding-bottom: 0;
 }
-/* The half sheet's content is one or two rows: they start 12 px under the header (4 here + 8 of the row's own) in every tool, and the
-   room that is left over is shared above and below, so a short row (Photos, Look, Colour) sits in the sheet, not on top of a hole. */
+/* The half sheet's content is one or two rows: they start 12 px under the header (4 here + 8 of the row's own) in every tool and end 24 px
+   above the sheet's bottom edge (16 here + 8 of the row's own). The sheet is as tall as that (see .a-sheet.half), so there is no band to centre in. */
 .a-scroll > .h-panel.hz {
-  min-height: 100%;
   display: flex;
   flex-direction: column;
   padding-top: var(--sp-1);
-  padding-bottom: var(--sp-1);
-  justify-content: flex-start; /* a WebView without `safe` keeps the rows at the top */
-  justify-content: safe center; /* never centres a tall panel (Type) past the top of its scroller */
+  padding-bottom: var(--sp-4);
 }
 
 /* Look: layouts */
@@ -1423,6 +1430,10 @@ html[lang='hi'] .h-add svg {
   }
   .a-sheet.half .field {
     gap: var(--sp-1);
+  }
+  /* Hindi's group label (Cover, Details) is 19 px tall at line-height normal and pushed the first field's border 6 px under the sheet on a 360x640 carousel. */
+  .a-sheet.half .fgroup {
+    line-height: 1.2;
   }
   .a-sheet.half .copyset .seg-row {
     margin: 0;

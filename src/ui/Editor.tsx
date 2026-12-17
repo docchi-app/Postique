@@ -1779,6 +1779,19 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const sheetTop = useRef<number | null>(null);
   type DragState = { y: number; t: number; s: { y: number; t: number }[]; cur: 'half' | 'full'; curH: number; halfH: number; fullH: number; sFull: number };
   const drag = useRef<DragState | null>(null);
+  /** B-044: the half sheet is as tall as its tool's rows need (CSS), so a drag from full back to half has to land on that height, not on the cap.
+   *  The height is read while the tool is at half (keyed by tool + sub tab); until then the cap is the best guess. */
+  const halfFit = useRef<{ key: string; h: number } | null>(null);
+  const fitKey = tool + '/' + sub;
+  useEffect(() => {
+    const el = sheetRef.current;
+    if (!open || detent !== 'half' || !el) return;
+    const read = () => (halfFit.current = { key: fitKey, h: el.offsetHeight });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open, detent, fitKey]);
   const toggleDetent = () => {
     haptic();
     setCoach(false);
@@ -1795,7 +1808,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const fullH = probe('full') + (!carousel && !rowHidden ? 48 : 0);
     const cardH = prevRef.current?.getBoundingClientRect().height ?? 0;
     const floorH = (narrow ? 0.377 : 0.35) * (window.visualViewport?.height ?? window.innerHeight);
-    drag.current = { y, t: performance.now(), s: [{ y, t: performance.now() }], cur: detent, curH, halfH: probe('half'), fullH: Math.max(fullH, detent === 'full' ? curH : 0), sFull: cardH > 0 ? Math.min(1, floorH / cardH) : 1 };
+    drag.current = { y, t: performance.now(), s: [{ y, t: performance.now() }], cur: detent, curH, halfH: detent === 'half' ? curH : halfFit.current?.key === fitKey ? Math.min(halfFit.current.h, probe('half')) : probe('half'), fullH: Math.max(fullH, detent === 'full' ? curH : 0), sFull: cardH > 0 ? Math.min(1, floorH / cardH) : 1 };
     el.classList.add('dragging');
     setCoach(false);
   };
