@@ -4,7 +4,8 @@
  * (and every sub tab of Look / Music), on 360x800, 393x873 and 412x915, en + hi:
  *   - M1: tapping any tool or sub tab moves the sheet's top by 0 px (one fitted half per template, not per tool);
  *   - band: the tallest one-row tool (Photos, Colour, Look) has <= 24 px (--sp-6) under its last row, i.e. the sheet is as tall as that tool needs
- *     (stories and reels; a carousel sits at the half cap); a shorter tool is reported with its spare px, a body that scrolls is full to the cap;
+ *     (stories; a reel and a carousel sit at the half cap); a body that scrolls is full to the cap;
+ *   - B-046: a shorter one-row tool is centred in the shared half: |space above its row - space below it| <= 8 px;
  *   - M2: carousels (Trip, Birthday, Besties): the gap from the slide chips to the sheet's top is <= 24 px.
  *   SHOTS=dir saves one screenshot per case.
  *
@@ -75,6 +76,7 @@ for (const [w, h] of SIZES) {
             const sc = document.querySelector('.a-sheet > .a-scroll');
             const sb = sh.getBoundingClientRect().bottom;
             let low = 0;
+            let high = 1e9;
             // Leaves only: a panel or a row box spans its own padding, which is exactly what is being measured ... or a box that paints something (a tile's fill or outline).
             for (const e of sc.querySelectorAll('*')) {
               const cs = getComputedStyle(e);
@@ -83,8 +85,9 @@ for (const [w, h] of SIZES) {
               const q = e.getBoundingClientRect();
               if (!q.width || !q.height || cs.visibility === 'hidden') continue;
               if (q.bottom > low) low = q.bottom;
+              if (q.top < high) high = q.top;
             }
-            return { tool: sh.dataset.tool, half: /\bhalf\b/.test(sh.className), top: Math.round(sh.getBoundingClientRect().top * 10) / 10, band: Math.round(sb - Math.min(low, sc.getBoundingClientRect().bottom)), scrolls: sc.scrollHeight > sc.clientHeight + 1, sheetH: Math.round(sh.getBoundingClientRect().height) };
+            return { above: Math.round(Math.max(high, sc.getBoundingClientRect().top) - sc.getBoundingClientRect().top), tool: sh.dataset.tool, half: /\bhalf\b/.test(sh.className), top: Math.round(sh.getBoundingClientRect().top * 10) / 10, band: Math.round(sb - Math.min(low, sc.getBoundingClientRect().bottom)), scrolls: sc.scrollHeight > sc.clientHeight + 1, sheetH: Math.round(sh.getBoundingClientRect().height) };
           });
           if (!r.half) continue;
           seen.push({ ...r, label: `${r.tool}${subs ? ' tab ' + (s + 1) : ''}` });
@@ -94,6 +97,10 @@ for (const [w, h] of SIZES) {
       const tag = `${w}x${h} ${lang} ${card}`;
       const tops = [...new Set(seen.map((x) => x.top))];
       check(`${tag}: switching tools at half moves the sheet by 0 px`, tops.length === 1, `sheet tops ${tops.join(', ')} over ${seen.length} tools/tabs`);
+      // B-046: every shorter one-row tool sits centred in the shared half (a tall tool fills it, a scrolling one starts at the top).
+      for (const x of seen.filter((x) => ONE_ROW.has(x.tool) && !x.scrolls && x.band > MAX_BAND + 2)) {
+        check(`${tag} ${x.label}: row centred in the half (above ${x.above}, below ${x.band})`, Math.abs(x.above - x.band) <= 8);
+      }
       if (nm === 'carousel') {
         // Back to the first tool (Photos) so the chips are the ones of the half sheet.
         const gap = await page.evaluate(() => Math.round(document.querySelector('.a-sheet').getBoundingClientRect().top - document.querySelector('.a-row').getBoundingClientRect().bottom));
