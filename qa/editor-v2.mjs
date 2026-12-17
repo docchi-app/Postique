@@ -102,11 +102,20 @@ async function halfFit(w, h, narrow, lang, card, nm) {
       const sh = document.querySelector('.a-sheet');
       const sc = document.querySelector('.a-scroll');
       const bottom = sc.getBoundingClientRect().bottom + 0.5;
-      const f = sh.dataset.tool === 'words' ? document.querySelector('.a-sheet .fields label.field') : null;
-      return { over: f ? Math.round(f.getBoundingClientRect().bottom - bottom) : Math.max(0, sc.scrollHeight - sc.clientHeight) };
+      // Words: the first field. Type (B-041): the style row; Type half scrolls on purpose, the row after it must peek (below). Others: the body must not overflow.
+      const f = sh.dataset.tool === 'words' ? document.querySelector('.a-sheet .fields label.field') : sh.dataset.tool === 'type' ? document.querySelector('.a-sheet .tstyles') : null;
+      const next = sh.dataset.tool === 'type' ? document.querySelector('.a-sheet .type-opts .seg-row, .a-sheet .type-opts .tblock') : null;
+      const overflow = Math.max(0, sc.scrollHeight - sc.clientHeight);
+      return {
+        over: f ? Math.round(f.getBoundingClientRect().bottom - bottom) : overflow,
+        // Type half: how much of the next row shows under the first one (B-041 AC5: at least 24 px, or the body fits whole).
+        peek: next ? Math.round(Math.min(bottom, next.getBoundingClientRect().bottom) - Math.max(f.getBoundingClientRect().bottom, next.getBoundingClientRect().top)) : null,
+        overflow,
+      };
     });
     const ch = (await rect(page, CARD)).h;
-    check(`${w}x${h} ${lang} ${nm} ${t} half: first row fits, preview ≥ floor`, (await detentOf(page)) === 'half' && r.over <= 1 && ch >= need, `over ${r.over}px, card ${Math.round(ch)} ≥ ${Math.round(need)}`);
+    const peekOk = r.peek === null || r.overflow === 0 || r.peek >= 24;
+    check(`${w}x${h} ${lang} ${nm} ${t} half: first row fits${r.peek === null ? '' : ', the next row peeks ≥ 24 px'}, preview ≥ floor`, (await detentOf(page)) === 'half' && r.over <= 1 && peekOk && ch >= need, `over ${r.over}px${r.peek === null ? '' : ', peek ' + r.peek + 'px'}, card ${Math.round(ch)} ≥ ${Math.round(need)}`);
   }
   await ctx.close();
 }
