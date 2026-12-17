@@ -12,9 +12,15 @@ import type { RenderInput } from '../engine/render';
 import type { Strings } from '../i18n';
 import { STRIP_VIEW } from '../engine/strip';
 import { SLIDE_W } from '../engine/types';
+import { mr } from '../music/strings-reel';
+import { reelClock, useReelSound } from './reels/useSound';
+import type { MusicCtx } from './reels/useMusic';
 
 /** The part of the strip's width that is the current slide; the rest is the peek of the neighbours (the editor shows it, the full-screen preview does not). */
 const SLIDE_SHARE = SLIDE_W / STRIP_VIEW.w;
+
+/** A Reel with no song: what the sound hook is given when the template has none. */
+const NO_MUSIC: MusicCtx = { m: undefined, song: null, state: 'none', beat: undefined, start: 0, seconds: 0 };
 
 export type FormatOpt = { id: string; label: string };
 
@@ -32,18 +38,30 @@ type Props = {
   formats?: { value: string; options: FormatOpt[]; set: (id: string) => void };
   /** Safe-zone overlay of the chosen frame (story posts). */
   overlay?: ReactNode;
+  /** A Reel's song (music R1, W3b): the preview plays it from the first beat and shows "Playing with <song>" or "No music". Absent on templates that are not Reels. */
+  music?: MusicCtx;
   s: Strings;
   strings: { title: string; close: string; save: string; share: string; replay: string; frame: string };
   onClose: () => void;
   onExport: () => void;
 };
 
-export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, formats, overlay, s, strings: t, onClose, onExport }: Props) {
+export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, formats, overlay, music, s, strings: t, onClose, onExport }: Props) {
   useBack(true, onClose);
   useScrollLock();
   const room = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [replay, setReplay] = useState(0);
+  // The tap that opened this screen was the gesture: the song starts by itself, from the first beat, and stops when the screen closes.
+  const sound = useReelSound(music ?? NO_MUSIC, true);
+  const ms = mr();
+  const startSound = sound.start;
+  // The Save sheet opens over this screen: the song stops, so it does not play through the export.
+  const saveNow = () => (sound.stop(), onExport());
+  const canPlay = !!music && music.state === 'ready' && !!music.m && music.m.vol > 0;
+  useEffect(() => {
+    if (canPlay) void startSound();
+  }, [canPlay]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const el = room.current;
     if (!el) return;
@@ -67,7 +85,7 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
           ✕
         </button>
         <span className="pv-title">{t.title}</span>
-        <button className="v2-hbtn" aria-label={t.replay} title={t.replay} onClick={() => (haptic(), setReplay((n) => n + 1))}>
+        <button className="v2-hbtn" aria-label={t.replay} title={t.replay} onClick={() => (haptic(), setReplay((n) => n + 1), canPlay && void startSound())}>
           ↻
         </button>
       </header>
@@ -85,12 +103,19 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
                 profile={profile}
                 onSlide={onSlide}
                 maxDpr={1.5}
+                audioClock={canPlay ? reelClock : undefined}
+                audioStart={music?.start ?? 0}
               />
               {overlay}
             </div>
           </div>
         )}
       </div>
+      {music && (
+        <p className="pv-music" role="status">
+          {canPlay ? ms.previewWith(music.song?.title ?? '') : ms.previewNone}
+        </p>
+      )}
       {carousel && pages > 1 && (
         <div className="pv-dots" role="group">
           {Array.from({ length: pages }, (_, i) => (
@@ -111,10 +136,10 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
         </div>
       )}
       <footer className="pv-actions">
-        <button className="primary wide" onClick={onExport}>
+        <button className="primary wide" onClick={saveNow}>
           {t.save}
         </button>
-        <button className="chip wide" onClick={onExport}>
+        <button className="chip wide" onClick={saveNow}>
           {t.share}
         </button>
       </footer>

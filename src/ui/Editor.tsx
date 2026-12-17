@@ -31,6 +31,19 @@ import { refreshDateCopy } from '../templates/datecopy';
 import { ReelPanel } from './reels/ReelPanel';
 import { DEFAULT_REEL, reelOf, reelSeconds, type ReelChoice } from './reels/reel';
 import { REEL_STRINGS } from './reels/strings';
+import { MusicPanel } from './reels/MusicPanel';
+import { beatSourceFor, lengthFits } from './reels/reel';
+import { snapStart } from './reels/SectionPicker';
+import { useReelMusic } from './reels/useMusic';
+import { reelClock, useReelSound } from './reels/useSound';
+import { unlock as unlockAudio } from '../music/player';
+import { AddMusicSheet } from '../music/ui/AddMusicSheet';
+import { takePendingReel } from '../music/handoff';
+import { getSong } from '../music/songs';
+import { suggestVibes } from '../music/suggest';
+import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
+import type { ReelLen as ReelLenT } from '../engine/beat/types';
+import type { ReelMusic, Song } from '../music/types';
 import { inputTiming } from '../engine/render';
 
 export type Draft = {
@@ -59,6 +72,8 @@ export type Draft = {
 export function newDraft(tpl: Template): Draft {
   // Words that follow the date are worked out now and stay as they are for as long as this draft is open (see datecopy.ts).
   refreshDateCopy();
+  // A new draft that did not start from a song never opens on the Music tool, even if an earlier song-first open was dropped by Back.
+  musicFirst = null;
   return {
     tpl,
     seq: tpl.seq ? defaultSeq(tpl.seq) : undefined,
@@ -71,8 +86,22 @@ export function newDraft(tpl: Template): Draft {
     grid: defaultGrid(tpl),
     type: { ...DEFAULT_TYPE, pack: tpl.typeDefault ?? 'original' },
     crop: Array(tpl.slots).fill('auto'),
-    reel: tpl.beat ? { ...DEFAULT_REEL } : undefined,
+    reel: tpl.beat ? { ...DEFAULT_REEL, ...pendingReel(tpl.id) } : undefined,
   };
+}
+
+/**
+ * The Music tool opens first on a Reel that started from a song (Templates for this song, music R1 W3). It is the song object of that one new draft,
+ * not a plain flag: an open that Back drops before the editor shows must not make the next Reel (from Home, or a reopened draft) open on Music.
+ */
+let musicFirst: object | null = null;
+/** A Reel that starts from a song (handoff.ts) begins with its length and music. Only a NEW draft asks; a reopened draft never does. */
+function pendingReel(tplId: string): Partial<ReelChoice> {
+  const p = takePendingReel(tplId);
+  if (!p) return {};
+  const music = { ...p.music };
+  musicFirst = music;
+  return { len: p.len, music };
 }
 
 let releaseTimer = 0;
@@ -163,14 +192,16 @@ function swapLookText(tpl: Template, text: Record<string, string>, from: Layout 
 }
 
 type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
-type Tool = 'photos' | 'words' | 'look' | 'colour' | 'type';
+type Tool = 'photos' | 'music' | 'words' | 'look' | 'colour' | 'type';
 type Sub = 'layout' | 'filter' | 'colour' | 'type' | 'reel';
 const TOOLS: Tool[] = ['photos', 'words', 'look', 'colour', 'type'];
+/** A Reel has the Music tool, second (Photos · Music · Look · Words · Colour · Type). */
+const REEL_TOOLS: Tool[] = ['photos', 'music', 'look', 'words', 'colour', 'type'];
 
 /** Editor strings (English | Hindi). */
 const V2S = {
   en: {
-    tool: { photos: 'Photos', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
+    tool: { photos: 'Photos', music: 'Music', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
     preview: 'Preview',
     close: 'Close',
     saveToPhone: 'Save to phone',
@@ -212,7 +243,7 @@ const V2S = {
     previewAs: 'Preview as',
   },
   hi: {
-    tool: { photos: 'फ़ोटो', words: 'शब्द', look: 'लुक', colour: 'रंग', type: 'फ़ॉन्ट' } as Record<Tool, string>,
+    tool: { music: 'संगीत', photos: 'फ़ोटो', words: 'शब्द', look: 'लुक', colour: 'रंग', type: 'फ़ॉन्ट' } as Record<Tool, string>,
     preview: 'प्रीव्यू',
     close: 'बंद करें',
     saveToPhone: 'फ़ोन में सेव करें',
@@ -256,6 +287,7 @@ const V2S = {
 };
 
 const ICO: Record<string, string> = {
+  music: 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z',
   photos: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm2 11 3.5-4.5 2.5 3 2-2.5L19 16zM8.5 9.2a1.2 1.2 0 1 0 0 .01',
   words: 'M4 6h16M4 12h10M4 18h14',
   look: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',
@@ -744,7 +776,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   // The shell never scrolls: header, a preview that scales to the room left, and the tools (a bottom sheet with detents, or a right panel on desktop).
   const t2 = V2S[lang === 'hi' ? 'hi' : 'en'];
-  const [tool, setToolState] = useState<Tool>(() => (TOOLS.includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos'));
+  const [tool, setToolState] = useState<Tool>(() => {
+    // A Reel that started from a song opens on its Music tool, once.
+    const first = !!musicFirst && d.reel?.music === musicFirst && !initialUi;
+    musicFirst = null;
+    if (first) return 'music';
+    return (d.tpl.beat ? REEL_TOOLS : TOOLS).includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos';
+  });
   const [open, setOpen] = useState(initialUi?.detent !== 'closed');
   const [detent, setDetentRaw] = useState<'half' | 'full'>(initialUi?.detent === 'full' ? 'full' : 'half');
   const setDetent = (v: 'half' | 'full' | ((x: 'half' | 'full') => 'half' | 'full')) => (holdDraw(450), setDetentRaw(v));
@@ -802,6 +840,15 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       // Private window: it just shows every time.
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // ── Music (music R1, W3b): the song of this Reel, its plan, the sound on the stage and the Add music sheet.
+  const mctx = useReelMusic(d);
+  const mstr = MUSIC_REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'];
+  const [addOpen, setAddOpen] = useState(false);
+  const sound = useReelSound(mctx, !previewOpen);
+  // The WASM AAC encoder (on phones without a native one) is fetched once a song is set, so an offline save still finds it.
+  useEffect(() => {
+    if (d.reel?.music) void import('../engine/audioExport').then((a) => a.prefetchAac());
+  }, [d.reel?.music?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const rt = useRef(0);
   const hintTimer = useRef(0);
   const flash = (text: string) => {
@@ -816,7 +863,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     rt.current = window.setTimeout(
       () => {
         before?.();
-        replayAt(reducedMotion() ? reelSeconds(d) : from);
+        replayAt(reducedMotion() ? reelSeconds(d, mctx.beat) : from);
       },
       400,
     );
@@ -828,9 +875,28 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const setReel = (patch: Partial<ReelChoice>) => {
     const next = { ...(d.reel ?? DEFAULT_REEL), ...patch };
     set((x) => ({ ...x, reel: { ...(x.reel ?? DEFAULT_REEL), ...patch } }));
-    const t = inputTiming({ template: d.tpl, reel: next });
+    const t = inputTiming({ template: d.tpl, reel: reelOf({ tpl: d.tpl, reel: next }, mctx.beat) });
     const first = t?.cutFrames[1] ?? t?.outroFrame ?? 0;
-    replayAt(reducedMotion() ? reelSeconds({ tpl: d.tpl, reel: next }) : Math.max(0, first / 30 - 0.4));
+    replayAt(reducedMotion() ? reelSeconds({ tpl: d.tpl, reel: next }, mctx.beat) : Math.max(0, first / 30 - 0.4));
+  };
+  /** A change to the song's section, sync or volume: saved with the draft; the preview starts again from the first beat (the sound re-cuts itself). */
+  const setMusic = (patch: Partial<ReelMusic>) => {
+    set((x) => (x.reel?.music ? { ...x, reel: { ...x.reel, music: { ...x.reel.music, ...patch } } } : x));
+    if (patch.start !== undefined || patch.sync !== undefined) replayAt(0);
+  };
+  /** Use this song: keeps the template, length and transition (Long falls back to Short if it no longer fits); starts at the song's hook. */
+  const useSong = async (song: Song) => {
+    setAddOpen(false);
+    let full: Song = song;
+    if (song.src === 'own' && !song.beats?.length) full = (await getSong('own', song.id).catch(() => null)) ?? song;
+    const len: ReelLenT = lengthFits(d.tpl, d.reel?.len ?? 'short', full, true) ? (d.reel?.len ?? 'short') : 'short';
+    const seconds = reelSeconds({ tpl: d.tpl, reel: { ...(d.reel ?? DEFAULT_REEL), len } }, beatSourceFor(full, { src: full.src, id: full.id, start: full.hook, sync: true, vol: 1 }));
+    const start = full.status === 'ready' && full.beats?.length ? snapStart(full, full.hook, seconds, true) : full.hook;
+    const music: ReelMusic = { src: full.src, id: full.id, start, sync: true, vol: d.reel?.music?.vol ?? 0.8 };
+    set((x) => ({ ...x, reel: { ...(x.reel ?? DEFAULT_REEL), len, music } }));
+    // In the sheet's own status line (one transient, clear of the tool bar), not a toast over the bar.
+    flash(mstr.added(full.title));
+    replayAt(0);
   };
   const editText = (key: string, value: string) => {
     lastEdit.current = key;
@@ -930,7 +996,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useBack(open && !desktop, () => (setOpen(false), setDetent('half'), setHowOpen(false)));
   useBack(open && !desktop && detent === 'full', () => setDetent('half'));
   useBack(howOpen, () => setHowOpen(false));
-  const toolList = TOOLS;
+  const toolList = d.tpl.beat ? REEL_TOOLS : TOOLS;
   // A layout with fewer photo spots can leave the selected photo out of the post: nothing to act on then.
   useEffect(() => {
     if (sel !== null && !order.includes(sel)) setSel(null);
@@ -1425,7 +1491,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             style={{ '--ar': frameAr, ...(pw ? { '--pw': pwRender + 'px' } : {}) } as CSSProperties}
             onContextMenu={(e) => e.preventDefault()}
             data-reel={d.tpl.beat ? `${(d.reel ?? DEFAULT_REEL).len}:${(d.reel ?? DEFAULT_REEL).tr}` : undefined}
-            data-secs={d.tpl.beat ? reelSeconds(d) : undefined}
+            data-secs={d.tpl.beat ? reelSeconds(d, mctx.beat) : undefined}
+            data-mstart={d.tpl.beat && mctx.state === 'ready' ? mctx.start.toFixed(4) : undefined}
           >
             <LiveCanvas
               key={profile ? 'profile' : 'plain'}
@@ -1461,9 +1528,16 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 type: d.type,
                 marks: tab === 'photos' ? softSlots : undefined,
                 seq: d.seq,
-                reel: reelOf(d),
+                reel: reelOf(d, mctx.beat),
               }}
+              audioClock={mctx.state === 'ready' ? reelClock : undefined}
+              audioStart={mctx.start}
             />
+            {mctx.state === 'ready' && mctx.m && mctx.m.vol > 0 && !previewOpen && (
+              <button className={'mu-pill' + (sound.playing ? ' on' : '')} onClick={sound.toggle} aria-pressed={sound.playing}>
+                {sound.playing ? mstr.playing(mctx.song?.title ?? '') : mstr.play}
+              </button>
+            )}
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
             {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
@@ -1645,7 +1719,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // A: the same keyed pieces in half and full, so a detent change keeps the filter thumbnails mounted instead of re-making them.
   // The Transitions tiles play on the draft's first two photos (the samples until the person adds their own).
   const reelPhotos = useMemo(() => (userCount > 0 ? base.filter((_, i) => d.raw[i]) : base).slice(0, 2), [base, d.raw, userCount]);
-  const reelBlock = d.tpl.beat ? <ReelPanel tpl={d.tpl} reel={d.reel} lang={lang === 'hi' ? 'hi' : 'en'} photos={reelPhotos} onChange={setReel} /> : null;
+  const reelBlock = d.tpl.beat ? <ReelPanel tpl={d.tpl} reel={d.reel} lang={lang === 'hi' ? 'hi' : 'en'} photos={reelPhotos} onChange={setReel} withLength={false} /> : null;
   const lookStackA = [
     reelBlock && <Fragment key="reel">{reelBlock}</Fragment>,
     layoutBody && (
@@ -1659,12 +1733,26 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </h4>,
     <Fragment key="filter">{filterBody}</Fragment>,
   ];
+  const musicBlock = d.tpl.beat ? (
+    <MusicPanel
+      tpl={d.tpl}
+      reel={d.reel}
+      lang={lang === 'hi' ? 'hi' : 'en'}
+      ctx={mctx}
+      playing={sound.playing}
+      onAdd={() => setAddOpen(true)}
+      onUse={(song) => void useSong(song)}
+      onMusic={setMusic}
+      onLen={(len) => setReel({ len })}
+    />
+  ) : null;
   const subLabel = (x: Sub) => (x === 'reel' ? REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'].tab : x === 'layout' ? s.tabLayout : x === 'filter' ? s.tabFilter : x === 'colour' ? s.tabColour : t2.tool.type);
   const subBody = (x: Sub) => (x === 'reel' ? reelBlock : x === 'layout' ? layoutBody : x === 'filter' ? filterBody : x === 'colour' ? colourBody : typeBody);
   /** The panel of a tool: the full-height body in the sheet (and on desktop), or one horizontal strip at the half detent. */
   const panelOf = (t: Tool, horizontal: boolean) => {
     if (t === 'photos') return horizontal ? photosH : photoGrid;
     if (t === 'words') return wordsPanel;
+    if (t === 'music') return musicBlock;
     if (t === 'look') {
       if (!horizontal) return lookStackA;
       // Half detent: a Look tool with more than one part (layouts; a Reel's length and transitions) gets a row of sub tabs.
@@ -2066,7 +2154,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   );
   const half = detent === 'half';
   /** A Reel's Look tool at the half detent shows the length and transitions (more than one strip tall): the sheet gets a little more room and the body scrolls. */
-  const reelOpen = !!d.tpl.beat && tool === 'look' && sub === 'reel' && half;
+  const reelOpen = !!d.tpl.beat && ((tool === 'look' && sub === 'reel') || tool === 'music') && half;
   const dockPanel =
     open || desktop ? (
       !desktop ? (
@@ -2075,7 +2163,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           className={'a-sheet ' + detent + (wordSolo && tool === 'words' ? ' solo' : '')}
           role="tabpanel"
           data-tool={tool}
-          style={reelOpen ? ({ '--a-half-x': '120px' } as CSSProperties) : undefined}
+          style={reelOpen ? ({ '--a-half-x': tool === 'music' ? (mctx.state === 'missing' ? '70px' : '210px') : '120px' } as CSSProperties) : undefined}
         >
           <i className="a-probe half" aria-hidden />
           <i className="a-probe full" aria-hidden />
@@ -2271,7 +2359,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         <button className="v2-hbtn" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
           ↻
         </button>
-        <button className="v2-preview" onClick={() => (haptic(), setPreviewOpen(true))}>
+        <button className="v2-preview" onClick={() => (haptic(), mctx.m && unlockAudio(), setPreviewOpen(true))}>
           {t2.preview}
         </button>
       </header>
@@ -2298,9 +2386,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         {bar}
       </div>
       {extras}
+      {d.tpl.beat && <AddMusicSheet open={addOpen} onClose={() => setAddOpen(false)} onUse={(song) => void useSong(song)} suggest={suggestVibes(d.tpl.id)} lang={lang === 'hi' ? 'hi' : 'en'} />}
       {previewOpen && (
         <Preview
-          input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d) }}
+          input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d, mctx.beat) }}
+          music={d.tpl.beat ? mctx : undefined}
           ar={carousel ? STRIP_VIEW.w / STRIP_VIEW.h : frameAr}
           carousel={carousel}
           pages={pages}

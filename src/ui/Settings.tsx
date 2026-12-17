@@ -13,6 +13,7 @@ import { haptic } from './motion';
 import { PRIVACY_URL } from '../usage/config';
 import { useNotifySettings } from '../notify/api';
 import { NotifyPage, notifySub } from './SettingsNotify';
+import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
 
 export type SettingsView = 'main' | 'drafts' | 'alerts';
 
@@ -72,6 +73,7 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
   useScrollLock();
   const { items, usage } = useDrafts();
   const notify = useNotifySettings();
+  const [lic, setLic] = useState(false);
   // A 1 px divider under the opaque header once the page has scrolled under it.
   const topRef = useRef<HTMLElement>(null);
   const title = view === 'drafts' ? s.rowDrafts : view === 'alerts' ? s.rowAlerts : s.settingsTitle;
@@ -130,10 +132,16 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
             <div>
               <b>{s.rowAbout}</b>
               <p>{isNative ? s.aboutBody : s.aboutBodyWeb}</p>
+              <p>{MUSIC_REEL_STRINGS[lang].aboutMusic}</p>
               <p>
                 <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
                   {s.privacyLink}
                 </a>
+              </p>
+              <p>
+                <button className="link" onClick={() => setLic(true)}>
+                  {MUSIC_REEL_STRINGS[lang].licences}
+                </button>
               </p>
             </div>
           </div>
@@ -143,6 +151,48 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
       ) : (
         <DraftsManager s={s} lang={lang} items={items} usage={usage} free={free} currentId={currentId} onOpenDraft={onOpenDraft} />
       )}
+      {lic && <LicencesSheet lang={lang} onClose={() => setLic(false)} />}
+    </div>
+  );
+}
+
+/** Open-source licences (music R1, W3b §4.8): the LGPL notice for the AAC encoder, which Postique loads as a separate file. */
+function LicencesSheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
+  const m = MUSIC_REEL_STRINGS[lang];
+  const [closing, setClosing] = useState(false);
+  useBack(true, () => setClosing(true));
+  useScrollLock();
+  const a = (href: string, text: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {text}
+    </a>
+  );
+  return (
+    <div className={'sheet-wrap' + (closing ? ' out' : '')} onClick={(e) => e.target === e.currentTarget && setClosing(true)}>
+      <div className="sheet" role="dialog" aria-label={m.licencesTitle} onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClose()}>
+        <div className="grabber" />
+        <div className="sheet-head">
+          <h2>{m.licencesTitle}</h2>
+          <button className="ghost" onClick={() => setClosing(true)} aria-label="✕">
+            ✕
+          </button>
+        </div>
+        <div className="sheet-body lic">
+          <p>
+            <b>Mediabunny</b>
+            <br />
+            {m.licMediabunny} {a('https://github.com/Vanilagy/mediabunny', m.licSource)}
+          </p>
+          <p>
+            <b>@mediabunny/aac-encoder</b>
+            <br />
+            {m.licAac}
+            <br />
+            {a('https://github.com/Vanilagy/mediabunny/tree/main/packages/aac-encoder', m.licSource + ' (package)')} · {a('https://ffmpeg.org/download.html', m.licSource + ' (FFmpeg)')} · {a('https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html', m.licText)}
+          </p>
+          <p>{m.licCredits}</p>
+        </div>
+      </div>
     </div>
   );
 }

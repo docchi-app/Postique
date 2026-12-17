@@ -22,5 +22,8 @@ export function videoBitrate(seconds: number, audioBps = 0): number {
   return Math.max(400_000, Math.min(VIDEO_BITRATE, fit));
 }
 
+/** The AAC track of a Reel with music: 128 kbps stereo at 48 kHz (spike S2). Its bytes count against the same 15 MB. */
+export const AUDIO_BITRATE = 128_000;
+
 /** Bitrate of the one re-encode, for a file that came out over the cap. */
 export const retryBitrate = (bitrate: number) => Math.floor(bitrate * RETRY_SHARE);

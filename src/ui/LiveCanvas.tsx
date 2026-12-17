@@ -59,10 +59,27 @@ type Props = {
   onTapSlot?: (slot: number, empty: boolean) => void;
   /** The amber "may look soft" dot on a photo was tapped. */
   onMark?: (slot: number) => void;
+  /**
+   * A Reel with sound (music R1, W3b): the song time heard now (latency compensated), or null when nothing plays. While it is non-null the picture is
+   * drawn at `audioClock() - audioStart` instead of its own timer, so the cuts stay on the beat however the timer drifts or Bluetooth delays the sound;
+   * when it turns null the picture goes on from the same moment by its own timer (no jump).
+   */
+  audioClock?: () => number | null;
+  /** The song time at which the Reel starts (its section start). */
+  audioStart?: number;
 };
 
 /** The editor's sheet is moving: the picture sits still (its last frame is scaled by CSS) for a moment so the move is not competing with drawing. */
 let holdUntil = 0;
+/** QA only (localStorage['postique.dev.hooks'] = '1'): the time of the frame being drawn is published on the canvas (data-t), for qa/music-editor.mjs. */
+const QA_HOOKS = (() => {
+  try {
+    return localStorage.getItem('postique.dev.hooks') === '1';
+  } catch {
+    return false;
+  }
+})();
+
 export const holdDraw = (ms: number) => void (holdUntil = performance.now() + ms);
 
 const PAN_EVERY = 2.4;
@@ -127,6 +144,8 @@ export function LiveCanvas({
   onHold,
   onTapSlot,
   onMark,
+  audioClock,
+  audioStart = 0,
 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
@@ -174,6 +193,8 @@ export function LiveCanvas({
   const lastView = useRef<View>({ x: 0, w: 1, y: 0, h: 1 });
   const cb = useRef({ onSlide, onZoom, onHold, onTapSlot, onMark, onTapAt });
   cb.current = { onSlide, onZoom, onHold, onTapSlot, onMark, onTapAt };
+  const audioRef = useRef({ clock: audioClock, start: audioStart });
+  audioRef.current = { clock: audioClock, start: audioStart };
   const fromRef = useRef(replayFrom);
   fromRef.current = replayFrom;
 
@@ -337,10 +358,21 @@ export function LiveCanvas({
       const holdS = inp.template.beat ? 0 : hold;
       // A frame drawn while holding still shows the moment the animation was held at.
       const clock = holding ? pausedAt : now;
-      const secs = playing ? Math.max(0, clock - start.current) / 1000 : 0;
+      let secs = playing ? Math.max(0, clock - start.current) / 1000 : 0;
+      // Sound plays: the song's clock is the time. The timer is kept in step with it, so the picture continues by itself without a jump when the sound stops.
+      const ac = audioRef.current;
+      const heard = playing && !holding && ac.clock ? ac.clock() : null;
+      if (heard !== null) {
+        const a = heard - ac.start;
+        if (a > -0.25 && a < dur + holdS + 0.25) {
+          secs = Math.max(0, a);
+          start.current = clock - secs * 1000;
+        }
+      }
       // Stories loop. Carousels are still images, so they play once and stay.
       const once = reducedMotion() || isCarousel(inp.template) || isPuzzle(inp.template);
       const t = once ? Math.min(secs, dur) : Math.min(secs % (dur + holdS), dur);
+      if (QA_HOOKS) c.dataset.t = t.toFixed(5);
       const dtReal = holding ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
       let view: View | undefined;
       let frame: RenderInput = inp;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { recordSave } from '../usage/queue';
-import { cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, probeWebCodecs, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
+import { cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
 import { toast } from '../platform/toast';
@@ -19,6 +19,10 @@ import { haptic, useEased } from './motion';
 import { useScrollLock } from './useScrollLock';
 import { recordTake } from '../platform/measure';
 import { reelOf, reelSeconds } from './reels/reel';
+import { musicBytes, useReelMusic } from './reels/useMusic';
+import { isCached } from '../music/library';
+import { useCanSaveWithMusic } from '../music/ui/hooks';
+import { mr } from '../music/strings-reel';
 
 type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void;
   /** The person saved or shared the files (not just made them). */
@@ -44,6 +48,33 @@ function Progress({ label, value }: { label: string; value: number }) {
   );
 }
 
+/**
+ * What the file really holds. It is only "Saved" once Download has worked (the website saves nothing before that, and a share is not a save);
+ * until then it is "Made". "With music" only when the file has an AAC track (music R1, W3b).
+ */
+function SoundStatus({ out, title, saved, onAgain }: { out: Exported; title: string; saved: boolean; onAgain: () => void }) {
+  const ms = mr();
+  const withSound = !!out.audio && out.audio !== 'none';
+  const why = out.audioWhy === 'no-h264' ? ms.whyNoH264 : out.audioWhy === 'encoder' ? ms.whyEncoder : out.audioWhy === 'offline' ? ms.whyOffline(title) : '';
+  const head = withSound ? (saved ? ms.savedWith : ms.madeWith) : saved ? ms.savedWithout : ms.madeWithout;
+  return (
+    <div className={'sound-status' + (withSound ? ' ok' : '')} role="status">
+      <span className="ss-ic" aria-hidden>
+        {withSound ? '✓' : '♪'}
+      </span>
+      <span className="ss-t">
+        <b>{head}</b>
+        {withSound ? <small>{saved ? ms.savedWithSub(title) : ms.madeWithSub(title)}</small> : why && <small>{why}</small>}
+      </span>
+      {!withSound && (out.audioWhy === 'encoder' || out.audioWhy === 'offline') && (
+        <button className="mu-btn" onClick={onAgain}>
+          {ms.tryAgain}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: Props) {
   const puzzle = isPuzzle(d.tpl);
   const swipe = isCarousel(d.tpl);
@@ -51,12 +82,21 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const carousel = swipe || puzzle;
   const pages = inputPages({ template: d.tpl, grid: d.grid, seq: d.seq });
   const tiles = (d.tpl.puzzle?.cols ?? 3) * (layoutOf(d.tpl, d.grid?.layout)?.rows ?? 3);
-  // Whether frame-by-frame encoding works is only known after the browser answers; the file type shown follows it.
-  const [probed, setProbed] = useState(false);
-  useEffect(() => {
-    void probeWebCodecs().then(() => setProbed(true));
-  }, []);
-  const fmt = useMemo(videoFormat, [probed]);
+  // Whether frame-by-frame encoding works is only known after the browser answers (one probe, shared with the Music screens); the file type shown follows it.
+  const h264 = useCanSaveWithMusic();
+  const fmt = useMemo(videoFormat, [h264 !== null]);
+  // Music (music R1, W3b): the Reel's song and whether this phone can put it into the video. Said BEFORE encoding, never "with music" unless the file has it.
+  const mctx = useReelMusic(d);
+  const mus = mr();
+  const hasSong = !!d.tpl.beat && !!mctx.m;
+  const wantMusic = hasSong && mctx.state === 'ready' && (mctx.m?.vol ?? 0) > 0;
+  /** What the Save sheet says it will make. */
+  const musicLine = !hasSong || mctx.state === 'none' ? '' : !wantMusic ? mus.saveWithout : h264 === false ? mus.saveWithoutNoH264 : mus.saveWith;
+  const [askNet, setAskNet] = useState(false);
+  /** "Also save a silent copy" (My songs only): progress 0..1 while it is made and saved, else null. */
+  const [silent, setSilent] = useState<number | null>(null);
+  const shownSilent = useEased(silent ?? 0, 8);
+  const [noMusicOnce, setNoMusicOnce] = useState(false);
   const [kind, setKind] = useState<Kind>(fmt && !carousel ? 'video' : 'image');
   // Carousel outputs, both on by default. The video needs a browser that can record.
   const [wantSlides, setWantSlides] = useState(true);
@@ -68,6 +108,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const [target, setTarget] = useState(0);
   const shown = useEased(target, state === 'making' && kind === 'image' && !carousel ? 3 : 8);
   const [outs, setOuts] = useState<Exported[]>([]);
+  /** Download has worked for these files (the result card says "Saved" only then). */
+  const [didSave, setDidSave] = useState(false);
   const [closing, setClosing] = useState(false);
   // Saving to the gallery or preparing a share takes a moment for a video: the buttons give way to a progress bar.
   const [busy, setBusy] = useState<{ kind: 'save' | 'share'; p: number } | null>(null);
@@ -132,6 +174,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       haptic();
       toast(s.savedToGallery);
     }
+    setDidSave(true);
     saved();
   }
 
@@ -143,6 +186,26 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       // Counting must never get in the way of a finished save.
     }
     onSaved();
+  }
+
+  /** A copy of the Reel with no sound, for when Instagram mutes a well-known song (SHOULD of music R1 W3b). Made and saved in one go, with its own progress. */
+  async function silentCopy() {
+    if (silent !== null || busy) return;
+    setSilent(0);
+    try {
+      await ensurePack(d.type.pack);
+      const used = visibleSlots(d);
+      const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setSilent(0.15 * p));
+      const o = await exportVideo({ template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d, mctx.beat), photos }, (p) => setSilent(0.15 + 0.7 * p));
+      release(photos);
+      const r = await downloadAll([{ ...o, name: o.name.replace(/(\.\w+)$/, '-silent$1') }], (p) => setSilent(0.85 + 0.15 * p));
+      toast(r === 'saved' ? mus.silentDone : r === 'denied' ? s.saveDenied : s.saveFailed);
+    } catch (e) {
+      console.error(e);
+      toast(s.saveFailed);
+    } finally {
+      setSilent(null);
+    }
   }
 
   async function share() {
@@ -163,8 +226,15 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   // A variable-slide post can hold many photos: they are decoded a little smaller (see exportSideMany).
   const sideOf = d.seq ? exportSideMany : exportSide;
 
-  async function make() {
+  /** The Save tap: an own track that is not on the phone and no internet asks first; everything else goes straight to making the file. */
+  async function start() {
+    if (kind === 'video' && wantMusic && mctx.m!.src === 'own' && !noMusicOnce && !(await isCached(mctx.m!.id).catch(() => false)) && navigator.onLine === false) return setAskNet(true);
+    void make();
+  }
+
+  async function make(withoutMusic = false) {
     haptic();
+    setAskNet(false);
     setState('making');
     setTarget(0);
     void cleanOldExports();
@@ -172,7 +242,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       const used = visibleSlots(d);
       // The chosen type style's fonts must be in before anything is drawn for the file.
       await ensurePack(d.type.pack);
-      const base = { template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d) };
+      const base = { template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d, mctx.beat) };
       let res: Exported[] = [];
       // Time from preparing the photos to the finished files, for the measurement panel (only the app shows it).
       let t0 = performance.now();
@@ -202,7 +272,10 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         const photos = await prepare(side, (p) => kind === 'image' && setTarget(0.3 * p));
         const input = { ...base, photos };
         if (kind === 'video') {
-          res = [await exportVideo(input, setTarget)];
+          // The song: its bytes from the library or from My songs; a song that is gone saves the Reel silent (and the result says so).
+          const bytes = wantMusic && !withoutMusic && !noMusicOnce ? await musicBytes(mctx.m!) : null;
+          res = [await exportVideo(input, setTarget, bytes ? { src: bytes, start: mctx.start, vol: mctx.m!.vol } : undefined)];
+          if (wantMusic && !bytes && !withoutMusic && !noMusicOnce) res = res.map((o) => ({ ...o, audio: 'none' as const, audioWhy: 'offline' as const }));
           took('video', `${used} photos`);
         } else {
           // A single image is quick, so the bar glides most of the way while it works.
@@ -216,6 +289,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       // Let the bar finish before showing the result.
       await new Promise((r) => setTimeout(r, 380));
       setOuts(res);
+      setDidSave(false);
       setState('ready');
       haptic();
     } catch (e) {
@@ -306,7 +380,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                   <>
                     <button className={'kind' + (kind === 'video' ? ' on' : '')} onClick={() => setKind('video')} disabled={!fmt}>
                       <span className="kind-title">▶ {s.video}</span>
-                      <span className="kind-sub">{fmt ? s.videoSub(Math.round(reelSeconds(d) * 10) / 10, fmt.ext) : s.noVideo}</span>
+                      <span className="kind-sub">{fmt ? s.videoSub(Math.round(reelSeconds(d, mctx.beat) * 10) / 10, fmt.ext) : s.noVideo}</span>
+                      {fmt && musicLine && <span className="kind-sub">{musicLine}</span>}
                     </button>
                     <button className={'kind' + (kind === 'image' ? ' on' : '')} onClick={() => setKind('image')}>
                       <span className="kind-title">▢ {s.image}</span>
@@ -344,19 +419,35 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                 <span>{s.watermark}</span>
               </label>
               {state === 'error' && <p className="warn">{s.error}</p>}
-              <button className="primary wide" onClick={make} disabled={swipe && files === 0}>
-                {swipe ? s.makeFiles(files) : s.make}
-              </button>
+              {askNet ? (
+                <div className="mu-banner" role="alertdialog" aria-label={mus.needNet(mctx.song?.title ?? '')}>
+                  <span>{mus.needNet(mctx.song?.title ?? '')}</span>
+                  <button className="secondary" onClick={() => (setNoMusicOnce(true), void make(true))}>
+                    {mus.saveWithoutBtn}
+                  </button>
+                  <button className="ghost" onClick={() => setAskNet(false)}>
+                    {mus.cancel}
+                  </button>
+                </div>
+              ) : (
+                <button className="primary wide" onClick={() => void start()} disabled={swipe && files === 0}>
+                  {swipe ? s.makeFiles(files) : s.make}
+                </button>
+              )}
             </>
           ) : state === 'making' ? (
             <Progress label={label} value={shown} />
           ) : (
             <>
               {puzzle && <p className="post-hint">{s.puzzleHint}</p>}
+              {hasSong && outs[0]?.type.startsWith('video') && <SoundStatus out={outs[0]} title={mctx.song?.title ?? ''} saved={didSave} onAgain={() => void make()} />}
               <div className={'result' + (outs.length > 1 ? ' many' : '') + (puzzle ? ' tiles' : '')}>
                 {outs.map((o, i) =>
                   o.type.startsWith('video') ? (
-                    <video key={i} src={urls[i]} autoPlay loop muted playsInline controls />
+                    <span className="res-vid" key={i}>
+                      <video src={urls[i]} autoPlay loop muted playsInline controls />
+                      {hasSong && <span className={'sound-badge' + (o.audio && o.audio !== 'none' ? ' on' : '')}>{o.audio && o.audio !== 'none' ? mus.badgeWith : '🔇 ' + mus.badgeWithout}</span>}
+                    </span>
                   ) : puzzle ? (
                     <span className="res-item" key={i}>
                       <img src={urls[i]} alt={s.postNo(i + 1, outs.length)} style={{ animationDelay: `${i * 60}ms` }} />
@@ -380,6 +471,21 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                     </button>
                   </div>
                   <p className="hint">{s.shareNote}</p>
+                  {silent !== null ? (
+                    <Progress label={mus.silentMaking} value={shownSilent} />
+                  ) : (
+                    hasSong &&
+                    mctx.m?.src === 'mine' &&
+                    outs[0]?.audio &&
+                    outs[0].audio !== 'none' && (
+                      <div className="silent-copy">
+                        <button className="link center" onClick={() => void silentCopy()}>
+                          {mus.silentCopy}
+                        </button>
+                        <p className="hint">{mus.silentCopyFine}</p>
+                      </div>
+                    )
+                  )}
                   <button className="link center" onClick={() => setState('idle')}>
                     {s.again}
                   </button>
