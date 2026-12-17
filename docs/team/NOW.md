@@ -2,14 +2,7 @@
 Lead: lead #8 session_01DKV8rgtwq7o6zXMSDe4a8s (created 04:00 IST 2026-12-17 by lead #7 session_01DKV8rijNRxuo9iTK1T4AXY, owner-ordered rotation). Earlier leads: #6 session_01DKV8ri5YqkWZ8wE4745obw, #5 session_01DKV8ripTGwZ1S89t6tHxyW, #4 session_01DKV8rfyozw15ghc9a3tFzj, #3 session_01DKV8rj6ia5C3DnqwkSg4Yj, #2 session_01DKV8rg8Y8HYnRCZycSHkqx, #1 session_01DKV8riwaQ8F1ftsY3r66w8.
 App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OTA channel v2), new Home look (W1, tab bar flagged off), beat engine + Short/Long + 8 transitions with live tiles (W2/W2b), Photo dump Reel (w2-beatdump), size guard. Trending OFF until launch (D-050).
 
-## FIRST, at utmost priority (owner): B-041 (docs/team/backlog.md), all together
-1. Swiping inside editor sheets (vertical body; horizontal photo strip/pills/tiles) often doesn't respond until the owner touches elsewhere. Must be instant like Instagram/CapCut. Test with REAL touch events (CDP Input.dispatchTouchEvent with mobile emulation, plus the Android emulator), not wheel/mouse.
-2. The Type sheet doesn't scroll at the half detent (the Animation row is cut off).
-3. Carousel preview slides go under the header/preview row.
-Plus a sweep of every sheet × detent × template (carousel/story) at 390/360, en+hi. Owner shot: branch design/owner-bugs-1217.
-Process: Design DA audit → builder → owner shots + APK. Owner wants it fast; no stuck sessions.
-- 22:31Z lead #8 (session_01DKV8rgtwq7o6zXMSDe4a8s) up. Design DA session_01DKV8rkQkoc7BPAyZBErjDW auditing (real-touch CDP repro + root causes; output design/b041-audit, docs/team/reviews/b041-design-da.md). DA DONE 22:52Z (design/b041-audit 8cbb20b, root cause: `.a-sheet *` overscroll-behavior contain). Spec features/b041-sheet-touch.md (ca9af4b). Builder session_01DKV8rfzZQLHFe2kpTb3AxD on fix/sheet-touch (22:53Z). BUILT cea3719: gate 54→0 FAIL, overlays 25/25, sweep 0 MUST, CI green 49931813981, Android touch job added. Design DA re-check PASS (archived). Builder fixing 2 SHOULDs (scrollTop reset on tool change, 360 hi peek). Then lead merges to main (T1) → owner page (draft in lead scratchpad) + main APK.
-- W3 Review DA session_01DKV8rkR69NJDF133kEMwyd re-pointed to lead #8.
+## B-041 MERGED 101bffd (00:06Z 2026-12-17), live + OTA v2 manifest 101bffd. Owner page https://claude.ai/artifact/KewMwGQHRkXFs7qe1zyYVa (owner phone test pending). features/b041-sheet-touch.md. Main android.yml run 49937971731 (check green). Leftovers: B-044 (Colour empty band), 3 Look-full no-peek notes.
 
 ## In flight: music release 1 (W3), features/music-w3.md
 - feat/music-w3 @ 69da2c9 (Review DA done: 1 MUST fixed (musicFirst leak), 0 open; NO regressions vs main; shots design/music-w3-review 90cad8a; CI green run 49918470438). Review DA to archive.

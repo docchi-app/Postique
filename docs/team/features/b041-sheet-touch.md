@@ -1,5 +1,5 @@
 # B-041 sheet touch, Type half scroll, carousel under header
-Status: building · Tier: T1 (owner bugs, utmost priority) · Issues: B-041 · Branch: fix/sheet-touch (from main)
+Status: live 101bffd · Tier: T1 (owner bugs, utmost priority) · Issues: B-041 · Branch: fix/sheet-touch (from main)
 Report to: session_01DKV8rgtwq7o6zXMSDe4a8s   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -47,3 +47,6 @@ Reply to the lead's status ping in ≤3 lines. Message the lead unasked when don
 
 ## DA outcome
 MUST taken: #1 osb `*` (AC1-3), #2 (AC5), #3 (AC6), other overlays (AC3). SHOULD taken: passive touchmove (AC4), Animation peek (AC5), slide chip (AC7). Android pass moved to builder (AC9).
+
+## Built
+fix/sheet-touch 45d2d84 (8 commits). osb contain only on real scrollers; x-rows osb-x only; staggered rise animation now opacity-only (transform killed swipes ~300 ms); passive body touch listeners; Type half +10 px (--a-half-x 64/80); .a-scroll scrollTop 0 on tool change/open; .v2-fit.top → .hug, chip at --ct+8. Gates: qa/sheet-touch.mjs 54→0 FAIL, qa/overlay-touch.mjs 25/25, qa/sheet-sweep.mjs 0 MUST; android/ci/touch.sh + `touch` job (adb swipe). Design DA re-check PASS (design/b041-audit). Owner page KewMwGQHRkXFs7qe1zyYVa.
