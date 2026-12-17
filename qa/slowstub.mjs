@@ -15,7 +15,7 @@ import path from 'node:path';
 /** window.__pqStubMode: { delayMs: how long each run takes (default 0; progress ticks every 100 ms), failAudio: first run with audio rejects with this code,
  *  failAll: every run rejects with this code, failOnce: the first run rejects with this code (not the song's fault), oversize: the first run encodes at this many times the bitrate (to trip the 15 MB guard) } */
 
-const stubSource = () => {
+export const stubSource = () => {
   const b64 = async (blob) => {
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let s = '';
@@ -72,7 +72,8 @@ const stubSource = () => {
   };
 };
 
-export async function installTranscodeStub(page) {
+/** The page-side bindings the stand-in calls (ffmpeg and a log): for pages that are already open or whose init script is set by someone else (qa/drafts-lib.mjs launch({ init: stubSource })). */
+export async function exposeTranscodeStub(page) {
   const log = [];
   await page.exposeFunction('__pqStubLog', (e) => log.push(e));
   await page.exposeFunction('__pqFfmpeg', ({ webm, wav, bitrate }) => {
@@ -93,6 +94,11 @@ export async function installTranscodeStub(page) {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+  return log;
+}
+
+export async function installTranscodeStub(page) {
+  const log = await exposeTranscodeStub(page);
   await page.addInitScript(stubSource);
   return log;
 }

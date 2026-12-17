@@ -209,18 +209,30 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   async function silentCopy() {
     if (silent !== null || busy) return;
     setSilent(0);
+    setCancelling(false);
+    const ac = new AbortController();
+    abort.current = ac;
     try {
       await ensurePack(d.type.pack);
       const used = visibleSlots(d);
       const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setSilent(0.15 * p));
-      const o = await exportVideo({ template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d, mctx.beat), photos }, (p) => setSilent(0.15 + 0.7 * p));
-      release(photos);
+      let o: Exported;
+      try {
+        if (ac.signal.aborted) throw new CancelledError();
+        o = await exportVideo({ template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d, mctx.beat), photos }, (p) => setSilent(0.15 + 0.7 * p), undefined, { signal: ac.signal });
+      } finally {
+        release(photos);
+      }
       const r = await downloadAll([{ ...o, name: o.name.replace(/(\.\w+)$/, '-silent$1') }], (p) => setSilent(0.85 + 0.15 * p));
       toast(r === 'saved' ? mus.silentDone : r === 'denied' ? s.saveDenied : s.saveFailed);
     } catch (e) {
-      console.error(e);
-      toast(s.saveFailed);
+      // Cancelled by the person: nothing to say.
+      if (!(e instanceof CancelledError)) {
+        console.error(e);
+        toast(s.saveFailed);
+      }
     } finally {
+      abort.current = null;
       setSilent(null);
     }
   }
@@ -285,6 +297,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
           const from = makeSlides ? slidesShare : 0;
           const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setTarget(from + (1 - from) * 0.08 * p));
           try {
+            if (ac.signal.aborted) throw new CancelledError();
             res = [...res, await exportSwipeVideo({ ...base, photos }, (p) => setTarget(from + (1 - from) * (0.08 + 0.92 * p)), slow)];
           } finally {
             // Also when the person cancels: the big canvases must not wait for the next GC.
@@ -299,6 +312,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         if (kind === 'video') {
           // The song: its bytes from the library or from My songs; a song that is gone saves the Reel silent (and the result says so).
           const bytes = wantMusic && !withoutMusic && !noMusicOnce ? await musicBytes(mctx.m!) : null;
+          // Cancel is there from the first moment of a video save: it may be pressed while the photos or the song were being prepared.
+          if (ac.signal.aborted) throw new CancelledError();
           res = [await exportVideo(input, setTarget, bytes ? { src: bytes, start: mctx.start, vol: mctx.m!.vol } : undefined, slow)];
           if (wantMusic && !bytes && !withoutMusic && !noMusicOnce) res = res.map((o) => ({ ...o, audio: 'none' as const, audioWhy: 'offline' as const }));
           took('video', `${used} photos`);
@@ -470,10 +485,11 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
           ) : state === 'making' ? (
             <>
               <Progress label={label} value={shown} />
-              {slowAt !== null && (
+              {/* A video save can be cancelled from its first moment (every path honours the signal); the "takes a little longer" note is the slow path's. */}
+              {(swipe ? makeVideo : kind === 'video') && (
                 <div className="slow-path">
                   {/* The time LEFT, a guess from the speed so far: shown after 2 s of the slow path, and only once there is progress to judge by. Rounded to 5 s, so it does not flicker. */}
-                  {seen.current && performance.now() - slowAt > 2000 && target - seen.current.p > 0.02 && (
+                  {slowAt !== null && seen.current && performance.now() - slowAt > 2000 && target - seen.current.p > 0.02 && (
                     <p className="hint">{mus.slowPhone(((performance.now() - seen.current.t) / 1000 / (target - seen.current.p)) * (1 - target))}</p>
                   )}
                   <button className="link center" disabled={cancelling} onClick={() => (setCancelling(true), abort.current?.abort())}>
@@ -517,7 +533,12 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                   </div>
                   <p className="hint">{s.shareNote}</p>
                   {silent !== null ? (
-                    <Progress label={mus.silentMaking} value={shownSilent} />
+                    <>
+                      <Progress label={mus.silentMaking} value={shownSilent} />
+                      <button className="link center" disabled={cancelling} onClick={() => (setCancelling(true), abort.current?.abort())}>
+                        {mus.cancel}
+                      </button>
+                    </>
                   ) : (
                     hasSong &&
                     mctx.m?.src === 'mine' &&
