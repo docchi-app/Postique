@@ -1,5 +1,5 @@
 # B-043 stale QA scripts + B-044 Colour sheet empty band
-Status: building · Tier: T1 (lead skips the Plan DA: one test-only item + one layout bug; Review DA still runs) · Branch: fix/b043-b044
+Status: live (merged 2026-12-17) · Tier: T1 (lead skips the Plan DA: one test-only item + one layout bug; Review DA still runs) · Branch: fix/b043-b044
 Report to: session_01DKV8rguuscbqu4KEessMUJ   (use this id with send_message, not "@parent")
 
 ## Goal
@@ -35,5 +35,8 @@ Reply to the lead's status ping in ≤3 lines. Message the lead unasked when don
 
 ## DA outcome
 ## Built
+B-043: editor-v2 13→0 (12 stale Type-half checks now assert B-041's intent: first row fits + next row peeks ≥24 px; 1 real Hindi Words clip fixed), wave1-editor 3→0 (19 Personal cards), drafts-reel 1→0 (gate run uses the previous main commit as URL_A; PRE_REEL=1 keeps the old check), scroll-lock not reproducible (43/43; needs build:native first).
+B-044: one half height per template (story = tallest one-row tool, reel/carousel = cap), no sheet movement on tool switch (0 px), carousels keep the cap with spare room above the slide (chips→sheet gap 20 px on all sizes), Type/Words scroll inside the half with a fade cue. New qa/sheet-band.mjs. Shots design/b044 qa-shots/b044-r2.
 ## Review DA findings + resolution
+Round 1 (session_01DKV8rixRF9ZPFiQbeCBuZU): B-043 OK; B-044 MUST tool-switch jump + carousel void → fixed (a4a93f0). Left: shorter tools (Colour, Photos) still have ~65–95 px spare under the row inside the shared half → B-046.
 ## Decisions
