@@ -831,13 +831,16 @@ html[lang='hi'] .v2-tool .lbl {
   padding-top: 0;
   padding-bottom: 0;
 }
-/* The half sheet's content is one or two rows: they start 12 px under the header (4 here + 8 of the row's own) in every tool and end 24 px
-   above the sheet's bottom edge (16 here + 8 of the row's own). The sheet is as tall as that (see .a-sheet.half), so there is no band to centre in. */
+/* The half sheet is one height per template (--a-half), so a row shorter than the tallest tool's (Colour, Photos) is centred in it: the room left over is
+   shared above and below the row, with 12 px of padding either side (+ 8 of the row's own). A tall panel (Type) starts at the top and scrolls. */
 .a-scroll > .h-panel.hz {
+  min-height: 100%;
   display: flex;
   flex-direction: column;
-  padding-top: var(--sp-1);
-  padding-bottom: var(--sp-4);
+  padding-top: var(--sp-3);
+  padding-bottom: var(--sp-3);
+  justify-content: flex-start; /* a WebView without `safe` keeps the rows at the top */
+  justify-content: safe center; /* never centres a tall panel (Type) past the top of its scroller */
 }
 
 /* Look: layouts */
