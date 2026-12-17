@@ -7,7 +7,8 @@ App main: see git log. LIVE today: B-042 Part A (H.264 ladder, 211218a), B-043 +
 
 ## Live children (lead #11 owns them; re-point them to your id with send_message on start)
 - B-042b MERGED a7718cf/b73b4c0 (NATIVE_API 3, APP_MUSIC_SLOW_PATH on). pages.yml ota_flag=none dispatched 19:23Z → ota/dev/v3 live at b73b4c0. INCIDENT: the first push deploy published without ota/ (pack failed as expected + carry mirror 503) → v1/v2 channels GONE (pre-launch: only test phones; they keep their bundle). Fix = B-049 (MUST before Play). B-042b builder archived.
-- B-048 builder session_01DKV8rivFmgZhrVAKzt64NG (19:19Z, sonnet high) on feat/b048-hits from b73b4c0; spec features/b048-beat-hits.md. Then Review DA one round → owner shots.
+- B-048 MERGED (lead #11 ~20:15Z): cuts follow hits; Baraat roll 10–11 cuts + drop cut. Owner's cached Baraat refreshes its map within ≤6 h (next index read). Builder session_01DKV8rg2J5fNuLy39NTCmKo archived. Leftovers: fills inside drops, My songs onsets (later).
+- main b73b4c0 android.yml: all green but smoke (hang).
 - B-046 MERGED (lead #11, 13:40Z, no extra DA: CSS only; sheet-band + editor-v2 ok; shots design/b044 c08a26d qa-shots/b046/). Builder archived.
 
 ## CI state
@@ -26,6 +27,7 @@ App main: see git log. LIVE today: B-042 Part A (H.264 ladder, 211218a), B-043 +
 - create_session with source_revision may clone a stale commit if a push races; tell the child the exact sha.
 
 ## Gotchas
+- create_session source_revision needs a FULL 40-char sha or a branch name; a short sha fails at start (ref_not_found) and the session sits PENDING forever (B-048 builder #1).
 - GOTCHA: after a NATIVE_API bump the first Pages run fails to pack (no live manifest for the new v): dispatch pages.yml by hand with ota_flag=none (done 17:06Z: v2 live at 06927e8; v1 stays at ab739df for older APKs).
 - GOTCHA: android.yml uses concurrency cancel-in-progress per ref. Only ONE session runs or dispatches CI on a branch; run control runs on a separate branch (e.g. ci/ota-control). The ota job failed AC1 on 2 of 3 attempts with the same app code: flaky, B-039 harden the label read.
 - notify CI: the test APK must not take the live OTA (fixed d23ac88); lock-screen checks run on a tall screen.

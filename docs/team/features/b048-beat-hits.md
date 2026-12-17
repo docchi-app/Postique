@@ -1,5 +1,5 @@
 # B-048 Cuts follow the song's hits (rolls, drops)
-Status: planned · Tier: T1 (owner OK: one review round, no Plan DA, D-058) · Branch: feat/b048-hits
+Status: live (merged 2026-12-17) · Tier: T1 (owner OK: one review round, no Plan DA, D-058) · Branch: feat/b048-hits
 Report to: session_01DKV8rgQFRfqCkMp2GVbjVS   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -39,7 +39,10 @@ Reply to the lead's status ping in ≤3 lines. Message the lead unasked, minimal
 (no Plan DA: D-058) · Review DA after build, one round.
 
 ## Built
+Maps get `hits` {t, kind roll|accent|drop} from scripts/music-hits.mjs (onset detection; self-check 0.6–1.2 ms). Roll = last 2 bars of a build / last bar before a drop, run of ≥4 hits that speeds up (2nd-half gap ≤0.75×), only >95 BPM: Baraat 37, Neon 42, Dhol Bounce 20, others 0. compilePlan: roll cuts ≥9 f apart, drop always cuts, accent replaces its beat's cut; accent/drop snap to a beat frame within 2 f; cutFrames sorted. No-hits plans identical to before (qa/hits.mjs). Cached songs: library refreshes only the map when index.json names a new map hash (TrackRecord.mapHash); phones see it after the next index read (≤6 h). Files beyond the owned list accepted: src/music/types.ts, src/ui/reels/reel.ts, src/music/ui/SongTemplates.tsx, qa/music-editor.mjs.
+Not tested: real phone; fills inside drop sections are not hits; My songs unchanged.
 ## Review DA findings + resolution
+session_01DKV8rjgDD8LZhhAnAqrRcP: MUST cached-map refresh → fixed fd809c6; S2 sort, S3 roll quality (no rolls on steady 16ths / ≤95 BPM), S4+S5 snap → fixed cfb0574. LATER: Auto picks after a roll shift index (deterministic); a drop in the first 8 frames is dropped silently.
 ## Decisions
 D-058
 ## Incidents / Later
