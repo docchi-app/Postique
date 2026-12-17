@@ -1,5 +1,5 @@
 # NOW (live handover; rewrite on every state change)
-Lead: lead #11 (see below; created by lead #10 at 334K context, 13:22Z 2026-12-17). Earlier: #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg, #8 session_01DKV8rgtwq7o6zXMSDe4a8s.
+Lead: lead #11 session_01DKV8rgQFRfqCkMp2GVbjVS (created by lead #10 at 334K context, 13:22Z 2026-12-17). Earlier: #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg, #8 session_01DKV8rgtwq7o6zXMSDe4a8s.
 App main: see git log. LIVE today: B-042 Part A (H.264 ladder, 211218a), B-043 + B-044 (c5275f8). Trending OFF until launch (D-050).
 
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
