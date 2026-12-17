@@ -2,7 +2,9 @@
 Lead: lead #10 session_01DKV8rguuscbqu4KEessMUJ (fresh top-level, started by owner 08:20Z 2026-12-17, lineage depth 0). Earlier: #9 session_01DKV8rgxKFCwvJRk8ngMRvg (depth 8, did no work), #8 session_01DKV8rgtwq7o6zXMSDe4a8s, #7 session_01DKV8rijNRxuo9iTK1T4AXY.
 App main: see git log. LIVE since 2026-12-16: R2 notifications (NATIVE_API 2, OTA channel v2), new Home look (W1, tab bar flagged off), beat engine + Short/Long + 8 transitions with live tiles (W2/W2b), Photo dump Reel (w2-beatdump), size guard. Trending OFF until launch (D-050).
 
-## Lead #10 up (08:20Z). Leads #8 and #9 to be archived. NEXT: B-042 (Plan DA first), then B-043, B-044.
+## Lead #10 up (08:20Z). Leads #8, #9 archived.
+- B-042 (T2, export change): Plan DA session_01DKV8rh1tJQXzMFgVLKFPpe running (08:21Z). Lead draft: tier 1 MediaRecorder mp4/avc1 video-only + Mediabunny remux with our AAC (OTA); tier 2 native Media3 Transformer plugin (NATIVE_API 3, owner OK) transcoding the recorded file + muxing AAC; WASM H.264 rejected unless licence-clean. Then spec features/b042-slow-path.md → builder → Review DA.
+- Then B-043 (stale QA scripts), B-044 (Colour sheet empty band).
 
 ## Lead #8 at 246K context (00:45Z): owner told. Session lineage depth 7 of max 8: a lead created by this one (depth 8) can't spawn builders, so the NEXT LEAD must be started by the owner as a fresh top-level session (prompt: "In docchi-app/Postique read docs/team/START.md, then NOW.md"). W3 merged dee5426 after owner OK. Next lead starts with B-042.
 
