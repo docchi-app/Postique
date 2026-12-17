@@ -31,3 +31,5 @@ qa-shots/ may live on the branch for review but is never merged to main.
 - Bottom CTAs clear the gesture bar (safe-area bottom + 16) and the keyboard.
 - Empty, broken and loading states look intentional (shimmer, icon, one action), same look everywhere.
 - Patterns: Instagram, CapCut, Canva, Snapseed, Google Photos. Bottom sheets for actions, centred dialogs only for destructive confirms.
+
+- B-042a: qa/vrung.mjs forces each H.264 rung (?vrung) and stubs encoder failures; run it for any export change. audio-sync supports RUNGS=1,3,4,5.

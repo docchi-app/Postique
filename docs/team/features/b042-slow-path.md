@@ -1,5 +1,5 @@
 # B-042 Reels with music on phones without our H.264 setting (D-051 slow path)
-Status: building (B-042a) · Tier: T2 · Branch: feat/b042a-ladder (part A); feat/b042b-transcode (part B, after owner OK)
+Status: Part A LIVE (merge 211218a, 2026-12-17); Part B next · Tier: T2 · Branch: feat/b042a-ladder (part A); feat/b042b-transcode (part B, after owner OK)
 Report to: session_01DKV8rguuscbqu4KEessMUJ   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -72,7 +72,14 @@ MUST taken: M1 ladder + telemetry (A now; encoder list in B), M2 plugin (B), M3 
 SHOULD taken: VP8 intermediate reused for size retry (B), intermediates cleaned (B), force-tier dev flags (A: AC5). Rejected: none. LATER → B-045 rung C.
 
 ## Built (lead pastes from builder report at merge)
+Part A (feat/b042a-ladder → main 211218a): config ladder in src/engine/export.ts (probeLadder; rungs 1–3 1080×1920 High/Main/Baseline, 4 = 1920×1080 drawn turned 90° with MP4 rotation=90, 5 = 720×1280), first supported kept and cached; stage canvas for rotated/scaled frames (no smoothing on the 90° copy); rung bitrate via videoBudget.rungBitrate.
+Runtime fall-through: an encoder failure (CodecError) demotes to the next rung, ≤2 per save (one budget shared with the size retry), bad configs kept for the session and in localStorage pq-bad-h264 (build id + UA) from the 2nd strike; background/QuotaExceeded failures are transient (same-rung retry once, never marked bad); configure() refusals always count.
+Honest copy: Save sheet re-reads the ladder each open; 'no-h264' only when no rung is left, else 'encoder' (Try again). Size retry keeps the take within 15 MB, else the smaller.
+?vrung=1..5|none dev/test switch (not in dist). Website "Get the app for music" behind APP_MUSIC_SLOW_PATH=false (src/music/appMusic.ts), Android web only; turn on when Part B ships.
+QA: qa/vrung.mjs (new), audio-sync RUNGS=, music-save rung-4 + fall-through cases, video.mjs stuck cases. Sync ±16.5 ms on rungs 1,3,4,5. OTA bundle +~4 KB. No native change.
+Not tested: real cheap phones (D-055), Safari/iOS.
 ## Review DA findings + resolution
+Round 2 (session_01DKV8rg4XmEmCqTtgsRfajX on 0b2940d): 2 MUST (backgrounding marked rungs bad; stale music promise/wrong reason after fall-through) + 3 SHOULD, all fixed in 792fb54/731dcc4; lead added size-pick rule (779b429).
 Round 1 (session_01DKV8rjYWMChkbW3m4m1Z2H on 5bb8dbc): 2 MUST, 4 SHOULD. Taken → fix builder session_01DKV8rgmkkBT5jiEaE2Hoyc:
 M1 runtime fall-through to the next rung on encoder failure (badConfigs, ≤2 demotions, persisted by UA+build); M2 "Get the app for music" only on Android web AND behind APP_MUSIC_SLOW_PATH=false until Part B ships (else a false promise);
 S1 rotated stage without smoothing, rung-5 'medium' quality; S2 size retry at 0.8× actual rung bitrate; S4 log the real bitrate.
