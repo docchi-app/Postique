@@ -24,6 +24,13 @@ type Recorded = { blob: Blob; ext: string; type: string; encoder: 'webcodecs' | 
 /** The audio track could not be encoded or muxed: the video is fine, so it is taken again without sound (not by the real-time recorder). */
 class AudioError extends Error {}
 
+/** The video encoder (or the muxer behind it) failed: configure() refused, the encoder errored or stopped answering. Only these move the ladder down. */
+class CodecError extends Error {
+  constructor(cause: unknown) {
+    super(String(cause));
+  }
+}
+
 function slug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'postique';
 }
@@ -190,32 +197,39 @@ const forcedRung = (): VideoRung['rung'] | 'none' | undefined => {
 };
 
 /**
- * Configs that said "supported" but then failed while encoding (configure error, stalled encoder, error mid-encode): the ladder skips them from then
- * on. Kept for the session and in localStorage per browser build + user agent, so a phone does not repeat a failure (and its wait) on every Save.
+ * Configs that said "supported" but then failed while encoding (configure error, stalled encoder, error mid-encode). Within the session the ladder
+ * skips one at once. In localStorage (per browser build + user agent) a failure is only counted: from the second one the config is skipped for good,
+ * so one unlucky take (a backgrounded tab that stalls) cannot lock a phone out of a rung that works.
  */
 const BAD_KEY = 'pq-bad-h264';
+const BAD_AFTER = 2;
 const badConfigs = new Set<string>();
 let badLoaded = false;
 /** Runtime failures this session, newest last, for the measure panel and the Audio check. */
 const runtimeFails: string[] = [];
 const badId = () => `${__APP_BUILD__} ${navigator.userAgent}`;
 const cfgKey = (r: VideoRung) => `${r.codec} ${r.width}x${r.height}`;
+const storedFails = (): Record<string, number> => {
+  try {
+    const o = JSON.parse(localStorage.getItem(BAD_KEY) || 'null');
+    return o?.id === badId() && o.fails && typeof o.fails === 'object' ? o.fails : {};
+  } catch {
+    return {}; // no storage: the session list is enough
+  }
+};
 function bad() {
   if (!badLoaded) {
     badLoaded = true;
-    try {
-      const o = JSON.parse(localStorage.getItem(BAD_KEY) || 'null');
-      if (o?.id === badId() && Array.isArray(o.keys)) for (const k of o.keys) badConfigs.add(String(k));
-    } catch {
-      /* no storage: the session list is enough */
-    }
+    for (const [k, n] of Object.entries(storedFails())) if (n >= BAD_AFTER) badConfigs.add(k);
   }
   return badConfigs;
 }
 function markBad(r: VideoRung) {
   bad().add(cfgKey(r));
   try {
-    localStorage.setItem(BAD_KEY, JSON.stringify({ id: badId(), keys: [...badConfigs] }));
+    const fails = storedFails();
+    fails[cfgKey(r)] = (fails[cfgKey(r)] ?? 0) + 1;
+    localStorage.setItem(BAD_KEY, JSON.stringify({ id: badId(), fails }));
   } catch {
     /* ignore */
   }
@@ -233,14 +247,16 @@ let ladderGen = 0;
  */
 export function forceRung(v: string | null) {
   forced = v;
-  // A fresh start for the QA: no remembered failures either (the list lives in localStorage).
-  badConfigs.clear();
-  badLoaded = true;
-  runtimeFails.length = 0;
-  try {
-    localStorage.removeItem(BAD_KEY);
-  } catch {
-    /* ignore */
+  // A fresh start for the QA: no remembered failures either (the list lives in localStorage). Dev and test builds only: it never wipes a user's list.
+  if (import.meta.env.DEV || __PQ_TEST__) {
+    badConfigs.clear();
+    badLoaded = true;
+    runtimeFails.length = 0;
+    try {
+      localStorage.removeItem(BAD_KEY);
+    } catch {
+      /* ignore */
+    }
   }
   ladderGen++;
   taken = null;
@@ -353,8 +369,8 @@ async function recordFrames(
   failed.catch(() => {});
   const fail = (e: unknown) => {
     if (failure !== undefined) return;
-    failure = e;
-    stopWaiting(e);
+    failure = e instanceof AudioError ? e : new CodecError(e);
+    stopWaiting(failure);
     wake?.();
   };
   let encoded = 0;
@@ -380,7 +396,11 @@ async function recordFrames(
   try {
     await output.start();
     const config = encoderConfig(rung, exact ? bitrate : rungBps(rung, bitrate));
-    encoder.configure(config);
+    try {
+      encoder.configure(config);
+    } catch (e) {
+      throw new CodecError(e);
+    }
     const start = performance.now();
     // The audio goes in alongside the video loop (not awaited here): the muxer holds a track back until the other one has caught up.
     const audioDone = audioSrc && audio ? audioSrc.add(audio.buffer).then(() => audioSrc.close()).catch((e) => Promise.reject(new AudioError(String(e)))) : Promise.resolve();
@@ -402,14 +422,18 @@ async function recordFrames(
         // The clock for "no output" starts when the encoder gets its first frame after being empty.
         if (submitted === outputs) lastOutput = performance.now();
         submitted++;
-        encoder.encode(frame, { keyFrame: i % KEY_EVERY === 0 });
+        try {
+          encoder.encode(frame, { keyFrame: i % KEY_EVERY === 0 });
+        } catch (e) {
+          throw new CodecError(e);
+        }
       } finally {
         frame.close();
       }
       // Let the page paint the progress bar and the encoder hand back its output.
       if (i % YIELD_EVERY === YIELD_EVERY - 1) await new Promise((r) => setTimeout(r, 0));
     }
-    await Promise.race([encoder.flush(), failed]);
+    await Promise.race([encoder.flush().catch((e) => Promise.reject(new CodecError(e))), failed]);
     await Promise.race([Promise.all([muxing, audioDone]), failed]);
     if (failure) throw failure;
     await output.finalize();
@@ -464,7 +488,8 @@ async function encodeOnce(
       }
       lastError = e;
       onProgress(0);
-      if (forcedRung()) {
+      // Only the encoder's own failures say anything about the rung (not a drawing error, nor a forced rung, which is a test tool).
+      if (forcedRung() || !(e instanceof CodecError)) {
         console.warn('WebCodecs export failed, recording in real time instead', e);
         break;
       }
@@ -480,7 +505,7 @@ async function encodeOnce(
   }
   if (lastError !== undefined && !recorderFormat()) throw lastError;
   // The real-time recorder makes a silent file: music needs the frame-by-frame path (spike S2: a mixed MediaRecorder track breaks the sync).
-  return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate)), audio: 'none', ...(audio ? { audioWhy: 'no-h264' as const } : {}) };
+  return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate)), audio: 'none', ...(audioWhy ? { audioWhy } : audio ? { audioWhy: 'no-h264' as const } : {}) };
 }
 
 /**

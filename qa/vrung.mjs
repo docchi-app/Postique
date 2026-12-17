@@ -369,16 +369,31 @@ if (want('runtime')) {
     console.log(`  second save: rung ${v2.rung?.rung}, ${v2.encoder}, audio ${v2.audio}; configure() calls now ${after.length}, isConfigSupported calls ${calls1} -> ${await pg.evaluate(() => window.__calls.length)}`);
     if (v2.encoder !== 'webcodecs' || v2.rung?.rung !== 2 || v2.audio === 'none') fail(`${label}: second save made by ${v2.encoder} on rung ${v2.rung?.rung}`);
     if (after.join() !== `${HIGH} 1080x1920,${MAIN} 1080x1920,${MAIN} 1080x1920`) fail(`${label}: the second save tried ${after.slice(2).join(' | ')} (the bad config must not be tried again)`);
-    // The failure is remembered per browser build + user agent: after a reload the ladder skips High without asking.
-    const stored = await pg.evaluate(() => localStorage.getItem('pq-bad-h264'));
-    await pg.reload();
-    await pg.waitForFunction(() => window.qa);
-    await pg.evaluate(() => window.qa.init());
-    const r = await pg.evaluate(() => window.qa.ladder());
-    const asked = await pg.evaluate(() => window.__calls);
-    console.log(`  after a reload: stored ${stored}; ladder asked ${asked.join(' | ')}, took rung ${r.rung?.rung}, skipped ${r.note.skipped?.join(', ')}`);
-    if (!stored || !stored.includes(`${HIGH} 1080x1920`)) fail(`${label}: nothing stored in localStorage (${stored})`);
-    if (asked[0] !== `${MAIN} 1080x1920` || r.rung?.rung !== 2 || !r.note.skipped?.some((x) => /^1 High/.test(x))) fail(`${label}: after a reload the ladder asked ${asked.join(' | ')} and took rung ${r.rung?.rung}`);
+    // Across page loads a failure is only COUNTED (one unlucky take must not lock a phone out of a rung): after one failure and a reload the ladder
+    // still asks for High (rung 1) ...
+    const reload = async () => {
+      await pg.reload();
+      await pg.waitForFunction(() => window.qa);
+      await pg.evaluate(() => window.qa.init());
+    };
+    const stored1 = await pg.evaluate(() => localStorage.getItem('pq-bad-h264'));
+    await reload();
+    let r = await pg.evaluate(() => window.qa.ladder());
+    let asked = await pg.evaluate(() => window.__calls);
+    console.log(`  after one failure and a reload: stored ${stored1}; ladder asked ${asked.join(' | ')}, took rung ${r.rung?.rung}`);
+    if (!stored1?.includes('"avc1.640028 1080x1920":1')) fail(`${label}: the first failure was not counted in localStorage (${stored1})`);
+    if (asked[0] !== `${HIGH} 1080x1920` || r.rung?.rung !== 1) fail(`${label}: after one failure the ladder must still try rung 1 (asked ${asked.join(' | ')}, took ${r.rung?.rung})`);
+    // ... and the second failure (a second page load) makes it permanent for this browser build + user agent.
+    await setFail(pg, 'configure', `c.codec === '${HIGH}'`);
+    const v3 = await save(pg, false);
+    const stored2 = await pg.evaluate(() => localStorage.getItem('pq-bad-h264'));
+    await reload();
+    r = await pg.evaluate(() => window.qa.ladder());
+    asked = await pg.evaluate(() => window.__calls);
+    console.log(`  second failure: made on rung ${v3.rung?.rung}; stored ${stored2}; after a reload the ladder asked ${asked.join(' | ')}, took rung ${r.rung?.rung}, skipped ${r.note.skipped?.join(', ')}`);
+    if (v3.rung?.rung !== 2) fail(`${label}: the save after the reload came from rung ${v3.rung?.rung}`);
+    if (!stored2?.includes('"avc1.640028 1080x1920":2')) fail(`${label}: the second failure was not counted (${stored2})`);
+    if (asked[0] !== `${MAIN} 1080x1920` || r.rung?.rung !== 2 || !r.note.skipped?.some((x) => /^1 High/.test(x))) fail(`${label}: after two failures the ladder asked ${asked.join(' | ')} and took rung ${r.rung?.rung}`);
     await pg.close();
   }
   // B. High and Main fail MID-encode (the error callback): two demotions, rung 3 makes the (silent) file.
@@ -413,6 +428,18 @@ if (want('runtime')) {
     const r = await pg.evaluate(() => window.qa.ladder());
     if (r.rung !== null || n !== 9) fail(`${label}: the ladder still offers ${JSON.stringify(r.rung)} after nine failures`);
     if (r.note.fails?.length !== 9) fail(`${label}: ${r.note.fails?.length} runtime fails logged, want 9`);
+    await pg.close();
+  }
+  // C2. A failure that is not the encoder's (here VideoFrame cannot be made, like a drawing error) says nothing about the rung: no fall-through, nothing remembered.
+  {
+    const label = 'runtime: a non-encoder error';
+    const pg = await open('', bothStubs);
+    await pg.evaluate(() => (window.VideoFrame = function () { throw new Error('stub: VideoFrame refused'); }));
+    const v = await save(pg, false);
+    const r = await pg.evaluate(() => window.qa.ladder());
+    const stored = await pg.evaluate(() => localStorage.getItem('pq-bad-h264'));
+    console.log(`${label}: ${v.error ?? `${v.encoder}`}; configure() calls ${(await confs(pg)).length}; stored ${stored}; ladder still rung ${r.rung?.rung}`);
+    if (v.encoder !== 'mediarecorder' || (await confs(pg)).length !== 1 || stored || r.rung?.rung !== 1) fail(`${label}: ${v.encoder}, ${(await confs(pg)).length} configure() calls, stored ${stored}, rung ${r.rung?.rung}`);
     await pg.close();
   }
   // D. A forced rung is a test tool: it does not fall through (and does not remember anything).
