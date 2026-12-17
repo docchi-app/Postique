@@ -4,8 +4,8 @@ import { release as releaseTransitions } from './beat/transitions';
 import { FPS } from './beat/types';
 import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
 import { isNative } from '../platform';
-import { noteRecording } from '../platform/measure';
-import { AUDIO_BITRATE, MAX_VIDEO_BYTES, retryBitrate, VIDEO_BITRATE, videoBitrate } from './videoBudget';
+import { noteLadder, noteRecording } from '../platform/measure';
+import { AUDIO_BITRATE, MAX_VIDEO_BYTES, retryBitrate, rungBitrate, VIDEO_BITRATE, videoBitrate } from './videoBudget';
 import type { AudioPath, AudioWhy, Music, PreparedAudio } from './audioExport';
 
 export type { AudioPath, AudioWhy, Music };
@@ -113,7 +113,7 @@ function recorderFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
 /** What the Save sheet will make: frame-by-frame encoding always gives MP4, whatever MediaRecorder offers. */
 export function videoFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
   const rec = recorderFormat();
-  if (webCodecsOk && rec?.ext !== 'mp4') return { mime: WEBCODECS_MIME, ext: 'mp4' };
+  if (taken && rec?.ext !== 'mp4') return { mime: mimeOf(taken), ext: 'mp4' };
   return rec;
 }
 
@@ -126,15 +126,39 @@ const MAX_QUEUE = 4;
 const STALL_MS = 5000;
 /** Frames drawn between pauses that let the page paint the progress bar. */
 const YIELD_EVERY = 8;
-const H264 = 'avc1.640028'; // High profile, level 4.0: 1080×1920 at 30 fps
-const WEBCODECS_MIME = `video/mp4;codecs=${H264}`;
+/**
+ * The H.264 ladder (B-042a, D-051 slow path). Cheap encoders often refuse High profile or the 1080×1920 portrait size, so the probe walks down
+ * these rungs and keeps the first the browser says it can encode. Every rung makes the same file: MP4, H.264, 30 fps, PTS = i/30, the same AAC.
+ *   1-3  1080×1920 portrait, High / Main / Baseline (rung 1 is the one this app always used)
+ *   4    1920×1080 landscape with the first profile that passes: frames are drawn turned 90° and the MP4 says "rotate 90°", so players show portrait
+ *   5    720×1280 portrait with the first profile that passes (smaller bitrate)
+ */
+export type VideoRung = { rung: 1 | 2 | 3 | 4 | 5; codec: string; width: number; height: number; rotated: boolean };
 
-/** `bitrate` is the clip's own budget (videoBudget.ts); the support probe uses the 12 Mbps top. */
-const encoderConfig = (bitrate = VIDEO_BITRATE): VideoEncoderConfig => ({
-  codec: H264,
-  width: OUT_W,
-  height: OUT_H,
-  bitrate,
+/** Level 4.0 in every profile: 1080×1920 (and 1920×1080) at 30 fps is 8160 macroblocks, under its 8192 limit. */
+const PROFILES = [
+  { codec: 'avc1.640028', name: 'High' },
+  { codec: 'avc1.4D0028', name: 'Main' },
+  { codec: 'avc1.42E028', name: 'Baseline' },
+] as const;
+const RUNGS = [1, 2, 3, 4, 5] as const;
+
+/** The configs one rung tries, in order (rungs 4 and 5 try the three profiles). */
+function rungConfigs(rung: VideoRung['rung']): VideoRung[] {
+  if (rung <= 3) return [{ rung, codec: PROFILES[rung - 1].codec, width: OUT_W, height: OUT_H, rotated: false }];
+  const rotated = rung === 4;
+  return PROFILES.map(({ codec }) => ({ rung, codec, width: rotated ? OUT_H : 720, height: rotated ? OUT_W : 1280, rotated }));
+}
+
+const rungLabel = (r: VideoRung) => `${r.rung} ${PROFILES.find((p) => p.codec === r.codec)?.name ?? r.codec} ${r.width}x${r.height}${r.rotated ? ' rotated' : ''}`;
+const mimeOf = (r: VideoRung) => `video/mp4;codecs=${r.codec}`;
+
+/** `bitrate` is the clip's own 1080p budget (videoBudget.ts); the rung scales it to its picture size. The support probe uses the 12 Mbps top. */
+const encoderConfig = (r: VideoRung, bitrate = VIDEO_BITRATE): VideoEncoderConfig => ({
+  codec: r.codec,
+  width: r.width,
+  height: r.height,
+  bitrate: rungBitrate(bitrate, r.width * r.height),
   framerate: FPS,
   latencyMode: 'quality',
   avc: { format: 'avc' },
@@ -153,19 +177,65 @@ function webCodecsBrowser() {
   return !!safari && +safari[1] >= 26;
 }
 
-/** Whether this browser takes the WebCodecs path. Known only after `probeWebCodecs()` has settled (the Save sheet starts it when it opens). */
-let webCodecsOk = false;
-let webCodecsProbe: Promise<boolean> | undefined;
-/** Asks the browser once whether it can encode our H.264 settings; later calls share the answer. */
-export function probeWebCodecs(): Promise<boolean> {
-  return (webCodecsProbe ??= (async () => {
-    try {
-      if (!webCodecsBrowser()) return false;
-      return (webCodecsOk = !!(await VideoEncoder.isConfigSupported(encoderConfig())).supported);
-    } catch {
-      return false;
+/** The rung `?vrung=1..5|none` forces (dev builds and the CI test build only: a production build never reads the address). */
+let forced: string | null | undefined;
+const forcedRung = (): VideoRung['rung'] | 'none' | undefined => {
+  if (!(import.meta.env.DEV || __PQ_TEST__)) return undefined;
+  const v = forced !== undefined ? forced : new URLSearchParams(location.search).get('vrung');
+  return v === 'none' ? v : RUNGS.find((r) => String(r) === v);
+};
+
+/** The rung the Save sheet's probe settled on (null: none works, or not probed yet). */
+let taken: VideoRung | null = null;
+let ladder: Promise<VideoRung | null> | undefined;
+
+/**
+ * Forces a rung (1..5), `none`, or `null` for the real probe again. Dev and test builds only (the QA harness and the CI hook call it);
+ * a production build ignores it. The next probe starts over.
+ */
+export function forceRung(v: string | null) {
+  forced = v;
+  taken = null;
+  ladder = undefined;
+}
+
+/** Asks the browser which rung it can encode, once; later calls share the answer. Logs every config tried (measure panel, audio check). */
+export function probeLadder(): Promise<VideoRung | null> {
+  return (ladder ??= (async () => {
+    const t0 = performance.now();
+    const tried: { label: string; supported: boolean | string }[] = [];
+    let found: VideoRung | null = null;
+    const force = forcedRung();
+    if (webCodecsBrowser() && force !== 'none') {
+      for (const cfg of (force ? [force] : RUNGS).flatMap(rungConfigs)) {
+        let supported: boolean | string;
+        try {
+          supported = !!(await VideoEncoder.isConfigSupported(encoderConfig(cfg))).supported;
+        } catch (e) {
+          supported = `error ${String(e).slice(0, 60)}`;
+        }
+        tried.push({ label: rungLabel(cfg), supported });
+        if (supported === true) {
+          found = cfg;
+          break;
+        }
+      }
     }
+    taken = found;
+    const ms = performance.now() - t0;
+    const answers = tried.map((t) => `${t.label} ${t.supported}`);
+    noteLadder({ tried: answers, taken: found ? rungLabel(found) : '', ms });
+    console.info(`[postique] H.264 ladder: ${found ? rungLabel(found) : 'none'} in ${ms.toFixed(0)} ms; tried ${answers.join(', ') || 'nothing'}`);
+    return found;
   })());
+}
+
+/** The rung in use (null until `probeLadder()` has settled, and when no rung works). */
+export const currentRung = () => taken;
+
+/** Whether this browser can save a Reel frame by frame (some rung works): what the Save sheet's "with music" words depend on. Boolean view of `probeLadder()`. */
+export async function probeWebCodecs(): Promise<boolean> {
+  return !!(await probeLadder());
 }
 
 /**
@@ -178,6 +248,7 @@ async function recordFrames(
   draw: (t: number) => void,
   onProgress: (p: number) => void,
   bitrate: number,
+  rung: VideoRung,
   audio?: PreparedAudio,
 ): Promise<Recorded> {
   const { Output, Mp4OutputFormat, BufferTarget, EncodedVideoPacketSource, EncodedPacket } = await import('mediabunny');
@@ -185,7 +256,14 @@ async function recordFrames(
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
   const source = new EncodedVideoPacketSource('avc');
-  output.addVideoTrack(source, { frameRate: FPS });
+  // The turned rung (4) draws landscape frames; the track says "rotate 90°" so every player shows the portrait picture.
+  output.addVideoTrack(source, { frameRate: FPS, ...(rung.rotated ? { rotation: 90 as const } : {}) });
+  // Rungs whose picture size is not the canvas's (4: turned, 5: smaller) copy each frame onto their own canvas first.
+  const stage = rung.rotated || rung.width !== c.width ? document.createElement('canvas') : undefined;
+  const stageGc = stage && Object.assign(stage, { width: rung.width, height: rung.height }).getContext('2d', { alpha: false })!;
+  // Set once: drawImage leaves the transform alone. (0,-1,1,0,0,H) maps the portrait point (x, y) to (y, H - x): turned 90° counter-clockwise, which a "rotate 90° clockwise" track undoes. Exact, no resampling.
+  if (stageGc) rung.rotated ? stageGc.setTransform(0, -1, 1, 0, 0, rung.height) : (stageGc.imageSmoothingQuality = 'high');
+  const toStage = () => (rung.rotated ? stageGc?.drawImage(c, 0, 0) : stageGc?.drawImage(c, 0, 0, rung.width, rung.height));
   // The soundtrack (music R1, W3b): decoded, faded and scaled already (`audio`); Mediabunny encodes it to AAC as a second track of the MP4.
   const audioSrc = audio ? (await import('./audioExport')).aacSource() : undefined;
   if (audioSrc) output.addAudioTrack(audioSrc);
@@ -224,7 +302,8 @@ async function recordFrames(
   }, 500);
   try {
     await output.start();
-    encoder.configure(encoderConfig(bitrate));
+    const config = encoderConfig(rung, bitrate);
+    encoder.configure(config);
     const start = performance.now();
     // The audio goes in alongside the video loop (not awaited here): the muxer holds a track back until the other one has caught up.
     const audioDone = audioSrc && audio ? audioSrc.add(audio.buffer).then(() => audioSrc.close()).catch((e) => Promise.reject(new AudioError(String(e)))) : Promise.resolve();
@@ -240,7 +319,8 @@ async function recordFrames(
         if (failure) throw failure;
       }
       draw(i / FPS);
-      const frame = new VideoFrame(c, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+      toStage();
+      const frame = new VideoFrame(stage ?? c, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
       try {
         // The clock for "no output" starts when the encoder gets its first frame after being empty.
         if (submitted === outputs) lastOutput = performance.now();
@@ -258,7 +338,7 @@ async function recordFrames(
     await output.finalize();
     const ms = performance.now() - start;
     const blob = new Blob([target.buffer!], { type: 'video/mp4' });
-    noteRecording({ path: 'webcodecs', mime: WEBCODECS_MIME, seconds, frames: total, bitrate, bytes: blob.size, encodeFps: (total * 1000) / ms });
+    noteRecording({ path: 'webcodecs', mime: mimeOf(rung), rung: rungLabel(rung), seconds, frames: total, bitrate: config.bitrate!, bytes: blob.size, encodeFps: (total * 1000) / ms });
     onProgress(1);
     return { blob, ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs', audio: audio ? audio.path : 'none' };
   } catch (e) {
@@ -267,6 +347,7 @@ async function recordFrames(
   } finally {
     clearInterval(watchdog);
     if (encoder.state !== 'closed') encoder.close();
+    if (stage) stage.width = 0;
   }
 }
 
@@ -279,15 +360,16 @@ async function encodeOnce(
   bitrate: number,
   audio?: PreparedAudio,
 ): Promise<Recorded> {
-  if (await probeWebCodecs()) {
+  const rung = await probeLadder();
+  if (rung) {
     try {
-      return await recordFrames(c, seconds, draw, onProgress, bitrate, audio);
+      return await recordFrames(c, seconds, draw, onProgress, bitrate, rung, audio);
     } catch (e) {
       if (e instanceof AudioError && audio) {
         // The sound could not be made: the picture is still taken frame by frame, without it, and the result says so.
         console.warn('[postique] the music could not be encoded, saving the Reel without it', e);
         onProgress(0);
-        return { ...(await recordFrames(c, seconds, draw, onProgress, bitrate)), audioWhy: 'encoder' };
+        return { ...(await recordFrames(c, seconds, draw, onProgress, bitrate, rung)), audioWhy: 'encoder' };
       }
       console.warn('WebCodecs export failed, recording in real time instead', e);
       if (!recorderFormat()) throw e;
@@ -327,7 +409,7 @@ async function record(
   // The audio track's bytes are part of the 15 MB: its bitrate comes off the video's budget.
   const bitrate = videoBitrate(seconds, audio ? AUDIO_BITRATE : 0);
   const first = mark(await encodeOnce(c, seconds, draw, onProgress, bitrate, audio));
-  console.info(`[postique] video ${first.encoder} ${seconds.toFixed(1)} s at ${bitrate} bps${audio ? ' + ' + first.audio : ''}: ${first.blob.size} bytes`);
+  console.info(`[postique] video ${first.encoder}${first.encoder === 'webcodecs' && taken ? ` rung ${taken.rung}` : ''} ${seconds.toFixed(1)} s at ${bitrate} bps${audio ? ' + ' + first.audio : ''}: ${first.blob.size} bytes`);
   if (first.blob.size <= MAX_VIDEO_BYTES) return first;
   const lower = retryBitrate(bitrate);
   try {

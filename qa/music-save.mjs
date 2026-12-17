@@ -19,6 +19,8 @@ if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const { st, check } = makeChecker();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const noH264 = () => { try { VideoEncoder.isConfigSupported = async (c) => ({ supported: false, config: c }); } catch { /* none */ } };
+// B-042a: a phone whose encoder refuses every 1080-wide picture (portrait) but takes 1920x1080: the ladder lands on the rotated rung 4.
+const onlyRung4 = () => { try { const real = VideoEncoder.isConfigSupported.bind(VideoEncoder); VideoEncoder.isConfigSupported = async (c) => (c.width === 1080 ? { supported: false, config: c } : real(c)); } catch { /* a worker: none */ } };
 
 async function reel(init, lang, vol) {
   const L = await launch({ w: 390, h: 844, dpr: 2, lang, init });
@@ -64,7 +66,7 @@ async function makeAndRead(L, tag, shot) {
   const hasAudio = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', f]).toString().includes('audio');
   if (OUT && shot) await page.screenshot({ path: `${OUT}/${tag}-saved.png` });
   if (OUT) fs.copyFileSync(f, `${OUT}/${tag}.mp4`);
-  return { sub, status, savedStatus, ok: withClass === 1, badge, hasAudio };
+  return { sub, status, savedStatus, ok: withClass === 1, badge, hasAudio, file: f };
 }
 
 for (const lang of ['en', 'hi']) {
@@ -75,6 +77,7 @@ for (const lang of ['en', 'hi']) {
   let r = await makeAndRead(L, `${lang}-with-music`, true);
   check(`${lang}: the sheet says "with music" before encoding`, WITH.test(r.sub) && !WITHOUT.test(r.sub.replace(/without|बिना/g, 'X')), r.sub);
   check(`${lang}: before Download the result says Made with music (nothing is "saved" or "in your gallery" yet), with the badge, and the file has an AAC track`, r.ok && (lang === 'hi' ? /संगीत के साथ बनी/.test(r.status) && !/सेव हुई|गैलरी/.test(r.status) : /Made with music/.test(r.status) && !/Saved|gallery/.test(r.status)) && /Desi Swag/.test(r.status) && /♪/.test(r.badge) && r.hasAudio, JSON.stringify(r));
+  check(`${lang}: a save with music has no "Get the app" line`, !/Get the app|ऐप लें/.test(r.status), r.status);
   check(`${lang}: after Download it says Saved with music`, lang === 'hi' ? /संगीत के साथ सेव हुई/.test(r.savedStatus) : /Saved with music/.test(r.savedStatus), r.savedStatus);
   check(`${lang}: 0 console errors`, L.errors.length === 0, L.errors.slice(0, 2).join(' | '));
   await L.close();
@@ -83,7 +86,16 @@ for (const lang of ['en', 'hi']) {
   r = await makeAndRead(L, `${lang}-no-h264`, true);
   check(`${lang}: no H.264: the sheet says up front it will be without music (and the reason)`, WITHOUT.test(r.sub) && (lang === 'hi' ? /अभी वीडियो में संगीत नहीं जोड़ सकता/.test(r.sub) : /can't add music to videos yet/.test(r.sub)), r.sub);
   check(`${lang}: no H.264: the result says Made without music + the reason, never "with music", and the file is silent`, !r.ok && !r.hasAudio && (lang === 'hi' ? /बिना संगीत के बनी/.test(r.status) && !/संगीत के साथ/.test(r.status) : /Made without music/.test(r.status) && !/with music/.test(r.status)) && /Instagram/.test(r.status) && /🔇|No music|संगीत नहीं/.test(r.badge), JSON.stringify(r));
+  // B-042a AC6b (D-055): on the website the no-H.264 note ends with "Get the app for music" (never shown in the app: qa/nativesave.mjs build has isNative).
+  check(`${lang}: no H.264 (website): the note has the extra line "Get the app for music"`, lang === 'hi' ? /संगीत के लिए ऐप लें/.test(r.status) : /Get the app for music/.test(r.status), r.status);
   check(`${lang}: no H.264: after Download it says Saved without music`, lang === 'hi' ? /बिना संगीत के सेव हुई/.test(r.savedStatus) : /Saved without music/.test(r.savedStatus), r.savedStatus);
+  await L.close();
+  // 2b. Only the rotated 1920x1080 rung works (B-042a AC6): the sheet and the result still say "with music", the file has AAC and is stored landscape with a rotation.
+  L = await reel(onlyRung4, lang);
+  r = await makeAndRead(L, `${lang}-rung4`, true);
+  const v4 = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:stream_side_data=rotation', '-of', 'json', r.file]).toString()).streams[0];
+  check(`${lang}: only rung 4 works: the sheet says "with music" and no new copy, the result says Made with music, the file has AAC and is stored 1920x1080 with rotation`, WITH.test(r.sub) && !WITHOUT.test(r.sub.replace(/without|बिना/g, 'X')) && r.ok && r.hasAudio && v4.width === 1920 && v4.height === 1080 && v4.side_data_list?.[0]?.rotation === -90, `${r.sub} | ${JSON.stringify(v4)}`);
+  check(`${lang}: only rung 4 works: 0 console errors`, L.errors.length === 0, L.errors.slice(0, 2).join(' | '));
   await L.close();
   // 3. Volume 0.
   L = await reel(undefined, lang, 0);

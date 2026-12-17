@@ -63,6 +63,16 @@ async function measured(outs: Exported[]) {
 }
 
 const hook = {
+  /** B-042a: forces an H.264 ladder rung ('1'..'5' or 'none'; null = the real probe) and returns what the probe then picks, with every answer it got. */
+  async forceRung(v: string | null) {
+    const { forceRung, probeLadder } = await import('../engine/export');
+    const { S } = await import('./measure');
+    forceRung(v);
+    const rung = await probeLadder();
+    const r = { rung, note: S.ladder };
+    log('forceRung', r);
+    return r;
+  },
   /** Saves one fake MP4 of `mb` MB (default 20). Resolves with its name, size and sha256, and how the save went. */
   async saveVideo(mb = 20) {
     const name = `pqtest-${tag()}.mp4`;

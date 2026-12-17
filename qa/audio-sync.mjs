@@ -11,6 +11,8 @@
  *     CDP=http://127.0.0.1:9222   Android: the app's WebView over adb forward (the APK built with PQ_TEST=1, see android/ci/audio.sh)
  *     OUT=dir                     keeps the MP4s and results.json (default a temp folder)
  *     CASES=wav-120-10,mp3-128-10 only these cases (default: all for the target)
+ *     RUNGS=1,3,4,5               B-042a AC4: run the cases once per forced H.264 ladder rung (desktop only: ?vrung=N on the harness page). Default
+ *                                 case with RUNGS is wav-128-10; the file must come from that rung (rung 4 is stored landscape with a rotation flag).
  *
  * Needs ffmpeg and ffprobe on the PATH.
  */
@@ -81,13 +83,18 @@ const ALL = [
   { fmt: 'wav', bpm: 128, seconds: 10, vol: 0 },
 ];
 const ANDROID = ALL;
-const name = (c) => `${c.vol === 0 ? 'vol0-' : ''}${c.silent ? 'silent' : c.fmt}-${c.bpm}-${c.seconds}`;
-const want = process.env.CASES?.split(',');
-const cases = (process.env.CDP ? ANDROID : ALL).filter((c) => !want || want.includes(name(c)));
+// A forced ladder rung (B-042a): the target page opens with ?vrung=N and every case's name carries the rung.
+const RUNGS = process.env.RUNGS?.split(',').filter(Boolean);
+let rungNow = '';
+const baseName = (c) => `${c.vol === 0 ? 'vol0-' : ''}${c.silent ? 'silent' : c.fmt}-${c.bpm}-${c.seconds}`;
+const name = (c) => baseName(c) + (rungNow ? `-rung${rungNow}` : '');
+if (RUNGS && process.env.CDP) throw new Error('RUNGS needs the desktop target (?vrung=N): not with CDP');
+const want = process.env.CASES?.split(',') ?? (RUNGS ? ['wav-128-10'] : undefined);
+const cases = (process.env.CDP ? ANDROID : ALL).filter((c) => !want || want.includes(baseName(c)));
 
 /* ---------- the target: a desktop page (Playwright) or an Android WebView (raw DevTools) ---------- */
 
-async function openTarget() {
+async function openTarget(rung) {
   if (process.env.CDP) {
     const base = process.env.CDP;
     const targets = await (await fetch(base + '/json')).json();
@@ -132,7 +139,7 @@ async function openTarget() {
   });
   const page = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage();
   page.on('pageerror', (e) => problems.push(String(e)));
-  await page.goto((process.env.URL || 'http://localhost:5173') + '/qa/harness.html');
+  await page.goto((process.env.URL || 'http://localhost:5173') + '/qa/harness.html' + (rung ? `?vrung=${rung}` : ''));
   await page.waitForFunction(() => window.qa);
   await page.evaluate(() => window.qa.init());
   return {
@@ -214,7 +221,14 @@ function analyse(file, c, r) {
     audioWhy: r.audioWhy,
     encoder: r.encoder,
     peakHeapMB: r.peakHeapMB,
+    rung: r.rung?.rung,
   };
+  if (rungNow) {
+    // B-042a: the file must come from the forced rung, at that rung's picture size (rung 4 is stored landscape; a rotation flag makes it portrait).
+    const dims = { 1: '1080x1920', 2: '1080x1920', 3: '1080x1920', 4: '1920x1080', 5: '720x1280' }[rungNow];
+    if (String(r.rung?.rung) !== rungNow) fail(`${name(c)}: made by rung ${r.rung?.rung}, forced ${rungNow}`);
+    if (v && `${v.width}x${v.height}` !== dims) fail(`${name(c)}: picture is ${v.width}x${v.height}, rung ${rungNow} makes ${dims}`);
+  }
   if (c.silent || c.vol === 0) {
     if (a) fail(`${name(c)}: a silent export has an audio track`);
     if (c.vol === 0 && (r.audio !== 'none' || r.audioWhy !== 'muted')) fail(`${name(c)}: vol 0 should report audio none / muted, got ${r.audio} / ${r.audioWhy}`);
@@ -285,37 +299,41 @@ function analyse(file, c, r) {
 
 /* ---------- go ---------- */
 
-const target = await openTarget();
-console.log(`target: ${target.label}`);
-const results = { target: target.label, probe: undefined, cases: [] };
-results.probe = await target.call('audioProbe', {});
-console.log('probe:', JSON.stringify(results.probe));
-for (const c of cases) {
-  const bytes = songFile(c.fmt, c.bpm);
-  // The section starts at the 8th beat after the song's first (phase 0.137 s), so beat 0 of the Reel is a click at the first sample.
-  const start = PHASE + 8 * (60 / c.bpm);
-  let r;
-  try {
-    r = await target.call('audioSync', { fileB64: bytes.toString('base64'), start, seconds: c.seconds, bpm: c.bpm, silent: !!c.silent, vol: c.vol ?? 1 });
-  } catch (e) {
-    fail(`${name(c)}: export failed: ${e.message}`);
-    continue;
+const results = { target: undefined, probe: undefined, cases: [] };
+for (const rung of RUNGS ?? ['']) {
+  rungNow = rung;
+  const target = await openTarget(rung);
+  console.log(`target: ${target.label}${rung ? `, forced rung ${rung}` : ''}`);
+  results.target = target.label;
+  results.probe = await target.call('audioProbe', {});
+  console.log('probe:', JSON.stringify(results.probe));
+  for (const c of cases) {
+    const bytes = songFile(c.fmt, c.bpm);
+    // The section starts at the 8th beat after the song's first (phase 0.137 s), so beat 0 of the Reel is a click at the first sample.
+    const start = PHASE + 8 * (60 / c.bpm);
+    let r;
+    try {
+      r = await target.call('audioSync', { fileB64: bytes.toString('base64'), start, seconds: c.seconds, bpm: c.bpm, silent: !!c.silent, vol: c.vol ?? 1 });
+    } catch (e) {
+      fail(`${name(c)}: export failed: ${e.message}`);
+      continue;
+    }
+    const file = path.join(out, `${name(c)}.mp4`);
+    fs.writeFileSync(file, Buffer.from(r.b64, 'base64'));
+    delete r.b64;
+    const res = analyse(file, c, r);
+    results.cases.push(res);
+    fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
+    const p = res.player;
+    console.log(
+      `${name(c).padEnd(14)} ${res.video} + ${res.audio ?? 'no audio'} | ${res.mb.toFixed(2)} MB, export ${res.exportS.toFixed(1)} s, audio via ${res.audioPath}` +
+        (p ? ` | ${c.audioOnly ? 'audio-only error' : 'A/V offset'} mean ${p.meanMs.toFixed(1)} ms, range ${p.minMs.toFixed(1)}..${p.maxMs.toFixed(1)}, audio-only ${p.audioOnlyMeanMs.toFixed(1)} ms (worst ${p.audioOnlyWorstAbsMs.toFixed(1)}), ${p.beats} beats` : '') +
+        (res.naive ? ` | edit list ignored: mean ${res.naive.meanMs.toFixed(1)} ms` : '') +
+        (res.fade ? ` | fade mid ${(100 * res.fade.mid).toFixed(0)}% last ${(100 * res.fade.last).toFixed(0)}%` : ''),
+    );
   }
-  const file = path.join(out, `${name(c)}.mp4`);
-  fs.writeFileSync(file, Buffer.from(r.b64, 'base64'));
-  delete r.b64;
-  const res = analyse(file, c, r);
-  results.cases.push(res);
-  fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
-  const p = res.player;
-  console.log(
-    `${name(c).padEnd(14)} ${res.video} + ${res.audio ?? 'no audio'} | ${res.mb.toFixed(2)} MB, export ${res.exportS.toFixed(1)} s, audio via ${res.audioPath}` +
-      (p ? ` | ${c.audioOnly ? 'audio-only error' : 'A/V offset'} mean ${p.meanMs.toFixed(1)} ms, range ${p.minMs.toFixed(1)}..${p.maxMs.toFixed(1)}, audio-only ${p.audioOnlyMeanMs.toFixed(1)} ms (worst ${p.audioOnlyWorstAbsMs.toFixed(1)}), ${p.beats} beats` : '') +
-      (res.naive ? ` | edit list ignored: mean ${res.naive.meanMs.toFixed(1)} ms` : '') +
-      (res.fade ? ` | fade mid ${(100 * res.fade.mid).toFixed(0)}% last ${(100 * res.fade.last).toFixed(0)}%` : ''),
-  );
+  await target.close();
 }
 fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
-await target.close();
 console.log(problems.length ? `FAILED (${out})` : `all audio sync checks passed (${out})`);
 process.exit(problems.length ? 1 : 0);

@@ -65,6 +65,8 @@ function SoundStatus({ out, title, saved, onAgain }: { out: Exported; title: str
       <span className="ss-t">
         <b>{head}</b>
         {withSound ? <small>{saved ? ms.savedWithSub(title) : ms.madeWithSub(title)}</small> : why && <small>{why}</small>}
+        {/* B-042a AC6b (D-055): the website only, never inside the app. Plain text: no Play listing constant exists yet. */}
+        {!withSound && out.audioWhy === 'no-h264' && !isNative && <small>{ms.getAppForMusic}</small>}
       </span>
       {!withSound && (out.audioWhy === 'encoder' || out.audioWhy === 'offline') && (
         <button className="mu-btn" onClick={onAgain}>

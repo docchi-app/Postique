@@ -101,7 +101,14 @@ function videoDetail(): string {
     r.path === 'webcodecs'
       ? `encoded at ${r.encodeFps.toFixed(0)} fps, frame by frame, none late`
       : `overhead beyond clip ${Math.round(t.ms - r.seconds * 1000)} ms · late frames ${r.late} of ${r.frames} (gap >50 ms)`;
-  return `  encoder ${r.path} ${r.mime} · clip ${r.seconds.toFixed(1)} s · ${(r.bitrate / 1e6).toFixed(1)} Mbps → ${(r.bytes / 1e6).toFixed(1)} MB · ${how}`;
+  return `  encoder ${r.path} ${r.mime}${r.path === 'webcodecs' && r.rung ? ` (rung ${r.rung})` : ''} · clip ${r.seconds.toFixed(1)} s · ${(r.bitrate / 1e6).toFixed(1)} Mbps → ${(r.bytes / 1e6).toFixed(1)} MB · ${how}`;
+}
+
+/** The H.264 ladder: which rung the phone took and the answer for every config tried (B-042a). */
+function ladderDetail(): string {
+  const l = S.ladder;
+  if (!l) return '  H.264 ladder: not probed yet (opens with the Save sheet)';
+  return `  H.264 ladder: ${l.taken ? `took ${l.taken}` : 'no rung works (Reels save without music)'} · ${l.ms.toFixed(0)} ms · tried: ${l.tried.join(', ') || 'nothing (no WebCodecs)'}`;
 }
 
 /** Which web bundle is running and what the update check did (app only). */
@@ -138,6 +145,7 @@ export async function report(): Promise<string> {
     `Last image export: ${take('image')}`,
     `Last video export: ${take('video')}`,
     videoDetail(),
+    ladderDetail(),
     `Face finder: ${S.faceError ? `failed: ${S.faceError}${S.faceRuns ? ` (after ${S.faceRuns} ok runs)` : ''}` : S.faceRuns ? `ok (${S.faceRuns} runs)` : 'not used yet (needs a portrait or square photo)'}`,
     `JS heap: ${h ? `${mb(h.usedJSHeapSize)} now · ${mb(S.peakHeap)} peak · limit ${mb(h.jsHeapSizeLimit)}` : 'not reported'}`,
   ].join('\n');

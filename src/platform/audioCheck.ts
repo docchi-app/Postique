@@ -56,24 +56,39 @@ async function h264Trials(out: Log) {
   }
 }
 
-/** Really encodes 30 frames of 1080x1920 with the export config: whether the encoder works and how fast (the fps decides how long a save takes). */
+/** The H.264 ladder (B-042a): the answer for every config the export would try, in order, and the rung it takes. */
+async function ladderTrial(out: Log) {
+  const { probeLadder } = await import('../engine/export');
+  const { S } = await import('./measure');
+  await probeLadder();
+  const l = S.ladder;
+  if (!l) return out('(a1) H.264 ladder: no result');
+  out(`(a1) H.264 ladder: ${l.taken ? `took rung ${l.taken}` : 'no rung works (Reels save without music)'} · probe ${l.ms.toFixed(0)} ms`);
+  for (const t of l.tried) out(`(a1)   ${t}`);
+}
+
+/** Really encodes 30 frames at the ladder's rung (1080x1920 when the first rung works): whether the encoder works and how fast (the fps decides how long a save takes). */
 async function h264Speed(out: Log) {
   try {
-    if (typeof VideoEncoder === 'undefined' || !(await VideoEncoder.isConfigSupported({ codec: 'avc1.640028', width: 1080, height: 1920, bitrate: 12e6, framerate: 30 })).supported) return out('(a2) trial encode: skipped (not supported)');
+    const { probeLadder } = await import('../engine/export');
+    const rung = await probeLadder();
+    if (typeof VideoEncoder === 'undefined' || !rung) return out('(a2) trial encode: skipped (no rung works)');
+    const { rungBitrate, VIDEO_BITRATE } = await import('../engine/videoBudget');
+    const { codec, width: w, height: h } = rung;
     const c = document.createElement('canvas');
-    c.width = 1080;
-    c.height = 1920;
+    c.width = w;
+    c.height = h;
     const g = c.getContext('2d')!;
     let done = 0;
     let err = '';
     const enc = new VideoEncoder({ output: () => done++, error: (e) => (err = String(e)) });
-    enc.configure({ codec: 'avc1.640028', width: 1080, height: 1920, bitrate: 12e6, framerate: 30, latencyMode: 'quality', avc: { format: 'avc' } });
+    enc.configure({ codec, width: w, height: h, bitrate: rungBitrate(VIDEO_BITRATE, w * h), framerate: 30, latencyMode: 'quality', avc: { format: 'avc' } });
     const t0 = performance.now();
     for (let i = 0; i < 30; i++) {
       g.fillStyle = `hsl(${i * 12},70%,50%)`;
-      g.fillRect(0, 0, 1080, 1920);
+      g.fillRect(0, 0, w, h);
       g.fillStyle = '#fff';
-      g.fillRect((i * 30) % 900, 400, 160, 900);
+      g.fillRect((i * 30) % (w - 180), h / 5, w / 7, h / 2);
       const f = new VideoFrame(c, { timestamp: i * 33333 });
       while (enc.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 5));
       enc.encode(f, { keyFrame: i % 60 === 0 });
@@ -82,7 +97,7 @@ async function h264Speed(out: Log) {
     await enc.flush();
     const s = (performance.now() - t0) / 1000;
     enc.close();
-    out(`(a2) trial encode 30 frames 1080x1920: ${err ? 'FAILED ' + err : `${done} packets in ${s.toFixed(2)} s = ${(30 / s).toFixed(1)} fps (a 20 s Reel = ${(600 / (30 / s)).toFixed(0)} s)`}`);
+    out(`(a2) trial encode 30 frames ${w}x${h} (rung ${rung.rung}): ${err ? 'FAILED ' + err : `${done} packets in ${s.toFixed(2)} s = ${(30 / s).toFixed(1)} fps (a 20 s Reel = ${(600 / (30 / s)).toFixed(0)} s)`}`);
   } catch (e) {
     out(`(a2) trial encode: error ${String(e).slice(0, 80)}`);
   }
@@ -139,6 +154,7 @@ export async function runAudioCheck(file: File | null, out: Log): Promise<string
   log(`    UA: ${ua}`);
 
   await h264Trials(log);
+  await ladderTrial(log);
   await h264Speed(log);
   await recorderTrial(log);
 
@@ -215,12 +231,12 @@ export async function runAudioCheck(file: File | null, out: Log): Promise<string
   // (d) a 10 s click-track Reel through the real export, saved to the gallery
   try {
     const { flashClip } = await import('../engine/audioTest');
-    const { recordClip, probeWebCodecs } = await import('../engine/export');
+    const { recordClip, probeLadder } = await import('../engine/export');
     const clip = flashClip(128, 10);
     const t0 = performance.now();
     const r = await recordClip(clip.c, 10, clip.draw, () => {}, { src: clickWav(128, 12), start: 0, vol: 1 });
     clip.done();
-    log(`(d) 10 s 128 BPM click-track Reel: ${((performance.now() - t0) / 1000).toFixed(1)} s to export, ${(r.blob.size / 1e6).toFixed(2)} MB, video ${r.encoder}, audio ${r.audio ?? 'none'}${r.audioWhy ? ' (' + r.audioWhy + ')' : ''}, WebCodecs H.264 ${await probeWebCodecs()}`);
+    log(`(d) 10 s 128 BPM click-track Reel: ${((performance.now() - t0) / 1000).toFixed(1)} s to export, ${(r.blob.size / 1e6).toFixed(2)} MB, video ${r.encoder}, audio ${r.audio ?? 'none'}${r.audioWhy ? ' (' + r.audioWhy + ')' : ''}, WebCodecs H.264 rung ${(await probeLadder())?.rung ?? 'none'}`);
     if (isNative) {
       const { saveToGallery } = await import('./nativeSave');
       const res = await saveToGallery([{ blob: r.blob, name: `postique-audio-check-${Date.now()}.${r.ext}`, type: r.type }]);
