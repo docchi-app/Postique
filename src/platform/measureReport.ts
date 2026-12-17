@@ -108,7 +108,8 @@ function videoDetail(): string {
 function ladderDetail(): string {
   const l = S.ladder;
   if (!l) return '  H.264 ladder: not probed yet (opens with the Save sheet)';
-  return `  H.264 ladder: ${l.taken ? `took ${l.taken}` : 'no rung works (Reels save without music)'} · ${l.ms.toFixed(0)} ms · tried: ${l.tried.join(', ') || 'nothing (no WebCodecs)'}`;
+  const extra = `${l.skipped?.length ? ` · skipped (failed while encoding before): ${l.skipped.join(', ')}` : ''}${l.fails?.length ? ` · ${l.fails.join(' · ')}` : ''}`;
+  return `  H.264 ladder: ${l.taken ? `took ${l.taken}` : 'no rung works (Reels save without music)'} · ${l.ms.toFixed(0)} ms · tried: ${l.tried.join(', ') || 'nothing (no WebCodecs)'}${extra}`;
 }
 
 /** Which web bundle is running and what the update check did (app only). */

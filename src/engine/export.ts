@@ -18,7 +18,8 @@ const IMG_SCALE = 2;
 
 /** `encoder` says which path made a video (the QA scripts check it). */
 export type Exported = { blob: Blob; name: string; type: string; encoder?: 'webcodecs' | 'mediarecorder'; audio?: AudioPath; audioWhy?: AudioWhy };
-type Recorded = { blob: Blob; ext: string; type: string; encoder: 'webcodecs' | 'mediarecorder'; audio?: AudioPath; audioWhy?: AudioWhy };
+/** `bitrate` is the video bitrate the encoder was really given (the size retry takes its share of it). */
+type Recorded = { blob: Blob; ext: string; type: string; encoder: 'webcodecs' | 'mediarecorder'; audio?: AudioPath; audioWhy?: AudioWhy; bitrate?: number };
 
 /** The audio track could not be encoded or muxed: the video is fine, so it is taken again without sound (not by the real-time recorder). */
 class AudioError extends Error {}
@@ -153,12 +154,15 @@ function rungConfigs(rung: VideoRung['rung']): VideoRung[] {
 const rungLabel = (r: VideoRung) => `${r.rung} ${PROFILES.find((p) => p.codec === r.codec)?.name ?? r.codec} ${r.width}x${r.height}${r.rotated ? ' rotated' : ''}`;
 const mimeOf = (r: VideoRung) => `video/mp4;codecs=${r.codec}`;
 
-/** `bitrate` is the clip's own 1080p budget (videoBudget.ts); the rung scales it to its picture size. The support probe uses the 12 Mbps top. */
-const encoderConfig = (r: VideoRung, bitrate = VIDEO_BITRATE): VideoEncoderConfig => ({
+/** The bitrate a rung really gets from a clip's 1080p budget (videoBudget.ts): scaled to the rung's picture size. */
+const rungBps = (r: VideoRung, budget: number) => rungBitrate(budget, r.width * r.height);
+
+/** `bitrate` is what the encoder is given; the support probe uses the rung's share of the 12 Mbps top. */
+const encoderConfig = (r: VideoRung, bitrate = rungBps(r, VIDEO_BITRATE)): VideoEncoderConfig => ({
   codec: r.codec,
   width: r.width,
   height: r.height,
-  bitrate: rungBitrate(bitrate, r.width * r.height),
+  bitrate,
   framerate: FPS,
   latencyMode: 'quality',
   avc: { format: 'avc' },
@@ -185,6 +189,38 @@ const forcedRung = (): VideoRung['rung'] | 'none' | undefined => {
   return v === 'none' ? v : RUNGS.find((r) => String(r) === v);
 };
 
+/**
+ * Configs that said "supported" but then failed while encoding (configure error, stalled encoder, error mid-encode): the ladder skips them from then
+ * on. Kept for the session and in localStorage per browser build + user agent, so a phone does not repeat a failure (and its wait) on every Save.
+ */
+const BAD_KEY = 'pq-bad-h264';
+const badConfigs = new Set<string>();
+let badLoaded = false;
+/** Runtime failures this session, newest last, for the measure panel and the Audio check. */
+const runtimeFails: string[] = [];
+const badId = () => `${__APP_BUILD__} ${navigator.userAgent}`;
+const cfgKey = (r: VideoRung) => `${r.codec} ${r.width}x${r.height}`;
+function bad() {
+  if (!badLoaded) {
+    badLoaded = true;
+    try {
+      const o = JSON.parse(localStorage.getItem(BAD_KEY) || 'null');
+      if (o?.id === badId() && Array.isArray(o.keys)) for (const k of o.keys) badConfigs.add(String(k));
+    } catch {
+      /* no storage: the session list is enough */
+    }
+  }
+  return badConfigs;
+}
+function markBad(r: VideoRung) {
+  bad().add(cfgKey(r));
+  try {
+    localStorage.setItem(BAD_KEY, JSON.stringify({ id: badId(), keys: [...badConfigs] }));
+  } catch {
+    /* ignore */
+  }
+}
+
 /** The rung the Save sheet's probe settled on (null: none works, or not probed yet). */
 let taken: VideoRung | null = null;
 let ladder: Promise<VideoRung | null> | undefined;
@@ -197,6 +233,15 @@ let ladderGen = 0;
  */
 export function forceRung(v: string | null) {
   forced = v;
+  // A fresh start for the QA: no remembered failures either (the list lives in localStorage).
+  badConfigs.clear();
+  badLoaded = true;
+  runtimeFails.length = 0;
+  try {
+    localStorage.removeItem(BAD_KEY);
+  } catch {
+    /* ignore */
+  }
   ladderGen++;
   taken = null;
   ladder = undefined;
@@ -210,8 +255,14 @@ export function probeLadder(): Promise<VideoRung | null> {
     const tried: { label: string; supported: boolean | string }[] = [];
     let found: VideoRung | null = null;
     const force = forcedRung();
+    const skipped: string[] = [];
     if (webCodecsBrowser() && force !== 'none') {
       for (const cfg of (force ? [force] : RUNGS).flatMap(rungConfigs)) {
+        // A forced rung is always asked (the QA forces rungs on purpose); otherwise a config that failed while encoding is not tried again.
+        if (!force && bad().has(cfgKey(cfg))) {
+          skipped.push(rungLabel(cfg));
+          continue;
+        }
         let supported: boolean | string;
         try {
           supported = !!(await VideoEncoder.isConfigSupported(encoderConfig(cfg))).supported;
@@ -229,11 +280,24 @@ export function probeLadder(): Promise<VideoRung | null> {
     const answers = tried.map((t) => `${t.label} ${t.supported}`);
     if (gen === ladderGen) {
       taken = found;
-      noteLadder({ tried: answers, taken: found ? rungLabel(found) : '', ms });
+      noteLadder({ tried: answers, taken: found ? rungLabel(found) : '', ms, skipped, fails: [...runtimeFails] });
     }
-    console.info(`[postique] H.264 ladder: ${found ? rungLabel(found) : 'none'} in ${ms.toFixed(0)} ms; tried ${answers.join(', ') || 'nothing'}`);
+    console.info(`[postique] H.264 ladder: ${found ? rungLabel(found) : 'none'} in ${ms.toFixed(0)} ms; tried ${answers.join(', ') || 'nothing'}${skipped.length ? `; skipped (failed before) ${skipped.join(', ')}` : ''}`);
     return found;
   })());
+}
+
+/**
+ * A rung that passed `isConfigSupported` failed while encoding: remember it as bad and probe again, so the next take (and every later Save) starts
+ * on the next rung. Returns the rung now taken (null: none left).
+ */
+function demote(r: VideoRung, e: unknown): Promise<VideoRung | null> {
+  runtimeFails.push(`runtime fail ${rungLabel(r)}: ${String(e).slice(0, 80)}`);
+  console.warn(`[postique] runtime fail ${rungLabel(r)}:`, e);
+  markBad(r);
+  ladderGen++;
+  ladder = undefined;
+  return probeLadder();
 }
 
 /** The rung in use (null until `probeLadder()` has settled, and when no rung works). */
@@ -256,6 +320,7 @@ async function recordFrames(
   bitrate: number,
   rung: VideoRung,
   audio?: PreparedAudio,
+  exact = false,
 ): Promise<Recorded> {
   const { Output, Mp4OutputFormat, BufferTarget, EncodedVideoPacketSource, EncodedPacket } = await import('mediabunny');
   const total = Math.max(1, Math.round(seconds * FPS));
@@ -270,7 +335,11 @@ async function recordFrames(
   const stage = rung.rotated || rung.width !== c.width ? document.createElement('canvas') : undefined;
   const stageGc = stage && Object.assign(stage, { width: rung.width, height: rung.height }).getContext('2d', { alpha: false })!;
   // Set once: drawImage leaves the transform alone. (0,-1,1,0,0,H) maps the portrait point (x, y) to (y, H - x): turned 90° counter-clockwise, which a "rotate 90° clockwise" track undoes. Exact, no resampling.
-  if (stageGc) rung.rotated ? stageGc.setTransform(0, -1, 1, 0, 0, rung.height) : (stageGc.imageSmoothingQuality = 'high');
+  // The turned copy moves whole pixels, so smoothing is off (nearest-neighbour: exact, 2.5x cheaper). The 720p copy keeps the default quality: 'medium' and 'high' came out pixel-identical and 2.5x slower here.
+  if (stageGc && rung.rotated) {
+    stageGc.setTransform(0, -1, 1, 0, 0, rung.height);
+    stageGc.imageSmoothingEnabled = false;
+  }
   const toStage = () => (rung.rotated ? stageGc?.drawImage(c, 0, 0) : stageGc?.drawImage(c, 0, 0, rung.width, rung.height));
   // The soundtrack (music R1, W3b): decoded, faded and scaled already (`audio`); Mediabunny encodes it to AAC as a second track of the MP4.
   const audioSrc = audio ? (await import('./audioExport')).aacSource() : undefined;
@@ -310,7 +379,7 @@ async function recordFrames(
   }, 500);
   try {
     await output.start();
-    const config = encoderConfig(rung, bitrate);
+    const config = encoderConfig(rung, exact ? bitrate : rungBps(rung, bitrate));
     encoder.configure(config);
     const start = performance.now();
     // The audio goes in alongside the video loop (not awaited here): the muxer holds a track back until the other one has caught up.
@@ -348,7 +417,7 @@ async function recordFrames(
     const blob = new Blob([target.buffer!], { type: 'video/mp4' });
     noteRecording({ path: 'webcodecs', mime: mimeOf(rung), rung: rungLabel(rung), seconds, frames: total, bitrate: config.bitrate!, bytes: blob.size, encodeFps: (total * 1000) / ms });
     onProgress(1);
-    return { blob, ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs', audio: audio ? audio.path : 'none' };
+    return { blob, ext: 'mp4', type: 'video/mp4', encoder: 'webcodecs', audio: audio ? audio.path : 'none', bitrate: config.bitrate };
   } catch (e) {
     await output.cancel().catch(() => {});
     throw e;
@@ -359,7 +428,14 @@ async function recordFrames(
   }
 }
 
-/** One take at `bitrate`: frame by frame where the browser can, otherwise (or if that fails part-way) in real time. */
+/** How many rungs one take may give up on (and move down from) before it falls back to the real-time recorder. */
+const MAX_DEMOTIONS = 2;
+
+/**
+ * One take at `bitrate` (the clip's 1080p budget; `exact`: the encoder's own bitrate, used as is): frame by frame where the browser can, otherwise
+ * (or if that fails part-way) in real time. A rung that passed the probe but fails while encoding (configure error, stalled encoder, error mid-encode)
+ * is remembered as bad and the take starts again on the next rung, twice at most; then the real-time recorder takes over. A forced rung never moves.
+ */
 async function encodeOnce(
   c: HTMLCanvasElement,
   seconds: number,
@@ -367,23 +443,42 @@ async function encodeOnce(
   onProgress: (p: number) => void,
   bitrate: number,
   audio?: PreparedAudio,
+  exact = false,
 ): Promise<Recorded> {
-  const rung = await probeLadder();
-  if (rung) {
+  let rung = await probeLadder();
+  let withAudio = audio;
+  let audioWhy: AudioWhy | undefined;
+  let demotions = 0;
+  let lastError: unknown;
+  while (rung) {
     try {
-      return await recordFrames(c, seconds, draw, onProgress, bitrate, rung, audio);
+      return { ...(await recordFrames(c, seconds, draw, onProgress, bitrate, rung, withAudio, exact)), ...(audioWhy ? { audioWhy } : {}) };
     } catch (e) {
-      if (e instanceof AudioError && audio) {
+      if (e instanceof AudioError && withAudio) {
         // The sound could not be made: the picture is still taken frame by frame, without it, and the result says so.
         console.warn('[postique] the music could not be encoded, saving the Reel without it', e);
+        withAudio = undefined;
+        audioWhy = 'encoder';
         onProgress(0);
-        return { ...(await recordFrames(c, seconds, draw, onProgress, bitrate, rung)), audioWhy: 'encoder' };
+        continue;
       }
-      console.warn('WebCodecs export failed, recording in real time instead', e);
-      if (!recorderFormat()) throw e;
+      lastError = e;
       onProgress(0);
+      if (forcedRung()) {
+        console.warn('WebCodecs export failed, recording in real time instead', e);
+        break;
+      }
+      // Not the sound's fault: this config does not work on this phone. The cached rung moves down either way, so later saves do not repeat it.
+      const failed = rung;
+      rung = await demote(failed, e);
+      if (demotions++ >= MAX_DEMOTIONS || !rung) {
+        console.warn('WebCodecs export failed, recording in real time instead', e);
+        break;
+      }
+      console.warn(`[postique] trying the next rung: ${rungLabel(rung)}`);
     }
   }
+  if (lastError !== undefined && !recorderFormat()) throw lastError;
   // The real-time recorder makes a silent file: music needs the frame-by-frame path (spike S2: a mixed MediaRecorder track breaks the sync).
   return { ...(await recordRealtime(c, seconds, draw, onProgress, bitrate)), audio: 'none', ...(audio ? { audioWhy: 'no-h264' as const } : {}) };
 }
@@ -417,12 +512,15 @@ async function record(
   // The audio track's bytes are part of the 15 MB: its bitrate comes off the video's budget.
   const bitrate = videoBitrate(seconds, audio ? AUDIO_BITRATE : 0);
   const first = mark(await encodeOnce(c, seconds, draw, onProgress, bitrate, audio));
-  console.info(`[postique] video ${first.encoder}${first.encoder === 'webcodecs' && taken ? ` rung ${taken.rung}` : ''} ${seconds.toFixed(1)} s at ${bitrate} bps${audio ? ' + ' + first.audio : ''}: ${first.blob.size} bytes`);
+  // The bitrate the encoder really got (a smaller rung scales the budget down), not the 1080p budget.
+  const used = first.bitrate ?? bitrate;
+  console.info(`[postique] video ${first.encoder}${first.encoder === 'webcodecs' && taken ? ` rung ${taken.rung}` : ''} ${seconds.toFixed(1)} s at ${used} bps${audio ? ' + ' + first.audio : ''}: ${first.blob.size} bytes`);
   if (first.blob.size <= MAX_VIDEO_BYTES) return first;
-  const lower = retryBitrate(bitrate);
+  // 80% of what the first take really used, with no floor (the 720p rung's 3 Mbps floor would make a retry as big as the first take).
+  const lower = retryBitrate(used);
   try {
     onProgress(0);
-    const second = mark(await encodeOnce(c, seconds, draw, onProgress, lower, first.audioWhy ? undefined : audio));
+    const second = mark(await encodeOnce(c, seconds, draw, onProgress, lower, first.audioWhy ? undefined : audio, true));
     console.info(`[postique] video over ${MAX_VIDEO_BYTES} bytes, re-encoded at ${lower} bps: ${second.blob.size} bytes`);
     return second.blob.size < first.blob.size ? second : first;
   } catch (e) {
@@ -482,7 +580,7 @@ async function recordRealtime(
   const type = fmt.mime.split(';')[0];
   const blob = new Blob(chunks, { type });
   noteRecording({ path: 'mediarecorder', mime: fmt.mime, seconds, frames, bitrate, bytes: blob.size, late });
-  return { blob, ext: fmt.ext, type, encoder: 'mediarecorder' };
+  return { blob, ext: fmt.ext, type, encoder: 'mediarecorder', bitrate };
 }
 
 /** Records the template playing in real time. Takes as long as the video itself. */

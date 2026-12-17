@@ -86,9 +86,24 @@ for (const lang of ['en', 'hi']) {
   r = await makeAndRead(L, `${lang}-no-h264`, true);
   check(`${lang}: no H.264: the sheet says up front it will be without music (and the reason)`, WITHOUT.test(r.sub) && (lang === 'hi' ? /अभी वीडियो में संगीत नहीं जोड़ सकता/.test(r.sub) : /can't add music to videos yet/.test(r.sub)), r.sub);
   check(`${lang}: no H.264: the result says Made without music + the reason, never "with music", and the file is silent`, !r.ok && !r.hasAudio && (lang === 'hi' ? /बिना संगीत के बनी/.test(r.status) && !/संगीत के साथ/.test(r.status) : /Made without music/.test(r.status) && !/with music/.test(r.status)) && /Instagram/.test(r.status) && /🔇|No music|संगीत नहीं/.test(r.badge), JSON.stringify(r));
-  // B-042a AC6b (D-055): on the website the no-H.264 note ends with "Get the app for music" (never shown in the app: qa/nativesave.mjs build has isNative).
-  check(`${lang}: no H.264 (website): the note has the extra line "Get the app for music"`, lang === 'hi' ? /संगीत के लिए ऐप लें/.test(r.status) : /Get the app for music/.test(r.status), r.status);
+  // B-042a AC6b (D-055), review M2: "Get the app for music" is off (APP_MUSIC_SLOW_PATH = false until B-042b ships), whatever the phone.
+  check(`${lang}: no H.264 (flag off): the note has no "Get the app" line`, !/Get the app|ऐप लें/.test(r.status), r.status);
   check(`${lang}: no H.264: after Download it says Saved without music`, lang === 'hi' ? /बिना संगीत के सेव हुई/.test(r.savedStatus) : /Saved without music/.test(r.savedStatus), r.savedStatus);
+  await L.close();
+  // 2a. The flag forced ON (test hook `window.__pqAppMusic`): the line shows for an Android browser only. (Inside the app it is never shown: the code checks isNative, and the app build's save is qa/nativesave.mjs.)
+  const GET_APP = lang === 'hi' ? /संगीत के लिए ऐप लें/ : /Get the app for music/;
+  L = await reel(() => { window.__pqAppMusic = true; Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' }); VideoEncoder.isConfigSupported = async (c) => ({ supported: false, config: c }); }, lang);
+  r = await makeAndRead(L, `${lang}-no-h264-android-flag`, true);
+  check(`${lang}: no H.264, flag on, Android: the note has "Get the app for music"`, GET_APP.test(r.status) && !r.hasAudio, r.status);
+  await L.close();
+  L = await reel(() => { window.__pqAppMusic = true; VideoEncoder.isConfigSupported = async (c) => ({ supported: false, config: c }); }, lang);
+  r = await makeAndRead(L, `${lang}-no-h264-desktop-flag`, false);
+  check(`${lang}: no H.264, flag on, desktop browser: no "Get the app" line`, !GET_APP.test(r.status) && /Instagram/.test(r.status), r.status);
+  await L.close();
+  // 2a2. A config that passes the probe but fails while encoding (every configure() throws): the real-time recorder saves it, and the result is honest (review M1).
+  L = await reel(() => { const R = VideoEncoder; window.VideoEncoder = class extends R { configure() { throw new Error('stub: configure refused'); } }; }, lang);
+  r = await makeAndRead(L, `${lang}-runtime-fail`, false);
+  check(`${lang}: every config fails at configure(): Made without music + the reason, silent file, never "with music"`, !r.ok && !r.hasAudio && (lang === 'hi' ? /बिना संगीत के बनी/.test(r.status) && !/संगीत के साथ/.test(r.status) : /Made without music/.test(r.status) && !/with music/.test(r.status)) && /Instagram/.test(r.status), JSON.stringify(r));
   await L.close();
   // 2b. Only the rotated 1920x1080 rung works (B-042a AC6): the sheet and the result still say "with music", the file has AAC and is stored landscape with a rotation.
   L = await reel(onlyRung4, lang);

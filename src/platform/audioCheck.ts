@@ -65,6 +65,8 @@ async function ladderTrial(out: Log) {
   if (!l) return out('(a1) H.264 ladder: no result');
   out(`(a1) H.264 ladder: ${l.taken ? `took rung ${l.taken}` : 'no rung works (Reels save without music)'} · probe ${l.ms.toFixed(0)} ms`);
   for (const t of l.tried) out(`(a1)   ${t}`);
+  for (const t of l.skipped ?? []) out(`(a1)   skipped (failed while encoding before): ${t}`);
+  for (const t of l.fails ?? []) out(`(a1)   ${t}`);
 }
 
 /** Really encodes 30 frames at the ladder's rung (1080x1920 when the first rung works): whether the encoder works and how fast (the fps decides how long a save takes). */

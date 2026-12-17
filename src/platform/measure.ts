@@ -20,7 +20,7 @@ type RecBase = { mime: string; seconds: number; frames: number; bitrate: number;
 /** The last video: frame by frame (WebCodecs, with its encode speed) or real time (MediaRecorder, with its late frames). */
 export type Rec = RecBase & ({ path: 'webcodecs'; encodeFps: number; rung?: string } | { path: 'mediarecorder'; late: number });
 /** The H.264 ladder's last probe (B-042a): every config tried with the browser's answer, the one taken ('' = none) and how long the probe took. */
-export type LadderNote = { tried: string[]; taken: string; ms: number };
+export type LadderNote = { tried: string[]; taken: string; ms: number; /** configs left out because they failed while encoding before */ skipped?: string[]; /** "runtime fail <rung>: <error>" lines of this session */ fails?: string[] };
 let started = false;
 const takes: Take[] = [];
 /** Everything the report (measureReport.ts, loaded only when the panel opens) reads. */

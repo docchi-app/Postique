@@ -302,6 +302,131 @@ if (want('none')) {
   await pg.close();
 }
 
+/* ---------- 5b. runtime fall-through (review M1): a rung that passes isConfigSupported but fails while encoding ---------- */
+
+/** Wraps VideoEncoder: logs every configure() as "codec WxH" and breaks the configs `window.__fail.match(cfg)` picks, the way `window.__fail.mode` says:
+ *  'configure' (configure() throws), 'encode' (the error callback fires after 12 frames and nothing more comes out), 'stall' (frames go in, nothing comes out, the queue never drains). */
+const failing = () => {
+  const Real = window.VideoEncoder;
+  window.__configures = [];
+  window.VideoEncoder = class extends Real {
+    constructor(init) {
+      super(init);
+      this.__init = init;
+      this.__n = 0;
+      this.__bad = false;
+    }
+    configure(cfg) {
+      const f = window.__fail;
+      window.__configures.push(`${cfg.codec} ${cfg.width}x${cfg.height}`);
+      this.__bad = !!f?.match(cfg);
+      if (this.__bad && f.mode === 'configure') throw new Error('stub: configure refused');
+      return super.configure(cfg);
+    }
+    encode(frame, opts) {
+      if (this.__bad) {
+        const mode = window.__fail.mode;
+        this.__n++;
+        if (mode === 'encode') {
+          if (this.__n === 12) this.__init.error(new DOMException('stub: the encoder died', 'EncodingError'));
+          if (this.__n >= 12) return;
+        }
+        if (mode === 'stall') return;
+      }
+      return super.encode(frame, opts);
+    }
+    get encodeQueueSize() {
+      return this.__bad && window.__fail.mode === 'stall' ? this.__n : super.encodeQueueSize;
+    }
+  };
+};
+const bothStubs = `(${stub})();(${failing})();`;
+const setFail = (pg, mode, match) => pg.evaluate(([m, f]) => (window.__fail = { mode: m, match: new Function('c', `return ${f}`) }), [mode, match]);
+const save = (pg, music) => pg.evaluate((a) => window.qa.exportVideo(a), { id: 'bento', keep: true, ...(music ? { music: { b64: song, start: 0, vol: 1 } } : {}) });
+const confs = (pg) => pg.evaluate(() => window.__configures);
+
+if (want('runtime')) {
+  // A. rung 1 (High) refuses at configure(): the Reel with music comes from rung 2 (H.264 + AAC), and the next save goes straight to rung 2.
+  {
+    const label = 'runtime: High configure() fails';
+    const logs = [];
+    const pg = await open('', bothStubs, logs);
+    await setFail(pg, 'configure', `c.codec === '${HIGH}'`);
+    const v = await save(pg, true);
+    const calls1 = await pg.evaluate(() => window.__calls.length);
+    const file = path.join(out, 'runtime-configure-rung2.mp4');
+    if (v.b64) fs.writeFileSync(file, Buffer.from(v.b64, 'base64'));
+    console.log(`${label}: ${v.error ?? `rung ${v.rung?.rung}, ${v.encoder}, audio ${v.audio}`}; configure() calls ${(await confs(pg)).join(' | ')}`);
+    if (v.encoder !== 'webcodecs' || v.rung?.rung !== 2 || v.audio === 'none') fail(`${label}: made by ${v.encoder} on rung ${v.rung?.rung}, audio ${v.audio}`);
+    if ((await confs(pg)).join() !== `${HIGH} 1080x1920,${MAIN} 1080x1920`) fail(`${label}: configure() calls ${(await confs(pg)).join(' | ')}`);
+    if (v.b64) checkFile(file, label, 2, Math.round(v.seconds * FPS), true);
+    if (!logs.some((l) => /runtime fail 1 High 1080x1920/.test(l))) fail(`${label}: no "runtime fail" line in the console`);
+    const note = (await pg.evaluate(() => window.qa.ladder())).note;
+    if (!note.fails?.some((l) => /^runtime fail 1 High 1080x1920: /.test(l)) || !note.taken.startsWith('2')) fail(`${label}: the ladder note is ${JSON.stringify(note)}`);
+    // The second save in this session: straight to rung 2, no new probe call for the bad config, no configure() of it.
+    const v2 = await save(pg, true);
+    const after = await confs(pg);
+    console.log(`  second save: rung ${v2.rung?.rung}, ${v2.encoder}, audio ${v2.audio}; configure() calls now ${after.length}, isConfigSupported calls ${calls1} -> ${await pg.evaluate(() => window.__calls.length)}`);
+    if (v2.encoder !== 'webcodecs' || v2.rung?.rung !== 2 || v2.audio === 'none') fail(`${label}: second save made by ${v2.encoder} on rung ${v2.rung?.rung}`);
+    if (after.join() !== `${HIGH} 1080x1920,${MAIN} 1080x1920,${MAIN} 1080x1920`) fail(`${label}: the second save tried ${after.slice(2).join(' | ')} (the bad config must not be tried again)`);
+    // The failure is remembered per browser build + user agent: after a reload the ladder skips High without asking.
+    const stored = await pg.evaluate(() => localStorage.getItem('pq-bad-h264'));
+    await pg.reload();
+    await pg.waitForFunction(() => window.qa);
+    await pg.evaluate(() => window.qa.init());
+    const r = await pg.evaluate(() => window.qa.ladder());
+    const asked = await pg.evaluate(() => window.__calls);
+    console.log(`  after a reload: stored ${stored}; ladder asked ${asked.join(' | ')}, took rung ${r.rung?.rung}, skipped ${r.note.skipped?.join(', ')}`);
+    if (!stored || !stored.includes(`${HIGH} 1080x1920`)) fail(`${label}: nothing stored in localStorage (${stored})`);
+    if (asked[0] !== `${MAIN} 1080x1920` || r.rung?.rung !== 2 || !r.note.skipped?.some((x) => /^1 High/.test(x))) fail(`${label}: after a reload the ladder asked ${asked.join(' | ')} and took rung ${r.rung?.rung}`);
+    await pg.close();
+  }
+  // B. High and Main fail MID-encode (the error callback): two demotions, rung 3 makes the (silent) file.
+  {
+    const label = 'runtime: High and Main die mid-encode';
+    const pg = await open('', bothStubs);
+    await setFail(pg, 'encode', `c.codec !== '${BASE}'`);
+    const v = await save(pg, false);
+    const file = path.join(out, 'runtime-encode-rung3.mp4');
+    if (v.b64) fs.writeFileSync(file, Buffer.from(v.b64, 'base64'));
+    console.log(`${label}: ${v.error ?? `rung ${v.rung?.rung}, ${v.encoder}`}; configure() calls ${(await confs(pg)).join(' | ')}`);
+    if (v.encoder !== 'webcodecs' || v.rung?.rung !== 3) fail(`${label}: made by ${v.encoder} on rung ${v.rung?.rung}`);
+    if (v.b64) checkFile(file, label, 3, Math.round(v.seconds * FPS), false);
+    await pg.close();
+  }
+  // C. Every config fails: three tries per save (two demotions), then the real-time recorder with the honest "no-h264" reason. A save walks down
+  // three configs at a time and remembers them: nine configs = three saves, the fourth asks the encoder nothing.
+  {
+    const label = 'runtime: every config fails';
+    const pg = await open('', bothStubs);
+    await setFail(pg, 'configure', 'true');
+    let n = 0;
+    for (const save_ of [1, 2, 3, 4]) {
+      const v = await save(pg, true);
+      const c = await confs(pg);
+      console.log(`${label}, save ${save_}: ${v.error ?? `${v.encoder}, audio ${v.audio}, why ${v.audioWhy}, format ${v.fmt}`}; configure() calls so far ${c.length}`);
+      if (v.encoder !== 'mediarecorder' || v.audio !== 'none' || v.audioWhy !== 'no-h264') fail(`${label}, save ${save_}: ${v.encoder} / audio ${v.audio} / why ${v.audioWhy}, want mediarecorder / none / no-h264`);
+      const want_ = Math.min(9, save_ * 3);
+      if (c.length !== want_) fail(`${label}, save ${save_}: ${c.length} configure() calls, want ${want_}`);
+      n = c.length;
+    }
+    const r = await pg.evaluate(() => window.qa.ladder());
+    if (r.rung !== null || n !== 9) fail(`${label}: the ladder still offers ${JSON.stringify(r.rung)} after nine failures`);
+    if (r.note.fails?.length !== 9) fail(`${label}: ${r.note.fails?.length} runtime fails logged, want 9`);
+    await pg.close();
+  }
+  // D. A forced rung is a test tool: it does not fall through (and does not remember anything).
+  {
+    const label = 'runtime: forced rung 1 fails';
+    const pg = await open('?vrung=1', bothStubs);
+    await setFail(pg, 'configure', `c.codec === '${HIGH}'`);
+    const v = await save(pg, true);
+    console.log(`${label}: ${v.error ?? `${v.encoder}, audio ${v.audio}, why ${v.audioWhy}`}; configure() calls ${(await confs(pg)).join(' | ')}`);
+    if (v.encoder !== 'mediarecorder' || (await confs(pg)).length !== 1) fail(`${label}: ${v.encoder}, ${(await confs(pg)).length} configure() calls`);
+    await pg.close();
+  }
+}
+
 /* ---------- 6. the size guard's second take, on every rung (AC8) ---------- */
 
 /** The first encoder's frames are padded with H.264 filler data (valid, ignored by players) until the file is far over 15 MB (as qa/video.mjs does). */
@@ -343,6 +468,11 @@ for (const rung of process.env.SKIP_RETRY ? [] : RUNGS) {
   if (v.b64) fs.writeFileSync(file, Buffer.from(v.b64, 'base64'));
   console.log(`${label}: ${v.error ?? `${(v.bytes / 1e6).toFixed(2)} MB by ${v.encoder} rung ${v.rung?.rung}; ${retried ?? 'no re-encode logged'}`}`);
   if (!retried) fail(`${label}: the over-size first take was not encoded again`);
+  // Review S2/S4: the first take's log line names the bitrate the encoder really got (the rung's share of the budget); the retry is 80% of THAT, no floor.
+  const firstBps = +(logs.find((l) => /\[postique\] video webcodecs rung \d.* at (\d+) bps/.test(l))?.match(/ at (\d+) bps/)?.[1] ?? 0);
+  const retryBps = +(retried?.match(/re-encoded at (\d+) bps/)?.[1] ?? 0);
+  console.log(`  first take ${firstBps} bps, retry ${retryBps} bps (${(retryBps / firstBps).toFixed(3)} x)`);
+  if (!firstBps || retryBps !== Math.floor(firstBps * 0.8)) fail(`${label}: retry at ${retryBps} bps is not 80% of the first take's ${firstBps} bps`);
   if (v.error || v.bytes > MAX_BYTES) fail(`${label}: ${v.error ?? v.bytes + ' bytes'} is over the cap`);
   if (v.encoder !== 'webcodecs' || v.rung?.rung !== rung) fail(`${label}: made by ${v.encoder} on rung ${v.rung?.rung}`);
   if (v.b64) checkFile(file, label, rung, Math.round(v.seconds * FPS), false);
