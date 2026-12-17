@@ -488,9 +488,9 @@ if (want('runtime')) {
   }
   // C3. Size retry: one save has ONE demotion budget (the retry cannot demote twice more) and a retry that lost the song keeps the first take WITH music (even over the cap).
   {
-    const label = 'runtime: size retry shares the budget and keeps the song';
+    const label = 'runtime: size retry shares the budget, and the take within the cap wins over the one with the song';
     // The first take is on rung 2: High fails at configure() (demotion 1), Main takes it and its frames are padded (300 kB each) to 36 MB. The retry's Main and
-    // Baseline fail too: with the budget left (one demotion) the retry demotes once, gives up on the next and the real-time recorder (silent) must NOT replace the first take.
+    // Baseline fail too: with the budget left (one demotion) the retry demotes once, gives up on the next and the real-time recorder makes a small silent file. The first take (37 MB, with music) is over the 15 MB cap, so the small silent one wins, with the reason 'encoder'.
     const padMain = () => {
       const Real = window.VideoEncoder;
       window.VideoEncoder = class extends Real {
@@ -524,7 +524,7 @@ if (want('runtime')) {
     const v = await save(pg, true);
     const c = await confs(pg);
     console.log(`${label}: ${v.error ?? `${(v.bytes / 1e6).toFixed(1)} MB by ${v.encoder} rung ${v.rung?.rung}, audio ${v.audio}, why ${v.audioWhy}`}; configure() calls ${c.join(' | ')}`);
-    if (v.error || v.encoder !== 'webcodecs' || v.audio === 'none' || v.bytes < MAX_BYTES) fail(`${label}: want the padded first take kept with its music (got ${v.error ?? v.encoder}, audio ${v.audio}, ${v.bytes} bytes)`);
+    if (v.error || v.encoder !== 'mediarecorder' || v.audio !== 'none' || v.audioWhy !== 'encoder' || v.bytes > MAX_BYTES) fail(`${label}: want the small silent retry within the cap, reason 'encoder' (got ${v.error ?? v.encoder}, audio ${v.audio}, why ${v.audioWhy}, ${v.bytes} bytes)`);
     if (c.length !== 4) fail(`${label}: ${c.length} configure() calls (${c.join(' | ')}), want 4: High, Main, then the retry's Main and Baseline`);
     await pg.close();
   }

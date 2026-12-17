@@ -588,9 +588,11 @@ async function record(
     onProgress(0);
     const second = mark(await encodeOnce(c, seconds, draw, onProgress, lower, first.audioWhy ? undefined : audio, true, budget));
     console.info(`[postique] video over ${MAX_VIDEO_BYTES} bytes, re-encoded at ${lower} bps: ${second.blob.size} bytes`);
-    // A second take that lost the song (its encoder failed) is not worth the smaller file: the Reel with its music stays.
-    if (audio && first.audio !== 'none' && second.audio === 'none') return first;
-    return second.blob.size < first.blob.size ? second : first;
+    // The cap is what keeps WhatsApp Status and shares from failing: the take within it wins, even if its song was lost (the first take is over it, so a
+    // second one within it always wins). Then, if neither fits, the smaller one (as always). A song lost in the retry is the retry's own failure ("encoder"), never
+    // "this phone can't", because the first take just had it.
+    const pick = second.blob.size <= MAX_VIDEO_BYTES || second.blob.size < first.blob.size ? second : first;
+    return pick === second && audio && first.audio !== 'none' && second.audio === 'none' ? { ...second, audioWhy: 'encoder' } : pick;
   } catch (e) {
     console.warn('[postique] video re-encode failed, keeping the first take', e);
     return first;
