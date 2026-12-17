@@ -1,5 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { WINDOWS, ONE_SIDED, compose, frames, washAlpha, zoomScale, type Active, type Concrete } from '../../engine/beat/transitions';
+import { cover } from '../../engine/draw';
+import type { Img } from '../../engine/types';
 import type { TransitionId } from '../../engine/beat/types';
 import { reducedMotion, haptic } from '../motion';
 import type { ReelStrings } from './strings';
@@ -9,6 +11,8 @@ type Props = {
   value: TransitionId;
   onChange: (v: TransitionId) => void;
   s: ReelStrings;
+  /** The draft's photos in order (samples until the person adds some): the first two are what the tiles play on. */
+  photos: Img[];
 };
 
 /** The loop each tile plays, in seconds, with the cut (the beat) in the middle. */
@@ -20,44 +24,44 @@ const TH = 96;
 /** What Auto cycles through on its tile. */
 const AUTO_CYCLE: Concrete[] = ['flash', 'slide', 'zoom', 'whip', 'glitch', 'fade'];
 
-/** Two sample frames, made once: a warm one and a cool one, so every effect shows on something that has a shape. */
-function sampleFrames(w: number, h: number): [HTMLCanvasElement, HTMLCanvasElement] {
-  const mk = (c0: string, c1: string, shape: (g: CanvasRenderingContext2D) => void) => {
+/**
+ * The two photos every tile plays on, made once per photo pair at tile size: the draft's own first two (a lone photo is mirrored for the second),
+ * or, with none yet, a warm and a cool gradient. Cached bitmaps: a tile never touches a template render.
+ */
+function tileFrames(photos: Img[], w: number, h: number): [HTMLCanvasElement, HTMLCanvasElement] {
+  const mk = (draw: (g: CanvasRenderingContext2D) => void) => {
     const cv = document.createElement('canvas');
     cv.width = w;
     cv.height = h;
     const g = cv.getContext('2d')!;
-    const grad = g.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, c0);
-    grad.addColorStop(1, c1);
-    g.fillStyle = grad;
+    g.fillStyle = '#000';
     g.fillRect(0, 0, w, h);
-    shape(g);
+    draw(g);
     return cv;
   };
-  return [
-    mk('#ff8a5c', '#7a2e4d', (g) => {
-      g.fillStyle = 'rgba(255,255,255,0.9)';
-      g.beginPath();
-      g.arc(w * 0.5, h * 0.42, w * 0.22, 0, Math.PI * 2);
-      g.fill();
-      g.fillRect(w * 0.12, h * 0.78, w * 0.76, h * 0.07);
-    }),
-    mk('#3cc8ff', '#16305e', (g) => {
-      g.fillStyle = 'rgba(255,255,255,0.9)';
-      g.beginPath();
-      g.moveTo(w * 0.5, h * 0.2);
-      g.lineTo(w * 0.74, h * 0.45);
-      g.lineTo(w * 0.5, h * 0.7);
-      g.lineTo(w * 0.26, h * 0.45);
-      g.fill();
-      g.fillRect(w * 0.12, h * 0.78, w * 0.4, h * 0.07);
-    }),
-  ];
+  const grad = (c0: string, c1: string) => (g: CanvasRenderingContext2D) => {
+    const gr = g.createLinearGradient(0, 0, w, h);
+    gr.addColorStop(0, c0);
+    gr.addColorStop(1, c1);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+  };
+  const [p0, p1] = photos;
+  if (!p0) return [mk(grad('#ff8a5c', '#7a2e4d')), mk(grad('#3cc8ff', '#16305e'))];
+  const A = mk((g) => cover(g, p0, 0, 0, w, h, 1.05));
+  const B = p1
+    ? mk((g) => cover(g, p1, 0, 0, w, h, 1.05))
+    : mk((g) => {
+        g.translate(w, 0);
+        g.scale(-1, 1);
+        g.drawImage(A, 0, 0);
+      });
+  return [A, B];
 }
 
 /** Paints one tile at `tau` seconds into its loop. */
 function paint(g: CanvasRenderingContext2D, w: number, h: number, kind: Concrete, tau: number, A: HTMLCanvasElement, B: HTMLCanvasElement, seed: number) {
+  // A is the photo going out, B the one coming in.
   const f = tau * 30;
   const cut = CUT_AT * 30;
   const dt = f - cut;
@@ -92,12 +96,12 @@ function paint(g: CanvasRenderingContext2D, w: number, h: number, kind: Concrete
   } else {
     compose(g, w, h, act, A, B, seed);
   }
-  // A lime dot lights on the beat and fades.
-  const since = Math.max(0, tau - CUT_AT);
-  const lit = tau >= CUT_AT ? Math.max(0, 1 - since / 0.3) : 0;
-  g.fillStyle = `rgba(215,255,61,${0.35 + 0.65 * lit})`;
+  // The beat dot, as in the mockup: lime for a moment around the cut, a quiet white otherwise.
+  const on = Math.abs(dt) < 0.06 * 30;
+  const k = w / 60;
+  g.fillStyle = on ? '#d7ff3d' : 'rgba(255,255,255,0.55)';
   g.beginPath();
-  g.arc(w - 9, 9, 3.5 + 1.5 * lit, 0, Math.PI * 2);
+  g.arc(w / 2, h - 7 * k, (on ? 3.2 : 2.2) * k, 0, Math.PI * 2);
   g.fill();
 }
 
@@ -106,15 +110,18 @@ function paint(g: CanvasRenderingContext2D, w: number, h: number, kind: Concrete
  * loop with a lime dot on the beat, a 2 px lime ring on the chosen one, and a line under the row about it.
  * One rAF loop draws all tiles, only while the row is on screen (and the page is visible); reduced motion shows each tile's peak frame.
  */
-export function TransitionRow({ value, onChange, s }: Props) {
+export function TransitionRow({ value, onChange, s, photos }: Props) {
   const root = useRef<HTMLDivElement>(null);
+  // The first two photos that are there (not an empty spot); the effect below re-makes the tile frames only when these change.
+  const pa = photos[0];
+  const pb = photos[1];
   useEffect(() => {
     const el = root.current;
     if (!el) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(TW * dpr);
     const h = Math.round(TH * dpr);
-    const [A, B] = sampleFrames(w, h);
+    const [A, B] = tileFrames([pa, pb].filter(Boolean), w, h);
     const cvs = [...el.querySelectorAll<HTMLCanvasElement>('canvas[data-tr]')];
     for (const c of cvs) {
       c.width = w;
@@ -134,7 +141,9 @@ export function TransitionRow({ value, onChange, s }: Props) {
       for (const c of cvs) {
         const id = c.dataset.tr as TransitionId;
         const kind: Concrete = id === 'auto' ? AUTO_CYCLE[loop % AUTO_CYCLE.length] : id;
-        paint(c.getContext('2d')!, w, h, kind, tau, A, B, loop + 11);
+        // Each loop swaps the two photos, so the cut is never a jump back to the first one.
+        const odd = loop % 2 === 1;
+        paint(c.getContext('2d')!, w, h, kind, tau, odd ? B : A, odd ? A : B, loop + 11);
       }
       if (!still) raf = requestAnimationFrame(frame);
     };
@@ -161,7 +170,7 @@ export function TransitionRow({ value, onChange, s }: Props) {
       document.removeEventListener('visibilitychange', kick);
       for (const c of cvs) c.width = c.height = 0;
     };
-  }, []);
+  }, [pa?.el, pb?.el]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="rl-tr" ref={root}>
       <div className="rl-h">

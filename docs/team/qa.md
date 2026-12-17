@@ -21,6 +21,7 @@ qa-shots/ may live on the branch for review but is never merged to main.
 - Every horizontal scroller: start/end padding = gutter (16), last item fully reachable, a peek of the next, no overflow past the screen.
 - No text cut mid-word/sentence: one line ends in an ellipsis, multi-line uses line-clamp; check the longest hi string at 360.
 - Every tap target ≥44x44 (visual can be smaller; pad the hit area).
+- No non-auto overscroll-behavior on a box the user doesn't scroll (B-041: it ends the scroll chain, so a swipe starting on it does nothing). Swipe gate: qa/sheet-touch.mjs + qa/overlay-touch.mjs (real CDP touch).
 - Every sheet/dialog/menu: scrim, page behind locked (wheel + touch), Back closes it, scrim tap closes non-destructive ones.
 - One transient at a time: a toast never covers a sheet button; toasts queue behind dialogs.
 - Sheet heights fit their content; no empty band under a single row at half.
