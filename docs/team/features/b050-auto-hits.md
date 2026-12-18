@@ -1,5 +1,5 @@
 # B-050 Hits found automatically on the phone, for any song
-Status: building · Tier: T2 · Branch: feat/b050-auto-hits
+Status: live (merged 2026-12-18, owner OK) · Tier: T2 · Branch: feat/b050-auto-hits
 Report to: session_01DKV8rgQFRfqCkMp2GVbjVS   (use this id with send_message, not "@parent")
 
 ## Goal (2 lines)
@@ -58,3 +58,10 @@ D2 If the generator can't render a negative quickly, use CC0 loops for it and sa
 
 ## QA + check-ins
 qa.md core + AC9/AC10 output in the report. Push once at the end; no CI dispatch. Report to the lead AC by AC, ≤20 lines; status pings ≤3 lines; report at 250K and hand off.
+
+## Built (merged 2026-12-18, owner OK)
+src/music/hits.ts detector inside the My-song analysis (high band added to the envelope; +2–3.5 % time, +90 KB/4 min). Drop: downbeat score relative to the song's bar-to-bar change, DROP_MIN 4, ≥4 bars held, abrupt/steady-before/plateau rules, DROP_GAP 12 s. Roll: 2 bars before a drop, per-beat density, needs stronger/denser hits or gap speed-up (a noise swell alone is not a roll), starts where density steps up. MIN_CONF 1.25 → no hits. Rec hits + hitsV 1; failures retry (hitsTry ≤3); migration at idle, one song per idle, new hits shown on the next open (holdSong).
+Results: drops found Baraat 13.24, Neon 15.25, Kirtan, Dhol; missed Baraat drop2 + lofi second drops (no level step). Roll recall Baraat 84 %, Neon 88 %, Dhol 75 % (48k and 44.1k); 0 rolls on lofi/Desi/Kirtan; 9 own negatives + 6 riser variants: 0 rolls. qa/fixtures/hits (own audio, ~1.2 MB).
+Known limits: Baraat 0 rolls at 22.05 kHz; riser vs quiet-32nd swell margin thin; MIN_CONF 1.25 margin thin (ambient 1.20, monsoon 1.31): beatless real songs rely on the plateau rules; hits only in the first 240 s; real songs untested (owner: node scripts/hits-eval.mjs <file|dir>).
+## Review DA findings + resolution
+session_01DKV8riK8AnunkF8awr9uuW: MUST swell-OR false rolls on risers → fixed; S1 back-walk → fixed; S2 hitsV on failure → fixed; S3 idle per song + no mid-edit re-plan → fixed (79e7057). S4 thin MIN_CONF noted above. LATER → B-051.
