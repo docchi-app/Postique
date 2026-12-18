@@ -1,12 +1,12 @@
 # NOW (live handover; rewrite on every state change)
-Lead: #13 (put your session id here, D-057). Earlier: #12 session_01DKV8rjLt74T7AHXRX1rfmu (2026-12-18). #11 session_01DKV8rgQFRfqCkMp2GVbjVS, #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg.
+Lead: #13 session_01DKV8rhTUgTpoJ1JyX5T5Yh (2026-12-18). Earlier: #12 session_01DKV8rjLt74T7AHXRX1rfmu (2026-12-18). #11 session_01DKV8rgQFRfqCkMp2GVbjVS, #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg.
 App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native transcode slow path, APP_MUSIC_SLOW_PATH on), B-048 (cuts follow library hits), B-049 (OTA carry retries; never deploy without ota/), B-050 (automatic hits on the phone for My songs). Trending OFF until launch (D-050).
 
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
 ## Live children (all report to lead #12)
-- SEASON 1 LIVE (D-062): merged to main 2026-12-18 ~18:0xZ in one push. Checked by #12 at ~18:05Z: Pages green, OTA ota/dev/v3 = 630e429 (merge 266aed5 + docs). android.yml for 630e429 was still running: lead #13 checks it ONCE (smoke hang known). Owner phone check welcome. Owner deletes merged branches (feat/season-1*, design/season-1*, review/season-1-*, da/season-1, qa/season-1-fixes, int/season-1 is local only).
+- SEASON 1 LIVE (D-062): merged to main 2026-12-18 ~18:0xZ in one push. Checked by #12 at ~18:05Z: Pages green, OTA ota/dev/v3 = 630e429 (merge 266aed5 + docs). android.yml for 630e429 checked ONCE by #13 at 20:32Z (run 50382183231, attempt started 20:30Z): apk, apk-test, ota-guards green; video, ota, transcode, save, notify, touch, smoke still running; Counter worker run 50382183128 deploying. Not re-checked (D-057). Owner phone check welcome. Owner deletes merged branches (feat/season-1*, design/season-1*, review/season-1-*, da/season-1, qa/season-1-fixes, int/season-1 is local only).
 - Studies A (template factory) session_01DKV8rjXxNAwnCEqno5sMwe and B (Reels) session_01DKV8rh2ktY1bioVmCvH1FY idle, waiting for owner discussion; C (music) ON HOLD.
 - Scout: rounds 1–5 on scout/2026-12 (r5 @ acf2875 = latest, page TgfNwZy4z9G7CvShfZmUUg); scout sessions archived. Owner: rest of r5 "later". Scheduled task needs the repo added by the owner before 1 Jan.
 
