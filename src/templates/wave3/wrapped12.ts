@@ -44,6 +44,7 @@ const SH = 450;
 const W = SW * N;
 const MX = px(60); // side margin (20)
 const PT = px(100); // plate top on a diptych slide (33.3)
+const DEFAULT_YEAR = '2026';
 const COVER_SLOT = 12;
 const PANO_SLOT = 4; // May
 
@@ -163,6 +164,17 @@ export const wrapped12Tpl: Template = {
     // The accent marks numerals and the month that matters. Any pick stays readable on the bone paper.
     const red = accentOn(accent, BONE, 3);
 
+    /**
+     * Words that carry the default year ("2026, filed.", "अलविदा, 2026") follow the Year field while they are still one of the
+     * example sets' words; words the person typed are theirs and stay as typed.
+     */
+    const followYear = (key: string) => {
+      const v = text[key] || '';
+      const year = (text.year || '').trim();
+      const stock = [wrapped12Tpl.fields.find((f) => f.key === key)?.value, wrapped12Copy.hinglish[key as keyof typeof wrapped12Copy.hinglish], wrapped12Copy.hindi[key as keyof typeof wrapped12Copy.hindi]];
+      return year && year !== DEFAULT_YEAR && stock.includes(v) ? v.split(DEFAULT_YEAR).join(year) : v;
+    };
+
     /** Month name for a chip / label in the labels' language. */
     const monthName = (m: number) => (hi ? MONTH_HI[m] : MONTH_EN[m]);
     const chipFont = (s: number, italic = false) => serif(s, italic);
@@ -249,7 +261,7 @@ export const wrapped12Tpl: Template = {
       const tl = fitLines(ctx, (s) => serif(s, true), text.title || '', room, 2, px(46), px(30), 1.05, 'wrapped12 title');
       ctx.fillStyle = INK;
       ctx.textAlign = 'right';
-      const sub = text.sub || '';
+      const sub = followYear('sub');
       const lastBase = sub ? px(1212) : px(1250);
       tl.lines.forEach((l, k) => paintText(ctx, l, SW - MX, lastBase - (tl.lines.length - 1 - k) * tl.lead));
       if (sub) {
@@ -370,7 +382,7 @@ export const wrapped12Tpl: Template = {
         SP,
       );
       // "2026, filed.": the last word in italic accent. A title too long for the line is shrunk, then cut, all in the accent.
-      const done = text.done || '';
+      const done = followYear('done');
       const room = SW - 2 * MX - rw - px(30);
       let [d0, d1] = lastWord(done);
       ctx.font = serif(px(60));
@@ -406,7 +418,7 @@ export const wrapped12Tpl: Template = {
       }
       // The question left, the sign-off right, on one baseline.
       const by = px(1288);
-      let bye = text.bye || '';
+      let bye = followYear('bye');
       ctx.font = serif(px(30));
       if (ctx.measureText(bye).width > px(330)) bye = ellipsize(ctx, bye, px(330));
       const bw = bye ? ctx.measureText(bye).width : 0;

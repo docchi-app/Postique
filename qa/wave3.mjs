@@ -150,6 +150,19 @@ const sliceDiff = await page.evaluate(async (id) => {
 }, ID);
 check(sliceDiff.every((d) => d === 0), 'every slide alone matches that slide of the strip (diff px: ' + sliceDiff.join(',') + ')');
 
+// 2c. Words that carry the default year follow the Year field; typed words stay as typed.
+const idx7 = (text) => page.evaluate(({ id, text }) => window.qa.shot({ id, text, slide: 7, scale: 1 }), { id: ID, text });
+const [i26, i25, i25typed, i25own, i26own] = [
+  await idx7({}),
+  await idx7({ year: '2025' }),
+  await idx7({ year: '2026', done: '2025, filed.', bye: 'अलविदा, 2025' }),
+  await idx7({ year: '2025', done: '2026 was wild', bye: 'bye 2026' }),
+  await idx7({ year: '2026', done: '2026 was wild', bye: 'bye 2026' }),
+];
+check(i25 !== i26, 'Year 2025: the index title and sign-off change with it');
+check(i25 === i25typed, 'Year 2025: the index looks exactly like "2025, filed." / "अलविदा, 2025" typed by hand');
+check(i25own === i26own, 'typed words keep their own year');
+
 // 3. Photo area per slide (share of the slide a photo covers; chips count as photo).
 const SW = 360, SH = 450, STEP = 3;
 const share = await page.evaluate(
