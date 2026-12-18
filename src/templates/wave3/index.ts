@@ -5,8 +5,9 @@
  */
 import type { Template } from '../../engine/types';
 import { ekDorTpl } from './ekdor';
+import { threeLightsCopy, threeLightsTpl } from './threelights';
 
-export const WAVE3: Template[] = [ekDorTpl];
+export const WAVE3: Template[] = [ekDorTpl, threeLightsTpl];
 
 /** Example copy per template (Hinglish and Hindi sets), for the QA harness. */
 export const DRAFT_COPY: Record<string, { hinglish: Record<string, string>; hindi: Record<string, string> }> = {
@@ -21,4 +22,5 @@ export const DRAFT_COPY: Record<string, { hinglish: Record<string, string>; hind
       end: 'पतंग, छत, और तुम', sub: 'पूरा दिन, एक डोर में', tag: 'उत्तरायण · 14 जनवरी',
     },
   },
+  [threeLightsTpl.id]: threeLightsCopy,
 };
