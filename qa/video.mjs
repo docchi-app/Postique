@@ -47,6 +47,9 @@ for (const id of ['flashcut', 'countdown'])
   for (const len of ['short', 'long'])
     for (const music of SONGS) cases.push({ id, label: `${id} ${len} ${music ? music.bpm + ' BPM' : 'no music'}`, reel: { len, tr: 'auto', music }, beat: true, tag: `${len}-${music ? music.bpm : 'none'}` });
 for (const len of ['short', 'long']) cases.push({ id: 'w2-beatdump', label: `beatdump ${len} no music`, reel: { len, tr: 'auto' }, beat: true, tag: len });
+// Ek Dor (w3-ekdor, season 1): no cuts and no end card (noCuts), so the plan has one segment; Short and Long with no music and with 70 and 175 BPM songs.
+for (const len of ['short', 'long'])
+  for (const music of [undefined, { bpm: 70 }, { bpm: 175 }]) cases.push({ id: 'w3-ekdor', label: `ekdor ${len} ${music ? music.bpm + ' BPM' : 'no music'}`, reel: { len, tr: 'auto', music }, beat: true, tag: `${len}-${music ? music.bpm : 'none'}` });
 // Plain cuts: the spikes sit on the cuts (and the end card).
 for (const [id, len, music] of [['flashcut', 'short', undefined], ['flashcut', 'long', { bpm: 128 }], ['w2-beatdump', 'long', { bpm: 90 }]])
   cases.push({ id, label: `${id} ${len} plain cuts ${music ? music.bpm + ' BPM' : 'no music'}`, reel: { len, tr: 'cut', music }, beat: true, spikes: true, tag: `cut-${len}-${music ? music.bpm : 'none'}` });

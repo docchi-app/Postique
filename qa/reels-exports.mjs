@@ -39,6 +39,10 @@ const CASES = [
   { file: 'countdown-short', id: 'countdown', reel: { len: 'short', tr: 'auto' } },
   { file: 'beatdump-short', id: 'w2-beatdump', reel: { len: 'short', tr: 'auto' } },
   { file: 'beatdump-long', id: 'w2-beatdump', reel: { len: 'long', tr: 'auto' } },
+  { file: 'ekdor-short', id: 'w3-ekdor', reel: { len: 'short', tr: 'auto' } },
+  { file: 'ekdor-long', id: 'w3-ekdor', reel: { len: 'long', tr: 'auto' } },
+  { file: 'ekdor-short-70bpm', id: 'w3-ekdor', reel: { len: 'short', tr: 'auto', music: { bpm: 70 } } },
+  { file: 'ekdor-long-175bpm', id: 'w3-ekdor', reel: { len: 'long', tr: 'auto', music: { bpm: 175 } }, burn: true },
   { file: 'beatdump-long-128bpm', id: 'w2-beatdump', reel: { len: 'long', tr: 'auto', music: { bpm: 128 } }, burn: true },
 ];
 const log = [];
