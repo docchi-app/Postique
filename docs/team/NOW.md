@@ -10,7 +10,10 @@ App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native
   - W-A1 Wrapped carousel session_01DKV8rfeSfzTRPiWXsWoKcp → feat/season-1-wrapped-carousel (also almanac.ts + ExportSheet/Editor one-liners)
   - W-A2 Wrapped Reel session_01DKV8rgZfUgVYEtt2syvVEC → feat/season-1-wrapped-reel
   - W-B Ek Dor kite Reel session_01DKV8rgZrsrB592jboTrJ2P → feat/season-1-kite (review ~28 Dec, live by 8 Jan)
-  - W-C Three Lights: NOT started; start after Wrapped merges (live by 18 Jan).
+  - W-B DONE 15:02Z: feat/season-1-kite @ a4ba872 (shots design/season-1-kite aa3fbe4). Review DA Ek Dor session_01DKV8rjEEWkXbY3y3s7rwtj → review/season-1-kite.
+  - W-A2 DONE: feat/season-1-wrapped-reel @ 9f1afbb (shots design/season-1-wrapped-reel 0898b1f). Review DA after W-A1 finishes (one DA for both Wrapped).
+  - W-C Three Lights session_01DKV8rgRfmJbdA9ERtTvd8B STARTED early (builders were ahead) → feat/season-1-republic.
+  - Plan: if all pass, ONE merge push to main for the batch (D-057), Wrapped never waits past ~22 Dec.
   - Order: Wrapped (A1+A2) → Review DA → owner shots → merge to main ALONE by 22–24 Dec. Then Ek Dor, then Three Lights.
   - Plan DA session_01DKV8rjT1D6vtqtqTZQbVRG done → archive.
 - Studies A (template factory) session_01DKV8rjXxNAwnCEqno5sMwe and B (Reels) session_01DKV8rh2ktY1bioVmCvH1FY idle, waiting for owner discussion; C (music) ON HOLD.
