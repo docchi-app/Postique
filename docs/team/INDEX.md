@@ -44,4 +44,4 @@
 - features/b043-b044-qa-colour.md (live): B-043 stale QA scripts green again, B-044 half sheets fit content (no empty band)
 - features/trend-scout.md (live, D-059): engine 1, monthly creative-director scout: schedule, Scout prompt, outputs; ledger of ideas + owner verdicts in research/scout-ledger.md
 - .claude/skills/ (D-060): vendored design skills canvas-design (template art, mockups) + frontend-design (app UI); README lists source and licence
-- features/season-1.md (building, D-061): 2026 Wrapped carousel + Reel, Ek Dor kite Reel, Three Lights Republic Day; src/templates/wave3
+- features/season-1.md (live, D-061/D-062): 2026 Wrapped carousel + Reel, Ek Dor kite Reel, Three Lights Republic Day; src/templates/wave3

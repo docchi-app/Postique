@@ -6,14 +6,7 @@ App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
 ## Live children (all report to lead #12)
-- SEASON 1 (D-061, features/season-1.md): ALL 4 BUILT + Review DA'd + fix rounds done; builders/DAs archived.
-  - Integration feat/season-1 @ 21c4ce8 (lead merges: carousel 3247bd3, Reel edce4d4, kite 439f6c1, republic b3d6f14; Home order Wrapped, Wrapped Reel, Ek Dor, Three Lights; counts 23|13; almanac.ts = carousel version).
-  - QA helper session_01DKV8rk4Ly4JAVGUbBaBE7u running full suites + combined shots → design/season-1.
-  - RELEASE CANDIDATE feat/season-1 @ 8ca7230 (all fixes in; no regressions vs main; fixer archived). Waiting for owner OK.
-  - OWNER REVIEW PAGE (17:09Z): https://claude.ai/artifact/ANFKgNWR4AAycHmy4hy3R9 (slug 4bd9b181-bbcf-481d-b92a-0348633e25e0). Fixer session_01DKV8rixXhTK3AjafiJx4Hd on feat/season-1: Ek Dor story top band, Reel Hindi name, Ek Dor focus ring, 2 stale QA scripts (+ merges qa/season-1-fixes).
-  - THEN: owner review page (shots: design/season-1-wrapped 1c24870+, design/season-1-wrapped-reel, design/season-1-kite e94b909 incl. compare-mockup-vs-ours.png, design/season-1-republic eb3743d, design/season-1) → owner OK → ONE merge push feat/season-1 → main (+ OTA check, android.yml once) → docs commit (INDEX/NOW/decisions/feature file) → delete nothing (owner deletes branches).
-  - Pre-existing (not ours): qa/drafts.mjs AC1 b1 fails on main too.
-- LEAD CONTEXT ~450K (>250K): owner told 15:50Z; plan = finish season 1 release, then rotate to lead #13.
+- SEASON 1 LIVE (D-062): merged to main 2026-12-18 ~18:0xZ in one push. AFTER-MERGE CHECKS (lead #12 or #13): Pages run green; OTA ota/dev/v3/manifest.json sha = the merge sha; android.yml once (smoke hang known). Owner phone check welcome. Owner deletes merged branches (feat/season-1*, design/season-1*, review/season-1-*, da/season-1, qa/season-1-fixes, int/season-1 is local only).
 - Studies A (template factory) session_01DKV8rjXxNAwnCEqno5sMwe and B (Reels) session_01DKV8rh2ktY1bioVmCvH1FY idle, waiting for owner discussion; C (music) ON HOLD.
 - Scout: rounds 1–5 on scout/2026-12 (r5 @ acf2875 = latest, page TgfNwZy4z9G7CvShfZmUUg); scout sessions archived. Owner: rest of r5 "later". Scheduled task needs the repo added by the owner before 1 Jan.
 

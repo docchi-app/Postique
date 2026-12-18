@@ -1,5 +1,5 @@
 # Season 1: 2026 Wrapped (carousel + Reel), Ek Dor kite Reel, Three Lights (Republic Day)
-Status: building · Tier: T2 (new templates) · Base branch: feat/season-1 @ baea4e2 (empty wave3 registry first in TEMPLATES + harness copy hook). Builder branches from it: feat/season-1-wrapped-carousel (W-A1), feat/season-1-wrapped-reel (W-A2), feat/season-1-kite (W-B), later feat/season-1-republic (W-C). Wrapped merges to main ALONE first.
+Status: LIVE (merged to main 2026-12-18, owner OK D-062) · Tier: T2 (new templates) · Base branch: feat/season-1 @ baea4e2 (empty wave3 registry first in TEMPLATES + harness copy hook). Builder branches from it: feat/season-1-wrapped-carousel (W-A1), feat/season-1-wrapped-reel (W-A2), feat/season-1-kite (W-B), later feat/season-1-republic (W-C). Wrapped merges to main ALONE first.
 Report to: session_01DKV8rjLt74T7AHXRX1rfmu   (use this id with send_message, not "@parent")
 
 ## Goal
@@ -67,6 +67,10 @@ MUST 5 Wrapped panorama (slides 3–4): crop keeps a found face/focus ≥15% of 
 SHOULD taken: December gets a plate (S7 = 3-up 10/11/12 at ≥65% photo; panorama = month 05) · odometer digits in fixed-width cells, tested in every type style; year is a field (default "2026"), roll from year−1 only if numeric · fonts per Q1, no new faces in engine/fonts.ts, Tiro only via the typestyle on-demand loader; flag on shots that Instrument Serif 400 is heavier than Cormorant Light · cache small cover-crops per Img for the 12-cell index; measure p95 vs w2-beatdump for both Reels · Ek Dor captions screen-anchored inside REELS bands · Three Lights abstract (no flag/chakra/emblem), "78th Republic Day" is a field · QA: video/reels-exports cases (short/long, no music, 70 and 175 bpm), notify-known-ids, NOTIF_NAME entries, Home shots · Home: both Wrapped cards on both sides, isNew, Reel kind 'reel'.
 Removed: "short year 6 frames", "Ek Dor Long 6–8 photos". LATER (→ backlog): short-year variant, seasonal Home ordering by date, hide Transitions row when a plan has no boundaries, per-slot photo hints, Lohri/Pongal skins, Airmail/Train, 60 bpm slow Wrapped Reel.
 ## Built
+Integration feat/season-1 @ 8ca7230 (lead merges + fixer). Templates in src/templates/wave3/: wrapped12.ts + almanac.ts (carousel, 13 slots, panorama face-safe crop), wrapped12reel.ts + wrapped12reel.plan.ts (noCuts month scheduler on ½ beats, cover ≤2.5 s, grapheme odometer), ekdor.ts + travel.ts (in-view drawing, precomputed spring camera, stations from beatFrames, kite kept on screen), threelights.ts. Shared: export.ts swipeTiming shortens holds for 8+ slide carousels (only w3-wrapped12 affected); slots > 10 → exportSideMany / 1280 preview / 1280 draft restore (ExportSheet, Editor, drafts/codec); LiveCanvas onTime + Editor hides Words outlines of fields not on screen in Reels. New QA: wrapped12reel-plan, wave3, wave3-reel, wave3-ui, wave3-reel-ui, ekdor, ekdor-ui. Shots: design/season-1 @ 101c2d7 (+ per-template design/season-1-* branches).
+Pre-existing failures (same on main, not ours): drafts AC1 b1, reels-shots (opens card 0), reels-ui 2, music-editor 2 (360x800 downbeat snap).
+## Review DA findings + resolution
+Wrapped (M1 ½-beat months, M2 panorama faces, M3 odometer graphemes, M4 codec cap, M5 merge counts), Ek Dor (M1 Short rests ≥0.8 s, M2 kite size, kite on screen), Three Lights (M1 swipe hint cap + SHOULDs) — all fixed. Integration QA: Ek Dor story top band, Reel Hindi name, stray Words outline — fixed.
 ## Review DA findings + resolution
 ## Decisions (→ D-061)
 ## Incidents / Later
