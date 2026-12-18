@@ -9,7 +9,8 @@ App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native
 - Study A template factory (engine 2): session_01DKV8rjXxNAwnCEqno5sMwe → branch study/template-factory, research/study-template-factory.md. Owns the core schema.
 - Study B Reels design: session_01DKV8rh2ktY1bioVmCvH1FY → study/reels-design, research/study-reels-design.md.
 - Study C music engine: session_01DKV8ricm44xytVx3TjXccK → study/music-engine, research/study-music-engine.md.
-- Trend scout first run (scheduled-task session cse_01DKV8rjcK4HiQVss5o38YMj) → scout/2026-12.
+- Trend scout first run DONE: its push was refused (403: the scheduled task has no repository attached; it also has no send_message tool). Lead copied the output from its artifact to scout/2026-12 @ a49e2c7. Owner review page = the scout's own artifact https://claude.ai/artifact/76pCcdugj3YNLkmKbTr2fJ. FIX before 1 Jan: owner adds docchi-app/Postique to the routine's repositories (claude.ai/code/routines/trig_01DTe34RNN7MPKyjCPd4nqog).
+- Studies A/B/C DONE (A 0db56dd, B 113bb34, C 1cb1a58), all idle, not archived yet (owner discusses each separately).
 - Owner will discuss factory, Reels and music SEPARATELY: present each study on its own; reconcile B/C "schema needs" into A.
 
 ## Engines (D-059)
