@@ -68,6 +68,22 @@ for (const c of sched) {
   if (/^long 175/.test(c.label)) ok(st.slice(0, 4).every((s, i) => st[i + 1].tL - s.tRest <= s.tRest - s.tL), `${c.label}: glide <= rest`);
 }
 
+// 1c. the kite stays inside the frame with a margin until the pull-back (lead, 2nd round): its middle between x 40 and 275 of 360 at every frame.
+for (const c of sched.filter((x) => /^(short (no music|120|175)|long 120)/.test(x.label))) {
+  const r = await page.evaluate(async (a) => {
+    const m = await import('/src/templates/wave3/ekdor.ts');
+    const plan = window.qa.plan({ id: 'w3-ekdor', reel: a.reel });
+    let lo = 1e9, hi = -1e9;
+    for (let f = 0; f < a.tP * 30; f++) {
+      const x = m.ekDorKiteX(plan, f / 30);
+      lo = Math.min(lo, x);
+      hi = Math.max(hi, x);
+    }
+    return { lo, hi };
+  }, { reel: c.reel, tP: c.s.tP });
+  ok(r.lo >= 40 && r.hi <= 275, `${c.label}: the kite's middle stays between x ${r.lo.toFixed(0)} and ${r.hi.toFixed(0)} (40 to 275 allowed)`);
+}
+
 // 2. photo area at rest, with solid magenta photos; and the print is centred and settled (M1): the photo's box is centred on x = 180 (+-3 px) at
 // the middle and at the very end of every rest, in Short (none, 70, 120, 175 BPM) and Long.
 await page.evaluate(() => {

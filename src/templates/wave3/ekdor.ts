@@ -48,9 +48,11 @@ const FW = PW + 2 * MAT;
 const FH = MAT_TOP + PH + SILL;
 /** The push in at rest, and how far ahead of the print the kite is when it lands, and the camera's lead. */
 const DK = 0.06;
-const POP_LEAD = 87;
-const LEAD = 97;
-const DRIFT = 20;
+const POP_LEAD = 70;
+const LEAD = 80;
+/** The kite is never more than this far (design units) ahead of the camera's middle: it stays inside the frame with a wide margin. */
+const MAX_AHEAD = 88;
+const DRIFT = 14;
 /** Kite size: 1 is the mockup's (62 units tall with its tail); it flies over the sky strip and the top of the print. */
 const KITE_S = 1.05;
 const WORLD_W = 1950;
@@ -257,7 +259,7 @@ const scene = cached((timing: BeatTiming): Scene => {
   const cam = springTrack(T, w, W / 2, (t) => {
     for (const s of stops) if (t >= s.tL - 0.05 && t <= s.tRest) return s.x;
     return clamp(objX(t) - LEAD + (0.45 * 2 * (objX(t + 0.02) - objX(t - 0.02))) / 0.04 / w, W / 2, lastX + 30);
-  });
+  }, (t) => objX(t) - MAX_AHEAD);
   const zd = Math.min(1, (T - tP) * 0.55);
   return { T, stops, cam, prog, tP, zd, tText: tP + zd * 0.4 };
 });
@@ -691,4 +693,11 @@ export const ekDorTpl: Template = {
 export function ekDorSchedule(timing: BeatTiming) {
   const sc = scene(timing);
   return { T: sc.T, tP: sc.tP, zd: sc.zd, stops: sc.stops.map((s) => ({ b: s.b, tL: s.tL, tRest: s.tRest })) };
+}
+
+/** Screen x (360 wide) of the kite's middle at second t, for qa/ekdor.mjs: it must stay well inside the frame until the pull-back. */
+export function ekDorKiteX(timing: BeatTiming, t: number) {
+  const sc = scene(timing);
+  const v = viewAt(sc, t);
+  return W / 2 + (path().at(sc.prog(t)).x - v.cx) * v.s;
 }
