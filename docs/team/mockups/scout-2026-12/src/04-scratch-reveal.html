@@ -1,0 +1,38 @@
+<!doctype html><html data-size="1080x1920"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#5B2EFF}
+.bg{position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,#7d5bff,transparent 50%),radial-gradient(circle at 80% 90%,#3a12d6,transparent 50%)}
+.card{position:absolute;left:120px;top:380px;width:840px;height:1000px;border-radius:36px;background:#fff;box-shadow:0 30px 60px rgba(20,0,80,.45);overflow:hidden}
+canvas{position:absolute;left:0;top:0}
+.top{position:absolute;top:262px;left:0;right:0;text-align:center;font:58px Anton;color:#fff;letter-spacing:3px}
+.prize{position:absolute;left:120px;right:120px;top:1420px;text-align:center;color:#fff;font:92px/1 Anton;letter-spacing:1px}
+.fine{position:absolute;left:0;right:0;top:1610px;text-align:center;color:#d9ceff;font:700 24px 'Space Mono'}
+.coin{position:absolute;left:770px;top:1150px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c0,#e0b040 55%,#a77a1a);box-shadow:0 8px 18px rgba(0,0,0,.35);transform:rotate(-20deg)}
+.coin:after{content:'₹';position:absolute;inset:0;display:grid;place-items:center;font:700 70px 'Space Mono';color:#8a6210}
+</style></head><body><div class="bg"></div>
+<div class="top">TODAY'S SURPRISE ✦</div>
+<div class="card"><canvas id="c" width="840" height="1000"></canvas></div>
+<div class="coin"></div>
+<div class="prize">YOU WON:<br>ONE BEST FRIEND.</div>
+<div class="fine">T&amp;C: non-refundable · no exchange · valid forever</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),img=new Image();
+img.onload=async()=>{await document.fonts.load('700 34px "Space Mono"');const s=Math.max(840/img.width,1000/img.height);x.drawImage(img,(840-img.width*s)/2,(1000-img.height*s)/2,img.width*s,img.height*s);
+ const f=document.createElement('canvas');f.width=840;f.height=1000;const g=f.getContext('2d');
+ const gr=g.createLinearGradient(0,0,840,1000);gr.addColorStop(0,'#d7dce4');gr.addColorStop(.35,'#f4f6fa');gr.addColorStop(.5,'#c9ced6');gr.addColorStop(.62,'#e7d9ff');gr.addColorStop(.75,'#c8f0f5');gr.addColorStop(1,'#b8bec8');
+ g.fillStyle=gr;g.fillRect(0,0,840,1000);
+ for(let i=0;i<9000;i++){g.fillStyle='rgba(255,255,255,'+(Math.random()*.25)+')';g.fillRect(Math.random()*840,Math.random()*1000,2,2)}
+ g.fillStyle='rgba(90,90,110,.55)';g.font='700 34px Space Mono';g.textAlign='center';
+ for(let yy=120;yy<1000;yy+=130)for(let xx=-40;xx<900;xx+=260)g.fillText('SCRATCH ✦',xx+(yy/130%2)*130,yy);
+ g.globalCompositeOperation='destination-out';g.lineCap='round';g.lineJoin='round';
+ let seed=5;const r=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ for(let pass=0;pass<3;pass++){g.lineWidth=95+pass*10;g.beginPath();let y0=200+pass*120;g.moveTo(120,y0);
+  for(let k=0;k<7;k++){g.lineTo(140+r()*560,y0+k*48+r()*30);}
+  g.stroke();}
+ g.lineWidth=70;g.beginPath();g.moveTo(560,640);g.lineTo(700,700);g.lineTo(600,760);g.stroke();
+ x.drawImage(f,0,0);};
+img.src='../../../../../public/samples/full/party-balloons.101fd6.jpg';
+</script>
+</body></html>

@@ -1,0 +1,35 @@
+<!doctype html><html data-size="1080x1920"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Kalam:wght@700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#D8C3A0}
+.grain{position:absolute;inset:0;opacity:.5;mix-blend-mode:multiply}
+.print{position:absolute;background:#fff;padding:22px 22px 26px;box-shadow:0 10px 24px rgba(60,40,10,.35)}
+.print div{background-size:cover;background-position:center}
+.tape{position:absolute;width:170px;height:46px;background:rgba(250,245,225,.7)}
+.t{position:absolute;font:700 64px/1.05 Caveat;color:#151310}
+svg.ink{position:absolute;inset:0}
+</style></head><body>
+<svg class="grain" width="1080" height="1920"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="3"/><feColorMatrix values="0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .9 0"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>
+<div class="print" style="left:96px;top:300px;transform:rotate(-4deg)"><div style="width:560px;height:640px;background-image:url(../../../../../public/samples/full/maggi-hills.974d0b.jpg)"></div></div>
+<div class="tape" style="left:250px;top:282px;transform:rotate(-8deg)"></div>
+<div class="print" style="left:500px;top:930px;transform:rotate(5deg)"><div style="width:460px;height:520px;background-image:url(../../../../../public/samples/full/friends-roadtrip.96aac9.jpg)"></div></div>
+<div class="tape" style="left:680px;top:915px;transform:rotate(6deg)"></div>
+<div class="t" style="left:700px;top:330px;width:330px;transform:rotate(3deg)">this one?<br>best maggi<br>of my life.<br><span style="color:#E0402A">no notes.</span></div>
+<div class="t" style="left:80px;top:1130px;width:400px;transform:rotate(-3deg)">← isko tag karo,<br>usne gaadi<br>chalayi thi</div>
+<div class="t" style="left:90px;top:1500px;font-size:54px;color:#3a332a;transform:rotate(-1deg)">day 2 · somewhere near manali</div>
+<svg class="ink" width="1080" height="1920" id="ink"></svg>
+<script>
+// boiled marker strokes: each path drawn twice with seeded jitter = one frame of the 8 fps boil
+let s=11;const r=()=>{s=(s*16807)%2147483647;return s/2147483647-.5};
+function wob(pts,j){return pts.map(([x,y],i)=>(i?'L':'M')+(x+r()*j)+' '+(y+r()*j)).join(' ')}
+function circle(cx,cy,rx,ry,n){const p=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI*2.15-0.4;p.push([cx+Math.cos(a)*rx*(1+r()*.06),cy+Math.sin(a)*ry*(1+r()*.06)])}return p}
+const svg=document.getElementById('ink');
+function path(d,c,w,o){const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',d);e.setAttribute('fill','none');e.setAttribute('stroke',c);e.setAttribute('stroke-width',w);e.setAttribute('stroke-linecap','round');e.setAttribute('stroke-linejoin','round');e.setAttribute('opacity',o);svg.appendChild(e)}
+const circ=circle(390,620,250,240,40);path(wob(circ,6),'#E0402A',9,.95);path(wob(circ,10),'#E0402A',4,.6);
+const arr=[[700,620],[690,640],[670,655],[650,665]];path(wob(arr,5),'#151310',8,1);path(wob([[650,665],[680,645]],3),'#151310',8,1);path(wob([[650,665],[678,688]],3),'#151310',8,1);
+const und=[[90,1580],[300,1584],[520,1576],[700,1582]];path(wob(und,5),'#151310',6,.9);
+for(const [x,y] of [[920,1180],[960,1240],[880,1260]]){path(wob([[x-20,y],[x+20,y]],3),'#E0402A',7,1);path(wob([[x,y-20],[x,y+20]],3),'#E0402A',7,1)}
+const sq=[[870,250],[1010,262],[1000,300],[880,292],[870,250]];
+</script>
+</body></html>
