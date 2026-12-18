@@ -217,13 +217,13 @@ const scene = cached((timing: BeatTiming): Scene => {
   const beatLen = T / nb;
   const intro = nb >= 8 ? 2 : 1;
   const pull = Math.max(1, Math.min(8, Math.ceil(2 / beatLen), nb - intro - 3));
-  const free = Math.max(2.5, nb - intro - pull);
+  const free = Math.max(1, nb - intro - pull);
   const pitch = free / STATIONS;
   // Landings sit on beats when a station has two or more; on half beats from 1.25; below that the show is evenly spaced (a very slow song).
   const unit = pitch >= 2 ? 1 : pitch >= 1.25 ? 0.5 : 0;
   const tP = beatSec(timing, nb - pull);
   const bs: number[] = [];
-  for (let i = 0; i < STATIONS; i++) bs.push(Math.min(nb - pull - 0.5, Math.max(i ? bs[i - 1] + 0.5 : 0, intro + (unit ? unit * Math.round((i * pitch) / unit) : i * pitch))));
+  for (let i = 0; i < STATIONS; i++) bs.push(intro + (unit ? unit * Math.round((i * pitch) / unit) : i * pitch));
   let from = 0;
   const stops: Stop[] = bs.map((b, i) => {
     const x = stationX(i);
@@ -328,11 +328,12 @@ type Sprite = { k: number; fx: number; fy: number; c: HTMLCanvasElement };
 const sprites = new WeakMap<object, Sprite>();
 function printSprite(img: Img, base: number): HTMLCanvasElement | null {
   if (img.ph || ladder.rec || probe.on) return null;
-  const k = Math.min(3, Math.max(0.5, base * SWITCH));
+  // A fixed step of the pixel scale, so the same canvas always picks the same sprite whatever frames came before.
+  const k = Math.min(3, Math.max(0.5, Math.ceil(base * SWITCH * 4) / 4));
   const sc = Math.max(PW / img.w, PH / img.h);
   const crop = cropFor(img, img.w * sc, img.h * sc, PW, PH, 0.45);
   let sp = sprites.get(img.el as object);
-  if (!sp || Math.abs(sp.k - k) > 0.05 * k || Math.abs(sp.fx - crop.fx) > 0.002 || Math.abs(sp.fy - crop.fy) > 0.002) {
+  if (!sp || sp.k !== k || Math.abs(sp.fx - crop.fx) > 0.002 || Math.abs(sp.fy - crop.fy) > 0.002) {
     const c = sprite(Math.ceil(FW * k), Math.ceil(FH * k), (g) => {
       g.scale(k, k);
       g.imageSmoothingQuality = 'high';
@@ -381,6 +382,10 @@ function drawPrint(ctx: CanvasRenderingContext2D, s: Stop, img: Img | undefined,
   // A soft shadow from a few stacked, fading rectangles (a blur would cost a lot of pixels a frame).
   ctx.fillStyle = 'rgba(30,15,25,0.055)';
   for (let k = 4; k >= 1; k--) ctx.fillRect(-FW / 2 - k * 2.2, k * 1.4 + 1, FW + k * 4.4, Math.max(1, hv) + k * 1.6);
+  // The paper itself (mat, photo, roll) exists only down to the unrolled edge.
+  ctx.beginPath();
+  ctx.rect(-FW / 2 - 6, -2, FW + 12, hv + 2 + (u < 0.995 ? 3 : 0));
+  ctx.clip();
   ctx.fillStyle = '#F7F1E6';
   ctx.fillRect(-FW / 2, 0, FW, hv);
   const sp = small > 0 && img ? printSprite(img, small) : null;

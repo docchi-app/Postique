@@ -27,14 +27,16 @@ export function beatSec(timing: BeatTiming, b: number) {
 // ---- colour -----------------------------------------------------------------------------------------------------------------------------
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const isHex = (c: string) => /^#[0-9a-f]{6}$/i.test(c);
 export const mix = (a: string, b: string, u: number) => {
+  if (!isHex(a) || !isHex(b)) return a;
   const A = hex(a);
   const B = hex(b);
   const v = clamp01(u);
   return '#' + A.map((c, i) => Math.round(lerp(c, B[i], v)).toString(16).padStart(2, '0')).join('');
 };
 export const rgba = (h: string, a: number) => {
-  const c = hex(h);
+  const c = isHex(h) ? hex(h) : [0, 0, 0];
   return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 };
 /** A colour along a ramp of [position 0..1, '#rrggbb'] stops, eased a little between them. */
@@ -69,6 +71,12 @@ export function makeProgress(keys: Key[]): (t: number) => number {
     if (i === n - 1) return (k[2] ?? 0) * ((k[1] - keys[i - 1][1]) / (k[0] - keys[i - 1][0]));
     return (k[2] ?? 0.5) * ((keys[i + 1][1] - keys[i - 1][1]) / (keys[i + 1][0] - keys[i - 1][0]));
   });
+  // Never going back: a tangent may be at most 3 times the slope of either segment it touches (the monotone cubic Hermite condition).
+  const slope = (i: number) => (keys[i + 1][1] - keys[i][1]) / Math.max(1e-6, keys[i + 1][0] - keys[i][0]);
+  for (let i = 0; i < n; i++) {
+    const lim = Math.min(i > 0 ? slope(i - 1) : Infinity, i < n - 1 ? slope(i) : Infinity) * 3;
+    if (lim >= 0) m[i] = Math.max(0, Math.min(m[i], lim));
+  }
   return (t) => {
     if (t <= keys[0][0]) return keys[0][1];
     if (t >= keys[n - 1][0]) return keys[n - 1][1] + m[n - 1] * (t - keys[n - 1][0]);
@@ -76,7 +84,7 @@ export function makeProgress(keys: Key[]): (t: number) => number {
     while (t > keys[i + 1][0]) i++;
     const [t0, d0] = keys[i];
     const [t1, d1] = keys[i + 1];
-    const h = t1 - t0;
+    const h = Math.max(1e-6, t1 - t0);
     const u = (t - t0) / h;
     const u2 = u * u;
     const u3 = u2 * u;

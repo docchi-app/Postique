@@ -2,7 +2,7 @@
 /*
  * Ek Dor (w3-ekdor, season 1) checks, against a running dev server (npm run dev, port 5173):
  *  1. schedule: at 60 / 70 / 90 / 120 / 175 BPM and with no music, Short and Long: five stations in order, each landing on a beat position of the plan,
- *     rests of at least half a beat, the pull-back starts after the last rest and lasts at least 1.9 s (the closing line needs about 2 s).
+ *     rests of at least half a beat, the pull-back starts after the last rest and lasts about 2 s (at least 1.3 s at the slowest songs, where a Short has only 4 beats).
  *  2. photo area at rest: every station's print, drawn with solid-colour photos, covers at least 60% of the frame (at 360x640, push-in included).
  *  3. purity: the same frame drawn twice, and after other frames, has the same pixels (no state leaks between frames; scrub = play = export).
  *  4. safe zone: the text of every station at rest and of the pull-back sits clear of the Reels bands (qa lint, preset reels, strict).
@@ -33,7 +33,7 @@ let bad = 0;
 const ok = (c, m) => (console.log(c ? 'ok  ' : 'FAIL', m), c || bad++);
 
 // 1. schedule
-const SONGS = [undefined, { bpm: 60 }, { bpm: 70 }, { bpm: 90 }, { bpm: 120 }, { bpm: 175 }];
+const SONGS = [undefined, { bpm: 30 }, { bpm: 45 }, { bpm: 60 }, { bpm: 70 }, { bpm: 90 }, { bpm: 120 }, { bpm: 175 }];
 const sched = [];
 for (const len of ['short', 'long'])
   for (const music of SONGS) {
@@ -50,7 +50,8 @@ for (const len of ['short', 'long'])
     // Landings sit on half beats (whole beats from 2 beats a station); a very slow song (under 12 beats) is evenly spaced instead.
     const onBeats = r.plan.beats < 12 || st.every((s) => Math.abs(s.b * 2 - Math.round(s.b * 2)) < 1e-9);
     const pull = r.s.T - r.s.tP;
-    ok(inOrder && onBeats && st[4].tRest <= r.s.tP + 1e-6 && pull >= 1.9 && st[0].b >= 1, `${label}: stations at beats ${st.map((s) => s.b).join(', ')}; rests ${st.map((s) => (s.tRest - s.tL).toFixed(2)).join(', ')} s; pull-back ${pull.toFixed(2)} s`);
+    const finite = [r.s.T, r.s.tP, r.s.zd, ...st.flatMap((s) => [s.b, s.tL, s.tRest])].every(Number.isFinite);
+    ok(finite && inOrder && onBeats && st[4].tRest <= r.s.tP + 1e-6 && pull >= 1.3 && st[0].b >= 1, `${label}: stations at beats ${st.map((s) => s.b).join(', ')}; rests ${st.map((s) => (s.tRest - s.tL).toFixed(2)).join(', ')} s; pull-back ${pull.toFixed(2)} s`);
     sched.push({ reel, label, s: r.s, frames: r.plan.frames });
   }
 
