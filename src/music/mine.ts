@@ -6,7 +6,17 @@
 import { tx } from './db';
 import { analyseBuffer, FALLBACK_BYTES, Unreadable, type Analysis } from './analyse';
 import { ms } from './strings';
+import type { Hit } from '../engine/beat/types';
 import type { Song } from './types';
+
+/**
+ * Version of the hit finder (hits.ts) that wrote a record's `hits`. A record without it has not been looked at yet and is analysed again, once, in the
+ * background (see `migrateHits`); `hits: []` with the version means "looked, found none" and is never looked at again. Bump it to look again at every song.
+ */
+const HITS_V = 1;
+/** A look at a song that did not end (the Worker died, the tab was killed) is tried again in the next session, this many times, then the song counts as "found none". */
+const HITS_TRIES = 3;
+let migrationScheduled = false;
 
 /** A phone's songs may be big; 60 MB is the most one file may be. */
 export const MAX_FILE_BYTES = 60 * 1024 * 1024;
@@ -32,6 +42,10 @@ type Rec = {
   energy?: number;
   conf?: number;
   hook?: number;
+  hits?: Hit[];
+  hitsV?: number;
+  /** Looks at this song for hits that were started (counted before each one, so a tab the phone killed counts too); gone once hitsV is written. */
+  hitsTry?: number;
 };
 
 /** First bytes of the file against the signatures of the formats the app reads (not only the MIME type, which a phone may leave empty or wrong). */
@@ -69,6 +83,10 @@ async function load(): Promise<Rec[]> {
   cache = rows.sort((a, b) => b.added - a.added);
   // Kill safety: a row without a beat result starts over.
   for (const r of cache) if (r.status === 'finding' || (r.status === 'ready' && !r.beats)) void analyse(r.id);
+  if (!migrationScheduled) {
+    migrationScheduled = true;
+    idle(() => void migrateHits());
+  }
   return cache;
 }
 
@@ -88,6 +106,7 @@ function toSong(r: Rec): Song {
     ...(r.err ? { err: r.err } : {}),
     ...(r.beats ? { beats: r.beats, downbeats: r.downbeats } : {}),
     hook: r.hook ?? 0,
+    ...(r.hits ? { hits: r.hits } : {}),
     ...(r.peaks ? { peaks: r.peaks } : {}),
     ...(r.energy !== undefined ? { energy: r.energy } : {}),
     ...(r.conf !== undefined ? { conf: r.conf } : {}),
@@ -119,18 +138,18 @@ export async function removeMine(id: string): Promise<void> {
 let queue: Promise<unknown> = Promise.resolve();
 const running = new Set<string>();
 
-function analyse(id: string): Promise<void> {
+function analyse(id: string, job: (id: string) => Promise<void> = run): Promise<void> {
   if (running.has(id)) return Promise.resolve();
   running.add(id);
-  const job = queue.then(async () => {
+  const next = queue.then(async () => {
     try {
-      await run(id);
+      await job(id);
     } finally {
       running.delete(id);
     }
   });
-  queue = job.catch(() => {});
-  return job;
+  queue = next.catch(() => {});
+  return next;
 }
 
 /** A row the person removed while its beat was being found must not come back when the analysis ends. */
@@ -153,11 +172,28 @@ async function viaWorker(blob: Blob): Promise<Analysis> {
         if (e.data.error) reject(e.data.error === 'unreadable' ? new Unreadable(e.data.why) : new Error('fallback: ' + e.data.why));
         else if (e.data.result) resolve(e.data.result as Analysis);
       };
-      w.onerror = (e) => reject(new Error('fallback: ' + (e.message || 'worker failed')));
+      w.onerror = (e) => reject(new Crash(e.message || 'worker failed'));
       w.postMessage({ id: 1, blob });
     });
   } finally {
     w.terminate();
+  }
+}
+
+/** The Worker itself died (out of memory, a crash): not "this phone cannot decode the file", so no fallback and no verdict about the song. */
+class Crash extends Error {}
+
+/** The file is too big for the whole-file fallback decode. */
+class TooBig extends Error {}
+
+/** The Worker, then (when this phone's WebCodecs cannot decode it there) the whole-file decode, small files only. */
+async function decode(blob: Blob): Promise<Analysis> {
+  try {
+    return await viaWorker(blob);
+  } catch (e) {
+    if (e instanceof Unreadable) throw e;
+    if (blob.size > FALLBACK_BYTES) throw new TooBig();
+    return analyseBuffer(blob, () => {});
   }
 }
 
@@ -168,26 +204,104 @@ async function run(id: string) {
   if (!r.blob) return fail(r, 'decode');
   let a: Analysis;
   try {
-    try {
-      a = await viaWorker(r.blob);
-    } catch (e) {
-      if (e instanceof Unreadable) throw e;
-      // This phone's WebCodecs cannot decode it in the Worker: the whole-file decode, small files only.
-      if (r.blob.size > FALLBACK_BYTES) return fail(r, 'big');
-      a = await analyseBuffer(r.blob, () => {});
-    }
-  } catch {
-    return fail(r, 'decode');
+    a = await decode(r.blob);
+  } catch (e) {
+    return fail(r, e instanceof TooBig ? 'big' : 'decode');
   }
   if (!alive(r)) return;
   if (a.length < MIN_SECONDS) {
     r.length = a.length;
     return fail(r, 'short');
   }
-  Object.assign(r, { status: 'ready', length: a.length, bpm: a.bpm, beats: a.beats, downbeats: a.downbeats, peaks: a.peaks, energy: meanEnergy(a.energy), conf: a.conf, hook: a.hook });
+  Object.assign(r, { status: 'ready', length: a.length, bpm: a.bpm, beats: a.beats, downbeats: a.downbeats, peaks: a.peaks, energy: meanEnergy(a.energy), conf: a.conf, hook: a.hook, hits: a.hits, hitsV: HITS_V });
   delete r.err;
   await put(r).catch(() => {});
   emit();
+}
+
+/**
+ * The later look at a song that was found before hits existed (B-050): the row is `ready` and stays so whatever happens, and only `hits` / `hitsV`
+ * are written (never beats, bpm, hook, downbeats), so a saved reel keeps its beat grid. `hitsV` is the verdict "looked": written when the Worker
+ * answered, when the file is unreadable, or when this phone cannot decode it at all. Where the Worker cannot decode a file it is decoded whole
+ * (files up to FALLBACK_BYTES, at idle: that is main-thread work); where the Worker dies the song is left unlooked and tried in the next session,
+ * HITS_TRIES times at most, and then it is "found none".
+ */
+async function runHits(id: string) {
+  const r = (await load()).find((x) => x.id === id);
+  if (!r?.blob) return;
+  const tries = r.hitsTry ?? 0;
+  let hits: Hit[] | null = null;
+  if (tries >= HITS_TRIES) hits = [];
+  else {
+    // Counted before the look: an out-of-memory tab never gets to say it failed.
+    r.hitsTry = tries + 1;
+    await put(r).catch(() => {});
+    try {
+      hits = (await viaWorker(r.blob)).hits;
+    } catch (e) {
+      if (e instanceof Unreadable) hits = [];
+      else if (e instanceof Crash) hits = null;
+      else if (r.blob.size > FALLBACK_BYTES) hits = [];
+      else {
+        await idlePromise();
+        hits = await analyseBuffer(r.blob, () => {}).then(
+          (a) => a.hits,
+          (e2) => (e2 instanceof Unreadable ? [] : null),
+        );
+      }
+    }
+  }
+  if (!hits || !alive(r)) return;
+  // The record on disk gets the hits now; the one the app shows waits while an editor is planning this song's cuts (see holdSong).
+  const saved: Rec = { ...r, hits, hitsV: HITS_V };
+  delete saved.hitsTry;
+  await put(saved).catch(() => {});
+  if (held.has(id)) deferred.set(id, hits);
+  else apply(r, hits);
+}
+
+function apply(r: Rec, hits: Hit[]) {
+  if (!alive(r)) return;
+  r.hits = hits;
+  r.hitsV = HITS_V;
+  delete r.hitsTry;
+  emit();
+}
+
+/** Song ids an open editor is cutting a Reel to, and hits found for them meanwhile: they would re-plan the cuts under the person's hands, so they are shown from the next open. */
+const held = new Map<string, number>();
+const deferred = new Map<string, Hit[]>();
+export function holdSong(id: string): () => void {
+  held.set(id, (held.get(id) ?? 0) + 1);
+  return () => {
+    const n = (held.get(id) ?? 1) - 1;
+    if (n > 0) {
+      held.set(id, n);
+      return;
+    }
+    held.delete(id);
+    const hits = deferred.get(id);
+    deferred.delete(id);
+    const r = cache?.find((x) => x.id === id);
+    if (hits && r) apply(r, hits);
+  };
+}
+
+/** When the phone is not busy (a few seconds at the latest), so background work never competes with the editor. */
+const idle = (fn: () => void) => {
+  if (typeof window === 'undefined') return;
+  const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 8000 });
+  else setTimeout(fn, 3000);
+};
+const idlePromise = () => (typeof window === 'undefined' ? Promise.resolve() : new Promise<void>((done) => idle(done)));
+
+/** Songs found before hits existed: looked at once each, in the same one-at-a-time queue; the next is queued only when the one before is done, and each waits for the phone to be idle. */
+async function migrateHits() {
+  for (const r of (await load()).filter((x) => x.status === 'ready' && x.beats && x.blob && !x.hitsV)) {
+    await idlePromise();
+    await analyse(r.id, runHits);
+  }
 }
 
 const idOf = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
