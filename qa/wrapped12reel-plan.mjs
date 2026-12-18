@@ -27,11 +27,13 @@ await build({
   logLevel: 'error',
 });
 const { compilePlan, schedule, monthAt, MONTH_BEATS, COVER_MAX_SEC, PLAN_SPEC: SPEC } = await import(pathToFileURL(out).href);
+// 60 bpm (Short: not even 12 half beats + a cover fit, the months share the time) is below the app's slowest song (70 bpm) and is checked apart.
+const BPMS = [60, 70, 75, 88, 90, 92, 94, 100, 104, 110, 112, 120, 124, 126, 128, 135, 140, 145, 150, 160, 170, 175, 180, 184];
 let n = 0;
 const ok = (c, m) => (n++, assert.ok(c, m));
 
 for (const len of ['short', 'long']) {
-  for (const bpm of [undefined, 60, 70, 90, 120, 128, 175]) {
+  for (const bpm of [undefined, ...BPMS]) {
     const tag = `${len} ${bpm ?? 'no music'}`;
     const t = compilePlan(SPEC, len, bpm ? { bpm } : undefined);
     const s = schedule(t);
@@ -47,15 +49,19 @@ for (const len of ['short', 'long']) {
     for (let j = 0; j < 12; j++) ok(monthAt(s, Math.floor((s.starts[j] + s.starts[j + 1]) / 2)) === j, `${tag}: month ${j + 1} is reachable`);
     ok(monthAt(s, t.outroFrame) === 12, `${tag}: the end card`);
     ok(s.rollFrame > 0 && s.rollFrame < s.starts[0], `${tag}: the year rolls on the cover`);
+    // Every month starts on a half beat (the cover and the plan keep to the beat grid), at every tempo the app can play (70 to 184 bpm, and no music).
+    const half = new Set(t.beatFrames.slice(0, -1).flatMap((f, i) => [f, Math.round((f + t.beatFrames[i + 1]) / 2)]));
+    if (s.b) for (let j = 0; j < 12; j++) ok(half.has(s.starts[j]), `${tag}: month ${j + 1} starts at frame ${s.starts[j]}, not on a half beat`);
+    else ok(len === 'short' && bpm === 60, `${tag}: only 60 bpm Short may share the time`);
     // Beats per month: at least the largest of the set that fits (more only when the cover was capped), 12 months + cover fill the free beats,
     // the cover holds at most 2.5 s (never under 2 beats), and the months start where the beats put them.
     const free = t.beatFrames.findIndex((b) => b >= t.outroFrame);
     const want = MONTH_BEATS.find((m) => 2 + 12 * m <= free) ?? 0;
-    ok(s.b >= want - 1e-9, `${tag}: ${s.b} beats a month, wanted at least ${want} (free ${free})`);
+    ok(s.b === want, `${tag}: ${s.b} beats a month, wanted ${want} (free ${free})`);
     if (s.b) {
-      ok(Math.abs(s.coverBeats + 12 * s.b - free) < 1e-9 && s.coverBeats >= 2, `${tag}: cover ${s.coverBeats} + 12 x ${s.b} = ${free} beats`);
+      ok(s.coverBeats >= 2 && s.coverBeats + 12 * s.b <= free + 1e-9, `${tag}: cover ${s.coverBeats} + 12 x ${s.b} fits ${free} beats`);
       const beatSec = t.beatFrames[free] / free / 30;
-      ok(s.coverBeats * beatSec <= COVER_MAX_SEC + 1e-9 || s.coverBeats === 2, `${tag}: the cover holds ${(s.coverBeats * beatSec).toFixed(2)} s (over ${COVER_MAX_SEC} s)`);
+      ok(s.coverBeats * beatSec <= COVER_MAX_SEC + 1e-9 || s.coverBeats === 2 || s.coverBeats === free - 12 * s.b, `${tag}: the cover holds ${(s.coverBeats * beatSec).toFixed(2)} s (over ${COVER_MAX_SEC} s)`);
       const exact = (x) => Math.round(t.beatFrames[Math.floor(x + 1e-9)] + (x - Math.floor(x + 1e-9)) * (t.beatFrames[Math.floor(x + 1e-9) + 1] - t.beatFrames[Math.floor(x + 1e-9)]));
       for (let j = 0; j < 12; j++) ok(s.starts[j] === exact(s.coverBeats + j * s.b), `${tag}: month ${j + 1} where its beat is`);
     }

@@ -59,50 +59,53 @@ function cellWidth(ctx: CanvasRenderingContext2D) {
   return w;
 }
 
-/** A character's cell: digits share the widest digit's width, anything else is its own. */
-const charW = (ctx: CanvasRenderingContext2D, c: string, dw: number) => (c === '' ? 0 : /\d/.test(c) ? dw : ctx.measureText(c).width);
+/** Only ASCII digits roll and share a cell width; Devanagari digits, letters and marks are text (a cell is a grapheme, so a vowel sign stays with its letter). */
+const isDigit = (c: string) => c.length === 1 && c >= '0' && c <= '9';
 
-/** The year as it is shown: shrunk to fit the left column (128 units), or cut with an ellipsis at a whole letter when even 30 is too big. */
+/** A cell's width: digits share the widest digit's width, anything else is its own. Measured in the font set on ctx. */
+const charW = (ctx: CanvasRenderingContext2D, c: string, dw: number) => (c === '' ? 0 : isDigit(c) ? dw : ctx.measureText(c).width);
+
+/** The width of one cell's character at a size. */
+function cellAt(ctx: CanvasRenderingContext2D, c: string, fs: number) {
+  ctx.font = f400(fs);
+  return charW(ctx, c, cellWidth(ctx));
+}
+
+/**
+ * The year as it is shown: shrunk to fit the left column (128 units), or cut with an ellipsis at a whole letter when even 30 is too big.
+ * Only the year is fitted this way: the month numerals 01 to 12 keep their own size (NUM_FS).
+ */
 function fitYear(ctx: CanvasRenderingContext2D, raw: string) {
-  const width = (s: string, size: number) => {
-    ctx.font = f400(size);
-    const dw = cellWidth(ctx);
-    let w = 0;
-    for (const c of Array.from(s)) w += charW(ctx, c, dw);
-    return w;
-  };
-  const done = (year: string, fs: number, yw: number) => {
-    ctx.font = f400(fs);
-    return { year, fs, yw, dw: cellWidth(ctx) };
-  };
+  const width = (s: string, size: number) => graphemes(s).reduce((w, c) => w + cellAt(ctx, c, size), 0);
   let year = raw;
   let w = width(year, NUM_FS);
-  if (w <= 128) return done(year, NUM_FS, w);
+  if (w <= 128) return { year, fs: NUM_FS, yw: w };
   const fs = Math.max(30, Math.floor((NUM_FS * 128) / w));
   w = width(year, fs);
   if (w > 128) {
-    const letters = graphemes(year);
+    const letters = graphemes(year).slice();
     while (letters.length > 1 && width(letters.join('') + '…', fs) > 128) letters.pop();
     year = letters.join('') + '…';
     w = width(year, fs);
   }
-  return done(year, fs, w);
+  return { year, fs, yw: w };
 }
 
-/** "2025" for "2026" when the year is a plain number that keeps its length; otherwise null (the year does not roll). */
+/** "2025" for "2026" when the year is a plain number (ASCII digits) that keeps its length; otherwise null (the year does not roll). */
 function lastYear(year: string) {
-  if (!/^\d{1,6}$/.test(year)) return null;
+  if (!/^[0-9]{1,6}$/.test(year)) return null;
   const prev = String(Number(year) - 1).padStart(year.length, '0');
   return prev.length === year.length && prev !== year ? prev : null;
 }
 
-type State = { str: string; at: number; col: string };
+type State = { str: string; at: number; col: string; fs: number };
 
 /**
  * The odometer at frame `f`: drawn from the cells of the two states around it. Cells that keep their character stay; the others
- * roll like a drum (the old character out of the top, the new one up from the bottom) while their width follows.
+ * roll like a drum (the old character out of the top, the new one up from the bottom) while their width follows. A cell that holds
+ * anything but an ASCII digit does not roll: its character fades out and the new one in, in place.
  */
-function odometer(ctx: CanvasRenderingContext2D, states: State[], f: number, endFrame: number, x0: number, fs: number) {
+function odometer(ctx: CanvasRenderingContext2D, states: State[], f: number, endFrame: number, x0: number) {
   let k = 0;
   for (let j = 0; j < states.length; j++) if (f >= states[j].at) k = j;
   const cur = states[k];
@@ -110,23 +113,21 @@ function odometer(ctx: CanvasRenderingContext2D, states: State[], f: number, end
   // The roll lasts 0.34 s, or most of what its state lasts when that is shorter.
   const next = states[k + 1]?.at ?? endFrame;
   const p = k > 0 ? easeInOut(clamp((f - cur.at) / Math.max(2, Math.min(0.34 * FPS, (next - cur.at) * 0.85)))) : 1;
-  ctx.font = f400(fs);
-  const dw = cellWidth(ctx);
-  const a = Array.from(prev.str);
-  const b = Array.from(cur.str);
+  const a = graphemes(prev.str);
+  const b = graphemes(cur.str);
   const n = Math.max(a.length, b.length);
-  const h = fs * 1.02;
-  const top = NUM_BASE - fs * 0.84;
+  const big = Math.max(prev.fs, cur.fs);
+  const h = big * 1.02;
+  const top = NUM_BASE - big * 0.84;
   ctx.save();
-  ctx.textAlign = 'left';
   let x = x0;
   for (let i = 0; i < n; i++) {
-    // Right-aligned strings (a 4-cell year turning into 2 digits): the cells line up from the left, as in the mockup.
+    // Strings of different length (a 4-cell year turning into 2 digits): the cells line up from the left, as in the mockup.
     const ca = a[i] ?? '';
     const cb = b[i] ?? '';
-    const same = ca === cb;
-    const wa = charW(ctx, ca, dw);
-    const wb = charW(ctx, cb, dw);
+    const same = ca === cb && prev.fs === cur.fs;
+    const wa = cellAt(ctx, ca, prev.fs);
+    const wb = cellAt(ctx, cb, cur.fs);
     const w = same ? wb : wa + (wb - wa) * p;
     if (w > 0.01) {
       ctx.save();
@@ -134,27 +135,29 @@ function odometer(ctx: CanvasRenderingContext2D, states: State[], f: number, end
       ctx.rect(x - 1, top - 2, w + 2, h + 4);
       ctx.clip();
       // A digit is centred in its cell (a 1 is narrower than a 0), anything else sits at the cell's left.
-      const put = (c: string, y: number) => {
-        const mid = /\d/.test(c);
+      const put = (c: string, fs: number, y: number) => {
+        const mid = isDigit(c);
+        ctx.font = f400(fs);
         ctx.textAlign = mid ? 'center' : 'left';
         ctx.fillText(c, mid ? x + w / 2 : x, y);
       };
       if (same) {
         ctx.fillStyle = cur.col;
-        put(cb, NUM_BASE);
+        put(cb, cur.fs, NUM_BASE);
       } else {
+        const drum = (!ca || isDigit(ca)) && (!cb || isDigit(cb));
         if (ca && p < 0.87) {
           ctx.save();
           ctx.globalAlpha *= 1 - clamp(p * 1.15);
           ctx.fillStyle = prev.col;
-          put(ca, NUM_BASE - p * h);
+          put(ca, prev.fs, drum ? NUM_BASE - p * h : NUM_BASE);
           ctx.restore();
         }
         if (cb && p > 0.1) {
           ctx.save();
           ctx.globalAlpha *= clamp((p - 0.1) * 1.2);
           ctx.fillStyle = cur.col;
-          put(cb, NUM_BASE + (1 - p) * h);
+          put(cb, cur.fs, drum ? NUM_BASE + (1 - p) * h : NUM_BASE);
           ctx.restore();
         }
       }
@@ -336,17 +339,20 @@ export const wrapped12ReelTpl: Template = {
     const cvImg = photos[12];
 
     // The odometer's size: the year's cells fit the left column, whatever the face. A year too long even at 30 is cut at a whole letter.
-    const { year, fs, yw, dw } = fitYear(ctx, (text.year ?? '').trim());
+    const { year, fs, yw } = fitYear(ctx, (text.year ?? '').trim());
     const x0 = PL.x;
+    // The month numerals keep NUM_FS whatever the year looks like: two of their cells set where the words beside them start.
+    ctx.font = f400(NUM_FS);
+    const dw = cellWidth(ctx);
     // Right column: from after two cells (or the year, on the cover) to the Reels strip.
     const colL = x0 + dw * 2 + 12;
 
     // ── States of the odometer: last year (if the year is a number), the year, then 01 … 12.
     const prevYear = lastYear(year);
     const states: State[] = [];
-    if (prevYear) states.push({ str: prevYear, at: -1e9, col: ink }, { str: year, at: sc.rollFrame, col: ink });
-    else states.push({ str: year, at: -1e9, col: ink });
-    for (let j = 0; j < 12; j++) states.push({ str: pad2(j + 1), at: sc.starts[j], col });
+    if (prevYear) states.push({ str: prevYear, at: -1e9, col: ink, fs }, { str: year, at: sc.rollFrame, col: ink, fs });
+    else states.push({ str: year, at: -1e9, col: ink, fs });
+    for (let j = 0; j < 12; j++) states.push({ str: pad2(j + 1), at: sc.starts[j], col, fs: NUM_FS });
     const monthLen = (j: number) => sec(sc.starts[j + 1] - sc.starts[j]);
 
     if (!beat.outro) {
@@ -395,7 +401,7 @@ export const wrapped12ReelTpl: Template = {
       ctx.restore();
 
       // ── Numerals. After the last month the odometer is gone with the stack (the end card).
-      odometer(ctx, states, fr, sc.starts[12], x0, fs);
+      odometer(ctx, states, fr, sc.starts[12], x0);
 
       // ── Words beside the numerals.
       if (mi < 0) {

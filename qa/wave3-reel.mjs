@@ -185,6 +185,19 @@ const rolled = await page.evaluate(({ reel }) => {
 }, { reel: REEL });
 check(rolled.num, 'a numeric year rolls on the cover (frame 12 differs from frame 28)');
 
+// 6b. A Hindi or long year: cells are whole graphemes (no lone vowel sign), a non-number year does not roll, and the month numerals 01 to 12
+// keep their size and the words beside them keep their place whatever the year is.
+const boxesAt = (year, f) => page.evaluate(({ reel, year, f }) => window.qa.boxes({ id: 'w3-wrapped12-reel', reel, text: { year }, t: f / 30 }), { reel: REEL, year, f });
+const hiYear = await boxesAt('नया साल', FR.cover);
+check(hiYear.some((b) => b.text.includes('नया')) || hiYear.some((b) => b.text.startsWith('न')), 'a Hindi year is drawn');
+check(!hiYear.some((b) => /^[\u0900-\u0903\u093A-\u094F]/.test(b.text)), 'no cell of a Hindi year starts with a lone vowel sign: ' + hiYear.map((b) => b.text).join('|'));
+for (const year of ['नया साल', 'Two thousand twenty six', '2026']) {
+  const bx = await boxesAt(year, FR.month(4));
+  const num = bx.filter((b) => /^[0-9]$/.test(b.text) && b.x < 75);
+  const name = bx.find((b) => b.text === 'May');
+  check(num.length >= 2 && num.every((b) => b.h > 55) && name && Math.abs(name.x - 79) < 1.5, `year "${year}": month numerals keep their size (h ${num.map((b) => b.h.toFixed(0)).join(',')}), words at x ${name && name.x.toFixed(1)}`);
+}
+
 // 7. Safe zones, quick: long English and Hindi text in every field at the three kinds of frame, Reels bands, no editable text inside.
 for (const text of ['en', 'hi']) {
   const hits = await page.evaluate(
