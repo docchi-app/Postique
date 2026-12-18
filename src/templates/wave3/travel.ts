@@ -183,9 +183,9 @@ const CAM_HZ = 240;
 
 /**
  * A critically damped spring following `target(t)` (the object's x less its lead, plus a little velocity feed-forward, worked out by the
- * caller), for `T` seconds at CAM_HZ. `w` is the spring's stiffness (rad/s): the camera catches up in about 3/w seconds.
+ * caller), for `T` seconds at CAM_HZ; `floor(t)` is a lowest position it may not fall behind. `w` is the spring's stiffness (rad/s): the camera catches up in about 3/w seconds.
  */
-export function springTrack(T: number, w: number, start: number, target: (t: number) => number): Float32Array {
+export function springTrack(T: number, w: number, start: number, target: (t: number) => number, floor?: (t: number) => number): Float32Array {
   const dt = 1 / CAM_HZ;
   const N = Math.ceil(T * CAM_HZ) + 2;
   const out = new Float32Array(N);
@@ -195,6 +195,9 @@ export function springTrack(T: number, w: number, start: number, target: (t: num
     const a = w * w * (target(i * dt) - x) - 2 * w * v;
     v += a * dt;
     x += v * dt;
+    // A hard lower bound (the object must stay in view): the spring may lag, never past it.
+    const lo = floor ? floor(i * dt) : -Infinity;
+    if (x < lo) (x = lo), (v = Math.max(v, 0));
     out[i] = x;
   }
   return out;
