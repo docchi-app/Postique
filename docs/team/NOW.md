@@ -1,21 +1,26 @@
 # NOW (live handover; rewrite on every state change)
-Lead: lead #11 session_01DKV8rgQFRfqCkMp2GVbjVS (created by lead #10 at 334K context, 13:22Z 2026-12-17). Earlier: #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg, #8 session_01DKV8rgtwq7o6zXMSDe4a8s.
-App main: see git log. LIVE today: B-042 Part A (H.264 ladder, 211218a), B-043 + B-044 (c5275f8). Trending OFF until launch (D-050).
+Lead: lead #12 (see below; created by lead #11 on owner request, 2026-12-18 ~09:40Z). Earlier: #11 session_01DKV8rgQFRfqCkMp2GVbjVS, #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg.
+App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native transcode slow path, APP_MUSIC_SLOW_PATH on), B-048 (cuts follow library hits), B-049 (OTA carry retries; never deploy without ota/), B-050 (automatic hits on the phone for My songs). Trending OFF until launch (D-050).
 
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
-## Owner mood 2026-12-17: frustrated by slow delivery. Small fixes = one review round max, no repeated flake runs, merge when evidence is clear.
+## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
-## Live children (lead #11 owns them; re-point them to your id with send_message on start)
-- B-042b MERGED a7718cf/b73b4c0 (NATIVE_API 3, APP_MUSIC_SLOW_PATH on). pages.yml ota_flag=none dispatched 19:23Z → ota/dev/v3 live at b73b4c0. INCIDENT: the first push deploy published without ota/ (pack failed as expected + carry mirror 503) → v1/v2 channels GONE (pre-launch: only test phones; they keep their bundle). Fix = B-049 (MUST before Play). B-042b builder archived.
-- B-048 MERGED (lead #11 ~20:15Z): cuts follow hits; Baraat roll 10–11 cuts + drop cut. Owner's cached Baraat refreshes its map within ≤6 h (next index read). Builder session_01DKV8rg2J5fNuLy39NTCmKo archived. Leftovers: fills inside drops, My songs onsets (later).
-- B-050 MERGED with owner OK (lead #11, 2026-12-18): automatic hits on the phone for My songs; library keeps B-048 hits. Builders archived. Owner can run node scripts/hits-eval.mjs on real songs.
-- B-049 DONE (lead T0, 2026-12-18): mirror retries + deploy fails instead of shipping a site without ota/. Smoke hang still open.
-- main f9dd9dc android.yml: all green but smoke (hangs at emulator boot on every main run today: own issue).
-- B-046 MERGED (lead #11, 13:40Z, no extra DA: CSS only; sheet-band + editor-v2 ok; shots design/b044 c08a26d qa-shots/b046/). Builder archived.
+## Live children: NONE (all builders/DAs archived).
 
-## CI state
-- main 40c404c (B-046): Pages green, OTA v2 manifest = 40c404c. android.yml: ota flaked (AC6, passed on rerun), smoke hung 30 min at emulator boot (cancelled; not code; not re-run per D-057).
-- Lead #10 archived 14:50Z (owner asked).
+## Open topic for lead #12 (owner wants to discuss with you first)
+"Engines": today nothing runs automatically to generate templates. Done: trend brief v1 (research/trends-2026-12.md, one-off, 15 Dec; says re-run monthly/quarterly but nothing schedules it) → wave 0/1 templates hand-coded by builders. Usage trending (B-035) built but OFF.
+Lead #11 proposed 3 layers: (1) monthly "trend scout" scheduled session → refreshed brief + top-5 template ideas for owner review (cheap, start now); (2) "template factory": data-described templates (layout/slots/text/motion presets as data) so an agent can draft a template + render shots in minutes (big refactor of render engine + 48 templates → Plan DA design study first); (3) usage trending + occasion calendar for ranking/freshness. Owner approval gate stays on every new template. Owner has NOT answered yet.
+
+## Open issues
+- CI `smoke` job hangs ~30 min at emulator boot on every main run since 2026-12-17 (all other jobs green): needs its own fix (no reruns meanwhile).
+- main 8a6d86c (B-050) android.yml was still running at handover: check it once.
+- Backlog next: B-051 (B-050 LATER), B-047 (B-042b LATER), B-045, owner list in "Owner to do".
+
+## Gotchas (new this rotation)
+- create_session source_revision needs a FULL 40-char sha or a branch name; a short sha fails at start (ref_not_found) and the session sits PENDING.
+- Builders past 250K: tell them to push immediately; do fix rounds with a FRESH builder from the full sha.
+- Builders running QA suites in parallel / editing under a live dev server get fake timeouts: one suite at a time.
+- After a NATIVE_API bump the first Pages run fails to pack: dispatch pages.yml with ota_flag=none (done for v3 at b73b4c0). v1/v2 channels were lost 2026-12-17 (pre-launch, test phones only).
 
 ## Owner prefs and decisions this session (see decisions D-044..D-053)
 - Message the owner only for done/blocked; review pages as Claude artifacts (phone-real shots); never write "published", say "created/updated".
