@@ -26,8 +26,7 @@ await build({
   outfile: out,
   logLevel: 'error',
 });
-const { compilePlan, schedule, monthAt, MONTH_BEATS } = await import(pathToFileURL(out).href);
-const SPEC = { cutEvery: { short: 2, long: 2 }, noCuts: true, outroBeats: { short: 2, long: 4 }, accents: 'beat', autoPref: 'flash' };
+const { compilePlan, schedule, monthAt, MONTH_BEATS, PLAN_SPEC: SPEC } = await import(pathToFileURL(out).href);
 let n = 0;
 const ok = (c, m) => (n++, assert.ok(c, m));
 
@@ -63,14 +62,14 @@ for (const len of ['short', 'long']) {
 // The worked examples of the spec.
 {
   const s = schedule(compilePlan(SPEC, 'short', { bpm: 120 }));
-  assert.equal(s.b, 1);
-  assert.equal(s.coverBeats, 2);
+  ok(s.b === 1, 'b');
+  ok(s.coverBeats === 2, 'cover');
   assert.deepEqual(s.starts.slice(0, 3), [30, 45, 60]);
-  assert.equal(s.starts[12], 210);
+  n++;
+  ok(s.starts[12] === 210, 'end');
   const ns = schedule(compilePlan(SPEC, 'short'));
-  assert.equal(ns.starts[1] - ns.starts[0], 12, 'no music Short: 0.4 s a month');
+  ok(ns.starts[1] - ns.starts[0] === 12, 'no music Short: 0.4 s a month');
   const nl = schedule(compilePlan(SPEC, 'long'));
-  assert.equal(nl.starts[1] - nl.starts[0], 36, 'no music Long: 1.2 s a month');
-  n += 8;
+  ok(nl.starts[1] - nl.starts[0] === 36, 'no music Long: 1.2 s a month');
 }
 console.log(`ok: ${n} checks`);

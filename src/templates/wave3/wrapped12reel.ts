@@ -10,17 +10,17 @@
  * left of the Reels button strip; the plate runs under the top band, so the row of numerals and words is smaller than the mockup's (which reached
  * into the bottom band). Slots: 0–11 = Jan–Dec, 12 = the cover (the same order as the carousel).
  */
-import { clamp, cover, ellipsize, fitFont, grain, spaced } from '../../engine/draw';
+import { clamp, cover, easeInOut, easeOut, ellipsize, fitFont, grain, spaced } from '../../engine/draw';
+import { FPS } from '../../engine/beat/types';
 import { cropFor } from '../../engine/crop';
 import { probe } from '../../engine/probe';
 import { fitted, ladder } from '../../engine/resize';
-import { isDevanagari, paintText } from '../../engine/text';
+import { graphemes, isDevanagari, paintText } from '../../engine/text';
 import type { DrawArgs, Img, Template } from '../../engine/types';
 import { SERIF, MONO, f } from '../fonts';
-import { accentOn, fitLines, paintLines } from '../wave0/kit';
-import { BEVEL, BONE, CAPTION, GREY, INK, MONTH_EN, MONTH_HI } from './almanac';
-import { monthAt, schedule } from './wrapped12reel.plan';
-
+import { accentOn, fitLines, paintLines, rise } from '../wave0/kit';
+import { BEVEL, BONE, CAPTION, GREY, INK, MONTH_EN, MONTH_HI, pad2 } from './almanac';
+import { PLAN_SPEC, monthAt, schedule } from './wrapped12reel.plan';
 
 /** The plate (the mat window) and the index grid, in design units. */
 const PL = { x: 10, y: 12, w: 340, h: 408 };
@@ -31,18 +31,19 @@ const cell = (i: number) => {
   return { x: GRID.x + (i % 3) * (cw + GRID.gut), y: GRID.y + Math.floor(i / 3) * (ch + GRID.gut), w: cw, h: ch };
 };
 type Rect = { x: number; y: number; w: number; h: number };
+const CELLS = Array.from({ length: 12 }, (_, i) => cell(i));
 const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
 const lerpRect = (a: Rect, b: Rect, p: number): Rect => ({ x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p), w: lerp(a.w, b.w, p), h: lerp(a.h, b.h, p) });
 
-const cub = (p: number) => 1 - Math.pow(1 - clamp(p), 3);
 const expo = (p: number) => (p >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(p)));
-const inOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
 /** Row of text under the plate (baselines, design units). */
 const NUM_BASE = 482;
 const NUM_FS = 62;
 const COL_R = 298;
 const BAR_Y = 426.5;
+const BAR_GAP = 8 / 3;
+const BAR_H = 4 / 3;
 
 /** Width of the widest digit in a font (the odometer's cell), remembered per font string. */
 const digitW = new Map<string, number>();
@@ -70,18 +71,22 @@ function fitYear(ctx: CanvasRenderingContext2D, raw: string) {
     for (const c of Array.from(s)) w += charW(ctx, c, dw);
     return w;
   };
+  const done = (year: string, fs: number, yw: number) => {
+    ctx.font = f400(fs);
+    return { year, fs, yw, dw: cellWidth(ctx) };
+  };
   let year = raw;
   let w = width(year, NUM_FS);
-  if (w <= 128) return { year, fs: NUM_FS, yw: w };
+  if (w <= 128) return done(year, NUM_FS, w);
   const fs = Math.max(30, Math.floor((NUM_FS * 128) / w));
   w = width(year, fs);
   if (w > 128) {
-    const letters = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(year), (x) => x.segment);
+    const letters = graphemes(year);
     while (letters.length > 1 && width(letters.join('') + '…', fs) > 128) letters.pop();
     year = letters.join('') + '…';
     w = width(year, fs);
   }
-  return { year, fs, yw: w };
+  return done(year, fs, w);
 }
 
 /** "2025" for "2026" when the year is a plain number that keeps its length; otherwise null (the year does not roll). */
@@ -97,12 +102,14 @@ type State = { str: string; at: number; col: string };
  * The odometer at frame `f`: drawn from the cells of the two states around it. Cells that keep their character stay; the others
  * roll like a drum (the old character out of the top, the new one up from the bottom) while their width follows.
  */
-function odometer(ctx: CanvasRenderingContext2D, states: State[], f: number, rollFrames: (k: number) => number, x0: number, fs: number, alpha: number) {
+function odometer(ctx: CanvasRenderingContext2D, states: State[], f: number, endFrame: number, x0: number, fs: number) {
   let k = 0;
   for (let j = 0; j < states.length; j++) if (f >= states[j].at) k = j;
   const cur = states[k];
   const prev = k > 0 ? states[k - 1] : cur;
-  const p = k > 0 ? inOut(clamp((f - cur.at) / rollFrames(k))) : 1;
+  // The roll lasts 0.34 s, or most of what its state lasts when that is shorter.
+  const next = states[k + 1]?.at ?? endFrame;
+  const p = k > 0 ? easeInOut(clamp((f - cur.at) / Math.max(2, Math.min(0.34 * FPS, (next - cur.at) * 0.85)))) : 1;
   ctx.font = f400(fs);
   const dw = cellWidth(ctx);
   const a = Array.from(prev.str);
@@ -111,7 +118,6 @@ function odometer(ctx: CanvasRenderingContext2D, states: State[], f: number, rol
   const h = fs * 1.02;
   const top = NUM_BASE - fs * 0.84;
   ctx.save();
-  ctx.globalAlpha *= alpha;
   ctx.textAlign = 'left';
   let x = x0;
   for (let i = 0; i < n; i++) {
@@ -182,13 +188,21 @@ function bevel(ctx: CanvasRenderingContext2D, r: Rect, q = 1) {
   ctx.restore();
 }
 
+const PLATE_BG = '#2A2622';
+
+/** Device pixels per design unit of the canvas as drawn now (a preview, or a saved frame). */
+function pxScale(ctx: CanvasRenderingContext2D) {
+  const m = ctx.getTransform();
+  return Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
+}
+
 /** A photo in the plate at a zoom and a lift: the lift never opens a gap (the zoom always covers it). */
 function plate(ctx: CanvasRenderingContext2D, img: Img | undefined, r: Rect, zoom: number, lift: number, clipTop = r.y) {
   ctx.save();
   ctx.beginPath();
   ctx.rect(r.x, clipTop, r.w, r.y + r.h - clipTop);
   ctx.clip();
-  ctx.fillStyle = '#2A2622';
+  ctx.fillStyle = PLATE_BG;
   ctx.fillRect(r.x, r.y, r.w, r.h);
   ctx.translate(0, lift);
   cover(ctx, img, r.x, r.y, r.w, r.h, zoom, 0.4);
@@ -198,9 +212,7 @@ function plate(ctx: CanvasRenderingContext2D, img: Img | undefined, r: Rect, zoo
 /** Asks for the copy of a photo that a cell of the index will draw from (cover() asks the same at rest), so it is ready by the end card. */
 function warm(ctx: CanvasRenderingContext2D, img: Img | undefined, c: Rect) {
   if (!img || img.ph || probe.on) return;
-  const m = ctx.getTransform();
-  const px = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
-  fitted(img, Math.max(img.w, img.h) * Math.max(c.w / img.w, c.h / img.h) * px);
+  fitted(img, Math.max(img.w, img.h) * Math.max(c.w / img.w, c.h / img.h) * pxScale(ctx));
 }
 
 /** A plate in flight to its cell: like plate(), but from one fixed copy of the photo (the one the full-size plate used), so a frame never makes a new one. */
@@ -209,38 +221,31 @@ function fly(ctx: CanvasRenderingContext2D, img: Img | undefined, r: Rect, zoom:
   const s = Math.max(r.w / img.w, r.h / img.h) * zoom;
   const dw = img.w * s;
   const dh = img.h * s;
-  const m = ctx.getTransform();
-  const px = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
-  const pic = fitted(img, Math.max(img.w, img.h) * Math.max(PL.w / img.w, PL.h / img.h) * 1.08 * px);
+  const pic = fitted(img, Math.max(img.w, img.h) * Math.max(PL.w / img.w, PL.h / img.h) * SETTLE_ZOOM * pxScale(ctx));
   if (ladder.rec) return;
   const c = cropFor(img, dw, dh, r.w, r.h, 0.4);
   ctx.save();
   ctx.beginPath();
   ctx.rect(r.x, r.y, r.w, r.h);
   ctx.clip();
-  ctx.fillStyle = '#2A2622';
+  ctx.fillStyle = PLATE_BG;
   ctx.fillRect(r.x, r.y, r.w, r.h);
   ctx.translate(0, lift);
   ctx.drawImage(pic.el, r.x + (r.w - dw) * c.fx, r.y + (r.h - dh) * c.fy, dw, dh);
   ctx.restore();
 }
 
+/** A plate lands 8% zoomed in (and lifted) and settles to 1. */
+const SETTLE_ZOOM = 1.08;
+
 /** Settle of a plate that landed `u` seconds ago: scale 1.08 → 1 and a rise, over 0.6 s (or what the month lasts). */
 function settle(u: number) {
-  const z = cub(u / 0.6);
-  return { zoom: 1.08 - 0.08 * z, lift: (1 - z) * 13.3 * 0.85 };
+  const z = easeOut(u / 0.6);
+  return { zoom: SETTLE_ZOOM - (SETTLE_ZOOM - 1) * z, lift: (1 - z) * 13.3 * 0.85 };
 }
 
-/** A line of text that fades and rises into place. */
-function riseIn(ctx: CanvasRenderingContext2D, p: number, draw: () => void) {
-  const e = cub(p);
-  if (e <= 0.002) return;
-  ctx.save();
-  ctx.globalAlpha *= e;
-  ctx.translate(0, (1 - e) * 5.3);
-  draw();
-  ctx.restore();
-}
+/** How far (design units) a line of text rises while it fades in. */
+const RISE = 5.3;
 
 const plain = { keep: true, plain: true } as const;
 
@@ -254,7 +259,7 @@ export const wrapped12ReelTpl: Template = {
   // The Short plan with no music (6 bars of 1.6 s). The video's real length comes from `beat` (engine/beat).
   duration: 9.6,
   // No photo cuts: the months come from the plan's beats (wrapped12reel.plan.ts); the end card is the deal-out into the index.
-  beat: { cutEvery: { short: 2, long: 2 }, noCuts: true, outroBeats: { short: 2, long: 4 }, accents: 'beat', autoPref: 'flash', stillBeat: 12 },
+  beat: { ...PLAN_SPEC, stillBeat: 12 },
   accents: ['#9E2B1C', '#2F5D4A', '#2B3A67', '#B8741A'],
   // Jan to Dec, then the cover.
   samples: [
@@ -323,7 +328,7 @@ export const wrapped12ReelTpl: Template = {
     const tm = beat.timing;
     const sc = schedule(tm);
     const fr = beat.f;
-    const sec = (frames: number) => frames / 30;
+    const sec = (frames: number) => frames / FPS;
     const ink = INK;
     // The accent as a colour of its own on the paper (a dark pick is nudged only if it would vanish).
     const col = accentOn(accent, BONE, 3);
@@ -331,66 +336,55 @@ export const wrapped12ReelTpl: Template = {
     const cvImg = photos[12];
 
     // The odometer's size: the year's cells fit the left column, whatever the face. A year too long even at 30 is cut at a whole letter.
-    const { year, fs, yw } = fitYear(ctx, (text.year ?? '').trim());
-    ctx.font = f400(fs);
-    const dw = cellWidth(ctx);
-    const two = dw * 2;
+    const { year, fs, yw, dw } = fitYear(ctx, (text.year ?? '').trim());
     const x0 = PL.x;
     // Right column: from after two cells (or the year, on the cover) to the Reels strip.
-    const colL = x0 + two + 12;
+    const colL = x0 + dw * 2 + 12;
 
     // ── States of the odometer: last year (if the year is a number), the year, then 01 … 12.
     const prevYear = lastYear(year);
     const states: State[] = [];
     if (prevYear) states.push({ str: prevYear, at: -1e9, col: ink }, { str: year, at: sc.rollFrame, col: ink });
     else states.push({ str: year, at: -1e9, col: ink });
-    for (let j = 0; j < 12; j++) states.push({ str: String(j + 1).padStart(2, '0'), at: sc.starts[j], col });
+    for (let j = 0; j < 12; j++) states.push({ str: pad2(j + 1), at: sc.starts[j], col });
     const monthLen = (j: number) => sec(sc.starts[j + 1] - sc.starts[j]);
-    const rollFrames = (k: number) => {
-      // The roll lasts 0.34 s, or most of what its state lasts when that is shorter.
-      const next = states[k + 1]?.at ?? sc.starts[12];
-      return Math.max(2, Math.min(0.34 * 30, (next - states[k].at) * 0.85));
-    };
 
     if (!beat.outro) {
       // ── Plates.
       // The cover (before the first month) pushes out from 1.06 over its first second.
-      const coverZoom = (fr0: number) => 1.06 - 0.06 * cub(sec(fr0) / 1.0);
-      if (mi < 0) {
-        plate(ctx, cvImg, PL, coverZoom(fr), 0);
-      } else {
-        // The plate below: the cover, or the month before, still settling where it left off.
-        if (mi === 0) plate(ctx, cvImg, PL, coverZoom(fr), 0);
-        else {
-          const s = settle(sec(fr - sc.starts[mi - 1]));
-          plate(ctx, photos[mi - 1], PL, s.zoom, s.lift);
-        }
+      const coverZoom = 1.06 - 0.06 * easeOut(sec(fr));
+      if (mi < 0) plate(ctx, cvImg, PL, coverZoom, 0);
+      else {
         const u = sec(fr - sc.starts[mi]);
         // While a month shows, make this photo's small copy (the one its index cell will use) ahead of the end card, one photo a month,
         // instead of twelve at once in the deal-out. Only a cache: nothing is drawn from it here.
-        warm(ctx, photos[mi], cell(mi));
-        const wipeDur = Math.min(0.2, monthLen(mi) * 0.6);
-        let v = (1 - cub(u / wipeDur)) * 100;
-        if (v < 15) v = 0;
+        warm(ctx, photos[mi], CELLS[mi]);
+        // The wipe snaps shut once less than 15% is left, so the plate below never shows as a sliver.
+        let v = 1 - easeOut(u / Math.min(0.2, monthLen(mi) * 0.6));
+        if (v < 0.15) v = 0;
+        // The plate below (the cover, or the month before, still settling where it left off) shows only while the wipe is open.
+        if (v > 0) {
+          if (mi === 0) plate(ctx, cvImg, PL, coverZoom, 0);
+          else {
+            const below = settle(sec(fr - sc.starts[mi - 1]));
+            plate(ctx, photos[mi - 1], PL, below.zoom, below.lift);
+          }
+        }
         const s = settle(u);
-        plate(ctx, photos[mi], PL, s.zoom, s.lift, PL.y + (v / 100) * PL.h);
+        plate(ctx, photos[mi], PL, s.zoom, s.lift, PL.y + v * PL.h);
       }
       bevel(ctx, PL);
 
       // ── Year bar: 12 segments, one fills per month.
-      const bw = (PL.w - 11 * (8 / 3)) / 12;
-      for (let j = 0; j < 12; j++) {
-        const x = PL.x + j * (bw + 8 / 3);
-        ctx.fillStyle = 'rgba(28,25,22,0.14)';
-        ctx.fillRect(x, BAR_Y, bw, 4 / 3);
-        const k = mi >= j ? expo(sec(fr - sc.starts[j]) / 0.35) : 0;
-        if (k > 0) {
-          ctx.fillStyle = col;
-          ctx.fillRect(x, BAR_Y, bw * k, 4 / 3);
-        }
-      }
+      const bw = (PL.w - 11 * BAR_GAP) / 12;
+      ctx.fillStyle = 'rgba(28,25,22,0.14)';
+      ctx.beginPath();
+      for (let j = 0; j < 12; j++) ctx.rect(PL.x + j * (bw + BAR_GAP), BAR_Y, bw, BAR_H);
+      ctx.fill();
+      ctx.fillStyle = col;
+      for (let j = 0; j <= mi; j++) ctx.fillRect(PL.x + j * (bw + BAR_GAP), BAR_Y, bw * expo(sec(fr - sc.starts[j]) / 0.35), BAR_H);
       // The beat dot: a silent metronome at the end of the bar row.
-      const bl = Math.max(1, (tm.beatFrames[Math.min(tm.beatFrames.length - 1, beat.beatIdx + 1)] - tm.beatFrames[beat.beatIdx]) / 30);
+      const bl = Math.max(1, (tm.beatFrames[Math.min(tm.beatFrames.length - 1, beat.beatIdx + 1)] - tm.beatFrames[beat.beatIdx]) / FPS);
       const bp = clamp(beat.sinceBeat / bl);
       ctx.save();
       ctx.globalAlpha = 0.25 + 0.75 * Math.pow(1 - bp, 3);
@@ -401,7 +395,7 @@ export const wrapped12ReelTpl: Template = {
       ctx.restore();
 
       // ── Numerals. After the last month the odometer is gone with the stack (the end card).
-      odometer(ctx, states, fr, rollFrames, x0, fs, 1);
+      odometer(ctx, states, fr, sc.starts[12], x0, fs);
 
       // ── Words beside the numerals.
       if (mi < 0) {
@@ -415,7 +409,7 @@ export const wrapped12ReelTpl: Template = {
         const firstBase = lastBase - (lines.lines.length - 1) * lines.lead;
         ctx.save();
         ctx.globalAlpha *= fade;
-        riseIn(ctx, sec(fr) / 0.3, () => {
+        rise(ctx, easeOut(sec(fr) / 0.3), RISE, () => {
           ctx.fillStyle = ink;
           ctx.textAlign = 'right';
           paintLines(ctx, lines, COL_R, firstBase, plain);
@@ -429,16 +423,12 @@ export const wrapped12ReelTpl: Template = {
         });
         ctx.restore();
       } else {
-        const label = (j: number, a: number, lift: number) => {
-          if (a <= 0.002) return;
-          ctx.save();
-          ctx.globalAlpha *= clamp(a);
-          ctx.translate(0, lift);
+        const label = (j: number, a: number, lift: number) =>
+          rise(ctx, a, lift, () => {
           // Month name (English, italic) at the column's left, its Devanagari name at the right edge.
           const w = COL_R - colL;
           ctx.fillStyle = ink;
           ctx.textAlign = 'left';
-          ctx.font = f(400, 22, SERIF, true);
           const hiN = MONTH_HI[j];
           ctx.font = f(400, 15, SERIF);
           const hiW = ctx.measureText(hiN).width;
@@ -456,15 +446,14 @@ export const wrapped12ReelTpl: Template = {
             ctx.textAlign = 'left';
             paintLines(ctx, l, colL, 486 - (l.lines.length - 1) * l.lead, plain);
           }
-          ctx.restore();
-        };
+          });
         const u = sec(fr - sc.starts[mi]);
         const inDur = Math.min(0.25, monthLen(mi) * 0.7);
         // The first month's words wait for the year to roll away; the others replace the last month's as the new plate wipes in.
         const delay = mi === 0 ? 0.22 : 0.04;
-        const a = cub((u - Math.min(delay, monthLen(mi) * 0.3)) / inDur);
+        const a = easeOut((u - Math.min(delay, monthLen(mi) * 0.3)) / inDur);
         if (mi > 0) label(mi - 1, 1 - clamp(u / 0.1), 0);
-        label(mi, a, (1 - a) * 5.3);
+        label(mi, a, RISE);
       }
     } else {
       // ── The end card: the stack deals out into the index; the bevel, bar and numerals go with it.
@@ -473,12 +462,12 @@ export const wrapped12ReelTpl: Template = {
       const t = beat.outroT / k;
       const sFinal = settle(sec(tm.outroFrame - sc.starts[11]));
       // Plates in order, December on top: each flies to its cell, 20 ms after the one above it.
-      const qOf = (j: number) => cub((t - (11 - j) * 0.02) / 0.42);
+      const qOf = (j: number) => easeOut((t - (11 - j) * 0.02) / 0.42);
       for (let j = 0; j < 12; j++) {
         const q = qOf(j);
         // A plate still under the stack (the one above it has not left) is hidden: not drawn.
         if (j < 11 && qOf(j + 1) <= 0) continue;
-        const r = lerpRect(PL, cell(j), q);
+        const r = lerpRect(PL, CELLS[j], q);
         if (q > 0) {
           ctx.fillStyle = BEVEL;
           ctx.fillRect(r.x - q, r.y - q, r.w + 2 * q, r.h + 2 * q);
@@ -496,18 +485,19 @@ export const wrapped12ReelTpl: Template = {
       const bq = 1 - clamp(t / 0.15);
       if (bq > 0.01) bevel(ctx, PL, bq);
       // The index's own text.
-      const ta = cub((t - 0.3) / 0.4);
-      riseIn(ctx, ta > 0 ? ta : 0, () => {
+      const ta = easeOut((t - 0.3) / 0.4);
+      rise(ctx, easeOut(ta), RISE, () => {
         ctx.textAlign = 'left';
         const head = year ? `${year}, ` : '';
         // The small Devanagari line at the right: shrinks, then is cut at a whole letter, so the title always has room.
         let hi = text.endHi ? `${text.endHi}${year ? ', ' + year : ''}` : '';
+        let hiSize = 15;
+        let hiW = 0;
         if (hi) {
-          fitFont(ctx, (z) => f(400, z, SERIF), hi, 110, 15, 10);
+          hiSize = fitFont(ctx, (z) => f(400, z, SERIF), hi, 110, 15, 10);
           hi = ellipsize(ctx, hi, 110);
+          hiW = ctx.measureText(hi).width;
         }
-        ctx.font = f(400, 15, SERIF);
-        const hiW = hi ? ctx.measureText(hi).width : 0;
         const room = COL_R - PL.x - (hiW ? hiW + 12 : 0);
         const make = (z: number) => f(400, z, SERIF, true);
         // The title shrinks to 24, then its last words are cut with an ellipsis.
@@ -521,8 +511,7 @@ export const wrapped12ReelTpl: Template = {
         if (hi) {
           ctx.fillStyle = GREY;
           ctx.textAlign = 'right';
-          ctx.font = f(400, 15, SERIF);
-          fitFont(ctx, (z) => f(400, z, SERIF), hi, 110, 15, 10);
+          ctx.font = f(400, hiSize, SERIF);
           paintText(ctx, hi, COL_R, 470, plain);
           ctx.textAlign = 'left';
         }
@@ -531,24 +520,25 @@ export const wrapped12ReelTpl: Template = {
         const W = COL_R - PL.x;
         let a1 = (text.ask || '').toUpperCase();
         let b1 = (text.askB || '').toUpperCase();
-        const wid = (str: string, font: string) => ((ctx.font = font), ctx.measureText(str).width + str.length * SP);
         const fa = f(400, 8.5, MONO);
         const fb = f(700, 8.5, MONO);
+        const wid = (str: string, font: string) => {
+          ctx.font = font;
+          return ctx.measureText(str).width + str.length * SP;
+        };
+        const cut = (str: string, font: string, max: number) => {
+          ctx.font = font;
+          return ellipsize(ctx, str, max, SP);
+        };
         if (a1 && b1 && wid(a1, fa) + 6 + wid(b1, fb) > W) {
-          ctx.font = fb;
-          b1 = ellipsize(ctx, b1, Math.max(40, W - 6 - wid(a1, fa)), SP);
+          b1 = cut(b1, fb, Math.max(40, W - 6 - wid(a1, fa)));
           if (wid(a1, fa) + 6 + wid(b1, fb) > W) {
-            ctx.font = fa;
-            a1 = ellipsize(ctx, a1, Math.max(40, W * 0.6), SP);
-            ctx.font = fb;
-            b1 = ellipsize(ctx, b1, Math.max(20, W - 6 - wid(a1, fa)), SP);
+            a1 = cut(a1, fa, Math.max(40, W * 0.6));
+            b1 = cut(b1, fb, Math.max(20, W - 6 - wid(a1, fa)));
           }
-        } else if (a1 && wid(a1, fa) > W) {
-          ctx.font = fa;
-          a1 = ellipsize(ctx, a1, W, SP);
-        } else if (!a1 && b1 && wid(b1, fb) > W) {
-          ctx.font = fb;
-          b1 = ellipsize(ctx, b1, W, SP);
+        } else if (!(a1 && b1)) {
+          a1 = cut(a1, fa, W);
+          b1 = cut(b1, fb, W);
         }
         ctx.font = fa;
         ctx.fillStyle = GREY;
@@ -561,5 +551,31 @@ export const wrapped12ReelTpl: Template = {
       });
     }
     grain(ctx, 0.04);
+  },
+};
+
+/** Example copy for the QA harness: the Hinglish set is the template's own, the Hindi set is Devanagari (kept for the QA sheets; the UI's Hindi mode is separate). */
+export const wrapped12ReelCopy = {
+  hinglish: wrapped12ReelTpl.copy!.hinglish!,
+  hindi: {
+    year: '2026',
+    title: 'बारह तस्वीरें, एक साल।',
+    titleHi: 'साल भर की झलक',
+    c1: 'धीमी शुरुआत, गर्मजोशी बरक़रार।',
+    c2: 'तीन शादियाँ, एक दुपट्टा।',
+    c3: 'गुलाबी रंग ढूँढते रहे।',
+    c4: 'सुनहरे खेत, जहाँ नज़र गई।',
+    c5: 'उत्तर की ओर सड़क।',
+    c6: 'पहली बारिश। कोई नहीं भागा।',
+    c7: 'धीमा पानी, धीमे दिन।',
+    c8: 'घर की लंबी ड्राइव।',
+    c9: 'आख़िर खिड़की वाली सीट।',
+    c10: 'गुलाबी पत्थर में खो गए।',
+    c11: 'रोशनी, और घर।',
+    c12: 'और हम, साल के आख़िर में।',
+    end: 'सहेज लिया।',
+    endHi: 'अलविदा',
+    ask: 'आपका महीना कौन-सा था?',
+    askB: 'नीचे बताइए',
   },
 };
