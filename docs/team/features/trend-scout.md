@@ -15,6 +15,9 @@ The lead turns them into an owner review page. Owner approves or rejects each id
 4. Be a confident trend setter, not a copier.
 5. (2026-12-18, after run 1 "okayish") Every idea must pass "would a real person actually post this?". Occasions cover the core emotion first (Valentine's = romantic couples first), twists second. Go through multiple iterations, not one pass. Keep earlier ideas (never delete); revise them.
 
+## Design skills (read before Step 4 mockups)
+`.claude/skills/canvas-design/SKILL.md`: write a short design philosophy per idea first, then express it on the canvas. Our brand and the posting test win where they differ.
+
 ## Helpers the scout may use (open source, via npm in a scratch folder; never added to the app)
 - rough.js (MIT): hand-drawn lines, circles, hatching for craft/doodle looks.
 - lottie-web (MIT): motion stickers/icons in mockups.
