@@ -142,7 +142,8 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   if (!tpl) throw new CantOpen('unknown-template');
   const rawIn = j.raw ?? [];
   const refs = [...rawIn, ...(j.spare ?? [])].filter((r): r is StoredPhoto => !!r);
-  const side = j.seq ? (rawIn.length >= 12 ? 1280 : rawIn.length >= 6 ? 1536 : PREVIEW_SIDE) : tpl.slots >= 6 ? 1536 : PREVIEW_SIDE;
+  // Same rule as the editor's preview (Editor.tsx sideFor): a post of 12+ photo spots (variable slides, or a 12+ slot template) holds each a little smaller.
+  const side = j.seq || tpl.slots >= 12 ? (rawIn.length >= 12 ? 1280 : rawIn.length >= 6 ? 1536 : PREVIEW_SIDE) : tpl.slots >= 6 ? 1536 : PREVIEW_SIDE;
   const imgs = new Map<string, Img | null>();
   let done = 0;
   progress?.(0, refs.length);

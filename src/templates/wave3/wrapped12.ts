@@ -141,7 +141,7 @@ export const wrapped12Tpl: Template = {
     { key: 'c1', label: 'January caption', labelHi: 'जनवरी कैप्शन', value: 'Started slow. Stayed warm.' },
     { key: 'c2', label: 'February caption', labelHi: 'फ़रवरी कैप्शन', value: 'Three weddings, one dupatta.' },
     // The panorama month is May. The heading names the slot hint: the photo runs across two slides, so a wide one fits best.
-    { key: 'l3', label: 'Summer heading', labelHi: 'गर्मी का शीर्षक', value: 'II · Summer', group: ['May: panorama (use a wide photo)', 'मई: पैनोरमा (चौड़ी फ़ोटो लगाएँ)'] },
+    { key: 'l3', label: 'Summer heading', labelHi: 'गर्मी का शीर्षक', value: 'II · Summer', group: ['May: panorama (a wide photo works best)', 'मई: पैनोरमा (चौड़ी फ़ोटो सबसे अच्छी)'] },
     { key: 'pTag', label: 'Month note', labelHi: 'महीने की बात', value: 'the month that mattered' },
     { key: 'pLine', label: 'Panorama line', labelHi: 'पैनोरमा लाइन', value: 'Five hundred kilometres north,\nand nobody checked their phone.', multiline: true },
     { key: 'l5', label: 'Heading', labelHi: 'शीर्षक', value: 'III · Spring, then rain', group: ['Mar, Apr, Jun, Jul', 'मार्च, अप्रैल, जून, जुलाई'] },

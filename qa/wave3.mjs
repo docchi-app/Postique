@@ -236,18 +236,22 @@ const pano = await page.evaluate(async () => {
     ['sample focus 0.5 (a road)', mk(1440, 810, undefined, { id: 'x', focus: { x: 0.5, y: 0.58 }, luma: null })],
     ['no face found', mk(1500, 1000, { ow: 1, oh: 1, state: 'done', refine: 'none', kind: 'none', faces: [], focus: null })],
     ['portrait, no face', mk(900, 1200, { ow: 1, oh: 1, state: 'done', refine: 'none', kind: 'none', faces: [], focus: null })],
-    ['huge face portrait', mk(900, 1200, face(0.25, 0.2, 0.5, 0.35))],
+    ['selfie 3:4, face 0.30 wide, centred (whole in one half)', mk(3000, 4000, face(0.35, 0.25, 0.3, 0.4)), 'half'],
+    ['selfie 9:16, face 0.30 wide, centred (whole in one half)', mk(2160, 3840, face(0.35, 0.2, 0.3, 0.17)), 'half'],
+    ['selfie 1:1, face 0.30 wide, centred (whole in one half)', mk(3000, 3000, face(0.35, 0.2, 0.3, 0.3)), 'half'],
+    ['selfie 1:1, face 0.40 wide (too wide for a half: as far from the seam as it goes)', mk(3000, 3000, face(0.3, 0.2, 0.4, 0.4)), 'far'],
+    ['selfie 3:4, face 0.5 wide (wider than a half: as far from the seam as it goes)', mk(3000, 4000, face(0.25, 0.2, 0.5, 0.4)), 'far'],
   ];
-  return cases.map(([name, img]) => {
+  return cases.map(([name, img, want]) => {
     const p = m.panoPlace(img, W, H);
-    return { name, zoom: +p.zoom.toFixed(2), fx: +p.fx.toFixed(2), fy: +p.fy.toFixed(2), clear: +p.clear.toFixed(3), subject: p.subject };
+    return { name, want, zoom: +p.zoom.toFixed(2), fx: +p.fx.toFixed(2), fy: +p.fy.toFixed(2), clear: +p.clear.toFixed(3), inside: p.inside, subject: p.subject };
   });
 });
 for (const p of pano) {
-  const needsSubject = !!p.subject;
-  const ok = !needsSubject || p.clear >= 0.15 - 1e-6;
-  console.log(`  ${ok ? 'ok  ' : 'WARN'} ${p.name}: zoom ${p.zoom}, fx ${p.fx}, fy ${p.fy}, clear ${p.clear}`);
-  if (!ok && !/huge|two faces/.test(p.name)) fails++;
+  // want: 'half' = a face too big to clear the seam by 15% sits whole in one half (clear >= 0.02, zoom <= 1.6 or the left half); 'far' = best effort, face inside the window
+  const ok = p.want === 'half' ? p.inside && p.clear >= 0.02 : p.want === 'far' ? p.inside : !p.subject || p.clear >= 0.15 - 1e-6;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${p.name}: zoom ${p.zoom}, fx ${p.fx}, fy ${p.fy}, clear ${p.clear}${p.inside ? '' : ', cut by the window edge'}`);
+  if (!ok) fails++;
 }
 // Panorama renders: a portrait with a face and the wide sample, slides 3-4 side by side.
 const panoCases = [

@@ -989,11 +989,11 @@ const SWIPE_LONG_INTRO = 1.8;
 /** The swipe video's timing: how long the first slide plays before the first pan, each pan, and the hold on each slide after it. */
 function swipeTiming(input: RenderInput, pages: number) {
   // A variable-slide carousel, or any other carousel of SWIPE_LONG slides or more (the 8-slide Wrapped), fits its video into SWIPE_MAX by shortening the holds.
-  const seq = !!input.template.seq || pages >= SWIPE_LONG;
-  const long = seq && pages >= SWIPE_LONG;
+  const fit = !!input.template.seq || pages >= SWIPE_LONG;
+  const long = fit && pages >= SWIPE_LONG;
   const intro = long ? SWIPE_LONG_INTRO : Math.min(3, Math.max(1.8, input.template.duration));
   const pan = long ? SWIPE_LONG_PAN : SWIPE_PAN;
-  if (!seq || pages < 3) return { intro, pan, hold: SWIPE_HOLD };
+  if (!fit || pages < 3) return { intro, pan, hold: SWIPE_HOLD };
   const left = SWIPE_MAX - intro - (pages - 1) * pan - SWIPE_END;
   return { intro, pan, hold: Math.max(SWIPE_HOLD_MIN, Math.min(SWIPE_HOLD, left / (pages - 2))) };
 }

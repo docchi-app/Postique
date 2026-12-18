@@ -218,6 +218,8 @@ export type PanoPlace = {
   fy: number;
   /** Distance of the subject from the seam, in window widths (≥ SEAM_CLEAR when the crop could be made safe). */
   clear: number;
+  /** The subject lies whole inside the window (not cut by its left or right edge). */
+  inside: boolean;
   /** The subject (face or focus) as found, in 0..1 of the photo; null when nothing was found. */
   subject: { a: number; b: number } | null;
 };
@@ -251,8 +253,8 @@ const ZOOMS = Array.from({ length: 30 }, (_, i) => 1 + i * 0.05); // 1 to 2.45 i
  * Where a photo goes in the panorama window (w × h, the seam in its middle). The window is the shortest move that keeps the
  * subject in frame; if that leaves a face or the focus within SEAM_CLEAR of the seam, the photo is zoomed (the least that
  * works, up to 2.45×) and slid so the subject sits in the left or right third. A portrait photo ends up as a band of itself:
- * that is the design (the slot hint says "wide photo"). When no zoom can do it (a face wider than the third), the placement
- * with the most room is used. A person's own top / centre / bottom pick still sets the up-and-down position. Pure: same
+ * that is the design (the slot hint says "wide photo"). A face too big to clear the seam by SEAM_CLEAR is placed whole in one half
+ * (up to 1.6× zoom, else the left half with more crop); a face wider than a half goes as far from the seam as it can. A person's own top / centre / bottom pick still sets the up-and-down position. Pure: same
  * inputs, same answer, in the preview and in a saved file.
  */
 export function panoPlace(img: Img, w: number, h: number, fy0 = 0.5): PanoPlace {
@@ -280,7 +282,8 @@ export function panoPlace(img: Img, w: number, h: number, fy0 = 0.5): PanoPlace 
     const pa = subj ? (subj.a - L) / winx : 0.5;
     const pb = subj ? (subj.b - L) / winx : 0.5;
     const clear = !subj ? 1 : pb <= 0.5 ? 0.5 - pb : pa >= 0.5 ? pa - 0.5 : 0;
-    return { zoom: z, fx: spanX > 1e-4 ? L / spanX : 0.5, fy: spanY > 1e-4 ? T : fy0, clear, subject: subj ? { a: subj.a, b: subj.b } : null };
+    const inside = !subj || (pa >= 0.01 && pb <= 0.99);
+    return { zoom: z, fx: spanX > 1e-4 ? L / spanX : 0.5, fy: spanY > 1e-4 ? T : fy0, clear, inside, subject: subj ? { a: subj.a, b: subj.b } : null };
   };
 
   if (!sets.length) return finish(1, (1 - w / (img.w * s0)) / 2, null);
@@ -294,15 +297,23 @@ export function panoPlace(img: Img, w: number, h: number, fy0 = 0.5): PanoPlace 
       const L0 = spanX / 2;
       // The plain placement first (the shortest move that keeps the subject in view), then sliding left or right of the seam.
       const plain = clamp(L0, Math.max(0, s.b - winx), Math.min(spanX, s.a));
-      const cands = [plain, clamp(s.b - (0.5 - SEAM_AIM) * winx, 0, spanX), clamp(s.a - (0.5 + SEAM_AIM) * winx, 0, spanX)];
+      const aim = (pb: number) => clamp(s.b - pb * winx, 0, spanX); // the window that puts the subject's right edge at pb
+      const aimR = (pa: number) => clamp(s.a - pa * winx, 0, spanX); // ... or its left edge at pa
+      // Slides that clear the seam by SEAM_AIM, whole-in-one-half slides (just off the seam), and the two extremes (the subject at the window's left or right end).
+      const cands = [plain, aim(0.5 - SEAM_AIM), aimR(0.5 + SEAM_AIM), aim(0.48), aimR(0.52), aimR(0.02), aim(0.98)];
       for (const L of cands) {
         const pa = (s.a - L) / winx;
         const pb = (s.b - L) / winx;
         const inside = pa >= 0.01 && pb <= 0.99;
         const clear = pb <= 0.5 ? 0.5 - pb : pa >= 0.5 ? pa - 0.5 : 0;
-        const ok = clear >= SEAM_CLEAR - 1e-6 && inside;
-        // Safe placements win by the smallest zoom, then by the smallest slide from the plain one; unsafe ones by room.
-        const score = ok ? 10 - z - Math.abs(L - plain) * 0.01 : clear - (inside ? 0 : 1) - z * 0.001;
+        // Tiers, best first. 1: clear of the seam by SEAM_CLEAR (the smallest zoom, then the smallest slide). 2: a face too big for that sits whole in
+        // one half (zoom up to 1.6, the smaller the better). 3: whole in the left half at more zoom (more crop). 4: no way to keep a face off the
+        // seam (wider than a half): the face centre as far from it as it will go.
+        let score: number;
+        if (inside && clear >= SEAM_CLEAR - 1e-6) score = 10 - z - Math.abs(L - plain) * 0.01;
+        else if (inside && clear >= 0.02 && z <= 1.6) score = 6 - z;
+        else if (inside && pb <= 0.5 - 0.02) score = 4 - z;
+        else score = Math.abs(((s.a + s.b) / 2 - L) / winx - 0.5) - (inside ? 0 : 1) - z * 0.001;
         if (!best || score > best.score) best = { score, z, L, s };
       }
     }
