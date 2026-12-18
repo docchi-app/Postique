@@ -18,31 +18,36 @@ export const MAX_ANALYSE_SECONDS = 240;
 const MAX_HOPS = Math.floor((MAX_ANALYSE_SECONDS * RATE) / HOP);
 const LP = 0.06;
 
-/** The streamed envelope: `e` is the mockup's `log(Σx²) + 1.5·log(Σlp²)` per hop; `low` is the low band alone (for the downbeat). */
-export type Env = { e: Float32Array; low: Float32Array; n: number };
+/**
+ * The streamed envelope: `e` is the mockup's `log(Σx²) + 1.5·log(Σlp²)` per hop; `low` is the low band alone (for the downbeat); `hi` is
+ * the band above the one-pole low-pass (about 460 Hz up: snares, hats, claps) as `log(Σ(x − lp)²)`, for the hits (hits.ts).
+ */
+export type Env = { e: Float32Array; low: Float32Array; hi: Float32Array; n: number };
 export type EnvState = {
   lp: number;
   /** Hop in progress. */
   fill: number;
   s: number;
   sl: number;
+  sh: number;
   /** Growing output (doubles when full, never past MAX_HOPS). */
   e: Float32Array;
   low: Float32Array;
+  hi: Float32Array;
   n: number;
   /** Samples seen so far, all of them (not only the analysed part). */
   samples: number;
 };
 
-export const newEnvState = (): EnvState => ({ lp: 0, fill: 0, s: 0, sl: 0, e: new Float32Array(2048), low: new Float32Array(2048), n: 0, samples: 0 });
+export const newEnvState = (): EnvState => ({ lp: 0, fill: 0, s: 0, sl: 0, sh: 0, e: new Float32Array(2048), low: new Float32Array(2048), hi: new Float32Array(2048), n: 0, samples: 0 });
 
 function grow(st: EnvState) {
-  const e = new Float32Array(Math.min(MAX_HOPS, st.e.length * 2));
-  e.set(st.e);
-  const low = new Float32Array(e.length);
-  low.set(st.low);
-  st.e = e;
-  st.low = low;
+  const len = Math.min(MAX_HOPS, st.e.length * 2);
+  for (const k of ['e', 'low', 'hi'] as const) {
+    const a = new Float32Array(len);
+    a.set(st[k]);
+    st[k] = a;
+  }
 }
 
 /**
@@ -53,12 +58,14 @@ export function envelope(L: Float32Array, R: Float32Array | null, st: EnvState):
   const len = L.length;
   st.samples += len;
   if (st.n >= MAX_HOPS) return false;
-  let { lp, fill, s, sl } = st;
+  let { lp, fill, s, sl, sh } = st;
   for (let i = 0; i < len; i++) {
     const x = R ? (L[i] + R[i]) * 0.5 : L[i];
     lp += LP * (x - lp);
     s += x * x;
     sl += lp * lp;
+    const h = x - lp;
+    sh += h * h;
     if (++fill === HOP) {
       if (st.n >= st.e.length) {
         if (st.n >= MAX_HOPS) break;
@@ -66,20 +73,23 @@ export function envelope(L: Float32Array, R: Float32Array | null, st: EnvState):
       }
       st.e[st.n] = Math.log(1e-6 + s) + 1.5 * Math.log(1e-6 + sl);
       st.low[st.n] = Math.log(1e-6 + sl);
+      st.hi[st.n] = Math.log(1e-6 + sh);
       st.n++;
       fill = 0;
       s = 0;
       sl = 0;
+      sh = 0;
     }
   }
   st.lp = lp;
   st.fill = fill;
   st.s = s;
   st.sl = sl;
+  st.sh = sh;
   return st.n < MAX_HOPS;
 }
 
-export const envOf = (st: EnvState): Env => ({ e: st.e.subarray(0, st.n), low: st.low.subarray(0, st.n), n: st.n });
+export const envOf = (st: EnvState): Env => ({ e: st.e.subarray(0, st.n), low: st.low.subarray(0, st.n), hi: st.hi.subarray(0, st.n), n: st.n });
 
 export type Detected = {
   bpm: number;

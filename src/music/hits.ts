@@ -1,0 +1,154 @@
+/**
+ * Hits for My songs (B-050): the rolls ("tak-tak-tak-tak") and drops of a song, found from the audio on the phone, for any song. Pure
+ * functions over the envelope detect.ts already builds (no DOM, no Mediabunny), so the Worker, the main-thread fallback and the Node dev
+ * harness (scripts/hits-eval.mjs) all run this same code. The output is the `Hit[]` the beat maps carry (B-048): plan.ts cuts on it.
+ *
+ *   onsets   peaks of the one-hop rise of the high band (snares, hats, claps), 45 ms apart at the least, placed at the steepest point of the rise
+ *   drop     a downbeat where the bass/kick level steps up for good: abruptly, out of a steady bar, to a plateau that holds 4 bars, with a step big
+ *            against the song's own bar-to-bar movement (more when a lull comes before it); never within DROP_GAP seconds of another
+ *   roll     the 2 bars of dense onsets before a drop that speed up or swell, ending within one beat of it (no drop, no roll)
+ *   accents  not in v1
+ *
+ * When unsure the answer is `[]`: the cuts then follow the beat grid alone, as they did before B-050.
+ * Only the first MAX_ANALYSE_SECONDS (240 s) of a song are analysed (detect.ts), so hits stop there too.
+ * Memory: the high band is one more float per hop (90 KB for 4 minutes); everything else here is per bar or per onset.
+ */
+import type { Hit } from '../engine/beat/types';
+import { HOP, RATE, FPS, downbeatsOf, type Detected, type Env } from './detect';
+
+/** Below this the beat itself is a guess, so any hit would be too (the beatless pad of the QA set sits at 1.2, the 8 tracks at 1.3 to 3.3). */
+export const MIN_CONF = 1.25;
+
+/** An onset: the high band rises at least this much (natural log of energy) in one hop; two are at least ON_GAP seconds apart. */
+const ON_RISE = 0.15;
+const ON_GAP = 0.045;
+
+/** A roll looks back this many beats (two bars), ends within one beat before the drop, has ROLL_MIN hits or more, and its last beats are at most ROLL_GAP seconds apart on average. */
+const ROLL_BEATS = 8;
+const ROLL_MIN = 4;
+const ROLL_GAP = 0.15;
+/** It builds by one of two signs: its last beats are this much busier than its first (the gap shrinks to 0.75), or its high band swells by ROLL_SWELL (natural log of energy, 0.6 = +2.6 dB). */
+const ROLL_ACCEL = 1 / 0.75;
+const ROLL_SWELL = 0.6;
+/** A hit this close before the downbeat is the drop's own, not the roll's. */
+const ROLL_END = 0.02;
+
+/** A drop: its step (the next 2 bars' bass level minus the bar before, in the song's median bar-to-bar movements) is at least DROP_MIN, or ROLL_STEP when a roll comes right before. */
+const DROP_MIN = 4;
+const ROLL_STEP = 2;
+/** A lull (the bar before is 3 movements under the bars before it) adds this to the score. */
+const LULL_BONUS = 1.5;
+/** Two drops are at least this many seconds apart. */
+const DROP_GAP = 12;
+/** The first bar of a drop is at least this share of the way up (a fade-in or a slow swell steps up over several bars). */
+const ABRUPT = 0.7;
+/** The bar before it moved by at most this share of the step (a ramp's early bars step up fast too). */
+const STEADY = 0.6;
+/** The 4 bars of the new level stay within this share of the step of each other (a plateau, not a ramp that goes on rising). */
+const PLATEAU = 0.75;
+
+type Onset = { t: number; v: number };
+type Cand = { t: number; score: number; roll: Onset[] | null };
+
+const median = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+
+/** Mean of `a` over [t0, t1) seconds. */
+function meanOver(a: Float32Array, t0: number, t1: number): number {
+  const i = Math.max(0, Math.round((t0 * RATE) / HOP));
+  const j = Math.min(a.length, Math.round((t1 * RATE) / HOP));
+  let s = 0;
+  for (let k = i; k < j; k++) s += a[k];
+  return j > i ? s / (j - i) : 0;
+}
+
+/** The onsets of the song, time-sorted: local peaks of the one-hop rise of `hi` (a time each from a parabola through the rise), the stronger of two close ones kept. */
+function onsetsOf(hi: Float32Array): Onset[] {
+  const n = hi.length;
+  const d = new Float32Array(n);
+  for (let f = 1; f < n; f++) d[f] = hi[f] - hi[f - 1];
+  const out: Onset[] = [];
+  for (let f = 2; f < n - 1; f++) {
+    if (d[f] < ON_RISE || d[f] < d[f - 1] || d[f] <= d[f + 1]) continue;
+    const den = d[f - 1] - 2 * d[f] + d[f + 1];
+    const dl = den < 0 ? Math.max(-0.5, Math.min(0.5, (0.5 * (d[f - 1] - d[f + 1])) / den)) : 0;
+    const o = { t: ((f + dl) * HOP) / RATE, v: d[f] };
+    const last = out[out.length - 1];
+    if (!last || o.t - last.t >= ON_GAP) out.push(o);
+    else if (o.v > last.v) out[out.length - 1] = o;
+  }
+  return out;
+}
+
+/**
+ * The roll that ends within one beat before `t` (a downbeat): the onsets of the two bars before it, counted per beat. Going back from the last
+ * beats it reaches back while a beat holds at least half as many hits as the last two (one hit more or less is noise: a missed hit or a double
+ * trigger). It is a roll when the last beats are fast and it builds (ROLL_ACCEL or ROLL_SWELL). A steady run of 16th hats is a groove, not a
+ * roll; a groove with a fill at its end gives the fill. Counting per beat keeps it steady against the odd missed or doubled onset of a 10.7 ms
+ * envelope; and a quiet 32nd-note hat under a busy kit (Baraat Trap) does not show as speeding up at all, only as a swell.
+ */
+function rollBefore(ons: Onset[], hi: Float32Array, t: number, beat: number): Onset[] | null {
+  // Beats that start inside the song only: a window cut by the start has no "before".
+  const K = Math.min(ROLL_BEATS, Math.floor((t + 0.05) / beat));
+  if (K < 3) return null;
+  const lo = t - K * beat;
+  const inside = ons.filter((o) => o.t >= lo && o.t < t - ROLL_END);
+  const last = inside[inside.length - 1];
+  if (!last || t - last.t > beat) return null;
+  const cnt = new Array<number>(K).fill(0);
+  for (const o of inside) cnt[Math.min(K - 1, Math.floor((o.t - lo) / beat))]++;
+  const end = mean(cnt.slice(K - 2));
+  if (end / beat < 1 / ROLL_GAP) return null;
+  let s = K - 2;
+  while (s > 0 && cnt[s - 1] >= 0.5 * end) s--;
+  const swell = meanOver(hi, t - 2 * beat, t) - meanOver(hi, lo, lo + 2 * beat);
+  if (end < ROLL_ACCEL * mean(cnt.slice(s, s + 2)) && swell < ROLL_SWELL) return null;
+  const roll = inside.filter((o) => o.t >= lo + s * beat);
+  return roll.length >= ROLL_MIN ? roll : null;
+}
+
+/** The rolls and drops of a song from its envelope and its beat (hits.ts above): `[]` when the beat is a guess or nothing qualifies. */
+export function findHits(env: Env, d: Detected): Hit[] {
+  if (d.conf < MIN_CONF || env.n < FPS * 8) return [];
+  const down = downbeatsOf(d.beats, d.down);
+  if (down.length < 4) return [];
+  const beat = 60 / d.bpm;
+  const barLen = 4 * beat;
+  const songEnd = (env.n * HOP) / RATE;
+  // Bars: one before the first downbeat when there is room for it (a song that opens on a one-bar build), then each downbeat to the next, the last up to the end.
+  const starts = down[0] >= barLen * 0.75 ? [down[0] - barLen, ...down] : down;
+  const level = starts.map((t, i) => meanOver(env.low, t, starts[i + 1] ?? Math.min(songEnd, t + barLen)));
+  // The song's own bar-to-bar movement: the median step of the bass level.
+  const typ = Math.max(0.06, median(level.slice(1).map((v, i) => Math.abs(v - level[i]))));
+  const ons = onsetsOf(env.hi);
+  const cands: Cand[] = [];
+  for (let i = 1; i + 3 < level.length; i++) {
+    const prev = level[i - 1];
+    const next2 = (level[i] + level[i + 1]) / 2;
+    const up = next2 - prev;
+    if (level[i] - prev < ABRUPT * up) continue;
+    if (i >= 2 && Math.abs(prev - level[i - 2]) > STEADY * up) continue;
+    const held = level.slice(i, i + 4);
+    if (Math.min(...held) < prev + 0.5 * up || Math.max(...held) - Math.min(...held) > PLATEAU * up) continue;
+    const before = level.slice(Math.max(0, i - 5), i - 1);
+    const lull = before.length >= 2 && prev < Math.max(...before) - 3 * typ;
+    const step = up / typ;
+    const score = step + (lull ? LULL_BONUS : 0);
+    const roll = rollBefore(ons, env.hi, starts[i], beat);
+    if (roll ? step >= ROLL_STEP : score >= DROP_MIN) cands.push({ t: starts[i], score, roll });
+  }
+  // A roll right before a bar is what a drop is announced by: such a bar outranks the others (the bar where the build starts steps up too).
+  const picked: Cand[] = [];
+  for (const c of cands.sort((a, b) => Number(!!b.roll) - Number(!!a.roll) || b.score - a.score)) {
+    if (picked.every((p) => Math.abs(p.t - c.t) >= DROP_GAP)) picked.push(c);
+  }
+  const hits: Hit[] = [];
+  for (const p of picked) {
+    // The drop's time: the strongest onset within 60 ms of the downbeat (the crash or the kick), else the downbeat itself.
+    const near = ons.filter((o) => Math.abs(o.t - p.t) <= 0.06).sort((a, b) => b.v - a.v)[0];
+    const t = near ? near.t : p.t;
+    for (const o of p.roll ?? []) if (o.t < t - ON_GAP) hits.push({ t: o.t, kind: 'roll' });
+    hits.push({ t, kind: 'drop' });
+  }
+  return hits.sort((a, b) => a.t - b.t);
+}

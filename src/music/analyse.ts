@@ -4,7 +4,9 @@
  * This file (no Mediabunny, so it is cheap to import on the main thread) holds the shared feeder and the fallback for phones whose WebCodecs
  * cannot decode the file: `decodeAudioData` on the main thread, files up to 12 MB only.
  */
-import { RATE, downbeatsOf, detect, envOf, envelope, extendBeats, feedPeaks, finishPeaks, hookOf, newEnvState, newPeakState } from './detect';
+import type { Hit } from '../engine/beat/types';
+import { RATE, downbeatsOf, type Detected, type Env, detect, envOf, envelope, extendBeats, feedPeaks, finishPeaks, hookOf, newEnvState, newPeakState } from './detect';
+import { findHits } from './hits';
 
 export type Analysis = {
   length: number;
@@ -17,6 +19,8 @@ export type Analysis = {
   /** Loudness of each second, 0..1. */
   energy: Float32Array;
   hook: number;
+  /** The rolls and drops (hits.ts), on the song file's clock, over the analysed first 240 s. `[]` = looked, found none. */
+  hits: Hit[];
 };
 
 /** The file cannot be decoded by this path (no AudioDecoder, a codec the phone lacks): try the main-thread fallback. */
@@ -49,6 +53,15 @@ class Lin {
   }
 }
 
+/** The hits are a bonus on top of the beat: if the finder ever throws, the song keeps its beat and its cuts follow the grid. */
+function safeHits(env: Env, d: Detected): Hit[] {
+  try {
+    return findHits(env, d);
+  } catch {
+    return [];
+  }
+}
+
 /** What both paths do with each chunk of mono PCM at the song's own rate. */
 export function feeder(rate: number, seconds: number) {
   const st = newEnvState();
@@ -62,13 +75,14 @@ export function feeder(rate: number, seconds: number) {
     },
     done(): Analysis {
       const length = ps.frames / RATE;
-      const d = detect(envOf(st));
+      const env = envOf(st);
+      const d = detect(env);
       if (!d) throw new Unreadable('no beat');
       const beats = extendBeats(d.beats, d.bpm, length);
       const downbeats = downbeatsOf(beats, d.down);
       const { peaks, energy } = finishPeaks(ps);
       const hook = hookOf(downbeats, d.bpm, length, energy);
-      return { length, bpm: d.bpm, beats, downbeats, down: d.down, conf: d.conf, peaks, energy, hook };
+      return { length, bpm: d.bpm, beats, downbeats, down: d.down, conf: d.conf, peaks, energy, hook, hits: safeHits(env, d) };
     },
   };
 }
