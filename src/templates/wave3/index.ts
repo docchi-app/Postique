@@ -13,7 +13,7 @@ export const DRAFT_COPY: Record<string, { hinglish: Record<string, string>; hind
   [ekDorTpl.id]: {
     hinglish: ekDorTpl.copy!.hinglish!,
     hindi: {
-      c1: 'पहली चाय, पहली पतंग', t1: '14 जन · सुबह 6:40',
+      c1: 'पहली चाय, पहली पतंग', t1: '14 जनवरी · सुबह 6:40',
       c2: 'इमरती, अभी भी गरम', t2: 'सुबह 11:30',
       c3: 'छत पहले से भरी हुई', t3: 'दोपहर 2:10',
       c4: 'छत पर चार। एक भी पतंग नहीं कटी।', t4: 'शाम 4:45',
