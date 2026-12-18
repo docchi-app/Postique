@@ -39,6 +39,8 @@ const cases = [
   // Variable slides (polish-1 AC8): 8+ slides pan in 0.45 s after a 1.8 s intro, so each slide is held for 0.9 s or more and the video stays within 15 s.
   { id: 'w0-dump', bodies: 6, label: 'photo dump swipe (8 slides)', swipe: true, pages: 8 },
   { id: 'w0-dump', bodies: 8, label: 'photo dump swipe (10 slides)', swipe: true, pages: 10 },
+  // Season 1: the fixed 8-slide Wrapped carousel shortens its holds like a variable one of 8+ slides (swipeTiming), so its video stays within 15 s.
+  { id: 'w3-wrapped12', label: 'wrapped12 swipe (8 slides)', swipe: true, pages: 8 },
 ];
 // Music R1 W2: the beat templates, Short and Long, with no music and with synthetic songs of 90, 128 and 175 BPM (no audio: only their timing is
 // used). `transition: 'auto'` is what a new draft makes. `spikes`: with plain cuts, the frame-to-frame change peaks on exactly the plan's cuts.

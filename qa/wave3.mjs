@@ -125,6 +125,31 @@ check(singles.length === 8, '8 slides');
 const again = await page.evaluate(async (id) => (await window.w3.slides({ id }, 3)).map((c) => c.toDataURL('image/png')), ID);
 check(again.every((u, i) => u === singles[i]), 'a rerun gives the same bytes');
 
+// 2b. A slide drawn alone (what the editor preview and every saved slide image do) equals that slide of the strip, so the
+// panorama meets exactly at the seam (AC5).
+const sliceDiff = await page.evaluate(async (id) => {
+  const load = (src) => new Promise((ok, no) => Object.assign(new Image(), { onload() { ok(this); }, onerror: no, src }));
+  const strip = await load(window.qa.shot({ id, scale: 1 }));
+  const px = (img, sx) => {
+    const c = document.createElement('canvas');
+    c.width = 360;
+    c.height = 450;
+    const g = c.getContext('2d');
+    g.drawImage(img, sx, 0, 360, 450, 0, 0, 360, 450);
+    return g.getImageData(0, 0, 360, 450).data;
+  };
+  const out = [];
+  for (let i = 0; i < 8; i++) {
+    const a = px(strip, i * 360);
+    const b = px(await load(window.qa.shot({ id, scale: 1, slide: i })), 0);
+    let diff = 0;
+    for (let k = 0; k < a.length; k++) if (Math.abs(a[k] - b[k]) > 2) diff++;
+    out.push(diff);
+  }
+  return out;
+}, ID);
+check(sliceDiff.every((d) => d === 0), 'every slide alone matches that slide of the strip (diff px: ' + sliceDiff.join(',') + ')');
+
 // 3. Photo area per slide (share of the slide a photo covers; chips count as photo).
 const SW = 360, SH = 450, STEP = 3;
 const share = await page.evaluate(

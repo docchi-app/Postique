@@ -165,7 +165,7 @@ export const wrapped12Tpl: Template = {
 
     /** Month name for a chip / label in the labels' language. */
     const monthName = (m: number) => (hi ? MONTH_HI[m] : MONTH_EN[m]);
-    const chipFont = (s: number, italic = false) => (italic ? serif(s, true) : serif(s));
+    const chipFont = (s: number, italic = false) => serif(s, italic);
     const label = (s: string) => caps(s);
 
     /** One line of text through the type style: font, colour, alignment set here. */
