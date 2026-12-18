@@ -1,18 +1,25 @@
 # NOW (live handover; rewrite on every state change)
-Lead: #12 session_01DKV8rjLt74T7AHXRX1rfmu (created by lead #11 on owner request, 2026-12-18 ~09:36Z). Earlier: #11 session_01DKV8rgQFRfqCkMp2GVbjVS, #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg.
+Lead: #13 (put your session id here, D-057). Earlier: #12 session_01DKV8rjLt74T7AHXRX1rfmu (2026-12-18). #11 session_01DKV8rgQFRfqCkMp2GVbjVS, #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg.
 App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native transcode slow path, APP_MUSIC_SLOW_PATH on), B-048 (cuts follow library hits), B-049 (OTA carry retries; never deploy without ota/), B-050 (automatic hits on the phone for My songs). Trending OFF until launch (D-050).
 
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
 ## Live children (all report to lead #12)
-- SEASON 1 LIVE (D-062): merged to main 2026-12-18 ~18:0xZ in one push. AFTER-MERGE CHECKS (lead #12 or #13): Pages run green; OTA ota/dev/v3/manifest.json sha = the merge sha; android.yml once (smoke hang known). Owner phone check welcome. Owner deletes merged branches (feat/season-1*, design/season-1*, review/season-1-*, da/season-1, qa/season-1-fixes, int/season-1 is local only).
+- SEASON 1 LIVE (D-062): merged to main 2026-12-18 ~18:0xZ in one push. Checked by #12 at ~18:05Z: Pages green, OTA ota/dev/v3 = 630e429 (merge 266aed5 + docs). android.yml for 630e429 was still running: lead #13 checks it ONCE (smoke hang known). Owner phone check welcome. Owner deletes merged branches (feat/season-1*, design/season-1*, review/season-1-*, da/season-1, qa/season-1-fixes, int/season-1 is local only).
 - Studies A (template factory) session_01DKV8rjXxNAwnCEqno5sMwe and B (Reels) session_01DKV8rh2ktY1bioVmCvH1FY idle, waiting for owner discussion; C (music) ON HOLD.
 - Scout: rounds 1–5 on scout/2026-12 (r5 @ acf2875 = latest, page TgfNwZy4z9G7CvShfZmUUg); scout sessions archived. Owner: rest of r5 "later". Scheduled task needs the repo added by the owner before 1 Jan.
 
 ## Engines (D-059)
 - Engine 1 trend scout LIVE: features/trend-scout.md. Scheduled task trig_01DTe34RNN7MPKyjCPd4nqog (1st of month 14:09 IST, fresh session, push notification). First run fired by hand 2026-12-18 ~10:05Z → expect branch scout/2026-12 + a message to the lead. Lead then: owner review page (mockups) → verdicts into research/scout-ledger.md → copy the .md (not PNGs) to main → approved ideas to backlog/specs.
 - Engine 2 (template factory, data-described templates) and engine 3 (usage ranking + occasion calendar) not started; propose after the first scout review.
+
+## Open for lead #13
+- Owner topics waiting: template factory study A (research/study-template-factory.md on study/template-factory 0db56dd) and Reels study B (study/reels-design 113bb34) — discuss SEPARATELY; music study C ON HOLD. Study sessions A/B/C idle (archive when discussed).
+- Scout: rest of r5 picks "later" (page TgfNwZy4z9G7CvShfZmUUg). Monthly scheduled task trig_01DTe34RNN7MPKyjCPd4nqog needs docchi-app/Postique added to its repositories by the OWNER before 1 Jan (else it cannot push; it then falls back to an artifact). Remind once.
+- Owner offered: write a Postique taste skill (.claude/skills) from brand + ledger: not started.
+- Couple/family licensed sample photos needed before any Valentine/wedding template.
+- Backlog new: B-052 (season-1 LATER), B-053 (Music tab copy for noCuts Reels).
 
 ## Open issues
 - CI `smoke` job hangs ~30 min at emulator boot on every main run since 2026-12-17 (all other jobs green): needs its own fix (no reruns meanwhile).
