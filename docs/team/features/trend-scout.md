@@ -18,6 +18,11 @@ The lead turns them into an owner review page. Owner approves or rejects each id
 ## Design skills (read before Step 4 mockups)
 `.claude/skills/canvas-design/SKILL.md`: write a short design philosophy per idea first, then express it on the canvas. Our brand and the posting test win where they differ.
 
+## Owner taste (learned; read with the ledger)
+- **Elegant first.** Editorial, restrained, premium: strong typography, whitespace, beautiful photo treatment, a calm palette, one idea per slide. The user should look tasteful, not funny. Humour lives in the user's words, not in a gimmick layout.
+- **No joke formats built on Indian documents/objects** (kundli chart, marksheet, railway chart, scratch card): rejected or cut in 2026-12. Indian culture shows through occasions, colour, type (Devanagari done beautifully), light and mood, not through parody objects.
+- **Carousels are a core format.** Every run: at least half the picks are carousels (cover → body → end, 4–10 slides; seamless swipe panoramas are our strength). Show carousel mockups as 3+ slides side by side, as they swipe.
+
 ## Helpers the scout may use (open source, via npm in a scratch folder; never added to the app)
 - rough.js (MIT): hand-drawn lines, circles, hatching for craft/doodle looks.
 - lottie-web (MIT): motion stickers/icons in mockups.

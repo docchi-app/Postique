@@ -12,3 +12,8 @@ Later (after launch, trending counts ON): add saves/day for shipped ideas, so th
 | 2026-12 r1 | Scratch & reveal | Story/Reel | later: keep, revise | "okayish"; must pass 'would someone post it?' |  |
 | 2026-12 r1 | Valentine week, rewritten (friends twist) | Carousel | later: keep, revise | "okayish"; must pass 'would someone post it?' |  |
 | 2026-12 r1 | (gap) romantic Valentine templates | – | missing | Owner: Valentine's needs romantic templates first; the roast twist alone is not enough |  |
+| 2026-12 r2 | Kundli match (gun milan chart) | Post 4:5 | rejected | "no one will post it" |  |
+| 2026-12 r2 | Marksheet (bestie report card) | Story | rejected | "nah" |  |
+| 2026-12 r2 | (gap) carousels | – | missing | Owner: "where are the carousels?" Run 2 had almost none |  |
+| 2026-12 r2 | (taste) whole run 2 | – | feedback | Owner: "we need elegant designs". Joke formats built on Indian objects (kundli, marksheet, railway chart) are not the direction |  |
+| 2026-12 r2 | Love letter, Days of us, Two time zones, Valentine week day-by-day, Margin notes, Shutter khul gaya, Shaadi schedule, Now showing | mixed | no verdict yet | owner commented only on the above |  |
