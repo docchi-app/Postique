@@ -1,0 +1,71 @@
+/**
+ * Twelve frames, one year (Reel): where each month falls in the beat plan. Pure (no imports but types) so qa/wrapped12reel-plan.mjs can load it alone.
+ *
+ * The plan is `noCuts` with an end card of 2 (Short) or 4 (Long) beats, so the template schedules its own months from the plan's beat frames
+ * (season-1 MUST 2): the cover takes at least 2 beats, each of the 12 months takes `b` beats, the largest of 4, 3, 2, 1, ½ that lets cover + months
+ * fit before the end card; spare beats go to the cover. All 12 months always show. Where not even ½ a beat a month leaves the cover 2 beats
+ * (a slow song: 60 bpm Short), the cover shrinks to 1 beat and the months share what is left in equal frames (never fewer than MIN_MONTH frames).
+ */
+import type { BeatTiming } from '../../engine/beat/types';
+
+/** Beats a month may take, largest first. */
+export const MONTH_BEATS = [4, 3, 2, 1, 0.5] as const;
+/** The cover's least length, in beats. */
+export const COVER_MIN = 2;
+/** Fewest frames a month may last (30 fps). */
+export const MIN_MONTH = 4;
+
+export type Sched = {
+  /** First frame of each month 0..11, then the frame the end card starts (13 entries, strictly rising). */
+  starts: number[];
+  /** Beats a month takes (0 when the months had to share the time). */
+  b: number;
+  /** Beats the cover holds. */
+  coverBeats: number;
+  /** The frame the year roll starts at on the cover. */
+  rollFrame: number;
+};
+
+/** Frame of a beat position that may fall between beats (a half). */
+function at(bf: number[], x: number) {
+  const i = Math.min(bf.length - 2, Math.max(0, Math.floor(x + 1e-9)));
+  return Math.round(bf[i] + (x - i) * (bf[i + 1] - bf[i]));
+}
+
+const memo = new WeakMap<BeatTiming, Sched>();
+
+export function schedule(tm: BeatTiming): Sched {
+  let s = memo.get(tm);
+  if (s) return s;
+  const bf = tm.beatFrames;
+  // Free beats: how many whole beats lie before the end card.
+  let free = 0;
+  while (free + 1 < bf.length && bf[free + 1] <= tm.outroFrame) free++;
+  const out = tm.outroFrame;
+  const b = MONTH_BEATS.find((m) => COVER_MIN + 12 * m <= free) ?? 0;
+  const starts: number[] = [];
+  let coverBeats: number;
+  if (b) {
+    coverBeats = free - 12 * b;
+    for (let j = 0; j < 12; j++) starts.push(at(bf, coverBeats + j * b));
+  } else {
+    coverBeats = Math.min(1, free / 2);
+    const c = at(bf, coverBeats);
+    for (let j = 0; j < 12; j++) starts.push(Math.round(c + (j * (out - c)) / 12));
+  }
+  starts.push(out);
+  // Strictly rising, every month at least MIN_MONTH frames while room lasts (a degenerate plan), the last month ending at the end card.
+  for (let j = 1; j <= 12; j++) if (starts[j] < starts[j - 1] + 1) starts[j] = starts[j - 1] + 1;
+  const first = starts[0];
+  const roll = coverBeats >= COVER_MIN ? at(bf, 1) : Math.round(first / 2);
+  s = { starts, b, coverBeats, rollFrame: Math.min(roll, Math.max(1, first - 1)) };
+  memo.set(tm, s);
+  return s;
+}
+
+/** The month a frame falls in: -1 on the cover, 0..11, and 12 from the end card on. */
+export function monthAt(sc: Sched, f: number) {
+  if (f < sc.starts[0]) return -1;
+  for (let j = 11; j >= 0; j--) if (f >= sc.starts[j]) return f >= sc.starts[12] ? 12 : j;
+  return -1;
+}

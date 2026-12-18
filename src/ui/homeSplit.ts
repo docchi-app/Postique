@@ -44,6 +44,7 @@ const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profil
 export const SPLIT: Record<Side, HomeCard[]> = {
   personal: (
     [
+      ['w3-wrapped12-reel', 'Your year, one beat a month', { isNew: true, kind: 'reel' }],
       ['w0-dump', 'The week, the month, the trip', { name: ['Photo dump', 'फ़ोटो डंप'] }],
       ['w2-beatdump', 'A cut on every beat', { isNew: true, kind: 'reel' }],
       ['w1-trip', 'Long weekends and holidays', { isNew: true }],
@@ -67,6 +68,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
   ).map(card),
   creator: (
     [
+      ['w3-wrapped12-reel', 'Your year, as a Reel', { isNew: true, kind: 'reel' }],
       ['w0-tips', 'Weekly tips that get saved', { name: ['Tips carousel', 'टिप्स कैरोसेल'] }],
       ['w1-beforeafter', 'Makeovers, services, edits', { isNew: true }],
       ['catalogue', 'Selling with details', { name: ['Product carousel', 'प्रोडक्ट कैरोसेल'] }],
@@ -87,6 +89,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
  * qa/notify-copy.mjs fails when one is missing or too long. English only, whatever the app language.
  */
 export const NOTIF_NAME: Record<string, string> = {
+  'w3-wrapped12-reel': 'Year Reel',
   'w0-dump': 'Photo dump',
   'w1-trip': 'Trip',
   'w1-birthday': 'Birthday',

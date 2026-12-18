@@ -368,7 +368,7 @@ const qa = {
     const c = document.createElement('canvas');
     c.width = Math.round(w * scale);
     c.height = Math.round(h * scale);
-    renderFrame(c, input, STILL_TIME);
+    renderFrame(c, input, a.t ?? STILL_TIME);
     return pts.map(([x, y]) => (hitSlot(x * scale, y * scale), hit.slot));
   },
   /** Median milliseconds of `n` draws (no encoding) of the whole template at `scale` pixels per design unit, for the perf checks. */

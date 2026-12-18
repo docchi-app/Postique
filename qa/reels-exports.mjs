@@ -3,7 +3,7 @@
  * The owner's exports of the beat templates (music R1 W2): real MP4s from the app's own export path (the harness calls exportVideo), with the
  * sample photos loaded. No audio exists yet; the 128 BPM Long is silent, and a debug copy has the beats burned in (a lime square on every beat,
  * a white bar on every cut) so the owner can see the cuts land on the beats.
- *   node qa/reels-exports.mjs OUT      (env URL, default http://localhost:5173; CHROME_CHANNEL=chrome)
+ *   node qa/reels-exports.mjs OUT      (env URL, default http://localhost:5173; CHROME_CHANNEL=chrome; ONLY=regex on the case file names)
  * Writes OUT/*.mp4 and OUT/exports.json (frames, seconds, bytes, export time, encoder).
  */
 import { createRequire } from 'node:module';
@@ -40,7 +40,15 @@ const CASES = [
   { file: 'beatdump-short', id: 'w2-beatdump', reel: { len: 'short', tr: 'auto' } },
   { file: 'beatdump-long', id: 'w2-beatdump', reel: { len: 'long', tr: 'auto' } },
   { file: 'beatdump-long-128bpm', id: 'w2-beatdump', reel: { len: 'long', tr: 'auto', music: { bpm: 128 } }, burn: true },
+  // Season 1: Twelve frames, one year (all 12 months show; the end card is the deal-out).
+  { file: 'wrapped12-short', id: 'w3-wrapped12-reel', reel: { len: 'short', tr: 'auto' } },
+  { file: 'wrapped12-long', id: 'w3-wrapped12-reel', reel: { len: 'long', tr: 'auto' } },
+  { file: 'wrapped12-short-70bpm', id: 'w3-wrapped12-reel', reel: { len: 'short', tr: 'auto', music: { bpm: 70 } } },
+  { file: 'wrapped12-short-175bpm', id: 'w3-wrapped12-reel', reel: { len: 'short', tr: 'auto', music: { bpm: 175 } } },
+  { file: 'wrapped12-long-70bpm', id: 'w3-wrapped12-reel', reel: { len: 'long', tr: 'auto', music: { bpm: 70 } } },
+  { file: 'wrapped12-long-175bpm', id: 'w3-wrapped12-reel', reel: { len: 'long', tr: 'auto', music: { bpm: 175 } } },
 ];
+if (process.env.ONLY) for (let i = CASES.length - 1; i >= 0; i--) if (!new RegExp(process.env.ONLY).test(CASES[i].file)) CASES.splice(i, 1);
 const log = [];
 for (const c of CASES) {
   const plan = await page.evaluate((a) => window.qa.plan(a), { id: c.id, reel: c.reel });
