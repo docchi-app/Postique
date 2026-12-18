@@ -21,6 +21,10 @@ The lead turns them into an owner review page. Owner approves or rejects each id
 ## Owner taste (learned; read with the ledger)
 - **Elegant first.** Editorial, restrained, premium: strong typography, whitespace, beautiful photo treatment, a calm palette, one idea per slide. The user should look tasteful, not funny. Humour lives in the user's words, not in a gimmick layout.
 - **No joke formats built on Indian documents/objects** (kundli chart, marksheet, railway chart, scratch card): rejected or cut in 2026-12. Indian culture shows through occasions, colour, type (Devanagari done beautifully), light and mood, not through parody objects.
+- **Photos are the hero.** Photo frames fill most of each slide (roughly 60–80% of the area); type and whitespace frame the photo, they don't replace it. A slide that looks empty fails, however elegant.
+- **Frame styles are a design axis.** Vary the frame: paper (torn, kraft, deckle edge, tracing, folded), polaroid/instax, film strip/negative, gallery mat, tape and pins, postage stamp, window/arch, glass, fabric. Propose frame families, not one-offs.
+- **Season and festivals every run.** Always include ideas for what is coming (year-end wrapped, New Year, Lohri/Sankranti, Republic Day, Valentine's, Holi, wedding season, exams over, summer, monsoon, Raksha Bandhan, Diwali…), as both Reel and carousel where it fits.
+- **Motion ideas the owner likes:** a travelling-object Reel: one object moves left to right across a long panorama, the camera follows it, and photos and text appear along its path, optionally on the beat.
 - **Carousels are a core format.** Every run: at least half the picks are carousels (cover → body → end, 4–10 slides; seamless swipe panoramas are our strength). Show carousel mockups as 3+ slides side by side, as they swipe.
 
 ## Helpers the scout may use (open source, via npm in a scratch folder; never added to the app)
