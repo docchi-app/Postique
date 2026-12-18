@@ -9,12 +9,12 @@
  *  - times come from the plan (`beatSec`), so the show follows the music's beat times, or the fixed 0.8 s grid with none.
  * Units are design units (a 360×640 story); a template keeps its own world in them.
  */
+import { clamp } from '../../engine/draw';
 import { FPS, type BeatTiming } from '../../engine/beat/types';
 
 export type Pt = [number, number];
 export const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
-export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-export const smooth = (u: number) => (u = clamp01(u)) * u * (3 - 2 * u);
+const smooth = (u: number) => (u = clamp(u)) * u * (3 - 2 * u);
 
 /** Time in seconds of beat position `b` (a fraction is a point between two beats), from the plan's own beat frames. */
 export function beatSec(timing: BeatTiming, b: number) {
@@ -32,7 +32,7 @@ export const mix = (a: string, b: string, u: number) => {
   if (!isHex(a) || !isHex(b)) return a;
   const A = hex(a);
   const B = hex(b);
-  const v = clamp01(u);
+  const v = clamp(u);
   return '#' + A.map((c, i) => Math.round(lerp(c, B[i], v)).toString(16).padStart(2, '0')).join('');
 };
 export const rgba = (h: string, a: number) => {
@@ -41,24 +41,18 @@ export const rgba = (h: string, a: number) => {
 };
 /** A colour along a ramp of [position 0..1, '#rrggbb'] stops, eased a little between them. */
 export function ramp(stops: [number, string][], u: number) {
-  u = clamp01(u);
+  u = clamp(u);
   for (let i = 0; i < stops.length - 1; i++) {
     const [a, ca] = stops[i];
     const [b, cb] = stops[i + 1];
-    if (u <= b) return mix(ca, cb, smooth((u - a) / (b - a || 1)) * 0.5 + ((u - a) / (b - a || 1)) * 0.5);
+    const x = (u - a) / (b - a || 1);
+    if (u <= b) return mix(ca, cb, smooth(x) * 0.5 + x * 0.5);
   }
   return stops[stops.length - 1][1];
-}
-/** Repeatable random numbers from a seed (the same roofs on every device). */
-export function rng(seed: number) {
-  let s = seed >>> 0;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
 // ---- motion -----------------------------------------------------------------------------------------------------------------------------
 
-/** A damped settle that starts at `from`, ends at 1 and overshoots a little on the way. */
-export const settle = (dt: number, from = 0.88, w = 15, z = 0.42) => (dt <= 0 ? from : 1 + (from - 1) * Math.exp(-z * w * dt) * Math.cos(w * Math.sqrt(1 - z * z) * dt));
 /** A hanging thing swinging once and coming to rest. */
 export const swing = (dt: number, amp: number, w = 9, decay = 3.6) => (dt <= 0 ? 0 : amp * Math.exp(-decay * dt) * Math.sin(w * dt));
 
@@ -104,7 +98,7 @@ export type TPath = {
   dAtX(x: number, from?: number): number;
   /** Height of the path at x (the first crossing). */
   yAtX(x: number): number;
-  /** Adds the part between arc lengths d0 and d1 to the current path, leaving out what is farther than `m` outside [x0, x1] (no stroke here). */
+  /** Adds the part between arc lengths d0 and d1 to the current path, leaving out what is more than 6 units outside [x0, x1] (no stroke here). */
   trace(ctx: CanvasRenderingContext2D, d0: number, d1: number, x0: number, x1: number): void;
 };
 
@@ -159,7 +153,7 @@ export function makePath(pts: Pt[]): TPath {
     },
     yAtX(x) {
       for (let i = 1; i < n; i++)
-        if (xs[i] >= x) return lerp(ys[i - 1], ys[i], clamp01((x - xs[i - 1]) / (xs[i] - xs[i - 1] || 1)));
+        if (xs[i] >= x) return lerp(ys[i - 1], ys[i], clamp((x - xs[i - 1]) / (xs[i] - xs[i - 1] || 1)));
       return ys[n - 1];
     },
     trace(ctx, d0, d1, x0, x1) {
@@ -185,7 +179,7 @@ export function makePath(pts: Pt[]): TPath {
 // ---- the camera -------------------------------------------------------------------------------------------------------------------------
 
 /** Samples per second of a precomputed camera. */
-export const CAM_HZ = 240;
+const CAM_HZ = 240;
 
 /**
  * A critically damped spring following `target(t)` (the object's x less its lead, plus a little velocity feed-forward, worked out by the

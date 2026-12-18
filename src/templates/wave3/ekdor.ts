@@ -23,11 +23,11 @@ import { REELS_BOTTOM, REELS_CX, REELS_W } from '../../engine/beat/safe';
 import { FPS, type BeatTiming } from '../../engine/beat/types';
 import type { Img, Template } from '../../engine/types';
 import { MONO, SERIF, f } from '../fonts';
-import { beatSec, cached, clamp01, layer, lerp, makePath, makeProgress, mix, ramp, rgba, rng, sample, springTrack, sprite, swing, visibleX, type Key, type Pt, type TPath, type View } from './travel';
+import { seeded as rng, TAU } from '../wave0/kit';
+import { beatSec, cached, layer, lerp, makePath, makeProgress, mix, ramp, rgba, sample, springTrack, sprite, swing, visibleX, type Key, type Pt, type TPath, type View } from './travel';
 
 const W = 360;
 const H = 640;
-const TAU = Math.PI * 2;
 
 // ---- the world (design units; x runs from dawn on the left to dusk on the right) ---------------------------------------------------------
 const STATIONS = 5;
@@ -36,6 +36,8 @@ const PITCH_X = 370;
 /** Height of the string at a station, and of a print under it. */
 const TY = 58;
 const THREAD = 8;
+/** The two threads hang this far either side of the print's middle. */
+const HANG = 83;
 const PRINT_TOP = TY + THREAD;
 const MAT = 5;
 const MAT_TOP = 6;
@@ -109,6 +111,14 @@ function sun(c: string) {
     glows.set(c, s);
   }
   return s;
+}
+
+const stopsCache = new Map<object, string[]>();
+/** The nine colours of an ink ramp across the world, worked out once. */
+function inkStops(ink: [number, string][]) {
+  let c = stopsCache.get(ink);
+  if (!c) stopsCache.set(ink, (c = Array.from({ length: 9 }, (_, k) => ramp(ink, (SKY_X0 + (k / 8) * (SKY_X1 - SKY_X0)) / WORLD_W))));
+  return c;
 }
 
 type Chunk = { x0: number; x1: number; path: Path2D };
@@ -232,7 +242,7 @@ const scene = cached((timing: BeatTiming): Scene => {
     const rest = Math.min(4, Math.max(gap * 0.6, gap - 1));
     const d = P.dAtX(x + POP_LEAD, from);
     from = d;
-    return { x, b, tL: beatSec(timing, b), tRest: beatSec(timing, b + rest), d, peg: [P.yAtX(x - 83), P.yAtX(x + 83)] };
+    return { x, b, tL: beatSec(timing, b), tRest: beatSec(timing, b + rest), d, peg: [P.yAtX(x - HANG), P.yAtX(x + HANG)] };
   });
   const keys: Key[] = [[0, 0, 0.8]];
   for (const s of stops) keys.push([s.tL, s.d, 0.15], [s.tRest, s.d + DRIFT, 0.15]);
@@ -361,14 +371,14 @@ function drawPrint(ctx: CanvasRenderingContext2D, s: Stop, img: Img | undefined,
   ctx.strokeStyle = 'rgba(60,35,40,.75)';
   ctx.lineWidth = 0.7;
   ctx.beginPath();
-  [-83, 83].forEach((dx, k) => {
+  [-HANG, HANG].forEach((dx, k) => {
     ctx.moveTo(s.x + dx, s.peg[k]);
     ctx.lineTo(s.x + dx * c, PRINT_TOP + dx * sn);
   });
   ctx.stroke();
   ctx.fillStyle = '#C99A4B';
   ctx.beginPath();
-  [-83, 83].forEach((dx, k) => {
+  [-HANG, HANG].forEach((dx, k) => {
     ctx.moveTo(s.x + dx + 2.3, s.peg[k]);
     ctx.arc(s.x + dx, s.peg[k], 2.3, 0, TAU);
   });
@@ -381,7 +391,7 @@ function drawPrint(ctx: CanvasRenderingContext2D, s: Stop, img: Img | undefined,
   ctx.clip();
   // A soft shadow from a few stacked, fading rectangles (a blur would cost a lot of pixels a frame).
   ctx.fillStyle = 'rgba(30,15,25,0.055)';
-  for (let k = 4; k >= 1; k--) ctx.fillRect(-FW / 2 - k * 2.2, k * 1.4 + 1, FW + k * 4.4, Math.max(1, hv) + k * 1.6);
+  for (let k = 4; k >= 1; k--) ctx.fillRect(-FW / 2 - k * 2.2, k * 1.4 + 1, FW + k * 4.4, hv + k * 1.6);
   // The paper itself (mat, photo, roll) exists only down to the unrolled edge.
   ctx.beginPath();
   ctx.rect(-FW / 2 - 6, -2, FW + 12, hv + 2 + (u < 0.995 ? 3 : 0));
@@ -504,7 +514,8 @@ export const ekDorTpl: Template = {
     const P = path();
     const t = beat.f / FPS;
     const v = viewAt(sc, t);
-    const o = P.at(sc.prog(t));
+    const d = sc.prog(t);
+    const o = P.at(d);
     const pull = v.e;
 
     // Sky, suns and far kites: parallax layers, each one a handful of draw calls.
@@ -566,7 +577,7 @@ export const ekDorTpl: Template = {
       const [x0, x1] = visibleX(v, p, 10);
       // The ink changes along the world as one gradient, so the ground under the roofs has no seams.
       const g = ctx.createLinearGradient(SKY_X0, 0, SKY_X1, 0);
-      for (let k = 0; k <= 8; k++) g.addColorStop(k / 8, ramp(ink, (SKY_X0 + (k / 8) * (SKY_X1 - SKY_X0)) / WORLD_W));
+      inkStops(ink).forEach((c, k) => g.addColorStop(k / 8, c));
       ctx.fillStyle = g;
       for (const c of chunks) if (c.x1 >= x0 && c.x0 <= x1) ctx.fill(c.path);
       ctx.fillRect(x0, base, x1 - x0, 3000);
@@ -583,11 +594,12 @@ export const ekDorTpl: Template = {
     ctx.strokeStyle = '#B3323F';
     ctx.lineWidth = strokeW(v.s);
     ctx.beginPath();
-    P.trace(ctx, 0, sc.prog(t), vx0, vx1);
+    P.trace(ctx, 0, d, vx0, vx1);
     ctx.stroke();
+    const small = v.s < SWITCH ? ctx.getTransform().a / v.s : 0;
     sc.stops.forEach((s, i) => {
       if (s.x + FW / 2 + 20 < vx0 || s.x - FW / 2 - 20 > vx1) return;
-      drawPrint(ctx, s, photos[i % photos.length], t, v.s < SWITCH ? ctx.getTransform().a / v.s : 0);
+      drawPrint(ctx, s, photos[i % photos.length], t, small);
     });
     {
       const bob = 3 * Math.sin(t * 3.1);
@@ -607,7 +619,7 @@ export const ekDorTpl: Template = {
     // From here on the screen's own: captions (never in the world, so they cannot swing out under an app button), the pull-back's dusk and words.
     ctx.textAlign = 'left';
     sc.stops.forEach((s, i) => {
-      const a = clamp01((t - s.tL - 0.1) / 0.2) * (1 - clamp01((t - (s.tRest - 0.05)) / 0.2));
+      const a = clamp((t - s.tL - 0.1) / 0.2) * (1 - clamp((t - (s.tRest - 0.05)) / 0.2));
       if (a <= 0) return;
       ctx.globalAlpha = a;
       const time = (text['t' + (i + 1)] || '').toUpperCase();
@@ -627,14 +639,16 @@ export const ekDorTpl: Template = {
       ctx.globalAlpha = 1;
     });
     if (pull > 0) {
-      const wash = clamp01((t - sc.tP) / (sc.zd * 0.8));
+      const wash = clamp((t - sc.tP) / (sc.zd * 0.8));
       if (wash > 0) {
         const g = ctx.createLinearGradient(0, 0, 0, 337);
-        g.addColorStop(0, `rgba(28,26,49,${0.94 * wash})`);
-        g.addColorStop(0.7, `rgba(28,26,49,${0.7 * wash})`);
+        g.addColorStop(0, 'rgba(28,26,49,0.94)');
+        g.addColorStop(0.7, 'rgba(28,26,49,0.7)');
         g.addColorStop(1, 'rgba(28,26,49,0)');
+        ctx.globalAlpha = wash;
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, 337);
+        ctx.globalAlpha = 1;
       }
       const k = hprog(easeOut((t - sc.tText) / 0.5));
       if (k > 0) {
