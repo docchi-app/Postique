@@ -5,16 +5,16 @@ App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
-## Live children (started 2026-12-18 ~10:10Z, all report to lead #12, read-only design studies, one push each)
-- Study A template factory (engine 2): session_01DKV8rjXxNAwnCEqno5sMwe → branch study/template-factory, research/study-template-factory.md. Owns the core schema.
-- Study B Reels design: session_01DKV8rh2ktY1bioVmCvH1FY → study/reels-design, research/study-reels-design.md.
-- Study C music engine: session_01DKV8ricm44xytVx3TjXccK → study/music-engine, research/study-music-engine.md.
-- Trend scout first run DONE: its push was refused (403: the scheduled task has no repository attached; it also has no send_message tool). Lead copied the output from its artifact to scout/2026-12 @ a49e2c7. Owner review page = the scout's own artifact https://claude.ai/artifact/76pCcdugj3YNLkmKbTr2fJ. FIX before 1 Jan: owner adds docchi-app/Postique to the routine's repositories (claude.ai/code/routines/trig_01DTe34RNN7MPKyjCPd4nqog).
-- Studies A/B/C DONE (A 0db56dd, B 113bb34, C 1cb1a58), all idle, not archived yet (owner discusses each separately).
-- Owner 10:3xZ: MUSIC study ON HOLD (discuss later). Scout run 1 'okayish' → prompt v2 (7459745: posting test with 5 personas, occasion sets core-emotion first, 3 iteration rounds, rough.js/lottie/webm helpers). Scout run 2 session_01DKV8riKfQw8Bc7j2wmp63A (repo attached) → scout/2026-12 r2 + artifact page; must include romantic Valentine set.
-- Scout round 4 (r3, elegant + carousels) DONE: scout/2026-12 @ 0c53814, review page https://claude.ai/artifact/CLP2DUoja1cr61x5cQBgr6. Scout run 2 session archived (300K). Next round = FRESH session. Waiting for owner verdicts; ledger rows after.
-- Scout round 5 DONE (fresh session, archived, ~$45): scout/2026-12 @ acf2875, review page https://claude.ai/artifact/TgfNwZy4z9G7CvShfZmUUg (fixed r3 photo-first, frame families Instant/Film/Arch/Paper, Wrapped Reel+carousel, New Year, Republic Day, Uttarayan, Valentine, travelling-object Reels Airmail/Ek Dor/train, Kshitij, Abeer, Jaali). Waiting for owner verdicts.
-- Owner will discuss factory, Reels and music SEPARATELY: present each study on its own; reconcile B/C "schema needs" into A.
+## Live children (all report to lead #12)
+- SEASON 1 BUILD (D-061, features/season-1.md, DA outcome folded a2abfb0; base branch feat/season-1 @ baea4e2):
+  - W-A1 Wrapped carousel session_01DKV8rfeSfzTRPiWXsWoKcp → feat/season-1-wrapped-carousel (also almanac.ts + ExportSheet/Editor one-liners)
+  - W-A2 Wrapped Reel session_01DKV8rgZfUgVYEtt2syvVEC → feat/season-1-wrapped-reel
+  - W-B Ek Dor kite Reel session_01DKV8rgZrsrB592jboTrJ2P → feat/season-1-kite (review ~28 Dec, live by 8 Jan)
+  - W-C Three Lights: NOT started; start after Wrapped merges (live by 18 Jan).
+  - Order: Wrapped (A1+A2) → Review DA → owner shots → merge to main ALONE by 22–24 Dec. Then Ek Dor, then Three Lights.
+  - Plan DA session_01DKV8rjT1D6vtqtqTZQbVRG done → archive.
+- Studies A (template factory) session_01DKV8rjXxNAwnCEqno5sMwe and B (Reels) session_01DKV8rh2ktY1bioVmCvH1FY idle, waiting for owner discussion; C (music) ON HOLD.
+- Scout: rounds 1–5 on scout/2026-12 (r5 @ acf2875 = latest, page TgfNwZy4z9G7CvShfZmUUg); scout sessions archived. Owner: rest of r5 "later". Scheduled task needs the repo added by the owner before 1 Jan.
 
 ## Engines (D-059)
 - Engine 1 trend scout LIVE: features/trend-scout.md. Scheduled task trig_01DTe34RNN7MPKyjCPd4nqog (1st of month 14:09 IST, fresh session, push notification). First run fired by hand 2026-12-18 ~10:05Z → expect branch scout/2026-12 + a message to the lead. Lead then: owner review page (mockups) → verdicts into research/scout-ledger.md → copy the .md (not PNGs) to main → approved ideas to backlog/specs.
