@@ -59,6 +59,8 @@ type Props = {
   onTapSlot?: (slot: number, empty: boolean) => void;
   /** The amber "may look soft" dot on a photo was tapped. */
   onMark?: (slot: number) => void;
+  /** The second being drawn, as it plays (the editor keeps the words outline to what is on screen at that moment). */
+  onTime?: (t: number) => void;
   /**
    * A Reel with sound (music R1, W3b): the song time heard now (latency compensated), or null when nothing plays. While it is non-null the picture is
    * drawn at `audioClock() - audioStart` instead of its own timer, so the cuts stay on the beat however the timer drifts or Bluetooth delays the sound;
@@ -144,6 +146,7 @@ export function LiveCanvas({
   onHold,
   onTapSlot,
   onMark,
+  onTime,
   audioClock,
   audioStart = 0,
 }: Props) {
@@ -154,6 +157,8 @@ export function LiveCanvas({
   const replayHold = useRef(!!holdIntro);
   const inputRef = useRef(input);
   inputRef.current = input;
+  const onTimeRef = useRef(onTime);
+  onTimeRef.current = onTime;
   const slideRef = useRef(slide);
   slideRef.current = slide;
   const wholeRef = useRef(!!whole);
@@ -373,6 +378,7 @@ export function LiveCanvas({
       const once = reducedMotion() || isCarousel(inp.template) || isPuzzle(inp.template);
       const t = once ? Math.min(secs, dur) : Math.min(secs % (dur + holdS), dur);
       if (QA_HOOKS) c.dataset.t = t.toFixed(5);
+      onTimeRef.current?.(t);
       const dtReal = holding ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
       let view: View | undefined;
       let frame: RenderInput = inp;

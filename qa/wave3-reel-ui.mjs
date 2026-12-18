@@ -26,7 +26,7 @@ const check = (name, ok, extra = '') => {
   if (!ok) bad++;
 };
 const errors = [];
-const NAME = { en: 'Twelve frames, one year', hi: 'बारह तस्वीरें, एक साल' };
+const NAME = { en: 'Twelve frames, one year', hi: 'बारह तस्वीरें, एक रील' };
 for (const vp of [{ w: 390, h: 844 }, { w: 360, h: 800 }]) {
   for (const lang of ['en', 'hi']) {
     const tag = `${vp.w}-${lang}`;

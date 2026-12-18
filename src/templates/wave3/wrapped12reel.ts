@@ -255,7 +255,7 @@ const plain = { keep: true, plain: true } as const;
 export const wrapped12ReelTpl: Template = {
   id: 'w3-wrapped12-reel',
   name: 'Twelve frames, one year',
-  nameHi: 'बारह तस्वीरें, एक साल',
+  nameHi: 'बारह तस्वीरें, एक रील',
   categories: ['recap', 'trending', 'friends'],
   light: true,
   slots: 13,

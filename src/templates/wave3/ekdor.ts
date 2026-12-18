@@ -670,7 +670,8 @@ export const ekDorTpl: Template = {
         ctx.font = f(400, fit.size, SERIF);
         const lh = fit.size * 1.25;
         // The block (lines, the sub line, the small print) ends above y 262, where the dark wash is still strong; a short line sits at 196.
-        const y0 = Math.min(196, 262 - ((fit.lines.length - 1) * lh + 58)) + dy;
+        // Three big lines would climb into the Story top band (83): the block is held at 120 (its first line then starts at about 89), the wash is still strong there.
+        const y0 = Math.max(120, Math.min(196, 262 - ((fit.lines.length - 1) * lh + 58))) + dy;
         fit.lines.forEach((l, i) => paintText(ctx, l, REELS_CX, y0 + i * lh, { t: t - sc.tText, start: 0, plain: true }));
         const yb = y0 + (fit.lines.length - 1) * lh + 34;
         ctx.fillStyle = 'rgba(246,238,226,.88)';

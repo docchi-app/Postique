@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Phone-real shots of Ek Dor in the app (D-044 UI polish): Home (the card leads Personal, "New", the Reel badge, a live thumbnail), the editor,
+ * Phone-real shots of Ek Dor in the app (D-044 UI polish): Home (the card is third on Personal, "New", the Reel badge, a live thumbnail), the editor,
  * and the Words tool with its 13 fields, at 390x844 and 360x800 @2x, dark, English and Hindi. Needs a built site:
  *   npm run build && npx vite preview --port 4173 &  then  URL=http://localhost:4173 node qa/ekdor-ui.mjs OUT
  * Also checks: the card is first on Personal with a Reel mark and "New"; the Words tool has the 5 photo groups and the closing group; 0 console errors.
@@ -38,9 +38,12 @@ for (const c of CFG) {
   await page.reload();
   await page.waitForSelector('.grid .card');
   await page.waitForTimeout(1500);
-  const first = page.locator('.grid .card').first();
+  // Home order: Wrapped, Wrapped Reel, Ek Dor, Three Lights. Find the card by name, not by position.
+  const names = await page.locator('.grid .card .card-name').allInnerTexts();
+  const at = names.findIndex((n) => /Ek Dor|एक डोर/.test(n));
+  check(`${tag}: Ek Dor is third on Personal`, at === 2, names.slice(0, 4).join(' | '));
+  const first = page.locator('.grid .card').nth(at < 0 ? 0 : at);
   const info = await first.evaluate((e) => ({ name: e.querySelector('.card-name')?.textContent, text: e.textContent }));
-  check(`${tag}: Ek Dor leads Personal`, /Ek Dor|एक डोर/.test(info.name || ''), info.name);
   await page.screenshot({ path: `${out}/${tag}-home.png` });
   await first.click();
   await page.waitForSelector('.editor.v2 .a-sheet');
