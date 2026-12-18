@@ -6,16 +6,12 @@ App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
 ## Live children (all report to lead #12)
-- SEASON 1 BUILD (D-061, features/season-1.md, DA outcome folded a2abfb0; base branch feat/season-1 @ baea4e2):
-  - W-A1 Wrapped carousel session_01DKV8rfeSfzTRPiWXsWoKcp → feat/season-1-wrapped-carousel (also almanac.ts + ExportSheet/Editor one-liners)
-  - W-A2 Wrapped Reel session_01DKV8rgZfUgVYEtt2syvVEC → feat/season-1-wrapped-reel
-  - W-B Ek Dor kite Reel session_01DKV8rgZrsrB592jboTrJ2P → feat/season-1-kite (review ~28 Dec, live by 8 Jan)
-  - W-B DONE 15:02Z: feat/season-1-kite @ a4ba872 (shots design/season-1-kite aa3fbe4). Review DA Ek Dor session_01DKV8rjEEWkXbY3y3s7rwtj → review/season-1-kite.
-  - W-A2 DONE: feat/season-1-wrapped-reel @ 9f1afbb (shots design/season-1-wrapped-reel 0898b1f). Review DA after W-A1 finishes (one DA for both Wrapped).
-  - W-C Three Lights session_01DKV8rgRfmJbdA9ERtTvd8B STARTED early (builders were ahead) → feat/season-1-republic.
-  - Plan: if all pass, ONE merge push to main for the batch (D-057), Wrapped never waits past ~22 Dec.
-  - Order: Wrapped (A1+A2) → Review DA → owner shots → merge to main ALONE by 22–24 Dec. Then Ek Dor, then Three Lights.
-  - Plan DA session_01DKV8rjT1D6vtqtqTZQbVRG done → archive.
+- SEASON 1 (D-061, features/season-1.md): ALL 4 BUILT + Review DA'd + fix rounds done; builders/DAs archived.
+  - Integration feat/season-1 @ 21c4ce8 (lead merges: carousel 3247bd3, Reel edce4d4, kite 439f6c1, republic b3d6f14; Home order Wrapped, Wrapped Reel, Ek Dor, Three Lights; counts 23|13; almanac.ts = carousel version).
+  - QA helper session_01DKV8rk4Ly4JAVGUbBaBE7u running full suites + combined shots → design/season-1.
+  - NEXT: owner review page (shots: design/season-1-wrapped 1c24870+, design/season-1-wrapped-reel, design/season-1-kite e94b909 incl. compare-mockup-vs-ours.png, design/season-1-republic eb3743d, design/season-1) → owner OK → ONE merge push feat/season-1 → main (+ OTA check, android.yml once) → docs commit (INDEX/NOW/decisions/feature file) → delete nothing (owner deletes branches).
+  - Pre-existing (not ours): qa/drafts.mjs AC1 b1 fails on main too.
+- LEAD CONTEXT ~450K (>250K): owner told 15:50Z; plan = finish season 1 release, then rotate to lead #13.
 - Studies A (template factory) session_01DKV8rjXxNAwnCEqno5sMwe and B (Reels) session_01DKV8rh2ktY1bioVmCvH1FY idle, waiting for owner discussion; C (music) ON HOLD.
 - Scout: rounds 1–5 on scout/2026-12 (r5 @ acf2875 = latest, page TgfNwZy4z9G7CvShfZmUUg); scout sessions archived. Owner: rest of r5 "later". Scheduled task needs the repo added by the owner before 1 Jan.
 
