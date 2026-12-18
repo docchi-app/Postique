@@ -2,17 +2,20 @@
  * Twelve frames, one year (Reel): where each month falls in the beat plan. Pure (no imports but types) so qa/wrapped12reel-plan.mjs can load it alone.
  *
  * The plan is `noCuts` with an end card of 2 (Short) or 4 (Long) beats, so the template schedules its own months from the plan's beat frames
- * (season-1 MUST 2): the cover takes at least 2 beats, each of the 12 months takes `b` beats, the largest of 4, 3, 2, 1, ½ that lets cover + months
- * fit before the end card; spare beats go to the cover. All 12 months always show. Where not even ½ a beat a month leaves the cover 2 beats
+ * (season-1 MUST 2): the cover takes at least 2 beats, each of the 12 months takes at least `b` beats, the largest of 4, 3, 2.5, 2, 1.5, 1, ½ that lets
+ * cover + months fit before the end card; spare beats go to the cover, which holds at most 2.5 s (lead's call, 2026-12-18: what is beyond goes to the
+ * months, which then sit between beats). All 12 months always show. Where not even ½ a beat a month leaves the cover 2 beats
  * (a slow song: 60 bpm Short), the cover shrinks to 1 beat and the months share what is left in equal frames (any real tempo leaves 9 frames or more).
  */
-import type { BeatPlanSpec, BeatTiming } from '../../engine/beat/types';
+import { FPS, type BeatPlanSpec, type BeatTiming } from '../../engine/beat/types';
 
 /** The Reel's beat plan: no photo cuts, an end card of 2 (Short) or 4 (Long) beats. The template adds its `stillBeat` on top. */
 export const PLAN_SPEC = { cutEvery: { short: 2, long: 2 }, noCuts: true, outroBeats: { short: 2, long: 4 }, accents: 'beat', autoPref: 'flash' } as const satisfies BeatPlanSpec;
 
 /** Beats a month may take, largest first. */
-export const MONTH_BEATS = [4, 3, 2, 1, 0.5] as const;
+export const MONTH_BEATS = [4, 3, 2.5, 2, 1.5, 1, 0.5] as const;
+/** The cover holds at most this long (seconds); beats beyond it go to the months. Never under COVER_MIN beats. */
+export const COVER_MAX_SEC = 2.5;
 /** The cover's least length, in beats. */
 const COVER_MIN = 2;
 
@@ -46,9 +49,13 @@ export function schedule(tm: BeatTiming): Sched {
   const b = MONTH_BEATS.find((m) => COVER_MIN + 12 * m <= free) ?? 0;
   const starts: number[] = [];
   let coverBeats: number;
+  let each = b;
   if (b) {
-    coverBeats = free - 12 * b;
-    for (let j = 0; j < 12; j++) starts.push(at(bf, coverBeats + j * b));
+    // The spare beats go to the cover, up to COVER_MAX_SEC; what is beyond that goes to the months (so they may sit between beats).
+    const beatFrames = bf[free] / free;
+    coverBeats = Math.min(free - 12 * b, Math.max(COVER_MIN, Math.floor((COVER_MAX_SEC * FPS) / beatFrames)));
+    each = (free - coverBeats) / 12;
+    for (let j = 0; j < 12; j++) starts.push(at(bf, coverBeats + j * each));
   } else {
     coverBeats = Math.min(1, free / 2);
     const c = Math.max(1, at(bf, coverBeats));
@@ -59,7 +66,7 @@ export function schedule(tm: BeatTiming): Sched {
   for (let j = 1; j <= 12; j++) if (starts[j] < starts[j - 1] + 1) starts[j] = starts[j - 1] + 1;
   const first = starts[0];
   const roll = coverBeats >= COVER_MIN ? at(bf, 1) : Math.round(first / 2);
-  s = { starts, b, coverBeats, rollFrame: Math.min(roll, Math.max(1, first - 1)) };
+  s = { starts, b: each, coverBeats, rollFrame: Math.min(roll, Math.max(1, first - 1)) };
   memo.set(tm, s);
   return s;
 }

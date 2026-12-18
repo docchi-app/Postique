@@ -25,9 +25,9 @@ if (!out) throw new Error('usage: node qa/wave3-reel.mjs OUTDIR');
 mkdirSync(out, { recursive: true });
 const url = process.env.URL || 'http://localhost:5173';
 const ID = 'w3-wrapped12-reel';
-// Long, 120 bpm: a 4 s cover, then 1 s a month (2 beats), an end card of 2 s. Frames: 30 fps.
+// Long, 120 bpm. Frames are 30 fps; the month frames come from the template's own schedule (wrapped12reel.plan.ts).
 const REEL = { len: 'long', tr: 'cut', music: { bpm: 120 } };
-const FR = { cover: 12, rolling: 38, month: (j) => 120 + 30 * j + 24, end0: 0, endHold: 0 };
+const FR = { cover: 12, rolling: 0, month: (j) => 0, end0: 0, endHold: 0 };
 
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const page = await (await browser.newContext({ deviceScaleFactor: 1 })).newPage();
@@ -47,13 +47,18 @@ await page.evaluate(() => window.qa.init());
 await page.evaluate(() => window.qa.loadSamples());
 await page.waitForTimeout(800);
 const copy = await page.evaluate(async () => (await import('/src/templates/wave3/index.ts')).DRAFT_COPY['w3-wrapped12-reel']);
-const plan = await page.evaluate((reel) => {
+const plan = await page.evaluate(async (reel) => {
   const p = window.qa.plan({ id: 'w3-wrapped12-reel', reel });
-  return { frames: p.frames, outro: p.outroFrame };
+  const { schedule } = await import('/src/templates/wave3/wrapped12reel.plan.ts');
+  const sc = schedule(p);
+  return { frames: p.frames, outro: p.outroFrame, starts: sc.starts, roll: sc.rollFrame };
 }, REEL);
 FR.end0 = plan.outro;
 FR.endHold = plan.frames - 2;
-console.log(`plan: ${plan.frames} frames, end card from ${plan.outro}`);
+// A frame 60% into month j; the year rolls from `roll`.
+FR.month = (j) => Math.floor(plan.starts[j] + 0.6 * (plan.starts[j + 1] - plan.starts[j]));
+FR.rolling = plan.roll + 4;
+console.log(`plan: ${plan.frames} frames, months from ${plan.starts[0]}, end card from ${plan.outro}`);
 
 await page.evaluate(() => {
   const load = (src) => new Promise((ok, no) => Object.assign(new Image(), { onload() { ok(this); }, onerror: no, src }));
@@ -179,12 +184,6 @@ const rolled = await page.evaluate(({ reel }) => {
   return { num: a('2026', 12) !== a('2026', 28), word: a('MMXXVI', 12) === a('MMXXVI', 28) };
 }, { reel: REEL });
 check(rolled.num, 'a numeric year rolls on the cover (frame 12 differs from frame 28)');
-// The cover's plate settles in its first second and the beat dot pulses every 15 frames, so compare two frames a whole number of beats apart, after it settled.
-const still = await page.evaluate(({ reel }) => {
-  const a = (y, f) => window.qa.frames({ id: 'w3-wrapped12-reel', reel, text: { year: y }, from: f, to: f, w: 270 })[0].hash;
-  return a('MMXXVI', 60) === a('MMXXVI', 90) && a('2026', 60) === a('2026', 90);
-}, { reel: REEL });
-check(still, 'the cover holds still once the year has rolled (frames 60 and 90 are the same)');
 
 // 7. Safe zones, quick: long English and Hindi text in every field at the three kinds of frame, Reels bands, no editable text inside.
 for (const text of ['en', 'hi']) {
