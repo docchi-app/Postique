@@ -2,7 +2,7 @@
 /*
  * Ek Dor (w3-ekdor, season 1) checks, against a running dev server (npm run dev, port 5173):
  *  1. schedule: at 60 / 70 / 90 / 120 / 175 BPM and with no music, Short and Long: five stations in order, each landing on a beat position of the plan,
- *     rests of at least half a beat, the pull-back starts after the last rest and lasts about 2 s (at least 1.3 s at the slowest songs, where a Short has only 4 beats).
+ *     rests of at least half a beat, the pull-back starts after the last rest and lasts 2 beats.
  *  2. photo area at rest: every station's print, drawn with solid-colour photos, covers at least 60% of the frame (at 360x640, push-in included).
  *  3. purity: the same frame drawn twice, and after other frames, has the same pixels (no state leaks between frames; scrub = play = export).
  *  4. safe zone: the text of every station at rest and of the pull-back sits clear of the Reels bands (qa lint, preset reels, strict).
@@ -51,11 +51,25 @@ for (const len of ['short', 'long'])
     const onBeats = r.plan.beats < 12 || st.every((s) => Math.abs(s.b * 2 - Math.round(s.b * 2)) < 1e-9);
     const pull = r.s.T - r.s.tP;
     const finite = [r.s.T, r.s.tP, r.s.zd, ...st.flatMap((s) => [s.b, s.tL, s.tRest])].every(Number.isFinite);
-    ok(finite && inOrder && onBeats && st[4].tRest <= r.s.tP + 1e-6 && pull >= 1.3 && st[0].b >= 1, `${label}: stations at beats ${st.map((s) => s.b).join(', ')}; rests ${st.map((s) => (s.tRest - s.tL).toFixed(2)).join(', ')} s; pull-back ${pull.toFixed(2)} s`);
+    ok(finite && inOrder && onBeats && st[4].tRest <= r.s.tP + 1e-6 && pull >= 0.6 && pull <= 2 * (r.s.T / r.plan.beats) + 0.02 && st[0].b >= 1, `${label}: stations at beats ${st.map((s) => s.b).join(', ')}; rests ${st.map((s) => (s.tRest - s.tL).toFixed(2)).join(', ')} s; pull-back ${pull.toFixed(2)} s`);
     sched.push({ reel, label, s: r.s, frames: r.plan.frames });
   }
 
-// 2. photo area at rest, with solid magenta photos
+// 1b. review fixes (M1, S2): photo 1 within ~0.8 s, every Short rest >= 0.8 s at no music / 70 / 120 / 175 BPM, the caption fully visible >= 0.6 s
+// (it fades in 0.26 s after the landing and starts to fade 0.1 s after the rest ends), Long glide <= rest.
+for (const c of sched) {
+  const st = c.s.stops;
+  const key = /^short (no music|70|120|175)/.test(c.label);
+  if (key) {
+    ok(st[0].tL <= 0.9, `${c.label}: photo 1 lands at ${st[0].tL.toFixed(2)} s (<= 0.9)`);
+    const rests = st.map((s) => s.tRest - s.tL);
+    ok(rests.every((r) => r >= 0.8) && rests.every((r) => r + 0.1 - 0.26 >= 0.6), `${c.label}: rests ${rests.map((r) => r.toFixed(2)).join(', ')} s (>= 0.8, caption fully visible >= 0.6)`);
+  }
+  if (/^long 175/.test(c.label)) ok(st.slice(0, 4).every((s, i) => st[i + 1].tL - s.tRest <= s.tRest - s.tL), `${c.label}: glide <= rest`);
+}
+
+// 2. photo area at rest, with solid magenta photos; and the print is centred and settled (M1): the photo's box is centred on x = 180 (+-3 px) at
+// the middle and at the very end of every rest, in Short (none, 70, 120, 175 BPM) and Long.
 await page.evaluate(() => {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -66,29 +80,41 @@ await page.evaluate(() => {
 });
 const OUT = process.env.OUT;
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
-for (const c of [sched.find((x) => /^short no music/.test(x.label)), sched.find((x) => /^long 120/.test(x.label))]) {
+const measure = (a) =>
+  page.evaluate(async (a) => {
+    const url = window.qa.shot({ id: 'w3-ekdor', real: true, use: Array(5).fill('solid'), t: a.t, scale: 1, reel: a.reel });
+    const im = new Image();
+    im.src = url;
+    await im.decode();
+    const cv = document.createElement('canvas');
+    cv.width = im.width;
+    cv.height = im.height;
+    const g = cv.getContext('2d');
+    g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, cv.width, cv.height).data;
+    let n = 0, x0 = 1e9, x1 = -1;
+    for (let k = 0; k < d.length; k += 4)
+      if (d[k] > 200 && d[k + 1] < 60 && d[k + 2] > 200) {
+        n++;
+        const x = (k / 4) % cv.width;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+      }
+    return { area: n / (cv.width * cv.height), x0, x1 };
+  }, a);
+for (const c of sched.filter((x) => /^(short (no music|70|120|175)|long 120)/.test(x.label))) {
   const areas = [];
+  let off = 0;
   for (let i = 0; i < 5; i++) {
     const st = c.s.stops[i];
-    const t = st.tL + Math.min(0.9, (st.tRest - st.tL) * 0.6);
-    const area = await page.evaluate(async (a) => {
-      const url = window.qa.shot({ id: 'w3-ekdor', real: true, use: Array(5).fill('solid'), t: a.t, scale: 1, reel: a.reel });
-      const im = new Image();
-      im.src = url;
-      await im.decode();
-      const cv = document.createElement('canvas');
-      cv.width = im.width;
-      cv.height = im.height;
-      const g = cv.getContext('2d');
-      g.drawImage(im, 0, 0);
-      const d = g.getImageData(0, 0, cv.width, cv.height).data;
-      let n = 0;
-      for (let k = 0; k < d.length; k += 4) if (d[k] > 200 && d[k + 1] < 60 && d[k + 2] > 200) n++;
-      return n / (cv.width * cv.height);
-    }, { t, reel: c.reel });
-    areas.push(area);
+    const mid = st.tL + (st.tRest - st.tL) * 0.6;
+    const end = st.tRest - 0.03;
+    const [m, e] = [await measure({ t: mid, reel: c.reel }), await measure({ t: end, reel: c.reel })];
+    areas.push(m.area);
+    off = Math.max(off, Math.abs((m.x0 + m.x1) / 2 - 180), Math.abs((e.x0 + e.x1) / 2 - 180));
   }
   ok(areas.every((a) => a >= 0.6), `${c.label}: photo area at rest ${areas.map((a) => (a * 100).toFixed(1) + '%').join(', ')} (>= 60%)`);
+  ok(off <= 3, `${c.label}: the photo is centred at mid-rest and at the end of every rest (worst offset ${off.toFixed(1)} px, <= 3)`);
 }
 
 // 3. purity

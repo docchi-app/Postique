@@ -19,7 +19,7 @@ import { keepCovers } from '../../engine/luma';
 import { probe } from '../../engine/probe';
 import { ladder } from '../../engine/resize';
 import { hprog, paintText } from '../../engine/text';
-import { REELS_BOTTOM, REELS_CX, REELS_W } from '../../engine/beat/safe';
+import { REELS_CX, REELS_W } from '../../engine/beat/safe';
 import { FPS, type BeatTiming } from '../../engine/beat/types';
 import type { Img, Template } from '../../engine/types';
 import { MONO, SERIF, f } from '../fonts';
@@ -51,8 +51,8 @@ const DK = 0.06;
 const POP_LEAD = 87;
 const LEAD = 97;
 const DRIFT = 20;
-/** Kite size: its body is 55 units tall at 1, and the strip above the string at rest is about 42 px. */
-const KITE_S = 0.72;
+/** Kite size: 1 is the mockup's (62 units tall with its tail); it flies over the sky strip and the top of the print. */
+const KITE_S = 1.05;
 const WORLD_W = 1950;
 const HOR = 520;
 const stationX = (i: number) => X0 + i * PITCH_X;
@@ -188,7 +188,7 @@ const FAR_KITES: [number, number, number, string, string][] = (() => {
 let PATH: TPath | null = null;
 function path(): TPath {
   if (PATH) return PATH;
-  const pts: Pt[] = [[30, 300], [50, 170]];
+  const pts: Pt[] = [[60, 300], [70, 170]];
   for (let i = 0; i < STATIONS; i++) {
     const x = stationX(i);
     pts.push([x - 100, TY], [x, TY], [x + 100, TY]);
@@ -224,36 +224,42 @@ const scene = cached((timing: BeatTiming): Scene => {
   const P = path();
   const nb = timing.beatFrames.length - 1;
   const T = timing.frames / FPS;
-  const beatLen = T / nb;
-  const intro = nb >= 8 ? 2 : 1;
-  const pull = Math.max(1, Math.min(8, Math.ceil(2 / beatLen), nb - intro - 3));
+  // One beat of intro (photo 1 lands on beat 1) and a two-beat pull-back: every other beat is a station's.
+  const intro = 1;
+  const pull = nb >= 5 ? 2 : 1;
   const free = Math.max(1, nb - intro - pull);
   const pitch = free / STATIONS;
-  // Landings sit on beats when a station has two or more; on half beats from 1.25; below that the show is evenly spaced (a very slow song).
-  const unit = pitch >= 2 ? 1 : pitch >= 1.25 ? 0.5 : 0;
+  // Landings sit on beats from 4 beats a station, on half beats from 1.25; below that the show is evenly spaced (a very slow song).
+  const unit = pitch >= 4 ? 1 : pitch >= 1.25 ? 0.5 : 0;
   const tP = beatSec(timing, nb - pull);
   const bs: number[] = [];
   for (let i = 0; i < STATIONS; i++) bs.push(intro + (unit ? unit * Math.round((i * pitch) / unit) : i * pitch));
   let from = 0;
   const stops: Stop[] = bs.map((b, i) => {
     const x = stationX(i);
-    const gap = (i + 1 < STATIONS ? bs[i + 1] : nb - pull) - b;
-    // One beat of gliding, the rest hovering (2 beats of rest at 3); in a short gap the hover is still the larger part.
-    const rest = Math.min(4, Math.max(gap * 0.6, gap - 1));
+    const tL = beatSec(timing, b);
+    const last = i + 1 === STATIONS;
+    const gapSec = (last ? tP : beatSec(timing, bs[i + 1])) - tL;
+    // Hovering has priority: the glide to the next station takes 30% of the gap (0.3 to 1 s); the last station rests until the pull-back.
+    const tRest = last ? tP : tL + gapSec - Math.min(1, Math.max(0.3, 0.3 * gapSec));
     const d = P.dAtX(x + POP_LEAD, from);
     from = d;
-    return { x, b, tL: beatSec(timing, b), tRest: beatSec(timing, b + rest), d, peg: [P.yAtX(x - HANG), P.yAtX(x + HANG)] };
+    return { x, b, tL, tRest, d, peg: [P.yAtX(x - HANG), P.yAtX(x + HANG)] };
   });
   const keys: Key[] = [[0, 0, 0.8]];
   for (const s of stops) keys.push([s.tL, s.d, 0.15], [s.tRest, s.d + DRIFT, 0.15]);
   keys.push([T, P.len - 13, 0.5]);
   const prog = makeProgress(keys);
   const objX = (t: number) => P.at(prog(t)).x;
-  const w = 12;
+  const w = 14;
   const lastX = stops[STATIONS - 1].x;
-  const cam = springTrack(T, w, W / 2, (t) => clamp(objX(t) - LEAD + (0.45 * 2 * (objX(t + 0.02) - objX(t - 0.02))) / 0.04 / w, W / 2, lastX + 30));
+  // The camera follows the kite between stations but HOLDS on a station's x for its whole rest, so the print is settled and centred.
+  const cam = springTrack(T, w, W / 2, (t) => {
+    for (const s of stops) if (t >= s.tL - 0.05 && t <= s.tRest) return s.x;
+    return clamp(objX(t) - LEAD + (0.45 * 2 * (objX(t + 0.02) - objX(t - 0.02))) / 0.04 / w, W / 2, lastX + 30);
+  });
   const zd = Math.min(1, (T - tP) * 0.55);
-  return { T, stops, cam, prog, tP, zd, tText: tP + zd * 0.55 };
+  return { T, stops, cam, prog, tP, zd, tText: tP + zd * 0.4 };
 });
 
 /** Where the camera looks at time t: on the spring, a push in around each landing, and the pull-back at the end. */
@@ -339,7 +345,7 @@ const sprites = new WeakMap<object, Sprite>();
 function printSprite(img: Img, base: number): HTMLCanvasElement | null {
   if (img.ph || ladder.rec || probe.on) return null;
   // A fixed step of the pixel scale, so the same canvas always picks the same sprite whatever frames came before.
-  const k = Math.min(3, Math.max(0.5, Math.ceil(base * SWITCH * 4) / 4));
+  const k = Math.min(2, Math.max(0.5, Math.ceil(base * SWITCH * 4) / 4));
   const sc = Math.max(PW / img.w, PH / img.h);
   const crop = cropFor(img, img.w * sc, img.h * sc, PW, PH, 0.45);
   let sp = sprites.get(img.el as object);
@@ -363,7 +369,7 @@ function printSprite(img: Img, base: number): HTMLCanvasElement | null {
 function drawPrint(ctx: CanvasRenderingContext2D, s: Stop, img: Img | undefined, t: number, small: number) {
   const dt = t - s.tL + 0.1;
   if (dt <= 0) return;
-  const u = easeOut(dt / 0.46);
+  const u = easeOut(dt / 0.36);
   const hv = Math.max(1, FH * u);
   const ang = swing(dt, 0.035, 9, 5.5);
   const c = Math.cos(ang);
@@ -477,8 +483,8 @@ export const ekDorTpl: Template = {
   // The Short plan with no music (3 bars of 3.2 s); the real length comes from `beat`.
   duration: 9.6,
   // No cuts and no end card: the kite's photos land on beats by the template's own timing, so transitions have nothing to sit on.
-  // stillBeat 2: the first print has just landed (the intro is 2 beats), so a saved picture or thumbnail shows a full print.
-  beat: { cutEvery: { short: 1, long: 1 }, noCuts: true, accents: 'beat', autoPref: 'whip', stillBeat: 2 },
+  // stillBeat 1: the first print has just landed (the intro is 1 beat), so a saved picture or thumbnail shows a full print.
+  beat: { cutEvery: { short: 1, long: 1 }, noCuts: true, accents: 'beat', autoPref: 'whip', stillBeat: 1 },
   accents: ['#E9893F', '#E0536B', '#3B9AD9', '#7DBB4C'],
   samples: ['kulhad-chai', 'mithai', 'jaipur-gate', 'friends-sunset-backs', 'sunset-tall'],
   fields: [
@@ -605,21 +611,22 @@ export const ekDorTpl: Template = {
       const bob = 3 * Math.sin(t * 3.1);
       const sway = 0.1 * Math.sin(t * 2.3) + 0.06 * Math.sin(t * 5.2);
       const tilt = clamp(o.ang, -1.2, 1.2) * 0.12;
-      const ks = KITE_S * (1 + 2.2 * pull);
+      const ks = KITE_S * (1 + 1.4 * pull);
       ctx.strokeStyle = '#B3323F';
       ctx.lineWidth = strokeW(v.s) * 0.8;
       ctx.beginPath();
       ctx.moveTo(o.x, o.y);
       ctx.lineTo(o.x, o.y - 3 + bob);
       ctx.stroke();
-      drawKite(ctx, o.x, o.y - 3 - 24.7 * ks + bob, sway + tilt + 0.12, ks, accent, '#F6EEE2', '#B3323F');
+      // Lowered a little at rest so its crest stays on screen; its tail then touches the print's top corner, as in the mockup.
+      drawKite(ctx, o.x, o.y - 3 - 24.7 * ks + 14 * (1 - pull) + bob, sway + tilt + 0.12, ks, accent, '#F6EEE2', '#B3323F');
     }
     ctx.restore();
 
     // From here on the screen's own: captions (never in the world, so they cannot swing out under an app button), the pull-back's dusk and words.
     ctx.textAlign = 'left';
     sc.stops.forEach((s, i) => {
-      const a = clamp((t - s.tL - 0.1) / 0.2) * (1 - clamp((t - (s.tRest - 0.05)) / 0.2));
+      const a = clamp((t - s.tL - 0.14) / 0.12) * (1 - clamp((t - (s.tRest + 0.1)) / 0.15));
       if (a <= 0) return;
       ctx.globalAlpha = a;
       const time = (text['t' + (i + 1)] || '').toUpperCase();
@@ -634,23 +641,23 @@ export const ekDorTpl: Template = {
         ctx.fillStyle = '#3A2A30';
         const c = oneLine(ctx, (z) => f(400, z, SERIF, true), cap, TEXT_W, 18, 11);
         ctx.font = f(400, c.size, SERIF, true);
-        paintText(ctx, c.text, TEXT_X, CAP_Y, { t: t - s.tL, start: 0.1, plain: true, keep: true });
+        paintText(ctx, c.text, TEXT_X, CAP_Y, { t: t - s.tL, start: 0.14, plain: true, keep: true });
       }
       ctx.globalAlpha = 1;
     });
     if (pull > 0) {
       const wash = clamp((t - sc.tP) / (sc.zd * 0.8));
       if (wash > 0) {
-        const g = ctx.createLinearGradient(0, 0, 0, 337);
+        const g = ctx.createLinearGradient(0, 0, 0, 360);
         g.addColorStop(0, 'rgba(28,26,49,0.94)');
-        g.addColorStop(0.7, 'rgba(28,26,49,0.7)');
+        g.addColorStop(0.75, 'rgba(28,26,49,0.78)');
         g.addColorStop(1, 'rgba(28,26,49,0)');
         ctx.globalAlpha = wash;
         ctx.fillStyle = g;
-        ctx.fillRect(0, 0, W, 337);
+        ctx.fillRect(0, 0, W, 360);
         ctx.globalAlpha = 1;
       }
-      const k = hprog(easeOut((t - sc.tText) / 0.5));
+      const k = hprog(easeOut((t - sc.tText) / Math.min(0.5, 0.4 * (sc.T - sc.tP))));
       if (k > 0) {
         const dy = 8 * (1 - k);
         ctx.globalAlpha = k;
@@ -660,14 +667,15 @@ export const ekDorTpl: Template = {
         const fit = memo(`b|${f(400, 38, SERIF)}|${end}`, () => fitBlock(ctx, (z) => f(400, z, SERIF), end, REELS_W, 38, 16, 3, 28));
         ctx.font = f(400, fit.size, SERIF);
         const lh = fit.size * 1.25;
-        const y0 = 196 + dy - ((fit.lines.length - 1) * lh) / 2;
+        // The block (lines, the sub line, the small print) ends above y 262, where the dark wash is still strong; a short line sits at 196.
+        const y0 = Math.min(196, 262 - ((fit.lines.length - 1) * lh + 58)) + dy;
         fit.lines.forEach((l, i) => paintText(ctx, l, REELS_CX, y0 + i * lh, { t: t - sc.tText, start: 0, plain: true }));
-        const yb = Math.min(REELS_BOTTOM - 20, y0 + (fit.lines.length - 1) * lh + 34);
+        const yb = y0 + (fit.lines.length - 1) * lh + 34;
         ctx.fillStyle = 'rgba(246,238,226,.88)';
         const sb = oneLine(ctx, (z) => f(400, z, SERIF, true), text.sub || '', REELS_W, 19, 11);
         ctx.font = f(400, sb.size, SERIF, true);
         paintText(ctx, sb.text, REELS_CX, yb, { t: t - sc.tText, start: 0.1, plain: true });
-        ctx.fillStyle = mix('#E9A27A', accent, 0.15);
+        ctx.fillStyle = mix('#F2B791', accent, 0.1);
         const tg = oneLine(ctx, (z) => f(400, z, MONO), (text.tag || '').toUpperCase(), REELS_W, 9, 9, 2.4);
         ctx.font = f(400, tg.size, MONO);
         spaced(ctx, tg.text, REELS_CX, yb + 24, 2.4, 'center');
