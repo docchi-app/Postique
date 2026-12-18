@@ -42,3 +42,4 @@
 - features/b041-sheet-touch.md (live 101bffd): B-041 sheet touch/scroll (overscroll-behavior), Type half scroll, carousel under header
 - features/b042-slow-path.md (Part A live 211218a; Part B next): B-042 slow path with music: A = H.264 config ladder (OTA), B = VP8 → native Media3 transcode (APK v3)
 - features/b043-b044-qa-colour.md (live): B-043 stale QA scripts green again, B-044 half sheets fit content (no empty band)
+- features/trend-scout.md (live, D-059): engine 1, monthly creative-director scout: schedule, Scout prompt, outputs; ledger of ideas + owner verdicts in research/scout-ledger.md

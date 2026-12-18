@@ -7,9 +7,9 @@ App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native
 
 ## Live children: NONE (all builders/DAs archived).
 
-## Open topic for lead #12 (owner wants to discuss with you first)
-"Engines": today nothing runs automatically to generate templates. Done: trend brief v1 (research/trends-2026-12.md, one-off, 15 Dec; says re-run monthly/quarterly but nothing schedules it) → wave 0/1 templates hand-coded by builders. Usage trending (B-035) built but OFF.
-Lead #11 proposed 3 layers: (1) monthly "trend scout" scheduled session → refreshed brief + top-5 template ideas for owner review (cheap, start now); (2) "template factory": data-described templates (layout/slots/text/motion presets as data) so an agent can draft a template + render shots in minutes (big refactor of render engine + 48 templates → Plan DA design study first); (3) usage trending + occasion calendar for ranking/freshness. Owner approval gate stays on every new template. Owner has NOT answered yet.
+## Engines (D-059)
+- Engine 1 trend scout LIVE: features/trend-scout.md. Scheduled task trig_01DTe34RNN7MPKyjCPd4nqog (1st of month 14:09 IST, fresh session, push notification). First run fired by hand 2026-12-18 ~10:05Z → expect branch scout/2026-12 + a message to the lead. Lead then: owner review page (mockups) → verdicts into research/scout-ledger.md → copy the .md (not PNGs) to main → approved ideas to backlog/specs.
+- Engine 2 (template factory, data-described templates) and engine 3 (usage ranking + occasion calendar) not started; propose after the first scout review.
 
 ## Open issues
 - CI `smoke` job hangs ~30 min at emulator boot on every main run since 2026-12-17 (all other jobs green): needs its own fix (no reruns meanwhile).
