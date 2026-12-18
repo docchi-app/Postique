@@ -13,6 +13,7 @@ App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native
 - Studies A/B/C DONE (A 0db56dd, B 113bb34, C 1cb1a58), all idle, not archived yet (owner discusses each separately).
 - Owner 10:3xZ: MUSIC study ON HOLD (discuss later). Scout run 1 'okayish' → prompt v2 (7459745: posting test with 5 personas, occasion sets core-emotion first, 3 iteration rounds, rough.js/lottie/webm helpers). Scout run 2 session_01DKV8riKfQw8Bc7j2wmp63A (repo attached) → scout/2026-12 r2 + artifact page; must include romantic Valentine set.
 - Scout round 4 (r3, elegant + carousels) DONE: scout/2026-12 @ 0c53814, review page https://claude.ai/artifact/CLP2DUoja1cr61x5cQBgr6. Scout run 2 session archived (300K). Next round = FRESH session. Waiting for owner verdicts; ledger rows after.
+- Scout round 5 DONE (fresh session, archived, ~$45): scout/2026-12 @ acf2875, review page https://claude.ai/artifact/TgfNwZy4z9G7CvShfZmUUg (fixed r3 photo-first, frame families Instant/Film/Arch/Paper, Wrapped Reel+carousel, New Year, Republic Day, Uttarayan, Valentine, travelling-object Reels Airmail/Ek Dor/train, Kshitij, Abeer, Jaali). Waiting for owner verdicts.
 - Owner will discuss factory, Reels and music SEPARATELY: present each study on its own; reconcile B/C "schema needs" into A.
 
 ## Engines (D-059)
