@@ -124,7 +124,8 @@ check('...and the edit survived as a draft', (await records()).length === 1 && (
 
 // 7. S2: add a slide, remove it again, Back: the post is unchanged, so no draft, no card, no toast.
 await fresh();
-await openCard(page, 0);
+// A variable-slide carousel (the season card that leads Home has a fixed 8 slides).
+await openCard(page, 'Photo dump');
 await page.locator('.a-row .pchip.add:not(.rm)').click();
 await pause(900);
 await page.locator('.a-row .pchip.add.rm').click();

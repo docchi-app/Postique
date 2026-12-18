@@ -6,11 +6,13 @@
 import type { Template } from '../../engine/types';
 import { ekDorTpl } from './ekdor';
 import { threeLightsCopy, threeLightsTpl } from './threelights';
+import { wrapped12Copy, wrapped12Tpl } from './wrapped12';
 
-export const WAVE3: Template[] = [ekDorTpl, threeLightsTpl];
+export const WAVE3: Template[] = [wrapped12Tpl, ekDorTpl, threeLightsTpl];
 
 /** Example copy per template (Hinglish and Hindi sets), for the QA harness. */
 export const DRAFT_COPY: Record<string, { hinglish: Record<string, string>; hindi: Record<string, string> }> = {
+  [wrapped12Tpl.id]: wrapped12Copy,
   [ekDorTpl.id]: {
     hinglish: ekDorTpl.copy!.hinglish!,
     hindi: {

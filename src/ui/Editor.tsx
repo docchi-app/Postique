@@ -503,7 +503,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // Photos in slots the layout does not show are kept, in case the user switches back.
   const cap = d.grid?.auto ? d.tpl.slots : shown;
   // A post of many slides holds many photos at once: each is kept a little smaller. `n` is the number of photo spots the post will have.
-  const sideFor = (n: number) => (d.seq ? (n >= 12 ? 1280 : n >= 6 ? 1536 : PREVIEW_SIDE) : d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE);
+  const sideFor = (n: number) => (d.seq || d.tpl.slots > 10 ? (n >= 12 ? 1280 : n >= 6 ? 1536 : PREVIEW_SIDE) : d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE);
   const pickSide = sideFor(d.raw.length);
 
   // ── Variable-slide carousels: add / remove a slide, and the one-step undo.

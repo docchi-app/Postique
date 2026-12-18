@@ -397,6 +397,13 @@ const qa = {
     real.set('face:portrait', im);
     return 'face:portrait';
   },
+  /** A sample photo with a found face (a 0..1 box), as the face finder would answer, filed under `key` for `use` (qa/wave3.mjs panorama tests). Call after loadSamples. */
+  withFace(id: string, key: string, face: { x: number; y: number; w: number; h: number }) {
+    const im = derive(id, [0, 0, 1, 1]);
+    im.info = { ow: im.w, oh: im.h, state: 'done', refine: 'none', kind: 'face', faces: [face], focus: { x: face.x + face.w / 2, y: face.y + face.h / 2 } };
+    real.set(key, im);
+    return key;
+  },
   async pack(id: PackId) {
     return ensurePack(id);
   },
