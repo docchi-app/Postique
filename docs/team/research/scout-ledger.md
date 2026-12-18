@@ -18,3 +18,7 @@ Later (after launch, trending counts ON): add saves/day for shipped ideas, so th
 | 2026-12 r2 | (taste) whole run 2 | – | feedback | Owner: "we need elegant designs". Joke formats built on Indian objects (kundli, marksheet, railway chart) are not the direction |  |
 | 2026-12 r2 | Love letter, Days of us, Two time zones, Valentine week day-by-day, Margin notes, Shutter khul gaya, Shaadi schedule, Now showing | mixed | no verdict yet | owner commented only on the above |  |
 | 2026-12 r3 | whole round (Exhibition, Rang, Shabdkosh, Rasmein, Long Letter, Same Moon, Days of Us, Friends Week) | carousels | better, revise | Owner: "came out better with few changes": photo frames too small, templates look empty. Wants: more seasonal/festival ideas (e.g. 2026 Wrapped as Reel + carousel with proper photo frames), frame-style variety (paper and more categories), a travelling-object Reel (object moves left→right, camera follows, text + photos along the path, optionally on beat) |  |
+| 2026-12 r5 | 2026 in Twelve Frames (Wrapped) | carousel + Reel | approved | timely; owner: "start building optimally" | building (season-1) |
+| 2026-12 r5 | Ek Dor (kite travelling Reel) | Reel | approved | timely; owner: "start building optimally" | building (season-1) |
+| 2026-12 r5 | Three Lights / तीन रोशनियाँ (Republic Day) | carousel | approved | timely; owner: "start building optimally" | building (season-1) |
+| 2026-12 r5 | all other r5 picks | – | later | owner: "rest we will talk later" |  |
