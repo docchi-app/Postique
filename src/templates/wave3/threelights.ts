@@ -27,22 +27,33 @@ const HORIZON = 433.33;
 const WORD_BASE = 391; // baseline of the three light words
 const INK = '#2C2C2A';
 
-type Light = { paper: string; ink: string; ring: string; shadow: string };
-const KESARI: Light = { paper: '#F4E1CB', ink: '#9A4A14', ring: 'rgba(154,74,20,0.22)', shadow: '' };
+type Light = { paper: string; ink: string; ring: string; shadow?: string };
+const KESARI: Light = { paper: '#F4E1CB', ink: '#9A4A14', ring: 'rgba(154,74,20,0.22)' };
 const SAFED: Light = { paper: '#EDEBE4', ink: INK, ring: '#B8B2A3', shadow: 'rgba(60,50,30,0.38)' };
-const HARA: Light = { paper: '#D3DEC8', ink: '#2F4B2E', ring: '#A9BA9C', shadow: '' };
+const HARA: Light = { paper: '#D3DEC8', ink: '#2F4B2E', ring: '#A9BA9C' };
 const HORIZON_MID = '#BDB6A8';
 const HORIZON_GREEN = '#3E7A3A';
 
-/** The three lights, in order: their fields' key prefix and look. */
-const LIGHTS = [
-  { k: '1', look: KESARI },
-  { k: '2', look: SAFED },
-  { k: '3', look: HARA },
+/**
+ * The three lights, in order (slides 2 to 4, whose field keys end in 1 to 3): the paper and ink, and the crop of the photo
+ * (zoom, and fy = how far down the photo the window sits): the arcade keeps its vanishing point low, the cup its table,
+ * the backwater is cropped tight to the water and the boat.
+ */
+const LIGHTS: { look: Light; zoom: number; fy: number }[] = [
+  { look: KESARI, zoom: 1.0, fy: 0.55 },
+  { look: SAFED, zoom: 1.0, fy: 0.5 },
+  { look: HARA, zoom: 1.28, fy: 0.92 },
 ];
+/** The cover's three bands show other crops of the same photos: [zoom, fy]. */
+const BAND_CROPS: [number, number][] = [
+  [1.0, 0.5],
+  [1.12, 0.45],
+  [1.3, 0.8],
+];
+const COL_X = 140; // left edge of the sentence beside the word
 
 /** A photo filling its box, clipped to it. `zoom` and `fy` choose the crop; a hairline ring (and a soft shadow on white) frames it. */
-function plate(ctx: CanvasRenderingContext2D, img: Img | undefined, x: number, y: number, w: number, h: number, zoom: number, fy: number, ring: string, shadow = '') {
+function plate(ctx: CanvasRenderingContext2D, img: Img | undefined, x: number, y: number, w: number, h: number, zoom: number, fy: number, ring: string, shadow?: string) {
   if (shadow) softShadow(ctx, 'rect', x, y, w, h, 0, 11, 5, shadow);
   ctx.save();
   ctx.beginPath();
@@ -65,18 +76,12 @@ function labels(ctx: CanvasRenderingContext2D, x: number, left: string, right: s
   // The row is shared: the left label keeps up to 60% and the right one gets what is left; a label that still does not fit ends in "…".
   const l0 = left.toUpperCase();
   const r0 = right.toUpperCase();
+  // ellipsize charges the spacing per UTF-16 unit, spaceWidth per grapheme gap: the slack makes the two agree.
+  const slack = (str: string) => sp * (str.length - graphemes(str).length + 1);
   const lw = spaceWidth(ctx, l0, sp);
-  const rw = spaceWidth(ctx, r0, sp);
-  const lMax = rw === 0 ? row : Math.min(lw, Math.max(row * 0.4, row - rw));
-  const rMax = row - Math.min(lw, lMax);
-  const cut = (str: string, max: number) => {
-    const g = graphemes(str);
-    let n = g.length;
-    while (n > 1 && spaceWidth(ctx, g.slice(0, n).join('') + (n < g.length ? '…' : ''), sp) > max) n--;
-    return n === g.length ? str : g.slice(0, n).join('').trimEnd() + '…';
-  };
-  spaced(ctx, cut(l0, lMax), x + TX, 28, sp);
-  if (r0) spaced(ctx, cut(r0, rMax), x + SW - TX, 28, sp, 'right');
+  const lMax = r0 ? Math.min(lw, Math.max(row * 0.4, row - spaceWidth(ctx, r0, sp))) : row;
+  spaced(ctx, ellipsize(ctx, l0, lMax + slack(l0), sp), x + TX, 28, sp);
+  if (r0) spaced(ctx, ellipsize(ctx, r0, row - Math.min(lw, lMax) + slack(r0), sp), x + SW - TX, 28, sp, 'right');
 }
 
 function spaceWidth(ctx: CanvasRenderingContext2D, s: string, sp: number) {
@@ -84,10 +89,27 @@ function spaceWidth(ctx: CanvasRenderingContext2D, s: string, sp: number) {
 }
 
 /**
+ * Sets the font at `size` (shrinking by 1 to `min` while the text would not clear `limit`) and returns where its baseline goes:
+ * from the real glyph height (Hindi marks reach high and low), below `top` and no higher than `minBase`, with its lowest mark above `limit`.
+ */
+function settle(ctx: CanvasRenderingContext2D, text: string, size: number, min: number, top: number, minBase: number, limit: number) {
+  let s = size;
+  for (;;) {
+    ctx.font = f(400, s, SERIF);
+    const base = Math.max(minBase, top + ascent(ctx, text));
+    const desc = ctx.measureText(text || 'x').actualBoundingBoxDescent || s * 0.25;
+    if (base + desc <= limit || s <= min) return { size: s, base, desc };
+    s -= 1;
+  }
+}
+
+/**
  * One light's slide: the label row, the photo, the Devanagari word under it at the left and the sentence beside it. The word is
  * placed from its real glyph height (Hindi marks reach high and low) so it clears the photo above and the horizon below.
  */
-function lightSlide(ctx: CanvasRenderingContext2D, t: number, i: number, img: Img | undefined, text: Record<string, string>, k: string, look: Light, zoom: number, fy: number) {
+function lightSlide(ctx: CanvasRenderingContext2D, t: number, i: number, img: Img | undefined, text: Record<string, string>) {
+  const { look, zoom, fy } = LIGHTS[i - 1];
+  const k = String(i);
   const x = i * SW;
   ctx.fillStyle = look.paper;
   ctx.fillRect(x, 0, SW, SH);
@@ -99,35 +121,25 @@ function lightSlide(ctx: CanvasRenderingContext2D, t: number, i: number, img: Im
   const photoBottom = PY + PH;
   ctx.fillStyle = look.ink;
   ctx.textAlign = 'left';
-  // The word: up to 37 units, at most 112 wide; its ascent and descent decide the baseline.
-  const wMax = 112;
-  let ws = fit(ctx, (s) => f(400, s, SERIF), word, wMax, 37.3, 22, 'three lights word');
-  let wordShown = word;
-  if (ctx.measureText(word).width > wMax) wordShown = ellipsize(ctx, word, wMax);
-  let base = 0;
-  for (;;) {
-    ctx.font = f(400, ws, SERIF);
-    const m = ctx.measureText(word || 'x');
-    const asc = m.actualBoundingBoxAscent || ws * 0.8;
-    const desc = m.actualBoundingBoxDescent || ws * 0.25;
-    // One baseline for all three words (so the strip reads as one line); lower only if this word reaches higher.
-    base = Math.max(WORD_BASE, photoBottom + 10 + asc);
-    if (base + desc <= HORIZON - 8 || ws <= 22) break;
-    ws -= 1;
-  }
+  // The word: up to 37 units, at most as wide as the gap before the sentence column.
+  const wMax = COL_X - TX - 8;
+  const fitted = fit(ctx, (s) => f(400, s, SERIF), word, wMax, 37.3, 22, 'three lights word');
+  // One baseline for all three words (so the strip reads as one line); lower only if this word reaches higher.
+  const { size: ws, base } = settle(ctx, word, fitted, 22, photoBottom + 10, WORD_BASE, HORIZON - 8);
+  const wordShown = ellipsize(ctx, word, wMax);
   rise(ctx, hprog(prog(t, 0.15, 0.7)), 8, () => {
     ctx.font = f(400, ws, SERIF);
     paintText(ctx, wordShown, x + TX - 1.5, base, { t, start: 0.15 });
   });
 
   // The sentence: right of the word, top-aligned with the word's x-height zone, at most 3 lines in a 200-wide column.
-  const colX = x + 140;
-  const colW = SW - 140 - TX;
+  const colX = x + COL_X;
+  const colW = SW - COL_X - TX;
   const sl = fitLines(ctx, (s) => f(400, s, SERIF, true), sentence, colW, 3, 13.4, 10.5, 1.15, 'three lights line');
   const first = photoBottom + 10 + ascent(ctx, 'x') + 6;
   // Keep the last line above the horizon.
   const lastBottom = first + (sl.lines.length - 1) * sl.lead + 4;
-  const sBase = lastBottom > HORIZON - 4 ? first - (lastBottom - (HORIZON - 4)) : first;
+  const sBase = first - Math.max(0, lastBottom - (HORIZON - 4));
   rise(ctx, hprog(prog(t, 0.3, 0.7)), 6, () => paintLines(ctx, sl, colX, sBase, { t, start: 0.3 }));
 }
 
@@ -144,31 +156,17 @@ function coverSlide(ctx: CanvasRenderingContext2D, t: number, photos: Img[], tex
   // Three bands, 106.67 × 320 with 4 between: the photos fill 63% of the slide.
   const bw = 320 / 3;
   const gap = 4;
-  const crops: [number, number][] = [
-    [1.0, 0.5],
-    [1.12, 0.45],
-    [1.3, 0.8],
-  ];
   for (let b = 0; b < 3; b++) {
     const p = prog(t, 0.05 + b * 0.08, 0.7);
-    rise(ctx, p, 10, () => plate(ctx, photos[b], PX + b * (bw + gap), PY, bw, PH, crops[b][0], crops[b][1], 'rgba(0,0,0,0.12)'));
+    rise(ctx, p, 10, () => plate(ctx, photos[b], PX + b * (bw + gap), PY, bw, PH, BAND_CROPS[b][0], BAND_CROPS[b][1], 'rgba(0,0,0,0.12)'));
   }
 
   const title = text.title || '';
   ctx.fillStyle = INK;
   ctx.textAlign = 'left';
-  let ts = fit(ctx, (s) => f(400, s, SERIF), title, SW - TX * 2, 34.7, 20, 'three lights title');
-  const titleShown = ctx.measureText(title).width > SW - TX * 2 ? ellipsize(ctx, title, SW - TX * 2) : title;
-  let tBase = 0;
-  let tDesc = 0;
-  for (;;) {
-    ctx.font = f(400, ts, SERIF);
-    const m = ctx.measureText(title || 'x');
-    tBase = PY + PH + 10 + (m.actualBoundingBoxAscent || ts * 0.8);
-    tDesc = m.actualBoundingBoxDescent || ts * 0.25;
-    if (tBase + tDesc <= HORIZON - 30 || ts <= 20) break;
-    ts -= 1;
-  }
+  const fitted = fit(ctx, (s) => f(400, s, SERIF), title, SW - TX * 2, 34.7, 20, 'three lights title');
+  const { size: ts, base: tBase, desc: tDesc } = settle(ctx, title, fitted, 20, PY + PH + 10, 0, HORIZON - 30);
+  const titleShown = ellipsize(ctx, title, SW - TX * 2);
   rise(ctx, hprog(prog(t, 0.15, 0.7)), 8, () => {
     ctx.font = f(400, ts, SERIF);
     paintText(ctx, titleShown, TX - 1.5, tBase, { t, start: 0.15 });
@@ -176,7 +174,7 @@ function coverSlide(ctx: CanvasRenderingContext2D, t: number, photos: Img[], tex
 
   const tag = text.tagline || '';
   const swipe = (text.swipe || '').toUpperCase();
-  ctx.font = f(700, 8.5, MONO);
+  ctx.font = f(400, 8.5, MONO);
   const swW = swipe ? spaceWidth(ctx, swipe, 0.7) + 12 : 0;
   const tl = fitLines(ctx, (s) => f(400, s, SERIF, true), tag, SW - TX * 2 - swW, 1, 14.7, 11, 1.15, 'three lights tagline');
   const tgBase = Math.min(HORIZON - 9, Math.max(tBase + tDesc + 14, HORIZON - 12));
@@ -277,15 +275,7 @@ export const threeLightsTpl: Template = {
   copy: { hinglish: threeLightsCopy.hinglish },
   draw({ ctx, t, photos, text, accent }) {
     if (onScreen(ctx, 0)) coverSlide(ctx, t, photos, text);
-    // Slide crops: the morning arcade keeps its vanishing point low, the noon cup keeps its table, the backwater is cropped tight to the water and the boat.
-    const crops: [number, number][] = [
-      [1.0, 0.55],
-      [1.0, 0.5],
-      [1.28, 0.92],
-    ];
-    LIGHTS.forEach((l, n) => {
-      if (onScreen(ctx, n + 1)) lightSlide(ctx, t, n + 1, photos[n], text, l.k, l.look, crops[n][0], crops[n][1]);
-    });
+    LIGHTS.forEach((_, n) => onScreen(ctx, n + 1) && lightSlide(ctx, t, n + 1, photos[n], text));
     horizon(ctx, accent);
   },
 };
