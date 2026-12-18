@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html data-size="4440x1350">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Caveat:wght@500&family=Inter+Tight:wght@500&family=Space+Mono&display=block" rel="stylesheet">
+<style>
+:root{--blush:#F3E3DF;--ink:#2A2A2A;--red:#8E2A2E}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:4440px;height:1350px;background:#1b1b1b;overflow:hidden}
+.slide{position:absolute;top:0;width:1080px;height:1350px;overflow:hidden;background:var(--blush);color:var(--ink)}
+.slide::after{content:"";position:absolute;inset:0;filter:url(#g);opacity:.16;mix-blend-mode:multiply;background:#fff;pointer-events:none}
+.mono{position:absolute;font-family:'Space Mono',monospace;font-size:22px;letter-spacing:.16em}
+.red{color:var(--red)}
+.day{position:absolute;left:104px;font-family:'Instrument Serif',serif;font-size:172px;line-height:.9;letter-spacing:-.012em}
+.day i{font-style:italic}
+.rule{position:absolute;left:110px;width:72px;height:1.5px;background:var(--ink)}
+.line{position:absolute;left:110px;width:760px;font-family:'Instrument Serif',serif;font-size:54px;line-height:1.18}
+.foot{position:absolute;left:110px;bottom:104px;font-family:'Inter Tight',sans-serif;font-weight:500;font-size:17px;letter-spacing:.34em;text-transform:uppercase;opacity:.55}
+.mark{position:absolute;width:60px;height:60px;fill:none;stroke:var(--ink);stroke-width:1.5}
+.mark .dot{fill:var(--red);stroke:none}
+.round{position:absolute;width:220px;height:220px;border-radius:50%;background-size:cover;background-position:center;filter:saturate(.92)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="5"/><feColorMatrix type="saturate" values="0"/></filter></svg>
+
+<!-- cover -->
+<div class="slide" style="left:0">
+  <div class="mono red" style="left:110px;top:120px">07 — 14 . 02 . 2027</div>
+  <div class="day" style="top:430px;font-size:196px">Valentine<br><i>Week</i></div>
+  <div style="position:absolute;left:470px;top:668px;font-family:Caveat,cursive;font-size:84px;transform:rotate(-4deg)">(friends edition)</div>
+  <div class="mono" style="left:110px;top:900px;opacity:.7">8 days · 1 group chat · 0 roses</div>
+  <div class="foot">for the ones who showed up</div>
+  <div class="mono" style="right:110px;bottom:100px;opacity:.55">→</div>
+</div>
+
+<!-- Rose Day -->
+<div class="slide" style="left:1120px">
+  <div class="mono red" style="left:110px;top:120px">07.02 · SUN</div>
+  <div class="mono" style="right:110px;top:120px;opacity:.5">1 / 8</div>
+  <div class="round" style="right:110px;top:230px;background-image:url(../../../../../public/samples/full/friends-two-now.4f704b.jpg);background-position:55% 50%"></div>
+  <div class="day" style="top:520px">Rose<br><i>Day</i></div>
+  <svg class="mark" viewBox="0 0 60 60" style="left:396px;top:752px"><circle cx="30" cy="30" r="24"/><circle cx="30" cy="30" r="2.6" class="dot"/></svg>
+  <div class="rule" style="top:880px"></div>
+  <div class="line" style="top:920px">Roses wilt in a week. You've survived nine years of&nbsp;me.</div>
+  <div class="foot">valentine week · friends edition</div>
+</div>
+
+<!-- Chocolate Day -->
+<div class="slide" style="left:2240px">
+  <div class="mono red" style="left:110px;top:120px">09.02 · TUE</div>
+  <div class="mono" style="right:110px;top:120px;opacity:.5">3 / 8</div>
+  <div class="round" style="right:110px;top:230px;background-image:url(../../../../../public/samples/full/friends-dhaba.ad410b.jpg);background-position:50% 45%"></div>
+  <div class="day" style="top:520px">Chocolate<br><i>Day</i></div>
+  <svg class="mark" viewBox="0 0 60 60" style="left:396px;top:752px"><circle cx="30" cy="30" r="24"/><circle cx="30" cy="30" r="2.6" class="dot"/></svg>
+  <div class="rule" style="top:880px"></div>
+  <div class="line" style="top:920px">Skipped the chocolate. Two cutting chai, one bill, and it's your&nbsp;turn.</div>
+  <div class="foot">valentine week · friends edition</div>
+</div>
+
+<!-- Promise Day -->
+<div class="slide" style="left:3360px">
+  <div class="mono red" style="left:110px;top:120px">11.02 · THU</div>
+  <div class="mono" style="right:110px;top:120px;opacity:.5">5 / 8</div>
+  <div class="round" style="right:110px;top:230px;background-image:url(../../../../../public/samples/full/friends-roadtrip.96aac9.jpg);background-position:50% 40%"></div>
+  <div class="day" style="top:520px">Promise<br><i>Day</i></div>
+  <svg class="mark" viewBox="0 0 60 60" style="left:396px;top:752px"><circle cx="30" cy="30" r="24"/><circle cx="30" cy="30" r="2.6" class="dot"/></svg>
+  <div class="rule" style="top:880px"></div>
+  <div class="line" style="top:920px">I'll always share the auto. Even when it's out of my way. Especially&nbsp;then.</div>
+  <div class="foot">valentine week · friends edition</div>
+</div>
+</body>
+</html>

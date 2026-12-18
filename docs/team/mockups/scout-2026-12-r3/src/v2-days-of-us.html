@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html data-size="1080x1920">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400&family=Fraunces:ital,opsz,wght@0,9..144,200;0,9..144,300;1,9..144,300&family=Inter+Tight:wght@400;500&family=Space+Mono&display=block" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#121212}
+.ph{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;will-change:opacity,transform;
+  filter:saturate(.94) contrast(1.02)}
+.veil{position:absolute;inset:0;background:
+  linear-gradient(rgba(18,18,18,.25),rgba(18,18,18,.0) 22%,rgba(18,18,18,0) 78%,rgba(18,18,18,.3)),rgba(18,18,18,.40)}
+.scrim{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 24% at 50% 44%,rgba(14,11,16,.52) 0%,rgba(14,11,16,.34) 45%,rgba(14,11,16,.12) 75%,rgba(14,11,16,0) 100%)}
+.grain{position:absolute;inset:0;filter:url(#g);opacity:.13;mix-blend-mode:overlay;background:#888}
+.layer{position:absolute;left:0;right:0;text-align:center;color:#F5EFE6;opacity:0;text-shadow:0 2px 24px rgba(10,10,14,.45)}
+.num{font-family:'Playfair Display',serif;font-weight:400;font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.02em;line-height:1}
+.cap{font-family:'Inter Tight',sans-serif;font-weight:500;font-size:28px;letter-spacing:.42em;text-transform:uppercase}
+.mono{font-family:'Space Mono',monospace;font-size:22px;letter-spacing:.2em;opacity:.75}
+.it{font-family:'Fraunces',serif;font-style:italic;font-weight:300;font-variation-settings:'opsz' 72}
+.blush{color:#D7A6A0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/></filter></svg>
+
+<div class="ph" id="p0" style="background-image:url(../../../../../public/samples/full/vintage-then.46756c.jpg);background-position:50% 50%"></div>
+<div class="ph" id="p1" style="background-image:url(../../../../../public/samples/full/coffee-view.74e974.jpg);background-position:35% 50%"></div>
+<div class="ph" id="p2" style="background-image:url(../../../../../public/samples/full/road-trip-feet.b8fd4e.jpg);background-position:50% 50%"></div>
+<div class="ph" id="p3" style="background-image:url(../../../../../public/samples/full/cafe-window.db8c63.jpg);background-position:50% 50%"></div>
+<div class="ph" id="p4" style="background-image:url(../../../../../public/samples/full/kulhad-chai.8d6dc6.jpg);background-position:50% 60%"></div>
+<div class="ph" id="p5" style="background-image:url(../../../../../public/samples/full/night-city-neon.b12967.jpg)"></div>
+<div class="ph" id="p6" style="background-image:url(../../../../../public/samples/full/silhouette-window.94aaad.jpg)"></div>
+<div class="ph" id="p7" style="background-image:url(../../../../../public/samples/full/mumbai-seaface.8f932a.jpg);background-position:50% 50%"></div>
+<div class="veil"></div>
+<div class="scrim"></div>
+
+<!-- count -->
+<div class="layer" id="count" style="top:700px">
+  <div class="num" id="n" style="font-size:300px">0</div>
+  <div class="cap" style="margin-top:34px">days</div>
+</div>
+<!-- facts -->
+<div class="layer" id="f1" style="top:520px"><div class="num" style="font-size:230px">412</div><div class="it" style="font-size:72px;margin-top:6px">chais</div></div>
+<div class="layer" id="f2" style="top:520px"><div class="num" style="font-size:230px">3</div><div class="it" style="font-size:72px;margin-top:6px">cities</div></div>
+<div class="layer" id="f3" style="top:520px"><div class="num" style="font-size:230px">1</div><div class="it" style="font-size:72px;margin-top:6px">bad haircut. Mine.</div></div>
+<!-- final -->
+<div class="layer" id="fin" style="top:520px">
+  <div class="mono">19.10.2023 — 14.02.2027</div>
+  <div class="num blush" style="font-size:320px;margin-top:70px">1,214</div>
+  <div class="it" style="font-size:78px;margin-top:20px">days of us</div>
+  <div style="width:64px;height:1px;background:#F5EFE6;opacity:.6;margin:78px auto 70px"></div>
+  <div class="it" style="font-size:46px;line-height:1.35;padding:0 170px;opacity:.95">Still the best decision<br>I ever made on a&nbsp;Thursday.</div>
+  <div class="cap" style="font-size:21px;letter-spacing:.32em;margin-top:64px;opacity:.72">412 chais · 3 cities · 1 bad haircut</div>
+</div>
+<div class="grain"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cuts=[[0,0],[.75,1],[1.5,2],[2.25,3],[3.2,4],[4.2,5],[5.2,6],[6.2,7]];
+const ease=p=>1-Math.pow(1-p,4);
+function fade(t,a,b,d=.18){ if(t<a||t>b) return 0; return Math.min(1,(t-a)/d,(b-t)/d); }
+function render(t){
+  let cur=0; cuts.forEach(([s,i])=>{ if(t>=s) cur=i; });
+  cuts.forEach(([s,i],k)=>{ const el=$('p'+i); const on=i===cur; el.style.opacity=on?1:0;
+    const local=t-s; el.style.transform='scale('+(on?(1.07-0.05*Math.min(1,local/1.2)):1)+')'; });
+  const p=Math.min(1,t/3.0); $('n').textContent=Math.round(1214*ease(p)).toLocaleString('en-US');
+  $('count').style.opacity=t<3.05?Math.min(1,t/.2):Math.max(0,1-(t-3.05)/.15);
+  $('f1').style.opacity=fade(t,3.2,4.15); $('f2').style.opacity=fade(t,4.2,5.15); $('f3').style.opacity=fade(t,5.2,6.15);
+  $('fin').style.opacity=t>=6.2?Math.min(1,(t-6.2)/.35):0;
+  $('fin').style.transform='translateY('+(t>=6.2?Math.max(0,24*(1-(t-6.2)/.6)):24)+'px)';
+}
+render(99);
+const wait=setInterval(()=>{ if(document.body.classList.contains('anim')){ clearInterval(wait); const t0=performance.now();
+  (function loop(){ render((performance.now()-t0)/1000); requestAnimationFrame(loop); })(); } },16);
+</script>
+</body>
+</html>

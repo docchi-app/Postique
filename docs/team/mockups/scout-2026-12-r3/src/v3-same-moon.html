@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html data-size="4440x1350">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@500&family=Space+Mono&family=Tiro+Devanagari+Hindi&display=block" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:4440px;height:1350px;background:#1b1b1b;overflow:hidden}
+.slide{position:absolute;top:0;width:1080px;height:1350px;overflow:hidden}
+.strip{position:absolute;top:0;width:4320px;height:1350px}
+.sky{position:absolute;inset:0;background:linear-gradient(90deg,
+ #E9BFA6 0%,#F4DCC4 9%,#F6E8D6 17%,#DCE5E7 30%,#E6E3D6 40%,#F0D3B2 48%,#F2B880 56%,#DE9786 63%,#B67C8E 68%,#5B4F86 76%,#2E3160 86%,#1A2140 93%,#141B33 100%)}
+.vert{position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,28,70,.18) 0%,rgba(30,28,70,0) 48%,rgba(255,244,228,.22) 79.9%,rgba(0,0,0,0) 80%)}
+.sea{position:absolute;left:0;right:0;top:1081px;bottom:0;background:linear-gradient(180deg,rgba(255,240,225,.10),rgba(40,30,70,.16) 30%,rgba(30,22,50,.30));}
+.glint{position:absolute;top:1086px;height:180px;background:repeating-linear-gradient(180deg,rgba(255,246,232,.55) 0 2px,transparent 2px 13px);-webkit-mask:radial-gradient(ellipse 50% 100% at 50% 0,#000,transparent 80%);opacity:.7}
+.hz{position:absolute;left:0;right:0;top:1080px;height:1.5px;background:linear-gradient(90deg,rgba(80,60,70,.35) 0%,rgba(80,60,70,.3) 60%,rgba(255,240,230,.35) 75%,rgba(255,240,230,.28) 100%)}
+.grain{position:absolute;inset:0;filter:url(#g);opacity:.10;mix-blend-mode:overlay;background:#888}
+.sun{position:absolute;border-radius:50%}
+.star{position:absolute;border-radius:50%;background:#FFF7EA}
+.ph{position:absolute;background-size:cover;background-position:center;box-shadow:0 24px 50px -18px rgba(30,20,40,.45)}
+.ph::after{content:"";position:absolute;inset:0;mix-blend-mode:soft-light}
+.cap{position:absolute;font-family:'Inter Tight',sans-serif;font-weight:500;font-size:22px;letter-spacing:.34em;text-transform:uppercase}
+.mono{position:absolute;font-family:'Space Mono',monospace;font-size:24px;letter-spacing:.12em}
+.line{position:absolute;font-family:'Instrument Serif',serif;font-size:54px;line-height:1.16}
+.title{position:absolute;font-family:'Instrument Serif',serif;font-style:italic;font-size:150px;line-height:.95;letter-spacing:-.01em}
+.deva{position:absolute;font-family:'Tiro Devanagari Hindi',serif;font-size:40px}
+.dk{color:#2B2433}.lt{color:#F6EEE3}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="2"/><feColorMatrix type="saturate" values="0"/></filter></svg>
+<template id="strip">
+  <div class="sky"></div><div class="vert"></div><div class="sea"></div>
+  <div class="stars"></div>
+  <!-- sun: dawn low, noon high, dusk setting; one shared moon at night -->
+  <div class="sun" style="left:140px;top:960px;width:240px;height:240px;background:radial-gradient(circle,#FFFAF2 0 26%,rgba(255,214,178,.75) 29%,rgba(250,196,160,.25) 46%,rgba(250,190,150,0) 70%);clip-path:inset(0 0 50% 0)"></div><div class="glint" style="left:180px;width:160px"></div>
+  <div class="sun" style="left:1940px;top:70px;width:110px;height:110px;background:radial-gradient(circle,#FFFDF6 0 42%,rgba(255,252,240,.6) 48%,rgba(255,250,235,0) 72%)"></div>
+  <div class="sun" style="left:2830px;top:990px;width:240px;height:240px;background:radial-gradient(circle,#FFE2BC 0 26%,rgba(244,150,96,.7) 29%,rgba(236,130,90,.22) 46%,rgba(230,120,90,0) 70%);clip-path:inset(0 0 62.5% 0)"></div><div class="glint" style="left:2870px;width:160px;opacity:.55"></div>
+  <div class="sun" style="left:3650px;top:300px;width:260px;height:260px;background:#F3EBDD;box-shadow:0 0 90px rgba(243,235,221,.32);-webkit-mask:radial-gradient(circle at 72% 36%,transparent 0 40%,#000 41%)"></div>
+  <div class="glint" style="left:3680px;width:200px;opacity:.35"></div>
+  <div class="hz"></div>
+
+  <!-- 1 dawn / cover -->
+  <div class="cap dk" style="left:108px;top:128px;opacity:.7">A long-distance diary</div>
+  <div class="title dk" style="left:100px;top:176px;font-size:176px">Same Moon</div>
+  <div class="ph" style="left:108px;top:440px;width:400px;height:410px;background-image:url(../../../../../public/samples/full/chai-hand.b7e66a.jpg);background-position:50% 50%"></div>
+  <div class="cap dk" style="left:108px;top:880px;opacity:.8">Pune</div>
+  <div class="mono dk" style="left:108px;top:916px;opacity:.75">7:10 AM</div>
+  <div class="ph" style="left:572px;top:440px;width:400px;height:410px;background-image:url(../../../../../public/samples/full/night-city-neon.b12967.jpg);background-position:50% 50%"></div>
+  <div class="cap dk" style="left:572px;top:880px;opacity:.8">Toronto</div>
+  <div class="mono dk" style="left:572px;top:916px;opacity:.75">8:40 PM</div>
+
+  <div class="line dk" style="left:108px;top:1146px;width:864px;font-style:italic">Your goodnight is my good morning.</div>
+
+  <!-- 2 noon -->
+  <div class="ph" style="left:1188px;top:250px;width:400px;height:500px;background-image:url(../../../../../public/samples/full/cafe-window.db8c63.jpg);background-position:50% 50%"></div>
+  <div class="cap dk" style="left:1188px;top:780px;opacity:.8">Pune</div>
+  <div class="mono dk" style="left:1188px;top:816px;opacity:.75">1:30 PM</div>
+  <div class="ph" style="left:1652px;top:250px;width:400px;height:500px;background-image:url(../../../../../public/samples/full/silhouette-window.94aaad.jpg);background-position:50% 40%"></div>
+  <div class="cap dk" style="left:1652px;top:780px;opacity:.8">Toronto</div>
+  <div class="mono dk" style="left:1652px;top:816px;opacity:.75">3:00 AM</div>
+
+  <div class="line dk" style="left:1188px;top:880px;width:820px">You're asleep. I'm saving<br>the good bits for later.</div>
+
+  <!-- 3 dusk -->
+  <div class="ph" style="left:2268px;top:250px;width:400px;height:500px;background-image:url(../../../../../public/samples/full/sunset-silhouette.cf15f3.jpg);background-position:50% 50%"></div>
+  <div class="cap dk" style="left:2268px;top:780px;opacity:.8">Pune</div>
+  <div class="mono dk" style="left:2268px;top:816px;opacity:.75">6:50 PM</div>
+  <div class="ph" style="left:2732px;top:250px;width:400px;height:500px;background-image:url(../../../../../public/samples/full/coffee-view.74e974.jpg);background-position:38% 50%"></div>
+  <div class="cap dk" style="left:2732px;top:780px;opacity:.8">Toronto</div>
+  <div class="mono dk" style="left:2732px;top:816px;opacity:.75">8:20 AM</div>
+
+  <div class="line dk" style="left:2268px;top:880px;width:820px">My chai, your coffee.<br>Same call, different cups.</div>
+
+  <!-- 4 night: one shared moon -->
+  <div class="mono lt" style="left:3348px;width:864px;top:640px;text-align:center;opacity:.78">PUNE 11:40 PM &nbsp;·&nbsp; TORONTO 1:10 PM</div>
+  <div class="title lt" style="left:3348px;width:864px;top:716px;text-align:center;font-size:150px">Same moon.</div>
+  <div class="line lt" style="left:3348px;width:864px;top:886px;text-align:center;font-size:64px;opacity:.9">12,000 km.</div>
+  <div class="grain"></div>
+</template>
+<script>
+// seeded stars, fading in from dusk to night
+let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+let html='';
+for(let i=0;i<260;i++){const x=2350+r()*1970,y=20+r()*930,sz=r()<.12?3.2:(r()<.5?2:1.4);
+ const a=Math.max(0,Math.min(1,(x-2380)/1300))*(0.35+0.65*r());if(a<.04)continue;
+ html+=`<div class="star" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${sz}px;height:${sz}px;opacity:${a.toFixed(2)}"></div>`;}
+const t=document.getElementById('strip');t.content.querySelector('.stars').innerHTML=html;
+for(let i=0;i<4;i++){const d=document.createElement('div');d.className='slide';d.style.left=(i*1120)+'px';
+ const st=document.createElement('div');st.className='strip';st.style.left=(-1080*i)+'px';st.appendChild(t.content.cloneNode(true));d.appendChild(st);document.body.appendChild(d);}
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html data-size="5560x1350">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Inter+Tight:wght@300;400;500&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { width:5560px; height:1350px; background:#1b1b1b; position:relative; overflow:hidden; }
+  .slide { position:absolute; top:0; width:1080px; height:1350px; overflow:hidden; }
+  .strip { position:absolute; top:0; width:5400px; height:1350px; }
+  .field { position:absolute; top:0; width:1080px; height:1350px; }
+  .grain { position:absolute; inset:0; opacity:.22; mix-blend-mode:soft-light;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  .abs { position:absolute; }
+  .ph { position:absolute; background-size:cover; background-position:center;
+    filter: saturate(1.04) sepia(.07) contrast(1.03) brightness(1.02);
+    box-shadow: 0 30px 50px -30px rgba(30,20,10,.45); }
+  .dev { font-family:'Tiro Devanagari Hindi', serif; font-size:122px; line-height:1.25; }
+  .caps { font-family:'Inter Tight'; font-size:20px; letter-spacing:.28em; text-transform:uppercase; font-weight:500; }
+  .it { font-family:'Cormorant Garamond'; font-style:italic; font-weight:400; font-size:42px; line-height:1.15; }
+</style>
+</head>
+<body>
+<div id="src" class="strip">
+  <div class="field" style="left:0;background:#EDE6DA"></div>
+  <div class="field" style="left:1080px;background:#E9C46A"></div>
+  <div class="field" style="left:2160px;background:#7E9A6B"></div>
+  <div class="field" style="left:3240px;background:#2E3A5C"></div>
+  <div class="field" style="left:4320px;background:#7A3A35"></div>
+
+  <!-- Cover -->
+  <div class="abs caps" style="left:0;width:1080px;top:300px;text-align:center;color:#6E6352">The wedding of</div>
+  <div class="abs" style="left:0;width:1080px;top:360px;text-align:center;font-family:'Cormorant Garamond';font-weight:300;font-size:270px;line-height:1;color:#2B231B;letter-spacing:-.01em">A<span style="font-style:italic;font-size:200px;color:#9A7B4F;padding:0 26px">&amp;</span>N</div>
+  <div class="abs" style="left:510px;top:700px;width:60px;height:1px;background:#2B231B;opacity:.5"></div>
+  <div class="abs" style="left:0;width:1080px;top:748px;text-align:center;font-family:'Tiro Devanagari Hindi';font-size:38px;color:#2B231B;letter-spacing:.02em">हल्दी &nbsp;·&nbsp; मेहंदी &nbsp;·&nbsp; संगीत &nbsp;·&nbsp; फेरे</div>
+  <div class="abs it" style="left:0;width:1080px;top:830px;text-align:center;font-size:36px;color:#6E6352">four rasmein, one beginning</div>
+  <div class="abs caps" style="left:0;width:1080px;top:1150px;text-align:center;color:#6E6352">Udaipur &nbsp;·&nbsp; February 2027</div>
+
+  <!-- Haldi -->
+  <div class="abs dev" style="left:1230px;top:96px;color:#3A2A10">हल्दी</div>
+  <div class="abs caps" style="left:1560px;width:370px;text-align:right;top:206px;color:#5C4518">Haldi &nbsp;·&nbsp; Day one</div>
+  <div class="ph" style="left:1230px;top:330px;width:780px;height:790px;background-image:url(../../../../../public/samples/full/market-spice.cb7c95.jpg);background-position:50% 45%"></div>
+  <div class="abs it" style="left:1230px;top:1160px;color:#3A2A10">A little yellow, for luck.</div>
+
+  <!-- Mehendi -->
+  <div class="abs dev" style="left:2310px;top:96px;color:#F4EEE2">मेहंदी</div>
+  <div class="abs caps" style="left:2640px;width:370px;text-align:right;top:206px;color:#E3E8D6">Mehendi &nbsp;·&nbsp; Day two</div>
+  <div class="ph" style="left:2310px;top:330px;width:780px;height:570px;background-image:url(../../../../../public/samples/full/mehendi-hands.dbcc4d.jpg);background-position:50% 50%"></div>
+  <div class="ph" style="left:2670px;top:940px;width:420px;height:270px;background-image:url(../../../../../public/samples/full/bangles-hands.15f17f.jpg)"></div>
+  <div class="abs it" style="left:2310px;top:950px;width:340px;font-size:36px;color:#F4EEE2">Hours of stillness.<br>A name in the pattern.</div>
+
+  <!-- Sangeet -->
+  <div class="abs dev" style="left:3390px;top:96px;color:#EEF0F5">संगीत</div>
+  <div class="abs caps" style="left:3720px;width:370px;text-align:right;top:206px;color:#C5CCDD">Sangeet &nbsp;·&nbsp; Day two</div>
+  <div class="ph" style="left:3390px;top:330px;width:780px;height:740px;background-image:url(../../../../../public/samples/full/concert-crowd.0cd521.jpg);background-position:50% 35%"></div>
+  <div class="abs it" style="left:3390px;top:1110px;width:780px;color:#EEF0F5">Both families, one long song.</div>
+
+  <!-- Phere -->
+  <div class="abs dev" style="left:4470px;top:96px;color:#F2E6DA">फेरे</div>
+  <div class="abs caps" style="left:4800px;width:370px;text-align:right;top:206px;color:#E2C8BC">Phere &nbsp;·&nbsp; Day three</div>
+  <div class="ph" style="left:4470px;top:330px;width:780px;height:740px;background-image:url(../../../../../public/samples/full/diya-diwali.cadfa5.jpg);background-position:60% 50%"></div>
+  <div class="abs it" style="left:4470px;top:1110px;width:780px;color:#F2E6DA">Seven rounds. One promise each.</div>
+  <div class="grain"></div>
+</div>
+<script>
+  const src = document.getElementById('src');
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement('div'); s.className = 'slide'; s.style.left = (i * 1120) + 'px';
+    const c = src.cloneNode(true); c.removeAttribute('id'); c.style.left = (-1080 * i) + 'px';
+    s.appendChild(c); document.body.appendChild(s);
+  }
+  src.remove();
+</script>
+</body>
+</html>

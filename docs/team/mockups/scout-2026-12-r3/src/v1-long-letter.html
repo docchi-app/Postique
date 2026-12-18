@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html data-size="4440x1350">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@1,500&family=Space+Mono&family=Tiro+Devanagari+Hindi&display=block" rel="stylesheet">
+<style>
+:root{--paper:#F6F0E6;--ink:#23304A;--seal:#9E2B25;}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:4440px;height:1350px;background:#1b1b1b;overflow:hidden}
+.slide{position:absolute;top:0;width:1080px;height:1350px;overflow:hidden;background:#DDD4C6}
+.strip{position:absolute;top:0;width:4320px;height:1350px}
+/* table under the letter: soft linen */
+.table{position:absolute;inset:0;background:
+  radial-gradient(ellipse 60% 80% at 30% 40%,rgba(255,255,255,.18),transparent 70%),
+  radial-gradient(ellipse 50% 70% at 80% 70%,rgba(120,100,80,.10),transparent 70%),#D9CFBF}
+.table::after{content:"";position:absolute;inset:0;filter:url(#grain);opacity:.35;mix-blend-mode:multiply;background:#fff}
+.sheet{position:absolute;left:64px;top:62px;width:4192px;height:1226px;background:var(--paper);
+  box-shadow:0 12px 24px -8px rgba(60,45,30,.20),0 1px 3px rgba(60,45,30,.12)}
+.fibre{position:absolute;left:64px;top:62px;width:4192px;height:1226px;filter:url(#fibre);opacity:.22;mix-blend-mode:multiply;pointer-events:none;
+  -webkit-mask:linear-gradient(#000,#000);}
+.fold{position:absolute;left:70px;width:4180px;height:2px;top:676px;background:linear-gradient(rgba(120,100,80,.07),rgba(255,255,255,.5));}
+.mono{font-family:'Space Mono',monospace;font-size:21px;letter-spacing:.18em;color:var(--ink);opacity:.62;position:absolute}
+.hand{font-family:'Caveat',cursive;color:var(--ink);position:absolute;font-weight:500;line-height:1}
+.para{position:absolute;font-family:'EB Garamond',serif;font-size:48px;line-height:1.48;color:var(--ink);hanging-punctuation:first;text-wrap:pretty}
+.para em{font-style:italic}
+.deva{position:absolute;font-family:'Tiro Devanagari Hindi',serif;font-size:46px;line-height:1.5;color:var(--ink);opacity:.9}
+.note{position:absolute;font-family:'EB Garamond',serif;font-style:italic;font-size:32px;color:var(--ink);opacity:.66}
+.print{position:absolute;background:#FBF8F2;padding:20px 20px 22px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 14px 26px -6px rgba(50,35,20,.30)}
+.print .ph{width:100%;height:100%;background-size:cover;background-position:center;position:relative;
+  filter:sepia(.16) saturate(.9) contrast(.95) brightness(1.03)}
+.print .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,214,170,.14),rgba(120,80,40,.10));mix-blend-mode:multiply}
+.seal{position:absolute;width:178px;height:178px}
+.seal .wax{position:absolute;inset:0;border-radius:52% 48% 50% 50%/48% 53% 47% 52%;
+  background:radial-gradient(circle at 36% 30%,#C24A40 0%,#A5302A 38%,#86221D 75%,#6E1A16 100%);
+  box-shadow:0 6px 10px rgba(70,20,15,.35),inset 0 -6px 12px rgba(40,8,6,.35),inset 0 4px 8px rgba(255,170,150,.25)}
+.seal .ring{position:absolute;inset:30px;border-radius:50%;
+  box-shadow:inset 0 3px 5px rgba(40,8,6,.55),0 2px 2px rgba(255,170,150,.28);background:radial-gradient(circle at 50% 40%,#9A2C26,#84231E)}
+.seal .ch{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:500;font-size:84px;color:#7A1E19;
+  text-shadow:0 -2px 1px rgba(40,6,4,.55),0 2px 1px rgba(255,160,140,.35);padding-bottom:6px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="fibre"><feTurbulence type="fractalNoise" baseFrequency=".9 .12" numOctaves="3" seed="3"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .5"/></feComponentTransfer></filter>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="9"/><feColorMatrix type="saturate" values="0"/></filter>
+</svg>
+
+<template id="strip">
+  <div class="table"></div>
+  <div class="sheet"></div>
+  <div class="fibre"></div>
+  <div class="fold"></div>
+
+  <!-- 1 cover -->
+  <div class="mono" style="left:160px;top:176px">14 · 02 · 2027</div>
+  <div class="hand" style="left:150px;top:300px;font-size:230px">For A.</div>
+  <div class="note" style="left:164px;top:584px;font-size:36px">to be read slowly, one swipe at a time</div>
+  <div class="seal" style="left:770px;top:236px;transform:rotate(-8deg)"><div class="wax"></div><div class="ring"></div><div class="ch">N</div></div>
+
+  <!-- print A across seam 1 -->
+  <div class="print" style="left:872px;top:700px;width:480px;height:560px;transform:rotate(-3deg)">
+    <div class="ph" style="background-image:url(../../../../../public/samples/full/vintage-then.46756c.jpg);background-position:16% 50%"></div>
+  </div>
+
+  <!-- 2 body -->
+  <div class="para" style="left:1500px;top:824px;width:580px">You still pretend you don't steal my hoodie. I still pretend I mind. Five years of that, and counting.</div>
+
+  <!-- print B across seam 2 -->
+  <div class="print" style="left:1918px;top:118px;width:470px;height:560px;transform:rotate(2.2deg)">
+    <div class="ph" style="background-image:url(../../../../../public/samples/full/bangles-hands.15f17f.jpg);background-position:50% 50%"></div>
+  </div>
+
+  <!-- 3 body -->
+  <div class="para" style="left:2530px;top:190px;width:600px">I still save the last bite for you. Mostly. And the window seat, always, even on the short flights.</div>
+  <div class="deva" style="left:2530px;top:540px">तुम्हारे साथ,<br>रोज़ का दिन भी अच्छा लगता है।</div>
+
+  <!-- print C across seam 3 -->
+  <div class="print" style="left:2958px;top:742px;width:470px;height:520px;transform:rotate(-1.6deg)">
+    <div class="ph" style="background-image:url(../../../../../public/samples/full/sand-feet.cfe5b8.jpg);background-position:45% 50%"></div>
+  </div>
+
+  <!-- 4 signature -->
+  <div class="para" style="left:3430px;top:190px;width:640px">Thank you for the ordinary days. They turned out to be the whole thing.</div>
+  <div class="hand" style="left:3600px;top:760px;font-size:150px">Always, N.</div>
+  <div class="mono" style="left:3612px;top:1000px">14 FEBRUARY 2027</div>
+</template>
+
+<script>
+const t=document.getElementById('strip');
+for(let i=0;i<4;i++){const s=document.createElement('div');s.className='slide';s.style.left=(i*1120)+'px';
+ const st=document.createElement('div');st.className='strip';st.style.left=(-1080*i)+'px';st.appendChild(t.content.cloneNode(true));s.appendChild(st);document.body.appendChild(s);}
+</script>
+</body>
+</html>

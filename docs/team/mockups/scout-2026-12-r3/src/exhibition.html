@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html data-size="5560x1350">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,300;1,400;1,500&family=Inter+Tight:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --wall:#EEEAE3; --light:#F9F7F2; --ink:#1C1C1C; --mute:#7A7368; --line:#CFC8BC; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { width:5560px; height:1350px; background:#1b1b1b; position:relative; overflow:hidden; }
+  .slide { position:absolute; top:0; width:1080px; height:1350px; overflow:hidden; }
+  #strip { position:absolute; top:0; width:5400px; height:1350px; background:var(--wall); }
+  .abs { position:absolute; }
+
+  /* room */
+  .pool { position:absolute; top:-120px;
+    background: radial-gradient(ellipse 50% 62% at 50% 12%, rgba(255,254,250,.95) 0%, rgba(253,251,246,.6) 40%, rgba(250,248,243,.2) 72%, rgba(250,248,243,0) 100%); }
+  .floor { left:0; top:1206px; width:5400px; height:144px; background:linear-gradient(#E4DED4, #DDD6CB); }
+  .skirt { left:0; top:1206px; width:5400px; height:1px; background:#BDB5A8; }
+  .skirt2 { left:0; top:1224px; width:5400px; height:1px; background:rgba(150,140,125,.35); }
+  .ceil { left:0; top:0; width:5400px; height:240px; background:linear-gradient(rgba(120,110,95,.07), rgba(120,110,95,0)); }
+
+  /* framed work */
+  .frame { position:absolute; background:var(--ink); padding:14px;
+    box-shadow: 0 44px 50px -30px rgba(70,58,44,.42), 0 6px 14px rgba(40,32,24,.16); }
+  .mat { width:100%; height:100%; background:#FBFAF7; padding:var(--mat,46px);
+    box-shadow: inset 0 2px 5px rgba(0,0,0,.18); }
+  .photo { width:100%; height:100%; background-size:cover; background-position:center; position:relative;
+    filter: saturate(.88) contrast(.93) brightness(1.04) sepia(.06); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  .photo::after { content:""; position:absolute; inset:0; opacity:.16; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+  /* type */
+  .serif { font-family:'Cormorant Garamond', serif; }
+  .sans { font-family:'Inter Tight', sans-serif; }
+  .label { position:absolute; color:var(--ink); }
+  .label .cat { font-family:'Inter Tight'; font-size:30px; letter-spacing:.12em; color:var(--mute); margin-bottom:14px; }
+  .label .t { font-family:'Cormorant Garamond'; font-style:italic; font-weight:500; font-size:42px; line-height:1.08; margin-bottom:10px; }
+  .label .t b { font-style:normal; font-weight:400; }
+  .label .m { font-family:'Inter Tight'; font-weight:400; font-size:30px; line-height:1.4; color:#3a3631; }
+  .label .c { font-family:'Inter Tight'; font-weight:300; font-size:30px; line-height:1.4; color:var(--mute); margin-top:10px; }
+  .caps { font-family:'Inter Tight'; font-size:30px; letter-spacing:.2em; text-transform:uppercase; color:var(--mute); }
+  .placard { position:absolute; background:#FBFAF7; padding:22px 24px; box-shadow:0 10px 18px -12px rgba(60,50,40,.35), 0 1px 2px rgba(0,0,0,.08);
+    font-family:'Inter Tight'; font-size:30px; line-height:1.35; color:#3a3631; }
+</style>
+</head>
+<body>
+<div id="strip">
+  <div class="abs ceil"></div>
+  <!-- light pools: centred on works, wide enough to cross seams -->
+  <div class="pool" style="left:-180px;width:1340px;height:1300px;opacity:.75"></div>
+  <div class="pool" style="left:1000px;width:1240px;height:1320px"></div>
+  <div class="pool" style="left:2080px;width:1240px;height:1320px"></div>
+  <div class="pool" style="left:3420px;width:1800px;height:1360px"></div>
+  <div class="abs floor"></div>
+  <div class="abs skirt"></div>
+  <div class="abs skirt2"></div>
+
+  <!-- ===== Slide 1: cover / wall text ===== -->
+  <div class="abs caps" style="left:120px;top:140px">Free entry &nbsp;·&nbsp; Open all year</div>
+  <div class="abs caps" style="left:120px;top:426px">A retrospective</div>
+  <div class="abs serif" style="left:112px;top:488px;font-style:italic;font-weight:300;font-size:96px;line-height:1;color:var(--ink);letter-spacing:-.005em">Small Things, 2026</div>
+  <div class="abs" style="left:120px;top:640px;width:64px;height:1px;background:var(--ink)"></div>
+  <div class="abs sans" style="left:120px;top:676px;width:780px;font-size:30px;line-height:1.5;color:#4a453e;font-weight:300">Twelve months of photographs, edited down to the ones I would defend in public.<br>All works on phone. Most taken by accident.</div>
+  <div class="abs sans" style="left:120px;top:1100px;font-size:32px;color:var(--ink);letter-spacing:.04em">Room 1 &nbsp;→</div>
+  <div class="abs sans" style="left:660px;top:1100px;width:300px;text-align:right;font-size:30px;color:var(--mute);letter-spacing:.06em">Cat. 01 – 07</div>
+
+  <!-- ===== Slide 2: portrait work ===== -->
+  <div class="frame" style="left:1275px;top:120px;width:690px;height:800px">
+    <div class="mat"><div class="photo" style="background-image:url(../../../../../public/samples/full/dupatta-turned.3c1b69.jpg);background-position:50% 40%"></div></div>
+  </div>
+  <div class="label" style="left:1275px;top:956px;width:690px">
+    <div class="cat">CAT. 01</div>
+    <div class="t">Untitled (Me, waiting for the cab), <b>2026</b></div>
+    <div class="m">Kalakaar: main. Model: bhi main.</div>
+  </div>
+
+  <!-- ===== Slide 3: landscape work ===== -->
+  <div class="frame" style="left:2320px;top:120px;width:760px;height:600px;--mat:40px">
+    <div class="mat" style="padding:40px"><div class="photo" style="background-image:url(../../../../../public/samples/full/thali.87e867.jpg)"></div></div>
+  </div>
+  <div class="label" style="left:2320px;top:776px;width:700px">
+    <div class="cat">CAT. 02</div>
+    <div class="t">Still Life with Second Helping, <b>2026</b></div>
+    <div class="m">Steel, rice, dal, no restraint.</div>
+    <div class="c">Gift of Nani, who insisted.</div>
+  </div>
+
+  <!-- ===== Slides 4-5: room 2, the large work across the seam ===== -->
+  <div class="abs caps" style="left:3350px;top:196px">Room 2</div>
+  <div class="abs serif" style="left:3346px;top:250px;width:300px;font-style:italic;font-weight:300;font-size:64px;line-height:1.02;color:var(--ink)">Large works</div>
+  <div class="abs sans" style="left:3350px;top:410px;width:330px;font-size:30px;line-height:1.4;color:#4a453e;font-weight:300">The pieces that needed the whole group, the whole sky, and a second slide.</div>
+  <div class="placard" style="left:3350px;top:860px;width:330px">Please do not touch the works.<br>Double-tap is fine.</div>
+
+  <div class="frame" style="left:3740px;top:180px;width:1216px;height:900px">
+    <div class="mat" style="padding:58px"><div class="photo" style="background-image:url(../../../../../public/samples/full/friends-sunset-backs.8089bf.jpg);background-position:50% 55%"></div></div>
+  </div>
+
+  <div class="label" style="left:5010px;top:196px;width:290px">
+    <div class="c" style="margin:0">Photography permitted.<br>Screenshots encouraged.</div>
+  </div>
+  <div class="label" style="left:5010px;top:600px;width:290px">
+    <div class="cat">CAT. 03</div>
+    <div class="t">The Group Chat, Meeting in Person, <b>2026</b></div>
+    <div class="m">Five friends, one sunset, zero plans for dinner.</div>
+    <div class="c">Collection of everyone who was there.</div>
+  </div>
+</div>
+<script>
+  const strip = document.getElementById('strip');
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement('div'); s.className = 'slide'; s.style.left = (i * 1120) + 'px';
+    const c = strip.cloneNode(true); c.removeAttribute('id'); c.id = ''; c.style.position = 'absolute';
+    c.style.left = (-1080 * i) + 'px'; c.style.top = '0'; c.style.width = '5400px'; c.style.height = '1350px'; c.style.background = 'var(--wall)';
+    s.appendChild(c); document.body.appendChild(s);
+  }
+  strip.remove();
+</script>
+</body>
+</html>
