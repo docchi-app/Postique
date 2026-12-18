@@ -11,6 +11,10 @@
  *      changed (beats, bpm, hook, downbeats, length, conf, energy, peaks, name, size, added: byte for byte); a record whose file is junk still
  *      gets `hits: []` + hitsV and stays 'ready' (never an error row); nothing is re-analysed once it has hitsV.
  * AC8  the decodeAudioData fallback (analyseBuffer, shares the feeder) gives the same hits as the Worker.
+ * S2   (review fix) the look at an old song writes hitsV only when it has a verdict: a Worker that DIES leaves hitsV unset and counts a try (3 starts,
+ *      then `hits: []` + hitsV on the 4th, no hitsTry left); a Worker that says "cannot decode here" is followed by the whole-file decode (hits, hitsV).
+ * S3   (review fix) an editor that holds a song (holdSong, what useReelMusic does) sees no new hits mid-edit: they are on disk at once, in the Song only
+ *      after the hold is released (the next open).
  * Also: 0 network requests while all of this runs; the Worker's drop time is within 20 ms of the Node run (same code, other decoder).
  */
 import { createRequire } from 'node:module';
@@ -66,6 +70,7 @@ const rawRecs = () => page.evaluate(() => new Promise((res, rej) => {
   o.onerror = () => rej(o.error);
 }));
 async function pick(file) {
+  await page.evaluate(() => { if (!document.querySelector('#pick')) { const i = document.createElement('input'); i.type = 'file'; i.id = 'pick'; document.body.appendChild(i); } });
   await page.setInputFiles('#pick', file);
   return page.evaluate(async () => window.M.addMine(document.querySelector('#pick').files[0]));
 }
@@ -160,7 +165,80 @@ await page.evaluate(async () => { window.M = await import('/src/music/mine.ts');
 await page.waitForTimeout(4000);
 check('AC7 a later start leaves the records alone', JSON.stringify((await rawRecs()).filter((x) => x.id.startsWith('mold'))) === done1);
 check('no network request during the migration', requests.length === 0, requests.slice(0, 3).join(' '));
-marking = false;
+/* ---------- S2: no verdict without a verdict (review fix) ---------- */
+marking = false; // (the pages this section loads fetch the harness and its fonts; the network check above covers what the app does)
+// A Worker stub chosen by localStorage.wm: 'crash' (onerror: out of memory) or 'fallback' (the file cannot be decoded in a Worker).
+await ctx.addInitScript(() => {
+  const Real = window.Worker;
+  window.Worker = function (...a) {
+    const m = localStorage.getItem('wm');
+    if (!m) return new Real(...a);
+    const o = { onmessage: null, onerror: null, postMessage() { setTimeout(() => (m === 'crash' ? o.onerror?.({ message: 'boom' }) : o.onmessage?.({ data: { error: 'fallback', why: 'stub' } })), 20); }, terminate() {} };
+    return o;
+  };
+});
+const start = async (wm, hold) => {
+  await page.goto(url + '/qa/harness.html');
+  await page.evaluate((wm) => (wm ? localStorage.setItem('wm', wm) : localStorage.removeItem('wm')), wm);
+  return page.evaluate(async (hold) => {
+    window.M = await import('/src/music/mine.ts');
+    const l = await window.M.listMine();
+    window.release = hold ? window.M.holdSong(hold) : null;
+    return l.length;
+  }, hold ?? null);
+};
+const recOf = async (id) => (await rawRecs()).find((x) => x.id === id);
+const until = async (fn, ms = 20000) => { for (let i = 0; i < ms / 100; i++) { if (await fn()) return true; await page.waitForTimeout(100); } return false; };
+await clear();
+const oldNeon = async (id) => {
+  await page.goto(url + '/qa/harness.html');
+  await page.evaluate(async () => {
+    window.M = await import('/src/music/mine.ts');
+    window.idb = (fn, mode = 'readwrite') => new Promise((res, rej) => { const o = indexedDB.open('postique-music', 1); o.onsuccess = () => { const t = o.result.transaction('mine', mode); const out = fn(t.objectStore('mine')); t.oncomplete = () => { o.result.close(); res(out); }; t.onerror = () => rej(t.error); }; });
+    window.getRec = (id) => new Promise((res) => { const o = indexedDB.open('postique-music', 1); o.onsuccess = () => { const q = o.result.transaction('mine').objectStore('mine').get(id); q.onsuccess = () => { o.result.close(); res(q.result); }; }; });
+  });
+  const fresh = await pick(neon);
+  await settle(fresh.id);
+  await page.evaluate(async ({ from, id }) => { const r = await window.getRec(from); await window.M.removeMine(from); const o = { ...r, id }; delete o.hits; delete o.hitsV; await window.idb((st) => void st.put(o)); }, { from: fresh.id, id });
+};
+await oldNeon('mcrash');
+for (let n = 1; n <= 3; n++) {
+  await start('crash');
+  await until(async () => (await recOf('mcrash')).hitsTry === n);
+  await page.waitForTimeout(500);
+  const x = await recOf('mcrash');
+  check(`S2 a Worker that dies (start ${n}): hitsV stays unset, hitsTry ${n}, no hits written`, x.hitsV === undefined && x.hitsTry === n && x.hits === undefined, JSON.stringify([x.hitsV, x.hitsTry, x.hits]));
+}
+await start('crash');
+await until(async () => (await recOf('mcrash')).hitsV === 1);
+{
+  const x = await recOf('mcrash');
+  check('S2 after 3 tries: hits [] + hitsV 1, hitsTry gone', x.hitsV === 1 && Array.isArray(x.hits) && x.hits.length === 0 && x.hitsTry === undefined, JSON.stringify([x.hitsV, x.hitsTry, x.hits]));
+}
+await clear();
+await oldNeon('mfall');
+{
+  const size = (await recOf('mfall')).blob;
+  await start('fallback');
+  const ok = await until(async () => (await recOf('mfall')).hitsV === 1);
+  const x = await recOf('mfall');
+  const dr = x.hits?.find((h) => h.kind === 'drop');
+  check(`S2 "cannot decode in a Worker" (${Math.round(size / 1024)} KB file): the whole-file decode gives the hits, with the drop`, ok && !!dr && Math.abs(dr.t - 15.25) <= beat && x.hitsTry === undefined, `${x.hits?.length} hits, drop ${dr?.t.toFixed(2)}`);
+}
+
+/* ---------- S3: an open editor's song keeps its hits until the next open (review fix) ---------- */
+await clear();
+await oldNeon('mheld');
+await start(null, 'mheld');
+const onDisk = await until(async () => (await recOf('mheld')).hitsV === 1, 40000);
+const shown = await page.evaluate(async () => (await window.M.listMine()).find((x) => x.id === 'mheld'));
+check('S3 held: the hits are on disk (hitsV 1) at once', onDisk);
+check('S3 held: the Song the editor reads has no new hits', shown.hits === undefined, String(shown.hits?.length));
+await page.evaluate(() => window.release());
+const released = await page.evaluate(async () => (await window.M.listMine()).find((x) => x.id === 'mheld'));
+check('S3 released (next open): the Song carries the hits', Array.isArray(released.hits) && released.hits.some((h) => h.kind === 'drop'), String(released.hits?.length));
+await clear();
+await page.evaluate(() => localStorage.removeItem('wm'));
 await clear();
 check('no console or page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
 await browser.close();

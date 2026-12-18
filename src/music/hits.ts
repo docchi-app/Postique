@@ -6,7 +6,8 @@
  *   onsets   peaks of the one-hop rise of the high band (snares, hats, claps), 45 ms apart at the least, placed at the steepest point of the rise
  *   drop     a downbeat where the bass/kick level steps up for good: abruptly, out of a steady bar, to a plateau that holds 4 bars, with a step big
  *            against the song's own bar-to-bar movement (more when a lull comes before it); never within DROP_GAP seconds of another
- *   roll     the 2 bars of dense onsets before a drop that speed up or swell, ending within one beat of it (no drop, no roll)
+ *   roll     the dense onsets before a drop (up to 2 bars, from where the density steps up) that speed up, or swell while getting stronger or denser,
+ *            ending within one beat of it (no drop, no roll). A riser or a steady run of hats is no roll: a swell alone does not count
  *   accents  not in v1
  *
  * When unsure the answer is `[]`: the cuts then follow the beat grid alone, as they did before B-050.
@@ -27,9 +28,18 @@ const ON_GAP = 0.045;
 const ROLL_BEATS = 8;
 const ROLL_MIN = 4;
 const ROLL_GAP = 0.15;
-/** It builds by one of two signs: its last beats are this much busier than its first (the gap shrinks to 0.75), or its high band swells by ROLL_SWELL (natural log of energy, 0.6 = +2.6 dB). */
+/**
+ * It builds by one of three signs: its last beats are this much busier than its first (the gap shrinks to 0.75), or the typical gap between its hits
+ * does (same ratio), or its high band swells by ROLL_SWELL (natural log of energy, 0.6 = +2.6 dB) AND it also gets stronger or denser (ROLL_PUNCH: mean
+ * rise of its last third over its first; ROLL_DENSER: more hits in its second half than its first). The swell alone is not a sign: a noise riser over
+ * steady 16th hats swells the band by more than any roll, but its hats do not get stronger (a rise is measured against the band's level) or denser.
+ */
 const ROLL_ACCEL = 1 / 0.75;
 const ROLL_SWELL = 0.6;
+const ROLL_PUNCH = 1.2;
+const ROLL_DENSER = 1.15;
+/** Going back from the last beats the roll stops where the density steps up by this factor (a 32nd-note fill over 16th hats is the fill, not the hats). */
+const ROLL_STEP_UP = 1.75;
 /** A hit this close before the downbeat is the drop's own, not the roll's. */
 const ROLL_END = 0.02;
 
@@ -50,6 +60,7 @@ const PLATEAU = 0.75;
 type Onset = { t: number; v: number };
 type Cand = { t: number; score: number; roll: Onset[] | null };
 
+const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const median = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
 
@@ -83,9 +94,10 @@ function onsetsOf(hi: Float32Array): Onset[] {
 /**
  * The roll that ends within one beat before `t` (a downbeat): the onsets of the two bars before it, counted per beat. Going back from the last
  * beats it reaches back while a beat holds at least half as many hits as the last two (one hit more or less is noise: a missed hit or a double
- * trigger). It is a roll when the last beats are fast and it builds (ROLL_ACCEL or ROLL_SWELL). A steady run of 16th hats is a groove, not a
- * roll; a groove with a fill at its end gives the fill. Counting per beat keeps it steady against the odd missed or doubled onset of a 10.7 ms
- * envelope; and a quiet 32nd-note hat under a busy kit (Baraat Trap) does not show as speeding up at all, only as a swell.
+ * trigger) and the beat after it is not 1.75 times as busy (where the density steps up the roll starts). It is a roll when the last beats are fast
+ * and it builds (ROLL_ACCEL, the gap speeding up, or ROLL_SWELL with ROLL_PUNCH). A steady run of 16th hats is a groove, not a roll, with or
+ * without a riser over it; a groove with a fill at its end gives the fill. Counting per beat keeps it steady against the odd missed or doubled
+ * onset of a 10.7 ms envelope; and a quiet 32nd-note hat under a busy kit (Baraat Trap) shows as the gap speeding up more than as more hits.
  */
 function rollBefore(ons: Onset[], hi: Float32Array, t: number, beat: number): Onset[] | null {
   // Beats that start inside the song only: a window cut by the start has no "before".
@@ -99,12 +111,36 @@ function rollBefore(ons: Onset[], hi: Float32Array, t: number, beat: number): On
   for (const o of inside) cnt[Math.min(K - 1, Math.floor((o.t - lo) / beat))]++;
   const end = mean(cnt.slice(K - 2));
   if (end / beat < 1 / ROLL_GAP) return null;
+  // The run of dense hits is judged whole (a swell and its hits getting stronger need room) ...
   let s = K - 2;
   while (s > 0 && cnt[s - 1] >= 0.5 * end) s--;
+  const run = inside.filter((o) => o.t >= lo + s * beat);
+  if (run.length < ROLL_MIN) return null;
+  const half = Math.ceil((K - s) / 2);
+  const denser = sum(cnt.slice(K - half)) / Math.max(1, sum(cnt.slice(s, s + half)));
   const swell = meanOver(hi, t - 2 * beat, t) - meanOver(hi, lo, lo + 2 * beat);
-  if (end < ROLL_ACCEL * mean(cnt.slice(s, s + 2)) && swell < ROLL_SWELL) return null;
-  const roll = inside.filter((o) => o.t >= lo + s * beat);
-  return roll.length >= ROLL_MIN ? roll : null;
+  const swells = swell >= ROLL_SWELL && (punch(run) >= ROLL_PUNCH || denser >= ROLL_DENSER);
+  // ... but it starts where the density steps up: a 32nd-note fill over 16th hats is the fill, not the 2 bars of hats before it. Speeding up is judged from there.
+  let from = K - 2;
+  while (from > s && mean(cnt.slice(Math.max(s, from - 2), from)) * ROLL_STEP_UP > cnt[from]) from--;
+  const roll = inside.filter((o) => o.t >= lo + from * beat);
+  const fast = end >= ROLL_ACCEL * mean(cnt.slice(from, from + 2)) || gapSpeedup(roll) >= ROLL_ACCEL;
+  if (!fast && !swells) return null;
+  return roll.length >= ROLL_MIN ? roll : run;
+}
+
+/** How much faster the second half of a run of onsets is than the first, by the median gap (1 = no change, 0 = too few onsets to say). */
+function gapSpeedup(on: Onset[]): number {
+  const h = Math.floor(on.length / 2);
+  if (h < 3) return 0;
+  const gap = (a: Onset[]) => median(a.slice(1).map((o, i) => o.t - a[i].t));
+  return gap(on.slice(0, h + 1)) / gap(on.slice(on.length - h - 1));
+}
+
+/** How much stronger the last third of a run of onsets is than the first third, by their mean rise (0 = too few onsets to say). */
+function punch(on: Onset[]): number {
+  const k = Math.floor(on.length / 3);
+  return k < 2 ? 0 : mean(on.slice(-k).map((o) => o.v)) / Math.max(1e-6, mean(on.slice(0, k).map((o) => o.v)));
 }
 
 /** The rolls and drops of a song from its envelope and its beat (hits.ts above): `[]` when the beat is a guess or nothing qualifies. */

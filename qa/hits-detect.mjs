@@ -44,15 +44,15 @@ const check = (ok, msg) => {
     console.log('  FAIL ' + msg);
   }
 };
-const pcm = (file) => {
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'f32le', '-ac', '1', '-ar', '48000', '-'], { maxBuffer: 1 << 30 });
+const pcm = (file, rate = 48000) => {
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'f32le', '-ac', '1', '-ar', String(rate), '-'], { maxBuffer: 1 << 30 });
   assert.equal(r.status, 0, 'ffmpeg: ' + r.stderr);
   const b = r.stdout;
   return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length - (b.length % 4)));
 };
-const analyse = (x) => {
-  const f = M.feeder(48000, x.length / 48000);
-  for (let i = 0; i < x.length; i += 48000) f.push(x.subarray(i, i + 48000));
+const analyse = (x, rate = 48000) => {
+  const f = M.feeder(rate, x.length / rate);
+  for (let i = 0; i < x.length; i += rate) f.push(x.subarray(i, i + rate));
   return f.done();
 };
 const median = (a) => [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)];
@@ -110,6 +110,22 @@ if (errs.length) {
   check(med <= 15, `median roll timing error ${med.toFixed(1)} ms <= 15`);
 }
 
+// Most phones' songs are 44.1 kHz and the envelope is built from them as they come: the roll rule must not depend on the rate (review fix: it once did).
+console.log('--- the same at 44.1 kHz');
+for (const id of ROLL_TRACKS) {
+  const { map, file } = lib[id];
+  const a = analyse(pcm(file, 44100), 44100);
+  const tRolls = (map.hits ?? []).filter((h) => h.kind === 'roll').map((h) => h.t);
+  const rolls = a.hits.filter((h) => h.kind === 'roll');
+  const recall = tRolls.filter((t) => rolls.some((r) => Math.abs(r.t - t) <= 1 / 30)).length / tRolls.length;
+  console.log(`${id.padEnd(22)} rolls ${rolls.length} (truth ${tRolls.length}) recall ${Math.round(recall * 100)}%`);
+  check(recall >= 0.5, `${id}: roll recall at 44.1 kHz ${recall} >= 50%`);
+}
+for (const f of ['neg-riser-hats.m4a']) {
+  const a = analyse(pcm(join(root, 'qa/fixtures/hits', f), 44100), 44100);
+  check(a.hits.every((h) => h.kind !== 'roll'), `${f}: 0 false rolls at 44.1 kHz`);
+}
+
 console.log('--- negatives (our own generator, owned audio)');
 const negDir = join(root, 'qa/fixtures/hits');
 for (const f of readdirSync(negDir).filter((n) => n.startsWith('neg-') && n.endsWith('.m4a')).sort()) {
@@ -121,10 +137,29 @@ for (const f of readdirSync(negDir).filter((n) => n.startsWith('neg-') && n.ends
     // the lift is bar 8 of 118 BPM: 8 bars x 4 x 60/118
     check(drops.length === 1 && Math.abs(drops[0].t - (8 * 240) / 118) <= 60 / 118, `${f}: the lift (${((8 * 240) / 118).toFixed(2)} s) is found as the one drop`);
     check(rolls.length > 0, `${f}: the fill before the lift is a roll`);
+  } else if (f === 'neg-riser-hats.m4a') {
+    // a white-noise riser over steady 16th hats before a chorus (review fix): the swell is no roll. The chorus may be the one drop.
+    check(drops.length <= 1, `${f}: at most the chorus as a drop`);
+    check(rolls.length === 0, `${f}: 0 false rolls (a riser over steady hats)`);
   } else {
     check(drops.length === 0, `${f}: 0 false drops`);
     check(rolls.length === 0, `${f}: 0 false rolls`);
   }
+}
+
+{
+  // a 2-beat 32nd fill over steady 16th hats into a hard drop (118 BPM, drop at bar 8): the roll is the fill, not the 2 bars of hats before it
+  const f = 'fill-over-hats.m4a';
+  const a = analyse(pcm(join(negDir, f)));
+  const beat = 60 / 118;
+  const dropT = 32 * beat;
+  const fillT = dropT - 2 * beat;
+  const drops = a.hits.filter((h) => h.kind === 'drop');
+  const rolls = a.hits.filter((h) => h.kind === 'roll');
+  console.log(`${f.padEnd(24)} bpm ${a.bpm.toFixed(1).padStart(5)} drops ${drops.map((d) => d.t.toFixed(2))} rolls ${rolls.length} from ${rolls[0] ? rolls[0].t.toFixed(2) : '-'} (fill at ${fillT.toFixed(2)})`);
+  check(drops.length === 1 && Math.abs(drops[0].t - dropT) <= beat, `${f}: the drop at ${dropT.toFixed(2)} s`);
+  check(rolls.length >= 4, `${f}: the fill is a roll`);
+  check(rolls.length > 0 && rolls[0].t >= fillT - beat, `${f}: the roll starts within 1 beat of the fill (${rolls[0] ? rolls[0].t.toFixed(2) : '-'} >= ${(fillT - beat).toFixed(2)}), not at the start of the hats`);
 }
 
 console.log('--- AC5 low confidence gives no hits');

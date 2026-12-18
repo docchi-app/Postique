@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { getSong, songBytes } from '../../music/songs';
-import { onMine } from '../../music/mine';
+import { holdSong, onMine } from '../../music/mine';
 import { onLibrary } from '../../music/library';
 import type { Song, ReelMusic } from '../../music/types';
 import type { BeatSource } from '../../engine/beat/types';
@@ -60,6 +60,8 @@ export function useReelMusic(d: { tpl: Template; reel?: ReelChoice }): MusicCtx 
     const b = onLibrary(bump);
     return () => (a(), b());
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // While the editor (or the Save sheet) cuts to a My song, hits the background look finds for it wait: the cuts must not move under the person's hands.
+  useEffect(() => (m?.src === 'mine' ? holdSong(m.id) : undefined), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   // The plan's beats depend on the song, the start and sync only: a volume tick or a transition pick keeps the same object (and its cached plan).
   const beat = useMemo(() => beatSourceFor(song, m), [song, m?.src, m?.id, m?.start, m?.sync]); // eslint-disable-line react-hooks/exhaustive-deps
   return useMemo(() => {
