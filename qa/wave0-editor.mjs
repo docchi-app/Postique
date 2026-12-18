@@ -2,7 +2,7 @@
 /*
  * The wave-0 templates in the real app (Home and the editor's Words tool, formerly the Text tab; editor v2), against a built site
  * (npm run build && npm run preview, URL=http://localhost:4173; the dev server has a React StrictMode photo bug that stops cards from opening):
- *   - Home (Personal | Creator, wave 1): Three lights (season 1) leads Personal and Photo dump follows, Year wrapped is on both sides, Tips carousel and the product
+ *   - Home (Personal | Creator, wave 1): 2026 in twelve frames (season 1) leads Personal and Photo dump follows, Year wrapped is on both sides, Tips carousel and the product
  *     carousel are on Creator, the photo dump grid is still on Personal (English and Hindi names)
  *   - Words tool: fields are grouped under headings; the "Example words" switch (English / Hinglish) fills every box; typed words get a
  *     "My words" button that brings them back after a tap on English or Hinglish; Reset text goes back to English and drops it
@@ -125,7 +125,7 @@ for (const [name, heads, first] of [
 await home('hi');
 list = await names();
 check('Hindi Home: Personal leads with the Hindi names', list[0] === 'बारह तस्वीरें, एक साल' && list.includes('फ़ोटो डंप') && list.includes('साल का रैप'), list.slice(0, 3).join(' | '));
-check('Hindi Home: the control is in Hindi', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'पर्सनल20|क्रिएटर11', (await page.locator('.split button').allInnerTexts()).join('|'));
+check('Hindi Home: the control is in Hindi', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'पर्सनल23|क्रिएटर13', (await page.locator('.split button').allInnerTexts()).join('|'));
 await open('टिप्स कैरोसेल', 'क्रिएटर');
 check('Hindi Tips: headings', (await page.locator('.fgroup').allInnerTexts()).join('|') === 'कवर|स्लाइड 2 · टिप|स्लाइड 3 · टिप|स्लाइड 4 · टिप|आख़िरी स्लाइड', (await page.locator('.fgroup').allInnerTexts()).join('|'));
 check('Hindi Tips: the switch is in Hindi', (await page.locator('.copyset .seg-label').innerText()) === 'उदाहरण के शब्द' && (await page.locator('.copyset .seg button').allInnerTexts()).join('|') === 'अंग्रेज़ी|हिंग्लिश');

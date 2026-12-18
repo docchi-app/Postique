@@ -92,7 +92,7 @@ const pagerCount = (page) => page.locator('.a-row .nums .pchip').count();
 {
   const { ctx, page } = await open();
   const list = await names(page);
-  check('Home: Personal has 20 cards, Three lights first, no category chips', list.length === 20 && list[0] === 'Three lights' && (await page.locator('.chips').count()) === 0, list.slice(0, 4).join(' | '));
+  check('Home: Personal has 23 cards, 2026 in twelve frames first, no category chips', list.length === 23 && list[0] === '2026 in twelve frames' && (await page.locator('.chips').count()) === 0, list.slice(0, 4).join(' | '));
   check('Home: the control shows Personal 23 | Creator 13', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal23|Creator13');
   const cards = await page.locator('.grid .card').evaluateAll((els) =>
     Object.fromEntries(els.map((e) => [e.querySelector('.card-name').textContent, { badge: e.querySelector('.card-badge')?.textContent ?? '', sub: e.querySelector('.card-sub').textContent, isNew: !!e.querySelector('.card-new') }])),
@@ -104,7 +104,7 @@ const pagerCount = (page) => page.locator('.a-row .nums .pchip').count();
   await page.locator('.split button', { hasText: 'Creator' }).click();
   await page.waitForTimeout(600);
   const cre = await names(page);
-  check('Home: Creator has 11 cards; Festive card and Year wrapped are on both sides, Before / after is Creator only', cre.length === 11 && cre.includes('Festive card') && cre.includes('Year wrapped') && cre.includes('Before / after') && !list.includes('Before / after'), cre.join(' | '));
+  check('Home: Creator has 13 cards; Festive card and Year wrapped are on both sides, Before / after is Creator only', cre.length === 13 && cre.includes('Festive card') && cre.includes('Year wrapped') && cre.includes('Before / after') && !list.includes('Before / after'), cre.join(' | '));
   await page.reload();
   await page.waitForSelector('.grid .card');
   check('Home: the side is remembered across a reload', (await page.locator('.split button.on').innerText()).startsWith('Creator'));
@@ -112,7 +112,7 @@ const pagerCount = (page) => page.locator('.a-row .nums .pchip').count();
 }
 {
   const { ctx, page } = await open({ blocked: true });
-  check('Home: with storage blocked it still opens, on Personal', (await page.locator('.split button.on').innerText()).startsWith('Personal') && (await page.locator('.grid .card').count()) === 20);
+  check('Home: with storage blocked it still opens, on Personal', (await page.locator('.split button.on').innerText()).startsWith('Personal') && (await page.locator('.grid .card').count()) === 23);
   await page.locator('.split button', { hasText: 'Creator' }).click();
   await page.waitForTimeout(500);
   check('Home: with storage blocked the tabs still switch', (await page.locator('.split button.on').innerText()).startsWith('Creator'));
@@ -123,7 +123,7 @@ const pagerCount = (page) => page.locator('.a-row .nums .pchip').count();
   const l = await names(page);
   const sub = await page.locator('.grid .card', { hasText: 'स्क्रैपबुक' }).locator('.card-sub').innerText();
   const badge = await page.locator('.grid .card', { hasText: 'स्क्रैपबुक' }).locator('.card-badge').innerText();
-  check('Hindi Home: names, control, counts and New chip are in Hindi', l[0] === 'तीन रोशनियाँ' && l.includes('त्योहार कार्ड') && sub === '3 या 7 फ़ोटो' && /1 या 3 स्लाइड/.test(badge) && (await page.locator('.card-new').first().innerText()) === 'नया' && (await page.locator('.split button').allInnerTexts()).join('|').includes('पर्सनल'), `${l[0]} | ${sub} | ${badge}`);
+  check('Hindi Home: names, control, counts and New chip are in Hindi', l[0] === 'बारह तस्वीरें, एक साल' && l.includes('त्योहार कार्ड') && sub === '3 या 7 फ़ोटो' && /1 या 3 स्लाइड/.test(badge) && (await page.locator('.card-new').first().innerText()) === 'नया' && (await page.locator('.split button').allInnerTexts()).join('|').includes('पर्सनल'), `${l[0]} | ${sub} | ${badge}`);
   await ctx.close();
 }
 
