@@ -8,7 +8,8 @@ App main: see git log. LIVE today: B-042 Part A (H.264 ladder, 211218a), B-043 +
 ## Live children (lead #11 owns them; re-point them to your id with send_message on start)
 - B-042b MERGED a7718cf/b73b4c0 (NATIVE_API 3, APP_MUSIC_SLOW_PATH on). pages.yml ota_flag=none dispatched 19:23Z → ota/dev/v3 live at b73b4c0. INCIDENT: the first push deploy published without ota/ (pack failed as expected + carry mirror 503) → v1/v2 channels GONE (pre-launch: only test phones; they keep their bundle). Fix = B-049 (MUST before Play). B-042b builder archived.
 - B-048 MERGED (lead #11 ~20:15Z): cuts follow hits; Baraat roll 10–11 cuts + drop cut. Owner's cached Baraat refreshes its map within ≤6 h (next index read). Builder session_01DKV8rg2J5fNuLy39NTCmKo archived. Leftovers: fills inside drops, My songs onsets (later).
-- B-050 (owner 2026-12-18: automatic hits on the phone for any song) STARTED: draft plan features/b050-auto-hits.md → Plan DA → spec → builder → Review DA. Then B-049 (MUST before Play) + smoke hang fix.
+- B-050: built 493b35a, Review DA done (MUST riser false rolls + S1–S3) → fix builder session_01DKV8rkKnQ8o9MqFwhpoAaG on feat/b050-auto-hits (from 07:02Z). Then merge. S4: MIN_CONF 1.25 margin is thin (note in spec).
+- B-049 DONE (lead T0, 2026-12-18): mirror retries + deploy fails instead of shipping a site without ota/. Smoke hang still open.
 - main f9dd9dc android.yml: all green but smoke (hangs at emulator boot on every main run today: own issue).
 - B-046 MERGED (lead #11, 13:40Z, no extra DA: CSS only; sheet-band + editor-v2 ok; shots design/b044 c08a26d qa-shots/b046/). Builder archived.
 

@@ -82,9 +82,10 @@ jobs:
             --live "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ota/" --flag "${OTA_FLAG:-keep}"
       # No new bundle (nothing in the app changed) or packing failed: copy what is live now into this deploy unchanged. A Pages deploy replaces the
       # whole site, so without this the kill switches in the manifest, and the zips a phone may be downloading, would vanish.
+      # B-049: NO continue-on-error here. If the live updates can't be copied forward (after ota-mirror's retries), the job fails and nothing
+      # is deployed: a deploy without ota/ deletes every channel's manifest, kill switch and zips (it happened 2026-12-17: v1 and v2 lost).
       - name: Keep the live web updates as they are
         if: always() && steps.app.outputs.changed != 'true' || always() && steps.pack.outcome == 'failure'
-        continue-on-error: true
         run: node scripts/ota-pack.mjs --carry-only --out dist --live "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ota/"
       # Warns (red step, deploy unaffected) when worker/ids.json or first-seen.json is behind the app: run `node scripts/trending-ids.mjs` and commit. (The "Counter worker" workflow rebuilds the list itself before each deploy.)
       - name: Counter template list in sync
