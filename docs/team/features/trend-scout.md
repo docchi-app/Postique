@@ -4,7 +4,7 @@ Status: live 2026-12-18 (D-059). Owner approved the shape; the lead drafted the 
 
 ## What it is
 A scheduled task starts a fresh Opus session on the 1st of every month (14:09 IST). It reads this file and follows the Scout prompt.
-Output each month: **5 template ideas** (4 original bets + 1 for an upcoming occasion), each with a rough still mockup, on branch `scout/YYYY-MM`.
+Output each month: **4 original bets + an occasion set (2–4 templates for the next big moment)**, each with a mockup (Reels also get a short webm), after **3 rounds of iteration**, on branch `scout/YYYY-MM`.
 The lead turns them into an owner review page. Owner approves or rejects each idea; approved ideas go through the normal flow
 (spec → builder → Review DA → owner OK on shots). Nothing reaches users without the owner's OK.
 
@@ -13,6 +13,13 @@ The lead turns them into an owner review page. Owner approves or rejects each id
 2. Last month's trends are already done. Look back only for direction (what is rising abroad reaches India 1–3 months later) and to avoid what is saturated. Most attention goes forward: known upcoming moments.
 3. Act as a powerful creator: imagine the next best design yourself.
 4. Be a confident trend setter, not a copier.
+5. (2026-12-18, after run 1 "okayish") Every idea must pass "would a real person actually post this?". Occasions cover the core emotion first (Valentine's = romantic couples first), twists second. Go through multiple iterations, not one pass. Keep earlier ideas (never delete); revise them.
+
+## Helpers the scout may use (open source, via npm in a scratch folder; never added to the app)
+- rough.js (MIT): hand-drawn lines, circles, hatching for craft/doodle looks.
+- lottie-web (MIT): motion stickers/icons in mockups.
+- Playwright `recordVideo` (pre-installed): 5–8 s webm previews of Reel ideas.
+Checked and NOT used: pytrends (archived 2025); Google Trends API (alpha, gated: apply later if wanted); LAION aesthetic predictor (weak on social images, not a substitute for the posting test).
 
 ## Moving parts
 | Part | Where |
@@ -59,7 +66,7 @@ Use web search. Look **worldwide** for where taste is heading: design (posters, 
 - Quarterly runs (months 01/04/07/10): go wider (aim 30+ sources) and write the next 6 months of occasions. Other months: 10–20 sources, next 3 months.
 
 ### Step 2: invent (the main job, about 50%)
-Draft **12 original concepts**. Methods that work: extrapolate a rising signal one step further than anyone has; collide two unrelated worlds (e.g. a Japanese train-ticket layout × a Punjabi wedding card); invert a saturated trend; turn an everyday Indian object or ritual into a format (chai-stall menu board, railway reservation chart, kirana bill, school report card, cinema ticket); invent a new motion idea that only works on a beat.
+Draft **12 original concepts**, plus an **occasion set** for the next big moment 3–8 weeks out (see "Occasion sets"). Methods that work: extrapolate a rising signal one step further than anyone has; collide two unrelated worlds (e.g. a Japanese train-ticket layout × a Punjabi wedding card); invert a saturated trend; turn an everyday Indian object or ritual into a format (chai-stall menu board, railway reservation chart, kirana bill, school report card, cinema ticket); invent a new motion idea that only works on a beat.
 Each concept card:
 - **Name** (honest, short, what the user sees) and **one-line pitch**.
 - **Why now** (cite signals by id) and **why it is ours** (what makes it a Postique original, not a copy). If you cannot say why it is not a copy, drop it.
@@ -69,24 +76,45 @@ Each concept card:
 - Fit (3 = engine does all of it, 2 = most, 1 = fails → drop), build size S/M/L.
 - Risk: what could make it flop or feel cringe.
 At most one of the 12 may be a refresh of a template we already ship.
+Each card also gets a **posting test** (see below).
 
-### Step 3: critic, then cut to 5
+### Posting test (every idea, every round)
+For each of these five people, answer honestly: would they post it this month? Where (Reel / Story / Status / carousel)? What caption would they write? Why would they post it (look good, feel seen, make friends laugh, show love, remember a moment, sell)? What would stop them (too much effort, cringe, too niche, not about them)?
+1. Riya, 19, college student in Lucknow, posts Stories daily, Reels on weekends.
+2. Arjun and Neha, 25 and 24, a couple in Bengaluru, post on anniversaries, trips, Valentine's.
+3. Kabir, 27, creator in Mumbai with 20K followers, posts Reels 4×/week, cares about reach.
+4. Sunita, 38, runs a boutique in Jaipur, posts offers and new stock on Instagram and WhatsApp Status.
+5. Meera, 31, married, posts WhatsApp Status for family festivals and birthdays.
+Score = number of "yes, definitely". An idea needs **≥2 definite yeses** to reach the owner. A clever idea nobody would post is cut, however original.
+
+### Occasion sets
+For a big occasion, cover the **core emotion first**, the way most people actually celebrate it, then twists. Example, Valentine's week: 2 romantic templates for couples (sincere, beautiful, not cheesy), 1 for crushes / long-distance or self-love, 1 for friends (twist). Diwali: family and home first, friends second. The twist never replaces the core.
+
+### Iterations (at least 3 rounds; log what changed each round in the write-up)
+- Round 1: 12 concepts + occasion set → critic panel (Step 3) → rewrite every surviving card using the critique; cut the weak; add 2–3 new ones to replace them.
+- Round 2: critic again on the rewritten set → pick the best 7 bets + the occasion set → mockups (Step 4).
+- Round 3: the critic LOOKS AT THE MOCKUP IMAGES (give it the PNG paths) and answers "would you stop scrolling? would you post this?" → fix the mockups and copy → final 4 bets + occasion set, 2 alternates.
+Never drop a past idea from the ledger; if a revised version of an earlier idea wins, say which one it revises.
+
+### Step 3: critic, then cut
 Spawn one critic subagent (Agent tool, model opus) and give it only the 12 cards, the fit rules, the ledger, and this brief: "You are a sharp 22-year-old creator in Pune and a senior designer at once. For each card: would you post it this month? Is it fresh or a copy of something you saw? Is it buildable as described? Score 1–5 and say why in two lines." Do not give it your own ranking.
-Then choose **5**: **4 original bets** (the boldest that still pass fit and the critic) + **1 occasion idea** for a moment 3–8 weeks out. Keep the critic's score and one-line note on each.
+The critic also runs the posting test independently. Then choose **4 original bets** (the boldest that still pass fit, the critic and the posting test) + the **occasion set**. Keep the critic's score, posting-test score and one-line note on each.
 
 ### Step 4: mockups
-One rough still per chosen idea (the key frame; for a carousel, the cover + one body slide side by side), 1080×1920 or the real ratio, PNG.
+One still per chosen idea (the key frame; for a carousel, the cover + one body slide side by side), 1080×1920 or the real ratio, PNG. For Reel ideas also a 5–8 s webm (Playwright recordVideo) showing the motion on the beat.
 Build each as a standalone HTML/CSS (or canvas) page under `docs/team/mockups/scout-YYYY-MM/src/` and screenshot it with Playwright (pre-installed; `require('playwright')`, deviceScaleFactor 1).
 Use the app's sample photos (`public/samples/full/`, credits in `public/samples/CREDITS.md`), real Google Fonts from our type styles where the network allows (else say which fallback font you used).
 Rough is fine; it must show the idea honestly. No brand logos, no real people's names, no celebrity likeness, no screenshots of other people's posts.
 
 ### Step 5: write up and hand over
 Write `docs/team/research/scout-YYYY-MM.md`:
-1. Top 5 (one table row each: name, pitch, format, why now, why ours, fit, size, critic score, mockup file), then the full cards for the 5.
+0. Iteration log (what each round changed and why).
+1. The picks (one table row each, with posting-test score and which personas said yes: name, pitch, format, why now, why ours, fit, size, critic score, mockup file), then the full cards for the 5.
 2. The other 7 cards in short (name, pitch, why cut).
 3. Signals table (id, signal, where, trajectory, source + date) and "do not copy" list (saturated things).
 4. Occasions: next 3 months (6 on quarterly runs), with date, posting window, which idea or existing template fits.
 5. A 3-line note on what you would like the owner to tell you next time (taste questions).
-Then: create branch `scout/YYYY-MM` from main, commit the .md and the mockups (PNG + src) with the attribution trailers git asks for, **push once**. Never push to main, never touch app code, never start CI.
-Then message the lead (send_message to the "Lead:" session id in NOW.md) in ≤4 lines: branch, sha, the 5 names, anything blocked. If that fails, end your turn with the same summary; the run's push notification reaches the owner.
+Also publish the write-up with the mockups as a private Claude artifact page if you can (owner review page), and put its link in the write-up and your report.
+Then: create branch `scout/YYYY-MM` from main (if it exists, commit on top of it), commit the .md and the mockups (PNG + src) with the attribution trailers git asks for, **push once**. Never push to main, never touch app code, never start CI.
+Then message the lead (send_message to the "Lead:" session id in NOW.md) in ≤4 lines: branch, sha, the 5 names, anything blocked. If that fails, end your turn with the same summary; the run's push notification reaches the owner. If the push is refused, say so in the first line of your final message and keep the artifact page as the copy.
 Budget: aim to finish within ~150K tokens of context. If a step fails (search blocked, fonts blocked, Playwright error), say so in the write-up and carry on with what you can do.
