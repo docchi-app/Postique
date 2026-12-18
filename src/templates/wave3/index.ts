@@ -4,8 +4,11 @@
  * Each builder adds ONE line to WAVE3 and one DRAFT_COPY entry for its template; nothing else here.
  */
 import type { Template } from '../../engine/types';
+import { wrapped12Copy, wrapped12Tpl } from './wrapped12';
 
-export const WAVE3: Template[] = [];
+export const WAVE3: Template[] = [wrapped12Tpl];
 
 /** Example copy per template (Hinglish and Hindi sets), for the QA harness. */
-export const DRAFT_COPY: Record<string, { hinglish: Record<string, string>; hindi: Record<string, string> }> = {};
+export const DRAFT_COPY: Record<string, { hinglish: Record<string, string>; hindi: Record<string, string> }> = {
+  [wrapped12Tpl.id]: wrapped12Copy,
+};
