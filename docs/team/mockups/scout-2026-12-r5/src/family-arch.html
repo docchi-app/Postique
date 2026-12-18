@@ -1,0 +1,106 @@
+<!doctype html><html data-size="5520x1390"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Tiro+Devanagari+Hindi&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#1b1b1b}
+.row{display:flex;gap:20px;padding:20px}
+.slide{position:relative;width:1080px;height:1350px;overflow:hidden;flex:none}
+.pan{position:absolute;top:0;width:5400px;height:1350px}
+.pan *{pointer-events:none;box-sizing:border-box}
+.pan>*,.pan .a{position:absolute}
+.pan .ph,.pan .occ{pointer-events:auto}
+.ph{background-size:cover;background-position:center}
+
+.wall{left:0;top:0;width:5400px;height:1350px;background:
+ radial-gradient(1400px 900px at 30% 10%,rgba(255,246,230,.55),transparent 70%),radial-gradient(1400px 900px at 80% 90%,rgba(170,110,70,.10),transparent 70%),#e7d6bf}
+.plaster{left:0;top:0;width:5400px;height:1350px;opacity:.55;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.32' numOctaves='5' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .62 0 0 0 0 .48 0 0 0 0 .36 0 0 0 .28 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.line{background:#a9714c}
+.jaali{left:0;top:1276px;width:5400px;height:74px;opacity:.38;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44'><g fill='none' stroke='%239a6340' stroke-width='1.8'><path d='M22 2 L42 22 L22 42 L2 22Z'/><circle cx='22' cy='22' r='6'/><circle cx='0' cy='0' r='6'/><circle cx='44' cy='0' r='6'/><circle cx='0' cy='44' r='6'/><circle cx='44' cy='44' r='6'/></g></svg>");background-size:44px 44px}
+.glass{background:linear-gradient(118deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.03) 26%,rgba(255,255,255,0) 50%,rgba(255,255,255,.07) 51%,rgba(255,255,255,0) 64%)}
+.shade{background:linear-gradient(180deg,rgba(90,50,25,.35) 0%,rgba(90,50,25,0) 20%)}
+.dev{font-family:'Tiro Devanagari Hindi',serif;color:#3a2619;white-space:nowrap}
+.en{font-family:'Cormorant Garamond',serif;font-style:italic;color:#8c5434;white-space:nowrap}
+.plaque{background:#efe2cf;border:1.5px solid rgba(154,99,64,.75);outline:1px solid rgba(154,99,64,.35);outline-offset:5px;display:flex;align-items:center;justify-content:center;gap:16px}
+.plaque .dev{font-size:34px;line-height:1}.plaque .en{font-size:32px;line-height:1}
+</style></head>
+<body data-slides="5"><div class="row"></div>
+<template id="stage">
+<div class="wall"></div><div class="plaster"></div>
+<!-- cornice, continuous -->
+<div class="line" style="left:0;top:34px;width:5400px;height:2px;opacity:.7"></div>
+<div class="line" style="left:0;top:42px;width:5400px;height:1px;opacity:.45"></div>
+<!-- plinth: one jaali band -->
+<div class="line" style="left:0;top:1266px;width:5400px;height:1.5px;opacity:.6"></div>
+<div class="jaali"></div>
+
+<!-- S1 cover -->
+<div class="arch" data-src="mehendi-hands.dbcc4d" data-arch="970,1080,520,5,15" style="left:55px;top:60px;background-position:55% 50%"></div>
+<div class="dev" style="left:62px;top:1150px;font-size:76px;line-height:1.1">मेहंदी की शाम</div>
+<div class="en" style="left:600px;top:1172px;font-size:48px">an evening of mehendi</div>
+
+<!-- S2 pair -->
+<div class="arch" data-src="bangles-hands.15f17f" data-arch="475,1040,270,4,10" data-g="10" style="left:1135px;top:70px;background-position:38% 50%"></div>
+<div class="arch" data-src="flowers-window.c759f7" data-arch="475,1040,270,4,10" data-g="10" style="left:1650px;top:70px"></div>
+<div class="plaque" style="left:1222px;top:1150px;width:300px;height:78px"><span class="dev">चूड़ियाँ</span><span class="en">bangles</span></div>
+<div class="plaque" style="left:1737px;top:1150px;width:300px;height:78px"><span class="dev">गेंदा</span><span class="en">marigold</span></div>
+
+<!-- S3 trio, centre taller -->
+<div class="arch" data-src="dupatta-turned.3c1b69" data-arch="310,1080,170,3,8" data-g="4" style="left:2209px;top:60px;background-position:50% 30%"></div>
+<div class="arch" data-src="kulhad-chai.8d6dc6" data-arch="330,1080,180,3,9" data-g="4" style="left:2535px;top:60px;background-position:50% 50%"></div>
+<div class="arch" data-src="mithai.254583" data-arch="310,1080,170,3,8" data-g="4" style="left:2881px;top:60px"></div>
+<div class="plaque" style="left:2520px;top:1162px;width:360px;height:78px"><span class="dev">रस्में</span><span class="en">the little rituals</span></div>
+
+<!-- S4 -->
+<div class="arch" data-src="concert-crowd.0cd521" data-arch="970,1080,520,5,15" style="left:3295px;top:60px;background-position:50% 40%"></div>
+<div class="dev" style="left:3302px;top:1156px;font-size:64px;line-height:1.1">और फिर, संगीत।</div>
+<div class="en" style="left:3780px;top:1168px;font-size:48px">and then, the sangeet.</div>
+
+<!-- S5 end -->
+<div class="arch" data-src="friends-two-now.4f704b" data-arch="970,1080,520,5,15" style="left:4375px;top:60px;background-position:55% 50%"></div>
+<div class="dev" style="left:4382px;top:1150px;font-size:76px;line-height:1.1">साथ, हमेशा।</div>
+<div class="en" style="left:4800px;top:1172px;font-size:48px">see you at the pheras.</div>
+</template>
+<script>/* shared stage lib: author once in continuous coordinates, clone per slide so seams are truly seamless */
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function edge(n,A,r){const p1=r()*6.28,p2=r()*6.28,f1=.02+r()*.02,f2=.11+r()*.08;return i=>A?Math.max(0,A*(.45+.25*Math.sin(i*f1*7+p1)+.12*Math.sin(i*f2*7+p2)+.35*(r()-.5))):0}
+function tornPoly(w,h,a,seed,step){const r=rng(seed);step=step||6;const[T,R,B,L]=a;const pts=[];
+ let e=edge(0,T,r);for(let x=0,i=0;x<=w;x+=step,i++)pts.push([x,e(i)]);
+ e=edge(0,R,r);for(let y=0,i=0;y<=h;y+=step,i++)pts.push([w-e(i),y]);
+ e=edge(0,B,r);for(let x=w,i=0;x>=0;x-=step,i++)pts.push([x,h-e(i)]);
+ e=edge(0,L,r);for(let y=h,i=0;y>=0;y-=step,i++)pts.push([e(i),y]);
+ return'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')'}
+/* Mughal pointed arch with optional cusps (scalloped). returns array of points */
+function archPts(w,h,spring,cusps,depth){const N=160;
+ const bez=(t,a,b,c,d)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
+ const base=[];for(let i=0;i<=N;i++){const t=i/N;base.push([bez(t,0,0,w*.30,w/2),bez(t,spring,spring*.40,spring*.17,0)])}
+ const left=base.map(p=>p.slice());
+ if(cusps){for(let i=1;i<N;i++){const u=i/N;const d=depth*Math.pow(1-Math.abs(Math.sin(Math.PI*cusps*u)),1.6);
+   const[x0,y0]=base[i-1],[x1,y1]=base[i+1];let nx=-(y1-y0),ny=(x1-x0);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(nx<0){nx=-nx;ny=-ny}
+   left[i]=[base[i][0]+nx*d,base[i][1]+Math.abs(ny)*d]}left[N]=[w/2,depth*.9]}
+ const pts=[[0,h]];left.forEach(p=>pts.push(p));for(let i=left.length-2;i>=0;i--)pts.push([w-left[i][0],left[i][1]]);pts.push([w,h]);return pts}
+const poly=pts=>'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')';
+const SAMPLE='../../../../../public/samples/full/';
+function prep(root){
+ root.querySelectorAll('[data-src]').forEach(e=>{e.style.backgroundImage=`url(${SAMPLE}${e.dataset.src}.jpg)`;e.classList.add('ph')});
+ root.querySelectorAll('[data-torn]').forEach(e=>{const a=e.dataset.torn.split(',').map(Number);e.style.clipPath=tornPoly(e.offsetWidth||parseFloat(e.style.width),e.offsetHeight||parseFloat(e.style.height),a,+(e.dataset.seed||7),+(e.dataset.step||6))});
+}
+function build(){const tpl=document.getElementById('stage');const n=+document.body.dataset.slides;const row=document.querySelector('.row');
+ const sw=1080, sh=1350;
+ // measure-free: torn needs size from inline style
+ for(let i=0;i<n;i++){const s=document.createElement('div');s.className='slide';const pan=document.createElement('div');pan.className='pan';pan.style.left=(-i*sw)+'px';
+   pan.appendChild(tpl.content.cloneNode(true));s.appendChild(pan);row.appendChild(s);prep(pan);}
+ if(window.after)window.after();
+}
+
+(function(){const C=document.getElementById('stage').content;
+ C.querySelectorAll('[data-arch]').forEach(e=>{const[w,h,s,c,d]=e.dataset.arch.split(',').map(Number);
+  const L=parseFloat(e.style.left),T=parseFloat(e.style.top);e.style.width=w+'px';e.style.height=h+'px';e.style.clipPath=poly(archPts(w,h,s,c,d));
+  if(e.dataset.src){e.classList.add('ph');
+   // glass + top shade overlays share the clip
+   ['shade','glass'].forEach(k=>{const o=document.createElement('div');o.className='arch '+k;o.style.cssText=e.style.cssText;o.style.backgroundImage='none';o.removeAttribute&&0;e.after(o)});
+   // gold outline: two hairlines offset outward (plain pointed arch)
+   const ns='http://www.w3.org/2000/svg';const sv=document.createElementNS(ns,'svg');sv.setAttribute('class','a');sv.setAttribute('width',w+80);sv.setAttribute('height',h+60);sv.style.left=(L-40)+'px';sv.style.top=(T-40)+'px';sv.style.overflow='visible';
+   (e.dataset.g?[[+e.dataset.g,1.5,.8]]:[[12,1.6,.85],[24,1,.45]]).forEach(([g,sw,op])=>{const P=archPts(w+2*g,h+g,s+g*.6,0,0).map(p=>[p[0]-g+40,p[1]-g+40]);const pl=document.createElementNS(ns,'polyline');
+     pl.setAttribute('points',P.map(p=>p.join(',')).join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke','#9a6340');pl.setAttribute('stroke-width',sw);pl.setAttribute('opacity',op);sv.appendChild(pl)});
+   e.before(sv)}});
+})();
+document.fonts.ready.then(build);</script>
+</body></html>

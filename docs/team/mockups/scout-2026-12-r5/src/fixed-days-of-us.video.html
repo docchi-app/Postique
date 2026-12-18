@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html data-size="540x960">
+<head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300,0&family=Instrument+Serif:ital@0;1&family=DM+Mono&display=block" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:540px;height:960px;background:#120E0F;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform:scale(.5);transform-origin:0 0}
+.fr{opacity:0}.fr.on{opacity:1}
+.num,.word,.fact{transition:opacity .5s ease,transform .7s cubic-bezier(.2,.7,.2,1),color .6s ease}
+.fr .num,.fr .word{transform:translateY(40px);opacity:0}.fr .fact{opacity:0}
+.fr.in .num,.fr.in .word:not(#w2){transform:none;opacity:1}.fr.in .fact:not(#f4){opacity:.82}
+.kb{animation:kb 2.6s linear both paused}.fr.on .kb{animation-play-state:running}
+@keyframes kb{from{transform:scale(1.09)}to{transform:scale(1.0)}}
+</style>
+<script src="fixed-days-of-us.frames.js"></script>
+</head><body>
+<svg width="0" height="0" style="position:absolute"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/></filter></svg>
+<div id="stage"></div>
+<script>
+const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+const stage=document.getElementById('stage');
+const F=frames().map(h=>{const d=document.createElement('div');d.innerHTML=h;const f=d.firstElementChild;f.style.left='0';stage.appendChild(f);return f;});
+const $=id=>document.getElementById(id);
+function show(i){F.forEach((f,j)=>f.classList.toggle('on',j===i));requestAnimationFrame(()=>F[i].classList.add('in'));}
+function count(el,to,ms){const t0=performance.now();(function tick(t){const p=Math.min(1,(t-t0)/ms);const e=1-Math.pow(1-p,4);
+ el.textContent=Math.round(to*e).toLocaleString('en-IN');if(p<1)requestAnimationFrame(tick);})(t0);}
+document.fonts.ready.then(()=>{
+ $('days').textContent='0';show(0);count($('days'),1214,1700);
+ setTimeout(()=>show(1),2300);         // cut on beat
+ setTimeout(()=>show(2),3800);
+ setTimeout(()=>show(3),5300);
+ setTimeout(()=>{$('w1').style.opacity=0;$('w1').style.transform='translateY(-30px)';},6400);
+ setTimeout(()=>{$('w2').style.opacity=1;$('w2').style.transform='none';$('one').classList.add('blush');$('f4').style.opacity=.82;},6750);
+});
+</script></body></html>

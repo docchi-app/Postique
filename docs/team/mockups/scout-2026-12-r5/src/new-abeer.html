@@ -1,0 +1,21 @@
+<!doctype html><html data-size="4380x1920"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@500&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#1b1b1b;width:4380px;height:1920px;display:flex;gap:20px}
+.f{position:relative;width:1080px;height:1920px;overflow:hidden}canvas{display:block}
+.t{position:absolute;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+.dev{font:84px/1 'Tiro Devanagari Hindi'}.en{font:500 30px/1 'Inter Tight';letter-spacing:.12em;margin-top:22px;opacity:.92}
+.big{font:400 150px/0.95 'Instrument Serif'}.ital{font:italic 400 64px/1.1 'Instrument Serif'}
+.lbl{position:absolute;left:24px;top:24px;font:500 28px 'Inter Tight';letter-spacing:.06em;color:#fff;background:rgba(0,0,0,.45);padding:8px 14px;z-index:5}
+</style></head><body>
+<div class="f"><canvas width="1080" height="1920"></canvas><div class="lbl">0.8 s · BEAT → PINK</div>
+ <div class="t" style="top:1540px"><div class="big">Holi, <i>2027</i></div><div class="en" style="margin-top:30px">FOUR COLOURS · FOUR FRIENDS</div></div></div>
+<div class="f"><canvas width="1080" height="1920"></canvas><div class="lbl">2.2 s · BEAT → YELLOW</div>
+ <div class="t" style="top:1580px"><div class="dev">पीला</div><div class="en">PEELA · YELLOW</div></div></div>
+<div class="f"><canvas width="1080" height="1920"></canvas><div class="lbl">3.9 s · BLUE SPREADS</div>
+ <div class="t" style="top:1580px"><div class="dev">नीला</div><div class="en">NEELA · BLUE</div></div></div>
+<div class="f"><canvas width="1080" height="1920"></canvas><div class="lbl">6.8 s · ALL FOUR + LINE</div>
+ <div class="t" style="top:1440px"><div class="dev" style="font-size:72px">हरा</div><div class="ital" style="margin-top:40px">Rang chhoot jayega.<br>Yeh din nahi.</div></div></div>
+<script src="new-abeer.js"></script><script>
+abLoad().then(()=>{const cs=[...document.querySelectorAll('canvas')].map(c=>c.getContext('2d'));
+ abDraw(cs[0],1080,1920,0,0.24,0);abDraw(cs[1],1080,1920,1,0.2,0);abDraw(cs[2],1080,1920,2,0.4,0.15);abDraw(cs[3],1080,1920,3,1,1);abEnd(cs[3],1080,1920,[1,1,1,1]);abScrim(cs[3],1080,1920,1);});
+</script></body></html>

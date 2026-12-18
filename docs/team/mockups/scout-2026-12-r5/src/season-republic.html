@@ -1,0 +1,56 @@
+<!doctype html><html data-size="4380x1350"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#1b1b1b;width:4380px;height:1350px;display:flex;gap:20px;overflow:hidden}
+.slide{position:relative;width:1080px;height:1350px;overflow:hidden}
+.ph{position:absolute;background-size:cover;background-position:center}
+.abs{position:absolute}
+.dev{font-family:'Tiro Devanagari Hindi',serif}
+.it{font:italic 400 44px/1.15 'Instrument Serif',serif}
+.mono{font:500 28px/1 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.k{background:#F4E1CB;color:#9A4A14}.w{background:#EDEBE4;color:#2C2C2A}.g{background:#D3DEC8;color:#2F4B2E}.w .ph{box-shadow:0 0 0 1px #B8B2A3,0 14px 34px -14px rgba(60,50,30,.35)}.g .ph{box-shadow:0 0 0 1px #A9BA9C}.cover .ph{box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.cover{background:linear-gradient(90deg,#F4E1CB 0%,#F7F5F0 50%,#DFE7D6 100%);color:#2C2C2A}
+svg{position:absolute;left:0;top:0;width:1080px;height:1350px}
+</style></head><body>
+
+<!-- 1 cover: triptych of three lights -->
+<div class="slide cover">
+ <div class="abs mono" style="left:60px;top:58px">26 · 01 · 2027</div><div class="abs mono" style="right:60px;top:58px">78th republic day</div>
+ <div class="ph" style="left:48px;top:110px;width:320px;height:960px;background-image:url(../../../../../public/samples/full/jaipur-gate.60a57b.jpg);background-position:50% 50%"></div>
+ <div class="ph" style="left:380px;top:110px;width:320px;height:960px;background-image:url(../../../../../public/samples/full/cafe-window.db8c63.jpg);background-position:58% 50%"></div>
+ <div class="ph" style="left:712px;top:110px;width:320px;height:960px;background-image:url(../../../../../public/samples/full/golden-field.b1633e.jpg);background-position:45% 50%"></div>
+ <div class="abs dev" style="left:56px;top:1082px;font-size:104px;line-height:1.15">तीन रोशनियाँ</div>
+ <div class="abs it" style="left:62px;top:1226px">my India, in three lights.</div>
+ <div class="abs mono" style="right:60px;top:1248px;opacity:.6">swipe →</div>
+</div>
+
+<!-- 2 kesari -->
+<div class="slide k">
+ <div class="abs mono" style="left:60px;top:58px">i · morning</div><div class="abs mono" style="right:60px;top:58px">06:40</div>
+ <div class="ph" style="left:48px;top:110px;width:984px;height:960px;background-image:url(../../../../../public/samples/full/jaipur-gate.60a57b.jpg);background-position:50% 55%"></div>
+ <div class="abs dev" style="left:56px;top:1086px;font-size:112px;line-height:1.1">केसरी</div>
+ <div class="abs it" style="left:420px;top:1110px;width:600px;font-size:40px">the first light, on old stone that has seen every morning since.</div>
+</div>
+
+<!-- 3 safed -->
+<div class="slide w">
+ <div class="abs mono" style="left:60px;top:58px">ii · noon</div><div class="abs mono" style="right:60px;top:58px">12:15</div>
+ <div class="ph" style="left:48px;top:110px;width:984px;height:960px;background-image:url(../../../../../public/samples/full/cafe-window.db8c63.jpg);background-position:60% 50%"></div>
+ <div class="abs dev" style="left:56px;top:1086px;font-size:112px;line-height:1.1">सफ़ेद</div>
+ <div class="abs it" style="left:420px;top:1110px;width:600px;font-size:40px">noon on a whitewashed table. one chai, no hurry, a holiday.</div>
+</div>
+
+<!-- 4 hara -->
+<div class="slide g">
+ <div class="abs mono" style="left:60px;top:58px">iii · evening</div><div class="abs mono" style="right:60px;top:58px">17:50</div>
+ <div class="ph" style="left:48px;top:110px;width:984px;height:960px;background-image:url(../../../../../public/samples/full/kerala-backwater.f3acc8.jpg);background-size:auto 128%;background-position:52% 92%"></div>
+ <div class="abs dev" style="left:56px;top:1086px;font-size:112px;line-height:1.1">हरा</div>
+ <div class="abs it" style="left:420px;top:1110px;width:600px;font-size:40px">the backwaters at day’s end, going home slow. this is my India. show me yours.</div>
+</div>
+
+<script>
+// a hairline horizon running the whole carousel, saffron → ivory → green
+document.querySelectorAll('.slide').forEach((s,i)=>{s.insertAdjacentHTML('beforeend',
+ '<svg viewBox="'+(i*1080)+' 0 1080 1350"><defs><linearGradient id="hz'+i+'" gradientUnits="userSpaceOnUse" x1="0" x2="4320" y1="0" y2="0"><stop offset="0" stop-color="#D9731E"/><stop offset=".33" stop-color="#D9731E"/><stop offset=".5" stop-color="#bdb6a8"/><stop offset=".67" stop-color="#bdb6a8"/><stop offset="1" stop-color="#3E7A3A"/></linearGradient></defs><line x1="0" x2="4320" y1="1300" y2="1300" stroke="url(#hz'+i+')" stroke-width="2"/></svg>')});
+</script></body></html>

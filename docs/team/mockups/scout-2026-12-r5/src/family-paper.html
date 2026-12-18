@@ -1,0 +1,127 @@
+<!doctype html><html data-size="5520x1390"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter+Tight:wght@400;500&family=DM+Mono:wght@400&family=Tiro+Devanagari+Hindi:ital@0;1&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#1b1b1b}
+.row{display:flex;gap:20px;padding:20px}
+.slide{position:relative;width:1080px;height:1350px;overflow:hidden;flex:none}
+.pan{position:absolute;top:0;width:5400px;height:1350px}
+.pan *{pointer-events:none;box-sizing:border-box}
+.pan>*,.pan .a{position:absolute}
+.pan .ph,.pan .occ{pointer-events:auto}
+.ph{background-size:cover;background-position:center}
+
+.ground{left:0;top:0;width:5400px;height:1350px;background:
+ radial-gradient(1200px 900px at 20% 30%,rgba(255,250,240,.55),transparent 70%),
+ radial-gradient(1400px 900px at 70% 80%,rgba(160,140,110,.12),transparent 70%),#e3dccd}
+.grain{left:0;top:0;width:5400px;height:1350px;opacity:.55;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .40 0 0 0 0 .33 0 0 0 .32 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.pc{filter:drop-shadow(0 14px 18px rgba(52,40,26,.20)) drop-shadow(0 1px 1.5px rgba(52,40,26,.35))}
+.fib{background:#f8f5ee;left:0;top:0}
+.fib::after{content:"";position:absolute;inset:0;opacity:.5;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .46 0 0 0 0 .4 0 0 0 .18 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.tape{background:rgba(222,208,176,.80);box-shadow:0 1px 2px rgba(60,45,25,.15);mix-blend-mode:multiply}
+.trace{background:rgba(246,244,237,.66);backdrop-filter:blur(3.5px) saturate(.85);-webkit-backdrop-filter:blur(3.5px);box-shadow:0 2px 6px rgba(50,40,30,.10)}
+.kraft{background:#b38c5f}
+.kraft::after{content:"";position:absolute;inset:0;opacity:.8;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.6 1.6' numOctaves='3'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.t{color:#2a2520;font-family:'Cormorant Garamond',serif;white-space:nowrap}
+.lab{font-family:'Inter Tight',sans-serif;font-size:28px;letter-spacing:.18em;text-transform:uppercase;color:#5d5346}
+.mono{font-family:'DM Mono',monospace;font-size:21px;letter-spacing:.06em;color:#7c7062}
+.dev{font-family:'Tiro Devanagari Hindi',serif}
+.red{color:#9a3b28}
+.foldh{background:linear-gradient(180deg,transparent 0,rgba(0,0,0,.10) 46%,rgba(0,0,0,.20) 49.5%,rgba(255,255,255,.28) 50.5%,rgba(255,255,255,.06) 56%,transparent 100%)}
+.foldv{background:linear-gradient(90deg,transparent 0,rgba(0,0,0,.08) 44%,rgba(0,0,0,.22) 49.6%,rgba(255,255,255,.30) 50.4%,rgba(255,255,255,.05) 58%,transparent 100%)}
+</style></head>
+<body data-slides="5"><div class="row"></div>
+<template id="stage">
+<div class="ground"></div><div class="grain"></div>
+
+<!-- S1 cover: deckle print, tracing title sheet bleeding into S2 -->
+<div class="pc" style="left:64px;top:64px;width:952px;height:1084px">
+  <div class="fib a" data-torn="5,5,5,5" data-step="4" data-seed="11" style="width:952px;height:1084px"></div>
+  <div class="a" data-src="rajasthan-wall.613125" style="left:18px;top:18px;width:916px;height:1048px;background-position:50% 40%"></div>
+</div>
+<div class="trace" data-torn="0,6,0,6" data-step="5" data-seed="21" style="left:400px;top:890px;width:610px;height:340px;transform:rotate(-.6deg)"></div>
+<div class="t" style="left:440px;top:910px;font-size:108px;font-style:italic;line-height:.92;font-weight:400">Rajasthan,<br>&nbsp;&nbsp;slowly.</div>
+<div class="t dev" style="left:448px;top:1160px;font-size:36px;color:#4a4036">धीरे-धीरे, एक डायरी</div>
+
+<div class="t" style="left:72px;top:1236px;font-size:36px;font-style:italic;color:#6b5f52">a journal in five pages</div>
+<div class="t red" style="left:960px;top:1226px;font-size:44px;font-style:italic">i.</div>
+<!-- S2: one print, kraft strip crossing into S3 -->
+<div class="pc" style="left:1160px;top:64px;width:920px;height:1110px">
+  <div class="fib a" data-torn="5,5,5,5" data-step="4" data-seed="31" style="width:920px;height:1110px"></div>
+  <div class="a" data-src="jaipur-gate.60a57b" style="left:18px;top:18px;width:884px;height:1074px"></div>
+</div>
+<div class="kraft" data-torn="7,0,7,0" data-step="5" data-seed="41" style="left:1150px;top:1196px;width:950px;height:100px"></div>
+<div class="t" style="left:1200px;top:1212px;font-size:46px;font-style:italic;color:#2b2015">Day two. The fort, before the crowds.</div>
+
+<!-- S3: two prints, overlapping -->
+<div class="pc" style="left:2190px;top:56px;width:640px;height:980px">
+  <div class="fib a" data-torn="5,5,5,5" data-step="4" data-seed="51" style="width:640px;height:980px"></div>
+  <div class="a" data-src="market-spice.cb7c95" style="left:16px;top:16px;width:608px;height:948px"></div>
+</div>
+<div class="pc" style="left:2620px;top:470px;width:560px;height:800px;transform:rotate(1.4deg)">
+  <div class="fib a" data-torn="5,5,5,5" data-step="4" data-seed="61" style="width:560px;height:800px"></div>
+  <div class="a" data-src="kulhad-chai.8d6dc6" style="left:16px;top:16px;width:528px;height:768px"></div>
+</div>
+<div class="tape" data-torn="0,3,0,3" data-step="3" data-seed="9" style="left:2810px;top:450px;width:180px;height:48px;transform:rotate(4deg)"></div>
+<div class="lab" style="left:2862px;top:96px">Johari Bazaar</div>
+<div class="t" style="left:2860px;top:140px;font-size:58px;font-style:italic;line-height:1.02">Marigold<br>by the kilo,<br>chai by<br>the clay cup.</div>
+<div class="t dev" style="left:2220px;top:1080px;font-size:40px;color:#3d342a">गेंदा, कुल्हड़, और धूप।</div>
+
+<!-- S4: three: torn landscape + two prints -->
+<div class="pc" style="left:3290px;top:56px;width:1000px;height:640px">
+  <div class="fib a" data-torn="5,5,16,5" data-step="5" data-seed="71" style="width:1000px;height:640px"></div>
+  <div class="a" data-src="thali.87e867" data-torn="0,0,24,0" data-step="5" data-seed="72" style="left:16px;top:16px;width:968px;height:614px"></div>
+</div>
+<div class="pc" style="left:3290px;top:690px;width:488px;height:600px">
+  <div class="fib a" data-torn="5,5,5,5" data-step="4" data-seed="81" style="width:488px;height:600px"></div>
+  <div class="a" data-src="chai-hand.b7e66a" style="left:15px;top:15px;width:458px;height:570px"></div>
+</div>
+<div class="pc" style="left:3802px;top:690px;width:488px;height:600px">
+  <div class="fib a" data-torn="5,5,5,5" data-step="4" data-seed="91" style="width:488px;height:600px"></div>
+  <div class="a" data-src="dupatta-turned.3c1b69" style="left:15px;top:15px;width:458px;height:570px;background-position:50% 30%"></div>
+</div>
+<div class="trace" data-torn="5,0,5,0" data-step="5" data-seed="23" style="left:3560px;top:600px;width:460px;height:150px;transform:rotate(-1deg)"></div>
+<div class="t" style="left:3590px;top:612px;font-size:48px;font-style:italic">Eat first. Plan later.</div>
+<div class="t dev" style="left:3592px;top:680px;font-size:30px;color:#4a4036">पहले खाना, फिर प्लान।</div>
+
+<!-- S5 end -->
+<div class="pc" style="left:4400px;top:64px;width:940px;height:1020px">
+  <div class="fib a" data-torn="5,5,5,5" data-step="4" data-seed="101" style="width:940px;height:1020px"></div>
+  <div class="a" data-src="sunset-tall.bc6274" style="left:18px;top:18px;width:904px;height:984px;background-position:50% 55%"></div>
+</div>
+<div class="t" style="left:4410px;top:1110px;font-size:96px;font-style:italic;line-height:1">Fin.</div>
+<div class="t dev" style="left:4590px;top:1136px;font-size:40px;color:#4a4036">फिर मिलेंगे।</div>
+<div class="lab" style="left:4414px;top:1240px">Save this for your next trip</div>
+</template>
+<script>/* shared stage lib: author once in continuous coordinates, clone per slide so seams are truly seamless */
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function edge(n,A,r){const p1=r()*6.28,p2=r()*6.28,f1=.02+r()*.02,f2=.11+r()*.08;return i=>A?Math.max(0,A*(.45+.25*Math.sin(i*f1*7+p1)+.12*Math.sin(i*f2*7+p2)+.35*(r()-.5))):0}
+function tornPoly(w,h,a,seed,step){const r=rng(seed);step=step||6;const[T,R,B,L]=a;const pts=[];
+ let e=edge(0,T,r);for(let x=0,i=0;x<=w;x+=step,i++)pts.push([x,e(i)]);
+ e=edge(0,R,r);for(let y=0,i=0;y<=h;y+=step,i++)pts.push([w-e(i),y]);
+ e=edge(0,B,r);for(let x=w,i=0;x>=0;x-=step,i++)pts.push([x,h-e(i)]);
+ e=edge(0,L,r);for(let y=h,i=0;y>=0;y-=step,i++)pts.push([e(i),y]);
+ return'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')'}
+/* Mughal pointed arch with optional cusps (scalloped). returns array of points */
+function archPts(w,h,spring,cusps,depth){const N=160;
+ const bez=(t,a,b,c,d)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
+ const base=[];for(let i=0;i<=N;i++){const t=i/N;base.push([bez(t,0,0,w*.30,w/2),bez(t,spring,spring*.40,spring*.17,0)])}
+ const left=base.map(p=>p.slice());
+ if(cusps){for(let i=1;i<N;i++){const u=i/N;const d=depth*Math.pow(1-Math.abs(Math.sin(Math.PI*cusps*u)),1.6);
+   const[x0,y0]=base[i-1],[x1,y1]=base[i+1];let nx=-(y1-y0),ny=(x1-x0);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(nx<0){nx=-nx;ny=-ny}
+   left[i]=[base[i][0]+nx*d,base[i][1]+Math.abs(ny)*d]}left[N]=[w/2,depth*.9]}
+ const pts=[[0,h]];left.forEach(p=>pts.push(p));for(let i=left.length-2;i>=0;i--)pts.push([w-left[i][0],left[i][1]]);pts.push([w,h]);return pts}
+const poly=pts=>'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')';
+const SAMPLE='../../../../../public/samples/full/';
+function prep(root){
+ root.querySelectorAll('[data-src]').forEach(e=>{e.style.backgroundImage=`url(${SAMPLE}${e.dataset.src}.jpg)`;e.classList.add('ph')});
+ root.querySelectorAll('[data-torn]').forEach(e=>{const a=e.dataset.torn.split(',').map(Number);e.style.clipPath=tornPoly(e.offsetWidth||parseFloat(e.style.width),e.offsetHeight||parseFloat(e.style.height),a,+(e.dataset.seed||7),+(e.dataset.step||6))});
+}
+function build(){const tpl=document.getElementById('stage');const n=+document.body.dataset.slides;const row=document.querySelector('.row');
+ const sw=1080, sh=1350;
+ // measure-free: torn needs size from inline style
+ for(let i=0;i<n;i++){const s=document.createElement('div');s.className='slide';const pan=document.createElement('div');pan.className='pan';pan.style.left=(-i*sw)+'px';
+   pan.appendChild(tpl.content.cloneNode(true));s.appendChild(pan);row.appendChild(s);prep(pan);}
+ if(window.after)window.after();
+}
+
+document.fonts.ready.then(build);</script>
+</body></html>

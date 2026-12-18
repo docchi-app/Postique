@@ -1,0 +1,53 @@
+<!doctype html><html data-size="4380x1920"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,400&family=Inter+Tight:wght@500&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#1b1b1b;width:4380px;height:1920px;display:flex;gap:20px}
+.f{position:relative;width:1080px;height:1920px;overflow:hidden}canvas{display:block}
+.t{position:absolute;left:0;right:0;text-align:center;color:#D9B47A}
+.dev{font:150px/1 'Tiro Devanagari Hindi'}.cap{font:500 34px/1 'Cormorant Garamond';letter-spacing:.16em;text-transform:uppercase;margin-top:26px;text-shadow:0 1px 18px rgba(42,29,20,.75)}
+.it{font:italic 400 66px/1.12 'Cormorant Garamond';color:#FFF4DE;text-shadow:0 2px 20px rgba(42,29,20,.5)}
+.lbl{position:absolute;left:24px;top:24px;font:500 28px 'Inter Tight';letter-spacing:.06em;color:#fff;background:rgba(0,0,0,.45);padding:8px 14px;z-index:5}
+</style></head><body>
+<div class="f"><canvas width="1080" height="1920"></canvas><div class="lbl">0.0 s · SHADE, LIGHT FALLS THROUGH</div>
+ <div class="t" style="top:1450px"><div class="dev">धूप</div><div class="cap">light, as it falls</div></div></div>
+<div class="f"><canvas width="1080" height="1920"></canvas><div class="lbl">1.2 s · THE SUN DRIFTS</div>
+ <div class="t" style="top:1600px"><div class="cap" style="color:#FFF4DE">Mehendi · 4:40 pm</div></div></div>
+<div class="f"><canvas width="1080" height="1920"></canvas><div class="lbl">2.6 s · BEAT → LATTICE OPENS</div>
+ <div class="t" style="top:262px"><div class="cap" style="color:#FFF4DE;font-weight:700;font-size:40px;letter-spacing:.07em;display:inline-block;padding:34px 70px;background:radial-gradient(ellipse at center,rgba(42,29,20,.62) 0%,rgba(42,29,20,.35) 55%,rgba(42,29,20,0) 75%)">New in · Bandhani</div></div></div>
+<div class="f"><canvas width="1080" height="1920"></canvas><div class="lbl">END · FULL SUN</div>
+ <div class="t" style="top:270px"><div class="it">Some afternoons<br>the light finds you.</div></div></div>
+<script>
+const P='../../../../../public/samples/full/';
+const shots=[['jaipur-gate.60a57b',.5],['mehendi-hands.dbcc4d',.45],['dupatta-turned.3c1b69',.5],['flowers-window.c759f7',.5]];
+function load(n){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=P+n+'.jpg'})}
+function cover(c,im,W,H,fx){const sc=Math.max(W/im.width,H/im.height);const w=im.width*sc,h=im.height*sc;c.drawImage(im,(W-w)*fx,(H-h)/2,w,h)}
+function star(c,x,y,a){ // 8-point star = two squares
+  for(const r of [0,Math.PI/4]){c.moveTo(x+Math.cos(r)*a,y+Math.sin(r)*a);for(let k=1;k<4;k++){const q=r+k*Math.PI/2;c.lineTo(x+Math.cos(q)*a,y+Math.sin(q)*a)}c.closePath()}}
+function cross(c,x,y,a){c.moveTo(x,y-a);c.lineTo(x+a*.42,y);c.lineTo(x,y+a);c.lineTo(x-a*.42,y);c.closePath();c.moveTo(x-a,y);c.lineTo(x,y-a*.42);c.lineTo(x+a,y);c.lineTo(x,y+a*.42);c.closePath()}
+// drift: px offset of light; open: 0..1 lattice opening into full sun
+function jaali(c,W,H,im,fx,drift,open,wx=.55,wy=.42){
+  const k=W/1080;
+  c.save();c.filter='brightness(.8) saturate(.85) sepia(.35)';cover(c,im,W,H,fx);c.globalCompositeOperation='multiply';c.fillStyle='rgba(150,98,58,.55)';c.fillRect(0,0,W,H);c.restore();
+  const m=document.createElement('canvas');m.width=W;m.height=H;const mc=m.getContext('2d');
+  mc.save();mc.translate(W*wx+drift*k,H*wy+drift*.6*k);mc.transform(1,0,-0.12,0.96,0,0);const sc=1+2.6*open*open;mc.scale(sc,sc);
+  const S=170*k;mc.fillStyle='#000';mc.beginPath();
+  for(let gx=-14;gx<=14;gx++)for(let gy=-16;gy<=16;gy++){mc.save();star(mc,gx*S,gy*S,S*.47);cross(mc,gx*S+S/2,gy*S+S/2,S*.3);mc.restore()}
+  mc.fill('nonzero');mc.restore();
+  // the window's projection: a slanted pane of light, rest of the frame in shade
+  const win=document.createElement('canvas');win.width=W;win.height=H;const wc=win.getContext('2d');
+  wc.filter=`blur(${22*k}px)`;wc.fillStyle='#000';const g2=1+open*1.6;wc.translate(W*wx+drift*k,H*wy+drift*.6*k);wc.scale(g2,g2);
+  wc.beginPath();wc.moveTo(-200*k,-520*k);wc.lineTo(330*k,-520*k);wc.lineTo(200*k,520*k);wc.lineTo(-330*k,520*k);wc.closePath();wc.fill();
+  mc.globalCompositeOperation='destination-in';mc.drawImage(win,0,0);mc.globalCompositeOperation='source-over';
+  if(open>0){mc.globalAlpha=Math.pow(open,1.6);mc.fillRect(0,0,W,H);mc.globalAlpha=1;const cg=mc.createRadialGradient(W*.5,H*.55,0,W*.5,H*.55,H*.55*open);cg.addColorStop(0,'#000');cg.addColorStop(.6,'rgba(0,0,0,.9)');cg.addColorStop(1,'rgba(0,0,0,0)');mc.fillStyle=cg;mc.fillRect(0,0,W,H)}
+  // soft sun falloff: a pool of light, not a uniform grid
+  const pool=document.createElement('canvas');pool.width=W;pool.height=H;const pc=pool.getContext('2d');
+  pc.filter=`blur(${1.5*k}px)`;pc.drawImage(m,0,0);pc.filter='none';
+  pc.globalCompositeOperation='destination-in';const g=pc.createRadialGradient(W*wx,H*wy,0,W*wx,H*wy,H*(.55+open));
+  g.addColorStop(0,'#000');g.addColorStop(.7,'rgba(0,0,0,.85)');g.addColorStop(1,'rgba(0,0,0,'+(.15+open*.85)+')');pc.fillStyle=g;pc.fillRect(0,0,W,H);
+  pc.globalCompositeOperation='source-in';pc.filter='brightness(1.12) saturate(1.08) sepia(.08)';cover(pc,im,W,H,fx);
+  c.drawImage(pool,0,0);
+  // bloom: warm glow of the lit shapes
+  c.save();c.globalCompositeOperation='screen';c.globalAlpha=.32*(1-open*.6);c.filter=`blur(${14*k}px)`;c.drawImage(pool,0,0);c.restore();
+}
+Promise.all(shots.map(s=>load(s[0]))).then(ims=>{const cs=[...document.querySelectorAll('canvas')].map(c=>c.getContext('2d'));
+  jaali(cs[0],1080,1920,ims[0],.5,0,0,.52,.4);jaali(cs[1],1080,1920,ims[1],.45,40,0,.3,.3);jaali(cs[2],1080,1920,ims[2],.5,60,.5,.5,.4);jaali(cs[3],1080,1920,ims[3],.5,0,1);});
+</script></body></html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html data-size="5480x1350">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,300;1,400;1,500&family=Inter+Tight:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { width:5480px; height:1350px; background:#1b1b1b; position:relative; overflow:hidden; }
+  .slide { position:absolute; top:0; width:1080px; height:1350px; overflow:hidden; }
+  .strip { position:absolute; top:0; left:0; width:5400px; height:1350px;
+    background:
+      radial-gradient(ellipse 620px 520px at 540px -60px, rgba(255,253,248,.95), rgba(255,253,248,0) 70%),
+      radial-gradient(ellipse 620px 520px at 1620px -60px, rgba(255,253,248,.95), rgba(255,253,248,0) 70%),
+      radial-gradient(ellipse 1300px 560px at 3240px -60px, rgba(255,253,248,.95), rgba(255,253,248,0) 70%),
+      radial-gradient(ellipse 620px 520px at 4860px -60px, rgba(255,253,248,.95), rgba(255,253,248,0) 70%),
+      linear-gradient(#EFEBE4, #E9E4DC 85%, #E2DCD2); }
+  .skirt { position:absolute; left:0; width:5400px; top:1322px; height:28px; background:linear-gradient(#DCD5CA,#E3DDD3); border-top:1px solid #CFC7BA; }
+  .frame { position:absolute; background:#1C1C1C; padding:9px;
+    box-shadow: 0 26px 38px -20px rgba(40,30,20,.45), 0 2px 4px rgba(0,0,0,.18); }
+  .mat { width:100%; height:100%; background:#FBFAF6; padding:16px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+  .ph { position:absolute; background-size:cover; background-position:center; filter:contrast(.96) saturate(.94) brightness(1.02); box-shadow: inset 0 1px 3px rgba(0,0,0,.25); }
+  .abs { position:absolute; }
+  .caps { font-family:'Inter Tight'; font-weight:500; font-size:28px; letter-spacing:.16em; text-transform:uppercase; color:#6B655C; }
+  .ttl { font-family:'Cormorant Garamond'; font-style:italic; font-weight:400; font-size:38px; line-height:1.1; color:#1F1D1A; }
+  .note { font-family:'Inter Tight'; font-weight:400; font-size:30px; line-height:1.35; color:#3B3833; }
+  .quiet { color:#8A847A; }
+</style>
+</head>
+<body>
+<div id="src" class="strip">
+  <div class="skirt"></div>
+
+  <!-- 1 cover: wall text over a tall work -->
+  <div class="abs caps" style="left:64px;top:52px">A retrospective &nbsp;·&nbsp; free entry</div>
+  <div class="abs caps" style="left:600px;width:416px;top:52px;text-align:right">Room 1 &nbsp;→</div>
+  <div class="abs" style="left:60px;top:94px;font-family:'Cormorant Garamond';font-style:italic;font-weight:300;font-size:96px;line-height:1.1;color:#1F1D1A;letter-spacing:-.005em">Small Things, 2026</div>
+  <div class="frame" style="left:64px;top:236px;width:952px;height:1040px"><div class="mat"></div></div>
+  <div class="ph" style="left:89px;top:261px;width:902px;height:990px;background-image:url(../../../../../public/samples/full/flowers-window.c759f7.jpg);background-position:50% 30%"></div>
+
+  <!-- 2 Cat. 01 portrait -->
+  <div class="frame" style="left:1162px;top:46px;width:916px;height:1100px"><div class="mat"></div></div>
+  <div class="ph" style="left:1187px;top:71px;width:866px;height:1050px;background-image:url(../../../../../public/samples/full/dupatta-turned.3c1b69.jpg);background-position:50% 40%"></div>
+  <div class="abs caps" style="left:1162px;top:1166px">Cat. 01</div>
+  <div class="abs ttl" style="left:1162px;top:1202px">Untitled (Me, waiting for the cab), 2026</div>
+  <div class="abs note" style="left:1162px;top:1252px">Kalakaar: main. Model: bhi main.</div>
+
+  <!-- 3–4 the large work across the seam -->
+  <div class="frame" style="left:2226px;top:46px;width:2028px;height:1100px"><div class="mat"></div></div>
+  <div class="ph" style="left:2251px;top:71px;width:1978px;height:1050px;background-image:url(../../../../../public/samples/full/golden-field.b1633e.jpg);background-position:50% 50%"></div>
+  <div class="abs caps" style="left:2226px;top:1170px">Room 2 &nbsp;·&nbsp; Large works</div>
+  <div class="abs note quiet" style="left:2226px;top:1212px;width:900px">Please do not touch the works.<br>Double-tap is fine.</div>
+  <div class="abs caps" style="left:3554px;width:700px;top:1170px;text-align:right">Cat. 02</div>
+  <div class="abs ttl" style="left:3354px;width:900px;top:1206px;text-align:right">The Ghats, From the Back Seat, 2026</div>
+  <div class="abs note quiet" style="left:3454px;width:800px;top:1256px;text-align:right">Everyone else was asleep. The view was not.</div>
+
+  <!-- 5 Cat. 03 + exit -->
+  <div class="frame" style="left:4374px;top:46px;width:972px;height:1030px"><div class="mat"></div></div>
+  <div class="ph" style="left:4399px;top:71px;width:922px;height:980px;background-image:url(../../../../../public/samples/full/thali.87e867.jpg);background-position:42% 50%"></div>
+  <div class="abs caps" style="left:4374px;top:1100px">Cat. 03</div>
+  <div class="abs ttl" style="left:4374px;top:1134px">Still Life with Second Helping, 2026</div>
+  <div class="abs note" style="left:4374px;top:1182px">Steel, rice, dal. <span class="quiet">Gift of Nani, who insisted.</span></div>
+  <div class="abs" style="left:4374px;top:1236px;width:972px;border-top:1px solid #CFC7BA;padding-top:14px"><span class="caps" style="color:#1F1D1A">Exit &nbsp;→</span><span class="note quiet" style="margin-left:22px">The guestbook is the comments.</span></div>
+</div>
+<script>
+  const src = document.getElementById('src');
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement('div'); s.className = 'slide'; s.style.left = (i * 1100) + 'px';
+    const c = src.cloneNode(true); c.removeAttribute('id'); c.style.left = (-1080 * i) + 'px';
+    s.appendChild(c); document.body.appendChild(s);
+  }
+  src.remove();
+</script>
+</body>
+</html>

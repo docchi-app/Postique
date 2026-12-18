@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html data-size="4380x1350">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Kalam:wght@300;400&family=DM+Mono&family=Tiro+Devanagari+Hindi&display=block" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:4380px;height:1350px;background:#1b1b1b;overflow:hidden}
+.slide{position:absolute;top:0;width:1080px;height:1350px;overflow:hidden}
+.strip{position:absolute;top:0;width:4320px;height:1350px;background:#E6DDCE}
+.grain{position:absolute;inset:0;filter:url(#g);opacity:.07;mix-blend-mode:multiply}
+.print{position:absolute;background:#FBF9F4;padding:14px;box-shadow:0 1px 2px rgba(60,45,30,.18),0 22px 44px -22px rgba(60,45,30,.5)}
+.ph{width:100%;height:100%;background-size:cover;background-position:center}
+.band{position:absolute;left:0;width:4320px;top:1104px;height:246px;background:#FAF6EF;
+  box-shadow:0 -1px 0 rgba(31,42,68,.10),0 18px 40px -24px rgba(60,45,30,.45),0 -14px 30px -22px rgba(60,45,30,.35)}
+.rule{position:absolute;left:0;width:4320px;top:1124px;height:1px;background:rgba(31,42,68,.16)}
+.txt{position:absolute;top:1104px;height:246px;display:flex;align-items:center;color:#1F2A44}
+.body{font-family:'EB Garamond',serif;font-size:41px;line-height:1.38;letter-spacing:.002em;hanging-punctuation:first}
+.hand{font-family:'Kalam',cursive;font-weight:400;color:#1F2A44;line-height:1}
+.mono{font-family:'DM Mono',monospace;font-size:28px;letter-spacing:.18em;color:#6B6458;text-transform:uppercase}
+.it{font-family:'EB Garamond',serif;font-style:italic;font-size:30px;color:#6B6458}
+.deva{font-family:'Tiro Devanagari Hindi',serif;font-size:38px;line-height:1.5}
+.folio{position:absolute;top:1290px;font-family:'EB Garamond',serif;font-style:italic;font-size:28px;color:#9A9182}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 1 0"/></filter></svg>
+<template id="strip">
+ <div class="strip">
+  <div class="grain"></div>
+  <!-- prints: P1 & P3 straddle the folds -->
+  <div class="print" style="left:62px;top:62px;width:1440px;height:1062px;transform:rotate(-.35deg)"><div class="ph" style="background-image:url(../../../../../public/samples/full/vintage-then.46756c.jpg);background-position:50% 40%"></div></div>
+  <div class="print" style="left:1532px;top:58px;width:584px;height:1066px;transform:rotate(.5deg)"><div class="ph" style="background-image:url(../../../../../public/samples/full/friends-dhaba.ad410b.jpg);background-position:50% 45%"></div></div>
+  <div class="print" style="left:2206px;top:62px;width:1384px;height:1062px;transform:rotate(-.3deg)"><div class="ph" style="background-image:url(../../../../../public/samples/full/sunset-silhouette.cf15f3.jpg);background-position:50% 50%"></div></div>
+  <div class="print" style="left:3618px;top:58px;width:640px;height:1066px;transform:rotate(.45deg)"><div class="ph" style="background-image:url(../../../../../public/samples/full/mehendi-hands.dbcc4d.jpg);background-position:28% 50%"></div></div>
+  <!-- the letter: one band across every seam -->
+  <div class="band occ"></div>
+  <div class="rule occ"></div>
+  <!-- S1 -->
+  <div class="txt occ" style="left:92px;width:900px;justify-content:space-between">
+    <div class="hand" style="font-size:132px;margin-top:18px">For A.</div>
+    <div style="text-align:right"><div class="mono">14 · 02 · 2027</div><div class="it" style="margin-top:14px">to be read slowly,<br>one swipe at a time</div></div>
+  </div>
+  <!-- S2 -->
+  <div class="txt occ" style="left:1172px;width:900px"><p class="body">You still pretend you don’t steal my hoodie. I still pretend I mind. Five years of that, and counting —</p></div>
+  <!-- S3 -->
+  <div class="txt occ" style="left:2252px;width:900px;flex-direction:column;align-items:flex-start;justify-content:center">
+    <p class="body">and I still save the last bite for you. Mostly.</p>
+    <p class="deva" style="margin-top:6px">तुम्हारे साथ, रोज़ का दिन भी अच्छा लगता है।</p>
+  </div>
+  <!-- S4 -->
+  <div class="txt occ" style="left:3332px;width:900px;justify-content:space-between">
+    <p class="body" style="width:420px">Thank you for the ordinary days.</p>
+    <div class="hand" style="font-size:96px;margin-top:22px;white-space:nowrap">Always, N.</div>
+  </div>
+ </div>
+</template>
+<script>
+const t=document.getElementById('strip');
+for(let i=0;i<4;i++){const s=document.createElement('div');s.className='slide';s.style.left=(i*1100)+'px';
+ const c=t.content.cloneNode(true);c.querySelector('.strip').style.left=(-i*1080)+'px';s.appendChild(c);document.body.appendChild(s);}
+</script>
+</body>
+</html>

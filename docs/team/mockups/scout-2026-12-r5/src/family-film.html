@@ -1,0 +1,120 @@
+<!doctype html><html data-size="5520x1390"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=Kalam:wght@700&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#1b1b1b}
+.row{display:flex;gap:20px;padding:20px}
+.slide{position:relative;width:1080px;height:1350px;overflow:hidden;flex:none}
+.pan{position:absolute;top:0;width:5400px;height:1350px}
+.pan *{pointer-events:none;box-sizing:border-box}
+.pan>*,.pan .a{position:absolute}
+.pan .ph,.pan .occ{pointer-events:auto}
+.ph{background-size:cover;background-position:center}
+
+.ground{left:0;top:0;width:5400px;height:1350px;background:
+ radial-gradient(900px 700px at 540px 600px,#fbfaf6,transparent 75%),radial-gradient(900px 700px at 1620px 600px,#fbfaf6,transparent 75%),
+ radial-gradient(900px 700px at 2700px 600px,#fbfaf6,transparent 75%),radial-gradient(900px 700px at 3780px 600px,#fbfaf6,transparent 75%),
+ radial-gradient(900px 700px at 4860px 600px,#fbfaf6,transparent 75%),#ebe7de}
+.band{background:#1b1612;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 18px 40px -20px rgba(0,0,0,.45)}
+.band::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(120,80,40,.10),rgba(0,0,0,0) 20%,rgba(0,0,0,0) 80%,rgba(120,80,40,.10))}
+.holes{left:0;height:48px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='67.5' height='48'><rect x='17' y='0' width='34' height='48' rx='7' fill='%23f3efe6'/></svg>");background-size:67.5px 48px;background-repeat:repeat-x}
+.win{border-radius:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),inset 0 0 30px rgba(0,0,0,.25)}
+.edge{font-family:'DM Mono',monospace;font-size:28px;line-height:28px;letter-spacing:.08em;color:#e09a3e;white-space:nowrap}
+.ttl{font-family:'Instrument Serif',serif;color:#1d1a16;white-space:nowrap}
+.mono{font-family:'DM Mono',monospace;font-size:28px;letter-spacing:.06em;color:#6e675d;white-space:nowrap;text-transform:uppercase}
+.gp{font-family:'Kalam',cursive;font-weight:700;color:#c3311f;white-space:nowrap}
+</style></head>
+<body data-slides="5"><div class="row"></div>
+<template id="stage">
+<div class="ground"></div>
+
+<!-- continuous strip S1–S3 (cut exactly at the S3/S4 seam) -->
+<div class="band" style="left:0;top:56px;width:3240px;height:1130px"></div>
+<div class="holes" style="top:61px;width:3240px"></div>
+<div class="holes" style="top:1133px;width:3240px"></div>
+<!-- frames -->
+<div class="win" data-src="himachal-road.c3d3fe" style="left:60px;top:142px;width:960px;height:958px;background-position:45% 50%"></div>
+<div class="win" data-src="spiti-valley.e1127f" style="left:1140px;top:142px;width:960px;height:958px;background-position:50% 62%"></div>
+<div class="win" data-src="maggi-hills.974d0b" style="left:2220px;top:142px;width:468px;height:958px;background-position:42% 50%"></div>
+<div class="win" data-src="friends-roadtrip.96aac9" style="left:2712px;top:142px;width:468px;height:958px;background-position:50% 60%"></div>
+<!-- edge print, kept inside each slide -->
+<div class="edge" style="left:80px;top:111px">▸ 14</div><div class="edge" style="left:440px;top:111px">SR 400 · 7Q</div>
+
+<div class="edge" style="left:1160px;top:111px">▸ 15</div><div class="edge" style="left:1520px;top:111px">SR 400 · 7Q</div>
+
+<div class="edge" style="left:2240px;top:111px">▸ 16</div><div class="edge" style="left:2600px;top:111px">SR 400 · 7Q</div>
+
+
+<!-- S1 cover type -->
+<div class="ttl" style="left:62px;top:1196px;font-size:84px;line-height:1">Himachal, <i>frame by frame</i></div>
+<div class="mono" style="left:66px;top:1290px">Roll 03 · 36 exp · Nov ’26</div>
+
+
+<!-- S2 grease pencil -->
+<svg class="a" width="1080" height="1350" style="left:1080px;top:0;overflow:visible"><path id="gp" fill="none" stroke="#c3311f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".88"/></svg>
+<div class="gp" style="left:1146px;top:1196px;font-size:72px;line-height:1;transform:rotate(-3deg)">keeper.</div>
+<div class="mono" style="left:1440px;top:1226px">15 · Spiti, 6:40 am</div>
+
+<!-- S3 half frame -->
+<div class="ttl" style="left:2222px;top:1200px;font-size:60px;font-style:italic">two halves of one morning.</div>
+<div class="mono" style="left:2226px;top:1284px">16 / 17 · half-frame</div>
+
+<!-- S4: the strip, cut and turned (three wide frames) -->
+<div class="band" style="left:3300px;top:36px;width:960px;height:1280px"></div>
+<div class="holes" style="left:3314px;top:36px;width:48px;height:1280px;background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='67.5'><rect x='0' y='17' width='48' height='34' rx='7' fill='%23f3efe6'/></svg>&quot;);background-size:48px 67.5px;background-repeat:repeat-y"></div>
+<div class="holes" style="left:4198px;top:36px;width:48px;height:1280px;background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='67.5'><rect x='0' y='17' width='48' height='34' rx='7' fill='%23f3efe6'/></svg>&quot;);background-size:48px 67.5px;background-repeat:repeat-y"></div>
+<div class="win" data-src="sunrise-road.0ffd2b" style="left:3386px;top:66px;width:788px;height:582px"></div>
+<div class="win" data-src="golden-field.b1633e" style="left:3386px;top:676px;width:788px;height:612px"></div>
+<div class="gp" style="left:4150px;top:220px;font-size:120px;transform:rotate(-8deg)">✓</div>
+
+<!-- S5 end: strip resumes, last frame -->
+<div class="band" style="left:4320px;top:56px;width:1080px;height:1130px"></div>
+<div class="holes" style="left:4320px;top:61px;width:1080px"></div>
+<div class="holes" style="left:4320px;top:1133px;width:1080px"></div>
+<div class="win" data-src="ladakh-tall.fdc222" style="left:4380px;top:142px;width:960px;height:958px;background-position:50% 35%"></div>
+<div class="edge" style="left:4400px;top:111px">▸ 36</div><div class="edge" style="left:4760px;top:111px">SR 400 · 7Q</div>
+
+<div class="ttl" style="left:4382px;top:1196px;font-size:84px;line-height:1">End of roll.</div>
+<div class="mono" style="left:4388px;top:1290px">Save it · rewind · go again</div>
+
+</template>
+<script>/* shared stage lib: author once in continuous coordinates, clone per slide so seams are truly seamless */
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function edge(n,A,r){const p1=r()*6.28,p2=r()*6.28,f1=.02+r()*.02,f2=.11+r()*.08;return i=>A?Math.max(0,A*(.45+.25*Math.sin(i*f1*7+p1)+.12*Math.sin(i*f2*7+p2)+.35*(r()-.5))):0}
+function tornPoly(w,h,a,seed,step){const r=rng(seed);step=step||6;const[T,R,B,L]=a;const pts=[];
+ let e=edge(0,T,r);for(let x=0,i=0;x<=w;x+=step,i++)pts.push([x,e(i)]);
+ e=edge(0,R,r);for(let y=0,i=0;y<=h;y+=step,i++)pts.push([w-e(i),y]);
+ e=edge(0,B,r);for(let x=w,i=0;x>=0;x-=step,i++)pts.push([x,h-e(i)]);
+ e=edge(0,L,r);for(let y=h,i=0;y>=0;y-=step,i++)pts.push([e(i),y]);
+ return'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')'}
+/* Mughal pointed arch with optional cusps (scalloped). returns array of points */
+function archPts(w,h,spring,cusps,depth){const N=160;
+ const bez=(t,a,b,c,d)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
+ const base=[];for(let i=0;i<=N;i++){const t=i/N;base.push([bez(t,0,0,w*.30,w/2),bez(t,spring,spring*.40,spring*.17,0)])}
+ const left=base.map(p=>p.slice());
+ if(cusps){for(let i=1;i<N;i++){const u=i/N;const d=depth*Math.pow(1-Math.abs(Math.sin(Math.PI*cusps*u)),1.6);
+   const[x0,y0]=base[i-1],[x1,y1]=base[i+1];let nx=-(y1-y0),ny=(x1-x0);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(nx<0){nx=-nx;ny=-ny}
+   left[i]=[base[i][0]+nx*d,base[i][1]+Math.abs(ny)*d]}left[N]=[w/2,depth*.9]}
+ const pts=[[0,h]];left.forEach(p=>pts.push(p));for(let i=left.length-2;i>=0;i--)pts.push([w-left[i][0],left[i][1]]);pts.push([w,h]);return pts}
+const poly=pts=>'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')';
+const SAMPLE='../../../../../public/samples/full/';
+function prep(root){
+ root.querySelectorAll('[data-src]').forEach(e=>{e.style.backgroundImage=`url(${SAMPLE}${e.dataset.src}.jpg)`;e.classList.add('ph')});
+ root.querySelectorAll('[data-torn]').forEach(e=>{const a=e.dataset.torn.split(',').map(Number);e.style.clipPath=tornPoly(e.offsetWidth||parseFloat(e.style.width),e.offsetHeight||parseFloat(e.style.height),a,+(e.dataset.seed||7),+(e.dataset.step||6))});
+}
+function build(){const tpl=document.getElementById('stage');const n=+document.body.dataset.slides;const row=document.querySelector('.row');
+ const sw=1080, sh=1350;
+ // measure-free: torn needs size from inline style
+ for(let i=0;i<n;i++){const s=document.createElement('div');s.className='slide';const pan=document.createElement('div');pan.className='pan';pan.style.left=(-i*sw)+'px';
+   pan.appendChild(tpl.content.cloneNode(true));s.appendChild(pan);row.appendChild(s);prep(pan);}
+ if(window.after)window.after();
+}
+
+(function(){const r=rng(11);let d='';
+ // hand-drawn loop around frame 15: ellipse-ish rounded box with low-frequency wobble and an overshoot
+ for(let pass=0;pass<2;pass++){const cx=540+pass*4,cy=620,ax=520+pass*9,ay=575-pass*6;const ph=r()*6.28;const pts=[];
+  const a0=-2.2+pass*.3, a1=a0+6.28+0.45;for(let a=a0;a<=a1;a+=0.04){const k=4;const c=Math.cos(a),s=Math.sin(a);
+   const sx=Math.sign(c)*Math.pow(Math.abs(c),2/k),sy=Math.sign(s)*Math.pow(Math.abs(s),2/k);
+   const wob=1+0.012*Math.sin(a*3+ph)+0.006*Math.sin(a*7+ph*2)+(a-a0)*0.0035;pts.push([cx+ax*sx*wob,cy+ay*sy*wob])}
+  d+='M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L')+' '}
+ document.getElementById('stage').content.querySelector('#gp').setAttribute('d',d)})();
+document.fonts.ready.then(build);</script>
+</body></html>

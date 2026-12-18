@@ -1,0 +1,58 @@
+<!doctype html><html data-size="4380x1350"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#1b1b1b;width:4380px;height:1350px;display:flex;gap:20px;overflow:hidden}
+.slide{position:relative;width:1080px;height:1350px;overflow:hidden;background:#15120F;
+ background-image:radial-gradient(120% 80% at 50% 50%,#1d1915 0%,#120f0d 100%)}
+.holes{position:absolute;left:0;width:1080px;height:46px}
+.holes i{position:absolute;top:0;width:34px;height:46px;border-radius:7px;background:#e9e1d3;opacity:.92;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.top{top:40px}.bot{bottom:40px}
+.edge{position:absolute;left:44px;right:44px;font:500 28px/1 'DM Mono',monospace;letter-spacing:.08em;color:#E0A060;display:flex;justify-content:space-between;text-transform:uppercase}
+.edge.e1{top:102px}.edge.e2{top:1208px;color:#E0A060}
+.ph{position:absolute;background-size:cover;background-position:center}
+.frame{left:44px;top:146px;width:992px;height:980px;border-radius:6px}
+.frame::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 0 90px rgba(0,0,0,.35)}
+.hl{position:absolute;left:88px;bottom:262px;color:#F6EFE3;font:italic 400 150px/0.9 'Instrument Serif',serif;letter-spacing:-.02em;text-shadow:0 2px 30px rgba(0,0,0,.35)}
+.sub{position:absolute;left:46px;top:1146px;color:#F1E9DC;font:italic 400 34px/1.2 'Instrument Serif',serif;opacity:.92;text-shadow:0 1px 16px rgba(0,0,0,.5)}
+.kick{position:absolute;left:84px;top:184px;font:500 28px/1 'DM Mono',monospace;letter-spacing:.1em;color:#F1E9DC;text-transform:uppercase;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.dev{font-family:'Tiro Devanagari Hindi',serif;font-style:normal}
+.scrim{position:absolute;left:44px;top:146px;width:992px;height:980px;border-radius:6px;background:linear-gradient(180deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 55%,rgba(10,6,3,.55) 100%)}
+.half{top:146px;width:488px;height:980px;border-radius:6px}
+</style></head><body>
+
+<!-- 1 cover -->
+<div class="slide"><div class="holes top"></div><div class="edge e1"><span>Frame 001 / 365</span><span>01·01·2027 &nbsp;06:58</span></div>
+ <div class="ph frame" style="background-image:url(../../../../../public/samples/full/sunrise-road.0ffd2b.jpg);background-position:50% 60%"></div><div class="scrim"></div>
+ <div class="kick">the first photo of 2027</div>
+ <div class="hl">first light.</div>
+ <div class="sub">before the messages, before the plans. just this.</div>
+ <div class="edge e2"><span>▸ 001</span><span>roll of the year</span><span>▸ 001A</span></div><div class="holes bot"></div></div>
+
+<!-- 2 -->
+<div class="slide"><div class="holes top"></div><div class="edge e1"><span>Frame 002 / 365</span><span>01·01·2027 &nbsp;07:20</span></div>
+ <div class="ph frame" style="background-image:url(../../../../../public/samples/full/kulhad-chai.8d6dc6.jpg);background-position:50% 55%"></div><div class="scrim"></div>
+ <div class="hl">first chai.</div>
+ <div class="sub dev" style="font-style:normal;font-size:31px">saal ki pehli chai. same kulhad, नया साल.</div>
+ <div class="edge e2"><span>▸ 002</span><span>roll of the year</span><span>▸ 002A</span></div><div class="holes bot"></div></div>
+
+<!-- 3 -->
+<div class="slide"><div class="holes top"></div><div class="edge e1"><span>Frame 003 / 365</span><span>01·01·2027 &nbsp;07:41</span></div>
+ <div class="ph frame" style="background-image:url(../../../../../public/samples/full/friends-sunset-backs.8089bf.jpg);background-position:50% 50%"></div><div class="scrim"></div>
+ <div class="hl">first people.</div>
+ <div class="sub">the ones who stayed up till twelve and still came for this.</div>
+ <div class="edge e2"><span>▸ 003</span><span>roll of the year</span><span>▸ 003A</span></div><div class="holes bot"></div></div>
+
+<!-- 4 end -->
+<div class="slide"><div class="holes top"></div><div class="edge e1"><span>Frames 004–005 / 365</span><span>01·01·2027</span></div>
+ <div class="ph half" style="left:44px;background-image:url(../../../../../public/samples/full/sunset-tall.bc6274.jpg);background-position:40% 50%"></div>
+ <div class="ph half" style="left:548px;background-image:url(../../../../../public/samples/full/palm-sky.605334.jpg);background-position:50% 40%"></div>
+ <div class="scrim" style="background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(10,6,3,.6) 100%)"></div>
+ <div class="hl" style="font-size:128px">360 frames left.</div>
+ <div class="sub">shoot them slowly. happy 2027.</div>
+ <div class="edge e2"><span>▸ 004</span><span>to be continued</span><span>▸ 005</span></div><div class="holes bot"></div></div>
+
+<script>
+document.querySelectorAll('.slide').forEach((s,i)=>{const off=i*1080;s.querySelectorAll('.holes').forEach(h=>{
+ for(let g=0;g<4400;g+=72){const x=g-off+20; if(x>-40&&x<1080){const e=document.createElement('i');e.style.left=x+'px';h.appendChild(e);}}})});
+</script></body></html>

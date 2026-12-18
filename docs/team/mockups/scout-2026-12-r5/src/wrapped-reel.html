@@ -1,0 +1,137 @@
+<!doctype html>
+<html data-size="540x960">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&family=DM+Mono:wght@400;500&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<style>
+  :root{--bone:#F1ECE3;--ink:#1C1916;--grey:#8A8178;--sindoor:#9E2B1C}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bone);overflow:hidden}
+  #stage{position:absolute;left:0;top:0;width:1080px;height:1920px;background:var(--bone);transform-origin:0 0;overflow:hidden;color:var(--ink)}
+  #stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.2;mix-blend-mode:multiply;z-index:50;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .35  0 0 0 .55 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>")}
+  .plate{position:absolute;overflow:hidden;background:#2a2622}
+  .plate i{position:absolute;inset:0;background-size:cover;background-position:center;will-change:transform}
+  .bevel{position:absolute;pointer-events:none;box-shadow:0 0 0 6px #FBF8F2,0 0 0 7px rgba(28,25,22,.2),inset 0 1px 4px rgba(0,0,0,.3);z-index:20}
+  .mono{font-family:'DM Mono',monospace;font-size:28px;letter-spacing:.14em;text-transform:uppercase;color:var(--grey)}
+  .mono b{color:var(--ink);font-weight:500}
+  .abs{position:absolute}
+  #odo{position:absolute;left:36px;top:1478px;height:230px;display:flex;font-family:'Cormorant Garamond',serif;font-weight:300;font-size:240px;line-height:230px;color:var(--sindoor);z-index:30;font-variant-numeric:lining-nums}
+  #odo .slot{position:relative;height:230px;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%)}
+  #odo .slot span{position:absolute;left:0;top:0}
+  .it{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:400}
+  .hi{font-family:'Tiro Devanagari Hindi',serif;color:var(--grey)}
+  #bar{position:absolute;left:40px;top:1464px;width:1000px;height:4px;display:flex;gap:8px;z-index:30}
+  #bar div{flex:1;background:rgba(28,25,22,.14);position:relative;overflow:hidden}
+  #bar div i{position:absolute;inset:0;background:var(--sindoor);transform-origin:0 50%}
+  #beat{width:12px;height:12px;border-radius:50%;background:var(--sindoor);display:inline-block;vertical-align:middle;margin-left:14px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="abs mono" style="left:40px;top:104px">A year in <b>twelve frames</b></div>
+  <div class="abs mono" style="right:40px;top:104px">Vol. 2026<span id="beat"></span></div>
+  <div id="plates"></div>
+  <div class="bevel" id="bevel" style="left:40px;top:190px;width:1000px;height:1250px"></div>
+  <div id="bar"></div>
+  <div id="odo"></div>
+  <div id="label" class="abs" style="left:340px;top:1500px;right:40px;z-index:30"></div>
+  <div id="end" class="abs" style="left:40px;right:40px;top:1492px;opacity:0;z-index:30">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <div class="it" style="font-size:124px;line-height:1">2026, <span style="color:var(--sindoor)">filed.</span></div>
+      <div class="hi" style="font-size:44px">अलविदा, 2026</div>
+    </div>
+    <div class="mono" style="margin-top:30px;font-size:30px">Which month was yours? <b>Tell me below</b></div>
+  </div>
+</div>
+<script>
+const P='../../../../../public/samples/full/';
+const M=[['kulhad-chai.8d6dc6','January','जनवरी','Started slow, stayed warm.'],['dupatta-turned.3c1b69','February','फ़रवरी','Three weddings, one dupatta.','50% 30%'],
+ ['holi-colour.e0d336','March','मार्च','Still finding the pink.'],['golden-field.b1633e','April','अप्रैल','Gold, everywhere we looked.'],
+ ['sunrise-road.0ffd2b','May','मई','The road north.'],['monsoon-rain.7db5cd','June','जून','First rain. Nobody ran.'],
+ ['kerala-backwater.f3acc8','July','जुलाई','Slow water, slower days.'],['friends-roadtrip.96aac9','August','अगस्त','The long drive home.'],
+ ['cafe-window.db8c63','September','सितंबर','A window seat, finally.'],['jaipur-gate.60a57b','October','अक्टूबर','Lost in pink stone.'],
+ ['diya-diwali.cadfa5','November','नवंबर','Lights, and home.'],['friends-sunset-backs.8089bf','December','दिसंबर','And us, at the end of it.']];
+const COVER='sunset-tall.bc6274';
+const BIG={x:40,y:190,w:1000,h:1250};
+const CW=(1000-8)/3, CH=(1250-12)/4;
+const cell=i=>({x:40+(i%3)*(CW+4),y:190+Math.floor(i/3)*(CH+4),w:CW,h:CH});
+const T0=1.0, BEAT=.5, FIN=T0+12*BEAT; // 7.0
+const clamp=v=>Math.max(0,Math.min(1,v));
+const expo=p=>p>=1?1:1-Math.pow(2,-10*p);
+const cub=p=>1-Math.pow(1-p,3);
+
+// build plates (cover first, then months)
+const plates=document.getElementById('plates');
+function mk(f,pos){const d=document.createElement('div');d.className='plate';d.innerHTML=`<i style="background-image:url(${P}${f}.jpg);background-position:${pos||'center'}"></i>`;plates.appendChild(d);return d}
+const cover=mk(COVER,'50% 60%');
+const pl=M.map(m=>mk(m[0],m[4]));
+const bar=document.getElementById('bar');
+for(let i=0;i<12;i++){const d=document.createElement('div');d.innerHTML='<i></i>';bar.appendChild(d)}
+const segs=[...bar.querySelectorAll('i')];
+const odo=document.getElementById('odo'), label=document.getElementById('label'), endEl=document.getElementById('end'), bevel=document.getElementById('bevel'), beat=document.getElementById('beat');
+const slots=[0,1,2,3].map(()=>{const s=document.createElement('div');s.className='slot';s.innerHTML='<span></span><span></span>';odo.appendChild(s);return s});
+// odometer states
+const states=[['2025',0],['2026',.5],...M.map((m,i)=>[String(i+1).padStart(2,'0'),T0+i*BEAT])];
+const W={'0':.5,'1':.5,'2':.5,'3':.5,'4':.5,'5':.5,'6':.5,'7':.5,'8':.5,'9':.5,'':0};
+function rect(el,r){el.style.left=r.x+'px';el.style.top=r.y+'px';el.style.width=r.w+'px';el.style.height=r.h+'px'}
+const lerp=(a,b,p)=>a+(b-a)*p, lr=(a,b,p)=>({x:lerp(a.x,b.x,p),y:lerp(a.y,b.y,p),w:lerp(a.w,b.w,p),h:lerp(a.h,b.h,p)});
+
+function render(t){
+  // plates
+  rect(cover,BIG); cover.firstChild.style.transform=`scale(${1.06-0.06*cub(clamp(t/1.0))})`;
+  pl.forEach((d,i)=>{
+    const s=T0+i*BEAT, p=clamp((t-s)/.2), z=clamp((t-s)/.6);
+    if(t<FIN){
+      rect(d,BIG); d.style.zIndex=1+i;
+      {let v=(1-cub(p))*100; if(v<15)v=0; d.style.clipPath=`inset(${v}% 0 0 0)`;}
+      d.firstChild.style.transform=`translateY(${(1-cub(z))*40}px) scale(${1.08-0.08*cub(z)})`;
+      d.style.visibility=t<s?'hidden':'visible';
+    } else {
+      const q=cub(clamp((t-FIN-(11-i)*.02)/.42));
+      rect(d,lr(BIG,cell(i),q)); d.style.clipPath='none'; d.style.visibility='visible'; d.style.zIndex=1+i;
+      d.style.boxShadow=`0 0 0 ${5*q}px #FBF8F2, 0 0 0 ${6*q}px rgba(28,25,22,${.2*q})`;
+      d.firstChild.style.transform='none';
+    }
+  });
+  cover.style.visibility=t<FIN?'visible':'hidden';
+  bevel.style.opacity=t<FIN?1:Math.max(0,1-(t-FIN)/.15);
+  // year bar
+  segs.forEach((g,i)=>{const s=T0+i*BEAT;g.style.transform=`scaleX(${expo(clamp((t-s)/.35))})`});
+  bar.style.opacity=t<FIN?1:Math.max(0,1-(t-FIN)/.2);
+  // beat marker: pulse every 0.5 s
+  const bp=(t%BEAT)/BEAT; beat.style.opacity=.25+.75*Math.pow(1-bp,3); beat.style.transform=`scale(${1+.6*Math.pow(1-bp,4)})`;
+  // odometer
+  let k=0; for(let j=0;j<states.length;j++) if(t>=states[j][1]) k=j;
+  const io=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+  const cur=states[k][0], prev=k>0?states[k-1][0]:cur, p=io(clamp((t-states[k][1])/.34));
+  slots.forEach((s,i)=>{
+    const a=prev[i]||'', b=cur[i]||'', [o,n]=s.children;
+    s.style.width=(Math.max(W[a]*(a===b?1:1-p)+W[b]*(a===b?0:p),0)*240*.98)+'px';
+    if(a===b){o.textContent=b;o.style.transform='none';n.textContent=''}
+    else{o.textContent=a;n.textContent=b;o.style.transform=`translateY(${-p*230}px)`;n.style.transform=`translateY(${(1-p)*230}px)`}
+  });
+  odo.style.color=k<2?'var(--ink)':'var(--sindoor)';
+  odo.style.opacity=t<FIN?1:Math.max(0,1-(t-FIN)/.15);
+  // label
+  const mi=Math.floor((t-T0)/BEAT);
+  let html, lp;
+  if(t<T0){html=`<div class="it" style="font-size:66px;line-height:1.05;text-align:right;margin-top:14px">The year,<br>in twelve frames.</div><div class="hi" style="font-size:42px;text-align:right;margin-top:14px">बारह तस्वीरें, एक साल</div>`;lp=clamp(t/.3)}
+  else{const m=M[Math.min(11,mi)];html=`<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="it" style="font-size:80px;line-height:1">${m[1]}</div><div class="hi" style="font-size:46px">${m[2]}</div></div><div class="it" style="font-size:48px;margin-top:30px;color:#4a443e">${m[3]}</div>`;lp=clamp((t-T0-Math.min(11,mi)*BEAT-(mi===0?.22:0))/.25)}
+  if(label._h!==html){label.innerHTML=html;label._h=html}
+  label.style.opacity=(t<FIN?1:Math.max(0,1-(t-FIN)/.15))*cub(lp);
+  label.style.transform=`translateY(${(1-cub(lp))*16}px)`;
+  endEl.style.opacity=cub(clamp((t-FIN-.3)/.4)); endEl.style.transform=`translateY(${(1-cub(clamp((t-FIN-.3)/.4)))*20}px)`;
+}
+const q=new URLSearchParams(location.search);
+const sc=q.has('s')?+q.get('s'):.5;
+document.getElementById('stage').style.transform=`scale(${sc})`;
+if(q.has('t')){render(+q.get('t'))}
+else{
+  render(0);
+  const imgs=[COVER,...M.map(m=>m[0])].map(f=>new Promise(r=>{const im=new Image();im.onload=im.onerror=r;im.src=P+f+'.jpg'}));
+  Promise.all([document.fonts.ready,...imgs]).then(()=>{const st=performance.now();(function loop(){const t=(performance.now()-st)/1000;render(Math.min(t,8));if(t<8.5)requestAnimationFrame(loop)})()});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html><html data-size="540x960"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@500&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0}body{width:540px;height:960px;overflow:hidden;background:#111}canvas{display:block}</style></head><body>
+<canvas id="c" width="540" height="960"></canvas>
+<script src="new-abeer.js"></script><script>
+const c=document.getElementById('c').getContext('2d'),W=540,H=960;
+const BEATS=[0.5,2.0,3.5,5.0];const cl=v=>Math.max(0,Math.min(1,v));
+function text(t,a,y,font,ls){if(a<=0)return;c.save();c.globalAlpha=a;c.fillStyle='#fff';c.textAlign='center';c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=14;c.font=font;
+  if(ls)c.letterSpacing=ls;c.fillText(t,W/2,y);c.restore()}
+Promise.all([abLoad(),document.fonts.load("84px 'Tiro Devanagari Hindi'"),document.fonts.load("75px 'Instrument Serif'"),document.fonts.load("italic 32px 'Instrument Serif'"),document.fonts.load("500 15px 'Inter Tight'")]).then(()=>{
+  const t0=performance.now();
+  (function f(){const t=(performance.now()-t0)/1000;
+    let i=0;for(let k=0;k<4;k++)if(t>=BEATS[k]-0.15)i=k; if(t<BEATS[0])i=0;
+    const p=cl((t-BEATS[i])/0.95), d=cl((t-BEATS[i]-0.6)/1.0);
+    abDraw(c,W,H,i,p,d);
+    const s=AB_SHOTS[i];
+    if(i===0){const a=cl(t/0.4)*cl((BEATS[1]-0.25-t)/0.3);text('Holi, 2027',a,800,"400 76px 'Instrument Serif'");text('FOUR COLOURS · FOUR FRIENDS',a,840,"500 15px 'Inter Tight'",'1.8px')}
+    else if(i<3){const a=cl((t-BEATS[i]-0.25)/0.35)*cl((BEATS[i+1]-0.2-t)/0.25);text(s.dev,a,815,"42px 'Tiro Devanagari Hindi'");text(s.en,a,845,"500 15px 'Inter Tight'",'1.8px')}
+    else{const a=cl((t-BEATS[3]-0.25)/0.35);abEnd(c,W,H,[0,1,2,3].map(n=>cl((t-5.9-n*0.18)/0.45)));abScrim(c,W,H,cl((t-BEATS[3]-0.1)/0.5));text(s.dev,a,730,"36px 'Tiro Devanagari Hindi'");const b=cl((t-6.7)/0.6);
+      text('Rang chhoot jayega.',b,785,"italic 34px 'Instrument Serif'");text('Yeh din nahi.',b,824,"italic 34px 'Instrument Serif'")}
+    if(t<8)requestAnimationFrame(f)})();
+});
+</script></body></html>

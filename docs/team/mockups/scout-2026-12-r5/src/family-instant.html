@@ -1,0 +1,127 @@
+<!doctype html><html data-size="5520x1390"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&family=Inter+Tight:wght@400;500&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#1b1b1b}
+.row{display:flex;gap:20px;padding:20px}
+.slide{position:relative;width:1080px;height:1350px;overflow:hidden;flex:none}
+.pan{position:absolute;top:0;width:5400px;height:1350px}
+.pan *{pointer-events:none;box-sizing:border-box}
+.pan>*,.pan .a{position:absolute}
+.pan .ph,.pan .occ{pointer-events:auto}
+.ph{background-size:cover;background-position:center}
+
+.ground{left:0;top:0;width:5400px;height:1350px;background:
+ linear-gradient(100deg,rgba(255,252,245,.0) 0%,rgba(255,252,245,.45) 30%,rgba(255,252,245,0) 55%,rgba(255,252,245,.35) 80%,rgba(255,252,245,0) 100%),
+ radial-gradient(1600px 1000px at 50% 0%,rgba(255,255,255,.35),transparent 70%),#e6e1d8}
+.grain{left:0;top:0;width:5400px;height:1350px;opacity:.5;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .47 0 0 0 0 .42 0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.pol{background:linear-gradient(170deg,#fdfcf9,#f4f2ec);box-shadow:0 30px 50px -18px rgba(45,35,22,.42),0 3px 6px rgba(45,35,22,.16),inset 0 0 0 1px rgba(0,0,0,.04)}
+.pol .ph{box-shadow:inset 0 0 0 1px rgba(0,0,0,.10),inset 0 0 40px rgba(0,0,0,.10)}
+.gloss{background:linear-gradient(128deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,0) 32%,rgba(255,255,255,0) 70%,rgba(255,255,255,.08) 100%)}
+.cap{font-family:'Kalam',cursive;color:#2f2b27;white-space:nowrap;font-weight:400}
+.leak{mix-blend-mode:normal}
+.dev{background:linear-gradient(160deg,rgba(214,218,206,.97) 0%,rgba(214,218,206,.88) 22%,rgba(220,220,206,.45) 48%,rgba(226,222,210,0) 74%)}
+.pin{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fbecc0 0,#d2a654 38%,#8b6527 78%,#5a3f14 100%);box-shadow:5px 9px 8px rgba(40,30,15,.35)}
+.washi{mix-blend-mode:multiply;box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.sage{background:rgba(176,188,160,.82)}.blush{background:rgba(226,186,170,.82)}
+.sage::after,.blush::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 2px,transparent 2px 9px)}
+.lab{font-family:'Inter Tight',sans-serif;font-size:22px;letter-spacing:.22em;text-transform:uppercase;color:#7a7266;white-space:nowrap}
+</style></head>
+<body data-slides="5"><div class="row"></div>
+<template id="stage">
+<div class="ground"></div><div class="grain"></div>
+
+<!-- S1 cover: one print nearly fills -->
+<div class="pol" style="left:36px;top:44px;width:1010px;height:1232px;transform:rotate(-1.2deg)">
+  <div class="a" data-src="friends-beach-backs.de310a" style="left:30px;top:30px;width:950px;height:975px;background-position:45% 50%"></div>
+  <div class="a leak" style="left:30px;top:30px;width:950px;height:975px;background:radial-gradient(260px 820px at 104% 30%,rgba(255,150,80,.18),rgba(255,180,110,.08) 50%,transparent 80%)"></div>
+  <div class="a gloss" style="left:30px;top:30px;width:950px;height:975px"></div>
+  <div class="cap a" style="left:62px;top:1040px;font-size:86px;line-height:1.1">goa, finally.</div>
+  <div class="cap a" style="left:770px;top:1090px;font-size:40px;color:#6a625a">dec ’26</div>
+</div>
+
+<!-- S2: big + mini overlapping -->
+<div class="pol" style="left:1110px;top:56px;width:960px;height:1150px;transform:rotate(1.8deg)">
+  <div class="a" data-src="friends-two-now.4f704b" style="left:30px;top:30px;width:900px;height:920px;background-position:55% 50%"></div>
+  <div class="a gloss" style="left:30px;top:30px;width:900px;height:920px"></div>
+  <div class="cap a" style="left:56px;top:978px;font-size:64px">us, mostly.</div>
+</div>
+<div class="pol" style="left:1652px;top:574px;width:470px;height:720px;transform:rotate(-4deg)">
+  <div class="a" data-src="sand-feet.cfe5b8" style="left:26px;top:44px;width:418px;height:540px;background-position:40% 50%"></div>
+  <div class="a gloss" style="left:26px;top:44px;width:418px;height:540px"></div>
+  <div class="cap a" style="left:40px;top:604px;font-size:46px">namak wale pair</div>
+</div>
+<div class="washi blush" data-torn="0,4,0,4" data-step="3" data-seed="5" style="left:1790px;top:548px;width:200px;height:54px;transform:rotate(-7deg)"></div>
+
+<!-- S3: one big print; sage washi crossing S3/S4 -->
+<div class="pol" style="left:2196px;top:58px;width:1010px;height:1226px;transform:rotate(.9deg)">
+  <div class="a" data-src="friends-sunset-backs.8089bf" style="left:30px;top:30px;width:950px;height:970px;background-position:50% 50%"></div>
+  <div class="a leak" style="left:30px;top:30px;width:950px;height:970px;background:radial-gradient(260px 620px at -3% 86%,rgba(255,140,70,.18),rgba(255,170,100,.07) 50%,transparent 80%)"></div>
+  <div class="a gloss" style="left:30px;top:30px;width:950px;height:970px"></div>
+  <div class="cap a" style="left:62px;top:1036px;font-size:76px">golden hour, har hour.</div>
+</div>
+
+<!-- S4: wide + two minis -->
+<div class="pol" style="left:3268px;top:52px;width:1024px;height:700px;transform:rotate(-1deg)">
+  <div class="a" data-src="gokarna-coast.87154a" style="left:24px;top:24px;width:976px;height:572px"></div>
+  <div class="a gloss" style="left:24px;top:24px;width:976px;height:572px"></div>
+</div>
+<div class="pol" style="left:3296px;top:636px;width:470px;height:690px;transform:rotate(-3deg)">
+  <div class="a" data-src="palm-sky.605334" style="left:24px;top:40px;width:422px;height:510px"></div>
+  <div class="a gloss" style="left:24px;top:40px;width:422px;height:510px"></div>
+  <div class="cap a" style="left:40px;top:566px;font-size:48px">palm o’clock</div>
+</div>
+<div class="pol" style="left:3800px;top:620px;width:470px;height:690px;transform:rotate(3.2deg)">
+  <div class="a" data-src="road-trip-feet.b8fd4e" style="left:24px;top:40px;width:422px;height:510px;background-position:60% 50%"></div>
+  <div class="a gloss" style="left:24px;top:40px;width:422px;height:510px"></div>
+  <div class="cap a" style="left:40px;top:566px;font-size:48px">no plans, only plans</div>
+</div>
+
+<!-- S5 end -->
+<div class="pol" style="left:4360px;top:40px;width:1000px;height:1250px;transform:rotate(-1.4deg)">
+  <div class="a" data-src="sunset-silhouette.cf15f3" style="left:30px;top:30px;width:940px;height:960px;background-position:50% 50%"></div>
+  <div class="a dev" style="left:30px;top:30px;width:940px;height:960px"></div>
+  <div class="a gloss" style="left:30px;top:30px;width:940px;height:960px"></div>
+  <div class="cap a" style="left:62px;top:1018px;font-size:78px">same time next year?</div>
+  <div class="cap a" style="left:66px;top:1140px;font-size:40px;color:#6a625a">still developing. send to the group →</div>
+</div>
+<div class="washi sage" data-torn="0,4,0,4" data-step="3" data-seed="2" style="left:440px;top:22px;width:200px;height:56px;transform:rotate(-3deg)"></div>
+<div class="washi sage" data-torn="0,4,0,4" data-step="3" data-seed="6" style="left:1200px;top:44px;width:190px;height:54px;transform:rotate(-14deg)"></div>
+<div class="washi blush" data-torn="0,4,0,4" data-step="3" data-seed="12" style="left:2600px;top:34px;width:210px;height:56px;transform:rotate(2deg)"></div>
+<div class="washi sage" data-torn="0,4,0,4" data-step="3" data-seed="14" style="left:3680px;top:26px;width:200px;height:54px;transform:rotate(-2deg)"></div>
+<div class="washi blush" data-torn="0,4,0,4" data-step="3" data-seed="15" style="left:3420px;top:612px;width:170px;height:50px;transform:rotate(-8deg)"></div>
+<div class="washi sage" data-torn="0,4,0,4" data-step="3" data-seed="16" style="left:3960px;top:598px;width:170px;height:50px;transform:rotate(7deg)"></div>
+<div class="washi blush" data-torn="0,4,0,4" data-step="3" data-seed="17" style="left:4760px;top:20px;width:210px;height:56px;transform:rotate(1.5deg)"></div>
+</template>
+<script>/* shared stage lib: author once in continuous coordinates, clone per slide so seams are truly seamless */
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function edge(n,A,r){const p1=r()*6.28,p2=r()*6.28,f1=.02+r()*.02,f2=.11+r()*.08;return i=>A?Math.max(0,A*(.45+.25*Math.sin(i*f1*7+p1)+.12*Math.sin(i*f2*7+p2)+.35*(r()-.5))):0}
+function tornPoly(w,h,a,seed,step){const r=rng(seed);step=step||6;const[T,R,B,L]=a;const pts=[];
+ let e=edge(0,T,r);for(let x=0,i=0;x<=w;x+=step,i++)pts.push([x,e(i)]);
+ e=edge(0,R,r);for(let y=0,i=0;y<=h;y+=step,i++)pts.push([w-e(i),y]);
+ e=edge(0,B,r);for(let x=w,i=0;x>=0;x-=step,i++)pts.push([x,h-e(i)]);
+ e=edge(0,L,r);for(let y=h,i=0;y>=0;y-=step,i++)pts.push([e(i),y]);
+ return'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')'}
+/* Mughal pointed arch with optional cusps (scalloped). returns array of points */
+function archPts(w,h,spring,cusps,depth){const N=160;
+ const bez=(t,a,b,c,d)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
+ const base=[];for(let i=0;i<=N;i++){const t=i/N;base.push([bez(t,0,0,w*.30,w/2),bez(t,spring,spring*.40,spring*.17,0)])}
+ const left=base.map(p=>p.slice());
+ if(cusps){for(let i=1;i<N;i++){const u=i/N;const d=depth*Math.pow(1-Math.abs(Math.sin(Math.PI*cusps*u)),1.6);
+   const[x0,y0]=base[i-1],[x1,y1]=base[i+1];let nx=-(y1-y0),ny=(x1-x0);const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(nx<0){nx=-nx;ny=-ny}
+   left[i]=[base[i][0]+nx*d,base[i][1]+Math.abs(ny)*d]}left[N]=[w/2,depth*.9]}
+ const pts=[[0,h]];left.forEach(p=>pts.push(p));for(let i=left.length-2;i>=0;i--)pts.push([w-left[i][0],left[i][1]]);pts.push([w,h]);return pts}
+const poly=pts=>'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')';
+const SAMPLE='../../../../../public/samples/full/';
+function prep(root){
+ root.querySelectorAll('[data-src]').forEach(e=>{e.style.backgroundImage=`url(${SAMPLE}${e.dataset.src}.jpg)`;e.classList.add('ph')});
+ root.querySelectorAll('[data-torn]').forEach(e=>{const a=e.dataset.torn.split(',').map(Number);e.style.clipPath=tornPoly(e.offsetWidth||parseFloat(e.style.width),e.offsetHeight||parseFloat(e.style.height),a,+(e.dataset.seed||7),+(e.dataset.step||6))});
+}
+function build(){const tpl=document.getElementById('stage');const n=+document.body.dataset.slides;const row=document.querySelector('.row');
+ const sw=1080, sh=1350;
+ // measure-free: torn needs size from inline style
+ for(let i=0;i<n;i++){const s=document.createElement('div');s.className='slide';const pan=document.createElement('div');pan.className='pan';pan.style.left=(-i*sw)+'px';
+   pan.appendChild(tpl.content.cloneNode(true));s.appendChild(pan);row.appendChild(s);prep(pan);}
+ if(window.after)window.after();
+}
+
+document.fonts.ready.then(build);</script>
+</body></html>

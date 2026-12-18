@@ -1,0 +1,58 @@
+<!doctype html><html data-size="4380x1350"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Marathi&family=Tiro+Devanagari+Hindi&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Inter+Tight:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#1b1b1b;width:4380px;height:1350px;display:flex;gap:20px;overflow:hidden}
+.slide{position:relative;width:1080px;height:1350px;overflow:hidden;background:#E4ECF0;
+ background-image:linear-gradient(180deg,#d9e5ec 0%,#e8eef0 55%,#efeee8 100%)}
+.ph{position:absolute;z-index:2;background-size:cover;background-position:center;border-radius:2px}
+.ph::after{content:"";position:absolute;inset:14px;border:1px solid rgba(255,255,255,.55)}
+.dev{font-family:'Tiro Devanagari Hindi',serif;color:#1E2F55}
+.mr{font-family:'Tiro Devanagari Marathi',serif}
+.en{font:italic 400 40px/1.15 'Cormorant Garamond',serif;color:#1E2F55}
+.lab{font:600 28px/1 'Inter Tight',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#C8325A}
+.abs{position:absolute;z-index:3}
+svg.thread{position:absolute;z-index:1;left:0;top:0;width:1080px;height:1350px;pointer-events:none}
+.band{position:absolute;z-index:2;background:#EADFC8}
+</style></head><body>
+
+<!-- 1 cover -->
+<div class="slide">
+ <div class="ph" style="left:48px;top:48px;width:984px;height:1000px;background-image:url(../../../../../public/samples/full/friends-roadtrip.96aac9.jpg);background-position:50% 60%"></div>
+ <div class="abs dev" style="left:60px;top:1060px;font-size:124px;line-height:1.1">मकर संक्रांति</div>
+ <div class="abs en" style="left:64px;top:1222px">the sun turns north. so do we, up to the terrace.</div>
+ <div class="abs lab" style="right:60px;top:1096px;text-align:right;line-height:1.45">14 · 01 · 2027<br><span style="color:#1E2F55;opacity:.6">uttarayan</span></div>
+</div>
+
+<!-- 2 sky -->
+<div class="slide">
+ <div class="abs lab" style="left:60px;top:70px">7:00 am · the terrace</div>
+ <div class="abs dev" style="left:58px;top:106px;font-size:92px;line-height:1.15">आसमान आज हमारा है।</div>
+ <div class="abs en" style="left:62px;top:222px;font-size:34px">the sky is ours today. everyone is an expert.</div>
+ <div class="ph" style="left:48px;top:284px;width:984px;height:1018px;background-image:url(../../../../../public/samples/full/sunrise-road.0ffd2b.jpg);background-position:50% 18%"></div>
+</div>
+
+<!-- 3 til-gul -->
+<div class="slide">
+ <div class="ph" style="left:48px;top:48px;width:484px;height:960px;background-image:url(../../../../../public/samples/full/mithai.254583.jpg);background-size:1275px auto;background-position:-668px -470px"></div>
+ <div class="ph" style="left:548px;top:48px;width:484px;height:960px;background-image:url(../../../../../public/samples/full/friends-sunset-backs.8089bf.jpg);background-position:50% 50%"></div>
+ <div class="band" style="left:48px;top:1024px;width:984px;height:278px"></div>
+ <div class="abs dev mr" style="left:48px;width:984px;top:1036px;font-size:84px;line-height:1.18;text-align:center">तिळगुळ घ्या,<br>गोड गोड बोला</div>
+ <div class="abs en" style="left:48px;width:984px;top:1244px;text-align:center;font-size:32px">take the sweet, speak sweetly.</div>
+</div>
+
+<!-- 4 end -->
+<div class="slide">
+ <div class="ph" style="left:48px;top:48px;width:984px;height:1000px;background-image:url(../../../../../public/samples/full/golden-field.b1633e.jpg);background-position:50% 50%"></div>
+ <div class="abs dev" style="left:60px;top:1062px;font-size:124px;line-height:1.1">ढील दे!</div>
+ <div class="abs en" style="left:64px;top:1222px">happy sankranti, from our terrace to yours.</div>
+ <div class="abs lab" style="right:60px;top:1096px;text-align:right;line-height:1.45">give it slack<br><span style="color:#1E2F55;opacity:.6">— everyone, all day</span></div>
+</div>
+
+<script>
+// one continuous manjha thread across the whole carousel (global coords, 4 x 1080 wide)
+const P=[[-20,1328],[1700,1334],[2500,760],[3980,-30]],pts=[];for(let k=0;k<=500;k++){const t=k/500,u=1-t;pts.push([0,1].map(j=>u*u*u*P[0][j]+3*u*u*t*P[1][j]+3*u*t*t*P[2][j]+t*t*t*P[3][j]));}
+const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');
+document.querySelectorAll('.slide').forEach((s,i)=>{s.insertAdjacentHTML('beforeend',
+ '<svg class="thread" viewBox="'+(i*1080)+' 0 1080 1350"><path d="'+d+'" fill="none" stroke="rgba(30,47,85,.18)" stroke-width="5" transform="translate(3,5)"/><path d="'+d+'" fill="none" stroke="#C8325A" stroke-width="2.6"/><path d="'+d+'" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="0.9" transform="translate(0,-0.8)"/></svg>')});
+</script></body></html>

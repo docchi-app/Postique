@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html data-size="4380x1920">
+<head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300,0&family=Instrument+Serif:ital@0;1&family=DM+Mono&display=block" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:4380px;height:1920px;background:#1b1b1b;overflow:hidden}</style>
+<script src="fixed-days-of-us.frames.js"></script>
+</head><body>
+<svg width="0" height="0" style="position:absolute"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/></filter></svg>
+<script>
+const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+frames().forEach((h,i)=>{const d=document.createElement('div');d.innerHTML=h;const f=d.firstElementChild;f.style.left=(i*1100)+'px';document.body.appendChild(f);});
+// storyboard shows the landed state of the last beat
+document.getElementById('w1').style.opacity=0;document.getElementById('w2').style.opacity=1;
+document.getElementById('f4').style.opacity=.82;document.getElementById('one').classList.add('blush');
+</script></body></html>

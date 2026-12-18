@@ -1,0 +1,88 @@
+<!doctype html><html data-size="4380x1350"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter+Tight:wght@400;500&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1b1b1b;width:4380px;height:1350px;display:flex;gap:20px}
+.s{position:relative;width:1080px;height:1350px;background:#F6EFE3;overflow:hidden}
+.s:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.55),transparent 60%);}
+.ph{position:absolute;overflow:hidden;box-shadow:0 18px 40px -22px rgba(60,30,10,.45)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.92) contrast(1.02)}
+.ph:after{content:"";position:absolute;inset:14px;border:1.5px solid rgba(214,184,120,.85)}
+canvas{position:absolute;left:0;top:0;z-index:3}
+.cap{position:absolute;left:50px;right:50px;display:flex;align-items:baseline;justify-content:space-between;color:#7A1F2B}
+.it{font:italic 500 62px/1 'Cormorant Garamond'}
+.mono{font:500 20px/1 'Inter Tight';letter-spacing:.28em;text-transform:uppercase;color:#8a6a4a}
+.dev{font:46px/1.2 'Tiro Devanagari Hindi';color:#7A1F2B}
+.big{font:italic 400 104px/0.95 'Cormorant Garamond';color:#7A1F2B}
+.small{font:400 30px/1.35 'Cormorant Garamond';color:#4a3326}
+</style></head><body>
+<div class="s" data-i="0">
+  <div class="ph" style="left:50px;top:200px;width:980px;height:930px"><img src="../../../../../public/samples/full/dupatta-turned.3c1b69.jpg" style="object-position:50% 30%"></div>
+  <div class="cap" style="top:1158px"><div class="big">Shaadi Season</div><div class="mono" style="text-align:right;line-height:1.6">Vol. 03<br>Nov – Feb</div></div>
+  <div class="cap" style="top:1272px"><div class="dev" style="font-size:38px">शादियों का मौसम</div><div class="mono">Swipe in →</div></div>
+</div>
+<div class="s" data-i="1">
+  <div class="ph" style="left:50px;top:200px;width:980px;height:1030px"><img src="../../../../../public/samples/full/mehendi-hands.dbcc4d.jpg" style="object-position:45% 50%"></div>
+  <div class="cap" style="top:1258px"><div class="it">Mehendi, <span style="font-size:40px">and the colour came dark</span></div><div class="mono">06 · 12</div></div>
+</div>
+<div class="s" data-i="2">
+  <div class="ph" style="left:50px;top:200px;width:980px;height:1030px"><img src="../../../../../public/samples/full/concert-crowd.0cd521.jpg" style="object-position:50% 40%"></div>
+  <div class="cap" style="top:1258px"><div class="it">Sangeet, <span style="font-size:40px">uncle had the mic first</span></div><div class="mono">07 · 12</div></div>
+</div>
+<div class="s" data-i="3">
+  <div class="ph" style="left:50px;top:200px;width:480px;height:1030px"><img src="../../../../../public/samples/full/bangles-hands.15f17f.jpg" style="object-position:40% 50%"></div>
+  <div class="ph" style="left:550px;top:200px;width:480px;height:1030px"><img src="../../../../../public/samples/full/mithai.254583.jpg"></div>
+  <div class="cap" style="top:1258px"><div class="it" style="font-size:44px">Six weddings. One lehenga, worn twice.</div><div class="mono">fin.</div></div>
+</div>
+<script>
+// one continuous garland in global coordinates; each slide draws its window
+const SW=1080, N=4, TOTAL=SW*N;
+function rnd(s){let x=Math.sin(s*999.13)*43758.5453;return x-Math.floor(x)}
+const nails=[];for(let x=270;x<TOTAL;x+=540)nails.push(x);
+nails.unshift(-270);nails.push(TOTAL+270);
+function yAt(x){ // catenary-ish between nails
+  for(let k=0;k<nails.length-1;k++){const a=nails[k],b=nails[k+1];if(x>=a&&x<=b){const t=(x-a)/(b-a);return 48+110*Math.sin(Math.PI*t)}}return 48}
+function flower(c,x,y,r,seed){
+  const cols=['#E8901C','#F2A22E','#F2B53A','#DC7A12'];
+  c.save();c.translate(x,y);
+  c.fillStyle='rgba(90,40,0,.18)';c.beginPath();c.arc(2,6,r*1.02,0,7);c.fill();
+  for(let ring=0;ring<4;ring++){
+    const rr=r*(1-ring*0.22), n=14-ring*2;
+    for(let p=0;p<n;p++){
+      const a=p/n*Math.PI*2+rnd(seed+ring*7+p)*0.5+ring;
+      c.fillStyle=cols[Math.floor(rnd(seed+p*3+ring)*4)];
+      c.beginPath();c.ellipse(Math.cos(a)*rr*0.55,Math.sin(a)*rr*0.55,rr*0.48,rr*0.3,a,0,7);c.fill();
+      c.strokeStyle='rgba(150,70,0,.25)';c.lineWidth=1;c.stroke();
+    }
+  }
+  c.fillStyle='#B85E08';c.beginPath();c.arc(0,0,r*0.16,0,7);c.fill();
+  c.restore();
+}
+function leaf(c,x,y,a){c.save();c.translate(x,y);c.rotate(a);c.fillStyle='#3F6B3A';
+  c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(14,-12,40,0);c.quadraticCurveTo(14,12,0,0);c.fill();
+  c.strokeStyle='#2c4d29';c.lineWidth=1.2;c.beginPath();c.moveTo(0,0);c.lineTo(38,0);c.stroke();c.restore()}
+document.querySelectorAll('.s').forEach(s=>{
+  const i=+s.dataset.i, off=i*SW;
+  const cv=document.createElement('canvas');cv.width=SW;cv.height=420;s.appendChild(cv);
+  const c=cv.getContext('2d');
+  // thread
+  c.strokeStyle='#7A1F2B';c.lineWidth=2;c.beginPath();
+  for(let x=-20;x<=SW+20;x+=4){const y=yAt(x+off);x<=-16?c.moveTo(x,y):c.lineTo(x,y)}c.stroke();
+  // flowers along swag (global spacing so seams line up)
+  let k=0;
+  for(let gx=-300;gx<TOTAL+300;gx+=30,k++){
+    const x=gx-off; if(x<-40||x>SW+40)continue;
+    const y=yAt(gx);
+    if(k%7===3){leaf(c,x,y+10,Math.PI/2+0.5);leaf(c,x,y+10,Math.PI/2-0.5)}
+    flower(c,x,y,25,gx);
+  }
+  // hanging drops at nails (nails are never on seams)
+  nails.forEach((nx,ni)=>{const x=nx-off;if(x<-60||x>SW+60)return;
+    const len=ni%2?3:4;
+    c.strokeStyle='#7A1F2B';c.lineWidth=1.5;c.beginPath();c.moveTo(x,48);c.lineTo(x,48+len*44+20);c.stroke();
+    leaf(c,x,48+len*44+6,Math.PI/2-0.25);
+    for(let j=len;j>=0;j--)flower(c,x,48+j*44,j===0?27:22-j,nx*7+j);
+    c.fillStyle='#B8924A';c.beginPath();c.arc(x,48+len*44+64,7,0,7);c.fill();
+  });
+});
+</script></body></html>

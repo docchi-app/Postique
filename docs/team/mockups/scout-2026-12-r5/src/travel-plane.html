@@ -1,0 +1,197 @@
+<!doctype html><html data-size="3420x2084"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Tiro+Devanagari+Hindi&family=Inter+Tight:wght@400;500;600&family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&display=block">
+<style>html,body{margin:0;background:#1b1b1b;width:3420px;height:2084px;overflow:hidden;font-family:'DM Mono',monospace;color:#bbb}
+#wrap{position:absolute;left:0;top:0;width:4560px;height:2778px;transform:scale(.75);transform-origin:0 0}
+h1{position:absolute;left:60px;top:44px;margin:0;font:500 64px 'Cormorant Garamond',serif;color:#eee;letter-spacing:.01em}
+h2{position:absolute;left:62px;top:122px;margin:0;font:400 28px 'DM Mono';color:#8d8d8d}
+#ov{position:absolute;left:1499px;top:170px;border-radius:4px}
+.fr{position:absolute} .fr canvas{display:block} .fr p{margin:22px 0 0;font:400 28px 'DM Mono';color:#9a9a9a} .fr b{color:#eee}</style></head>
+<body><div id="wrap"><h1>B · Airmail — the paper-plane reel</h1><h2 style="top:122px">Long distance Pune → Toronto · 120 bpm · 5 photos incl. both city cards, one every 3 beats, 1 loop · night → day</h2><canvas id="ov" width="1561" height="518"></canvas><div class="fr" style="left:60px;top:738px"><canvas id="f0" width="1080" height="1920"></canvas><p><b>01</b> &nbsp;0.60 s · Pune card · 23:40 IST</p></div><div class="fr" style="left:1180px;top:738px"><canvas id="f1" width="1080" height="1920"></canvas><p><b>02</b> &nbsp;2.15 s · beat 5 · 00:00 IST, at rest</p></div><div class="fr" style="left:2300px;top:738px"><canvas id="f2" width="1080" height="1920"></canvas><p><b>03</b> &nbsp;5.65 s · beat 11 · after the loop, 02:15 IST</p></div><div class="fr" style="left:3420px;top:738px"><canvas id="f3" width="1080" height="1920"></canvas><p><b>04</b> &nbsp;7.90 s · Toronto card · 16:45 EST</p></div></div>
+<script>// ===== Travelling-object reel engine (Canvas 2D) =====
+// World = long panorama. Object moves along a Catmull-Rom spline (arc-length param),
+// progress d(t) = monotone Hermite through beat keyframes, camera = critically damped spring on (objX - W/2 - lead).
+const W=1080,H=1920,TAU=Math.PI*2;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,u)=>a+(b-a)*u;
+const easeIO=u=>{u=clamp(u);return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;};
+const easeOut=u=>1-Math.pow(1-clamp(u),3);
+const easeOut5=u=>1-Math.pow(1-clamp(u),5);
+const easeIOs=u=>-(Math.cos(Math.PI*clamp(u))-1)/2;
+const hex=h=>{h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));};
+const mix=(a,b,u)=>{const A=hex(a),B=hex(b);return '#'+A.map((v,i)=>Math.round(lerp(v,B[i],clamp(u))).toString(16).padStart(2,'0')).join('');};
+function ramp(stops,u){u=clamp(u);for(let i=0;i<stops.length-1;i++){const[a,ca]=stops[i],[b,cb]=stops[i+1];if(u<=b){const q=(u-a)/((b-a)||1);return mix(ca,cb,q*q*(3-2*q)*.5+q*.5);}}return stops[stops.length-1][1];}
+function rgba(h,a){const c=hex(h);return `rgba(${c[0]},${c[1]},${c[2]},${a})`;}
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+
+function makePath(pts,per=160){
+  const P=[pts[0],...pts,pts[pts.length-1]],S=[];
+  for(let i=1;i<P.length-2;i++){const[p0,p1,p2,p3]=[P[i-1],P[i],P[i+1],P[i+2]];const n=Math.max(per,Math.ceil(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/3));
+    for(let j=0;j<n;j++){const u=j/n,u2=u*u,u3=u2*u,f=(a,b,c,d)=>.5*(2*b+(-a+c)*u+(2*a-5*b+4*c-d)*u2+(-a+3*b-3*c+d)*u3);
+      S.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])]);}}
+  S.push(pts[pts.length-1]);
+  const L=[0];for(let i=1;i<S.length;i++)L.push(L[i-1]+Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]));
+  const len=L[L.length-1];
+  const idx=d=>{let lo=0,hi=L.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(L[m]<d)lo=m;else hi=m;}return lo;};
+  return{S,L,len,
+    at(d){d=clamp(d,0,len);const i=idx(d),j=Math.min(i+1,S.length-1),u=(d-L[i])/((L[j]-L[i])||1),a=S[i],b=S[j];
+      const k=Math.max(0,i-3),m=Math.min(S.length-1,j+3);return{x:lerp(a[0],b[0],u),y:lerp(a[1],b[1],u),ang:Math.atan2(S[m][1]-S[k][1],S[m][0]-S[k][0])};},
+    dAtX(x,from=0){for(let i=0;i<S.length;i++)if(L[i]>=from&&S[i][0]>=x)return L[i];return len;},
+    yAtX(x){for(let i=1;i<S.length;i++)if(S[i][0]>=x){const u=(x-S[i-1][0])/((S[i][0]-S[i-1][0])||1);return lerp(S[i-1][1],S[i][1],clamp(u));}return S[S.length-1][1];},
+    stroke(ctx,d0,d1){const i0=idx(Math.max(0,d0)),i1=idx(Math.min(len,d1));ctx.beginPath();const a=this.at(d0);ctx.moveTo(a.x,a.y);for(let i=i0+1;i<=i1;i++)ctx.lineTo(S[i][0],S[i][1]);const b=this.at(d1);ctx.lineTo(b.x,b.y);}
+  };
+}
+// monotone-ish cubic Hermite through keys [[t,d,k]]; k = tangent factor (0 = stop, 1 = cruise)
+function makeProgress(keys){
+  const n=keys.length,m=keys.map((k,i)=>{
+    if(i===0||i===n-1)return (k[2]||0)*(i===0?(keys[1][1]-k[1])/(keys[1][0]-k[0]):(k[1]-keys[i-1][1])/(k[0]-keys[i-1][0]));
+    const s=(keys[i+1][1]-keys[i-1][1])/(keys[i+1][0]-keys[i-1][0]);return (k[2]==null?.5:k[2])*s;});
+  return t=>{if(t<=keys[0][0])return keys[0][1];if(t>=keys[n-1][0])return keys[n-1][1]+m[n-1]*(t-keys[n-1][0]);
+    let i=0;while(t>keys[i+1][0])i++;const[t0,d0]=keys[i],[t1,d1]=keys[i+1],h=t1-t0,u=(t-t0)/h,u2=u*u,u3=u2*u;
+    return(2*u3-3*u2+1)*d0+(u3-2*u2+u)*h*m[i]+(-2*u3+3*u2)*d1+(u3-u2)*h*m[i+1];};
+}
+// damped settle: starts at `from`, ends at 1 with a soft overshoot
+const settle=(dt,from=.88,w=15,z=.42)=>dt<=0?from:1+(from-1)*Math.exp(-z*w*dt)*Math.cos(w*Math.sqrt(1-z*z)*dt);
+const swing=(dt,amp,w=9,decay=3.6)=>dt<=0?0:amp*Math.exp(-decay*dt)*Math.sin(w*dt);
+
+const IMG={};
+function loadImages(names){return Promise.all(names.map(n=>new Promise(r=>{const im=new Image();im.onload=()=>r();im.onerror=()=>r();im.src='../../../../../public/samples/full/'+n+'.jpg';IMG[n]=im;})));}
+function cover(ctx,name,x,y,w,h,fx=.5,fy=.5,zoom=1){const im=IMG[name];if(!im||!im.width){ctx.fillStyle='#888';ctx.fillRect(x,y,w,h);return;}
+  const r=Math.max(w/im.width,h/im.height)*zoom,sw=w/r,sh=h/r,sx=(im.width-sw)*fx,sy=(im.height-sh)*fy;ctx.drawImage(im,sx,sy,sw,sh,x,y,w,h);}
+function spaced(ctx,txt,x,y,sp,align='left'){ // letter-spaced text
+  const ws=[...txt].map(c=>ctx.measureText(c).width),tot=ws.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  let cx=align==='center'?x-tot/2:align==='right'?x-tot:x;const pa=ctx.textAlign;ctx.textAlign='left';
+  [...txt].forEach((c,i)=>{ctx.fillText(c,cx,y);cx+=ws[i]+sp;});ctx.textAlign=pa;return tot;}
+let GRAIN=null;function grain(){if(GRAIN)return GRAIN;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=rng(7),d=g.createImageData(256,256);
+  for(let i=0;i<d.data.length;i+=4){const v=R()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=R()<.5?(window.__BOARD?7:14):0;}g.putImageData(d,0,0);GRAIN=c;return c;}
+
+function buildScene(V){
+  const path=makePath(V.pathPts);
+  let from=0;V.stations.forEach(s=>{s.d=path.dAtX(s.x+(V.popLead??V.lead),from);from=s.d;});
+  const prog=makeProgress(V.keys(path,V.stations));
+  const objAt=t=>{const d=prog(t);return Object.assign(path.at(d),{d});};
+  // camera spring, precomputed at 240 Hz
+  const dt=1/240,N=Math.ceil(V.T*240)+2,cam=new Float32Array(N);let x=V.camStart||0,v=0;const w=V.camW||8.5;
+  const ff=V.ff??.45;for(let i=0;i<N;i++){const t=i*dt,o=objAt(t),vel=(objAt(t+.02).x-objAt(t-.02).x)/.04,tgt=t<(V.camHold||0)?(V.camStart||0):clamp(o.x-W/2-V.lead+ff*2*vel/w,V.camMin||0,V.camMax);const a=w*w*(tgt-x)-2*w*v;v+=a*dt;x+=v*dt;cam[i]=x;}
+  const camAt=t=>{const f=clamp(t,0,V.T)*240,i=Math.floor(f),u=f-i;return lerp(cam[Math.min(i,N-1)],cam[Math.min(i+1,N-1)],u);};
+  // dolly: as a photo lands the camera pushes in (scale 1+k) around the photo's centre, holds through the rest, eases out as the object leaves
+  const rest=V.rest||.9,dk=V.dollyK||0;
+  const dolly=t=>{let a=0,F=H/2;V.stations.forEach(s=>{if(s.noDolly)return;const u=t-s.T;let b=0;if(u>-.12&&u<rest+.45)b=u<.3?easeIO((u+.12)/.42):u<rest?1:1-easeIO((u-rest)/.45);if(b>a){a=b;F=s.focusY||H/2;}});return{a,F};};
+  const view=t=>{const c=camAt(t),cx=c+W/2,D=dolly(t),ds=1+dk*D.a,dcy=D.F-(D.F-H/2)/ds;if(t<V.zoom[0])return{cx,cy:dcy,s:ds,e:0};
+    const e=easeIO((t-V.zoom[0])/V.zoom[1]);return{cx:lerp(cx,V.endCx,e),cy:lerp(dcy,V.endCy,e),s:Math.exp(lerp(Math.log(ds),Math.log(V.endS),e)),e};};
+  return{V,path,prog,objAt,camAt,view,dolly};
+}
+// set world transform for a parallax layer p (1 = world). base = [scale, ox, oy] of the canvas.
+function worldTf(ctx,base,v,p=1){const camL=v.cx-W/2,off=camL*(1-p);const s=v.s*base[0];
+  ctx.setTransform(s,0,0,s,base[1]+base[0]*(W/2+(off-v.cx)*v.s),base[2]+base[0]*(H/2-v.cy*v.s));}
+function screenTf(ctx,base){ctx.setTransform(base[0],0,0,base[0],base[1],base[2]);}
+// sky as vertical strips in world space, each with its own vertical gradient
+function skyStrips(ctx,v,topFn,horFn,horY=1500,px=18){const hw=(v.hw||W/2)/v.s,x0=v.cx-hw-4,x1=v.cx+hw+4,sw=px/v.s,n=Math.ceil((x1-x0)/sw);
+  for(let i=0;i<n;i++){const xm=x0+(i+.5)*sw,g=ctx.createLinearGradient(0,0,0,horY);g.addColorStop(0,topFn(xm));g.addColorStop(1,horFn(xm));
+    const ov=1.5/v.s;ctx.fillStyle=g;ctx.fillRect(x0+i*sw-ov,-40000,sw+2*ov,40000+horY);ctx.fillStyle=horFn(xm);ctx.fillRect(x0+i*sw-ov,horY-1,sw+2*ov,12000);}}
+// measured photo area (screen) of a list of world rects
+function photoArea(v,rects){let a=0;rects.forEach(r=>{const x0=(r.x-v.cx)*v.s+W/2,y0=(r.y-v.cy)*v.s+H/2,x1=x0+r.w*v.s,y1=y0+r.h*v.s;
+  const w=Math.max(0,Math.min(W,x1)-Math.max(0,x0)),h=Math.max(0,Math.min(H,y1)-Math.max(0,y0));a+=w*h*(r.k||1);});return a/(W*H);}
+
+// ---- page runners ----
+async function fontsReady(list){await Promise.all(list.map(f=>document.fonts.load(f).catch(()=>0)));await document.fonts.ready;}
+async function runVideo(V){
+  await fontsReady(V.fonts);await loadImages(V.images);const S=buildScene(V);
+  const cv=document.getElementById('c'),ctx=cv.getContext('2d');const base=[cv.width/W,0,0];
+  let t0=null,frozen=false;const loop=now=>{if(frozen)return;if(t0==null)t0=now;const t=Math.min((now-t0)/1000,V.T);V.draw(ctx,t,S,base);requestAnimationFrame(loop);};
+  requestAnimationFrame(loop);
+  window.__seek=t=>{frozen=true;V.draw(ctx,t,S,base);};// for QA screenshots: freeze at t
+}
+async function runBoard(V,frames,opt={}){window.__BOARD=1;
+  await fontsReady(V.fonts);await loadImages(V.images);const S=buildScene(V);const out=[];
+  frames.forEach((f,i)=>{const cv=document.getElementById('f'+i),ctx=cv.getContext('2d');const base=[cv.width/W,0,0];V.draw(ctx,f.t,S,base);
+    out.push(V.area?V.area(f.t,S):0);});
+  // overview strip
+  const ov=document.getElementById('ov');if(ov){const ctx=ov.getContext('2d');const s=ov.width/V.worldW;
+    const v={cx:V.worldW/2,cy:V.ovCy||H/2,s:s,e:1,hw:ov.width/2+4};const base=[1,0,0];
+    // render a fully-landed world at overview scale: emulate view by passing a fake time after the end but with custom view
+    V.draw(ctx,V.T,S,[1,-(W/2-ov.width/2),-(H/2-ov.height/2)],v,true);
+    screenTf(ctx,[1,0,0]);ctx.lineWidth=3;
+    frames.forEach((f,i)=>{const fv=S.view(f.t);if(fv.e>0)return;const x=(fv.cx-W/2-V.worldW/2)*s+ov.width/2,y=(0-(V.ovCy||H/2))*s+ov.height/2;
+      ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeRect(x,y,W*s,H*s);ctx.fillStyle='#fff';ctx.font='500 28px "DM Mono"';ctx.fillText('0'+(i+1),x+8,y+32);});
+  }
+  window.__areas=out;document.body.dataset.ready=1;
+}
+
+// ===== B · "Airmail" — paper plane, Pune -> Toronto (long distance) =====
+const PL_ST=[
+ {img:'night-city-neon.b12967',city:'Pune',cap:'sending this the long way round.',mono:'PUNE  ·  18.52° N  ·  23:40 IST',tilt:-.01,fy:.5,T:.15},
+ {img:'chai-hand.b7e66a',cap:'My midnight chai. Your 1:30 pm one.',mono:'PNQ 00:00  ·  YYZ 13:30',tilt:.012,fy:.45,T:1.65},
+ {img:'vintage-then.46756c',cap:'Goa, the week before the gate.',mono:'PNQ 01:10  ·  YYZ 14:40',tilt:-.012,fx:.5,T:3.15},
+ {img:'silhouette-window.94aaad',cap:'Video call. 4% battery. Stayed.',mono:'PNQ 02:15  ·  YYZ 15:45',tilt:.012,fx:.4,T:5.15},
+ {img:'coffee-view.74e974',city:'Toronto',cap:'landed in your afternoon.',mono:'TORONTO  ·  43.65° N  ·  16:45 EST',tilt:-.008,fx:.35,T:6.65},
+];
+function towers(seed,x0,x1,base,hmin,hmax,gap=.2){const R=rng(seed),B=[];let x=x0;while(x<x1){const w=90+R()*170;B.push({x,w,top:base-(hmin+R()*(hmax-hmin)),r:R(),q:R()});x+=w+(R()<gap?10+R()*60:-1);}return B;}
+function drawPlane(ctx,x,y,a,sc=1){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(sc,sc);
+  ctx.shadowColor='rgba(10,15,30,.25)';ctx.shadowBlur=16;ctx.shadowOffsetY=10;
+  ctx.fillStyle='#D9D2C4';ctx.beginPath();ctx.moveTo(70,0);ctx.lineTo(-58,26);ctx.lineTo(-36,4);ctx.closePath();ctx.fill(); // under fold
+  ctx.shadowColor='transparent';
+  ctx.fillStyle='#FBF8F1';ctx.beginPath();ctx.moveTo(70,0);ctx.lineTo(-62,-34);ctx.lineTo(-36,4);ctx.closePath();ctx.fill(); // wing
+  ctx.fillStyle='#EDE6D8';ctx.beginPath();ctx.moveTo(70,0);ctx.lineTo(-36,4);ctx.lineTo(-44,16);ctx.closePath();ctx.fill();   // keel
+  ctx.strokeStyle='rgba(30,36,51,.45)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(70,0);ctx.lineTo(-36,4);ctx.stroke();
+  ctx.restore();}
+function postmark(ctx,x,y,r,txt,col){ctx.save();ctx.translate(x,y);ctx.rotate(-.22);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=3;ctx.globalAlpha*=.8;
+  ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(0,0,r-10,0,TAU);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-r+18,0);ctx.lineTo(r-18,0);ctx.stroke();
+  for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(r+8,-18+i*12);for(let k=0;k<6;k++)ctx.quadraticCurveTo(r+20+k*24,-24+i*12,r+32+k*24,-18+i*12);ctx.stroke();}
+  ctx.restore();}
+const PLANE={
+  id:'travel-plane',T:8.0,worldW:5780,lead:300,popLead:260,camHold:0,camMax:5780-1080,camW:11,rest:1.0,dollyK:.05,zoom:[99,1],endS:.142,endCx:2890,endCy:2368,ovCy:960,
+  fonts:['400 100px "Instrument Serif"','italic 400 60px "Instrument Serif"','400 28px "DM Mono"','500 28px "DM Mono"'],
+  images:PL_ST.map(s=>s.img),
+  stations:PL_ST.map((s,i)=>Object.assign({x:[540,1640,2740,4140,5240][i],focusY:1075},s)),
+  pathPts:[[700,240],[800,215],[1100,200],[1500,215],[1900,205],[2300,220],[2700,212],[3000,210],[3200,215],[3420,150],[3440,60],[3330,30],[3240,90],[3290,200],[3450,240],[3700,215],[4100,200],[4400,210],[4800,215],[5500,210],[5800,205],[6100,200]],
+  keys(path,st){const k=[[0,st[0].d,0]];st.forEach((s,i)=>{if(i>0)k.push([s.T,s.d,.15]);k.push([s.T+1.0,s.d+(i==4?80:60),.15]);});k[k.length-1][0]=8.0;return k;},
+  top:x=>ramp([[0,'#10172D'],[.25,'#18224A'],[.45,'#3D4675'],[.58,'#9A7C93'],[.7,'#9DB9D6'],[1,'#B7D3EA']],x/5780),
+  hor:x=>ramp([[0,'#232C52'],[.3,'#333D69'],[.48,'#C98E83'],[.6,'#F1C9A2'],[.74,'#EDEDE6'],[1,'#F3F0E8']],x/5780),
+  ft(s){return 430;},
+  draw(ctx,t,S,base,vOver,overview){
+    const V=PLANE,v=vOver||S.view(t),o=S.objAt(overview?99:t),path=S.path;
+    screenTf(ctx,base);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+    worldTf(ctx,base,v,1);skyStrips(ctx,v,V.top,V.hor,1700,5);
+    // stars (night side) and moon / sun
+    worldTf(ctx,base,v,.18);{const R=rng(3);for(let i=0;i<170;i++){const x=-1200+R()*4600,y=40+R()*1350,a=clamp(1-(x+600)/3800)*(.35+.65*R())*(.75+.25*Math.sin(t*3+i));
+      ctx.fillStyle=`rgba(255,248,230,${a})`;ctx.beginPath();ctx.arc(x,y,1.2+R()*2.2,0,TAU);ctx.fill();}}
+    worldTf(ctx,base,v,.3);{ctx.save();ctx.beginPath();ctx.rect(0,0,2000,2000);ctx.arc(890,402,56,0,TAU,true);ctx.clip('evenodd');ctx.fillStyle='#F3E9D2';ctx.beginPath();ctx.arc(860,420,62,0,TAU);ctx.fill();ctx.restore();
+      const sx=2560,sy=1080,g=ctx.createRadialGradient(sx,sy,60,sx,sy,300);g.addColorStop(0,'rgba(255,236,200,.45)');g.addColorStop(1,'rgba(255,236,200,0)');ctx.fillStyle=g;ctx.fillRect(sx-300,sy-300,600,600);ctx.fillStyle='#FFF4DC';ctx.beginPath();ctx.arc(sx,sy,64,0,TAU);ctx.fill();}
+    // far hills (Pune ridge) + far towers
+    worldTf(ctx,base,v,.5);ctx.fillStyle='#1C2446';ctx.beginPath();ctx.moveTo(-1500,1900);for(let x=-1500;x<=2400;x+=40){const tp=clamp((2300-x)/900);ctx.lineTo(x,1760-tp*tp*(3-2*tp)*(240+90*Math.sin(x/260)+60*Math.sin(x/97+1)+(x>300&&x<700?90*Math.sin((x-300)/400*Math.PI):0)));}ctx.lineTo(2400,1900);ctx.fill();
+    // water
+    worldTf(ctx,base,v,1);{const g=ctx.createLinearGradient(1250,0,6200,0);g.addColorStop(0,'#1A2242');g.addColorStop(.5,'#6F7593');g.addColorStop(1,'#A9BCCB');ctx.fillStyle=g;ctx.fillRect(1250,1735,8000,300);
+      ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=2;const R=rng(9);for(let i=0;i<60;i++){const x=1300+R()*5200,y=1760+R()*160,w=40+R()*120;ctx.beginPath();ctx.moveTo(x+6*Math.sin(t*2+i),y);ctx.lineTo(x+w+6*Math.sin(t*2+i),y);ctx.stroke();}}
+    // Pune (left) and Toronto (right) skylines, world space
+    {const P=towers(21,-1600,1180,1800,90,300,.12);P.forEach(b=>{ctx.fillStyle='#0E1430';ctx.fillRect(b.x,b.top,b.w,1840-b.top);if(b.r<.5){ctx.fillRect(b.x+b.w*.3,b.top-40,b.w*.3,40);}
+        const R=rng(Math.floor(b.x));for(let yy=b.top+24;yy<1780;yy+=34)for(let xx=b.x+14;xx<b.x+b.w-20;xx+=30)if(R()<.22){ctx.fillStyle=`rgba(255,${190+R()*40|0},120,${.55+R()*.4})`;ctx.fillRect(xx,yy,12,16);}});
+     [[34,'#9AA8BB',.72,140,420],[33,'#5E6C84',1,120,560]].forEach(([sd,col,k,h0,h1])=>{const T2=towers(sd,4500,8000,1800,h0,h1,.18);T2.forEach(b=>{const w=b.w*k;ctx.fillStyle=col;ctx.fillRect(b.x,b.top,w,1840-b.top);
+        if(b.r<.4){ctx.fillRect(b.x+w*.2,b.top-60,w*.6,60);if(b.q<.5)ctx.fillRect(b.x+w*.48,b.top-150,3,90);}
+        ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(b.x,b.top,w*.3,1840-b.top);ctx.fillStyle='rgba(255,255,255,.07)';for(let yy=b.top+30;yy<1800;yy+=28)ctx.fillRect(b.x,yy,w,2);});});
+     ctx.fillStyle='#46536A';const nx=5650;ctx.fillRect(nx-9,640,18,1200);ctx.beginPath();ctx.moveTo(nx-40,1800);ctx.lineTo(nx-9,1100);ctx.lineTo(nx+9,1100);ctx.lineTo(nx+40,1800);ctx.fill();ctx.beginPath();ctx.ellipse(nx,1000,46,26,0,0,TAU);ctx.fill();ctx.fillRect(nx-2,420,4,230);}
+    {const g=ctx.createLinearGradient(-1500,0,9000,0);g.addColorStop(0,'#0B1028');g.addColorStop(.5,'#1A2240');g.addColorStop(1,'#232C48');ctx.fillStyle=g;ctx.fillRect(-3000,2030,14000,14000);const g2=ctx.createLinearGradient(0,1830,0,2040);g2.addColorStop(0,'rgba(11,16,40,0)');g2.addColorStop(1,'#141B36');ctx.fillStyle=g2;ctx.fillRect(-3000,1830,14000,212);}
+    // dashed route
+    const dNow=overview?S.prog(8):o.d;ctx.setLineDash([16,14]);ctx.lineDashOffset=-t*40;ctx.strokeStyle='#C8423B';ctx.lineWidth=3.4/Math.max(v.s,.3);ctx.lineCap='round';path.stroke(ctx,0,dNow);ctx.stroke();ctx.setLineDash([]);
+    // framed photos: mat 1050x1430, band 150 (mono 28 + italic 52), image 980x1250; city cards carry the city name on the photo
+    V.stations.forEach(s=>{const dt=overview?9:t-s.T+.12;if(dt<=0)return;const fw=1050,fh=1430,top=300,sc=settle(dt,.84,14,.45),al=clamp(dt/.12),rot=s.tilt+swing(dt,.06,10,5);
+      ctx.save();ctx.globalAlpha=al;ctx.translate(s.x,top+fh/2);ctx.rotate(rot);ctx.scale(sc,sc);ctx.translate(-fw/2,-fh/2);
+      ctx.shadowColor='rgba(8,12,28,.35)';ctx.shadowBlur=50;ctx.shadowOffsetY=24;ctx.fillStyle='#F4EFE6';ctx.fillRect(0,0,fw,fh);ctx.shadowColor='transparent';
+      ctx.strokeStyle='rgba(47,93,140,.9)';ctx.lineWidth=3;ctx.strokeRect(14,14,fw-28,fh-28);
+      ctx.fillStyle='#2F5D8C';ctx.font='500 28px "DM Mono"';ctx.textAlign='left';spaced(ctx,s.mono,36,62,2);
+      ctx.fillStyle='#1E2433';ctx.font='italic 400 52px "Instrument Serif"';ctx.fillText(s.cap,34,124);
+      cover(ctx,s.img,35,150,fw-70,1250,s.fx||.5,s.fy||.5);
+      if(s.city){const g=ctx.createLinearGradient(0,800,0,1400);g.addColorStop(0,'rgba(10,14,30,0)');g.addColorStop(1,'rgba(10,14,30,.6)');ctx.fillStyle=g;ctx.fillRect(35,800,fw-70,600);
+        const end=s.city==='Toronto'&&!overview?easeIO((t-6.98)/.4):0,ca=clamp((dt-.12)/.3);ctx.fillStyle='#F4EFE6';ctx.textAlign='left';
+        if(end<1){ctx.globalAlpha=al*ca*(1-end);ctx.font='400 230px "Instrument Serif"';ctx.fillText(s.city,80,1330);}
+        if(end>0){ctx.globalAlpha=al*end;ctx.font='400 150px "Instrument Serif"';ctx.fillText('See you',80,1170+20*(1-end));ctx.fillText('in March.',80,1310+20*(1-end));}
+        ctx.globalAlpha=al;}
+      ctx.globalAlpha=al*clamp((dt-.15)/.2);postmark(ctx,fw-130,86,56,[],'#C8423B');
+      ctx.restore();});
+    // plane
+    {const a=o.ang,bob=overview?0:6*Math.sin(t*4);const ps=1+1.5*v.e;drawPlane(ctx,o.x,o.y+bob,a,1.25*ps);}
+    screenTf(ctx,base);ctx.globalAlpha=.55;ctx.fillStyle=ctx.createPattern(grain(),'repeat');ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+  },
+  area(t,S){const v=S.view(t),R=[];PLANE.stations.forEach(s=>{const dt=t-s.T+.12;if(dt<=0)return;const sc=settle(dt,.84,14,.45),w=980*sc,h=1250*sc;R.push({x:s.x-w/2,y:1015+60*sc-h/2,w,h});});return photoArea(v,R);}
+};
+
+runBoard(PLANE,[{"t": 0.6}, {"t": 2.15}, {"t": 5.65}, {"t": 7.9}]);</script></body></html>

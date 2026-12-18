@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html data-size="5480x1350">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@500&family=DM+Mono&family=Tiro+Devanagari+Hindi&display=block" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:5480px;height:1350px;background:#1b1b1b;overflow:hidden}
+.slide{position:absolute;top:0;width:1080px;height:1350px;overflow:hidden}
+.strip{position:absolute;top:0;width:5400px;height:1350px;
+ background:linear-gradient(90deg,#A2676F 0%,#8E5E78 12%,#73557F 24%,#57497A 38%,#3C3B6A 52%,#2A2D59 66%,#1B2146 78%,#10162F 84%,#0A0F24 90%,#070B1C 100%)}
+.vveil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,30,.22),rgba(255,230,210,.06) 50%,rgba(10,10,30,.28))}
+.grain{position:absolute;inset:0;filter:url(#g);opacity:.08;mix-blend-mode:overlay}
+.ph{position:absolute;left:40px;width:1000px;background-size:cover;background-position:center;border-radius:6px;overflow:hidden;
+ box-shadow:0 20px 50px -24px rgba(5,5,20,.7)}
+.top{top:40px;height:560px}.bot{top:750px;height:560px}
+.ph .scrim{position:absolute;left:0;right:0;height:170px}
+.top .scrim{top:0;background:linear-gradient(180deg,rgba(10,8,20,.6),rgba(10,8,20,0))}
+.bot .scrim{bottom:0;background:linear-gradient(0deg,rgba(10,8,20,.6),rgba(10,8,20,0))}
+.lab{position:absolute;left:34px;display:flex;align-items:baseline;gap:18px;color:#F7F0E6}
+.top .lab{top:30px}.bot .lab{bottom:28px}
+.city{font-family:'Inter Tight',sans-serif;font-weight:500;font-size:28px;letter-spacing:.3em}
+.time{font-family:'DM Mono',monospace;font-size:28px;letter-spacing:.06em;opacity:.9}
+.dot{width:9px;height:9px;border-radius:50%;background:#F7F0E6;align-self:center;opacity:.9}
+.band{position:absolute;top:600px;height:150px;display:flex;align-items:center;justify-content:center;color:#F7F0E6;text-align:center}
+.line{font-family:'Instrument Serif',serif;font-size:54px;line-height:1.1}
+.line i{font-style:italic}
+.cap{font-family:'Inter Tight',sans-serif;font-weight:500;font-size:28px;letter-spacing:.3em;text-transform:uppercase;opacity:.85}
+.star{position:absolute;border-radius:50%;background:#FFF6E6}
+.moon{border-radius:50%;background:radial-gradient(circle at 42% 40%,#FFFBF2,#EFE6D4 70%,#E2D6C0);box-shadow:0 0 22px 6px rgba(255,244,220,.35),0 0 60px 20px rgba(255,236,205,.12)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/></filter></svg>
+<template id="strip">
+ <div class="strip">
+  <div class="vveil"></div><div class="grain"></div>
+  <div id="stars"></div>
+  <!-- S1 cover -->
+  <div class="ph top" style="left:40px;background-image:url(../../../../../public/samples/full/friends-roadtrip.96aac9.jpg);background-position:50% 62%"><div class="scrim"></div><div class="lab"><span class="city">PUNE</span><span class="time">7:10 PM</span></div></div>
+  <div class="band" style="left:90px;width:900px;justify-content:space-between;text-align:left">
+    <div class="line" style="font-size:108px;font-style:italic;letter-spacing:-.01em;line-height:1">Same Moon</div>
+    <div class="cap" style="text-align:right;line-height:1.5">Pune ↔ Toronto<br>10h 30m apart</div>
+  </div>
+  <div class="ph bot" style="left:40px;background-image:url(../../../../../public/samples/full/sunrise-road.0ffd2b.jpg);background-position:50% 55%"><div class="scrim"></div><div class="lab"><span class="city">TORONTO</span><span class="time">8:40 AM</span></div></div>
+  <!-- S2 -->
+  <div class="ph top" style="left:1120px;background-image:url(../../../../../public/samples/full/chai-hand.b7e66a.jpg);background-position:50% 38%"><div class="scrim"></div><div class="lab"><span class="city">PUNE</span><span class="time">8:15 PM</span></div></div>
+  <div class="band" style="left:1170px;width:900px"><div class="line">My chai, your coffee. <i>Same call.</i></div></div>
+  <div class="ph bot" style="left:1120px;background-image:url(../../../../../public/samples/full/coffee-view.74e974.jpg);background-position:50% 60%"><div class="scrim"></div><div class="lab"><span class="city">TORONTO</span><span class="time">9:45 AM</span></div></div>
+  <!-- S3 -->
+  <div class="ph top" style="left:2200px;background-image:url(../../../../../public/samples/full/night-city-neon.b12967.jpg);background-position:50% 55%"><div class="scrim"></div><div class="lab"><span class="city">PUNE</span><span class="time">9:30 PM</span></div></div>
+  <div class="band" style="left:2250px;width:900px"><div class="line">I tell you my whole day <i>while yours begins.</i></div></div>
+  <div class="ph bot" style="left:2200px;background-image:url(../../../../../public/samples/full/cafe-window.db8c63.jpg);background-position:50% 55%"><div class="scrim"></div><div class="lab"><span class="city">TORONTO</span><span class="time">11:00 AM</span></div></div>
+  <!-- S4 -->
+  <div class="ph top" style="left:3280px;background-image:url(../../../../../public/samples/full/diya-diwali.cadfa5.jpg);background-position:50% 50%"><div class="scrim"></div><div class="lab"><span class="city">PUNE</span><span class="time">10:50 PM</span></div></div>
+  <div class="band" style="left:3330px;width:900px"><div class="line">You fall asleep mid-sentence. <i>I stay on.</i></div></div>
+  <div class="ph bot" style="left:3280px;background-image:url(../../../../../public/samples/full/silhouette-window.94aaad.jpg);background-position:50% 30%"><div class="scrim"></div><div class="lab"><span class="city">TORONTO</span><span class="time">12:20 PM</span></div></div>
+  <!-- S5 end: type-led, the moon lives in the ribbon only -->
+  <div class="band" style="left:4410px;width:900px;justify-content:center;gap:40px"><div class="moon" style="position:relative;width:58px;height:58px;flex:none"></div><div class="line" style="font-style:italic;font-size:100px;line-height:1">Same moon.</div><div class="cap" style="text-align:left;line-height:1.5">12,000 km<br>one sky</div></div>
+  <div class="ph top" style="left:4360px;background-image:url(../../../../../public/samples/full/mumbai-seaface.8f932a.jpg);background-position:50% 22%"><div class="scrim"></div><div class="lab"><span class="city">PUNE</span><span class="time">11:40 PM</span></div></div>
+  <div class="ph bot" style="left:4360px;background-image:url(../../../../../public/samples/full/himachal-road.c3d3fe.jpg);background-size:250%;background-position:80% 0%"><div class="scrim"></div><div style="position:absolute;left:0;right:0;top:0;height:150px;background:linear-gradient(180deg,rgba(7,11,28,.55),rgba(7,11,28,0))"></div><div class="lab"><span class="city">TORONTO</span><span class="time">1:10 PM</span></div></div>
+ </div>
+</template>
+<script>
+// seeded stars, denser to the right (night arrives), only in the sky ribbon / margins
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const t=document.getElementById('strip');const host=t.content.getElementById('stars');let h='';
+for(let i=0;i<260;i++){const x=Math.pow(rnd(),.55)*5400;const y=rnd()*1350;const sz=rnd()<.12?3.2:1.6+rnd();
+ const a=Math.min(1,(x/5400)*1.2)*(.4+rnd()*.6); if(x<900&&rnd()<.8)continue;
+ h+=`<div class="star" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${sz}px;height:${sz}px;opacity:${a.toFixed(2)}"></div>`;}
+for(let i=0;i<34;i++){const x=4340+rnd()*1040,y=604+rnd()*142;const sz=rnd()<.15?3:1.4+rnd();h+=`<div class="star" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${sz}px;height:${sz}px;opacity:${(.45+rnd()*.5).toFixed(2)}"></div>`;}
+host.innerHTML=h;
+for(let i=0;i<5;i++){const s=document.createElement('div');s.className='slide';s.style.left=(i*1100)+'px';
+ const c=t.content.cloneNode(true);c.querySelector('.strip').style.left=(-i*1080)+'px';s.appendChild(c);document.body.appendChild(s);}
+</script>
+</body>
+</html>

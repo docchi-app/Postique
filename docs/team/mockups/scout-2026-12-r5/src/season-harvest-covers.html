@@ -1,0 +1,69 @@
+<!doctype html><html data-size="3280x1350"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi&family=Noto+Serif+Gurmukhi:wght@500;600&family=Noto+Serif+Tamil:wght@500;600&family=Cormorant+Garamond:ital,wght@1,400;1,500&family=Inter+Tight:wght@600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#1b1b1b;width:3280px;height:1350px;display:flex;gap:20px;overflow:hidden}
+.slide{position:relative;width:1080px;height:1350px;overflow:hidden}
+.ph{position:absolute;z-index:2;left:48px;top:48px;width:984px;height:1000px;background-size:cover;background-position:center;border-radius:2px}
+.ph::after{content:"";position:absolute;inset:14px;border:1px solid rgba(255,255,255,.5)}
+.t{position:absolute;z-index:3;left:60px;top:1062px;line-height:1.15}
+.en{position:absolute;z-index:3;left:64px;top:1186px;font:italic 400 40px/1.15 'Cormorant Garamond',serif}
+.lab{position:absolute;z-index:3;left:64px;top:1268px;font:600 28px/1 'Inter Tight',sans-serif;letter-spacing:.12em;text-transform:uppercase}
+svg{position:absolute;z-index:1;left:0;top:0;width:1080px;height:1350px;pointer-events:none}
+/* lohri */
+.lohri{background:radial-gradient(90% 60% at 50% 100%,#3a1a0c 0%,#1C100B 70%)}
+.lohri .ph{filter:saturate(1.15) contrast(1.08) brightness(.86) sepia(.12)}
+.lohri .ph::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(28,12,6,.62) 0%,rgba(28,12,6,.15) 38%,rgba(255,110,20,0) 60%,rgba(255,110,20,.35) 100%)}
+.lohri .t{font:600 84px/1.2 'Noto Serif Gurmukhi',serif;color:#F2B45C;top:1056px;white-space:nowrap}
+.lohri .en{color:#F3E3CC}.lohri .lab{color:#F2B45C}.lohri .lab span{color:#F3E3CC;opacity:.55}
+/* sankranti */
+.sank{background:linear-gradient(180deg,#d9e5ec 0%,#e8eef0 55%,#efeee8 100%)}
+.sank .t{font:400 112px/1.1 'Tiro Devanagari Hindi',serif;color:#1E2F55}
+.sank .en{color:#1E2F55}.sank .lab{color:#C8325A}.sank .lab span{color:#1E2F55;opacity:.6}
+/* pongal */
+.pong{background:#F5F0E4}
+.pong .t{font:600 72px/1.3 'Noto Serif Tamil',serif;color:#3C6B35;top:1064px;white-space:nowrap}
+.pong .en{color:#3a2a12}.pong .lab{color:#B9861A}.pong .lab span{color:#3C6B35;opacity:.75}
+</style></head><body>
+
+<div class="slide lohri" id="lohri">
+ <div class="ph" style="background-image:url(../../../../../public/samples/full/friends-sunset-backs.8089bf.jpg);background-position:50% 55%"></div>
+ <div class="t">ਲੋਹੜੀ ਦੀਆਂ ਵਧਾਈਆਂ</div>
+ <div class="en">the longest night, the warmest circle.</div>
+ <div class="lab">13 · 01 · 2027 <span>· lohri</span></div>
+</div>
+
+<div class="slide sank" id="sank">
+ <div class="ph" style="background-image:url(../../../../../public/samples/full/friends-roadtrip.96aac9.jpg);background-position:50% 60%"></div>
+ <div class="t">मकर संक्रांति</div>
+ <div class="en">the sun turns north. so do we, up to the terrace.</div>
+ <div class="lab">14 · 01 · 2027 <span>· uttarayan</span></div>
+</div>
+
+<div class="slide pong" id="pong">
+ <div class="ph" style="background-image:url(../../../../../public/samples/full/golden-field.b1633e.jpg);background-position:50% 60%;filter:saturate(1.1) sepia(.12)"></div>
+ <div class="t">பொங்கலோ பொங்கல்</div>
+ <div class="en">may it overflow: the pot, the fields, the house.</div>
+ <div class="lab">15 · 01 · 2027 <span>· thai pongal</span></div>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function svg(el){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 1080 1350');el.appendChild(s);return s}
+function add(s,tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);s.appendChild(e);return e}
+// Lohri: sparks rising from below the frame into the photo (seeded)
+(()=>{const s=svg(document.getElementById('lohri'));let r=7;const R=()=>(r=(r*9301+49297)%233280)/233280;
+ const defs=add(s,'defs',{});const g=add(defs,'radialGradient',{id:'sp'});add(g,'stop',{offset:'0','stop-color':'#fff3c4'});add(g,'stop',{offset:'.4','stop-color':'#ffb347'});add(g,'stop',{offset:'1','stop-color':'#ff7a1a','stop-opacity':'0'});
+ for(let i=0;i<70;i++){const y=1040-Math.pow(R(),1.7)*560;const x=120+R()*840+Math.sin(y/90)*30;const sz=(3+R()*9)*(0.45+(y-480)/600);add(s,'circle',{cx:x,cy:y,r:Math.max(1.5,sz),fill:'url(#sp)',opacity:(0.35+R()*0.65).toFixed(2)});}
+ })();
+// Sankranti: one manjha thread
+(()=>{const s=svg(document.getElementById('sank'));const d='M -20 1332 C 420 1340, 820 1322, 950 1200 S 1020 1080, 1000 1000';
+ add(s,'path',{d,fill:'none',stroke:'rgba(30,47,85,.18)','stroke-width':5,transform:'translate(3,5)'});add(s,'path',{d,fill:'none',stroke:'#C8325A','stroke-width':2.6});add(s,'path',{d,fill:'none',stroke:'rgba(255,255,255,.55)','stroke-width':.9});})();
+// Pongal: one fine rule + a single small kolam mark (3x3 pulli, one looping line)
+(()=>{const s=svg(document.getElementById('pong'));const cx=990,cy=1282,g=16;
+ add(s,'line',{x1:640,x2:944,y1:cy,y2:cy,stroke:'#B9861A','stroke-width':1.2,'stroke-opacity':.8});
+ for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)add(s,'circle',{cx:cx+a*g,cy:cy+b*g,r:2.4,fill:'#B9861A'});
+ const r=g*0.72;let d='';[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{const x=cx+a*g,y=cy+b*g;d+='M '+(x-r)+' '+y+' a '+r+' '+r+' 0 1 0 '+(2*r)+' 0 a '+r+' '+r+' 0 1 0 '+(-2*r)+' 0 ';});
+ add(s,'path',{d,fill:'none',stroke:'#3C6B35','stroke-width':1.6});
+ add(s,'rect',{x:cx-g*1.25,y:cy-g*1.25,width:g*2.5,height:g*2.5,transform:'rotate(45 '+cx+' '+cy+')',fill:'none',stroke:'#3C6B35','stroke-width':1.6});})();
+</script></body></html>
