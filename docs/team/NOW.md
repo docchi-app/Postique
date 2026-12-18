@@ -5,7 +5,12 @@ App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
-## Live children: NONE (all builders/DAs archived).
+## Live children (started 2026-12-18 ~10:10Z, all report to lead #12, read-only design studies, one push each)
+- Study A template factory (engine 2): session_01DKV8rjXxNAwnCEqno5sMwe → branch study/template-factory, research/study-template-factory.md. Owns the core schema.
+- Study B Reels design: session_01DKV8rh2ktY1bioVmCvH1FY → study/reels-design, research/study-reels-design.md.
+- Study C music engine: session_01DKV8ricm44xytVx3TjXccK → study/music-engine, research/study-music-engine.md.
+- Trend scout first run (scheduled-task session cse_01DKV8rjcK4HiQVss5o38YMj) → scout/2026-12.
+- Owner will discuss factory, Reels and music SEPARATELY: present each study on its own; reconcile B/C "schema needs" into A.
 
 ## Engines (D-059)
 - Engine 1 trend scout LIVE: features/trend-scout.md. Scheduled task trig_01DTe34RNN7MPKyjCPd4nqog (1st of month 14:09 IST, fresh session, push notification). First run fired by hand 2026-12-18 ~10:05Z → expect branch scout/2026-12 + a message to the lead. Lead then: owner review page (mockups) → verdicts into research/scout-ledger.md → copy the .md (not PNGs) to main → approved ideas to backlog/specs.
