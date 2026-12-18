@@ -1,5 +1,5 @@
 # NOW (live handover; rewrite on every state change)
-Lead: lead #12 (see below; created by lead #11 on owner request, 2026-12-18 ~09:40Z). Earlier: #11 session_01DKV8rgQFRfqCkMp2GVbjVS, #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg.
+Lead: #12 session_01DKV8rjLt74T7AHXRX1rfmu (created by lead #11 on owner request, 2026-12-18 ~09:36Z). Earlier: #11 session_01DKV8rgQFRfqCkMp2GVbjVS, #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg.
 App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native transcode slow path, APP_MUSIC_SLOW_PATH on), B-048 (cuts follow library hits), B-049 (OTA carry retries; never deploy without ota/), B-050 (automatic hits on the phone for My songs). Trending OFF until launch (D-050).
 
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
@@ -13,7 +13,7 @@ Lead #11 proposed 3 layers: (1) monthly "trend scout" scheduled session → refr
 
 ## Open issues
 - CI `smoke` job hangs ~30 min at emulator boot on every main run since 2026-12-17 (all other jobs green): needs its own fix (no reruns meanwhile).
-- main 8a6d86c (B-050) android.yml was still running at handover: check it once.
+- main 8a6d86c (B-050), checked 09:36Z: Pages green, OTA ota/dev/v3 = 8a6d86c; android.yml all jobs green except transcode (still running) and smoke (known hang). Not re-checked further (D-057).
 - Backlog next: B-051 (B-050 LATER), B-047 (B-042b LATER), B-045, owner list in "Owner to do".
 
 ## Gotchas (new this rotation)
