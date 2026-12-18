@@ -618,7 +618,8 @@ export const ekDorTpl: Template = {
       ctx.moveTo(o.x, o.y);
       ctx.lineTo(o.x, o.y - 3 + bob);
       ctx.stroke();
-      drawKite(ctx, o.x, o.y - 3 - 24.7 * ks + bob, sway + tilt + 0.12, ks, accent, '#F6EEE2', '#B3323F');
+      // Lowered a little at rest so its crest stays on screen; its tail then touches the print's top corner, as in the mockup.
+      drawKite(ctx, o.x, o.y - 3 - 24.7 * ks + 14 * (1 - pull) + bob, sway + tilt + 0.12, ks, accent, '#F6EEE2', '#B3323F');
     }
     ctx.restore();
 
