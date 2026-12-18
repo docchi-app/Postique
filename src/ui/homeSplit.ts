@@ -44,6 +44,7 @@ const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profil
 export const SPLIT: Record<Side, HomeCard[]> = {
   personal: (
     [
+      ['w3-threelights', 'Republic Day, in three lights', { isNew: true }],
       ['w0-dump', 'The week, the month, the trip', { name: ['Photo dump', 'फ़ोटो डंप'] }],
       ['w2-beatdump', 'A cut on every beat', { isNew: true, kind: 'reel' }],
       ['w1-trip', 'Long weekends and holidays', { isNew: true }],
@@ -67,6 +68,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
   ).map(card),
   creator: (
     [
+      ['w3-threelights', 'Republic Day, from your page', { isNew: true }],
       ['w0-tips', 'Weekly tips that get saved', { name: ['Tips carousel', 'टिप्स कैरोसेल'] }],
       ['w1-beforeafter', 'Makeovers, services, edits', { isNew: true }],
       ['catalogue', 'Selling with details', { name: ['Product carousel', 'प्रोडक्ट कैरोसेल'] }],
@@ -93,6 +95,7 @@ export const NOTIF_NAME: Record<string, string> = {
   'w1-besties': 'post',
   'w1-scrapbook': 'Scrapbook',
   'w1-festive': 'Festive card',
+  'w3-threelights': 'Republic Day',
   'w0-wrapped': 'Year wrapped',
   monthrecap: 'Month recap',
   dump: 'Dump story',

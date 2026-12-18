@@ -4,8 +4,11 @@
  * Each builder adds ONE line to WAVE3 and one DRAFT_COPY entry for its template; nothing else here.
  */
 import type { Template } from '../../engine/types';
+import { threeLightsCopy, threeLightsTpl } from './threelights';
 
-export const WAVE3: Template[] = [];
+export const WAVE3: Template[] = [threeLightsTpl];
 
 /** Example copy per template (Hinglish and Hindi sets), for the QA harness. */
-export const DRAFT_COPY: Record<string, { hinglish: Record<string, string>; hindi: Record<string, string> }> = {};
+export const DRAFT_COPY: Record<string, { hinglish: Record<string, string>; hindi: Record<string, string> }> = {
+  [threeLightsTpl.id]: threeLightsCopy,
+};
