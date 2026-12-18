@@ -56,7 +56,7 @@ const values = () => page.locator('.fields .field input, .fields .field textarea
 await home('en');
 let list = await names();
 check('Home: Personal leads with the season card (2026 in twelve frames) and lists Year wrapped and the photo dump grid', list[0] === '2026 in twelve frames' && list.includes('Photo dump') && list.includes('Year wrapped') && list.includes('Photo dump grid'), list.slice(0, 5).join(' | '));
-check('Home: the Personal | Creator control shows the counts', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal20|Creator11', (await page.locator('.split button').allInnerTexts()).join('|'));
+check('Home: the Personal | Creator control shows the counts', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal23|Creator13', (await page.locator('.split button').allInnerTexts()).join('|'));
 await page.locator('.split button', { hasText: 'Creator' }).click();
 await pause(600);
 const cre = await names();

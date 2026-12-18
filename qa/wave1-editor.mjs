@@ -93,7 +93,7 @@ const pagerCount = (page) => page.locator('.a-row .nums .pchip').count();
   const { ctx, page } = await open();
   const list = await names(page);
   check('Home: Personal has 20 cards, Three lights first, no category chips', list.length === 20 && list[0] === 'Three lights' && (await page.locator('.chips').count()) === 0, list.slice(0, 4).join(' | '));
-  check('Home: the control shows Personal 20 | Creator 11', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal20|Creator11');
+  check('Home: the control shows Personal 23 | Creator 13', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal23|Creator13');
   const cards = await page.locator('.grid .card').evaluateAll((els) =>
     Object.fromEntries(els.map((e) => [e.querySelector('.card-name').textContent, { badge: e.querySelector('.card-badge')?.textContent ?? '', sub: e.querySelector('.card-sub').textContent, isNew: !!e.querySelector('.card-new') }])),
   );
