@@ -1,0 +1,48 @@
+<!doctype html><html data-size="1080x1920"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;position:relative;overflow:hidden;background:#F3EDE4;color:#5A1A2B}
+.grain{position:absolute;inset:0;background-image:radial-gradient(rgba(90,26,43,.05) 1px,transparent 1.3px);background-size:6px 6px;pointer-events:none}
+.k{position:absolute;font:400 24px 'Space Mono';letter-spacing:5px}
+.arch{position:absolute;left:150px;top:410px;width:780px;height:820px;border-radius:390px 390px 0 0;overflow:hidden;background:#ccc}
+.arch i{position:absolute;inset:0;background-size:cover;background-position:center;filter:saturate(.85) contrast(1.03)}
+.arch i{opacity:0}.arch i:last-child{opacity:1}
+.num{position:absolute;left:0;right:0;top:1236px;text-align:center;font:400 280px/1 'Playfair Display';letter-spacing:-8px;font-variant-numeric:lining-nums tabular-nums}
+.days{position:absolute;left:0;right:0;top:1520px;text-align:center;font:italic 400 76px 'Playfair Display'}
+.cap{position:absolute;left:0;right:0;top:1625px;text-align:center;font:400 26px 'Space Mono';letter-spacing:4px;color:#6E8C6C}
+.ticks{position:absolute;left:150px;right:150px;top:358px;display:flex;justify-content:space-between;font:400 20px 'Space Mono';letter-spacing:2px;color:#5A1A2B}
+.ticks b{font-weight:400;opacity:.45}.ticks b.on{opacity:1}
+.line{position:absolute;left:150px;right:150px;top:342px;height:2px;background:#5A1A2B;opacity:.25}
+.dot{position:absolute;top:335px;width:16px;height:16px;border-radius:50%;background:#5A1A2B;left:922px}
+/* anim: counter + photo swaps at milestones */
+body.anim .num span{display:none}
+body.anim .num:after{content:"1";animation:c 6.4s steps(1) forwards}
+@keyframes c{0%{content:"1"}12%{content:"86"}22%{content:"312"}36%{content:"548"}50%{content:"801"}62%{content:"1,012"}74%{content:"1,190"}86%{content:"1,247"}100%{content:"1,247"}}
+body.anim .arch i{animation:ph 6.4s steps(1) forwards;opacity:0}
+body.anim .arch i:nth-child(1){animation-name:p1}
+body.anim .arch i:nth-child(2){animation-name:p2}
+body.anim .arch i:nth-child(3){animation-name:p3}
+body.anim .arch i:nth-child(4){animation-name:p4}
+@keyframes p1{0%{opacity:1}22%{opacity:0}}
+@keyframes p2{0%{opacity:0}22%{opacity:1}50%{opacity:0}}
+@keyframes p3{0%{opacity:0}50%{opacity:1}86%{opacity:0}}
+@keyframes p4{0%{opacity:0}86%{opacity:1}100%{opacity:1}}
+body.anim .dot{animation:dt 6.4s ease-in-out forwards}
+@keyframes dt{0%{left:150px}22%{left:340px}50%{left:540px}86%{left:922px}100%{left:922px}}
+</style></head><body>
+<div class="grain"></div>
+<div class="k" style="left:150px;top:270px">ARJUN &amp; NEHA</div>
+<div class="k" style="right:150px;top:270px">SINCE 19 · 09 · 2023</div>
+<div class="line"></div><div class="dot"></div>
+<div class="ticks"><b class="on">DAY 1</b><b class="on">312</b><b class="on">801</b><b class="on">1,247</b></div>
+<div class="arch">
+ <i style="background-image:url(../../../../../public/samples/full/kulhad-chai.8d6dc6.jpg)"></i>
+ <i style="background-image:url(../../../../../public/samples/full/himachal-road.c3d3fe.jpg)"></i>
+ <i style="background-image:url(../../../../../public/samples/full/sunset-silhouette.cf15f3.jpg)"></i>
+ <i style="background-image:url(../../../../../public/samples/full/mumbai-seaface.8f932a.jpg)"></i>
+</div>
+<div class="num"><span>1,247</span></div>
+<div class="days">days, still you.</div>
+<div class="cap">SAME SEA FACE, NEW SUNSETS</div>
+</body></html>

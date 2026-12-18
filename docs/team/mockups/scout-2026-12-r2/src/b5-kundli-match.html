@@ -1,0 +1,52 @@
+<!doctype html><html data-size="1080x1350"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Caveat:wght@600&family=Space+Mono&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1350px;position:relative;overflow:hidden;background:#F6EEDC;color:#2A1A12}
+.grain{position:absolute;inset:0;background-image:radial-gradient(rgba(42,26,18,.05) 1px,transparent 1.3px);background-size:6px 6px}
+.k{position:absolute;font:400 22px 'Space Mono';letter-spacing:5px;color:#B5561C}
+h1{position:absolute;left:0;right:0;top:110px;text-align:center;font:500 64px 'Playfair Display';letter-spacing:1px}
+h1 em{font-style:italic;color:#B5561C}
+.chart{position:absolute;left:140px;top:240px;width:800px;height:800px}
+.ph{position:absolute;width:300px;height:300px;overflow:hidden;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.ph i{position:absolute;inset:0;background-size:cover;background-position:center;filter:sepia(.15) saturate(.9)}
+.t{position:absolute;width:170px;text-align:center;font:600 34px/1.05 Caveat;color:#2A1A12;transform:translate(-50%,-50%)}
+.t b{display:block;font:400 22px 'Space Mono';letter-spacing:3px;color:#B5561C;margin-bottom:4px}
+.t.s{font-size:34px}.t{font-size:42px}.hn{position:absolute;font:400 22px 'Tiro Devanagari Hindi';color:#C8641E;transform:translate(-50%,-50%)}
+.score{position:absolute;left:0;right:0;top:1070px;text-align:center;font:700 120px/1 'Playfair Display'}
+.score small{font:italic 500 46px 'Playfair Display';color:#B5561C;margin-left:10px}
+.hi{position:absolute;left:0;right:0;top:1210px;text-align:center;font:400 40px 'Tiro Devanagari Hindi';color:#2A1A12}
+body.anim svg line,body.anim svg rect{stroke-dasharray:1200;stroke-dashoffset:1200;animation:d 1.6s ease-out forwards}
+body.anim svg line:nth-of-type(2){animation-delay:.4s}body.anim svg line:nth-of-type(3){animation-delay:.8s}
+body.anim .ph,body.anim .t{opacity:0;animation:f .4s forwards}
+body.anim .ph{animation-delay:2.2s}body.anim .t{animation-delay:3s}
+@keyframes d{to{stroke-dashoffset:0}}@keyframes f{to{opacity:1}}
+body.anim .score span{display:none}body.anim .score:before{content:"0";animation:c 2s 3.4s steps(1) forwards}
+@keyframes c{0%{content:"0"}20%{content:"9"}40%{content:"18"}60%{content:"27"}80%{content:"33"}100%{content:"36"}}
+</style></head><body><div class="grain"></div>
+<div class="k" style="left:80px;top:60px">GUN MILAN</div><div class="k" style="right:80px;top:60px">14 · 02 · 2027</div>
+<h1>Arjun <em>&amp;</em> Neha</h1>
+<div class="chart">
+ <svg width="800" height="800" viewBox="0 0 800 800" style="position:absolute;inset:0">
+  <g stroke="#C8641E" stroke-width="3" fill="none">
+   <rect x="4" y="4" width="792" height="792"/>
+   <line x1="4" y1="4" x2="796" y2="796"/><line x1="796" y1="4" x2="4" y2="796"/>
+   <path d="M400 4 L796 400 L400 796 L4 400 Z"/>
+  </g></svg>
+ <!-- top and bottom diamonds hold photos -->
+ <div class="ph" style="left:200px;top:4px;width:400px;height:396px"><i style="background-image:url(../../../../../public/samples/full/silhouette-window.94aaad.jpg)"></i></div>
+ <div class="ph" style="left:200px;top:400px;width:400px;height:396px"><i style="background-image:url(../../../../../public/samples/full/mehendi-hands.dbcc4d.jpg)"></i></div>
+ <div class="t" style="left:200px;top:400px"><b>CHAI</b>shared,<br>always</div>
+ <div class="t" style="left:600px;top:400px"><b>LATE</b>him.<br>every time.</div>
+ <div class="t s" style="left:200px;top:62px"><b>FIGHTS</b>2 min max</div>
+ <div class="t s" style="left:600px;top:62px"><b>REMOTE</b>hers</div>
+ <div class="t s" style="left:200px;top:740px"><b>FOOD</b>her plate</div>
+ <div class="t s" style="left:600px;top:740px"><b>SONGS</b>his, sadly</div>
+ <div class="t s" style="left:70px;top:200px;width:120px"><b>SAREES</b>hers</div>
+ <div class="t s" style="left:730px;top:200px;width:120px"><b>MAPS</b>hers</div>
+ <div class="t s" style="left:70px;top:600px;width:120px"><b>SLEEP</b>him</div>
+ <div class="t s" style="left:730px;top:600px;width:120px"><b>SORRY</b>both</div>
+</div>
+<div class="score"><span>36</span><small>/ 36</small></div>
+<div class="hi">कुंडली तो मिलनी ही थी</div>
+</body></html>

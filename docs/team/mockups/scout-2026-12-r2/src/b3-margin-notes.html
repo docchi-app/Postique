@@ -1,0 +1,37 @@
+<!doctype html><html data-size="1080x1920"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;position:relative;overflow:hidden;background:#D8C3A0}
+.fib{position:absolute;inset:0;background-image:radial-gradient(rgba(90,60,30,.12) 1px,transparent 1.5px),radial-gradient(rgba(255,255,255,.18) 1px,transparent 1.6px);background-size:9px 11px,13px 7px}
+.pr{position:absolute;background:#fff;padding:16px;box-shadow:0 18px 30px rgba(60,40,20,.3)}
+.pr i{display:block;width:100%;height:100%;background-size:cover;background-position:center}
+.tape{position:absolute;width:170px;height:46px;background:rgba(245,236,210,.75);box-shadow:0 2px 4px rgba(0,0,0,.08)}
+.n{position:absolute;font:700 62px/1.05 Caveat;color:#1d1d1d}
+.r{color:#E0402A}
+svg.ink{position:absolute;inset:0;filter:url(#boil)}
+.k{position:absolute;left:90px;top:262px;font:400 22px 'Space Mono';letter-spacing:5px;color:#5b4630}
+body.anim svg.ink path{stroke-dasharray:900;stroke-dashoffset:900;animation:d .5s ease-out forwards}
+body.anim .n{opacity:0;animation:f .2s forwards}
+body.anim .a1{animation-delay:.6s}body.anim .a2{animation-delay:1.4s}body.anim .a3{animation-delay:2.2s}body.anim .a4{animation-delay:3s}body.anim .a5{animation-delay:3.8s}
+@keyframes d{to{stroke-dashoffset:0}}@keyframes f{to{opacity:1}}
+</style></head><body><div class="fib"></div>
+<svg width="0" height="0"><filter id="boil"><feTurbulence id="tb" type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="1"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></svg>
+<div class="k">GOA · DEC 2026 · FIELD NOTES</div>
+<div class="pr" style="left:90px;top:350px;width:900px;height:640px;transform:rotate(-1.5deg)"><i style="background-image:url(../../../../../public/samples/full/friends-sunset-backs.8089bf.jpg)"></i></div>
+<div class="tape" style="left:440px;top:308px;transform:rotate(3deg)"></div>
+<div class="pr" style="left:430px;top:1090px;width:540px;height:470px;transform:rotate(3deg)"><i style="background-image:url(../../../../../public/samples/full/friends-dhaba.ad410b.jpg)"></i></div>
+<div class="tape" style="left:860px;top:1080px;transform:rotate(-30deg)"></div>
+<svg class="ink" width="1080" height="1920">
+ <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path class="a1" d="M300 1070 C 260 960, 300 760, 400 610 M400 610 l-34 8 M400 610 l2 34" stroke="#1d1d1d" stroke-width="6"/>
+  <path class="a2" d="M690 760 C 610 740, 600 560, 640 500 C 680 450, 760 460, 770 530 C 785 620, 760 750, 690 760 M760 470 C 790 420, 820 380, 850 345" stroke="#E0402A" stroke-width="6"/>
+  <path class="a4" d="M370 1300 C 400 1280, 440 1290, 470 1320 M470 1320 l-36 2 M470 1320 l-6 -34" stroke="#E0402A" stroke-width="6"/>
+  <path class="a5" d="M100 1660 C 300 1645, 560 1670, 960 1650" stroke="#1d1d1d" stroke-width="4"/>
+ </g></svg>
+<div class="n a1" style="left:120px;top:1080px;transform:rotate(-4deg)">this one cried<br>at the airport</div>
+<div class="n a2 r" style="left:700px;top:272px;transform:rotate(4deg);font-size:56px">sunburn champion</div>
+<div class="n a4 r" style="left:90px;top:1350px;transform:rotate(-3deg)">chai #9 →<br><span style="font-size:50px">(not judging)</span></div>
+<div class="n a5" style="left:100px;top:1575px;transform:rotate(-1deg);font-size:66px">same time next year. no excuses.</div>
+<script>if(location.search.includes('anim')){let s=1;setInterval(()=>{s=(s%3)+1;document.getElementById('tb').setAttribute('seed',s)},125)}</script>
+</body></html>

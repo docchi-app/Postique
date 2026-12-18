@@ -1,0 +1,56 @@
+<!doctype html><html data-size="1080x1920"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500;1,700&family=Caveat:wght@500;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;position:relative;overflow:hidden;background:#2B2622}
+/* table: warm dark wood-ish, soft light */
+.bg{position:absolute;inset:0;background:radial-gradient(ellipse at 40% 35%,#5a4a3d 0%,#2B2622 70%)}
+.print{position:absolute;background:#fff;padding:18px 18px 70px;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.print i{display:block;width:100%;height:100%;background-size:cover;background-position:center;filter:sepia(.18) saturate(.9) contrast(1.02)}
+.p1{left:560px;top:250px;width:440px;height:560px;transform:rotate(7deg)}
+.p2{left:70px;top:1250px;width:380px;height:470px;transform:rotate(-8deg);z-index:3}
+.paper{position:absolute;left:120px;top:380px;width:800px;height:1060px;background:#F4EFE6;transform:rotate(-2.2deg);box-shadow:0 40px 80px rgba(0,0,0,.5);z-index:2;
+ background-image:radial-gradient(rgba(120,100,80,.06) 1px,transparent 1.4px);background-size:7px 7px}
+.paper:before{content:'';position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.07),transparent)}
+.to{position:absolute;left:80px;top:80px;font:italic 500 56px 'Playfair Display';color:#1F2A44}
+.date{position:absolute;right:80px;top:96px;font:400 22px 'Space Mono';letter-spacing:3px;color:#7A1F2B}
+.body{position:absolute;left:80px;top:210px;width:650px;font:500 58px/1.32 Caveat;color:#1F2A44}
+.body span{display:block;white-space:nowrap}
+.sign{position:absolute;right:90px;top:840px;font:700 70px Caveat;color:#1F2A44;transform:rotate(-4deg)}
+.seal{position:absolute;left:640px;top:1340px;width:210px;height:210px;z-index:4;transform:rotate(-12deg);filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+.seal svg{position:absolute;inset:0}
+.seal b{position:absolute;inset:0;display:grid;place-items:center;font:italic 700 72px 'Playfair Display';color:#5b1520;text-shadow:1px 1px 0 rgba(255,190,180,.35),-1px -1px 0 rgba(0,0,0,.35)}
+.foot{position:absolute;left:0;right:0;top:1690px;text-align:center;font:italic 500 40px 'Playfair Display';color:#E9DCC8;opacity:.85;z-index:5}
+/* animation: lines write in on the beat */
+body.anim .body span,body.anim .sign{clip-path:inset(0 100% 0 0);animation:w .9s steps(18) forwards}
+body.anim .body span:nth-child(1){animation-delay:.6s}body.anim .body span:nth-child(2){animation-delay:1.5s}
+body.anim .body span:nth-child(3){animation-delay:2.4s}body.anim .body span:nth-child(4){animation-delay:3.3s}
+body.anim .body span:nth-child(5){animation-delay:4.2s}body.anim .body span:nth-child(6){animation-delay:5.1s}
+body.anim .sign{animation-delay:6.1s}
+body.anim .p2{transform:translate(-500px,200px) rotate(-30deg);animation:in .7s 6.6s cubic-bezier(.2,.8,.2,1) forwards}
+body.anim .seal{transform:scale(2.2) rotate(-12deg);opacity:0;animation:st .35s 7.2s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes w{to{clip-path:inset(0 0 0 0)}}
+@keyframes in{to{transform:rotate(-8deg)}}
+@keyframes st{to{transform:scale(1) rotate(-12deg);opacity:1}}
+</style></head><body>
+<div class="bg"></div>
+<div class="print p1"><i style="background-image:url(../../../../../public/samples/full/sunset-silhouette.cf15f3.jpg)"></i></div>
+<div class="paper">
+ <div class="to">Dear you,</div>
+ <div class="date">14 · 02 · 2027</div>
+ <div class="body">
+  <span>I still look for you first</span>
+  <span>in every room. Three years,</span>
+  <span>two cities, one bad haircut,</span>
+  <span>a hundred cold chais.</span>
+  <span>Ordinary days, you —</span>
+  <span>that's the whole list.</span>
+ </div>
+ <div class="sign">always, N.</div>
+</div>
+<div class="print p2"><i style="background-image:url(../../../../../public/samples/full/coffee-view.74e974.jpg)"></i></div>
+<div class="seal"><svg viewBox="0 0 100 100"><defs><radialGradient id="g" cx="38%" cy="32%"><stop offset="0" stop-color="#b04452"/><stop offset=".55" stop-color="#7A1F2B"/><stop offset="1" stop-color="#561019"/></radialGradient></defs>
+<path d="M50 2 C62 3 66 9 76 10 C88 13 90 24 95 33 C99 44 95 52 98 62 C98 76 88 82 82 90 C72 98 62 95 52 99 C40 99 33 94 23 91 C11 86 9 76 4 66 C0 55 5 47 2 37 C4 24 13 18 20 10 C30 3 40 4 50 2Z" fill="url(#g)"/>
+<circle cx="50" cy="50" r="31" fill="none" stroke="#5b1520" stroke-width="3" opacity=".7"/><circle cx="50" cy="50" r="34" fill="none" stroke="#c46470" stroke-width="1" opacity=".5"/>
+<ellipse cx="36" cy="28" rx="10" ry="5" fill="#fff" opacity=".18" transform="rotate(-30 36 28)"/></svg><b>N</b></div>
+</body></html>

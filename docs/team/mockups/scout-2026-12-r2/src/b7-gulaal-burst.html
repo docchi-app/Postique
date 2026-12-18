@@ -1,0 +1,43 @@
+<!doctype html><html data-size="1080x1920"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:ital,wght@1,500;1,700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;position:relative;overflow:hidden;background:#17121C}
+.ph{position:absolute;overflow:hidden;border-radius:26px;background-size:cover;background-position:center}
+.bg{position:absolute;inset:0;background:radial-gradient(circle at 15% 20%,#7048E8 0,transparent 45%),radial-gradient(circle at 90% 75%,#FF3E8A 0,transparent 45%),#241A33}
+.b{position:absolute;border-radius:50%;filter:blur(28px);mix-blend-mode:screen;opacity:.85}
+.p{background:radial-gradient(circle,#FF3E8A 0,rgba(255,62,138,0) 68%)}
+.g{background:radial-gradient(circle,#20C997 0,rgba(32,201,151,0) 68%)}
+.y{background:radial-gradient(circle,#FFD43B 0,rgba(255,212,59,0) 68%)}
+.v{background:radial-gradient(circle,#7048E8 0,rgba(112,72,232,0) 68%)}
+.sm{position:absolute;left:60px;right:60px;top:1040px;height:330px;filter:blur(2px)}
+.smudge{position:absolute;left:30px;right:30px;top:1090px;height:430px;background:radial-gradient(ellipse at 30% 50%,rgba(255,62,138,.95),transparent 60%),radial-gradient(ellipse at 75% 40%,rgba(112,72,232,.9),transparent 58%),radial-gradient(ellipse at 55% 80%,rgba(255,212,59,.7),transparent 55%);filter:blur(16px)}
+.t1{position:absolute;left:0;right:0;top:1108px;text-align:center;font:italic 700 92px 'Playfair Display';color:#fff;text-shadow:0 3px 18px rgba(0,0,0,.4)}
+.t2{position:absolute;left:0;right:0;top:1190px;text-align:center;font:400 270px/1.1 'Anton';color:#fff;letter-spacing:4px;text-shadow:0 6px 26px rgba(0,0,0,.4)}
+.t3{position:absolute;left:0;right:0;top:1520px;text-align:center;font:400 34px 'Space Mono';letter-spacing:10px;color:#fff}
+/* motion */
+body.anim .b{opacity:0;animation:land .9s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes land{0%{opacity:0;transform:scale(.3)}100%{opacity:.85;transform:scale(1)}}
+body.anim .d1{animation-delay:.6s}body.anim .d2{animation-delay:1.4s}body.anim .d3{animation-delay:2.2s}body.anim .d4{animation-delay:3.0s}
+body.anim .smudge,body.anim .t1,body.anim .t2,body.anim .t3{opacity:0;animation:pun .6s cubic-bezier(.2,1.4,.4,1) 4s forwards}
+body.anim .t2{animation-delay:4.25s}body.anim .t3{animation-delay:4.7s}
+@keyframes pun{0%{opacity:0;transform:scale(1.5)}100%{opacity:1;transform:scale(1)}}
+</style></head><body>
+<div class="bg"></div>
+<div class="ph" style="left:50px;top:270px;width:980px;height:380px;background-image:url(../../../../../public/samples/full/holi-colour.e0d336.jpg);background-position:50% 45%"></div>
+<div class="ph" style="left:50px;top:690px;width:480px;height:330px;background-image:url(../../../../../public/samples/full/friends-roadtrip.96aac9.jpg);background-position:50% 60%"></div>
+<div class="ph" style="left:550px;top:690px;width:480px;height:330px;background-image:url(../../../../../public/samples/full/party-balloons.101fd6.jpg)"></div>
+<!-- bursts on edges (beat 1 top-left, 2 right, 3 left-bottom, 4 background bottom) -->
+<div class="b d1 v" style="left:-250px;top:130px;width:620px;height:620px"></div>
+<div class="b d1 p" style="left:-120px;top:500px;width:360px;height:360px"></div>
+<div class="b d2 y" style="left:790px;top:230px;width:560px;height:560px"></div>
+<div class="b d2 g" style="left:780px;top:760px;width:440px;height:440px"></div>
+<div class="b d3 g" style="left:-260px;top:760px;width:520px;height:520px"></div>
+<div class="b d3 y" style="left:420px;top:560px;width:240px;height:240px"></div>
+<div class="b d4 p" style="left:-200px;top:1280px;width:600px;height:600px"></div>
+<div class="b d4 v" style="left:700px;top:1330px;width:620px;height:620px"></div>
+<div class="smudge"></div>
+<div class="t1">Bura na mano,</div>
+<div class="t2">HOLI HAI</div>
+<div class="t3">22 · 03 · 2027</div>
+</body></html>
