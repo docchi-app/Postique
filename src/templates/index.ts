@@ -44,12 +44,14 @@ import { tipsTpl } from './wave0/tips';
 import { wrappedTpl } from './wave0/wrapped';
 import { WAVE1 } from './wave1';
 import { WAVE2 } from './wave2';
+import { WAVE3 } from './wave3';
 
 /**
  * Home order: personal templates first, a mix of looks; shop templates at the end.
  * The three wave-0 templates (owner OK 2026-12-15) lead: the 4-slide photo dump, the 5-slide year wrapped, the 5-slide tips carousel.
  */
 export const TEMPLATES: Template[] = [
+  ...WAVE3,
   dumpW0Tpl,
   wrappedTpl,
   tipsTpl,

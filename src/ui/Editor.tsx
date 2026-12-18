@@ -503,7 +503,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // Photos in slots the layout does not show are kept, in case the user switches back.
   const cap = d.grid?.auto ? d.tpl.slots : shown;
   // A post of many slides holds many photos at once: each is kept a little smaller. `n` is the number of photo spots the post will have.
-  const sideFor = (n: number) => (d.seq ? (n >= 12 ? 1280 : n >= 6 ? 1536 : PREVIEW_SIDE) : d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE);
+  const sideFor = (n: number) => (d.seq || d.tpl.slots > 10 ? (n >= 12 ? 1280 : n >= 6 ? 1536 : PREVIEW_SIDE) : d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE);
   const pickSide = sideFor(d.raw.length);
 
   // ── Variable-slide carousels: add / remove a slide, and the one-step undo.
@@ -1073,6 +1073,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       if (!f || !val) return setActiveBox(null);
       const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq }).filter((t) => t.user);
       const b = boxes.find((t) => normTxt(t.text) === val) ?? boxes.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ?? boxes.find((t) => normTxt(t.text).includes(val));
+      ringT.current = -1;
       setActiveBox(b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null);
     }, 280);
     return () => clearTimeout(id);
@@ -1478,6 +1479,23 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               </>
   );
 
+  // A Reel moves: the outline of the words being edited shows only while those words are on screen (a caption that has left would leave it floating over nothing).
+  const ringRef = useRef<HTMLDivElement>(null);
+  const ringT = useRef(-1);
+  const ringTime =
+    d.tpl.beat && tool === 'words'
+      ? (t: number) => {
+          const el = ringRef.current;
+          if (!el || (t >= ringT.current && t - ringT.current < 0.1)) return;
+          ringT.current = t;
+          const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
+          const val = normTxt(d.text[f?.key ?? ''] ?? '');
+          if (!f || !val) return;
+          const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, reel: reelOf(d, mctx.beat) }, t).filter((b) => b.user);
+          const seen = boxes.some((b) => normTxt(b.text) === val) || boxes.some((b) => normTxt(b.text).length > 1 && val.includes(normTxt(b.text))) || boxes.some((b) => normTxt(b.text).includes(val));
+          el.style.visibility = seen ? '' : 'hidden';
+        }
+      : undefined;
   /** A box in design units as a rectangle on the preview, in percent of the view. */
   const boxStyle = (b: { x: number; y: number; w: number; h: number }, pad: number): CSSProperties => ({
     left: `${((b.x - pad - vx) / vw) * 100}%`,
@@ -1517,6 +1535,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               onHold={setHolding}
               onTapSlot={tapSlot}
               onMark={setNote}
+              onTime={ringTime}
               input={{
                 template: d.tpl,
                 photos: previewPhotos,
@@ -1541,7 +1560,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
             {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
-            {!whole && activeBox && tool === 'words' && open && <div className={'v2-outline' + (zoomOn ? ' dim' : '')} style={boxStyle(activeBox, 4)} />}
+            {!whole && activeBox && tool === 'words' && open && <div ref={ringRef} className={'v2-outline' + (zoomOn ? ' dim' : '')} style={boxStyle(activeBox, 4)} />}
             {!whole && introBoxes.map((b, i) => <div key={i} className="v2-intro" style={boxStyle(b, 6)} />)}
             {!whole && tool !== 'words' && introPhotos.map((b, i) => <div key={'p' + i} className="v2-intro photo" style={b} />)}
           </div>

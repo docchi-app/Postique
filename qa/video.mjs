@@ -39,6 +39,8 @@ const cases = [
   // Variable slides (polish-1 AC8): 8+ slides pan in 0.45 s after a 1.8 s intro, so each slide is held for 0.9 s or more and the video stays within 15 s.
   { id: 'w0-dump', bodies: 6, label: 'photo dump swipe (8 slides)', swipe: true, pages: 8 },
   { id: 'w0-dump', bodies: 8, label: 'photo dump swipe (10 slides)', swipe: true, pages: 10 },
+  // Season 1: the fixed 8-slide Wrapped carousel shortens its holds like a variable one of 8+ slides (swipeTiming), so its video stays within 15 s.
+  { id: 'w3-wrapped12', label: 'wrapped12 swipe (8 slides)', swipe: true, pages: 8 },
 ];
 // Music R1 W2: the beat templates, Short and Long, with no music and with synthetic songs of 90, 128 and 175 BPM (no audio: only their timing is
 // used). `transition: 'auto'` is what a new draft makes. `spikes`: with plain cuts, the frame-to-frame change peaks on exactly the plan's cuts.
@@ -47,6 +49,13 @@ for (const id of ['flashcut', 'countdown'])
   for (const len of ['short', 'long'])
     for (const music of SONGS) cases.push({ id, label: `${id} ${len} ${music ? music.bpm + ' BPM' : 'no music'}`, reel: { len, tr: 'auto', music }, beat: true, tag: `${len}-${music ? music.bpm : 'none'}` });
 for (const len of ['short', 'long']) cases.push({ id: 'w2-beatdump', label: `beatdump ${len} no music`, reel: { len, tr: 'auto' }, beat: true, tag: len });
+// Ek Dor (w3-ekdor, season 1): no cuts and no end card (noCuts), so the plan has one segment; Short and Long with no music and with 70 and 175 BPM songs.
+for (const len of ['short', 'long'])
+  for (const music of [undefined, { bpm: 70 }, { bpm: 175 }]) cases.push({ id: 'w3-ekdor', label: `ekdor ${len} ${music ? music.bpm + ' BPM' : 'no music'}`, reel: { len, tr: 'auto', music }, beat: true, tag: `${len}-${music ? music.bpm : 'none'}` });
+// Season 1: Twelve frames, one year, Short and Long, with no music and with 70 and 175 BPM (the slowest and the fastest tempo of the plan check).
+for (const len of ['short', 'long'])
+  for (const music of [undefined, { bpm: 70 }, { bpm: 175 }])
+    cases.push({ id: 'w3-wrapped12-reel', label: `wrapped12 reel ${len} ${music ? music.bpm + ' BPM' : 'no music'}`, reel: { len, tr: 'auto', music }, beat: true, tag: `${len}-${music ? music.bpm : 'none'}` });
 // Plain cuts: the spikes sit on the cuts (and the end card).
 for (const [id, len, music] of [['flashcut', 'short', undefined], ['flashcut', 'long', { bpm: 128 }], ['w2-beatdump', 'long', { bpm: 90 }]])
   cases.push({ id, label: `${id} ${len} plain cuts ${music ? music.bpm + ' BPM' : 'no music'}`, reel: { len, tr: 'cut', music }, beat: true, spikes: true, tag: `cut-${len}-${music ? music.bpm : 'none'}` });

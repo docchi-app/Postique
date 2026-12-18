@@ -252,8 +252,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     if (r !== 'cancelled') saved();
   }
 
-  // A variable-slide post can hold many photos: they are decoded a little smaller (see exportSideMany).
-  const sideOf = d.seq ? exportSideMany : exportSide;
+  // A variable-slide post (or a template with more than 10 photo slots) can hold many photos: they are decoded a little smaller (see exportSideMany).
+  const sideOf = d.seq || d.tpl.slots > 10 ? exportSideMany : exportSide;
 
   /** The Save tap: an own track that is not on the phone and no internet asks first; everything else goes straight to making the file. */
   async function start() {

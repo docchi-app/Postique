@@ -6,6 +6,7 @@
 import { TEMPLATES } from '../src/templates';
 import { DRAFTS as DRAFTS0, DRAFT_COPY as COPY0 } from '../src/templates/wave0';
 import { WAVE1, DRAFT_COPY as COPY1 } from '../src/templates/wave1';
+import { DRAFT_COPY as COPY3 } from '../src/templates/wave3';
 import { shrinkLog } from '../src/templates/wave0/kit';
 import { inputSeconds, inputSeqPages, inputTiming, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { stats as beatStats } from '../src/engine/beat/transitions';
@@ -43,7 +44,7 @@ export type TextMode = 'default' | 'hinglish' | 'en' | 'hi' | 'realhi';
 
 /** Wave 0 and wave 1 templates, and their Hinglish / Hindi example copy (the mockup and hardening scripts read these). */
 const DRAFTS: Template[] = [...DRAFTS0, ...WAVE1];
-const DRAFT_COPY = { ...COPY0, ...COPY1 };
+const DRAFT_COPY = { ...COPY0, ...COPY1, ...COPY3 };
 
 const real = new Map<string, Img>();
 
@@ -367,7 +368,7 @@ const qa = {
     const c = document.createElement('canvas');
     c.width = Math.round(w * scale);
     c.height = Math.round(h * scale);
-    renderFrame(c, input, STILL_TIME);
+    renderFrame(c, input, a.t ?? STILL_TIME);
     return pts.map(([x, y]) => (hitSlot(x * scale, y * scale), hit.slot));
   },
   /** Median milliseconds of `n` draws (no encoding) of the whole template at `scale` pixels per design unit, for the perf checks. */
@@ -395,6 +396,13 @@ const qa = {
     im.info = { ow: im.w, oh: im.h, state: 'done', refine: 'none', kind: 'face', faces: [{ x: 0.36, y: 0.2, w: 0.28, h: 0.2 }], focus: { x: 0.5, y: 0.3 } };
     real.set('face:portrait', im);
     return 'face:portrait';
+  },
+  /** A sample photo with a found face (a 0..1 box), as the face finder would answer, filed under `key` for `use` (qa/wave3.mjs panorama tests). Call after loadSamples. */
+  withFace(id: string, key: string, face: { x: number; y: number; w: number; h: number }) {
+    const im = derive(id, [0, 0, 1, 1]);
+    im.info = { ow: im.w, oh: im.h, state: 'done', refine: 'none', kind: 'face', faces: [face], focus: { x: face.x + face.w / 2, y: face.y + face.h / 2 } };
+    real.set(key, im);
+    return key;
   },
   async pack(id: PackId) {
     return ensurePack(id);

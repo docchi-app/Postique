@@ -38,12 +38,17 @@ const card = ([id, best, o]: Row): HomeCard => {
 };
 
 const WRAPPED: Row = ['w0-wrapped', 'Your year, album style', { name: ['Year wrapped', 'साल का रैप'] }];
+const WRAPPED12: Row = ['w3-wrapped12', 'Your year, one plate a month', { isNew: true }];
 const festive = (best: string): Row => ['w1-festive', best, { isNew: true }];
 const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profile puzzle', 'प्रोफ़ाइल पज़ल'] }];
 
 export const SPLIT: Record<Side, HomeCard[]> = {
   personal: (
     [
+      WRAPPED12,
+      ['w3-wrapped12-reel', 'Your year, one beat a month', { isNew: true, kind: 'reel' }],
+      ['w3-ekdor', 'Kites, rooftops, one long day', { isNew: true, kind: 'reel' }],
+      ['w3-threelights', 'Republic Day, in three lights', { isNew: true }],
       ['w0-dump', 'The week, the month, the trip', { name: ['Photo dump', 'फ़ोटो डंप'] }],
       ['w2-beatdump', 'A cut on every beat', { isNew: true, kind: 'reel' }],
       ['w1-trip', 'Long weekends and holidays', { isNew: true }],
@@ -67,6 +72,9 @@ export const SPLIT: Record<Side, HomeCard[]> = {
   ).map(card),
   creator: (
     [
+      WRAPPED12,
+      ['w3-wrapped12-reel', 'Your year, as a Reel', { isNew: true, kind: 'reel' }],
+      ['w3-threelights', 'Republic Day, from your page', { isNew: true }],
       ['w0-tips', 'Weekly tips that get saved', { name: ['Tips carousel', 'टिप्स कैरोसेल'] }],
       ['w1-beforeafter', 'Makeovers, services, edits', { isNew: true }],
       ['catalogue', 'Selling with details', { name: ['Product carousel', 'प्रोडक्ट कैरोसेल'] }],
@@ -87,17 +95,21 @@ export const SPLIT: Record<Side, HomeCard[]> = {
  * qa/notify-copy.mjs fails when one is missing or too long. English only, whatever the app language.
  */
 export const NOTIF_NAME: Record<string, string> = {
+  'w3-wrapped12-reel': 'Year Reel',
   'w0-dump': 'Photo dump',
   'w1-trip': 'Trip',
   'w1-birthday': 'Birthday',
   'w1-besties': 'post',
   'w1-scrapbook': 'Scrapbook',
   'w1-festive': 'Festive card',
+  'w3-threelights': 'Republic Day',
   'w0-wrapped': 'Year wrapped',
+  'w3-wrapped12': 'Year recap',
   monthrecap: 'Month recap',
   dump: 'Dump story',
   flashcut: 'Reel',
   'w2-beatdump': 'Photo dump',
+  'w3-ekdor': 'Kite reel',
   booth: 'Booth strip',
   ticket: 'Trip ticket',
   bestie: 'post',
