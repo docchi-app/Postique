@@ -349,3 +349,24 @@ img { display: block; }
 .today .tp { height: 140px; position: relative; }
 .today .tp .post.r916 { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
 .skipl { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); height: 44px; display: inline-flex; align-items: center; padding: 0 12px; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+/* fix pass: D-A template images as cards */
+.tc { position: relative; overflow: hidden; display: block; }
+.tc.r45 { aspect-ratio: 4 / 5; }
+.tc.r916 { aspect-ratio: 9 / 16; }
+.tc > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.addc { position: absolute; left: 50%; transform: translate(-50%, -50%); z-index: 2; height: 30px; padding: 0 12px 0 8px; border-radius: 99px; background: rgba(11, 11, 12, 0.86); color: #fff; font: 600 12.5px/30px Geist, 'Anek Devanagari', sans-serif; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.addc svg { color: var(--accent); }
+.hlb { position: absolute; z-index: 2; border: 2.5px solid #d7ff3d; box-shadow: 0 0 0 4px rgba(215, 255, 61, 0.22); }
+.hlb.arch { border-width: 3px; box-shadow: 0 0 0 8px rgba(215, 255, 61, 0.18); }
+.prog .seg i.cur { background: var(--accent); }
+.tgt-main { height: 84px; padding: 0 10px 0 16px; text-align: left; }
+.tgt-main .tm { display: flex; flex-direction: column; gap: 2px; }
+.tgt-main .tm small { font-size: 13px; opacity: .7; font-weight: 600; }
+.tgt-main .tthumb { margin-left: auto; width: 38px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px rgba(11,11,12,.25); }
+.today .tp { height: auto; }
+.kitav .lg { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px rgba(255,255,255,.22); }
+.tgt-main { height: 100px; gap: 14px; }
+.tgt-main .tm { flex: 1; min-width: 0; text-align: left; align-items: flex-start; }
+.tgt-main .tthumb { width: 48px; }
+/* Business cards: badge top-right, where D-A's templates carry no shop name or price */
+.badge.bb { top: 8px; right: 8px; bottom: auto; left: auto; }
