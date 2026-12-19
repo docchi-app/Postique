@@ -51,6 +51,10 @@ final class ShareInCore {
     static final int QUALITY = 90;
     /** One photo may take this long (Google Photos streams a cloud original); then it counts as failed. */
     static final long FILE_TIMEOUT_MS = 45_000;
+    /** The whole batch gets this long (10 slow photos must not hold "Getting your photo..." for 7 minutes); what is still waiting then counts as failed. */
+    static final long BATCH_TIMEOUT_MS = 90_000;
+    /** Shares waiting for the web layer: a sixth pushes the oldest one out (it becomes `failed`, photos deleted). */
+    static final int MAX_PENDING = 5;
     /** A share nobody picked up (never acknowledged) is dropped after this. */
     static final long STALE_MS = 7L * 24 * 60 * 60 * 1000;
     private static final long ORPHAN_MS = 24L * 60 * 60 * 1000;
@@ -82,9 +86,9 @@ final class ShareInCore {
     /**
      * Starts a batch for these URIs. Everything that touches the disk runs on a worker (the caller is the UI thread, at app start): it writes the
      * `copying` record first (so JS can show "Getting your photo..." and a process death leaves a trace), then copies. The listener hears `copying`
-     * and then the end state. A share already in the list (delivered twice) is dropped without a word.
+     * and then the end state. `dropped` = URIs the caller did not even pass on (counted in `over`). A share already in the list (delivered twice) is dropped without a word.
      */
-    static void accept(Context c, List<Uri> uris, Listener listener) {
+    static void accept(Context c, List<Uri> uris, int dropped, Listener listener) {
         final Context app = c.getApplicationContext();
         List<String> strs = new ArrayList<>();
         for (Uri u : uris) strs.add(u.toString());
@@ -102,13 +106,18 @@ final class ShareInCore {
                 } catch (JSONException e) {
                     return;
                 }
+                // At most MAX_PENDING shares wait for the web layer: the oldest unacknowledged ones beyond that are given up (failed, no photos).
+                List<JSONObject> waiting = new ArrayList<>();
+                for (JSONObject r : readAll(app)) if (!"failed".equals(r.optString("state"))) waiting.add(r);
+                Collections.sort(waiting, (x, y) -> Long.compare(x.optLong("at"), y.optLong("at")));
+                for (int i = 0; i < waiting.size() - (MAX_PENDING - 1); i++) giveUp(app, waiting.get(i));
                 write(app, id, rec);
                 ACTIVE.add(id);
             }
             String state = "failed";
             try {
                 listener.changed(id, "copying");
-                state = copyAll(app, id, uris);
+                state = copyAll(app, id, uris, dropped);
             } catch (RuntimeException | Error e) {
                 // Whatever went wrong, the batch ends as failed rather than staying "copying" for ever.
                 update(app, id, rec -> rec.put("state", "failed"));
@@ -125,10 +134,11 @@ final class ShareInCore {
         });
     }
 
-    private static String copyAll(Context c, String id, List<Uri> uris) {
+    private static String copyAll(Context c, String id, List<Uri> uris, int dropped) {
         ContentResolver cr = c.getContentResolver();
         JSONArray files = new JSONArray();
-        int videos = 0, over = 0, failed = 0;
+        int videos = 0, over = dropped, failed = 0;
+        final long deadline = System.currentTimeMillis() + BATCH_TIMEOUT_MS;
         for (Uri u : uris) {
             String type = null;
             try {
@@ -146,7 +156,9 @@ final class ShareInCore {
                 continue;
             }
             File out = file(c, UUID.randomUUID() + ".jpg");
-            JSONObject f = convertWithTimeout(c, u, out);
+            long left = deadline - System.currentTimeMillis();
+            // The batch deadline is up: what is still waiting is failed (the web layer says "couldn't get the photo").
+            JSONObject f = left <= 0 ? null : convertWithTimeout(c, u, out, Math.min(FILE_TIMEOUT_MS, left));
             if (f == null) {
                 out.delete();
                 failed++;
@@ -173,12 +185,12 @@ final class ShareInCore {
         return MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(dot + 1).toLowerCase(Locale.ROOT));
     }
 
-    private static JSONObject convertWithTimeout(Context c, Uri u, File out) {
+    private static JSONObject convertWithTimeout(Context c, Uri u, File out, long timeoutMs) {
         // The decoders ignore interrupts, so a timed-out job is told to give up through this flag (checked before it writes its result).
         final AtomicBoolean cancelled = new AtomicBoolean();
         Future<JSONObject> job = POOL.submit(() -> convert(c, u, out, cancelled));
         try {
-            return job.get(FILE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            return job.get(timeoutMs, TimeUnit.MILLISECONDS);
         } catch (TimeoutException | ExecutionException e) {
             cancelled.set(true);
             job.cancel(true);
@@ -207,6 +219,17 @@ final class ShareInCore {
             }
             write(c, id, rec);
             return true;
+        }
+    }
+
+    /** A share pushed out of the list unacknowledged: it becomes `failed` with no photos (the web layer then shows its notice and acknowledges it). */
+    private static void giveUp(Context c, JSONObject rec) {
+        deleteFiles(c, rec.optJSONArray("files"));
+        try {
+            rec.put("state", "failed").put("files", new JSONArray());
+            write(c, rec.optString("id"), rec);
+        } catch (JSONException ignored) {
+            // Cannot happen for these keys.
         }
     }
 
@@ -279,7 +302,10 @@ final class ShareInCore {
             Set<String> named = new HashSet<>();
             for (JSONObject rec : readAll(c)) {
                 JSONArray files = rec.optJSONArray("files");
-                for (int i = 0; files != null && i < files.length(); i++) named.add(files.optJSONObject(i).optString("name"));
+                for (int i = 0; files != null && i < files.length(); i++) {
+                    JSONObject f = files.optJSONObject(i);
+                    if (f != null) named.add(f.optString("name"));
+                }
             }
             File[] all = dir(c).listFiles();
             if (all == null) return;
@@ -364,7 +390,10 @@ final class ShareInCore {
         Bitmap bmp = Build.VERSION.SDK_INT >= 28 ? decodeModern(c.getContentResolver(), uri) : decodeLegacy(c.getContentResolver(), uri);
         File tmp = new File(out.getPath() + ".tmp");
         try {
+            // A job the batch already gave up on stops here (its bitmap is released in the finally) rather than going on to scale and encode.
+            if (cancelled.get()) throw new IOException("cancelled");
             bmp = fit(bmp);
+            if (cancelled.get()) throw new IOException("cancelled");
             if (bmp.hasAlpha()) bmp = flatten(bmp);
             try (FileOutputStream fo = new FileOutputStream(tmp)) {
                 if (!bmp.compress(Bitmap.CompressFormat.JPEG, QUALITY, fo)) throw new IOException("encode failed");

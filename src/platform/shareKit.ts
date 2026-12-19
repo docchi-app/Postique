@@ -28,9 +28,9 @@ export type SharedFile = {
 /** `copying` = native is still getting the photos ("Getting your photo..."); `failed` = nothing usable (see videos / failed for the notice). */
 export type SharedBatch = { id: string; at: number; state: 'copying' | 'ready' | 'failed'; files: SharedFile[]; videos: number; over: number; failed: number };
 export type Installed = { wa: boolean; wab: boolean; ig: boolean };
-/** How a send was started: straight to the app, Instagram's Story composer, or the system chooser. */
-export type SendVia = 'package' | 'story' | 'chooser';
-export type ShareToOptions = { files: Exported[]; /** An app's package name: WhatsApp, WhatsApp Business, Instagram. Omitted = the system chooser. */ pkg?: string; text?: string; story?: boolean };
+/** How a send was started: straight to the app, or the system chooser. */
+export type SendVia = 'package' | 'chooser';
+export type ShareToOptions = { files: Exported[]; /** An app's package name: WhatsApp, WhatsApp Business, Instagram. Omitted = the system chooser. */ pkg?: string; text?: string };
 
 export const PKG = { wa: 'com.whatsapp', wab: 'com.whatsapp.w4b', ig: 'com.instagram.android' } as const;
 /** The first native API that has ShareKit. */
@@ -42,7 +42,7 @@ type ShareKitPlugin = {
   ack(o: { ids: string[] }): Promise<void>;
   setShareIn(o: { enabled: boolean }): Promise<void>;
   installed(): Promise<Installed>;
-  shareTo(o: { files: string[]; pkg?: string; text?: string; story?: boolean }): Promise<{ via: SendVia }>;
+  shareTo(o: { files: string[]; pkg?: string; text?: string }): Promise<{ via: SendVia }>;
   addListener(event: 'shared', cb: (e: { id: string; state: string }) => void): Promise<{ remove(): Promise<void> }>;
 };
 const Kit = registerPlugin<ShareKitPlugin>('ShareKit');
@@ -124,7 +124,7 @@ export async function shareTo(o: ShareToOptions): Promise<SendVia> {
   const batch = newBatch();
   try {
     const files = await stage(o.files, batch, () => {});
-    return (await Kit.shareTo({ files, pkg: o.pkg, text: o.text, story: o.story })).via;
+    return (await Kit.shareTo({ files, pkg: o.pkg, text: o.text })).via;
   } catch (e) {
     await removeBatch(batch);
     throw e;

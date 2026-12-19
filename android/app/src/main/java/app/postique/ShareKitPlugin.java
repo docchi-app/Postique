@@ -44,12 +44,18 @@ public class ShareKitPlugin extends Plugin {
     private static final int MAX_URIS = 50;
     /** The manifest's alias for the share sheet (android/app/src/main/AndroidManifest.xml). */
     private static final String ALIAS = "app.postique.ShareInAlias";
+    /** The Creator flag as the web layer last reported it (setShareIn). Kept natively so the alias never outlives it: see load(). */
+    private static final String PREFS = "pq_sharekit";
+    private static final String PREF_ON = "shareIn";
 
     // ------------------------------------------------------------------ in
 
     @Override
     public void load() {
         ShareInCore.sweep(getContext());
+        // The alias follows the stored flag, not whatever web bundle happens to run (an OTA rollback or an older bundle never calls setShareIn):
+        // flag never turned on = alias off, even if an earlier bundle left it on.
+        applyAlias(getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_ON, false));
         if (getActivity() == null) return;
         // After a process death or an activity re-creation the system hands the activity the intent it was first started with. That share was
         // already taken (or lost with the process): taking it again would make a second intake.
@@ -67,15 +73,27 @@ public class ShareKitPlugin extends Plugin {
         String action = intent.getAction();
         if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) return;
         // Opened again from the recents list: the old share intent comes back with this flag.
-        boolean fresh = take && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
+        boolean fresh = take && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0 && fromAlias(intent);
         List<Uri> uris = fresh ? streams(intent) : new ArrayList<>();
         uris.removeIf(u -> !readable(u));
-        if (uris.size() > MAX_URIS) uris.subList(MAX_URIS, uris.size()).clear();
+        int dropped = Math.max(0, uris.size() - MAX_URIS);
+        if (dropped > 0) uris.subList(MAX_URIS, uris.size()).clear();
         // Consumed either way: a later task restore must not deliver it again.
         intent.setAction(Intent.ACTION_MAIN);
         intent.setClipData(null);
         intent.removeExtra(Intent.EXTRA_STREAM);
-        if (!uris.isEmpty()) ShareInCore.accept(getContext(), uris, this::nudge);
+        if (!uris.isEmpty()) ShareInCore.accept(getContext(), uris, dropped, this::nudge);
+    }
+
+    /**
+     * Share-in comes in through the alias only, and only while it is on. MainActivity is exported too (it is the launcher entry): another app naming it
+     * directly with a SEND must not make an intake, flag or no flag. The system sets the component to the alias for an implicit send; a missing component
+     * (nothing seen to say otherwise) is taken as the alias, an explicit one must be it.
+     */
+    private boolean fromAlias(Intent intent) {
+        ComponentName to = intent.getComponent();
+        if (to != null && !ALIAS.equals(to.getClassName())) return false;
+        return aliasOn(getContext().getPackageManager(), new ComponentName(getContext(), ALIAS));
     }
 
     /**
@@ -84,7 +102,7 @@ public class ShareKitPlugin extends Plugin {
      */
     private boolean readable(Uri u) {
         if ("content".equals(u.getScheme())) return true;
-        if (!"file".equals(u.getScheme()) || u.getPath() == null) return false;
+        if (!BuildConfig.DEBUG || !"file".equals(u.getScheme()) || u.getPath() == null) return false;
         try {
             File fix = new File(getContext().getCacheDir(), "fix").getCanonicalFile();
             return new File(u.getPath()).getCanonicalPath().startsWith(fix.getPath() + File.separator);
@@ -142,13 +160,18 @@ public class ShareKitPlugin extends Plugin {
     @PluginMethod
     public void setShareIn(PluginCall call) {
         boolean on = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(PREF_ON, on).apply();
+        applyAlias(on);
+        call.resolve();
+    }
+
+    /** Only touches the system when the state differs: a change makes the launcher refresh. */
+    private void applyAlias(boolean on) {
         PackageManager pm = getContext().getPackageManager();
         ComponentName alias = new ComponentName(getContext(), ALIAS);
-        // Only touch the system when the state differs: a change makes the launcher refresh.
         if (aliasOn(pm, alias) != on) {
             pm.setComponentEnabledSetting(alias, on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         }
-        call.resolve();
     }
 
     /** The manifest says disabled, so DEFAULT means off. */
@@ -179,9 +202,9 @@ public class ShareKitPlugin extends Plugin {
     }
 
     /**
-     * { files: [file:// URI or path under cache/out/], pkg?: string, text?: string, story?: boolean } -> { via: "package" | "story" | "chooser" }.
+     * { files: [file:// URI or path under cache/out/], pkg?: string, text?: string } -> { via: "package" | "chooser" }.
      * `pkg` sends straight to that app (WhatsApp shows its own contact picker, with "My status" on top: there is no public intent that posts to a
-     * status, so nobody may call this "posted"). `story` + the Instagram package + one image opens Instagram's Story composer. Anything that is
+     * status, so nobody may call this "posted"). Instagram gets the same send (no Story composer in R1: that needs a Facebook app id). Anything that is
      * missing or throws falls back to the system chooser. The call resolves when the other screen is started, not when the person finishes there.
      */
     @PluginMethod
@@ -189,7 +212,6 @@ public class ShareKitPlugin extends Plugin {
         JSArray files = call.getArray("files");
         String pkg = call.getString("pkg");
         String text = call.getString("text");
-        boolean story = Boolean.TRUE.equals(call.getBoolean("story", false));
         if (files == null || files.length() == 0) {
             call.reject("No files");
             return;
@@ -223,7 +245,7 @@ public class ShareKitPlugin extends Plugin {
         send.setClipData(clip);
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-        String via = direct(c, pkg, story, send, uris, type);
+        String via = direct(c, pkg, send, uris);
         if (via == null) {
             if (!start(Intent.createChooser(send, null))) {
                 call.reject("No app could open the files");
@@ -236,20 +258,11 @@ public class ShareKitPlugin extends Plugin {
         call.resolve(r);
     }
 
-    /** Straight to the app: "story" (Instagram's Story composer) or "package"; null when the app is missing or would not take it (the chooser is next). */
-    private String direct(Context c, String pkg, boolean story, Intent send, List<Uri> uris, String type) {
+    /** Straight to the app (setPackage); null when the app is missing or would not take it (the chooser is next). */
+    private String direct(Context c, String pkg, Intent send, List<Uri> uris) {
         if (pkg == null || pkg.isEmpty() || !has(c.getPackageManager(), pkg)) return null;
         for (Uri u : uris) c.grantUriPermission(pkg, u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        if (story && PKG_IG.equals(pkg) && uris.size() == 1 && type.startsWith("image/") && start(storyIntent(pkg, uris.get(0), type))) return "story";
         return start(new Intent(send).setPackage(pkg)) ? "package" : null;
-    }
-
-    private static Intent storyIntent(String pkg, Uri image, String type) {
-        Intent i = new Intent("com.instagram.share.ADD_TO_STORY");
-        i.setPackage(pkg);
-        i.setDataAndType(image, type);
-        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        return i;
     }
 
     /** Starts the other app's screen; false when nothing could take the intent (the caller then tries the next way). */

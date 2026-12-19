@@ -83,8 +83,13 @@ put_fixture() { put_file "$FIX/$1" fix; }
 send() { # $1 fixture name, $2 mime type: a SEND to the share-in alias, as another app would do
   adb shell am start -W -n "$ALIAS" -a android.intent.action.SEND -t "$2" --eu android.intent.extra.STREAM "file://$CACHE/fix/$1" > /dev/null
 }
-# What the share sheet would list for an action and a type.
-sharers() { adb shell cmd package query-intent-activities --brief -a "android.intent.action.${1:-SEND}" -t "${2:-image/jpeg}" | tr -d '\r'; }
+# What the share sheet would list for an action and a type (`cmd package query-activities`; API 34 has no query-intent-activities). A broken command must
+# never read as "nothing listed": it prints a QUERY-BROKEN line that no assertion can match, and the positive control below fails on it.
+sharers() {
+  local o
+  o=$(adb shell cmd package query-activities --brief -a "android.intent.action.${1:-SEND}" -t "${2:-image/jpeg}" 2>&1 | tr -d '\r')
+  case "$o" in *"Unknown command"*|*Exception*|*Error*) echo "QUERY-BROKEN: $o" ;; *) echo "$o" ;; esac
+}
 # Pulls the first photo of the oldest record and checks it with sharein.py (Pillow). $1 kind
 check_photo() {
   local name msg
@@ -93,24 +98,40 @@ check_photo() {
   if msg=$(python3 "$HERE/sharein.py" check "$OUT/$1.jpg" "$1" 2>&1); then ok "${msg#ok: }"; else fail "$msg"; fi
 }
 
+put_fixture rot.jpg; put_fixture heic.heic; put_fixture small.jpg; put_fixture clip.mp4
+
 # ---- AC-N1: flag off (the default) ----
 launch || { adb logcat -d > "$OUT/logcat.txt"; exit 1; }
+# Control: the query command works on this emulator (it lists the launcher entry). Without this, "not listed" below could be a broken command.
+adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>&1 | tr -d '\r' > "$OUT/launchers.txt"
+grep -q "$PKG" "$OUT/launchers.txt" && ok "control: query-activities lists Postique's launcher entry" || { fail "control: query-activities does not work here: $(head -c 200 "$OUT/launchers.txt")"; }
 sleep 5 # syncShareIn runs a moment after the page starts
 sharers > "$OUT/sharers-flag-off.txt"
 grep -q "$PKG" "$OUT/sharers-flag-off.txt" && fail "flag off: Postique is listed for SEND image/jpeg" || ok "flag off: Postique is in no share sheet"
 if adb shell am start -n "$ALIAS" 2>&1 | tr -d '\r' | grep -qiE 'Error|does not exist|Exception'; then ok "flag off: the share-in alias cannot be started"; else fail "flag off: the alias started"; fi
 [ "$(in_files)" = 0 ] && ok "flag off: nothing in cache/in" || fail "flag off: cache/in has files"
+# A SEND named straight at MainActivity (it is exported: it is the launcher entry) is ignored, whatever the flag says: share-in comes through the alias only.
+direct_main() { adb shell am start -W -n "$PKG/.MainActivity" -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM "file://$CACHE/fix/small.jpg" > /dev/null; sleep 8; }
+direct_main
+[ "$(in_files)" = 0 ] && ok "flag off: a SEND sent straight to MainActivity makes no intake" || fail "flag off: a SEND to MainActivity made a batch"
+adb shell pidof "$PKG" > /dev/null && ok "flag off: the app is fine after it" || fail "flag off: the app died on a direct SEND"
 
 # ---- AC-N1: flag on ----
 js_ready || { fail "window.__pqTest / ShareKit missing"; adb logcat -d > "$OUT/logcat.txt"; exit 1; }
 cdp "localStorage.setItem('postique.dev.creator', '1')" > /dev/null
+# The WebView writes localStorage to disk a little later: go to the background and wait before the cold start, or the flag is lost (it was, in run 50495094285).
+adb shell input keyevent KEYCODE_HOME; sleep 8
 launch || exit 1
 js_ready || { fail "page not ready after the flag"; exit 1; }
+[ "$(cdp "localStorage.getItem('postique.dev.creator')")" = '"1"' ] && ok "the Creator flag survived the restart" || { fail "the Creator flag was lost (localStorage not flushed)"; exit 1; }
 listed=0
 for _ in $(seq 1 30); do sharers > "$OUT/sharers-flag-on.txt"; grep -q "$PKG" "$OUT/sharers-flag-on.txt" && { listed=1; break; }; sleep 1; done
 [ "$listed" = 1 ] && ok "flag on: Postique is listed for SEND image/jpeg" || fail "flag on: Postique is not listed"
 sharers SEND_MULTIPLE | grep -q "$PKG" && ok "flag on: listed for SEND_MULTIPLE too" || fail "flag on: not listed for SEND_MULTIPLE"
 sharers SEND video/mp4 | grep -q "$PKG" && fail "flag on: listed for video (photos only in R1)" || ok "flag on: not listed for video"
+
+direct_main
+[ "$(in_files)" = 0 ] && ok "flag on: a SEND sent straight to MainActivity is still ignored (only the alias takes shares)" || fail "flag on: a SEND to MainActivity made a batch"
 
 # ---- AC-N4: installed() and the chooser fallback ----
 inst=$(cdp 'Capacitor.Plugins.ShareKit.installed()' --await)
@@ -129,7 +150,6 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 
 # ---- AC-N2/N3: one photo, cold ----
 echo "== one photo, cold =="
-put_fixture rot.jpg; put_fixture heic.heic; put_fixture small.jpg; put_fixture clip.mp4
 adb shell am force-stop "$PKG"; sleep 1; adb logcat -c
 send rot.jpg image/jpeg || fail "am start (cold) failed"
 wait_home
@@ -189,6 +209,33 @@ n=$(jq length <<< "$(records)")
 adb shell pidof "$PKG" > /dev/null && ok "the app is running (no crash)" || fail "the app is not running"
 ack_all
 
+# ---- AC-N3: a share that was taken and acknowledged is not taken again when the old intent comes back ----
+echo "== restore after ack =="
+launch || exit 1
+js_ready || fail "page not ready"
+adb shell input keyevent KEYCODE_HOME; sleep 1
+send rot.jpg image/jpeg || fail "am start (restore) failed"
+wait_records 1 ready 60 > /dev/null || fail "no ready record before the ack"
+ack_all
+sleep 1
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell am kill "$PKG"; sleep 2
+adb shell pidof "$PKG" > /dev/null && fail "am kill did not stop the app" || ok "the process is gone after an acknowledged share"
+adb logcat -c
+adb shell am start -W -n "$PKG/.MainActivity" > /dev/null # the system re-creates the task: the activity gets its original SEND intent back
+wait_home
+sleep 4
+[ "$(jq length <<< "$(records)")" = 0 ] && ok "restored after ack: no new batch from the old intent" || fail "the old SEND intent made a second batch after the restore"
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell am kill "$PKG"; sleep 2
+adb logcat -c
+# What the recents list does: the same share intent again, carrying FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY (0x00100000).
+adb shell am start -W -n "$ALIAS" -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM "file://$CACHE/fix/rot.jpg" -f 0x00100000 > /dev/null
+wait_home
+sleep 4
+[ "$(jq length <<< "$(records)")" = 0 ] && ok "from history: no new batch" || fail "a SEND relaunched from history made a batch"
+js_ready || fail "page not ready"
+
 # A copy that died with its process: a `copying` record nobody is working on becomes `failed` (and is gone after ack).
 now=$(date +%s)
 printf '{"id":"dead1","at":%s000,"state":"copying","key":"zz:1","videos":0,"over":0,"failed":0,"files":[]}' "$now" > "$OUT/dead1.json"
@@ -215,6 +262,14 @@ ack_all
 cdp "__pqTest.shareKitSend('$PKG', 11)" --await --timeout 120 > /dev/null
 recs=$(wait_records 1 ready 90) || fail "11 photos: no ready record: $recs"
 [ "$(jq -r '.[0].files | length' <<< "$recs")" = 10 ] && [ "$(jq -r '.[0].over' <<< "$recs")" = 1 ] && ok "11 photos: the first 10 kept, over = 1" || fail "11 photos: $(jq -c '[.[0].files | length, .[0].over]' <<< "$recs")"
+ack_all
+
+# ---- AC-N3: at most 5 shares wait; a sixth pushes the oldest out as failed ----
+echo "== pending cap =="
+for _ in 1 2 3 4 5 6; do cdp "__pqTest.shareKitSend('$PKG', 1)" --await --timeout 60 > /dev/null; sleep 4; done
+sleep 6
+recs=$(records)
+[ "$(jq '[.[] | select(.state == "ready")] | length' <<< "$recs")" = 5 ] && [ "$(jq '[.[] | select(.state == "failed")] | length' <<< "$recs")" = 1 ] && ok "6 shares without an ack: 5 ready, the oldest given up as failed" || fail "pending cap: $(jq -c '[.[].state]' <<< "$recs")"
 ack_all
 
 # ---- the end ----
