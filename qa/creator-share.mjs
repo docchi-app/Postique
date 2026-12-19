@@ -49,9 +49,9 @@ async function open({ w = 390, h = 844, lang = 'en', installed = 'wa,wab,ig', me
 }
 
 /** A kit and one Creator draft (job/fmt) with a generated photo; returns the draft id. */
-async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar Bakes', lang = 'en', kind = 'food', text } = {}) {
+async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar Bakes', lang = 'en', kind = 'food', text, items = 1 } = {}) {
   return page.evaluate(
-    async ([job, fmt, name, lang, kind, text]) => {
+    async ([job, fmt, name, lang, kind, text, items]) => {
       const { kitStore } = await import('/src/creator/kitStore.ts');
       const { NEUTRAL_KIT, KIND_COLOUR, KIND_SIGNATURE } = await import('/src/creator/neutral.ts');
       await kitStore.put({
@@ -61,7 +61,7 @@ async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar B
         lang,
         colour: KIND_COLOUR[kind],
         signature: KIND_SIGNATURE[kind],
-        priceLists: [{ id: 'a', title: 'Menu', items: [{ name: 'Double Choc Cookies', price: '₹480' }] }],
+        priceLists: [{ id: 'a', title: 'Menu', items: Array.from({ length: items }, (_, i) => ({ name: i ? 'Item ' + (i + 1) : 'Double Choc Cookies', price: '₹' + (480 + i) })) }],
       });
       const cv = document.createElement('canvas');
       cv.width = 1800;
@@ -80,7 +80,7 @@ async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar B
       const { createCreatorDraft } = await import('/src/creator/draft.ts');
       return createCreatorDraft({ job, fmt, photos: [{ blob, ow: 3000, oh: 4000 }], ...(text ? { text } : {}) });
     },
-    [job, fmt, name, lang, kind, text ?? null],
+    [job, fmt, name, lang, kind, text ?? null, items],
   );
 }
 const openEditor = async (page) => {
@@ -186,6 +186,24 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   console.log('toast:', await page.evaluate(() => document.querySelector('[role=status]:not(.shd-cap-h)')?.textContent));
   const rc = (await calls(page)).find((c) => c.names.some((n) => /reel/i.test(n)));
   ok('D2 Reel → one video file from the reel916 template, IG package', rc.names.length === 1 && /\.(mp4|webm)$/.test(rc.names[0]) && rc.pkg === 'com.instagram.android', JSON.stringify(rc));
+  await ctx.close();
+}
+
+/* ------------------------------------------------------------------ 2b. Price list: a 20-item list is 3 Status frames, all exported */
+{
+  const { ctx, page } = await open({ installed: 'wab' });
+  await seed(page, { job: 'cr-prices', fmt: 'feed45', items: 20 });
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await seed(page, { job: 'cr-prices', fmt: 'feed45', items: 20 });
+  await openEditor(page);
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd');
+  await page.locator('.shd-later').click();
+  await page.locator('.shd-lead').click();
+  await waitCalls(page, 1, 90000);
+  const c = await calls(page);
+  ok('D2 Price list Status exports every frame (20 items = 3 files, in order)', c.length === 1 && c[0].names.length === 3 && c[0].names.every((n, i) => n.endsWith(`-${i + 1}.jpg`)), JSON.stringify(c));
   await ctx.close();
 }
 
