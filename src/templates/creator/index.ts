@@ -4,5 +4,11 @@
  */
 import type { Template } from '../../engine/types';
 import { CREATOR_STUBS } from './stubs';
+import { OFFER_TEMPLATES } from './offer';
+import { PRICES_TEMPLATES } from './prices';
 
-export const CREATOR_TEMPLATES: Template[] = [...CREATOR_STUBS];
+/** The real templates; a stub with the same id is dropped. */
+const REAL: Template[] = [...OFFER_TEMPLATES, ...PRICES_TEMPLATES];
+const real = new Set(REAL.map((t) => t.id));
+
+export const CREATOR_TEMPLATES: Template[] = [...CREATOR_STUBS.filter((t) => !real.has(t.id)), ...REAL];
