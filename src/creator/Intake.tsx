@@ -243,7 +243,8 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
     for (const b of pending) {
       if (b.state === 'failed' || (b.state === 'ready' && !b.files.length)) {
         notice(b);
-        void ack(b.id);
+        // CI only: the emulator test reads these records from the plugin's side, so a test build can be told to leave them (android/ci/sharein.sh).
+        if (!(__PQ_TEST__ && localStorage.getItem('pq.test.holdShareAcks') === '1')) void ack(b.id);
       }
     }
   }, [pending, idle]); // eslint-disable-line react-hooks/exhaustive-deps

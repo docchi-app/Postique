@@ -13,7 +13,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { Exported } from '../engine/export';
 import { isNative } from './index';
-import { Native } from './nativeInfo';
+import { nativeInfo } from './nativeInfo';
 export { sharedNotice } from './shareNotice';
 
 export type SharedFile = {
@@ -52,7 +52,7 @@ let usable: Promise<boolean> | null = null;
 /** True in an APK that has the plugin (native API 4 or newer); false on the website and in an older APK, where every call below is a quiet no-op. */
 export function shareKitAvailable(): Promise<boolean> {
   usable ??= isNative
-    ? Native.getInfo().then((i) => i.nativeApi >= SHAREKIT_API, () => false)
+    ? nativeInfo().then((i) => i.nativeApi >= SHAREKIT_API, () => false)
     : Promise.resolve(false);
   return usable;
 }

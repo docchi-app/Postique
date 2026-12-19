@@ -12,7 +12,7 @@
  *
  * Everything here sits in its own try/catch and starts before React, so a bundle whose screens fail to render can still fetch a fixed one.
  */
-import { Native, type NativeInfo } from './nativeInfo';
+import { nativeInfo, type NativeInfo } from './nativeInfo';
 import { SITE_BASE } from './site';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { S } from './measure';
@@ -81,7 +81,7 @@ function log(msg: string) {
   save(LOG_KEY, lines.slice(-30));
 }
 
-const infoReady = Native.getInfo();
+const infoReady = nativeInfo();
 
 // ---- Ready signal ---------------------------------------------------------------------------------------------------------------------
 let readyDone = false;
