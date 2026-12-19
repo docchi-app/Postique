@@ -61,7 +61,8 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
   const Lo = offerRow(fmt, size);
   const ins = story ? 48 : 40;
   const cx = W / 2;
-  const n = parseInt(c.big, 10);
+  // the number is its digits only, three at most, never above 100 ("1,500" is not a percentage; a long one would run off the post)
+  const n = Math.min(100, parseInt(c.big.replace(/\D/g, '').slice(0, 3), 10));
   const hasOffer = Number.isFinite(n) && n > 0;
   const r = a.reel;
   const t = a.t;
@@ -124,7 +125,10 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     if (brk < 0.5) markText(ink, { tag: 'wordmark' });
   }
   // kicker; the end date joins it unless it has its own line or sits on the ticket stub
-  const kick = endsOnKicker(Lo, fr) && endsText ? `${kickText} · ${endsText}` : kickText;
+  // the joined line is fitted as a whole (a long date gives way): inside the rule, and left of the Reels strip (nothing right of x 906)
+  const joined = endsOnKicker(Lo, fr) && endsText ? `${kickText} · ${endsText}` : kickText;
+  const kickSpec = sp('kicker');
+  const kick = fitSpecText(ctx, joined, { ...kickSpec, box: { w: fmt === 'reel916' ? 732 : W - 2 * ins - 64 } }).text;
   if (kick) {
     const ink = line(ctx, kick, cx, Lo.kick, { role: 'lab', size: hi ? 30 : 26, hi, color: th.ink2, spacing: 0.12, upper: true }, 'center');
     if (brk < 0.5) markText(ink, { tag: 'kicker' });
@@ -295,21 +299,22 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
       let yy = y + 64;
       if (endsText) {
         const f = fit(ctx, endsText, CW, { lines: 1, size: hi ? 32 : 28, min: 26, role: 'lab', hi });
-        markText(line(ctx, f.lines[0], cxm, yy, { role: 'lab', size: f.size, hi, color: 'rgba(246,241,233,.85)', spacing: 0.12, upper: true }, 'center'), { pill: true, tag: 'card-ends' });
+        markText(line(ctx, f.lines[0], cxm, yy, { role: 'lab', size: f.size, hi, color: th.onAcc, spacing: 0.12, upper: true }, 'center'), { pill: true, tag: 'card-ends' });
       }
       yy += (hi ? 32 : 28) * 1.2 + 18;
-      const fc = fit(ctx, c.cta, CW, { lines: 1, size: hi ? 84 : 96, min: 48, role: 'disp', hi });
-      markText(line(ctx, fc.lines[0], cxm, yy, { role: 'disp', size: fc.size, hi, color: PAPER }, 'center'), { pill: true, tag: 'card-cta' });
-      yy += (hi ? 84 * 1.22 : 96 * 0.95) + 36;
       if (c.wa) {
-        const res = pill(ctx, cxm, yy, 92, PAPER, [{ s: `${c.waWord}\u00A0\u00A0${c.wa}`, pen: { role: 'num', size: 46, hi: false, color: INK, weight: 600 } }], { anchor: 'center' });
+        // no number, no "order on WhatsApp" (X2): the card then carries the date and the name only
+        const fc = fit(ctx, c.cta, CW, { lines: 1, size: hi ? 84 : 96, min: 48, role: 'disp', hi });
+        markText(line(ctx, fc.lines[0], cxm, yy, { role: 'disp', size: fc.size, hi, color: th.onAcc }, 'center'), { pill: true, tag: 'card-cta' });
+        yy += (hi ? 84 * 1.22 : 96 * 0.95) + 36;
+        const res = pill(ctx, cxm, yy, 92, th.onAcc, [{ s: `${c.waWord}\u00A0\u00A0${c.wa}`, pen: { role: 'num', size: 46, hi: false, color: th.dark ? th.acc : INK, weight: 600 } }], { anchor: 'center' });
         markRect(res.box, 'opaque', 'card-pill');
         res.ink.forEach((k) => markText(k, { pill: true, tag: 'card-wa' }));
       }
       yy += 92 + 44;
       if (c.name) {
         const fn = fit(ctx, c.name, CW, { lines: 1, size: 40 * (hi ? 1.05 : 1.15), min: 30, role: 'disp', hi });
-        markText(line(ctx, fn.lines[0], cxm, yy, { role: 'disp', size: fn.size, hi, color: PAPER }, 'center'), { pill: true, tag: 'card-name' });
+        markText(line(ctx, fn.lines[0], cxm, yy, { role: 'disp', size: fn.size, hi, color: th.onAcc }, 'center'), { pill: true, tag: 'card-name' });
       }
       ctx.restore();
     }

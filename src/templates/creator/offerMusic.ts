@@ -1,7 +1,7 @@
 /**
  * Q5 (spec defaults): the Offer Reel's audio is the music/v1 default track for the kit's kind. Hard-coded ids and hooks from music/v1/index.json
  * (rev 4) so a new draft needs no network to choose; a track that later leaves the library still resolves (library.ts `getOwnSong`).
- * The mockup's own Offer Reels run on Dhol Bounce (124 bpm), so that is the default for every kind that sells to a crowd; Beauty gets the calmer one.
+ * The mockup's own Offer Reels run on Dhol Bounce (124 bpm), so that is the default for every kind that sells to a crowd; Beauty and Jewellery get the calmer one.
  */
 import type { KitKind } from '../../creator/contract';
 import type { ReelMusic } from '../../music/types';
