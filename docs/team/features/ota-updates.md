@@ -5,7 +5,7 @@ Status: live · Tier: T2 · Branch: feat/ota · Report to: session_01DKV8rg8Y8HY
 Owner (2026-12-15): "Every change needs a new APK?" The app ships its own copy of the web build (dist-native), so website deploys never reach it. The owner chose OTA updates.
 
 ## Plan (Plan DA session_01DKV8ribomUFtLXBCwELF5y, D-027)
-- Use @capgo/capacitor-updater pinned to ~8.54 (the 8.x line for Cap 8, MPL-2.0) in self-hosted manual mode with every Capgo cloud call off: autoUpdate:false, statsUrl:"", channelUrl:"", updateUrl:"", directUpdate:false, resetWhenUpdate:true, appReadyTimeout ~10000.
+- Use @capgo/capacitor-updater pinned to ~8.54 (the 8.x line for Cap 8, MPL-2.0) in self-hosted manual mode with every Capgo cloud call off: autoUpdate:false, statsUrl:"", channelUrl:"", updateUrl:"", directUpdate:false, resetWhenUpdate:true, appReadyTimeout ~10000 (raised to 20000 from APK v4: see Gotchas).
 - Flow: on launch, after Home renders, fetch the manifest. If the bundle is newer and compatible, download({url, version: sha, checksum}) and then next({id}). The bundle is applied on the next cold start, never mid-session.
 - Compatibility gate: NATIVE_API (int) comes from one source file (e.g. native-api.json) and feeds both a Java BuildConfig field and a JS constant. The manifest lives at ota/dev/v{NATIVE_API}/manifest.json: {sha, nativeApi, url, sha256, size, created, disabled?, reset?}. The app accepts a bundle only if APK nativeApi ≥ bundle nativeApi. CI fails if android/** or the Capacitor plugin versions change without a NATIVE_API bump.
 - versionCode = github.run_number, versionName = 0.1.0+sha, so installing a newer APK drops a stale OTA bundle (resetWhenUpdate).
@@ -51,3 +51,8 @@ Review DA session_01DKV8rjiMhBBB9iBfZ33AGG, 2 rounds. R1 MUST: mid-session apply
 
 ## Owner phone test (2026-12-15) PASS
 APK from run 49481346012 installed, label 8aa6cc5 → full close + reopen → label aa7e191 (latest main app bundle, newer than a496ada because wave 0 merged meanwhile). OTA works end to end; future app changes reach the phone on the next cold start, no reinstall.
+
+## Gotchas
+- **appReadyTimeout** (capacitor.config.ts, read from the APK's own config, not from the OTA bundle): 20000 in the shipped app from APK v4 (10000 before), 30000 in the emulator-test build (PQ_OTA_TEST=1). A new bundle has this long, counted from the page reload, to reach Home's first frame and call notifyAppReady. Measured reload to ready: about 8 s on a CI emulator (2f23919, 32fccf5), 5.7 s on a fast one, 12 s or more on a slow runner (run 50500733526), so the old 10 s was a coin flip.
+- **A rolled-back bundle is skipped forever.** The plugin marks it failed, and ota.ts then logs "bundle <sha> failed here before: skipped" and never fetches that sha again. A good bundle that was only slow once is lost the same way, until a newer commit (a new sha) is published. In an emulator run a single "never ready on bbbbbbb" followed by "failed here before" lines in every later AC means one slow start, not many bugs: look at the first one.
+- Changing appReadyTimeout needs a new APK (it is APK config), not a bundle.

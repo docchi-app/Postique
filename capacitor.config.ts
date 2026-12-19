@@ -27,8 +27,10 @@ const config: CapacitorConfig = {
       channelUrl: '',
       // A new APK drops any bundle that came over the air (it carries the newer built-in web app).
       resetWhenUpdate: true,
-      // A bundle that has not said "ready" (after Home's first frame) in this time is rolled back.
-      appReadyTimeout: 10000,
+      // A bundle that has not said "ready" (after Home's first frame) in this time is rolled back, and is then skipped for good (src/platform/ota.ts "failed here before").
+      // Page reload to "ready" took 8 s on a CI emulator (12 s or more on a slow runner), so 10 s was a coin flip and a slow phone could lose a good bundle:
+      // the shipped app gets 20 s (from APK v4 on; the value lives in the APK, not in the web bundle). The emulator test build gets 30 s (run 50500733526).
+      appReadyTimeout: otaTest ? 30000 : 20000,
       // Off: a bundle that failed stays on the phone marked as failed (src/platform/ota.ts keeps the newest 3), which is how the app knows not to fetch it again.
       autoDeleteFailed: false,
       autoDeletePrevious: true,

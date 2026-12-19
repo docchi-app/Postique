@@ -58,10 +58,13 @@ public class ShareKitPlugin extends Plugin {
 
     @Override
     public void load() {
-        ShareInCore.sweep(getContext());
+        final Context app = getContext().getApplicationContext();
+        // Everything that touches the disk or the system's services is on a worker: this runs on the UI thread during app start, and a slow system_server
+        // (a CI emulator at 100% CPU) must not be able to stall it into an ANR.
+        ShareInCore.sweep(app);
         // The alias follows the stored flag, not whatever web bundle happens to run (an OTA rollback or an older bundle never calls setShareIn):
         // flag never turned on = alias off, even if an earlier bundle left it on.
-        applyAlias(getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_ON, false));
+        ShareInCore.async(() -> applyAlias(app, app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_ON, false)));
         if (getActivity() == null) return;
         // After a process death or an activity re-creation the system hands the activity the intent it was first started with. That share was
         // already taken (or lost with the process): taking it again would make a second intake.
@@ -74,22 +77,29 @@ public class ShareKitPlugin extends Plugin {
         handleIntent(intent, true);
     }
 
+    /** UI thread: only reads what the intent carries and consumes it. Checking it and starting the copy happen on a worker. */
     private void handleIntent(Intent intent, boolean take) {
         if (intent == null) return;
         String action = intent.getAction();
         if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) return;
         // Opened again from the recents list: the old share intent comes back with this flag.
-        boolean fresh = take && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0 && fromAlias(intent);
-        List<Uri> uris = fresh ? streams(intent) : new ArrayList<>();
-        boolean self = SELF_NONCE.equals(intent.getStringExtra(SELF_EXTRA));
-        uris.removeIf(u -> !readable(u, self));
-        int dropped = Math.max(0, uris.size() - MAX_URIS);
-        if (dropped > 0) uris.subList(MAX_URIS, uris.size()).clear();
+        boolean fresh = take && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
+        final List<Uri> uris = fresh ? streams(intent) : new ArrayList<>();
+        final ComponentName to = intent.getComponent();
+        final boolean self = SELF_NONCE.equals(intent.getStringExtra(SELF_EXTRA));
         // Consumed either way: a later task restore must not deliver it again.
         intent.setAction(Intent.ACTION_MAIN);
         intent.setClipData(null);
         intent.removeExtra(Intent.EXTRA_STREAM);
-        if (!uris.isEmpty()) ShareInCore.accept(getContext(), uris, dropped, this::nudge);
+        if (uris.isEmpty()) return;
+        final Context app = getContext().getApplicationContext();
+        ShareInCore.async(() -> {
+            if (!fromAlias(app, to)) return;
+            uris.removeIf(u -> !readable(app, u, self));
+            int dropped = Math.max(0, uris.size() - MAX_URIS);
+            if (dropped > 0) uris.subList(MAX_URIS, uris.size()).clear();
+            if (!uris.isEmpty()) ShareInCore.accept(app, uris, dropped, this::nudge);
+        });
     }
 
     /**
@@ -97,10 +107,9 @@ public class ShareKitPlugin extends Plugin {
      * directly with a SEND must not make an intake, flag or no flag. The system sets the component to the alias for an implicit send; a missing component
      * (nothing seen to say otherwise) is taken as the alias, an explicit one must be it.
      */
-    private boolean fromAlias(Intent intent) {
-        ComponentName to = intent.getComponent();
+    private static boolean fromAlias(Context c, ComponentName to) {
         if (to != null && !ALIAS.equals(to.getClassName())) return false;
-        return aliasOn(getContext().getPackageManager(), new ComponentName(getContext(), ALIAS));
+        return aliasOn(c.getPackageManager(), new ComponentName(c, ALIAS));
     }
 
     /**
@@ -109,15 +118,15 @@ public class ShareKitPlugin extends Plugin {
      * read all of them, whatever the sender could, so those are refused unless this very process sent them (`self`). The one file: exception is
      * cache/fix/, the CI fixtures folder, in debug builds only.
      */
-    private boolean readable(Uri u, boolean self) {
+    private static boolean readable(Context c, Uri u, boolean self) {
         if ("content".equals(u.getScheme())) {
             String authority = u.getAuthority();
-            boolean ours = authority != null && (authority.equals(getContext().getPackageName()) || authority.startsWith(getContext().getPackageName() + "."));
+            boolean ours = authority != null && (authority.equals(c.getPackageName()) || authority.startsWith(c.getPackageName() + "."));
             return self || !ours;
         }
         if (!BuildConfig.DEBUG || !"file".equals(u.getScheme()) || u.getPath() == null) return false;
         try {
-            File fix = new File(getContext().getCacheDir(), "fix").getCanonicalFile();
+            File fix = new File(c.getCacheDir(), "fix").getCanonicalFile();
             return new File(u.getPath()).getCanonicalPath().startsWith(fix.getPath() + File.separator);
         } catch (IOException e) {
             return false;
@@ -174,14 +183,14 @@ public class ShareKitPlugin extends Plugin {
     public void setShareIn(PluginCall call) {
         boolean on = Boolean.TRUE.equals(call.getBoolean("enabled", false));
         getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(PREF_ON, on).apply();
-        applyAlias(on);
+        applyAlias(getContext(), on);
         call.resolve();
     }
 
     /** Only touches the system when the state differs: a change makes the launcher refresh. */
-    private void applyAlias(boolean on) {
-        PackageManager pm = getContext().getPackageManager();
-        ComponentName alias = new ComponentName(getContext(), ALIAS);
+    private static void applyAlias(Context c, boolean on) {
+        PackageManager pm = c.getPackageManager();
+        ComponentName alias = new ComponentName(c, ALIAS);
         if (aliasOn(pm, alias) != on) {
             pm.setComponentEnabledSetting(alias, on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         }
