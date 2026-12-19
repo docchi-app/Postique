@@ -35,6 +35,8 @@ const DRAFTS = (kit) => [
   { name: 'offer-look', job: 'cr-offer', fmt: 'status916', photos: PHOTOS.offer[kit], text: WORDS.offer[kit], look: { size: 'L' }, tool: 'look' },
   { name: 'offer-look-ticket-deep', job: 'cr-offer', fmt: 'status916', photos: PHOTOS.offer[kit], text: WORDS.offer[kit], look: { size: 'L', frame: 'ticket', swatch: 'deep' }, tool: 'look' },
   { name: 'offer-look-bold', job: 'cr-offer', fmt: 'status916', photos: PHOTOS.offer[kit], text: WORDS.offer[kit], look: { size: 'L', frame: 'ticket', style: 'bold' }, tool: 'look' },
+  { name: 'offer-reel-music', job: 'cr-offer', fmt: 'reel916', photos: PHOTOS.offer[kit], text: WORDS.offer[kit], tool: 'music' },
+  { name: 'prices-status-frame2', job: 'cr-prices', fmt: 'status916', photos: PHOTOS.prices[kit], text: { page: '2' } },
   { name: 'offer-words-long', job: 'cr-offer', fmt: 'status916', photos: PHOTOS.offer[kit], text: { ...WORDS.offer[kit], title: kit === 'k3' ? 'राजस्थानी दुल्हन मेहंदी दोनों हाथ और पैर और पूरे परिवार के लिए बहुत कुछ' : 'on every Eggless Dark Chocolate Truffle Cake order above ₹1,500 this whole festive week' }, tool: 'words' },
   { name: 'prices-status', job: 'cr-prices', fmt: 'status916', photos: PHOTOS.prices[kit], text: {} },
 ];
@@ -111,7 +113,7 @@ for (const [lk, S] of Object.entries(SHOTS)) {
       await page.waitForSelector('.editor.v2', { timeout: 20000 });
       await page.waitForTimeout(2200);
       if (d.tool) {
-        await page.locator('.editor.v2 button', { hasText: d.tool === 'look' ? /^(Look|लुक)$/ : /^(Words|शब्द)$/ }).last().tap();
+        await page.locator('.editor.v2 button', { hasText: d.tool === 'look' ? /^(Look|लुक)$/ : d.tool === 'music' ? /^(Music|संगीत)$/ : /^(Words|शब्द)$/ }).last().tap();
         await page.waitForTimeout(900);
         if (d.tool === 'words') {
           await page.locator('.editor.v2 textarea, .editor.v2 input[type=text]').first().tap().catch(() => {});

@@ -76,6 +76,16 @@ if (!which || which === 'prices') {
     for (const [fmt, tpl] of [['feed45', 'cr-prices'], ['status916', 'cr-prices-status916']]) await run({ tpl, job: 'cr-prices', kit, fmt, look: { style: 'elegant', swatch: 'tint', size, frame: 'print' }, photos: PHOTOS.prices[kit], priceLists: lists, kitPatch: { name: q }, text: {}, t: 99 }, fmt);
   }
 }
+// a long list: 30 items under 3 headings (4:5 splits into text-only frames, Status into 8-row frames), every Status frame
+if (!which || which === 'prices') {
+  const items = [];
+  for (const h of ['Cakes', 'Cookies', 'Loaves']) { items.push({ name: h, price: '' }); for (let i = 1; i <= 10; i++) items.push({ name: `${h} item number ${i}`, price: String(100 + i * 25) }); }
+  for (const kit of ['k1', 'k3']) for (const size of ['S', 'M', 'L']) {
+    const look = { style: 'elegant', swatch: 'tint', size, frame: 'print' };
+    await run({ tpl: 'cr-prices', job: 'cr-prices', kit, fmt: 'feed45', look, photos: PHOTOS.prices[kit], priceLists: [{ id: 'l', title: 'Menu', items }], t: 99 }, 'feed45');
+    for (const page of ['1', '2', '3', '4']) await run({ tpl: 'cr-prices-status916', job: 'cr-prices', kit, fmt: 'status916', look, photos: PHOTOS.prices[kit], priceLists: [{ id: 'l', title: 'Menu', items }], text: { page }, t: 99 }, 'status916');
+  }
+}
 console.log(`${ok}/${n} combinations pass`);
 const by = new Map();
 for (const f of fails) for (const b of f.bad) { const k = `${f.tpl} t=${f.t ?? '-'} ${b.split(' ')[0]}`; by.set(k, (by.get(k) || 0) + 1); }

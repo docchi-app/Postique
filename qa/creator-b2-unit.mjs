@@ -53,6 +53,22 @@ ok('paginate: a section that continues on the next frame is marked, and breaks f
   const f2 = B.paginate([{ head: 'A', rows: rows(14) }]);
   assert.equal(f2[1].sections[0].cont, true);
 });
+ok('rowsPerFrame: Status 8; a 4:5 post as many as set at >= 30 px text-only (the 12-item menu is one frame, in both scripts)', () => {
+  assert.equal(B.rowsPerFrame({ fmt: 'status916', hi: false }), 8);
+  for (const hi of [false, true]) {
+    const cap = B.rowsPerFrame({ fmt: 'feed45', hi });
+    assert.ok(cap >= 12, `feed cap ${hi}: ${cap}`);
+    assert.ok(B.rowMetrics({ fmt: 'feed45', hi }, 'S', cap, 0, 0).fs >= 30 && B.rowMetrics({ fmt: 'feed45', hi }, 'S', cap + 1, 0, 0).fs < 30, 'cap is the last that fits');
+    assert.equal(B.framesFor(one(12), { fmt: 'feed45', hi }).length, 1);
+    assert.equal(B.framesFor(one(cap + 1), { fmt: 'feed45', hi }).length, 2);
+    assert.equal(B.framesFor(one(12), { fmt: 'status916', hi }).length, 2);
+  }
+  // the 12-item K1 menu (3 headings) is one text-only frame on the post
+  const menu = [{ head: 'A', rows: rows(5) }, { head: 'B', rows: rows(4) }, { head: 'C', rows: rows(3) }];
+  const f = B.framesFor(menu, { fmt: 'feed45', hi: false });
+  assert.equal(f.length, 1);
+  assert.equal(B.bandFor({ fmt: 'feed45', hi: false }, 'L', f), 'S');
+});
 ok('bandFor: the band steps down L → M → none until rows set at ≥ 30 px, per format and script', () => {
   for (const fmt of ['feed45', 'status916']) for (const hi of [false, true]) for (const rowsN of [3, 5, 6, 7, 8]) {
     const frames = B.paginate(one(rowsN));

@@ -137,28 +137,30 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
 
   // the photo in its frame; a soft photo punches from the frame's top edge on the beat
   const { R } = offerFrameBox(fmt, size, fr);
+  // (the frame painter sets some alphas itself, so a frame that has faded out is not drawn at all)
+  const frameAlpha = 1 - clamp01(brk * 3);
   ctx.save();
-  ctx.globalAlpha = 1 - clamp01(brk * 3);
-  if (punch !== 1) {
-    scaleAbout(ctx, cx, R.y, punch);
-  }
+  ctx.globalAlpha = frameAlpha;
+  if (punch !== 1) scaleAbout(ctx, cx, R.y, punch);
   // the ticket's stub, under the perforation, carries the date
   const stubPen: Pen = { role: 'lab', size: hi ? 32 : 28, hi, color: INK, spacing: 0.12, upper: true };
-  frame(ctx, a.frame, R, photoNow ?? { img: undefined, sharp: false }, size, th, {
-    zoom: zin,
-    ...(fr === 'ticket' ? { fyLine: 0.8 } : {}),
-    ...(fr === 'stamp' ? { rot: 2 } : {}),
-    ...(fr === 'ticket' && endsText
-      ? {
-          decorate: (g, local, at) => {
-            const f = local.foot;
-            if (!f) return;
-            const ink = line(g, endsText, f.x + f.w / 2, f.y + (f.h - stubPen.size * 1.2) / 2, stubPen, 'center');
-            if (under > 0.05) markText({ ...ink, x: ink.x + at.x, y: ink.y + at.y }, { tag: 'stub' });
-          },
-        }
-      : {}),
-  });
+  if (frameAlpha > 0.01) {
+    frame(ctx, a.frame, R, photoNow ?? { img: undefined, sharp: false }, size, th, {
+      zoom: zin,
+      ...(fr === 'ticket' ? { fyLine: 0.8 } : {}),
+      ...(fr === 'stamp' ? { rot: 2 } : {}),
+      ...(fr === 'ticket' && endsText
+        ? {
+            decorate: (g, local, at) => {
+              const f = local.foot;
+              if (!f) return;
+              const ink = line(g, endsText, f.x + f.w / 2, f.y + (f.h - stubPen.size * 1.2) / 2, stubPen, 'center');
+              if (under > 0.05) markText({ ...ink, x: ink.x + at.x, y: ink.y + at.y }, { tag: 'stub' });
+            },
+          }
+        : {}),
+    });
+  }
   ctx.restore();
 
   // the Reel's drop: a sharp photo breaks out of the frame to full width under a shade

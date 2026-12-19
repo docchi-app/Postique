@@ -4,11 +4,11 @@
  * (L → M → none) when the rows would set under 30 px. 8 rows a frame; a longer list goes on to more frames (see pricesLayout.ts).
  */
 import type { FrameId } from '../../creator/contract';
-import { addPill, line, lineTop, measure, pill, resetPen, setPen, type Pen } from './b2draw';
+import { LH, addPill, line, lineTop, measure, pill, resetPen, setPen, type Pen } from './b2draw';
 import { fit, frame, markRect, markText, type Photo } from './b2glue';
 import { fitSpecText, pricesMaker } from './fitspecs-b2';
 import type { ThemeX } from './b2theme';
-import { bandFor, bandH, mastPx, MIN_ROW_PX, paginate, rowMetrics, type BandSize, type PriceFrame, type PriceRow, type PricesFmt } from './pricesLayout';
+import { bandFor, bandH, framesFor, mastPx, MIN_ROW_PX, rowMetrics, type BandSize, type PriceFrame, type PriceSection, type PricesFmt } from './pricesLayout';
 
 export type PricesCopy = {
   name: string;
@@ -21,7 +21,8 @@ export type PricesCopy = {
   waWord: string;
   addOrders: string;
   addPrices: string;
-  rows: PriceRow[];
+  /** The list: rows, in sections (a heading item of the kit's list starts one; no heading = one section with no heading row). */
+  sections: PriceSection[];
 };
 
 export type PricesArgs = {
@@ -50,10 +51,10 @@ export function priceText(raw: string): { sym: boolean; v: string } {
   return { sym: /^\d/.test(s), v: s };
 }
 
-export const framesOf = (rows: PriceRow[]): PriceFrame[] => paginate([{ head: '', rows }]);
+export const framesOf = (sections: PriceSection[], fmt: PricesFmt, hi: boolean): PriceFrame[] => framesFor(sections, { fmt, hi });
 
 /** The band size every frame of this list uses (the fullest frame decides). */
-export const bandOf = (fmt: PricesFmt, hi: boolean, asked: BandSize, rows: PriceRow[]): BandSize => bandFor({ fmt, hi }, asked, framesOf(rows));
+export const bandOf = (fmt: PricesFmt, hi: boolean, asked: BandSize, sections: PriceSection[]): BandSize => bandFor({ fmt, hi }, asked, framesOf(sections, fmt, hi));
 
 export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   const { fmt, theme: th, hi, copy: c } = a;
@@ -65,7 +66,8 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   const fr = frames[page];
   const sz = a.band;
   const nRows = fr.rows;
-  const m = rowMetrics({ fmt, hi }, sz, nRows, 0, 0);
+  const heads = fr.sections.filter((x) => x.head).length;
+  const m = rowMetrics({ fmt, hi }, sz, nRows, 0, heads);
   const lh = hi ? 1.22 : 0.95;
 
   ctx.fillStyle = th.bg;
@@ -110,7 +112,14 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   // rows
   const fs = Math.max(m.fs, 0);
   const dotCol = th.dark ? 'rgba(246,241,233,.35)' : 'rgba(27,23,20,.28)';
-  fr.sections.forEach((sec) =>
+  fr.sections.forEach((sec) => {
+    if (sec.head) {
+      // a heading row: a short accent rule and the section's name (a kit item with no price)
+      ctx.fillStyle = th.acc;
+      ctx.fillRect(96, y + m.headH - 44 + ((hi ? 30 : 26) * LH('lab', hi)) / 2 - 1.5, 32, 3);
+      markText(line(ctx, sec.head, 96 + 48, y + m.headH - 44, { role: 'lab', size: hi ? 30 : 26, hi, color: th.ink, spacing: 0.12, upper: true }, 'left'), { tag: 'heading' });
+      y += m.headH;
+    }
     sec.rows.forEach((r) => {
       const pt = priceText(r.price);
       const symPx = Math.max(26, Math.round(fs * 0.8));
@@ -158,8 +167,8 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
       }
       ctx.fill();
       y += m.pitch;
-    }),
-  );
+    });
+  });
 
   // the foot: city + WhatsApp (4:5) / note + the call to action (Status)
   const wa = c.wa ? `${c.waWord}  ${c.wa}` : '';

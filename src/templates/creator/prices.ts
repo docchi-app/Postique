@@ -17,23 +17,37 @@ import { themeX } from './b2theme';
 import { withMarkShift, type Photo } from './b2glue';
 import { copyOf, formatWa, isHindi } from './offerCopy';
 import { bandOf, drawPrices, framesOf, type PricesCopy } from './pricesDraw';
-import type { PriceRow } from './pricesLayout';
+import type { PriceSection, PricesFmt } from './pricesLayout';
 
-/** The rows of the list a post draws. */
-export function rowsOf(k: Kit): { title: string; rows: PriceRow[] } {
+/**
+ * The list a post draws: the first price list with a named item. An item with a name and NO price is a heading (it starts a section: "मेहंदी", "सैलून");
+ * items before the first heading sit in a section with no heading row.
+ */
+export function rowsOf(k: Kit): { title: string; sections: PriceSection[] } {
   const l = k.priceLists.find((p) => p.items.some((i) => i.name.trim()));
-  return { title: l?.title.trim() ?? '', rows: (l?.items ?? []).filter((i) => i.name.trim()).map((i) => ({ name: i.name.trim(), price: i.price.trim() })) };
+  const sections: PriceSection[] = [];
+  for (const i of l?.items ?? []) {
+    const name = i.name.trim();
+    if (!name) continue;
+    const price = i.price.trim();
+    if (!price) sections.push({ head: name, rows: [] });
+    else {
+      if (!sections.length) sections.push({ head: '', rows: [] });
+      sections[sections.length - 1].rows.push({ name, price });
+    }
+  }
+  return { title: l?.title.trim() ?? '', sections: sections.filter((s) => s.rows.length) };
 }
 
-/** How many frames the kit's list takes (8 rows each): the 4:5 slide count, and what the Status share exports one by one. */
-export const pricesFrameCount = (k: Kit = liveKit()) => framesOf(rowsOf(k).rows).length;
+/** How many frames the kit's list takes in a format: the 4:5 slide count (as many rows as set at ≥ 30 px), and what the Status share exports one by one (8 rows each). */
+export const pricesFrameCount = (k: Kit = liveKit(), fmt: PricesFmt = 'feed45') => framesOf(rowsOf(k).sections, fmt, isHindi(k)).length;
 
 function copyFor(k: Kit, label: string): PricesCopy {
   const c = copyOf(k);
-  const { title, rows } = rowsOf(k);
+  const { title, sections } = rowsOf(k);
   const d = dateCopy();
   const month = isHindi(k) ? d.monthHi : d.monthName.charAt(0) + d.monthName.slice(1).toLowerCase();
-  return { name: k.name, label: label || (title.includes('·') ? title : `${title || c.list} · ${month}`), city: (k.city ?? '').trim(), wa: formatWa(k.wa?.number), waWord: c.waWord, addOrders: c.addOrders, addPrices: c.addPrices, rows };
+  return { name: k.name, label: label || (title.includes('·') ? title : `${title || c.list} · ${month}`), city: (k.city ?? '').trim(), wa: formatWa(k.wa?.number), waWord: c.waWord, addOrders: c.addOrders, addPrices: c.addPrices, sections };
 }
 
 function make(id: string, fmt: 'feed45' | 'status916'): Template {
@@ -58,10 +72,10 @@ function make(id: string, fmt: 'feed45' | 'status916'): Template {
       const cd = creatorOf(a, 'cr-prices', fmt);
       const th = themeX(themeOf(cd.kit, cd.look), cd.look);
       const copy = copyFor(cd.kit, (a.text.label ?? '').trim());
-      const frames = framesOf(copy.rows);
-      const n = frames.length;
       const hi = isHindi(cd.kit);
-      const band = bandOf(fmt, hi, cd.look.size, copy.rows);
+      const frames = framesOf(copy.sections, fmt, hi);
+      const n = frames.length;
+      const band = bandOf(fmt, hi, cd.look.size, copy.sections);
       const photo: Photo = { img: a.photos[0], sharp: !!cd.sharp[0] };
       const { ctx } = a;
       ctx.save();

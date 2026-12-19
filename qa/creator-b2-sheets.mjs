@@ -28,5 +28,22 @@ for (const j of jobs) {
   execFileSync('python3', [py, app, join(MOCK, j.mock), join(out, j.name + '.diff.jpg'), j.name]);
   console.log('sheet', j.name);
 }
+// the Offer Reel against the mockup's key frames (reels/keys-offer-k1, -k2). The song is the mockup's own (Dhol Bounce, 124 bpm, beat 0.4839 s: drop at 1.935 s);
+// the app's plan is 5 bars, so its end card comes one bar later than the mockup's 4-bar cut: the last two keys are compared at +1.935 s.
+const beats = Array.from({ length: 64 }, (_, i) => (i * 60) / 124);
+const KEYS = {
+  k1: [['00000__f0', 0, 0], ['01450__sheen', 1.45, 1.45], ['02400__breakout', 2.4, 2.4], ['04000__bar3-photo2', 4.0, 4.0], ['06600__end-card', 6.6, 8.5], ['07700__last-frame', 7.7, 9.6]],
+  k2: [['00000__f0', 0, 0], ['01450__sheen', 1.45, 1.45], ['02000__drop-punch', 2.0, 2.0], ['04300__bar3-photo3', 4.3, 4.3], ['06600__end-card', 6.6, 8.5], ['07700__last-frame', 7.7, 9.6]],
+};
+for (const [kit, keys] of Object.entries(KEYS)) {
+  for (const [f, , t] of keys) {
+    const r = await render(h, { tpl: 'cr-offer-reel916', job: 'cr-offer', kit, fmt: 'reel916', photos: PHOTOS.offer[kit], text: WORDS.offer[kit], music: { bpm: 124, beats }, t });
+    const name = `reel-${kit}-${f.split('__')[1]}`;
+    const app = join(out, name + '.app.jpg');
+    writeFileSync(app, Buffer.from(r.jpg, 'base64'));
+    execFileSync('python3', [py, app, join(MOCK, `reels/keys-offer-${kit}/${f}.jpg`), join(out, name + '.diff.jpg'), name]);
+    console.log('sheet', name);
+  }
+}
 console.log('page errors:', h.errors.length);
 await h.browser.close();

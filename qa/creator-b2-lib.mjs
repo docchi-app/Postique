@@ -45,9 +45,9 @@ export const PHOTOS = {
 
 /** kits.md price lists (flat: a Creator list has a title and items, no sections). */
 export const PRICELISTS = {
-  k1: [{ id: 'l1', title: 'Menu', items: [['Chocolate truffle', '1100'], ['Gulkand pista', '1200'], ['Red velvet', '1150'], ['Lotus Biscoff', '1350'], ['Christmas plum cake', '900'], ['Brown butter cookies (6)', '450'], ['Double choc cookies (6)', '480'], ['Fudge brownies (4)', '380'], ['Walnut brownies (4)', '420'], ['Banana walnut', '520'], ['Orange poppyseed', '480'], ['Marble', '450']].map(([name, price]) => ({ name, price })) }],
-  k2: [{ id: 'l1', title: 'Price list', items: [['Dabu indigo kurta', '1850'], ['Bagru straight kurta', '1650'], ['Kalamkari A-line', '2100'], ['Bandhani mul dupatta', '990'], ['Indigo bandhani dupatta', '1450'], ['Bandhani chanderi dupatta', '1850']].map(([name, price]) => ({ name, price })) }],
-  k3: [{ id: 'l1', title: 'रेट कार्ड', items: [['दुल्हन मेहंदी, हाथ और पैर', '5100'], ['दुल्हन मेहंदी, सिर्फ़ हाथ', '3100'], ['अरेबिक मेहंदी, दोनों हाथ', '500'], ['मेहमानों की मेहंदी, प्रति व्यक्ति', '250'], ['फ़ेशियल', '1200'], ['थ्रेडिंग', '50'], ['वैक्सिंग, फ़ुल आर्म्स', '300']].map(([name, price]) => ({ name, price })) }],
+  k1: [{ id: 'l1', title: 'Menu', items: [['Cakes, per kg', ''], ['Chocolate truffle', '1100'], ['Gulkand pista', '1200'], ['Red velvet', '1150'], ['Lotus Biscoff', '1350'], ['Christmas plum cake', '900'], ['Cookies & brownies', ''], ['Brown butter cookies (6)', '450'], ['Double choc cookies (6)', '480'], ['Fudge brownies (4)', '380'], ['Walnut brownies (4)', '420'], ['Tea loaves', ''], ['Banana walnut', '520'], ['Orange poppyseed', '480'], ['Marble', '450']].map(([name, price]) => ({ name, price })) }],
+  k2: [{ id: 'l1', title: 'Price list', items: [['Kurtas', ''], ['Dabu indigo kurta', '1850'], ['Bagru straight kurta', '1650'], ['Kalamkari A-line', '2100'], ['Dupattas', ''], ['Bandhani mul dupatta', '990'], ['Indigo bandhani dupatta', '1450'], ['Bandhani chanderi dupatta', '1850']].map(([name, price]) => ({ name, price })) }],
+  k3: [{ id: 'l1', title: 'रेट कार्ड', items: [['मेहंदी', ''], ['दुल्हन मेहंदी, हाथ और पैर', '5100'], ['दुल्हन मेहंदी, सिर्फ़ हाथ', '3100'], ['अरेबिक मेहंदी, दोनों हाथ', '500'], ['मेहमानों की मेहंदी, प्रति व्यक्ति', '250'], ['सैलून', ''], ['फ़ेशियल', '1200'], ['थ्रेडिंग', '50'], ['वैक्सिंग, फ़ुल आर्म्स', '300']].map(([name, price]) => ({ name, price })) }],
 };
 
 export async function open(opts = {}) {
@@ -130,7 +130,7 @@ export async function render(h, o) {
     Object.assign(text, o.text || {});
     markLog.on = true;
     markLog.marks.length = 0;
-    const input = { template: tpl, photos: shown, text, accent: tpl.accents[0], watermark: false, creator, ...(tpl.beat ? { reel: { len: 'short', tr: 'cut' } } : {}) };
+    const input = { template: tpl, photos: shown, text, accent: tpl.accents[0], watermark: false, creator, ...(tpl.beat ? { reel: { len: 'short', tr: 'cut', ...(o.music ? { music: o.music } : {}) } } : {}) };
     renderFrame(cv, input, o.t ?? 99, undefined, undefined, true);
     const marks = markLog.marks.slice();
     markLog.on = false;

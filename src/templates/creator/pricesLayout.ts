@@ -1,7 +1,7 @@
 /**
  * Creator Price list: pure layout maths (no canvas), so qa/creator-b2.mjs can test it on its own.
  * Port of `_renderer/templates2.js` TPL.prices (design/business-templates @ 4f8ec81), all numbers in export px at 1080 wide.
- * AC-B1: 8 rows per frame, overflow → extra frames, the photo band steps down when the rows would set under 30 px.
+ * AC-B1: overflow → extra frames (Status 8 rows a frame; a 4:5 post as many as set at ≥ 30 px text-only), the photo band steps down when the rows would set under 30 px.
  */
 
 export type PriceRow = { name: string; price: string; sub?: string };
@@ -59,6 +59,21 @@ export function paginate(sections: PriceSection[], per = ROWS_PER_FRAME): PriceF
   }
   return out;
 }
+
+/**
+ * Rows a frame may hold: a Status frame 8; a 4:5 post as many as still set at ≥ 30 px with no photo band (owner: the 12-item menu is ONE text-only frame, a list splits
+ * only when it cannot be). `heads` = section headings in the list (each takes a row of room).
+ */
+export function rowsPerFrame(g: PricesGeo, heads = 0): number {
+  if (g.fmt === 'status916') return ROWS_PER_FRAME;
+  let n = 1;
+  while (n < 36 && rowMetrics(g, 'S', n + 1, 0, heads).fs >= MIN_ROW_PX) n++;
+  return n;
+}
+
+/** The frames of a list in a format: sections kept whole where they can be, at most `rowsPerFrame` rows each. */
+export const framesFor = (sections: PriceSection[], g: PricesGeo): PriceFrame[] =>
+  paginate(sections, rowsPerFrame(g, sections.filter((s) => s.head).length));
 
 /** Geometry that depends on the frame's format and the Hindi line height (devanagari sets taller). */
 export type PricesGeo = {
