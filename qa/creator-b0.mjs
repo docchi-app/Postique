@@ -119,7 +119,9 @@ const r = await page.evaluate(async () => {
     return { size: f.size, n: f.lines.length, state: f.state };
   });
   const { drawFrame } = await import('/src/engine/frames-creator.ts');
-  const { markLog } = await import('/src/creator/contract.ts');
+  // The dev server may serve contract.ts to its importers with a ?t= suffix: use the very instance the frame code uses.
+  const url = (await (await fetch('/src/engine/frames-creator.ts')).text()).match(/"(\/src\/creator\/contract\.ts[^"]*)"/)[1];
+  const { markLog } = await import(url);
   markLog.on = true;
   markLog.marks.length = 0;
   const fr = drawFrame(ctx, 'scallop', { x: 10, y: 10, w: 100, h: 100 }, { size: 'M', theme: out.theme, photo: null, sharp: false });
@@ -143,7 +145,7 @@ ok('Creator never draws the watermark', r.wm.creatorWithFlag);
 ok('Personal still draws it', r.wm.personalHasIt);
 ok('deleted kit: no crash, neutral kit', !r.deletedKit.crashed && r.deletedKit.neutralName === 'Your shop');
 ok('oklch round trip', Math.abs(r.oklch.L - 0.5) < 0.01 && Math.abs(r.oklch.C - 0.15) < 0.01 && Math.abs(r.oklch.H - 8) < 1, JSON.stringify(r.oklch));
-ok('themeOf gives hex colours', Object.values(r.theme).every((v) => typeof v === 'boolean' || /^#[0-9a-f]{6}$/i.test(v)), JSON.stringify(r.theme));
+ok('themeOf gives hex colours', [r.theme.bg, r.theme.ground, r.theme.mat, r.theme.ink, r.theme.acc, r.theme.paper, r.theme.stackBack.color].every((v) => /^#[0-9a-f]{6}$/i.test(v)), JSON.stringify(r.theme));
 ok('fitText: short fits, long steps down, too long says long', r.fit[0].state === 'fits' && r.fit[1].state === 'smaller' && r.fit[2].state === 'long', JSON.stringify(r.fit));
 ok('drawFrame returns inner (inset by the scallop gap), 1 photo mark, no tilt', r.frame.marks === 1 && r.frame.inner.w < 100 && r.frame.inner.w > 80 && r.frame.rot === 0);
 ok('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));

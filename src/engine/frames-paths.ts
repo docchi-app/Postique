@@ -5,7 +5,7 @@
 const f1 = (v: number) => (+v).toFixed(1);
 
 /** The mockups' seeded random (templates.js `mulberry`). */
-export function mulberry(a: number) {
+function mulberry(a: number) {
   return () => {
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;

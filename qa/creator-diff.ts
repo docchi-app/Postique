@@ -16,7 +16,6 @@ let ready: Promise<void> | null = null;
 const prep = () =>
   (ready ??= (async () => {
     await loadCreatorFonts();
-    for (const f of ['400 30px "Instrument Serif"', '600 30px "Inter Tight"', '700 30px Caveat']) await document.fonts.load(f);
     await document.fonts.ready;
   })());
 

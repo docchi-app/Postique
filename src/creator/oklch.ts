@@ -87,14 +87,14 @@ export function themeOf(kit: Kit, look: Look): Theme {
   const c = kit.colour;
   const o = hexToOklch(c.seed);
   const paper = c.paper || PAPER;
-  const accLight = oklchToHex(0.8, Math.min(0.09, Math.max(0.065, o.C * 0.62)), o.H);
-  const dark = { paper: 'rgba(246,241,233,.96)', accLight };
-  if (look.style === 'bold') return { bg: c.bold, ground: c.bold, mat: mixOklch(c.bold, '#000000', 0.78), ink: paper, acc: paper, dark: true, ...dark };
+  const stackLight = { color: oklchToHex(0.8, Math.min(0.09, Math.max(0.065, o.C * 0.62)), o.H), alpha: 0.75 };
+  const onDark = { paper: 'rgba(246,241,233,.96)', stackBack: { color: PAPER, alpha: 0.18 * 0.75 } };
+  if (look.style === 'bold') return { bg: c.bold, ground: c.bold, mat: mixOklch(c.bold, '#000000', 0.78), ink: paper, acc: paper, dark: true, ...onDark };
   if (look.swatch === 'deep') {
-    return { bg: c.deep, ground: c.deep, mat: shift(c.deep, 0.065, 0.005), ink: paper, acc: oklchToHex(0.8, Math.min(o.C, 0.11) * 0.7, o.H), dark: true, ...dark };
+    return { bg: c.deep, ground: c.deep, mat: shift(c.deep, 0.065, 0.005), ink: paper, acc: oklchToHex(0.8, Math.min(o.C, 0.11) * 0.7, o.H), dark: true, ...onDark };
   }
   const ground = look.swatch === 'mid' ? c.mid : c.tint;
   // The mat is a step darker than the ground (the mockup's mat is L −0.053, chroma +0.01 against its ground; mid mixes 14 % of the brand colour in).
   const mat = look.swatch === 'mid' ? mixOklch(ground, c.seed, 0.86) : shift(ground, -0.053, 0.01);
-  return { bg: ground, ground, mat, ink: c.ink || INK, acc: c.seed, dark: false, accLight, paper: PAPER };
+  return { bg: ground, ground, mat, ink: c.ink || INK, acc: c.seed, dark: false, paper: PAPER, stackBack: stackLight };
 }

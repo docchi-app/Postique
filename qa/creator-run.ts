@@ -59,7 +59,6 @@ function check(tpl: Template, job: JobId, fmt: Fmt, kit: Kit, look: Look, name?:
 
 export async function run() {
   await loadCreatorFonts();
-  for (const f of ['400 30px "Instrument Serif"', '600 30px "Inter Tight"', '700 30px Caveat']) await document.fonts.load(f);
   await document.fonts.ready;
   const t0 = performance.now();
   const res: Record<string, { combos: number; pass: number; minPx: number; long: number; longPass: number }> = {};

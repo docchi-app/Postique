@@ -45,6 +45,10 @@ export function breakLines(ctx: CanvasRenderingContext2D, s: string, w: number):
   return { lines: out, wide };
 }
 
+const setSpacing = (ctx: CanvasRenderingContext2D, px: number) => {
+  if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${px}px`;
+};
+
 export function fitText(ctx: CanvasRenderingContext2D, s: string, box: { w: number; h?: number }, o: FitOpts): FitResult {
   const lh = o.lh ?? 1.1;
   const step = o.step ?? 3;
@@ -54,13 +58,13 @@ export function fitText(ctx: CanvasRenderingContext2D, s: string, box: { w: numb
   let res!: { lines: string[]; wide: boolean };
   const over = () => {
     ctx.font = o.font(size);
-    if (o.spacing && 'letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${o.spacing * size}px`;
+    if (o.spacing) setSpacing(ctx, o.spacing * size);
     res = breakLines(ctx, s, box.w);
     return res.wide || res.lines.length > o.lines || (maxH > 0 && res.lines.length * lh * size > maxH);
   };
   let guard = 80;
-  // Verbatim from draw.js: step while over and size > min, so the last step may land up to `step - 1` px under `min`.
-  while (over() && size > o.min && guard--) size -= step;
+  // draw.js steps while over and size > min; the last step is clamped to `min` here, so `min` really is a floor (the mockup's lands up to `step - 1` px under it).
+  while (over() && size > o.min && guard--) size = Math.max(o.min, size - step);
   const bad = over();
   if (o.balance && res.lines.length > 1 && !res.wide) {
     // Narrow the box until one more line would be needed, keep the narrowest width that still gives this line count.
@@ -76,6 +80,6 @@ export function fitText(ctx: CanvasRenderingContext2D, s: string, box: { w: numb
     res = breakLines(ctx, s, hi);
   }
   ctx.font = saved;
-  if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = '0px';
+  setSpacing(ctx, 0);
   return { size, lines: res.lines, h: res.lines.length * lh * size, state: bad ? 'long' : size === o.size ? 'fits' : 'smaller' };
 }

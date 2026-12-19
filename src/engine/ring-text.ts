@@ -8,6 +8,7 @@
  * (at most 1.25×), floor 26 px.
  */
 import { PX, type Mark } from '../creator/contract';
+import { graphemes, isDevanagari } from './text';
 
 const SLICE = 1.5;
 const SS = 2; // supersample of the straight raster
@@ -25,40 +26,37 @@ export type RingOpts = {
   fill?: number;
   /** Letter-spacing in em (Latin only; default .12). */
   spacing?: number;
-  /** Devanagari label: scale the size to fill instead of spacing the letters. */
-  hi?: boolean;
   /** Where the label starts, radians clockwise from 3 o'clock (default π = 9 o'clock, as the mockup's path). */
   start?: number;
 };
 export type RingResult = { size: number; arc: number; marks: Mark[] };
 
-const DEVA = /[ऀ-ॿ]/;
-const glyphs = (s: string) => (typeof Intl !== 'undefined' && 'Segmenter' in Intl ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map((x) => x.segment) : [...s]);
+let measurer: CanvasRenderingContext2D | null = null;
 
 /** Width of the label drawn straight at `size`, with letter-spacing `sp` px between glyphs (Latin). */
-function straight(ctx: CanvasRenderingContext2D, s: string, o: RingOpts, size: number, extra: number) {
+function straight(ctx: CanvasRenderingContext2D, s: string, o: RingOpts, hi: boolean, size: number, extra: number) {
   ctx.font = o.font(size);
-  if (o.hi || DEVA.test(s)) return { gl: [s], w: ctx.measureText(s).width };
-  const gl = glyphs(s);
+  if (hi) return { gl: [s], w: ctx.measureText(s).width };
+  const gl = graphemes(s);
   const w = gl.reduce((n, g) => n + ctx.measureText(g).width + extra, 0);
   return { gl, w };
 }
 
-export function ringText(ctx: CanvasRenderingContext2D, label: string, o: RingOpts): RingResult {
-  const hi = !!o.hi || DEVA.test(label);
+export function warpRingText(ctx: CanvasRenderingContext2D, label: string, o: RingOpts): RingResult {
+  const hi = isDevanagari(label);
   const rr = o.r * PX;
   const circ = 2 * Math.PI * rr;
   const fill = o.fill ?? 0;
   const sp = o.spacing ?? 0.12;
-  const meas = document.createElement('canvas').getContext('2d')!;
+  const meas = (measurer ??= document.createElement('canvas').getContext('2d')!);
   let size = o.size;
   let extra = hi ? 0 : size * sp;
-  let { gl, w } = straight(meas, label, o, size, extra);
+  let { gl, w } = straight(meas, label, o, hi, size, extra);
   if (w <= 0) return { size, arc: 0, marks: [] };
   if (fill > 0) {
     if (hi) {
       size = Math.max(26, Math.min(o.size * 1.25, (o.size * fill) / w));
-      ({ gl, w } = straight(meas, label, o, size, 0));
+      ({ gl, w } = straight(meas, label, o, hi, size, 0));
     } else {
       // textLength: spread the difference between the target and the natural width evenly over the gaps.
       extra = (fill - (w - gl.length * extra)) / gl.length;
@@ -76,13 +74,10 @@ export function ringText(ctx: CanvasRenderingContext2D, label: string, o: RingOp
   g.font = o.font(size);
   g.fillStyle = o.color;
   g.textBaseline = 'alphabetic';
-  if (gl.length === 1) g.fillText(gl[0], 0, up);
-  else {
-    let x = 0;
-    for (const ch of gl) {
-      g.fillText(ch, x, up);
-      x += g.measureText(ch).width + extra;
-    }
+  let gx = 0;
+  for (const ch of gl) {
+    g.fillText(ch, gx, up);
+    gx += g.measureText(ch).width + extra;
   }
   const a0 = o.start ?? Math.PI;
   ctx.save();

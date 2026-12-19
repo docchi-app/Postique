@@ -5,20 +5,11 @@
  *   MOCKUPS=<dir>  the mockups' `docs/team/mockups/business/templates` (default: extracted from origin/design/business-templates into a temp dir)
  *   OUT=<dir>      where the JPEGs go (default ./creator-diff-out)    ONLY=cr-restock,cr-offer   limit jobs    URL=...  an already running vite server
  */
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-const require = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = require('playwright'));
-} catch {
-  ({ chromium } = require('/opt/node22/lib/node_modules/playwright'));
-}
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+import { openPage, root, serve } from './creator-lib.mjs';
 let M = process.env.MOCKUPS;
 if (!M) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'creator-mockups-'));
@@ -49,19 +40,10 @@ const stillOf = (t, kit, fmt, i) =>
     prices: fmt === 'feed45' ? `elegant/prices-${kit}.jpg` : `status/prices-${kit}-status.jpg`,
   })[t];
 
-let url = process.env.URL;
-let server = null;
-if (!url) {
-  const { createServer } = await import('vite');
-  server = await createServer({ root, logLevel: 'error', server: { port: 5196, host: '127.0.0.1' } });
-  await server.listen();
-  url = server.resolvedUrls.local[0].replace(/\/$/, '');
-}
-const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
-const browser = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
-const page = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage();
+const srv = await serve(5196);
+const { browser, page } = await openPage();
 page.on('pageerror', (e) => console.log('PAGE ERROR', String(e).slice(0, 200)));
-await page.goto(url + '/qa/creator-diff.html');
+await page.goto(srv.url + '/qa/creator-diff.html');
 await page.waitForFunction(() => window.creatorDiff, null, { timeout: 60000 });
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
 const FMTS = { 'cr-newin': ['feed45', 'status916'], 'cr-offer': ['status916', 'feed45'], 'cr-restock': ['status916', 'feed45'], 'cr-prices': ['feed45', 'status916'] };
@@ -82,4 +64,4 @@ for (const job of Object.keys(KEY)) {
 }
 console.log(`${n} diff sheets in ${OUT}`);
 await browser.close();
-await server?.close();
+await srv.close();

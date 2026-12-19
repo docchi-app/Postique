@@ -74,8 +74,8 @@ export type Theme = {
   ink: string;
   /** The accent: the brand colour on the ground. */
   acc: string;
-  /** A light tint of the accent (the card stack's back card). */
-  accLight: string;
+  /** The card stack's back card: a light tint of the accent (a faint paper on a dark ground), alpha already decided. */
+  stackBack: { color: string; alpha: number };
   /** The paper a print / ticket / stamp is made of. */
   paper: string;
   /** True when the ground is dark, so the ink is light. */
@@ -138,7 +138,7 @@ export function mark(m: Mark) {
 }
 
 /** Logs a list of marks (what `drawFrame` returned). */
-export const markAll = (ms: Mark[], dx = 0, dy = 0) => ms.forEach((m) => mark(dx || dy ? { ...m, x: m.x + dx, y: m.y + dy, shape: m.shape && shifted(m.shape, dx, dy) } : m));
+export const markAll = (ms: Mark[], dx = 0, dy = 0) => markLog.on && ms.forEach((m) => mark(dx || dy ? { ...m, x: m.x + dx, y: m.y + dy, shape: m.shape && shifted(m.shape, dx, dy) } : m));
 function shifted(p: Path2D, dx: number, dy: number) {
   const q = new Path2D();
   q.addPath(p, new DOMMatrix().translate(dx, dy));
