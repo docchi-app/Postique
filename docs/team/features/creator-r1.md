@@ -71,7 +71,7 @@ AC-D6 Back button / overlay close stack correct for every new sheet (android-bac
 Hot spots shared: Editor.tsx (B Look mount, D CTA) → one-line mounts only, rest in new files. templates/index.ts → lead adds the 4 ids in B0.
 
 ## Defaults for open questions (proceed; flag in report)
-Q1 Share intent needs a native change → new APK, NATIVE_API 4 in R1; R1.1 video moves to NATIVE_API 5. (Plan DA: check whether a send-intent can avoid a bump.)
+Q1 DECIDED (owner, D-071): Share → Postique ships in R1 with a new APK, NATIVE_API 4; R1.1 video + bg removal → NATIVE_API 5.
 Q2 Today notifications: none in R1 (drafts R2 nudges unchanged).
 Q3 Colour from photos: median-cut on the 3 setup photos, pick the most saturated non-skin cluster, then derive tint/mid/deep with OKLCH like the mockups.
 Q4 Kit is one per device in R1 (Pro = several kits later).
