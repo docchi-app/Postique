@@ -60,6 +60,81 @@ The DA's Template MUSTs are below, each with the files that answer it. The rende
   - The Offer K2 photo is now the drape.
   - Restock K1 has a new brownie photo with dark wood under the white text.
 
+## Round 2: frames and options (designer D-A3)
+Owner feedback: the arch on every post made three shops look like one, and the Offer photo circle was too small. Users need **controlled** options: no free resize.
+Everything below is re-rendered **in place** (`elegant/`, `status/`, `bold/`, `collab/`, `ugly/`, `qa/`, `grid/`, three Reels). New files are in `options/`.
+
+### Start here
+- `grid/profile-grids-3-shops.jpg`: the three shop grids side by side (3:4 crop on a 390 px phone). One grid per shop is in `grid/profile-grid-k1.jpg`, `-k2`, `-k3`.
+- `options/<template>-options.jpg`: one contact sheet per template.
+  - Row 1 is each shop's default. The rows after it change one knob at a time: photo size, frame shape, colour swatch and Bold.
+  - Every tile carries its rule result: min px, safe zone, number of loud things.
+- `qa/round2-check.json`: **every** option combination rendered and checked, with **2,880 of 2,880 passing**.
+  - The combinations are frame × size × 5 swatches + Bold × 3 kits × every format: feed, Status, Reels cut, and each carousel slide.
+  - The checks are:
+    - no text under 26 px
+    - all text inside the safe zone: feed x 66–1014 / y 56–1294; Status y 250–1670; Reels y 230–1482 with nothing right of x 906 below y 730
+    - exactly one loud element
+
+### The frame family (no arch anywhere)
+Each shop owns a shape language, so its grid reads as one brand and the three grids read as three:
+| Shop | Signature | Defaults |
+|---|---|---|
+| K1 bakery | scalloped edges (cake board, doily) + full bleed | New in scallop · Reel scallop (opens to full bleed on the drop) · Offer scalloped circle · Restock full bleed · Festival gift tag |
+| K2 boutique | paper prints, card stacks, coupon, postage stamp (lookbook) | New in print (caption on the foot) · Reel card stack · Offer ticket (date on the stub) · Restock tilted print · Price list print band · Festival postage stamp + Jaipur postmark |
+| K3 mehendi | ovals and torn paper (bridal portrait) | New in cameo oval · Reel tall cameo · Offer round cameo · Restock deckle · Price list deckle band · Festival rangoli roundel |
+
+These are the 13 treatments in `_renderer/frames.js`. Every edge is generated in px for its box, so the edge keeps its size at S, M and L.
+- `bleed`, `scallop`, `scallopc` (scalloped circle)
+- `circle` and `cameo` (each with a double hairline)
+- `deckle`, `print`, `stack`, `ticket`, `stamp`, `tag`
+- `roundel` (wreath, rangoli or kite ring per occasion)
+- `garland` (full-width photo with a line garland)
+
+Festival + order has 4 non-arch compositions: the gift tag on a string, the stamp with a postmark, the roundel, and the garland.
+
+### Controlled options (the knobs the app shows)
+| Template | Photo size | Frames allowed | Notes |
+|---|---|---|---|
+| New in | S / M / L | scallop, print, cameo, stack | detail slides use the frame's flat cousin (cameo becomes deckle); the How-to-order memory takes the shop's signature |
+| Product Reel | S / M / L | scallop, stack, cameo, bleed | the name always sits on a ≥60% shade |
+| Price list | S (no band) / M / L | print, deckle, scallop | the band steps down by itself when the rows would set under 30 px (so K1's 12-item menu stays text-only) |
+| Offer | S / **M (default, about 1.3x round 1)** / L (near full width) | circle, scallopc, ticket, stamp | the number touches the frame ring, never the photo; at M and L the end date joins the kicker |
+| Customer love | n/a | chat cards: print, stack, deckle | |
+| Restock | S / M / L | bleed, print, deckle, cameo | the price pill is outlined, so the stamp is the one loud thing |
+| Before / after | n/a | split, diptych, stack of prints | |
+| Festival | S / M / L | tag, stamp, roundel, garland | |
+
+Every template also gets:
+- **Colour**: the kit's swatches only (tint = the default ground, paper, stone, blush, deep), plus **Elegant / Bold**.
+- **Auto-mat**: `bleed` and `garland` need a photo of 1600 px or more. A soft or ugly photo falls back to the shop's signature frame, the sheet labels it "auto", and the "Framed to look sharper" chip shows on ugly photos.
+
+### Reels re-rendered
+- `reels/offer-k1.webm` (+ `-contact.jpg`, `keys-offer-k1/`): the bigger M scalloped circle (680 px on the Reels cut, from 530).
+  - It breaks out to a frame-wide hit on the drop, the end card slides up, and the loop is seamless.
+- `reels/offer-k2.webm`: the ticket. Soft photo, so the ticket punches on the beat instead of breaking out.
+- `reels/product-reel-k1.webm`: the scallop window opens to full bleed on the drop.
+- **Not re-rendered:** `product-reel-c1-collab.webm`, `before-after-k3.webm` and the `phone/` composites still show round 1. The C1 frame 0 still (`collab/`) is current.
+
+### Self-check (two rounds, as a brand designer and as a shop owner)
+1. **Round 1 problems:**
+   - The Offer "15%" sat on the cake at M/L. Re-spaced so the number only kisses the ring.
+   - The K3 oval Reel name was weak on bright green. One stronger shade now covers every frame.
+   - Reel CTA and shop line fell outside the Status band. Moved.
+   - Reels-cut Offer CTA crossed y 1482. Moved.
+   - Price list L band crushed rows to 18 px. The band now steps down.
+   - Festival / Love / How-to-order had no tagged loud element. Tagged.
+   - ₹ and unit glyphs fell to 24–25.7 px. They are floored at 26.
+   - A round-1 bug: the K2 love Status quote mark collided with the wordmark.
+2. **Round 2 problems:**
+   - The grid repeated a template per shop. Swapped in other slides.
+   - The before/after colour row did nothing on the full-bleed split. It is shown on the diptych.
+   - The verdict: the three grids now read as a bakery, a boutique and a bridal studio before you read a word. I would post K1 Restock, K2 New in and K3 Festival today.
+3. **Open:**
+   - K2 photos are still 960 px, so K2 never gets bleed or garland (auto-mat). This is honest, but a real shoot would unlock them.
+   - The postmark and the deckle edge are fine detail that a 3:4 thumbnail softens.
+   - The renderer is `templates2.js` (overrides), `frames.js`, `check.js`, `options.py` and `grid2.py`, all in `_renderer/`.
+
 ## The eight templates
 ### New in
 4:5 carousel, 5 slides: arch cover, three reframes of the same photo (wide, mid, close), "How to order".

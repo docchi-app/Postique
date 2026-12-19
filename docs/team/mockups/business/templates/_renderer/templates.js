@@ -10,7 +10,7 @@ function bgAndGrain(S, inner) { return box(0, 0, S.W, S.H, `background:${S.th.bg
 function masthead(S, right) {
   const col = S.th.ink;
   const left = S.collab
-    ? `<div class="a" style="left:72px;top:72px;display:flex;align-items:center;gap:14px;color:${col}">${avatar(36, S)}<span class="body" style="font-size:30px;font-weight:600">${C1.handle}</span></div>`
+    ? `<div class="a" style="left:72px;top:72px;display:flex;align-items:center;gap:14px;color:${col}">${avatar(44, S)}<span class="body" style="font-size:30px;font-weight:600">${C1.handle}</span></div>`
     : `<div class="a" style="left:72px;top:70px">${wordmark(S.k, col, 36, 'flex-start')}</div>`;
   const r = right ? `<div class="a lab${hi(S)}" style="right:72px;top:80px;font-size:${L(S) ? 28 : 26}px;color:${S.th.ink2};text-align:right">${right}</div>` : '';
   return left + r;
@@ -19,7 +19,7 @@ function avatar(d, S) { // creator avatar without a face: initial in a ring
   return `<div style="width:${d}px;height:${d}px;border-radius:50%;background:oklch(0.86 0.05 20);display:flex;align-items:center;justify-content:center;font-family:'Instrument Serif';font-size:${d * 0.62}px;color:${INK};box-shadow:0 0 0 2px ${S.th.bg},0 0 0 4px oklch(0.6 0.12 20)">R</div>`;
 }
 function pricePill(S, x, y, h, price, unit, o = {}) {
-  const u = unit ? `<span style="font-weight:500;opacity:.85;margin-left:10px;font-size:.78em${L(S) ? ";font-family:Mukta" : ''}">${unit}</span>` : '';
+  const u = unit ? `<span style="font-weight:500;opacity:.85;margin-left:10px;font-size:max(26px, .78em)${L(S) ? ";font-family:Mukta" : ''}">${unit}</span>` : '';
   return pill(x, y, h, o.bg || S.th.acc, o.col || S.th.onAcc, `${rupee(price)}${u}`, { size: o.size || Math.round(h * 0.52), anchor: o.anchor || 'left', extra: o.extra || '' });
 }
 
@@ -386,7 +386,7 @@ TPL.ba = (S) => {
     if (cp > 0.01) {
       h += `<div class="a" style="left:120px;top:${1290 + 30 * (1 - cp)}px;width:786px;height:180px;border-radius:32px;background:${PAPER};opacity:${cp};box-shadow:0 20px 50px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:space-between;padding:0 40px">` +
         `<div><div class="disp${hi(S)}" style="font-size:${L(S) ? 60 : 64}px;color:${INK};line-height:1.15">${c.service}</div><div class="body${hi(S)}" style="font-size:28px;color:rgba(27,23,20,.6)">${c.note}</div></div>` +
-        `<div class="pill num" style="position:relative;height:64px;padding:0 28px;border-radius:32px;background:${k.acc};color:${PAPER};font-size:32px">${rupee(c.price)}<span style="font-weight:500;margin-left:8px;opacity:.85;font-size:.8em${L(S) ? ';font-family:Mukta' : ''}">${c.unit}</span></div></div>`;
+        `<div class="pill num" style="position:relative;height:64px;padding:0 28px;border-radius:32px;background:${k.acc};color:${PAPER};font-size:32px">${rupee(c.price)}<span style="font-weight:500;margin-left:8px;opacity:.85;font-size:max(26px, .8em)${L(S) ? ';font-family:Mukta' : ''}">${c.unit}</span></div></div>`;
     }
   }
   return h + grain(0.05);
@@ -486,10 +486,10 @@ TPL.loveS = (S) => {
   let h = `<div class="a" style="left:72px;top:258px">${wordmark(k, th.ink, 44, 'flex-start')}</div>`;
   h += `<div class="a lab${hi(S)}" style="right:72px;top:272px;font-size:${L(S) ? 30 : 26}px;color:${th.ink2}">${c.count}</div>`;
   h += box(72, 352, 936, 2, `background:${th.rule}`);
-  h += `<div class="a" style="left:72px;top:380px;width:936px;height:1130px;display:flex;flex-direction:column;justify-content:center">` +
-    `<div class="disp" style="font-size:340px;line-height:.62;height:170px;color:${th.acc};margin-left:-14px">“</div>` +
+  h += `<div class="a" style="left:72px;top:380px;width:936px;height:1130px;display:flex;flex-direction:column;justify-content:safe center">` +
+    `<div class="disp" style="font-size:340px;line-height:.62;height:170px;color:${th.acc};margin-left:-4px" data-loud="1">“</div>` +
     `<div class="hand${hi(S)}" style="margin-top:44px;font-size:${L(S) ? 58 : 66}px;color:${th.ink2}">${c.head}</div>` +
-    `<div class="disp${hi(S)}" data-fit="6" data-min="72" style="margin-top:${L(S) ? 24 : 30}px;font-size:${L(S) ? 124 : 144}px;line-height:${L(S) ? 1.28 : 1.0};color:${th.ink};text-wrap:pretty">${c.quote}</div>` +
+    `<div class="disp${hi(S)}" data-fit="5" data-min="72" style="margin-top:${L(S) ? 24 : 30}px;font-size:${L(S) ? 124 : 136}px;line-height:${L(S) ? 1.28 : 1.0};color:${th.ink};text-wrap:pretty">${c.quote}</div>` +
     `<div class="body${hi(S)}" style="margin-top:52px;font-size:40px;color:${th.ink2}">${c.who}</div></div>`;
   h += statusCta(S, 1572);
   return bgAndGrain(S, h);

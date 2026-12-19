@@ -1,0 +1,45 @@
+{
+ "res": {
+  "newin": {
+   "combos": 432,
+   "pass": 432,
+   "minFs": 26
+  },
+  "reel": {
+   "combos": 432,
+   "pass": 432,
+   "minFs": 28.9
+  },
+  "prices": {
+   "combos": 324,
+   "pass": 324,
+   "minFs": 26
+  },
+  "offer": {
+   "combos": 648,
+   "pass": 648,
+   "minFs": 26
+  },
+  "love": {
+   "combos": 162,
+   "pass": 162,
+   "minFs": 26
+  },
+  "restock": {
+   "combos": 432,
+   "pass": 432,
+   "minFs": 26
+  },
+  "ba": {
+   "combos": 18,
+   "pass": 18,
+   "minFs": 26
+  },
+  "fest": {
+   "combos": 432,
+   "pass": 432,
+   "minFs": 26
+  }
+ },
+ "fails": []
+}

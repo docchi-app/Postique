@@ -78,7 +78,7 @@ function pill(x, y, h, bg, col, s, o = {}) {
   const pos = anchor === 'right' ? `right:${1080 - x}px` : anchor === 'center' ? `left:${x}px;transform:translateX(-50%)` : `left:${x}px`;
   return `<div class="pill ${cls}" style="${pos};top:${y}px;height:${h}px;${w ? `width:${w}px;` : `padding:0 ${h * 0.5}px;`}border-radius:${h / 2}px;background:${bg};color:${col};font-size:${size}px;${extra}">${s}</div>`;
 }
-function rupee(v) { return `<span style="font-size:.8em;margin-right:4px">₹</span>${v}`; }
+function rupee(v) { return `<span style="font-size:max(26px, .8em);margin-right:4px">₹</span>${v}`; }
 function grain(op = 0.06) { return `<div class="grain" style="opacity:${op}"></div>`; }
 function collabPill(S, y = 262) {
   const s = S.k.hi ? `विज्ञापन · ${C1.brand}` : `${C1.label} · ${C1.brand}`;
