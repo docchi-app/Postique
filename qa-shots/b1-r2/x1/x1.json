@@ -1,0 +1,1082 @@
+[
+ {
+  "name": "360x640-en-cr-newin-feed45-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-feed45-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 215
+ },
+ {
+  "name": "360x640-en-cr-newin-feed45-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-feed45-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 215
+ },
+ {
+  "name": "360x640-en-cr-newin-feed45-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-feed45-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-feed45-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-feed45-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-feed45-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 372
+ },
+ {
+  "name": "360x640-en-cr-newin-feed45-kb",
+  "iss": [],
+  "meter": "Fits",
+  "card": 225
+ },
+ {
+  "name": "360x640-en-cr-newin-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 263
+ },
+ {
+  "name": "360x640-en-cr-newin-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 263
+ },
+ {
+  "name": "360x640-en-cr-newin-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-newin-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 372
+ },
+ {
+  "name": "360x640-en-cr-newin-status916-kb",
+  "iss": [],
+  "meter": "Fits",
+  "card": 225
+ },
+ {
+  "name": "360x640-en-cr-restock-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-restock-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 263
+ },
+ {
+  "name": "360x640-en-cr-restock-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-restock-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 263
+ },
+ {
+  "name": "360x640-en-cr-restock-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-restock-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-restock-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-restock-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-en-cr-restock-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 372
+ },
+ {
+  "name": "360x640-en-cr-restock-status916-kb",
+  "iss": [],
+  "meter": "Too long · 3 words over",
+  "card": 189
+ },
+ {
+  "name": "360x640-hi-cr-newin-feed45-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-feed45-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 215
+ },
+ {
+  "name": "360x640-hi-cr-newin-feed45-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-feed45-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 215
+ },
+ {
+  "name": "360x640-hi-cr-newin-feed45-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-feed45-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-feed45-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-feed45-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-feed45-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 380
+ },
+ {
+  "name": "360x640-hi-cr-newin-feed45-kb",
+  "iss": [],
+  "meter": "फ़िट",
+  "card": 225
+ },
+ {
+  "name": "360x640-hi-cr-newin-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 263
+ },
+ {
+  "name": "360x640-hi-cr-newin-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 263
+ },
+ {
+  "name": "360x640-hi-cr-newin-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-newin-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 380
+ },
+ {
+  "name": "360x640-hi-cr-newin-status916-kb",
+  "iss": [],
+  "meter": "फ़िट",
+  "card": 225
+ },
+ {
+  "name": "360x640-hi-cr-restock-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-restock-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 263
+ },
+ {
+  "name": "360x640-hi-cr-restock-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-restock-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 263
+ },
+ {
+  "name": "360x640-hi-cr-restock-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-restock-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-restock-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-restock-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 175
+ },
+ {
+  "name": "360x640-hi-cr-restock-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 380
+ },
+ {
+  "name": "360x640-hi-cr-restock-status916-kb",
+  "iss": [],
+  "meter": "बहुत लंबा · 1 शब्द ज़्यादा",
+  "card": 221
+ },
+ {
+  "name": "360x800-en-cr-newin-feed45-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-feed45-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 314
+ },
+ {
+  "name": "360x800-en-cr-newin-feed45-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-feed45-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 314
+ },
+ {
+  "name": "360x800-en-cr-newin-feed45-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-feed45-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-feed45-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-feed45-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-feed45-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 396
+ },
+ {
+  "name": "360x800-en-cr-newin-feed45-kb",
+  "iss": [],
+  "meter": "Fits",
+  "card": 313
+ },
+ {
+  "name": "360x800-en-cr-newin-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 362
+ },
+ {
+  "name": "360x800-en-cr-newin-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 362
+ },
+ {
+  "name": "360x800-en-cr-newin-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-newin-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 396
+ },
+ {
+  "name": "360x800-en-cr-newin-status916-kb",
+  "iss": [],
+  "meter": "Fits",
+  "card": 313
+ },
+ {
+  "name": "360x800-en-cr-restock-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-restock-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 362
+ },
+ {
+  "name": "360x800-en-cr-restock-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-restock-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 362
+ },
+ {
+  "name": "360x800-en-cr-restock-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-restock-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-restock-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-restock-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-en-cr-restock-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 396
+ },
+ {
+  "name": "360x800-en-cr-restock-status916-kb",
+  "iss": [],
+  "meter": "Too long · 3 words over",
+  "card": 277
+ },
+ {
+  "name": "360x800-hi-cr-newin-feed45-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-feed45-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 314
+ },
+ {
+  "name": "360x800-hi-cr-newin-feed45-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-feed45-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 314
+ },
+ {
+  "name": "360x800-hi-cr-newin-feed45-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-feed45-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-feed45-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-feed45-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-feed45-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 414
+ },
+ {
+  "name": "360x800-hi-cr-newin-feed45-kb",
+  "iss": [],
+  "meter": "फ़िट",
+  "card": 313
+ },
+ {
+  "name": "360x800-hi-cr-newin-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 362
+ },
+ {
+  "name": "360x800-hi-cr-newin-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 362
+ },
+ {
+  "name": "360x800-hi-cr-newin-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-newin-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 414
+ },
+ {
+  "name": "360x800-hi-cr-newin-status916-kb",
+  "iss": [],
+  "meter": "फ़िट",
+  "card": 313
+ },
+ {
+  "name": "360x800-hi-cr-restock-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-restock-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 362
+ },
+ {
+  "name": "360x800-hi-cr-restock-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-restock-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 362
+ },
+ {
+  "name": "360x800-hi-cr-restock-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-restock-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-restock-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-restock-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "360x800-hi-cr-restock-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 414
+ },
+ {
+  "name": "360x800-hi-cr-restock-status916-kb",
+  "iss": [],
+  "meter": "बहुत लंबा · 1 शब्द ज़्यादा",
+  "card": 309
+ },
+ {
+  "name": "390x844-en-cr-newin-feed45-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-feed45-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 365
+ },
+ {
+  "name": "390x844-en-cr-newin-feed45-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-feed45-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 365
+ },
+ {
+  "name": "390x844-en-cr-newin-feed45-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-feed45-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-feed45-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-feed45-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-feed45-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 396
+ },
+ {
+  "name": "390x844-en-cr-newin-feed45-kb",
+  "iss": [],
+  "meter": "Fits",
+  "card": 337
+ },
+ {
+  "name": "390x844-en-cr-newin-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 413
+ },
+ {
+  "name": "390x844-en-cr-newin-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 413
+ },
+ {
+  "name": "390x844-en-cr-newin-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-newin-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 396
+ },
+ {
+  "name": "390x844-en-cr-newin-status916-kb",
+  "iss": [],
+  "meter": "Fits",
+  "card": 337
+ },
+ {
+  "name": "390x844-en-cr-restock-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-restock-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 413
+ },
+ {
+  "name": "390x844-en-cr-restock-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-restock-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 413
+ },
+ {
+  "name": "390x844-en-cr-restock-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-restock-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-restock-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-restock-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-en-cr-restock-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 396
+ },
+ {
+  "name": "390x844-en-cr-restock-status916-kb",
+  "iss": [],
+  "meter": "Too long · 3 words over",
+  "card": 333
+ },
+ {
+  "name": "390x844-hi-cr-newin-feed45-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-feed45-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 365
+ },
+ {
+  "name": "390x844-hi-cr-newin-feed45-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-feed45-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 365
+ },
+ {
+  "name": "390x844-hi-cr-newin-feed45-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-feed45-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-feed45-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-feed45-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-feed45-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 414
+ },
+ {
+  "name": "390x844-hi-cr-newin-feed45-kb",
+  "iss": [],
+  "meter": "फ़िट",
+  "card": 337
+ },
+ {
+  "name": "390x844-hi-cr-newin-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 413
+ },
+ {
+  "name": "390x844-hi-cr-newin-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 413
+ },
+ {
+  "name": "390x844-hi-cr-newin-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-newin-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 414
+ },
+ {
+  "name": "390x844-hi-cr-newin-status916-kb",
+  "iss": [],
+  "meter": "फ़िट",
+  "card": 337
+ },
+ {
+  "name": "390x844-hi-cr-restock-status916-t0-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-restock-status916-t0-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 413
+ },
+ {
+  "name": "390x844-hi-cr-restock-status916-t1-half",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-restock-status916-t1-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 413
+ },
+ {
+  "name": "390x844-hi-cr-restock-status916-t2-half-s0",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-restock-status916-t2-half-s1",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-restock-status916-t2-half-s2",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-restock-status916-t2-half-s3",
+  "iss": [],
+  "det": "half",
+  "sheetH": 201
+ },
+ {
+  "name": "390x844-hi-cr-restock-status916-t2-full",
+  "iss": [],
+  "det": "full",
+  "sheetH": 414
+ },
+ {
+  "name": "390x844-hi-cr-restock-status916-kb",
+  "iss": [],
+  "meter": "बहुत लंबा · 1 शब्द ज़्यादा",
+  "card": 333
+ }
+]
