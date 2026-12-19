@@ -133,7 +133,11 @@ try {
   });
   await step('b2', () => {
     if (!fs.existsSync(path.join(root, 'qa/creator-b2-unit.mjs'))) return record('b2', 'SKIP', 'no B2 scripts on this branch');
-    const runs = [run('b2-unit', 'node', ['qa/creator-b2-unit.mjs']), run('b2-check', 'node', ['qa/creator-b2-check.mjs'], { env: { URL: URL_DEV } })];
+    // B2's pre-flight draws with the mockups' own photos and fonts: take them from the design branch into a temp dir.
+    const mock = fs.mkdtempSync(path.join(os.tmpdir(), 'creator-mock-'));
+    const tar = execFileSync('git', ['archive', 'origin/design/business-templates', 'docs/team/mockups/business/templates/_renderer'], { cwd: root, maxBuffer: 1 << 30 });
+    execFileSync('tar', ['-x', '-C', mock], { input: tar });
+    const runs = [run('b2-unit', 'node', ['qa/creator-b2-unit.mjs']), run('b2-check', 'node', ['qa/creator-b2-check.mjs'], { env: { URL: URL_DEV, MOCK: path.join(mock, 'docs/team/mockups/business/templates') } })];
     record('b2', { ok: runs.every((x) => x.ok), secs: runs.reduce((n, x) => n + x.secs, 0), log: (runs.find((x) => !x.ok) ?? runs[0]).log });
   });
   await step('x1', () => {

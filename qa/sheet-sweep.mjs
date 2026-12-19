@@ -15,7 +15,7 @@ const OUT = process.argv[2] || 'qa-shots/b041/sweep';
 fs.mkdirSync(OUT, { recursive: true });
 const app = await serve(process.env.DIST || 'dist-native', Number(process.env.PORT || 4174));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const CFGS = [[390, 844, 'en'], [360, 800, 'en'], [360, 800, 'hi'], [390, 844, 'hi']];
+const CFGS = [[390, 844, 'en'], [360, 800, 'en'], [360, 800, 'hi'], [390, 844, 'hi'], [360, 640, 'en'], [360, 640, 'hi']];
 const TPLS = { carousel: 0, reel: 1, story: 9 }; // Home grid order (Personal side)
 const out = [];
 for (const [w, h, lang] of CFGS) {
