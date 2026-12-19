@@ -114,16 +114,18 @@ const r = await page.evaluate(async () => {
   const { fitText } = await import('/src/creator/fit.ts');
   const ctx = document.createElement('canvas').getContext('2d');
   const font = (px) => `700 ${px}px sans-serif`;
-  out.fit = ['Cake', 'Eggless Dark Chocolate Truffle Cake', 'Eggless Dark Chocolate Truffle Cake with extra hazelnut praline crunch and gold leaf'].map((s) => {
+  out.fit = ['Cake', 'Eggless Dark Chocolate Truffle Cake', 'Eggless Dark Chocolate Truffle Cake with extra hazelnut praline crunch and gold leaf and a very long second sentence about delivery and boxes and ribbons and more'].map((s) => {
     const f = fitText(ctx, s, { w: 800 }, { lines: 2, size: 120, min: 40, font });
     return { size: f.size, n: f.lines.length, state: f.state };
   });
   const { drawFrame } = await import('/src/engine/frames-creator.ts');
-  const { markLog } = await import('/src/creator/contract.ts');
+  // The dev server may serve contract.ts to its importers with a ?t= suffix: use the very instance the frame code uses.
+  const url = (await (await fetch('/src/engine/frames-creator.ts')).text()).match(/"(\/src\/creator\/contract\.ts[^"]*)"/)[1];
+  const { markLog } = await import(url);
   markLog.on = true;
   markLog.marks.length = 0;
   const fr = drawFrame(ctx, 'scallop', { x: 10, y: 10, w: 100, h: 100 }, { size: 'M', theme: out.theme, photo: null, sharp: false });
-  out.frame = { inner: fr.inner, marks: fr.marks.length };
+  out.frame = { inner: fr.inner, marks: fr.marks.length, rot: fr.rot };
   markLog.on = false;
   return out;
 });
@@ -143,9 +145,9 @@ ok('Creator never draws the watermark', r.wm.creatorWithFlag);
 ok('Personal still draws it', r.wm.personalHasIt);
 ok('deleted kit: no crash, neutral kit', !r.deletedKit.crashed && r.deletedKit.neutralName === 'Your shop');
 ok('oklch round trip', Math.abs(r.oklch.L - 0.5) < 0.01 && Math.abs(r.oklch.C - 0.15) < 0.01 && Math.abs(r.oklch.H - 8) < 1, JSON.stringify(r.oklch));
-ok('themeOf gives hex colours', Object.values(r.theme).every((v) => typeof v === 'boolean' || /^#[0-9a-f]{6}$/i.test(v)), JSON.stringify(r.theme));
+ok('themeOf gives hex colours', [r.theme.bg, r.theme.ground, r.theme.mat, r.theme.ink, r.theme.acc, r.theme.paper, r.theme.stackBack.color].every((v) => /^#[0-9a-f]{6}$/i.test(v)), JSON.stringify(r.theme));
 ok('fitText: short fits, long steps down, too long says long', r.fit[0].state === 'fits' && r.fit[1].state === 'smaller' && r.fit[2].state === 'long', JSON.stringify(r.fit));
-ok('drawFrame stub returns inner + marks', r.frame.marks === 1 && r.frame.inner.w === 100);
+ok('drawFrame returns inner (inset by the scallop gap), 1 photo mark, no tilt', r.frame.marks === 1 && r.frame.inner.w < 100 && r.frame.inner.w > 80 && r.frame.rot === 0);
 ok('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 await browser.close();
 process.exit(fails ? 1 : 0);
