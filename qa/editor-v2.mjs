@@ -243,9 +243,9 @@ for (const lang of ['en', 'hi']) {
   check('carousel keyboard: card does not move or resize when switching field', Math.abs(r1.y - r0.y) < 1 && Math.abs(r1.h - r0.h) < 1 && Math.abs(r1.x - r0.x) < 1, `dy ${Math.round(r1.y - r0.y)} dh ${Math.round(r1.h - r0.h)}`);
   check('carousel keyboard: the slide chips row is hidden (more room for the card)', (await page.locator('.v2-pager').count()) === 0);
   const stat = await page.locator('.wstat').textContent();
-  check('carousel keyboard: "line n of m · Fits/Shrinking" under the field', /Line \d+ of \d+ · (Fits|Shrinking)/.test(stat ?? ''), stat ?? '');
+  check('carousel keyboard: "Line n of m" (+ Fits/Shrinking where the template reports it) under the field', /^Line \d+ of \d+( · (Fits|Shrinking))?$/.test((stat ?? '').trim()), stat ?? '');
   const ff = await page.evaluate(() => getComputedStyle(document.querySelector('.field.cur input, .field.cur textarea')).fontFamily);
-  check('carousel keyboard: the words input is in the pack face, not the system font', /Anton|pq chip/.test(ff), ff);
+  check('carousel keyboard: Original pack keeps the app input font (no Anton stand-in)', !/Anton/.test(ff), ff);
   check('carousel keyboard: ring on the active words, once-pulse element present', (await page.locator('.v2-outline .v2-ping').count()) === 1);
   const before = await rect(page, CARD);
   await page.keyboard.type('ab');

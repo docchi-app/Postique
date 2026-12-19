@@ -21,9 +21,12 @@ export const TAU = Math.PI * 2;
  * after drawing the defaults (qa/wave0.mjs) and the list must stay empty. Long user text may still shrink.
  */
 export const shrinkLog: string[] = [];
+/** How many times the fit code ran: a template that never bumps it does not report shrinking (the editor then shows no Fits / Shrinking). */
+export const fitRuns = { n: 0 };
 
 /** One line at `size`, shrunk (to no less than `min`) only if it does not fit `maxW`. Sets ctx.font; returns the size. */
 export function fit(ctx: CanvasRenderingContext2D, make: (s: number) => string, text: string, maxW: number, size: number, min: number, tag: string) {
+  fitRuns.n++;
   const s = fitFont(ctx, make, text, maxW, size, min);
   if (s < size) shrinkLog.push(`${tag}: ${size}→${s}`);
   return s;
@@ -47,6 +50,7 @@ export function fitLines(
   lead: number,
   tag: string,
 ): Lines {
+  fitRuns.n++;
   let s = size;
   for (;;) {
     ctx.font = make(s);
