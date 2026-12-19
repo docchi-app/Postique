@@ -42,30 +42,38 @@ export function colourFromPhotos(kit: Kit): boolean {
   return Math.abs(a.h - b.h) > 1.5 || Math.abs(a.c - b.c) > 0.004;
 }
 
+/** The kit as it is NOW: a change made while a slow step (decode, colour, storage) ran must not be written over by an older copy. */
+const latest = (kit: Kit): Kit => kitStore.peek() ?? kit;
+
 /** Name or kind changed: the kit follows (language from the name, signature from the kind unless it was changed, colour if it is automatic). */
 export async function editKit(kit: Kit, p: { name?: string; kind?: KitKind }): Promise<Kit> {
-  const next: Kit = { ...kit, ...(p.name !== undefined ? { name: p.name, lang: hasDevanagari(p.name) ? 'hi' : kit.lang === 'hi' ? 'en' : kit.lang } : {}), ...(p.kind ? { kind: p.kind } : {}) };
+  const next: Kit = { ...latest(kit), ...(p.name !== undefined ? { name: p.name, lang: hasDevanagari(p.name) ? 'hi' : kit.lang === 'hi' ? 'en' : kit.lang } : {}), ...(p.kind ? { kind: p.kind } : {}) };
   if (p.kind && p.kind !== kit.kind) {
     if (kit.signature === KIND_SIGNATURE[kit.kind]) next.signature = KIND_SIGNATURE[p.kind];
     if (kit.colourAuto) next.colour = await autoColour(next);
   }
-  await kitStore.put(next);
-  return next;
+  const out: Kit = { ...latest(kit), name: next.name, lang: next.lang, kind: next.kind, signature: next.signature, colour: next.colour };
+  await kitStore.put(out);
+  return out;
 }
 
 /** Stores the picked photos in the kit (max 3 kept as the kit's own), recolours when the colour is automatic. Returns the kit and how many photos opened. */
 export async function addKitPhotos(kit: Kit, files: Blob[]): Promise<{ kit: Kit; added: number }> {
   const ids = await kitStore.addPhotos(files.slice(0, 3), 'creator');
   if (!ids.length) return { kit, added: 0 };
-  const next: Kit = { ...kit, photoIds: [...kit.photoIds, ...ids].slice(-3) };
+  const base = latest(kit);
+  const next: Kit = { ...base, photoIds: [...base.photoIds, ...ids].slice(-3) };
   if (next.colourAuto) next.colour = await autoColour(next);
-  await kitStore.put(next);
-  return { kit: next, added: ids.length };
+  const out: Kit = { ...latest(kit), photoIds: next.photoIds, colour: next.colour };
+  await kitStore.put(out);
+  return { kit: out, added: ids.length };
 }
 
 /** Removes a kit photo: out of the kit first (the feed repaints), then out of storage. */
 export async function removeKitPhoto(kit: Kit, id: string): Promise<void> {
-  await kitStore.put({ ...kit, photoIds: kit.photoIds.filter((x) => x !== id) });
+  const next: Kit = { ...latest(kit), photoIds: latest(kit).photoIds.filter((x) => x !== id) };
+  if (next.colourAuto) next.colour = await autoColour(next);
+  await kitStore.put({ ...latest(kit), photoIds: next.photoIds, colour: next.colour });
   await deleteKitPhotos([id]);
 }
 

@@ -80,7 +80,9 @@ const shortDay = (lang: Lang, ts: number) => {
 export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhotos, hideToday }: Props) {
   const t = STRINGS_A[lang];
   const [chip, setChip] = useState<ChipId>('all');
-  const [photos, setPhotos] = useState<Img[]>([]);
+  // The kit's photos as pictures, and for which photo ids they were loaded: cards draw only when the two agree (never with the previous set).
+  const [loaded, setLoaded] = useState<{ ids: string; imgs: Img[] }>({ ids: '', imgs: [] });
+  const photos = loaded.imgs;
   const [recent, setRecent] = useState<TodayPhoto[]>([]);
   const [tick, setTick] = useState(0);
   const [st, setSt] = useState(readToday);
@@ -91,7 +93,7 @@ export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhot
   // The kit's photos as drawable pictures, and Recent (newest first) for Today.
   useEffect(() => {
     let live = true;
-    void kitImgs(kit.photoIds).then((p) => live && setPhotos(p));
+    void kitImgs(kit.photoIds).then((imgs) => live && setLoaded({ ids, imgs }));
     return () => void (live = false);
   }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -141,7 +143,7 @@ export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhot
     saveToday(next);
     setSt(next);
   };
-  const ready = photos.length > 0 || !hasPhotos;
+  const ready = loaded.ids === ids;
   const shown = chip === 'all' ? jobs : chip === 'today' ? [today.job] : jobs.filter((j) => j === CHIP_JOB[chip]);
   return (
     <>

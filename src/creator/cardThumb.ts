@@ -9,6 +9,7 @@ import { isCarousel, SLIDE_W, type Img, type Template } from '../engine/types';
 import type { Fmt, Kit, Look } from './contract';
 import { SHARP_PX } from './live';
 import { ALL_VARIANTS, JOBS } from './jobs';
+import { loadCreatorFonts } from './fonts';
 
 const W = 440;
 
@@ -22,6 +23,8 @@ export function jobOfTemplate(id: string) {
 const slotPhotos = (t: Template, photos: Img[]): Img[] => (photos.length ? Array.from({ length: Math.max(1, t.slots) }, (_, i) => photos[i % photos.length]) : []);
 
 export async function cardThumb(t: Template, kit: Kit, photos: Img[], look?: Look): Promise<Blob | null> {
+  // Tiro / Mukta / Kalam are drawn on these cards: they must be in before the still is made and cached (lazy: Personal never loads them).
+  await loadCreatorFonts().catch(() => false);
   const job = jobOfTemplate(t.id);
   const slots = slotPhotos(t, photos);
   const input: RenderInput = {
@@ -32,7 +35,7 @@ export async function cardThumb(t: Template, kit: Kit, photos: Img[], look?: Loo
     watermark: false,
     grid: defaultGrid(t),
     creator: job
-      ? { kit, look: look ?? job.job.defaults(kit), fmt: job.fmt as Fmt, sharp: slots.map((i) => (i.info?.ow ?? 0) >= SHARP_PX) }
+      ? { kit, look: look ?? job.job.defaults(kit), fmt: job.fmt as Fmt, sharp: slots.map((i) => (i.info?.ow ?? 0) >= SHARP_PX), preview: true }
       : undefined,
   };
   const f = frameSize(t, input.grid?.layout);
