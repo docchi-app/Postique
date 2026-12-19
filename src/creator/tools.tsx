@@ -6,6 +6,7 @@ import { autoFrame, JOBS } from './jobs';
 import { creatorDraw, liveKit } from './live';
 import { framesFor } from './lookRules';
 import type { FrameId, Look, Size, Swatch } from './contract';
+import { dotted, Sep } from './Dot';
 import { COPY_B, HINT_B, LOOK_STR, METER_STR, SEP } from './strings-b';
 import { monthTitle } from '../templates/creator/kitdraw';
 import type { Field } from '../engine/types';
@@ -193,7 +194,7 @@ function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
       <div className="cr-hrow">
         <h4 className="v2-h">{T.colour}</h4>
         <span className="cr-cap">
-          {T.fromKit}{SEP}{bold ? T.boldUses : T[c.look.swatch]}
+          {T.fromKit}<Sep />{bold ? T.boldUses : T[c.look.swatch]}
         </span>
       </div>
       {colourRow}
@@ -270,7 +271,7 @@ export function wordsMeter(d: Draft, key: string, head?: { label: string; line?:
       chip = (
         <span className={'wmeter ' + state} role="status" aria-live="polite" data-state={state}>
           <span className="dot" aria-hidden />
-          {state === 'fits' ? S.fits : state === 'smaller' ? S.smaller : `${S.long} · ${S.over(f.over)}`}
+          {state === 'fits' ? S.fits : state === 'smaller' ? S.smaller : dotted(`${S.long} · ${S.over(f.over)}`)}
         </span>
       );
     }
