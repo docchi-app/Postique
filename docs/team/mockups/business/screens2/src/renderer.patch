@@ -1,0 +1,58 @@
+--- ref/docs/team/mockups/business/templates/_renderer/draw.js	2026-12-19 09:42:56.000000000 +0000
++++ r/draw.js	2026-12-19 09:57:43.366297601 +0000
+@@ -1,5 +1,6 @@
+ // Builds S from a job spec and draws it into #c.
+ window.draw = async (j) => {
++  window.NOLOGO = !!j.nologo; C1.label = j.c1label || 'FREE GIFT';
+   const k = j.kit === 'c1' ? KITS.k2 : KITS[j.kit];
+   window.__auto = '';
+   let look = j.look || 'paper';
+@@ -28,6 +29,11 @@
+   const c = document.getElementById('c');
+   c.style.width = W + 'px'; c.style.height = H + 'px';
+   c.innerHTML = html;
++  if (j.hide) j.hide.forEach((q) => c.querySelectorAll(q).forEach((e) => { e.style.display = 'none'; }));
++  const deepest = (needle) => [...c.querySelectorAll('*')].filter((e) => e.textContent.includes(needle) && ![...e.children].some((ch) => ch.textContent.includes(needle)));
++  const hideText = (needle) => deepest(needle).forEach((e) => { let t = e; while (t.parentElement && t.parentElement !== c && t.parentElement.textContent.trim().length - t.textContent.trim().length < 25) t = t.parentElement; t.style.display = 'none'; });
++  if (j.nowa) hideText(k.wa);
++  (j.hideText || []).forEach(hideText);
+   await document.fonts.ready;
+   // fit text: shrink until within data-fit lines
+   c.querySelectorAll('[data-fit]').forEach((el) => {
+@@ -53,7 +59,9 @@
+     else { const tp = tx.querySelector('textPath'); tp.setAttribute('textLength', target.toFixed(1)); tp.setAttribute('lengthAdjust', 'spacing'); }
+   });
+   if (!j.fast) await Promise.all([...c.querySelectorAll('img')].map((i) => i.decode().catch(() => console.warn('IMG-FAIL', i.src))));
+-  return { W, H, rep: check(c, W, H, j, story) };
++  let bbox = null;
++  if (j.bbox) { const e = deepest(j.bbox)[0]; if (e) { const r = e.getBoundingClientRect(), cr = c.getBoundingClientRect(); bbox = { x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height, W, H, fs: parseFloat(getComputedStyle(e).fontSize), tag: e.outerHTML.slice(0, 160) }; } }
++  return { W, H, bbox, rep: check(c, W, H, j, story) };
+ };
+ 
+ // Round 2 rule check, run on every render: 26 px floor, text inside the safe zone, exactly one loud thing.
+--- ref/docs/team/mockups/business/templates/_renderer/tpl.js	2026-12-19 09:42:56.000000000 +0000
++++ r/tpl.js	2026-12-19 09:56:13.120419011 +0000
+@@ -24,6 +24,7 @@
+ 
+ // ---------- logos (simple marks drawn for the fake kits) ----------
+ function logo(k, size, col) {
++  if (window.NOLOGO) return '';
+   if (k.id === 'k1') { // gulmohar flower: five petals, one streaked
+     let p = '';
+     for (let i = 0; i < 5; i++) {
+--- ref/docs/team/mockups/business/templates/_renderer/run.js	2026-12-19 09:42:56.000000000 +0000
++++ r/run.js	2026-12-19 09:56:13.120574275 +0000
+@@ -12,10 +12,11 @@
+   await p.goto('file://' + path.resolve(__dirname, 'render.html'));
+   await p.evaluate(() => document.fonts.ready);
+   for (const j of jobs) {
+-    const { W, H, rep } = await p.evaluate((j) => window.draw(j), j);
++    const { W, H, rep, bbox } = await p.evaluate((j) => window.draw(j), j);
++    if (bbox) { REP[j.out + ':bbox'] = bbox; }
+     REP[j.out] = rep; if (!rep.pass) console.log('  RULES', j.out, JSON.stringify(rep));
+     const f = path.join(out, j.out);
+-    await p.locator('#c').screenshot({ path: f, type: f.endsWith('.png') ? 'png' : 'jpeg', quality: f.endsWith('.png') ? undefined : 90 });
++    await p.locator('#c').screenshot({ path: f, type: f.endsWith('.png') ? 'png' : 'jpeg', quality: f.endsWith('.png') ? undefined : 88 });
+     console.log('ok', j.out);
+   }
+   if (process.env.REPORT) fs.writeFileSync(process.env.REPORT, JSON.stringify(REP, null, 1));

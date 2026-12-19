@@ -1,0 +1,265 @@
+[
+{
+"tpl": "newin",
+"kit": "k1",
+"slide": 0,
+"photos": [
+{
+"n": "ph"
+}
+],
+"copyPatch": {
+"newin": {
+"name": "Fresh this week"
+}
+},
+"hide": [
+"[data-loud]"
+],
+"nologo": true,
+"nowa": true,
+"out": "d0-k1-newin.jpg"
+},
+{
+"tpl": "reel",
+"kit": "k1",
+"photos": [
+{
+"n": "ph"
+}
+],
+"copyPatch": {
+"reel": {
+"name": "Baked fresh, every day"
+}
+},
+"hide": [
+"[data-loud]",
+"[data-cta]"
+],
+"fmt": "story",
+"t": 0,
+"beat": 0.6667,
+"nologo": true,
+"nowa": true,
+"out": "d0-k1-reel.jpg"
+},
+{
+"tpl": "fest",
+"kit": "k1",
+"look": "deep",
+"photos": [
+{
+"n": "ph"
+}
+],
+"copyPatch": {
+"fest": {
+"order": "Christmas orders open now"
+}
+},
+"nologo": true,
+"nowa": true,
+"out": "d0-k1-fest.jpg"
+},
+{
+"tpl": "offer",
+"kit": "k1",
+"fmt": "story",
+"photos": [
+{
+"n": "ph"
+}
+],
+"hideText": [
+"This weekend",
+"15%",
+"on every Christmas"
+],
+"hide": [
+"[data-cta]"
+],
+"nologo": true,
+"nowa": true,
+"out": "d0-k1-offer.jpg"
+},
+{
+"tpl": "newin",
+"kit": "k3",
+"slide": 0,
+"photos": [
+{
+"n": "ph"
+}
+],
+"copyPatch": {
+"newin": {
+"name": "\u0907\u0938 \u0939\u092b\u093c\u094d\u0924\u0947 \u0928\u092f\u093e"
+}
+},
+"hide": [
+"[data-loud]"
+],
+"nologo": true,
+"nowa": true,
+"out": "d0-k3-newin.jpg"
+},
+{
+"tpl": "reel",
+"kit": "k3",
+"photos": [
+{
+"n": "ph"
+}
+],
+"copyPatch": {
+"reel": {
+"name": "\u0939\u093e\u0925 \u0938\u0947, \u092a\u094d\u092f\u093e\u0930 \u0938\u0947"
+}
+},
+"hide": [
+"[data-loud]",
+"[data-cta]"
+],
+"fmt": "story",
+"t": 0,
+"beat": 0.6667,
+"nologo": true,
+"nowa": true,
+"out": "d0-k3-reel.jpg"
+},
+{
+"tpl": "fest",
+"kit": "k3",
+"look": "deep",
+"photos": [
+{
+"n": "ph"
+}
+],
+"copyPatch": {
+"fest": {
+"order": "\u092c\u0941\u0915\u093f\u0902\u0917 \u0936\u0941\u0930\u0942 \u0939\u0948"
+}
+},
+"nologo": true,
+"nowa": true,
+"out": "d0-k3-fest.jpg"
+},
+{
+"tpl": "offer",
+"kit": "k3",
+"fmt": "story",
+"photos": [
+{
+"n": "ph"
+}
+],
+"hideText": [
+"\u0936\u093e\u0926\u0940 \u0915\u093e \u092e\u094c\u0938\u092e",
+"20%",
+"\u092a\u0942\u0930\u0947 \u0926\u0941\u0932\u094d\u0939\u0928"
+],
+"hide": [
+"[data-cta]"
+],
+"nologo": true,
+"nowa": true,
+"out": "d0-k3-offer.jpg"
+},
+{
+"tpl": "newin",
+"kit": "k1",
+"slide": 0,
+"photos": [
+{
+"n": "k1-stack",
+"fy": 50
+}
+],
+"copyPatch": {
+"newin": {
+"name": "Fresh today"
+}
+},
+"hide": [
+"[data-loud]"
+],
+"out": "c-k1-newin-gen.jpg"
+},
+{
+"tpl": "newin",
+"kit": "k1",
+"status": true,
+"photos": [
+{
+"n": "k1-stack",
+"fy": 50
+}
+],
+"copyPatch": {
+"newin": {
+"name": "Fresh today"
+}
+},
+"hide": [
+"[data-loud]"
+],
+"out": "c-k1-newin-gen-status.jpg"
+},
+{
+"tpl": "reel",
+"kit": "k1",
+"fmt": "story",
+"t": 0,
+"beat": 0.6667,
+"photos": [
+{
+"n": "k1-stack",
+"fy": 50
+}
+],
+"copyPatch": {
+"reel": {
+"name": "Fresh today"
+}
+},
+"hide": [
+"[data-loud]"
+],
+"out": "c-k1-reel-gen.jpg"
+},
+{
+"tpl": "newin",
+"kit": "k1",
+"slide": 0,
+"bbox": "1,100",
+"out": "w-k1-newin-price.jpg"
+},
+{
+"tpl": "newin",
+"kit": "k1",
+"slide": 0,
+"bbox": "Dark Chocolate Truffle Cake",
+"out": "w-k1-newin.jpg"
+},
+{
+"tpl": "newin",
+"kit": "k1",
+"slide": 0,
+"copyPatch": {
+"newin": {
+"name": "Truffle Cake"
+}
+},
+"bbox": "Truffle Cake",
+"out": "t-short.jpg"
+},
+{
+"tpl": "newin",
+"kit": "k3",
+"slide": 0,
+"bbox": "\u0930\u093e\u091c\u0938\u094d\u0925\u093e\u0928\u0940 \u0926\u0941\u0932\u094d\u0939\u0928 \u092e\u0947\u0939\u0902\u0926\u0940",
+"out": "w-k3-newin.jpg"
+}
+]
