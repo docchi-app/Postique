@@ -71,6 +71,7 @@ export const COPY_B = {
     orderOn: 'Order on WhatsApp',
     back: 'BACK',
     restockSub: 'Back in stock',
+    backInStock: 'BACK IN STOCK',
     left: (n: number) => `${n} LEFT`,
   },
   hi: {
@@ -84,9 +85,10 @@ export const COPY_B = {
     addNumber: 'अपना नंबर जोड़ें',
     addHow: 'पेमेंट का तरीक़ा जोड़ें',
     addDelivery: 'डिलीवरी कहाँ तक जोड़ें',
-    orderOn: 'व्हाट्सऐप पर ऑर्डर करें',
+    orderOn: 'व्हाट्सऐप करें',
     back: 'वापस',
     restockSub: 'फिर से स्टॉक में',
+    backInStock: 'फिर से स्टॉक में',
     left: (n: number) => `सिर्फ़ ${n} बचे`,
   },
 };

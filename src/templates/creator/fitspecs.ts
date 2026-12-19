@@ -50,20 +50,37 @@ const MAKERS: Partial<Record<JobId, Maker>> = { 'cr-newin': newin, 'cr-restock':
 
 export const fitSpec = (job: JobId, key: string, a: SpecArgs): FitSpec | null => MAKERS[job]?.(key, a) ?? null;
 
-import { fitText, type FitResult } from '../../creator/fit';
+import { breakLines, fitText, type FitResult } from '../../creator/fit';
 
 export type Fitted = { /** What the post draws: the text, or (too long) the longest run of whole words that fits: "the post keeps the last text that fit". */ text: string; res: FitResult; /** Words left out. */ over: number };
 
 /** Fits `text` into `spec`; when it cannot, cuts back to the longest whole-word prefix that does. */
 export function fitWord(ctx: CanvasRenderingContext2D, text: string, spec: FitSpec): Fitted {
   const res = fitText(ctx, text, spec.box, spec.opts);
-  if (res.state !== 'long') return { text, res, over: 0 };
+  if (res.state !== 'long') return { text, res: balance(ctx, text, spec, res), over: 0 };
   const words = text.split(/\s+/).filter(Boolean);
   for (let n = words.length - 1; n >= 1; n--) {
     const t = words.slice(0, n).join(' ');
     const r = fitText(ctx, t, spec.box, spec.opts);
-    if (r.state !== 'long') return { text: t, res: r, over: words.length - n };
+    if (r.state !== 'long') return { text: t, res: balance(ctx, t, spec, r), over: words.length - n };
   }
   // not even one word fits at the floor (a single very long word): draw it at the floor and let the meter say Too long
   return { text, res, over: Math.max(1, words.length) };
+}
+
+/** CSS `text-wrap: balance` (the mockups' headings): the same number of lines, as even as the words allow. */
+function balance(ctx: CanvasRenderingContext2D, text: string, spec: FitSpec, res: FitResult): FitResult {
+  const n = res.lines.length;
+  if (n < 2 || text.includes('\n')) return res;
+  ctx.font = spec.opts.font(res.size);
+  let lo = 0;
+  let hi = spec.box.w;
+  for (let i = 0; i < 14; i++) {
+    const mid = (lo + hi) / 2;
+    const b = breakLines(ctx, text, mid);
+    if (!b.wide && b.lines.length <= n) hi = mid;
+    else lo = mid;
+  }
+  const b = breakLines(ctx, text, hi);
+  return b.lines.length === n ? { ...res, lines: b.lines } : res;
 }
