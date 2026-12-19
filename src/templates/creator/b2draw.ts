@@ -57,7 +57,6 @@ export type Ink = { x: number; y: number; w: number; h: number; s: string; px: n
  */
 export function line(ctx: CanvasRenderingContext2D, s: string, x: number, top: number, p: Pen, align: 'left' | 'center' | 'right' = 'left'): Ink {
   const text = p.upper && !p.hi ? s.toUpperCase() : s;
-  setPen(ctx, p);
   const w = measure(ctx, text, p);
   const lh = LH(p.role, p.hi);
   ctx.textBaseline = 'alphabetic';
@@ -82,6 +81,30 @@ export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w
   ctx.closePath();
 }
 
+/** Scales what is drawn next by `k` about (x, y). */
+export function scaleAbout(ctx: CanvasRenderingContext2D, x: number, y: number, k: number) {
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.translate(-x, -y);
+}
+
+/**
+ * An add pill (X2: day 1 invents nothing; "Add your offer", "Taking orders?", "Add your prices"): a dashed outline in the pen's colour with its
+ * line centred inside, `h` tall, `pad` px of space either side of the text. `lhBox` is the text box height as a multiple of the size (where the
+ * line sits inside the pill). Drawn in the editor and thumbnails only (the caller checks `preview`). Returns the text's ink box.
+ */
+export function addPill(ctx: CanvasRenderingContext2D, cx: number, y: number, h: number, text: string, pen: Pen, pad: number, lhBox: number): Ink {
+  const w = measure(ctx, text, pen) + pad;
+  ctx.save();
+  ctx.strokeStyle = pen.color;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([14, 10]);
+  roundRect(ctx, cx - w / 2, y, w, h, h / 2);
+  ctx.stroke();
+  ctx.restore();
+  return line(ctx, text, cx, y + (h - pen.size * lhBox) / 2, pen, 'center');
+}
+
 /** The pill the mockup's `pill()` makes: height h, side padding h/2, a centred line. Returns its box and the text's ink box. */
 export function pill(
   ctx: CanvasRenderingContext2D,
@@ -92,19 +115,14 @@ export function pill(
   parts: { s: string; pen: Pen }[],
   o: { anchor?: 'left' | 'center' | 'right'; w?: number; scale?: number } = {},
 ): { box: { x: number; y: number; w: number; h: number }; ink: Ink[] } {
-  const gap = 0;
   const widths = parts.map((q) => measure(ctx, q.s, q.pen));
-  const inner = widths.reduce((a, b) => a + b, 0) + gap;
+  const inner = widths.reduce((a, b) => a + b, 0);
   const w = o.w ?? inner + h; // padding h/2 each side
   const anchor = o.anchor ?? 'left';
   const x0 = anchor === 'left' ? x : anchor === 'right' ? x - w : x - w / 2;
   const sc = o.scale ?? 1;
   ctx.save();
-  if (sc !== 1) {
-    ctx.translate(x0 + w / 2, y + h / 2);
-    ctx.scale(sc, sc);
-    ctx.translate(-(x0 + w / 2), -(y + h / 2));
-  }
+  if (sc !== 1) scaleAbout(ctx, x0 + w / 2, y + h / 2, sc);
   ctx.fillStyle = bg;
   roundRect(ctx, x0, y, w, h, h / 2);
   ctx.fill();

@@ -14,6 +14,15 @@ export type Photo = { img: Img | undefined; sharp: boolean };
 
 /** A carousel draws its slides side by side in strip coordinates: marks carry the slide's x offset (px), set by the template before each slide. */
 export const markShift = { x: 0 };
+/** Runs `draw` with every mark shifted by `x` px (a carousel slide's place in the strip); always puts the shift back. */
+export function withMarkShift(x: number, draw: () => void) {
+  markShift.x = x;
+  try {
+    draw();
+  } finally {
+    markShift.x = 0;
+  }
+}
 
 /** What a template may ask of a frame beyond the Look (see FrameOpts): crop zoom and focus, tilt, a deeper caption foot, the ticket's perforation, the deckle seed. */
 export type FrameExtra = Pick<FrameOpts, 'zoom' | 'fy' | 'rot' | 'caption' | 'fyLine' | 'seed' | 'echo'> & {
@@ -43,41 +52,13 @@ export function coverPx(ctx: CanvasRenderingContext2D, ph: Photo, R: Box, zoom =
 
 /**
  * Fits `s` into `w` px at the role's font: starts at `size`, steps down 3 px, takes `lines` lines at most (a third line only at a smaller size,
- * via `maxH`), never below `min`. When there are two lines, they are balanced (CSS `text-wrap: balance`, which the mockup's headlines use).
+ * via `maxH`), never below `min`.
  */
 export function fit(ctx: CanvasRenderingContext2D, s: string, w: number, o: { lines: number; size: number; min: number; role: Role; hi: boolean; maxH?: number; bold?: number }): FitResult {
   const lh = LH(o.role, o.hi);
   const font = (px: number) => fontOf(o.role, px, o.hi, o.bold);
   const r = fitText(ctx, s, { w }, { lines: o.lines, size: o.size, min: o.min, maxH: o.maxH, lh, font });
-  if (r.lines.length === 2 && !s.includes('\n')) {
-    ctx.save();
-    ctx.font = font(r.size);
-    const lines = balance(ctx, s, w, 2);
-    ctx.restore();
-    if (lines) return { ...r, lines };
-  }
   return r;
-}
-
-/** Splits `s` into exactly `n` lines with the narrowest widest line (balanced); null when it will not break that way. */
-export function balance(ctx: CanvasRenderingContext2D, s: string, w: number, n: number): string[] | null {
-  const words = s.split(/\s+/).filter(Boolean);
-  if (words.length < n) return null;
-  let best: string[] | null = null;
-  let bestW = Infinity;
-  for (let i = 1; i < words.length; i++) {
-    const a = words.slice(0, i).join(' ');
-    const b = words.slice(i).join(' ');
-    const wa = ctx.measureText(a).width;
-    const wb = ctx.measureText(b).width;
-    if (wa > w || wb > w) continue;
-    const m = Math.max(wa, wb);
-    if (m < bestW) {
-      bestW = m;
-      best = [a, b];
-    }
-  }
-  return best;
 }
 
 /* ------------------------------------------------------------------ marks (px at 1080) */

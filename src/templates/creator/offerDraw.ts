@@ -2,13 +2,13 @@
  * Creator Offer: the canvas drawing, in export px at 1080 wide. Port of TPL.offer (design/business-templates @ 4f8ec81, `_renderer/templates2.js`).
  * Formats: 4:5 post, 9:16 Status, 9:16 Reels cut (the Offer beat Reel's frame: caption-safe, number at the top, end card on the last bar).
  */
-import type { FrameId, Theme } from '../../creator/contract';
-import { INK, PAPER, line, lineTop, measure, pill, resetPen, roundRect, setPen, type Pen } from './b2draw';
-import { balance, coverPx, fit, frame, markRect, markText, type Photo } from './b2glue';
+import type { FrameId } from '../../creator/contract';
+import type { ThemeX } from './b2theme';
+import { INK, LH, PAPER, addPill, line, lineTop, measure, pill, resetPen, roundRect, scaleAbout, setPen, type Pen } from './b2draw';
+import { coverPx, fit, frame, markRect, markText, type Photo } from './b2glue';
 import { fitSpecText, offerMaker } from './fitspecs-b2';
 import { endsOnKicker, offerFrameBox, offerRow, SIZE, type OfferFmt, type OfferSize } from './offerLayout';
 
-export type OfferTheme = Theme & { ink2: string; onAcc: string };
 
 export type OfferCopy = {
   /** The offer number as typed ("15"); empty = not set (the "Add your offer" pill shows where the number goes). */
@@ -38,7 +38,7 @@ export type OfferArgs = {
   fmt: OfferFmt;
   size: OfferSize;
   frame: FrameId;
-  theme: OfferTheme;
+  theme: ThemeX;
   hi: boolean;
   copy: OfferCopy;
   photos: Photo[];
@@ -55,7 +55,7 @@ const eio = (x: number) => (x < 0.5 ? 4 * clamp01(x) ** 3 : 1 - Math.pow(-2 * cl
 
 export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
   const { fmt, size, theme: th, hi, copy: c } = a;
-  const fr = a.frame as 'circle' | 'scallopc' | 'ticket' | 'stamp';
+  const fr = a.frame;
   const { w: W, h: H } = SIZE[fmt];
   const story = fmt !== 'feed45';
   const Lo = offerRow(fmt, size);
@@ -124,7 +124,7 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     if (brk < 0.5) markText(ink, { tag: 'wordmark' });
   }
   // kicker; the end date joins it unless it has its own line or sits on the ticket stub
-  const kick = endsOnKicker(Lo, fr === 'ticket' ? 'ticket' : 'circle') && endsText ? `${kickText} · ${endsText}` : kickText;
+  const kick = endsOnKicker(Lo, fr) && endsText ? `${kickText} · ${endsText}` : kickText;
   if (kick) {
     const ink = line(ctx, kick, cx, Lo.kick, { role: 'lab', size: hi ? 30 : 26, hi, color: th.ink2, spacing: 0.12, upper: true }, 'center');
     if (brk < 0.5) markText(ink, { tag: 'kicker' });
@@ -136,9 +136,7 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
   ctx.save();
   ctx.globalAlpha = 1 - clamp01(brk * 3);
   if (punch !== 1) {
-    ctx.translate(cx, R.y);
-    ctx.scale(punch, punch);
-    ctx.translate(-cx, -R.y);
+    scaleAbout(ctx, cx, R.y, punch);
   }
   // the ticket's stub, under the perforation, carries the date
   const stubPen: Pen = { role: 'lab', size: hi ? 32 : 28, hi, color: INK, spacing: 0.12, upper: true };
@@ -204,9 +202,7 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     const offBase = hi ? base - 0.02 * offPx : lineTop(ctx, numTop + 0.42 * offPx, offPx, 0.82);
     resetPen(ctx);
     ctx.save();
-    ctx.translate(cx, numTop + Lo.numS * 0.45);
-    ctx.scale(pulse, pulse);
-    ctx.translate(-cx, -(numTop + Lo.numS * 0.45));
+    scaleAbout(ctx, cx, numTop + Lo.numS * 0.45, pulse);
     if (onPhoto) {
       ctx.shadowColor = 'rgba(0,0,0,.25)';
       ctx.shadowBlur = 30;
@@ -224,16 +220,7 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
   } else if (a.preview) {
     // day 1: no invented number. An add pill sits where the number goes (a dashed outline; preview only, the Share sheet asks for the offer first).
     const pen: Pen = { role: 'body', size: 40, hi, color: th.acc, weight: 600 };
-    const wTxt = measure(ctx, c.addOffer, pen);
-    const y0 = numTop + Lo.numS * 0.3;
-    ctx.save();
-    ctx.strokeStyle = th.acc;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([14, 10]);
-    roundRect(ctx, cx - (wTxt + 80) / 2, y0, wTxt + 80, 96, 48);
-    ctx.stroke();
-    ctx.restore();
-    markText(line(ctx, c.addOffer, cx, y0 + (96 - 40 * 1.3) / 2, pen, 'center'), { loud: true, tag: 'add-offer' });
+    markText(addPill(ctx, cx, numTop + Lo.numS * 0.3, 96, c.addOffer, pen, 80, 1.3), { loud: true, tag: 'add-offer' });
   }
 
   // the headline (steps down, takes a second line, balanced)
@@ -243,9 +230,8 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
   if (c.title) {
     const spec = sp('title');
     const fw = fitSpecText(ctx, c.title, spec);
-    ctx.font = spec.opts.font(fw.res.size);
-    const lines = fw.res.lines.length === 2 ? (balance(ctx, fw.text, spec.box.w, 2) ?? fw.res.lines) : fw.res.lines;
-    const lh = hi ? 1.22 : 0.95;
+    const lines = fw.res.lines;
+    const lh = LH('disp', hi);
     lines.forEach((ln, i) => {
       const ink = line(ctx, ln, tx, Lo.title + i * fw.res.size * lh, { role: 'disp', size: fw.res.size, hi, color: th.ink }, 'center');
       if (under > 0.05) markText(ink, { tag: 'title' });
@@ -273,15 +259,7 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     }
   } else if (a.preview) {
     const pen: Pen = { role: 'body', size: cs, hi, color: th.acc, weight: 600 };
-    const bw = measure(ctx, c.addOrders, pen) + ctaH;
-    ctx.save();
-    ctx.strokeStyle = th.acc;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([14, 10]);
-    roundRect(ctx, ctaX - bw / 2, Lo.cta, bw, ctaH, ctaH / 2);
-    ctx.stroke();
-    ctx.restore();
-    const ink = line(ctx, c.addOrders, ctaX, Lo.cta + (ctaH - cs * 1.3) / 2, pen, 'center');
+    const ink = addPill(ctx, ctaX, Lo.cta, ctaH, c.addOrders, pen, ctaH, 1.3);
     if (under > 0.05) markText(ink, { tag: 'add-orders' });
   }
   ctx.restore();
