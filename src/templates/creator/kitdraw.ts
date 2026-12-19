@@ -220,16 +220,16 @@ export function pricePill(cx: Cx, price: string, o: Omit<PillOpts, 'bg' | 'col'>
  * The kit's name set as a wordmark, with the shop's signature mark before it (R1 has no logo upload: the mark is the day-1 logo, Design DA M5). The name is
  * shrunk to fit `maxW` minus the mark. `size` is the mark's height, as in the mockup (tpl.js wordmark).
  */
-export function wordmark(cx: Cx, x: number, top: number, size: number, col: string, o: { maxW?: number; align?: 'left' | 'center'; pill?: boolean } = {}) {
+export function wordmark(cx: Cx, x: number, top: number, size: number, col: string, o: { maxW?: number; align?: 'left' | 'center'; pill?: boolean; /** Exact font size (the header row's shared fit decided it). */ px?: number } = {}) {
   const name = cx.c.kit.name;
   // no shop (never made, or deleted): no wordmark and no signature mark, nothing invented
   if (!name.trim()) return null;
   const hi = isHi(name);
-  let px = hi ? size * 1.05 : size * 1.15;
+  let px = o.px ?? (hi ? size * 1.05 : size * 1.15);
   const { ctx } = cx;
   const gap = signatureGap(size);
   const lw = size + gap;
-  const maxW = (o.maxW ?? 560) - lw;
+  const maxW = o.px ? Infinity : (o.maxW ?? 560) - lw;
   ctx.font = face('disp', px, hi);
   while (px > 26 && ctx.measureText(name).width > maxW) {
     px -= 2;
@@ -283,6 +283,8 @@ export function frame(cx: Cx, id: FrameId, R: { x: number; y: number; w: number;
 
 /** The month in India's calendar (datecopy: honours the QA clock), in the post's script. */
 export const monthName = (hi: boolean) => (hi ? dateCopy().monthHi : dateCopy().monthName);
+/** The same, as a word: "December" (the Words hint shows what the post shows, set in capitals there). */
+export const monthTitle = (hi: boolean) => (hi ? dateCopy().monthHi : dateCopy().monthName[0] + dateCopy().monthName.slice(1).toLowerCase());
 
 /** Preview-only: a dashed "add" pill where a fact is missing (X2: the saved post collapses it). Draws and logs nothing in an export (`c.preview` false). */
 export function addPill(cx: Cx, label: string, x: number, y: number, h: number, anchor: 'left' | 'right' | 'center' = 'left') {

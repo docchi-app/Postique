@@ -46,6 +46,9 @@ export const LOOK_STR = {
   },
 };
 
+/** A middle dot between two words with air on both sides: next to Devanagari a plain " · " sits tight against the next word (Design DA N1). */
+export const SEP = ' \u2009·\u2009 ';
+
 export const METER_STR = {
   en: { fits: 'Fits', smaller: 'Smaller text', long: 'Too long', over: (n: number) => `${n} word${n === 1 ? '' : 's'} over` },
   hi: { fits: 'फ़िट', smaller: 'छोटे अक्षर', long: 'बहुत लंबा', over: (n: number) => `${n} शब्द ज़्यादा` },
@@ -58,7 +61,9 @@ export const COPY_B = {
     newIn: 'New in',
     addPrice: 'Add price',
     howToOrder: 'How to order',
+    howToOrderHg: 'Order kaise karein',
     whatsapp: 'Message us on WhatsApp',
+    whatsappHg: 'WhatsApp karo',
     addNumber: 'Add your number',
     orderOn: 'Order on WhatsApp',
     back: 'BACK',
@@ -67,14 +72,22 @@ export const COPY_B = {
   },
   hi: {
     newThisWeek: 'इस हफ़्ते नया',
-    newIn: 'नया',
+    newIn: 'नया डिज़ाइन',
     addPrice: 'क़ीमत जोड़ें',
     howToOrder: 'ऑर्डर कैसे करें',
+    howToOrderHg: 'ऑर्डर कैसे करें',
     whatsapp: 'व्हाट्सऐप पर मैसेज करें',
+    whatsappHg: 'व्हाट्सऐप पर मैसेज करें',
     addNumber: 'अपना नंबर जोड़ें',
     orderOn: 'व्हाट्सऐप करें',
     back: 'वापस',
     restockSub: 'फिर से स्टॉक में',
     backInStock: 'फिर से स्टॉक में',
   },
+};
+
+/** Examples inside an empty Words box where the post shows nothing (in the app's language). */
+export const HINT_B = {
+  en: { name: 'What is back', price: 'e.g. ₹450 / box', step: 'e.g. Pay by UPI or cash', line: 'A short line' },
+  hi: { name: 'क्या वापस आया', price: 'जैसे ₹450 / डिब्बा', step: 'जैसे UPI या नकद', line: 'एक छोटी लाइन' },
 };
