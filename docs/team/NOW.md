@@ -5,7 +5,9 @@ App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
-## Live children (all report to lead #12)
+## Live children (report to lead #13)
+- Transcode investigator session_01DKV8rhsUZHDXmR8b2UeN6z (Sonnet, 2026-12-19 06:31Z): android.yml run 50382183231 for 630e429 ended with transcode FAILED (30 s Reel audioSync no answer in 600 s; B7 song fault came back 'saved'), smoke cancelled (hang), all else green. Asked: regression vs 8a6d86c, root cause, fix tier. Max one CI dispatch on ci/*.
+- Owner asked 'new APK?': none needed; Season 1 has no native change, phones get it by OTA (v3 manifest = 630e429).
 - SEASON 1 LIVE (D-062): merged to main 2026-12-18 ~18:0xZ in one push. Checked by #12 at ~18:05Z: Pages green, OTA ota/dev/v3 = 630e429 (merge 266aed5 + docs). android.yml for 630e429 checked ONCE by #13 at 20:32Z (run 50382183231, attempt started 20:30Z): apk, apk-test, ota-guards green; video, ota, transcode, save, notify, touch, smoke still running; Counter worker run 50382183128 deploying. Not re-checked (D-057). Owner phone check welcome. Owner deletes merged branches (feat/season-1*, design/season-1*, review/season-1-*, da/season-1, qa/season-1-fixes, int/season-1 is local only).
 - Studies A (template factory) session_01DKV8rjXxNAwnCEqno5sMwe and B (Reels) session_01DKV8rh2ktY1bioVmCvH1FY idle, waiting for owner discussion; C (music) ON HOLD.
 - Scout: rounds 1–5 on scout/2026-12 (r5 @ acf2875 = latest, page TgfNwZy4z9G7CvShfZmUUg); scout sessions archived. Owner: rest of r5 "later". Scheduled task needs the repo added by the owner before 1 Jan.
