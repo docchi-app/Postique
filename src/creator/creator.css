@@ -499,84 +499,6 @@
   border-color: #e5484d;
 }
 .cr-f small {
-
-/* ---- merged: second branch ---- */
-/* Creator R1 slice B: the Look panel and the Words fit meter. Tokens and spacing come from styles.css / editor-v2.css (16 px gutter, 8 px gaps, 44 px targets). */
-.cr-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: 0 14px;
-  white-space: nowrap;
-}
-.cr-chip svg {
-  flex: none;
-}
-.cr-chip em {
-  font-style: normal;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.7;
-}
-.cr-size .sz {
-  display: inline-block;
-  border: 1.6px solid currentColor;
-  border-radius: 2px;
-  flex: none;
-}
-.cr-size .sz-S { width: 7px; height: 9px; }
-.cr-size .sz-M { width: 10px; height: 12px; }
-.cr-size .sz-L { width: 13px; height: 15px; }
-.cr-swatch {
-  width: 44px;
-  height: 44px;
-  flex: none;
-}
-.cr-sw.dim .cr-swatch {
-  opacity: 0.35;
-}
-/* Full detent: four rows that fit under the card on a 390×844 and 360×640 phone without scrolling: equal columns, 44 px tiles, 16 px gutter. */
-.cr-look .v2-h {
-  margin: var(--sp-3) 0 var(--sp-1);
-}
-.cr-look .v2-h:first-child {
-  margin-top: 0;
-}
-.cr-look .hrow.cr-row {
-  display: grid;
-  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
-  overflow: visible;
-  padding: 0;
-  gap: var(--sp-2);
-}
-.cr-look .cr-chip {
-  justify-content: center;
-  padding: 0 var(--sp-1);
-  min-width: 0;
-}
-.cr-look .cr-frame {
-  flex-direction: column;
-  gap: 1px;
-  font-size: 12px;
-  line-height: 14px;
-  border-radius: 14px;
-}
-.cr-look .cr-frame em {
-  position: absolute;
-  font-size: 9px;
-  margin-top: 30px;
-}
-.cr-look .hrow.cr-sw {
-  display: flex;
-  padding: var(--sp-2);
-  margin: 0 calc(var(--sp-2) * -1);
-  gap: var(--sp-3);
-}
-.cr-look .cr-cap {
-  display: block;
-  margin: var(--sp-1) 0 0;
   font-size: 12px;
   line-height: 16px;
   color: var(--muted);
@@ -746,8 +668,89 @@
 }
 .cr-sheet .cr-note {
   margin: 12px 4px 4px;
+}
 
-/* ---- merged: second branch ---- */
+/* ---- B1: Look / Words meter ---- */
+/* Creator R1 slice B: the Look panel and the Words fit meter. Tokens and spacing come from styles.css / editor-v2.css (16 px gutter, 8 px gaps, 44 px targets). */
+.cr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.cr-chip svg {
+  flex: none;
+}
+.cr-chip em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.cr-size .sz {
+  display: inline-block;
+  border: 1.6px solid currentColor;
+  border-radius: 2px;
+  flex: none;
+}
+.cr-size .sz-S { width: 7px; height: 9px; }
+.cr-size .sz-M { width: 10px; height: 12px; }
+.cr-size .sz-L { width: 13px; height: 15px; }
+.cr-swatch {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.cr-sw.dim .cr-swatch {
+  opacity: 0.35;
+}
+/* Full detent: four rows that fit under the card on a 390×844 and 360×640 phone without scrolling: equal columns, 44 px tiles, 16 px gutter. */
+.cr-look .v2-h {
+  margin: var(--sp-3) 0 var(--sp-1);
+}
+.cr-look .v2-h:first-child {
+  margin-top: 0;
+}
+.cr-look .hrow.cr-row {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  overflow: visible;
+  padding: 0;
+  gap: var(--sp-2);
+}
+.cr-look .cr-chip {
+  justify-content: center;
+  padding: 0 var(--sp-1);
+  min-width: 0;
+}
+.cr-look .cr-frame {
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+  line-height: 14px;
+  border-radius: 14px;
+}
+.cr-look .cr-frame em {
+  position: absolute;
+  font-size: 9px;
+  margin-top: 30px;
+}
+.cr-look .hrow.cr-sw {
+  display: flex;
+  padding: var(--sp-2);
+  margin: 0 calc(var(--sp-2) * -1);
+  gap: var(--sp-3);
+}
+.cr-look .cr-cap {
+  display: block;
+  margin: var(--sp-1) 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
 /* Words: the Fits / Smaller text / Too long pill sits on the status row (right), under the word being typed. No zoom: it only reads. */
 .words.solo .wmeter {
   grid-column: 2 / 5;

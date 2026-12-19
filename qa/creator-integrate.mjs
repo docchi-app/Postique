@@ -3,7 +3,8 @@
  * Creator R1: the whole integration checklist in one run, one suite at a time (never two at once), on the CURRENT checkout (the integration branch):
  *   1 tsc   2 build (web + native)   3 same.mjs flag off incl. the Personal editor at both detents (vs BASE)   4 creator-b0 contract smoke
  *   5 creator-check (every option × 3 kits × formats + long names)   6 creator-diff sheets   7 creator-colour unit tests   8 creator-a (kit, setup, Home, Today) at 390x844 en + 360x640 hi
- *   9 creator-feed (scroll budget)   10 creator-share* (whatever qa/creator-share*.mjs exist)   11 sheet-sweep (+ a warning while it is not yet at 360x640 / keyboard)
+ *   9 creator-feed (scroll budget)   10 creator-share* (whatever qa/creator-share*.mjs exist)   11 b2 (B2's unit maths + pre-flight)   12 x1 (B1's X1 sweep, qa/b1/x1.mjs)
+ *   13 back (android-back rules, built site)   14 sheet-sweep (+ a warning while it is not yet at 360x640 / keyboard)
  *
  *   node qa/creator-integrate.mjs [--base <ref, default: merge-base with origin/main>] [--out qa-out/integrate] [--only tsc,build,same,...] [--skip same,feed]
  * Needs: node_modules installed, playwright (global /opt/node22 or local), git history for --base. Exit 1 when any step fails. Results: OUT/summary.md + one log per step.
@@ -78,7 +79,7 @@ try {
   });
 
   // Servers: head dev (harness, creator pages) + head preview (built site); the base ones only when same.mjs runs.
-  const needDev = ['same', 'b0', 'check', 'diff', 'a', 'share'].some(wanted);
+  const needDev = ['same', 'b0', 'check', 'diff', 'a', 'share', 'b2', 'x1'].some(wanted);
   if (needDev) await serve(VITE, [VITE_BIN, '--port', String(P.devHead), '--strictPort', '--host', '127.0.0.1'], root, P.devHead);
   const URL_DEV = `http://127.0.0.1:${P.devHead}`;
 
@@ -96,8 +97,8 @@ try {
     });
     record('same', r, r.ok ? tail(r, /personal editor[^\n]*/) : 'see same.log');
   });
-  // The preview of the head build also serves creator-feed.
-  if (wanted('feed') && !wanted('same')) await serve(VITE, [VITE_BIN, 'preview', '--port', String(P.prevHead), '--strictPort', '--host', '127.0.0.1'], root, P.prevHead);
+  // The preview of the head build also serves creator-feed and back.
+  if ((wanted('feed') || wanted('back')) && !wanted('same')) await serve(VITE, [VITE_BIN, 'preview', '--port', String(P.prevHead), '--strictPort', '--host', '127.0.0.1'], root, P.prevHead);
 
   await step('b0', () => record('b0', run('b0', 'node', ['qa/creator-b0.mjs'], { env: { URL: URL_DEV } })));
   await step('check', () => {
@@ -130,6 +131,16 @@ try {
     const runs = files.map((f) => run(f.replace('.mjs', ''), 'node', ['qa/' + f], { env: { URL: URL_DEV + '/' } }));
     record('share', { ok: runs.every((x) => x.ok), secs: runs.reduce((n, x) => n + x.secs, 0), log: (runs.find((x) => !x.ok) ?? runs[0]).log });
   });
+  await step('b2', () => {
+    if (!fs.existsSync(path.join(root, 'qa/creator-b2-unit.mjs'))) return record('b2', 'SKIP', 'no B2 scripts on this branch');
+    const runs = [run('b2-unit', 'node', ['qa/creator-b2-unit.mjs']), run('b2-check', 'node', ['qa/creator-b2-check.mjs'], { env: { URL: URL_DEV } })];
+    record('b2', { ok: runs.every((x) => x.ok), secs: runs.reduce((n, x) => n + x.secs, 0), log: (runs.find((x) => !x.ok) ?? runs[0]).log });
+  });
+  await step('x1', () => {
+    if (!fs.existsSync(path.join(root, 'qa/b1/x1.mjs'))) return record('x1', 'SKIP', 'no qa/b1/x1.mjs on this branch');
+    record('x1', run('x1', 'node', ['qa/b1/x1.mjs', path.join(OUT, 'x1-shots')], { env: { URL: URL_DEV }, timeout: 40 * 60e3 }));
+  });
+  await step('back', () => record('back', run('back', 'node', ['qa/back.mjs'], { env: { URL: `http://127.0.0.1:${P.prevHead}` } })));
   await step('sweep', () => {
     const src = fs.readFileSync(path.join(root, 'qa/sheet-sweep.mjs'), 'utf8');
     const r = run('sweep', 'node', ['qa/sheet-sweep.mjs', path.join(OUT, 'sweep')], { env: { DIST: 'dist-native', PORT: String(P.native) } });
