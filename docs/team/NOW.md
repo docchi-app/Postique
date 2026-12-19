@@ -20,7 +20,9 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
-## Live children (report to lead #13)
+## Live children (report to lead #14)
+- Creator R1 Plan DA r1 session_01DKV8rhm94VtKfbyvPh3eMT (Opus medium) on spec features/creator-r1.md @ 5d31f9d → da/creator-r1 research/creator-r1-da.md. Then lead revises spec → DA r2 → contract B0 → builders A/B/D.
+## Older (lead #13)
 - Transcode CI fix MERGED 6224618 (lead T0, test-only: 30 s Reel 1500 s limit, B7 waits for drain, testHook fault guard). Cause: emulator 30 s export crept past 600 s (red since 370e144, not Season 1). Verified green on run 50454934590. Investigator session_01DKV8rhsUZHDXmR8b2UeN6z → archive.
 - (see top) Creator R1 state is in 'FIRST for lead #14'.
 - Owner asked 'new APK?': none needed; Season 1 has no native change, phones get it by OTA (v3 manifest = 630e429).
