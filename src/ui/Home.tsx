@@ -22,6 +22,16 @@ import type { Song } from '../music/types';
 import { vibeOf } from '../music/vibes';
 import { beatCards } from '../music/ui/beatCards';
 import '../music/music.css';
+import { creatorR1 } from './shellFlags';
+import { SetupCard, type SetupPhase } from '../creator/SetupCard';
+import { CreatorFeed } from '../creator/CreatorFeed';
+import { useKit } from '../creator/live';
+import { initKit, kitStore } from '../creator/kitStore';
+import { addKitPhotos, editKit, newKit } from '../creator/kitActions';
+import { JOB_IDS } from '../creator/contract';
+import { STRINGS_A } from '../creator/strings-a';
+import { setChoice, setLater, useChoice, useLater } from '../creator/setupState';
+import { toast } from '../platform/toast';
 
 /** Cards rise in on the first visit only; coming back from the editor should feel instant. */
 let firstVisit = true;
@@ -51,6 +61,18 @@ const SIDES: Side[] = ['personal', 'creator'];
 /** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
 export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, reveal, onRevealed, music, hidden, onMusic }: Props) {
   const [side, setSideState] = useState<Side>(readSide);
+  // Creator R1 (flag): the shop kit, the first-run card and the Creator feed. Everything below is inert while the flag is off.
+  const cr = creatorR1();
+  const kit = useKit();
+  const [ready, setReady] = useState(!cr);
+  const choice = useChoice();
+  const later = useLater();
+  const [renaming, setRenaming] = useState(false);
+  const [busyPhotos, setBusyPhotos] = useState(false);
+  useEffect(() => {
+    if (cr) void initKit().then(() => setReady(true));
+  }, [cr]);
+  const phase: SetupPhase | null = !cr || !ready ? null : busyPhotos ? 'busy' : renaming ? 'name' : !kit ? (choice === null ? 'choose' : choice === 'creator' ? 'name' : null) : kit.photoIds.length === 0 && !later ? 'photos' : null;
   // Templates this phone has not shown on screen yet (app only): their cards carry the "New" chip until seen.
   const unseen = useUnseen();
   const toReveal = useRef<string | null>(null);
@@ -138,13 +160,52 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
           <span className="dot" />
         </div>
         <div className="tr">
+          {cr && kit && (
+            <button className="gb cr-avatar" style={{ background: kit.colour.seed }} onClick={onSettings} aria-label={STRINGS_A[lang].avatarAria}>
+              {[...kit.name.replace(/^@/, '')][0]?.toUpperCase()}
+            </button>
+          )}
           <button className="gb" onClick={onSettings} aria-label={s.settingsBtn}>
             <GearIcon />
           </button>
         </div>
       </header>
       <DraftRow s={s} lang={lang} onOpen={onOpenDraft} onAll={onSeeAll} />
-      {music && (
+      {phase && (
+        <SetupCard
+          lang={lang}
+          phase={phase}
+          name={kit?.name}
+          kind={kit?.kind}
+          onPersonal={() => {
+            setChoice('personal');
+          }}
+          onCreator={() => {
+            setChoice('creator');
+            set('creator');
+          }}
+          onName={(name, kind, touched) => {
+            void (async () => {
+              if (kit) await editKit(kit, { name, kind });
+              else await kitStore.put(newKit(name, kind));
+              void touched;
+              setRenaming(false);
+            })();
+          }}
+          onFiles={(files) => {
+            if (!kit) return;
+            setBusyPhotos(true);
+            void addKitPhotos(kit, files)
+              .then((r) => r.added < files.length && toast(STRINGS_A[lang].photoFail))
+              .finally(() => setBusyPhotos(false));
+          }}
+          onLater={() => {
+            setLater(true);
+          }}
+          onEditName={() => setRenaming(true)}
+        />
+      )}
+      {music && !phase && (
         <button className="hero" onClick={onMusic}>
           <span className="hero-stack" aria-hidden>
             {covers.length ? covers.map((c) => <HeroCover key={c.id} song={c} />) : (
@@ -169,11 +230,11 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
         {SIDES.map((v) => (
           <button key={v} aria-pressed={v === side} className={v === side ? 'on' : ''} onClick={() => set(v)}>
             {s[v]}
-            <small>{SPLIT[v].length}</small>
+            <small>{SPLIT[v].length + (v === 'creator' && cr && kit ? JOB_IDS.length : 0)}</small>
           </button>
         ))}
       </div>
-      {reels.length > 0 && (
+      {reels.length > 0 && !(cr && ready && kit && side === 'creator') && (
         <>
           <div className="sechead ms-sec-head">
             <h2>{MUSIC_STRINGS[lang].reelsWithMusic}</h2>
@@ -186,14 +247,40 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
           </div>
         </>
       )}
-      <div className="sechead">
-        <h2>{side === 'personal' ? s.tagline : s.taglineCreator}</h2>
-      </div>
-      <div className="grid" key={side}>
-        {SPLIT[side].map((c, i) => (
-          <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={trending.has(c.t.id)} fresh={unseen.has(c.t.id)} onPick={pick} music={!!music} />
-        ))}
-      </div>
+      {side === 'creator' && cr && ready && kit ? (
+        <CreatorFeed
+          s={s}
+          lang={lang}
+          kit={kit}
+          onPick={pick}
+          onOpenDraft={onOpenDraft}
+          hasPhotos={kit.photoIds.length > 0}
+          hideToday={!!phase}
+          legacy={SPLIT.creator.map((c, i) => (
+            <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={trending.has(c.t.id)} fresh={unseen.has(c.t.id)} onPick={pick} music={!!music} />
+          ))}
+        />
+      ) : (
+        <>
+          {side === 'creator' && cr && ready && !kit && choice === 'personal' && (
+            <button
+              className="cr-set-row"
+              onClick={() => setChoice('creator')}
+            >
+              <span>{STRINGS_A[lang].setUpRow}</span>
+              <Arrow />
+            </button>
+          )}
+          <div className="sechead">
+            <h2>{side === 'personal' ? s.tagline : s.taglineCreator}</h2>
+          </div>
+          <div className="grid" key={side}>
+            {SPLIT[side].map((c, i) => (
+              <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={trending.has(c.t.id)} fresh={unseen.has(c.t.id)} onPick={pick} music={!!music} />
+            ))}
+          </div>
+        </>
+      )}
       <footer className="foot">
         <Credits s={s} />
         <VersionLabel />

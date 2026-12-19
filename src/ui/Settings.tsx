@@ -14,8 +14,11 @@ import { PRIVACY_URL } from '../usage/config';
 import { useNotifySettings } from '../notify/api';
 import { NotifyPage, notifySub } from './SettingsNotify';
 import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
+import { creatorR1 } from './shellFlags';
+import { KitPage, KitRow } from '../creator/KitPage';
+import { STRINGS_A } from '../creator/strings-a';
 
-export type SettingsView = 'main' | 'drafts' | 'alerts';
+export type SettingsView = 'main' | 'drafts' | 'alerts' | 'kit';
 
 type Props = {
   s: Strings;
@@ -76,7 +79,7 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
   const [lic, setLic] = useState(false);
   // A 1 px divider under the opaque header once the page has scrolled under it.
   const topRef = useRef<HTMLElement>(null);
-  const title = view === 'drafts' ? s.rowDrafts : view === 'alerts' ? s.rowAlerts : s.settingsTitle;
+  const title = view === 'drafts' ? s.rowDrafts : view === 'alerts' ? s.rowAlerts : view === 'kit' ? STRINGS_A[lang].kitTitle : s.settingsTitle;
   return (
     <div className="settings" role="dialog" aria-modal="true" aria-label={title} onScroll={(e) => topRef.current?.classList.toggle('scrolled', e.currentTarget.scrollTop > 2)}>
       <header className="st-top" ref={topRef}>
@@ -89,6 +92,7 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
       {view === 'main' ? (
         <div className="st-body">
           <div className="setlist">
+            {creatorR1() && <KitRow lang={lang} onOpen={() => onNav('kit')} />}
             <button className="setrow" onClick={() => onNav('drafts')}>
               <span className="si">
                 <IcoDrafts />
@@ -148,6 +152,8 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
         </div>
       ) : view === 'alerts' ? (
         <NotifyPage s={s} />
+      ) : view === 'kit' ? (
+        <KitPage lang={lang} onClose={onClose} />
       ) : (
         <DraftsManager s={s} lang={lang} items={items} usage={usage} free={free} currentId={currentId} onOpenDraft={onOpenDraft} />
       )}

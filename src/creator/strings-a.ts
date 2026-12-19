@@ -4,6 +4,7 @@
  */
 import type { Lang } from '../i18n';
 import type { ShopKind } from './colourCore';
+import type { JobId } from './contract';
 
 type KindNames = Record<ShopKind, string>;
 
@@ -68,6 +69,17 @@ export type StringsA = {
   noPhotosYet: string;
   photoFail: string;
   swatch: { tint: string; mid: string; deep: string };
+  /** Home cards of the four jobs. */
+  jobs: Record<JobId, { name: string; best: string; sub: string }>;
+  todayTitles: Record<JobId, string>;
+  colourKind: string;
+  colourSheet: string;
+  colourPhotos: string;
+  done: string;
+  /** "Using photo from Tue" chip next to Skip */
+  using: (d: string) => string;
+  more: string;
+  setUpRow: string;
 };
 
 const en: StringsA = {
@@ -127,6 +139,25 @@ const en: StringsA = {
   noPhotosYet: 'No photos yet',
   photoFail: 'That photo could not be opened',
   swatch: { tint: 'Light', mid: 'Mid', deep: 'Deep' },
+  jobs: {
+    'cr-newin': { name: 'New in', best: 'Show off what just arrived', sub: '4:5 post · Status' },
+    'cr-offer': { name: 'Offer', best: 'An offer, loud and clear', sub: 'Status · Reel · 4:5' },
+    'cr-restock': { name: 'Restock', best: 'Back in stock, a few left', sub: 'Status · 4:5' },
+    'cr-prices': { name: 'Price list', best: 'Your menu or rate card', sub: '4:5 post · Status' },
+  },
+  todayTitles: {
+    'cr-newin': 'New in, from your photos',
+    'cr-offer': 'An offer post, in your colours',
+    'cr-restock': 'A restock post, in your colours',
+    'cr-prices': 'Your price list, in your colours',
+  },
+  colourKind: 'Colour for your shop',
+  colourSheet: 'Your colour',
+  colourPhotos: 'From your photos',
+  done: 'Done',
+  using: (d) => `Using photo from ${d}`,
+  more: 'More',
+  setUpRow: 'Set up your shop: name and 3 photos',
 };
 
 const hi: StringsA = {
@@ -186,6 +217,25 @@ const hi: StringsA = {
   noPhotosYet: 'अभी कोई फ़ोटो नहीं',
   photoFail: 'वह फ़ोटो खुल नहीं सकी',
   swatch: { tint: 'हल्का', mid: 'मध्यम', deep: 'गहरा' },
+  jobs: {
+    'cr-newin': { name: 'नया आया', best: 'अभी आया माल दिखाएँ', sub: '4:5 पोस्ट · स्टेटस' },
+    'cr-offer': { name: 'ऑफ़र', best: 'ऑफ़र, साफ़ और बड़ा', sub: 'स्टेटस · रील · 4:5' },
+    'cr-restock': { name: 'फिर से आ गया', best: 'माल लौट आया, कुछ ही बचे', sub: 'स्टेटस · 4:5' },
+    'cr-prices': { name: 'रेट लिस्ट', best: 'आपका मेन्यू या रेट कार्ड', sub: '4:5 पोस्ट · स्टेटस' },
+  },
+  todayTitles: {
+    'cr-newin': 'नया, आपकी फ़ोटो से',
+    'cr-offer': 'ऑफ़र पोस्ट, आपके रंग में',
+    'cr-restock': 'रीस्टॉक पोस्ट, आपके रंग में',
+    'cr-prices': 'आपकी रेट लिस्ट, आपके रंग में',
+  },
+  colourKind: 'रंग आपकी दुकान का',
+  colourSheet: 'आपका रंग',
+  colourPhotos: 'आपकी फ़ोटो से',
+  done: 'हो गया',
+  using: (d) => `${d} की फ़ोटो`,
+  more: 'और',
+  setUpRow: 'अपनी दुकान सेट करें: नाम और 3 फ़ोटो',
 };
 
 export const STRINGS_A: Record<Lang, StringsA> = { en, hi };

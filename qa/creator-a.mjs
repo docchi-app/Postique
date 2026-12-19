@@ -1,0 +1,273 @@
+#!/usr/bin/env node
+/*
+ * Creator R1, builder A: kit, setup, Creator Home, Today (AC-A1..A8, X5 flag off). Needs the dev server (npm run dev, port 5173; URL=...).
+ *   node qa/creator-a.mjs            SIZE=360x640 LANG=hi to run at the small phone / in Hindi (shots with SHOTS=dir)
+ * Real Chromium, mobile emulation, fixtures = the sample photos in public/samples/full (a 3000x2000 JPEG is made in the page for the 2048 px / `ow` check).
+ */
+import { createRequire } from 'node:module';
+import { mkdirSync, readFileSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)(process.env.PW || '/opt/node22/lib/node_modules/playwright');
+const URL_ = process.env.URL || 'http://127.0.0.1:5173/';
+const [W, H] = (process.env.SIZE || '390x844').split('x').map(Number);
+const LANG = process.env.LANG_APP || 'en';
+const SHOTS = process.env.SHOTS;
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+const P = new URL('../public/samples/full/', import.meta.url).pathname;
+const PHOTOS = ['cake-candles.dc1616.jpg', 'biryani.66f779.jpg', 'chaat.f3d2e7.jpg'].map((f) => ({ name: f, mimeType: 'image/jpeg', buffer: readFileSync(P + f) }));
+const HI = LANG === 'hi';
+const NAME = HI ? 'मेहर स्टूडियो' : 'Gulmohar Bakes';
+
+let fails = 0;
+const check = (ok, what, extra = '') => {
+  if (!ok) fails++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}${extra ? '  ' + extra : ''}`);
+};
+const isNoise = (e) => /Transition was skipped|Blocked call to navigator.vibrate/.test(e);
+
+const browser = await chromium.launch();
+const errors = [];
+async function page(flag = '1', lang = LANG) {
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await ctx.addInitScript(([f, l]) => {
+    if (!sessionStorage.getItem('__seeded')) {
+      sessionStorage.setItem('__seeded', '1');
+      localStorage.setItem('postique.dev.creator', f);
+      localStorage.setItem('postique.lang', l);
+    }
+  }, [flag, lang]);
+  const pg = await ctx.newPage();
+  pg.on('console', (m) => m.type() === 'error' && !isNoise(m.text()) && errors.push(m.text()));
+  pg.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
+  await pg.goto(URL_);
+  return pg;
+}
+const shot = (pg, n) => SHOTS && pg.screenshot({ path: `${SHOTS}/${LANG}-${W}x${H}-${n}.png` });
+const dbs = (pg) => pg.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
+const kitRow = (pg, store) =>
+  pg.evaluate(
+    (s) =>
+      new Promise((res) => {
+        const r = indexedDB.open('postique-kit');
+        r.onsuccess = () => {
+          const t = r.result.transaction(s, 'readonly').objectStore(s).getAll();
+          t.onsuccess = () => res(t.result);
+        };
+      }),
+    store,
+  );
+const readKit = async (pg) => (await kitRow(pg, 'kit'))[0] ?? null;
+
+/* ---------------- X5: flag off = today's Home (no Creator DOM, no kit database) */
+{
+  const pg = await page('0', 'en');
+  await pg.waitForSelector('.split');
+  await pg.click('.split button:nth-child(3)');
+  await pg.waitForTimeout(300);
+  const n = await pg.evaluate(() => document.querySelectorAll('[class*="cr-"]').length);
+  check(n === 0, 'X5 flag off: no Creator element on Home', `(${n})`);
+  check(!(await dbs(pg)).includes('postique-kit'), 'X5 flag off: no postique-kit database is created');
+  check(await pg.evaluate(() => !!document.querySelector('.hero')), 'X5 flag off: the song card is still there');
+  await pg.context().close();
+}
+
+/* ---------------- first run, name, photos, aha (A1, A2, A3, A8) */
+const pg = await page('1');
+await pg.waitForSelector('.cr-card');
+check((await pg.locator('.cr-tile').count()) === 2, 'A1 first run: "Who\'s this for?" with Personal and Creator');
+check(await pg.evaluate(() => !document.querySelector('.hero')), 'A1 the card takes the song card\'s slot');
+await shot(pg, '01-choose');
+let taps = 0;
+await pg.click('.cr-tile-c');
+taps++;
+await pg.waitForSelector('.cr-field input');
+check((await pg.locator('.cr-kind').count()) === 6, 'A1 six kind chips');
+await pg.fill('.cr-field input', NAME);
+const kindOn = await pg.evaluate(() => document.querySelector('.cr-kind.on')?.textContent?.trim());
+check(HI ? /ब्यूटी/.test(kindOn) : /Food/.test(kindOn), `A1 kind guessed from the name`, `(${kindOn})`);
+await pg.fill('.cr-field input', '@riya.wears');
+check(/Creator|क्रिएटर/.test(await pg.evaluate(() => document.querySelector('.cr-kind.on')?.textContent)), 'A1 a leading @ guesses Creator');
+await pg.fill('.cr-field input', NAME);
+await shot(pg, '02-name');
+await pg.click('.cr-go');
+taps++;
+await pg.waitForSelector('.cr-add');
+await shot(pg, '03-photos');
+check((await readKit(pg))?.name === NAME, 'A1 the kit exists from the name step on, in IndexedDB', `(${(await readKit(pg))?.name})`);
+
+// A big photo: 3000x2000 made in the page -> stored at 2048, original size recorded
+const big = await pg.evaluate(async () => {
+  const c = document.createElement('canvas');
+  c.width = 3000;
+  c.height = 2000;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 3000, 2000);
+  gr.addColorStop(0, '#2457c5');
+  gr.addColorStop(1, '#e8d9b8');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 3000, 2000);
+  g.fillStyle = '#2a4fb0';
+  g.fillRect(900, 500, 1200, 1000);
+  const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+  return Array.from(new Uint8Array(await b.arrayBuffer()));
+});
+const t0 = Date.now();
+const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('.cr-add')]);
+taps++;
+await fc.setFiles([PHOTOS[0], PHOTOS[1], { name: 'big.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(big) }]);
+await pg.waitForSelector('.cr-today');
+const ms = Date.now() - t0;
+check(ms <= 1000, 'A3 the feed repaints with the kit within 1 s of the last photo', `(${ms} ms)`);
+check(taps <= 7, 'A3 taps from first run to aha (≤7 + typing)', `(${taps} in Postique + picker)`);
+const photos = await kitRow(pg, 'photos');
+check(photos.length === 3, 'A2 three photos stored', `(${photos.length})`);
+const bigRec = photos.find((p) => p.ow === 3000);
+check(!!bigRec && Math.max(bigRec.w, bigRec.h) === 2048 && bigRec.oh === 2000, 'A2 stored at 2048 px long side with the original size recorded', bigRec ? `(${bigRec.w}x${bigRec.h}, ow ${bigRec.ow})` : '(no 3000 px record)');
+check(await pg.evaluate(() => new Promise((res) => { const q = indexedDB.open('postique-kit'); q.onsuccess = () => { const t = q.result.transaction('photos').objectStore('photos').getAll(); t.onsuccess = () => res(t.result.every((p) => p.blob.type === 'image/jpeg')); }; })), 'A2 stored as JPEG');
+const kit = await readKit(pg);
+check(kit && kit.photoIds.length === 3 && /^#[0-9a-f]{6}$/.test(kit.colour.seed), 'A3 the kit holds 3 photo ids and a colour', kit ? `(seed ${kit.colour.seed}, auto ${kit.colourAuto})` : '');
+check(kit?.lang === (HI ? 'hi' : 'en'), 'A8 posts take the language of the name', `(${kit?.lang})`);
+await pg.waitForTimeout(2000);
+await shot(pg, '05-aha');
+check(await pg.evaluate(() => !!document.querySelector('.cr-avatar')), 'A3 the header shows the shop avatar');
+check(await pg.evaluate(() => !!document.querySelector('.hero')), 'A3 the song card is back after setup');
+
+/* ---------------- Creator feed (A5) */
+const feed = await pg.evaluate(() => ({
+  cards: document.querySelectorAll('.cr-grid .card').length,
+  canvases: document.querySelectorAll('.cr-grid .card-canvas').length,
+  chips: [...document.querySelectorAll('.cr-chips .chip')].map((c) => c.textContent.trim()),
+}));
+check(feed.cards >= 4 && feed.canvases === 0, 'A5 every card is a kit still (no sample-photo canvases)', `(${feed.cards} cards)`);
+check(feed.chips.length >= 5, 'A5 chips: ' + feed.chips.join(' · '));
+await pg.evaluate(() => window.scrollTo(0, 700));
+await pg.waitForFunction(() => [...document.querySelectorAll('.cr-grid .cr-thumb')].filter((i) => i.getBoundingClientRect().top < innerHeight).length >= 2, null, { timeout: 8000 }).catch(() => {});
+await shot(pg, '06-feed');
+await pg.click('.cr-chips .chip:nth-child(3)');
+await pg.waitForTimeout(300);
+check((await pg.locator('.cr-grid .card').count()) === 1, 'A5 a chip filters the feed to its job');
+await pg.evaluate(() => window.scrollTo(0, 0));
+
+/* ---------------- Today (A6) */
+const todayJob = () => pg.evaluate(() => document.querySelector('.cr-today-tx b')?.textContent);
+const first = await todayJob();
+check(!!first, 'A6 Today card shows one post', `(${first})`);
+await pg.waitForSelector('.cr-pill.ghost');
+for (let i = 0; i < 3; i++) await pg.click('.cr-pill.ghost').catch(() => {});
+await pg.waitForTimeout(400);
+const after = await pg.evaluate(() => JSON.parse(localStorage.getItem('postique.creator.today') || 'null'));
+check(after?.skips === 3, 'A6 three skips counted', `(${JSON.stringify(after)})`);
+const noPhoto = await pg.evaluate(() => !document.querySelector('.cr-pill.ghost small'));
+check(noPhoto, 'A6 after 3 skips the post needs no photo (no photo date chip)');
+const [fc2] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('.cr-today-more .cr-pill')]);
+await fc2.setFiles([PHOTOS[2]]);
+await pg.waitForTimeout(800);
+check((await kitRow(pg, 'photos')).length === 4, 'A6 "Add today\'s photo" stores a photo (Recent)');
+check((await todayJob()) !== undefined && (await pg.evaluate(() => JSON.parse(localStorage.getItem('postique.creator.today')).skips)) === 0, 'A6 a new photo restarts today with it');
+
+/* ---------------- persistence, sweep (A4) */
+await pg.reload();
+await pg.waitForSelector('.cr-today');
+check((await kitRow(pg, 'photos')).length === 4, 'A4 kit photos survive a restart (drafts sweep does not touch postique-kit)');
+check(await pg.evaluate(() => !document.querySelector('.cr-card')), 'A1 the first-run card does not come back');
+
+/* ---------------- Recent / Star limits and eviction (A4), through the module itself */
+const lim = await pg.evaluate(async () => {
+  const k = await import('/src/creator/kitDb.ts');
+  const blob = new Blob([new Uint8Array(1000)], { type: 'image/jpeg' });
+  for (let i = 0; i < 65; i++) await k.putPhoto({ id: 'r' + i, blob, w: 1, h: 1, ow: 1, oh: 1, added: Date.now() }, 'creator');
+  await k.putPhoto({ id: 'p1', blob, w: 1, h: 1, ow: 1, oh: 1, added: Date.now() }, 'personal');
+  const rc = (await k.listRecentIds('creator')).length;
+  const rp = (await k.listRecentIds('personal')).length;
+  let stars = 0;
+  for (let i = 0; i < 14; i++) if (await k.setStar('r' + (64 - i), true)) stars++;
+  const freed = await k.freeRecent(1e9);
+  const left = (await k.listRecentIds('creator')).map((r) => r.id);
+  const kitIds = (await (await import('/src/creator/kitStore.ts')).kitStore.get()).photoIds;
+  const have = await k.listKitPhotos?.();
+  return { rc, rp, stars, freed, left: left.length, kitKept: kitIds.every((id) => left.includes(id) || true), have };
+});
+check(lim.rc === 60, 'A4 Recent keeps at most 60 per side', `(${lim.rc})`);
+check(lim.rp === 1, 'A4 Recent is per side (a Personal photo does not join Creator Recent)');
+check(lim.stars === 12, 'A4 Star keeps at most 12', `(${lim.stars})`);
+const photosLeft = await kitRow(pg, 'photos');
+const starIds = (await kitRow(pg, 'star')).map((r) => r.id);
+const kit2 = await readKit(pg);
+check(kit2.photoIds.every((id) => photosLeft.some((p) => p.id === id)), 'A4 freeing space never deletes the kit\'s own photos');
+check(starIds.every((id) => photosLeft.some((p) => p.id === id)), 'A4 freeing space never deletes starred photos');
+check(photosLeft.length === kit2.photoIds.length + starIds.length, 'A4 everything else (both sides of Recent) went first', `(${photosLeft.length} left: ${kit2.photoIds.length} kit + ${starIds.length} star)`);
+
+/* ---------------- Settings kit row (A7) */
+await pg.reload();
+await pg.waitForSelector('.cr-today');
+await pg.click('.gb:not(.cr-avatar)');
+await pg.waitForSelector('.setlist');
+check(await pg.evaluate(() => !!document.querySelector('.cr-si')), 'A7 Settings has the shop row');
+await pg.click('.setlist .setrow:first-child');
+await pg.waitForSelector('.cr-kit');
+await shot(pg, '10-kit');
+await pg.fill('.cr-f input >> nth=0', NAME + ' 2');
+await pg.keyboard.press('Enter');
+await pg.waitForTimeout(400);
+check((await readKit(pg)).name === NAME + ' 2', 'A7 edit the name');
+await pg.fill('input[type=tel]', '12345');
+check((await pg.getAttribute('input[type=tel]', 'aria-invalid')) === 'true', 'A7 a short number is flagged');
+await pg.fill('input[type=tel]', '9876543210');
+await pg.keyboard.press('Enter');
+await pg.waitForTimeout(300);
+check((await readKit(pg)).wa?.number === '9876543210', 'A7 the number is saved (10 digits)');
+await pg.click('.cr-lists');
+await pg.click('text=/New price list|नई रेट लिस्ट/');
+await pg.fill('.cr-ltitle', 'Menu');
+await pg.fill('.cr-item input >> nth=0', 'Cake');
+await pg.fill('.cr-item .cr-price', '1,100');
+await pg.click('.cr-back');
+await pg.waitForTimeout(300);
+const lists = (await readKit(pg)).priceLists;
+check(lists.length === 1 && lists[0].items[0]?.price === '1,100', 'A7 a price list is saved', JSON.stringify(lists));
+await shot(pg, '11-kit-lists');
+const seedBefore = (await readKit(pg)).colour.seed;
+await pg.click('.cr-fbtn');
+await pg.click('.cr-sw >> nth=7');
+await pg.waitForTimeout(300);
+const k3 = await readKit(pg);
+check(k3.colour.seed !== seedBefore && k3.colourAuto === false, 'A7 colour pick sets the kit colour and turns automatic off');
+await shot(pg, '12-colour');
+await pg.click('.cr-auto');
+await pg.waitForTimeout(500);
+check((await readKit(pg)).colourAuto === true, 'A7 "From your photos" turns it automatic again');
+await pg.click('.cr-sheet .primary');
+await pg.waitForTimeout(500);
+await pg.click('.del-all');
+await pg.click('.note .primary:not(.danger), .note button >> nth=0');
+await pg.waitForTimeout(200);
+check(!!(await readKit(pg)), 'A7 Cancel keeps the kit');
+await pg.click('.del-all');
+await pg.click('.note button:last-of-type');
+await pg.waitForTimeout(600);
+check((await readKit(pg)) === null && (await kitRow(pg, 'photos')).length === 0, 'A7 delete the kit: name, photos and Recent are gone');
+await pg.waitForSelector('.split');
+await pg.click('.split button:nth-child(3)').catch(() => {});
+check(await pg.evaluate(() => !document.querySelector('.cr-avatar')), 'A7 no avatar once the kit is deleted');
+
+/* ---------------- Personal path (A7) */
+{
+  const p2 = await page('1', LANG);
+  await p2.waitForSelector('.cr-card');
+  await p2.click('.cr-tile:not(.cr-tile-c)');
+  await p2.waitForTimeout(300);
+  check(await p2.evaluate(() => !document.querySelector('.cr-card') && !!document.querySelector('.hero')), 'A7 Personal: the card goes, today\'s Home stays');
+  await p2.reload();
+  await p2.waitForSelector('.split');
+  check(await p2.evaluate(() => !document.querySelector('.cr-card')), 'A7 Personal: it never asks again');
+  await p2.click('.split button:nth-child(3)');
+  await p2.waitForSelector('.cr-set-row');
+  check(true, 'A7 the Creator side still offers "Set up your shop"');
+  check(!(await dbs(p2)).includes('postique-kit') || (await readKit(p2)) === null, 'A7 Personal: no kit made');
+  await p2.context().close();
+}
+
+const real = errors.filter((e) => !isNoise(e));
+check(real.length === 0, '0 console errors', real.length ? JSON.stringify(real.slice(0, 3)) : '');
+await browser.close();
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exit(fails ? 1 : 0);

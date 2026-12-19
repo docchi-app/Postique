@@ -35,6 +35,8 @@ async function pump() {
           const off = onScrollEnd(() => (off(), r()));
         });
       await idle();
+      // A card may have left while we waited (cancelThumb): nothing to draw then.
+      if (!queue.length) break;
       // Lowest prio number first (cards nearest the top of the screen), then first come.
       queue.sort((a, b) => a.prio - b.prio);
       const j = queue.shift()!;

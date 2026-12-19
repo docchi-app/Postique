@@ -1,0 +1,36 @@
+/*
+ * The kit's photos as drawable pictures for Home's thumbnails and the Today card (not the editor: that goes through createCreatorDraft).
+ * One small decode (720 px long side, upright by EXIF) per photo id, kept while Home lives; `ow` of the ORIGINAL rides along as PhotoInfo so a
+ * frame that needs a sharp original (bleed) is only drawn when the original was big enough, as in the editor (AC-B2).
+ */
+import { resize } from '../engine/resize';
+import type { Img } from '../engine/types';
+import { kitStore } from './kitStore';
+import * as kdb from './kitDb';
+
+const SIDE = 720;
+const cache = new Map<string, Promise<Img | null>>();
+
+export function kitImg(id: string): Promise<Img | null> {
+  let p = cache.get(id);
+  if (!p) {
+    p = (async () => {
+      const rec = await kdb.getPhoto(id).catch(() => undefined);
+      const blob = rec?.blob ?? (await kitStore.photo(id));
+      if (!blob) return null;
+      const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+      const img = resize(bmp, bmp.width, bmp.height, SIDE);
+      return { ...img, info: { ow: rec?.ow ?? bmp.width, oh: rec?.oh ?? bmp.height, state: 'done', refine: 'none', kind: 'none', faces: [], focus: null } } as Img;
+    })().catch(() => null);
+    cache.set(id, p);
+  }
+  return p;
+}
+
+export const forgetKitImgs = (keep: string[]) => {
+  for (const k of [...cache.keys()]) if (!keep.includes(k)) cache.delete(k);
+};
+
+export async function kitImgs(ids: string[]): Promise<Img[]> {
+  return (await Promise.all(ids.map(kitImg))).filter((i): i is Img => !!i);
+}

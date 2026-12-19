@@ -1,5 +1,5 @@
-// Unit test for src/creator/colourCore.ts (AC-A3: colour from photos is deterministic, rejects skin/beige, falls back per kind).
-// Run: node --test qa/creator-colour.test.mjs   (Node 22.18+ strips the types itself)
+// Unit tests for the Creator A modules (colour from photos, kit colours, kind guess, Today pick).
+// Run: node --import ./qa/ts-resolve.mjs --test qa/creator-colour.test.mjs   (Node 22.18+ strips the types itself)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pickColour, rgbToOklch, KIND_COLOUR } from '../src/creator/colourCore.ts';
@@ -107,4 +107,20 @@ test('Today: fresh photo -> New in; skips walk the photos; 3 skips -> photo-free
   assert.equal(pickToday(now, [], null).photo, null);
   assert.deepEqual(pickToday(now, photos, st), pickToday(now, photos, st));
   assert.equal(dayKey(now), '2026-12-19');
+});
+
+import { kitColourFrom, contrast, hcOf } from '../src/creator/kitColour.ts';
+test('kit colours: legible on every swatch for every kind palette and hue', () => {
+  for (const h of [0, 8, 29, 60, 82, 110, 122, 142, 200, 268, 300, 340]) {
+    for (const c of [0.07, 0.11, 0.16]) {
+      const k = kitColourFrom(h, c);
+      assert.ok(contrast(k.ink, k.tint) >= 12, `ink on tint h${h} c${c}`);
+      assert.ok(contrast(k.ink, k.mid) >= 8, `ink on mid h${h} c${c}`);
+      assert.ok(contrast(k.paper, k.deep) >= 9, `paper on deep h${h} c${c}`);
+      assert.ok(contrast(k.paper, k.bold) >= 5.5, `paper on bold h${h} c${c}`);
+      assert.ok(contrast(k.seed, k.tint) >= 3.5, `seed on tint h${h} c${c}`);
+    }
+  }
+  const back = hcOf(kitColourFrom(268, 0.14));
+  assert.ok(Math.abs(back.h - 268) < 3);
 });

@@ -72,10 +72,7 @@ export function SetupCard({ lang, phase, name: saved, kind: savedKind, onPersona
   const files = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (phase === 'name') {
-      inp.current?.focus({ preventScroll: true });
-      root.current?.scrollIntoView({ block: 'start' });
-    }
+    if (phase === 'name') inp.current?.focus({ preventScroll: true });
   }, [phase]);
   const change = (v: string) => {
     setName(v);

@@ -1,0 +1,44 @@
+/*
+ * One Creator feed card: a still of a template drawn with the shop's kit and photos, as a small JPEG (cached by thumbs.ts).
+ * Job templates get the kit's Look and `creator` args; the older Creator templates (tips, drop ...) get the kit's photos in place of their samples.
+ */
+import { keepCovers } from '../engine/luma';
+import { frameSize, renderFrame, STILL_TIME, type RenderInput } from '../engine/render';
+import { defaultGrid } from '../engine/layout';
+import { isCarousel, SLIDE_W, type Img, type Template } from '../engine/types';
+import type { Fmt, Kit, Look } from './contract';
+import { SHARP_PX } from './live';
+import { ALL_VARIANTS, JOBS } from './jobs';
+
+const W = 440;
+
+/** Which job and format a template id is; undefined for every other template. */
+export function jobOfTemplate(id: string) {
+  const v = ALL_VARIANTS.find((x) => x.id === id);
+  return v ? { job: JOBS[v.job], fmt: v.fmt } : undefined;
+}
+
+/** Photos for the slots: the kit's, cycled; none leaves the slots to their placeholders. */
+export const slotPhotos = (t: Template, photos: Img[]): Img[] => (photos.length ? Array.from({ length: Math.max(1, t.slots) }, (_, i) => photos[i % photos.length]) : []);
+
+export async function cardThumb(t: Template, kit: Kit, photos: Img[], look?: Look): Promise<Blob | null> {
+  const job = jobOfTemplate(t.id);
+  const slots = slotPhotos(t, photos);
+  const input: RenderInput = {
+    template: t,
+    photos: slots,
+    text: Object.fromEntries(t.fields.map((f) => [f.key, f.value])),
+    accent: t.accents[0],
+    watermark: false,
+    grid: defaultGrid(t),
+    creator: job
+      ? { kit, look: look ?? job.job.defaults(kit), fmt: job.fmt as Fmt, sharp: slots.map((i) => (i.info?.ow ?? 0) >= SHARP_PX) }
+      : undefined,
+  };
+  const f = frameSize(t, input.grid?.layout);
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = Math.round((W * f.h) / f.w);
+  keepCovers(() => renderFrame(c, input, STILL_TIME, isCarousel(t) ? { x: 0, w: SLIDE_W } : undefined));
+  return new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.84));
+}
