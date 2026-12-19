@@ -111,3 +111,58 @@ Owner decided: share-in ships in R1 with a new APK (NATIVE_API 4), and R1.1 beco
 - These run through the android/ci emulator scripts with an `am start -a android.intent.action.SEND` line plus one S24 manual pass. A new `android/ci/sharein.sh` is added to the existing android.yml run, with no new workflow.
 
 **Not taken:** community send-intent plugins. They add a dependency the fingerprint check also tracks and a licence row in Settings (build.gradle:69), and none of them cover HEIC or the outbound package targeting. The PWA share_target stays LATER (no manifest; iOS ignores it).
+
+## Round 2 (spec v2, main 2c5562c)
+v2 takes M1, M3–M5 and S1–S6 correctly. Below: what is still open, and what v2 broke.
+
+### 1. Is the B0 contract complete enough for A, B, C and D in parallel? Not yet. Seven seams have no owner:
+- **Frame API (C → B).** `FrameId` exists, but nothing says what a frame draw returns. B can't code against stubs without it. Add `drawFrame(ctx, id, box, o: { size, theme, photo, sharp }) → { clip: Path2D; inner: Box; marks: Mark[] }` with stubs in B0.
+- **Colour maths (A and C).** A's colour-from-photos and C's OKLCH→hex need the same module. Put `src/creator/oklch.ts` plus `themeOf(kit, look) → { bg, ground, mat, ink, acc }` in B0, owned by C; A only consumes it.
+- **Fit (C/B → Words panel).** The fit meter (AC-B5) sits in today's Words tool, which has no mount point. Add `fitText(ctx, s, box, { lines, min, maxH }) → { size, lines, state: 'fits'|'smaller'|'long' }` (owned by C, ported from draw.js data-fit) and a `wordsMeter(d, key)` mount in Editor.tsx, owned by B.
+- **Draft creation (A's Today and D's intake both make drafts).** Add `createCreatorDraft({ job, fmt, photos, look? }) → draftId` in B0, or two builders write it twice.
+- **Live kit vs snapshot.** AC-D4 re-renders after the number is given, so drafts read the live kit at render time. "Saved ✓" snaps are not re-made. A deleted kit falls back to a neutral kit (no crash).
+- **Watermark off.** `RenderInput.watermark` (render.ts:21) must be false whenever `creator` is set, decided in render/export (B0), not left to D's `shareRender`.
+- **`creatorR1()`** in shellFlags.ts belongs in B0; every builder gates on it.
+
+### 2. Native ShareIn inside API 4: v2 dropped half of r1b (e9bd50e)
+- **Outbound is missing.** AC-D2/D4 (direct to WA/WAB, two Status buttons) need `setPackage` + `<queries>` (targetSdk 35). It has to be in this APK, or the chooser is all users get until API 5.
+- **The flag can't hide an intent filter, so X5 breaks.** With the flag off, Postique still shows in every Android share sheet. Fix: put the filter on an `<activity-alias android:enabled="false">` and switch it on with `setComponentEnabledSetting` from JS when `creatorR1()` is true. The alias costs a few lines and keeps flag-off identical.
+- **Cold start + OTA reload loses the event.** On a cold start the updater can swap bundles and reload the WebView. A retained `shared` event can then go to the dead page. Make `getPending()` the source of truth: a list persisted in `cache/in/` until JS calls `ack(id)`. The event is only a nudge, and ids are deduped.
+- **URI grants.** Read EXTRA_STREAM through ClipData (that's where SEND_MULTIPLE grants live). Copy on a background thread, with a timeout and a "Getting your photo…" state: Google Photos cloud items stream slowly. HEIC→JPEG, EXIF rotation, 2048 px, max 10.
+- **OTA v4 first run.** v2 notes the dispatch but not the order. The owner's S24 runs API 3, so it gets **no** R1 bundle until the APK is installed. If D-native lands last, the owner can't review on the phone. Fix in the next point's sequencing.
+
+### 3. Builder C's critical path (working days)
+B0 by the lead: 0.5.
+- **C, frames:** 10 path generators + clip/stroke + baked shadow/echo: 1.5.
+- **C, fonts:** self-hosted fonts + lazy load: 0.5.
+- **C, small parts:** oklch/themeOf 0.25, ring slice-warp 0.5, fitText 0.5.
+- **C, checker:** markLog + creator-check harness: 1.5. It runs against B's templates as they land.
+
+→ C is done around **day 5**, not 2. B can start on day 1 against stubs.
+- **B:** 4 jobs × 9 format variants (New in 5 slides + Status, Offer 3 + beat cut, Restock 2, Prices 2 with paging) + Look sheet + meter: about 8–9 days.
+- **Then:** checker green + diff sheets 1.5 → Design DA.
+
+**Critical path ≈ 12–13 days: B0 → C frames → B templates → checker/diff.** A and D fit inside it. D-native is about 2 days and should go first.
+
+### 4. What else v2 broke
+- **Photo size vs bleed.** S1 (taken) stores kit photos at 1600 px, but 9:16 bleed needs 1920 px tall, so a kit photo can never be bleed-sharp. AC-B2's "≥1600 px" also reads the stored copy. Fix: store at 2048 px (60 Recent ≈ 36 MB, inside MAX_BYTES), and take `sharp` from the original size recorded at intake (`PhotoInfo.ow`, types.ts:47).
+- **The body contradicts "v2 changes".**
+  - The B4 row and AC-D5 still say PWA share_target.
+  - AC-B2/AC-B6 and "Files owned" give frames-creator.ts and the checker to B, and the PWA manifest to D.
+  - The B0 file is called kit.ts here and contract.ts there.
+
+  Builders read ACs, not the change log. Rewrite those lines.
+
+### Final MUST (≤5)
+1. **B0 complete:** contract.ts plus the seven seams in §1, with stubs.
+2. **ShareKit in API 4 = in + out:** an activity-alias gated by the flag, `getPending`/`ack` as the source of truth, ClipData grants, HEIC/EXIF/2048, and `installed()` + `shareTo(pkg)` with `<queries>`. Native scope freezes at that merge.
+3. **Order:** D-native merges first with the flag off and the alias disabled → APK on the S24 in week 1 → the lead dispatches pages.yml once with `ota_flag=none` → C → B. API-3 freeze noted to the owner.
+4. **Photos:** store at 2048 px; `sharp` comes from the original size.
+5. **Spec body matches v2.** The ACs and Files owned are rewritten. The plan uses the ~12–13-day critical path, with C owning fitText.
+
+### Pre-mortem deltas
+- New, *"Flag off, yet Postique sat in every share sheet and dumped photos nowhere"* → MUST 2 (alias).
+- New, *"The shared photo vanished on the first open after an update"* → MUST 2 (getPending/ack).
+- New, *"The owner couldn't review R1 on the phone for two weeks"* → MUST 3.
+- New, *"Every kit bleed post was soft"* → MUST 4.
+- Dropped: *"Share-in froze all installs"* (accepted, D-071).
