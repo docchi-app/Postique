@@ -1,0 +1,206 @@
+/* Creator R1, builder A: first-run card, Creator Home (Today card, chips), Settings kit. Dark look of design-system.md; gutter 16, radii 24/20/16/999. */
+.cr-card {
+  margin: 4px 16px 16px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.cr-h {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+.cr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.cr-tag {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.cr-who {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+.cr-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 148px;
+  padding: 16px;
+  border-radius: 20px;
+  text-align: left;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  transition: transform var(--fast) var(--ease-out);
+}
+.cr-tile:active {
+  transform: scale(0.98);
+}
+.cr-tile svg {
+  margin-bottom: 6px;
+}
+.cr-tile-c svg {
+  color: var(--accent);
+}
+.cr-tile b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.cr-tile span {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.cr-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 20px;
+  background: var(--bg);
+  border: 1.5px solid var(--accent);
+}
+.cr-field input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 500;
+}
+.cr-field input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+.cr-go {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0b0b0c;
+}
+.cr-go:disabled {
+  opacity: 0.35;
+}
+.cr-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.cr-kind {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+.cr-kind.on {
+  background: var(--text);
+  color: var(--bg);
+}
+.cr-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.cr-named {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-bottom: 16px;
+  padding: 0 4px 0 12px;
+  border-radius: 16px;
+  background: var(--bg);
+}
+.cr-named b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cr-tick {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0b0b0c;
+}
+.cr-edit {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cr-sub {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.cr-btns {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+.cr-add,
+.cr-later {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cr-add {
+  flex: 1;
+  background: var(--accent);
+  color: #0b0b0c;
+}
+.cr-later {
+  padding: 0 24px;
+  background: var(--raised);
+}
+.cr-card.busy .cr-add,
+.cr-card.busy .cr-later {
+  opacity: 0.5;
+}
