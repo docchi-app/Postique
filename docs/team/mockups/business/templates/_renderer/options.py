@@ -29,7 +29,7 @@ def rows(tpl):
     if tpl == 'reel': fr.append(('bleed, sharp photo (K1)', dict(tpl=tpl, kit='k1', **base, **{**kitdef(tpl, 'k1'), 'frame': 'bleed'})))
     R.append((f'Frame shape ({X.upper()})', fr))
     if tpl == 'ba': d = {**d, 'frame': 'diptych'}  # the full-bleed split has no ground, so colour is shown on the diptych
-    col = [(f'Colour: {c}', dict(tpl=tpl, kit=X, **base, **{**d, 'swatch': c})) for c in ['tint', 'paper', 'stone', 'blush', 'deep']]
+    col = [(f'Colour: {c}', dict(tpl=tpl, kit=X, **base, **{**d, 'swatch': c})) for c in ['tint', 'mid', 'deep']]
     col.append(('Bold', dict(tpl=tpl, kit=X, **base, **{k: v for k, v in d.items() if k != 'swatch'}, look='bold')))
     R.append((f'Colour (kit swatches) and Bold ({X.upper()})' + (', on the diptych' if tpl == 'ba' else ''), col))
     return R
@@ -41,7 +41,7 @@ if sys.argv[1] == 'jobs':
     json.dump(J, open(TILES + '/jobs.json', 'w')); print(len(J))
 else:
     rep = json.load(open(TILES + '/report.json'))
-    F = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-SemiBold.otf', 22); Fs = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-Medium.otf', 17)
+    F = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-SemiBold.otf', 22); Fs = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-Medium.otf', 16)
     Fh = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-SemiBold.otf', 34)
     TITLE = {'newin': 'New in', 'reel': 'Product Reel (frame 0)', 'prices': 'Price list', 'offer': 'Offer (Status 9:16 + Reels cut)', 'love': 'Customer love (chat slide)', 'restock': 'Restock (Status 9:16)', 'ba': 'Before / after', 'fest': 'Festival + order'}
     for tpl in OPT:
@@ -57,7 +57,11 @@ else:
                 x = 40 + ti * (tw + 24); n = f'{tpl}-{ri}-{ti}.jpg'
                 im = Image.open(f'{TILES}/{n}').convert('RGB').resize((tw, th), Image.LANCZOS); S.paste(im, (x, y + 34))
                 r = rep[n]; ok = r['pass']
-                d.text((x, y + 40 + th), lab + (f" > auto {r['auto']}" if r.get('auto') else ''), font=F, fill=(240, 235, 228))
-                d.text((x, y + 66 + th), ('PASS' if ok else 'FAIL') + f"  min {r['minFs']:g} px · {'safe' if not r['unsafe'] else 'UNSAFE'} · loud {r['loud']}", font=Fs, fill=(140, 200, 140) if ok else (240, 110, 100))
+                if r.get('auto'):  # the app hides this chip for this shop: grey the tile
+                    ov = Image.new('RGB', (tw, th), (28, 26, 24)); S.paste(Image.blend(im, ov, 0.72), (x, y + 34))
+                    d.text((x + 16, y + 34 + th // 2 - 30), 'Hidden for this shop:', font=F, fill=(240, 235, 228)); d.text((x + 16, y + 34 + th // 2), 'needs a sharper photo', font=F, fill=(240, 235, 228))
+                d.text((x, y + 40 + th), lab, font=F, fill=(240, 235, 228))
+                if r.get('auto'): continue
+                d.text((x, y + 66 + th), ('PASS' if ok else 'FAIL') + f"  {r['minFs']:g} px · {'safe' if not r['unsafe'] else 'UNSAFE'} · {r['loud']} loud · {'clear' if not (r.get('overlap') or r.get('onPhoto')) else 'OVERLAP'}", font=Fs, fill=(140, 200, 140) if ok else (240, 110, 100))
             y += rowh
         os.makedirs(T + 'options', exist_ok=True); S.save(T + f'options/{tpl}-options.jpg', quality=84); print(tpl, S.size)

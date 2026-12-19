@@ -80,9 +80,17 @@ function pill(x, y, h, bg, col, s, o = {}) {
 }
 function rupee(v) { return `<span style="font-size:max(26px, .8em);margin-right:4px">₹</span>${v}`; }
 function grain(op = 0.06) { return `<div class="grain" style="opacity:${op}"></div>`; }
-function collabPill(S, y = 262) {
-  const s = S.k.hi ? `विज्ञापन · ${C1.brand}` : `${C1.label} · ${C1.brand}`;
-  return pill(72, y, 52, 'rgba(27,23,20,.85)', PAPER, s, { cls: S.k.hi ? 'lab hi' : 'lab', size: 26 });
+// Fix pass (D-A4, DA r2 MUST 5): the brand-deal label is an OPAQUE ink pill, 56 px type (cap height 41 px at 1080 wide,
+// about 15 px on a 390 px phone), never across a photo (>= 24 px gap, see check()). The brand handle keeps its own case.
+// kind 'paid' sets two lines (PAID PARTNERSHIP / with @brand), since one line would not fit 936 px at this size.
+function collabPill(S, y = 262, o = {}) {
+  const kind = o.kind || 'gift', x = o.x ?? 72;
+  const ring = S.th.dark ? `box-shadow:0 0 0 3px ${PAPER};` : '';
+  const L1 = S.k.hi ? 'विज्ञापन' : kind === 'paid' ? 'Paid partnership' : C1.label;
+  if (kind === 'paid') return `<div class="a" data-disclosure="1" style="left:${x}px;top:${y}px;padding:20px 36px 22px;border-radius:30px;background:${INK};color:${PAPER};${ring}">` +
+    `<div class="lab" style="font-size:56px;letter-spacing:.05em;line-height:1.1">${L1}</div><div class="body" style="font-size:56px;font-weight:600;line-height:1.15">with ${C1.brand}</div></div>`;
+  return `<div class="a" data-disclosure="1" style="left:${x}px;top:${y}px;height:84px;padding:0 34px;border-radius:42px;background:${INK};color:${PAPER};display:flex;align-items:center;white-space:nowrap;${ring}">` +
+    `<span class="lab${S.k.hi ? ' hi' : ''}" style="font-size:56px;letter-spacing:.05em;line-height:1">${L1}</span><span class="body" style="font-size:56px;font-weight:400;opacity:.7;margin:0 .3em;line-height:1">·</span><span class="body" style="font-size:56px;font-weight:600;line-height:1">${C1.brand}</span></div>`;
 }
 function ringText(d, label, col, size, fam = "'Inter Tight'", weight = 600, spacing = 0.12, isHi = false) {
   const r = d / 2 - size * 0.95;

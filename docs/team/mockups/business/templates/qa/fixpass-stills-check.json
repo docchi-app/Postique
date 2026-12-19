@@ -1,0 +1,1142 @@
+{
+"elegant/newin-k1-s1.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k1-s2.jpg": {
+"pass": true,
+"minFs": 58,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k1-s3.jpg": {
+"pass": true,
+"minFs": 58,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k1-s4.jpg": {
+"pass": true,
+"minFs": 58,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k1-s5.jpg": {
+"pass": true,
+"minFs": 27.2,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/reel-k1-frame0.jpg": {
+"pass": true,
+"minFs": 28.9,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/prices-k1.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/offer-k1-story.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/offer-k1-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/love-k1-s1.jpg": {
+"pass": true,
+"minFs": 34,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/love-k1-s2.jpg": {
+"pass": true,
+"minFs": 38,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/love-k1-s3.jpg": {
+"pass": true,
+"minFs": 39.1,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/restock-k1-story.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/restock-k1-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/fest-k1.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/newin-k1-status.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/prices-k1-status.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/love-k1-status.jpg": {
+"pass": true,
+"minFs": 36,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/restock-k1-status.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/fest-k1-status.jpg": {
+"pass": true,
+"minFs": 36,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k2-s1.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k2-s2.jpg": {
+"pass": true,
+"minFs": 58,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k2-s3.jpg": {
+"pass": true,
+"minFs": 58,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k2-s4.jpg": {
+"pass": true,
+"minFs": 58,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k2-s5.jpg": {
+"pass": true,
+"minFs": 27.2,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/reel-k2-frame0.jpg": {
+"pass": true,
+"minFs": 28.9,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/prices-k2.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/offer-k2-story.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/offer-k2-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/love-k2-s1.jpg": {
+"pass": true,
+"minFs": 34,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/love-k2-s2.jpg": {
+"pass": true,
+"minFs": 38,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/love-k2-s3.jpg": {
+"pass": true,
+"minFs": 39.1,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/restock-k2-story.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/restock-k2-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/fest-k2.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/newin-k2-status.jpg": {
+"pass": true,
+"minFs": 29.6,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/prices-k2-status.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/love-k2-status.jpg": {
+"pass": true,
+"minFs": 36,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/restock-k2-status.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/fest-k2-status.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k3-s1.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k3-s2.jpg": {
+"pass": true,
+"minFs": 50,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k3-s3.jpg": {
+"pass": true,
+"minFs": 50,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k3-s4.jpg": {
+"pass": true,
+"minFs": 50,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/newin-k3-s5.jpg": {
+"pass": true,
+"minFs": 27.2,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/reel-k3-frame0.jpg": {
+"pass": true,
+"minFs": 28.9,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/prices-k3.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/offer-k3-story.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/offer-k3-feed.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/love-k3-s1.jpg": {
+"pass": true,
+"minFs": 34,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/love-k3-s2.jpg": {
+"pass": true,
+"minFs": 40,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/love-k3-s3.jpg": {
+"pass": true,
+"minFs": 35.7,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/restock-k3-story.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/restock-k3-feed.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/fest-k3.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/newin-k3-status.jpg": {
+"pass": true,
+"minFs": 28.9,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/prices-k3-status.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/love-k3-status.jpg": {
+"pass": true,
+"minFs": 36,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/restock-k3-status.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"status/fest-k3-status.jpg": {
+"pass": true,
+"minFs": 36,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/ba-k3-s1.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"elegant/ba-k3-s2.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"bold/newin-k1-bold.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"bold/newin-k1-bold-s5.jpg": {
+"pass": true,
+"minFs": 27.2,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"bold/offer-k2-bold-story.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"bold/offer-k2-bold-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"bold/prices-k3-bold.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"collab/newin-c1-s1.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"collab/newin-c1-s2.jpg": {
+"pass": true,
+"minFs": 56,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"collab/newin-c1-s3.jpg": {
+"pass": true,
+"minFs": 56,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"collab/newin-c1-s4.jpg": {
+"pass": true,
+"minFs": 56,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"collab/newin-c1-s5.jpg": {
+"pass": true,
+"minFs": 34,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"collab/newin-c1-status.jpg": {
+"pass": true,
+"minFs": 28.8,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"collab/newin-c1-status-paid.jpg": {
+"pass": true,
+"minFs": 28.8,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-newin-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-newin-status.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-reel-frame0.jpg": {
+"pass": true,
+"minFs": 28.9,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-reel-cut.jpg": {
+"pass": true,
+"minFs": 28.9,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-restock-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-restock-story.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-offer-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-offer-story.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-offer-reelcut.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-prices-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-prices-story.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-fest-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k1-fest-status.jpg": {
+"pass": true,
+"minFs": 36,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-newin-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-newin-status.jpg": {
+"pass": true,
+"minFs": 28.9,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-reel-frame0.jpg": {
+"pass": true,
+"minFs": 28.9,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-reel-cut.jpg": {
+"pass": true,
+"minFs": 28.9,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-restock-feed.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-restock-story.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-offer-feed.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-offer-story.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-offer-reelcut.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-prices-feed.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-prices-story.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-ba-reel.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-fest-feed.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/long/k3-fest-status.jpg": {
+"pass": true,
+"minFs": 36,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"ugly/reel-k1-ugly.jpg": {
+"pass": true,
+"minFs": 28.9,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"ugly/offer-k1-ugly.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"ugly/fest-k1-ugly.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"ugly/newin-k2-ugly.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"ugly/newin-k3-ugly.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"ugly/restock-k1-ugly.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"ugly/restock-k3-ugly.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/hindi-2line-newin.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/hindi-2line-reel.jpg": {
+"pass": true,
+"minFs": 28.9,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/hindi-2line-offer.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/hindi-2line-restock.jpg": {
+"pass": true,
+"minFs": 26.4,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/hindi-2line-ba.jpg": {
+"pass": true,
+"minFs": 26,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+},
+"qa/hindi-2line-fest.jpg": {
+"pass": true,
+"minFs": 30,
+"loud": 1,
+"overlap": [],
+"onPhoto": [],
+"fit": [],
+"disc": [],
+"unsafe": []
+}
+}

@@ -1,0 +1,48 @@
+{
+ "product-reel-k1": {
+  "frames": 320,
+  "pass": 320,
+  "labelFrames": 0,
+  "fails": {}
+ },
+ "product-reel-c1-collab": {
+  "frames": 277,
+  "pass": 277,
+  "labelFrames": 277,
+  "fails": {}
+ },
+ "before-after-k3": {
+  "frames": 306,
+  "pass": 306,
+  "labelFrames": 0,
+  "fails": {}
+ },
+ "offer-k2": {
+  "frames": 232,
+  "pass": 220,
+  "labelFrames": 0,
+  "fails": {
+   "[1,[\"Till Sunday, 21 De\",\"Shop on WhatsApp [\",\"WhatsApp  98290 12\",\"Neel Threads [423,\"],[],[],[]]": 7,
+   "[1,[\"Shop on WhatsApp [\",\"WhatsApp  98290 12\",\"Neel Threads [423,\"],[],[],[]]": 1,
+   "[1,[\"Neel Threads [423,\"],[],[],[]]": 3,
+   "[1,[\"WhatsApp  98290 12\",\"Neel Threads [423,\"],[],[],[]]": 1
+  }
+ },
+ "offer-k1": {
+  "frames": 232,
+  "pass": 210,
+  "labelFrames": 0,
+  "fails": {
+   "[1,[],[\"This weekend · Till Su x 15%\"],[],[]]": 1,
+   "[1,[],[],[\"15%\"],[]]": 3,
+   "[1,[],[],[\"15%\",\"OFF\"],[]]": 1,
+   "[1,[],[\"covered: Gulmohar Bakes\",\"covered: This weekend · Till Su\"],[\"Gulmohar Bakes\",\"This weekend · Till Su\"],[]]": 4,
+   "[1,[\"Till Sunday, 21 De\",\"Order on WhatsApp \",\"WhatsApp  98765 43\",\"Gulmohar Bakes [39\"],[],[],[]]": 7,
+   "[1,[\"Order on WhatsApp \",\"WhatsApp  98765 43\",\"Gulmohar Bakes [39\"],[\"covered: Gulmohar Bakes\",\"covered: This weekend · Till Su\"],[\"Gulmohar Bakes\",\"This weekend · Till Su\"],[]]": 1,
+   "[1,[\"Gulmohar Bakes [39\"],[\"covered: Gulmohar Bakes\",\"covered: This weekend · Till Su\"],[\"Gulmohar Bakes\",\"This weekend · Till Su\"],[]]": 2,
+   "[1,[],[\"covered: This weekend · Till Su\"],[\"This weekend · Till Su\"],[]]": 1,
+   "[1,[\"Gulmohar Bakes [39\"],[],[],[]]": 1,
+   "[1,[\"WhatsApp  98765 43\",\"Gulmohar Bakes [39\"],[],[],[]]": 1
+  }
+ }
+}

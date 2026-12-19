@@ -59,19 +59,19 @@ TPL.newin = (S) => {
     const rows = c.order;
     const rws = S.collab ? [['Find it at @neel.threads', 'Bandhani mul dupatta, ₹990'], ['Use code RIYA10', '10% off your first order, till 31 Dec'], ['Gifted to me by the brand', 'My views are my own, always']] : rows;
     rws.forEach((r, i) => {
-      const y = 330 + i * 232;
+      const y = (S.collab ? 350 : 330) + i * 232;
       h += box(72, y, 936, 2, `background:${th.rule}`);
       h += `<div class="a disp" style="left:72px;top:${y + 30}px;font-size:120px;color:${i === 0 ? th.acc : th.ink};line-height:1">${i + 1}</div>`;
       h += `<div class="a body${hi(S)}" style="left:220px;top:${y + 44}px;width:780px;font-size:${L(S) ? 44 : 44}px;font-weight:600;color:${th.ink}">${r[0]}</div>`;
       h += `<div class="a body${hi(S)}" style="left:220px;top:${y + (L(S) ? 116 : 108)}px;width:780px;font-size:${L(S) ? 34 : 34}px;color:${th.ink2}">${r[1]}</div>`;
     });
-    h += box(72, 330 + 3 * 232, 936, 2, `background:${th.rule}`);
+    h += box(72, (S.collab ? 350 : 330) + 3 * 232, 936, 2, `background:${th.rule}`);
     // product memory: small arch + name + price, logo at right
     h += photo(S.ph(0), { x: 72, y: 1080, w: 150, h: 198, shape: 'arch', zoom: S.ugly ? 1.25 : 1.1, ground: th.ground });
     h += `<div class="a" style="left:252px;top:1080px;width:560px;height:198px;display:flex;flex-direction:column;justify-content:flex-end"><div class="disp${hi(S)}" style="font-size:${L(S) ? 48 : 54}px;color:${th.ink}">${S.collab ? 'Bandhani Mul Dupatta' : c.name}</div>` +
       `<div class="num" style="margin-top:12px;font-size:34px;color:${th.ink2}">${S.collab ? C1.brand : rupee(c.price) + (c.unit ? ' ' + `<span style="${L(S) ? 'font-family:Mukta' : ''}">${c.unit}</span>` : '')}</div></div>`;
     h += `<div class="a" style="right:72px;top:1182px">${logo(k, 96, th.ink)}</div>`;
-    if (S.collab) h += collabPill(S, 230);
+    if (S.collab) h += collabPill(S, 228);
   }
   return bgAndGrain(S, h);
 };
@@ -125,7 +125,7 @@ TPL.reel = (S) => {
     const word = (S.collab ? ['Tied by hand', 'Soft mul cotton', 'Code RIYA10'] : c.words)[wi];
     const local = (b - 2 - wi * 2) * beat;
     const n = Math.max(1, Math.ceil(word.length * clamp01(local / 0.45)));
-    const shown = L(S) ? word : [...word].slice(0, n).join('');
+    const shown = word; // fix pass: never typed letter by letter
     const op = L(S) ? clamp01(local / 0.25) : 1; // Hindi fades in whole: typing breaks conjuncts
     h += `<div class="a${hi(S) ? ' body hi' : ' disp'}" style="left:150px;top:1010px;width:780px;height:300px;display:flex;align-items:flex-end;font-size:${L(S) ? 92 : 120}px;line-height:1;${L(S) ? 'font-weight:600;' : ''}color:${PAPER};opacity:${op}">${shown}</div>`;
   }
@@ -271,7 +271,7 @@ function chatShot(lines, w, S, ci = 0) {
   // a generic chat screenshot crop (name bar already cropped away); each chat has its own reply and times
   const R = S.copy.love.replies[ci], reply = R[0], times = R.slice(1);
   const all = [...lines.map((l) => [l, 0]), [reply, 1]];
-  const bub = all.map(([l, out], i) => `<div style="align-self:${out ? 'flex-end' : 'flex-start'};max-width:88%;background:${out ? '#DCF3D0' : '#fff'};border-radius:${out ? '18px 2px 18px 18px' : (i ? '10px 18px 18px 18px' : '2px 18px 18px 18px')};padding:16px 22px 12px;margin-top:${i ? (out ? 18 : 8) : 0}px;box-shadow:0 1px 1px rgba(0,0,0,.08);font-family:${S.k.hi ? 'Mukta' : "'Inter Tight'"};font-weight:400;font-size:${S.k.hi ? 40 : 38}px;line-height:1.28;color:#161616">${l}<span style="font-family:'Inter Tight';font-size:26px;color:#8a8a8a;margin-left:16px;white-space:nowrap">${times[i % 3]}${out ? ' ✓✓' : ''}</span></div>`).join('');
+  const bub = all.map(([l, out], i) => `<div style="align-self:${out ? 'flex-end' : 'flex-start'};max-width:88%;background:${out ? '#DCF3D0' : '#fff'};border-radius:${out ? '18px 2px 18px 18px' : (i ? '10px 18px 18px 18px' : '2px 18px 18px 18px')};padding:16px 22px 12px;margin-top:${i ? (out ? 18 : 8) : 0}px;box-shadow:0 1px 1px rgba(0,0,0,.08);font-family:${S.k.hi ? 'Mukta' : "'Inter Tight'"};font-weight:400;font-size:${S.k.hi ? 40 : 38}px;line-height:1.28;color:#161616">${l}</div>`).join(''); // fix pass: no invented times or read ticks (DA r2 SHOULD 1)
   return `<div style="width:${w}px;padding:28px 24px;background:#EFE7DE;display:flex;flex-direction:column">${bub}</div>`;
 }
 TPL.love = (S) => {
@@ -358,7 +358,7 @@ TPL.ba = (S) => {
     h += knob(540, 675);
     h += tag(72, 96, c.before, 'left') + tag(1008, 96, c.after, 'right');
     h += box(0, 1090, 1080, 260, 'background:linear-gradient(to bottom, rgba(27,23,20,0), rgba(27,23,20,.55))');
-    h += `<div class="a" style="left:590px;top:1232px">${wordmark(k, PAPER, 34, 'flex-start')}</div>`;
+    h += `<div class="a" style="left:576px;top:1222px;background:rgba(27,23,20,.62);padding:8px 20px 8px 14px;border-radius:40px">${wordmark(k, PAPER, 34, 'flex-start')}</div>`;
   } else if (!story) {
     h += box(0, 0, 1080, 1350, `background:${th.bg}`);
     h += photo(S.ph(1), { x: 72, y: 72, w: 936, h: 940, shape: 'rect', r: 36, zoom: S.ugly ? 1.2 : 1.0, ground: th.ground });
@@ -380,7 +380,7 @@ TPL.ba = (S) => {
     if (w > 0.002 && w < 0.998) { h += box(X - 2, 0, 4, 1920, `background:${PAPER}`); h += knob(X, 960); }
     h += box(0, 0, 1080, 520, 'background:linear-gradient(to top, rgba(27,23,20,0), rgba(27,23,20,.35))');
     h += `<div class="a" style="left:72px;top:262px">${tag(0, 0, w > 0.5 ? c.after : c.before, 'left')}</div>`;
-    h += `<div class="a" style="right:${1080 - 906}px;top:262px">${wordmark(k, PAPER, 36, 'flex-end')}</div>`;
+    h += `<div class="a" style="right:${1080 - 906}px;top:256px;background:rgba(27,23,20,.62);padding:8px 20px 8px 14px;border-radius:40px">${wordmark(k, PAPER, 36, 'flex-end')}</div>`;
     // service card from the drop
     const cp = S.forceCard ?? 1; // frame 0 already carries the service and price (sound-off rule)
     if (cp > 0.01) {

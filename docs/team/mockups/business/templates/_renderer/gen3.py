@@ -27,6 +27,15 @@ add(tpl='offer',kit='k2',look='bold',out='bold/offer-k2-bold-feed.jpg')
 add(tpl='prices',kit='k3',look='bold',out='bold/prices-k3-bold.jpg')
 for s in range(5): add(tpl='newin',kit='c1',slide=s,out=f'collab/newin-c1-s{s+1}.jpg')
 add(tpl='newin',kit='c1',status=True,out='collab/newin-c1-status.jpg',cta='Get it at @neel.threads &nbsp;·&nbsp; code RIYA10')
+add(tpl='newin',kit='c1',status=True,dealKind='paid',out='collab/newin-c1-status-paid.jpg',cta='Get it at @neel.threads &nbsp;·&nbsp; code RIYA10')
+# Fix pass (D-A4, DA r2 MUST 6): a 35-char English and a 40-char Hindi product name in every product-name slot
+EN='Eggless Dark Chocolate Truffle Cake'; HI='राजस्थानी दुल्हन मेहंदी दोनों हाथ और पैर'
+for kit,q in [('k1',EN),('k3',HI)]:
+    for t,o,lab in [('newin',{'slide':0},'newin-feed'),('newin',{'status':True},'newin-status'),('reel',{'fmt':'story','t':0,'beat':0.6667},'reel-frame0'),('reel',{'fmt':'story','t':0,'beat':0.6667,'target':'reel'},'reel-cut'),
+                    ('restock',{},'restock-feed'),('restock',{'fmt':'story'},'restock-story'),('offer',{},'offer-feed'),('offer',{'fmt':'story'},'offer-story'),('offer',{'fmt':'story','target':'reel'},'offer-reelcut'),
+                    ('prices',{},'prices-feed'),('prices',{'fmt':'story'},'prices-story'),('ba',{'fmt':'story','t':6,'bar':2.553,'target':'reel'},'ba-reel'),('fest',{},'fest-feed'),('fest',{'status':True},'fest-status')]:
+        if t=='ba' and kit!='k3': continue
+        add(tpl=t,kit=kit,longName=q,out=f'qa/long/{kit}-{lab}.jpg',**o)
 # Ugly kit (T-M1): real bedsheet / dark-room / cluttered photos, budget-phone capture; the kit gets <slot>.fix.jpg
 UG=[('reel','k1','u-bedcookies',80,66,{'fmt':'story','t':0,'beat':0.6667}),
     ('offer','k1','u-sheetcookies',8,60,{'fmt':'story'}),

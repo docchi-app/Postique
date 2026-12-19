@@ -1,44 +1,52 @@
 {
  "res": {
   "newin": {
-   "combos": 432,
-   "pass": 432,
-   "minFs": 26
+   "combos": 288,
+   "pass": 288,
+   "minFs": 26,
+   "sharpStandIn": 0
   },
   "reel": {
-   "combos": 432,
-   "pass": 432,
-   "minFs": 28.9
+   "combos": 288,
+   "pass": 288,
+   "minFs": 28.9,
+   "sharpStandIn": 24
   },
   "prices": {
-   "combos": 324,
-   "pass": 324,
-   "minFs": 26
+   "combos": 216,
+   "pass": 216,
+   "minFs": 26,
+   "sharpStandIn": 0
   },
   "offer": {
-   "combos": 648,
-   "pass": 648,
-   "minFs": 26
+   "combos": 432,
+   "pass": 432,
+   "minFs": 26,
+   "sharpStandIn": 0
   },
   "love": {
-   "combos": 162,
-   "pass": 162,
-   "minFs": 26
+   "combos": 108,
+   "pass": 108,
+   "minFs": 34,
+   "sharpStandIn": 0
   },
   "restock": {
-   "combos": 432,
-   "pass": 432,
-   "minFs": 26
+   "combos": 288,
+   "pass": 288,
+   "minFs": 26,
+   "sharpStandIn": 24
   },
   "ba": {
-   "combos": 18,
-   "pass": 18,
-   "minFs": 26
+   "combos": 12,
+   "pass": 12,
+   "minFs": 26,
+   "sharpStandIn": 0
   },
   "fest": {
-   "combos": 432,
-   "pass": 432,
-   "minFs": 26
+   "combos": 288,
+   "pass": 288,
+   "minFs": 26,
+   "sharpStandIn": 72
   }
  },
  "fails": []
