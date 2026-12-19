@@ -37,11 +37,12 @@ function photo(i: number, ow: number): Img {
 
 const canvas = document.createElement('canvas');
 
-function check(tpl: Template, job: JobId, fmt: Fmt, kit: Kit, look: Look, name?: string): Verdict {
+function check(tpl: Template, job: JobId, fmt: Fmt, kit: Kit, look: Look, name?: string, label?: string): Verdict {
   const state: CreatorState = { job, fmt, look };
   const raw = Array.from({ length: Math.max(1, tpl.slots) }, (_, i) => photo(i, kit.photoOw));
   const text = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...JOBS[job].sample(kit) };
   if (name) for (const k of JOBS[job].nameKeys) text[k] = name;
+  if (label) text.label = label;
   const pages = tpl.format === 'carousel' ? inputPages({ template: tpl }) : 1;
   const { w, h } = designSize(tpl, undefined, undefined);
   canvas.width = Math.round(w * 0.3);
@@ -107,6 +108,23 @@ export async function run() {
           if (v.pass) r.longPass++;
           else fails.push({ where: `LONG SHOP NAME ${job} ${fmt} ${kid} ${size}`, fails: v.fails });
         }
+      }
+    }
+  }
+  // B1: a long KIT name plus a typed label in the New-in header (cr-newin), at feed45 and status916, at every size.
+  for (const [kid, kit] of Object.entries(FAKE_KITS)) {
+    const long = { ...kit, name: kit.lang === 'hi' ? LONG_NAME.hi : LONG_NAME.en };
+    const label = kit.lang === 'hi' ? 'नया स्टॉक · दिसंबर आ गया' : 'JUST LANDED · DECEMBER DROP';
+    await kitStore.put(long);
+    const J = JOBS['cr-newin'];
+    const r = res['cr-newin'];
+    for (const fmt of J.formats.filter((f) => f === 'feed45' || f === 'status916')) {
+      const tpl = TEMPLATES.find((t) => t.id === J.templateOf[fmt])!;
+      for (const size of ['M', 'L'] as const) {
+        const v = check(tpl, 'cr-newin', fmt, long, { ...J.defaults(long), size }, undefined, label);
+        r.long++;
+        if (v.pass) r.longPass++;
+        else fails.push({ where: `LONG KIT NAME + LABEL cr-newin ${fmt} ${kid} ${size}`, fails: v.fails });
       }
     }
   }
