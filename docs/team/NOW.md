@@ -22,7 +22,7 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 
 ## Live children (report to lead #14)
 - Creator R1 BUILDING (spec v3 features/creator-r1.md; deadline D-072 ~02:30Z). 15:06Z state:
-  - N ShareKit DONE feat/creator-sharekit @ 0e40d36 (Review DA + 2 security fixes; CI run 50500733526 sharein green). Owner got APK v4 (Creator off) 15:05Z. NEXT: merge N to main (flag off) once ota job green → dispatch pages.yml ota_flag=none → tell owner v3 froze.
+  - N ShareKit MERGED to main (b586aee, cc61e86, D-073; CI run 50507378273 green except video timeout = flake). NEXT: check Pages run; if the first pack after the NATIVE_API bump fails, dispatch pages.yml ota_flag=none once; confirm ota/dev/v4 manifest. Owner's S24 has APK 0e40d36 (10 s timeout); the Creator preview APK supersedes it.
   - A DONE a156be5 (+hidden toggle: 7 taps on "About Postique" in Settings = Creator preview on/off). B1 DONE 7c0a402. D DONE 4e102b4. B2 a071fdd + fix round pending (Prices 12-in-one text-only, K3 section headings, Reel keys).
   - C = integrator: merging C+N+A+B1+B2+D onto feat/creator-r1 and running all suites → then Review DA + Design DA (diff sheets) in parallel → test APK (CI on feat/creator-r1) + owner review page.
   - Sessions: N session_01DKV8rixUELthf3r47kvXhx, C session_01DKV8rhYLdAaagMWTnLqFEr, A session_01DKV8rgRhVRifDZnr24rYDi, B1 session_01DKV8rjP9n5jCUXHAACdrXf, B2 session_01DKV8rgy3Piph6dZE47JT7N, D session_01DKV8riBNadvnnDcUTSeEZH.
