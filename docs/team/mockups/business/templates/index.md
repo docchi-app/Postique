@@ -10,7 +10,55 @@ Rendered with HTML/CSS in headless Chromium from `_renderer/` (fonts from Google
 - `grid/profile-grid-3x4.jpg`: 12 covers as a shop profile grid (3:4 crop). Does it look like one shop per kit?
 - `phone/`: each template in context (feed post, Status, Reels UI).
 - `reels/*.webm`: the three beat Reels plus the Collab Reel, cut to our own beats (sound on).
-- `ugly/ugly-contact-sheet.jpg`: each template with a bad photo: the photo as taken next to what the template makes of it.
+- `ugly/ugly-contact-sheet.jpg`: real ugly photos (bed, dark room, clutter) as taken next to what the kit makes of them.
+
+## Fix pass (designer D-A2, after the Design DA)
+The DA's Template MUSTs are below, each with the files that answer it. The renderer changes are in `_renderer/` (`templates.js`, `draw.js`, `photos.js`, `copy.js`); jobs are in `gen3.py`, photos in `prep2.py`, and the rescue sheets in `rescue.py`.
+
+- **T-M1, ugly kit on really ugly photos.** There are 7 real scenes from Unsplash: cookies on a bed, cookies on a crumpled sheet, a bowl on a bed tray, a box on a dark counter, dupattas piled under a tube light, mehendi in a dark crowded room, and hands in a dim room. Each also gets a budget-phone capture: tilt, a tube-light or bulb cast, underexposure, softness, noise and heavy JPEG.
+  - What the kit does to them, visibly: the mat takes over the background, the subject is cropped 1.2 to 1.3x, and the house grade fixes the cast. The grade is an auto white balance, levels, lift and denoise; that is what `<slot>.fix.jpg` is, and the app would do it in Canvas. Then the echo blur goes behind the window. On Restock, the auto-mat switches full bleed to the arch and shows the "Framed to look sharper" chip.
+  - Files:
+    - `ugly/ugly-contact-sheet.jpg` (all pairs)
+    - `ugly/rescue-*.jpg` (one per pair: raw photo, then the post, with the steps)
+    - the posts in `ugly/*-ugly.jpg`: Product Reel K1, Offer K1, Festival K1, New in K2 and K3, Restock K1 and K3
+  - Two ugly posts swap in a product name from the kit's own list so the name matches the photo:
+    - New in K2: "Bandhani chanderi dupatta ₹1,850"
+    - Restock K1: "Double choc cookies ₹480"
+- **T-M2, Before/after shows the same subject.** K3 is one hand: the paste photo ("लगाते ही") and the same photo recoloured to a 2-day stain ("2 दिन बाद").
+  - **This is a MOCK.** It is labelled as one in `photos.js` and `CREDITS.md`; no real same-hand pair could be licensed.
+  - The split is now a true slider over one frame. The wordmark sits bottom-left of the "after" half, never on the divider.
+  - K1 and K2 Before/after are **dropped** from the owner set: no honest pair exists.
+  - Files: `elegant/ba-k3-s1.jpg`, `ba-k3-s2.jpg`, `reels/before-after-k3*`, `qa/hindi-2line-ba.jpg`.
+- **T-M3, Reels.** Frame 0 of every Reel carries the name (or the offer) plus the price and the CTA pill.
+  - **Product Reel** (`reels/product-reel-k1*`, `product-reel-c1-collab*`, `elegant/reel-k*-frame0.jpg`) is ONE product shot.
+    - In bars 1 and 2, cuts get tighter (wide, mid, close, close, mid, detail), each with a drift.
+    - On the drop the arch opens to full bleed, but only on a photo of 1600 px or more. A soft photo (K2, C1) keeps the arch and pulses on each beat.
+    - At the end the arch closes back to frame 0 and the CTA pulses, then gets a sheen. The longest still moment is under 1 s.
+    - The last frame equals frame 0, so the loop is seamless.
+    - The arch, CTA pill and shop line fill the frame down to y 1720. The Reels export moves the pill up to the arch foot (y 1436) and drops the shop line, so the IG caption never covers them.
+  - **Offer** (`reels/offer-k2*`, new `reels/offer-k1*`): the CTA pill is there from frame 0.
+    - On the drop, a hi-res photo (K1) breaks out of the circle into a frame-wide hit with the number in Paper. K2's 960 px photos don't qualify, so the circle grows upward and punches on each swap instead.
+    - In bar 4 an end card (date, "Order/Shop on WhatsApp", number pill, wordmark) slides up, then away to frame 0.
+    - K2 now leads with the draped dupatta.
+  - **Before/after K3**: the service and price card is on from frame 0.
+- **T-M4, Status is its own 9:16 composition.** New in, Customer love and Festival each have a native layout (`TPL.newinS`, `loveS`, `festS`) instead of the shrunk card.
+  - The shop name appears once, the post fills x 72 to 1008, and the CTA pill sits at y about 1580. Nothing is under 26 px.
+  - On the Collab Status, the label is on the canvas at x 72, y 262, at full 26 px, and the creator handle appears once.
+  - Files: `status/newin-k*`, `status/love-k*`, `status/fest-k*`, `collab/newin-c1-status.jpg`.
+- **T-M5, 26 px minimum everywhere at 1080.**
+  - Ring text is now 26 px (feed) and 32 px (Status). Latin labels fill the ring with spacing (`textLength`). Devanagari only scales and is never spaced, so the shirorekha stays joined.
+  - The labels are shorter and no longer repeat the shop name (the wordmark already shows it): "FRESH TODAY · PUNE", "HAND-TIED · JAIPUR", "दुल्हन मेहंदी • लखनऊ", each said twice around the ring.
+  - The price-list "1/2" is 30 px, chat timestamps 26, Before/after tags 26, the masthead month label 26.
+- **Full-bleed photos are 2000 px wide** (Unsplash originals; see `CREDITS.md`). This covers the K1 cake, cookies and brownies, and the K3 bridal hands, hands and paste.
+  - K2 has no licensable hi-res bandhani, so K2 never goes full bleed: Restock K2 uses the matted arch. **Flagged.**
+- **SHOULDs taken:**
+  - Customer love: per-chat replies and times.
+  - Hindi copy: "आपका प्यार, लखनऊ से ♡", "अगली दुल्हन आप?", "सीधे हमारे व्हाट्सऐप से", and the kicker "नई डिज़ाइन".
+  - Collab: one product, one name, one price (Bandhani Mul Dupatta ₹990, k2-drape) on the cover, last slide, Reel and Status.
+  - The Sankranti manjha no longer crosses the headline.
+  - The Hindi QA name is longer ("गुलाब पिस्ता केक, आधा किलो"), so every QA file sets two lines.
+  - The Offer K2 photo is now the drape.
+  - Restock K1 has a new brownie photo with dark wood under the white text.
 
 ## The eight templates
 ### New in
@@ -23,7 +71,7 @@ Files:
 - Elegant: `newin-k1-s1.jpg`, `newin-k1-s2.jpg`, `newin-k1-s3.jpg`, `newin-k1-s4.jpg`, `newin-k1-s5.jpg`, `newin-k2-s1.jpg`, `newin-k2-s2.jpg`, `newin-k2-s3.jpg`, `newin-k2-s4.jpg`, `newin-k2-s5.jpg`, `newin-k3-s1.jpg`, `newin-k3-s2.jpg`, `newin-k3-s3.jpg`, `newin-k3-s4.jpg`, `newin-k3-s5.jpg`
 - Bold: `newin-k1-bold-s5.jpg`, `newin-k1-bold.jpg`
 - Status (9:16): `newin-k1-status.jpg`, `newin-k2-status.jpg`, `newin-k3-status.jpg`
-- Ugly photo: `newin-k1-ugly.jpg`, `newin-k3-ugly.jpg`
+- Ugly photo: `newin-k2-ugly.jpg`, `newin-k3-ugly.jpg`
 - Collab: `newin-c1-s1.jpg`, `newin-c1-s2.jpg`, `newin-c1-s3.jpg`, `newin-c1-s4.jpg`, `newin-c1-s5.jpg`, `newin-c1-status.jpg`
 - Hindi 2-line QA: `hindi-2line-newin.jpg`
 - Phone: `newin-k1-feed.jpg`
@@ -50,7 +98,6 @@ Files:
 - Elegant: `prices-k1.jpg`, `prices-k2.jpg`, `prices-k3.jpg`
 - Bold: `prices-k3-bold.jpg`
 - Status (9:16): `prices-k1-status.jpg`, `prices-k2-status.jpg`, `prices-k3-status.jpg`
-- Ugly photo: `prices-k2-ugly.jpg`
 - Phone: `prices-k2-feed.jpg`
 
 ### Offer
@@ -62,7 +109,7 @@ Files:
 Files:
 - Elegant: `offer-k1-feed.jpg`, `offer-k1-story.jpg`, `offer-k2-feed.jpg`, `offer-k2-story.jpg`, `offer-k3-feed.jpg`, `offer-k3-story.jpg`
 - Bold: `offer-k2-bold-feed.jpg`, `offer-k2-bold-story.jpg`
-- Ugly photo: `offer-k3-ugly.jpg`
+- Ugly photo: `offer-k1-ugly.jpg`
 - Hindi 2-line QA: `hindi-2line-offer.jpg`
 - Phone: `offer-k3-status.jpg`
 
@@ -75,7 +122,6 @@ Files:
 Files:
 - Elegant: `love-k1-s1.jpg`, `love-k1-s2.jpg`, `love-k1-s3.jpg`, `love-k2-s1.jpg`, `love-k2-s2.jpg`, `love-k2-s3.jpg`, `love-k3-s1.jpg`, `love-k3-s2.jpg`, `love-k3-s3.jpg`
 - Status (9:16): `love-k1-status.jpg`, `love-k2-status.jpg`, `love-k3-status.jpg`
-- Ugly photo: `love-k1-ugly.jpg`
 - Phone: `love-k2-feed.jpg`
 
 ### Restock
@@ -87,7 +133,7 @@ Files:
 Files:
 - Elegant: `restock-k1-feed.jpg`, `restock-k1-story.jpg`, `restock-k2-feed.jpg`, `restock-k2-story.jpg`, `restock-k3-feed.jpg`, `restock-k3-story.jpg`
 - Status (9:16): `restock-k1-status.jpg`, `restock-k2-status.jpg`, `restock-k3-status.jpg`
-- Ugly photo: `restock-k2-ugly.jpg`
+- Ugly photo: `restock-k1-ugly.jpg`, `restock-k3-ugly.jpg`
 - Hindi 2-line QA: `hindi-2line-restock.jpg`
 - Phone: `restock-k1-status.jpg`
 
@@ -98,8 +144,7 @@ Files:
 - In the Reel the service card holds through the drop, and the wipe runs back in the last half bar so the loop is seamless.
 
 Files:
-- Elegant: `ba-k1-s1.jpg`, `ba-k1-s2.jpg`, `ba-k2-s1.jpg`, `ba-k2-s2.jpg`, `ba-k3-s1.jpg`, `ba-k3-s2.jpg`
-- Ugly photo: `ba-k3-ugly.jpg`
+- Elegant: `ba-k3-s1.jpg`, `ba-k3-s2.jpg` (K1/K2 dropped in the fix pass: no honest same-subject pair)
 - Hindi 2-line QA: `hindi-2line-ba.jpg`
 - Phone: `ba-k3-feed.jpg`
 
@@ -120,28 +165,28 @@ Reels:
 - `reels/product-reel-k1.webm` (720x1280 VP9 + Opus), key frames `reels/product-reel-k1-contact.jpg`, 1080-wide frames in `reels/keys-product-reel-k1/` (7 files, named `<ms>__<moment>.jpg`)
 - `reels/product-reel-c1-collab.webm` (720x1280 VP9 + Opus), key frames `reels/product-reel-c1-collab-contact.jpg`, 1080-wide frames in `reels/keys-product-reel-c1-collab/` (6 files, named `<ms>__<moment>.jpg`)
 - `reels/before-after-k3.webm` (720x1280 VP9 + Opus), key frames `reels/before-after-k3-contact.jpg`, 1080-wide frames in `reels/keys-before-after-k3/` (5 files, named `<ms>__<moment>.jpg`)
-- `reels/offer-k2.webm` (720x1280 VP9 + Opus), key frames `reels/offer-k2-contact.jpg`, 1080-wide frames in `reels/keys-offer-k2/` (7 files, named `<ms>__<moment>.jpg`)
+- `reels/offer-k2.webm` and `reels/offer-k1.webm` (720x1280 VP9 + Opus), key frames `reels/offer-k*-contact.jpg`, 1080-wide frames in `reels/keys-offer-k*/`
 
 | Reel | Beat (music/v1) | Cut | Structure |
 |---|---|---|---|
 | Product Reel K1 | Chai Break, 90 BPM | 24.00 s + 10.67 s (4 bars) | bars 1-2 build (shot per beat, 3 words), bar 3 drop at the track's second drop (29.33 s), bar 4 end = frame 0 + CTA |
 | Product Reel C1 | Desi Swag, 104 BPM | 25.38 s + 9.23 s | same, with the FREE GIFT · @neel.threads label on every frame |
 | Before/after K3 | Rooftop Tabla, 94 BPM | 17.88 s + 10.21 s | wipe on the bar-2 downbeat, card from the drop (bar 3), wipe back in the last half bar |
-| Offer K2 | Dhol Bounce, 124 BPM | 23.23 s + 7.74 s | number settles at 0 s, sheen at 1.2 s, the drop (bar 2) pulses the number and swaps the circle photo each bar, last bar returns to photo 1 |
+| Offer K2 / K1 | Dhol Bounce, 124 BPM | 25.16 s + 7.74 s | frame 0 has the CTA; sheen at 1 s; drop (bar 2): K1 breaks out to a frame-wide photo, K2 (soft) grows the circle; photo swap every 2 beats; bar 4: CTA end card slides up and away to frame 0 |
 
 ## Other files
 - `grid/grid-crop-overlay.jpg`: covers with the part the 3:4 grid crop trims shaded red (4:5 loses 34 px each side; 9:16 keeps y 240-1680). Nothing that matters is trimmed.
 - `grid/profile-grid-3x4.jpg`: the cropped covers as a profile grid.
 - `qa/`: the brief's Hindi QA name "गुलाब पिस्ता केक" on six templates (matras and conjuncts intact, no tracking).
-- `ugly/ugly-contact-sheet.jpg`: raw ugly photo → template, for all nine ugly renders.
+- `ugly/ugly-contact-sheet.jpg` and `ugly/rescue-*.jpg`: raw ugly photo → template, with what the kit did (7 pairs).
 - `phone/`: `ba-k3-feed.jpg`, `collab-c1-feed.jpg`, `collab-c1-reels.jpg`, `fest-k2-status.jpg`, `love-k2-feed.jpg`, `newin-k1-feed.jpg`, `offer-k3-status.jpg`, `prices-k2-feed.jpg`, `reel-k1-reels.jpg`, `restock-k1-status.jpg`
-- `_renderer/`: the HTML/JS used to draw every file here (mockup tooling, not app code; paths point at a scratch folder).
+- `_renderer/`: the HTML/JS used to draw every file here (mockup tooling, not app code). Run from `_renderer/`: `python3 prep2.py`, `python3 gen3.py`, `node run.js jobs-fix.json ..`, `FRAMES=/tmp/f node video.js reels-fix.json`, `python3 rescue.py`, `node phone.js`, `python3 grid.py`.
 - `CREDITS.md`: photo sources and licences.
 
 ## Looks
 - **Elegant** (Paper look): ground = brand colour tinted to L 0.96, ink #1B1714, accent = brand colour. Deep look on the Christmas and New Year festival posts.
 - **Bold** (3 templates, one per kit): New in K1, Offer K2, Price list K3. Ground = brand colour, ink = Paper, the price pill flips to Paper.
-- **Status**: native 9:16 for Price list and Restock; the generic adapter (card at 840 wide, name at y 262, CTA pill at y 1560) for New in, Customer love, Festival and the Collab cover.
+- **Status**: native 9:16 for all five static templates (fix pass; the generic card adapter is no longer used).
 - **Collab**: the label pill "FREE GIFT · @neel.threads" (Label 26, Paper on 85% Ink) on every slide and every Reel frame; the last slide becomes "Get the look" (where to buy, code, "gifted to me").
 
 ## What changed across the critique rounds
@@ -149,8 +194,8 @@ Reels:
 2. Round 2 → 3: Product Reel lost the muddy blurred backdrop and the endless mat; CTA moved above y 1482 and the wordmark shows only on the Status cut; Offer no longer starts at "0%"; Hindi ring text no longer stretches letter spacing (it was splitting matras); ugly photos get an automatic lift; the Collab cover label moved off the product name; the creator's last slide is no longer a shop's "How to order".
 3. Photos: the boutique kit moved from block-print kurtas to bandhani dupattas because that is what licensed photos exist for; copy follows.
 
-## Open points for the lead
-- **Status adapter** (New in, Customer love, Festival) is a clean card on the ground, but it is still a shrink. If the owner fails 2 of 5, draw those three natively (§12).
-- **Ugly set** is real photos degraded (dark, soft, noisy, colour cast, tilt). No licensed "product on a bedsheet" photo was found; the nearest are the henna hand on a patterned cloth (K3) and the cluttered fabric shelves (K2).
-- **Photo sharpness**: sources are 960 px thumbnails (Wikimedia limits); full-bleed frames are upscaled and a little soft. The layouts are not affected.
-- **K3 Before/after** uses two different hands (paste and colour). A real artist would shoot the same hand.
+## Open points for the lead (after the fix pass)
+- **K2 photos are still 960 px**, because no licensable hi-res bandhani was found. K2 stays matted and never goes full bleed. A real shop's own photos (or a shoot) would fix this.
+- **The K3 Before/after is a mock pair** (one photo, recoloured). Before the pilot, get a real same-hand pair from a mehendi artist.
+- **The ugly scenes are licensed photos, degraded.** They are real beds, rooms and clutter, but staged by photographers. Before the owner review, a team phone set (a steel counter under a tube light) would be stronger proof.
+- **The very dark K3 scene stays grainy after the fix.** The grade lifts it honestly; it does not invent detail.

@@ -84,10 +84,10 @@ function collabPill(S, y = 262) {
   const s = S.k.hi ? `विज्ञापन · ${C1.brand}` : `${C1.label} · ${C1.brand}`;
   return pill(72, y, 52, 'rgba(27,23,20,.85)', PAPER, s, { cls: S.k.hi ? 'lab hi' : 'lab', size: 26 });
 }
-function ringText(d, label, col, size, fam = "'Inter Tight'", weight = 600, spacing = 0.12) {
+function ringText(d, label, col, size, fam = "'Inter Tight'", weight = 600, spacing = 0.12, isHi = false) {
   const r = d / 2 - size * 0.95;
   const c = 2 * Math.PI * r;
-  return `<svg width="${d}" height="${d}" viewBox="0 0 ${d} ${d}" style="position:absolute;left:0;top:0;overflow:visible"><defs><path id="rg${d}" d="M${d / 2},${d / 2} m-${r},0 a${r},${r} 0 1,1 ${2 * r},0 a${r},${r} 0 1,1 -${2 * r},0"/></defs><text data-ringfit="${(c * 0.97).toFixed(1)}" font-family="${fam}" font-weight="${weight}" font-size="${size}" fill="${col}" letter-spacing="${spacing}em"><textPath href="#rg${d}">${label}</textPath></text></svg>`;
+  return `<svg width="${d}" height="${d}" viewBox="0 0 ${d} ${d}" style="position:absolute;left:0;top:0;overflow:visible"><defs><path id="rg${d}" d="M${d / 2},${d / 2} m-${r},0 a${r},${r} 0 1,1 ${2 * r},0 a${r},${r} 0 1,1 -${2 * r},0"/></defs> <text data-ringfit="${(c * 0.97).toFixed(1)}" ${isHi ? 'data-hi="1"' : ''} font-family="${fam}" font-weight="${weight}" font-size="${size}" fill="${col}" letter-spacing="${spacing}em"><textPath href="#rg${d}">${label}</textPath></text></svg>`;
 }
 const ease = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
 const easeIO = (t) => { t = Math.max(0, Math.min(1, t)); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };

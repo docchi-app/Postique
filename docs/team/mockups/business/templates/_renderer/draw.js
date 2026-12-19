@@ -5,13 +5,17 @@ window.draw = async (j) => {
   const th = theme(k, look);
   const story = j.fmt === 'story' || !!j.status;
   const W = 1080, H = story ? 1920 : 1350;
-  const set = (PHOTOS[j.kit] || {})[j.tpl] || [];
-  const ph = (i) => { const p = set[i % Math.max(1, set.length)] || { n: 'missing' }; return { src: P(j.ugly ? p.n + '.ugly' : p.n), fx: p.fx, fy: p.fy, auto: !!j.ugly }; };
+  const set = j.photos || (PHOTOS[j.kit] || {})[j.tpl] || [];
+  // ugly jobs use the kit's auto-fixed version (<slot>.fix.jpg: white balance, levels, lift, denoise; see prep2.py); hr = source >= 1600 px, allowed full bleed
+  const ph = (i) => { const p = set[i % Math.max(1, set.length)] || { n: 'missing' }; return { src: P(j.ugly ? p.n + (j.raw ? '.ugly' : '.fix') : p.n), fx: p.fx, fy: p.fy, hr: !!p.hr && !j.ugly, auto: false }; };
   let copy = COPY[j.kit === 'c1' ? 'k2' : j.kit];
+  if (j.copyPatch) { copy = JSON.parse(JSON.stringify(copy)); for (const key in j.copyPatch) Object.assign(copy[key], j.copyPatch[key]); }
   if (j.qaName) { copy = JSON.parse(JSON.stringify(copy)); const q = j.qaName; copy.newin.name = q; copy.reel.name = q; copy.ba.service = q; copy.restock.name = q; copy.restock.sub = q + ' वापस आ गया'; copy.offer.title = q + ' पर'; copy.fest.greet = q; }
   const S = { k, th, look, fmt: j.fmt || 'feed', W, H, slide: j.slide || 0, t: j.t, ugly: !!j.ugly, collab: j.kit === 'c1', ph, copy, target: j.target, beat: j.beat, bar: j.bar, drop: j.drop, forcePhase: j.forcePhase, forceWipe: j.forceWipe, forceCard: j.forceCard };
   let html;
-  if (j.status) {
+  if (j.status && TPL[j.tpl + 'S']) {
+    html = TPL[j.tpl + 'S']({ ...S, fmt: 'story', W: 1080, H: 1920, t: j.t ?? 99, cta: j.cta });
+  } else if (j.status) {
     const inner = TPL[j.tpl]({ ...S, fmt: 'feed', W: 1080, H: 1350, slide: 0, t: 99 });
     const cta = j.cta || (k.hi ? `व्हाट्सऐप करें &nbsp;<span class="num">${k.wa}</span>` : `${j.tpl === 'fest' || j.tpl === 'newin' ? 'Order' : 'Order'} on WhatsApp &nbsp;<span class="num" style="font-weight:500">${k.wa}</span>`);
     html = TPL.status({ ...S, W: 1080, H: 1920, t: j.t ?? 6 }, inner, cta);
@@ -39,7 +43,9 @@ window.draw = async (j) => {
     const lp = document.createElementNS(NS, 'path'); lp.setAttribute('id', 'measure-line'); lp.setAttribute('d', 'M0,-999 h100000'); svg.querySelector('defs').appendChild(lp);
     const m = tx.cloneNode(true); m.querySelector('textPath').setAttribute('href', '#measure-line'); svg.appendChild(m);
     const len = m.getComputedTextLength(); m.remove(); lp.remove();
-    if (len > 0) tx.setAttribute('font-size', Math.max(16, Math.min(fs * 1.08, fs * target / len)).toFixed(2));
+    if (len <= 0) return;
+    if (tx.dataset.hi) { tx.setAttribute('font-size', Math.max(26, Math.min(fs * 1.25, fs * target / len)).toFixed(2)); }
+    else { const tp = tx.querySelector('textPath'); tp.setAttribute('textLength', target.toFixed(1)); tp.setAttribute('lengthAdjust', 'spacing'); }
   });
   await Promise.all([...c.querySelectorAll('img')].map((i) => i.decode().catch(() => console.warn('IMG-FAIL', i.src))));
   return { W, H };

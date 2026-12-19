@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path');
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   p.on('console', (m) => { if (/FIT|IMG|rror/.test(m.text())) console.log('  console:', m.text()); });
   p.on('pageerror', (e) => console.log('  pageerror:', e.message));
-  await p.goto('file://' + path.resolve(__dirname, 'r/render.html'));
+  await p.goto('file://' + path.resolve(__dirname, 'render.html'));
   await p.evaluate(() => document.fonts.ready);
   for (const j of jobs) {
     const { W, H } = await p.evaluate((j) => window.draw(j), j);

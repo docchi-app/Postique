@@ -2,7 +2,7 @@ import sys,glob,os
 from PIL import Image, ImageDraw, ImageFont
 FONT=sys.argv[3]
 name=sys.argv[1]; out=sys.argv[2]
-fs=sorted(glob.glob(f'out/keys/{name}/*.jpg'))
+fs=sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','reels','keys-'+name,'*.jpg')))
 W=300; H=int(W*1920/1080)
 f=ImageFont.truetype(FONT,20); fb=ImageFont.truetype(FONT,26)
 s=Image.new('RGB',(len(fs)*(W+16)+16,H+110),(24,22,20)); d=ImageDraw.Draw(s)

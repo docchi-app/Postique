@@ -30,6 +30,29 @@ From the app's own sample set (Unsplash Licence, credited in `public/samples/CRE
 - `k3-hand3`: `mehendi-hands`
 - `k3-hand4`: `bangles-hands`
 
+## Fix pass photos (Unsplash, fetched 2026-12-19)
+
+From [Unsplash](https://unsplash.com) under the [Unsplash License](https://unsplash.com/license). No Unsplash+ image is used.
+Fetched from the CDN at 2000 px wide (`images.unsplash.com/{photoPath}?fm=jpg&q=85&w=2000&fit=max`).
+The hero slots are only re-encoded. The `u-*` slots are real scenes (bed, bedsheet, dark room, cluttered counter). `prep2.py` makes from them
+a budget-phone capture (`<slot>.ugly.jpg`: tilt, colour cast, underexposure, softness, noise, heavy JPEG) and the kit's auto fix of that capture (`<slot>.fix.jpg`).
+
+| Slot | Source (photoPath) | Photographer | Used in |
+|---|---|---|---|
+| `k1-cake2` | https://images.unsplash.com/photo-1713274786002-fc911a7939e5 | Olga Petnyunene | New in K1, Offer K1 (Reel) |
+| `k1-cookies` | https://images.unsplash.com/photo-1558961363-fa8fdf82db35 | Mae Mu | Product Reel K1 (the one shot), Offer K1, Customer love K1 |
+| `k1-brownies` | https://images.unsplash.com/photo-1769434128994-fa6634bf6310 | Mila | Restock K1, Offer K1 |
+| `k3-bridal` | https://images.unsplash.com/photo-1525135850648-b42365991054 | Vitaliy Lyubezhanin | Restock K3, Product Reel K3 |
+| `k3-hands` | https://images.unsplash.com/photo-1730003873829-09b4b16444c1 | anik das | New in K3 |
+| `k3-paste` | https://images.unsplash.com/photo-1566644500975-b5ea36c6594e | Mee Nee | Before/after K3 "before"; `k3-stain` (the "after") is this photo recoloured, a MOCK |
+| `u-bedcookies` | https://images.unsplash.com/photo-1757256267890-93ccefd8a340 | Jovan Vasiljević | ugly: Product Reel K1 |
+| `u-sheetcookies` | https://images.unsplash.com/photo-1766186157154-467e3f45da81 | Stacy | ugly: Offer K1 |
+| `u-bedtray` | https://images.unsplash.com/photo-1721522291144-4c712d48d371 | Lisa Anna | ugly: Festival K1 |
+| `u-box` | https://images.unsplash.com/photo-1622467827417-bbe2237067a9 | Conor Brown | ugly: Restock K1 |
+| `u-cloths` | https://images.unsplash.com/photo-1717585679395-bbe39b5fb6bc | Jainica Dhingra | ugly: New in K2 |
+| `u-mehndi` | https://images.unsplash.com/photo-1782876224837-e7163083c4c7 | Sudhan Chitgopkar | ugly: New in K3 |
+| `u-hands` | https://images.unsplash.com/photo-1732118400647-a81e3b37be87 | Faama Rajpoot | ugly: Restock K3 |
+
 Music in the Reel cuts: Postique's own beats from `music/v1` (see `music/v1/CREDITS.md`).
 
 Fonts: Instrument Serif, Inter Tight, Caveat, Tiro Devanagari Hindi, Mukta, Kalam (Google Fonts, SIL Open Font License).

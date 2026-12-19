@@ -20,7 +20,7 @@ Fixed inks: Paper #F6F1E9, Stone #E7DFD3, Ink #1B1714.
 **K1 Gulmohar Bakes**
 - New in: Dark Chocolate Truffle Cake, ₹1,100 / kg (half kg ₹600), eggless
 - Product Reel: Brown Butter Cookies, ₹450 / box of 6
-- Restock: Fudge Brownies, ₹380 / box of 4 ("BACK")
+- Restock: Fudge Brownies, ₹380 / box of 4 ("BACK"); ring text "FRESH TODAY · PUNE" (no shop name: the wordmark already shows it)
 - Offer: 15% OFF on every Christmas order above ₹1,500, till Sunday 21 Dec
 - Before/after: Custom cookie boxes, ₹450 onwards
 - Festival: Merry Christmas, plum cake orders open till 23 Dec
@@ -43,7 +43,7 @@ Fixed inks: Paper #F6F1E9, Stone #E7DFD3, Ink #1B1714.
 - Shipping: Jaipur next day, elsewhere 4 to 6 days; exchange within 7 days
 
 **K3 मेहर स्टूडियो**
-- New in (service): राजस्थानी दुल्हन मेहंदी, ₹5,100 से (DA suggests the kicker "नई डिज़ाइन" instead of "नया आया")
+- New in (service): राजस्थानी दुल्हन मेहंदी, ₹5,100 से, kicker "नई डिज़ाइन" (fix pass)
 - Product Reel: ऑर्गेनिक मेहंदी कोन, ₹600 / 12 कोन
 - Restock: "सिर्फ़ 3 बचे": दिसंबर की दुल्हन बुकिंग, सिर्फ़ 3 तारीख़ें बचीं
 - Offer: 20% छूट पूरे दुल्हन पैकेज पर, रविवार 21 दिसंबर तक
@@ -56,7 +56,7 @@ Fixed inks: Paper #F6F1E9, Stone #E7DFD3, Ink #1B1714.
 **C1 @riya.wears × @neel.threads**
 - Free gift (barter). Label on every slide and frame: "FREE GIFT · @neel.threads"; caption first line "Ad · @neel.threads (free gift)"
 - Code RIYA10 (10% off, till 31 Dec)
-- Open (DA SHOULD): one product, one name, one price. Proposed: Bandhani Mul Dupatta, ₹990, photo k2-drape.
+- One product, one name, one price (fix pass): Bandhani Mul Dupatta, ₹990, photo k2-drape, on every slide, Reel and Status.
 
 ## Renderer
 `_renderer/` runs offline: photos in `photos/use/` (`<slot>.jpg` and the degraded `<slot>.ugly.jpg`), fonts in `fonts/` (OFL) via `fonts.local.css`. Stills: `node run.js <jobs.json> <outdir>` (jobs from `gen.py` and `gen2.py`). Reels: `node video.js reels.json` (needs ffmpeg). `phone.js`, `prep.py` and `uglysheet.py` still point at the original scratch paths; edit them before use.
