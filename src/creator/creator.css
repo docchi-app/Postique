@@ -634,3 +634,38 @@
 .cr-fields .cr-item + .cr-item {
   margin-top: 8px;
 }
+
+/* Hidden Creator preview switch */
+.cr-preview-row {
+  justify-content: space-between;
+}
+.cr-switch {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--line);
+  transition: background var(--fast) ease;
+}
+.cr-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform var(--fast) var(--ease-out);
+}
+.cr-switch.on {
+  background: var(--accent);
+}
+.cr-switch.on::after {
+  transform: translateX(18px);
+  background: #0b0b0c;
+}
+.cr-sheet .cr-note {
+  margin: 12px 4px 4px;
+}

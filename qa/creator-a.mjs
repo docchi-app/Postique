@@ -110,6 +110,30 @@ const readKit = async (pg) => (await kitRow(pg, 'kit'))[0] ?? null;
   await pg.context().close();
 }
 
+/* ---------------- hidden Creator preview switch (test builds): 7 taps on "About" in Settings */
+{
+  const pg0 = await page('0', LANG);
+  await pg0.waitForSelector('.gb');
+  await pg0.click('.gb');
+  await pg0.waitForSelector('.about b');
+  for (let i = 0; i < 6; i++) await pg0.click('.about b');
+  check((await pg0.locator('.cr-sheet').count()) === 0, 'Preview switch: 6 taps open nothing');
+  await pg0.click('.about b');
+  await pg0.waitForSelector('.cr-preview-row');
+  check(/Off|बंद/.test(await pg0.textContent('.cr-preview-row')), 'Preview switch: 7 taps open "Creator preview: Off"');
+  await audit(pg0, '.cr-sheet', 'Creator preview sheet');
+  await shot(pg0, '13-preview');
+  await pg0.evaluate(async () => (await import('/src/platform/back.ts')).closeTopOverlay());
+  await pg0.waitForSelector('.cr-sheet', { state: 'detached', timeout: 3000 }).catch(() => {});
+  check((await pg0.locator('.cr-sheet').count()) === 0, 'Preview switch: Back closes it');
+  for (let i = 0; i < 7; i++) await pg0.click('.about b');
+  await Promise.all([pg0.waitForEvent('load'), pg0.click('.cr-preview-row')]);
+  check((await pg0.evaluate(() => localStorage.getItem('postique.dev.creator'))) === '1', 'Preview switch: writes postique.dev.creator = 1 and reloads');
+  await pg0.waitForSelector('.cr-card');
+  check(true, 'Preview switch: Creator is on after the reload (first-run card)');
+  await pg0.context().close();
+}
+
 /* ---------------- first run, name, photos, aha (A1, A2, A3, A8) */
 const pg = await page('1');
 await pg.waitForSelector('.cr-card');

@@ -73,6 +73,10 @@ export type StringsA = {
   done: string;
   /** "Using photo from Tue" chip next to Skip */
   using: (d: string) => string;
+  previewTitle: string;
+  previewOn: string;
+  previewOff: string;
+  previewNote: string;
   addItem: string;
   deleteList: string;
   newList: string;
@@ -148,6 +152,10 @@ const en: StringsA = {
   colourPhotos: 'From your photos',
   done: 'Done',
   using: (d) => `Using photo from ${d}`,
+  previewTitle: 'Creator preview',
+  previewOn: 'On',
+  previewOff: 'Off',
+  previewNote: 'The app restarts to switch. Your photos and drafts stay.',
   addItem: 'Add item',
   deleteList: 'Delete list',
   newList: 'New price list',
@@ -223,6 +231,10 @@ const hi: StringsA = {
   colourPhotos: 'आपकी फ़ोटो से',
   done: 'हो गया',
   using: (d) => `${d} की फ़ोटो`,
+  previewTitle: 'क्रिएटर प्रीव्यू',
+  previewOn: 'चालू',
+  previewOff: 'बंद',
+  previewNote: 'बदलने के लिए ऐप फिर से खुलेगा। आपकी फ़ोटो और ड्राफ़्ट रहेंगे।',
   addItem: 'आइटम जोड़ें',
   deleteList: 'लिस्ट हटाएँ',
   newList: 'नई रेट लिस्ट',
