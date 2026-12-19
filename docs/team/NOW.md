@@ -21,7 +21,10 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
 ## Live children (report to lead #14)
-- Creator R1 Plan DA session_01DKV8rhm94VtKfbyvPh3eMT: r1 done (da/creator-r1 ea2594a); spec v2 written (M2 rejected per D-071; watermark off per D-063). r2 running on spec v2. Then B0 contract → builders C (frames+checker, first), A, B, D.
+- Creator R1 BUILDING (spec v3 features/creator-r1.md @ 8bd440a; Plan DA archived, da/creator-r1 0e67a7f). Integration branch feat/creator-r1 (8bd440a).
+  - Builder N session_01DKV8rixUELthf3r47kvXhx: ShareKit native, feat/creator-sharekit, NATIVE_API 4. Merges to main FIRST (flag off) → APK to the owner's S24 → lead dispatches pages.yml ota_flag=none once → tell the owner the v3 channel froze.
+  - Builder C session_01DKV8rhYLdAaagMWTnLqFEr: B0 contract push on feat/creator-r1 (sends the full sha) → then feat/creator-r1-c (frames, fonts, oklch, fitText, checker).
+  - NEXT on the B0 sha: spawn A (kit/setup/Home/Today, feat/creator-r1-a), B (templates + Look, feat/creator-r1-b), D (share, feat/creator-r1-d). Sonnet high; same brief shape as N/C.
 ## Older (lead #13)
 - Transcode CI fix MERGED 6224618 (lead T0, test-only: 30 s Reel 1500 s limit, B7 waits for drain, testHook fault guard). Cause: emulator 30 s export crept past 600 s (red since 370e144, not Season 1). Verified green on run 50454934590. Investigator session_01DKV8rhsUZHDXmR8b2UeN6z → archive.
 - (see top) Creator R1 state is in 'FIRST for lead #14'.
