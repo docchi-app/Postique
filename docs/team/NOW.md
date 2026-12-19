@@ -4,8 +4,8 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 
 ## FIRST for lead #14
 1. (done) Session id on the Lead line. No live children (all archived).
-2. Owner is reviewing CREATOR REVIEW PAGE 2: https://claude.ai/artifact/SR5HqjvvNK4kAZazSuGw32 (sections 0 + A–M; replies "Approve" or changes by letter). Page 1 (superseded): YAz23ixRkoexoxm247n8HA.
-3. On approval: write build specs per START.md process + the STANDING template quality process (D-069): features/business.md → split into Creator R1 specs (B1 setup inline + kit, B2 Personal|Creator Home + Today, B3 first 4 templates New in/Offer/Restock/Price list + Status + Look sheet options, B4 share by target + ask-once + Share→Postique intent/PWA share_target, B5 next 4 templates + Brand deal, B6 counter fields D-042 amendment) and the Reels engine (B-056) → Plan DA → builders (Sonnet high) → Review DA → owner shots. Then template factory (D-064) from the first 4.
+2. APPROVED (D-070, owner 13:13Z, via lead #13): CREATOR REVIEW PAGE 2: https://claude.ai/artifact/SR5HqjvvNK4kAZazSuGw32 (sections 0 + A–M; replies "Approve" or changes by letter). Page 1 (superseded): YAz23ixRkoexoxm247n8HA.
+3. NOW: write build specs (editor sheet layout MUST per D-070) per START.md process + the STANDING template quality process (D-069): features/business.md → split into Creator R1 specs (B1 setup inline + kit, B2 Personal|Creator Home + Today, B3 first 4 templates New in/Offer/Restock/Price list + Status + Look sheet options, B4 share by target + ask-once + Share→Postique intent/PWA share_target, B5 next 4 templates + Brand deal, B6 counter fields D-042 amendment) and the Reels engine (B-056) → Plan DA → builders (Sonnet high) → Review DA → owner shots. Then template factory (D-064) from the first 4.
 4. Owner wants ONE message per finished thing; batch questions ≤4 with recommendations; think deeply (Plan DA ≥2 rounds) before showing plans: "you mostly give average output at first".
 
 ## Creator R1 sources (canonical)
