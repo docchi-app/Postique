@@ -51,6 +51,7 @@ import type { CreatorState } from '../creator/contract';
 import { creatorR1 } from './shellFlags';
 import { creatorTools, wordsMeter } from '../creator/tools';
 import { ctaFor } from '../creator/cta';
+import { loadCreatorFonts } from '../creator/fonts';
 
 export type Draft = {
   tpl: Template;
@@ -1019,7 +1020,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useBack(open && !desktop && detent === 'full', () => setDetent('half'));
   useBack(howOpen, () => setHowOpen(false));
   // Creator R1 mount (owner B): a Creator draft has its own tool bar (Photos · Words · Look, + Music on the Offer Reel) and Look panel.
-  const cr = creatorR1() && d.creator ? creatorTools(d, { set, hi: lang === 'hi' }) : null;
+  // Creator fonts load on the first Creator draft that opens (never for Personal); the preview redraws once they are in.
+  const [, crFontsIn] = useReducer((n: number) => n + 1, 0);
+  const isCreator = creatorR1() && !!d.creator;
+  useEffect(() => {
+    if (isCreator) void loadCreatorFonts().then((ok) => ok && crFontsIn());
+  }, [isCreator]);
+  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi' }) : null;
   // Creator R1 mount (owner D): the main button says "Share" for a Creator post and may open its own Share sheet.
   const cta = creatorR1() ? ctaFor(d, lang === 'hi') : null;
   const toolList: Tool[] = cr ? cr.tools : d.tpl.beat ? REEL_TOOLS : TOOLS;
