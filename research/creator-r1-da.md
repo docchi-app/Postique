@@ -16,7 +16,7 @@ Target: features/creator-r1.md (lead draft v1, 5d31f9d). Evidence is file:line o
 ## MUST (5)
 **M1 B0 contract before any builder** (draft below). Builders don't edit types.ts, render.ts, codec.ts, App.tsx or i18n.ts beyond B0 stubs.
 
-**M2 R1 ships OTA-only. Share → Postique (Android) moves to the R1.1 APK (NATIVE_API 4) with video and background removal.** D builds the intake sheet (17/18/20) behind `Capacitor.isPluginAvailable('ShareIn')`, fed by a QA test hook. Native = ~60-line own `ShareInPlugin` (ACTION_SEND/SEND_MULTIPLE image/* on launch + `onNewIntent`, copy URIs to cache, JS `getPending()` + `shared` event); no community plugin. If the owner wants it in R1, R1 = NATIVE_API 4 and API-3 installs freeze: owner's call.
+**M2 (superseded by D-071, see the addendum at the end)** ~~R1 ships OTA-only; Share → Postique moves to the R1.1 APK.~~ D builds the intake sheet (17/18/20) behind `Capacitor.isPluginAvailable('ShareIn')`, fed by a QA test hook. Native = ~60-line own `ShareInPlugin` (ACTION_SEND/SEND_MULTIPLE image/* on launch + `onNewIntent`, copy URIs to cache, JS `getPending()` + `shared` event); no community plugin. If the owner wants it in R1, R1 = NATIVE_API 4 and API-3 installs freeze: owner's call.
 
 **M3 Fidelity by port, not rewrite.** Port `frames.js` path generators verbatim to `src/engine/frames-creator.ts`: they emit SVG path data, so `new Path2D(d)` clip/stroke works. Fonts: Tiro Devanagari Hindi, Mukta, Kalam loaded lazily on first Creator open (like `loadChipFonts`, Editor.tsx:417), self-hosted for offline native. OKLCH → hex in TS (no CSS oklch/color-mix). Ring text: draw straight offscreen, warp onto the arc in 1–2 px slices (shaping survives). Blur/shadows baked once per (photo, size, frame). AC: side-by-side diff sheet per template × kit × format (mockup | app export), Design DA signs.
 
@@ -77,3 +77,37 @@ Mount points, one owner each: `Editor.tsx` gets `creatorTools(d)` (B, returns th
 1. Share → Postique (Android) in the R1.1 APK, not R1? **Yes** (M2).
 2. Look at half detent: one row + sub-tabs, 4 rows at full? **Yes** (M5).
 3. Watermark on Creator posts: keep it, with a fixed checked spot per format? **Keep, checked** (M4).
+
+## Addendum (r1b, after D-071): cheapest correct native path inside NATIVE_API 4
+Owner decided: share-in ships in R1 with a new APK (NATIVE_API 4), and R1.1 becomes 5. Below, M2 is replaced. Every change under `android/` moves the fingerprint (scripts/native-api.mjs:41), so **anything native that R1 needs and is not in this APK waits for API 5**.
+
+**Native gap the draft misses.** AC-D2 ("direct to WhatsApp / WhatsApp Business") and AC-D4 ("two WhatsApps → two Status buttons") need native code too. Today's only outbound path is `Share.share({ files })` (src/platform/nativeSave.ts:115). It can't pick a target package, and with targetSdk 35 (android/variables.gradle:4) the app can't even see which WhatsApps are installed without a `<queries>` block. If this is left out of API 4, the R1 Share sheet falls back to the system chooser.
+
+**M2′ One plugin, `ShareKitPlugin.java` (~150 lines), with all of R1's native code in the API-4 APK:**
+1. **In.** Add an `intent-filter` on MainActivity for `SEND` + `SEND_MULTIPLE`, `image/*` (no video in R1: the JS answers it with a toast).
+   - Copy NotifyPlugin's pattern (NotifyPlugin.java:33-60): handle the intent in `load()` for a cold start and in `handleOnNewIntent()` for a warm start (launchMode singleTask, AndroidManifest.xml:16). Then `notifyListeners('shared', …, true)` (retained until JS listens), and finally `setAction(ACTION_MAIN)` with a consumed id so a task restore doesn't deliver it twice.
+   - **Copy the bytes natively, at once, on a background thread.** The URI grant ends with the activity, and process death loses it. Write to `cache/in/<uuid>.jpg`, outside the FileProvider's `out/` path (res/xml/file_paths.xml).
+   - **While copying: decode HEIC/HEIF, apply EXIF rotation, downscale to 2048 px on the long side and encode JPEG q90.** The WebView can't decode HEIC, and a 50 MP S24 shot is too large for the bridge or Recent.
+   - Cap at 10 images and send JS paths. JS reads them with `fetch(Capacitor.convertFileSrc(uri))`, as transcode.ts:35 already does; no base64 over the bridge. `getPending()` serves JS loaded after the event, e.g. after an OTA reset.
+2. **Out.** `installed()` → `{ wa, wab, ig }` through `<queries><package>` for com.whatsapp, com.whatsapp.w4b and com.instagram.android.
+   - `shareTo({ files, pkg, text })` sends `ACTION_SEND(_MULTIPLE)` with `setPackage` and a FileProvider grant, with EXTRA_TEXT for the caption (WhatsApp uses it). If the package is missing or the send throws, it falls back to the chooser.
+   - Instagram Story: `com.instagram.share.ADD_TO_STORY`; feed: `setPackage`. The Instagram caption comes from the clipboard only (Instagram ignores EXTRA_TEXT).
+   - Honest copy: there is no public "post to WhatsApp Status" intent. The WhatsApp chat picker opens with "My status" at the top, so the button says "WhatsApp → My status", not "Posted".
+3. **Not native:** the Photo Picker (web input, AC-A2), the clipboard, and colour.
+
+**Back and task.** Share from WhatsApp opens Postique in its own task (singleTask), so system Back at the intake root leaves the app, not WhatsApp. AC: Back closes the intake sheet first, then at root follows today's root rule (android-back.md). Don't add a separate share activity: that means more native code and two WebViews.
+
+**Sequencing (the cheapest correct order):**
+1. **D-native first, as its own small branch.** It holds the plugin, the manifest changes and the JS wrapper `src/platform/shareKit.ts` with a web stand-in in the vite alias list (vite.config.ts:92-99, like `@capacitor/share`), plus `native-api.json` 4 with the fingerprint updated through `--update`. The lead merges it early, with the `creatorR1` flag off, so there's nothing visible.
+2. **APK to the owner's S24 in week 1.** Every later Creator slice then arrives over the v4 OTA channel, and native scope freezes at that merge.
+3. **First Pages run after the bump fails to pack** (NOW.md gotcha). The lead dispatches pages.yml once with `ota_flag=none` in that merge's commit window, and no one else touches CI on main meanwhile (D-057; android.yml cancel-in-progress gotcha).
+4. **The v3 channel freezes at its last bundle**, so API-3 installs get nothing more. That's acceptable pre-launch (test phones only), but say it to the owner in the merge note.
+
+**ACs to add (D-native):**
+- Cold start: share 1 and 3 photos from Google Photos and from WhatsApp, with the app killed first. Warm start: the same with the app in the background.
+- Process death: open the share, kill the app from adb, reopen. Expected: no duplicate intake and no crash.
+- HEIC input becomes an upright JPEG. A shared video gets the toast. 11 images: the first 10 are kept, with a toast.
+- `installed()` reports correctly on the S24 with WA + WAB. `shareTo` opens the right app with the caption. A missing app falls back to the chooser.
+- These run through the android/ci emulator scripts with an `am start -a android.intent.action.SEND` line plus one S24 manual pass. A new `android/ci/sharein.sh` is added to the existing android.yml run, with no new workflow.
+
+**Not taken:** community send-intent plugins. They add a dependency the fingerprint check also tracks and a licence row in Settings (build.gradle:69), and none of them cover HEIC or the outbound package targeting. The PWA share_target stays LATER (no manifest; iOS ignores it).
