@@ -1,6 +1,8 @@
 import { newDraft, type Draft } from '../ui/Editor';
 import { loadFile, PREVIEW_SIDE } from '../engine/photo';
 import { newId } from '../drafts/store';
+import { setPendingReel } from '../music/handoff';
+import { offerMusic } from '../templates/creator/offerMusic';
 import { saver } from '../drafts/queue';
 import { templateOf } from '../drafts/codec';
 import { JOBS, templateFor } from './jobs';
@@ -31,6 +33,8 @@ export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: Crea
   const tpl = id ? templateOf(id) : undefined;
   if (!tpl) throw new Error(`createCreatorDraft: no template for ${o.job} ${o.fmt}`);
   const look = o.look ?? JOBS[o.job].defaults(liveKit());
+  // Q5 (spec defaults): the Offer Reel starts on the music/v1 default track for the kit's kind (newDraft takes the handoff once).
+  if (tpl.beat && o.job === 'cr-offer') setPendingReel({ tplId: tpl.id, len: 'short', music: offerMusic(liveKit().kind) });
   const base = newDraft(tpl);
   const raw = await Promise.all(
     base.raw.map(async (_, i) => {
