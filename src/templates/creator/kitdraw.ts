@@ -216,12 +216,12 @@ export function pricePill(cx: Cx, price: string, o: Omit<PillOpts, 'bg' | 'col'>
 }
 
 /** The kit's name set as a wordmark (the logo image is LATER: R1 draws the name, shrunk to fit `maxW`). */
-export function wordmark(cx: Cx, x: number, top: number, size: number, col: string, o: { maxW?: number; align?: 'left' | 'center'; pill?: boolean } = {}) {
+export function wordmark(cx: Cx, x: number, top: number, size: number, col: string, o: { maxW?: number; align?: 'left' | 'center'; pill?: boolean; /** Exact font size (the header row's shared fit decided it). */ px?: number } = {}) {
   const name = cx.c.kit.name;
   const hi = isHi(name);
-  let px = hi ? size * 1.05 : size * 1.15;
+  let px = o.px ?? (hi ? size * 1.05 : size * 1.15);
   const { ctx } = cx;
-  const maxW = o.maxW ?? 560;
+  const maxW = o.px ? Infinity : (o.maxW ?? 560);
   ctx.font = face('disp', px, hi);
   while (px > 26 && ctx.measureText(name).width > maxW) {
     px -= 2;
@@ -272,6 +272,8 @@ export function frame(cx: Cx, id: FrameId, R: { x: number; y: number; w: number;
 
 /** The month in India's calendar (datecopy: honours the QA clock), in the post's script. */
 export const monthName = (hi: boolean) => (hi ? dateCopy().monthHi : dateCopy().monthName);
+/** The same, as a word: "December" (the Words hint shows what the post shows, set in capitals there). */
+export const monthTitle = (hi: boolean) => (hi ? dateCopy().monthHi : dateCopy().monthName[0] + dateCopy().monthName.slice(1).toLowerCase());
 
 /** Preview-only: a dashed "add" pill where a fact is missing (X2: the saved post collapses it). Draws and logs nothing in an export (`c.preview` false). */
 export function addPill(cx: Cx, label: string, x: number, y: number, h: number, anchor: 'left' | 'right' | 'center' = 'left') {

@@ -704,17 +704,48 @@
   height: 44px;
   flex: none;
 }
-.cr-sw.dim .cr-swatch {
+.lk-sw.dim .cr-swatch {
   opacity: 0.35;
 }
-/* Full detent: four rows that fit under the card on a 390×844 and 360×640 phone without scrolling: equal columns, 44 px tiles, 16 px gutter. */
-.cr-look .v2-h {
-  margin: var(--sp-3) 0 var(--sp-1);
+/* Full detent: board 4's four rows, ALL visible (owner D-070, Design DA M2). The sheet grows to the rows and the picture takes what is left (mockup 21:
+   a picture of ~300 px on a 390×844). Pills are 40 px with a 44 px hit area; 8 px label gap, 16 px between rows. */
+.editor.v2.cr-lk {
+  --cr-look-h: 396px;
+  --a-full: min(var(--cr-look-h), calc(var(--vvh, 800px) - var(--a-top) - var(--a-bar) - 140px));
 }
-.cr-look .v2-h:first-child {
+html[lang='hi'] .editor.v2.cr-lk {
+  --cr-look-h: 414px;
+}
+.editor.v2.cr-lk .a-sheet.full .a-scroll .a-body.vt {
+  padding-bottom: var(--sp-2);
+}
+@media (max-height: 700px) {
+  .editor.v2.cr-lk {
+    --cr-look-h: 372px;
+  }
+  html[lang='hi'] .editor.v2.cr-lk {
+    --cr-look-h: 388px;
+  }
+  .a-body.vt .cr-look .v2-h {
+    margin-top: var(--sp-3);
+    margin-bottom: var(--sp-1);
+  }
+}
+.editor.v2.cr-lk .a-sheet.full .a-head {
+  min-height: 44px;
+  padding-top: var(--sp-3);
+}
+.cr-look-body {
+  position: relative;
+}
+.a-body.vt .cr-look .v2-h {
+  margin: var(--sp-4) 0 var(--sp-2);
+  line-height: 14px;
+}
+.a-body.vt .cr-look .v2-h:first-child {
   margin-top: 0;
 }
-.cr-look .hrow.cr-row {
+.cr-look .hrow.lk-row {
   display: grid;
   grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
   overflow: visible;
@@ -725,49 +756,119 @@
   justify-content: center;
   padding: 0 var(--sp-1);
   min-width: 0;
+  min-height: 40px;
+  height: 40px;
+  position: relative;
+}
+.cr-look .cr-chip::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
 }
 .cr-look .cr-frame {
   flex-direction: column;
-  gap: 1px;
+  gap: 0;
   font-size: 12px;
-  line-height: 14px;
+  line-height: 13px;
   border-radius: 14px;
+  padding-top: 2px;
+}
+.cr-look .cr-frame svg {
+  width: 16px;
+  height: 16px;
 }
 .cr-look .cr-frame em {
   position: absolute;
   font-size: 9px;
-  margin-top: 30px;
+  margin-top: 26px;
 }
-.cr-look .hrow.cr-sw {
+.cr-look .hrow.lk-sw {
   display: flex;
-  padding: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
   margin: 0 calc(var(--sp-2) * -1);
   gap: var(--sp-3);
 }
+.cr-look .cr-swatch {
+  position: relative; /* its ::after hit area is measured from the swatch, not the sheet */
+  width: 40px;
+  height: 40px;
+}
+.cr-look .cr-swatch::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+/* the Colours label with its note on the right (mockup 21) */
+.cr-hrow {
+  margin-top: var(--sp-4);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.cr-hrow .v2-h {
+  margin-right: 0;
+}
+.cr-hrow .cr-cap {
+  font-size: 12px;
+  line-height: 14px;
+  color: var(--muted);
+  text-align: right;
+}
+/* a 1 px divider under the sheet header once the body has scrolled */
+.cr-look-rule {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 1px;
+  margin: 0 calc(var(--gutter) * -1) -1px;
+  background: var(--line);
+  opacity: 0;
+  transition: opacity var(--fast, 120ms);
+}
+.cr-look-rule.on {
+  opacity: 1;
+}
 .cr-look .cr-cap {
   display: block;
-  margin: var(--sp-1) 0 0;
+  margin: 0;
   font-size: 12px;
   line-height: 16px;
   color: var(--muted);
 }
-/* Words: the Fits / Smaller text / Too long pill sits on the status row (right), under the word being typed. No zoom: it only reads. */
-.words.solo .wmeter {
-  grid-column: 2 / 5;
-  grid-row: 3;
-  justify-self: end;
-  margin: 0 var(--sp-3) 0 0;
+/* Words (screens 27-30). Keyboard up: the header row over the input is "Name · line n of m" + the fit chip; the input is in the post's own typeface. */
+.words.cr.solo .field.cur > span {
+  display: none;
+}
+.words.cr.solo .wmeter-row {
+  grid-column: 2 / 4;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: 28px;
+  padding: 0 var(--sp-1);
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.wmeter-row .wm-title b {
+  color: var(--text);
+  font-weight: 600;
+}
+.wmeter {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 20px;
-  padding: 2px 10px;
+  min-height: 24px;
+  padding: 3px 10px;
   border-radius: 999px;
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
   background: rgba(255, 255, 255, 0.06);
-  max-width: 100%;
+  flex: none;
 }
 .wmeter .dot {
   width: 6px;
@@ -791,4 +892,90 @@
 /* Half detent: the strip's own air under it, so a short phone keeps ~18 px between the chips and the tool bar (Personal's thumbnail strips carry it in their labels). */
 .cr-strip {
   padding-bottom: var(--sp-3);
+}
+
+/* Words list (no keyboard): each line of the post is a row: its name, its current text in the post's typeface, a chevron. */
+.words.cr:not(.solo) .fgroup {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: var(--sp-3) var(--sp-1) var(--sp-1);
+}
+.words.cr:not(.solo) .field {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  padding: var(--sp-3) 40px var(--sp-3) var(--sp-4);
+  border-radius: 14px;
+  background: var(--surface);
+  margin-bottom: var(--sp-2);
+}
+.words.cr:not(.solo) .field::after {
+  content: '›';
+  position: absolute;
+  right: var(--sp-4);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  color: var(--muted);
+}
+.words.cr:not(.solo) .field > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.words.cr input,
+.words.cr textarea {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  color: var(--text);
+  font-family: Inter Tight, 'Mukta', system-ui, sans-serif;
+  box-shadow: none;
+}
+.words.cr input::placeholder,
+.words.cr textarea::placeholder {
+  color: var(--text);
+  opacity: 0.78;
+}
+.words.cr [data-key='name'],
+.words.cr [data-key='sub'],
+.words.cr [data-key='d1'],
+.words.cr [data-key='d2'],
+.words.cr [data-key='d3'],
+.words.cr [data-key='ot'] {
+  font-family: 'Instrument Serif', 'Tiro Devanagari Hindi', Georgia, serif;
+  font-size: 22px;
+  line-height: 1.15;
+}
+.words.cr:not(.solo) textarea {
+  resize: none;
+  height: auto;
+  min-height: 26px;
+  overflow: hidden;
+}
+.words.cr.solo .field.cur input,
+.words.cr.solo .field.cur textarea {
+  background: var(--surface);
+  padding: var(--sp-3) var(--sp-3);
+}
+.a-body.vt .cr-look .cr-look-rule + .v2-h,
+.a-body.vt .cr-look .cr-hrow .v2-h {
+  margin-top: 0;
+}
+/* Hindi frame pills: two short lines (icon, label) inside 40 px: the label's matras need their own air */
+html[lang='hi'] .cr-look .cr-frame {
+  font-size: 11px;
+  line-height: 13px;
+  gap: 3px;
+  padding-top: 0;
+}
+html[lang='hi'] .cr-look .cr-frame svg {
+  width: 14px;
+  height: 14px;
 }

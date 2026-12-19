@@ -16,14 +16,42 @@ export type FitSpec = {
 };
 
 /** hi = the kit speaks Hindi (the mockups' `L(S)`: Hindi uses its own, smaller sizes); `text` picks the font by script. */
-export type SpecArgs = { fmt: Fmt; look: Look; hi: boolean; text: string };
+export type SpecArgs = { fmt: Fmt; look: Look; hi: boolean; text: string; /** The kit's name: the header row (wordmark + kicker) is one fit box. */ kitName?: string };
 type Maker = (key: string, a: SpecArgs) => FitSpec | null;
 
 const disp = (a: SpecArgs) => (px: number) => face('disp', px, isHi(a.text));
 const lead = (a: SpecArgs, role: 'disp' | 'body' | 'num' = 'disp') => LEAD[role](isHi(a.text));
 
+/** The header row of a post: the wordmark at the left and the kicker at the right are ONE box of 936 px (Design DA M3). */
+const ROW_W = 936;
+const GAP = 24;
+const LABEL_MIN = 180;
+let hctx: CanvasRenderingContext2D | null = null;
+export function headerRow(name: string, status: boolean): { px: number; w: number; labelW: number } {
+  const ctx = (hctx ??= document.createElement('canvas').getContext('2d')!);
+  const hiN = isHi(name);
+  const base = status ? 44 : 36;
+  let px = hiN ? base * 1.05 : base * 1.15;
+  ctx.font = face('disp', px, hiN);
+  // the wordmark steps down (floor 26) before the kicker is squeezed under LABEL_MIN
+  while (px > 26 && ctx.measureText(name).width > ROW_W - GAP - LABEL_MIN) {
+    px -= 2;
+    ctx.font = face('disp', px, hiN);
+  }
+  const w = ctx.measureText(name).width;
+  return { px, w, labelW: ROW_W - GAP - w };
+}
+
 const newin: Maker = (key, a) => {
   const status = a.fmt === 'status916';
+  if (key === 'label') {
+    const hr = headerRow(a.kitName ?? '', status);
+    const size = a.hi ? (status ? 30 : 28) : 26;
+    return { box: { w: hr.labelW }, upper: true, opts: { lines: 1, size, min: 26, lh: LEAD.lab(isHi(a.text)), spacing: isHi(a.text) ? 0 : 0.12, font: (px) => face('lab', px, isHi(a.text)) } };
+  }
+  if (key === 'ot') return { box: { w: ROW_W }, opts: { lines: 2, size: a.hi ? 92 : 104, min: 60, maxH: 210, lh: lead(a), font: disp(a) } };
+  if (key === 'o1' || key === 'o2' || key === 'o3') return { box: { w: 780 }, opts: { lines: 1, size: 44, min: 30, lh: 1.3, font: (px) => face('body', px, isHi(a.text), 600) } };
+  if (key === 'o1s' || key === 'o2s' || key === 'o3s') return { box: { w: 780 }, opts: { lines: 1, size: 34, min: 26, lh: 1.3, font: (px) => face('body', px, isHi(a.text), 500) } };
   if (key === 'name')
     return {
       box: { w: status ? (a.hi ? 660 : 640) : a.hi ? 640 : 650 },
@@ -79,7 +107,7 @@ export function fitWord(ctx: CanvasRenderingContext2D, text: string, spec: FitSp
     if (r.state !== 'long') best = { n: 1, r };
   }
   if (best) {
-    const t = words.slice(0, best.n).join(' ');
+    const t = words.slice(0, best.n).join(' ').replace(/[\s·•,;:|\-–—]+$/, ''); // no dangling separator where the text was cut
     return { text: t, res: balance(ctx, t, spec, best.r), over: words.length - best.n };
   }
   // not even one word fits at the floor (a single very long word): draw it at the floor and let the meter say Too long

@@ -14,17 +14,18 @@ import { ellipsize } from '../../engine/draw';
 import { fitText } from '../../creator/fit';
 import { INK, face, isHi } from './paint';
 import { DETAIL, NEWIN_R, pickSize } from './geom';
-import { fitSpec, fitWord } from './fitspecs';
+import { SEP } from '../../creator/strings-b';
+import { fitSpec, fitWord, headerRow } from './fitspecs';
 import { addMark, addPill, frame, fill, ink2, makeCx, monthName, paperGrain, parsePrice, post, pricePill, rule, statusCta, txt, wordmark, type Cx } from './kitdraw';
 
 const FIELDS: Template['fields'] = [
-  { key: 'label', label: 'Label', labelHi: 'लेबल', value: '', placeholder: 'New in · December' },
-  { key: 'name', label: 'Name', labelHi: 'नाम', value: '', multiline: true, placeholder: 'What is new' },
-  { key: 'price', label: 'Price', labelHi: 'दाम', value: '', placeholder: '₹1,100 / kg' },
-  { key: 'd1', label: 'Detail 1', labelHi: 'ब्योरा 1', value: '', multiline: true, group: ['Slides 2 to 4', 'स्लाइड 2 से 4'] },
+  { key: 'label', label: 'Label', labelHi: 'लेबल', value: '', group: ['Slide 1', 'स्लाइड 1'] },
+  { key: 'name', label: 'Name', labelHi: 'नाम', value: '', multiline: true },
+  { key: 'price', label: 'Price', labelHi: 'दाम', value: '' },
+  { key: 'd1', label: 'Detail 1', labelHi: 'ब्योरा 1', value: '', multiline: true, group: ['Slides 2–4', 'स्लाइड 2–4'] },
   { key: 'd2', label: 'Detail 2', labelHi: 'ब्योरा 2', value: '', multiline: true },
   { key: 'd3', label: 'Detail 3', labelHi: 'ब्योरा 3', value: '', multiline: true },
-  { key: 'ot', label: 'Order title', labelHi: 'ऑर्डर शीर्षक', value: '', group: ['How to order', 'ऑर्डर कैसे करें'], placeholder: 'How to order' },
+  { key: 'ot', label: 'Order title', labelHi: 'ऑर्डर शीर्षक', value: '', group: ['Slide 5 · How to order', 'स्लाइड 5 · ऑर्डर कैसे करें'] },
   { key: 'o1', label: 'Step 1', labelHi: 'चरण 1', value: '' },
   { key: 'o1s', label: 'Step 1, the line under it', labelHi: 'चरण 1, नीचे की लाइन', value: '' },
   { key: 'o2', label: 'Step 2', labelHi: 'चरण 2', value: '' },
@@ -51,10 +52,13 @@ function priceLine(cx: Cx, status: boolean) {
   return fitWord(cx.ctx, t, spec);
 }
 
+/** The kicker: the right half of the header row. Its box is what the wordmark leaves (one shared fit); a long one steps down to 26 px, then keeps the words that fit. */
 function rightLabel(cx: Cx, status: boolean) {
   const typed = val(cx, 'label');
-  const s = typed || `${cx.T.newIn} · ${monthName(cx.hi)}`;
-  txt(cx, s, 1008, status ? 272 : 80, { role: 'lab', size: cx.hi ? (status ? 30 : 28) : 26, col: ink2(cx.th), align: 'right', upper: true, track: 0.12, tag: 'label' });
+  const s = typed || `${cx.T.newIn}${SEP}${monthName(cx.hi)}`;
+  const spec = fitSpec('cr-newin', 'label', { fmt: status ? 'status916' : 'feed45', look: cx.c.look, hi: cx.hi, text: s, kitName: cx.c.kit.name })!;
+  const f = fitWord(cx.ctx, s, spec);
+  txt(cx, f.text, 1008, status ? 272 : 80, { role: 'lab', size: f.res.size, col: ink2(cx.th), align: 'right', upper: true, track: 0.12, tag: 'label' });
 }
 
 function printCaption(cx: Cx) {
@@ -88,7 +92,8 @@ function slide0(cx: Cx) {
   const fr = coverArt(cx, false);
   const hd = headline(cx, false);
   const price = priceLine(cx, false);
-  wordmark(cx, 72, 70, 36, th.ink, { maxW: fr === 'print' ? 860 : 520 });
+  const hr = headerRow(cx.c.kit.name, false);
+  wordmark(cx, 72, 70, 36, th.ink, fr === 'print' ? { maxW: 860 } : { px: hr.px });
   if (fr !== 'print') rightLabel(cx, false);
   txt(cx, '', 72, cx.hi ? 1024 : 1030, { role: 'disp', size: hd.res.size, lines: hd.res.lines, col: th.ink, loud: !price, tag: 'name' });
   if (price) pricePill(cx, price.text, { x: 1008, y: 1062, h: 64, anchor: 'right', loud: true, size: price.res.size });
@@ -122,11 +127,13 @@ function oneLine(cx: Cx, text: string, w: number, size: number, min: number, lh:
   return { size: min, lines: [ellipsize(cx.ctx, text, w)] };
 }
 
+const stepFit = (cx: Cx, key: string, text: string) => fitWord(cx.ctx, text, fitSpec('cr-newin', key, { fmt: 'feed45', look: cx.c.look, hi: cx.hi, text })!);
+
 type Row = { t: string; s: string };
 function orderRows(cx: Cx): Row[] {
   const rows: Row[] = ['o1', 'o2', 'o3'].map((k) => ({ t: val(cx, k), s: val(cx, k + 's') })).filter((r) => r.t || r.s);
   const wa = cx.c.kit.wa?.number?.trim();
-  if (!rows.length && wa) rows.push({ t: cx.T.whatsapp, s: wa });
+  if (!rows.length && wa) rows.push({ t: cx.c.kit.lang === 'hinglish' ? cx.T.whatsappHg : cx.T.whatsapp, s: wa });
   return rows;
 }
 
@@ -135,17 +142,19 @@ function slide4(cx: Cx) {
   const th = cx.th;
   const hiT = cx.hi;
   const rows = orderRows(cx);
-  const title = val(cx, 'ot') || cx.T.howToOrder;
-  txt(cx, title, 72, hiT ? 96 : 110, { role: 'disp', size: hiT ? 92 : 104, col: th.ink, w: 936, loud: !rows.length, tag: 'order title' });
+  const hg = cx.c.kit.lang === 'hinglish';
+  const title = val(cx, 'ot') || (hg ? cx.T.howToOrderHg : cx.T.howToOrder);
+  const tf = fitWord(cx.ctx, title, fitSpec('cr-newin', 'ot', { fmt: 'feed45', look, hi: cx.hi, text: title })!);
+  txt(cx, '', 72, hiT ? 96 : 110, { role: 'disp', size: tf.res.size, lines: tf.res.lines, col: th.ink, loud: !rows.length, tag: 'order title' });
   rows.forEach((r, i) => {
     const y = 330 + i * 232;
     fill(cx, 72, y, 936, 2, rule(th));
     txt(cx, String(i + 1), 72, y + 30, { role: 'disp', size: 120, col: i === 0 ? th.acc : th.ink, lead: 1, loud: i === 0, tag: 'step number' });
-    const f = oneLine(cx, r.t, 780, 44, 30, 1.3, (px) => face('body', px, isHi(r.t), 600));
-    txt(cx, '', 220, y + 44, { role: 'body', size: f.size, lines: f.lines, col: th.ink, weight: 600, hi: isHi(r.t), tag: 'step' });
+    const f = stepFit(cx, 'o' + (i + 1), r.t);
+    txt(cx, '', 220, y + 44, { role: 'body', size: f.res.size, lines: f.res.lines, col: th.ink, weight: 600, hi: isHi(r.t), tag: 'step' });
     if (r.s) {
-      const g = oneLine(cx, r.s, 780, 34, 26, 1.3, (px) => face('body', px, isHi(r.s), 500));
-      txt(cx, '', 220, y + (hiT ? 116 : 108), { role: 'body', size: g.size, lines: g.lines, col: ink2(th), hi: isHi(r.s), tag: 'step line' });
+      const g = stepFit(cx, 'o' + (i + 1) + 's', r.s);
+      txt(cx, '', 220, y + (hiT ? 116 : 108), { role: 'body', size: g.res.size, lines: g.res.lines, col: ink2(th), hi: isHi(r.s), tag: 'step line' });
     }
   });
   if (rows.length) fill(cx, 72, 330 + rows.length * 232, 936, 2, rule(th));
@@ -180,7 +189,8 @@ function drawStatus(cx: Cx) {
   const th = cx.th;
   fill(cx, 0, 0, 1080, 1920, th.bg);
   const fr = coverArt(cx, true);
-  wordmark(cx, 72, 258, 44, th.ink, { maxW: 520 });
+  const hr = headerRow(cx.c.kit.name, true);
+  wordmark(cx, 72, 258, 44, th.ink, fr === 'print' ? { maxW: 860 } : { px: hr.px });
   if (fr !== 'print') rightLabel(cx, true);
   const hd = headline(cx, true);
   const price = priceLine(cx, true);

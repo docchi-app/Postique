@@ -49,7 +49,7 @@ import { inputTiming } from '../engine/render';
 import { creatorDraw } from '../creator/live';
 import type { CreatorState } from '../creator/contract';
 import { creatorR1 } from './shellFlags';
-import { creatorTools, wordsMeter } from '../creator/tools';
+import { creatorTools, crHint, wordsMeter } from '../creator/tools';
 import { kitStore } from '../creator/kitStore';
 import { ctaFor } from '../creator/cta';
 import { WhatIsIt } from '../creator/share/WhatIsIt';
@@ -1400,7 +1400,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                             rows={2}
                             value={d.text[f.key] ?? ''}
                             maxLength={90}
-                            placeholder={f.placeholder}
+                            placeholder={cr ? crHint(d, f, lang === 'hi') : f.placeholder}
                             data-key={f.key}
                             style={face}
                             onFocus={(e) => (focusWord(f.key), setCaret(e.currentTarget.selectionStart ?? 0))}
@@ -1411,7 +1411,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                           <input
                             value={d.text[f.key] ?? ''}
                             maxLength={40}
-                            placeholder={f.placeholder}
+                            placeholder={cr ? crHint(d, f, lang === 'hi') : f.placeholder}
                             autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
                             data-key={f.key}
                             style={face}
@@ -1783,7 +1783,19 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           ›
         </button>
       )}
-      {wordSolo && wordLines && wordLines.key === wordKeyOk && (() => {
+      {/* A Creator post: the header row over the input is "Name · line n of m" with the fit chip (creator/tools.tsx, screens 29-30) */}
+      {wordSolo && cr && wordKeyOk && (() => {
+        const f = fields.find((x) => x.key === wordKeyOk);
+        let line: { at: number; of: number } | undefined;
+        if (wordLines && wordLines.key === wordKeyOk) {
+          const v = d.text[wordKeyOk] ?? '';
+          const r = normTxt(v.slice(0, caret)).length / Math.max(1, normTxt(v).length);
+          const at = wordLines.ends.findIndex((e) => r <= e + 1e-9);
+          line = { at: at < 0 ? wordLines.ends.length : at + 1, of: wordLines.ends.length };
+        }
+        return wordsMeter(d, wordKeyOk, { label: f ? (lang === 'hi' ? f.labelHi : f.label) : '', line, lineOf: t2.lineOf });
+      })()}
+      {wordSolo && !cr && wordLines && wordLines.key === wordKeyOk && (() => {
         const v = d.text[wordKeyOk] ?? '';
         const r = normTxt(v.slice(0, caret)).length / Math.max(1, normTxt(v).length);
         const at = wordLines.ends.findIndex((e) => r <= e + 1e-9);
@@ -1799,7 +1811,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           </p>
         );
       })()}
-      {creatorR1() && d.creator && wordSolo && wordsMeter(d, wordKeyOk)}
       {wordSolo && (
         <button className="wdone round" onClick={() => (document.activeElement as HTMLElement | null)?.blur()} aria-label={t2.howGot}>
           ✓
@@ -1875,7 +1886,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const [halfFitH, setHalfFitH] = useState<number | null>(null);
   const [measure, setMeasure] = useState(true); // the hidden copy is in the page only while it is being read
   const ghostRef = useRef<HTMLDivElement>(null);
-  const fitCover = !desktop && !carousel;
+  const fitCover = !desktop && (!carousel || !!cr); // a Creator post's half is its Look's rows exactly, carousel or not (Design DA S3)
   const fitDeps = [lang, !!layoutBody, fitCover];
   useEffect(() => setMeasure(true), fitDeps); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -2481,7 +2492,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         ? { value: profile ? 'profile' : 'puzzle', options: [{ id: 'puzzle', label: s.puzzleView }, { id: 'profile', label: s.profileView }], set: (id: string) => setProfile(id === 'profile') }
         : undefined;
   return (
-    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
+    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (cr && tool === 'look' ? ' cr-lk' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
       <header className="v2-top">
         <button className="v2-back" onClick={onBack} aria-label={s.back}>
           ←

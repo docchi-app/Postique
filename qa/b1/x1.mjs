@@ -15,7 +15,7 @@ const geom = () => {
   const iss = [];
   const sheet = document.querySelector('.a-sheet');
   const bar = R(document.querySelector('.v2-bar'));
-  const sc = sheet?.querySelector('.a-scroll');
+  const sc = sheet?.querySelector(':scope > .a-scroll');
   const vv = window.visualViewport?.height ?? innerHeight;
   const S = R(sheet);
   if (!S) return { iss: ['no sheet'] };
@@ -31,8 +31,9 @@ const geom = () => {
     for (const e of sc.querySelectorAll('button, input, textarea, [role=tab]')) {
       const q = R(e);
       if (!q.width || getComputedStyle(e).visibility === 'hidden' || e.closest('[inert]') || getComputedStyle(e).display === 'none') continue;
-      if (q.height < 43.5 && !e.closest('.words.solo') && !e.matches('.slot-soft')) iss.push(`target ${Math.round(q.width)}x${Math.round(q.height)} "${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 14)}"`);
-      const inScroller = e.closest('.hrow.cr-row, .hrow.subs, .pstrip, .hrow');
+      const ext = getComputedStyle(e, '::after').content !== 'none' && q.height >= 39.5; // a 40 px pill with a 44 px hit area (::after)
+      if (q.height < 43.5 && !ext && !e.closest('.words.solo') && !e.matches('.slot-soft')) iss.push(`target ${Math.round(q.width)}x${Math.round(q.height)} "${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 14)}"`);
+      const inScroller = e.closest('.hrow.lk-row, .hrow.subs, .pstrip, .hrow');
       if (!inScroller && (q.left < 15 || q.right > innerWidth - 15)) iss.push(`margin ${Math.round(q.left)}..${Math.round(q.right)} "${(e.textContent || '').trim().slice(0, 12)}"`);
     }
     sc.scrollTop = max;
@@ -53,6 +54,23 @@ const geom = () => {
     if (S.bottom > vv + 1) iss.push(`sheet below viewport ${Math.round(S.bottom)} > ${vv}`);
   }
   const cls = sheet.className;
+  // Design DA M2: Look at full shows ALL four rows, none under the tab bar (no scrolling needed). S3: at half there is no empty band under the strip.
+  if (sheet.dataset.tool === 'look' && sc) {
+    const look = sc.querySelector('.cr-look');
+    if (/full/.test(cls) && look && bar) {
+      const rows = [...look.querySelectorAll('.lk-row')];
+      const low = Math.max(...rows.map((e) => R(e).bottom));
+      if (rows.length < 4) iss.push(`full Look has ${rows.length} rows`);
+      if (low > bar.top - 4) iss.push(`full Look: Colours row bottom ${Math.round(low)} under tab bar ${Math.round(bar.top)}`);
+      const frameRow = R(rows[2]);
+      if (frameRow.bottom > bar.top - 4) iss.push('full Look: Frame row under the tab bar');
+    }
+    if (/half/.test(cls) && bar) {
+      const btns = [...sc.querySelectorAll('button')].filter((e) => R(e).width && !e.closest('[inert]'));
+      const low = Math.max(...btns.map((e) => R(e).bottom));
+      if (bar.top - low > 40) iss.push(`half Look: ${Math.round(bar.top - low)} px empty band under the strip`);
+    }
+  }
   return { iss: [...new Set(iss)], det: /full/.test(cls) ? 'full' : 'half', sheetH: Math.round(S.height) };
 };
 for (const [w, h] of VPS) for (const lang of ['en', 'hi']) for (const [job, fmt] of JOBS) {

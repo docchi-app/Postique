@@ -15,16 +15,15 @@ import { addMark, addPill, frame, fill, makeCx, paperGrain, post, pricePill, sha
 import { warpRingText } from '../../engine/ring-text';
 
 const FIELDS: Template['fields'] = [
-  { key: 'word', label: 'Stamp word', labelHi: 'स्टैंप का शब्द', value: '', placeholder: 'BACK · 3 LEFT' },
-  { key: 'sub', label: 'Headline', labelHi: 'हेडलाइन', value: '', multiline: true, placeholder: 'Back in stock' },
-  { key: 'name', label: 'Name', labelHi: 'नाम', value: '', multiline: true, placeholder: 'What is back' },
-  { key: 'price', label: 'Price', labelHi: 'दाम', value: '', placeholder: '₹380 / box' },
-  { key: 'ring', label: 'Stamp ring text', labelHi: 'स्टैंप की रिंग का टेक्स्ट', value: '' },
+  { key: 'word', label: 'Stamp word', labelHi: 'स्टैंप का शब्द', value: '' },
+  { key: 'sub', label: 'Headline', labelHi: 'हेडलाइन', value: '', multiline: true },
+  { key: 'name', label: 'Name', labelHi: 'नाम', value: '', multiline: true },
+  { key: 'price', label: 'Price', labelHi: 'दाम', value: '' },
 ];
 const val = (cx: Cx, k: string) => (cx.text[k] ?? '').trim();
 
 function ringLabel(cx: Cx) {
-  const typed = val(cx, 'ring');
+  const typed = '';
   const city = cx.c.kit.city?.trim();
   const hiL = cx.hi || isHi(typed || city || '');
   const dot = hiL ? ' • ' : ' · ';
