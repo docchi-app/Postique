@@ -1,6 +1,6 @@
 # Plan DA: "the shovel" (Postique for people who sell on Instagram and WhatsApp)
 
-Status: Plan DA for lead #13, 2026-12-19 · Branch: da/shovel · Attacks the lead's first draft ("say what you're posting, get a pro post in every format in ~60 s").
+Status: Plan DA for lead #13, 2026-12-19, rounds 1 and 2 · Branch: da/shovel · Attacks the lead's first draft ("say what you're posting, get a pro post in every format in ~60 s").
 Method: read START, NOW, market-2026-12, scout ledger, decisions (D-001, D-004/D-042, D-040, D-059), design-system, backlog, studies A (template factory) and B (Reels), homeSplit.ts, catalogue/tips templates.
 Fresh web research on 2026-12-19, done by two helper agents plus my own checks:
 - Play Store listings for 14+ apps, and about 6,700 recent reviews from the IN store, with the one- and two-star ones classified by keyword.
@@ -9,16 +9,26 @@ Each claim is marked **V** (verified from a source) or **I** (my inference). Num
 
 ---
 
-## TL;DR
-1. **The draft's core idea (a brand kit on every template) is not new in India. It is the main feature of a category with tens of millions of installs.** Brands.live (10M+ installs, ₹199/mo), Kaagaz (10M+), Festival Poster Maker (5M+), AdBanao (4.7M, ₹3,249/yr) and others put your name, logo and number on daily festival and business posts (V). People already pay for that. **What none of them sell is taste.** Their designs are loud and every shop gets the same ones. Their reviews are about autopay traps, blurry posts and repeated designs (V).
-2. **Canva is now free for millions.** Since Sep 2026 a ₹399 Jio recharge includes 12 months of Canva Pro, with resize and background removal (V). So "every format in one tap" and "background removal" don't set us apart. **Speed, phone performance and an honest price** do. Lag and hangs are the top non-money complaint for every editor app, and paywalls that appear after you start are the top complaint overall (V).
-3. **One segment: owner-run shops that sell on Instagram and Status and care how they look.** These are home bakers, boutiques and jewellery sellers, salons, makeup and mehendi artists, cafés and handmade brands. Poster apps are too loud for them, and Canva is too slow for daily posting. Teaching creators come along through the Tips template, but they are not the target. D2C brands with designers, agencies and paid-promo influencers are LATER (reasons in §1.1).
-4. **Positioning: "Look like a big brand. Post in 15 seconds." Elegant posts with your name, your products and your colours, ready every day, made on your phone, no autopay tricks.**
-5. **The 10x moment is not a 60-second flow. It is the moment after setup when the whole Shop feed already shows your logo, your colours and your products.** From then on, a "Today" post is ready each morning: tap it, then Share, then Status. That is under 15 s and 3 taps.
-6. **R1 MUST (5):** Shop kit (on device), a personalised Shop feed, 8 shop-job templates (4:5 plus an automatic Status/Story version), a Share sheet that writes the caption for you, and a daily "Today" post.
-7. **Cut from the draft:** the "What do you want to post?" gate screen, all four formats for every template, the weekly planner, the "on-device AI later" promise (Gemini Nano runs only on flagship phones, V), and "Life" as a job on the business side.
-8. **Fix now:** no Postique watermark on shop posts. Instagram's recommendation rules ask for no watermarks, while your own logo is fine (V). Postique's watermark is on by default today.
-9. **Proof metric:** a 20-seller pilot. Pass = in week 2, at least 60% share at least 3 Postique posts, and the median time from open to share is under 20 s. Anonymous counters back this up (owner question 4).
+## TL;DR (final, after round 2)
+1. **Brand kits are not new in India.** Logo-on-post apps already have tens of millions of installs: Brands.live 1Cr+, Kaagaz 1Cr+, AdBanao 10L+ (all checked on Play). People pay ₹199/mo or ₹2–5K a year for them. **None of them sell taste.** Canva Pro has been free with a ₹399 Jio recharge since 16 Sep 2026 (checked on Jio's site). So resize and background removal don't set us apart. Speed, cheap-phone performance and honest pricing do.
+2. **Who R1 is for:** owner-run aesthetic shops (bakers, boutiques/jewellery, beauty) selling on Instagram and Status. Nano creators come in through a **Collab look** that puts an ASCI-style disclosure label on brand-deal posts (§8).
+3. **Positioning:** "Look like a big brand. Post in 15 seconds." The 10x moment: right after setup, the whole feed shows *your* logo, colours and products. Then a filled-in **Today** post each morning: 5 taps and about 15–20 s to Status, including a fresh photo (§10).
+4. **R1 MUST:**
+   - Kit (shop or creator) with Recent/Star photos
+   - Business feed
+   - **8 templates, 3 of them beat Reels** (Product Reel, Before/after, Offer) with music that is safe for business accounts
+   - Share by target, with a ready caption
+   - Today
+5. **Design:** one system (6-column grid, 72 px margins, an Instrument Serif/Tiro + Inter Tight/Mukta scale, colour taken from the logo, "one loud thing per slide"). An **ugly-photo kit** so a bedsheet photo still looks good. A brief for each of the 8 templates, and 3 reference brands per vertical (§9).
+6. **Cut:**
+   - the job gate screen
+   - 4 formats per template (now 4:5 plus an automatic Status version)
+   - the weekly planner and the words wizard
+   - "on-device AI later"
+   - the curated product shelf (replaced by Recent, Star and "today's photo")
+7. **Fix:** no Postique watermark on kit posts. Instagram's guidance says watermarked Reels aren't recommended (checked on Instagram's creator site).
+8. **Proof:** a pilot of 15 shops and 5 creators. It passes if at least 60% share 3+ posts in week 2 and the median open→share is under 20 s. It fails if under 30% do. Owner questions are in §13.
+9. Round 1 (§1–6) is kept for the reasoning. **§7–13 (round 2) win where they differ.**
 
 ---
 
@@ -155,7 +165,7 @@ Keyword hits per 300 one- and two-star reviews. These are lower bounds, and the 
 - **Not R1:** coaching, clinics, real estate and political posters (poster-app turf), D2C brands, agencies, paid-promo creators.
 - **Kept:** Personal stays as it is and keeps getting seasonal scout ideas. Teaching creators keep Tips.
 
-### 4.2 R1 scope
+### 4.2 R1 scope (round 1; MUST replaced by §11)
 **MUST (5)**
 1. **M1 Shop kit, on the device only (D-004).**
    - Shop name, logo (optional, from the gallery), brand colour (taken from the logo, with 4 alternative swatches), WhatsApp number, @handle, city, and post language (English / Hinglish / Hindi).
@@ -215,7 +225,7 @@ Keyword hits per 300 one- and two-star reviews. These are lower bounds, and the 
 4. **Daily use:** notification or Home → Today card → editor (filled in) → **Share** → WhatsApp Status. 3 taps, under 15 s.
 5. **A new post:** chip (e.g. Prices) → card → editor (photos from the shelf, tap a slot to swap; words filled in, ↻ to cycle) → Share → target. 4–6 taps.
 
-### 4.4 Templates, described for a designer
+### 4.4 Templates, described for a designer (round 1 table; R1 set and briefs replaced by §9)
 Two type pairs, both from design-system.md:
 - **Editorial:** Instrument Serif / Tiro Devanagari Hindi, with Inter Tight / Mukta.
 - **Poster:** Anton / Khand, used sparingly.
@@ -283,7 +293,7 @@ Every shop template must pass the owner's test, "would a real shop post this?", 
 
 ---
 
-## 6. Owner questions (≤4, each with a recommendation)
+## 6. Owner questions, round 1 (replaced by §13)
 1. **First segment.** Make R1 for owner-run aesthetic shops (bakers, boutiques/jewellery, beauty) that sell on Instagram and WhatsApp Status. Leave coaching/clinics, D2C brands, agencies and paid-promo creators for later.
    *Recommend: yes.* They are the ones poster apps fail and Canva slows down, and they match your "elegant" taste.
 2. **Creator side → Shop.** Rename Home's Creator side to **Shop**, and make its cards render with the user's kit and products (the Tips template stays for teaching creators). Personal stays as it is, with seasonal scout drops only for about 6 weeks.
@@ -297,3 +307,345 @@ Facts for the lead to check (not owner questions):
 - Is the Postique beats licence safe for commercial and business-account use?
 - What is the licence of any web background-removal library before it is used?
 - Does the existing watermark toggle (`Editor.tsx`) apply per template or app-wide?
+
+---
+
+# Round 2 (2026-12-19, after the lead's review). Where this conflicts with round 1, round 2 wins.
+
+## 7. Verification of the three claims everything rests on
+| Claim | Verdict | Primary evidence (seen 2026-12-19) |
+|---|---|---|
+| A ₹399 Jio recharge gives 12 months of Canva Pro free (Sep 2026) | **VERIFIED, primary** | [jio.com/jiocanvaoffer](https://www.jio.com/jiocanvaoffer/): "Jio SIM users recharging with ₹399 on or after offer launch date … get a complimentary 12-month Canva Pro subscription (worth ₹4,000)". ₹349 and 2 GB/day plans get "Canva Pro Lite (worth ₹1,590)". Terms ([jio.com/en-in/jio-canva-offer](https://www.jio.com/en-in/jio-canva-offer/)): "The Offer Period commences on 16th September 2026" and runs for 12 months; it does not auto-renew. **Correction:** Pro Lite is sold in India *and Indonesia*, not India only. Its resize and background-remover features are only confirmed from Canva help snippets, because canva.com returns 403 to scripts. |
+| Install counts and prices for Brands.live, Kaagaz and AdBanao | **VERIFIED, primary** (I read the Play pages myself, IN store) | **Brands.live:** band 1Cr+, exact count 10,402,028, 76.7K reviews, ₹90–₹5,000 per item. **Kaagaz:** 1Cr+, 10,551,888, 32.7K reviews, ₹99–₹4,750. **AdBanao:** 10L+, 4,661,425, 37.1K reviews, ₹300–₹5,000. Plans: AdBanao "Brand Booster … 1 Year … ₹3249" ([adbanao.com](https://www.adbanao.com/)). Brands.live on the App Store India: ₹199/₹399/₹499 a month, ₹2,999–₹4,499 a year ([App Store IN](https://apps.apple.com/in/app/brands.live/id1565767273)). (Tracker sites such as AppGoblin show older, lower figures; ignore them.) |
+| Instagram does not recommend watermarked posts; your own logo is fine | **VERIFIED, primary** for the rule, **secondary** for the logo exception | Instagram Creators, [eligibility tips](https://creators.instagram.com/blog/instagram-recommendations-eligibility-tips-creators): "Don't post reels that contain watermarks". [Recommendations and originality, 2024-04-30](https://creators.instagram.com/blog/recommendations-and-originality): eligible content "has no visible watermarks". Logo exception: Mosseri quoted by [SMT 2024-10-23](https://www.socialmediatoday.com/news/instagram-clarifies-that-including-your-own-logo-on-a-reel-is-ok/730852/), "if it's your own logo, don't worry about it" (his original Reel not opened). |
+
+The lead answered my two fact checks:
+- **Postique beats** are our own generated songs plus CC0 samples (music/v1/CREDITS.md), so they are safe for commercial and business accounts.
+- **The watermark** is stored per draft (`Editor.tsx` default true, drafts/codec.ts), so a kit can default it to off.
+
+## 8. Video and creators: decided
+**The question.** The owner said "carousels AND video templates for brands, influencers etc." Round 1 was mostly static and dropped influencers.
+
+**Evidence**
+- **Video for shops**
+  - Reels reach more people than carousels: 29–36% (Metricool 2026, Buffer).
+  - India: 81% discover products on Reels; beauty and fashion are the top Reels genres at 52% each (Meta/Ipsos 2026-06, V).
+  - Meesho tells sellers to post daily to Status (V).
+  - Some business accounts can't use Instagram's music library (V), and our beats are safe for commercial use (lead).
+- **Creators**
+  - 2–2.5M monetised creators ([BCG 2025-05](https://www.bcg.com/publications/2025/india-from-content-to-commerce-mapping-indias-creator-economy), V).
+  - 61.1% of creators are nano (1K–10K followers), and 93.1% put Instagram first (Kofluence via Socialsamosa 2026-05, secondary).
+  - Influencer spend is about ₹3,000–3,500 cr in 2025 (Kofluence, secondary). EY expects ₹3,375 cr by 2026, led by "lifestyle, fashion and beauty" (EY, V).
+  - Nano Reels pay about ₹500–5,000; barter is common (Kofluence/trade press, secondary).
+- **The rule nobody's tools follow: disclosure**
+  - ASCI 1.2e (V, [ASCI guidelines PDF](https://www.ascionline.in/wp-content/uploads/2023/08/GUIDELINES-FOR-INFLUENCER-ADVERTISING-IN-DIGITAL-MEDIA.pdf)): for a picture or video with no text (Stories) "the disclosure label needs to be superimposed over the picture/video". For videos up to 15 s it must show for at least 3 s; for 15 s–2 min, for a third of the length.
+  - Allowed labels: "Advertisement, Ad, Sponsored, Collaboration, Partnership, … Free gift". The label is in English or the language of the ad, and is never buried among hashtags.
+  - **Free products and barter count** as material connections.
+  - Enforcement (V, ASCI): 1,015 influencer ads investigated in FY24-25, 98% needed changes. H1 FY25-26: 1,173 processed, 98% needed changes. In personal care, 53% of violations were about disclosure.
+  - The consumer ministry's 2023 rules also say the label goes on the image and in the video, not only in the description (secondary; government site down).
+
+**Decision**
+1. **Shop Reels are R1 MUST** inside M3. Three of the eight have a Reel/Status video:
+   - **Product Reel** (new, §9.2)
+   - **Before/after** (wipe on the beat)
+   - **Offer** (animated)
+
+   The other five get the automatic Status loop. *Why:* the beat engine is already built (B-048/B-050). Reels are where reach and discovery are. Business-safe music is something neither Instagram's own templates nor Edits can promise a business account.
+2. **Creators: R1 ships a "Collab" look, not a creator product.**
+   - On **Product Reel** and **New in**, a creator kit (handle, avatar, niche) plus a per-post "@brand" field turns the shop post into a brand-deal post.
+   - It carries a **disclosure label that is ASCI-correct by construction:**
+     - The label word is chosen from the allowed list (default "Paid partnership", or "Free gift" for barter).
+     - It is in the post's language.
+     - It is superimposed in a zone the app UI never covers.
+     - On video it shows **for the whole length**. That is simpler than the 3 s / one-third rule and always compliant.
+     - The caption's first line repeats it ("Ad · @brand"), so it is never buried.
+   - *Why this and not more:*
+     - Template-only can't own what a creator *is* (face, voice, talking-head clips are Edits' turf).
+     - It can own the **product-led half of a deal** (barter hampers, PR boxes, beauty and fashion products) and make it **compliant without thinking**.
+     - It costs one label component and kit fields.
+     - It also gives the owner's "influencers" a real path into R1 without splitting the team.
+3. **R2 (only if pilot creators use Collab):**
+   - **Brand-deal pack:** one photo set gives a Reel + a 3-frame Story set (link-sticker zone kept free at y 1100–1400) + an "I tried it for 7 days" carousel. Shared as one bundle.
+   - **Unboxing look:** box → open → product → in use → verdict.
+   - **Reel cover** for each deliverable, checked against the 3:4 grid crop.
+   - Video clips (Reels study Part C) when that engine lands.
+4. **Not doing:** influencer marketplace, rate cards, analytics. These are other apps' jobs.
+
+
+## 9. Design briefs for the R1 eight (designer level)
+
+### 9.0 Shared system (all shop templates)
+**Canvas and units.** Engine design units × 3 = export px.
+- Feed post: 360×450 u = **1080×1350 px** (4:5).
+- Vertical: 360×640 u = **1080×1920 px** (Story, Status, Reel).
+
+All numbers below are px on the 1080-wide canvas.
+
+**Grid (4:5).**
+- Margins: 72 px outer (the kit's `M` = 24 u).
+- Columns: 6 columns of 136 px with 24 px gutters.
+- Baseline: 12 px.
+- Profile-grid crop: the 3:4 crop trims 34 px from each side, so a 72 px margin is already safe.
+- **Rule:** headline and product sit inside x 72–1008 and never touch the edges.
+
+**Grid (9:16).**
+- Margins: same 72 px.
+- Story/Status safe band: y 250–1670 (13% top and bottom, safezones.ts).
+- Reels: text inside y 230–1482, centre line x 495 (`REELS_CX`), max text width 690 (`REELS_W`), nothing from x 906 rightwards below y 730 (the button strip).
+- Reel-cover grid crop: the 3:4 crop keeps y 240–1680, so the cover title sits in y 480–1200.
+
+**Type (Latin / Devanagari), from design-system.md.**
+| Role | Latin | Devanagari | Size on 1080 | Leading | Rules |
+|---|---|---|---|---|---|
+| Display | Instrument Serif 400 | Tiro Devanagari Hindi | 120–168 (cover), 88–110 (inner) | 0.95 (Latin) / 1.22 (Hindi) | Hindi at **0.9×** the Latin size, because matras need room. Track −1% (Latin only). Never fake-italic Hindi |
+| Title | Instrument Serif 400 | Tiro Devanagari Hindi | 64–80 | 1.05 / 1.28 | Max 2 lines, then shrink to the min (fitLines) |
+| Body | Inter Tight 500 | Mukta 500 | 34–40 | 1.3 / 1.45 | Max 3 lines per block |
+| Label (caps) | Inter Tight 600, +12% tracking | Mukta 600, **no tracking** | 24–28 | 1.2 | Letter-spacing breaks the shirorekha, so Hindi labels are never spaced. Min text size on any canvas is **26 px** |
+| Price | Inter Tight 600 tabular (`tnum`) | same (₹ and digits stay Latin) | 44–64; 120–200 on Offer | 1.0 | ₹ sits at 0.8× with a 4 px gap. Indian grouping (1,20,000) from the field as typed |
+| Hand | Caveat 600 | Kalam 500 | 44–56 | 1.1 | Only Customer love uses it |
+
+**Colour from the kit.** One brand colour **B** comes from the logo (or the user picks one). Everything else is derived on the device in OKLCH:
+- **Paper** #F6F1E9.
+- **Stone** #E7DFD3.
+- **Ink** #1B1714 (warm near-black).
+- **Ground** = B pulled to L 94–96%, chroma ≤ 0.03 (a tint), or Paper if B is grey or brown.
+- **Accent** = B at full strength, with chroma clamped to ≤ 0.16 so neon logos don't scream.
+- **Deep look:** ground = B darkened to L 22–28%, ink = Paper.
+
+**One loud thing per slide:** the accent goes on exactly one element (price pill, stamp, rule or quote mark).
+
+Contrast:
+- body ≥ 7:1
+- labels ≥ 4.5:1
+- text on the accent is picked by `onColour`
+
+Every template has 3 looks: **Paper** (tint ground), **Deep** (dark ground) and **Bold** (accent ground with Paper ink, only when B passes contrast).
+
+**Ugly-photo kit (the bedsheet test).** Every photo slot uses at least two of these:
+1. **Matted window.** The photo sits in an arch, rounded rect (radius 36) or circle, inside a 48 px Paper/Stone mat. The ground takes over from the bedsheet.
+2. **Subject crop.** The existing focus/crop zooms 1.15–1.3× toward the subject, so the cluttered edges drop out.
+3. **House grade.** 10% multiply of Ground over the photo, black point lifted to 6% (matte), white balance nudged 150 K warmer. Applied by default and switchable in Filters.
+4. **Echo fill.** Behind the window, the same photo blurred 60 px at 25% over the ground. Colours match, junk disappears.
+5. **Auto-mat.** If quality.ts scores a photo soft or dark, a full-bleed look switches that slot to the matted variant automatically, with a hint chip ("Framed to look sharper").
+6. **Grain** at 3% over everything, so phone noise reads as texture.
+
+**QA set.** 12 real-world "ugly" product photos are needed: bedsheet, dark kitchen, tube light, cluttered counter, hand-held, on the floor. Every shop template ships only after a contact sheet of all 12 passes the owner's eye.
+
+**Motion grammar (Status/Reel versions).**
+- `--ease-out` for entrances, `--spring` only for stamps and pills.
+- Nothing moves after 0.8 s except one loop (breathe 1.5% or Ken Burns 4%).
+- Frame 0 already shows the product name and price (skip-rate rule).
+- The last frame equals the first frame (seamless loop).
+- Beats only from Postique beats (own generated + CC0: commercial-safe, confirmed by the lead).
+
+### 9.1 New in (carousel 4:5, 3–6 slides + Status version)
+- **Cover**
+  - Masthead: shop name in caps label, 26 px, y 96.
+  - Arch window: x 180–900, y 200–1010 (a 720 × 810 arch with a 360 px top radius), on a Stone mat.
+  - Product name in Display 140 below the arch: y 1040–1190, left-aligned at x 72, max 2 lines.
+  - Price pill (accent) top-right of the name block: 56 px tall, radius 28.
+  - "NEW IN" label above the arch, centred.
+- **Detail slides (1–4):** the same photo reframed, wide → mid → close (Reels study "one photo, many shots"). Each has one Body line (detail field), set at x 72, y 1180. A thin 2 px accent rule is above it.
+- **Last slide: How to order**
+  - Three numbered rows with Display 88 numerals and Body text: "WhatsApp 98xxx · Pay by UPI or COD · Delivered in 2 days (city list)".
+  - The kit logo sits at the bottom, 96 px tall.
+- **Drops grid look (replaces the separate "This week's drops" template)**
+  - 2×2 or 2×3 cells of 456 × 380 with 24 px gutters.
+  - Each cell has a code + price tag: Mono 26 "#12", Price 44.
+  - Footer: "Reply with the code".
+- **Status version (generic adapter):**
+  - the cover card scaled to 840 wide, centred at y 960 on Ground
+  - shop name at y 300
+  - CTA pill at y 1560
+  - 6 s: push-in 4%, the pill pops at 0.4 s
+- **Hindi:** the name sets in Tiro at 126 (0.9 × 140). Label: "नया आया".
+
+### 9.2 Product Reel (9:16 Reel/Status, beat, 4–6 photos) *(new in round 2)*
+- **Frame 0 (hook, must read with the sound off):**
+  - Photo 1 in a full-height arch window: x 120–960, y 260–1400.
+  - Product name in Display 150 at y 1220–1400 (2 lines max) over a bottom shade of 30% Ink, gradient over 220 px.
+  - Price pill already visible.
+- **Build (bars 1–2):** one shot per beat. Alternate beats reframe the same photo (wide → close at 1.35×). Each bar types on one benefit word from 3 fields ("Eggless", "Fresh daily", "1 kg ₹1,200"), in Title 72 at `REELS_CX`.
+- **Drop (the first hit or downbeat of bar 3, B-048/B-050):**
+  - The hero photo goes full-bleed if it passes quality; otherwise it stays in the arch.
+  - The price pill springs in at 1.15×, then settles.
+  - The logo appears at the top, 96 px, y 250.
+- **End (last bar):**
+  - It returns to the frame 0 composition (seamless loop), with a CTA line at y 1420: "Order on WhatsApp · 98xxx…" for Status, or "DM 'CAKE'" for Instagram (chosen at Share).
+  - Nothing sits below y 1482 or in the right strip.
+- **Ugly photos:** the arch is the default. Full-bleed only for photos that pass quality.
+- **Collab look:** see §8.
+- **Hindi:** the name in Tiro at 135. Benefit words in Mukta 600 at 66.
+
+### 9.3 Price list / Menu / Rate card (4:5 + 9:16, 1–3 slides)
+- **Masthead:**
+  - Shop name in Display 96 centred at y 150.
+  - 2 px Ink rule, 240 px wide, at y 230.
+  - "Menu · December" label (date-aware) at y 270.
+- **Rows** (up to 12 per slide, 3 slides = 36 items):
+  - Item name in Body 38, left at x 96.
+  - Dotted leader in Stone (3 px dots, 12 px apart).
+  - Price at the right edge, x 984, tabular.
+  - Row pitch 72.
+  - An optional sub-line in Body 28 at 60% ink ("eggless available").
+  - Section heads in Label 26 caps with the accent rule before them.
+- **Optional photo band** at the top: 936 × 300, rounded 36, house grade.
+- **The list is stored in the kit**, not in the draft:
+  - Items have an on/off toggle (seasonal menus without retyping).
+  - Up to 3 named lists ("Regular", "Diwali", "Party orders").
+- **Status version:** the same masthead; rows at 1.1× size; 8 rows per frame; more rows → 2 frames.
+- **Hindi:** item names in Mukta 500 at 38 with row pitch 80; prices stay Latin digits.
+
+### 9.4 Offer (9:16 first + 4:5)
+- **Hero:**
+  - The number "20% OFF" or "₹499" in Display 200, centred, y 520–760.
+  - A 2 px hairline frame inset 48 px around the whole canvas, in accent. This is the one loud thing, instead of a red burst.
+- **Product:** a circle window of 560 diameter at y 820–1380 with a Paper mat of 24.
+- **Copy:**
+  - Title 64: "on all Rakhi hampers".
+  - "Ends Sunday 18 Aug", from datecopy and the end-date field.
+  - CTA pill at y 1560.
+- **Motion:** the number rolls up from 0 in 0.7 s (ease-out). A sheen sweeps the frame once at 1.2 s. Then a hold.
+- **Ugly photos:** circle crop + mat.
+- **Hindi:** "20% छूट" in Tiro at 180.
+
+### 9.5 Customer love (4:5 carousel 2–5 slides + Status)
+- **Cover:**
+  - Accent quote mark, 240 px, at the top left.
+  - Header in Hand 56: "Kind words from Pune ♡" (city from the kit).
+  - Counter in Label: "12 orders this week" (editable, never invented).
+- **Inner slides:** 1–2 screenshots per slide.
+  - Auto-crop: chat bubbles only. The top 12% of a WhatsApp/Instagram screenshot (name, number, avatar) is cut by default.
+  - A blur box can be dragged onto any remaining name.
+  - Each sits on a Paper card (radius 24, soft shadow), rotated −2° / +1.5°.
+- **Last slide:** "Your turn? Order on WhatsApp".
+- **Motion (Status):** cards drop and settle one per beat (`--spring`).
+- **Privacy:** cropping happens on the device; nothing leaves the phone (D-004).
+- **Hindi:** header in Kalam at 52.
+
+### 9.6 Restock / Last few / Sold out (9:16 Status + 4:5)
+- **Photo:** the product photo, full-bleed if it passes quality, else in an arch window as in 9.2.
+- **Stamp:**
+  - Roundel, 380 diameter, at the top right (x 700, y 320), in the accent.
+  - Text set on a circle with `ringText`, in Label 30.
+  - Centre word in Display 84: "BACK" / "3 LEFT" / "SOLD OUT".
+- **Sub-line:** Title 64 at y 1450: "Restocked, order before it goes" or "Thank you, Pune ♡".
+- **One field switches the variant.** Copy for each comes from phrase banks.
+- **Motion:** the stamp lands at 1.2× with a 4° rotation and a spring to 1.0, then a 1 s hold and loop.
+- **Hindi:** "वापस आ गया" / "सिर्फ़ 3 बचे" / "सब बिक गया".
+
+### 9.7 Before / after (rework of w1-beforeafter: 4:5 carousel + 9:16 Reel)
+- **4:5:**
+  - Split at x 540 with a 4 px Paper divider.
+  - "BEFORE" / "AFTER" labels in Label 26 on Ink pills at y 96.
+  - Slide 2 is the full "after", with the service name (Title 72) and price.
+- **Reel:**
+  - The "before" fills the frame.
+  - A vertical wipe line (4 px Paper with a 56 px knob) sweeps from left to right on the downbeat of bar 2, revealing the "after".
+  - It holds through the drop, with the service + price card at y 1300.
+  - The loop returns to "before".
+- **Ugly photos:** both halves get the same house grade, so lighting differences between the shots read as the result, not as noise.
+
+### 9.8 Festival + order (rework of w1-festive: 4:5 + Status)
+- **Motif frame:** the existing jharokha, diya and kite motif sets, with **the product inside the motif window**.
+- **Copy:**
+  - Greeting in Display 110.
+  - Order line in Body 38: "Rakhi orders open till 8 Aug", with the date from datecopy.
+  - WhatsApp number in Label.
+- **Colour:** motif lines in the accent at 2 px. Ground is the Deep look by default for evening festivals (Diwali), Paper for Holi and Rakhi.
+- **Motion:** a shimmer runs along the motif line for 1.2 s; the greeting writes on.
+- **Hindi:** the greeting in Tiro at 100. Ships with Hindi copy first for Hindi kits.
+
+### 9.9 Reference looks per vertical (aim at qualities, never copy)
+These descriptions are from memory of their public feeds. The designer checks the current feeds before mockups (**I**).
+- **Bakers and cafés**
+  - **Subko** (Mumbai coffee and bakehouse): warm film-like photos, earthy browns, small editorial type, a lot of empty space. *Take:* restraint and warmth.
+  - **Bombay Sweet Shop**: confident flat colour blocks, playful illustration, the product huge. *Take:* one bold colour per post, product as hero.
+  - **Le15 Patisserie**: soft pastel grounds, centred product, clean type. *Take:* tinted grounds from the brand colour.
+- **Boutiques and jewellery**
+  - **Nicobar**: muted natural palette, generous white space, calm sans, product on plain grounds. *Take:* calm.
+  - **Suta**: handloom pastels, handwritten warmth, people in the frame. *Take:* the Hand role, used sparingly.
+  - **Outhouse** (jewellery): dark grounds, dramatic light, minimal type. *Take:* the Deep look for jewellery.
+- **Beauty**
+  - **Kama Ayurveda**: deep heritage colours, botanical detail, serif with a metallic accent. *Take:* Deep look plus serif.
+  - **Minimalist** (skincare): white, clinical sans, claims in numbers. *Take:* clarity for price lists and services.
+  - **SUGAR Cosmetics**: black plus one pop colour, bold sans, energy. *Take:* the Bold look and before/after Reels.
+
+### 9.10 Collab label (used by the Collab look)
+- **Pill**
+  - Label 26 caps (Mukta 600 for Hindi, no tracking).
+  - Paper text on Ink at 85%, 52 px tall, radius 26.
+  - Position x 72, y 262: under the Story/Status/Reels top bands, never in the right strip.
+- **Text:** "PAID PARTNERSHIP · @brand", "FREE GIFT · @brand" or "AD · @brand". In Hindi: "विज्ञापन · @brand".
+- **Visibility:** on every frame and every slide. Its contrast is checked like any other text (≥ 4.5:1).
+- **Locked:** the user can switch the label word but cannot remove the label while Collab is on.
+
+## 10. Pressure test: "Today" and the product shelf
+**Would a baker keep a shelf of product photos current? No (I).**
+- Cakes are made to order and each one is different.
+- A boutique adds 10–40 SKUs a week.
+- Menus change with the season.
+
+A curated shelf goes stale within a week, and a "Today" post showing last month's cake is worse than no post. **Round 1's shelf is cut.**
+
+**The simplest model that survives 40 SKUs, daily new stock and seasonal menus:**
+1. **Recent, automatic, no upkeep.** Every photo the user puts into any Postique post is remembered on the device: newest first, up to 60, gone after 30 days. Home previews use these, so the feed still looks like "your shop" from day 1. Setup asks for 3 photos only to seed Recent.
+2. **Star, optional.** Long-press a Recent photo to keep it (bestsellers, shop front, logo shots). Up to 12. Starred photos never expire.
+3. **Today asks for today's photo.** Slot 1 of every Today post opens highlighted ("Add today's photo"). One tap opens the **Android Photo Picker**, which shows the newest photos first and allows multi-select (V, [Android docs](https://developer.android.com/training/data-storage/shared/photopicker)). Skipping it uses the newest Recent photo, with a chip: "Using your photo from Tue".
+   - We **do not** ask for gallery-wide permission. Play allows READ_MEDIA_IMAGES only when the system pickers aren't enough for core use, with gallery apps as the example (V, [Play policy](https://support.google.com/googleplay/android-developer/answer/14115180)). So we can't and won't watch the gallery for new stock.
+4. **Lists, not products.** Postique stores **price lists** in the kit:
+   - up to 3 named lists, 36 items each
+   - an on/off toggle per item for seasonal menus
+   - **no product database or inventory.** That is the WhatsApp Business catalog's job; a stock database is the wrong product for a template app.
+5. **Today's rotation reads the device, not a calendar.**
+   - New photos added in Postique in the last 48 h → **New in** or **Product Reel**.
+   - An occasion within 7 days → **Festival + order**.
+   - Otherwise it cycles **Offer → Customer love → Prices → Restock**.
+   - The user can always take another one from a chip.
+
+**The honest tap count for Today:** notification → editor (filled) → Add today's photo → pick → Share → Status. **5 taps, about 15–20 s.** Round 1 said 3 taps. The extra 2 are the price of a fresh photo, and fresh beats stale.
+
+## 11. R1 after round 2 (replaces §4.2 MUST; SHOULD and LATER as in §4.2 unless noted)
+1. **M1 Kit (shop or creator), on the device only.**
+   - Name, logo, colour taken from the logo, WhatsApp number, @handle, city, language, the watermark default (off), up to 3 price lists.
+   - Plus **Recent/Star** photos (§10), replacing round 1's "shelf".
+   - A creator kit adds an avatar and a niche.
+2. **M2 Business feed.** The Creator side is renamed (owner question 2) and renders with the user's kit and Recent photos.
+   - Chips: *Today · New in · Reels · Offers · Prices · Reviews · Restock · Festivals · Collab*.
+3. **M3 Eight templates (§9).**
+   - New in · **Product Reel** · Price list · Offer · Customer love · Restock · Before/after · Festival + order.
+   - 3 have beat videos; the rest get the automatic Status loop.
+   - **Collab look** on Product Reel and New in (§8, §9.10).
+4. **M4 Share by target.**
+   - Targets: Status · Instagram post · Story · Reel · Save.
+   - Ready caption in the post's language. Collab posts start with "Ad · @brand".
+   - B-038 size guard and direct share to WhatsApp.
+5. **M5 Today** as in §10.
+
+**Moved from LATER to SHOULD:** the brand-deal pack's Reel cover check (3:4 crop lint), because it's cheap and qa/safezones.mjs already does the band maths.
+
+**Pilot:** 15 shops (5 per vertical) + 5 nano creators (beauty/fashion), recruited by the owner. Same pass line as §4.5. For creators, the extra test is "posted at least 1 Collab post with the label kept".
+
+## 12. Pre-mortem, round 2: "June 2027, the revised plan failed. Why?"
+| Failure story | Fix (now in the plan) |
+|---|---|
+| **Reels looked like slideshows.** Four photos cut to a beat read as "made with an app", and skip rate was high. | The Product Reel follows the Reels study's "one photo, many shots" and section-aware hits (drop, roll). Frame 0 carries the product name and price. The loop is seamless. A Reel ships only after an owner check on the phone, **with sound off** (does frame 0 tell the story?). |
+| **The automatic Status version looked like a lazy shrink** of the 4:5 post. | The adapter has its own composition (name top, card middle, CTA pill bottom, gentle motion), and it gets its own contact sheet in QA. If 2 of 5 adapted versions fail the owner's eye, the adapter is dropped and those templates get drawn 9:16 versions (cost: about +40% design time). |
+| **Collab labels annoyed creators** ("ugly pill on my aesthetic post"), so they turned Collab off, posted without the label, and blamed Postique for ASCI trouble. | The pill is designed as part of the look (§9.10), not slapped on. Copy explains that it's the law, with the ASCI rule in one line. It can't be removed while Collab is on. We never claim legal compliance; we say "follows ASCI's label guidelines". |
+| **Creators wanted their face** (talking-head clips) and left for Edits. | Expected. We only promise the product half of a deal. Video clips come with Reels study Part C. The pilot's 5 creators tell us if that half is worth it (§11). |
+| **Recent photos filled up with unrelated photos** (a selfie used in a Personal post shows up as a shop product). | Recent is kept **per side**: Business posts feed Business Recent only. |
+| **Today asked for a photo every day,** and users skipped it and got stale photos. | The skip chip shows the date of the photo used, so staleness is visible. After 3 skips in a row, Today switches to photo-free jobs (Prices, Offer type-led, Customer love screenshots) until a new photo arrives. |
+| **Price lists with 36 items set too small** to read on Status. | 8 rows per Status frame; overflow goes to extra frames automatically (§9.3). Min text 26 px is linted. |
+| **Hindi kits got English-first designs,** and Tiro at 0.9× still clipped matras in 2-line names. | Every brief has Hindi sizes and leading (§9.0). The QA set includes a 2-line Hindi product name ("गुलाब पिस्ता केक") on every template. Text fitting already logs shrinks (`fitLines`). |
+| **8 templates took 8 builder-weeks.** Shop launched in March, after the festival season. | 3 of the 8 are reworks. Build order puts Today-critical templates first (New in, Offer, Restock, Price list), and the pilot starts when those 4 + M1/M2/M4/M5 are ready. The factory (study A) is used only if its pilots have landed; never block on it. |
+| **Owner taste vs seller taste.** The owner loved the elegant looks; sellers wanted louder. | Each template has a **Bold** look (§9.0). The pilot measures which look gets shared, not which one we like. Verdicts go into the scout ledger the same way. |
+
+## 13. Final owner questions (≤4; these replace §6)
+1. **Who R1 is for.** Owner-run aesthetic shops (bakers, boutiques/jewellery, beauty), with nano creators served through a Collab look for brand deals (paid or barter) that carries the ASCI-style "Paid partnership / Free gift" label.
+   *Recommend: yes.* Shops have the daily need and the willingness to pay. Creators get the product half of their deals, made compliant.
+2. **Rename Home's Creator side to "Business" (बिज़नेस)** and make it render with the user's kit and recent photos. Personal stays as it is, with only scout-approved seasonal drops for about 6 weeks.
+   *Recommend: yes.*
+3. **Watermark and money.** Kit posts default to no Postique watermark (the user's logo or name instead). R1 is free. A later Pro (several kits, packs) has a clear price and **no autopay trials**.
+   *Recommend: yes.* Instagram's own guidance says watermarked Reels aren't recommended (§7), and autopay is the poster apps' #1 complaint.
+4. **Measurement and pilot.** Extend the anonymous counter (D-042) with {job, share target, kit yes/no}; there is still no device id. You recruit 15 shops + 5 nano creators for a 2-week pilot using a build that times open→share on the phone.
+   *Recommend: yes.* There is a kill line: under 30% sharing 3+ posts in week 2 means we stop and re-interview.
