@@ -24,7 +24,7 @@ let ok = 0;
 for (const [job, r] of Object.entries(res)) {
   total += r.combos + r.long;
   ok += r.pass + r.longPass;
-  console.log(`${job.padEnd(11)} ${String(r.pass).padStart(4)}/${String(r.combos).padEnd(4)} combos   long names ${r.longPass}/${r.long}   min text ${r.minPx} px`);
+  console.log(`${job.padEnd(11)} ${String(r.pass).padStart(4)}/${String(r.combos).padEnd(4)} combos   long names ${r.longPass}/${r.long}   min text ${r.minPx} px   ${(r.texts / r.combos).toFixed(1)} text marks/post`);
 }
 console.log(`${ok}/${total} pass in ${(ms / 1000).toFixed(1)} s`);
 for (const f of fails.slice(0, 40)) console.log('FAIL', f.where, '\n     ', f.fails.join('\n      '));

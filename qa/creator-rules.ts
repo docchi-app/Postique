@@ -5,11 +5,12 @@
  *  1. 26 px floor at 1080 (text ≥ 25.9)            4. text on a photo needs its own opaque pill or a designed shade
  *  2. text inside the safe zone of the format       5. text covered by a later opaque box
  *  3. text never on text (ink boxes overlap ≤ 3 px) 6. exactly one loud element per frame (per slide)
+ *  0. something was logged at all
  *  7. brand-deal label: cap height ≥ 39.5 px, ≥ 24 px clear of every photo      8. no text that did not fit (fitText 'long')
  */
 import type { Fmt, Mark } from '../src/creator/contract';
 
-export type Verdict = { pass: boolean; minPx: number; loud: number[]; fails: string[] };
+export type Verdict = { pass: boolean; minPx: number; loud: number[]; texts: number; fails: string[] };
 
 const SLIDE = 1080;
 type Zone = { x0: number; x1: number; y0: number; y1: number; reel?: boolean };
@@ -28,6 +29,8 @@ export function checkMarks(marks: Mark[], fmt: Fmt, slides = 1): Verdict {
   const slideOf = (m: Mark) => Math.min(slides - 1, Math.max(0, Math.floor((m.x + m.w / 2) / SLIDE)));
   const texts = marks.filter((m) => m.kind === 'text' && m.w > 0);
   let minPx = 999;
+  // A post with no logged text at all means the template does not call markLog (drawText/markText): the other rules would pass on nothing.
+  if (!texts.length) fails.push('nothing logged: the template does not log its text (marks.ts)');
   const nm = (m: Mark) => (m.text ?? m.tag ?? m.kind).slice(0, 24);
   for (const t of texts) {
     if (t.px! < minPx) minPx = t.px!;
@@ -85,5 +88,5 @@ export function checkMarks(marks: Mark[], fmt: Fmt, slides = 1): Verdict {
     for (const p of photos) if (Math.max(gx(l, p), gy(l, p)) < 23.5) fails.push(`label gap ${Math.round(Math.max(gx(l, p), gy(l, p)))}`);
   }
   marks.filter((m) => m.kind === 'fit').forEach((m) => fails.push(`does not fit: ${m.tag}${m.text ? ' ' + m.text.slice(0, 24) : ''}`));
-  return { pass: !fails.length, minPx: texts.length ? Math.round(minPx * 10) / 10 : 0, loud, fails: [...new Set(fails)] };
+  return { pass: !fails.length, texts: texts.length, minPx: texts.length ? Math.round(minPx * 10) / 10 : 0, loud, fails: [...new Set(fails)] };
 }
