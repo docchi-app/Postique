@@ -304,11 +304,17 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     if (cardText > 0.05) {
       ctx.save();
       ctx.globalAlpha = cardText;
-      const cxm = 495 + 45;
+      // centred left of the card middle like the mockup (x 495), and inside the Reels strip (nothing right of x 906): a long name or line steps down to fit 700 px
+      const cxm = 495;
+      const CW = 700;
       let yy = y + 64;
-      if (c.ends) markText(line(ctx, c.ends, cxm, yy, { role: 'lab', size: hi ? 32 : 28, hi, color: 'rgba(246,241,233,.85)', spacing: 0.12, upper: true }, 'center'), { pill: true, tag: 'card-ends' });
+      if (c.ends) {
+        const f = fit(ctx, c.ends, CW, { lines: 1, size: hi ? 32 : 28, min: 26, role: 'lab', hi });
+        markText(line(ctx, f.lines[0], cxm, yy, { role: 'lab', size: f.size, hi, color: 'rgba(246,241,233,.85)', spacing: 0.12, upper: true }, 'center'), { pill: true, tag: 'card-ends' });
+      }
       yy += (hi ? 32 : 28) * 1.2 + 18;
-      markText(line(ctx, c.cta, cxm, yy, { role: 'disp', size: hi ? 84 : 96, hi, color: PAPER }, 'center'), { pill: true, tag: 'card-cta' });
+      const fc = fit(ctx, c.cta, CW, { lines: 1, size: hi ? 84 : 96, min: 48, role: 'disp', hi });
+      markText(line(ctx, fc.lines[0], cxm, yy, { role: 'disp', size: fc.size, hi, color: PAPER }, 'center'), { pill: true, tag: 'card-cta' });
       yy += (hi ? 84 * 1.22 : 96 * 0.95) + 36;
       if (c.wa) {
         const res = pill(ctx, cxm, yy, 92, PAPER, [{ s: `${c.waWord}\u00A0\u00A0${c.wa}`, pen: { role: 'num', size: 46, hi: false, color: INK, weight: 600 } }], { anchor: 'center' });
@@ -316,7 +322,10 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
         res.ink.forEach((k) => markText(k, { pill: true, tag: 'card-wa' }));
       }
       yy += 92 + 44;
-      if (c.name) markText(line(ctx, c.name, cxm, yy, { role: 'disp', size: 40 * (hi ? 1.05 : 1.15), hi, color: PAPER }, 'center'), { pill: true, tag: 'card-name' });
+      if (c.name) {
+        const fn = fit(ctx, c.name, CW, { lines: 1, size: 40 * (hi ? 1.05 : 1.15), min: 30, role: 'disp', hi });
+        markText(line(ctx, fn.lines[0], cxm, yy, { role: 'disp', size: fn.size, hi, color: PAPER }, 'center'), { pill: true, tag: 'card-name' });
+      }
       ctx.restore();
     }
   }

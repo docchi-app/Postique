@@ -39,7 +39,7 @@ async function run(o, fmtForRules) {
   const r = await render(h, o);
   // a carousel draws its slides side by side in strip coordinates: each slide is checked on its own
   const slides = Math.max(1, Math.round(r.w / 1080));
-  const bad = [];
+  const bad = r.onPhoto.map((x) => `on-photo "${x}"`);
   for (let i = 0; i < slides; i++) bad.push(...rules(r.marks.filter((m) => Math.floor((m.x + m.w / 2) / 1080) === i), fmtForRules, 1080));
   n++;
   if (!bad.length) ok++;
@@ -58,6 +58,22 @@ if (!which || which === 'prices') {
       const pages = fmt === 'status916' ? [undefined, '2'] : [undefined];
       for (const page of pages) await run({ tpl, job: 'cr-prices', kit, fmt, look, photos: PHOTOS.prices[kit], priceLists: PRICELISTS[kit], text: page ? { page } : {}, t: 99 }, fmt);
     }
+  }
+}
+// long names in every name slot (AC-C4: 35 EN "Eggless Dark Chocolate Truffle Cake", 41 HI): the shop name, the offer line, the first price row
+const LONG = { en: 'Eggless Dark Chocolate Truffle Cake', hi: 'राजस्थानी दुल्हन मेहंदी दोनों हाथ और पैर' };
+if (!which || which === 'offer') {
+  for (const [kit, q] of [['k1', LONG.en], ['k3', LONG.hi]]) for (const frame of ['scallopc', 'circle', 'ticket', 'stamp']) for (const size of ['S', 'M', 'L']) {
+    const look = { style: 'elegant', swatch: 'tint', size, frame };
+    const text = { ...WORDS.offer[kit], title: kit === 'k3' ? q + ' पर' : 'on ' + q, ends: WORDS.offer[kit].ends };
+    for (const [fmt, tpl, ts] of [['status916', 'cr-offer', [99]], ['feed45', 'cr-offer-feed45', [99]], ['reel916', 'cr-offer-reel916', [0.3, 2.1, 8.3]]]) for (const t of ts) await run({ tpl, job: 'cr-offer', kit, fmt, look, photos: PHOTOS.offer[kit], text, kitPatch: { name: q }, t }, fmt);
+  }
+}
+if (!which || which === 'prices') {
+  for (const [kit, q] of [['k1', LONG.en], ['k3', LONG.hi]]) for (const size of ['S', 'M', 'L']) {
+    const lists = JSON.parse(JSON.stringify(PRICELISTS[kit]));
+    lists[0].items[0].name = q;
+    for (const [fmt, tpl] of [['feed45', 'cr-prices'], ['status916', 'cr-prices-status916']]) await run({ tpl, job: 'cr-prices', kit, fmt, look: { style: 'elegant', swatch: 'tint', size, frame: 'print' }, photos: PHOTOS.prices[kit], priceLists: lists, kitPatch: { name: q }, text: {}, t: 99 }, fmt);
   }
 }
 console.log(`${ok}/${n} combinations pass`);
