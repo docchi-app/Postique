@@ -42,7 +42,8 @@ export function creatorTools(d: Draft, api: CreatorToolsApi): CreatorTools | nul
 
 /* ------------------------------------------------------------------ Look panel */
 
-let lastSub: CreatorSub = 'size';
+/** The sub-tab last used, for the same job only (a different job opens on Size). */
+let last: { job: string; sub: CreatorSub } | null = null;
 
 function FrameGlyph({ f }: { f: FrameId }) {
   const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6 } as const;
@@ -68,7 +69,7 @@ type PanelProps = { d: Draft; set: (f: (d: Draft) => Draft) => void; hi: boolean
 function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
   const c = d.creator!;
   const T = LOOK_STR[hi ? 'hi' : 'en'];
-  const [sub, setSub] = useState<CreatorSub>(lastSub);
+  const [sub, setSub] = useState<CreatorSub>(last?.job === c.job ? last.sub : 'size');
   const shown = forceSub ?? sub;
   const job = JOBS[c.job];
   const kit = liveKit();
@@ -83,7 +84,7 @@ function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
   };
   const pickSub = (s: CreatorSub) => {
     haptic();
-    lastSub = s;
+    last = { job: c.job, sub: s };
     setSub(s);
   };
 

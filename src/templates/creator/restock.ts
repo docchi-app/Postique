@@ -33,9 +33,10 @@ function ringLabel(cx: Cx) {
 }
 
 /** The ring of text baked once per (label, size): the slice warp is ~600 draws, and the post redraws on every keystroke. */
+const fontsIn = () => !!document.fonts && document.fonts.check('600 20px "Inter Tight"') && document.fonts.check('700 20px Mukta', 'आ');
 const rings = new Map<string, { cv: HTMLCanvasElement; marks: Mark[] }>();
 function ringBitmap(label: string, hi: boolean, D: number, size: number) {
-  const key = `${label}|${hi}|${D}|${size}`;
+  const key = `${label}|${hi}|${D}|${size}|${fontsIn()}`; // baked in the fallback face if the fonts are not in yet: bake again once they are
   let r = rings.get(key);
   if (!r) {
     const cv = document.createElement('canvas');
@@ -173,7 +174,6 @@ function make(story: boolean): Template {
     name: story ? 'Restock' : 'Restock (post)',
     nameHi: story ? 'फिर से आ गया' : 'फिर से आ गया (पोस्ट)',
     categories: ['shops'],
-    hidden: true,
     slots: 1,
     duration: 6,
     fields: FIELDS,

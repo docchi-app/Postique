@@ -54,6 +54,16 @@ import { kitStore } from '../creator/kitStore';
 import { ctaFor } from '../creator/cta';
 import { loadCreatorFonts } from '../creator/fonts';
 
+/** Creator Recent: each picked file once (picking the same one again must not stack copies). */
+const remembered = new Set<string>();
+function rememberCreatorPhotos(files: File[]) {
+  const fresh = files.filter((f) => {
+    const k = `${f.name}|${f.size}|${f.lastModified}`;
+    return !remembered.has(k) && !!remembered.add(k);
+  });
+  return fresh.length ? kitStore.addPhotos(fresh, 'creator').catch(() => []) : undefined;
+}
+
 export type Draft = {
   tpl: Template;
   /** One entry per slot. Empty means the sample picture is used. */
@@ -624,7 +634,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     }
     // Photos beyond the spots the post can offer are kept as "Not in your post", never laid over a photo already placed.
     const list = files.slice(0, seqOn ? maxSlots(at) : cap);
-    if (d.creator) void kitStore.addPhotos(list, 'creator').catch(() => []); // Creator Recent (the kit store), best effort
+    if (d.creator) void rememberCreatorPhotos(list); // Creator Recent (the kit store), best effort
     const reading = seqOn ? slotMap(at.tpl, at.seq!).reading : d.raw.map((_, i) => i).filter((i) => i < cap);
     // A post whose pages hold no photo (Tips: one avatar) has a fixed set of spots: a new pick replaces them in order, and the photo it
     // replaces is kept as spare. Otherwise a variable-slide pick fills empty spots only, and the rest waits as spare.
@@ -669,7 +679,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   async function replaceOne(files: File[]) {
     const f = files[0];
     if (!f) return;
-    if (d.creator) void kitStore.addPhotos([f], 'creator').catch(() => []);
+    if (d.creator) void rememberCreatorPhotos([f]);
     const i = slotRef.current;
     const owner = ownerKey(d, i);
     setBusy([i]);

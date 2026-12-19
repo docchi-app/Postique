@@ -122,7 +122,7 @@ function oneLine(cx: Cx, text: string, w: number, size: number, min: number, lh:
 
 type Row = { t: string; s: string };
 function orderRows(cx: Cx): Row[] {
-  const rows: Row[] = ['o1', 'o2', 'o3'].map((k) => ({ t: val(cx, k), s: val(cx, k + 's') })).filter((r) => r.t);
+  const rows: Row[] = ['o1', 'o2', 'o3'].map((k) => ({ t: val(cx, k), s: val(cx, k + 's') })).filter((r) => r.t || r.s);
   const wa = cx.c.kit.wa?.number?.trim();
   if (!rows.length && wa) rows.push({ t: cx.T.whatsapp, s: wa });
   return rows;
@@ -202,7 +202,7 @@ function make(status: boolean): Template {
     name: status ? 'New in (Status)' : 'New in',
     nameHi: status ? 'नया आया (स्टेटस)' : 'नया आया',
     categories: ['shops'],
-    hidden: true,
+    // not `hidden` (stubs.ts): that flag also stops a save counting in recordSave; Home's lists are explicit
     slots: 1,
     duration: 6,
     fields: FIELDS,
