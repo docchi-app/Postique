@@ -93,11 +93,13 @@ V.music.forEach((s, i) => {
 V.music.forEach((s, i) => { if (['drop'].includes(s.name)) { const a = s.at; for (let k = 0; k < 8; k++) snareRoll(T(a - 2 + k * .25) , .35 + k * .08); for (let k = 0; k < 8; k++) snareRoll(T(a - 1 + k * .125) , .55 + k * .05); } });
 // end hit: bell hook on logo
 { const e = V.music.find(m => m.name === 'end').at; beatKick(e, 1.2); bell(T(e), 84, 1.0, 2.4); bell(T(e + .5), 91, .7, 2.4); bell(T(e + 1), 96, .6, 2.4); pluck(T(e + 2), 79, .6, .7); pluck(T(e + 2.5), 84, .8, .7); pluck(T(e + 3.5), 88, 1.2, .8); }
+if (!process.env.NO_SCENE_FX) {
 // chat blips + notification (timeline events)
 for (const sc of V.scenes) {
   if (sc.id === 'chat') sc.msgs.forEach((b, k) => { const mine = k < 2; pluck(T(b), mine ? 88 : 91 + (k - 2) * 2, .12, mine ? .5 : .55, .1); bell(T(b), mine ? 100 : 103, .13, .25); });
   if (sc.id === 'notif') { bell(T(sc.hits[0]), 96, .9, .9); bell(T(sc.hits[0] + .25), 103, .7, .9); pluck(T(sc.hits[1]), 91, .3, .8); pluck(T(sc.hits[1] + .25), 96, .4, .8); }
   if (sc.id === 'intro' || sc.id === 'words' || sc.id === 'tag') sc.hits.forEach((b, k) => { if (sc.id !== 'words') pluck(T(b), [79, 84, 88][k % 3], .25, .55); });
+}
 }
 // --- sidechain: duck bass/keys/pad(/lead less) after every kick ---
 const duck = new Float32Array(N).fill(1);
