@@ -1,13 +1,28 @@
 # NOW (live handover; rewrite on every state change)
-Lead: #13 session_01DKV8rhTUgTpoJ1JyX5T5Yh (2026-12-18). Earlier: #12 session_01DKV8rjLt74T7AHXRX1rfmu (2026-12-18). #11 session_01DKV8rgQFRfqCkMp2GVbjVS, #10 session_01DKV8rguuscbqu4KEessMUJ, #9 session_01DKV8rgxKFCwvJRk8ngMRvg.
-App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native transcode slow path, APP_MUSIC_SLOW_PATH on), B-048 (cuts follow library hits), B-049 (OTA carry retries; never deploy without ota/), B-050 (automatic hits on the phone for My songs). Trending OFF until launch (D-050).
+Lead: #14 (put your session id here, D-057). Earlier: #13 session_01DKV8rhTUgTpoJ1JyX5T5Yh (2026-12-18/19, rotated at ~470K after review page 2), #12 session_01DKV8rjLt74T7AHXRX1rfmu, #11 session_01DKV8rgQFRfqCkMp2GVbjVS.
+App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615; OTA v3 = 2f23919, Pages green). Season 1 live (D-062). Trending OFF until launch (D-050).
+
+## FIRST for lead #14
+1. Put your session id on the Lead line (one docs commit). No live children (all archived).
+2. Owner is reviewing CREATOR REVIEW PAGE 2: https://claude.ai/artifact/SR5HqjvvNK4kAZazSuGw32 (sections 0 + A–M; replies "Approve" or changes by letter). Page 1 (superseded): YAz23ixRkoexoxm247n8HA.
+3. On approval: write build specs per START.md process + the STANDING template quality process (D-069): features/business.md → split into Creator R1 specs (B1 setup inline + kit, B2 Personal|Creator Home + Today, B3 first 4 templates New in/Offer/Restock/Price list + Status + Look sheet options, B4 share by target + ask-once + Share→Postique intent/PWA share_target, B5 next 4 templates + Brand deal, B6 counter fields D-042 amendment) and the Reels engine (B-056) → Plan DA → builders (Sonnet high) → Review DA → owner shots. Then template factory (D-064) from the first 4.
+4. Owner wants ONE message per finished thing; batch questions ≤4 with recommendations; think deeply (Plan DA ≥2 rounds) before showing plans: "you mostly give average output at first".
+
+## Creator R1 sources (canonical)
+- Decisions D-063..D-069 (decisions.md). Sides = Personal + Creator only, never mixed (D-066). R1 photo-only; R1.1 = video in any slot + on-device background removal (ML Kit Subject Segmentation), new APK NATIVE_API 4 (D-066/D-068).
+- Plans: research/shovel-da.md (main) · UX da/ux-effortless d138893 · mixed media da/mixed-media b952f99 · Reels engine da/reels-engine 232a37a · Design DAs da/business-design 3fff93d, da/design-r2 761b0b5.
+- Mockups: templates design/business-templates 4f8ec81 (templates/index.md "Round 2 fix pass", kits.md canonical kit data, _renderer/ with frames.js + check.js: 1,920/1,920 combos + 114 stills pass; Offer Reel motion frames 210/232 and 220/232 cross caption briefly) · screens design/creator-screens 4d40744 (screens2/index.md; renderer.patch for screen-only states).
+- Accepted UX defaults: song card above Personal|Creator; two Status buttons when both WhatsApps; Creator editor CTA "Share"; unnamed shared photo "Fresh today"; kind chips Food/Clothes/Beauty/Jewellery/Creator/Other; day 1 invents nothing; text edit no zoom (live).
+- Owner Reels answers (D-067): ~6 MB Beat This! model download, calm edit when unsure, training-data note + lawyer pre-launch, owner lends 15–20 songs + ~10 phone clips (local only, never committed; tell owner how to hand over when the test set is built).
+
+## Order (D-069): Creator R1 (+ Reels engine B-056) → R1.1 (video + bg removal) → music engine B-057 → Personal design round B-054 → editor feed loop B-055 → monthly template drop job B-058 (~4 Creator + 4 Personal/month).
 
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
 ## Live children (report to lead #13)
 - Transcode CI fix MERGED 6224618 (lead T0, test-only: 30 s Reel 1500 s limit, B7 waits for drain, testHook fault guard). Cause: emulator 30 s export crept past 600 s (red since 370e144, not Season 1). Verified green on run 50454934590. Investigator session_01DKV8rhsUZHDXmR8b2UeN6z → archive.
-- CREATOR side R1 (D-063..D-068): sides Personal + Creator, no mixing. R1 photo-only; R1.1 = video in slots + background removal (NATIVE_API 4). Plans: da/ux-effortless d138893, da/mixed-media b952f99, da/reels-engine 232a37a. Design DA r2 da/design-r2 761b0b5 (6 MUST: stale arch art, Offer L overlap + no overlap test, partial-word typing in Reels, day-1 invented claims, brand-deal label ~9 px, long names red). FIX PASS r2 running (10:22Z, fresh sessions; D-A3 268K / D-B2 356K / DA archived): templates D-A4 session_01DKV8rgWJZmH9vdd2jzvCt6 (design/business-templates from 2c18035), screens D-B3 session_01DKV8rhasRhRsauuxuT48hf (design/creator-screens from 2142927). Text-no-zoom MERGED to main (T1, fix/text-no-zoom 0de5a09; shots design/text-no-zoom; Fits/Shrinking only where fitRuns; builder archived). Next: lead check → review page v2 → owner → specs. ROTATION: owner OK'd lead #13 (466K) handing over to lead #14 right after review page v2 is sent. Owner Qs pending: order (R1 → R1.1 → music engine B-057 → Personal B-054 → feed loop B-055); monthly template-drop job + pace.
+- (see top) Creator R1 state is in 'FIRST for lead #14'.
 - Owner asked 'new APK?': none needed; Season 1 has no native change, phones get it by OTA (v3 manifest = 630e429).
 - SEASON 1 LIVE (D-062): merged to main 2026-12-18 ~18:0xZ in one push. Checked by #12 at ~18:05Z: Pages green, OTA ota/dev/v3 = 630e429 (merge 266aed5 + docs). android.yml for 630e429 checked ONCE by #13 at 20:32Z (run 50382183231, attempt started 20:30Z): apk, apk-test, ota-guards green; video, ota, transcode, save, notify, touch, smoke still running; Counter worker run 50382183128 deploying. Not re-checked (D-057). Owner phone check welcome. Owner deletes merged branches (feat/season-1*, design/season-1*, review/season-1-*, da/season-1, qa/season-1-fixes, int/season-1 is local only).
 - Studies A (template factory) session_01DKV8rjXxNAwnCEqno5sMwe and B (Reels) session_01DKV8rh2ktY1bioVmCvH1FY idle, waiting for owner discussion; C (music) ON HOLD.
