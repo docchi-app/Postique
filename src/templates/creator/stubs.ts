@@ -17,7 +17,6 @@ const NAMES: Record<JobId, [string, string]> = {
   'cr-restock': ['Restock', 'फिर से आ गया'],
   'cr-prices': ['Price list', 'रेट लिस्ट'],
 };
-const PAGES: Partial<Record<JobId, number>> = { 'cr-newin': 5 };
 
 /** The creator args a draw gets; a harness or a dry run without them draws the neutral look. */
 export function creatorOf(a: DrawArgs, job: JobId, fmt: Fmt): CreatorDraw {
@@ -29,7 +28,7 @@ export function creatorOf(a: DrawArgs, job: JobId, fmt: Fmt): CreatorDraw {
 
 function stub(job: JobId, fmt: Fmt, id: string): Template {
   const carousel = fmt === 'feed45';
-  const pages = carousel ? (PAGES[job] ?? 2) : undefined;
+  const pages = carousel ? (JOBS[job].pages[fmt] ?? 1) : undefined;
   const [en, hi] = NAMES[job];
   return {
     id,

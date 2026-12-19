@@ -111,7 +111,7 @@ function gradedPhotoIn(ctx: Ctx, o: FrameOpts, r: Rect, path: Path2D | null, sha
   }
   if ('filter' in ctx) ctx.filter = GRADE;
   photoShape(shape);
-  cover(ctx, o.photo ?? undefined, 0, 0, r.w, r.h, o.zoom ?? 1, o.fy ?? 0.5);
+  cover(ctx, o.photo ?? undefined, 0, 0, r.w, r.h, o.zoom ?? 1, o.fy ?? 0.5, o.fx ?? 0.5);
   photoShape('rect');
   if ('filter' in ctx) ctx.filter = 'none';
   if (o.photo && !o.photo.ph) {

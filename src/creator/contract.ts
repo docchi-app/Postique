@@ -83,7 +83,11 @@ export type Theme = {
 };
 
 /** Per photo slot: is the ORIGINAL at least 1600 px wide (bleed / garland are allowed)? */
-export type CreatorDraw = { kit: Kit; look: Look; fmt: Fmt; sharp: boolean[] };
+/**
+ * `preview`: true in the editor canvas, the Preview sheet and Home thumbs (so a template may draw preview-only chips and add pills: "Framed to look sharper",
+ * "Add your offer"); false in export / shareRender, where those never appear.
+ */
+export type CreatorDraw = { kit: Kit; look: Look; fmt: Fmt; sharp: boolean[]; preview?: boolean };
 
 /** What a draft remembers of its Creator side (saved in the draft record, codec +1). The kit itself is never copied in: drafts read the live kit. */
 export type CreatorState = { job: JobId; fmt: Fmt; look: Look };
@@ -98,6 +102,8 @@ export type Job = {
   options: { sizes: Size[]; frames: FrameId[]; /** Frames that need a sharp original (auto-mat otherwise). */ needsSharp: FrameId[] };
   /** The Look a new post of this job starts with, for this kit. */
   defaults: (k: Kit) => Look;
+  /** Slides per format (missing = 1): the carousel formats that are more than one frame. */
+  pages: Partial<Record<Fmt, number>>;
   /** The text fields that take a product or service name (the checker sets a 35-character English / 41-character Hindi name in each: AC-C4). */
   nameKeys: string[];
   /** The words a new post of this job starts with, from the kit's facts only (X2: nothing invented). Builder B replaces the stub. */
@@ -183,8 +189,9 @@ export type FrameOpts = {
   /** A blurred copy of the photo behind the frame, 30 % (the echo). */
   echo?: boolean;
   zoom?: number;
-  /** 0..1 up-and-down position of the crop window (cover's `fy`; default 0.5). */
+  /** 0..1 up-and-down position of the crop window (cover's `fy`; default 0.5) and left-and-right (`fx`; default 0.5). */
   fy?: number;
+  fx?: number;
   /** Print: tilt in degrees (default −1.6); stamp default 0; set 0 to draw a print straight. */
   rot?: number;
   /** Print: reserve a deeper caption foot. Ticket: where the perforation sits, 0..1 of the height (default 0.76). */

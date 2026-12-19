@@ -22,8 +22,8 @@ export function useKit(): Kit | null {
  * What a Creator draft's draw gets (DrawArgs/RenderInput `creator`). undefined for every Personal draft, so each call site can pass it unconditionally.
  * `sharp` comes from the ORIGINAL size recorded at intake (`PhotoInfo.ow`), not from the stored 2048 px copy.
  */
-export function creatorDraw(d: Pick<Draft, 'creator' | 'raw'>): CreatorDraw | undefined {
+export function creatorDraw(d: Pick<Draft, 'creator' | 'raw'>, preview = false): CreatorDraw | undefined {
   const c = d.creator;
   if (!c) return undefined;
-  return { kit: liveKit(), look: c.look, fmt: c.fmt, sharp: d.raw.map((i) => !!i && !i.ph && !i.sample && Math.max(i.info?.ow ?? i.w, 0) >= SHARP_PX) };
+  return { kit: liveKit(), look: c.look, fmt: c.fmt, preview, sharp: d.raw.map((i) => !!i && !i.ph && !i.sample && Math.max(i.info?.ow ?? i.w, 0) >= SHARP_PX) };
 }

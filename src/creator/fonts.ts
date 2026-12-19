@@ -15,7 +15,7 @@ const face = (family: string, key: string, weight: number): Face[] => [
 ];
 const FACES: Face[] = [...face('Tiro Devanagari Hindi', 'tiro', 400), ...[400, 500, 600, 700].flatMap((w) => face('Mukta', 'mukta', w)), ...face('Kalam', 'kalam', 400), ...face('Kalam', 'kalam', 700)];
 
-const LATIN_OWN = ['400 30px "Instrument Serif"', 'italic 400 30px "Instrument Serif"', '600 30px "Inter Tight"', '700 30px Caveat'];
+const LATIN_OWN = ['400 30px "Instrument Serif"', 'italic 400 30px "Instrument Serif"', '500 30px "Inter Tight"', '600 30px "Inter Tight"', '700 30px Caveat'];
 
 let ready: Promise<boolean> | null = null;
 
