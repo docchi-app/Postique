@@ -31,6 +31,9 @@ import { commitDeletes, markBroken, newId, templateName } from './drafts/store';
 import { cancelDrafts } from './notify/cancel';
 import { noteDraftSaved, onNotifyTap, useSoftAsk, type TapRoute } from './notify/api';
 import { NotifySheet } from './ui/NotifySheet';
+import { creatorR1 } from './ui/shellFlags';
+import { CreatorFirstRun } from './creator/FirstRun';
+import { ShareIntake } from './creator/Intake';
 
 // A refresh inside the editor (or Settings) reloads on Home but keeps their history entries: step off them now, or Home would need extra backs.
 // Same for a Music-tab entry when the tab is off (an older bundle with the tab on, or the flag switched off since).
@@ -682,6 +685,9 @@ export function App() {
       {soft.open && <NotifySheet s={s} onYes={soft.accept} onNo={soft.later} />}
       {cap && <CapHost s={s} lang={lang} kind={cap.kind} onDelete={capDelete} onSkip={() => cap.resolve('skip')} />}
       {restoring && <RestoreOverlay s={s} name={templateName(restoring.tplId, lang === 'hi')} done={restoring.done} total={restoring.total} slow={restoring.slow} />}
+      {/* Creator R1 mount points (owner A: first run + setup; owner D: Share → Postique intake). Both render nothing while the flag is off. */}
+      {creatorR1() && <CreatorFirstRun lang={lang} onOpenDraft={openDraft} />}
+      {creatorR1() && <ShareIntake lang={lang} onOpenDraft={openDraft} />}
     </>
   );
 }

@@ -11,6 +11,7 @@ import { seqPages } from './seq';
 import { planFor } from './beat/plan';
 import { beatClock } from './beat/clock';
 import { activeAt, compose, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
+import type { CreatorDraw } from '../creator/contract';
 import { FPS, type BeatClock, type BeatSource, type BeatTiming, type ReelLen, type TransitionId } from './beat/types';
 
 export type RenderInput = {
@@ -36,6 +37,8 @@ export type RenderInput = {
    * transitions (a Home card).
    */
   reel?: { len: ReelLen; tr: TransitionId; music?: BeatSource };
+  /** Creator posts: the kit, Look and format (B0 seam 6: a Creator post never carries the Postique watermark, whatever `watermark` says). */
+  creator?: CreatorDraw;
 };
 
 /** Part of the design to show, in design units. Used to show one carousel slide or puzzle tile. */
@@ -113,7 +116,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
         g.clip();
       }
       pre?.();
-      input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk });
+      input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator });
     } finally {
       restoreStyle(prevStyle);
       g.restore();
@@ -166,7 +169,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
     else if (!act) keepAsFrozen(canvas, frozenKey(up.act.cut, 'out'), cw, ch, canvas);
   }
   if (input.guides && isPuzzle(input.template)) tileGuides(ctx, input.template, w, h);
-  if (input.watermark) watermark(ctx, isLightAtMark(input.template, input.accent, input.grid), w, h);
+  if (input.watermark && !input.creator) watermark(ctx, isLightAtMark(input.template, input.accent, input.grid), w, h);
   if (input.strip) drawStrip(ctx, input.strip);
   if (canvas.clientWidth) {
     if (input.marks?.length) drawMarks(ctx, input.marks, canvas.width / canvas.clientWidth);

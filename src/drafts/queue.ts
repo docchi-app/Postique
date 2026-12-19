@@ -1,7 +1,7 @@
 import type { Draft } from '../ui/Editor';
 import { visibleSlots } from '../ui/Editor';
 import * as db from './db';
-import { VERSION, encode, filesOf, keptPhotoIds, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
+import { versionOf, encode, filesOf, keptPhotoIds, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
 import { snapshot } from './snap';
 import { draftsChanged } from './bus';
 
@@ -189,7 +189,7 @@ class Saver {
       if (!this.jobs.has(j.id)) return true; // deleted while it waited
       await db.putDraft({
         id: j.id,
-        v: VERSION,
+        v: versionOf(draft),
         tplId: draft.tpl.id,
         json,
         ui,

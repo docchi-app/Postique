@@ -1074,7 +1074,7 @@ export function swipePainter(input: RenderInput) {
     }
     g.drawImage(slideCv, 0, imgY);
     g.restore();
-    if (input.watermark) {
+    if (input.watermark && !input.creator) {
       g.save();
       g.scale(3, 3);
       watermark(g, light, OUT_W / 3, OUT_H / 3);

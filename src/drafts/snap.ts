@@ -4,6 +4,7 @@ import { frameSize, renderFrame, STILL_TIME, type RenderInput } from '../engine/
 import { keepCovers } from '../engine/luma';
 import { isCarousel, SLIDE_W, type Img } from '../engine/types';
 import { slotImages, type Draft } from '../ui/Editor';
+import { creatorDraw } from '../creator/live';
 
 /** Snapshot width in pixels. Cards show it at 52–72 css px, Settings rows at 40: 240 is sharp on a 3× screen and ~10–20 KB as a JPEG. */
 const SNAP_W = 240;
@@ -25,7 +26,7 @@ export async function snapshot(d: Draft): Promise<Blob | null> {
       const withCrop = d.crop?.[i] && d.crop[i] !== 'auto' ? { ...s, bias: d.crop[i] } : s;
       return applyFilter(withCrop, d.filter, d.strength);
     });
-    const input: RenderInput = { template: d.tpl, photos, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq };
+    const input: RenderInput = { template: d.tpl, photos, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) };
     const f = frameSize(d.tpl, d.grid?.layout);
     const c = document.createElement('canvas');
     c.width = SNAP_W;

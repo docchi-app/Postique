@@ -1,0 +1,154 @@
+/*
+ * Creator R1: the B0 contract (docs/team/features/creator-r1.md, "B0 contract"). Types and the few runtime constants every builder shares.
+ * Pure: no imports from the app except types, so any file may import this one. Builders do not change it; the lead does.
+ *
+ * Who owns what (the seams): frames = C (engine/frames-creator.ts), oklch/themeOf = C (creator/oklch.ts), fitText = C (creator/fit.ts),
+ * the kit store = A (creator/kitStore.ts), the Look panel / words meter = B, share = D (creator/share.ts), createCreatorDraft = C (creator/draft.ts).
+ */
+import type { Img } from '../engine/types';
+
+/** A rectangle, in the units of whatever it is drawn in. */
+export type Box = { x: number; y: number; w: number; h: number };
+
+/** The four ways a Creator post leaves the app. feed45 = 4:5 (1080×1350); the others are 9:16 (1080×1920). */
+export type Fmt = 'feed45' | 'status916' | 'reel916' | 'story916';
+export type JobId = 'cr-newin' | 'cr-offer' | 'cr-restock' | 'cr-prices';
+export type FrameId = 'bleed' | 'scallop' | 'scallopc' | 'circle' | 'cameo' | 'deckle' | 'print' | 'stack' | 'ticket' | 'stamp';
+export type Swatch = 'tint' | 'mid' | 'deep';
+export type Size = 'S' | 'M' | 'L';
+
+export const JOB_IDS: JobId[] = ['cr-newin', 'cr-offer', 'cr-restock', 'cr-prices'];
+export const FRAME_IDS: FrameId[] = ['bleed', 'scallop', 'scallopc', 'circle', 'cameo', 'deckle', 'print', 'stack', 'ticket', 'stamp'];
+
+/** Export size of each format, in px. Templates draw in design units (360 wide); the mockups and the checker work at 1080. */
+export const FMT_PX: Record<Fmt, { w: number; h: number }> = {
+  feed45: { w: 1080, h: 1350 },
+  status916: { w: 1080, h: 1920 },
+  reel916: { w: 1080, h: 1920 },
+  story916: { w: 1080, h: 1920 },
+};
+/** px of a 1080-wide export per design unit (360 wide). */
+export const PX = 3;
+
+/** The controlled options of a post: Elegant or Bold, photo size, frame and colour swatch. */
+export type Look = { style: 'elegant' | 'bold'; size: Size; frame: FrameId; swatch: Swatch };
+
+/** The kit's colours, all hex. `seed` is what came from the photos (or the kind's fallback); tint/mid/deep are the three swatches. */
+export type KitColour = { seed: string; tint: string; mid: string; deep: string; bold: string; ink: string; paper: string };
+
+export type KitKind = 'food' | 'clothes' | 'beauty' | 'jewellery' | 'creator' | 'other';
+export type KitLang = 'en' | 'hinglish' | 'hi';
+
+export type PriceItem = { name: string; price: string };
+export type PriceList = { id: string; title: string; items: PriceItem[] };
+export const MAX_PRICE_LISTS = 3;
+export const MAX_PRICE_ITEMS = 36;
+
+/** The shop kit (one per device, D-066 Q3). Photos are ids into the kit store (own IndexedDB `postique-kit`). */
+export type Kit = {
+  v: 1;
+  name: string;
+  kind: KitKind;
+  lang: KitLang;
+  colour: KitColour;
+  /** True while the colour still comes from the photos (the person has not picked one). */
+  colourAuto: boolean;
+  /** The frame this shop's posts open on. */
+  signature: FrameId;
+  wa?: { number: string; app: 'wa' | 'wab' | 'both' };
+  handle?: string;
+  city?: string;
+  logoId?: string;
+  priceLists: PriceList[];
+  photoIds: string[];
+};
+
+/** Which colours a theme paints with (see oklch.ts `themeOf`). */
+export type Theme = {
+  /** The post's background. */
+  bg: string;
+  /** The ground the photo sits on (what a photo's own edge blends into). */
+  ground: string;
+  /** The mat: a frame's paper or card colour. */
+  mat: string;
+  ink: string;
+  /** The accent: the brand colour on the ground. */
+  acc: string;
+  /** True when the ground is dark, so the ink is light. */
+  dark: boolean;
+};
+
+/** Per photo slot: is the ORIGINAL at least 1600 px wide (bleed / garland are allowed)? */
+export type CreatorDraw = { kit: Kit; look: Look; fmt: Fmt; sharp: boolean[] };
+
+/** What a draft remembers of its Creator side (saved in the draft record, codec +1). The kit itself is never copied in: drafts read the live kit. */
+export type CreatorState = { job: JobId; fmt: Fmt; look: Look };
+
+/** One of the four jobs: which template draws it in each format, and which Look options it offers. */
+export type Job = {
+  id: JobId;
+  /** Formats this job can be shared as, the first being the one the editor opens on. */
+  formats: Fmt[];
+  /** Template id per format (they are plain Templates, registered but not in Home's lists while the flag is off). Story shares the Status variant. */
+  templateOf: Partial<Record<Fmt, string>>;
+  options: { sizes: Size[]; frames: FrameId[]; /** Frames that need a sharp original (auto-mat otherwise). */ needsSharp: FrameId[] };
+  /** The Look a new post of this job starts with, for this kit. */
+  defaults: (k: Kit) => Look;
+};
+
+/* ------------------------------------------------------------------ marks (the checker's eyes) */
+
+/**
+ * What a template tells the checker about what it drew (qa/creator-check.mjs runs check.js's rules over these).
+ * Boxes are in 1080-wide px of the post (not design units): `PX` × design units.
+ */
+export type Mark = {
+  kind: 'text' | 'photo' | 'opaque' | 'shade' | 'label' | 'watermark';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** text: the string, and its size in px at 1080. */
+  text?: string;
+  px?: number;
+  /** The one loud element of the post (price pill, number, stamp). Exactly one per frame. */
+  loud?: boolean;
+  /** text: it sits on its own opaque pill / card (`opaque` marks cover it), so text-on-photo is fine. */
+  pill?: boolean;
+  /** A short name for failure messages. */
+  tag?: string;
+};
+
+/** Like textLog: while `on`, templates and frames push what they draw. `mark()` is a no-op when off (the normal case). */
+export const markLog: { on: boolean; marks: Mark[] } = { on: false, marks: [] };
+export function mark(m: Mark) {
+  if (markLog.on) markLog.marks.push(m);
+}
+
+/** Logs a list of marks (what `drawFrame` returned). */
+export const markAll = (ms: Mark[]) => ms.forEach(mark);
+
+/* ------------------------------------------------------------------ the kit store (A owns the implementation) */
+
+export type Side = 'creator' | 'personal';
+
+export interface KitStore {
+  /** The stored kit, or null (none made yet, or deleted). */
+  get(): Promise<Kit | null>;
+  /** The kit as last read or written, synchronously (null before the first read). Rendering uses this: never async in a draw. */
+  peek(): Kit | null;
+  put(k: Kit): Promise<void>;
+  del(): Promise<void>;
+  /** Stores photos (2048 px long side, JPEG q85) and returns their ids. */
+  addPhotos(f: Blob[], side: Side): Promise<string[]>;
+  photo(id: string): Promise<Blob | null>;
+  recent(side: Side): Promise<string[]>;
+  star(id: string, on: boolean): Promise<void>;
+  /** Bytes the kit store holds (counts toward the draft store's MAX_BYTES). */
+  usage(): Promise<number>;
+  subscribe(fn: (k: Kit | null) => void): () => void;
+}
+
+/** What a frame draw hands back (see engine/frames-creator.ts). */
+export type FrameResult = { clip: Path2D; inner: Box; marks: Mark[] };
+export type FrameOpts = { size: Size; theme: Theme; photo: Img | null | undefined; sharp: boolean };

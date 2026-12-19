@@ -9,6 +9,7 @@ import { defaultGrid, type GridStyle } from '../engine/layout';
 import type { PhotoRecord } from './db';
 import { normalizeReel } from '../engine/beat/choice';
 import type { ReelMusic } from '../music/types';
+import { FRAME_IDS, JOB_IDS, type CreatorState, type Fmt, type FrameId, type JobId, type Swatch } from '../creator/contract';
 
 /**
  * Draft ⇄ stored form.
@@ -20,10 +21,17 @@ import type { ReelMusic } from '../music/types';
  * A record from a NEWER app (version above VERSION) or one of a template this build no longer has is "can't open": the card on Home
  * says so and offers Delete. Home and the list never parse `json`, so one bad record can never break them.
  */
-export const VERSION = 1;
+export const VERSION = 2;
 
 type Json = Record<string, unknown>;
-const MIGRATIONS: Record<number, (j: Json) => Json> = {};
+// v1 → v2 (Creator R1): v2 adds the optional `creator` field. Nothing to rewrite: a v1 record decodes unchanged.
+const MIGRATIONS: Record<number, (j: Json) => Json> = { 1: (j) => j };
+
+/**
+ * The version a draft is written with: 2 only when it carries the Creator field, else 1, so Personal drafts stay readable by an older build
+ * (an OTA rollback, the v3 channel) and only a Creator draft needs the new reader.
+ */
+export const versionOf = (d: Pick<Draft, 'creator'>) => (d.creator ? 2 : 1);
 
 type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'focus' | 'sharp' | 'blocky'>;
 type StoredPhoto = { p: string; info?: StoredInfo };
@@ -44,6 +52,8 @@ type StoredDraft = {
   spare?: StoredSpare[];
   /** Beat templates only (music R1). Self-versioned, so the draft format stays at VERSION 1 and an older build just ignores it. */
   reel?: { v: number; len: string; tr: string; music?: ReelMusic };
+  /** Creator R1 posts (record version 2): the job, format and Look. The kit is NOT stored: drafts read the live kit. */
+  creator?: CreatorState;
 };
 
 /** This build cannot open the record: a newer format, a template that is gone, or damaged data. */
@@ -99,6 +109,7 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
   // Written for beat templates only: `v` is the reel object's own version (an unknown one reads as the defaults, never "can't open").
   const reel = normalizeReel(d.reel, d.tpl);
   if (reel) out.reel = { v: 1, len: reel.len, tr: reel.tr, ...(reel.music ? { music: { ...reel.music } } : {}) };
+  if (d.creator) out.creator = d.creator;
   return JSON.stringify(out);
 }
 
@@ -110,6 +121,25 @@ export function photoIdsIn(json: string): string[] {
   } catch {
     return [];
   }
+}
+
+const FMTS: Fmt[] = ['feed45', 'status916', 'reel916', 'story916'];
+const SWATCHES: Swatch[] = ['tint', 'mid', 'deep'];
+/** A stored `creator` field read defensively: anything unknown (a newer build's job, a bad value) is dropped to the safe value, never "can't open". */
+function normalizeCreator(c: unknown): CreatorState | undefined {
+  const o = c as Partial<CreatorState> | undefined;
+  if (!o || typeof o !== 'object' || !JOB_IDS.includes(o.job as JobId)) return undefined;
+  const l = (o.look ?? {}) as Partial<CreatorState['look']>;
+  return {
+    job: o.job as JobId,
+    fmt: FMTS.includes(o.fmt as Fmt) ? (o.fmt as Fmt) : 'feed45',
+    look: {
+      style: l.style === 'bold' ? 'bold' : 'elegant',
+      size: l.size === 'S' || l.size === 'L' ? l.size : 'M',
+      frame: FRAME_IDS.includes(l.frame as FrameId) ? (l.frame as FrameId) : 'print',
+      swatch: SWATCHES.includes(l.swatch as Swatch) ? (l.swatch as Swatch) : 'tint',
+    },
+  };
 }
 
 /** Parses and migrates; throws CantOpen. */
@@ -192,5 +222,7 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   // A record without `reel`, with a newer one or with odd values opens on Short / Auto; a template that is no longer a beat template ignores it.
   const reel = normalizeReel(j.reel, tpl, true);
   if (reel) draft.reel = reel;
+  const creator = normalizeCreator(j.creator);
+  if (creator) draft.creator = creator;
   return draft;
 }

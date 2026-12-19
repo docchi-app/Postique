@@ -2,6 +2,7 @@ import type { GridStyle, Layout, ResolvedGrid } from './layout';
 import type { PackId } from './typestyle';
 import type { SampleId } from './samples.data';
 import type { BeatClock, BeatPlanSpec } from './beat/types';
+import type { CreatorDraw } from '../creator/contract';
 
 /** A picture ready to draw: a photo the user picked, a sample scene, or a filtered copy. */
 export type Img = {
@@ -97,6 +98,8 @@ export type DrawArgs = {
   seq?: SeqSlide[];
   /** Beat templates: where in the beat plan this frame is (set for every frame; see engine/beat). */
   beat?: BeatClock;
+  /** Creator posts only (Creator R1): the live shop kit, the Look and the format this frame is drawn for. Missing for every Personal draw. */
+  creator?: CreatorDraw;
 };
 
 /** One body slide of a variable carousel: a stable id (text keys are `${id}.${key}`) and the variant it was made with. Never derived from position. */
