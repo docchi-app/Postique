@@ -1,0 +1,163 @@
+[
+ {
+  "name": "product-reel-k1",
+  "audio": "/home/user/Postique/music/v1/lofi-chai-break.2e79cd47.m4a",
+  "start": 24.0,
+  "dur": 10.6672,
+  "job": {
+   "tpl": "reel",
+   "kit": "k1",
+   "fmt": "story",
+   "beat": 0.6667,
+   "target": "reel"
+  },
+  "keys": [
+   [
+    "f0-hook",
+    0
+   ],
+   [
+    "beat2-word",
+    1.8334
+   ],
+   [
+    "beat4-word",
+    3.1668
+   ],
+   [
+    "beat7-close",
+    4.8669
+   ],
+   [
+    "drop",
+    5.4536
+   ],
+   [
+    "drop-settled",
+    6.300299999999999
+   ],
+   [
+    "end-cta",
+    8.6671
+   ]
+  ]
+ },
+ {
+  "name": "product-reel-c1-collab",
+  "audio": "/home/user/Postique/music/v1/punjabi-desi-swag.1f2d2eb8.m4a",
+  "start": 25.384615384615387,
+  "dur": 9.23076923076923,
+  "job": {
+   "tpl": "reel",
+   "kit": "c1",
+   "fmt": "story",
+   "beat": 0.5769230769230769,
+   "target": "reel"
+  },
+  "keys": [
+   [
+    "f0-hook",
+    0
+   ],
+   [
+    "beat3-word",
+    2.1307692307692307
+   ],
+   [
+    "beat6-word",
+    3.861538461538461
+   ],
+   [
+    "drop",
+    4.765384615384615
+   ],
+   [
+    "drop-settled",
+    5.4923076923076914
+   ],
+   [
+    "end-cta",
+    7.499999999999999
+   ]
+  ]
+ },
+ {
+  "name": "before-after-k3",
+  "audio": "/home/user/Postique/music/v1/lofi-rooftop-tabla.b5883ffb.m4a",
+  "start": 22.983617021276594,
+  "dur": 10.212765957446809,
+  "job": {
+   "tpl": "ba",
+   "kit": "k3",
+   "fmt": "story",
+   "bar": 2.5531914893617023,
+   "target": "reel"
+  },
+  "keys": [
+   [
+    "f0-before",
+    0
+   ],
+   [
+    "wipe-mid",
+    3.2553191489361706
+   ],
+   [
+    "after",
+    3.8297872340425534
+   ],
+   [
+    "drop-card",
+    5.906382978723404
+   ],
+   [
+    "loop-back",
+    9.957446808510639
+   ]
+  ]
+ },
+ {
+  "name": "offer-k2",
+  "audio": "/home/user/Postique/music/v1/punjabi-dhol-bounce.a6e704f4.m4a",
+  "start": 25.164516129032258,
+  "dur": 7.741935483870968,
+  "job": {
+   "tpl": "offer",
+   "kit": "k2",
+   "fmt": "story",
+   "beat": 0.4838709677419355,
+   "drop": 1.935483870967742,
+   "target": "reel"
+  },
+  "keys": [
+   [
+    "f0",
+    0
+   ],
+   [
+    "roll",
+    0.35
+   ],
+   [
+    "settled",
+    1.0
+   ],
+   [
+    "sheen",
+    1.6
+   ],
+   [
+    "drop",
+    1.985483870967742
+   ],
+   [
+    "bar3-photo2",
+    4.470967741935484
+   ],
+   [
+    "bar4-photo3",
+    6.406451612903226
+   ]
+  ]
+ }
+]
