@@ -231,8 +231,10 @@ adb shell am kill "$PKG"; sleep 2
 adb logcat -c
 # What the recents list does: the same share intent again, carrying FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY (0x00100000).
 adb shell am start -W -n "$ALIAS" -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM "file://$CACHE/fix/rot.jpg" -f 0x00100000 > /dev/null
-wait_home
-sleep 4
+# No wait for "home ready" here: `am kill` is a polite kill and may leave the process alive (then this is a warm start, which logs no "home ready" line).
+# Either way the share must be ignored and the app must not crash.
+sleep 8
+adb shell pidof "$PKG" > /dev/null && ok "from history: the app is running (no crash)" || fail "from history: the app is not running"
 [ "$(jq length <<< "$(records)")" = 0 ] && ok "from history: no new batch" || fail "a SEND relaunched from history made a batch"
 js_ready || fail "page not ready"
 
