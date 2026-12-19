@@ -61,7 +61,8 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   const W = 1080;
   const H = story ? 1920 : 1350;
   const frames = a.frames;
-  const fr = frames[Math.max(0, Math.min(frames.length - 1, a.page))];
+  const page = Math.max(0, Math.min(frames.length - 1, a.page));
+  const fr = frames[page];
   const sz = a.band;
   const nRows = fr.rows;
   const m = rowMetrics({ fmt, hi }, sz, nRows, 0, 0);
@@ -176,7 +177,7 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
       markRect(res.box, 'opaque', 'cta');
       res.ink.forEach((k) => markText(k, { pill: true, tag: 'cta' }));
     } else if (a.preview) addOrders(ctx, a, 1560, 76, 34);
-    if (frames.length > 1) markText(line(ctx, `${a.page + 1}/${frames.length}`, 1008, 1582, { role: 'num', size: 30, hi: false, color: th.ink2 }, 'right'), { tag: 'count' });
+    if (frames.length > 1) markText(line(ctx, `${page + 1}/${frames.length}`, 1008, 1582, { role: 'num', size: 30, hi: false, color: th.ink2 }, 'right'), { tag: 'count' });
   }
 }
 

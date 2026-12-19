@@ -21,7 +21,7 @@ import type { PriceRow } from './pricesLayout';
 
 /** The rows of the list a post draws. */
 export function rowsOf(k: Kit): { title: string; rows: PriceRow[] } {
-  const l = k.priceLists.find((p) => p.items.length > 0);
+  const l = k.priceLists.find((p) => p.items.some((i) => i.name.trim()));
   return { title: l?.title.trim() ?? '', rows: (l?.items ?? []).filter((i) => i.name.trim()).map((i) => ({ name: i.name.trim(), price: i.price.trim() })) };
 }
 
