@@ -6,8 +6,14 @@
 import { breakLines, fitText, type FitOpts, type FitResult } from '../../creator/fit';
 import type { Fmt, JobId, Look } from '../../creator/contract';
 import { face, isHi, LEAD } from './paint';
+import { offerMaker, pricesMaker } from './fitspecs-b2';
 
-export type FitSpec = { box: { w: number; h?: number }; opts: Omit<FitOpts, 'font'> & { font: (px: number) => string } };
+export type FitSpec = {
+  box: { w: number; h?: number };
+  opts: Omit<FitOpts, 'font'> & { font: (px: number) => string };
+  /** The post sets this word in capitals (the Price list's heading line): measure it that way. */
+  upper?: true;
+};
 
 /** hi = the kit speaks Hindi (the mockups' `L(S)`: Hindi uses its own, smaller sizes); `text` picks the font by script. */
 export type SpecArgs = { fmt: Fmt; look: Look; hi: boolean; text: string };
@@ -45,8 +51,7 @@ const restock: Maker = (key, a) => {
   return null;
 };
 
-/** B2: add `'cr-offer': ..., 'cr-prices': ...` makers here. */
-const MAKERS: Partial<Record<JobId, Maker>> = { 'cr-newin': newin, 'cr-restock': restock };
+const MAKERS: Partial<Record<JobId, Maker>> = { 'cr-newin': newin, 'cr-restock': restock, 'cr-offer': offerMaker, 'cr-prices': pricesMaker };
 
 export const fitSpec = (job: JobId, key: string, a: SpecArgs): FitSpec | null => MAKERS[job]?.(key, a) ?? null;
 
@@ -55,7 +60,8 @@ export type Fitted = { /** What the post draws: the text, or (too long) the long
 
 /** Fits `text` into `spec`; when it cannot, cuts back to the longest whole-word prefix that does. */
 export function fitWord(ctx: CanvasRenderingContext2D, text: string, spec: FitSpec): Fitted {
-  const res = fitText(ctx, text, spec.box, spec.opts);
+  const up = (t: string) => (spec.upper ? t.toUpperCase() : t);
+  const res = fitText(ctx, up(text), spec.box, spec.opts);
   if (res.state !== 'long') return { text, res: balance(ctx, text, spec, res), over: 0 };
   const words = text.split(/\s+/).filter(Boolean);
   // the longest whole-word prefix that fits (fit is monotonic in length): a binary search, not one fitText per word
@@ -64,12 +70,12 @@ export function fitWord(ctx: CanvasRenderingContext2D, text: string, spec: FitSp
   let best: { n: number; r: FitResult } | null = null;
   while (lo < hi) {
     const n = Math.ceil((lo + hi) / 2);
-    const r = fitText(ctx, words.slice(0, n).join(' '), spec.box, spec.opts);
+    const r = fitText(ctx, up(words.slice(0, n).join(' ')), spec.box, spec.opts);
     if (r.state !== 'long') (best = { n, r }), (lo = n);
     else hi = n - 1;
   }
   if (!best && words.length > 1) {
-    const r = fitText(ctx, words[0], spec.box, spec.opts);
+    const r = fitText(ctx, up(words[0]), spec.box, spec.opts);
     if (r.state !== 'long') best = { n: 1, r };
   }
   if (best) {
@@ -89,10 +95,10 @@ function balance(ctx: CanvasRenderingContext2D, text: string, spec: FitSpec, res
   let hi = spec.box.w;
   for (let i = 0; i < 14; i++) {
     const mid = (lo + hi) / 2;
-    const b = breakLines(ctx, text, mid);
+    const b = breakLines(ctx, spec.upper ? text.toUpperCase() : text, mid);
     if (!b.wide && b.lines.length <= n) hi = mid;
     else lo = mid;
   }
-  const b = breakLines(ctx, text, hi);
+  const b = breakLines(ctx, spec.upper ? text.toUpperCase() : text, hi);
   return b.lines.length === n ? { ...res, lines: b.lines } : res;
 }

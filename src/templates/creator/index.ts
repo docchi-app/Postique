@@ -6,9 +6,11 @@ import type { Template } from '../../engine/types';
 import { CREATOR_STUBS } from './stubs';
 import { newinFeed, newinStatus } from './newin';
 import { restockFeed, restockStatus } from './restock';
+import { OFFER_TEMPLATES } from './offer';
+import { PRICES_TEMPLATES } from './prices';
 
-/** Real templates by id (replace a stub of the same id). */
-const REAL: Template[] = [newinFeed, newinStatus, restockStatus, restockFeed];
-const real = new Map(REAL.map((t) => [t.id, t]));
+/** The real templates (B1: New in, Restock; B2: Offer, Prices); a stub with the same id is dropped. */
+const REAL: Template[] = [newinFeed, newinStatus, restockStatus, restockFeed, ...OFFER_TEMPLATES, ...PRICES_TEMPLATES];
+const real = new Set(REAL.map((t) => t.id));
 
-export const CREATOR_TEMPLATES: Template[] = CREATOR_STUBS.map((t) => real.get(t.id) ?? t);
+export const CREATOR_TEMPLATES: Template[] = [...CREATOR_STUBS.filter((t) => !real.has(t.id)), ...REAL];
