@@ -42,6 +42,12 @@ public class ShareKitPlugin extends Plugin {
     static final String PKG_IG = "com.instagram.android";
     /** More URIs than this in one share are not even looked at (the copy keeps 10 and counts the rest). */
     private static final int MAX_URIS = 50;
+    /**
+     * Proof that a send came from this very process (the CI loopback: shareTo with our own package). Another app cannot know it, so it cannot make Postique
+     * read Postique's own FileProvider URIs, which `readable()` otherwise refuses.
+     */
+    private static final String SELF_EXTRA = "pq_self";
+    private static final String SELF_NONCE = java.util.UUID.randomUUID().toString();
     /** The manifest's alias for the share sheet (android/app/src/main/AndroidManifest.xml). */
     private static final String ALIAS = "app.postique.ShareInAlias";
     /** The Creator flag as the web layer last reported it (setShareIn). Kept natively so the alias never outlives it: see load(). */
@@ -75,7 +81,8 @@ public class ShareKitPlugin extends Plugin {
         // Opened again from the recents list: the old share intent comes back with this flag.
         boolean fresh = take && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0 && fromAlias(intent);
         List<Uri> uris = fresh ? streams(intent) : new ArrayList<>();
-        uris.removeIf(u -> !readable(u));
+        boolean self = SELF_NONCE.equals(intent.getStringExtra(SELF_EXTRA));
+        uris.removeIf(u -> !readable(u, self));
         int dropped = Math.max(0, uris.size() - MAX_URIS);
         if (dropped > 0) uris.subList(MAX_URIS, uris.size()).clear();
         // Consumed either way: a later task restore must not deliver it again.
@@ -97,11 +104,17 @@ public class ShareKitPlugin extends Plugin {
     }
 
     /**
-     * The alias is exported, so any app can name any URI. Postique reads it with its own rights, which is fine for a content:// URI (the provider decides what
-     * the sender may share) but not for a file: path into Postique's private storage. The one file: exception is cache/fix/, the CI fixtures folder.
+     * The alias is exported, so any app can name any URI, and Postique reads it with its own rights. A content:// URI of ANOTHER app is safe to try: the
+     * system lets us read it only if the sender granted it (a SecurityException makes that photo `failed`). One of OUR OWN providers is not: our uid can
+     * read all of them, whatever the sender could, so those are refused unless this very process sent them (`self`). The one file: exception is
+     * cache/fix/, the CI fixtures folder, in debug builds only.
      */
-    private boolean readable(Uri u) {
-        if ("content".equals(u.getScheme())) return true;
+    private boolean readable(Uri u, boolean self) {
+        if ("content".equals(u.getScheme())) {
+            String authority = u.getAuthority();
+            boolean ours = authority != null && (authority.equals(getContext().getPackageName()) || authority.startsWith(getContext().getPackageName() + "."));
+            return self || !ours;
+        }
         if (!BuildConfig.DEBUG || !"file".equals(u.getScheme()) || u.getPath() == null) return false;
         try {
             File fix = new File(getContext().getCacheDir(), "fix").getCanonicalFile();
@@ -262,7 +275,9 @@ public class ShareKitPlugin extends Plugin {
     private String direct(Context c, String pkg, Intent send, List<Uri> uris) {
         if (pkg == null || pkg.isEmpty() || !has(c.getPackageManager(), pkg)) return null;
         for (Uri u : uris) c.grantUriPermission(pkg, u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        return start(new Intent(send).setPackage(pkg)) ? "package" : null;
+        Intent to = new Intent(send).setPackage(pkg);
+        if (pkg.equals(c.getPackageName())) to.putExtra(SELF_EXTRA, SELF_NONCE); // a send to ourselves (CI loopback): see SELF_NONCE
+        return start(to) ? "package" : null;
     }
 
     /** Starts the other app's screen; false when nothing could take the intent (the caller then tries the next way). */

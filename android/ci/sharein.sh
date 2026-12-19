@@ -253,6 +253,14 @@ recs=$(wait_records 1 failed 60) || fail "video: no failed record: $recs"
 [ "$(jq -r '.[0].videos' <<< "$recs")" = 1 ] && [ "$(jq -r '.[0].files | length' <<< "$recs")" = 0 ] && ok "a video: no photo copied, videos = 1 (the page shows a notice)" || fail "video record: $recs"
 ack_all
 
+# ---- a content:// URI of Postique's OWN FileProvider, named by another app, is refused (our uid could read it, the sender could not) ----
+echo "== own provider refused =="
+adb shell "run-as $PKG sh -c 'mkdir -p cache/out/t && cp cache/fix/small.jpg cache/out/t/y.jpg'"
+adb shell am start -W -n "$ALIAS" -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM "content://$PKG.fileprovider/out/t/y.jpg" > /dev/null
+sleep 6
+[ "$(jq length <<< "$(records)")" = 0 ] && ok "a SEND naming Postique's own FileProvider makes no batch" || fail "Postique read its own FileProvider URI for another app"
+adb shell "run-as $PKG rm -rf cache/out/t"
+
 # ---- AC-N2: 3 and 11 photos in one SEND_MULTIPLE (ClipData), sent by the app's own outbound code ----
 echo "== several photos =="
 js_ready || { launch && js_ready; } || fail "page not ready"

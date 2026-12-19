@@ -156,6 +156,11 @@ final class ShareInCore {
                 continue;
             }
             File out = file(c, UUID.randomUUID() + ".jpg");
+            // Given up on meanwhile (pushed out of the list, or acknowledged): stop copying.
+            if (!isCopying(c, id)) {
+                deleteFiles(c, files);
+                return "failed";
+            }
             long left = deadline - System.currentTimeMillis();
             // The batch deadline is up: what is still waiting is failed (the web layer says "couldn't get the photo").
             JSONObject f = left <= 0 ? null : convertWithTimeout(c, u, out, Math.min(FILE_TIMEOUT_MS, left));
@@ -168,7 +173,11 @@ final class ShareInCore {
         }
         final String state = files.length() > 0 ? "ready" : "failed";
         final int v = videos, o = over, f = failed;
-        boolean kept = update(c, id, rec -> rec.put("state", state).put("videos", v).put("over", o).put("failed", f).put("files", files));
+        // One way: only a record that is still `copying` becomes ready/failed here. One given up meanwhile stays failed.
+        boolean kept = update(c, id, rec -> {
+            if (!"copying".equals(rec.optString("state"))) throw new JSONException("given up");
+            rec.put("state", state).put("videos", v).put("over", o).put("failed", f).put("files", files);
+        });
         if (!kept) {
             // Acknowledged or dropped while it was copying: nothing to keep.
             deleteFiles(c, files);
@@ -219,6 +228,13 @@ final class ShareInCore {
             }
             write(c, id, rec);
             return true;
+        }
+    }
+
+    private static boolean isCopying(Context c, String id) {
+        synchronized (LOCK) {
+            JSONObject rec = read(c, id);
+            return rec != null && "copying".equals(rec.optString("state"));
         }
     }
 
