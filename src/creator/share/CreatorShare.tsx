@@ -5,23 +5,19 @@
 import { useMemo } from 'react';
 import type { Lang } from '../../i18n';
 import type { Draft } from '../../ui/Editor';
-import { templateOf } from '../../drafts/codec';
 import { kitStore } from '../kitStore';
 import { liveKit } from '../live';
-import { templateFor } from '../jobs';
 import { JOBS } from '../jobs';
-import { ShareSheet, type ShareSubject } from './ShareSheet';
-import { factsOf, renderDraft } from './render';
 import { shareKit } from './kit';
+import { feedSlidesOf } from './headline';
+import { factsOf, renderDraft } from './render';
+import { ShareSheet, type ShareSubject } from './ShareSheet';
 
-export function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
-  const c = d.creator!;
-  const feedId = templateFor(c.job, 'feed45');
-  const feed = feedId ? templateOf(feedId) : undefined;
+function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
+  const job = d.creator!.job;
   return {
-    rev: String(Date.now()),
-    formats: JOBS[c.job].formats,
-    feedSlides: feed?.pages ?? 1,
+    formats: JOBS[job].formats,
+    feedSlides: feedSlidesOf(job),
     facts: factsOf(d),
     number: liveKit().wa?.number,
     async saveNumber(digits) {
@@ -29,8 +25,7 @@ export function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
       // No kit made yet (the neutral kit): the number still goes on this share's posts; there is nothing to store it in.
       if (!k) return;
       const i = await shareKit().then((x) => x.installed()).catch(() => null);
-      const app = i?.wa && i.wab ? 'both' : i?.wab ? 'wab' : 'wa';
-      await kitStore.put({ ...k, wa: { number: digits, app } });
+      await kitStore.put({ ...k, wa: { number: digits, app: i?.wa && i.wab ? 'both' : i?.wab ? 'wab' : 'wa' } });
     },
     render: (fmt, o) => renderDraft(d, fmt, o),
     onShared,

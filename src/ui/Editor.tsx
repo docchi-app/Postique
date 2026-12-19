@@ -2534,7 +2534,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           s={s}
           strings={{ title: t2.preview, close: t2.close, save: cta?.label ?? t2.saveToPhone, share: t2.share, replay: t2.replay, frame: t2.previewAs }}
           onClose={() => setPreviewOpen(false)}
-          onExport={cta?.onTap ?? onExport}
+          onExport={onExport}
         />
       )}
     </div>

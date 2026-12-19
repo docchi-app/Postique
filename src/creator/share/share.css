@@ -464,26 +464,20 @@
   place-items: center;
   background: rgba(11, 11, 12, 0.5);
 }
-.shi-spin::after,
-.shi-spin.on::after {
+.shi-spin::after {
   content: '';
   width: 26px;
   height: 26px;
   border-radius: 50%;
   border: 3px solid rgba(255, 255, 255, 0.25);
   border-top-color: var(--accent);
-  animation: shi-turn 0.8s linear infinite;
+  animation: tc-turn 0.8s linear infinite;
 }
 .shi-spin.on {
   position: static;
   background: none;
   width: 26px;
   height: 26px;
-}
-@keyframes shi-turn {
-  to {
-    transform: rotate(360deg);
-  }
 }
 .shi-me {
   display: flex;

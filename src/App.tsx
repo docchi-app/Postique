@@ -232,6 +232,16 @@ export function App() {
     saver.save(id, d, uiRef.current, ex && sameEdits(d, ex) ? 'saved' : 'draft');
   };
 
+  /** A post was saved to the phone or shared: its draft stays as "Saved ✓" and is not nudged as unfinished (Save sheet and Creator Share sheet). */
+  const markExported = () => {
+    savedDraft.current = draftRef.current;
+    if (idRef.current && draftRef.current) {
+      exported.current = draftRef.current;
+      schedule(draftRef.current);
+      cancelDrafts([idRef.current]);
+    }
+  };
+
   /**
    * The first real edit of a new post: it becomes a draft. When storage is full the oldest "Saved ✓" draft goes quietly; with none left,
    * the person picks an unfinished one to delete, or lets this post go unsaved (it keeps working either way).
@@ -623,38 +633,14 @@ export function App() {
           onDiscard={leave}
         />
       )}
-      {exporting && creatorR1() && draft.creator && (
-        <CreatorShare
-          d={draft}
-          lang={lang}
-          onClose={() => setExporting(false)}
-          onSaved={() => {
-            savedDraft.current = draftRef.current;
-            // The post was shared or saved: its draft stays as "Saved ✓" and is not nudged (same as the Save sheet).
-            if (idRef.current && draftRef.current) {
-              exported.current = draftRef.current;
-              schedule(draftRef.current);
-              cancelDrafts([idRef.current]);
-            }
-          }}
-        />
-      )}
+      {exporting && creatorR1() && draft.creator && <CreatorShare d={draft} lang={lang} onClose={() => setExporting(false)} onSaved={markExported} />}
       {exporting && !(creatorR1() && draft.creator) && (
         <ExportSheet
           d={draft}
           s={s}
           setWatermark={(v) => setDraft((d) => (d ? { ...d, watermark: v } : d))}
           onClose={() => setExporting(false)}
-          onSaved={() => {
-            savedDraft.current = draftRef.current;
-            // The post was saved to the phone: its draft stays as "Saved ✓".
-            if (idRef.current && draftRef.current) {
-              exported.current = draftRef.current;
-              schedule(draftRef.current);
-              // A finished post is not nudged.
-              cancelDrafts([idRef.current]);
-            }
-          }}
+          onSaved={markExported}
           onReview={() => {
             setExporting(false);
             setReviewKey((k) => k + 1);

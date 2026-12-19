@@ -19,11 +19,13 @@ const MAX_BYTES = 24 * 1024 * 1024;
 
 export type Shared = { file: File; img: Img; ow: number; oh: number };
 
+const at = (b: Uint8Array, sig: number[] | string, off = 0) => [...(typeof sig === 'string' ? [...sig].map((c) => c.charCodeAt(0)) : sig)].every((v, i) => b[off + i] === v);
+
 /** JPEG, PNG or WebP by the first bytes (HEIC/HEIF are converted by the plugin before they get here). */
-export function sniff(b: Uint8Array): 'image/jpeg' | 'image/png' | 'image/webp' | null {
-  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
-  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 && b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a) return 'image/png';
-  if (b.length >= 12 && String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP') return 'image/webp';
+function sniff(b: Uint8Array): 'image/jpeg' | 'image/png' | 'image/webp' | null {
+  if (at(b, [0xff, 0xd8, 0xff])) return 'image/jpeg';
+  if (at(b, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'image/png';
+  if (at(b, 'RIFF') && at(b, 'WEBP', 8)) return 'image/webp';
   return null;
 }
 
@@ -31,7 +33,7 @@ export function sniff(b: Uint8Array): 'image/jpeg' | 'image/png' | 'image/webp' 
  * The addresses the plugin hands out are the WebView's own route to app files (`<scheme>://localhost/_capacitor_file_/…`, same origin);
  * on the website only QA's blob: URLs stand in. Nothing else is fetched.
  */
-export function trustedUri(uri: string, origin = location.origin): boolean {
+function trustedUri(uri: string, origin = location.origin): boolean {
   try {
     const u = new URL(uri, origin);
     if (u.protocol === 'blob:') return true;
@@ -60,13 +62,12 @@ export async function readPending(f: SharedFile): Promise<Shared | null> {
 }
 
 /** A Personal post from the shared photos (the same door for a Personal-only person, or "For me" on the Creator sheet): the template with the photos in its spots. */
-export async function createPersonalDraft(o: { tplId: string; photos: Shared[] }): Promise<string> {
-  const tpl = templateOf(o.tplId);
-  if (!tpl) throw new Error('createPersonalDraft: unknown template ' + o.tplId);
+export async function createPersonalDraft(tplId: string, photos: Img[]): Promise<string> {
+  const tpl = templateOf(tplId);
+  if (!tpl) throw new Error('createPersonalDraft: unknown template ' + tplId);
   const base = newDraft(tpl);
-  const raw = base.raw.map((_, i) => o.photos[i]?.img ?? null);
   const id = newId();
-  saver.save(id, { ...base, raw }, undefined, 'draft');
+  saver.save(id, { ...base, raw: base.raw.map((_, i) => photos[i] ?? null) }, undefined, 'draft');
   if (!(await saver.flush())) throw new Error('createPersonalDraft: the draft could not be saved');
   return id;
 }

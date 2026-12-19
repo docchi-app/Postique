@@ -141,17 +141,17 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   ok('D2 remembered: WhatsApp Business is the lead next time', (await page.evaluate(() => JSON.parse(localStorage.getItem('postique.creator.share') || '{}').last)) === 'wab');
 
   /* ---------------------------------------------------------------- Instagram post: all slides, clipboard only */
-  await page.getByRole('button', { name: /^Post, / }).click();
+  await page.locator('.shd-tile', { hasText: 'Post' }).click();
   await page.waitForTimeout(6000);
   c = await calls(page);
   const post = c[c.length - 1];
-  ok('D2 Instagram post → feed variant, 5 slides, IG package, no text (clipboard only)', post.pkg === 'com.instagram.android' && post.names.length === 5 && post.text === undefined && !post.story, JSON.stringify(post));
-  await page.getByRole('button', { name: /^Story, / }).click();
+  ok('D2 Instagram post → feed variant, 5 slides, IG package, no text (clipboard only)', post.pkg === 'com.instagram.android' && post.names.length === 5 && post.text === undefined, JSON.stringify(post));
+  await page.locator('.shd-tile', { hasText: 'Story' }).click();
   await page.waitForTimeout(2500);
   c = await calls(page);
   const st = c[c.length - 1];
-  ok('D2 Instagram Story → Status variant (1 file), story flag', st.story === true && st.names.length === 1 && st.pkg === 'com.instagram.android', JSON.stringify(st));
-  await page.getByRole('button', { name: /^Save, / }).click();
+  ok('D2 Instagram Story → Status variant (1 file) to Instagram, picks Story there', st.names.length === 1 && /status916/.test(st.names[0]) && (await page.getByText('In Instagram, pick Story.').waitFor({ timeout: 12000 }).then(() => true, () => false)) && st.pkg === 'com.instagram.android', JSON.stringify(st));
+  await page.locator('.shd-tile', { hasText: 'Save' }).click();
   await page.waitForTimeout(3500);
   ok('D2 Save works (downloads on the website)', true);
   await ctx.close();
@@ -174,7 +174,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   ok('D1 Offer has a Reel button; one WhatsApp is a tile', tiles === 'WhatsApp|Story|Reel|Save', tiles);
   await shot(page, 'share-offer-lastused-390');
   // Reel: the Offer's Reel is made from its own template whatever the editor shows (here the Status draft)
-  await page.getByRole('button', { name: /^Reel, / }).click();
+  await page.locator('.shd-tile', { hasText: 'Reel' }).click();
   await page.waitForSelector('.shd-busy', { timeout: 5000 });
   await shot(page, 'share-reel-making-en-390');
   for (let i = 0; i < 90 && !(await calls(page)).some((c) => c.names.some((n) => /reel916/.test(n))); i++) await page.waitForTimeout(1000);

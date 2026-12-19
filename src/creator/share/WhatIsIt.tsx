@@ -2,40 +2,34 @@
  * "What is it?" (screens 18 / 18b): after Share → Postique the post says "Fresh today" (the one true thing about a photo we know nothing else about).
  * The person may tap an item from THEIR OWN price list: the name and price go on every slide and into the caption (+1 tap, optional).
  * Shown only while the headline is "Fresh today" or one of the list's items (a post whose words the person wrote themselves is left alone).
+ * Contract note for the lead: "this draft came from intake" is inferred from that text; a `creator.seed` marker would make it exact.
  * Mount: Editor.tsx dock, creator drafts only.
  */
-import { useMemo } from 'react';
 import type { Lang } from '../../i18n';
 import { haptic } from '../../ui/motion';
 import type { Draft } from '../../ui/Editor';
-import { kitStore } from '../kitStore';
-import { liveKit } from '../live';
-import { DSTRINGS } from '../strings-d';
-import { templateOf } from '../../drafts/codec';
-import { templateFor } from '../jobs';
-import { headlineKey } from '../Intake';
+import type { PriceItem } from '../contract';
+import { useKit } from '../live';
+import { dStrings } from '../strings-d';
+import { feedSlidesOf, freshText, headlineKey, isFresh, postLang } from './headline';
 import './share.css';
 
-const FRESH = [DSTRINGS.en.freshToday, DSTRINGS.hi.freshToday];
 const MAX_CHIPS = 12;
 
 export function WhatIsIt({ d, set, lang }: { d: Draft; set: (fn: (d: Draft) => Draft) => void; lang: Lang }) {
-  const t = DSTRINGS[lang];
-  const kit = kitStore.peek() ? liveKit() : null;
-  const key = headlineKey(d.tpl.id);
-  const items = useMemo(() => (kit ? kit.priceLists.flatMap((l) => l.items).filter((i) => i.name.trim()).slice(0, MAX_CHIPS) : []), [kit]);
-  if (!d.creator || !kit || !key || !items.length) return null;
+  const t = dStrings(lang);
+  const kit = useKit();
+  if (!d.creator || !kit) return null;
+  const items = kit.priceLists.flatMap((l) => l.items).filter((i) => i.name.trim()).slice(0, MAX_CHIPS);
+  const key = headlineKey(d.creator.job);
   const cur = (d.text[key] ?? '').trim();
   const picked = items.find((i) => i.name.trim() === cur);
-  if (!picked && !FRESH.includes(cur)) return null;
+  if (!items.length || (!picked && !isFresh(cur))) return null;
   const hasPrice = d.tpl.fields.some((f) => f.key === 'price');
-  const slides = (() => {
-    const id = templateFor(d.creator.job, 'feed45');
-    return (id && templateOf(id)?.pages) || 1;
-  })();
-  const pick = (name: string, price: string, on: boolean) => {
+  // The headline goes back to "Fresh today" in the POST's language (the kit's), whatever the menus say.
+  const pick = (item?: PriceItem) => {
     haptic();
-    set((x) => ({ ...x, text: { ...x.text, [key]: on ? name : t.freshToday, ...(hasPrice ? { price: on ? price : '' } : {}) } }));
+    set((x) => ({ ...x, text: { ...x.text, [key]: item?.name ?? freshText(postLang(kit)), ...(hasPrice ? { price: item?.price ?? '' } : {}) } }));
   };
   return (
     <section className="wii" aria-label={t.whatHead}>
@@ -47,15 +41,15 @@ export function WhatIsIt({ d, set, lang }: { d: Draft; set: (fn: (d: Draft) => D
         {items.map((i) => {
           const on = picked === i;
           return (
-            <button key={i.name} className={'wii-chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => pick(i.name, i.price, !on)}>
+            <button key={i.name} className={'wii-chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => pick(on ? undefined : i)}>
               {on && <span aria-hidden>✓ </span>}
               {i.name}
-              {i.price ? <span className="wii-p"> {i.price}</span> : null}
+              {i.price && <span className="wii-p"> {i.price}</span>}
             </button>
           );
         })}
       </div>
-      <p className="wii-n">{picked ? t.whatNamed(slides) : t.whatHint}</p>
+      <p className="wii-n">{picked ? t.whatNamed(feedSlidesOf(d.creator.job)) : t.whatHint}</p>
     </section>
   );
 }
