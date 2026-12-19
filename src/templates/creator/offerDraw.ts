@@ -42,6 +42,8 @@ export type OfferArgs = {
   hi: boolean;
   copy: OfferCopy;
   photos: Photo[];
+  /** The editor canvas, the Preview sheet and Home thumbs: add pills ("Add your offer", "Taking orders?") show; an export never has them. */
+  preview: boolean;
   /** Seconds into the reel (any value for a still). */
   t: number;
   reel?: OfferReel;
@@ -219,8 +221,8 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     resetPen(ctx);
     ctx.restore();
     markText({ x: x0 - m.actualBoundingBoxLeft, y: base - m.actualBoundingBoxAscent, w: total, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, s: numStr + ' ' + offStr, px: Lo.numS }, { loud: true, tag: 'number' });
-  } else {
-    // day 1: no invented number. An add pill sits where the number goes (a dashed outline; the Share sheet asks for the offer first).
+  } else if (a.preview) {
+    // day 1: no invented number. An add pill sits where the number goes (a dashed outline; preview only, the Share sheet asks for the offer first).
     const pen: Pen = { role: 'body', size: 40, hi, color: th.acc, weight: 600 };
     const wTxt = measure(ctx, c.addOffer, pen);
     const y0 = numTop + Lo.numS * 0.3;
@@ -269,7 +271,7 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
       markRect(res.box, 'opaque', 'cta');
       res.ink.forEach((k) => markText(k, { pill: true, tag: 'cta' }));
     }
-  } else {
+  } else if (a.preview) {
     const pen: Pen = { role: 'body', size: cs, hi, color: th.acc, weight: 600 };
     const bw = measure(ctx, c.addOrders, pen) + ctaH;
     ctx.save();

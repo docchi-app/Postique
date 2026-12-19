@@ -53,7 +53,6 @@ function make(id: string, fmt: Exclude<OfferFmt, never>): Template {
     name: reel ? 'Offer Reel' : post ? 'Offer post' : 'Offer',
     nameHi: reel ? 'ऑफ़र रील' : post ? 'ऑफ़र पोस्ट' : 'ऑफ़र',
     categories: ['shops'],
-    hidden: true,
     slots: 3,
     // The Short plan with no music: 5 bars of 1.6 s (cutEvery 2 → a 0.4 s beat).
     duration: reel ? 8 : 6,
@@ -70,12 +69,21 @@ function make(id: string, fmt: Exclude<OfferFmt, never>): Template {
       ctx.save();
       // design units (360 wide) → the mockup's px at 1080
       ctx.scale(1 / PX, 1 / PX);
-      drawOffer(ctx, { fmt, size: cd.look.size, frame, theme: th, hi: isHindi(cd.kit), copy: offerCopyOf(cd.kit, a.text), photos, t: a.beat ? a.beat.f / 30 : 99, reel: reelOf(a) });
+      drawOffer(ctx, { fmt, size: cd.look.size, frame, theme: th, hi: isHindi(cd.kit), copy: offerCopyOf(cd.kit, a.text), photos, preview: !!cd.preview, t: a.beat ? a.beat.f / 30 : 99, reel: reelOf(a) });
       ctx.restore();
       grain(ctx, th.dark ? 0.08 : 0.055, 360, post ? 450 : 640);
     },
   };
 }
+
+/**
+ * Job.copy for the checker (qa/creator-check.mjs fills a post with `fields + copy(kit)`): a FILLED Offer, so the layout is tested with a number, a line and a date.
+ * It is NOT what a new post starts with: a new Offer starts empty ("Add your offer", X2). Nothing else reads `copy` today; if a screen ever fills a new draft
+ * from it, switch this to an empty object and give the checker its own sample.
+ * `nameKeys`: the Offer's product / service name slot is the headline.
+ */
+JOBS['cr-offer'].nameKeys = ['title'];
+JOBS['cr-offer'].copy = (k) => (isHindi(k) ? { big: '20', title: 'पूरे दुल्हन पैकेज पर', ends: 'रविवार, 21 दिसंबर तक' } : { big: '20', title: 'on every order above ₹1,500', ends: 'Till Sunday, 21 Dec' });
 
 export const crOffer = make('cr-offer', 'status916');
 export const crOfferReel = make('cr-offer-reel916', 'reel916');
