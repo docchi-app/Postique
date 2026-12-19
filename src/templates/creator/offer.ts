@@ -78,13 +78,12 @@ function make(id: string, fmt: OfferFmt): Template {
 }
 
 /**
- * Job.copy for the checker (qa/creator-check.mjs fills a post with `fields + copy(kit)`): a FILLED Offer, so the layout is tested with a number, a line and a date.
- * It is NOT what a new post starts with: a new Offer starts empty ("Add your offer", X2). Nothing else reads `copy` today; if a screen ever fills a new draft
- * from it, switch this to an empty object and give the checker its own sample.
- * `nameKeys`: the Offer's product / service name slot is the headline.
+ * Job.sample (checker and diff sheets only, never a new draft's words): a FILLED Offer, so the layout is tested with a number, a line and a date. A new Offer starts
+ * empty ("Add your offer", X2). `nameKeys`: the Offer's product / service name slot is the headline.
+ * Assigned here so jobs.ts stays untouched; once B1's `make(…, sample)` argument is merged, move both into the `cr-offer` line there.
  */
 JOBS['cr-offer'].nameKeys = ['title'];
-JOBS['cr-offer'].copy = (k) => (isHindi(k) ? { big: '20', title: 'पूरे दुल्हन पैकेज पर', ends: 'रविवार, 21 दिसंबर तक' } : { big: '20', title: 'on every order above ₹1,500', ends: 'Till Sunday, 21 Dec' });
+JOBS['cr-offer'].sample = (k) => (isHindi(k) ? { big: '20', title: 'पूरे दुल्हन पैकेज पर', ends: 'रविवार, 21 दिसंबर तक' } : { big: '20', title: 'on every order above ₹1,500', ends: 'Till Sunday, 21 Dec' });
 
 export const crOffer = make('cr-offer', 'status916');
 export const crOfferReel = make('cr-offer-reel916', 'reel916');

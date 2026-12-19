@@ -90,7 +90,7 @@ function make(id: string, fmt: 'feed45' | 'status916'): Template {
 
 // The rows come from the kit's price list, not from Words: no name slot for the checker to fill (long names are in the kit's list), nothing to add to the fields.
 JOBS['cr-prices'].nameKeys = [];
-JOBS['cr-prices'].copy = () => ({});
+JOBS['cr-prices'].sample = () => ({});
 
 export const crPrices = make('cr-prices', 'feed45');
 export const crPricesStatus = make('cr-prices-status916', 'status916');
