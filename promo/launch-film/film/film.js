@@ -17,11 +17,11 @@ const ICON = (sz) => `<svg class="ico" width="${sz}" height="${sz}" viewBox="0 0
 const S = {};
 // kinetic line: words as inline-blocks inside .wl
 function line(parent, text, css, keyIdx = -1) {
-  const el = $(`<div class="wl" style="${css}"><span class="wrap">${text.split(' ').map((w, i) => `<span class="w">${w}</span>`).join('')}<i class="mark" style="display:none"></i></span></div>`, parent);
+  const el = $(`<div class="wl" style="${css}"><span class="wrap">${text.split(/ (?![^<]*>)/).map((w, i) => `<span class="w">${w}</span>`).join('')}<i class="mark" style="display:none"></i></span></div>`, parent);
   const wrap = el.firstElementChild, ws = [...wrap.querySelectorAll('.w')], mk = wrap.querySelector('.mark');
   return { el, wrap, ws, mk, key: keyIdx, fit: null };
 }
-function fitLine(L, maxW = 900) { if (L.fit === null) { L.wrap.style.fontSize = '1em'; const w = L.wrap.offsetWidth; L.fit = w > maxW ? maxW / w : 1; L.wrap.style.fontSize = L.fit + 'em'; } }
+function fitLine(L, maxW = 980) { if (L.fit === null) { L.wrap.style.fontSize = '1em'; const w = L.wrap.offsetWidth; L.fit = w > maxW ? maxW / w : 1; L.wrap.style.fontSize = L.fit + 'em'; } }
 // enter progress s seconds since line hit; exit q 0..1
 function animLine(L, s, q = 0, keyS = null, stag = .06) {
   fitLine(L);
@@ -34,157 +34,201 @@ function animLine(L, s, q = 0, keyS = null, stag = .06) {
   });
   L.el.style.visibility = s < 0 || q >= 1 ? 'hidden' : 'visible';
 }
+// ===== v4: close-up camera, group chat, huge type, dark scene, lock screen, photo->post morph =====
+const APP_FPS = 30, PC = 1075, ZM = 1.26, CAM = 1.5;
+const IM = {};
+const MSGS = [
+  ['Rohan', '😎', 'fr', 'Diwali sale kal hai na? 🪔', '9:41', '#FFE3B3', '#B45F06'],
+  ['Anita', '👩‍🍳', 'me', 'haan, par ek bhi post ready nahi 😩', '9:41', '#E9E2D2', '#16140F'],
+  ['Meera', '🧁', 'co', 'pichli Diwali post: <b>9 likes</b> 😩', '9:42', '#E8D5FF', '#7B3FBF'],
+  ['Rohan', '😎', 'fr', 'Postique try kar 👀', '9:42', '#FFE3B3', '#B45F06'],
+  ['Meera', '🧁', 'co', 'mera 30 sec mein ban gaya 🤯', '9:43', '#E8D5FF', '#7B3FBF'],
+];
+const clampTy = (ty, s) => Math.min(825.3 * s - 1095, Math.max(1060 - 825.3 * s, ty));
+const camY = (c, s, Y) => Y - PC - (c - PC) * s;          // ty that puts stage-y c (measured at s=1) at Y after scale s
 function build() {
-  S.phone = $(`<div class="phone"><div class="screen"><div class="island"></div></div></div>`);
+  S.dkbg = $(`<div class="dkbg"></div>`);
+  S.phoneW = $(`<div class="abs" style="left:0;top:0;width:1080px;height:1920px;transform-origin:540px ${PC}px"></div>`);
+  S.phone = $(`<div class="phone"><div class="screen"><div class="island"></div></div></div>`, S.phoneW);
   const scr = S.phone.querySelector('.screen');
-  S.chat = $(`<div style="position:absolute;inset:0"><div class="hdr"><div class="av"></div><div class="nm">Friend</div><div class="st">online</div></div><div class="msgs"></div><div class="kb"></div><div class="inbar"></div></div>`, scr);
-  const kb = S.chat.querySelector('.kb'); S.kb = kb; S.inbar = S.chat.querySelector('.inbar');
-  [[10, 0], [9, 1], [7, 2]].forEach(([n, r]) => { const kw = 52, g = 7, x0 = (585 - (n * kw + (n - 1) * g)) / 2 - 14 + (r === 2 ? 0 : 0); for (let i = 0; i < n; i++) $(`<i style="left:${x0 + i * (kw + g) + (r === 1 ? 0 : 0)}px;top:${26 + r * 76}px;width:${kw}px"></i>`, kb); });
-  $(`<i style="left:120px;top:${26 + 3 * 76}px;width:330px;display:none"></i>`, kb);
-  const msgs = S.chat.querySelector('.msgs');
-  S.M = [['me', 'kal Diwali sale hai 😩'], ['me', 'aur ek bhi post ready nahi'], ['fr', 'Postique try kar'], ['fr', 'mera 30 sec mein ban gaya']];
-  S.bub = S.M.map(([w, tx], i) => { const s = $(`<div class="slot ${w}"><div class="bub">${tx}</div></div>`, msgs); if (i === 2) S.typing = $(`<div class="typing"><i></i><i></i><i></i></div>`, s); return s.firstElementChild; });
+  S.chat = $(`<div style="position:absolute;inset:0"><div class="hdr"><div class="av" style="display:flex;align-items:center;justify-content:center;font-size:36px">🪔</div><div class="nm">Mithai House 🪔</div><div class="st">Anita, Rohan, Meera</div></div><div class="msgs" style="top:196px;gap:22px"><div class="tlab">Today 9:41 AM</div></div></div>`, scr);
+  const msgs = S.chat.querySelector('.msgs'); S.hdrEl = S.chat.querySelector('.hdr');
+  S.slots = MSGS.map(([nm, em, k, tx, tm, bg, nc]) => {
+    const av = `<div class="av" style="background:${bg}">${em}</div>`;
+    const col = `<div class="col">${k === 'me' ? '' : `<div class="nm2" style="color:${nc}">${nm}</div>`}<div class="bub">${tx}</div><div class="tm" ${k === 'me' ? 'style="text-align:right"' : ''}>${tm}${k === 'me' ? ' ✓✓' : ''}</div></div>`;
+    const el = $(`<div class="msg ${k}" style="transform-origin:${k === 'me' ? '100%' : '0%'} 100%">${k === 'me' ? col + av : av + col}</div>`, msgs);
+    return el;
+  });
+  S.dots = MSGS.map((m, i) => $(`<div class="dots" style="display:none;${m[2] === 'me' ? 'left:auto;right:72px;background:var(--ink)' : ''}"><i></i><i></i><i></i></div>`, S.slots[i]));
   S.app = $(`<div style="position:absolute;inset:0"><img id="appimg"></div>`, scr); S.appimg = S.app.querySelector('img');
-  S.tapEls = [0, 1, 2, 3, 4, 5].map(() => { const d = $(`<div class="tap" style="display:none"></div>`, S.app); const dot = document.createElement('div'); dot.style.cssText = 'position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:rgba(22,20,15,.55);border:3px solid rgba(255,255,255,.8)'; d.appendChild(dot); return d; });
+  S.tap = $(`<div class="tap" style="display:none"><div style="position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:rgba(22,20,15,.55);border:3px solid rgba(255,255,255,.8)"></div></div>`, S.app);
+  S.lock = $(`<div style="position:absolute;inset:0"><div class="lockbg"></div><div class="lk-date">Saturday, 19 December</div><div class="lk-time">9:41</div></div>`, scr);
+  const nl = (top, ic, t, b) => $(`<div class="lk-n" style="top:${top}px"><div class="ic">${ic}</div><div class="t">${t}</div><div class="n">now</div><div class="b">${b}</div></div>`, S.lock);
+  S.n1 = nl(560, ICON(84), 'Postique', 'Your post got 12 new orders <span style="display:inline-block" id="emo">🎉</span>'); S.emo = S.n1.querySelector('#emo');
+  S.n2 = nl(780, '<div style="width:84px;height:84px;border-radius:50%;background:#E8D5FF;display:flex;align-items:center;justify-content:center;font-size:48px">🧁</div>', 'Meera', 'LET\'S GOOOO 🔥🎉');
+  $(`<div class="lk-btn" style="left:70px">🔦</div><div class="lk-btn" style="right:70px">📷</div>`, S.lock);
+  // scenes
   S.intro = $(`<div class="scene"></div>`);
-  S.introWord = line(S.intro, 'Introducing', 'top:640px;font-size:92px;font-weight:500;letter-spacing:-.04em;color:rgba(22,20,15,.5)');
-  S.introIcon = $(`<div class="abs" style="left:420px;top:790px;width:240px;height:240px">${ICON(240)}</div>`, S.intro);
-  S.introMark = $(`<div class="big serif" style="top:1090px;font-size:250px"></div>`, S.intro);
-  S.introLt = [...'Postique'].map(c => $(`<span class="ltr">${c}</span>`, S.introMark)); S.introDot = $(`<span class="dot ltr"></span>`, S.introMark);
-  S.words = $(`<div class="scene"></div>`);
-  S.wl = [['Posts that', 700, -1], ['look like', 900, -1], ['a big brand', 700, 2], ['made them', 900, -1]].map(([tx, y, k]) => { const L = line(S.words, tx, `top:${y}px;font-size:176px`, k); if (k >= 0) { L.mk.style.display = 'block'; } return L; });
-  S.appScene = $(`<div class="scene"></div>`);
-  S.caps = ['Pick a template.', 'Add your photos.', 'Choose a look.', 'Post it.'].map(tx => line(S.appScene, tx, 'top:104px;font-size:74px;font-weight:600;letter-spacing:-.04em'));
-  S.tag = $(`<div class="scene"></div>`);
-  S.tl = [['Your shop.', -1], ['Your posts.', -1], ['In seconds.', 1]].map(([tx, k], i) => { const L = line(S.tag, tx, `top:${600 + i * 250}px;font-size:184px`, k); if (k >= 0) L.mk.style.display = 'block'; return L; });
-  S.notifS = $(`<div class="scene"></div>`);
-  S.notif = $(`<div class="notif"><div class="ic">${ICON(104)}</div><div class="t">Postique</div><div class="n">now</div><div class="b">Your post got 12 new orders <span id="emo" style="display:inline-block">🎉</span></div></div>`, S.notifS); S.emo = S.notif.querySelector('#emo');
-  S.reply = $(`<div class="reply" style="left:240px;top:880px">LET'S GOOO</div>`, S.notifS);
-  S.parts = Array.from({ length: 30 }, (_, i) => $(`<div class="p" style="width:${i % 3 ? 20 : 32}px;height:${i % 3 ? 20 : 14}px;border-radius:${i % 2 ? '50%' : '4px'};background:${i % 2 ? '#D7FF3D' : '#16140F'}"></div>`, S.notifS));
+  S.iL = [line(S.intro, 'Introducing', 'top:520px;font-size:230px;font-weight:700;letter-spacing:-.05em'),
+    line(S.intro, '<b class="pico"></b> <i class="serifw">Postique<s class="dot"></s></i>', 'top:860px;font-size:300px;font-weight:700'),
+    line(S.intro, 'for every shop in India.', 'top:1250px;font-size:92px;font-weight:500;letter-spacing:-.04em;color:rgba(22,20,15,.5)')];
+  S.words = $(`<div class="scene"></div>`); S.dkw = $(`<div class="scene dk"></div>`);
+  S.wcache = {};
+  S.home = $(`<div class="scene"></div>`);
+  S.morph = $(`<div class="scene"></div>`);
+  S.mc1 = line(S.morph, 'Your photo.', 'top:150px;font-size:150px'); S.mc2 = line(S.morph, 'A real <em>post.</em>', 'top:150px;font-size:150px');
+  S.mcard = $(`<div class="mcard" style="left:60px;top:400px;width:960px;height:1200px;border-radius:60px"><img class="ph" src="/img/photo.jpg"><img class="po" src="/img/post-newin.png"><div class="edge" style="position:absolute;top:0;bottom:0;width:18px;margin-left:-9px;background:linear-gradient(90deg,rgba(215,255,61,0),#D7FF3D,rgba(215,255,61,0));display:none"></div></div>`, S.morph);
+  S.ring = $(`<div style="position:absolute;left:540px;top:1000px;width:300px;height:300px;margin:-150px;border-radius:50%;border:14px solid #D7FF3D;display:none"></div>`, S.morph);
+  S.sp = Array.from({ length: 16 }, (_, i) => $(`<div class="p" style="width:${i % 3 ? 22 : 34}px;height:${i % 3 ? 22 : 14}px;border-radius:${i % 2 ? '50%' : '5px'};background:${i % 2 ? '#D7FF3D' : '#16140F'}"></div>`, S.morph));
+  S.swipe = $(`<div class="scene"></div>`);
+  S.pc = [['post-offer', 880, 1564], ['post-restock', 880, 1564], ['post-newin', 960, 1200]].map(([n, w, h]) => $(`<div class="pcard" style="left:${(1080 - w) / 2}px;top:${(1920 - h) / 2 - 50}px;width:${w}px;height:${h}px;border-radius:50px"><img src="/img/${n}.png"></div>`, S.swipe));
+  S.dotsI = [0, 1, 2].map(i => $(`<div style="position:absolute;left:${540 + (i - 1) * 54 - 12}px;top:1790px;width:24px;height:24px;border-radius:50%;background:#16140F"></div>`, S.swipe));
   S.logoS = $(`<div class="scene"></div>`);
-  S.glow = $(`<div class="glow" style="left:240px;top:420px;width:600px;height:600px"></div>`, S.logoS);
-  S.logoIcon = $(`<div class="abs" style="left:410px;top:680px;width:260px;height:260px">${ICON(260)}</div>`, S.logoS);
-  S.logoMark = $(`<div class="big serif" style="top:1010px;font-size:270px"></div>`, S.logoS);
+  S.glow = $(`<div class="glow" style="left:240px;top:360px;width:600px;height:600px"></div>`, S.logoS);
+  S.logoIcon = $(`<div class="abs" style="left:410px;top:560px;width:260px;height:260px">${ICON(260)}</div>`, S.logoS);
+  S.logoMark = $(`<div class="big serif" style="top:900px;font-size:290px"></div>`, S.logoS);
   S.logoLt = [...'Postique'].map(c => $(`<span class="ltr">${c}</span>`, S.logoMark)); S.logoDot = $(`<span class="dot ltr"></span>`, S.logoMark);
-  S.veil = $(`<div style="position:absolute;inset:0;background:#F5EEE2;z-index:40;display:none"></div>`);
   S.wipe = $(`<div class="wipe"></div>`);
+  for (const s of ['wcache']) { }
+  document.head.insertAdjacentHTML('beforeend', '<style>.serifw{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;letter-spacing:-.02em}</style>');
 }
-const APP_FPS = 30;
 async function setApp(src) { const n = Math.max(1, Math.min(Math.round(src * APP_FPS) + 1, 9999)); const u = `/frames/f_${String(n).padStart(5, '0')}.jpg`; if (S.appimg.getAttribute('src') !== u) { S.appimg.src = u; try { await S.appimg.decode(); } catch (e) { } } }
-// phone camera: never still
-function phoneCam(t, o = {}) {
-  const k = o.k ?? 1, ry = 8 * k * Math.sin(t * .62) + (o.ry || 0), rx = 4 * k * Math.sin(t * .43 + 1.2) + (o.rx || 0);
-  T3(S.phone, { x: o.x || 0, y: (o.y || 0) + 10 * Math.sin(t * .8), s: o.s ?? 1, rx, ry, rz: o.rz || 0, o: o.o ?? 1, bl: o.bl || 0 });
-  S.phone.style.boxShadow = `${(-ry * 5).toFixed(1)}px ${(50 + rx * 4).toFixed(1)}px ${(90 + Math.abs(ry) * 3).toFixed(0)}px rgba(22,20,15,${.2 - Math.abs(ry) * .004}),0 8px 20px rgba(22,20,15,.12)`;
+const PH = (o) => T3(S.phoneW, o);
+// stage-space helper for a point of the phone screen
+const scrPt = (sx, sy) => [143.6 + (22 + sx) * ZM, 249.5 + (22 + sy) * ZM];
+function measure() {
+  PH({ s: 1 }); S.phoneW.style.opacity = 1; show(S.chat, 1); show(S.app, 0); show(S.lock, 0); show(S.phoneW, 1);
+  S.slots.forEach(e => e.style.visibility = 'visible');
+  S.cs = S.slots.map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
+  const h = S.hdrEl.getBoundingClientRect(); S.ch = h.top + h.height / 2 + 120;
 }
 function chat(t, sc, T0) {
-  const e = t - T0, endT = rb(sc.at + sc.len), z = cl((t - (endT - .5)) / .5);
-  const ent = sp(e / .55), push = 1 + .07 * cl(e / (sc.len * B));
-  phoneCam(t, { s: (.8 + .2 * ent) * push * (1 + 3.6 * ei(z)), y: (1 - ent) * 220, ry: z * 14 });
-  S.veil.style.display = z > .55 ? 'block' : 'none'; S.veil.style.opacity = eo((z - .55) / .45);
-  show(S.chat, 1); show(S.app, 0);
-  const kbp = sp((t - .05) / .5); S.kb.style.transform = `translateY(${(1 - kbp) * 340}px)`; S.inbar.style.bottom = (404 * kbp - 354 + 0) + 'px'; S.inbar.style.bottom = (20 + 330 * kbp) + 'px';
-  // typing in the input bar for "me" messages, then send
-  let txt = '';
-  S.M.forEach(([w, tx], i) => { if (w !== 'me') return; const a = rb(sc.msgs[i]) - .85, b = rb(sc.msgs[i]) - .06; if (t >= a && t < b) txt = tx.slice(0, Math.ceil(tx.length * (t - a) / (b - a))); });
-  S.inbar.innerHTML = txt ? `<b>${txt}</b>` : 'Message';
-  S.bub.forEach((b, i) => { const s = t - bt(sc.msgs[i]); const p = sb(s / 1); T3(b, { y: (1 - cl(p, 0, 1.3)) * 28, s: .35 + .65 * p, o: cl(s / .09) }); b.style.visibility = s < 0 ? 'hidden' : 'visible'; });
-  const [a, zz] = sc.typing[0], ts = t - bt(a), tOn = t >= bt(a) && t < bt(zz) - .02;
-  S.typing.style.display = tOn ? 'flex' : 'none';
-  if (tOn) { T3(S.typing, { s: .4 + .6 * sb(ts), o: cl(ts / .08) }); [...S.typing.children].forEach((d, k) => { const ph = (t * 6 - k * .5) % 3; d.style.transform = `translateY(${-14 * Math.abs(Math.sin(Math.PI * cl(ph, 0, 1)))}px)`; }); }
+  const e = t - T0, endT = rb(sc.at + sc.len), z = cl((t - (endT - .6)) / .6);
+  const idx = sc.pick;
+  // camera anchor: header -> bubble 0 -> bubble 1 ...
+  let a = S.ch;
+  idx.forEach((mi, k) => { const ts = rb(sc.msgs[k]) - .42, p = eo((t - ts) / .55); if (t > ts) a = a + (S.cs[mi] - a) * p; });
+  const ent = sp(e / .7), s = (CAM * .86 + CAM * .14 * ent) + .32 * ei(z) + .02 * e / (sc.len * B);
+  PH({ s, y: clampTy(camY(a, s, 1010), s) + (1 - ent) * 260, rz: (1 - ent) * 2 + z * -2 });
+  show(S.chat, 1); show(S.app, 0); show(S.lock, 0);
+  S.slots.forEach((el, mi) => {
+    const k = idx.indexOf(mi); if (k < 0) { el.style.display = 'none'; return; } el.style.display = 'flex';
+    const mt = bt(sc.msgs[k]), q = t - mt, p = sb(q), ty = (sc.typing || []).find(x => x.i === k);
+    const vis = q >= 0; el.style.visibility = ty && !vis ? 'hidden' : (vis ? 'visible' : 'hidden');
+    if (vis) T3(el, { y: (1 - cl(p, 0, 1.3)) * 30, s: .4 + .6 * p, o: cl(q / .08) }); else T3(el, {});
+    const d = S.dots[mi], on = ty && t >= bt(ty.a) && t < mt; d.style.display = on ? 'flex' : 'none'; d.style.visibility = 'visible';
+    if (on) { const ts = t - bt(ty.a); T3(d, { s: .4 + .6 * sb(ts), o: cl(ts / .08) }); [...d.children].forEach((c, j) => { const ph = (t * 6 - j * .5) % 3; c.style.transform = `translateY(${-14 * Math.abs(Math.sin(Math.PI * cl(ph, 0, 1)))}px)`; }); }
+  });
 }
 function intro(t, sc) {
-  const h = sc.hits, s0 = t - bt(h[0]), s1 = t - bt(h[1]), s2 = t - bt(h[2]);
-  const zin = 1 + .18 * (1 - sp(t - rb(sc.at)));   // arrives through the phone zoom
-  S.intro.style.transform = `scale(${zin})`; S.intro.style.transformOrigin = '50% 45%';
-  animLine(S.introWord, s0);
-  const p1 = sb(s1);
-  T3(S.introIcon, { s: s1 < 0 ? 0 : p1, rz: (1 - p1) * -25, o: s1 < 0 ? 0 : 1 });
-  const ic = S.introIcon; const ir = ic.querySelector('.ir'), ip = ic.querySelector('.ip'), id = ic.querySelector('.id');
-  ip.style.transform = `translateY(${(1 - sp(s1 - .07)) * 14}px)`; ip.style.opacity = cl((s1 - .05) / .1);
-  id.style.transform = `translateY(${-(1 - sb(s1 - .14)) * 120}px)`; id.style.opacity = s1 > .1 ? 1 : 0;
-  S.introLt.forEach((l, i) => { const si = s2 - i * .045; T3(l, { y: (1 - sp(si)) * 90, s: .9 + .1 * sp(si), o: cl(si / .07), bl: 10 * (1 - cl(si / .2)) }); });
-  const sd = s2 - 8 * .045 - .1; T3(S.introDot, { y: -(1 - sb(sd)) * 110, s: Math.max(.01, sb(sd)), o: sd < 0 ? 0 : 1 });
+  const h = sc.hits;
+  animLine(S.iL[0], t - bt(h[0]), 0, null, .0);
+  animLine(S.iL[1], t - bt(h[1]), 0, 0, .09);
+  animLine(S.iL[2], t - bt(h[2]), 0, null, .05);
 }
-function words(t, sc) {
-  const h = sc.hits, endT = rb(sc.at + sc.len), g1 = rb(h[2]);
-  const q0 = cl((t - (g1 - .16)) / .16), q1 = cl((t - (endT - .16)) / .16);
-  const s = [t - bt(h[0]), t - bt(h[1]), t - bt(h[2]), t - bt(h[3])];
-  animLine(S.wl[0], s[0], q0); animLine(S.wl[1], s[1], q0);
-  animLine(S.wl[2], s[2], q1, s[2] - .2); animLine(S.wl[3], s[3], q1);
-  const mk = S.wl[2].mk; mk.style.transform = `scaleX(${ex((s[2] - .1) / .3)})`;
-  S.wl[2].mk.style.opacity = 1 - q1;
+function words(t, sc, dark) {
+  const root = dark ? S.dkw : S.words, scr = sc.screens, endT = rb(sc.at + sc.len);
+  let k = 0; scr.forEach((x, i) => { if (t >= rb(x.at) - 1e-6) k = i; });
+  if (dark) { S.dkbg.style.display = 'block'; S.dkbg.style.zIndex = 0; }
+  const key = sc.at + ':' + k; if (!S.wcache[key]) {
+    const n = scr[k].lines.length, fs = dark ? 250 : (n > 1 ? 215 : 250), lh = fs * 1.08;
+    S.wcache[key] = scr[k].lines.map((tx, i) => line(root, tx, `top:${960 - n * lh / 2 + i * lh}px;font-size:${fs}px`));
+  }
+  for (const kk in S.wcache) { if (!kk.startsWith(sc.at + ':')) continue; const j = +kk.split(':')[1]; if (j !== k) S.wcache[kk].forEach(L => L.el.style.visibility = 'hidden'); }
+  const nxt = k + 1 < scr.length ? rb(scr[k + 1].at) : endT, q = cl((t - (nxt - .16)) / .16);
+  S.wcache[key].forEach((L, i) => animLine(L, t - bt(scr[k].at) - i * .1, q, null, .07));
 }
-function app(t, sc) {
-  const cuts = sc.cuts, end = sc.at + sc.len, nb = cuts.length; show(S.chat, 0); show(S.app, 1);
-  let ci = 0; for (let i = 0; i < nb; i++) if (t >= rb(cuts[i]) - 1e-6) ci = i;
-  const c0 = cuts[ci], c1 = ci + 1 < nb ? cuts[ci + 1] : end, ts = t - bt(c0), M = MARKS;
-  const A = [['card_tap', sc.align[0]], ['photo_add', sc.align[1]], ['look_warm', sc.align[2]], ['preview', sc.align[3]]][ci];
-  const src = M[A[0]].t + (t - rb(c0 + A[1]));
-  // whip pan: enter from the right with a spring, leave to the left (not on the last cut: the next scene's wipe covers it)
-  const ent = sp(ts / .5), tl = ci + 1 < nb ? cl((t - (rb(c1) - .12)) / .12) : 0;
-  const x = (1 - ent) * 1250 - 1250 * ei(tl), vel = Math.abs(((1 - ent) * 1250) * (1 - cl(ts / .2))) + 1250 * tl;
-  phoneCam(t, { k: .65, s: 1 + .06 * cl((t - rb(c0)) / (rb(c1) - rb(c0))) + pulse(ts, .03), x, ry: (1 - ent) * -22 + tl * 18, bl: Math.min(26, vel * .03) });
-  S.caps.forEach((L, i) => { const on = i === ci; if (!on) { L.el.style.visibility = 'hidden'; return; } animLine(L, ts - .06, cl((t - (rb(c1) - .13)) / .13)); });
-  const names = ['card_tap', 'look_tab', 'look_warm', 'look_vivid', 'preview', 'photo_add'];
-  names.forEach((n, i) => { const m = M[n], el = S.tapEls[i]; const ds = m ? src - m.t : 9; if (m && m.x !== undefined && ds > -.02 && ds < .6) { const p = cl(ds / .6), r = 26 + 46 * eo(p); el.style.display = 'block'; el.style.left = (m.x * 1.5 - r) + 'px'; el.style.top = (m.y * 1.5 - r) + 'px'; el.style.width = el.style.height = 2 * r + 'px'; el.style.opacity = 1 - p; el.firstChild.style.transform = `scale(${1 - .3 * cl(ds / .12) + .3 * cl((ds - .12) / .2)})`; } else el.style.display = 'none'; });
+function home(t, sc) {
+  const M = MARKS.card_tap, s0 = CAM + .08, e = t - rb(sc.at), ent = sp(e / .5);
+  const src = Math.max(0, M.t + (t - rb(sc.at + sc.tap))), [px, py] = scrPt(M.x * 1.5, M.y * 1.5);
+  const s = s0 + .12 * cl(e / (sc.len * B)) + pulse(t - bt(sc.at + sc.tap), .03);
+  const X = 540 - (px - 540) * (s - 1) * 0 , tx = 540 - (540 + (px - 540) * s), ty = 1010 - (PC + (py - PC) * s);
+  PH({ s, x: tx, y: ty + (1 - ent) * 1300, rz: (1 - ent) * 3 });
+  show(S.chat, 0); show(S.app, 1); show(S.lock, 0);
+  const ds = src - M.t; if (ds > -.02 && ds < .6) { const p = cl(ds / .6), r = 26 + 46 * eo(p), el = S.tap; el.style.display = 'block'; el.style.left = (M.x * 1.5 - r) + 'px'; el.style.top = (M.y * 1.5 - r) + 'px'; el.style.width = el.style.height = (2 * r) + 'px'; el.style.opacity = 1 - p * .8; } else S.tap.style.display = 'none';
   return src;
 }
-function tag(t, sc) {
-  const h = sc.hits;
-  S.tl.forEach((L, i) => { const s = t - bt(h[i]), nx = i < 2 ? t - bt(h[i + 1]) : -1, d = ex(nx / .3); animLine(L, s, 0, s - .22); L.el.style.opacity = 1 - .72 * d; L.el.style.transform = `translateY(${-18 * d}px) scale(${1 - .03 * d})`; if (L.mk.style.display !== 'none') L.mk.style.transform = `scaleX(${ex((s - .12) / .3)})`; });
+function morph(t, sc) {
+  const [h0, h1, h2] = sc.hits, endT = rb(sc.at + sc.len), q = cl((t - (endT - .16)) / .16);
+  const s0 = t - bt(h0), s1 = t - bt(h1), s2 = t - bt(h2), p = ex(s1 / .5), cardIn = sp(s0 / .55);
+  const x = -1400 * ei(q), sc2 = 1 + pulse(s1 - .35, .03) + pulse(s2, .02);
+  T3(S.mcard, { x, y: (1 - cardIn) * 900, s: (.9 + .1 * cardIn) * sc2, rz: -3 * (1 - cardIn) + (1 - p) * -1.2 + Math.sin(t * 1.1) * .4 });
+  const ph = S.mcard.querySelector('.ph'), po = S.mcard.querySelector('.po'), ed = S.mcard.querySelector('.edge');
+  ph.style.filter = `saturate(${.78 + .22 * p}) brightness(${.9 + .1 * p})`; ph.style.transform = `scale(${1 + .05 * p})`;
+  po.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`; po.style.transform = `scale(${1.06 - .06 * p})`;
+  ed.style.display = s1 > 0 && p < 1 ? 'block' : 'none'; ed.style.left = (p * 100) + '%';
+  // captions: 1 until the morph, 2 after
+  animLine(S.mc1, s0 - .05, cl((t - (bt(h1) - .1)) / .16), null, .07);
+  animLine(S.mc2, s1 - .12, q, 3, .07);
+  S.ring.style.display = s1 > 0 && s1 < .7 ? 'block' : 'none'; if (s1 > 0) { const r = ex(s1 / .6); T3(S.ring, { s: 1 + 4.5 * r, o: (1 - r) * .9 }); }
+  S.sp.forEach((e, i) => { const tt = s1 > 0 ? s1 : s2 > 0 ? s2 : -1, on = tt > 0 && tt < 1.1; e.style.visibility = on ? 'visible' : 'hidden'; if (!on) return; const ang = (i / 16) * Math.PI * 2 + i, v = 700 + (i % 5) * 160; e.style.left = (540 + Math.cos(ang) * v * tt * .55) + 'px'; e.style.top = (992 + Math.sin(ang) * v * tt * .55 + 900 * tt * tt) + 'px'; e.style.opacity = 1 - tt / 1.1; });
+}
+function swipe(t, sc) {
+  const cuts = sc.cuts, endT = rb(sc.at + sc.len); let ci = 0; cuts.forEach((c, i) => { if (t >= rb(c) - 1e-6) ci = i; });
+  S.pc.forEach((el, i) => {
+    if (i !== ci && !(i === ci - 1 && t < rb(cuts[ci]) + .3)) { el.style.visibility = 'hidden'; return; }
+    el.style.visibility = 'visible';
+    const ts = t - bt(cuts[i]), ent = sp(ts / .5), last = i === cuts.length - 1, ne = last ? endT : rb(cuts[i + 1]);
+    const tl = last ? cl((t - (ne - .16)) / .16) : cl((t - (ne - .12)) / .12);
+    const x = (1 - ent) * 1300 - 1400 * ei(tl), vel = Math.abs((1 - ent) * 1300 * (1 - cl(ts / .2))) + 1300 * tl;
+    T3(el, { x, y: Math.sin(t * .9 + i) * 8, s: 1 + pulse(ts, .03) + .03 * cl((t - rb(cuts[i])) / (ne - rb(cuts[i]))), rz: (1 - ent) * 4 - tl * 5, bl: Math.min(26, vel * .03) });
+  });
+  S.dotsI.forEach((d, i) => { d.style.background = i === ci ? '#16140F' : 'rgba(22,20,15,.2)'; d.style.transform = `scale(${i === ci ? 1.25 : 1})`; });
 }
 function notif(t, sc) {
-  const h = sc.hits, a = t - bt(h[0]), r = t - bt(h[1]);
-  const p = sp(a / .55); S.notif.style.top = '330px'; S.notif.style.visibility = a < 0 ? 'hidden' : 'visible';
-  T3(S.notif, { y: -(1 - p) * 700 + 6 * Math.sin(t * 3), rz: (1 - p) * -4, s: 1 });
-  const es = a - .3; T3(S.emo, { s: es < 0 ? 0 : sb(es) * 1.0, rz: es < 0 ? 0 : (1 - sb(es)) * -40 + Math.sin(es * 14) * 6 * Math.exp(-es * 5) });
-  S.reply.style.visibility = r < 0 ? 'hidden' : 'visible'; const rp = sb(r);
-  T3(S.reply, { y: (1 - rp) * 90, s: .3 + .7 * rp, rz: (1 - rp) * 6, o: cl(r / .06), bl: 6 * (1 - cl(r / .12)) });
-  S.parts.forEach((pe, i) => { const k = i / 30, ang = -Math.PI * (.15 + .7 * ((i * 7 % 30) / 30)), v = 700 + (i % 5) * 220, tt = Math.max(0, r - .02); const px = 760 + Math.cos(ang) * v * tt * (i % 2 ? 1 : -1), py = 1000 + Math.sin(ang) * v * tt + 1800 * tt * tt; pe.style.left = px + 'px'; pe.style.top = py + 'px'; pe.style.opacity = r < 0 ? 0 : cl(1 - (tt - .7) / .4); pe.style.transform = `rotate(${tt * (300 + i * 40)}deg)`; });
+  const [h0, h1] = sc.hits, e = t - rb(sc.at), ent = sp(e / .55), a = t - bt(h0), r = t - bt(h1);
+  const s = CAM + .05 + .1 * cl(e / (sc.len * B));
+  PH({ s, y: clampTy(1010 - (PC + (950 - PC) * s), s) + (1 - ent) * 1300 });
+  show(S.chat, 0); show(S.app, 0); show(S.lock, 1);
+  const p = sp(a / .55); S.n1.style.visibility = a < 0 ? 'hidden' : 'visible'; T3(S.n1, { y: -(1 - p) * 420, s: .92 + .08 * p, o: cl(a / .1) });
+  const es = a - .3; T3(S.emo, { s: es < 0 ? 0 : sb(es), rz: es < 0 ? 0 : (1 - sb(es)) * -40 + Math.sin(es * 14) * 6 * Math.exp(-es * 5) });
+  const rp = sb(r); S.n2.style.visibility = r < 0 ? 'hidden' : 'visible'; T3(S.n2, { y: (1 - rp) * -90, s: .8 + .2 * rp, o: cl(r / .08) });
+  S.n1.style.top = (r > 0 ? 560 : 560) + 'px';
 }
 function logo(t, sc) {
-  const s0 = t - bt(sc.hits[0]), p = sp(s0 / .6);
+  const s0 = t - bt(sc.hits[0]), w0 = t - rb(sc.wordAt), p = sp(s0 / .6);
   const ic = S.logoIcon, ir = ic.querySelector('.ir'), ip = ic.querySelector('.ip'), id = ic.querySelector('.id');
-  T3(ic, { y: 6 * Math.sin(t * 2.4), s: 1 + pulse(s0 - .1, .06) });
+  T3(ic, { y: 6 * Math.sin(t * 2.4), s: 1 + pulse(s0 - .1, .06), o: s0 < 0 ? 0 : 1 });
   ir.style.transform = `scale(${s0 < 0 ? 0 : sb(s0 / 1)}) rotate(${(1 - sb(s0)) * -20}deg)`;
   ip.style.transform = `translateY(${(1 - sp(s0 - .08)) * 16}px)`; ip.style.opacity = cl((s0 - .06) / .1);
   id.style.transform = `translateY(${-(1 - sb(s0 - .16)) * 170}px)`; id.style.opacity = s0 > .12 ? 1 : 0;
   const gp = cl(s0 / 1.1), br = .5 + .5 * Math.sin(t * 2);
-  T3(S.glow, { s: 1 + 1.6 * eo(gp), o: s0 < 0 ? 0 : (1 - gp) * .9 + (gp >= 1 ? .12 + .06 * br : .0) });
-  S.glow.style.left = '240px'; S.glow.style.top = '420px';
-  const s1 = s0 - bt(.5) + LEAD;
-  S.logoLt.forEach((l, i) => { const si = s1 - i * .045; T3(l, { y: (1 - sp(si)) * 90, s: .9 + .1 * sp(si), o: cl(si / .07), bl: 10 * (1 - cl(si / .2)) }); });
-  const sd = s1 - 8 * .045 - .1; T3(S.logoDot, { y: -(1 - sb(sd)) * 130, s: Math.max(.01, sb(sd)) * (1 + (sd > 0 ? .1 * Math.sin(t * 2.2) : 0)), o: sd < 0 ? 0 : 1 });
+  T3(S.glow, { s: 1 + 1.6 * eo(gp), o: s0 < 0 ? 0 : (1 - gp) * .9 + (gp >= 1 ? .12 + .06 * br : 0) });
+  S.logoLt.forEach((l, i) => { const si = w0 - i * .045; T3(l, { y: (1 - sp(si)) * 110, s: .9 + .1 * sp(si), o: cl(si / .07), bl: 10 * (1 - cl(si / .2)) }); });
+  const sd = w0 - 8 * .045 - .1; T3(S.logoDot, { y: -(1 - sb(sd)) * 130, s: Math.max(.01, sb(sd)) * (1 + (sd > 0 ? .1 * Math.sin(t * 2.2) : 0)), o: sd < 0 ? 0 : 1 });
+  S.logoMark.style.transform = `translateY(${s0 > 0 ? 40 * Math.min(1, ex(s0 / .4)) : 0}px)`;
 }
 function wipe(t) {
   let on = false;
-  for (const b of V.wipes || []) { const s = t - rb(b); if (s > -.16 && s < .24) { on = true; let x; if (s < 0) x = -1380 * (1 - eo((s + .16) / .16)); else x = 1380 * ei(s / .24); S.wipe.style.display = 'block'; S.wipe.style.transform = `translateX(${x}px) skewX(-9deg)`; } }
+  for (const w of V.wipes || []) { const b = w.at, s = t - rb(b); if (s > -.16 && s < .24) { on = true; let x; if (s < 0) x = -1380 * (1 - eo((s + .16) / .16)); else x = 1380 * ei(s / .24); S.wipe.style.display = 'block'; S.wipe.style.background = w.c === 'ink' ? '#0C0B09' : '#D7FF3D'; S.wipe.style.transform = `translateX(${x}px) skewX(-9deg)`; } }
   if (!on) S.wipe.style.display = 'none';
 }
 async function renderFrame(t, variant) {
   if (!V || V.variant !== variant) V = { ...TL.variants[variant], variant };
-  for (const k of ['intro', 'words', 'appScene', 'tag', 'notifS', 'logoS']) S[k].style.display = 'none';
-  S.veil.style.display = 'none';
+  for (const k of ['intro', 'words', 'dkw', 'home', 'morph', 'swipe', 'logoS']) S[k].style.display = 'none';
+  S.dkbg.style.display = 'none';
   let phone = false, srcT = null;
   for (const sc of V.scenes) {
     const a = rb(sc.at), z = rb(sc.at + sc.len); if (t < a - 1e-6 || t >= z - 1e-6) continue;
     switch (sc.id) {
       case 'chat': phone = true; chat(t, sc, a); break;
       case 'intro': show(S.intro, 1); intro(t, sc); break;
-      case 'words': show(S.words, 1); words(t, sc); break;
-      case 'app': phone = true; show(S.appScene, 1); srcT = app(t, sc); break;
-      case 'tag': show(S.tag, 1); tag(t, sc); break;
-      case 'notif': show(S.notifS, 1); notif(t, sc); break;
+      case 'words': show(sc.dark ? S.dkw : S.words, 1); words(t, sc, sc.dark); break;
+      case 'home': phone = true; srcT = home(t, sc); break;
+      case 'morph': show(S.morph, 1); morph(t, sc); break;
+      case 'swipe': show(S.swipe, 1); swipe(t, sc); break;
+      case 'notif': phone = true; notif(t, sc); break;
       case 'logo': show(S.logoS, 1); logo(t, sc); break;
     }
   }
-  show(S.phone, phone); wipe(t);
+  show(S.phoneW, phone); wipe(t);
   if (srcT !== null) await setApp(srcT);
   await document.fonts.ready; return true;
 }
 async function init() {
   [TL, BEATS, MARKS] = await Promise.all([fetch('/timeline.json').then(r => r.json()), fetch('/beats.json').then(r => r.json()), fetch('/footage/marks.json').then(r => r.json())]);
-  B = BEATS.beat; build(); await document.fonts.ready; await Promise.all([...document.fonts].map(f => f.load().catch(() => 0))); window.__ready = true;
+  B = BEATS.beat; build(); await document.fonts.ready; await Promise.all([...document.fonts].map(f => f.load().catch(() => 0)));
+  await Promise.all([...document.images].map(i => i.decode().catch(() => 0)));
+  measure(); window.__ready = true;
 }
 window.renderFrame = renderFrame; init();

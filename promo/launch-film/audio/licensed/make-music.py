@@ -19,11 +19,20 @@ def join(parts,dur,xf=0.015):
     o[:int(.005*SR)]*=np.linspace(0,1,int(.005*SR))[:,None]
     return o
 h=0.0075  # half crossfade
+def tail(o,F,L=1.5):
+    # the track ends on a hard cut at its last hit: give it a 1.5 s reverb tail + fade instead of silence
+    a,b=int((F-.40)*SR),int((F+.012)*SR);seg=o[a:b].copy();f=int(.008*SR);seg[-f:]*=np.linspace(1,0,f)[:,None];o[a:b]=seg
+    n=int(L*SR);rng=np.random.default_rng(7);ir=rng.standard_normal((n,2))*np.exp(-np.arange(n)/SR/0.45)[:,None]
+    k=np.ones(30)/30;ir=np.stack([np.convolve(ir[:,c],k,'same') for c in (0,1)],1)
+    N=len(seg)+n;y=np.stack([np.fft.irfft(np.fft.rfft(seg[:,c],N)*np.fft.rfft(ir[:,c],N),N) for c in (0,1)],1)[len(seg)//2:len(seg)//2+n]
+    y*=0.5*np.abs(seg).max()/np.abs(y).max()
+    y*=(np.cos(np.linspace(0,np.pi/2,len(y)))**2)[:,None]
+    m=min(len(y),len(o)-b);o[b:b+m]+=y[:m];return o
 def mk(S,p,q,dur,name):
     # film: [g(S), g(p)] then [g(q), ...]; crossfade centred on the cut
     A=seg(g(S),g(p)+h);B=seg(g(q)-h,g(q)+dur)
-    o=join([A,B],dur)
+    o=join([A,B],dur);F=(g(p)-g(S))+(105.6495-g(q));o=tail(o,F)
     w=wave.open(f'{out}/{name}','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR)
     w.writeframes((np.clip(o,-1,1)*32767).astype('<i2').tobytes());w.close()
-mk(182,267,331,30.0,'music-raw.wav')   # 56.8995->83.462, then 103.462->  (20.000 s = 8 bars, identical phrase)
-mk(189,227,331,15.0,'music-15-raw.wav')# 59.087->70.962, then 103.462->  (32.5 s = 13 bars)
+mk(182,267,331,31.25,'music-raw.wav')   # 56.8995->83.462, then 103.462->  (20.000 s = 8 bars, identical phrase)
+mk(189,227,331,16.25,'music-15-raw.wav')# 59.087->70.962, then 103.462->  (32.5 s = 13 bars)
