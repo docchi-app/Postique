@@ -227,6 +227,7 @@ class Saver {
     const all = await db.listDrafts();
     const others = all.filter((r) => r.id !== id);
     const isNew = all.length === others.length;
+    await db.reclaimExternal(others, bytes);
     const over = () => db.usageOf(others).bytes + bytes > db.MAX_BYTES || (isNew && others.length >= db.MAX_DRAFTS);
     const gone: string[] = [];
     while (over()) {
