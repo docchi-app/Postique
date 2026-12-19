@@ -7,13 +7,17 @@ import type { KitKind } from '../../creator/contract';
 import type { ReelMusic } from '../../music/types';
 
 const TRACKS = {
-  dhol: { id: 'punjabi-dhol-bounce', hook: 3.871 },
-  swag: { id: 'punjabi-desi-swag', hook: 2.3077 },
+  dhol: { id: 'punjabi-dhol-bounce', hook: 3.871, bpm: 124 },
+  swag: { id: 'punjabi-desi-swag', hook: 2.3077, bpm: 104 },
 } as const;
 
 const BY_KIND: Record<KitKind, keyof typeof TRACKS> = { food: 'dhol', clothes: 'dhol', beauty: 'swag', jewellery: 'swag', creator: 'dhol', other: 'dhol' };
 
+/**
+ * The Reel's drop is on beat 4 (bar 2), so the section starts one bar before the song's own hook: the song's drop and the post's drop land together.
+ * (`beatSourceFor` snaps the start to the nearest beat.)
+ */
 export function offerMusic(kind: KitKind): ReelMusic {
   const t = TRACKS[BY_KIND[kind]];
-  return { src: 'own', id: t.id, start: t.hook, sync: true, vol: 0.8 };
+  return { src: 'own', id: t.id, start: Math.max(0, t.hook - (4 * 60) / t.bpm), sync: true, vol: 0.8 };
 }
