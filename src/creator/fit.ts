@@ -19,6 +19,10 @@ export type FitOpts = {
   font: (px: number) => string;
   /** Step in px (draw.js: 3). */
   step?: number;
+  /** Letter-spacing in em applied while measuring (the mockup's display face: −0.01). Draw with the same value. */
+  spacing?: number;
+  /** CSS `text-wrap: balance` (the mockup's display text): the same number of lines, as even as they can be. */
+  balance?: boolean;
 };
 export type FitResult = { size: number; lines: string[]; state: FitState; /** Height the lines take, px. */ h: number };
 
@@ -41,6 +45,10 @@ export function breakLines(ctx: CanvasRenderingContext2D, s: string, w: number):
   return { lines: out, wide };
 }
 
+const setSpacing = (ctx: CanvasRenderingContext2D, px: number) => {
+  if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${px}px`;
+};
+
 export function fitText(ctx: CanvasRenderingContext2D, s: string, box: { w: number; h?: number }, o: FitOpts): FitResult {
   const lh = o.lh ?? 1.1;
   const step = o.step ?? 3;
@@ -50,12 +58,28 @@ export function fitText(ctx: CanvasRenderingContext2D, s: string, box: { w: numb
   let res!: { lines: string[]; wide: boolean };
   const over = () => {
     ctx.font = o.font(size);
+    if (o.spacing) setSpacing(ctx, o.spacing * size);
     res = breakLines(ctx, s, box.w);
     return res.wide || res.lines.length > o.lines || (maxH > 0 && res.lines.length * lh * size > maxH);
   };
   let guard = 80;
-  while (over() && size - step >= o.min && guard--) size -= step;
+  // draw.js steps while over and size > min; the last step is clamped to `min` here, so `min` really is a floor (the mockup's lands up to `step - 1` px under it).
+  while (over() && size > o.min && guard--) size = Math.max(o.min, size - step);
   const bad = over();
+  if (o.balance && res.lines.length > 1 && !res.wide) {
+    // Narrow the box until one more line would be needed, keep the narrowest width that still gives this line count.
+    const n = res.lines.length;
+    let lo = 0;
+    let hi = box.w;
+    for (let i = 0; i < 14; i++) {
+      const mid = (lo + hi) / 2;
+      const t = breakLines(ctx, s, mid);
+      if (!t.wide && t.lines.length <= n) hi = mid;
+      else lo = mid;
+    }
+    res = breakLines(ctx, s, hi);
+  }
   ctx.font = saved;
+  setSpacing(ctx, 0);
   return { size, lines: res.lines, h: res.lines.length * lh * size, state: bad ? 'long' : size === o.size ? 'fits' : 'smaller' };
 }

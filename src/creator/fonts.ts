@@ -15,23 +15,31 @@ const face = (family: string, key: string, weight: number): Face[] => [
 ];
 const FACES: Face[] = [...face('Tiro Devanagari Hindi', 'tiro', 400), ...[400, 500, 600, 700].flatMap((w) => face('Mukta', 'mukta', w)), ...face('Kalam', 'kalam', 400), ...face('Kalam', 'kalam', 700)];
 
+const LATIN_OWN = ['400 30px "Instrument Serif"', 'italic 400 30px "Instrument Serif"', '500 30px "Inter Tight"', '600 30px "Inter Tight"', '700 30px Caveat'];
+
 let ready: Promise<boolean> | null = null;
-export let creatorFontsLoaded = false;
 
 /** Loads the Creator fonts once. Resolves true when all are in, false after 6 s or on an error (the post draws with the fallback face; call again later to retry). */
 export function loadCreatorFonts(): Promise<boolean> {
   if (ready) return ready;
   if (typeof FontFace === 'undefined' || !document.fonts) return (ready = Promise.resolve(false));
-  const all = Promise.all(
-    FACES.map(async (f) => {
+  let timer = 0;
+  // The Latin families the templates use are the app's own (Google CSS in index.html): ask for them too, so "ready" means every face of a Creator post is in.
+  const own = LATIN_OWN.map((f) => document.fonts.load(f).catch(() => []));
+  const all = Promise.all([
+    ...own,
+    ...FACES.map(async (f) => {
       const ff = new FontFace(f.family, `url(${BASE}${f.file}) format('woff2')`, { weight: String(f.weight), unicodeRange: f.range, display: 'block' });
       document.fonts.add(await ff.load());
     }),
-  ).then(() => true);
-  ready = Promise.race([all, new Promise<boolean>((r) => setTimeout(() => r(false), 6000))]).catch(() => false);
-  void ready.then((ok) => {
-    creatorFontsLoaded = ok;
-    if (!ok) ready = null;
-  });
+  ]).then(() => true);
+  const slow = new Promise<boolean>((r) => (timer = window.setTimeout(() => r(false), 6000)));
+  ready = Promise.race([all, slow])
+    .catch(() => false)
+    .then((ok) => {
+      clearTimeout(timer);
+      if (!ok) ready = null; // a later call tries again
+      return ok;
+    });
   return ready;
 }

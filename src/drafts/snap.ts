@@ -26,7 +26,7 @@ export async function snapshot(d: Draft): Promise<Blob | null> {
       const withCrop = d.crop?.[i] && d.crop[i] !== 'auto' ? { ...s, bias: d.crop[i] } : s;
       return applyFilter(withCrop, d.filter, d.strength);
     });
-    const input: RenderInput = { template: d.tpl, photos, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) };
+    const input: RenderInput = { template: d.tpl, photos, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) };
     const f = frameSize(d.tpl, d.grid?.layout);
     const c = document.createElement('canvas');
     c.width = SNAP_W;

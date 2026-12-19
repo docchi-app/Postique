@@ -6,7 +6,7 @@
  * Units: `box`, `clip` and `inner` are in the CALLER's units (design units, 360 wide); `marks` are in post px (see Mark). Inside, everything is px.
  * Photos go through the app's own `cover()`, so crop-to-faces, tap hit-testing, the size ladder and the dry runs all work as for any template.
  */
-import { FRAME_IDS, PX, type Box, type FrameId, type FrameOpts, type FrameResult, type Mark, type Theme } from '../creator/contract';
+import { FRAME_IDS, PX, markLog, type Box, type FrameId, type FrameOpts, type FrameResult, type Mark, type Theme } from '../creator/contract';
 import { cover } from './draw';
 import { photoShape } from './luma';
 import { decklePath, ellipsePath, rrectPath, scallopCirclePath, scallopRectPath, stampPath, ticketPath } from './frames-paths';
@@ -26,12 +26,17 @@ const LAYERS_MAX = 48;
 
 /**
  * The CSS `drop-shadow(0 y b rgba(ink, a))` of a shape, baked once: a canvas holding only the shadow, at `k` canvas px per post px.
- * `place` positions the shape inside a w × h area at the pad. Keyed by outline + shadow + scale, so every post of the same frame and size reuses it.
+ * Keyed by outline + shadow + scale, so every post of the same frame and size reuses it.
  */
 function shadowLayer(key: string, w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, sh: Shadow, k: number) {
   const id = `${key}|${w}|${h}|${sh.a}|${sh.y}|${sh.b}|${k}`;
   const hit = layers.get(id);
-  if (hit) return hit;
+  if (hit) {
+    // Most recently used goes last, so the oldest entry out is the one nobody is drawing.
+    layers.delete(id);
+    layers.set(id, hit);
+    return hit;
+  }
   const pad = Math.ceil(sh.b * 1.6 + sh.y + 4);
   const cv = document.createElement('canvas');
   cv.width = Math.max(1, Math.ceil((w + 2 * pad) * k));
@@ -46,7 +51,12 @@ function shadowLayer(key: string, w: number, h: number, draw: (g: CanvasRenderin
   g.fillStyle = '#000';
   g.setTransform(k, 0, 0, k, -OFF + pad * k, pad * k);
   draw(g);
-  if (layers.size >= LAYERS_MAX) layers.delete(layers.keys().next().value!);
+  if (layers.size >= LAYERS_MAX) {
+    const old = layers.keys().next().value!;
+    const o = layers.get(old)!;
+    o.cv.width = o.cv.height = 0; // give the canvas memory back now, not at the next GC
+    layers.delete(old);
+  }
   const out = { cv, pad, k };
   layers.set(id, out);
   return out;
@@ -90,7 +100,7 @@ function echoLayer(img: NonNullable<FrameOpts['photo']>, w: number, h: number, k
 type Ctx = CanvasRenderingContext2D;
 
 /** The photo, cover-fitted into `r` and clipped to `path` (local to r's origin), with the house grade. */
-function photoIn(ctx: Ctx, o: FrameOpts, r: Rect, path: Path2D | null, shape: 'rect' | 'round') {
+function gradedPhotoIn(ctx: Ctx, o: FrameOpts, r: Rect, path: Path2D | null, shape: 'rect' | 'round') {
   ctx.save();
   ctx.translate(r.x, r.y);
   if (path) ctx.clip(path);
@@ -101,7 +111,7 @@ function photoIn(ctx: Ctx, o: FrameOpts, r: Rect, path: Path2D | null, shape: 'r
   }
   if ('filter' in ctx) ctx.filter = GRADE;
   photoShape(shape);
-  cover(ctx, o.photo ?? undefined, 0, 0, r.w, r.h, o.zoom ?? 1, o.fy ?? 0.5);
+  cover(ctx, o.photo ?? undefined, 0, 0, r.w, r.h, o.zoom ?? 1, o.fy ?? 0.5, o.fx ?? 0.5);
   photoShape('rect');
   if ('filter' in ctx) ctx.filter = 'none';
   if (o.photo && !o.photo.ph) {
@@ -118,9 +128,21 @@ function photoIn(ctx: Ctx, o: FrameOpts, r: Rect, path: Path2D | null, shape: 'r
   ctx.restore();
 }
 
-/** Draws the baked shadow of a shape whose bbox is `r`. */
-function shadowOf(ctx: Ctx, key: string, r: Rect, d: string | null, sh: Shadow, k: number, shape?: (g: Ctx) => void) {
-  const L = shadowLayer(key, r.w, r.h, shape ?? ((g) => g.fill(new Path2D(d!))), sh, k);
+/** Path2Ds of the outlines, built once per (frame, size): the same for every frame of every post at that size. */
+const paths = new Map<string, Path2D>();
+function pathOf(key: string, d: () => string) {
+  let p = paths.get(key);
+  if (!p) {
+    if (paths.size >= 200) paths.clear();
+    paths.set(key, (p = new Path2D(d())));
+  }
+  return p;
+}
+const ellipse = (w: number, h: number) => pathOf(`ellipse|${w}|${h}`, () => ellipsePath(w, h));
+
+/** Draws the baked shadow of a shape (null = the whole rectangle) whose bbox is `r`. */
+function shadowOf(ctx: Ctx, key: string, r: Rect, shape: Path2D | null, sh: Shadow, k: number) {
+  const L = shadowLayer(key, r.w, r.h, (g) => (shape ? g.fill(shape) : g.fillRect(0, 0, r.w, r.h)), sh, k);
   ctx.drawImage(L.cv, r.x - L.pad, r.y - L.pad, L.cv.width / L.k, L.cv.height / L.k);
 }
 
@@ -174,10 +196,6 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
   ctx.translate(box.x, box.y);
   ctx.scale(1 / PX, 1 / PX);
   const k = scaleOf(ctx);
-  const marks: Mark[] = [];
-  /** Local px → caller's units, for the returned clip. */
-  let toDesign = new DOMMatrix().scale(1 / PX, 1 / PX);
-  let toPost = new DOMMatrix().translate(box.x * PX, box.y * PX);
   let rot = 0;
   let foot: Rect | null = null;
   let inner: Rect = R;
@@ -196,14 +214,17 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
   const tilt = (deg: number, r: Rect) => {
     rot = deg;
     rotAbout(ctx, r, deg);
-    const c = new DOMMatrix().translate(r.x + r.w / 2, r.y + r.h / 2).rotate(deg).translate(-(r.x + r.w / 2), -(r.y + r.h / 2));
-    toDesign = new DOMMatrix().scale(1 / PX, 1 / PX).multiply(c);
-    toPost = new DOMMatrix().translate(box.x * PX, box.y * PX).multiply(c);
+  };
+  /** The photo in a shaped window at `at` (local px): its shadow, then the photo clipped to `p`; the window joins the returned clip. */
+  const windowed = (name: string, at: Rect, p: Path2D, sh: Shadow, round: boolean) => {
+    shadowOf(ctx, name, at, p, sh, k);
+    gradedPhotoIn(ctx, o, at, p, round ? 'round' : 'rect');
+    win.addPath(p, new DOMMatrix().translate(at.x, at.y));
   };
 
   switch (id) {
     case 'bleed': {
-      photoIn(ctx, o, R, null, 'rect');
+      gradedPhotoIn(ctx, o, R, null, 'rect');
       win.rect(0, 0, R.w, R.h);
       break;
     }
@@ -211,21 +232,15 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
       const r0 = Math.max(16, Math.min(24, R.w / 34));
       const g = 16;
       inner = { x: g, y: g, w: R.w - 2 * g, h: R.h - 2 * g };
-      stroke(ctx, new Path2D(scallopRectPath(R.w, R.h, r0 + 2)), acc, 2, 0.9);
-      const d = scallopRectPath(inner.w, inner.h, r0);
-      shadowOf(ctx, 'scallop:' + r0, inner, d, { a: 0.14, y: 14, b: 28 }, k);
-      photoIn(ctx, o, inner, new Path2D(d), 'rect');
-      win.addPath(new Path2D(d), new DOMMatrix().translate(inner.x, inner.y));
+      stroke(ctx, pathOf(`scallop-out|${R.w}|${R.h}|${r0}`, () => scallopRectPath(R.w, R.h, r0 + 2)), acc, 2, 0.9);
+      windowed('scallop:' + r0, inner, pathOf(`scallop|${inner.w}|${inner.h}|${r0}`, () => scallopRectPath(inner.w, inner.h, r0)), { a: 0.14, y: 14, b: 28 }, false);
       break;
     }
     case 'scallopc': {
       const g = 18;
       inner = { x: g, y: g, w: R.w - 2 * g, h: R.w - 2 * g };
-      stroke(ctx, new Path2D(scallopCirclePath(R.w, 30)), acc, 2);
-      const d = scallopCirclePath(inner.w, 30);
-      shadowOf(ctx, 'scallopc', inner, d, { a: 0.16, y: 18, b: 36 }, k);
-      photoIn(ctx, o, inner, new Path2D(d), 'round');
-      win.addPath(new Path2D(d), new DOMMatrix().translate(inner.x, inner.y));
+      stroke(ctx, pathOf(`scallopc-out|${R.w}`, () => scallopCirclePath(R.w, 30)), acc, 2);
+      windowed('scallopc', inner, pathOf(`scallopc|${inner.w}`, () => scallopCirclePath(inner.w, 30)), { a: 0.16, y: 18, b: 36 }, true);
       break;
     }
     case 'circle': {
@@ -233,10 +248,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
       inner = { x: g, y: g, w: R.w - 2 * g, h: R.w - 2 * g };
       borderEllipse(ctx, { x: 0, y: 0, w: R.w, h: R.w }, acc, 2);
       borderEllipse(ctx, { x: 10, y: 10, w: R.w - 20, h: R.w - 20 }, acc, 1, 0.6);
-      const d = ellipsePath(inner.w, inner.h);
-      shadowOf(ctx, 'circle', inner, d, { a: 0.16, y: 18, b: 36 }, k);
-      photoIn(ctx, o, inner, new Path2D(d), 'round');
-      win.addPath(new Path2D(d), new DOMMatrix().translate(inner.x, inner.y));
+      windowed('circle', inner, ellipse(inner.w, inner.h), { a: 0.16, y: 18, b: 36 }, true);
       break;
     }
     case 'cameo': {
@@ -244,17 +256,15 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
       inner = { x: g, y: g, w: R.w - 2 * g, h: R.h - 2 * g };
       borderEllipse(ctx, R, acc, 2);
       borderEllipse(ctx, { x: 12, y: 12, w: R.w - 24, h: R.h - 24 }, acc, 1, 0.55);
-      const d = ellipsePath(inner.w, inner.h);
-      shadowOf(ctx, 'cameo', inner, d, { a: 0.14, y: 16, b: 30 }, k);
-      photoIn(ctx, o, inner, new Path2D(d), 'round');
-      win.addPath(new Path2D(d), new DOMMatrix().translate(inner.x, inner.y));
+      windowed('cameo', inner, ellipse(inner.w, inner.h), { a: 0.14, y: 16, b: 30 }, true);
       break;
     }
     case 'deckle': {
-      const d = decklePath(R.w, R.h, 8, o.seed ?? 7);
-      shadowOf(ctx, 'deckle:' + (o.seed ?? 7), R, d, { a: 0.18, y: 10, b: 22 }, k);
-      photoIn(ctx, o, R, new Path2D(d), 'rect');
-      win.addPath(new Path2D(d));
+      const seed = o.seed ?? 7;
+      const p = pathOf(`deckle|${R.w}|${R.h}|${seed}`, () => decklePath(R.w, R.h, 8, seed));
+      shadowOf(ctx, 'deckle:' + seed, R, p, { a: 0.18, y: 10, b: 22 }, k);
+      gradedPhotoIn(ctx, o, R, p, 'rect');
+      win.addPath(p);
       break;
     }
     case 'print': {
@@ -263,51 +273,47 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
       inner = { x: b, y: b, w: R.w - 2 * b, h: R.h - b - ft };
       foot = { x: inner.x, y: inner.y + inner.h, w: inner.w, h: ft };
       tilt(o.rot ?? -1.6, R);
-      // Two stacked shadows, as the mockup's box-shadow: 0 2 3 .08 and 0 22 50 .18.
-      shadowOf(ctx, 'print-a', R, null, { a: 0.08, y: 2, b: 3 }, k, (g) => g.fillRect(0, 0, R.w, R.h));
-      shadowOf(ctx, 'print-b', R, null, { a: 0.18, y: 22, b: 50 }, k, (g) => g.fillRect(0, 0, R.w, R.h));
+      // The mockup's box-shadow: 0 2 3 .08 and 0 22 50 .18.
+      shadowOf(ctx, 'print-a', R, null, { a: 0.08, y: 2, b: 3 }, k);
+      shadowOf(ctx, 'print-b', R, null, { a: 0.18, y: 22, b: 50 }, k);
       ctx.fillStyle = th.paper;
       ctx.fillRect(0, 0, R.w, R.h);
-      photoIn(ctx, o, inner, null, 'rect');
+      gradedPhotoIn(ctx, o, inner, null, 'rect');
       win.rect(inner.x, inner.y, inner.w, inner.h);
       break;
     }
     case 'stack': {
       const rr = 18;
-      tilt(0, R);
       // Back card (tinted, 4.5°), middle card (mat, −3°), then the photo card on top.
-      ctx.save();
       const c1: Rect = { x: 10, y: 30, w: R.w - 20, h: R.h - 40 };
-      rotAbout(ctx, c1, 4.5);
-      fillRound(ctx, c1, rr, th.dark ? 'rgba(246,241,233,1)' : th.accLight, th.dark ? 0.18 * 0.75 : 0.75);
-      ctx.restore();
       ctx.save();
+      rotAbout(ctx, c1, 4.5);
+      fillRound(ctx, c1, rr, th.stackBack.color, th.stackBack.alpha);
+      ctx.restore();
       const c2: Rect = { x: 4, y: 14, w: R.w - 8, h: R.h - 20 };
+      ctx.save();
       rotAbout(ctx, c2, -3);
       fillRound(ctx, c2, rr, th.mat);
       ctx.restore();
       inner = { x: 18, y: 18, w: R.w - 36, h: R.h - 36 };
-      const d = rrectPath(inner.w, inner.h, rr);
-      shadowOf(ctx, 'stack:' + rr, inner, d, { a: 0.18, y: 18, b: 36 }, k);
-      photoIn(ctx, o, inner, new Path2D(d), 'rect');
-      win.addPath(new Path2D(d), new DOMMatrix().translate(inner.x, inner.y));
+      windowed('stack:' + rr, inner, pathOf(`stack|${inner.w}|${inner.h}`, () => rrectPath(inner.w, inner.h, rr)), { a: 0.18, y: 18, b: 36 }, false);
       break;
     }
     case 'ticket': {
       const fy = o.fyLine ?? 0.76;
       const y = R.h * fy;
-      const d = ticketPath(R.w, R.h, fy);
+      const p = pathOf(`ticket|${R.w}|${R.h}|${fy}`, () => ticketPath(R.w, R.h, fy));
       inner = { x: 0, y: 0, w: R.w, h: y };
       foot = { x: 0, y, w: R.w, h: R.h - y };
-      shadowOf(ctx, 'ticket:' + fy, R, d, { a: 0.16, y: 18, b: 36 }, k);
+      shadowOf(ctx, 'ticket:' + fy, R, p, { a: 0.16, y: 18, b: 36 }, k);
       ctx.fillStyle = th.paper;
-      ctx.fill(new Path2D(d));
+      ctx.fill(p);
       // The photo covers the part above the perforation, cut by the ticket's own outline.
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, R.w, y);
       ctx.clip();
-      photoIn(ctx, o, { x: 0, y: 0, w: R.w, h: y }, new Path2D(d), 'rect');
+      gradedPhotoIn(ctx, o, { x: 0, y: 0, w: R.w, h: y }, p, 'rect');
       ctx.restore();
       ctx.save();
       ctx.globalAlpha = 0.7;
@@ -315,8 +321,8 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
       ctx.lineWidth = 3;
       ctx.setLineDash([9, 6]);
       ctx.beginPath();
-      ctx.moveTo(44, y - 1 + 1.5);
-      ctx.lineTo(R.w - 44, y - 1 + 1.5);
+      ctx.moveTo(44, y + 0.5);
+      ctx.lineTo(R.w - 44, y + 0.5);
       ctx.stroke();
       ctx.restore();
       win.rect(0, 0, R.w, y);
@@ -324,13 +330,13 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
     }
     case 'stamp': {
       const m = Math.round(Math.max(22, R.w * 0.04));
-      const d = stampPath(R.w, R.h);
+      const p = pathOf(`stamp|${R.w}|${R.h}`, () => stampPath(R.w, R.h));
       inner = { x: m, y: m, w: R.w - 2 * m, h: R.h - 2 * m };
       tilt(o.rot ?? 0, R);
-      shadowOf(ctx, 'stamp', R, d, { a: 0.16, y: 14, b: 28 }, k);
+      shadowOf(ctx, 'stamp', R, p, { a: 0.16, y: 14, b: 28 }, k);
       ctx.fillStyle = th.paper;
-      ctx.fill(new Path2D(d));
-      photoIn(ctx, o, inner, null, 'rect');
+      ctx.fill(p);
+      gradedPhotoIn(ctx, o, inner, null, 'rect');
       win.rect(inner.x, inner.y, inner.w, inner.h);
       break;
     }
@@ -339,14 +345,18 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
   o.decorate?.(ctx, { w: R.w, h: R.h, inner, foot });
   ctx.restore();
 
-  // Where the photo is, for the template (design units) and the checker (post px).
+  // Where the photo is, for the template (design units, tilt included) ...
+  const c = new DOMMatrix().translate(R.w / 2, R.h / 2).rotate(rot).translate(-R.w / 2, -R.h / 2);
   const clip = new Path2D();
-  clip.addPath(win, new DOMMatrix().translate(box.x, box.y).multiply(toDesign));
-  const shapePx = new Path2D();
-  shapePx.addPath(win, toPost);
+  clip.addPath(win, new DOMMatrix().translate(box.x, box.y).scale(1 / PX, 1 / PX).multiply(c));
   const innerD: Box = { x: box.x + inner.x / PX, y: box.y + inner.y / PX, w: inner.w / PX, h: inner.h / PX };
-  // For a tilted frame `inner` stays the unrotated window; `rot` says how far the whole thing is turned.
-  marks.push({ kind: 'photo', x: box.x * PX + inner.x, y: box.y * PX + inner.y, w: inner.w, h: inner.h, tag: 'frame:' + id, shape: shapePx });
   const footD = foot && { x: box.x + foot.x / PX, y: box.y + foot.y / PX, w: foot.w / PX, h: foot.h / PX };
+  // ... and for the checker (post px): only built while the checker is on.
+  const marks: Mark[] = [];
+  if (markLog.on) {
+    const shape = new Path2D();
+    shape.addPath(win, new DOMMatrix().translate(box.x * PX, box.y * PX).multiply(c));
+    marks.push({ kind: 'photo', x: box.x * PX + inner.x, y: box.y * PX + inner.y, w: inner.w, h: inner.h, tag: 'frame:' + id, shape });
+  }
   return { clip, inner: innerD, rot, foot: footD, marks };
 }
