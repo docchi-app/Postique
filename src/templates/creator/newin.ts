@@ -16,17 +16,23 @@ import { fitSpec, fitWord, type FitSpec } from './fitspecs';
 import { addPill, alpha, frame, fill, ink2, makeCx, monthName, paperGrain, post, pricePill, rule, statusCta, txt, wordmark, type Cx } from './kitdraw';
 import { addMark } from './kitdraw';
 
+/** The small memory of the product on the last slide is the same words as the cover: a zero-width mark keeps it from counting as a second place to edit them (Words points at the cover headline). */
+const ZW = '\u200B';
+
 const FIELDS: Template['fields'] = [
   { key: 'label', label: 'Label', labelHi: 'लेबल', value: '', placeholder: 'New in · December' },
-  { key: 'name', label: 'Name', labelHi: 'नाम', value: '', placeholder: 'What is new' },
+  { key: 'name', label: 'Name', labelHi: 'नाम', value: '', multiline: true, placeholder: 'What is new' },
   { key: 'price', label: 'Price', labelHi: 'दाम', value: '', placeholder: '₹1,100 / kg' },
   { key: 'd1', label: 'Detail 1', labelHi: 'ब्योरा 1', value: '', multiline: true, group: ['Slides 2 to 4', 'स्लाइड 2 से 4'] },
   { key: 'd2', label: 'Detail 2', labelHi: 'ब्योरा 2', value: '', multiline: true },
   { key: 'd3', label: 'Detail 3', labelHi: 'ब्योरा 3', value: '', multiline: true },
   { key: 'ot', label: 'Order title', labelHi: 'ऑर्डर शीर्षक', value: '', group: ['How to order', 'ऑर्डर कैसे करें'], placeholder: 'How to order' },
-  { key: 'o1', label: 'Step 1 (title, then a line below)', labelHi: 'चरण 1 (शीर्षक, फिर नीचे एक लाइन)', value: '', multiline: true },
-  { key: 'o2', label: 'Step 2', labelHi: 'चरण 2', value: '', multiline: true },
-  { key: 'o3', label: 'Step 3', labelHi: 'चरण 3', value: '', multiline: true },
+  { key: 'o1', label: 'Step 1', labelHi: 'चरण 1', value: '' },
+  { key: 'o1s', label: 'Step 1, the line under it', labelHi: 'चरण 1, नीचे की लाइन', value: '' },
+  { key: 'o2', label: 'Step 2', labelHi: 'चरण 2', value: '' },
+  { key: 'o2s', label: 'Step 2, the line under it', labelHi: 'चरण 2, नीचे की लाइन', value: '' },
+  { key: 'o3', label: 'Step 3', labelHi: 'चरण 3', value: '' },
+  { key: 'o3s', label: 'Step 3, the line under it', labelHi: 'चरण 3, नीचे की लाइन', value: '' },
 ];
 
 /** The text of a field, trimmed ('' when untouched: nothing is invented). */
@@ -112,10 +118,7 @@ function detail(cx: Cx, i: number) {
 
 type Row = { t: string; s: string };
 function orderRows(cx: Cx): Row[] {
-  const rows: Row[] = ['o1', 'o2', 'o3']
-    .map((k) => val(cx, k).split('\n'))
-    .map((p) => ({ t: (p[0] ?? '').trim(), s: p.slice(1).join(' ').trim() }))
-    .filter((r) => r.t);
+  const rows: Row[] = ['o1', 'o2', 'o3'].map((k) => ({ t: val(cx, k), s: val(cx, k + 's') })).filter((r) => r.t);
   const wa = cx.c.kit.wa?.number?.trim();
   if (!rows.length && wa) rows.push({ t: cx.T.whatsapp, s: wa });
   return rows;
@@ -153,14 +156,14 @@ function slide4(cx: Cx) {
   if (price) {
     const p = priceTextOnly(price);
     y -= 34;
-    txt(cx, p, 252, y, { role: 'num', size: 34, col: ink2(th), lead: 1, tag: 'step price' });
+    txt(cx, p + ZW, 252, y, { role: 'num', size: 34, col: ink2(th), lead: 1, tag: 'step price' });
     y -= 12;
   }
   if (name) {
     const spec: FitSpec = { box: { w: 560 }, opts: { lines: 1, size: hiT ? 48 : 54, min: 34, lh: hiT ? 1.22 : 0.95, font: (px) => face('disp', px, isHi(name)) } };
     const f = fitWord(cx.ctx, name, spec);
     const lh = (hiT ? 1.22 : 0.95) * f.res.size;
-    txt(cx, '', 252, y - lh, { role: 'disp', size: f.res.size, lines: f.res.lines, col: th.ink, tag: 'step name' });
+    txt(cx, '', 252, y - lh, { role: 'disp', size: f.res.size, lines: f.res.lines.map((l) => l + ZW), col: th.ink, tag: 'step name' });
   }
 }
 

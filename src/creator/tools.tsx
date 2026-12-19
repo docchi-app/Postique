@@ -194,7 +194,8 @@ export function wordsMeter(d: Draft, key: string): ReactNode {
   if (!spec) return null;
   const f = fitWord(measureCtx(), text, spec);
   const S = METER_STR[kit.lang === 'hi' || isHi(text) ? 'hi' : 'en'];
-  const state = f.res.state;
+  // A 1–2 step trim (128 → 125) is not "smaller text" to a person; a cut-back text is "too long" even though the post keeps the part that fits.
+  const state = f.over > 0 ? 'long' : f.res.size < spec.opts.size * 0.92 ? 'smaller' : 'fits';
   return (
     <p className={'wmeter ' + state} role="status" aria-live="polite" data-state={state}>
       <span className="dot" aria-hidden />

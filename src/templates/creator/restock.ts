@@ -18,8 +18,8 @@ import { parsePrice } from './kitdraw';
 
 const FIELDS: Template['fields'] = [
   { key: 'word', label: 'Stamp word', labelHi: 'स्टैंप का शब्द', value: '', placeholder: 'BACK · 3 LEFT' },
-  { key: 'sub', label: 'Headline', labelHi: 'हेडलाइन', value: '', placeholder: 'Back in stock' },
-  { key: 'name', label: 'Name', labelHi: 'नाम', value: '', placeholder: 'What is back' },
+  { key: 'sub', label: 'Headline', labelHi: 'हेडलाइन', value: '', multiline: true, placeholder: 'Back in stock' },
+  { key: 'name', label: 'Name', labelHi: 'नाम', value: '', multiline: true, placeholder: 'What is back' },
   { key: 'price', label: 'Price', labelHi: 'दाम', value: '', placeholder: '₹380 / box' },
   { key: 'ring', label: 'Stamp ring text', labelHi: 'स्टैंप की रिंग का टेक्स्ट', value: '' },
 ];

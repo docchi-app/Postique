@@ -50,6 +50,7 @@ import { creatorDraw } from '../creator/live';
 import type { CreatorState } from '../creator/contract';
 import { creatorR1 } from './shellFlags';
 import { creatorTools, wordsMeter } from '../creator/tools';
+import { kitStore } from '../creator/kitStore';
 import { ctaFor } from '../creator/cta';
 import { loadCreatorFonts } from '../creator/fonts';
 
@@ -623,6 +624,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     }
     // Photos beyond the spots the post can offer are kept as "Not in your post", never laid over a photo already placed.
     const list = files.slice(0, seqOn ? maxSlots(at) : cap);
+    if (d.creator) void kitStore.addPhotos(list, 'creator').catch(() => []); // Creator Recent (the kit store), best effort
     const reading = seqOn ? slotMap(at.tpl, at.seq!).reading : d.raw.map((_, i) => i).filter((i) => i < cap);
     // A post whose pages hold no photo (Tips: one avatar) has a fixed set of spots: a new pick replaces them in order, and the photo it
     // replaces is kept as spare. Otherwise a variable-slide pick fills empty spots only, and the rest waits as spare.
@@ -667,6 +669,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   async function replaceOne(files: File[]) {
     const f = files[0];
     if (!f) return;
+    if (d.creator) void kitStore.addPhotos([f], 'creator').catch(() => []);
     const i = slotRef.current;
     const owner = ownerKey(d, i);
     setBusy([i]);
