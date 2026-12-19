@@ -168,7 +168,7 @@ publish c ccccccc
 cold_start
 wait_log "ota: downloaded ccccccc" 120 && ok "AC2 broken bundle ccccccc queued" || fail "AC2 ccccccc not downloaded"
 cold_start
-# Back on the good bundle by itself (the plugin gives the broken one 30 s in this test build, 10 s in the shipped app: capacitor.config.ts), and the app says why.
+# Back on the good bundle by itself (the plugin gives the broken one 30 s in this test build, 20 s in the shipped app: capacitor.config.ts), and the app says why.
 if wait_log "ota: bundle ccccccc did not start and was rolled back" 120; then ok "AC2 rolled back and logged"; else fail "AC2 no rollback line"; con | grep 'ota:' | tail; fi
 running bbbbbbb 60 "AC2 after rollback: "
 cold_start
