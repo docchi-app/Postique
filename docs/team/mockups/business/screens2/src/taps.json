@@ -133,7 +133,12 @@
   {
    "n": "2",
    "x": 85,
-   "y": 632
+   "y": 566
+  },
+  {
+   "n": "or",
+   "x": 195,
+   "y": 716
   }
  ],
  "18-k1-editor-filled": [
@@ -159,39 +164,10 @@
  "21-look-offer-m": [
   {
    "n": "1",
-   "x": 317,
-   "y": 566
-  }
- ],
- "22-look-offer-l": [
-  {
-   "n": "2",
    "x": 73,
    "y": 566
   }
  ],
- "23-look-offer-s": [
-  {
-   "n": "3",
-   "x": 241,
-   "y": 642
-  }
- ],
- "24-look-offer-ticket": [
-  {
-   "n": "4",
-   "x": 265,
-   "y": 721
-  }
- ],
- "25-look-offer-deep": [
-  {
-   "n": "5",
-   "x": 287,
-   "y": 490
-  }
- ],
- "26-look-offer-bold": [],
  "27-words-list": [
   {
    "n": "1",
@@ -201,7 +177,6 @@
  ],
  "28-words-kb-390": [],
  "29-words-kb-360x640": [],
- "30-words-too-long": [],
  "31-words-price-390": [],
  "32-words-k3-hi": [],
  "33-c1-home-brand-deal": [
@@ -242,8 +217,8 @@
  "39-personal-home-today-card": [
   {
    "n": "1",
-   "x": 202,
-   "y": 478
+   "x": 188,
+   "y": 375
   }
  ],
  "40-personal-home-today-card-hi": [],
@@ -255,6 +230,16 @@
   },
   {
    "n": "2",
+   "x": 326,
+   "y": 240
+  },
+  {
+   "n": "3",
+   "x": 326,
+   "y": 502
+  },
+  {
+   "n": "4",
    "x": 337,
    "y": 790
   }
@@ -267,5 +252,30 @@
    "x": 332,
    "y": 62
   }
- ]
+ ],
+ "22-look-offer-s": [
+  {
+   "n": "2",
+   "x": 241,
+   "y": 642
+  }
+ ],
+ "23-look-offer-s-ticket": [
+  {
+   "n": "3",
+   "x": 265,
+   "y": 721
+  }
+ ],
+ "24-look-offer-s-ticket-deep": [
+  {
+   "n": "4",
+   "x": 287,
+   "y": 490
+  }
+ ],
+ "25-look-offer-bold": [],
+ "30-words-smaller": [],
+ "30b-words-smaller-hi": [],
+ "30c-words-too-long": []
 }

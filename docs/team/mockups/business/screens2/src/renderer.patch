@@ -1,12 +1,15 @@
---- ref/docs/team/mockups/business/templates/_renderer/draw.js	2026-12-19 09:42:56.000000000 +0000
-+++ r/draw.js	2026-12-19 09:57:43.366297601 +0000
-@@ -1,5 +1,6 @@
+--- ref/_renderer/draw.js
++++ r/draw.js
+@@ -1,7 +1,8 @@
  // Builds S from a job spec and draws it into #c.
  window.draw = async (j) => {
-+  window.NOLOGO = !!j.nologo; C1.label = j.c1label || 'FREE GIFT';
++  window.NOLOGO = !!j.nologo; window.NOWA = !!j.nowa; C1.label = j.nodeal ? null : (j.c1label || 'FREE GIFT');
    const k = j.kit === 'c1' ? KITS.k2 : KITS[j.kit];
-   window.__auto = '';
+-  window.__auto = '';
++  window.__auto = ''; window.__fit = [];
    let look = j.look || 'paper';
+   if (j.swatch === 'deep' && look !== 'bold') look = 'deep';
+   const th = theme(k, look);
 @@ -28,6 +29,11 @@
    const c = document.getElementById('c');
    c.style.width = W + 'px'; c.style.height = H + 'px';
@@ -19,19 +22,36 @@
    await document.fonts.ready;
    // fit text: shrink until within data-fit lines
    c.querySelectorAll('[data-fit]').forEach((el) => {
-@@ -53,7 +59,9 @@
+@@ -36,10 +42,13 @@
+     const lh = () => parseFloat(getComputedStyle(el).lineHeight) || size * 1.1;
+     const fixedH = el.style.height;
+     if (fixedH) el.style.height = 'auto';
+-    let guard = 60;
+-    while (el.scrollHeight > lines * lh() + size * 0.3 && size > min && guard--) { size -= 3; el.style.fontSize = size + 'px'; }
++    let guard = 60; const orig = size; let L = lines;
++    while (el.scrollHeight > L * lh() + size * 0.3 && size > min && guard--) { size -= 3; el.style.fontSize = size + 'px'; }
++    if (el.scrollHeight > L * lh() + size * 0.3 && el.dataset.min3) { L = lines + 1; size = Math.floor(orig * lines * 0.95 / L); /* same height budget as the 2-line name */ el.style.fontSize = size + 'px'; guard = 60;
++      while (el.scrollHeight > L * lh() + size * 0.3 && size > +el.dataset.min3 && guard--) { size -= 3; el.style.fontSize = size + 'px'; } }
++    (window.__fit = window.__fit || []).push({ t: el.textContent.trim().slice(0, 48), orig, size, lines: Math.round(el.scrollHeight / lh()), ok: el.scrollHeight <= L * lh() + size * 0.3 });
+     if (fixedH) el.style.height = fixedH;
+-    if (el.scrollHeight > lines * lh() + size * 0.3) console.warn('FIT-FAIL', el.textContent);
++    if (el.scrollHeight > L * lh() + size * 0.3) console.warn('FIT-FAIL', el.textContent);
+   });
+   // ring text: scale the font so the label fills the circle; never stretch letter spacing (it breaks the shirorekha)
+   c.querySelectorAll('text[data-ringfit]').forEach((tx) => {
+@@ -53,7 +62,9 @@
      else { const tp = tx.querySelector('textPath'); tp.setAttribute('textLength', target.toFixed(1)); tp.setAttribute('lengthAdjust', 'spacing'); }
    });
    if (!j.fast) await Promise.all([...c.querySelectorAll('img')].map((i) => i.decode().catch(() => console.warn('IMG-FAIL', i.src))));
 -  return { W, H, rep: check(c, W, H, j, story) };
 +  let bbox = null;
 +  if (j.bbox) { const e = deepest(j.bbox)[0]; if (e) { const r = e.getBoundingClientRect(), cr = c.getBoundingClientRect(); bbox = { x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height, W, H, fs: parseFloat(getComputedStyle(e).fontSize), tag: e.outerHTML.slice(0, 160) }; } }
-+  return { W, H, bbox, rep: check(c, W, H, j, story) };
++  return { W, H, bbox, fit: window.__fit, rep: check(c, W, H, j, story) };
  };
  
  // Round 2 rule check, run on every render: 26 px floor, text inside the safe zone, exactly one loud thing.
---- ref/docs/team/mockups/business/templates/_renderer/tpl.js	2026-12-19 09:42:56.000000000 +0000
-+++ r/tpl.js	2026-12-19 09:56:13.120419011 +0000
+--- ref/_renderer/tpl.js
++++ r/tpl.js
 @@ -24,6 +24,7 @@
  
  // ---------- logos (simple marks drawn for the fake kits) ----------
@@ -40,15 +60,30 @@
    if (k.id === 'k1') { // gulmohar flower: five petals, one streaked
      let p = '';
      for (let i = 0; i < 5; i++) {
---- ref/docs/team/mockups/business/templates/_renderer/run.js	2026-12-19 09:42:56.000000000 +0000
-+++ r/run.js	2026-12-19 09:56:13.120574275 +0000
-@@ -12,10 +12,11 @@
+@@ -80,9 +81,11 @@
+ }
+ function rupee(v) { return `<span style="font-size:max(26px, .8em);margin-right:4px">₹</span>${v}`; }
+ function grain(op = 0.06) { return `<div class="grain" style="opacity:${op}"></div>`; }
+-function collabPill(S, y = 262) {
++function collabPill(S, y = 262, x = 72) {
++  if (!C1.label) return '';
+   const s = S.k.hi ? `विज्ञापन · ${C1.brand}` : `${C1.label} · ${C1.brand}`;
+-  return pill(72, y, 52, 'rgba(27,23,20,.85)', PAPER, s, { cls: S.k.hi ? 'lab hi' : 'lab', size: 26 });
++  // D-B3: ASCI label at 40 px on a solid ink pill with a paper keyline (readable on any ground or photo)
++  return pill(x, y, 76, INK, PAPER, s, { cls: S.k.hi ? 'lab hi' : 'lab', size: 40, extra: 'letter-spacing:.05em;font-weight:700;box-shadow:0 0 0 3px rgba(246,241,233,.9)' });
+ }
+ function ringText(d, label, col, size, fam = "'Inter Tight'", weight = 600, spacing = 0.12, isHi = false) {
+   const r = d / 2 - size * 0.95;
+--- ref/_renderer/run.js
++++ r/run.js
+@@ -12,10 +12,12 @@
    await p.goto('file://' + path.resolve(__dirname, 'render.html'));
    await p.evaluate(() => document.fonts.ready);
    for (const j of jobs) {
 -    const { W, H, rep } = await p.evaluate((j) => window.draw(j), j);
-+    const { W, H, rep, bbox } = await p.evaluate((j) => window.draw(j), j);
++    const { W, H, rep, bbox, fit } = await p.evaluate((j) => window.draw(j), j);
 +    if (bbox) { REP[j.out + ':bbox'] = bbox; }
++    if (fit && fit.length) REP[j.out + ':fit'] = fit;
      REP[j.out] = rep; if (!rep.pass) console.log('  RULES', j.out, JSON.stringify(rep));
      const f = path.join(out, j.out);
 -    await p.locator('#c').screenshot({ path: f, type: f.endsWith('.png') ? 'png' : 'jpeg', quality: f.endsWith('.png') ? undefined : 90 });
@@ -56,3 +91,93 @@
      console.log('ok', j.out);
    }
    if (process.env.REPORT) fs.writeFileSync(process.env.REPORT, JSON.stringify(REP, null, 1));
+--- ref/_renderer/templates.js
++++ r/templates.js
+@@ -146,7 +146,7 @@
+   h += pill(540, ctaY, 84, open > 0.5 ? PAPER : th.acc, open > 0.5 ? INK : th.onAcc, ctaTxt, { anchor: 'center', cls: 'body' + hi(S), size: L(S) ? 34 : 32, extra: `font-weight:600;${sheen}transform:translateX(-50%) scale(${pulse});box-shadow:0 8px 24px rgba(0,0,0,.14)` });
+   // shop line under the pill (Status shows it; on Reels the caption covers it)
+   if (open < 0.98 && S.target !== 'reel') h += `<div class="a" style="left:0;width:1080px;top:1676px;display:flex;justify-content:center;opacity:${1 - open}">${S.collab ? `<div style="display:flex;align-items:center;gap:14px;color:${th.ink}">${avatar(44, S)}<span class="body" style="font-size:32px;font-weight:600">${C1.handle}</span></div>` : wordmark(k, th.ink, 38)}</div>`;
+-  if (S.collab) h += collabPill(S, 262);
++  if (S.collab) h += collabPill(S, 262, 132);
+   return h + grain(0.05);
+ };
+ 
+--- ref/_renderer/templates2.js
++++ r/templates2.js
+@@ -49,18 +49,20 @@
+   const nm = S.collab ? 'Bandhani Mul Dupatta' : c.name;
+   let h = '';
+   if (S.slide === 0) {
+-    const R = pick(size, NEWIN_R.feed);
++    let R = pick(size, NEWIN_R.feed);
++    if (S.collab && C1.label) R = { ...R, y: 244, h: R.h - (244 - R.y) };
+     h += masthead(S, frame === 'print' ? '' : (S.collab ? 'New in my wardrobe' : `${c.label} · ${c.month}`));
+     h += newinFrame(S, R, frame);
+     const sz = L(S) ? 104 : 128;
+-    h += `<div class="a disp${hi(S)}" data-fit="2" data-min="${L(S) ? 80 : 96}" style="left:72px;top:${L(S) ? 1024 : 1030}px;width:${L(S) ? 640 : 650}px;font-size:${sz}px;color:${th.ink}">${nm}</div>`;
++    h += `<div class="a disp${hi(S)}" data-fit="2" data-min="${L(S) ? 80 : 96}" data-min3="${L(S) ? 62 : 72}" style="left:72px;top:${L(S) ? 1024 : 1030}px;width:${L(S) ? 640 : 650}px;font-size:${sz}px;color:${th.ink}">${nm}</div>`;
+     h += loud(S.collab ? pill(1008, 1062, 60, th.acc, th.onAcc, `at ${C1.brand}`, { anchor: 'right', cls: 'body', size: 28, extra: 'font-weight:600' })
+                        : pricePill(S, 1008, 1062, 64, c.price, c.unit, { anchor: 'right' }));
+-    if (S.collab) h += collabPill(S, 128);
++    if (S.collab) h += collabPill(S, 140);
+   } else if (S.slide <= 3) {
+     const i = S.slide - 1, df = detailFrame(frame);
+     const z = [1.0, 1.35, 1.7][i] * (S.ugly ? 1.12 : 1), f = [[50, 50], [40, 55], [62, 45]][i];
+-    const R = df === 'print' ? { x: 96, y: 76, w: 888, h: 1004 } : { x: 72, y: 72, w: 936, h: 1010 };
++    let R = df === 'print' ? { x: 96, y: 76, w: 888, h: 1004 } : { x: 72, y: 72, w: 936, h: 1010 };
++    if (S.collab && C1.label) R = { ...R, y: 196, h: R.h - (196 - R.y) };
+     h += framed(df, R, S.ph(0), fo(S, { zoom: z, fx: f[0], fy: f[1], rot: [-1.2, 1.0, -0.6][i], seed: 3 + i }));
+     h += loud(box(72, 1120, 64, 2, `background:${th.acc}`));
+     const det = S.collab ? ['Tied by hand, so soft after one wash', 'Styled with a white kurta and jhumkas', 'Use code RIYA10 at @neel.threads'][i] : c.details[i];
+@@ -81,14 +83,16 @@
+   const nm = S.collab ? 'Bandhani Mul Dupatta' : c.name;
+   let h = '';
+   if (S.collab) {
+-    h += collabPill(S, 262);
+-    h += `<div class="a" style="right:72px;top:264px;display:flex;align-items:center;gap:14px;color:${th.ink}">${avatar(48, S)}<span class="body" style="font-size:32px;font-weight:600">${C1.handle}</span></div>`;
++    h += collabPill(S, 350);
++    h += `<div class="a" style="left:72px;top:262px;display:flex;align-items:center;gap:14px;color:${th.ink}">${avatar(48, S)}<span class="body" style="font-size:32px;font-weight:600">${C1.handle}</span></div>`;
+   } else {
+     h += `<div class="a" style="left:72px;top:258px">${wordmark(k, th.ink, 44, 'flex-start')}</div>`;
+     if (frame !== 'print') h += `<div class="a lab${hi(S)}" style="right:72px;top:272px;font-size:${L(S) ? 30 : 26}px;color:${th.ink2}">${c.label} · ${c.month}</div>`;
+   }
+-  h += newinFrame(S, pick(size, NEWIN_R.story), frame);
+-  h += `<div class="a disp${hi(S)}" data-fit="2" data-min="${L(S) ? 84 : 100}" style="left:72px;top:${L(S) ? 1240 : 1252}px;width:${L(S) ? 660 : 640}px;font-size:${L(S) ? 104 : 124}px;color:${th.ink}">${nm}</div>`;
++  let RS = pick(size, NEWIN_R.story);
++  if (S.collab && C1.label) RS = { ...RS, y: 452, h: RS.h - (452 - RS.y) };
++  h += newinFrame(S, RS, frame);
++  h += `<div class="a disp${hi(S)}" data-fit="2" data-min="${L(S) ? 84 : 100}" data-min3="${L(S) ? 66 : 76}" style="left:72px;top:${L(S) ? 1240 : 1252}px;width:${L(S) ? 660 : 640}px;font-size:${L(S) ? 104 : 124}px;color:${th.ink}">${nm}</div>`;
+   h += loud(S.collab ? pill(1008, 1270, 68, th.acc, th.onAcc, rupee('990'), { anchor: 'right', size: 36 }) : pricePill(S, 1008, 1270, 72, c.price, c.unit, { anchor: 'right' }));
+   h += cta(statusCta(S, 1580));
+   return bgAndGrain(S, h);
+@@ -389,8 +393,8 @@
+   const top = Math.max(838, R.y + R.h + 40);
+   let h = art + `<div class="a" style="left:72px;top:${top}px;width:936px;display:flex;flex-direction:column;align-items:center;text-align:center">` +
+     `<div class="disp${hi(S)}" data-fit="2" data-min="72" style="font-size:${L(S) ? 100 : 112}px;color:${th.ink};width:936px">${c.greet}</div>` +
+-    `<div class="body${hi(S)}" style="margin-top:${L(S) ? 14 : 26}px;font-size:38px;color:${th.ink}">${c.order}</div>` +
+-    `<div class="lab${hi(S)}" style="margin-top:12px;font-size:${L(S) ? 30 : 26}px;color:${th.ink2}">${L(S) ? 'व्हाट्सऐप' : 'WhatsApp'} <span class="num" style="letter-spacing:.04em">${k.wa}</span></div></div>`;
++    (c.order ? `<div class="body${hi(S)}" style="margin-top:${L(S) ? 14 : 26}px;font-size:38px;color:${th.ink}">${c.order}</div>` : '') +
++    (window.NOWA ? '' : `<div class="lab${hi(S)}" style="margin-top:12px;font-size:${L(S) ? 30 : 26}px;color:${th.ink2}">${L(S) ? 'व्हाट्सऐप' : 'WhatsApp'} <span class="num" style="letter-spacing:.04em">${k.wa}</span></div>`) + `</div>`;
+   h += `<div class="a" style="left:0;width:1080px;top:1232px;display:flex;justify-content:center">${wordmark(k, th.ink, 34)}</div>`;
+   if (frame === 'garland') h = h.replace(`top:1232px`, 'top:1236px');
+   return bgAndGrain(S, h);
+@@ -400,7 +404,7 @@
+   const { h: art, R, frame } = festArt(S, true);
+   let h = art + `<div class="a" style="left:72px;top:${Math.max(1196, R.y + R.h + 50)}px;width:936px;display:flex;flex-direction:column;align-items:center;text-align:center">` +
+     `<div class="disp${hi(S)}" data-fit="2" data-min="80" style="font-size:${L(S) ? 108 : 120}px;color:${th.ink};width:936px">${c.greet}</div>` +
+-    `<div class="body${hi(S)}" style="margin-top:${L(S) ? 14 : 24}px;font-size:40px;color:${th.ink}">${c.order}</div></div>`;
++    (c.order ? `<div class="body${hi(S)}" style="margin-top:${L(S) ? 14 : 24}px;font-size:40px;color:${th.ink}">${c.order}</div>` : '') + `</div>`;
+   h += cta(statusCta(S, 1572));
+   h += `<div class="a" style="left:0;width:1080px;top:262px;display:flex;justify-content:center;${frame === 'garland' ? 'filter:drop-shadow(0 2px 10px rgba(0,0,0,.4))' : ''}">${wordmark(k, frame === 'garland' ? PAPER : th.ink, 40)}</div>`;
+   return bgAndGrain(S, h);
+--- ref/_renderer/copy.js
++++ r/copy.js
+@@ -34,7 +34,7 @@
+     fest: { greet: 'Happy Makar Sankranti', order: 'Sankranti orders ship till 10 Jan', occasion: 'kites' },
+   },
+   k3: {
+-    newin: { label: 'नई डिज़ाइन', month: 'दिसंबर', name: 'राजस्थानी दुल्हन मेहंदी', price: '5,100', unit: 'से',
++    newin: { label: 'नया डिज़ाइन', month: 'दिसंबर', name: 'राजस्थानी दुल्हन मेहंदी', price: '5,100', unit: 'से',
+       details: ['हथेली से कोहनी तक, बारीक जाल वाला डिज़ाइन', 'ऑर्गेनिक मेहंदी, कोई केमिकल नहीं', 'घर आकर भी लगाते हैं, पूरे लखनऊ में'],
+       order: [['व्हाट्सऐप करें', '94150 67890 पर तारीख़ और जगह भेजें'], ['UPI या नकद', 'बुकिंग पर सिर्फ़ ₹1,000 एडवांस'], ['घर पर सेवा', 'गोमती नगर, हज़रतगंज, अलीगंज']],
+       orderTitle: 'बुकिंग कैसे करें' },

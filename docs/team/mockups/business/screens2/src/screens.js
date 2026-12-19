@@ -1,5 +1,6 @@
 /* Postique Creator screens (D-B2). Each screen is a 390x844 (or 360x640) Android phone. Taps: [data-tap] (render.cjs records them for the boards).
-   Art: art/*.jpg are D-A3 template renders (design/business-templates 2c18035, _renderer) with this round's job list (art-jobs.py). app/*.png are the running app. */
+   Art: art/*.jpg are D-A3 template renders (design/business-templates 2c18035, _renderer + renderer.patch) with this round's job list (art-jobs.py). app/*.jpg are the running app.
+   D-B3 fix pass: neutral day-1 lines, solid nav, Look states carry through, Smaller text state, 40 px brand-deal label, For me row. */
 const A = (n) => `art/${n}.jpg`;
 const PH = (n) => `ph/${n}.jpg`;
 const KIT = {
@@ -76,7 +77,7 @@ const T = {
 };
 const hero = (L) => `<div class="hero"><span class="hero-stack"><i></i><i></i><i></i></span><span class="hero-txt"><b>${T[L].heroT}</b><span>${T[L].heroS}</span></span><span class="hero-go">${I.arrowR}</span></div>`;
 const split = (L, side = 'creator', o = {}) => `<div class="split"><b class="${side === 'personal' ? 'on' : ''}">${T[L].personal} <small>23</small></b><b class="${side === 'creator' ? 'on' : ''}"${tap(o.tap)}>${T[L].creator} <small>21</small></b></div>`;
-const nav = (L) => `<div class="fade-b"></div><nav class="nav"><div class="on">${I.grid('#d7ff3d')}<span>${T[L].templates}</span></div><div>${I.music('#a1a1a6')}<span>${T[L].music}</span></div></nav>`;
+const nav = (L) => `<nav class="nav"><div class="on">${I.grid('#d7ff3d')}<span>${T[L].templates}</span></div><div>${I.music('#a1a1a6')}<span>${T[L].music}</span></div></nav>`;
 const chips = (list, on = 0, o = {}) => `<div class="chips"${o.style ? ` style="${o.style}"` : ''}>${list.map((c, i) => `<span class="chip${i === on ? ' on' : ''}"${tap(o.taps && o.taps[i])}>${c}</span>`).join('')}</div>`;
 const CH = {
   en: ['All', 'New in', 'Reels', 'Offers', 'Prices', 'Reviews', 'Restock', 'Festivals', 'Brand deal'],
@@ -85,7 +86,7 @@ const CH = {
 // a feed card. ar = width/height of the art
 function card(img, name, sub, o = {}) {
   const badge = o.badge ? `<span class="badge${o.badgeR ? ' r' : ''}">${o.badge}</span>` : '';
-  const add = o.add ? `<span class="addpill">${I.plus('#f5f5f5', 14)}${o.add}</span>` : '';
+  const add = o.add ? `<span class="addpill"${o.addTop ? ` style="top:${o.addTop}"` : ''}>${I.plus('#f5f5f5', 14)}${o.add}</span>` : '';
   return `<div class="card"${tap(o.tap)}><div class="frame"${o.h ? ` style="height:${o.h}px"` : ''}><img src="${img}"${o.h ? ' style="height:100%;object-fit:cover;object-position:top"' : ''}>${badge}${add}</div><div class="meta"><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div></div>`;
 }
 const BR = { reel: (L) => `${I.note} ${L === 'hi' ? 'रील' : 'Reel'}`, status: (L) => (L === 'hi' ? 'स्टेटस + पोस्ट' : 'Status + post'), slides: (n, L) => `${I.slides} ${n} ${L === 'hi' ? 'स्लाइड' : 'slides'}` };
@@ -200,7 +201,7 @@ function todayCard(o) {
 }
 function feedD1(kk, L) {
   const hi = L === 'hi';
-  return `<div class="grid"><div class="col">${card(A(`d1-${kk}-fest`), hi ? 'त्योहार + ऑर्डर' : 'Festival + order', hi ? 'नया साल · 1 जनवरी' : 'Christmas · 25 Dec', { badge: BR.status(L) })}${card(A(`d1-${kk}-offer`), hi ? 'ऑफ़र' : 'Offer', hi ? 'स्टेटस और रील' : 'Status and Reel', { badge: BR.status(L), add: hi ? 'अपना ऑफ़र लिखें' : 'Add your offer' })}</div><div class="col">${card(A(`d1-${kk}-reel`), hi ? 'प्रोडक्ट रील' : 'Product Reel', hi ? 'बीट पर' : 'On the beat', { badge: BR.reel(L) })}</div></div>`;
+  return `<div class="grid"><div class="col">${card(A(`d1-${kk}-fest`), hi ? 'त्योहार + ऑर्डर' : 'Festival + order', hi ? 'नया साल · 1 जनवरी' : 'Christmas · 25 Dec', { badge: BR.status(L), add: hi ? 'बुकिंग ले रहे हैं?' : 'Taking orders?', addTop: '81%' })}${card(A(`d1-${kk}-offer`), hi ? 'ऑफ़र' : 'Offer', hi ? 'स्टेटस और रील' : 'Status and Reel', { badge: BR.status(L), add: hi ? 'अपना ऑफ़र लिखें' : 'Add your offer' })}</div><div class="col">${card(A(`d1-${kk}-reel`), hi ? 'प्रोडक्ट रील' : 'Product Reel', hi ? 'बीट पर' : 'On the beat', { badge: BR.reel(L) })}</div></div>`;
 }
 const AHA_K1 = (o = {}) => topbar(KIT.k1) + hero('en') + split('en') +
   todayCard({ img: A('d1-k1-newin'), kick: 'Today · Saturday', t: 'New in, from your photos', s: 'Colour from your photos · <u>Change</u>', go: 'Share', go2: 'Edit', tap: o.tap }) +
@@ -219,7 +220,7 @@ add('10-k3-aha', phone('10-k3-aha', `<div class="hi">` + topbar(KIT.k3) + hero('
 
 /* ---------- Board 2: Today -> Share -> number asked once -> which WhatsApp -> Status ---------- */
 add('11-k1-today-share', phone('11-k1-today-share', AHA_K1({ tap: 1 })));
-const CAP_K1 = 'Fresh this week at Gulmohar Bakes 🍫 DM to order.';
+const CAP_K1 = 'New this week at Gulmohar Bakes.'; // day 1: the name is the only fact
 // sheet over Home, number pad up
 add('12-k1-share-ask', phone('12-k1-share-ask', AHA_K1() + `<div class="scrim"></div>
   <div class="sheet" style="bottom:${KBH.num}px;border-radius:24px 24px 0 0;box-shadow:none"><div class="grab"></div><div class="shh"><b>Share</b><span class="ib">${I.x}</span></div>
@@ -228,7 +229,7 @@ add('12-k1-share-ask', phone('12-k1-share-ask', AHA_K1() + `<div class="scrim"><
   <div class="fl"><div class="in num"><span class="cc">+91</span><span>98765 43210<i class="caret"></i></span></div><span class="btn" style="height:48px"${tap(2)}>Add</span></div><div class="nn" style="justify-content:center;margin-top:2px">Not now</div></div><div style="height:12px"></div></div>` + kbNum()));
 add('13-k1-share-which', phone('13-k1-share-which', AHA_K1() + `<div class="scrim"></div>
   <div class="sheet"><div class="grab"></div><div class="shh"><b>Share</b><span class="ib">${I.x}</span></div>
-  ${capBox(CAP_K1.replace('DM to order.', 'Order on WhatsApp 98765 43210.') + ' <span class="tag">#homebaker #cakes</span>')}
+  ${capBox(CAP_K1 + ' Order on WhatsApp 98765 43210. <span class="tag">#gulmoharbakes</span>')}
   <div class="okrow"><span class="ok">${I.check()}</span><span>Number added: <b class="num">98765 43210</b></span><u>Change</u></div>
   <div class="sec">Two WhatsApps on this phone. Status goes on:</div>
   <div class="big"${tap(3)}><span class="wa">${I.wa('#0b0b0c')}</span><span class="tx"><b>WhatsApp Business</b><span>Status · 9:16 · remembered</span></span><span class="pv"><img src="${A('b2-k1-newin-status-wa')}"></span></div>
@@ -243,9 +244,9 @@ add('14-wa-status', phone('14-wa-status', `<div style="position:absolute;inset:0
   <div data-tap="+1" style="width:52px;height:52px;border-radius:50%;background:#25d366;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></div></div>
   <div class="outside" style="top:40px;left:16px;color:#fff;opacity:.0">.</div>`, { time: '10:26' }));
 add('15-k1-share-next', phone('15-k1-share-next', topbar(KIT.k1) + hero('en') + split('en') +
-  todayCard({ img: A('d1-k1-fest'), kick: 'Today · Monday', t: 'Christmas orders', s: 'With your brownie photo · <u>Swap</u>', go: 'Share', go2: 'Edit' }) + chips(CH.en) + feedD1('k1', 'en') + nav('en') + `<div class="scrim"></div>
+  todayCard({ img: A('d1-k1-fest'), kick: 'Today · Monday', t: 'Christmas greeting', s: 'Greeting only · <u>Taking orders?</u>', go: 'Share', go2: 'Edit' }) + chips(CH.en) + feedD1('k1', 'en') + nav('en') + `<div class="scrim"></div>
   <div class="sheet"><div class="grab"></div><div class="shh"><b>Share</b><span class="ib">${I.x}</span></div>
-  ${capBox('Merry Christmas from Gulmohar Bakes 🎄 Christmas orders open now. Order on WhatsApp 98765 43210. <span class="tag">#homebaker #christmascake</span>')}
+  ${capBox('Merry Christmas from Gulmohar Bakes 🎄 Order on WhatsApp 98765 43210. <span class="tag">#gulmoharbakes #merrychristmas</span>')}
   <div class="big"${tap(2)}><span class="wa">${I.wa('#0b0b0c')}</span><span class="tx"><b>WhatsApp Business</b><span>Status · 9:16</span></span><span class="pv"><img src="${A('d1-k1-fest')}" style="object-position:center"></span></div>
   ${tgts([[I.wa('#f5f5f5'), 'WhatsApp', 'Personal'], [I.post(), 'Post', 'Instagram'], [I.story(), 'Story', 'Instagram'], [I.dl(), 'Save', 'To phone']])}<div style="height:36px"></div></div>`, { time: '9:12' }));
 
@@ -271,10 +272,12 @@ function intake(o) {
   return `<div class="scrim"></div><div class="sheet${o.hi ? ' hi' : ''}"><div class="grab"></div>
     <div style="display:flex;align-items:center;gap:12px;padding:14px 8px 0 16px">${o.mark}<div style="flex:1;min-width:0"><b style="display:block;font-size:18px;line-height:23px">${o.t}</b><span style="display:block;font-size:13px;color:#a1a1a6;line-height:17px;margin-top:2px">${o.s}</span></div><span class="ib">${I.x}</span></div>
     <div style="display:flex;gap:10px;padding:16px 16px 0;justify-content:space-between">${items}</div>
-    <div style="padding:16px 16px 0"><span class="btn ghost lg w">${o.more}</span></div><div style="height:36px"></div></div>`;
+    ${o.forMe ? `<div class="forme"${tap(o.forMe.tap)}><span class="fm-i">${I.person}</span><span class="fm-t"><b>${o.forMe.t}</b><span>${o.forMe.s}</span></span>${I.chev('#6e6e73')}</div>` : ''}
+    <div style="padding:${o.forMe ? 12 : 16}px 16px 0"><span class="btn ghost lg w">${o.more}</span></div><div style="height:36px"></div></div>`;
 }
 add('17-k1-intake', phone('17-k1-intake', HOME_K1_FULL + intake({
   mark: mark(KIT.k1, { logo: 1 }), t: 'Make a post with this photo', s: 'Already in Gulmohar Bakes’ look. Pick one.', more: 'More templates',
+  forMe: { t: 'Not for the shop? For me', s: 'Photo dump · Trip, on the Personal side', tap: 'or' },
   items: [{ img: A('c-k1-newin-gen'), ar: 0.8, name: 'New in', sub: 'Today’s pick', on: 1, tap: 2 }, { img: A('c-k1-reel-gen'), ar: 0.5625, name: 'Product Reel', sub: '♪ On the beat', badge: BR.reel('en') }, { img: A('c-k1-offer'), ar: 0.5625, name: 'Offer', sub: '15% till Sun' }],
 }), { time: '9:14' }));
 const EST = { top: 60, h: 812 - 60 - 84 - 196 - 60 };
@@ -293,7 +296,7 @@ add('19-k1-share-status', phone('19-k1-share-status', ehead('New in', 'Double Ch
   <div class="big"${tap(4)}><span class="wa">${I.wa('#0b0b0c')}</span><span class="tx"><b>WhatsApp Business</b><span>Status · this 9:16 version</span></span><span class="pv"><img src="${A('c-k1-newin-status')}"></span></div>
   ${tgts([[I.post(), 'Post', '5 slides'], [I.story(), 'Story', 'Instagram'], [I.wa('#f5f5f5'), 'WhatsApp', 'Personal'], [I.dl(), 'Save', 'To phone']])}<div style="height:36px"></div></div>`, { time: '9:14' }));
 // the same door on the Personal side (a Personal-only person): Personal templates, no kit
-add('20-personal-intake', phone('20-personal-intake', APPSHOT('personal-home-en') + intake({
+add('20-personal-intake', phone('20-personal-intake', APPSHOT('personal-home21-en') + intake({
   mark: `<div class="mark" style="background:#2a2a2e;color:#d7ff3d;font-family:'Instrument Serif';font-style:italic">P</div>`, t: 'Make a post with these', s: '5 photos from your Gallery. Pick one.', more: 'More templates',
   items: [{ img: 'app/pcard-photo-dump.jpg', ar: 0.8, name: 'Photo dump', sub: '5 slides', on: 1 }, { img: 'app/pcard-photo-dump-reel.jpg', ar: 0.5625, name: 'Photo dump reel', sub: '♪ On the beat', badge: BR.reel('en') }, { img: 'app/pcard-trip.jpg', ar: 0.5625, name: 'Trip', sub: 'Long weekend' }],
 }), { time: '18:40' }));
@@ -317,18 +320,21 @@ function offerLook(id, img, o) {
   return add(id, phone(id, ehead('Offer', 'Status and Reel · 9:16') + stage(A(img), 0.5625, top, h, { pad: 10 }) +
     lookSheet({ style: 0, size: 'M', frame: 'scallopc', swatch: 'tint', swName: 'Tint', frames: [['scallopc', 'Scallop'], ['circle', 'Circle'], ['ticket', 'Ticket'], ['stamp', 'Stamp']], ...o }) + tabs(2), { time: '10:31' }));
 }
-offerLook('21-look-offer-m', 'o-k1-M', { t: { size: 'L', n: 1 } });
-offerLook('22-look-offer-l', 'o-k1-L', { size: 'L', t: { size: 'S', n: 2 } });
-offerLook('23-look-offer-s', 'o-k1-S', { size: 'S', t: { frame: 'ticket', n: 3 } });
-offerLook('24-look-offer-ticket', 'o-k1-ticket', { frame: 'ticket', t: { swatch: 'deep', n: 4 } });
-offerLook('25-look-offer-deep', 'o-k1-deep', { swatch: 'deep', swName: 'Deep', t: { style: 1, n: 5 } });
-offerLook('26-look-offer-bold', 'o-k1-bold', { style: 1, swatch: '', swName: 'Bold uses the brand colour' });
+// one sequence, each screen keeps the choices made before it (Design DA r2 SHOULD 8)
+offerLook('21-look-offer-m', 'o-k1-M', { t: { size: 'S', n: 1 } });
+offerLook('22-look-offer-s', 'o-k1-S', { size: 'S', t: { frame: 'ticket', n: 2 } });
+offerLook('23-look-offer-s-ticket', 'o-k1-S-ticket', { size: 'S', frame: 'ticket', t: { swatch: 'deep', n: 3 } });
+offerLook('24-look-offer-s-ticket-deep', 'o-k1-S-ticket-deep', { size: 'S', frame: 'ticket', swatch: 'deep', swName: 'Deep', t: { style: 1, n: 4 } });
+offerLook('25-look-offer-bold', 'o-k1-S-ticket-bold', { size: 'S', frame: 'ticket', style: 1, swatch: '', swName: 'Bold uses the brand colour' });
 
 /* ---------- Board 5: words, keyboard up, no zoom ---------- */
 const BB = {
   name: { x: 72, y: 1030, w: 650, h: 243, W: 1080, H: 1350 },
   price: { x: 782, y: 1062, w: 226, h: 64, W: 1080, H: 1350 },
   hi: { x: 72, y: 1024, w: 640, h: 254, W: 1080, H: 1350 },
+  long: { x: 72, y: 1030, w: 650, h: 154, W: 1080, H: 1350 },     // 35 chars, stepped down 128 -> 81 px (renderer report)
+  longHi: { x: 72, y: 1024, w: 640, h: 159, W: 1080, H: 1350 },   // 41 chars, 104 -> 65 px
+  last: { x: 72, y: 1030, w: 650, h: 234, W: 1080, H: 1350 },     // last text that fit, 3 lines at 81 px
 };
 function wordsList(o) {
   const rows = o.rows.map(([l, v, fnt, t], i) => `<div${tap(t)} style="display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border-radius:14px;background:#1c1c1f;margin-top:8px"><div style="flex:1;min-width:0"><div style="font-size:12px;color:#a1a1a6;font-weight:600;line-height:16px">${l}</div><div style="font:${fnt};line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${v}</div></div>${I.chev('#6e6e73')}</div>`).join('');
@@ -343,7 +349,7 @@ function wordsKb(id, o) {
   const W = o.W || 390, H = o.H || 844, app = H - 32;
   const kbH = o.kbH || KBH.qwerty, barH = 132;
   const top = 60, sh = app - top - kbH - barH;
-  const fit = { ok: `<span class="fit ok">${I.check('#d7ff3d', 12)} ${o.hi ? 'फ़िट' : 'Fits'}</span>`, bad: `<span class="fit bad">Too long · 8 over</span>` }[o.fit];
+  const fit = { ok: `<span class="fit ok">${I.check('#d7ff3d', 12)} ${o.hi ? 'फ़िट' : 'Fits'}</span>`, warn: `<span class="fit warn">${I.check('#ffb547', 12)} ${o.hi ? 'छोटे अक्षर · फ़िट' : 'Smaller text · fits'}</span>`, bad: `<span class="fit bad">${o.badTxt || 'Too long'}</span>` }[o.fit];
   const inner = ehead(o.title, o.sub, { cta: o.small ? false : 'Share', noUndo: o.small }) + stage(A(o.img), 0.8, top, sh, { W, bbox: o.bbox, pad: 8, ptr: 1 }) +
     `<div class="wbar${o.hi ? ' hi' : ''}" style="bottom:${kbH}px;height:${barH}px"><div class="wmeta"><span><b>${o.label}</b> · ${o.where}</span>${fit}</div>
     <div class="wrow"><span class="step">${I.chev('#f5f5f5', 'l')}</span><div class="win" style="font-family:${o.font};min-height:72px;${o.fit === 'bad' ? 'box-shadow:inset 0 0 0 2px #ff6b5e;' : ''}${o.fs ? `font-size:${o.fs}px;line-height:${Math.round(o.fs * 1.18)}px;` : ''}">${o.lines.map((l, i) => `<span style="white-space:nowrap">${l}${i === o.lines.length - 1 ? '<i class="caret" style="background:#1b1714"></i>' : ''}</span>`).join('')}</div><span class="step">${I.chev('#f5f5f5', 'r')}</span><span class="dn">${I.check('#0b0b0c', 18)}</span></div></div>` +
@@ -352,21 +358,24 @@ function wordsKb(id, o) {
 }
 wordsKb('28-words-kb-390', { title: 'New in', sub: 'Slide 1 of 5', img: 'w-k1-newin', bbox: BB.name, label: 'Name', where: 'line 2 of 3 · slide 1', fit: 'ok', font: "'Instrument Serif'", fs: 26, lines: ['Dark Chocolate', 'Truffle Cake'], sug: ['Cake', 'Cakes', 'Cake,'] });
 wordsKb('29-words-kb-360x640', { W: 360, H: 640, small: 1, title: 'New in', sub: 'Slide 1 of 5', img: 'w-k1-newin', bbox: BB.name, label: 'Name', where: 'line 2 of 3', fit: 'ok', font: "'Instrument Serif'", fs: 24, lines: ['Dark Chocolate', 'Truffle Cake'], sug: ['Cake', 'Cakes', 'Cake,'], kbH: 286 });
-wordsKb('30-words-too-long', { title: 'New in', sub: 'Slide 1 of 5', img: 'w-k1-newin', bbox: BB.name, label: 'Name', where: 'post keeps the last fit', fit: 'bad', font: "'Instrument Serif'", fs: 24, lines: ['Eggless Dark Chocolate', 'Truffle <span class="over">Cake</span>'], sug: ['Cake', 'Cakes', 'Cake,'] });
+// Long names step the size down (then a 3rd line) before anything turns red (Design DA r2 MUST 6)
+wordsKb('30-words-smaller', { title: 'New in', sub: 'Slide 1 of 5', img: 'w-k1-newin-long', bbox: BB.long, label: 'Name', where: '35 letters · slide 1', fit: 'warn', font: "'Instrument Serif'", fs: 22, lines: ['Eggless Dark', 'Chocolate Truffle Cake'], sug: ['Cake', 'Cakes', 'Cake,'] });
+wordsKb('30b-words-smaller-hi', { hi: 1, title: 'नया', sub: 'स्लाइड 1 / 5', img: 'w-k3-newin-long', bbox: BB.longHi, label: 'नाम', where: '41 अक्षर · स्लाइड 1', fit: 'warn', font: "'Tiro Devanagari Hindi'", fs: 20, lines: ['राजस्थानी दुल्हन मेहंदी,', 'हाथ और पैर दोनों'] });
+wordsKb('30c-words-too-long', { title: 'New in', sub: 'Slide 1 of 5', img: 'w-k1-newin-lastfit', bbox: BB.last, label: 'Name', where: 'post keeps the last fit', fit: 'bad', badTxt: 'Too long · 4 words over', font: "'Instrument Serif'", fs: 16, lines: ['Eggless Dark Chocolate', 'Truffle Cake with Fresh', 'Strawberries, Cream and', '<span class="over">a Handwritten Name Tag</span>'], sug: ['Tag', 'Tags', 'Tag,'] });
 wordsKb('31-words-price-390', { title: 'New in', sub: 'Slide 1 of 5', img: 'w-k1-newin', bbox: BB.price, label: 'Price', where: 'line 3 of 3 · slide 1', fit: 'ok', font: 'Geist', fs: 24, lines: ['₹1,100 / kg'], sug: ['kg', 'kilo', 'kgs'] });
 wordsKb('32-words-k3-hi', { hi: 1, title: 'नया', sub: 'स्लाइड 1 / 5', img: 'w-k3-newin', bbox: BB.hi, label: 'नाम', where: 'लाइन 2 / 3 · स्लाइड 1', fit: 'ok', font: "'Tiro Devanagari Hindi'", fs: 24, lines: ['राजस्थानी', 'दुल्हन मेहंदी'] });
 
 /* ---------- Board 6: Creator brand deal (C1 @riya.wears x @neel.threads) ---------- */
 add('33-c1-home-brand-deal', phone('33-c1-home-brand-deal', topbar(KIT.c1) + split('en') +
   `<div style="height:4px"></div>` + chips(['All', 'Brand deal', 'Reels', 'New in', 'Tips', 'Before / after', 'Festivals'], 1, { taps: [0, 1] }) +
-  `<div style="margin:-2px 16px 14px;padding:12px 14px;border-radius:16px;background:#161618;border:1px solid #2a2a2e;font-size:13px;line-height:18px;color:#a1a1a6"><b style="color:#f5f5f5;font-size:14px">For gifted or paid posts.</b> Pick Free gift or Paid in Look: the label stays on every slide and frame, and the caption starts with it.</div>` +
+  `<div style="margin:-2px 16px 14px;padding:12px 14px;border-radius:16px;background:#161618;border:1px solid #2a2a2e;font-size:13px;line-height:18px;color:#a1a1a6"><b style="color:#f5f5f5;font-size:14px">For gifted or paid posts.</b> Pick Free gift or Paid in Look: a large label goes on every slide and frame, and the caption starts with it.</div>` +
   `<div class="grid"><div class="col">${card(A('c1-newin'), 'New in', '5 slides · your look', { tap: 2 })}</div><div class="col">${card(A('c1-reel'), 'Product Reel', '', { badge: BR.reel('en') })}</div></div>` + nav('en'), { time: '19:05' }));
 function dealSheet(o) {
   const seg = ['No', 'Free gift', 'Paid'].map((a) => `<span class="opt${o.deal === a ? ' on' : ''}"${tap(o.t && o.t.deal === a ? o.t.n : 0)}>${a}</span>`).join('');
   const fr = [['scallop', 'Scallop'], ['print', 'Print'], ['cameo', 'Cameo'], ['stack', 'Stack']].map(([k, nm]) => `<span class="opt${o.frame === k ? ' on' : ''}" style="font-size:14px;gap:6px">${FR[k](o.frame === k ? '#d7ff3d' : '#a1a1a6')}${nm}</span>`).join('');
   return `<div class="sheet" style="bottom:84px;box-shadow:none"><div class="grab"></div><div class="panel" style="padding-bottom:14px">
     <div class="lrow"><label>Brand deal <em>ASCI label on every slide</em></label><div class="seg" style="grid-template-columns:repeat(3,1fr)">${seg}</div></div>
-    ${o.deal === 'No' ? '' : `<div class="lrow"><label>Brand</label><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;height:48px;border-radius:14px;background:#1c1c1f;display:flex;align-items:center;padding:0 14px;font-size:16px">@neel.threads</div><span class="kind on" style="height:34px;padding:0 12px">${I.check('#0b0b0c', 12)}Recent</span></div></div>`}
+    ${o.deal === 'No' ? '' : `<div class="lrow"><label>Brand <em>from Recent</em></label><div style="display:flex;gap:8px;align-items:center"><div style="flex:1.25;height:48px;border-radius:14px;background:#1c1c1f;display:flex;align-items:center;padding:0 14px;font-size:16px;min-width:0">@neel.threads</div><div style="flex:1;height:48px;border-radius:14px;background:#1c1c1f;display:flex;flex-direction:column;justify-content:center;padding:0 14px;min-width:0"><span style="font-size:11px;color:#a1a1a6;line-height:13px">Code · optional</span><span style="font-size:15px;line-height:19px;font-weight:600;letter-spacing:.04em">RIYA10</span></div></div></div>`}
     ${o.note ? `<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,181,71,.1);color:#ffcf8a;font-size:13px;line-height:18px">${o.note}</div>` : `<div class="lrow"><label>Style</label><div class="seg" style="grid-template-columns:1fr 1fr"><span class="opt on">Elegant</span><span class="opt">Bold</span></div></div>`}
     <div class="lrow"><label>Frame</label><div class="seg" style="grid-template-columns:repeat(4,1fr)">${fr}</div></div></div></div>`;
 }
@@ -380,17 +389,17 @@ c1Look('35-c1-look-free-gift', 'c1-newin', { deal: 'Free gift', ctaTap: 4 });
 c1Look('36-c1-look-paid', 'c1-newin-paid', { deal: 'Paid', note: 'Paid partnership: also switch on Instagram’s own “Paid partnership” label when you post. Postique can’t do that part for you.' });
 add('37-c1-share', phone('37-c1-share', ehead('New in', 'Brand deal · 5 slides') + stage(A('c1-newin'), 0.8, 60, 812 - 60 - 84 - DEAL_H, { pad: 10 }) + `<div class="scrim"></div>
   <div class="sheet"><div class="grab"></div><div class="shh"><b>Share</b><span class="ib">${I.x}</span></div>
-  ${capBox('<b>Ad · @neel.threads (free gift)</b><br>New in my wardrobe: the Bandhani Mul Dupatta 💙 Get it at @neel.threads, code RIYA10 for 10% off till 31 Dec.')}
+  ${capBox('<b>Ad · @neel.threads (free gift)</b><br>New in my wardrobe: the Bandhani Mul Dupatta 💙 Get it at @neel.threads, code RIYA10.')}
   <div class="big"${tap(5)}><span class="wa">${I.post('#0b0b0c')}</span><span class="tx"><b>Instagram post</b><span>5 slides · label on each</span></span><span class="pv" style="height:50px;width:40px"><img src="${A('c1-newin')}"></span></div>
   ${tgts([[I.story(), 'Story', 'Instagram'], [I.reel(), 'Reel', 'Instagram'], [I.status('#f5f5f5'), 'Status', 'WhatsApp'], [I.dl(), 'Save', 'To phone']])}<div style="height:36px"></div></div>`, { time: '19:07' }));
 
 /* ---------- Board 7: Personal side ---------- */
 add('38-personal-home-today-app', phone('38-personal-home-today-app', APPSHOT('personal-home-en'), { time: '18:40' }));
-add('39-personal-home-today-card', phone('39-personal-home-today-card', APPSHOT('personal-today-en') + `<span data-tap="1" style="position:absolute;left:142px;top:426px;width:120px;height:40px"></span>`, { time: '18:40' }));
+add('39-personal-home-today-card', phone('39-personal-home-today-card', APPSHOT('personal-today-en') + `<span data-tap="1" style="position:absolute;left:127px;top:323px;width:121px;height:40px"></span>`, { time: '18:40' }));
 add('40-personal-home-today-card-hi', phone('40-personal-home-today-card-hi', APPSHOT('personal-today-hi'), { time: '18:40' }));
 
 /* ---------- Board 8 (R1.1): a video in a slot ---------- */
-add('41-r11-picker-video', phone('41-r11-picker-video', picker(['k1-cookies', 'k1-cake2', 'k1-brownies', 'k1-tray', 'k1-dough', 'k1-plate', 'k1-hand', 'k1-bowl', 'k1-stack'], [0, 2, 8], { title: 'Select up to 4 items', video: { 0: '0:14', 4: '0:41', 7: '0:09' }, taps: ['1'], addTap: 2 })));
+add('41-r11-picker-video', phone('41-r11-picker-video', picker(['k1-cookies', 'k1-cake2', 'k1-brownies', 'k1-tray', 'k1-dough', 'k1-plate', 'k1-hand', 'k1-bowl', 'k1-stack'], [0, 2, 8], { title: 'Select up to 4 items', video: { 0: '0:14', 4: '0:41', 7: '0:09' }, taps: ['1', 0, '2', 0, 0, 0, 0, 0, '3'], addTap: 4 })));
 {
   const CLIP_H = 300, h = 812 - 60 - 84 - CLIP_H;
   const film = Array.from({ length: 8 }, (_, i) => `<span style="flex:1;height:56px;background:url(${PH('k1-cookies')}) ${20 + i * 9}% ${30 + (i % 3) * 18}%/${260 + (i % 2) * 40}% no-repeat"></span>`).join('');

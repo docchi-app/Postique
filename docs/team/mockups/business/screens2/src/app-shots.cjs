@@ -4,7 +4,7 @@ const OUT = process.argv[2];
 const THUMB = 'data:image/jpeg;base64,' + require('fs').readFileSync(OUT + '/pcard-photo-dump.jpg').toString('base64');
 const T = {
   en: { q: "Who's this for?", p: 'Personal', ps: 'Trips, friends, Reels', c: 'Creator', cs: 'Your shop or your page. Your name on every post.',
-        today: 'Today · Saturday', tt: 'Your week, as a dump', ts: 'The picker opens on this week’s photos', go: 'Pick photos' },
+        today: 'Today · Saturday', tt: 'Your week, as a dump', ts: 'This week’s photos come first', go: 'Pick photos' },
   hi: { q: 'ये किसके लिए है?', p: 'पर्सनल', ps: 'ट्रिप, दोस्त, रील', c: 'क्रिएटर', cs: 'आपकी दुकान या पेज। हर पोस्ट पर आपका नाम।',
         today: 'आज · शनिवार', tt: 'आपका हफ़्ता, एक डंप में', ts: 'इस हफ़्ते की फ़ोटो पहले दिखेंगी', go: 'फ़ोटो चुनें' },
 };
@@ -30,7 +30,7 @@ const ICC = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
   const b = await chromium.launch();
   for (const lang of ['en', 'hi']) {
     const t = T[lang];
-    for (const mode of ['home', 'firstrun', 'today']) {
+    for (const mode of ['home', 'home21', 'firstrun', 'today']) {
       const ctx = await b.newContext({ viewport: { width: 390, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       const p = await ctx.newPage();
       await p.addInitScript((lang) => { localStorage.setItem('postique.lang', lang); }, lang);
@@ -48,9 +48,16 @@ const ICC = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
       }, { t, src: THUMB });
       if (mode !== 'home') await p.evaluate(() => { const c = document.querySelectorAll('.split button')[1]; c.innerHTML = c.innerHTML.replace(/13/, '21'); });
       await p.waitForTimeout(600);
-      await p.screenshot({ path: `${OUT}/personal-${mode}-${lang}.png` });
+      // no text line may straddle the nav top (a sliver of letter tops reads as garbage): push that line fully under the nav
+      const dy = await p.evaluate(() => { const nav = document.querySelector('nav.tabs'); if (!nav) return 0; const top = nav.getBoundingClientRect().top; let hit = null, need = 0;
+        for (const e of document.querySelectorAll('h1,h2,h3,p,span,b,div')) { if (nav.contains(e) || !e.textContent.trim() || [...e.children].some((c) => c.textContent.trim())) continue; const r = e.getBoundingClientRect(); if (r.top < top - 1 && r.bottom > top + 1 && top - r.top + 6 > need) { need = top - r.top + 6; hit = e; } }
+        if (hit) { let t = hit; while (t.parentElement && t.parentElement.children.length === 1) t = t.parentElement; t.style.marginTop = (parseFloat(getComputedStyle(t).marginTop) + need) + 'px'; }
+        return need; });
+      if (dy) { await p.waitForTimeout(200); console.log(lang, mode, 'pushed under nav', Math.round(dy)); }
+      await p.screenshot({ path: `${OUT}/personal-${mode}-${lang}.jpg`, type: 'jpeg', quality: 88 });
+      if (mode === 'today') { const r = await p.locator('.pt .b').boundingBox(); console.log(lang, 'pick btn', JSON.stringify(r)); }
       if (mode === 'firstrun') { const r = await p.locator('#fr-c').boundingBox(); console.log(lang, 'creator btn', JSON.stringify(r)); }
-      if (mode === 'home' && lang === 'en') {
+      if (mode === 'home' && lang === 'en' && process.env.CARDS) {
         // Personal card art for the share-into sheet (Personal side)
         for (const nm of ['Photo dump', 'Photo dump reel', 'Trip']) {
           const card = p.locator('.grid .card', { has: p.locator('.card-name', { hasText: new RegExp('^' + nm + '$') }) }).first();
