@@ -32,6 +32,10 @@ const DRAFTS = (kit) => [
   { name: 'offer-feed', job: 'cr-offer', fmt: 'feed45', photos: PHOTOS.offer[kit], text: WORDS.offer[kit] },
   { name: 'offer-day1', job: 'cr-offer', fmt: 'status916', photos: PHOTOS.offer[kit], text: {} },
   { name: 'prices-feed', job: 'cr-prices', fmt: 'feed45', photos: PHOTOS.prices[kit], text: {} },
+  { name: 'offer-look', job: 'cr-offer', fmt: 'status916', photos: PHOTOS.offer[kit], text: WORDS.offer[kit], look: { size: 'L' }, tool: 'look' },
+  { name: 'offer-look-ticket-deep', job: 'cr-offer', fmt: 'status916', photos: PHOTOS.offer[kit], text: WORDS.offer[kit], look: { size: 'L', frame: 'ticket', swatch: 'deep' }, tool: 'look' },
+  { name: 'offer-look-bold', job: 'cr-offer', fmt: 'status916', photos: PHOTOS.offer[kit], text: WORDS.offer[kit], look: { size: 'L', frame: 'ticket', style: 'bold' }, tool: 'look' },
+  { name: 'offer-words-long', job: 'cr-offer', fmt: 'status916', photos: PHOTOS.offer[kit], text: { ...WORDS.offer[kit], title: kit === 'k3' ? 'राजस्थानी दुल्हन मेहंदी दोनों हाथ और पैर और पूरे परिवार के लिए बहुत कुछ' : 'on every Eggless Dark Chocolate Truffle Cake order above ₹1,500 this whole festive week' }, tool: 'words' },
   { name: 'prices-status', job: 'cr-prices', fmt: 'status916', photos: PHOTOS.prices[kit], text: {} },
 ];
 let errors = 0;
@@ -45,7 +49,7 @@ const putKit = (page, K, lists) =>
     await kitStore.put({ ...NEUTRAL_KIT, name: K.name, kind: K.kind, lang: K.lang, city: K.city, handle: K.handle, signature: K.signature, colour: { ...col, ink: '#1B1714', paper: '#F6F1E9' }, wa: { number: K.wa, app: 'wa' }, priceLists: lists });
   }, { K, lists });
 for (const [lk, S] of Object.entries(SHOTS)) {
-  for (const [w, h] of [[390, 844], [360, 640]]) {
+  for (const [w, h] of (process.env.SIZES ? [[390, 844]] : [[390, 844], [360, 640]])) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block', ignoreHTTPSErrors: true });
     await ctx.addInitScript((l) => {
       try {
@@ -88,7 +92,7 @@ for (const [lk, S] of Object.entries(SHOTS)) {
           for (let t = 0; img.info && img.info.state !== 'done' && t < 2500; t += 40) await new Promise((r) => setTimeout(r, 40));
           return img;
         }));
-        const draft = { ...base, raw, watermark: false, text: { ...base.text, ...d.text }, creator: { job: d.job, fmt: d.fmt, look: JOBS[d.job].defaults(kit) } };
+        const draft = { ...base, raw, watermark: false, text: { ...base.text, ...d.text }, creator: { job: d.job, fmt: d.fmt, look: { ...JOBS[d.job].defaults(kit), ...(d.look || {}) } } };
         const id = newId();
         saver.save(id, draft, undefined, 'draft');
         out[d.name] = id;
@@ -106,6 +110,14 @@ for (const [lk, S] of Object.entries(SHOTS)) {
       await row.tap();
       await page.waitForSelector('.editor.v2', { timeout: 20000 });
       await page.waitForTimeout(2200);
+      if (d.tool) {
+        await page.locator('.editor.v2 button', { hasText: d.tool === 'look' ? /^(Look|लुक)$/ : /^(Words|शब्द)$/ }).last().tap();
+        await page.waitForTimeout(900);
+        if (d.tool === 'words') {
+          await page.locator('.editor.v2 textarea, .editor.v2 input[type=text]').first().tap().catch(() => {});
+          await page.waitForTimeout(500);
+        }
+      }
       await page.screenshot({ path: join(out, `${lk}-${w}-${d.name}.png`) });
       console.log('shot', lk, w, d.name);
       await page.goBack().catch(() => {});
