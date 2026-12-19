@@ -211,6 +211,10 @@
 .cr-sheet .sheet-head {
   margin-bottom: 12px;
 }
+.cr-sheet .ghost {
+  min-width: 44px;
+  height: 44px;
+}
 .cr-auto {
   display: flex;
   align-items: center;
@@ -319,6 +323,7 @@
   color: var(--muted);
 }
 .cr-today-sub button {
+  min-width: 44px;
   min-height: 44px;
   margin: -14px 0;
   padding: 14px 4px;
@@ -605,6 +610,15 @@
 }
 .cr-item input {
   height: 48px;
+  min-width: 0;
+  width: 100%;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
 }
 .cr-item button {
   width: 44px;

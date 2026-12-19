@@ -55,6 +55,46 @@ const kitRow = (pg, store) =>
       }),
     store,
   );
+
+/** UI polish (qa.md): in `root`, every tap target ≥44 px, nothing past the screen edge, no two targets overlapping, no text cut mid-word. */
+async function audit(pg, root, label) {
+  const r = await pg.evaluate((sel) => {
+    const out = { small: [], edge: [], overlap: [], cut: [] };
+    const rootEl = document.querySelector(sel);
+    if (!rootEl) return { missing: true };
+    const vis = (e) => {
+      const b = e.getBoundingClientRect();
+      const st = getComputedStyle(e);
+      return b.width > 0 && b.height > 0 && st.visibility !== 'hidden' && st.display !== 'none';
+    };
+    const els = [...rootEl.querySelectorAll('button, input:not([type=file]), a, label, [role=button]')].filter(vis);
+    const name = (e) => (e.getAttribute('aria-label') || e.textContent || e.className).trim().slice(0, 24);
+    for (const e of els) {
+      const b = e.getBoundingClientRect();
+      if (e.tagName === 'LABEL' && e.querySelector('input,button')) continue;
+      if (b.height < 43.5 || b.width < 43.5) out.small.push(`${name(e)} ${Math.round(b.width)}x${Math.round(b.height)}`);
+      if (b.left < -0.5 || b.right > innerWidth + 0.5) out.edge.push(name(e));
+    }
+    for (let i = 0; i < els.length; i++)
+      for (let j = i + 1; j < els.length; j++) {
+        const a = els[i], c = els[j];
+        if (a.contains(c) || c.contains(a)) continue;
+        const x = a.getBoundingClientRect(), y = c.getBoundingClientRect();
+        const w = Math.min(x.right, y.right) - Math.max(x.left, y.left), h = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
+        if (w > 4 && h > 4) out.overlap.push(`${name(a)} / ${name(c)}`);
+      }
+    for (const e of rootEl.querySelectorAll('h1,h2,b,span,p,small,button')) {
+      if (!vis(e) || e.children.length) continue;
+      const st = getComputedStyle(e);
+      const clipped = e.scrollWidth > e.clientWidth + 1 && st.overflow !== 'visible' && st.textOverflow !== 'ellipsis';
+      if (clipped) out.cut.push(name(e));
+    }
+    return out;
+  }, root);
+  if (r.missing) return check(false, `UI ${label}: ${root} not found`);
+  const bad = [...r.small.map((x) => 'small ' + x), ...r.edge.map((x) => 'edge ' + x), ...r.overlap.map((x) => 'overlap ' + x), ...r.cut.map((x) => 'cut ' + x)];
+  check(bad.length === 0, `UI polish ${label} (targets ≥44, edges, overlaps, cut text)`, bad.slice(0, 4).join('; '));
+}
 const readKit = async (pg) => (await kitRow(pg, 'kit'))[0] ?? null;
 
 /* ---------------- X5: flag off = today's Home (no Creator DOM, no kit database) */
@@ -76,6 +116,7 @@ await pg.waitForSelector('.cr-card');
 check((await pg.locator('.cr-tile').count()) === 2, 'A1 first run: "Who\'s this for?" with Personal and Creator');
 check(await pg.evaluate(() => !document.querySelector('.hero')), 'A1 the card takes the song card\'s slot');
 await shot(pg, '01-choose');
+await audit(pg, '.cr-card', 'first-run card');
 let taps = 0;
 await pg.click('.cr-tile-c');
 taps++;
@@ -88,10 +129,26 @@ await pg.fill('.cr-field input', '@riya.wears');
 check(/Creator|क्रिएटर/.test(await pg.evaluate(() => document.querySelector('.cr-kind.on')?.textContent)), 'A1 a leading @ guesses Creator');
 await pg.fill('.cr-field input', NAME);
 await shot(pg, '02-name');
+await audit(pg, '.cr-card', 'name step');
+{
+  // Keyboard up (viewport cut to 55 %): the field, its arrow and the chips stay reachable above the keyboard.
+  await pg.setViewportSize({ width: W, height: Math.round(H * 0.55) });
+  await pg.locator('.cr-field input').focus();
+  await pg.waitForTimeout(300);
+  const vis = await pg.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const a = r('.cr-field'), g = r('.cr-go');
+    return { field: a.top >= 0 && a.bottom <= innerHeight, go: g.top >= 0 && g.bottom <= innerHeight, h: innerHeight };
+  });
+  check(vis.field && vis.go, 'X1 keyboard up: the name field and its arrow are on screen', JSON.stringify(vis));
+  await shot(pg, '02b-name-kb');
+  await pg.setViewportSize({ width: W, height: H });
+}
 await pg.click('.cr-go');
 taps++;
 await pg.waitForSelector('.cr-add');
 await shot(pg, '03-photos');
+await audit(pg, '.cr-card', 'photos step');
 check((await readKit(pg))?.name === NAME, 'A1 the kit exists from the name step on, in IndexedDB', `(${(await readKit(pg))?.name})`);
 
 // A big photo: 3000x2000 made in the page -> stored at 2048, original size recorded
@@ -128,6 +185,20 @@ check(kit && kit.photoIds.length === 3 && /^#[0-9a-f]{6}$/.test(kit.colour.seed)
 check(kit?.lang === (HI ? 'hi' : 'en'), 'A8 posts take the language of the name', `(${kit?.lang})`);
 await pg.waitForTimeout(2000);
 await shot(pg, '05-aha');
+await audit(pg, '.cr-today', 'Today card');
+{
+  const c = await pg.evaluate(async () => {
+    const sc = document.querySelector('.cr-chips');
+    const chips = [...sc.querySelectorAll('.chip')];
+    const first = chips[0].getBoundingClientRect();
+    sc.scrollLeft = sc.scrollWidth;
+    await new Promise((r) => setTimeout(r, 100));
+    const last = chips.at(-1).getBoundingClientRect();
+    return { first: first.left, last: innerWidth - last.right, h: Math.min(...chips.map((x) => x.getBoundingClientRect().height)), peek: sc.scrollWidth > sc.clientWidth };
+  });
+  check(c.first >= 15.5 && c.last >= 15.5 && c.h >= 43.5, 'UI polish chips: padded to the gutter at both ends, last chip reachable, ≥44 px', JSON.stringify(c));
+  await pg.evaluate(() => (document.querySelector('.cr-chips').scrollLeft = 0));
+}
 check(await pg.evaluate(() => !!document.querySelector('.cr-avatar')), 'A3 the header shows the shop avatar');
 check(await pg.evaluate(() => !!document.querySelector('.hero')), 'A3 the song card is back after setup');
 
@@ -234,6 +305,7 @@ check(await pg.evaluate(() => !!document.querySelector('.cr-si')), 'A7 Settings 
 await pg.click('.setlist .setrow:first-child');
 await pg.waitForSelector('.cr-kit');
 await shot(pg, '10-kit');
+await audit(pg, '.cr-kit', 'Settings › Your shop');
 await pg.fill('.cr-f input >> nth=0', NAME + ' 2');
 await pg.keyboard.press('Enter');
 await pg.waitForTimeout(400);
@@ -250,6 +322,7 @@ await pg.fill('.cr-ltitle', 'Menu');
 await pg.fill('.cr-item input >> nth=0', 'Cake');
 await pg.fill('.cr-item .cr-price', '1,100');
 await shot(pg, '11-kit-lists');
+await audit(pg, '.cr-kit', 'price lists');
 await pg.click('.cr-back');
 await pg.waitForTimeout(300);
 const lists = (await readKit(pg)).priceLists;
@@ -261,6 +334,8 @@ await pg.waitForTimeout(300);
 const k3 = await readKit(pg);
 check(k3.colour.seed !== seedBefore && k3.colourAuto === false, 'A7 colour pick sets the kit colour and turns automatic off');
 await shot(pg, '12-colour');
+await audit(pg, '.cr-sheet', 'colour sheet');
+await pg.evaluate(() => 0);
 await pg.click('.cr-auto');
 await pg.waitForTimeout(500);
 check((await readKit(pg)).colourAuto === true, 'A7 "From your photos" turns it automatic again');
