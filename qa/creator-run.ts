@@ -40,7 +40,7 @@ const canvas = document.createElement('canvas');
 function check(tpl: Template, job: JobId, fmt: Fmt, kit: Kit, look: Look, name?: string): Verdict {
   const state: CreatorState = { job, fmt, look };
   const raw = Array.from({ length: Math.max(1, tpl.slots) }, (_, i) => photo(i, kit.photoOw));
-  const text = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...JOBS[job].copy(kit) };
+  const text = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...JOBS[job].sample(kit) };
   if (name) for (const k of JOBS[job].nameKeys) text[k] = name;
   const pages = tpl.format === 'carousel' ? inputPages({ template: tpl }) : 1;
   const { w, h } = designSize(tpl, undefined, undefined);

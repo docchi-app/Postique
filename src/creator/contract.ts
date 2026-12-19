@@ -106,8 +106,11 @@ export type Job = {
   pages: Partial<Record<Fmt, number>>;
   /** The text fields that take a product or service name (the checker sets a 35-character English / 41-character Hindi name in each: AC-C4). */
   nameKeys: string[];
-  /** The words a new post of this job starts with, from the kit's facts only (X2: nothing invented). Builder B replaces the stub. */
-  copy: (k: Kit) => Record<string, string>;
+  /**
+   * Example words for the QA checker and the diff sheets ONLY: may be a filled sample ("15% off …"). Never read by createCreatorDraft, Today or the intake: a real
+   * draft starts from the template's own day-1 fields and the kit's true facts (X2).
+   */
+  sample: (k: Kit) => Record<string, string>;
 };
 
 /* ------------------------------------------------------------------ marks (the checker's eyes) */

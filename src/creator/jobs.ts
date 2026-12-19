@@ -33,8 +33,8 @@ function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] 
     options: { sizes: SIZES, frames, needsSharp: frames.filter((f) => f === 'bleed') },
     pages,
     nameKeys,
-    // B0 stub: the shop's own name only (a real post adds the product and price the person types).
-    copy: (k: Kit) => ({ name: k.name }),
+    // B0 stub: the shop's own name only. Checker / diff sheets only (see Job.sample).
+    sample: (k: Kit) => ({ name: k.name }),
     defaults: (k: Kit): Look => ({ style: 'elegant', size: 'M', frame: signatureFrame(id, k, frames) ?? frames[0], swatch: 'tint' }),
   };
 }

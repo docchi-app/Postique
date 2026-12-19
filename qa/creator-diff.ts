@@ -35,7 +35,7 @@ export async function diff(j: Job): Promise<string> {
   const tpl = TEMPLATES.find((t) => t.id === J.templateOf[j.fmt]) as Template;
   const raw = await Promise.all(Array.from({ length: Math.max(1, tpl.slots) }, (_, i) => img(j.photos[i % j.photos.length])));
   const look: Look = { ...J.defaults(kit), ...j.look };
-  const text = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...J.copy(kit) };
+  const text = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...J.sample(kit) };
   const input: RenderInput = { template: tpl, photos: raw, text, accent: tpl.accents[0], watermark: true, creator: creatorDraw({ creator: { job: j.job, fmt: j.fmt, look }, raw }) };
   const W = 1080;
   const { w, h } = designSize(tpl, undefined, undefined);
