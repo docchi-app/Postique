@@ -79,7 +79,7 @@ try {
   });
 
   // Servers: head dev (harness, creator pages) + head preview (built site); the base ones only when same.mjs runs.
-  const needDev = ['same', 'b0', 'check', 'diff', 'a', 'share', 'b2', 'x1'].some(wanted);
+  const needDev = ['same', 'b0', 'check', 'diff', 'a', 'share', 'b2', 'x1', 'music'].some(wanted);
   if (needDev) await serve(VITE, [VITE_BIN, '--port', String(P.devHead), '--strictPort', '--host', '127.0.0.1'], root, P.devHead);
   const URL_DEV = `http://127.0.0.1:${P.devHead}`;
 
@@ -144,12 +144,16 @@ try {
     if (!fs.existsSync(path.join(root, 'qa/b1/x1.mjs'))) return record('x1', 'SKIP', 'no qa/b1/x1.mjs on this branch');
     record('x1', run('x1', 'node', ['qa/b1/x1.mjs', path.join(OUT, 'x1-shots')], { env: { URL: URL_DEV }, timeout: 40 * 60e3 }));
   });
+  await step('music', () => {
+    if (!fs.existsSync(path.join(root, 'qa/music-half.mjs'))) return record('music', 'SKIP', 'no qa/music-half.mjs on this branch');
+    record('music', run('music-half', 'node', ['qa/music-half.mjs'], { env: { URL: URL_DEV } }));
+  });
   await step('back', () => record('back', run('back', 'node', ['qa/back.mjs'], { env: { URL: `http://127.0.0.1:${P.prevHead}` } })));
   await step('sweep', () => {
     const src = fs.readFileSync(path.join(root, 'qa/sheet-sweep.mjs'), 'utf8');
     const r = run('sweep', 'node', ['qa/sheet-sweep.mjs', path.join(OUT, 'sweep')], { env: { DIST: 'dist-native', PORT: String(P.native) } });
-    const gaps = [!/360,\s*640/.test(src) && '360x640', !/keyboard/i.test(src) && 'keyboard pass', !/creator/i.test(src) && 'Creator tools'].filter(Boolean);
-    record('sweep', r, gaps.length ? `WARN sheet-sweep.mjs does not yet cover: ${gaps.join(', ')} (X1)` : '');
+    const gaps = [!/360,\s*640/.test(src) && '360x640', !/keyboard/i.test(src) && 'keyboard pass'].filter(Boolean);
+    record('sweep', r, gaps.length ? `WARN sheet-sweep.mjs does not yet cover: ${gaps.join(', ')} (X1)` : 'Personal sheets; the Creator tools + keyboard are the x1 step');
   });
 } finally {
   bg.forEach((p) => p.kill());

@@ -92,5 +92,44 @@ for (const [w, h, lang] of CFGS) {
   }
   await close();
 }
+// Keyboard pass (X1): Words with the keyboard up (the viewport cut to 55 %): the field being typed in stays on screen and not under the tool bar, the sheet fits, en + hi.
+for (const [w, h, lang] of [[390, 844, 'en'], [360, 640, 'en'], [360, 640, 'hi']]) {
+  const { page, close } = await launch({ w, h, lang, dpr: 1 });
+  await U.goHome(page, app.url);
+  for (const [tpl, idx] of Object.entries(TPLS)) {
+    const card = page.locator('.grid .card').nth(idx);
+    await card.scrollIntoViewIfNeeded();
+    await card.click();
+    await page.waitForSelector('.editor.v2 .a-sheet', { timeout: 20000 }).catch(() => {});
+    await sleep(1500);
+    await U.useTool(page, U.TOOL.words);
+    await sleep(600);
+    const field = page.locator('.a-sheet .fields label.field input, .a-sheet .fields label.field textarea').first();
+    if (await field.count()) {
+      await field.click();
+      await page.setViewportSize({ width: w, height: Math.round(h * 0.55) });
+      await sleep(900);
+      const r = await page.evaluate(() => {
+        const f = document.activeElement?.getBoundingClientRect();
+        const bar = document.querySelector('.v2-bar')?.getBoundingClientRect();
+        const vh = window.visualViewport?.height ?? innerHeight;
+        const issues = [];
+        if (!f || f.height < 4) issues.push('MUST no focused field');
+        else {
+          if (f.top < 0 || f.bottom > vh + 1) issues.push(`MUST field off screen ${Math.round(f.top)}..${Math.round(f.bottom)} of ${Math.round(vh)}`);
+          if (bar && f.bottom > bar.top + 1 && f.top < bar.bottom) issues.push('MUST field under the tool bar');
+        }
+        return { vh: Math.round(vh), issues };
+      });
+      out.push(`${w}-${lang}-${tpl}-words-keyboard ${JSON.stringify(r)}`);
+      if (r.issues.length) console.log(`${w}-${lang}-${tpl}-words-keyboard`, r.issues.join(' | '));
+      await page.setViewportSize({ width: w, height: h });
+      await sleep(500);
+    }
+    await U.backToHome(page).catch(() => U.goHome(page, app.url));
+    await sleep(800);
+  }
+  await close();
+}
 app.stop();
 fs.writeFileSync(path.join(OUT, 'report.txt'), out.join('\n') + '\n');
