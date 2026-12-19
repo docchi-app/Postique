@@ -142,7 +142,7 @@ const hi: Strings = {
   jobOffer: 'ऑफ़र',
   jobRestock: 'फिर से स्टॉक में',
   jobOfferSub: 'अपना ऑफ़र जोड़ें',
-  jobRestockSub: 'फिर से स्टॉक में',
+  jobRestockSub: 'स्टॉक में वापसी',
   dumpSub: '3–10 स्लाइड',
   dumpReelSub: 'बीट पर',
   tripSub: 'लंबा वीकेंड',
