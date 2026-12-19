@@ -5,7 +5,7 @@
 import type { FrameId, Kit } from '../../creator/contract';
 import { drawSignature, signatureGap } from '../../creator/signature';
 import type { ThemeX } from './b2theme';
-import { INK, LH, PAPER, addPill, line, lineTop, measure, pill, resetPen, roundRect, scaleAbout, setPen, type Pen } from './b2draw';
+import { INK, LH, PAPER, addPill, ghostLines, line, lineTop, measure, pill, resetPen, roundRect, scaleAbout, setPen, type Pen } from './b2draw';
 import { coverPx, drawLogo, fit, frame, markRect, markText, type Photo } from './b2glue';
 import { fitSpecText, offerMaker } from './fitspecs-b2';
 import { endsOnKicker, offerFrameBox, offerRow, SIZE, type OfferFmt, type OfferSize } from './offerLayout';
@@ -156,7 +156,7 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
   if (punch !== 1) scaleAbout(ctx, cx, R.y, punch);
   // the ticket's stub, under the perforation, carries the date
   const stubPen: Pen = { role: 'lab', size: hi ? 32 : 28, hi, color: INK, spacing: 0.12, upper: true };
-  if (frameAlpha > 0.01) {
+  if (frameAlpha > 0.01 && !(a.preview && !hasOffer && (!photoNow?.img || photoNow.img.ph))) {
     frame(ctx, a.frame, R, photoNow ?? { img: undefined, sharp: false }, size, th, {
       zoom: zin,
       ...(fr === 'ticket' ? { fyLine: 0.8 } : {}),
@@ -236,9 +236,17 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     ctx.restore();
     markText({ x: x0 - m.actualBoundingBoxLeft, y: base - m.actualBoundingBoxAscent, w: total, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, s: numStr + ' ' + offStr, px: Lo.numS }, { loud: true, tag: 'number' });
   } else if (a.preview) {
-    // day 1: no invented number. An add pill sits where the number goes (a dashed outline; preview only, the Share sheet asks for the offer first).
-    const pen: Pen = { role: 'body', size: 40, hi, color: th.acc, weight: 600 };
-    markText(addPill(ctx, cx, numTop + Lo.numS * 0.3, 96, c.addOffer, pen, 80, 1.3), { loud: true, tag: 'add-offer' });
+    // day 1: no invented number. The prompt itself is the number's place: "Add your offer" big in the display face (half-strength accent), over the framed photo
+    // when there is one, alone (type-led) when there is not. Preview only; the Share sheet asks for the offer first.
+    const typeLed = !photoNow?.img || !!photoNow.img.ph;
+    const lhG = LH('disp', hi);
+    // with a photo the prompt takes the number's place (one line, as tall as the room above the frame); alone it is two big lines over the whole upper half
+    const boxH = typeLed ? Math.max(200, R.y + R.h * 0.5 - numTop) : Math.max(120, R.y - numTop);
+    const lines = typeLed ? 2 : 1;
+    const gx = fmt === 'reel916' ? 495 : cx; // the Reels cut keeps left of x 906
+    const g = fit(ctx, c.addOffer, fmt === 'reel916' ? 780 : W - 2 * ins - 160, { lines, size: Math.min(Lo.numS * (typeLed ? 0.62 : 0.5), boxH / (lines * lhG)), min: 56, role: 'disp', hi });
+    const ink = ghostLines(ctx, g.lines, g.size, gx, numTop, boxH, hi, th.acc);
+    ink.forEach((k, i) => markText(k, i === 0 ? { loud: true, tag: 'add-offer' } : { tag: 'add-offer' }));
   }
 
   // the headline (steps down, takes a second line, balanced)

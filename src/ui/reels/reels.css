@@ -202,12 +202,12 @@ html[lang='hi'] .rl-hint {
   gap: var(--sp-3);
   min-width: 0;
 }
-/* Half detent (owner MUST D-070, X1): the sheet is only ~155 px of body on a 360×640 phone, so the song row, "Starts at" and the waveform come first and the
+/* Creator Reels only (`.mu.cr`, X5: a Personal Reel's panel is unchanged). Half detent (owner MUST D-070, X1): the sheet is only ~155 px of body on a 360×640 phone, so the song row, "Starts at" and the waveform come first and the
    Short | Long split, the notes, sync and volume follow below them (the body scrolls). DOM order is unchanged; full detent is as it was. */
-.a-sheet.half .mu > .mu-row,
-.a-sheet.half .mu > .mu-banner,
-.a-sheet.half .mu > .mu-bar,
-.a-sheet.half .mu > .mu-sec {
+.a-sheet.half .mu.cr > .mu-row,
+.a-sheet.half .mu.cr > .mu-banner,
+.a-sheet.half .mu.cr > .mu-bar,
+.a-sheet.half .mu.cr > .mu-sec {
   order: -1;
 }
 .mu-add {
