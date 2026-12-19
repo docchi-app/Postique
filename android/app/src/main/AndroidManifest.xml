@@ -24,6 +24,28 @@
 
         </activity>
 
+        <!-- Share -> Postique (ShareKitPlugin). An alias, not a filter on MainActivity, so it can be switched: it ships disabled, and the web layer enables it
+             (setShareIn) only while the Creator flag is on. Flag off = Postique is in no share sheet, exactly as before. Photos only (no video in R1). -->
+        <activity-alias
+            android:name=".ShareInAlias"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -44,6 +66,13 @@
             </intent-filter>
         </receiver>
     </application>
+
+    <!-- The apps Share can send to directly (ShareKitPlugin.installed / shareTo): Android 11+ hides other apps unless they are named here. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="com.instagram.android" />
+    </queries>
 
     <!-- Permissions -->
 
