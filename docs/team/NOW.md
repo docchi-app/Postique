@@ -34,6 +34,11 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
     - C: M5 signature done fix/creator-r1-c 0873900, plus RS3/RS6b/RN5.
     - Main is merged into feat/creator-r1 @ 982760c; C integrates all fix/creator-r1-* onto it, ONE push.
     - CI 50512140074 (a18b487) APK NOT sent; the owner gets the post-fix APK.
+  - 17:00Z D-074 ROTATION: builders were at 465–680K.
+    - N archived.
+    - A, B1, B2, D, C: finish the in-flight push, then a handoff note, then archive.
+    - Fresh builders take what's left; a fresh integrator merges the round.
+    - DAs: Review 217K, Design 180K (ok).
   - MERGE GATES before main:
     - Gate the 7-tap Creator toggle (Review DA S5), or get the owner's OK to leave it.
     - Spec AC-N4: IG Story = feed + hint (no FB App ID).
