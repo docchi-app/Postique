@@ -40,6 +40,12 @@ Design must be top notch on a real phone: no clipped rings/pills, even margins, 
 every sheet/dialog locks the page behind it (no scroll chaining). Take sheet/scroll/gesture patterns from popular apps (Instagram, CapCut,
 Canva, Snapseed, Google Photos). Every UI change passes the checklist in `qa.md` ("UI polish") on phone-real shots before the owner sees it.
 
+## Template quality process (owner, 2026-12-19, D-069; STANDING RULE)
+Every new template or template system (Creator, Personal, monthly drops, factory output, feed loop) goes through the process that produced the Creator templates:
+lead draft → Plan DA attack (≥2 rounds, evidence, pre-mortem) → owner decisions → designer mockups (fake kits incl. Hindi, an UGLY-photo set the template must rescue,
+every option combination linted incl. text overlap, 26 px floor, safe zones, profile-grid check) → Design DA → one fix pass (fresh session past 250K) → owner review page (phone-real) → build → Review DA → owner shots.
+No template ships on a shortcut. The factory automates steps; it doesn't skip them.
+
 ## GitHub usage (owner, 2026-12-17, D-057)
 GitHub can block the account for too many CI runs or pushes. Keep both low:
 - Builders push only at real checkpoints (end of a work block, before hand-off, final), not after every edit. No WIP pushes "just in case".
