@@ -74,3 +74,11 @@ D-071 2026-12-19 Owner: ship Share → Postique (Android share intent) in Creato
 D-072 2026-12-19 Owner deadline: Creator R1 development + testing complete by morning IST 2026-12-20 (~02:30Z), significant progress by midnight IST (18:30Z). Lead compressed the 12–13-day plan by running 6 builders in parallel: N, C, A, B1 (New in + Restock + Look + meter), B2 (Offer + Price list), D. Quality gates unchanged (template quality process, D-070 sheet MUST); Design DA + Review DA run overnight as slices land. (→ creator-r1)
 D-073 2026-12-19 Lead: ShareKit (Share → Postique in + direct share out) merged to main with the Creator flag off (merge b586aee, NATIVE_API 4, fingerprint adc589f4a9d27f76). Two Review DA rounds + 5 CI runs: gated activity-alias, own-provider URIs refused, getPending/ack, 90 s batch deadline, no UI-thread binder/disk work (CI ANR), Instagram Story via package + "pick Story" (no FB App ID). Shipped OTA appReadyTimeout raised 10 s → 20 s (a slow start rolled back a good bundle in CI and a rolled-back bundle is never retried). The v3 OTA channel froze for API-3 installs (D-071). (→ creator-r1, ota-updates)
 D-074 2026-12-19 Owner FIXED RULE: "Rotate each session once its context goes past 250K." Applies to every session (lead, builders, DAs): report at ≥250K → handoff note → fresh session → archive the old one. Replaces "rotate at 250K or when the owner says" and "never rotate mid-task" (START.md). (→ team)
+D-075 2026-12-19 Owner: "use as few tokens as possible". Lead rules from now on:
+- ONE fresh integrator (sonnet, medium effort) merges the fix round and also finishes the A/B1 leftovers. No new builder per leftover.
+- ONE DA re-check (the existing Review DA, under 250K) covers both the design MUSTs and the code BLOCKING items, on the integrated sha only. Design DA archived.
+- One CI run on the final head.
+- Check-ins every 30 min, not 20.
+- Short messages; no status sweeps of all children.
+- Children default to sonnet, medium effort; opus only for DAs.
+(→ team)
