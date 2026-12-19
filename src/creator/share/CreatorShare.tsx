@@ -17,7 +17,7 @@ function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
   const job = d.creator!.job;
   return {
     formats: JOBS[job].formats,
-    feedSlides: feedSlidesOf(job),
+    feedSlides: () => feedSlidesOf(job),
     facts: factsOf(d),
     creator: kitStore.peek()?.kind === 'creator',
     number: liveKit().wa?.number,

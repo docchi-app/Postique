@@ -126,6 +126,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   ok('X1 sheet fits the screen at 390x844, no sideways scroll', sb.top >= 0 && sb.bottom <= sb.vh + 1 && sb.sw <= sb.cw + 1, JSON.stringify(sb));
 
   /* ---------------------------------------------------------------- ask once (AC-D4) */
+  ok('RS2 New in with no number says 4 slides (the live count)', (await page.locator('.shd-tile', { hasText: 'Post' }).locator('small').textContent()).includes('4 slides'));
   ok('D3 day-1 caption: name only, hashtag = shop name', (await page.locator('.shd-cap-t').textContent()).trim() === 'New this week at Gulmohar Bakes. #gulmoharbakes');
   ok('D4 ask card is up with the number field', (await page.getByText('Do customers order on WhatsApp?').count()) === 1);
   await page.locator('.shd-num input').fill('12345');
@@ -135,15 +136,18 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.locator('.shd-num .primary').click();
   await page.waitForTimeout(2000);
   ok('D4 number added row', (await page.locator('.shd-added').textContent()).includes('98765 43210'));
+  ok('RS2 …and 5 slides once the number is given', (await page.locator('.shd-tile', { hasText: 'Post' }).locator('small').textContent()).includes('5 slides'));
   ok('D3/D4 caption carries the number once given', (await page.locator('.shd-cap-t').textContent()).includes('Order on WhatsApp 98765 43210.'));
   const kitNum = await page.evaluate(async () => (await import('/src/creator/kitStore.ts')).kitStore.peek()?.wa);
   ok('D4 number saved in the live kit (both WhatsApps → "both")', kitNum?.number === '9876543210' && kitNum?.app === 'both', JSON.stringify(kitNum));
   await shot(page, 'share-number-en-390');
 
   /* ---------------------------------------------------------------- share → WhatsApp Business: its own variant, caption on the clipboard */
-  await page.locator('.shd-lead').click();
+  await page.locator('.shd-lead').dblclick();
   await waitCalls(page, 1);
+  await page.waitForTimeout(1500);
   let c = await calls(page);
+  ok('RS4 a double tap on a Share row starts one share', c.length === 1, String(c.length));
   ok('D2 Status → WhatsApp Business package, ONE file (the Status variant, not slide 1)', c.length === 1 && c[0].pkg === 'com.whatsapp.w4b' && c[0].names.length === 1 && /status/i.test(c[0].names[0]), JSON.stringify(c));
   ok('D3 caption text passed to WhatsApp', c[0]?.text?.includes('Order on WhatsApp 98765 43210'));
   ok('D3 caption on the clipboard', (await clip(page)).includes('Order on WhatsApp 98765 43210') && (await clip(page)).endsWith('#gulmoharbakes'));
@@ -205,6 +209,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.locator('.v2-preview').click();
   await page.waitForSelector('.shd');
   await page.locator('.shd-later').click();
+  ok('RS2 Price list 4:5 says its real slide count', (await page.locator('.shd-tile', { hasText: 'Post' }).locator('small').textContent()).match(/[2-9] slides/));
   await page.locator('.shd-lead').click();
   await waitCalls(page, 1, 90000);
   const c = await calls(page);
@@ -354,7 +359,7 @@ const makePending = (page, specs, extra = {}) =>
   await shot(page, 'editor-fresh-en-390');
   await page.locator('.wii-chip').click();
   await page.waitForTimeout(500);
-  ok('D5 picking an item names the post (name + price)', (await page.locator('.wii-chip.on').count()) === 1 && (await page.locator('.wii-n').textContent()).includes('all 5 slides'));
+  ok('D5 picking an item names the post (name + price)', (await page.locator('.wii-chip.on').count()) === 1 && (await page.locator('.wii-n').textContent()).includes('all 4 slides'));
   await shot(page, 'editor-named-en-390');
   await page.locator('.v2-preview').click();
   await page.waitForSelector('.shd');
