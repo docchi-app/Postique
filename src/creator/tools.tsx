@@ -2,9 +2,9 @@ import './creator.css';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Draft } from '../ui/Editor';
 import { haptic } from '../ui/motion';
-import { JOBS } from './jobs';
+import { autoFrame, JOBS } from './jobs';
 import { creatorDraw, liveKit } from './live';
-import { framesFor, resolveFrame } from './lookRules';
+import { framesFor } from './lookRules';
 import type { FrameId, Look, Size, Swatch } from './contract';
 import { LOOK_STR, METER_STR } from './strings-b';
 import { fitSpec, fitWord } from '../templates/creator/fitspecs';
@@ -74,7 +74,7 @@ function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
   const kit = liveKit();
   const sharp = !!creatorDraw(d)?.sharp[0];
   const frames = framesFor(c.job, sharp);
-  const state = resolveFrame(c.job, c.look.frame, kit, sharp);
+  const state = autoFrame(c.job, c.look.frame, sharp, kit);
   const bold = c.look.style === 'bold';
   const rowN = (n: number) => ({ '--n': n }) as CSSProperties;
   const setLook = (p: Partial<Look>) => {
@@ -86,7 +86,6 @@ function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
     lastSub = s;
     setSub(s);
   };
-  const label = (s: CreatorSub) => (s === 'style' ? T.style : s === 'size' ? T.size : s === 'frame' ? T.frame : T.colour);
 
   const styleRow = (
     <div className="hrow cr-row" style={rowN(2)} role="group" aria-label={T.style}>
@@ -150,7 +149,7 @@ function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
         <div className="hrow subs" role="tablist" key="subs">
           {CREATOR_SUBS.map((x) => (
             <button key={x} role="tab" aria-selected={shown === x} className={'chip' + (shown === x ? ' on' : '')} onClick={() => pickSub(x)}>
-              {label(x)}
+              {T[x]}
             </button>
           ))}
         </div>

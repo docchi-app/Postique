@@ -5,11 +5,14 @@
  */
 import { PX, mark, markAll, type CreatorDraw, type FrameId, type Mark, type Size, type Theme } from '../../creator/contract';
 import { drawFrame } from '../../engine/frames-creator';
-import { grain } from '../../engine/draw';
+import { grain, rrect } from '../../engine/draw';
+import { textLog } from '../../engine/textlog';
+import { breakLines } from '../../creator/fit';
+import { dateCopy } from '../datecopy';
 import type { Img } from '../../engine/types';
 import { onColour } from '../wave0/kit';
-import { COPY_B } from '../../creator/strings-b';
-import { face, isHi, LEAD, rrectPath, INK, PAPER, type Role } from './paint';
+import { COPY_B, LOOK_STR } from '../../creator/strings-b';
+import { face, isHi, LEAD, INK, PAPER, type Role } from './paint';
 
 export type Cx = {
   ctx: CanvasRenderingContext2D;
@@ -90,6 +93,8 @@ export type TxtOpts = {
   tag?: string;
   /** Force the font script (default: by the text itself). */
   hi?: boolean;
+  /** A second showing of a word typed elsewhere: Words must not point here (engine textlog `decor`). */
+  decor?: boolean;
 };
 
 /** Text with its top at `top` (a CSS box top), like the mockups' HTML. Returns the ink extent. */
@@ -104,7 +109,7 @@ export function txt(cx: Cx, s: string, x: number, top: number, o: TxtOpts) {
   const track = !hi && o.track ? o.track * o.size : 0;
   const L = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
   if (track && 'letterSpacing' in L) L.letterSpacing = track + 'px';
-  const lines = o.lines ?? (o.w ? wrap(ctx, text, o.w) : text.split('\n'));
+  const lines = o.lines ?? (o.w ? breakLines(ctx, text, o.w).lines : text.split('\n'));
   const lh = (o.lead ?? LEAD[o.role](hi)) * o.size;
   const m0 = ctx.measureText('Hg');
   const A = m0.fontBoundingBoxAscent ?? o.size * 0.9;
@@ -113,6 +118,7 @@ export function txt(cx: Cx, s: string, x: number, top: number, o: TxtOpts) {
   let x1 = -Infinity;
   let y0 = Infinity;
   let y1 = -Infinity;
+  if (o.decor) textLog.decor++;
   lines.forEach((ln, i) => {
     const base = top + i * lh + (lh - (A + D)) / 2 + A;
     ctx.fillText(ln, x, base);
@@ -124,26 +130,11 @@ export function txt(cx: Cx, s: string, x: number, top: number, o: TxtOpts) {
     y0 = Math.min(y0, base - m.actualBoundingBoxAscent);
     y1 = Math.max(y1, base + m.actualBoundingBoxDescent);
   });
+  if (o.decor) textLog.decor--;
   if (track && 'letterSpacing' in L) L.letterSpacing = '0px';
   ctx.textAlign = 'left';
   if (lines.length && x1 > x0) addMark(cx, { kind: 'text', x: x0, y: y0, w: x1 - x0, h: y1 - y0, text: lines.join(' '), px: o.size, pill: o.pill, loud: o.loud, tag: o.tag });
   return { x0, x1, y0, y1, lh, n: lines.length };
-}
-
-function wrap(ctx: CanvasRenderingContext2D, s: string, w: number) {
-  const out: string[] = [];
-  for (const para of s.split('\n')) {
-    let cur = '';
-    for (const word of para.split(/\s+/).filter(Boolean)) {
-      const nx = cur ? cur + ' ' + word : word;
-      if (cur && ctx.measureText(nx).width > w) {
-        out.push(cur);
-        cur = word;
-      } else cur = nx;
-    }
-    out.push(cur);
-  }
-  return out;
 }
 
 /* ------------------------------------------------------------------ price + pills */
@@ -153,18 +144,17 @@ export function parsePrice(s: string): { num: string; unit: string } | { raw: st
   const t = s.trim();
   if (!t) return null;
   const m = /^(?:₹|rs\.?|inr)?\s*(\d[\d,.]*)\s*(.*)$/i.exec(t);
-  return m ? { num: m[1], unit: m[2].trim() } : { raw: t };
+  // "2 for ₹300" is words about a price, not a price: a second ₹ in the rest means the whole line is set as typed
+  return m && !m[2].includes('₹') ? { num: m[1], unit: m[2].trim() } : { raw: t };
 }
 
 /** Width of a price pill's content at `size`: the ₹ at max(26, .8em), the number, the unit at max(26, .78em) after 10 px. */
-function priceParts(cx: Cx, p: NonNullable<ReturnType<typeof parsePrice>>, size: number) {
-  const { ctx } = cx;
-  const parts: { s: string; font: string; col?: number; gap: number }[] = [];
+export function priceParts(p: NonNullable<ReturnType<typeof parsePrice>>, size: number) {
+  const parts: { s: string; font: string; gap: number }[] = [];
   if ('raw' in p) return [{ s: p.raw, font: face('num', size, false), gap: 0 }];
   parts.push({ s: '₹', font: face('num', Math.max(26, size * 0.8), false), gap: 4 });
   parts.push({ s: p.num, font: face('num', size, false), gap: p.unit ? 10 : 0 });
   if (p.unit) parts.push({ s: p.unit, font: face('body', Math.max(26, size * 0.78), isHi(p.unit), 500), gap: 10 });
-  void ctx;
   return parts;
 }
 
@@ -180,7 +170,7 @@ export function pill(cx: Cx, runs: { s: string; font: string; gap: number; alpha
   const w = Math.round(inner + o.h);
   const x = o.anchor === 'right' ? o.x - w : o.anchor === 'center' ? o.x - w / 2 : o.x;
   ctx.save();
-  rrectPath(ctx, x, o.y, w, o.h, o.h / 2);
+  rrect(ctx, x, o.y, w, o.h, o.h / 2);
   if (o.bg !== 'transparent') {
     ctx.fillStyle = o.bg;
     ctx.fill();
@@ -220,7 +210,7 @@ export function pricePill(cx: Cx, price: string, o: Omit<PillOpts, 'bg' | 'col'>
   const p = parsePrice(price);
   if (!p) return null;
   const size = o.size ?? Math.round(o.h * 0.52);
-  const parts = priceParts(cx, p, size);
+  const parts = priceParts(p, size);
   const runs = parts.map((r, i) => ({ s: r.s, font: r.font, gap: r.gap, alpha: i === parts.length - 1 && parts.length > 2 ? 0.85 : 1 }));
   return pill(cx, runs, { ...o, bg: o.bg ?? cx.th.acc, col: o.col ?? onAcc(cx.th), tag: o.tag ?? 'price' });
 }
@@ -245,7 +235,7 @@ export function wordmark(cx: Cx, x: number, top: number, size: number, col: stri
     const padR = 22;
     const bh = lh + 20;
     ctx.save();
-    rrectPath(ctx, left - padL, top - 10, w + padL + padR, bh, 40);
+    rrect(ctx, left - padL, top - 10, w + padL + padR, bh, 40);
     ctx.fillStyle = 'rgba(27,23,20,.62)';
     ctx.fill();
     ctx.restore();
@@ -280,11 +270,8 @@ export function frame(cx: Cx, id: FrameId, R: { x: number; y: number; w: number;
   return res;
 }
 
-export const MONTHS = {
-  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-  hi: ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'],
-};
-export const monthName = (hi: boolean, d = new Date()) => MONTHS[hi ? 'hi' : 'en'][d.getMonth()];
+/** The month in India's calendar (datecopy: honours the QA clock), in the post's script. */
+export const monthName = (hi: boolean) => (hi ? dateCopy().monthHi : dateCopy().monthName);
 
 /** Preview-only: a dashed "add" pill where a fact is missing (X2: the saved post collapses it). Draws and logs nothing in an export (`c.preview` false). */
 export function addPill(cx: Cx, label: string, x: number, y: number, h: number, anchor: 'left' | 'right' | 'center' = 'left') {
@@ -299,7 +286,7 @@ export function addPill(cx: Cx, label: string, x: number, y: number, h: number, 
   ctx.setLineDash([10, 8]);
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = ink2(cx.th);
-  rrectPath(ctx, left, y, w, h, h / 2);
+  rrect(ctx, left, y, w, h, h / 2);
   ctx.stroke();
   ctx.restore();
   ctx.fillStyle = ink2(cx.th);
@@ -310,5 +297,5 @@ export function addPill(cx: Cx, label: string, x: number, y: number, h: number, 
 /** Preview-only chip: the frame asked for was swapped for the shop's own because the photo is soft. */
 export function sharperChip(cx: Cx, x: number, y: number) {
   if (!cx.c.preview) return;
-  pill(cx, [{ s: cx.hi ? 'साफ़ दिखने के लिए फ़्रेम किया' : 'Framed to look sharper', font: face('body', 26, cx.hi, 600), gap: 0 }], { x, y, h: 52, bg: 'rgba(27,23,20,.78)', col: PAPER, tag: 'sharper chip' });
+  pill(cx, [{ s: LOOK_STR[cx.hi ? 'hi' : 'en'].framedSharper, font: face('body', 26, cx.hi, 600), gap: 0 }], { x, y, h: 52, bg: 'rgba(27,23,20,.78)', col: PAPER, tag: 'sharper chip' });
 }

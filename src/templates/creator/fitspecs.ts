@@ -3,7 +3,7 @@
  * both read, so the meter can never disagree with the post. Boxes are in 1080-wide post px, like the mockups' `data-fit` attributes.
  * Slice B owns newin + restock; B2 adds its keys for offer + prices below (one line each).
  */
-import type { FitOpts } from '../../creator/fit';
+import { breakLines, fitText, type FitOpts, type FitResult } from '../../creator/fit';
 import type { Fmt, JobId, Look } from '../../creator/contract';
 import { face, isHi, LEAD } from './paint';
 
@@ -40,7 +40,7 @@ const restock: Maker = (key, a) => {
       ? { box: { w: D * 0.58 }, opts: { lines: 2, size: status ? 50 : 42, min: 30, lh: 1.15, font: (px) => face('body', px, true, 700) } }
       : { box: { w: D * 0.6 }, opts: { lines: 1, size: a.text.length > 4 ? (status ? 76 : 62) : status ? 92 : 76, min: 40, lh: 0.9, font: disp(a) } };
   }
-  if (key === 'name') return { box: { w: status ? 560 : 560 }, opts: { lines: 1, size: status ? 38 : 36, min: 26, lh: lead(a, 'body'), font: (px) => face('body', px, isHi(a.text), 600) } };
+  if (key === 'name') return { box: { w: 560 }, opts: { lines: 1, size: status ? 38 : 36, min: 26, lh: lead(a, 'body'), font: (px) => face('body', px, isHi(a.text), 600) } };
   if (key === 'price') return { box: { w: 204 }, opts: { lines: 1, size: 33, min: 26, lh: 1, font: (px) => face('num', px, false) } };
   return null;
 };
@@ -50,7 +50,6 @@ const MAKERS: Partial<Record<JobId, Maker>> = { 'cr-newin': newin, 'cr-restock':
 
 export const fitSpec = (job: JobId, key: string, a: SpecArgs): FitSpec | null => MAKERS[job]?.(key, a) ?? null;
 
-import { breakLines, fitText, type FitResult } from '../../creator/fit';
 
 export type Fitted = { /** What the post draws: the text, or (too long) the longest run of whole words that fits: "the post keeps the last text that fit". */ text: string; res: FitResult; /** Words left out. */ over: number };
 
@@ -59,10 +58,23 @@ export function fitWord(ctx: CanvasRenderingContext2D, text: string, spec: FitSp
   const res = fitText(ctx, text, spec.box, spec.opts);
   if (res.state !== 'long') return { text, res: balance(ctx, text, spec, res), over: 0 };
   const words = text.split(/\s+/).filter(Boolean);
-  for (let n = words.length - 1; n >= 1; n--) {
-    const t = words.slice(0, n).join(' ');
-    const r = fitText(ctx, t, spec.box, spec.opts);
-    if (r.state !== 'long') return { text: t, res: balance(ctx, t, spec, r), over: words.length - n };
+  // the longest whole-word prefix that fits (fit is monotonic in length): a binary search, not one fitText per word
+  let lo = 0;
+  let hi = words.length - 1;
+  let best: { n: number; r: FitResult } | null = null;
+  while (lo < hi) {
+    const n = Math.ceil((lo + hi) / 2);
+    const r = fitText(ctx, words.slice(0, n).join(' '), spec.box, spec.opts);
+    if (r.state !== 'long') (best = { n, r }), (lo = n);
+    else hi = n - 1;
+  }
+  if (!best && words.length > 1) {
+    const r = fitText(ctx, words[0], spec.box, spec.opts);
+    if (r.state !== 'long') best = { n: 1, r };
+  }
+  if (best) {
+    const t = words.slice(0, best.n).join(' ');
+    return { text: t, res: balance(ctx, t, spec, best.r), over: words.length - best.n };
   }
   // not even one word fits at the floor (a single very long word): draw it at the floor and let the meter say Too long
   return { text, res, over: Math.max(1, words.length) };

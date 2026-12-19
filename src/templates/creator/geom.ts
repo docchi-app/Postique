@@ -17,9 +17,6 @@ export const RESTOCK_R = {
   feed: { S: { x: 250, y: 150, w: 580, h: 700 }, M: { x: 170, y: 136, w: 740, h: 780 }, L: { x: 96, y: 126, w: 888, h: 800 } },
 } satisfies Record<string, Sized>;
 
-/** Safe zones from the templates index (x 66–1014; feed y 56–1294; Status y 250–1670). */
-export const SAFE = { feed: { x0: 66, x1: 1014, y0: 56, y1: 1294 }, status: { x0: 66, x1: 1014, y0: 250, y1: 1670 } };
-
 /** The three detail reframes of the cover photo (zoom, focus x%, focus y%). */
 export const DETAIL = [
   { z: 1.0, fx: 50, fy: 50, rot: -1.2 },
@@ -27,4 +24,4 @@ export const DETAIL = [
   { z: 1.7, fx: 62, fy: 45, rot: -0.6 },
 ] as const;
 
-export const pickSize = (size: Size, t: Sized): R => t[size] ?? t.M;
+export const pickSize = (size: Size, t: Sized): R => t[size];

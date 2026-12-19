@@ -3,21 +3,17 @@
  * Draws from the live kit and matches D-A4 (design/business-templates 4f8ec81 `templates2.js`: TPL.newin, TPL.newinS). Nothing is invented (X2):
  * a day-1 post is the shop name, the photo and "New this week"; the price pill, details and order rows appear when the shop types them.
  */
-import { PX } from '../../creator/contract';
 import { autoFrame, JOBS } from '../../creator/jobs';
 import { themeOf } from '../../creator/oklch';
 import { detailFrame } from '../../creator/lookRules';
 import { creatorOf } from './stubs';
 import type { Template } from '../../engine/types';
-import { SLIDE_H, SLIDE_W, STORY_H } from '../../engine/types';
+import { ellipsize } from '../../engine/draw';
+import { fitText } from '../../creator/fit';
 import { INK, face, isHi } from './paint';
 import { DETAIL, NEWIN_R, pickSize } from './geom';
-import { fitSpec, fitWord, type FitSpec } from './fitspecs';
-import { addPill, alpha, frame, fill, ink2, makeCx, monthName, paperGrain, post, pricePill, rule, statusCta, txt, wordmark, type Cx } from './kitdraw';
-import { addMark } from './kitdraw';
-
-/** The small memory of the product on the last slide is the same words as the cover: a zero-width mark keeps it from counting as a second place to edit them (Words points at the cover headline). */
-const ZW = '\u200B';
+import { fitSpec, fitWord } from './fitspecs';
+import { addMark, addPill, frame, fill, ink2, makeCx, monthName, paperGrain, parsePrice, post, pricePill, rule, statusCta, txt, wordmark, type Cx } from './kitdraw';
 
 const FIELDS: Template['fields'] = [
   { key: 'label', label: 'Label', labelHi: 'लेबल', value: '', placeholder: 'New in · December' },
@@ -59,14 +55,14 @@ function rightLabel(cx: Cx, status: boolean) {
   txt(cx, s, 1008, status ? 272 : 80, { role: 'lab', size: cx.hi ? (status ? 30 : 28) : 26, col: ink2(cx.th), align: 'right', upper: true, track: 0.12, tag: 'label' });
 }
 
-function printCaption(cx: Cx, status: boolean) {
+function printCaption(cx: Cx) {
   const typed = val(cx, 'label');
   const left = typed ? typed.toLowerCase() : `${cx.T.newIn.toLowerCase()} ✦`;
   const right = monthName(cx.hi).toLowerCase();
   return (g: CanvasRenderingContext2D, l: { foot: { x: number; y: number; w: number; h: number } | null }) => {
     if (!l.foot) return;
     const hiC = isHi(left) || cx.hi;
-    g.font = face('hand', status ? 44 : 44, hiC);
+    g.font = face('hand', 44, hiC);
     g.fillStyle = INK;
     g.textBaseline = 'middle';
     g.textAlign = 'left';
@@ -81,7 +77,7 @@ function coverArt(cx: Cx, status: boolean) {
   const { look } = cx.c;
   const fr = autoFrame('cr-newin', look.frame, cx.sharp, cx.c.kit).frame;
   const R = pickSize(look.size, status ? NEWIN_R.story : NEWIN_R.feed);
-  frame(cx, fr, R, look.size, { caption: fr === 'print', rot: -1.4, seed: 5, decorate: fr === 'print' ? printCaption(cx, status) : undefined });
+  frame(cx, fr, R, look.size, { caption: fr === 'print', rot: -1.4, seed: 5, decorate: fr === 'print' ? printCaption(cx) : undefined });
   return fr;
 }
 
@@ -116,6 +112,14 @@ function detail(cx: Cx, i: number) {
   }
 }
 
+/** One line at `size`, stepping down to `min`, then cut with an ellipsis: a derived line (a step, the small memory name) never drops words silently. */
+function oneLine(cx: Cx, text: string, w: number, size: number, min: number, lh: number, font: (px: number) => string) {
+  const r = fitText(cx.ctx, text, { w }, { lines: 1, size, min, lh, font });
+  if (r.state !== 'long') return { size: r.size, lines: r.lines };
+  cx.ctx.font = font(min);
+  return { size: min, lines: [ellipsize(cx.ctx, text, w)] };
+}
+
 type Row = { t: string; s: string };
 function orderRows(cx: Cx): Row[] {
   const rows: Row[] = ['o1', 'o2', 'o3'].map((k) => ({ t: val(cx, k), s: val(cx, k + 's') })).filter((r) => r.t);
@@ -135,13 +139,11 @@ function slide4(cx: Cx) {
     const y = 330 + i * 232;
     fill(cx, 72, y, 936, 2, rule(th));
     txt(cx, String(i + 1), 72, y + 30, { role: 'disp', size: 120, col: i === 0 ? th.acc : th.ink, lead: 1, loud: i === 0, tag: 'step number' });
-    const spec: FitSpec = { box: { w: 780 }, opts: { lines: 1, size: 44, min: 30, lh: 1.3, font: (px) => face('body', px, isHi(r.t), 600) } };
-    const f = fitWord(cx.ctx, r.t, spec);
-    txt(cx, '', 220, y + 44, { role: 'body', size: f.res.size, lines: f.res.lines, col: th.ink, weight: 600, hi: isHi(r.t), tag: 'step' });
+    const f = oneLine(cx, r.t, 780, 44, 30, 1.3, (px) => face('body', px, isHi(r.t), 600));
+    txt(cx, '', 220, y + 44, { role: 'body', size: f.size, lines: f.lines, col: th.ink, weight: 600, hi: isHi(r.t), tag: 'step' });
     if (r.s) {
-      const s2: FitSpec = { box: { w: 780 }, opts: { lines: 1, size: 34, min: 26, lh: 1.3, font: (px) => face('body', px, isHi(r.s), 500) } };
-      const g = fitWord(cx.ctx, r.s, s2);
-      txt(cx, '', 220, y + (hiT ? 116 : 108), { role: 'body', size: g.res.size, lines: g.res.lines, col: ink2(th), hi: isHi(r.s), tag: 'step line' });
+      const g = oneLine(cx, r.s, 780, 34, 26, 1.3, (px) => face('body', px, isHi(r.s), 500));
+      txt(cx, '', 220, y + (hiT ? 116 : 108), { role: 'body', size: g.size, lines: g.lines, col: ink2(th), hi: isHi(r.s), tag: 'step line' });
     }
   });
   if (rows.length) fill(cx, 72, 330 + rows.length * 232, 936, 2, rule(th));
@@ -154,21 +156,16 @@ function slide4(cx: Cx) {
   const bottom = 1278;
   let y = bottom;
   if (price) {
-    const p = priceTextOnly(price);
+    const pp = parsePrice(price)!;
     y -= 34;
-    txt(cx, p + ZW, 252, y, { role: 'num', size: 34, col: ink2(th), lead: 1, tag: 'step price' });
+    txt(cx, 'raw' in pp ? pp.raw : '₹' + pp.num + (pp.unit ? ' ' + pp.unit : ''), 252, y, { role: 'num', size: 34, col: ink2(th), lead: 1, tag: 'step price', decor: true });
     y -= 12;
   }
   if (name) {
-    const spec: FitSpec = { box: { w: 560 }, opts: { lines: 1, size: hiT ? 48 : 54, min: 34, lh: hiT ? 1.22 : 0.95, font: (px) => face('disp', px, isHi(name)) } };
-    const f = fitWord(cx.ctx, name, spec);
-    const lh = (hiT ? 1.22 : 0.95) * f.res.size;
-    txt(cx, '', 252, y - lh, { role: 'disp', size: f.res.size, lines: f.res.lines.map((l) => l + ZW), col: th.ink, tag: 'step name' });
+    const f = oneLine(cx, name, 560, hiT ? 48 : 54, 34, hiT ? 1.22 : 0.95, (px) => face('disp', px, isHi(name)));
+    txt(cx, '', 252, y - (hiT ? 1.22 : 0.95) * f.size, { role: 'disp', size: f.size, lines: f.lines, col: th.ink, tag: 'step name', decor: true });
   }
 }
-
-/** "₹1,100 / kg" as one plain line (the small memory line). */
-const priceTextOnly = (s: string) => (/^\s*(₹|rs\.?|inr)/i.test(s) ? s.trim() : /^\s*\d/.test(s) ? '₹' + s.trim() : s.trim());
 
 function drawFeed(cx: Cx, i: number) {
   fill(cx, 0, 0, 1080, 1350, cx.th.bg);
@@ -180,9 +177,8 @@ function drawFeed(cx: Cx, i: number) {
 
 function drawStatus(cx: Cx) {
   const th = cx.th;
-  const { look } = cx.c;
   fill(cx, 0, 0, 1080, 1920, th.bg);
-  const fr = coverArtStatus(cx);
+  const fr = coverArt(cx, true);
   wordmark(cx, 72, 258, 44, th.ink, { maxW: 520 });
   if (fr !== 'print') rightLabel(cx, true);
   const hd = headline(cx, true);
@@ -192,11 +188,7 @@ function drawStatus(cx: Cx) {
   if (price) pricePill(cx, price.text, { x: 1008, y: 1270, h: 72, anchor: 'right', loud: true, size: price.res.size });
   else addPill(cx, cx.T.addPrice, 1008, 1270, 72, 'right');
   statusCta(cx, 1580);
-  void look;
   paperGrain(cx, 1080, 1920);
-}
-function coverArtStatus(cx: Cx) {
-  return coverArt(cx, true);
 }
 
 function make(status: boolean): Template {
@@ -234,4 +226,3 @@ function make(status: boolean): Template {
 
 export const newinFeed = make(false);
 export const newinStatus = make(true);
-void [PX, SLIDE_W, SLIDE_H, STORY_H, alpha];

@@ -3,18 +3,16 @@
  * D-A4 (design/business-templates 4f8ec81 `templates2.js` TPL.restock). A soft photo cannot go full bleed: auto-mat falls back to the shop's own frame.
  * Nothing invented (X2): "BACK" and "Back in stock" are the job itself; the city is the kit's; a name, price and count appear only when typed.
  */
-import { PX } from '../../creator/contract';
+import { PX, markAll, type Mark } from '../../creator/contract';
 import { autoFrame } from '../../creator/jobs';
-import { markAll } from '../../creator/contract';
 import { themeOf } from '../../creator/oklch';
 import { creatorOf } from './stubs';
 import type { Template } from '../../engine/types';
-import { INK, PAPER, face, isHi, rrectPath } from './paint';
+import { INK, PAPER, isHi, face } from './paint';
 import { RESTOCK_R, pickSize } from './geom';
 import { fitSpec, fitWord } from './fitspecs';
-import { addMark, addPill, frame, fill, makeCx, paperGrain, post, sharperChip, txt, wordmark, type Cx } from './kitdraw';
+import { addMark, addPill, frame, fill, makeCx, paperGrain, post, pricePill, sharperChip, txt, wordmark, type Cx } from './kitdraw';
 import { warpRingText } from '../../engine/ring-text';
-import { parsePrice } from './kitdraw';
 
 const FIELDS: Template['fields'] = [
   { key: 'word', label: 'Stamp word', labelHi: 'स्टैंप का शब्द', value: '', placeholder: 'BACK · 3 LEFT' },
@@ -32,6 +30,33 @@ function ringLabel(cx: Cx) {
   const dot = hiL ? ' • ' : ' · ';
   const unit = typed || cx.T.backInStock + (city ? dot + (hiL ? city : city.toUpperCase()) : '');
   return { s: `${unit}${dot}${unit}${dot}`, hi: isHi(unit) };
+}
+
+/** The ring of text baked once per (label, size): the slice warp is ~600 draws, and the post redraws on every keystroke. */
+const rings = new Map<string, { cv: HTMLCanvasElement; marks: Mark[] }>();
+function ringBitmap(label: string, hi: boolean, D: number, size: number) {
+  const key = `${label}|${hi}|${D}|${size}`;
+  let r = rings.get(key);
+  if (!r) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = D;
+    const g = cv.getContext('2d')!;
+    g.scale(PX, PX); // the canvas is in post px; warpRingText wants design units
+    const rBase = D / 2 - size * 0.95;
+    const res = warpRingText(g, label, {
+      cx: D / 2 / PX,
+      cy: D / 2 / PX,
+      r: rBase / PX,
+      size,
+      font: (px) => (hi ? `700 ${px}px Mukta, "Anek Devanagari", sans-serif` : face('lab', px, false, 600)),
+      color: PAPER,
+      fill: 2 * Math.PI * rBase * 0.97,
+    });
+    r = { cv, marks: res.marks };
+    if (rings.size > 12) rings.delete(rings.keys().next().value!);
+    rings.set(key, r);
+  }
+  return r;
 }
 
 function stamp(cx: Cx, story: boolean, full: boolean, W: number) {
@@ -71,22 +96,10 @@ function stamp(cx: Cx, story: boolean, full: boolean, W: number) {
   ctx.stroke();
   addMark(cx, { kind: 'opaque', x: sx, y: sy, w: D, h: D, loud: true, tag: 'stamp' });
   const ring = ringLabel(cx);
-  const hiR = ring.hi || cx.hi;
   const rs = story ? 32 : 26;
-  const rBase = D / 2 - rs * 0.95;
-  ctx.save();
-  ctx.scale(PX, PX);
-  const rr = warpRingText(ctx, ring.s, {
-    cx: cxm / PX,
-    cy: cym / PX,
-    r: rBase / PX,
-    size: rs,
-    font: (px) => (hiR ? `700 ${px}px Mukta, "Anek Devanagari", sans-serif` : face('lab', px, false, 600)),
-    color: PAPER,
-    fill: 2 * Math.PI * rBase * 0.97,
-  });
-  ctx.restore();
-  markAll(rr.marks, cx.ox, 0);
+  const rr = ringBitmap(ring.s, ring.hi || cx.hi, D, rs);
+  ctx.drawImage(rr.cv, sx, sy, D, D);
+  markAll(rr.marks, cx.ox + sx, sy);
   // the word, centred in the disc
   const wHi = isHi(word);
   const lh = (wHi ? 1.15 : 0.9) * f.res.size;
@@ -129,7 +142,8 @@ function draw(cx: Cx, story: boolean) {
   const f = fitWord(ctx, sub, spec);
   txt(cx, '', 72, story ? 1330 : full ? 950 : 962, { role: 'disp', size: f.res.size, lines: f.res.lines, col: textCol, pill: full, tag: 'headline' });
   const name = val(cx, 'name');
-  const price = parsePrice(val(cx, 'price'));
+  const priceStr = val(cx, 'price');
+  const price = priceStr !== '';
   if (!name && !price) addPill(cx, cx.T.addPrice, 72, story ? 1546 : 1196, 60);
   if (name || price) {
     const y = story ? 1546 : 1196;
@@ -141,57 +155,13 @@ function draw(cx: Cx, story: boolean) {
       x = r.x1 + 20;
     }
     if (price) {
-      const size = 33;
-      const parts =
-        'raw' in price
-          ? [{ s: price.raw, font: face('num', size, false), gap: 0 }]
-          : [
-              { s: '₹', font: face('num', Math.max(26, size * 0.8), false), gap: 4 },
-              { s: price.num, font: face('num', size, false), gap: price.unit ? 10 : 0 },
-              ...(price.unit ? [{ s: price.unit, font: face('body', Math.max(26, size * 0.85 * 0.9), isHi(price.unit), 500), gap: 0 }] : []),
-            ];
-      outlinedPill(cx, parts, x, y, 60, full ? PAPER : 'transparent', full ? PAPER : th.ink, full ? INK : th.ink);
+      const pf = fitSpec('cr-restock', 'price', { fmt: story ? 'status916' : 'feed45', look, hi: cx.hi, text: priceStr })!;
+      const pt = fitWord(ctx, priceStr, pf);
+      pricePill(cx, pt.text, { x, y, h: 60, size: pt.res.size, bg: full ? PAPER : 'transparent', border: full ? PAPER : th.ink, col: full ? INK : th.ink });
     }
   }
   if (af.auto) sharperChip(cx, 72, story ? 332 : 1270);
   paperGrain(cx, W, H);
-}
-
-function outlinedPill(cx: Cx, runs: { s: string; font: string; gap: number }[], x: number, y: number, h: number, bg: string, border: string, col: string) {
-  const { ctx } = cx;
-  const ws = runs.map((r) => {
-    ctx.font = r.font;
-    return ctx.measureText(r.s).width;
-  });
-  const inner = ws.reduce((a, b) => a + b, 0) + runs.slice(0, -1).reduce((a, r) => a + r.gap, 0);
-  const w = Math.round(inner + 52);
-  ctx.save();
-  rrectPath(ctx, x, y, w, h, h / 2);
-  if (bg !== 'transparent') {
-    ctx.fillStyle = bg;
-    ctx.fill();
-  }
-  ctx.strokeStyle = border;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-  addMark(cx, { kind: 'opaque', x, y, w, h, tag: 'price' });
-  let big = 0;
-  ws.forEach((v, i) => v > ws[big] && (big = i));
-  ctx.font = runs[big].font;
-  const mb = ctx.measureText(runs[big].s);
-  const base = y + h / 2 + (mb.actualBoundingBoxAscent - mb.actualBoundingBoxDescent) / 2;
-  let cur = x + 26;
-  runs.forEach((r, i) => {
-    ctx.font = r.font;
-    ctx.fillStyle = col;
-    ctx.globalAlpha = i === runs.length - 1 && runs.length > 2 ? 0.8 : 1;
-    ctx.fillText(r.s, cur, base);
-    ctx.globalAlpha = 1;
-    const m = ctx.measureText(r.s);
-    addMark(cx, { kind: 'text', x: cur, y: base - m.actualBoundingBoxAscent, w: ws[i], h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, text: r.s, px: parseFloat(/([\d.]+)px/.exec(r.font)?.[1] ?? '0'), pill: true, tag: 'price' });
-    cur += ws[i] + r.gap;
-  });
 }
 
 function make(story: boolean): Template {
@@ -219,4 +189,3 @@ function make(story: boolean): Template {
 }
 export const restockStatus = make(true);
 export const restockFeed = make(false);
-void PX;
