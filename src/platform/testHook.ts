@@ -116,6 +116,19 @@ const hook = {
     }
   },
   audioProbe,
+  /**
+   * ShareKit loop (android/ci/sharein.sh): stages `n` small JPEGs and sends them with ShareKit.shareTo. With the app's own package as `pkg` this is a real
+   * ACTION_SEND(_MULTIPLE) with ClipData and FileProvider grants arriving at the share-in alias; a package that is not installed ends in the system chooser.
+   */
+  async shareKitSend(pkg: string, n: number) {
+    const { shareTo } = await import('./shareKit');
+    const t = tag();
+    const outs: Exported[] = [];
+    for (let i = 0; i < n; i++) outs.push({ blob: await jpeg(600, 800, (i * 40) % 360), name: `pqkit-${t}-${i + 1}.jpg`, type: 'image/jpeg' });
+    const r = { n, via: await shareTo({ files: outs, pkg: pkg || undefined, text: 'caption test' }) };
+    log('shareKitSend', r);
+    return r;
+  },
   /** Saves one fake MP4 of `mb` MB (default 20). Resolves with its name, size and sha256, and how the save went. */
   async saveVideo(mb = 20) {
     const name = `pqtest-${tag()}.mp4`;
