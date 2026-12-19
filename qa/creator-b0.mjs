@@ -59,7 +59,14 @@ const r = await page.evaluate(async () => {
   const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.9));
   const { createCreatorDraft } = await import('/src/creator/draft.ts');
   const id = await createCreatorDraft({ job: 'cr-restock', fmt: 'status916', photos: [{ blob, ow: 3000, oh: 4000 }] });
+  // a photo the intake already decoded is reused, not decoded again
+  const pre = { el: cv, w: 900, h: 1200, info: { ow: 900, oh: 1200, state: 'done', refine: 'none', kind: 'none', faces: [], focus: null } };
+  const t1 = performance.now();
+  const id2 = await createCreatorDraft({ job: 'cr-newin', fmt: 'feed45', photos: [{ blob, ow: 4000, oh: 3000, img: pre }] });
+  out.pre = { ms: Math.round(performance.now() - t1) };
   const db = await import('/src/drafts/db.ts');
+  out.pre.ow = JSON.parse((await db.getDraft(id2)).json).raw[0]?.info?.ow;
+  await db.deleteDrafts([id2]);
   const rec = await db.getDraft(id);
   out.rec = { v: rec.v, tpl: rec.tplId };
   const j = JSON.parse(rec.json);
@@ -178,6 +185,7 @@ ok('fitText: short fits, long steps down, too long says long', r.fit[0].state ==
 ok('drawFrame returns inner (inset by the scallop gap), 1 photo mark, no tilt', r.frame.marks === 1 && r.frame.inner.w < 100 && r.frame.inner.w > 80 && r.frame.rot === 0);
 ok('marks inside decorate are mapped to post px (size kept) and through a tilt', Math.abs(r.decor.px - 40) < 0.01 && Math.abs(r.decor.x - 100) < 3 && r.decor.rotW < r.decor.rotH + 1 && Math.abs(r.decor.rotH - r.decor.w) < 3, JSON.stringify(r.decor));
 ok('ring text is baked: the second draw makes no canvas', r.ring.first >= 2 && r.ring.second === 0, JSON.stringify(r.ring));
+ok('a pre-decoded photo is reused (no decode wait) and keeps the original size', r.pre.ms < 1500 && r.pre.ow === 4000, JSON.stringify(r.pre));
 ok('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 await browser.close();
 process.exit(fails ? 1 : 0);

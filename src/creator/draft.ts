@@ -1,4 +1,5 @@
 import { newDraft, type Draft } from '../ui/Editor';
+import type { Img } from '../engine/types';
 import { loadFile, PREVIEW_SIDE } from '../engine/photo';
 import { newId } from '../drafts/store';
 import { saver } from '../drafts/queue';
@@ -7,13 +8,17 @@ import { JOBS, templateFor } from './jobs';
 import { liveKit } from './live';
 import type { Fmt, JobId, Look } from './contract';
 
-/** A photo for a new Creator draft: the stored copy, and the size of the ORIGINAL (the stored copy is 2048 px, but bleed needs the original ≥ 1600 px: AC-A2, `sharp`). */
-export type CreatorPhoto = Blob | { blob: Blob; ow?: number; oh?: number; name?: string };
+/**
+ * A photo for a new Creator draft: the stored copy, and the size of the ORIGINAL (the stored copy is 2048 px, but bleed needs the original ≥ 1600 px: AC-A2, `sharp`).
+ * `img` = the same photo already decoded (the intake sheet decoded it to show the 3 jobs): the draft reuses it instead of decoding again (saves up to 2.5 s on the tap).
+ * It is kept as is: its `src` file (made from `blob` when it has none) is what gets written to the drafts store.
+ */
+export type CreatorPhoto = Blob | { blob: Blob; ow?: number; oh?: number; name?: string; img?: Img };
 
-const asFile = (p: CreatorPhoto, i: number): { file: File; ow?: number; oh?: number } => {
+const asFile = (p: CreatorPhoto, i: number): { file: File; ow?: number; oh?: number; img?: Img } => {
   const o = p instanceof Blob ? { blob: p } : p;
   const type = o.blob.type || 'image/jpeg';
-  return { file: new File([o.blob], o.name ?? `creator-${i}.${type.split('/')[1] || 'jpg'}`, { type, lastModified: Date.now() }), ow: 'ow' in o ? o.ow : undefined, oh: 'oh' in o ? o.oh : undefined };
+  return { file: new File([o.blob], o.name ?? `creator-${i}.${type.split('/')[1] || 'jpg'}`, { type, lastModified: Date.now() }), ow: 'ow' in o ? o.ow : undefined, oh: 'oh' in o ? o.oh : undefined, img: 'img' in o ? o.img : undefined };
 };
 
 /** Waits (at most `ms`) until the photo's first look (faces, sharpness) is done: the record keeps `ow` only for a photo that was looked at (codec keepInfo). */
@@ -36,8 +41,8 @@ export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: Crea
     base.raw.map(async (_, i) => {
       const p = o.photos[i];
       if (!p) return null;
-      const { file, ow, oh } = asFile(p, i);
-      const img = await loadFile(file, PREVIEW_SIDE).catch(() => null);
+      const { file, ow, oh, img: given } = asFile(p, i);
+      const img = given ? { ...given, src: given.src ?? file, info: given.info } : await loadFile(file, PREVIEW_SIDE).catch(() => null);
       if (img?.info && ow && oh) Object.assign(img.info, { ow, oh });
       await settled(img?.info, 2500);
       return img;
