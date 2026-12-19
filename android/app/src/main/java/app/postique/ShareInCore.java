@@ -307,6 +307,11 @@ final class ShareInCore {
         }
     }
 
+    /** Runs something on the worker pool: nothing in ShareKit that touches the disk, the lock or the system's services may run on the UI thread. */
+    static void async(Runnable r) {
+        POOL.execute(r);
+    }
+
     /** Photos no record names (a crash between the two writes) and old ones. Called when the app starts; runs on a worker. */
     static void sweep(Context c) {
         final Context app = c.getApplicationContext();

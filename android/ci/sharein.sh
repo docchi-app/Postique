@@ -284,6 +284,11 @@ ack_all
 
 # ---- the end ----
 adb logcat -d > "$OUT/logcat.txt"
-if grep -A3 'FATAL EXCEPTION' "$OUT/logcat.txt" | grep "Process: $PKG" || grep "ANR in $PKG" "$OUT/logcat.txt"; then fail "crash or ANR in logcat"; fi
+if grep -A3 'FATAL EXCEPTION' "$OUT/logcat.txt" | grep "Process: $PKG" || grep "ANR in $PKG" "$OUT/logcat.txt"; then
+  fail "crash or ANR in logcat"
+  # What the system says about it (the reason, the load, which threads used the CPU): enough to tell our code from a starved emulator.
+  grep -m1 -A22 "ANR in $PKG" "$OUT/logcat.txt" | cut -c1-220
+  grep -m3 -E 'Skipped [0-9]+ frames|Davey!' "$OUT/logcat.txt" | cut -c1-200
+fi
 [ "$status" = 0 ] && echo "PASS: ShareKit (share in and out)"
 exit $status
