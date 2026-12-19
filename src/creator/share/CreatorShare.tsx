@@ -19,6 +19,7 @@ function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
     formats: JOBS[job].formats,
     feedSlides: feedSlidesOf(job),
     facts: factsOf(d),
+    creator: kitStore.peek()?.kind === 'creator',
     number: liveKit().wa?.number,
     async saveNumber(digits) {
       const k = kitStore.peek();

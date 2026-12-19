@@ -48,8 +48,11 @@ export type Layout = {
   choose: boolean;
 };
 
-export function layoutFor(all: Target[], last: TargetId | undefined): Layout {
+/** `creator`: an @handle creator posts to Instagram first (screen 37): with nothing remembered the Instagram post leads and the two-WhatsApp question waits for a WhatsApp tap. */
+export function layoutFor(all: Target[], last: TargetId | undefined, creator = false): Layout {
   const remembered = all.find((t) => t.id === last);
+  const post = creator && !remembered ? all.find((t) => t.kind === 'post') : undefined;
+  if (post) return { lead: post, rows: [], tiles: all.filter((t) => t !== post), choose: false };
   const wapps = all.filter((t) => t.id === 'wa' || t.id === 'wab');
   const choose = wapps.length === 2 && remembered?.kind !== 'status';
   // Business first when nothing is remembered: the shop's own number lives there (`targetsFor` lists it first).

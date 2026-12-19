@@ -16,6 +16,8 @@ export type CaptionFacts = {
   number?: string;
   /** What the person picked from their price list after Share → Postique. */
   item?: { name: string; price?: string };
+  /** The name the hashtag is made from when it is not `name` (a creator's @handle: their posts say "New this week." with no shop wording). */
+  tagFrom?: string;
 };
 
 /** The 10 national digits of an Indian number typed with or without +91 / 0, else the digits as they are. */
@@ -46,19 +48,19 @@ const T = {
   en: {
     newin: (n: string) => (n ? `New this week at ${n}.` : 'New this week.'),
     newinItem: (i: string) => `New in: ${i}.`,
-    offer: (n: string) => (n ? `Offer at ${n}.` : ''),
-    restock: (n: string) => (n ? `Back in stock at ${n}.` : ''),
+    offer: (n: string) => (n ? `Offer at ${n}.` : 'Offer.'),
+    restock: (n: string) => (n ? `Back in stock at ${n}.` : 'Back in stock.'),
     restockItem: (i: string, n: string) => `Back in stock: ${i}.${n ? ` ${n}.` : ''}`,
-    prices: (n: string) => (n ? `Price list · ${n}.` : ''),
+    prices: (n: string) => (n ? `Price list · ${n}.` : 'Price list.'),
     order: (num: string) => `Order on WhatsApp ${num}.`,
   },
   hi: {
     newin: (n: string) => (n ? `इस हफ़्ते ${n} में नया।` : 'इस हफ़्ते नया।'),
     newinItem: (i: string) => `नया: ${i}।`,
-    offer: (n: string) => (n ? `${n} पर ऑफ़र।` : ''),
-    restock: (n: string) => (n ? `${n} में फिर से स्टॉक में।` : ''),
+    offer: (n: string) => (n ? `${n} पर ऑफ़र।` : 'ऑफ़र।'),
+    restock: (n: string) => (n ? `${n} में फिर से स्टॉक में।` : 'फिर से स्टॉक में।'),
     restockItem: (i: string, n: string) => `फिर से स्टॉक में: ${i}।${n ? ` ${n}।` : ''}`,
-    prices: (n: string) => (n ? `दाम की सूची · ${n}।` : ''),
+    prices: (n: string) => (n ? `दाम की सूची · ${n}।` : 'दाम की सूची।'),
     order: (num: string) => `WhatsApp पर ऑर्डर करें ${num}।`,
   },
 };
@@ -76,7 +78,7 @@ export function captionParts(f: CaptionFacts): { body: string; tag: string } {
     'cr-restock': item ? t.restockItem(item, name) : t.restock(name),
     'cr-prices': t.prices(name),
   }[f.job];
-  return { body: [lead, f.number ? t.order(prettyNumber(f.number)) : ''].filter(Boolean).join(' '), tag: hashtagOf(name) };
+  return { body: [lead, f.number ? t.order(prettyNumber(f.number)) : ''].filter(Boolean).join(' '), tag: hashtagOf(f.tagFrom ?? name) };
 }
 
 export function buildCaption(f: CaptionFacts): string {

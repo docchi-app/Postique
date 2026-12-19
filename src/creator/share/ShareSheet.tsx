@@ -26,6 +26,8 @@ export type ShareSubject = {
   feedSlides: number;
   /** Caption facts without the number (the sheet adds the number the person gave). */
   facts: Omit<CaptionFacts, 'number'>;
+  /** The kit is a creator's (an @handle): Instagram leads and the WhatsApp number is asked only when a WhatsApp target is tapped. */
+  creator?: boolean;
   /** The kit's number when already given. */
   number?: string;
   /** Persist the number into the kit (the live kit re-renders posts with "Order on WhatsApp …"). */
@@ -105,10 +107,10 @@ function labels(x: Target, t: DStrings, slides: number) {
   const gets = x.kind === 'status' ? t.statusLine(fmt) : x.kind === 'save' ? t.toPhone : x.kind === 'post' && slides > 1 ? t.slides(slides) : fmt;
   return {
     /** The big button's title: "Post · Instagram". */
-    title: x.kind === 'status' || x.kind === 'save' ? word : `${word} · ${t.igWord}`,
+    title: x.kind === 'status' || x.kind === 'save' ? word : `${word}${t.sep}${t.igWord}`,
     fmt,
     gets,
-    tileTitle: word,
+    tileTitle: x.kind === 'status' ? t.waName : word,
     tileSub: x.kind === 'status' ? (x.id === 'wab' ? t.businessWord : x.id === 'wa' ? t.personalWord : t.statusWord) : x.kind === 'save' ? t.toPhone : t.igWord,
   };
 }
@@ -186,7 +188,8 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
   const [inst, setInst] = useState<Installed | null>(null);
   const [last, setLast] = useState<TargetId | undefined>(() => lastTarget());
   const [number, setNumber] = useState<string | undefined>(subject.number);
-  const [asking, setAsking] = useState(() => !subject.number && !askSnoozed());
+  const [asking, setAsking] = useState(() => !subject.number && !askSnoozed() && !subject.creator);
+  const askedForWa = useRef(false);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<Busy | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -225,7 +228,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     };
   }, []);
 
-  const lay = inst ? layoutFor(targetsFor(subject.formats, inst), last) : null;
+  const lay = inst ? layoutFor(targetsFor(subject.formats, inst), last, subject.creator) : null;
   const { body, tag } = useMemo(() => captionParts({ ...subject.facts, number }), [subject.facts, number]);
   const caption = [body, tag].filter(Boolean).join(' ');
 
@@ -290,6 +293,11 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
   const go = async (target: Target) => {
     if (busy) return;
     haptic();
+    // A creator is asked for a WhatsApp number once, the first time they pick a WhatsApp target (nothing is sent yet).
+    if (subject.creator && target.kind === 'status' && !number && !askedForWa.current && !askSnoozed()) {
+      askedForWa.current = true;
+      return setAsking(true);
+    }
     const save = target.kind === 'save';
     const video = target.kind === 'reel';
     // The caption first, straight from the tap: the browser only lets the page write the clipboard close to a gesture, and a Reel takes seconds to make.
