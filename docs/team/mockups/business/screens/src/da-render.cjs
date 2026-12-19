@@ -53,7 +53,7 @@ const JOBS = [
   F({ out: 'setup-c', edit: `hidePhoto(); hideIncl(COPY.k1.fest.order);` }),
   // Today flow: the slot waits for today's photo / uses Tue's photo
   F({ out: 'fest-k1-empty', edit: `hidePhoto();` }),
-  F({ out: 'fest-k1-tue', photos: `PHOTOS.k1.fest = [{ n: 'k1-cake', fx: 50 }];` }),
+  F({ out: 'fest-k1-tue', photos: `PHOTOS.k1.fest = [{ n: 'k1-cake2', fy: 58 }];` }),
   // no kit yet: D-A's layouts in a neutral kit with empty slots
   { tpl: 'newin', kit: 'k0', out: 'k0-newin', edit: `hidePrice(); dashLogo('rgba(27,23,20,.45)');` },
   { tpl: 'reel', kit: 'k0', fmt: 'story', t: 0, beat: 0.6667, out: 'k0-reel', edit: `hidePrice(); dashLogo('rgba(27,23,20,.45)');` },

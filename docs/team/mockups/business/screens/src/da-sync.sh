@@ -13,7 +13,7 @@ for f in elegant/newin-k1-s1 elegant/newin-k2-s1 elegant/newin-k3-s1 elegant/ree
   collab/newin-c1-s1 collab/newin-c1-s2 collab/newin-c1-status; do
   git show "$SHA:$T/$f.jpg" > "da/x/$(basename $f).jpg"
 done
-for p in k1-cake k1-stack k1-plum k1-plum.ugly k1-brownie k1-pista k1-earlgrey k2-indigo k2-drape k2-redblue k3-hand1 k3-hand2 k3-hand4; do
+for p in k1-cake2 k1-cookies k1-brownies k1-cake k1-plum k1-plum.ugly k1-earlgrey k2-drape; do
   git show "$SHA:$T/_renderer/photos/use/$p.jpg" > "da/photos/$p.jpg"
 done
 git show "$SHA:$T/reels/keys-product-reel-c1-collab/00000__f0-hook.jpg" > da/x/reel-c1-frame0.jpg

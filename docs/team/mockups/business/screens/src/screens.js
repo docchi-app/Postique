@@ -197,7 +197,7 @@ add('06-setup-5-photos', setup(5, `${prevPost(236, G('setup-c'), 'photo')}
   <button class="btn" data-tap="addphotos">${I.photos} Add photos</button></div>`));
 add('06b-setup-5-photos-added', setup(5, `${prevPost(206, G('fest-k1-d1'), 'photo')}
   <div class="foot"><h2 class="q">3 photos of what you sell</h2><p class="qs">Your posts start with these.</p>
-  <div class="slots"><div class="sl f"><img src="${PHO('k1-plum')}"></div><div class="sl f"><img src="${PHO('k1-cake')}"></div><div class="sl f"><img src="${PHO('k1-stack')}"></div></div>
+  <div class="slots"><div class="sl f"><img src="${PHO('k1-plum')}"></div><div class="sl f"><img src="${PHO('k1-cake2')}"></div><div class="sl f"><img src="${PHO('k1-cookies')}"></div></div>
   <button class="btn" data-tap="next">Next</button></div>`));
 add('07-setup-6-done', setup(6, `<div class="prev" style="position:relative">
     <div class="pw" style="position:absolute;width:150px;left:calc(50% - 170px);top:calc(50% - 80px);transform:rotate(-7deg);opacity:.85">${tcard(G('prices-k1-d1'))}</div>
@@ -260,7 +260,7 @@ function editor({ title, sub, canvas, cw, panel, extra = '', cta = 'Share', time
     <div class="stage"><div class="cv" style="width:${cw}px">${canvas}</div></div>${panel}${extra}</div>${gbar()}`;
 }
 const etabs = (on = 0) => `<div class="etabs">${[[I.img, 'Photos'], [I.words, 'Words'], [I.look, 'Look'], [I.drop, 'Colour'], [I.type, 'Type']].map(([i, n], j) => `<div class="${j === on ? 'on' : ''}">${i}${n}</div>`).join('')}</div>`;
-const REC = [['k1-cake', 'Tue', 1], ['k1-stack', 'Mon'], ['k1-brownie', 'Sun', 1], ['k1-pista', 'Sat']];
+const REC = [['k1-cake2', 'Tue', 1], ['k1-cookies', 'Mon'], ['k1-brownies', 'Sun', 1], ['k1-cake', 'Sat']];
 const recent = (first = '', items = REC) => `<div class="recent">${first}${items.map(([p, d, st]) => `<div class="rc"><div class="im"><img src="${PHO(p)}">${st ? `<span class="st">${I.star}</span>` : ''}</div><small>${d}</small></div>`).join('')}</div>`;
 const CW = 334;
 const panelPhotos = (first, hint) => `<div class="panel"><div class="grab"><i></i></div><div class="ptxt"><span>${hint}</span></div>${recent(first)}${etabs(0)}</div>`;
@@ -285,7 +285,7 @@ add('17-today-photo-picker', `${sbar(false, '9:12')}<div class="app"><div class=
     <div class="dh">Yesterday</div>
     <div class="pg"><div><img src="${PH.friends}"></div><div><img src="${PH.rain}"></div><div><img src="${PH.popcorn}"></div><div><img src="${PH.chaihand}"></div><div><img src="${PH.palm}"></div><div><img src="${PH.dosa}"></div></div>
     <div class="dh">Tue, 15 Dec</div>
-    <div class="pg"><div><img src="${PHO('k1-cake')}"></div><div><img src="${PH.lane}"></div><div><img src="${PH.auto}"></div></div></div>${gbar()}`);
+    <div class="pg"><div><img src="${PHO('k1-cake2')}"></div><div><img src="${PH.lane}"></div><div><img src="${PH.auto}"></div></div></div>${gbar()}`);
 
 add('18-today-editor-photo-added', editor({ title: 'Merry Christmas', sub: 'Today’s post', cw: CW,
   canvas: canvasImg(X('fest-k1')),
