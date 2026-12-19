@@ -19,6 +19,10 @@ export type FitOpts = {
   font: (px: number) => string;
   /** Step in px (draw.js: 3). */
   step?: number;
+  /** Letter-spacing in em applied while measuring (the mockup's display face: −0.01). Draw with the same value. */
+  spacing?: number;
+  /** CSS `text-wrap: balance` (the mockup's display text): the same number of lines, as even as they can be. */
+  balance?: boolean;
 };
 export type FitResult = { size: number; lines: string[]; state: FitState; /** Height the lines take, px. */ h: number };
 
@@ -50,12 +54,28 @@ export function fitText(ctx: CanvasRenderingContext2D, s: string, box: { w: numb
   let res!: { lines: string[]; wide: boolean };
   const over = () => {
     ctx.font = o.font(size);
+    if (o.spacing && 'letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${o.spacing * size}px`;
     res = breakLines(ctx, s, box.w);
     return res.wide || res.lines.length > o.lines || (maxH > 0 && res.lines.length * lh * size > maxH);
   };
   let guard = 80;
-  while (over() && size - step >= o.min && guard--) size -= step;
+  // Verbatim from draw.js: step while over and size > min, so the last step may land up to `step - 1` px under `min`.
+  while (over() && size > o.min && guard--) size -= step;
   const bad = over();
+  if (o.balance && res.lines.length > 1 && !res.wide) {
+    // Narrow the box until one more line would be needed, keep the narrowest width that still gives this line count.
+    const n = res.lines.length;
+    let lo = 0;
+    let hi = box.w;
+    for (let i = 0; i < 14; i++) {
+      const mid = (lo + hi) / 2;
+      const t = breakLines(ctx, s, mid);
+      if (!t.wide && t.lines.length <= n) hi = mid;
+      else lo = mid;
+    }
+    res = breakLines(ctx, s, hi);
+  }
   ctx.font = saved;
+  if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = '0px';
   return { size, lines: res.lines, h: res.lines.length * lh * size, state: bad ? 'long' : size === o.size ? 'fits' : 'smaller' };
 }

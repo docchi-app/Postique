@@ -38,6 +38,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Creator R1 checker (docs/team/features/creator-r1.md AC-C4): every Look option x 3 fake kits x formats, plus long names, through the mockups' rules
+      # (26 px floor, safe zones, text on text/photo, one loud thing). About a minute. Red step, deploy unaffected (like the Trending check below).
+      - name: Creator check
+        continue-on-error: true
+        run: |
+          npm i --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+          node qa/creator-check.mjs
       # Postique beats (docs/team/features/music-w3.md): the committed songs next to the site, never in the app bundle (the web update below packs dist-native).
       - name: Music library
         run: |

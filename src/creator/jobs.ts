@@ -18,13 +18,16 @@ const SIGNATURE: Record<JobId, Partial<Record<FrameId, FrameId>>> = {
   'cr-prices': { scallop: 'scallop', print: 'print', cameo: 'deckle', stack: 'print' },
 };
 
-function make(id: JobId, formats: Fmt[], frames: FrameId[]): Job {
+function make(id: JobId, formats: Fmt[], frames: FrameId[], nameKeys: string[] = ['name']): Job {
   const first = formats[0];
   return {
     id,
     formats,
     templateOf: Object.fromEntries(formats.map((f) => [f, templateId(id, f, first)])) as Job['templateOf'],
     options: { sizes: SIZES, frames, needsSharp: frames.filter((f) => f === 'bleed') },
+    nameKeys,
+    // B0 stub: the shop's own name only (a real post adds the product and price the person types).
+    copy: (k: Kit) => ({ name: k.name }),
     defaults: (k: Kit): Look => {
       const f = SIGNATURE[id][k.signature] ?? frames[0];
       return { style: 'elegant', size: 'M', frame: frames.includes(f) ? f : frames[0], swatch: 'tint' };

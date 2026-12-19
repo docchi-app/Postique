@@ -6,8 +6,9 @@
 import { drawFrame } from '../../engine/frames-creator';
 import { SLIDE_H, SLIDE_W, STORY_H, type DrawArgs, type Template } from '../../engine/types';
 import { ALL_VARIANTS, JOBS } from '../../creator/jobs';
-import { FMT_PX, markAll, type CreatorDraw, type Fmt, type JobId, type Kit, type Look } from '../../creator/contract';
+import { markAll, type CreatorDraw, type Fmt, type JobId, type Kit, type Look } from '../../creator/contract';
 import { themeOf } from '../../creator/oklch';
+import { drawText } from '../../creator/marks';
 import { liveKit } from '../../creator/live';
 
 const NAMES: Record<JobId, [string, string]> = {
@@ -58,15 +59,18 @@ function stub(job: JobId, fmt: Fmt, id: string): Template {
         const x = i * w;
         ctx.fillStyle = th.bg;
         ctx.fillRect(x, 0, w, h);
-        const r = drawFrame(ctx, c.look.frame, { x: x + 40, y: h * 0.18, w: w - 80, h: h * 0.46 }, { size: c.look.size, theme: th, photo: a.photos[0], sharp: !!c.sharp[0] });
+        const sq = c.look.frame === 'scallopc' || c.look.frame === 'circle';
+        const bh = Math.min(h * 0.44, w - 80);
+        const bw = sq ? bh : w - 80;
+        const r = drawFrame(ctx, c.look.frame, { x: x + (w - bw) / 2, y: h * 0.14, w: bw, h: bh }, { size: c.look.size, theme: th, photo: a.photos[0], sharp: !!c.sharp[0] });
         markAll(r.marks);
         ctx.fillStyle = th.ink;
         ctx.textAlign = 'center';
-        ctx.font = '700 22px system-ui, sans-serif';
-        ctx.fillText(id, x + w / 2, h * 0.74);
-        ctx.font = '400 16px system-ui, sans-serif';
-        ctx.fillText(`${c.kit.name} · ${fmt} ${FMT_PX[fmt].w}×${FMT_PX[fmt].h}${pages ? ` · ${i + 1}/${pages}` : ''}`, x + w / 2, h * 0.74 + 26);
-        ctx.fillText(`${c.look.style} ${c.look.size} ${c.look.frame} ${c.look.swatch}`, x + w / 2, h * 0.74 + 48);
+        ctx.font = '700 14px system-ui, sans-serif';
+        drawText(ctx, id, x + w / 2, h * 0.68, { loud: true });
+        ctx.font = '400 12px system-ui, sans-serif';
+        drawText(ctx, `${fmt}${pages ? ` ${i + 1}/${pages}` : ''}`, x + w / 2, h * 0.68 + 26);
+        drawText(ctx, `${c.look.size} ${c.look.frame}`, x + w / 2, h * 0.68 + 48);
         ctx.textAlign = 'left';
       }
     },

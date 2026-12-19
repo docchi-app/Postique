@@ -98,6 +98,10 @@ export type Job = {
   options: { sizes: Size[]; frames: FrameId[]; /** Frames that need a sharp original (auto-mat otherwise). */ needsSharp: FrameId[] };
   /** The Look a new post of this job starts with, for this kit. */
   defaults: (k: Kit) => Look;
+  /** The text fields that take a product or service name (the checker sets a 35-character English / 41-character Hindi name in each: AC-C4). */
+  nameKeys: string[];
+  /** The words a new post of this job starts with, from the kit's facts only (X2: nothing invented). Builder B replaces the stub. */
+  copy: (k: Kit) => Record<string, string>;
 };
 
 /* ------------------------------------------------------------------ marks (the checker's eyes) */
@@ -107,7 +111,7 @@ export type Job = {
  * Boxes are in 1080-wide px of the post (not design units): `PX` × design units.
  */
 export type Mark = {
-  kind: 'text' | 'photo' | 'opaque' | 'shade' | 'label' | 'watermark';
+  kind: 'text' | 'photo' | 'opaque' | 'shade' | 'label' | 'watermark' | 'fit';
   x: number;
   y: number;
   w: number;
@@ -119,6 +123,8 @@ export type Mark = {
   loud?: boolean;
   /** text: it sits on its own opaque pill / card (`opaque` marks cover it), so text-on-photo is fine. */
   pill?: boolean;
+  /** text on a ring: only the floor and safe-zone rules apply (the mockup checker skips svg text in its collision tests). */
+  ring?: boolean;
   /** A short name for failure messages. */
   tag?: string;
   /** photo: its exact outline in the same px (a scallop, an oval, a rotated print). Absent = the box. */
