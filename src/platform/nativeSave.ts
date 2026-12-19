@@ -57,7 +57,7 @@ export async function writeBlob(blob: Blob, path: string, onSlice: (bytes: numbe
 }
 
 /** Writes every file into Cache/out/<batch>/. `onProgress` gets 0..1. */
-async function stage(outs: Exported[], batch: string, onProgress: (p: number) => void): Promise<string[]> {
+export async function stage(outs: Exported[], batch: string, onProgress: (p: number) => void): Promise<string[]> {
   const total = outs.reduce((n, o) => n + o.blob.size, 0) || 1;
   let done = 0;
   const uris: string[] = [];
