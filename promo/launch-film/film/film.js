@@ -7,7 +7,7 @@ const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ei = x => cl(x) ** 3, eo = x => 1 - (1 - cl(x)) ** 4, ex = x => (x = cl(x)) >= 1 ? 1 : 1 - 2 ** (-10 * x);
 // springs: sp = overshoot ~9.5%, settles ~0.4 s; sb = bouncier (~23%) for pops
 const spf = (a, w) => s => s <= 0 ? 0 : s > 1.6 ? 1 : 1 - Math.exp(-a * s) * (Math.cos(w * s) + (a / w) * Math.sin(w * s));
-const sp = spf(10, 13.3), sb = spf(7, 15);
+const sp = spf(10, 13.3), sb = spf(7, 15), sm = spf(4.5, 6.5);   // sm: slow soft spring for the photo->post morph
 const pulse = (s, k = .1) => s < 0 ? 0 : k * Math.exp(-s * 9) * Math.cos(s * 22);
 let TL, BEATS, MARKS, V, B;
 const LEAD = .02, rb = b => b * B, bt = b => b * B - LEAD;
@@ -35,7 +35,8 @@ function animLine(L, s, q = 0, keyS = null, stag = .06) {
   L.el.style.visibility = s < 0 || q >= 1 ? 'hidden' : 'visible';
 }
 // ===== v4: close-up camera, group chat, huge type, dark scene, lock screen, photo->post morph =====
-const APP_FPS = 30, PC = 1075, ZM = 1.26, CAM = 1.5;
+const APP_FPS = 30, PC = 1000, ZM = 1.14;   // v5: whole phone always visible (ZM 1.14 -> phone 78% of frame height at s=1, <=1.08x push-in)
+let TF = 0;                                 // frozen output-frame time: chat bubble pops are evaluated at TF in all blend sub-frames (no ghosting)
 const IM = {};
 const MSGS = [
   ['Rohan', '😎', 'fr', 'Diwali sale kal hai na? 🪔', '9:41', '#FFE3B3', '#B45F06'],
@@ -44,8 +45,7 @@ const MSGS = [
   ['Rohan', '😎', 'fr', 'Postique try kar 👀', '9:42', '#FFE3B3', '#B45F06'],
   ['Meera', '🧁', 'co', 'mera 30 sec mein ban gaya 🤯', '9:43', '#E8D5FF', '#7B3FBF'],
 ];
-const clampTy = (ty, s) => Math.min(825.3 * s - 1095, Math.max(1060 - 825.3 * s, ty));
-const camY = (c, s, Y) => Y - PC - (c - PC) * s;          // ty that puts stage-y c (measured at s=1) at Y after scale s
+const follow = (a, k = .3, m = 45) => Math.max(-m, Math.min(m, (PC - a) * k));   // gentle camera follow, never enough to crop the phone
 function build() {
   S.dkbg = $(`<div class="dkbg"></div>`);
   S.phoneW = $(`<div class="abs" style="left:0;top:0;width:1080px;height:1920px;transform-origin:540px ${PC}px"></div>`);
@@ -77,11 +77,13 @@ function build() {
   S.home = $(`<div class="scene"></div>`);
   S.morph = $(`<div class="scene"></div>`);
   S.mc1 = line(S.morph, 'Your photo.', 'top:150px;font-size:150px'); S.mc2 = line(S.morph, 'A real <em>post.</em>', 'top:150px;font-size:150px');
-  S.mcard = $(`<div class="mcard" style="left:60px;top:400px;width:960px;height:1200px;border-radius:60px"><img class="ph" src="/img/photo.jpg"><img class="po" src="/img/post-newin.png"><div class="edge" style="position:absolute;top:0;bottom:0;width:18px;margin-left:-9px;background:linear-gradient(90deg,rgba(215,255,61,0),#D7FF3D,rgba(215,255,61,0));display:none"></div></div>`, S.morph);
+  // photo -> post: the photo box shrinks into the post's photo slot; the post's pieces (logo, tag, headline, price pill) spring in around it
+  const k = 960 / 2160, reg = (n, [x0, y0, x1, y1]) => `<div class="mp ${n}" style="position:absolute;inset:0;transform-origin:${(x0 + x1) / 2 * k}px ${(y0 + y1) / 2 * k}px"><img src="/img/post-newin.jpg" style="clip-path:inset(${y0 / 27}% ${100 - x1 / 21.6}% ${100 - y1 / 27}% ${x0 / 21.6}%)"></div>`;
+  S.mcard = $(`<div class="mcard" style="left:60px;top:400px;width:960px;height:1200px;border-radius:60px;background:#F4EDE5"><div class="mph" style="position:absolute;overflow:hidden"><img class="ph" src="/img/photo.jpg"></div>${reg('slot', [270, 270, 1890, 2030])}${reg('logo', [120, 110, 640, 240])}${reg('tag', [1470, 110, 2040, 240])}${reg('head', [120, 2050, 1420, 2300])}${reg('pill', [1560, 2050, 2050, 2300])}</div>`, S.morph);
   S.ring = $(`<div style="position:absolute;left:540px;top:1000px;width:300px;height:300px;margin:-150px;border-radius:50%;border:14px solid #D7FF3D;display:none"></div>`, S.morph);
   S.sp = Array.from({ length: 16 }, (_, i) => $(`<div class="p" style="width:${i % 3 ? 22 : 34}px;height:${i % 3 ? 22 : 14}px;border-radius:${i % 2 ? '50%' : '5px'};background:${i % 2 ? '#D7FF3D' : '#16140F'}"></div>`, S.morph));
   S.swipe = $(`<div class="scene"></div>`);
-  S.pc = [['post-offer', 880, 1564], ['post-restock', 880, 1564], ['post-newin', 960, 1200]].map(([n, w, h]) => $(`<div class="pcard" style="left:${(1080 - w) / 2}px;top:${(1920 - h) / 2 - 50}px;width:${w}px;height:${h}px;border-radius:50px"><img src="/img/${n}.png"></div>`, S.swipe));
+  S.pc = [['post-offer', 880, 1564], ['post-restock', 880, 1564], ['post-newin', 960, 1200]].map(([n, w, h]) => $(`<div class="pcard" style="left:${(1080 - w) / 2}px;top:${(1920 - h) / 2 - 50}px;width:${w}px;height:${h}px;border-radius:50px"><img src="/img/${n}.jpg"></div>`, S.swipe));
   S.dotsI = [0, 1, 2].map(i => $(`<div style="position:absolute;left:${540 + (i - 1) * 54 - 12}px;top:1790px;width:24px;height:24px;border-radius:50%;background:#16140F"></div>`, S.swipe));
   S.logoS = $(`<div class="scene"></div>`);
   S.glow = $(`<div class="glow" style="left:240px;top:360px;width:600px;height:600px"></div>`, S.logoS);
@@ -95,7 +97,7 @@ function build() {
 async function setApp(src) { const n = Math.max(1, Math.min(Math.round(src * APP_FPS) + 1, 9999)); const u = `/frames/f_${String(n).padStart(5, '0')}.jpg`; if (S.appimg.getAttribute('src') !== u) { S.appimg.src = u; try { await S.appimg.decode(); } catch (e) { } } }
 const PH = (o) => T3(S.phoneW, o);
 // stage-space helper for a point of the phone screen
-const scrPt = (sx, sy) => [143.6 + (22 + sx) * ZM, 249.5 + (22 + sy) * ZM];
+const scrPt = (sx, sy) => [181.5 + (22 + sx) * ZM, 253.1 + (22 + sy) * ZM];
 function measure() {
   PH({ s: 1 }); S.phoneW.style.opacity = 1; show(S.chat, 1); show(S.app, 0); show(S.lock, 0); show(S.phoneW, 1);
   S.slots.forEach(e => e.style.visibility = 'visible');
@@ -108,16 +110,16 @@ function chat(t, sc, T0) {
   // camera anchor: header -> bubble 0 -> bubble 1 ...
   let a = S.ch;
   idx.forEach((mi, k) => { const ts = rb(sc.msgs[k]) - .42, p = eo((t - ts) / .55); if (t > ts) a = a + (S.cs[mi] - a) * p; });
-  const ent = sp(e / .7), s = (CAM * .86 + CAM * .14 * ent) + .32 * ei(z) + .02 * e / (sc.len * B);
-  PH({ s, y: clampTy(camY(a, s, 1010), s) + (1 - ent) * 260, rz: (1 - ent) * 2 + z * -2 });
+  const ent = sp(e / .7), s = .96 + .04 * ent + .02 * e / (sc.len * B) + .06 * ei(z);   // 1.0 -> ~1.08 max
+  PH({ s, y: follow(a) + (1 - ent) * 260, rz: (1 - ent) * 2 + z * -2 });
   show(S.chat, 1); show(S.app, 0); show(S.lock, 0);
   S.slots.forEach((el, mi) => {
     const k = idx.indexOf(mi); if (k < 0) { el.style.display = 'none'; return; } el.style.display = 'flex';
-    const mt = bt(sc.msgs[k]), q = t - mt, p = sb(q), ty = (sc.typing || []).find(x => x.i === k);
+    const mt = bt(sc.msgs[k]), q = TF - mt, p = sb(q), ty = (sc.typing || []).find(x => x.i === k);
     const vis = q >= 0; el.style.visibility = ty && !vis ? 'hidden' : (vis ? 'visible' : 'hidden');
     if (vis) T3(el, { y: (1 - cl(p, 0, 1.3)) * 30, s: .4 + .6 * p, o: cl(q / .08) }); else T3(el, {});
-    const d = S.dots[mi], on = ty && t >= bt(ty.a) && t < mt; d.style.display = on ? 'flex' : 'none'; d.style.visibility = 'visible';
-    if (on) { const ts = t - bt(ty.a); T3(d, { s: .4 + .6 * sb(ts), o: cl(ts / .08) }); [...d.children].forEach((c, j) => { const ph = (t * 6 - j * .5) % 3; c.style.transform = `translateY(${-14 * Math.abs(Math.sin(Math.PI * cl(ph, 0, 1)))}px)`; }); }
+    const d = S.dots[mi], on = ty && TF >= bt(ty.a) && TF < mt; d.style.display = on ? 'flex' : 'none'; d.style.visibility = 'visible';
+    if (on) { const ts = TF - bt(ty.a); T3(d, { s: .4 + .6 * sb(ts), o: cl(ts / .08) }); [...d.children].forEach((c, j) => { const ph = (t * 6 - j * .5) % 3; c.style.transform = `translateY(${-14 * Math.abs(Math.sin(Math.PI * cl(ph, 0, 1)))}px)`; }); }
   });
 }
 function intro(t, sc) {
@@ -139,10 +141,10 @@ function words(t, sc, dark) {
   S.wcache[key].forEach((L, i) => animLine(L, t - bt(scr[k].at) - i * .1, q, null, .07));
 }
 function home(t, sc) {
-  const M = MARKS.card_tap, s0 = CAM + .08, e = t - rb(sc.at), ent = sp(e / .5);
+  const M = MARKS.card_tap, s0 = 1, e = t - rb(sc.at), ent = sp(e / .5);
   const src = Math.max(0, M.t + (t - rb(sc.at + sc.tap))), [px, py] = scrPt(M.x * 1.5, M.y * 1.5);
-  const s = s0 + .12 * cl(e / (sc.len * B)) + pulse(t - bt(sc.at + sc.tap), .03);
-  const X = 540 - (px - 540) * (s - 1) * 0 , tx = 540 - (540 + (px - 540) * s), ty = 1010 - (PC + (py - PC) * s);
+  const s = s0 + .06 * cl(e / (sc.len * B)) + pulse(t - bt(sc.at + sc.tap), .02);
+  const tx = Math.max(-30, Math.min(30, (540 - px) * .12)), ty = follow(py, .15, 30);
   PH({ s, x: tx, y: ty + (1 - ent) * 1300, rz: (1 - ent) * 3 });
   show(S.chat, 0); show(S.app, 1); show(S.lock, 0);
   const ds = src - M.t; if (ds > -.02 && ds < .6) { const p = cl(ds / .6), r = 26 + 46 * eo(p), el = S.tap; el.style.display = 'block'; el.style.left = (M.x * 1.5 - r) + 'px'; el.style.top = (M.y * 1.5 - r) + 'px'; el.style.width = el.style.height = (2 * r) + 'px'; el.style.opacity = 1 - p * .8; } else S.tap.style.display = 'none';
@@ -150,13 +152,21 @@ function home(t, sc) {
 }
 function morph(t, sc) {
   const [h0, h1, h2] = sc.hits, endT = rb(sc.at + sc.len), q = cl((t - (endT - .16)) / .16);
-  const s0 = t - bt(h0), s1 = t - bt(h1), s2 = t - bt(h2), p = ex(s1 / .5), cardIn = sp(s0 / .55);
-  const x = -1400 * ei(q), sc2 = 1 + pulse(s1 - .35, .03) + pulse(s2, .02);
-  T3(S.mcard, { x, y: (1 - cardIn) * 900, s: (.9 + .1 * cardIn) * sc2, rz: -3 * (1 - cardIn) + (1 - p) * -1.2 + Math.sin(t * 1.1) * .4 });
-  const ph = S.mcard.querySelector('.ph'), po = S.mcard.querySelector('.po'), ed = S.mcard.querySelector('.edge');
-  ph.style.filter = `saturate(${.78 + .22 * p}) brightness(${.9 + .1 * p})`; ph.style.transform = `scale(${1 + .05 * p})`;
-  po.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`; po.style.transform = `scale(${1.06 - .06 * p})`;
-  ed.style.display = s1 > 0 && p < 1 ? 'block' : 'none'; ed.style.left = (p * 100) + '%';
+  const s0 = t - bt(h0), s1 = t - bt(h1), s2 = t - bt(h2), cardIn = sp(s0 / .55);
+  const x = -1400 * ei(q), sc2 = 1 + pulse(s2, .02);
+  T3(S.mcard, { x, y: (1 - cardIn) * 900, s: (.9 + .1 * cardIn) * sc2, rz: -3 * (1 - cardIn) + Math.sin(t * 1.1) * .4 });
+  // photo box: full card -> the slot rect (spring, a little overshoot), corners round off as it settles
+  const pq = sm(s1), L = (a, b) => a + (b - a) * pq, mph = S.mcard.querySelector('.mph'), mp = c => S.mcard.querySelector('.mp.' + c);
+  Object.assign(mph.style, { left: L(0, 132) + 'px', top: L(0, 133) + 'px', width: L(960, 696) + 'px', height: L(1200, 756) + 'px', borderRadius: L(0, 54) + 'px' });
+  mph.firstElementChild.style.transform = 'none';
+  // the real slot (scalloped frame + photo from the post) fades in over the photo as it lands
+  const sl = mp('slot'), so = cl((s1 - .5) / .2); sl.style.opacity = so; sl.style.transform = `scale(${1 + .03 * (1 - so)})`;
+  // staggered pieces around it
+  const piece = (c, d, f) => { const e = mp(c), si = s1 - d, p = sp(si); e.style.visibility = si <= 0 ? 'hidden' : 'visible'; f(e, p, si); };
+  piece('logo', .35, (e, p, si) => T3(e, { x: (1 - p) * -90, o: cl(si / .1), s: .94 + .06 * p }));
+  piece('tag', .47, (e, p, si) => T3(e, { x: (1 - p) * 90, o: cl(si / .1), s: .94 + .06 * p }));
+  piece('head', .6, (e, p, si) => T3(e, { y: (1 - p) * 90, o: cl(si / .1) }));
+  piece('pill', .78, (e, p, si) => { const b = sb(si); T3(e, { s: Math.max(.01, .2 + .8 * b), rz: (1 - b) * -12, o: cl(si / .06) }); });
   // captions: 1 until the morph, 2 after
   animLine(S.mc1, s0 - .05, cl((t - (bt(h1) - .1)) / .16), null, .07);
   animLine(S.mc2, s1 - .12, q, 3, .07);
@@ -177,8 +187,8 @@ function swipe(t, sc) {
 }
 function notif(t, sc) {
   const [h0, h1] = sc.hits, e = t - rb(sc.at), ent = sp(e / .55), a = t - bt(h0), r = t - bt(h1);
-  const s = CAM + .05 + .1 * cl(e / (sc.len * B));
-  PH({ s, y: clampTy(1010 - (PC + (950 - PC) * s), s) + (1 - ent) * 1300 });
+  const s = 1 + .06 * cl(e / (sc.len * B));
+  PH({ s, y: (1 - ent) * 1300 });
   show(S.chat, 0); show(S.app, 0); show(S.lock, 1);
   const p = sp(a / .55); S.n1.style.visibility = a < 0 ? 'hidden' : 'visible'; T3(S.n1, { y: -(1 - p) * 420, s: .92 + .08 * p, o: cl(a / .1) });
   const es = a - .3; T3(S.emo, { s: es < 0 ? 0 : sb(es), rz: es < 0 ? 0 : (1 - sb(es)) * -40 + Math.sin(es * 14) * 6 * Math.exp(-es * 5) });
@@ -203,7 +213,8 @@ function wipe(t) {
   for (const w of V.wipes || []) { const b = w.at, s = t - rb(b); if (s > -.16 && s < .24) { on = true; let x; if (s < 0) x = -1380 * (1 - eo((s + .16) / .16)); else x = 1380 * ei(s / .24); S.wipe.style.display = 'block'; S.wipe.style.background = w.c === 'ink' ? '#0C0B09' : '#D7FF3D'; S.wipe.style.transform = `translateX(${x}px) skewX(-9deg)`; } }
   if (!on) S.wipe.style.display = 'none';
 }
-async function renderFrame(t, variant) {
+async function renderFrame(t, variant, tf) {
+  TF = tf === undefined ? t : tf;
   if (!V || V.variant !== variant) V = { ...TL.variants[variant], variant };
   for (const k of ['intro', 'words', 'dkw', 'home', 'morph', 'swipe', 'logoS']) S[k].style.display = 'none';
   S.dkbg.style.display = 'none';
