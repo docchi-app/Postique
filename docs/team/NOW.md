@@ -26,6 +26,18 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
   - INTEGRATED feat/creator-r1 @ a18b487 (C: C+N cc61e86+A+B1+B2+D+music-half; all suites pass via qa/creator-integrate.mjs). CI android.yml run 50512140074 on it → debug APK = Creator preview APK (toggle: 7 taps on "About Postique" in Settings).
   - Review DA session_01DKV8risbH7cVqwbsCs3XiU + Design DA session_01DKV8rhTs14LESsH36HYxXL running on a18b487 (~60 min) → one fix round (builders idle: A session_01DKV8rgRhVRifDZnr24rYDi, B1 session_01DKV8rjP9n5jCUXHAACdrXf, B2 session_01DKV8rgy3Piph6dZE47JT7N, D session_01DKV8riBNadvnnDcUTSeEZH, C integrator session_01DKV8rhYLdAaagMWTnLqFEr, N session_01DKV8rixUELthf3r47kvXhx) → owner review page (artifact, phone-real) + APK → owner OK → squash-merge feat/creator-r1 to main (flag default stays off? owner decides go-live).
   - Owner test checklist: features/creator-r1-owner-test.md.
+  - 16:55Z FIX ROUND running (Design DA M1-M6/S/N + Review DA 2 BLOCKING/6 SHOULD). Routing:
+    - B1: Look/Words/label/Hindi + RB1 (cr-sw class clash).
+    - A: legacy cards = M1/RB2, chips, S7, perf, N3.
+    - B2: S1/S5 + reels.css gate.
+    - D: S6 + slide count + double tap + 15 MB cap.
+    - C: M5 signature done fix/creator-r1-c 0873900, plus RS3/RS6b/RN5.
+    - Main is merged into feat/creator-r1 @ 982760c; C integrates all fix/creator-r1-* onto it, ONE push.
+    - CI 50512140074 (a18b487) APK NOT sent; the owner gets the post-fix APK.
+  - MERGE GATES before main:
+    - Gate the 7-tap Creator toggle (Review DA S5), or get the owner's OK to leave it.
+    - Spec AC-N4: IG Story = feed + hint (no FB App ID).
+    - Short DA re-check on the integrated sha.
 ## Older (lead #13)
 - Transcode CI fix MERGED 6224618 (lead T0, test-only: 30 s Reel 1500 s limit, B7 waits for drain, testHook fault guard). Cause: emulator 30 s export crept past 600 s (red since 370e144, not Season 1). Verified green on run 50454934590. Investigator session_01DKV8rhsUZHDXmR8b2UeN6z → archive.
 - (see top) Creator R1 state is in 'FIRST for lead #14'.
