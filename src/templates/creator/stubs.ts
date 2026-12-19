@@ -39,8 +39,7 @@ function stub(job: JobId, fmt: Fmt, id: string): Template {
     name: `${en} (${fmt})`,
     nameHi: `${hi} (${fmt})`,
     categories: ['shops'],
-    // Registered but never listed; `hidden` keeps it out of any list that is not explicit.
-    hidden: true,
+    // Not `hidden`: that flag also stops a save counting in recordSave. Home's lists are explicit, so nothing lists these.
     slots: 1,
     duration: fmt === 'reel916' ? 8 : 6,
     fields: [

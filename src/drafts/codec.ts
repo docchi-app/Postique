@@ -9,7 +9,9 @@ import { defaultGrid, type GridStyle } from '../engine/layout';
 import type { PhotoRecord } from './db';
 import { normalizeReel } from '../engine/beat/choice';
 import type { ReelMusic } from '../music/types';
-import { FRAME_IDS, JOB_IDS, type CreatorState, type Fmt, type FrameId, type JobId, type Swatch } from '../creator/contract';
+import { JOBS } from '../creator/jobs';
+import { NEUTRAL_KIT } from '../creator/neutral';
+import { JOB_IDS, type CreatorState, type Fmt, type FrameId, type JobId, type Swatch } from '../creator/contract';
 
 /**
  * Draft ⇄ stored form.
@@ -123,20 +125,21 @@ export function photoIdsIn(json: string): string[] {
   }
 }
 
-const FMTS: Fmt[] = ['feed45', 'status916', 'reel916', 'story916'];
 const SWATCHES: Swatch[] = ['tint', 'mid', 'deep'];
 /** A stored `creator` field read defensively: anything unknown (a newer build's job, a bad value) is dropped to the safe value, never "can't open". */
 function normalizeCreator(c: unknown): CreatorState | undefined {
   const o = c as Partial<CreatorState> | undefined;
   if (!o || typeof o !== 'object' || !JOB_IDS.includes(o.job as JobId)) return undefined;
+  const job = JOBS[o.job as JobId];
   const l = (o.look ?? {}) as Partial<CreatorState['look']>;
+  const def = job.defaults(NEUTRAL_KIT);
   return {
-    job: o.job as JobId,
-    fmt: FMTS.includes(o.fmt as Fmt) ? (o.fmt as Fmt) : 'feed45',
+    job: job.id,
+    fmt: job.formats.includes(o.fmt as Fmt) ? (o.fmt as Fmt) : job.formats[0],
     look: {
       style: l.style === 'bold' ? 'bold' : 'elegant',
       size: l.size === 'S' || l.size === 'L' ? l.size : 'M',
-      frame: FRAME_IDS.includes(l.frame as FrameId) ? (l.frame as FrameId) : 'print',
+      frame: job.options.frames.includes(l.frame as FrameId) ? (l.frame as FrameId) : def.frame,
       swatch: SWATCHES.includes(l.swatch as Swatch) ? (l.swatch as Swatch) : 'tint',
     },
   };

@@ -497,7 +497,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useEffect(() => onMeasured(bumpMeasured), []);
   const probed = useMemo(
     () => probeSlots({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }),
-    [base, d.tpl, d.grid, d.raw, d.seq], // eslint-disable-line react-hooks/exhaustive-deps
+    [base, d.tpl, d.grid, d.raw, d.seq, d.creator], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const verdicts = useMemo(() => verdictsOf(probed, d.raw), [probed, d.raw, measured]);
   // Without a browser face finder, the bigger one is downloaded (about 2 MB) only when a photo would gain from it:
@@ -516,7 +516,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       safeOn
         ? lintText({ template: d.tpl, photos: base, text: deferredText, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }, safePreset)
         : [],
-    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type, d.seq],
+    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type, d.seq, d.creator],
   );
   const softSlots = verdicts.flatMap((v, i) => (v.soft && i < shown ? [i] : []));
   const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
