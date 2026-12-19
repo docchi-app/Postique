@@ -5,7 +5,7 @@ import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type
 import { placeholderImg } from '../engine/placeholder';
 import { PROFILE_SIZE } from '../engine/profile';
 import { loadSample, onSamples, planTiers, releaseSamples, sampleImg, sampleImgs, sampleVersion, type Tier } from '../engine/samples';
-import { shrinkLog } from '../templates/wave0/kit';
+import { fitRuns, shrinkLog } from '../templates/wave0/kit';
 import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, packOf, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
 import { onMeasured } from '../engine/quality';
 import { probeSlots, verdictsOf } from '../engine/softphotos';
@@ -834,7 +834,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const [hint, setHint] = useState<string | null>(null);
   const [activeBox, setActiveBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   /** The words being edited, as the card draws them: where each wrapped line ends (0..1 of the text) and whether the card had to shrink the type to fit them. */
-  const [wordLines, setWordLines] = useState<{ key: string; ends: number[]; shrink: boolean } | null>(null);
+  const [wordLines, setWordLines] = useState<{ key: string; ends: number[]; shrink: boolean | null } | null>(null);
   const [caret, setCaret] = useState(0);
   const [introBoxes, setIntroBoxes] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
   const [introPhotos, setIntroPhotos] = useState<CSSProperties[]>([]);
@@ -1079,17 +1079,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const normTxt = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
   /** A dry render of the card with these words; `shrunk` counts what the fit code had to shrink (wave0 kit's shrinkLog). */
   const dry = (text: Record<string, string>) => {
+    const runs0 = fitRuns.n;
     const kept = shrinkLog.splice(0); // the log is shared (QA reads it): hand it back as found
     const boxes = textBoxes({ template: d.tpl, photos: base, text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq }).filter((t) => t.user);
     const shrunk = shrinkLog.splice(0).length;
     shrinkLog.push(...kept);
-    return { boxes, shrunk };
+    return { boxes, shrunk, tracked: fitRuns.n > runs0 };
   };
   const wordInfo = () => {
     const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
     const val = normTxt(d.text[f?.key ?? ''] ?? '');
     if (!f || !val) return undefined;
-    const { boxes, shrunk } = dry(d.text);
+    const { boxes, shrunk, tracked } = dry(d.text);
     const box = boxes.find((t) => normTxt(t.text) === val) ?? boxes.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ?? boxes.find((t) => normTxt(t.text).includes(val));
     // The card's lines of these words, top to bottom; the shrink is these words' own when the card shrinks less without them.
     const lens: number[] = [];
@@ -1105,7 +1106,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const sum = lens.reduce((a, n) => a + n, 0) || 1;
     let run = 0;
     const ends = (lens.length ? lens : [1]).map((n) => (run += n) / sum);
-    const shrink = shrunk > 0 && shrunk > dry({ ...d.text, [f.key]: '' }).shrunk;
+    // Only a template whose fit code reports shrinking (fitRuns) can say Fits / Shrinking; the others show the line count alone.
+    const shrink = tracked ? shrunk > 0 && shrunk > dry({ ...d.text, [f.key]: '' }).shrunk : null;
     return { box, ends, shrink, key: f.key };
   };
   // Another field whose words sit on another slide of a carousel: the strip scrolls there once (the camera's own ease) and stays while typing; no zoom.
@@ -1321,8 +1323,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 </>
               ))
   );
-  // The words input is typeset like the card (its pack's face), so the card can stay small while the keyboard is up.
-  const face = packFace(packOf(d.type.pack));
+  // A picked type pack is the card's real face for these words, so the input shows it; Original keeps the app's own input font (a template's fonts are not exposed per field).
+  const face = d.type.pack === 'original' ? undefined : packFace(packOf(d.type.pack));
   const wordsBody = (
 <>
                 {d.tpl.copy?.hinglish && (
@@ -1754,7 +1756,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const at = wordLines.ends.findIndex((e) => r <= e + 1e-9);
         return (
           <p className="wstat" role="status" aria-live="polite">
-            {t2.lineOf(at < 0 ? wordLines.ends.length : at + 1, wordLines.ends.length)} · <span className={wordLines.shrink ? 'shr' : 'fit'}>{wordLines.shrink ? t2.shrinks : t2.fits}</span>
+            {t2.lineOf(at < 0 ? wordLines.ends.length : at + 1, wordLines.ends.length)}
+            {wordLines.shrink !== null && (
+              <>
+                {' · '}
+                <span className={wordLines.shrink ? 'shr' : 'fit'}>{wordLines.shrink ? t2.shrinks : t2.fits}</span>
+              </>
+            )}
           </p>
         );
       })()}

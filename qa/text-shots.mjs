@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /*
  * Text editing without zoom: before/after shots at 390x844 @2x with the keyboard up (a single post, a carousel jumping to slide 3, a Hindi field) and 360x640 (small card: the line n of m · Fits/Shrinking readout).
+ *   ONLY=after re-shoots just the after set.
  *   URL_BEFORE=http://localhost:4174 URL_AFTER=http://localhost:4173 node qa/text-shots.mjs [OUT]   (both need a built site)
  * The soft keyboard is simulated the way Chrome does it: the viewport shrinks to 844 - 344 and a keyboard-grey band is added under the shot.
  */
@@ -26,7 +27,7 @@ const SCENES = [
   { name: 'phone360-shrinking', lang: 'en', card: 0, field: 0, w: 360, h: 640, kb: 290, type: 'Four seasons of the long monsoon trip' },
   { name: 'phone360-hindi', lang: 'hi', card: 8, field: 0, w: 360, h: 640, kb: 290, type: 'नमस्ते दोस्तों आज कैसे हैं आप सब' },
 ];
-for (const [tag, url] of [['before', process.env.URL_BEFORE || 'http://localhost:4174'], ['after', process.env.URL_AFTER || 'http://localhost:4173']]) {
+for (const [tag, url] of [['before', process.env.URL_BEFORE || 'http://localhost:4174'], ['after', process.env.URL_AFTER || 'http://localhost:4173']].filter(([t]) => !process.env.ONLY || process.env.ONLY === t)) {
   for (const sc of SCENES) {
     const ctx = await browser.newContext({ viewport: { width: sc.w ?? 390, height: sc.h ?? 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
     const page = await ctx.newPage();
