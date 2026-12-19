@@ -30,7 +30,15 @@ marks.push({name:'feed_scroll',t:now()});
 await p.evaluate(y=>window.scrollTo({top:y-330,behavior:'smooth'}),cy);await sleep(1200);
 await tap(c,'card_tap');await sleep(1800);
 marks.push({name:'editor',t:now()});
+// 3) WORDS
+await tap('nav >> text=Words','words_tab');await sleep(1000);
+const inputs=p.locator('input');
+const head=inputs.nth(0);await head.click();await head.fill('');marks.push({name:'words_type',t:now()});await p.keyboard.type('DIWALI DROP',{delay:55});await sleep(500);
+const prod=inputs.nth(1);await prod.click();await prod.fill('');await p.keyboard.type('Festive thali',{delay:45});await sleep(400);
+const price=inputs.nth(2);await price.click();await price.fill('₹499');await sleep(300);const dm=inputs.nth(3);await dm.click();await dm.fill('DM “THALI” to order');await sleep(400);
+marks.push({name:'words_end',t:now()});
 // 2) PHOTO
+await p.evaluate(()=>document.activeElement&&document.activeElement.blur());await tap('nav >> text=Photos','photos_tab');await sleep(700);
 await sleep(300);
 marks.push({name:'photo_add',t:now()});
 await p.locator('input[type=file]').first().setInputFiles([S+'/thali.87e867.jpg',S+'/mithai.254583.jpg']);await sleep(1800);
@@ -40,13 +48,6 @@ await tap('nav >> text=Look','look_tab');await sleep(1000);
 await tap(p.locator('button:visible',{hasText:/^Warm$/}),'look_warm');await sleep(900);
 await tap(p.locator('button:visible',{hasText:/^Vivid$/}),'look_vivid');await sleep(1200);
 marks.push({name:'look_end',t:now()});await p.screenshot({path:out+'/look.png'});
-// 3) WORDS
-await tap('nav >> text=Words','words_tab');await sleep(1000);
-const inputs=p.locator('input');
-const head=inputs.nth(0);await head.click();await head.fill('');marks.push({name:'words_type',t:now()});await p.keyboard.type('DIWALI DROP',{delay:55});await sleep(500);
-const prod=inputs.nth(1);await prod.click();await prod.fill('');await p.keyboard.type('Festive thali',{delay:45});await sleep(400);
-const price=inputs.nth(2);await price.click();await price.fill('₹499');await sleep(300);const dm=inputs.nth(3);await dm.click();await dm.fill('DM “THALI” to order');await sleep(400);
-marks.push({name:'words_end',t:now()});
 await p.evaluate(()=>document.activeElement&&document.activeElement.blur());await sleep(400);
 // 4) FINISHED
 await tap('text=Preview','preview');await sleep(1800);
