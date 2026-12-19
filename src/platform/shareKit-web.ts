@@ -22,4 +22,4 @@ export const installed: typeof Real.installed = async () => ({ wa: false, wab: f
 export const shareTo: typeof Real.shareTo = async () => {
   throw new Error('ShareKit is not available');
 };
-export const sharedNotice: typeof Real.sharedNotice = () => null;
+export { sharedNotice } from './shareNotice';

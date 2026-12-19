@@ -54,7 +54,7 @@ if (!existsSync(join(dir, 'index.html'))) throw new Error(`${dir}/index.html is 
 // What must never be in a bundle people get: the CI test hook, a service worker.
 const files = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)]));
 const all = files(dir);
-if (all.some((f) => /sw\.js$/.test(f))) throw new Error('a service worker is in the app build');
+if (all.some((f) => /(^|[\\/])sw\.js$/.test(f))) throw new Error('a service worker is in the app build');
 for (const f of all.filter((f) => /\.(js|html)$/.test(f))) if (readFileSync(f, 'utf8').includes('pqTest')) throw new Error(`the CI test hook (pqTest) is in ${f}`);
 
 const scratch = mkdtempSync(join(tmpdir(), 'ota-'));

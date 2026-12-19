@@ -231,8 +231,10 @@ adb shell am kill "$PKG"; sleep 2
 adb logcat -c
 # What the recents list does: the same share intent again, carrying FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY (0x00100000).
 adb shell am start -W -n "$ALIAS" -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM "file://$CACHE/fix/rot.jpg" -f 0x00100000 > /dev/null
-wait_home
-sleep 4
+# No wait for "home ready" here: `am kill` is a polite kill and may leave the process alive (then this is a warm start, which logs no "home ready" line).
+# Either way the share must be ignored and the app must not crash.
+sleep 8
+adb shell pidof "$PKG" > /dev/null && ok "from history: the app is running (no crash)" || fail "from history: the app is not running"
 [ "$(jq length <<< "$(records)")" = 0 ] && ok "from history: no new batch" || fail "a SEND relaunched from history made a batch"
 js_ready || fail "page not ready"
 
@@ -250,6 +252,14 @@ send clip.mp4 image/jpeg || fail "am start (video) failed"
 recs=$(wait_records 1 failed 60) || fail "video: no failed record: $recs"
 [ "$(jq -r '.[0].videos' <<< "$recs")" = 1 ] && [ "$(jq -r '.[0].files | length' <<< "$recs")" = 0 ] && ok "a video: no photo copied, videos = 1 (the page shows a notice)" || fail "video record: $recs"
 ack_all
+
+# ---- a content:// URI of Postique's OWN FileProvider, named by another app, is refused (our uid could read it, the sender could not) ----
+echo "== own provider refused =="
+adb shell "run-as $PKG sh -c 'mkdir -p cache/out/t && cp cache/fix/small.jpg cache/out/t/y.jpg'"
+adb shell am start -W -n "$ALIAS" -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM "content://$PKG.fileprovider/out/t/y.jpg" > /dev/null
+sleep 6
+[ "$(jq length <<< "$(records)")" = 0 ] && ok "a SEND naming Postique's own FileProvider makes no batch" || fail "Postique read its own FileProvider URI for another app"
+adb shell "run-as $PKG rm -rf cache/out/t"
 
 # ---- AC-N2: 3 and 11 photos in one SEND_MULTIPLE (ClipData), sent by the app's own outbound code ----
 echo "== several photos =="
