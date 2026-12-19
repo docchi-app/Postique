@@ -22,9 +22,18 @@ export function jobOfTemplate(id: string) {
 /** Photos for the slots: the kit's, cycled; none leaves the slots to their placeholders. */
 const slotPhotos = (t: Template, photos: Img[]): Img[] => (photos.length ? Array.from({ length: Math.max(1, t.slots) }, (_, i) => photos[i % photos.length]) : []);
 
+let fontsLate = false;
+
 export async function cardThumb(t: Template, kit: Kit, photos: Img[], look?: Look): Promise<Blob | null> {
-  // Tiro / Mukta / Kalam are drawn on these cards: they must be in before the still is made and cached (lazy: Personal never loads them).
-  await loadCreatorFonts().catch(() => false);
+  // Tiro / Mukta / Kalam are drawn on these cards (lazy: Personal never loads them). Give them a moment so most stills are right the first time; with no network
+  // (or slow files) draw with the fallback face anyway: CreatorFeed puts "fonts arrived" in the cache key, so the cards are drawn again once they are in.
+  if (fontsLate) void loadCreatorFonts().then((ok) => ok && (fontsLate = false));
+  else {
+    const late = Symbol();
+    const r = await Promise.race([loadCreatorFonts().catch(() => false), new Promise<symbol>((res) => setTimeout(() => res(late), 800))]);
+    // Waited once and they were not in: the next stills do not wait again (one wait per start, not per card).
+    if (r === late) fontsLate = true;
+  }
   const job = jobOfTemplate(t.id);
   const slots = slotPhotos(t, photos);
   const input: RenderInput = {

@@ -17,6 +17,7 @@ import { kitStore } from './kitStore';
 import { clearToday } from './CreatorFeed';
 import { setChoice, setLater } from './setupState';
 import { STRINGS_A } from './strings-a';
+import { dotted } from './Dot';
 import './creator.css';
 
 const fmtNumber = (d: string) => (d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : d);
@@ -183,7 +184,7 @@ function KitFields({ lang, kit, onLists, onClose }: { lang: Lang; kit: Kit; onLi
         <button className="setrow cr-lists" onClick={onLists}>
           <span className="tx">
             <b>{t.fPrices}</b>
-            <span className="s">{kit.priceLists.length ? kit.priceLists.map((l) => l.title).join(' · ') : t.fPricesNone}</span>
+            <span className="s">{kit.priceLists.length ? dotted(kit.priceLists.map((l) => l.title).join(' · ')) : t.fPricesNone}</span>
           </span>
           <span className="cv">
             <Chev />

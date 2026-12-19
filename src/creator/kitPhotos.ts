@@ -12,8 +12,15 @@ const KIT_SIDE = 2048;
 const KIT_QUALITY = 0.85;
 const THUMB = 64;
 
-const toBlob = (c: HTMLCanvasElement, type: string, q: number) =>
-  new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob'))), type, q));
+/**
+ * JPEG of a canvas. `toDataURL` encodes at once on the main thread (~50 ms for 2048 px on a phone); `toBlob` is scheduled in idle time, which a busy page
+ * (cards being drawn, animations) starves for up to a second per photo, and the first-run "aha" waits for these photos.
+ */
+const toBlob = async (c: HTMLCanvasElement, type: string, q: number): Promise<Blob> => {
+  const url = c.toDataURL(type, q);
+  if (!url.startsWith('data:' + type)) throw new Error('encode');
+  return (await fetch(url)).blob();
+};
 
 const newPhotoId = () => 'kp-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 

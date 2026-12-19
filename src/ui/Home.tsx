@@ -24,8 +24,7 @@ import { beatCards } from '../music/ui/beatCards';
 import '../music/music.css';
 import { creatorR1 } from './shellFlags';
 import { SetupCard } from '../creator/SetupCard';
-import { CreatorFeed } from '../creator/CreatorFeed';
-import { JOB_IDS } from '../creator/contract';
+import { CreatorFeed, creatorCount } from '../creator/CreatorFeed';
 import { STRINGS_A } from '../creator/strings-a';
 import { useCreatorSetup } from '../creator/useSetup';
 import { kitInitial } from '../creator/kitActions';
@@ -188,11 +187,11 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
         {SIDES.map((v) => (
           <button key={v} aria-pressed={v === side} className={v === side ? 'on' : ''} onClick={() => set(v)}>
             {s[v]}
-            <small>{SPLIT[v].length + (v === 'creator' && cr && kit ? JOB_IDS.length : 0)}</small>
+            <small>{v === 'creator' && cr ? creatorCount(kit) : SPLIT[v].length}</small>
           </button>
         ))}
       </div>
-      {reels.length > 0 && !(cr && ready && kit && side === 'creator') && (
+      {reels.length > 0 && !(cr && side === 'creator') && (
         <>
           <div className="sechead ms-sec-head">
             <h2>{MUSIC_STRINGS[lang].reelsWithMusic}</h2>
@@ -205,28 +204,20 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
           </div>
         </>
       )}
-      {side === 'creator' && cr && !ready ? null : side === 'creator' && cr && kit ? (
-        <CreatorFeed
-          s={s}
-          lang={lang}
-          kit={kit}
-          onPick={pick}
-          onOpenDraft={onOpenDraft}
-          hasPhotos={kit.photoIds.length > 0}
-          hideToday={!!phase}
-          legacy={renderCards(SPLIT.creator)}
-        />
+      {side === 'creator' && cr ? (
+        ready && (
+          <>
+            {!kit && choice === 'personal' && (
+              <button className="cr-set-row" onClick={startSetup}>
+                <span>{STRINGS_A[lang].setUpRow}</span>
+                <Arrow />
+              </button>
+            )}
+            <CreatorFeed lang={lang} kit={kit} onOpenDraft={onOpenDraft} hideToday={!!phase} />
+          </>
+        )
       ) : (
         <>
-          {side === 'creator' && cr && !kit && choice === 'personal' && (
-            <button
-              className="cr-set-row"
-              onClick={startSetup}
-            >
-              <span>{STRINGS_A[lang].setUpRow}</span>
-              <Arrow />
-            </button>
-          )}
           <div className="sechead">
             <h2>{side === 'personal' ? s.tagline : s.taglineCreator}</h2>
           </div>
