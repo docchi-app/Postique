@@ -42,7 +42,7 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
   - CI 50512140074 on a18b487:
     - apk FAILED: qa/notify-copy.mjs (node) imports contract.ts:147 `base: new DOMMatrix()` at module level. Integrator makes it lazy or guarded.
     - sharein FAILED: pending cap saw 5 ready, no failed. android/ and shareKit are identical to main (green there), and the emulator showed ColorBuffer errors, so it is probably a flake. Recheck on the next run; if it repeats, investigate.
-    - Fix shas: D 49dde11, B2 2e82692 (both archived); C 0873900 + a follow-up; A, B1 pending.
+    - Fix shas (all done, builders archived): D 49dde11, B2 2e82692, C f891f57, B1 0d9b5fa, A 2c0024b (18:07Z). Integrator 2 session_01DKV8rfiG7mWE4WwgpbF78L merging all five; then CI once + Review DA re-check.
   - MERGE GATES before main:
     - Gate the 7-tap Creator toggle (Review DA S5), or get the owner's OK to leave it.
     - Spec AC-N4: IG Story = feed + hint (no FB App ID).
