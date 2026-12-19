@@ -201,6 +201,20 @@ export function persist() {
 export const MAX_DRAFTS = 10;
 export const MAX_BYTES = 400 * 1024 * 1024;
 
+/**
+ * The shop kit database (src/creator/kitDb.ts) shares the 400 MB cap: its bytes count in every usage, and its "Recent" rows are
+ * dropped before any draft is (`reclaimExternal`). Both stay 0 / unset while Creator is off.
+ */
+let externalBytes = 0;
+let externalFree: ((need: number) => Promise<number>) | null = null;
+export const setExternalBytes = (n: number) => void (externalBytes = n);
+export const setExternalFree = (f: (need: number) => Promise<number>) => void (externalFree = f);
+/** Before a draft is evicted: frees Recent rows if `recs` + `extra` + the kit would pass the cap. */
+export async function reclaimExternal(recs: { bytes: number }[], extra = 0): Promise<void> {
+  const over = recs.reduce((n, r) => n + r.bytes, 0) + externalBytes + extra - MAX_BYTES;
+  if (over > 0 && externalFree) await externalFree(over);
+}
+
 type Usage = { count: number; bytes: number };
-export const usageOf = (recs: { bytes: number }[]): Usage => ({ count: recs.length, bytes: recs.reduce((n, r) => n + r.bytes, 0) });
+export const usageOf = (recs: { bytes: number }[]): Usage => ({ count: recs.length, bytes: recs.reduce((n, r) => n + r.bytes, 0) + externalBytes });
 export const isFull = (u: Usage, extra = 0) => u.count >= MAX_DRAFTS || u.bytes + extra > MAX_BYTES;

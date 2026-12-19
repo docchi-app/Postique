@@ -22,6 +22,13 @@ import type { Song } from '../music/types';
 import { vibeOf } from '../music/vibes';
 import { beatCards } from '../music/ui/beatCards';
 import '../music/music.css';
+import { creatorR1 } from './shellFlags';
+import { SetupCard } from '../creator/SetupCard';
+import { CreatorFeed } from '../creator/CreatorFeed';
+import { JOB_IDS } from '../creator/contract';
+import { STRINGS_A } from '../creator/strings-a';
+import { useCreatorSetup } from '../creator/useSetup';
+import { kitInitial } from '../creator/kitActions';
 
 /** Cards rise in on the first visit only; coming back from the editor should feel instant. */
 let firstVisit = true;
@@ -51,6 +58,9 @@ const SIDES: Side[] = ['personal', 'creator'];
 /** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
 export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, reveal, onRevealed, music, hidden, onMusic }: Props) {
   const [side, setSideState] = useState<Side>(readSide);
+  // Creator R1 (flag): the shop kit, the first-run card and the Creator feed. Everything below is inert while the flag is off.
+  const cr = creatorR1();
+  const { kit, ready, choice, phase, handlers, startSetup } = useCreatorSetup(cr, lang, () => set('creator'));
   // Templates this phone has not shown on screen yet (app only): their cards carry the "New" chip until seen.
   const unseen = useUnseen();
   const toReveal = useRef<string | null>(null);
@@ -130,6 +140,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
     }, 120);
     return () => clearTimeout(t);
   }, [side, scrollTick]);
+  const renderCards = (list: HomeCard[]) => list.map((c, i) => <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={trending.has(c.t.id)} fresh={unseen.has(c.t.id)} onPick={pick} music={!!music} />);
   return (
     <div className={'home' + (intro ? ' intro' : '') + (music ? ' tabbed' : '')} hidden={hidden}>
       <header className="top" ref={topRef}>
@@ -138,13 +149,21 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
           <span className="dot" />
         </div>
         <div className="tr">
+          {cr && kit && (
+            <button className="gb cr-avatar" style={{ background: kit.colour.seed }} onClick={onSettings} aria-label={STRINGS_A[lang].avatarAria}>
+              {kitInitial(kit)}
+            </button>
+          )}
           <button className="gb" onClick={onSettings} aria-label={s.settingsBtn}>
             <GearIcon />
           </button>
         </div>
       </header>
       <DraftRow s={s} lang={lang} onOpen={onOpenDraft} onAll={onSeeAll} />
-      {music && (
+      {phase && (
+        <SetupCard lang={lang} phase={phase} name={kit?.name} kind={kit?.kind} {...handlers} />
+      )}
+      {music && !phase && (!cr || ready) && (
         <button className="hero" onClick={onMusic}>
           <span className="hero-stack" aria-hidden>
             {covers.length ? covers.map((c) => <HeroCover key={c.id} song={c} />) : (
@@ -169,11 +188,11 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
         {SIDES.map((v) => (
           <button key={v} aria-pressed={v === side} className={v === side ? 'on' : ''} onClick={() => set(v)}>
             {s[v]}
-            <small>{SPLIT[v].length}</small>
+            <small>{SPLIT[v].length + (v === 'creator' && cr && kit ? JOB_IDS.length : 0)}</small>
           </button>
         ))}
       </div>
-      {reels.length > 0 && (
+      {reels.length > 0 && !(cr && ready && kit && side === 'creator') && (
         <>
           <div className="sechead ms-sec-head">
             <h2>{MUSIC_STRINGS[lang].reelsWithMusic}</h2>
@@ -186,14 +205,36 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
           </div>
         </>
       )}
-      <div className="sechead">
-        <h2>{side === 'personal' ? s.tagline : s.taglineCreator}</h2>
-      </div>
-      <div className="grid" key={side}>
-        {SPLIT[side].map((c, i) => (
-          <Card key={c.t.id} c={c} i={i} s={s} hi={lang === 'hi'} trending={trending.has(c.t.id)} fresh={unseen.has(c.t.id)} onPick={pick} music={!!music} />
-        ))}
-      </div>
+      {side === 'creator' && cr && !ready ? null : side === 'creator' && cr && kit ? (
+        <CreatorFeed
+          s={s}
+          lang={lang}
+          kit={kit}
+          onPick={pick}
+          onOpenDraft={onOpenDraft}
+          hasPhotos={kit.photoIds.length > 0}
+          hideToday={!!phase}
+          legacy={renderCards(SPLIT.creator)}
+        />
+      ) : (
+        <>
+          {side === 'creator' && cr && !kit && choice === 'personal' && (
+            <button
+              className="cr-set-row"
+              onClick={startSetup}
+            >
+              <span>{STRINGS_A[lang].setUpRow}</span>
+              <Arrow />
+            </button>
+          )}
+          <div className="sechead">
+            <h2>{side === 'personal' ? s.tagline : s.taglineCreator}</h2>
+          </div>
+          <div className="grid" key={side}>
+            {renderCards(SPLIT[side])}
+          </div>
+        </>
+      )}
       <footer className="foot">
         <Credits s={s} />
         <VersionLabel />
