@@ -8,7 +8,6 @@ import type { Template } from '../../engine/types';
 import { grain } from '../../engine/draw';
 import { dateCopy } from '../datecopy';
 import { PX, type Kit } from '../../creator/contract';
-import { JOBS } from '../../creator/jobs';
 import { themeOf } from '../../creator/oklch';
 import { liveKit } from '../../creator/live';
 import { W } from '../../creator/strings-b2';
@@ -102,9 +101,6 @@ function make(id: string, fmt: 'feed45' | 'status916'): Template {
   return t;
 }
 
-// The rows come from the kit's price list, not from Words: no name slot for the checker to fill (long names are in the kit's list), nothing to add to the fields.
-JOBS['cr-prices'].nameKeys = [];
-JOBS['cr-prices'].sample = () => ({});
 
 export const crPrices = make('cr-prices', 'feed45');
 export const crPricesStatus = make('cr-prices-status916', 'status916');

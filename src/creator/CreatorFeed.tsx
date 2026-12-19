@@ -20,7 +20,7 @@ import { JOB_IDS, type Fmt, type JobId, type Kit } from './contract';
 import { kitImgs } from './kitImgs';
 import { kitPhoto, kitStore } from './kitStore';
 import * as kdb from './kitDb';
-import * as intake from './Intake';
+import { openShare } from './Intake';
 import { STRINGS_A } from './strings-a';
 import { cancelThumb, cachedThumb, hashOf, thumb } from './thumbs';
 import { pickToday, skipped, dayKey, type Today, type TodayPhoto, type TodayState } from './todayPick';
@@ -117,8 +117,7 @@ export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhot
         const ps = (await Promise.all(photoIds.map((id) => kitPhoto(id)))).filter((p): p is NonNullable<typeof p> => !!p);
         const id = await createCreatorDraft({ job, fmt: JOBS[job].formats[0] as Fmt, photos: ps });
         await onOpenDraft(id);
-        // D's Share sheet (Intake.tsx `openShare`, merged at integration; absent on this branch's B0 stub).
-        if (share) (intake as { openShare?: (draftId: string) => void }).openShare?.(id);
+        if (share) openShare(id);
       } catch {
         toast(t.photoFail);
       } finally {

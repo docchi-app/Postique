@@ -325,7 +325,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
           const create = async () => {
             // The photos reach Recent (A's kit store) as well as the new post.
             void kitStore.addPhotos(shared.map((s) => s.file), 'creator').catch(() => undefined);
-            return createCreatorDraft({ job, fmt, text, photos: shared.map((s) => ({ blob: s.file, ow: s.ow, oh: s.oh, name: s.file.name })) });
+            return createCreatorDraft({ job, fmt, text, photos: shared.map((s) => ({ blob: s.file, ow: s.ow, oh: s.oh, name: s.file.name, img: s.img })) });
           };
           return [{ key: job, tplId, job, text, title: t[title], sub: t[sub], pick: run(job, create) }];
         })

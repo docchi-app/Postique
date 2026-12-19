@@ -1,4 +1,5 @@
 import { newinCopy, restockCopy } from './copy-b';
+import { offerSample } from './copy-b2';
 import { JOB_IDS, type FrameId, type Fmt, type Job, type JobId, type Kit, type Look, type Size } from './contract';
 
 /*
@@ -41,9 +42,9 @@ function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] 
 
 export const JOBS: Record<JobId, Job> = {
   'cr-newin': make('cr-newin', ['feed45', 'status916'], ['scallop', 'print', 'cameo', 'stack'], { feed45: 5 }, ['name'], newinCopy),
-  'cr-offer': make('cr-offer', ['status916', 'reel916', 'feed45'], ['circle', 'scallopc', 'ticket', 'stamp']),
+  'cr-offer': make('cr-offer', ['status916', 'reel916', 'feed45'], ['circle', 'scallopc', 'ticket', 'stamp'], {}, ['title'], offerSample),
   'cr-restock': make('cr-restock', ['status916', 'feed45'], ['bleed', 'print', 'deckle', 'cameo'], {}, ['name', 'sub'], restockCopy),
-  'cr-prices': make('cr-prices', ['feed45', 'status916'], ['print', 'deckle', 'scallop']),
+  'cr-prices': make('cr-prices', ['feed45', 'status916'], ['print', 'deckle', 'scallop'], {}, [], () => ({})),
 };
 
 export const jobOf = (id: string): Job | undefined => (JOB_IDS as string[]).includes(id) ? JOBS[id as JobId] : undefined;
