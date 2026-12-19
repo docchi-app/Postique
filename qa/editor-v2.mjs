@@ -58,6 +58,20 @@ async function dragHead(page, dy, { ms = 400, hold = true } = {}) {
 }
 const detentOf = (page) => page.evaluate(() => (document.querySelector('.a-sheet')?.className.match(/\b(half|full)\b/) ?? [])[1] ?? (document.querySelector('.editor.v2.is-open') ? '?' : 'closed'));
 
+/** No zoom with the keyboard up: no transform scale above 1 on the card or its wrapper, and the whole card sits inside the stage (shrinks, never crops). */
+async function noZoom(page, tag) {
+  const r = await page.evaluate((card) => {
+    const scale = (el) => { const t = getComputedStyle(el).transform; if (!t || t === 'none') return 1; const m = new DOMMatrix(t); return Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)); };
+    const c = document.querySelector(card);
+    const wrap = document.querySelector('.v2-prev');
+    const fit = document.querySelector('.v2-fit').getBoundingClientRect();
+    const cr = wrap.getBoundingClientRect(); // the wrapper: a carousel slide is cropped by design inside it
+    return { sc: Math.max(scale(c), scale(wrap)), inside: cr.top >= fit.top - 1 && cr.bottom <= fit.bottom + 1 && cr.left >= -1 && cr.right <= innerWidth + 1 };
+  }, CARD);
+  check(`${tag}: no transform scale > 1 on the card`, r.sc <= 1.001, `scale ${r.sc.toFixed(3)}`);
+  check(`${tag}: the whole card is visible (not cropped)`, r.inside);
+}
+
 /** AC1: the preview is never smaller than 60 % (65 % on a 360 px phone) of today's card height. */
 const previewFloor = (h, narrow) => {
   const today = Math.min(0.58 * h, 640);
@@ -181,7 +195,7 @@ for (const lang of ['en', 'hi']) {
   await ctx.close();
 }
 
-// AC4: keyboard at 360x640 (≈290 px): the header hides, the preview zooms onto the box, ✓ in the field row.
+// AC4: keyboard at 360x640 (≈290 px): the header hides, the card never zooms (fits the room, no scale above 1), ring + pulse on the box, ✓ in the field row.
 {
   const { ctx, page } = await open(360, 640, 'Photo dump story');
   await page.click('.v2-tool:nth-child(2)');
@@ -194,13 +208,51 @@ for (const lang of ['en', 'hi']) {
   await settle(page, 900);
   check('360x640 keyboard: header hidden', !(await page.locator('.v2-top').isVisible()));
   check('360x640 keyboard: ✓ in the field row', (await page.locator('.a-sheet .wdone').count()) === 1);
-  const zoomed = await page.locator('.v2-prev.zoomed').count();
-  check('360x640 keyboard: preview zoomed onto the box', zoomed === 1);
+  await noZoom(page, '360x640 keyboard');
   check('360x640 keyboard: active box outlined', (await page.locator('.v2-outline').count()) === 1);
   const inView = await page.evaluate(() => { const i = document.activeElement; const r = i?.getBoundingClientRect(); return !!r && r.bottom <= innerHeight && r.top >= 0; });
   check('360x640 keyboard: the field stays in view', inView);
   void cdp;
   void before;
+  await ctx.close();
+}
+// AC2/AC3: carousel with the keyboard up: focusing words on slide 3 scrolls the strip there (no zoom), the card stays put while typing, the ring follows.
+{
+  const { ctx, page } = await open(390, 844, 'Wrapped');
+  await page.click('.v2-tool:nth-child(2)');
+  await settle(page);
+  const inputs = page.locator('.a-sheet input, .a-sheet textarea');
+  const n = await inputs.count();
+  const chip = async (i) => (await page.evaluate(() => document.querySelector('.v2-prev')?.dataset.slide)) === String(i); // the chips row is hidden with the keyboard up
+  await inputs.first().focus();
+  await page.setViewportSize({ width: 390, height: 500 });
+  await settle(page, 900);
+  await noZoom(page, 'carousel keyboard');
+  check('carousel keyboard: starts on slide 1', await chip(0));
+  const r0 = await rect(page, CARD);
+  let at = -1;
+  for (let i = 0; i < n && at < 0; i++) {
+    await inputs.nth(i).focus();
+    await settle(page, 700);
+    if (await chip(2)) at = i;
+  }
+  check('carousel keyboard: a field on slide 3 scrolls the strip to slide 3', at > 0, `field ${at}`);
+  await settle(page, 700);
+  const r1 = await rect(page, CARD);
+  await noZoom(page, 'carousel keyboard, other slide');
+  check('carousel keyboard: card does not move or resize when switching field', Math.abs(r1.y - r0.y) < 1 && Math.abs(r1.h - r0.h) < 1 && Math.abs(r1.x - r0.x) < 1, `dy ${Math.round(r1.y - r0.y)} dh ${Math.round(r1.h - r0.h)}`);
+  check('carousel keyboard: the slide chips row is hidden (more room for the card)', (await page.locator('.v2-pager').count()) === 0);
+  const stat = await page.locator('.wstat').textContent();
+  check('carousel keyboard: "Line n of m" (+ Fits/Shrinking where the template reports it) under the field', /^Line \d+ of \d+( · (Fits|Shrinking))?$/.test((stat ?? '').trim()), stat ?? '');
+  const ff = await page.evaluate(() => getComputedStyle(document.querySelector('.field.cur input, .field.cur textarea')).fontFamily);
+  check('carousel keyboard: Original pack keeps the app input font (no Anton stand-in)', !/Anton/.test(ff), ff);
+  check('carousel keyboard: ring on the active words, once-pulse element present', (await page.locator('.v2-outline .v2-ping').count()) === 1);
+  const before = await rect(page, CARD);
+  await page.keyboard.type('ab');
+  await settle(page, 600);
+  const after = await rect(page, CARD);
+  check('carousel keyboard: typing does not shift the card', Math.abs(after.y - before.y) < 1 && Math.abs(after.h - before.h) < 1);
+  check('carousel keyboard: the strip stays on its slide while typing (no scroll per keystroke)', await chip(2));
   await ctx.close();
 }
 // O1: no Save button in the editor; Preview opens the full-screen preview and its actions open the Save sheet on top.

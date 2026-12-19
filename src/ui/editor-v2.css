@@ -225,17 +225,10 @@ html[lang='hi'] .v2-preview {
 .v2-fit.hug {
   flex: none;
 }
-.editor.v2.kb .v2-fit {
-  overflow: hidden;
-  padding-top: 0;
-}
 .v2-prev {
   display: flex;
   justify-content: center;
   will-change: transform;
-}
-.v2-prev.zoomed {
-  position: absolute;
 }
 .v2-prev.crop {
   height: var(--ph);
@@ -270,8 +263,21 @@ html[lang='hi'] .v2-preview {
   border: 2px solid var(--accent-fill, #d7ff3d);
   transition: left var(--med) var(--ease-out), top var(--med) var(--ease-out), width var(--med) var(--ease-out), height var(--med) var(--ease-out);
 }
-.v2-outline.dim {
-  box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.62);
+/* One soft pulse when the ring lands on (new) words: a fading halo, the card itself never scales. */
+.v2-ping {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: v2-ping 560ms var(--ease-out) 1 both;
+}
+@keyframes v2-ping {
+  from {
+    box-shadow: 0 0 0 0 rgba(215, 255, 61, 0.55);
+  }
+  to {
+    box-shadow: 0 0 0 10px rgba(215, 255, 61, 0);
+  }
 }
 .v2-intro {
   border: 1.5px dashed var(--accent-fill, #d7ff3d);
@@ -292,7 +298,7 @@ html[lang='hi'] .v2-preview {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .a-pill.pulse i, .v2-intro {
+  .a-pill.pulse i, .v2-intro, .v2-ping {
     animation: none;
   }
 }
@@ -756,6 +762,21 @@ html[lang='hi'] .v2-tool .lbl {
   width: 44px;
   height: 46px;
   border-radius: 12px;
+}
+.words.solo .wstat {
+  grid-column: 2 / 4;
+  grid-row: 3;
+  margin: 0;
+  padding: 0 var(--sp-3);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.wstat .shr {
+  color: #ffb35c;
+}
+.wstat .fit {
+  color: var(--accent);
 }
 .words.solo .count-warn {
   position: absolute;
@@ -1484,7 +1505,7 @@ html[lang='hi'] .h-add svg {
 .editor.v2.a-car .v2-fit.hug {
   margin-top: auto;
 }
-.editor.v2.a-car .v2-stage::after {
+.editor.v2.a-car:not(.kb) .v2-stage::after {
   content: '';
   flex: 0 1 var(--sp-5);
 }

@@ -5,7 +5,8 @@ import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type
 import { placeholderImg } from '../engine/placeholder';
 import { PROFILE_SIZE } from '../engine/profile';
 import { loadSample, onSamples, planTiers, releaseSamples, sampleImg, sampleImgs, sampleVersion, type Tier } from '../engine/samples';
-import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
+import { fitRuns, shrinkLog } from '../templates/wave0/kit';
+import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, packOf, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
 import { onMeasured } from '../engine/quality';
 import { probeSlots, verdictsOf } from '../engine/softphotos';
 import { refineFaces, wouldBenefit } from '../engine/focus';
@@ -226,6 +227,9 @@ const V2S = {
     crop: 'Crop',
     back: 'Back',
     howGot: 'Got it',
+    lineOf: (n: number, m: number) => `Line ${n} of ${m}`,
+    fits: 'Fits',
+    shrinks: 'Shrinking',
     howBest: 'Works best with',
     howGeneric: ['Add your photos: tap Photos, then Add.', 'Tap a word on the card to type your own.', 'Try a look, then Preview to save.'],
     coachA: 'Tap a photo or a word on the card to change it.',
@@ -268,6 +272,9 @@ const V2S = {
     crop: 'क्रॉप',
     back: 'वापस',
     howGot: 'समझ गया',
+    lineOf: (n: number, m: number) => `पंक्ति ${n} / ${m}`,
+    fits: 'ठीक बैठा',
+    shrinks: 'छोटा हो रहा',
     howBest: 'इनके लिए सबसे अच्छा',
     howGeneric: ['फ़ोटो जोड़ने के लिए फ़ोटो खोलें, फिर जोड़ें।', 'अपने शब्द लिखने के लिए कार्ड पर शब्द पर टैप करें।', 'एक लुक चुनें, फिर प्रीव्यू में सेव करें।'],
     coachA: 'कार्ड पर फ़ोटो या शब्द पर टैप करके बदलें।',
@@ -326,6 +333,11 @@ type Props = {
 
 /** The 8 px under the picture plus the 8 px above the stage (.v2-fit): editor-v2.css adds the same 16 back in --a-floor. */
 const STAGE_PAD = 16;
+/** A type pack's own face (the chip font, which has Latin and Devanagari), for the chips and for the words input. */
+const packFace = (p: (typeof PACKS)[number]): CSSProperties =>
+  p.id === 'original'
+    ? { fontFamily: 'Anton, "Anek Devanagari", sans-serif', fontWeight: 400 }
+    : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
 
 export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
@@ -821,6 +833,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   });
   const [hint, setHint] = useState<string | null>(null);
   const [activeBox, setActiveBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  /** The words being edited, as the card draws them: where each wrapped line ends (0..1 of the text) and whether the card had to shrink the type to fit them. */
+  const [wordLines, setWordLines] = useState<{ key: string; ends: number[]; shrink: boolean | null } | null>(null);
+  const [caret, setCaret] = useState(0);
   const [introBoxes, setIntroBoxes] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
   const [introPhotos, setIntroPhotos] = useState<CSSProperties[]>([]);
   // The coach mark shows at most twice per phone.
@@ -1060,24 +1075,64 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     setSel(slot);
     pickTool('photos', false);
   };
-  // C: the box of the words being edited, outlined on the card in every state and zoomed to while the keyboard is up.
+  // The box of the words being edited, outlined on the card in every state (the card never zooms: with the keyboard up it just fits the room left).
   const normTxt = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
+  /** A dry render of the card with these words; `shrunk` counts what the fit code had to shrink (wave0 kit's shrinkLog). */
+  const dry = (text: Record<string, string>) => {
+    const runs0 = fitRuns.n;
+    const kept = shrinkLog.splice(0); // the log is shared (QA reads it): hand it back as found
+    const boxes = textBoxes({ template: d.tpl, photos: base, text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq }).filter((t) => t.user);
+    const shrunk = shrinkLog.splice(0).length;
+    shrinkLog.push(...kept);
+    return { boxes, shrunk, tracked: fitRuns.n > runs0 };
+  };
+  const wordInfo = () => {
+    const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
+    const val = normTxt(d.text[f?.key ?? ''] ?? '');
+    if (!f || !val) return undefined;
+    const { boxes, shrunk, tracked } = dry(d.text);
+    const box = boxes.find((t) => normTxt(t.text) === val) ?? boxes.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ?? boxes.find((t) => normTxt(t.text).includes(val));
+    // The card's lines of these words, top to bottom; the shrink is these words' own when the card shrinks less without them.
+    const lens: number[] = [];
+    let lastY = -1e9;
+    // Only text that sits over the ringed box (another slide's label may repeat a word).
+    const near = (t: { x: number; w: number }) => !!box && t.x < box.x + box.w && t.x + t.w > box.x;
+    for (const t of boxes.filter((t) => near(t) && normTxt(t.text) && val.includes(normTxt(t.text))).sort((p, q) => p.y - q.y || p.x - q.x)) {
+      // Words that share a baseline are one line (a template may draw a line word by word).
+      if (t.y - lastY > t.h * 0.5) lens.push(0);
+      lastY = t.y;
+      lens[lens.length - 1] += normTxt(t.text).length;
+    }
+    const sum = lens.reduce((a, n) => a + n, 0) || 1;
+    let run = 0;
+    const ends = (lens.length ? lens : [1]).map((n) => (run += n) / sum);
+    // Only a template whose fit code reports shrinking (fitRuns) can say Fits / Shrinking; the others show the line count alone.
+    const shrink = tracked ? shrunk > 0 && shrunk > dry({ ...d.text, [f.key]: '' }).shrunk : null;
+    return { box, ends, shrink, key: f.key };
+  };
+  // Another field whose words sit on another slide of a carousel: the strip scrolls there once (the camera's own ease) and stays while typing; no zoom.
+  const scrolledFor = useRef<string | null>(null);
   useEffect(() => {
     if (!open || tool !== 'words') {
       setActiveBox(null);
+      setWordLines(null);
+      scrolledFor.current = null;
       return;
     }
     const id = window.setTimeout(() => {
-      const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
-      const val = normTxt(d.text[f?.key ?? ''] ?? '');
-      if (!f || !val) return setActiveBox(null);
-      const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq }).filter((t) => t.user);
-      const b = boxes.find((t) => normTxt(t.text) === val) ?? boxes.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ?? boxes.find((t) => normTxt(t.text).includes(val));
+      const info = wordInfo();
+      const b = info?.box;
       ringT.current = -1;
       setActiveBox(b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null);
+      setWordLines(info ? { key: info.key, ends: info.ends, shrink: info.shrink } : null);
+      if (!b || scrolledFor.current === wordKeyOk) return;
+      scrolledFor.current = wordKeyOk;
+      if (!carousel || whole) return;
+      const at = Math.max(0, Math.min(pages - 1, Math.floor((b.x + b.w / 2) / SLIDE_W)));
+      if (at !== slide) setSlide(at);
     }, 280);
     return () => clearTimeout(id);
-  }, [open, tool, wordKeyOk, d.text, slide, kb]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, tool, wordKeyOk, d.text, d.type, d.tpl, d.grid, slide]); // eslint-disable-line react-hooks/exhaustive-deps
   // First open: a dashed pulse around the words that can be tapped.
   useEffect(() => {
     if (!coachOk) return;
@@ -1120,52 +1175,35 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // C: the empty bands above and below one slide are cut off, so the slide sits at the top of the stage.
   const cropU = carousel && !whole ? 27 : 0;
   const fitAr = carousel ? vw / (vh - 2 * cropU) : frameAr;
-  const pw = box.w ? Math.max(72, Math.min(box.w - (carousel ? 0 : 24), box.h * fitAr)) : 0;
-  // C, keyboard up: the card zooms to the words being edited (full width, 1.25 to 2.4 times), the rest dimmed.
-  const zoomOn = kb && !!activeBox && !whole && !profile && pw > 0;
-  let pwShown = pw;
-  let zoomL = 0;
-  let zoomT = 0;
-  if (zoomOn && activeBox) {
-    const k1 = pw / vw;
-    const z = Math.max(1.25, Math.min(2.4, (box.w - 32) / Math.max(1, activeBox.w * k1)));
-    pwShown = pw * z;
-    const k2 = k1 * z;
-    const cx = (activeBox.x + activeBox.w / 2 - vx) * k2;
-    const cy = (activeBox.y + activeBox.h / 2 - vy - cropU) * k2;
-    const ph2 = (vh - 2 * cropU) * k2;
-    const fitX = (a: number, size: number, avail: number) => (size <= avail ? (avail - size) / 2 : Math.max(avail - size, Math.min(0, avail / 2 - a)));
-    zoomL = fitX(cx, pwShown, box.w);
-    zoomT = fitX(cy, ph2, box.h) + 10;
-  }
-  const kPx = pwShown / vw;
+  const pw = box.w ? Math.max(kb ? 24 : 72, Math.min(box.w - (carousel ? 0 : 24), box.h * fitAr)) : 0;
+  const kPx = pw / vw;
   // C carousel: the stage hugs the slide, so the slide chips sit right under it instead of at the bottom of the screen.
   const fitH = carousel && !whole && !kb && pw > 0 ? (vh - 2 * cropU) * kPx + STAGE_PAD : 0;
   // A: a detent change keeps the canvas at the size it has and glides the card with a CSS scale; the canvas is re-made at the new size
   // in idle time once the glide has settled (re-making it mid-change was a 100 to 130 ms frame on a slow phone).
   const [pwView, setPwView] = useState(0);
-  const canGlide = !zoomOn && !kb;
+  const canGlide = !kb;
   useLayoutEffect(() => {
-    if ((!canGlide || pwView === 0 || reducedMotion()) && pwView !== pwShown) setPwView(pwShown);
-  }, [pwShown, canGlide, pwView]); // eslint-disable-line react-hooks/exhaustive-deps
+    if ((!canGlide || pwView === 0 || reducedMotion()) && pwView !== pw) setPwView(pw);
+  }, [pw, canGlide, pwView]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!canGlide || pwView === 0 || Math.abs(pwShown - pwView) < 1) return;
+    if (!canGlide || pwView === 0 || Math.abs(pw - pwView) < 1) return;
     const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
     let id2 = 0;
     const id = window.setTimeout(() => {
-      if (w.requestIdleCallback) id2 = w.requestIdleCallback(() => setPwView(pwShown), { timeout: 700 });
-      else setPwView(pwShown);
+      if (w.requestIdleCallback) id2 = w.requestIdleCallback(() => setPwView(pw), { timeout: 700 });
+      else setPwView(pw);
     }, 380);
     return () => (clearTimeout(id), void id2);
-  }, [pwShown, pwView, canGlide]);
-  const pwRender = canGlide && pwView > 0 && !reducedMotion() ? pwView : pwShown;
+  }, [pw, pwView, canGlide]);
+  const pwRender = canGlide && pwView > 0 && !reducedMotion() ? pwView : pw;
   const kRender = pwRender / vw;
-  const glideRef = useRef({ pwShown, pwRender });
-  glideRef.current = { pwShown, pwRender };
+  const glideRef = useRef({ pw, pwRender });
+  glideRef.current = { pw, pwRender };
   const applyScale = () => {
     const el = prevRef.current;
     if (!el) return;
-    const { pwShown: a, pwRender: b } = glideRef.current;
+    const { pw: a, pwRender: b } = glideRef.current;
     const k = b > 0 ? a / b : 1;
     if (Math.abs(k - 1) < 0.002) {
       el.style.transition = 'none';
@@ -1176,26 +1214,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       el.style.transform = `scale(${k})`;
     }
   };
-  useLayoutEffect(applyScale, [pwShown, pwRender]); // eslint-disable-line react-hooks/exhaustive-deps
-  // When the room changes (a panel opens, the keyboard rises) the preview glides to its new size instead of jumping.
-  const lastRect = useRef<DOMRect | null>(null);
-  const wasZoom = useRef(false);
-  useLayoutEffect(() => {
-    const el = prevRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const o = lastRect.current;
-    lastRect.current = r;
-    const zoomed = zoomOn;
-    const skipA = !zoomed && !wasZoom.current;
-    wasZoom.current = zoomed;
-    if (skipA || !o || reducedMotion() || !r.width) return;
-    const dx = o.left - r.left;
-    const dy = o.top - r.top;
-    const k = o.width / r.width;
-    if (Math.abs(dx) + Math.abs(dy) < 2 && Math.abs(k - 1) < 0.01) return;
-    el.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px,${dy}px) scale(${k})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
-  }, [pwShown, zoomL, zoomT, box.h, frameAr]);
+  useLayoutEffect(applyScale, [pw, pwRender]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (coach) {
       const id = window.setTimeout(() => setCoach(false), 7000);
@@ -1304,6 +1323,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 </>
               ))
   );
+  // A picked type pack is the card's real face for these words, so the input shows it; Original keeps the app's own input font (a template's fonts are not exposed per field).
+  const face = d.type.pack === 'original' ? undefined : packFace(packOf(d.type.pack));
   const wordsBody = (
 <>
                 {d.tpl.copy?.hinglish && (
@@ -1349,8 +1370,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                             maxLength={90}
                             placeholder={f.placeholder}
                             data-key={f.key}
-                                                        onFocus={() => focusWord(f.key)}
-                            onChange={(e) => editText(f.key, e.target.value.replace(/\n/g, ' '))}
+                            style={face}
+                            onFocus={(e) => (focusWord(f.key), setCaret(e.currentTarget.selectionStart ?? 0))}
+                            onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+                            onChange={(e) => (setCaret(e.target.selectionStart ?? 0), editText(f.key, e.target.value.replace(/\n/g, ' ')))}
                           />
                         ) : (
                           <input
@@ -1359,8 +1382,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                             placeholder={f.placeholder}
                             autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
                             data-key={f.key}
-                                                        onFocus={() => focusWord(f.key)}
-                            onChange={(e) => editText(f.key, e.target.value)}
+                            style={face}
+                            onFocus={(e) => (focusWord(f.key), setCaret(e.currentTarget.selectionStart ?? 0))}
+                            onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+                            onChange={(e) => (setCaret(e.target.selectionStart ?? 0), editText(f.key, e.target.value))}
                           />
                         )}
                         {warn && <em className="count-warn">{countWarnText(warn)}</em>}
@@ -1390,10 +1415,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                     {PACKS.map((p, i) => {
                       const on = d.type.pack === p.id;
                       const busy = loadingPack === p.id;
-                      const glyph: CSSProperties =
-                        p.id === 'original'
-                          ? { fontFamily: 'Anton, "Anek Devanagari", sans-serif', fontWeight: 400 }
-                          : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
+                      const glyph = packFace(p);
                       return (
                         <button
                           key={p.id}
@@ -1560,7 +1582,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
             {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
-            {!whole && activeBox && tool === 'words' && open && <div ref={ringRef} className={'v2-outline' + (zoomOn ? ' dim' : '')} style={boxStyle(activeBox, 4)} />}
+            {!whole && activeBox && tool === 'words' && open && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}
             {!whole && introBoxes.map((b, i) => <div key={i} className="v2-intro" style={boxStyle(b, 6)} />)}
             {!whole && tool !== 'words' && introPhotos.map((b, i) => <div key={'p' + i} className="v2-intro photo" style={b} />)}
           </div>
@@ -1728,6 +1750,22 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           ›
         </button>
       )}
+      {wordSolo && wordLines && wordLines.key === wordKeyOk && (() => {
+        const v = d.text[wordKeyOk] ?? '';
+        const r = normTxt(v.slice(0, caret)).length / Math.max(1, normTxt(v).length);
+        const at = wordLines.ends.findIndex((e) => r <= e + 1e-9);
+        return (
+          <p className="wstat" role="status" aria-live="polite">
+            {t2.lineOf(at < 0 ? wordLines.ends.length : at + 1, wordLines.ends.length)}
+            {wordLines.shrink !== null && (
+              <>
+                {' · '}
+                <span className={wordLines.shrink ? 'shr' : 'fit'}>{wordLines.shrink ? t2.shrinks : t2.fits}</span>
+              </>
+            )}
+          </p>
+        );
+      })()}
       {wordSolo && (
         <button className="wdone round" onClick={() => (document.activeElement as HTMLElement | null)?.blur()} aria-label={t2.howGot}>
           ✓
@@ -2435,14 +2473,15 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       <div className="v2-stage" ref={outerRef}>
         <div className={'v2-fit' + (fitH ? ' hug' : '')} ref={stageRef} style={fitH ? { flex: 'none', height: fitH } : undefined}>
           <div
-            className={'v2-prev' + (zoomOn ? ' zoomed' : '') + (cropU ? ' crop' : '')}
+            className={'v2-prev' + (cropU ? ' crop' : '')}
             ref={prevRef}
-            style={{ ...(zoomOn ? { left: zoomL, top: zoomT } : {}), ...(cropU ? { '--ph': (vh - 2 * cropU) * kRender + 'px', '--ct': cropU * kRender + 'px' } : {}) } as CSSProperties}
+            data-slide={carousel ? slide : undefined}
+            style={cropU ? ({ '--ph': (vh - 2 * cropU) * kRender + 'px', '--ct': cropU * kRender + 'px' } as CSSProperties) : undefined}
           >
             {previewBox}
           </div>
         </div>
-        {rowHidden ? null : rowA}
+        {rowHidden || kb ? null : rowA}
       </div>
       <div className="v2-dock a">
         {(!open || desktop) && statusText && (

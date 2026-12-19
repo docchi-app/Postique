@@ -13,7 +13,7 @@ import { ellipsize, grain } from '../../engine/draw';
 import { isDevanagari, paintText } from '../../engine/text';
 import type { Template } from '../../engine/types';
 import { MONO, SERIF, f } from '../fonts';
-import { accentOn, ascent, fitLines, onScreen, paintLines, shrinkLog } from '../wave0/kit';
+import { accentOn, ascent, fitLines, onScreen, fitRuns, paintLines, shrinkLog } from '../wave0/kit';
 import {
   BONE,
   CAPTION,
@@ -212,7 +212,7 @@ export const wrapped12Tpl: Template = {
     };
     /** One line that fits: shrinks toward `min`, then an ellipsis; logged so default copy is known to fit at its designed size. */
     const one = (make: (s: number) => string, s: string, maxW: number, size: number, min: number, tag: string) =>
-      oneLine(ctx, make, s, maxW, size, min, (from, to) => shrinkLog.push(`${tag}: ${from.toFixed(1)}→${to.toFixed(1)}`));
+      (fitRuns.n++, oneLine(ctx, make, s, maxW, size, min, (from, to) => shrinkLog.push(`${tag}: ${from.toFixed(1)}→${to.toFixed(1)}`)));
 
     /** A month's catalogue entry under a plate: numeral, English name, Devanagari name, one caption line. */
     const entry = (x: number, m: number, num: string, first: boolean, caption: string) => {
