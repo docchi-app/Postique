@@ -42,6 +42,12 @@ export function offerMaker(key: string, a: SpecArgs): FitSpec | null {
   return null;
 }
 
+/** The Price list's one fitted word: the heading line under the masthead ("Menu · December"), one line of letter-spaced capitals. */
+export function pricesMaker(key: string, a: SpecArgs): FitSpec | null {
+  if (key !== 'label') return null;
+  return { box: { w: 936 }, upper: true, opts: { lines: 1, size: a.hi ? 30 : 26, min: 26, lh: LH('lab', a.hi), font: labFont(() => cur, a.hi, 0.12) } };
+}
+
 export type Fitted = { text: string; res: FitResult; over: number };
 
 /** Fits `text` into a spec; when it cannot, cuts back to the longest run of whole words that does ("the post keeps the last text that fit"). */

@@ -28,12 +28,12 @@ export function rowsOf(k: Kit): { title: string; rows: PriceRow[] } {
 /** How many frames the kit's list takes (8 rows each): the 4:5 slide count, and what the Status share exports one by one. */
 export const pricesFrameCount = (k: Kit = liveKit()) => framesOf(rowsOf(k).rows).length;
 
-function copyFor(k: Kit): PricesCopy {
+function copyFor(k: Kit, label: string): PricesCopy {
   const c = copyOf(k);
   const { title, rows } = rowsOf(k);
   const d = dateCopy();
   const month = isHindi(k) ? d.monthHi : d.monthName.charAt(0) + d.monthName.slice(1).toLowerCase();
-  return { name: k.name, label: `${title || c.list} · ${month}`, city: (k.city ?? '').trim(), wa: formatWa(k.wa?.number), waWord: c.waWord, addOrders: c.addOrders, addPrices: c.addPrices, rows };
+  return { name: k.name, label: label || (title.includes('·') ? title : `${title || c.list} · ${month}`), city: (k.city ?? '').trim(), wa: formatWa(k.wa?.number), waWord: c.waWord, addOrders: c.addOrders, addPrices: c.addPrices, rows };
 }
 
 function make(id: string, fmt: 'feed45' | 'status916'): Template {
@@ -47,14 +47,17 @@ function make(id: string, fmt: 'feed45' | 'status916'): Template {
     categories: ['shops'],
     slots: 1,
     duration: 6,
-    fields: post ? [] : [{ key: 'page', label: W.en.page, labelHi: W.hi.page, value: '', placeholder: W.en.pageHint }],
+    fields: [
+      { key: 'label', label: W.en.label, labelHi: W.hi.label, value: '', placeholder: W.en.labelHint },
+      ...(post ? [] : [{ key: 'page', label: W.en.page, labelHi: W.hi.page, value: '', placeholder: W.en.pageHint }]),
+    ],
     accents: ['#B5506B'],
     samples: ['thali'],
     pages: 1,
     draw(a) {
       const cd = creatorOf(a, 'cr-prices', fmt as Fmt);
       const th = themeX(themeOf(cd.kit, cd.look), cd.look);
-      const copy = copyFor(cd.kit);
+      const copy = copyFor(cd.kit, (a.text.label ?? '').trim());
       const n = framesOf(copy.rows).length;
       const photo: Photo = { img: a.photos[0], sharp: !!cd.sharp[0] };
       const { ctx } = a;

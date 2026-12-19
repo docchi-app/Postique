@@ -6,6 +6,7 @@
 import type { FrameId } from '../../creator/contract';
 import { line, lineTop, measure, pill, resetPen, roundRect, setPen, type Pen } from './b2draw';
 import { fit, frame, markRect, markText, type Photo } from './b2glue';
+import { fitSpecText, pricesMaker } from './fitspecs-b2';
 import type { ThemeX } from './b2theme';
 import { bandFor, MIN_ROW_PX, paginate, rowMetrics, type BandSize, type PriceFrame, type PriceRow, type PricesFmt } from './pricesLayout';
 
@@ -91,7 +92,8 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   ctx.fillRect(W / 2 - 120, y, 240, 4);
   markRect({ x: W / 2 - 120, y, w: 240, h: 4 }, 'opaque', 'rule', true);
   y += 24;
-  markText(line(ctx, c.label, W / 2, y, { role: 'lab', size: hi ? 30 : 26, hi, color: th.ink2, spacing: 0.12, upper: true }, 'center'), { tag: 'label' });
+  const lab = fitSpecText(ctx, c.label, pricesMaker('label', { fmt, look: { style: 'elegant', size: a.size, frame: a.frame, swatch: 'tint' }, hi, text: '' })!).text;
+  markText(line(ctx, lab, W / 2, y, { role: 'lab', size: hi ? 30 : 26, hi, color: th.ink2, spacing: 0.12, upper: true }, 'center'), { tag: 'label' });
   y += 64;
 
   if (nRows === 0 && a.preview) {
