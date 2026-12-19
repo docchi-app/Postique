@@ -138,16 +138,14 @@ async function editorPass(eb) {
           const png = await page.screenshot({ mask: [page.locator('.v2-prev')], animations: 'disabled' });
           return crypto.createHash('sha256').update(png).update(r).digest('hex').slice(0, 12);
         };
-        // A web font or a thumbnail that arrives late changes a shot: take it again until two in a row agree.
+        // Most states are still. A few keep moving on their own (the Type sheet at the small phone), so a state keeps the SET of frames seen over ~3 s
+        // and counts as the same when the two builds share a frame; a still state is one frame in both.
         const shot = async (key) => {
-          let last = await once();
-          for (let n = 0; n < 6; n++) {
-            await page.waitForTimeout(500);
-            const now = await once();
-            if (now === last) break;
-            last = now;
-          }
-          out.set(`${w}x${h} ${card} ${key}`, last);
+          const seen = [await once()];
+          await page.waitForTimeout(500);
+          seen.push(await once());
+          if (seen[0] !== seen[1]) for (let n = 0; n < 5; n++) (await page.waitForTimeout(500), seen.push(await once()));
+          out.set(`${w}x${h} ${card} ${key}`, new Set(seen));
         };
         for (let i = 0; i < tools; i++) {
           if (i > 0) await page.locator('.v2-tool').nth(i).tap();
@@ -163,7 +161,7 @@ async function editorPass(eb) {
       }
     states.push(out);
   }
-  return { total: states[0].size, differs: [...states[0]].filter(([k, v]) => states[1].get(k) !== v).map(([k]) => k) };
+  return { total: states[0].size, differs: [...states[0]].filter(([k, v]) => ![...v].some((h) => states[1].get(k).has(h))).map(([k]) => k) };
 }
 if (process.env.SITE_A && process.env.SITE_B) {
   const eb = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
