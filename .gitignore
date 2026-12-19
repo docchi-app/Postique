@@ -10,3 +10,7 @@ local.properties
 *.tsbuildinfo
 .DS_Store
 scripts/.raw
+
+# licensed track derivatives: never commit
+promo/launch-film/out/music*.wav
+*.mp3
