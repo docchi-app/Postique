@@ -42,7 +42,18 @@ function straight(ctx: CanvasRenderingContext2D, s: string, o: RingOpts, hi: boo
   return { gl, w };
 }
 
-export function warpRingText(ctx: CanvasRenderingContext2D, label: string, o: RingOpts): RingResult {
+/** One warped ring, baked: the square that holds the circle's text, at `k` canvas px per post px. Keyed by everything that changes a pixel of it. */
+type Baked = { cv: HTMLCanvasElement; R: number; size: number; arc: number };
+const baked = new Map<string, Baked>();
+const BAKED_MAX = 16;
+
+/** Canvas px per post px at the caller's current transform (design units → canvas), in steps of 1/8, at most 1. */
+function pxScale(ctx: CanvasRenderingContext2D) {
+  const m = ctx.getTransform();
+  return Math.min(1, Math.max(0.1, Math.round((Math.hypot(m.a, m.b) / PX) * 8) / 8));
+}
+
+function bake(label: string, o: RingOpts, k: number): Baked | null {
   const hi = isDevanagari(label);
   const rr = o.r * PX;
   const circ = 2 * Math.PI * rr;
@@ -52,7 +63,7 @@ export function warpRingText(ctx: CanvasRenderingContext2D, label: string, o: Ri
   let size = o.size;
   let extra = hi ? 0 : size * sp;
   let { gl, w } = straight(meas, label, o, hi, size, extra);
-  if (w <= 0) return { size, arc: 0, marks: [] };
+  if (w <= 0) return null;
   if (fill > 0) {
     if (hi) {
       size = Math.max(26, Math.min(o.size * 1.25, (o.size * fill) / w));
@@ -66,10 +77,10 @@ export function warpRingText(ctx: CanvasRenderingContext2D, label: string, o: Ri
   // The straight raster: height covers ascenders and a Devanagari matra below the baseline.
   const up = size * 1.1;
   const down = size * 0.55;
-  const cv = document.createElement('canvas');
-  cv.width = Math.ceil(w * SS) + 2;
-  cv.height = Math.ceil((up + down) * SS);
-  const g = cv.getContext('2d')!;
+  const straightCv = document.createElement('canvas');
+  straightCv.width = Math.ceil(w * SS) + 2;
+  straightCv.height = Math.ceil((up + down) * SS);
+  const g = straightCv.getContext('2d')!;
   g.scale(SS, SS);
   g.font = o.font(size);
   g.fillStyle = o.color;
@@ -79,24 +90,48 @@ export function warpRingText(ctx: CanvasRenderingContext2D, label: string, o: Ri
     g.fillText(ch, gx, up);
     gx += g.measureText(ch).width + extra;
   }
-  const a0 = o.start ?? Math.PI;
-  ctx.save();
-  ctx.translate(o.cx, o.cy);
-  ctx.scale(1 / PX, 1 / PX);
-  ctx.imageSmoothingQuality = 'high';
-  const arc = Math.min(w, circ);
-  for (let u = 0; u < arc; u += SLICE) {
-    const sw = Math.min(SLICE, arc - u);
-    const th = a0 + (u + sw / 2) / rr;
-    ctx.save();
-    ctx.rotate(th + Math.PI / 2);
-    // After rotating, +y points toward the centre: the baseline sits at y = −rr, the letters rise to −(rr + up).
-    ctx.drawImage(cv, u * SS, 0, sw * SS + 1, cv.height, -sw / 2 - 0.25, -rr - up, sw + 0.5, up + down);
-    ctx.restore();
-  }
-  ctx.restore();
-  // For the checker: the ring's bounding square (the mockup checker takes the svg text's bounding box; ring text is exempt from collision tests).
+  // The warp: one square canvas, centre = the circle's centre.
   const R = rr + up;
-  const m: Mark = { kind: 'text', text: label, px: size, ring: true, x: o.cx * PX - R, y: o.cy * PX - R, w: 2 * R, h: 2 * R, tag: 'ring' };
-  return { size, arc, marks: [m] };
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = Math.max(2, Math.ceil(2 * R * k));
+  const c = cv.getContext('2d')!;
+  c.scale(k, k);
+  c.translate(R, R);
+  c.imageSmoothingQuality = 'high';
+  const a0 = o.start ?? Math.PI;
+  const arc = Math.min(w, circ);
+  // Coarser slices at thumbnail scale: 1.5 px of post at full size, up to 3 px when the canvas has half the pixels.
+  const slice = SLICE / Math.min(1, k * 1.5);
+  for (let u = 0; u < arc; u += slice) {
+    const sw = Math.min(slice, arc - u);
+    c.save();
+    c.rotate(a0 + (u + sw / 2) / rr + Math.PI / 2);
+    // After rotating, +y points toward the centre: the baseline sits at y = −rr, the letters rise to −(rr + up).
+    c.drawImage(straightCv, u * SS, 0, sw * SS + 1, straightCv.height, -sw / 2 - 0.25, -rr - up, sw + 0.5, up + down);
+    c.restore();
+  }
+  return { cv, R, size, arc };
+}
+
+export function warpRingText(ctx: CanvasRenderingContext2D, label: string, o: RingOpts): RingResult {
+  const k = pxScale(ctx);
+  const key = [label, o.font(o.size), o.color, o.size, o.r, o.fill ?? 0, o.spacing ?? 0.12, o.start ?? Math.PI, k].join('|');
+  let b = baked.get(key);
+  if (b) {
+    baked.delete(key); // most recently used goes last
+    baked.set(key, b);
+  } else {
+    const made = bake(label, o, k);
+    if (!made) return { size: o.size, arc: 0, marks: [] };
+    if (baked.size >= BAKED_MAX) {
+      const old = baked.keys().next().value!;
+      baked.get(old)!.cv.width = 0; // give the canvas memory back now
+      baked.delete(old);
+    }
+    baked.set(key, (b = made));
+  }
+  ctx.drawImage(b.cv, o.cx - b.R / PX, o.cy - b.R / PX, (2 * b.R) / PX, (2 * b.R) / PX);
+  // For the checker: the ring's bounding square (the mockup checker takes the svg text's bounding box; ring text is exempt from collision tests).
+  const m: Mark = { kind: 'text', text: label, px: b.size, ring: true, x: o.cx * PX - b.R, y: o.cy * PX - b.R, w: 2 * b.R, h: 2 * b.R, tag: 'ring' };
+  return { size: b.size, arc: b.arc, marks: [m] };
 }

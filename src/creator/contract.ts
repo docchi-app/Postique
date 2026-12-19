@@ -138,7 +138,11 @@ export type Mark = {
 };
 
 /** Like textLog: while `on`, templates and frames push what they draw. `mark()` is a no-op when off (the normal case). */
-export const markLog: { on: boolean; marks: Mark[] } = { on: false, marks: [] };
+export const markLog: { on: boolean; marks: Mark[]; /** design → canvas transform at the start of the template's draw (set by renderFrame while `on`): marks are mapped back through it. */ base: DOMMatrix } = {
+  on: false,
+  marks: [],
+  base: new DOMMatrix(),
+};
 export function mark(m: Mark) {
   if (markLog.on) markLog.marks.push(m);
 }

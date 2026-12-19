@@ -101,4 +101,81 @@ console.log(`only in the second build (new, not compared): ${added.join(', ') ||
 console.log(`carousels, grids and puzzles: ${rows.carousel[0]} identical, ${rows.carousel[1]} different`);
 console.log(`stories: ${rows.story[0]} identical, ${rows.story[1]} different; changed: ${[...changedStories].join(', ')}`);
 console.log(`unchanged stories: ${list.filter((t) => t.story && !changedStories.has(t.id)).map((t) => t.id).join(', ') || 'none'}`);
-process.exit(bad ? 1 : 0);
+
+/*
+ * X5 (Creator R1): the Personal editor must be pixel-identical too, at both detents (the animated preview is masked; its box is compared). With SITE_A and SITE_B (two BUILT sites, e.g. `vite preview` of main and
+ * of the branch, flag off) every tool of a story and a carousel is shot at half, then the full detent, on a 390×844 and a 360×640 phone; the PNG bytes must match.
+ *   SITE_A=http://localhost:4173 SITE_B=http://localhost:4174 URL_A=... URL_B=... node qa/same.mjs
+ */
+let editorBad = 0;
+async function editorPass(eb) {
+  const names = ['Photo dump story', 'Year wrapped'];
+  const states = [];
+  for (const site of [process.env.SITE_A, process.env.SITE_B]) {
+    const out = new Map();
+    for (const [w, h] of [[390, 844], [360, 640]])
+      for (const card of names) {
+        const ctx = await eb.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, serviceWorkers: 'block', ignoreHTTPSErrors: true });
+        const page = await ctx.newPage();
+        await page.addInitScript(() => {
+          let q = 12345;
+          Math.random = () => ((q = (q * 1664525 + 1013904223) % 4294967296) / 4294967296);
+        });
+        await page.goto(site);
+        await page.evaluate(() => (localStorage.clear(), localStorage.setItem('postique.lang', 'en')));
+        await page.reload();
+        await page.waitForSelector('.grid .card');
+        await page.waitForTimeout(1200);
+        const c = page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: card }) }).first();
+        await c.scrollIntoViewIfNeeded();
+        await c.click();
+        await page.waitForSelector('.editor.v2 .a-sheet');
+        await page.waitForTimeout(2200);
+        const tools = await page.locator('.v2-tool').count();
+        // The live preview animates, so it is masked; its size and place are part of the key instead.
+        const once = async () => {
+          const r = await page.evaluate(() => JSON.stringify(document.querySelector('.v2-prev .preview')?.getBoundingClientRect()));
+          const png = await page.screenshot({ mask: [page.locator('.v2-prev')], animations: 'disabled' });
+          return crypto.createHash('sha256').update(png).update(r).digest('hex').slice(0, 12);
+        };
+        // A web font or a thumbnail that arrives late changes a shot: take it again until two in a row agree.
+        const shot = async (key) => {
+          let last = await once();
+          for (let n = 0; n < 6; n++) {
+            await page.waitForTimeout(500);
+            const now = await once();
+            if (now === last) break;
+            last = now;
+          }
+          out.set(`${w}x${h} ${card} ${key}`, last);
+        };
+        for (let i = 0; i < tools; i++) {
+          if (i > 0) await page.locator('.v2-tool').nth(i).tap();
+          await page.waitForTimeout(900);
+          await shot(`tool${i} half`);
+        }
+        await page.locator('.v2-tool').nth(0).tap();
+        await page.waitForTimeout(600);
+        await page.click('.a-head .a-exp:not(.a-q)');
+        await page.waitForTimeout(900);
+        await shot('photos full');
+        await ctx.close();
+      }
+    states.push(out);
+  }
+  return { total: states[0].size, differs: [...states[0]].filter(([k, v]) => states[1].get(k) !== v).map(([k]) => k) };
+}
+if (process.env.SITE_A && process.env.SITE_B) {
+  const eb = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
+  // A shot can still catch a late font or thumbnail on a busy machine: a state only counts as different when it differs in every one of up to 3 passes.
+  let { total, differs } = await editorPass(eb);
+  for (let n = 1; n < 3 && differs.length; n++) {
+    const again = await editorPass(eb);
+    differs = differs.filter((k) => again.differs.includes(k));
+  }
+  differs.forEach((k) => console.log('EDITOR DIFFERS (must not):', k));
+  editorBad = differs.length;
+  console.log(`personal editor, half + full detents: ${total - editorBad} identical, ${editorBad} different`);
+  await eb.close();
+}
+process.exit(bad || editorBad ? 1 : 0);
