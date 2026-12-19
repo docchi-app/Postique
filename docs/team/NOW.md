@@ -18,7 +18,7 @@ App main: see git log. LIVE (2026-12-17/18): B-046, B-042b (NATIVE_API 3, native
 - Engine 2 (template factory, data-described templates) and engine 3 (usage ranking + occasion calendar) not started; propose after the first scout review.
 
 ## Open for lead #13
-- Template factory DECIDED (D-064): build after the first 4 Business templates are approved; study A archived. Reels study B (study/reels-design 113bb34) still to discuss (folds into Product Reel); music study C ON HOLD. Owner asked for ONE message with the Business review page link when ready (no progress pings).
+- Template factory DECIDED (D-064): build after the first 4 Business templates are approved; study A archived. Reels: owner 2026-12-19 'music is the heart; works with ANY music; smart where to cut/animate; use open-source libs, don't hand-write thousands of lines'. Independent plan reviewer session_01DKV8rgWXxDtaU6Z6NQqma1 (Opus high) → da/reels-engine research/reels-engine-plan.md (plan only; inputs studies B + C study/music-engine 1cb1a58). Studies B/C archive after. Owner asked for ONE message with the Business review page link when ready (no progress pings).
 - Scout: rest of r5 picks "later" (page TgfNwZy4z9G7CvShfZmUUg). Monthly scheduled task trig_01DTe34RNN7MPKyjCPd4nqog needs docchi-app/Postique added to its repositories by the OWNER before 1 Jan (else it cannot push; it then falls back to an artifact). Remind once.
 - Owner offered: write a Postique taste skill (.claude/skills) from brand + ledger: not started.
 - Couple/family licensed sample photos needed before any Valentine/wedding template.
