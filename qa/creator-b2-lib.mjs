@@ -84,7 +84,9 @@ export async function open(opts = {}) {
 /** In the page: builds a kit, loads photos as real Imgs (info.ow = 2000 for hr photos) and draws one frame. Returns { jpg (base64), marks }. */
 export async function render(h, o) {
   // o: { tpl, kit, look?, fmt, t?, text?, photos: [{n, hr}], reel?: bool, marks?: bool, cols?: kit override, size? [w,h] }
-  const photos = (o.photos || []).map((p) => ({ ...p, b64: h.photoB64(p.n) }));
+  const sent = (h.sent ??= new Set());
+  // each photo's bytes cross into the page once; the page keeps the decoded Imgs
+  const photos = (o.photos || []).map((p) => { const first = !sent.has(p.n + p.hr); sent.add(p.n + p.hr); return { ...p, b64: first ? h.photoB64(p.n) : null }; });
   return h.page.evaluate(async ({ o, photos, KITS }) => {
     const { TEMPLATES } = await import('/src/templates/index.ts');
     const { renderFrame } = await import('/src/engine/render.ts');
@@ -103,11 +105,14 @@ export async function render(h, o) {
     const job = o.job;
     const look = { ...JOBS[job].defaults(kit), ...(o.look || {}) };
     const imgs = [];
+    const cache = (window.__qaImgs ??= new Map());
     for (const p of photos) {
+      if (cache.has(p.n + p.hr)) { imgs.push(cache.get(p.n + p.hr)); continue; }
       const bin = Uint8Array.from(atob(p.b64), (c) => c.charCodeAt(0));
       const file = new File([bin], p.n + '.jpg', { type: 'image/jpeg' });
       const img = await loadFile(file, PREVIEW_SIDE);
       if (img.info) Object.assign(img.info, { ow: p.hr ? 2000 : img.w, oh: p.hr ? 2500 : img.h, state: 'done' });
+      cache.set(p.n + p.hr, img);
       imgs.push(img);
     }
     const slots = tpl.slots;

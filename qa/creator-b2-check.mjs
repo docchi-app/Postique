@@ -61,7 +61,10 @@ if (!which || which === 'prices') {
   }
 }
 console.log(`${ok}/${n} combinations pass`);
-for (const f of fails.slice(0, 25)) console.log('FAIL', f.tpl, f.kit, JSON.stringify(f.look), f.t ?? '', f.bad.join('; '));
+const by = new Map();
+for (const f of fails) for (const b of f.bad) { const k = `${f.tpl} t=${f.t ?? '-'} ${b.split(' ')[0]}`; by.set(k, (by.get(k) || 0) + 1); }
+for (const [k, v] of [...by].sort()) console.log(String(v).padStart(4), k);
+for (const f of fails.slice(0, 8)) console.log('FAIL', f.tpl, f.kit, JSON.stringify(f.look), f.t ?? '', f.bad.join('; ').slice(0, 300));
 console.log('failing:', fails.length, '· page errors:', h.errors.length, h.errors.slice(0, 2).join(' | '));
 await h.browser.close();
 process.exit(fails.length || h.errors.length ? 1 : 0);

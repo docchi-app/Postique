@@ -27,9 +27,12 @@ export function paginate(sections: PriceSection[], per = ROWS_PER_FRAME): PriceF
   if (n === 0) return [{ sections: [], rows: 0 }];
   const frames = Math.ceil(n / per);
   // Cut points: the even split, nudged to a section boundary within 1 row when that does not push a frame past `per`.
+  // The even split puts the extra rows on the first frames (17 = 6 + 6 + 5); a cut is nudged to a section edge within one row when that keeps every frame ≤ `per`.
+  const base = Math.floor(n / frames);
+  const extra = n % frames;
   const cuts: number[] = [0];
   for (let k = 1; k < frames; k++) {
-    let c = Math.round((n * k) / frames);
+    let c = k * base + Math.min(k, extra);
     for (const d of [0, -1, 1]) {
       const cand = c + d;
       if (cand > cuts[k - 1] && cand < n && flat[cand].s !== flat[cand - 1].s) {
@@ -37,7 +40,6 @@ export function paginate(sections: PriceSection[], per = ROWS_PER_FRAME): PriceF
         break;
       }
     }
-    // Never let a frame run past `per` rows, nor leave the rest more than `per` per remaining frame.
     c = Math.min(c, cuts[k - 1] + per);
     c = Math.max(c, n - per * (frames - k));
     cuts.push(c);
@@ -94,7 +96,7 @@ export function bandFor(g: PricesGeo, asked: BandSize, frames: PriceFrame[]): Ba
   const fits = (s: BandSize) =>
     frames.every((f) => {
       const subs = f.sections.reduce((a, s2) => a + s2.rows.filter((r) => r.sub).length, 0);
-      return rowMetrics(g, s, f.rows, subs, f.sections.length).fs >= MIN_ROW_PX;
+      return rowMetrics(g, s, f.rows, subs, f.sections.filter((x) => x.head).length).fs >= MIN_ROW_PX;
     });
   while (z !== 'S' && !fits(z)) z = order[order.indexOf(z) - 1];
   return z;

@@ -67,7 +67,7 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   const bh = sz === 'S' ? 0 : story ? { M: 360, L: 500 }[sz] : { M: 300, L: 410 }[sz];
   if (sz !== 'S') {
     const R = a.frame === 'scallop' ? { x: 60, y: y - 12, w: 960, h: bh + 24 } : a.frame === 'print' ? { x: 72, y, w: 936, h: bh } : { x: 66, y: y - 6, w: 948, h: bh + 12 };
-    frame(ctx, a.frame, R, a.photo, sz, th);
+    frame(ctx, a.frame, R, a.photo, sz, th, { zoom: 1.05, rot: 0, seed: 8 });
     y += bh + (story ? 50 : 44);
   } else {
     // text-only: three small accent dots where the photo would be (no logo mark on day 1, nothing invented)
