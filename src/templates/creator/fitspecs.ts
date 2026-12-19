@@ -5,6 +5,7 @@
  */
 import { breakLines, fitText, type FitOpts, type FitResult } from '../../creator/fit';
 import type { Fmt, JobId, Look } from '../../creator/contract';
+import { signatureGap } from '../../creator/signature';
 import { face, isHi, LEAD } from './paint';
 import { offerMaker, pricesMaker } from './fitspecs-b2';
 
@@ -31,15 +32,16 @@ export function headerRow(name: string, status: boolean): { px: number; w: numbe
   const ctx = (hctx ??= document.createElement('canvas').getContext('2d')!);
   const hiN = isHi(name);
   const base = status ? 44 : 36;
+  const markW = name.trim() ? base + signatureGap(base) : 0; // the signature mark the wordmark draws before the name
   let px = hiN ? base * 1.05 : base * 1.15;
   ctx.font = face('disp', px, hiN);
   // the wordmark steps down (floor 26) before the kicker is squeezed under LABEL_MIN
-  while (px > 26 && ctx.measureText(name).width > ROW_W - GAP - LABEL_MIN) {
+  while (px > 26 && ctx.measureText(name).width + markW > ROW_W - GAP - LABEL_MIN) {
     px -= 2;
     ctx.font = face('disp', px, hiN);
   }
   const w = ctx.measureText(name).width;
-  return { px, w, labelW: ROW_W - GAP - w };
+  return { px, w: w + markW, labelW: ROW_W - GAP - w - markW };
 }
 
 const newin: Maker = (key, a) => {
