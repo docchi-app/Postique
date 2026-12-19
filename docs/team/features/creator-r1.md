@@ -1,5 +1,5 @@
 # Creator R1 (build of "the shovel", D-063..D-070)
-Status: planned (lead draft v1, before Plan DA) · Tier: T2 · Integration branch: feat/creator-r1
+Status: planned (lead draft v2 after Plan DA r1 da/creator-r1 ea2594a; r2 pending) · Tier: T2 · Integration branch: feat/creator-r1
 Report to: session_01DKV8rgc1ccZTksvURPNmDq (lead #14)
 
 ## Goal (2 lines)
@@ -28,6 +28,20 @@ The Creator side of Home becomes a shop/creator workspace: set up in ~25 s (name
 | B5 | Product Reel, Customer love, Before/after, Festival + order, Brand deal (Collab label) | 2 | after B3 approved |
 | B6 | Counter fields {job, share target, kit yes/no} (D-042 amendment, D-063 Q4) — stays dormant while trending/counting is OFF (D-050) | 2 | small |
 | B-056 | Reels engine (da/reels-engine 232a37a) | 2 | own spec + Plan DA |
+
+## v2 changes after Plan DA r1 (these win over the text below)
+- Builders: A (kit, setup, Home, Today), C (frames-creator.ts verbatim port of `_renderer/frames.js` as Path2D, lazy fonts Tiro Devanagari Hindi/Mukta/Kalam self-hosted, OKLCH→hex, slice-warp ring text, markLog + qa/creator-check.mjs; goes FIRST on days 1–2, against B0 stub frames), B (the 4 templates + Look sheet, on C's frames), D (Share by target, caption, ask-once, ShareIn native plugin + intake sheet). Builders don't edit types.ts, render.ts, codec.ts, App.tsx or i18n.ts beyond the B0 stubs.
+- B0 contract = the DA's draft (src/creator/contract.ts: Fmt, JobId, FrameId, Look, Kit, Job with formats/templateOf/options, CreatorDraw on DrawArgs + RenderInput, draft `creator` field with codec +1, Mark/markLog, KitStore, useKit, shareRender), mount points `creatorTools(d)` (B) / `ctaFor(d)` (D) in Editor.tsx, `<CreatorFirstRun/>` (A) / `<ShareIntake/>` (D) in App.tsx, strings in src/creator/strings-{a,b,c,d}.ts, 4 stub templates that draw a labelled box. Lead commits it on feat/creator-r1.
+- Kit lives in its own IndexedDB `postique-kit` (kit, photos downscaled to 1600 px JPEG q85, recent, star), outside drafts `sweep()`; it counts toward MAX_BYTES through a shared usage(); Recent is dropped first, Star and kit never.
+- Colour from photos (S2): median-cut on 64 px thumbs, hue/chroma from the photos, L fixed per swatch (tint≈0.95, mid 0.86, deep 0.30), skin/beige rejected only if another cluster has C>0.06, palette per kind as the fallback, deterministic (unit test), <1 s.
+- Look sheet: Creator tools = Photos · Words · Look (+Music on a Reel). At half detent Look shows ONE row with sub-tabs Style · Size · Frame · Colour (lookSubs), so the ghost-measured half height is unchanged. Full detent shows board 4's 4 rows.
+- Creator posts: NO Postique watermark (D-063 Q3); the user's name/logo is the mark.
+- Share → Postique = own ShareInPlugin (ACTION_SEND/SEND_MULTIPLE image/*, cold start + onNewIntent, copy URIs to cache, getPending() + 'shared' event), NATIVE_API 4 (D-071). After merge: first Pages run after the bump → dispatch pages.yml with ota_flag=none (NOW gotcha). PWA share_target is LATER.
+- Fidelity AC: diff sheet per template × kit × format (mockup | app export), signed off by the Design DA. Checker: every Job.options combination × 3 kits × formats in one Chromium page, ≤60 s, plus long names (35 EN, 41 HI) in every slot. It runs in builder QA and as one step in the existing Pages job (no new workflow, D-057).
+- Flag off = pixel-identical: creator templates are registered but not listed in homeSplit; no FACES/index.html font change while the flag is off; qa/same.mjs on the flag-off build including the Personal editor at both detents.
+- Home perf: kit thumbs cached by (kit hash, photo id, template, look) in one render queue.
+- Share edge cases: New in → Status exports the Status variant; Reel target renders from music/v1 + the beat engine even if the user edited the 4:5; "Caption copied" toast only after the clipboard write resolves.
+- QA: sheet-sweep gains 360×640 + keyboard (viewport at 55 %) + the Creator tools.
 
 ## Cross-cutting MUSTs (every slice)
 X1 (D-070) Editor sheet layout: every control in the editor bottom sheet and the Look / Words / Photos / Share sheets sits properly: no clipping, even margins (16 px sheet padding, scrollers padded to the edge with a peek), ≥44 px targets, nothing overlapping, at 360×640 and 390×844, keyboard up and down, all detents. Proven by qa.md "UI polish" + audit-ui on phone-real shots, per slice, before the owner sees it.
@@ -84,4 +98,8 @@ qa.md gate + UI polish checklist (X1) on 360×640 + 390×844, Hindi + English; q
 Reply to the lead's status ping in ≤3 lines. Message the lead unasked when done, blocked or waiting. Never wait for a "go". Report at 250K context and hand off from your last pushed commit. One push per real checkpoint (D-057).
 
 ## DA outcome
-(pending Plan DA round 1)
+Round 1 (da/creator-r1 ea2594a, research/creator-r1-da.md). The "v2 changes" section above records what was taken.
+- MUST taken: M1 (B0 contract first), M3 (port frames.js verbatim + lazy fonts + slice-warp ring text + diff sheets), M4 (checker parity via markLog), M5 (Look at half = one row + sub-tabs; Colour/Type fold into Look; sweep at 360×640 + keyboard).
+- MUST rejected: M2 (move Share → Postique to R1.1). The owner decided D-071 (R1 + NATIVE_API 4). Cost accepted: API-3 installs stop getting OTA bundles until they install the new APK. Pre-launch, this affects test phones only.
+- Corrected: DA Q3 (keep watermark) conflicts with D-063 Q3: Creator kit posts have NO Postique watermark. The checker still models the watermark mark so that Personal posts stay unchanged.
+- SHOULD taken: S1–S6. LATER → backlog: PWA share_target, Today notifications, several kits, logo >1 image, Price list on 2 slides.
