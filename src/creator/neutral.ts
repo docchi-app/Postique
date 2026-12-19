@@ -16,7 +16,8 @@ export const KIND_SIGNATURE: Record<KitKind, FrameId> = { food: 'scallop', cloth
 /** The kit a draft draws with when the real one is missing (deleted, or not loaded yet): plain, no crash (B0 seam 5). */
 export const NEUTRAL_KIT: Kit = {
   v: 1,
-  name: 'Your shop',
+  // No name: with no shop kit (never made, or deleted) a Creator post draws no wordmark and no signature mark, never an invented "Your shop".
+  name: '',
   kind: 'other',
   lang: 'en',
   colour: KIND_COLOUR.other,

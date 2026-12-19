@@ -62,7 +62,12 @@ function rememberCreatorPhotos(files: File[]) {
     const k = `${f.name}|${f.size}|${f.lastModified}`;
     return !remembered.has(k) && !!remembered.add(k);
   });
-  return fresh.length ? kitStore.addPhotos(fresh, 'creator').catch(() => []) : undefined;
+  if (!fresh.length) return;
+  // addPhotos decodes and re-encodes each photo (2048 px, JPEG): off the tap, when the main thread is idle (never on the way into the editor).
+  const w = window as unknown as { requestIdleCallback?: (f: () => void, o: { timeout: number }) => number };
+  const go = () => void kitStore.addPhotos(fresh, 'creator').catch(() => []);
+  if (w.requestIdleCallback) w.requestIdleCallback(go, { timeout: 4000 });
+  else setTimeout(go, 1500);
 }
 
 export type Draft = {

@@ -222,6 +222,8 @@ export function pricePill(cx: Cx, price: string, o: Omit<PillOpts, 'bg' | 'col'>
  */
 export function wordmark(cx: Cx, x: number, top: number, size: number, col: string, o: { maxW?: number; align?: 'left' | 'center'; pill?: boolean } = {}) {
   const name = cx.c.kit.name;
+  // no shop (never made, or deleted): no wordmark and no signature mark, nothing invented
+  if (!name.trim()) return null;
   const hi = isHi(name);
   let px = hi ? size * 1.05 : size * 1.15;
   const { ctx } = cx;

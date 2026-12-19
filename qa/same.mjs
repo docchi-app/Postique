@@ -109,7 +109,7 @@ console.log(`unchanged stories: ${list.filter((t) => t.story && !changedStories.
  */
 let editorBad = 0;
 async function editorPass(eb) {
-  const names = ['Photo dump story', 'Year wrapped'];
+  const names = ['Photo dump story', 'Year wrapped', 'Flash-cut Reel']; // a story, a carousel and a Reel (its Music tool at the half detent: reels.css)
   const states = [];
   for (const site of [process.env.SITE_A, process.env.SITE_B]) {
     const out = new Map();

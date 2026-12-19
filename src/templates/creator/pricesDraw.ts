@@ -84,7 +84,7 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
     y += bh + (story ? 50 : 44);
   } else {
     // text-only: the shop's signature mark where the photo would be, in the accent (the mockup's masthead logo)
-    drawLogo(ctx, a.kit, W / 2 - 28, y + 4, 56, th.acc);
+    if (c.name.trim()) drawLogo(ctx, a.kit, W / 2 - 28, y + 4, 56, th.acc);
     y += 84;
   }
   // masthead: the shop's name, one line, steps down for a long name
@@ -98,7 +98,7 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   const nameTop = y + (msz * lh - nm.size * lh) / 2;
   const left = W / 2 - (measure(ctx, nm.lines[0], npen) + lw) / 2;
   markText(line(ctx, nm.lines[0], left + lw, nameTop, npen, 'left'), { tag: 'masthead' });
-  if (beside) drawLogo(ctx, a.kit, left, nameTop + (nm.size * lh - mk) / 2, mk, th.ink);
+  if (beside && c.name.trim()) drawLogo(ctx, a.kit, left, nameTop + (nm.size * lh - mk) / 2, mk, th.ink);
   y += msz * lh + 20;
   // the rule (the one loud thing) and the label
   ctx.fillStyle = th.acc;

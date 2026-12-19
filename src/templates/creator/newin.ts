@@ -151,7 +151,7 @@ function slide4(cx: Cx) {
   });
   if (rows.length) fill(cx, 72, 330 + rows.length * 232, 936, 2, rule(th));
   // the shop's signature mark signs the slide off (bottom right, as in the mockup)
-  addMark(cx, signatureMark(drawSignature(cx.ctx, cx.c.kit, 920, 1186, 88, th.ink)));
+  if (cx.c.kit.name.trim()) addMark(cx, signatureMark(drawSignature(cx.ctx, cx.c.kit, 920, 1186, 88, th.ink)));
   // the product, small, in the shop's own frame
   const sig = detailFrame(JOBS['cr-newin'].defaults(cx.c.kit).frame);
   frame(cx, sig === 'print' ? 'stack' : sig, { x: 66, y: 1074, w: 164, h: 210 }, look.size, { zoom: 1.1, seed: 9, rot: sig === 'print' ? 0 : undefined });

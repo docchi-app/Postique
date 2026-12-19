@@ -27,7 +27,14 @@ export function kitImg(id: string): Promise<Img | null> {
       return { ...img, info: { ow: rec?.ow ?? ow, oh: rec?.oh ?? oh, state: 'done', refine: 'none', kind: 'none', faces: [], focus: null } } as Img;
     })().catch(() => null);
     cache.set(id, p);
-    if (cache.size > KEEP) cache.delete(cache.keys().next().value as string);
+    if (cache.size > KEEP) {
+      const old = cache.keys().next().value as string;
+      const gone = cache.get(old);
+      cache.delete(old);
+      // An evicted picture that is an ImageBitmap (a photo already small enough to need no resize) holds decoded pixels until the GC gets to it:
+      // close it after a grace period for a draw that still holds it (canvases just go with the last reference).
+      void gone?.then((img) => img && typeof ImageBitmap !== 'undefined' && img.el instanceof ImageBitmap && setTimeout(() => (img.el as ImageBitmap).close(), 30000));
+    }
   } else {
     cache.delete(id);
     cache.set(id, p);
