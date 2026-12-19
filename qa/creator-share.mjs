@@ -230,31 +230,36 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
 }
 
 /* ------------------------------------------------------------------ 5. Share → Postique (AC-D5) */
-const makePending = (page, specs) =>
-  page.evaluate(async (specs) => {
-    const out = [];
-    for (const [i, sp] of specs.entries()) {
-      let blob;
-      if (sp === 'bad') blob = new Blob(['not a photo at all'], { type: 'text/plain' });
-      else {
-        const cv = document.createElement('canvas');
-        cv.width = 1500;
-        cv.height = 2000;
-        const g = cv.getContext('2d');
-        g.fillStyle = `hsl(${30 + i * 40} 60% 45%)`;
-        g.fillRect(0, 0, 1500, 2000);
-        g.fillStyle = '#f2d7a8';
-        g.beginPath();
-        g.arc(750, 900, 500, 0, 7);
-        g.fill();
-        blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
+/** One share = one batch (what ShareKit's getPending() returns): `specs` are its files ('ok' = a photo, 'bad' = not a photo); `extra` overrides batch fields. */
+const makePending = (page, specs, extra = {}) =>
+  page.evaluate(
+    async ([specs, extra]) => {
+      const files = [];
+      for (const [i, sp] of specs.entries()) {
+        let blob;
+        if (sp === 'bad') blob = new Blob(['not a photo at all'], { type: 'text/plain' });
+        else {
+          const cv = document.createElement('canvas');
+          cv.width = 1500;
+          cv.height = 2000;
+          const g = cv.getContext('2d');
+          g.fillStyle = `hsl(${30 + i * 40} 60% 45%)`;
+          g.fillRect(0, 0, 1500, 2000);
+          g.fillStyle = '#f2d7a8';
+          g.beginPath();
+          g.arc(750, 900, 500, 0, 7);
+          g.fill();
+          blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
+        }
+        files.push({ name: 'IMG_' + i + '.jpg', path: '/cache/in/' + i, src: URL.createObjectURL(blob), w: 1500, h: 2000, bytes: blob.size });
       }
-      out.push({ id: 'p' + i + '-' + Math.random().toString(36).slice(2, 8), uri: URL.createObjectURL(blob) });
-    }
-    window.__pqPending = out;
-    window.dispatchEvent(new Event('postique:shared'));
-    return out.map((o) => o.id);
-  }, specs);
+      const b = { id: 'b-' + Math.random().toString(36).slice(2, 8), at: Date.now(), state: 'ready', videos: 0, over: 0, failed: 0, files, ...extra };
+      window.__pqPending = [b];
+      window.dispatchEvent(new Event('postique:shared'));
+      return b.id;
+    },
+    [specs, extra],
+  );
 
 {
   const { ctx, page } = await open();
@@ -304,11 +309,11 @@ const makePending = (page, specs) =>
 {
   // bad file skipped and acked; Personal-only (no kit) goes straight to the Personal door
   const { ctx, page } = await open();
-  const ids = await makePending(page, ['bad', 'ok']);
+  const bid = await makePending(page, ['bad', 'ok']);
   await page.waitForSelector('.shi', { timeout: 15000 });
   await page.waitForTimeout(1000);
   ok('D5 no kit → Personal door, no "For me" row', (await page.locator('.shi-card b').allTextContents()).join('|') === 'Photo dump|Photo dump reel|Trip' && (await page.locator('.shi-me').count()) === 0);
-  ok('D5 a non-photo file is skipped (and acked), the photo is used', (await page.locator('.shi-ht b').textContent()) === 'Make a post with this photo' && !(await page.evaluate(() => window.__pqPending.some((p) => p.id.startsWith('p0')))), ids.join());
+  ok('D5 a non-photo file in the share is skipped, the photo is used', (await page.locator('.shi-ht b').textContent()) === 'Make a post with this photo', bid);
   await page.locator('.shi .ghost').click();
   await page.waitForTimeout(700);
   ok('D5 dismissing acks: it does not come back', (await page.locator('.shi').count()) === 0 && (await page.evaluate(() => window.__pqPending.length)) === 0);
@@ -326,6 +331,27 @@ const makePending = (page, specs) =>
   await page.goBack().catch(() => {});
   await page.waitForTimeout(800);
   ok('D6 Back closes the intake sheet', (await page.locator('.shi').count()) === 0);
+  await ctx.close();
+}
+
+{
+  // a share that is only a video: one line, nothing offered, dropped; a copy still running says "Getting your photo…"
+  const { ctx, page } = await open();
+  await seed(page);
+  await makePending(page, [], { videos: 1, files: [] });
+  await page.waitForTimeout(1500);
+  ok('D5 shared video → "Photos only" notice, no sheet, acked', (await page.locator('.shi').count()) === 0 && (await page.getByText("Videos aren't supported yet. Photos only.").count()) === 1 && (await page.evaluate(() => window.__pqPending.length)) === 0);
+  await page.evaluate(() => { window.__pqPending = [{ id: 'c1', at: Date.now(), state: 'copying', videos: 0, over: 0, failed: 0, files: [] }]; window.dispatchEvent(new Event('postique:shared')); });
+  await page.waitForSelector('.shi-getting', { timeout: 5000 });
+  ok('D5 "Getting your photo…" while native copies', (await page.locator('.shi-getting b').textContent()) === 'Getting your photo…');
+  await shot(page, 'intake-getting-en-390');
+  await page.evaluate(async () => {
+    const cv = document.createElement('canvas'); cv.width = 800; cv.height = 1000; cv.getContext('2d').fillRect(0, 0, 800, 1000);
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
+    window.__pqPending = [{ id: 'c1', at: Date.now(), state: 'ready', videos: 0, over: 0, failed: 0, files: [{ name: 'a.jpg', path: '/x', src: URL.createObjectURL(blob), w: 800, h: 1000, bytes: blob.size }] }];
+  });
+  await page.waitForSelector('.shi-card', { timeout: 8000 });
+  ok('D5 copy finished → the sheet replaces "Getting your photo…"', (await page.locator('.shi-getting').count()) === 0 && (await page.locator('.shi-card').count()) === 3);
   await ctx.close();
 }
 

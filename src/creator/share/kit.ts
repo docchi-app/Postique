@@ -3,8 +3,9 @@
  * phone without the new plugin (NATIVE_API < 4), get the stand-in below: no installed apps known, the system share sheet or a download for
  * `shareTo`, nothing pending. Everything D does with files works on both.
  */
-import { isNative } from '../../platform';
 import { downloadAll, shareOrDownload, type Exported } from '../../engine/export';
+import * as sk from '../../platform/shareKit';
+import type { SharedBatch } from '../../platform/shareKit';
 import type { Installed } from './targets';
 
 export type ShareToResult = 'shared' | 'cancelled' | 'failed';
@@ -18,14 +19,15 @@ export type ShareToArgs = {
   text?: string;
   onProgress?: (p: number) => void;
 };
-/** A photo another app shared into Postique, copied by the plugin into the app's cache. `uri` is what `fetch()` reads (convertFileSrc). */
-export type Pending = { id: string; uri: string; name?: string; type?: string };
 
 export type Kit = {
   installed(): Promise<Installed>;
   shareTo(a: ShareToArgs): Promise<ShareToResult>;
-  getPending(): Promise<Pending[]>;
-  ack(id: string): Promise<void>;
+  /** Shares waiting to be taken (one batch per share, oldest first). */
+  getPending(): Promise<SharedBatch[]>;
+  ack(batchId: string): Promise<void>;
+  /** A nudge: look at getPending() again. Returns the stop function. */
+  onShared(cb: () => void): () => void;
 };
 
 const NONE: Installed = { wa: false, wab: false, ig: false };
@@ -45,6 +47,7 @@ function devInstalled(): Installed | null {
 /** Calls made by the stand-in, for QA (window.__pqShare). Never read by app code. */
 export const calls: { pkg?: string; story?: boolean; text?: string; names: string[] }[] = [];
 
+/** The website, and an APK without the plugin: what the page can do alone. `window.__pqPending` (a SharedBatch[]) is QA's stand-in for the plugin's list. */
 const webKit: Kit = {
   async installed() {
     return devInstalled() ?? NONE;
@@ -56,20 +59,40 @@ const webKit: Kit = {
     return r === 'failed' ? 'failed' : r === 'cancelled' ? 'cancelled' : 'shared';
   },
   async getPending() {
-    // QA: `window.__pqPending = [{id, uri}]` (set before load or later) stands in for the plugin's list.
-    const w = window as unknown as { __pqPending?: Pending[] };
-    return w.__pqPending ?? [];
+    return (window as unknown as { __pqPending?: SharedBatch[] }).__pqPending ?? [];
   },
   async ack(id) {
-    const w = window as unknown as { __pqPending?: Pending[] };
+    const w = window as unknown as { __pqPending?: SharedBatch[] };
     if (w.__pqPending) w.__pqPending = w.__pqPending.filter((p) => p.id !== id);
   },
+  onShared(cb) {
+    window.addEventListener('postique:shared', cb);
+    return () => window.removeEventListener('postique:shared', cb);
+  },
+};
+
+/** The Android app with ShareKit (NATIVE_API 4): straight to the app, the chooser as the fallback, the real share-in list. */
+const nativeKit: Kit = {
+  installed: () => sk.installed(),
+  async shareTo({ files, pkg, story, text }) {
+    try {
+      await sk.shareTo({ files, pkg, story, text });
+      return 'shared';
+    } catch (e) {
+      // Nothing could take it straight: the system chooser is the honest fallback (the plugin tries it first; this covers a plugin that threw).
+      console.warn('[postique] shareTo failed, chooser', e);
+      const r = await shareOrDownload(files);
+      return r === 'failed' ? 'failed' : r === 'cancelled' ? 'cancelled' : 'shared';
+    }
+  },
+  getPending: () => sk.getPending(),
+  ack: (id) => sk.ack(id),
+  onShared: (cb) => sk.onShared(cb),
 };
 
 let loaded: Promise<Kit> | null = null;
 export function shareKit(): Promise<Kit> {
-  if (!loaded) loaded = Promise.resolve(webKit);
-  void isNative;
+  loaded ??= sk.shareKitAvailable().then((yes) => (yes ? nativeKit : webKit));
   return loaded;
 }
 

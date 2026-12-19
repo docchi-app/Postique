@@ -20,7 +20,8 @@ import { liveKit, useKit } from './live';
 import { kitStore } from './kitStore';
 import { dStrings } from './strings-d';
 import type { JobId, Kit } from './contract';
-import { shareKit, type Pending } from './share/kit';
+import { shareKit } from './share/kit';
+import { sharedNotice, type SharedBatch } from '../platform/shareKit';
 import { createPersonalDraft, MAX_PHOTOS, readPending, type Shared } from './share/intake';
 import { CreatorShare } from './share/CreatorShare';
 import { loadDraft } from './share/render';
@@ -168,8 +169,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
   const L: Lang = lang === 'hi' ? 'hi' : 'en';
   const t = dStrings(L);
   const kit = useKit();
-  const [pending, setPending] = useState<Pending[]>([]);
-  const [getting, setGetting] = useState(false);
+  const [pending, setPending] = useState<SharedBatch[]>([]);
   const [shared, setShared] = useState<Shared[] | null>(null);
   const [mode, setMode] = useState<'creator' | 'personal'>('creator');
   const [busy, setBusy] = useState<string | null>(null);
@@ -177,70 +177,39 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
   const [sharing, setSharing] = useState<Draft | null>(null);
   const reading = useRef<string>('');
   const acked = useRef(new Set<string>());
+  const noticed = useRef(new Set<string>());
 
   /* ---- ask the plugin what is waiting (cold start, nudge, coming back to the app) ---- */
   const look = useCallback(async () => {
     try {
       const k = await shareKit();
-      const list = (await k.getPending()).filter((p) => !acked.current.has(p.id));
-      setPending((old) => (old.length === list.length && old.every((o, i) => o.id === list[i].id) ? old : list));
-      setGetting(false);
+      const list = (await k.getPending()).filter((b) => !acked.current.has(b.id));
+      setPending((old) => (old.length === list.length && old.every((o, i) => o.id === list[i].id && o.state === list[i].state) ? old : list));
     } catch {
-      setGetting(false);
+      // Nothing to show; the next look tries again.
     }
   }, []);
   useEffect(() => {
     void look();
     const again = () => document.visibilityState !== 'hidden' && void look();
-    // The plugin's `shared` event is only a nudge: show "Getting your photo…" until the list answers.
-    let giveUp = 0;
-    const nudge = () => {
-      setGetting(true);
-      void look();
-      clearTimeout(giveUp);
-      giveUp = window.setTimeout(() => setGetting(false), 15000);
-    };
+    // The plugin's `shared` event is only a nudge: look at the list again (a batch still being copied shows "Getting your photo…").
+    let stop = () => {};
+    void shareKit().then((k) => (stop = k.onShared(() => void look())));
     document.addEventListener('visibilitychange', again);
     window.addEventListener('focus', again);
-    window.addEventListener('postique:shared', nudge);
+    // A batch that is still copying changes state on its own: look again while one is.
     return () => {
+      stop();
       document.removeEventListener('visibilitychange', again);
       window.removeEventListener('focus', again);
-      window.removeEventListener('postique:shared', nudge);
-      clearTimeout(giveUp);
     };
   }, [look]);
-
-  /* ---- read the files (only while the app is free: an open editor finishes first) ---- */
-  const key = pending.map((p) => p.id).join(',');
+  const copying = pending.some((b) => b.state === 'copying');
   useEffect(() => {
-    if (!idle || !pending.length || reading.current === key) return;
-    reading.current = key;
-    let live = true;
-    void (async () => {
-      const out: Shared[] = [];
-      const bad: string[] = [];
-      for (const p of pending.slice(0, MAX_PHOTOS)) {
-        const r = await readPending(p);
-        if (r) out.push(r);
-        else bad.push(p.id);
-      }
-      if (!live) return;
-      // A file that is not a usable photo is acked: it must not come back every time the app opens.
-      for (const id of bad) void ack(id);
-      if (!out.length) {
-        if (bad.length) toast(t.intakeFail);
-        return setPending([]);
-      }
-      setMode(kitStore.peek() ? 'creator' : 'personal');
-      setError(false);
-      setShared(out);
-    })();
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, idle]);
+    if (!copying) return;
+    const id = window.setInterval(() => void look(), 700);
+    return () => clearInterval(id);
+  }, [copying, look]);
 
   const ack = async (id: string) => {
     acked.current.add(id);
@@ -250,12 +219,64 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
       // The next getPending() tells the truth; it is deduped by `acked` meanwhile.
     }
   };
-  const done = (all: Shared[]) => {
-    all.forEach((s) => void ack(s.id));
+
+  /* ---- read the files (only while the app is free: an open editor finishes first) ---- */
+  const batch = pending.find((b) => b.state === 'ready' && b.files.length > 0);
+  const key = batch?.id ?? '';
+  useEffect(() => {
+    if (!idle) return;
+    // A share that gave nothing usable (a video, a failed copy): say why once, and drop it.
+    for (const b of pending) {
+      if (b.state === 'failed' || (b.state === 'ready' && !b.files.length)) {
+        if (!noticed.current.has(b.id)) {
+          noticed.current.add(b.id);
+          const n = sharedNotice(b, L);
+          if (n) toast(n);
+        }
+        void ack(b.id);
+      }
+    }
+    if (!batch || reading.current === key) return;
+    reading.current = key;
+    let live = true;
+    void (async () => {
+      const out: Shared[] = [];
+      for (const f of batch.files.slice(0, MAX_PHOTOS)) {
+        const r = await readPending(f);
+        if (r) out.push(r);
+      }
+      if (!live) return;
+      if (!out.length) {
+        toast(t.intakeFail);
+        void ack(batch.id);
+        setPending((p) => p.filter((x) => x.id !== batch.id));
+        reading.current = '';
+        return;
+      }
+      // Some photos were left out (a video, more than 10, one that could not be read): one line, once.
+      const n = sharedNotice(batch, L);
+      if (n && !noticed.current.has(batch.id)) {
+        noticed.current.add(batch.id);
+        toast(n);
+      }
+      setMode(kitStore.peek() ? 'creator' : 'personal');
+      setError(false);
+      setShared(out);
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, idle]);
+
+  const done = () => {
+    if (batch) void ack(batch.id);
     setShared(null);
-    setPending([]);
+    setPending((p) => p.filter((x) => x.id !== batch?.id));
     reading.current = '';
     setBusy(null);
+    // The next waiting share (if any) follows.
+    window.setTimeout(() => void look(), 300);
   };
 
   /* ---- the Share sheet for a draft opened from outside the editor ---- */
@@ -283,7 +304,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
       const hk = tplId ? headlineKey(tplId) : undefined;
       const id = await createCreatorDraft({ job, fmt, photos: shared.map((s) => ({ blob: s.file, ow: s.ow, oh: s.oh, name: s.file.name })), ...(hk ? { text: { [hk]: fresh } } : {}) });
       // Acked only now: a draft that could not be made leaves the photos waiting.
-      done(shared);
+      done();
       await onOpenDraft(id);
       return id;
     } catch (e) {
@@ -300,7 +321,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
     setError(false);
     try {
       const id = await createPersonalDraft({ tplId, photos: shared });
-      done(shared);
+      done();
       await onOpenDraft(id);
       return id;
     } catch (e) {
@@ -327,7 +348,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
   const sheetOpen = idle && !!shared && !sharing;
   return (
     <>
-      {idle && getting && !shared && <GettingPhoto lang={L} />}
+      {idle && copying && !shared && <GettingPhoto lang={L} />}
       {sheetOpen && (
         <IntakeSheet
           lang={L}
@@ -339,7 +360,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
           onMode={setMode}
           forMe={hasKit}
           // Dismissing is an answer: the photos are acked, not offered again.
-          onClose={() => done(shared!)}
+          onClose={done}
           busy={busy}
           error={error}
           photos={photos}
