@@ -1,0 +1,296 @@
+/**
+ * Creator Offer: the canvas drawing, in export px at 1080 wide. Port of TPL.offer (design/business-templates @ 4f8ec81, `_renderer/templates2.js`).
+ * Formats: 4:5 post, 9:16 Status, 9:16 Reels cut (the Offer beat Reel's frame: caption-safe, number at the top, end card on the last bar).
+ */
+import type { FrameId, Theme } from '../../creator/contract';
+import { INK, PAPER, line, lineTop, measure, pill, resetPen, roundRect, setPen, type Pen } from './b2draw';
+import { coverPx, fit, frame, markRect, markText, type Photo } from './b2glue';
+import { endsOnKicker, offerFrameBox, offerRow, SIZE, type OfferFmt, type OfferSize } from './offerLayout';
+
+export type OfferTheme = Theme & { ink2: string; onAcc: string };
+
+export type OfferCopy = {
+  /** The offer number as typed ("15"); empty = not set (the "Add your offer" pill shows where the number goes). */
+  big: string;
+  /** "OFF" / "छूट". */
+  off: string;
+  title: string;
+  /** "Till Sunday, 21 Dec"; empty = hidden. */
+  ends: string;
+  /** The small label over the number ("Special offer"). */
+  kicker: string;
+  /** "Order on WhatsApp". */
+  cta: string;
+  /** The WhatsApp number as shown ("98765 43210"); empty until given: "Taking orders?" shows instead. */
+  wa: string;
+  name: string;
+  addOffer: string;
+  addOrders: string;
+  /** "WhatsApp" in the shop's script (the end card's number pill). */
+  waWord: string;
+};
+
+/** The Offer Reel's clock, from the beat plan: seconds. */
+export type OfferReel = { drop: number; bar: number; beat: number; endAt: number; endLen: number };
+
+export type OfferArgs = {
+  fmt: OfferFmt;
+  size: OfferSize;
+  frame: FrameId;
+  theme: OfferTheme;
+  hi: boolean;
+  copy: OfferCopy;
+  photos: Photo[];
+  /** Seconds into the reel (any value for a still). */
+  t: number;
+  reel?: OfferReel;
+};
+
+const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
+const ease = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
+const eio = (x: number) => (x < 0.5 ? 4 * clamp01(x) ** 3 : 1 - Math.pow(-2 * clamp01(x) + 2, 3) / 2);
+
+export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
+  const { fmt, size, theme: th, hi, copy: c } = a;
+  const fr = a.frame as 'circle' | 'scallopc' | 'ticket' | 'stamp';
+  const { w: W, h: H } = SIZE[fmt];
+  const story = fmt !== 'feed45';
+  const Lo = offerRow(fmt, size);
+  const ins = story ? 48 : 40;
+  const cx = W / 2;
+  const n = parseInt(c.big, 10);
+  const hasOffer = Number.isFinite(n) && n > 0;
+  const r = a.reel;
+  const t = a.t;
+  const since = r && t >= r.drop ? t - r.drop : -1;
+  const endAt = r ? r.endAt : 1e9;
+  const p0 = a.photos[0];
+  const p0hr = !!p0?.sharp;
+  const brk = !r || !p0hr ? 0 : since < 0 ? 0 : t < endAt ? ease(since / 0.35) : 1 - eio((t - endAt) / 0.4);
+  const seg = r ? r.beat * 2 : 1;
+  const nPh = Math.max(1, Math.min(3, a.photos.filter((p) => p.img && !p.img.ph).length));
+  const pi = !r || since < 0 || t >= endAt + 0.4 ? 0 : Math.floor(since / seg) % nPh;
+  const photoNow = a.photos[pi] ?? p0;
+  const punch = r && !p0hr && since >= 0 && t < endAt ? 1 + 0.035 * (1 - ease((since % seg) / 0.3)) : 1;
+
+  // ground + the inset rule
+  ctx.fillStyle = th.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = th.acc;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(ins, ins, W - 2 * ins, H - 2 * ins);
+  // a sheen runs round the rule once, in the beat before the drop (Reel only)
+  if (r) {
+    const shn = clamp01((t - 2 * r.beat) / (1.8 * r.beat));
+    if (shn > 0 && shn < 1) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(ins - 3, ins - 3, W - 2 * ins + 6, H - 2 * ins + 6);
+      ctx.rect(ins + 3, ins + 3, W - 2 * ins - 6, H - 2 * ins - 6);
+      ctx.clip('evenodd');
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      const p = shn * 1.4;
+      const stop = (v: number) => Math.max(0, Math.min(1, v));
+      g.addColorStop(stop(p - 0.3), 'rgba(255,255,255,0)');
+      g.addColorStop(stop(p - 0.15), 'rgba(255,255,255,.95)');
+      g.addColorStop(stop(p), 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  // wordmark (the shop name), one line, steps down for a long name
+  ctx.save();
+  ctx.globalAlpha = 1 - brk;
+  if (c.name) {
+    const wmSize = (story ? 44 : 36) * (hi ? 1.05 : 1.15);
+    const f = fit(ctx, c.name, W - 2 * ins - 64, { lines: 1, size: wmSize, min: 30, role: 'disp', hi });
+    const ink = line(ctx, f.lines[0], cx, Lo.wm + ((story ? 44 : 36) * 1.3 - f.size) / 2, { role: 'disp', size: f.size, hi, color: th.ink, spacing: hi ? 0 : -0.01 }, 'center');
+    if (brk < 0.5) markText(ink, { tag: 'wordmark' });
+  }
+  // kicker; the end date joins it unless it has its own line or sits on the ticket stub
+  const kick = endsOnKicker(Lo, fr === 'ticket' ? 'ticket' : 'circle') && c.ends ? `${c.kicker} · ${c.ends}` : c.kicker;
+  if (kick) {
+    const f = fit(ctx, kick, W - 2 * ins - 64, { lines: 1, size: hi ? 30 : 26, min: 26, role: 'lab', hi });
+    const ink = line(ctx, f.lines[0], cx, Lo.kick, { role: 'lab', size: f.size, hi, color: th.ink2, spacing: 0.12, upper: true }, 'center');
+    if (brk < 0.5) markText(ink, { tag: 'kicker' });
+  }
+  ctx.restore();
+
+  // the photo in its frame; a soft photo punches from the frame's top edge on the beat
+  const { R } = offerFrameBox(fmt, size, fr);
+  ctx.save();
+  ctx.globalAlpha = 1 - clamp01(brk * 3);
+  if (punch !== 1) {
+    ctx.translate(cx, R.y);
+    ctx.scale(punch, punch);
+    ctx.translate(-cx, -R.y);
+  }
+  const win = frame(ctx, a.frame, R, photoNow ?? { img: undefined, sharp: false }, size, th);
+  if (fr === 'ticket' && c.ends) {
+    // the stub under the perforation carries the date
+    // (the photo window ends where the perforation starts; a plain-rect frame has no stub, so the mockup's 0.8 stands in)
+    const top = win.y + win.h < R.y + R.h - 1 ? win.y + win.h : R.y + R.h * 0.8;
+    const sz = hi ? 32 : 28;
+    const ink = line(ctx, c.ends, cx, top + (R.y + R.h - top - sz * 1.2) / 2, { role: 'lab', size: sz, hi, color: INK, spacing: 0.12, upper: true }, 'center');
+    markText(ink, { tag: 'stub' });
+  }
+  ctx.restore();
+
+  // the Reel's drop: a sharp photo breaks out of the frame to full width under a shade
+  if (brk > 0 && photoNow) {
+    const B = { x: ins + 2, y: ins + 2, w: W - 2 * ins - 4, h: R.y + R.h - ins - 2 };
+    const Q = { x: R.x + (B.x - R.x) * brk, y: R.y + (B.y - R.y) * brk, w: R.w + (B.w - R.w) * brk, h: R.h + (B.h - R.h) * brk };
+    ctx.save();
+    ctx.globalAlpha = clamp01(brk * 3);
+    roundRect(ctx, Q.x, Q.y, Q.w, Q.h, (R.w / 2) * (1 - brk));
+    ctx.clip();
+    coverPx(ctx, photoNow, Q);
+    const g = ctx.createLinearGradient(0, Q.y, 0, Q.y + Q.h);
+    g.addColorStop(0, `rgba(27,23,20,${0.42 * brk})`);
+    g.addColorStop(0.45, `rgba(27,23,20,${0.12 * brk})`);
+    g.addColorStop(1, `rgba(27,23,20,${0.3 * brk})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(Q.x, Q.y, Q.w, Q.h);
+    ctx.restore();
+    if (brk > 0.5) {
+      markRect(Q, 'photo', 'breakout');
+      markRect(Q, 'shade', 'breakout-shade');
+    }
+  }
+
+  // the number: the one loud thing (or its empty state)
+  const pulse = (since >= 0 && t < endAt ? 1 + 0.035 * Math.max(0, 1 - (since % seg) / 0.3) : 1) * (r && t < 0.5 ? 1.04 - 0.04 * ease(t / 0.5) : 1);
+  const numTop = Lo.num + 60 * brk;
+  const onPhoto = brk > 0.5;
+  const numCol = onPhoto ? PAPER : th.ink;
+  if (hasOffer) {
+    const numPen: Pen = { role: 'disp', size: Lo.numS, hi: false, color: numCol, spacing: -0.03 };
+    const offPx = hi ? Lo.numS * 0.36 : Math.max(26, Lo.numS * 0.15);
+    const offPen: Pen = hi ? { role: 'disp', size: offPx, hi: true, color: numCol } : { role: 'lab', size: offPx, hi: false, color: numCol, spacing: 0.12, upper: true, weight: 600 };
+    const numStr = `${n}%`;
+    const offStr = hi ? c.off : c.off.toUpperCase();
+    const wNum = measure(ctx, numStr, numPen);
+    const gap = (hi ? 0.16 : 0.06) * offPx;
+    const wOff = measure(ctx, offStr, offPen);
+    const total = wNum + gap + wOff;
+    const x0 = cx - total / 2;
+    // CSS `line-height: .82` centres the glyphs in a box of .82 × size; "OFF" is `vertical-align: top` + .42em down (Latin) or baseline-aligned, .02em up (Hindi)
+    setPen(ctx, numPen);
+    const base = lineTop(ctx, numTop, Lo.numS, 0.82);
+    setPen(ctx, offPen);
+    const offBase = hi ? base - 0.02 * offPx : lineTop(ctx, numTop + 0.42 * offPx, offPx, 0.82);
+    resetPen(ctx);
+    ctx.save();
+    ctx.translate(cx, numTop + Lo.numS * 0.45);
+    ctx.scale(pulse, pulse);
+    ctx.translate(-cx, -(numTop + Lo.numS * 0.45));
+    if (onPhoto) {
+      ctx.shadowColor = 'rgba(0,0,0,.25)';
+      ctx.shadowBlur = 30;
+      ctx.shadowOffsetY = 6;
+    }
+    setPen(ctx, numPen);
+    ctx.fillText(numStr, x0, base);
+    const m = ctx.measureText(numStr);
+    ctx.shadowColor = 'transparent';
+    setPen(ctx, offPen);
+    ctx.fillText(offStr, x0 + wNum + gap, offBase);
+    resetPen(ctx);
+    ctx.restore();
+    markText({ x: x0 - m.actualBoundingBoxLeft, y: base - m.actualBoundingBoxAscent, w: total, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, s: numStr + ' ' + offStr, px: Lo.numS }, { loud: true, tag: 'number' });
+  } else {
+    // day 1: no invented number. An add pill sits where the number goes (a dashed outline; the Share sheet asks for the offer first).
+    const pen: Pen = { role: 'body', size: 40, hi, color: th.acc, weight: 600 };
+    const wTxt = measure(ctx, c.addOffer, pen);
+    const y0 = numTop + Lo.numS * 0.3;
+    ctx.save();
+    ctx.strokeStyle = th.acc;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([14, 10]);
+    roundRect(ctx, cx - (wTxt + 80) / 2, y0, wTxt + 80, 96, 48);
+    ctx.stroke();
+    ctx.restore();
+    markText(line(ctx, c.addOffer, cx, y0 + (96 - 40 * 1.3) / 2, pen, 'center'), { loud: true, tag: 'add-offer' });
+  }
+
+  // the headline (steps down, takes a second line, balanced)
+  const tw = fmt === 'reel916' ? 690 : 780;
+  const tx = fmt === 'reel916' ? 495 : cx;
+  const titleSize = story ? (hi ? 62 : 70) : hi ? 54 : 60;
+  if (c.title) {
+    const f = fit(ctx, c.title, tw, { lines: Lo.tl, min: Lo.tl === 1 ? 40 : 48, size: titleSize, role: 'disp', hi });
+    const lh = hi ? 1.22 : 0.95;
+    f.lines.forEach((ln, i) => markText(line(ctx, ln, tx, Lo.title + i * f.size * lh, { role: 'disp', size: f.size, hi, color: th.ink }, 'center'), { tag: 'title' }));
+  }
+  // the end date has its own line only at S
+  if (Lo.ends && fr !== 'ticket' && c.ends) markText(line(ctx, c.ends, cx, Lo.ends, { role: 'body', size: hi ? 36 : 34, hi, color: th.ink2 }, 'center'), { tag: 'ends' });
+
+  // the call to action: an opaque pill, or "Taking orders?" until the number is given
+  const ctaH = story ? 80 : 72;
+  const cs = story ? 34 : 30;
+  const ctaS = r && t >= endAt + 0.2 && t < endAt + 1.2 ? 1 + 0.06 * Math.sin(Math.PI * clamp01((t - endAt - 0.2) / 1.0)) : 1;
+  const ctaX = fmt === 'reel916' ? 495 : cx;
+  if (c.wa) {
+    const res = pill(ctx, ctaX, Lo.cta, ctaH, th.acc, [
+      { s: c.cta + '\u00A0\u00A0', pen: { role: 'body', size: cs, hi, color: th.onAcc, weight: 600 } },
+      { s: c.wa, pen: { role: 'num', size: cs, hi: false, color: th.onAcc, weight: 500 } },
+    ], { anchor: 'center', scale: ctaS });
+    markRect(res.box, 'opaque', 'cta');
+    res.ink.forEach((k) => markText(k, { pill: true, tag: 'cta' }));
+  } else {
+    const pen: Pen = { role: 'body', size: cs, hi, color: th.acc, weight: 600 };
+    const bw = measure(ctx, c.addOrders, pen) + ctaH;
+    ctx.save();
+    ctx.strokeStyle = th.acc;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([14, 10]);
+    roundRect(ctx, ctaX - bw / 2, Lo.cta, bw, ctaH, ctaH / 2);
+    ctx.stroke();
+    ctx.restore();
+    markText(line(ctx, c.addOrders, ctaX, Lo.cta + (ctaH - cs * 1.3) / 2, pen, 'center'), { tag: 'add-orders' });
+  }
+
+  // the end card (Reel): rises over the lower half on the last bar, its number and wordmark end above the Reels caption line (y 1482)
+  if (r && story) {
+    const up = ease((t - endAt) / 0.35);
+    const down = eio((t - (endAt + r.endLen - r.beat * 1.1)) / (r.beat * 0.9));
+    const e = clamp01(up - down);
+    if (e > 0.005) {
+      const TOP = 880;
+      const y = H - (H - TOP) * e;
+      const bx = ins + 2;
+      const bw = W - 2 * ins - 4;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,.18)';
+      ctx.shadowBlur = 60;
+      ctx.shadowOffsetY = -20;
+      ctx.fillStyle = th.acc;
+      ctx.beginPath();
+      ctx.moveTo(bx, H - ins - 2);
+      ctx.lineTo(bx, y + 40);
+      ctx.arcTo(bx, y, bx + 40, y, 40);
+      ctx.lineTo(bx + bw - 40, y);
+      ctx.arcTo(bx + bw, y, bx + bw, y + 40, 40);
+      ctx.lineTo(bx + bw, H - ins - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      markRect({ x: bx, y, w: bw, h: H - ins - 2 - y }, 'opaque', 'end-card');
+      const cxm = 495 + 45;
+      let yy = y + 64;
+      if (c.ends) markText(line(ctx, c.ends, cxm, yy, { role: 'lab', size: hi ? 32 : 28, hi, color: 'rgba(246,241,233,.85)', spacing: 0.12, upper: true }, 'center'), { pill: true, tag: 'card-ends' });
+      yy += (hi ? 32 : 28) * 1.2 + 18;
+      markText(line(ctx, c.cta, cxm, yy, { role: 'disp', size: hi ? 84 : 96, hi, color: PAPER }, 'center'), { pill: true, tag: 'card-cta' });
+      yy += (hi ? 84 * 1.22 : 96 * 0.95) + 36;
+      if (c.wa) {
+        const res = pill(ctx, cxm, yy, 92, PAPER, [{ s: `${c.waWord}\u00A0\u00A0${c.wa}`, pen: { role: 'num', size: 46, hi: false, color: INK, weight: 600 } }], { anchor: 'center' });
+        markRect(res.box, 'opaque', 'card-pill');
+        res.ink.forEach((k) => markText(k, { pill: true, tag: 'card-wa' }));
+      }
+      yy += 92 + 44;
+      if (c.name) markText(line(ctx, c.name, cxm, yy, { role: 'disp', size: 40 * (hi ? 1.05 : 1.15), hi, color: PAPER }, 'center'), { pill: true, tag: 'card-name' });
+    }
+  }
+}
