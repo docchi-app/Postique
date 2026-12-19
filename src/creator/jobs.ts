@@ -25,7 +25,7 @@ const signatureFrame = (job: JobId, k: Kit, frames: FrameId[]): FrameId | undefi
   return f && frames.includes(f) ? f : undefined;
 };
 
-function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] = {}, nameKeys: string[] = ['name'], copy: Job['copy'] = (k: Kit) => ({ name: k.name })): Job {
+function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] = {}, nameKeys: string[] = ['name'], sample: Job['sample'] = (k: Kit) => ({ name: k.name })): Job {
   const first = formats[0];
   return {
     id,
@@ -34,7 +34,7 @@ function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] 
     options: { sizes: SIZES, frames, needsSharp: frames.filter((f) => f === 'bleed') },
     pages,
     nameKeys,
-    copy,
+    sample,
     defaults: (k: Kit): Look => ({ style: 'elegant', size: 'M', frame: signatureFrame(id, k, frames) ?? frames[0], swatch: 'tint' }),
   };
 }

@@ -40,7 +40,7 @@ const canvas = document.createElement('canvas');
 function check(tpl: Template, job: JobId, fmt: Fmt, kit: Kit, look: Look, name?: string): Verdict {
   const state: CreatorState = { job, fmt, look };
   const raw = Array.from({ length: Math.max(1, tpl.slots) }, (_, i) => photo(i, kit.photoOw));
-  const text = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...JOBS[job].copy(kit) };
+  const text = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...JOBS[job].sample(kit) };
   if (name) for (const k of JOBS[job].nameKeys) text[k] = name;
   const pages = tpl.format === 'carousel' ? inputPages({ template: tpl }) : 1;
   const { w, h } = designSize(tpl, undefined, undefined);
@@ -61,11 +61,11 @@ export async function run() {
   await loadCreatorFonts();
   await document.fonts.ready;
   const t0 = performance.now();
-  const res: Record<string, { combos: number; pass: number; minPx: number; long: number; longPass: number }> = {};
+  const res: Record<string, { combos: number; pass: number; minPx: number; long: number; longPass: number; texts: number }> = {};
   const fails: { where: string; fails: string[] }[] = [];
   for (const job of JOB_IDS) {
     const J = JOBS[job];
-    const r = (res[job] = { combos: 0, pass: 0, minPx: 999, long: 0, longPass: 0 });
+    const r = (res[job] = { combos: 0, pass: 0, minPx: 999, long: 0, longPass: 0, texts: 0 });
     for (const [kid, kit] of Object.entries(FAKE_KITS)) {
       await kitStore.put(kit);
       for (const fmt of J.formats) {
@@ -76,6 +76,7 @@ export async function run() {
               const look: Look = { style: sw === 'bold' ? 'bold' : 'elegant', size, frame, swatch: sw === 'bold' ? 'tint' : sw };
               const v = check(tpl, job, fmt, kit, look);
               r.combos++;
+              r.texts += v.texts;
               r.minPx = Math.min(r.minPx, v.minPx || 999);
               if (v.pass) r.pass++;
               else fails.push({ where: `${job} ${fmt} ${kid} ${frame} ${size} ${sw}`, fails: v.fails });
@@ -107,6 +108,7 @@ export function selftest(): string[] {
     if (v.pass !== pass || (rule && !v.fails.some((f) => f.includes(rule)))) bad.push(`${name}: pass=${v.pass} ${v.fails.join(' | ')}`);
   };
   exp('clean', [L], 'feed45', true);
+  exp('nothing logged', [], 'feed45', false, 'nothing logged');
   exp('floor', [L, T(300, 300, 100, 20, { px: 20, text: 'tiny' })], 'feed45', false, 'floor');
   exp('safe: left', [L, T(10, 300, 100, 40, { text: 'edge' })], 'feed45', false, 'unsafe');
   exp('safe: status top band', [L, T(300, 100, 100, 40, { text: 'top' })], 'status916', false, 'unsafe');

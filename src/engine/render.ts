@@ -11,7 +11,7 @@ import { seqPages } from './seq';
 import { planFor } from './beat/plan';
 import { beatClock } from './beat/clock';
 import { activeAt, compose, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
-import type { CreatorDraw } from '../creator/contract';
+import { markLog, type CreatorDraw } from '../creator/contract';
 import { FPS, type BeatClock, type BeatSource, type BeatTiming, type ReelLen, type TransitionId } from './beat/types';
 
 export type RenderInput = {
@@ -116,6 +116,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
         g.clip();
       }
       pre?.();
+      if (markLog.on) markLog.base = g.getTransform();
       input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator });
     } finally {
       restoreStyle(prevStyle);

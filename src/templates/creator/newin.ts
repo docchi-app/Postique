@@ -4,6 +4,8 @@
  * a day-1 post is the shop name, the photo and "New this week"; the price pill, details and order rows appear when the shop types them.
  */
 import { autoFrame, JOBS } from '../../creator/jobs';
+import { liveKit } from '../../creator/live';
+import type { Kit } from '../../creator/contract';
 import { themeOf } from '../../creator/oklch';
 import { detailFrame } from '../../creator/lookRules';
 import { creatorOf } from './stubs';
@@ -147,7 +149,6 @@ function slide4(cx: Cx) {
     }
   });
   if (rows.length) fill(cx, 72, 330 + rows.length * 232, 936, 2, rule(th));
-  else addPill(cx, cx.T.addNumber, 72, 330, 72);
   // the product, small, in the shop's own frame
   const sig = detailFrame(JOBS['cr-newin'].defaults(cx.c.kit).frame);
   frame(cx, sig === 'print' ? 'stack' : sig, { x: 66, y: 1074, w: 164, h: 210 }, look.size, { zoom: 1.1, seed: 9, rot: sig === 'print' ? 0 : undefined });
@@ -191,6 +192,9 @@ function drawStatus(cx: Cx) {
   paperGrain(cx, 1080, 1920);
 }
 
+/** "How to order" needs a way to order: with no WhatsApp number in the kit the post is 4 slides (no near-empty slide); it grows to 5 once the number is given. */
+const slidesFor = (k: Kit) => (k.wa?.number?.trim() ? 5 : 4);
+
 function make(status: boolean): Template {
   const id = status ? 'cr-newin-status916' : 'cr-newin';
   const pages = status ? undefined : 5;
@@ -216,7 +220,7 @@ function make(status: boolean): Template {
         post(cx, 1920, () => drawStatus(cx));
         return;
       }
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < slidesFor(c.kit); i++) {
         const cx = makeCx(a.ctx, c, a.text, a.photos[0], th, i);
         post(cx, 1350, () => drawFeed(cx, i));
       }
@@ -225,4 +229,6 @@ function make(status: boolean): Template {
 }
 
 export const newinFeed = make(false);
+// `pages` follows the LIVE kit, like every Creator draw (a number given later adds the slide)
+Object.defineProperty(newinFeed, 'pages', { get: () => slidesFor(liveKit()), enumerable: true });
 export const newinStatus = make(true);

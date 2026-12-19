@@ -28,15 +28,15 @@ const list = (title: string, items: [string, string][]) => [{ id: 'l1', title, i
 export const FAKE_KITS: Record<'k1' | 'k2' | 'k3', Kit & { photoOw: number }> = {
   k1: {
     v: 1, name: 'Gulmohar Bakes', kind: 'food', lang: 'hinglish', colourAuto: false, signature: 'scallop', city: 'Pune', handle: '@gulmohar.bakes', wa: { number: '98765 43210', app: 'wa' },
-    colour: colour([0.5, 0.15, 8], [0.958, 0.016, 20], [0.86, 0.065, 12], [0.255, 0.06, 8]), priceLists: list('Menu · December', K1_ITEMS), photoIds: ['p1', 'p2', 'p3'], photoOw: 2000,
+    colour: colour([0.5, 0.15, 8], [0.958, 0.016, 20], [0.86, 0.065, 12], [0.255, 0.06, 8]), priceLists: list('Menu', K1_ITEMS), photoIds: ['p1', 'p2', 'p3'], photoOw: 2000,
   },
   k2: {
     v: 1, name: 'Neel Threads', kind: 'clothes', lang: 'en', colourAuto: false, signature: 'print', city: 'Jaipur', handle: '@neel.threads', wa: { number: '98290 12345', app: 'wa' },
-    colour: colour([0.4, 0.14, 268], [0.957, 0.012, 255], [0.86, 0.05, 262], [0.25, 0.012, 60]), priceLists: list('Price list · Winter edit', K2_ITEMS), photoIds: ['p1', 'p2', 'p3'], photoOw: 960,
+    colour: colour([0.4, 0.14, 268], [0.957, 0.012, 255], [0.86, 0.05, 262], [0.25, 0.012, 60]), priceLists: list('Price list', K2_ITEMS), photoIds: ['p1', 'p2', 'p3'], photoOw: 960,
   },
   k3: {
     v: 1, name: 'मेहर स्टूडियो', kind: 'beauty', lang: 'hi', colourAuto: false, signature: 'cameo', city: 'लखनऊ', handle: '@mehr.studio', wa: { number: '94150 67890', app: 'wa' },
-    colour: colour([0.47, 0.095, 122], [0.958, 0.018, 105], [0.87, 0.065, 108], [0.255, 0.045, 128]), priceLists: list('रेट कार्ड · दिसंबर', K3_ITEMS), photoIds: ['p1', 'p2', 'p3'], photoOw: 2000,
+    colour: colour([0.47, 0.095, 122], [0.958, 0.018, 105], [0.87, 0.065, 108], [0.255, 0.045, 128]), priceLists: list('रेट कार्ड', K3_ITEMS), photoIds: ['p1', 'p2', 'p3'], photoOw: 2000,
   },
 };
 

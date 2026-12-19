@@ -126,6 +126,34 @@ const r = await page.evaluate(async () => {
   markLog.marks.length = 0;
   const fr = drawFrame(ctx, 'scallop', { x: 10, y: 10, w: 100, h: 100 }, { size: 'M', theme: out.theme, photo: null, sharp: false });
   out.frame = { inner: fr.inner, marks: fr.marks.length, rot: fr.rot };
+  // text drawn inside a frame's decorate (local px, scaled 1/3) logs in post px; tilt is mapped too
+  const mk = await import('/src/creator/marks.ts');
+  markLog.marks.length = 0;
+  const c2 = document.createElement('canvas').getContext('2d');
+  markLog.base = c2.getTransform();
+  c2.save();
+  c2.scale(1 / 3, 1 / 3);
+  c2.font = '700 40px sans-serif';
+  mk.drawText(c2, 'Hello', 100, 200);
+  c2.rotate(Math.PI / 2);
+  mk.drawText(c2, 'Hello', 100, -100);
+  c2.restore();
+  const m0 = markLog.marks[0];
+  const m1 = markLog.marks[1];
+  out.decor = { px: m0.px, x: m0.x, y: m0.y, rotW: m1.w, rotH: m1.h, w: m0.w, h: m0.h };
+  // the ring is baked once: a second draw is one drawImage
+  const { warpRingText } = await import('/src/engine/ring-text.ts');
+  let n = 0;
+  const g3 = document.createElement('canvas').getContext('2d');
+  const ce = document.createElement.bind(document);
+  document.createElement = (t, ...a) => (t === 'canvas' && n++, ce(t, ...a));
+  const ro = { cx: 60, cy: 60, r: 40, size: 32, font: (px) => `600 ${px}px sans-serif`, color: '#000', fill: 600 };
+  warpRingText(g3, 'FRESH TODAY · PUNE · ', ro);
+  const first = n;
+  n = 0;
+  warpRingText(g3, 'FRESH TODAY · PUNE · ', ro);
+  document.createElement = ce;
+  out.ring = { first, second: n };
   markLog.on = false;
   return out;
 });
@@ -148,6 +176,8 @@ ok('oklch round trip', Math.abs(r.oklch.L - 0.5) < 0.01 && Math.abs(r.oklch.C - 
 ok('themeOf gives hex colours', [r.theme.bg, r.theme.ground, r.theme.mat, r.theme.ink, r.theme.acc, r.theme.paper, r.theme.stackBack.color].every((v) => /^#[0-9a-f]{6}$/i.test(v)), JSON.stringify(r.theme));
 ok('fitText: short fits, long steps down, too long says long', r.fit[0].state === 'fits' && r.fit[1].state === 'smaller' && r.fit[2].state === 'long', JSON.stringify(r.fit));
 ok('drawFrame returns inner (inset by the scallop gap), 1 photo mark, no tilt', r.frame.marks === 1 && r.frame.inner.w < 100 && r.frame.inner.w > 80 && r.frame.rot === 0);
+ok('marks inside decorate are mapped to post px (size kept) and through a tilt', Math.abs(r.decor.px - 40) < 0.01 && Math.abs(r.decor.x - 100) < 3 && r.decor.rotW < r.decor.rotH + 1 && Math.abs(r.decor.rotH - r.decor.w) < 3, JSON.stringify(r.decor));
+ok('ring text is baked: the second draw makes no canvas', r.ring.first >= 2 && r.ring.second === 0, JSON.stringify(r.ring));
 ok('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 await browser.close();
 process.exit(fails ? 1 : 0);

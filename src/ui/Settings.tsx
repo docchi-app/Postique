@@ -14,6 +14,8 @@ import { PRIVACY_URL } from '../usage/config';
 import { useNotifySettings } from '../notify/api';
 import { NotifyPage, notifySub } from './SettingsNotify';
 import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
+import { creatorR1 } from './shellFlags';
+import { SC } from '../creator/strings-c';
 
 export type SettingsView = 'main' | 'drafts' | 'alerts';
 
@@ -195,6 +197,13 @@ function LicencesSheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
               <b>AndroidX Media3</b>
               <br />
               {m.licMedia3} {a('https://github.com/androidx/media', m.licSource)} · {a('https://www.apache.org/licenses/LICENSE-2.0', 'Apache-2.0')}
+            </p>
+          )}
+          {creatorR1() && (
+            <p>
+              <b>Tiro Devanagari Hindi · Mukta · Kalam</b>
+              <br />
+              {SC[lang === 'hi' ? 'hi' : 'en'].licFonts} {a(import.meta.env.BASE_URL + 'fonts/creator/OFL.txt', m.licText)}
             </p>
           )}
           <p>{m.licCredits}</p>
