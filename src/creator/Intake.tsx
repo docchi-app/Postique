@@ -21,7 +21,7 @@ import { kitStore } from './kitStore';
 import { dStrings } from './strings-d';
 import type { JobId, Kit } from './contract';
 import { shareKit } from './share/kit';
-import { sharedNotice, type SharedBatch } from '../platform/shareKit';
+import type { SharedBatch } from '../platform/shareKit';
 import { createPersonalDraft, MAX_PHOTOS, readPending, type Shared } from './share/intake';
 import { CreatorShare } from './share/CreatorShare';
 import { loadDraft } from './share/render';
@@ -29,6 +29,13 @@ import './share/share.css';
 
 /** Today card (A) and anything else outside the editor: opens the Share sheet for a saved Creator draft. */
 const bus = new EventTarget();
+
+/** The one-line note for a share that left something out (a video, more than 10 photos, a photo that could not be read); null when it was clean. */
+function noticeOf(b: SharedBatch, lang: Lang): string | null {
+  const t = dStrings(lang);
+  if (!b.files.length) return b.videos > 0 ? t.noticeVideos : t.noticeFailed;
+  return b.videos > 0 ? t.noticeVideos : b.over > 0 ? t.noticeOver : b.failed > 0 ? t.noticeFailed : null;
+}
 export const openShare = (draftId: string) => bus.dispatchEvent(new CustomEvent('share', { detail: draftId }));
 
 /** The three photo-led jobs a shared photo can become, in the order shown (the first is today's pick). Price list needs no photo, so it is not offered here. */
@@ -230,7 +237,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
       if (b.state === 'failed' || (b.state === 'ready' && !b.files.length)) {
         if (!noticed.current.has(b.id)) {
           noticed.current.add(b.id);
-          const n = sharedNotice(b, L);
+          const n = noticeOf(b, L);
           if (n) toast(n);
         }
         void ack(b.id);
@@ -254,7 +261,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
         return;
       }
       // Some photos were left out (a video, more than 10, one that could not be read): one line, once.
-      const n = sharedNotice(batch, L);
+      const n = noticeOf(batch, L);
       if (n && !noticed.current.has(batch.id)) {
         noticed.current.add(batch.id);
         toast(n);
