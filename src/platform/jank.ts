@@ -6,7 +6,7 @@
  */
 import { isNative } from './index';
 
-export const jankEnabled = isNative || /[?&]perf\b/.test(location.search);
+export const jankEnabled = isNative || (typeof location !== 'undefined' && /[?&]perf\b/.test(location.search));
 
 export type Frame = { t: number; dt: number };
 export type Loaf = { t: number; dur: number; block: number; top: string; home: boolean };
