@@ -4,16 +4,16 @@
 | DA item | Fixed how | Where |
 |---|---|---|
 | MUST 4 day-1 claims | Day-1 posts and captions say only true, neutral things: New in and Product Reel = “New this week”, Festival = greeting only, Offer = “Add your offer”. The order line is one tap away (“Taking orders?”). Captions are the name, plus the number once it is given. Hashtag = the shop’s name, not a guessed niche. | 02–05, 07–08, 10–13, 15 |
-| MUST 6 long names | New in names step down and then take a 3rd line before anything is red. The amber state “Smaller text · fits” is drawn: 35-char EN 128 → 81 px, 41-char HI 104 → 65 px. Red only when 3 lines at the smallest size can’t hold it (93 chars). | 30, 30b, 30c, board 5 |
-| MUST 5 brand-deal label | 40 px at 1080, on a solid ink pill with a paper keyline, on its own row ≥24 px clear of the photo (inside the photo on the Reel). On every slide and the Status. Paid label at the same size. | 34–37, board 6 |
+| MUST 6 long names | New in names step down and then take a 3rd line (D-A4’s fit) before anything is red. The amber state “Smaller text · fits” is drawn: 35-char EN 128 → 86 px, 41-char HI 104 → 74 px. Red only when 3 lines at the smallest size can’t hold it (93 chars). | 30, 30b, 30c, board 5 |
+| MUST 5 brand-deal label | D-A4’s label: 56 px type (cap height 41 px at 1080) on an opaque ink pill, on its own row ≥24 px clear of the photo, on every slide and the Status. Paid is two lines (“Paid partnership / with @neel.threads”), also on the feed cover (this branch’s patch). | 34–37, board 6 |
 | SHOULD 10 nav | Bottom nav is solid, with a divider and no fade. Nothing is readable behind it. | every Home screen |
 | SHOULD 9 taps | Board 7: the marker is on Pick photos. Board 8: all 3 picks + Add are drawn. | boards 7, 8 |
-| SHOULD 8 Look resets | One sequence that keeps state: M → S → S+ticket → +deep → Bold. Size L is off the sequence until D-A4 fixes the L overlap (MUST 2). | 21–25, board 4 |
+| SHOULD 8 Look resets | One sequence that keeps state: M → L → L+ticket → +deep → Bold. L uses D-A4’s fix (the kicker sits clear of the number). Swatches are D-A4’s tint / mid / deep + Bold. | 21–25, board 4 |
 | SHOULD 11 Share → Postique | Creator intake has a “Not for the shop? For me” row → Personal intake (the same door Personal-only people get). | 17, 20, board 3 |
 | SHOULD 1 fake data | No chat times, ticks or order counts on any screen. Brand-deal code is asked (“Code · optional”), and “10% off till 31 Dec” is gone from the caption. | 35–37 |
 | SHOULD 12, 15, 16 | Personal Today card is labelled an option. EN copy is now “This week’s photos come first”. No half-cut heading under the nav (40). The shared door shows Creator 21. “Change” has a 44 px hit area. “नया डिज़ाइन”. | 38–40, 20, 05 |
 
-Not done here: Riya’s own colour (SHOULD 13 second half; her posts still use the template kit’s indigo), and the template-side SHOULDs (swatches, chat cards, Status balance). D-A4 has not pushed past 2c18035, so the art uses 2c18035 + this branch’s renderer.patch. If D-A4 lands, re-render with its renderer.
+Not done here: Riya’s own colour (SHOULD 13 second half; her posts still use the template kit’s indigo). All art is re-rendered from D-A4 (design/business-templates 4f8ec81) plus a small renderer.patch for screen-only job options.
 
 Hi-fi phone screens for the Creator side, following D-066/D-067 and the UX plan (da/ux-effortless d138893). The owner overrides win where they differ from the plan:
 - two sides only, Personal and Creator
@@ -26,7 +26,7 @@ Hi-fi phone screens for the Creator side, following D-066/D-067 and the UX plan 
 These are mockups only, not app code. Each screen is 390×844 @2x with an Android status bar and the app's dark look. One extra screen is 360×640.
 
 Where the content comes from:
-- **Post art:** real D-A3 renders (design/business-templates 2c18035, `_renderer/`), with this round's jobs.
+- **Post art:** real renders from D-A4’s renderer (design/business-templates 4f8ec81, `_renderer/`), with this round's jobs.
 - **Kit data:** kits.md.
 - **Personal Home:** screenshots of the running app (main b72dce6).
 
@@ -62,18 +62,18 @@ Start with the boards (`00-board-*.png`), then the screens. Taps count only taps
 | 18b | k1-editor-named | After the optional tap: name and price on all 5 slides and in the caption |
 | 19 | k1-share-status | Share; her last target (WhatsApp Business Status) leads [4] |
 | 20 | personal-intake | The same door for a Personal-only person, or “For me” from 17: Photo dump / beat dump / Trip (mock shows template covers) |
-| 21–25 | look-offer-… | M (default) → S → S·ticket → S·ticket·deep → Bold (S·ticket). State carries through; each is a real render of that exact combination |
+| 21–25 | look-offer-… | M (default) → L → L·ticket → L·ticket·deep → Bold (L·ticket). State carries through; each is a real render of that exact combination |
 | 27 | words-list | Words tab: 3 lines on slide 1 [1 Name] |
 | 28 | words-kb-390 | Keyboard up. The card is at normal scale (261 px wide) with an outline and pointer. The input uses Instrument Serif and the post's own line breaks. "Name · line 2 of 3 · slide 1", Fits ✓, ‹ › ✓, slide chips hidden |
 | 29 | words-kb-360x640 | Same on 360×640: the card is 92 px wide and the input carries the reading |
-| 30 | words-smaller | “Eggless Dark Chocolate Truffle Cake” (35): amber “Smaller text · fits”, 128 → 81 px on the post |
-| 30b | words-smaller-hi | “राजस्थानी दुल्हन मेहंदी, हाथ और पैर दोनों” (41): “छोटे अक्षर · फ़िट”, 104 → 65 px |
-| 30c | words-too-long | 93 chars: red “Too long · 4 words over”; the post keeps the last text that fit (68 chars, 3 lines) |
+| 30 | words-smaller | “Eggless Dark Chocolate Truffle Cake” (35): amber “Smaller text · fits”, 128 → 86 px on the post |
+| 30b | words-smaller-hi | “राजस्थानी दुल्हन मेहंदी, हाथ और पैर दोनों” (41): “छोटे अक्षर · फ़िट”, 104 → 74 px |
+| 30c | words-too-long | 93 chars: red “Too long · 4 words over”; the post keeps the last text that fit (68 chars, 3 lines at 80 px) |
 | 31 | words-price-390 | Price line, with the outline on the pill |
 | 32 | words-k3-hi | Hindi name in Tiro Devanagari, Hindi keyboard |
 | 33 | c1-home-brand-deal | Riya's Creator Home with the "Brand deal" chip and a one-line rule [1 chip, 2 New in] |
 | 34 | c1-look-none | Look with Brand deal = No: no label and no brand row [3 Free gift] |
-| 35 | c1-look-free-gift | "FREE GIFT · @NEEL.THREADS" at 40 px on a solid pill, clear of the photo; brand from Recent; code optional (RIYA10, typed) [4 Share] |
+| 35 | c1-look-free-gift | “FREE GIFT · @neel.threads” on D-A4’s large opaque pill, clear of the photo; brand from Recent; code optional (RIYA10, typed) [4 Share] |
 | 36 | c1-look-paid | Paid: the label changes, plus one note to switch on Instagram's Paid partnership label |
 | 37 | c1-share | Caption starts "Ad · @neel.threads (free gift)"; only the typed code, no invented discount or date; Instagram post leads [5] |
 | 38 | personal-home-today-app | The running app's Personal Home, untouched |
@@ -114,11 +114,9 @@ The lead accepted defaults 1–5 (D-B3 brief); they are kept.
 - **Screens:** `screens.html` + `screens.css` + `screens.js`. Run `node render.cjs` to write `../NN-*.png` and `taps.json`.
 - **Boards:** run `node render-boards.cjs`.
 - **Art:**
-  - `art/*.jpg` are D-A3 renders made with `_renderer/` from 2c18035 plus `renderer.patch` (apply with `patch -p1 -d <copy of _renderer> < renderer.patch`).
-    - The patch adds the job options `nologo`, `nowa`, `hideText`, `c1label`, `nodeal` and `bbox`, and a fit report.
-    - D-B3 additions: the 40 px brand-deal pill and its layout; the 3rd-line step for long names (`data-min3`, same height budget as 2 lines); a Festival with no order line; “नया डिज़ाइन”.
+  - `art/*.jpg` are renders from `_renderer/` at 4f8ec81 (D-A4) plus `renderer.patch` (apply with `patch -p1 -d <copy of _renderer> < renderer.patch`).
+    - The patch only adds screen-only job options: `nologo`, `nowa`, `nodeal` (no label, photo in its normal place), `hide`, `hideText` and `bbox`. It also makes a day-1 Festival with no order line, and puts the two-line Paid label on the feed cover.
   - The empty photo slot `photos/use/ph.jpg` is made by `node ph-slot.cjs <renderer>/photos/use/ph.jpg`.
-  - The job list is `art-jobs.py` (writes `art.json`), then `node <renderer>/run.js art.json art/`. `full-*.jpg` are D-A3's own day-14 renders.
-  - Images were downscaled to 720 px wide.
+  - The job list is `art-jobs.py` (writes `art.json`), then `node <renderer>/run.js art.json art/`, downscaled to 720 px wide. All 43 jobs pass D-A4’s check (size, safe zone, one loud thing, text overlap, label).
 - **Photos:** `ph/` holds crops of D-A3's photos; credits are in templates/CREDITS.md on that branch.
 - **App shots:** `app/*.jpg` come from `node app-shots.cjs $PWD/app` against `npx vite --port 5173` (main b72dce6 src). The first-run card and the Personal Today card are injected into the real DOM. A text line that would straddle the nav top is pushed fully under it. `home21` is the same Home with the Creator count at 21.

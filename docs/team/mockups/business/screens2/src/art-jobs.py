@@ -1,4 +1,4 @@
-# Art jobs for the Creator screens (D-B3 fix pass). Renderer: design/business-templates 2c18035 _renderer/ + renderer.patch.
+# Art jobs for the Creator screens (D-B3 fix pass). Renderer: design/business-templates 4f8ec81 (D-A4) _renderer/ + renderer.patch.
 # python3 art-jobs.py -> art.json; node <renderer>/run.js art.json art/ ; then downscale to 720 wide.
 import json
 J=[]
@@ -30,13 +30,17 @@ add('c-k1-newin-status',tpl='newin',kit='k1',status=True,photos=PS,copyPatch=CP)
 add('c-k1-offer',tpl='offer',kit='k1',fmt='story',photos=PS)
 add('c-k1-newin-gen',tpl='newin',kit='k1',slide=0,photos=PS,copyPatch={'newin':{'name':'Fresh today'}},hide=['[data-loud]'])
 add('c-k1-reel-gen',tpl='reel',kit='k1',photos=PS,copyPatch={'reel':{'name':'Fresh today'}},hide=['[data-loud]'],**R0)
-# Board 4: Look sheet on Offer (K1). States carry through the sequence: M -> S -> S+ticket -> S+ticket+deep -> Bold (S, ticket).
+# Day-14 Home feed (full kit, D-A4 defaults)
+add('full-fest-k1',tpl='fest',kit='k1',swatch='deep')  # D-A4 default for K1 Festival
+add('full-reel-k1-frame0',tpl='reel',kit='k1',**R0)
+add('full-restock-k1-story',tpl='restock',kit='k1',fmt='story')
+# Board 4: Look sheet on Offer (K1). States carry through: M -> L -> L+ticket -> L+ticket+deep -> Bold (L, ticket). Swatches: tint, mid, deep + Bold (D-A4).
 add('o-k1-M',tpl='offer',kit='k1',fmt='story',frame='scallopc',size='M')
-add('o-k1-S',tpl='offer',kit='k1',fmt='story',frame='scallopc',size='S')
-add('o-k1-S-ticket',tpl='offer',kit='k1',fmt='story',frame='ticket',size='S')
-add('o-k1-S-ticket-deep',tpl='offer',kit='k1',fmt='story',frame='ticket',size='S',swatch='deep')
-add('o-k1-S-ticket-bold',tpl='offer',kit='k1',fmt='story',frame='ticket',size='S',look='bold')
-# Board 5: words (bbox of the line being edited). Long names step down, then take a 3rd line, before the meter goes red.
+add('o-k1-L',tpl='offer',kit='k1',fmt='story',frame='scallopc',size='L')
+add('o-k1-L-ticket',tpl='offer',kit='k1',fmt='story',frame='ticket',size='L')
+add('o-k1-L-ticket-deep',tpl='offer',kit='k1',fmt='story',frame='ticket',size='L',swatch='deep')
+add('o-k1-L-ticket-bold',tpl='offer',kit='k1',fmt='story',frame='ticket',size='L',look='bold')
+# Board 5: words (bbox of the line being edited). Long names step down, then take a 3rd line (D-A4 fit: 3 lines, height budget), before the meter goes red.
 add('w-k1-newin',tpl='newin',kit='k1',slide=0,bbox='Dark Chocolate Truffle Cake')
 add('w-k1-newin-price',tpl='newin',kit='k1',slide=0,bbox='1,100')
 add('w-k3-newin',tpl='newin',kit='k3',slide=0,bbox='राजस्थानी दुल्हन मेहंदी')
@@ -45,9 +49,9 @@ add('w-k3-newin-long',tpl='newin',kit='k3',slide=0,copyPatch={'newin':{'name':'�
 # Too long (red) only when even 3 lines at the smallest size can't hold it; the post keeps the last text that fit:
 add('w-k1-newin-lastfit',tpl='newin',kit='k1',slide=0,copyPatch={'newin':{'name':'Eggless Dark Chocolate Truffle Cake with Fresh Strawberries and Cream'}},bbox='Eggless Dark')  # 68 chars, 3 lines
 add('w-k1-newin-long-status',tpl='newin',kit='k1',status=True,copyPatch={'newin':{'name':'Eggless Dark Chocolate Truffle Cake'}})
-# Board 6: creator brand deal; label 40 px on a solid pill, clear of the photo
+# Board 6: creator brand deal; D-A4 label (56 px type, cap height 41 px, opaque pill, >= 24 px clear of the photo)
 add('c1-newin',tpl='newin',kit='c1',slide=0)
-add('c1-newin-paid',tpl='newin',kit='c1',slide=0,c1label='PAID PARTNERSHIP')
+add('c1-newin-paid',tpl='newin',kit='c1',slide=0,dealKind='paid')
 add('c1-newin-none',tpl='newin',kit='c1',slide=0,nodeal=True,hideText=['@neel.threads'])
 add('c1-newin-status',tpl='newin',kit='c1',status=True,cta='Get it at @neel.threads &nbsp;·&nbsp; code RIYA10')
 add('c1-reel',tpl='reel',kit='c1',**R0)

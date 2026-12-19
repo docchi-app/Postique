@@ -1,5 +1,5 @@
 /* Postique Creator screens (D-B2). Each screen is a 390x844 (or 360x640) Android phone. Taps: [data-tap] (render.cjs records them for the boards).
-   Art: art/*.jpg are D-A3 template renders (design/business-templates 2c18035, _renderer + renderer.patch) with this round's job list (art-jobs.py). app/*.jpg are the running app.
+   Art: art/*.jpg are D-A3 template renders (design/business-templates 4f8ec81 (D-A4), _renderer + renderer.patch) with this round's job list (art-jobs.py). app/*.jpg are the running app.
    D-B3 fix pass: neutral day-1 lines, solid nav, Look states carry through, Smaller text state, 40 px brand-deal label, For me row. */
 const A = (n) => `art/${n}.jpg`;
 const PH = (n) => `ph/${n}.jpg`;
@@ -302,7 +302,7 @@ add('20-personal-intake', phone('20-personal-intake', APPSHOT('personal-home21-e
 }), { time: '18:40' }));
 
 /* ---------- Board 4: Look sheet on Offer (4 rows) ---------- */
-const SWK1 = [['tint', KIT.k1.ground, KIT.k1.acc], ['paper', '#F6F1E9', KIT.k1.acc], ['stone', '#E7DFD3', KIT.k1.acc], ['blush', 'oklch(0.905 0.045 10)', KIT.k1.acc], ['deep', KIT.k1.deep, KIT.k1.accLight]];
+const SWK1 = [['tint', KIT.k1.ground, KIT.k1.acc], ['mid', 'oklch(0.86 0.065 12)', KIT.k1.acc], ['deep', KIT.k1.deep, KIT.k1.accLight]]; // D-A4: 3 swatches that differ at a glance + Bold
 function lookSheet(o) {
   const st = (a, i) => `<span class="opt${o.style === i ? ' on' : ''}"${tap(o.t && o.t.style === i ? o.t.n : 0)}>${a}</span>`;
   const sz = ['S', 'M', 'L'].map((s, i) => `<span class="opt${o.size === s ? ' on' : ''}"${tap(o.t && o.t.size === s ? o.t.n : 0)}><svg width="22" height="22" viewBox="0 0 24 24"><rect x="3" y="2" width="18" height="20" rx="2" fill="none" stroke="#6e6e73" stroke-width="1.5"/><circle cx="12" cy="13" r="${[3.6, 5.4, 7.4][i]}" fill="${o.size === s ? '#d7ff3d' : '#a1a1a6'}"/></svg>${s}</span>`).join('');
@@ -321,20 +321,20 @@ function offerLook(id, img, o) {
     lookSheet({ style: 0, size: 'M', frame: 'scallopc', swatch: 'tint', swName: 'Tint', frames: [['scallopc', 'Scallop'], ['circle', 'Circle'], ['ticket', 'Ticket'], ['stamp', 'Stamp']], ...o }) + tabs(2), { time: '10:31' }));
 }
 // one sequence, each screen keeps the choices made before it (Design DA r2 SHOULD 8)
-offerLook('21-look-offer-m', 'o-k1-M', { t: { size: 'S', n: 1 } });
-offerLook('22-look-offer-s', 'o-k1-S', { size: 'S', t: { frame: 'ticket', n: 2 } });
-offerLook('23-look-offer-s-ticket', 'o-k1-S-ticket', { size: 'S', frame: 'ticket', t: { swatch: 'deep', n: 3 } });
-offerLook('24-look-offer-s-ticket-deep', 'o-k1-S-ticket-deep', { size: 'S', frame: 'ticket', swatch: 'deep', swName: 'Deep', t: { style: 1, n: 4 } });
-offerLook('25-look-offer-bold', 'o-k1-S-ticket-bold', { size: 'S', frame: 'ticket', style: 1, swatch: '', swName: 'Bold uses the brand colour' });
+offerLook('21-look-offer-m', 'o-k1-M', { t: { size: 'L', n: 1 } });
+offerLook('22-look-offer-l', 'o-k1-L', { size: 'L', t: { frame: 'ticket', n: 2 } });
+offerLook('23-look-offer-l-ticket', 'o-k1-L-ticket', { size: 'L', frame: 'ticket', t: { swatch: 'deep', n: 3 } });
+offerLook('24-look-offer-l-ticket-deep', 'o-k1-L-ticket-deep', { size: 'L', frame: 'ticket', swatch: 'deep', swName: 'Deep', t: { style: 1, n: 4 } });
+offerLook('25-look-offer-bold', 'o-k1-L-ticket-bold', { size: 'L', frame: 'ticket', style: 1, swatch: '', swName: 'Bold uses the brand colour' });
 
 /* ---------- Board 5: words, keyboard up, no zoom ---------- */
 const BB = {
-  name: { x: 72, y: 1030, w: 650, h: 243, W: 1080, H: 1350 },
+  name: { x: 72, y: 1030, w: 650, h: 232, W: 1080, H: 1350 },
   price: { x: 782, y: 1062, w: 226, h: 64, W: 1080, H: 1350 },
   hi: { x: 72, y: 1024, w: 640, h: 254, W: 1080, H: 1350 },
-  long: { x: 72, y: 1030, w: 650, h: 154, W: 1080, H: 1350 },     // 35 chars, stepped down 128 -> 81 px (renderer report)
-  longHi: { x: 72, y: 1024, w: 640, h: 159, W: 1080, H: 1350 },   // 41 chars, 104 -> 65 px
-  last: { x: 72, y: 1030, w: 650, h: 234, W: 1080, H: 1350 },     // last text that fit, 3 lines at 81 px
+  long: { x: 72, y: 1030, w: 650, h: 163, W: 1080, H: 1350 },     // 35 chars, stepped down 128 -> 86 px (renderer report, D-A4 fit)
+  longHi: { x: 72, y: 1024, w: 640, h: 181, W: 1080, H: 1350 },   // 41 chars, 104 -> 74 px
+  last: { x: 72, y: 1030, w: 650, h: 228, W: 1080, H: 1350 },     // last text that fit, 3 lines at 80 px
 };
 function wordsList(o) {
   const rows = o.rows.map(([l, v, fnt, t], i) => `<div${tap(t)} style="display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border-radius:14px;background:#1c1c1f;margin-top:8px"><div style="flex:1;min-width:0"><div style="font-size:12px;color:#a1a1a6;font-weight:600;line-height:16px">${l}</div><div style="font:${fnt};line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${v}</div></div>${I.chev('#6e6e73')}</div>`).join('');

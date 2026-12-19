@@ -164,7 +164,7 @@
  "21-look-offer-m": [
   {
    "n": "1",
-   "x": 73,
+   "x": 317,
    "y": 566
   }
  ],
@@ -253,29 +253,29 @@
    "y": 62
   }
  ],
- "22-look-offer-s": [
+ "25-look-offer-bold": [],
+ "30-words-smaller": [],
+ "30b-words-smaller-hi": [],
+ "30c-words-too-long": [],
+ "22-look-offer-l": [
   {
    "n": "2",
    "x": 241,
    "y": 642
   }
  ],
- "23-look-offer-s-ticket": [
+ "23-look-offer-l-ticket": [
   {
    "n": "3",
-   "x": 265,
+   "x": 153,
    "y": 721
   }
  ],
- "24-look-offer-s-ticket-deep": [
+ "24-look-offer-l-ticket-deep": [
   {
    "n": "4",
    "x": 287,
    "y": 490
   }
- ],
- "25-look-offer-bold": [],
- "30-words-smaller": [],
- "30b-words-smaller-hi": [],
- "30c-words-too-long": []
+ ]
 }
