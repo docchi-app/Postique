@@ -154,7 +154,7 @@ function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
             </button>
           ))}
         </div>
-        <div key={shown}>{rows[shown]}</div>
+        <div key={shown} className="cr-strip">{rows[shown]}</div>
       </>
     );
   }

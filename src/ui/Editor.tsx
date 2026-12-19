@@ -1757,7 +1757,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </>
   );
   const wordsPanel = (
-    <div className={'words' + (wordSolo ? ' solo' : '')}>
+    <div className={'words' + (wordSolo ? ' solo' : '') + (d.creator ? ' cr' : '')}>
       {wordSolo && (
         <button className="wprev round" onClick={() => moveWord(-1)} aria-label={t2.prev}>
           ‹

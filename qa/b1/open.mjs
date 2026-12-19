@@ -27,6 +27,8 @@ export async function openCreator(browser, o) {
     return m.createCreatorDraft({ job, fmt, photos: [{ blob, ow: 2000, oh: 1500 }] });
   }, { b64, job: o.job, fmt: o.fmt, kit: o.kit });
   await page.reload();
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(800);
+  await page.evaluate(async (kit) => { if (!kit) return; const ks = await import('/src/creator/kitStore.ts'); const nk = await import('/src/creator/neutral.ts'); await ks.kitStore.put({ ...nk.NEUTRAL_KIT, ...kit }); }, o.kit);
+  await page.waitForTimeout(500);
   return { ctx, page, id };
 }

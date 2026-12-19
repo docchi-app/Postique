@@ -106,3 +106,16 @@
 .wmeter.fits { color: var(--accent); }
 .wmeter.smaller { color: #ffb35c; }
 .wmeter.long { color: #ff6b6b; background: rgba(255, 107, 107, 0.12); }
+
+/* The "Reset text" link under Words is a 44 px target on a Creator post (Personal keeps its inline link). */
+.words.cr .hint .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+}
+
+/* Half detent: the strip's own air under it, so a short phone keeps ~18 px between the chips and the tool bar (Personal's thumbnail strips carry it in their labels). */
+.cr-strip {
+  padding-bottom: var(--sp-3);
+}
