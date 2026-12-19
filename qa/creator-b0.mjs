@@ -168,7 +168,7 @@ const r = await page.evaluate(async () => {
 ok('flag off by default', r.flagOff);
 ok('9 variants registered', r.variants.length === 9 && r.variants.every((v) => v.found), JSON.stringify(r.variants.map((v) => v.id)));
 ok('formats: feed45 = carousel, 9:16 = story', r.variants.every((v) => (v.fmt === 'feed45' ? v.format === 'carousel' : v.format === 'story')));
-ok('cr-newin is a 5-slide carousel', r.variants.find((v) => v.id === 'cr-newin').pages === 5);
+ok('cr-newin is a carousel of 3-5 slides (follows the live kit)', (() => { const n = r.variants.find((v) => v.id === 'cr-newin').pages; return n >= 3 && n <= 5; })());
 ok('no creator template in Home lists', r.listed === 0);
 ok('creator draft record is version 2', r.rec.v === 2 && r.rec.tpl === 'cr-restock', JSON.stringify(r.rec));
 ok('record keeps job/fmt/look, no watermark, never the kit', r.stored.creator?.job === 'cr-restock' && r.stored.creator?.fmt === 'status916' && r.stored.watermark === false && !r.stored.hasKit, JSON.stringify(r.stored.creator));
