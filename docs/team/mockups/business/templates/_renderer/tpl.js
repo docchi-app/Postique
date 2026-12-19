@@ -1,6 +1,6 @@
 // Postique Business templates: mockup renderer (not app code). 1 css px = 1 export px on a 1080-wide canvas.
 const PAPER = '#F6F1E9', STONE = '#E7DFD3', INK = '#1B1714';
-const P = (n) => `../../photos/use/${n}.jpg`;
+const P = (n) => `photos/use/${n}.jpg`;
 
 // ---------- kits ----------
 const KITS = {
