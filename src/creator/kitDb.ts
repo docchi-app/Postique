@@ -16,12 +16,12 @@ const DB_VERSION = 1;
 
 export type KitPhoto = { id: string; blob: Blob; w: number; h: number; ow: number; oh: number; added: number };
 export type RecentSide = 'creator' | 'personal';
-export type RecentRow = { id: string; side: RecentSide; ts: number };
-export type StarRow = { id: string; ts: number };
+type RecentRow = { id: string; side: RecentSide; ts: number };
+type StarRow = { id: string; ts: number };
 
-export const RECENT_DAYS = 30;
-export const RECENT_MAX = 60;
-export const STAR_MAX = 12;
+const RECENT_DAYS = 30;
+const RECENT_MAX = 60;
+const STAR_MAX = 12;
 
 type StoreName = 'kit' | 'photos' | 'recent' | 'star';
 
@@ -123,7 +123,6 @@ export async function putPhoto(p: KitPhoto, side: RecentSide): Promise<void> {
     t.objectStore('recent').put({ id: p.id, side, ts: Date.now() } satisfies RecentRow);
     await trim(t, side);
   });
-  await recount();
 }
 
 /** Marks existing photos as just used on a side (a photo picked from Recent goes to the top). */

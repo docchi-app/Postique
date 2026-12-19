@@ -32,7 +32,6 @@ export type StringsA = {
   todayWord: string;
   /** "Today · Saturday" */
   todayDay: (day: string) => string;
-  todayTitle: string;
   todayTitleNoPhoto: string;
   colourLine: string;
   colourChange: string;
@@ -40,11 +39,8 @@ export type StringsA = {
   editPost: string;
   addToday: string;
   /** "Using your photo from Tue" */
-  usingFrom: (d: string) => string;
   skip: string;
   chips: { all: string; today: string; newin: string; offers: string; prices: string; restock: string };
-  forMe: string;
-  forMeAria: string;
   kitRow: string;
   kitRowSub: (name: string) => string;
   kitSetup: string;
@@ -68,7 +64,6 @@ export type StringsA = {
   avatarAria: string;
   noPhotosYet: string;
   photoFail: string;
-  swatch: { tint: string; mid: string; deep: string };
   /** Home cards of the four jobs. */
   jobs: Record<JobId, { name: string; best: string; sub: string }>;
   todayTitles: Record<JobId, string>;
@@ -78,7 +73,9 @@ export type StringsA = {
   done: string;
   /** "Using photo from Tue" chip next to Skip */
   using: (d: string) => string;
-  more: string;
+  addItem: string;
+  deleteList: string;
+  newList: string;
   setUpRow: string;
 };
 
@@ -103,18 +100,14 @@ const en: StringsA = {
   working: 'Making your posts…',
   todayWord: 'Today',
   todayDay: (d) => `Today · ${d}`,
-  todayTitle: 'New in, from your photos',
   todayTitleNoPhoto: 'Add today’s photo',
   colourLine: 'Colour from your photos',
   colourChange: 'Change',
   share: 'Share',
   editPost: 'Edit',
   addToday: 'Add today’s photo',
-  usingFrom: (d) => `Using your photo from ${d}`,
   skip: 'Skip',
   chips: { all: 'All', today: 'Today', newin: 'New in', offers: 'Offers', prices: 'Prices', restock: 'Restock' },
-  forMe: 'Not for the shop? For me',
-  forMeAria: 'Switch to Personal',
   kitRow: 'Your shop',
   kitRowSub: (n) => n,
   kitSetup: 'Set up your shop',
@@ -138,7 +131,6 @@ const en: StringsA = {
   avatarAria: 'Your shop',
   noPhotosYet: 'No photos yet',
   photoFail: 'That photo could not be opened',
-  swatch: { tint: 'Light', mid: 'Mid', deep: 'Deep' },
   jobs: {
     'cr-newin': { name: 'New in', best: 'Show off what just arrived', sub: '4:5 post · Status' },
     'cr-offer': { name: 'Offer', best: 'An offer, loud and clear', sub: 'Status · Reel · 4:5' },
@@ -156,7 +148,9 @@ const en: StringsA = {
   colourPhotos: 'From your photos',
   done: 'Done',
   using: (d) => `Using photo from ${d}`,
-  more: 'More',
+  addItem: 'Add item',
+  deleteList: 'Delete list',
+  newList: 'New price list',
   setUpRow: 'Set up your shop: name and 3 photos',
 };
 
@@ -181,18 +175,14 @@ const hi: StringsA = {
   working: 'आपकी पोस्ट बन रही हैं…',
   todayWord: 'आज',
   todayDay: (d) => `आज · ${d}`,
-  todayTitle: 'नया, आपकी फ़ोटो से',
   todayTitleNoPhoto: 'आज की फ़ोटो जोड़ें',
   colourLine: 'रंग आपकी फ़ोटो से',
   colourChange: 'बदलें',
   share: 'शेयर',
   editPost: 'बदलें',
   addToday: 'आज की फ़ोटो जोड़ें',
-  usingFrom: (d) => `${d} की आपकी फ़ोटो`,
   skip: 'छोड़ें',
   chips: { all: 'सब', today: 'आज', newin: 'नया', offers: 'ऑफ़र', prices: 'रेट कार्ड', restock: 'रीस्टॉक' },
-  forMe: 'दुकान के लिए नहीं? मेरे लिए',
-  forMeAria: 'पर्सनल पर जाएँ',
   kitRow: 'आपकी दुकान',
   kitRowSub: (n) => n,
   kitSetup: 'अपनी दुकान सेट करें',
@@ -216,7 +206,6 @@ const hi: StringsA = {
   avatarAria: 'आपकी दुकान',
   noPhotosYet: 'अभी कोई फ़ोटो नहीं',
   photoFail: 'वह फ़ोटो खुल नहीं सकी',
-  swatch: { tint: 'हल्का', mid: 'मध्यम', deep: 'गहरा' },
   jobs: {
     'cr-newin': { name: 'नया आया', best: 'अभी आया माल दिखाएँ', sub: '4:5 पोस्ट · स्टेटस' },
     'cr-offer': { name: 'ऑफ़र', best: 'ऑफ़र, साफ़ और बड़ा', sub: 'स्टेटस · रील · 4:5' },
@@ -234,7 +223,9 @@ const hi: StringsA = {
   colourPhotos: 'आपकी फ़ोटो से',
   done: 'हो गया',
   using: (d) => `${d} की फ़ोटो`,
-  more: 'और',
+  addItem: 'आइटम जोड़ें',
+  deleteList: 'लिस्ट हटाएँ',
+  newList: 'नई रेट लिस्ट',
   setUpRow: 'अपनी दुकान सेट करें: नाम और 3 फ़ोटो',
 };
 

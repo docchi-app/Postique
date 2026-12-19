@@ -27,17 +27,3 @@ export function hcOf(col: KitColour): { h: number; c: number } {
   const o = hexToOklch(col.seed);
   return { h: o.H, c: o.C };
 }
-
-/** WCAG relative luminance of "#rrggbb". */
-export function luminance(hex: string): number {
-  const n = parseInt(hex.slice(1, 7), 16);
-  const f = (v: number) => {
-    const x = v / 255;
-    return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
-}
-export const contrast = (a: string, b: string) => {
-  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-};

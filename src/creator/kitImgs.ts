@@ -10,6 +10,8 @@ import * as kdb from './kitDb';
 
 const SIDE = 720;
 const cache = new Map<string, Promise<Img | null>>();
+/** A 720 px canvas is ~2 MB: keep the few photos Home is using, not every one ever drawn. */
+const KEEP = 8;
 
 export function kitImg(id: string): Promise<Img | null> {
   let p = cache.get(id);
@@ -20,16 +22,18 @@ export function kitImg(id: string): Promise<Img | null> {
       if (!blob) return null;
       const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
       const img = resize(bmp, bmp.width, bmp.height, SIDE);
-      return { ...img, info: { ow: rec?.ow ?? bmp.width, oh: rec?.oh ?? bmp.height, state: 'done', refine: 'none', kind: 'none', faces: [], focus: null } } as Img;
+      const [ow, oh] = [bmp.width, bmp.height];
+      if (img.el !== bmp) bmp.close();
+      return { ...img, info: { ow: rec?.ow ?? ow, oh: rec?.oh ?? oh, state: 'done', refine: 'none', kind: 'none', faces: [], focus: null } } as Img;
     })().catch(() => null);
+    cache.set(id, p);
+    if (cache.size > KEEP) cache.delete(cache.keys().next().value as string);
+  } else {
+    cache.delete(id);
     cache.set(id, p);
   }
   return p;
 }
-
-export const forgetKitImgs = (keep: string[]) => {
-  for (const k of [...cache.keys()]) if (!keep.includes(k)) cache.delete(k);
-};
 
 export async function kitImgs(ids: string[]): Promise<Img[]> {
   return (await Promise.all(ids.map(kitImg))).filter((i): i is Img => !!i);

@@ -9,11 +9,12 @@ import { Confirm } from '../ui/Confirm';
 import { haptic } from '../ui/motion';
 import { toast } from '../platform/toast';
 import { ColourSheet } from './ColourSheet';
-import { MAX_PRICE_ITEMS, MAX_PRICE_LISTS, type Kit, type PriceList } from './contract';
+import { MAX_PRICE_ITEMS, MAX_PRICE_LISTS, type Kit, type PriceItem, type PriceList } from './contract';
 import { useKit } from './live';
-import { addKitPhotos, colourFromPhotos, editKit, setKitNumber } from './kitActions';
+import { addKitPhotos, colourFromPhotos, editKit, kitInitial, removeKitPhoto, setKitNumber } from './kitActions';
 import { KINDS, guessLang } from './kindGuess';
-import { deleteKitPhotos, kitStore } from './kitStore';
+import { kitStore } from './kitStore';
+import { clearToday } from './CreatorFeed';
 import { setChoice, setLater } from './setupState';
 import { STRINGS_A } from './strings-a';
 import './creator.css';
@@ -39,7 +40,7 @@ export function KitRow({ lang, onOpen }: { lang: Lang; onOpen: () => void }) {
   return (
     <button className="setrow" onClick={onOpen}>
       <span className="si cr-si" style={kit ? { background: kit.colour.seed, color: '#fff' } : undefined}>
-        {kit ? [...kit.name.replace(/^@/, '')][0]?.toUpperCase() : '＋'}
+        {kit ? kitInitial(kit) : '＋'}
       </span>
       <span className="tx">
         <b>{kit ? t.kitRow : t.kitSetup}</b>
@@ -55,8 +56,8 @@ export function KitRow({ lang, onOpen }: { lang: Lang; onOpen: () => void }) {
 export function KitPage({ lang, onClose }: { lang: Lang; onClose: () => void }) {
   const t = STRINGS_A[lang];
   const kit = useKit();
-  const [inner, setInner] = useState<string | null>(null);
-  useBack(inner !== null, () => setInner(null));
+  const [lists, setLists] = useState(false);
+  useBack(lists, () => setLists(false));
   if (!kit)
     return (
       <div className="st-body">
@@ -75,8 +76,8 @@ export function KitPage({ lang, onClose }: { lang: Lang; onClose: () => void }) 
         </div>
       </div>
     );
-  if (inner) return <PriceLists lang={lang} kit={kit} openId={inner} onDone={() => setInner(null)} />;
-  return <KitFields lang={lang} kit={kit} onLists={() => setInner('lists')} onClose={onClose} />;
+  if (lists) return <PriceLists lang={lang} kit={kit} onDone={() => setLists(false)} />;
+  return <KitFields lang={lang} kit={kit} onLists={() => setLists(true)} onClose={onClose} />;
 }
 
 function KitFields({ lang, kit, onLists, onClose }: { lang: Lang; kit: Kit; onLists: () => void; onClose: () => void }) {
@@ -168,11 +169,7 @@ function KitFields({ lang, kit, onLists, onClose }: { lang: Lang; kit: Kit; onLi
                   aria-label="✕"
                   onClick={() => {
                     haptic();
-                    void (async () => {
-                      const next = { ...kit, photoIds: kit.photoIds.filter((x) => x !== p.id) };
-                      await kitStore.put(next);
-                      await deleteKitPhotos([p.id]);
-                    })();
+                    void removeKitPhoto(kit, p.id);
                   }}
                 >
                   ✕
@@ -180,7 +177,7 @@ function KitFields({ lang, kit, onLists, onClose }: { lang: Lang; kit: Kit; onLi
               </span>
             ))}
             {kit.photoIds.length < 3 && <AddPhotos lang={lang} kit={kit} />}
-            {!thumbs.length && kit.photoIds.length === 0 && <small className="cr-nophotos">{t.noPhotosYet}</small>}
+            {kit.photoIds.length === 0 && <small className="cr-nophotos">{t.noPhotosYet}</small>}
           </div>
         </div>
         <button className="setrow cr-lists" onClick={onLists}>
@@ -208,11 +205,7 @@ function KitFields({ lang, kit, onLists, onClose }: { lang: Lang; kit: Kit; onLi
             setDel(false);
             setChoice('personal');
             setLater(false);
-            try {
-              localStorage.removeItem('postique.creator.today');
-            } catch {
-              // nothing to clear
-            }
+            clearToday();
             void kitStore.del().then(onClose);
           }}
         />
@@ -242,14 +235,15 @@ function AddPhotos({ lang, kit }: { lang: Lang; kit: Kit }) {
 }
 
 /** The price lists: up to 3 named lists of up to 36 items; commits on blur / tap. */
-function PriceLists({ lang, kit, onDone }: { lang: Lang; kit: Kit; openId: string; onDone: () => void }) {
+function PriceLists({ lang, kit, onDone }: { lang: Lang; kit: Kit; onDone: () => void }) {
   const t = STRINGS_A[lang];
-  const [lists, setLists] = useState<PriceList[]>(kit.priceLists.length ? kit.priceLists : []);
+  const [lists, setLists] = useState<PriceList[]>(kit.priceLists);
   const commit = (next: PriceList[]) => {
     setLists(next);
     void kitStore.put({ ...(kitStore.peek() ?? kit), priceLists: next.map((l) => ({ ...l, items: l.items.filter((i) => i.name.trim() || i.price.trim()) })) });
   };
   const edit = (id: string, f: (l: PriceList) => PriceList) => setLists((ls) => ls.map((l) => (l.id === id ? f(l) : l)));
+  const setItem = (id: string, i: number, patch: Partial<PriceItem>) => edit(id, (x) => ({ ...x, items: x.items.map((y, j) => (j === i ? { ...y, ...patch } : y)) }));
   const flush = () => commit(lists);
   return (
     <div className="st-body cr-kit">
@@ -264,8 +258,8 @@ function PriceLists({ lang, kit, onDone }: { lang: Lang; kit: Kit; openId: strin
           </div>
           {l.items.map((it, i) => (
             <div key={i} className="cr-item">
-              <input value={it.name} maxLength={60} placeholder={t.fName} aria-label={t.fName} onChange={(e) => edit(l.id, (x) => ({ ...x, items: x.items.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)) }))} onBlur={flush} />
-              <input className="cr-price" value={it.price} maxLength={14} inputMode="decimal" placeholder="₹" aria-label="₹" onChange={(e) => edit(l.id, (x) => ({ ...x, items: x.items.map((y, j) => (j === i ? { ...y, price: e.target.value } : y)) }))} onBlur={flush} />
+              <input value={it.name} maxLength={60} placeholder={t.fName} aria-label={t.fName} onChange={(e) => setItem(l.id, i, { name: e.target.value })} onBlur={flush} />
+              <input className="cr-price" value={it.price} maxLength={14} inputMode="decimal" placeholder="₹" aria-label="₹" onChange={(e) => setItem(l.id, i, { price: e.target.value })} onBlur={flush} />
               <button aria-label="✕" onClick={() => commit(lists.map((x) => (x.id === l.id ? { ...x, items: x.items.filter((_, j) => j !== i) } : x)))}>
                 ✕
               </button>
@@ -274,18 +268,18 @@ function PriceLists({ lang, kit, onDone }: { lang: Lang; kit: Kit; openId: strin
           <div className="cr-lbtns">
             {l.items.length < MAX_PRICE_ITEMS && (
               <button className="cr-pill" onClick={() => edit(l.id, (x) => ({ ...x, items: [...x.items, { name: '', price: '' }] }))}>
-                ＋ {lang === 'hi' ? 'आइटम जोड़ें' : 'Add item'}
+                ＋ {t.addItem}
               </button>
             )}
             <button className="cr-pill ghost" onClick={() => commit(lists.filter((x) => x.id !== l.id))}>
-              {lang === 'hi' ? 'लिस्ट हटाएँ' : 'Delete list'}
+              {t.deleteList}
             </button>
           </div>
         </div>
       ))}
       {lists.length < MAX_PRICE_LISTS && (
         <button className="cr-pill" onClick={() => setLists([...lists, { id: newId(), title: '', items: [{ name: '', price: '' }] }])}>
-          ＋ {lang === 'hi' ? 'नई रेट लिस्ट' : 'New price list'}
+          ＋ {t.newList}
         </button>
       )}
     </div>

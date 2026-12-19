@@ -25,21 +25,33 @@ const write = (k: string, v: string | null) => {
   }
 };
 
-let choice: Choice | null = ((v) => (v === 'personal' || v === 'creator' ? v : null))(read(CHOICE));
-let later = read(LATER) === '1';
+let choice: Choice | null = null;
+let later = false;
+let loaded = false;
+/** Read from the device on first use (only ever reached with Creator on). */
+const load = () => {
+  if (loaded) return;
+  loaded = true;
+  const v = read(CHOICE);
+  choice = v === 'personal' || v === 'creator' ? v : null;
+  later = read(LATER) === '1';
+};
 const subs = new Set<() => void>();
 const sub = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 const emit = () => subs.forEach((f) => f());
 
-export const useChoice = (): Choice | null => useSyncExternalStore(sub, () => choice);
-export const useLater = (): boolean => useSyncExternalStore(sub, () => later);
+/** `on` = Creator is on; off, nothing is read from the device. */
+export const useChoice = (on: boolean): Choice | null => useSyncExternalStore(sub, () => (on ? (load(), choice) : null));
+export const useLater = (on: boolean): boolean => useSyncExternalStore(sub, () => (on ? (load(), later) : false));
 
 export function setChoice(v: Choice | null) {
+  load();
   choice = v;
   write(CHOICE, v);
   emit();
 }
 export function setLater(v: boolean) {
+  load();
   later = v;
   write(LATER, v ? '1' : null);
   emit();

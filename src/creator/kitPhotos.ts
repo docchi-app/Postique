@@ -3,30 +3,14 @@
  * size recorded (`ow` x `oh`, so "sharp enough for a bleed frame" is judged on the original, not on the stored copy), and a 64 px
  * thumb of the pixels for the colour pick. Decoding goes through engine/photo's rules: upright by EXIF, shrunk in halving steps.
  */
+import { decode } from '../engine/photo';
 import { resize } from '../engine/resize';
 import { pickColour, type Picked, type ShopKind } from './colourCore';
 import type { KitPhoto } from './kitDb';
 
-export const KIT_SIDE = 2048;
-export const KIT_QUALITY = 0.85;
+const KIT_SIDE = 2048;
+const KIT_QUALITY = 0.85;
 const THUMB = 64;
-
-async function decode(file: Blob): Promise<{ el: CanvasImageSource; w: number; h: number }> {
-  try {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    return { el: bmp, w: bmp.width, h: bmp.height };
-  } catch {
-    const url = URL.createObjectURL(file);
-    try {
-      const im = new Image();
-      im.src = url;
-      await im.decode();
-      return { el: im, w: im.naturalWidth, h: im.naturalHeight };
-    } finally {
-      URL.revokeObjectURL(url);
-    }
-  }
-}
 
 const toBlob = (c: HTMLCanvasElement, type: string, q: number) =>
   new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob'))), type, q));
@@ -55,7 +39,7 @@ export async function normalisePhoto(file: File): Promise<KitPhoto> {
 }
 
 /** The 64 px RGBA pixels of a stored photo. */
-export async function thumbPixels(blob: Blob): Promise<Uint8ClampedArray> {
+async function thumbPixels(blob: Blob): Promise<Uint8ClampedArray> {
   const full = await decode(blob);
   try {
     const k = THUMB / Math.max(full.w, full.h);

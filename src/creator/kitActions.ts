@@ -8,9 +8,9 @@ import { KIND_COLOUR as KIND_HC } from './colourCore';
 import { colourFromBlobs } from './kitPhotos';
 import { hcOf, kitColourFrom } from './kitColour';
 import { KIND_SIGNATURE } from './neutral';
-import { kitStore } from './kitStore';
+import { deleteKitPhotos, kitStore } from './kitStore';
 
-export const colourOfKind = (kind: KitKind) => kitColourFrom(KIND_HC[kind].h, KIND_HC[kind].c);
+const colourOfKind = (kind: KitKind) => kitColourFrom(KIND_HC[kind].h, KIND_HC[kind].c);
 
 /** A kit with just a name: the kind's own colour, no photos yet. */
 export function newKit(name: string, kind: KitKind): Kit {
@@ -62,6 +62,15 @@ export async function addKitPhotos(kit: Kit, files: Blob[]): Promise<{ kit: Kit;
   await kitStore.put(next);
   return { kit: next, added: ids.length };
 }
+
+/** Removes a kit photo: out of the kit first (the feed repaints), then out of storage. */
+export async function removeKitPhoto(kit: Kit, id: string): Promise<void> {
+  await kitStore.put({ ...kit, photoIds: kit.photoIds.filter((x) => x !== id) });
+  await deleteKitPhotos([id]);
+}
+
+/** The first letter of the shop's name, for its avatar. */
+export const kitInitial = (kit: Kit): string => [...kit.name.replace(/^@/, '')][0]?.toUpperCase() ?? '';
 
 /** The person picked a colour (hue and chroma): it stays until they ask for the photos' colour again. */
 export async function pickKitColour(kit: Kit, h: number, c: number): Promise<Kit> {

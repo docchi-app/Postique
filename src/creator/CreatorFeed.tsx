@@ -20,7 +20,7 @@ import { JOB_IDS, type Fmt, type JobId, type Kit } from './contract';
 import { kitImgs } from './kitImgs';
 import { kitPhoto, kitStore } from './kitStore';
 import * as kdb from './kitDb';
-import { wantShare } from './intent';
+import * as intake from './Intake';
 import { STRINGS_A } from './strings-a';
 import { cancelThumb, cachedThumb, hashOf, thumb } from './thumbs';
 import { pickToday, skipped, dayKey, type Today, type TodayPhoto, type TodayState } from './todayPick';
@@ -54,6 +54,13 @@ const readToday = (): TodayState | null => {
     return null;
   }
 };
+export const clearToday = () => {
+  try {
+    localStorage.removeItem(TODAY_KEY);
+  } catch {
+    // nothing to clear
+  }
+};
 const saveToday = (v: TodayState) => {
   try {
     localStorage.setItem(TODAY_KEY, JSON.stringify(v));
@@ -76,6 +83,7 @@ export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhot
   const [photos, setPhotos] = useState<Img[]>([]);
   const [recent, setRecent] = useState<TodayPhoto[]>([]);
   const [tick, setTick] = useState(0);
+  const [st, setSt] = useState(readToday);
   const [colour, setColour] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const hash = kitHash(kit);
@@ -94,7 +102,7 @@ export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhot
   const jobs = useMemo(() => JOB_IDS.filter((j) => templateFor(j, JOBS[j].formats[0])), []);
   // A price-list post with no price list would be an empty post: Today only offers it once the shop has one.
   const hasPrices = kit.priceLists.some((l) => l.items.some((i) => i.name.trim()));
-  const today = useMemo<Today>(() => pickToday(new Date(), recent, readToday(), jobs.filter((j) => j !== 'cr-prices' || hasPrices)), [recent, tick, jobs, hasPrices]); // eslint-disable-line react-hooks/exhaustive-deps
+  const today = useMemo<Today>(() => pickToday(new Date(), recent, st, jobs.filter((j) => j !== 'cr-prices' || hasPrices)), [recent, st, jobs, hasPrices]);
   const chips = useMemo(() => (['all', 'today', 'newin', 'offers', 'prices', 'restock'] as ChipId[]).filter((c) => c === 'all' || c === 'today' || (CHIP_JOB[c] && jobs.includes(CHIP_JOB[c]!))), [jobs]);
 
   // Make a draft of a job from photos (ids) and open it; Share also asks for the Share sheet.
@@ -106,9 +114,9 @@ export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhot
       try {
         const ps = (await Promise.all(photoIds.map((id) => kitPhoto(id)))).filter((p): p is NonNullable<typeof p> => !!p);
         const id = await createCreatorDraft({ job, fmt: JOBS[job].formats[0] as Fmt, photos: ps });
-        if (photoIds.length) void kitStore.recent('creator'); // keep Recent warm; the editor adds picks of its own
-        if (share) wantShare(id);
         await onOpenDraft(id);
+        // D's Share sheet (Intake.tsx `openShare`, merged at integration; absent on this branch's B0 stub).
+        if (share) (intake as { openShare?: (draftId: string) => void }).openShare?.(id);
       } catch {
         toast(t.photoFail);
       } finally {
@@ -122,18 +130,22 @@ export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhot
     if (!files.length) return;
     const got = await kitStore.addPhotos(files.slice(0, 1), 'creator');
     if (!got.length) return toast(t.photoFail);
-    saveToday({ day: dayKey(), skips: 0, at: 0 });
+    const fresh = { day: dayKey(), skips: 0, at: 0 };
+    saveToday(fresh);
+    setSt(fresh);
     setTick((n) => n + 1);
   };
   const doSkip = () => {
     haptic();
-    saveToday(skipped(new Date(), readToday(), recent.length));
-    setTick((n) => n + 1);
+    const next = skipped(new Date(), st, recent.length);
+    saveToday(next);
+    setSt(next);
   };
+  const ready = photos.length > 0 || !hasPhotos;
   const shown = chip === 'all' ? jobs : chip === 'today' ? [today.job] : jobs.filter((j) => j === CHIP_JOB[chip]);
   return (
     <>
-      {!hideToday && <TodayCard s={s} lang={lang} kit={kit} hash={hash} today={today} busy={busy} photosReady={photos.length > 0 || !hasPhotos} recent={recent} onShare={() => void make(today.job, todayIds, true, 'today')} onEdit={() => void make(today.job, todayIds, false, 'today')} onSkip={doSkip} onAdd={(f) => void addToday(f)} onColour={() => setColour(true)} />}
+      {!hideToday && <TodayCard lang={lang} kit={kit} hash={hash} today={today} busy={busy} recent={recent} onShare={() => void make(today.job, todayIds, true, 'today')} onEdit={() => void make(today.job, todayIds, false, 'today')} onSkip={doSkip} onAdd={(f) => void addToday(f)} onColour={() => setColour(true)} />}
       <div className="cr-chips" role="group" aria-label={t.chips.all}>
         {chips.map((c) => (
           <button key={c} className={'chip' + (c === chip ? ' on' : '')} aria-pressed={c === chip} onClick={() => setChip(c)}>
@@ -143,9 +155,9 @@ export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhot
       </div>
       <div className="grid cr-grid" key={chip}>
         {shown.map((j, i) => (
-          <KitCard key={j} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={photos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, kit.photoIds.slice(0, 1), false, j)} />
+          <KitCard key={j} ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={photos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, kit.photoIds.slice(0, 1), false, j)} />
         ))}
-        {chip === 'all' && hasPhotos && <LegacyKitCards s={s} lang={lang} kit={kit} hash={hash} photos={photos} photoKey={ids} onPick={onPick} start={shown.length} />}
+        {chip === 'all' && hasPhotos && <LegacyKitCards ready={ready} s={s} lang={lang} kit={kit} hash={hash} photos={photos} photoKey={ids} onPick={onPick} start={shown.length} />}
       </div>
       {chip === 'all' && !hasPhotos && <div className="grid cr-grid cr-legacy">{legacy}</div>}
       {colour && <ColourSheet kit={kit} lang={lang} onClose={() => setColour(false)} />}
@@ -169,14 +181,12 @@ const Cam = () => (
 );
 
 type TodayProps = {
-  s: Strings;
   lang: Lang;
   kit: Kit;
   hash: string;
   today: Today;
   recent: TodayPhoto[];
   busy: string | null;
-  photosReady: boolean;
   onShare: () => void;
   onEdit: () => void;
   onSkip: () => void;
@@ -257,10 +267,10 @@ function TodayCard({ lang, kit, hash, today, recent, busy, onShare, onEdit, onSk
   );
 }
 
-type CardP = { tpl: Template; jobId?: JobId; kit: Kit; hash: string; photos: Img[]; photoKey: string; lang: Lang; i: number; busy?: boolean; onTap: () => void; title?: [string, string]; sub?: string; best?: string; reel?: boolean };
+type CardP = { /** The kit's photos are decoded (or there are none): safe to draw. */ ready: boolean; tpl: Template; jobId?: JobId; kit: Kit; hash: string; photos: Img[]; photoKey: string; lang: Lang; i: number; busy?: boolean; onTap: () => void; title?: [string, string]; sub?: string; best?: string; reel?: boolean };
 
 /** One kit card: shimmer until its still is drawn, then the <img>. A card that leaves the screen before its turn is not drawn. */
-const KitCard = memo(function KitCard({ tpl, jobId, kit, hash, photos, photoKey, lang, i, busy, onTap, title, sub, best, reel }: CardP) {
+const KitCard = memo(function KitCard({ ready, tpl, jobId, kit, hash, photos, photoKey, lang, i, busy, onTap, title, sub, best, reel }: CardP) {
   const t = STRINGS_A[lang];
   const job = jobId ? t.jobs[jobId] : null;
   const key = `${hash}|${photoKey}|${tpl.id}`;
@@ -271,7 +281,7 @@ const KitCard = memo(function KitCard({ tpl, jobId, kit, hash, photos, photoKey,
   }, [key]);
   useEffect(() => {
     const node = el.current;
-    if (!node || url) return;
+    if (!node || url || !ready) return;
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
@@ -285,7 +295,7 @@ const KitCard = memo(function KitCard({ tpl, jobId, kit, hash, photos, photoKey,
       io.disconnect();
       cancelThumb(key);
     };
-  }, [key, url, photos]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, url, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const f = tpl.format === 'story' ? 9 / 16 : tpl.format === 'carousel' ? 360 / 450 : 1;
   return (
     <button ref={el} className="card" data-tid={tpl.id} style={{ ['--i' as string]: i }} onClick={onTap} disabled={busy}>
@@ -303,14 +313,14 @@ const KitCard = memo(function KitCard({ tpl, jobId, kit, hash, photos, photoKey,
 });
 
 /** The older Creator templates, drawn with the kit's photos in place of their samples. */
-function LegacyKitCards({ s, lang, kit, hash, photos, photoKey, onPick, start }: { s: Strings; lang: Lang; kit: Kit; hash: string; photos: Img[]; photoKey: string; onPick: (t: Template) => void; start: number }) {
+function LegacyKitCards({ ready, s, lang, kit, hash, photos, photoKey, onPick, start }: { ready: boolean; s: Strings; lang: Lang; kit: Kit; hash: string; photos: Img[]; photoKey: string; onPick: (t: Template) => void; start: number }) {
   return (
     <>
       {SPLIT.creator
         .filter((c) => !jobOfTemplate(c.t.id))
         .map((c, n) => {
           const line = cardLine(c, s);
-          return <KitCard key={c.t.id} tpl={c.t} kit={kit} hash={hash} photos={photos} photoKey={photoKey} lang={lang} i={start + n} onTap={() => onPick(c.t)} title={c.name} best={c.best} sub={line.sub} reel={c.kind === 'reel'} />;
+          return <KitCard key={c.t.id} ready={ready} tpl={c.t} kit={kit} hash={hash} photos={photos} photoKey={photoKey} lang={lang} i={start + n} onTap={() => onPick(c.t)} title={c.name} best={c.best} sub={line.sub} reel={c.kind === 'reel'} />;
         })}
     </>
   );

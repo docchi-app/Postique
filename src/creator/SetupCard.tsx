@@ -19,7 +19,7 @@ type Props = {
   onPersonal: () => void;
   onCreator: () => void;
   /** The name step is done: the kit exists from here on. */
-  onName: (name: string, kind: ShopKind, kindTouched: boolean) => void;
+  onName: (name: string, kind: ShopKind) => void;
   onFiles: (files: File[]) => void;
   onLater: () => void;
   /** Phase "photos": edit the name again. */
@@ -66,23 +66,20 @@ function reasonWord(name: string, kind: ShopKind): string {
 export function SetupCard({ lang, phase, name: saved, kind: savedKind, onPersonal, onCreator, onName, onFiles, onLater, onEditName }: Props) {
   const t = STRINGS_A[lang];
   const [name, setName] = useState(saved ?? '');
-  const [kind, setKind] = useState<ShopKind>(savedKind ?? 'other');
-  const [touched, setTouched] = useState(false);
+  // The person's own pick, if any; else what the name suggests.
+  const [picked, setPicked] = useState<ShopKind | null>(savedKind ?? null);
+  const kind = picked ?? guessKind(name);
+  const touched = picked !== null;
   const inp = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
-  const root = useRef<HTMLElement>(null);
   useEffect(() => {
     if (phase === 'name') inp.current?.focus({ preventScroll: true });
   }, [phase]);
-  const change = (v: string) => {
-    setName(v);
-    if (!touched) setKind(guessKind(v));
-  };
   const ok = name.trim().length > 0;
-  const go = () => ok && onName(name.trim(), kind, touched);
+  const go = () => ok && onName(name.trim(), kind);
   if (phase === 'choose')
     return (
-      <section className="cr-card" ref={root} aria-label={t.whoFor}>
+      <section className="cr-card" aria-label={t.whoFor}>
         <h2 className="cr-h">{t.whoFor}</h2>
         <div className="cr-who">
           <button className="cr-tile" onClick={onPersonal}>
@@ -100,7 +97,7 @@ export function SetupCard({ lang, phase, name: saved, kind: savedKind, onPersona
     );
   if (phase === 'name')
     return (
-      <section className="cr-card" ref={root} aria-label={t.nameTitle}>
+      <section className="cr-card" aria-label={t.nameTitle}>
         <div className="cr-row">
           <h2 className="cr-h">{t.nameTitle}</h2>
           <span className="cr-tag">{t.creator}</span>
@@ -122,7 +119,7 @@ export function SetupCard({ lang, phase, name: saved, kind: savedKind, onPersona
             spellCheck={false}
             placeholder={t.namePlaceholder}
             aria-label={t.nameTitle}
-            onChange={(e) => change(e.target.value)}
+            onChange={(e) => setName(e.target.value)}
           />
           <button type="submit" className="cr-go" disabled={!ok} aria-label={t.nameGo}>
             <Arrow />
@@ -135,10 +132,7 @@ export function SetupCard({ lang, phase, name: saved, kind: savedKind, onPersona
               type="button"
               className={'cr-kind' + (k === kind ? ' on' : '')}
               aria-pressed={k === kind}
-              onClick={() => {
-                setKind(k);
-                setTouched(true);
-              }}
+              onClick={() => setPicked(k)}
             >
               {k === kind && <Check />}
               {t.kinds[k]}
@@ -153,7 +147,7 @@ export function SetupCard({ lang, phase, name: saved, kind: savedKind, onPersona
     );
   const busy = phase === 'busy';
   return (
-    <section className={'cr-card' + (busy ? ' busy' : '')} ref={root} aria-label={t.photosTitle} aria-busy={busy}>
+    <section className={'cr-card' + (busy ? ' busy' : '')} aria-label={t.photosTitle} aria-busy={busy}>
       <div className="cr-named">
         <span className="cr-tick" aria-hidden>
           <Check />

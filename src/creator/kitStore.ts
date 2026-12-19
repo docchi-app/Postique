@@ -1,4 +1,5 @@
-import type { Kit, KitStore, Side } from './contract';
+import { useSyncExternalStore } from 'react';
+import type { Kit, KitStore } from './contract';
 import * as kdb from './kitDb';
 import { normalisePhoto } from './kitPhotos';
 import type { CreatorPhoto } from './draft';
@@ -19,7 +20,8 @@ export function initKit(): Promise<void> {
   return (starting ??= (async () => {
     try {
       current = ((await kdb.readKitRaw()) as Kit | undefined) ?? null;
-      await kdb.initKitBytes();
+      // The byte count is not needed to paint Home: it follows.
+      void kdb.initKitBytes();
     } catch {
       // No storage: the kit lives in memory this session.
     }
@@ -28,8 +30,12 @@ export function initKit(): Promise<void> {
   })());
 }
 
-/** True once `initKit` has read the device (before that `peek()` is null even when a kit is stored). */
-export const kitLoaded = () => loaded;
+const subscribeKit = (fn: () => void) => (subs.add(fn), () => void subs.delete(fn));
+/** React: has the kit been read from the device yet? `on` = Creator is on (off: always ready, nothing is read). Wakes the read itself. */
+export function useKitReady(on: boolean): boolean {
+  if (on) void initKit();
+  return useSyncExternalStore(subscribeKit, () => !on || loaded);
+}
 
 export const kitStore: KitStore = {
   get: async () => {
@@ -38,6 +44,8 @@ export const kitStore: KitStore = {
   },
   peek: () => current,
   async put(k) {
+    // Nothing changed (a blur without an edit): no write, no repaint of every subscriber.
+    if (current && JSON.stringify(current) === JSON.stringify(k)) return;
     current = k;
     emit();
     try {
@@ -66,6 +74,8 @@ export const kitStore: KitStore = {
         // A photo that cannot be opened or stored is skipped; the caller compares counts.
       }
     }
+    // The shared byte count is taken once per batch, not once per photo.
+    await kdb.recount();
     return ids;
   },
   async photo(id) {
@@ -90,7 +100,4 @@ export async function kitPhoto(id: string): Promise<CreatorPhoto | null> {
   return p ? { blob: p.blob, ow: p.ow, oh: p.oh } : null;
 }
 
-/** Photos from Recent were used again: they go to the top of that side's list. */
-export const touchPhotos = (ids: string[], side: Side) => kdb.touchRecent(ids, side).catch(() => undefined);
 export const deleteKitPhotos = (ids: string[]) => kdb.deletePhotos(ids).catch(() => undefined);
-export const starredIds = () => kdb.listStarIds().then((r) => r.map((x) => x.id)).catch(() => [] as string[]);

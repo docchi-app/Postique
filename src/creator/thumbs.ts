@@ -90,11 +90,6 @@ export function cancelThumb(key: string) {
   if (i >= 0) queue.splice(i, 1)[0].resolve(null);
 }
 
-/** Forgets everything drawn for a kit hash (kit deleted or changed colour). */
-export function dropThumbs(match: (key: string) => boolean) {
-  for (const [k, u] of [...urls]) if (match(k)) (urls.delete(k), URL.revokeObjectURL(u));
-}
-
 /** A small stable hash of anything JSON-able (the kit's drawing-relevant fields). */
 export function hashOf(v: unknown): string {
   const s = JSON.stringify(v);

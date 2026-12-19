@@ -19,7 +19,7 @@ export function jobOfTemplate(id: string) {
 }
 
 /** Photos for the slots: the kit's, cycled; none leaves the slots to their placeholders. */
-export const slotPhotos = (t: Template, photos: Img[]): Img[] => (photos.length ? Array.from({ length: Math.max(1, t.slots) }, (_, i) => photos[i % photos.length]) : []);
+const slotPhotos = (t: Template, photos: Img[]): Img[] => (photos.length ? Array.from({ length: Math.max(1, t.slots) }, (_, i) => photos[i % photos.length]) : []);
 
 export async function cardThumb(t: Template, kit: Kit, photos: Img[], look?: Look): Promise<Blob | null> {
   const job = jobOfTemplate(t.id);

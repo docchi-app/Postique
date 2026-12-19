@@ -109,7 +109,16 @@ test('Today: fresh photo -> New in; skips walk the photos; 3 skips -> photo-free
   assert.equal(dayKey(now), '2026-12-19');
 });
 
-import { kitColourFrom, contrast, hcOf } from '../src/creator/kitColour.ts';
+import { kitColourFrom, hcOf } from '../src/creator/kitColour.ts';
+const lum = (hex) => {
+  const n = parseInt(hex.slice(1, 7), 16);
+  const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
+};
+const contrast = (a, b) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
 test('kit colours: legible on every swatch for every kind palette and hue', () => {
   for (const h of [0, 8, 29, 60, 82, 110, 122, 142, 200, 268, 300, 340]) {
     for (const c of [0.07, 0.11, 0.16]) {
