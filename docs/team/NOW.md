@@ -45,6 +45,7 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
     - Fix shas (all done, builders archived): D 49dde11, B2 2e82692, C f891f57, B1 0d9b5fa, A 2c0024b (18:07Z). Integrator 2 session_01DKV8rfiG7mWE4WwgpbF78L merging all five; then CI once + Review DA re-check.
     - 19:40Z: CI 50527717167 on 0c84e62: apk OK (APK sent to owner), Review DA re-check PASS (DA archived). ota + sharein FAIL on both creator-r1 runs, green on main → likely real; fixer session_01DKV8rgwe4RjKeTQM92wNnN on fix/creator-r1-ci. Merge to main blocked until both green. Launch film v4 in progress (promo/launch-film-v4, local subagent).
     - Launch film: v4 sent (promo/launch-film-v4 02cabcd). Owner note for tomorrow: chat phone zoomed in too much, leave some space around it. Other v4 gaps: soft post canvases, "Taking orders?" placeholder on Offer, bubble ghosting, simple morph. Track is the owner's Pixabay file (never commit it). Use a fresh session (v4 subagent hit 250K).
+    - 20:59Z: CI 50531512853 on feat/creator-r1 1d24b28 (fixer: shared nativeInfo() for OTA cold start + test-only share ack hold): ALL GREEN except smoke. smoke = emulator "waiting for device" hang, also cancelled on main 1fec38c (pre-existing infra, not R1). Fixer archived. R1 waits on: owner phone test + Approve, 7-tap toggle gate decision, spec AC-N4 amend. Then squash-merge to main.
   - MERGE GATES before main:
     - Gate the 7-tap Creator toggle (Review DA S5), or get the owner's OK to leave it.
     - Spec AC-N4: IG Story = feed + hint (no FB App ID).
