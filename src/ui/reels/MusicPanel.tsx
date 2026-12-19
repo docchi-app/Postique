@@ -56,6 +56,8 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
     void loadIndex().then(() => setList(ownSongs()), () => {});
     return onLibrary(() => setList(ownSongs()));
   }, [!!m]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A Creator Reel's Music panel is laid out for the half detent (reels.css `.mu.cr`); a Personal Reel's is as it was (X5).
+  const mu = tpl.id.startsWith('cr-') ? 'mu cr' : 'mu';
   const offered = LENGTH_ORDER.filter((l) => lengthsOf(tpl.beat!).includes(l));
   const song = ctx.state === 'ready' ? ctx.song : null;
   const sync = m?.sync !== false;
@@ -80,7 +82,7 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
     const picks = list.filter((x) => !x.err && suggestVibes(tpl.id).includes(x.vibe as never)).slice(0, 3);
     const tiles = picks.length ? picks : list.slice(0, 3);
     return (
-      <div className="mu">
+      <div className={mu}>
         <button className="mu-add" onClick={() => (haptic(), onAdd())}>
           {NOTE}
           {s.addMusic}
@@ -109,7 +111,7 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
   const beats = song && ctx.beat ? lengthPlan(tpl, r.len, ctx.beat).beats : 0;
   const longOnlyShort = song && disabled.length > 0 && !disabled.includes('short');
   return (
-    <div className="mu">
+    <div className={mu}>
       {ctx.state === 'missing' ? (
         <div className="mu-banner" role="status">
           <span>{s.missing}</span>
