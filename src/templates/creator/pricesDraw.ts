@@ -3,9 +3,10 @@
  * a printed menu, masthead + rule + label, dotted leaders and tabular ₹ prices; the photo band takes the shop's frame and steps down by itself
  * (L → M → none) when the rows would set under 30 px. 8 rows a frame; a longer list goes on to more frames (see pricesLayout.ts).
  */
-import type { FrameId } from '../../creator/contract';
+import type { FrameId, Kit } from '../../creator/contract';
+import { signatureGap } from '../../creator/signature';
 import { LH, addPill, line, lineTop, measure, pill, resetPen, setPen, type Pen } from './b2draw';
-import { fit, frame, markRect, markText, type Photo } from './b2glue';
+import { drawLogo, fit, frame, markRect, markText, type Photo } from './b2glue';
 import { fitSpecText, pricesMaker } from './fitspecs-b2';
 import type { ThemeX } from './b2theme';
 import { bandFor, bandH, framesFor, mastPx, MIN_ROW_PX, rowMetrics, type BandSize, type PriceFrame, type PriceSection, type PricesFmt } from './pricesLayout';
@@ -26,6 +27,8 @@ export type PricesCopy = {
 };
 
 export type PricesArgs = {
+  /** The shop (its signature mark: above the masthead on a text-only frame, before the name beside a photo band). */
+  kit: Pick<Kit, 'signature'>;
   fmt: PricesFmt;
   /** Which frame of the list to draw (0-based). */
   page: number;
@@ -80,19 +83,22 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
     frame(ctx, a.frame, R, a.photo, sz, th, { zoom: 1.05, rot: 0, seed: 8 });
     y += bh + (story ? 50 : 44);
   } else {
-    // text-only: three small accent dots where the photo would be (no logo mark on day 1, nothing invented)
-    ctx.fillStyle = th.acc;
-    for (const dx of [-26, 0, 26]) {
-      ctx.beginPath();
-      ctx.arc(W / 2 + dx, y + 32, 6, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // text-only: the shop's signature mark where the photo would be, in the accent (the mockup's masthead logo)
+    drawLogo(ctx, a.kit, W / 2 - 28, y + 4, 56, th.acc);
     y += 84;
   }
   // masthead: the shop's name, one line, steps down for a long name
   const msz = mastPx(fmt, sz);
-  const nm = fit(ctx, c.name, W - 144, { lines: 1, size: msz, min: 44, role: 'disp', hi });
-  markText(line(ctx, nm.lines[0], W / 2, y + (msz * lh - nm.size * lh) / 2, { role: 'disp', size: nm.size, hi, color: th.ink, spacing: hi ? 0 : -0.01 }, 'center'), { tag: 'masthead' });
+  // beside a photo band the mark goes before the name (above it there is no room); on a text-only frame it already sits above
+  const beside = sz !== 'S';
+  const mk = Math.round(msz * 0.62);
+  const lw = beside ? mk + signatureGap(mk) : 0;
+  const nm = fit(ctx, c.name, W - 144 - lw, { lines: 1, size: msz, min: 44, role: 'disp', hi });
+  const npen: Pen = { role: 'disp', size: nm.size, hi, color: th.ink, spacing: hi ? 0 : -0.01 };
+  const nameTop = y + (msz * lh - nm.size * lh) / 2;
+  const left = W / 2 - (measure(ctx, nm.lines[0], npen) + lw) / 2;
+  markText(line(ctx, nm.lines[0], left + lw, nameTop, npen, 'left'), { tag: 'masthead' });
+  if (beside) drawLogo(ctx, a.kit, left, nameTop + (nm.size * lh - mk) / 2, mk, th.ink);
   y += msz * lh + 20;
   // the rule (the one loud thing) and the label
   ctx.fillStyle = th.acc;

@@ -3,6 +3,8 @@
  * A template scales its context once (design units → 1080 px) and draws in the mockup's numbers; the frame painter wants design units,
  * so `frame()` steps back into them for the call.
  */
+import { drawSignature, signatureMark } from '../../creator/signature';
+import type { Kit } from '../../creator/contract';
 import { drawFrame } from '../../engine/frames-creator';
 import { cover } from '../../engine/draw';
 import { fitText, type FitResult } from '../../creator/fit';
@@ -65,4 +67,10 @@ export function fit(ctx: CanvasRenderingContext2D, s: string, w: number, o: { li
 
 export const markText = (k: Ink, o: { loud?: boolean; pill?: boolean; tag?: string } = {}) =>
   mark({ kind: 'text', x: k.x + markShift.x, y: k.y, w: k.w, h: k.h, text: k.s, px: k.px, ...(o.loud ? { loud: true } : {}), ...(o.pill ? { pill: true } : {}), ...(o.tag ? { tag: o.tag } : {}) });
+/** The shop's signature mark, drawn at (x, y) in a size × size box, and logged for the checker. */
+export function drawLogo(ctx: CanvasRenderingContext2D, kit: Pick<Kit, 'signature'>, x: number, y: number, size: number, col: string, pill = false) {
+  const b = drawSignature(ctx, kit, x, y, size, col);
+  mark(signatureMark({ ...b, x: b.x + markShift.x }, pill));
+  return b;
+}
 export const markRect = (b: Box, kind: 'photo' | 'opaque' | 'shade', tag?: string, loud?: boolean) => mark({ kind, x: b.x + markShift.x, y: b.y, w: b.w, h: b.h, ...(tag ? { tag } : {}), ...(loud ? { loud: true } : {}) });

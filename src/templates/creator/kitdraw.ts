@@ -3,6 +3,7 @@
  * canvas (360 wide) by 1/PX: so a number from `_renderer/templates2.js` is the number here. Frames are the one exception: they take design
  * units, so `frame()` steps back out to them. Every piece of text and every box tells the checker what it is through `mark()`.
  */
+import { drawSignature, signatureGap, signatureMark } from '../../creator/signature';
 import { PX, mark, markAll, type CreatorDraw, type FrameId, type Mark, type Size, type Theme } from '../../creator/contract';
 import { drawFrame } from '../../engine/frames-creator';
 import { grain, rrect } from '../../engine/draw';
@@ -215,13 +216,18 @@ export function pricePill(cx: Cx, price: string, o: Omit<PillOpts, 'bg' | 'col'>
   return pill(cx, runs, { ...o, bg: o.bg ?? cx.th.acc, col: o.col ?? onAcc(cx.th), tag: o.tag ?? 'price' });
 }
 
-/** The kit's name set as a wordmark (the logo image is LATER: R1 draws the name, shrunk to fit `maxW`). */
+/**
+ * The kit's name set as a wordmark, with the shop's signature mark before it (R1 has no logo upload: the mark is the day-1 logo, Design DA M5). The name is
+ * shrunk to fit `maxW` minus the mark. `size` is the mark's height, as in the mockup (tpl.js wordmark).
+ */
 export function wordmark(cx: Cx, x: number, top: number, size: number, col: string, o: { maxW?: number; align?: 'left' | 'center'; pill?: boolean } = {}) {
   const name = cx.c.kit.name;
   const hi = isHi(name);
   let px = hi ? size * 1.05 : size * 1.15;
   const { ctx } = cx;
-  const maxW = o.maxW ?? 560;
+  const gap = signatureGap(size);
+  const lw = size + gap;
+  const maxW = (o.maxW ?? 560) - lw;
   ctx.font = face('disp', px, hi);
   while (px > 26 && ctx.measureText(name).width > maxW) {
     px -= 2;
@@ -229,19 +235,22 @@ export function wordmark(cx: Cx, x: number, top: number, size: number, col: stri
   }
   const w = ctx.measureText(name).width;
   const lh = LEAD.disp(hi) * px;
-  const left = o.align === 'center' ? x - w / 2 : x;
+  const left = o.align === 'center' ? x - (w + lw) / 2 : x;
   if (o.pill) {
     const padL = 16;
     const padR = 22;
-    const bh = lh + 20;
+    const bh = Math.max(lh, size) + 20;
     ctx.save();
-    rrect(ctx, left - padL, top - 10, w + padL + padR, bh, 40);
+    rrect(ctx, left - padL, top - 10, w + lw + padL + padR, bh, 40);
     ctx.fillStyle = 'rgba(27,23,20,.62)';
     ctx.fill();
     ctx.restore();
-    addMark(cx, { kind: 'opaque', x: left - padL, y: top - 10, w: w + padL + padR, h: bh, tag: 'wordmark pill' });
+    addMark(cx, { kind: 'opaque', x: left - padL, y: top - 10, w: w + lw + padL + padR, h: bh, tag: 'wordmark pill' });
   }
-  return txt(cx, name, left, top, { role: 'disp', size: px, col, hi, pill: o.pill, tag: 'wordmark' });
+  // the mark, centred on the name's line
+  const lg = drawSignature(ctx, cx.c.kit, left, top + (lh - size) / 2, size, col);
+  addMark(cx, signatureMark(lg, !!o.pill));
+  return txt(cx, name, left + lw, top, { role: 'disp', size: px, col, hi, pill: o.pill, tag: 'wordmark' });
 }
 
 /** Status button: "Order on WhatsApp <number>", only once the shop gave a number (X2: never an invented way to order). */

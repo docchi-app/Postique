@@ -2,10 +2,11 @@
  * Creator Offer: the canvas drawing, in export px at 1080 wide. Port of TPL.offer (design/business-templates @ 4f8ec81, `_renderer/templates2.js`).
  * Formats: 4:5 post, 9:16 Status, 9:16 Reels cut (the Offer beat Reel's frame: caption-safe, number at the top, end card on the last bar).
  */
-import type { FrameId } from '../../creator/contract';
+import type { FrameId, Kit } from '../../creator/contract';
+import { drawSignature, signatureGap } from '../../creator/signature';
 import type { ThemeX } from './b2theme';
 import { INK, LH, PAPER, addPill, line, lineTop, measure, pill, resetPen, roundRect, scaleAbout, setPen, type Pen } from './b2draw';
-import { coverPx, fit, frame, markRect, markText, type Photo } from './b2glue';
+import { coverPx, drawLogo, fit, frame, markRect, markText, type Photo } from './b2glue';
 import { fitSpecText, offerMaker } from './fitspecs-b2';
 import { endsOnKicker, offerFrameBox, offerRow, SIZE, type OfferFmt, type OfferSize } from './offerLayout';
 
@@ -35,6 +36,8 @@ export type OfferCopy = {
 export type OfferReel = { drop: number; bar: number; beat: number; endAt: number; endLen: number };
 
 export type OfferArgs = {
+  /** The shop (its signature mark sits before the wordmark). */
+  kit: Pick<Kit, 'signature'>;
   fmt: OfferFmt;
   size: OfferSize;
   frame: FrameId;
@@ -119,10 +122,19 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
   ctx.save();
   ctx.globalAlpha = 1 - brk;
   if (c.name) {
-    const wmSize = (story ? 44 : 36) * (hi ? 1.05 : 1.15);
-    const f = fit(ctx, c.name, W - 2 * ins - 64, { lines: 1, size: wmSize, min: 30, role: 'disp', hi });
-    const ink = line(ctx, f.lines[0], cx, Lo.wm + ((story ? 44 : 36) * 1.3 - f.size) / 2, { role: 'disp', size: f.size, hi, color: th.ink, spacing: hi ? 0 : -0.01 }, 'center');
-    if (brk < 0.5) markText(ink, { tag: 'wordmark' });
+    const mk = story ? 44 : 36; // the signature mark's size: the mockup's wordmark `size`
+    const wmSize = mk * (hi ? 1.05 : 1.15);
+    const lw = mk + signatureGap(mk);
+    const f = fit(ctx, c.name, W - 2 * ins - 64 - lw, { lines: 1, size: wmSize, min: 30, role: 'disp', hi });
+    const pen: Pen = { role: 'disp', size: f.size, hi, color: th.ink, spacing: hi ? 0 : -0.01 };
+    const nameW = measure(ctx, f.lines[0], pen);
+    const left = cx - (nameW + lw) / 2;
+    const top = Lo.wm + (mk * 1.3 - f.size) / 2;
+    const ink = line(ctx, f.lines[0], left + lw, top, pen, 'left');
+    if (brk < 0.5) {
+      markText(ink, { tag: 'wordmark' });
+      drawLogo(ctx, a.kit, left, Lo.wm + (mk * 1.3 - mk) / 2, mk, th.ink);
+    } else drawSignature(ctx, a.kit, left, Lo.wm + (mk * 1.3 - mk) / 2, mk, th.ink);
   }
   // kicker; the end date joins it unless it has its own line or sits on the ticket stub
   // the joined line is fitted as a whole (a long date gives way): inside the rule, and left of the Reels strip (nothing right of x 906)

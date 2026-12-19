@@ -5,7 +5,7 @@
  *  1. 26 px floor at 1080 (text ≥ 25.9)            4. text on a photo needs its own opaque pill or a designed shade
  *  2. text inside the safe zone of the format       5. text covered by a later opaque box
  *  3. text never on text (ink boxes overlap ≤ 3 px) 6. exactly one loud element per frame (per slide)
- *  0. something was logged at all
+ *  0. something was logged at all, and the signature mark (logo) is there
  *  7. brand-deal label: cap height ≥ 39.5 px, ≥ 24 px clear of every photo      8. no text that did not fit (fitText 'long')
  */
 import type { Fmt, Mark } from '../src/creator/contract';
@@ -41,7 +41,14 @@ export function checkMarks(marks: Mark[], fmt: Fmt, slides = 1): Verdict {
     if (z.reel && y1 > 730 && x1 > 906 + 2) out = true;
     if (out) fails.push(`unsafe ${nm(t)} [${x0 | 0},${y0 | 0},${x1 | 0},${y1 | 0}]`);
   }
-  const flat = texts.filter((t) => !t.ring);
+  const logos = marks.filter((m) => m.kind === 'logo');
+  // The shop's signature mark (Design DA M5) is part of every post's wordmark: at least one per post, and it obeys the text rules (safe zone, not on text, not on a photo).
+  if (!logos.length) fails.push('signature missing: no logo mark logged (drawSignature + signatureMark)');
+  for (const l of logos) {
+    const ox = slideOf(l) * SLIDE;
+    if (l.x - ox < z.x0 - 2 || l.x + l.w - ox > z.x1 + 2 || l.y < z.y0 - 2 || l.y + l.h > z.y1 + 2) fails.push(`unsafe signature [${(l.x - ox) | 0},${l.y | 0}]`);
+  }
+  const flat = [...texts.filter((t) => !t.ring), ...logos];
   const seen = new Set<string>();
   for (let i = 0; i < flat.length; i++)
     for (let j = i + 1; j < flat.length; j++) {

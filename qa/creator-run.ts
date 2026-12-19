@@ -92,6 +92,24 @@ export async function run() {
       }
     }
   }
+  // A long SHOP name (35 EN / 41 HI) in the wordmark, next to the signature mark and the right-hand label ("NEW IN · DECEMBER"): nothing runs over anything (Design DA m3).
+  for (const [kid, kit] of Object.entries(FAKE_KITS)) {
+    const long = { ...kit, name: kit.lang === 'hi' ? LONG_NAME.hi : LONG_NAME.en };
+    await kitStore.put(long);
+    for (const job of JOB_IDS) {
+      const J = JOBS[job];
+      const r = res[job];
+      for (const fmt of J.formats) {
+        const tpl = TEMPLATES.find((t) => t.id === J.templateOf[fmt])!;
+        for (const size of ['M', 'L'] as const) {
+          const v = check(tpl, job, fmt, long, { ...J.defaults(long), size });
+          r.long++;
+          if (v.pass) r.longPass++;
+          else fails.push({ where: `LONG SHOP NAME ${job} ${fmt} ${kid} ${size}`, fails: v.fails });
+        }
+      }
+    }
+  }
   await kitStore.del();
   return { res, fails, ms: Math.round(performance.now() - t0) };
 }
@@ -103,12 +121,18 @@ export function selftest(): string[] {
   const bad: string[] = [];
   const T = (x: number, y: number, w: number, h: number, o: Partial<import('../src/creator/contract').Mark> = {}) => ({ kind: 'text' as const, text: 'Hello', px: 40, x, y, w, h, ...o });
   const L = { kind: 'text' as const, text: 'L', px: 40, x: 100, y: 100, w: 100, h: 40, loud: true };
-  const exp = (name: string, marks: import('../src/creator/contract').Mark[], fmt: Fmt, pass: boolean, rule?: string, slides = 1) => {
-    const v = checkMarks(marks, fmt, slides);
+  const LOGO = { kind: 'logo' as const, x: 100, y: 1000, w: 50, h: 50 };
+  const exp = (name: string, marks: import('../src/creator/contract').Mark[], fmt: Fmt, pass: boolean, rule?: string, slides = 1, logo = true) => {
+    const v = checkMarks(logo ? [...marks, LOGO] : marks, fmt, slides);
     if (v.pass !== pass || (rule && !v.fails.some((f) => f.includes(rule)))) bad.push(`${name}: pass=${v.pass} ${v.fails.join(' | ')}`);
   };
   exp('clean', [L], 'feed45', true);
-  exp('nothing logged', [], 'feed45', false, 'nothing logged');
+  exp('nothing logged', [], 'feed45', false, 'nothing logged', 1, false);
+  exp('signature missing', [L], 'feed45', false, 'signature missing', 1, false);
+  exp('signature on a text', [L, { kind: 'logo', x: 110, y: 100, w: 40, h: 40 }], 'feed45', false, 'text on text');
+  exp('signature on a photo', [L, { kind: 'photo', x: 300, y: 400, w: 300, h: 300 }, { kind: 'logo', x: 400, y: 500, w: 40, h: 40 }], 'feed45', false, 'on photo');
+  exp('signature on a photo with a pill', [L, { kind: 'photo', x: 300, y: 400, w: 300, h: 300 }, { kind: 'logo', x: 400, y: 500, w: 40, h: 40, pill: true }], 'feed45', true);
+  exp('signature outside the safe zone', [L, { kind: 'logo', x: 5, y: 700, w: 40, h: 40 }], 'feed45', false, 'unsafe signature');
   exp('floor', [L, T(300, 300, 100, 20, { px: 20, text: 'tiny' })], 'feed45', false, 'floor');
   exp('safe: left', [L, T(10, 300, 100, 40, { text: 'edge' })], 'feed45', false, 'unsafe');
   exp('safe: status top band', [L, T(300, 100, 100, 40, { text: 'top' })], 'status916', false, 'unsafe');

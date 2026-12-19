@@ -70,7 +70,7 @@ function make(id: string, fmt: OfferFmt): Template {
       ctx.save();
       // design units (360 wide) → the mockup's px at 1080
       ctx.scale(1 / PX, 1 / PX);
-      drawOffer(ctx, { fmt, size: cd.look.size, frame, theme: th, hi: isHindi(cd.kit), copy: offerCopyOf(cd.kit, a.text), photos, preview: !!cd.preview, t: a.beat ? a.beat.f / FPS : 99, reel: reelOf(a) });
+      drawOffer(ctx, { fmt, size: cd.look.size, frame, theme: th, hi: isHindi(cd.kit), copy: offerCopyOf(cd.kit, a.text), kit: cd.kit, photos, preview: !!cd.preview, t: a.beat ? a.beat.f / FPS : 99, reel: reelOf(a) });
       ctx.restore();
       grain(ctx, th.dark ? 0.08 : 0.055, 360, post ? 450 : 640);
     },
