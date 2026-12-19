@@ -67,7 +67,10 @@ export type PricesGeo = {
   hi: boolean;
 };
 
-const bandH = (fmt: PricesFmt, z: BandSize) => (z === 'S' ? 0 : fmt === 'status916' ? { M: 360, L: 500 }[z] : { M: 300, L: 410 }[z]);
+export const bandH = (fmt: PricesFmt, z: BandSize) => (z === 'S' ? 0 : fmt === 'status916' ? { M: 360, L: 500 }[z] : { M: 300, L: 410 }[z]);
+
+/** Masthead (the shop's name) size: 96, or 84 on a 4:5 post that has a band. */
+export const mastPx = (fmt: PricesFmt, z: BandSize) => (z === 'S' || fmt === 'status916' ? 96 : 84);
 
 /**
  * Row type size and pitch for a frame with `nRows` rows (`nSubs` of them with a second line) and `nSec` section headings under a band of size `z`.
@@ -77,7 +80,7 @@ export function rowMetrics(g: PricesGeo, z: BandSize, nRows: number, nSubs: numb
   const story = g.fmt === 'status916';
   const lh = g.hi ? 1.22 : 0.95;
   const band = z === 'S' ? 84 : bandH(g.fmt, z) + (story ? 50 : 44);
-  const mast = (z === 'S' ? 96 : story ? 96 : 84) * lh;
+  const mast = mastPx(g.fmt, z) * lh;
   const top = (story ? 270 : 72) + band + mast + 108;
   const headH = g.hi ? 72 : 66;
   const avail = (story ? 1440 : 1222) - top - nSec * headH;

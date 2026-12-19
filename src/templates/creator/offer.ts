@@ -6,7 +6,7 @@
  */
 import type { DrawArgs, Template } from '../../engine/types';
 import { grain } from '../../engine/draw';
-import { PX, type FrameId, type Fmt } from '../../creator/contract';
+import { PX, type FrameId } from '../../creator/contract';
 import { JOBS } from '../../creator/jobs';
 import { themeOf } from '../../creator/oklch';
 import { W } from '../../creator/strings-b2';
@@ -15,7 +15,8 @@ import { themeX } from './b2theme';
 import type { Photo } from './b2glue';
 import { drawOffer, type OfferReel } from './offerDraw';
 import { offerCopyOf, isHindi } from './offerCopy';
-import { OFFER_FRAMES, type OfferFmt } from './offerLayout';
+import { DROP_BEAT, OFFER_FRAMES, type OfferFmt } from './offerLayout';
+import { FPS } from '../../engine/beat/types';
 import type { BeatPlanSpec } from '../../engine/beat/types';
 
 /** The Reel plan: no photo cuts (the template paints its own changes), one bar of end card; accents on the bar; Short only (an offer is a few seconds long). */
@@ -38,11 +39,11 @@ function reelOf(a: DrawArgs): OfferReel | undefined {
   const b = a.beat;
   if (!b) return undefined;
   const tm = b.timing;
-  const f = (i: number) => tm.beatFrames[Math.min(i, tm.beatFrames.length - 1)] / 30;
-  return { drop: f(4), beat: (f(4) - f(0)) / 4, bar: f(4) - f(0), endAt: tm.outroFrame / 30, endLen: (tm.frames - tm.outroFrame) / 30 };
+  const f = (i: number) => tm.beatFrames[Math.min(i, tm.beatFrames.length - 1)] / FPS;
+  return { drop: f(DROP_BEAT), beat: (f(DROP_BEAT) - f(0)) / DROP_BEAT, bar: (4 * (f(DROP_BEAT) - f(0))) / DROP_BEAT, endAt: tm.outroFrame / FPS, endLen: (tm.frames - tm.outroFrame) / FPS };
 }
 
-function make(id: string, fmt: Exclude<OfferFmt, never>): Template {
+function make(id: string, fmt: OfferFmt): Template {
   const post = fmt === 'feed45';
   const reel = fmt === 'reel916';
   return {
@@ -61,7 +62,7 @@ function make(id: string, fmt: Exclude<OfferFmt, never>): Template {
     accents: ['#B5506B'],
     samples: ['mithai', 'cake-candles', 'thali'],
     draw(a) {
-      const cd = creatorOf(a, 'cr-offer', fmt as Fmt);
+      const cd = creatorOf(a, 'cr-offer', fmt);
       const th = themeX(themeOf(cd.kit, cd.look), cd.look);
       const frame = frameOf(cd);
       const photos: Photo[] = a.photos.map((img, i) => ({ img, sharp: !!cd.sharp[i] }));
@@ -69,7 +70,7 @@ function make(id: string, fmt: Exclude<OfferFmt, never>): Template {
       ctx.save();
       // design units (360 wide) → the mockup's px at 1080
       ctx.scale(1 / PX, 1 / PX);
-      drawOffer(ctx, { fmt, size: cd.look.size, frame, theme: th, hi: isHindi(cd.kit), copy: offerCopyOf(cd.kit, a.text), photos, preview: !!cd.preview, t: a.beat ? a.beat.f / 30 : 99, reel: reelOf(a) });
+      drawOffer(ctx, { fmt, size: cd.look.size, frame, theme: th, hi: isHindi(cd.kit), copy: offerCopyOf(cd.kit, a.text), photos, preview: !!cd.preview, t: a.beat ? a.beat.f / FPS : 99, reel: reelOf(a) });
       ctx.restore();
       grain(ctx, th.dark ? 0.08 : 0.055, 360, post ? 450 : 640);
     },

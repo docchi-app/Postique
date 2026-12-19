@@ -4,11 +4,11 @@
  * (L → M → none) when the rows would set under 30 px. 8 rows a frame; a longer list goes on to more frames (see pricesLayout.ts).
  */
 import type { FrameId } from '../../creator/contract';
-import { line, lineTop, measure, pill, resetPen, roundRect, setPen, type Pen } from './b2draw';
+import { addPill, line, lineTop, measure, pill, resetPen, setPen, type Pen } from './b2draw';
 import { fit, frame, markRect, markText, type Photo } from './b2glue';
 import { fitSpecText, pricesMaker } from './fitspecs-b2';
 import type { ThemeX } from './b2theme';
-import { bandFor, MIN_ROW_PX, paginate, rowMetrics, type BandSize, type PriceFrame, type PriceRow, type PricesFmt } from './pricesLayout';
+import { bandFor, bandH, mastPx, MIN_ROW_PX, paginate, rowMetrics, type BandSize, type PriceFrame, type PriceRow, type PricesFmt } from './pricesLayout';
 
 export type PricesCopy = {
   name: string;
@@ -34,14 +34,18 @@ export type PricesArgs = {
   hi: boolean;
   copy: PricesCopy;
   photo: Photo;
+  /** The list's frames and the band size every frame uses (worked out once per draw by the template, not per slide). */
+  frames: PriceFrame[];
+  band: BandSize;
   /** The editor canvas, the Preview sheet and Home thumbs: add pills show; an export never has them. */
   preview: boolean;
 };
 
 /** ₹ amounts the way a menu sets them: digits get Indian grouping, anything else (450 / box) is kept as typed. */
+const INR = new Intl.NumberFormat('en-IN');
 export function priceText(raw: string): { sym: boolean; v: string } {
   const s = raw.replace(/^\s*(₹|rs\.?|inr)\s*/i, '').trim();
-  if (/^\d+$/.test(s)) return { sym: true, v: Number(s).toLocaleString('en-IN') };
+  if (/^\d+$/.test(s)) return { sym: true, v: INR.format(Number(s)) };
   if (/^[\d,]+$/.test(s)) return { sym: true, v: s };
   return { sym: /^\d/.test(s), v: s };
 }
@@ -56,9 +60,9 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   const story = fmt === 'status916';
   const W = 1080;
   const H = story ? 1920 : 1350;
-  const frames = framesOf(c.rows);
+  const frames = a.frames;
   const fr = frames[Math.max(0, Math.min(frames.length - 1, a.page))];
-  const sz = bandOf(fmt, hi, a.size, c.rows);
+  const sz = a.band;
   const nRows = fr.rows;
   const m = rowMetrics({ fmt, hi }, sz, nRows, 0, 0);
   const lh = hi ? 1.22 : 0.95;
@@ -67,7 +71,7 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   ctx.fillRect(0, 0, W, H);
 
   let y = story ? 270 : 72;
-  const bh = sz === 'S' ? 0 : story ? { M: 360, L: 500 }[sz] : { M: 300, L: 410 }[sz];
+  const bh = bandH(fmt, sz);
   if (sz !== 'S') {
     const R = a.frame === 'scallop' ? { x: 60, y: y - 12, w: 960, h: bh + 24 } : a.frame === 'print' ? { x: 72, y, w: 936, h: bh } : { x: 66, y: y - 6, w: 948, h: bh + 12 };
     frame(ctx, a.frame, R, a.photo, sz, th, { zoom: 1.05, rot: 0, seed: 8 });
@@ -83,7 +87,7 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
     y += 84;
   }
   // masthead: the shop's name, one line, steps down for a long name
-  const msz = sz !== 'S' ? (story ? 96 : 84) : 96;
+  const msz = mastPx(fmt, sz);
   const nm = fit(ctx, c.name, W - 144, { lines: 1, size: msz, min: 44, role: 'disp', hi });
   markText(line(ctx, nm.lines[0], W / 2, y + (msz * lh - nm.size * lh) / 2, { role: 'disp', size: nm.size, hi, color: th.ink, spacing: hi ? 0 : -0.01 }, 'center'), { tag: 'masthead' });
   y += msz * lh + 20;
@@ -99,15 +103,7 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   if (nRows === 0 && a.preview) {
     // day 1: no list yet: an add pill where the rows go
     const pen: Pen = { role: 'body', size: 40, hi, color: th.acc, weight: 600 };
-    const w = measure(ctx, c.addPrices, pen) + 80;
-    ctx.save();
-    ctx.strokeStyle = th.acc;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([14, 10]);
-    roundRect(ctx, W / 2 - w / 2, y + 40, w, 96, 48);
-    ctx.stroke();
-    ctx.restore();
-    markText(line(ctx, c.addPrices, W / 2, y + 40 + (96 - 40 * 1.3) / 2, pen, 'center'), { tag: 'add-prices' });
+    markText(addPill(ctx, W / 2, y + 40, 96, c.addPrices, pen, 80, 1.3), { tag: 'add-prices' });
   }
 
   // rows
@@ -154,11 +150,12 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
       ctx.fillStyle = dotCol;
       const x0 = 96 + ink.w + 14 + 6;
       const x1 = px - 14;
+      ctx.beginPath();
       for (let x = x0; x < x1; x += 12) {
-        ctx.beginPath();
+        ctx.moveTo(x + 1.6, nameBase - fs * 0.25);
         ctx.arc(x, nameBase - fs * 0.25, 1.6, 0, Math.PI * 2);
-        ctx.fill();
       }
+      ctx.fill();
       y += m.pitch;
     }),
   );
@@ -186,13 +183,5 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
 /** "Taking orders?" as a dashed add pill (the number is not given yet). */
 function addOrders(ctx: CanvasRenderingContext2D, a: PricesArgs, y: number, h: number, size: number) {
   const pen: Pen = { role: 'body', size, hi: a.hi, color: a.theme.acc, weight: 600 };
-  const bw = measure(ctx, a.copy.addOrders, pen) + h;
-  ctx.save();
-  ctx.strokeStyle = a.theme.acc;
-  ctx.lineWidth = 3;
-  ctx.setLineDash([14, 10]);
-  roundRect(ctx, 540 - bw / 2, y, bw, h, h / 2);
-  ctx.stroke();
-  ctx.restore();
-  markText(line(ctx, a.copy.addOrders, 540, y + (h - size * (a.hi ? 1.45 : 1.3)) / 2, pen, 'center'), { tag: 'add-orders' });
+  markText(addPill(ctx, 540, y, h, a.copy.addOrders, pen, h, a.hi ? 1.45 : 1.3), { tag: 'add-orders' });
 }

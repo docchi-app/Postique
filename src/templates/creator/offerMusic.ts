@@ -5,6 +5,7 @@
  */
 import type { KitKind } from '../../creator/contract';
 import type { ReelMusic } from '../../music/types';
+import { DROP_BEAT } from './offerLayout';
 
 const TRACKS = {
   dhol: { id: 'punjabi-dhol-bounce', hook: 3.871, bpm: 124 },
@@ -19,5 +20,5 @@ const BY_KIND: Record<KitKind, keyof typeof TRACKS> = { food: 'dhol', clothes: '
  */
 export function offerMusic(kind: KitKind): ReelMusic {
   const t = TRACKS[BY_KIND[kind]];
-  return { src: 'own', id: t.id, start: Math.max(0, t.hook - (4 * 60) / t.bpm), sync: true, vol: 0.8 };
+  return { src: 'own', id: t.id, start: Math.max(0, t.hook - (DROP_BEAT * 60) / t.bpm), sync: true, vol: 0.8 };
 }

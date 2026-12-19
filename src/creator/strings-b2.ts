@@ -17,8 +17,6 @@ export type PostCopy = {
   cta: Record<KitKind, string>;
   /** Price list masthead label when the list has no title of its own. */
   list: string;
-  /** "1/2" style frame counter word is numeric only; this is the Status CTA on a price list. */
-  priceCta: string;
 };
 
 export const T: { en: PostCopy; hi: PostCopy } = {
@@ -31,7 +29,6 @@ export const T: { en: PostCopy; hi: PostCopy } = {
     waWord: 'WhatsApp',
     cta: { food: 'Order on WhatsApp', clothes: 'Shop on WhatsApp', beauty: 'Book on WhatsApp', jewellery: 'Shop on WhatsApp', creator: 'Order on WhatsApp', other: 'Order on WhatsApp' },
     list: 'Price list',
-    priceCta: 'WhatsApp',
   },
   hi: {
     off: 'छूट',
@@ -42,7 +39,6 @@ export const T: { en: PostCopy; hi: PostCopy } = {
     waWord: 'व्हाट्सऐप',
     cta: { food: 'व्हाट्सऐप पर ऑर्डर करें', clothes: 'व्हाट्सऐप पर ख़रीदें', beauty: 'व्हाट्सऐप पर बुक करें', jewellery: 'व्हाट्सऐप पर ख़रीदें', creator: 'व्हाट्सऐप पर ऑर्डर करें', other: 'व्हाट्सऐप पर ऑर्डर करें' },
     list: 'रेट कार्ड',
-    priceCta: 'व्हाट्सऐप',
   },
 };
 
@@ -77,5 +73,3 @@ export const W = {
     pageHint: '1',
   },
 } as const;
-
-export const SB2 = { T, W } as const;

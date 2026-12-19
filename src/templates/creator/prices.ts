@@ -7,16 +7,16 @@
 import type { Template } from '../../engine/types';
 import { grain } from '../../engine/draw';
 import { dateCopy } from '../datecopy';
-import { PX, type Fmt, type Kit } from '../../creator/contract';
+import { PX, type Kit } from '../../creator/contract';
 import { JOBS } from '../../creator/jobs';
 import { themeOf } from '../../creator/oklch';
 import { liveKit } from '../../creator/live';
 import { W } from '../../creator/strings-b2';
 import { creatorOf } from './stubs';
 import { themeX } from './b2theme';
-import { markShift, type Photo } from './b2glue';
+import { withMarkShift, type Photo } from './b2glue';
 import { copyOf, formatWa, isHindi } from './offerCopy';
-import { drawPrices, framesOf, type PricesCopy } from './pricesDraw';
+import { bandOf, drawPrices, framesOf, type PricesCopy } from './pricesDraw';
 import type { PriceRow } from './pricesLayout';
 
 /** The rows of the list a post draws. */
@@ -55,10 +55,13 @@ function make(id: string, fmt: 'feed45' | 'status916'): Template {
     samples: ['thali'],
     pages: 1,
     draw(a) {
-      const cd = creatorOf(a, 'cr-prices', fmt as Fmt);
+      const cd = creatorOf(a, 'cr-prices', fmt);
       const th = themeX(themeOf(cd.kit, cd.look), cd.look);
       const copy = copyFor(cd.kit, (a.text.label ?? '').trim());
-      const n = framesOf(copy.rows).length;
+      const frames = framesOf(copy.rows);
+      const n = frames.length;
+      const hi = isHindi(cd.kit);
+      const band = bandOf(fmt, hi, cd.look.size, copy.rows);
       const photo: Photo = { img: a.photos[0], sharp: !!cd.sharp[0] };
       const { ctx } = a;
       ctx.save();
@@ -67,12 +70,10 @@ function make(id: string, fmt: 'feed45' | 'status916'): Template {
       for (let i = 0; i < pages; i++) {
         ctx.save();
         ctx.translate(i * 1080, 0);
-        markShift.x = i * 1080;
         const page = post ? i : Math.max(0, (parseInt(a.text.page ?? '', 10) || 1) - 1);
-        drawPrices(ctx, { fmt, page, size: cd.look.size, frame: cd.look.frame, theme: th, hi: isHindi(cd.kit), copy, photo, preview: !!cd.preview });
+        withMarkShift(i * 1080, () => drawPrices(ctx, { fmt, page, size: cd.look.size, frame: cd.look.frame, theme: th, hi, copy, photo, frames, band, preview: !!cd.preview }));
         ctx.restore();
       }
-      markShift.x = 0;
       ctx.restore();
       for (let i = 0; i < pages; i++) {
         ctx.save();

@@ -1,5 +1,5 @@
 /** What an Offer says: the person's words, else the kit-language neutral lines (never an invented number, date or order line: X2). */
-import type { Kit, KitKind } from '../../creator/contract';
+import type { Kit } from '../../creator/contract';
 import { T } from '../../creator/strings-b2';
 import type { OfferCopy } from './offerDraw';
 
@@ -14,8 +14,6 @@ export function formatWa(raw: string | undefined): string {
   return n.length === 10 ? `${n.slice(0, 5)} ${n.slice(5)}` : n ? (raw ?? '').trim() : '';
 }
 
-export const ctaOf = (kind: KitKind, k: Kit) => copyOf(k).cta[kind];
-
 export function offerCopyOf(k: Kit, text: Record<string, string>): OfferCopy {
   const c = copyOf(k);
   return {
@@ -24,7 +22,7 @@ export function offerCopyOf(k: Kit, text: Record<string, string>): OfferCopy {
     title: (text.title ?? '').trim(),
     ends: (text.ends ?? '').trim(),
     kicker: (text.kicker ?? '').trim() || c.kicker,
-    cta: ctaOf(k.kind, k),
+    cta: c.cta[k.kind],
     wa: formatWa(k.wa?.number),
     name: k.name,
     addOffer: c.addOffer,

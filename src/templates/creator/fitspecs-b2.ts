@@ -15,14 +15,8 @@ export type FitSpec = { box: { w: number; h?: number }; opts: FitOpts; upper?: t
 
 const OFMT: Partial<Record<Fmt, OfferFmt>> = { feed45: 'feed45', status916: 'status916', reel916: 'reel916', story916: 'status916' };
 
-/** Letter-spaced capitals: the font callback also sets the canvas' spacing, so `fitText` measures what the post draws. */
-const labFont = (g: () => CanvasRenderingContext2D | null, hi: boolean, spacing: number) => (px: number) => {
-  const ctx = g();
-  if (ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = hi ? '0px' : `${spacing * px}px`;
-  return fontOf('lab', px, hi);
-};
-
-let cur: CanvasRenderingContext2D | null = null;
+/** The label face: the font plus the letter spacing (em; Devanagari never gets any) that `fitText` applies while measuring. */
+const labOpts = (hi: boolean, size: number, w: number): FitSpec => ({ box: { w }, upper: true, opts: { lines: 1, size, min: 26, lh: LH('lab', hi), spacing: hi ? 0 : 0.12, font: (px) => fontOf('lab', px, hi) } });
 
 export function offerMaker(key: string, a: SpecArgs): FitSpec | null {
   const fmt = OFMT[a.fmt];
@@ -31,13 +25,14 @@ export function offerMaker(key: string, a: SpecArgs): FitSpec | null {
   const story = fmt !== 'feed45';
   const hi = a.hi;
   const lineW = SIZE[fmt].w - 2 * (story ? 48 : 40) - 64;
-  const joined = endsOnKicker(Lo, a.look.frame === 'ticket' ? 'ticket' : 'circle');
+  const joined = endsOnKicker(Lo, a.look.frame);
   if (key === 'title')
-    return { box: { w: fmt === 'reel916' ? 690 : 780 }, opts: { lines: Lo.tl, size: story ? (hi ? 62 : 70) : hi ? 54 : 60, min: Lo.tl === 1 ? 40 : 48, lh: LH('disp', hi), font: (px) => fontOf('disp', px, hi) } };
-  if (key === 'kicker') return { box: { w: joined ? 420 : lineW }, upper: true, opts: { lines: 1, size: hi ? 30 : 26, min: 26, lh: LH('lab', hi), font: labFont(() => cur, hi, 0.12) } };
+    return { box: { w: fmt === 'reel916' ? 690 : 780 }, opts: { lines: Lo.tl, size: story ? (hi ? 62 : 70) : hi ? 54 : 60, min: Lo.tl === 1 ? 40 : 48, lh: LH('disp', hi), font: (px) => fontOf('disp', px, hi), balance: true } };
+  if (key === 'kicker') return labOpts(hi, hi ? 30 : 26, joined ? 420 : lineW);
   if (key === 'ends') {
-    if (Lo.ends && a.look.frame !== 'ticket') return { box: { w: lineW }, opts: { lines: 1, size: hi ? 36 : 34, min: 26, lh: LH('body', hi), font: (px) => fontOf('body', px, hi) } };
-    return { box: { w: a.look.frame === 'ticket' ? Lo.d - 120 : 500 }, upper: true, opts: { lines: 1, size: a.look.frame === 'ticket' ? (hi ? 32 : 28) : hi ? 30 : 26, min: 26, lh: LH('lab', hi), font: labFont(() => cur, hi, 0.12) } };
+    const ticket = a.look.frame === 'ticket';
+    if (Lo.ends && !ticket) return { box: { w: lineW }, opts: { lines: 1, size: hi ? 36 : 34, min: 26, lh: LH('body', hi), font: (px) => fontOf('body', px, hi) } };
+    return labOpts(hi, ticket ? (hi ? 32 : 28) : hi ? 30 : 26, ticket ? Lo.d - 120 : 500);
   }
   return null;
 }
@@ -45,30 +40,31 @@ export function offerMaker(key: string, a: SpecArgs): FitSpec | null {
 /** The Price list's one fitted word: the heading line under the masthead ("Menu · December"), one line of letter-spaced capitals. */
 export function pricesMaker(key: string, a: SpecArgs): FitSpec | null {
   if (key !== 'label') return null;
-  return { box: { w: 936 }, upper: true, opts: { lines: 1, size: a.hi ? 30 : 26, min: 26, lh: LH('lab', a.hi), font: labFont(() => cur, a.hi, 0.12) } };
+  return labOpts(a.hi, a.hi ? 30 : 26, 936);
 }
 
-export type Fitted = { text: string; res: FitResult; over: number };
+export type Fitted = { text: string; res: FitResult };
 
-/** Fits `text` into a spec; when it cannot, cuts back to the longest run of whole words that does ("the post keeps the last text that fit"). */
+/**
+ * Fits `text` into a spec; when it cannot, cuts back to the longest run of whole words that does ("the post keeps the last text that fit").
+ * A shorter run always fits at least as well, so the cut is found by bisection (a few `fitText` runs, not one per word).
+ */
 export function fitSpecText(ctx: CanvasRenderingContext2D, text: string, spec: FitSpec): Fitted {
-  cur = ctx;
-  const saved = ctx.font;
-  const up = (s: string) => (spec.upper ? s.toUpperCase() : s);
-  const run = (s: string) => fitText(ctx, up(s), spec.box, spec.opts);
-  try {
-    const res = run(text);
-    if (res.state !== 'long') return { text, res, over: 0 };
-    const words = text.split(/\s+/).filter(Boolean);
-    for (let n = words.length - 1; n >= 1; n--) {
-      const t = words.slice(0, n).join(' ');
-      const r = run(t);
-      if (r.state !== 'long') return { text: t, res: r, over: words.length - n };
-    }
-    return { text, res, over: Math.max(1, words.length) };
-  } finally {
-    (ctx as unknown as { letterSpacing: string }).letterSpacing = '0px';
-    ctx.font = saved;
-    cur = null;
+  const run = (s: string) => fitText(ctx, spec.upper ? s.toUpperCase() : s, spec.box, spec.opts);
+  const res = run(text);
+  if (res.state !== 'long') return { text, res };
+  const words = text.split(/\s+/).filter(Boolean);
+  let lo = 0; // words known to fit (0 = none)
+  let hi = words.length - 1; // most that could
+  let best: Fitted = { text, res };
+  while (lo < hi) {
+    const n = Math.ceil((lo + hi) / 2);
+    const t = words.slice(0, n).join(' ');
+    const r = run(t);
+    if (r.state !== 'long') {
+      lo = n;
+      best = { text: t, res: r };
+    } else hi = n - 1;
   }
+  return best;
 }

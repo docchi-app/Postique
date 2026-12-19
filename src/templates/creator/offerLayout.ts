@@ -2,6 +2,12 @@
  * Creator Offer: pure geometry (no canvas). Port of `_renderer/templates2.js` OFFER_L + TPL.offer (design/business-templates @ 4f8ec81),
  * export px at 1080 wide. The big serif number touches the frame ring and never the photo; at L the number steps down so it clears the kicker.
  */
+import { FMT_PX, type Box, type FrameId } from '../../creator/contract';
+export type { Box };
+
+/** The Reel's drop lands on this beat (bar 2): the post's drop (offer.ts) and the song section's start (offerMusic.ts) both count from it. */
+export const DROP_BEAT = 4;
+
 export type OfferFmt = 'feed45' | 'status916' | 'reel916';
 export type OfferSize = 'S' | 'M' | 'L';
 export type OfferFrame = 'circle' | 'scallopc' | 'ticket' | 'stamp';
@@ -45,17 +51,12 @@ const T: Record<OfferFmt, Record<OfferSize, OfferRow>> = {
 
 export const offerRow = (fmt: OfferFmt, size: OfferSize): OfferRow => T[fmt][size];
 
-export type Box = { x: number; y: number; w: number; h: number };
 
 /** The export canvas of each format, in px. */
-export const SIZE: Record<OfferFmt, { w: number; h: number }> = {
-  feed45: { w: 1080, h: 1350 },
-  status916: { w: 1080, h: 1920 },
-  reel916: { w: 1080, h: 1920 },
-};
+export const SIZE: Record<OfferFmt, { w: number; h: number }> = { feed45: FMT_PX.feed45, status916: FMT_PX.status916, reel916: FMT_PX.reel916 };
 
 /** Where the photo frame goes: circles are a square under the number; ticket and stamp are a card that starts just under the number's glyphs. */
-export function offerFrameBox(fmt: OfferFmt, size: OfferSize, frame: OfferFrame): { R: Box; glyphB: number } {
+export function offerFrameBox(fmt: OfferFmt, size: OfferSize, frame: FrameId): { R: Box; glyphB: number } {
   const L = offerRow(fmt, size);
   const cx = SIZE[fmt].w / 2;
   const glyphB = L.num + L.numS * 0.85;
@@ -65,12 +66,7 @@ export function offerFrameBox(fmt: OfferFmt, size: OfferSize, frame: OfferFrame)
 }
 
 /** The end date joins the kicker line unless the row has its own line (S) or the frame is a ticket (its stub carries the date). */
-export const endsOnKicker = (row: OfferRow, frame: OfferFrame) => !row.ends && frame !== 'ticket';
+export const endsOnKicker = (row: OfferRow, frame: FrameId) => !row.ends && frame !== 'ticket';
 
-/** Safe zones in px at 1080 wide (templates index): feed x 66-1014 / y 56-1294; Status y 250-1670; Reels y 230-1482, nothing right of x 906 below y 730. */
+/** The Reels caption line: nothing below it is read (templates index). */
 export const REEL_CAPTION_Y = 1482;
-export const SAFE = {
-  feed45: { x0: 66, x1: 1014, y0: 56, y1: 1294 },
-  status916: { x0: 0, x1: 1080, y0: 250, y1: 1670 },
-  reel916: { x0: 0, x1: 906, y0: 230, y1: 1482 },
-} as const;
