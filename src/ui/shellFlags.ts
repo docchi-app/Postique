@@ -22,9 +22,10 @@ const musicTabOn = read();
 export const musicTab = (): boolean => musicTabOn;
 
 /*
- * Creator R1 (docs/team/features/creator-r1.md). Off by default: with it off the app is today's app, pixel for pixel, and Postique is in no Android share sheet
- * (the share-in entry, ShareKit's activity-alias, is switched with this flag: src/platform/shareKit.ts syncShareIn).
- * QA / dev override: localStorage['postique.dev.creator'] = '1' turns it on, '0' off; read once when the app starts (a reload applies a change).
+ * Creator R1 (docs/team/features/creator-r1.md, B0 seam 7). One flag gates everything of the Creator build: the kit and Home's Creator branch,
+ * the shop templates in Home's lists, the Look / Words / Share tools, Share → Postique (and the Android activity-alias that receives it).
+ * Off (the default until the owner says go) the app is pixel-identical to today (X5): the 4 shop templates are registered but listed nowhere,
+ * no font or index.html change. QA / dev override: localStorage['postique.dev.creator'] = '1' turns it on, '0' off; read once at start.
  */
 const CREATOR_R1_DEFAULT = false;
 
@@ -39,7 +40,7 @@ function readCreator(): boolean {
   return CREATOR_R1_DEFAULT;
 }
 
-const creatorR1On = readCreator();
+const creatorOn = readCreator();
 
-/** Is Creator R1 (Creator side of Home, shop templates, Share by target, Share -> Postique) on? */
-export const creatorR1 = (): boolean => creatorR1On;
+/** Is Creator R1 on? Every builder gates on this. */
+export const creatorR1 = (): boolean => creatorOn;
