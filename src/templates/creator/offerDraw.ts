@@ -71,7 +71,14 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
   const nPh = Math.max(1, Math.min(3, a.photos.filter((p) => p.img && !p.img.ph).length));
   const pi = !r || since < 0 || t >= endAt + 0.4 ? 0 : Math.floor(since / seg) % nPh;
   const photoNow = a.photos[pi] ?? p0;
+  const zin = since < 0 ? 1 : 1.08 - 0.08 * ease((since % seg) / 0.45);
   const punch = r && !p0hr && since >= 0 && t < endAt ? 1 + 0.035 * (1 - ease((since % seg) / 0.3)) : 1;
+
+  // the end card (Reel, 9:16) rises over the lower half on the last bar: how far up it is (0..1). What it will cover fades out as it comes, and its own words fade in
+  // once it has nearly landed, so no frame shows a word half covered or on its way across the Reels caption line (check.js: covered text, safe zone).
+  const card = r && story ? clamp01(ease((t - endAt) / 0.35) - eio((t - (endAt + r.endLen - r.beat * 1.1)) / (r.beat * 0.9))) : 0;
+  const under = 1 - clamp01(card / 0.3);
+  const cardText = clamp01((card - 0.85) / 0.15);
 
   // ground + the inset rule
   ctx.fillStyle = th.bg;
@@ -127,15 +134,23 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     ctx.scale(punch, punch);
     ctx.translate(-cx, -R.y);
   }
-  const win = frame(ctx, a.frame, R, photoNow ?? { img: undefined, sharp: false }, size, th);
-  if (fr === 'ticket' && c.ends) {
-    // the stub under the perforation carries the date
-    // (the photo window ends where the perforation starts; a plain-rect frame has no stub, so the mockup's 0.8 stands in)
-    const top = win.y + win.h < R.y + R.h - 1 ? win.y + win.h : R.y + R.h * 0.8;
-    const sz = hi ? 32 : 28;
-    const ink = line(ctx, c.ends, cx, top + (R.y + R.h - top - sz * 1.2) / 2, { role: 'lab', size: sz, hi, color: INK, spacing: 0.12, upper: true }, 'center');
-    markText(ink, { tag: 'stub' });
-  }
+  // the ticket's stub, under the perforation, carries the date
+  const stubPen: Pen = { role: 'lab', size: hi ? 32 : 28, hi, color: INK, spacing: 0.12, upper: true };
+  frame(ctx, a.frame, R, photoNow ?? { img: undefined, sharp: false }, size, th, {
+    zoom: zin,
+    ...(fr === 'ticket' ? { fyLine: 0.8 } : {}),
+    ...(fr === 'stamp' ? { rot: 2 } : {}),
+    ...(fr === 'ticket' && c.ends
+      ? {
+          decorate: (g, local, at) => {
+            const f = local.foot;
+            if (!f) return;
+            const ink = line(g, c.ends, f.x + f.w / 2, f.y + (f.h - stubPen.size * 1.2) / 2, stubPen, 'center');
+            if (under > 0.05) markText({ ...ink, x: ink.x + at.x, y: ink.y + at.y }, { tag: 'stub' });
+          },
+        }
+      : {}),
+  });
   ctx.restore();
 
   // the Reel's drop: a sharp photo breaks out of the frame to full width under a shade
@@ -146,7 +161,7 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     ctx.globalAlpha = clamp01(brk * 3);
     roundRect(ctx, Q.x, Q.y, Q.w, Q.h, (R.w / 2) * (1 - brk));
     ctx.clip();
-    coverPx(ctx, photoNow, Q);
+    coverPx(ctx, photoNow, Q, zin);
     const g = ctx.createLinearGradient(0, Q.y, 0, Q.y + Q.h);
     g.addColorStop(0, `rgba(27,23,20,${0.42 * brk})`);
     g.addColorStop(0.45, `rgba(27,23,20,${0.12 * brk})`);
@@ -216,16 +231,24 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
   }
 
   // the headline (steps down, takes a second line, balanced)
+  ctx.save();
+  ctx.globalAlpha = under;
   const tw = fmt === 'reel916' ? 690 : 780;
   const tx = fmt === 'reel916' ? 495 : cx;
   const titleSize = story ? (hi ? 62 : 70) : hi ? 54 : 60;
   if (c.title) {
     const f = fit(ctx, c.title, tw, { lines: Lo.tl, min: Lo.tl === 1 ? 40 : 48, size: titleSize, role: 'disp', hi });
     const lh = hi ? 1.22 : 0.95;
-    f.lines.forEach((ln, i) => markText(line(ctx, ln, tx, Lo.title + i * f.size * lh, { role: 'disp', size: f.size, hi, color: th.ink }, 'center'), { tag: 'title' }));
+    f.lines.forEach((ln, i) => {
+      const ink = line(ctx, ln, tx, Lo.title + i * f.size * lh, { role: 'disp', size: f.size, hi, color: th.ink }, 'center');
+      if (under > 0.05) markText(ink, { tag: 'title' });
+    });
   }
   // the end date has its own line only at S
-  if (Lo.ends && fr !== 'ticket' && c.ends) markText(line(ctx, c.ends, cx, Lo.ends, { role: 'body', size: hi ? 36 : 34, hi, color: th.ink2 }, 'center'), { tag: 'ends' });
+  if (Lo.ends && fr !== 'ticket' && c.ends) {
+    const ink = line(ctx, c.ends, cx, Lo.ends, { role: 'body', size: hi ? 36 : 34, hi, color: th.ink2 }, 'center');
+    if (under > 0.05) markText(ink, { tag: 'ends' });
+  }
 
   // the call to action: an opaque pill, or "Taking orders?" until the number is given
   const ctaH = story ? 80 : 72;
@@ -237,8 +260,10 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
       { s: c.cta + '\u00A0\u00A0', pen: { role: 'body', size: cs, hi, color: th.onAcc, weight: 600 } },
       { s: c.wa, pen: { role: 'num', size: cs, hi: false, color: th.onAcc, weight: 500 } },
     ], { anchor: 'center', scale: ctaS });
-    markRect(res.box, 'opaque', 'cta');
-    res.ink.forEach((k) => markText(k, { pill: true, tag: 'cta' }));
+    if (under > 0.05) {
+      markRect(res.box, 'opaque', 'cta');
+      res.ink.forEach((k) => markText(k, { pill: true, tag: 'cta' }));
+    }
   } else {
     const pen: Pen = { role: 'body', size: cs, hi, color: th.acc, weight: 600 };
     const bw = measure(ctx, c.addOrders, pen) + ctaH;
@@ -249,35 +274,36 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     roundRect(ctx, ctaX - bw / 2, Lo.cta, bw, ctaH, ctaH / 2);
     ctx.stroke();
     ctx.restore();
-    markText(line(ctx, c.addOrders, ctaX, Lo.cta + (ctaH - cs * 1.3) / 2, pen, 'center'), { tag: 'add-orders' });
+    const ink = line(ctx, c.addOrders, ctaX, Lo.cta + (ctaH - cs * 1.3) / 2, pen, 'center');
+    if (under > 0.05) markText(ink, { tag: 'add-orders' });
   }
+  ctx.restore();
 
-  // the end card (Reel): rises over the lower half on the last bar, its number and wordmark end above the Reels caption line (y 1482)
-  if (r && story) {
-    const up = ease((t - endAt) / 0.35);
-    const down = eio((t - (endAt + r.endLen - r.beat * 1.1)) / (r.beat * 0.9));
-    const e = clamp01(up - down);
-    if (e > 0.005) {
-      const TOP = 880;
-      const y = H - (H - TOP) * e;
-      const bx = ins + 2;
-      const bw = W - 2 * ins - 4;
+  // the end card: an accent panel that rises over the lower half; its number and wordmark end above the Reels caption line (y 1482)
+  if (card > 0.005) {
+    const TOP = 880;
+    const y = H - (H - TOP) * card;
+    const bx = ins + 2;
+    const bw = W - 2 * ins - 4;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.18)';
+    ctx.shadowBlur = 60;
+    ctx.shadowOffsetY = -20;
+    ctx.fillStyle = th.acc;
+    ctx.beginPath();
+    ctx.moveTo(bx, H - ins - 2);
+    ctx.lineTo(bx, y + 40);
+    ctx.arcTo(bx, y, bx + 40, y, 40);
+    ctx.lineTo(bx + bw - 40, y);
+    ctx.arcTo(bx + bw, y, bx + bw, y + 40, 40);
+    ctx.lineTo(bx + bw, H - ins - 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    markRect({ x: bx, y, w: bw, h: H - ins - 2 - y }, 'opaque', 'end-card');
+    if (cardText > 0.05) {
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,.18)';
-      ctx.shadowBlur = 60;
-      ctx.shadowOffsetY = -20;
-      ctx.fillStyle = th.acc;
-      ctx.beginPath();
-      ctx.moveTo(bx, H - ins - 2);
-      ctx.lineTo(bx, y + 40);
-      ctx.arcTo(bx, y, bx + 40, y, 40);
-      ctx.lineTo(bx + bw - 40, y);
-      ctx.arcTo(bx + bw, y, bx + bw, y + 40, 40);
-      ctx.lineTo(bx + bw, H - ins - 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-      markRect({ x: bx, y, w: bw, h: H - ins - 2 - y }, 'opaque', 'end-card');
+      ctx.globalAlpha = cardText;
       const cxm = 495 + 45;
       let yy = y + 64;
       if (c.ends) markText(line(ctx, c.ends, cxm, yy, { role: 'lab', size: hi ? 32 : 28, hi, color: 'rgba(246,241,233,.85)', spacing: 0.12, upper: true }, 'center'), { pill: true, tag: 'card-ends' });
@@ -291,6 +317,7 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
       }
       yy += 92 + 44;
       if (c.name) markText(line(ctx, c.name, cxm, yy, { role: 'disp', size: 40 * (hi ? 1.05 : 1.15), hi, color: PAPER }, 'center'), { pill: true, tag: 'card-name' });
+      ctx.restore();
     }
   }
 }

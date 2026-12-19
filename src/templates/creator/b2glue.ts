@@ -6,7 +6,7 @@
 import { drawFrame } from '../../engine/frames-creator';
 import { cover } from '../../engine/draw';
 import { fitText, type FitResult } from '../../creator/fit';
-import { mark, markAll, PX, type Box, type FrameId, type Size, type Theme } from '../../creator/contract';
+import { mark, markAll, PX, type Box, type FrameId, type FrameOpts, type Size, type Theme } from '../../creator/contract';
 import type { Img } from '../../engine/types';
 import { LH, fontOf, type Ink, type Role } from './b2draw';
 
@@ -15,14 +15,22 @@ export type Photo = { img: Img | undefined; sharp: boolean };
 /** A carousel draws its slides side by side in strip coordinates: marks carry the slide's x offset (px), set by the template before each slide. */
 export const markShift = { x: 0 };
 
-/** The shop's frame family: draws the photo in its frame inside `R` (px) and logs what the frame drew. Returns the photo window in px. */
-export function frame(ctx: CanvasRenderingContext2D, id: FrameId, R: Box, ph: Photo, size: Size, theme: Theme): Box {
+/** What a template may ask of a frame beyond the Look (see FrameOpts): crop zoom and focus, tilt, a deeper caption foot, the ticket's perforation, the deckle seed. */
+export type FrameExtra = Pick<FrameOpts, 'zoom' | 'fy' | 'rot' | 'caption' | 'fyLine' | 'seed' | 'echo'> & {
+  /** Draws into the frame's foot / stub inside its tilt; `local` is in px with the frame's top-left as origin, `at` is that origin in post px (for the mark log). */
+  decorate?: (ctx: CanvasRenderingContext2D, local: { w: number; h: number; inner: Box; foot: Box | null }, at: { x: number; y: number }) => void;
+};
+
+/** The shop's frame family: draws the photo in its frame inside `R` (px) and logs what the frame drew. Returns the photo window and the foot in px. */
+export function frame(ctx: CanvasRenderingContext2D, id: FrameId, R: Box, ph: Photo, size: Size, theme: Theme, extra: FrameExtra = {}): { inner: Box; foot: Box | null } {
   ctx.save();
   ctx.scale(PX, PX);
-  const r = drawFrame(ctx, id, { x: R.x / PX, y: R.y / PX, w: R.w / PX, h: R.h / PX }, { size, theme, photo: ph.img, sharp: ph.sharp });
+  const { decorate, ...rest } = extra;
+  const r = drawFrame(ctx, id, { x: R.x / PX, y: R.y / PX, w: R.w / PX, h: R.h / PX }, { size, theme, photo: ph.img, sharp: ph.sharp, ...rest, ...(decorate ? { decorate: (g, local) => decorate(g, local, { x: R.x, y: R.y }) } : {}) });
   ctx.restore();
-  markAll(markShift.x ? r.marks.map((m) => ({ ...m, x: m.x + markShift.x })) : r.marks);
-  return { x: r.inner.x * PX, y: r.inner.y * PX, w: r.inner.w * PX, h: r.inner.h * PX };
+  markAll(r.marks, markShift.x, 0);
+  const px = (b: Box) => ({ x: b.x * PX, y: b.y * PX, w: b.w * PX, h: b.h * PX });
+  return { inner: px(r.inner), foot: r.foot && px(r.foot) };
 }
 
 /** A photo painted edge to edge into `R` (px), cropped like CSS object-fit: cover. */
