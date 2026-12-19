@@ -8,6 +8,7 @@ import type { Template } from '../../engine/types';
 import { grain } from '../../engine/draw';
 import { dateCopy } from '../datecopy';
 import { PX, type Fmt, type Kit } from '../../creator/contract';
+import { JOBS } from '../../creator/jobs';
 import { themeOf } from '../../creator/oklch';
 import { liveKit } from '../../creator/live';
 import { W } from '../../creator/strings-b2';
@@ -44,7 +45,6 @@ function make(id: string, fmt: 'feed45' | 'status916'): Template {
     name: post ? 'Price list post' : 'Price list',
     nameHi: post ? 'रेट लिस्ट पोस्ट' : 'रेट लिस्ट',
     categories: ['shops'],
-    hidden: true,
     slots: 1,
     duration: 6,
     fields: post ? [] : [{ key: 'page', label: W.en.page, labelHi: W.hi.page, value: '', placeholder: W.en.pageHint }],
@@ -66,7 +66,7 @@ function make(id: string, fmt: 'feed45' | 'status916'): Template {
         ctx.translate(i * 1080, 0);
         markShift.x = i * 1080;
         const page = post ? i : Math.max(0, (parseInt(a.text.page ?? '', 10) || 1) - 1);
-        drawPrices(ctx, { fmt, page, size: cd.look.size, frame: cd.look.frame, theme: th, hi: isHindi(cd.kit), copy, photo });
+        drawPrices(ctx, { fmt, page, size: cd.look.size, frame: cd.look.frame, theme: th, hi: isHindi(cd.kit), copy, photo, preview: !!cd.preview });
         ctx.restore();
       }
       markShift.x = 0;
@@ -83,6 +83,10 @@ function make(id: string, fmt: 'feed45' | 'status916'): Template {
   if (post) Object.defineProperty(t, 'pages', { get: () => pricesFrameCount(), enumerable: true });
   return t;
 }
+
+// The rows come from the kit's price list, not from Words: no name slot for the checker to fill (long names are in the kit's list), nothing to add to the fields.
+JOBS['cr-prices'].nameKeys = [];
+JOBS['cr-prices'].copy = () => ({});
 
 export const crPrices = make('cr-prices', 'feed45');
 export const crPricesStatus = make('cr-prices-status916', 'status916');

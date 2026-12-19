@@ -33,6 +33,8 @@ export type PricesArgs = {
   hi: boolean;
   copy: PricesCopy;
   photo: Photo;
+  /** The editor canvas, the Preview sheet and Home thumbs: add pills show; an export never has them. */
+  preview: boolean;
 };
 
 /** ₹ amounts the way a menu sets them: digits get Indian grouping, anything else (450 / box) is kept as typed. */
@@ -92,7 +94,7 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   markText(line(ctx, c.label, W / 2, y, { role: 'lab', size: hi ? 30 : 26, hi, color: th.ink2, spacing: 0.12, upper: true }, 'center'), { tag: 'label' });
   y += 64;
 
-  if (nRows === 0) {
+  if (nRows === 0 && a.preview) {
     // day 1: no list yet: an add pill where the rows go
     const pen: Pen = { role: 'body', size: 40, hi, color: th.acc, weight: 600 };
     const w = measure(ctx, c.addPrices, pen) + 80;
@@ -164,7 +166,7 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   if (!story) {
     const note = [c.city, wa].filter(Boolean).join('  ·  ');
     if (note) markText(line(ctx, note, W / 2, 1278 - 40, { role: 'body', size: hi ? 30 : 28, hi, color: th.ink2 }, 'center'), { tag: 'note' });
-    else addOrders(ctx, a, 1278 - 56, 64, 28);
+    else if (a.preview) addOrders(ctx, a, 1278 - 56, 64, 28);
   } else {
     if (c.city) markText(line(ctx, c.city, W / 2, 1470, { role: 'body', size: hi ? 32 : 30, hi, color: th.ink2 }, 'center'), { tag: 'note' });
     if (c.wa) {
@@ -174,7 +176,7 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
       ], { anchor: 'center' });
       markRect(res.box, 'opaque', 'cta');
       res.ink.forEach((k) => markText(k, { pill: true, tag: 'cta' }));
-    } else addOrders(ctx, a, 1560, 76, 34);
+    } else if (a.preview) addOrders(ctx, a, 1560, 76, 34);
     if (frames.length > 1) markText(line(ctx, `${a.page + 1}/${frames.length}`, 1008, 1582, { role: 'num', size: 30, hi: false, color: th.ink2 }, 'right'), { tag: 'count' });
   }
 }
