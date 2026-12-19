@@ -51,7 +51,9 @@ const putKit = (page, K, lists) =>
     await kitStore.put({ ...NEUTRAL_KIT, name: K.name, kind: K.kind, lang: K.lang, city: K.city, handle: K.handle, signature: K.signature, colour: { ...col, ink: '#1B1714', paper: '#F6F1E9' }, wa: { number: K.wa, app: 'wa' }, priceLists: lists });
   }, { K, lists });
 for (const [lk, S] of Object.entries(SHOTS)) {
-  for (const [w, h] of (process.env.SIZES ? [[390, 844]] : [[390, 844], [360, 640]])) {
+  for (const [w, h, part] of (process.env.SIZES ? [[390, 844]] : [[390, 844], [360, 640]]).flatMap(([w, h]) => [[w, h, 0], [w, h, 1]])) {
+    const ALL = DRAFTS(S.kit);
+    const list = part ? ALL.slice(6) : ALL.slice(0, 6); // Home's "Continue editing" row lists only the newest drafts
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block', ignoreHTTPSErrors: true });
     await ctx.addInitScript((l) => {
       try {
@@ -101,8 +103,8 @@ for (const [lk, S] of Object.entries(SHOTS)) {
       }
       await saver.flush();
       return out;
-    }, { K, kitKey: S.kit, list: DRAFTS(S.kit), photos: Object.fromEntries([...new Set([...PHOTOS.offer[S.kit], ...PHOTOS.prices[S.kit]].map((p) => p.n))].map((n) => [n, b64(n)])), lists: PRICELISTS[S.kit] });
-    for (const d of DRAFTS(S.kit)) {
+    }, { K, kitKey: S.kit, list, photos: Object.fromEntries([...new Set([...PHOTOS.offer[S.kit], ...PHOTOS.prices[S.kit]].map((p) => p.n))].map((n) => [n, b64(n)])), lists: PRICELISTS[S.kit] });
+    for (const d of list) {
       await page.reload();
       await page.waitForSelector('.grid .card', { timeout: 20000 });
       await page.waitForTimeout(900);
