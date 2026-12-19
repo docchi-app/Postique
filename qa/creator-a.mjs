@@ -147,6 +147,27 @@ await pg.waitForTimeout(300);
 check((await pg.locator('.cr-grid .card').count()) === 1, 'A5 a chip filters the feed to its job');
 await pg.evaluate(() => window.scrollTo(0, 0));
 
+/* ---------------- Today -> Edit makes a real Creator draft with the kit's photo and opens it (A6, seam 4) */
+await pg.click('.cr-edit2');
+await pg.waitForSelector('.editor.v2', { timeout: 10000 });
+await pg.waitForTimeout(1200);
+const draft = await pg.evaluate(
+  () =>
+    new Promise((res) => {
+      const q = indexedDB.open('postique-drafts');
+      q.onsuccess = () => {
+        const t = q.result.transaction('drafts').objectStore('drafts').getAll();
+        t.onsuccess = () => res(t.result.map((r) => ({ tplId: r.tplId, v: r.v, creator: JSON.parse(r.json).creator, photos: r.photoIds.length })));
+      };
+    }),
+);
+check(draft.length === 1 && /^cr-/.test(draft[0].tplId) && draft[0].creator?.job === draft[0].tplId.replace(/-(status916|feed45|reel916)$/, ''), 'A6 Edit made a Creator draft (job, fmt, look saved) and opened the editor', JSON.stringify(draft[0]));
+check(draft[0].photos >= 1 || /cr-prices|cr-offer/.test(draft[0].tplId), 'A6 the draft carries the photo of today');
+await pg.click('.editor.v2 button >> nth=0');
+await pg.waitForTimeout(800);
+await pg.waitForSelector('.cr-today');
+await pg.waitForTimeout(400);
+
 /* ---------------- Today (A6) */
 const todayJob = () => pg.evaluate(() => document.querySelector('.cr-today-tx b')?.textContent);
 const first = await todayJob();
@@ -196,6 +217,14 @@ check(kit2.photoIds.every((id) => photosLeft.some((p) => p.id === id)), 'A4 free
 check(starIds.every((id) => photosLeft.some((p) => p.id === id)), 'A4 freeing space never deletes starred photos');
 check(photosLeft.length === kit2.photoIds.length + starIds.length, 'A4 everything else (both sides of Recent) went first', `(${photosLeft.length} left: ${kit2.photoIds.length} kit + ${starIds.length} star)`);
 
+/* ---------------- the kit counts toward the shared 400 MB cap (A4) */
+const used = await pg.evaluate(async () => {
+  const d = await import('/src/drafts/db.ts');
+  const ks = await import('/src/creator/kitStore.ts');
+  return { cap: d.usageOf([]).bytes, kit: await ks.kitStore.usage() };
+});
+check(used.kit > 0 && used.cap === used.kit, 'A4 usageOf() includes the kit database bytes', `(${used.kit} bytes)`);
+
 /* ---------------- Settings kit row (A7) */
 await pg.reload();
 await pg.waitForSelector('.cr-today');
@@ -220,11 +249,11 @@ await pg.click('text=/New price list|नई रेट लिस्ट/');
 await pg.fill('.cr-ltitle', 'Menu');
 await pg.fill('.cr-item input >> nth=0', 'Cake');
 await pg.fill('.cr-item .cr-price', '1,100');
+await shot(pg, '11-kit-lists');
 await pg.click('.cr-back');
 await pg.waitForTimeout(300);
 const lists = (await readKit(pg)).priceLists;
 check(lists.length === 1 && lists[0].items[0]?.price === '1,100', 'A7 a price list is saved', JSON.stringify(lists));
-await shot(pg, '11-kit-lists');
 const seedBefore = (await readKit(pg)).colour.seed;
 await pg.click('.cr-fbtn');
 await pg.click('.cr-sw >> nth=7');

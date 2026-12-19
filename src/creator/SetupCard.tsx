@@ -115,7 +115,7 @@ export function SetupCard({ lang, phase, name: saved, kind: savedKind, onPersona
           <input
             ref={inp}
             value={name}
-            maxLength={40}
+            maxLength={60}
             enterKeyHint="next"
             autoComplete="off"
             autoCapitalize="words"

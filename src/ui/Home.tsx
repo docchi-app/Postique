@@ -205,7 +205,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
           onEditName={() => setRenaming(true)}
         />
       )}
-      {music && !phase && (
+      {music && !phase && (!cr || ready) && (
         <button className="hero" onClick={onMusic}>
           <span className="hero-stack" aria-hidden>
             {covers.length ? covers.map((c) => <HeroCover key={c.id} song={c} />) : (
@@ -247,7 +247,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
           </div>
         </>
       )}
-      {side === 'creator' && cr && ready && kit ? (
+      {side === 'creator' && cr && !ready ? null : side === 'creator' && cr && kit ? (
         <CreatorFeed
           s={s}
           lang={lang}
@@ -262,7 +262,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
         />
       ) : (
         <>
-          {side === 'creator' && cr && ready && !kit && choice === 'personal' && (
+          {side === 'creator' && cr && !kit && choice === 'personal' && (
             <button
               className="cr-set-row"
               onClick={() => setChoice('creator')}

@@ -118,7 +118,7 @@ function KitFields({ lang, kit, onLists, onClose }: { lang: Lang; kit: Kit; onLi
       <div className="setlist cr-fields">
         <label className="cr-f">
           <span>{t.fName}</span>
-          <input value={name} maxLength={40} autoComplete="off" onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+          <input value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
           {guessLang(name) === 'hi' && kit.lang !== 'hi' && <small>{t.hindiNote}</small>}
         </label>
         <div className="cr-f">
@@ -208,6 +208,11 @@ function KitFields({ lang, kit, onLists, onClose }: { lang: Lang; kit: Kit; onLi
             setDel(false);
             setChoice('personal');
             setLater(false);
+            try {
+              localStorage.removeItem('postique.creator.today');
+            } catch {
+              // nothing to clear
+            }
             void kitStore.del().then(onClose);
           }}
         />
@@ -259,7 +264,7 @@ function PriceLists({ lang, kit, onDone }: { lang: Lang; kit: Kit; openId: strin
           </div>
           {l.items.map((it, i) => (
             <div key={i} className="cr-item">
-              <input value={it.name} maxLength={40} placeholder={t.fName} aria-label={t.fName} onChange={(e) => edit(l.id, (x) => ({ ...x, items: x.items.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)) }))} onBlur={flush} />
+              <input value={it.name} maxLength={60} placeholder={t.fName} aria-label={t.fName} onChange={(e) => edit(l.id, (x) => ({ ...x, items: x.items.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)) }))} onBlur={flush} />
               <input className="cr-price" value={it.price} maxLength={14} inputMode="decimal" placeholder="₹" aria-label="₹" onChange={(e) => edit(l.id, (x) => ({ ...x, items: x.items.map((y, j) => (j === i ? { ...y, price: e.target.value } : y)) }))} onBlur={flush} />
               <button aria-label="✕" onClick={() => commit(lists.map((x) => (x.id === l.id ? { ...x, items: x.items.filter((_, j) => j !== i) } : x)))}>
                 ✕
