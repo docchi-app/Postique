@@ -25,6 +25,7 @@ import type { ReelMusic, Song, Vibe } from '../../music/types';
 import type { Fmt, Kit, KitKind } from '../contract';
 import { templateFor } from '../jobs';
 import { creatorDraw, liveKit } from '../live';
+import { kitStore } from '../kitStore';
 import type { CaptionFacts } from './caption';
 
 export type RenderOpts = {
@@ -165,9 +166,10 @@ export async function shareRender(draftId: string, fmt: Fmt): Promise<Blob[]> {
 
 /** The caption facts of a Creator draft: the shop's name, and an item only when the post's name is an item the person has in their own price list. */
 export function factsOf(d: Draft): Omit<CaptionFacts, 'number'> {
+  // The neutral kit's "Your shop" is a stand-in, not a fact: with no kit made the caption carries no name (X2).
   const k = liveKit();
   const job = d.creator!.job;
-  const name = k.name.trim();
+  const name = kitStore.peek() ? k.name.trim() : '';
   const lang = k.lang === 'hi' ? 'hi' : 'en';
   const typed = (d.text.name ?? '').trim().toLowerCase();
   const item = typed ? k.priceLists.flatMap((l) => l.items).find((i) => i.name.trim().toLowerCase() === typed) : undefined;

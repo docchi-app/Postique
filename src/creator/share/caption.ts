@@ -49,7 +49,7 @@ export function hashtagOf(name: string): string {
 
 const T = {
   en: {
-    newin: (n: string) => `New this week at ${n}.`,
+    newin: (n: string) => (n ? `New this week at ${n}.` : 'New this week.'),
     newinItem: (i: string) => `New in: ${i}.`,
     offer: (n: string) => `Offer at ${n}.`,
     restock: (n: string) => `Back in stock at ${n}.`,
@@ -60,7 +60,7 @@ const T = {
     per: (p: string, per: string) => `${p}${per ? ' for ' + per : ''}`,
   },
   hi: {
-    newin: (n: string) => `इस हफ़्ते ${n} में नया।`,
+    newin: (n: string) => (n ? `इस हफ़्ते ${n} में नया।` : 'इस हफ़्ते नया।'),
     newinItem: (i: string) => `नया: ${i}।`,
     offer: (n: string) => `${n} पर ऑफ़र।`,
     restock: (n: string) => `${n} में फिर से स्टॉक में।`,
@@ -82,7 +82,7 @@ export function buildCaption(f: CaptionFacts): string {
     : '';
   let lead: string;
   if (f.greeting) lead = clean(f.greeting) + (name ? ` ${f.lang === 'hi' ? '— ' : ''}${name}` : '');
-  else if (f.job === 'cr-newin') lead = itemText ? t.newinItem(itemText) : name ? t.newin(name) : '';
+  else if (f.job === 'cr-newin') lead = itemText ? t.newinItem(itemText) : t.newin(name);
   else if (f.job === 'cr-offer') lead = f.offer ? `${clean(f.offer)}${/[.!?।]$/.test(clean(f.offer)) ? '' : '.'}` : name ? t.offer(name) : '';
   else if (f.job === 'cr-restock') lead = itemText ? (name ? t.restockItem(itemText, name) : `${itemText}.`) : name ? t.restock(name) : '';
   else if (f.job === 'cr-prices') lead = name ? t.prices(name) : '';

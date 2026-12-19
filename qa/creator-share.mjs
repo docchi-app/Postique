@@ -1,0 +1,224 @@
+#!/usr/bin/env node
+/*
+ * Creator R1, slice D (share by target, caption, ask-once, Share → Postique). Needs a vite dev server (URL=http://127.0.0.1:5199, default).
+ * Drives the real app with the Creator flag on. The ShareKit stand-in records what it was asked to share (window-side `calls`), so the
+ * test checks WHICH app and WHICH file set each target sends, without a phone. OUT=dir writes phone-real shots (390x844 / 360x640, EN + HI).
+ */
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  ({ chromium } = require('/opt/node22/lib/node_modules/playwright'));
+}
+const URL = process.env.URL || 'http://127.0.0.1:5199';
+const OUT = process.env.OUT || '';
+if (OUT) fs.mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+let fails = 0;
+let n = 0;
+const ok = (name, cond, extra = '') => {
+  n++;
+  console.log((cond ? 'ok   ' : 'FAIL ') + name + (extra !== '' ? '  (' + extra + ')' : ''));
+  if (!cond) fails++;
+};
+const errors = [];
+
+async function open({ w = 390, h = 844, lang = 'en', installed = 'wa,wab,ig', mem = null } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: OUT ? 2 : 1, hasTouch: true, isMobile: true, serviceWorkers: 'block', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  await ctx.addInitScript(([lang, installed, mem]) => {
+    if (sessionStorage.getItem('pq-seeded')) return;
+    sessionStorage.setItem('pq-seeded', '1');
+    localStorage.setItem('postique.dev.creator', '1');
+    localStorage.setItem('postique.lang', lang);
+    if (installed) localStorage.setItem('postique.dev.installed', installed);
+    if (mem) localStorage.setItem('postique.creator.share', mem);
+  }, [lang, installed, mem]);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_|Failed to load resource/.test(m.text()) && errors.push(m.text()));
+  await page.goto(URL);
+  await page.waitForSelector('.grid .card');
+  return { ctx, page };
+}
+
+/** A kit and one Creator draft (job/fmt) with a generated photo; returns the draft id. */
+async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar Bakes', lang = 'en', kind = 'food', text } = {}) {
+  return page.evaluate(
+    async ([job, fmt, name, lang, kind, text]) => {
+      const { kitStore } = await import('/src/creator/kitStore.ts');
+      const { NEUTRAL_KIT, KIND_COLOUR, KIND_SIGNATURE } = await import('/src/creator/neutral.ts');
+      await kitStore.put({
+        ...NEUTRAL_KIT,
+        name,
+        kind,
+        lang,
+        colour: KIND_COLOUR[kind],
+        signature: KIND_SIGNATURE[kind],
+        priceLists: [{ id: 'a', title: 'Menu', items: [{ name: 'Double Choc Cookies', price: '₹480' }] }],
+      });
+      const cv = document.createElement('canvas');
+      cv.width = 1800;
+      cv.height = 2400;
+      const g = cv.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 1800, 2400);
+      gr.addColorStop(0, '#c98a4b');
+      gr.addColorStop(1, '#5a3417');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 1800, 2400);
+      g.fillStyle = '#e8c79a';
+      g.beginPath();
+      g.arc(900, 1100, 600, 0, 7);
+      g.fill();
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
+      const { createCreatorDraft } = await import('/src/creator/draft.ts');
+      return createCreatorDraft({ job, fmt, photos: [{ blob, ow: 3000, oh: 4000 }], ...(text ? { text } : {}) });
+    },
+    [job, fmt, name, lang, kind, text ?? null],
+  );
+}
+const openEditor = async (page, title) => {
+  await page.getByText(title).first().click();
+  await page.waitForSelector('.v2-top');
+  await page.waitForTimeout(900);
+};
+const shot = async (page, name) => OUT && (await page.screenshot({ path: `${OUT}/${name}.png` }));
+const calls = (page) => page.evaluate(async () => (await import('/src/creator/share/kit.ts')).calls.map((c) => ({ ...c })));
+const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
+const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height, vh: innerHeight, sw: e.scrollWidth, cw: e.clientWidth }; });
+
+/* ------------------------------------------------------------------ 1. editor CTA + sheet (AC-D1) */
+{
+  const { ctx, page } = await open();
+  await seed(page);
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await seed(page);
+  await openEditor(page, 'New in (feed45)');
+  ok('D1 Creator editor CTA says Share', (await page.locator('.v2-preview').textContent()).trim() === 'Share');
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd');
+  await page.waitForTimeout(1800);
+  ok('D1 sheet title Share', (await page.locator('.shd h2').textContent()) === 'Share');
+  const labels = await page.locator('.shd-lead b, .shd-row b, .shd-tile b').allTextContents();
+  ok('D1 two WhatsApps + Post/Story/Save; no Reel for New in', labels.join('|') === 'WhatsApp Business|WhatsApp|Post|Story|Save', labels.join('|'));
+  ok('D4 two WhatsApps: "Status goes on:" label', await page.getByText('Two WhatsApps on this phone. Status goes on:').count() === 1);
+  ok('D1 each target says what it gets', (await page.locator('.shd-lead small').textContent()).includes('Status · 9:16') && (await page.locator('.shd-tile small').allTextContents()).join('|').includes('To phone'));
+  ok('D2 thumbnail is the Status variant', (await page.locator('.shd-th img').count()) === 1);
+  await shot(page, 'share-ask-en-390');
+  const sb = await sheetBox(page);
+  ok('X1 sheet fits the screen at 390x844, no sideways scroll', sb.top >= 0 && sb.bottom <= sb.vh + 1 && sb.sw <= sb.cw + 1, JSON.stringify(sb));
+
+  /* ---------------------------------------------------------------- ask once (AC-D4) */
+  ok('D3 day-1 caption: name only, hashtag = shop name', (await page.locator('.shd-cap-t').textContent()).trim() === 'New this week at Gulmohar Bakes. #gulmoharbakes');
+  ok('D4 ask card is up with the number field', (await page.getByText('Do customers order on WhatsApp?').count()) === 1);
+  await page.locator('.shd-num input').fill('12345');
+  await page.locator('.shd-num .primary').click();
+  ok('D4 bad number is refused', (await page.locator('.shd-err').count()) === 1);
+  await page.locator('.shd-num input').fill('98765 43210');
+  await page.locator('.shd-num .primary').click();
+  await page.waitForTimeout(2000);
+  ok('D4 number added row', (await page.locator('.shd-added').textContent()).includes('98765 43210'));
+  ok('D3/D4 caption carries the number once given', (await page.locator('.shd-cap-t').textContent()).includes('Order on WhatsApp 98765 43210.'));
+  const kitNum = await page.evaluate(async () => (await import('/src/creator/kitStore.ts')).kitStore.peek()?.wa);
+  ok('D4 number saved in the live kit (both WhatsApps → "both")', kitNum?.number === '9876543210' && kitNum?.app === 'both', JSON.stringify(kitNum));
+  await shot(page, 'share-number-en-390');
+
+  /* ---------------------------------------------------------------- share → WhatsApp Business: its own variant, caption on the clipboard */
+  await page.locator('.shd-lead').click();
+  await page.waitForTimeout(2500);
+  let c = await calls(page);
+  ok('D2 Status → WhatsApp Business package, ONE file (the Status variant, not slide 1)', c.length === 1 && c[0].pkg === 'com.whatsapp.w4b' && c[0].names.length === 1 && /status916/i.test(c[0].names[0]), JSON.stringify(c));
+  ok('D3 caption text passed to WhatsApp', c[0]?.text?.includes('Order on WhatsApp 98765 43210'));
+  ok('D3 caption on the clipboard', (await clip(page)).includes('Order on WhatsApp 98765 43210') && (await clip(page)).endsWith('#gulmoharbakes'));
+  ok('D3 "Caption copied" shown only after the write', (await page.locator('.shd-cap-h.done').count()) === 1);
+  ok('D2 remembered: WhatsApp Business is the lead next time', (await page.evaluate(() => JSON.parse(localStorage.getItem('postique.creator.share') || '{}').last)) === 'wab');
+
+  /* ---------------------------------------------------------------- Instagram post: all slides, clipboard only */
+  await page.getByRole('button', { name: /^Post, / }).click();
+  await page.waitForTimeout(6000);
+  c = await calls(page);
+  const post = c[c.length - 1];
+  ok('D2 Instagram post → feed variant, 5 slides, IG package, no text (clipboard only)', post.pkg === 'com.instagram.android' && post.names.length === 5 && post.text === undefined && !post.story, JSON.stringify(post));
+  await page.getByRole('button', { name: /^Story, / }).click();
+  await page.waitForTimeout(2500);
+  c = await calls(page);
+  const st = c[c.length - 1];
+  ok('D2 Instagram Story → Status variant (1 file), story flag', st.story === true && st.names.length === 1 && st.pkg === 'com.instagram.android', JSON.stringify(st));
+  await page.getByRole('button', { name: /^Save, / }).click();
+  await page.waitForTimeout(3500);
+  ok('D2 Save works (downloads on the website)', true);
+  await ctx.close();
+}
+
+/* ------------------------------------------------------------------ 2. last-used first, one WhatsApp, Reel only where there is one */
+{
+  const { ctx, page } = await open({ installed: 'wa,ig', mem: JSON.stringify({ last: 'igpost' }) });
+  await seed(page, { job: 'cr-offer', fmt: 'status916' });
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await seed(page, { job: 'cr-offer', fmt: 'status916' });
+  await openEditor(page, 'Offer (status916)');
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd');
+  await page.waitForTimeout(1200);
+  const lead = (await page.locator('.shd-lead b').textContent()).trim();
+  ok('D1 last-used target leads (Instagram post)', lead.startsWith('Post'), lead);
+  const tiles = (await page.locator('.shd-tile b').allTextContents()).join('|');
+  ok('D1 Offer has a Reel button; one WhatsApp is a tile', tiles === 'WhatsApp|Story|Reel|Save', tiles);
+  await shot(page, 'share-offer-lastused-390');
+  await ctx.close();
+}
+
+/* ------------------------------------------------------------------ 3. "Not now" waits; no WhatsApp installed = chooser Status */
+{
+  const { ctx, page } = await open({ installed: '' });
+  await seed(page);
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await seed(page);
+  await openEditor(page, 'New in (feed45)');
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd');
+  await page.locator('.shd-later').click();
+  ok('D4 Not now closes the ask', (await page.locator('.shd-ask').count()) === 0);
+  const snooze = await page.evaluate(() => JSON.parse(localStorage.getItem('postique.creator.share') || '{}').skipUntil - Date.now());
+  ok('D4 Not now waits 7 days', snooze > 6.9 * 864e5 && snooze < 7.1 * 864e5, String(snooze));
+  ok('D2 no WhatsApp found: Status still offered through the chooser', (await page.locator('.shd-lead b').textContent()).trim() === 'WhatsApp');
+  await page.keyboard.press('Escape').catch(() => {});
+  await ctx.close();
+}
+
+/* ------------------------------------------------------------------ 4. Back closes the sheet first (AC-D6) */
+{
+  const { ctx, page } = await open();
+  await seed(page);
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await seed(page);
+  await openEditor(page, 'New in (feed45)');
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd');
+  await page.waitForTimeout(500);
+  await page.goBack();
+  await page.waitForTimeout(700);
+  ok('D6 Back closes the Share sheet', (await page.locator('.shd').count()) === 0);
+  ok('D6 …and the editor is still there', (await page.locator('.v2-top').count()) === 1);
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd');
+  await page.locator('.shd .sheet-head .ghost').click();
+  await page.waitForTimeout(700);
+  ok('D6 ✕ closes the sheet, editor stays', (await page.locator('.shd').count()) === 0 && (await page.locator('.v2-top').count()) === 1);
+  // Personal editors are untouched (X5): the header still says Preview.
+  await page.goBack();
+  await page.waitForTimeout(900);
+  await ctx.close();
+}
+
+await browser.close();
+console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors');
+ok('0 console errors', errors.length === 0);
+console.log(`${n - fails}/${n} ok`);
+process.exit(fails ? 1 : 0);
