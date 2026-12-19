@@ -18,6 +18,7 @@ await build({
   stdin: { contents: `export * from './src/templates/creator/pricesLayout'; export * from './src/templates/creator/offerLayout';`, resolveDir: root, loader: 'ts' },
   bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error',
 });
+globalThis.DOMMatrix ??= class {}; // contract.ts (imported for FMT_PX) builds one at load; the maths never uses it
 const B = await import(pathToFileURL(out).href);
 let n = 0;
 const ok = (name, fn) => (fn(), n++, console.log('ok   ' + name));
