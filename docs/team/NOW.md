@@ -44,6 +44,7 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
     - sharein FAILED: pending cap saw 5 ready, no failed. android/ and shareKit are identical to main (green there), and the emulator showed ColorBuffer errors, so it is probably a flake. Recheck on the next run; if it repeats, investigate.
     - Fix shas (all done, builders archived): D 49dde11, B2 2e82692, C f891f57, B1 0d9b5fa, A 2c0024b (18:07Z). Integrator 2 session_01DKV8rfiG7mWE4WwgpbF78L merging all five; then CI once + Review DA re-check.
     - 19:40Z: CI 50527717167 on 0c84e62: apk OK (APK sent to owner), Review DA re-check PASS (DA archived). ota + sharein FAIL on both creator-r1 runs, green on main → likely real; fixer session_01DKV8rgwe4RjKeTQM92wNnN on fix/creator-r1-ci. Merge to main blocked until both green. Launch film v4 in progress (promo/launch-film-v4, local subagent).
+    - Launch film: v4 sent (promo/launch-film-v4 02cabcd). Owner note for tomorrow: chat phone zoomed in too much, leave some space around it. Other v4 gaps: soft post canvases, "Taking orders?" placeholder on Offer, bubble ghosting, simple morph. Track is the owner's Pixabay file (never commit it). Use a fresh session (v4 subagent hit 250K).
   - MERGE GATES before main:
     - Gate the 7-tap Creator toggle (Review DA S5), or get the owner's OK to leave it.
     - Spec AC-N4: IG Story = feed + hint (no FB App ID).
