@@ -5,14 +5,15 @@
  */
 import { PX } from '../../creator/contract';
 import { autoFrame } from '../../creator/jobs';
+import { markAll } from '../../creator/contract';
 import { themeOf } from '../../creator/oklch';
 import { creatorOf } from './stubs';
 import type { Template } from '../../engine/types';
 import { INK, PAPER, face, isHi, rrectPath } from './paint';
 import { RESTOCK_R, pickSize } from './geom';
 import { fitSpec, fitWord } from './fitspecs';
-import { addMark, frame, fill, makeCx, paperGrain, post, txt, wordmark, type Cx } from './kitdraw';
-import { ringText } from './ring';
+import { addMark, addPill, frame, fill, makeCx, paperGrain, post, sharperChip, txt, wordmark, type Cx } from './kitdraw';
+import { warpRingText } from '../../engine/ring-text';
 import { parsePrice } from './kitdraw';
 
 const FIELDS: Template['fields'] = [
@@ -70,8 +71,22 @@ function stamp(cx: Cx, story: boolean, full: boolean, W: number) {
   ctx.stroke();
   addMark(cx, { kind: 'opaque', x: sx, y: sy, w: D, h: D, loud: true, tag: 'stamp' });
   const ring = ringLabel(cx);
-  ringText(ctx, ring.s, sx, sy, D, story ? 32 : 26, PAPER, ring.hi || cx.hi);
-  addMark(cx, { kind: 'text', x: sx + 20, y: sy + 20, w: D - 40, h: 40, text: ring.s, px: story ? 32 : 26, pill: true, tag: 'ring' });
+  const hiR = ring.hi || cx.hi;
+  const rs = story ? 32 : 26;
+  const rBase = D / 2 - rs * 0.95;
+  ctx.save();
+  ctx.scale(PX, PX);
+  const rr = warpRingText(ctx, ring.s, {
+    cx: cxm / PX,
+    cy: cym / PX,
+    r: rBase / PX,
+    size: rs,
+    font: (px) => (hiR ? `700 ${px}px Mukta, "Anek Devanagari", sans-serif` : face('lab', px, false, 600)),
+    color: PAPER,
+    fill: 2 * Math.PI * rBase * 0.97,
+  });
+  ctx.restore();
+  markAll(rr.marks, cx.ox, 0);
   // the word, centred in the disc
   const wHi = isHi(word);
   const lh = (wHi ? 1.15 : 0.9) * f.res.size;
@@ -84,7 +99,8 @@ function draw(cx: Cx, story: boolean) {
   const { look } = cx.c;
   const W = 1080;
   const H = story ? 1920 : 1350;
-  const fr = autoFrame('cr-restock', look.frame, cx.sharp, cx.c.kit).frame;
+  const af = autoFrame('cr-restock', look.frame, cx.sharp, cx.c.kit);
+  const fr = af.frame;
   const full = fr === 'bleed';
   const textCol = full ? PAPER : th.ink;
   if (full) {
@@ -114,6 +130,7 @@ function draw(cx: Cx, story: boolean) {
   txt(cx, '', 72, story ? 1330 : full ? 950 : 962, { role: 'disp', size: f.res.size, lines: f.res.lines, col: textCol, pill: full, tag: 'headline' });
   const name = val(cx, 'name');
   const price = parsePrice(val(cx, 'price'));
+  if (!name && !price) addPill(cx, cx.T.addPrice, 72, story ? 1546 : 1196, 60);
   if (name || price) {
     const y = story ? 1546 : 1196;
     let x = 72;
@@ -136,6 +153,7 @@ function draw(cx: Cx, story: boolean) {
       outlinedPill(cx, parts, x, y, 60, full ? PAPER : 'transparent', full ? PAPER : th.ink, full ? INK : th.ink);
     }
   }
+  if (af.auto) sharperChip(cx, 72, story ? 332 : 1270);
   paperGrain(cx, W, H);
 }
 

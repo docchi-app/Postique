@@ -285,3 +285,30 @@ export const MONTHS = {
   hi: ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'],
 };
 export const monthName = (hi: boolean, d = new Date()) => MONTHS[hi ? 'hi' : 'en'][d.getMonth()];
+
+/** Preview-only: a dashed "add" pill where a fact is missing (X2: the saved post collapses it). Draws and logs nothing in an export (`c.preview` false). */
+export function addPill(cx: Cx, label: string, x: number, y: number, h: number, anchor: 'left' | 'right' | 'center' = 'left') {
+  if (!cx.c.preview) return;
+  const { ctx } = cx;
+  const font = face('body', 28, isHi(label), 600);
+  ctx.font = font;
+  const tw = ctx.measureText('+ ' + label).width;
+  const w = Math.round(tw + h);
+  const left = anchor === 'right' ? x - w : anchor === 'center' ? x - w / 2 : x;
+  ctx.save();
+  ctx.setLineDash([10, 8]);
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = ink2(cx.th);
+  rrectPath(ctx, left, y, w, h, h / 2);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = ink2(cx.th);
+  ctx.textBaseline = 'middle';
+  ctx.fillText('+ ' + label, left + h / 2, y + h / 2 + 1);
+}
+
+/** Preview-only chip: the frame asked for was swapped for the shop's own because the photo is soft. */
+export function sharperChip(cx: Cx, x: number, y: number) {
+  if (!cx.c.preview) return;
+  pill(cx, [{ s: cx.hi ? 'साफ़ दिखने के लिए फ़्रेम किया' : 'Framed to look sharper', font: face('body', 26, cx.hi, 600), gap: 0 }], { x, y, h: 52, bg: 'rgba(27,23,20,.78)', col: PAPER, tag: 'sharper chip' });
+}

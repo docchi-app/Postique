@@ -1,3 +1,4 @@
+import { newinCopy, restockCopy } from './copy-b';
 import { JOB_IDS, type FrameId, type Fmt, type Job, type JobId, type Kit, type Look, type Size } from './contract';
 
 /*
@@ -24,7 +25,7 @@ const signatureFrame = (job: JobId, k: Kit, frames: FrameId[]): FrameId | undefi
   return f && frames.includes(f) ? f : undefined;
 };
 
-function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] = {}, nameKeys: string[] = ['name']): Job {
+function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] = {}, nameKeys: string[] = ['name'], copy: Job['copy'] = (k: Kit) => ({ name: k.name })): Job {
   const first = formats[0];
   return {
     id,
@@ -33,16 +34,15 @@ function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] 
     options: { sizes: SIZES, frames, needsSharp: frames.filter((f) => f === 'bleed') },
     pages,
     nameKeys,
-    // B0 stub: the shop's own name only (a real post adds the product and price the person types).
-    copy: (k: Kit) => ({ name: k.name }),
+    copy,
     defaults: (k: Kit): Look => ({ style: 'elegant', size: 'M', frame: signatureFrame(id, k, frames) ?? frames[0], swatch: 'tint' }),
   };
 }
 
 export const JOBS: Record<JobId, Job> = {
-  'cr-newin': make('cr-newin', ['feed45', 'status916'], ['scallop', 'print', 'cameo', 'stack'], { feed45: 5 }),
+  'cr-newin': make('cr-newin', ['feed45', 'status916'], ['scallop', 'print', 'cameo', 'stack'], { feed45: 5 }, ['name'], newinCopy),
   'cr-offer': make('cr-offer', ['status916', 'reel916', 'feed45'], ['circle', 'scallopc', 'ticket', 'stamp']),
-  'cr-restock': make('cr-restock', ['status916', 'feed45'], ['bleed', 'print', 'deckle', 'cameo']),
+  'cr-restock': make('cr-restock', ['status916', 'feed45'], ['bleed', 'print', 'deckle', 'cameo'], {}, ['name', 'sub'], restockCopy),
   'cr-prices': make('cr-prices', ['feed45', 'status916'], ['print', 'deckle', 'scallop']),
 };
 

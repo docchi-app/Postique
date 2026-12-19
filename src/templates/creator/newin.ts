@@ -13,7 +13,7 @@ import { SLIDE_H, SLIDE_W, STORY_H } from '../../engine/types';
 import { INK, face, isHi } from './paint';
 import { DETAIL, NEWIN_R, pickSize } from './geom';
 import { fitSpec, fitWord, type FitSpec } from './fitspecs';
-import { alpha, frame, fill, ink2, makeCx, monthName, paperGrain, post, pricePill, rule, statusCta, txt, wordmark, type Cx } from './kitdraw';
+import { addPill, alpha, frame, fill, ink2, makeCx, monthName, paperGrain, post, pricePill, rule, statusCta, txt, wordmark, type Cx } from './kitdraw';
 import { addMark } from './kitdraw';
 
 const FIELDS: Template['fields'] = [
@@ -88,6 +88,7 @@ function slide0(cx: Cx) {
   if (fr !== 'print') rightLabel(cx, false);
   txt(cx, '', 72, cx.hi ? 1024 : 1030, { role: 'disp', size: hd.res.size, lines: hd.res.lines, col: th.ink, loud: !price, tag: 'name' });
   if (price) pricePill(cx, price.text, { x: 1008, y: 1062, h: 64, anchor: 'right', loud: true, size: price.res.size });
+  else addPill(cx, cx.T.addPrice, 1008, 1062, 64, 'right');
 }
 
 function detail(cx: Cx, i: number) {
@@ -141,6 +142,7 @@ function slide4(cx: Cx) {
     }
   });
   if (rows.length) fill(cx, 72, 330 + rows.length * 232, 936, 2, rule(th));
+  else addPill(cx, cx.T.addNumber, 72, 330, 72);
   // the product, small, in the shop's own frame
   const sig = detailFrame(JOBS['cr-newin'].defaults(cx.c.kit).frame);
   frame(cx, sig === 'print' ? 'stack' : sig, { x: 66, y: 1074, w: 164, h: 210 }, look.size, { zoom: 1.1, seed: 9, rot: sig === 'print' ? 0 : undefined });
@@ -185,6 +187,7 @@ function drawStatus(cx: Cx) {
   const L = cx.hi;
   txt(cx, '', 72, L ? 1240 : 1252, { role: 'disp', size: hd.res.size, lines: hd.res.lines, col: th.ink, loud: !price, tag: 'name' });
   if (price) pricePill(cx, price.text, { x: 1008, y: 1270, h: 72, anchor: 'right', loud: true, size: price.res.size });
+  else addPill(cx, cx.T.addPrice, 1008, 1270, 72, 'right');
   statusCta(cx, 1580);
   void look;
   paperGrain(cx, 1080, 1920);
