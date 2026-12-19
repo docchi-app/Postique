@@ -515,3 +515,71 @@
     animation-duration: 2.4s;
   }
 }
+
+/* ---- "What is it?" in the editor dock (screens 18 / 18b) ---- */
+.wii {
+  padding: 8px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wii-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 0 var(--gutter);
+}
+.wii-h b {
+  font-size: 14px;
+  font-weight: 700;
+}
+.wii-h small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.wii-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px var(--gutter);
+  scroll-padding: 0 var(--gutter);
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.wii-chips::-webkit-scrollbar {
+  display: none;
+}
+.wii-chip {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.wii-chip.on {
+  background: var(--text);
+  color: #0b0b0c;
+  border-color: var(--text);
+  font-weight: 600;
+}
+.wii-p {
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.wii-n {
+  margin: 0;
+  padding: 0 var(--gutter);
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+@media (max-height: 759px) {
+  .wii-n {
+    display: none;
+  }
+}

@@ -29,8 +29,12 @@ const errors = [];
 async function open({ w = 390, h = 844, lang = 'en', installed = 'wa,wab,ig', mem = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: OUT ? 2 : 1, hasTouch: true, isMobile: true, serviceWorkers: 'block', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.addInitScript(([lang, installed, mem]) => {
-    if (sessionStorage.getItem('pq-seeded')) return;
-    sessionStorage.setItem('pq-seeded', '1');
+    try {
+      if (sessionStorage.getItem('pq-seeded')) return;
+      sessionStorage.setItem('pq-seeded', '1');
+    } catch {
+      return; // about:blank
+    }
     localStorage.setItem('postique.dev.creator', '1');
     localStorage.setItem('postique.lang', lang);
     if (installed) localStorage.setItem('postique.dev.installed', installed);
@@ -214,6 +218,106 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   // Personal editors are untouched (X5): the header still says Preview.
   await page.goBack();
   await page.waitForTimeout(900);
+  await ctx.close();
+}
+
+/* ------------------------------------------------------------------ 5. Share → Postique (AC-D5) */
+const makePending = (page, specs) =>
+  page.evaluate(async (specs) => {
+    const out = [];
+    for (const [i, sp] of specs.entries()) {
+      let blob;
+      if (sp === 'bad') blob = new Blob(['not a photo at all'], { type: 'text/plain' });
+      else {
+        const cv = document.createElement('canvas');
+        cv.width = 1500;
+        cv.height = 2000;
+        const g = cv.getContext('2d');
+        g.fillStyle = `hsl(${30 + i * 40} 60% 45%)`;
+        g.fillRect(0, 0, 1500, 2000);
+        g.fillStyle = '#f2d7a8';
+        g.beginPath();
+        g.arc(750, 900, 500, 0, 7);
+        g.fill();
+        blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
+      }
+      out.push({ id: 'p' + i + '-' + Math.random().toString(36).slice(2, 8), uri: URL.createObjectURL(blob) });
+    }
+    window.__pqPending = out;
+    window.dispatchEvent(new Event('postique:shared'));
+    return out.map((o) => o.id);
+  }, specs);
+
+{
+  const { ctx, page } = await open();
+  await seed(page); // kit + one draft (not used here)
+  await makePending(page, ['ok']);
+  await page.waitForSelector('.shi', { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  ok('D5 "Make a post with this photo", already in the shop look', (await page.locator('.shi-ht b').textContent()) === 'Make a post with this photo' && (await page.locator('.shi-ht small').textContent()).includes('Gulmohar Bakes'));
+  const titles = (await page.locator('.shi-card b').allTextContents()).join('|');
+  ok('D5 three Creator jobs rendered in the kit', titles === 'New in|Offer|Restock', titles);
+  ok('D5 each preview is a drawn canvas', (await page.locator('.shi-art canvas').count()) === 3);
+  ok('D5 "Not for the shop? For me" row', (await page.locator('.shi-me b').textContent()) === 'Not for the shop? For me');
+  await shot(page, 'intake-creator-en-390');
+  const ib = await sheetBox(page);
+  ok('X1 intake fits 390x844', ib.bottom <= ib.vh + 1 && ib.sw <= ib.cw + 1, JSON.stringify(ib));
+  // For me → Personal
+  await page.locator('.shi-me').click();
+  await page.waitForTimeout(1200);
+  ok('D5 For me → Personal intake (Photo dump / reel / Trip)', (await page.locator('.shi-card b').allTextContents()).join('|') === 'Photo dump|Photo dump reel|Trip');
+  await shot(page, 'intake-personal-en-390');
+  await page.locator('.shi-me').click();
+  await page.waitForTimeout(900);
+  // New in
+  await page.locator('.shi-card').first().click();
+  await page.waitForSelector('.v2-top', { timeout: 20000 });
+  await page.waitForTimeout(1200);
+  ok('D5 ack(id) after the draft is made (nothing pending)', (await page.evaluate(() => window.__pqPending.length)) === 0);
+  ok('D5 intake sheet gone, editor open on New in', (await page.locator('.shi').count()) === 0 && (await page.locator('.title-name').textContent()).includes('New in'));
+  const words = await page.evaluate(async () => {
+    const db = await import('/src/drafts/db.ts');
+    const recs = (await db.listDrafts()).sort((a, b) => b.updated - a.updated);
+    return JSON.parse(recs[0].json).text;
+  });
+  ok('D5 shared photo says "Fresh today" (no invented product)', words.name === 'Fresh today', JSON.stringify(words));
+  ok('D5 "What is it?" chips from her price list', (await page.locator('.wii-chip').count()) === 1 && (await page.locator('.wii-h b').textContent()) === 'What is it?');
+  await shot(page, 'editor-fresh-en-390');
+  await page.locator('.wii-chip').click();
+  await page.waitForTimeout(500);
+  ok('D5 picking an item names the post (name + price)', (await page.locator('.wii-chip.on').count()) === 1 && (await page.locator('.wii-n').textContent()).includes('all 5 slides'));
+  await shot(page, 'editor-named-en-390');
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd');
+  await page.waitForTimeout(800);
+  ok('D3 caption names the picked item', (await page.locator('.shd-cap-t').textContent()).includes('New in: Double Choc Cookies, ₹480.'), await page.locator('.shd-cap-t').textContent());
+  await ctx.close();
+}
+{
+  // bad file skipped and acked; Personal-only (no kit) goes straight to the Personal door
+  const { ctx, page } = await open();
+  const ids = await makePending(page, ['bad', 'ok']);
+  await page.waitForSelector('.shi', { timeout: 15000 });
+  await page.waitForTimeout(1000);
+  ok('D5 no kit → Personal door, no "For me" row', (await page.locator('.shi-card b').allTextContents()).join('|') === 'Photo dump|Photo dump reel|Trip' && (await page.locator('.shi-me').count()) === 0);
+  ok('D5 a non-photo file is skipped (and acked), the photo is used', (await page.locator('.shi-ht b').textContent()) === 'Make a post with this photo' && !(await page.evaluate(() => window.__pqPending.some((p) => p.id.startsWith('p0')))), ids.join());
+  await page.locator('.shi .ghost').click();
+  await page.waitForTimeout(700);
+  ok('D5 dismissing acks: it does not come back', (await page.locator('.shi').count()) === 0 && (await page.evaluate(() => window.__pqPending.length)) === 0);
+  await ctx.close();
+}
+{
+  // two photos, back closes the intake first, Hindi
+  const { ctx, page } = await open({ lang: 'hi' });
+  await seed(page, { name: 'गुलमोहर बेक्स', lang: 'hi' });
+  await makePending(page, ['ok', 'ok']);
+  await page.waitForSelector('.shi', { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  ok('D5 two photos: "these 2 photos" (Hindi)', (await page.locator('.shi-ht b').textContent()) === 'इन 2 फ़ोटो से पोस्ट बनाएँ', await page.locator('.shi-ht b').textContent());
+  await shot(page, 'intake-creator-hi-390');
+  await page.goBack().catch(() => {});
+  await page.waitForTimeout(800);
+  ok('D6 Back closes the intake sheet', (await page.locator('.shi').count()) === 0);
   await ctx.close();
 }
 

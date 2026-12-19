@@ -51,6 +51,7 @@ import type { CreatorState } from '../creator/contract';
 import { creatorR1 } from './shellFlags';
 import { creatorTools, wordsMeter } from '../creator/tools';
 import { ctaFor } from '../creator/cta';
+import { WhatIsIt } from '../creator/share/WhatIsIt';
 
 export type Draft = {
   tpl: Template;
@@ -2505,6 +2506,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {undo && <button onClick={undoNow}>{s.undo}</button>}
           </div>
         )}
+        {!desktop && creatorR1() && d.creator && <WhatIsIt d={d} set={set} lang={lang} />}
         {dockPanel}
         {bar}
       </div>
