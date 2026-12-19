@@ -21,11 +21,12 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
 ## Live children (report to lead #14)
-- Creator R1 BUILDING (spec v3 features/creator-r1.md @ 8bd440a; Plan DA archived, da/creator-r1 0e67a7f). Integration branch feat/creator-r1 (8bd440a).
-  - Builder N session_01DKV8rixUELthf3r47kvXhx: ShareKit native, feat/creator-sharekit, NATIVE_API 4. Merges to main FIRST (flag off) → APK to the owner's S24 → lead dispatches pages.yml ota_flag=none once → tell the owner the v3 channel froze.
-  - Builder C session_01DKV8rhYLdAaagMWTnLqFEr: B0 contract push on feat/creator-r1 (sends the full sha) → then feat/creator-r1-c (frames, fonts, oklch, fitText, checker).
-  - Deadline D-072: dev + test done by ~02:30Z 2026-12-20; significant by 18:30Z. Spawned and waiting on the B0 sha (lead forwards it): A session_01DKV8rgRhVRifDZnr24rYDi (feat/creator-r1-a), B1 session_01DKV8rjP9n5jCUXHAACdrXf (New in + Restock + Look + meter, feat/creator-r1-b1), B2 session_01DKV8rgy3Piph6dZE47JT7N (Offer + Prices, feat/creator-r1-b2), D session_01DKV8riBNadvnnDcUTSeEZH (share + intake, feat/creator-r1-d; also needs N's wrapper sha).
-  - Lead forwards: B0 sha → A/B1/B2/D; C frames sha → B1/B2; N wrapper sha → D; B1 Look/meter sha → B2. Then Design DA (diff sheets) + Review DA, owner shots page.
+- Creator R1 BUILDING (spec v3 features/creator-r1.md; deadline D-072 ~02:30Z). 15:06Z state:
+  - N ShareKit DONE feat/creator-sharekit @ 0e40d36 (Review DA + 2 security fixes; CI run 50500733526 sharein green). Owner got APK v4 (Creator off) 15:05Z. NEXT: merge N to main (flag off) once ota job green → dispatch pages.yml ota_flag=none → tell owner v3 froze.
+  - A DONE a156be5 (+hidden toggle: 7 taps on "About Postique" in Settings = Creator preview on/off). B1 DONE 7c0a402. D DONE 4e102b4. B2 a071fdd + fix round pending (Prices 12-in-one text-only, K3 section headings, Reel keys).
+  - C = integrator: merging C+N+A+B1+B2+D onto feat/creator-r1 and running all suites → then Review DA + Design DA (diff sheets) in parallel → test APK (CI on feat/creator-r1) + owner review page.
+  - Sessions: N session_01DKV8rixUELthf3r47kvXhx, C session_01DKV8rhYLdAaagMWTnLqFEr, A session_01DKV8rgRhVRifDZnr24rYDi, B1 session_01DKV8rjP9n5jCUXHAACdrXf, B2 session_01DKV8rgy3Piph6dZE47JT7N, D session_01DKV8riBNadvnnDcUTSeEZH.
+  - Gotcha: ota-pack.mjs sw.js regex matched a hashed chunk (fixed on N's branch, lands with N).
 ## Older (lead #13)
 - Transcode CI fix MERGED 6224618 (lead T0, test-only: 30 s Reel 1500 s limit, B7 waits for drain, testHook fault guard). Cause: emulator 30 s export crept past 600 s (red since 370e144, not Season 1). Verified green on run 50454934590. Investigator session_01DKV8rhsUZHDXmR8b2UeN6z → archive.
 - (see top) Creator R1 state is in 'FIRST for lead #14'.
