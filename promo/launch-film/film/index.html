@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Postique launch film</title>
+<style>
+@font-face{font-family:Geist;font-weight:500;src:url(/fonts/Geist-500.ttf)}
+@font-face{font-family:Geist;font-weight:600;src:url(/fonts/Geist-600.ttf)}
+@font-face{font-family:Geist;font-weight:700;src:url(/fonts/Geist-700.ttf)}
+@font-face{font-family:Geist;font-weight:800;src:url(/fonts/Geist-800.ttf)}
+@font-face{font-family:'Instrument Serif';font-style:italic;src:url(/fonts/InstrumentSerif-Italic.ttf)}
+:root{--cream:#F5EEE2;--ink:#16140F;--lime:#D7FF3D;--mute:rgba(22,20,15,.46)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--cream);font-family:Geist,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 38%,#F9F4EA 0%,#F5EEE2 55%,#EFE6D6 100%);overflow:hidden}
+.scene{position:absolute;inset:0;display:none}
+.abs{position:absolute;left:0;top:0;transform-origin:50% 50%;will-change:transform}
+.phone{position:absolute;width:629px;height:1310px;left:225px;top:340px;border-radius:104px;background:var(--ink);box-shadow:0 50px 90px rgba(22,20,15,.20),0 8px 20px rgba(22,20,15,.12)}
+.screen{position:absolute;left:22px;top:22px;width:585px;height:1266px;border-radius:84px;overflow:hidden;background:#FBF7EF}
+.island{position:absolute;left:50%;top:18px;width:150px;height:42px;margin-left:-75px;border-radius:21px;background:var(--ink);z-index:5}
+.hdr{position:absolute;left:0;top:0;right:0;height:170px;background:#FBF7EF;border-bottom:2px solid rgba(22,20,15,.07);z-index:3}
+.hdr .av{position:absolute;left:40px;top:86px;width:64px;height:64px;border-radius:50%;background:var(--lime)}
+.hdr .nm{position:absolute;left:124px;top:88px;font-size:34px;font-weight:700;letter-spacing:-.01em}
+.hdr .st{position:absolute;left:124px;top:128px;font-size:24px;font-weight:500;color:var(--mute)}
+.msgs{position:absolute;left:0;right:0;top:206px;padding:0 36px;display:flex;flex-direction:column;gap:22px}
+.slot{position:relative;display:flex;width:100%}
+.slot.me{justify-content:flex-end}
+.bub{max-width:478px;padding:26px 30px 28px;border-radius:46px;font-size:39px;font-weight:500;line-height:1.18;letter-spacing:-.01em;transform-origin:var(--ox,0%) 100%}
+.me .bub{background:var(--ink);color:var(--cream);border-bottom-right-radius:12px;--ox:100%}
+.fr .bub{background:var(--lime);color:var(--ink);border-bottom-left-radius:12px;--ox:0%}
+.typing{position:absolute;left:0;top:0;padding:34px 40px;border-radius:46px;border-bottom-left-radius:12px;background:var(--lime);display:flex;gap:12px}
+.typing i{width:16px;height:16px;border-radius:50%;background:var(--ink);display:block}
+.inbar{position:absolute;left:36px;right:36px;bottom:50px;height:84px;border-radius:42px;background:rgba(22,20,15,.06);padding:24px 34px;font-size:30px;font-weight:500;color:var(--mute)}
+#appimg{position:absolute;left:0;top:0;width:585px;height:1266px;display:block}
+.tap{position:absolute;border-radius:50%;background:rgba(22,20,15,.28);border:3px solid rgba(255,255,255,.55);pointer-events:none}
+.big{position:absolute;left:0;width:1080px;text-align:center;font-weight:700;letter-spacing:-.05em;line-height:1;white-space:nowrap}
+.mask{position:absolute;left:0;width:1080px;overflow:hidden;text-align:center;padding-bottom:.16em}
+.mask span{display:inline-block;position:relative;font-weight:700;letter-spacing:-.05em;line-height:1;white-space:nowrap}
+.mark{position:absolute;left:-.07em;right:-.07em;top:.46em;bottom:-.02em;background:var(--lime);transform-origin:0 50%;z-index:-1;border-radius:.08em}
+.cap{position:absolute;left:0;width:1080px;top:196px;text-align:center;font-size:76px;font-weight:600;letter-spacing:-.04em;line-height:1}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.02em;line-height:1}
+.dot{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:var(--lime);margin-left:.04em}
+.notif{position:absolute;left:90px;width:900px;height:236px;border-radius:60px;background:#FFFDF8;box-shadow:0 30px 70px rgba(22,20,15,.16),0 4px 14px rgba(22,20,15,.08);padding:34px 40px}
+.notif .ic{position:absolute;left:40px;top:40px;width:104px;height:104px}
+.notif .t{position:absolute;left:176px;top:42px;font-size:34px;font-weight:700;letter-spacing:-.01em}
+.notif .n{position:absolute;right:44px;top:46px;font-size:30px;font-weight:500;color:var(--mute)}
+.notif .b{position:absolute;left:176px;top:94px;right:40px;font-size:46px;font-weight:600;letter-spacing:-.025em;line-height:1.12}
+.reply{position:absolute;padding:34px 62px 40px;border-radius:110px;border-bottom-right-radius:26px;background:var(--lime);font-size:128px;font-weight:800;letter-spacing:-.045em;line-height:1;white-space:nowrap;transform-origin:100% 100%}
+.p{position:absolute;border-radius:50%}
+</style></head><body><div id="stage"></div><script src="film.js"></script></body></html>
