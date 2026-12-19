@@ -4,7 +4,7 @@
  * (L → M → none) when the rows would set under 30 px. 8 rows a frame; a longer list goes on to more frames (see pricesLayout.ts).
  */
 import type { FrameId } from '../../creator/contract';
-import { INK, line, measure, pill, resetPen, roundRect, setPen, type Pen } from './b2draw';
+import { line, lineTop, measure, pill, resetPen, roundRect, setPen, type Pen } from './b2draw';
 import { fit, frame, markRect, markText, type Photo } from './b2glue';
 import type { ThemeX } from './b2theme';
 import { bandFor, MIN_ROW_PX, paginate, rowMetrics, type BandSize, type PriceFrame, type PriceRow, type PricesFmt } from './pricesLayout';
@@ -111,7 +111,6 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   const dotCol = th.dark ? 'rgba(246,241,233,.35)' : 'rgba(27,23,20,.28)';
   fr.sections.forEach((sec) =>
     sec.rows.forEach((r) => {
-      const top = y + (m.pitch - fs * (hi ? 1.45 : 1.3)) / 2;
       const pt = priceText(r.price);
       const symPx = Math.max(26, Math.round(fs * 0.8));
       const pen: Pen = { role: 'num', size: fs, hi: false, color: th.ink };
@@ -129,14 +128,13 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
         resetPen(ctx);
       }
       const namePen: Pen = { role: 'body', size: nmFit.size, hi, color: th.ink };
-      const ink = line(ctx, label, 96, y + (m.pitch - nmFit.size * (hi ? 1.45 : 1.3)) / 2, namePen, 'left');
+      const rowTop = y + (m.pitch - nmFit.size * (hi ? 1.45 : 1.3)) / 2;
+      const ink = line(ctx, label, 96, rowTop, namePen, 'left');
       markText(ink, { tag: 'row' });
-      const base = ink.y + ink.h; // approximate baseline for the leader (ink bottom)
-      void top;
-      // price, right-aligned at x 984; its baseline is the name's
+      // price, right-aligned at x 984, on the name's baseline
       const px = 984 - wPrice;
-      setPen(ctx, pen);
-      const nameBase = lineTopBase(ctx, y + (m.pitch - nmFit.size * (hi ? 1.45 : 1.3)) / 2, nmFit.size, hi ? 1.45 : 1.3, namePen);
+      setPen(ctx, namePen);
+      const nameBase = lineTop(ctx, rowTop, nmFit.size, hi ? 1.45 : 1.3);
       resetPen(ctx);
       if (pt.sym) {
         setPen(ctx, symPen);
@@ -157,7 +155,6 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
         ctx.arc(x, nameBase - fs * 0.25, 1.6, 0, Math.PI * 2);
         ctx.fill();
       }
-      void base;
       y += m.pitch;
     }),
   );
@@ -180,7 +177,6 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
     } else addOrders(ctx, a, 1560, 76, 34);
     if (frames.length > 1) markText(line(ctx, `${a.page + 1}/${frames.length}`, 1008, 1582, { role: 'num', size: 30, hi: false, color: th.ink2 }, 'right'), { tag: 'count' });
   }
-  void INK;
 }
 
 /** "Taking orders?" as a dashed add pill (the number is not given yet). */
@@ -195,14 +191,4 @@ function addOrders(ctx: CanvasRenderingContext2D, a: PricesArgs, y: number, h: n
   ctx.stroke();
   ctx.restore();
   markText(line(ctx, a.copy.addOrders, 540, y + (h - size * (a.hi ? 1.45 : 1.3)) / 2, pen, 'center'), { tag: 'add-orders' });
-}
-
-/** The baseline `line()` used for a pen at a box top (so a price can share its row name's baseline). */
-function lineTopBase(ctx: CanvasRenderingContext2D, top: number, size: number, lh: number, pen: Pen): number {
-  setPen(ctx, pen);
-  const mt = ctx.measureText('Hg');
-  const asc = mt.fontBoundingBoxAscent ?? size * 0.8;
-  const desc = mt.fontBoundingBoxDescent ?? size * 0.2;
-  resetPen(ctx);
-  return top + (size * lh - (asc + desc)) / 2 + asc;
 }

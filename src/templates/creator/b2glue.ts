@@ -60,7 +60,7 @@ export function fit(ctx: CanvasRenderingContext2D, s: string, w: number, o: { li
 }
 
 /** Splits `s` into exactly `n` lines with the narrowest widest line (balanced); null when it will not break that way. */
-function balance(ctx: CanvasRenderingContext2D, s: string, w: number, n: number): string[] | null {
+export function balance(ctx: CanvasRenderingContext2D, s: string, w: number, n: number): string[] | null {
   const words = s.split(/\s+/).filter(Boolean);
   if (words.length < n) return null;
   let best: string[] | null = null;

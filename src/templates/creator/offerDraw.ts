@@ -4,7 +4,8 @@
  */
 import type { FrameId, Theme } from '../../creator/contract';
 import { INK, PAPER, line, lineTop, measure, pill, resetPen, roundRect, setPen, type Pen } from './b2draw';
-import { coverPx, fit, frame, markRect, markText, type Photo } from './b2glue';
+import { balance, coverPx, fit, frame, markRect, markText, type Photo } from './b2glue';
+import { fitSpecText, offerMaker } from './fitspecs-b2';
 import { endsOnKicker, offerFrameBox, offerRow, SIZE, type OfferFmt, type OfferSize } from './offerLayout';
 
 export type OfferTheme = Theme & { ink2: string; onAcc: string };
@@ -107,6 +108,10 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     }
   }
 
+  const sp = (key: string) => offerMaker(key, { fmt, look: { style: 'elegant', size, frame: a.frame, swatch: 'tint' }, hi, text: '' })!;
+  const kickText = fitSpecText(ctx, c.kicker, sp('kicker')).text;
+  const endsText = c.ends ? fitSpecText(ctx, c.ends, sp('ends')).text : '';
+
   // wordmark (the shop name), one line, steps down for a long name
   ctx.save();
   ctx.globalAlpha = 1 - brk;
@@ -117,10 +122,9 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     if (brk < 0.5) markText(ink, { tag: 'wordmark' });
   }
   // kicker; the end date joins it unless it has its own line or sits on the ticket stub
-  const kick = endsOnKicker(Lo, fr === 'ticket' ? 'ticket' : 'circle') && c.ends ? `${c.kicker} · ${c.ends}` : c.kicker;
+  const kick = endsOnKicker(Lo, fr === 'ticket' ? 'ticket' : 'circle') && endsText ? `${kickText} · ${endsText}` : kickText;
   if (kick) {
-    const f = fit(ctx, kick, W - 2 * ins - 64, { lines: 1, size: hi ? 30 : 26, min: 26, role: 'lab', hi });
-    const ink = line(ctx, f.lines[0], cx, Lo.kick, { role: 'lab', size: f.size, hi, color: th.ink2, spacing: 0.12, upper: true }, 'center');
+    const ink = line(ctx, kick, cx, Lo.kick, { role: 'lab', size: hi ? 30 : 26, hi, color: th.ink2, spacing: 0.12, upper: true }, 'center');
     if (brk < 0.5) markText(ink, { tag: 'kicker' });
   }
   ctx.restore();
@@ -140,12 +144,12 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
     zoom: zin,
     ...(fr === 'ticket' ? { fyLine: 0.8 } : {}),
     ...(fr === 'stamp' ? { rot: 2 } : {}),
-    ...(fr === 'ticket' && c.ends
+    ...(fr === 'ticket' && endsText
       ? {
           decorate: (g, local, at) => {
             const f = local.foot;
             if (!f) return;
-            const ink = line(g, c.ends, f.x + f.w / 2, f.y + (f.h - stubPen.size * 1.2) / 2, stubPen, 'center');
+            const ink = line(g, endsText, f.x + f.w / 2, f.y + (f.h - stubPen.size * 1.2) / 2, stubPen, 'center');
             if (under > 0.05) markText({ ...ink, x: ink.x + at.x, y: ink.y + at.y }, { tag: 'stub' });
           },
         }
@@ -233,20 +237,21 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
   // the headline (steps down, takes a second line, balanced)
   ctx.save();
   ctx.globalAlpha = under;
-  const tw = fmt === 'reel916' ? 690 : 780;
   const tx = fmt === 'reel916' ? 495 : cx;
-  const titleSize = story ? (hi ? 62 : 70) : hi ? 54 : 60;
   if (c.title) {
-    const f = fit(ctx, c.title, tw, { lines: Lo.tl, min: Lo.tl === 1 ? 40 : 48, size: titleSize, role: 'disp', hi });
+    const spec = sp('title');
+    const fw = fitSpecText(ctx, c.title, spec);
+    ctx.font = spec.opts.font(fw.res.size);
+    const lines = fw.res.lines.length === 2 ? (balance(ctx, fw.text, spec.box.w, 2) ?? fw.res.lines) : fw.res.lines;
     const lh = hi ? 1.22 : 0.95;
-    f.lines.forEach((ln, i) => {
-      const ink = line(ctx, ln, tx, Lo.title + i * f.size * lh, { role: 'disp', size: f.size, hi, color: th.ink }, 'center');
+    lines.forEach((ln, i) => {
+      const ink = line(ctx, ln, tx, Lo.title + i * fw.res.size * lh, { role: 'disp', size: fw.res.size, hi, color: th.ink }, 'center');
       if (under > 0.05) markText(ink, { tag: 'title' });
     });
   }
   // the end date has its own line only at S
-  if (Lo.ends && fr !== 'ticket' && c.ends) {
-    const ink = line(ctx, c.ends, cx, Lo.ends, { role: 'body', size: hi ? 36 : 34, hi, color: th.ink2 }, 'center');
+  if (Lo.ends && fr !== 'ticket' && endsText) {
+    const ink = line(ctx, endsText, cx, Lo.ends, { role: 'body', size: hi ? 36 : 34, hi, color: th.ink2 }, 'center');
     if (under > 0.05) markText(ink, { tag: 'ends' });
   }
 
@@ -308,8 +313,8 @@ export function drawOffer(ctx: CanvasRenderingContext2D, a: OfferArgs) {
       const cxm = 495;
       const CW = 700;
       let yy = y + 64;
-      if (c.ends) {
-        const f = fit(ctx, c.ends, CW, { lines: 1, size: hi ? 32 : 28, min: 26, role: 'lab', hi });
+      if (endsText) {
+        const f = fit(ctx, endsText, CW, { lines: 1, size: hi ? 32 : 28, min: 26, role: 'lab', hi });
         markText(line(ctx, f.lines[0], cxm, yy, { role: 'lab', size: f.size, hi, color: 'rgba(246,241,233,.85)', spacing: 0.12, upper: true }, 'center'), { pill: true, tag: 'card-ends' });
       }
       yy += (hi ? 32 : 28) * 1.2 + 18;
