@@ -52,6 +52,7 @@ import { creatorR1 } from './shellFlags';
 import { creatorTools, wordsMeter } from '../creator/tools';
 import { kitStore } from '../creator/kitStore';
 import { ctaFor } from '../creator/cta';
+import { WhatIsIt } from '../creator/share/WhatIsIt';
 import { loadCreatorFonts } from '../creator/fonts';
 
 /** Creator Recent: each picked file once (picking the same one again must not stack copies). */
@@ -2500,8 +2501,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         <button className="v2-hbtn" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
           ↻
         </button>
-        <button className="v2-preview" onClick={() => (haptic(), mctx.m && unlockAudio(), setPreviewOpen(true))}>
-          {t2.preview}
+        {/* Creator R1 (D): the header button of a Creator post is "Share" and opens the Share sheet by target (screens 18/19); Personal keeps "Preview". */}
+        <button className="v2-preview" onClick={() => (haptic(), cta ? onExport() : (mctx.m && unlockAudio(), setPreviewOpen(true)))}>
+          {cta ? cta.label : t2.preview}
         </button>
       </header>
       <div className="v2-stage" ref={outerRef}>
@@ -2524,6 +2526,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {undo && <button onClick={undoNow}>{s.undo}</button>}
           </div>
         )}
+        {!desktop && creatorR1() && d.creator && <WhatIsIt d={d} set={set} lang={lang} />}
         {dockPanel}
         {bar}
       </div>
@@ -2544,7 +2547,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           s={s}
           strings={{ title: t2.preview, close: t2.close, save: cta?.label ?? t2.saveToPhone, share: t2.share, replay: t2.replay, frame: t2.previewAs }}
           onClose={() => setPreviewOpen(false)}
-          onExport={cta?.onTap ?? onExport}
+          onExport={onExport}
         />
       )}
     </div>
