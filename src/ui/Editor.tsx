@@ -2480,8 +2480,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         <button className="v2-hbtn" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
           ↻
         </button>
-        <button className="v2-preview" onClick={() => (haptic(), mctx.m && unlockAudio(), setPreviewOpen(true))}>
-          {t2.preview}
+        {/* Creator R1 (D): the header button of a Creator post is "Share" and opens the Share sheet by target (screens 18/19); Personal keeps "Preview". */}
+        <button className="v2-preview" onClick={() => (haptic(), cta ? onExport() : (mctx.m && unlockAudio(), setPreviewOpen(true)))}>
+          {cta ? cta.label : t2.preview}
         </button>
       </header>
       <div className="v2-stage" ref={outerRef}>

@@ -26,7 +26,7 @@ async function settled(info: { state: string } | undefined, ms: number) {
  * the job's default Look for the live kit (or `look`), no Postique watermark (D-063), writes it to the drafts store and returns its id; the caller opens it
  * with the app's `openDraft(id)`. Rejects if the draft could not be written (the caller shows the "could not save" state).
  */
-export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: CreatorPhoto[]; look?: Look }): Promise<string> {
+export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: CreatorPhoto[]; look?: Look; /** Words to start from (D's intake: the headline says "Fresh today" until an item is picked). */ text?: Record<string, string> }): Promise<string> {
   const id = templateFor(o.job, o.fmt);
   const tpl = id ? templateOf(id) : undefined;
   if (!tpl) throw new Error(`createCreatorDraft: no template for ${o.job} ${o.fmt}`);
@@ -43,7 +43,7 @@ export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: Crea
       return img;
     }),
   );
-  const draft: Draft = { ...base, raw, watermark: false, creator: { job: o.job, fmt: o.fmt, look } };
+  const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...o.text }, creator: { job: o.job, fmt: o.fmt, look } };
   const did = newId();
   saver.save(did, draft, undefined, 'draft');
   if (!(await saver.flush())) throw new Error('createCreatorDraft: the draft could not be saved');

@@ -34,6 +34,7 @@ import { NotifySheet } from './ui/NotifySheet';
 import { creatorR1 } from './ui/shellFlags';
 import { CreatorFirstRun } from './creator/FirstRun';
 import { ShareIntake } from './creator/Intake';
+import { CreatorShare } from './creator/share/CreatorShare';
 
 // A refresh inside the editor (or Settings) reloads on Home but keeps their history entries: step off them now, or Home would need extra backs.
 // Same for a Music-tab entry when the tab is off (an older bundle with the tab on, or the flag switched off since).
@@ -622,7 +623,23 @@ export function App() {
           onDiscard={leave}
         />
       )}
-      {exporting && (
+      {exporting && creatorR1() && draft.creator && (
+        <CreatorShare
+          d={draft}
+          lang={lang}
+          onClose={() => setExporting(false)}
+          onSaved={() => {
+            savedDraft.current = draftRef.current;
+            // The post was shared or saved: its draft stays as "Saved ✓" and is not nudged (same as the Save sheet).
+            if (idRef.current && draftRef.current) {
+              exported.current = draftRef.current;
+              schedule(draftRef.current);
+              cancelDrafts([idRef.current]);
+            }
+          }}
+        />
+      )}
+      {exporting && !(creatorR1() && draft.creator) && (
         <ExportSheet
           d={draft}
           s={s}
@@ -687,7 +704,7 @@ export function App() {
       {restoring && <RestoreOverlay s={s} name={templateName(restoring.tplId, lang === 'hi')} done={restoring.done} total={restoring.total} slow={restoring.slow} />}
       {/* Creator R1 mount points (owner A: first run + setup; owner D: Share → Postique intake). Both render nothing while the flag is off. */}
       {creatorR1() && <CreatorFirstRun lang={lang} onOpenDraft={openDraft} />}
-      {creatorR1() && <ShareIntake lang={lang} onOpenDraft={openDraft} />}
+      {creatorR1() && <ShareIntake lang={lang} onOpenDraft={openDraft} idle={!draft && !sview && !restoring} />}
     </>
   );
 }

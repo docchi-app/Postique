@@ -20,7 +20,6 @@ export const MAX_SHARE_BYTES = 15 * 1024 * 1024;
 export type ShareSubject = {
   /** Changes whenever the post's pixels could change (draft edit counter, kit hash, number): renders are cached per rev. */
   rev: string;
-  lang: Lang;
   /** The post's own formats (Job.formats): the sheet only offers what exists. */
   formats: readonly Fmt[];
   /** Number of slides in the 4:5 post (a carousel says "5 slides"). */
@@ -32,7 +31,7 @@ export type ShareSubject = {
   /** Persist the number into the kit (the live kit re-renders posts with "Order on WhatsApp …"). */
   saveNumber(digits: string): void | Promise<void>;
   /** Make the files for one format (shareRender). `progress` is 0..1; `signal` cancels a Reel. */
-  render(fmt: Fmt, o: { progress?: (p: number) => void; signal?: AbortSignal }): Promise<Exported[]>;
+  render(fmt: Fmt, o: { progress?: (p: number) => void; signal?: AbortSignal; number?: string }): Promise<Exported[]>;
   /** A share or save went through (the draft becomes "Saved ✓" like the old Save sheet). */
   onShared?: () => void;
 };
@@ -156,12 +155,14 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
   const cache = useRef(new Map<string, Promise<Exported[]>>());
   const keyOf = (fmt: Fmt) => `${subject.rev}|${number ?? ''}|${fmt}`;
   const render = (fmt: Fmt, o: { progress?: (p: number) => void; signal?: AbortSignal } = {}) => {
+    // The number is passed down, so a post made a moment after it was typed carries it whatever the kit store has caught up with.
+    const so = { ...o, number };
     // Video is made on demand (it is big and slow); stills are cached so a second tap is instant.
-    if (fmt === 'reel916') return subject.render(fmt, o);
+    if (fmt === 'reel916') return subject.render(fmt, so);
     const k = keyOf(fmt);
     let p = cache.current.get(k);
     if (!p) {
-      p = subject.render(fmt, o);
+      p = subject.render(fmt, so);
       p.catch(() => cache.current.delete(k));
       cache.current.set(k, p);
       // Keep memory small: the newest few only.
@@ -202,7 +203,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     clearAskSnooze();
     setNumber(digits);
     setAsking(false);
-    await subject.saveNumber(digits);
+    await Promise.resolve(subject.saveNumber(digits)).catch(() => undefined);
   };
   const notNow = () => {
     askLater();
