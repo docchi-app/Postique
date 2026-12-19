@@ -1877,8 +1877,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     <div className="a-ghost" ref={ghostRef} aria-hidden inert>
       {[
         <Fragment key="p">{photosH}</Fragment>,
-        <Fragment key="c">{colourBody}</Fragment>,
-        ...(lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x)}</Fragment>),
+        ...(cr ? [] : [<Fragment key="c">{colourBody}</Fragment>]), // a Creator post's colour lives inside its Look panel
+        ...(cr ? cr.subs.map((x) => <Fragment key={x}>{cr.look(true, x)}</Fragment>) : (lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x)}</Fragment>)),
       ].map((n, i) => (
         <div className="a-scroll" key={i}>
           <div className="h-panel hz a-body">{n}</div>

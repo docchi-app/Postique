@@ -2,10 +2,10 @@
  * Layout numbers for the Creator templates, in the mockups' own units (1080 px wide: 4:5 = 1080×1350, 9:16 = 1080×1920).
  * The templates draw in these units and scale by W/1080, so every number here can be diffed against `_renderer/templates2.js`.
  */
-import type { LookSize } from '../../creator/lookRules';
+import type { Size } from '../../creator/contract';
 
 export type R = { x: number; y: number; w: number; h: number };
-export type Sized = Record<LookSize, R>;
+export type Sized = Record<Size, R>;
 
 export const NEWIN_R = {
   feed: { S: { x: 240, y: 168, w: 600, h: 836 }, M: { x: 150, y: 150, w: 780, h: 850 }, L: { x: 72, y: 136, w: 936, h: 864 } },
@@ -27,4 +27,4 @@ export const DETAIL = [
   { z: 1.7, fx: 62, fy: 45, rot: -0.6 },
 ] as const;
 
-export const pickSize = (size: LookSize, t: Sized): R => t[size] ?? t.M;
+export const pickSize = (size: Size, t: Sized): R => t[size] ?? t.M;
