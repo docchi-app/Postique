@@ -46,6 +46,7 @@ async function sha256(blob: Blob): Promise<string> {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+let faultSeq = 0; // a call that outlives its caller (a CDP timeout) must not clear the NEXT call's fault
 const tag = () => Date.now().toString(36);
 const heap = () => (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0;
 const log = (what: string, o: unknown) => console.log(`[pqTest] ${what} ${JSON.stringify(o)}`);
@@ -99,6 +100,7 @@ const hook = {
   },
   /** The music QA's click-track export (qa/audio-sync.mjs, CDP mode). `save`: also put the file in the gallery; `fault`: a plugin fault for this call (B7). */
   async audioSync(a: SyncArgs & { save?: boolean; fault?: string }) {
+    const mine = ++faultSeq;
     (window as { __pqFault?: string }).__pqFault = a.fault;
     try {
       const r = await audioSync(a, a.save
@@ -110,7 +112,7 @@ const hook = {
       log('audioSync', { ...r, b64: undefined });
       return r;
     } finally {
-      (window as { __pqFault?: string }).__pqFault = undefined;
+      if (faultSeq === mine) (window as { __pqFault?: string }).__pqFault = undefined;
     }
   },
   audioProbe,

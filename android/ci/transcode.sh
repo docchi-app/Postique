@@ -170,7 +170,8 @@ adb exec-out "cat '/sdcard/DCIM/Postique/$name'" > "$OUT/pulled/$name" && check_
 echo "== B5: 30 s Reel =="
 SYNC30="$OUT/sync30"
 start_sampler
-SLOW_TOLERANCE=1 CDP="http://127.0.0.1:$PORT" CASES=wav-128-30 OUT="$SYNC30" node "$ROOT/qa/audio-sync.mjs" 2>&1 | tee "$OUT/audio-sync-30s.txt"
+# 30 s of 1080x1920 frames on a software emulator took 491-572 s in green runs: the default 600 s answer limit is too tight (runs 231-233), allow 25 min
+SLOW_TOLERANCE=1 CALL_TIMEOUT_S=1500 CDP="http://127.0.0.1:$PORT" CASES=wav-128-30 OUT="$SYNC30" node "$ROOT/qa/audio-sync.mjs" 2>&1 | tee "$OUT/audio-sync-30s.txt"
 peak=$(stop_sampler)
 note "30 s Reel: app + WebView memory peak ${peak} MB (dumpsys meminfo PSS; this WebView does not report the page's JS heap)"
 [ "${PIPESTATUS[0]}" = 0 ] && ok "30 s Reel: in sync, AAC-LC, within 15 MB" || fail "30 s Reel failed (see audio-sync-30s.txt)"
@@ -180,6 +181,9 @@ note "30 s Reel: $(jq -r '"\(.exportS|floor) s to export, peak JS heap +\(.peakH
 
 # ---- B7: faults and cancel. After each: a clean answer, nothing in cache/out, no new gallery row ----
 echo "== B7: faults =="
+# Nothing may still be running from an earlier case (a timed-out 30 s export keeps going in the page and would eat the injected fault): wait for cache/out to drain, up to 10 min.
+for _ in $(seq 1 120); do [ "$(cache_files)" = 0 ] && break; sleep 5; done
+[ "$(cache_files)" = 0 ] && ok "B7: no export still running before the fault cases" || note "B7: cache/out still holds files before the fault cases: $(adb shell "run-as $PKG find cache/out -type f" | tr -d '\r' | tr '\n' ' ')"
 rows0=$(video_count)
 # fault_case <label> <extra JSON fields>: a short Reel with the song; the answer is in $OUT/r.json (the value) and $OUT/r.err (a rejection).
 fault_case() {

@@ -323,7 +323,7 @@ for (const rung of RUNGS ?? ['']) {
     const start = PHASE + 8 * (60 / c.bpm);
     let r;
     try {
-      r = await target.call('audioSync', { fileB64: bytes.toString('base64'), start, seconds: c.seconds, bpm: c.bpm, silent: !!c.silent, vol: c.vol ?? 1 });
+      r = await target.call('audioSync', { fileB64: bytes.toString('base64'), start, seconds: c.seconds, bpm: c.bpm, silent: !!c.silent, vol: c.vol ?? 1 }, Number(process.env.CALL_TIMEOUT_S) || undefined);
     } catch (e) {
       fail(`${name(c)}: export failed: ${e.message}`);
       continue;
