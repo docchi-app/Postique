@@ -1,9 +1,9 @@
 # NOW (live handover; rewrite on every state change)
-Lead: #14 (put your session id here, D-057). Earlier: #13 session_01DKV8rhTUgTpoJ1JyX5T5Yh (2026-12-18/19, rotated at ~470K after review page 2), #12 session_01DKV8rjLt74T7AHXRX1rfmu, #11 session_01DKV8rgQFRfqCkMp2GVbjVS.
+Lead: #14 session_01DKV8rgc1ccZTksvURPNmDq (started 2026-12-19). Earlier: #13 session_01DKV8rhTUgTpoJ1JyX5T5Yh (2026-12-18/19, rotated at ~470K after review page 2), #12 session_01DKV8rjLt74T7AHXRX1rfmu, #11 session_01DKV8rgQFRfqCkMp2GVbjVS.
 App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615; OTA v3 = 2f23919, Pages green). Season 1 live (D-062). Trending OFF until launch (D-050).
 
 ## FIRST for lead #14
-1. Put your session id on the Lead line (one docs commit). No live children (all archived).
+1. (done) Session id on the Lead line. No live children (all archived).
 2. Owner is reviewing CREATOR REVIEW PAGE 2: https://claude.ai/artifact/SR5HqjvvNK4kAZazSuGw32 (sections 0 + A–M; replies "Approve" or changes by letter). Page 1 (superseded): YAz23ixRkoexoxm247n8HA.
 3. On approval: write build specs per START.md process + the STANDING template quality process (D-069): features/business.md → split into Creator R1 specs (B1 setup inline + kit, B2 Personal|Creator Home + Today, B3 first 4 templates New in/Offer/Restock/Price list + Status + Look sheet options, B4 share by target + ask-once + Share→Postique intent/PWA share_target, B5 next 4 templates + Brand deal, B6 counter fields D-042 amendment) and the Reels engine (B-056) → Plan DA → builders (Sonnet high) → Review DA → owner shots. Then template factory (D-064) from the first 4.
 4. Owner wants ONE message per finished thing; batch questions ≤4 with recommendations; think deeply (Plan DA ≥2 rounds) before showing plans: "you mostly give average output at first".
