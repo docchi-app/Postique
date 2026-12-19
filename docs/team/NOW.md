@@ -21,12 +21,11 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
 ## Live children (report to lead #14)
-- Creator R1 BUILDING (spec v3 features/creator-r1.md; deadline D-072 ~02:30Z). 15:06Z state:
-  - N ShareKit MERGED to main (b586aee, cc61e86, D-073; CI run 50507378273 green except video timeout = flake). NEXT: check Pages run; if the first pack after the NATIVE_API bump fails, dispatch pages.yml ota_flag=none once; confirm ota/dev/v4 manifest. Owner's S24 has APK 0e40d36 (10 s timeout); the Creator preview APK supersedes it.
-  - A DONE a156be5 (+hidden toggle: 7 taps on "About Postique" in Settings = Creator preview on/off). B1 DONE 7c0a402. D DONE 4e102b4. B2 a071fdd + fix round pending (Prices 12-in-one text-only, K3 section headings, Reel keys).
-  - C = integrator: merging C+N+A+B1+B2+D onto feat/creator-r1 and running all suites → then Review DA + Design DA (diff sheets) in parallel → test APK (CI on feat/creator-r1) + owner review page.
-  - Sessions: N session_01DKV8rixUELthf3r47kvXhx, C session_01DKV8rhYLdAaagMWTnLqFEr, A session_01DKV8rgRhVRifDZnr24rYDi, B1 session_01DKV8rjP9n5jCUXHAACdrXf, B2 session_01DKV8rgy3Piph6dZE47JT7N, D session_01DKV8riBNadvnnDcUTSeEZH.
-  - Gotcha: ota-pack.mjs sw.js regex matched a hashed chunk (fixed on N's branch, lands with N).
+- Creator R1 BUILDING (spec v3 features/creator-r1.md; deadline D-072 ~02:30Z). 16:38Z state:
+  - ShareKit MERGED main b586aee/1fec38c (D-073); OTA v4 live (ota/dev/v4 = 1fec38c, dispatched ota_flag=none); v3 frozen at 2f23919. Owner has APK 0e40d36 (10 s timeout), superseded by the Creator preview APK.
+  - INTEGRATED feat/creator-r1 @ a18b487 (C: C+N cc61e86+A+B1+B2+D+music-half; all suites pass via qa/creator-integrate.mjs). CI android.yml run 50512140074 on it → debug APK = Creator preview APK (toggle: 7 taps on "About Postique" in Settings).
+  - Review DA session_01DKV8risbH7cVqwbsCs3XiU + Design DA session_01DKV8rhTs14LESsH36HYxXL running on a18b487 (~60 min) → one fix round (builders idle: A session_01DKV8rgRhVRifDZnr24rYDi, B1 session_01DKV8rjP9n5jCUXHAACdrXf, B2 session_01DKV8rgy3Piph6dZE47JT7N, D session_01DKV8riBNadvnnDcUTSeEZH, C integrator session_01DKV8rhYLdAaagMWTnLqFEr, N session_01DKV8rixUELthf3r47kvXhx) → owner review page (artifact, phone-real) + APK → owner OK → squash-merge feat/creator-r1 to main (flag default stays off? owner decides go-live).
+  - Owner test checklist: features/creator-r1-owner-test.md.
 ## Older (lead #13)
 - Transcode CI fix MERGED 6224618 (lead T0, test-only: 30 s Reel 1500 s limit, B7 waits for drain, testHook fault guard). Cause: emulator 30 s export crept past 600 s (red since 370e144, not Season 1). Verified green on run 50454934590. Investigator session_01DKV8rhsUZHDXmR8b2UeN6z → archive.
 - (see top) Creator R1 state is in 'FIRST for lead #14'.
