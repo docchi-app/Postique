@@ -97,7 +97,7 @@ export async function render(h, o) {
     const { NEUTRAL_KIT } = await import('/src/creator/neutral.ts');
     const tpl = TEMPLATES.find((t) => t.id === o.tpl);
     if (!tpl) throw new Error('no template ' + o.tpl);
-    const K = o.kitOverride || KITS[o.kit];
+    const K = { ...KITS[o.kit], ...(o.kitPatch || {}) };
     const col = Object.fromEntries(Object.entries(K.c).map(([k, v]) => [k, oklchToHex(...v)]));
     const kit = { ...NEUTRAL_KIT, name: K.name, kind: K.kind, lang: K.lang, city: K.city, handle: K.handle, signature: K.signature, colour: { ...col, ink: '#1B1714', paper: '#F6F1E9' }, wa: o.noWa ? undefined : { number: K.wa, app: 'wa' }, priceLists: o.priceLists ?? [] };
     const { kitStore } = await import('/src/creator/kitStore.ts');
@@ -134,6 +134,24 @@ export async function render(h, o) {
     renderFrame(cv, input, o.t ?? 99, undefined, undefined, true);
     const marks = markLog.marks.slice();
     markLog.on = false;
-    return { jpg: cv.toDataURL('image/jpeg', 0.92).split(',')[1], marks, w: cv.width, h: cv.height };
+    // text on a photo (check.js `collide`): a text may not sit on a photo unless it has its own opaque pill / card or a designed shade under it
+    const g = document.createElement('canvas').getContext('2d');
+    const onPhoto = [];
+    const covers = marks.filter((m) => m.kind === 'shade' || m.kind === 'opaque');
+    for (const t of marks.filter((m) => m.kind === 'text' && !m.pill)) {
+      const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+      if (covers.some((c) => cx >= c.x && cx <= c.x + c.w && cy >= c.y && cy <= c.y + c.h)) continue;
+      for (const p of marks.filter((m) => m.kind === 'photo')) {
+        const x0 = Math.max(t.x, p.x), x1 = Math.min(t.x + t.w, p.x + p.w), y0 = Math.max(t.y, p.y), y1 = Math.min(t.y + t.h, p.y + p.h);
+        if (x1 - x0 < 3 || y1 - y0 < 3) continue;
+        let hit = 0;
+        for (let ix = 0; ix < 9; ix++) for (let iy = 0; iy < 5; iy++) {
+          const x = x0 + ((x1 - x0) * (ix + 0.5)) / 9, y = y0 + ((y1 - y0) * (iy + 0.5)) / 5;
+          if (p.shape ? g.isPointInPath(p.shape, x, y) : true) hit++;
+        }
+        if (hit >= 2) { onPhoto.push(t.text); break; }
+      }
+    }
+    return { onPhoto, jpg: cv.toDataURL('image/jpeg', 0.92).split(',')[1], marks, w: cv.width, h: cv.height };
   }, { o, photos, KITS });
 }
