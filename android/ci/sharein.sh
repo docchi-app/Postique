@@ -83,8 +83,13 @@ put_fixture() { put_file "$FIX/$1" fix; }
 send() { # $1 fixture name, $2 mime type: a SEND to the share-in alias, as another app would do
   adb shell am start -W -n "$ALIAS" -a android.intent.action.SEND -t "$2" --eu android.intent.extra.STREAM "file://$CACHE/fix/$1" > /dev/null
 }
-# What the share sheet would list for an action and a type.
-sharers() { adb shell cmd package query-intent-activities --brief -a "android.intent.action.${1:-SEND}" -t "${2:-image/jpeg}" | tr -d '\r'; }
+# What the share sheet would list for an action and a type (`cmd package query-activities`; API 34 has no query-intent-activities). A broken command must
+# never read as "nothing listed": it prints a QUERY-BROKEN line that no assertion can match, and the positive control below fails on it.
+sharers() {
+  local o
+  o=$(adb shell cmd package query-activities --brief -a "android.intent.action.${1:-SEND}" -t "${2:-image/jpeg}" 2>&1 | tr -d '\r')
+  case "$o" in *"Unknown command"*|*Exception*|*Error*) echo "QUERY-BROKEN: $o" ;; *) echo "$o" ;; esac
+}
 # Pulls the first photo of the oldest record and checks it with sharein.py (Pillow). $1 kind
 check_photo() {
   local name msg
@@ -97,6 +102,9 @@ put_fixture rot.jpg; put_fixture heic.heic; put_fixture small.jpg; put_fixture c
 
 # ---- AC-N1: flag off (the default) ----
 launch || { adb logcat -d > "$OUT/logcat.txt"; exit 1; }
+# Control: the query command works on this emulator (it lists the launcher entry). Without this, "not listed" below could be a broken command.
+adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>&1 | tr -d '\r' > "$OUT/launchers.txt"
+grep -q "$PKG" "$OUT/launchers.txt" && ok "control: query-activities lists Postique's launcher entry" || { fail "control: query-activities does not work here: $(head -c 200 "$OUT/launchers.txt")"; }
 sleep 5 # syncShareIn runs a moment after the page starts
 sharers > "$OUT/sharers-flag-off.txt"
 grep -q "$PKG" "$OUT/sharers-flag-off.txt" && fail "flag off: Postique is listed for SEND image/jpeg" || ok "flag off: Postique is in no share sheet"
@@ -111,8 +119,11 @@ adb shell pidof "$PKG" > /dev/null && ok "flag off: the app is fine after it" ||
 # ---- AC-N1: flag on ----
 js_ready || { fail "window.__pqTest / ShareKit missing"; adb logcat -d > "$OUT/logcat.txt"; exit 1; }
 cdp "localStorage.setItem('postique.dev.creator', '1')" > /dev/null
+# The WebView writes localStorage to disk a little later: go to the background and wait before the cold start, or the flag is lost (it was, in run 50495094285).
+adb shell input keyevent KEYCODE_HOME; sleep 8
 launch || exit 1
 js_ready || { fail "page not ready after the flag"; exit 1; }
+[ "$(cdp "localStorage.getItem('postique.dev.creator')")" = '"1"' ] && ok "the Creator flag survived the restart" || { fail "the Creator flag was lost (localStorage not flushed)"; exit 1; }
 listed=0
 for _ in $(seq 1 30); do sharers > "$OUT/sharers-flag-on.txt"; grep -q "$PKG" "$OUT/sharers-flag-on.txt" && { listed=1; break; }; sleep 1; done
 [ "$listed" = 1 ] && ok "flag on: Postique is listed for SEND image/jpeg" || fail "flag on: Postique is not listed"
