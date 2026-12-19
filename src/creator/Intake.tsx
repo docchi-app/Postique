@@ -15,7 +15,7 @@ import { isCarousel, SLIDE_W, type Img } from '../engine/types';
 import { templateOf } from '../drafts/codec';
 import { templateName } from '../drafts/store';
 import type { Draft } from '../ui/Editor';
-import type { SharedBatch } from '../platform/shareKit';
+import { sharedNotice, type SharedBatch } from '../platform/shareKit';
 import { createCreatorDraft } from './draft';
 import { JOBS, templateFor } from './jobs';
 import { useKit } from './live';
@@ -32,13 +32,6 @@ import './share/share.css';
 /** Today card (A) and anything else outside the editor: opens the Share sheet for a saved Creator draft. */
 const bus = new EventTarget();
 export const openShare = (draftId: string) => bus.dispatchEvent(new CustomEvent('share', { detail: draftId }));
-
-/** The one-line note for a share that left something out (a video, more than 10 photos, a photo that could not be read); null when it was clean. */
-function noticeOf(b: SharedBatch, t: DStrings): string | null {
-  if (b.videos > 0) return t.noticeVideos;
-  if (!b.files.length || b.failed > 0) return t.noticeFailed;
-  return b.over > 0 ? t.noticeOver : null;
-}
 
 /** The photo-led jobs a shared photo can become, in the order shown (the first is today's pick). Price list needs no photo, so it is not offered here. */
 const CREATOR_CARDS: { job: JobId; title: 'jobNewin' | 'jobOffer' | 'jobRestock'; sub: 'freshToday' | 'jobOfferSub' | 'jobRestockSub' }[] = [
@@ -203,7 +196,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
   };
   /** Says why a share left something out, once per share. */
   const notice = (b: SharedBatch) => {
-    const n = noticeOf(b, t);
+    const n = sharedNotice(b, L);
     if (n && !noticed.current.has(b.id)) {
       noticed.current.add(b.id);
       toast(n);
