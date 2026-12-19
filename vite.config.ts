@@ -96,6 +96,8 @@ export default defineConfig(({ mode }) => {
             // Notifications are app-only: every import of the notify folder's public files (api, boot, cancel) becomes the empty stand-in, so the site ships none of it.
             // Keep outside imports to those three, written as './notify/<name>' or '../notify/<name>' (the files inside the folder import each other as './x').
             { find: /^(\.{1,2}\/)+notify\/(api|boot|cancel)$/, replacement: fileURLToPath(new URL('./src/notify/web.ts', import.meta.url)) },
+            // ShareKit (Share -> Postique and send-to-app) is app-only: './shareKit', '../platform/shareKit' or './platform/shareKit' become the do-nothing stand-in.
+            { find: /^(\.{1,2}\/)+(platform\/)?shareKit$/, replacement: fileURLToPath(new URL('./src/platform/shareKit-web.ts', import.meta.url)) },
             { find: /^@capacitor\/(filesystem|share)$/, replacement: fileURLToPath(new URL('./src/platform/capacitor-plugins-web.ts', import.meta.url)) },
           ],
     },
