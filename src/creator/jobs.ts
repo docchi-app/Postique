@@ -18,22 +18,29 @@ const SIGNATURE: Record<JobId, Partial<Record<FrameId, FrameId>>> = {
   'cr-prices': { scallop: 'scallop', print: 'print', cameo: 'deckle', stack: 'print' },
 };
 
-function make(id: JobId, formats: Fmt[], frames: FrameId[]): Job {
+/** The frame this kit's signature turns into for the job, if the job offers it. */
+const signatureFrame = (job: JobId, k: Kit, frames: FrameId[]): FrameId | undefined => {
+  const f = SIGNATURE[job][k.signature];
+  return f && frames.includes(f) ? f : undefined;
+};
+
+function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] = {}, nameKeys: string[] = ['name']): Job {
   const first = formats[0];
   return {
     id,
     formats,
     templateOf: Object.fromEntries(formats.map((f) => [f, templateId(id, f, first)])) as Job['templateOf'],
     options: { sizes: SIZES, frames, needsSharp: frames.filter((f) => f === 'bleed') },
-    defaults: (k: Kit): Look => {
-      const f = SIGNATURE[id][k.signature] ?? frames[0];
-      return { style: 'elegant', size: 'M', frame: frames.includes(f) ? f : frames[0], swatch: 'tint' };
-    },
+    pages,
+    nameKeys,
+    // B0 stub: the shop's own name only (a real post adds the product and price the person types).
+    copy: (k: Kit) => ({ name: k.name }),
+    defaults: (k: Kit): Look => ({ style: 'elegant', size: 'M', frame: signatureFrame(id, k, frames) ?? frames[0], swatch: 'tint' }),
   };
 }
 
 export const JOBS: Record<JobId, Job> = {
-  'cr-newin': make('cr-newin', ['feed45', 'status916'], ['scallop', 'print', 'cameo', 'stack']),
+  'cr-newin': make('cr-newin', ['feed45', 'status916'], ['scallop', 'print', 'cameo', 'stack'], { feed45: 5 }),
   'cr-offer': make('cr-offer', ['status916', 'reel916', 'feed45'], ['circle', 'scallopc', 'ticket', 'stamp']),
   'cr-restock': make('cr-restock', ['status916', 'feed45'], ['bleed', 'print', 'deckle', 'cameo']),
   'cr-prices': make('cr-prices', ['feed45', 'status916'], ['print', 'deckle', 'scallop']),
@@ -49,3 +56,15 @@ export function templateFor(job: JobId, fmt: Fmt): string | undefined {
 
 /** Every (job, format) pair with its template id: what the registry has to hold. */
 export const ALL_VARIANTS: { job: JobId; fmt: Fmt; id: string }[] = JOB_IDS.flatMap((job) => JOBS[job].formats.map((fmt) => ({ job, fmt, id: JOBS[job].templateOf[fmt]! })));
+
+/**
+ * Auto-mat (AC-B2): a frame that needs a sharp original (bleed) on a soft photo falls back to the shop's signature frame for this job, else the first frame
+ * that does not need one. `auto` is true when it fell back (the editor shows "Framed to look sharper" in the preview only).
+ */
+export function autoFrame(job: JobId, frame: FrameId, sharp: boolean, kit: Kit): { frame: FrameId; auto: boolean } {
+  const o = JOBS[job].options;
+  if (sharp || !o.needsSharp.includes(frame)) return { frame, auto: false };
+  const sig = signatureFrame(job, kit, o.frames);
+  const pick = sig && !o.needsSharp.includes(sig) ? sig : (o.frames.find((f) => !o.needsSharp.includes(f)) ?? frame);
+  return { frame: pick, auto: true };
+}

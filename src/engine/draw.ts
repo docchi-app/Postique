@@ -52,6 +52,7 @@ export function cover(
   h: number,
   zoom = 1,
   fy = 0.4,
+  fx = 0.5,
 ) {
   if (!img) {
     ctx.fillStyle = '#2A2A2E';
@@ -77,7 +78,7 @@ export function cover(
   // A dry run that only learns which sizes are wanted (see ladder.ts) draws nothing.
   if (ladder.rec) return;
   // Where the visible window sits on the photo: the template's own spot, moved only to keep faces in frame.
-  const c = cropFor(img, dw, dh, w, h, fy);
+  const c = cropFor(img, dw, dh, w, h, fy, fx);
   const dx = x + (w - dw) * c.fx;
   const dy = y + (h - dh) * c.fy;
   noteCover(img, m, dx, dy, dw, dh, x, y, w, h);

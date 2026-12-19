@@ -43,6 +43,7 @@ export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: Crea
       return img;
     }),
   );
+  if (o.photos.length && !raw.some(Boolean)) throw new Error('createCreatorDraft: none of the photos could be read');
   const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...o.text }, creator: { job: o.job, fmt: o.fmt, look } };
   const did = newId();
   saver.save(did, draft, undefined, 'draft');

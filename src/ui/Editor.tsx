@@ -52,6 +52,7 @@ import { creatorR1 } from './shellFlags';
 import { creatorTools, wordsMeter } from '../creator/tools';
 import { ctaFor } from '../creator/cta';
 import { WhatIsIt } from '../creator/share/WhatIsIt';
+import { loadCreatorFonts } from '../creator/fonts';
 
 export type Draft = {
   tpl: Template;
@@ -124,7 +125,7 @@ export function sampleTiers(d: Draft): Tier[] {
   if (hit) return hit;
   const ids = draftSamples(d);
   const thumbs = sampleImgs(ids, 'thumb');
-  const p = probeSlots({ template: d.tpl, photos: thumbs, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) });
+  const p = probeSlots({ template: d.tpl, photos: thumbs, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) });
   const out = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
   tiersOf.set(d, out);
   return out;
@@ -496,8 +497,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const [measured, bumpMeasured] = useReducer((n: number) => n + 1, 0);
   useEffect(() => onMeasured(bumpMeasured), []);
   const probed = useMemo(
-    () => probeSlots({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }),
-    [base, d.tpl, d.grid, d.raw, d.seq], // eslint-disable-line react-hooks/exhaustive-deps
+    () => probeSlots({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }),
+    [base, d.tpl, d.grid, d.raw, d.seq, d.creator], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const verdicts = useMemo(() => verdictsOf(probed, d.raw), [probed, d.raw, measured]);
   // Without a browser face finder, the bigger one is downloaded (about 2 MB) only when a photo would gain from it:
@@ -514,9 +515,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const lint = useMemo(
     () =>
       safeOn
-        ? lintText({ template: d.tpl, photos: base, text: deferredText, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }, safePreset)
+        ? lintText({ template: d.tpl, photos: base, text: deferredText, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }, safePreset)
         : [],
-    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type, d.seq],
+    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type, d.seq, d.creator],
   );
   const softSlots = verdicts.flatMap((v, i) => (v.soft && i < shown ? [i] : []));
   const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
@@ -1020,7 +1021,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useBack(open && !desktop && detent === 'full', () => setDetent('half'));
   useBack(howOpen, () => setHowOpen(false));
   // Creator R1 mount (owner B): a Creator draft has its own tool bar (Photos · Words · Look, + Music on the Offer Reel) and Look panel.
-  const cr = creatorR1() && d.creator ? creatorTools(d, { set, hi: lang === 'hi' }) : null;
+  // Creator fonts load on the first Creator draft that opens (never for Personal); the preview redraws once they are in.
+  const [, crFontsIn] = useReducer((n: number) => n + 1, 0);
+  const isCreator = creatorR1() && !!d.creator;
+  useEffect(() => {
+    if (isCreator) void loadCreatorFonts().then((ok) => ok && crFontsIn());
+  }, [isCreator]);
+  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi' }) : null;
   // Creator R1 mount (owner D): the main button says "Share" for a Creator post and may open its own Share sheet.
   const cta = creatorR1() ? ctaFor(d, lang === 'hi') : null;
   const toolList: Tool[] = cr ? cr.tools : d.tpl.beat ? REEL_TOOLS : TOOLS;
@@ -1066,7 +1073,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // A tap on the picture: on a word it opens Words at that box; on a photo, Photos with that photo picked (an empty spot goes straight to the picker).
   const tapWords = (ux: number, uy: number) => {
     const norm = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
-    const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) });
+    const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) });
     const pad = 6;
     const b = boxes.find((t) => t.user && ux >= t.x - pad && ux <= t.x + t.w + pad && uy >= t.y - pad && uy <= t.y + t.h + pad);
     if (!b) return false;
@@ -1093,7 +1100,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const dry = (text: Record<string, string>) => {
     const runs0 = fitRuns.n;
     const kept = shrinkLog.splice(0); // the log is shared (QA reads it): hand it back as found
-    const boxes = textBoxes({ template: d.tpl, photos: base, text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }).filter((t) => t.user);
+    const boxes = textBoxes({ template: d.tpl, photos: base, text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }).filter((t) => t.user);
     const shrunk = shrinkLog.splice(0).length;
     shrinkLog.push(...kept);
     return { boxes, shrunk, tracked: fitRuns.n > runs0 };
@@ -1152,7 +1159,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       // Photos first: the words hit-test below runs a dry render that rewrites the photo spots.
       const cv = document.querySelector<HTMLCanvasElement>('.v2 .preview-canvas');
       if (cv && cv.width) setIntroPhotos(slotBoxes().slice(0, 3).map((b) => ({ left: (b.x0 / cv.width) * 100 + '%', top: (b.y0 / cv.height) * 100 + '%', width: ((b.x1 - b.x0) / cv.width) * 100 + '%', height: ((b.y1 - b.y0) / cv.height) * 100 + '%' })));
-      const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }).filter((t) => t.user);
+      const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }).filter((t) => t.user);
       setIntroBoxes(boxes.slice(0, 3).map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })));
       window.setTimeout(() => (setIntroBoxes([]), setIntroPhotos([])), 3600);
     }, 1800);
@@ -1525,7 +1532,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
           const val = normTxt(d.text[f?.key ?? ''] ?? '');
           if (!f || !val) return;
-          const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d), reel: reelOf(d, mctx.beat) }, t).filter((b) => b.user);
+          const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true), reel: reelOf(d, mctx.beat) }, t).filter((b) => b.user);
           const seen = boxes.some((b) => normTxt(b.text) === val) || boxes.some((b) => normTxt(b.text).length > 1 && val.includes(normTxt(b.text))) || boxes.some((b) => normTxt(b.text).includes(val));
           el.style.visibility = seen ? '' : 'hidden';
         }
@@ -1581,7 +1588,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 type: d.type,
                 marks: tab === 'photos' ? softSlots : undefined,
                 seq: d.seq,
-                creator: creatorDraw(d),
+                creator: creatorDraw(d, true),
                 reel: reelOf(d, mctx.beat),
               }}
               audioClock={mctx.state === 'ready' ? reelClock : undefined}
@@ -2514,7 +2521,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       {d.tpl.beat && <AddMusicSheet open={addOpen} onClose={() => setAddOpen(false)} onUse={(song) => void useSong(song)} suggest={suggestVibes(d.tpl.id)} lang={lang === 'hi' ? 'hi' : 'en'} />}
       {previewOpen && (
         <Preview
-          input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d), reel: reelOf(d, mctx.beat) }}
+          input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true), reel: reelOf(d, mctx.beat) }}
           music={d.tpl.beat ? mctx : undefined}
           ar={carousel ? STRIP_VIEW.w / STRIP_VIEW.h : frameAr}
           carousel={carousel}
