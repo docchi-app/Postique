@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n';
 import { guessKind, guessLang, KINDS, type ShopKind } from './kindGuess';
 import { STRINGS_A } from './strings-a';
+import { Sep } from './Dot';
 import './creator.css';
 
 export type SetupPhase = 'choose' | 'name' | 'photos' | 'busy';
@@ -154,7 +155,9 @@ export function SetupCard({ lang, phase, name: saved, kind: savedKind, onPersona
         </span>
         <b>{saved}</b>
         <button className="cr-edit" onClick={onEditName} disabled={busy}>
-          {t.kinds[savedKind ?? kind]} · {t.edit}
+          {t.kinds[savedKind ?? kind]}
+          <Sep />
+          {t.edit}
         </button>
       </div>
       <h2 className="cr-h">{t.photosTitle}</h2>

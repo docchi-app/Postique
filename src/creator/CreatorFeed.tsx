@@ -3,21 +3,23 @@
  * feed of cards, every one drawn with the shop's kit and photos (no sample people or foods once the kit has photos).
  * Thumbs go through one queue and cache (thumbs.ts); a card is an <img> of its still, so scrolling with 3 real photos in ~10 cards stays light.
  */
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Lang, Strings } from '../i18n';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Lang } from '../i18n';
 import type { Template } from '../engine/types';
 import type { Img } from '../engine/types';
 import { templateOf } from '../drafts/codec';
 import { toast } from '../platform/toast';
 import { haptic } from '../ui/motion';
-import { cardLine, SPLIT } from '../ui/homeSplit';
-import { cardThumb, jobOfTemplate } from './cardThumb';
+import { cardThumb } from './cardThumb';
+import { loadCreatorFonts } from './fonts';
+import { dotted, Sep } from './Dot';
 import { ColourSheet } from './ColourSheet';
 import { colourFromPhotos } from './kitActions';
 import { createCreatorDraft } from './draft';
 import { JOBS, templateFor } from './jobs';
 import { JOB_IDS, type Fmt, type JobId, type Kit } from './contract';
-import { kitImgs } from './kitImgs';
+import { kitImgs, placeholderImg } from './kitImgs';
+import { NEUTRAL_KIT } from './neutral';
 import { kitPhoto, kitStore } from './kitStore';
 import * as kdb from './kitDb';
 import { openShare } from './Intake';
@@ -29,18 +31,21 @@ import './creator.css';
 /** What a kit looks like to a drawing: everything but its photo list (photos are part of each card's own key). */
 export const kitHash = (k: Kit) => hashOf({ n: k.name, k: k.kind, l: k.lang, c: k.colour, s: k.signature, w: k.wa?.number, h: k.handle, y: k.city, p: k.priceLists, g: k.logoId });
 
-type ChipId = 'all' | 'today' | 'newin' | 'offers' | 'prices' | 'restock';
+const hasPriceList = (k: Kit) => k.priceLists.some((l) => l.items.some((i) => i.name.trim()));
+/** The jobs the Creator side lists for this kit (the price-list job only once there is a price list). */
+const jobsFor = (k: Kit) => JOB_IDS.filter((j) => templateFor(j, JOBS[j].formats[0]) && (j !== 'cr-prices' || hasPriceList(k)));
+/** How many cards the Creator side lists: its count on the Personal | Creator control. */
+export const creatorCount = (k: Kit | null) => jobsFor(k ?? NEUTRAL_KIT).length;
+
+type ChipId = 'today' | 'newin' | 'offers' | 'prices' | 'restock';
 const CHIP_JOB: Partial<Record<ChipId, JobId>> = { newin: 'cr-newin', offers: 'cr-offer', prices: 'cr-prices', restock: 'cr-restock' };
+const CHIP_ORDER: ChipId[] = ['today', 'newin', 'offers', 'prices', 'restock'];
 
 type Props = {
-  s: Strings;
   lang: Lang;
-  kit: Kit;
-  onPick: (t: Template) => void;
+  /** The shop's kit; null before one exists: the cards then carry the neutral "Your shop" and a photo-slot placeholder. */
+  kit: Kit | null;
   onOpenDraft: (id: string) => Promise<void> | void;
-  /** The older Creator cards (sample photos), shown until the kit has photos. */
-  legacy: ReactNode;
-  hasPhotos: boolean;
   /** The first-run card is up (name / photos step): no Today card yet. */
   hideToday?: boolean;
 };
@@ -77,9 +82,10 @@ const shortDay = (lang: Lang, ts: number) => {
   return Date.now() - ts < 6 * 864e5 ? d.toLocaleDateString(loc(lang), { weekday: 'short' }) : d.toLocaleDateString(loc(lang), { day: 'numeric', month: 'short' });
 };
 
-export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhotos, hideToday }: Props) {
+export function CreatorFeed({ lang, kit: realKit, onOpenDraft, hideToday }: Props) {
   const t = STRINGS_A[lang];
-  const [chip, setChip] = useState<ChipId>('all');
+  const kit = realKit ?? NEUTRAL_KIT;
+  const [chip, setChip] = useState<ChipId | null>(null);
   // The kit's photos as pictures, and for which photo ids they were loaded: cards draw only when the two agree (never with the previous set).
   const [loaded, setLoaded] = useState<{ ids: string; imgs: Img[] }>({ ids: '', imgs: [] });
   const photos = loaded.imgs;
@@ -88,7 +94,14 @@ export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhot
   const [st, setSt] = useState(readToday);
   const [colour, setColour] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const hash = kitHash(kit);
+  // The Creator fonts arrive lazily (and not at all offline until a retry): stills drawn without them are drawn again once they are in (key suffix).
+  const [fonts, setFonts] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void loadCreatorFonts().then((ok) => live && ok && setFonts(true));
+    return () => void (live = false);
+  }, []);
+  const hash = kitHash(kit) + (fonts ? 'f' : '');
   const ids = kit.photoIds.join(',');
   // The kit's photos as drawable pictures, and Recent (newest first) for Today.
   useEffect(() => {
@@ -101,11 +114,10 @@ export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhot
     void kdb.listRecentIds('creator').then((r) => live && setRecent(r.map((x) => ({ id: x.id, ts: x.ts }))));
     return () => void (live = false);
   }, [ids, tick]);
-  const jobs = useMemo(() => JOB_IDS.filter((j) => templateFor(j, JOBS[j].formats[0])), []);
-  // A price-list post with no price list would be an empty post: Today only offers it once the shop has one.
-  const hasPrices = kit.priceLists.some((l) => l.items.some((i) => i.name.trim()));
-  const today = useMemo<Today>(() => pickToday(new Date(), recent, st, jobs.filter((j) => j !== 'cr-prices' || hasPrices)), [recent, st, jobs, hasPrices]);
-  const chips = useMemo(() => (['all', 'today', 'newin', 'offers', 'prices', 'restock'] as ChipId[]).filter((c) => c === 'all' || c === 'today' || (CHIP_JOB[c] && jobs.includes(CHIP_JOB[c]!))), [jobs]);
+  // A price-list post with no price list would be an empty post: its card, its chip and Today only offer it once the shop has one.
+  const jobs = useMemo(() => jobsFor(kit), [kit]);
+  const today = useMemo<Today>(() => pickToday(new Date(), recent, st, jobs), [recent, st, jobs]);
+  const chips = CHIP_ORDER.filter((c) => c === 'today' || jobs.includes(CHIP_JOB[c]!));
 
   // Make a draft of a job from photos (ids) and open it; Share also asks for the Share sheet.
   const make = useCallback(
@@ -143,24 +155,24 @@ export function CreatorFeed({ s, lang, kit, onPick, onOpenDraft, legacy, hasPhot
     setSt(next);
   };
   const ready = loaded.ids === ids;
-  const shown = chip === 'all' ? jobs : chip === 'today' ? [today.job] : jobs.filter((j) => j === CHIP_JOB[chip]);
+  // No photo yet: every card shows the photo-slot placeholder.
+  const drawPhotos = useMemo(() => (photos.length ? photos : [placeholderImg()]), [photos]);
+  const shown = chip === null ? jobs : chip === 'today' ? [today.job] : jobs.filter((j) => j === CHIP_JOB[chip]);
   return (
     <>
-      {!hideToday && <TodayCard lang={lang} kit={kit} hash={hash} today={today} busy={busy} recent={recent} onShare={() => void make(today.job, todayIds, true, 'today')} onEdit={() => void make(today.job, todayIds, false, 'today')} onSkip={doSkip} onAdd={(f) => void addToday(f)} onColour={() => setColour(true)} />}
-      <div className="cr-chips" role="group" aria-label={t.chips.all}>
+      {realKit && !hideToday && <TodayCard lang={lang} kit={kit} hash={hash} today={today} busy={busy} recent={recent} onShare={() => void make(today.job, todayIds, true, 'today')} onEdit={() => void make(today.job, todayIds, false, 'today')} onSkip={doSkip} onAdd={(f) => void addToday(f)} onColour={() => setColour(true)} />}
+      <div className="cr-chips" role="group" aria-label={t.chips.today}>
         {chips.map((c) => (
-          <button key={c} className={'chip' + (c === chip ? ' on' : '')} aria-pressed={c === chip} onClick={() => setChip(c)}>
+          <button key={c} className={'chip' + (c === chip ? ' on' : '')} aria-pressed={c === chip} onClick={() => setChip(c === chip ? null : c)}>
             {t.chips[c]}
           </button>
         ))}
       </div>
       <div className="grid cr-grid" key={chip}>
         {shown.map((j, i) => (
-          <KitCard key={j} ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={photos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, kit.photoIds.slice(0, 1), false, j)} />
+          <KitCard key={j} ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={drawPhotos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, kit.photoIds.slice(0, 1), false, j)} />
         ))}
-        {chip === 'all' && hasPhotos && <LegacyKitCards ready={ready} s={s} lang={lang} kit={kit} hash={hash} photos={photos} photoKey={ids} onPick={onPick} start={shown.length} />}
       </div>
-      {chip === 'all' && !hasPhotos && <div className="grid cr-grid cr-legacy">{legacy}</div>}
       {colour && <ColourSheet kit={kit} lang={lang} onClose={() => setColour(false)} />}
     </>
   );
@@ -225,11 +237,13 @@ function TodayCard({ lang, kit, hash, today, recent, busy, onShare, onEdit, onSk
       <div className="cr-today-tx">
         <span className="cr-today-day">
           <i aria-hidden />
-          {t.todayDay(weekday(lang))}
+          <span>{dotted(t.todayDay(weekday(lang)))}</span>
         </span>
         <b>{free && today.job === 'cr-newin' ? t.todayTitleNoPhoto : t.todayTitles[today.job]}</b>
         <span className="cr-today-sub">
-          {fromPhotos ? t.colourLine : t.colourKind} · <button onClick={onColour}>{t.colourChange}</button>
+          {fromPhotos ? t.colourLine : t.colourKind}
+          <Sep />
+          <button onClick={onColour}>{t.colourChange}</button>
         </span>
         <div className="cr-today-btns">
           <button className="cr-share" disabled={!!busy} onClick={onShare}>
@@ -259,7 +273,12 @@ function TodayCard({ lang, kit, hash, today, recent, busy, onShare, onEdit, onSk
         </button>
         {(from || (!free && recent.length > 1)) && (
           <button className="cr-pill ghost" onClick={onSkip} aria-label={`${t.skip}. ${from ? t.using(from) : ''}`}>
-            {from && <small>{from}</small>}
+            {from && (
+              <>
+                <small>{from}</small>
+                <Sep />
+              </>
+            )}
             {t.skip}
           </button>
         )}
@@ -307,22 +326,8 @@ const KitCard = memo(function KitCard({ ready, tpl, jobId, kit, hash, photos, ph
       <span className="card-meta">
         <span className="card-name">{job?.name ?? title?.[lang === 'hi' ? 1 : 0]}</span>
         {lang !== 'hi' && <span className="card-best">{job?.best ?? best}</span>}
-        <span className="card-sub">{job?.sub ?? sub}</span>
+        <span className="card-sub">{dotted(job?.sub ?? sub ?? '')}</span>
       </span>
     </button>
   );
 });
-
-/** The older Creator templates, drawn with the kit's photos in place of their samples. */
-function LegacyKitCards({ ready, s, lang, kit, hash, photos, photoKey, onPick, start }: { ready: boolean; s: Strings; lang: Lang; kit: Kit; hash: string; photos: Img[]; photoKey: string; onPick: (t: Template) => void; start: number }) {
-  return (
-    <>
-      {SPLIT.creator
-        .filter((c) => !jobOfTemplate(c.t.id))
-        .map((c, n) => {
-          const line = cardLine(c, s);
-          return <KitCard key={c.t.id} ready={ready} tpl={c.t} kit={kit} hash={hash} photos={photos} photoKey={photoKey} lang={lang} i={start + n} onTap={() => onPick(c.t)} title={c.name} best={c.best} sub={line.sub} reel={c.kind === 'reel'} />;
-        })}
-    </>
-  );
-}
