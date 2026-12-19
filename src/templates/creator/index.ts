@@ -4,5 +4,11 @@
  */
 import type { Template } from '../../engine/types';
 import { CREATOR_STUBS } from './stubs';
+import { newinFeed, newinStatus } from './newin';
+import { restockFeed, restockStatus } from './restock';
 
-export const CREATOR_TEMPLATES: Template[] = [...CREATOR_STUBS];
+/** Real templates by id (replace a stub of the same id). */
+const REAL: Template[] = [newinFeed, newinStatus, restockStatus, restockFeed];
+const real = new Map(REAL.map((t) => [t.id, t]));
+
+export const CREATOR_TEMPLATES: Template[] = CREATOR_STUBS.map((t) => real.get(t.id) ?? t);

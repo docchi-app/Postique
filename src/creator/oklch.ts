@@ -75,8 +75,8 @@ export function shift(hex: string, dL: number, dC = 0): string {
   return oklchToHex(Math.min(1, Math.max(0, o.L + dL)), Math.max(0, o.C + dC), o.H);
 }
 
-const PAPER = '#F6F1E9';
-const INK = '#1B1714';
+export const PAPER = '#F6F1E9';
+export const INK = '#1B1714';
 
 /**
  * The colours a Creator post paints with, from the kit and the Look (the mockups' `theme(k, look)` in _renderer/tpl.js):

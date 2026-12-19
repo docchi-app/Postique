@@ -8,10 +8,10 @@
  */
 
 /** A box in the units of the frame, plus whether it is something the person typed (or a headline). */
-export type LoggedBox = { x: number; y: number; w: number; h: number; text: string; /** From `paintText`: a headline or caption. */ head: boolean };
+export type LoggedBox = { x: number; y: number; w: number; h: number; text: string; /** From `paintText`: a headline or caption. */ head: boolean; /** Drawn as decoration: a second showing of a word the person types elsewhere (never the place to edit it). Still counted by the safe-zone check. */ decor?: boolean };
 
 /** Used by the dry run. `base` is canvas pixels per design unit; `fields` are the values of the template's text fields. */
-export const textLog = { on: false, base: 1, boxes: [] as LoggedBox[], fields: [] as string[] };
+export const textLog = { on: false, base: 1, boxes: [] as LoggedBox[], fields: [] as string[], /** > 0 while a template draws decoration (see `LoggedBox.decor`). */ decor: 0 };
 
 const DEVA = /[ऀ-ॿ꣠-ꣿ]/;
 
@@ -47,7 +47,7 @@ export function logText(ctx: CanvasRenderingContext2D, text: string, left: numbe
     if (dy < y0) y0 = dy;
     if (dy > y1) y1 = dy;
   }
-  textLog.boxes.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, text, head });
+  textLog.boxes.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, text, head, ...(textLog.decor > 0 ? { decor: true } : {}) });
 }
 
 type Fill = (this: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth?: number) => void;
@@ -67,6 +67,7 @@ function loggingFill(this: CanvasRenderingContext2D, text: string, x: number, y:
 export function beginTextLog(base: number, fields: string[]) {
   textLog.boxes = [];
   textLog.base = base;
+  textLog.decor = 0;
   textLog.fields = fields;
   textLog.on = true;
   if (!original) {
@@ -91,6 +92,7 @@ const norm = (s: string) => s.replace(/[“”"✦…\s]+/g, ' ').trim().toLower
  * (upper-cased, cut with an ellipsis, wrapped into lines, split at "/").
  */
 export function isUserText(b: LoggedBox) {
+  if (b.decor) return false;
   if (b.head) return true;
   const s = norm(b.text);
   if (!s) return false;
