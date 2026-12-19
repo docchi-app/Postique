@@ -40,6 +40,8 @@ public class ShareKitPlugin extends Plugin {
     static final String PKG_WA = "com.whatsapp";
     static final String PKG_WAB = "com.whatsapp.w4b";
     static final String PKG_IG = "com.instagram.android";
+    /** More URIs than this in one share are not even looked at (the copy keeps 10 and counts the rest). */
+    private static final int MAX_URIS = 50;
     /** The manifest's alias for the share sheet (android/app/src/main/AndroidManifest.xml). */
     private static final String ALIAS = "app.postique.ShareInAlias";
 
@@ -67,11 +69,28 @@ public class ShareKitPlugin extends Plugin {
         // Opened again from the recents list: the old share intent comes back with this flag.
         boolean fresh = take && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
         List<Uri> uris = fresh ? streams(intent) : new ArrayList<>();
+        uris.removeIf(u -> !readable(u));
+        if (uris.size() > MAX_URIS) uris.subList(MAX_URIS, uris.size()).clear();
         // Consumed either way: a later task restore must not deliver it again.
         intent.setAction(Intent.ACTION_MAIN);
         intent.setClipData(null);
         intent.removeExtra(Intent.EXTRA_STREAM);
         if (!uris.isEmpty()) ShareInCore.accept(getContext(), uris, this::nudge);
+    }
+
+    /**
+     * The alias is exported, so any app can name any URI. Postique reads it with its own rights, which is fine for a content:// URI (the provider decides what
+     * the sender may share) but not for a file: path into Postique's private storage. The one file: exception is cache/fix/, the CI fixtures folder.
+     */
+    private boolean readable(Uri u) {
+        if ("content".equals(u.getScheme())) return true;
+        if (!"file".equals(u.getScheme()) || u.getPath() == null) return false;
+        try {
+            File fix = new File(getContext().getCacheDir(), "fix").getCanonicalFile();
+            return new File(u.getPath()).getCanonicalPath().startsWith(fix.getPath() + File.separator);
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     /** The shared URIs: ClipData first (the read grants of SEND_MULTIPLE are attached there), EXTRA_STREAM as the fallback. */

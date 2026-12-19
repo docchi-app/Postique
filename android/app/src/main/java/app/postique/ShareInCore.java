@@ -29,6 +29,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -92,7 +93,8 @@ final class ShareInCore {
         POOL.execute(() -> {
             final String id = UUID.randomUUID().toString();
             synchronized (LOCK) {
-                for (JSONObject r : readAll(app)) if (key.equals(r.optString("key"))) return;
+                // The same share still waiting (delivered twice) is dropped; a failed one does not count, so a retry makes a new batch.
+                for (JSONObject r : readAll(app)) if (key.equals(r.optString("key")) && !"failed".equals(r.optString("state"))) return;
                 JSONObject rec = new JSONObject();
                 try {
                     rec.put("id", id).put("at", System.currentTimeMillis()).put("state", "copying").put("key", key);
@@ -103,9 +105,9 @@ final class ShareInCore {
                 write(app, id, rec);
                 ACTIVE.add(id);
             }
-            listener.changed(id, "copying");
             String state = "failed";
             try {
+                listener.changed(id, "copying");
                 state = copyAll(app, id, uris);
             } catch (RuntimeException | Error e) {
                 // Whatever went wrong, the batch ends as failed rather than staying "copying" for ever.
@@ -114,7 +116,11 @@ final class ShareInCore {
                 synchronized (LOCK) {
                     ACTIVE.remove(id);
                 }
-                listener.changed(id, state);
+                try {
+                    listener.changed(id, state);
+                } catch (RuntimeException ignored) {
+                    // Only a nudge: getPending() has the truth.
+                }
             }
         });
     }
@@ -168,13 +174,17 @@ final class ShareInCore {
     }
 
     private static JSONObject convertWithTimeout(Context c, Uri u, File out) {
-        Future<JSONObject> job = POOL.submit(() -> convert(c, u, out));
+        // The decoders ignore interrupts, so a timed-out job is told to give up through this flag (checked before it writes its result).
+        final AtomicBoolean cancelled = new AtomicBoolean();
+        Future<JSONObject> job = POOL.submit(() -> convert(c, u, out, cancelled));
         try {
             return job.get(FILE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
         } catch (TimeoutException | ExecutionException e) {
+            cancelled.set(true);
             job.cancel(true);
             return null;
         } catch (InterruptedException e) {
+            cancelled.set(true);
             job.cancel(true);
             Thread.currentThread().interrupt();
             return null;
@@ -300,9 +310,11 @@ final class ShareInCore {
                 n += r;
             }
             return new JSONObject(new String(b, 0, n, "UTF-8"));
-        } catch (IOException | JSONException e) {
-            f.delete();
+        } catch (JSONException e) {
+            f.delete(); // corrupt: nothing can be made of it
             return null;
+        } catch (IOException e) {
+            return null; // maybe a passing read error: leave the record for the next look
         }
     }
 
@@ -347,20 +359,21 @@ final class ShareInCore {
 
     // ------------------------------------------------------------------ the photo pipeline
 
-    /** One photo -> an upright JPEG (2048 px at most, q90) at `out`. Returns { name, w, h, bytes }. */
-    private static JSONObject convert(Context c, Uri uri, File out) throws IOException, JSONException {
+    /** One photo -> an upright JPEG (2048 px at most, q90) at `out`. Returns { name, w, h, bytes }; throws when the job was cancelled meanwhile. */
+    private static JSONObject convert(Context c, Uri uri, File out, AtomicBoolean cancelled) throws IOException, JSONException {
         Bitmap bmp = Build.VERSION.SDK_INT >= 28 ? decodeModern(c.getContentResolver(), uri) : decodeLegacy(c.getContentResolver(), uri);
+        File tmp = new File(out.getPath() + ".tmp");
         try {
             bmp = fit(bmp);
             if (bmp.hasAlpha()) bmp = flatten(bmp);
-            File tmp = new File(out.getPath() + ".tmp");
             try (FileOutputStream fo = new FileOutputStream(tmp)) {
                 if (!bmp.compress(Bitmap.CompressFormat.JPEG, QUALITY, fo)) throw new IOException("encode failed");
             }
-            if (!tmp.renameTo(out)) throw new IOException("rename failed");
+            if (cancelled.get() || !tmp.renameTo(out)) throw new IOException("cancelled or rename failed");
             return new JSONObject().put("name", out.getName()).put("w", bmp.getWidth()).put("h", bmp.getHeight()).put("bytes", out.length());
         } finally {
             bmp.recycle();
+            tmp.delete();
         }
     }
 
