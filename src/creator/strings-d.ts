@@ -45,9 +45,6 @@ const en = {
   fmtStatus: '9:16',
   fmtFeed: '4:5',
   videoFmt: 'video 9:16',
-  // what they said (honest)
-  openedWa: 'WhatsApp is open. Pick My status.',
-  openedIg: 'Instagram is open.',
   savedToPhone: 'Saved to your phone',
   makingPost: 'Getting your post ready…',
   makingPostSub: 'Making the file for this app',
@@ -123,8 +120,6 @@ const hi: Strings = {
   fmtStatus: '9:16',
   fmtFeed: '4:5',
   videoFmt: 'वीडियो 9:16',
-  openedWa: 'WhatsApp खुल गया है। “मेरा स्टेटस” चुनें।',
-  openedIg: 'Instagram खुल गया है।',
   savedToPhone: 'फ़ोन में सेव हो गया',
   makingPost: 'आपका पोस्ट तैयार हो रहा है…',
   makingPostSub: 'इस ऐप के लिए फ़ाइल बन रही है',

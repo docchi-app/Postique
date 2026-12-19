@@ -173,6 +173,14 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   const tiles = (await page.locator('.shd-tile b').allTextContents()).join('|');
   ok('D1 Offer has a Reel button; one WhatsApp is a tile', tiles === 'WhatsApp|Story|Reel|Save', tiles);
   await shot(page, 'share-offer-lastused-390');
+  // Reel: the Offer's Reel is made from its own template whatever the editor shows (here the Status draft)
+  await page.getByRole('button', { name: /^Reel, / }).click();
+  await page.waitForSelector('.shd-busy', { timeout: 5000 });
+  await shot(page, 'share-reel-making-en-390');
+  for (let i = 0; i < 90 && !(await calls(page)).some((c) => c.names.some((n) => /reel916/.test(n))); i++) await page.waitForTimeout(1000);
+  console.log('toast:', await page.evaluate(() => document.querySelector('[role=status]:not(.shd-cap-h)')?.textContent));
+  const rc = (await calls(page)).find((c) => c.names.some((n) => /reel916/.test(n)));
+  ok('D2 Reel → one video file from the reel916 template, IG package', rc.names.length === 1 && /\.(mp4|webm)$/.test(rc.names[0]) && rc.pkg === 'com.instagram.android', JSON.stringify(rc));
   await ctx.close();
 }
 
@@ -318,6 +326,71 @@ const makePending = (page, specs) =>
   await page.goBack().catch(() => {});
   await page.waitForTimeout(800);
   ok('D6 Back closes the intake sheet', (await page.locator('.shi').count()) === 0);
+  await ctx.close();
+}
+
+/* ------------------------------------------------------------------ 6. X1 sweep: 360x640 + 390x844, EN + HI, keyboard up and down */
+const sweepSheet = async (page, label) => {
+  const r = await page.evaluate(() => {
+    const sh = document.querySelector('.shd');
+    const vv = window.visualViewport;
+    const bad = [];
+    const sb = sh.getBoundingClientRect();
+    for (const el of sh.querySelectorAll('button, input, a')) {
+      const b = el.getBoundingClientRect();
+      if (!b.width) continue;
+      if (b.height < 43.5 || b.width < 43.5) bad.push('small:' + (el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 20) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height));
+      if (b.left < sb.left + 15 && !el.classList.contains('ghost') && !el.classList.contains('shd-copy') && !el.closest('.shd-added')) bad.push('edge-l:' + (el.textContent || '').trim().slice(0, 20));
+      if (b.right > sb.right - 15.5 && !el.classList.contains('ghost') && !el.classList.contains('shd-copy')) bad.push('edge-r:' + (el.textContent || '').trim().slice(0, 20));
+    }
+    // text clipped inside its own box (single-line truncation would hide words)
+    for (const el of sh.querySelectorAll('b, small, p, h2, h3')) if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible') bad.push('clip:' + el.textContent.slice(0, 20));
+    return { bad, top: sb.top, bottom: sb.bottom, vh: vv.height, sw: sh.scrollWidth, cw: sh.clientWidth, scrolls: sh.querySelector('.shd-body').scrollHeight > sh.querySelector('.shd-body').clientHeight + 1 };
+  });
+  ok(`X1 ${label}: sheet inside the visible screen, no sideways scroll`, r.top >= -0.5 && r.bottom <= r.vh + 1 && r.sw <= r.cw + 1, JSON.stringify({ top: r.top, bottom: r.bottom, vh: r.vh }));
+  ok(`X1 ${label}: targets >=44 px, 16 px margins`, r.bad.length === 0, r.bad.join(' ; '));
+  return r;
+};
+for (const [lang, w, h] of [['en', 360, 640], ['hi', 360, 640], ['hi', 390, 844]]) {
+  const { ctx, page } = await open({ w, h, lang });
+  await seed(page, { name: lang === 'hi' ? 'राजस्थानी दुल्हन मेहंदी' : 'Eggless Dark Chocolate Truffle Cake', lang });
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await seed(page, { name: lang === 'hi' ? 'राजस्थानी दुल्हन मेहंदी' : 'Eggless Dark Chocolate Truffle Cake', lang });
+  await page.getByText(/\(feed45\)/).first().click();
+  await page.waitForSelector('.v2-top');
+  await page.waitForTimeout(900);
+  const tag = `${lang}-${w}x${h}`;
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd');
+  await page.waitForTimeout(1800);
+  await shot(page, `x1-share-ask-${tag}`);
+  await sweepSheet(page, `Share (ask) ${tag}`);
+  // keyboard up: the visible area is cut to 55 %, the number field is focused
+  await page.setViewportSize({ width: w, height: Math.round(h * 0.55) });
+  await page.locator('.shd-num input').focus();
+  await page.waitForTimeout(700);
+  const kb = await page.evaluate(() => { const b = document.querySelector('.shd-num input').getBoundingClientRect(); const a = document.querySelector('.shd-num .primary').getBoundingClientRect(); return { inTop: b.top, inBottom: b.bottom, addBottom: a.bottom, vh: innerHeight }; });
+  ok(`X1 keyboard up ${tag}: number field and Add stay visible`, kb.inTop >= 0 && kb.addBottom <= kb.vh + 1, JSON.stringify(kb));
+  await shot(page, `x1-share-keyboard-${tag}`);
+  await sweepSheet(page, `Share (keyboard) ${tag}`);
+  await page.setViewportSize({ width: w, height: h });
+  await page.waitForTimeout(500);
+  await page.locator('.shd-num input').fill('9876543210');
+  await page.locator('.shd-num .primary').click();
+  await page.waitForTimeout(1500);
+  await shot(page, `x1-share-number-${tag}`);
+  await sweepSheet(page, `Share (number) ${tag}`);
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open({ w: 360, h: 640, lang: 'hi' });
+  await seed(page, { name: 'गुलमोहर बेक्स', lang: 'hi' });
+  await makePending(page, ['ok']);
+  await page.waitForSelector('.shi', { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await shot(page, 'x1-intake-hi-360x640');
+  await sweepSheet(page, 'Intake hi 360x640');
   await ctx.close();
 }
 

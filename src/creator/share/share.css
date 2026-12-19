@@ -120,6 +120,12 @@
   padding: 0 12px;
   background: var(--surface);
 }
+.shd-num label:focus-within {
+  box-shadow: 0 0 0 3px rgba(215, 255, 61, 0.25);
+}
+.shd-num input:focus-visible {
+  outline: none;
+}
 .shd-num label.bad {
   border-color: #ff7a6b;
 }
