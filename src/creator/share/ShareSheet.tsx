@@ -1,10 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import type { Lang } from '../../i18n';
 import { useBack } from '../../platform/back';
 import { toast } from '../../platform/toast';
 import { haptic, useEased } from '../../ui/motion';
 import { useScrollLock } from '../../ui/useScrollLock';
 import { downloadAll, type Exported } from '../../engine/export';
+import { MAX_VIDEO_BYTES } from '../../engine/videoBudget';
 import type { Fmt } from '../contract';
 import { dStrings, type DStrings } from '../strings-d';
 import { captionParts, parseNumber, prettyNumber, type CaptionFacts } from './caption';
@@ -15,17 +16,17 @@ import { layoutFor, targetsFor, type Target } from './targets';
 import type { Installed } from '../../platform/shareKit';
 import './share.css';
 
-/** Reels and Status videos above this are not offered to the other app (WhatsApp's cap, B-038/D-045). */
-const MAX_SHARE_BYTES = 15 * 1024 * 1024;
 
 /** What the Share sheet needs to know about one post. The host (editor, Today card) builds it from the draft and the live kit. */
 export type ShareSubject = {
   /** The post's own formats (Job.formats): the sheet only offers what exists. */
   formats: readonly Fmt[];
-  /** Number of slides in the 4:5 post (a carousel says "5 slides"). */
-  feedSlides: number;
+  /** Number of slides in the 4:5 post RIGHT NOW (it follows the live kit: the number given adds a slide to New in). */
+  feedSlides(): number;
   /** Caption facts without the number (the sheet adds the number the person gave). */
   facts: Omit<CaptionFacts, 'number'>;
+  /** The kit is a creator's (an @handle): Instagram leads and the WhatsApp number is asked only when a WhatsApp target is tapped. */
+  creator?: boolean;
   /** The kit's number when already given. */
   number?: string;
   /** Persist the number into the kit (the live kit re-renders posts with "Order on WhatsApp …"). */
@@ -105,11 +106,11 @@ function labels(x: Target, t: DStrings, slides: number) {
   const gets = x.kind === 'status' ? t.statusLine(fmt) : x.kind === 'save' ? t.toPhone : x.kind === 'post' && slides > 1 ? t.slides(slides) : fmt;
   return {
     /** The big button's title: "Post · Instagram". */
-    title: x.kind === 'status' || x.kind === 'save' ? word : `${word} · ${t.igWord}`,
+    title: x.kind === 'status' || x.kind === 'save' ? word : `${word}${t.sep}${t.igWord}`,
     fmt,
     gets,
-    tileTitle: word,
-    tileSub: x.kind === 'status' ? (x.id === 'wab' ? t.businessWord : x.id === 'wa' ? t.personalWord : t.statusWord) : x.kind === 'save' ? t.toPhone : t.igWord,
+    tileTitle: x.kind === 'status' ? t.waName : word,
+    tileSub: x.kind === 'status' ? (x.id === 'wab' ? t.businessWord : x.id === 'wa' ? t.personalWord : t.statusWord) : x.kind === 'save' ? t.toPhone : x.kind === 'post' && slides > 1 ? t.slides(slides) : t.igWord,
   };
 }
 
@@ -186,7 +187,11 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
   const [inst, setInst] = useState<Installed | null>(null);
   const [last, setLast] = useState<TargetId | undefined>(() => lastTarget());
   const [number, setNumber] = useState<string | undefined>(subject.number);
-  const [asking, setAsking] = useState(() => !subject.number && !askSnoozed());
+  const [asking, setAsking] = useState(() => !subject.number && !askSnoozed() && !subject.creator);
+  const askedForWa = useRef(false);
+  /** Taken synchronously on a tap: a second tap while a share is starting (before `busy` shows) does nothing. */
+  const going = useRef(false);
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<Busy | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -225,7 +230,8 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     };
   }, []);
 
-  const lay = inst ? layoutFor(targetsFor(subject.formats, inst), last) : null;
+  const slides = subject.feedSlides();
+  const lay = inst ? layoutFor(targetsFor(subject.formats, inst), last, subject.creator) : null;
   const { body, tag } = useMemo(() => captionParts({ ...subject.facts, number }), [subject.facts, number]);
   const caption = [body, tag].filter(Boolean).join(' ');
 
@@ -273,9 +279,11 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
   const addNumber = async (digits: string) => {
     haptic();
     clearAskSnooze();
-    setNumber(digits);
     setAsking(false);
+    // Saved first: the post's slide count (and every render) reads the live kit.
     await subject.saveNumber(digits).catch(() => undefined);
+    setNumber(digits);
+    refresh();
   };
 
   /* ---- the caption ---- */
@@ -288,8 +296,15 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
 
   /* ---- go ---- */
   const go = async (target: Target) => {
-    if (busy) return;
+    if (busy || going.current) return;
+    going.current = true;
     haptic();
+    // A creator is asked for a WhatsApp number once, the first time they pick a WhatsApp target (nothing is sent yet).
+    if (subject.creator && target.kind === 'status' && !number && !askedForWa.current && !askSnoozed()) {
+      askedForWa.current = true;
+      going.current = false;
+      return setAsking(true);
+    }
     const save = target.kind === 'save';
     const video = target.kind === 'reel';
     // The caption first, straight from the tap: the browser only lets the page write the clipboard close to a gesture, and a Reel takes seconds to make.
@@ -304,7 +319,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     try {
       const files = await render(target.fmt, { progress, signal: ac.signal });
       if (ac.signal.aborted) return;
-      if (!save && files.some((f) => f.type.startsWith('video') && f.blob.size > MAX_SHARE_BYTES)) return void toast(t.reelBig);
+      if (!save && files.some((f) => f.type.startsWith('video') && f.blob.size > MAX_VIDEO_BYTES)) return void toast(t.reelBig);
       setBusy((b = { video, stage: 'send', p: 0 }));
       if (save) {
         if ((await downloadAll(files, progress)) !== 'saved') return void toast(t.saveFailed);
@@ -333,12 +348,13 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
       }
     } finally {
       abort.current = null;
+      going.current = false;
       setBusy(null);
     }
   };
 
   const row = (x: Target, lead: boolean) => {
-    const l = labels(x, t, subject.feedSlides);
+    const l = labels(x, t, slides);
     const sub = x.id === 'wa' && lay?.choose ? t.waPersonal : lay && !lay.choose && lead && x.id === last && x.kind === 'status' ? t.statusRemembered(l.fmt) : l.gets;
     return (
       <button key={x.id} className={lead ? 'shd-lead' : 'shd-row'} onClick={() => void go(x)}>
@@ -419,7 +435,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
                 {lay.rows.map((x) => row(x, false))}
                 <div className="shd-tiles" style={{ gridTemplateColumns: `repeat(${Math.min(lay.tiles.length, 3 + +(lay.tiles.length === 4))}, 1fr)` }}>
                   {lay.tiles.map((x) => {
-                    const l = labels(x, t, subject.feedSlides);
+                    const l = labels(x, t, slides);
                     return (
                       <button key={x.id} className="shd-tile" onClick={() => void go(x)}>
                         {ICONS[x.kind]}

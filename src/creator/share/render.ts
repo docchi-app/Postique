@@ -190,5 +190,7 @@ export function factsOf(d: Draft): Omit<CaptionFacts, 'number'> {
   const kit = kitStore.peek();
   const typed = (d.text[headlineKey(job)] ?? '').trim().toLowerCase();
   const item = typed ? kit?.priceLists.flatMap((l) => l.items).find((i) => i.name.trim().toLowerCase() === typed) : undefined;
-  return { name: kit?.name.trim() ?? '', lang: postLang(liveKit()), job, item };
+  // A creator (kind Creator, an @handle) has no shop: the lead is just "New this week." and the hashtag is the handle.
+  const creator = kit?.kind === 'creator';
+  return { name: creator ? '' : (kit?.name.trim() ?? ''), lang: postLang(liveKit()), job, item, ...(creator ? { tagFrom: kit.handle?.trim() || kit.name.trim() } : {}) };
 }

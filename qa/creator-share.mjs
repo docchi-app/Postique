@@ -49,9 +49,9 @@ async function open({ w = 390, h = 844, lang = 'en', installed = 'wa,wab,ig', me
 }
 
 /** A kit and one Creator draft (job/fmt) with a generated photo; returns the draft id. */
-async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar Bakes', lang = 'en', kind = 'food', text, items = 1 } = {}) {
+async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar Bakes', lang = 'en', kind = 'food', text, items = 1, handle } = {}) {
   return page.evaluate(
-    async ([job, fmt, name, lang, kind, text, items]) => {
+    async ([job, fmt, name, lang, kind, text, items, handle]) => {
       const { kitStore } = await import('/src/creator/kitStore.ts');
       const { NEUTRAL_KIT, KIND_COLOUR, KIND_SIGNATURE } = await import('/src/creator/neutral.ts');
       await kitStore.put({
@@ -59,6 +59,7 @@ async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar B
         name,
         kind,
         lang,
+        ...(handle ? { handle } : {}),
         colour: KIND_COLOUR[kind],
         signature: KIND_SIGNATURE[kind],
         priceLists: [{ id: 'a', title: 'Menu', items: Array.from({ length: items }, (_, i) => ({ name: i ? 'Item ' + (i + 1) : 'Double Choc Cookies', price: '₹' + (480 + i) })) }],
@@ -80,7 +81,7 @@ async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar B
       const { createCreatorDraft } = await import('/src/creator/draft.ts');
       return createCreatorDraft({ job, fmt, photos: [{ blob, ow: 3000, oh: 4000 }], ...(text ? { text } : {}) });
     },
-    [job, fmt, name, lang, kind, text ?? null, items],
+    [job, fmt, name, lang, kind, text ?? null, items, handle ?? null],
   );
 }
 const openEditor = async (page) => {
@@ -88,7 +89,11 @@ const openEditor = async (page) => {
   await page.waitForSelector('.v2-top');
   await page.waitForTimeout(900);
 };
-const shot = async (page, name) => OUT && (await page.screenshot({ path: `${OUT}/${name}.png` }));
+const shot = async (page, name, dir = '') => {
+  if (!OUT) return;
+  fs.mkdirSync(`${OUT}/${dir}`, { recursive: true });
+  await page.screenshot({ path: `${OUT}/${dir ? dir + '/' : ''}${name}.png` });
+};
 const calls = (page) => page.evaluate(() => (window.__pqShareCalls ?? []).map((c) => ({ ...c })));
 /** Waits until the stand-in has been asked to send n times (real templates take a few seconds). */
 const waitCalls = async (page, n, ms = 60000) => {
@@ -121,6 +126,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   ok('X1 sheet fits the screen at 390x844, no sideways scroll', sb.top >= 0 && sb.bottom <= sb.vh + 1 && sb.sw <= sb.cw + 1, JSON.stringify(sb));
 
   /* ---------------------------------------------------------------- ask once (AC-D4) */
+  ok('RS2 New in with no number says 4 slides (the live count)', (await page.locator('.shd-tile', { hasText: 'Post' }).locator('small').textContent()).includes('4 slides'));
   ok('D3 day-1 caption: name only, hashtag = shop name', (await page.locator('.shd-cap-t').textContent()).trim() === 'New this week at Gulmohar Bakes. #gulmoharbakes');
   ok('D4 ask card is up with the number field', (await page.getByText('Do customers order on WhatsApp?').count()) === 1);
   await page.locator('.shd-num input').fill('12345');
@@ -130,15 +136,18 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.locator('.shd-num .primary').click();
   await page.waitForTimeout(2000);
   ok('D4 number added row', (await page.locator('.shd-added').textContent()).includes('98765 43210'));
+  ok('RS2 …and 5 slides once the number is given', (await page.locator('.shd-tile', { hasText: 'Post' }).locator('small').textContent()).includes('5 slides'));
   ok('D3/D4 caption carries the number once given', (await page.locator('.shd-cap-t').textContent()).includes('Order on WhatsApp 98765 43210.'));
   const kitNum = await page.evaluate(async () => (await import('/src/creator/kitStore.ts')).kitStore.peek()?.wa);
   ok('D4 number saved in the live kit (both WhatsApps → "both")', kitNum?.number === '9876543210' && kitNum?.app === 'both', JSON.stringify(kitNum));
   await shot(page, 'share-number-en-390');
 
   /* ---------------------------------------------------------------- share → WhatsApp Business: its own variant, caption on the clipboard */
-  await page.locator('.shd-lead').click();
+  await page.locator('.shd-lead').dblclick();
   await waitCalls(page, 1);
+  await page.waitForTimeout(1500);
   let c = await calls(page);
+  ok('RS4 a double tap on a Share row starts one share', c.length === 1, String(c.length));
   ok('D2 Status → WhatsApp Business package, ONE file (the Status variant, not slide 1)', c.length === 1 && c[0].pkg === 'com.whatsapp.w4b' && c[0].names.length === 1 && /status/i.test(c[0].names[0]), JSON.stringify(c));
   ok('D3 caption text passed to WhatsApp', c[0]?.text?.includes('Order on WhatsApp 98765 43210'));
   ok('D3 caption on the clipboard', (await clip(page)).includes('Order on WhatsApp 98765 43210') && (await clip(page)).endsWith('#gulmoharbakes'));
@@ -200,10 +209,39 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.locator('.v2-preview').click();
   await page.waitForSelector('.shd');
   await page.locator('.shd-later').click();
+  ok('RS2 Price list 4:5 says its real slide count', (await page.locator('.shd-tile', { hasText: 'Post' }).locator('small').textContent()).match(/[2-9] slides/));
   await page.locator('.shd-lead').click();
   await waitCalls(page, 1, 90000);
   const c = await calls(page);
   ok('D2 Price list Status exports every frame (20 items = 3 files, in order)', c.length === 1 && c[0].names.length === 3 && c[0].names.every((n, i) => n.endsWith(`-${i + 1}.jpg`)), JSON.stringify(c));
+  await ctx.close();
+}
+
+/* ------------------------------------------------------------------ 2c. a creator (kind Creator, @handle): Instagram leads, no shop wording, WhatsApp asked only on a WhatsApp tap */
+for (const lang of ['en', 'hi']) {
+  const { ctx, page } = await open({ lang, installed: 'wa,wab,ig' });
+  const opts = { name: '@riya.wears', handle: '@riya.wears', kind: 'creator', lang };
+  await seed(page, opts);
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await seed(page, opts);
+  await openEditor(page);
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd');
+  await page.waitForTimeout(1500);
+  ok(`S6 creator (${lang}): the Instagram post leads, no two-WhatsApp question`, (await page.locator('.shd-lead b').textContent()).includes(lang === 'en' ? 'Post' : 'पोस्ट') && (await page.locator('.shd-lbl').count()) === 0);
+  ok(`S6 creator (${lang}): no WhatsApp ask on open`, (await page.locator('.shd-ask').count()) === 0);
+  const cap = (await page.locator('.shd-cap-t').textContent()).trim();
+  ok(`S6 creator (${lang}): caption has no shop wording, the tag is the handle`, lang === 'en' ? cap === 'New this week. #riyawears' : cap === 'इस हफ़्ते नया। #riyawears', cap);
+  await shot(page, `creator-share-${lang}-390`, 'd-r2');
+  await page.locator('.shd-tile', { hasText: 'WhatsApp' }).first().click();
+  await page.waitForSelector('.shd-ask', { timeout: 5000 });
+  ok(`S6 creator (${lang}): tapping WhatsApp asks for the number first (nothing sent)`, (await calls(page)).length === 0);
+  await shot(page, `creator-share-ask-${lang}-390`, 'd-r2');
+  await page.locator('.shd-later').click();
+  await page.locator('.shd-tile', { hasText: 'WhatsApp' }).first().click();
+  await waitCalls(page, 1);
+  ok(`S6 creator (${lang}): after "Not now" the WhatsApp tap sends`, (await calls(page)).length === 1);
   await ctx.close();
 }
 
@@ -321,7 +359,7 @@ const makePending = (page, specs, extra = {}) =>
   await shot(page, 'editor-fresh-en-390');
   await page.locator('.wii-chip').click();
   await page.waitForTimeout(500);
-  ok('D5 picking an item names the post (name + price)', (await page.locator('.wii-chip.on').count()) === 1 && (await page.locator('.wii-n').textContent()).includes('all 5 slides'));
+  ok('D5 picking an item names the post (name + price)', (await page.locator('.wii-chip.on').count()) === 1 && (await page.locator('.wii-n').textContent()).includes('all 4 slides'));
   await shot(page, 'editor-named-en-390');
   await page.locator('.v2-preview').click();
   await page.waitForSelector('.shd');
