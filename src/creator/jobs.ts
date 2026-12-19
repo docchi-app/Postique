@@ -49,3 +49,15 @@ export function templateFor(job: JobId, fmt: Fmt): string | undefined {
 
 /** Every (job, format) pair with its template id: what the registry has to hold. */
 export const ALL_VARIANTS: { job: JobId; fmt: Fmt; id: string }[] = JOB_IDS.flatMap((job) => JOBS[job].formats.map((fmt) => ({ job, fmt, id: JOBS[job].templateOf[fmt]! })));
+
+/**
+ * Auto-mat (AC-B2): a frame that needs a sharp original (bleed) on a soft photo falls back to the shop's signature frame for this job, else the first frame
+ * that does not need one. `auto` is true when it fell back (the editor shows "Framed to look sharper" in the preview only).
+ */
+export function autoFrame(job: JobId, frame: FrameId, sharp: boolean, kit: Kit): { frame: FrameId; auto: boolean } {
+  const o = JOBS[job].options;
+  if (sharp || !o.needsSharp.includes(frame)) return { frame, auto: false };
+  const sig = SIGNATURE[job][kit.signature];
+  const pick = sig && o.frames.includes(sig) && !o.needsSharp.includes(sig) ? sig : (o.frames.find((f) => !o.needsSharp.includes(f)) ?? frame);
+  return { frame: pick, auto: true };
+}
