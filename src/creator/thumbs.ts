@@ -9,7 +9,8 @@ import { isScrolling, onScrollEnd } from '../ui/scrolling';
 const MAX_KEPT = 60;
 const urls = new Map<string, string>();
 
-type Job = { key: string; make: () => Promise<Blob | null>; resolve: (u: string | null) => void; prio: number };
+/** Every card asking for a key is a waiter (`owner`); cancelling one card's wait leaves the others' (a card on the same key keeps its thumb). */
+type Job = { key: string; make: () => Promise<Blob | null>; waiters: Map<unknown, (u: string | null) => void>; prio: number };
 let queue: Job[] = [];
 let running = false;
 
@@ -40,9 +41,10 @@ async function pump() {
       // Lowest prio number first (cards nearest the top of the screen), then first come.
       queue.sort((a, b) => a.prio - b.prio);
       const j = queue.shift()!;
+      const done = (u: string | null) => j.waiters.forEach((r) => r(u));
       const hit = urls.get(j.key);
       if (hit) {
-        j.resolve(hit);
+        done(hit);
         continue;
       }
       try {
@@ -50,10 +52,10 @@ async function pump() {
         if (b) {
           const u = URL.createObjectURL(b);
           keep(j.key, u);
-          j.resolve(u);
-        } else j.resolve(null);
+          done(u);
+        } else done(null);
       } catch {
-        j.resolve(null);
+        done(null);
       }
     }
   } finally {
@@ -64,30 +66,34 @@ async function pump() {
 /** The cached URL for a key, if it is there already (no queueing). */
 export const cachedThumb = (key: string): string | null => urls.get(key) ?? null;
 
-/** Asks for a thumb; resolves with an object URL (or null when it could not be drawn). `prio`: smaller first. */
-export function thumb(key: string, make: () => Promise<Blob | null>, prio = 0): Promise<string | null> {
+/** Asks for a thumb; resolves with an object URL (or null when it could not be drawn). `prio`: smaller first. `owner`: who is asking (a card), for `cancelThumb`. */
+export function thumb(key: string, make: () => Promise<Blob | null>, prio = 0, owner: unknown = {}): Promise<string | null> {
   const hit = urls.get(key);
   if (hit) {
     keep(key, hit);
     return Promise.resolve(hit);
   }
-  const same = queue.find((j) => j.key === key);
-  if (same) {
-    return new Promise((resolve) => {
-      const prev = same.resolve;
-      same.resolve = (u) => (prev(u), resolve(u));
-    });
-  }
   return new Promise((resolve) => {
-    queue.push({ key, make, resolve, prio });
+    const same = queue.find((j) => j.key === key);
+    if (same) {
+      same.prio = Math.min(same.prio, prio);
+      same.waiters.get(owner)?.(null); // the same card asking again: its earlier ask is over
+      same.waiters.set(owner, resolve);
+      return;
+    }
+    queue.push({ key, make, waiters: new Map([[owner, resolve]]), prio });
     void pump();
   });
 }
 
-/** A card left the screen before its turn: it is not drawn (a card back in view asks again). */
-export function cancelThumb(key: string) {
+/** A card left the screen before its turn: its wait ends (null) and, when no other card waits on the key, it is not drawn (a card back in view asks again). */
+export function cancelThumb(key: string, owner: unknown) {
   const i = queue.findIndex((j) => j.key === key);
-  if (i >= 0) queue.splice(i, 1)[0].resolve(null);
+  if (i < 0) return;
+  const j = queue[i];
+  j.waiters.get(owner)?.(null);
+  j.waiters.delete(owner);
+  if (!j.waiters.size) queue.splice(i, 1);
 }
 
 /** A small stable hash of anything JSON-able (the kit's drawing-relevant fields). */

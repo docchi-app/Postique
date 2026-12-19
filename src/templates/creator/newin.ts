@@ -3,6 +3,7 @@
  * Draws from the live kit and matches D-A4 (design/business-templates 4f8ec81 `templates2.js`: TPL.newin, TPL.newinS). Nothing is invented (X2):
  * a day-1 post is the shop name, the photo and "New this week"; the price pill, details and order rows appear when the shop types them.
  */
+import { drawSignature, signatureMark } from '../../creator/signature';
 import { autoFrame, JOBS } from '../../creator/jobs';
 import { liveKit } from '../../creator/live';
 import type { Kit } from '../../creator/contract';
@@ -149,6 +150,8 @@ function slide4(cx: Cx) {
     }
   });
   if (rows.length) fill(cx, 72, 330 + rows.length * 232, 936, 2, rule(th));
+  // the shop's signature mark signs the slide off (bottom right, as in the mockup)
+  if (cx.c.kit.name.trim()) addMark(cx, signatureMark(drawSignature(cx.ctx, cx.c.kit, 920, 1186, 88, th.ink)));
   // the product, small, in the shop's own frame
   const sig = detailFrame(JOBS['cr-newin'].defaults(cx.c.kit).frame);
   frame(cx, sig === 'print' ? 'stack' : sig, { x: 66, y: 1074, w: 164, h: 210 }, look.size, { zoom: 1.1, seed: 9, rot: sig === 'print' ? 0 : undefined });

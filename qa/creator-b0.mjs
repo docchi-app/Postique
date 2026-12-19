@@ -111,6 +111,25 @@ const r = await page.evaluate(async () => {
     crashed = true;
   }
   out.deletedKit = { crashed, neutralName: creatorDraw({ creator: d.creator, raw: [] }).kit.name };
+  // with no kit a post draws no wordmark and no signature mark (never "Your shop"), for every job
+  const urlC = (await (await fetch('/src/engine/frames-creator.ts')).text()).match(/"(\/src\/creator\/contract\.ts[^"]*)"/)[1];
+  const mlog = (await import(urlC)).markLog;
+  out.noKit = [];
+  for (const id of ['cr-newin', 'cr-newin-status916', 'cr-offer', 'cr-restock', 'cr-prices', 'cr-prices-status916']) {
+    const t = TEMPLATES.find((x) => x.id === id);
+    mlog.marks.length = 0;
+    mlog.on = true;
+    const c3 = document.createElement('canvas');
+    c3.width = 108;
+    c3.height = 192;
+    try {
+      renderFrame(c3, { template: t, photos: [], text: {}, accent: '#000', watermark: false, creator: creatorDraw({ creator: { job: id.replace(/-(status916|feed45|reel916)$/, ''), fmt: id.endsWith('status916') ? 'status916' : 'feed45', look: { style: 'elegant', size: 'M', frame: 'print', swatch: 'tint' } }, raw: [] }) }, 3.2);
+    } catch (e) {
+      out.noKit.push(id + ' THREW ' + e);
+    }
+    mlog.on = false;
+    out.noKit.push(id + ' logos=' + mlog.marks.filter((m) => m.kind === 'logo').length + ' shop=' + mlog.marks.filter((m) => /Your shop/.test(m.text ?? '')).length);
+  }
   void withName;
 
   // helpers
@@ -178,7 +197,8 @@ ok('a v1 Personal record decodes unchanged', r.old.creator === null && r.old.wat
 ok('versionOf: Personal 1, Creator 2', r.versionOf[0] === 1 && r.versionOf[1] === 2);
 ok('Creator never draws the watermark', r.wm.creatorWithFlag);
 ok('Personal still draws it', r.wm.personalHasIt);
-ok('deleted kit: no crash, neutral kit', !r.deletedKit.crashed && r.deletedKit.neutralName === 'Your shop');
+ok('deleted kit: no crash, the neutral kit has no name', !r.deletedKit.crashed && r.deletedKit.neutralName === '');
+ok('with no kit no post draws a wordmark, a signature mark or "Your shop"', r.noKit.every((x) => / logos=0 shop=0$/.test(x)), r.noKit.join(' | '));
 ok('oklch round trip', Math.abs(r.oklch.L - 0.5) < 0.01 && Math.abs(r.oklch.C - 0.15) < 0.01 && Math.abs(r.oklch.H - 8) < 1, JSON.stringify(r.oklch));
 ok('themeOf gives hex colours', [r.theme.bg, r.theme.ground, r.theme.mat, r.theme.ink, r.theme.acc, r.theme.paper, r.theme.stackBack.color].every((v) => /^#[0-9a-f]{6}$/i.test(v)), JSON.stringify(r.theme));
 ok('fitText: short fits, long steps down, too long says long', r.fit[0].state === 'fits' && r.fit[1].state === 'smaller' && r.fit[2].state === 'long', JSON.stringify(r.fit));

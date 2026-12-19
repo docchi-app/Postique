@@ -120,7 +120,7 @@ export type Job = {
  * Boxes are in 1080-wide px of the post (not design units): `PX` × design units.
  */
 export type Mark = {
-  kind: 'text' | 'photo' | 'opaque' | 'shade' | 'label' | 'watermark' | 'fit';
+  kind: 'text' | 'photo' | 'opaque' | 'shade' | 'label' | 'watermark' | 'fit' | 'logo';
   x: number;
   y: number;
   w: number;

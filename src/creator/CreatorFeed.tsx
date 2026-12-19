@@ -286,15 +286,15 @@ const KitCard = memo(function KitCard({ ready, tpl, jobId, kit, hash, photos, ph
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
-          void thumb(key, async () => cardThumb(tpl, kit, photos), i).then((u) => u && setUrl(u));
-        } else cancelThumb(key);
+          void thumb(key, async () => cardThumb(tpl, kit, photos), i, node).then((u) => u && setUrl(u));
+        } else cancelThumb(key, node);
       },
       { rootMargin: '600px 0px' },
     );
     io.observe(node);
     return () => {
       io.disconnect();
-      cancelThumb(key);
+      cancelThumb(key, node);
     };
   }, [key, url, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const f = tpl.format === 'story' ? 9 / 16 : tpl.format === 'carousel' ? 360 / 450 : 1;

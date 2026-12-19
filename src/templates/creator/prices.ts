@@ -84,7 +84,7 @@ function make(id: string, fmt: 'feed45' | 'status916'): Template {
         ctx.save();
         ctx.translate(i * 1080, 0);
         const page = post ? i : Math.max(0, (parseInt(a.text.page ?? '', 10) || 1) - 1);
-        withMarkShift(i * 1080, () => drawPrices(ctx, { fmt, page, size: cd.look.size, frame: cd.look.frame, theme: th, hi, copy, photo, frames, band, preview: !!cd.preview }));
+        withMarkShift(i * 1080, () => drawPrices(ctx, { fmt, page, size: cd.look.size, frame: cd.look.frame, theme: th, hi, copy, photo, frames, band, kit: cd.kit, preview: !!cd.preview }));
         ctx.restore();
       }
       ctx.restore();
