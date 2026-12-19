@@ -1,0 +1,196 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#333;font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5f5f5;display:flex;flex-wrap:wrap;gap:20px;padding:20px}
+.ph{width:390px;height:844px;background:#0b0b0c;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.sb{height:28px;display:flex;justify-content:space-between;padding:6px 16px;font-size:12px;color:#a1a1a6;flex:none}
+.tag{position:absolute;top:6px;left:50%;transform:translateX(-50%);background:#d7ff3d;color:#0b0b0c;font-weight:700;font-size:11px;padding:2px 8px;border-radius:99px;z-index:9;white-space:nowrap}
+.hd{display:flex;align-items:center;gap:8px;padding:8px 16px;flex:none}
+.logo{font:italic 24px Georgia,serif;flex:1}.logo b{color:#d7ff3d}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 16px Georgia,serif}
+.gear{width:36px;height:36px;border-radius:50%;background:#1c1c1f}
+.seg{display:flex;margin:4px 16px 8px;background:#161618;border-radius:99px;padding:4px;flex:none}
+.seg div{flex:1;text-align:center;padding:9px;border-radius:99px;color:#a1a1a6;font-weight:600}
+.seg .on{background:#f5f5f5;color:#0b0b0c}
+.card{background:#161618;border-radius:16px;margin:0 16px 10px;padding:14px;flex:none}
+.muted{color:#a1a1a6;font-size:12.5px}.small{font-size:11.5px;color:#a1a1a6}
+.lime{color:#d7ff3d}
+.btn{background:#d7ff3d;color:#0b0b0c;font-weight:700;border-radius:99px;padding:11px 18px;text-align:center;display:inline-block}
+.btn2{background:#1c1c1f;color:#f5f5f5;font-weight:600;border-radius:99px;padding:10px 16px;display:inline-block;border:1px solid #2a2a2e}
+.chips{display:flex;gap:8px;padding:2px 16px 10px;overflow:hidden;flex:none;white-space:nowrap}
+.chip{background:#1c1c1f;border-radius:99px;padding:8px 13px;font-size:13px;font-weight:600;flex:none}
+.chip.on{background:#f5f5f5;color:#0b0b0c}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px;flex:1;overflow:hidden}
+.post{border-radius:10px;position:relative;overflow:hidden}
+.ph-img{background:repeating-linear-gradient(45deg,#8d7f78 0 6px,#978a83 6px 12px);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:600;text-shadow:0 1px 2px #0008}
+.ser{font-family:Georgia,"Times New Roman",serif}
+.cap{font-size:12.5px;font-weight:600;margin-top:4px}.sub{font-size:11px;color:#a1a1a6}
+.input{background:#0b0b0c;border:1.5px solid #d7ff3d;border-radius:12px;padding:12px;font-size:17px;display:flex;align-items:center;gap:8px}
+.kb{background:#2a2a2e;flex:none;height:290px;padding:8px 4px;display:grid;grid-template-rows:repeat(4,1fr);gap:8px}
+.kb div{display:flex;gap:5px;justify-content:center}.kb span{background:#46464b;border-radius:5px;width:32px;display:block}
+.dot{position:absolute;width:30px;height:30px;border-radius:50%;background:#d7ff3d;color:#0b0b0c;font-weight:800;display:grid;place-items:center;font-size:14px;box-shadow:0 0 0 4px #d7ff3d55;z-index:8}
+.note{position:absolute;left:12px;right:12px;bottom:10px;background:#1d2a00;border:1px solid #d7ff3d66;color:#e9ffb0;border-radius:12px;padding:9px 11px;font-size:11.5px;z-index:7}
+.sheet{background:#161618;border-radius:24px 24px 0 0;padding:10px 16px 16px;flex:none}
+.grab{width:36px;height:5px;border-radius:9px;background:#3a3a3e;margin:0 auto 10px}
+.row{display:flex;align-items:center;gap:10px}
+.lbl{font-size:12px;color:#a1a1a6;margin:12px 0 6px;font-weight:600;letter-spacing:.02em}
+.opts{display:flex;gap:8px}
+.opt{flex:1;background:#1c1c1f;border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;font-weight:600;border:2px solid transparent}
+.opt.on{border-color:#d7ff3d}
+.tools{display:flex;justify-content:space-around;padding:10px 0 18px;border-top:1px solid #2a2a2e;flex:none;font-size:11.5px;color:#a1a1a6}
+.tools .on{color:#d7ff3d}
+.sw{width:44px;height:44px;border-radius:12px;position:relative;border:2px solid transparent}
+.sw.on{border-color:#d7ff3d}
+.sw i{position:absolute;inset:9px;border-radius:50%}
+.ask{background:#1c1c1f;border:1px dashed #d7ff3d88;border-radius:12px;padding:10px 12px}
+</style></head><body>
+
+<!-- W1 first run, inline name -->
+<div class="ph" id="w1"><div class="tag">W1 · First run: name, inline</div><div class="sb"><span>10:24</span><span>▾ ◢ ▮</span></div>
+<div class="hd"><div class="logo">Postique<b>.</b></div><div class="gear"></div></div>
+<div class="card" style="position:relative">
+ <div style="font-weight:700;margin-bottom:8px">Who's this for?</div>
+ <div class="opts" style="margin-bottom:12px"><div class="opt">Me<br><span class="small">trips, friends, Reels</span></div><div class="opt on">My shop<br><span class="small">your name on every post</span></div></div>
+ <div class="muted" style="margin-bottom:6px">Your shop's name</div>
+ <div class="input">Gulmohar Bakes<span style="width:2px;height:20px;background:#d7ff3d"></span><span style="flex:1"></span><span class="btn" style="padding:8px 12px">→</span></div>
+ <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><span class="small">Sells:</span><span class="chip on" style="padding:5px 10px;font-size:12px">✓ Food</span><span class="chip" style="padding:5px 10px;font-size:12px">Clothes</span><span class="chip" style="padding:5px 10px;font-size:12px">Beauty</span><span class="chip" style="padding:5px 10px;font-size:12px">Other</span></div>
+ <div class="small" style="margin-top:6px">Guessed from "Bakes". Tap to change.</div>
+ <div class="dot" style="left:206px;top:28px">1</div><div class="dot" style="right:8px;top:136px">2</div>
+</div>
+<div style="flex:1"></div>
+<div class="kb"><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span style="width:60px"></span><span style="width:160px"></span><span style="width:60px;background:#5b7cff"></span></div></div>
+<div class="note" style="bottom:300px">No sheet, no 6-step wizard: the first-run card grows in place. Keyboard opens on tap 1. Language follows the app; Devanagari typed → Hindi posts.</div>
+</div>
+
+<!-- W2 photos inline, then aha -->
+<div class="ph" id="w2"><div class="tag">W2 · Photos, then the feed repaints</div><div class="sb"><span>10:24</span><span>▾ ◢ ▮</span></div>
+<div class="hd"><div class="logo">Postique<b>.</b></div><div class="av" style="background:#9e2a4b;color:#fff">G</div><div class="gear"></div></div>
+<div class="card" style="position:relative">
+ <div style="font-weight:700">Gulmohar Bakes</div>
+ <div class="muted" style="margin:2px 0 10px">Add 3 photos of what you sell. Your posts start with these.</div>
+ <div class="row" style="gap:8px"><div class="btn" style="flex:1">＋ Add photos</div><div class="btn2">Later</div></div>
+ <div class="dot" style="left:110px;top:58px">3</div>
+</div>
+<div class="small" style="padding:0 16px 8px">After the picker (taps 4–7: pick 3, Add) the same Home redraws:</div>
+<div class="seg"><div>Me</div><div class="on">Shop</div></div>
+<div class="card row" style="gap:12px"><div class="post" style="width:84px;height:105px;background:#f4dde3;flex:none"><div class="post ph-img" style="position:absolute;left:12px;right:12px;top:10px;height:62px;border-radius:30px 30px 6px 6px">cake</div><div class="ser" style="position:absolute;bottom:8px;left:8px;font-size:10px;color:#5a1f30">New this week</div></div>
+ <div style="flex:1"><div class="small lime">● Today</div><div style="font-weight:700">New in, from your photos</div><div class="row" style="margin-top:8px;gap:8px"><span class="btn" style="padding:8px 14px">Share</span><span class="small">Colour from your photos · <u>Change</u></span></div></div></div>
+<div class="chips"><span class="chip on">Today</span><span class="chip">New in</span><span class="chip">Reels</span><span class="chip">Offers</span><span class="chip">Prices</span></div>
+<div class="grid"><div><div class="post" style="height:170px;background:#4a1626"><div class="post ph-img" style="position:absolute;left:24px;right:24px;top:22px;height:90px;border-radius:50px 50px 6px 6px">your photo</div><div class="ser" style="position:absolute;bottom:20px;width:100%;text-align:center;color:#f4dde3">Merry Christmas</div></div><div class="cap">Festival</div></div>
+<div><div class="post" style="height:170px;background:#f4dde3"><div class="post ph-img" style="position:absolute;left:40px;top:40px;width:80px;height:80px;border-radius:50%">photo</div><div style="position:absolute;top:10px;left:10px;right:10px;font-size:11px;color:#5a1f30;text-align:center" class="ser">Gulmohar Bakes</div></div><div class="cap">Offer <span class="sub">· add your offer in the post</span></div></div></div>
+<div class="note">7 taps + typing the name, about 25 s. No logo, colour, number, city or handle asked here. Header mark = initial on the colour taken from their photos (snapped to a curated swatch). Empty facts collapse; nothing on a card says "₹000".</div>
+</div>
+
+<!-- W3 ask at the moment: share sheet -->
+<div class="ph" id="w3"><div class="tag">W3 · Ask once, at the moment it matters</div><div class="sb"><span>10:26</span><span>▾ ◢ ▮</span></div>
+<div class="hd"><span style="font-size:20px">←</span><div style="flex:1;font-weight:700">New in</div><span class="btn" style="padding:8px 14px">Share</span></div>
+<div style="flex:1;display:grid;place-items:center;opacity:.45"><div class="post" style="width:230px;height:288px;background:#f4dde3"></div></div>
+<div class="sheet" style="position:relative"><div class="grab"></div>
+ <div class="row"><div style="font-weight:700;font-size:17px;flex:1">Share</div><span class="muted">✕</span></div>
+ <div class="card" style="margin:10px 0;padding:10px;background:#1c1c1f"><div class="small">Caption · copied when you share</div><div style="font-size:13px;margin-top:4px">New this week 🎂 Chocolate truffle, made today. Order on WhatsApp ↓ #punebakers</div></div>
+ <div class="ask" style="position:relative"><div style="font-weight:600;font-size:13.5px">Customers order on WhatsApp?</div><div class="small" style="margin:2px 0 8px">Goes on your Status posts and in captions. Asked once.</div>
+  <div class="row"><div class="input" style="flex:1;padding:9px;font-size:15px;border-color:#2a2a2e">+91 98765 43210</div><span class="btn" style="padding:9px 14px">Add</span><span class="muted">Not now</span></div><div class="dot" style="right:-6px;top:-10px">1</div></div>
+ <div class="lbl">STATUS GOES TO (asked once, if both are installed)</div>
+ <div class="opts"><div class="opt on">WhatsApp Business</div><div class="opt">WhatsApp</div></div>
+ <div class="btn" style="display:block;margin-top:12px;position:relative">WhatsApp Business · Status <span style="font-weight:500">(9:16)</span><div class="dot" style="right:8px;top:4px">2</div></div>
+ <div class="row" style="margin-top:10px;justify-content:space-between"><span class="btn2">IG post</span><span class="btn2">Story</span><span class="btn2">Reel</span><span class="btn2">Save</span></div>
+</div></div>
+
+<!-- W4 Look sheet controlled knobs -->
+<div class="ph" id="w4"><div class="tag">W4 · Controlled options, 4 rows max</div><div class="sb"><span>10:30</span><span>▾ ◢ ▮</span></div>
+<div class="hd"><span style="font-size:20px">←</span><div style="flex:1;font-weight:700">Offer</div><span class="btn" style="padding:8px 14px">Share</span></div>
+<div style="flex:1;display:grid;place-items:center"><div class="post" style="width:212px;height:265px;background:#f4dde3;border:2px solid #9e2a4b">
+ <div class="ser" style="text-align:center;margin-top:12px;font-size:12px;color:#5a1f30">Gulmohar Bakes</div>
+ <div class="post ph-img" style="position:absolute;left:36px;top:40px;width:140px;height:140px;border-radius:50%">your photo · L</div>
+ <div class="ser" style="position:absolute;bottom:40px;width:100%;text-align:center;font-size:26px;color:#9e2a4b">20% off</div>
+ <div style="position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:#9e2a4b;color:#fff;font-size:9px;padding:3px 8px;border-radius:99px">Order on WhatsApp</div></div></div>
+<div class="sheet"><div class="grab"></div>
+ <div class="lbl" style="margin-top:0">STYLE</div><div class="opts"><div class="opt on">Elegant</div><div class="opt">Bold</div></div>
+ <div class="lbl">PHOTO SIZE</div><div class="opts"><div class="opt"><div style="width:18px;height:18px;border-radius:50%;background:#777;margin:0 auto 4px"></div>S</div><div class="opt"><div style="width:26px;height:26px;border-radius:50%;background:#777;margin:0 auto 4px"></div>M</div><div class="opt on"><div style="width:34px;height:34px;border-radius:50%;background:#777;margin:0 auto 4px"></div>L</div></div>
+ <div class="lbl">FRAME</div><div class="opts"><div class="opt on">◯ Circle</div><div class="opt">⌂ Arch</div><div class="opt">▢ Soft square</div></div>
+ <div class="lbl">COLOURS (from your kit, each pair contrast-checked)</div>
+ <div class="row" style="justify-content:space-between"><div class="sw on" style="background:#f4dde3"><i style="background:#9e2a4b"></i></div><div class="sw" style="background:#9e2a4b"><i style="background:#f4dde3"></i></div><div class="sw" style="background:#4a1626"><i style="background:#e7c08a"></i></div><div class="sw" style="background:#faf6ef"><i style="background:#9e2a4b"></i></div><div class="sw" style="background:#1d1b1a"><i style="background:#f4dde3"></i></div><div class="sw" style="background:#f2efe9"><i style="background:#2a2a2e"></i></div></div>
+</div>
+<div class="tools"><span>Photos</span><span>Words</span><span class="on">Look</span></div>
+</div>
+
+<!-- W5 text editing no zoom -->
+<div class="ph" id="w5" style="height:844px"><div class="tag">W5 · Words, keyboard up, no zoom</div><div class="sb"><span>10:31</span><span>▾ ◢ ▮</span></div>
+<div style="flex:1;display:grid;place-items:end center;position:relative;padding-bottom:22px"><div class="post" style="width:200px;height:250px;background:#f4dde3;position:relative">
+ <div class="post ph-img" style="position:absolute;left:30px;right:30px;top:20px;height:130px;border-radius:70px 70px 8px 8px">photo</div>
+ <div class="ser" style="position:absolute;top:160px;width:100%;text-align:center;font-size:17px;color:#5a1f30">Chocolate truffle</div>
+ <div style="position:absolute;top:186px;left:62px;width:76px;height:20px;border:2px solid #d7ff3d;border-radius:5px;box-shadow:0 0 0 999px #0005"></div>
+ <div style="position:absolute;top:189px;width:100%;text-align:center;font-size:10px;color:#5a1f30">₹1,150 / kg</div>
+ <div style="position:absolute;top:206px;left:94px;width:0;height:0;border:6px solid transparent;border-bottom-color:#d7ff3d"></div>
+ </div><div class="small" style="position:absolute;bottom:4px">Slide chips hidden while typing (+48 px of card)</div></div>
+<div class="sheet" style="border-radius:16px 16px 0 0;padding-top:12px">
+ <div class="row small"><span style="flex:1">Price · line 2 of 3 on slide 1</span><span class="lime">Fits ✓</span></div>
+ <div class="row" style="margin-top:6px;gap:6px"><span class="btn2" style="padding:10px 12px">‹</span><div class="input ser" style="flex:1;font-size:19px;color:#f5f5f5">₹1,150 / kg<span style="width:2px;height:20px;background:#d7ff3d"></span></div><span class="btn2" style="padding:10px 12px">›</span><span class="btn" style="padding:10px 12px">✓</span></div>
+</div>
+<div class="kb" style="height:300px"><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span style="width:60px"></span><span style="width:160px"></span><span style="width:60px;background:#5b7cff"></span></div></div>
+<div class="note" style="top:34px;bottom:auto;font-size:11px;padding:7px 9px">Measured today: with the keyboard up the card's stage is ~290 px (390×844) but only ~120 px on a 360×640 phone, so at normal scale a 26 px price line is 2–5 px tall. The outline finds it; the input must carry the reading: template font, live, with a fit meter and "line n of m".</div>
+</div>
+
+<!-- W6 video slot -->
+<div class="ph" id="w6"><div class="tag">W6 · A video in a slot</div><div class="sb"><span>10:40</span><span>▾ ◢ ▮</span></div>
+<div class="hd"><span style="font-size:20px">←</span><div style="flex:1"><div style="font-weight:700">Offer</div><div class="small">Moving post · 6 s · shares as video</div></div><span class="btn" style="padding:8px 14px">Share</span></div>
+<div style="flex:1;display:grid;place-items:center"><div class="post" style="width:212px;height:265px;background:#f4dde3">
+ <div class="ser" style="text-align:center;margin-top:12px;font-size:12px;color:#5a1f30">Gulmohar Bakes</div>
+ <div class="post ph-img" style="position:absolute;left:36px;top:40px;width:140px;height:140px;border-radius:50%;border:3px solid #d7ff3d">▶ playing, muted</div>
+ <div style="position:absolute;left:120px;top:150px;background:#000b;color:#fff;font-size:10px;padding:2px 6px;border-radius:6px">▶ 0:03</div>
+ <div class="ser" style="position:absolute;bottom:40px;width:100%;text-align:center;font-size:26px;color:#9e2a4b">20% off</div></div></div>
+<div class="sheet"><div class="grab"></div>
+ <div class="row"><div style="font-weight:700;flex:1">Clip</div><span class="small">Best moment picked</span></div>
+ <div style="position:relative;height:52px;margin:10px 0;border-radius:8px;overflow:hidden;display:flex;gap:2px">
+  <div class="ph-img" style="flex:1"></div><div class="ph-img" style="flex:1"></div><div class="ph-img" style="flex:1"></div><div class="ph-img" style="flex:1"></div><div class="ph-img" style="flex:1"></div><div class="ph-img" style="flex:1"></div><div class="ph-img" style="flex:1"></div><div class="ph-img" style="flex:1"></div>
+  <div style="position:absolute;left:38%;width:26%;top:0;bottom:0;border:3px solid #d7ff3d;border-radius:8px;box-shadow:0 0 0 999px #000a"></div></div>
+ <div class="small" style="margin-top:-4px">Drag the window. Its length is the slot's (3 s, 2 bars). No handles.</div>
+ <div class="lbl">SOUND</div><div class="opts"><div class="opt on">Music</div><div class="opt">Music + clip</div><div class="opt">Clip only</div></div>
+ <div class="row" style="margin-top:12px;gap:8px"><span class="btn2" style="flex:1;text-align:center">Use a photo instead</span><span class="btn2" style="flex:1;text-align:center">Pick another</span></div>
+</div>
+<div class="tools"><span class="on">Photos</span><span>Words</span><span>Look</span></div>
+<div class="note" style="bottom:auto;top:110px;left:auto;width:170px">The header says it once: this post now moves and shares as a video. One-time toast the first time.</div>
+</div>
+
+<!-- W7 share into postique -->
+<div class="ph" id="w7"><div class="tag">W7 · Photo-first: share a photo INTO Postique</div><div class="sb"><span>9:05</span><span>▾ ◢ ▮</span></div>
+<div style="flex:1;background:#222;display:grid;place-items:center;opacity:.5"><div class="ph-img" style="width:300px;height:380px;border-radius:6px">Gallery / WhatsApp / Camera</div></div>
+<div class="sheet" style="position:absolute;left:0;right:0;bottom:0"><div class="grab"></div>
+ <div class="row"><div class="av" style="background:#9e2a4b;color:#fff;width:28px;height:28px;font-size:13px">G</div><div style="font-weight:700;flex:1">Make a post with this photo</div><span class="muted">✕</span></div>
+ <div class="small" style="margin:4px 0 12px">Already in Gulmohar Bakes' look. Pick one.</div>
+ <div class="row" style="gap:10px;align-items:flex-start">
+  <div style="flex:1;position:relative"><div class="post" style="height:150px;background:#f4dde3"><div class="post ph-img" style="position:absolute;left:12px;right:12px;top:12px;height:90px;border-radius:44px 44px 6px 6px">this</div></div><div class="cap">New in</div><div class="sub">today's pick</div><div class="dot" style="left:-6px;top:-8px">2</div></div>
+  <div style="flex:1"><div class="post" style="height:150px;background:#4a1626"><div class="post ph-img" style="position:absolute;inset:14px 14px 40px">this ×4 shots</div></div><div class="cap">Product Reel</div><div class="sub">♪ on the beat</div></div>
+  <div style="flex:1"><div class="post ph-img" style="height:150px">this, full</div><div class="cap">Restock</div><div class="sub">Back in stock</div></div>
+ </div>
+ <div class="row" style="margin-top:12px;gap:8px"><span class="btn2" style="flex:1;text-align:center">More templates</span></div>
+ <div class="small" style="margin-top:12px">Then: editor (filled) → Share (3) → Status (4). From the gallery: 4 taps, no picker, no notification needed.</div>
+</div>
+<div class="dot" style="left:180px;top:120px">1</div><div class="small" style="position:absolute;top:150px;left:120px;color:#fff">Share → Postique</div>
+</div>
+
+<!-- W8 Home Me side -->
+<div class="ph" id="w8"><div class="tag">W8 · Home, Me side stays first-class</div><div class="sb"><span>18:10</span><span>▾ ◢ ▮</span></div>
+<div class="hd"><div class="logo">Postique<b>.</b></div><div class="av" style="background:#33415c;color:#fff">R</div><div class="gear"></div></div>
+<div class="seg"><div class="on">Me</div><div>Shop</div></div>
+<div class="card row" style="gap:12px"><div class="post ph-img" style="width:84px;height:105px;flex:none">5 photos</div>
+ <div style="flex:1"><div class="small lime">● Today · Sunday</div><div style="font-weight:700">Your week, as a dump</div><div class="muted">Picker opens on this week's photos</div><div style="margin-top:8px"><span class="btn" style="padding:8px 14px">Pick 5</span></div></div></div>
+<div class="chips"><span class="chip on">For you</span><span class="chip">Reels</span><span class="chip">Dumps</span><span class="chip">Trips</span><span class="chip">Birthdays</span><span class="chip">Brand deal</span></div>
+<div class="grid"><div><div class="post ph-img" style="height:200px">Trip Reel ♪<br>photos + videos</div><div class="cap">Goa, on the beat <span class="sub">New</span></div></div>
+<div><div class="post" style="height:200px;background:#efe9dc;color:#222;padding:12px"><div class="ser" style="font-size:16px">Goa in ₹8,000</div><div style="font-size:10px;margin-top:8px;line-height:1.7">Train ........ ₹1,400<br>Stay ......... ₹3,200<br>Food ......... ₹2,100<br>Scooty ....... ₹900</div></div><div class="cap">Trip budget <span class="sub">twin of Price list</span></div></div></div>
+<div class="note">One engine, two skins: every Shop template has a Me twin sharing its layout code (Price list ↔ Trip budget, Before/after ↔ Then/now, Customer love ↔ Group chat, Product Reel ↔ One-thing Reel). "Brand deal" = the Collab label, on any Me template.</div>
+</div>
+
+<!-- W9 collab on any template -->
+<div class="ph" id="w9"><div class="tag">W9 · Creator: brand deal on any template</div><div class="sb"><span>18:20</span><span>▾ ◢ ▮</span></div>
+<div class="hd"><span style="font-size:20px">←</span><div style="flex:1;font-weight:700">One-thing Reel</div><span class="btn" style="padding:8px 14px">Share</span></div>
+<div style="flex:1;display:grid;place-items:center"><div class="post ph-img" style="width:180px;height:320px;position:relative">her clip + photos<div style="position:absolute;top:22px;left:12px;background:#fff;color:#111;font-size:10px;padding:3px 8px;border-radius:99px;text-shadow:none">Free gift · @neel.threads</div></div></div>
+<div class="sheet"><div class="grab"></div>
+ <div class="lbl" style="margin-top:0">BRAND DEAL?</div><div class="opts"><div class="opt">No</div><div class="opt on">Free gift</div><div class="opt">Paid</div></div>
+ <div class="lbl">BRAND</div><div class="row" style="gap:8px"><div class="input" style="flex:1;padding:9px;font-size:15px;border-color:#2a2a2e">@neel.threads</div></div>
+ <div class="row" style="gap:6px;margin-top:8px"><span class="small">Recent:</span><span class="chip" style="padding:5px 10px;font-size:12px">@neel.threads</span><span class="chip" style="padding:5px 10px;font-size:12px">@mehr.studio</span></div>
+ <div class="small" style="margin-top:10px">The label stays on every frame while this is on (ASCI label guidelines). Caption starts "Free gift · @neel.threads".</div>
+</div>
+<div class="tools"><span>Photos</span><span>Music</span><span>Words</span><span class="on">Look</span></div>
+</div>
+
+</body></html>
