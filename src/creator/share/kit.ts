@@ -32,7 +32,8 @@ async function viaPage(files: Exported[], onProgress?: (p: number) => void): Pro
 /** Dev server only (QA): `localStorage['postique.dev.installed']` = "wa,wab,ig", `window.__pqPending` = SharedBatch[], and a log of every send. */
 type PqWindow = Window & { __pqPending?: SharedBatch[] };
 const dev = import.meta.env.DEV;
-export const calls: { pkg?: string; text?: string; names: string[] }[] = [];
+const calls: { pkg?: string; text?: string; names: string[] }[] = [];
+if (dev) (window as unknown as { __pqShareCalls: typeof calls }).__pqShareCalls = calls;
 function devInstalled(): Installed | null {
   if (!dev) return null;
   try {

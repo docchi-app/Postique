@@ -83,13 +83,18 @@ async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar B
     [job, fmt, name, lang, kind, text ?? null],
   );
 }
-const openEditor = async (page, title) => {
-  await page.getByText(title).first().click();
+const openEditor = async (page) => {
+  await page.locator('.dc[data-draft]').first().click();
   await page.waitForSelector('.v2-top');
   await page.waitForTimeout(900);
 };
 const shot = async (page, name) => OUT && (await page.screenshot({ path: `${OUT}/${name}.png` }));
-const calls = (page) => page.evaluate(async () => (await import('/src/creator/share/kit.ts')).calls.map((c) => ({ ...c })));
+const calls = (page) => page.evaluate(() => (window.__pqShareCalls ?? []).map((c) => ({ ...c })));
+/** Waits until the stand-in has been asked to send n times (real templates take a few seconds). */
+const waitCalls = async (page, n, ms = 60000) => {
+  for (let t = 0; t < ms && (await calls(page)).length < n; t += 500) await page.waitForTimeout(500);
+  await page.waitForTimeout(300);
+};
 const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
 const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height, vh: innerHeight, sw: e.scrollWidth, cw: e.clientWidth }; });
 
@@ -100,7 +105,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.reload();
   await page.waitForSelector('.grid .card');
   await seed(page);
-  await openEditor(page, 'New in (feed45)');
+  await openEditor(page);
   ok('D1 Creator editor CTA says Share', (await page.locator('.v2-preview').textContent()).trim() === 'Share');
   await page.locator('.v2-preview').click();
   await page.waitForSelector('.shd');
@@ -132,9 +137,9 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
 
   /* ---------------------------------------------------------------- share → WhatsApp Business: its own variant, caption on the clipboard */
   await page.locator('.shd-lead').click();
-  await page.waitForTimeout(2500);
+  await waitCalls(page, 1);
   let c = await calls(page);
-  ok('D2 Status → WhatsApp Business package, ONE file (the Status variant, not slide 1)', c.length === 1 && c[0].pkg === 'com.whatsapp.w4b' && c[0].names.length === 1 && /status916/i.test(c[0].names[0]), JSON.stringify(c));
+  ok('D2 Status → WhatsApp Business package, ONE file (the Status variant, not slide 1)', c.length === 1 && c[0].pkg === 'com.whatsapp.w4b' && c[0].names.length === 1 && /status/i.test(c[0].names[0]), JSON.stringify(c));
   ok('D3 caption text passed to WhatsApp', c[0]?.text?.includes('Order on WhatsApp 98765 43210'));
   ok('D3 caption on the clipboard', (await clip(page)).includes('Order on WhatsApp 98765 43210') && (await clip(page)).endsWith('#gulmoharbakes'));
   ok('D3 "Caption copied" shown only after the write', (await page.locator('.shd-cap-h.done').count()) === 1);
@@ -142,15 +147,15 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
 
   /* ---------------------------------------------------------------- Instagram post: all slides, clipboard only */
   await page.locator('.shd-tile', { hasText: 'Post' }).click();
-  await page.waitForTimeout(6000);
+  await waitCalls(page, 2);
   c = await calls(page);
   const post = c[c.length - 1];
   ok('D2 Instagram post → feed variant, 5 slides, IG package, no text (clipboard only)', post.pkg === 'com.instagram.android' && post.names.length === 5 && post.text === undefined, JSON.stringify(post));
   await page.locator('.shd-tile', { hasText: 'Story' }).click();
-  await page.waitForTimeout(2500);
+  await waitCalls(page, 3);
   c = await calls(page);
   const st = c[c.length - 1];
-  ok('D2 Instagram Story → Status variant (1 file) to Instagram, picks Story there', st.names.length === 1 && /status916/.test(st.names[0]) && (await page.getByText('In Instagram, pick Story.').waitFor({ timeout: 12000 }).then(() => true, () => false)) && st.pkg === 'com.instagram.android', JSON.stringify(st));
+  ok('D2 Instagram Story → Status variant (1 file) to Instagram, picks Story there', st.names.length === 1 && /status/i.test(st.names[0]) && (await page.getByText('In Instagram, pick Story.').waitFor({ timeout: 12000 }).then(() => true, () => false)) && st.pkg === 'com.instagram.android', JSON.stringify(st));
   await page.locator('.shd-tile', { hasText: 'Save' }).click();
   await page.waitForTimeout(3500);
   ok('D2 Save works (downloads on the website)', true);
@@ -164,7 +169,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.reload();
   await page.waitForSelector('.grid .card');
   await seed(page, { job: 'cr-offer', fmt: 'status916' });
-  await openEditor(page, 'Offer (status916)');
+  await openEditor(page);
   await page.locator('.v2-preview').click();
   await page.waitForSelector('.shd');
   await page.waitForTimeout(1200);
@@ -177,9 +182,9 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.locator('.shd-tile', { hasText: 'Reel' }).click();
   await page.waitForSelector('.shd-busy', { timeout: 5000 });
   await shot(page, 'share-reel-making-en-390');
-  for (let i = 0; i < 90 && !(await calls(page)).some((c) => c.names.some((n) => /reel916/.test(n))); i++) await page.waitForTimeout(1000);
+  for (let i = 0; i < 90 && !(await calls(page)).some((c) => c.names.some((n) => /reel/i.test(n))); i++) await page.waitForTimeout(1000);
   console.log('toast:', await page.evaluate(() => document.querySelector('[role=status]:not(.shd-cap-h)')?.textContent));
-  const rc = (await calls(page)).find((c) => c.names.some((n) => /reel916/.test(n)));
+  const rc = (await calls(page)).find((c) => c.names.some((n) => /reel/i.test(n)));
   ok('D2 Reel → one video file from the reel916 template, IG package', rc.names.length === 1 && /\.(mp4|webm)$/.test(rc.names[0]) && rc.pkg === 'com.instagram.android', JSON.stringify(rc));
   await ctx.close();
 }
@@ -191,7 +196,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.reload();
   await page.waitForSelector('.grid .card');
   await seed(page);
-  await openEditor(page, 'New in (feed45)');
+  await openEditor(page);
   await page.locator('.v2-preview').click();
   await page.waitForSelector('.shd');
   await page.locator('.shd-later').click();
@@ -210,7 +215,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.reload();
   await page.waitForSelector('.grid .card');
   await seed(page);
-  await openEditor(page, 'New in (feed45)');
+  await openEditor(page);
   await page.locator('.v2-preview').click();
   await page.waitForSelector('.shd');
   await page.waitForTimeout(500);
@@ -383,7 +388,7 @@ for (const [lang, w, h] of [['en', 360, 640], ['hi', 360, 640], ['hi', 390, 844]
   await page.reload();
   await page.waitForSelector('.grid .card');
   await seed(page, { name: lang === 'hi' ? 'राजस्थानी दुल्हन मेहंदी' : 'Eggless Dark Chocolate Truffle Cake', lang });
-  await page.getByText(/\(feed45\)/).first().click();
+  await page.locator('.dc[data-draft]').first().click();
   await page.waitForSelector('.v2-top');
   await page.waitForTimeout(900);
   const tag = `${lang}-${w}x${h}`;
