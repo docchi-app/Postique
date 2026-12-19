@@ -79,6 +79,9 @@ test('kind and language guessed from the name', () => {
   assert.equal(guessKind('Neel Threads'), 'clothes');
   assert.equal(guessKind('मेहर स्टूडियो'), 'beauty');
   assert.equal(guessKind('@riya.wears'), 'creator');
+  assert.equal(guessKind('सोनाली स्टोर'), 'other');
+  assert.equal(guessKind('सोना ज्वेलर्स'), 'jewellery');
+  assert.equal(guessKind('गुलमोहर बेकरी'), 'food');
   assert.equal(guessKind('Acme'), 'other');
   assert.equal(guessKind(''), 'other');
   assert.equal(guessLang('मेहर स्टूडियो'), 'hi');

@@ -7,7 +7,7 @@ import type { ShopKind } from './colourCore';
 export type { ShopKind };
 export const KINDS: ShopKind[] = ['food', 'clothes', 'beauty', 'jewellery', 'creator', 'other'];
 
-// Whole-word (or word-start) matches, lower case; the Hindi list is matched as substrings (no spaces inside a word, matras vary).
+// Whole-word matches only (so 'सोनाली' is a name, not gold; 'चैनल' is not nails), lower case; the Hindi words list their common spellings.
 const EN: [ShopKind, string[]][] = [
   ['food', ['bake', 'bakes', 'bakery', 'bakers', 'cake', 'cakes', 'kitchen', 'foods', 'food', 'sweets', 'mithai', 'cafe', 'café', 'caterers', 'catering', 'tiffin', 'dhaba', 'masala', 'pickle', 'pickles', 'chai', 'chocolate', 'cookies', 'snacks', 'biryani', 'pizza', 'dessert', 'desserts', 'namkeen', 'tea', 'coffee', 'restaurant', 'eats', 'meals']],
   ['clothes', ['threads', 'thread', 'wear', 'wears', 'fashion', 'boutique', 'kurti', 'kurtis', 'kurta', 'saree', 'sarees', 'sari', 'lehenga', 'dupatta', 'dupattas', 'ethnic', 'clothing', 'apparel', 'garments', 'tailor', 'tailors', 'textiles', 'fabrics', 'denim', 'couture', 'closet', 'wardrobe', 'attire', 'handloom']],
@@ -15,10 +15,10 @@ const EN: [ShopKind, string[]][] = [
   ['jewellery', ['jewellery', 'jewelry', 'jewels', 'jewel', 'gems', 'gold', 'silver', 'diamond', 'diamonds', 'kundan', 'jhumka', 'jhumkas', 'bangles', 'ornaments', 'pearls', 'beads', 'oxidised', 'oxidized']],
 ];
 const HI: [ShopKind, string[]][] = [
-  ['food', ['बेक', 'केक', 'किचन', 'मिठाई', 'स्वीट', 'कैफ़े', 'कैफे', 'खाना', 'रसोई', 'अचार', 'चाय', 'नमकीन', 'टिफ़िन', 'टिफिन', 'ढाबा', 'पकवान', 'भोजन', 'रेस्टोरेंट']],
-  ['clothes', ['कपड़े', 'कपड़', 'फ़ैशन', 'फैशन', 'बुटीक', 'साड़ी', 'सारी', 'कुर्ती', 'कुर्ता', 'लहंगा', 'दुपट्टा', 'वस्त्र', 'परिधान', 'टेलर', 'हैंडलूम']],
-  ['beauty', ['ब्यूटी', 'सैलून', 'पार्लर', 'मेकअप', 'मेहंदी', 'मेहन्दी', 'स्टूडियो', 'स्पा', 'नेल', 'हेयर', 'दुल्हन']],
-  ['jewellery', ['ज्वेल', 'ज्वैल', 'गहने', 'गहना', 'आभूषण', 'सोना', 'चांदी', 'चाँदी', 'हीरा', 'कुंदन', 'झुमके', 'चूड़ी', 'मोती']],
+  ['food', ['बेकरी', 'बेक्स', 'केक', 'केक्स', 'किचन', 'मिठाई', 'मिठाइयाँ', 'स्वीट्स', 'कैफ़े', 'कैफे', 'खाना', 'रसोई', 'अचार', 'चाय', 'नमकीन', 'टिफ़िन', 'टिफिन', 'ढाबा', 'पकवान', 'भोजन', 'रेस्टोरेंट', 'फूड्स']],
+  ['clothes', ['कपड़े', 'फ़ैशन', 'फैशन', 'बुटीक', 'साड़ी', 'साड़ियाँ', 'कुर्ती', 'कुर्ता', 'कुर्तियाँ', 'लहंगा', 'दुपट्टा', 'वस्त्र', 'परिधान', 'टेलर', 'टेलर्स', 'हैंडलूम', 'थ्रेड्स']],
+  ['beauty', ['ब्यूटी', 'सैलून', 'पार्लर', 'मेकअप', 'मेहंदी', 'मेहन्दी', 'स्टूडियो', 'स्पा', 'नेल्स', 'हेयर', 'दुल्हन', 'ब्राइडल']],
+  ['jewellery', ['ज्वेलरी', 'ज्वैलरी', 'ज्वेलर्स', 'ज्वैलर्स', 'गहने', 'गहना', 'आभूषण', 'सोना', 'चांदी', 'चाँदी', 'हीरा', 'हीरे', 'कुंदन', 'झुमके', 'चूड़ी', 'चूड़ियाँ', 'मोती']],
 ];
 
 export const hasDevanagari = (s: string) => /[\u0900-\u097F]/.test(s);
@@ -29,7 +29,8 @@ export function guessKind(name: string): ShopKind {
   if (!n) return 'other';
   if (n.startsWith('@')) return 'creator';
   if (hasDevanagari(n)) {
-    for (const [k, ws] of HI) if (ws.some((w) => n.includes(w))) return k;
+    const tokens = n.split(/[\s,.\-_/|&]+/).filter(Boolean);
+    for (const [k, ws] of HI) if (tokens.some((t) => ws.includes(t))) return k;
     return 'other';
   }
   const words = n.toLowerCase().split(/[^a-zà-ÿ]+/).filter(Boolean);
