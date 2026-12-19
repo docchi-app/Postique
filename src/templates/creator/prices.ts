@@ -20,19 +20,22 @@ import type { PriceSection, PricesFmt } from './pricesLayout';
 
 /**
  * The list a post draws: the first price list with a named item. An item with a name and NO price is a heading (it starts a section: "मेहंदी", "सैलून");
- * items before the first heading sit in a section with no heading row.
+ * items before the first heading sit in a section with no heading row. A line break in an item's name starts its note ("Plum cake\nwith rum-soaked fruit, or without"):
+ * the note is set small under the row.
  */
 export function rowsOf(k: Kit): { title: string; sections: PriceSection[] } {
   const l = k.priceLists.find((p) => p.items.some((i) => i.name.trim()));
   const sections: PriceSection[] = [];
   for (const i of l?.items ?? []) {
-    const name = i.name.trim();
+    const [first, ...rest] = i.name.split('\n');
+    const name = first.trim();
+    const sub = rest.join(' ').trim();
     if (!name) continue;
     const price = i.price.trim();
     if (!price) sections.push({ head: name, rows: [] });
     else {
       if (!sections.length) sections.push({ head: '', rows: [] });
-      sections[sections.length - 1].rows.push({ name, price });
+      sections[sections.length - 1].rows.push({ name, price, ...(sub ? { sub } : {}) });
     }
   }
   return { title: l?.title.trim() ?? '', sections: sections.filter((s) => s.rows.length) };

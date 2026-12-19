@@ -16,13 +16,14 @@ const colour = (seed: [number, number, number], tint: [number, number, number], 
   ...base,
 });
 
+// A list is a title and items; an item with a name and NO price is a section heading, a line break in a name starts its note (src/templates/creator/prices.ts `rowsOf`).
 const K1_ITEMS: [string, string][] = [
-  ['Chocolate truffle', '1,100'], ['Gulkand pista', '1,200'], ['Red velvet', '1,150'], ['Lotus Biscoff', '1,350'], ['Christmas plum cake', '900'],
-  ['Brown butter cookies (6)', '450'], ['Double choc cookies (6)', '480'], ['Fudge brownies (4)', '380'], ['Walnut brownies (4)', '420'],
-  ['Banana walnut loaf', '520'], ['Orange poppyseed loaf', '480'], ['Marble loaf', '450'],
+  ['Cakes, per kg', ''], ['Chocolate truffle', '1,100'], ['Gulkand pista', '1,200'], ['Red velvet', '1,150'], ['Lotus Biscoff', '1,350'], ['Christmas plum cake\nwith rum-soaked fruit, or without', '900'],
+  ['Cookies & brownies', ''], ['Brown butter cookies, 6', '450'], ['Double choc cookies, 6', '480'], ['Fudge brownies, 4', '380'], ['Walnut brownies, 4', '420'],
+  ['Tea loaves', ''], ['Banana walnut', '520'], ['Orange poppyseed', '480'], ['Marble', '450'],
 ];
-const K2_ITEMS: [string, string][] = [['Dabu indigo kurta', '1,850'], ['Bagru straight kurta', '1,650'], ['Kalamkari A-line', '2,100'], ['Bandhani mul dupatta', '990'], ['Indigo bandhani dupatta', '1,450'], ['Bandhani chanderi dupatta', '1,850']];
-const K3_ITEMS: [string, string][] = [['दुल्हन मेहंदी, हाथ और पैर', '5,100'], ['दुल्हन मेहंदी, सिर्फ़ हाथ', '3,100'], ['अरेबिक मेहंदी, दोनों हाथ', '500'], ['मेहमानों की मेहंदी, प्रति व्यक्ति', '250'], ['फ़ेशियल', '1,200'], ['थ्रेडिंग', '50'], ['वैक्सिंग, फ़ुल आर्म्स', '300']];
+const K2_ITEMS: [string, string][] = [['Kurtas', ''], ['Dabu indigo kurta', '1,850'], ['Bagru straight kurta', '1,650'], ['Kalamkari A-line', '2,100'], ['Dupattas', ''], ['Bandhani mul dupatta', '990'], ['Indigo bandhani dupatta', '1,450'], ['Bandhani chanderi dupatta', '1,850']];
+const K3_ITEMS: [string, string][] = [['मेहंदी', ''], ['दुल्हन मेहंदी, हाथ और पैर', '5,100'], ['दुल्हन मेहंदी, सिर्फ़ हाथ', '3,100'], ['अरेबिक मेहंदी, दोनों हाथ', '500'], ['मेहमानों की मेहंदी, प्रति व्यक्ति', '250'], ['सैलून', ''], ['फ़ेशियल', '1,200'], ['थ्रेडिंग', '50'], ['वैक्सिंग, फ़ुल आर्म्स', '300']];
 const list = (title: string, items: [string, string][]) => [{ id: 'l1', title, items: items.map(([name, price]) => ({ name, price })) }];
 
 export const FAKE_KITS: Record<'k1' | 'k2' | 'k3', Kit & { photoOw: number }> = {

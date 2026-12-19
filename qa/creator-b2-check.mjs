@@ -86,6 +86,14 @@ if (!which || which === 'prices') {
     for (const page of ['1', '2', '3', '4']) await run({ tpl: 'cr-prices-status916', job: 'cr-prices', kit, fmt: 'status916', look, photos: PHOTOS.prices[kit], priceLists: [{ id: 'l', title: 'Menu', items }], text: { page }, t: 99 }, 'status916');
   }
 }
+// day 1 (preview): no offer, no price list, with and without a photo: the prompt is the one loud thing and nothing collides
+for (const kit of KS) {
+  for (const photos of [PHOTOS.offer[kit], []]) {
+    for (const size of ['S', 'M', 'L']) for (const [fmt, tpl] of [['status916', 'cr-offer'], ['feed45', 'cr-offer-feed45'], ['reel916', 'cr-offer-reel916']])
+      await run({ tpl, job: 'cr-offer', kit, fmt, look: { style: 'elegant', swatch: 'tint', size, frame: 'scallopc' }, photos, text: {}, preview: true, t: 99 }, fmt);
+  }
+  for (const [fmt, tpl] of [['feed45', 'cr-prices'], ['status916', 'cr-prices-status916']]) await run({ tpl, job: 'cr-prices', kit, fmt, look: { style: 'elegant', swatch: 'tint', size: 'L', frame: 'print' }, photos: PHOTOS.prices[kit], priceLists: [], text: {}, preview: true, t: 99 }, fmt);
+}
 console.log(`${ok}/${n} combinations pass`);
 const by = new Map();
 for (const f of fails) for (const b of f.bad) { const k = `${f.tpl} t=${f.t ?? '-'} ${b.split(' ')[0]}`; by.set(k, (by.get(k) || 0) + 1); }

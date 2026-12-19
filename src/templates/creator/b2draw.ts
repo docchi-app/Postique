@@ -137,3 +137,27 @@ export function pill(
   ctx.restore();
   return { box: { x: x0, y, w, h }, ink };
 }
+
+/**
+ * The day-1 prompt of a post that has nothing of the person's yet ("Add your offer", "Add your prices"): the words themselves, big, in the display face and the accent at
+ * half strength, so the card reads as a designed card waiting for one fact, not an empty one with a dashed pill. Fitted into `w` over at most two lines, centred in
+ * the box (cx, top .. top + h). Returns each line's ink box, for the mark log.
+ */
+export function ghostLines(
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
+  size: number,
+  cx: number,
+  top: number,
+  h: number,
+  hi: boolean,
+  color: string,
+): Ink[] {
+  const lh = LH('disp', hi) * size;
+  const y0 = top + (h - lines.length * lh) / 2;
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  const out = lines.map((ln, i) => line(ctx, ln, cx, y0 + i * lh, { role: 'disp', size, hi, color }, 'center'));
+  ctx.restore();
+  return out;
+}

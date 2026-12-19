@@ -45,7 +45,7 @@ export const PHOTOS = {
 
 /** kits.md price lists (flat: a Creator list has a title and items, no sections). */
 export const PRICELISTS = {
-  k1: [{ id: 'l1', title: 'Menu', items: [['Cakes, per kg', ''], ['Chocolate truffle', '1100'], ['Gulkand pista', '1200'], ['Red velvet', '1150'], ['Lotus Biscoff', '1350'], ['Christmas plum cake', '900'], ['Cookies & brownies', ''], ['Brown butter cookies (6)', '450'], ['Double choc cookies (6)', '480'], ['Fudge brownies (4)', '380'], ['Walnut brownies (4)', '420'], ['Tea loaves', ''], ['Banana walnut', '520'], ['Orange poppyseed', '480'], ['Marble', '450']].map(([name, price]) => ({ name, price })) }],
+  k1: [{ id: 'l1', title: 'Menu', items: [['Cakes, per kg', ''], ['Chocolate truffle', '1100'], ['Gulkand pista', '1200'], ['Red velvet', '1150'], ['Lotus Biscoff', '1350'], ['Christmas plum cake\nwith rum-soaked fruit, or without', '900'], ['Cookies & brownies', ''], ['Brown butter cookies (6)', '450'], ['Double choc cookies (6)', '480'], ['Fudge brownies (4)', '380'], ['Walnut brownies (4)', '420'], ['Tea loaves', ''], ['Banana walnut', '520'], ['Orange poppyseed', '480'], ['Marble', '450']].map(([name, price]) => ({ name, price })) }],
   k2: [{ id: 'l1', title: 'Price list', items: [['Kurtas', ''], ['Dabu indigo kurta', '1850'], ['Bagru straight kurta', '1650'], ['Kalamkari A-line', '2100'], ['Dupattas', ''], ['Bandhani mul dupatta', '990'], ['Indigo bandhani dupatta', '1450'], ['Bandhani chanderi dupatta', '1850']].map(([name, price]) => ({ name, price })) }],
   k3: [{ id: 'l1', title: 'रेट कार्ड', items: [['मेहंदी', ''], ['दुल्हन मेहंदी, हाथ और पैर', '5100'], ['दुल्हन मेहंदी, सिर्फ़ हाथ', '3100'], ['अरेबिक मेहंदी, दोनों हाथ', '500'], ['मेहमानों की मेहंदी, प्रति व्यक्ति', '250'], ['सैलून', ''], ['फ़ेशियल', '1200'], ['थ्रेडिंग', '50'], ['वैक्सिंग, फ़ुल आर्म्स', '300']].map(([name, price]) => ({ name, price })) }],
 };
@@ -120,7 +120,7 @@ export async function render(h, o) {
     const placeholder = (await import('/src/engine/placeholder.ts')).placeholderImg;
     const shown = raw.map((r) => r ?? placeholder());
     const sharp = raw.map((r) => !!r && Math.max(r.info?.ow ?? r.w, 0) >= 1600);
-    const creator = { kit, look, fmt: o.fmt, sharp };
+    const creator = { kit, look, fmt: o.fmt, sharp, ...(o.preview ? { preview: true } : {}) };
     const fmtPx = FMT_PX[o.fmt];
     const pages = tpl.format === 'carousel' ? (tpl.pages ?? 1) : 1;
     const cv = document.createElement('canvas');

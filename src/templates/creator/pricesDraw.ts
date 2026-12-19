@@ -4,7 +4,7 @@
  * (L → M → none) when the rows would set under 30 px. 8 rows a frame; a longer list goes on to more frames (see pricesLayout.ts).
  */
 import type { FrameId } from '../../creator/contract';
-import { LH, addPill, line, lineTop, measure, pill, resetPen, setPen, type Pen } from './b2draw';
+import { LH, addPill, ghostLines, line, lineTop, measure, pill, resetPen, setPen, type Pen } from './b2draw';
 import { fit, frame, markRect, markText, type Photo } from './b2glue';
 import { fitSpecText, pricesMaker } from './fitspecs-b2';
 import type { ThemeX } from './b2theme';
@@ -64,10 +64,11 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   const frames = a.frames;
   const page = Math.max(0, Math.min(frames.length - 1, a.page));
   const fr = frames[page];
-  const sz = a.band;
+  const sz = a.copy.sections.length ? a.band : 'S'; // no list yet: no photo band, the card is the prompt
   const nRows = fr.rows;
   const heads = fr.sections.filter((x) => x.head).length;
-  const m = rowMetrics({ fmt, hi }, sz, nRows, 0, heads);
+  const subs = fr.sections.reduce((n, x) => n + x.rows.filter((r) => r.sub).length, 0);
+  const m = rowMetrics({ fmt, hi }, sz, nRows, subs, heads);
   const lh = hi ? 1.22 : 0.95;
 
   ctx.fillStyle = th.bg;
@@ -104,9 +105,10 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
   y += 64;
 
   if (nRows === 0 && a.preview) {
-    // day 1: no list yet: an add pill where the rows go
-    const pen: Pen = { role: 'body', size: 40, hi, color: th.acc, weight: 600 };
-    markText(addPill(ctx, W / 2, y + 40, 96, c.addPrices, pen, 80, 1.3), { tag: 'add-prices' });
+    // day 1: no list yet: "Add your prices" big in the display face where the rows go (a clean prompt card; Home hides the Prices chip until a list exists)
+    const area = (story ? 1440 : 1222) - y;
+    const g = fit(ctx, c.addPrices, W - 240, { lines: 2, size: 150, min: 80, role: 'disp', hi });
+    ghostLines(ctx, g.lines, g.size, W / 2, y, area, hi, th.acc).forEach((k) => markText(k, { tag: 'add-prices' }));
   }
 
   // rows
@@ -138,7 +140,11 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
         resetPen(ctx);
       }
       const namePen: Pen = { role: 'body', size: nmFit.size, hi, color: th.ink };
-      const rowTop = y + (m.pitch - nmFit.size * (hi ? 1.45 : 1.3)) / 2;
+      // a row with a note is 1.5 pitches tall: the name and the note are centred together (the mockup's flex column)
+      const bodyLh = hi ? 1.45 : 1.3;
+      const subPx = Math.max(26, Math.round(fs * 0.72));
+      const rowH = m.pitch * (r.sub ? 1.5 : 1);
+      const rowTop = y + (rowH - (nmFit.size * bodyLh + (r.sub ? subPx * bodyLh - 2 : 0))) / 2;
       const ink = line(ctx, label, 96, rowTop, namePen, 'left');
       markText(ink, { tag: 'row' });
       // price, right-aligned at x 984, on the name's baseline
@@ -166,7 +172,11 @@ export function drawPrices(ctx: CanvasRenderingContext2D, a: PricesArgs) {
         ctx.arc(x, nameBase - fs * 0.25, 1.6, 0, Math.PI * 2);
       }
       ctx.fill();
-      y += m.pitch;
+      if (r.sub) {
+        const f = fit(ctx, r.sub, 888, { lines: 1, size: subPx, min: 26, role: 'body', hi });
+        markText(line(ctx, f.lines[0], 96, rowTop + nmFit.size * bodyLh - 2, { role: 'body', size: f.size, hi, color: th.ink2 }, 'left'), { tag: 'note' });
+      }
+      y += rowH;
     });
   });
 
