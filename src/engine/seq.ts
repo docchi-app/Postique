@@ -302,7 +302,7 @@ export function defineSeq(base: SeqTemplate): Template {
       const bodies = n - spec.head.length - spec.tail.length;
       const total = printCount(tpl, seq ?? def);
       let num0 = 0;
-      spec.before?.(ctx, n * SLIDE_W, SLIDE_H, accent);
+      spec.before?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H, accent);
       for (let i = 0; i < n; i++) {
         const p = list[i];
         const before = num0;
@@ -318,7 +318,7 @@ export function defineSeq(base: SeqTemplate): Template {
         p.slide.draw(a);
         ctx.restore();
       }
-      spec.after?.(ctx, n * SLIDE_W, SLIDE_H);
+      spec.after?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H);
     },
   };
   tpl.slots = seqSlots(tpl, def);
