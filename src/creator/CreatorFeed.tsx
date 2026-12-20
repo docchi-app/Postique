@@ -24,6 +24,8 @@ import { kitPhoto, kitStore } from './kitStore';
 import * as kdb from './kitDb';
 import { openShare } from './Intake';
 import { STRINGS_A } from './strings-a';
+import { dStrings } from './strings-d';
+import { PriceListSheet } from './KitPage';
 import { cancelThumb, cachedThumb, hashOf, thumb } from './thumbs';
 import { pickToday, skipped, dayKey, type Today, type TodayPhoto, type TodayState } from './todayPick';
 import './creator.css';
@@ -32,10 +34,12 @@ import './creator.css';
 export const kitHash = (k: Kit) => hashOf({ n: k.name, k: k.kind, l: k.lang, c: k.colour, s: k.signature, w: k.wa?.number, h: k.handle, y: k.city, p: k.priceLists, g: k.logoId });
 
 const hasPriceList = (k: Kit) => k.priceLists.some((l) => l.items.some((i) => i.name.trim()));
-/** The jobs the Creator side lists for this kit (the price-list job only once there is a price list). */
-const jobsFor = (k: Kit) => JOB_IDS.filter((j) => templateFor(j, JOBS[j].formats[0]) && (j !== 'cr-prices' || hasPriceList(k)));
+/** The jobs the Creator side lists for this kit: the price-list card is always there once there is a shop ("Add your prices" until it has a list). */
+const jobsFor = (_k: Kit, real = true) => JOB_IDS.filter((j) => templateFor(j, JOBS[j].formats[0]) && (j !== 'cr-prices' || real));
+/** The jobs a post can be made of today (a price-list post with no list would be empty). */
+const postable = (k: Kit, jobs: JobId[]) => jobs.filter((j) => j !== 'cr-prices' || hasPriceList(k));
 /** How many cards the Creator side lists: its count on the Personal | Creator control. */
-export const creatorCount = (k: Kit | null) => jobsFor(k ?? NEUTRAL_KIT).length;
+export const creatorCount = (k: Kit | null) => jobsFor(k ?? NEUTRAL_KIT, !!k).length;
 
 type ChipId = 'today' | 'newin' | 'offers' | 'prices' | 'restock';
 const CHIP_JOB: Partial<Record<ChipId, JobId>> = { newin: 'cr-newin', offers: 'cr-offer', prices: 'cr-prices', restock: 'cr-restock' };
@@ -114,9 +118,11 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, hideToday }: Prop
     void kdb.listRecentIds('creator').then((r) => live && setRecent(r.map((x) => ({ id: x.id, ts: x.ts }))));
     return () => void (live = false);
   }, [ids, tick]);
-  // A price-list post with no price list would be an empty post: its card, its chip and Today only offer it once the shop has one.
-  const jobs = useMemo(() => jobsFor(kit), [kit]);
-  const today = useMemo<Today>(() => pickToday(new Date(), recent, st, jobs), [recent, st, jobs]);
+  // A price-list post with no price list would be an empty post: its card then reads "Add your prices" and Today skips it.
+  const jobs = useMemo(() => jobsFor(kit, !!realKit), [kit, realKit]);
+  const todayJobs = useMemo(() => postable(kit, jobs), [kit, jobs]);
+  const today = useMemo<Today>(() => pickToday(new Date(), recent, st, todayJobs), [recent, st, todayJobs]);
+  const [pl, setPl] = useState(false);
   const chips = CHIP_ORDER.filter((c) => c === 'today' || jobs.includes(CHIP_JOB[c]!));
 
   // Make a draft of a job from photos (ids) and open it; Share also asks for the Share sheet.
@@ -170,11 +176,48 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, hideToday }: Prop
       </div>
       <div className="grid cr-grid" key={chip}>
         {shown.map((j, i) => (
-          <KitCard key={j} ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={drawPhotos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, kit.photoIds.slice(0, 1), false, j)} />
+          j === 'cr-prices' && !hasPriceList(kit) ? (
+            <AddPricesCard key={j} lang={lang} i={i} onTap={() => setPl(true)} />
+          ) : (
+            <KitCard key={j} ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={drawPhotos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, kit.photoIds.slice(0, 1), false, j)} />
+          )
         ))}
       </div>
+      {pl && realKit && (
+        <PriceListSheet
+          lang={lang}
+          kit={realKit}
+          onClose={() => {
+            setPl(false);
+            // A list was made: open the post.
+            const k = kitStore.peek();
+            if (k && hasPriceList(k)) void make('cr-prices', k.photoIds.slice(0, 1), false, 'cr-prices');
+          }}
+        />
+      )}
       {colour && <ColourSheet kit={kit} lang={lang} onClose={() => setColour(false)} />}
     </>
+  );
+}
+
+/** The Price list card while the shop has no list: a dashed frame that opens the list editor (then the post). */
+function AddPricesCard({ lang, i, onTap }: { lang: Lang; i: number; onTap: () => void }) {
+  const t = STRINGS_A[lang];
+  const d = dStrings(lang);
+  return (
+    <button className="card cr-add-card" data-tid="cr-prices" style={{ ['--i' as string]: i }} onClick={onTap}>
+      <span className="card-frame" style={{ aspectRatio: String(360 / 450) }}>
+        <span>
+          <b aria-hidden>＋</b>
+          {d.pricesAdd}
+        </span>
+      </span>
+      <span className="card-meta">
+        <span className="card-name">{t.jobs['cr-prices'].name}</span>
+        {lang !== 'hi' && <span className="card-best">{t.jobs['cr-prices'].best}</span>}
+        <span className="card-sub">{dotted(d.pricesAddSub)}</span>
+      </span>
+    </button>
   );
 }
 
@@ -272,14 +315,8 @@ function TodayCard({ lang, kit, hash, today, recent, busy, onShare, onEdit, onSk
           {t.addToday}
         </button>
         {(from || (!free && recent.length > 1)) && (
-          <button className="cr-pill ghost" onClick={onSkip} aria-label={`${t.skip}. ${from ? t.using(from) : ''}`}>
-            {from && (
-              <>
-                <small>{from}</small>
-                <Sep />
-              </>
-            )}
-            {t.skip}
+          <button className="cr-pill ghost" onClick={onSkip} aria-label={from ? `${dStrings(lang).skipFrom(from)}. ${t.using(from)}` : t.skip}>
+            {from ? dStrings(lang).skipFrom(from) : t.skip}
           </button>
         )}
       </div>

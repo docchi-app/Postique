@@ -3,6 +3,8 @@
  * store on blur / tap (not per keystroke), so the feed behind this page redraws once per change, not once per letter.
  */
 import { useEffect, useState } from 'react';
+import { useScrollLock } from '../ui/useScrollLock';
+import { dStrings } from './strings-d';
 import type { Lang } from '../i18n';
 import { useBack } from '../platform/back';
 import { Confirm } from '../ui/Confirm';
@@ -236,9 +238,10 @@ function AddPhotos({ lang, kit }: { lang: Lang; kit: Kit }) {
 }
 
 /** The price lists: up to 3 named lists of up to 36 items; commits on blur / tap. */
-function PriceLists({ lang, kit, onDone }: { lang: Lang; kit: Kit; onDone: () => void }) {
+function PriceLists({ lang, kit, onDone, inSheet }: { lang: Lang; kit: Kit; onDone: () => void; inSheet?: boolean }) {
   const t = STRINGS_A[lang];
-  const [lists, setLists] = useState<PriceList[]>(kit.priceLists);
+  // In the sheet a shop with no list starts with one blank list, so the first row is ready to type in.
+  const [lists, setLists] = useState<PriceList[]>(() => (inSheet && !kit.priceLists.length ? [{ id: newId(), title: '', items: [{ name: '', price: '' }] }] : kit.priceLists));
   const commit = (next: PriceList[]) => {
     setLists(next);
     void kitStore.put({ ...(kitStore.peek() ?? kit), priceLists: next.map((l) => ({ ...l, items: l.items.filter((i) => i.name.trim() || i.price.trim()) })) });
@@ -247,11 +250,13 @@ function PriceLists({ lang, kit, onDone }: { lang: Lang; kit: Kit; onDone: () =>
   const setItem = (id: string, i: number, patch: Partial<PriceItem>) => edit(id, (x) => ({ ...x, items: x.items.map((y, j) => (j === i ? { ...y, ...patch } : y)) }));
   const flush = () => commit(lists);
   return (
-    <div className="st-body cr-kit">
-      <button className="cr-back" onClick={() => (flush(), onDone())}>
-        <Back />
-        {t.fPrices}
-      </button>
+    <div className={inSheet ? 'cr-kit cr-pl-sheet' : 'st-body cr-kit'}>
+      {!inSheet && (
+        <button className="cr-back" onClick={() => (flush(), onDone())}>
+          <Back />
+          {t.fPrices}
+        </button>
+      )}
       {lists.map((l) => (
         <div key={l.id} className="setlist cr-fields">
           <div className="cr-f">
@@ -283,6 +288,44 @@ function PriceLists({ lang, kit, onDone }: { lang: Lang; kit: Kit; onDone: () =>
           ＋ {t.newList}
         </button>
       )}
+    </div>
+  );
+}
+
+/** The price list editor in a bottom sheet (Creator feed › "Add your prices"): the same editor as Settings, saved as you go; Done closes it. */
+export function PriceListSheet({ lang, kit, onClose }: { lang: Lang; kit: Kit; onClose: (saved: boolean) => void }) {
+  const d = dStrings(lang);
+  const [closing, setClosing] = useState(false);
+  const [sheetH, setSheetH] = useState(() => window.visualViewport?.height ?? window.innerHeight);
+  useBack(true, () => setClosing(true));
+  useScrollLock();
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const on = () => setSheetH(vv.height);
+    vv.addEventListener('resize', on);
+    return () => vv.removeEventListener('resize', on);
+  }, []);
+  return (
+    <div className={'sheet-wrap' + (closing ? ' out' : '')} onClick={(e) => e.target === e.currentTarget && setClosing(true)}>
+      <div className="sheet cr-sheet cr-pl-host" role="dialog" aria-label={d.pricesSheet} style={{ maxHeight: Math.round(sheetH * 0.92) }} onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClose(true)}>
+        <div className="grabber" />
+        <div className="sheet-head">
+          <h2>{d.pricesSheet}</h2>
+          <button className="ghost" onClick={() => setClosing(true)} aria-label={d.pricesDone}>
+            ✕
+          </button>
+        </div>
+        <div className="cr-pl-scroll">
+          <PriceLists lang={lang} kit={kit} inSheet onDone={() => setClosing(true)} />
+        </div>
+        <button className="primary wide" onClick={() => {
+            (document.activeElement as HTMLElement | null)?.blur();
+            setClosing(true);
+          }}>
+          {d.pricesDone}
+        </button>
+      </div>
     </div>
   );
 }

@@ -102,6 +102,15 @@
   font-size: 13px;
   line-height: 1.4;
 }
+.shd-ask .shd-trust {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(190, 230, 120, 0.1);
+  color: #d4efae;
+  font-size: 13px;
+  line-height: 1.4;
+}
 .shd-num {
   display: flex;
   gap: 8px;
