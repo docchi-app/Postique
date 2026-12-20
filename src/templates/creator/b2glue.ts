@@ -5,7 +5,7 @@
  */
 import { drawSignature, signatureMark } from '../../creator/signature';
 import type { Kit } from '../../creator/contract';
-import { drawFrame } from '../../engine/frames-creator';
+import { drawFrame } from '../../engine/frames/creator';
 import { cover } from '../../engine/draw';
 import { fitText, type FitResult } from '../../creator/fit';
 import { mark, markAll, PX, type Box, type FrameId, type FrameOpts, type Size, type Theme } from '../../creator/contract';

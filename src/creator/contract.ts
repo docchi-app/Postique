@@ -14,7 +14,7 @@ export type Box = { x: number; y: number; w: number; h: number };
 /** The four ways a Creator post leaves the app. feed45 = 4:5 (1080×1350); the others are 9:16 (1080×1920). */
 export type Fmt = 'feed45' | 'status916' | 'reel916' | 'story916';
 export type JobId = 'cr-newin' | 'cr-offer' | 'cr-restock' | 'cr-prices';
-export type FrameId = 'bleed' | 'scallop' | 'scallopc' | 'circle' | 'cameo' | 'deckle' | 'print' | 'stack' | 'ticket' | 'stamp';
+export type FrameId = 'bleed' | 'scallop' | 'scallopc' | 'circle' | 'cameo' | 'deckle' | 'print' | 'stack' | 'ticket' | 'stamp' | 'tag' | 'roundel' | 'garland';
 export type Swatch = 'tint' | 'mid' | 'deep';
 export type Size = 'S' | 'M' | 'L';
 
@@ -22,7 +22,7 @@ export type Size = 'S' | 'M' | 'L';
 export const PINNED_JOBS: Record<JobId, unknown> = ids.jobs;
 
 export const JOB_IDS: JobId[] = ['cr-newin', 'cr-offer', 'cr-restock', 'cr-prices'];
-export const FRAME_IDS: FrameId[] = ['bleed', 'scallop', 'scallopc', 'circle', 'cameo', 'deckle', 'print', 'stack', 'ticket', 'stamp'];
+export const FRAME_IDS: FrameId[] = ['bleed', 'scallop', 'scallopc', 'circle', 'cameo', 'deckle', 'print', 'stack', 'ticket', 'stamp', 'tag', 'roundel', 'garland'];
 
 /** Export size of each format, in px. Templates draw in design units (360 wide); the mockups and the checker work at 1080. */
 export const FMT_PX: Record<Fmt, { w: number; h: number }> = {
@@ -91,7 +91,17 @@ export type Theme = {
  * `preview`: true in the editor canvas, the Preview sheet and Home thumbs (so a template may draw preview-only chips and add pills: "Framed to look sharper",
  * "Add your offer"); false in export / shareRender, where those never appear.
  */
-export type CreatorDraw = { kit: Kit; look: Look; fmt: Fmt; sharp: boolean[]; preview?: boolean };
+export type CreatorDraw = {
+  kit: Kit;
+  look: Look;
+  fmt: Fmt;
+  sharp: boolean[];
+  preview?: boolean;
+  /** fix-2 (S1): the draft's text options, items per frame and per-field visibility; absent = the defaults (DEFAULT_CREATOR_TYPE, 1, all shown). */
+  type?: CreatorType;
+  perFrame?: number;
+  show?: Record<string, boolean>;
+};
 
 /** The 5 type pairs (each has a Devanagari partner), the text options a post offers. */
 export type TypePair = 'classic' | 'modern' | 'hand' | 'display' | 'mono';
@@ -232,6 +242,8 @@ export type FrameOpts = {
   /** Print: reserve a deeper caption foot. Ticket: where the perforation sits, 0..1 of the height (default 0.76). */
   caption?: boolean;
   fyLine?: number;
+  /** Roundel / garland ornament: petals (default), kites or christmas (roundel only). */
+  occasion?: 'rangoli' | 'kites' | 'christmas';
   /** Deckle: the torn edge's seed (default 7). */
   seed?: number;
   /**

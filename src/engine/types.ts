@@ -153,6 +153,12 @@ export type SeqSpec = {
   def: number;
   /** Bodies drawn on one page (frame). Undefined = 1 = one body per slide, as before. Pages = head + ceil(bodies / perPage) + tail (see seq.ts `seqPages`). */
   perPage?: number;
+  /** Keep-with-next: is body `id` a section heading in these words (a price list's name with no price)? A heading is never the last of a page: it moves to the next one, so the page COUNT can follow the words (pass `text` to `seqPages`/`slidesOf`). */
+  heading?: (text: Record<string, string>, id: string) => boolean;
+  /** Height of one slide in design units (default SLIDE_H = 450, 4:5). A 9:16 Creator post sets 640 (STORY_H). Widths stay SLIDE_W. */
+  slideH?: number;
+  /** Post-wide words that belong to no slide (Creator: the Restock stamp word). Listed first by `seqFields`; keys are plain. */
+  shared?: Field[];
   /** Photo slots shared by the head and end slides (a creator's avatar). */
   fixed: number;
   /** Sample photos for those, then the pool body slides take theirs from, in order. */
@@ -264,7 +270,7 @@ export function designSize(t: Template, layout?: Layout, n?: number) {
     const l = layout ?? t.layouts?.[0];
     return { w: TILE_W * (t.puzzle?.cols ?? 3), h: TILE_H * (l?.rows ?? 3) };
   }
-  return isCarousel(t) ? { w: SLIDE_W * pagesOf(t, layout, n), h: SLIDE_H } : { w: SLIDE_W, h: STORY_H };
+  return isCarousel(t) ? { w: SLIDE_W * pagesOf(t, layout, n), h: t.seq?.slideH ?? SLIDE_H } : { w: SLIDE_W, h: STORY_H };
 }
 
 /**

@@ -1,0 +1,258 @@
+{
+ "schema": 1,
+ "id": "cr-newin-status916",
+ "job": "cr-newin",
+ "format": "status916",
+ "items": {
+  "min": 1,
+  "max": 10,
+  "perPage": {
+   "default": 1,
+   "allowed": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "fields": [
+   {
+    "key": "name",
+    "label": [
+     "Name",
+     "नाम"
+    ],
+    "multiline": true,
+    "placeholder": [
+     "Name",
+     "नाम"
+    ]
+   },
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   }
+  ],
+  "photo": 1
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal",
+   "upper"
+  ],
+  "aligns": [
+   "start",
+   "centre"
+  ]
+ },
+ "frames": [
+  "print",
+  "deckle",
+  "cameo",
+  "scallop",
+  "stack",
+  "tag",
+  "roundel",
+  "bleed",
+  "garland",
+  "circle",
+  "scallopc",
+  "ticket",
+  "stamp"
+ ],
+ "fields": [
+  {
+   "key": "label",
+   "label": [
+    "Label",
+    "लेबल"
+   ]
+  },
+  {
+   "key": "ot",
+   "label": [
+    "Order title",
+    "ऑर्डर शीर्षक"
+   ]
+  },
+  {
+   "key": "o1",
+   "label": [
+    "Step 1",
+    "चरण 1"
+   ]
+  },
+  {
+   "key": "o1s",
+   "label": [
+    "Step 1, the line under it",
+    "चरण 1, नीचे की लाइन"
+   ]
+  },
+  {
+   "key": "o2",
+   "label": [
+    "Step 2",
+    "चरण 2"
+   ]
+  },
+  {
+   "key": "o2s",
+   "label": [
+    "Step 2, the line under it",
+    "चरण 2, नीचे की लाइन"
+   ]
+  },
+  {
+   "key": "o3",
+   "label": [
+    "Step 3",
+    "चरण 3"
+   ]
+  },
+  {
+   "key": "o3s",
+   "label": [
+    "Step 3, the line under it",
+    "चरण 3, नीचे की लाइन"
+   ]
+  }
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 258,
+   "size": 44,
+   "maxW": 520,
+   "when": {
+    "frame": "!print"
+   }
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 258,
+   "size": 44,
+   "maxW": 860,
+   "when": {
+    "frame": "print"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "defaultLine",
+   "args": {
+    "job": "cr-newin",
+    "field": "label",
+    "key": "label",
+    "t": "newInMonth",
+    "loudIfEmpty": true,
+    "x": 1008,
+    "y": 272,
+    "tag": "label",
+    "skipOnPrint": true
+   }
+  },
+  {
+   "k": "photo",
+   "box": {
+    "x": 60,
+    "y": 336,
+    "w": 960,
+    "h": 880
+   },
+   "zoom": 1.06,
+   "when": {
+    "items": "1"
+   },
+   "caption": "newIn"
+  },
+  {
+   "k": "text",
+   "field": "name",
+   "of": "item",
+   "item": 0,
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 1252,
+    "w": 650,
+    "h": 300
+   },
+   "fit": {
+    "max": 124,
+    "min": 44,
+    "lines": 3
+   },
+   "loud": true,
+   "when": {
+    "items": "1"
+   }
+  },
+  {
+   "k": "sticker",
+   "field": "price",
+   "of": "item",
+   "item": 0,
+   "shape": "price",
+   "at": {
+    "x": 1008,
+    "y": 1270,
+    "anchor": "right"
+   },
+   "h": 72,
+   "when": {
+    "items": "1"
+   },
+   "solid": true
+  },
+  {
+   "k": "items",
+   "layout": "hero",
+   "area": {
+    "x": 72,
+    "y": 380,
+    "w": 936,
+    "h": 1160
+   },
+   "loud": "name",
+   "when": {
+    "items": "2+"
+   }
+  },
+  {
+   "k": "cta",
+   "y": 1580
+  },
+  {
+   "k": "counter",
+   "at": {
+    "x": 72,
+    "y": 1630
+   }
+  }
+ ],
+ "tail": []
+}

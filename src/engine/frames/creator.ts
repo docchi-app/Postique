@@ -6,10 +6,11 @@
  * Units: `box`, `clip` and `inner` are in the CALLER's units (design units, 360 wide); `marks` are in post px (see Mark). Inside, everything is px.
  * Photos go through the app's own `cover()`, so crop-to-faces, tap hit-testing, the size ladder and the dry runs all work as for any template.
  */
-import { FRAME_IDS, PX, markLog, type Box, type FrameId, type FrameOpts, type FrameResult, type Mark, type Theme } from '../creator/contract';
-import { cover } from './draw';
-import { photoShape } from './luma';
-import { decklePath, ellipsePath, rrectPath, scallopCirclePath, scallopRectPath, stampPath, ticketPath } from './frames-paths';
+import { FRAME_IDS, PX, markLog, type Box, type FrameId, type FrameOpts, type FrameResult, type Mark, type Theme } from '../../creator/contract';
+import { cover } from '../draw';
+import { photoShape } from '../luma';
+import { decklePath, ellipsePath, rrectPath, scallopCirclePath, scallopRectPath, stampPath, tagPath, ticketPath } from './paths';
+import { PAPER } from '../../creator/oklch';
 
 const INK_SHADOW = '27,23,20';
 
@@ -217,7 +218,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
   };
   /** The photo in a shaped window at `at` (local px): its shadow, then the photo clipped to `p`; the window joins the returned clip. */
   const windowed = (name: string, at: Rect, p: Path2D, sh: Shadow, round: boolean) => {
-    shadowOf(ctx, name, at, p, sh, k);
+    if (sh.a) shadowOf(ctx, name, at, p, sh, k);
     gradedPhotoIn(ctx, o, at, p, round ? 'round' : 'rect');
     win.addPath(p, new DOMMatrix().translate(at.x, at.y));
   };
@@ -338,6 +339,127 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
       ctx.fill(p);
       gradedPhotoIn(ctx, o, inner, null, 'rect');
       win.rect(inner.x, inner.y, inner.w, inner.h);
+      break;
+    }
+    case 'tag': {
+      // gift tag: chamfered top, eyelet and string; photo inset under the eyelet (frames.js 'tag')
+      const c = R.w * 0.18;
+      const m = 26;
+      const top = Math.round(R.w * 0.2);
+      const p = pathOf(`tag|${R.w}|${R.h}`, () => tagPath(R.w, R.h, c));
+      inner = { x: m, y: top, w: R.w - 2 * m, h: R.h - top - m };
+      tilt(o.rot ?? 3, R);
+      shadowOf(ctx, 'tag', R, p, { a: 0.18, y: 18, b: 36 }, k);
+      ctx.fillStyle = th.paper;
+      ctx.fill(p);
+      windowed('tag-ph', inner, pathOf(`tag-in|${inner.w}|${inner.h}`, () => rrectPath(inner.w, inner.h, 10)), { a: 0, y: 0, b: 1 }, false);
+      const ex = R.w / 2;
+      const ey = top / 2;
+      ctx.save();
+      ctx.fillStyle = th.bg;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 20.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = acc;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.bezierCurveTo(ex - 40, ey - 120, ex + 160, -150, ex + 80, -260);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+    case 'roundel': {
+      // festive roundel: circle photo in a ring of line ornaments (frames.js 'roundel')
+      const D = R.w;
+      const c = D / 2;
+      const rIn = D * 0.36;
+      inner = { x: c - rIn, y: c - rIn, w: 2 * rIn, h: 2 * rIn };
+      ctx.save();
+      ctx.strokeStyle = acc;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(c, c, rIn + 14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([0.01, 10]);
+      ctx.beginPath();
+      ctx.arc(c, c, c - 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineCap = 'butt';
+      const occ = o.occasion;
+      const n = occ === 'kites' ? 12 : 24;
+      const rr = (rIn + 14 + c - 6) / 2;
+      const len = (c - 6 - rIn - 14) * 0.42;
+      ctx.lineWidth = 2;
+      ctx.fillStyle = acc;
+      for (let i = 0; i < n; i++) {
+        ctx.save();
+        ctx.translate(c, c);
+        ctx.rotate(((i * 360) / n) * (Math.PI / 180));
+        ctx.translate(-c, -c);
+        if (occ === 'christmas') {
+          ctx.save();
+          ctx.translate(c, c - rr);
+          ctx.rotate((28 * Math.PI) / 180);
+          ctx.translate(-c, -(c - rr));
+          ctx.stroke(new Path2D(`M${c} ${c - rr - len} C ${c + len * 0.55} ${c - rr - len * 0.3}, ${c + len * 0.4} ${c - rr + len * 0.6}, ${c} ${c - rr + len} C ${c - len * 0.4} ${c - rr + len * 0.6}, ${c - len * 0.55} ${c - rr - len * 0.3}, ${c} ${c - rr - len} Z`));
+          ctx.restore();
+          if (i % 2) (ctx.beginPath(), ctx.arc(c + len * 0.7, c - rr + len * 0.5, 5, 0, Math.PI * 2), ctx.fill());
+        } else if (occ === 'kites') {
+          ctx.stroke(new Path2D(`M${c} ${c - rr - len} L${c + len * 0.7} ${c - rr} L${c} ${c - rr + len} L${c - len * 0.7} ${c - rr} Z M${c} ${c - rr - len} L${c} ${c - rr + len}`));
+        } else {
+          ctx.stroke(new Path2D(`M${c} ${c - rr - len} C ${c + len * 0.5} ${c - rr - len * 0.2}, ${c + len * 0.5} ${c - rr + len * 0.6}, ${c} ${c - rr + len} C ${c - len * 0.5} ${c - rr + len * 0.6}, ${c - len * 0.5} ${c - rr - len * 0.2}, ${c} ${c - rr - len} Z`));
+          ctx.beginPath();
+          ctx.arc(c, c - rr - len - 14, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+      windowed('roundel', inner, ellipse(inner.w, inner.h), { a: 0.2, y: 16, b: 34 }, true);
+      break;
+    }
+    case 'garland': {
+      // full-width photo with a line garland strung across its top edge (frames.js 'garland')
+      gradedPhotoIn(ctx, o, R, null, 'rect');
+      win.rect(0, 0, R.w, R.h);
+      const gr = ctx.createLinearGradient(0, 0, 0, 260);
+      gr.addColorStop(0, 'rgba(27,23,20,.45)');
+      gr.addColorStop(1, 'rgba(27,23,20,0)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, R.w, Math.min(260, R.h));
+      ctx.save();
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = 2;
+      ctx.stroke(new Path2D(`M0 30 Q${R.w / 2} 150 ${R.w} 30`));
+      for (let i = 1; i < 14; i++) {
+        const x = (i * R.w) / 14;
+        const t = x / R.w;
+        const y = 30 + 4 * 120 * t * (1 - t);
+        ctx.lineWidth = 1.5;
+        if (o.occasion === 'kites') {
+          ctx.stroke(new Path2D(`M${x} ${y} l0 ${18 + (i % 3) * 10}`));
+          ctx.lineWidth = 2;
+          ctx.stroke(new Path2D(`M${x} ${y + 30 + (i % 3) * 10} l14 18 l-14 22 l-14 -22 Z`));
+        } else {
+          ctx.stroke(new Path2D(`M${x} ${y} l0 16`));
+          ctx.lineWidth = 2;
+          if (i % 2) {
+            ctx.beginPath();
+            ctx.arc(x, y + 28, 11, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(x, y + 52, 9, 0, Math.PI * 2);
+            ctx.stroke();
+          } else ctx.stroke(new Path2D(`M${x} ${y + 16} c12 18 8 40 0 54 c-8 -14 -12 -36 0 -54 Z`));
+        }
+      }
+      ctx.restore();
       break;
     }
   }

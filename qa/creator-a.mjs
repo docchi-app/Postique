@@ -241,7 +241,7 @@ const feed = await pg.evaluate(() => ({
 const tids = await pg.evaluate(() => [...document.querySelectorAll('.cr-grid .card')].map((c) => c.dataset.tid));
 check(feed.cards >= 3 && feed.canvases === 0, 'A5 every card is a kit still (no sample-photo canvases)', `(${feed.cards} cards)`);
 check(tids.every((t) => /^cr-/.test(t)), 'M1 the Creator side lists only the cr-* jobs (no old Business templates)', tids.join(','));
-check(feed.chips.length === 4 && !feed.chips.some((c) => /^(All|सब)$/.test(c)), 'N4 chips Today · New in · Offers · Restock (no All; Prices hidden until a price list)', feed.chips.join(' · '));
+check(feed.chips.length === 5 && !feed.chips.some((c) => /^(All|सब)$/.test(c)), 'N4 chips Today · New in · Offers · Prices · Restock (no All; the Prices card always there, "Add your prices" until a list)', feed.chips.join(' · '));
 check(await pg.evaluate(() => !document.body.innerText.includes('KAYA') && !document.body.innerText.includes('GLOW')), 'M1 no sample business copy on screen');
 await pg.evaluate(() => window.scrollTo(0, 700));
 await pg.waitForFunction(() => [...document.querySelectorAll('.cr-grid .cr-thumb')].filter((i) => i.getBoundingClientRect().top < innerHeight).length >= 2, null, { timeout: 8000 }).catch(() => {});
@@ -385,7 +385,7 @@ await pg.click('.cr-back');
 await pg.waitForTimeout(300);
 const lists = (await readKit(pg)).priceLists;
 check(lists.length === 1 && lists[0].items[0]?.price === '1,100', 'A7 a price list is saved', JSON.stringify(lists));
-check(await pg.evaluate(() => [...document.querySelectorAll('.cr-chips .chip')].length === 5 && [...document.querySelectorAll('.cr-grid .card')].some((c) => c.dataset.tid === 'cr-prices')), 'N4 once a price list exists, the Prices chip and card appear');
+check(await pg.evaluate(() => [...document.querySelectorAll('.cr-chips .chip')].length === 5 && [...document.querySelectorAll('.cr-grid .card')].some((c) => c.dataset.tid === 'cr-prices')), 'N4 once a price list exists, the Prices card is a post card (S5.1)');
 const seedBefore = (await readKit(pg)).colour.seed;
 await pg.click('.cr-fbtn');
 await pg.click('.cr-sw >> nth=7');

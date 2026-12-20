@@ -5,7 +5,7 @@
  */
 import { drawSignature, signatureGap, signatureMark } from '../../creator/signature';
 import { PX, mark, markAll, type CreatorDraw, type FrameId, type Mark, type Size, type Theme } from '../../creator/contract';
-import { drawFrame } from '../../engine/frames-creator';
+import { drawFrame } from '../../engine/frames/creator';
 import { grain, rrect } from '../../engine/draw';
 import { textLog } from '../../engine/textlog';
 import { breakLines } from '../../creator/fit';
@@ -94,6 +94,8 @@ export type TxtOpts = {
   tag?: string;
   /** Force the font script (default: by the text itself). */
   hi?: boolean;
+  /** A ready CSS font (the engine's type pairs); overrides role/weight. */
+  font?: string;
   /** A second showing of a word typed elsewhere: Words must not point here (engine textlog `decor`). */
   decor?: boolean;
 };
@@ -103,7 +105,7 @@ export function txt(cx: Cx, s: string, x: number, top: number, o: TxtOpts) {
   const { ctx } = cx;
   const hi = o.hi ?? isHi(o.lines ? o.lines.join(' ') : s);
   const text = o.upper && !hi ? s.toUpperCase() : s;
-  ctx.font = face(o.role, o.size, hi, o.weight);
+  ctx.font = o.font ?? face(o.role, o.size, hi, o.weight);
   ctx.fillStyle = o.col;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = o.align ?? 'left';
