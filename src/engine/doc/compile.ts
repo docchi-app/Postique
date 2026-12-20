@@ -2,6 +2,7 @@
  * compileDoc (S1.1): TemplateDoc → an ordinary `Template` (study A §2.1). Items are seq bodies (S0.2); the page grouping (`perFrame`) is applied by the draw
  * and, for the slide COUNT, by `withPerFrame(tpl, n)`. Everything that reads templates today (Home, codec, seq.ts, render, export) keeps working.
  */
+import { liveKit } from '../../creator/live';
 import { creatorOf } from '../../templates/creator/stubs';
 import { themeOf } from '../../creator/oklch';
 import { SLIDE_W, STORY_H, type Field, type Slide, type Template } from '../types';
@@ -104,7 +105,7 @@ export function compileDoc(doc: TemplateDoc): Template {
     seq: {
       head: edge(doc.head),
       body: [body],
-      tail: edge(doc.tail),
+      tail: [],
       min: doc.items.min,
       max: doc.items.max,
       def: doc.items.min,
@@ -120,6 +121,9 @@ export function compileDoc(doc: TemplateDoc): Template {
       copy: { hinglish: {}, hindi: {} },
     },
   });
+  // a conditional tail page: the spec's tail list is read live (kit), so the slide count follows it
+  const TAIL = edge(doc.tail);
+  if (TAIL.length) Object.defineProperty(tpl.seq!, 'tail', { enumerable: true, get: () => (!doc.tailWhen || liveKit().wa?.number?.trim() ? TAIL : []) });
   tpl.draw = (a) => {
     const c = creatorOf(a, doc.job, doc.format);
     const th = themeOf(c.kit, c.look);

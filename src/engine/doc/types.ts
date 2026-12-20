@@ -36,7 +36,9 @@ export type DocField = { key: string; label: [string, string]; multiline?: boole
  * Layers, drawn in order. A layer with `when` draws only if that shared field is filled (`'field'`) or empty (`'!field'`).
  * Text fields: `of: 'item'` reads item `item` (0-based) of the page (name | price | note), otherwise a shared field key.
  */
-export type Layer = { when?: string } & (
+/** `'field'` / `'!field'`: a shared (or item-0) word is filled / empty. Object form (all given keys must hold): `items` = how many items this page has ('1' or '2+'), `frame` = the frame that will be drawn after auto-mat ('bleed' or '!bleed'), `kit: 'wa'` = the kit has a WhatsApp number. */
+export type When = string | { items?: '1' | '2+'; frame?: string; kit?: 'wa' };
+export type Layer = { when?: When } & (
   | { k: 'ground'; fill?: 'bg' | 'paper'; grain?: boolean }
   | { k: 'photo'; box: PBox | 'full'; of?: 'item' | 'fixed'; index?: number; frames?: FrameId[]; zoom?: number; shade?: 'bottom' | 'top' | 'both' }
   | { k: 'text'; field: string; of?: 'item'; item?: number; role: 'display' | 'body' | 'label'; box: PBox; fit?: { max: number; min: number; lines: number }; col?: ColRole; weight?: number; pill?: boolean; loud?: boolean; hideEmpty?: boolean }
@@ -72,6 +74,8 @@ export type TemplateDoc = {
   body: Layer[];
   tail: Layer[];
   motion?: MotionSpec;
+  /** The tail page exists only when this holds (read live, like the Price list's page count): `{ kit: 'wa' }` = the kit has a WhatsApp number. Words typed in the draft cannot decide it (the slide count is not a function of the words). */
+  tailWhen?: { kit: 'wa' };
   /** reel916 only: seconds with no music, and the beat plan (a Reel is a story template timed by beats; it has no seq pages). */
   duration?: number;
   beat?: import('../types').Template['beat'];

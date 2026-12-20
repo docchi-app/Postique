@@ -132,15 +132,28 @@ function drawItem(rt: Rt, i: number, cell: ReturnType<typeof cellsOf>[number], l
 
 /* ------------------------------------------------------------------ layers */
 
+function holds(rt: Rt, w: NonNullable<Layer['when']>): boolean {
+  if (typeof w === 'string') {
+    const neg = w.startsWith('!');
+    const key = neg ? w.slice(1) : w;
+    return (!!wordOf(rt, key) || !!wordOf(rt, key, 0)) !== neg;
+  }
+  if (w.items && (w.items === '1') !== (rt.page.items.length === 1)) return false;
+  if (w.kit === 'wa' && !rt.kit.wa?.number?.trim()) return false;
+  if (w.frame) {
+    const neg = w.frame.startsWith('!');
+    const want = neg ? w.frame.slice(1) : w.frame;
+    const it = rt.page.items[0] ?? rt.page.fixed?.[0];
+    const got = autoFrameDoc(rt.doc, rt.look.frame, !!it?.sharp, rt.kit).frame;
+    if ((got === want) === neg) return false;
+  }
+  return true;
+}
+
 function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
   const { cx, th, W, H } = rt;
   const { ctx } = cx;
-  if (L.when) {
-    const neg = L.when.startsWith('!');
-    const key = neg ? L.when.slice(1) : L.when;
-    const filled = !!wordOf(rt, key) || !!wordOf(rt, key, 0);
-    if (filled === neg) return;
-  }
+  if (L.when && !holds(rt, L.when)) return;
   switch (L.k) {
     case 'ground':
       fill(cx, 0, 0, W, H, L.fill === 'paper' ? th.paper : th.bg);
