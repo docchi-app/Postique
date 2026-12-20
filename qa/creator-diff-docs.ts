@@ -90,3 +90,34 @@ export async function sheet(j: Sheet): Promise<string> {
   return out.toDataURL('image/jpeg', 0.88).split(',')[1];
 }
 (window as unknown as { creatorSheet: typeof sheet }).creatorSheet = sheet;
+
+/** The Offer Reel on the beat engine: a contact sheet of `times` (s), 3 photos as items, to see the drop, the photo changes and the end card. */
+export async function reelSheet(kitId: 'k1' | 'k2' | 'k3', photos: Slot[], times: number[], look?: Partial<Look>): Promise<string> {
+  await loadCreatorFonts();
+  await document.fonts.ready;
+  const kit = FAKE_KITS[kitId];
+  await kitStore.put(kit);
+  const tpl = TEMPLATES.find((t) => t.id === 'cr-offer-reel916') as Template;
+  const ready = await Promise.all(photos.map((p) => img(p, kit.photoOw)));
+  const lk: Look = { ...JOBS['cr-offer'].defaults(kit), ...look };
+  const S = 300;
+  const out = document.createElement('canvas');
+  out.width = 10 + (S + 10) * times.length;
+  out.height = Math.round((S * 1920) / 1080) + 40;
+  const g = out.getContext('2d')!;
+  g.fillStyle = '#222';
+  g.fillRect(0, 0, out.width, out.height);
+  g.fillStyle = '#fff';
+  g.font = '500 16px Inter Tight, sans-serif';
+  for (const [i, t] of times.entries()) {
+    const app = document.createElement('canvas');
+    app.width = 540;
+    app.height = 960;
+    const input: RenderInput = { template: tpl, photos: ready, text: { ...JOBS['cr-offer'].sample(kit), 'b1.name': 'A', 'b2.name': 'B', 'b3.name': 'C' }, accent: tpl.accents[0], watermark: false, creator: { kit, look: lk, fmt: 'reel916', sharp: ready.map(() => kit.photoOw >= 1600), perFrame: 4 } };
+    renderFrame(app, input, t);
+    g.drawImage(app, 10 + (S + 10) * i, 30, S, Math.round((S * 1920) / 1080));
+    g.fillText(`${t.toFixed(1)} s`, 10 + (S + 10) * i, 20);
+  }
+  return out.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+(window as unknown as { creatorReel: typeof reelSheet }).creatorReel = reelSheet;
