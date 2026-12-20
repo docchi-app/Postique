@@ -25,5 +25,5 @@ export function useKit(): Kit | null {
 export function creatorDraw(d: Pick<Draft, 'creator' | 'raw'>, preview = false): CreatorDraw | undefined {
   const c = d.creator;
   if (!c) return undefined;
-  return { kit: liveKit(), look: c.look, fmt: c.fmt, preview, sharp: d.raw.map((i) => !!i && !i.ph && !i.sample && Math.max(i.info?.ow ?? i.w, 0) >= SHARP_PX) };
+  return { kit: liveKit(), look: c.look, fmt: c.fmt, preview, type: c.type, perFrame: c.perFrame, show: c.show, sharp: d.raw.map((i) => !!i && !i.ph && !i.sample && Math.max(i.info?.ow ?? i.w, 0) >= SHARP_PX) };
 }

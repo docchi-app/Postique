@@ -18,6 +18,8 @@ export type ItemsSpec = {
   fields: { key: ItemField; label: [string, string]; optional?: boolean; multiline?: boolean; placeholder?: [string, string] }[];
   /** Photos per item (0 = rows without photos, e.g. a price list). */
   photo: 0 | 1;
+  /** Photos that belong to the post, not to an item (a price list's band photo): `photo` layers with `of: 'fixed'` and `index` read them. They come first in the photo slots. */
+  fixed?: number;
 };
 
 /** The text options a doc allows (closed lists; the engine applies them). */
@@ -70,4 +72,7 @@ export type TemplateDoc = {
   body: Layer[];
   tail: Layer[];
   motion?: MotionSpec;
+  /** reel916 only: seconds with no music, and the beat plan (a Reel is a story template timed by beats; it has no seq pages). */
+  duration?: number;
+  beat?: import('../types').Template['beat'];
 };

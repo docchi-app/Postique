@@ -23,7 +23,7 @@ export function validateDoc(doc: TemplateDoc): string[] {
   if (!doc.id) e.push('no id');
   if (!JOB_IDS.includes(doc.job)) e.push(`${at}: unknown job ${doc.job}`);
   const it = doc.items;
-  if (!it || it.min < 1 || it.max > 10 || it.min > it.max) e.push(`${at}: items min/max out of 1..10`);
+  if (!it || it.min < 1 || it.max > (it.photo ? 10 : 24) || it.min > it.max) e.push(`${at}: items min/max out of 1..10 (photo-less rows: 1..24)`);
   else {
     if (!it.perPage.allowed.length || it.perPage.allowed.some((n) => n < 1 || n > (it.photo ? 4 : 8))) e.push(`${at}: perPage.allowed must be within 1..4 (rows without photos: 1..8)`);
     if (!it.perPage.allowed.includes(it.perPage.default)) e.push(`${at}: perPage.default is not allowed`);

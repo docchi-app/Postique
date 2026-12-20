@@ -10,6 +10,7 @@ import type { PhotoRecord } from './db';
 import { normalizeReel } from '../engine/beat/choice';
 import type { ReelMusic } from '../music/types';
 import { JOBS } from '../creator/jobs';
+import { withPerFrame } from '../engine/doc/compile';
 import { NEUTRAL_KIT } from '../creator/neutral';
 import { JOB_IDS, DEFAULT_CREATOR_TYPE, TYPE_PAIRS, creatorState, type CreatorState, type CreatorType, type TypePair, type Fmt, type FrameId, type JobId, type Swatch } from '../creator/contract';
 
@@ -253,6 +254,10 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   const reel = normalizeReel(j.reel, tpl, true);
   if (reel) draft.reel = reel;
   const creator = normalizeCreator(j.creator);
-  if (creator) draft.creator = creator;
+  if (creator) {
+    draft.creator = creator;
+    // fix-2: the draft's items-per-frame decides how many slides the seq makes (SeqSpec.perPage is per template, so a copy carries this draft's number)
+    if (draft.tpl.seq && creator.perFrame !== (draft.tpl.seq.perPage ?? 1)) draft.tpl = withPerFrame(draft.tpl, creator.perFrame);
+  }
   return draft;
 }
