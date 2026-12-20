@@ -35,7 +35,9 @@ export const FMT_PX: Record<Fmt, { w: number; h: number }> = {
 export const PX = 3;
 
 /** The controlled options of a post: Elegant or Bold, photo size, frame and colour swatch. */
-export type Look = { style: 'elegant' | 'bold'; size: Size; frame: FrameId; swatch: Swatch };
+/** Motion intensity of a Creator video (D-079): Calm / Lively / Bold; None = a still, no video offered. Absent = Lively (additive: old drafts need no change). */
+export type MotionLevel = 'calm' | 'lively' | 'bold' | 'none';
+export type Look = { style: 'elegant' | 'bold'; size: Size; frame: FrameId; swatch: Swatch; motion?: MotionLevel };
 
 /** The kit's colours, all hex. `seed` is what came from the photos (or the kind's fallback); tint/mid/deep are the three swatches. */
 export type KitColour = { seed: string; tint: string; mid: string; deep: string; bold: string; ink: string; paper: string };
@@ -101,6 +103,8 @@ export type CreatorDraw = {
   type?: CreatorType;
   perFrame?: number;
   show?: Record<string, boolean>;
+  /** M1: set only while a motion video frame is painted (export): where this frame is in its clip. Absent = the settle pose (every still, thumb, checker). */
+  mo?: import('../engine/doc/motion').MoClock;
 };
 
 /** The 5 type pairs (each has a Devanagari partner), the text options a post offers. */

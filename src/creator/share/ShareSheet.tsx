@@ -11,7 +11,7 @@ import { dStrings, type DStrings } from '../strings-d';
 import { captionParts, parseNumber, prettyNumber, type CaptionFacts } from './caption';
 import { copyText } from './clipboard';
 import { NONE, shareKit } from './kit';
-import { askLater, askSnoozed, clearAskSnooze, lastTarget, rememberTarget, type TargetId } from './state';
+import { askLater, askSnoozed, clearAskSnooze, lastMode, lastTarget, rememberMode, rememberTarget, type TargetId } from './state';
 import { layoutFor, targetsFor, type Target } from './targets';
 import type { Installed } from '../../platform/shareKit';
 import './share.css';
@@ -32,7 +32,9 @@ export type ShareSubject = {
   /** Persist the number into the kit (the live kit re-renders posts with "Order on WhatsApp …"). */
   saveNumber(digits: string): Promise<void>;
   /** Make the files for one format (shareRender). `progress` is 0..1; `signal` cancels a Reel; `number` is the one just typed (newer than the kit store's copy). */
-  render(fmt: Fmt, o: { progress?: (p: number) => void; signal?: AbortSignal; number?: string }): Promise<Exported[]>;
+  render(fmt: Fmt, o: { progress?: (p: number) => void; signal?: AbortSignal; number?: string; motion?: boolean }): Promise<Exported[]>;
+  /** M1.4: this format can leave as a motion video (a doc post whose Look.motion is not None). Absent = photo only. */
+  canMotion?(fmt: Fmt): boolean;
   /** A share or save went through (the draft becomes "Saved ✓" like the old Save sheet). */
   onShared?: () => void;
 };
@@ -238,11 +240,11 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
 
   /* ---- renders: stills are cached per (number, format) so a second tap is instant; the lead target's file starts as soon as the sheet knows it ---- */
   const cache = useRef(new Map<string, Promise<Exported[]>>());
-  const render = (fmt: Fmt, o: { progress?: (p: number) => void; signal?: AbortSignal } = {}) => {
+  const render = (fmt: Fmt, o: { progress?: (p: number) => void; signal?: AbortSignal; motion?: boolean } = {}) => {
     // The number is passed down, so a post made a moment after it was typed carries it whatever the kit store has caught up with.
     const so = { ...o, number };
     // Video is made on demand (it is big and slow).
-    if (fmt === 'reel916') return subject.render(fmt, so);
+    if (fmt === 'reel916' || o.motion) return subject.render(fmt, so);
     const k = `${number ?? ''}|${fmt}`;
     let p = cache.current.get(k);
     if (!p) {
@@ -254,6 +256,10 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     }
     return p;
   };
+  // M1.4: Status / Story / Reel default to video ("Photo instead"), an Instagram post to a photo ("Video"); Save remembers the last choice.
+  const [pick, setPick] = useState<'video' | 'photo' | null>(null);
+  const modeFor = (x: Target): 'video' | 'photo' => (pick ?? (x.kind === 'save' ? lastMode() : x.kind === 'post' ? 'photo' : 'video'));
+  const motionFor = (x: Target) => x.kind !== 'reel' && !!subject.canMotion?.(x.fmt) && modeFor(x) === 'video';
   const [thumb, setThumb] = useState<string | null>(null);
   const leadFmt = lay && lay.lead.kind !== 'reel' ? lay.lead.fmt : null;
   useEffect(() => {
@@ -307,7 +313,8 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
       return setAsking(true);
     }
     const save = target.kind === 'save';
-    const video = target.kind === 'reel';
+    const asMotion = motionFor(target);
+    const video = target.kind === 'reel' || asMotion;
     // The caption first, straight from the tap: the browser only lets the page write the clipboard close to a gesture, and a Reel takes seconds to make.
     // Awaited, so "Caption copied" is said before anything else and the other app opens with the caption already on the clipboard.
     await copyNow(save);
@@ -318,8 +325,10 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     const progress = (p: number) => Math.round(p * 100) !== Math.round(b.p * 100) && setBusy((b = { ...b, p }));
     setBusy(b);
     try {
-      const files = await render(target.fmt, { progress, signal: ac.signal });
+      const files = await render(target.fmt, { progress, signal: ac.signal, motion: asMotion });
       if (ac.signal.aborted) return;
+      if (files.some((f) => f.name.endsWith('.webm'))) toast(t.webmNote);
+      if (save) rememberMode(asMotion ? 'video' : 'photo');
       if (!save && files.some((f) => f.type.startsWith('video') && f.blob.size > MAX_VIDEO_BYTES)) return void toast(t.reelBig);
       setBusy((b = { video, stage: 'send', p: 0 }));
       if (save) {
@@ -434,6 +443,16 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
                 {lay.choose && <p className="shd-lbl">{t.twoWa}</p>}
                 {row(lay.lead, true)}
                 {lay.rows.map((x) => row(x, false))}
+                {subject.canMotion?.(lay.lead.fmt) && (
+                  <div className="shd-mode" role="group" aria-label={t.sendAs}>
+                    <span>{t.sendAs}</span>
+                    {(['video', 'photo'] as const).map((m) => (
+                      <button key={m} aria-pressed={modeFor(lay.lead) === m} onClick={() => setPick(m)}>
+                        {m === 'video' ? t.asVideo : t.asPhoto}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="shd-tiles" style={{ gridTemplateColumns: `repeat(${Math.min(lay.tiles.length, 3 + +(lay.tiles.length === 4))}, 1fr)` }}>
                   {lay.tiles.map((x) => {
                     const l = labels(x, t, slides);

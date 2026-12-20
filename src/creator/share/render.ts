@@ -6,9 +6,10 @@
  *    all sharing the same words, photos and Look. The kit is read live (a number given a moment ago is on the post), `kit` may override the number.
  * No UI here. The Share sheet and the Today card both call `shareRender(draftId, fmt)`; the editor's sheet calls `renderDraft(d, fmt)` with the live draft.
  */
+import { motionLevel } from '../../engine/doc/motion';
 import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../../engine/photo';
 import { neutralImg, nearestFilled } from '../../engine/neutral';
-import { CancelledError, cleanOldExports, exportImages, exportVideo, type Exported } from '../../engine/export';
+import { CancelledError, cleanOldExports, exportImages, exportMotion, exportVideo, type Exported } from '../../engine/export';
 import { isLightInput } from '../../engine/render';
 import { ensurePack } from '../../engine/typestyle';
 import type { Img } from '../../engine/types';
@@ -35,6 +36,8 @@ type RenderOpts = {
   signal?: AbortSignal;
   /** The WhatsApp number to print on the post, when it is newer than the kit store's copy (the person just typed it). */
   number?: string;
+  /** M1: a motion video of the post (Status / Story / IG Post as video, Save). Absent = the stills, as before. A Reel keeps its own beat engine. */
+  motion?: boolean;
 };
 
 /** The draft as the post of `fmt`: the sibling template of its job, the same words, photos and Look, no watermark (D-063). */
@@ -124,7 +127,9 @@ export async function renderDraft(d: Draft, fmt: Fmt, o: RenderOpts = {}): Promi
   void cleanOldExports();
   const progress = o.progress ?? (() => {});
   const used = visibleSlots(dv);
-  const video = fmt === 'reel916' || !!dv.tpl.beat;
+  const beatVideo = fmt === 'reel916' || !!dv.tpl.beat;
+  const motion = !!o.motion && !beatVideo && !!dv.tpl.seq && !!dv.creator && motionLevel(dv.creator.look) !== 'none';
+  const video = beatVideo || motion;
   const sideOf = dv.seq || dv.tpl.slots > 10 ? exportSideMany : exportSide;
   await ensurePack(dv.type.pack);
   abortCheck(o.signal);
@@ -133,11 +138,14 @@ export async function renderDraft(d: Draft, fmt: Fmt, o: RenderOpts = {}): Promi
   const creator = cd && { ...cd, kit: kitFor(o.number) };
   const base = { template: dv.tpl, text: dv.text, accent: dv.accent, watermark: false, grid: dv.grid, type: dv.type, seq: dv.seq, creator };
   // The song starts loading while the photos are decoded.
-  const music = video ? reelMusic(dv, creator?.kit.kind ?? 'other') : null;
+  const music = beatVideo ? reelMusic(dv, creator?.kit.kind ?? 'other') : null;
   music?.catch(() => undefined);
   const photos = await prepare(dv, sideOf(video ? VIDEO_SIDE : IMAGE_SIDE, used), (p) => progress((video ? 0.1 : 0.3) * p), o.signal);
   try {
     abortCheck(o.signal);
+    if (motion) {
+      return await exportMotion({ ...base, photos }, (p) => progress(0.1 + 0.9 * p), { signal: o.signal });
+    }
     if (music) {
       const { m, beat, bytes, choice } = await music;
       const input = { ...base, photos, reel: reelOf({ tpl: dv.tpl, reel: choice }, beat) };

@@ -99,5 +99,15 @@
    }
   }
  ],
- "tail": []
+ "tail": [],
+ "motion": {
+  "parts": {
+   "row": {
+    "move": "rows",
+    "t": 0.6,
+    "step": 0.45,
+    "dur": 0.5
+   }
+  }
+ }
 }
