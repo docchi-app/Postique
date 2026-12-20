@@ -6,7 +6,7 @@ import { FRAME_IDS, JOB_IDS, TYPE_PAIRS } from '../../creator/contract';
 import { hasPlugin } from '../../templates/plugins';
 import type { Layer, TemplateDoc } from './types';
 
-const KINDS = ['ground', 'photo', 'text', 'sticker', 'shape', 'wordmark', 'counter', 'items', 'plugin'];
+const KINDS = ['ground', 'photo', 'text', 'sticker', 'shape', 'wordmark', 'counter', 'cta', 'items', 'plugin'];
 const URLISH = /(https?:|data:|javascript:|\/\/|\beval\b|=>|function\s*\()/i;
 
 function scan(v: unknown, path: string, out: string[]) {

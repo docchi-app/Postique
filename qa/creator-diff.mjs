@@ -31,6 +31,13 @@ const P = {
   k3: { newin: [['k3-hands', 50, 55]], offer: [['k3-hand1'], ['k3-hand4'], ['k3-hand3']], restock: [['k3-bridal', 50, 42]], prices: [['k3-hand4', 50, 50]] },
 };
 const slots = (kit, t) => P[kit][t].map(([n, fx, fy]) => ({ b64: photo(n), fx, fy }));
+// ITEMS=3: three items per frame (no mockup exists for it: the sheet is the app alone), each with its own kit photo and words.
+const N = Number(process.env.ITEMS || 1);
+const SET3 = {
+  k1: { photos: ['k1-brownies', 'k1-cookies', 'k1-cake2'], items: [['Fudge Brownies', '₹380 box of 4'], ['Double Choc Cookies', '₹480'], ['Eggless Truffle Cake', '₹1,200']] },
+  k2: { photos: ['k2-indigo', 'k2-drape', 'k2-redblue'], items: [['Indigo Bandhani Dupatta', '₹1,450'], ['Chanderi Stole', '₹1,850'], ['Block Print Kurta', '₹990']] },
+  k3: { photos: ['k3-bridal', 'k3-hand1', 'k3-hand4'], items: [['Bridal Mehendi', '₹2,500'], ['Arabic Hands', '₹600'], ['Feet Design', '₹450']] },
+};
 const KEY = { 'cr-newin': 'newin', 'cr-offer': 'offer', 'cr-restock': 'restock', 'cr-prices': 'prices' };
 const stillOf = (t, kit, fmt, i) =>
   ({
@@ -52,12 +59,14 @@ for (const job of Object.keys(KEY)) {
   if (only.length && !only.includes(job)) continue;
   for (const kit of ['k1', 'k2', 'k3'])
     for (const fmt of FMTS[job]) {
-      const pages = job === 'cr-newin' && fmt === 'feed45' ? 5 : 1;
+      const pages = job === 'cr-newin' && fmt === 'feed45' ? (N > 1 ? 2 : 5) : 1;
       for (let i = 0; i < pages; i++) {
+        if (N === 1 && job === 'cr-newin' && fmt === 'feed45' && (i === 1 || i === 2 || i === 3)) continue;
         const rel = stillOf(KEY[job], kit, fmt, i);
         const label = `${job} ${kit} ${fmt}${pages > 1 ? ' slide ' + (i + 1) : ''}`;
-        const data = await page.evaluate((j) => window.creatorDiff(j), { job, kit, fmt, slide: i, photos: slots(kit, KEY[job]), still: rel ? still(rel) : null, label });
-        fs.writeFileSync(path.join(OUT, `${job}-${kit}-${fmt}${pages > 1 ? '-s' + (i + 1) : ''}.jpg`), Buffer.from(data, 'base64'));
+        const data = await page.evaluate((j) => window.creatorDiff(j), { job, kit, fmt, slide: N === 1 && i === 4 ? 1 : i, // S2: New in = item page + How to order (tail): mockup slides 2–4 (reframes) are gone, slide 5 = the tail
+       photos: N > 1 ? SET3[kit].photos.map((x) => ({ b64: photo(x) })) : slots(kit, KEY[job]), still: N > 1 ? null : rel ? still(rel) : null, label: label + (N > 1 ? ` · ${N} items` : ''), n: N, items: N > 1 ? SET3[kit].items.map(([name, price]) => ({ name, price })) : undefined });
+        fs.writeFileSync(path.join(OUT, `${job}-${kit}-${fmt}${pages > 1 ? '-s' + (i + 1) : ''}${N > 1 ? '-' + N + 'items' : ''}.jpg`), Buffer.from(data, 'base64'));
         n++;
       }
     }

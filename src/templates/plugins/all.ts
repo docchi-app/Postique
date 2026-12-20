@@ -2,3 +2,6 @@
 export {};
 import './menuRows';
 import './ticketStub';
+import './ringStamp';
+import './defaultLine';
+import './orderSteps';

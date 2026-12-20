@@ -40,11 +40,12 @@ export type DocField = { key: string; label: [string, string]; multiline?: boole
 export type When = string | { items?: '1' | '2+'; frame?: string; kit?: 'wa' };
 export type Layer = { when?: When } & (
   | { k: 'ground'; fill?: 'bg' | 'paper'; grain?: boolean }
-  | { k: 'photo'; box: PBox | 'full'; of?: 'item' | 'fixed'; index?: number; frames?: FrameId[]; zoom?: number; shade?: 'bottom' | 'top' | 'both' }
-  | { k: 'text'; field: string; of?: 'item'; item?: number; role: 'display' | 'body' | 'label'; box: PBox; fit?: { max: number; min: number; lines: number }; col?: ColRole; weight?: number; pill?: boolean; loud?: boolean; hideEmpty?: boolean }
-  | { k: 'sticker'; field: string; of?: 'item'; item?: number; shape: 'pill' | 'price'; at: { x: number; y: number; anchor?: 'left' | 'right' | 'center' }; h: number; loud?: boolean; outline?: boolean }
+  | { k: 'photo'; box: PBox | 'full'; of?: 'item' | 'fixed'; index?: number; frames?: FrameId[]; zoom?: number; shade?: 'bottom' | 'top' | 'both'; /** The print frame's hand-set foot line: the typed `label` (else "new in ✦") left, the month right. */ caption?: 'newIn' }
+  | { k: 'text'; field: string; of?: 'item'; item?: number; role: 'display' | 'body' | 'label'; box: PBox; fit?: { max: number; min: number; lines: number }; col?: ColRole; weight?: number; pill?: boolean; loud?: boolean; hideEmpty?: boolean; /** A price pill set after the last line of this text (Restock "name  ₹480"): `paper` = paper-filled (on a photo), else outlined in ink. */ trail?: { field: string; h: number; paper?: boolean } }
+  | { k: 'sticker'; field: string; of?: 'item'; item?: number; shape: 'pill' | 'price'; at: { x: number; y: number; anchor?: 'left' | 'right' | 'center' }; h: number; loud?: boolean; outline?: boolean; /** Solid in both styles (New in's price pill, D-A4). */ solid?: boolean }
   | { k: 'shape'; shape: 'rule' | 'leaders'; box: PBox; col?: ColRole }
   | { k: 'wordmark'; x: number; y: number; size: number; maxW?: number; col?: ColRole; pill?: boolean }
+  | { k: 'cta'; y: number }
   | { k: 'counter'; at: { x: number; y: number } }
   | { k: 'items'; layout: ItemLayout; area?: PBox; loud?: 'price' | 'name' | false; /** A plugin that draws the items itself (the Price list's menu rows, the Offer card); the engine's own cells are skipped. */ plugin?: string; args?: Record<string, string | number | boolean> }
   | { k: 'plugin'; name: string; box?: PBox; args?: Record<string, string | number | boolean> }
