@@ -21,6 +21,7 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
 ## Live children (report to lead #14)
+- 04:19Z (09:49 IST) OWNER R1 PHONE TEST: NOT approved, "half baked" (D-076). Merge ON HOLD. Plan DA r1-fix2 session_01DKV8rjDiWCpcGY5drmnQTg (opus, branch da/r1-fix2): audit + design for multi-item/slides, Words text options, more frames/styles, format revert to plain, format previews → pills (mockups), share trust line, more issues, template ENGINE now (D-064), remaining 4 templates via engine. Children rotate at 200K (D-076). Next: DA report → owner (pills design + ≤4 questions) → builders.
 - Creator R1 BUILDING (spec v3 features/creator-r1.md; deadline D-072 ~02:30Z). 16:38Z state:
   - ShareKit MERGED main b586aee/1fec38c (D-073); OTA v4 live (ota/dev/v4 = 1fec38c, dispatched ota_flag=none); v3 frozen at 2f23919. Owner has APK 0e40d36 (10 s timeout), superseded by the Creator preview APK.
   - INTEGRATED feat/creator-r1 @ a18b487 (C: C+N cc61e86+A+B1+B2+D+music-half; all suites pass via qa/creator-integrate.mjs). CI android.yml run 50512140074 on it → debug APK = Creator preview APK (toggle: 7 taps on "About Postique" in Settings).

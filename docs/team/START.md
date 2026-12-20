@@ -63,7 +63,7 @@ GitHub can block the account for too many CI runs or pushes. Keep both low:
 ## Rotation
 - Lead checks its size (`get_session`, no id → `external_metadata.context_usage.used_tokens`) after every merge,
   builder report and before each feature. If 0 or unchanged across checks, treat as unknown and count features instead.
-- **FIXED RULE (owner, D-074): every session — lead, builder, DA — rotates once its context goes past 250K.** The session tells its lead at ≥250K, writes a handoff note (branch, sha, what's left, how to verify), and the lead starts a fresh session from that note and archives the old one. A builder at 250K mid-task finishes only its current commit/push, then hands off. Leads: tell the owner, write NOW.md, hand off to a new lead.
+- **FIXED RULE (owner, D-074/D-076): the lead rotates past 250K; every CHILD session (builder, DA, designer) rotates at 200K.** The session tells its lead at the limit, writes a handoff note (branch, sha, what's left, how to verify), and the lead starts a fresh session from that note and archives the old one. A builder at the limit mid-task finishes only its current commit/push, then hands off. Leads: tell the owner, write NOW.md, hand off to a new lead.
 - When the lead rotates with children mid-task, re-point live children to the new lead (they keep working).
 - Rotation = make `NOW.md` current, commit + push, create next lead (`create_session`, opus, tags postique-team/postique-lead,
   title "Postique lead N", prompt "In docchi-app/Postique read docs/team/START.md, then NOW.md"), give owner the link, stop.
