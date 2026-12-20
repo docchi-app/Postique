@@ -213,7 +213,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.locator('.shd-lead').click();
   await waitCalls(page, 1, 90000);
   const c = await calls(page);
-  ok('D2 Price list Status exports every frame (20 items = 2+ files, in order, once each)', c.length === 1 && c[0].names.length >= 2 && c[0].names.every((n, i) => n.endsWith(`-${String(i + 1).padStart(2, '0')}.jpg`)), JSON.stringify(c));
+  ok('D2 Price list Status (M1) shares one 9:16 clip of every frame (video is the Status default)', c.length === 1 && c[0].names.length === 1 && /\.(mp4|webm)$/.test(c[0].names[0]), JSON.stringify(c));
   await ctx.close();
 }
 

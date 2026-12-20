@@ -257,9 +257,11 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     return p;
   };
   // M1.4: Status / Story / Reel default to video ("Photo instead"), an Instagram post to a photo ("Video"); Save remembers the last choice.
-  const [pick, setPick] = useState<'video' | 'photo' | null>(null);
-  const modeFor = (x: Target): 'video' | 'photo' => (pick ?? (x.kind === 'save' ? lastMode() : x.kind === 'post' ? 'photo' : 'video'));
+  const [picks, setPicks] = useState<Partial<Record<Target['kind'], 'video' | 'photo'>>>({});
+  const modeFor = (x: Target): 'video' | 'photo' => (picks[x.kind] ?? (x.kind === 'save' ? lastMode() : x.kind === 'post' ? 'photo' : 'video'));
   const motionFor = (x: Target) => x.kind !== 'reel' && !!subject.canMotion?.(x.fmt) && modeFor(x) === 'video';
+  // S6: the Video / Photo choice shows whenever some target of the sheet can be a clip (not only the lead), and is kept per kind of target
+  const motionT = lay ? [lay.lead, ...lay.rows, ...lay.tiles].find((x) => x.kind !== 'reel' && !!subject.canMotion?.(x.fmt)) : undefined;
   const [thumb, setThumb] = useState<string | null>(null);
   const leadFmt = lay && lay.lead.kind !== 'reel' ? lay.lead.fmt : null;
   useEffect(() => {
@@ -443,11 +445,11 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
                 {lay.choose && <p className="shd-lbl">{t.twoWa}</p>}
                 {row(lay.lead, true)}
                 {lay.rows.map((x) => row(x, false))}
-                {subject.canMotion?.(lay.lead.fmt) && (
+                {motionT && (
                   <div className="shd-mode" role="group" aria-label={t.sendAs}>
                     <span>{t.sendAs}</span>
                     {(['video', 'photo'] as const).map((m) => (
-                      <button key={m} aria-pressed={modeFor(lay.lead) === m} onClick={() => setPick(m)}>
+                      <button key={m} aria-pressed={modeFor(motionT) === m} onClick={() => setPicks((q) => ({ ...q, [motionT.kind]: m }))}>
                         {m === 'video' ? t.asVideo : t.asPhoto}
                       </button>
                     ))}

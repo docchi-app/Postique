@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Draft } from '../../ui/Editor';
 import { Thumb } from '../../ui/Thumb';
 import { haptic } from '../../ui/motion';
@@ -22,6 +22,15 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
   const { max, allowed } = itemsRange(d);
   const [reorder, setReorder] = useState(false);
   const [undo, setUndo] = useState<{ prev: Draft; n: number } | null>(null);
+  // S4: the undo is the draft before the remove, so it only lives until the next edit of any kind (or 6 s)
+  const afterRm = useRef<Draft | null>(null);
+  useEffect(() => {
+    if (!undo) return void (afterRm.current = null);
+    if (!afterRm.current) afterRm.current = d;
+    else if (afterRm.current !== d) return void setUndo(null);
+    const id = window.setTimeout(() => setUndo(null), 6000);
+    return () => window.clearTimeout(id);
+  }, [undo, d]);
   const many = !!d.tpl.seq && max > 1;
   const per = d.tpl.seq?.perPage ?? c.perFrame;
   // frames = the body pages the post makes (keep-with-next in a price list can add one), via the same grouping the picture uses

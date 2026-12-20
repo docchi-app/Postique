@@ -1067,4 +1067,7 @@ html[lang='hi'] .cr-look .cr-frame svg {
 
 /* Preview chips (S3.6): HTML overlays on the editor canvas, ≥12 px text, ≥32 px tall tap target. Never in an export. */
 .cr-pchips { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; z-index: 6; pointer-events: none; }
-.cr-pchip { pointer-events: auto; min-height: 32px; padding: 6px 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,.28); background: rgba(27,23,20,.78); color: #fff; font: 600 12px/1.2 var(--font-ui, system-ui, sans-serif); max-width: 100%; text-align: left; }
+.cr-pchip { pointer-events: auto; min-height: 44px; padding: 6px 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,.28); background: rgba(27,23,20,.78); color: #fff; font: 600 12px/1.2 var(--font-ui, system-ui, sans-serif); max-width: 100%; text-align: left; }
+
+/* S2: Words Size chips (S/M/L) keep a 44 px hit width */
+.cr-seg .chip { min-width: 44px; }
