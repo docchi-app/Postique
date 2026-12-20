@@ -4,10 +4,11 @@ import { slotMap } from '../../engine/seq';
 import { withPerFrame } from '../../engine/doc/compile';
 import type { Img } from '../../engine/types';
 import type { TemplateDoc } from '../../engine/doc/types';
+import { DOCS as ALL_DOCS } from '../../templates/creator/docs/all';
 import type { Template } from '../../engine/types';
 
 /** Every Creator doc by template id (read-only; the engine compiles the same JSON). The panels read items/frames/type options from here. */
-const DOCS = new Map(Object.values(import.meta.glob('../../templates/creator/docs/*.json', { eager: true, import: 'default' }) as Record<string, TemplateDoc>).map((x) => [x.id, x]));
+const DOCS = new Map(ALL_DOCS.map((x) => [x.id, x]));
 /** The doc behind a Creator draft's template (`tpl.doc` if the engine ever attaches it, else the registry above). */
 export const docOf = (d: Draft): TemplateDoc | undefined => (d.tpl as Template & { doc?: TemplateDoc }).doc ?? DOCS.get(d.tpl.id);
 

@@ -5,10 +5,10 @@
 import type { Template } from '../../engine/types';
 import { CREATOR_STUBS } from './stubs';
 import { compileDoc } from '../../engine/doc/compile';
-import type { TemplateDoc } from '../../engine/doc/types';
+import { DOCS } from './docs/all';
 
 /** Every doc in ./docs is a template (S2: one JSON per variant; ids and field keys are pinned by contract-ids.json). A stub with the same id is dropped. */
-const REAL: Template[] = Object.values(import.meta.glob('./docs/*.json', { eager: true, import: 'default' }) as Record<string, TemplateDoc>).map(compileDoc);
+const REAL: Template[] = DOCS.map(compileDoc);
 const real = new Set(REAL.map((t) => t.id));
 
 export const CREATOR_TEMPLATES: Template[] = [...CREATOR_STUBS.filter((t) => !real.has(t.id)), ...REAL];

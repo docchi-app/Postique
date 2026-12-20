@@ -1,0 +1,13 @@
+// Every Creator template doc, as plain imports in file-name order (same order import.meta.glob gave), so node/esbuild QA bundles work too.
+import type { TemplateDoc } from '../../../engine/doc/types';
+import newin from './cr-newin.json';
+import newinStatus from './cr-newin-status916.json';
+import restock from './cr-restock.json';
+import restockFeed from './cr-restock-feed45.json';
+import offerFeed from './offer-feed45.json';
+import offerReel from './offer-reel916.json';
+import offerStatus from './offer-status916.json';
+import pricesFeed from './prices-feed45.json';
+import pricesStatus from './prices-status916.json';
+
+export const DOCS: TemplateDoc[] = [newinStatus, newin, restockFeed, restock, offerFeed, offerReel, offerStatus, pricesFeed, pricesStatus] as unknown as TemplateDoc[];
