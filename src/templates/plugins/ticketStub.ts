@@ -116,12 +116,12 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
     const x0 = mid - (wNum + gap + ctx.measureText(off).width) / 2;
     txt(cx, `${n}%`, x0, numTop, { role: 'disp', size: numS, font: fontOf(rt.opt.pair, 'display', numS, false), col: numCol, lead: 0.82, track: -0.03, loud: true, tag: 'number', hi: false });
     ctx.shadowColor = 'transparent';
-    // Latin "OFF" hangs from the number's top (.42em down); Hindi "छूट" shares the number's baseline (.02em up), as in the mockup
+    // Latin "OFF" hangs from the number's top (.42em down); Hindi "छूट" shares the number's baseline (.12em up: its matras clear a card frame), as in the mockup
     const base = numTop + (numS * 0.82 - (A + (m.fontBoundingBoxDescent ?? numS * 0.25))) / 2 + A;
     ctx.font = fontOf(rt.opt.pair, 'label', offPx, hi);
     const o = ctx.measureText('Hg');
     const oA = o.fontBoundingBoxAscent ?? offPx * 0.9;
-    const offTop = hi ? base - 0.02 * offPx - oA - (offPx * 0.82 - (oA + (o.fontBoundingBoxDescent ?? offPx * 0.25))) / 2 : numTop + 0.42 * offPx;
+    const offTop = hi ? base - 0.12 * offPx - oA - (offPx * 0.82 - (oA + (o.fontBoundingBoxDescent ?? offPx * 0.25))) / 2 : numTop + 0.42 * offPx;
     txt(cx, off, x0 + wNum + gap, offTop, { role: 'lab', size: offPx, font: fontOf(rt.opt.pair, 'label', offPx, hi), col: numCol, lead: 0.82, track: hi ? 0 : 0.12, upper: !hi, pill: onPhoto, tag: 'number', hi });
     ctx.restore();
   }
