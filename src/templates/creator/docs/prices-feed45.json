@@ -41,7 +41,8 @@
     "optional": true
    }
   ],
-  "photo": 0
+  "photo": 0,
+  "fixed": 1
  },
  "type": {
   "pairs": [
@@ -91,11 +92,8 @@
   },
   {
    "k": "items",
-   "layout": "list"
-  },
-  {
-   "k": "plugin",
-   "name": "menuRows",
+   "layout": "list",
+   "plugin": "menuRows",
    "args": {
     "perFrame": 8
    }

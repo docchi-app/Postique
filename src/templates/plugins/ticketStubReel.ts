@@ -4,15 +4,13 @@
  * With no `rt.beat` (a still, the editor) every value is the settled pose, so frame 0 / the still / the checker see the plain Offer.
  */
 import { FPS } from '../../engine/beat/types';
-import type { DrawArgs } from '../../engine/types';
 import type { Rt } from '../../engine/doc/draw';
 import { addMark, pill as kPill, onAcc } from '../creator/kitdraw';
 import { fontOf } from '../../engine/doc/typeopts';
 import { DROP_BEAT } from './ticketStubGeo';
 import { say } from './ticketStubText';
 
-type Beat = NonNullable<DrawArgs['beat']>;
-export type RtB = Rt & { beat?: Beat };
+export type RtB = Rt;
 const k01 = (t: number) => Math.max(0, Math.min(1, t));
 const ease = (t: number) => 1 - Math.pow(1 - k01(t), 3);
 const eio = (x: number) => (x < 0.5 ? 4 * k01(x) ** 3 : 1 - Math.pow(-2 * k01(x) + 2, 3) / 2);

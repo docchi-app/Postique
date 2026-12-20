@@ -6,7 +6,7 @@ import { fontOf, leadOf, trackOf, FLOOR, type DocRole } from '../../engine/doc/t
 import type { Rt } from '../../engine/doc/draw';
 import { txt } from '../creator/kitdraw';
 
-export type Say = { x: number; top: number; w: number; size: number; min?: number; lines?: number; role: DocRole; col: string; tag: string; upper?: boolean; track?: number; align?: CanvasTextAlign; balance?: boolean; loud?: boolean; pill?: boolean; fixedSize?: boolean; alpha?: number };
+export type Say = { x: number; top: number; w: number; size: number; min?: number; lines?: number; role: DocRole; col: string; tag: string; upper?: boolean; track?: number; align?: CanvasTextAlign; balance?: boolean; loud?: boolean; pill?: boolean; maxH?: number; fixedSize?: boolean; alpha?: number };
 
 export function say(rt: Rt, s: string, o: Say) {
   if (!s) return null;
@@ -16,8 +16,8 @@ export function say(rt: Rt, s: string, o: Say) {
   const size = o.fixedSize ? o.size : Math.max(FLOOR, Math.round(o.size * rt.opt.scale));
   const track = o.track ?? trackOf(rt.opt.pair, o.role, hi);
   const font = (px: number) => fontOf(rt.opt.pair, o.role, px, hi);
-  const lead = leadOf(rt.opt.pair, o.role, hi);
-  const r = fitText(rt.cx.ctx, t, { w: o.w }, { lines: o.lines ?? 1, size, min: Math.min(size, Math.max(FLOOR, o.min ?? FLOOR)), lh: lead, font, spacing: track || undefined, balance: o.balance });
+  const lead = o.role === 'label' ? 1.2 : leadOf(rt.opt.pair, o.role, hi); // a letter-spaced label keeps the mockup's tight box
+  const r = fitText(rt.cx.ctx, t, { w: o.w }, { lines: o.lines ?? 1, size, min: Math.min(size, Math.max(FLOOR, o.min ?? FLOOR)), lh: lead, maxH: o.maxH, font, spacing: track || undefined, balance: o.balance });
   markFit(r, o.tag, t);
   const { ctx } = rt.cx;
   ctx.save();

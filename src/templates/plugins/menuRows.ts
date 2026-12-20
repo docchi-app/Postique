@@ -5,7 +5,7 @@
  */
 import { fitText } from '../../creator/fit';
 import { markFit } from '../../creator/marks';
-import { drawSignature, signatureGap } from '../../creator/signature';
+import { drawSignature, signatureGap, signatureMark } from '../../creator/signature';
 import { isDevanagari } from '../../engine/text';
 import { autoFrameDoc } from '../../engine/doc/frames';
 import { fontOf, leadOf, trackOf, type DocRole } from '../../engine/doc/typeopts';
@@ -33,6 +33,9 @@ const rowsOf = (items: PageItem[]): Row[] => items.filter((i) => i.name.trim() |
 /** The photo band's picture: the doc's one fixed photo (a price list has no item photos). */
 const bandPhoto = (rt: Rt) => (rt.page as { fixed?: { photo?: PageItem['photo']; sharp: boolean }[] }).fixed?.[0];
 
+/** The shop's signature mark, drawn and logged for the checker. */
+const logo = (rt: Rt, x: number, y: number, size: number, col: string) => addMark(rt.cx, signatureMark(drawSignature(rt.cx.ctx, rt.kit, x, y, size, col)));
+
 registerPlugin('menuRows', (rt, _box, args) => {
   const { cx, th, kit, hi } = rt;
   const { ctx } = cx;
@@ -59,7 +62,7 @@ registerPlugin('menuRows', (rt, _box, args) => {
     frame({ ...cx, photo: ph.photo, sharp: ph.sharp }, af.frame, R, rt.look.size, { zoom: 1.05, rot: 0, seed: 8 });
     y += bh + (story ? 50 : 44);
   } else {
-    if (kit.name.trim()) drawSignature(ctx, kit, 540 - 28, y + 4, 56, th.acc);
+    if (kit.name.trim()) logo(rt, 540 - 28, y + 4, 56, th.acc);
     y += 84;
   }
   // masthead: the shop's name, one line; beside a band the signature mark goes before it
@@ -72,7 +75,7 @@ registerPlugin('menuRows', (rt, _box, args) => {
   const nw = ctx.measureText(nm.lines[0]).width;
   const left = 540 - (nw + lw) / 2;
   txt(cx, nm.lines[0], left + lw, nameTop, { role: 'disp', size: nm.size, font: nm.font, col: ink, lead: lh, tag: 'masthead', hi: nm.hi, track: trackOf(rt.opt.pair, 'display', nm.hi) });
-  if (sz !== 'S' && kit.name.trim()) drawSignature(ctx, kit, left, nameTop + (nm.size * lh - mk) / 2, mk, ink);
+  if (sz !== 'S' && kit.name.trim()) logo(rt, left, nameTop + (nm.size * lh - mk) / 2, mk, ink);
   y += msz * lh + 20;
   // the rule (the one loud thing) and the label: "Menu · December" unless the person typed one
   fill(cx, 540 - 120, y, 240, 4, th.acc);

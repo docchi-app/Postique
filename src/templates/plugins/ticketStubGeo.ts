@@ -36,7 +36,10 @@ export function frameBox(fmt: OfferFmt, size: OSize, frame: FrameId): Box {
   const L = offerRow(fmt, size);
   const cx = WIDTH / 2;
   const glyphB = L.num + L.numS * 0.85;
-  return frame === 'ticket' || frame === 'stamp' ? { x: cx - L.d / 2, y: glyphB + 12, w: L.d, h: L.cir + L.d - glyphB - 12 } : { x: cx - L.d / 2, y: L.cir, w: L.d, h: L.d };
+  // the round frames are a square under the number; every other frame is a card under its glyphs (the registry's frames may swell past the box at size L: more air)
+  const round = frame === 'scallopc' || frame === 'circle' || frame === 'roundel';
+  const gap = frame === 'ticket' || frame === 'stamp' ? 12 : 40;
+  return round ? { x: cx - L.d / 2, y: L.cir, w: L.d, h: L.d } : { x: cx - L.d / 2, y: glyphB + gap, w: L.d, h: L.cir + L.d - glyphB - gap };
 }
 /** The end date joins the kicker line unless the row has its own line (S) or the frame is a ticket (its stub carries the date). */
 export const endsOnKicker = (row: Row, frame: FrameId) => !row.ends && frame !== 'ticket';
