@@ -3,7 +3,7 @@
  * Creator R1, B0 contract smoke test (needs a vite dev server: URL=http://localhost:5199, default). Runs real modules in a real page:
  *  1. flag off by default (creatorR1() false), on with localStorage postique.dev.creator=1
  *  2. the 4 jobs × formats are registered templates with the right shape (story / 5-page carousel)
- *  3. createCreatorDraft → a stored record of version 2 with the creator field; decode() gives it back (job, fmt, look) and old v1 records still decode
+ *  3. createCreatorDraft → a stored record of version 3 with the creator field; decode() gives it back (job, fmt, look) and old v1 records still decode
  *  4. a Creator draw never has the Postique watermark (render + export), a Personal one still does
  *  5. a deleted kit draws with the neutral kit (no crash); the live kit's name reaches the draw
  *  6. fitText, oklch round trip, drawFrame stub, markLog
@@ -112,7 +112,7 @@ const r = await page.evaluate(async () => {
   }
   out.deletedKit = { crashed, neutralName: creatorDraw({ creator: d.creator, raw: [] }).kit.name };
   // with no kit a post draws no wordmark and no signature mark (never "Your shop"), for every job
-  const urlC = (await (await fetch('/src/engine/frames-creator.ts')).text()).match(/"(\/src\/creator\/contract\.ts[^"]*)"/)[1];
+  const urlC = (await (await fetch('/src/engine/frames/creator.ts')).text()).match(/"(\/src\/creator\/contract\.ts[^"]*)"/)[1];
   const mlog = (await import(urlC)).markLog;
   out.noKit = [];
   for (const id of ['cr-newin', 'cr-newin-status916', 'cr-offer', 'cr-restock', 'cr-prices', 'cr-prices-status916']) {
@@ -144,9 +144,9 @@ const r = await page.evaluate(async () => {
     const f = fitText(ctx, s, { w: 800 }, { lines: 2, size: 120, min: 40, font });
     return { size: f.size, n: f.lines.length, state: f.state };
   });
-  const { drawFrame } = await import('/src/engine/frames-creator.ts');
+  const { drawFrame } = await import('/src/engine/frames/creator.ts');
   // The dev server may serve contract.ts to its importers with a ?t= suffix: use the very instance the frame code uses.
-  const url = (await (await fetch('/src/engine/frames-creator.ts')).text()).match(/"(\/src\/creator\/contract\.ts[^"]*)"/)[1];
+  const url = (await (await fetch('/src/engine/frames/creator.ts')).text()).match(/"(\/src\/creator\/contract\.ts[^"]*)"/)[1];
   const { markLog } = await import(url);
   markLog.on = true;
   markLog.marks.length = 0;
@@ -189,12 +189,12 @@ ok('9 variants registered', r.variants.length === 9 && r.variants.every((v) => v
 ok('formats: feed45 = carousel, 9:16 = story', r.variants.every((v) => (v.fmt === 'feed45' ? v.format === 'carousel' : v.format === 'story')));
 ok('cr-newin is a carousel of 3-5 slides (follows the live kit)', (() => { const n = r.variants.find((v) => v.id === 'cr-newin').pages; return n >= 3 && n <= 5; })());
 ok('no creator template in Home lists', r.listed === 0);
-ok('creator draft record is version 2', r.rec.v === 2 && r.rec.tpl === 'cr-restock', JSON.stringify(r.rec));
+ok('creator draft record is version 3', r.rec.v === 3 && r.rec.tpl === 'cr-restock', JSON.stringify(r.rec));
 ok('record keeps job/fmt/look, no watermark, never the kit', r.stored.creator?.job === 'cr-restock' && r.stored.creator?.fmt === 'status916' && r.stored.watermark === false && !r.stored.hasKit, JSON.stringify(r.stored.creator));
 ok('decode gives the creator state and the photo back', r.decoded.creator?.job === 'cr-restock' && r.decoded.hasPhoto && r.decoded.watermark === false);
 ok('original size survives (sharp from the original)', r.decoded.ow === 3000 && r.sharp[0] === true, `ow=${r.decoded.ow} sharp=${r.sharp}`);
 ok('a v1 Personal record decodes unchanged', r.old.creator === null && r.old.watermark === true);
-ok('versionOf: Personal 1, Creator 2', r.versionOf[0] === 1 && r.versionOf[1] === 2);
+ok('versionOf: Personal 1, Creator 3', r.versionOf[0] === 1 && r.versionOf[1] === 3);
 ok('Creator never draws the watermark', r.wm.creatorWithFlag);
 ok('Personal still draws it', r.wm.personalHasIt);
 ok('deleted kit: no crash, the neutral kit has no name', !r.deletedKit.crashed && r.deletedKit.neutralName === '');

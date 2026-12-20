@@ -1,0 +1,102 @@
+{
+ "schema": 1,
+ "id": "engine-list-feed45",
+ "job": "cr-newin",
+ "format": "feed45",
+ "items": {
+  "min": 1,
+  "max": 10,
+  "perPage": {
+   "default": 4,
+   "allowed": [
+    4
+   ]
+  },
+  "fields": [
+   {
+    "key": "name",
+    "label": [
+     "Name",
+     "नाम"
+    ],
+    "multiline": true,
+    "placeholder": [
+     "Name",
+     "नाम"
+    ]
+   },
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   }
+  ],
+  "photo": 0
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal",
+   "upper"
+  ],
+  "aligns": [
+   "start",
+   "centre"
+  ]
+ },
+ "frames": [
+  "print",
+  "scallop",
+  "cameo",
+  "stack",
+  "deckle",
+  "tag",
+  "roundel",
+  "bleed",
+  "garland",
+  "circle",
+  "scallopc",
+  "ticket",
+  "stamp"
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 72,
+   "size": 34,
+   "maxW": 560
+  },
+  {
+   "k": "items",
+   "layout": "list",
+   "area": {
+    "x": 72,
+    "y": 220,
+    "w": 936,
+    "h": 900
+   },
+   "loud": "price"
+  }
+ ],
+ "tail": []
+}

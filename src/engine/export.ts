@@ -2,7 +2,7 @@ import { easeInOut, soft, cover, grain, watermark } from './draw';
 import { inputLayout, inputPages, inputSeconds, isLightInput, renderFrame, STILL_TIME, type RenderInput } from './render';
 import { release as releaseTransitions } from './beat/transitions';
 import { FPS } from './beat/types';
-import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
+import { isCarousel, isPuzzle, SLIDE_H, SLIDE_W, TILE_H, TILE_W } from './types';
 import { isNative } from '../platform';
 import { noteLadder, noteRecording, noteTranscodeInfo } from '../platform/measure';
 import type { TranscodeBackend, TranscodeSession } from '../platform/transcodeApi';
@@ -105,7 +105,7 @@ export async function exportImages(input: RenderInput, onProgress: (p: number) =
   // One canvas for every slide (renderFrame clears it), freed at the end: ten 2160×2700 canvases at once would be about 230 MB.
   const c = document.createElement('canvas');
   c.width = 1080 * IMG_SCALE;
-  c.height = 1350 * IMG_SCALE;
+  c.height = Math.round(((input.template.seq?.slideH ?? SLIDE_H) / SLIDE_H) * 1350) * IMG_SCALE;
   // A post that can reach ten slides numbers its files 01…10, so a gallery or a share sheet lists them in order.
   const pad = input.template.seq ? 2 : 1;
   try {

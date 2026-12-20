@@ -113,3 +113,6 @@ export const ellipsePath = (w: number, h: number) => {
   return `M0 ${ry} A${rx} ${ry} 0 1 1 ${w} ${ry} A${rx} ${ry} 0 1 1 0 ${ry} Z`;
 };
 export const rrectPath = (w: number, h: number, r: number) => `M${r} 0 L${w - r} 0 A${r} ${r} 0 0 1 ${w} ${r} L${w} ${h - r} A${r} ${r} 0 0 1 ${w - r} ${h} L${r} ${h} A${r} ${r} 0 0 1 0 ${h - r} L0 ${r} A${r} ${r} 0 0 1 ${r} 0 Z`;
+
+/** Gift tag: chamfered top corners (frames.js tagPath). */
+export const tagPath = (w: number, h: number, c: number) => `M${c} 0 L${w - c} 0 L${w} ${c} L${w} ${h - 18} Q${w} ${h} ${w - 18} ${h} L18 ${h} Q0 ${h} 0 ${h - 18} L0 ${c} Z`;

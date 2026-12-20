@@ -59,28 +59,44 @@ const perPageOf = (spec: SeqSpec) => Math.max(1, spec.perPage ?? 1);
 /** Pages the bodies make: ceil(bodies / perPage). */
 const bodyPages = (spec: SeqSpec, bodies: number) => Math.ceil(bodies / perPageOf(spec));
 
-/** How many slides (pages) the post has. */
-export const seqPages = (spec: SeqSpec, seq: SeqSlide[]) => spec.head.length + bodyPages(spec, seq.length) + spec.tail.length;
+/**
+ * The bodies `per` at a time. With `isHead` (keep-with-next) a heading that would end a page starts the next one instead, so a page never ends on a
+ * heading (unless it is the last body of the post: nothing follows it). A page of one body is left alone.
+ */
+export function chunkBodies<T>(items: T[], per: number, isHead?: (x: T) => boolean): T[][] {
+  const out: T[][] = [];
+  let g: T[] = [];
+  for (const x of items) {
+    g.push(x);
+    if (g.length < per) continue;
+    if (isHead && g.length > 1 && isHead(x)) {
+      g.pop();
+      out.push(g);
+      g = [x];
+      if (g.length < per) continue;
+    }
+    out.push(g);
+    g = [];
+  }
+  if (g.length) out.push(g);
+  return out;
+}
+const chunkOf = (spec: SeqSpec, seq: SeqSlide[], text?: Record<string, string>) => chunkBodies(seq, perPageOf(spec), text && spec.heading ? (b) => spec.heading!(text, b.id) : undefined);
+
+/** How many slides (pages) the post has. `text` (the draft's words) matters only to a template with keep-with-next headings. */
+export const seqPages = (spec: SeqSpec, seq: SeqSlide[], text?: Record<string, string>) =>
+  spec.head.length + (text && spec.heading ? chunkOf(spec, seq, text).length : bodyPages(spec, seq.length)) + spec.tail.length;
 
 /**
  * The post page by page: the head and tail slides alone, the bodies grouped `perPage` at a time (the last page may hold fewer). With `perPage`
  * undefined every body is its own page, the same list `slideList` gives.
  */
-export function slidesOf(tpl: Template, seq: SeqSlide[]): Placed[][] {
+export function slidesOf(tpl: Template, seq: SeqSlide[], text?: Record<string, string>): Placed[][] {
   const spec = tpl.seq!;
-  const per = perPageOf(spec);
-  const pages: Placed[][] = [];
-  let group: Placed[] = [];
-  for (const p of slideList(tpl, seq)) {
-    if (p.kind !== 'body') pages.push([p]);
-    else {
-      group.push(p);
-      if (group.length === per) (pages.push(group), (group = []));
-    }
-    // A group that is cut short by the end slide is closed before it.
-    if (p.kind === 'tail' && group.length) pages.splice(pages.length - 1, 0, group), (group = []);
-  }
-  return pages;
+  const list = slideList(tpl, seq);
+  const body = new Map(list.filter((p) => p.kind === 'body').map((p) => [p.id!, p]));
+  const groups = chunkOf(spec, seq, text).map((g) => g.map((b) => body.get(b.id)!));
+  return [...list.filter((p) => p.kind === 'head').map((p) => [p]), ...groups, ...list.filter((p) => p.kind === 'tail').map((p) => [p])];
 }
 
 /** Every slide in reading order, with the photo slots it uses. Cached per `seq` array. */
@@ -185,7 +201,7 @@ export function bodyEdited(tpl: Template, { id, v }: SeqSlide, text: Record<stri
 /** Every field of the post in reading order, with a body's keys namespaced and a heading above each slide's group. */
 export function seqFields(tpl: Template, seq: SeqSlide[]): Field[] {
   const spec = tpl.seq!;
-  const out: Field[] = [];
+  const out: Field[] = [...(spec.shared ?? [])];
   const list = slideList(tpl, seq);
   const counts = countsOf(tpl, seq);
   list.forEach((p, i) => {
@@ -216,6 +232,7 @@ export function seqText(tpl: Template, seq: SeqSlide[], set: SetId): Record<stri
   const spec = tpl.seq!;
   const c = countsOf(tpl, seq);
   const out: Record<string, string> = {};
+  for (const f of spec.shared ?? []) out[f.key] = set === 'en' ? f.value : (spec.copy[set][f.key] ?? f.value);
   for (const p of slideList(tpl, seq)) {
     for (const f of p.slide.fields) {
       if (p.kind === 'body') out[`${p.id}.${f.key}`] = bankText(spec, set, p.id!)[f.key] ?? bankText(spec, 'en', p.id!)[f.key] ?? '';
@@ -301,7 +318,7 @@ export function defineSeq(base: SeqTemplate): Template {
       const bodies = n - spec.head.length - spec.tail.length;
       const total = printCount(tpl, seq ?? def);
       let num0 = 0;
-      spec.before?.(ctx, n * SLIDE_W, SLIDE_H, accent);
+      spec.before?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H, accent);
       for (let i = 0; i < n; i++) {
         const p = list[i];
         const before = num0;
@@ -317,7 +334,7 @@ export function defineSeq(base: SeqTemplate): Template {
         p.slide.draw(a);
         ctx.restore();
       }
-      spec.after?.(ctx, n * SLIDE_W, SLIDE_H);
+      spec.after?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H);
     },
   };
   tpl.slots = seqSlots(tpl, def);

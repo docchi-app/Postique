@@ -177,3 +177,5 @@ export function selftest(): string[] {
   return bad;
 }
 (window as unknown as { creatorSelftest: typeof selftest }).creatorSelftest = selftest;
+
+import './creator-docs-run';

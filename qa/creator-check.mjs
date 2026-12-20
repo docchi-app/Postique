@@ -29,10 +29,22 @@ for (const [job, r] of Object.entries(res)) {
 console.log(`${ok}/${total} pass in ${(ms / 1000).toFixed(1)} s`);
 for (const f of fails.slice(0, 40)) console.log('FAIL', f.where, '\n     ', f.fails.join('\n      '));
 if (fails.length > 40) console.log(`… and ${fails.length - 40} more (JSON=out.json for all)`);
+// the engine: every TemplateDoc, pairwise-sampled (FULL=1 draws the whole product)
+const docs = await page.evaluate((full) => window.creatorCheckDocs(full), !!process.env.FULL);
+let dTotal = 0;
+let dOk = 0;
+for (const [id, r] of Object.entries(docs.res)) {
+  dTotal += r.combos;
+  dOk += r.pass;
+  console.log(`${id.padEnd(28)} ${String(r.pass).padStart(4)}/${String(r.combos).padEnd(4)} combos   min text ${r.minPx} px   ${(r.texts / r.combos).toFixed(1)} text marks/post`);
+}
+console.log(`docs: ${dOk}/${dTotal} pass in ${(docs.ms / 1000).toFixed(1)} s`);
+for (const f of docs.fails.slice(0, 40)) console.log('FAIL', f.where, '\n     ', f.fails.join('\n      '));
+if (docs.fails.length > 40) console.log(`… and ${docs.fails.length - 40} more (JSON=out.json for all)`);
 if (errors.length) console.log('PAGE ERRORS', errors.slice(0, 5));
-if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify({ res, fails, ms }, null, 1));
+if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify({ res, fails, ms, docs }, null, 1));
 await browser.close();
 await srv.close();
-const slow = ms > 60000;
+const slow = ms > 60000 || docs.ms > 60000;
 if (slow) console.log('TOO SLOW: over 60 s');
-process.exit(fails.length || errors.length || slow || wrong.length ? 1 : 0);
+process.exit(fails.length || docs.fails.length || errors.length || slow || wrong.length ? 1 : 0);

@@ -229,8 +229,8 @@ function tileGuides(ctx: CanvasRenderingContext2D, tpl: Template, w: number, h: 
 }
 
 /** Slides of a variable-slide carousel with this draft's body slides; undefined for every other template (and for a draft with no `seq`: the default count). */
-export function inputSeqPages(input: { template: Template; seq?: SeqSlide[] }) {
-  return input.template.seq && input.seq ? seqPages(input.template.seq, input.seq) : undefined;
+export function inputSeqPages(input: { template: Template; seq?: SeqSlide[]; text?: Record<string, string> }) {
+  return input.template.seq && input.seq ? seqPages(input.template.seq, input.seq, input.text) : undefined;
 }
 
 /** Size of one visible frame in design units: a slide for carousels, the story or whole puzzle otherwise. */

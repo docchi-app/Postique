@@ -1,0 +1,103 @@
+{
+ "schema": 1,
+ "id": "cr-prices",
+ "job": "cr-prices",
+ "format": "feed45",
+ "items": {
+  "min": 1,
+  "max": 24,
+  "perPage": {
+   "default": 8,
+   "allowed": [
+    8
+   ]
+  },
+  "fields": [
+   {
+    "key": "name",
+    "label": [
+     "Item",
+     "आइटम"
+    ],
+    "placeholder": [
+     "Item",
+     "आइटम"
+    ]
+   },
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   },
+   {
+    "key": "note",
+    "label": [
+     "Note",
+     "नोट"
+    ],
+    "optional": true
+   }
+  ],
+  "photo": 0,
+  "fixed": 1
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal"
+  ],
+  "aligns": [
+   "start"
+  ]
+ },
+ "frames": [
+  "print",
+  "deckle",
+  "scallop"
+ ],
+ "fields": [
+  {
+   "key": "label",
+   "label": [
+    "Heading",
+    "शीर्षक"
+   ],
+   "placeholder": [
+    "Menu · December",
+    "मेन्यू · दिसंबर"
+   ],
+   "optional": true
+  }
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "fill": "bg",
+   "grain": true
+  },
+  {
+   "k": "items",
+   "layout": "list",
+   "plugin": "menuRows",
+   "args": {
+    "perFrame": 8
+   }
+  }
+ ],
+ "tail": []
+}
