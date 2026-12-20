@@ -10,6 +10,7 @@ import { creatorDraw } from '../src/creator/live';
 import { loadCreatorFonts } from '../src/creator/fonts';
 import { renderFrame, inputPages, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { designSize } from '../src/engine/types';
+import { defaultSeq, seqPages } from '../src/engine/seq';
 import type { Img, Template } from '../src/engine/types';
 import { FAKE_KITS, LONG_NAME } from './creator-kits';
 import { checkMarks, type Verdict } from './creator-rules';
@@ -43,8 +44,8 @@ function check(tpl: Template, job: JobId, fmt: Fmt, kit: Kit, look: Look, name?:
   const text = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...JOBS[job].sample(kit) };
   if (name) for (const k of JOBS[job].nameKeys) text[k] = name;
   if (label) text.label = label;
-  const pages = tpl.format === 'carousel' ? inputPages({ template: tpl }) : 1;
-  const { w, h } = designSize(tpl, undefined, undefined);
+  const pages = tpl.seq ? seqPages(tpl.seq, defaultSeq(tpl.seq)) : tpl.format === 'carousel' ? inputPages({ template: tpl }) : 1; // a doc template is a seq: its own page count (S2)
+  const { w, h } = designSize(tpl, undefined, tpl.seq ? pages : undefined);
   canvas.width = Math.round(w * 0.3);
   canvas.height = Math.round(h * 0.3);
   const input: RenderInput = { template: tpl, photos: raw, text, accent: tpl.accents[0], watermark: true, creator: creatorDraw({ creator: state, raw }) };

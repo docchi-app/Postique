@@ -162,6 +162,57 @@
    }
   },
   {
+   "k": "photo",
+   "box": {
+    "x": 72,
+    "y": 136,
+    "w": 936,
+    "h": 864
+   },
+   "zoom": 1.06,
+   "when": {
+    "items": "1"
+   }
+  },
+  {
+   "k": "text",
+   "field": "name",
+   "of": "item",
+   "item": 0,
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 1030,
+    "w": 650,
+    "h": 205
+   },
+   "fit": {
+    "max": 128,
+    "min": 44,
+    "lines": 3
+   },
+   "loud": true,
+   "when": {
+    "items": "1"
+   }
+  },
+  {
+   "k": "sticker",
+   "field": "price",
+   "of": "item",
+   "item": 0,
+   "shape": "price",
+   "at": {
+    "x": 1008,
+    "y": 1062,
+    "anchor": "right"
+   },
+   "h": 64,
+   "when": {
+    "items": "1"
+   }
+  },
+  {
    "k": "items",
    "layout": "hero",
    "area": {
@@ -170,13 +221,16 @@
     "w": 936,
     "h": 1000
    },
-   "loud": "name"
+   "loud": "name",
+   "when": {
+    "items": "2+"
+   }
   },
   {
    "k": "counter",
    "at": {
     "x": 72,
-    "y": 1236
+    "y": 1262
    }
   }
  ],
@@ -189,5 +243,8 @@
    "k": "plugin",
    "name": "orderSteps"
   }
- ]
+ ],
+ "tailWhen": {
+  "kit": "wa"
+ }
 }

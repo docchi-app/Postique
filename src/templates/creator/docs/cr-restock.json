@@ -100,22 +100,30 @@
    "grain": true
   },
   {
+   "k": "photo",
+   "box": "full",
+   "frames": [
+    "bleed"
+   ],
+   "zoom": 1.02,
+   "shade": "both",
+   "when": {
+    "frame": "bleed",
+    "items": "1"
+   }
+  },
+  {
    "k": "wordmark",
    "x": 72,
    "y": 262,
    "size": 40,
-   "maxW": 520
-  },
-  {
-   "k": "items",
-   "layout": "hero",
-   "area": {
-    "x": 72,
-    "y": 380,
-    "w": 936,
-    "h": 1010
-   },
-   "loud": false
+   "maxW": 520,
+   "pill": true,
+   "col": "paper",
+   "when": {
+    "frame": "bleed",
+    "items": "1"
+   }
   },
   {
    "k": "plugin",
@@ -126,19 +134,241 @@
     "key": "sub",
     "t": "restockSub",
     "x": 72,
-    "y": 1430,
-    "tag": "headline"
+    "y": 1330,
+    "tag": "headline",
+    "col": "paper",
+    "pill": true
+   },
+   "when": {
+    "frame": "bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "text",
+   "field": "name",
+   "of": "item",
+   "item": 0,
+   "role": "body",
+   "box": {
+    "x": 72,
+    "y": 1556,
+    "w": 560,
+    "h": 60
+   },
+   "fit": {
+    "max": 38,
+    "min": 26,
+    "lines": 1
+   },
+   "weight": 600,
+   "hideEmpty": true,
+   "col": "paper",
+   "pill": true,
+   "when": {
+    "frame": "bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "text",
+   "field": "price",
+   "of": "item",
+   "item": 0,
+   "role": "num",
+   "box": {
+    "x": 648,
+    "y": 1546,
+    "w": 360,
+    "h": 60
+   },
+   "fit": {
+    "max": 34,
+    "min": 26,
+    "lines": 1
+   },
+   "hideEmpty": true,
+   "col": "paper",
+   "pill": true,
+   "when": {
+    "frame": "bleed",
+    "items": "1"
    }
   },
   {
    "k": "plugin",
-   "name": "ringStamp"
+   "name": "ringStamp",
+   "args": {
+    "full": true
+   },
+   "when": {
+    "frame": "bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "photo",
+   "box": {
+    "x": 72,
+    "y": 390,
+    "w": 936,
+    "h": 900
+   },
+   "zoom": 1.08,
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 262,
+   "size": 40,
+   "maxW": 520,
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "defaultLine",
+   "args": {
+    "job": "cr-restock",
+    "field": "sub",
+    "key": "sub",
+    "t": "restockSub",
+    "x": 72,
+    "y": 1330,
+    "tag": "headline"
+   },
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "text",
+   "field": "name",
+   "of": "item",
+   "item": 0,
+   "role": "body",
+   "box": {
+    "x": 72,
+    "y": 1556,
+    "w": 560,
+    "h": 60
+   },
+   "fit": {
+    "max": 38,
+    "min": 26,
+    "lines": 1
+   },
+   "weight": 600,
+   "hideEmpty": true,
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "text",
+   "field": "price",
+   "of": "item",
+   "item": 0,
+   "role": "num",
+   "box": {
+    "x": 648,
+    "y": 1546,
+    "w": 360,
+    "h": 60
+   },
+   "fit": {
+    "max": 34,
+    "min": 26,
+    "lines": 1
+   },
+   "hideEmpty": true,
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "ringStamp",
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 262,
+   "size": 40,
+   "maxW": 520,
+   "when": {
+    "items": "2+"
+   }
+  },
+  {
+   "k": "items",
+   "layout": "hero",
+   "area": {
+    "x": 72,
+    "y": 520,
+    "w": 936,
+    "h": 920
+   },
+   "loud": false,
+   "when": {
+    "items": "2+"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "defaultLine",
+   "args": {
+    "job": "cr-restock",
+    "field": "sub",
+    "key": "sub",
+    "t": "restockSub",
+    "x": 72,
+    "y": 1470,
+    "tag": "headline"
+   },
+   "when": {
+    "items": "2+"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "ringStamp",
+   "when": {
+    "items": "2+"
+   }
   },
   {
    "k": "counter",
    "at": {
     "x": 72,
+    "y": 1600
+   },
+   "when": {
+    "items": "2+"
+   }
+  },
+  {
+   "k": "counter",
+   "at": {
+    "x": 900,
     "y": 1640
+   },
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
    }
   }
  ],
