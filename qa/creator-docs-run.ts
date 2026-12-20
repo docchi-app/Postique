@@ -168,3 +168,53 @@ export function shot(id: string, c: Combo): string {
   return out.toDataURL('image/png');
 }
 (window as unknown as { creatorShot: typeof shot }).creatorShot = shot;
+
+/** S1.6 perf: p95 of `n` redraws (editor-like: same input, a new frame each time) of the engine doc at 10 items vs today's single-item Restock. */
+export async function perf(n = 60) {
+  await loadCreatorFonts();
+  await document.fonts.ready;
+  const { TEMPLATES } = await import('../src/templates');
+  await kitStore.put(FAKE_KITS.k1);
+  const p95 = (xs: number[]) => xs.sort((a, b) => a - b)[Math.floor(xs.length * 0.95)];
+  const time = (draw: () => void) => {
+    draw(); // warm: first draw builds gradients and measures
+    const xs: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const t = performance.now();
+      draw();
+      xs.push(performance.now() - t);
+    }
+    return p95(xs);
+  };
+  const kit = FAKE_KITS.k1;
+  const restock = TEMPLATES.find((t) => t.id === 'cr-restock')!;
+  const look: Look = { style: 'elegant', size: 'M', frame: 'print', swatch: 'tint' };
+  const cv = document.createElement('canvas');
+  const old = time(() => {
+    const raw = [photo(0, 2000)];
+    cv.width = 360 * 0.5;
+    cv.height = 640 * 0.5;
+    renderFrame(cv, { template: restock, photos: raw, text: { word: '', sub: 'Back in stock', name: 'Truffle cake', price: '1,100' }, accent: restock.accents[0], watermark: false, creator: { kit, look, fmt: 'status916', sharp: [true] } }, STILL_TIME);
+  });
+  const doc = DOCS.find((d) => d.id === 'engine-grid-feed45')!;
+  const base = compileDoc(doc);
+  const out: Record<string, number> = { restock1: Math.round(old * 10) / 10 };
+  for (const per of [1, 4]) {
+    const tpl = withPerFrame(base, per);
+    const seq = seqOfLength(base.seq!, 10);
+    const raw = seq.map((_, i) => photo(i, 2000));
+    const text: Record<string, string> = {};
+    seq.forEach((s, i) => ((text[`${s.id}.name`] = NAMES.en[i]), (text[`${s.id}.price`] = '₹450'), (text[`${s.id}.note`] = NOTES.en[i % 2])));
+    const pages = seqPages(tpl.seq!, seq);
+    const t = time(() => {
+      const { w, h } = designSize(tpl, undefined, pages);
+      cv.width = w * 0.5;
+      cv.height = h * 0.5;
+      renderFrame(cv, { template: tpl, photos: raw, text, accent: tpl.accents[0], watermark: false, seq, creator: { kit, look, fmt: 'feed45', sharp: raw.map(() => true), perFrame: per } }, STILL_TIME);
+    });
+    out[`items10_perFrame${per}`] = Math.round(t * 10) / 10;
+  }
+  await kitStore.del();
+  return out;
+}
+(window as unknown as { creatorPerf: typeof perf }).creatorPerf = perf;

@@ -153,6 +153,8 @@ export type SeqSpec = {
   def: number;
   /** Bodies drawn on one page (frame). Undefined = 1 = one body per slide, as before. Pages = head + ceil(bodies / perPage) + tail (see seq.ts `seqPages`). */
   perPage?: number;
+  /** Height of one slide in design units (default SLIDE_H = 450, 4:5). A 9:16 Creator post sets 640 (STORY_H). Widths stay SLIDE_W. */
+  slideH?: number;
   /** Post-wide words that belong to no slide (Creator: the Restock stamp word). Listed first by `seqFields`; keys are plain. */
   shared?: Field[];
   /** Photo slots shared by the head and end slides (a creator's avatar). */
@@ -266,7 +268,7 @@ export function designSize(t: Template, layout?: Layout, n?: number) {
     const l = layout ?? t.layouts?.[0];
     return { w: TILE_W * (t.puzzle?.cols ?? 3), h: TILE_H * (l?.rows ?? 3) };
   }
-  return isCarousel(t) ? { w: SLIDE_W * pagesOf(t, layout, n), h: SLIDE_H } : { w: SLIDE_W, h: STORY_H };
+  return isCarousel(t) ? { w: SLIDE_W * pagesOf(t, layout, n), h: t.seq?.slideH ?? SLIDE_H } : { w: SLIDE_W, h: STORY_H };
 }
 
 /**

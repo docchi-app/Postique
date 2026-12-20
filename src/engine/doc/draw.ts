@@ -9,6 +9,7 @@ import { PAPER } from '../../creator/oklch';
 import { isDevanagari } from '../text';
 import { addMark, fill, frame, ink2, makeCx, onAcc, paperGrain, post, pricePill, pill, txt, wordmark, type Cx } from '../../templates/creator/kitdraw';
 import type { Img } from '../types';
+import type { BeatClock } from '../beat/types';
 import { FLOOR, fontOf, leadOf, trackOf, optsOf, type DocRole, type TextOpts } from './typeopts';
 import { STYLES } from './styles';
 import { boxFor, cellsOf, DEFAULT_AREA, SQUARE } from './itemlayout';
@@ -17,8 +18,10 @@ import { getPlugin } from '../../templates/plugins';
 import type { ColRole, Layer, PBox, TemplateDoc } from './types';
 
 export type PageItem = { id: string; name: string; price: string; note: string; photo?: Img; sharp: boolean };
-export type PageData = { kind: 'head' | 'body' | 'tail'; index: number; count: number; items: PageItem[]; shared: Record<string, string> };
-export type Rt = { cx: Cx; doc: TemplateDoc; page: PageData; opt: TextOpts; show: Record<string, boolean>; look: Look; kit: Kit; th: Theme; W: number; H: number; hi: boolean; c: CreatorDraw };
+export type PageData = { kind: 'head' | 'body' | 'tail'; index: number; count: number; items: PageItem[]; shared: Record<string, string>; /** The post's own photos (`items.fixed`), not items. */ fixed?: { photo?: Img; sharp: boolean }[] };
+/** Time of this frame (seconds) and, for a Reel, where it is in the beat plan: plugins animate from these. */
+export type Clock = { t: number; beat?: BeatClock };
+export type Rt = { t: number; beat?: BeatClock;  cx: Cx; doc: TemplateDoc; page: PageData; opt: TextOpts; show: Record<string, boolean>; look: Look; kit: Kit; th: Theme; W: number; H: number; hi: boolean; c: CreatorDraw };
 
 const PHOTO_SCALE = { S: 0.8, M: 0.9, L: 1 } as const;
 
@@ -129,22 +132,35 @@ function drawItem(rt: Rt, i: number, cell: ReturnType<typeof cellsOf>[number], l
 
 /* ------------------------------------------------------------------ layers */
 
+function holds(rt: Rt, w: NonNullable<Layer['when']>): boolean {
+  if (typeof w === 'string') {
+    const neg = w.startsWith('!');
+    const key = neg ? w.slice(1) : w;
+    return (!!wordOf(rt, key) || !!wordOf(rt, key, 0)) !== neg;
+  }
+  if (w.items && (w.items === '1') !== (rt.page.items.length === 1)) return false;
+  if (w.kit === 'wa' && !rt.kit.wa?.number?.trim()) return false;
+  if (w.frame) {
+    const neg = w.frame.startsWith('!');
+    const want = neg ? w.frame.slice(1) : w.frame;
+    const it = rt.page.items[0] ?? rt.page.fixed?.[0];
+    const got = autoFrameDoc(rt.doc, rt.look.frame, !!it?.sharp, rt.kit).frame;
+    if ((got === want) === neg) return false;
+  }
+  return true;
+}
+
 function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
   const { cx, th, W, H } = rt;
   const { ctx } = cx;
-  if (L.when) {
-    const neg = L.when.startsWith('!');
-    const key = neg ? L.when.slice(1) : L.when;
-    const filled = !!wordOf(rt, key) || !!wordOf(rt, key, 0);
-    if (filled === neg) return;
-  }
+  if (L.when && !holds(rt, L.when)) return;
   switch (L.k) {
     case 'ground':
       fill(cx, 0, 0, W, H, L.fill === 'paper' ? th.paper : th.bg);
       if (L.grain) grainLater.on = true;
       return;
     case 'photo': {
-      const it = rt.page.items[L.index ?? 0];
+      const it = L.of === 'fixed' ? rt.page.fixed?.[L.index ?? 0] : rt.page.items[L.index ?? 0];
       const box = L.box === 'full' ? { x: 0, y: 0, w: W, h: H } : L.box;
       const af = autoFrameDoc(rt.doc, L.frames?.[0] ?? rt.look.frame, !!it?.sharp, rt.kit);
       const sub: Cx = { ...cx, photo: it?.photo, sharp: !!it?.sharp };
@@ -222,11 +238,11 @@ function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
 }
 
 /** Draws one page of `layers` at strip slide `slide` (the page's x in the strip). */
-export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers: Layer[], page: PageData, c: CreatorDraw, th: Theme, slide: number) {
+export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers: Layer[], page: PageData, c: CreatorDraw, th: Theme, slide: number, clock: Clock = { t: 0 }) {
   const H = c.fmt === 'feed45' ? 1350 : 1920;
   const cx = makeCx(ctx, c, page.shared, undefined, th, slide);
   const grain = { on: false };
-  const rt: Rt = { cx, doc, page, opt: optsOf(c.type), show: c.show ?? {}, look: c.look, kit: c.kit, th, W: 1080, H, hi: cx.hi, c };
+  const rt: Rt = { t: clock.t, beat: clock.beat, cx, doc, page, opt: optsOf(c.type), show: c.show ?? {}, look: c.look, kit: c.kit, th, W: 1080, H, hi: cx.hi, c };
   post(cx, H, () => {
     for (const L of layers) drawLayer(rt, L, grain);
     if (grain.on) paperGrain(cx, 1080, H);
