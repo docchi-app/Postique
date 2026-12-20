@@ -1,5 +1,9 @@
 import type { Draft } from '../../ui/Editor';
-import { newDraft } from '../../ui/Editor';
+import { defaultGrid } from '../../engine/layout';
+import { seqFields, seqOfLength, seqSlots } from '../../engine/seq';
+import { withPerFrame } from '../../engine/doc/compile';
+import { DEFAULT_REEL } from '../../engine/beat/choice';
+import { docById, perFrameFor } from './model';
 import { templateOf } from '../../drafts/codec';
 import { templateFor } from '../jobs';
 import type { Fmt } from '../contract';
@@ -11,20 +15,31 @@ import type { Fmt } from '../contract';
 export function switchCreatorFmt(d: Draft, fmt: Fmt): Draft {
   const c = d.creator;
   const id = c && templateFor(c.job, fmt);
-  const tpl = id ? templateOf(id) : undefined;
-  if (!c || !tpl || tpl.id === d.tpl.id) return c ? { ...d, creator: { ...c, fmt } } : d;
-  const nb = newDraft(tpl);
-  const text = { ...nb.text };
-  for (const k of Object.keys(nb.text)) if (d.text[k] !== undefined && d.text[k] !== '') text[k] = d.text[k];
+  const base = id ? templateOf(id) : undefined;
+  if (!c || !base || base.id === d.tpl.id) return c ? { ...d, creator: { ...c, fmt } } : d;
+  // No newDraft here (it refreshes date copy and takes the pending Reel): items, photos and words all carry over.
+  const per = perFrameFor(docById(base.id), c.perFrame);
+  const tpl = withPerFrame(base, per);
+  let seq: Draft['seq'];
+  let slots = tpl.slots;
+  if (tpl.seq) {
+    const spec = tpl.seq;
+    const filled = d.raw.slice(spec.fixed).filter(Boolean).length;
+    seq = d.seq ? seqOfLength(spec, Math.min(spec.max, Math.max(spec.min, d.seq.length))) : seqOfLength(spec, Math.min(spec.max, Math.max(spec.min, filled)));
+    slots = seqSlots(tpl, seq);
+  }
+  const defaults = Object.fromEntries((seq ? seqFields(tpl, seq) : tpl.fields).map((f) => [f.key, f.value]));
+  const text = { ...defaults };
+  for (const [k, v] of Object.entries(d.text)) if (v !== undefined && (v !== '' || !(k in defaults))) text[k] = v;
   return {
     ...d,
     tpl,
-    seq: nb.seq,
-    grid: nb.grid,
-    reel: nb.reel,
-    raw: nb.raw.map((_, i) => d.raw[i] ?? null),
-    crop: nb.crop.map((_, i) => d.crop[i] ?? 'auto'),
+    seq,
+    grid: defaultGrid(tpl),
+    reel: tpl.beat ? (d.reel ?? DEFAULT_REEL) : undefined,
+    raw: Array.from({ length: slots }, (_, i) => d.raw[i] ?? null),
+    crop: Array.from({ length: slots }, (_, i) => d.crop[i] ?? 'auto'),
     text,
-    creator: { ...c, fmt },
+    creator: { ...c, fmt, perFrame: per },
   };
 }

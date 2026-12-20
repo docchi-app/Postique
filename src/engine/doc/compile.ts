@@ -159,4 +159,10 @@ export function compileDoc(doc: TemplateDoc): Template {
 }
 
 /** The same template with `n` items per frame, for the slide COUNT (seq.ts reads `perPage` from the spec). Words, photos and ids are unchanged. */
-export const withPerFrame = (tpl: Template, n: number): Template => (tpl.seq && (tpl.seq.perPage ?? 1) !== n ? { ...tpl, seq: { ...tpl.seq, perPage: n }, draw: tpl.draw } : tpl);
+export const withPerFrame = (tpl: Template, n: number): Template => {
+  if (!tpl.seq || (tpl.seq.perPage ?? 1) === n) return tpl;
+  // copy by descriptors so a live getter (the conditional `tail`) stays live
+  const seq = Object.defineProperties({}, Object.getOwnPropertyDescriptors(tpl.seq)) as NonNullable<Template['seq']>;
+  seq.perPage = n;
+  return { ...tpl, seq, draw: tpl.draw };
+};

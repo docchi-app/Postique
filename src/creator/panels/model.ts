@@ -11,6 +11,11 @@ const DOCS = new Map(Object.values(import.meta.glob('../../templates/creator/doc
 /** The doc behind a Creator draft's template (`tpl.doc` if the engine ever attaches it, else the registry above). */
 export const docOf = (d: Draft): TemplateDoc | undefined => (d.tpl as Template & { doc?: TemplateDoc }).doc ?? DOCS.get(d.tpl.id);
 
+/** The doc of a Creator template id (the share and View switch read the sibling's doc). */
+export const docById = (id: string) => DOCS.get(id);
+/** `n` if the doc allows it as items-per-frame, else the doc's default. */
+export const perFrameFor = (doc: TemplateDoc | undefined, n: number | undefined) => (doc ? (n !== undefined && doc.items.perPage.allowed.includes(n) ? n : doc.items.perPage.default) : (n ?? 1));
+
 export type CrItem = { id: string; n: number; slot: number | null; img: Img | null };
 
 /** The post's items in reading order: the seq bodies (one photo each), or the one item of a template without a seq. */

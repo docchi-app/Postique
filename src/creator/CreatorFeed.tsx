@@ -179,7 +179,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, hideToday }: Prop
           j === 'cr-prices' && !hasPriceList(kit) ? (
             <AddPricesCard key={j} lang={lang} i={i} onTap={() => setPl(true)} />
           ) : (
-            <KitCard key={j} ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={drawPhotos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, kit.photoIds.slice(0, 1), false, j)} />
+            <KitCard key={j} ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={drawPhotos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, kit.photoIds.slice(0, 3), false, j)} />
           )
         ))}
       </div>
@@ -191,7 +191,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, hideToday }: Prop
             setPl(false);
             // A list was made: open the post.
             const k = kitStore.peek();
-            if (k && hasPriceList(k)) void make('cr-prices', k.photoIds.slice(0, 1), false, 'cr-prices');
+            if (k && hasPriceList(k)) void make('cr-prices', k.photoIds.slice(0, 3), false, 'cr-prices');
           }}
         />
       )}
