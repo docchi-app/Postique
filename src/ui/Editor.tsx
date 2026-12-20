@@ -50,6 +50,8 @@ import { creatorDraw } from '../creator/live';
 import type { CreatorState, Fmt } from '../creator/contract';
 import { JOBS } from '../creator/jobs';
 import { switchCreatorFmt } from '../creator/panels/format';
+import { isOptional, isShown, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
+import { crItems, useCrItem } from '../creator/panels/model';
 import { creatorR1 } from './shellFlags';
 import { creatorTools, crHint, wordsMeter } from '../creator/tools';
 import { kitStore } from '../creator/kitStore';
@@ -220,7 +222,7 @@ function swapLookText(tpl: Template, text: Record<string, string>, from: Layout 
 }
 
 type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
-type Tool = 'photos' | 'music' | 'words' | 'look' | 'colour' | 'type';
+type Tool = 'items' | 'photos' | 'music' | 'words' | 'look' | 'colour' | 'type';
 type Sub = 'layout' | 'filter' | 'colour' | 'type' | 'reel';
 const TOOLS: Tool[] = ['photos', 'words', 'look', 'colour', 'type'];
 /** A Reel has the Music tool, second (Photos · Music · Look · Words · Colour · Type). */
@@ -229,7 +231,7 @@ const REEL_TOOLS: Tool[] = ['photos', 'music', 'look', 'words', 'colour', 'type'
 /** Editor strings (English | Hindi). */
 const V2S = {
   en: {
-    tool: { photos: 'Photos', music: 'Music', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
+    tool: { items: 'Items', photos: 'Photos', music: 'Music', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
     preview: 'Preview',
     close: 'Close',
     saveToPhone: 'Save to phone',
@@ -279,7 +281,7 @@ const V2S = {
     safeZones: 'Safe zones',
   },
   hi: {
-    tool: { music: 'संगीत', photos: 'फ़ोटो', words: 'शब्द', look: 'लुक', colour: 'रंग', type: 'फ़ॉन्ट' } as Record<Tool, string>,
+    tool: { items: 'आइटम', music: 'संगीत', photos: 'फ़ोटो', words: 'शब्द', look: 'लुक', colour: 'रंग', type: 'फ़ॉन्ट' } as Record<Tool, string>,
     preview: 'प्रीव्यू',
     close: 'बंद करें',
     saveToPhone: 'फ़ोन में सेव करें',
@@ -332,6 +334,7 @@ const V2S = {
 
 const ICO: Record<string, string> = {
   music: 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z',
+  items: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   photos: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm2 11 3.5-4.5 2.5 3 2-2.5L19 16zM8.5 9.2a1.2 1.2 0 1 0 0 .01',
   words: 'M4 6h16M4 12h10M4 18h14',
   look: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',
@@ -825,6 +828,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const first = !!musicFirst && d.reel?.music === musicFirst && !initialUi;
     musicFirst = null;
     if (first) return 'music';
+    if (d.creator && creatorR1()) return initialUi?.tool && ['words', 'look', 'music'].includes(initialUi.tool) ? (initialUi.tool as Tool) : 'items';
     return (d.tpl.beat ? REEL_TOOLS : TOOLS).includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos';
   });
   const [open, setOpen] = useState(initialUi?.detent !== 'closed');
@@ -1017,8 +1021,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const id = w.requestIdleCallback ? w.requestIdleCallback(() => setWarm(true), { timeout: 1500 }) : window.setTimeout(() => setWarm(true), 600);
     return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
   }, [userCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  const toolTab = (t: Tool): Tab => (t === 'photos' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : 'filter');
+  const toolTab = (t: Tool): Tab => (t === 'photos' || t === 'items' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : 'filter');
   const pickTool = (t: Tool, again = true) => {
+    if (t === 'photos' && d.creator && creatorR1()) t = 'items'; // a Creator post's photos are its items (S3.1)
     haptic();
     holdDraw(450);
     setCoach(false);
@@ -1050,7 +1055,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useEffect(() => {
     if (isCreator) void loadCreatorFonts().then((ok) => ok && crFontsIn());
   }, [isCreator]);
-  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi' }) : null;
+  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi', addPhotos: () => multiRef.current?.click(), fillSlot: (i) => ((slotRef.current = i), oneRef.current?.click()) }) : null;
   // Creator R1 mount (owner D): the main button says "Share" for a Creator post and may open its own Share sheet.
   const cta = creatorR1() ? ctaFor(d, lang === 'hi') : null;
   const toolList: Tool[] = cr ? cr.tools : d.tpl.beat ? REEL_TOOLS : TOOLS;
@@ -1367,6 +1372,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   );
   // A picked type pack is the card's real face for these words, so the input shows it; Original keeps the app's own input font (a template's fonts are not exposed per field).
   const face = d.type.pack === 'original' ? undefined : packFace(packOf(d.type.pack));
+  // S3.2: the item the Words list is on (shared with the Items panel); the lines of the other items are left out of the list.
+  const crAll = crItems(d);
+  const crCur = useCrItem(crAll.length);
+  const crOther = new Set(d.creator && crAll.length > 1 ? crAll.filter((_, i) => i !== crCur).map((it) => it.id) : []);
   const wordsBody = (
 <>
                 {d.tpl.copy?.hinglish && (
@@ -1394,8 +1403,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                     <p className="hint">{s.copyHint}</p>
                   </div>
                 )}
+                {cr && d.creator && <TextOptions d={d} set={set} hi={lang === 'hi'} />}
                 {fields.map((f, i) => {
                   const warn = warns.find((w) => w.key === f.key);
+                  // S3.2: with several items the list shows the item being edited (plus the lines every item shares); the keyboard bar still walks every line.
+                  if (cr && !kb && crOther.has(f.key.split('.')[0]) && f.key.includes('.')) return null;
+                  const off = !!cr && isOptional(d, f.key) && !isShown(d, f.key);
                   return (
                     <Fragment key={f.key}>
                       {f.group && (
@@ -1403,9 +1416,14 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                           {lang === 'hi' ? f.group[1] : f.group[0]}
                         </div>
                       )}
-                      <label className={'field' + (wordKeyOk === f.key ? ' cur' : '')} style={{ '--i': i } as CSSProperties}>
+                      <label className={'field' + (wordKeyOk === f.key ? ' cur' : '') + (off ? ' off' : '')} style={{ '--i': i } as CSSProperties}>
                         <span>{lang === 'hi' ? f.labelHi : f.label}</span>
-                        {f.multiline ? (
+                        {cr && isOptional(d, f.key) && <ShowToggle d={d} set={set} k={f.key} hi={lang === 'hi'} />}
+                        {off ? (
+                          <em className="cr-hid" onClick={() => set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, [f.key]: true } } } : x))}>
+                            {lang === 'hi' ? 'छिपा है · जोड़ने के लिए टैप करें' : 'Hidden · tap to add'}
+                          </em>
+                        ) : f.multiline ? (
                           <textarea
                             rows={2}
                             value={d.text[f.key] ?? ''}
@@ -1432,6 +1450,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                         )}
                         {warn && <em className="count-warn">{countWarnText(warn)}</em>}
                       </label>
+                      {cr && !kb && !off && <PhraseChips d={d} k={f.key} hi={lang === 'hi'} pick={(v) => editText(f.key, v)} />}
                     </Fragment>
                   );
                 })}
@@ -1877,6 +1896,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   /** The panel of a tool: the full-height body in the sheet (and on desktop), or one horizontal strip at the half detent. */
   const panelOf = (t: Tool, horizontal: boolean) => {
     if (cr && t === 'look') return cr.look(horizontal);
+    if (cr && t === 'items') return cr.items();
     if (t === 'photos') return horizontal ? photosH : photoGrid;
     if (t === 'words') return wordsPanel;
     if (t === 'music') return musicBlock;
@@ -1918,7 +1938,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const ghost = fitCover && measure && !kb && (
     <div className="a-ghost" ref={ghostRef} aria-hidden inert>
       {[
-        <Fragment key="p">{photosH}</Fragment>,
+        <Fragment key="p">{cr ? cr.items() : photosH}</Fragment>,
         ...(cr ? [] : [<Fragment key="c">{colourBody}</Fragment>]), // a Creator post's colour lives inside its Look panel
         ...(cr ? cr.subs.map((x) => <Fragment key={x}>{cr.look(true, x)}</Fragment>) : (lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x)}</Fragment>)),
       ].map((n, i) => (
@@ -2065,7 +2085,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }, [open, desktop, tool, detent, howOpen, sub]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const statusText = undo ? undo.label : (hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
-  const sheetTitle = howOpen ? t2.how : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
+  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel('items')} · ${crAll.length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
   const head = (
     <div
       className="a-head"
