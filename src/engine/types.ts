@@ -153,6 +153,8 @@ export type SeqSpec = {
   def: number;
   /** Bodies drawn on one page (frame). Undefined = 1 = one body per slide, as before. Pages = head + ceil(bodies / perPage) + tail (see seq.ts `seqPages`). */
   perPage?: number;
+  /** Post-wide words that belong to no slide (Creator: the Restock stamp word). Listed first by `seqFields`; keys are plain. */
+  shared?: Field[];
   /** Photo slots shared by the head and end slides (a creator's avatar). */
   fixed: number;
   /** Sample photos for those, then the pool body slides take theirs from, in order. */

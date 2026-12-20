@@ -1,0 +1,120 @@
+{
+ "schema": 1,
+ "id": "engine-grid-feed45",
+ "job": "cr-newin",
+ "format": "feed45",
+ "items": {
+  "min": 1,
+  "max": 10,
+  "perPage": {
+   "default": 1,
+   "allowed": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "fields": [
+   {
+    "key": "name",
+    "label": [
+     "Name",
+     "नाम"
+    ],
+    "multiline": true,
+    "placeholder": [
+     "Name",
+     "नाम"
+    ]
+   },
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   },
+   {
+    "key": "note",
+    "label": [
+     "Note",
+     "नोट"
+    ],
+    "optional": true,
+    "multiline": true
+   }
+  ],
+  "photo": 1
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal",
+   "upper"
+  ],
+  "aligns": [
+   "start",
+   "centre"
+  ]
+ },
+ "frames": [
+  "print",
+  "scallop",
+  "cameo",
+  "stack",
+  "deckle",
+  "tag",
+  "roundel",
+  "bleed",
+  "garland",
+  "circle",
+  "scallopc",
+  "ticket",
+  "stamp"
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 72,
+   "size": 34,
+   "maxW": 560
+  },
+  {
+   "k": "items",
+   "layout": "hero",
+   "area": {
+    "x": 72,
+    "y": 180,
+    "w": 936,
+    "h": 1000
+   }
+  },
+  {
+   "k": "counter",
+   "at": {
+    "x": 72,
+    "y": 1236
+   }
+  }
+ ],
+ "tail": []
+}

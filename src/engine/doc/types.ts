@@ -23,15 +23,28 @@ export type ItemsSpec = {
 /** The text options a doc allows (closed lists; the engine applies them). */
 export type TypeSpec = { pairs: TypePair[]; sizes: Size[]; cases: ('normal' | 'upper')[]; aligns: ('start' | 'centre')[] };
 
-export type Layer =
-  | { k: 'ground'; fill?: 'tint' | 'mid' | 'deep' | 'paper' }
-  | { k: 'photo'; slot: 'item' | 'fixed'; frames?: FrameId[] }
-  | { k: 'text'; field: string; role: 'display' | 'body' | 'label'; fit?: { max: number; min: number; lines: number } }
-  | { k: 'sticker'; field: string; shape: 'pill' | 'price' }
-  | { k: 'shape'; shape: 'rule' | 'leaders' }
-  | { k: 'counter' }
-  | { k: 'items'; layout: ItemLayout }
-  | { k: 'plugin'; name: string; args?: Record<string, string | number | boolean> };
+/** A rectangle in POST px (1080 wide; 1350 or 1920 high), the units the mockups use. */
+export type PBox = { x: number; y: number; w: number; h: number };
+/** Colour roles a layer may use; the engine resolves them from the theme (never a hex). */
+export type ColRole = 'ink' | 'ink2' | 'paper' | 'acc' | 'onAcc';
+/** A document word: a post-wide field (cover/end words, e.g. the Restock stamp word). */
+export type DocField = { key: string; label: [string, string]; multiline?: boolean; placeholder?: [string, string]; optional?: boolean };
+
+/**
+ * Layers, drawn in order. A layer with `when` draws only if that shared field is filled (`'field'`) or empty (`'!field'`).
+ * Text fields: `of: 'item'` reads item `item` (0-based) of the page (name | price | note), otherwise a shared field key.
+ */
+export type Layer = { when?: string } & (
+  | { k: 'ground'; fill?: 'bg' | 'paper'; grain?: boolean }
+  | { k: 'photo'; box: PBox | 'full'; of?: 'item' | 'fixed'; index?: number; frames?: FrameId[]; zoom?: number; shade?: 'bottom' | 'top' | 'both' }
+  | { k: 'text'; field: string; of?: 'item'; item?: number; role: 'display' | 'body' | 'label'; box: PBox; fit?: { max: number; min: number; lines: number }; col?: ColRole; weight?: number; pill?: boolean; loud?: boolean; hideEmpty?: boolean }
+  | { k: 'sticker'; field: string; of?: 'item'; item?: number; shape: 'pill' | 'price'; at: { x: number; y: number; anchor?: 'left' | 'right' | 'center' }; h: number; loud?: boolean; outline?: boolean }
+  | { k: 'shape'; shape: 'rule' | 'leaders'; box: PBox; col?: ColRole }
+  | { k: 'wordmark'; x: number; y: number; size: number; maxW?: number; col?: ColRole; pill?: boolean }
+  | { k: 'counter'; at: { x: number; y: number } }
+  | { k: 'items'; layout: ItemLayout; area?: PBox; loud?: 'price' | 'name' | false }
+  | { k: 'plugin'; name: string; box?: PBox; args?: Record<string, string | number | boolean> }
+);
 
 /** Motion as data (M1): enter / settle / loop per layer, defaults per style. */
 export type MotionSpec = {
@@ -50,7 +63,9 @@ export type TemplateDoc = {
   type: TypeSpec;
   /** Frame ids this job offers, preferred order first (≥7 for a photo job). */
   frames: FrameId[];
-  /** Head / body / tail layers; the body layers are drawn once per item on a page. */
+  /** Post-wide words (cover/end), keyed by name. Item words are `items.fields`. */
+  fields?: DocField[];
+  /** Head / tail pages (usually none) and the body page: the body layers are drawn once per PAGE, and its `items` layer lays out that page's items. */
   head: Layer[];
   body: Layer[];
   tail: Layer[];

@@ -1,0 +1,170 @@
+/*
+ * Page side of the doc checker (S1.5): every TemplateDoc (src/templates/creator/docs/*.json + qa/fixtures/docs/*.json) × 3 fake kits × items 1/2/3/4/10 × per-frame allowed ×
+ * type pair × size × case × align × Elegant/Bold × frame × photo size × swatch × short / long names (35 EN, 41 HI), PAIRWISE-sampled (every pair of option values
+ * appears in at least one drawn post), run through creator-rules.ts over what the engine logged. `full` draws the whole product (nightly / local).
+ * Also: 3 sampled motion frames per post once M1 lands (hook `motionTimes`, empty today).
+ */
+import { markLog, JOB_IDS, type CreatorState, type CreatorType, type Fmt, type Look, type Size, type Swatch, TYPE_PAIRS, type FrameId } from '../src/creator/contract';
+import { kitStore } from '../src/creator/kitStore';
+import { loadCreatorFonts } from '../src/creator/fonts';
+import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
+import { designSize, type Img, type Template } from '../src/engine/types';
+import { seqOfLength, seqPages } from '../src/engine/seq';
+import { compileDoc, withPerFrame } from '../src/engine/doc/compile';
+import { offeredFrames } from '../src/engine/doc/frames';
+import type { TemplateDoc } from '../src/engine/doc/types';
+import { FAKE_KITS, LONG_NAME } from './creator-kits';
+import { checkMarks } from './creator-rules';
+import '../src/templates/plugins/all';
+
+void JOB_IDS;
+const DOCS = Object.values({ ...import.meta.glob('../src/templates/creator/docs/*.json', { eager: true, import: 'default' }), ...import.meta.glob('./fixtures/docs/*.json', { eager: true, import: 'default' }) }) as TemplateDoc[];
+
+/** Deterministic greedy all-pairs: rows of value indexes so that every pair of values of any two dimensions shares a row. */
+export function pairwise(dims: number[], seed = 1): number[][] {
+  let s = seed;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const key = (a: number, x: number, b: number, y: number) => `${a}:${x}|${b}:${y}`;
+  const todo = new Set<string>();
+  for (let a = 0; a < dims.length; a++) for (let b = a + 1; b < dims.length; b++) for (let x = 0; x < dims[a]; x++) for (let y = 0; y < dims[b]; y++) todo.add(key(a, x, b, y));
+  const rows: number[][] = [];
+  const gain = (r: number[]) => {
+    let g = 0;
+    for (let a = 0; a < dims.length; a++) for (let b = a + 1; b < dims.length; b++) if (todo.has(key(a, r[a], b, r[b]))) g++;
+    return g;
+  };
+  while (todo.size) {
+    let best: number[] | null = null;
+    let bg = -1;
+    // seed a candidate from an uncovered pair so every round makes progress
+    const [first] = todo;
+    const m = /^(\d+):(\d+)\|(\d+):(\d+)$/.exec(first)!;
+    for (let c = 0; c < 40; c++) {
+      const r = dims.map((n) => Math.floor(rnd() * n));
+      r[+m[1]] = +m[2];
+      r[+m[3]] = +m[4];
+      const g = gain(r);
+      if (g > bg) ((bg = g), (best = r));
+    }
+    rows.push(best!);
+    for (let a = 0; a < dims.length; a++) for (let b = a + 1; b < dims.length; b++) todo.delete(key(a, best![a], b, best![b]));
+  }
+  return rows;
+}
+
+function photo(i: number, ow: number): Img {
+  const c = document.createElement('canvas');
+  c.width = 1200;
+  c.height = 1500;
+  const g = c.getContext('2d')!;
+  const grad = g.createLinearGradient(0, 0, 1200, 1500);
+  grad.addColorStop(0, ['#d9b48a', '#b98a64', '#c9a58a'][i % 3]);
+  grad.addColorStop(1, '#6b4a33');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 1200, 1500);
+  g.fillStyle = '#f1e4cf';
+  g.beginPath();
+  g.ellipse(600, 800, 420, 330, 0, 0, 7);
+  g.fill();
+  return { el: c, w: c.width, h: c.height, info: { ow, oh: Math.round(ow * 1.25), state: 'done', refine: 'none', kind: 'none', faces: [], focus: { x: 0.5, y: 0.55 } } };
+}
+
+const NAMES = {
+  en: ['Dark chocolate truffle', 'Gulkand pista tart', 'Red velvet slice', 'Lotus Biscoff jar', 'Walnut brownie box', 'Orange poppyseed loaf', 'Banana walnut loaf', 'Marble tea cake', 'Brown butter cookies', 'Fudge brownies'],
+  hi: ['दुल्हन मेहंदी', 'अरेबिक मेहंदी', 'हाथ की मेहंदी', 'फ़ेशियल', 'थ्रेडिंग', 'वैक्सिंग', 'हेयर स्पा', 'मैनीक्योर', 'पेडीक्योर', 'ब्लीच'],
+};
+const NOTES = { en: ['Baked this morning, no preservatives', 'Small batch, limited'], hi: ['आज सुबह बनी, ताज़ा', 'सीमित मात्रा'] };
+
+const canvas = document.createElement("canvas");
+const SHOT_K = 0.3;
+void SHOT_K;
+const FLOORS: CreatorType['size'][] = ['S', 'M', 'L'];
+
+type Combo = { kit: string; items: number; per: number; pair: CreatorType['pair']; tsize: Size; upper: boolean; centre: boolean; bold: boolean; frame: FrameId; psize: Size; sw: Swatch; long: boolean };
+
+function drawCheck(doc: TemplateDoc, base: Template, c: Combo) {
+  const kit = FAKE_KITS[c.kit as 'k1'];
+  const hi = kit.lang === 'hi';
+  const tpl = withPerFrame(base, c.per);
+  const seq = seqOfLength(base.seq!, c.items);
+  const look: Look = { style: c.bold ? 'bold' : 'elegant', size: c.psize, frame: c.frame, swatch: c.sw };
+  const type: CreatorType = { pair: c.pair, size: c.tsize, case: c.upper ? 'upper' : 'normal', align: c.centre ? 'centre' : 'start' };
+  const state: CreatorState = { job: doc.job, fmt: doc.format as Fmt, look, type, perFrame: c.per, show: {} };
+  const raw = doc.items.photo ? seq.map((_, i) => photo(i, kit.photoOw)) : [];
+  const text: Record<string, string> = {};
+  seq.forEach((s, i) => {
+    const names = hi ? NAMES.hi : NAMES.en;
+    text[`${s.id}.name`] = c.long && i === 0 ? (hi ? LONG_NAME.hi : LONG_NAME.en) : names[i % names.length];
+    text[`${s.id}.price`] = ['₹1,100', '₹450 / kg', '₹90', '₹2,100'][i % 4];
+    text[`${s.id}.note`] = (hi ? NOTES.hi : NOTES.en)[i % 2];
+  });
+  const pages = seqPages(tpl.seq!, seq);
+  const { w, h } = designSize(tpl, undefined, pages);
+  canvas.width = Math.round(w * 0.3);
+  canvas.height = Math.round(h * 0.3);
+  const input: RenderInput = { template: tpl, photos: raw, text, accent: tpl.accents[0], watermark: true, seq, creator: { kit, look, fmt: state.fmt, sharp: raw.map(() => kit.photoOw >= 1600), type, perFrame: c.per, show: {} } };
+  markLog.marks.length = 0;
+  markLog.on = true;
+  try {
+    renderFrame(canvas, input, STILL_TIME);
+  } finally {
+    markLog.on = false;
+  }
+  return checkMarks(markLog.marks.slice(), state.fmt, pages);
+}
+
+export async function runDocs(full = false) {
+  await loadCreatorFonts();
+  await document.fonts.ready;
+  const t0 = performance.now();
+  const res: Record<string, { combos: number; pass: number; minPx: number; texts: number }> = {};
+  const fails: { where: string; fails: string[] }[] = [];
+  for (const doc of DOCS) {
+    const base = compileDoc(doc);
+    const r = (res[doc.id] = { combos: 0, pass: 0, minPx: 999, texts: 0 });
+    const counts = [1, 2, 3, 4, 10].filter((n) => n >= doc.items.min && n <= doc.items.max);
+    const frames = doc.items.photo ? offeredFrames(doc) : [doc.frames[0]];
+    const pairs = doc.type.pairs;
+    const dims = { kit: Object.keys(FAKE_KITS), items: counts, per: doc.items.perPage.allowed, pair: pairs, tsize: FLOORS, case: [false, true], align: [false, true], style: [false, true], frame: frames, psize: FLOORS, sw: ['tint', 'mid', 'deep'] as Swatch[], long: [false, true] };
+    const names = Object.keys(dims) as (keyof typeof dims)[];
+    const sizes = names.map((k) => dims[k].length);
+    const rows = full ? cartesian(sizes) : pairwise(sizes, 7);
+    for (const row of rows) {
+      const v = Object.fromEntries(names.map((k, i) => [k, dims[k][row[i]]])) as Record<string, never>;
+      const c: Combo = { kit: v.kit, items: v.items, per: v.per, pair: v.pair, tsize: v.tsize, upper: v.case, centre: v.align, bold: v.style, frame: v.frame, psize: v.psize, sw: v.sw, long: v.long };
+      await kitStore.put(FAKE_KITS[c.kit as 'k1']);
+      const verdict = drawCheck(doc, base, c);
+      r.combos++;
+      r.texts += verdict.texts;
+      r.minPx = Math.min(r.minPx, verdict.minPx || 999);
+      if (verdict.pass) r.pass++;
+      else fails.push({ where: `${doc.id} ${JSON.stringify(c)}`, fails: verdict.fails });
+    }
+  }
+  await kitStore.del();
+  return { res, fails, ms: Math.round(performance.now() - t0) };
+}
+
+function cartesian(sizes: number[]): number[][] {
+  let out: number[][] = [[]];
+  for (const n of sizes) out = out.flatMap((r) => Array.from({ length: n }, (_, i) => [...r, i]));
+  return out;
+}
+void TYPE_PAIRS;
+(window as unknown as { creatorCheckDocs: typeof runDocs }).creatorCheckDocs = runDocs;
+
+/** For eyeballing: one post drawn at 1/2 size as a PNG data URL. */
+export function shot(id: string, c: Combo): string {
+  const doc = DOCS.find((d) => d.id === id)!;
+  kitStore.put(FAKE_KITS[c.kit as 'k1']);
+  const base = compileDoc(doc);
+  const out = document.createElement('canvas');
+  const prev = canvas.width;
+  void prev;
+  drawCheck(doc, base, c);
+  out.width = canvas.width;
+  out.height = canvas.height;
+  out.getContext('2d')!.drawImage(canvas, 0, 0);
+  return out.toDataURL('image/png');
+}
+(window as unknown as { creatorShot: typeof shot }).creatorShot = shot;

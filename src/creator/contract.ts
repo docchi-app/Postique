@@ -91,7 +91,17 @@ export type Theme = {
  * `preview`: true in the editor canvas, the Preview sheet and Home thumbs (so a template may draw preview-only chips and add pills: "Framed to look sharper",
  * "Add your offer"); false in export / shareRender, where those never appear.
  */
-export type CreatorDraw = { kit: Kit; look: Look; fmt: Fmt; sharp: boolean[]; preview?: boolean };
+export type CreatorDraw = {
+  kit: Kit;
+  look: Look;
+  fmt: Fmt;
+  sharp: boolean[];
+  preview?: boolean;
+  /** fix-2 (S1): the draft's text options, items per frame and per-field visibility; absent = the defaults (DEFAULT_CREATOR_TYPE, 1, all shown). */
+  type?: CreatorType;
+  perFrame?: number;
+  show?: Record<string, boolean>;
+};
 
 /** The 5 type pairs (each has a Devanagari partner), the text options a post offers. */
 export type TypePair = 'classic' | 'modern' | 'hand' | 'display' | 'mono';

@@ -1,0 +1,109 @@
+/*
+ * compileDoc (S1.1): TemplateDoc → an ordinary `Template` (study A §2.1). Items are seq bodies (S0.2); the page grouping (`perFrame`) is applied by the draw
+ * and, for the slide COUNT, by `withPerFrame(tpl, n)`. Everything that reads templates today (Home, codec, seq.ts, render, export) keeps working.
+ */
+import { creatorOf } from '../../templates/creator/stubs';
+import { themeOf } from '../../creator/oklch';
+import { SLIDE_W, type Field, type Slide, type Template } from '../types';
+import { defaultSeq, defineSeq, slideList } from '../seq';
+import type { SeqSlide } from '../types';
+import { drawPage, type PageData, type PageItem } from './draw';
+import { validateDoc } from './validate';
+import '../../templates/plugins/all';
+import type { TemplateDoc } from './types';
+
+const noop = () => {};
+const ENGINE_NAME: Record<string, [string, string]> = {
+  'cr-newin': ['New in', 'नया आया'],
+  'cr-offer': ['Offer', 'ऑफ़र'],
+  'cr-restock': ['Restock', 'फिर से आ गया'],
+  'cr-prices': ['Price list', 'रेट लिस्ट'],
+};
+
+/** Pages of a post: the head/tail pages and the bodies grouped `per` at a time (the last group may be shorter). Mirrors seq.ts `slidesOf` for any `per`. */
+export function pagesFor(tpl: Template, seq: SeqSlide[], per: number) {
+  const out: { kind: 'head' | 'body' | 'tail'; slots: number[]; ids: string[] }[] = [];
+  let group: { slots: number[]; ids: string[] } | null = null;
+  const close = () => group && (out.push({ kind: 'body', ...group }), (group = null));
+  for (const p of slideList(tpl, seq)) {
+    if (p.kind === 'body') {
+      group ??= { slots: [], ids: [] };
+      group.slots.push(...p.slots);
+      group.ids.push(p.id!);
+      if (group.ids.length === per) close();
+    } else {
+      if (p.kind === 'tail') close();
+      out.push({ kind: p.kind, slots: p.slots, ids: [] });
+    }
+  }
+  close();
+  return out;
+}
+
+export function compileDoc(doc: TemplateDoc): Template {
+  const errs = validateDoc(doc);
+  if (errs.length) throw new Error('template doc ' + doc.id + ':\n  ' + errs.join('\n  '));
+  const [en, hi] = ENGINE_NAME[doc.job];
+  const itemFields: Field[] = doc.items.fields.map((f) => ({ key: f.key, label: f.label[0], labelHi: f.label[1], value: '', multiline: f.multiline, placeholder: f.placeholder?.[0] }));
+  const shared: Field[] = (doc.fields ?? []).map((f) => ({ key: f.key, label: f.label[0], labelHi: f.label[1], value: '', multiline: f.multiline, placeholder: f.placeholder?.[0] }));
+  const edge = (layers: unknown[]): Slide[] => (layers.length ? [{ fields: [], draw: noop }] : []);
+  const body: Slide = { slots: doc.items.photo, fields: itemFields, draw: noop };
+  const bank = Array.from({ length: doc.items.max }, () => ({}) as Record<string, string>);
+  const tpl: Template = defineSeq({
+    id: doc.id,
+    light: true,
+    name: en + (doc.format === 'feed45' ? ' (post)' : ''),
+    nameHi: hi,
+    categories: ['shops'],
+    duration: 6,
+    accents: ['#B5506B'],
+    seq: {
+      head: edge(doc.head),
+      body: [body],
+      tail: edge(doc.tail),
+      min: doc.items.min,
+      max: doc.items.max,
+      def: doc.items.min,
+      perPage: doc.items.perPage.default,
+      shared,
+      fixed: 0,
+      fixedSamples: [],
+      samplePool: ['mithai'],
+      unit: { en: ['item', 'items'], hi: ['आइटम', 'आइटम'] },
+      badge: { en: `${doc.items.min}–${doc.items.max} items`, hi: `${doc.items.min}–${doc.items.max} आइटम` },
+      bank: { en: bank, hinglish: bank, hindi: bank },
+      copy: { hinglish: {}, hindi: {} },
+    },
+  });
+  tpl.draw = (a) => {
+    const c = creatorOf(a, doc.job, doc.format);
+    const th = themeOf(c.kit, c.look);
+    const seq = a.seq ?? defaultSeq(tpl.seq!);
+    const per = Math.max(1, c.perFrame ?? tpl.seq!.perPage ?? 1);
+    const pages = pagesFor(tpl, seq, per);
+    const count = pages.length;
+    const m = a.ctx.getTransform();
+    pages.forEach((pg, i) => {
+      // a page far off the canvas is skipped (as defineSeq does): the strip draws on demand
+      const x0 = m.a * (i * SLIDE_W - 48) + m.e;
+      const x1 = m.a * ((i + 1) * SLIDE_W + 48) + m.e;
+      if (x1 <= 0 || x0 >= a.ctx.canvas.width) return;
+      const items: PageItem[] = pg.ids.map((id, j) => ({
+        id,
+        name: a.text[`${id}.name`] ?? '',
+        price: a.text[`${id}.price`] ?? '',
+        note: a.text[`${id}.note`] ?? '',
+        photo: a.photos[pg.slots[j]],
+        sharp: !!c.sharp[pg.slots[j]],
+      }));
+      const page: PageData = { kind: pg.kind, index: i, count, items, shared: a.text };
+      a.ctx.save();
+      drawPage(a.ctx, doc, pg.kind === 'head' ? doc.head : pg.kind === 'tail' ? doc.tail : doc.body, page, c, th, i);
+      a.ctx.restore();
+    });
+  };
+  return tpl;
+}
+
+/** The same template with `n` items per frame, for the slide COUNT (seq.ts reads `perPage` from the spec). Words, photos and ids are unchanged. */
+export const withPerFrame = (tpl: Template, n: number): Template => (tpl.seq && (tpl.seq.perPage ?? 1) !== n ? { ...tpl, seq: { ...tpl.seq, perPage: n }, draw: tpl.draw } : tpl);

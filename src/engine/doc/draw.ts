@@ -1,0 +1,237 @@
+/*
+ * The layer interpreter (S1.2): draws one PAGE of a compiled doc in post px. Compile once, lay out once per input change (fit results are memoised,
+ * so a redraw measures nothing new), draw per frame. No eval, no URLs; behaviour JSON cannot say is a plugin (src/templates/plugins).
+ */
+import { PX, type Kit, type Look, type Theme, type FrameId, type CreatorDraw } from '../../creator/contract';
+import { fitText, type FitResult } from '../../creator/fit';
+import { markFit } from '../../creator/marks';
+import { PAPER } from '../../creator/oklch';
+import { isDevanagari } from '../text';
+import { addMark, fill, frame, ink2, makeCx, onAcc, paperGrain, post, pricePill, pill, txt, wordmark, type Cx } from '../../templates/creator/kitdraw';
+import type { Img } from '../types';
+import { FLOOR, fontOf, leadOf, trackOf, optsOf, type DocRole, type TextOpts } from './typeopts';
+import { STYLES } from './styles';
+import { boxFor, cellsOf, DEFAULT_AREA, SQUARE } from './itemlayout';
+import { autoFrameDoc } from './frames';
+import { getPlugin } from '../../templates/plugins';
+import type { ColRole, Layer, PBox, TemplateDoc } from './types';
+
+export type PageItem = { id: string; name: string; price: string; note: string; photo?: Img; sharp: boolean };
+export type PageData = { kind: 'head' | 'body' | 'tail'; index: number; count: number; items: PageItem[]; shared: Record<string, string> };
+export type Rt = { cx: Cx; doc: TemplateDoc; page: PageData; opt: TextOpts; show: Record<string, boolean>; look: Look; kit: Kit; th: Theme; W: number; H: number; hi: boolean; c: CreatorDraw };
+
+const PHOTO_SCALE = { S: 0.8, M: 0.9, L: 1 } as const;
+
+/* ------------------------------------------------------------------ fit memo (layout once per input change) */
+
+const fits = new Map<string, FitResult>();
+function fitMemo(ctx: CanvasRenderingContext2D, s: string, w: number, h: number, lines: number, max: number, min: number, lh: number, font: (px: number) => string, track: number): FitResult {
+  const key = `${font(max)}|${s}|${w}|${h}|${lines}|${max}|${min}|${lh}`;
+  let r = fits.get(key);
+  if (!r) {
+    r = fitText(ctx, s, { w, h }, { lines, size: max, min, lh, font, spacing: track || undefined });
+    if (fits.size > 400) fits.clear();
+    fits.set(key, r);
+  }
+  return r;
+}
+
+const colOf = (rt: Rt, c: ColRole | undefined, dflt: ColRole = 'ink') => {
+  switch (c ?? dflt) {
+    case 'ink2': return ink2(rt.th);
+    case 'paper': return PAPER;
+    case 'acc': return rt.th.acc;
+    case 'onAcc': return onAcc(rt.th);
+    default: return rt.th.ink;
+  }
+};
+
+/* ------------------------------------------------------------------ words */
+
+/** A shared field's or an item's word, honouring `show` (an optional line switched off reads as empty). */
+export const wordOf = (rt: Rt, field: string, item?: number): string => {
+  if (rt.show[field] === false) return '';
+  const v = item === undefined ? rt.page.shared[field] : rt.page.items[item]?.[field as 'name' | 'price' | 'note'];
+  return (v ?? '').trim();
+};
+
+export type TextArgs = { role: DocRole; box: PBox; max: number; min: number; lines: number; col: string; weight?: number; pill?: boolean; loud?: boolean; tag: string; placeholder?: string; /** An optional line that does not fit at its floor is left off the post (never overflows, never fails the checker). */ dropLong?: boolean };
+
+/** Fits and draws a word in a box with the post's text options; returns the ink extent (post px) or null when nothing was drawn. */
+export function drawWord(rt: Rt, value: string, a: TextArgs) {
+  const { cx, opt } = rt;
+  const { ctx } = cx;
+  const empty = !value;
+  const raw = empty ? (rt.c.preview ? (a.placeholder ?? '') : '') : value;
+  if (!raw) return null;
+  const hi = isDevanagari(raw);
+  const s = opt.upper && !hi ? raw.toUpperCase() : raw;
+  const max = Math.max(FLOOR, Math.round(a.max * opt.scale));
+  const min = Math.min(max, Math.max(FLOOR, a.min));
+  const lh = leadOf(opt.pair, a.role, hi);
+  const track = trackOf(opt.pair, a.role, hi);
+  const font = (px: number) => fontOf(opt.pair, a.role, px, hi);
+  const r = fitMemo(ctx, s, a.box.w, a.box.h, a.lines, max, min, lh, font, track);
+  if (a.dropLong && r.state === 'long') return null;
+  if (!empty) markFit(r, a.tag, s);
+  const centre = opt.centre;
+  const x = centre ? a.box.x + a.box.w / 2 : a.box.x;
+  if (empty) {
+    // a placeholder looks like a placeholder: dimmed and italic, never logged (preview only, X2)
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    ctx.font = 'italic ' + font(r.size);
+    ctx.fillStyle = a.col;
+    ctx.textAlign = centre ? 'center' : 'left';
+    ctx.textBaseline = 'alphabetic';
+    r.lines.forEach((ln, i) => ctx.fillText(ln, x, a.box.y + i * lh * r.size + r.size * 0.85));
+    ctx.restore();
+    return { x0: a.box.x, x1: a.box.x + a.box.w, y0: a.box.y, y1: a.box.y + r.lines.length * lh * r.size, lh: lh * r.size, n: r.lines.length, empty: true };
+  }
+  const e = txt(cx, '', x, a.box.y, { role: 'body', font: font(r.size), size: r.size, lines: r.lines, col: a.col, align: centre ? 'center' : 'left', lead: lh, pill: a.pill, loud: a.loud, tag: a.tag, hi, track: track ? track : undefined });
+  return { ...e, empty: false };
+}
+
+/* ------------------------------------------------------------------ one item cell */
+
+function drawItem(rt: Rt, i: number, cell: ReturnType<typeof cellsOf>[number], loud: 'price' | 'name' | false, layout: string) {
+  const { cx, th, look, kit } = rt;
+  const it = rt.page.items[i];
+  const st = STYLES[look.style];
+  const list = layout === 'list';
+  if (!list) {
+    const af = autoFrameDoc(rt.doc, look.frame, it.sharp, kit);
+    const sc = PHOTO_SCALE[look.size];
+    const pb = { x: cell.photo.x + (cell.photo.w * (1 - sc)) / 2, y: cell.photo.y + (cell.photo.h * (1 - sc)) / 2, w: cell.photo.w * sc, h: cell.photo.h * sc };
+    const sub: Cx = { ...cx, photo: it.photo, sharp: it.sharp };
+    frame(sub, af.frame, boxFor(af.frame, pb), look.size, { zoom: 1.06, seed: 7 + i });
+  }
+  const t = cell.text;
+  const col = th.ink;
+  const nameLines = rt.page.items.length >= 3 && !cell.wide ? 2 : cell.wide && !list ? 3 : 2;
+  const nameBox = list ? { x: t.x, y: t.y + (t.h - 40) / 2, w: t.w * 0.64, h: 80 } : { x: t.x, y: t.y, w: t.w, h: Math.min(t.h * 0.5, 150) };
+  const nm = drawWord(rt, wordOf(rt, 'name', i), { role: 'display', box: nameBox, max: list ? 40 : rt.page.items.length === 1 ? 64 : 48, min: FLOOR, lines: list ? 1 : nameLines, col, tag: 'item name', loud: loud === 'name' && i === 0, placeholder: 'Name' });
+  let y = (nm ? nm.y1 + 14 : t.y) ;
+  const price = wordOf(rt, 'price', i);
+  if (list) {
+    if (price) pricePill(cx, price, { x: t.x + t.w, y: t.y + (t.h - 56) / 2, h: 56, size: 30, anchor: 'right', bg: 'transparent', border: th.ink, col: th.ink, loud: loud === 'price' && i === 0 });
+    return;
+  }
+  if (price) {
+    const px = rt.opt.centre ? t.x + t.w / 2 : t.x;
+    const bg = st.pillSolid ? th.acc : 'transparent';
+    pricePill(cx, price, { x: px, y, h: 56, size: 30, anchor: rt.opt.centre ? 'center' : 'left', bg, border: st.pillSolid ? undefined : th.ink, col: st.pillSolid ? onAcc(th) : th.ink, loud: loud === 'price' && i === 0 });
+    y += 68;
+  }
+  const note = wordOf(rt, 'note', i);
+  if (note && y + 40 <= t.y + t.h) drawWord(rt, note, { role: 'body', box: { x: t.x, y, w: t.w, h: t.y + t.h - y }, max: 32, min: FLOOR, lines: 2, col: ink2(th), tag: 'item note', dropLong: true });
+}
+
+/* ------------------------------------------------------------------ layers */
+
+function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
+  const { cx, th, W, H } = rt;
+  const { ctx } = cx;
+  if (L.when) {
+    const neg = L.when.startsWith('!');
+    const key = neg ? L.when.slice(1) : L.when;
+    const filled = !!wordOf(rt, key) || !!wordOf(rt, key, 0);
+    if (filled === neg) return;
+  }
+  switch (L.k) {
+    case 'ground':
+      fill(cx, 0, 0, W, H, L.fill === 'paper' ? th.paper : th.bg);
+      if (L.grain) grainLater.on = true;
+      return;
+    case 'photo': {
+      const it = rt.page.items[L.index ?? 0];
+      const box = L.box === 'full' ? { x: 0, y: 0, w: W, h: H } : L.box;
+      const af = autoFrameDoc(rt.doc, L.frames?.[0] ?? rt.look.frame, !!it?.sharp, rt.kit);
+      const sub: Cx = { ...cx, photo: it?.photo, sharp: !!it?.sharp };
+      frame(sub, af.frame, boxFor(af.frame, box), rt.look.size, { zoom: L.zoom ?? 1.06 });
+      if (L.shade) {
+        const h = Math.round(H * 0.4);
+        if (L.shade !== 'top') {
+          const g = ctx.createLinearGradient(0, H - h, 0, H);
+          g.addColorStop(0, 'rgba(27,23,20,0)');
+          g.addColorStop(0.5, 'rgba(27,23,20,.45)');
+          g.addColorStop(1, `rgba(27,23,20,${STYLES[rt.look.style].shadeBottom})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, H - h, W, h);
+          addMark(cx, { kind: 'shade', x: 0, y: H - h, w: W, h, tag: 'shade' });
+        }
+        if (L.shade !== 'bottom') {
+          const g = ctx.createLinearGradient(0, 0, 0, 300);
+          g.addColorStop(0, 'rgba(27,23,20,.32)');
+          g.addColorStop(1, 'rgba(27,23,20,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, 300);
+          addMark(cx, { kind: 'shade', x: 0, y: 0, w: W, h: 300, tag: 'top shade' });
+        }
+      }
+      return;
+    }
+    case 'text': {
+      const v = wordOf(rt, L.field, L.of === 'item' ? (L.item ?? 0) : undefined);
+      if (!v && L.hideEmpty) return;
+      const f = L.fit ?? { max: L.role === 'display' ? 72 : 36, min: FLOOR, lines: L.role === 'display' ? 2 : 1 };
+      drawWord(rt, v, { role: L.role, box: L.box, max: f.max, min: f.min, lines: f.lines, col: colOf(rt, L.col), pill: L.pill, loud: L.loud, tag: L.field, placeholder: rt.doc.fields?.find((d) => d.key === L.field)?.placeholder?.[rt.hi ? 1 : 0] });
+      return;
+    }
+    case 'sticker': {
+      const v = wordOf(rt, L.field, L.of === 'item' ? (L.item ?? 0) : undefined);
+      if (!v) return;
+      const solid = STYLES[rt.look.style].pillSolid && !L.outline;
+      if (L.shape === 'price') pricePill(cx, v, { x: L.at.x, y: L.at.y, h: L.h, anchor: L.at.anchor, bg: solid ? th.acc : 'transparent', border: solid ? undefined : th.ink, col: solid ? onAcc(th) : th.ink, loud: L.loud });
+      else pill(cx, [{ s: rt.opt.upper && !isDevanagari(v) ? v.toUpperCase() : v, font: fontOf(rt.opt.pair, 'label', Math.round(L.h * 0.5), isDevanagari(v)), gap: 0 }], { x: L.at.x, y: L.at.y, h: L.h, anchor: L.at.anchor, bg: solid ? th.acc : 'transparent', border: solid ? undefined : th.ink, col: solid ? onAcc(th) : th.ink, loud: L.loud });
+      return;
+    }
+    case 'shape':
+      if (L.shape === 'rule') {
+        ctx.fillStyle = colOf(rt, L.col, 'ink2');
+        ctx.fillRect(L.box.x, L.box.y, L.box.w, STYLES[rt.look.style].ruleW);
+      }
+      return;
+    case 'wordmark':
+      wordmark(cx, L.x, L.y, L.size, colOf(rt, L.col), { maxW: L.maxW, pill: L.pill });
+      return;
+    case 'counter': {
+      if (rt.page.count < 2) return;
+      const s = `${rt.page.index + 1} / ${rt.page.count}`;
+      txt(cx, s, L.at.x, L.at.y, { role: 'lab', size: 28, col: ink2(th), tag: 'counter' });
+      return;
+    }
+    case 'items': {
+      const tall = H > 1500;
+      const area = L.area ?? DEFAULT_AREA[tall ? 'tall' : 'feed45'];
+      const n = rt.page.items.length;
+      const cells = cellsOf(L.layout, n, area, tall);
+      const loud = L.loud === undefined ? 'price' : L.loud;
+      cells.forEach((c, i) => drawItem(rt, i, c, loud, L.layout));
+      return;
+    }
+    case 'plugin': {
+      const fn = getPlugin(L.name);
+      if (fn) {
+        ctx.save();
+        fn(rt, L.box ?? { x: 0, y: 0, w: W, h: H }, L.args ?? {});
+        ctx.restore();
+      }
+    }
+  }
+}
+
+/** Draws one page of `layers` at strip slide `slide` (the page's x in the strip). */
+export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers: Layer[], page: PageData, c: CreatorDraw, th: Theme, slide: number) {
+  const H = c.fmt === 'feed45' ? 1350 : 1920;
+  const cx = makeCx(ctx, c, page.shared, undefined, th, slide);
+  const grain = { on: false };
+  const rt: Rt = { cx, doc, page, opt: optsOf(c.type), show: c.show ?? {}, look: c.look, kit: c.kit, th, W: 1080, H, hi: cx.hi, c };
+  post(cx, H, () => {
+    for (const L of layers) drawLayer(rt, L, grain);
+    if (grain.on) paperGrain(cx, 1080, H);
+  });
+}
+
+export { PX, SQUARE };
+export type { FrameId };

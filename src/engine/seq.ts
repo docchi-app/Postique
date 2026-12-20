@@ -185,7 +185,7 @@ export function bodyEdited(tpl: Template, { id, v }: SeqSlide, text: Record<stri
 /** Every field of the post in reading order, with a body's keys namespaced and a heading above each slide's group. */
 export function seqFields(tpl: Template, seq: SeqSlide[]): Field[] {
   const spec = tpl.seq!;
-  const out: Field[] = [];
+  const out: Field[] = [...(spec.shared ?? [])];
   const list = slideList(tpl, seq);
   const counts = countsOf(tpl, seq);
   list.forEach((p, i) => {
@@ -216,6 +216,7 @@ export function seqText(tpl: Template, seq: SeqSlide[], set: SetId): Record<stri
   const spec = tpl.seq!;
   const c = countsOf(tpl, seq);
   const out: Record<string, string> = {};
+  for (const f of spec.shared ?? []) out[f.key] = set === 'en' ? f.value : (spec.copy[set][f.key] ?? f.value);
   for (const p of slideList(tpl, seq)) {
     for (const f of p.slide.fields) {
       if (p.kind === 'body') out[`${p.id}.${f.key}`] = bankText(spec, set, p.id!)[f.key] ?? bankText(spec, 'en', p.id!)[f.key] ?? '';
