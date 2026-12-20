@@ -47,7 +47,9 @@ import type { ReelLen as ReelLenT } from '../engine/beat/types';
 import type { ReelMusic, Song } from '../music/types';
 import { inputTiming } from '../engine/render';
 import { creatorDraw } from '../creator/live';
-import type { CreatorState } from '../creator/contract';
+import type { CreatorState, Fmt } from '../creator/contract';
+import { JOBS } from '../creator/jobs';
+import { switchCreatorFmt } from '../creator/panels/format';
 import { creatorR1 } from './shellFlags';
 import { creatorTools, crHint, wordsMeter } from '../creator/tools';
 import { kitStore } from '../creator/kitStore';
@@ -270,6 +272,11 @@ const V2S = {
     add2: 'Add photos',
     sampleOnly: 'Sample picture. Add yours to crop or move.',
     previewAs: 'Preview as',
+    view: 'View',
+    fmtStatus: 'Status 9:16',
+    fmtPost: 'Post 4:5',
+    fmtReel: 'Reel 9:16',
+    safeZones: 'Safe zones',
   },
   hi: {
     tool: { music: 'संगीत', photos: 'फ़ोटो', words: 'शब्द', look: 'लुक', colour: 'रंग', type: 'फ़ॉन्ट' } as Record<Tool, string>,
@@ -315,6 +322,11 @@ const V2S = {
     add2: 'फ़ोटो जोड़ें',
     sampleOnly: 'नमूना तस्वीर। क्रॉप या जगह बदलने के लिए अपनी जोड़ें।',
     previewAs: 'ऐसे देखें',
+    view: 'देखें',
+    fmtStatus: 'स्टेटस 9:16',
+    fmtPost: 'पोस्ट 4:5',
+    fmtReel: 'रील 9:16',
+    safeZones: 'सेफ़ ज़ोन',
   },
 };
 
@@ -380,14 +392,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // The slot whose "may look soft" note is open.
   const [note, setNote] = useState<number | null>(null);
   // Story safe zones: a preview-only overlay of where the apps put their own buttons. The choice is remembered.
-  const [safe, setSafe] = useState<SafePreset | null>(() => {
-    try {
-      const v = localStorage.getItem('postique.safe');
-      return SAFE_PRESETS.includes(v as SafePreset) ? (v as SafePreset) : null;
-    } catch {
-      return null;
-    }
-  });
+  // S3.4: Plain is on at every open: whether a preview is on is never saved, only the preset last used.
+  const [safe, setSafe] = useState<SafePreset | null>(null);
   const [safePreset, setSafePreset] = useState<SafePreset>(() => {
     try {
       const v = localStorage.getItem('postique.safe.preset');
@@ -396,9 +402,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       return 'story';
     }
   });
-  const saveSafe = (on: boolean, preset: SafePreset) => {
+  const saveSafe = (_on: boolean, preset: SafePreset) => {
     try {
-      localStorage.setItem('postique.safe', on ? preset : '');
       localStorage.setItem('postique.safe.preset', preset);
     } catch {
       // Private window: the choice just is not remembered.
@@ -2359,18 +2364,35 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const spec2 = d.tpl.seq;
   const canRm = seqOn && onBody && canRemove(d);
   // A: one row under the picture, always there (so the picture never moves): replay ↻, and the view controls of this kind of post.
-  const pickFormat = (v: SafePreset) => {
+  // S3.4: Personal's View pills (Plain · Story · Status · Reels): a tap on the one that is on does nothing; Plain turns the preview off.
+  const pickView = (v: SafePreset | null) => {
+    if (v === null ? !safeOn : safeOn && safePreset === v) return;
     haptic();
-    if (safeOn && safePreset === v) {
-      setSafe(null);
-      saveSafe(false, v);
-      return;
-    }
-    setSafePreset(v);
-    setSafe(v);
-    saveSafe(true, v);
-    flash((lint.length ? s.safeBad : s.safeOk) + ' ' + s.safeHint);
+    if (v === null) setSafe(null);
+    else (setSafePreset(v), setSafe(v), saveSafe(true, v), flash((lint.length ? s.safeBad : s.safeOk) + ' ' + s.safeHint));
   };
+  // S3.4: a Creator post's View pills are the real formats of its job (they switch the variant being edited) and a separate Safe zones toggle on the 9:16 ones.
+  const crJob = d.creator ? JOBS[d.creator.job] : null;
+  const crFmtLabel = (f: Fmt) => (f === 'feed45' ? t2.fmtPost : f === 'reel916' ? t2.fmtReel : t2.fmtStatus);
+  const crSafePreset: SafePreset = d.creator?.fmt === 'reel916' ? 'reels' : 'status';
+  const crFmtRow =
+    d.creator && crJob ? (
+      <div className="vp cr" role="group" aria-label={t2.view}>
+        {crJob.formats.map((f) => (
+          <button key={f} className={'vp-b' + (d.creator!.fmt === f ? ' on' : '')} aria-pressed={d.creator!.fmt === f} onClick={() => d.creator!.fmt !== f && (haptic(), setSafe(null), setSlide(0), set((x) => switchCreatorFmt(x, f)))}>
+            <span>{crFmtLabel(f)}</span>
+          </button>
+        ))}
+        {d.creator.fmt !== 'feed45' && (
+          <>
+            <i className="vp-sep" aria-hidden />
+            <button className={'vp-b' + (safeOn ? ' on' : '')} aria-pressed={safeOn} onClick={() => (haptic(), safeOn ? setSafe(null) : (setSafePreset(crSafePreset), setSafe(crSafePreset), flash((lint.length ? s.safeBad : s.safeOk) + ' ' + s.safeHint)))}>
+              <span>◎ {t2.safeZones}</span>
+            </button>
+          </>
+        )}
+      </div>
+    ) : null;
   const rowA = (
     <div className={'v2-pager c a-row' + (carousel ? ' car' : '')} ref={pagerRef} role="group" aria-label={carousel ? s.slideOf(slide + 1, pages) : t2.previewAs}>
       {carousel ? (
@@ -2398,14 +2420,19 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             </div>
           )}
         </>
+      ) : story && d.creator ? (
+        crFmtRow
       ) : story ? (
-        <div className="fmt" role="group" aria-label={t2.previewAs}>
-          <span className="fmt-l">{t2.previewAs}</span>
-          {(['story', 'status', 'reels'] as SafePreset[]).map((id) => (
-            <button key={id} className={'fmt-b' + (safeOn && safePreset === id ? ' on' : '')} aria-pressed={safeOn && safePreset === id} onClick={() => pickFormat(id)}>
-              {id === 'story' ? s.safeStory : id === 'reels' ? s.safeReels : s.safeStatus}
-            </button>
-          ))}
+        <div className="vp" role="group" aria-label={t2.view}>
+          <span className="vp-l">{t2.view}</span>
+          {([null, 'story', 'status', 'reels'] as (SafePreset | null)[]).map((id) => {
+            const on = id === null ? !safeOn : safeOn && safePreset === id;
+            return (
+              <button key={id ?? 'plain'} className={'vp-b' + (on ? ' on' : '')} aria-pressed={on} onClick={() => pickView(id)}>
+                <span>{id === null ? t2.frameClean : id === 'story' ? s.safeStory : id === 'reels' ? s.safeReels : s.safeStatus}</span>
+              </button>
+            );
+          })}
         </div>
       ) : puzzle ? (
         <div className="fmt" role="group" aria-label={t2.previewAs}>
@@ -2533,7 +2560,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {previewBox}
           </div>
         </div>
-        {rowHidden || kb ? null : rowA}
+        {rowHidden || kb ? null : carousel && crFmtRow ? <><div className="v2-pager c a-row cr-fmt-row">{crFmtRow}</div>{rowA}</> : rowA}
       </div>
       <div className="v2-dock a">
         {(!open || desktop) && statusText && (

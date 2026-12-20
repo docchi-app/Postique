@@ -1510,3 +1510,70 @@ html[lang='hi'] .h-add svg {
   content: '';
   flex: 0 1 var(--sp-5);
 }
+
+/* S3.4: the View pills (Personal: Plain · Story · Status · Reels; Creator: the job's formats + Safe zones). 32 px visual, 44 px hit, auto width. */
+.vp {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: 48px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  justify-content: safe center;
+  padding: 0 var(--gutter);
+}
+.vp::after {
+  content: '';
+  flex: none;
+  width: var(--sp-3);
+}
+.vp::-webkit-scrollbar {
+  display: none;
+}
+.vp-l {
+  flex: none;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-right: var(--sp-2);
+}
+.vp-b {
+  flex: none;
+  height: 44px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+}
+.vp-b > span {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--sp-2);
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  transition: color var(--fast) ease, background-color var(--fast) ease;
+}
+.vp-b.on {
+  color: #111;
+}
+.vp-b.on > span {
+  background: var(--accent);
+  box-shadow: none;
+}
+.vp-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--sp-1);
+  background: var(--line);
+}
+html[lang='hi'] .vp-b > span {
+  line-height: 1.5;
+}

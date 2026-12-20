@@ -52,7 +52,7 @@ for (const [w, h] of [[360, 640], [390, 844]]) for (const lang of ['en', 'hi']) 
     await page.evaluate((l) => (localStorage.clear(), localStorage.setItem('postique.lang', l)), lang);
     await page.reload();
     await page.waitForSelector('.grid .card');
-    await page.locator('.grid .card').nth(9).tap(); // a story template: text on the picture
+    await page.locator('.grid .card').nth(13).tap(); // "Photo dump story": a story template, text on the picture
   }
   await page.waitForSelector('.editor.v2 .v2-bar', { timeout: 15000 });
   await sleep(1200);
