@@ -86,23 +86,29 @@ function drawCheck(doc: TemplateDoc, base: Template, c: Combo) {
   const kit = FAKE_KITS[c.kit as 'k1'];
   const hi = kit.lang === 'hi';
   const tpl = withPerFrame(base, c.per);
-  const seq = seqOfLength(base.seq!, c.items);
+  const reel = !base.seq; // a Reel is a story template with no seq pages: its items are b1..bn on one page
+  const seq = reel ? [] : seqOfLength(base.seq!, c.items);
+  const ids = reel ? Array.from({ length: c.items }, (_, i) => `b${i + 1}`) : seq.map((s) => s.id);
   const look: Look = { style: c.bold ? 'bold' : 'elegant', size: c.psize, frame: c.frame, swatch: c.sw };
   const type: CreatorType = { pair: c.pair, size: c.tsize, case: c.upper ? 'upper' : 'normal', align: c.centre ? 'centre' : 'start' };
   const state: CreatorState = { job: doc.job, fmt: doc.format as Fmt, look, type, perFrame: c.per, show: {} };
-  const raw = doc.items.photo ? seq.map((_, i) => photo(i, kit.photoOw)) : [];
+  const fixedN = doc.items.fixed ?? 0;
+  const raw = [...Array.from({ length: fixedN }, (_, i) => photo(i, kit.photoOw)), ...(doc.items.photo ? ids.map((_, i) => photo(i + fixedN, kit.photoOw)) : [])];
   const text: Record<string, string> = {};
-  seq.forEach((s, i) => {
+  // post-wide words (Offer big/title/ends/kicker, a price list heading): the doc's own placeholder lines stand in for what a person types
+  for (const f of doc.fields ?? []) if (!f.optional || f.key === 'ends') text[f.key] = (f.placeholder ?? f.label)[hi ? 1 : 0];
+  ids.forEach((id, i) => {
+    const s = { id };
     const names = hi ? NAMES.hi : NAMES.en;
     text[`${s.id}.name`] = c.long && i === 0 ? (hi ? LONG_NAME.hi : LONG_NAME.en) : names[i % names.length];
     text[`${s.id}.price`] = ['₹1,100', '₹450 / kg', '₹90', '₹2,100'][i % 4];
     text[`${s.id}.note`] = (hi ? NOTES.hi : NOTES.en)[i % 2];
   });
-  const pages = seqPages(tpl.seq!, seq);
-  const { w, h } = designSize(tpl, undefined, pages);
+  const pages = reel ? 1 : seqPages(tpl.seq!, seq);
+  const { w, h } = designSize(tpl, undefined, reel ? undefined : pages);
   canvas.width = Math.round(w * 0.3);
   canvas.height = Math.round(h * 0.3);
-  const input: RenderInput = { template: tpl, photos: raw, text, accent: tpl.accents[0], watermark: true, seq, creator: { kit, look, fmt: state.fmt, sharp: raw.map(() => kit.photoOw >= 1600), type, perFrame: c.per, show: {} } };
+  const input: RenderInput = { template: tpl, photos: raw, text, accent: tpl.accents[0], watermark: true, ...(reel ? {} : { seq }), creator: { kit, look, fmt: state.fmt, sharp: raw.map(() => kit.photoOw >= 1600), type, perFrame: c.per, show: {} } };
   markLog.marks.length = 0;
   markLog.on = true;
   try {

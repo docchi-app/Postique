@@ -39,6 +39,7 @@ export function validateDoc(doc: TemplateDoc): string[] {
     ls.forEach((L, i) => {
       const w = `${at} ${where}[${i}]`;
       if (!KINDS.includes(L.k)) return void e.push(`${w}: unknown layer ${L.k}`);
+      if (L.k === 'items' && L.plugin && !hasPlugin(L.plugin)) e.push(`${w}: unknown plugin ${L.plugin}`);
       if (L.k === 'plugin' && !hasPlugin(L.name)) e.push(`${w}: unknown plugin ${L.name}`);
       if ((L.k === 'text' || L.k === 'sticker') && L.of !== 'item' && !shared.has(L.field)) e.push(`${w}: ${L.field} is not a shared field`);
       if (L.k === 'text' && L.fit && L.fit.min < 26) e.push(`${w}: fit.min below the 26 px floor`);

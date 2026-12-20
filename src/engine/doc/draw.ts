@@ -218,6 +218,13 @@ function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       return;
     }
     case 'items': {
+      if (L.plugin) {
+        const fn = getPlugin(L.plugin);
+        ctx.save();
+        fn?.(rt, { x: 0, y: 0, w: W, h: H }, L.args ?? {});
+        ctx.restore();
+        return;
+      }
       const tall = H > 1500;
       const area = L.area ?? DEFAULT_AREA[tall ? 'tall' : 'feed45'];
       const n = rt.page.items.length;

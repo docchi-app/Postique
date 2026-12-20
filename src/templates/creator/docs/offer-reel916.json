@@ -1,0 +1,144 @@
+{
+ "schema": 1,
+ "id": "cr-offer-reel916",
+ "job": "cr-offer",
+ "format": "reel916",
+ "items": {
+  "min": 1,
+  "max": 4,
+  "perPage": {
+   "default": 4,
+   "allowed": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "fields": [
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   }
+  ],
+  "photo": 1
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal",
+   "upper"
+  ],
+  "aligns": [
+   "centre"
+  ]
+ },
+ "frames": [
+  "scallopc",
+  "circle",
+  "ticket",
+  "stamp",
+  "print",
+  "deckle",
+  "cameo",
+  "scallop"
+ ],
+ "fields": [
+  {
+   "key": "big",
+   "label": [
+    "Offer %",
+    "ऑफ़र %"
+   ],
+   "placeholder": [
+    "15",
+    "15"
+   ]
+  },
+  {
+   "key": "title",
+   "label": [
+    "What it covers",
+    "किस पर"
+   ],
+   "placeholder": [
+    "on every order above ₹1,500",
+    "हर ₹1,500 से ऊपर के ऑर्डर पर"
+   ]
+  },
+  {
+   "key": "ends",
+   "label": [
+    "Until",
+    "कब तक"
+   ],
+   "placeholder": [
+    "Till Sunday, 21 Dec",
+    "रविवार, 21 दिसंबर तक"
+   ],
+   "optional": true
+  },
+  {
+   "key": "kicker",
+   "label": [
+    "Label",
+    "लेबल"
+   ],
+   "placeholder": [
+    "Special offer",
+    "ख़ास ऑफ़र"
+   ],
+   "optional": true
+  }
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "fill": "bg",
+   "grain": true
+  },
+  {
+   "k": "items",
+   "layout": "hero",
+   "plugin": "ticketStub",
+   "args": {
+    "fmt": "reel916"
+   }
+  }
+ ],
+ "tail": [],
+ "duration": 8,
+ "beat": {
+  "cutEvery": {
+   "short": 2,
+   "long": 2
+  },
+  "outroBeats": {
+   "short": 4,
+   "long": 4
+  },
+  "accents": "bar",
+  "autoPref": "flash",
+  "noCuts": true,
+  "lengths": [
+   "short"
+  ],
+  "stillBeat": 1
+ }
+}

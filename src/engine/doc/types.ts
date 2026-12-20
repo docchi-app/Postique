@@ -46,7 +46,7 @@ export type Layer = { when?: When } & (
   | { k: 'shape'; shape: 'rule' | 'leaders'; box: PBox; col?: ColRole }
   | { k: 'wordmark'; x: number; y: number; size: number; maxW?: number; col?: ColRole; pill?: boolean }
   | { k: 'counter'; at: { x: number; y: number } }
-  | { k: 'items'; layout: ItemLayout; area?: PBox; loud?: 'price' | 'name' | false }
+  | { k: 'items'; layout: ItemLayout; area?: PBox; loud?: 'price' | 'name' | false; /** A plugin that draws the items itself (the Price list's menu rows, the Offer card); the engine's own cells are skipped. */ plugin?: string; args?: Record<string, string | number | boolean> }
   | { k: 'plugin'; name: string; box?: PBox; args?: Record<string, string | number | boolean> }
 );
 
