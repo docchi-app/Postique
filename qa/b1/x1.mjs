@@ -59,8 +59,10 @@ const geom = () => {
     const look = sc.querySelector('.cr-look');
     if (/full/.test(cls) && look && bar) {
       const rows = [...look.querySelectorAll('.lk-row')];
-      const low = Math.max(...rows.map((e) => R(e).bottom));
-      if (rows.length < 4) iss.push(`full Look has ${rows.length} rows`);
+      // fix-2 S3-3: the Motion row (5th) sits below the four of M2 and is reached by scrolling (at most 100 px of it); the four still fit without scrolling
+      const low = Math.max(...rows.slice(0, 4).map((e) => R(e).bottom));
+      if (rows.length < 5) iss.push(`full Look has ${rows.length} rows`);
+      if (sc.scrollHeight - sc.clientHeight > 100) iss.push(`full Look scrolls ${sc.scrollHeight - sc.clientHeight} px (Motion row out of easy reach)`);
       if (low > bar.top - 4) iss.push(`full Look: Colours row bottom ${Math.round(low)} under tab bar ${Math.round(bar.top)}`);
       const frameRow = R(rows[2]);
       if (frameRow.bottom > bar.top - 4) iss.push('full Look: Frame row under the tab bar');

@@ -6,18 +6,21 @@ import { autoFrame, JOBS } from '../jobs';
 import { creatorDraw, liveKit } from '../live';
 import { autoFrameDoc, offeredFrames } from '../../engine/doc/frames';
 import { docOf } from './model';
-import type { FrameId, Look, Size, Swatch } from '../contract';
+import { MOTIONS, type FrameId, type Look, type Motion, type Size, type Swatch } from '../contract';
 import { Sep } from '../Dot';
 import { LOOK_STR } from '../strings-b';
 
 /* The Look panel (S3.3): Style · Photo size · Frame · Colour. Half detent = one row of sub-tabs over one strip; full = the four rows. Moved from tools.tsx (fix-2 S3). */
-export type CreatorSub = 'style' | 'size' | 'frame' | 'colour';
-export const CREATOR_SUBS: CreatorSub[] = ['style', 'size', 'frame', 'colour'];
+export type CreatorSub = 'style' | 'size' | 'frame' | 'colour' | 'motion';
+export const CREATOR_SUBS: CreatorSub[] = ['style', 'size', 'frame', 'colour', 'motion'];
 
 /* ------------------------------------------------------------------ Look panel */
 
 /** The sub-tab last used, for the same job only (a different job opens on Size). */
 let last: { job: string; sub: CreatorSub } | null = null;
+
+/** Opens the Look sheet on this sub-tab next time (the preview chip "Framed to look sharper" lands on Frame). */
+export const openLookSub = (job: string, sub: CreatorSub) => void (last = { job, sub });
 
 function FrameGlyph({ f }: { f: FrameId }) {
   const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6 } as const;
@@ -167,7 +170,17 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
       {piDots}
     </div>
   );
-  const rows: Record<CreatorSub, ReactNode> = { style: styleRow, size: sizeRow, frame: frameRow, colour: colourFlat };
+  const curMotion: Motion = c.look.motion ?? 'lively';
+  const motionRow = (
+    <div className="hrow lk-row" style={rowN(4)} role="group" aria-label={T.motion}>
+      {MOTIONS.map((v) => (
+        <button key={v} className={'chip cr-chip' + (curMotion === v ? ' on' : '')} aria-pressed={curMotion === v} onClick={() => curMotion !== v && setLook({ motion: v })}>
+          {v === 'bold' ? T.bold2 : T[v]}
+        </button>
+      ))}
+    </div>
+  );
+  const rows: Record<CreatorSub, ReactNode> = { style: styleRow, size: sizeRow, frame: frameRow, colour: colourFlat, motion: motionRow };
 
   if (horizontal) {
     return (
@@ -201,6 +214,8 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
         </span>
       </div>
       {colourFlat}
+      <h4 className="v2-h">{T.motion}</h4>
+      {motionRow}
     </div>
   );
 }

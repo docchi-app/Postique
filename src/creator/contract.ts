@@ -34,6 +34,9 @@ export const FMT_PX: Record<Fmt, { w: number; h: number }> = {
 /** px of a 1080-wide export per design unit (360 wide). */
 export const PX = 3;
 
+export type Motion = 'calm' | 'lively' | 'bold' | 'none';
+export const MOTIONS: Motion[] = ['calm', 'lively', 'bold', 'none'];
+
 /** The controlled options of a post: Elegant or Bold, photo size, frame and colour swatch. */
 export type Look = {
   style: 'elegant' | 'bold';
@@ -43,6 +46,8 @@ export type Look = {
   /** Optional overrides (fix-2 S3): the paper of a print / ticket / stamp and the ink of the text (ink applies on a light ground only). Absent = today's look. */
   paper?: string;
   ink?: string;
+  /** Motion of the video / reel (fix-2 S3): absent = lively. Read by the motion engine. */
+  motion?: Motion;
 };
 
 /** The kit's colours, all hex. `seed` is what came from the photos (or the kind's fallback); tint/mid/deep are the three swatches. */
@@ -105,6 +110,8 @@ export type CreatorDraw = {
   fmt: Fmt;
   sharp: boolean[];
   preview?: boolean;
+  /** The editor canvas only: preview chips are HTML overlays (creator/chips.tsx), so the engine does not paint its own prompts. */
+  htmlChips?: boolean;
   /** fix-2 (S1): the draft's text options, items per frame and per-field visibility; absent = the defaults (DEFAULT_CREATOR_TYPE, 1, all shown). */
   type?: CreatorType;
   perFrame?: number;

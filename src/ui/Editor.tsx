@@ -50,6 +50,8 @@ import { creatorDraw } from '../creator/live';
 import type { CreatorState, Fmt } from '../creator/contract';
 import { JOBS } from '../creator/jobs';
 import { switchCreatorFmt } from '../creator/panels/format';
+import { PreviewChips } from '../creator/chips';
+import { openLookSub } from '../creator/panels/look';
 import { isOptional, isShown, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
 import { crItems, useCrItem } from '../creator/panels/model';
 import { creatorR1 } from './shellFlags';
@@ -1640,7 +1642,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 // a Creator post shows its soft-photo "!" on the item thumbnails only (the dot on the picture sat on the loud element, H8)
                 marks: tab === 'photos' && !d.creator ? softSlots : undefined,
                 seq: d.seq,
-                creator: creatorDraw(d, true),
+                creator: (() => { const cd = creatorDraw(d, true); return cd && { ...cd, htmlChips: true }; })(),
                 reel: reelOf(d, mctx.beat),
               }}
               audioClock={mctx.state === 'ready' ? reelClock : undefined}
@@ -1652,6 +1654,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               </button>
             )}
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
+            {d.creator && !whole && <PreviewChips d={d} hi={lang === 'hi'} onFrame={() => { openLookSub(d.creator!.job, 'frame'); pickTool('look', false); }} onItems={() => pickTool('items', false)} />}
             {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
             {!whole && activeBox && tool === 'words' && open && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}

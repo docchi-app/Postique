@@ -10,6 +10,7 @@ import { fontOf, trackOf } from '../../engine/doc/typeopts';
 import type { PageItem, Rt } from '../../engine/doc/draw';
 import { fit1, logo, rowsOf, type Row } from './menuRowsText';
 import { addMark, fill, frame, ink2, onAcc, pill, txt } from '../creator/kitdraw';
+import { reportChip } from '../../creator/chips';
 import { dateCopy } from '../datecopy';
 import { copyOf, formatWa } from './ticketStubCopy';
 import { bandFor, bandH, mastPx, MIN_ROW_PX, priceText, rowMetrics, type BandSize } from './menuRowsGeo';
@@ -74,7 +75,8 @@ registerPlugin('menuRows', (rt) => {
   const lab = fit1(rt, (typed || `${c.list} · ${month}`).toUpperCase(), 936, hi ? 30 : 26, 26, 'label');
   txt(cx, lab.lines[0], 540, y, { role: 'lab', size: lab.size, font: lab.font, col: ink2(th), align: 'center', track: hi ? 0 : 0.12, tag: 'label', hi: lab.hi });
   y += 64;
-  if (!rows.length && rt.c.preview) {
+  if (rt.c.htmlChips) reportChip('addPrices', !rows.length);
+  if (!rows.length && rt.c.preview && !rt.c.htmlChips) {
     // day 1: no rows yet: the prompt where the rows go (preview only; a saved post never shows it, X2)
     const g2 = fit1(rt, c.addPrices, 840, 150, 80, 'display');
     ctx.save();
