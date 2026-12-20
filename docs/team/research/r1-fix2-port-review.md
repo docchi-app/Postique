@@ -89,3 +89,62 @@ Verdicts: **OK** · **fix** (concrete, before owner shots) · **BLOCKING** (must
 - P6 Kit footnote is replaced by the city ("Sab kuch eggless bhi milta hai", "Hand-tied and block-printed in Jaipur", "घर पर सेवा, पूरे लखनऊ में" → "Pune"/"Jaipur"/"लखनऊ"). Use the kit's note line.
 - ₹ sits ~2 px above the digit cap height in K1/K2 rows (D-A4 is on the baseline). Align.
 - D-A4 K1 brand stack (mark above, name centred, larger) became an inline mark + name. Acceptable with the band on; with the band off use the stack.
+
+## Re-check (S2c, sheets `s2c-diff/` @0f75650, code feat/r1f2-s2c @534d896)
+Fixed = meets the first review's ask. "Not claimed" = not in the S2c fix list (handoff s2c.md); still open, not blocking.
+
+### Summary
+| Template | Old BLOCKING | Old .ts may be deleted? |
+|---|---|---|
+| Restock | R3 fixed | **Yes** (R1 fixed) |
+| New in | N1 fixed | **Yes** (N1, N2 fixed; N12 can follow) |
+| Offer | none | **Yes** |
+| Price list | P1–P4 fixed | **Yes** (P1b, P7 can follow; P6 known skip) |
+
+### Restock
+- R1 fixed: item names 600 (Latin and Devanagari), pill digits match D-A4.
+- R2 not fixed (not claimed): K2 polaroid still tilts the other way. Minor.
+- R3 **fixed**: centre word sits inside the inner circle on all kits ("3 LEFT", "सिर्फ़ 3 बचे" on 2 lines), ring words keep spaces.
+- R4 not fixed (not claimed): feed 3-up still ~1:2.4 slivers; stamp still sits on item 3, not the frame corner.
+- R5 not fixed (not claimed): headline still last, flat ground.
+- R6 partly: status photos now on the margin; stamp still floats above the list.
+- R7 not fixed (not claimed): K3 ring still ends in a partial repeat ("• फिर से…").
+- hi3items: Devanagari item names fall back to the Devanagari face at 600, no clipping, matras clear. OK.
+
+### New in
+- N1 **fixed**: K2 How-to is K2's own (WhatsApp us / UPI or bank transfer / Delivery), no bakery or Pune words.
+- N2 fixed: recap row back; 3 items = first item + "+2 more" / "+2 और".
+- N12 **new, fix**: recap thumb is ~0.4× D-A4 (≈40 vs ≈95 px on the sheet), name a step smaller, row sits high in the bottom band. Use D-A4's thumb size + item-frame shape.
+- N3 fixed: max 2 segments; gap to brand ≥ 24 px. (K3's 2nd segment "दिसंबर की दुल्हन बुकिंग खुली" is long but fits.)
+- N4 fixed: hero inset as D-A4; K1 knife back.
+- N5, N6, N10 not fixed (not claimed): 3 items still no loud title, K2 no "new in" signal; scallop beads on dark tiles (cookies); K3 roundels still ellipses (feed and status).
+- N7 not fixed (not claimed): K2 caption "new in · december · christmas special" + "december".
+- N8 fixed (photos on the margin, within ~4 px).
+- N9 not fixed (not claimed): K3 title still breaks "राजस्थानी दुल्हन / मेहंदी", a size below D-A4. Feed titles a step smaller than D-A4 on all kits.
+- N11 Devanagari fallback proven (hi3items). Kit K3 item names still Latin: kit data, not template.
+- K3 How-to title is now "ऑर्डर कैसे करें" (D-A4: "बुकिंग कैसे करें"): per-job default; a booking kit should say बुकिंग. Copy note.
+
+### Offer
+- O1 fixed: frame is a pale tint hairline.
+- O2 **partly**: names + prices now under the small items, but items are ≈130 px at 1080 (ask ≈240) and Devanagari names ≈18 px: unreadable on a phone. Still fix.
+- O3 fixed: hero ≈ 80 % of the 1-item size, dead space gone.
+- O4 fixed: K2 small items are rounded rects.
+- O9 **new, fix**: small items overlap the hero's bottom edge: K2 covers the ticket stub ("TILL SUNDAY" band lost at 3 items); Reel 3 items: the circles are half hidden behind the photo. Place them below the hero with ≥ 16 px gap.
+- O5 fixed: scrim behind the number (K3 palm, K1 cake top) reads.
+- O6 fixed: content behind fades out; no half photo above the card.
+- O7 fixed: stack sits in the visible card above the caption zone.
+- O8 **new, minor**: at the 8.6 s hold the card fills only the lower ~55 %; the top ~45 % is plain ground. Raise the card to ~70 % or carry the % on the ground above. Not blocking.
+
+### Price list
+- P1 fixed for K1 (band off) but **P1b new, fix**: the default is now off everywhere (size S), so K2/K3 feed lose the band D-A4 has. Default per kit/format as D-A4.
+- P2 fixed: paging by measured height; K1 15 rows and K3 9 rows fit 1 frame; no 1-row frame.
+- P3 fixed: no orphan header seen.
+- P4 fixed: one size per post; K3 Devanagari rows large and clear.
+- P5 fixed: "3 rows" shows 3 rows + header.
+- P6 known skip (no kit note field): city stays.
+- P7 **new, fix**: K1 status 15 rows are squeezed into 1 frame at ≈0.6× D-A4's row size (D-A4 pages 2 frames). Page before row text drops below ~36 px (Latin) / 40 px (Devanagari) at 1080.
+- ₹ baseline: now aligned. OK.
+- Sparse posts (3–4 rows) leave the lower ~50 % empty; acceptable, could centre.
+
+### Not visual, for lead
+- Editor.tsx:428 does not pass `text` to inputPages (handoff item 2): the Editor preview may page differently from export until S3 fixes it.
