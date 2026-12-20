@@ -106,7 +106,7 @@ try {
     record('check', r, tail(r, /\d+\/\d+ pass in [\d.]+ s/));
   });
   await step('diff', () => {
-    const r = run('diff', 'node', ['qa/creator-diff.mjs'], { env: { URL: URL_DEV, OUT: path.join(OUT, 'diff-sheets') } });
+    const r = run('diff', 'node', ['qa/creator-diff-docs.mjs'], { env: { URL: URL_DEV, OUT: path.join(OUT, 'diff-sheets') } });
     record('diff', r, r.ok ? tail(r, /\d+ diff sheets/) : '');
   });
   await step('colour', () => {

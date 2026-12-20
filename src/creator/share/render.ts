@@ -25,7 +25,6 @@ import type { ReelMusic, Song, Vibe } from '../../music/types';
 import type { Fmt, Kit, KitKind } from '../contract';
 import { headlineKey, postLang } from './headline';
 import { templateFor } from '../jobs';
-import { pricesFrameCount } from '../../templates/creator/prices';
 import { creatorDraw, liveKit } from '../live';
 import { kitStore } from '../kitStore';
 import type { CaptionFacts } from './caption';
@@ -143,17 +142,8 @@ export async function renderDraft(d: Draft, fmt: Fmt, o: RenderOpts = {}): Promi
       const input = { ...base, photos, reel: reelOf({ tpl: dv.tpl, reel: choice }, beat) };
       return [await exportVideo(input, (p) => progress(0.1 + 0.9 * p), bytes && m ? { src: bytes, start: sectionStart(m, beat), vol: m.vol } : undefined, { signal: o.signal })];
     }
-    // A Price list Status draws one frame at a time (8 rows each; Words "Frame no."): every frame is exported, in order, as a multi-file share.
-    const frames = dv.creator?.job === 'cr-prices' && fmt === 'status916' && creator ? pricesFrameCount(creator.kit, 'status916') : 1;
-    if (frames <= 1) return await exportImages({ ...base, photos }, (p) => progress(0.3 + 0.7 * p));
-    const outs: Exported[] = [];
-    for (let i = 1; i <= frames; i++) {
-      abortCheck(o.signal);
-      const [one] = await exportImages({ ...base, text: { ...base.text, page: String(i) }, photos });
-      outs.push({ ...one, name: one.name.replace(/(\.\w+)$/, `-${i}$1`) });
-      progress(0.3 + (0.7 * i) / frames);
-    }
-    return outs;
+    // A Price list Status is a seq post (one story frame per page): exportImages writes every frame, in order.
+    return await exportImages({ ...base, photos }, (p) => progress(0.3 + 0.7 * p));
   } finally {
     release(dv, photos);
     progress(1);

@@ -4,7 +4,7 @@ import type { Img } from '../engine/types';
 import { loadFile, PREVIEW_SIDE } from '../engine/photo';
 import { newId } from '../drafts/store';
 import { setPendingReel } from '../music/handoff';
-import { offerMusic } from '../templates/creator/offerMusic';
+import { offerMusic } from '../templates/plugins/offerMusic';
 import { saver } from '../drafts/queue';
 import { templateOf } from '../drafts/codec';
 import { JOBS, templateFor } from './jobs';

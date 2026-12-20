@@ -7,7 +7,7 @@ import { breakLines, fitText, type FitOpts, type FitResult } from '../../creator
 import type { Fmt, JobId, Look } from '../../creator/contract';
 import { signatureGap } from '../../creator/signature';
 import { face, isHi, LEAD } from './paint';
-import { offerMaker, pricesMaker } from './fitspecs-b2';
+import { offerMaker, pricesMaker } from '../plugins/fitspecs-b2';
 
 export type FitSpec = {
   box: { w: number; h?: number };
