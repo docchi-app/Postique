@@ -145,7 +145,20 @@
    "x": 72,
    "y": 70,
    "size": 36,
-   "maxW": 520
+   "maxW": 520,
+   "when": {
+    "frame": "!print"
+   }
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 70,
+   "size": 36,
+   "maxW": 860,
+   "when": {
+    "frame": "print"
+   }
   },
   {
    "k": "plugin",
@@ -158,7 +171,8 @@
     "loudIfEmpty": true,
     "x": 1008,
     "y": 80,
-    "tag": "label"
+    "tag": "label",
+    "skipOnPrint": true
    }
   },
   {
@@ -172,7 +186,8 @@
    "zoom": 1.06,
    "when": {
     "items": "1"
-   }
+   },
+   "caption": "newIn"
   },
   {
    "k": "text",
@@ -210,7 +225,8 @@
    "h": 64,
    "when": {
     "items": "1"
-   }
+   },
+   "solid": true
   },
   {
    "k": "items",

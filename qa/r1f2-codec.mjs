@@ -68,7 +68,12 @@ const r = await page.evaluate(async () => {
   const personal = TEMPLATES.find((t) => t.seq);
   const pj = JSON.stringify({ tpl: personal.id, raw: [], text: { name: 'x', price: '1' } });
   const dp = await codec.decode(pj, 1, new Map());
-  return { rows, junk: dj.creator, keep: dk.text, personal: { creator: dp.creator, text: dp.text, v: codec.versionOf(dp), tplHas: Object.keys(dp.text).includes('b1.name') }, newer: await thrown('{}', 4), corrupt: await thrown('{', 2), unknownTpl: await thrown(JSON.stringify({ tpl: 'zzz' }), 3), version: codec.VERSION, restockFields: tpl.fields.map((f) => f.key) };
+  // an OLD single-item draft (what R1 saved: name/price/d1-d3 + the order steps) opens with its values in item 1 and nothing lost
+  const oldNew = JSON.stringify({ tpl: 'cr-newin', raw: [], text: { label: 'New in', name: 'Silk dupatta', price: '₹1,850', d1: 'Hand block print', d2: 'Chanderi', d3: 'Two colours', o1: 'DM us' }, creator: { job: 'cr-newin', fmt: 'feed45', look: {} } });
+  const dn = await codec.decode(oldNew, 2, new Map());
+  const oldRes = JSON.stringify({ tpl: 'cr-restock', raw: [], text: { name: 'Cookies', price: '₹480' }, creator: { job: 'cr-restock', fmt: 'feed45', look: {} } });
+  const dr = await codec.decode(oldRes, 2, new Map());
+  return { oldNew: dn.text, oldRes: dr.text, rows, junk: dj.creator, keep: dk.text, personal: { creator: dp.creator, text: dp.text, v: codec.versionOf(dp), tplHas: Object.keys(dp.text).includes('b1.name') }, newer: await thrown('{}', 4), corrupt: await thrown('{', 2), unknownTpl: await thrown(JSON.stringify({ tpl: 'zzz' }), 3), version: codec.VERSION, restockFields: tpl.fields.map((f) => f.key) };
 });
 ok('codec VERSION is 3', r.version === 3);
 const mapped = { name: 'b1.name', title: 'b1.name', price: 'b1.price', sub: 'b1.note' };
@@ -79,6 +84,8 @@ for (const row of r.rows) {
   for (const [from, to] of Object.entries(mapped)) if (has(from) && !(to === 'b1.name' && from === 'title' && has('name'))) want[to] = want[to] ?? 'W-' + from;
   ok(`${row.id}: old words -> item 1 ${JSON.stringify(want)}`, Object.entries(want).every(([k, v]) => row.text[k] === v) && row.keys.every((k) => row.text[k] === 'W-' + k), JSON.stringify(Object.keys(row.text).filter((k) => k.startsWith('b1.'))));
 }
+ok('old New in draft: name/price are item 1; label, d1-d3 and the order steps survive', r.oldNew['b1.name'] === 'Silk dupatta' && r.oldNew['b1.price'] === '₹1,850' && r.oldNew.name === 'Silk dupatta' && r.oldNew.d1 === 'Hand block print' && r.oldNew.d2 === 'Chanderi' && r.oldNew.d3 === 'Two colours' && r.oldNew.label === 'New in' && r.oldNew.o1 === 'DM us');
+ok('old Restock draft: name/price are item 1', r.oldRes['b1.name'] === 'Cookies' && r.oldRes['b1.price'] === '₹480');
 ok('junk creator values fall back to defaults (never CantOpen)', r.junk.type.pair === 'classic' && r.junk.type.size === 'M' && r.junk.type.case === 'normal' && r.junk.type.align === 'start' && r.junk.perFrame === 1 && r.junk.show.a === true && !('b' in r.junk.show));
 ok('an existing b1.name is never overwritten by the migration', r.keep['b1.name'] === 'mine');
 ok('Personal record: no creator, no b1 words, still version 1', !r.personal.creator && !r.personal.tplHas && r.personal.v === 1);

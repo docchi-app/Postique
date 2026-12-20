@@ -3,6 +3,7 @@
  * args: { job, field, key, t, x, y, col?: 'ink'|'paper', pill?: boolean, loud?: boolean, tag? }
  *   field = shared field to read · key = fitspecs key of the box · t = COPY_B key of the fallback ('restockSub', 'newThisWeek', 'howToOrder')
  * `loudIfEmpty`: the kicker is the frame's one loud thing until the first item has a name (a day-1 post still has exactly one).
+ * `skipOnPrint`: not drawn on the print frame once the first item has a name (its caption says it).
  * `t: 'newInMonth'` is the kicker "New in · December" (right-aligned label at x, y). The fit boxes are the ones the Words meter reads (fitspecs.ts).
  */
 import type { JobId } from '../../creator/contract';
@@ -12,6 +13,7 @@ import type { PBox } from '../../engine/doc/types';
 import { fitSpec, fitWord } from '../creator/fitspecs';
 import { PAPER } from '../creator/paint';
 import { ink2, monthName, txt } from '../creator/kitdraw';
+import { autoFrameDoc } from '../../engine/doc/frames';
 import { registerPlugin } from './index';
 
 function defaultLine(rt: Rt, _box: PBox, a: Record<string, string | number | boolean>) {
@@ -21,6 +23,8 @@ function defaultLine(rt: Rt, _box: PBox, a: Record<string, string | number | boo
   const T = cx.T as unknown as Record<string, string>;
   const typed = (rt.page.shared[field] ?? '').trim();
   const kicker = a.t === 'newInMonth';
+  // On the print frame the foot caption carries this line (D-A4); the kicker stays only as the day-1 loud thing, until the first item has a name
+  if (a.skipOnPrint === true && (rt.page.items[0]?.name ?? '').trim() && autoFrameDoc(rt.doc, rt.look.frame, !!rt.page.items[0]?.sharp, rt.kit).frame === 'print') return;
   const s = typed || (kicker ? `${cx.T.newIn}${SEP}${monthName(rt.hi)}` : (T[String(a.t)] ?? ''));
   if (!s) return;
   const fmt = rt.H > 1500 ? 'status916' : 'feed45';

@@ -162,37 +162,16 @@
     "lines": 1
    },
    "weight": 600,
-   "hideEmpty": true,
    "col": "paper",
    "pill": true,
    "when": {
     "frame": "bleed",
     "items": "1"
-   }
-  },
-  {
-   "k": "text",
-   "field": "price",
-   "of": "item",
-   "item": 0,
-   "role": "num",
-   "box": {
-    "x": 648,
-    "y": 1546,
-    "w": 360,
-    "h": 60
    },
-   "fit": {
-    "max": 34,
-    "min": 26,
-    "lines": 1
-   },
-   "hideEmpty": true,
-   "col": "paper",
-   "pill": true,
-   "when": {
-    "frame": "bleed",
-    "items": "1"
+   "trail": {
+    "field": "price",
+    "h": 60,
+    "paper": true
    }
   },
   {
@@ -266,33 +245,13 @@
     "lines": 1
    },
    "weight": 600,
-   "hideEmpty": true,
    "when": {
     "frame": "!bleed",
     "items": "1"
-   }
-  },
-  {
-   "k": "text",
-   "field": "price",
-   "of": "item",
-   "item": 0,
-   "role": "num",
-   "box": {
-    "x": 648,
-    "y": 1546,
-    "w": 360,
+   },
+   "trail": {
+    "field": "price",
     "h": 60
-   },
-   "fit": {
-    "max": 34,
-    "min": 26,
-    "lines": 1
-   },
-   "hideEmpty": true,
-   "when": {
-    "frame": "!bleed",
-    "items": "1"
    }
   },
   {

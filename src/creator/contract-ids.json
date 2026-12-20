@@ -47,33 +47,27 @@
   "templates": {
     "cr-newin": [
       "label",
-      "name",
-      "price",
-      "d1",
-      "d2",
-      "d3",
       "ot",
       "o1",
       "o1s",
       "o2",
       "o2s",
       "o3",
-      "o3s"
+      "o3s",
+      "b1.name",
+      "b1.price"
     ],
     "cr-newin-status916": [
       "label",
-      "name",
-      "price",
-      "d1",
-      "d2",
-      "d3",
       "ot",
       "o1",
       "o1s",
       "o2",
       "o2s",
       "o3",
-      "o3s"
+      "o3s",
+      "b1.name",
+      "b1.price"
     ],
     "cr-offer": [
       "big",
@@ -96,14 +90,14 @@
     "cr-restock": [
       "word",
       "sub",
-      "name",
-      "price"
+      "b1.name",
+      "b1.price"
     ],
     "cr-restock-feed45": [
       "word",
       "sub",
-      "name",
-      "price"
+      "b1.name",
+      "b1.price"
     ],
     "cr-prices": [
       "label"

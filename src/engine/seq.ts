@@ -80,6 +80,8 @@ export function slidesOf(tpl: Template, seq: SeqSlide[]): Placed[][] {
     // A group that is cut short by the end slide is closed before it.
     if (p.kind === 'tail' && group.length) pages.splice(pages.length - 1, 0, group), (group = []);
   }
+  // No end slide (a conditional tail, e.g. New in without a WhatsApp number): the short last group is still a page.
+  if (group.length) pages.push(group);
   return pages;
 }
 

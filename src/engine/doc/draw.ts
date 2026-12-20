@@ -6,8 +6,9 @@ import { PX, type Kit, type Look, type Theme, type FrameId, type CreatorDraw } f
 import { fitText, type FitResult } from '../../creator/fit';
 import { markFit } from '../../creator/marks';
 import { PAPER } from '../../creator/oklch';
+import { INK, face, isHi } from '../../templates/creator/paint';
 import { isDevanagari } from '../text';
-import { addMark, fill, frame, ink2, makeCx, onAcc, paperGrain, post, pricePill, pill, txt, wordmark, type Cx } from '../../templates/creator/kitdraw';
+import { addMark, monthName, statusCta, fill, frame, ink2, makeCx, onAcc, paperGrain, post, pricePill, pill, txt, wordmark, type Cx } from '../../templates/creator/kitdraw';
 import type { Img } from '../types';
 import type { BeatClock } from '../beat/types';
 import { FLOOR, fontOf, leadOf, trackOf, optsOf, type DocRole, type TextOpts } from './typeopts';
@@ -150,6 +151,23 @@ function holds(rt: Rt, w: NonNullable<Layer['when']>): boolean {
   return true;
 }
 
+/** The print frame's caption: hand-set, on the foot of the white card (D-A4: "new in ✦" left, the month right). */
+function printCaption(rt: Rt, typed: string) {
+  const left = typed || `${rt.cx.T.newIn.toLowerCase()} ✦`;
+  const right = monthName(rt.hi).toLowerCase();
+  return (g: CanvasRenderingContext2D, l: { foot: { x: number; y: number; w: number; h: number } | null }) => {
+    if (!l.foot) return;
+    g.font = face('hand', 44, isHi(left) || rt.hi);
+    g.fillStyle = INK;
+    g.textBaseline = 'middle';
+    g.textAlign = 'left';
+    g.fillText(left, l.foot.x, l.foot.y + l.foot.h / 2);
+    g.textAlign = 'right';
+    g.fillText(right, l.foot.x + l.foot.w, l.foot.y + l.foot.h / 2);
+    g.textAlign = 'left';
+  };
+}
+
 function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
   const { cx, th, W, H } = rt;
   const { ctx } = cx;
@@ -164,7 +182,9 @@ function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const box = L.box === 'full' ? { x: 0, y: 0, w: W, h: H } : L.box;
       const af = autoFrameDoc(rt.doc, L.frames?.[0] ?? rt.look.frame, !!it?.sharp, rt.kit);
       const sub: Cx = { ...cx, photo: it?.photo, sharp: !!it?.sharp };
-      frame(sub, af.frame, boxFor(af.frame, box), rt.look.size, { zoom: L.zoom ?? 1.06 });
+      const typed = (rt.page.shared.label ?? '').trim().toLowerCase();
+      const decorate = L.caption && af.frame === 'print' ? printCaption(rt, typed) : undefined;
+      frame(sub, af.frame, boxFor(af.frame, box), rt.look.size, { zoom: L.zoom ?? 1.06, ...(decorate ? { caption: true, rot: -1.4, seed: 5, decorate } : {}) });
       if (L.shade) {
         const h = Math.round(H * 0.4);
         if (L.shade !== 'top') {
@@ -191,13 +211,19 @@ function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const v = wordOf(rt, L.field, L.of === 'item' ? (L.item ?? 0) : undefined);
       if (!v && L.hideEmpty) return;
       const f = L.fit ?? { max: L.role === 'display' ? 72 : 36, min: FLOOR, lines: L.role === 'display' ? 2 : 1 };
-      drawWord(rt, v, { role: L.role, box: L.box, max: f.max, min: f.min, lines: f.lines, col: colOf(rt, L.col), pill: L.pill, loud: L.loud, tag: L.field, placeholder: rt.doc.fields?.find((d) => d.key === L.field)?.placeholder?.[rt.hi ? 1 : 0] });
+      const e = drawWord(rt, v, { role: L.role, box: L.box, max: f.max, min: f.min, lines: f.lines, col: colOf(rt, L.col), pill: L.pill, loud: L.loud, tag: L.field, placeholder: rt.doc.fields?.find((d) => d.key === L.field)?.placeholder?.[rt.hi ? 1 : 0] });
+      const tr = L.trail && wordOf(rt, L.trail.field, L.of === 'item' ? (L.item ?? 0) : undefined);
+      if (tr) {
+        const paper = !!L.trail!.paper;
+        const x = e && !e.empty ? e.x1 + 20 : L.box.x;
+        pricePill(cx, tr, { x, y: L.box.y - 10, h: L.trail!.h, size: 30, bg: paper ? PAPER : 'transparent', border: paper ? PAPER : th.ink, col: paper ? INK : th.ink });
+      }
       return;
     }
     case 'sticker': {
       const v = wordOf(rt, L.field, L.of === 'item' ? (L.item ?? 0) : undefined);
       if (!v) return;
-      const solid = STYLES[rt.look.style].pillSolid && !L.outline;
+      const solid = (L.solid || STYLES[rt.look.style].pillSolid) && !L.outline;
       if (L.shape === 'price') pricePill(cx, v, { x: L.at.x, y: L.at.y, h: L.h, anchor: L.at.anchor, bg: solid ? th.acc : 'transparent', border: solid ? undefined : th.ink, col: solid ? onAcc(th) : th.ink, loud: L.loud });
       else pill(cx, [{ s: rt.opt.upper && !isDevanagari(v) ? v.toUpperCase() : v, font: fontOf(rt.opt.pair, 'label', Math.round(L.h * 0.5), isDevanagari(v)), gap: 0 }], { x: L.at.x, y: L.at.y, h: L.h, anchor: L.at.anchor, bg: solid ? th.acc : 'transparent', border: solid ? undefined : th.ink, col: solid ? onAcc(th) : th.ink, loud: L.loud });
       return;
@@ -210,6 +236,9 @@ function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       return;
     case 'wordmark':
       wordmark(cx, L.x, L.y, L.size, colOf(rt, L.col), { maxW: L.maxW, pill: L.pill });
+      return;
+    case 'cta':
+      statusCta(cx, L.y);
       return;
     case 'counter': {
       if (rt.page.count < 2) return;
