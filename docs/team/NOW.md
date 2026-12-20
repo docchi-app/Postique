@@ -22,7 +22,7 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 
 ## Live children (report to lead #14)
 - R1 FIX-2 (D-076..D-078). Spec features/creator-r1-fix2.md + briefs research/r1-fix2-briefs.md on integration branch feat/creator-r1-fix2 @ e653a04 (S0 dc876e6 + S5 da8c440 merged) (based on feat/creator-r1 1d24b28; R1 merge ON HOLD). Plan DA archived.
-  - Running (sonnet medium, 200K rotation): S1-2 engine follow-ups session_01DKV8rgighgK4MDv73EKiP4 (feat/r1f2-s1 @ ac73934 + S2b merge; S1 rotated at 290K) · S3 UI session_01DKV8rjQj3RQuaoAiYMvrjC (feat/r1f2-s3) · S2a-2 Restock+New in session_01DKV8riRtxTHNmy26trK7yP (feat/r1f2-s2a @ a6f0879; S2a rotated at limit) · S2b Offer+Price list session_01DKV8rfcZpfLHmN92sQ1M6D (feat/r1f2-s2b @ 53f6610, sheets ready, idle), both from S1 checkpoint 4c21b4e · Design DA motion (opus) session_01DKV8rgKUT1W6VT7p1yRxqN reviewing M0 design/r1f2-motion @ 1114122 (M0 archived).
+  - Running (sonnet medium, 200K rotation): S1-2 engine follow-ups session_01DKV8rgighgK4MDv73EKiP4 (feat/r1f2-s1 @ ac73934 + S2b merge; S1 rotated at 290K) · S3 UI session_01DKV8rjQj3RQuaoAiYMvrjC (feat/r1f2-s3) · S2a-2 Restock+New in session_01DKV8riRtxTHNmy26trK7yP (feat/r1f2-s2a @ a6f0879; S2a rotated at limit) · S2b archived (feat/r1f2-s2b, handoff docs/team/handoff/s2b.md; sheets design/r1f2-shots s2b-diff; awaiting Design DA), both from S1 checkpoint 4c21b4e · Design DA motion (opus) session_01DKV8rgKUT1W6VT7p1yRxqN reviewing M0 design/r1f2-motion @ 1114122 (M0 archived).
   - Next: S2a/S2b ports (Design DA diff gate) → Review DA → owner retest. M0 → Design DA → owner page → M1 motion engine. S4 (new 4 via factory) after owner retest. Minimal/Playful + backup exclusion LATER.
 - Creator R1 BUILDING (spec v3 features/creator-r1.md; deadline D-072 ~02:30Z). 16:38Z state:
   - ShareKit MERGED main b586aee/1fec38c (D-073); OTA v4 live (ota/dev/v4 = 1fec38c, dispatched ota_flag=none); v3 frozen at 2f23919. Owner has APK 0e40d36 (10 s timeout), superseded by the Creator preview APK.
@@ -201,4 +201,4 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 - qa/same and qa/exports need the dev server (harness.html), not vite preview.
 - Branch deletion and repo creation are refused from sessions (403).
 
-- Rotation note: child sessions under-estimate their own tokens by ~40-90K; told to hand off at 160K self-estimate; lead checks real context_usage at each check-in.
+- Rotation note: child sessions under-estimate their own tokens by ~40-90K; told to hand off at 160K self-estimate (S2b still hit 331K); context_usage reads 0 mid-turn, so the lead checks it between turns and rotates from outside.
