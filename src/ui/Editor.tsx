@@ -11,12 +11,12 @@ import { onMeasured } from '../engine/quality';
 import { probeSlots, verdictsOf } from '../engine/softphotos';
 import { refineFaces, wouldBenefit } from '../engine/focus';
 import { bandsOf, isStory, lintText, SAFE_PRESETS, textBoxes, type SafePreset } from '../engine/safezones';
-import { STRIP_VIEW } from '../engine/strip';
+import { stripViewOf } from '../engine/strip';
 import { slotBoxes } from '../engine/luma';
 import './editor-v2.css';
 import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropBias, type Img, type SeqSlide, type Template } from '../engine/types';
 import { inputPages } from '../engine/render';
-import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slotMap, slideOfKey } from '../engine/seq';
+import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { sameEdits } from './draftEdits';
 import type { Lang, Strings } from '../i18n';
@@ -47,7 +47,11 @@ import type { ReelLen as ReelLenT } from '../engine/beat/types';
 import type { ReelMusic, Song } from '../music/types';
 import { inputTiming } from '../engine/render';
 import { creatorDraw } from '../creator/live';
-import type { CreatorState } from '../creator/contract';
+import type { CreatorState, Fmt } from '../creator/contract';
+import { JOBS } from '../creator/jobs';
+import { switchCreatorFmt } from '../creator/panels/format';
+import { isOptional, isShown, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
+import { crItems, useCrItem } from '../creator/panels/model';
 import { creatorR1 } from './shellFlags';
 import { creatorTools, crHint, wordsMeter } from '../creator/tools';
 import { kitStore } from '../creator/kitStore';
@@ -218,7 +222,7 @@ function swapLookText(tpl: Template, text: Record<string, string>, from: Layout 
 }
 
 type Tab = 'photos' | 'layout' | 'filter' | 'text' | 'colour';
-type Tool = 'photos' | 'music' | 'words' | 'look' | 'colour' | 'type';
+type Tool = 'items' | 'photos' | 'music' | 'words' | 'look' | 'colour' | 'type';
 type Sub = 'layout' | 'filter' | 'colour' | 'type' | 'reel';
 const TOOLS: Tool[] = ['photos', 'words', 'look', 'colour', 'type'];
 /** A Reel has the Music tool, second (Photos · Music · Look · Words · Colour · Type). */
@@ -227,7 +231,7 @@ const REEL_TOOLS: Tool[] = ['photos', 'music', 'look', 'words', 'colour', 'type'
 /** Editor strings (English | Hindi). */
 const V2S = {
   en: {
-    tool: { photos: 'Photos', music: 'Music', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
+    tool: { items: 'Items', photos: 'Photos', music: 'Music', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
     preview: 'Preview',
     close: 'Close',
     saveToPhone: 'Save to phone',
@@ -270,9 +274,14 @@ const V2S = {
     add2: 'Add photos',
     sampleOnly: 'Sample picture. Add yours to crop or move.',
     previewAs: 'Preview as',
+    view: 'View',
+    fmtStatus: 'Status 9:16',
+    fmtPost: 'Post 4:5',
+    fmtReel: 'Reel 9:16',
+    safeZones: 'Safe zones',
   },
   hi: {
-    tool: { music: 'संगीत', photos: 'फ़ोटो', words: 'शब्द', look: 'लुक', colour: 'रंग', type: 'फ़ॉन्ट' } as Record<Tool, string>,
+    tool: { items: 'आइटम', music: 'संगीत', photos: 'फ़ोटो', words: 'शब्द', look: 'लुक', colour: 'रंग', type: 'फ़ॉन्ट' } as Record<Tool, string>,
     preview: 'प्रीव्यू',
     close: 'बंद करें',
     saveToPhone: 'फ़ोन में सेव करें',
@@ -315,11 +324,17 @@ const V2S = {
     add2: 'फ़ोटो जोड़ें',
     sampleOnly: 'नमूना तस्वीर। क्रॉप या जगह बदलने के लिए अपनी जोड़ें।',
     previewAs: 'ऐसे देखें',
+    view: 'देखें',
+    fmtStatus: 'स्टेटस 9:16',
+    fmtPost: 'पोस्ट 4:5',
+    fmtReel: 'रील 9:16',
+    safeZones: 'सेफ़ ज़ोन',
   },
 };
 
 const ICO: Record<string, string> = {
   music: 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z',
+  items: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   photos: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm2 11 3.5-4.5 2.5 3 2-2.5L19 16zM8.5 9.2a1.2 1.2 0 1 0 0 .01',
   words: 'M4 6h16M4 12h10M4 18h14',
   look: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',
@@ -380,14 +395,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // The slot whose "may look soft" note is open.
   const [note, setNote] = useState<number | null>(null);
   // Story safe zones: a preview-only overlay of where the apps put their own buttons. The choice is remembered.
-  const [safe, setSafe] = useState<SafePreset | null>(() => {
-    try {
-      const v = localStorage.getItem('postique.safe');
-      return SAFE_PRESETS.includes(v as SafePreset) ? (v as SafePreset) : null;
-    } catch {
-      return null;
-    }
-  });
+  // S3.4: Plain is on at every open: whether a preview is on is never saved, only the preset last used.
+  const [safe, setSafe] = useState<SafePreset | null>(null);
   const [safePreset, setSafePreset] = useState<SafePreset>(() => {
     try {
       const v = localStorage.getItem('postique.safe.preset');
@@ -396,9 +405,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       return 'story';
     }
   });
-  const saveSafe = (on: boolean, preset: SafePreset) => {
+  const saveSafe = (_on: boolean, preset: SafePreset) => {
     try {
-      localStorage.setItem('postique.safe', on ? preset : '');
       localStorage.setItem('postique.safe.preset', preset);
     } catch {
       // Private window: the choice just is not remembered.
@@ -425,7 +433,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const carousel = isCarousel(d.tpl);
   const puzzle = isPuzzle(d.tpl);
   const layout = layoutOf(d.tpl, d.grid?.layout);
-  const pages = carousel ? inputPages({ template: d.tpl, grid: d.grid, seq: d.seq }) : 1;
+  const pages = carousel ? inputPages({ template: d.tpl, grid: d.grid, seq: d.seq, text: d.text }) : 1;
   const shown = visibleSlots(d);
   const [profile, setProfile] = useState(false);
 
@@ -547,7 +555,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const seqOn = !!d.tpl.seq && !!d.seq;
   const spec = d.tpl.seq;
   const placed = useMemo(() => (seqOn ? slideList(d.tpl, d.seq!) : []), [seqOn, d.tpl, d.seq]);
-  const cur = placed[slide];
+  // Frames (pages) are not items once a job shows several per frame: `slide` counts pages, `placed` counts head/body/tail entries.
+  const pgs = useMemo(() => (seqOn ? slidesOf(d.tpl, d.seq!, d.text) : []), [seqOn, d.tpl, d.seq, d.text]);
+  const pageOfKey = (x: Draft, k: string) => {
+    const i = slideOfKey(x.tpl, x.seq!, k);
+    return i < 0 ? -1 : pgs.findIndex((g) => g.includes(placed[i]));
+  };
+  const cur = pgs[slide]?.[0];
   const onBody = cur?.kind === 'body';
   // Photo spots in the order the person reads the post (cover, pages, end): the Photos tab and a multi-pick follow it.
   const order = useMemo(() => (seqOn ? slotMap(d.tpl, d.seq!).reading : Array.from({ length: shown }, (_, i) => i)), [seqOn, d.tpl, d.seq, shown]);
@@ -576,9 +590,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     haptic();
     clearSlotState();
     setUndo(null);
-    const at = spec.head.length + d.seq!.length;
     set((x) => addSlide(x, wordSet(x)));
-    setSlide(at);
+    setSlide(spec.head.length + Math.floor(d.seq!.length / (spec.perPage ?? 1)));
   };
   const removeOne = () => {
     if (!spec || !cur || !onBody || !canRemove(d)) return;
@@ -588,7 +601,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const bodiesLeft = d.seq!.length - 1;
     set((x) => removeSlide(x, id));
     // Stay on the page that took its place; after the last page, go to the one before.
-    setSlide(slide < spec.head.length + bodiesLeft ? slide : slide - 1);
+    // Several items per frame: the frame stays (the clamp below handles a frame that went away).
+    setSlide((spec.perPage ?? 1) > 1 || slide < spec.head.length + bodiesLeft ? slide : slide - 1);
     {
       const prev = d;
       setUndo({ run: () => prev, label: s.slideRemoved(slide + 1), slide });
@@ -611,8 +625,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     clearSlotState();
     set(() => r);
     const changed = r.raw.findIndex((x, i) => x !== d.raw[i]);
-    const at = slideList(r.tpl, r.seq!).findIndex((p) => p.slots.includes(changed));
-    if (at >= 0) setSlide(at);
+    const rl = slideList(r.tpl, r.seq!);
+    const at = rl.findIndex((p) => p.slots.includes(changed));
+    if (at >= 0) setSlide(Math.max(0, slidesOf(r.tpl, r.seq!, r.text).findIndex((g) => g.includes(rl[at]))));
   };
   const dropSpare = (k: number) => {
     haptic();
@@ -820,6 +835,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const first = !!musicFirst && d.reel?.music === musicFirst && !initialUi;
     musicFirst = null;
     if (first) return 'music';
+    if (d.creator && creatorR1()) return initialUi?.tool && ['words', 'look', 'music'].includes(initialUi.tool) ? (initialUi.tool as Tool) : 'items';
     return (d.tpl.beat ? REEL_TOOLS : TOOLS).includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos';
   });
   const [open, setOpen] = useState(initialUi?.detent !== 'closed');
@@ -991,7 +1007,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     queueReplay(0.8, () => {
       const k = lastEdit.current;
       if (k && seqOn) {
-        const at = slideOfKey(d.tpl, d.seq!, k);
+        const at = pageOfKey(d, k);
         if (at >= 0) setSlide(at);
       }
     });
@@ -1012,8 +1028,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const id = w.requestIdleCallback ? w.requestIdleCallback(() => setWarm(true), { timeout: 1500 }) : window.setTimeout(() => setWarm(true), 600);
     return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
   }, [userCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  const toolTab = (t: Tool): Tab => (t === 'photos' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : 'filter');
+  const toolTab = (t: Tool): Tab => (t === 'photos' || t === 'items' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : 'filter');
   const pickTool = (t: Tool, again = true) => {
+    if (t === 'photos' && d.creator && creatorR1()) t = 'items'; // a Creator post's photos are its items (S3.1)
     haptic();
     holdDraw(450);
     setCoach(false);
@@ -1045,7 +1062,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useEffect(() => {
     if (isCreator) void loadCreatorFonts().then((ok) => ok && crFontsIn());
   }, [isCreator]);
-  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi' }) : null;
+  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi', addPhotos: () => multiRef.current?.click(), fillSlot: (i) => ((slotRef.current = i), oneRef.current?.click()), soft: softSlots, openNote: setNote }) : null;
   // Creator R1 mount (owner D): the main button says "Share" for a Creator post and may open its own Share sheet.
   const cta = creatorR1() ? ctaFor(d, lang === 'hi') : null;
   const toolList: Tool[] = cr ? cr.tools : d.tpl.beat ? REEL_TOOLS : TOOLS;
@@ -1065,7 +1082,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const focusWord = (k: string) => {
     setWordKey(k);
     if (seqOn) {
-      const at = slideOfKey(d.tpl, d.seq!, k);
+      const at = pageOfKey(d, k);
       if (at >= 0 && at !== slide) setSlide(at);
     }
   };
@@ -1085,7 +1102,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // Swiping to another slide while on Words moves the box to that slide's words.
   useEffect(() => {
     if (!seqOn || tool !== 'words') return;
-    const f = fieldsOf(d).find((x) => slideOfKey(d.tpl, d.seq!, x.key) === slide);
+    const f = fieldsOf(d).find((x) => pageOfKey(d, x.key) === slide);
     if (f && f.key !== wordKey) setWordKey(f.key);
   }, [slide]); // eslint-disable-line react-hooks/exhaustive-deps
   // A tap on the picture: on a word it opens Words at that box; on a photo, Photos with that photo picked (an empty spot goes straight to the picker).
@@ -1205,10 +1222,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }, [carousel, kb, rowHidden]);
   // View geometry in design units: a story/puzzle shows the whole frame; a carousel shows one slide with a peek of its neighbours.
   const fz = designSize(d.tpl, layout);
-  const vw = carousel ? STRIP_VIEW.w : fz.w;
-  const vh = carousel ? STRIP_VIEW.h : fz.h;
+  const sv = stripViewOf(d.tpl.seq?.slideH);
+  const slideH = d.tpl.seq?.slideH ?? SLIDE_H;
+  const vw = carousel ? sv.w : fz.w;
+  const vh = carousel ? sv.h : fz.h;
   const vx = carousel ? slide * SLIDE_W + SLIDE_W / 2 - vw / 2 : 0;
-  const vy = carousel ? SLIDE_H / 2 - vh / 2 : 0;
+  const vy = carousel ? slideH / 2 - vh / 2 : 0;
   // C: the empty bands above and below one slide are cut off, so the slide sits at the top of the stage.
   const cropU = carousel && !whole ? 27 : 0;
   const fitAr = carousel ? vw / (vh - 2 * cropU) : frameAr;
@@ -1362,6 +1381,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   );
   // A picked type pack is the card's real face for these words, so the input shows it; Original keeps the app's own input font (a template's fonts are not exposed per field).
   const face = d.type.pack === 'original' ? undefined : packFace(packOf(d.type.pack));
+  // S3.2: the item the Words list is on (shared with the Items panel); the lines of the other items are left out of the list.
+  const crAll = crItems(d);
+  const crCur = useCrItem(crAll.length);
+  const crOther = new Set(d.creator && crAll.length > 1 ? crAll.filter((_, i) => i !== crCur).map((it) => it.id) : []);
   const wordsBody = (
 <>
                 {d.tpl.copy?.hinglish && (
@@ -1389,18 +1412,27 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                     <p className="hint">{s.copyHint}</p>
                   </div>
                 )}
+                {cr && d.creator && <TextOptions d={d} set={set} hi={lang === 'hi'} />}
                 {fields.map((f, i) => {
                   const warn = warns.find((w) => w.key === f.key);
+                  // S3.2: with several items the list shows the item being edited (plus the lines every item shares); the keyboard bar still walks every line.
+                  if (cr && !kb && crOther.has(f.key.split('.')[0]) && f.key.includes('.')) return null;
+                  const off = !!cr && isOptional(d, f.key) && !isShown(d, f.key);
                   return (
                     <Fragment key={f.key}>
                       {f.group && (
-                        <div className="fgroup" data-slide={seqOn ? slideOfKey(d.tpl, d.seq!, f.key) : undefined}>
+                        <div className="fgroup" data-slide={seqOn ? pageOfKey(d, f.key) : undefined}>
                           {lang === 'hi' ? f.group[1] : f.group[0]}
                         </div>
                       )}
-                      <label className={'field' + (wordKeyOk === f.key ? ' cur' : '')} style={{ '--i': i } as CSSProperties}>
+                      <label className={'field' + (wordKeyOk === f.key ? ' cur' : '') + (off ? ' off' : '')} style={{ '--i': i } as CSSProperties}>
                         <span>{lang === 'hi' ? f.labelHi : f.label}</span>
-                        {f.multiline ? (
+                        {cr && isOptional(d, f.key) && <ShowToggle d={d} set={set} k={f.key} hi={lang === 'hi'} />}
+                        {off ? (
+                          <em className="cr-hid" onClick={() => set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, [f.key]: true } } } : x))}>
+                            {lang === 'hi' ? 'छिपा है · जोड़ने के लिए टैप करें' : 'Hidden · tap to add'}
+                          </em>
+                        ) : f.multiline ? (
                           <textarea
                             rows={2}
                             value={d.text[f.key] ?? ''}
@@ -1427,6 +1459,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                         )}
                         {warn && <em className="count-warn">{countWarnText(warn)}</em>}
                       </label>
+                      {cr && !kb && !off && <PhraseChips d={d} k={f.key} hi={lang === 'hi'} pick={(v) => editText(f.key, v)} />}
                     </Fragment>
                   );
                 })}
@@ -1604,7 +1637,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 grid: d.grid,
                 guides: puzzle && !profile,
                 type: d.type,
-                marks: tab === 'photos' ? softSlots : undefined,
+                // a Creator post shows its soft-photo "!" on the item thumbnails only (the dot on the picture sat on the loud element, H8)
+                marks: tab === 'photos' && !d.creator ? softSlots : undefined,
                 seq: d.seq,
                 creator: creatorDraw(d, true),
                 reel: reelOf(d, mctx.beat),
@@ -1872,6 +1906,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   /** The panel of a tool: the full-height body in the sheet (and on desktop), or one horizontal strip at the half detent. */
   const panelOf = (t: Tool, horizontal: boolean) => {
     if (cr && t === 'look') return cr.look(horizontal);
+    if (cr && t === 'items') return cr.items();
     if (t === 'photos') return horizontal ? photosH : photoGrid;
     if (t === 'words') return wordsPanel;
     if (t === 'music') return musicBlock;
@@ -1889,10 +1924,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
    *  window width, fonts), never per tool: switching tools at half does not move the sheet. Words, Type and Music are taller than a strip
    *  and scroll inside it; a Reel's Look is taller than the cap, so a Reel's half is the cap. A carousel keeps the cap: its stage is as wide as the screen, so a lower sheet only adds a void. */
   const [halfFitH, setHalfFitH] = useState<number | null>(null);
+  const [fitFor, setFitFor] = useState<boolean | null>(null); // which tool the half height was last measured for (Items or the rest)
   const [measure, setMeasure] = useState(true); // the hidden copy is in the page only while it is being read
   const ghostRef = useRef<HTMLDivElement>(null);
   const fitCover = !desktop && (!carousel || !!cr); // a Creator post's half is its Look's rows exactly, carousel or not (Design DA S3)
-  const fitDeps = [lang, !!layoutBody, fitCover];
+  // The Items panel (strip + per-frame) is taller than one Look row: on Items the half fits Items, on the other tools it fits the Look rows (no empty band under either).
+  const onItems = !!cr && tool === 'items';
+  const fitDeps = [lang, !!layoutBody, fitCover, onItems];
   useEffect(() => setMeasure(true), fitDeps); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let w = window.innerWidth;
@@ -1904,18 +1942,19 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useLayoutEffect(() => {
     const g = ghostRef.current;
     const head = sheetRef.current?.querySelector<HTMLElement>('.a-head');
-    if (!measure || !g || !head) return; // no sheet yet (closed) or the keyboard is up: stays due
+    if ((!measure && fitFor === onItems) || !g || !head) return; // no sheet yet (closed) or the keyboard is up: stays due
     const rows = [...g.querySelectorAll<HTMLElement>('.a-body')].map((e) => e.offsetHeight);
     // sheet = top border + header + the tallest row panel
     if (rows.length) setHalfFitH(Math.ceil(1 + head.offsetHeight + Math.max(...rows)));
     setMeasure(false);
-  }, [measure, kb, open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ghost = fitCover && measure && !kb && (
+    setFitFor(onItems);
+  }, [measure, kb, open, onItems]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ghost = fitCover && (measure || fitFor !== onItems) && !kb && (
     <div className="a-ghost" ref={ghostRef} aria-hidden inert>
       {[
-        <Fragment key="p">{photosH}</Fragment>,
+        ...(onItems || !cr ? [<Fragment key="p">{cr ? cr.items() : photosH}</Fragment>] : []),
         ...(cr ? [] : [<Fragment key="c">{colourBody}</Fragment>]), // a Creator post's colour lives inside its Look panel
-        ...(cr ? cr.subs.map((x) => <Fragment key={x}>{cr.look(true, x)}</Fragment>) : (lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x)}</Fragment>)),
+        ...(cr ? (onItems ? [] : cr.subs.map((x) => <Fragment key={x}>{cr.look(true, x)}</Fragment>)) : (lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x)}</Fragment>)),
       ].map((n, i) => (
         <div className="a-scroll" key={i}>
           <div className="h-panel hz a-body">{n}</div>
@@ -2060,7 +2099,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }, [open, desktop, tool, detent, howOpen, sub]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const statusText = undo ? undo.label : (hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
-  const sheetTitle = howOpen ? t2.how : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
+  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel('items')} · ${crAll.length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
   const head = (
     <div
       className="a-head"
@@ -2359,18 +2398,35 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const spec2 = d.tpl.seq;
   const canRm = seqOn && onBody && canRemove(d);
   // A: one row under the picture, always there (so the picture never moves): replay ↻, and the view controls of this kind of post.
-  const pickFormat = (v: SafePreset) => {
+  // S3.4: Personal's View pills (Plain · Story · Status · Reels): a tap on the one that is on does nothing; Plain turns the preview off.
+  const pickView = (v: SafePreset | null) => {
+    if (v === null ? !safeOn : safeOn && safePreset === v) return;
     haptic();
-    if (safeOn && safePreset === v) {
-      setSafe(null);
-      saveSafe(false, v);
-      return;
-    }
-    setSafePreset(v);
-    setSafe(v);
-    saveSafe(true, v);
-    flash((lint.length ? s.safeBad : s.safeOk) + ' ' + s.safeHint);
+    if (v === null) setSafe(null);
+    else (setSafePreset(v), setSafe(v), saveSafe(true, v), flash((lint.length ? s.safeBad : s.safeOk) + ' ' + s.safeHint));
   };
+  // S3.4: a Creator post's View pills are the real formats of its job (they switch the variant being edited) and a separate Safe zones toggle on the 9:16 ones.
+  const crJob = d.creator ? JOBS[d.creator.job] : null;
+  const crFmtLabel = (f: Fmt) => (f === 'feed45' ? t2.fmtPost : f === 'reel916' ? t2.fmtReel : t2.fmtStatus);
+  const crSafePreset: SafePreset = d.creator?.fmt === 'reel916' ? 'reels' : 'status';
+  const crFmtRow =
+    d.creator && crJob ? (
+      <div className="vp cr" role="group" aria-label={t2.view}>
+        {crJob.formats.map((f) => (
+          <button key={f} className={'vp-b' + (d.creator!.fmt === f ? ' on' : '')} aria-pressed={d.creator!.fmt === f} onClick={() => d.creator!.fmt !== f && (haptic(), setSafe(null), setSlide(0), set((x) => switchCreatorFmt(x, f)))}>
+            <span>{crFmtLabel(f)}</span>
+          </button>
+        ))}
+        {d.creator.fmt !== 'feed45' && (
+          <>
+            <i className="vp-sep" aria-hidden />
+            <button className={'vp-b' + (safeOn ? ' on' : '')} aria-pressed={safeOn} onClick={() => (haptic(), safeOn ? setSafe(null) : (setSafePreset(crSafePreset), setSafe(crSafePreset), flash((lint.length ? s.safeBad : s.safeOk) + ' ' + s.safeHint)))}>
+              <span>◎ {t2.safeZones}</span>
+            </button>
+          </>
+        )}
+      </div>
+    ) : null;
   const rowA = (
     <div className={'v2-pager c a-row' + (carousel ? ' car' : '')} ref={pagerRef} role="group" aria-label={carousel ? s.slideOf(slide + 1, pages) : t2.previewAs}>
       {carousel ? (
@@ -2398,14 +2454,19 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             </div>
           )}
         </>
+      ) : story && d.creator ? (
+        crFmtRow
       ) : story ? (
-        <div className="fmt" role="group" aria-label={t2.previewAs}>
-          <span className="fmt-l">{t2.previewAs}</span>
-          {(['story', 'status', 'reels'] as SafePreset[]).map((id) => (
-            <button key={id} className={'fmt-b' + (safeOn && safePreset === id ? ' on' : '')} aria-pressed={safeOn && safePreset === id} onClick={() => pickFormat(id)}>
-              {id === 'story' ? s.safeStory : id === 'reels' ? s.safeReels : s.safeStatus}
-            </button>
-          ))}
+        <div className="vp" role="group" aria-label={t2.view}>
+          <span className="vp-l">{t2.view}</span>
+          {([null, 'story', 'status', 'reels'] as (SafePreset | null)[]).map((id) => {
+            const on = id === null ? !safeOn : safeOn && safePreset === id;
+            return (
+              <button key={id ?? 'plain'} className={'vp-b' + (on ? ' on' : '')} aria-pressed={on} onClick={() => pickView(id)}>
+                <span>{id === null ? t2.frameClean : id === 'story' ? s.safeStory : id === 'reels' ? s.safeReels : s.safeStatus}</span>
+              </button>
+            );
+          })}
         </div>
       ) : puzzle ? (
         <div className="fmt" role="group" aria-label={t2.previewAs}>
@@ -2497,7 +2558,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         ? { value: profile ? 'profile' : 'puzzle', options: [{ id: 'puzzle', label: s.puzzleView }, { id: 'profile', label: s.profileView }], set: (id: string) => setProfile(id === 'profile') }
         : undefined;
   return (
-    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (cr && tool === 'look' ? ' cr-lk' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
+    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (cr && tool === 'look' ? ' cr-lk' : '') + (cr && tool === 'items' ? ' cr-it' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
       <header className="v2-top">
         <button className="v2-back" onClick={onBack} aria-label={s.back}>
           ←
@@ -2533,7 +2594,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {previewBox}
           </div>
         </div>
-        {rowHidden || kb ? null : rowA}
+        {rowHidden || kb ? null : carousel && crFmtRow ? <><div className="v2-pager c a-row cr-fmt-row">{crFmtRow}</div>{rowA}</> : rowA}
       </div>
       <div className="v2-dock a">
         {(!open || desktop) && statusText && (
@@ -2552,7 +2613,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         <Preview
           input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true), reel: reelOf(d, mctx.beat) }}
           music={d.tpl.beat ? mctx : undefined}
-          ar={carousel ? STRIP_VIEW.w / STRIP_VIEW.h : frameAr}
+          ar={carousel ? sv.w / sv.h : frameAr}
           carousel={carousel}
           pages={pages}
           slide={slide}

@@ -1,13 +1,13 @@
 import './creator.css';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Draft } from '../ui/Editor';
-import { haptic } from '../ui/motion';
-import { autoFrame, JOBS } from './jobs';
-import { creatorDraw, liveKit } from './live';
-import { framesFor } from './lookRules';
-import type { FrameId, Look, Size, Swatch } from './contract';
-import { dotted, Sep } from './Dot';
-import { COPY_B, HINT_B, LOOK_STR, METER_STR, SEP } from './strings-b';
+import { liveKit } from './live';
+import { dotted } from './Dot';
+import { COPY_B, HINT_B, METER_STR, SEP } from './strings-b';
+import { CREATOR_SUBS, LookPanel, type CreatorSub } from './panels/look';
+import { ItemsPanel } from './panels/items';
+export type { CreatorSub } from './panels/look';
+export { CREATOR_SUBS } from './panels/look';
 import { monthTitle } from '../templates/creator/kitdraw';
 import type { Field } from '../engine/types';
 import { fitSpec, fitWord } from '../templates/creator/fitspecs';
@@ -21,10 +21,8 @@ import { isHi } from '../templates/creator/paint';
  * sub-tabs (Style · Size · Frame · Colour) over ONE strip, so the ghost-measured half height does not change; the full detent shows the four rows (board 4).
  * 1 tap per change at full; the state is kept through a sequence (M → L → L·ticket → deep → Bold) and autosaves through the editor-v2 queue (api.set).
  */
-export type CreatorToolId = 'photos' | 'music' | 'words' | 'look';
-export type CreatorToolsApi = { set: (f: (d: Draft) => Draft) => void; hi: boolean };
-export type CreatorSub = 'style' | 'size' | 'frame' | 'colour';
-export const CREATOR_SUBS: CreatorSub[] = ['style', 'size', 'frame', 'colour'];
+export type CreatorToolId = 'items' | 'music' | 'words' | 'look';
+export type CreatorToolsApi = { set: (f: (d: Draft) => Draft) => void; hi: boolean; /** The Editor's photo pickers: many (Add item) and one (an empty item's slot). */ addPhotos: () => void; fillSlot: (slot: number) => void; /** Photo spots that may look soft where they sit, and the Editor's note for one. */ soft?: number[]; openNote?: (slot: number) => void };
 export type CreatorTools = {
   /** The tool bar, in order. Colour and Type live inside Look; Music only on the Offer Reel. */
   tools: CreatorToolId[];
@@ -32,174 +30,18 @@ export type CreatorTools = {
   subs: CreatorSub[];
   /** The Look panel: one horizontal strip at the half detent (`horizontal`), the full stack otherwise. `sub` forces the strip's sub-tab (the ghost). */
   look: (horizontal: boolean, sub?: CreatorSub) => ReactNode;
+  /** The Items panel (the 'photos' tool of a Creator post, labelled Items). */
+  items: () => ReactNode;
 };
 
 export function creatorTools(d: Draft, api: CreatorToolsApi): CreatorTools | null {
   if (!d.creator) return null;
   return {
-    tools: d.tpl.beat ? ['photos', 'music', 'look', 'words'] : ['photos', 'words', 'look'],
+    tools: d.tpl.beat ? ['items', 'music', 'look', 'words'] : ['items', 'words', 'look'],
     subs: CREATOR_SUBS,
+    items: () => <ItemsPanel d={d} set={api.set} hi={api.hi} addPhotos={api.addPhotos} fillSlot={api.fillSlot} soft={api.soft} openNote={api.openNote} />,
     look: (horizontal, sub) => <LookPanel d={d} set={api.set} hi={api.hi} horizontal={horizontal} forceSub={sub} />,
   };
-}
-
-/* ------------------------------------------------------------------ Look panel */
-
-/** The sub-tab last used, for the same job only (a different job opens on Size). */
-let last: { job: string; sub: CreatorSub } | null = null;
-
-function FrameGlyph({ f }: { f: FrameId }) {
-  const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6 } as const;
-  const shape = (() => {
-    switch (f) {
-      case 'bleed': return <rect x="2" y="2" width="16" height="16" fill="currentColor" stroke="none" />;
-      case 'circle': return <circle cx="10" cy="10" r="7.5" {...s} />;
-      case 'scallopc': return <circle cx="10" cy="10" r="7.5" {...s} strokeDasharray="2.6 1.4" />;
-      case 'cameo': return <ellipse cx="10" cy="10" rx="6" ry="8" {...s} />;
-      case 'scallop': return <rect x="2.5" y="2.5" width="15" height="15" rx="3" {...s} strokeDasharray="2.6 1.4" />;
-      case 'deckle': return <path d="M3 3l2 1 2-1 2 1 2-1 2 1 2-1 1 2-1 2 1 2-1 2 1 2-2 1-2-1-2 1-2-1-2 1-2-1-1-2 1-2-1-2 1-2z" {...s} />;
-      case 'print': return <><rect x="3" y="2.5" width="14" height="15" {...s} /><rect x="5" y="4.5" width="10" height="8" fill="currentColor" stroke="none" /></>;
-      case 'stack': return <><rect x="5" y="2" width="12" height="12" rx="1.5" {...s} /><rect x="3" y="6" width="12" height="12" rx="1.5" {...s} fill="var(--surface, #1c1c1e)" /></>;
-      case 'ticket': return <path d="M3 4h14v4a2 2 0 000 4v4H3v-4a2 2 0 000-4z" {...s} />;
-      default: return <rect x="3" y="3" width="14" height="14" {...s} strokeDasharray="1.5 1.5" />;
-    }
-  })();
-  return <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden>{shape}</svg>;
-}
-
-/** Brings the selected pill into view of its sideways row with the 16 px gutter on both sides (a row the person scrolled, or one that re-rendered, never leaves the active pill cut). */
-function useActiveInView(row: React.RefObject<HTMLElement | null>, dep: unknown) {
-  useLayoutEffect(() => {
-    const r = row.current;
-    const el = r?.querySelector<HTMLElement>('.on, [aria-selected=true], [aria-pressed=true]');
-    if (!r || !el) return;
-    const gut = 16;
-    if (el.offsetLeft - gut < r.scrollLeft) r.scrollLeft = Math.max(0, el.offsetLeft - gut);
-    else if (el.offsetLeft + el.offsetWidth + gut > r.scrollLeft + r.clientWidth) r.scrollLeft = el.offsetLeft + el.offsetWidth + gut - r.clientWidth;
-  }, [row, dep]);
-}
-
-type PanelProps = { d: Draft; set: (f: (d: Draft) => Draft) => void; hi: boolean; horizontal: boolean; forceSub?: CreatorSub };
-
-function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
-  const c = d.creator!;
-  const T = LOOK_STR[hi ? 'hi' : 'en'];
-  const [sub, setSub] = useState<CreatorSub>(last?.job === c.job ? last.sub : 'size');
-  const shown = forceSub ?? sub;
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const stripRef = useRef<HTMLDivElement>(null);
-  const ruleRef = useRef<HTMLDivElement>(null);
-  useActiveInView(tabsRef, shown);
-  useActiveInView(stripRef, shown + c.look.frame + c.look.size + c.look.swatch + c.look.style);
-  // full detent: a 1 px divider under the sheet header once the body has scrolled
-  useEffect(() => {
-    const sc = ruleRef.current?.closest('.a-scroll');
-    const on = () => ruleRef.current?.classList.toggle('on', !!sc && sc.scrollTop > 1);
-    sc?.addEventListener('scroll', on, { passive: true });
-    return () => sc?.removeEventListener('scroll', on);
-  }, []);
-  const job = JOBS[c.job];
-  const kit = liveKit();
-  const sharp = !!creatorDraw(d)?.sharp[0];
-  const frames = framesFor(c.job, sharp);
-  const state = autoFrame(c.job, c.look.frame, sharp, kit);
-  const bold = c.look.style === 'bold';
-  const rowN = (n: number) => ({ '--n': n }) as CSSProperties;
-  const setLook = (p: Partial<Look>) => {
-    haptic();
-    set((x) => (x.creator ? { ...x, creator: { ...x.creator, look: { ...x.creator.look, ...p } } } : x));
-  };
-  const pickSub = (s: CreatorSub) => {
-    haptic();
-    last = { job: c.job, sub: s };
-    setSub(s);
-  };
-
-  const styleRow = (
-    <div className="hrow lk-row" style={rowN(2)} role="group" aria-label={T.style}>
-      {(['elegant', 'bold'] as const).map((v) => (
-        <button key={v} className={'chip cr-chip' + (c.look.style === v ? ' on' : '')} aria-pressed={c.look.style === v} onClick={() => c.look.style !== v && setLook({ style: v })}>
-          {T[v]}
-        </button>
-      ))}
-    </div>
-  );
-  const sizeRow = (
-    <div className="hrow lk-row" style={rowN(job.options.sizes.length)} role="group" aria-label={T.size}>
-      {job.options.sizes.map((z: Size) => (
-        <button key={z} className={'chip cr-chip cr-size' + (c.look.size === z ? ' on' : '')} aria-pressed={c.look.size === z} onClick={() => c.look.size !== z && setLook({ size: z })}>
-          <i className={'sz sz-' + z} aria-hidden />
-          {T[z]}
-        </button>
-      ))}
-    </div>
-  );
-  const frameRow = (
-    <div className="hrow lk-row" style={rowN(frames.length)} role="group" aria-label={T.frame}>
-      {frames.map((f) => {
-        const on = state.frame === f;
-        return (
-          <button key={f} className={'chip cr-chip cr-frame' + (on ? ' on' : '')} aria-pressed={on} onClick={() => !on && setLook({ frame: f })}>
-            <FrameGlyph f={f} />
-            <span>{T.frames[f] ?? f}</span>
-            {on && state.auto && <em>{T.auto}</em>}
-          </button>
-        );
-      })}
-    </div>
-  );
-  const sw = (s: Swatch) => ({ ground: kit.colour[s], acc: s === 'deep' ? kit.colour.mid : kit.colour.seed });
-  const colourRow = (
-    <div className={'hrow lk-row lk-sw' + (bold ? ' dim' : '')} role="group" aria-label={T.colour}>
-      {(['tint', 'mid', 'deep'] as Swatch[]).map((s) => (
-        <button
-          key={s}
-          className={'swatch cr-swatch' + (!bold && c.look.swatch === s ? ' on' : '')}
-          style={{ background: `linear-gradient(${sw(s).ground} 0 50%, ${sw(s).acc} 50% 100%)` }}
-          aria-label={T[s]}
-          aria-pressed={!bold && c.look.swatch === s}
-          disabled={bold}
-          onClick={() => c.look.swatch !== s && setLook({ swatch: s })}
-        />
-      ))}
-    </div>
-  );
-  const rows: Record<CreatorSub, ReactNode> = { style: styleRow, size: sizeRow, frame: frameRow, colour: colourRow };
-
-  if (horizontal) {
-    return (
-      <>
-        <div className="hrow subs" role="tablist" key="subs" ref={tabsRef}>
-          {CREATOR_SUBS.map((x) => (
-            <button key={x} role="tab" aria-selected={shown === x} className={'chip' + (shown === x ? ' on' : '')} onClick={() => pickSub(x)}>
-              {T[x]}
-            </button>
-          ))}
-        </div>
-        <div key={shown} className="cr-strip" ref={stripRef}>{rows[shown]}</div>
-      </>
-    );
-  }
-  const hasBleed = job.options.needsSharp.length > 0 && !sharp;
-  return (
-    <div className="cr-look">
-      <div className="cr-look-rule" ref={ruleRef} />
-      <h4 className="v2-h">{T.style}</h4>
-      {styleRow}
-      <h4 className="v2-h">{T.size}</h4>
-      {sizeRow}
-      <h4 className="v2-h">{T.frame}</h4>
-      {frameRow}
-      {hasBleed && <p className="hint cr-cap">{T.sharperHint}</p>}
-      <div className="cr-hrow">
-        <h4 className="v2-h">{T.colour}</h4>
-        <span className="cr-cap">
-          {T.fromKit}<Sep />{bold ? T.boldUses : T[c.look.swatch]}
-        </span>
-      </div>
-      {colourRow}
-    </div>
-  );
 }
 
 /* ------------------------------------------------------------------ Words */

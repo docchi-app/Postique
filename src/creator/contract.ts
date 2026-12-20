@@ -35,7 +35,15 @@ export const FMT_PX: Record<Fmt, { w: number; h: number }> = {
 export const PX = 3;
 
 /** The controlled options of a post: Elegant or Bold, photo size, frame and colour swatch. */
-export type Look = { style: 'elegant' | 'bold'; size: Size; frame: FrameId; swatch: Swatch };
+export type Look = {
+  style: 'elegant' | 'bold';
+  size: Size;
+  frame: FrameId;
+  swatch: Swatch;
+  /** Optional overrides (fix-2 S3): the paper of a print / ticket / stamp and the ink of the text (ink applies on a light ground only). Absent = today's look. */
+  paper?: string;
+  ink?: string;
+};
 
 /** The kit's colours, all hex. `seed` is what came from the photos (or the kind's fallback); tint/mid/deep are the three swatches. */
 export type KitColour = { seed: string; tint: string; mid: string; deep: string; bold: string; ink: string; paper: string };

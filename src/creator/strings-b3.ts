@@ -1,0 +1,88 @@
+/** Strings of the fix-2 Items and Words panels (English | Hindi). S3 owns this file. Phrase chips are generic, true lines only (X2): no price, date or count. */
+import type { JobId, TypePair } from './contract';
+
+export const ITEMS_STR = {
+  en: {
+    items: 'Items',
+    reorder: 'Reorder',
+    done: 'Done',
+    add: 'Add item',
+    perFrame: 'Per frame',
+    item: (n: number) => `Item ${n}`,
+    moveLeft: 'Move earlier',
+    moveRight: 'Move later',
+    remove: 'Remove item',
+    removed: (n: number) => `Item ${n} removed`,
+    undo: 'Undo',
+    max: (n: number) => `Up to ${n} items`,
+    needPhoto: 'Add a photo',
+    softBadge: 'May look soft. Tap to see why',
+    count: (n: number) => (n === 1 ? '1 item' : `${n} items`),
+    frames: (n: number) => (n === 1 ? '1 frame' : `${n} frames`),
+  },
+  hi: {
+    items: 'आइटम',
+    reorder: 'क्रम बदलें',
+    done: 'हो गया',
+    add: 'आइटम जोड़ें',
+    perFrame: 'हर फ़्रेम में',
+    item: (n: number) => `आइटम ${n}`,
+    moveLeft: 'पहले करें',
+    moveRight: 'बाद में करें',
+    remove: 'आइटम हटाएँ',
+    removed: (n: number) => `आइटम ${n} हटाया`,
+    undo: 'वापस लाएँ',
+    max: (n: number) => `ज़्यादा से ज़्यादा ${n} आइटम`,
+    needPhoto: 'फ़ोटो जोड़ें',
+    softBadge: 'धुंधली दिख सकती है। वजह देखने के लिए टैप करें',
+    count: (n: number) => `${n} आइटम`,
+    frames: (n: number) => `${n} फ़्रेम`,
+  },
+};
+
+export const WORDS_STR = {
+  en: {
+    type: 'Type',
+    size: 'Size',
+    pairs: { classic: 'Classic', modern: 'Modern', hand: 'Hand', display: 'Bold', mono: 'Mono' } as Record<TypePair, string>,
+    S: 'S',
+    M: 'M',
+    L: 'L',
+    caseNormal: 'Aa',
+    caseUpper: 'AA',
+    caseLabel: 'Capitals',
+    alignStart: 'Align left',
+    alignCentre: 'Centre',
+    show: 'Show on the post',
+    hidden: 'Hidden · tap to add',
+    optional: 'Optional',
+    item: (n: number) => `Item ${n}`,
+    itemOf: (n: number, of: number) => `Item ${n} of ${of}`,
+    phrases: 'Quick lines',
+  },
+  hi: {
+    type: 'फ़ॉन्ट',
+    size: 'साइज़',
+    pairs: { classic: 'क्लासिक', modern: 'मॉडर्न', hand: 'हैंड', display: 'बोल्ड', mono: 'मोनो' } as Record<TypePair, string>,
+    S: 'S',
+    M: 'M',
+    L: 'L',
+    caseNormal: 'Aa',
+    caseUpper: 'AA',
+    caseLabel: 'कैपिटल',
+    alignStart: 'बाएँ',
+    alignCentre: 'बीच में',
+    show: 'पोस्ट पर दिखाएँ',
+    hidden: 'छिपा है · जोड़ने के लिए टैप करें',
+    optional: 'ज़रूरी नहीं',
+    item: (n: number) => `आइटम ${n}`,
+    itemOf: (n: number, of: number) => `आइटम ${n} / ${of}`,
+    phrases: 'झटपट लाइनें',
+  },
+};
+
+/** Phrase chips by job and field key, per language of the POST (true generic lines only). */
+export const PHRASES: Partial<Record<JobId, Record<string, { en: string[]; hi: string[] }>>> = {
+  'cr-restock': { word: { en: ['Back in stock', 'Restocked', 'Back again'], hi: ['फिर से स्टॉक में', 'दोबारा आ गया', 'वापस आ गया'] } },
+  'cr-newin': { name: { en: ['New this week', 'Just in', 'New arrival'], hi: ['इस हफ़्ते नया', 'अभी आया', 'नया आया'] } },
+};

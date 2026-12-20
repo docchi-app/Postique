@@ -154,6 +154,7 @@ export function photoIdsIn(json: string): string[] {
 }
 
 const SWATCHES: Swatch[] = ['tint', 'mid', 'deep'];
+const HEX = /^#[0-9a-fA-F]{6}$/;
 /** A stored `creator` field read defensively: anything unknown (a newer build's job, a bad value) is dropped to the safe value, never "can't open". */
 function normalizeCreator(c: unknown): CreatorState | undefined {
   const o = c as Partial<CreatorState> | undefined;
@@ -176,8 +177,10 @@ function normalizeCreator(c: unknown): CreatorState | undefined {
       size: l.size === 'S' || l.size === 'L' ? l.size : 'M',
       frame: job.options.frames.includes(l.frame as FrameId) ? (l.frame as FrameId) : def.frame,
       swatch: SWATCHES.includes(l.swatch as Swatch) ? (l.swatch as Swatch) : 'tint',
+      ...(HEX.test(String(l.paper)) ? { paper: String(l.paper) } : {}),
+      ...(HEX.test(String(l.ink)) ? { ink: String(l.ink) } : {}),
     },
-    { type, perFrame: Number.isInteger(per) && per >= 1 && per <= 4 ? per : 1, show },
+    { type, perFrame: Number.isInteger(per) && per >= 1 && per <= 8 ? per : 1, show },
   );
 }
 
