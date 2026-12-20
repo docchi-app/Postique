@@ -19,11 +19,14 @@ export function rowMetrics(g: Geo, z: BandSize, nRows: number, nSubs: number, nS
   return { fs, pitch, headH, top };
 }
 
-/** The band actually drawn: the one asked for, stepped down (L → M → none) until the fullest frame's rows set at 30 px or more. */
+/** A Status frame's rows set at least this large (px): D-A4 pages a long list into more frames rather than squeeze it, and a photo band gives way before it. */
+export const STORY_ROW_PX = { en: 36, hi: 40 };
+/** The band actually drawn: the one asked for, stepped down (L → M → none) until the fullest frame's rows set at the floor (30 px; on a Status 36 / 40) or more. */
 export function bandFor(g: Geo, asked: BandSize, full: { rows: number; subs: number; heads: number }, scale = 1): BandSize {
   const order: BandSize[] = ['S', 'M', 'L'];
   let z = asked;
-  while (z !== 'S' && rowMetrics(g, z, full.rows, full.subs, full.heads, scale).fs < MIN_ROW_PX) z = order[order.indexOf(z) - 1];
+  const floor = g.story ? STORY_ROW_PX[g.hi ? 'hi' : 'en'] : MIN_ROW_PX;
+  while (z !== 'S' && rowMetrics(g, z, full.rows, full.subs, full.heads, scale).fs < floor) z = order[order.indexOf(z) - 1];
   return z;
 }
 
@@ -36,8 +39,9 @@ export function priceText(raw: string): { sym: boolean; v: string } {
   return { sym: /^\d/.test(s), v: s };
 }
 
-/** Type floor of a price list frame (px): 30 for both (matras need the room). Frames are paged so the rows set at this size or more. */
+/** Type floor of a price list frame (px): 4:5 30; Status 36 (Latin) / 40 (Devanagari: matras need the room). Frames are paged so the rows set at this size or more. */
 const PAGE_FS = { en: 30, hi: 30 };
+const pageFs = (story: boolean, hi: boolean) => (story ? STORY_ROW_PX[hi ? 'hi' : 'en'] : PAGE_FS[hi ? 'hi' : 'en']);
 /** Do these rows (name | price | note words, a name with no price = heading) set on ONE frame without the photo band, at the floor size or more? Blank items weigh nothing. */
 export function menuFits(t: Record<string, string>, ids: string[], story: boolean, hiKit = false): boolean {
   let rows = 0, subs = 0, heads = 0, hi = hiKit;
@@ -51,5 +55,5 @@ export function menuFits(t: Record<string, string>, ids: string[], story: boolea
       if ((t[`${id}.note`] ?? '').trim()) subs++;
     }
   }
-  return rowMetrics({ story, hi }, 'S', rows, subs, heads).fs >= (hi ? PAGE_FS.hi : PAGE_FS.en);
+  return rowMetrics({ story, hi }, 'S', rows, subs, heads).fs >= pageFs(story, hi);
 }

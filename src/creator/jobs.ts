@@ -36,7 +36,8 @@ function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] 
     pages,
     nameKeys,
     sample,
-    defaults: (k: Kit): Look => ({ style: 'elegant', size: id === 'cr-prices' ? 'S' : 'M', frame: signatureFrame(id, k, frames) ?? frames[0], swatch: 'tint' }),
+    // a Price list's photo band: off for the food kit, on (M) elsewhere, as D-A4; a long Status list drops it itself
+    defaults: (k: Kit): Look => ({ style: 'elegant', size: id === 'cr-prices' ? (k.kind === 'food' ? 'S' : 'M') : 'M', frame: signatureFrame(id, k, frames) ?? frames[0], swatch: 'tint' }),
   };
 }
 

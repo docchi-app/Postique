@@ -11,8 +11,8 @@ import { copyOf, formatWa } from './ticketStubCopy';
 import { endsOnKicker, frameBox, heightOf, offerRow, type OfferFmt } from './ticketStubGeo';
 import { clockOf, endCard, poseOf, sheen, type RtB } from './ticketStubReel';
 import { say } from './ticketStubText';
-import { smallItems, stubOf } from './ticketStubSmall';
-import { coverPx } from '../creator/b2glue';
+import { planSmall, smallItems, stubOf } from './ticketStubSmall';
+import { coverPx } from './b2glue';
 import { registerPlugin } from './index';
 
 const word = (rt: RtB, k: string) => ((rt.show[k] === false ? '' : rt.page.shared[k]) ?? '').trim();
@@ -54,14 +54,16 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
   ctx.globalAlpha = 1 - p.brk;
   if (kit.name.trim()) wordmark(cx, mid, Lo.wm + 4, story ? 44 : 36, th.ink, { maxW: W - 2 * ins - 64, align: 'center' });
   const kick = word(rt, 'kicker') || c.kicker;
-  // with small items tucked over a ticket's foot, its stub cannot carry the date: the date joins the kicker line instead
-  const stubless = fr === 'ticket' && small.length > 0;
-  const joined = (endsOnKicker(Lo, fr) || stubless) && ends ? `${kick} · ${ends}` : kick;
+  const joined = endsOnKicker(Lo, fr) && ends ? `${kick} · ${ends}` : kick;
   say(rt, joined, { x: mid, top: Lo.kick, w: fmt === 'reel916' ? 732 : W - 2 * ins - 64, size: hi ? 30 : 26, role: 'label', col: ink2(th), upper: true, track: hi ? 0 : 0.12, tag: 'kicker', fixedSize: true });
   ctx.restore();
-  // the hero in its frame; with small items it steps in to leave them a row
-  const k = small.length ? 0.8 : 1; // the hero stays ≥ 80 % of its 1-item size; the small items tuck over its foot
+  // the hero in its frame; with small items it steps in to leave them a row under it
   const R0 = frameBox(fmt, rt.look.size, fr);
+  // a 4:5 post with a free line before the CTA gives its headline 50 px down (Latin) when small items need the room above it
+  const dy = 0; // (a headline nudge to give small items more room failed the covered-text lint on long titles)
+  const at = { maxW: fmt === 'reel916' ? 780 : W - 2 * 72, limit: Lo.title + dy };
+  const plan = small.length ? planSmall(R0, small.length, small.some((i) => i.name.trim()), at) : { k: 1, d: 0 };
+  const k = plan.k;
   const R = { x: mid - (R0.w * k) / 2, y: R0.y, w: R0.w * k, h: R0.h * k };
   const ticket = fr === 'ticket';
   ctx.save();
@@ -76,10 +78,10 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
       zoom: p.zin,
       ...(ticket ? { fyLine: 0.8 } : {}),
       ...(fr === 'stamp' ? { rot: 2 } : {}),
-      ...(ticket && ends && !stubless ? { decorate: stubOf(rt, R, ends) } : {}),
+      ...(ticket && ends ? { decorate: stubOf(rt, R, ends) } : {}),
     });
   ctx.restore();
-  smallItems(rt, small, R, ticket || fr === 'stamp', { mid: fmt === 'reel916' ? 495 : mid, maxW: fmt === 'reel916' ? 780 : W - 2 * 72, limit: Lo.title });
+  smallItems(rt, small, R, ticket || fr === 'stamp', { mid: fmt === 'reel916' ? 495 : mid, d: plan.d });
   // a sharp photo breaks out of its frame to full width under a shade (Reel drop)
   if (p.brk > 0 && hero?.photo) {
     const B = { x: ins + 2, y: ins + 2, w: W - 2 * ins - 4, h: R.y + R.h - ins - 2 };
@@ -148,7 +150,7 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
   ctx.globalAlpha = p.under;
   const tx = fmt === 'reel916' ? 495 : mid;
   const hlh = Lo.tl;
-  say(rt, word(rt, 'title'), { x: tx, top: Lo.title, w: fmt === 'reel916' ? 690 : 780, size: story ? (hi ? 62 : 70) : hi ? 54 : 60, min: hlh === 1 ? 40 : 48, lines: hlh, maxH: (Lo.ends && !ticket ? Lo.ends : Lo.cta) - Lo.title - (Lo.ends && !ticket ? 6 : 22), role: 'display', col: th.ink, tag: 'title', balance: true });
+  say(rt, word(rt, 'title'), { x: tx, top: Lo.title + dy, w: fmt === 'reel916' ? 690 : 780, size: story ? (hi ? 62 : 70) : hi ? 54 : 60, min: hlh === 1 ? 40 : 48, lines: hlh, maxH: (Lo.ends && !ticket ? Lo.ends : Lo.cta) - Lo.title - dy - (Lo.ends && !ticket ? 6 : 22), role: 'display', col: th.ink, tag: 'title', balance: true });
   if (Lo.ends && !ticket && ends) say(rt, ends, { x: mid, top: Lo.ends, w: W - 2 * ins - 64, size: hi ? 36 : 34, role: 'body', col: ink2(th), tag: 'ends', fixedSize: true });
   if (wa) {
     const sz = story ? 34 : 30;

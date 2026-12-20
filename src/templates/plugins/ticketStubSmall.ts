@@ -4,7 +4,7 @@ import { isDevanagari } from '../../engine/text';
 import type { Rt, PageItem } from '../../engine/doc/draw';
 import { addMark, frame, onAcc, pill, txt } from '../creator/kitdraw';
 import { fitText } from '../../creator/fit';
-import { coverPx } from '../creator/b2glue';
+import { coverPx } from './b2glue';
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -25,17 +25,25 @@ export const stubOf = (rt: Rt, R: Box, ends: string) => (g: CanvasRenderingConte
   addMark(rt.cx, { kind: 'text', x: R.x + l.foot.x + (l.foot.w - w) / 2, y: R.y + l.foot.y + l.foot.h / 2 - px / 2, w, h: px, text: s, px, tag: 'stub' });
 };
 
+/** The room under the hero for the small items: the hero steps in (never below 62 %) so a row of thumbs, 16 px clear of it, fits above the headline. */
+export function planSmall(R0: Box, n: number, hasNames: boolean, at: { maxW: number; limit: number }) {
+  const gap = 28;
+  const avail = at.limit - 14 - R0.y - 16 - (hasNames ? 46 : 0);
+  const k = Math.max(0.62, Math.min(0.8, (avail - 190) / R0.h));
+  const d = Math.max(96, Math.min(240, Math.floor(avail - R0.h * k), Math.floor((at.maxW - (n - 1) * gap) / Math.max(n, 3))));
+  return { k, d };
+}
+
 /**
- * The small items (≥ 2× the old size): a row that tucks over the hero's foot, each with its price pill on the photo and its name under it. Rounded squares
- * on a ticket/stamp card (its corner shape), circles otherwise. `d` is about a quarter of the frame's width, at most 240.
+ * The small items: a row UNDER the hero (≥ 16 px clear of it), each with its price pill on the photo and its name under it. Rounded squares
+ * on a ticket/stamp card (its corner shape), circles otherwise. `d` comes from `planSmall`.
  */
-export function smallItems(rt: Rt, small: PageItem[], R: Box, ticketLike: boolean, at: { mid: number; maxW: number; limit: number }) {
+export function smallItems(rt: Rt, small: PageItem[], R: Box, ticketLike: boolean, at: { mid: number; d: number }) {
   const { cx, th } = rt;
   const n = small.length;
   const gap = 28;
-  // never wider than the row allows (the Reel keeps clear of its side rail) and never so tall that the names run into the headline under them (`limit`)
-  const d = Math.max(120, Math.min(240, Math.floor((at.maxW - (n - 1) * gap) / Math.max(n, 3)), Math.round(R.w * 0.42), Math.round(2 * (at.limit - 66 - (R.y + R.h)))));
-  const y = R.y + R.h - Math.round(d * 0.5);
+  const d = at.d;
+  const y = R.y + R.h + 16;
   small.forEach((it, i) => {
     const x = at.mid - (n * d + (n - 1) * gap) / 2 + i * (d + gap);
     if (ticketLike && it.photo) {

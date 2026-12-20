@@ -67,12 +67,12 @@ export function sheen(rt: Rt, c: Clock | null, ins: number) {
   ctx.restore();
 }
 
-/** The end card: an accent panel rising over the lower half; its words end above the Reels caption line (y 1482) and stay left of x 906. */
+/** The end card: an accent panel rising over the lower 70 %; its words end above the Reels caption line (y 1482) and stay left of x 906. */
 export function endCard(rt: Rt, p: Pose, ins: number, words: { ends: string; cta: string; wa: string; waWord: string; name: string }) {
   if (p.card <= 0.005) return;
   const { ctx } = rt.cx;
   const { th, H, W, hi } = rt;
-  const y = H - (H - 880) * p.card;
+  const y = H - (H - 576) * p.card; // the card reaches ~70 % of the frame (its top 30 % stays ground)
   const bx = ins + 2;
   const bw = W - 2 * ins - 4;
   ctx.save();
