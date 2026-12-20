@@ -571,11 +571,11 @@ html[lang='hi'] .v2-tool .lbl {
   line-height: 1.25;
   color: var(--muted);
   white-space: normal;
-  /* Never cut mid-sentence without an ellipsis: two lines at most. */
+  /* Never cut mid-sentence without an ellipsis: three lines at most (the safe-zone hint is long in Hindi; H11). */
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 .a-all, .a-undo {
   flex: none;
@@ -1620,6 +1620,11 @@ html[lang='hi'] .vp-b > span {
   box-shadow: 0 0 0 1px var(--line);
   margin: 2px; /* the 2 px ring never touches a clipping edge */
 }
+.ci-item .slot-soft {
+  top: 46px;
+  bottom: auto;
+  right: -2px;
+}
 .ci-thumb.on {
   box-shadow: 0 0 0 2px var(--accent);
 }
@@ -1863,3 +1868,6 @@ html[lang='hi'] .vp-b > span {
 .words.cr:not(.solo) .field:has(.ci-sw) {
   padding-right: 60px;
 }
+
+/* Creator Items at half: the strip, its captions and the Per frame row show whole (mockup 1), so the cap is 60 px above the base half */
+.editor.v2.cr-it { --a-half-x-t: 60px; }

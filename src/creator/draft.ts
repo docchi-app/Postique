@@ -77,7 +77,7 @@ export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: Crea
     }),
   );
   if (o.photos.length && !raw.some(Boolean)) throw new Error('createCreatorDraft: none of the photos could be read');
-  const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...o.text }, creator: creatorState(o.job, o.fmt, look) };
+  const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...o.text }, creator: creatorState(o.job, o.fmt, look, { perFrame: tpl.seq?.perPage ?? 1 }) };
   const did = newId();
   saver.save(did, draft, undefined, 'draft');
   if (!(await saver.flush())) throw new Error('createCreatorDraft: the draft could not be saved');

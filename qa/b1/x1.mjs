@@ -6,7 +6,7 @@ const OUT = process.argv[2] || 'qa-shots/b1';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const VPS = [[360, 640], [360, 800], [390, 844]];
-const JOBS = [['cr-newin', 'feed45'], ['cr-newin', 'status916'], ['cr-restock', 'status916']];
+const JOBS = [['cr-newin', 'feed45'], ['cr-newin', 'status916'], ['cr-restock', 'status916'], ['cr-restock', 'feed45'], ['cr-offer', 'status916'], ['cr-prices', 'feed45']];
 const HIKIT = { name: 'मेहर स्टूडियो', lang: 'hi', kind: 'beauty', signature: 'cameo' };
 const b = await launch();
 const report = [];

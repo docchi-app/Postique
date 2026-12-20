@@ -6,7 +6,7 @@ import { hit, hitSlot } from '../engine/luma';
 import { markAt } from '../engine/marks';
 import { PROFILE_SIZE, renderProfile } from '../engine/profile';
 import { frameSize, inputPages, inputSeconds, renderFrame, type RenderInput, type View } from '../engine/render';
-import { STRIP_VIEW } from '../engine/strip';
+import { stripViewOf } from '../engine/strip';
 import { isCarousel, isPuzzle, SLIDE_H, SLIDE_W } from '../engine/types';
 import { planLadder, startLadder } from '../engine/ladder';
 import { ladder } from '../engine/resize';
@@ -102,11 +102,11 @@ const WHOLE_PAD = 24;
 const WHOLE_MARGIN = 26;
 
 /** The low box that hugs the whole strip, in the strip's own units. */
-function wholeBox(pages: number, boxW: number) {
+function wholeBox(pages: number, boxW: number, slideH: number) {
   const w = pages * SLIDE_W + WHOLE_PAD;
   // One CSS pixel is w / boxW units, so a fixed margin in pixels is a different number of units on each screen.
   const k = boxW > 0 ? w / boxW : w / 360;
-  return { w, h: SLIDE_H + 2 * WHOLE_MARGIN * k };
+  return { w, h: slideH + 2 * WHOLE_MARGIN * k };
 }
 
 /** One step of a spring, in small slices so it stays stable on slow frames. */
@@ -262,12 +262,12 @@ export function LiveCanvas({
     // Reused every frame, so the strip view allocates nothing while it moves.
     const stripView: View = { x: 0, w: 1, y: 0, h: 1 };
     const frameInput = { ...inputRef.current } as RenderInput;
-    const chrome = { focus: 0, k: 0, slide: 0, pages: 1, dpr: 1, accent: '#D7FF3D' };
+    const chrome = { focus: 0, k: 0, slide: 0, pages: 1, dpr: 1, accent: '#D7FF3D', slideH: SLIDE_H };
 
     // Size the bitmap to the screen's real pixels, so nothing is stretched or blurred.
     // offsetWidth ignores transforms, so entrance animations don't shrink the bitmap.
     const size = () => {
-      const fs = stripRef.current ? STRIP_VIEW : profileRef.current ? PROFILE_SIZE : frameSize(inputRef.current.template, inputRef.current.grid?.layout);
+      const fs = stripRef.current ? stripViewOf(inputRef.current.template.seq?.slideH) : profileRef.current ? PROFILE_SIZE : frameSize(inputRef.current.template, inputRef.current.grid?.layout);
       const dpr = Math.min(flags.maxDpr2 ? Math.min(maxDpr, 2) : maxDpr, window.devicePixelRatio || 1);
       const cssW = c.offsetWidth || c.getBoundingClientRect().width;
       if (stripRef.current) setBoxW((v) => (Math.abs(v - cssW) > 1 ? cssW : v));
@@ -388,7 +388,7 @@ export function LiveCanvas({
         const wWhole = totalW + WHOLE_PAD;
         const cur = Math.max(0, Math.min(slideRef.current, pages - 1));
         const tCx = camWhole.current ? totalW / 2 : cur * SLIDE_W + SLIDE_W / 2;
-        const tLw = Math.log(camWhole.current ? wWhole : STRIP_VIEW.w);
+        const tLw = Math.log(camWhole.current ? wWhole : stripViewOf().w);
         const k = cam.current;
         if (!k.ready || reducedMotion()) {
           k.cx = tCx;
@@ -406,7 +406,7 @@ export function LiveCanvas({
         const h = (w * c.height) / c.width;
         stripView.x = k.cx - w / 2;
         stripView.w = w;
-        stripView.y = SLIDE_H / 2 - h / 2;
+        stripView.y = (inp.template.seq?.slideH ?? SLIDE_H) / 2 - h / 2;
         stripView.h = h;
         lastView.current.x = stripView.x;
         lastView.current.w = w;
@@ -414,13 +414,14 @@ export function LiveCanvas({
         lastView.current.h = h;
         view = stripView;
         // How far from the whole strip towards one large slide the camera is.
-        const lo = Math.log(STRIP_VIEW.w);
+        const lo = Math.log(stripViewOf().w);
         const hi = Math.log(wWhole);
         const mix = hi - lo > 1e-6 ? (hi - k.lw) / (hi - lo) : 1;
         chrome.k = mix < 0 ? 0 : mix > 1 ? 1 : mix;
         chrome.focus = k.cx;
         chrome.slide = cur;
         chrome.pages = pages;
+        chrome.slideH = inp.template.seq?.slideH ?? SLIDE_H;
         chrome.dpr = c.clientWidth ? c.width / c.clientWidth : 1;
         chrome.accent = '#D7FF3D';
         Object.assign(frameInput, inp);
@@ -626,9 +627,9 @@ export function LiveCanvas({
       const fx = px / (c.width || 1);
       const fy = py / (c.height || 1);
       const v = lastView.current;
-      const fsz = strip ? STRIP_VIEW : frameSize(inputRef.current.template, inputRef.current.grid?.layout);
+      const fsz = strip ? stripViewOf(inputRef.current.template.seq?.slideH) : frameSize(inputRef.current.template, inputRef.current.grid?.layout);
       const ux = strip ? v.x + fx * v.w : fx * fsz.w;
-      const uy = strip ? (v.y ?? 0) + fy * (v.h ?? SLIDE_H) : fy * fsz.h;
+      const uy = strip ? (v.y ?? 0) + fy * (v.h ?? (inputRef.current.template.seq?.slideH ?? SLIDE_H)) : fy * fsz.h;
       if (cb.current.onTapAt(ux, uy)) return;
     }
     if (strip && wholeRef.current) {
@@ -647,8 +648,8 @@ export function LiveCanvas({
 
   const fs = strip
     ? compact
-      ? wholeBox(inputPages(input), boxW)
-      : STRIP_VIEW
+      ? wholeBox(inputPages(input), boxW, input.template.seq?.slideH ?? SLIDE_H)
+      : stripViewOf(input.template.seq?.slideH)
     : profile
       ? PROFILE_SIZE
       : frameSize(input.template, input.grid?.layout);

@@ -4,7 +4,8 @@ import type { Draft } from '../../ui/Editor';
 import { haptic } from '../../ui/motion';
 import { autoFrame, JOBS } from '../jobs';
 import { creatorDraw, liveKit } from '../live';
-import { framesFor } from '../lookRules';
+import { autoFrameDoc, offeredFrames } from '../../engine/doc/frames';
+import { docOf } from './model';
 import type { FrameId, Look, Size, Swatch } from '../contract';
 import { Sep } from '../Dot';
 import { LOOK_STR } from '../strings-b';
@@ -71,8 +72,9 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
   const job = JOBS[c.job];
   const kit = liveKit();
   const sharp = !!creatorDraw(d)?.sharp[0];
-  const frames = framesFor(c.job, sharp);
-  const state = autoFrame(c.job, c.look.frame, sharp, kit);
+  const doc = docOf(d);
+  const frames = doc ? offeredFrames(doc) : JOBS[c.job].options.frames;
+  const state = doc ? autoFrameDoc(doc, c.look.frame, sharp, kit) : autoFrame(c.job, c.look.frame, sharp, kit);
   const bold = c.look.style === 'bold';
   const rowN = (n: number) => ({ '--n': n }) as CSSProperties;
   const setLook = (p: Partial<Look>) => {
@@ -105,7 +107,7 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
     </div>
   );
   const frameRow = (
-    <div className="hrow lk-row" style={rowN(frames.length)} role="group" aria-label={T.frame}>
+    <div className="hrow lk-row lk-fr" style={rowN(frames.length)} role="group" aria-label={T.frame}>
       {frames.map((f) => {
         const on = state.frame === f;
         return (
@@ -119,22 +121,53 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
     </div>
   );
   const sw = (s: Swatch) => ({ ground: kit.colour[s], acc: s === 'deep' ? kit.colour.mid : kit.colour.seed });
-  const colourRow = (
-    <div className={'hrow lk-row lk-sw' + (bold ? ' dim' : '')} role="group" aria-label={T.colour}>
-      {(['tint', 'mid', 'deep'] as Swatch[]).map((s) => (
-        <button
-          key={s}
-          className={'swatch cr-swatch' + (!bold && c.look.swatch === s ? ' on' : '')}
-          style={{ background: `linear-gradient(${sw(s).ground} 0 50%, ${sw(s).acc} 50% 100%)` }}
-          aria-label={T[s]}
-          aria-pressed={!bold && c.look.swatch === s}
-          disabled={bold}
-          onClick={() => c.look.swatch !== s && setLook({ swatch: s })}
-        />
-      ))}
+  const swatchBtns = (['tint', 'mid', 'deep'] as Swatch[]).map((s) => (
+    <button
+      key={s}
+      className={'swatch cr-swatch' + (!bold && c.look.swatch === s ? ' on' : '')}
+      style={{ background: `linear-gradient(${sw(s).ground} 0 50%, ${sw(s).acc} 50% 100%)` }}
+      aria-label={T[s]}
+      aria-pressed={!bold && c.look.swatch === s}
+      disabled={bold}
+      onClick={() => c.look.swatch !== s && setLook({ swatch: s })}
+    />
+  ));
+  // Paper and ink (mockup 3): the kit's own is the first dot (= today); two safe alternates each. Ink follows only on a light ground.
+  const PAPERS = [undefined, '#FFFFFF', '#F3EADB'];
+  const INKS = [undefined, '#141414', kit.colour.deep];
+  const inkOff = bold || c.look.swatch === 'deep';
+  const dot = (kind: 'paper' | 'ink', v: string | undefined) => {
+    const on = c.look[kind] === v;
+    const shown = v ?? (kind === 'paper' ? kit.colour.paper : kit.colour.ink);
+    return (
+      <button
+        key={kind + String(v)}
+        className={'cr-pi' + (on ? ' on' : '')}
+        aria-label={T[kind] + (v ? ' ' + v : ' · ' + T.fromKit)}
+        aria-pressed={on}
+        disabled={kind === 'ink' && inkOff}
+        onClick={() => !on && setLook({ [kind]: v } as Partial<Look>)}
+      >
+        <i style={{ background: shown }} />
+      </button>
+    );
+  };
+  const piDots = (
+    <>
+      <span className="cr-pl">{T.paper}</span>
+      {PAPERS.map((v) => dot('paper', v))}
+      <span className="cr-pl">{T.ink}</span>
+      {INKS.map((v) => dot('ink', v))}
+    </>
+  );
+  // ONE row at both detents (swatches, then paper and ink; it scrolls sideways with a peek): the full detent shows every row without scrolling (M2)
+  const colourFlat = (
+    <div className="hrow lk-row lk-sw lk-flat" role="group" aria-label={T.colour}>
+      {swatchBtns}
+      {piDots}
     </div>
   );
-  const rows: Record<CreatorSub, ReactNode> = { style: styleRow, size: sizeRow, frame: frameRow, colour: colourRow };
+  const rows: Record<CreatorSub, ReactNode> = { style: styleRow, size: sizeRow, frame: frameRow, colour: colourFlat };
 
   if (horizontal) {
     return (
@@ -167,7 +200,7 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
           {T.fromKit}<Sep />{bold ? T.boldUses : T[c.look.swatch]}
         </span>
       </div>
-      {colourRow}
+      {colourFlat}
     </div>
   );
 }

@@ -22,7 +22,7 @@ import { isHi } from '../templates/creator/paint';
  * 1 tap per change at full; the state is kept through a sequence (M → L → L·ticket → deep → Bold) and autosaves through the editor-v2 queue (api.set).
  */
 export type CreatorToolId = 'items' | 'music' | 'words' | 'look';
-export type CreatorToolsApi = { set: (f: (d: Draft) => Draft) => void; hi: boolean; /** The Editor's photo pickers: many (Add item) and one (an empty item's slot). */ addPhotos: () => void; fillSlot: (slot: number) => void };
+export type CreatorToolsApi = { set: (f: (d: Draft) => Draft) => void; hi: boolean; /** The Editor's photo pickers: many (Add item) and one (an empty item's slot). */ addPhotos: () => void; fillSlot: (slot: number) => void; /** Photo spots that may look soft where they sit, and the Editor's note for one. */ soft?: number[]; openNote?: (slot: number) => void };
 export type CreatorTools = {
   /** The tool bar, in order. Colour and Type live inside Look; Music only on the Offer Reel. */
   tools: CreatorToolId[];
@@ -39,7 +39,7 @@ export function creatorTools(d: Draft, api: CreatorToolsApi): CreatorTools | nul
   return {
     tools: d.tpl.beat ? ['items', 'music', 'look', 'words'] : ['items', 'words', 'look'],
     subs: CREATOR_SUBS,
-    items: () => <ItemsPanel d={d} set={api.set} hi={api.hi} addPhotos={api.addPhotos} fillSlot={api.fillSlot} />,
+    items: () => <ItemsPanel d={d} set={api.set} hi={api.hi} addPhotos={api.addPhotos} fillSlot={api.fillSlot} soft={api.soft} openNote={api.openNote} />,
     look: (horizontal, sub) => <LookPanel d={d} set={api.set} hi={api.hi} horizontal={horizontal} forceSub={sub} />,
   };
 }

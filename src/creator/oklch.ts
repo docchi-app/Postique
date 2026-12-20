@@ -84,6 +84,11 @@ export const INK = '#1B1714';
  * - Bold: the brand colour as ground, Paper ink, accent Paper, mat 22 % darker.
  */
 export function themeOf(kit: Kit, look: Look): Theme {
+  const t = baseTheme(kit, look);
+  if (!look.paper && !look.ink) return t;
+  return { ...t, ...(look.paper ? { paper: look.paper } : {}), ...(look.ink && !t.dark ? { ink: look.ink } : {}) };
+}
+function baseTheme(kit: Kit, look: Look): Theme {
   const c = kit.colour;
   const o = hexToOklch(c.seed);
   const paper = c.paper || PAPER;

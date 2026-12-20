@@ -958,7 +958,9 @@ html[lang='hi'] .editor.v2.cr-lk {
 .words.cr [data-key='d1'],
 .words.cr [data-key='d2'],
 .words.cr [data-key='d3'],
-.words.cr [data-key='ot'] {
+.words.cr [data-key='ot'],
+.words.cr [data-key$='.name'],
+.words.cr [data-key$='.note'] {
   font-family: 'Instrument Serif', 'Tiro Devanagari Hindi', Georgia, serif;
   font-size: 22px;
   line-height: 1.15;
@@ -1032,3 +1034,33 @@ html[lang='hi'] .cr-look .cr-frame svg {
   margin-bottom: 8px;
   color: var(--text);
 }
+
+/* S3.3 paper / ink dots (mockup 3): 44 px hit, 32 px dot, small labels between the groups */
+.lk-pi,.lk-flat{display:flex;gap:4px;align-items:center}
+.lk-pi{flex-wrap:wrap}
+.lk-flat{gap:8px}
+.lk-flat .cr-pi,.lk-pi .cr-pi{flex:none}
+.cr-pl{flex:none;font-size:12px;color:var(--muted,#9a9aa0);margin:0 4px 0 12px;white-space:nowrap}
+.lk-pi .cr-pl:first-child{margin-left:0}
+.cr-pi{width:44px;height:44px;min-width:44px;padding:0;display:grid;place-items:center;background:none;border:0;border-radius:50%}
+.cr-pi i{display:block;width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 1px var(--line,rgba(255,255,255,.16))}
+.cr-pi.on i{box-shadow:0 0 0 2px var(--accent,#D7FF3D)}
+.cr-pi:disabled{opacity:.35}
+
+/* Frame row with the whole registry (13): fixed-width chips that scroll sideways with a peek, 16 px gutters (full detent; the half strip already scrolls) */
+.cr-look .hrow.lk-row.lk-fr {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 calc(var(--sp-4) * -1);
+  padding: 2px var(--sp-4);
+  gap: var(--sp-2);
+  scroll-padding: 0 var(--sp-4);
+}
+.cr-look .hrow.lk-row.lk-fr::-webkit-scrollbar { display: none; }
+.cr-look .hrow.lk-row.lk-fr .cr-frame { flex: none; width: 64px; }
+.cr-look .hrow.lk-flat { margin: 0 calc(var(--sp-4) * -1); padding: var(--sp-1) var(--sp-4); overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+.cr-look .hrow.lk-flat::-webkit-scrollbar { display: none; }
+/* the sheet's colour row is 40 px tall like the swatches (44 px hit via ::after), so full Look still shows every row (M2) */
+.cr-look .cr-pi { width: 40px; height: 40px; min-width: 40px; position: relative; }
+.cr-look .cr-pi::after { content: ''; position: absolute; inset: -2px; }

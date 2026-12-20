@@ -11,12 +11,12 @@ import { onMeasured } from '../engine/quality';
 import { probeSlots, verdictsOf } from '../engine/softphotos';
 import { refineFaces, wouldBenefit } from '../engine/focus';
 import { bandsOf, isStory, lintText, SAFE_PRESETS, textBoxes, type SafePreset } from '../engine/safezones';
-import { STRIP_VIEW } from '../engine/strip';
+import { stripViewOf } from '../engine/strip';
 import { slotBoxes } from '../engine/luma';
 import './editor-v2.css';
 import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropBias, type Img, type SeqSlide, type Template } from '../engine/types';
 import { inputPages } from '../engine/render';
-import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slotMap, slideOfKey } from '../engine/seq';
+import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { sameEdits } from './draftEdits';
 import type { Lang, Strings } from '../i18n';
@@ -433,7 +433,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const carousel = isCarousel(d.tpl);
   const puzzle = isPuzzle(d.tpl);
   const layout = layoutOf(d.tpl, d.grid?.layout);
-  const pages = carousel ? inputPages({ template: d.tpl, grid: d.grid, seq: d.seq }) : 1;
+  const pages = carousel ? inputPages({ template: d.tpl, grid: d.grid, seq: d.seq, text: d.text }) : 1;
   const shown = visibleSlots(d);
   const [profile, setProfile] = useState(false);
 
@@ -555,7 +555,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const seqOn = !!d.tpl.seq && !!d.seq;
   const spec = d.tpl.seq;
   const placed = useMemo(() => (seqOn ? slideList(d.tpl, d.seq!) : []), [seqOn, d.tpl, d.seq]);
-  const cur = placed[slide];
+  // Frames (pages) are not items once a job shows several per frame: `slide` counts pages, `placed` counts head/body/tail entries.
+  const pgs = useMemo(() => (seqOn ? slidesOf(d.tpl, d.seq!, d.text) : []), [seqOn, d.tpl, d.seq, d.text]);
+  const pageOfKey = (x: Draft, k: string) => {
+    const i = slideOfKey(x.tpl, x.seq!, k);
+    return i < 0 ? -1 : pgs.findIndex((g) => g.includes(placed[i]));
+  };
+  const cur = pgs[slide]?.[0];
   const onBody = cur?.kind === 'body';
   // Photo spots in the order the person reads the post (cover, pages, end): the Photos tab and a multi-pick follow it.
   const order = useMemo(() => (seqOn ? slotMap(d.tpl, d.seq!).reading : Array.from({ length: shown }, (_, i) => i)), [seqOn, d.tpl, d.seq, shown]);
@@ -584,9 +590,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     haptic();
     clearSlotState();
     setUndo(null);
-    const at = spec.head.length + d.seq!.length;
     set((x) => addSlide(x, wordSet(x)));
-    setSlide(at);
+    setSlide(spec.head.length + Math.floor(d.seq!.length / (spec.perPage ?? 1)));
   };
   const removeOne = () => {
     if (!spec || !cur || !onBody || !canRemove(d)) return;
@@ -596,7 +601,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const bodiesLeft = d.seq!.length - 1;
     set((x) => removeSlide(x, id));
     // Stay on the page that took its place; after the last page, go to the one before.
-    setSlide(slide < spec.head.length + bodiesLeft ? slide : slide - 1);
+    // Several items per frame: the frame stays (the clamp below handles a frame that went away).
+    setSlide((spec.perPage ?? 1) > 1 || slide < spec.head.length + bodiesLeft ? slide : slide - 1);
     {
       const prev = d;
       setUndo({ run: () => prev, label: s.slideRemoved(slide + 1), slide });
@@ -619,8 +625,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     clearSlotState();
     set(() => r);
     const changed = r.raw.findIndex((x, i) => x !== d.raw[i]);
-    const at = slideList(r.tpl, r.seq!).findIndex((p) => p.slots.includes(changed));
-    if (at >= 0) setSlide(at);
+    const rl = slideList(r.tpl, r.seq!);
+    const at = rl.findIndex((p) => p.slots.includes(changed));
+    if (at >= 0) setSlide(Math.max(0, slidesOf(r.tpl, r.seq!, r.text).findIndex((g) => g.includes(rl[at]))));
   };
   const dropSpare = (k: number) => {
     haptic();
@@ -1000,7 +1007,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     queueReplay(0.8, () => {
       const k = lastEdit.current;
       if (k && seqOn) {
-        const at = slideOfKey(d.tpl, d.seq!, k);
+        const at = pageOfKey(d, k);
         if (at >= 0) setSlide(at);
       }
     });
@@ -1055,7 +1062,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useEffect(() => {
     if (isCreator) void loadCreatorFonts().then((ok) => ok && crFontsIn());
   }, [isCreator]);
-  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi', addPhotos: () => multiRef.current?.click(), fillSlot: (i) => ((slotRef.current = i), oneRef.current?.click()) }) : null;
+  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi', addPhotos: () => multiRef.current?.click(), fillSlot: (i) => ((slotRef.current = i), oneRef.current?.click()), soft: softSlots, openNote: setNote }) : null;
   // Creator R1 mount (owner D): the main button says "Share" for a Creator post and may open its own Share sheet.
   const cta = creatorR1() ? ctaFor(d, lang === 'hi') : null;
   const toolList: Tool[] = cr ? cr.tools : d.tpl.beat ? REEL_TOOLS : TOOLS;
@@ -1075,7 +1082,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const focusWord = (k: string) => {
     setWordKey(k);
     if (seqOn) {
-      const at = slideOfKey(d.tpl, d.seq!, k);
+      const at = pageOfKey(d, k);
       if (at >= 0 && at !== slide) setSlide(at);
     }
   };
@@ -1095,7 +1102,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // Swiping to another slide while on Words moves the box to that slide's words.
   useEffect(() => {
     if (!seqOn || tool !== 'words') return;
-    const f = fieldsOf(d).find((x) => slideOfKey(d.tpl, d.seq!, x.key) === slide);
+    const f = fieldsOf(d).find((x) => pageOfKey(d, x.key) === slide);
     if (f && f.key !== wordKey) setWordKey(f.key);
   }, [slide]); // eslint-disable-line react-hooks/exhaustive-deps
   // A tap on the picture: on a word it opens Words at that box; on a photo, Photos with that photo picked (an empty spot goes straight to the picker).
@@ -1215,10 +1222,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }, [carousel, kb, rowHidden]);
   // View geometry in design units: a story/puzzle shows the whole frame; a carousel shows one slide with a peek of its neighbours.
   const fz = designSize(d.tpl, layout);
-  const vw = carousel ? STRIP_VIEW.w : fz.w;
-  const vh = carousel ? STRIP_VIEW.h : fz.h;
+  const sv = stripViewOf(d.tpl.seq?.slideH);
+  const slideH = d.tpl.seq?.slideH ?? SLIDE_H;
+  const vw = carousel ? sv.w : fz.w;
+  const vh = carousel ? sv.h : fz.h;
   const vx = carousel ? slide * SLIDE_W + SLIDE_W / 2 - vw / 2 : 0;
-  const vy = carousel ? SLIDE_H / 2 - vh / 2 : 0;
+  const vy = carousel ? slideH / 2 - vh / 2 : 0;
   // C: the empty bands above and below one slide are cut off, so the slide sits at the top of the stage.
   const cropU = carousel && !whole ? 27 : 0;
   const fitAr = carousel ? vw / (vh - 2 * cropU) : frameAr;
@@ -1412,7 +1421,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                   return (
                     <Fragment key={f.key}>
                       {f.group && (
-                        <div className="fgroup" data-slide={seqOn ? slideOfKey(d.tpl, d.seq!, f.key) : undefined}>
+                        <div className="fgroup" data-slide={seqOn ? pageOfKey(d, f.key) : undefined}>
                           {lang === 'hi' ? f.group[1] : f.group[0]}
                         </div>
                       )}
@@ -1628,7 +1637,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 grid: d.grid,
                 guides: puzzle && !profile,
                 type: d.type,
-                marks: tab === 'photos' ? softSlots : undefined,
+                // a Creator post shows its soft-photo "!" on the item thumbnails only (the dot on the picture sat on the loud element, H8)
+                marks: tab === 'photos' && !d.creator ? softSlots : undefined,
                 seq: d.seq,
                 creator: creatorDraw(d, true),
                 reel: reelOf(d, mctx.beat),
@@ -1914,10 +1924,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
    *  window width, fonts), never per tool: switching tools at half does not move the sheet. Words, Type and Music are taller than a strip
    *  and scroll inside it; a Reel's Look is taller than the cap, so a Reel's half is the cap. A carousel keeps the cap: its stage is as wide as the screen, so a lower sheet only adds a void. */
   const [halfFitH, setHalfFitH] = useState<number | null>(null);
+  const [fitFor, setFitFor] = useState<boolean | null>(null); // which tool the half height was last measured for (Items or the rest)
   const [measure, setMeasure] = useState(true); // the hidden copy is in the page only while it is being read
   const ghostRef = useRef<HTMLDivElement>(null);
   const fitCover = !desktop && (!carousel || !!cr); // a Creator post's half is its Look's rows exactly, carousel or not (Design DA S3)
-  const fitDeps = [lang, !!layoutBody, fitCover];
+  // The Items panel (strip + per-frame) is taller than one Look row: on Items the half fits Items, on the other tools it fits the Look rows (no empty band under either).
+  const onItems = !!cr && tool === 'items';
+  const fitDeps = [lang, !!layoutBody, fitCover, onItems];
   useEffect(() => setMeasure(true), fitDeps); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let w = window.innerWidth;
@@ -1929,18 +1942,19 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useLayoutEffect(() => {
     const g = ghostRef.current;
     const head = sheetRef.current?.querySelector<HTMLElement>('.a-head');
-    if (!measure || !g || !head) return; // no sheet yet (closed) or the keyboard is up: stays due
+    if ((!measure && fitFor === onItems) || !g || !head) return; // no sheet yet (closed) or the keyboard is up: stays due
     const rows = [...g.querySelectorAll<HTMLElement>('.a-body')].map((e) => e.offsetHeight);
     // sheet = top border + header + the tallest row panel
     if (rows.length) setHalfFitH(Math.ceil(1 + head.offsetHeight + Math.max(...rows)));
     setMeasure(false);
-  }, [measure, kb, open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ghost = fitCover && measure && !kb && (
+    setFitFor(onItems);
+  }, [measure, kb, open, onItems]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ghost = fitCover && (measure || fitFor !== onItems) && !kb && (
     <div className="a-ghost" ref={ghostRef} aria-hidden inert>
       {[
-        <Fragment key="p">{cr ? cr.items() : photosH}</Fragment>,
+        ...(onItems || !cr ? [<Fragment key="p">{cr ? cr.items() : photosH}</Fragment>] : []),
         ...(cr ? [] : [<Fragment key="c">{colourBody}</Fragment>]), // a Creator post's colour lives inside its Look panel
-        ...(cr ? cr.subs.map((x) => <Fragment key={x}>{cr.look(true, x)}</Fragment>) : (lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x)}</Fragment>)),
+        ...(cr ? (onItems ? [] : cr.subs.map((x) => <Fragment key={x}>{cr.look(true, x)}</Fragment>)) : (lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x)}</Fragment>)),
       ].map((n, i) => (
         <div className="a-scroll" key={i}>
           <div className="h-panel hz a-body">{n}</div>
@@ -2544,7 +2558,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         ? { value: profile ? 'profile' : 'puzzle', options: [{ id: 'puzzle', label: s.puzzleView }, { id: 'profile', label: s.profileView }], set: (id: string) => setProfile(id === 'profile') }
         : undefined;
   return (
-    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (cr && tool === 'look' ? ' cr-lk' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
+    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (cr && tool === 'look' ? ' cr-lk' : '') + (cr && tool === 'items' ? ' cr-it' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
       <header className="v2-top">
         <button className="v2-back" onClick={onBack} aria-label={s.back}>
           ←
@@ -2599,7 +2613,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         <Preview
           input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true), reel: reelOf(d, mctx.beat) }}
           music={d.tpl.beat ? mctx : undefined}
-          ar={carousel ? STRIP_VIEW.w / STRIP_VIEW.h : frameAr}
+          ar={carousel ? sv.w / sv.h : frameAr}
           carousel={carousel}
           pages={pages}
           slide={slide}

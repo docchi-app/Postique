@@ -4,16 +4,17 @@ import { Thumb } from '../../ui/Thumb';
 import { haptic } from '../../ui/motion';
 import { addSlide, canAdd, canRemove, removeSlide, setOf } from '../../ui/seqEdit';
 import { ITEMS_STR } from '../strings-b3';
-import { crItems, frameCount, itemsRange, moveItem, setCrItem, useCrItem } from './model';
+import { pagesFor } from '../../engine/doc/compile';
+import { crItems, frameCount, itemsRange, moveItem, setCrItem, setPerFrame, useCrItem } from './model';
 
 /*
  * The Items panel (S3.1, mockup 1): the item strip (photo thumb + number, current one ringed), Add item (≤ max), Reorder (‹ › on the current item), Remove,
  * "Per frame 1·2·3·4" (only the numbers the job allows), and an Undo chip after a remove. Items are the seq bodies; a template with no seq has the one item.
  * Props from the Editor: `addPhotos` opens its multi-photo picker (it grows the post for the photos), `fillSlot` its one-photo picker for an empty item.
  */
-export type ItemsProps = { d: Draft; set: (f: (d: Draft) => Draft) => void; hi: boolean; addPhotos: () => void; fillSlot: (slot: number) => void };
+export type ItemsProps = { d: Draft; set: (f: (d: Draft) => Draft) => void; hi: boolean; addPhotos: () => void; fillSlot: (slot: number) => void; soft?: number[]; openNote?: (slot: number) => void };
 
-export function ItemsPanel({ d, set, hi, addPhotos, fillSlot }: ItemsProps) {
+export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: ItemsProps) {
   const T = ITEMS_STR[hi ? 'hi' : 'en'];
   const c = d.creator!;
   const items = crItems(d);
@@ -22,8 +23,9 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot }: ItemsProps) {
   const [reorder, setReorder] = useState(false);
   const [undo, setUndo] = useState<{ prev: Draft; n: number } | null>(null);
   const many = !!d.tpl.seq && max > 1;
-  const per = allowed.includes(c.perFrame) ? c.perFrame : allowed[0];
-  const frames = frameCount(items.length, per);
+  const per = d.tpl.seq?.perPage ?? c.perFrame;
+  // frames = the body pages the post makes (keep-with-next in a price list can add one), via the same grouping the picture uses
+  const frames = d.tpl.seq && d.seq ? pagesFor(d.tpl, d.seq, per, d.text).filter((p) => p.kind === 'body').length : frameCount(items.length, per);
 
   const add = () => {
     haptic();
@@ -65,10 +67,13 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot }: ItemsProps) {
               aria-label={T.item(it.n)}
               onClick={() => (haptic(), it.img || it.slot === null ? setCrItem(i) : (setCrItem(i), fillSlot(it.slot)))}
             >
-              {it.img ? <Thumb img={it.img} className="slot-img" /> : <span className="ci-plus" aria-hidden>+</span>}
+              {it.img ? <Thumb img={it.img} className="slot-img" /> : it.slot === null ? null : <span className="ci-plus" aria-hidden>+</span>}
               <b>{it.n}</b>
             </button>
-            <span className="ci-cap">{it.img ? T.item(it.n) : T.needPhoto}</span>
+            {it.slot !== null && soft?.includes(it.slot) && (
+              <button className="slot-soft" aria-label={T.softBadge} onClick={() => openNote?.(it.slot!)} />
+            )}
+            <span className="ci-cap">{it.img || it.slot === null ? T.item(it.n) : T.needPhoto}</span>
             {reorder && i === cur && (
               <div className="ci-move" role="group">
                 <button className="round" disabled={i === 0} aria-label={T.moveLeft} onClick={() => move(-1)}>‹</button>
@@ -87,7 +92,7 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot }: ItemsProps) {
         )}
       </div>
       {many && items.length === max && <p className="hint cr-cap">{T.max(max)}</p>}
-      {allowed.length > 1 ? (
+      {many && allowed.length > 1 ? (
         <div className="cr-per">
           <span className="cr-per-l">{T.perFrame}</span>
           <div className="cr-per-b" role="group" aria-label={T.perFrame} style={{ '--n': allowed.length } as CSSProperties}>
@@ -96,7 +101,7 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot }: ItemsProps) {
                 key={n}
                 className={'cr-pn' + (n === per ? ' on' : '')}
                 aria-pressed={n === per}
-                onClick={() => n !== per && (haptic(), set((x) => (x.creator ? { ...x, creator: { ...x.creator, perFrame: n } } : x)))}
+                onClick={() => n !== per && (haptic(), set((x) => setPerFrame(x, n)))}
               >
                 <span>{n}</span>
               </button>
@@ -105,7 +110,7 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot }: ItemsProps) {
           <span className="cr-cap cr-per-t">{T.count(items.length)} · {T.frames(frames)}</span>
         </div>
       ) : (
-        items.length === 1 && <p className="hint cr-cap">{T.count(1)} · {T.frames(1)}</p>
+        !many && items.length === 1 && <p className="hint cr-cap">{T.count(1)} · {T.frames(1)}</p>
       )}
       {many && canRemove(d) && !reorder && (
         <button className="chip danger ci-rm" onClick={remove}>

@@ -240,7 +240,7 @@ export function frameSize(t: Template, layoutId?: string) {
 }
 
 /** How many slides this input's carousel has (the draft's own count for a variable-slide carousel). */
-export function inputPages(input: { template: Template; grid?: { layout?: string }; seq?: SeqSlide[] }) {
+export function inputPages(input: { template: Template; grid?: { layout?: string }; seq?: SeqSlide[]; text?: Record<string, string> }) {
   return pagesOf(input.template, layoutOf(input.template, input.grid?.layout), inputSeqPages(input));
 }
 
