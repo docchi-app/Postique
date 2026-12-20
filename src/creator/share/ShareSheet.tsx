@@ -138,7 +138,7 @@ function AskNumber({ t, initial, onAdd, onLater }: { t: DStrings; initial: strin
             autoComplete="tel-national"
             aria-label={t.askLabel}
             value={value}
-            placeholder="98765 43210"
+            placeholder={t.askPlaceholder}
             onChange={(e) => {
               setBad(false);
               setValue(e.target.value.replace(/[^\d\s+-]/g, ''));
@@ -151,6 +151,7 @@ function AskNumber({ t, initial, onAdd, onLater }: { t: DStrings; initial: strin
         </button>
       </div>
       {bad && <span className="shd-err">{t.askBad}</span>}
+      <p className="shd-trust">{t.askTrust}</p>
       <button type="button" className="shd-later" onClick={onLater}>
         {t.askNotNow}
       </button>
