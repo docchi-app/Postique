@@ -290,7 +290,15 @@ export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers
   const mo = c.mo && c.mo.level !== 'none' ? c.mo : undefined;
   const rt: Rt = { t: clock.t, beat: clock.beat, mo, kb: kenBurns(mo, c.look.style === 'bold'), cx, doc, page, opt: optsOf(c.type), show: c.show ?? {}, look: c.look, kit: c.kit, th, W: 1080, H, hi: cx.hi, c };
   const sh = shakeOf(doc.motion, mo);
-  if (sh.x || sh.y) ctx.translate(sh.x, sh.y);
+  if (sh.x || sh.y) {
+    // the post is wider than the canvas for a moment: fill the bare edges first (Design DA B2)
+    ctx.save();
+    ctx.translate(cx.dx, 0);
+    ctx.fillStyle = th.bg;
+    ctx.fillRect(0, 0, 360, H / PX);
+    ctx.restore();
+    ctx.translate(sh.x, sh.y);
+  }
   post(cx, H, () => {
     layers.forEach((L, i) => drawLayer(rt, L, grain, i));
     if (grain.on) paperGrain(cx, 1080, H);

@@ -121,13 +121,13 @@ function drawCheck(doc: TemplateDoc, base: Template, c: Combo) {
   const verdict = { ...checkMarks(markLog.marks.slice(), state.fmt, pages), moved: 0 };
   const geo = (ms: typeof markLog.marks) => ms.map((m) => [m.x, m.y, m.w, m.h].map((n) => Math.round(n)).join(',')).join('|');
   const still = geo(markLog.marks);
-  // M1: 3 sampled motion frames per post (frame 0 just after the signature move's impact at Bold and Lively, a later frame mid-entry at Bold): safe zones + overlap mid-motion.
+  // M1: 3 sampled motion frames per post (frame 0 just after the signature move's impact at Bold and Lively, a later frame after the cut at Bold 0.6 s, the stamp landed): safe zones + overlap mid-motion.
   // Known, by design: while a slam/spin FLIES (scale up to 2.7x, before the impact) the stamp covers its neighbours; the rules apply from the impact on. A rising part may sit 16 px off its place (zone slack).
   const T = frameSeconds(Math.max(1, pages));
   const samples: [string, MoClock][] = [
     ['motion bold 1.12 s', { lt: 1.12, T, first: true, level: 'bold' as MotionLevel }],
     ['motion lively 1.3 s', { lt: 1.3, T, first: true, level: 'lively' as MotionLevel }],
-    ['motion bold cut 0.25 s', { lt: 0.25, T, first: false, level: 'bold' as MotionLevel }],
+    ['motion bold cut 0.6 s', { lt: 0.6, T, first: false, level: 'bold' as MotionLevel }],
   ];
   for (const [tag, mo] of samples) {
     const withMo: RenderInput = { ...input, creator: { ...input.creator!, mo } };

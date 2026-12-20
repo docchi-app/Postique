@@ -38,6 +38,11 @@ for (const [job, fmt, tpl] of SETS)
         if (r.frames > 1 && fmt === 'feed45') why.push('feed45 stitched');
         if (process.env.SHOTS) r.shots.forEach((s, i) => fs.mkdirSync(process.env.SHOTS, { recursive: true }) || fs.writeFileSync(path.join(process.env.SHOTS, `${tpl}-${n}-${level}-${i}.jpg`), Buffer.from(s.split(',')[1], 'base64')));
       }
+      if (!r.err) {
+        const sc = await page.evaluate((j) => window.qa.scan(j), { job, fmt, tpl, n, level, kit: 'k1' });
+        if (sc.minRatio !== null && sc.minRatio < 0.35) why.push(`empty frame in a cut: ${sc.minRatio.toFixed(2)} at ${sc.minAt.toFixed(2)}s`);
+        if (sc.blackMax > sc.blackBase) why.push(`black canvas edge: ${sc.blackMax} px`);
+      }
       if (why.length) bad++;
       console.log(JSON.stringify({ tpl, n, level, frames: r.frames, secs: r.secs, ok: !why.length, why }));
     }

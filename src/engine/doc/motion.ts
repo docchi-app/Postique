@@ -50,7 +50,8 @@ export type Pose = { a: number; dy: number; sc: number; rot: number; vis: number
 const SETTLED: Pose = { a: 1, dy: 0, sc: 1, rot: 0, vis: 1 };
 
 /** Start time of a part (clip-frame seconds). */
-const startOf = (mo: MoClock, spec: PartSpec, k: number) => (mo.first ? HOLD + CLEAR : -CUT / 2) + (TS * ((spec.t ?? 0) + k * (spec.step ?? 0))) / INTENSITY[mo.level].sp;
+const startOf = (mo: MoClock, spec: PartSpec, k: number) =>
+  mo.first ? HOLD + CLEAR + (TS * ((spec.t ?? 0) + k * (spec.step ?? 0))) / INTENSITY[mo.level].sp : spec.move === 'wipe' ? -CUT : -CUT / 2 + (TS * ((spec.t ?? 0) + k * (spec.step ?? 0))) / INTENSITY[mo.level].sp;
 
 /** The pose of one part at the clock (pure; the unit tests and the painter share it). */
 export function poseOf(mo: MoClock, spec: PartSpec, k = 0): Pose {
@@ -61,7 +62,7 @@ export function poseOf(mo: MoClock, spec: PartSpec, k = 0): Pose {
     // frame 0, opening: the post stays; only signature parts clear (fade out) before they play in
     return sig ? { ...SETTLED, a: 1 - eio(clamp((mo.lt - HOLD) / CLEAR)) } : SETTLED;
   }
-  if (mo.first && !sig) return SETTLED; // the rest of frame 0 never re-enters (the thumbnail stays whole)
+  if (!sig) return SETTLED; // the rest of every frame never re-enters: a cut goes photo to photo, only signature parts play (Design DA B1)
   const D = (spec.dur ?? DUR[spec.move]) / sp;
   const u = clamp((mo.lt - startOf(mo, spec, k)) / D);
   const eu = eo3(u);
