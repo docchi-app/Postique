@@ -19,7 +19,7 @@ const ITEMS = {
        { p: 'k3-bridal', fy: 42, ug: 'k3-hand3', name: 'ऑर्गेनिक मेहंदी कोन', price: '600', unit: '/ 12 कोन' }],
 };
 const STR = {
-  wa: { k1: 'WhatsApp karo · 98765 43210', k2: 'Order on WhatsApp · 98290 12345', k3: 'व्हाट्सऐप करें · 94150 67890' },
+  wa: { k1: 'WhatsApp karo · 98765\u00a043210', k2: 'Order on WhatsApp · 98290\u00a012345', k3: 'व्हाट्सऐप करें · 94150\u00a067890' },
   newin: { k1: 'New in · December', k2: 'New in · Winter edit', k3: 'नई डिज़ाइन' },
   rsTitle: { k1: 'Back in stock', k2: 'Back in stock', k3: 'फिर से उपलब्ध' },
   stamp: { k1: 'BACK', k2: '3 LEFT', k3: 'सिर्फ़ 3 बचे' },
@@ -49,7 +49,7 @@ const frameTime = (n) => (n <= 2 ? 5 : n <= 4 ? 4 : n <= 6 ? 3 : 2.4); // M1.2 t
 // ---------- DOM helpers ----------
 function mk(P, cls, st, html, m) {
   const d = document.createElement('div'); d.className = 'a ' + cls; d.style.cssText = st; if (html != null) d.innerHTML = html;
-  if (m) { d.dataset.e = m.e || 'rise'; d.dataset.o = m.o ?? 0; if (m.loud) d.dataset.loud = 1; if (m.rot) d.dataset.rot = m.rot; if (m.ps) d.dataset.ps = m.ps; }
+  if (m) { d.dataset.e = m.e || 'rise'; d.dataset.o = m.o ?? 0; if (m.loud) d.dataset.loud = 1; if (m.rot) d.dataset.rot = m.rot; if (m.ps) d.dataset.ps = m.ps; if (m.keep) d.dataset.keep = 1; }
   P.appendChild(d); return d;
 }
 function fitEls(c) {
@@ -89,7 +89,7 @@ window.mbuild = async (j) => {
     const d = mk(P, 'ph', `left:${x}px;top:${y}px;width:${w}px;height:${hh}px;border-radius:${o.br ?? rad(22)}px;${o.shadow === false ? '' : shadow};background:${th.mat}`, '', o.m === null ? null : { e: o.e || pe, o: o.o ?? 1 });
     const im = document.createElement('img'); im.src = o.src || src(it); im.className = 'kb'; im.style.cssText = `object-position:${it.fx ?? 50}% ${it.fy ?? 50}%;${o.filter || fixF}transform-origin:${o.ox || '50% 50%'}`; d.appendChild(im); return d;
   };
-  const txt = (P, cls, x, y, w, fs, col, html, o = {}) => mk(P, cls + (cls.match(/disp|body|lab/) ? h : '') + (o.cls || ''), `left:${x}px;top:${y}px;width:${w}px;font-size:${fs}px;color:${col};${o.align ? 'text-align:' + o.align + ';' : ''}${o.st || ''}`, html, o.m === null ? null : { e: o.e || 'rise', o: o.o ?? 1 });
+  const txt = (P, cls, x, y, w, fs, col, html, o = {}) => mk(P, cls + (cls.match(/disp|body|lab/) ? h : '') + (o.cls || ''), `left:${x}px;top:${y}px;width:${w}px;font-size:${fs}px;color:${col};${o.align ? 'text-align:' + o.align + ';' : ''}${o.st || ''}`, html, o.m === null ? null : { e: o.e || 'rise', o: o.o ?? 1, keep: o.keep });
   const fit = (el, lines, min) => { el.dataset.fit = lines; el.dataset.min = min; return el; };
   const pill = (P, x, y, w, hh, bg, col, html, fs, o = {}) => mk(P, 'pill ' + (o.cls || 'lab' + h), `left:${x}px;top:${y}px;width:${w}px;height:${hh}px;background:${bg};color:${col};font-size:${fs}px;border-radius:${o.br ?? (bold ? 0 : hh / 2)}px;${o.st || ''}`, html, o.m === undefined ? { e: 'rise', o: o.o ?? 2 } : o.m);
 
@@ -102,18 +102,18 @@ window.mbuild = async (j) => {
     const y1 = bot, CW = 948, L = 66;
     // ---------------------------------------------------------------- templates
     if (j.tpl === 'newin') {
-      txt(F, 'lab', L, y0 + 10, CW, 30, acc, STR.newin[k.id], { o: 0, e: 'fade', align: st ? 'center' : 'left' });
-      const priceTxt = `₹${it.price}${it.unit ? ` <span style="font-size:.55em;font-weight:500;opacity:.85">${it.unit}</span>` : ''}`;
+      txt(F, 'lab', L, y0 + 10, CW, 30, acc, STR.newin[k.id], { o: 0, e: 'fade', align: st ? 'center' : 'left', keep: 1 });
+      const priceTxt = `₹${it.price}${it.unit ? ` <span style="margin-left:.22em;font-size:.55em;font-weight:500;opacity:.85">${it.unit}</span>` : ''}`;
       if (st) {
         photo(F, 160, y0 + 70, 760, 760, it, { br: bold ? 0 : 400, o: 1, ox: '50% 60%' });
         const n = fit(txt(F, 'disp', L, y0 + 890, CW, 84, ink, it.name, { align: 'center', o: 2 }), 2, 52);
         pill(F, 300, y0 + 1105, 480, 96, acc, onAcc, priceTxt, 54, { cls: 'num', o: 3, m: { e: 'pop', loud: 1, rot: -3, ps: 1.1 } });
-        txt(F, 'lab', L, y1 - 40, CW, 30, ink2, STR.wa[k.id], { o: 4, e: 'fade', align: 'center' });
+        txt(F, 'lab', L, y1 - 40, CW, 30, ink2, STR.wa[k.id], { o: 4, e: 'fade', align: 'center', keep: 1 });
       } else {
         photo(F, L, y0 + 60, 470, 760, it, { br: bold ? 0 : 235, o: 1 });
         fit(txt(F, 'disp', 578, y0 + 90, 436, 76, ink, it.name, { o: 2 }), 4, 48);
         pill(F, 578, y0 + 520, 360, 96, acc, onAcc, priceTxt, 50, { cls: 'num', o: 3, m: { e: 'pop', loud: 1, rot: -3, ps: 1.12 } });
-        txt(F, 'lab', 578, y0 + 700, 436, 30, ink2, STR.wa[k.id], { o: 4, e: 'fade' });
+        txt(F, 'lab', 578, y0 + 700, 436, 30, ink2, STR.wa[k.id], { o: 4, e: 'fade', keep: 1 });
       }
     }
     if (j.tpl === 'restock') {
@@ -127,7 +127,7 @@ window.mbuild = async (j) => {
         const px0 = left ? 20 : CW - 20 - ps, tx0 = left ? ps + 50 : 40, tw = CW - ps - 90;
         photo(cd, px0, 20, ps, ps, q, { shadow: false, br: rad(18), m: null });
         txt(cd, 'disp', tx0, 26, tw, 54, cInk, q.name, { m: null }); fit(cd.lastChild, n === 1 ? 3 : 2, 36);
-        txt(cd, 'num', tx0, rh - 100, tw, 52, cAcc, `₹${q.price}${q.unit ? ` <span style="font-size:.55em;font-weight:500;color:rgba(27,23,20,.62)">${q.unit}</span>` : ''}`, { m: null });
+        txt(cd, 'num', tx0, rh - 100, tw, 52, cAcc, `₹${q.price}${q.unit ? ` <span style="margin-left:.22em;font-size:.55em;font-weight:500;color:rgba(27,23,20,.62)">${q.unit}</span>` : ''}`, { m: null });
       });
     }
     if (j.tpl === 'offer') {
@@ -160,7 +160,7 @@ window.mbuild = async (j) => {
     }
     if (j.tpl === 'love') {
       const [q, who] = STR.quotes[k.id][(j.only ?? fi) % 3];
-      txt(F, 'lab', L, y0 + 5, CW, 30, acc, STR.loveHead[k.id], { o: 0, e: 'fade', align: 'center' });
+      txt(F, 'lab', L, y0 + 5, CW, 30, acc, STR.loveHead[k.id], { o: 0, e: 'fade', align: 'center', keep: 1 });
       const d = st ? 420 : 300;
       photo(F, (W - d) / 2, y0 + 70, d, d, it, { br: bold ? 0 : d / 2, o: 1 });
       const gy = y0 + 70 + d + 30;
@@ -172,14 +172,14 @@ window.mbuild = async (j) => {
     }
     if (j.tpl === 'ba') {
       const gap = 24, nm = fit(txt(F, 'disp', L, 0, CW, st ? 70 : 56, ink, it.name, { align: 'center', o: 3 }), 1, 36);
-      const pr = `₹${it.price}${it.unit ? ` <span style="font-size:.55em;font-weight:500">${it.unit}</span>` : ''}`;
+      const pr = `₹${it.price}${it.unit ? ` <span style="margin-left:.22em;font-size:.55em;font-weight:500">${it.unit}</span>` : ''}`;
       const bf = 'filter:saturate(.25) brightness(.74) contrast(.86) sepia(.25);', pw = 462;
       if (st) {
         const ph = 500, y = y0 + 10;
         const a = photo(F, L, y, CW, ph, it, { o: 1, filter: j.ugly ? bf : bf });
         const b = photo(F, L, y + ph + gap, CW, ph, it, { e: 'wipe', o: 2 });
         pill(F, L + 24, y + 24, 200, 64, card, cInk, STR.before[k.id], 28, { o: 1.5 }).dataset.ovok = 1;
-        pill(F, L + 24, y + ph + gap + 24, 200, 64, acc, onAcc, STR.after[k.id], 28, { o: 2.5 }).dataset.ovok = 1;
+        pill(F, L + 24, y + ph + gap + 24, 200, 64, acc, onAcc, STR.after[k.id], 28, { o: 5 }).dataset.ovok = 1;
         nm.style.top = y + 2 * ph + gap + 28 + 'px';
         pill(F, 340, y + 2 * ph + gap + 28 + 125, 400, 92, acc, onAcc, pr, 50, { cls: 'num', o: 4, m: { e: 'pop', loud: 1, rot: -3, ps: 1.1 } });
       } else {
@@ -187,7 +187,7 @@ window.mbuild = async (j) => {
         photo(F, L, y, pw, ph, it, { o: 1, filter: bf });
         photo(F, L + pw + 24, y, pw, ph, it, { e: 'wipe', o: 2 });
         pill(F, L + 20, y + 20, 190, 60, card, cInk, STR.before[k.id], 26, { o: 1.5 }).dataset.ovok = 1;
-        pill(F, L + pw + 44, y + 20, 190, 60, acc, onAcc, STR.after[k.id], 26, { o: 2.5 }).dataset.ovok = 1;
+        pill(F, L + pw + 44, y + 20, 190, 60, acc, onAcc, STR.after[k.id], 26, { o: 5 }).dataset.ovok = 1;
         nm.style.top = y + ph + 36 + 'px';
         pill(F, 340, y + ph + 36 + 112, 400, 88, acc, onAcc, pr, 48, { cls: 'num', o: 4, m: { e: 'pop', loud: 1, rot: -3, ps: 1.1 } });
       }
@@ -199,10 +199,10 @@ window.mbuild = async (j) => {
       const oy = y1 - (st ? 400 : 280);
       if (st) photo(F, 190, y0 + 400, 700, oy - y0 - 400 - 40, items[0], { o: 1, br: bold ? 0 : 350 });
       else photo(F, L, y0 + 250, 440, y1 - 165 - (y0 + 250), items[0], { o: 1, br: bold ? 0 : 220 });
-      const cx = st ? L : 548, cw = st ? CW : 466, cy = st ? oy : y0 + 250, chh = st ? 210 : 330;
+      const cx = st ? L : 548, cw = st ? CW : 466, cy = st ? oy : y0 + 250;
+      const lh = st ? 54 : 78, chh = 70 + nItems * lh + 26;
       const od = mk(F, '', `left:${cx}px;top:${cy}px;width:${cw}px;height:${chh}px;background:${card};border-radius:${rad(26)}px;${shadow}`, '', { e: 'rise', o: 3 });
       txt(od, 'lab', 28, 22, cw - 56, 26, cAcc, STR.order[k.id], { m: null });
-      const lh = st ? 54 : 78;
       items.forEach((q, i) => {
         fit(txt(od, 'body', 28, 70 + i * lh, cw - 200, 30, cInk, q.name, { m: null }), st ? 1 : 2, 26);
         txt(od, 'num', cw - 160, 70 + i * lh, 132, 32, cAcc, `₹${q.price}`, { m: null, align: 'right' });
@@ -215,7 +215,7 @@ window.mbuild = async (j) => {
       const cy = py + ph + 30, ch = st ? 330 : 300, cw = st ? 840 : CW;
       const cd = mk(F, '', `left:${L}px;top:${cy}px;width:${cw}px;height:${ch}px;background:${card};border-radius:${rad(26)}px;${shadow}`, '', { e: 'rise', o: 2 });
       fit(txt(cd, 'disp', 32, 26, cw - 64, st ? 68 : 62, cInk, it.name, { m: null }), 1, 40);
-      const pr = `₹${it.price}${it.unit ? ` <span style="font-size:.56em;font-weight:500">${it.unit}</span>` : ''}`;
+      const pr = `₹${it.price}${it.unit ? ` <span style="margin-left:.22em;font-size:.56em;font-weight:500">${it.unit}</span>` : ''}`;
       mk(cd, 'pill num', `left:32px;top:120px;width:${st ? 360 : 380}px;height:90px;background:${cAcc};color:${PAPER};font-size:50px;border-radius:${bold ? 0 : 45}px`, pr, { e: 'pop', loud: 1, rot: -2, ps: 1.12 });
       txt(cd, 'lab', st ? 420 : 440, 146, cw - (st ? 420 : 440) - 30, 28, cAcc, STR.beat[k.id][(j.only ?? fi) % 3], { m: null });
       txt(cd, 'body', 32, ch - 70, cw - 64, 30, 'rgba(27,23,20,.62)', STR.wa[k.id], { m: null });
@@ -231,27 +231,51 @@ window.mbuild = async (j) => {
 };
 
 window.mpose = (t) => {
-  const { T, N, bold, frs, els, kb } = window.MS; let i = Math.min(N - 1, Math.max(0, Math.floor(t / T + 1e-9))), lt = t - i * T;
+  const { T, N, bold, frs, els, kb, j } = window.MS;
+  if (j.xc && N > 1) return mposeXC(t);
+  let i = Math.min(N - 1, Math.max(0, Math.floor(t / T + 1e-9))), lt = t - i * T;
   if (t >= N * T - 1e-9) { i = N - 1; lt = T; }
   const OFF = bold ? 16 : 30, D = bold ? 0.6 : 0.75, SG = bold ? 0.085 : 0.1, X = 0.35, xu = eio(clamp((lt - (T - X)) / X));
   frs.forEach((F, k) => { F.style.opacity = k === i ? 1 : 0; });
-  for (const e of els[i]) {
-    const o = +e.dataset.o, kind = e.dataset.e, rot = +(e.dataset.rot || 0);
-    let op = 1, tf = '', cp = '';
-    if (kind === 'pop') {
-      const u = clamp((lt - 0.72) / 0.5), ps = +(e.dataset.ps || 1.3), s = bold ? (u < .5 ? lerp(ps, .95, eo3(u / .5)) : lerp(.95, 1, eio((u - .5) * 2))) : lerp(.88, 1, eo3(u)) + .04 * Math.sin(Math.PI * u);
-      op = clamp(u * 4) * (1 - xu); tf = `rotate(${bold ? lerp(-10, rot, eo3(u)) : rot}deg) scale(${s})`;
-    } else {
-      const s0 = 0.08 + o * SG, u = clamp((lt - s0) / D), eu = eo3(u); op = eu * (1 - xu);
-      if (kind === 'rise') tf = `translateY(${(1 - eu) * OFF + xu * 8}px)`;
-      else if (kind === 'zoom') tf = `scale(${lerp(.93, 1, eu)})`;
-      else if (kind === 'wipe') { op = u > 0 ? 1 - xu : 0; cp = `inset(0 ${(1 - eio(u)) * 100}% 0 0)`; }
-    }
-    e.style.opacity = op.toFixed(3); e.style.transform = tf; e.style.clipPath = cp;
-  }
+  for (const e of els[i]) poseEl(e, lt, xu, bold, OFF, D, SG, 0.72);
   const s = 1 + (bold ? 0.04 : 0.055) * Math.sin(Math.PI * lt / T);
   for (const im of kb[i]) im.style.transform = `scale(${s.toFixed(4)})`;
 };
+function poseEl(e, lt, xu, bold, OFF, D, SG, P0) {
+  const o = +e.dataset.o, kind = e.dataset.e, rot = +(e.dataset.rot || 0);
+  let op = 1, tf = '', cp = '';
+  if (kind === 'pop') {
+    const u = clamp((lt - P0) / 0.5), ps = +(e.dataset.ps || 1.3), s = bold ? (u < .5 ? lerp(ps, .95, eo3(u / .5)) : lerp(.95, 1, eio((u - .5) * 2))) : lerp(.88, 1, eo3(u)) + .04 * Math.sin(Math.PI * u);
+    op = clamp(u * 4) * (1 - xu); tf = `rotate(${bold ? lerp(-10, rot, eo3(u)) : rot}deg) scale(${s})`;
+  } else {
+    const s0 = 0.08 + o * SG, u = clamp((lt - s0) / D), eu = eo3(u); op = eu * (1 - xu);
+    if (kind === 'rise') tf = `translateY(${(1 - eu) * OFF + xu * 8}px)`;
+    else if (kind === 'zoom') tf = `scale(${lerp(.93, 1, eu)})`;
+    else if (kind === 'wipe') { op = u > 0 ? 1 - xu : 0; cp = `inset(0 ${(1 - eio(u)) * 100}% 0 0)`; }
+  }
+  e.style.opacity = op.toFixed(3); e.style.transform = tf; e.style.clipPath = cp;
+}
+// DA variant (j.xc): frames after the first cross-cut in 0.3 s (old item out while the new one rises, faster enter);
+// chrome that is the same on every frame (data-keep: kicker, WhatsApp line, header) stays put; only the very end fades to pose(0).
+function mposeXC(t) {
+  const { T, N, bold, frs, els, kb } = window.MS, XC = 0.3, X = 0.35, tot = N * T;
+  const OFF = bold ? 16 : 30, D = bold ? 0.6 : 0.75, SG = bold ? 0.085 : 0.1;
+  const win = (k) => [k === 0 ? 0 : k * T - XC, (k + 1) * T];
+  frs.forEach((F, k) => {
+    const [a, b] = win(k), act = t >= a - 1e-9 && (t < b - 1e-9 || (k === N - 1 && t <= b + 1e-9));
+    F.style.opacity = act ? 1 : 0; if (!act) return;
+    const lt = t - a, len = b - a, last = k === N - 1;
+    const xEnd = last ? eio(clamp((t - (tot - X)) / X)) : eio(clamp((t - (b - XC)) / (XC * 0.6)));
+    for (const e of els[k]) {
+      if (e.dataset.keep && k > 0) { const on = lt >= XC - 1e-9; e.style.opacity = on ? (1 - (last ? xEnd : 0)).toFixed(3) : 0; e.style.transform = ''; e.style.clipPath = ''; continue; }
+      if (e.dataset.keep && k === 0) { poseEl(e, lt, 0, bold, OFF, D, SG, 0.72); continue; }
+      if (k === 0) poseEl(e, lt, xEnd, bold, OFF, D, SG, 0.72);
+      else poseEl(e, lt, xEnd, bold, OFF * 0.7, D * 0.8, SG * 0.6, 0.5);
+    }
+    const s = 1 + (bold ? 0.04 : 0.055) * Math.sin(Math.PI * lt / len);
+    for (const im of kb[k]) im.style.transform = `scale(${s.toFixed(4)})`;
+  });
+}
 
 window.mcheck = (t) => {
   window.mpose(t); const j = window.MS.j, st = j.fmt === 'story', c = document.getElementById('c');

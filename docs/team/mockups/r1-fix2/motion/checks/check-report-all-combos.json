@@ -55,7 +55,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -93,7 +93,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -225,7 +225,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -263,7 +263,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -348,7 +348,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -433,7 +433,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -471,7 +471,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -603,7 +603,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -641,7 +641,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -726,7 +726,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -3443,7 +3443,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -3481,7 +3481,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -3613,7 +3613,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -3651,7 +3651,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -3736,7 +3736,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -3821,7 +3821,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -3859,7 +3859,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -3991,7 +3991,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -4029,7 +4029,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -4114,7 +4114,7 @@
     "m1": {
      "ok": true,
      "minFs": 30,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -4575,7 +4575,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -4613,7 +4613,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -4745,7 +4745,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -4783,7 +4783,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -4868,7 +4868,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -4953,7 +4953,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -4991,7 +4991,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -5123,7 +5123,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -5161,7 +5161,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -5246,7 +5246,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -6459,7 +6459,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -6497,7 +6497,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -6629,7 +6629,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -6667,7 +6667,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -6752,7 +6752,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -6837,7 +6837,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -6875,7 +6875,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7007,7 +7007,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7045,7 +7045,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7130,7 +7130,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7215,7 +7215,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7253,7 +7253,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7385,7 +7385,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7423,7 +7423,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7508,7 +7508,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7593,7 +7593,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7631,7 +7631,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7763,7 +7763,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7801,7 +7801,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7886,7 +7886,7 @@
     "m1": {
      "ok": true,
      "minFs": 28,
-     "loud": 0,
+     "loud": 1,
      "unsafe": [],
      "overlap": [],
      "onPhoto": [],
@@ -7904,6 +7904,129 @@
     "m3": {
      "ok": true,
      "minFs": 28,
+     "loud": 1,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    }
+   }
+  ],
+  "seamIdentical": true,
+  "pass": true
+ },
+ "pace24-newin-9x16-bold": {
+  "T": 2.4,
+  "N": 3,
+  "total": 7.199999999999999,
+  "frames": [
+   {
+    "settle": {
+     "ok": true,
+     "minFs": 29.7,
+     "loud": 1,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    },
+    "m1": {
+     "ok": true,
+     "minFs": 30,
+     "loud": 0,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    },
+    "m2": {
+     "ok": true,
+     "minFs": 30,
+     "loud": 1,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    },
+    "m3": {
+     "ok": true,
+     "minFs": 30,
+     "loud": 1,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    }
+   },
+   {
+    "settle": {
+     "ok": true,
+     "minFs": 29.7,
+     "loud": 1,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    },
+    "m1": {
+     "ok": true,
+     "minFs": 30,
+     "loud": 1,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    },
+    "m2": {
+     "ok": true,
+     "minFs": 30,
+     "loud": 1,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    },
+    "m3": {
+     "ok": true,
+     "minFs": 30,
+     "loud": 1,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    }
+   },
+   {
+    "settle": {
+     "ok": true,
+     "minFs": 29.7,
+     "loud": 1,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    },
+    "m1": {
+     "ok": true,
+     "minFs": 30,
+     "loud": 1,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    },
+    "m2": {
+     "ok": true,
+     "minFs": 30,
+     "loud": 1,
+     "unsafe": [],
+     "overlap": [],
+     "onPhoto": [],
+     "fit": []
+    },
+    "m3": {
+     "ok": true,
+     "minFs": 30,
      "loud": 1,
      "unsafe": [],
      "overlap": [],
