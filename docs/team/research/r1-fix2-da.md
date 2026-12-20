@@ -2,6 +2,8 @@
 Plan DA for "R1 fix-2" (owner phone test of feat/creator-r1 @ 1d24b28 said "half baked", D-076). Branch da/r1-fix2. Report to: session_01DKV8rgc1ccZTksvURPNmDq.
 Evidence: app run on 1d24b28 (vite dev, `postique.dev.creator=1`, Playwright Chromium 360×640 + 390×844, keyboard = viewport cut to 55 %). Shots of today's app are in `mockups/r1-fix2/now/e*.png`. The proposed screens are `mockups/r1-fix2/[1-5]-*-{360x640,390x844}.png`, made from `mock.html` and re-shot with `shoot.mjs`.
 
+> Round 3 (D-078, final): the owner said yes to items and to engine-then-new-4. Minimal/Playful are NOT now (later). The kit is kept out of backup + the stronger trust line. Motion length per the owner rule. The spec is `features/creator-r1-fix2.md`, the briefs are `research/r1-fix2-briefs.md`.
+
 ## TL;DR
 - Root cause: the 4 jobs are ~2.5K lines of hand-drawn, single-photo, fixed-field templates. Every owner point (items, text, frames, styles) has to be added 4 times now and 8 times later. So **fix-2 = land a small engine first** and move the 4 jobs onto it. Items, text options, frames and styles then live in the engine, and every template gets them (owner point 8).
 - The engine is study A's TemplateDoc (0db56dd), cut down to what Creator needs, plus **items**. Items reuse today's `defineSeq` (add and remove body slides, per-body words `${id}.${key}`, per-body photo slots), with one new knob: `perPage`, the number of items on each frame.
