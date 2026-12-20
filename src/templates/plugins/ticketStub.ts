@@ -6,12 +6,12 @@
 import { autoFrameDoc } from '../../engine/doc/frames';
 import { boxFor } from '../../engine/doc/itemlayout';
 import { fontOf } from '../../engine/doc/typeopts';
-import { isDevanagari } from '../../engine/text';
 import { addMark, frame, ink2, onAcc, pill, txt, wordmark } from '../creator/kitdraw';
 import { copyOf, formatWa } from './ticketStubCopy';
 import { endsOnKicker, frameBox, heightOf, offerRow, type OfferFmt } from './ticketStubGeo';
 import { clockOf, endCard, poseOf, sheen, type RtB } from './ticketStubReel';
 import { say } from './ticketStubText';
+import { smallItems, stubOf } from './ticketStubSmall';
 import { coverPx } from '../creator/b2glue';
 import { registerPlugin } from './index';
 
@@ -71,26 +71,10 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
       zoom: p.zin,
       ...(ticket ? { fyLine: 0.8 } : {}),
       ...(fr === 'stamp' ? { rot: 2 } : {}),
-      ...(ticket && ends ? { decorate: (g: CanvasRenderingContext2D, l: { foot: { x: number; y: number; w: number; h: number } | null }) => {
-            if (!l.foot) return;
-            const s = (rt.opt.upper && !isDevanagari(ends) ? ends.toUpperCase() : ends);
-            g.font = fontOf(rt.opt.pair, 'label', hi ? 32 : 28, isDevanagari(ends));
-            g.fillStyle = '#1B1714';
-            g.textAlign = 'center';
-            g.textBaseline = 'middle';
-            g.fillText(s, l.foot.x + l.foot.w / 2, l.foot.y + l.foot.h / 2);
-            addMark(cx, { kind: 'text', x: R.x + l.foot.x + l.foot.w / 2 - g.measureText(s).width / 2, y: R.y + l.foot.y + l.foot.h / 2 - 14, w: g.measureText(s).width, h: 28, text: s, px: hi ? 32 : 28, tag: 'stub' });
-          } } : {}),
+      ...(ticket && ends ? { decorate: stubOf(rt, R, ends) } : {}),
     });
   ctx.restore();
-  // small items: thumbs in a row under the hero (name and price are their words, shown when typed)
-  small.forEach((it, i) => {
-    const d = Math.min(200, Math.round(R0.h * (1 - k) - 36));
-    const x = mid - (small.length * d + (small.length - 1) * 36) / 2 + i * (d + 36);
-    const y = R.y + R.h + 24;
-    frame({ ...cx, photo: it.photo, sharp: it.sharp }, 'circle', { x, y, w: d, h: d }, 'S', { zoom: 1.06, seed: 9 + i });
-    if (it.price) pill(cx, [{ s: it.price, font: fontOf(rt.opt.pair, 'num', 26, false), gap: 0 }], { x: x + d / 2, y: y + d - 44, h: 44, bg: th.acc, col: onAcc(th), anchor: 'center', tag: 'item price' });
-  });
+  smallItems(rt, small, R, R0.h * (1 - k));
   // a sharp photo breaks out of its frame to full width under a shade (Reel drop)
   if (p.brk > 0 && hero?.photo) {
     const B = { x: ins + 2, y: ins + 2, w: W - 2 * ins - 4, h: R.y + R.h - ins - 2 };

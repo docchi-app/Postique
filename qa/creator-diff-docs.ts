@@ -1,0 +1,92 @@
+/* Page side of qa/creator-diff-docs.mjs: a doc-backed post (Offer, Price list) at 1 and 3 items (Price list: 3 and 12 rows) beside the approved mockup still. */
+import { TEMPLATES } from '../src/templates';
+import { JOBS } from '../src/creator/jobs';
+import { kitStore } from '../src/creator/kitStore';
+import { loadCreatorFonts } from '../src/creator/fonts';
+import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
+import { designSize, type Img, type Template } from '../src/engine/types';
+import { seqOfLength, seqPages } from '../src/engine/seq';
+import type { Fmt, JobId, Look } from '../src/creator/contract';
+import { FAKE_KITS } from './creator-kits';
+
+export type Slot = { b64: string; fx?: number; fy?: number };
+export type Sheet = { job: JobId; kit: 'k1' | 'k2' | 'k3'; fmt: Fmt; photos: Slot[]; still: string | null; counts: number[]; look?: Partial<Look>; label: string };
+
+const bmp = async (b64: string) => createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b64)).blob());
+async function img(s: Slot, ow: number): Promise<Img> {
+  const b = await bmp(s.b64);
+  return { el: b, w: b.width, h: b.height, info: { ow, oh: Math.round(ow * 1.25), state: 'done', refine: 'none', kind: 'saliency', faces: [], focus: { x: (s.fx ?? 50) / 100, y: (s.fy ?? 50) / 100 } } };
+}
+
+/** The kit's price list as item words: a name with no price is a heading, a line break starts the note (the kit list's own convention). */
+const rowWords = (k: (typeof FAKE_KITS)['k1'], ids: string[]) => {
+  const out: Record<string, string> = {};
+  const rows = k.priceLists[0].items.filter((i) => i.name.trim());
+  ids.forEach((id, i) => {
+    const [first, ...rest] = (rows[i]?.name ?? '').split('\n');
+    out[`${id}.name`] = first.trim();
+    out[`${id}.price`] = (rows[i]?.price ?? '').trim();
+    out[`${id}.note`] = rest.join(' ').trim();
+  });
+  return out;
+};
+
+function render(tpl: Template, j: Sheet, n: number, slide: number, ready: Img[]): HTMLCanvasElement {
+  const kit = FAKE_KITS[j.kit];
+  const prices = j.job === 'cr-prices';
+  const look: Look = { ...JOBS[j.job].defaults(kit), ...j.look };
+  const reel = !tpl.seq;
+  const seq = reel ? undefined : seqOfLength(tpl.seq!, n);
+  const ids = seq ? seq.map((s) => s.id) : Array.from({ length: n }, (_, i) => `b${i + 1}`);
+  const fixed = tpl.seq?.fixed ?? 0;
+  const photos = prices ? ready.slice(0, fixed) : [...ready.slice(0, fixed), ...ids.map((_, i) => ready[i % ready.length])];
+  const text: Record<string, string> = { ...JOBS[j.job].sample(kit), ...(prices ? rowWords(kit, ids) : {}) };
+  const per = tpl.seq?.perPage ?? 1;
+  const pages = seq ? seqPages(tpl.seq!, seq) : 1;
+  const { w, h } = designSize(tpl, undefined, seq ? pages : undefined);
+  const slideW = w / pages;
+  const H = Math.round((1080 * h) / slideW);
+  const app = document.createElement('canvas');
+  app.width = 1080;
+  app.height = H;
+  const input: RenderInput = { template: tpl, photos, text, accent: tpl.accents[0], watermark: true, ...(seq ? { seq } : {}), creator: { kit, look, fmt: j.fmt, sharp: photos.map(() => kit.photoOw >= 1600), perFrame: per } };
+  renderFrame(app, input, STILL_TIME, pages > 1 ? { x: slide * slideW, w: slideW } : undefined);
+  return app;
+}
+
+/** [mockup | app at each count (a count with several frames shows each)] as a JPEG (base64). */
+export async function sheet(j: Sheet): Promise<string> {
+  await loadCreatorFonts();
+  await document.fonts.ready;
+  const kit = FAKE_KITS[j.kit];
+  await kitStore.put(kit);
+  const tpl = TEMPLATES.find((t) => t.id === JOBS[j.job].templateOf[j.fmt]) as Template;
+  const ready = await Promise.all(j.photos.map((p) => img(p, kit.photoOw)));
+  const tiles: { c: HTMLCanvasElement; cap: string }[] = [];
+  const have = j.job === 'cr-prices' ? kit.priceLists[0].items.filter((i) => i.name.trim()).length : 99;
+  for (const n of j.counts.map((c) => Math.min(c, have))) {
+    const seq = tpl.seq ? seqOfLength(tpl.seq, n) : undefined;
+    const pages = seq ? seqPages(tpl.seq!, seq) : 1;
+    for (let s = 0; s < pages; s++) tiles.push({ c: render(tpl, j, n, s, ready), cap: `${n} ${j.job === 'cr-prices' ? 'rows' : n === 1 ? 'item' : 'items'}${pages > 1 ? ` · frame ${s + 1}/${pages}` : ''}` });
+  }
+  const S = 420;
+  const H0 = Math.round((S * tiles[0].c.height) / 1080);
+  const out = document.createElement('canvas');
+  out.width = 10 + (S + 10) * (tiles.length + 1);
+  out.height = H0 + 70;
+  const g = out.getContext('2d')!;
+  g.fillStyle = '#222';
+  g.fillRect(0, 0, out.width, out.height);
+  g.fillStyle = '#fff';
+  g.font = '600 20px Inter Tight, sans-serif';
+  g.fillText(j.label, 10, 26);
+  g.font = '500 16px Inter Tight, sans-serif';
+  g.fillText('mockup', 10, 56);
+  if (j.still) g.drawImage(await bmp(j.still), 10, 66, S, H0);
+  tiles.forEach((t, i) => {
+    g.fillText(t.cap, 10 + (S + 10) * (i + 1), 56);
+    g.drawImage(t.c, 10 + (S + 10) * (i + 1), 66, S, H0);
+  });
+  return out.toDataURL('image/jpeg', 0.88).split(',')[1];
+}
+(window as unknown as { creatorSheet: typeof sheet }).creatorSheet = sheet;

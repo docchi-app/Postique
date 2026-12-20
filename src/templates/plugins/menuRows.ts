@@ -3,38 +3,21 @@
  * an item with a name and no price is a section heading). The optional photo band takes the shop's frame and steps down (L → M → none) when the
  * rows would set under 30 px. Port of TPL.prices (design/business-templates @ 4f8ec81); the engine groups 8 rows a frame.
  */
-import { fitText } from '../../creator/fit';
-import { markFit } from '../../creator/marks';
-import { drawSignature, signatureGap, signatureMark } from '../../creator/signature';
+import { signatureGap } from '../../creator/signature';
 import { isDevanagari } from '../../engine/text';
 import { autoFrameDoc } from '../../engine/doc/frames';
-import { fontOf, leadOf, trackOf, type DocRole } from '../../engine/doc/typeopts';
+import { fontOf, trackOf } from '../../engine/doc/typeopts';
 import type { PageItem, Rt } from '../../engine/doc/draw';
+import { fit1, logo, rowsOf, type Row } from './menuRowsText';
 import { addMark, fill, frame, ink2, onAcc, pill, txt } from '../creator/kitdraw';
 import { dateCopy } from '../datecopy';
 import { copyOf, formatWa } from './ticketStubCopy';
 import { bandFor, bandH, mastPx, MIN_ROW_PX, priceText, rowMetrics, type BandSize } from './menuRowsGeo';
 import { registerPlugin } from './index';
 
-type Row = { name: string; price: string; sub: string };
-
-/** A fitted single run: the size that fits `w` (never below `min`), and whether it still overflowed at the floor. */
-function fit1(rt: Rt, s: string, w: number, size: number, min: number, role: DocRole, tag?: string) {
-  const hi = isDevanagari(s);
-  const font = (px: number) => fontOf(rt.opt.pair, role, px, hi);
-  const r = fitText(rt.cx.ctx, s, { w, h: 400 }, { lines: 1, size, min, lh: leadOf(rt.opt.pair, role, hi), font, spacing: trackOf(rt.opt.pair, role, hi) || undefined });
-  if (tag) markFit(r, tag, s);
-  return { ...r, hi, font: font(r.size) };
-}
-
-/** The rows of a page, with the section headings (a name with no price). */
-const rowsOf = (items: PageItem[]): Row[] => items.filter((i) => i.name.trim() || i.price.trim()).map((i) => ({ name: i.name.trim(), price: i.price.trim(), sub: i.note.trim() }));
 
 /** The photo band's picture: the doc's one fixed photo (a price list has no item photos). */
 const bandPhoto = (rt: Rt) => (rt.page as { fixed?: { photo?: PageItem['photo']; sharp: boolean }[] }).fixed?.[0];
-
-/** The shop's signature mark, drawn and logged for the checker. */
-const logo = (rt: Rt, x: number, y: number, size: number, col: string) => addMark(rt.cx, signatureMark(drawSignature(rt.cx.ctx, rt.kit, x, y, size, col)));
 
 registerPlugin('menuRows', (rt, _box, args) => {
   const { cx, th, kit, hi } = rt;
@@ -45,13 +28,14 @@ registerPlugin('menuRows', (rt, _box, args) => {
   const g = { story, hi };
   const scale = rt.opt.scale;
   const heads = (rs: Row[]) => rs.filter((r) => !r.price).length;
+  const priced = (rs: Row[]) => rs.length - heads(rs);
   const subsOf = (rs: Row[]) => rs.filter((r) => r.sub && r.price).length;
   // one band size per post, the fullest frame decides: every frame but the last holds the per-frame maximum
   const fullRows = rt.page.count > 1 ? Number(args.perFrame ?? 8) : rows.length;
   const ph = bandPhoto(rt);
   const asked = (ph?.photo ? rt.look.size : 'S') as BandSize;
-  const sz = rows.length ? bandFor(g, asked, { rows: fullRows, subs: subsOf(rows), heads: heads(rows) }, scale) : 'S';
-  const m = rowMetrics(g, sz, rows.length, subsOf(rows), heads(rows), scale);
+  const sz = rows.length || rt.page.count > 1 ? bandFor(g, asked, { rows: fullRows - heads(rows), subs: subsOf(rows), heads: heads(rows) }, scale) : 'S';
+  const m = rowMetrics(g, sz, priced(rows), subsOf(rows), heads(rows), scale);
   const lh = hi ? 1.22 : 0.95;
   const ink = th.ink;
   let y = story ? 270 : 72;
