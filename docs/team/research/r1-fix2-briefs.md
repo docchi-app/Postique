@@ -42,10 +42,10 @@ Never edit INDEX/NOW/decisions; never merge to main. At 200K: push, handoff note
 ---
 ## S5 fixes (branch feat/r1f2-s5, now)
 You are builder S5. Report to: <LEAD>.
-Read START.md, features/creator-r1-fix2.md (ACs S5.1–S5.4, X1, X2, X4), research/r1-fix2-da.md §1 (H6, H10, H12), mockup 5-share-trust and now/e7.
-You own: src/creator/CreatorFeed.tsx, src/creator/KitPage.tsx, src/creator/share/* + strings-d.ts, android/app/src/main/AndroidManifest.xml + res/xml backup rules, native-api.json (only if the lead says so after the fingerprint check).
-Do: the Price list card is always present with "Add your prices" → inline list sheet; the Today skip chip copy; the trust line + placeholder (EN + HI); `postique-kit` excluded from Android backup (dataExtractionRules + fullBackupContent), drafts still backed up.
-Gate: X1 shots for the feed, list sheet and share sheet at both sizes, keyboard up/down; tsc/build; android build in the existing workflow only via the lead (D-057). Push once; message the lead.
+Read START.md, features/creator-r1-fix2.md (ACs S5.1–S5.4, X1, X2, X4; NO android/ or manifest change (owner, D-078 amend)), research/r1-fix2-da.md §1 (H6, H10, H12), mockup 5-share-trust and now/e7.
+You own: src/creator/CreatorFeed.tsx, src/creator/KitPage.tsx, src/creator/share/* + strings-d.ts. Nothing under android/.
+Do: the Price list card is always present with "Add your prices" → inline list sheet; the Today skip chip copy; the trust line exactly "Saved only in Postique on this phone. We never upload your number or share it. It shows only on the posts you share." + placeholder "Your number" (EN + HI).
+Gate: X1 shots for the feed, list sheet and share sheet at both sizes, keyboard up/down; tsc/build. Push once; message the lead.
 Never edit INDEX/NOW/decisions; never merge to main. At 200K: push, handoff note, message the lead, stop.
 
 ---

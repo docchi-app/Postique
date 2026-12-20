@@ -7,7 +7,7 @@ Sources: D-076 (owner test "half baked"), D-077 (motion), D-078 (owner answers).
 Every Creator template takes several items, has real but controlled text options, more frames, a way back to plain, small format pills, an honest trust line and a short professional motion video. All of this lives in a small template **engine** (D-064 study A, cut to Creator), so the 4 current jobs (ported now) and the 4 new ones (S4, later) all get it.
 
 ## Owner decisions (D-078)
-1. Items up to 10, shown 1–4 per frame; extra frames are made automatically. 2. Engine + port the 4 first, then the new 4. 3. **No Minimal/Playful now** (later); keep Elegant/Bold; the frame registry opening stays. 4. Kit store excluded from Android backup + the stronger trust line (new APK).
+1. Items up to 10, shown 1–4 per frame; extra frames are made automatically. 2. Engine + port the 4 first, then the new 4. 3. **No Minimal/Playful now** (later); keep Elegant/Bold; the frame registry opening stays. 4. (Amended) Android backup stays as today: no backup exclusion, no new APK or manifest change in fix-2 (exclusion = LATER). Trust line = the honest version (S5.3).
 Motion length: single frame → duration = that frame's animation. Several frames in one 9:16 video → per-frame animation × frames, per-frame time shrinking with count (curve below), ≤15 MB. 4:5 carousels: one clip per slide, each a single-frame length; no stitched video.
 
 ## Non-goals
@@ -19,7 +19,7 @@ Minimal/Playful styles; new frame art beyond tag/roundel/garland ported from `_r
 | S0 contract | feat/r1f2-s0 | first | src/creator/contract.ts, src/engine/seq.ts, src/drafts/codec.ts (+1), src/engine/doc/types.ts (types only), src/creator/contract-ids.json, qa/r1f2-codec.mjs |
 | S1 engine | feat/r1f2-s1 | after S0 merge | src/engine/doc/* (except types.ts schema changes → ask lead), src/engine/frames/* (moves frames-creator.ts, frames-paths.ts; adds tag, roundel, garland), src/templates/plugins/*, qa/creator-check.mjs + qa/creator-rules.ts |
 | S3 UI | feat/r1f2-s3 | after S0 merge, ∥ S1 | src/ui/Editor.tsx, src/ui/editor-v2.css, src/creator/tools.tsx → src/creator/panels/{items,words,look}.tsx, src/creator/strings-b*.ts, src/i18n.ts |
-| S5 fixes | feat/r1f2-s5 | now, ∥ | src/creator/CreatorFeed.tsx, src/creator/KitPage.tsx (price list inline editor reuse), src/creator/share/* + strings-d.ts (trust line), android/app/src/main/AndroidManifest.xml + res/xml/data_extraction_rules.xml + backup_rules.xml, native-api.json (if the APK fingerprint changes) |
+| S5 fixes | feat/r1f2-s5 | now, ∥ | src/creator/CreatorFeed.tsx, src/creator/KitPage.tsx (price list inline editor reuse), src/creator/share/* + strings-d.ts (trust line). No android/ changes |
 | S2a ports | feat/r1f2-s2a | after S1 day-2 push (layers + items) | src/templates/creator/docs/{restock,newin}.json + their plugins; deletes restock.ts, newin.ts after the gate |
 | S2b ports | feat/r1f2-s2b | same | src/templates/creator/docs/{offer,prices}.json + plugins; deletes offer*.ts, prices*.ts after the gate |
 | M0 motion samples | design/r1f2-motion | now (designer) | docs/team/mockups/r1-fix2/motion/* only |
@@ -67,8 +67,8 @@ Shared hot files (types.ts, render.ts, App.tsx): mount points only, through the 
 **S5 fixes**
 - S5.1 Price list card is always in the Creator feed; with no list it shows "Add your prices", which opens the inline list editor (KitPage's PriceLists component reused in a sheet), then the post (H6).
 - S5.2 Today skip chip reads "Skip · photo from Sun" (H12).
-- S5.3 Share sheet trust line under the number field: "🔒 Saved only on this phone. We never upload your number or share it. It shows only on the posts you share." Placeholder "Your number" (not a sample number). EN + HI.
-- S5.4 Android: `postique-kit` excluded from backup (`dataExtractionRules` + `fullBackupContent`; drafts keep backing up); a new APK (lead decides NATIVE_API bump with the fingerprint script).
+- S5.3 Share sheet trust line under the number field: "🔒 Saved only in Postique on this phone. We never upload your number or share it. It shows only on the posts you share." Placeholder "Your number" (not a sample number). EN + HI.
+- S5.4 No Android/manifest/native-api change in fix-2 (backup exclusion → backlog, LATER).
 
 **M0 motion samples (designer, before M1)**
 - M0.1 For each of the 8 templates: mp4 at 9:16 and 4:5, Elegant and Bold (32 clips), on the 3 fake kits incl. Hindi and one ugly photo; 1 item and 3 items; loop seam check (last frame = first); sizes listed. Owner review page with phone-real frames. Design DA before the owner.
