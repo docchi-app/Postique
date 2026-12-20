@@ -6,6 +6,7 @@
  * the kit store = A (creator/kitStore.ts), the Look panel / words meter = B, share = D (creator/share.ts), createCreatorDraft = C (creator/draft.ts).
  */
 import type { Img } from '../engine/types';
+import ids from './contract-ids.json';
 
 /** A rectangle, in the units of whatever it is drawn in. */
 export type Box = { x: number; y: number; w: number; h: number };
@@ -16,6 +17,9 @@ export type JobId = 'cr-newin' | 'cr-offer' | 'cr-restock' | 'cr-prices';
 export type FrameId = 'bleed' | 'scallop' | 'scallopc' | 'circle' | 'cameo' | 'deckle' | 'print' | 'stack' | 'ticket' | 'stamp';
 export type Swatch = 'tint' | 'mid' | 'deep';
 export type Size = 'S' | 'M' | 'L';
+
+/** Build-time pin: the job ids of contract-ids.json are exactly `JobId` (a job added or renamed fails tsc here; template ids and field keys are pinned by qa/r1f2-codec.mjs). */
+export const PINNED_JOBS: Record<JobId, unknown> = ids.jobs;
 
 export const JOB_IDS: JobId[] = ['cr-newin', 'cr-offer', 'cr-restock', 'cr-prices'];
 export const FRAME_IDS: FrameId[] = ['bleed', 'scallop', 'scallopc', 'circle', 'cameo', 'deckle', 'print', 'stack', 'ticket', 'stamp'];
@@ -89,8 +93,32 @@ export type Theme = {
  */
 export type CreatorDraw = { kit: Kit; look: Look; fmt: Fmt; sharp: boolean[]; preview?: boolean };
 
-/** What a draft remembers of its Creator side (saved in the draft record, codec +1). The kit itself is never copied in: drafts read the live kit. */
-export type CreatorState = { job: JobId; fmt: Fmt; look: Look };
+/** The 5 type pairs (each has a Devanagari partner), the text options a post offers. */
+export type TypePair = 'classic' | 'modern' | 'hand' | 'display' | 'mono';
+export const TYPE_PAIRS: TypePair[] = ['classic', 'modern', 'hand', 'display', 'mono'];
+/** Text options of a Creator post (fix-2): pair, size (scales the fit max, 26 px floor), case (Latin only), align. */
+export type CreatorType = { pair: TypePair; size: Size; case: 'normal' | 'upper'; align: 'start' | 'centre' };
+export const DEFAULT_CREATOR_TYPE: CreatorType = { pair: 'classic', size: 'M', case: 'normal', align: 'start' };
+
+/** Items: 1..MAX_ITEMS (seq bodies), shown 1..4 per frame. Item field keys are `${id}.name|price|note` (id = b1, b2 …), one photo slot each. */
+export const MAX_ITEMS = 10;
+export const ITEM_FIELDS = ['name', 'price', 'note'] as const;
+export type ItemField = (typeof ITEM_FIELDS)[number];
+
+/**
+ * What a draft remembers of its Creator side (saved in the draft record). The kit itself is never copied in: drafts read the live kit.
+ * v2 (fix-2): `type` options, `perFrame` (items per frame, from the job's allowed list), `show` (per-field visibility of optional lines; absent key = shown).
+ */
+export type CreatorState = { job: JobId; fmt: Fmt; look: Look; type: CreatorType; perFrame: number; show: Record<string, boolean> };
+/** A new v2 state for a job: the first fields as given, the rest at their defaults. */
+export const creatorState = (job: JobId, fmt: Fmt, look: Look, more: Partial<Pick<CreatorState, 'type' | 'perFrame' | 'show'>> = {}): CreatorState => ({
+  job,
+  fmt,
+  look,
+  type: more.type ?? { ...DEFAULT_CREATOR_TYPE },
+  perFrame: more.perFrame ?? 1,
+  show: more.show ?? {},
+});
 
 /** One of the four jobs: which template draws it in each format, and which Look options it offers. */
 export type Job = {

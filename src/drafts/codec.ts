@@ -11,7 +11,7 @@ import { normalizeReel } from '../engine/beat/choice';
 import type { ReelMusic } from '../music/types';
 import { JOBS } from '../creator/jobs';
 import { NEUTRAL_KIT } from '../creator/neutral';
-import { JOB_IDS, type CreatorState, type Fmt, type FrameId, type JobId, type Swatch } from '../creator/contract';
+import { JOB_IDS, DEFAULT_CREATOR_TYPE, TYPE_PAIRS, creatorState, type CreatorState, type CreatorType, type TypePair, type Fmt, type FrameId, type JobId, type Swatch } from '../creator/contract';
 
 /**
  * Draft ⇄ stored form.
@@ -23,17 +23,36 @@ import { JOB_IDS, type CreatorState, type Fmt, type FrameId, type JobId, type Sw
  * A record from a NEWER app (version above VERSION) or one of a template this build no longer has is "can't open": the card on Home
  * says so and offers Delete. Home and the list never parse `json`, so one bad record can never break them.
  */
-export const VERSION = 2;
+export const VERSION = 3;
 
 type Json = Record<string, unknown>;
 // v1 → v2 (Creator R1): v2 adds the optional `creator` field. Nothing to rewrite: a v1 record decodes unchanged.
-const MIGRATIONS: Record<number, (j: Json) => Json> = { 1: (j) => j };
+// v2 → v3 (Creator fix-2): items. An R1 Creator draft is 1 item: its old single-item words are copied to item 1 (`b1.name|price|note`); the old keys stay
+// (a template that has not been ported yet still reads them). Personal drafts are untouched.
+const OLD_TO_ITEM: [string, string][] = [['name', 'b1.name'], ['title', 'b1.name'], ['price', 'b1.price'], ['sub', 'b1.note']];
+export function itemOneOf(text: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [from, to] of OLD_TO_ITEM) {
+    const v = text[from];
+    // `name` wins over `title` (Offer has only `title`); an item-1 word that is already there is never overwritten.
+    if (typeof v === 'string' && v !== '' && out[to] === undefined && typeof text[to] !== 'string') out[to] = v;
+  }
+  return out;
+}
+const MIGRATIONS: Record<number, (j: Json) => Json> = {
+  1: (j) => j,
+  2: (j) => {
+    if (!j.creator || typeof j.creator !== 'object') return j;
+    const text = (j.text && typeof j.text === 'object' ? j.text : {}) as Record<string, unknown>;
+    return { ...j, text: { ...text, ...itemOneOf(text) } };
+  },
+};
 
 /**
- * The version a draft is written with: 2 only when it carries the Creator field, else 1, so Personal drafts stay readable by an older build
+ * The version a draft is written with: 3 only when it carries the Creator field, else 1, so Personal drafts stay readable by an older build
  * (an OTA rollback, the v3 channel) and only a Creator draft needs the new reader.
  */
-export const versionOf = (d: Pick<Draft, 'creator'>) => (d.creator ? 2 : 1);
+export const versionOf = (d: Pick<Draft, 'creator'>) => (d.creator ? 3 : 1);
 
 type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'focus' | 'sharp' | 'blocky'>;
 type StoredPhoto = { p: string; info?: StoredInfo };
@@ -133,16 +152,24 @@ function normalizeCreator(c: unknown): CreatorState | undefined {
   const job = JOBS[o.job as JobId];
   const l = (o.look ?? {}) as Partial<CreatorState['look']>;
   const def = job.defaults(NEUTRAL_KIT);
-  return {
-    job: job.id,
-    fmt: job.formats.includes(o.fmt as Fmt) ? (o.fmt as Fmt) : job.formats[0],
-    look: {
+  const ty = (o.type ?? {}) as Partial<CreatorType>;
+  const type: CreatorType = {
+    pair: TYPE_PAIRS.includes(ty.pair as TypePair) ? (ty.pair as TypePair) : DEFAULT_CREATOR_TYPE.pair,
+    size: ty.size === 'S' || ty.size === 'L' ? ty.size : 'M',
+    case: ty.case === 'upper' ? 'upper' : 'normal',
+    align: ty.align === 'centre' ? 'centre' : 'start',
+  };
+  const per = Number(o.perFrame);
+  const show: Record<string, boolean> = {};
+  if (o.show && typeof o.show === 'object') for (const [k, v] of Object.entries(o.show)) if (typeof v === 'boolean') show[k] = v;
+  return creatorState(job.id, job.formats.includes(o.fmt as Fmt) ? (o.fmt as Fmt) : job.formats[0], {
       style: l.style === 'bold' ? 'bold' : 'elegant',
       size: l.size === 'S' || l.size === 'L' ? l.size : 'M',
       frame: job.options.frames.includes(l.frame as FrameId) ? (l.frame as FrameId) : def.frame,
       swatch: SWATCHES.includes(l.swatch as Swatch) ? (l.swatch as Swatch) : 'tint',
     },
-  };
+    { type, perFrame: Number.isInteger(per) && per >= 1 && per <= 4 ? per : 1, show },
+  );
 }
 
 /** Parses and migrates; throws CantOpen. */
