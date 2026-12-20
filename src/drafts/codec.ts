@@ -2,7 +2,7 @@ import type { Draft } from '../ui/Editor';
 import { TEMPLATES } from '../templates';
 import { loadFile, PREVIEW_SIDE } from '../engine/photo';
 import { normalizeType, type TypeSel } from '../engine/typestyle';
-import { defaultSeq } from '../engine/seq';
+import { defaultSeq, seqFields, seqOfLength, seqSlots } from '../engine/seq';
 import type { CropBias, Img, PhotoInfo, SeqSlide } from '../engine/types';
 import type { FilterId } from '../engine/photo';
 import { defaultGrid, type GridStyle } from '../engine/layout';
@@ -11,6 +11,8 @@ import { normalizeReel } from '../engine/beat/choice';
 import type { ReelMusic } from '../music/types';
 import { JOBS } from '../creator/jobs';
 import { withPerFrame } from '../engine/doc/compile';
+import { docById, perFrameFor } from '../creator/panels/model';
+import { withItems } from '../creator/draft';
 import { NEUTRAL_KIT } from '../creator/neutral';
 import { JOB_IDS, DEFAULT_CREATOR_TYPE, TYPE_PAIRS, creatorState, type CreatorState, type CreatorType, type TypePair, type Fmt, type FrameId, type JobId, type Swatch } from '../creator/contract';
 
@@ -269,6 +271,28 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   const creator = normalizeCreator(j.creator);
   if (creator) {
     draft.creator = creator;
+    // S1 (an R1 record has no `seq` and no per-item words): an R1 Price list re-seeds its rows from the kit, an R1 Offer opens with every photo it had
+    if (!j.seq && tpl.seq) {
+      const spec = tpl.seq;
+      if (spec.fixed && !Object.keys(j.text ?? {}).some((k) => /^b\d+\./.test(k))) {
+        const seeded = withItems(draft, 0);
+        draft.seq = seeded.seq;
+        draft.text = { ...seeded.text, ...j.text };
+        draft.raw = Array.from({ length: seeded.raw.length }, (_, i) => draft.raw[i] ?? null);
+        draft.crop = Array.from({ length: seeded.raw.length }, (_, i) => draft.crop[i] ?? 'auto');
+      } else if (!spec.fixed) {
+        const n = Math.min(spec.max, Math.max(spec.min, raw.filter(Boolean).length));
+        const sq = seqOfLength(spec, n);
+        const slots = seqSlots(tpl, sq);
+        draft.seq = sq;
+        draft.raw = Array.from({ length: slots }, (_, i) => draft.raw[i] ?? null);
+        draft.crop = Array.from({ length: slots }, (_, i) => draft.crop[i] ?? 'auto');
+        draft.text = { ...Object.fromEntries(seqFields(tpl, sq).map((f) => [f.key, f.value])), ...j.text };
+      }
+    }
+    // a perFrame the doc doesn't allow (or an R1 record with none) opens at the doc's own number
+    const rawPer = (j.creator as { perFrame?: unknown } | undefined)?.perFrame;
+    creator.perFrame = perFrameFor(docById(tpl.id), typeof rawPer === 'number' ? rawPer : undefined);
     // fix-2: the draft's items-per-frame decides how many slides the seq makes (SeqSpec.perPage is per template, so a copy carries this draft's number)
     if (draft.tpl.seq && creator.perFrame !== (draft.tpl.seq.perPage ?? 1)) draft.tpl = withPerFrame(draft.tpl, creator.perFrame);
   }

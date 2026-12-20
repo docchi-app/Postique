@@ -60,7 +60,8 @@ const r = await page.evaluate(async (pinned) => {
     // exactly what R1 wrote: record version 2, creator = { job, fmt, look }
     const json = JSON.stringify({ tpl: v.id, raw: [], filter: 'original', strength: 70, text, accent: tpl.accents[0], watermark: false, type: { pack: 'original', effect: 'none', colour: 'auto', motion: 'original' }, crop: [], creator: { job: v.job, fmt: v.fmt, look } });
     const d = await codec.decode(json, 2, new Map());
-    rows.push({ id: v.id, keys: Object.keys(text), now: tpl.fields.map((f) => f.key), text: d.text, c: d.creator, v: codec.versionOf(d), look });
+    const { docById } = await import('/src/creator/panels/model.ts');
+    rows.push({ per: docById(v.id)?.items.perPage.default, id: v.id, keys: Object.keys(text), now: tpl.fields.map((f) => f.key), text: d.text, c: d.creator, v: codec.versionOf(d), look });
   }
   // edge records
   const thrown = async (json, v) => { try { await codec.decode(json, v, new Map()); return 'no'; } catch (e) { return e instanceof codec.CantOpen ? e.message : 'other:' + e; } };
@@ -79,8 +80,17 @@ const r = await page.evaluate(async (pinned) => {
   const dn = await codec.decode(oldNew, 2, new Map());
   const oldRes = JSON.stringify({ tpl: 'cr-restock', raw: [], text: { name: 'Cookies', price: '₹480' }, creator: { job: 'cr-restock', fmt: 'feed45', look: {} } });
   const dr = await codec.decode(oldRes, 2, new Map());
-  return { offer: od.text, oldNew: dn.text, oldRes: dr.text, rows, junk: dj.creator, keep: dk.text, personal: { creator: dp.creator, text: dp.text, v: codec.versionOf(dp), tplHas: Object.keys(dp.text).includes('b1.name') }, newer: await thrown('{}', 4), corrupt: await thrown('{', 2), unknownTpl: await thrown(JSON.stringify({ tpl: 'zzz' }), 3), version: codec.VERSION, restockFields: tpl.fields.map((f) => f.key) };
+  const { docById: dd } = await import('/src/creator/panels/model.ts');
+  // S1: R1 Offer with 3 photos, R1 Price list with kit rows, perFrame 5 on a photo job
+  const fake = (n) => ({ el: document.createElement('canvas'), w: 4, h: 4, n });
+  const o3 = await codec.decode(JSON.stringify({ tpl: 'cr-offer', raw: [], text: { title: 'T' }, creator: { job: 'cr-offer', fmt: 'status916', look: {} } }), 2, new Map());
+  const pl = await codec.decode(JSON.stringify({ tpl: 'cr-prices', raw: [], text: {}, creator: { job: 'cr-prices', fmt: 'status916', look: {} } }), 2, new Map());
+  const p5 = await codec.decode(JSON.stringify({ tpl: 'cr-offer', raw: [], text: {}, creator: { job: 'cr-offer', fmt: 'status916', look: {}, perFrame: 5 } }), 3, new Map());
+  return { s1: { offerSeq: o3.seq?.length, offerRaw: o3.raw.length, offerPer: o3.creator.perFrame, offerDefault: dd('cr-offer').items.perPage.default, plSeq: pl.seq?.length, plPer: pl.creator.perFrame, p5: p5.creator.perFrame, p5Tpl: p5.tpl.seq.perPage }, pricesPer: dd('cr-prices').items.perPage.default, offer: od.text, oldNew: dn.text, oldRes: dr.text, rows, junk: dj.creator, keep: dk.text, personal: { creator: dp.creator, text: dp.text, v: codec.versionOf(dp), tplHas: Object.keys(dp.text).includes('b1.name') }, newer: await thrown('{}', 4), corrupt: await thrown('{', 2), unknownTpl: await thrown(JSON.stringify({ tpl: 'zzz' }), 3), version: codec.VERSION, restockFields: tpl.fields.map((f) => f.key) };
 }, pinned);
+ok('S1: an R1 Offer record opens with a seq (>= min items), perFrame = the doc default, and the template agrees', r.s1.offerSeq >= 1 && r.s1.offerPer === r.s1.offerDefault);
+ok('S1: perFrame 5 on a photo job opens at the doc default, the template copy carries it', r.s1.p5 === r.s1.offerDefault && r.s1.p5Tpl === r.s1.offerDefault);
+ok('S1: an R1 Price list opens with a seq and per-frame = default', !!r.s1.plSeq && r.s1.plSeq >= 1 && r.s1.plPer === r.pricesPer);
 ok('codec VERSION is 3', r.version === 3);
 const ALIAS = { title: 'name', sub: 'note' };
 for (const row of r.rows) {
@@ -92,13 +102,13 @@ for (const row of r.rows) {
     else if (row.now.includes('b1.' + (ALIAS[k] ?? k)) && !(('b1.' + (ALIAS[k] ?? k)) in want)) want['b1.' + (ALIAS[k] ?? k)] = 'W-' + k;
   }
   for (const k of row.keys) if (!k.match(/^(name|title|price|sub|note|d1|d2|d3)$/) && row.now.includes(k)) want[k] = 'W-' + k;
-  ok(`${row.id}: opens as a v2 creator draft (1 item, defaults)`, row.c && row.c.perFrame === 1 && row.c.type.pair === 'classic' && row.c.type.size === 'M' && row.c.type.align === 'start' && row.c.type.case === 'normal' && Object.keys(row.c.show).length === 0 && JSON.stringify(row.c.look) === JSON.stringify(row.look) && row.v === 3);
+  ok(`${row.id}: opens as a v2 creator draft (1 item, defaults)`, row.c && row.c.perFrame === row.per && row.c.type.pair === 'classic' && row.c.type.size === 'M' && row.c.type.align === 'start' && row.c.type.case === 'normal' && Object.keys(row.c.show).length === 0 && JSON.stringify(row.c.look) === JSON.stringify(row.look) && row.v === 3);
   ok(`${row.id}: old words -> ${JSON.stringify(want)}`, Object.entries(want).every(([k, v]) => row.text[k] === v), JSON.stringify(Object.keys(row.text).filter((k) => k.startsWith('b1.'))));
 }
 ok('Offer: old `title` stays the shared title, never b1.name', r.offer.title === 'T' && r.offer['b1.name'] === undefined && r.offer['b1.price'] === '9');
 ok('old New in draft: name/price are item 1; label, d1-d3 and the order steps survive', r.oldNew['b1.name'] === 'Silk dupatta' && r.oldNew['b1.price'] === '₹1,850' && r.oldNew.name === 'Silk dupatta' && r.oldNew.d1 === 'Hand block print' && r.oldNew.d2 === 'Chanderi' && r.oldNew.d3 === 'Two colours' && r.oldNew.label === 'New in' && r.oldNew.o1 === 'DM us');
 ok('old Restock draft: name/price are item 1', r.oldRes['b1.name'] === 'Cookies' && r.oldRes['b1.price'] === '₹480');
-ok('junk creator values fall back to defaults (never CantOpen)', r.junk.type.pair === 'classic' && r.junk.type.size === 'M' && r.junk.type.case === 'normal' && r.junk.type.align === 'start' && r.junk.perFrame === 1 && r.junk.show.a === true && !('b' in r.junk.show));
+ok('junk creator values fall back to defaults (never CantOpen)', r.junk.type.pair === 'classic' && r.junk.type.size === 'M' && r.junk.type.case === 'normal' && r.junk.type.align === 'start' && r.junk.perFrame === r.pricesPer && r.junk.show.a === true && !('b' in r.junk.show));
 ok('an existing b1.name is never overwritten by the migration', r.keep['b1.name'] === 'mine');
 ok('Personal record: no creator, no b1 words, still version 1', !r.personal.creator && !r.personal.tplHas && r.personal.v === 1);
 ok('a newer record (v4) is CantOpen "newer"', r.newer === 'newer');
