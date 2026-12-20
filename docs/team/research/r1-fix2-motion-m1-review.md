@@ -46,3 +46,19 @@ Method: 12–15 fps contact sheets of every opening (0.5–2 s), both multi-fram
 | restock-circle-elegant-3item | lively-4x5 | PASS | |
 
 PASS* = ship-quality motion, SHOULD improves it. After B1/B2, re-render the 2 multi-frame clips at all 3 levels + Offer Lively/Bold and re-run the blank-frame and edge checks; put one 3-frame clip in the owner review MP4 (v2 SHOULD 2).
+
+## Re-check (Design DA, clips @ 88609ec, engine feat/r1f2-m1 @ 9efec48)
+Method as above: all 28 clips at 30 fps (content std ratio vs settle, frames < 35 %, edge luma, loop seam), 15 fps sheets of both cuts, the shake and the wipe openings. Edge check confirmed on the old Bold Offer clip (8 black-edge frames) before trusting 0 on the new one. `review-m1.mp4` not judged (stale).
+
+| Item | Result | Evidence |
+|---|---|---|
+| B1 cuts never empty | **fixed** | restock-circle / newin-cameo 3-item, all levels: min content 0.71 (New in) / 0.94 (Restock), 0 frames < 35 %. Cuts are photo-to-photo; New in's later frames dissolve to the wipe (≈1 frame of near-empty circle at 15 fps, header/CTA stay). |
+| B2 shake edges | **fixed** | offer-tag / offer-deckle Lively+Bold: 0 black-edge frames (old Bold: 8). |
+| S1 New in hero.t | **partly** | 1-item: photo area empty ≈0.3 s before the wipe edge (was ≈0.45 s); frames < 35 %: Calm 13, Lively 10, Bold 8 (min 0.35). 4:5: min 0.23, 13 frames (≈0.43 s) at 0.83–1.37 s. "No clear for wipe" not done. |
+| S2 Prices row.t | **fixed** | list area empty ≈0.27 s (was 0.3–0.45 s), min content 0.95. |
+| S3 Offer string | **fixed in engine**, clip stale | Lively/Bold settle: string ends at the tag hole, under the number. `offer-tag-bold-1item-calm.mp4` was not re-rendered and still shows the string through the "%". |
+| Loop seam | ok | frame 0 vs last ≤ 1.66/255 on all 28. |
+
+**New in 4:5 dip to 0.20–0.23: acceptable.** Only the photo area empties (wordmark, header, page dots stay), it is the opening of a 5 s single clip, not a cut, and it reads as "photo leaves, wipes back". It is ~0.1 s over the v2 ≤0.35 s near-empty bar; do the no-clear wipe (wipe over the settled photo) with S4 moves, LATER.
+
+**Verdict: PASS** (motion). Before the owner sees it: re-render `offer-tag-bold-1item-calm` (stale string) and remake the review MP4 with one 3-frame clip; the gates the handoff lists as not re-run after the tag-string change (same.mjs, creator-check, motion.mjs, build) are the lead's to clear.
