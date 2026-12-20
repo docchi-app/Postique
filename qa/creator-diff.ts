@@ -5,6 +5,7 @@ import { kitStore } from '../src/creator/kitStore';
 import { creatorDraw } from '../src/creator/live';
 import { loadCreatorFonts } from '../src/creator/fonts';
 import { renderFrame, STILL_TIME, inputPages, type RenderInput } from '../src/engine/render';
+import { seqOfLength, seqPages } from '../src/engine/seq';
 import { designSize, type Img, type Template } from '../src/engine/types';
 import type { Fmt, JobId, Look } from '../src/creator/contract';
 import { FAKE_KITS } from './creator-kits';
@@ -35,11 +36,15 @@ export async function diff(j: Job): Promise<string> {
   const tpl = TEMPLATES.find((t) => t.id === J.templateOf[j.fmt]) as Template;
   const raw = await Promise.all(Array.from({ length: Math.max(1, tpl.slots) }, (_, i) => img(j.photos[i % j.photos.length])));
   const look: Look = { ...J.defaults(kit), ...j.look };
-  const text = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...J.sample(kit) };
-  const input: RenderInput = { template: tpl, photos: raw, text, accent: tpl.accents[0], watermark: true, creator: creatorDraw({ creator: { job: j.job, fmt: j.fmt, look }, raw }) };
+  // a doc template (S2) is a seq: the diff shows ONE item (the D-A4 mockups are one-item posts); its words live under `${id}.name|price`
+  const seq = tpl.seq ? seqOfLength(tpl.seq, 1) : undefined;
+  const sample = J.sample(kit);
+  const text: Record<string, string> = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...sample };
+  if (seq) for (const k of ['name', 'price']) if (sample[k]) text[`${seq[0].id}.${k}`] = sample[k];
+  const input: RenderInput = { template: tpl, photos: raw, text, accent: tpl.accents[0], watermark: true, seq, creator: creatorDraw({ creator: { job: j.job, fmt: j.fmt, look }, raw }) };
   const W = 1080;
   const { w, h } = designSize(tpl, undefined, undefined);
-  const pages = tpl.format === 'carousel' ? inputPages({ template: tpl }) : 1;
+  const pages = seq ? seqPages(tpl.seq!, seq) : tpl.format === 'carousel' ? inputPages({ template: tpl }) : 1;
   const slideW = w / pages;
   const H = Math.round((W * h) / slideW);
   const app = document.createElement('canvas');

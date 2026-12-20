@@ -54,9 +54,11 @@ for (const job of Object.keys(KEY)) {
     for (const fmt of FMTS[job]) {
       const pages = job === 'cr-newin' && fmt === 'feed45' ? 5 : 1;
       for (let i = 0; i < pages; i++) {
+        if (job === 'cr-newin' && fmt === 'feed45' && (i === 1 || i === 2 || i === 3)) continue;
         const rel = stillOf(KEY[job], kit, fmt, i);
         const label = `${job} ${kit} ${fmt}${pages > 1 ? ' slide ' + (i + 1) : ''}`;
-        const data = await page.evaluate((j) => window.creatorDiff(j), { job, kit, fmt, slide: i, photos: slots(kit, KEY[job]), still: rel ? still(rel) : null, label });
+        const data = await page.evaluate((j) => window.creatorDiff(j), { job, kit, fmt, slide: i === 4 ? 1 : i, // S2: New in = item page + How to order (tail): mockup slides 2–4 (reframes) are gone, slide 5 = the tail
+       photos: slots(kit, KEY[job]), still: rel ? still(rel) : null, label });
         fs.writeFileSync(path.join(OUT, `${job}-${kit}-${fmt}${pages > 1 ? '-s' + (i + 1) : ''}.jpg`), Buffer.from(data, 'base64'));
         n++;
       }
