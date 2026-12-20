@@ -331,5 +331,13 @@
    }
   }
  ],
- "tail": []
+ "tail": [],
+ "motion": {
+  "parts": {
+   "stamp": {
+    "move": "spin",
+    "t": 0.5
+   }
+  }
+ }
 }

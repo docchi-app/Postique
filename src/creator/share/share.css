@@ -592,3 +592,9 @@
     display: none;
   }
 }
+
+/* M1.4: Send as  Video | Photo instead */
+.shd-mode { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; padding: 0 2px; font-size: 14px; }
+.shd-mode span { opacity: 0.7; margin-right: 2px; }
+.shd-mode button { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1.5px solid currentColor; background: transparent; color: inherit; font: inherit; opacity: 0.65; }
+.shd-mode button[aria-pressed='true'] { opacity: 1; font-weight: 600; background: rgba(127, 127, 127, 0.16); }

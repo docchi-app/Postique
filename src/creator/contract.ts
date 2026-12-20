@@ -34,8 +34,9 @@ export const FMT_PX: Record<Fmt, { w: number; h: number }> = {
 /** px of a 1080-wide export per design unit (360 wide). */
 export const PX = 3;
 
-export type Motion = 'calm' | 'lively' | 'bold' | 'none';
-export const MOTIONS: Motion[] = ['calm', 'lively', 'bold', 'none'];
+/** Motion intensity of a Creator video (D-079): Calm / Lively / Bold; None = a still, no video offered. Absent = Lively (additive: old drafts need no change). */
+export type MotionLevel = 'calm' | 'lively' | 'bold' | 'none';
+export const MOTIONS: MotionLevel[] = ['calm', 'lively', 'bold', 'none'];
 
 /** The controlled options of a post: Elegant or Bold, photo size, frame and colour swatch. */
 export type Look = {
@@ -47,7 +48,7 @@ export type Look = {
   paper?: string;
   ink?: string;
   /** Motion of the video / reel (fix-2 S3): absent = lively. Read by the motion engine. */
-  motion?: Motion;
+  motion?: MotionLevel;
 };
 
 /** The kit's colours, all hex. `seed` is what came from the photos (or the kind's fallback); tint/mid/deep are the three swatches. */
@@ -116,6 +117,8 @@ export type CreatorDraw = {
   type?: CreatorType;
   perFrame?: number;
   show?: Record<string, boolean>;
+  /** M1: set only while a motion video frame is painted (export): where this frame is in its clip. Absent = the settle pose (every still, thumb, checker). */
+  mo?: import('../engine/doc/motion').MoClock;
 };
 
 /** The 5 type pairs (each has a Devanagari partner), the text options a post offers. */
@@ -194,8 +197,9 @@ export type Mark = {
 };
 
 /** Like textLog: while `on`, templates and frames push what they draw. `mark()` is a no-op when off (the normal case). */
-export const markLog: { on: boolean; marks: Mark[]; /** design → canvas transform at the start of the template's draw (set by renderFrame while `on`): marks are mapped back through it. */ base: DOMMatrix } = {
+export const markLog: { on: boolean; marks: Mark[]; /** design → canvas transform at the start of the template's draw (set by renderFrame while `on`): marks are mapped back through it. */ base: DOMMatrix; /** the pose of the motion part being drawn (post px, set by moPart while `on`): addMark maps its boxes through it so mid-motion checks see the moved box. */ pose: DOMMatrix | null } = {
   on: false,
+  pose: null,
   marks: [],
   base: (typeof DOMMatrix !== 'undefined' ? new DOMMatrix() : null) as unknown as DOMMatrix,
 };
@@ -257,6 +261,8 @@ export type FrameOpts = {
   /** Print: reserve a deeper caption foot. Ticket: where the perforation sits, 0..1 of the height (default 0.76). */
   caption?: boolean;
   fyLine?: number;
+  /** Tag frame: how far (px) the string may rise above the frame top (default 260); a template with a number above the frame shortens it. */
+  stringRise?: number;
   /** Roundel / garland ornament: petals (default), kites or christmas (roundel only). */
   occasion?: 'rangoli' | 'kites' | 'christmas';
   /** Deckle: the torn edge's seed (default 7). */

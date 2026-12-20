@@ -11,6 +11,7 @@ import { isDevanagari } from '../text';
 import { addMark, monthName, statusCta, fill, frame, ink2, makeCx, onAcc, paperGrain, post, pricePill, pill, txt, wordmark, type Cx } from '../../templates/creator/kitdraw';
 import type { Img } from '../types';
 import type { BeatClock } from '../beat/types';
+import { kenBurns, moPart, shakeOf, type MoClock } from './motion';
 import { FLOOR, fontOf, leadOf, trackOf, optsOf, type DocRole, type TextOpts } from './typeopts';
 import { STYLES } from './styles';
 import { boxFor, cellsOf, DEFAULT_AREA, SQUARE } from './itemlayout';
@@ -22,7 +23,7 @@ export type PageItem = { id: string; name: string; price: string; note: string; 
 export type PageData = { kind: 'head' | 'body' | 'tail'; index: number; count: number; items: PageItem[]; /** The post's first item with its photo, and how many items there are: for a tail page that recaps the post (New in's "How to order"). */ recap?: { first: PageItem; n: number }; /** Every body page's items (words only), for a list that sizes by the densest page. */ pages?: PageItem[][]; shared: Record<string, string>; /** The post's own photos (`items.fixed`), not items. */ fixed?: { photo?: Img; sharp: boolean }[] };
 /** Time of this frame (seconds) and, for a Reel, where it is in the beat plan: plugins animate from these. */
 export type Clock = { t: number; beat?: BeatClock };
-export type Rt = { t: number; beat?: BeatClock;  cx: Cx; doc: TemplateDoc; page: PageData; opt: TextOpts; show: Record<string, boolean>; look: Look; kit: Kit; th: Theme; W: number; H: number; hi: boolean; c: CreatorDraw };
+export type Rt = { t: number; beat?: BeatClock; /** M1: the clip clock while a motion video frame is painted (absent = the settle pose = the still). */ mo?: MoClock; /** Ken Burns multiplier on photo zoom (1 at rest). */ kb: number;  cx: Cx; doc: TemplateDoc; page: PageData; opt: TextOpts; show: Record<string, boolean>; look: Look; kit: Kit; th: Theme; W: number; H: number; hi: boolean; c: CreatorDraw };
 
 const PHOTO_SCALE = { S: 0.8, M: 0.9, L: 1 } as const;
 
@@ -109,7 +110,7 @@ function drawItem(rt: Rt, i: number, cell: ReturnType<typeof cellsOf>[number], l
     const sc = PHOTO_SCALE[look.size];
     const pb = { x: cell.photo.x + (cell.photo.w * (1 - sc)) / 2, y: cell.photo.y + (cell.photo.h * (1 - sc)) / 2, w: cell.photo.w * sc, h: cell.photo.h * sc };
     const sub: Cx = { ...cx, photo: it.photo, sharp: it.sharp };
-    frame(sub, af.frame, boxFor(af.frame, pb), look.size, { zoom: 1.06, seed: 7 + i });
+    frame(sub, af.frame, boxFor(af.frame, pb), look.size, { zoom: 1.06 * rt.kb, seed: 7 + i });
   }
   const t = cell.text;
   const col = th.ink;
@@ -169,7 +170,15 @@ function printCaption(rt: Rt, typed: string) {
   };
 }
 
-function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
+/** A layer as a moving part (M1): its named part's move, else a soft rise staggered by order. No clock = drawn as is. */
+function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }, idx: number) {
+  if (!rt.mo || L.k === 'ground') return drawLayerAt(rt, L, grainLater);
+  if (L.when && !holds(rt, L.when)) return;
+  const box = 'box' in L && L.box && L.box !== 'full' ? L.box : { x: 0, y: 0, w: rt.W, h: rt.H };
+  moPart(rt, L.part ?? `L${idx}`, box, () => drawLayerAt(rt, L, grainLater), 0, { move: 'soft', t: 0.1 * idx + 0.08 });
+}
+
+function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
   const { cx, th, W, H } = rt;
   const { ctx } = cx;
   if (L.when && !holds(rt, L.when)) return;
@@ -185,7 +194,7 @@ function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const sub: Cx = { ...cx, photo: it?.photo, sharp: !!it?.sharp };
       const typed = (rt.page.shared.label ?? '').trim().toLowerCase();
       const decorate = L.caption && af.frame === 'print' ? printCaption(rt, typed) : undefined;
-      frame(sub, af.frame, boxFor(af.frame, box), rt.look.size, { zoom: L.zoom ?? 1.06, ...(decorate ? { caption: true, rot: -1.4, seed: 5, decorate } : {}) });
+      frame(sub, af.frame, boxFor(af.frame, box), rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb, ...(decorate ? { caption: true, rot: -1.4, seed: 5, decorate } : {}) });
       if (L.shade) {
         const h = Math.round(H * 0.4);
         if (L.shade !== 'top') {
@@ -279,9 +288,20 @@ export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers
   const H = c.fmt === 'feed45' ? 1350 : 1920;
   const cx = makeCx(ctx, c, page.shared, undefined, th, slide);
   const grain = { on: false };
-  const rt: Rt = { t: clock.t, beat: clock.beat, cx, doc, page, opt: optsOf(c.type), show: c.show ?? {}, look: c.look, kit: c.kit, th, W: 1080, H, hi: cx.hi, c };
+  const mo = c.mo && c.mo.level !== 'none' ? c.mo : undefined;
+  const rt: Rt = { t: clock.t, beat: clock.beat, mo, kb: kenBurns(mo, c.look.style === 'bold'), cx, doc, page, opt: optsOf(c.type), show: c.show ?? {}, look: c.look, kit: c.kit, th, W: 1080, H, hi: cx.hi, c };
+  const sh = shakeOf(doc.motion, mo);
+  if (sh.x || sh.y) {
+    // the post is wider than the canvas for a moment: fill the bare edges first (Design DA B2)
+    ctx.save();
+    ctx.translate(cx.dx, 0);
+    ctx.fillStyle = th.bg;
+    ctx.fillRect(0, 0, 360, H / PX);
+    ctx.restore();
+    ctx.translate(sh.x, sh.y);
+  }
   post(cx, H, () => {
-    for (const L of layers) drawLayer(rt, L, grain);
+    layers.forEach((L, i) => drawLayer(rt, L, grain, i));
     if (grain.on) paperGrain(cx, 1080, H);
   });
 }

@@ -14,6 +14,7 @@ import { reportChip } from '../../creator/chips';
 import { dateCopy } from '../datecopy';
 import { copyOf, formatWa } from './ticketStubCopy';
 import { bandFor, bandH, mastPx, MIN_ROW_PX, priceText, rowMetrics, type BandSize } from './menuRowsGeo';
+import { moPart } from '../../engine/doc/motion';
 import { registerPlugin } from './index';
 
 
@@ -90,6 +91,7 @@ registerPlugin('menuRows', (rt) => {
   const sym = Math.max(26, Math.round(fs * 0.8));
   const dots = th.dark ? 'rgba(246,241,233,.35)' : 'rgba(27,23,20,.28)';
   const bodyLh = hi ? 1.45 : 1.3;
+  let rk = 0;
   rows.forEach((r, ri) => {
     if (!r.price) {
       // a heading with no rows under it (last of the frame, or another heading follows) is not drawn: never an orphan header
@@ -115,22 +117,25 @@ registerPlugin('menuRows', (rt) => {
     }
     const rowH = m.pitch * (r.sub ? 1.5 : 1);
     const rowTop = y + (rowH - (nf.size * bodyLh + (r.sub ? sub * bodyLh - 2 : 0))) / 2;
-    const e = txt(cx, label, 96, rowTop, { role: 'body', size: nf.size, font: nf.font, col: ink, lead: bodyLh, tag: 'row', hi: nf.hi });
-    const base = e.y1 - (e.y1 - e.y0) * 0.18;
-    const px = 984 - wPrice;
-    if (pt.sym) txt(cx, '₹', px, rowTop, { role: 'num', size: sym, font: fontOf(rt.opt.pair, 'num', sym, false), col: ink, lead: bodyLh, tag: 'price', hi: false });
-    txt(cx, pt.v, px + wSym, rowTop, { role: 'num', size: fs, font: fontOf(rt.opt.pair, 'num', fs, false), col: ink, lead: bodyLh, tag: 'price', hi: false });
-    ctx.fillStyle = dots;
-    ctx.beginPath();
-    for (let x = e.x1 + 20; x < px - 14; x += 12) {
-      ctx.moveTo(x + 1.6, base - fs * 0.25);
-      ctx.arc(x, base - fs * 0.25, 1.6, 0, Math.PI * 2);
-    }
-    ctx.fill();
-    if (r.sub) {
-      const sf = fit1(rt, r.sub, 888, sub, 26, 'body');
-      txt(cx, sf.lines[0], 96, rowTop + nf.size * bodyLh - 2, { role: 'body', size: sf.size, font: sf.font, col: ink2(th), lead: bodyLh, tag: 'note', hi: sf.hi });
-    }
+    const yRow = y;
+    moPart(rt, 'row', { x: 80, y: yRow, w: 920, h: rowH }, () => {
+      const e = txt(cx, label, 96, rowTop, { role: 'body', size: nf.size, font: nf.font, col: ink, lead: bodyLh, tag: 'row', hi: nf.hi });
+      const base = e.y1 - (e.y1 - e.y0) * 0.18;
+      const px = 984 - wPrice;
+      if (pt.sym) txt(cx, '₹', px, rowTop, { role: 'num', size: sym, font: fontOf(rt.opt.pair, 'num', sym, false), col: ink, lead: bodyLh, tag: 'price', hi: false });
+      txt(cx, pt.v, px + wSym, rowTop, { role: 'num', size: fs, font: fontOf(rt.opt.pair, 'num', fs, false), col: ink, lead: bodyLh, tag: 'price', hi: false });
+      ctx.fillStyle = dots;
+      ctx.beginPath();
+      for (let x = e.x1 + 20; x < px - 14; x += 12) {
+        ctx.moveTo(x + 1.6, base - fs * 0.25);
+        ctx.arc(x, base - fs * 0.25, 1.6, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      if (r.sub) {
+        const sf = fit1(rt, r.sub, 888, sub, 26, 'body');
+        txt(cx, sf.lines[0], 96, rowTop + nf.size * bodyLh - 2, { role: 'body', size: sf.size, font: sf.font, col: ink2(th), lead: bodyLh, tag: 'note', hi: sf.hi });
+      }
+    }, rk++);
     y += rowH;
   });
   // the foot: city + WhatsApp (4:5) / city + the call to action + the frame count (Status)

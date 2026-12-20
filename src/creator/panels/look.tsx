@@ -6,7 +6,7 @@ import { autoFrame, JOBS } from '../jobs';
 import { creatorDraw, liveKit } from '../live';
 import { autoFrameDoc, offeredFrames } from '../../engine/doc/frames';
 import { docOf } from './model';
-import { MOTIONS, type FrameId, type Look, type Motion, type Size, type Swatch } from '../contract';
+import { MOTIONS, type FrameId, type Look, type MotionLevel, type Size, type Swatch } from '../contract';
 import { Sep } from '../Dot';
 import { LOOK_STR } from '../strings-b';
 
@@ -170,7 +170,7 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
       {piDots}
     </div>
   );
-  const curMotion: Motion = c.look.motion ?? 'lively';
+  const curMotion: MotionLevel = c.look.motion ?? 'lively';
   const motionRow = (
     <div className="hrow lk-row" style={rowN(4)} role="group" aria-label={T.motion}>
       {MOTIONS.map((v) => (

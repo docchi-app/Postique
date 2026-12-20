@@ -122,5 +122,13 @@
    }
   }
  ],
- "tail": []
+ "tail": [],
+ "motion": {
+  "parts": {
+   "stamp": {
+    "move": "slam",
+    "t": 0.2
+   }
+  }
+ }
 }

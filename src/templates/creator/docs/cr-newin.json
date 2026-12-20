@@ -187,7 +187,8 @@
    "when": {
     "items": "1"
    },
-   "caption": "newIn"
+   "caption": "newIn",
+   "part": "hero"
   },
   {
    "k": "text",
@@ -262,5 +263,13 @@
  ],
  "tailWhen": {
   "kit": "wa"
+ },
+ "motion": {
+  "parts": {
+   "hero": {
+    "move": "wipe",
+    "t": 0
+   }
+  }
  }
 }

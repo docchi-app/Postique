@@ -12,6 +12,7 @@ import { shareKit } from './kit';
 import { feedSlidesOf } from './headline';
 import { factsOf, renderDraft, variantOf } from './render';
 import { inputPages } from '../../engine/render';
+import { motionLevel } from '../../engine/doc/motion';
 import { ShareSheet, type ShareSubject } from './ShareSheet';
 
 function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
@@ -34,6 +35,10 @@ function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
       await kitStore.put({ ...k, wa: { number: digits, app: i?.wa && i.wab ? 'both' : i?.wab ? 'wab' : 'wa' } });
     },
     render: (fmt, o) => renderDraft(d, fmt, o),
+    canMotion: (fmt) => {
+      const dv = variantOf(d, fmt);
+      return fmt !== 'reel916' && !!dv?.tpl.seq && !!dv.creator && motionLevel(dv.creator.look) !== 'none';
+    },
     onShared,
   };
 }

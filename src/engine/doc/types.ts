@@ -38,7 +38,7 @@ export type DocField = { key: string; label: [string, string]; multiline?: boole
  */
 /** `'field'` / `'!field'`: a shared (or item-0) word is filled / empty. Object form (all given keys must hold): `items` = how many items this page has ('1' or '2+'), `frame` = the frame that will be drawn after auto-mat ('bleed' or '!bleed'), `kit: 'wa'` = the kit has a WhatsApp number. */
 export type When = string | { items?: '1' | '2+'; frame?: string; kit?: 'wa' };
-export type Layer = { when?: When } & (
+export type Layer = { when?: When; /** M1: names a part in `motion.parts` (its move); the layer's box is the part's extent. */ part?: string } & (
   | { k: 'ground'; fill?: 'bg' | 'paper'; grain?: boolean }
   | { k: 'photo'; box: PBox | 'full'; of?: 'item' | 'fixed'; index?: number; frames?: FrameId[]; zoom?: number; shade?: 'bottom' | 'top' | 'both'; /** The print frame's hand-set foot line: the typed `label` (else "new in ✦") left, the month right. */ caption?: 'newIn' }
   | { k: 'text'; field: string; of?: 'item'; item?: number; role: 'display' | 'body' | 'label'; box: PBox; fit?: { max: number; min: number; lines: number }; col?: ColRole; weight?: number; pill?: boolean; loud?: boolean; hideEmpty?: boolean; /** A price pill set after the last line of this text (Restock "name  ₹480"): `paper` = paper-filled (on a photo), else outlined in ink. */ trail?: { field: string; h: number; paper?: boolean } }
@@ -51,12 +51,8 @@ export type Layer = { when?: When } & (
   | { k: 'plugin'; name: string; box?: PBox; args?: Record<string, string | number | boolean> }
 );
 
-/** Motion as data (M1): enter / settle / loop per layer, defaults per style. */
-export type MotionSpec = {
-  enter?: 'rise' | 'fade' | 'pop' | 'wipe' | 'type';
-  stagger?: number;
-  loop?: 'kenburns' | 'breathe' | 'drift' | 'twinkle';
-};
+/** Motion as data (M1): the parts that move (the template's signature move); every other layer rises in softly. See engine/doc/motion.ts. */
+export type MotionSpec = import('./motion').MotionData;
 
 export type TemplateDoc = {
   schema: 1;

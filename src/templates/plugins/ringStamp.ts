@@ -10,6 +10,7 @@ import type { PBox } from '../../engine/doc/types';
 import { fitSpec, fitWord } from '../creator/fitspecs';
 import { INK, PAPER, face, isHi } from '../creator/paint';
 import { addMark, txt } from '../creator/kitdraw';
+import { moPart } from '../../engine/doc/motion';
 import { registerPlugin } from './index';
 
 const fontsIn = () => !!document.fonts && document.fonts.check('600 20px "Inter Tight"') && document.fonts.check('700 20px Mukta', 'आ');
@@ -72,38 +73,40 @@ function ringStamp(rt: Rt, _box: PBox, args: Record<string, string | number | bo
   const f = fitWord(ctx, word, sp);
   const cxm = sx + D / 2;
   const cym = sy + D / 2;
-  ctx.translate(cxm, cym);
-  ctx.rotate((-4 * Math.PI) / 180);
-  ctx.translate(-cxm, -cym);
-  // the disc: Paper ring 6 px, soft shadow
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.25)';
-  ctx.shadowBlur = 40;
-  ctx.shadowOffsetY = 14;
-  ctx.fillStyle = PAPER;
-  ctx.beginPath();
-  ctx.arc(cxm, cym, D / 2 + 6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = disc;
-  ctx.beginPath();
-  ctx.arc(cxm, cym, D / 2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(246,241,233,.55)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(cxm, cym, D / 2 - D * 0.17 - 1, 0, Math.PI * 2);
-  ctx.stroke();
-  addMark(cx, { kind: 'opaque', x: sx, y: sy, w: D, h: D, loud: true, tag: 'stamp' });
-  const rsz = story && !many ? 32 : 26;
-  const ring = ringLabel(rt, 2 * Math.PI * (D / 2 - rsz * 0.95) * 0.97, rsz);
-  const rr = ringBitmap(ring.s, ring.hi || rt.hi, D, rsz);
-  ctx.drawImage(rr.cv, sx, sy, D, D);
-  markAll(rr.marks, cx.ox + sx, sy);
-  // the word, centred in the disc
-  const wHi = isHi(word);
-  const lh = (wHi ? 1.15 : 0.9) * f.res.size;
-  txt(cx, '', cxm, cym - (f.res.lines.length * lh) / 2, { role: wHi ? 'body' : 'disp', size: f.res.size, lines: f.res.lines, col: PAPER, align: 'center', lead: wHi ? 1.15 : 0.9, weight: wHi ? 700 : undefined, pill: true, hi: wHi, tag: 'stamp word' });
+  moPart(rt, 'stamp', { x: sx - 10, y: sy - 10, w: D + 20, h: D + 20 }, () => {
+    ctx.translate(cxm, cym);
+    ctx.rotate((-4 * Math.PI) / 180);
+    ctx.translate(-cxm, -cym);
+    // the disc: Paper ring 6 px, soft shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.25)';
+    ctx.shadowBlur = 40;
+    ctx.shadowOffsetY = 14;
+    ctx.fillStyle = PAPER;
+    ctx.beginPath();
+    ctx.arc(cxm, cym, D / 2 + 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = disc;
+    ctx.beginPath();
+    ctx.arc(cxm, cym, D / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(246,241,233,.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cxm, cym, D / 2 - D * 0.17 - 1, 0, Math.PI * 2);
+    ctx.stroke();
+    addMark(cx, { kind: 'opaque', x: sx, y: sy, w: D, h: D, loud: true, tag: 'stamp' });
+    const rsz = story && !many ? 32 : 26;
+    const ring = ringLabel(rt, 2 * Math.PI * (D / 2 - rsz * 0.95) * 0.97, rsz);
+    const rr = ringBitmap(ring.s, ring.hi || rt.hi, D, rsz);
+    ctx.drawImage(rr.cv, sx, sy, D, D);
+    markAll(rr.marks, cx.ox + sx, sy);
+    // the word, centred in the disc
+    const wHi = isHi(word);
+    const lh = (wHi ? 1.15 : 0.9) * f.res.size;
+    txt(cx, '', cxm, cym - (f.res.lines.length * lh) / 2, { role: wHi ? 'body' : 'disp', size: f.res.size, lines: f.res.lines, col: PAPER, align: 'center', lead: wHi ? 1.15 : 0.9, weight: wHi ? 700 : undefined, pill: true, hi: wHi, tag: 'stamp word' });
+  });
 }
 
 registerPlugin('ringStamp', ringStamp);

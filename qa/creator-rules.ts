@@ -23,9 +23,11 @@ const inter = (a: Mark, b: Mark) => ({ x0: Math.max(a.x, b.x), x1: Math.min(a.x 
 let scratch: CanvasRenderingContext2D | null = null;
 const inShape = (p: Mark, x: number, y: number) => (p.shape ? (scratch ??= document.createElement('canvas').getContext('2d')!).isPointInPath(p.shape, x, y) : x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h);
 
-export function checkMarks(marks: Mark[], fmt: Fmt, slides = 1): Verdict {
+/** `slack` widens the safe zone by that many px (mid-motion samples: a rising part travels up to 16 px (M1 `soft`)). */
+export function checkMarks(marks: Mark[], fmt: Fmt, slides = 1, slack = 0): Verdict {
   const fails: string[] = [];
-  const z = zoneOf(fmt);
+  const z0 = zoneOf(fmt);
+  const z = { ...z0, x0: z0.x0 - slack, x1: z0.x1 + slack, y0: z0.y0 - slack, y1: z0.y1 + slack };
   const slideOf = (m: Mark) => Math.min(slides - 1, Math.max(0, Math.floor((m.x + m.w / 2) / SLIDE)));
   const texts = marks.filter((m) => m.kind === 'text' && m.w > 0);
   let minPx = 999;

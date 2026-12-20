@@ -365,7 +365,9 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
       ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(ex, ey);
-      ctx.bezierCurveTo(ex - 40, ey - 120, ex + 160, -150, ex + 80, -260);
+      const rise = Math.min(260, o.stringRise ?? 260);
+      const sk = rise / 260;
+      ctx.bezierCurveTo(ex - 40, ey - 120 * sk, ex + 160, -150 * sk, ex + 80 * Math.max(0.4, sk), -rise);
       ctx.lineCap = 'round';
       ctx.stroke();
       ctx.restore();

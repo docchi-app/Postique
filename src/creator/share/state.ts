@@ -5,14 +5,14 @@
 const IDS = ['wab', 'wa', 'status', 'igpost', 'igstory', 'igreel', 'save'] as const;
 export type TargetId = (typeof IDS)[number];
 
-type Mem = { last?: TargetId; skipUntil?: number };
+type Mem = { last?: TargetId; skipUntil?: number; mode?: 'video' | 'photo' };
 const KEY = 'postique.creator.share';
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 function read(): Mem {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || '{}') as Mem;
-    return { last: IDS.includes(o.last as TargetId) ? o.last : undefined, skipUntil: typeof o.skipUntil === 'number' ? o.skipUntil : undefined };
+    return { mode: o.mode === 'photo' ? 'photo' : o.mode === 'video' ? 'video' : undefined, last: IDS.includes(o.last as TargetId) ? o.last : undefined, skipUntil: typeof o.skipUntil === 'number' ? o.skipUntil : undefined };
   } catch {
     return {};
   }
@@ -31,3 +31,6 @@ export const rememberTarget = (t: TargetId) => write({ ...read(), last: t });
 export const askLater = () => write({ ...read(), skipUntil: Date.now() + WEEK });
 export const askSnoozed = () => (read().skipUntil ?? 0) > Date.now();
 export const clearAskSnooze = () => write({ ...read(), skipUntil: undefined });
+/** M1.4: what Save did last, video or photo (first time: video). */
+export const lastMode = (): 'video' | 'photo' => read().mode ?? 'video';
+export const rememberMode = (m: 'video' | 'photo') => write({ ...read(), mode: m });

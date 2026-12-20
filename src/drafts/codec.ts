@@ -179,6 +179,7 @@ function normalizeCreator(c: unknown): CreatorState | undefined {
       swatch: SWATCHES.includes(l.swatch as Swatch) ? (l.swatch as Swatch) : 'tint',
       ...(HEX.test(String(l.paper)) ? { paper: String(l.paper) } : {}),
       ...(HEX.test(String(l.ink)) ? { ink: String(l.ink) } : {}),
+      // M1: absent = Lively (additive; a draft saved before motion reads back unchanged)
       ...(l.motion === 'calm' || l.motion === 'lively' || l.motion === 'bold' || l.motion === 'none' ? { motion: l.motion } : {}),
     },
     { type, perFrame: Number.isInteger(per) && per >= 1 && per <= 8 ? per : 1, show },

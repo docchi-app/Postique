@@ -13,6 +13,8 @@ import { clockOf, endCard, poseOf, sheen, type RtB } from './ticketStubReel';
 import { say } from './ticketStubText';
 import { planSmall, smallItems, stubOf } from './ticketStubSmall';
 import { coverPx } from './b2glue';
+import { moPart } from '../../engine/doc/motion';
+import { PX } from '../../creator/contract';
 import { registerPlugin } from './index';
 
 const word = (rt: RtB, k: string) => ((rt.show[k] === false ? '' : rt.page.shared[k]) ?? '').trim();
@@ -78,6 +80,8 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
       zoom: p.zin,
       ...(ticket ? { fyLine: 0.8 } : {}),
       ...(fr === 'stamp' ? { rot: 2 } : {}),
+      // the gift tag's string stays under the big number (Design DA M1 SHOULD 3)
+      ...(fr === 'tag' ? { stringRise: Math.max(6, (R.y - (Lo.num + Lo.numS * 0.82) - 14) / PX) } : {}),
       ...(ticket && ends ? { decorate: stubOf(rt, R, ends) } : {}),
     });
   ctx.restore();
@@ -124,26 +128,29 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
       ctx.fillRect(ins + 2, sy0, W - 2 * ins - 4, sh);
       addMark(cx, { kind: 'shade', x: ins + 2, y: sy0, w: W - 2 * ins - 4, h: sh, tag: 'number scrim' });
     }
-    ctx.save();
-    ctx.translate(mid, numTop + numS * 0.45);
-    ctx.scale(p.pulse, p.pulse);
-    ctx.translate(-mid, -(numTop + numS * 0.45));
-    if (onPhoto) Object.assign(ctx, { shadowColor: 'rgba(0,0,0,.25)', shadowBlur: 30, shadowOffsetY: 6 });
-    ctx.font = fontOf(rt.opt.pair, 'display', numS, false);
-    const wNum = ctx.measureText(`${n}%`).width;
-    ctx.font = fontOf(rt.opt.pair, 'label', offPx, hi);
-    const gap = (hi ? 0.16 : 0.06) * offPx;
-    const x0 = mid - (wNum + gap + ctx.measureText(off).width) / 2;
-    txt(cx, `${n}%`, x0, numTop, { role: 'disp', size: numS, font: fontOf(rt.opt.pair, 'display', numS, false), col: numCol, lead: 0.82, track: -0.03, loud: true, tag: 'number', hi: false });
-    ctx.shadowColor = 'transparent';
-    // Latin "OFF" hangs from the number's top (.42em down); Hindi "छूट" shares the number's baseline (.12em up: its matras clear a card frame), as in the mockup
-    const base = numTop + (numS * 0.82 - (A + (m.fontBoundingBoxDescent ?? numS * 0.25))) / 2 + A;
-    ctx.font = fontOf(rt.opt.pair, 'label', offPx, hi);
-    const o = ctx.measureText('Hg');
-    const oA = o.fontBoundingBoxAscent ?? offPx * 0.9;
-    const offTop = hi ? base - 0.12 * offPx - oA - (offPx * 0.82 - (oA + (o.fontBoundingBoxDescent ?? offPx * 0.25))) / 2 : numTop + 0.42 * offPx;
-    txt(cx, off, x0 + wNum + gap, offTop, { role: 'lab', size: offPx, font: fontOf(rt.opt.pair, 'label', offPx, hi), col: numCol, lead: 0.82, track: hi ? 0 : 0.12, upper: !hi, pill: onPhoto, tag: 'number', hi });
-    ctx.restore();
+    moPart(rt, 'stamp', { x: mid - 420, y: numTop, w: 840, h: numS }, () => {
+      ctx.save();
+      ctx.translate(mid, numTop + numS * 0.45);
+      ctx.scale(p.pulse, p.pulse);
+      ctx.translate(-mid, -(numTop + numS * 0.45));
+      if (onPhoto) Object.assign(ctx, { shadowColor: 'rgba(0,0,0,.25)', shadowBlur: 30, shadowOffsetY: 6 });
+      ctx.font = fontOf(rt.opt.pair, 'display', numS, false);
+      const wNum = ctx.measureText(`${n}%`).width;
+      ctx.font = fontOf(rt.opt.pair, 'label', offPx, hi);
+      const gap = (hi ? 0.16 : 0.06) * offPx;
+      const x0 = mid - (wNum + gap + ctx.measureText(off).width) / 2;
+      txt(cx, `${n}%`, x0, numTop, { role: 'disp', size: numS, font: fontOf(rt.opt.pair, 'display', numS, false), col: numCol, lead: 0.82, track: -0.03, loud: true, tag: 'number', hi: false });
+      ctx.shadowColor = 'transparent';
+      // Latin "OFF" hangs from the number's top (.42em down); Hindi "छूट" shares the number's baseline (.12em up: its matras clear a card frame), as in the mockup
+      const base = numTop + (numS * 0.82 - (A + (m.fontBoundingBoxDescent ?? numS * 0.25))) / 2 + A;
+      ctx.font = fontOf(rt.opt.pair, 'label', offPx, hi);
+      const o = ctx.measureText('Hg');
+      const oA = o.fontBoundingBoxAscent ?? offPx * 0.9;
+      const offTop = hi ? base - 0.12 * offPx - oA - (offPx * 0.82 - (oA + (o.fontBoundingBoxDescent ?? offPx * 0.25))) / 2 : numTop + 0.42 * offPx;
+      txt(cx, off, x0 + wNum + gap, offTop, { role: 'lab', size: offPx, font: fontOf(rt.opt.pair, 'label', offPx, hi), col: numCol, lead: 0.82, track: hi ? 0 : 0.12, upper: !hi, pill: onPhoto, tag: 'number', hi });
+      ctx.restore();
+
+    });
   }
   // the headline, the end date (its own line only at S), the call to action
   ctx.save();
