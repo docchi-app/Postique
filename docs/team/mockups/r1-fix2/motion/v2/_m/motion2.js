@@ -1,7 +1,7 @@
 // M0b motion composer (design mockup code, not app code). Loads after tpl.js (KITS, theme, box, photo, wordmark), frames.js (framed) and draw.js (check).
 // Differences to M0 (D-079): one SIGNATURE move per template (the rest of the frame only fades in, quietly), a Motion intensity
 // (calm / lively / bold / none = still), a frame kind from the frames.js registry (+ arch) per clip, and every clip STARTS at its
-// settle pose: pose(0) = pose(total) = settle (thumbnail never empty); frame 0 holds the settle pose 0.55 s, clears 0.3 s, then plays in.
+// settle pose: pose(0) = pose(total) = settle (thumbnail never empty); frame 0 holds the settle pose 0.55 s, clears 0.3 s, then plays in at once (stagger x0.6). Calm has no screen shake.
 // window.mbuild(job) builds all frames once; window.mpose(t) sets the pose at clip time t; window.mcheck(t) = mpose + the rule check.
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; } // from templates.js
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -271,14 +271,14 @@ const NCUT = 5; // 4 crops, then back to the settle crop
 function applyFrame(i, lt, forced, layerOp) {
   const M = window.MS, { T, N, bold, frs, els, kb, sp, IN } = M, { am, sp: spd } = IN;
   const F = frs[i], f0 = i === 0 && !forced;
-  const ES = i === 0 ? 1.0 : 0.25;
+  const ES = i === 0 ? HOLD + CL : -XC / 2, TS = 0.6; // DA: enter starts on clear end, stagger x0.6 (no blank canvas after the clear)
   const clearing = f0 && lt < ES;
   const cop = clearing ? 1 - eio(clamp((lt - HOLD) / CL)) : 1;
   const SP = sp[i]; let shake = '';
   F.style.opacity = layerOp;
   for (const e of els[i]) {
     const kind = e.dataset.e, t = +e.dataset.t, rot = +(e.dataset.rot || 0);
-    const D = (+e.dataset.dur || DUR[kind] || 0.7) / spd, start = ES + t / spd;
+    const D = (+e.dataset.dur || DUR[kind] || 0.7) / spd, start = ES + TS * t / spd;
     const u = forced || clearing ? 1 : clamp((lt - start) / D);
     let op = 1, tf = '', cp = '', flt = '', msk = '', tof = null;
     const eu = eo3(u);
@@ -287,7 +287,7 @@ function applyFrame(i, lt, forced, layerOp) {
       const s0 = 1 + 1.15 * am, imp = .6;
       const sc = u < imp ? lerp(s0, .93, eo3(u / imp)) : lerp(.93, 1, eio((u - imp) / (1 - imp)));
       op = clamp(u * 7); tf = u < 1 ? `rotate(${lerp(-12 * am - 4, rot, eo3(clamp(u / imp)))}deg) scale(${sc.toFixed(4)})` : `rotate(${rot}deg)`;
-      if (!forced && !clearing) { const ti = start + imp * D, dt = lt - ti; if (dt > 0 && dt < 0.45 && am > .3) { const a = 13 * am * Math.exp(-dt * 11); shake = `translate(${(a * Math.sin(dt * 70)).toFixed(2)}px,${(a * .7 * Math.cos(dt * 83)).toFixed(2)}px)`; } }
+      if (!forced && !clearing) { const ti = start + imp * D, dt = lt - ti; if (dt > 0 && dt < 0.45 && am > .6) { const a = 13 * am * Math.exp(-dt * 11); shake = `translate(${(a * Math.sin(dt * 70)).toFixed(2)}px,${(a * .7 * Math.cos(dt * 83)).toFixed(2)}px)`; } }
     } else if (kind === 'spin') {
       const deg = 330 * am + 30, sc = lerp(.2, 1, eo5(u)) + .1 * am * Math.sin(Math.PI * u) * (1 - u);
       op = clamp(u * 6); tf = `rotate(${rot - (1 - eo3(u)) * deg}deg) scale(${(u < 1 ? sc : 1).toFixed(4)})`;
@@ -339,6 +339,7 @@ window.mpose = (t) => {
   const inX = lt >= T - XC, u = inX ? eio((lt - (T - XC)) / XC) : 0;
   if (N === 1) { applyFrame(0, M.none ? 0 : lt, M.none || lt >= T - 1e-9, 1); return; } // single frame: ends at its settle pose (= pose(0))
   if (i === N - 1 && inX) { applyFrame(N - 1, lt, false, 1 - u); applyFrame(0, 0, true, u); return; } // loop cut: last frame -> frame 0 settle
+  if (inX && i < N - 1) { applyFrame(i, lt, false, 1 - u); applyFrame(i + 1, lt - T, false, 1); return; } // DA: real cross-cut, next frame enters from mid-fade
   applyFrame(i, lt, false, inX ? 1 - u : 1);
 };
 
