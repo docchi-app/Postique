@@ -59,28 +59,44 @@ const perPageOf = (spec: SeqSpec) => Math.max(1, spec.perPage ?? 1);
 /** Pages the bodies make: ceil(bodies / perPage). */
 const bodyPages = (spec: SeqSpec, bodies: number) => Math.ceil(bodies / perPageOf(spec));
 
-/** How many slides (pages) the post has. */
-export const seqPages = (spec: SeqSpec, seq: SeqSlide[]) => spec.head.length + bodyPages(spec, seq.length) + spec.tail.length;
+/**
+ * The bodies `per` at a time. With `isHead` (keep-with-next) a heading that would end a page starts the next one instead, so a page never ends on a
+ * heading (unless it is the last body of the post: nothing follows it). A page of one body is left alone.
+ */
+export function chunkBodies<T>(items: T[], per: number, isHead?: (x: T) => boolean): T[][] {
+  const out: T[][] = [];
+  let g: T[] = [];
+  for (const x of items) {
+    g.push(x);
+    if (g.length < per) continue;
+    if (isHead && g.length > 1 && isHead(x)) {
+      g.pop();
+      out.push(g);
+      g = [x];
+      if (g.length < per) continue;
+    }
+    out.push(g);
+    g = [];
+  }
+  if (g.length) out.push(g);
+  return out;
+}
+const chunkOf = (spec: SeqSpec, seq: SeqSlide[], text?: Record<string, string>) => chunkBodies(seq, perPageOf(spec), text && spec.heading ? (b) => spec.heading!(text, b.id) : undefined);
+
+/** How many slides (pages) the post has. `text` (the draft's words) matters only to a template with keep-with-next headings. */
+export const seqPages = (spec: SeqSpec, seq: SeqSlide[], text?: Record<string, string>) =>
+  spec.head.length + (text && spec.heading ? chunkOf(spec, seq, text).length : bodyPages(spec, seq.length)) + spec.tail.length;
 
 /**
  * The post page by page: the head and tail slides alone, the bodies grouped `perPage` at a time (the last page may hold fewer). With `perPage`
  * undefined every body is its own page, the same list `slideList` gives.
  */
-export function slidesOf(tpl: Template, seq: SeqSlide[]): Placed[][] {
+export function slidesOf(tpl: Template, seq: SeqSlide[], text?: Record<string, string>): Placed[][] {
   const spec = tpl.seq!;
-  const per = perPageOf(spec);
-  const pages: Placed[][] = [];
-  let group: Placed[] = [];
-  for (const p of slideList(tpl, seq)) {
-    if (p.kind !== 'body') pages.push([p]);
-    else {
-      group.push(p);
-      if (group.length === per) (pages.push(group), (group = []));
-    }
-    // A group that is cut short by the end slide is closed before it.
-    if (p.kind === 'tail' && group.length) pages.splice(pages.length - 1, 0, group), (group = []);
-  }
-  return pages;
+  const list = slideList(tpl, seq);
+  const body = new Map(list.filter((p) => p.kind === 'body').map((p) => [p.id!, p]));
+  const groups = chunkOf(spec, seq, text).map((g) => g.map((b) => body.get(b.id)!));
+  return [...list.filter((p) => p.kind === 'head').map((p) => [p]), ...groups, ...list.filter((p) => p.kind === 'tail').map((p) => [p])];
 }
 
 /** Every slide in reading order, with the photo slots it uses. Cached per `seq` array. */

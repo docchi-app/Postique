@@ -6,7 +6,7 @@ import { liveKit } from '../../creator/live';
 import { creatorOf } from '../../templates/creator/stubs';
 import { themeOf } from '../../creator/oklch';
 import { SLIDE_W, STORY_H, type Field, type Slide, type Template } from '../types';
-import { defaultSeq, defineSeq, slideList } from '../seq';
+import { chunkBodies, defaultSeq, defineSeq, slideList } from '../seq';
 import type { SeqSlide } from '../types';
 import { drawPage, type PageData, type PageItem } from './draw';
 import { validateDoc } from './validate';
@@ -22,22 +22,15 @@ const ENGINE_NAME: Record<string, [string, string]> = {
 };
 
 /** Pages of a post: the head/tail pages and the bodies grouped `per` at a time (the last group may be shorter). Mirrors seq.ts `slidesOf` for any `per`. */
-export function pagesFor(tpl: Template, seq: SeqSlide[], per: number) {
+export function pagesFor(tpl: Template, seq: SeqSlide[], per: number, text?: Record<string, string>) {
   const out: { kind: 'head' | 'body' | 'tail'; slots: number[]; ids: string[] }[] = [];
-  let group: { slots: number[]; ids: string[] } | null = null;
-  const close = () => group && (out.push({ kind: 'body', ...group }), (group = null));
-  for (const p of slideList(tpl, seq)) {
-    if (p.kind === 'body') {
-      group ??= { slots: [], ids: [] };
-      group.slots.push(...p.slots);
-      group.ids.push(p.id!);
-      if (group.ids.length === per) close();
-    } else {
-      if (p.kind === 'tail') close();
-      out.push({ kind: p.kind, slots: p.slots, ids: [] });
-    }
-  }
-  close();
+  const list = slideList(tpl, seq);
+  const spec = tpl.seq!;
+  const slotsOf = new Map(list.filter((p) => p.kind === 'body').map((p) => [p.id!, p.slots]));
+  const groups = chunkBodies(seq, per, text && spec.heading ? (b) => spec.heading!(text, b.id) : undefined);
+  for (const p of list) if (p.kind === 'head') out.push({ kind: 'head', slots: p.slots, ids: [] });
+  for (const g of groups) out.push({ kind: 'body', slots: g.flatMap((b) => slotsOf.get(b.id)!), ids: g.map((b) => b.id) });
+  for (const p of list) if (p.kind === 'tail') out.push({ kind: 'tail', slots: p.slots, ids: [] });
   return out;
 }
 
@@ -110,6 +103,8 @@ export function compileDoc(doc: TemplateDoc): Template {
       max: doc.items.max,
       def: doc.items.min,
       perPage: doc.items.perPage.default,
+      // a price list's section heading (a name with no price) is never the last row of a frame (keep-with-next)
+      heading: doc.body.some((l) => l.k === 'items' && l.plugin === 'menuRows') ? (t, id) => !!t[`${id}.name`]?.trim() && !t[`${id}.price`]?.trim() : undefined,
       shared,
       slideH: doc.format === 'feed45' ? undefined : STORY_H,
       fixed: doc.items.fixed ?? 0,
@@ -129,7 +124,7 @@ export function compileDoc(doc: TemplateDoc): Template {
     const th = themeOf(c.kit, c.look);
     const seq = a.seq ?? defaultSeq(tpl.seq!);
     const per = Math.max(1, c.perFrame ?? tpl.seq!.perPage ?? 1);
-    const pages = pagesFor(tpl, seq, per);
+    const pages = pagesFor(tpl, seq, per, a.text);
     const count = pages.length;
     const m = a.ctx.getTransform();
     pages.forEach((pg, i) => {

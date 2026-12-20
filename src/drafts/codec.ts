@@ -30,13 +30,21 @@ type Json = Record<string, unknown>;
 // v1 → v2 (Creator R1): v2 adds the optional `creator` field. Nothing to rewrite: a v1 record decodes unchanged.
 // v2 → v3 (Creator fix-2): items. An R1 Creator draft is 1 item: its old single-item words are copied to item 1 (`b1.name|price|note`); the old keys stay
 // (a template that has not been ported yet still reads them). Personal drafts are untouched.
-const OLD_TO_ITEM: [string, string][] = [['name', 'b1.name'], ['title', 'b1.name'], ['price', 'b1.price'], ['sub', 'b1.note']];
-export function itemOneOf(text: Record<string, unknown>): Record<string, string> {
+// Which item field an old single-item key becomes (same name unless listed). Data-driven per template: a key moves only when the template now has
+// `b1.<field>` AND the old key is not a shared field of the template (Offer keeps `title` as its shared "what it covers", so it never becomes b1.name).
+const OLD_ALIAS: Record<string, string> = { title: 'name', sub: 'note' };
+const OLD_ORDER = ['name', 'title', 'price', 'sub', 'note', 'd1', 'd2', 'd3'];
+export function itemOneOf(text: Record<string, unknown>, tplId?: string): Record<string, string> {
+  const tpl = tplId ? TEMPLATES.find((t) => t.id === tplId) : undefined;
   const out: Record<string, string> = {};
-  for (const [from, to] of OLD_TO_ITEM) {
+  if (!tpl) return out;
+  const keys = new Set(tpl.fields.map((f) => f.key));
+  for (const from of OLD_ORDER) {
     const v = text[from];
-    // `name` wins over `title` (Offer has only `title`); an item-1 word that is already there is never overwritten.
-    if (typeof v === 'string' && v !== '' && out[to] === undefined && typeof text[to] !== 'string') out[to] = v;
+    const to = 'b1.' + (OLD_ALIAS[from] ?? from);
+    // A shared field of the new template keeps its key; `name` wins over `title`; an item-1 word that is already there is never overwritten.
+    if (typeof v !== 'string' || v === '' || keys.has(from) || !keys.has(to) || out[to] !== undefined || typeof text[to] === 'string') continue;
+    out[to] = v;
   }
   return out;
 }
@@ -45,7 +53,7 @@ const MIGRATIONS: Record<number, (j: Json) => Json> = {
   2: (j) => {
     if (!j.creator || typeof j.creator !== 'object') return j;
     const text = (j.text && typeof j.text === 'object' ? j.text : {}) as Record<string, unknown>;
-    return { ...j, text: { ...text, ...itemOneOf(text) } };
+    return { ...j, text: { ...text, ...itemOneOf(text, typeof j.tpl === 'string' ? j.tpl : undefined) } };
   },
 };
 

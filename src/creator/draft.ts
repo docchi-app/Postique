@@ -1,4 +1,5 @@
 import { newDraft, type Draft } from '../ui/Editor';
+import { seqFields, seqOfLength, seqSlots } from '../engine/seq';
 import type { Img } from '../engine/types';
 import { loadFile, PREVIEW_SIDE } from '../engine/photo';
 import { newId } from '../drafts/store';
@@ -29,18 +30,41 @@ async function settled(info: { state: string } | undefined, ms: number) {
 }
 
 /**
+ * A doc template's items for a new draft (S2.3). A photo job: one item per photo, 1 to 3 (up to its max), so no "Sample" slot is ever shown. A price list:
+ * one row per line of the kit's price list (up to its max), the first photo is the band. Any other template is returned as it is.
+ */
+export function withItems(base: Draft, photoCount: number, listId?: string): Draft {
+  const tpl = base.tpl;
+  if (!tpl.seq) return base;
+  const spec = tpl.seq;
+  let n = spec.min;
+  const seeded: Record<string, string> = {};
+  const rows = liveKit().priceLists;
+  const list = spec.fixed ? (rows.find((l) => l.id === listId) ?? rows[0]) : undefined;
+  if (list) {
+    const items = list.items.filter((i) => i.name.trim() || i.price.trim()).slice(0, spec.max);
+    n = Math.max(spec.min, items.length);
+    items.forEach((it, k) => ((seeded[`b${k + 1}.name`] = it.name), (seeded[`b${k + 1}.price`] = it.price)));
+  } else if (!spec.fixed) n = Math.min(spec.max, Math.max(spec.min, Math.min(3, photoCount)));
+  const seq = seqOfLength(spec, n);
+  const slots = seqSlots(tpl, seq);
+  const text = { ...Object.fromEntries(seqFields(tpl, seq).map((f) => [f.key, f.value])), ...base.text, ...seeded };
+  return { ...base, seq, raw: Array(slots).fill(null), crop: Array(slots).fill('auto'), text };
+}
+
+/**
  * THE one place a Creator draft is made (B0 seam 4): A's Today card and D's intake both call it. Builds the draft for (job, fmt) with the photos in its slots,
  * the job's default Look for the live kit (or `look`), no Postique watermark (D-063), writes it to the drafts store and returns its id; the caller opens it
  * with the app's `openDraft(id)`. Rejects if the draft could not be written (the caller shows the "could not save" state).
  */
-export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: CreatorPhoto[]; look?: Look; /** Words to start from (D's intake: the headline says "Fresh today" until an item is picked). */ text?: Record<string, string> }): Promise<string> {
+export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: CreatorPhoto[]; look?: Look; /** Price list: which of the kit's lists seeds the rows (default: the first). */ listId?: string; /** Words to start from (D's intake: the headline says "Fresh today" until an item is picked). */ text?: Record<string, string> }): Promise<string> {
   const id = templateFor(o.job, o.fmt);
   const tpl = id ? templateOf(id) : undefined;
   if (!tpl) throw new Error(`createCreatorDraft: no template for ${o.job} ${o.fmt}`);
   const look = o.look ?? JOBS[o.job].defaults(liveKit());
   // Q5 (spec defaults): the Offer Reel starts on the music/v1 default track for the kit's kind (newDraft takes the handoff once).
   if (tpl.beat && o.job === 'cr-offer') setPendingReel({ tplId: tpl.id, len: 'short', music: offerMusic(liveKit().kind) });
-  const base = newDraft(tpl);
+  const base = withItems(newDraft(tpl), o.photos.length, o.listId);
   const raw = await Promise.all(
     base.raw.map(async (_, i) => {
       const p = o.photos[i];
