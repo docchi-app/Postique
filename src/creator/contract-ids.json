@@ -1,0 +1,116 @@
+{
+  "note": "Pinned by qa/r1f2-codec.mjs: Creator template ids and field keys are stored in drafts. Do not edit by hand; change only with the lead (node qa/r1f2-codec.mjs --write).",
+  "jobs": {
+    "cr-newin": {
+      "formats": [
+        "feed45",
+        "status916"
+      ],
+      "templates": {
+        "feed45": "cr-newin",
+        "status916": "cr-newin-status916"
+      }
+    },
+    "cr-offer": {
+      "formats": [
+        "status916",
+        "reel916",
+        "feed45"
+      ],
+      "templates": {
+        "status916": "cr-offer",
+        "reel916": "cr-offer-reel916",
+        "feed45": "cr-offer-feed45"
+      }
+    },
+    "cr-restock": {
+      "formats": [
+        "status916",
+        "feed45"
+      ],
+      "templates": {
+        "status916": "cr-restock",
+        "feed45": "cr-restock-feed45"
+      }
+    },
+    "cr-prices": {
+      "formats": [
+        "feed45",
+        "status916"
+      ],
+      "templates": {
+        "feed45": "cr-prices",
+        "status916": "cr-prices-status916"
+      }
+    }
+  },
+  "templates": {
+    "cr-newin": [
+      "label",
+      "name",
+      "price",
+      "d1",
+      "d2",
+      "d3",
+      "ot",
+      "o1",
+      "o1s",
+      "o2",
+      "o2s",
+      "o3",
+      "o3s"
+    ],
+    "cr-newin-status916": [
+      "label",
+      "name",
+      "price",
+      "d1",
+      "d2",
+      "d3",
+      "ot",
+      "o1",
+      "o1s",
+      "o2",
+      "o2s",
+      "o3",
+      "o3s"
+    ],
+    "cr-offer": [
+      "big",
+      "title",
+      "ends",
+      "kicker"
+    ],
+    "cr-offer-reel916": [
+      "big",
+      "title",
+      "ends",
+      "kicker"
+    ],
+    "cr-offer-feed45": [
+      "big",
+      "title",
+      "ends",
+      "kicker"
+    ],
+    "cr-restock": [
+      "word",
+      "sub",
+      "name",
+      "price"
+    ],
+    "cr-restock-feed45": [
+      "word",
+      "sub",
+      "name",
+      "price"
+    ],
+    "cr-prices": [
+      "label"
+    ],
+    "cr-prices-status916": [
+      "label",
+      "page"
+    ]
+  }
+}

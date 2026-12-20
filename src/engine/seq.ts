@@ -54,8 +54,34 @@ export function nextSlide(spec: SeqSpec, seq: SeqSlide[]): SeqSlide {
   return { id: 'b' + num, v: variantOf(spec, num) };
 }
 
-/** How many slides the post has. */
-export const seqPages = (spec: SeqSpec, seq: SeqSlide[]) => spec.head.length + seq.length + spec.tail.length;
+/** Bodies per page: `perPage` (undefined = 1, today). */
+const perPageOf = (spec: SeqSpec) => Math.max(1, spec.perPage ?? 1);
+/** Pages the bodies make: ceil(bodies / perPage). */
+const bodyPages = (spec: SeqSpec, bodies: number) => Math.ceil(bodies / perPageOf(spec));
+
+/** How many slides (pages) the post has. */
+export const seqPages = (spec: SeqSpec, seq: SeqSlide[]) => spec.head.length + bodyPages(spec, seq.length) + spec.tail.length;
+
+/**
+ * The post page by page: the head and tail slides alone, the bodies grouped `perPage` at a time (the last page may hold fewer). With `perPage`
+ * undefined every body is its own page, the same list `slideList` gives.
+ */
+export function slidesOf(tpl: Template, seq: SeqSlide[]): Placed[][] {
+  const spec = tpl.seq!;
+  const per = perPageOf(spec);
+  const pages: Placed[][] = [];
+  let group: Placed[] = [];
+  for (const p of slideList(tpl, seq)) {
+    if (p.kind !== 'body') pages.push([p]);
+    else {
+      group.push(p);
+      if (group.length === per) (pages.push(group), (group = []));
+    }
+    // A group that is cut short by the end slide is closed before it.
+    if (p.kind === 'tail' && group.length) pages.splice(pages.length - 1, 0, group), (group = []);
+  }
+  return pages;
+}
 
 /** Every slide in reading order, with the photo slots it uses. Cached per `seq` array. */
 const placedCache = new WeakMap<SeqSlide[], Placed[]>();
@@ -316,4 +342,4 @@ export const photoRange = (tpl: Template) => ({ min: seqSlots(tpl, seqOfLength(t
 export const hindiCopy = (tpl: Template) => seqText(tpl, defaultSeq(tpl.seq!), 'hindi');
 
 /** The number of slides a post can have: bodies + cover + end. */
-export const seqRange = (spec: SeqSpec) => ({ min: spec.head.length + spec.min + spec.tail.length, max: spec.head.length + spec.max + spec.tail.length });
+export const seqRange = (spec: SeqSpec) => ({ min: spec.head.length + bodyPages(spec, spec.min) + spec.tail.length, max: spec.head.length + bodyPages(spec, spec.max) + spec.tail.length });

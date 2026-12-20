@@ -8,7 +8,7 @@ import { saver } from '../drafts/queue';
 import { templateOf } from '../drafts/codec';
 import { JOBS, templateFor } from './jobs';
 import { liveKit } from './live';
-import type { Fmt, JobId, Look } from './contract';
+import { creatorState, type Fmt, type JobId, type Look } from './contract';
 
 /**
  * A photo for a new Creator draft: the stored copy, and the size of the ORIGINAL (the stored copy is 2048 px, but bleed needs the original ≥ 1600 px: AC-A2, `sharp`).
@@ -53,7 +53,7 @@ export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: Crea
     }),
   );
   if (o.photos.length && !raw.some(Boolean)) throw new Error('createCreatorDraft: none of the photos could be read');
-  const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...o.text }, creator: { job: o.job, fmt: o.fmt, look } };
+  const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...o.text }, creator: creatorState(o.job, o.fmt, look) };
   const did = newId();
   saver.save(did, draft, undefined, 'draft');
   if (!(await saver.flush())) throw new Error('createCreatorDraft: the draft could not be saved');
