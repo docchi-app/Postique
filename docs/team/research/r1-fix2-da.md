@@ -50,7 +50,7 @@ Not re-tested (no device): the Android share-in/out flows and the Reel audio. Th
    - New art (Minimal / Playful tokens, the 3 ported frames) goes through the D-069 quality process: designer → Design DA. The engine work doesn't wait for it.
 4. **Way back to plain** (mockups 1, 4). Personal: **View: Plain · Story · Status · Reels**, with Plain on by default *every time the editor opens* (stop persisting `safeOn`). Creator: the row shows the post's **real formats** (Status 9:16 · Post 4:5; Offer adds Reel) and switches the variant being edited, plus a separate **◎ Safe zones** toggle. Plain is always one tap away.
 5. **Small pills** (mockups 1, 4). 32 px visual / 44 px hit (`::after` inset), auto width, left-aligned row, label "View". This frees ~12 px of height and the 3 full-width boxes. Mockup PNGs at 360×640 and 390×844 (@2x): `1-items`, `4-personal-view-pills`.
-6. **Share trust line** (mockup 5). Under the number field: "🔒 Saved only in Postique on this phone. We never upload your number or share it. It shows only on the posts you share." Placeholder: "Your number". This is honest: the counter (src/usage/queue.ts) sends template counts only, and the number lives in the `postique-kit` IndexedDB. Caveat: `android:allowBackup="true"`, so Android's own Google backup may copy app data. So the line says "we never upload", not "never leaves the phone" (see Q4).
+6. **Share trust line** (mockup 5). Under the number field: "🔒 Saved only on this phone. We never upload your number or share it. It shows only on the posts you share." (with the kit kept out of Android backup, the lead default under Q4) Placeholder: "Your number". This is honest: the counter (src/usage/queue.ts) sends template counts only, and the number lives in the `postique-kit` IndexedDB. Caveat: `android:allowBackup="true"`, so Android's own Google backup may copy app data. So the line says "we never upload", not "never leaves the phone" (see Q4).
 7. The issue list is in §1.
 8. The engine is in §3.
 
@@ -79,6 +79,22 @@ Not re-tested (no device): the Android share-in/out flows and the Reel audio. Th
 | Product Reel | items = shots (1 per beat) | none (beat engine) | frame 0 = name + price on ≥60 % shade; the end equals frame 0 |
 Each goes through D-069: doc → `qa/factory.mjs`-style render + creator-check → Design DA → owner shots. The factory tooling (study P2) is in S4.
 
+## 3b. Motion export for every template (D-077, owner addendum)
+Owner: every static template (e.g. Restock) also exports a short, small, professional **motion video**, not a slideshow.
+- **Length reading** (owner Q4): one seamless **5 s loop** (4–6 s range; WhatsApp Status and IG Story replay it, a Reel loops it). Not 3–4 s per item or per slide. With several frames, items enter in turn inside the same 5–6 s (≤8 s at 10 items); it is never 5 s × frames. Concept: `mockups/r1-fix2/motion/restock-9x16-concept.mp4` (CSS concept, 5 s, 180 KB; real art comes in M0).
+- **Engine level, as data.** Every doc layer may carry `enter` (rise, fade, pop, wipe, type; with stagger), `settle` (the hold pose = the still image), `loop` (kenburns ≤8 %, breathe, drift, twinkle) and optional `on` beat cues (study §2.2 Enter/Loop/Cue). The defaults come per **style** (Elegant = slow rise + Ken Burns; Bold = pop + stamp punch; Minimal = fade only; Playful = drop + tilt). Templates only override. Loop rule: frame N equals frame 0 (the end fades back to the start pose, checked).
+- **The still image = the settle pose** (t = settle), so the image export, thumbs and the checker are unchanged. The checker runs on the settle frame plus 3 sampled motion frames (nothing enters a safe zone or overlaps mid-motion).
+- **Export path**: reuse `exportVideo` (export.ts:958, `renderFrame(c, input, t)`, encoder ladder + slow path, `videoBudget.ts` ≤15 MB), so a 5 s 1080p clip is ~2–4 MB. Two gaps to build:
+  - (a) export.ts hard-codes 1080×1920 (`OUT_W/OUT_H`); the 4:5 video needs 1080×1350 per format.
+  - (b) Creator jobs today set `duration: 6` but draw with no motion.
+- **Music** is optional: off by default for static posts; "Add music" uses music/v1 (Offer Reel keeps the W2 beat engine), and the B-038 guard holds.
+- **Targets**:
+  - Status, Story and Reel get a video by default. The image stays one tap away ("Photo instead").
+  - IG Post gets the image by default, with a video option.
+  - Save offers both, defaulting to the last one used.
+- **Web vs app**: the app (WebView) uses WebCodecs MP4. The web uses the same ladder: MP4 where WebCodecs/MediaRecorder-MP4 exists, otherwise WebM (Chrome desktop), which WhatsApp may refuse. The Share sheet labels this honestly and offers the image. iOS Safari can export only on the slow path; state "may take ~10 s".
+- **Approval first (D-069)**: slice **M0**, by the designer: for each of the 8 templates, rendered mp4s at 9:16 and 4:5, Elegant and Bold (32 clips) + phone-real frames + the loop check. Then Design DA, then the owner review page, then build. M0 runs alongside S0–S2 and doesn't block the fix-2 retest of items/words/look.
+
 ## 4. Build slices (Sonnet builders; file ownership; ACs)
 | Slice | Owner files | Starts |
 |---|---|---|
@@ -87,6 +103,8 @@ Each goes through D-069: doc → `qa/factory.mjs`-style render + creator-check �
 | **S2a ports: Restock + New in** / **S2b ports: Offer + Price list** (~2 d, 2 builders) | src/templates/creator/docs/*.json + plugins; delete the old files after the gate | after S1's first layer set (day 2) |
 | **S3 UI** (~2 d) | Editor.tsx format row + mount points, creator/tools.tsx → generic Items/Words/Look panels, words.tsx, share sheet strings + trust line, editor-v2.css | after S0, ∥ S1 |
 | **S5 fixes** (~1 d) | CreatorFeed (H6 Price list card "Add your prices" opens an inline list editor; H12), lint badge placement (H8), preview chips → HTML overlays (H9), H11 | now, ∥ |
+| **M0 motion samples** (designer, ~1.5 d) | mockups only: 32 mp4s + review page | now, ∥ S0 |
+| **M1 motion engine** (~2 d, after S1 + owner OK on M0) | engine/doc enter/settle/loop/cue + style motion defaults; export.ts per-format size; share sheet video/photo choice; checker motion frames | after S1 |
 | **S4 new templates** (~3–4 d) | 4 docs + 3 plugins + qa/factory.mjs | after S2 green + owner retest |
 
 **ACs (every slice also keeps X1–X5 from creator-r1.md):**
@@ -97,6 +115,7 @@ Each goes through D-069: doc → `qa/factory.mjs`-style render + creator-check �
 - AC5 Personal: View row Plain · Story · Status · Reels, Plain on at every open, small pills (32 px visual / 44 px hit). Creator: real format switch + Safe zones toggle. The Reels preview only on Reel variants.
 - AC6 Share trust line as written in §2.6; the placeholder is not a number.
 - AC7 Old R1 drafts open unchanged as 1 item (codec test). Flag off = `same.mjs` 0 diffs (Personal carousels with `perPage` undefined).
+- AC9 Motion: every Creator template exports a ≤6 s seamless loop (≤8 s at 10 items) at 9:16 and 4:5, ≤15 MB (typ. ≤4 MB), first frame = last frame, still image = settle pose. Status/Story/Reel default to video with "Photo instead". The web WebM fallback is labelled. Matches the owner-approved M0 clips (Design DA).
 - AC8 Perf: the editor redraw p95 with 10 items is ≤ today's single-item Restock at 4× CPU throttle; the feed thumbs budget holds.
 
 ## 5. Risks
@@ -111,14 +130,16 @@ Each goes through D-069: doc → `qa/factory.mjs`-style render + creator-check �
 1. **Items**: one post holds up to 10 products, shown 1, 2, 3 or 4 per frame, with extra frames added by themselves. *Rec: yes.*
 2. **Order**: fix the 4 templates on the new engine first (owner retest in ~4–5 days), then the 4 new templates from it (~3–4 days more), rather than all 8 at once. *Rec: yes, the 4 first.*
 3. **Styles**: add Minimal and Playful (designer round first), and open every frame to every template (~8 per job). *Rec: yes; until the designer round passes, ship with Elegant/Bold + all existing frames.*
-4. **Trust line + backup**: keep Android's phone backup on (it may copy the number into the user's own Google backup) with the wording "we never upload or share it", or exclude the kit from backup so we can say "never leaves this phone". *Rec: exclude the kit store from backup (dataExtractionRules) and use the stronger line; drafts keep backing up.*
+4. **Motion length**: each post's video is one seamless ~5 s loop (4–6 s; up to 8 s with many items), not 3–4 s per item or slide. *Rec: yes, 5 s loop; the concept mp4 shows it.*
+(Lead default, no owner Q: exclude the kit store from Android backup (dataExtractionRules) and use the stronger trust line "Saved only on this phone. We never upload or share it." Drafts keep backing up.)
 
 ## 7. Estimate
-S0 0.5 d → S1 2 d ∥ S3 2 d ∥ S5 1 d → S2 2 d (2 builders) → Review DA 0.5 d → owner retest ≈ **4.5–5 days**. S4 + factory tooling ≈ 3–4 days after that.
+S0 0.5 d → S1 2 d ∥ S3 2 d ∥ S5 1 d ∥ M0 1.5 d → S2 2 d (2 builders) → Review DA 0.5 d → owner retest ≈ **4.5–5 days** (images; M0 clips shown at the same review). M1 motion +2 d (overlaps S2 once M0 is approved) → retest with video ≈ **6–7 days**. S4 + factory tooling ≈ 3–4 days after that (the new 4 get motion for free).
 
 ## Self-critique (round 1, applied)
 - "Port all 4" risks losing the approved look. Kept, with the gate added (Design DA diff at 1 item before deletion). The alternative (bolting features onto the old code ×4) fails point 8.
 - I first wrote "never leaves your phone" for the trust line. That is not true with `allowBackup=true`, so the wording was changed and Q4 added.
 - The mockup first said "2 frames" with 3 items per frame. Fixed: the counts are internally consistent now.
 - Items as a new structure would fork the editor's words/photos UI. Reusing seq bodies + `perPage` keeps one model for both sides (the editor's +/− slide code already exists).
+- Round 2 (D-077): motion lives on the same layers (settle = the still image), so it adds no second template model, and the checker/still path is unchanged. Risk: the motion art needs design too (M0); the 4:5 video needs an export.ts size change (it is shared with Personal; same.mjs covers it).
 - Not verified: on-device share flows and Reel audio (no device). Hindi was not re-run this round; X3 stays in every AC.
