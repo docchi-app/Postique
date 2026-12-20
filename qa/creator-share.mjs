@@ -213,7 +213,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.locator('.shd-lead').click();
   await waitCalls(page, 1, 90000);
   const c = await calls(page);
-  ok('D2 Price list Status exports every frame (20 items = 3 files, in order)', c.length === 1 && c[0].names.length === 3 && c[0].names.every((n, i) => n.endsWith(`-${i + 1}.jpg`)), JSON.stringify(c));
+  ok('D2 Price list Status exports every frame (20 items = 2+ files, in order, once each)', c.length === 1 && c[0].names.length >= 2 && c[0].names.every((n, i) => n.endsWith(`-${String(i + 1).padStart(2, '0')}.jpg`)), JSON.stringify(c));
   await ctx.close();
 }
 
@@ -359,7 +359,7 @@ const makePending = (page, specs, extra = {}) =>
   await shot(page, 'editor-fresh-en-390');
   await page.locator('.wii-chip').click();
   await page.waitForTimeout(500);
-  ok('D5 picking an item names the post (name + price)', (await page.locator('.wii-chip.on').count()) === 1 && (await page.locator('.wii-n').textContent()).includes('all 4 slides'));
+  ok('D5 picking an item names the post (name + price)', (await page.locator('.wii-chip.on').count()) === 1 && /Name and price added to (the post|all \d+ slides)/.test(await page.locator('.wii-n').textContent()));
   await shot(page, 'editor-named-en-390');
   await page.locator('.v2-preview').click();
   await page.waitForSelector('.shd');

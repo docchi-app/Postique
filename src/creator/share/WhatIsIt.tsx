@@ -11,6 +11,8 @@ import type { Draft } from '../../ui/Editor';
 import type { PriceItem } from '../contract';
 import { useKit } from '../live';
 import { dStrings } from '../strings-d';
+import { inputPages } from '../../engine/render';
+import { variantOf } from './render';
 import { feedSlidesOf, freshText, headlineKey, isFresh, postLang } from './headline';
 import './share.css';
 
@@ -31,6 +33,11 @@ export function WhatIsIt({ d, set, lang }: { d: Draft; set: (fn: (d: Draft) => D
     haptic();
     set((x) => ({ ...x, text: { ...x.text, [key]: item?.name ?? freshText(postLang(kit)), ...(hasPrice ? { price: item?.price ?? '' } : {}) } }));
   };
+  // the 4:5 post's slides RIGHT NOW (this draft's own items and words), as the Share sheet counts them
+  const slides = () => {
+    const dv = variantOf(d, 'feed45');
+    return dv?.seq ? inputPages({ template: dv.tpl, seq: dv.seq, text: dv.text }) : feedSlidesOf(d.creator!.job);
+  };
   return (
     <section className="wii" aria-label={t.whatHead}>
       <div className="wii-h">
@@ -49,7 +56,7 @@ export function WhatIsIt({ d, set, lang }: { d: Draft; set: (fn: (d: Draft) => D
           );
         })}
       </div>
-      <p className="wii-n">{picked ? t.whatNamed(feedSlidesOf(d.creator.job)) : t.whatHint}</p>
+      <p className="wii-n">{picked ? t.whatNamed(slides()) : t.whatHint}</p>
     </section>
   );
 }

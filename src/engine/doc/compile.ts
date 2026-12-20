@@ -50,7 +50,7 @@ function compileReel(doc: TemplateDoc): Template {
     id: doc.id,
     format: 'story',
     light: true,
-    name: en,
+    name: en + ' (Reel)',
     nameHi: hi,
     categories: ['shops'],
     slots: fixed + (doc.items.photo ? n : 0),
