@@ -155,6 +155,8 @@ export type SeqSpec = {
   perPage?: number;
   /** Keep-with-next: is body `id` a section heading in these words (a price list's name with no price)? A heading is never the last of a page: it moves to the next one, so the page COUNT can follow the words (pass `text` to `seqPages`/`slidesOf`). */
   heading?: (text: Record<string, string>, id: string) => boolean;
+  /** Pages by measure: do bodies `ids` fit on ONE page in these words? With `text`, this replaces the `perPage` count (a price list's rows by height; headings weigh less). */
+  fits?: (text: Record<string, string>, ids: string[]) => boolean;
   /** Height of one slide in design units (default SLIDE_H = 450, 4:5). A 9:16 Creator post sets 640 (STORY_H). Widths stay SLIDE_W. */
   slideH?: number;
   /** Post-wide words that belong to no slide (Creator: the Restock stamp word). Listed first by `seqFields`; keys are plain. */

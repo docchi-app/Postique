@@ -11,6 +11,7 @@ import type { SeqSlide } from '../types';
 import { drawPage, type PageData, type PageItem } from './draw';
 import { validateDoc } from './validate';
 import '../../templates/plugins/all';
+import { menuFits } from '../../templates/plugins/menuRowsGeo';
 import type { TemplateDoc } from './types';
 
 const noop = () => {};
@@ -27,7 +28,7 @@ export function pagesFor(tpl: Template, seq: SeqSlide[], per: number, text?: Rec
   const list = slideList(tpl, seq);
   const spec = tpl.seq!;
   const slotsOf = new Map(list.filter((p) => p.kind === 'body').map((p) => [p.id!, p.slots]));
-  const groups = chunkBodies(seq, per, text && spec.heading ? (b) => spec.heading!(text, b.id) : undefined);
+  const groups = chunkBodies(seq, per, text && spec.heading ? (b) => spec.heading!(text, b.id) : undefined, text && spec.fits ? (g) => spec.fits!(text, g.map((b) => b.id)) : undefined);
   for (const p of list) if (p.kind === 'head') out.push({ kind: 'head', slots: p.slots, ids: [] });
   for (const g of groups) out.push({ kind: 'body', slots: g.flatMap((b) => slotsOf.get(b.id)!), ids: g.map((b) => b.id) });
   for (const p of list) if (p.kind === 'tail') out.push({ kind: 'tail', slots: p.slots, ids: [] });
@@ -85,6 +86,7 @@ export function compileDoc(doc: TemplateDoc): Template {
   const itemFields: Field[] = doc.items.fields.map(labelOf);
   const shared: Field[] = (doc.fields ?? []).map(labelOf);
   const edge = (layers: unknown[]): Slide[] => (layers.length ? [{ fields: [], draw: noop }] : []);
+  const menu = doc.body.some((l) => l.k === 'items' && l.plugin === 'menuRows');
   const body: Slide = { slots: doc.items.photo, fields: itemFields, draw: noop };
   const bank = Array.from({ length: doc.items.max }, () => ({}) as Record<string, string>);
   const tpl: Template = defineSeq({
@@ -104,7 +106,8 @@ export function compileDoc(doc: TemplateDoc): Template {
       def: doc.items.min,
       perPage: doc.items.perPage.default,
       // a price list's section heading (a name with no price) is never the last row of a frame (keep-with-next)
-      heading: doc.body.some((l) => l.k === 'items' && l.plugin === 'menuRows') ? (t, id) => !!t[`${id}.name`]?.trim() && !t[`${id}.price`]?.trim() : undefined,
+      heading: menu ? (t, id) => !!t[`${id}.name`]?.trim() && !t[`${id}.price`]?.trim() : undefined,
+      fits: menu ? (t, ids) => menuFits(t, ids, doc.format !== 'feed45', liveKit().lang === 'hi') : undefined,
       shared,
       slideH: doc.format === 'feed45' ? undefined : STORY_H,
       fixed: doc.items.fixed ?? 0,
@@ -127,6 +130,8 @@ export function compileDoc(doc: TemplateDoc): Template {
     const pages = pagesFor(tpl, seq, per, a.text);
     const count = pages.length;
     const m = a.ctx.getTransform();
+    // every body page's words (a list sizes its type by the densest page, so the frames of one post match)
+    const bodyItems: PageItem[][] = pages.filter((q) => q.kind === 'body').map((q) => q.ids.map((id) => ({ id, name: a.text[`${id}.name`] ?? '', price: a.text[`${id}.price`] ?? '', note: a.text[`${id}.note`] ?? '', sharp: false })));
     pages.forEach((pg, i) => {
       // a page far off the canvas is skipped (as defineSeq does): the strip draws on demand
       const x0 = m.a * (i * SLIDE_W - 48) + m.e;
@@ -141,7 +146,10 @@ export function compileDoc(doc: TemplateDoc): Template {
         sharp: !!c.sharp[pg.slots[j]],
       }));
       const fx = tpl.seq!.fixed;
-      const page: PageData = { kind: pg.kind, index: i, count, items, shared: a.text, fixed: Array.from({ length: fx }, (_, k) => ({ photo: a.photos[k], sharp: !!c.sharp[k] })) };
+      const body0 = pages.find((q) => q.kind === 'body');
+      const id0 = body0?.ids[0];
+      const recap = pg.kind === 'tail' && body0 && id0 ? { first: { id: id0, name: a.text[`${id0}.name`] ?? '', price: a.text[`${id0}.price`] ?? '', note: '', photo: a.photos[body0.slots[0]], sharp: !!c.sharp[body0.slots[0]] }, n: pages.filter((q) => q.kind === 'body').reduce((n, q) => n + q.ids.length, 0) } : undefined;
+      const page: PageData = { kind: pg.kind, index: i, count, recap, pages: bodyItems, items, shared: a.text, fixed: Array.from({ length: fx }, (_, k) => ({ photo: a.photos[k], sharp: !!c.sharp[k] })) };
       a.ctx.save();
       drawPage(a.ctx, doc, pg.kind === 'head' ? doc.head : pg.kind === 'tail' ? doc.tail : doc.body, page, c, th, i, { t: a.t, beat: a.beat });
       a.ctx.restore();

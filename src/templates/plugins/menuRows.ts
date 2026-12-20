@@ -19,7 +19,7 @@ import { registerPlugin } from './index';
 /** The photo band's picture: the doc's one fixed photo (a price list has no item photos). */
 const bandPhoto = (rt: Rt) => (rt.page as { fixed?: { photo?: PageItem['photo']; sharp: boolean }[] }).fixed?.[0];
 
-registerPlugin('menuRows', (rt, _box, args) => {
+registerPlugin('menuRows', (rt) => {
   const { cx, th, kit, hi } = rt;
   const { ctx } = cx;
   const story = rt.H > 1500;
@@ -30,12 +30,16 @@ registerPlugin('menuRows', (rt, _box, args) => {
   const heads = (rs: Row[]) => rs.filter((r) => !r.price).length;
   const priced = (rs: Row[]) => rs.length - heads(rs);
   const subsOf = (rs: Row[]) => rs.filter((r) => r.sub && r.price).length;
-  // one band size per post, the fullest frame decides: every frame but the last holds the per-frame maximum
-  const fullRows = rt.page.count > 1 ? Number(args.perFrame ?? 8) : rows.length;
+  // one band size and one row size per post: the densest frame decides (every frame of the post sets its rows at the same size)
   const ph = bandPhoto(rt);
   const asked = (ph?.photo ? rt.look.size : 'S') as BandSize;
-  const sz = rows.length || rt.page.count > 1 ? bandFor(g, asked, { rows: fullRows - heads(rows), subs: subsOf(rows), heads: heads(rows) }, scale) : 'S';
-  const m = rowMetrics(g, sz, priced(rows), subsOf(rows), heads(rows), scale);
+  const frames = (rt.page.pages?.length ? rt.page.pages : [rt.page.items]).map(rowsOf).filter((rs) => rs.length || rt.page.count <= 1);
+  const dense = frames.reduce((d, rs) => {
+    const x = { rows: priced(rs), subs: subsOf(rs), heads: heads(rs) };
+    return !d || rowMetrics(g, 'S', x.rows, x.subs, x.heads, scale).fs < rowMetrics(g, 'S', d.rows, d.subs, d.heads, scale).fs ? x : d;
+  }, undefined as { rows: number; subs: number; heads: number } | undefined) ?? { rows: 0, subs: 0, heads: 0 };
+  const sz = bandFor(g, asked, dense, scale);
+  const m = rowMetrics(g, sz, dense.rows, dense.subs, dense.heads, scale);
   const lh = hi ? 1.22 : 0.95;
   const ink = th.ink;
   let y = story ? 270 : 72;
@@ -84,8 +88,10 @@ registerPlugin('menuRows', (rt, _box, args) => {
   const sym = Math.max(26, Math.round(fs * 0.8));
   const dots = th.dark ? 'rgba(246,241,233,.35)' : 'rgba(27,23,20,.28)';
   const bodyLh = hi ? 1.45 : 1.3;
-  rows.forEach((r) => {
+  rows.forEach((r, ri) => {
     if (!r.price) {
+      // a heading with no rows under it (last of the frame, or another heading follows) is not drawn: never an orphan header
+      if (!rows[ri + 1]?.price) return;
       fill(cx, 96, y + m.headH - 44 + ((hi ? 30 : 26) * 1.2) / 2 - 1.5, 32, 3, th.acc);
       txt(cx, r.name, 96 + 48, y + m.headH - 44, { role: 'lab', size: hi ? 30 : 26, col: ink, track: hi ? 0 : 0.12, upper: true, tag: 'heading', font: fontOf(rt.opt.pair, 'label', hi ? 30 : 26, isDevanagari(r.name)) });
       y += m.headH;

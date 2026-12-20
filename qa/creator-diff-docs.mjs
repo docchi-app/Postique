@@ -46,16 +46,16 @@ page.on('pageerror', (e) => console.log('PAGE ERROR', String(e).slice(0, 200)));
 await page.goto(srv.url + '/qa/creator-diff-docs.html');
 await page.waitForFunction(() => window.creatorSheet, null, { timeout: 60000 });
 const only = (process.env.ONLY || 'cr-offer,cr-prices').split(',').filter(Boolean);
-const FMTS = { 'cr-offer': ['status916', 'feed45'], 'cr-prices': ['feed45', 'status916'] };
-const COUNTS = { 'cr-offer': [1, 3], 'cr-prices': [3, 12] };
+const FMTS = { 'cr-offer': process.env.REEL === '1' ? ['reel916'] : ['status916', 'feed45'], 'cr-prices': ['feed45', 'status916'] };
+const COUNTS = { 'cr-offer': [1, 3], 'cr-prices': [3, 99] };
 let n = 0;
 for (const job of only)
   for (const kit of ['k1', 'k2', 'k3'])
     for (const fmt of FMTS[job]) {
       const rel = stillOf(KEY[job], kit, fmt, 0);
       const label = `${job} ${kit} ${fmt}`;
-      const data = await page.evaluate((j) => window.creatorSheet(j), { job, kit, fmt, photos: slots(kit, KEY[job]), still: rel ? still(rel) : null, counts: COUNTS[job], label });
-      fs.writeFileSync(path.join(OUT, `${job}-${kit}-${fmt}.jpg`), Buffer.from(data, 'base64'));
+      const data = await page.evaluate((j) => window.creatorSheet(j), { job, kit, fmt, photos: slots(kit, KEY[job]), still: rel ? still(rel) : null, times: [2.4, 5.2, 8.6], counts: process.env.HINDI === '1' ? [3] : COUNTS[job], hindi: process.env.HINDI === '1', label: process.env.HINDI === '1' ? label + ' · Devanagari item names' : label });
+      fs.writeFileSync(path.join(OUT, `${job}-${kit}-${fmt}${process.env.HINDI === '1' ? '-hi3items' : ''}.jpg`), Buffer.from(data, 'base64'));
       n++;
     }
 console.log(`${n} diff sheets in ${OUT}`);

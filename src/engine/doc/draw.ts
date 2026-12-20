@@ -19,7 +19,7 @@ import { getPlugin } from '../../templates/plugins';
 import type { ColRole, Layer, PBox, TemplateDoc } from './types';
 
 export type PageItem = { id: string; name: string; price: string; note: string; photo?: Img; sharp: boolean };
-export type PageData = { kind: 'head' | 'body' | 'tail'; index: number; count: number; items: PageItem[]; shared: Record<string, string>; /** The post's own photos (`items.fixed`), not items. */ fixed?: { photo?: Img; sharp: boolean }[] };
+export type PageData = { kind: 'head' | 'body' | 'tail'; index: number; count: number; items: PageItem[]; /** The post's first item with its photo, and how many items there are: for a tail page that recaps the post (New in's "How to order"). */ recap?: { first: PageItem; n: number }; /** Every body page's items (words only), for a list that sizes by the densest page. */ pages?: PageItem[][]; shared: Record<string, string>; /** The post's own photos (`items.fixed`), not items. */ fixed?: { photo?: Img; sharp: boolean }[] };
 /** Time of this frame (seconds) and, for a Reel, where it is in the beat plan: plugins animate from these. */
 export type Clock = { t: number; beat?: BeatClock };
 export type Rt = { t: number; beat?: BeatClock;  cx: Cx; doc: TemplateDoc; page: PageData; opt: TextOpts; show: Record<string, boolean>; look: Look; kit: Kit; th: Theme; W: number; H: number; hi: boolean; c: CreatorDraw };
@@ -74,7 +74,8 @@ export function drawWord(rt: Rt, value: string, a: TextArgs) {
   const min = Math.min(max, Math.max(FLOOR, a.min));
   const lh = leadOf(opt.pair, a.role, hi);
   const track = trackOf(opt.pair, a.role, hi);
-  const font = (px: number) => fontOf(opt.pair, a.role, px, hi);
+  // `weight` (a text layer's 600) replaces the pair's own weight for this word; the fit measures the same face
+  const font = (px: number) => (a.weight ? fontOf(opt.pair, a.role, px, hi).replace(/^\d+/, String(a.weight)) : fontOf(opt.pair, a.role, px, hi));
   const r = fitMemo(ctx, s, a.box.w, a.box.h, a.lines, max, min, lh, font, track);
   if (a.dropLong && r.state === 'long') return null;
   if (!empty) markFit(r, a.tag, s);
@@ -211,7 +212,7 @@ function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const v = wordOf(rt, L.field, L.of === 'item' ? (L.item ?? 0) : undefined);
       if (!v && L.hideEmpty) return;
       const f = L.fit ?? { max: L.role === 'display' ? 72 : 36, min: FLOOR, lines: L.role === 'display' ? 2 : 1 };
-      const e = drawWord(rt, v, { role: L.role, box: L.box, max: f.max, min: f.min, lines: f.lines, col: colOf(rt, L.col), pill: L.pill, loud: L.loud, tag: L.field, placeholder: rt.doc.fields?.find((d) => d.key === L.field)?.placeholder?.[rt.hi ? 1 : 0] });
+      const e = drawWord(rt, v, { role: L.role, box: L.box, max: f.max, min: f.min, lines: f.lines, col: colOf(rt, L.col), weight: L.weight, pill: L.pill, loud: L.loud, tag: L.field, placeholder: rt.doc.fields?.find((d) => d.key === L.field)?.placeholder?.[rt.hi ? 1 : 0] });
       const tr = L.trail && wordOf(rt, L.trail.field, L.of === 'item' ? (L.item ?? 0) : undefined);
       if (tr) {
         const paper = !!L.trail!.paper;

@@ -38,6 +38,9 @@ const SET3 = {
   k2: { photos: ['k2-indigo', 'k2-drape', 'k2-redblue'], items: [['Indigo Bandhani Dupatta', '₹1,450'], ['Chanderi Stole', '₹1,850'], ['Block Print Kurta', '₹990']] },
   k3: { photos: ['k3-bridal', 'k3-hand1', 'k3-hand4'], items: [['Bridal Mehendi', '₹2,500'], ['Arabic Hands', '₹600'], ['Feet Design', '₹450']] },
 };
+// HINDI=1 (with ITEMS=3): Devanagari item names on every kit: proves the item-name role falls back to the Devanagari face (not covered by the kit data)
+const HI = process.env.HINDI === '1';
+const HI_ITEMS = [['फ़ज ब्राउनीज़ का डिब्बा', '₹380'], ['इंडिगो बांधनी दुपट्टा', '₹1,450'], ['दिसंबर की दुल्हन बुकिंग', '₹5,100 से']];
 const KEY = { 'cr-newin': 'newin', 'cr-offer': 'offer', 'cr-restock': 'restock', 'cr-prices': 'prices' };
 const stillOf = (t, kit, fmt, i) =>
   ({
@@ -65,8 +68,8 @@ for (const job of Object.keys(KEY)) {
         const rel = stillOf(KEY[job], kit, fmt, i);
         const label = `${job} ${kit} ${fmt}${pages > 1 ? ' slide ' + (i + 1) : ''}`;
         const data = await page.evaluate((j) => window.creatorDiff(j), { job, kit, fmt, slide: N === 1 && i === 4 ? 1 : i, // S2: New in = item page + How to order (tail): mockup slides 2–4 (reframes) are gone, slide 5 = the tail
-       photos: N > 1 ? SET3[kit].photos.map((x) => ({ b64: photo(x) })) : slots(kit, KEY[job]), still: N > 1 ? null : rel ? still(rel) : null, label: label + (N > 1 ? ` · ${N} items` : ''), n: N, items: N > 1 ? SET3[kit].items.map(([name, price]) => ({ name, price })) : undefined });
-        fs.writeFileSync(path.join(OUT, `${job}-${kit}-${fmt}${pages > 1 ? '-s' + (i + 1) : ''}${N > 1 ? '-' + N + 'items' : ''}.jpg`), Buffer.from(data, 'base64'));
+       photos: N > 1 ? SET3[kit].photos.map((x) => ({ b64: photo(x) })) : slots(kit, KEY[job]), still: N > 1 ? null : rel ? still(rel) : null, label: label + (N > 1 ? ` · ${N} items` : ''), n: N, items: N > 1 ? (HI ? HI_ITEMS : SET3[kit].items).map(([name, price]) => ({ name, price })) : undefined });
+        fs.writeFileSync(path.join(OUT, `${job}-${kit}-${fmt}${pages > 1 ? '-s' + (i + 1) : ''}${N > 1 ? '-' + (HI ? 'hi' : '') + N + 'items' : ''}.jpg`), Buffer.from(data, 'base64'));
         n++;
       }
     }

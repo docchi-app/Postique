@@ -7,7 +7,9 @@ import { drawSignature, signatureMark } from '../../creator/signature';
 import type { Rt } from '../../engine/doc/draw';
 import type { PBox } from '../../engine/doc/types';
 import { fitSpec, fitWord } from '../creator/fitspecs';
-import { addMark, fill, ink2, rule, txt } from '../creator/kitdraw';
+import { addMark, fill, frame, ink2, rule, txt } from '../creator/kitdraw';
+import { fitText } from '../../creator/fit';
+import { fontOf, leadOf } from '../../engine/doc/typeopts';
 import { isHi } from '../creator/paint';
 import { registerPlugin } from './index';
 
@@ -40,6 +42,27 @@ function orderSteps(rt: Rt, _box: PBox) {
     }
   });
   if (R.length) fill(cx, 72, 330 + R.length * 232, 936, 2, rule(th));
+  // the recap row (bottom left): the post's first item, thumbnail + name + price (with 2+ items: "+n more"), as D-A4's How to order page
+  const rc = rt.page.recap;
+  if (rc && (rc.first.name.trim() || rc.first.photo)) {
+    const y0 = 1096;
+    const tw = 96;
+    const th2 = 120;
+    if (rc.first.photo) frame({ ...cx, photo: rc.first.photo, sharp: rc.first.sharp }, 'print', { x: 72, y: y0, w: tw, h: th2 }, 'S', { zoom: 1.05, rot: 0, seed: 3 });
+    let nm = rc.first.name.trim();
+    const hi = isHi(nm);
+    const font = (px: number) => fontOf(rt.opt.pair, 'display', px, hi);
+    const fitNm = (t: string) => fitText(cx.ctx, t, { w: 560, h: 80 }, { lines: 1, size: 40, min: 30, lh: leadOf(rt.opt.pair, 'display', hi), font });
+    let f = fitNm(nm);
+    // a recap name too long for one line at its floor keeps its longest run of whole words (never wraps into the price under it)
+    for (let w = nm.split(/\s+/); f.state === 'long' && w.length > 1; ) (w = w.slice(0, -1)), (nm = w.join(' ')), (f = fitNm(nm));
+    const sub = [rc.first.price.trim(), rc.n > 1 ? (rt.kit.lang === 'hi' ? `+${rc.n - 1} और` : `+${rc.n - 1} more`) : ''].filter(Boolean).join('  ·  ');
+    const lead = Math.max(1.1, leadOf(rt.opt.pair, 'display', hi));
+    const nh = f.size * lead;
+    const top = y0 + 2;
+    if (nm) txt(cx, '', 72 + tw + 24, top, { role: 'disp', size: f.size, lines: f.lines, font: font(f.size), lead, col: th.ink, hi, tag: 'recap name' });
+    if (sub) txt(cx, sub, 72 + tw + 24, top + nh + 22, { role: 'num', size: 30, col: ink2(th), tag: 'recap price', hi: false });
+  }
   // the shop's signature mark signs the page off (bottom right)
   if (rt.kit.name.trim()) addMark(cx, signatureMark(drawSignature(cx.ctx, rt.kit, 920, 1186, 88, th.ink)));
 }

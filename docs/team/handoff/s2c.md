@@ -1,0 +1,5 @@
+# S2c handoff (Design DA fixes on the 4 ports)
+Branch feat/r1f2-s2c (on 9d0adba). Sheets: design/r1f2-shots docs/team/mockups/r1-fix2/s2c-diff/ (1 + 3 items, Devanagari 3-item `-hi3items`, Offer Reel moments `*-reel916`).
+Done: DA fix list N1-N4, R1/R3, O1-O3/O5-O7, P1-P5 (+ Price list type steady per post). Gates: creator-check 1344/1344 + docs 720/720, codec all ok, perf PASS, creator-a/b0 pass, same.mjs 0 non-Creator diffs, tsc/build ok.
+Engine (additive): SeqSpec.fits (paging by measured height, balanced, keep-with-next), PageData.pages/recap, drawWord honours `weight`, inputPages takes `text`.
+Not done / for lead: (1) P6 kit footnote: Kit has no note field (contract pin), the city stays. (2) Editor.tsx:428 `inputPages({template,seq,grid})` must pass `text: d.text` (S3 owns Editor; ExportSheet + Share already do). (3) creator-share Reel export (90 s wait, no call) fails at baseline 9d0adba too (headless video), not a regression. (4) Status file names no longer contain "status" (status docs are 1-slide strips). (5) Price list default band is OFF (look.size default 'S' for cr-prices; M/L turn it on). (6) Old .ts files NOT deleted.

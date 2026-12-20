@@ -84,7 +84,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const swipe = isCarousel(d.tpl);
   // Carousels and puzzles save several images. A carousel can also make a swipe video.
   const carousel = swipe || puzzle;
-  const pages = inputPages({ template: d.tpl, grid: d.grid, seq: d.seq });
+  const pages = inputPages({ template: d.tpl, grid: d.grid, seq: d.seq, text: d.text });
   const tiles = (d.tpl.puzzle?.cols ?? 3) * (layoutOf(d.tpl, d.grid?.layout)?.rows ?? 3);
   // Whether frame-by-frame encoding works is only known after the browser answers (one probe, shared with the Music screens); the file type shown follows it.
   const h264 = useCanSaveWithMusic();

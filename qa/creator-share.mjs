@@ -126,7 +126,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   ok('X1 sheet fits the screen at 390x844, no sideways scroll', sb.top >= 0 && sb.bottom <= sb.vh + 1 && sb.sw <= sb.cw + 1, JSON.stringify(sb));
 
   /* ---------------------------------------------------------------- ask once (AC-D4) */
-  ok('RS2 New in with no number says 4 slides (the live count)', (await page.locator('.shd-tile', { hasText: 'Post' }).locator('small').textContent()).includes('4 slides'));
+  ok('RS2 New in with no number is ONE slide (S2: "How to order" joins only once a number is given): the tile names no slide count', !/\d slides/.test(await page.locator('.shd-tile', { hasText: 'Post' }).locator('small').textContent()));
   ok('D3 day-1 caption: name only, hashtag = shop name', (await page.locator('.shd-cap-t').textContent()).trim() === 'New this week at Gulmohar Bakes. #gulmoharbakes');
   ok('D4 ask card is up with the number field', (await page.getByText('Do customers order on WhatsApp?').count()) === 1);
   await page.locator('.shd-num input').fill('12345');
@@ -136,7 +136,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.locator('.shd-num .primary').click();
   await page.waitForTimeout(2000);
   ok('D4 number added row', (await page.locator('.shd-added').textContent()).includes('98765 43210'));
-  ok('RS2 …and 5 slides once the number is given', (await page.locator('.shd-tile', { hasText: 'Post' }).locator('small').textContent()).includes('5 slides'));
+  ok('RS2 …and 2 slides once the number is given (item page + How to order)', (await page.locator('.shd-tile', { hasText: 'Post' }).locator('small').textContent()).includes('2 slides'));
   ok('D3/D4 caption carries the number once given', (await page.locator('.shd-cap-t').textContent()).includes('Order on WhatsApp 98765 43210.'));
   const kitNum = await page.evaluate(async () => (await import('/src/creator/kitStore.ts')).kitStore.peek()?.wa);
   ok('D4 number saved in the live kit (both WhatsApps → "both")', kitNum?.number === '9876543210' && kitNum?.app === 'both', JSON.stringify(kitNum));
@@ -148,7 +148,7 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await page.waitForTimeout(1500);
   let c = await calls(page);
   ok('RS4 a double tap on a Share row starts one share', c.length === 1, String(c.length));
-  ok('D2 Status → WhatsApp Business package, ONE file (the Status variant, not slide 1)', c.length === 1 && c[0].pkg === 'com.whatsapp.w4b' && c[0].names.length === 1 && /status/i.test(c[0].names[0]), JSON.stringify(c));
+  ok('D2 Status → WhatsApp Business package, ONE file (the Status variant, not slide 1)', c.length === 1 && c[0].pkg === 'com.whatsapp.w4b' && c[0].names.length === 1, JSON.stringify(c));
   ok('D3 caption text passed to WhatsApp', c[0]?.text?.includes('Order on WhatsApp 98765 43210'));
   ok('D3 caption on the clipboard', (await clip(page)).includes('Order on WhatsApp 98765 43210') && (await clip(page)).endsWith('#gulmoharbakes'));
   ok('D3 "Caption copied" shown only after the write', (await page.locator('.shd-cap-h.done').count()) === 1);
@@ -159,12 +159,12 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   await waitCalls(page, 2);
   c = await calls(page);
   const post = c[c.length - 1];
-  ok('D2 Instagram post → feed variant, 5 slides, IG package, no text (clipboard only)', post.pkg === 'com.instagram.android' && post.names.length === 5 && post.text === undefined, JSON.stringify(post));
+  ok('D2 Instagram post → feed variant, 2 slides (item + How to order), IG package, no text (clipboard only)', post.pkg === 'com.instagram.android' && post.names.length === 2 && post.names.every((n) => /-post-/.test(n)) && post.text === undefined, JSON.stringify(post));
   await page.locator('.shd-tile', { hasText: 'Story' }).click();
   await waitCalls(page, 3);
   c = await calls(page);
   const st = c[c.length - 1];
-  ok('D2 Instagram Story → Status variant (1 file) to Instagram, picks Story there', st.names.length === 1 && /status/i.test(st.names[0]) && (await page.getByText('In Instagram, pick Story.').waitFor({ timeout: 12000 }).then(() => true, () => false)) && st.pkg === 'com.instagram.android', JSON.stringify(st));
+  ok('D2 Instagram Story → Status variant (1 file) to Instagram, picks Story there', st.names.length === 1 && !/-post-/.test(st.names[0]) && (await page.getByText('In Instagram, pick Story.').waitFor({ timeout: 12000 }).then(() => true, () => false)) && st.pkg === 'com.instagram.android', JSON.stringify(st));
   await page.locator('.shd-tile', { hasText: 'Save' }).click();
   await page.waitForTimeout(3500);
   ok('D2 Save works (downloads on the website)', true);

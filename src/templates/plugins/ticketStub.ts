@@ -43,19 +43,24 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
   const af = autoFrameDoc(rt.doc, rt.look.frame, !!hero?.sharp, kit);
   const fr = af.frame;
   // the inset rule
+  ctx.save();
+  ctx.globalAlpha = 0.35; // a pale hairline (D-A4), not the full accent
   ctx.strokeStyle = th.acc;
   ctx.lineWidth = 2;
   ctx.strokeRect(ins, ins, W - 2 * ins, H - 2 * ins);
+  ctx.restore();
   sheen(rt, clock, ins);
   ctx.save();
   ctx.globalAlpha = 1 - p.brk;
   if (kit.name.trim()) wordmark(cx, mid, Lo.wm + 4, story ? 44 : 36, th.ink, { maxW: W - 2 * ins - 64, align: 'center' });
   const kick = word(rt, 'kicker') || c.kicker;
-  const joined = endsOnKicker(Lo, fr) && ends ? `${kick} · ${ends}` : kick;
+  // with small items tucked over a ticket's foot, its stub cannot carry the date: the date joins the kicker line instead
+  const stubless = fr === 'ticket' && small.length > 0;
+  const joined = (endsOnKicker(Lo, fr) || stubless) && ends ? `${kick} · ${ends}` : kick;
   say(rt, joined, { x: mid, top: Lo.kick, w: fmt === 'reel916' ? 732 : W - 2 * ins - 64, size: hi ? 30 : 26, role: 'label', col: ink2(th), upper: true, track: hi ? 0 : 0.12, tag: 'kicker', fixedSize: true });
   ctx.restore();
   // the hero in its frame; with small items it steps in to leave them a row
-  const k = small.length ? 0.7 : 1;
+  const k = small.length ? 0.8 : 1; // the hero stays ≥ 80 % of its 1-item size; the small items tuck over its foot
   const R0 = frameBox(fmt, rt.look.size, fr);
   const R = { x: mid - (R0.w * k) / 2, y: R0.y, w: R0.w * k, h: R0.h * k };
   const ticket = fr === 'ticket';
@@ -71,10 +76,10 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
       zoom: p.zin,
       ...(ticket ? { fyLine: 0.8 } : {}),
       ...(fr === 'stamp' ? { rot: 2 } : {}),
-      ...(ticket && ends ? { decorate: stubOf(rt, R, ends) } : {}),
+      ...(ticket && ends && !stubless ? { decorate: stubOf(rt, R, ends) } : {}),
     });
   ctx.restore();
-  smallItems(rt, small, R, R0.h * (1 - k));
+  smallItems(rt, small, R, ticket || fr === 'stamp', { mid: fmt === 'reel916' ? 495 : mid, maxW: fmt === 'reel916' ? 780 : W - 2 * 72, limit: Lo.title });
   // a sharp photo breaks out of its frame to full width under a shade (Reel drop)
   if (p.brk > 0 && hero?.photo) {
     const B = { x: ins + 2, y: ins + 2, w: W - 2 * ins - 4, h: R.y + R.h - ins - 2 };
@@ -104,6 +109,19 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
     const A = m.fontBoundingBoxAscent ?? numS * 0.9;
     const inkTop = numTop + (numS * 0.82 - (A + (m.fontBoundingBoxDescent ?? numS * 0.25))) / 2 + A - m.actualBoundingBoxAscent;
     numTop += Math.max(0, Lo.kick + (hi ? 38 : 34) + 6 - inkTop);
+    if (onPhoto) {
+      // a scrim behind a white number on a (maybe light) photo: ≥ 40 % ground at the number, fading out above and below (the number never sits on bare photo)
+      const sy0 = numTop - 70;
+      const sh = numS * 0.82 + 140;
+      const gr = ctx.createLinearGradient(0, sy0, 0, sy0 + sh);
+      gr.addColorStop(0, 'rgba(27,23,20,0)');
+      gr.addColorStop(0.28, 'rgba(27,23,20,.55)');
+      gr.addColorStop(0.72, 'rgba(27,23,20,.55)');
+      gr.addColorStop(1, 'rgba(27,23,20,0)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(ins + 2, sy0, W - 2 * ins - 4, sh);
+      addMark(cx, { kind: 'shade', x: ins + 2, y: sy0, w: W - 2 * ins - 4, h: sh, tag: 'number scrim' });
+    }
     ctx.save();
     ctx.translate(mid, numTop + numS * 0.45);
     ctx.scale(p.pulse, p.pulse);
@@ -137,5 +155,13 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
     pill(rt.cx, [{ s: c.cta[kit.kind] + '\u00A0\u00A0', font: fontOf(rt.opt.pair, 'body', sz, hi), gap: 0 }, { s: wa, font: fontOf(rt.opt.pair, 'num', sz, false), gap: 0 }], { x: tx, y: Lo.cta, h: story ? 80 : 72, bg: th.acc, col: onAcc(th), anchor: 'center', tag: 'cta' });
   }
   ctx.restore();
+  if (p.card > 0.005) {
+    // the content behind fades to the ground as the card rises: the hero is never half visible above the card's edge
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, p.card * 2.2);
+    ctx.fillStyle = th.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
   endCard(rt, p, ins, { ends, cta: c.cta[kit.kind], wa, waWord: c.waWord, name: kit.name.trim() });
 });

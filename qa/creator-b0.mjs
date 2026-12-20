@@ -186,8 +186,10 @@ const r = await page.evaluate(async () => {
 
 ok('flag off by default', r.flagOff);
 ok('9 variants registered', r.variants.length === 9 && r.variants.every((v) => v.found), JSON.stringify(r.variants.map((v) => v.id)));
-ok('formats: feed45 = carousel, 9:16 = story', r.variants.every((v) => (v.fmt === 'feed45' ? v.format === 'carousel' : v.format === 'story')));
-ok('cr-newin is a carousel of 3-5 slides (follows the live kit)', (() => { const n = r.variants.find((v) => v.id === 'cr-newin').pages; return n >= 3 && n <= 5; })());
+// S2: every doc template is a seq (a carousel strip); a status916 doc is a strip of story-height frames (seq.slideH); only the Reel is a story template
+ok('formats: feed45 = carousel, 9:16 docs = a carousel strip of story-height frames, the Reel = story', r.variants.every((v) => (v.fmt === 'reel916' ? v.format === 'story' : v.format === 'carousel')));
+// S2: New in = the item page(s) + an optional "How to order" (only with a WhatsApp number or a typed step): 1 item without a number is 1 slide, with one 2 slides
+ok('cr-newin is a carousel of 1-2 slides at 1 item (follows the live kit)', (() => { const n = r.variants.find((v) => v.id === 'cr-newin').pages; return n >= 1 && n <= 2; })());
 ok('no creator template in Home lists', r.listed === 0);
 ok('creator draft record is version 3', r.rec.v === 3 && r.rec.tpl === 'cr-restock', JSON.stringify(r.rec));
 ok('record keeps job/fmt/look, no watermark, never the kit', r.stored.creator?.job === 'cr-restock' && r.stored.creator?.fmt === 'status916' && r.stored.watermark === false && !r.stored.hasKit, JSON.stringify(r.stored.creator));

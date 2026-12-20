@@ -104,7 +104,7 @@ function drawCheck(doc: TemplateDoc, base: Template, c: Combo) {
     text[`${s.id}.price`] = ['₹1,100', '₹450 / kg', '₹90', '₹2,100'][i % 4];
     text[`${s.id}.note`] = (hi ? NOTES.hi : NOTES.en)[i % 2];
   });
-  const pages = reel ? 1 : seqPages(tpl.seq!, seq);
+  const pages = reel ? 1 : seqPages(tpl.seq!, seq, text);
   const { w, h } = designSize(tpl, undefined, reel ? undefined : pages);
   canvas.width = Math.round(w * 0.3);
   canvas.height = Math.round(h * 0.3);
@@ -211,7 +211,7 @@ export async function perf(n = 60) {
     const raw = seq.map((_, i) => photo(i, 2000));
     const text: Record<string, string> = {};
     seq.forEach((s, i) => ((text[`${s.id}.name`] = NAMES.en[i]), (text[`${s.id}.price`] = '₹450'), (text[`${s.id}.note`] = NOTES.en[i % 2])));
-    const pages = seqPages(tpl.seq!, seq);
+    const pages = seqPages(tpl.seq!, seq, text);
     const t = time(() => {
       const { w, h } = designSize(tpl, undefined, pages);
       cv.width = w * 0.5;

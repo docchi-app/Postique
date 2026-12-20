@@ -14,7 +14,25 @@ import { fitSpec, fitWord } from '../creator/fitspecs';
 import { PAPER } from '../creator/paint';
 import { ink2, monthName, txt } from '../creator/kitdraw';
 import { autoFrameDoc } from '../../engine/doc/frames';
+import { fontOf } from '../../engine/doc/typeopts';
+import { isDevanagari } from '../../engine/text';
 import { registerPlugin } from './index';
+
+/** A kicker keeps at most 2 of its segments and drops from the end until it stays ≥ 24 px clear of the brand (mark + name) on the left. */
+function kickerFit(rt: Rt, s: string, right: number): string {
+  const ctx = rt.cx.ctx;
+  const segs = s.split(/\s*[·•|]\s*/).filter(Boolean);
+  const name = rt.kit.name.trim();
+  ctx.font = fontOf(rt.opt.pair, 'display', 36, isDevanagari(name));
+  const brandR = 72 + Math.min(520, (name ? ctx.measureText(name).width : 0) + 36 + 18);
+  const avail = right - brandR - 24;
+  const hi = isDevanagari(s);
+  ctx.font = fontOf(rt.opt.pair, 'label', 26, hi);
+  let n = Math.min(2, segs.length);
+  const width = (k: number) => ctx.measureText(segs.slice(0, k).join(SEP).toUpperCase()).width + 26 * 0.12 * segs.slice(0, k).join(SEP).length;
+  while (n > 1 && width(n) > avail) n--;
+  return segs.slice(0, n).join(SEP);
+}
 
 function defaultLine(rt: Rt, _box: PBox, a: Record<string, string | number | boolean>) {
   const { cx, th, look } = rt;
@@ -25,8 +43,9 @@ function defaultLine(rt: Rt, _box: PBox, a: Record<string, string | number | boo
   const kicker = a.t === 'newInMonth';
   // On the print frame the foot caption carries this line (D-A4); the kicker stays only as the day-1 loud thing, until the first item has a name
   if (a.skipOnPrint === true && (rt.page.items[0]?.name ?? '').trim() && autoFrameDoc(rt.doc, rt.look.frame, !!rt.page.items[0]?.sharp, rt.kit).frame === 'print') return;
-  const s = typed || (kicker ? `${cx.T.newIn}${SEP}${monthName(rt.hi)}` : (T[String(a.t)] ?? ''));
-  if (!s) return;
+  const s0 = typed || (kicker ? `${cx.T.newIn}${SEP}${monthName(rt.hi)}` : (T[String(a.t)] ?? ''));
+  if (!s0) return;
+  const s = kicker ? kickerFit(rt, s0, Number(a.x)) : s0;
   const fmt = rt.H > 1500 ? 'status916' : 'feed45';
   const spec = fitSpec(a.job as JobId, String(a.key), { fmt, look, hi: rt.hi, text: s, kitName: rt.kit.name })!;
   const f = fitWord(cx.ctx, s, spec);

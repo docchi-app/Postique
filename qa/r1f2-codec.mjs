@@ -152,7 +152,8 @@ const k = await page.evaluate(async () => {
   return { plain: seq.seqPages(tpl.seq, items), kept: seq.seqPages(tpl.seq, items, text), lastIsHead, sizes: seq.slidesOf(tpl, items, text).map((g) => g.length), offer: { n: d.seq.length, raw: d.raw.length, crop: d.crop.length, n1: d1.seq.length, n9: d9.seq.length }, chunk: [seq.chunkBodies([1, 2, 3, 4], 3).map((g) => g.length), seq.chunkBodies([1, 2, 3, 4, 5], 2, (x) => x === 2).map((g) => g.join(''))] };
 });
 ok('keep-with-next: no frame (but the last) ends on a heading', !k.lastIsHead, k.sizes.join(','));
-ok('keep-with-next: without text the count is today\'s', k.plain === 3 && k.kept >= 3, `plain ${k.plain}, kept ${k.kept}`);
+// S2c: with the words the frames are paged by measured height (headings weigh less, frames balanced), so the count can be lower than the per-8 count
+ok('keep-with-next: without text the count is today\'s; with text it follows the height (2..3 here, no frame under 3 rows)', k.plain === 3 && k.kept >= 2 && k.kept <= 3 && Math.min(...k.sizes) >= 3, `plain ${k.plain}, kept ${k.kept}, sizes ${k.sizes}`);
 ok('chunkBodies: 4 at 3 = 3,1; a heading moves on', JSON.stringify(k.chunk[0]) === '[3,1]' && JSON.stringify(k.chunk[1]) === '["1","23","45"]', JSON.stringify(k.chunk));
 ok('S2.3: a photo job takes 1..3 photos as items (raw/crop follow)', k.offer.n === 3 && k.offer.raw === 3 && k.offer.crop === 3 && k.offer.n1 === 1 && k.offer.n9 === 3, JSON.stringify(k.offer));
 

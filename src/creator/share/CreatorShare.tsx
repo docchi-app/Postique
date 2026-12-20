@@ -10,14 +10,19 @@ import { liveKit } from '../live';
 import { JOBS } from '../jobs';
 import { shareKit } from './kit';
 import { feedSlidesOf } from './headline';
-import { factsOf, renderDraft } from './render';
+import { factsOf, renderDraft, variantOf } from './render';
+import { inputPages } from '../../engine/render';
 import { ShareSheet, type ShareSubject } from './ShareSheet';
 
 function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
   const job = d.creator!.job;
   return {
     formats: JOBS[job].formats,
-    feedSlides: () => feedSlidesOf(job),
+    // the 4:5 post's slides RIGHT NOW: this draft's own items and words (a doc template's count follows its items, its "How to order" tail and the rows' height)
+    feedSlides: () => {
+      const dv = variantOf(d, 'feed45');
+      return dv?.seq ? inputPages({ template: dv.tpl, seq: dv.seq, text: dv.text }) : feedSlidesOf(job);
+    },
     facts: factsOf(d),
     creator: kitStore.peek()?.kind === 'creator',
     number: liveKit().wa?.number,

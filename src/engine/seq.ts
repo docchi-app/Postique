@@ -63,7 +63,8 @@ const bodyPages = (spec: SeqSpec, bodies: number) => Math.ceil(bodies / perPageO
  * The bodies `per` at a time. With `isHead` (keep-with-next) a heading that would end a page starts the next one instead, so a page never ends on a
  * heading (unless it is the last body of the post: nothing follows it). A page of one body is left alone.
  */
-export function chunkBodies<T>(items: T[], per: number, isHead?: (x: T) => boolean): T[][] {
+export function chunkBodies<T>(items: T[], per: number, isHead?: (x: T) => boolean, fits?: (g: T[]) => boolean): T[][] {
+  if (fits && items.length) return chunkFitting(items, isHead, fits);
   const out: T[][] = [];
   let g: T[] = [];
   for (const x of items) {
@@ -81,11 +82,48 @@ export function chunkBodies<T>(items: T[], per: number, isHead?: (x: T) => boole
   if (g.length) out.push(g);
   return out;
 }
-const chunkOf = (spec: SeqSpec, seq: SeqSlide[], text?: Record<string, string>) => chunkBodies(seq, perPageOf(spec), text && spec.heading ? (b) => spec.heading!(text, b.id) : undefined);
+
+/** Pages by what FITS (a measured page, not a count): fill greedily, spread the bodies evenly over those pages, then keep every heading with its rows. */
+function chunkFitting<T>(items: T[], isHead: ((x: T) => boolean) | undefined, fits: (g: T[]) => boolean): T[][] {
+  let out: T[][] = [];
+  let g: T[] = [];
+  for (const x of items) {
+    if (g.length && !fits([...g, x])) {
+      out.push(g);
+      g = [];
+    }
+    g.push(x);
+  }
+  out.push(g);
+  const P = out.length;
+  if (P > 1) {
+    const even: T[][] = [];
+    const base = Math.floor(items.length / P);
+    const rem = items.length % P;
+    let at = 0;
+    for (let i = 0; i < P; i++) {
+      const n = base + (i < rem ? 1 : 0);
+      even.push(items.slice(at, at + n));
+      at += n;
+    }
+    if (even.every((p) => fits(p))) out = even;
+  }
+  if (isHead)
+    for (let i = 0; i < out.length - 1; i++) {
+      const last = out[i][out[i].length - 1];
+      if (out[i].length > 1 && isHead(last)) {
+        out[i] = out[i].slice(0, -1);
+        out[i + 1] = [last, ...out[i + 1]];
+      }
+    }
+  return out;
+}
+const chunkOf = (spec: SeqSpec, seq: SeqSlide[], text?: Record<string, string>) =>
+  chunkBodies(seq, perPageOf(spec), text && spec.heading ? (b) => spec.heading!(text, b.id) : undefined, text && spec.fits ? (g) => spec.fits!(text, g.map((b) => b.id)) : undefined);
 
 /** How many slides (pages) the post has. `text` (the draft's words) matters only to a template with keep-with-next headings. */
 export const seqPages = (spec: SeqSpec, seq: SeqSlide[], text?: Record<string, string>) =>
-  spec.head.length + (text && spec.heading ? chunkOf(spec, seq, text).length : bodyPages(spec, seq.length)) + spec.tail.length;
+  spec.head.length + ((text && spec.heading) || (text && spec.fits) ? chunkOf(spec, seq, text).length : bodyPages(spec, seq.length)) + spec.tail.length;
 
 /**
  * The post page by page: the head and tail slides alone, the bodies grouped `perPage` at a time (the last page may hold fewer). With `perPage`

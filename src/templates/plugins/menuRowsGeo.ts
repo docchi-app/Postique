@@ -35,3 +35,21 @@ export function priceText(raw: string): { sym: boolean; v: string } {
   if (/^[\d,]+$/.test(s)) return { sym: true, v: s };
   return { sym: /^\d/.test(s), v: s };
 }
+
+/** Type floor of a price list frame (px): 30 for both (matras need the room). Frames are paged so the rows set at this size or more. */
+const PAGE_FS = { en: 30, hi: 30 };
+/** Do these rows (name | price | note words, a name with no price = heading) set on ONE frame without the photo band, at the floor size or more? Blank items weigh nothing. */
+export function menuFits(t: Record<string, string>, ids: string[], story: boolean, hiKit = false): boolean {
+  let rows = 0, subs = 0, heads = 0, hi = hiKit;
+  for (const id of ids) {
+    const n = (t[`${id}.name`] ?? '').trim(), p = (t[`${id}.price`] ?? '').trim();
+    if (!n && !p) continue;
+    if (/[\u0900-\u097F]/.test(n)) hi = true;
+    if (!p) heads++;
+    else {
+      rows++;
+      if ((t[`${id}.note`] ?? '').trim()) subs++;
+    }
+  }
+  return rowMetrics({ story, hi }, 'S', rows, subs, heads).fs >= (hi ? PAGE_FS.hi : PAGE_FS.en);
+}

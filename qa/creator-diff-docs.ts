@@ -10,7 +10,7 @@ import type { Fmt, JobId, Look } from '../src/creator/contract';
 import { FAKE_KITS } from './creator-kits';
 
 export type Slot = { b64: string; fx?: number; fy?: number };
-export type Sheet = { job: JobId; kit: 'k1' | 'k2' | 'k3'; fmt: Fmt; photos: Slot[]; still: string | null; counts: number[]; look?: Partial<Look>; label: string };
+export type Sheet = { job: JobId; kit: 'k1' | 'k2' | 'k3'; fmt: Fmt; photos: Slot[]; still: string | null; counts: number[]; look?: Partial<Look>; label: string; /** Devanagari item names (the item-name role must fall back to the Devanagari face). */ hindi?: boolean; /** A Reel's moments (s) to draw, one tile each. */ times?: number[] };
 
 const bmp = async (b64: string) => createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b64)).blob());
 async function img(s: Slot, ow: number): Promise<Img> {
@@ -31,7 +31,11 @@ const rowWords = (k: (typeof FAKE_KITS)['k1'], ids: string[]) => {
   return out;
 };
 
-function render(tpl: Template, j: Sheet, n: number, slide: number, ready: Img[]): HTMLCanvasElement {
+/** An Offer's items' own words (the small items show name + price): Latin, or Devanagari with `hindi`. */
+const ITEM_WORDS = { en: [['Chocolate truffle', '₹1,100'], ['Red velvet slice', '₹180'], ['Lotus Biscoff jar', '₹450']], hi: [['फ़ज ब्राउनीज़ का डिब्बा', '₹380'], ['इंडिगो बांधनी दुपट्टा', '₹1,450'], ['दिसंबर की दुल्हन बुकिंग', '₹5,100 से']] };
+const itemWords = (j: Sheet, ids: string[]) => (j.job === 'cr-offer' ? Object.fromEntries(ids.flatMap((id, i) => [[`${id}.name`, ITEM_WORDS[j.hindi ? 'hi' : 'en'][i % 3][0]], [`${id}.price`, ITEM_WORDS[j.hindi ? 'hi' : 'en'][i % 3][1]]])) : {});
+
+function render(tpl: Template, j: Sheet, n: number, slide: number, ready: Img[], at = STILL_TIME): HTMLCanvasElement {
   const kit = FAKE_KITS[j.kit];
   const prices = j.job === 'cr-prices';
   const look: Look = { ...JOBS[j.job].defaults(kit), ...j.look };
@@ -40,9 +44,9 @@ function render(tpl: Template, j: Sheet, n: number, slide: number, ready: Img[])
   const ids = seq ? seq.map((s) => s.id) : Array.from({ length: n }, (_, i) => `b${i + 1}`);
   const fixed = tpl.seq?.fixed ?? 0;
   const photos = prices ? ready.slice(0, fixed) : [...ready.slice(0, fixed), ...ids.map((_, i) => ready[i % ready.length])];
-  const text: Record<string, string> = { ...JOBS[j.job].sample(kit), ...(prices ? rowWords(kit, ids) : {}) };
+  const text: Record<string, string> = { ...JOBS[j.job].sample(kit), ...(prices ? rowWords(kit, ids) : itemWords(j, ids)) };
   const per = tpl.seq?.perPage ?? 1;
-  const pages = seq ? seqPages(tpl.seq!, seq) : 1;
+  const pages = seq ? seqPages(tpl.seq!, seq, text) : 1;
   const { w, h } = designSize(tpl, undefined, seq ? pages : undefined);
   const slideW = w / pages;
   const H = Math.round((1080 * h) / slideW);
@@ -50,7 +54,7 @@ function render(tpl: Template, j: Sheet, n: number, slide: number, ready: Img[])
   app.width = 1080;
   app.height = H;
   const input: RenderInput = { template: tpl, photos, text, accent: tpl.accents[0], watermark: true, ...(seq ? { seq } : {}), creator: { kit, look, fmt: j.fmt, sharp: photos.map(() => kit.photoOw >= 1600), perFrame: per } };
-  renderFrame(app, input, STILL_TIME, pages > 1 ? { x: slide * slideW, w: slideW } : undefined);
+  renderFrame(app, input, at, pages > 1 ? { x: slide * slideW, w: slideW } : undefined);
   return app;
 }
 
@@ -64,10 +68,23 @@ export async function sheet(j: Sheet): Promise<string> {
   const ready = await Promise.all(j.photos.map((p) => img(p, kit.photoOw)));
   const tiles: { c: HTMLCanvasElement; cap: string }[] = [];
   const have = j.job === 'cr-prices' ? kit.priceLists[0].items.filter((i) => i.name.trim()).length : 99;
-  for (const n of j.counts.map((c) => Math.min(c, have))) {
+  // a Price list count is PRICED rows (headings come with them, never count): the entries up to the c-th priced row
+  const entriesFor = (c: number) => {
+    const all = kit.priceLists[0].items.filter((i) => i.name.trim());
+    let priced = 0;
+    let n = 0;
+    for (const it of all) {
+      if (it.price.trim() && ++priced > c) break;
+      n++;
+    }
+    return n;
+  };
+  for (const n of j.counts.map((c) => (j.job === 'cr-prices' ? entriesFor(c) : Math.min(c, have)))) {
     const seq = tpl.seq ? seqOfLength(tpl.seq, n) : undefined;
-    const pages = seq ? seqPages(tpl.seq!, seq) : 1;
-    for (let s = 0; s < pages; s++) tiles.push({ c: render(tpl, j, n, s, ready), cap: `${n} ${j.job === 'cr-prices' ? 'rows' : n === 1 ? 'item' : 'items'}${pages > 1 ? ` · frame ${s + 1}/${pages}` : ''}` });
+    const words: Record<string, string> = seq ? { ...JOBS[j.job].sample(kit), ...(j.job === 'cr-prices' ? rowWords(kit, seq.map((b) => b.id)) : itemWords(j, seq.map((b) => b.id))) } : {};
+    const pages = seq ? seqPages(tpl.seq!, seq, words) : 1;
+    if (!tpl.seq && j.times) for (const t of j.times) tiles.push({ c: render(tpl, j, n, 0, ready, t), cap: `${n} ${n === 1 ? 'item' : 'items'} · ${t}s` });
+    else for (let s = 0; s < pages; s++) tiles.push({ c: render(tpl, j, n, s, ready), cap: `${n} ${j.job === 'cr-prices' ? 'lines' : n === 1 ? 'item' : 'items'}${pages > 1 ? ` · frame ${s + 1}/${pages}` : ''}` });
   }
   const S = 420;
   const H0 = Math.round((S * tiles[0].c.height) / 1080);

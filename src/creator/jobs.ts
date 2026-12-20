@@ -36,7 +36,7 @@ function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] 
     pages,
     nameKeys,
     sample,
-    defaults: (k: Kit): Look => ({ style: 'elegant', size: 'M', frame: signatureFrame(id, k, frames) ?? frames[0], swatch: 'tint' }),
+    defaults: (k: Kit): Look => ({ style: 'elegant', size: id === 'cr-prices' ? 'S' : 'M', frame: signatureFrame(id, k, frames) ?? frames[0], swatch: 'tint' }),
   };
 }
 

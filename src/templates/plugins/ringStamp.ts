@@ -41,12 +41,17 @@ function ringBitmap(label: string, hi: boolean, D: number, size: number) {
 }
 
 /** "BACK IN STOCK · CITY" twice round the disc; the city is the kit's own (nothing invented, X2). */
-function ringLabel(rt: Rt) {
+function ringLabel(rt: Rt, arc: number, size: number) {
   const city = rt.kit.city?.trim();
   const hiL = rt.hi || isHi(city || '');
   const dot = hiL ? ' • ' : ' · ';
   const unit = rt.cx.T.backInStock + (city ? dot + (hiL ? city : city.toUpperCase()) : '');
-  return { s: `${unit}${dot}${unit}${dot}`, hi: isHi(unit) };
+  // twice round the disc when two repeats set at their natural spacing (glyph advance ≥ 1.0×); on a small stamp ONE whole repeat, spread (never squeezed, never cut)
+  const ctx = rt.cx.ctx;
+  ctx.font = hiL ? `700 ${size}px Mukta, "Anek Devanagari", sans-serif` : face('lab', size, false, 600);
+  const natural = ctx.measureText(unit + dot).width * 2 + (hiL ? 0 : (unit.length + dot.length) * 2 * size * 0.12);
+  const twice = natural <= arc;
+  return { s: twice ? `${unit}${dot}${unit}${dot}` : `${unit}${dot}`, hi: isHi(unit) };
 }
 
 function ringStamp(rt: Rt, _box: PBox, args: Record<string, string | number | boolean>) {
@@ -55,13 +60,16 @@ function ringStamp(rt: Rt, _box: PBox, args: Record<string, string | number | bo
   const story = rt.H > 1500;
   const full = args.full === true;
   const many = rt.page.items.length > 1; // several items on the frame: a smaller stamp so it never sits on their words
-  const D = many ? (story ? 240 : 220) : story ? 360 : 300;
-  const sx = W - 100 - D;
-  const sy = story ? (many ? 262 : 330) : 120;
+  const D1 = story ? 360 : 300;
+  const D = many ? Math.round(D1 * 0.8) : D1; // several items: never below 0.8× the one-item stamp (the ring text and the word must stay whole)
+  const sx = W - (many ? 114 : 100) - D; // the 4° tilt swings a big disc ~10 px past its box: keep the ring inside the safe zone
+  const sy = story ? (many ? 264 : 330) : 120;
   const disc = th.dark && !full && rt.look.style === 'bold' ? INK : rt.kit.colour.seed;
   const word = (rt.page.shared.word ?? '').trim() || cx.T.back;
   const spec = fitSpec('cr-restock', 'word', { fmt: story ? 'status916' : 'feed45', look: rt.look, hi: rt.hi, text: word })!;
-  const f = fitWord(ctx, word, spec);
+  // the word sits INSIDE the inner circle (Ø 0.66 D) with a pad: box 0.54 D when the stamp is small; a short word keeps its size down to 28 px before words are cut
+  const sp = many ? { ...spec, box: { w: D * 0.54 }, opts: { ...spec.opts, min: 28 } } : spec;
+  const f = fitWord(ctx, word, sp);
   const cxm = sx + D / 2;
   const cym = sy + D / 2;
   ctx.translate(cxm, cym);
@@ -87,8 +95,9 @@ function ringStamp(rt: Rt, _box: PBox, args: Record<string, string | number | bo
   ctx.arc(cxm, cym, D / 2 - D * 0.17 - 1, 0, Math.PI * 2);
   ctx.stroke();
   addMark(cx, { kind: 'opaque', x: sx, y: sy, w: D, h: D, loud: true, tag: 'stamp' });
-  const ring = ringLabel(rt);
-  const rr = ringBitmap(ring.s, ring.hi || rt.hi, D, many ? 26 : story ? 32 : 26);
+  const rsz = story && !many ? 32 : 26;
+  const ring = ringLabel(rt, 2 * Math.PI * (D / 2 - rsz * 0.95) * 0.97, rsz);
+  const rr = ringBitmap(ring.s, ring.hi || rt.hi, D, rsz);
   ctx.drawImage(rr.cv, sx, sy, D, D);
   markAll(rr.marks, cx.ox + sx, sy);
   // the word, centred in the disc

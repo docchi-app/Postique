@@ -7,7 +7,7 @@ import { FPS } from '../../engine/beat/types';
 import type { Rt } from '../../engine/doc/draw';
 import { addMark, pill as kPill, onAcc } from '../creator/kitdraw';
 import { fontOf } from '../../engine/doc/typeopts';
-import { DROP_BEAT } from './ticketStubGeo';
+import { DROP_BEAT, REEL_CAPTION_Y } from './ticketStubGeo';
 import { say } from './ticketStubText';
 
 export type RtB = Rt;
@@ -96,7 +96,10 @@ export function endCard(rt: Rt, p: Pose, ins: number, words: { ends: string; cta
   ctx.globalAlpha = p.cardText;
   const col = onAcc(th);
   const o = { x: 495, w: 700, col, pill: true };
-  let yy = y + 64;
+  // the stack is centred in the part of the card the viewer sees (above the Reels caption line), never pinned to the top
+  const ctaH = words.wa ? (hi ? 84 * 1.22 : 96 * 0.95) + 36 : 0;
+  const stackH = (hi ? 32 : 28) * 1.2 + 18 + ctaH + 92 + 44 + 48;
+  let yy = y + Math.max(64, (REEL_CAPTION_Y - y - stackH) / 2);
   if (words.ends) say(rt, words.ends, { ...o, top: yy, size: hi ? 32 : 28, role: 'label', upper: true, track: hi ? 0 : 0.12, tag: 'card-ends', fixedSize: true });
   yy += (hi ? 32 : 28) * 1.2 + 18;
   if (words.wa) {
