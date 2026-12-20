@@ -5,12 +5,13 @@ import { loadCreatorFonts } from '../src/creator/fonts';
 import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { designSize, type Img, type Template } from '../src/engine/types';
 import { seqOfLength, seqPages } from '../src/engine/seq';
-import { motionPainter, motionPlan } from '../src/engine/export';
+import { exportMotion, motionPainter, motionPlan } from '../src/engine/export';
 import { clipSeconds, frameSeconds, type MotionLevel } from '../src/engine/doc/motion';
 import { TEMPLATES } from '../src/templates';
 import type { Fmt, JobId, Look } from '../src/creator/contract';
 import { FAKE_KITS } from './creator-kits';
 
+let noisy = false;
 function photo(i: number): Img {
   const c = document.createElement('canvas');
   c.width = 1200;
@@ -25,6 +26,17 @@ function photo(i: number): Img {
   g.beginPath();
   g.ellipse(600, 700 + i * 40, 420, 330, 0, 0, 7);
   g.fill();
+  if (noisy) {
+    // worst case for the encoder: fine random texture over the whole photo (a real photo of fabric / foliage is the nearest)
+    const d = g.getImageData(0, 0, 1200, 1500);
+    for (let k = 0; k < d.data.length; k += 4) {
+      const n = (Math.random() - 0.5) * 120;
+      d.data[k] += n;
+      d.data[k + 1] += n;
+      d.data[k + 2] += n;
+    }
+    g.putImageData(d, 0, 0);
+  }
   return { el: c, w: c.width, h: c.height, info: { ow: 2000, oh: 2500, state: 'done', refine: 'none', kind: 'none', faces: [], focus: { x: 0.5, y: 0.55 } } };
 }
 const hash = (c: HTMLCanvasElement) => {
@@ -53,6 +65,21 @@ function build(j: Job): { input: RenderInput; tpl: Template } {
   async init() {
     await loadCreatorFonts();
     await kitStore.ready?.();
+  },
+  /** The real export (WebCodecs H.264, or MediaRecorder WebM when VideoEncoder is hidden): sizes of every clip. `noise` = the worst-case texture. */
+  async encode(j: Job, noise = false, keepFirst = false) {
+    noisy = noise;
+    const { input } = build(j);
+    noisy = false;
+    const t0 = performance.now();
+    const clips = await exportMotion(input, () => {});
+    let first = '';
+    if (keepFirst) {
+      const b = new Uint8Array(await clips[0].blob.arrayBuffer());
+      for (let i = 0; i < b.length; i += 0x8000) first += String.fromCharCode(...b.subarray(i, i + 0x8000));
+      first = btoa(first);
+    }
+    return { first, ms: Math.round(performance.now() - t0), clips: clips.map((c) => ({ bytes: c.blob.size, seconds: c.seconds, webm: c.webm, type: c.type, encoder: c.encoder, name: c.name })), enc: typeof VideoEncoder !== 'undefined' };
   },
   list: () => TEMPLATES.filter((t) => t.seq && /^(cr-|offer|prices)/.test(t.id)).map((t) => ({ id: t.id, fmt: t.id.includes('feed') || t.slideH === undefined ? 'feed45' : 'status916' })),
   /** The gate for one job: returns the numbers; the .mjs asserts them. */

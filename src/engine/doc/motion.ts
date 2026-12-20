@@ -5,7 +5,7 @@
  * A clip starts at its settle pose (thumbnail never empty): frame 0 holds it HOLD s, only its signature parts clear (CL s) and play in again, the rest of
  * the post stays; later frames enter from mid-fade of the one before (XC cross-cut); the last frame fades into frame 0's settle pose (loop seam).
  */
-import type { MotionLevel } from '../../creator/contract';
+import { markLog, type MotionLevel } from '../../creator/contract';
 import type { PBox } from './types';
 
 export type { MotionLevel };
@@ -67,7 +67,7 @@ export function poseOf(mo: MoClock, spec: PartSpec, k = 0): Pose {
   const eu = eo3(u);
   switch (spec.move) {
     case 'soft':
-      return { ...SETTLED, a: eu, dy: u < 1 ? (1 - eu) * 16 * Math.max(0.6, am) : 0 };
+      return { ...SETTLED, a: eu, dy: u < 1 ? (1 - eu) * 16 * Math.min(1, Math.max(0.6, am)) : 0 };
     case 'slam': {
       const s0 = 1 + 1.15 * am;
       const imp = 0.6;
@@ -135,6 +135,12 @@ export function moPart(rt: Rt, name: string, box: PBox, draw: () => void, k = 0,
   if (p.rot) g.rotate((p.rot * Math.PI) / 180);
   if (p.sc !== 1) g.scale(p.sc, p.sc);
   g.translate(-cx, -cy);
-  draw();
-  g.restore();
+  const prev = markLog.pose;
+  if (markLog.on) markLog.pose = new DOMMatrix().translate(cx, cy + p.dy).rotate(p.rot).scale(p.sc).translate(-cx, -cy);
+  try {
+    draw();
+  } finally {
+    markLog.pose = prev;
+    g.restore();
+  }
 }

@@ -183,8 +183,9 @@ export type Mark = {
 };
 
 /** Like textLog: while `on`, templates and frames push what they draw. `mark()` is a no-op when off (the normal case). */
-export const markLog: { on: boolean; marks: Mark[]; /** design → canvas transform at the start of the template's draw (set by renderFrame while `on`): marks are mapped back through it. */ base: DOMMatrix } = {
+export const markLog: { on: boolean; marks: Mark[]; /** design → canvas transform at the start of the template's draw (set by renderFrame while `on`): marks are mapped back through it. */ base: DOMMatrix; /** the pose of the motion part being drawn (post px, set by moPart while `on`): addMark maps its boxes through it so mid-motion checks see the moved box. */ pose: DOMMatrix | null } = {
   on: false,
+  pose: null,
   marks: [],
   base: (typeof DOMMatrix !== 'undefined' ? new DOMMatrix() : null) as unknown as DOMMatrix,
 };

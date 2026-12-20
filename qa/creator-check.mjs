@@ -36,7 +36,7 @@ let dOk = 0;
 for (const [id, r] of Object.entries(docs.res)) {
   dTotal += r.combos;
   dOk += r.pass;
-  console.log(`${id.padEnd(28)} ${String(r.pass).padStart(4)}/${String(r.combos).padEnd(4)} combos   min text ${r.minPx} px   ${(r.texts / r.combos).toFixed(1)} text marks/post`);
+  console.log(`${id.padEnd(28)} ${String(r.pass).padStart(4)}/${String(r.combos).padEnd(4)} combos   min text ${r.minPx} px   ${(r.texts / r.combos).toFixed(1)} text marks/post   motion frames moved ${r.moved}/${r.combos * 3}`);
 }
 console.log(`docs: ${dOk}/${dTotal} pass in ${(docs.ms / 1000).toFixed(1)} s`);
 for (const f of docs.fails.slice(0, 40)) console.log('FAIL', f.where, '\n     ', f.fails.join('\n      '));

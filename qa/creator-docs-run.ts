@@ -15,6 +15,8 @@ import { offeredFrames } from '../src/engine/doc/frames';
 import type { TemplateDoc } from '../src/engine/doc/types';
 import { FAKE_KITS, LONG_NAME } from './creator-kits';
 import { checkMarks } from './creator-rules';
+import { frameSeconds, type MotionLevel } from '../src/engine/doc/motion';
+import type { MoClock } from '../src/engine/doc/motion';
 import '../src/templates/plugins/all';
 
 void JOB_IDS;
@@ -116,18 +118,46 @@ function drawCheck(doc: TemplateDoc, base: Template, c: Combo) {
   } finally {
     markLog.on = false;
   }
-  return checkMarks(markLog.marks.slice(), state.fmt, pages);
+  const verdict = { ...checkMarks(markLog.marks.slice(), state.fmt, pages), moved: 0 };
+  const geo = (ms: typeof markLog.marks) => ms.map((m) => [m.x, m.y, m.w, m.h].map((n) => Math.round(n)).join(',')).join('|');
+  const still = geo(markLog.marks);
+  // M1: 3 sampled motion frames per post (frame 0 just after the signature move's impact at Bold and Lively, a later frame mid-entry at Bold): safe zones + overlap mid-motion.
+  // Known, by design: while a slam/spin FLIES (scale up to 2.7x, before the impact) the stamp covers its neighbours; the rules apply from the impact on. A rising part may sit 16 px off its place (zone slack).
+  const T = frameSeconds(Math.max(1, pages));
+  const samples: [string, MoClock][] = [
+    ['motion bold 1.12 s', { lt: 1.12, T, first: true, level: 'bold' as MotionLevel }],
+    ['motion lively 1.3 s', { lt: 1.3, T, first: true, level: 'lively' as MotionLevel }],
+    ['motion bold cut 0.25 s', { lt: 0.25, T, first: false, level: 'bold' as MotionLevel }],
+  ];
+  for (const [tag, mo] of samples) {
+    const withMo: RenderInput = { ...input, creator: { ...input.creator!, mo } };
+    markLog.marks.length = 0;
+    markLog.on = true;
+    try {
+      renderFrame(canvas, withMo, mo.lt);
+    } finally {
+      markLog.on = false;
+    }
+    if (geo(markLog.marks) !== still) verdict.moved++;
+    // presence rules (something logged, the signature, exactly one loud thing) belong to the settle pose: mid-entry parts are legitimately not there yet
+    const v = checkMarks(markLog.marks.slice(), state.fmt, pages, 16).fails.filter((f) => !/^nothing logged|^signature missing|\(must be exactly 1\)$/.test(f) || / [2-9]\d* \(must/.test(f));
+    if (v.length) {
+      verdict.pass = false;
+      verdict.fails = [...verdict.fails, ...v.map((f) => tag + ': ' + f)];
+    }
+  }
+  return verdict;
 }
 
 export async function runDocs(full = false) {
   await loadCreatorFonts();
   await document.fonts.ready;
   const t0 = performance.now();
-  const res: Record<string, { combos: number; pass: number; minPx: number; texts: number }> = {};
+  const res: Record<string, { combos: number; pass: number; minPx: number; texts: number; moved: number }> = {};
   const fails: { where: string; fails: string[] }[] = [];
   for (const doc of DOCS) {
     const base = compileDoc(doc);
-    const r = (res[doc.id] = { combos: 0, pass: 0, minPx: 999, texts: 0 });
+    const r = (res[doc.id] = { combos: 0, pass: 0, minPx: 999, texts: 0, moved: 0 });
     const counts = [1, 2, 3, 4, 10].filter((n) => n >= doc.items.min && n <= doc.items.max);
     const frames = doc.items.photo ? offeredFrames(doc) : [doc.frames[0]];
     const pairs = doc.type.pairs;
@@ -142,6 +172,7 @@ export async function runDocs(full = false) {
       const verdict = drawCheck(doc, base, c);
       r.combos++;
       r.texts += verdict.texts;
+      r.moved += verdict.moved;
       r.minPx = Math.min(r.minPx, verdict.minPx || 999);
       if (verdict.pass) r.pass++;
       else fails.push({ where: `${doc.id} ${JSON.stringify(c)}`, fails: verdict.fails });

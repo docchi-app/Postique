@@ -4,7 +4,7 @@
  * units, so `frame()` steps back out to them. Every piece of text and every box tells the checker what it is through `mark()`.
  */
 import { drawSignature, signatureGap, signatureMark } from '../../creator/signature';
-import { PX, mark, markAll, type CreatorDraw, type FrameId, type Mark, type Size, type Theme } from '../../creator/contract';
+import { PX, mark, markLog, markAll, type CreatorDraw, type FrameId, type Mark, type Size, type Theme } from '../../creator/contract';
 import { drawFrame } from '../../engine/frames/creator';
 import { grain, rrect } from '../../engine/draw';
 import { textLog } from '../../engine/textlog';
@@ -62,7 +62,15 @@ export const fill = (cx: Cx, x: number, y: number, w: number, h: number, col: st
   cx.ctx.fillRect(x, y, w, h);
 };
 
-export const addMark = (cx: Cx, m: Mark) => mark({ ...m, x: m.x + cx.ox });
+export const addMark = (cx: Cx, m: Mark) => {
+  const P = markLog.pose;
+  if (!P) return mark({ ...m, x: m.x + cx.ox });
+  // inside a motion part: the box of the posed (moved, scaled, rotated) box
+  const pts = [P.transformPoint(new DOMPoint(m.x, m.y)), P.transformPoint(new DOMPoint(m.x + m.w, m.y)), P.transformPoint(new DOMPoint(m.x, m.y + m.h)), P.transformPoint(new DOMPoint(m.x + m.w, m.y + m.h))];
+  const x = Math.min(...pts.map((q) => q.x));
+  const y = Math.min(...pts.map((q) => q.y));
+  mark({ ...m, x: x + cx.ox, y, w: Math.max(...pts.map((q) => q.x)) - x, h: Math.max(...pts.map((q) => q.y)) - y });
+};
 
 /** The paper grain of every post (engine grain() works in design units). */
 export function paperGrain(cx: Cx, w: number, h: number) {
