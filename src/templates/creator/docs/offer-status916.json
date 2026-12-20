@@ -17,18 +17,6 @@
   },
   "fields": [
    {
-    "key": "name",
-    "label": [
-     "Item",
-     "आइटम"
-    ],
-    "placeholder": [
-     "Item",
-     "आइटम"
-    ],
-    "optional": true
-   },
-   {
     "key": "price",
     "label": [
      "Price",
