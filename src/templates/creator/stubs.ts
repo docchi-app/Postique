@@ -3,7 +3,7 @@
  * Builder B replaces them job by job (src/templates/creator/<job>.ts); the ids and `format`/`pages` stay.
  * Registered at the END of TEMPLATES (src/templates/index.ts) and listed nowhere: with the flag off the app does not know they exist.
  */
-import { drawFrame } from '../../engine/frames-creator';
+import { drawFrame } from '../../engine/frames/creator';
 import { SLIDE_H, SLIDE_W, STORY_H, type DrawArgs, type Template } from '../../engine/types';
 import { ALL_VARIANTS, JOBS } from '../../creator/jobs';
 import { markAll, type CreatorDraw, type Fmt, type JobId, type Kit, type Look } from '../../creator/contract';

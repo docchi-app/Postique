@@ -5,7 +5,7 @@
  */
 import { drawSignature, signatureGap, signatureMark } from '../../creator/signature';
 import { PX, mark, markAll, type CreatorDraw, type FrameId, type Mark, type Size, type Theme } from '../../creator/contract';
-import { drawFrame } from '../../engine/frames-creator';
+import { drawFrame } from '../../engine/frames/creator';
 import { grain, rrect } from '../../engine/draw';
 import { textLog } from '../../engine/textlog';
 import { breakLines } from '../../creator/fit';
