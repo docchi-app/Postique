@@ -22,8 +22,8 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 
 ## Live children (report to lead #14)
 - R1 FIX-2 (D-076..D-078). Spec features/creator-r1-fix2.md + briefs research/r1-fix2-briefs.md on integration branch feat/creator-r1-fix2 @ e653a04 (S0 dc876e6 + S5 da8c440 merged) (based on feat/creator-r1 1d24b28; R1 merge ON HOLD). Plan DA archived.
-  - Running (sonnet medium, 200K rotation): S1 engine session_01DKV8rgohKcMXnaCy9zCXs6 (feat/r1f2-s1) · S3 UI session_01DKV8rjQj3RQuaoAiYMvrjC (feat/r1f2-s3) · M0 motion designer session_01DKV8rfrnam9s6yN757of4n (design/r1f2-motion).
-  - Next: S1 day-2 sha → S2a/S2b ports (Design DA diff gate) → Review DA → owner retest. M0 → Design DA → owner page → M1 motion engine. S4 (new 4 via factory) after owner retest. Minimal/Playful + backup exclusion LATER.
+  - Running (sonnet medium, 200K rotation): S1 engine session_01DKV8rgohKcMXnaCy9zCXs6 (feat/r1f2-s1) · S3 UI session_01DKV8rjQj3RQuaoAiYMvrjC (feat/r1f2-s3) · S2a Restock+New in session_01DKV8rg4TJS86xcDkKFmhmq (feat/r1f2-s2a) · S2b Offer+Price list session_01DKV8rfcZpfLHmN92sQ1M6D (feat/r1f2-s2b), both from S1 checkpoint 4c21b4e · M0 motion designer session_01DKV8rfrnam9s6yN757of4n (design/r1f2-motion).
+  - Next: S2a/S2b ports (Design DA diff gate) → Review DA → owner retest. M0 → Design DA → owner page → M1 motion engine. S4 (new 4 via factory) after owner retest. Minimal/Playful + backup exclusion LATER.
 - Creator R1 BUILDING (spec v3 features/creator-r1.md; deadline D-072 ~02:30Z). 16:38Z state:
   - ShareKit MERGED main b586aee/1fec38c (D-073); OTA v4 live (ota/dev/v4 = 1fec38c, dispatched ota_flag=none); v3 frozen at 2f23919. Owner has APK 0e40d36 (10 s timeout), superseded by the Creator preview APK.
   - INTEGRATED feat/creator-r1 @ a18b487 (C: C+N cc61e86+A+B1+B2+D+music-half; all suites pass via qa/creator-integrate.mjs). CI android.yml run 50512140074 on it → debug APK = Creator preview APK (toggle: 7 taps on "About Postique" in Settings).
