@@ -14,6 +14,7 @@ import { say } from './ticketStubText';
 import { smallItems, stubOf } from './ticketStubSmall';
 import { coverPx } from '../creator/b2glue';
 import { moPart } from '../../engine/doc/motion';
+import { PX } from '../../creator/contract';
 import { registerPlugin } from './index';
 
 const word = (rt: RtB, k: string) => ((rt.show[k] === false ? '' : rt.page.shared[k]) ?? '').trim();
@@ -72,6 +73,8 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
       zoom: p.zin,
       ...(ticket ? { fyLine: 0.8 } : {}),
       ...(fr === 'stamp' ? { rot: 2 } : {}),
+      // the gift tag's string stays under the big number (Design DA M1 SHOULD 3)
+      ...(fr === 'tag' ? { stringRise: Math.max(6, (R.y - (Lo.num + Lo.numS * 0.82) - 14) / PX) } : {}),
       ...(ticket && ends ? { decorate: stubOf(rt, R, ends) } : {}),
     });
   ctx.restore();

@@ -27,7 +27,7 @@ export function withMarkShift(x: number, draw: () => void) {
 }
 
 /** What a template may ask of a frame beyond the Look (see FrameOpts): crop zoom and focus, tilt, a deeper caption foot, the ticket's perforation, the deckle seed. */
-export type FrameExtra = Pick<FrameOpts, 'zoom' | 'fy' | 'rot' | 'caption' | 'fyLine' | 'seed' | 'echo'> & {
+export type FrameExtra = Pick<FrameOpts, 'zoom' | 'fy' | 'rot' | 'caption' | 'fyLine' | 'stringRise' | 'seed' | 'echo'> & {
   /** Draws into the frame's foot / stub inside its tilt; `local` is in px with the frame's top-left as origin, `at` is that origin in post px (for the mark log). */
   decorate?: (ctx: CanvasRenderingContext2D, local: { w: number; h: number; inner: Box; foot: Box | null }, at: { x: number; y: number }) => void;
 };

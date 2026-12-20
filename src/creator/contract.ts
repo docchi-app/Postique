@@ -247,6 +247,8 @@ export type FrameOpts = {
   /** Print: reserve a deeper caption foot. Ticket: where the perforation sits, 0..1 of the height (default 0.76). */
   caption?: boolean;
   fyLine?: number;
+  /** Tag frame: how far (px) the string may rise above the frame top (default 260); a template with a number above the frame shortens it. */
+  stringRise?: number;
   /** Roundel / garland ornament: petals (default), kites or christmas (roundel only). */
   occasion?: 'rangoli' | 'kites' | 'christmas';
   /** Deckle: the torn edge's seed (default 7). */
