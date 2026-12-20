@@ -1,0 +1,184 @@
+{
+ "schema": 1,
+ "id": "cr-newin-status916",
+ "job": "cr-newin",
+ "format": "status916",
+ "items": {
+  "min": 1,
+  "max": 10,
+  "perPage": {
+   "default": 1,
+   "allowed": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "fields": [
+   {
+    "key": "name",
+    "label": [
+     "Name",
+     "नाम"
+    ],
+    "multiline": true,
+    "placeholder": [
+     "Name",
+     "नाम"
+    ]
+   },
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   }
+  ],
+  "photo": 1
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal",
+   "upper"
+  ],
+  "aligns": [
+   "start",
+   "centre"
+  ]
+ },
+ "frames": [
+  "print",
+  "deckle",
+  "cameo",
+  "scallop",
+  "stack",
+  "tag",
+  "roundel",
+  "bleed",
+  "garland",
+  "circle",
+  "scallopc",
+  "ticket",
+  "stamp"
+ ],
+ "fields": [
+  {
+   "key": "label",
+   "label": [
+    "Label",
+    "लेबल"
+   ]
+  },
+  {
+   "key": "ot",
+   "label": [
+    "Order title",
+    "ऑर्डर शीर्षक"
+   ]
+  },
+  {
+   "key": "o1",
+   "label": [
+    "Step 1",
+    "चरण 1"
+   ]
+  },
+  {
+   "key": "o1s",
+   "label": [
+    "Step 1, the line under it",
+    "चरण 1, नीचे की लाइन"
+   ]
+  },
+  {
+   "key": "o2",
+   "label": [
+    "Step 2",
+    "चरण 2"
+   ]
+  },
+  {
+   "key": "o2s",
+   "label": [
+    "Step 2, the line under it",
+    "चरण 2, नीचे की लाइन"
+   ]
+  },
+  {
+   "key": "o3",
+   "label": [
+    "Step 3",
+    "चरण 3"
+   ]
+  },
+  {
+   "key": "o3s",
+   "label": [
+    "Step 3, the line under it",
+    "चरण 3, नीचे की लाइन"
+   ]
+  }
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 258,
+   "size": 44,
+   "maxW": 520
+  },
+  {
+   "k": "plugin",
+   "name": "defaultLine",
+   "args": {
+    "job": "cr-newin",
+    "field": "label",
+    "key": "label",
+    "t": "newInMonth",
+    "loudIfEmpty": true,
+    "x": 1008,
+    "y": 272,
+    "tag": "label"
+   }
+  },
+  {
+   "k": "items",
+   "layout": "hero",
+   "area": {
+    "x": 72,
+    "y": 380,
+    "w": 936,
+    "h": 1160
+   },
+   "loud": "name"
+  },
+  {
+   "k": "counter",
+   "at": {
+    "x": 72,
+    "y": 1640
+   }
+  }
+ ],
+ "tail": []
+}

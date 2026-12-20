@@ -1,0 +1,146 @@
+{
+ "schema": 1,
+ "id": "cr-restock",
+ "job": "cr-restock",
+ "format": "status916",
+ "items": {
+  "min": 1,
+  "max": 10,
+  "perPage": {
+   "default": 1,
+   "allowed": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "fields": [
+   {
+    "key": "name",
+    "label": [
+     "Name",
+     "नाम"
+    ],
+    "multiline": true,
+    "placeholder": [
+     "Name",
+     "नाम"
+    ]
+   },
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   }
+  ],
+  "photo": 1
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal",
+   "upper"
+  ],
+  "aligns": [
+   "start",
+   "centre"
+  ]
+ },
+ "frames": [
+  "bleed",
+  "print",
+  "deckle",
+  "cameo",
+  "scallop",
+  "stack",
+  "tag",
+  "roundel",
+  "garland",
+  "circle",
+  "scallopc",
+  "ticket",
+  "stamp"
+ ],
+ "fields": [
+  {
+   "key": "word",
+   "label": [
+    "Stamp word",
+    "स्टैंप का शब्द"
+   ]
+  },
+  {
+   "key": "sub",
+   "label": [
+    "Headline",
+    "हेडलाइन"
+   ],
+   "multiline": true
+  }
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 262,
+   "size": 40,
+   "maxW": 520
+  },
+  {
+   "k": "items",
+   "layout": "hero",
+   "area": {
+    "x": 72,
+    "y": 380,
+    "w": 936,
+    "h": 1010
+   },
+   "loud": false
+  },
+  {
+   "k": "plugin",
+   "name": "defaultLine",
+   "args": {
+    "job": "cr-restock",
+    "field": "sub",
+    "key": "sub",
+    "t": "restockSub",
+    "x": 72,
+    "y": 1430,
+    "tag": "headline"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "ringStamp"
+  },
+  {
+   "k": "counter",
+   "at": {
+    "x": 72,
+    "y": 1640
+   }
+  }
+ ],
+ "tail": []
+}

@@ -4,13 +4,15 @@
  */
 import type { Template } from '../../engine/types';
 import { CREATOR_STUBS } from './stubs';
-import { newinFeed, newinStatus } from './newin';
-import { restockFeed, restockStatus } from './restock';
+import { compileDoc } from '../../engine/doc/compile';
+import type { TemplateDoc } from '../../engine/doc/types';
 import { OFFER_TEMPLATES } from './offer';
 import { PRICES_TEMPLATES } from './prices';
 
 /** The real templates (B1: New in, Restock; B2: Offer, Prices); a stub with the same id is dropped. */
-const REAL: Template[] = [newinFeed, newinStatus, restockStatus, restockFeed, ...OFFER_TEMPLATES, ...PRICES_TEMPLATES];
+/** Jobs that are docs (S2): every src/templates/creator/docs/*.json compiles to a Template with the same id as before (contract-ids.json). */
+const DOC_TEMPLATES: Template[] = Object.values(import.meta.glob('./docs/*.json', { eager: true, import: 'default' }) as Record<string, TemplateDoc>).map(compileDoc);
+const REAL: Template[] = [...DOC_TEMPLATES, ...OFFER_TEMPLATES, ...PRICES_TEMPLATES];
 const real = new Set(REAL.map((t) => t.id));
 
 export const CREATOR_TEMPLATES: Template[] = [...CREATOR_STUBS.filter((t) => !real.has(t.id)), ...REAL];

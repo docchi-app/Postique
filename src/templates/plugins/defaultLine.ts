@@ -1,0 +1,34 @@
+/*
+ * Plugin `defaultLine` (S2a): a post-wide line that is the shop's own words when typed, else a TRUE neutral line from the job's copy (X2: nothing invented).
+ * args: { job, field, key, t, x, y, col?: 'ink'|'paper', pill?: boolean, loud?: boolean, tag? }
+ *   field = shared field to read · key = fitspecs key of the box · t = COPY_B key of the fallback ('restockSub', 'newThisWeek', 'howToOrder')
+ * `loudIfEmpty`: the kicker is the frame's one loud thing until the first item has a name (a day-1 post still has exactly one).
+ * `t: 'newInMonth'` is the kicker "New in · December" (right-aligned label at x, y). The fit boxes are the ones the Words meter reads (fitspecs.ts).
+ */
+import type { JobId } from '../../creator/contract';
+import { SEP } from '../../creator/strings-b';
+import type { Rt } from '../../engine/doc/draw';
+import type { PBox } from '../../engine/doc/types';
+import { fitSpec, fitWord } from '../creator/fitspecs';
+import { PAPER } from '../creator/paint';
+import { ink2, monthName, txt } from '../creator/kitdraw';
+import { registerPlugin } from './index';
+
+function defaultLine(rt: Rt, _box: PBox, a: Record<string, string | number | boolean>) {
+  const { cx, th, look } = rt;
+  const field = String(a.field);
+  if (rt.show[field] === false) return;
+  const T = cx.T as unknown as Record<string, string>;
+  const typed = (rt.page.shared[field] ?? '').trim();
+  const kicker = a.t === 'newInMonth';
+  const s = typed || (kicker ? `${cx.T.newIn}${SEP}${monthName(rt.hi)}` : (T[String(a.t)] ?? ''));
+  if (!s) return;
+  const fmt = rt.H > 1500 ? 'status916' : 'feed45';
+  const spec = fitSpec(a.job as JobId, String(a.key), { fmt, look, hi: rt.hi, text: s, kitName: rt.kit.name })!;
+  const f = fitWord(cx.ctx, s, spec);
+  const col = a.col === 'paper' ? PAPER : kicker ? ink2(th) : th.ink;
+  if (kicker) txt(cx, f.text, Number(a.x), Number(a.y), { role: 'lab', size: f.res.size, col, align: 'right', upper: true, track: 0.12, tag: 'label', loud: a.loudIfEmpty === true && !(rt.page.items[0]?.name ?? '').trim() });
+  else txt(cx, '', Number(a.x), Number(a.y), { role: 'disp', size: f.res.size, lines: f.res.lines, col, pill: a.pill === true, loud: a.loud === true, tag: String(a.tag ?? field) });
+}
+
+registerPlugin('defaultLine', defaultLine);
