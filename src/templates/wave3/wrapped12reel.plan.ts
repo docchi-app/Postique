@@ -11,8 +11,9 @@ import { FPS, type BeatPlanSpec, type BeatTiming } from '../../engine/beat/types
 
 /** The Reel's beat plan: no photo cuts, an end card of 2 (Short) or 4 (Long) beats. The template adds its `stillBeat` on top. */
 export const PLAN_SPEC = { cutEvery: { short: 2, long: 2 }, noCuts: true, outroBeats: { short: 2, long: 4 },
-  // D-095: Short is ~12 s (13.5 s at 124 bpm = 7 bars) so every month gets >= 2 beats there; Long is the shared 17.5 s.
-  aim: { short: { target: 13.5, lo: 11, hi: 14.5, cap: 14.5 } }, accents: 'beat', autoPref: 'flash',
+  // D-095 + owner 2026-12-21: Short is 7 bars, so the song decides its length (cover 2 + 12 months x 2 + end card 2 beats: 13.5 s at 124 bpm,
+  // 16.8 s at 100, 11.2 s with no music); Long is the shared 17.5 s.
+  aim: { short: { bars: 7 } }, accents: 'beat', autoPref: 'flash',
   // Change points: cover -> month 1 ... month 12, then the end card: 13, every one a must (a month is never dropped).
   // All `own`: the template animates each (plate wipe, month number, month words on ONE clock, tc-s2b rule 3) and the deal-out into the index is
   // the one clean change into the end card (rule 4); a painted transition on top would double it.

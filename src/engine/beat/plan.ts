@@ -108,9 +108,9 @@ export function compilePlan(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource, 
   const at = (i: number) => beatTime(i, beatSec, beats);
   const aim = spec.aim?.[len] ?? AIM[len];
   // The bar count: the one whose length is closest to the target inside the range, else the nearest overall under the cap.
-  let best = 0;
+  let best = 'bars' in aim ? aim.bars : 0;
   let bestScore = Infinity;
-  for (let n = 1; n <= 64; n++) {
+  if (!('bars' in aim)) for (let n = 1; n <= 64; n++) {
     const sec = at(4 * n) - at(0);
     if (sec > aim.cap + 1e-9) break;
     const inRange = sec >= aim.lo - 1e-9 && sec <= aim.hi + 1e-9;

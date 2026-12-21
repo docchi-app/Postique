@@ -79,12 +79,12 @@ for (const len of ['short', 'long']) {
   ok(s.starts[12] === 390, 'end');
   const ns = schedule(compilePlan(SPEC, 'short'));
   ok(ns.starts[1] - ns.starts[0] === 24, 'no music Short: 0.8 s a month');
-  // D-095: Short stays under 14.5 s; from 120 bpm every month gets >= 2 beats (100-112 bpm: 1.5).
-  for (const bpm of [100, 104, 110, 120, 124, 128]) {
+  // Owner 2026-12-21: Short is 7 bars at any tempo (the song decides the length); every month gets 2 beats.
+  for (const bpm of [70, 100, 104, 110, 120, 124, 128]) {
     const t = compilePlan(SPEC, 'short', { bpm });
-    ok(t.frames / 30 <= 14.5 + 1e-6, `${bpm} bpm Short is ${(t.frames / 30).toFixed(1)} s`);
+    ok(Math.abs(t.frames / 30 - (28 * 60) / bpm) < 0.05, `${bpm} bpm Short is ${(t.frames / 30).toFixed(1)} s`);
   }
-  for (const bpm of [120, 124, 128, 140, 150]) ok(schedule(compilePlan(SPEC, 'short', { bpm })).b >= 2, `${bpm} bpm Short: every month >= 2 beats`);
+  for (const bpm of [70, 100, 110, 120, 124, 128, 140, 150]) ok(schedule(compilePlan(SPEC, 'short', { bpm })).b >= 2, `${bpm} bpm Short: every month >= 2 beats`);
   const nl = schedule(compilePlan(SPEC, 'long'));
   ok(nl.starts[1] - nl.starts[0] === 36, 'no music Long: 1.2 s a month');
 }
