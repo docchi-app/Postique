@@ -45,6 +45,17 @@ if (process.env.SHOTS) {
 ok('P1 more than one distinct frame', hashes.size > 1, 'distinct=' + hashes.size);
 await sleep(30000);
 ok('P1 stops by itself, back to the still', (await page.locator('[data-mplay]').count()) === 0 && (await btn.textContent()).includes('▶'));
+// F7 B2: the clip lies on exactly the card the still draws (same aspect as the clip, inside the preview box)
+await btn.tap(); await sleep(300);
+const geo = await page.evaluate(() => { const c = document.querySelector('[data-mplay]'); const r = c.getBoundingClientRect(); const l = document.querySelector('.v2-stage .live').getBoundingClientRect(); return { cw: r.width, ch: r.height, bw: c.width, bh: c.height, inside: r.left >= l.left - 1 && r.right <= l.right + 1 && r.top >= l.top - 1 && r.bottom <= l.bottom + 1 }; });
+ok('F7 B2 overlay has the clip aspect (not stretched)', Math.abs(geo.cw / geo.ch - geo.bw / geo.bh) < 0.02, JSON.stringify(geo));
+ok('F7 B2 overlay stays inside the still preview', geo.inside, JSON.stringify(geo));
+await btn.tap(); await sleep(200);
+// F7 S2: a frame that throws stops the clip and drops the overlay
+await page.evaluate(() => { const p = CanvasRenderingContext2D.prototype; window.__fr = p.fillRect; window.__dI = p.drawImage; p.drawImage = function (...a) { if (this.canvas.dataset && this.canvas.dataset.mplay) throw new Error('qa: bad clip frame'); return window.__dI.apply(this, a); }; });
+await btn.tap(); await sleep(1200);
+ok('F7 S2 a throwing frame removes the overlay', (await page.locator('[data-mplay]').count()) === 0 && (await btn.textContent()).includes('▶'));
+await page.evaluate(() => { CanvasRenderingContext2D.prototype.drawImage = window.__dI; });
 // P2
 await btn.tap(); await sleep(300);
 await btn.tap(); await sleep(200);

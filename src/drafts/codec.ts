@@ -187,7 +187,7 @@ function normalizeCreator(c: unknown): CreatorState | undefined {
       // M1: absent = Lively (additive; a draft saved before motion reads back unchanged)
       ...(l.motion === 'calm' || l.motion === 'lively' || l.motion === 'bold' || l.motion === 'none' ? { motion: l.motion } : {}),
     },
-    { type, perFrame: Number.isInteger(per) && per >= 1 && per <= 8 ? per : 1, show, layout },
+    { type, perFrame: Number.isInteger(per) && per >= 1 && per <= 8 ? per : 1, show, layout, src: o.src === 'today' ? 'today' : undefined },
   );
 }
 

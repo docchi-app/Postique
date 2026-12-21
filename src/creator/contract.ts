@@ -139,9 +139,9 @@ export type ItemField = (typeof ITEM_FIELDS)[number];
  * What a draft remembers of its Creator side (saved in the draft record). The kit itself is never copied in: drafts read the live kit.
  * v2 (fix-2): `type` options, `perFrame` (items per frame, from the job's allowed list), `show` (per-field visibility of optional lines; absent key = shown).
  */
-export type CreatorState = { job: JobId; fmt: Fmt; look: Look; type: CreatorType; perFrame: number; show: Record<string, boolean>; /** R1 fix-3: layout id per count; absent = defaults. */ layout?: Record<number, string> };
+export type CreatorState = { job: JobId; fmt: Fmt; look: Look; type: CreatorType; perFrame: number; show: Record<string, boolean>; /** R1 fix-3: layout id per count; absent = defaults. */ layout?: Record<number, string>; /** S1: 'today' = made from the Today card (its own photo), so Today continues its own draft, not the kit card's. */ src?: 'today' };
 /** A new v2 state for a job: the first fields as given, the rest at their defaults. */
-export const creatorState = (job: JobId, fmt: Fmt, look: Look, more: Partial<Pick<CreatorState, 'type' | 'perFrame' | 'show' | 'layout'>> = {}): CreatorState => ({
+export const creatorState = (job: JobId, fmt: Fmt, look: Look, more: Partial<Pick<CreatorState, 'type' | 'perFrame' | 'show' | 'layout' | 'src'>> = {}): CreatorState => ({
   job,
   fmt,
   look,
@@ -149,6 +149,7 @@ export const creatorState = (job: JobId, fmt: Fmt, look: Look, more: Partial<Pic
   perFrame: more.perFrame ?? 1,
   show: more.show ?? {},
   ...(more.layout && Object.keys(more.layout).length ? { layout: more.layout } : {}),
+  ...(more.src === 'today' ? { src: 'today' as const } : {}),
 });
 
 /** One of the four jobs: which template draws it in each format, and which Look options it offers. */

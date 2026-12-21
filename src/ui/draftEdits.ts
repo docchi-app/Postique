@@ -4,6 +4,9 @@ import { liveText, sameSeq } from './seqEdit';
 const shallow = (a?: object, b?: object) => a === b || (!!a && !!b && Object.keys({ ...a, ...b }).every((k) => (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k]));
 const sameList = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
+/** The Creator choices (look, layout, per-frame count, shown items, format, type): a Look-only change is an edit too. */
+const sameCreator = (a?: Draft['creator'], b?: Draft['creator']) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
 /**
  * True when two drafts hold the same choices. `set()` makes a new draft object for any tap, even one that changes nothing
  * (the filter that is already on, a reset of unchanged text), so "edited" has to look at the values, not the object.
@@ -28,6 +31,7 @@ export function sameEdits(a: Draft, b: Draft) {
       shallow(a.grid, b.grid) &&
       sameList(a.raw, b.raw) &&
       sameList(a.crop, b.crop) &&
+      sameCreator(a.creator, b.creator) &&
       sameSeq(a, b))
   );
 }

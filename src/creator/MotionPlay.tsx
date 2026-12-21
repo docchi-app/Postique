@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motionPainter, motionPlan } from '../engine/export';
 import { motionLevel } from '../engine/doc/motion';
 import type { RenderInput } from '../engine/render';
+import { PEEK } from '../engine/strip';
 import { reducedMotion } from '../ui/motion';
 
 type Props = {
@@ -76,6 +77,18 @@ export function MotionPlay({ input, slide, editKey, playKey, tapKey, hidden, lab
     const plan = motionPlan(inp);
     const k = plan.clips.length > 1 ? Math.min(slideRef.current, plan.clips.length - 1) : 0;
     const secs = plan.seconds[k];
+    // B2: lay the overlay on exactly the card the still preview draws. The strip view shows the slide centred with a peek of the neighbours
+    // (view = STRIP_VIEW.w design units wide), so the card is 1/(1+2·PEEK) of the box wide and as tall as its own aspect makes it, centred.
+    const live = c.parentElement?.querySelector<HTMLElement>('.live');
+    const par = c.offsetParent as HTMLElement | null;
+    if (live && par) {
+      const lr = live.getBoundingClientRect();
+      const pr = par.getBoundingClientRect();
+      const strip = live.classList.contains('strip-live');
+      const cw = strip ? lr.width / (1 + 2 * PEEK) : lr.width;
+      const ch = Math.min(lr.height, (cw * plan.H) / 1080);
+      c.style.cssText = `inset:auto;left:${lr.left - pr.left + (lr.width - cw) / 2}px;top:${lr.top - pr.top + (lr.height - ch) / 2}px;width:${cw}px;height:${ch}px`;
+    }
     const w = Math.max(2, Math.round((c.clientWidth || 360) * Math.min(window.devicePixelRatio || 1, 1.5)));
     c.width = w;
     c.height = Math.round((w * plan.H) / 1080);
@@ -87,7 +100,12 @@ export function MotionPlay({ input, slide, editKey, playKey, tapKey, hidden, lab
       t0 ||= now;
       const t = (now - t0) / 1000;
       if (t >= secs) return stop();
-      painter.draw(t);
+      // S2: a frame that throws must not leave the overlay over the still: stop and drop it
+      try {
+        painter.draw(t);
+      } catch {
+        return stop();
+      }
       c.dataset.t = t.toFixed(2);
       c.dataset.n = String(Number(c.dataset.n || 0) + 1);
       raf = requestAnimationFrame(tick);

@@ -104,6 +104,41 @@ await openCard();
 await back();
 ok('B2c opening again does not add a third', (await drafts()).length === 2);
 
+// ---- fix-3 F7: B1 a Look-only first change is kept; S1 Today and the kit card each keep their own draft
+await pg.evaluate(async () => { const db = await import('/src/drafts/db.ts'); await db.deleteDrafts((await db.listDrafts()).map((r) => r.id)); });
+await pg.reload();
+await pg.waitForSelector('.cr-grid');
+await pg.waitForTimeout(1500);
+await openCard();
+ok('F7 B1 fresh post: no draft yet', (await drafts()).length === 0);
+await pg.locator('.v2-tool', { hasText: 'Look' }).first().click();
+await pg.waitForTimeout(600);
+await pg.evaluate(() => [...document.querySelectorAll('.a-sheet .cr-chip')].find((b) => b.textContent === 'Bold').click()); // the Style row's Bold (the first)
+await pg.waitForTimeout(900);
+await back();
+ok('F7 B1 a Look-only first change is saved on Back', (await drafts()).length === 1, JSON.stringify(await drafts()));
+await pg.evaluate(async () => { const db = await import('/src/drafts/db.ts'); await db.deleteDrafts((await db.listDrafts()).map((r) => r.id)); });
+await pg.reload();
+await pg.waitForSelector('.cr-today');
+await pg.waitForTimeout(1500);
+await pg.locator('.cr-edit2').first().click();
+await pg.waitForSelector('.v2-top', { timeout: 20000 });
+await pg.waitForTimeout(1200);
+await edit('Today words');
+await back();
+const mine = await pg.evaluate(async () => {
+  const { todayDraftOf } = await import('/src/creator/draft.ts');
+  const db = await import('/src/drafts/db.ts');
+  const r = (await db.listDrafts())[0];
+  const job = JSON.parse(r.json).creator.job;
+  return { n: (await db.listDrafts()).length, card: await todayDraftOf(job), today: await todayDraftOf(job, 'today'), id: r.id };
+});
+ok('F7 S1 an edited Today post is Today\'s, not the kit card\'s', mine.n === 1 && mine.card === null && mine.today === mine.id, JSON.stringify(mine));
+await pg.locator('.cr-today .cr-startnew').first().waitFor({ timeout: 5000 }).then(() => ok('F7 S1 Today offers Start new for its own draft', true), () => ok('F7 S1 Today offers Start new for its own draft', false));
+await openCard();
+await back();
+ok('F7 S1 opening the kit card does not touch the Today draft', (await drafts()).length === 1);
+
 const real = errors.filter((e) => !/qa: bad frame/.test(e));
 ok('0 page errors', real.length === 0, real.slice(0, 3).join(' | '));
 await ctx.close();

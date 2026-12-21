@@ -58,7 +58,7 @@ export function withItems(base: Draft, photoCount: number, listId?: string): Dra
  * the job's default Look for the live kit (or `look`), no Postique watermark (D-063), writes it to the drafts store and returns its id; the caller opens it
  * with the app's `openDraft(id)`. Rejects if the draft could not be written (the caller shows the "could not save" state).
  */
-export type CreatorDraftIn = { job: JobId; fmt: Fmt; photos: CreatorPhoto[]; look?: Look; /** Price list: which of the kit's lists seeds the rows (default: the first). */ listId?: string; /** Words to start from (D's intake: the headline says "Fresh today" until an item is picked). */ text?: Record<string, string> };
+export type CreatorDraftIn = { job: JobId; fmt: Fmt; photos: CreatorPhoto[]; look?: Look; /** Price list: which of the kit's lists seeds the rows (default: the first). */ listId?: string; /** Words to start from (D's intake: the headline says "Fresh today" until an item is picked). */ text?: Record<string, string>; /** S1: made from the Today card. */ src?: 'today' };
 
 /** The draft of `createCreatorDraft`, built but NOT written: the editor opens it as a new post, which becomes a draft on the first real change. */
 export async function buildCreatorDraft(o: CreatorDraftIn): Promise<Draft> {
@@ -81,7 +81,7 @@ export async function buildCreatorDraft(o: CreatorDraftIn): Promise<Draft> {
     }),
   );
   if (o.photos.length && !raw.some(Boolean)) throw new Error('createCreatorDraft: none of the photos could be read');
-  const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...o.text }, creator: creatorState(o.job, o.fmt, look, { perFrame: tpl.seq?.perPage ?? 1 }) };
+  const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...o.text }, creator: creatorState(o.job, o.fmt, look, { perFrame: tpl.seq?.perPage ?? 1, src: o.src }) };
   return draft;
 }
 
@@ -100,7 +100,7 @@ const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Dat
  * The id of the newest unfinished draft of this job that was last changed today, or null. Opening a template that has one CONTINUES it (owner, D-0xx):
  * a fresh draft comes only from "Start new". A draft already shared or saved ("Saved ✓") is finished work, so it does not count.
  */
-export async function todayDraftOf(job: JobId, now = Date.now()): Promise<string | null> {
+export async function todayDraftOf(job: JobId, src?: 'today', now = Date.now()): Promise<string | null> {
   try {
     const recs = await listDrafts();
     const mine = recs
@@ -108,7 +108,8 @@ export async function todayDraftOf(job: JobId, now = Date.now()): Promise<string
       .sort((a, b) => b.updated - a.updated)
       .find((r) => {
         try {
-          return (JSON.parse(r.json) as { creator?: { job?: string } }).creator?.job === job;
+          const c = (JSON.parse(r.json) as { creator?: { job?: string; src?: string } }).creator;
+          return c?.job === job && c?.src === src;
         } catch {
           return false;
         }

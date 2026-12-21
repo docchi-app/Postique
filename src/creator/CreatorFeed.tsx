@@ -130,10 +130,10 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
   const chips = CHIP_ORDER.filter((c) => c === 'today' || jobs.includes(CHIP_JOB[c]!));
 
   // Jobs that already have an unfinished draft from today: opening one continues it; "Start new" makes a fresh one.
-  const [have, setHave] = useState<Partial<Record<JobId, string>>>({});
+  const [have, setHave] = useState<Record<string, string>>({});
   useEffect(() => {
     let live = true;
-    const look = () => void Promise.all(JOB_IDS.map(async (j) => [j, await todayDraftOf(j)] as const)).then((r) => live && setHave(Object.fromEntries(r.filter(([, id]) => id))));
+    const look = () => void Promise.all([...JOB_IDS.map(async (j) => [j, await todayDraftOf(j)] as const), ...JOB_IDS.map(async (j) => ['t:' + j, await todayDraftOf(j, 'today')] as const)]).then((r) => live && setHave(Object.fromEntries(r.filter(([, id]) => id)) as Record<string, string>));
     look();
     draftsBus.addEventListener('change', look);
     return () => {
@@ -150,14 +150,15 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
       setBusy(key);
       haptic();
       try {
-        const ex = fresh ? null : await todayDraftOf(job);
+        const src = key === 'today' ? 'today' : undefined;
+        const ex = fresh ? null : await todayDraftOf(job, src);
         if (ex) {
           await onOpenDraft(ex);
           if (share) openShare(ex);
           return;
         }
         const ps = (await Promise.all(photoIds.map((id) => kitPhoto(id)))).filter((p): p is NonNullable<typeof p> => !!p);
-        const o = { job, fmt: JOBS[job].formats[0] as Fmt, photos: ps };
+        const o = { job, fmt: JOBS[job].formats[0] as Fmt, photos: ps, src } as const;
         if (share) {
           const id = await createCreatorDraft(o);
           await onOpenDraft(id);
@@ -193,7 +194,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
   const shown = chip === null ? jobs : chip === 'today' ? [today.job] : jobs.filter((j) => j === CHIP_JOB[chip]);
   return (
     <>
-      {realKit && !hideToday && <TodayCard lang={lang} kit={kit} hash={hash} today={today} busy={busy} recent={recent} onShare={() => void make(today.job, todayIds, true, 'today')} onEdit={() => void make(today.job, todayIds, false, 'today')} onNew={have[today.job] ? () => void make(today.job, todayIds, false, 'today', true) : undefined} onSkip={doSkip} onAdd={(f) => void addToday(f)} onColour={() => setColour(true)} />}
+      {realKit && !hideToday && <TodayCard lang={lang} kit={kit} hash={hash} today={today} busy={busy} recent={recent} onShare={() => void make(today.job, todayIds, true, 'today')} onEdit={() => void make(today.job, todayIds, false, 'today')} onNew={have['t:' + today.job] ? () => void make(today.job, todayIds, false, 'today', true) : undefined} onSkip={doSkip} onAdd={(f) => void addToday(f)} onColour={() => setColour(true)} />}
       <div className="cr-chips" role="group" aria-label={t.chips.today}>
         {chips.map((c) => (
           <button key={c} className={'chip' + (c === chip ? ' on' : '')} aria-pressed={c === chip} onClick={() => setChip(c === chip ? null : c)}>
