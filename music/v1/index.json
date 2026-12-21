@@ -19,7 +19,8 @@
     "punjabi",
     "hip-hop",
     "dhol"
-   ]
+   ],
+   "motion": "lively"
   },
   {
    "id": "punjabi-dhol-bounce",
@@ -37,7 +38,8 @@
     "bhangra",
     "dhol",
     "party"
-   ]
+   ],
+   "motion": "lively"
   },
   {
    "id": "lofi-chai-break",
@@ -55,7 +57,8 @@
     "lofi",
     "chill",
     "sitar"
-   ]
+   ],
+   "motion": "calm"
   },
   {
    "id": "lofi-monsoon-window",
@@ -73,7 +76,8 @@
     "lofi",
     "rain",
     "bansuri"
-   ]
+   ],
+   "motion": "calm"
   },
   {
    "id": "lofi-rooftop-tabla",
@@ -91,7 +95,8 @@
     "lofi",
     "tabla",
     "harmonium"
-   ]
+   ],
+   "motion": "calm"
   },
   {
    "id": "edm-baraat-trap",
@@ -109,7 +114,8 @@
     "trap",
     "shehnai",
     "hype"
-   ]
+   ],
+   "motion": "bold"
   },
   {
    "id": "edm-neon-drop",
@@ -127,7 +133,8 @@
     "edm",
     "house",
     "hype"
-   ]
+   ],
+   "motion": "bold"
   },
   {
    "id": "festive-kirtan-rush",
@@ -145,7 +152,8 @@
     "devotional",
     "festive",
     "harmonium"
-   ]
+   ],
+   "motion": "lively"
   }
  ]
 }

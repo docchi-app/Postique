@@ -1,3 +1,5 @@
+import { schedule } from '../trans/schedule';
+import type { ChangeKind, Grid, Schedule } from '../trans/types';
 import { FPS, type BeatPlanSpec, type BeatSource, type BeatTiming, type Hit, type ReelLen } from './types';
 
 /** Seconds a cut lasts with no music: every cut is exactly this long (0.8 s = 24 frames). */
@@ -165,12 +167,18 @@ export function planFor(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource): Bea
   return t;
 }
 
-/** Length in seconds of a compiled plan. */
-/** The frames where the picture changes for good: every cut after the first, and the start of the end card. A transition can sit on each. */
-const bmemo = new WeakMap<BeatTiming, number[]>();
-export function boundaries(t: BeatTiming): number[] {
-  let b = bmemo.get(t);
-  if (!b) bmemo.set(t, (b = t.outroFrame < t.frames ? [...t.cutFrames.slice(1), t.outroFrame] : t.cutFrames.slice(1)));
-  return b;
+/** The frame grid a compiled plan gives the scheduler. */
+export const gridOf = (t: BeatTiming): Grid => ({ fixed: t.fixed, bpm: t.bpm, frames: t.frames, beatFrames: t.beatFrames });
+const smemo = new WeakMap<BeatTiming, Schedule>();
+/** The plan's own cuts and end card as a Schedule (lands as compiled; lengths from a nominal Lively fade). The adapter behind boundaries(). */
+export function scheduleOf(t: BeatTiming): Schedule {
+  let s = smemo.get(t);
+  if (!s) {
+    const points: { land: number; kind: ChangeKind }[] = t.cutFrames.slice(1).map((land) => ({ land, kind: 'photo' }));
+    if (t.outroFrame < t.frames) points.push({ land: t.outroFrame, kind: 'end' });
+    smemo.set(t, (s = schedule({ kind: 'fixed', points }, gridOf(t), { choice: 'fade', strength: 'lively' })));
+  }
+  return s;
 }
-
+/** The frames where the picture changes for good: every cut after the first, and the start of the end card. A transition can sit on each. */
+export const boundaries = (t: BeatTiming): number[] => scheduleOf(t).changes.map((c) => c.land);
