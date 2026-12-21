@@ -23,7 +23,7 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
 ## Live children (report to lead #15)
-- BEAT MARKS (D-084, D-090): feat/beat-marks @ 55290eb passed re-check; owner asked whole-song ticks (D-090) → builder session_01DKV8rk7eQVYPHE7rA6cAHY on feat/beat-marks (r3 shots) → short check → owner shots → merge into fix-3.
+- BEAT MARKS (D-084, D-090) MERGED into feat/creator-r1-fix3 @ 625a89b (beat-marks 01c36a6 whole-song ticks; tsc+build+qa/beat-marks green on merge). Owner OK. No long-song fixture (5+ min untested). Children archived.
 - TRANSITIONS CORE (D-085..D-090): plan FINAL (da/transitions-core 959f405, 4 slices S1 core → S2 Personal ‖ S3 Creator+music → S4 UI+QA), mockup OK; build after fix-3 merge. Owner calls answered (D-090): Status no default song, Creator Auto dissolve-led, 4:5 music LATER. Cause found: noCuts templates (wrapped12reel, countdown, ekdor) only get the end-card boundary (engine/beat/plan.ts boundaries()).
 - O1 Offer layouts MERGED into feat/creator-r1-fix3 @ 1857a2c (O1 0000c0e; disc ≤16% of photo, lint; re-check PASS da/r1f3-o1-recheck; tsc+build green on merge). No CI yet: one run on the final fix-3 head with owner retest fixes. Notes: Look Reel preview shows t=0 pose; discAt memo unbounded. All children archived.
 - M2 DONE feat/music-tags @ 9d32a91, owner keeps tags (D-084); archived. Waits for Motion auto-pick feature.
