@@ -69,6 +69,17 @@
  ],
  "fields": [
   {
+   "key": "head",
+   "label": [
+    "Heading",
+    "शीर्षक"
+   ],
+   "placeholder": [
+    "30 days later",
+    "बदलाव देखिए"
+   ]
+  },
+  {
    "key": "before",
    "label": [
     "Before label",
@@ -89,9 +100,28 @@
     "After",
     "बाद में"
    ]
+  },
+  {
+   "key": "ot",
+   "label": [
+    "Last frame",
+    "आख़िरी फ़्रेम"
+   ],
+   "placeholder": [
+    "Book on WhatsApp",
+    "WhatsApp पर बुक करें"
+   ]
   }
  ],
- "motion": { "parts": { "pair": { "move": "sweep", "t": 0.2 } } },
+ "motion": {
+  "parts": {
+   "sweep": {
+    "move": "sweep",
+    "t": 2,
+    "dur": 1.2
+   }
+  }
+ },
  "head": [],
  "body": [
   {
@@ -106,14 +136,33 @@
    "maxW": 520
   },
   {
+   "k": "text",
+   "field": "head",
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 140,
+    "w": 936,
+    "h": 120
+   },
+   "fit": {
+    "max": 84,
+    "min": 44,
+    "lines": 2
+   },
+   "loud": true
+  },
+  {
    "k": "items",
    "layout": "hero",
-   "pair": true, "family": "pair", "part": "pair",
+   "pair": true,
+   "family": "pair",
+   "part": "pairs",
    "area": {
     "x": 72,
-    "y": 150,
+    "y": 260,
     "w": 936,
-    "h": 1020
+    "h": 1040
    },
    "loud": false
   },
@@ -125,5 +174,39 @@
    }
   }
  ],
- "tail": []
+ "tail": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 72,
+   "size": 34,
+   "maxW": 520
+  },
+  {
+   "k": "text",
+   "field": "ot",
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 480,
+    "w": 936,
+    "h": 300
+   },
+   "fit": {
+    "max": 120,
+    "min": 56,
+    "lines": 3
+   },
+   "loud": true,
+   "hideEmpty": true
+  },
+  {
+   "k": "cta",
+   "y": 900
+  }
+ ]
 }

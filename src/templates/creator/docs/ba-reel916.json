@@ -5,12 +5,11 @@
  "format": "reel916",
  "items": {
   "min": 1,
-  "max": 2,
+  "max": 3,
   "perPage": {
    "default": 1,
    "allowed": [
-    1,
-    2
+    1
    ]
   },
   "fields": [
@@ -69,6 +68,17 @@
  ],
  "fields": [
   {
+   "key": "head",
+   "label": [
+    "Heading",
+    "शीर्षक"
+   ],
+   "placeholder": [
+    "30 days later",
+    "बदलाव देखिए"
+   ]
+  },
+  {
    "key": "before",
    "label": [
     "Before label",
@@ -91,7 +101,15 @@
    ]
   }
  ],
- "motion": { "parts": { "pair": { "move": "sweep", "t": 0.2 } } },
+ "motion": {
+  "parts": {
+   "sweep": {
+    "move": "sweep",
+    "t": 2,
+    "dur": 1.2
+   }
+  }
+ },
  "head": [],
  "body": [
   {
@@ -99,23 +117,49 @@
    "grain": true
   },
   {
+   "k": "items",
+   "layout": "hero",
+   "pair": true,
+   "family": "pair",
+   "part": "pairs",
+   "area": {
+    "x": 0,
+    "y": 0,
+    "w": 1080,
+    "h": 1920
+   },
+   "loud": false
+  },
+  {
+   "k": "text",
+   "field": "head",
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 330,
+    "w": 936,
+    "h": 240
+   },
+   "fit": {
+    "max": 84,
+    "min": 44,
+    "lines": 2
+   },
+   "loud": true,
+   "col": "paper",
+   "pill": true
+  },
+  {
    "k": "wordmark",
    "x": 72,
    "y": 262,
    "size": 40,
-   "maxW": 520
+   "maxW": 520,
+   "pill": true
   },
   {
-   "k": "items",
-   "layout": "hero",
-   "pair": true, "family": "pair", "part": "pair",
-   "area": {
-    "x": 72,
-    "y": 340,
-    "w": 800,
-    "h": 1100
-   },
-   "loud": false
+   "k": "cta",
+   "y": 1400
   }
  ],
  "tail": [],
@@ -131,13 +175,20 @@
   },
   "accents": "bar",
   "autoPref": "flash",
-  "noCuts": true,
   "lengths": [
    "short"
   ],
   "stillBeat": 1
  },
  "changes": [
+  {
+   "kind": "photo",
+   "scope": "full",
+   "at": 0.8,
+   "keep": "may",
+   "land": "beat",
+   "per": "item"
+  },
   {
    "kind": "frame",
    "scope": "full",

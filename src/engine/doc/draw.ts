@@ -17,6 +17,7 @@ import { STYLES } from './styles';
 import { boxFor, cellsOf, DEFAULT_AREA, SQUARE } from './itemlayout';
 import { fxImg } from './photofx';
 import { pairLayersOf, pickPairLayout } from './pairLayouts';
+import { drawSweep } from './pairSweep';
 import { chatLayersOf, pickChatLayout } from './chatLayouts';
 import { layersOf, needsFlat, pickLayout, skipOf, slotsOf } from './layouts';
 import { autoFrameDoc } from './frames';
@@ -260,10 +261,12 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const it0 = L.of === 'fixed' ? rt.page.fixed?.[L.index ?? 0] : rt.page.items[L.index ?? 0];
       // a pair's second half reads the item's second photo
       const it = L.half === 1 && it0 && 'photo2' in it0 ? { photo: (it0 as PageItem).photo2, sharp: !!(it0 as PageItem).sharp2 } : it0;
+      // AC-N7: both halves of a pair get the same grade: the frame / sharpness pick comes from the AFTER photo for each
+      const sharp = L.half !== undefined && it0 && 'photo2' in it0 ? !!(it0 as PageItem).sharp2 : !!it?.sharp;
       const box = L.box === 'full' ? { x: 0, y: 0, w: W, h: H } : L.box;
-      const af = autoFrameDoc(rt.doc, L.frames?.[0] ?? rt.look.frame, !!it?.sharp, rt.kit);
+      const af = autoFrameDoc(rt.doc, L.frames?.[0] ?? rt.look.frame, sharp, rt.kit);
       // crop / hide the name line before any frame sees the pixels (privacy, D-093); tilt turns the whole framed card about its centre
-      const sub: Cx = { ...cx, photo: L.crop || L.blur ? fxImg(it?.photo, L.crop, L.blur === 'top-line' && rt.show.hideName === true) : it?.photo, sharp: !!it?.sharp };
+      const sub: Cx = { ...cx, photo: L.crop || L.blur ? fxImg(it?.photo, L.crop, L.blur === 'top-line' && rt.show.hideName === true) : it?.photo, sharp };
       const typed = (rt.page.shared.label ?? '').trim().toLowerCase();
       const decorate = L.caption && af.frame === 'print' ? printCaption(rt, typed) : undefined;
       const fb = boxFor(af.frame, box);
@@ -360,7 +363,9 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         // F2: before/after pairs: the pair family's layers (photos by half, divider, name + price)
         const id = pickPairLayout(rt.c.layout, n);
         const flat = rt.look.frame === 'roundel' || rt.look.frame === 'scallopc' || rt.look.frame === 'circle' ? ('print' as const) : undefined;
-        pairLayersOf(id, n, area, tall, flat).forEach((l) => drawLayerAt(rt, l, { on: false }));
+        const pl = pairLayersOf(id, n, area, tall, flat);
+        if (id === 'sweep') drawSweep(rt, pl, (l) => drawLayerAt(rt, l, { on: false }));
+        else pl.forEach((l) => drawLayerAt(rt, l, { on: false }));
         return;
       }
       if (L.layout !== 'list') {

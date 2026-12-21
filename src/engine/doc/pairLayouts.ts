@@ -10,6 +10,7 @@ import type { Layer, PBox } from './types';
 export type PairOpt = { id: string; name: string; nameHi: string };
 const G = 24;
 const NM: Record<string, [string, string]> = {
+  sweep: ['Sweep split', 'स्वाइप स्प्लिट'],
   diptych: ['Side by side', 'साथ-साथ'],
   split: ['Split', 'स्प्लिट'],
   stacked: ['Stacked prints', 'ऊपर-नीचे प्रिंट'],
@@ -17,13 +18,13 @@ const NM: Record<string, [string, string]> = {
   splits: ['Two splits', 'दो स्प्लिट'],
   columns: ['Two columns', 'दो कॉलम'],
 };
-const IDS: Record<number, string[]> = { 1: ['diptych', 'split', 'stacked', 'after-hero'], 2: ['splits', 'columns'] };
+const IDS: Record<number, string[]> = { 1: ['sweep', 'diptych', 'split', 'stacked', 'after-hero'], 2: ['splits', 'columns'] };
 
 /** The pair layouts for `n` pairs on a frame (2 pairs: no full-bleed split). */
 export const pairLayoutsFor = (n: number): PairOpt[] => (IDS[n] ?? []).map((id) => ({ id, name: NM[id][0], nameHi: NM[id][1] }));
 export const PAIR_COUNTS = [1, 2];
 export const isPairLayout = (id: string, n: number) => (IDS[n] ?? []).includes(id);
-export const defaultPairLayout = (n: number) => (n === 2 ? 'splits' : 'diptych');
+export const defaultPairLayout = (n: number) => (n === 2 ? 'splits' : 'sweep');
 export const pickPairLayout = (sel: Record<number, string> | undefined, n: number) => (sel?.[n] && isPairLayout(sel[n], n) ? sel[n] : defaultPairLayout(n));
 
 const CAP = 150;
@@ -44,6 +45,16 @@ function plan(id: string, n: number, A: PBox, tall: boolean): { pairs: Pr[]; cap
     return { pairs: [row(0), row(1)], cap: [0, 1].map((i) => ({ x: A.x, y: A.y + i * (rowH + G) + ph + 8, w: A.w, h: CAP - 20 })) };
   }
   const ph = A.h - CAP;
+  if (id === 'sweep') {
+    // B/A (§9.7): both halves share ONE box (one crop), the engine splits it at the knob (pairSweep.ts); the item's name + price sit under it
+    if (tall) {
+      // reel: the BEFORE fills the frame (under the safe zones); the name card sits at y 1270 over a bottom shade, the head over a top scrim (pairSweep.ts); both are `pill` text (on a plate)
+      const full: PBox = { x: 0, y: 0, w: 1080, h: H };
+      return { pairs: [{ b: full, a: full, frame: 'bleed', over: true }], cap: [{ x: 72, y: 1270, w: 808, h: 100 }] };
+    }
+    const box: PBox = { x: A.x, y: A.y, w: A.w, h: ph };
+    return { pairs: [{ b: box, a: box, frame: 'bleed' }], cap: [{ x: A.x, y: A.y + ph + 28, w: A.w, h: 100 }] };
+  }
   if (id === 'split') {
     const cap: PBox = { x: 72, y: H - 260, w: 936, h: 130 };
     return { pairs: [{ b: { x: 0, y: 0, w: 540, h: H }, a: { x: 540, y: 0, w: 540, h: H }, over: true, frame: 'bleed' }], cap: [cap], rule: { x: 538, y: 0, w: 4, h: H } };
@@ -70,15 +81,20 @@ export function pairLayersOf(id: string, n: number, A: PBox, tall: boolean, fram
     ([pr.b, pr.a] as PBox[]).forEach((box, h) => {
       const half = (h === 0 ? 0 : 1) as 0 | 1;
       const t = pr.tilt?.[h];
-      out.push({ k: 'photo', box, of: 'item', index: i, half, zoom: 1.06, ...(fr ? { frames: [fr] } : {}), ...(t ? { tilt: t } : {}) });
+      out.push({ k: 'photo', box, of: 'item', index: i, half, zoom: 1.06, ...(pr.over && id === 'sweep' ? { shade: 'bottom' as const } : {}), ...(fr ? { frames: [fr] } : {}), ...(t ? { tilt: t } : {}) });
     });
   });
   // the shared words BEFORE / AFTER sit as pills on the corner of each half (F3); empty = nothing drawn
-  p.pairs.forEach((pr, i) => ([pr.b, pr.a] as PBox[]).forEach((box, h) => out.push({ k: 'sticker', field: h === 0 ? 'before' : 'after', shape: 'pill', at: { x: box.x + 40, y: box.y + 40 }, h: 52, solid: true, ...(i === 0 && h === 1 ? { loud: true } : {}) })));
+  p.pairs.forEach((pr, i) => ([pr.b, pr.a] as PBox[]).forEach((box, h) => {
+    // sweep: the AFTER half is the left one (the knob reveals it from the left), BEFORE the right; labels sit on the corners of their half
+    const sw = pr.b === pr.a;
+    const left = sw ? h === 1 : true;
+    out.push({ k: 'sticker', field: h === 0 ? 'before' : 'after', shape: 'pill', at: { x: left ? box.x + 40 : sw && tall ? 880 : box.x + box.w - 40, y: sw && tall ? 1196 : box.y + 40, ...(left ? {} : { anchor: 'right' as const }) }, h: 52, solid: true, ...(i === 0 && h === 1 && !sw && n === 1 ? { loud: true } : {}) });
+  }));
   if (p.rule) out.push({ k: 'shape', shape: 'vrule', box: p.rule, col: 'paper' });
   p.pairs.forEach((pr, i) => {
     const c = p.cap[i];
-    out.push({ k: 'text', field: 'name', of: 'item', item: i, role: 'display', box: { ...c, w: c.w - 200 }, fit: { max: n === 2 ? 48 : 64, min: 26, lines: 1 }, ...(pr.over ? { col: 'paper' as const } : {}) });
+    out.push({ k: 'text', field: 'name', of: 'item', item: i, role: 'display', box: { ...c, w: c.w - 200 }, fit: { max: n === 2 ? 48 : id === 'sweep' ? 72 : 64, min: 26, lines: 1 }, ...(pr.over ? { col: 'paper' as const, pill: true } : {}) });
     out.push({ k: 'sticker', field: 'price', of: 'item', item: i, shape: 'price', at: { x: c.x + c.w, y: c.y + 8, anchor: 'right' }, h: 56, solid: true });
   });
   return out;

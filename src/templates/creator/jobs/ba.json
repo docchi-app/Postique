@@ -28,6 +28,7 @@
   "size": "M"
  },
  "nameKeys": [
+  "head",
   "name"
  ],
  "phrases": {
@@ -48,30 +49,51 @@
    "hi": [
     "बाद में"
    ]
+  },
+  "head": {
+   "en": [
+    "30 days later",
+    "The change",
+    "Results"
+   ],
+   "hi": [
+    "बदलाव देखिए",
+    "नतीजे"
+   ]
   }
  },
  "sample": {
   "hi": {
    "before": "पहले",
-   "after": "बाद में"
+   "after": "बाद में",
+   "head": "बदलाव देखिए",
+   "ot": "WhatsApp पर बुक करें"
   },
   "food": {
    "before": "Before",
-   "after": "After"
+   "after": "After",
+   "head": "30 days later",
+   "ot": "Book on WhatsApp"
   },
   "other": {
    "before": "Before",
-   "after": "After"
+   "after": "After",
+   "head": "30 days later",
+   "ot": "Book on WhatsApp"
   }
  },
  "day1": {
   "en": {
    "before": "Before",
-   "after": "After"
+   "after": "After",
+   "head": "30 days later",
+   "ot": "Book on WhatsApp"
   },
   "hi": {
    "before": "पहले",
-   "after": "बाद में"
+   "after": "बाद में",
+   "head": "बदलाव देखिए",
+   "ot": "WhatsApp पर बुक करें"
   }
  }
 }
