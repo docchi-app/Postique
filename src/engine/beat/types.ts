@@ -22,18 +22,24 @@ export type BeatPlanSpec = {
   noCuts?: boolean;
   /** Default: both. */
   lengths?: ReelLen[];
+  /** Change points the template paints itself (a countdown's numbers, a year's months, a kite's stations), as frames of the compiled plan. Default: the plan's cuts and end card. */
+  changes?: (t: BeatTiming) => { land: number; kind: 'photo' | 'frame' | 'text' | 'step' | 'end'; scope?: 'full' | 'local'; keep?: 'must' | 'may'; own?: boolean }[];
   /** The still image (a saved picture, a Home thumbnail) is taken this many beats in, plus 0.4 s. Default 4. */
   stillBeat?: number;
 };
 
 /** A real hit in a song (B-048), seconds from the start of the song file: part of a roll ("tak tak tak"), an accent (a crash, a chop) or the drop. */
-export type Hit = { t: number; kind: 'roll' | 'accent' | 'drop' };
+export type Hit = {
+  t: number;
+  /** `fill`: a hit of a fast run (a fill) found anywhere in the song. The plan ignores it unless it falls in the last 1.5 s before the reel's end (the end card), where it counts as a roll (D-089). */
+  kind: 'roll' | 'accent' | 'drop' | 'fill';
+};
 
 /**
  * Music timing; W3 fills it. Missing means no music: the fixed 0.8 s grid. `beats` are the song's beat times in seconds; the first one is where the reel starts.
  * `hits` are on the same clock as `beats` (the song file's); without them the cuts follow the beat grid alone.
  */
-export type BeatSource = { bpm: number; beats?: number[]; energy?: number /* 0..1 */; hits?: Hit[] };
+export type BeatSource = { bpm: number; beats?: number[]; energy?: number /* 0..1 */; hits?: Hit[]; /** The song's M2 motion tag: the default strength. */ motion?: 'calm' | 'lively' | 'bold' };
 
 /** Compiled plan, all in frames at 30 fps. */
 export type BeatTiming = {
@@ -53,6 +59,10 @@ export type BeatTiming = {
   accentFrames: number[];
   /** Beats between cuts (what the plan was made from; the tempo pool for Auto reads the same). */
   cutEvery: number;
+  /** Motion strength the plan was made for (Calm ignores rolls, and above 150 BPM Calm cuts every 2nd beat, Lively/Bold every beat). Absent = the template's own. */
+  strength?: 'calm' | 'lively' | 'bold';
+  /** Frames of the cuts that are roll hits (fast changes). */
+  rolls?: number[];
 };
 
 /** What a beat template's draw() learns about the moment it paints (see clock.ts). All times in seconds. */

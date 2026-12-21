@@ -21,6 +21,8 @@ export type ChangeDecl = {
   keep: 'must' | 'may';
   /** down: lands on a bar's first beat (reveal, Creator frames); beat: any beat. Default beat. */
   land?: 'down' | 'beat';
+  /** The template animates this change itself: no transition is painted (timing and the beat landing still apply). */
+  own?: boolean;
 };
 
 /** The time base changes land on. Frames at 30 fps. */
@@ -41,7 +43,7 @@ export const MIN_CONF = 1.25;
 
 export type ChangeSource =
   /** Lands already decided (the compiled plan's cuts and end card): the adapter behind boundaries(). */
-  | { kind: 'fixed'; points: { land: number; kind: ChangeKind; scope?: ChangeScope; keep?: 'must' | 'may' }[] }
+  | { kind: 'fixed'; points: { land: number; kind: ChangeKind; scope?: ChangeScope; keep?: 'must' | 'may'; own?: boolean; roll?: boolean }[] }
   /** Declared points, landed by the rules. */
   | { kind: 'decls'; decls: ChangeDecl[] }
   /** Photo cuts every `cutEvery` beats, an end card at beat `outroBeat` (none: no end change). `noCuts` = end only. */
@@ -67,6 +69,8 @@ export type Change = {
   /** Beat index the change sits on, or -1 off a whole beat. */
   beat: number;
   down: boolean;
+  /** Template animates the change itself (see ChangeDecl.own): type 'cut', no paint. */
+  own?: boolean;
   /** Could not land on a whole beat: a half beat, or squeezed between frames. */
   offGrid?: 'half' | 'squeezed';
   /** A hit of a roll (fill): a fast change. */

@@ -1,12 +1,16 @@
 import { easeInOut } from '../draw';
-import { transitionAt } from './auto';
 import { lastAtOrBefore } from './clock';
-import { boundaries } from './plan';
+import { gridOf } from './plan';
+import { driftAt, schedule } from '../trans/schedule';
+import type { Change, Schedule } from '../trans/types';
 import { FPS, type BeatPlanSpec, type BeatSource, type BeatTiming, type TransitionId } from './types';
 
 export type Concrete = Exclude<TransitionId, 'auto'>;
 
-/** Window around a cut, in ms: before it and after it. Total 120 to 250 ms (a Cut has none). */
+/**
+ * LEGACY window table (before transitions core). The painter no longer reads it: windows come from the Schedule (src/engine/trans, beat length x strength,
+ * wholly before the landing). Kept only for the Transitions row's tile previews until S4 moves them.
+ */
 export const WINDOWS: Record<Concrete, { pre: number; post: number }> = {
   cut: { pre: 0, post: 0 },
   flash: { pre: 40, post: 180 },
@@ -28,40 +32,66 @@ export const frames = (ms: number) => Math.floor((ms * FPS) / 1000 + 1e-9);
 
 export type Active = {
   type: Concrete;
-  /** Boundary number, 1-based (see boundaries()). */
+  /** Boundary number, 1-based (the change's index + 1). */
   cut: number;
-  /** The frame of the cut. */
+  /** The frame of the change (the new picture is fully in). */
   at: number;
-  /** Frames from the cut: negative before it. Fractional while a preview plays between frames. */
+  /** Frames from the change: negative before it. Fractional while a preview plays between frames. */
   dt: number;
+  /** Frames of the window before the change, and the punch tail after it. */
   pre: number;
   post: number;
+  /** The Schedule change (Auto drift, slide direction) and the schedule's hash (frozen keys). */
+  change?: Change;
+  hash?: string;
 };
 
+const hashStr = (s: string) => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7);
+const smemo = new WeakMap<BeatTiming, Map<string, Schedule>>();
+
 /**
- * The transition that covers frame `f`, if any. Each window is clamped to 40% of its neighbouring segment, and none sits on frame 0
- * or across the loop seam (the plan has no boundary there).
+ * The Schedule of a reel: the template's change points (its own `changes`, else the plan's cuts and end card), landed as the plan has them,
+ * with the lengths, types and Auto walk of the transitions core. Strength comes from the plan (see compilePlan). Memoised per plan and choice.
  */
-export function activeAt(spec: BeatPlanSpec, timing: BeatTiming, tr: TransitionId, f: number, music?: BeatSource): Active | null {
+export function scheduleFor(spec: BeatPlanSpec, timing: BeatTiming, tr: TransitionId): Schedule {
+  let m = smemo.get(timing);
+  if (!m) smemo.set(timing, (m = new Map()));
+  let s = m.get(tr);
+  if (!s) {
+    const rolls = new Set(timing.rolls ?? []);
+    const points = spec.changes
+      ? spec.changes(timing)
+      : [
+          ...timing.cutFrames.slice(1).map((land) => ({ land, kind: 'photo' as const, ...(rolls.has(land) ? { roll: true } : {}) })),
+          ...(timing.outroFrame < timing.frames ? [{ land: timing.outroFrame, kind: 'end' as const }] : []),
+        ];
+    s = schedule({ kind: 'fixed', points }, gridOf(timing), { choice: tr, strength: timing.strength ?? 'lively', seed: hashStr(spec.autoPref) });
+    m.set(tr, s);
+  }
+  return s;
+}
+
+/**
+ * The transition that covers frame `f`, if any: the change's window `[land - len, land + tail)`, wholly before the landing, with a short tail
+ * only for punch types. Changes the template animates itself (`own`), local ones and plain cuts have none.
+ */
+export function activeAt(spec: BeatPlanSpec, timing: BeatTiming, tr: TransitionId, f: number, _music?: BeatSource): Active | null {
   if (tr === 'cut') return null;
-  const bs = boundaries(timing);
-  // The boundary at or before f (post side) and the one after it (pre side).
-  const last = lastAtOrBefore(bs, f);
+  const sc = scheduleFor(spec, timing, tr);
+  const cs = sc.changes;
+  const last = lastAtOrBefore(cs.map((c) => c.land), f);
   for (const i of [last, last + 1]) {
-    if (i < 0 || i >= bs.length) continue;
-    const at = bs[i];
-    const type = transitionAt(tr, spec, timing, i + 1, music?.energy);
-    if (type === 'cut') continue;
-    const prevStart = i === 0 ? 0 : bs[i - 1];
-    const nextEnd = i + 1 < bs.length ? bs[i + 1] : timing.frames;
-    const w = WINDOWS[type];
-    const pre = Math.min(frames(w.pre), Math.floor(0.4 * (at - prevStart)));
-    const post = Math.min(frames(w.post), Math.floor(0.4 * (nextEnd - at)));
-    const dt = f - at;
-    if (dt >= -pre && dt < post) return { type, cut: i + 1, at, dt, pre, post };
+    if (i < 0 || i >= cs.length) continue;
+    const c = cs[i];
+    if (c.type === 'cut' || c.own || c.scope === 'local') continue;
+    const dt = f - c.land;
+    if (c.len + c.tail > 0 && dt >= -c.len && dt < c.tail) return { type: c.type, cut: i + 1, at: c.land, dt, pre: c.len, post: c.tail, change: c, hash: sc.hash };
   }
   return null;
 }
+
+/** Auto's drift scale at this moment of a window (1 for a named transition). */
+export const driftOf = (a: Active) => (a.change ? driftAt(a.change, a.at + a.dt) : 1);
 
 /** A small seeded generator (mulberry32): the same seed always gives the same numbers. */
 export function rng(seed: number) {
@@ -148,7 +178,8 @@ export function compose(ctx: CanvasRenderingContext2D, w: number, h: number, a: 
     }
   } else if (a.type === 'glitch') {
     // The live frame in slices pushed sideways, some showing the other frame, with colour bars on the shifted ones. Strongest at the cut.
-    const k = a.dt < 0 ? 0.5 : Math.pow(1 - a.dt / a.post, 1.4);
+    // Builds up through the window to its peak on the landing, then fades over the tail.
+    const k = a.dt < 0 ? 0.35 + (0.4 * (a.dt + a.pre)) / Math.max(1, a.pre) : Math.pow(1 - a.dt / a.post, 1.4);
     const base = a.dt < 0 ? out : inn;
     const other = a.dt < 0 ? inn : out;
     ctx.drawImage(base, 0, 0, w, h);
@@ -221,6 +252,22 @@ export function scratch(owner: HTMLCanvasElement, w: number, h: number) {
   const hp = sized(owner, w, h);
   hp.scratch.getContext('2d')!.clearRect(0, 0, w, h);
   return hp.scratch;
+}
+
+/** Scales the finished canvas about its centre by `k` (>1), through one helper canvas: one extra drawImage per window frame. */
+export function drift(owner: HTMLCanvasElement, ctx: CanvasRenderingContext2D, w: number, h: number, k: number) {
+  if (k <= 1.0005) return;
+  const sc = scratch(owner, w, h);
+  const g = sc.getContext('2d')!;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'copy';
+  g.drawImage(owner, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'copy';
+  ctx.drawImage(sc, (w - w * k) / 2, (h - h * k) / 2, w * k, h * k);
+  ctx.restore();
 }
 
 /** Frees a canvas's helpers (its window is over). */

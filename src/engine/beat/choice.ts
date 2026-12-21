@@ -4,10 +4,11 @@ import type { Template } from '../types';
 import type { ReelMusic } from '../../music/types';
 
 /** What a draft remembers about a Reel: its length, its transition and its song (music R1 W3b). Pure, so the draft codec can use it. */
-export type ReelChoice = { len: ReelLen; tr: TransitionId; music?: ReelMusic };
+export type ReelChoice = { len: ReelLen; tr: TransitionId; music?: ReelMusic; /** Motion strength; absent = the song's tag, else Lively (strengthOf). */ motion?: 'calm' | 'lively' | 'bold' };
 export const DEFAULT_REEL: ReelChoice = { len: 'short', tr: 'auto' };
 
 const LENS: ReelLen[] = ['short', 'long'];
+const MOTIONS = ['calm', 'lively', 'bold'];
 const TRS: TransitionId[] = ['auto', 'cut', 'flash', 'zoom', 'slide', 'whip', 'glitch', 'fade'];
 
 /**
@@ -29,9 +30,10 @@ export function normalizeMusic(m: unknown): ReelMusic | undefined {
  */
 export function normalizeReel(r: unknown, tpl: Template, stored = false): ReelChoice | undefined {
   if (!tpl.beat) return undefined;
-  const j = r as { v?: unknown; len?: unknown; tr?: unknown; music?: unknown } | null | undefined;
+  const j = r as { v?: unknown; len?: unknown; tr?: unknown; music?: unknown; motion?: unknown } | null | undefined;
   if (!j || typeof j !== 'object' || (stored && j.v !== 1) || !LENS.includes(j.len as ReelLen) || !TRS.includes(j.tr as TransitionId)) return { ...DEFAULT_REEL };
   const len = j.len as ReelLen;
   const music = normalizeMusic(j.music);
-  return { len: lengthsOf(tpl.beat).includes(len) ? len : 'short', tr: j.tr as TransitionId, ...(music ? { music } : {}) };
+  const motion = MOTIONS.includes(j.motion as string) ? (j.motion as 'calm' | 'lively' | 'bold') : undefined;
+  return { len: lengthsOf(tpl.beat).includes(len) ? len : 'short', tr: j.tr as TransitionId, ...(music ? { music } : {}), ...(motion ? { motion } : {}) };
 }

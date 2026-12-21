@@ -51,7 +51,7 @@ function hitCuts(grid: number[], hits: { f: number; kind: Hit['kind'] }[], beatF
       const replaces = near !== undefined && Math.abs(near - h.f) <= (cutEvery * beatSec * FPS) / 2;
       if (replaces) cands.delete(near!);
       add({ f: h.f, pri: PRI_DROP, ...(replaces ? { alt: near } : {}) });
-    } else {
+    } else if (h.kind === 'accent') {
       // An accent: the grid cut of its beat, if that beat has one.
       let j = 0;
       while (j + 1 < nb && beatFrames[j + 1] <= h.f) j++;
@@ -96,9 +96,11 @@ function beatTime(i: number, beatSec: number, beats?: number[]) {
  * The length is a whole number of bars: Short aims for 9 s inside 8 to 10, Long for 17.5 s inside 15 to 20. Where no whole bar count
  * fits (a very slow song), the nearest one is taken, capped at 10.5 s (Short) or 20 s (Long). Every frame is rounded from an absolute time.
  */
-export function compilePlan(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource): BeatTiming {
+export function compilePlan(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource, strength?: 'calm' | 'lively' | 'bold'): BeatTiming {
   const fixed = !src;
-  const cutEvery = spec.cutEvery[len];
+  // D-088: above 150 BPM Lively and Bold change on EVERY beat (over the template's cutEvery); Calm keeps every 2nd beat at the most.
+  const own = spec.cutEvery[len];
+  const cutEvery = strength && src && src.bpm > 150 ? (strength === 'calm' ? Math.max(own, 2) : 1) : own;
   const bpm = src ? src.bpm : (60 * cutEvery) / GRID_SEC;
   const beatSec = src ? 60 / src.bpm : GRID_SEC / cutEvery;
   // A song's beat list may start after 0 (a section that begins on a later beat): the reel starts on its first beat, so that is time 0.
@@ -129,10 +131,16 @@ export function compilePlan(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource):
   // An accent or a drop within 2 frames of a beat IS that beat (the song's beat times and its hits are measured apart): it takes the beat's frame,
   // so the cut counts as a beat cut (it replaces the grid cut instead of sitting beside it, and Auto sees a downbeat). Rolls keep their own frames.
   const snap = (f: number, kind: Hit['kind']) => (kind === 'roll' ? f : beatFrames.find((b) => Math.abs(b - f) <= 2) ?? f);
+  // D-089: a fill (kind 'fill', any place in the song) counts as a roll when it sits in the last 1.5 s before the section's end (the end card, or the end of the reel) and has 3+ hits there.
+  const endF = outroFrame;
+  const nearEnd = (t: number) => { const f = (t - origin) * FPS; return f > endF - 1.5 * FPS - 1e-6 && f < endF; };
+  const fillsEnd = src?.hits?.filter((h) => h.kind === 'fill' && nearEnd(h.t)) ?? [];
+  const hitsIn = src?.hits ? [...src.hits.filter((h) => h.kind !== 'fill'), ...(fillsEnd.length >= 3 ? fillsEnd.map((h) => ({ t: h.t, kind: 'roll' as const })) : [])] : undefined;
   const hitFrames =
-    spec.noCuts || !src?.hits?.length
+    spec.noCuts || !hitsIn?.length
       ? []
-      : src.hits
+      : hitsIn
+          .filter((h) => !(strength === 'calm' && h.kind === 'roll')) // D-089: Calm ignores rolls
           .map((h) => ({ f: snap(Math.round((h.t - origin) * FPS), h.kind), kind: h.kind }))
           .filter((h) => h.f > 0 && h.f < outroFrame)
           .sort((a, b) => a.f - b.f);
@@ -147,7 +155,9 @@ export function compilePlan(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource):
     const f = beatFrames[i];
     if (!accentFrames.length || f > accentFrames[accentFrames.length - 1]) accentFrames.push(f);
   }
-  return { len, fixed, bpm, bars, frames, beatFrames, cutFrames, outroFrame, accentFrames, cutEvery };
+  const rollSet = new Set(hitFrames.filter((h) => h.kind === 'roll').map((h) => h.f));
+  const rolls = cutFrames.filter((f) => f > 0 && rollSet.has(f));
+  return { len, fixed, bpm, bars, frames, beatFrames, cutFrames, outroFrame, accentFrames, cutEvery, ...(strength ? { strength } : {}), ...(rolls.length ? { rolls } : {}) };
 }
 
 const memo = new Map<string, BeatTiming>();
@@ -156,12 +166,12 @@ let nextKey = 1;
 const keyOf = (o: object) => memoKeys.get(o) ?? (memoKeys.set(o, nextKey), nextKey++);
 
 /** `compilePlan`, remembered: a preview asks for the plan on every frame. */
-export function planFor(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource): BeatTiming {
-  const k = `${keyOf(spec)}:${len}:${src ? keyOf(src) : '-'}`;
+export function planFor(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource, strength?: 'calm' | 'lively' | 'bold'): BeatTiming {
+  const k = `${keyOf(spec)}:${len}:${src ? keyOf(src) : '-'}:${strength ?? ''}`;
   let t = memo.get(k);
   if (!t) {
     if (memo.size > 64) memo.clear();
-    t = compilePlan(spec, len, src);
+    t = compilePlan(spec, len, src, strength);
     memo.set(k, t);
   }
   return t;

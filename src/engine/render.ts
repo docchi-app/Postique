@@ -10,7 +10,8 @@ import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, TILE_H, TILE_W, typ
 import { seqPages } from './seq';
 import { planFor } from './beat/plan';
 import { beatClock } from './beat/clock';
-import { activeAt, compose, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
+import { activeAt, compose, drift, driftOf, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
+import { strengthOf } from './trans/auto';
 import { markLog, type CreatorDraw } from '../creator/contract';
 import { FPS, type BeatClock, type BeatSource, type BeatTiming, type ReelLen, type TransitionId } from './beat/types';
 
@@ -36,7 +37,7 @@ export type RenderInput = {
    * Beat templates: the length, the transition and (later) the song's timing. Missing means the Short plan with no music and no
    * transitions (a Home card).
    */
-  reel?: { len: ReelLen; tr: TransitionId; music?: BeatSource };
+  reel?: { len: ReelLen; tr: TransitionId; music?: BeatSource; /** Motion strength (default: the song's tag, else Lively). */ motion?: 'calm' | 'lively' | 'bold' };
   /** Creator posts: the kit, Look and format (B0 seam 6: a Creator post never carries the Postique watermark, whatever `watermark` says). */
   creator?: CreatorDraw;
 };
@@ -126,7 +127,9 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
 
   const cw = canvas.width;
   const ch = canvas.height;
-  const frozenKey = (cut: number, side: 'in' | 'out') => `${inputId(input)}:${cut}:${side}:${cw}x${ch}`;
+  // The schedule hash is in the key: a new song, strength or transition changes the schedule, and a frozen frame of the old one must not be reused.
+  const hash = act?.hash ?? up?.act.hash ?? '';
+  const frozenKey = (cut: number, side: 'in' | 'out') => `${inputId(input)}:${hash}:${cut}:${side}:${cw}x${ch}`;
   /** The frozen side of a cut: the incoming frame at the cut ('in') or the outgoing one just before it ('out'), painted once. */
   const freeze = (cut: number, at: number, side: 'in' | 'out') =>
     frozen(canvas, frozenKey(cut, side), cw, ch, (cv) => {
@@ -163,6 +166,8 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       }
     }
   }
+  // Auto's drift: a slow 1.00 to 1.03 scale of the finished window frame, so Auto never equals a named transition frame for frame.
+  if (act && act.change && act.change.drift > 1) drift(canvas, ctx, cw, ch, driftOf(act));
   // The next frame opens a mix window: get its frozen side ready now (a frame before the window, so the window's frames cost only the mix).
   if (up) {
     if (up.kind === 'in') freeze(up.act.cut, up.act.at, 'in');
@@ -187,12 +192,12 @@ const inputId = (i: object) => ids.get(i) ?? (ids.set(i, ++idSeq), idSeq);
 const hashOf = (s: string) => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7);
 
 /** The compiled beat plan of an input whose template has one (Short with no music when the input asks for none). */
-export function inputTiming(input: { template: Template; reel?: { len: ReelLen; music?: BeatSource } }): BeatTiming | undefined {
+export function inputTiming(input: { template: Template; reel?: { len: ReelLen; music?: BeatSource; motion?: 'calm' | 'lively' | 'bold' } }): BeatTiming | undefined {
   const spec = input.template.beat;
   if (!spec) return undefined;
   const len = input.reel?.len;
   const offered = spec.lengths ?? ['short', 'long'];
-  return planFor(spec, len && offered.includes(len) ? len : offered[0], input.reel?.music);
+  return planFor(spec, len && offered.includes(len) ? len : offered[0], input.reel?.music, strengthOf({ reel: input.reel?.motion, song: input.reel?.music?.motion }));
 }
 
 /** How long the video is, in seconds: the plan's length for a beat template, else the template's own. The one place the length is read. */
