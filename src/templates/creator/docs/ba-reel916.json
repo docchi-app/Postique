@@ -91,6 +91,7 @@
    ]
   }
  ],
+ "motion": { "parts": { "pair": { "move": "sweep", "t": 0.2 } } },
  "head": [],
  "body": [
   {
@@ -107,7 +108,7 @@
   {
    "k": "items",
    "layout": "hero",
-   "pair": true,
+   "pair": true, "family": "pair", "part": "pair",
    "area": {
     "x": 72,
     "y": 340,

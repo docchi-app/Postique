@@ -24,6 +24,11 @@ export const ITEMS_STR = {
     after: 'After',
     hideName: 'Hide name line',
     hideNameHint: 'Hides the sender name at the top of each chat. The top bar and the typing bar are always cut off.',
+    kind: 'Reel about',
+    oneProduct: 'One product',
+    severalProducts: 'Several products',
+    oneHint: 'One product, several photos, shown one after another.',
+    severalHint: (n: number) => `Up to ${n} products. Each gets its own name and price.`,
   },
   hi: {
     items: 'आइटम',
@@ -46,6 +51,11 @@ export const ITEMS_STR = {
     after: 'बाद में',
     hideName: 'नाम वाली लाइन छिपाएँ',
     hideNameHint: 'हर चैट के ऊपर भेजने वाले का नाम छिप जाता है। ऊपर की पट्टी और टाइपिंग बार हमेशा कट जाते हैं।',
+    kind: 'रील किसके बारे में',
+    oneProduct: 'एक प्रोडक्ट',
+    severalProducts: 'कई प्रोडक्ट',
+    oneHint: 'एक प्रोडक्ट, कई फ़ोटो, एक के बाद एक।',
+    severalHint: (n: number) => `ज़्यादा से ज़्यादा ${n} प्रोडक्ट। हर एक का अपना नाम और दाम।`,
   },
 };
 

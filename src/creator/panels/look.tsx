@@ -10,16 +10,25 @@ import { defaultLayout, layoutsFor, LAYOUT_A, pickLayout, skipOf, slotsOf, type 
 import { MOTIONS, type FrameId, type Look, type MotionLevel, type Size, type Swatch } from '../contract';
 import { Sep } from '../Dot';
 import { LOOK_STR } from '../strings-b';
+import { pairLayersOf, pairLayoutsFor } from '../../engine/doc/pairLayouts';
+import { chatLayersOf, chatLayoutsFor } from '../../engine/doc/chatLayouts';
+import type { PBox } from '../../engine/doc/types';
 
 /* The Look panel (S3.3): Style · Photo size · Frame · Colour. Half detent = one row of sub-tabs over one strip; full = the four rows. Moved from tools.tsx (fix-2 S3). */
 /** Layout families a template registered (factory hook, I-4): id -> the options for a photo count. Empty today. */
 export const LAYOUT_FAMILIES: Partial<Record<string, typeof layoutsFor>> = {};
 export const registerLayoutFamily = (id: string, f: typeof layoutsFor) => void (LAYOUT_FAMILIES[id] = f);
+/** A family option also carries the boxes of its photos (post px) so the glyph can draw them; the built-in table draws its glyph from `slotsOf`. */
+type FamOpt = LayoutOpt & { boxes?: PBox[] };
+const famBoxes = (layers: ReturnType<typeof pairLayersOf>): PBox[] => layers.flatMap((l) => (l.k === 'photo' && typeof l.box === 'object' ? [l.box as PBox] : []));
+// The pair family (Before/after, `pairLayouts.ts`) and the chat-card family (Customer love, `chatLayouts.ts`): the doc's items layer names them with `family`.
+registerLayoutFamily('pair', (n, tall) => pairLayoutsFor(n).map((o): FamOpt => ({ id: o.id, name: o.name, nameHi: o.nameHi, slots: [], boxes: famBoxes(pairLayersOf(o.id, n, tall ? LAYOUT_A.tall : LAYOUT_A.feed45, tall)) })));
+registerLayoutFamily('chat', (n, tall) => chatLayoutsFor(n).map((o): FamOpt => ({ id: o.id, name: o.name, nameHi: o.nameHi, slots: [], boxes: famBoxes(chatLayersOf(o.id, n, tall ? LAYOUT_A.tall : LAYOUT_A.feed45)) })));
 export type CreatorSub = 'style' | 'size' | 'layout' | 'frame' | 'colour' | 'motion';
 export const CREATOR_SUBS: CreatorSub[] = ['style', 'size', 'layout', 'frame', 'colour', 'motion'];
 /** Subs a draft offers: Layout only for a doc whose items the engine lays out (not a plugin's own rows, not a price list). */
 export const subsFor = (d: Draft): CreatorSub[] => (hasLayouts(d) ? CREATOR_SUBS : CREATOR_SUBS.filter((s) => s !== 'layout'));
-export const hasLayouts = (d: Draft) => !!docOf(d)?.body.some((l) => l.k === 'items' && !!l.layouts);
+export const hasLayouts = (d: Draft) => !!docOf(d)?.body.some((l) => l.k === 'items' && (!!l.layouts || (!!l.family && !!LAYOUT_FAMILIES[l.family])));
 
 /* ------------------------------------------------------------------ Look panel */
 
@@ -30,11 +39,20 @@ let last: { job: string; sub: CreatorSub } | null = null;
 export const openLookSub = (job: string, sub: CreatorSub) => void (last = { job, sub });
 
 /** A tiny diagram of a layout: the post's rect with a block per photo slot (text sits beside/under, not drawn). */
-function LayoutGlyph({ o, tall }: { o: LayoutOpt; tall: boolean }) {
+function LayoutGlyph({ o, tall }: { o: FamOpt; tall: boolean }) {
   const A = tall ? LAYOUT_A.tall : LAYOUT_A.feed45;
   const W = 18;
   const H = tall ? 28 : 22;
   const k = W / A.w;
+  if (o.boxes) {
+    const bx = (b: PBox) => ({ x: (b.x - A.x) * ((W - 4) / A.w) + 2, y: (b.y - A.y) * ((H - 4) / A.h) + 2, w: Math.max(2, b.w * ((W - 4) / A.w)), h: Math.max(2, b.h * ((H - 4) / A.h)) });
+    return (
+      <svg className="lay-g" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden>
+        <rect x=".5" y=".5" width={W - 1} height={H - 1} rx="2.5" fill="none" stroke="currentColor" opacity=".35" />
+        {o.boxes.map(bx).map((b, i) => <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx="1" fill="currentColor" opacity={0.85} />)}
+      </svg>
+    );
+  }
   const slots = slotsOf(o.id, o.slots.length, tall, A);
   return (
     <svg className="lay-g" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden>
@@ -214,13 +232,13 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
   const reelN = !d.tpl.seq && docOf(d)?.format === 'reel916' ? crItems(d).filter((it) => (it.img && !(it.img as { ph?: boolean }).ph) || d.text[`${it.id}.name`] || d.text[`${it.id}.price`] || d.text[`${it.id}.note`]).length : 0;
   const per = d.tpl.seq?.perPage ?? (reelN || c.perFrame);
   const tall = c.fmt !== 'feed45';
-  const il = docOf(d)?.body.find((l) => l.k === 'items' && l.layouts);
+  const il = docOf(d)?.body.find((l) => l.k === 'items' && (l.layouts || l.family));
   const noFull = il && il.k === 'items' ? skipOf(il) : [];
   // Factory hook (I-4): a template may register its own layout family (`registerLayoutFamily`) and name it on its items layer (`family`); none registered = the built-in table, as before.
   const fam: typeof layoutsFor | undefined = LAYOUT_FAMILIES[(il as { family?: string } | undefined)?.family ?? ''];
   const opts = (fam ?? layoutsFor)(per, tall, noFull);
   const curLayout = fam ? (opts.some((o) => o.id === c.layout?.[per]) ? c.layout![per] : opts[0]?.id ?? '') : pickLayout(c.layout, per, tall, noFull);
-  const def = defaultLayout(per, tall);
+  const def = fam ? opts[0]?.id ?? '' : defaultLayout(per, tall);
   const layoutRow = (
     <div className="hrow lk-row lk-lay" style={rowN(opts.length)} role="group" aria-label={T.layout}>
       {opts.map((o) => (

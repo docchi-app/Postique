@@ -9,9 +9,7 @@ import { hasPlugin } from '../../templates/plugins';
 import type { Layer, TemplateDoc } from './types';
 
 const KINDS = ['ground', 'photo', 'text', 'sticker', 'shape', 'wordmark', 'counter', 'cta', 'items', 'plugin'];
-/** Move ids a doc may name: today's registry + the factory's signature moves (their poses land with F5's moves.ts). */
-const NEW_MOVES = ['type', 'draw'];
-const CHANGE_KINDS = ['photo', 'frame', 'text', 'end'];
+const CHANGE_KINDS = ['photo', 'frame', 'text', 'step', 'end'];
 const URLISH = /(https?:|data:|javascript:|\/\/|\beval\b|=>|function\s*\()/i;
 
 function scan(v: unknown, path: string, out: string[]) {
@@ -66,7 +64,7 @@ export function validateDoc(doc: TemplateDoc): string[] {
   walk(doc.head, 'head');
   walk(doc.body, 'body');
   walk(doc.tail, 'tail');
-  const known = new Set([...Object.keys(MOVES), ...NEW_MOVES]);
+  const known = new Set(Object.keys(MOVES));
   for (const [name, p] of Object.entries(doc.motion?.parts ?? {})) if (!known.has(p.move)) e.push(`${at}: motion part ${name}: unknown move ${p.move}`);
   if (doc.changes) {
     const video = doc.format === 'reel916' || doc.format === 'status916';

@@ -3,7 +3,7 @@
  * move (plays in after the clear; `soft` is the quiet rise every other layer gets), and its pose over u = 0..1 at amplitude `am`.
  * motion.ts looks moves up here, so a new template can add a move (`registerMove`) without editing motion.ts. The poses below are the owner-approved
  * v2 composer's, moved verbatim from motion.ts: today's moves stay pixel-equal. The named ids pop / drop / sweep / rise are the template-facing names
- * of spin / slam / wipe / soft (same move, same pixels).
+ * of soft (rise); drop / pop / sweep / type / draw are the factory's own poses (F5).
  */
 export type Pose = { a: number; dy: number; sc: number; rot: number; vis: number };
 export const SETTLED: Pose = { a: 1, dy: 0, sc: 1, rot: 0, vis: 1 };
@@ -66,12 +66,55 @@ const wipe: MoveDef = {
   pose: (u, am) => ({ a: u > 0 ? 1 : 0, dy: 0, sc: u < 1 ? lerp(1 + 0.04 * am, 1, eo3(u)) : 1, rot: 0, vis: eio(u) }),
 };
 
-export const MOVES: Record<string, MoveDef> = { soft, slam, spin, rows, wipe };
-// The named moves a template author writes (same defs: no second copy of any pose).
+/*
+ * The factory's signature moves (F5, D-079). Each has its own pose (they used to alias slam / spin / wipe). Only the new docs name them, so every old
+ * doc (soft / slam / spin / rows / wipe) stays pixel-equal. A pose is pure: u 0..1 → pose, and u >= 1 is exactly SETTLED (the still is the settle pose).
+ */
+/** A damped spring from 0 up to 1 with a small overshoot (u 0..1). */
+const spring = (u: number) => 1 - Math.exp(-7 * u) * Math.cos(11 * u);
+/** type: the words come in left to right in four steps, each rising a little (a word at a time, not letter by letter). */
+const type: MoveDef = {
+  dur: 0.8,
+  sig: true,
+  pose: (u, am) => ({ a: clamp(u * 4), dy: u < 1 ? (1 - eo3(u)) * 10 * Math.max(0.6, am) : 0, sc: 1, rot: 0, vis: u < 1 ? Math.min(1, (Math.floor(u * 4) + 1) / 4) : 1 }),
+};
+/** draw: a line or motif draws itself open, left to right, at a steady pace (no scale, unlike the hero wipe). */
+const draw: MoveDef = {
+  dur: 1.2,
+  sig: true,
+  wipe: true,
+  pose: (u) => ({ a: u > 0 ? 1 : 0, dy: 0, sc: 1, rot: 0, vis: u < 1 ? clamp(u * 1.04) * (2 - clamp(u * 1.04)) : 1 }),
+};
+/** sweep: the before/after reveal runs across the picture, left to right, an even ease (the reveal is the template's own change: `own`). */
+const sweep: MoveDef = {
+  dur: 1.4,
+  sig: true,
+  wipe: true,
+  pose: (u) => ({ a: u > 0 ? 1 : 0, dy: 0, sc: 1, rot: 0, vis: eio(u) }),
+};
+/** drop: a card falls in from above and settles on a spring with a small tilt (no screen shake, unlike slam). */
+const drop: MoveDef = {
+  dur: 0.85,
+  sig: true,
+  pose: (u, am) => {
+    const s = spring(u);
+    return { a: clamp(u * 6), dy: u < 1 ? -(1 - s) * 150 * Math.max(0.6, am) : 0, sc: 1, rot: u < 1 ? -(1 - s) * 3 * Math.max(0.6, am) : 0, vis: 1 };
+  },
+};
+/** pop: a price or a mark springs up to 1.15x and settles at 1. */
+const pop: MoveDef = {
+  dur: 0.6,
+  sig: true,
+  pose: (u, am) => {
+    const top = 1 + 0.15 * Math.max(0.6, am);
+    const sc = u < 0.55 ? lerp(0.4, top, eo3(u / 0.55)) : lerp(top, 1, eio((u - 0.55) / 0.45));
+    return { a: clamp(u * 8), dy: 0, sc: u < 1 ? sc : 1, rot: 0, vis: 1 };
+  },
+};
+
+export const MOVES: Record<string, MoveDef> = { soft, slam, spin, rows, wipe, type, draw, sweep, drop, pop };
+// `rise` is the quiet rise under a template-facing name (same def as soft).
 MOVES.rise = soft;
-MOVES.drop = slam;
-MOVES.pop = spin;
-MOVES.sweep = wipe;
 
 /** Add a move (or replace one) by id: a new template's own move needs no edit of motion.ts. */
 export function registerMove(id: string, def: MoveDef) {

@@ -13,6 +13,7 @@ import { validateDoc } from './validate';
 import '../../templates/plugins/all';
 import { menuFits } from '../../templates/plugins/menuRowsGeo';
 import type { TemplateDoc } from './types';
+import type { BeatPlanSpec, BeatTiming } from '../beat/types';
 import { jobName } from './jobdoc';
 import { hasProductSwitch, productWord } from './productwords';
 
@@ -32,6 +33,41 @@ export function pagesFor(tpl: Template, seq: SeqSlide[], per: number, text?: Rec
 }
 
 const labelOf = (f: { key: string; label: [string, string]; multiline?: boolean; placeholder?: [string, string] }): Field => ({ key: f.key, label: f.label[0], labelHi: f.label[1], value: '', multiline: f.multiline, placeholder: f.placeholder?.[0] });
+
+
+/**
+ * A doc's declared `changes` → the Template's `beat.changes` (the change points the transitions core schedules). Seconds are the template's own timing with
+ * no song; with a song a point lands on the nearest beat (`land: 'down'` = a bar's first). `photo` + `per: 'item'` = the plan's own cuts (the photo a
+ * segment shows is chosen by them), `end` = the end card. A declared point wins over a cut that lands on the same frame (the drop is the cut). Pure.
+ */
+export function beatChangesOf(doc: TemplateDoc): NonNullable<BeatPlanSpec['changes']> | undefined {
+  const decls = doc.changes;
+  if (!decls?.length) return undefined;
+  type P = ReturnType<NonNullable<BeatPlanSpec['changes']>>[number];
+  return (t: BeatTiming) => {
+    const snap = (sec: number, down: boolean) => {
+      const f = Math.round(sec * 30);
+      if (t.fixed || !t.beatFrames.length) return f;
+      const ok = t.beatFrames.map((b, i) => ({ b, i })).filter((x) => x.b < t.frames && (!down || x.i % 4 === 0));
+      return ok.length ? ok.reduce((m, x) => (Math.abs(x.b - f) < Math.abs(m - f) ? x.b : m), ok[0].b) : f;
+    };
+    const out: P[] = [];
+    for (const d of decls) {
+      const base = { kind: d.kind, scope: d.scope, keep: d.keep, ...(d.own ? { own: true } : {}) };
+      if (d.kind === 'end') {
+        if (t.outroFrame < t.frames) out.push({ ...base, land: t.outroFrame });
+      } else if (d.kind === 'photo' && d.per === 'item') {
+        for (const land of t.cutFrames.slice(1)) if (land < t.outroFrame) out.push({ ...base, land });
+      } else {
+        const land = snap(d.at, d.land === 'down');
+        if (land > 0 && land < t.frames) out.push({ ...base, land });
+      }
+    }
+    const kept: P[] = [];
+    for (const p of out.sort((a, b) => a.land - b.land || (a.keep === 'must' ? -1 : 1))) if (!kept.some((k) => k.land === p.land)) kept.push(p);
+    return kept;
+  };
+}
 
 /**
  * A Reel (reel916): a story template timed by its beat plan, no seq pages. Its photos are `items.fixed` first, then one per item (items.max); the words of
@@ -55,7 +91,7 @@ function compileReel(doc: TemplateDoc): Template {
     categories: ['shops'],
     slots: fixed + doc.items.photo * n,
     duration: doc.duration ?? 8,
-    ...(doc.beat ? { beat: doc.beat } : {}),
+    ...(doc.beat ? { beat: doc.changes?.length ? { ...doc.beat, changes: beatChangesOf(doc) } : doc.beat } : {}),
     fields,
     accents: ['#B5506B'],
     samples: Array.from({ length: fixed + doc.items.photo * n }, () => 'mithai' as const),
