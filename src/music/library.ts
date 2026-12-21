@@ -196,7 +196,7 @@ function songOf(e: TrackEntry, rec?: { map: BeatMap; peaks: Float32Array }): Son
 
 /** A map's `hits` is used only when it is a list of { t, kind } (an older map has none, a broken one is ignored, never thrown on). */
 const goodHits = (h: unknown): h is NonNullable<BeatMap['hits']> =>
-  Array.isArray(h) && h.every((x) => x && typeof x.t === 'number' && Number.isFinite(x.t) && (x.kind === 'roll' || x.kind === 'accent' || x.kind === 'drop'));
+  Array.isArray(h) && h.every((x) => x && typeof x.t === 'number' && Number.isFinite(x.t) && (x.kind === 'roll' || x.kind === 'accent' || x.kind === 'drop' || x.kind === 'fill'));
 
 /** Is this song's current file on the phone? */
 export async function isCached(id: string): Promise<boolean> {

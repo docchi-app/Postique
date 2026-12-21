@@ -214,5 +214,15 @@ export function findHits(env: Env, d: Detected): Hit[] {
       break;
     }
   }
+  // D-089: fills anywhere else (a mid-song section can end on one): fast, sharply denser runs into any beat, kept as `fill` hits. The plan uses them only
+  // near the end of the chosen section, so a fill elsewhere changes nothing.
+  const covered = (t: number) => hits.some((h) => Math.abs(h.t - t) < 2 * beat);
+  const seen = new Set<number>(hits.map((h) => Math.round(h.t * 1000)));
+  for (const t of d.beats) {
+    if (t < 4 * beat || t > songEnd || covered(t)) continue;
+    const fill = endFill(ons, t, beat);
+    if (!fill) continue;
+    for (const o of fill) if (!seen.has(Math.round(o.t * 1000))) (seen.add(Math.round(o.t * 1000)), hits.push({ t: o.t, kind: 'fill' }));
+  }
   return hits.sort((a, b) => a.t - b.t);
 }

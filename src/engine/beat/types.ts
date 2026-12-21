@@ -29,7 +29,11 @@ export type BeatPlanSpec = {
 };
 
 /** A real hit in a song (B-048), seconds from the start of the song file: part of a roll ("tak tak tak"), an accent (a crash, a chop) or the drop. */
-export type Hit = { t: number; kind: 'roll' | 'accent' | 'drop' };
+export type Hit = {
+  t: number;
+  /** `fill`: a hit of a fast run (a fill) found anywhere in the song. The plan ignores it unless it falls in the last 1.5 s before the reel's end (the end card), where it counts as a roll (D-089). */
+  kind: 'roll' | 'accent' | 'drop' | 'fill';
+};
 
 /**
  * Music timing; W3 fills it. Missing means no music: the fixed 0.8 s grid. `beats` are the song's beat times in seconds; the first one is where the reel starts.

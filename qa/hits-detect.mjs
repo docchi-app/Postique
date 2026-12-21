@@ -75,6 +75,16 @@ const median = (a) => [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)];
   const withFill = M.findHits(make(true), d);
   check(withFill.length >= 4 && withFill.every((h) => h.kind === 'roll') && withFill[0].t > T - 2.2, `end fill: ${withFill.length} roll hits in the last 2 s (${withFill.map((h) => h.t.toFixed(2)).join(' ')})`);
   check(M.findHits(make(false), d).length === 0, 'end fill: a steady groove to the end is no roll');
+  // A fill in the MIDDLE of the song (a section can end on it): found as `fill` hits, never as rolls; none without a fill.
+  const mid = (fillAt) => {
+    const e = make(false);
+    if (fillAt) for (let t = fillAt - 1.0; t < fillAt - 0.03; t += 0.0625) { const k = Math.round((t * RATE) / HOP); for (let j = -4; j <= 0; j++) e.hi[k + j] = 0; }
+    if (fillAt) for (let t = fillAt - 1.0; t < fillAt - 0.03; t += 0.0625) e.hi[Math.round((t * RATE) / HOP)] = 1;
+    return e;
+  };
+  const mf = M.findHits(mid(10), d);
+  check(mf.length >= 5 && mf.every((h) => h.kind === 'fill' && h.t > 8.7 && h.t < 10), `mid-song fill: ${mf.length} fill hits (${mf.map((h) => h.kind + h.t.toFixed(2)).join(' ')})`);
+  check(M.findHits(mid(0), d).length === 0, 'mid-song: no fill, no hits');
 }
 
 const dir = join(root, 'music/v1');

@@ -51,7 +51,7 @@ function hitCuts(grid: number[], hits: { f: number; kind: Hit['kind'] }[], beatF
       const replaces = near !== undefined && Math.abs(near - h.f) <= (cutEvery * beatSec * FPS) / 2;
       if (replaces) cands.delete(near!);
       add({ f: h.f, pri: PRI_DROP, ...(replaces ? { alt: near } : {}) });
-    } else {
+    } else if (h.kind === 'accent') {
       // An accent: the grid cut of its beat, if that beat has one.
       let j = 0;
       while (j + 1 < nb && beatFrames[j + 1] <= h.f) j++;
@@ -131,10 +131,15 @@ export function compilePlan(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource, 
   // An accent or a drop within 2 frames of a beat IS that beat (the song's beat times and its hits are measured apart): it takes the beat's frame,
   // so the cut counts as a beat cut (it replaces the grid cut instead of sitting beside it, and Auto sees a downbeat). Rolls keep their own frames.
   const snap = (f: number, kind: Hit['kind']) => (kind === 'roll' ? f : beatFrames.find((b) => Math.abs(b - f) <= 2) ?? f);
+  // D-089: a fill (kind 'fill', any place in the song) counts as a roll when it sits in the last 1.5 s before the section's end (the end card, or the end of the reel) and has 3+ hits there.
+  const endF = outroFrame;
+  const nearEnd = (t: number) => { const f = (t - origin) * FPS; return f > endF - 1.5 * FPS - 1e-6 && f < endF; };
+  const fillsEnd = src?.hits?.filter((h) => h.kind === 'fill' && nearEnd(h.t)) ?? [];
+  const hitsIn = src?.hits ? [...src.hits.filter((h) => h.kind !== 'fill'), ...(fillsEnd.length >= 3 ? fillsEnd.map((h) => ({ t: h.t, kind: 'roll' as const })) : [])] : undefined;
   const hitFrames =
-    spec.noCuts || !src?.hits?.length
+    spec.noCuts || !hitsIn?.length
       ? []
-      : src.hits
+      : hitsIn
           .filter((h) => !(strength === 'calm' && h.kind === 'roll')) // D-089: Calm ignores rolls
           .map((h) => ({ f: snap(Math.round((h.t - origin) * FPS), h.kind), kind: h.kind }))
           .filter((h) => h.f > 0 && h.f < outroFrame)
