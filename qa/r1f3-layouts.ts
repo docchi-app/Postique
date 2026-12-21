@@ -108,6 +108,23 @@ export function drawOne(c: Combo, scale = 0.3) {
       if (m.x < st.x + st.w && st.x < m.x + m.w && m.y < st.y + st.h && st.y < m.y + m.h) fails.push(`stamp overlaps ${m.kind} ${m.tag ?? ''} [${m.x | 0},${m.y | 0},${m.w | 0},${m.h | 0}]`);
     }
   }
+  // Offer: the number disc (at its peak pulse size, ring included) covers at most 25 % of any product photo
+  if (st && st.tag === 'number disc') {
+    const r = (st.w / 2) * 1.0764;
+    const cxm = st.x + st.w / 2;
+    const cym = st.y + st.h / 2;
+    for (const m of marks) {
+      if (m.kind !== 'photo' || m.tag === 'breakout' || m.w <= 0 || m.h <= 0) continue;
+      let a = 0;
+      for (let x = Math.max(m.x, cxm - r) + 2; x < Math.min(m.x + m.w, cxm + r); x += 4) {
+        const h = Math.sqrt(Math.max(0, r * r - (x - cxm) ** 2));
+        a += 4 * Math.max(0, Math.min(m.y + m.h, cym + h) - Math.max(m.y, cym - h));
+      }
+      const share = a / (m.w * m.h);
+      if (share > 0.25) fails.push(`number disc covers ${Math.round(share * 100)}% of a photo [${m.x | 0},${m.y | 0},${m.w | 0}x${m.h | 0}]`);
+    }
+    if (st.x + st.w / 2 + r > sx0(st) + (state.fmt === 'reel916' ? 906 : 1040)) fails.push('number disc at its pulse peak passes the right limit');
+  }
   // body pages only (the order-steps tail page shows a small recap photo by design)
   const body = Math.ceil(c.items / c.per);
   const ph = marks.filter((m) => m.kind === 'photo' && m.x + m.w / 2 < body * 1080);
@@ -215,3 +232,5 @@ export async function sheet(fmt: 'feed45' | 'status916' | 'reel916', mode: 'layo
   return out.toDataURL('image/png').split(',')[1];
 }
 (window as unknown as Record<string, unknown>).r1f3 = { run, geometry, drawOne, sheet };
+
+const sx0 = (m: { x: number; w: number }) => Math.floor((m.x + m.w / 2) / 1080) * 1080;
