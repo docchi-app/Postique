@@ -273,7 +273,7 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         ctx.rotate((Math.max(-4, Math.min(4, L.tilt)) * Math.PI) / 180);
         ctx.translate(-(fb.x + fb.w / 2), -(fb.y + fb.h / 2));
       }
-      frame(sub, af.frame, fb, rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb, ...(decorate ? { caption: true, rot: L.rot ?? -1.4, seed: 5, decorate } : L.rot != null ? { rot: L.rot } : {}) });
+      frame(sub, af.frame, fb, rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb * (L.alt && rt.beat && !rt.beat.outro && rt.beat.seg % 2 === 1 ? L.alt : 1), ...(decorate ? { caption: true, rot: L.rot ?? -1.4, seed: 5, decorate } : L.rot != null ? { rot: L.rot } : {}) });
       if (L.tilt) ctx.restore();
       if (L.shade) {
         const h = Math.round(H * 0.4);

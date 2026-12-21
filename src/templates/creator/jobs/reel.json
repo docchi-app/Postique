@@ -19,8 +19,8 @@
   "circle"
  ],
  "signature": {
-  "scallop": "scallop",
-  "print": "print",
+  "scallop": "print",
+  "print": "bleed",
   "cameo": "cameo",
   "stack": "stack"
  },
@@ -82,19 +82,22 @@
    "name": "बिना अंडे का चॉकलेट केक",
    "price": "₹850",
    "w1": "बिना अंडे",
-   "w2": "रोज़ ताज़ा"
+   "w2": "रोज़ ताज़ा",
+   "w3": "1 किलो ₹850"
   },
   "food": {
    "name": "Eggless Chocolate Cake",
    "price": "₹850",
    "w1": "Eggless",
-   "w2": "Fresh daily"
+   "w2": "Fresh daily",
+   "w3": "1 kg ₹850"
   },
   "other": {
    "name": "Handloom Cotton Kurta",
    "price": "₹1,250",
    "w1": "Handmade",
-   "w2": "Small batch"
+   "w2": "Small batch",
+   "w3": "Free delivery"
   }
  }
 }

@@ -1,3 +1,4 @@
+import { bestProductName } from '../engine/doc/productwords';
 import { newDraft, type Draft } from '../ui/Editor';
 import { seqFields, seqOfLength, seqSlots } from '../engine/seq';
 import type { Img } from '../engine/types';
@@ -62,7 +63,11 @@ export function withItems(base: Draft, photoCount: number, listId?: string): Dra
 export type CreatorDraftIn = { job: JobId; fmt: Fmt; photos: CreatorPhoto[]; look?: Look; /** Price list: which of the kit's lists seeds the rows (default: the first). */ listId?: string; /** Words to start from (D's intake: the headline says "Fresh today" until an item is picked). */ text?: Record<string, string>; /** S1: made from the Today card. */ src?: 'today' };
 
 /** AC-B5: a job's true starter words (JobDoc.day1) in the kit's language: only words that are true for any shop (a label, a heading), never a number, price, date or name. */
-const day1Of = (job: JobId): Record<string, string> => jobDoc(job)?.day1?.[liveKit().lang === 'hi' ? 'hi' : 'en'] ?? {};
+const day1Of = (job: JobId): Record<string, string> => {
+  const w = jobDoc(job)?.day1?.[liveKit().lang === 'hi' ? 'hi' : 'en'] ?? {};
+  const best = job === 'cr-reel' ? bestProductName(liveKit()) : '';
+  return best ? { ...w, name: best } : w;
+};
 
 /** The draft of `createCreatorDraft`, built but NOT written: the editor opens it as a new post, which becomes a draft on the first real change. */
 export async function buildCreatorDraft(o: CreatorDraftIn): Promise<Draft> {
