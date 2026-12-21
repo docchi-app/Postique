@@ -232,6 +232,7 @@
   {
    "k": "items",
    "layout": "hero",
+   "layouts": true,
    "area": {
     "x": 72,
     "y": 380,

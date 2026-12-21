@@ -4,10 +4,10 @@ import type { Draft } from '../ui/Editor';
 import { liveKit } from './live';
 import { dotted } from './Dot';
 import { COPY_B, HINT_B, METER_STR, SEP } from './strings-b';
-import { CREATOR_SUBS, LookPanel, type CreatorSub } from './panels/look';
+import { subsFor, LookPanel, type CreatorSub } from './panels/look';
 import { ItemsPanel } from './panels/items';
 export type { CreatorSub } from './panels/look';
-export { CREATOR_SUBS } from './panels/look';
+export { CREATOR_SUBS, subsFor } from './panels/look';
 import { monthTitle } from '../templates/creator/kitdraw';
 import type { Field } from '../engine/types';
 import { fitSpec, fitWord } from '../templates/creator/fitspecs';
@@ -38,7 +38,7 @@ export function creatorTools(d: Draft, api: CreatorToolsApi): CreatorTools | nul
   if (!d.creator) return null;
   return {
     tools: d.tpl.beat ? ['items', 'music', 'look', 'words'] : ['items', 'words', 'look'],
-    subs: CREATOR_SUBS,
+    subs: subsFor(d),
     items: () => <ItemsPanel d={d} set={api.set} hi={api.hi} addPhotos={api.addPhotos} fillSlot={api.fillSlot} soft={api.soft} openNote={api.openNote} />,
     look: (horizontal, sub) => <LookPanel d={d} set={api.set} hi={api.hi} horizontal={horizontal} forceSub={sub} />,
   };

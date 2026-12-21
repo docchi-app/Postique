@@ -174,6 +174,9 @@ function normalizeCreator(c: unknown): CreatorState | undefined {
   const per = Number(o.perFrame);
   const show: Record<string, boolean> = {};
   if (o.show && typeof o.show === 'object') for (const [k, v] of Object.entries(o.show)) if (typeof v === 'boolean') show[k] = v;
+  // R1 fix-3: layout id per photos-per-frame count; absent/unknown = that count's default (an id the format lacks is ignored at draw time)
+  const layout: Record<number, string> = {};
+  if (o.layout && typeof o.layout === 'object') for (const [k, v] of Object.entries(o.layout)) if (/^[1-4]$/.test(k) && typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v)) layout[Number(k)] = v;
   return creatorState(job.id, job.formats.includes(o.fmt as Fmt) ? (o.fmt as Fmt) : job.formats[0], {
       style: l.style === 'bold' ? 'bold' : 'elegant',
       size: l.size === 'S' || l.size === 'L' ? l.size : 'M',
@@ -184,7 +187,7 @@ function normalizeCreator(c: unknown): CreatorState | undefined {
       // M1: absent = Lively (additive; a draft saved before motion reads back unchanged)
       ...(l.motion === 'calm' || l.motion === 'lively' || l.motion === 'bold' || l.motion === 'none' ? { motion: l.motion } : {}),
     },
-    { type, perFrame: Number.isInteger(per) && per >= 1 && per <= 8 ? per : 1, show },
+    { type, perFrame: Number.isInteger(per) && per >= 1 && per <= 8 ? per : 1, show, layout },
   );
 }
 

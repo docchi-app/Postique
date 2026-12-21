@@ -15,6 +15,7 @@ import { kenBurns, moPart, shakeOf, type MoClock } from './motion';
 import { FLOOR, fontOf, leadOf, trackOf, optsOf, type DocRole, type TextOpts } from './typeopts';
 import { STYLES } from './styles';
 import { boxFor, cellsOf, DEFAULT_AREA, SQUARE } from './itemlayout';
+import { layersOf, needsFlat, pickLayout, slotsOf } from './layouts';
 import { autoFrameDoc } from './frames';
 import { getPlugin } from '../../templates/plugins';
 import type { ColRole, Layer, PBox, TemplateDoc } from './types';
@@ -135,13 +136,17 @@ function drawItem(rt: Rt, i: number, cell: ReturnType<typeof cellsOf>[number], l
 
 /* ------------------------------------------------------------------ layers */
 
+/** The draft's layout picks, only for a doc whose items layer takes them. */
+const layoutSel = (rt: Rt) => (rt.doc.body.some((l) => l.k === 'items' && l.layouts) ? rt.c.layout : undefined);
+
 function holds(rt: Rt, w: NonNullable<Layer['when']>): boolean {
   if (typeof w === 'string') {
     const neg = w.startsWith('!');
     const key = neg ? w.slice(1) : w;
     return (!!wordOf(rt, key) || !!wordOf(rt, key, 0)) !== neg;
   }
-  if (w.items && (w.items === '1') !== (rt.page.items.length === 1)) return false;
+  // a one-item page draws the doc's own hero layers while its layout is `hero`; any other layout is the items layer's (R1 fix-3)
+  if (w.items && (w.items === '1') !== (rt.page.items.length === 1 && pickLayout(layoutSel(rt), 1, rt.H > 1500) === 'hero')) return false;
   if (w.kit === 'wa' && !rt.kit.wa?.number?.trim()) return false;
   if (w.frame) {
     const neg = w.frame.startsWith('!');
@@ -267,6 +272,15 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const tall = H > 1500;
       const area = L.area ?? DEFAULT_AREA[tall ? 'tall' : 'feed45'];
       const n = rt.page.items.length;
+      if (L.layout !== 'list') {
+        // R1 fix-3: the layout id for this many photos (a draft field per count), any layout with any frame
+        const id = pickLayout(layoutSel(rt), n, tall);
+        const slots = slotsOf(id, n, tall, area);
+        // a round frame in a slot too small for it: the post draws the print frame instead (the doc offers it as the safe one)
+        const flat = (rt.look.frame === 'roundel' && needsFlat(slots)) || (rt.look.frame === 'tag' && needsFlat(slots, 300)) ? ('print' as const) : undefined;
+        slots.forEach((s, i) => layersOf(s, i, tall, flat, L.loud === undefined ? 'price' : L.loud).forEach((l) => drawLayerAt(rt, l, { on: false })));
+        return;
+      }
       const cells = cellsOf(L.layout, n, area, tall);
       const loud = L.loud === undefined ? 'price' : L.loud;
       cells.forEach((c, i) => drawItem(rt, i, c, loud, L.layout));
