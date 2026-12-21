@@ -13,7 +13,7 @@ import type { Song } from './types';
  * Version of the hit finder (hits.ts) that wrote a record's `hits`. A record without it has not been looked at yet and is analysed again, once, in the
  * background (see `migrateHits`); `hits: []` with the version means "looked, found none" and is never looked at again. Bump it to look again at every song.
  */
-const HITS_V = 1;
+const HITS_V = 2;
 /** A look at a song that did not end (the Worker died, the tab was killed) is tried again in the next session, this many times, then the song counts as "found none". */
 const HITS_TRIES = 3;
 let migrationScheduled = false;
