@@ -15,7 +15,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 export const festivalOfGreeting = (greet: string): Festival | undefined => FESTIVALS.find((f) => same(f.greet[0], greet) || same(f.greet[1], greet));
 
 registerPlugin('festMotif', (rt: Rt, box: PBox) => {
-  getPlugin('motifLine')?.(rt, box, { motif: festivalOfGreeting(wordOf(rt, 'greet'))?.motif ?? 'jharokha' });
+  getPlugin('motifLine')?.(rt, box, { motif: festivalOfGreeting(wordOf(rt, 'greet'))?.motif ?? 'jharokha', run: true });
 });
 
 registerPlugin('festOrder', (rt: Rt, box: PBox) => {
@@ -23,5 +23,6 @@ registerPlugin('festOrder', (rt: Rt, box: PBox) => {
   if (!date) return;
   const f = festivalOfGreeting(wordOf(rt, 'greet'));
   const line = f ? orderLine(f, date, rt.hi) : rt.hi ? `ऑर्डर ${date} तक खुले हैं` : `Orders open till ${date}`;
-  drawWord(rt, line, { role: 'label', box, max: 32, min: 26, lines: 1, col: ink2(rt.th), tag: 'order line', dropLong: true });
+  // the sales line: Body 38 down to 30, then it wraps to 2 lines (never silently dropped)
+  drawWord(rt, line, { role: 'body', box, max: 38, min: 30, lines: 2, col: ink2(rt.th), tag: 'order line' });
 });

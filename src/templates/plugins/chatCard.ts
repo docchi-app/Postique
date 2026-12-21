@@ -53,3 +53,27 @@ function chatCard(rt: Rt, box: PBox, a: Record<string, string | number | boolean
   ctx.restore();
 }
 registerPlugin('chatCard', chatCard);
+
+/** `chatFade` (SHOULD 1): after a screenshot card, a soft fade of the mat colour over its top and bottom 40 px, so a bubble the privacy crop cut never touches the card edge. */
+registerPlugin('chatFade', (rt: Rt, box: PBox, a: Record<string, string | number | boolean>) => {
+  const { ctx } = rt.cx;
+  const tilt = Math.max(-4, Math.min(4, num(a.tilt, 0)));
+  const cx0 = box.x + box.w / 2;
+  const cy0 = box.y + box.h / 2;
+  ctx.translate(cx0, cy0);
+  ctx.rotate((tilt * Math.PI) / 180);
+  ctx.translate(-cx0, -cy0);
+  const F = 40;
+  const m = rt.th.mat;
+  const clear = 'rgba(255,255,255,0)';
+  const g1 = ctx.createLinearGradient(0, box.y, 0, box.y + F);
+  g1.addColorStop(0, m);
+  g1.addColorStop(1, clear);
+  const g2 = ctx.createLinearGradient(0, box.y + box.h - F, 0, box.y + box.h);
+  g2.addColorStop(0, clear);
+  g2.addColorStop(1, m);
+  ctx.fillStyle = g1;
+  ctx.fillRect(box.x, box.y, box.w, F);
+  ctx.fillStyle = g2;
+  ctx.fillRect(box.x, box.y + box.h - F, box.w, F);
+});

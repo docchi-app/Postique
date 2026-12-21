@@ -33,8 +33,16 @@
  ],
  "phrases": {
   "date": {
-   "en": ["today", "this Sunday", "this weekend"],
-   "hi": ["आज", "इस रविवार", "इस वीकेंड"]
+   "en": [
+    "today",
+    "this Sunday",
+    "this weekend"
+   ],
+   "hi": [
+    "आज",
+    "इस रविवार",
+    "इस वीकेंड"
+   ]
   },
   "greet": {
    "en": [
@@ -86,6 +94,14 @@
    "greet": "Happy Diwali",
    "name": "Festive Kurta Set",
    "price": "₹1,850"
+  }
+ },
+ "day1": {
+  "en": {
+   "greet": "Happy Diwali"
+  },
+  "hi": {
+   "greet": "दिवाली की शुभकामनाएँ"
   }
  }
 }

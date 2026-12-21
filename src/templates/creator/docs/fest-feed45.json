@@ -112,12 +112,15 @@
    "k": "plugin",
    "name": "festMotif",
    "box": {
-    "x": 770,
-    "y": 44,
-    "w": 240,
-    "h": 190
+    "x": 72,
+    "y": 206,
+    "w": 936,
+    "h": 36
    },
-   "part": "motif"
+   "part": "motif",
+   "args": {
+    "run": true
+   }
   },
   {
    "k": "photo",
@@ -172,9 +175,9 @@
    "name": "festOrder",
    "box": {
     "x": 72,
-    "y": 1170,
+    "y": 1150,
     "w": 936,
-    "h": 40
+    "h": 84
    }
   },
   {

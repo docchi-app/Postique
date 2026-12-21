@@ -62,6 +62,7 @@ export function chatLayersOf(id: string, n: number, A: PBox, flat?: FrameId): La
   const cards = plan(isChatLayout(id, n) ? id : defaultChatLayout(n), n, A);
   const out: Layer[] = [];
   cards.forEach((c, i) => out.push({ k: 'photo', box: c.box, of: 'item', index: i, zoom: 1, crop: CHAT_CROP, blur: 'top-line', ...(flat ? { frames: [flat] } : {}), ...(c.tilt ? { tilt: c.tilt } : {}) }));
+  cards.forEach((c) => out.push({ k: 'plugin', name: 'chatFade', box: c.box, args: { tilt: c.tilt ?? 0 } }));
   cards.forEach((c, i) => {
     if (c.side) {
       out.push({ k: 'text', field: 'line', of: 'item', item: i, role: 'display', box: { ...c.cap, h: c.cap.h - 70 }, fit: { max: 56, min: 30, lines: 5 }, hideEmpty: true });

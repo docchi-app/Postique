@@ -109,7 +109,22 @@
    ]
   }
  ],
- "motion": { "parts": { "cards": { "move": "drop", "t": 0.2 } } },
+ "motion": {
+  "parts": {
+   "quote": {
+    "move": "pop",
+    "t": 0.1
+   },
+   "head": {
+    "move": "type",
+    "t": 0.2
+   },
+   "cards": {
+    "move": "rise",
+    "t": 1.0
+   }
+  }
+ },
  "head": [],
  "body": [
   {
@@ -118,10 +133,24 @@
   },
   {
    "k": "wordmark",
-   "x": 72,
+   "x": 230,
    "y": 262,
    "size": 40,
    "maxW": 520
+  },
+  {
+   "k": "plugin",
+   "name": "quoteMark",
+   "box": {
+    "x": 72,
+    "y": 232,
+    "w": 160,
+    "h": 170
+   },
+   "args": {
+    "size": 240
+   },
+   "part": "quote"
   },
   {
    "k": "text",
@@ -129,26 +158,29 @@
    "role": "display",
    "box": {
     "x": 72,
-    "y": 330,
+    "y": 350,
     "w": 936,
-    "h": 130
+    "h": 100
    },
    "fit": {
-    "max": 84,
+    "max": 64,
     "min": 44,
     "lines": 1
    },
-   "loud": true
+   "loud": true,
+   "part": "head"
   },
   {
    "k": "items",
    "layout": "hero",
-   "chat": true, "family": "chat", "part": "cards",
+   "chat": true,
+   "family": "chat",
+   "part": "cards",
    "area": {
     "x": 72,
-    "y": 520,
+    "y": 540,
     "w": 936,
-    "h": 1010
+    "h": 990
    },
    "loud": false
   },
@@ -185,9 +217,9 @@
   {
    "k": "wordmark",
    "x": 72,
-   "y": 262,
-   "size": 40,
-   "maxW": 520
+   "y": 420,
+   "size": 96,
+   "maxW": 800
   },
   {
    "k": "text",
@@ -195,7 +227,7 @@
    "role": "display",
    "box": {
     "x": 72,
-    "y": 760,
+    "y": 640,
     "w": 936,
     "h": 300
    },
@@ -209,10 +241,26 @@
   },
   {
    "k": "cta",
-   "y": 1280
+   "y": 1080
   }
  ],
  "tailWhen": {
   "kit": "wa"
- }
+ },
+ "changes": [
+  {
+   "kind": "text",
+   "scope": "local",
+   "at": 0.2,
+   "keep": "may"
+  },
+  {
+   "kind": "end",
+   "scope": "full",
+   "at": 5.2,
+   "keep": "must",
+   "land": "down"
+  }
+ ],
+ "duration": 8
 }
