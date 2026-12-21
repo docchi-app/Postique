@@ -1,5 +1,5 @@
 # Transitions core (one engine, beat-landed)
-Status: planned (spec + mockup now; build after fix-3 merges) · Tier: T2 · Branch: feat/transitions-core (later) · Decisions: D-085, D-086
+Status: spec round 2 (mockup sent; build after fix-3 merges) · Tier: T2 · Branch: feat/transitions-core (later) · Decisions: D-085, D-086
 Report to: session_01DKV8riVgfU8UeVER97FWnd
 
 ## Goal
@@ -27,6 +27,9 @@ AC2 With music, every change frame is within 1 frame of a beat (downbeat preferr
 AC3 Each named transition is visibly different from Auto and from each other on every Reel template (frame diff > threshold).
 AC4 Preview = export (same frames), Personal and Creator.
 AC5 Row hidden for non-video; no regression in existing suites; export time within +10%.
+
+## DA round 1 (research/transitions-core-da.md on da/transitions-core bc68125)
+MUST taken all 5: one Schedule {land,len,type} for preview/export/tiles/QA (replaces boundaries() + Creator frameAt/CUT); change points as data {kind,scope,keep,land}; window wholly before land, length from beat grid + strength, punch ≤3 f tail, clamp 0.45 gap; tempo/overflow rules (unit 2 >150 BPM, must never dropped, low conf = no music); Auto strength mix never equal to a named one. Owner answers D-087 (Creator with music IN this round; Personal gets Look Motion).
 
 ## Mockup (owner asked first, before build)
 Clips 9:16 for: Twelve frames (Personal noCuts), one Personal photo-cut Reel, one Creator template, Countdown. Before vs after, with music, a beat marker overlay. On design/transitions-core; owner review page.
