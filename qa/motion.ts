@@ -52,13 +52,15 @@ function build(j: Job): { input: RenderInput; tpl: Template } {
   const kit = FAKE_KITS[j.kit];
   const tpl = withPerFrame(TEMPLATES.find((t) => t.id === j.tpl)!, j.per ?? 1);
   const look: Look = { ...JOBS[j.job].defaults(kit), motion: j.level, ...(j.frame ? { frame: j.frame } : {}) };
-  const seq = seqOfLength(tpl.seq!, j.n);
-  const ids = seq.map((s) => s.id);
+  // a Reel has no seq: one page with every item (b1..bN)
+  const seq = tpl.seq ? seqOfLength(tpl.seq, j.n) : undefined;
+  const ids = seq ? seq.map((s) => s.id) : Array.from({ length: j.n }, (_, i) => `b${i + 1}`);
   const fixed = tpl.seq?.fixed ?? 0;
   const photos = [...Array.from({ length: fixed }, (_, i) => photo(i)), ...ids.map((_, i) => photo(i))];
   const text: Record<string, string> = { ...JOBS[j.job].sample(kit) };
+  if (!seq) ids.forEach((id, i) => Object.assign(text, { [`${id}.name`]: ['Fudge brownies', 'Brown butter cookies', 'Plum cake', 'Kaju katli'][i % 4], [`${id}.price`]: String(380 + i * 40) }));
   if (j.job === 'cr-prices') ids.forEach((id, i) => Object.assign(text, { [`${id}.name`]: ['Fudge brownies', 'Brown butter cookies', 'Plum cake'][i % 3], [`${id}.price`]: String(380 + i * 40) }));
-  const input: RenderInput = { template: tpl, photos, text, accent: tpl.accents[0], watermark: false, seq, creator: { kit, look, fmt: j.fmt, sharp: photos.map(() => true), perFrame: j.per ?? 1, ...(j.layout ? { layout: { [j.per ?? 1]: j.layout } } : {}) } };
+  const input: RenderInput = { template: tpl, photos, text, accent: tpl.accents[0], watermark: false, ...(seq ? { seq } : {}), creator: { kit, look, fmt: j.fmt, sharp: photos.map(() => true), perFrame: j.per ?? 1, ...(j.layout ? { layout: { [j.per ?? 1]: j.layout } } : {}) } };
   return { input, tpl };
 }
 

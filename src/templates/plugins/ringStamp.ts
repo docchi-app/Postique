@@ -11,7 +11,7 @@ import { fitSpec, fitWord } from '../creator/fitspecs';
 import { INK, PAPER, face, isHi } from '../creator/paint';
 import { addMark, txt } from '../creator/kitdraw';
 import { moPart } from '../../engine/doc/motion';
-import { layersOf, pickLayout, slotsOf } from '../../engine/doc/layouts';
+import { layersOf, pickLayout, skipOf, slotsOf } from '../../engine/doc/layouts';
 import { registerPlugin } from './index';
 
 const fontsIn = () => !!document.fonts && document.fonts.check('600 20px "Inter Tight"') && document.fonts.check('700 20px Mukta', 'आ');
@@ -68,7 +68,7 @@ function layoutAnchor(rt: Rt, story: boolean, D: number): { x: number; y: number
   const it = rt.doc.body.find((l) => l.k === 'items' && l.layouts);
   const n = rt.page.items.length;
   if (!it || it.k !== 'items') return undefined;
-  const id = pickLayout(rt.c.layout, n, story, !!it.noFull);
+  const id = pickLayout(rt.c.layout, n, story, skipOf(it));
   if (n === 1 && id === 'hero') return undefined;
   const area = it.area ?? (story ? { x: 72, y: 380, w: 936, h: 1160 } : { x: 72, y: 150, w: 936, h: 1000 });
   const slots = slotsOf(id, n, story, area);

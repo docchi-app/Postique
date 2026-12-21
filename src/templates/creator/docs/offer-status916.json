@@ -116,6 +116,10 @@
   {
    "k": "items",
    "layout": "hero",
+   "layouts": true,
+   "noFull": true,
+   "skip": ["3:zigzag", "4:zigzag"],
+   "loud": false,
    "plugin": "ticketStub",
    "args": {
     "fmt": "status916"

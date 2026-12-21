@@ -86,17 +86,22 @@ function table(tall: boolean) {
   return (CACHE[k] ??= Object.fromEntries(Object.entries(optionsFor(tall)).map(([n, l]) => [n, l.map((o) => ({ ...o, name: NM[o.id], nameHi: HI[o.id] }))])));
 }
 /** The layouts offered for `n` photos per frame in this format (first = the default). */
-export function layoutsFor(n: number, tall: boolean, noFull = false): LayoutOpt[] {
+export function layoutsFor(n: number, tall: boolean, noFull: boolean | readonly string[] = false): LayoutOpt[] {
   const l = table(tall)[n] ?? [];
-  return noFull ? l.filter((o) => o.id !== 'full') : l;
+  const ex = exOf(noFull);
+  return ex.length ? l.filter((o) => !ex.includes(o.id) && !ex.includes(`${n}:${o.id}`)) : l;
 }
+/** What a doc leaves out: `true` = Full bleed (the old noFull flag), or a list of ids (all counts) / `count:id` pairs (one count). */
+export const exOf = (x: boolean | readonly string[] | undefined): readonly string[] => (x === true ? ['full'] : x || []);
+/** The exclusions of an items layer (`noFull` + `skip`). */
+export const skipOf = (l: { noFull?: boolean; skip?: string[] }): string[] => [...(l.noFull ? ['full'] : []), ...(l.skip ?? [])];
 /** Defaults: 1 hero, 2 sbs, 3 hero2 (feed) / rows (status), 4 grid. */
 export const defaultLayout = (n: number, tall: boolean): string => (n === 3 ? (tall ? 'rows' : 'hero2') : n === 2 ? 'sbs' : n === 4 ? 'grid' : 'hero');
 /** The id to use: the person's pick for `n` if this format offers it, else the default. */
 /** Roundel (and any round frame) needs room: below this short side of a slot the whole post draws the print frame instead, so photos are never tiny. */
 export const ROUND_MIN = 400;
 export const needsFlat = (slots: Slot[], min = ROUND_MIN) => slots.some((s) => s.p !== 'full' && Math.min(s.p.w, s.p.h) < min);
-export function pickLayout(sel: Record<number, string> | undefined, n: number, tall: boolean, noFull = false): string {
+export function pickLayout(sel: Record<number, string> | undefined, n: number, tall: boolean, noFull: boolean | readonly string[] = false): string {
   const id = sel?.[n];
   return id && layoutsFor(n, tall, noFull).some((o) => o.id === id) ? id : defaultLayout(n, tall);
 }

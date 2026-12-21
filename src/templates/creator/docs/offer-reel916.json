@@ -116,6 +116,10 @@
   {
    "k": "items",
    "layout": "hero",
+   "layouts": true,
+   "noFull": true,
+   "skip": ["4:herostrip", "4:offset", "4:zigzag"],
+   "loud": false,
    "plugin": "ticketStub",
    "args": {
     "fmt": "reel916"

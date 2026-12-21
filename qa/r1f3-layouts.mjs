@@ -49,17 +49,22 @@ await mp.page.goto(srv.url + '/qa/motion.html');
 await mp.page.waitForFunction(() => window.qa);
 await mp.page.evaluate(() => window.qa.init());
 const MV = [[1, 'full'], [2, 'bigsmall'], [3, 'stagger'], [4, 'herostrip']];
-for (const [fmt, tpl] of [['feed45', 'cr-newin'], ['status916', 'cr-newin-status916']])
-  for (const [per, layout] of MV) {
-    const j = { job: 'cr-newin', fmt, tpl, n: per + 1, level: 'lively', kit: 'k1', per, layout };
+const OV = [[1, 'side'], [2, 'bigsmall'], [3, 'stagger'], [4, 'offset']];
+const OVF = [[1, 'side'], [2, 'bigsmall'], [3, 'stagger'], [4, 'grid']]; // 4-up offset is not offered on the Offer post (skip list)
+// Offer (O1): the ticket's own choreography reads the layout's slot rects; one export per count on Post, Status and Reel
+for (const [job, fmt, tpl, set] of [['cr-newin', 'feed45', 'cr-newin', MV], ['cr-newin', 'status916', 'cr-newin-status916', MV], ['cr-offer', 'feed45', 'cr-offer-feed45', OVF], ['cr-offer', 'status916', 'cr-offer', OV], ['cr-offer', 'reel916', 'cr-offer-reel916', OV]])
+  for (const [per, lay0] of set) {
+    const layout = fmt === 'reel916' && lay0 === 'offset' ? 'grid' : lay0; // offset is not offered on the Reel (the doc's skip list)
+    const j = { job, fmt, tpl, n: fmt === 'reel916' ? per : per + 1, level: 'lively', kit: 'k1', per, layout };
     let e;
     for (let t = 0; t < 2; t++) {
       e = await mp.page.evaluate((x) => window.qa.encode(x), j).catch((er) => ({ err: String(er).slice(0, 120) }));
       if (!e.err) break;
       await mp.page.waitForFunction(() => window.qa).catch(() => 0);
     }
-    const sc = e.err ? null : await mp.page.evaluate((x) => window.qa.scan(x), j);
-    ok(`video ${fmt} ${per}-up ${layout}: exports (${e.err ?? e.clips.map((c) => c.bytes).length + ' clip(s), ' + e.clips.map((c) => c.seconds.toFixed(1) + 's').join('+')}), no empty/black frames`, !e.err && e.clips.every((c) => c.bytes > 20000) && (sc.minRatio === null || sc.minRatio >= 0.35) && sc.blackMax <= sc.blackBase, e.err ?? `min content ${sc.minRatio?.toFixed(2) ?? 'n/a (carousel)'}`);
+    const sc = e.err || fmt === 'reel916' ? null : // the Reel opens from black by design (the one-item classic scores the same), so it is scanned only for the export
+       await mp.page.evaluate((x) => window.qa.scan(x), j);
+    ok(`video ${tpl} ${per}-up ${layout}: exports (${e.err ?? e.clips.map((c) => c.bytes).length + ' clip(s), ' + e.clips.map((c) => c.seconds.toFixed(1) + 's').join('+')}), no empty/black frames`, !e.err && e.clips.every((c) => c.bytes > 20000) && (!sc || ((sc.minRatio === null || sc.minRatio >= 0.35) && sc.blackMax <= sc.blackBase)), e.err ?? (sc ? `min content ${sc.minRatio?.toFixed(2) ?? 'n/a (carousel)'}` : 'export only'),);
   }
 await mp.browser.close();
 await browser.close();
