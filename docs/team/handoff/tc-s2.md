@@ -25,3 +25,8 @@ Clips (silent, 360 px, no beat overlay): design/transitions-core/s2/{fast-170bpm
 - ekdor stations are camera pans of one scene: a full-frame transition over each is per AC1; mark them `own` in ekdor.ts changes() if the owner dislikes it on review.
 - `qa/transitions.mjs` needs vite on :5173. Preview = export: both call renderFrame -> same schedule, hash in the key; no separate check beyond that.
 - S4: TransitionRow tiles still use WINDOWS/old compose params; plan strength is NOT yet set by any UI (reel.motion absent = song tag else Lively).
+
+## Round 2 (lead fixes, 2nd commit)
+- Section-end fills: detector now also emits `fill` hits (new Hit kind, same strict endFill rule, any beat of the song; song-end fill stays `roll`). The plan ignores `fill` except in the last 1.5 s before the section end (outroFrame, or the reel end), where 3+ of them become roll cuts (Lively/Bold; Calm ignores). hitCuts' accent branch now guards on kind==='accent'. library.ts validator accepts 'fill'. mine.ts HITS_V NOT bumped: My songs analysed before keep no fills until re-analysed (bump to 2 if the lead wants them re-run).
+- QA: hits-detect (mid-song fill found as fill, none without), hits.mjs plan cases (fill before the section end = roll cuts, Calm ignores, 4 s earlier none, 2 hits none, no fill = old plan). All suites green.
+- Sound clips (*-sound.mp4, same folder, real song audio from music/v1): fast-170bpm (Baraat sped x1.17), fill-at-end-baraat (real fill+drop), twelve-frames-noCuts-dhol, mid-song-section-end-fill-nodrop (Baraat from 6.5 s, drop hit removed and rolls turned into `fill` hits, the end card at 13.25 s where the real fill ends: 4 roll cuts).
