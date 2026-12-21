@@ -32,6 +32,8 @@ export type ShareSubject = {
   /** Persist the number into the kit (the live kit re-renders posts with "Order on WhatsApp …"). */
   saveNumber(digits: string): Promise<void>;
   /** Make the files for one format (shareRender). `progress` is 0..1; `signal` cancels a Reel; `number` is the one just typed (newer than the kit store's copy). */
+  /** S3: what a video of this post depends on besides its words (song id, start, Look Motion strength, transition): part of the cache key. The Editor fills it from draft.reel + look.motion. */
+  mkey?: string;
   render(fmt: Fmt, o: { progress?: (p: number) => void; signal?: AbortSignal; number?: string; motion?: boolean }): Promise<Exported[]>;
   /** M1.4: this format can leave as a motion video (a doc post whose Look.motion is not None). Absent = photo only. */
   canMotion?(fmt: Fmt): boolean;
@@ -245,7 +247,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     const so = { ...o, number };
     // Video is made on demand (it is big and slow).
     if (fmt === 'reel916' || o.motion) return subject.render(fmt, so);
-    const k = `${number ?? ''}|${fmt}`;
+    const k = `${number ?? ''}|${fmt}|${subject.mkey ?? ''}`;
     let p = cache.current.get(k);
     if (!p) {
       p = subject.render(fmt, so);

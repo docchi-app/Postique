@@ -5,7 +5,14 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { motionPainter, motionPlan } from "../engine/export";
-import { motionLevel } from "../engine/doc/motion";
+import { motionLevel, type MotionBeat } from "../engine/doc/motion";
+import * as player from "../music/player";
+import { decodeRange } from "../music/section";
+import { getSong, songBytes } from "../music/songs";
+import { reelClock } from "../ui/reels/useSound";
+import { beatSourceFor, sectionStart } from "../ui/reels/reel";
+import type { ReelChoice } from "../engine/beat/choice";
+import type { Song } from "../music/types";
 import type { RenderInput } from "../engine/render";
 import { PEEK } from "../engine/strip";
 import { reducedMotion } from "../ui/motion";
@@ -25,7 +32,11 @@ type Props = {
   hidden: boolean;
   label: string;
   stopLabel: string;
+  /** The draft's `reel` (the song chosen in the editor). With a song the clip is timed on its beats and runs on the AUDIO clock (9:16 only). */
+  reel?: ReelChoice;
 };
+
+type Tune = { beat: MotionBeat; song: Song; start: number; vol: number };
 
 export function MotionPlay({
   input,
@@ -36,6 +47,7 @@ export function MotionPlay({
   hidden,
   label,
   stopLabel,
+  reel,
 }: Props) {
   const [playing, setPlaying] = useState(false);
   const cv = useRef<HTMLCanvasElement>(null);
@@ -43,6 +55,25 @@ export function MotionPlay({
   inRef.current = input;
   const slideRef = useRef(slide);
   slideRef.current = slide;
+  // The chosen song, resolved once per choice: its beats time the clip, its audio is the clock. No song / not ready = the steady rhythm on wall time.
+  const tune = useRef<Tune | null>(null);
+  const m = reel?.music;
+  useEffect(() => {
+    tune.current = null;
+    if (!m || !(m.vol > 0)) return;
+    let live = true;
+    void getSong(m.src, m.id)
+      .then((song) => {
+        const beat = beatSourceFor(song, m);
+        if (!live || !song || !beat?.beats?.length) return;
+        const downs = song.downbeats?.length ? beat.beats.flatMap((b, j) => (song.downbeats!.some((d) => Math.abs(d - b) < 0.06) ? [j] : [])) : undefined;
+        tune.current = { beat: { bpm: beat.bpm, beats: beat.beats, ...(downs?.length ? { downs } : {}), ...(song.conf !== undefined ? { conf: song.conf } : {}) }, song, start: sectionStart(m, beat), vol: m.vol };
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [m?.src, m?.id, m?.start, m?.sync, m?.vol]); // eslint-disable-line react-hooks/exhaustive-deps
   const level = input.creator ? motionLevel(input.creator.look) : "none";
   const off = hidden || level === "none";
 
@@ -86,7 +117,8 @@ export function MotionPlay({
     const c = cv.current;
     if (!playing || !c) return;
     const inp = inRef.current;
-    const plan = motionPlan(inp);
+    const tn = inp.creator?.fmt === "feed45" ? null : tune.current;
+    const plan = motionPlan(inp, tn?.beat);
     const k =
       plan.clips.length > 1
         ? Math.min(slideRef.current, plan.clips.length - 1)
@@ -120,13 +152,17 @@ export function MotionPlay({
     );
     c.width = w;
     c.height = Math.round((w * plan.H) / 1080);
-    const painter = motionPainter(inp, c, plan.clips[k]);
+    const painter = motionPainter(inp, c, plan.clips[k], plan.sched[k]);
     let raf = 0;
     let t0 = 0;
+    let gone = false;
+    let sounding = false;
     const stop = () => setPlaying(false);
     const tick = (now: number) => {
       t0 ||= now;
-      const t = (now - t0) / 1000;
+      // the audio clock when the song plays (cuts stay on the beat whatever the frame rate), else wall time
+      const ac = sounding ? reelClock() : null;
+      const t = ac !== null && tn ? ac - tn.start : (now - t0) / 1000;
       if (t >= secs) return stop();
       // S2: a frame that throws must not leave the overlay over the still: stop and drop it
       try {
@@ -140,9 +176,25 @@ export function MotionPlay({
       raf = requestAnimationFrame(tick);
     };
     c.dataset.n = "0";
-    raf = requestAnimationFrame(tick);
+    const begin = () => !gone && (raf = requestAnimationFrame(tick));
+    if (tn && plan.sched[k].music) {
+      // the tap that started this is the gesture the sound needs; a start with no gesture (auto-play after an edit) plays silent on wall time
+      player.unlock();
+      void (async () => {
+        try {
+          const decoded = tn.song.src === "mine" ? await songBytes("mine", tn.song.id).then((b) => decodeRange(b, tn.start, secs)) : undefined;
+          await player.play(tn.song, { tag: "reel", from: tn.start, to: tn.start + secs, loop: false, at: tn.start, gain: tn.vol, ...(decoded ? { decoded } : {}) });
+          sounding = !gone;
+        } catch {
+          sounding = false;
+        }
+        begin();
+      })();
+    } else begin();
     document.addEventListener("visibilitychange", stop);
     return () => {
+      gone = true;
+      if (sounding && player.state().tag === "reel") player.stop();
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", stop);
       painter.free();

@@ -6,8 +6,8 @@ import { isCarousel, isPuzzle, SLIDE_H, SLIDE_W, TILE_H, TILE_W } from './types'
 import { isNative } from '../platform';
 import { noteLadder, noteRecording, noteTranscodeInfo } from '../platform/measure';
 import type { TranscodeBackend, TranscodeSession } from '../platform/transcodeApi';
-import { clipSeconds, frameAt, CUT, type MoClock } from './doc/motion';
-import { motionLevel } from './doc/motion';
+import { frameIn, mixWindow, motionLevel, motionSchedule, type MoClock, type MotionBeat } from './doc/motion';
+import type { Schedule } from './trans/types';
 import { AUDIO_BITRATE, MAX_VIDEO_BYTES, retryBitrate, rungBitrate, VIDEO_BITRATE, videoBitrate } from './videoBudget';
 import type { AudioPath, AudioWhy, Music, PreparedAudio } from './audioExport';
 
@@ -987,50 +987,55 @@ export async function exportVideo(input: RenderInput, onProgress: (p: number) =>
 /**
  * Motion video of a Creator doc post (M1, D-077..D-080). 9:16 (Status / Story): ONE clip of every frame, n × T(n) s ≤ 24 s (M1.2). 4:5: one clip per
  * slide at T(1) = 5 s, never stitched. A clip starts and ends on the settle pose (= the still), frame to frame is a 0.3 s cross-cut, the last frame
- * dissolves into frame 0, so the loop is seamless. Silent (music is added by the Share sheet's own path, not here). `Look.motion` 'none' = no video.
+ * dissolves into frame 0, so the loop is seamless. Silent unless `exportMotion` is given a song (9:16 only). `Look.motion` 'none' = no video.
  */
 export type MotionClip = Exported & { seconds: number; webm: boolean };
-export function motionPlan(input: RenderInput) {
+export type MotionMusic = { beat: MotionBeat; src: Blob | ArrayBuffer; start: number; vol: number };
+/** `music` = the song's beats (9:16 only; 4:5 clips stay silent and untimed). Every clip has its Schedule: preview, export and QA read the same one. */
+export function motionPlan(input: RenderInput, music?: MotionBeat) {
   const cr = input.creator;
   const pages = inputPages(input);
   const feed = cr?.fmt === 'feed45';
   const H = feed ? FEED_H : OUT_H;
   const clips: number[][] = feed ? Array.from({ length: pages }, (_, i) => [i]) : [Array.from({ length: pages }, (_, i) => i)];
-  return { H, clips, seconds: clips.map((l) => clipSeconds(l.length)) };
+  const lvl = cr ? motionLevel(cr.look) : 'lively';
+  const sched: Schedule[] = clips.map((l) => motionSchedule(l.length, lvl === 'none' ? 'lively' : lvl, feed ? undefined : music));
+  return { H, clips, sched, seconds: sched.map((x) => x.frames / 30) };
 }
 
-/** The painter of one clip: `list` = the page numbers of its frames, in order. `b` is the helper canvas of a cross-cut. Exported for the loop QA. */
-export function motionPainter(input: RenderInput, c: HTMLCanvasElement, list: number[]) {
+/** The painter of one clip: `list` = the page numbers of its frames, in order, `sched` its Schedule (default: no song). `b` is the helper canvas of a cross-cut. Exported for the loop QA. */
+export function motionPainter(input: RenderInput, c: HTMLCanvasElement, list: number[], sched?: Schedule) {
   const n = list.length;
   const level = motionLevel(input.creator!.look);
+  const sch = sched ?? motionSchedule(n, level === 'none' ? 'lively' : level);
   const b = document.createElement('canvas');
   b.width = c.width;
   b.height = c.height;
+  let a: HTMLCanvasElement | undefined; // the outgoing side of a slide / zoom (a dissolve draws over the canvas itself)
   const paint = (cv: HTMLCanvasElement, page: number, mo: MoClock | undefined, lt: number) =>
     renderFrame(cv, { ...input, creator: { ...input.creator!, ...(mo ? { mo } : {}) } }, lt, { x: page * SLIDE_W, w: SLIDE_W });
   const draw = (t: number) => {
-    const { i, lt, T } = frameAt(t, n);
-    const mo = (k: number, l: number): MoClock => ({ lt: l, T, first: k === 0, level });
-    if (n > 1 && t >= n * T - 1e-6) return paint(c, list[0], undefined, 0); // the loop's last frame IS frame 0's settle pose
-    paint(c, list[i], mo(i, lt), lt);
-    if (n < 2 || lt < T - CUT) return;
-    // the cut: the next frame (or, after the last, frame 0 at rest) dissolves in over CUT seconds
-    const u = (lt - (T - CUT)) / CUT;
-    const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    if (n > 1 && t >= sch.frames / 30 - 1e-6) return paint(c, list[0], undefined, 0); // the loop's last frame IS frame 0's settle pose
+    const { i, lt, T, end, ch } = frameIn(sch, n, t);
+    paint(c, list[i], { lt, T, first: i === 0, level }, lt);
+    if (n < 2 || !ch || ch.len <= 0 || t < (end - ch.len) / 30 - 1e-9) return;
+    // the cut: the next frame (or, after the last, frame 0 at rest) mixes in over the window, which ends exactly on `land`
+    const u = (t - (end - ch.len) / 30) / (ch.len / 30);
     const next = i < n - 1 ? i + 1 : 0;
-    paint(b, list[next], i < n - 1 ? mo(next, lt - T) : undefined, i < n - 1 ? lt - T : 0);
+    const nt = frameIn(sch, n, i < n - 1 ? end / 30 : 0);
+    paint(b, list[next], i < n - 1 ? { lt: t - end / 30, T: nt.T, first: false, level } : undefined, i < n - 1 ? t - end / 30 : 0);
     const g = c.getContext('2d')!;
-    g.save();
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.globalAlpha = e;
-    g.drawImage(b, 0, 0);
-    g.restore();
+    if (ch.type === 'fade' || ch.type === 'flash' || ch.type === 'glitch') return mixWindow(g, c.width, c.height, 'fade', undefined, u, c, b);
+    if (!a) ((a = document.createElement('canvas')), (a.width = c.width), (a.height = c.height));
+    a.getContext('2d')!.drawImage(c, 0, 0);
+    mixWindow(g, c.width, c.height, ch.type, ch.dir, u, a, b);
   };
-  return { draw, free: () => (b.width = 0) };
+  return { draw, free: () => ((b.width = 0), a && (a.width = 0)) };
 }
 
-export async function exportMotion(input: RenderInput, onProgress: (p: number) => void, opts?: SaveOpts): Promise<MotionClip[]> {
-  const { H, clips, seconds } = motionPlan(input);
+/** The motion video of a Creator post. With `music` the 9:16 clip carries the song (audio from its start, faded out at the end); a song that cannot be decoded or muxed gives a silent video, never a failed share. */
+export async function exportMotion(input: RenderInput, onProgress: (p: number) => void, opts?: SaveOpts, music?: MotionMusic): Promise<MotionClip[]> {
+  const { H, clips, seconds, sched } = motionPlan(input, music?.beat);
   const base = `postique-${slug(input.template.name)}`;
   const out: MotionClip[] = [];
   const total = seconds.reduce((a, b) => a + b, 0);
@@ -1039,11 +1044,11 @@ export async function exportMotion(input: RenderInput, onProgress: (p: number) =
     const c = document.createElement('canvas');
     c.width = OUT_W;
     c.height = H;
-    const painter = motionPainter(input, c, clips[k]);
+    const painter = motionPainter(input, c, clips[k], sched[k]);
     try {
-      const r = await record(c, seconds[k], painter.draw, (p) => onProgress((done + p * seconds[k]) / total), undefined, opts);
+      const r = await record(c, seconds[k], painter.draw, (p) => onProgress((done + p * seconds[k]) / total), music && sched[k].music ? { src: music.src, start: music.start, vol: music.vol } : undefined, opts);
       done += seconds[k];
-      out.push({ blob: r.blob, name: `${base}${clips.length > 1 ? `-${String(k + 1).padStart(2, '0')}` : ''}.${r.ext}`, type: r.type, encoder: r.encoder, seconds: seconds[k], webm: r.ext === 'webm' });
+      out.push({ blob: r.blob, name: `${base}${clips.length > 1 ? `-${String(k + 1).padStart(2, '0')}` : ''}.${r.ext}`, type: r.type, encoder: r.encoder, seconds: seconds[k], webm: r.ext === 'webm', ...(r.audio ? { audio: r.audio } : {}), ...(r.audioWhy ? { audioWhy: r.audioWhy } : {}) });
     } finally {
       painter.free();
       c.width = 0;
