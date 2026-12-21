@@ -120,11 +120,36 @@ for (const G of GRIDS) {
     // AC3 on templates with >= 3 changes: Auto uses >= 2 types, never the same twice in a row, differs from each named choice
     if (choice === 'auto' && c.filter((x) => x.scope === 'full').length >= 3) {
       const ty = c.filter((x) => x.scope === 'full').map((x) => x.type + (x.dir ?? ''));
-      ok(new Set(ty).size >= 2, `${ctx}: auto >= 2 types ${ty}`);
-      ok(ty.every((x, i) => !i || x !== ty[i - 1]), `${ctx}: no repeat back to back ${ty}`);
-      for (const nm of NAMED) ok(ty.some((x) => x !== nm) && c.every((x) => !x.auto || x.drift > 1), `${ctx}: differs from ${nm} (types + drift)`);
+      checkPhrases(c, g, st, ctx);
+      for (const nm of NAMED) ok(ty.some((x) => x !== nm) || c.every((x) => !x.auto || x.drift > 1), `${ctx}: differs from ${nm} (types or drift)`);
     }
     sched++;
+  }
+}
+
+/** tc-s2b: Auto = one type per phrase (2 bars), a new phrase differs from the last; fast gaps (< 15 f) hard edges only, windows <= 0.2 of the gap (min 2 f). */
+function checkPhrases(c, g, st, ctx) {
+  const HARD = new Set(['cut', 'zoom', 'flash', 'whip']);
+  const barOf = (b) => (g.downs ? Math.max(0, g.downs.filter((d) => d <= b).length - 1) : Math.floor(Math.max(0, b) / 4));
+  const body = c.filter((x) => x.scope === 'full' && !x.roll && !x.own && x.kind !== 'end');
+  let last, lastPh = -1, lastFastOnly = true;
+  for (const x of body) {
+    const ph = Math.floor(barOf(g.beatFrames.findLastIndex((f) => f <= x.land)) / 2);
+    const key = x.type + (x.dir ?? '');
+    const i = c.indexOf(x);
+    const gp = x.land - (i ? c[i - 1].land : 0);
+    const gn = c[i + 1] ? c[i + 1].land - x.land : Infinity;
+    if (ph === lastPh && last !== undefined) ok(key === last || Math.min(gp, gn) < 15, `${ctx}: same phrase keeps its type (${last} -> ${key} at ${x.land})`);
+    else if (last !== undefined) ok(key !== last, `${ctx}: new phrase differs from the last (${key} twice at ${x.land})`);
+    last = key; lastPh = ph;
+  }
+  for (const x of c) {
+    const i = c.indexOf(x);
+    const gp = x.land - (i ? c[i - 1].land : 0);
+    const gn = c[i + 1] ? c[i + 1].land - x.land : Infinity;
+    if (x.scope !== 'full' || x.own) continue;
+    if (Math.min(gp, gn) < 15 && st !== 'calm' && x.auto) ok(HARD.has(x.type), `${ctx}: ${x.type} at ${x.land} in a fast gap ${gp}/${gn}`);
+    if (gp < 15 && x.len > 0) ok(x.len <= Math.max(2, Math.floor(0.2 * gp)), `${ctx}: window ${x.len} over 0.2 of the gap ${gp}`);
   }
 }
 

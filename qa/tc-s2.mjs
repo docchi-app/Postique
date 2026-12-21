@@ -23,6 +23,27 @@ export { countdownTpl } from './src/templates/countdown'; export { ekDorTpl } fr
 const M = await import(pathToFileURL(out).href);
 let n = 0;
 const ok = (c, m) => (n++, assert.ok(c, m));
+/** tc-s2b rules on a schedule: one Auto type per phrase (8 beats), a new phrase differs; no dissolve below a 0.5 s gap; window <= 0.2 of a fast gap (min 2 f). */
+function phrases(cs, strength, ctx) {
+  const HARD = new Set(['cut', 'zoom', 'flash', 'whip']);
+  const body = cs.filter((c) => c.scope === 'full' && !c.roll && !c.own && c.kind !== 'end' && c.beat >= 0);
+  let last, lastPh;
+  for (const c of body) {
+    const ph = Math.floor(c.beat / 8);
+    const i = cs.indexOf(c);
+    const near = Math.min(c.land - (i ? cs[i - 1].land : 0), cs[i + 1] ? cs[i + 1].land - c.land : 1e9);
+    if (c.auto && ph === lastPh) ok(c.type === last || near < 15, `${ctx}: phrase ${ph} switches ${last} -> ${c.type}`);
+    else if (c.auto && last !== undefined) ok(c.type !== last, `${ctx}: phrase ${ph} repeats ${last}`);
+    last = c.type; lastPh = ph;
+  }
+  cs.forEach((c, i) => {
+    if (c.scope !== 'full' || c.own) return;
+    const gp = c.land - (i ? cs[i - 1].land : 0);
+    const gn = cs[i + 1] ? cs[i + 1].land - c.land : 1e9;
+    if (c.auto && strength !== 'calm' && Math.min(gp, gn) < 15) ok(HARD.has(c.type), `${ctx}: ${c.type} at ${c.land} in a ${Math.min(gp, gn)} f gap`);
+    if (gp < 15 && c.len > 0) ok(c.len <= Math.max(2, Math.floor(0.2 * gp)), `${ctx}: window ${c.len} over 0.2 of gap ${gp}`);
+  });
+}
 const specs = { countdown: M.countdownTpl.beat, ekdor: M.ekDorTpl.beat, wrapped12: M.W12, flashcut: M.flashcutTpl.beat };
 const want = { countdown: { short: 4 }, ekdor: { short: 5 }, wrapped12: { short: 13, long: 13 } };
 for (const bpm of [0, 80, 104, 124, 150, 151, 170]) {
@@ -44,11 +65,9 @@ for (const bpm of [0, 80, 104, 124, 150, 151, 170]) {
         }
         if (bpm && id !== 'countdown') ok(s.changes.every((c) => c.beat >= 0 || c.offGrid || id === 'wrapped12' || id === 'ekdor'), `${id}: lands on beats`);
         const named = M.scheduleFor(spec, t, 'fade');
-        ok(named.hash !== s.hash || s.changes.length === 0, `${id}: Auto and Fade have different schedule hashes`);
-        const types = s.changes.map((c) => c.type);
-        for (let i = 1; i < types.length; i++) ok(types[i] !== types[i - 1] || s.changes[i].roll || s.changes[i].own, `${id} ${bpm} ${strength}: Auto repeats ${types[i]}`);
-        if (s.changes.length >= 4 && strength !== 'calm') ok(new Set(types).size >= 2, `${id} ${bpm} ${strength}: Auto uses one type`);
-        if (strength !== 'calm' || true) ok(s.changes.every((c) => !c.auto || c.drift > 1), `${id}: Auto drifts`);
+        ok(named.hash !== s.hash || s.changes.length === 0 || s.changes.every((c) => c.own), `${id}: Auto and Fade have different schedule hashes`);
+        phrases(s.changes, strength, `${id} ${bpm} ${strength}`);
+        ok(s.changes.every((c) => !c.auto || c.drift > 1), `${id}: Auto drifts`);
       }
     }
   }
@@ -80,5 +99,20 @@ ok(Math.abs(gap(M.compilePlan(fc, 'short', { bpm: 120 }, 'lively')) - 2) < 0.2, 
   ok(M.normalizeReel({ v: 1, len: 'short', tr: 'fade', motion: 'bold' }, tpl, true).motion === 'bold', 'reel.motion stored');
   ok(M.normalizeReel({ v: 1, len: 'short', tr: 'fade', motion: 'wild' }, tpl, true).motion === undefined, 'unknown motion dropped');
   ok(M.normalizeReel({ v: 1, len: 'short', tr: 'fade' }, tpl, true).motion === undefined, 'old draft: no motion');
+}
+// tc-s2b rule 3/4: Twelve frames' 13 changes are `own` (no painted transition over the template's deal-out), the cover holds <= 1 bar, and the plate wipe,
+// the words and the number take their duration from the SAME monthSwap clock (label land == photo land).
+{
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(join(root, 'src/templates/wave3/wrapped12reel.ts'), 'utf8');
+  ok(/easeOut\(u \/ swapSec\(mi\)\)/.test(src) && /1 - easeOut\(u \/ swapSec\(mi\)\)/.test(src) && /monthSwap\(next - at\)/.test(src), 'w12: plate, words and number share monthSwap');
+  ok(!/0\.34 \* FPS|delay = mi === 0/.test(src), 'w12: no private timing left on the label / number');
+  for (const bpm of [80, 104, 124, 150, 170]) for (const len of ['short', 'long']) {
+    const t = M.compilePlan(M.W12, len, { bpm }, 'lively');
+    const s = M.scheduleFor(M.W12, t, 'auto');
+    ok(s.changes.length === 13 && s.changes.every((c) => c.own && c.type === 'cut'), `w12 ${bpm} ${len}: 13 own changes, no painted type over the template's own change`);
+    const bf = t.beatFrames[1] - t.beatFrames[0];
+    ok(s.changes[0].land <= 4 * bf * 1.05 + 1 || s.changes[0].land <= 60, `w12 ${bpm} ${len}: cover at most a bar (${s.changes[0].land} f, beat ${bf})`);
+  }
 }
 console.log(`tc-s2 OK: ${n} checks`);

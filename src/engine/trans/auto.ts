@@ -41,6 +41,20 @@ export const AUTO_POOLS: Record<Strength, Pick[]> = {
   lively: [s(), p('zoom'), p('fade'), p('whip'), p('zoom')],
   bold: [p('whip'), p('zoom'), p('glitch'), p('flash'), p('whip'), p('zoom')],
 };
+/**
+ * Fast changes (gap under FAST_GAP frames): hard edges only (cut, punch zoom, flash, whip). No dissolve, smear or stripes: at 0.35 s a dissolve is
+ * a double exposure. Calm keeps its short fades.
+ */
+export const FAST_POOLS: Record<Strength, Pick[]> = {
+  calm: AUTO_POOLS.calm,
+  lively: [p('zoom'), p('whip'), p('cut'), p('flash')],
+  bold: [p('whip'), p('zoom'), p('flash'), p('cut')],
+};
+/** A gap to the neighbouring change under this many frames (0.5 s) is "fast": windows cap at FAST_SHARE of the gap, Auto uses FAST_POOLS. */
+export const FAST_GAP = 15;
+export const FAST_SHARE = 0.2;
+/** Hard-edge types: the only ones a fast gap may carry for Auto. */
+export const HARD: ReadonlySet<Concrete> = new Set<Concrete>(['cut', 'zoom', 'flash', 'whip']);
 /** Creator docs: dissolve-led (D-090: mostly dissolves, occasional zoom / slide on a strong beat). Repeats of fade are the point. */
 export const CREATOR_POOLS: Record<Strength, Pick[]> = {
   calm: [p('fade')],
@@ -51,13 +65,13 @@ export const CREATOR_POOLS: Record<Strength, Pick[]> = {
 export const AUTO_DRIFT = 1.03;
 
 /** Auto's pick for change `i` (0-based in the whole schedule), given the previous pick. `strongBeat`: Creator only, slide/zoom wait for one. */
-export function autoPick(i: number, strength: Strength, prev: Concrete | undefined, o: { end?: boolean; seed?: number; creator?: boolean; strongBeat?: boolean } = {}): Pick {
+export function autoPick(i: number, strength: Strength, prev: Concrete | undefined, o: { end?: boolean; seed?: number; creator?: boolean; strongBeat?: boolean; fast?: boolean } = {}): Pick {
   if (o.creator) {
     const pool = CREATOR_POOLS[strength];
     const c = pool[i % pool.length];
     return c.type !== 'fade' && !o.strongBeat ? p('fade') : c;
   }
-  const pool = AUTO_POOLS[strength];
+  const pool = o.fast ? FAST_POOLS[strength] : AUTO_POOLS[strength];
   let k = o.end ? 0 : (((i * 7 + 3 + (o.seed ?? 0)) % pool.length) + pool.length) % pool.length;
   for (let n = 0; n < pool.length && pool[k].type === prev; n++) k = (k + 1) % pool.length;
   return pool[k];
