@@ -22,6 +22,8 @@ export type BeatPlanSpec = {
   noCuts?: boolean;
   /** Default: both. */
   lengths?: ReelLen[];
+  /** A length target of its own (seconds), per length, instead of the shared one (Short 9 s / Long 17.5 s). Twelve frames: a Short of ~12 s (D-095). */
+  aim?: Partial<Record<ReelLen, { target: number; lo: number; hi: number; cap: number }>>;
   /** Change points the template paints itself (a countdown's numbers, a year's months, a kite's stations), as frames of the compiled plan. Default: the plan's cuts and end card. */
   changes?: (t: BeatTiming) => { land: number; kind: 'photo' | 'frame' | 'text' | 'step' | 'end'; scope?: 'full' | 'local'; keep?: 'must' | 'may'; own?: boolean }[];
   /** The still image (a saved picture, a Home thumbnail) is taken this many beats in, plus 0.4 s. Default 4. */

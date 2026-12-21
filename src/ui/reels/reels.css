@@ -638,3 +638,23 @@ html[lang='hi'] .rl-hint {
   background: var(--accent);
   color: #0b0b0c;
 }
+
+/* Motion row (Calm | Lively | Bold): the Short | Long split, one line per button. */
+.rl-mo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.rl-mosplit button {
+  min-height: 40px;
+}
+/* Fill strips under the beat ticks of the waveform: a short bright bar where a roll / fill speeds the changes up (D-091). */
+.mu-fill {
+  position: absolute;
+  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--fill, #ffb020);
+  pointer-events: none;
+}

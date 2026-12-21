@@ -15,7 +15,7 @@ const { boot, makeChecker } = await import('./music-common.mjs');
 const { addPhotos } = await import('./drafts-lib.mjs');
 const OUT = process.argv[2] || '/tmp/beat-marks';
 fs.mkdirSync(OUT, { recursive: true });
-const { check } = makeChecker();
+const { check, st } = makeChecker();
 const dir = fixtures();
 const longMp3 = longSong(dir); // 6 min, synthetic, generated at test time
 const noise = path.join(dir, 'ambient-noise.wav');
@@ -49,6 +49,9 @@ const TAP = () => {
   };
 };
 
+// A tick pixel: pale and not lime. Over transparent ground it is white at ~50 % alpha; over an opaque wave bar (grey #6e6e76) the same tick blends to an opaque light grey,
+// which the old scan (alpha < 200 only) missed. The wave itself is 110/255, lime has a low blue channel: both stay out.
+const TICKPX = `((d, i) => d[i + 3] > 60 && d[i] > 150 && d[i + 1] > 150 && d[i + 2] > 150)`;
 const lime = () =>
   // Lime pixels of the waveform canvas outside the window box (a tick must never stick out past its edge).
   `(() => { const c = document.querySelector('.mu-track canvas'); const x = c.getContext('2d'); const t = c.getBoundingClientRect(); const b = document.querySelector('.mu-box').getBoundingClientRect(); const k = c.width / t.width; const l = Math.round((b.left - t.left) * k), r = Math.round((b.right - t.left) * k); const d = x.getImageData(0, 0, c.width, c.height).data; let out = 0; for (let py = 0; py < c.height; py++) for (let px = 0; px < c.width; px++) { if (px >= l && px < r) continue; const i = (py * c.width + px) * 4; if (d[i + 3] > 100 && d[i] > 180 && d[i + 1] > 230 && d[i + 2] < 120) out++; } return out; })()`;
@@ -56,11 +59,11 @@ const lime = () =>
 // Neutral ticks (white ~0.5 alpha, never the opaque grey wave) in the tick band, per canvas column: outside the box at the start / middle / end thirds of the whole track,
 // and on the box's 2 px border columns (must be none).
 const ticks = () =>
-  `(() => { const c = document.querySelector('.mu-track canvas'); const x = c.getContext('2d'); const t = c.getBoundingClientRect(); const b = document.querySelector('.mu-box').getBoundingClientRect(); const k = c.width / t.width; const l = Math.round((b.left - t.left) * k), r = Math.round((b.right - t.left) * k); const y0 = Math.round(c.height - 15 * k), y1 = Math.round(c.height - 3 * k); const d = x.getImageData(0, y0, c.width, y1 - y0).data; const cols = new Array(c.width).fill(0); for (let py = 0; py < y1 - y0; py++) for (let px = 0; px < c.width; px++) { const i = (py * c.width + px) * 4; if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235 && d[i + 3] > 60 && d[i + 3] < 200) cols[px]++; } const sum = (a, z) => { let n = 0; for (let i = Math.max(0, a); i < Math.min(c.width, z); i++) if (i < l || i >= r) n += cols[i] > 0 ? 1 : 0; return n; }; const W = c.width, e = Math.round(2 * k); let border = 0; for (let i = l; i < Math.min(W, l + e); i++) border += cols[i] > 0 ? 1 : 0; for (let i = Math.max(0, r - e); i < r; i++) border += cols[i] > 0 ? 1 : 0; return { start: sum(0, W / 3), middle: sum(W / 3, 2 * W / 3), end: sum(2 * W / 3, W), border, l, r, W }; })()`;
+  `(() => { const TICKPX = ${TICKPX}; const c = document.querySelector('.mu-track canvas'); const x = c.getContext('2d'); const t = c.getBoundingClientRect(); const b = document.querySelector('.mu-box').getBoundingClientRect(); const k = c.width / t.width; const l = Math.round((b.left - t.left) * k), r = Math.round((b.right - t.left) * k); const y0 = Math.round(c.height - 15 * k), y1 = Math.round(c.height - 3 * k); const d = x.getImageData(0, y0, c.width, y1 - y0).data; const cols = new Array(c.width).fill(0); for (let py = 0; py < y1 - y0; py++) for (let px = 0; px < c.width; px++) { const i = (py * c.width + px) * 4; if (TICKPX(d, i)) cols[px]++; } const sum = (a, z) => { let n = 0; for (let i = Math.max(0, a); i < Math.min(c.width, z); i++) if (i < l || i >= r) n += cols[i] > 0 ? 1 : 0; return n; }; const W = c.width, e = Math.round(2 * k); let border = 0; for (let i = l; i < Math.min(W, l + e); i++) border += cols[i] > 0 ? 1 : 0; for (let i = Math.max(0, r - e); i < r; i++) border += cols[i] > 0 ? 1 : 0; return { start: sum(0, W / 3), middle: sum(W / 3, 2 * W / 3), end: sum(2 * W / 3, W), border, l, r, W }; })()`;
 
 // The neutral ticks outside the box as runs of adjacent canvas columns (css px): how many runs, the smallest gap between two runs' starts, and the share of the track width they cover.
 const tickRuns = () =>
-  `(() => { const c = document.querySelector('.mu-track canvas'); const x = c.getContext('2d'); const t = c.getBoundingClientRect(); const b = document.querySelector('.mu-box').getBoundingClientRect(); const k = c.width / t.width; const l = Math.round((b.left - t.left) * k), r = Math.round((b.right - t.left) * k); const y0 = Math.round(c.height - 15 * k), y1 = Math.round(c.height - 3 * k); const d = x.getImageData(0, y0, c.width, y1 - y0).data; const on = new Array(c.width).fill(false); for (let py = 0; py < y1 - y0; py++) for (let px = 0; px < c.width; px++) { const i = (py * c.width + px) * 4; if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235 && d[i + 3] > 60 && d[i + 3] < 200) on[px] = true; } const starts = [], ends = []; let cols = 0; for (let px = 0; px < c.width; px++) { if (px >= l && px < r) continue; if (on[px]) { cols++; if (!on[px - 1] || px - 1 === r - 1) starts.push(px); if (!on[px + 1] || px + 1 === l) ends.push(px + 1); } } let min = 1e9, clear = 1e9; for (let i = 1; i < starts.length; i++) { min = Math.min(min, (starts[i] - starts[i - 1]) / k); if (starts[i] > ends[i - 1]) clear = Math.min(clear, (starts[i] - ends[i - 1]) / k); } return { runs: starts.length, minGap: starts.length > 1 ? min : 99, minClear: clear > 1e8 ? 99 : clear, cover: cols / (c.width - (r - l)) }; })()`;
+  `(() => { const TICKPX = ${TICKPX}; const c = document.querySelector('.mu-track canvas'); const x = c.getContext('2d'); const t = c.getBoundingClientRect(); const b = document.querySelector('.mu-box').getBoundingClientRect(); const k = c.width / t.width; const l = Math.round((b.left - t.left) * k), r = Math.round((b.right - t.left) * k); const y0 = Math.round(c.height - 15 * k), y1 = Math.round(c.height - 3 * k); const d = x.getImageData(0, y0, c.width, y1 - y0).data; const on = new Array(c.width).fill(false); for (let py = 0; py < y1 - y0; py++) for (let px = 0; px < c.width; px++) { const i = (py * c.width + px) * 4; if (TICKPX(d, i)) on[px] = true; } const starts = [], ends = []; let cols = 0; for (let px = 0; px < c.width; px++) { if (px >= l && px < r) continue; if (on[px]) { cols++; if (!on[px - 1] || px - 1 === r - 1) starts.push(px); if (!on[px + 1] || px + 1 === l) ends.push(px + 1); } } let min = 1e9, clear = 1e9; for (let i = 1; i < starts.length; i++) { min = Math.min(min, (starts[i] - starts[i - 1]) / k); if (starts[i] > ends[i - 1]) clear = Math.min(clear, (starts[i] - ends[i - 1]) / k); } return { runs: starts.length, minGap: starts.length > 1 ? min : 99, minClear: clear > 1e8 ? 99 : clear, cover: cols / (c.width - (r - l)) }; })()`;
 
 const VIEWS = process.env.ONLY ? [[1280, 800, 1]] : [[360, 800, 2], [412, 915, 2], [1280, 800, 1]];
 for (const [w, h, dpr] of VIEWS) {
@@ -256,3 +259,6 @@ for (const [w, h, dpr] of VIEWS) {
     }
   }
 }
+// Any FAIL fails the run (it used to exit 0 whatever was printed).
+console.log(st.bad ? `${st.bad} of ${st.n} checks FAILED` : `all ${st.n} checks ok`);
+process.exit(st.bad ? 1 : 0);

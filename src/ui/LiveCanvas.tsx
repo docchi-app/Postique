@@ -369,9 +369,9 @@ export function LiveCanvas({
         return;
       }
       let inp = inputRef.current;
-      // Reduced motion: Auto shows only the calm effect (a fade). Made once per input, so the transition's frozen frame stays valid.
+      // Reduced motion: Auto draws from the Calm pool (fades and soft slides, long windows, no punch). Made once per input, so the transition's frozen frame stays valid.
       if (reducedMotion() && inp.reel?.tr === 'auto') {
-        if (calmSrc !== inp) (calmSrc = inp), (calmOut = { ...inp, reel: { ...inp.reel, tr: 'fade' } });
+        if (calmSrc !== inp) (calmSrc = inp), (calmOut = { ...inp, reel: { ...inp.reel, motion: 'calm' } });
         inp = calmOut!;
       }
       // A beat template's length is its plan's (Short or Long), and it loops with no hold: the end card is inside the plan.

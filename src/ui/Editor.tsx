@@ -43,7 +43,7 @@ import { takePendingReel } from '../music/handoff';
 import { getSong } from '../music/songs';
 import { suggestVibes } from '../music/suggest';
 import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
-import type { ReelLen as ReelLenT } from '../engine/beat/types';
+import type { BeatSource, ReelLen as ReelLenT } from '../engine/beat/types';
 import type { ReelMusic, Song } from '../music/types';
 import { inputTiming } from '../engine/render';
 import { creatorDraw } from '../creator/live';
@@ -57,7 +57,8 @@ import { openLookSub } from '../creator/panels/look';
 import { isOptional, isShown, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
 import { crItems, useCrItem } from '../creator/panels/model';
 import { creatorR1 } from './shellFlags';
-import { creatorTools, crHint, wordsMeter } from '../creator/tools';
+import { creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
+import { motionPlan } from '../engine/export';
 import { kitStore } from '../creator/kitStore';
 import { ctaFor } from '../creator/cta';
 import { WhatIsIt } from '../creator/share/WhatIsIt';
@@ -904,6 +905,14 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // ── Music (music R1, W3b): the song of this Reel, its plan, the sound on the stage and the Add music sheet.
   const mctx = useReelMusic(d);
+  /** The Music tool exists for a Reel template and, with the flag, for a Creator post (its 9:16 motion video uses the song). */
+  const musicOn = hasVideo(d);
+  /** A Creator motion post: how long its clip is (the section the song needs). With the song's beats it is whole bars; without, the steady clip. */
+  const crClipSecs = (beats?: BeatSource) => {
+    if (!d.creator || d.tpl.beat) return 0;
+    const pl = motionPlan({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }, beats?.beats?.length ? { bpm: beats.bpm, beats: beats.beats } : undefined);
+    return pl.seconds[0] ?? 0;
+  };
   const mstr = MUSIC_REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'];
   const [addOpen, setAddOpen] = useState(false);
   const sound = useReelSound(mctx, !previewOpen);
@@ -952,7 +961,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     let full: Song = song;
     if (song.src === 'own' && !song.beats?.length) full = (await getSong('own', song.id).catch(() => null)) ?? song;
     const len: ReelLenT = lengthFits(d.tpl, d.reel?.len ?? 'short', full, true) ? (d.reel?.len ?? 'short') : 'short';
-    const seconds = reelSeconds({ tpl: d.tpl, reel: { ...(d.reel ?? DEFAULT_REEL), len } }, beatSourceFor(full, { src: full.src, id: full.id, start: full.hook, sync: true, vol: 1 }));
+    const hookBeat = beatSourceFor(full, { src: full.src, id: full.id, start: full.hook, sync: true, vol: 1 });
+    const seconds = d.creator && !d.tpl.beat ? crClipSecs(hookBeat) : reelSeconds({ tpl: d.tpl, reel: { ...(d.reel ?? DEFAULT_REEL), len } }, hookBeat);
     const start = full.status === 'ready' && full.beats?.length ? snapStart(full, full.hook, seconds, true) : full.hook;
     const music: ReelMusic = { src: full.src, id: full.id, start, sync: true, vol: d.reel?.music?.vol ?? 0.8 };
     set((x) => ({ ...x, reel: { ...(x.reel ?? DEFAULT_REEL), len, music } }));
@@ -1655,7 +1665,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               audioClock={mctx.state === 'ready' ? reelClock : undefined}
               audioStart={mctx.start}
             />
-            {mctx.state === 'ready' && mctx.m && mctx.m.vol > 0 && !previewOpen && (
+            {!!d.tpl.beat && mctx.state === 'ready' && mctx.m && mctx.m.vol > 0 && !previewOpen && (
               <button className={'mu-pill' + (sound.playing ? ' on' : '')} onClick={sound.toggle} aria-pressed={sound.playing}>
                 {sound.playing ? mstr.playing(mctx.song?.title ?? '') : mstr.play}
               </button>
@@ -1667,7 +1677,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }}
                 slide={slide}
                 editKey={d}
-                playKey={JSON.stringify([d.text, d.type, d.accent, d.creator])}
+                reel={d.reel}
+                playKey={JSON.stringify([d.text, d.type, d.accent, d.creator, d.reel?.music, d.reel?.motion])}
                 tapKey={tapPlay}
                 hidden={whole || profile || d.creator.fmt === 'reel916' || !d.tpl.seq}
                 label={LOOK_STR[lang === 'hi' ? 'hi' : 'en'].playMotion}
@@ -1882,7 +1893,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // A: the same keyed pieces in half and full, so a detent change keeps the filter thumbnails mounted instead of re-making them.
   // The Transitions tiles play on the draft's first two photos (the samples until the person adds their own).
   const reelPhotos = useMemo(() => (userCount > 0 ? base.filter((_, i) => d.raw[i]) : base).slice(0, 2), [base, d.raw, userCount]);
-  const reelBlock = d.tpl.beat ? <ReelPanel tpl={d.tpl} reel={d.reel} lang={lang === 'hi' ? 'hi' : 'en'} photos={reelPhotos} onChange={setReel} withLength={false} /> : null;
+  const reelBlock = d.tpl.beat ? <ReelPanel tpl={d.tpl} reel={d.reel} lang={lang === 'hi' ? 'hi' : 'en'} photos={reelPhotos} onChange={setReel} withLength={false} songMotion={mctx.beat?.motion} video /> : null;
   const lookStackA = [
     reelBlock && <Fragment key="reel">{reelBlock}</Fragment>,
     layoutBody && (
@@ -1896,13 +1907,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </h4>,
     <Fragment key="filter">{filterBody}</Fragment>,
   ];
-  const musicBlock = d.tpl.beat ? (
+  const musicBlock = musicOn ? (
     <MusicPanel
       tpl={d.tpl}
       reel={d.reel}
       lang={lang === 'hi' ? 'hi' : 'en'}
-      ctx={mctx}
-      playing={sound.playing}
+      ctx={d.creator && !d.tpl.beat ? { ...mctx, seconds: crClipSecs(mctx.beat) || mctx.seconds } : mctx}
+      playing={!!d.tpl.beat && sound.playing}
       onAdd={() => setAddOpen(true)}
       onUse={(song) => void useSong(song)}
       onMusic={setMusic}
@@ -2372,7 +2383,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   );
   const half = detent === 'half';
   /** A Reel's Look tool and Music at the half detent are more than one strip tall: they are a body that scrolls inside the half sheet. */
-  const reelOpen = !!d.tpl.beat && ((tool === 'look' && sub === 'reel') || tool === 'music') && half;
+  const reelOpen = ((!!d.tpl.beat && tool === 'look' && sub === 'reel') || (musicOn && tool === 'music')) && half;
   const dockPanel =
     open || desktop ? (
       !desktop ? (
@@ -2630,7 +2641,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         {bar}
       </div>
       {extras}
-      {d.tpl.beat && <AddMusicSheet open={addOpen} onClose={() => setAddOpen(false)} onUse={(song) => void useSong(song)} suggest={suggestVibes(d.tpl.id)} lang={lang === 'hi' ? 'hi' : 'en'} />}
+      {musicOn && <AddMusicSheet open={addOpen} onClose={() => setAddOpen(false)} onUse={(song) => void useSong(song)} suggest={suggestVibes(d.tpl.id)} lang={lang === 'hi' ? 'hi' : 'en'} />}
       {previewOpen && (
         <Preview
           input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true), reel: reelOf(d, mctx.beat) }}

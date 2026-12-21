@@ -36,8 +36,8 @@ export type CreatorTools = {
 
 /** The Music tool shows for any Creator post (each has a 9:16 video sibling; 4:5 video stays silent). Transitions-core S3, AC6. */
 export const hasVideo = (d: Draft) => !!d.tpl.beat || (MOTION_MUSIC_UI && !!d.creator);
-/** OFF until the Editor opens the Music panel for a post without `tpl.beat` and codec.ts / normalizeReel keep `reel` for Creator drafts (handoff tc-s3 "Left"): no dead tool on screen. The lead flips it with that wiring. */
-export const MOTION_MUSIC_UI = false;
+/** ON (transitions-core S4): the Editor opens the Music panel for a post without `tpl.beat` and codec.ts / normalizeReel keep `reel` for Creator drafts. */
+export const MOTION_MUSIC_UI = true;
 
 export function creatorTools(d: Draft, api: CreatorToolsApi): CreatorTools | null {
   if (!d.creator) return null;

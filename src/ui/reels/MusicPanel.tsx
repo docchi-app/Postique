@@ -59,18 +59,19 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
   }, [!!m]); // eslint-disable-line react-hooks/exhaustive-deps
   // A Creator Reel's Music panel is laid out for the half detent (reels.css `.mu.cr`); a Personal Reel's is as it was (X5).
   const mu = tpl.id.startsWith('cr-') ? 'mu cr' : 'mu';
-  const offered = LENGTH_ORDER.filter((l) => lengthsOf(tpl.beat!).includes(l));
+  // A Creator motion post has no Short | Long (its clip is whole bars of the song): no split, no plan lines.
+  const offered = tpl.beat ? LENGTH_ORDER.filter((l) => lengthsOf(tpl.beat!).includes(l)) : [];
   const song = ctx.state === 'ready' ? ctx.song : null;
   const sync = m?.sync !== false;
 
   // Short | Long: with a song the second line is "9.2 s · 16 beats"; without, "9.6 s · fixed cuts".
   const subs = Object.fromEntries(
     LENGTH_ORDER.map((l) => {
-      if (song && ctx.beat) {
+      if (tpl.beat && song && ctx.beat) {
         const p = lengthPlan(tpl, l, ctx.beat);
         return [l, s.lenBeats(p.seconds, p.beats)];
       }
-      return [l, s.lenFixed(lengthSeconds(tpl, l))];
+      return [l, tpl.beat ? s.lenFixed(lengthSeconds(tpl, l)) : ''];
     }),
   ) as Record<ReelLen, string>;
   // Each check compiles a plan (a fresh beat source each time): only when the song or the sync switch changes, not on every volume tick.
@@ -111,7 +112,7 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
   // Only a My song with a measured, low confidence (or no beats at all) is "unclear"; Postique maps and old rows without conf are not (Plan DA M3).
   const unclear = !!song && song.src === 'mine' && (!song.beats?.length || (typeof song.conf === 'number' && song.conf < MIN_CONF));
   const sub = m.src === 'own' ? s.postiqueBeat(bpm) : s.yourSong(bpm, unclear);
-  const beats = song && ctx.beat ? lengthPlan(tpl, r.len, ctx.beat).beats : 0;
+  const beats = tpl.beat && song && ctx.beat ? lengthPlan(tpl, r.len, ctx.beat).beats : 0;
   const longOnlyShort = song && disabled.length > 0 && !disabled.includes('short');
   return (
     <div className={mu}>

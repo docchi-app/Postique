@@ -1,5 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { WINDOWS, ONE_SIDED, compose, frames, washAlpha, zoomScale, type Active, type Concrete } from '../../engine/beat/transitions';
+import { ONE_SIDED, compose, washAlpha, zoomScale, type Active, type Concrete } from '../../engine/beat/transitions';
+import { lengthOf } from '../../engine/trans/length';
+import type { Strength } from '../../engine/trans/types';
 import { cover } from '../../engine/draw';
 import type { Img } from '../../engine/types';
 import type { TransitionId } from '../../engine/beat/types';
@@ -13,6 +15,8 @@ type Props = {
   s: ReelStrings;
   /** The draft's photos in order (samples until the person adds some): the first two are what the tiles play on. */
   photos: Img[];
+  /** The Motion row's choice: the tiles play with that strength's window lengths (a 120 BPM beat), so a tile shows what the Reel will do. */
+  motion?: Strength;
 };
 
 /** The loop each tile plays, in seconds, with the cut (the beat) in the middle. */
@@ -21,8 +25,14 @@ const CUT_AT = LOOP / 2;
 /** Tile canvas: 72 × 96 points (the tile), drawn at up to 2× the screen's pixel ratio. */
 const TW = 72;
 const TH = 96;
-/** What Auto cycles through on its tile. */
-const AUTO_CYCLE: Concrete[] = ['flash', 'slide', 'zoom', 'whip', 'glitch', 'fade'];
+/** The beat a tile pretends to have, in frames (120 BPM). The window lengths come from the same table as the Reel's (engine/trans/length.ts). */
+const TILE_BEAT = 15;
+/** What Auto cycles through on its tile, per strength (the Reel's Auto pools, shortened). */
+const AUTO_CYCLE: Record<Strength, Concrete[]> = {
+  calm: ['fade', 'slide', 'fade', 'slide'],
+  lively: ['slide', 'zoom', 'fade', 'whip', 'zoom'],
+  bold: ['whip', 'zoom', 'glitch', 'flash', 'whip', 'zoom'],
+};
 
 /**
  * The two photos every tile plays on, made once per photo pair at tile size: the draft's own first two (a lone photo is mirrored for the second),
@@ -60,14 +70,12 @@ function tileFrames(photos: Img[], w: number, h: number): [HTMLCanvasElement, HT
 }
 
 /** Paints one tile at `tau` seconds into its loop. */
-function paint(g: CanvasRenderingContext2D, w: number, h: number, kind: Concrete, tau: number, A: HTMLCanvasElement, B: HTMLCanvasElement, seed: number) {
+function paint(g: CanvasRenderingContext2D, w: number, h: number, kind: Concrete, tau: number, A: HTMLCanvasElement, B: HTMLCanvasElement, seed: number, strength: Strength) {
   // A is the photo going out, B the one coming in.
   const f = tau * 30;
   const cut = CUT_AT * 30;
   const dt = f - cut;
-  const win = WINDOWS[kind];
-  const pre = frames(win.pre);
-  const post = frames(win.post);
+  const { len: pre, tail: post } = lengthOf(kind, strength, TILE_BEAT);
   const plain = dt < 0 ? A : B;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;
@@ -110,7 +118,7 @@ function paint(g: CanvasRenderingContext2D, w: number, h: number, kind: Concrete
  * loop with a lime dot on the beat, a 2 px lime ring on the chosen one, and a line under the row about it.
  * One rAF loop draws all tiles, only while the row is on screen (and the page is visible); reduced motion shows each tile's peak frame.
  */
-export function TransitionRow({ value, onChange, s, photos }: Props) {
+export function TransitionRow({ value, onChange, s, photos, motion = 'lively' }: Props) {
   const root = useRef<HTMLDivElement>(null);
   // The first two photos that are there (not an empty spot); the effect below re-makes the tile frames only when these change.
   const pa = photos[0];
@@ -140,10 +148,11 @@ export function TransitionRow({ value, onChange, s, photos }: Props) {
       const tau = still ? CUT_AT : el0 % LOOP;
       for (const c of cvs) {
         const id = c.dataset.tr as TransitionId;
-        const kind: Concrete = id === 'auto' ? AUTO_CYCLE[loop % AUTO_CYCLE.length] : id;
+        const cyc = AUTO_CYCLE[motion];
+        const kind: Concrete = id === 'auto' ? cyc[loop % cyc.length] : id;
         // Each loop swaps the two photos, so the cut is never a jump back to the first one.
         const odd = loop % 2 === 1;
-        paint(c.getContext('2d')!, w, h, kind, tau, odd ? B : A, odd ? A : B, loop + 11);
+        paint(c.getContext('2d')!, w, h, kind, tau, odd ? B : A, odd ? A : B, loop + 11, motion);
       }
       if (!still) raf = requestAnimationFrame(frame);
     };
@@ -170,7 +179,7 @@ export function TransitionRow({ value, onChange, s, photos }: Props) {
       document.removeEventListener('visibilitychange', kick);
       for (const c of cvs) c.width = c.height = 0;
     };
-  }, [pa?.el, pb?.el]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pa?.el, pb?.el, motion]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="rl-tr" ref={root}>
       <div className="rl-h">

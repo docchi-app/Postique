@@ -106,7 +106,7 @@ export function compilePlan(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource, 
   // A song's beat list may start after 0 (a section that begins on a later beat): the reel starts on its first beat, so that is time 0.
   const beats = src?.beats && src.beats.length ? src.beats.map((b) => b - src.beats![0]) : undefined;
   const at = (i: number) => beatTime(i, beatSec, beats);
-  const aim = AIM[len];
+  const aim = spec.aim?.[len] ?? AIM[len];
   // The bar count: the one whose length is closest to the target inside the range, else the nearest overall under the cap.
   let best = 0;
   let bestScore = Infinity;
