@@ -3,7 +3,7 @@
  * Empty words draw nothing; a pill that would run past the box's right edge is left off (an optional line never overflows). args: { h?: pill height, default 56 }
  */
 import type { Rt } from '../../engine/doc/draw';
-import { wordOf } from '../../engine/doc/draw';
+import { drawWord, wordOf } from '../../engine/doc/draw';
 import type { PBox } from '../../engine/doc/types';
 import { fontOf } from '../../engine/doc/typeopts';
 import { isDevanagari } from '../../engine/text';
@@ -24,4 +24,19 @@ registerPlugin('benefitPills', (rt: Rt, box: PBox, a: Record<string, string | nu
     pill(rt.cx, [{ s, font, gap: 0 }], { x, y: box.y, h, bg: 'transparent', border: rt.th.ink, col: rt.th.ink, tag: 'benefit' });
     x += w + 16;
   }
+});
+
+/*
+ * Plugin `beatWord` (fix-reel, §9.2): the benefit words w1..w3, ONE at a time, big (Title 72, Hindi 66), a new one on every change of the beat plan
+ * (segment n shows the n-th filled word, round). The end card and the still show them all on one line ("Eggless · Fresh daily"). args: { paper?: true } = paper ink for a photo.
+ */
+registerPlugin('beatWord', (rt: Rt, box: PBox, a: Record<string, string | number | boolean>) => {
+  const words = ['w1', 'w2', 'w3'].map((k) => wordOf(rt, k)).filter(Boolean);
+  if (!words.length) return;
+  const b = rt.beat;
+  const one = b && !b.outro && words.length > 0;
+  const v = one ? words[b.seg % words.length] : words.join('  ·  ');
+  const hi = isDevanagari(v);
+  const col = a.paper === true ? '#FBF6EE' : rt.th.ink;
+  drawWord(rt, v, { role: 'display', box, max: hi ? 66 : 72, min: 40, lines: 1, col, pill: a.pill === true, tag: 'benefit word', dropLong: true });
 });

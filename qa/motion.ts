@@ -2,7 +2,7 @@
 import { JOBS } from '../src/creator/jobs';
 import { kitStore } from '../src/creator/kitStore';
 import { loadCreatorFonts } from '../src/creator/fonts';
-import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
+import { inputSeconds, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { designSize, type Img, type Template } from '../src/engine/types';
 import { seqOfLength, seqPages } from '../src/engine/seq';
 import { exportMotion, motionPainter, motionPlan } from '../src/engine/export';
@@ -13,6 +13,7 @@ import { TEMPLATES } from '../src/templates';
 import type { Fmt, FrameId, JobId, Look } from '../src/creator/contract';
 import { FAKE_KITS } from './creator-kits';
 import { withPerFrame } from '../src/engine/doc/compile';
+import SEVERAL from './fixtures/reel-several.json';
 
 let noisy = false;
 function photo(i: number): Img {
@@ -49,7 +50,7 @@ const hash = (c: HTMLCanvasElement) => {
   return (h >>> 0).toString(16);
 };
 
-export type Job = { job: JobId; fmt: Fmt; tpl: string; n: number; level: MotionLevel; kit: 'k1' | 'k2' | 'k3'; frame?: FrameId; /** R1 fix-3: items per frame (default 1) and the layout id picked for it. */ per?: number; layout?: string };
+export type Job = { job: JobId; fmt: Fmt; tpl: string; n: number; level: MotionLevel; kit: 'k1' | 'k2' | 'k3'; frame?: FrameId; /** R1 fix-3: items per frame (default 1) and the layout id picked for it. */ per?: number; layout?: string; /** Product Reel: the Several products switch (each photo has its own name and price). */ several?: boolean };
 function build(j: Job): { input: RenderInput; tpl: Template } {
   const kit = FAKE_KITS[j.kit];
   const tpl = withPerFrame(TEMPLATES.find((t) => t.id === j.tpl)!, j.per ?? 1);
@@ -60,9 +61,9 @@ function build(j: Job): { input: RenderInput; tpl: Template } {
   const fixed = tpl.seq?.fixed ?? 0;
   const photos = [...Array.from({ length: fixed }, (_, i) => photo(i)), ...ids.map((_, i) => photo(i))];
   const text: Record<string, string> = { ...JOBS[j.job].sample(kit) };
-  if (!seq) ids.forEach((id, i) => Object.assign(text, { [`${id}.name`]: ['Fudge brownies', 'Brown butter cookies', 'Plum cake', 'Kaju katli'][i % 4], [`${id}.price`]: String(380 + i * 40) }));
+  if (!seq) ids.forEach((id, i) => { const it = SEVERAL[kit.lang === 'hi' ? 'hi' : 'en'][i % 5]; Object.assign(text, { [`${id}.name`]: it.name, [`${id}.price`]: it.price }); }); // fixtures/reel-several.json
   if (j.job === 'cr-prices') ids.forEach((id, i) => Object.assign(text, { [`${id}.name`]: ['Fudge brownies', 'Brown butter cookies', 'Plum cake'][i % 3], [`${id}.price`]: String(380 + i * 40) }));
-  const input: RenderInput = { template: tpl, photos, text, accent: tpl.accents[0], watermark: false, ...(seq ? { seq } : {}), creator: { kit, look, fmt: j.fmt, sharp: photos.map(() => true), perFrame: j.per ?? 1, ...(j.layout ? { layout: { [j.per ?? 1]: j.layout } } : {}) } };
+  const input: RenderInput = { template: tpl, photos, text, accent: tpl.accents[0], watermark: false, ...(seq ? { seq } : {}), creator: { kit, look, fmt: j.fmt, sharp: photos.map(() => true), perFrame: j.per ?? 1, ...(j.several ? { show: { several: true } } : {}), ...(j.layout ? { layout: { [j.per ?? 1]: j.layout } } : {}) } };
   return { input, tpl };
 }
 
@@ -87,6 +88,33 @@ function build(j: Job): { input: RenderInput; tpl: Template } {
     return { first, ms: Math.round(performance.now() - t0), clips: clips.map((c) => ({ bytes: c.blob.size, seconds: c.seconds, webm: c.webm, type: c.type, encoder: c.encoder, name: c.name })), enc: typeof VideoEncoder !== 'undefined' };
   },
   list: () => TEMPLATES.filter((t) => t.seq && /^(cr-|offer|prices)/.test(t.id)).map((t) => ({ id: t.id, fmt: t.id.includes('feed') || t.slideH === undefined ? 'feed45' : 'status916' })),
+  /** A contact strip of the real clip painter at `times` (s): { b64 jpeg, seconds }. For the reel shots (qa/reel-shots.mjs). */
+  strip(j: Job, times: number[], w = 300) {
+    const { input, tpl } = build(j);
+    const beat = !!tpl.beat; // the beat Reel (reel916) is painted by renderFrame on its beat plan; the Status doc by the motion clip painter
+    const plan = beat ? undefined : motionPlan(input);
+    const c = document.createElement('canvas');
+    c.width = 540;
+    c.height = 960;
+    const painter = plan ? motionPainter(input, (c.width = 1080, c.height = plan.H, c), plan.clips[0]) : undefined;
+    const h = Math.round((w * c.height) / c.width);
+    const out = document.createElement('canvas');
+    out.width = 10 + (w + 10) * times.length;
+    out.height = h + 36;
+    const g = out.getContext('2d')!;
+    g.fillStyle = '#222';
+    g.fillRect(0, 0, out.width, out.height);
+    g.fillStyle = '#fff';
+    g.font = '14px sans-serif';
+    times.forEach((t, i) => {
+      if (painter) painter.draw(t);
+      else renderFrame(c, input, t);
+      g.drawImage(c, 10 + (w + 10) * i, 30, w, h);
+      g.fillText(t.toFixed(2) + ' s', 10 + (w + 10) * i, 20);
+    });
+    painter?.free();
+    return { b64: out.toDataURL('image/jpeg', 0.9).split(',')[1], seconds: plan ? plan.seconds[0] : inputSeconds(input) };
+  },
   /** Every 1/30 s of the clip: lowest content (pixel std-dev vs the settle frame; a cut that dissolves into a bare background reads ~0) and canvas edges that went black (screen shake). */
   scan(j: Job) {
     const { input } = build(j);

@@ -110,7 +110,11 @@
     "Benefit word 3",
     "ख़ास बात 3"
    ],
-   "optional": true
+   "optional": true,
+   "placeholder": [
+    "1 kg ₹1,200",
+    "1 किलो ₹1,200"
+   ]
   }
  ],
  "head": [],
@@ -120,22 +124,53 @@
    "grain": true
   },
   {
-   "k": "wordmark",
-   "x": 72,
-   "y": 258,
-   "size": 44,
-   "maxW": 600
+   "k": "photo",
+   "box": "full",
+   "zoom": 1.06,
+   "alt": 1.35,
+   "part": "hero",
+   "when": {
+    "frame": "bleed"
+   },
+   "shade": "both",
+   "shadeH": 0.62
   },
   {
    "k": "photo",
    "box": {
-    "x": 96,
-    "y": 350,
-    "w": 888,
-    "h": 640
+    "x": 72,
+    "y": 330,
+    "w": 936,
+    "h": 630
    },
    "zoom": 1.06,
-   "part": "hero"
+   "alt": 1.35,
+   "part": "hero",
+   "when": {
+    "frame": "!bleed"
+   }
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 258,
+   "size": 44,
+   "maxW": 600,
+   "when": {
+    "frame": "bleed"
+   },
+   "col": "paper",
+   "pill": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 258,
+   "size": 44,
+   "maxW": 600,
+   "when": {
+    "frame": "!bleed"
+   }
   },
   {
    "k": "text",
@@ -145,17 +180,45 @@
    "role": "display",
    "box": {
     "x": 72,
-    "y": 1060,
+    "y": 980,
     "w": 780,
-    "h": 170
+    "h": 220
    },
    "fit": {
-    "max": 96,
+    "max": 112,
     "min": 44,
     "lines": 2
    },
    "loud": true,
-   "part": "name"
+   "part": "name",
+   "when": {
+    "frame": "bleed"
+   },
+   "col": "paper",
+   "pill": true
+  },
+  {
+   "k": "text",
+   "field": "name",
+   "of": "item",
+   "item": 0,
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 980,
+    "w": 780,
+    "h": 220
+   },
+   "fit": {
+    "max": 112,
+    "min": 44,
+    "lines": 2
+   },
+   "loud": true,
+   "part": "name",
+   "when": {
+    "frame": "!bleed"
+   }
   },
   {
    "k": "sticker",
@@ -165,30 +228,49 @@
    "shape": "price",
    "at": {
     "x": 72,
-    "y": 1246,
+    "y": 1212,
     "anchor": "left"
    },
-   "h": 72,
+   "h": 68,
    "solid": true,
    "part": "price"
   },
   {
    "k": "plugin",
-   "name": "benefitPills",
+   "name": "beatWord",
    "box": {
     "x": 72,
-    "y": 1336,
-    "w": 834,
-    "h": 56
+    "y": 1294,
+    "w": 780,
+    "h": 80
    },
    "args": {
-    "h": 56
+    "paper": true,
+    "pill": true
    },
-   "part": "words"
+   "part": "words",
+   "when": {
+    "frame": "bleed"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "beatWord",
+   "box": {
+    "x": 72,
+    "y": 1294,
+    "w": 780,
+    "h": 80
+   },
+   "args": {},
+   "part": "words",
+   "when": {
+    "frame": "!bleed"
+   }
   },
   {
    "k": "cta",
-   "y": 1408
+   "y": 1390
   }
  ],
  "tail": [],
@@ -196,11 +278,11 @@
   "parts": {
    "price": {
     "move": "pop",
-    "t": 0.9
+    "t": 0.2
    },
    "words": {
     "move": "type",
-    "t": 0.5
+    "t": 0.3
    },
    "hero": {
     "move": "wipe",

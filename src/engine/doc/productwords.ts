@@ -17,3 +17,9 @@ export function productWord(doc: TemplateDoc, text: Record<string, string>, show
 
 /** True when this doc's item words follow the One / Several products switch. */
 export const hasProductSwitch = (doc: TemplateDoc) => twin(doc, 'name');
+
+/** Day-1 Product Reel: the kit's best product name (its first named price-list item), never a price. Empty = the kit has none. */
+export const bestProductName = (kit: { priceLists?: { items: { name: string }[] }[] }): string => {
+  for (const l of kit.priceLists ?? []) for (const it of l.items) if (it.name?.trim()) return it.name.trim();
+  return '';
+};
