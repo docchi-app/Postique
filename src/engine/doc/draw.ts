@@ -3,7 +3,7 @@
  * so a redraw measures nothing new), draw per frame. No eval, no URLs; behaviour JSON cannot say is a plugin (src/templates/plugins).
  */
 import { PX, type Kit, type Look, type Theme, type FrameId, type CreatorDraw } from '../../creator/contract';
-import { fitText, type FitResult } from '../../creator/fit';
+import { breakLines, fitText, type FitResult } from '../../creator/fit';
 import { markFit } from '../../creator/marks';
 import { PAPER } from '../../creator/oklch';
 import { INK, face, isHi } from '../../templates/creator/paint';
@@ -64,6 +64,23 @@ export const wordOf = (rt: Rt, field: string, item?: number): string => {
 export type TextArgs = { role: DocRole; box: PBox; max: number; min: number; lines: number; col: string; weight?: number; pill?: boolean; loud?: boolean; tag: string; placeholder?: string; /** An optional line that does not fit at its floor is left off the post (never overflows, never fails the checker). */ dropLong?: boolean };
 
 /** Fits and draws a word in a box with the post's text options; returns the ink extent (post px) or null when nothing was drawn. */
+/** CSS `text-wrap: balance` for a display title (N9: D-A4 breaks "राजस्थानी / दुल्हन मेहंदी", not "राजस्थानी दुल्हन / मेहंदी"): the narrowest width that keeps the line count. */
+function balanced(ctx: CanvasRenderingContext2D, s: string, w: number, r: FitResult, font: string): string[] {
+  const n = r.lines.length;
+  if (n < 2 || s.includes('\n')) return r.lines;
+  ctx.font = font;
+  let lo = 0;
+  let hi = w;
+  for (let i = 0; i < 14; i++) {
+    const mid = (lo + hi) / 2;
+    const b = breakLines(ctx, s, mid);
+    if (!b.wide && b.lines.length <= n) hi = mid;
+    else lo = mid;
+  }
+  const b = breakLines(ctx, s, hi);
+  return b.lines.length === n ? b.lines : r.lines;
+}
+
 export function drawWord(rt: Rt, value: string, a: TextArgs) {
   const { cx, opt } = rt;
   const { ctx } = cx;
@@ -95,7 +112,8 @@ export function drawWord(rt: Rt, value: string, a: TextArgs) {
     ctx.restore();
     return { x0: a.box.x, x1: a.box.x + a.box.w, y0: a.box.y, y1: a.box.y + r.lines.length * lh * r.size, lh: lh * r.size, n: r.lines.length, empty: true };
   }
-  const e = txt(cx, '', x, a.box.y, { role: 'body', font: font(r.size), size: r.size, lines: r.lines, col: a.col, align: centre ? 'center' : 'left', lead: lh, pill: a.pill, loud: a.loud, tag: a.tag, hi, track: track ? track : undefined });
+  const lines = a.role === 'display' && !track ? balanced(ctx, s, a.box.w, r, font(r.size)) : r.lines;
+  const e = txt(cx, '', x, a.box.y, { role: 'body', font: font(r.size), size: r.size, lines, col: a.col, align: centre ? 'center' : 'left', lead: lh, pill: a.pill, loud: a.loud, tag: a.tag, hi, track: track ? track : undefined });
   return { ...e, empty: false };
 }
 
@@ -199,8 +217,11 @@ function holds(rt: Rt, w: NonNullable<Layer['when']>): boolean {
 
 /** The print frame's caption: hand-set, on the foot of the white card (D-A4: "new in ✦" left, the month right). */
 function printCaption(rt: Rt, typed: string) {
-  const left = typed || `${rt.cx.T.newIn.toLowerCase()} ✦`;
-  const right = monthName(rt.hi).toLowerCase();
+  // N7: the hand-set foot is "new in ✦" left and ONE kicker segment right (D-A4: "winter edit"); a typed kicker "new in · december · christmas special" is split, never printed whole (no duplicated month)
+  const month = monthName(rt.hi).toLowerCase();
+  const segs = typed.split(/\s*[·•]\s*/).filter(Boolean);
+  const left = `${(segs[0] || rt.cx.T.newIn).toLowerCase()} ✦`;
+  const right = segs.length > 1 ? segs[segs.length - 1] : segs[0] === month ? '' : month;
   return (g: CanvasRenderingContext2D, l: { foot: { x: number; y: number; w: number; h: number } | null }) => {
     if (!l.foot) return;
     g.font = face('hand', 44, isHi(left) || rt.hi);
@@ -238,7 +259,7 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const sub: Cx = { ...cx, photo: it?.photo, sharp: !!it?.sharp };
       const typed = (rt.page.shared.label ?? '').trim().toLowerCase();
       const decorate = L.caption && af.frame === 'print' ? printCaption(rt, typed) : undefined;
-      frame(sub, af.frame, boxFor(af.frame, box), rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb, ...(decorate ? { caption: true, rot: -1.4, seed: 5, decorate } : {}) });
+      frame(sub, af.frame, boxFor(af.frame, box), rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb, ...(decorate ? { caption: true, rot: L.rot ?? -1.4, seed: 5, decorate } : L.rot != null ? { rot: L.rot } : {}) });
       if (L.shade) {
         const h = Math.round(H * 0.4);
         if (L.shade !== 'top') {

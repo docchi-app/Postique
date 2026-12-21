@@ -231,9 +231,15 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, box: Box, 
     }
     case 'scallop': {
       const r0 = Math.max(16, Math.min(24, R.w / 34));
-      const g = 16;
+      // N6: on a small tile (3-4 items) a dark photo's scalloped edge turns into black beads: the photo takes a plain rounded window inside the scallop outline, the mat colour showing between
+      const small = R.w < 420;
+      const g = small ? r0 + 14 : 16;
       inner = { x: g, y: g, w: R.w - 2 * g, h: R.h - 2 * g };
       stroke(ctx, pathOf(`scallop-out|${R.w}|${R.h}|${r0}`, () => scallopRectPath(R.w, R.h, r0 + 2)), acc, 2, 0.9);
+      if (small) {
+        windowed('scallop-s', inner, pathOf(`scallop-s|${inner.w}|${inner.h}`, () => rrectPath(inner.w, inner.h, 12)), { a: 0.14, y: 14, b: 28 }, false);
+        break;
+      }
       windowed('scallop:' + r0, inner, pathOf(`scallop|${inner.w}|${inner.h}|${r0}`, () => scallopRectPath(inner.w, inner.h, r0)), { a: 0.14, y: 14, b: 28 }, false);
       break;
     }
