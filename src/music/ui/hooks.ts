@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { currentRung, probeWebCodecs } from '../../engine/export';
 import { toast } from '../../platform/toast';
 import * as library from '../library';
+import { MIN_CONF } from '../hits';
 import { listMine, onMine } from '../mine';
 import * as player from '../player';
 import { ms } from '../strings';
@@ -28,7 +29,12 @@ export function useMine(): Song[] {
       void listMine()
         .then((l) => {
           for (const s of l) {
-            if (seenMine.get(s.id) === 'finding' && s.status === 'ready') toast(ms().beatFound(Math.round(s.bpm)));
+            if (seenMine.get(s.id) === 'finding' && s.status === 'ready') {
+              // Same rule as the Music panel's note (MusicPanel `unclear`), so the toast never says "found" over an unclear beat.
+              const unclear = !s.beats?.length || (typeof s.conf === 'number' && s.conf < MIN_CONF);
+              const bpm = Math.round(s.bpm);
+              toast(unclear ? ms().beatUnclearToast(bpm) : ms().beatFound(bpm));
+            }
             seenMine.set(s.id, s.status);
           }
           if (live) setList(l);

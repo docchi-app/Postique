@@ -4,6 +4,7 @@ import { lengthsOf } from '../../engine/beat/plan';
 import type { ReelLen } from '../../engine/beat/types';
 import type { Template } from '../../engine/types';
 import { loadIndex, onLibrary, ownSongs } from '../../music/library';
+import { MIN_CONF } from '../../music/hits';
 import { suggestVibes } from '../../music/suggest';
 import { MUSIC_REEL_STRINGS } from '../../music/strings-reel';
 import type { ReelMusic, Song } from '../../music/types';
@@ -107,7 +108,9 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
   }
 
   const bpm = Math.round(ctx.song?.bpm ?? 0);
-  const sub = m.src === 'own' ? s.postiqueBeat(bpm) : s.yourSong(bpm);
+  // Only a My song with a measured, low confidence (or no beats at all) is "unclear"; Postique maps and old rows without conf are not (Plan DA M3).
+  const unclear = !!song && song.src === 'mine' && (!song.beats?.length || (typeof song.conf === 'number' && song.conf < MIN_CONF));
+  const sub = m.src === 'own' ? s.postiqueBeat(bpm) : s.yourSong(bpm, unclear);
   const beats = song && ctx.beat ? lengthPlan(tpl, r.len, ctx.beat).beats : 0;
   const longOnlyShort = song && disabled.length > 0 && !disabled.includes('short');
   return (
@@ -148,6 +151,7 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
             </span>
             <i className="mu-knob" aria-hidden />
           </button>
+          {unclear && <p className="mu-note warn" role="status">{s.beatUnclear(sync)}</p>}
         </>
       )}
       {ctx.state !== 'missing' && (

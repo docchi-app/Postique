@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { clock } from '../../music/player';
+import { clock, state as playerState } from '../../music/player';
 import type { Song } from '../../music/types';
-import { haptic } from '../motion';
+import { lastAtOrBefore } from '../../engine/beat/clock';
+import { haptic, reducedMotion } from '../motion';
 
 type Props = {
   song: Song;
@@ -19,6 +20,8 @@ type Props = {
 
 const INSET = 2;
 const SNAP_STEP = 0.1;
+const PULSE_S = 0.12;
+const H = 56;
 
 /** The nearest start where the whole section fits: a downbeat with sync on, else a multiple of 0.1 s. */
 export function snapStart(song: Song, want: number, seconds: number, sync: boolean): number {
@@ -47,6 +50,7 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
   const track = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const head = useRef<HTMLSpanElement>(null);
+  const pulse = useRef<HTMLSpanElement>(null);
   const [w, setW] = useState(0);
   // While a finger is down the box follows it freely; on release it snaps and the real start is reported.
   const [drag, setDrag] = useState<number | null>(null);
@@ -67,51 +71,122 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
     return () => ro.disconnect();
   }, []);
 
-  // The waveform: one bar per 3 px, from the 480 peaks (mirrored about the middle).
+  // The three theme colours, read once per width / song (not on every drag move: getComputedStyle after the box transform forces a style recalc).
+  const cols = useRef({ wave: '#6e6e76', tick: 'rgba(255,255,255,0.5)', on: '#d7ff3d' });
+  useEffect(() => {
+    const c = cv.current;
+    if (!c) return;
+    const cs = getComputedStyle(c);
+    const css = (k: string, d: string) => cs.getPropertyValue(k).trim() || d;
+    cols.current = { wave: css('--wave', '#6b6b72'), tick: css('--tick', 'rgba(255,255,255,0.5)'), on: css('--tick-on', '#d7ff3d') };
+  }, [w, song.id]);
+
+  // The waveform (one bar per 3 px, from the 480 peaks) and the beat ticks. Redrawn when the box moves (a few hundred rects at most).
+  // The whole song: a small tick at every beat, a tall one at every downbeat. Inside the box lime, outside a neutral white.
   useEffect(() => {
     const c = cv.current;
     if (!c || !w) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const H = 56;
-    c.width = Math.round(w * dpr);
-    c.height = Math.round(H * dpr);
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(H * dpr)) {
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(H * dpr);
+    }
     const x = c.getContext('2d')!;
-    x.scale(dpr, dpr);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.clearRect(0, 0, w, H);
     const pk = song.peaks;
     const n = Math.max(1, Math.floor((w - 2 * INSET) / 3));
-    const col = getComputedStyle(c).getPropertyValue('--wave').trim() || '#6b6b72';
-    x.fillStyle = col;
+    const col = cols.current;
+    x.fillStyle = col.wave;
+    x.beginPath();
     for (let i = 0; i < n; i++) {
       const v = pk && pk.length ? pk[Math.min(pk.length - 1, Math.floor((i / n) * pk.length))] : 0.25;
       const h = Math.max(3, v * (H - 14));
-      x.beginPath();
       x.roundRect(INSET + i * 3 + 0.5, (H - h) / 2, 2, h, 1);
-      x.fill();
     }
-  }, [song.peaks, w, song.id]);
+    x.fill();
+    const bt = song.beats;
+    const db = song.downbeats;
+    if (!bt?.length) return;
+    const px = inner / len; // pixels per second
+    const at = (t: number) => Math.round(INSET + t * px) + 0.5;
+    const bars = db ?? [];
+    // The box's 2 px border: outside ticks keep a pixel clear of it, lime ticks live strictly inside it (a tick on the first pixels is drawn just inside, rounding never lets one poke out).
+    const bl = Math.floor(boxX);
+    const br = Math.ceil(boxX + boxW);
+    const L = Math.ceil(boxX) + INSET;
+    const R = Math.floor(boxX + boxW) - INSET;
+    // Thinning: ticks never closer than 2 px. Off-beat small ticks go first (all of them), then downbeats by powers of two; downbeats are never dropped before the small ticks.
+    const beatGap = bt.length > 1 ? (bt[bt.length - 1] - bt[0]) / (bt.length - 1) : 0;
+    const showSmall = beatGap * px >= 2;
+    const barGap = bars.length > 1 ? (bars[bars.length - 1] - bars[0]) / (bars.length - 1) : 0;
+    let k = 1;
+    while (barGap > 0 && barGap * px * k < 2 && k < 256) k *= 2;
+    const bset = new Set(bars.map((d) => Math.round(d * 100)));
+    const mark = (t: number, tall: boolean) => {
+      const x0 = at(t) - 0.5;
+      const w1 = tall ? 1.5 : 1;
+      const inBox = x0 >= bl && x0 + w1 <= br;
+      if (inBox) {
+        const xi = Math.max(x0, L);
+        if (xi + w1 > R) return;
+        x.fillStyle = col.on;
+        x.fillRect(xi, tall ? H - 14 : H - 8, w1, tall ? 10 : 4);
+      } else {
+        if (x0 + w1 > bl - 1 && x0 < br + 1) return; // never on or against the border
+        x.fillStyle = col.tick;
+        x.fillRect(x0, tall ? H - 14 : H - 8, w1, tall ? 10 : 4);
+      }
+    };
+    if (showSmall) for (const b of bt) if (!bset.has(Math.round(b * 100))) mark(b, false);
+    bars.forEach((d, i) => {
+      if (i % k === 0) mark(d, true);
+    });
+  }, [song.peaks, song.beats, song.downbeats, w, song.id, boxX, boxW, inner, len]);
 
   // The playhead: where the sound is inside the section, drawn from the audio clock.
   useEffect(() => {
     const el = head.current;
+    const pu = pulse.current;
     if (!el) return;
+    if (pu) pu.style.opacity = '0';
     if (!playing) {
       el.style.opacity = '0';
       return;
     }
+    const bt = song.beats ?? [];
+    const db = song.downbeats ?? [];
+    const calm = reducedMotion();
     let raf = 0;
+    let last = '';
     const tick = () => {
-      const c = clock();
-      if (c !== null) {
+      // Only while this song is what plays on the stage (the clock is global).
+      const c = playerState().id === song.id ? clock() : null;
+      if (c === null) {
+        el.style.opacity = '0';
+        if (pu) (pu.style.opacity = last = '0');
+      } else {
         const f = Math.min(1, Math.max(0, (c - start) / Math.max(0.1, seconds)));
         el.style.opacity = '1';
         el.style.transform = `translateX(${f * Math.max(0, boxW - 4)}px)`;
+        if (pu) {
+          // A flash on every beat (downbeat stronger), from the audio clock; with reduced motion the same flash, without the fade.
+          const i = lastAtOrBefore(bt, c);
+          let o = 0;
+          if (i >= 0 && c - bt[i] < PULSE_S) {
+            const j = lastAtOrBefore(db, bt[i] + 0.02);
+            const strong = j >= 0 && Math.abs(db[j] - bt[i]) < 0.02;
+            o = (strong ? 1 : 0.5) * (calm ? 1 : 1 - (c - bt[i]) / PULSE_S);
+          }
+          const v = String(o);
+          if (v !== last) (pu.style.opacity = last = v);
+        }
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, start, seconds, boxW]);
+  }, [playing, start, seconds, boxW, song.id, song.beats, song.downbeats]);
 
   const secAt = useCallback((clientX: number) => {
     const r = track.current!.getBoundingClientRect();
@@ -169,8 +244,9 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
         onPointerCancel={up}
         onKeyDown={key}
       >
-        <canvas ref={cv} style={{ width: '100%', height: 56 }} aria-hidden />
+        <canvas ref={cv} style={{ width: '100%', height: H }} aria-hidden />
         <div className={'mu-box' + (drag !== null ? ' drag' : '')} style={{ width: boxW, transform: `translateX(${boxX}px)` }} aria-hidden>
+          <span className="mu-pulse" ref={pulse} />
           <span className="mu-head" ref={head} />
         </div>
       </div>
