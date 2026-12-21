@@ -5,6 +5,7 @@ import { haptic } from '../../ui/motion';
 import { addSlide, canAdd, canRemove, removeSlide, setOf } from '../../ui/seqEdit';
 import { ITEMS_STR } from '../strings-b3';
 import { pagesFor } from '../../engine/doc/compile';
+import { hasProductSwitch } from '../../engine/doc/productwords';
 import { crItems, docOf, frameCount, itemsRange, moveItem, setCrItem, setPerFrame, useCrItem } from './model';
 
 /*
@@ -35,6 +36,11 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
   // Customer love: screenshots are always cropped (header + typing bar); this switch also hides the sender name line (D-093, no drag box)
   const hasChat = !!docOf(d)?.body.some((l) => l.k === 'items' && l.chat);
   const hideName = c.show.hideName === true;
+  // Product Reel: One product (every photo wears the shared name and price) | Several products (each item its own); `show.several`, default One (D-093, mockup A)
+  const doc = docOf(d);
+  const hasKind = !!doc && hasProductSwitch(doc);
+  const several = c.show.several === true;
+  const setKind = (v: boolean) => v !== several && (haptic(), set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, several: v } } } : x)));
   const per = d.tpl.seq?.perPage ?? c.perFrame;
   // frames = the body pages the post makes (keep-with-next in a price list can add one), via the same grouping the picture uses
   const frames = d.tpl.seq && d.seq ? pagesFor(d.tpl, d.seq, per, d.text).filter((p) => p.kind === 'body').length : frameCount(items.length, per);
@@ -62,6 +68,19 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
   };
   return (
     <div className="ci-items">
+      {hasKind && (
+        <div className="cr-per">
+          <span className="cr-per-l">{T.kind}</span>
+          <div className="cr-per-b" role="group" aria-label={T.kind} style={{ '--n': 2 } as CSSProperties}>
+            {([false, true] as const).map((v) => (
+              <button key={String(v)} className={'cr-pn' + (several === v ? ' on' : '')} aria-pressed={several === v} onClick={() => setKind(v)}>
+                <span>{v ? T.severalProducts : T.oneProduct}</span>
+              </button>
+            ))}
+          </div>
+          <span className="cr-cap cr-per-t">{several ? T.severalHint(max) : T.oneHint}</span>
+        </div>
+      )}
       {many && items.length > 1 && (
         <div className="ci-head">
           <span className="cr-cap">{T.count(items.length)} · {T.frames(frames)}</span>

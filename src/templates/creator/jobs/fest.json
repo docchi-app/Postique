@@ -32,6 +32,10 @@
   "name"
  ],
  "phrases": {
+  "date": {
+   "en": ["today", "this Sunday", "this weekend"],
+   "hi": ["आज", "इस रविवार", "इस वीकेंड"]
+  },
   "greet": {
    "en": [
     "Happy Diwali",
