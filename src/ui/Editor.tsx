@@ -51,6 +51,8 @@ import type { CreatorState, Fmt } from '../creator/contract';
 import { JOBS } from '../creator/jobs';
 import { switchCreatorFmt } from '../creator/panels/format';
 import { PreviewChips } from '../creator/chips';
+import { MotionPlay } from '../creator/MotionPlay';
+import { LOOK_STR } from '../creator/strings-b';
 import { openLookSub } from '../creator/panels/look';
 import { isOptional, isShown, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
 import { crItems, useCrItem } from '../creator/panels/model';
@@ -1655,6 +1657,16 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             )}
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
             {d.creator && !whole && <PreviewChips d={d} hi={lang === 'hi'} onFrame={() => { openLookSub(d.creator!.job, 'frame'); pickTool('look', false); }} onItems={() => pickTool('items', false)} />}
+            {d.creator && creatorR1() && (
+              <MotionPlay
+                input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }}
+                slide={slide}
+                editKey={d}
+                hidden={whole || profile || d.creator.fmt === 'reel916' || !d.tpl.seq}
+                label={LOOK_STR[lang === 'hi' ? 'hi' : 'en'].playMotion}
+                stopLabel={LOOK_STR[lang === 'hi' ? 'hi' : 'en'].stopMotion}
+              />
+            )}
             {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
             {!whole && activeBox && tool === 'words' && open && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}

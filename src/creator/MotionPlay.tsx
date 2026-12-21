@@ -1,0 +1,96 @@
+/*
+ * Play motion (R1 fix-3 F5). The editor preview is a still; this plays the SAME motion the video export makes (engine/export.ts `motionPainter`:
+ * every frame, 0.3 s dissolves, the template's signature move, the chosen level) once, on a canvas laid over the preview, then drops back to the still.
+ * No second renderer: one clip of `motionPlan`, painted with `motionPainter`. The clock is wall time (rAF), so a slow phone skips frames, it never slows the motion.
+ */
+import { useEffect, useRef, useState } from 'react';
+import { motionPainter, motionPlan } from '../engine/export';
+import { motionLevel } from '../engine/doc/motion';
+import type { RenderInput } from '../engine/render';
+import { reducedMotion } from '../ui/motion';
+
+type Props = {
+  /** The preview's input; its `creator` is replaced by `exportCreator` so the frames are the export's. */
+  input: RenderInput;
+  /** Which slide a 4:5 post plays (its clip); ignored for 9:16, whose one clip is every frame. */
+  slide: number;
+  /** Any change of this stops the clip (an edit). */
+  editKey: unknown;
+  /** Hidden (no button, nothing plays): whole-strip view, no motion, formats without a motion video. */
+  hidden: boolean;
+  label: string;
+  stopLabel: string;
+};
+
+export function MotionPlay({ input, slide, editKey, hidden, label, stopLabel }: Props) {
+  const [playing, setPlaying] = useState(false);
+  const cv = useRef<HTMLCanvasElement>(null);
+  const inRef = useRef(input);
+  inRef.current = input;
+  const slideRef = useRef(slide);
+  slideRef.current = slide;
+  const level = input.creator ? motionLevel(input.creator.look) : 'none';
+  const off = hidden || level === 'none';
+
+  // an edit stops the clip (declared before the level effect: when one change does both, the replay wins)
+  const prevEdit = useRef(editKey);
+  useEffect(() => {
+    if (prevEdit.current === editKey) return;
+    prevEdit.current = editKey;
+    setPlaying(false);
+  }, [editKey]);
+  // changing the Motion chip replays it, unless the person asked their phone for reduced motion
+  const prevLevel = useRef(level);
+  useEffect(() => {
+    if (prevLevel.current === level) return;
+    prevLevel.current = level;
+    if (!off && !reducedMotion()) setPlaying(true);
+  }, [level]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (off) setPlaying(false);
+  }, [off]);
+
+  useEffect(() => {
+    const c = cv.current;
+    if (!playing || !c) return;
+    const inp = inRef.current;
+    const plan = motionPlan(inp);
+    const k = plan.clips.length > 1 ? Math.min(slideRef.current, plan.clips.length - 1) : 0;
+    const secs = plan.seconds[k];
+    const w = Math.max(2, Math.round((c.clientWidth || 360) * Math.min(window.devicePixelRatio || 1, 1.5)));
+    c.width = w;
+    c.height = Math.round((w * plan.H) / 1080);
+    const painter = motionPainter(inp, c, plan.clips[k]);
+    let raf = 0;
+    let t0 = 0;
+    const stop = () => setPlaying(false);
+    const tick = (now: number) => {
+      t0 ||= now;
+      const t = (now - t0) / 1000;
+      if (t >= secs) return stop();
+      painter.draw(t);
+      c.dataset.t = t.toFixed(2);
+      c.dataset.n = String(Number(c.dataset.n || 0) + 1);
+      raf = requestAnimationFrame(tick);
+    };
+    c.dataset.n = '0';
+    raf = requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', stop);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', stop);
+      painter.free();
+      c.width = 0;
+    };
+  }, [playing]);
+
+  if (off) return null;
+  return (
+    <>
+      {playing && <canvas ref={cv} className="cr-mplay-cv" data-mplay="1" onPointerDown={() => setPlaying(false)} />}
+      <button type="button" className={'cr-mplay' + (playing ? ' on' : '')} aria-label={playing ? stopLabel : label} data-mplay-btn="1" onClick={() => setPlaying((p) => !p)}>
+        <span aria-hidden>{playing ? '■' : '▶'}</span>
+      </button>
+    </>
+  );
+}
