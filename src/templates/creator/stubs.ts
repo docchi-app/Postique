@@ -10,13 +10,7 @@ import { markAll, type CreatorDraw, type Fmt, type JobId, type Kit, type Look } 
 import { themeOf } from '../../creator/oklch';
 import { drawText } from '../../creator/marks';
 import { liveKit } from '../../creator/live';
-
-const NAMES: Record<JobId, [string, string]> = {
-  'cr-newin': ['New in', 'नया आया'],
-  'cr-offer': ['Offer', 'ऑफ़र'],
-  'cr-restock': ['Restock', 'फिर से आ गया'],
-  'cr-prices': ['Price list', 'रेट लिस्ट'],
-};
+import { jobName } from '../../engine/doc/jobdoc';
 
 /** The creator args a draw gets; a harness or a dry run without them draws the neutral look. */
 export function creatorOf(a: DrawArgs, job: JobId, fmt: Fmt): CreatorDraw {
@@ -29,7 +23,7 @@ export function creatorOf(a: DrawArgs, job: JobId, fmt: Fmt): CreatorDraw {
 function stub(job: JobId, fmt: Fmt, id: string): Template {
   const carousel = fmt === 'feed45';
   const pages = carousel ? (JOBS[job].pages[fmt] ?? 1) : undefined;
-  const [en, hi] = NAMES[job];
+  const [en, hi] = jobName(job);
   return {
     id,
     format: carousel ? 'carousel' : 'story',

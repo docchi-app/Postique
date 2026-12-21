@@ -19,6 +19,61 @@ try {
 const urls = [process.env.URL_A || 'http://localhost:5198', process.env.URL_B || 'http://localhost:5199'];
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
+/*
+ * CREATOR=1: the Creator gate (G1). Draws every cr-* template of both builds (qa/same-creator.html: 3 kits × counts × frames × styles × sizes × still/0.4 s/1.2 s, plus
+ * the Day-1 words) and compares the pixel hashes. ONLY=<template id> narrows it. PLANT=1 shifts ONE pixel in build B: the self-test, it must exit 1.
+ *   CREATOR=1 URL_A=... URL_B=... node qa/same.mjs
+ */
+if (process.env.CREATOR) {
+  const maps = [];
+  for (const [i, url] of urls.entries()) {
+    const page = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage();
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.addInitScript(() => {
+      let s = 12345;
+      window.__reseed = () => (s = 12345);
+      Math.random = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    });
+    await page.goto(url + '/qa/same-creator.html');
+    await page.waitForFunction(() => window.sameCreator, null, { timeout: 60000 });
+    await page.evaluate(() => window.sameCreator.init());
+    const only = process.env.ONLY || undefined;
+    const ids = (await page.evaluate(() => window.sameCreator.list())).map((t) => t.id);
+    // a late web font changes later drawings: draw until two passes in a row agree
+    let h = await page.evaluate((o) => window.sameCreator.run(o), { only });
+    for (let n = 0; n < 4; n++) {
+      await page.waitForTimeout(1500);
+      const again = await page.evaluate((o) => window.sameCreator.run(o), { only });
+      const stable = Object.keys(h).every((k) => h[k] === again[k]);
+      h = again;
+      if (stable) break;
+    }
+    if (i === 1 && process.env.PLANT) {
+      const p = await page.evaluate((o) => window.sameCreator.run(o), { only, planted: true });
+      h = p;
+    }
+    if (errs.length) console.log('PAGE ERRORS', errs.slice(0, 3));
+    maps.push({ h, ids });
+    await page.close();
+  }
+  await browser.close();
+  const [a, b] = maps;
+  const byTpl = new Map();
+  let diffs = 0;
+  for (const k of Object.keys(a.h)) {
+    const id = k.split('|')[0];
+    const r = byTpl.get(id) ?? [0, 0];
+    if (a.h[k] === b.h[k]) r[0]++;
+    else (r[1]++, diffs++);
+    byTpl.set(id, r);
+  }
+  const lost = Object.keys(a.h).filter((k) => !(k in b.h)).length;
+  for (const [id, [same, diff]] of byTpl) console.log(`${id.padEnd(26)} ${same} identical, ${diff} different`);
+  const onlyB = a.ids.length === b.ids.length ? '' : ` (templates: A ${a.ids.length}, B ${b.ids.length})`;
+  console.log(`creator gate: ${byTpl.size} templates, ${Object.keys(a.h).length} draws, ${diffs} different, ${lost} missing in B${onlyB}`);
+  process.exit(diffs || lost || !byTpl.size ? 1 : 0);
+}
 const times = [0.4, 1.2, 3.2];
 const hashes = [];
 let list = [];

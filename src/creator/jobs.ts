@@ -1,5 +1,4 @@
-import { newinCopy, restockCopy } from './copy-b';
-import { offerSample } from './copy-b2';
+import { JOBDOCS, sampleOf, type JobDoc } from '../engine/doc/jobdoc';
 import { JOB_IDS, type FrameId, type Fmt, type Job, type JobId, type Kit, type Look, type Size } from './contract';
 
 /*
@@ -12,41 +11,34 @@ const SIZES: Size[] = ['S', 'M', 'L'];
 /** The template id of a job in a format. */
 export const templateId = (job: JobId, fmt: Fmt, first: Fmt): string => (fmt === first ? job : `${job}-${fmt}`);
 
-/** The frame a kit's signature turns into for each job (K1 scallop, K2 print, K3 cameo; Offer: scallopc / ticket / circle; Restock: bleed / print / deckle). */
-const SIGNATURE: Record<JobId, Partial<Record<FrameId, FrameId>>> = {
-  'cr-newin': { scallop: 'scallop', print: 'print', cameo: 'cameo', stack: 'stack' },
-  'cr-offer': { scallop: 'scallopc', print: 'ticket', cameo: 'circle', stack: 'ticket' },
-  'cr-restock': { scallop: 'bleed', print: 'print', cameo: 'deckle', stack: 'print' },
-  'cr-prices': { scallop: 'scallop', print: 'print', cameo: 'deckle', stack: 'print' },
-};
+/** What `make` needs of a job; a JobDoc gives it all, Price list (not a JobDoc yet) gives it by hand. */
+type Spec = Pick<JobDoc, 'id' | 'formats' | 'frames' | 'signature' | 'look' | 'nameKeys'> & { pages?: Job['pages']; sample: Job['sample'] };
 
-/** The frame this kit's signature turns into for the job, if the job offers it. */
-const signatureFrame = (job: JobId, k: Kit, frames: FrameId[]): FrameId | undefined => {
-  const f = SIGNATURE[job][k.signature];
+const signatureFrame = (spec: Spec, k: Kit, frames: FrameId[]): FrameId | undefined => {
+  const f = spec.signature[k.signature];
   return f && frames.includes(f) ? f : undefined;
 };
 
-function make(id: JobId, formats: Fmt[], frames: FrameId[], pages: Job['pages'] = {}, nameKeys: string[] = ['name'], sample: Job['sample'] = (k: Kit) => ({ name: k.name })): Job {
+function make(spec: Spec): Job {
+  const { id, formats, frames } = spec;
   const first = formats[0];
   return {
     id,
     formats,
     templateOf: Object.fromEntries(formats.map((f) => [f, templateId(id, f, first)])) as Job['templateOf'],
     options: { sizes: SIZES, frames, needsSharp: frames.filter((f) => f === 'bleed') },
-    pages,
-    nameKeys,
-    sample,
-    // a Price list's photo band: off for the food kit, on (M) elsewhere, as D-A4; a long Status list drops it itself
-    defaults: (k: Kit): Look => ({ style: 'elegant', size: id === 'cr-prices' ? (k.kind === 'food' ? 'S' : 'M') : 'M', frame: signatureFrame(id, k, frames) ?? frames[0], swatch: 'tint' }),
+    pages: spec.pages ?? {},
+    nameKeys: spec.nameKeys,
+    sample: spec.sample,
+    defaults: (k: Kit): Look => ({ style: 'elegant', size: k.kind === 'food' && spec.look.sizeFood ? spec.look.sizeFood : spec.look.size, frame: signatureFrame(spec, k, frames) ?? frames[0], swatch: 'tint' }),
   };
 }
 
-export const JOBS: Record<JobId, Job> = {
-  'cr-newin': make('cr-newin', ['feed45', 'status916'], ['scallop', 'print', 'cameo', 'stack'], { feed45: 5 }, ['name'], newinCopy),
-  'cr-offer': make('cr-offer', ['status916', 'reel916', 'feed45'], ['circle', 'scallopc', 'ticket', 'stamp'], {}, ['title'], offerSample),
-  'cr-restock': make('cr-restock', ['status916', 'feed45'], ['bleed', 'print', 'deckle', 'cameo'], {}, ['name', 'sub'], restockCopy),
-  'cr-prices': make('cr-prices', ['feed45', 'status916'], ['print', 'deckle', 'scallop'], {}, [], () => ({})),
-};
+/** Price list: not a JobDoc yet (menu plugin, photo band off for the food kit, a long Status list drops it itself). */
+const PRICES: Spec = { id: 'cr-prices', formats: ['feed45', 'status916'], frames: ['print', 'deckle', 'scallop'], signature: { scallop: 'scallop', print: 'print', cameo: 'deckle', stack: 'print' }, look: { size: 'M', sizeFood: 'S' }, nameKeys: [], sample: () => ({}) };
+
+const SPECS = Object.fromEntries([...JOBDOCS.map((d): Spec => ({ ...d, sample: (k: Kit) => sampleOf(d, k) })), PRICES].map((s) => [s.id, s])) as Record<JobId, Spec>;
+export const JOBS: Record<JobId, Job> = Object.fromEntries(Object.values(SPECS).map((s) => [s.id, make(s)])) as Record<JobId, Job>;
 
 export const jobOf = (id: string): Job | undefined => (JOB_IDS as string[]).includes(id) ? JOBS[id as JobId] : undefined;
 
@@ -66,7 +58,7 @@ export const ALL_VARIANTS: { job: JobId; fmt: Fmt; id: string }[] = JOB_IDS.flat
 export function autoFrame(job: JobId, frame: FrameId, sharp: boolean, kit: Kit): { frame: FrameId; auto: boolean } {
   const o = JOBS[job].options;
   if (sharp || !o.needsSharp.includes(frame)) return { frame, auto: false };
-  const sig = signatureFrame(job, kit, o.frames);
+  const sig = signatureFrame(SPECS[job], kit, o.frames);
   const pick = sig && !o.needsSharp.includes(sig) ? sig : (o.frames.find((f) => !o.needsSharp.includes(f)) ?? frame);
   return { frame: pick, auto: true };
 }

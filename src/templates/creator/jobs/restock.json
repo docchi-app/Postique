@@ -1,0 +1,65 @@
+{
+ "schema": 1,
+ "id": "cr-restock",
+ "name": [
+  "Restock",
+  "फिर से आ गया"
+ ],
+ "formats": [
+  "status916",
+  "feed45"
+ ],
+ "frames": [
+  "bleed",
+  "print",
+  "deckle",
+  "cameo"
+ ],
+ "signature": {
+  "scallop": "bleed",
+  "print": "print",
+  "cameo": "deckle",
+  "stack": "print"
+ },
+ "look": {
+  "size": "M"
+ },
+ "nameKeys": [
+  "name",
+  "sub"
+ ],
+ "phrases": {
+  "word": {
+   "en": [
+    "Back in stock",
+    "Restocked",
+    "Back again"
+   ],
+   "hi": [
+    "फिर से स्टॉक में",
+    "दोबारा आ गया",
+    "वापस आ गया"
+   ]
+  }
+ },
+ "sample": {
+  "hi": {
+   "word": "सिर्फ़ 3 बचे",
+   "sub": "सिर्फ़ 3 तारीख़ें बचीं, जल्दी बुक करें",
+   "name": "दिसंबर की दुल्हन बुकिंग",
+   "price": "₹5,100 से"
+  },
+  "food": {
+   "word": "BACK",
+   "sub": "Wapas aa gaye. Jaldi order karo!",
+   "name": "Fudge Brownies",
+   "price": "₹380 box of 4"
+  },
+  "other": {
+   "word": "3 LEFT",
+   "sub": "Last three. Order before they go",
+   "name": "Indigo Bandhani Dupatta",
+   "price": "₹1,450"
+  }
+ }
+}
