@@ -28,12 +28,14 @@ export function normalizeMusic(m: unknown): ReelMusic | undefined {
  * `stored`: the value came from a saved record, so it must carry `v: 1` (only version 1 is understood; a newer one, or anything odd, falls
  * back to the defaults and never fails the draft).
  */
-export function normalizeReel(r: unknown, tpl: Template, stored = false): ReelChoice | undefined {
-  if (!tpl.beat) return undefined;
+export function normalizeReel(r: unknown, tpl: Template, stored = false, creator = false): ReelChoice | undefined {
+  // A Creator motion post has no beat plan (no `tpl.beat`) but keeps its song and strength: only those survive, so it stays on the defaults for len / tr.
+  if (!tpl.beat && !creator) return undefined;
   const j = r as { v?: unknown; len?: unknown; tr?: unknown; music?: unknown; motion?: unknown } | null | undefined;
-  if (!j || typeof j !== 'object' || (stored && j.v !== 1) || !LENS.includes(j.len as ReelLen) || !TRS.includes(j.tr as TransitionId)) return { ...DEFAULT_REEL };
+  if (!j || typeof j !== 'object' || (stored && j.v !== 1) || !LENS.includes(j.len as ReelLen) || !TRS.includes(j.tr as TransitionId)) return tpl.beat ? { ...DEFAULT_REEL } : undefined;
   const len = j.len as ReelLen;
   const music = normalizeMusic(j.music);
   const motion = MOTIONS.includes(j.motion as string) ? (j.motion as 'calm' | 'lively' | 'bold') : undefined;
-  return { len: lengthsOf(tpl.beat).includes(len) ? len : 'short', tr: j.tr as TransitionId, ...(music ? { music } : {}), ...(motion ? { motion } : {}) };
+  if (!tpl.beat && !music && !motion) return undefined;
+  return { len: tpl.beat && lengthsOf(tpl.beat).includes(len) ? len : 'short', tr: j.tr as TransitionId, ...(music ? { music } : {}), ...(motion ? { motion } : {}) };
 }

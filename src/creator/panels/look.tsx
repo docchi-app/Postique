@@ -12,6 +12,9 @@ import { Sep } from '../Dot';
 import { LOOK_STR } from '../strings-b';
 
 /* The Look panel (S3.3): Style · Photo size · Frame · Colour. Half detent = one row of sub-tabs over one strip; full = the four rows. Moved from tools.tsx (fix-2 S3). */
+/** Layout families a template registered (factory hook, I-4): id -> the options for a photo count. Empty today. */
+export const LAYOUT_FAMILIES: Partial<Record<string, typeof layoutsFor>> = {};
+export const registerLayoutFamily = (id: string, f: typeof layoutsFor) => void (LAYOUT_FAMILIES[id] = f);
 export type CreatorSub = 'style' | 'size' | 'layout' | 'frame' | 'colour' | 'motion';
 export const CREATOR_SUBS: CreatorSub[] = ['style', 'size', 'layout', 'frame', 'colour', 'motion'];
 /** Subs a draft offers: Layout only for a doc whose items the engine lays out (not a plugin's own rows, not a price list). */
@@ -213,8 +216,10 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
   const tall = c.fmt !== 'feed45';
   const il = docOf(d)?.body.find((l) => l.k === 'items' && l.layouts);
   const noFull = il && il.k === 'items' ? skipOf(il) : [];
-  const opts = layoutsFor(per, tall, noFull);
-  const curLayout = pickLayout(c.layout, per, tall, noFull);
+  // Factory hook (I-4): a template may register its own layout family (`registerLayoutFamily`) and name it on its items layer (`family`); none registered = the built-in table, as before.
+  const fam: typeof layoutsFor | undefined = LAYOUT_FAMILIES[(il as { family?: string } | undefined)?.family ?? ''];
+  const opts = (fam ?? layoutsFor)(per, tall, noFull);
+  const curLayout = fam ? (opts.some((o) => o.id === c.layout?.[per]) ? c.layout![per] : opts[0]?.id ?? '') : pickLayout(c.layout, per, tall, noFull);
   const def = defaultLayout(per, tall);
   const layoutRow = (
     <div className="hrow lk-row lk-lay" style={rowN(opts.length)} role="group" aria-label={T.layout}>

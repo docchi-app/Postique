@@ -139,7 +139,7 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
     spare: d.spare?.filter((s) => s.img.src).map((s) => ({ ...ph(s.img), crop: s.crop })),
   };
   // Written for beat templates only: `v` is the reel object's own version (an unknown one reads as the defaults, never "can't open").
-  const reel = normalizeReel(d.reel, d.tpl);
+  const reel = normalizeReel(d.reel, d.tpl, false, !!d.creator);
   if (reel) out.reel = { v: 1, len: reel.len, tr: reel.tr, ...(reel.music ? { music: { ...reel.music } } : {}), ...(reel.motion ? { motion: reel.motion } : {}) };
   if (d.creator) out.creator = d.creator;
   return JSON.stringify(out);
@@ -269,7 +269,7 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   });
   if (spare.length) draft.spare = spare;
   // A record without `reel`, with a newer one or with odd values opens on Short / Auto; a template that is no longer a beat template ignores it.
-  const reel = normalizeReel(j.reel, tpl, true);
+  const reel = normalizeReel(j.reel, tpl, true, !!j.creator);
   if (reel) draft.reel = reel;
   const creator = normalizeCreator(j.creator);
   if (creator) {

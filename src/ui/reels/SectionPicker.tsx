@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clock, state as playerState } from '../../music/player';
 import type { Song } from '../../music/types';
 import { lastAtOrBefore } from '../../engine/beat/clock';
+import { rollList } from '../../engine/trans/schedule';
+import { MIN_CONF } from '../../music/hits';
 import { haptic, reducedMotion } from '../motion';
 
 type Props = {
@@ -57,6 +59,13 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
   const g = useRef<{ x: number; s: number } | null>(null);
   const len = Math.max(1, song.length);
   const inner = Math.max(1, w - 2 * INSET);
+  // Fill strips (D-091): where the changes speed up. The Schedule's own roll list (rolls and section-end fills), over the whole song; none when the beat is unclear.
+  const strips = useMemo(() => {
+    const hits = song.hits;
+    const clear = !!song.beats?.length && song.bpm > 0 && !(typeof song.conf === 'number' && song.conf < MIN_CONF);
+    if (!clear || !hits?.length) return [];
+    return rollList(hits.map((h) => ({ t: h.t, kind: h.kind === 'fill' ? 'roll' : h.kind })), 60 / song.bpm).map((r) => ({ from: r.from, to: r.to }));
+  }, [song.hits, song.beats, song.bpm, song.conf]);
   const shown = drag ?? start;
   const boxW = Math.max(24, (Math.min(seconds, len) / len) * inner);
   const boxX = INSET + Math.min(Math.max(0, shown / len) * inner, inner - boxW);
@@ -245,6 +254,12 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
         onKeyDown={key}
       >
         <canvas ref={cv} style={{ width: '100%', height: H }} aria-hidden />
+        {strips.map((r, i) => {
+          const px = inner / len;
+          const wd = Math.max(2, (r.to - r.from) * px);
+          const x0 = INSET + r.from * px - (wd - (r.to - r.from) * px) / 2;
+          return <i key={i} className="mu-fill" data-from={r.from.toFixed(3)} data-to={r.to.toFixed(3)} style={{ left: x0, width: wd }} aria-hidden />;
+        })}
         <div className={'mu-box' + (drag !== null ? ' drag' : '')} style={{ width: boxW, transform: `translateX(${boxX}px)` }} aria-hidden>
           <span className="mu-pulse" ref={pulse} />
           <span className="mu-head" ref={head} />
