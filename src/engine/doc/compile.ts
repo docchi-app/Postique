@@ -40,6 +40,7 @@ function compileReel(doc: TemplateDoc): Template {
   const [en, hi] = jobName(doc.job);
   const fixed = doc.items.fixed ?? 0;
   const n = doc.items.max;
+  const st = doc.items.photo === 2 ? 2 : 1; // photo slots per item
   const fields: Field[] = [...(doc.fields ?? []).map(labelOf), ...Array.from({ length: n }, (_, i) => doc.items.fields.map((f) => ({ ...labelOf(f), key: `b${i + 1}.${f.key}` }))).flat()];
   return {
     id: doc.id,
@@ -48,12 +49,12 @@ function compileReel(doc: TemplateDoc): Template {
     name: en + ' (Reel)',
     nameHi: hi,
     categories: ['shops'],
-    slots: fixed + (doc.items.photo ? n : 0),
+    slots: fixed + doc.items.photo * n,
     duration: doc.duration ?? 8,
     ...(doc.beat ? { beat: doc.beat } : {}),
     fields,
     accents: ['#B5506B'],
-    samples: Array.from({ length: fixed + (doc.items.photo ? n : 0) }, () => 'mithai' as const),
+    samples: Array.from({ length: fixed + doc.items.photo * n }, () => 'mithai' as const),
     draw(a) {
       const c = creatorOf(a, doc.job, doc.format);
       const th = themeOf(c.kit, c.look);
@@ -62,9 +63,10 @@ function compileReel(doc: TemplateDoc): Template {
         name: a.text[`b${i + 1}.name`] ?? '',
         price: a.text[`b${i + 1}.price`] ?? '',
         note: a.text[`b${i + 1}.note`] ?? '',
-        photo: a.photos[fixed + i],
-        sharp: !!c.sharp[fixed + i],
-      })).filter((it, i) => it.name || it.price || it.note || (doc.items.photo && a.photos[fixed + i] && !a.photos[fixed + i].ph));
+        photo: a.photos[fixed + i * st],
+        sharp: !!c.sharp[fixed + i * st],
+        ...(st === 2 ? { photo2: a.photos[fixed + i * 2 + 1], sharp2: !!c.sharp[fixed + i * 2 + 1] } : {}),
+      })).filter((it, i) => it.name || it.price || it.note || (doc.items.photo && a.photos[fixed + i * st] && !a.photos[fixed + i * st].ph));
       const page: PageData = { kind: 'body', index: 0, count: 1, items: items.length ? items : [], shared: a.text, fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };
       a.ctx.save();
       drawPage(a.ctx, doc, doc.body, page, c, th, 0, { t: a.t, beat: a.beat });
@@ -122,6 +124,7 @@ export function compileDoc(doc: TemplateDoc): Template {
     const th = themeOf(c.kit, c.look);
     const seq = a.seq ?? defaultSeq(tpl.seq!);
     const per = Math.max(1, c.perFrame ?? tpl.seq!.perPage ?? 1);
+    const st = doc.items.photo === 2 ? 2 : 1; // photo slots per item
     const pages = pagesFor(tpl, seq, per, a.text);
     const count = pages.length;
     const m = a.ctx.getTransform();
@@ -137,8 +140,10 @@ export function compileDoc(doc: TemplateDoc): Template {
         name: a.text[`${id}.name`] ?? '',
         price: a.text[`${id}.price`] ?? '',
         note: a.text[`${id}.note`] ?? '',
-        photo: a.photos[pg.slots[j]],
-        sharp: !!c.sharp[pg.slots[j]],
+        photo: a.photos[pg.slots[j * st]],
+        sharp: !!c.sharp[pg.slots[j * st]],
+        // F2 `photo: 2`: the second photo of the pair
+        ...(st === 2 ? { photo2: a.photos[pg.slots[j * 2 + 1]], sharp2: !!c.sharp[pg.slots[j * 2 + 1]] } : {}),
       }));
       const fx = tpl.seq!.fixed;
       const body0 = pages.find((q) => q.kind === 'body');

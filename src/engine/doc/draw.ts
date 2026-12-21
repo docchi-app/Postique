@@ -15,12 +15,14 @@ import { kenBurns, moPart, shakeOf, type MoClock } from './motion';
 import { FLOOR, fontOf, leadOf, trackOf, optsOf, type DocRole, type TextOpts } from './typeopts';
 import { STYLES } from './styles';
 import { boxFor, cellsOf, DEFAULT_AREA, SQUARE } from './itemlayout';
+import { fxImg } from './photofx';
+import { pairLayersOf, pickPairLayout } from './pairLayouts';
 import { layersOf, needsFlat, pickLayout, skipOf, slotsOf } from './layouts';
 import { autoFrameDoc } from './frames';
 import { getPlugin } from '../../templates/plugins';
 import type { ColRole, Layer, PBox, TemplateDoc } from './types';
 
-export type PageItem = { id: string; name: string; price: string; note: string; photo?: Img; sharp: boolean };
+export type PageItem = { id: string; name: string; price: string; note: string; photo?: Img; sharp: boolean; /** `items.photo: 2`: the second photo of the pair (the after). */ photo2?: Img; sharp2?: boolean };
 export type PageData = { kind: 'head' | 'body' | 'tail'; index: number; count: number; items: PageItem[]; /** The post's first item with its photo, and how many items there are: for a tail page that recaps the post (New in's "How to order"). */ recap?: { first: PageItem; n: number }; /** Every body page's items (words only), for a list that sizes by the densest page. */ pages?: PageItem[][]; shared: Record<string, string>; /** The post's own photos (`items.fixed`), not items. */ fixed?: { photo?: Img; sharp: boolean }[] };
 /** Time of this frame (seconds) and, for a Reel, where it is in the beat plan: plugins animate from these. */
 export type Clock = { t: number; beat?: BeatClock };
@@ -205,6 +207,7 @@ function holds(rt: Rt, w: NonNullable<Layer['when']>): boolean {
   // a one-item page draws the doc's own hero layers while its layout is `hero`; any other layout is the items layer's (R1 fix-3)
   if (w.items && (w.items === '1') !== (rt.page.items.length === 1 && pickLayout(layoutSel(rt), 1, rt.H > 1500, noFullOf(rt)) === 'hero')) return false;
   if (w.kit === 'wa' && !rt.kit.wa?.number?.trim()) return false;
+  if (w.date && !wordOf(rt, 'date')) return false;
   if (w.frame) {
     const neg = w.frame.startsWith('!');
     const want = neg ? w.frame.slice(1) : w.frame;
@@ -253,13 +256,24 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       if (L.grain) grainLater.on = true;
       return;
     case 'photo': {
-      const it = L.of === 'fixed' ? rt.page.fixed?.[L.index ?? 0] : rt.page.items[L.index ?? 0];
+      const it0 = L.of === 'fixed' ? rt.page.fixed?.[L.index ?? 0] : rt.page.items[L.index ?? 0];
+      // a pair's second half reads the item's second photo
+      const it = L.half === 1 && it0 && 'photo2' in it0 ? { photo: (it0 as PageItem).photo2, sharp: !!(it0 as PageItem).sharp2 } : it0;
       const box = L.box === 'full' ? { x: 0, y: 0, w: W, h: H } : L.box;
       const af = autoFrameDoc(rt.doc, L.frames?.[0] ?? rt.look.frame, !!it?.sharp, rt.kit);
-      const sub: Cx = { ...cx, photo: it?.photo, sharp: !!it?.sharp };
+      // crop / hide the name line before any frame sees the pixels (privacy, D-093); tilt turns the whole framed card about its centre
+      const sub: Cx = { ...cx, photo: L.crop || L.blur ? fxImg(it?.photo, L.crop, L.blur === 'top-line' && rt.show.hideName === true) : it?.photo, sharp: !!it?.sharp };
       const typed = (rt.page.shared.label ?? '').trim().toLowerCase();
       const decorate = L.caption && af.frame === 'print' ? printCaption(rt, typed) : undefined;
-      frame(sub, af.frame, boxFor(af.frame, box), rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb, ...(decorate ? { caption: true, rot: L.rot ?? -1.4, seed: 5, decorate } : L.rot != null ? { rot: L.rot } : {}) });
+      const fb = boxFor(af.frame, box);
+      if (L.tilt) {
+        ctx.save();
+        ctx.translate(fb.x + fb.w / 2, fb.y + fb.h / 2);
+        ctx.rotate((Math.max(-4, Math.min(4, L.tilt)) * Math.PI) / 180);
+        ctx.translate(-(fb.x + fb.w / 2), -(fb.y + fb.h / 2));
+      }
+      frame(sub, af.frame, fb, rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb, ...(decorate ? { caption: true, rot: L.rot ?? -1.4, seed: 5, decorate } : L.rot != null ? { rot: L.rot } : {}) });
+      if (L.tilt) ctx.restore();
       if (L.shade) {
         const h = Math.round(H * 0.4);
         if (L.shade !== 'top') {
@@ -307,6 +321,9 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       if (L.shape === 'rule') {
         ctx.fillStyle = colOf(rt, L.col, 'ink2');
         ctx.fillRect(L.box.x, L.box.y, L.box.w, STYLES[rt.look.style].ruleW);
+      } else if (L.shape === 'vrule') {
+        ctx.fillStyle = colOf(rt, L.col, 'paper');
+        ctx.fillRect(L.box.x, L.box.y, L.box.w, L.box.h);
       }
       return;
     case 'wordmark':
@@ -332,6 +349,13 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const tall = H > 1500;
       const area = L.area ?? DEFAULT_AREA[tall ? 'tall' : 'feed45'];
       const n = rt.page.items.length;
+      if (L.pair) {
+        // F2: before/after pairs: the pair family's layers (photos by half, divider, name + price)
+        const id = pickPairLayout(rt.c.layout, n);
+        const flat = rt.look.frame === 'roundel' || rt.look.frame === 'scallopc' || rt.look.frame === 'circle' ? ('print' as const) : undefined;
+        pairLayersOf(id, n, area, tall, flat).forEach((l) => drawLayerAt(rt, l, { on: false }));
+        return;
+      }
       if (L.layout !== 'list') {
         // R1 fix-3: the layout id for this many photos (a draft field per count), any layout with any frame
         const id = pickLayout(layoutSel(rt), n, tall, noFullOf(rt));
