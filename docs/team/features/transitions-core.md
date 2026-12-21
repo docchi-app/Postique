@@ -31,5 +31,8 @@ AC5 Row hidden for non-video; no regression in existing suites; export time with
 ## DA round 1 (research/transitions-core-da.md on da/transitions-core bc68125)
 MUST taken all 5: one Schedule {land,len,type} for preview/export/tiles/QA (replaces boundaries() + Creator frameAt/CUT); change points as data {kind,scope,keep,land}; window wholly before land, length from beat grid + strength, punch ≤3 f tail, clamp 0.45 gap; tempo/overflow rules (unit 2 >150 BPM, must never dropped, low conf = no music); Auto strength mix never equal to a named one. Owner answers D-087 (Creator with music IN this round; Personal gets Look Motion).
 
+## Fills / rolls (owner 2026-12-21, D-089)
+Fast fills (tak-tak-tak) must drive very fast changes. Reuse music/hits.ts rolls (plan.ts already cuts on Hit[]): in a roll, Lively/Bold change on each roll hit (hard cut or ≤2 f flash; window clamp makes long transitions impossible), Calm ignores rolls. Extend the roll rule: a fill that ends at the END CARD / end of the chosen section counts like one before a drop (today: no drop after = no roll). Out of photos → repeat-punch on the current photo (zoom/flash steps), never a black or repeated-wrong frame. Mockup clip 5 used only the beat grid (missed the end fill).
+
 ## Mockup (owner asked first, before build)
 Clips 9:16 for: Twelve frames (Personal noCuts), one Personal photo-cut Reel, one Creator template, Countdown. Before vs after, with music, a beat marker overlay. On design/transitions-core; owner review page.
