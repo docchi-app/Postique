@@ -85,8 +85,10 @@ export function MotionPlay({ input, slide, editKey, playKey, tapKey, hidden, lab
       const lr = live.getBoundingClientRect();
       const pr = par.getBoundingClientRect();
       const strip = live.classList.contains('strip-live');
-      const cw = strip ? lr.width / (1 + 2 * PEEK) : lr.width;
-      const ch = Math.min(lr.height, (cw * plan.H) / 1080);
+      // contain-fit like the still card: a tall (9:16) card in a short box is limited by height, so its width follows from it
+      let cw = strip ? lr.width / (1 + 2 * PEEK) : lr.width;
+      let ch = (cw * plan.H) / 1080;
+      if (ch > lr.height) (ch = lr.height), (cw = (ch * 1080) / plan.H);
       c.style.cssText = `inset:auto;left:${lr.left - pr.left + (lr.width - cw) / 2}px;top:${lr.top - pr.top + (lr.height - ch) / 2}px;width:${cw}px;height:${ch}px`;
     }
     const w = Math.max(2, Math.round((c.clientWidth || 360) * Math.min(window.devicePixelRatio || 1, 1.5)));
