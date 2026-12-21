@@ -16,13 +16,17 @@ type Props = {
   slide: number;
   /** Any change of this stops the clip (an edit). */
   editKey: unknown;
+  /** Words/Look content: any change auto-plays the motion once, 400 ms after the last change (a newer change restarts the wait). */
+  playKey: string;
+  /** Bumped on every tap on the preview (text or graphic): plays from the start at once. */
+  tapKey: number;
   /** Hidden (no button, nothing plays): whole-strip view, no motion, formats without a motion video. */
   hidden: boolean;
   label: string;
   stopLabel: string;
 };
 
-export function MotionPlay({ input, slide, editKey, hidden, label, stopLabel }: Props) {
+export function MotionPlay({ input, slide, editKey, playKey, tapKey, hidden, label, stopLabel }: Props) {
   const [playing, setPlaying] = useState(false);
   const cv = useRef<HTMLCanvasElement>(null);
   const inRef = useRef(input);
@@ -39,15 +43,30 @@ export function MotionPlay({ input, slide, editKey, hidden, label, stopLabel }: 
     prevEdit.current = editKey;
     setPlaying(false);
   }, [editKey]);
-  // changing the Motion chip replays it, unless the person asked their phone for reduced motion
-  const prevLevel = useRef(level);
+  // Auto-play (same rule as Personal's queueReplay): one replay 400 ms after the last Words/Look change; none on Motion None or reduced motion.
+  // The clip is a canvas overlay, never focusable, so it can't take the caret from the keyboard.
+  const offRef = useRef(off);
+  offRef.current = off;
+  const prevPlay = useRef(playKey);
+  const timer = useRef(0);
   useEffect(() => {
-    if (prevLevel.current === level) return;
-    prevLevel.current = level;
-    if (!off && !reducedMotion()) setPlaying(true);
-  }, [level]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (prevPlay.current === playKey) return;
+    prevPlay.current = playKey;
+    clearTimeout(timer.current);
+    if (offRef.current || reducedMotion()) return;
+    timer.current = window.setTimeout(() => !offRef.current && setPlaying(true), 400);
+  }, [playKey]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // a tap on the preview plays it now, from the start
+  const prevTap = useRef(tapKey);
   useEffect(() => {
-    if (off) setPlaying(false);
+    if (prevTap.current === tapKey) return;
+    prevTap.current = tapKey;
+    clearTimeout(timer.current);
+    if (!offRef.current && !reducedMotion()) setPlaying(true);
+  }, [tapKey]);
+  useEffect(() => {
+    if (off) (clearTimeout(timer.current), setPlaying(false));
   }, [off]);
 
   useEffect(() => {

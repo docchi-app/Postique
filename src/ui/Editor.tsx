@@ -1110,6 +1110,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     if (f && f.key !== wordKey) setWordKey(f.key);
   }, [slide]); // eslint-disable-line react-hooks/exhaustive-deps
   // A tap on the picture: on a word it opens Words at that box; on a photo, Photos with that photo picked (an empty spot goes straight to the picker).
+  const [tapPlay, setTapPlay] = useState(0);
   const tapWords = (ux: number, uy: number) => {
     const norm = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
     const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) });
@@ -1616,7 +1617,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               maxDpr={1.5}
               replayKey={d.tpl.id + ':' + d.type.motion + ':' + replay.k}
               replayFrom={replay.from}
-              onTapAt={tapWords}
+              onTapAt={(ux, uy) => {
+                const hit = tapWords(ux, uy);
+                setTapPlay((k) => k + 1);
+                return hit;
+              }}
               fadeKey={fadeKey}
               slide={slide}
               profile={profile}
@@ -1662,6 +1667,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }}
                 slide={slide}
                 editKey={d}
+                playKey={JSON.stringify([d.text, d.type, d.accent, d.creator])}
+                tapKey={tapPlay}
                 hidden={whole || profile || d.creator.fmt === 'reel916' || !d.tpl.seq}
                 label={LOOK_STR[lang === 'hi' ? 'hi' : 'en'].playMotion}
                 stopLabel={LOOK_STR[lang === 'hi' ? 'hi' : 'en'].stopMotion}
