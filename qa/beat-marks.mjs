@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fixtures } from './fixtures/audio/make.mjs';
+import { fixtures, longSong } from './fixtures/audio/make.mjs';
 process.env.URL ||= 'http://localhost:5173';
 const { boot, makeChecker } = await import('./music-common.mjs');
 const { addPhotos } = await import('./drafts-lib.mjs');
@@ -17,6 +17,7 @@ const OUT = process.argv[2] || '/tmp/beat-marks';
 fs.mkdirSync(OUT, { recursive: true });
 const { check } = makeChecker();
 const dir = fixtures();
+const longMp3 = longSong(dir); // 6 min, synthetic, generated at test time
 const noise = path.join(dir, 'ambient-noise.wav');
 if (!fs.existsSync(noise)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'anoisesrc=d=40:c=brown:r=44100', '-ac', '2', noise]);
 // A click track (a 1.5 kHz burst every 0.5 s = 120 BPM): the flash must land on the click you hear.
@@ -56,6 +57,10 @@ const lime = () =>
 // and on the box's 2 px border columns (must be none).
 const ticks = () =>
   `(() => { const c = document.querySelector('.mu-track canvas'); const x = c.getContext('2d'); const t = c.getBoundingClientRect(); const b = document.querySelector('.mu-box').getBoundingClientRect(); const k = c.width / t.width; const l = Math.round((b.left - t.left) * k), r = Math.round((b.right - t.left) * k); const y0 = Math.round(c.height - 15 * k), y1 = Math.round(c.height - 3 * k); const d = x.getImageData(0, y0, c.width, y1 - y0).data; const cols = new Array(c.width).fill(0); for (let py = 0; py < y1 - y0; py++) for (let px = 0; px < c.width; px++) { const i = (py * c.width + px) * 4; if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235 && d[i + 3] > 60 && d[i + 3] < 200) cols[px]++; } const sum = (a, z) => { let n = 0; for (let i = Math.max(0, a); i < Math.min(c.width, z); i++) if (i < l || i >= r) n += cols[i] > 0 ? 1 : 0; return n; }; const W = c.width, e = Math.round(2 * k); let border = 0; for (let i = l; i < Math.min(W, l + e); i++) border += cols[i] > 0 ? 1 : 0; for (let i = Math.max(0, r - e); i < r; i++) border += cols[i] > 0 ? 1 : 0; return { start: sum(0, W / 3), middle: sum(W / 3, 2 * W / 3), end: sum(2 * W / 3, W), border, l, r, W }; })()`;
+
+// The neutral ticks outside the box as runs of adjacent canvas columns (css px): how many runs, the smallest gap between two runs' starts, and the share of the track width they cover.
+const tickRuns = () =>
+  `(() => { const c = document.querySelector('.mu-track canvas'); const x = c.getContext('2d'); const t = c.getBoundingClientRect(); const b = document.querySelector('.mu-box').getBoundingClientRect(); const k = c.width / t.width; const l = Math.round((b.left - t.left) * k), r = Math.round((b.right - t.left) * k); const y0 = Math.round(c.height - 15 * k), y1 = Math.round(c.height - 3 * k); const d = x.getImageData(0, y0, c.width, y1 - y0).data; const on = new Array(c.width).fill(false); for (let py = 0; py < y1 - y0; py++) for (let px = 0; px < c.width; px++) { const i = (py * c.width + px) * 4; if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235 && d[i + 3] > 60 && d[i + 3] < 200) on[px] = true; } const starts = [], ends = []; let cols = 0; for (let px = 0; px < c.width; px++) { if (px >= l && px < r) continue; if (on[px]) { cols++; if (!on[px - 1] || px - 1 === r - 1) starts.push(px); if (!on[px + 1] || px + 1 === l) ends.push(px + 1); } } let min = 1e9, clear = 1e9; for (let i = 1; i < starts.length; i++) { min = Math.min(min, (starts[i] - starts[i - 1]) / k); if (starts[i] > ends[i - 1]) clear = Math.min(clear, (starts[i] - ends[i - 1]) / k); } return { runs: starts.length, minGap: starts.length > 1 ? min : 99, minClear: clear > 1e8 ? 99 : clear, cover: cols / (c.width - (r - l)) }; })()`;
 
 const VIEWS = process.env.ONLY ? [[1280, 800, 1]] : [[360, 800, 2], [412, 915, 2], [1280, 800, 1]];
 for (const [w, h, dpr] of VIEWS) {
@@ -116,13 +121,16 @@ for (const [w, h, dpr] of VIEWS) {
       }
       const songs = [['confident', `${dir}/s3/punjabi-desi-swag.mp3`], ['unclear', noise]];
       if (w === 412 && kind === 'personal') songs.push(['click', clicks]);
+      if (w === 360 && lang === 'en' && kind === 'personal') songs.push(['long', longMp3]); // a 6-minute song: ~745 beats on a ~330 px track
       for (const [name, file] of songs) {
         await page.locator('.mu-btn, .mu-add').first().tap();
         await page.waitForSelector('.ms-sheet');
         await page.locator('.ms-seg [role=tab]').nth(1).tap();
         await sleep(400);
         await page.setInputFiles('.ms-sheet input[type=file]', file);
-        await sleep(8000);
+        if (name === 'long') await page.waitForSelector('.ms-sheet .ms-hit', { timeout: 120000 });
+        else await sleep(8000);
+        await sleep(name === 'long' ? 2000 : 0);
         await page.locator('.ms-sheet .ms-hit').first().click({ force: true });
         await sleep(500);
         await page.getByRole('button', { name: /^(Use|चुनें)/ }).first().click({ force: true });
@@ -165,6 +173,27 @@ for (const [w, h, dpr] of VIEWS) {
             await page.locator('.mu-sec').screenshot({ path: `${OUT}/${w}-${lang}-${kind}-edge-${where}.png` });
           }
           for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowLeft');
+          await sleep(300);
+        }
+        if (name === 'long') {
+          // A 6-minute song (~745 beats, ~186 bars) on a ~330 px track: the picker thins the ticks, they must stay legible (small ticks gone first, never closer than 2 px,
+          // never a solid band) and never touch the box border, with the box at the start, middle and end of the song.
+          await setDetent('full');
+          const tr = page.locator('.mu-track');
+          await tr.focus();
+          for (let i = 0; i < 300; i++) await page.keyboard.press('ArrowLeft'); // to the very start first (the box keeps its place from the previous song)
+          for (const [where, key, n] of [['start', 'ArrowLeft', 0], ['middle', 'ArrowRight', 90], ['end', 'ArrowRight', 200]]) {
+            for (let i = 0; i < n; i++) await page.keyboard.press(key);
+            await sleep(300);
+            const tk = await page.evaluate(ticks());
+            const gp = await page.evaluate(tickRuns());
+            const out = await page.evaluate(lime());
+            const geo = await page.evaluate(() => { const t = document.querySelector('.mu-track').getBoundingClientRect(); const x = document.querySelector('.mu-box').getBoundingClientRect(); return { l: x.left - t.left, r: t.right - x.right }; });
+            check(`${tag}: long song, box at the ${where}: ticks present outside the box (${gp.runs} runs), none on the border (${tk.border}), no lime outside (${out} px), ring 2px clear`, gp.runs >= 8 && tk.border === 0 && out === 0 && geo.l >= 1.99 && geo.r >= 1.99, JSON.stringify({ tk, geo }));
+            check(`${tag}: long song, box at the ${where}: ticks legible (nearest two ${gp.minGap.toFixed(1)} px apart, >= 2; clear air between ticks ${gp.minClear.toFixed(2)} px, >= 0.5; ${(gp.cover * 100).toFixed(0)} % of the track width is tick, <= 60 %)`, gp.minGap >= 1.95 && gp.minClear >= 0.49 && gp.cover <= 0.6, JSON.stringify(gp));
+            await page.locator('.mu-sec').screenshot({ path: `${OUT}/${w}-${lang}-${kind}-long-${where}.png` });
+          }
+          for (let i = 0; i < 300; i++) await page.keyboard.press('ArrowLeft');
           await sleep(300);
         }
         if (name === 'confident' && lang === 'en' && kind === 'personal') {

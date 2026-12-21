@@ -122,6 +122,22 @@ const sheetBox = (page) => page.locator('.shd').evaluate((e) => { const r = e.ge
   ok('D1 each target says what it gets', (await page.locator('.shd-lead small').textContent()).includes('Status · 9:16') && (await page.locator('.shd-tile small').allTextContents()).join('|').includes('To phone'));
   ok('D2 thumbnail is the Status variant', (await page.locator('.shd-th img').count()) === 1);
   await shot(page, 'share-ask-en-390');
+  // R1 fix-4 B1: the Video / Photo chips are real 44 px targets, and switching them does not move anything (same sheet height, same chip boxes)
+  {
+    const boxes = () => page.locator('.shd-mode button').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left * 10) / 10, Math.round(r.top * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; }));
+    const a = await boxes();
+    if (OUT) await page.locator('.shd-mode').screenshot({ path: `${OUT}/b1-mode-video.png` });
+    const ha = (await sheetBox(page)).h;
+    ok('B1 Video/Photo chips are >= 44 px tall', a.length === 2 && a.every((b) => b[3] >= 43.99), JSON.stringify(a));
+    await page.locator('.shd-mode button').nth(1).click();
+    await page.waitForTimeout(250);
+    if (OUT) await page.locator('.shd-mode').screenshot({ path: `${OUT}/b1-mode-photo.png` });
+    const b = await boxes();
+    ok('B1 switching Video/Photo: no jump (chips keep their boxes, sheet keeps its height)', JSON.stringify(a) === JSON.stringify(b) && Math.abs(ha - (await sheetBox(page)).h) < 0.5, JSON.stringify([a, b]));
+    await page.locator('.shd-mode button').nth(0).click();
+    await page.waitForTimeout(250);
+    if (process.env.B1_ONLY) { console.log(JSON.stringify({ a, b })); process.exit(0); }
+  }
   const sb = await sheetBox(page);
   ok('X1 sheet fits the screen at 390x844, no sideways scroll', sb.top >= 0 && sb.bottom <= sb.vh + 1 && sb.sw <= sb.cw + 1, JSON.stringify(sb));
 

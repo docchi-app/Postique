@@ -194,6 +194,7 @@
     "h": 800
    },
    "zoom": 1.08,
+   "rot": 1.6,
    "when": {
     "frame": "!bleed",
     "items": "1"
