@@ -14,6 +14,7 @@ import '../../templates/plugins/all';
 import { menuFits } from '../../templates/plugins/menuRowsGeo';
 import type { TemplateDoc } from './types';
 import { jobName } from './jobdoc';
+import { hasProductSwitch, productWord } from './productwords';
 
 const noop = () => {};
 
@@ -41,6 +42,9 @@ function compileReel(doc: TemplateDoc): Template {
   const fixed = doc.items.fixed ?? 0;
   const n = doc.items.max;
   const st = doc.items.photo === 2 ? 2 : 1; // photo slots per item
+  const cycle = !!doc.beat && !doc.beat.noCuts;
+  // a cut reel with the One/Several switch counts an item by its photo (the shared word is on every item, so words say nothing)
+  const wordy = !(cycle && hasProductSwitch(doc));
   const fields: Field[] = [...(doc.fields ?? []).map(labelOf), ...Array.from({ length: n }, (_, i) => doc.items.fields.map((f) => ({ ...labelOf(f), key: `b${i + 1}.${f.key}` }))).flat()];
   return {
     id: doc.id,
@@ -60,14 +64,16 @@ function compileReel(doc: TemplateDoc): Template {
       const th = themeOf(c.kit, c.look);
       const items: PageItem[] = Array.from({ length: n }, (_, i) => ({
         id: `b${i + 1}`,
-        name: a.text[`b${i + 1}.name`] ?? '',
-        price: a.text[`b${i + 1}.price`] ?? '',
+        name: productWord(doc, a.text, c.show, `b${i + 1}`, 'name'),
+        price: productWord(doc, a.text, c.show, `b${i + 1}`, 'price'),
         note: a.text[`b${i + 1}.note`] ?? '',
         photo: a.photos[fixed + i * st],
         sharp: !!c.sharp[fixed + i * st],
         ...(st === 2 ? { photo2: a.photos[fixed + i * 2 + 1], sharp2: !!c.sharp[fixed + i * 2 + 1] } : {}),
-      })).filter((it, i) => it.name || it.price || it.note || (doc.items.photo && a.photos[fixed + i * st] && !a.photos[fixed + i * st].ph));
-      const page: PageData = { kind: 'body', index: 0, count: 1, items: items.length ? items : [], shared: a.text, fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };
+      })).filter((it, i) => (wordy && (it.name || it.price || it.note)) || (doc.items.photo && a.photos[fixed + i * st] && !a.photos[fixed + i * st].ph));
+      // a reel the plan cuts (no `noCuts`) shows ONE item at a time: the segment's photo, the first on the end card and with no clock (the still)
+      const shown = cycle && a.beat && items.length ? [items[a.beat.outro ? 0 : a.beat.photo % items.length]] : cycle ? items.slice(0, 1) : items;
+      const page: PageData = { kind: 'body', index: 0, count: 1, items: shown, shared: a.text, fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };
       a.ctx.save();
       drawPage(a.ctx, doc, doc.body, page, c, th, 0, { t: a.t, beat: a.beat });
       a.ctx.restore();
@@ -137,8 +143,8 @@ export function compileDoc(doc: TemplateDoc): Template {
       if (x1 <= 0 || x0 >= a.ctx.canvas.width) return;
       const items: PageItem[] = pg.ids.map((id, j) => ({
         id,
-        name: a.text[`${id}.name`] ?? '',
-        price: a.text[`${id}.price`] ?? '',
+        name: productWord(doc, a.text, c.show, id, 'name'),
+        price: productWord(doc, a.text, c.show, id, 'price'),
         note: a.text[`${id}.note`] ?? '',
         photo: a.photos[pg.slots[j * st]],
         sharp: !!c.sharp[pg.slots[j * st]],

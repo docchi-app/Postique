@@ -80,7 +80,7 @@ export function validateDoc(doc: TemplateDoc): string[] {
       if (c.per && c.per !== 'item') e.push(`${w}: per is 'item'`);
     });
   }
-  if (!doc.body.some((L) => L.k === 'items')) e.push(`${at}: the body page needs an items layer`);
+  if (!doc.body.some((L) => L.k === 'items' || (L.k === 'photo' && L.of !== 'fixed'))) e.push(`${at}: the body page needs an items layer (or a photo layer of an item: Product Reel shows one item at a time)`);
   scan(doc, at, e);
   return e;
 }

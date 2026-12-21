@@ -5,7 +5,7 @@
  *   - "Skip" moves to the next photo and counts; after 3 skips in a row the post needs no photo (Prices, type-led Offer)
  * Pure and import-free so qa/creator-colour.test.mjs can run it in Node.
  */
-export type TodayJob = 'cr-newin' | 'cr-offer' | 'cr-restock' | 'cr-prices';
+export type TodayJob = 'cr-newin' | 'cr-offer' | 'cr-restock' | 'cr-prices' | 'cr-reel' | 'cr-fest';
 
 export type TodayPhoto = { id: string; ts: number };
 export type TodayState = { day: string; skips: number; /** which photo, counted from the newest */ at: number };
