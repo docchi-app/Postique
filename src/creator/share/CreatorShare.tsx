@@ -35,7 +35,7 @@ function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
       await kitStore.put({ ...k, wa: { number: digits, app: i?.wa && i.wab ? 'both' : i?.wab ? 'wab' : 'wa' } });
     },
     // S3/S4: the song, its start, volume, the Look Motion strength and the reel's transition join the render cache key.
-    mkey: [d.reel?.music ? `${d.reel.music.src}:${d.reel.music.id}:${d.reel.music.start}:${d.reel.music.vol}:${d.reel.music.sync}` : '', d.creator?.look.motion ?? '', d.reel?.motion ?? '', d.reel?.tr ?? ''].join('|'),
+    mkey: [d.reel?.music ? `${d.reel.music.src}:${d.reel.music.id}:${d.reel.music.start}:${d.reel.music.vol}:${d.reel.music.sync}` : '', d.creator?.look.motion ?? ''].join('|'),
     render: (fmt, o) => renderDraft(d, fmt, o),
     canMotion: (fmt) => {
       const dv = variantOf(d, fmt);

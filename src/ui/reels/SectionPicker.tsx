@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { clock, state as playerState } from '../../music/player';
 import type { Song } from '../../music/types';
 import { lastAtOrBefore } from '../../engine/beat/clock';
+import { endFills } from '../../engine/beat/plan';
+import { FPS } from '../../engine/beat/types';
 import { rollList } from '../../engine/trans/schedule';
 import { MIN_CONF } from '../../music/hits';
 import { haptic, reducedMotion } from '../motion';
@@ -15,6 +17,8 @@ type Props = {
   sync: boolean;
   /** The Reel is playing with sound: the playhead shows where it is inside the box. */
   playing: boolean;
+  /** The fill strips: drawn, dimmed (Calm ignores rolls) or not at all (a Creator clip has no rolls). */
+  fills?: 'on' | 'dim' | 'off';
   label: string;
   valueText: (s: number) => string;
   onChange: (start: number) => void;
@@ -48,7 +52,7 @@ function barStep(song: Song, start: number, seconds: number, sync: boolean, dir:
 }
 
 /** The waveform of the song with a lime window the width of the Reel: drag it to pick the part (mockup A6/B3). */
-export function SectionPicker({ song, start, seconds, sync, playing, label, valueText, onChange }: Props) {
+export function SectionPicker({ song, start, seconds, sync, playing, fills = 'on', label, valueText, onChange }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const head = useRef<HTMLSpanElement>(null);
@@ -59,13 +63,15 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
   const g = useRef<{ x: number; s: number } | null>(null);
   const len = Math.max(1, song.length);
   const inner = Math.max(1, w - 2 * INSET);
-  // Fill strips (D-091): where the changes speed up. The Schedule's own roll list (rolls and section-end fills), over the whole song; none when the beat is unclear.
+  // Fill strips (D-091): where the changes really speed up: the roll spans of the whole song, plus a fill span only when it sits in the last 1.5 s of the picked section with 3+ hits (D-089, the plan's own rule).
   const strips = useMemo(() => {
     const hits = song.hits;
     const clear = !!song.beats?.length && song.bpm > 0 && !(typeof song.conf === 'number' && song.conf < MIN_CONF);
-    if (!clear || !hits?.length) return [];
-    return rollList(hits.map((h) => ({ t: h.t, kind: h.kind === 'fill' ? 'roll' : h.kind })), 60 / song.bpm).map((r) => ({ from: r.from, to: r.to }));
-  }, [song.hits, song.beats, song.bpm, song.conf]);
+    if (fills === 'off' || !clear || !hits?.length) return [];
+    const ends = endFills(hits, 0, (start + seconds) * FPS);
+    const list = [...hits.filter((h) => h.kind === 'roll'), ...ends].map((h) => ({ t: h.t, kind: 'roll' }));
+    return rollList(list, 60 / song.bpm).map((r) => ({ from: r.from, to: r.to }));
+  }, [song.hits, song.beats, song.bpm, song.conf, fills, start, seconds]);
   const shown = drag ?? start;
   const boxW = Math.max(24, (Math.min(seconds, len) / len) * inner);
   const boxX = INSET + Math.min(Math.max(0, shown / len) * inner, inner - boxW);
@@ -258,7 +264,7 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
           const px = inner / len;
           const wd = Math.max(2, (r.to - r.from) * px);
           const x0 = INSET + r.from * px - (wd - (r.to - r.from) * px) / 2;
-          return <i key={i} className="mu-fill" data-from={r.from.toFixed(3)} data-to={r.to.toFixed(3)} style={{ left: x0, width: wd }} aria-hidden />;
+          return <i key={i} className={'mu-fill' + (fills === 'dim' ? ' dim' : '')} data-from={r.from.toFixed(3)} data-to={r.to.toFixed(3)} style={{ left: x0, width: wd }} aria-hidden />;
         })}
         <div className={'mu-box' + (drag !== null ? ' drag' : '')} style={{ width: boxW, transform: `translateX(${boxX}px)` }} aria-hidden>
           <span className="mu-pulse" ref={pulse} />

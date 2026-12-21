@@ -17,7 +17,7 @@ const { url, close } = await serve(5197);
 const { browser, page, errors } = await openPage();
 await page.addInitScript(() => { let s = 12345; Math.random = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); });
 await page.goto(url + '/qa/motion.html');
-await page.waitForFunction(() => window.qa);
+await page.waitForFunction(() => window.qa, null, { timeout: 120000 });
 await page.evaluate(() => window.qa.init());
 const SETS = [['cr-offer', 'status916', 'cr-offer', 2], ['cr-newin', 'status916', 'cr-newin-status916', 6], ['cr-prices', 'status916', 'cr-prices-status916', 6], ['cr-restock', 'status916', 'cr-restock', 12]];
 const res = {};

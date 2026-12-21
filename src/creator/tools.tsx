@@ -34,8 +34,8 @@ export type CreatorTools = {
   items: () => ReactNode;
 };
 
-/** The Music tool shows for any Creator post (each has a 9:16 video sibling; 4:5 video stays silent). Transitions-core S3, AC6. */
-export const hasVideo = (d: Draft) => !!d.tpl.beat || (MOTION_MUSIC_UI && !!d.creator);
+/** The Music tool shows for a Creator post with video output: Look Motion is not None (a 4:5 post gets a one-line note in the panel). Transitions-core S3, AC6. */
+export const hasVideo = (d: Draft) => !!d.tpl.beat || (MOTION_MUSIC_UI && !!d.creator && d.creator.look.motion !== 'none');
 /** ON (transitions-core S4): the Editor opens the Music panel for a post without `tpl.beat` and codec.ts / normalizeReel keep `reel` for Creator drafts. */
 export const MOTION_MUSIC_UI = true;
 

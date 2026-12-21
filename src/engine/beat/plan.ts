@@ -89,6 +89,12 @@ function beatTime(i: number, beatSec: number, beats?: number[]) {
   return beats[last] + (i - last) * (step > 0 ? step : beatSec);
 }
 
+/** D-089: the `fill` hits that count as rolls: those in the last 1.5 s before `endF` (a frame; the end card or the end of the reel) when there are 3+ of them. Shared by the plan and the waveform strips. */
+export function endFills<H extends { t: number; kind: string }>(hits: H[], origin: number, endF: number): H[] {
+  const near = hits.filter((h) => { const f = (h.t - origin) * FPS; return h.kind === 'fill' && f > endF - 1.5 * FPS - 1e-6 && f < endF; });
+  return near.length >= 3 ? near : [];
+}
+
 /**
  * Compiles a template's beat plan into frames.
  *
@@ -132,10 +138,8 @@ export function compilePlan(spec: BeatPlanSpec, len: ReelLen, src?: BeatSource, 
   // so the cut counts as a beat cut (it replaces the grid cut instead of sitting beside it, and Auto sees a downbeat). Rolls keep their own frames.
   const snap = (f: number, kind: Hit['kind']) => (kind === 'roll' ? f : beatFrames.find((b) => Math.abs(b - f) <= 2) ?? f);
   // D-089: a fill (kind 'fill', any place in the song) counts as a roll when it sits in the last 1.5 s before the section's end (the end card, or the end of the reel) and has 3+ hits there.
-  const endF = outroFrame;
-  const nearEnd = (t: number) => { const f = (t - origin) * FPS; return f > endF - 1.5 * FPS - 1e-6 && f < endF; };
-  const fillsEnd = src?.hits?.filter((h) => h.kind === 'fill' && nearEnd(h.t)) ?? [];
-  const hitsIn = src?.hits ? [...src.hits.filter((h) => h.kind !== 'fill'), ...(fillsEnd.length >= 3 ? fillsEnd.map((h) => ({ t: h.t, kind: 'roll' as const })) : [])] : undefined;
+  const fillsEnd = endFills(src?.hits ?? [], origin, outroFrame);
+  const hitsIn = src?.hits ? [...src.hits.filter((h) => h.kind !== 'fill'), ...(fillsEnd.length ? fillsEnd.map((h) => ({ t: h.t, kind: 'roll' as const })) : [])] : undefined;
   const hitFrames =
     spec.noCuts || !hitsIn?.length
       ? []
