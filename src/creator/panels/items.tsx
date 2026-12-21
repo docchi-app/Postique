@@ -68,6 +68,16 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
   };
   return (
     <div className="ci-items">
+      {hasChat && (
+        <>
+          <div className="cr-hide">
+            <span className="cr-hide-l" id="cr-hide-l">{T.hideName}</span>
+            <button type="button" role="switch" aria-checked={hideName} aria-labelledby="cr-hide-l" className={'ci-sw' + (hideName ? ' on' : '')} onClick={() => (haptic(), set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, hideName: !(x.creator.show.hideName === true) } } } : x)))}>
+              <i aria-hidden />
+            </button>
+          </div>
+        </>
+      )}
       {hasKind && (
         <>
           <div className="ci-kind" role="group" aria-label={T.kind}>
@@ -128,15 +138,6 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
         )}
       </div>
       {many && items.length === max && <p className="hint cr-cap">{T.max(max)}</p>}
-      {hasChat && (
-        <div className="cr-per">
-          <span className="cr-per-l">{T.hideName}</span>
-          <button type="button" role="switch" aria-checked={hideName} aria-label={T.hideName} className={'ci-sw' + (hideName ? ' on' : '')} onClick={() => (haptic(), set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, hideName: !(x.creator.show.hideName === true) } } } : x)))}>
-            <i aria-hidden />
-          </button>
-          <span className="cr-cap cr-per-t">{T.hideNameHint}</span>
-        </div>
-      )}
       {many && allowed.length > 1 ? (
         <div className="cr-per">
           <span className="cr-per-l">{T.perFrame}</span>
@@ -157,6 +158,7 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
       ) : (
         !many && items.length === 1 && <p className="hint cr-cap">{T.count(1)} · {T.frames(1)}</p>
       )}
+      {hasChat && <p className="hint cr-cap">{T.hideNameHint}</p>}
       {many && canRemove(d) && !reorder && (
         <button className="chip danger ci-rm" onClick={remove}>
           {T.remove}

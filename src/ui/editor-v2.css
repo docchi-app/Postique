@@ -1583,7 +1583,7 @@ html[lang='hi'] .vp-b > span {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  padding-bottom: var(--sp-2);
+  padding-bottom: var(--sp-6); /* scrolled to the end, the last caption / row clears the sheet's bottom edge (the tab bar) */
 }
 .ci-head {
   display: flex;
@@ -1817,6 +1817,26 @@ html[lang='hi'] .vp-b > span {
 .cr-al.centre i {
   width: 14px;
 }
+.cr-hide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 0 var(--gutter);
+  min-height: 44px;
+  margin-bottom: calc(var(--sp-2) * -1); /* the panel's 8 px gap would push the strip below the fold on a 360x640 half */
+}
+.cr-hide-l {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.cr-hide .ci-sw {
+  position: relative;
+  top: auto;
+  right: auto;
+  flex: none;
+}
 .ci-sw {
   position: absolute;
   top: 8px;
@@ -1885,4 +1905,17 @@ html[lang='hi'] .vp-b > span {
 }
 
 /* Creator Items at half: the strip, its captions and the Per frame row show whole (mockup 1), so the cap is 60 px above the base half */
-.editor.v2.cr-it { --a-half-x-t: 60px; }
+.editor.v2.cr-it .a-sheet { --a-half-x-t: 60px; } /* on the sheet itself: the short-phone rule above sets it on .a-sheet and would win over a value inherited from .editor */
+
+/* Items at half (D-070): no 8 px gaps between the first rows, so the kit switch / hide-name row + the strip with its captions fit the 360x640 half whole;
+   the rows below (Per frame, Remove) are under the fold and scroll in. A Hindi caption needs 20 px of line. */
+.a-body.hz .ci-items { gap: 0; }
+.a-body.hz .ci-items > .cr-per, .a-body.hz .ci-items > .ci-rm, .a-body.hz .ci-items > .ci-undo { margin-top: var(--sp-2); }
+.a-body.hz .ci-items > .cr-hide { margin-bottom: 0; }
+html[lang='hi'] .ci-cap { line-height: 20px; }
+/* ...and at half the strip comes right after them; the "N items · N frames / Reorder" row follows it under the fold (the full detent keeps the DOM order). */
+.a-body.hz .ci-items > .ci-kind, .a-body.hz .ci-items > .cr-hide, .a-body.hz .ci-items > .hint:first-child { order: -2; }
+.a-body.hz .ci-items > .ci-strip { order: -1; }
+.a-body.hz .ci-items > .ci-strip { padding-top: 0; padding-bottom: var(--sp-1); }
+/* Look's tab chips (Style · Size · Layout · Frame · Colours · Motion): 14 px side padding so a 360-390 px phone shows the 4th chip whole and a clear peek of the 5th (the 16 px end padding stays). */
+.a-body.hz .hrow.subs .chip { padding-inline: 14px; }
