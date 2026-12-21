@@ -69,17 +69,16 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
   return (
     <div className="ci-items">
       {hasKind && (
-        <div className="cr-per">
-          <span className="cr-per-l">{T.kind}</span>
-          <div className="cr-per-b" role="group" aria-label={T.kind} style={{ '--n': 2 } as CSSProperties}>
+        <>
+          <div className="ci-kind" role="group" aria-label={T.kind}>
             {([false, true] as const).map((v) => (
-              <button key={String(v)} className={'cr-pn' + (several === v ? ' on' : '')} aria-pressed={several === v} onClick={() => setKind(v)}>
-                <span>{v ? T.severalProducts : T.oneProduct}</span>
+              <button key={String(v)} className={'chip cr-chip' + (several === v ? ' on' : '')} aria-pressed={several === v} onClick={() => setKind(v)}>
+                {v ? T.severalProducts : T.oneProduct}
               </button>
             ))}
           </div>
-          <span className="cr-cap cr-per-t">{several ? T.severalHint(max) : T.oneHint}</span>
-        </div>
+          <p className="hint cr-cap">{several ? T.severalHint(max) : T.oneHint}</p>
+        </>
       )}
       {many && items.length > 1 && (
         <div className="ci-head">

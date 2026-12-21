@@ -1610,6 +1610,21 @@ html[lang='hi'] .vp-b > span {
   align-items: center;
   gap: var(--sp-1);
 }
+.ci-item:has(> .ci-pair) {
+  width: auto; /* a before / after item is two thumbs wide */
+}
+.ci-kind {
+  display: flex;
+  gap: var(--sp-2);
+  padding: 0 var(--gutter);
+}
+.ci-kind .chip {
+  flex: 1 1 0;
+  min-height: 44px;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
+}
 .ci-thumb {
   position: relative;
   width: 72px;
