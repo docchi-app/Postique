@@ -1900,8 +1900,8 @@ html[lang='hi'] .vp-b > span {
 .words.cr:not(.solo) .field:has(.ci-sw)::after {
   display: none;
 }
-.words.cr:not(.solo) .field:has(.ci-sw) {
-  padding-right: 60px;
+.words.cr .field:has(.ci-sw) {
+  padding-right: 60px; /* also with the keyboard up (solo): the 44 px switch sits in the field's top right corner, never on its text */
 }
 
 /* Creator Items at half: the strip, its captions and the Per frame row show whole (mockup 1), so the cap is 60 px above the base half */
@@ -1919,3 +1919,10 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .a-body.hz .ci-items > .ci-strip { padding-top: 0; padding-bottom: var(--sp-1); }
 /* Look's tab chips (Style · Size · Layout · Frame · Colours · Motion): 14 px side padding so a 360-390 px phone shows the 4th chip whole and a clear peek of the 5th (the 16 px end padding stays). */
 .a-body.hz .hrow.subs .chip { padding-inline: 14px; }
+
+/* Look tab chips: while more chips wait to the right, the row fades out over its last 28 px (Editor.tsx sets data-more-x), so a 360-390 px phone sees it scrolls
+   whatever the language does to the chip widths (a 4th chip that ends 4 px short of the edge shows no peek of the 5th). */
+.a-body.hz .hrow.subs[data-more-x] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}

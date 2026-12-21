@@ -2131,6 +2131,22 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     if (sc.firstElementChild) ro.observe(sc.firstElementChild);
     return () => (sc.removeEventListener('scroll', mark), ro.disconnect());
   }, [open, desktop, tool, detent, howOpen, sub]);
+  // The Look tab chips (Style · Size · Frame · Colours · Motion) run past the screen edge on a phone; while more is to the right they fade out there (CSS: [data-more-x]), so the row reads as scrollable.
+  useEffect(() => {
+    const el = sheetRef.current;
+    if (!el || !open || desktop) return;
+    const rows = [...el.querySelectorAll<HTMLElement>(':scope > .a-scroll .hrow.subs')];
+    const mark = (r: HTMLElement) => (r.scrollWidth - r.clientWidth - r.scrollLeft > 2 ? r.setAttribute('data-more-x', '') : r.removeAttribute('data-more-x'));
+    const on = rows.map((r) => {
+      const f = () => mark(r);
+      f();
+      r.addEventListener('scroll', f, { passive: true });
+      return () => r.removeEventListener('scroll', f);
+    });
+    const ro = new ResizeObserver(() => rows.forEach(mark));
+    rows.forEach((r) => ro.observe(r));
+    return () => (on.forEach((f) => f()), ro.disconnect());
+  }, [open, desktop, tool, detent, howOpen, sub, lang]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const statusText = undo ? undo.label : (hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
   const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel('items')} · ${crAll.length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
@@ -2383,8 +2399,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </nav>
   );
   const half = detent === 'half';
-  /** A Reel's Look tool and Music at the half detent are more than one strip tall: they are a body that scrolls inside the half sheet. */
-  const reelOpen = ((!!d.tpl.beat && tool === 'look' && sub === 'reel') || (musicOn && tool === 'music')) && half;
+  /** A Reel's Look tool and Music at the half detent are more than one strip tall (a Creator Reel's Look is two strips, Look rows like every other Creator job): they are a body that scrolls inside the half sheet. */
+  const reelOpen = ((!!d.tpl.beat && !cr && tool === 'look' && sub === 'reel') || (musicOn && tool === 'music')) && half;
   const dockPanel =
     open || desktop ? (
       !desktop ? (
