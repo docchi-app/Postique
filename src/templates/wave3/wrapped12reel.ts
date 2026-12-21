@@ -20,7 +20,7 @@ import type { DrawArgs, Img, Template } from '../../engine/types';
 import { SERIF, MONO, f } from '../fonts';
 import { accentOn, fitLines, paintLines, rise } from '../wave0/kit';
 import { BEVEL, BONE, CAPTION, GREY, INK, MONTH_EN, MONTH_HI, pad2 } from './almanac';
-import { PLAN_SPEC, monthAt, schedule } from './wrapped12reel.plan';
+import { PLAN_SPEC, monthAt, monthSwap, schedule } from './wrapped12reel.plan';
 
 /** The plate (the mat window) and the index grid, in design units. */
 const PL = { x: 10, y: 12, w: 340, h: 408 };
@@ -105,14 +105,14 @@ type State = { str: string; at: number; col: string; fs: number };
  * roll like a drum (the old character out of the top, the new one up from the bottom) while their width follows. A cell that holds
  * anything but an ASCII digit does not roll: its character fades out and the new one in, in place.
  */
-function odometer(ctx: CanvasRenderingContext2D, states: State[], f: number, endFrame: number, x0: number) {
+function odometer(ctx: CanvasRenderingContext2D, states: State[], f: number, endFrame: number, x0: number, swap: (at: number, next: number) => number) {
   let k = 0;
   for (let j = 0; j < states.length; j++) if (f >= states[j].at) k = j;
   const cur = states[k];
   const prev = k > 0 ? states[k - 1] : cur;
   // The roll lasts 0.34 s, or most of what its state lasts when that is shorter.
   const next = states[k + 1]?.at ?? endFrame;
-  const p = k > 0 ? easeInOut(clamp((f - cur.at) / Math.max(2, Math.min(0.34 * FPS, (next - cur.at) * 0.85)))) : 1;
+  const p = k > 0 ? easeInOut(clamp((f - cur.at) / swap(cur.at, next))) : 1;
   const a = graphemes(prev.str);
   const b = graphemes(cur.str);
   const n = Math.max(a.length, b.length);
@@ -353,7 +353,8 @@ export const wrapped12ReelTpl: Template = {
     if (prevYear) states.push({ str: prevYear, at: -1e9, col: ink, fs }, { str: year, at: sc.rollFrame, col: ink, fs });
     else states.push({ str: year, at: -1e9, col: ink, fs });
     for (let j = 0; j < 12; j++) states.push({ str: pad2(j + 1), at: sc.starts[j], col, fs: NUM_FS });
-    const monthLen = (j: number) => sec(sc.starts[j + 1] - sc.starts[j]);
+    /** The one clock of a month's change: plate wipe, number roll and the words swap all take this long from the month's start. */
+    const swapSec = (j: number) => sec(monthSwap(sc.starts[j + 1] - sc.starts[j]));
 
     if (!beat.outro) {
       // ── Plates.
@@ -366,7 +367,7 @@ export const wrapped12ReelTpl: Template = {
         // instead of twelve at once in the deal-out. Only a cache: nothing is drawn from it here.
         warm(ctx, photos[mi], CELLS[mi]);
         // The wipe snaps shut once less than 15% is left, so the plate below never shows as a sliver.
-        let v = 1 - easeOut(u / Math.min(0.2, monthLen(mi) * 0.6));
+        let v = 1 - easeOut(u / swapSec(mi));
         if (v < 0.15) v = 0;
         // The plate below (the cover, or the month before, still settling where it left off) shows only while the wipe is open.
         if (v > 0) {
@@ -388,7 +389,7 @@ export const wrapped12ReelTpl: Template = {
       for (let j = 0; j < 12; j++) ctx.rect(PL.x + j * (bw + BAR_GAP), BAR_Y, bw, BAR_H);
       ctx.fill();
       ctx.fillStyle = col;
-      for (let j = 0; j <= mi; j++) ctx.fillRect(PL.x + j * (bw + BAR_GAP), BAR_Y, bw * expo(sec(fr - sc.starts[j]) / 0.35), BAR_H);
+      for (let j = 0; j <= mi; j++) ctx.fillRect(PL.x + j * (bw + BAR_GAP), BAR_Y, bw * expo(sec(fr - sc.starts[j]) / Math.max(0.2, swapSec(j))), BAR_H);
       // The beat dot: a silent metronome at the end of the bar row.
       const bl = Math.max(1, (tm.beatFrames[Math.min(tm.beatFrames.length - 1, beat.beatIdx + 1)] - tm.beatFrames[beat.beatIdx]) / FPS);
       const bp = clamp(beat.sinceBeat / bl);
@@ -401,7 +402,7 @@ export const wrapped12ReelTpl: Template = {
       ctx.restore();
 
       // ── Numerals. After the last month the odometer is gone with the stack (the end card).
-      odometer(ctx, states, fr, sc.starts[12], x0);
+      odometer(ctx, states, fr, sc.starts[12], x0, (at, next) => monthSwap(next - at));
 
       // ── Words beside the numerals.
       if (mi < 0) {
@@ -454,11 +455,10 @@ export const wrapped12ReelTpl: Template = {
           }
           });
         const u = sec(fr - sc.starts[mi]);
-        const inDur = Math.min(0.25, monthLen(mi) * 0.7);
-        // The first month's words wait for the year to roll away; the others replace the last month's as the new plate wipes in.
-        const delay = mi === 0 ? 0.22 : 0.04;
-        const a = easeOut((u - Math.min(delay, monthLen(mi) * 0.3)) / inDur);
-        if (mi > 0) label(mi - 1, 1 - clamp(u / 0.1), 0);
+        // Words and number change with the photo, on the same clock (never a delay of their own): the old words fade out and the new rise in
+        // over the same swap window as the plate wipe and the number roll.
+        const a = easeOut(u / swapSec(mi));
+        if (mi > 0) label(mi - 1, 1 - clamp(u / swapSec(mi)), 0);
         label(mi, a, RISE);
       }
     } else {
@@ -468,7 +468,7 @@ export const wrapped12ReelTpl: Template = {
       const t = beat.outroT / k;
       const sFinal = settle(sec(tm.outroFrame - sc.starts[11]));
       // Plates in order, December on top: each flies to its cell, 20 ms after the one above it.
-      const qOf = (j: number) => easeOut((t - (11 - j) * 0.02) / 0.42);
+      const qOf = (j: number) => easeOut((t - (11 - j) * 0.01) / 0.42);
       for (let j = 0; j < 12; j++) {
         const q = qOf(j);
         // A plate still under the stack (the one above it has not left) is hidden: not drawn.

@@ -1,5 +1,5 @@
 import { FPS } from '../beat/types';
-import { autoPick, AUTO_DRIFT } from './auto';
+import { autoPick, AUTO_DRIFT, FAST_GAP, FAST_SHARE, HARD, type Pick } from './auto';
 import { GAP_CLAMP, lengthOf } from './length';
 import { MIN_CONF, type Change, type ChangeDecl, type ChangeKind, type ChangeScope, type ChangeSource, type Concrete, type Grid, type Schedule, type ScheduleOpts, type Strength } from './types';
 
@@ -169,7 +169,15 @@ export function schedule(src: ChangeSource, g: Grid, o: ScheduleOpts): Schedule 
   const changes: Change[] = [];
   let prev: Concrete | undefined;
   let prevLand = 0;
+  // Auto keeps ONE type per phrase (2 bars) and switches only at the first change of a new phrase (tc-s2b rule 1). Roll, own and local changes sit outside it.
+  const barOf = (b: number) => (g.downs ? Math.max(0, g.downs.filter((d) => d <= b).length - 1) : Math.floor(Math.max(0, b) / 4));
+  let phrase = -1;
+  let phrasePick: Pick | undefined;
+  let phrases = 0;
   ps.forEach((q, i) => {
+    const gapPrev = q.land - prevLand;
+    const gapNext = i + 1 < ps.length ? ps[i + 1].land - q.land : Infinity;
+    const fast = Math.min(gapPrev, gapNext) < FAST_GAP;
     const down = q.beat >= 0 && (g.downs ? g.downs.includes(q.beat) : q.beat % 4 === 0);
     let type: Concrete;
     let dir: 'up' | undefined;
@@ -178,14 +186,26 @@ export function schedule(src: ChangeSource, g: Grid, o: ScheduleOpts): Schedule 
     else if (q.repeat) type = changes.filter((c) => c.repeat).length % 2 ? 'flash' : 'zoom';
     else if (o.choice === 'auto') {
       auto = true;
-      const pick = q.roll ? { type: (o.strength === 'bold' ? 'flash' : 'cut') as Concrete } : autoPick(i, o.strength, prev, { end: q.kind === 'end', seed: o.seed, creator: o.creator, strongBeat: down });
+      let pick: Pick;
+      if (q.roll) pick = { type: (o.strength === 'bold' ? 'flash' : 'cut') as Concrete };
+      else if (o.creator || q.kind === 'end') pick = autoPick(i, o.strength, prev, { end: q.kind === 'end', seed: o.seed, creator: o.creator, strongBeat: down, fast });
+      else {
+        const ph = Math.floor(barOf(beatOfFrame(g.beatFrames, q.land)) / 2);
+        if (!phrasePick || ph !== phrase || (fast && !HARD.has(phrasePick.type) && o.strength !== 'calm')) {
+          phrasePick = autoPick(phrases++, o.strength, prev, { seed: o.seed, strongBeat: down, fast });
+          phrase = ph;
+        }
+        pick = phrasePick;
+      }
       type = pick.type;
-      dir = (pick as { dir?: 'up' }).dir;
+      dir = pick.dir;
     } else type = o.choice;
     if (q.scope !== 'local' && !q.own) prev = type;
     let { len, tail } = lengthOf(q.scope === 'local' || q.own ? 'fade' : type, o.strength, beatLen(q.land));
     if (q.roll) len = Math.min(len, ROLL_LEN);
-    len = Math.min(len, Math.floor(GAP_CLAMP * (q.land - prevLand)));
+    len = Math.min(len, Math.floor(GAP_CLAMP * gapPrev));
+    // Fast gap (< 0.5 s): the window is at most 0.2 of the gap, 2 frames at least (never over the 0.45 clamp).
+    if (fast && len > 0 && gapPrev < FAST_GAP) len = Math.min(len, Math.max(2, Math.floor(FAST_SHARE * gapPrev)), Math.max(1, Math.floor(GAP_CLAMP * gapPrev)));
     if (type === 'cut') len = q.scope === 'local' || q.own ? len : 0;
     prevLand = q.land;
     changes.push({ i, kind: q.kind, scope: q.scope, land: q.land, len, tail, type, ...(dir ? { dir } : {}), auto, drift: auto && !o.creator ? AUTO_DRIFT : 1, beat: q.beat, down, ...(q.off ? { offGrid: q.off } : {}), ...(q.own ? { own: true } : {}), ...(q.roll ? { roll: true } : {}), ...(q.repeat ? { repeat: true } : {}) });
