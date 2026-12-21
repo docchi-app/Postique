@@ -10,7 +10,10 @@
 import { FPS, type BeatPlanSpec, type BeatTiming } from '../../engine/beat/types';
 
 /** The Reel's beat plan: no photo cuts, an end card of 2 (Short) or 4 (Long) beats. The template adds its `stillBeat` on top. */
-export const PLAN_SPEC = { cutEvery: { short: 2, long: 2 }, noCuts: true, outroBeats: { short: 2, long: 4 }, accents: 'beat', autoPref: 'flash' } as const satisfies BeatPlanSpec;
+export const PLAN_SPEC = { cutEvery: { short: 2, long: 2 }, noCuts: true, outroBeats: { short: 2, long: 4 }, accents: 'beat', autoPref: 'flash',
+  // Change points: cover -> month 1 ... month 12, then the end card: 13, every one a must (a month is never dropped).
+  changes: (t: BeatTiming) => schedule(t).starts.map((land, i, a) => ({ land, kind: i === a.length - 1 ? ('end' as const) : ('step' as const), keep: 'must' as const })),
+} as const satisfies BeatPlanSpec;
 
 /** Beats a month may take, largest first. */
 export const MONTH_BEATS = [4, 3, 2.5, 2, 1.5, 1, 0.5] as const;

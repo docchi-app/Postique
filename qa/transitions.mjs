@@ -46,7 +46,10 @@ async function open() {
 const page = await open();
 
 // Window table in frames (ms * 30 / 1000, floored): pre, post. Total 120 to 250 ms.
-const WINDOW = { flash: [1, 5], zoom: [1, 6], slide: [3, 3], whip: [2, 2], glitch: [0, 6], fade: [3, 3] };
+// Transitions core (S2): the window sits wholly BEFORE the change, length from the beat (flashcut Long, no music = 12-frame beat, Lively: 0.4 beat = 5 f),
+// plus a 2 f tail for the punch types (flash, zoom, glitch). Clamp 0.45 of the 24-frame segment = 10 f, so none is cut.
+const WINDOW = { flash: [5, 2], zoom: [5, 2], slide: [5, 0], whip: [5, 0], glitch: [5, 2], fade: [5, 0] };
+const PUNCH = new Set(['flash', 'zoom', 'glitch']);
 const TYPES = Object.keys(WINDOW);
 // A cut in the middle of the Long flashcut reel, with a full segment on both sides (cuts every 24 frames).
 const CUT = 72;
@@ -62,13 +65,12 @@ for (const tr of TYPES) {
   const gotPre = got.filter((f) => f < CUT).length;
   const gotPost = got.filter((f) => f >= CUT).length;
   console.log(`${tr.padEnd(6)} window: ${gotPre} before + ${gotPost} after the cut (table ${pre} + ${post}); ${(((gotPre + gotPost) * 1000) / 30).toFixed(0)} ms`);
-  const ms = ((pre + post) * 1000) / 30;
-  if (ms < 120 || ms > 250) fail(`${tr}: ${ms.toFixed(0)} ms is outside 120..250`);
+  if (pre > Math.floor(0.45 * 24)) fail(`${tr}: window ${pre} f is over 0.45 of the gap`);
   if (Math.abs(gotPre - pre) > 1 || Math.abs(gotPost - post) > 1) fail(`${tr}: window ${gotPre}+${gotPost} frames, table ${pre}+${post}`);
   for (const r of rows) {
     // Outside the window: the plain render, 0 diff.
     if (!inWin(r.f) && r.hash !== r.plain) fail(`${tr}: frame ${r.f - CUT} differs from the plain render outside the window`);
-    if (inWin(r.f) && r.hash === r.plain && Math.abs(r.f - CUT) < Math.max(1, Math.min(pre, post)) ) fail(`${tr}: frame ${r.f - CUT} is plain inside the window`);
+    if (inWin(r.f) && r.hash === r.plain) fail(`${tr}: frame ${r.f - CUT} is plain inside the window`);
   }
   // Peak.
   const win = rows.filter((r) => inWin(r.f));
@@ -76,7 +78,8 @@ for (const tr of TYPES) {
   const best = win.reduce((b, r) => (metric(r) > metric(b) ? r : b));
   const at = best.f - CUT;
   console.log(`       strongest frame: ${at >= 0 ? '+' : ''}${at} (${tr === 'flash' ? 'luma' : 'distance from plain'} ${metric(best).toFixed(1)})`);
-  if (at !== 0 && at !== 1) fail(`${tr}: strongest frame is at ${at}, not the cut or the frame after it`);
+  // Mix types peak at the last frame of the window (just before the new picture lands); punch types on the landing or the frame after.
+  if (PUNCH.has(tr) ? at !== 0 && at !== 1 && at !== -1 : at !== -1) fail(`${tr}: strongest frame is at ${at}`);
 }
 // Cut: no window at all.
 {
@@ -99,7 +102,7 @@ console.log('seeded: two runs and a fresh page give identical frame hashes');
 for (const tr of ['slide', 'fade', 'whip', 'glitch']) {
   const cold = await open();
   const seeks = [];
-  for (const k of [2, -2, 0]) seeks.push([k, (await cold.evaluate((a) => window.qa.frames(a), A(tr, { from: CUT + k, to: CUT + k, w: 135 })))[0].hash]);
+  for (const k of [1, -3, -1, 0]) seeks.push([k, (await cold.evaluate((a) => window.qa.frames(a), A(tr, { from: CUT + k, to: CUT + k, w: 135 })))[0].hash]);
   const played = await cold.evaluate((a) => window.qa.frames(a), A(tr, { from: CUT - 8, to: CUT + 12, w: 135 }));
   for (const [k, hsh] of seeks) if (hsh !== played[8 + k].hash) fail(`${tr}: seeking straight to ${k} gave other pixels than playing up to it`);
 }

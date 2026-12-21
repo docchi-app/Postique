@@ -8,10 +8,10 @@ import type { ReelMusic, Song } from '../../music/types';
 export { DEFAULT_REEL, normalizeReel, type ReelChoice };
 
 /** The `reel` of a render input for a draft: only beat templates have one. */
-export function reelOf(d: { tpl: Template; reel?: ReelChoice }, music?: BeatSource): { len: ReelLen; tr: TransitionId; music?: BeatSource } | undefined {
+export function reelOf(d: { tpl: Template; reel?: ReelChoice }, music?: BeatSource): { len: ReelLen; tr: TransitionId; music?: BeatSource; motion?: 'calm' | 'lively' | 'bold' } | undefined {
   if (!d.tpl.beat) return undefined;
   const r = d.reel ?? DEFAULT_REEL;
-  return { len: r.len, tr: r.tr, ...(music ? { music } : {}) };
+  return { len: r.len, tr: r.tr, ...(music ? { music } : {}), ...(r.motion ? { motion: r.motion } : {}) };
 }
 
 /** The length in seconds a draft's video has (a beat template's plan, else the template's own). `music`: the song's beats, when the Reel is synced to one. */
@@ -35,7 +35,7 @@ export function beatSourceFor(song: Song | null | undefined, m: ReelMusic | unde
   const out: number[] = [];
   for (let j = i; j < b.length && b[j] <= from + WINDOW; j++) out.push(b[j]);
   const hits = song.hits?.filter((h) => h.t >= from - 1e-6 && h.t <= from + WINDOW);
-  return { bpm: song.bpm, beats: out, ...(song.energy !== undefined ? { energy: song.energy } : {}), ...(hits?.length ? { hits } : {}) };
+  return { bpm: song.bpm, beats: out, ...(song.energy !== undefined ? { energy: song.energy } : {}), ...(hits?.length ? { hits } : {}), ...(song.motion ? { motion: song.motion } : {}) };
 }
 
 /** Where in the song the audio starts: the plan's first beat when synced, else the stored start. */

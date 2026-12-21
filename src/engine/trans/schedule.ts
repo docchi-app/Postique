@@ -47,7 +47,7 @@ export function rollSpans(hits: { t: number; kind: string }[], beatSec: number):
 export const rollList = (hits: { t: number; kind: string }[], beatSec: number, endT?: number) =>
   rollSpans(hits, beatSec).map((h) => ({ from: h[0], to: h[h.length - 1], hits: h, beforeEnd: endT !== undefined && endT - h[h.length - 1] <= beatSec * BEAT_SPAN + 1e-9 && endT >= h[h.length - 1] }));
 
-type P = { kind: ChangeKind; scope: ChangeScope; keep: 'must' | 'may'; land: number; beat: number; off?: 'half' | 'squeezed'; roll?: boolean; repeat?: boolean };
+type P = { kind: ChangeKind; scope: ChangeScope; keep: 'must' | 'may'; land: number; beat: number; off?: 'half' | 'squeezed'; roll?: boolean; repeat?: boolean; own?: boolean };
 
 /** Expand a grid source into declarations. In music the strides follow `unit`. */
 function declsOf(src: Extract<ChangeSource, { kind: 'grid' }>, g: Grid, unit: number): ChangeDecl[] {
@@ -71,7 +71,7 @@ function place(decls: ChangeDecl[], g: Grid): P[] {
     for (const d of ds) {
       const land = frameAtBeat(bf, d.at);
       if (land <= (out.length ? out[out.length - 1].land : 0) || land >= g.frames + 1) continue;
-      out.push({ kind: d.kind, scope: d.scope, keep: d.keep, land, beat: beatOfFrame(bf, land) });
+      out.push({ kind: d.kind, scope: d.scope, keep: d.keep, land, beat: beatOfFrame(bf, land), ...(d.own ? { own: true } : {}) });
     }
     return out;
   }
@@ -104,12 +104,12 @@ function place(decls: ChangeDecl[], g: Grid): P[] {
         const half = h % 2 === 1;
         const land = half ? Math.round((bf[(h - 1) / 2] + bf[(h + 1) / 2]) / 2) : bf[h / 2];
         const d = musts[k];
-        placed.push({ kind: d.kind, scope: d.scope, keep: 'must', land, beat: half ? -1 : h / 2, ...(half ? { off: 'half' as const } : {}) });
+        placed.push({ kind: d.kind, scope: d.scope, keep: 'must', land, beat: half ? -1 : h / 2, ...(half ? { off: 'half' as const } : {}), ...(d.own ? { own: true } : {}) });
       });
     } else {
       // Not even half beats fit: share the time in equal frames.
       const lo = 2, hi = Math.max(lo + musts.length, g.frames - 1);
-      musts.forEach((d, k) => placed.push({ kind: d.kind, scope: d.scope, keep: 'must', land: Math.round(lo + ((hi - lo) * (k + 1)) / musts.length), beat: -1, off: 'squeezed' }));
+      musts.forEach((d, k) => placed.push({ kind: d.kind, scope: d.scope, keep: 'must', land: Math.round(lo + ((hi - lo) * (k + 1)) / musts.length), beat: -1, off: 'squeezed', ...(d.own ? { own: true } : {}) }));
     }
   }
   const endLand = Math.min(Infinity, ...placed.filter((p) => p.kind === 'end').map((p) => p.land));
@@ -119,7 +119,7 @@ function place(decls: ChangeDecl[], g: Grid): P[] {
     const land = bf[j];
     if (land >= endLand) continue;
     if (placed.some((p) => Math.abs(p.land - land) < MIN_GAP)) continue;
-    placed.push({ kind: d.kind, scope: d.scope, keep: 'may', land, beat: j });
+    placed.push({ kind: d.kind, scope: d.scope, keep: 'may', land, beat: j, ...(d.own ? { own: true } : {}) });
   }
   return placed.sort((a, b) => a.land - b.land);
 }
@@ -138,7 +138,7 @@ export function schedule(src: ChangeSource, g: Grid, o: ScheduleOpts): Schedule 
   const music = isMusic(g);
   const unit = unitFor(g, o.strength);
   let ps: P[];
-  if (src.kind === 'fixed') ps = src.points.map((q) => ({ kind: q.kind, scope: q.scope ?? 'full', keep: q.keep ?? 'may', land: q.land, beat: beatOfFrame(g.beatFrames, q.land) })).map((q) => ({ ...q, beat: g.beatFrames[q.beat] === q.land ? q.beat : -1 }));
+  if (src.kind === 'fixed') ps = src.points.map((q) => ({ kind: q.kind, scope: q.scope ?? 'full', keep: q.keep ?? 'may', land: q.land, beat: beatOfFrame(g.beatFrames, q.land), ...(q.own ? { own: true } : {}), ...(q.roll ? { roll: true } : {}) })).map((q) => ({ ...q, beat: g.beatFrames[q.beat] === q.land ? q.beat : -1 }));
   else ps = place(src.kind === 'grid' ? declsOf(src, g, unit) : src.decls, g);
 
   // Rolls: Lively and Bold change on every roll hit; Calm ignores them.
@@ -174,7 +174,7 @@ export function schedule(src: ChangeSource, g: Grid, o: ScheduleOpts): Schedule 
     let type: Concrete;
     let dir: 'up' | undefined;
     let auto = false;
-    if (q.scope === 'local') type = 'cut';
+    if (q.scope === 'local' || q.own) type = 'cut';
     else if (q.repeat) type = changes.filter((c) => c.repeat).length % 2 ? 'flash' : 'zoom';
     else if (o.choice === 'auto') {
       auto = true;
@@ -182,13 +182,13 @@ export function schedule(src: ChangeSource, g: Grid, o: ScheduleOpts): Schedule 
       type = pick.type;
       dir = (pick as { dir?: 'up' }).dir;
     } else type = o.choice;
-    if (q.scope !== 'local') prev = type;
-    let { len, tail } = lengthOf(q.scope === 'local' ? 'fade' : type, o.strength, beatLen(q.land));
+    if (q.scope !== 'local' && !q.own) prev = type;
+    let { len, tail } = lengthOf(q.scope === 'local' || q.own ? 'fade' : type, o.strength, beatLen(q.land));
     if (q.roll) len = Math.min(len, ROLL_LEN);
     len = Math.min(len, Math.floor(GAP_CLAMP * (q.land - prevLand)));
-    if (type === 'cut') len = q.scope === 'local' ? len : 0;
+    if (type === 'cut') len = q.scope === 'local' || q.own ? len : 0;
     prevLand = q.land;
-    changes.push({ i, kind: q.kind, scope: q.scope, land: q.land, len, tail, type, ...(dir ? { dir } : {}), auto, drift: auto && !o.creator ? AUTO_DRIFT : 1, beat: q.beat, down, ...(q.off ? { offGrid: q.off } : {}), ...(q.roll ? { roll: true } : {}), ...(q.repeat ? { repeat: true } : {}) });
+    changes.push({ i, kind: q.kind, scope: q.scope, land: q.land, len, tail, type, ...(dir ? { dir } : {}), auto, drift: auto && !o.creator ? AUTO_DRIFT : 1, beat: q.beat, down, ...(q.off ? { offGrid: q.off } : {}), ...(q.own ? { own: true } : {}), ...(q.roll ? { roll: true } : {}), ...(q.repeat ? { repeat: true } : {}) });
   });
   // A tail never runs into the next window.
   for (let i = 0; i < changes.length; i++) {

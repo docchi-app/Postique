@@ -83,7 +83,7 @@ type StoredDraft = {
   seq?: SeqSlide[];
   spare?: StoredSpare[];
   /** Beat templates only (music R1). Self-versioned, so the draft format stays at VERSION 1 and an older build just ignores it. */
-  reel?: { v: number; len: string; tr: string; music?: ReelMusic };
+  reel?: { v: number; len: string; tr: string; music?: ReelMusic; motion?: string };
   /** Creator R1 posts (record version 2): the job, format and Look. The kit is NOT stored: drafts read the live kit. */
   creator?: CreatorState;
 };
@@ -140,7 +140,7 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
   };
   // Written for beat templates only: `v` is the reel object's own version (an unknown one reads as the defaults, never "can't open").
   const reel = normalizeReel(d.reel, d.tpl);
-  if (reel) out.reel = { v: 1, len: reel.len, tr: reel.tr, ...(reel.music ? { music: { ...reel.music } } : {}) };
+  if (reel) out.reel = { v: 1, len: reel.len, tr: reel.tr, ...(reel.music ? { music: { ...reel.music } } : {}), ...(reel.motion ? { motion: reel.motion } : {}) };
   if (d.creator) out.creator = d.creator;
   return JSON.stringify(out);
 }
