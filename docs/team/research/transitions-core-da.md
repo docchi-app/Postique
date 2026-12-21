@@ -152,3 +152,98 @@ Rules the scheduler implements:
 2. Twelve frames at fast tempo can't fit 13 changes on every 2nd beat. **Rec: all months always show; fall back to every beat, then half beats.**
 3. Creator with music this round? **Rec: no; Creator uses the module with template timing now, beat landing when music moves before frame timing.**
 4. Personal Auto strength with no Look Motion. **Rec: from the song's Calm/Lively/Bold tag, else Lively.**
+
+---
+
+# Round 2 (after D-087: Creator WITH music; Personal gets Look Motion)
+Code read: fix-3 @ f12bee3 (`creator/share/render.ts`, `ShareSheet.tsx`, `tools.tsx`, `MotionPlay.tsx`, `export.ts`), feat/music-tags @ 9d32a91, mockup design/transitions-core (`render.py`, `index.md`).
+
+## R2-1 Creator with music: attack and design
+
+### What exists already (don't rebuild it)
+- A Creator **Reel** (`reel916`) is already a beat template with music: `renderDraft` → `reelMusic(dv, kind)` → `exportVideo(..., audio)` (`share/render.ts:114-122, 143-155`). The draft's own song when it has one (`dv.reel?.music`), else the kit kind's music/v1 default. Offer starts on its default via `setPendingReel` (`creator/draft.ts:69-70`).
+- The **silent** path is only the Creator **motion video**: Status / Story 9:16 (one clip, all frames) and 4:5 "Video" (one clip per slide) through `exportMotion` (`export.ts:988-1040`), chosen when `motionFor(target)` says video (`ShareSheet.tsx:318-330`; Status/Story/Reel default video, IG post default photo, `:259-261`).
+- So "Creator with music" = **the motion video gets the draft's song and beat timing**. The Reel path is already done.
+
+### Problems the plan must solve
+1. **Where the song lives**: `normalizeReel` returns undefined unless `tpl.beat` (`beat/choice.ts:29`). The Creator Status/Story template has no `beat`, so a song chosen there would be dropped on save. The Music tool also only shows for `tpl.beat` (`tools.tsx:40`).
+2. **One post, two videos**: the Reel and the Status video are siblings of ONE draft (`variantOf` spreads `d`, `share/render.ts:45-53`). They must use the same song, or the person picks a song and the Status plays a different one.
+3. **Frame timing**: `frameSeconds(n)` 5/4/3/2.4 s (`motion.ts:25`) is not a beat multiple. With music, each frame must be whole beats, landing on a downbeat.
+4. **Export with audio**: `exportMotion` calls `record()` without music. Reels already pass `{src, start, vol}` into `record` (`export.ts:966`) and through the native transcode (wav). The same call works for motion clips.
+5. **Preview**: `MotionPlay` is wall-clock and has no audio (`MotionPlay.tsx`, no audio refs). The Personal reel preview already plays the song (`useMusic`). Preview without the song can't show "lands on the beat".
+6. **Share flow**: the caption is copied first, inside the tap (`ShareSheet.tsx:320-322`); a song fetch adds latency after that, which is fine, but a failed song must never fail the share (`reelMusic` already returns null on failure).
+7. **Size cap**: `MAX_VIDEO_BYTES` check (`ShareSheet.tsx:334`). 24 s at the video rate was 13.6 MB (M1 note). AAC at 128 kbps adds about 0.4 MB, so cap risk is small; measure it.
+8. **4:5 Video** = one 5 s clip per slide, n = 1, no change points. With music, each slide clip would restart the song. Instagram carousel videos play audio per slide, so the song restarts every slide.
+9. **Ask-once** (WhatsApp number, `ShareSheet.tsx:192-194`) is orthogonal: the number changes the kit, so a re-render of the video is needed anyway. Cache key `${number}|${fmt}` (`:248`) must also take the song and the Look Motion level, or a cached silent/old-strength video is sent.
+
+### Design (MUST for the Creator slice)
+- **Song store**: `draft.reel` (ReelChoice v:1) becomes allowed on any draft whose post has a video output (`tpl.beat` OR a Creator draft with a 9:16 motion sibling). Same field, same codec. Both siblings read it, and the Reel's existing default-by-kind stays as the fallback. No new draft version.
+- **Music tool**: shown in Creator when the post has any video format (`tools.tsx:40`: `d.tpl.beat || hasVideoSibling(d)`). The song choice is post-wide.
+- **No song chosen**: the motion video uses the same fallback as the Reel (`reelMusic`: the kit kind's default). "No music" in the Music tool = silent, template timing. *(Lead call, recommendation; the alternative keeps today's silent Status by default.)*
+- **Timing with music**: frame length in beats = the bar multiple (4 × unit) nearest `frameSeconds(n)`; each frame starts on a downbeat; the clip is cut to the last downbeat ≤ 24 s, so fewer frames → each still ≥ 1 bar. The loop seam (last → frame 0) lands on the final downbeat and the audio fades out over the last 0.5 s. Without music: today's `frameSeconds`, with a "virtual beat" of 0.75 s so Lively Auto = a 9-frame fade = today's 0.3 s dissolve, pixel-equal.
+- **4:5 Video**: stays silent with template timing (no change points). Music on per-slide carousel clips is LATER.
+- **Export**: `exportMotion(input, progress, music?, opts)` passes music into `record()` exactly like `exportVideo`. `renderDraft`'s motion branch loads `reelMusic` too.
+- **Preview**: `MotionPlay` plays the song (reuse `useMusic`'s player) and paints from the AUDIO clock (`currentTime − start`), not rAF time, so preview frames = export frames at the same t. Muted phone: clock falls back to rAF.
+- **Cache**: the ShareSheet render cache key adds `songId|start|level|tr`.
+
+## R2-2 Personal Look Motion row
+- **Store**: `reel.motion?: 'calm'|'lively'|'bold'` in ReelChoice (v:1; unknown → undefined → resolved). One resolver `strengthOf(d)`: Creator `look.motion` (none → no video, unchanged); Personal `reel.motion ?? song.motion ?? 'lively'`.
+- **Song tag dependency**: the M2 tags are only on `feat/music-tags` @ 9d32a91 (`music/v1/index.json` `"motion": "calm"`, unmerged); the `Song` type has no `motion` field on main. Slice 1 must merge or port it first. Own songs ("mine") have no tag → Lively.
+- **Placement**: the FIRST row of the Reel panel, above Transitions (`ReelPanel.tsx:31`). Label "Motion" (same word and chips as Creator, no None for Personal: a Personal reel is always video). The default chip shows "Auto · Lively" style hint only when it came from the song tag (so the person sees why). Not in the type-style sheet: that already has "Animation" (`d.type.motion`, `typestyle.ts:24`, Editor `:1540`). Two "motion" words in one sheet would be confusing. Builder must name the field `reel.motion`, never `type.motion`.
+- **Effect**: changes window lengths for every choice (named too) and Auto's pool. Tapping a chip plays the preview from the previous change point (D-082 "plays right away").
+
+## R2-3 Mockup numbers: attack and final values
+Mockup (`render.py:104-108`): LEN calm ½ beat (min 4 f), lively 0.4 (min 4 f), bold 0.18 (min 3 f); pools calm [fade,slide,fade,fade,slide], lively [slide,zoom,fade,whip,zoom], bold [whip,zoom,glitch,flash,whip,zoom]; index (i·7+3) % len; Auto adds a small camera drift so it never equals a named one.
+
+Attacks:
+- No upper cap: Calm at 60 BPM = 15 f, fine; but at unit 2 (> 150 BPM) the length must come from the BEAT, not the unit, or Bold stops being a snap. A ½-beat length on a 9-frame segment (min seg) eats the photo → the 0.45-gap clamp must stay.
+- Bold 0.18 beat at 150 BPM = 2 f → the 3 f floor does all the work; fine, but flash/zoom need their tail (mockup has none: impact ends on the beat, reads late on 2b). Add tail.
+- Pools have repeats next to each other through the (i·7+3) walk (bold: index 3,0,… gives whip→whip at some steps). Add "never the same type twice in a row".
+- The drift is the only thing making Auto-Calm ≠ Fade-Calm where the pool hits fade. It must be a defined, tested part of Auto, not mockup polish.
+- Countdown mockup is 8→1, one number per 2 beats; the app's countdown is 3·2·1 one per beat (`countdown.ts:16`, `outroAt: 4`). The owner saw a different template. Clip 4b's punch on every number assumes `scope: 'full'`. For the real countdown the number IS the whole screen → full is right; say so in the template's declaration.
+- Creator 3b used the Personal Lively pool (slides, zooms, whips). R4 says Creator Auto = today's dissolve. Pick one; recommendation below.
+
+**Final numbers** (frames at 30 fps; b = frames per beat, from the real beat, not the unit):
+
+| Strength | len | min | max | tail (flash, zoom, glitch only) |
+|---|---|---|---|---|
+| Calm | round(0.5 b) | 6 | 18 | 0 |
+| Lively | round(0.4 b) | 5 | 12 | 2 |
+| Bold | round(0.18 b) | 3 | 6 | 3 |
+Then `len ≤ floor(0.45 × frames since previous land)`, and `len + tail` never crosses the next window. No music: b = the template's grid beat (Personal 0.8 s / cutEvery; Creator 0.75 s → Lively = 9 f = today's dissolve).
+
+**Auto pools** (walk (i·7+3) % n, skip a pick equal to the previous one, end card = the pool's first entry):
+- Calm: fade, slide, fade, slide-up (slide with y), fade
+- Lively: slide, zoom, fade, whip, zoom
+- Bold: whip, zoom, glitch, flash, whip, zoom
+- Creator docs: Calm fade; Lively fade, fade, slide (≥ 3 changes; the first two keep today's dissolve look); Bold zoom, fade, whip. *(Recommendation: R4's "dissolve = Creator Auto" wins over clip 3b, because the Lively fade is the regression anchor.)*
+- Auto drift: a 1.00 → 1.03 scale on the composited window frames, centred, Auto only. That makes Auto never pixel-equal to a named window, at the cost of one drawImage per window frame.
+- "slide-up" is a parameter of slide (direction), not a new type (non-goal respected).
+- Reduced motion: preview Auto → Calm pool, no drift (stated exception to preview = export).
+
+## FINAL acceptance criteria
+AC1 **Change points as data**: every Reel template (flashcut, beatdump, countdown, wrapped12reel, ekdor) and every Creator 9:16 motion doc declares its changes {kind, scope, keep, land}. QA prints them per template and length. Counts match this table: wrapped12 cover→12 months→end card = 13; countdown 3 numbers + reveal = 4 (scope full); ekdor = its 5 stations, no end card; flashcut and beatdump = grid cuts + end card where present; Creator n frames = n − 1 + loop seam.
+AC2 **Landing**: with music (beat confidence ok), every `land` is a frame of the beat grid at the template's unit (± 0 f after rounding). Exceptions are only changes flagged `offGrid: 'half'`, which sit on a half beat. `land: 'down'` changes (end card, countdown reveal, Creator frames) sit on a downbeat from the song's `downbeats` when present. The window covers `[land − len, land + tail)` with the final-numbers table. Above 150 BPM, no two lands are closer than 2 beats unless `offGrid`. A must change is never dropped.
+AC3 **Auto differs**: on each Reel template and a 6-frame Creator doc with ≥ 3 changes, Auto uses ≥ 2 types, never repeats a type twice in a row, and every Auto window frame differs from the same frame under each named choice (mean abs diff > 4/255, with drift). The named choices are pairwise different over their windows on a fixed fixture.
+AC4 **Preview = export**: at every whole frame, the preview painter's pixels equal the export's (Personal `renderFrame(video)`, Creator `motionPainter`), with the same `Schedule` hash. Creator preview runs on the audio clock. Reduced motion is the only stated exception.
+AC5 **Strength**: Personal Reel panel's first row is Motion (Calm/Lively/Bold), default = song tag, else Lively. Creator keeps Look → Motion (Calm/Lively/Bold/None). Both change window lengths and the Auto pool. Changing it plays the preview right away.
+AC6 **Creator music**: the song chosen in a Creator post (Music tool shown for any post with a video format) is saved in `draft.reel`. The Reel AND the Status/Story motion video use it; with no choice, both use the kit kind's default; "No music" = silent template timing. The motion video exports with audio on WebCodecs and the native transcode path, and a failed song load gives a silent video, never a failed share. 4:5 Video stays silent. The ShareSheet cache key includes song, start, strength and transition.
+AC7 **Row visibility**: the Transitions + Motion rows show for Reel and Status/Story video output only; they're hidden for posts, carousels, stills, 4:5 Video and Look Motion None.
+AC8 **No regressions, cost**: existing beat, transitions, safezones, motion, loop and export suites pass, with expected golden diffs listed in the PR. Creator Lively with no music is pixel-equal to fix-3. Export time is ≤ +10 % on flashcut Short 120 BPM and a 6-frame Creator 9:16 Lively with music (mid phone profile). Old drafts (`reel` v:1 without `motion`) open and export.
+
+## Build slices (≤ 4, each ≤ 60K tokens, disjoint files)
+Order: S1 → S2 ‖ S3 → S4. Builders never touch another slice's files; a needed change in someone else's file goes to the lead.
+
+| Slice | Owns (files) | Does | Done when |
+|---|---|---|---|
+| **S1 Core module** | NEW `src/engine/trans/{types,schedule,length,auto}.ts`, NEW `qa/trans.mjs`; `src/engine/beat/plan.ts` (boundaries → adapter), `src/engine/beat/auto.ts` (→ re-export), `src/music/types.ts` + `music/v1/index.json` + `scripts/music-index.mjs` (port the M2 `motion` tag from feat/music-tags) | Pure scheduler, length table, Auto pools + drift param, strength resolver type. `boundaries()` becomes `schedule(...).changes.map(c => c.land)`. No pixels change yet (shadow check vs old boundaries in fixed mode). | qa/trans.mjs green across 60/80/104/124/150/151/157/170 BPM, no music, low conf, Short/Long, all 5 Reel templates + 2/6/12-frame Creator docs; existing beat suite unchanged |
+| **S2 Personal render + templates** | `src/engine/beat/transitions.ts`, `src/engine/render.ts` (transition block :92-167 only), `src/engine/beat/clock.ts`, `src/templates/countdown.ts`, `src/templates/wave3/{ekdor,wrapped12reel,wrapped12reel.plan}.ts`, `flashcut.ts`, `wave2/beatdump.ts` (change-point declarations only), `src/engine/beat/choice.ts` (`reel.motion`) | Window before land + tail, gap clamp, drift, frozen key includes schedule hash; noCuts templates declare points; `reel.motion` in the codec. | AC1, AC2, AC3 for Personal; golden diffs listed; preview = export frames |
+| **S3 Creator motion + music** | `src/engine/doc/motion.ts`, `src/engine/export.ts` (`motionPlan`, `motionPainter`, `exportMotion` only), `src/creator/MotionPlay.tsx`, `src/creator/share/render.ts`, `src/creator/share/ShareSheet.tsx` (cache key only), `src/creator/tools.tsx` (music tool gate) | Creator frames from `Schedule` (template timing / beats), Creator pools, motion export with audio, audio-clock preview, song fallback. | AC6, AC4 (Creator), Creator Lively no-music pixel-equal to fix-3, 24 s size measured |
+| **S4 UI rows + QA sweep** | `src/ui/reels/{ReelPanel,TransitionRow}.tsx`, `src/ui/Editor.tsx` (reelBlock line only), `src/creator/panels/look.tsx`, `src/ui/LiveCanvas.tsx` (reduced-motion mapping), strings files | Motion row first in the Reel panel, visibility by output type, tile previews use the new lengths, reduced-motion map → Calm pool. Full QA gate + export-time measure. | AC5, AC7, AC8; phone-real shots for the owner |
+
+Dependencies / risks: S3 needs fix-3 merged (it edits fix-3 files). S1 ports the M2 tag, so feat/music-tags is then superseded (lead: close it or merge it first; don't do both). `render.ts` and `export.ts` are each shared by two slices: S2 owns `render.ts`; S3 owns only the motion functions in `export.ts`.
+
+## Round 2 owner/lead calls (with recommendation)
+1. Status video with no song chosen: **use the kit kind's default song (like the Reel)**, not silent.
+2. Creator Auto look: **dissolve-led pools (R4)**, not clip 3b's Personal Lively mix.
+3. 4:5 Video music: **LATER** (the song restarts every slide).
