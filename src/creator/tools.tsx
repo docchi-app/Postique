@@ -42,8 +42,8 @@ export const MOTION_MUSIC_UI = true;
 export function creatorTools(d: Draft, api: CreatorToolsApi): CreatorTools | null {
   if (!d.creator) return null;
   return {
-    // The Offer Reel keeps its order; a motion post gets Music last, so Items · Words · Look stay where they were.
-    tools: d.tpl.beat ? ['items', 'music', 'look', 'words'] : hasVideo(d) ? ['items', 'words', 'look', 'music'] : ['items', 'words', 'look'],
+    // One order on every job: Items · Words · Look · Music (Music last, only when the post has video: hasVideo).
+    tools: hasVideo(d) ? ['items', 'words', 'look', 'music'] : ['items', 'words', 'look'],
     subs: subsFor(d),
     items: () => <ItemsPanel d={d} set={api.set} hi={api.hi} addPhotos={api.addPhotos} fillSlot={api.fillSlot} soft={api.soft} openNote={api.openNote} />,
     look: (horizontal, sub) => <LookPanel d={d} set={api.set} hi={api.hi} horizontal={horizontal} forceSub={sub} />,
