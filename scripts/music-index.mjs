@@ -148,6 +148,7 @@ function build(from) {
 function withMeta(t, m) {
   const { id, vibe, bpm, length, bars, file, bytes, map, hook } = t;
   const out = { id, title: m.title, ...(m.titleHi ? { titleHi: m.titleHi } : {}), vibe: m.vibe ?? vibe, bpm, length, bars, file, bytes, map, hook, tags: m.tags ?? t.tags ?? [] };
+  if (t.motion) out.motion = t.motion; // written by scripts/music-tags.py; kept across rebuilds
   if (m.hidden) out.hidden = true;
   if (m.isNew) out.isNew = true;
   return out;
