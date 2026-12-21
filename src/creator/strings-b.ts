@@ -3,6 +3,7 @@ export const LOOK_STR = {
   en: {
     style: 'Style',
     size: 'Photo size',
+    layout: 'Layout',
     frame: 'Frame',
     colour: 'Colours',
     motion: 'Motion',
@@ -32,6 +33,7 @@ export const LOOK_STR = {
   hi: {
     style: 'स्टाइल',
     size: 'फ़ोटो का साइज़',
+    layout: 'लेआउट',
     frame: 'फ़्रेम',
     colour: 'रंग',
     motion: 'मोशन',

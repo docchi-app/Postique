@@ -116,6 +116,8 @@ export type CreatorDraw = {
   /** fix-2 (S1): the draft's text options, items per frame and per-field visibility; absent = the defaults (DEFAULT_CREATOR_TYPE, 1, all shown). */
   type?: CreatorType;
   perFrame?: number;
+  /** R1 fix-3: the layout id picked per photos-per-frame count (absent = each count's default). */
+  layout?: Record<number, string>;
   show?: Record<string, boolean>;
   /** M1: set only while a motion video frame is painted (export): where this frame is in its clip. Absent = the settle pose (every still, thumb, checker). */
   mo?: import('../engine/doc/motion').MoClock;
@@ -137,15 +139,16 @@ export type ItemField = (typeof ITEM_FIELDS)[number];
  * What a draft remembers of its Creator side (saved in the draft record). The kit itself is never copied in: drafts read the live kit.
  * v2 (fix-2): `type` options, `perFrame` (items per frame, from the job's allowed list), `show` (per-field visibility of optional lines; absent key = shown).
  */
-export type CreatorState = { job: JobId; fmt: Fmt; look: Look; type: CreatorType; perFrame: number; show: Record<string, boolean> };
+export type CreatorState = { job: JobId; fmt: Fmt; look: Look; type: CreatorType; perFrame: number; show: Record<string, boolean>; /** R1 fix-3: layout id per count; absent = defaults. */ layout?: Record<number, string> };
 /** A new v2 state for a job: the first fields as given, the rest at their defaults. */
-export const creatorState = (job: JobId, fmt: Fmt, look: Look, more: Partial<Pick<CreatorState, 'type' | 'perFrame' | 'show'>> = {}): CreatorState => ({
+export const creatorState = (job: JobId, fmt: Fmt, look: Look, more: Partial<Pick<CreatorState, 'type' | 'perFrame' | 'show' | 'layout'>> = {}): CreatorState => ({
   job,
   fmt,
   look,
   type: more.type ?? { ...DEFAULT_CREATOR_TYPE },
   perFrame: more.perFrame ?? 1,
   show: more.show ?? {},
+  ...(more.layout && Object.keys(more.layout).length ? { layout: more.layout } : {}),
 });
 
 /** One of the four jobs: which template draws it in each format, and which Look options it offers. */

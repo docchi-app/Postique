@@ -10,6 +10,7 @@ import { clipSeconds, frameSeconds, type MotionLevel } from '../src/engine/doc/m
 import { TEMPLATES } from '../src/templates';
 import type { Fmt, FrameId, JobId, Look } from '../src/creator/contract';
 import { FAKE_KITS } from './creator-kits';
+import { withPerFrame } from '../src/engine/doc/compile';
 
 let noisy = false;
 function photo(i: number): Img {
@@ -46,10 +47,10 @@ const hash = (c: HTMLCanvasElement) => {
   return (h >>> 0).toString(16);
 };
 
-export type Job = { job: JobId; fmt: Fmt; tpl: string; n: number; level: MotionLevel; kit: 'k1' | 'k2' | 'k3'; frame?: FrameId };
+export type Job = { job: JobId; fmt: Fmt; tpl: string; n: number; level: MotionLevel; kit: 'k1' | 'k2' | 'k3'; frame?: FrameId; /** R1 fix-3: items per frame (default 1) and the layout id picked for it. */ per?: number; layout?: string };
 function build(j: Job): { input: RenderInput; tpl: Template } {
   const kit = FAKE_KITS[j.kit];
-  const tpl = TEMPLATES.find((t) => t.id === j.tpl)!;
+  const tpl = withPerFrame(TEMPLATES.find((t) => t.id === j.tpl)!, j.per ?? 1);
   const look: Look = { ...JOBS[j.job].defaults(kit), motion: j.level, ...(j.frame ? { frame: j.frame } : {}) };
   const seq = seqOfLength(tpl.seq!, j.n);
   const ids = seq.map((s) => s.id);
@@ -57,7 +58,7 @@ function build(j: Job): { input: RenderInput; tpl: Template } {
   const photos = [...Array.from({ length: fixed }, (_, i) => photo(i)), ...ids.map((_, i) => photo(i))];
   const text: Record<string, string> = { ...JOBS[j.job].sample(kit) };
   if (j.job === 'cr-prices') ids.forEach((id, i) => Object.assign(text, { [`${id}.name`]: ['Fudge brownies', 'Brown butter cookies', 'Plum cake'][i % 3], [`${id}.price`]: String(380 + i * 40) }));
-  const input: RenderInput = { template: tpl, photos, text, accent: tpl.accents[0], watermark: false, seq, creator: { kit, look, fmt: j.fmt, sharp: photos.map(() => true), perFrame: 1 } };
+  const input: RenderInput = { template: tpl, photos, text, accent: tpl.accents[0], watermark: false, seq, creator: { kit, look, fmt: j.fmt, sharp: photos.map(() => true), perFrame: j.per ?? 1, ...(j.layout ? { layout: { [j.per ?? 1]: j.layout } } : {}) } };
   return { input, tpl };
 }
 

@@ -1071,3 +1071,7 @@ html[lang='hi'] .cr-look .cr-frame svg {
 
 /* S2: Words Size chips (S/M/L) keep a 44 px hit width */
 .cr-seg .chip { min-width: 44px; }
+
+/* R1 fix-3: Layout row (pills with a tiny slot diagram) */
+.cr-lay { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.cr-lay .lay-g { flex: none; }

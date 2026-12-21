@@ -5,14 +5,18 @@ import { haptic } from '../../ui/motion';
 import { autoFrame, JOBS } from '../jobs';
 import { creatorDraw, liveKit } from '../live';
 import { autoFrameDoc, offeredFrames } from '../../engine/doc/frames';
-import { docOf } from './model';
+import { docOf, setLayout } from './model';
+import { defaultLayout, layoutsFor, LAYOUT_A, pickLayout, slotsOf, type LayoutOpt } from '../../engine/doc/layouts';
 import { MOTIONS, type FrameId, type Look, type MotionLevel, type Size, type Swatch } from '../contract';
 import { Sep } from '../Dot';
 import { LOOK_STR } from '../strings-b';
 
 /* The Look panel (S3.3): Style · Photo size · Frame · Colour. Half detent = one row of sub-tabs over one strip; full = the four rows. Moved from tools.tsx (fix-2 S3). */
-export type CreatorSub = 'style' | 'size' | 'frame' | 'colour' | 'motion';
-export const CREATOR_SUBS: CreatorSub[] = ['style', 'size', 'frame', 'colour', 'motion'];
+export type CreatorSub = 'style' | 'size' | 'layout' | 'frame' | 'colour' | 'motion';
+export const CREATOR_SUBS: CreatorSub[] = ['style', 'size', 'layout', 'frame', 'colour', 'motion'];
+/** Subs a draft offers: Layout only for a doc whose items the engine lays out (not a plugin's own rows, not a price list). */
+export const subsFor = (d: Draft): CreatorSub[] => (hasLayouts(d) ? CREATOR_SUBS : CREATOR_SUBS.filter((s) => s !== 'layout'));
+export const hasLayouts = (d: Draft) => !!docOf(d)?.body.some((l) => l.k === 'items' && !!l.layouts);
 
 /* ------------------------------------------------------------------ Look panel */
 
@@ -21,6 +25,28 @@ let last: { job: string; sub: CreatorSub } | null = null;
 
 /** Opens the Look sheet on this sub-tab next time (the preview chip "Framed to look sharper" lands on Frame). */
 export const openLookSub = (job: string, sub: CreatorSub) => void (last = { job, sub });
+
+/** A tiny diagram of a layout: the post's rect with a block per photo slot (text sits beside/under, not drawn). */
+function LayoutGlyph({ o, tall }: { o: LayoutOpt; tall: boolean }) {
+  const A = tall ? LAYOUT_A.tall : LAYOUT_A.feed45;
+  const W = 18;
+  const H = tall ? 28 : 22;
+  const k = W / A.w;
+  const slots = slotsOf(o.id, o.slots.length, tall, A);
+  return (
+    <svg className="lay-g" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden>
+      <rect x=".5" y=".5" width={W - 1} height={H - 1} rx="2.5" fill="none" stroke="currentColor" opacity=".35" />
+      {slots.map((s, i) => {
+        const p = s.p === 'full' ? { x: 0, y: 0, w: 1080, h: tall ? 1920 : 1350 } : s.p;
+        const y = s.p === 'full' ? 0 : (p.y - A.y) * k * (H - 4) / (A.h * k) + 2;
+        const h = s.p === 'full' ? H : Math.max(2, (p.h * (H - 4)) / A.h);
+        const x = s.p === 'full' ? 0 : (p.x - A.x) * ((W - 4) / A.w) + 2;
+        const w = s.p === 'full' ? W : Math.max(2, p.w * ((W - 4) / A.w));
+        return <rect key={i} x={x} y={y} width={w} height={h} rx="1" fill="currentColor" opacity={s.p === 'full' ? 0.5 : 0.85} />;
+      })}
+    </svg>
+  );
+}
 
 function FrameGlyph({ f }: { f: FrameId }) {
   const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6 } as const;
@@ -180,13 +206,33 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
       ))}
     </div>
   );
-  const rows: Record<CreatorSub, ReactNode> = { style: styleRow, size: sizeRow, frame: frameRow, colour: colourFlat, motion: motionRow };
+  // Layout (R1 fix-3): only the options for the CURRENT photos-per-frame count; each count keeps its own pick
+  const per = d.tpl.seq?.perPage ?? c.perFrame;
+  const tall = c.fmt !== 'feed45';
+  const opts = layoutsFor(per, tall);
+  const curLayout = pickLayout(c.layout, per, tall);
+  const def = defaultLayout(per, tall);
+  const layoutRow = (
+    <div className="hrow lk-row lk-lay" style={rowN(opts.length)} role="group" aria-label={T.layout}>
+      {opts.map((o) => (
+        <button key={o.id} className={'chip cr-chip cr-lay' + (curLayout === o.id ? ' on' : '')} aria-pressed={curLayout === o.id} onClick={() => {
+          if (curLayout === o.id) return;
+          haptic();
+          set((x) => setLayout(x, per, o.id, def));
+        }}>
+          <LayoutGlyph o={o} tall={tall} />
+          <span>{hi ? o.nameHi : o.name}</span>
+        </button>
+      ))}
+    </div>
+  );
+  const rows: Record<CreatorSub, ReactNode> = { style: styleRow, size: sizeRow, layout: layoutRow, frame: frameRow, colour: colourFlat, motion: motionRow };
 
   if (horizontal) {
     return (
       <>
         <div className="hrow subs" role="tablist" key="subs" ref={tabsRef}>
-          {CREATOR_SUBS.map((x) => (
+          {subsFor(d).map((x) => (
             <button key={x} role="tab" aria-selected={shown === x} className={'chip' + (shown === x ? ' on' : '')} onClick={() => pickSub(x)}>
               {T[x]}
             </button>
@@ -204,6 +250,12 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
       {styleRow}
       <h4 className="v2-h">{T.size}</h4>
       {sizeRow}
+      {hasLayouts(d) && (
+        <>
+          <h4 className="v2-h">{T.layout}</h4>
+          {layoutRow}
+        </>
+      )}
       <h4 className="v2-h">{T.frame}</h4>
       {frameRow}
       {hasBleed && <p className="hint cr-cap">{T.sharperHint}</p>}

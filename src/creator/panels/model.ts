@@ -46,6 +46,16 @@ export function setPerFrame(d: Draft, n: number): Draft {
   return d.creator ? { ...d, tpl: withPerFrame(d.tpl, n), creator: { ...d.creator, perFrame: n } } : d;
 }
 
+/** Remembers the layout id for `n` photos per frame (each count keeps its own; the default id is stored as absent). */
+export function setLayout(d: Draft, n: number, id: string, def: string): Draft {
+  if (!d.creator) return d;
+  const layout = { ...(d.creator.layout ?? {}) };
+  if (id === def) delete layout[n];
+  else layout[n] = id;
+  const { layout: _old, ...rest } = d.creator;
+  return { ...d, creator: { ...rest, ...(Object.keys(layout).length ? { layout } : {}) } };
+}
+
 /** Frames the post makes out of its items: ceil(items / perFrame). */
 export const frameCount = (items: number, perFrame: number) => Math.ceil(items / Math.max(1, perFrame));
 
