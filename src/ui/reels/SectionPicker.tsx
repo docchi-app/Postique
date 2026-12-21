@@ -72,17 +72,17 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
   }, []);
 
   // The three theme colours, read once per width / song (not on every drag move: getComputedStyle after the box transform forces a style recalc).
-  const cols = useRef({ wave: '#6e6e76', tick: 'rgba(255,255,255,0.32)', on: '#d7ff3d' });
+  const cols = useRef({ wave: '#6e6e76', tick: 'rgba(255,255,255,0.5)', on: '#d7ff3d' });
   useEffect(() => {
     const c = cv.current;
     if (!c) return;
     const cs = getComputedStyle(c);
     const css = (k: string, d: string) => cs.getPropertyValue(k).trim() || d;
-    cols.current = { wave: css('--wave', '#6b6b72'), tick: css('--tick', 'rgba(255,255,255,0.32)'), on: css('--tick-on', '#d7ff3d') };
+    cols.current = { wave: css('--wave', '#6b6b72'), tick: css('--tick', 'rgba(255,255,255,0.5)'), on: css('--tick-on', '#d7ff3d') };
   }, [w, song.id]);
 
   // The waveform (one bar per 3 px, from the 480 peaks) and the beat ticks. Redrawn when the box moves (a few hundred rects at most).
-  // Inside the box: a small tick at every beat, a tall one at every downbeat, in lime. Outside: downbeats only, dim, thinned so they stay >= 4 px apart.
+  // The whole song: a small tick at every beat, a tall one at every downbeat. Inside the box lime, outside a neutral white.
   useEffect(() => {
     const c = cv.current;
     if (!c || !w) return;
@@ -109,38 +109,40 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
     const db = song.downbeats;
     if (!bt?.length) return;
     const px = inner / len; // pixels per second
-    const t0 = ((boxX - INSET) / inner) * len;
-    const t1 = t0 + Math.min(seconds, len);
-    const eps = 0.5 / px;
     const at = (t: number) => Math.round(INSET + t * px) + 0.5;
-    // Outside: every k-th bar so ticks are never closer than 4 px (the bar step is the median gap of the first downbeats).
     const bars = db ?? [];
-    const gap = bars.length > 1 ? (bars[Math.min(bars.length - 1, 8)] - bars[0]) / Math.min(bars.length - 1, 8) : 0;
-    let k = 1;
-    while (gap > 0 && gap * px * k < 4 && k < 64) k *= 2;
-    x.fillStyle = col.tick;
-    bars.forEach((d, i) => {
-      if (d >= t0 - eps && d < t1 - eps) return; // inside: drawn below, never thinned
-      if (i % k === 0) x.fillRect(at(d) - 0.5, H - 13, 1, 9);
-    });
-    x.fillStyle = col.on;
-    // Lime ticks live strictly inside the box's 2 px border: a tick on the first pixels is drawn just inside the border (so it shows), one past the last is dropped
-    // (the next section's first beat sits on the box edge), and rounding never lets one poke out.
+    // The box's 2 px border: outside ticks keep a pixel clear of it, lime ticks live strictly inside it (a tick on the first pixels is drawn just inside, rounding never lets one poke out).
+    const bl = Math.floor(boxX);
+    const br = Math.ceil(boxX + boxW);
     const L = Math.ceil(boxX) + INSET;
     const R = Math.floor(boxX + boxW) - INSET;
-    for (const b of bt) {
-      if (b < t0 - eps) continue;
-      if (b >= t1 - eps) break;
-      const x0 = Math.max(at(b) - 0.5, L);
-      if (x0 + 1 <= R) x.fillRect(x0, H - 8, 1, 4);
-    }
-    for (const d of bars) {
-      if (d < t0 - eps) continue;
-      if (d >= t1 - eps) break;
-      const x0 = Math.max(at(d) - 0.5, L);
-      if (x0 + 1.5 <= R) x.fillRect(x0, H - 14, 1.5, 10);
-    }
-  }, [song.peaks, song.beats, song.downbeats, w, song.id, boxX, seconds, inner, len]);
+    // Thinning: ticks never closer than 2 px. Off-beat small ticks go first (all of them), then downbeats by powers of two; downbeats are never dropped before the small ticks.
+    const beatGap = bt.length > 1 ? (bt[bt.length - 1] - bt[0]) / (bt.length - 1) : 0;
+    const showSmall = beatGap * px >= 2;
+    const barGap = bars.length > 1 ? (bars[bars.length - 1] - bars[0]) / (bars.length - 1) : 0;
+    let k = 1;
+    while (barGap > 0 && barGap * px * k < 2 && k < 256) k *= 2;
+    const bset = new Set(bars.map((d) => Math.round(d * 100)));
+    const mark = (t: number, tall: boolean) => {
+      const x0 = at(t) - 0.5;
+      const w1 = tall ? 1.5 : 1;
+      const inBox = x0 >= bl && x0 + w1 <= br;
+      if (inBox) {
+        const xi = Math.max(x0, L);
+        if (xi + w1 > R) return;
+        x.fillStyle = col.on;
+        x.fillRect(xi, tall ? H - 14 : H - 8, w1, tall ? 10 : 4);
+      } else {
+        if (x0 + w1 > bl - 1 && x0 < br + 1) return; // never on or against the border
+        x.fillStyle = col.tick;
+        x.fillRect(x0, tall ? H - 14 : H - 8, w1, tall ? 10 : 4);
+      }
+    };
+    if (showSmall) for (const b of bt) if (!bset.has(Math.round(b * 100))) mark(b, false);
+    bars.forEach((d, i) => {
+      if (i % k === 0) mark(d, true);
+    });
+  }, [song.peaks, song.beats, song.downbeats, w, song.id, boxX, boxW, inner, len]);
 
   // The playhead: where the sound is inside the section, drawn from the audio clock.
   useEffect(() => {

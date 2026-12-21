@@ -358,6 +358,8 @@ html[lang='hi'] .rl-hint {
   touch-action: none;
   cursor: grab;
   --wave: #6e6e76;
+  --tick: rgba(255, 255, 255, 0.5);
+  --tick-on: #d7ff3d;
 }
 .mu-track:focus-visible {
   outline: 2px solid var(--accent);

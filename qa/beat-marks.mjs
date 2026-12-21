@@ -52,6 +52,11 @@ const lime = () =>
   // Lime pixels of the waveform canvas outside the window box (a tick must never stick out past its edge).
   `(() => { const c = document.querySelector('.mu-track canvas'); const x = c.getContext('2d'); const t = c.getBoundingClientRect(); const b = document.querySelector('.mu-box').getBoundingClientRect(); const k = c.width / t.width; const l = Math.round((b.left - t.left) * k), r = Math.round((b.right - t.left) * k); const d = x.getImageData(0, 0, c.width, c.height).data; let out = 0; for (let py = 0; py < c.height; py++) for (let px = 0; px < c.width; px++) { if (px >= l && px < r) continue; const i = (py * c.width + px) * 4; if (d[i + 3] > 100 && d[i] > 180 && d[i + 1] > 230 && d[i + 2] < 120) out++; } return out; })()`;
 
+// Neutral ticks (white ~0.5 alpha, never the opaque grey wave) in the tick band, per canvas column: outside the box at the start / middle / end thirds of the whole track,
+// and on the box's 2 px border columns (must be none).
+const ticks = () =>
+  `(() => { const c = document.querySelector('.mu-track canvas'); const x = c.getContext('2d'); const t = c.getBoundingClientRect(); const b = document.querySelector('.mu-box').getBoundingClientRect(); const k = c.width / t.width; const l = Math.round((b.left - t.left) * k), r = Math.round((b.right - t.left) * k); const y0 = Math.round(c.height - 15 * k), y1 = Math.round(c.height - 3 * k); const d = x.getImageData(0, y0, c.width, y1 - y0).data; const cols = new Array(c.width).fill(0); for (let py = 0; py < y1 - y0; py++) for (let px = 0; px < c.width; px++) { const i = (py * c.width + px) * 4; if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235 && d[i + 3] > 60 && d[i + 3] < 200) cols[px]++; } const sum = (a, z) => { let n = 0; for (let i = Math.max(0, a); i < Math.min(c.width, z); i++) if (i < l || i >= r) n += cols[i] > 0 ? 1 : 0; return n; }; const W = c.width, e = Math.round(2 * k); let border = 0; for (let i = l; i < Math.min(W, l + e); i++) border += cols[i] > 0 ? 1 : 0; for (let i = Math.max(0, r - e); i < r; i++) border += cols[i] > 0 ? 1 : 0; return { start: sum(0, W / 3), middle: sum(W / 3, 2 * W / 3), end: sum(2 * W / 3, W), border, l, r, W }; })()`;
+
 const VIEWS = process.env.ONLY ? [[1280, 800, 1]] : [[360, 800, 2], [412, 915, 2], [1280, 800, 1]];
 for (const [w, h, dpr] of VIEWS) {
   for (const lang of w === 360 ? ['en', 'hi'] : ['en']) {
@@ -152,6 +157,11 @@ for (const [w, h, dpr] of VIEWS) {
             const out = await page.evaluate(lime());
             const geo = await page.evaluate(() => { const t = document.querySelector('.mu-track').getBoundingClientRect(); const x = document.querySelector('.mu-box').getBoundingClientRect(); return { l: x.left - t.left, r: t.right - x.right }; });
             check(`${tag}: box at the ${where}: no lime tick outside it (${out} px), ring 2px clear`, out === 0 && geo.l >= 1.99 && geo.r >= 1.99, JSON.stringify(geo));
+            const tk = await page.evaluate(ticks());
+            // A third that the box covers entirely has no outside pixels to scan.
+            const room = (a, z) => Math.max(0, Math.min(z, tk.l) - a) + Math.max(0, z - Math.max(a, tk.r)) > 12;
+            const th = tk.W / 3;
+            check(`${tag}: box at the ${where}: neutral ticks outside it at the start / middle / end of the whole track (${tk.start}/${tk.middle}/${tk.end}), none on the border (${tk.border})`, (!room(0, th) || tk.start > 0) && (!room(th, 2 * th) || tk.middle > 0) && (!room(2 * th, tk.W) || tk.end > 0) && tk.border === 0, JSON.stringify(tk));
             await page.locator('.mu-sec').screenshot({ path: `${OUT}/${w}-${lang}-${kind}-edge-${where}.png` });
           }
           for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowLeft');
