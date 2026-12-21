@@ -1,0 +1,71 @@
+{
+ "schema": 1,
+ "id": "cr-love",
+ "name": [
+  "Customer love",
+  "ग्राहकों का प्यार"
+ ],
+ "formats": [
+  "feed45",
+  "status916"
+ ],
+ "frames": [
+  "print",
+  "stack",
+  "deckle",
+  "scallop",
+  "ticket",
+  "tag",
+  "stamp"
+ ],
+ "pages": {},
+ "signature": {
+  "print": "print",
+  "stack": "stack",
+  "cameo": "deckle",
+  "scallop": "scallop"
+ },
+ "look": {
+  "size": "M"
+ },
+ "nameKeys": [
+  "head"
+ ],
+ "phrases": {
+  "head": {
+   "en": [
+    "Kind words",
+    "Thank you",
+    "What you said ♡"
+   ],
+   "hi": [
+    "आपके प्यारे शब्द",
+    "शुक्रिया"
+   ]
+  }
+ },
+ "sample": {
+  "hi": {
+   "head": "आपके प्यारे शब्द",
+   "ot": "अब आपकी बारी?"
+  },
+  "food": {
+   "head": "Kind words",
+   "ot": "Your turn?"
+  },
+  "other": {
+   "head": "Kind words",
+   "ot": "Your turn?"
+  }
+ },
+ "day1": {
+  "en": {
+   "head": "Kind words",
+   "ot": "Your turn?"
+  },
+  "hi": {
+   "head": "आपके प्यारे शब्द",
+   "ot": "अब आपकी बारी?"
+  }
+ }
+}

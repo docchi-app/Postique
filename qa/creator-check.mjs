@@ -45,6 +45,6 @@ if (errors.length) console.log('PAGE ERRORS', errors.slice(0, 5));
 if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify({ res, fails, ms, docs }, null, 1));
 await browser.close();
 await srv.close();
-const slow = ms > 60000 || docs.ms > 60000;
-if (slow) console.log('TOO SLOW: over 60 s');
+const slow = ms > 120000 || docs.ms > 120000; // F3: 8 jobs: the plan (AC-N1) allows 120 s
+if (slow) console.log('TOO SLOW: over 120 s');
 process.exit(fails.length || docs.fails.length || errors.length || slow || wrong.length ? 1 : 0);

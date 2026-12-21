@@ -1,0 +1,128 @@
+{
+ "schema": 1,
+ "id": "cr-ba",
+ "job": "cr-ba",
+ "format": "feed45",
+ "items": {
+  "min": 1,
+  "max": 4,
+  "perPage": {
+   "default": 1,
+   "allowed": [
+    1,
+    2
+   ]
+  },
+  "fields": [
+   {
+    "key": "name",
+    "label": [
+     "Service",
+     "सेवा"
+    ],
+    "placeholder": [
+     "Service name",
+     "सेवा का नाम"
+    ]
+   },
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   }
+  ],
+  "photo": 2
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal",
+   "upper"
+  ],
+  "aligns": [
+   "start",
+   "centre"
+  ]
+ },
+ "frames": [
+  "print",
+  "deckle",
+  "scallop",
+  "cameo",
+  "stamp",
+  "ticket",
+  "bleed"
+ ],
+ "fields": [
+  {
+   "key": "before",
+   "label": [
+    "Before label",
+    "'पहले' का लेबल"
+   ],
+   "placeholder": [
+    "Before",
+    "पहले"
+   ]
+  },
+  {
+   "key": "after",
+   "label": [
+    "After label",
+    "'बाद में' का लेबल"
+   ],
+   "placeholder": [
+    "After",
+    "बाद में"
+   ]
+  }
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 72,
+   "size": 34,
+   "maxW": 520
+  },
+  {
+   "k": "items",
+   "layout": "hero",
+   "pair": true,
+   "area": {
+    "x": 72,
+    "y": 150,
+    "w": 936,
+    "h": 1020
+   },
+   "loud": false
+  },
+  {
+   "k": "counter",
+   "at": {
+    "x": 900,
+    "y": 1262
+   }
+  }
+ ],
+ "tail": []
+}

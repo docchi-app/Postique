@@ -5,7 +5,7 @@ import { haptic } from '../../ui/motion';
 import { addSlide, canAdd, canRemove, removeSlide, setOf } from '../../ui/seqEdit';
 import { ITEMS_STR } from '../strings-b3';
 import { pagesFor } from '../../engine/doc/compile';
-import { crItems, frameCount, itemsRange, moveItem, setCrItem, setPerFrame, useCrItem } from './model';
+import { crItems, docOf, frameCount, itemsRange, moveItem, setCrItem, setPerFrame, useCrItem } from './model';
 
 /*
  * The Items panel (S3.1, mockup 1): the item strip (photo thumb + number, current one ringed), Add item (≤ max), Reorder (‹ › on the current item), Remove,
@@ -32,6 +32,9 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
     return () => window.clearTimeout(id);
   }, [undo, d]);
   const many = !!d.tpl.seq && max > 1;
+  // Customer love: screenshots are always cropped (header + typing bar); this switch also hides the sender name line (D-093, no drag box)
+  const hasChat = !!docOf(d)?.body.some((l) => l.k === 'items' && l.chat);
+  const hideName = c.show.hideName === true;
   const per = d.tpl.seq?.perPage ?? c.perFrame;
   // frames = the body pages the post makes (keep-with-next in a price list can add one), via the same grouping the picture uses
   const frames = d.tpl.seq && d.seq ? pagesFor(d.tpl, d.seq, per, d.text).filter((p) => p.kind === 'body').length : frameCount(items.length, per);
@@ -70,15 +73,21 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
       <div className="hrow ci-strip">
         {items.map((it, i) => (
           <div className="ci-item" key={it.id}>
-            <button
-              className={'ci-thumb' + (i === cur ? ' on' : '') + (it.img ? '' : ' empty')}
-              aria-pressed={i === cur}
-              aria-label={T.item(it.n)}
-              onClick={() => (haptic(), it.img || it.slot === null ? setCrItem(i) : (setCrItem(i), fillSlot(it.slot)))}
-            >
-              {it.img ? <Thumb img={it.img} className="slot-img" /> : it.slot === null ? null : <span className="ci-plus" aria-hidden>+</span>}
-              <b>{it.n}</b>
-            </button>
+            {/* a before / after item (`items.photo: 2`) is two thumbs, each with its own label and its own picker */}
+            <div className={it.slot2 !== undefined ? 'ci-pair' : undefined} style={it.slot2 !== undefined ? { display: 'flex', gap: 8 } : undefined}>
+              {([[it.img, it.slot, it.slot2 !== undefined ? T.before : ''], ...(it.slot2 !== undefined ? [[it.img2 ?? null, it.slot2, T.after]] : [])] as [Draft['raw'][number], number | null, string][]).map(([img, slot, lab], k) => (
+                <button
+                  key={k}
+                  className={'ci-thumb' + (i === cur ? ' on' : '') + (img ? '' : ' empty')}
+                  aria-pressed={i === cur}
+                  aria-label={lab ? `${T.item(it.n)}, ${lab}` : T.item(it.n)}
+                  onClick={() => (haptic(), img || slot === null ? setCrItem(i) : (setCrItem(i), fillSlot(slot)))}
+                >
+                  {img ? <Thumb img={img} className="slot-img" /> : slot === null ? null : <span className="ci-plus" aria-hidden>+</span>}
+                  <b>{lab || it.n}</b>
+                </button>
+              ))}
+            </div>
             {it.slot !== null && soft?.includes(it.slot) && (
               <button className="slot-soft" aria-label={T.softBadge} onClick={() => openNote?.(it.slot!)} />
             )}
@@ -101,6 +110,15 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
         )}
       </div>
       {many && items.length === max && <p className="hint cr-cap">{T.max(max)}</p>}
+      {hasChat && (
+        <div className="cr-per">
+          <span className="cr-per-l">{T.hideName}</span>
+          <button type="button" role="switch" aria-checked={hideName} aria-label={T.hideName} className={'ci-sw' + (hideName ? ' on' : '')} onClick={() => (haptic(), set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, hideName: !(x.creator.show.hideName === true) } } } : x)))}>
+            <i aria-hidden />
+          </button>
+          <span className="cr-cap cr-per-t">{T.hideNameHint}</span>
+        </div>
+      )}
       {many && allowed.length > 1 ? (
         <div className="cr-per">
           <span className="cr-per-l">{T.perFrame}</span>

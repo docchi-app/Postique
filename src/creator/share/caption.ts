@@ -52,6 +52,8 @@ const T = {
     restock: (n: string) => (n ? `Back in stock at ${n}.` : 'Back in stock.'),
     restockItem: (i: string, n: string) => `Back in stock: ${i}.${n ? ` ${n}.` : ''}`,
     prices: (n: string) => (n ? `Price list · ${n}.` : 'Price list.'),
+    love: (n: string) => (n ? `Kind words from our customers at ${n}.` : 'Kind words from our customers.'),
+    ba: (n: string) => (n ? `Before and after at ${n}.` : 'Before and after.'),
     order: (num: string) => `Order on WhatsApp ${num}.`,
   },
   hi: {
@@ -61,6 +63,8 @@ const T = {
     restock: (n: string) => (n ? `${n} में फिर से स्टॉक में।` : 'फिर से स्टॉक में।'),
     restockItem: (i: string, n: string) => `फिर से स्टॉक में: ${i}।${n ? ` ${n}।` : ''}`,
     prices: (n: string) => (n ? `दाम की सूची · ${n}।` : 'दाम की सूची।'),
+    love: (n: string) => (n ? `${n} के ग्राहकों के प्यारे शब्द।` : 'ग्राहकों के प्यारे शब्द।'),
+    ba: (n: string) => (n ? `${n} में पहले और बाद में।` : 'पहले और बाद में।'),
     order: (num: string) => `WhatsApp पर ऑर्डर करें ${num}।`,
   },
 };
@@ -77,6 +81,8 @@ export function captionParts(f: CaptionFacts): { body: string; tag: string } {
     'cr-offer': t.offer(name),
     'cr-restock': item ? t.restockItem(item, name) : t.restock(name),
     'cr-prices': t.prices(name),
+    'cr-love': t.love(name),
+    'cr-ba': t.ba(name),
   }[f.job];
   return { body: [lead, f.number ? t.order(prettyNumber(f.number)) : ''].filter(Boolean).join(' '), tag: hashtagOf(f.tagFrom ?? name) };
 }

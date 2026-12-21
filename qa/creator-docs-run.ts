@@ -14,6 +14,7 @@ import { compileDoc, withPerFrame } from '../src/engine/doc/compile';
 import { offeredFrames } from '../src/engine/doc/frames';
 import type { TemplateDoc } from '../src/engine/doc/types';
 import { FAKE_KITS, LONG_NAME } from './creator-kits';
+import { baPhoto, chatShot } from './fixtures/photos';
 import { checkMarks } from './creator-rules';
 import { frameSeconds, type MotionLevel } from '../src/engine/doc/motion';
 import type { MoClock } from '../src/engine/doc/motion';
@@ -78,6 +79,8 @@ const NAMES = {
 const NOTES = { en: ['Baked this morning, no preservatives', 'Small batch, limited'], hi: ['आज सुबह बनी, ताज़ा', 'सीमित मात्रा'] };
 
 const canvas = document.createElement("canvas");
+/** The draw scale of a checked post (0.3) and of `creatorShot` (a picture to look at). */
+const scale = { k: 0.3 };
 const SHOT_K = 0.3;
 void SHOT_K;
 const FLOORS: CreatorType['size'][] = ['S', 'M', 'L'];
@@ -95,7 +98,9 @@ function drawCheck(doc: TemplateDoc, base: Template, c: Combo) {
   const type: CreatorType = { pair: c.pair, size: c.tsize, case: c.upper ? 'upper' : 'normal', align: c.centre ? 'centre' : 'start' };
   const state: CreatorState = { job: doc.job, fmt: doc.format as Fmt, look, type, perFrame: c.per, show: {} };
   const fixedN = doc.items.fixed ?? 0;
-  const raw = [...Array.from({ length: fixedN }, (_, i) => photo(i, kit.photoOw)), ...(doc.items.photo ? ids.map((_, i) => photo(i + fixedN, kit.photoOw)) : [])];
+  // F3: a Customer love photo is a chat screenshot (red header band, blue input bar), a Before / after item is a pair of photos (before, after)
+  const shotOf = (i: number) => (doc.job === 'cr-love' ? chatShot(i, hi ? 'hi' : kit.lang === 'hinglish' ? 'hinglish' : 'en', kit.photoOw) : photo(i + fixedN, kit.photoOw));
+  const raw = [...Array.from({ length: fixedN }, (_, i) => photo(i, kit.photoOw)), ...(doc.items.photo === 2 ? ids.flatMap((_, i) => [baPhoto(i, false, kit.photoOw), baPhoto(i, true, kit.photoOw)]) : doc.items.photo ? ids.map((_, i) => shotOf(i)) : [])];
   const text: Record<string, string> = {};
   // post-wide words (Offer big/title/ends/kicker, a price list heading): the doc's own placeholder lines stand in for what a person types
   for (const f of doc.fields ?? []) if (!f.optional || f.key === 'ends') text[f.key] = (f.placeholder ?? f.label)[hi ? 1 : 0];
@@ -108,8 +113,8 @@ function drawCheck(doc: TemplateDoc, base: Template, c: Combo) {
   });
   const pages = reel ? 1 : seqPages(tpl.seq!, seq, text);
   const { w, h } = designSize(tpl, undefined, reel ? undefined : pages);
-  canvas.width = Math.round(w * 0.3);
-  canvas.height = Math.round(h * 0.3);
+  canvas.width = Math.round(w * scale.k);
+  canvas.height = Math.round(h * scale.k);
   const input: RenderInput = { template: tpl, photos: raw, text, accent: tpl.accents[0], watermark: true, ...(reel ? {} : { seq }), creator: { kit, look, fmt: state.fmt, sharp: raw.map(() => kit.photoOw >= 1600), type, perFrame: c.per, show: {} } };
   markLog.marks.length = 0;
   markLog.on = true;
@@ -198,7 +203,12 @@ export function shot(id: string, c: Combo): string {
   const out = document.createElement('canvas');
   const prev = canvas.width;
   void prev;
-  drawCheck(doc, base, c);
+  scale.k = 0.7;
+  try {
+    drawCheck(doc, base, c);
+  } finally {
+    scale.k = 0.3;
+  }
   out.width = canvas.width;
   out.height = canvas.height;
   out.getContext('2d')!.drawImage(canvas, 0, 0);

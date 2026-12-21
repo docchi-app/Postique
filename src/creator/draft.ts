@@ -9,6 +9,7 @@ import { offerMusic } from '../templates/plugins/offerMusic';
 import { saver } from '../drafts/queue';
 import { templateOf } from '../drafts/codec';
 import { JOBS, templateFor } from './jobs';
+import { jobDoc } from '../engine/doc/jobdoc';
 import { liveKit } from './live';
 import { creatorState, type Fmt, type JobId, type Look } from './contract';
 
@@ -46,7 +47,7 @@ export function withItems(base: Draft, photoCount: number, listId?: string): Dra
     const items = list.items.filter((i) => i.name.trim() || i.price.trim()).slice(0, spec.max);
     n = Math.max(spec.min, items.length);
     items.forEach((it, k) => ((seeded[`b${k + 1}.name`] = it.name), (seeded[`b${k + 1}.price`] = it.price)));
-  } else if (!spec.fixed) n = Math.min(spec.max, Math.max(spec.min, Math.min(3, photoCount)));
+  } else if (!spec.fixed) n = Math.min(spec.max, Math.max(spec.min, Math.min(3, Math.ceil(photoCount / Math.max(1, spec.body[0]?.slots ?? 1)))));
   const seq = seqOfLength(spec, n);
   const slots = seqSlots(tpl, seq);
   const text = { ...Object.fromEntries(seqFields(tpl, seq).map((f) => [f.key, f.value])), ...base.text, ...seeded };
@@ -59,6 +60,9 @@ export function withItems(base: Draft, photoCount: number, listId?: string): Dra
  * with the app's `openDraft(id)`. Rejects if the draft could not be written (the caller shows the "could not save" state).
  */
 export type CreatorDraftIn = { job: JobId; fmt: Fmt; photos: CreatorPhoto[]; look?: Look; /** Price list: which of the kit's lists seeds the rows (default: the first). */ listId?: string; /** Words to start from (D's intake: the headline says "Fresh today" until an item is picked). */ text?: Record<string, string>; /** S1: made from the Today card. */ src?: 'today' };
+
+/** AC-B5: a job's true starter words (JobDoc.day1) in the kit's language: only words that are true for any shop (a label, a heading), never a number, price, date or name. */
+const day1Of = (job: JobId): Record<string, string> => jobDoc(job)?.day1?.[liveKit().lang === 'hi' ? 'hi' : 'en'] ?? {};
 
 /** The draft of `createCreatorDraft`, built but NOT written: the editor opens it as a new post, which becomes a draft on the first real change. */
 export async function buildCreatorDraft(o: CreatorDraftIn): Promise<Draft> {
@@ -81,7 +85,7 @@ export async function buildCreatorDraft(o: CreatorDraftIn): Promise<Draft> {
     }),
   );
   if (o.photos.length && !raw.some(Boolean)) throw new Error('createCreatorDraft: none of the photos could be read');
-  const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...o.text }, creator: creatorState(o.job, o.fmt, look, { perFrame: tpl.seq?.perPage ?? 1, src: o.src }) };
+  const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...day1Of(o.job), ...o.text }, creator: creatorState(o.job, o.fmt, look, { perFrame: tpl.seq?.perPage ?? 1, src: o.src }) };
   return draft;
 }
 

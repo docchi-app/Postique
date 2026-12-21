@@ -7,6 +7,8 @@ import type { FrameId, Fmt, JobId, Size } from '../../creator/contract';
 import newin from '../../templates/creator/jobs/newin.json';
 import offer from '../../templates/creator/jobs/offer.json';
 import restock from '../../templates/creator/jobs/restock.json';
+import love from '../../templates/creator/jobs/love.json';
+import ba from '../../templates/creator/jobs/ba.json';
 
 export type JobDoc = {
   schema: 1;
@@ -25,11 +27,13 @@ export type JobDoc = {
   nameKeys: string[];
   /** Words "Quick lines": key → chips per language of the post. */
   phrases?: Record<string, { en: string[]; hi: string[] }>;
+  /** AC-B5: the TRUE starter words of a new draft by language (a label, a heading true for any shop; never a number, price, date or name). */
+  day1?: Record<'en' | 'hi', Record<string, string>>;
   /** Feed-card / checker sample words by kit: Hindi kit, a food shop, anything else. `{wa}` is the kit's number. Never a new draft's words. */
   sample: Record<'food' | 'other' | 'hi', Record<string, string>>;
 };
 
-export const JOBDOCS: JobDoc[] = [newin, offer, restock] as unknown as JobDoc[];
+export const JOBDOCS: JobDoc[] = [newin, offer, restock, love, ba] as unknown as JobDoc[];
 const BY_ID = new Map<string, JobDoc>(JOBDOCS.map((d) => [d.id, d]));
 
 /** Jobs that are not JobDocs yet. */

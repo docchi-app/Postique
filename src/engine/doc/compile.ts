@@ -63,6 +63,8 @@ function compileReel(doc: TemplateDoc): Template {
         name: a.text[`b${i + 1}.name`] ?? '',
         price: a.text[`b${i + 1}.price`] ?? '',
         note: a.text[`b${i + 1}.note`] ?? '',
+        line: a.text[`b${i + 1}.line`] ?? '',
+        who: a.text[`b${i + 1}.who`] ?? '',
         photo: a.photos[fixed + i * st],
         sharp: !!c.sharp[fixed + i * st],
         ...(st === 2 ? { photo2: a.photos[fixed + i * 2 + 1], sharp2: !!c.sharp[fixed + i * 2 + 1] } : {}),
@@ -140,6 +142,8 @@ export function compileDoc(doc: TemplateDoc): Template {
         name: a.text[`${id}.name`] ?? '',
         price: a.text[`${id}.price`] ?? '',
         note: a.text[`${id}.note`] ?? '',
+        line: a.text[`${id}.line`] ?? '',
+        who: a.text[`${id}.who`] ?? '',
         photo: a.photos[pg.slots[j * st]],
         sharp: !!c.sharp[pg.slots[j * st]],
         // F2 `photo: 2`: the second photo of the pair

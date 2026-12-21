@@ -17,12 +17,13 @@ import { STYLES } from './styles';
 import { boxFor, cellsOf, DEFAULT_AREA, SQUARE } from './itemlayout';
 import { fxImg } from './photofx';
 import { pairLayersOf, pickPairLayout } from './pairLayouts';
+import { chatLayersOf, pickChatLayout } from './chatLayouts';
 import { layersOf, needsFlat, pickLayout, skipOf, slotsOf } from './layouts';
 import { autoFrameDoc } from './frames';
 import { getPlugin } from '../../templates/plugins';
 import type { ColRole, Layer, PBox, TemplateDoc } from './types';
 
-export type PageItem = { id: string; name: string; price: string; note: string; photo?: Img; sharp: boolean; /** `items.photo: 2`: the second photo of the pair (the after). */ photo2?: Img; sharp2?: boolean };
+export type PageItem = { id: string; name: string; price: string; note: string; photo?: Img; sharp: boolean; /** `items.photo: 2`: the second photo of the pair (the after). */ photo2?: Img; sharp2?: boolean; /** Customer love: the one-line caption and the first name. */ line?: string; who?: string };
 export type PageData = { kind: 'head' | 'body' | 'tail'; index: number; count: number; items: PageItem[]; /** The post's first item with its photo, and how many items there are: for a tail page that recaps the post (New in's "How to order"). */ recap?: { first: PageItem; n: number }; /** Every body page's items (words only), for a list that sizes by the densest page. */ pages?: PageItem[][]; shared: Record<string, string>; /** The post's own photos (`items.fixed`), not items. */ fixed?: { photo?: Img; sharp: boolean }[] };
 /** Time of this frame (seconds) and, for a Reel, where it is in the beat plan: plugins animate from these. */
 export type Clock = { t: number; beat?: BeatClock };
@@ -59,7 +60,7 @@ const colOf = (rt: Rt, c: ColRole | undefined, dflt: ColRole = 'ink') => {
 /** A shared field's or an item's word, honouring `show` (an optional line switched off reads as empty). */
 export const wordOf = (rt: Rt, field: string, item?: number): string => {
   if (rt.show[field] === false) return '';
-  const v = item === undefined ? rt.page.shared[field] : rt.page.items[item]?.[field as 'name' | 'price' | 'note'];
+  const v = item === undefined ? rt.page.shared[field] : rt.page.items[item]?.[field as 'name' | 'price' | 'note' | 'line' | 'who'];
   return (v ?? '').trim();
 };
 
@@ -349,6 +350,12 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const tall = H > 1500;
       const area = L.area ?? DEFAULT_AREA[tall ? 'tall' : 'feed45'];
       const n = rt.page.items.length;
+      if (L.chat) {
+        // F3: Customer love: screenshot cards, cropped on the device; any frame is a card style (round ones fall back to print)
+        const flat = rt.look.frame === 'roundel' || rt.look.frame === 'scallopc' || rt.look.frame === 'circle' ? ('print' as const) : undefined;
+        chatLayersOf(pickChatLayout(rt.c.layout, n), n, area, flat).forEach((l) => drawLayerAt(rt, l, { on: false }));
+        return;
+      }
       if (L.pair) {
         // F2: before/after pairs: the pair family's layers (photos by half, divider, name + price)
         const id = pickPairLayout(rt.c.layout, n);

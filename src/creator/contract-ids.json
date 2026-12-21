@@ -33,6 +33,26 @@
         "feed45": "cr-restock-feed45"
       }
     },
+    "cr-love": {
+      "formats": [
+        "feed45",
+        "status916"
+      ],
+      "templates": {
+        "feed45": "cr-love",
+        "status916": "cr-love-status916"
+      }
+    },
+    "cr-ba": {
+      "formats": [
+        "feed45",
+        "reel916"
+      ],
+      "templates": {
+        "feed45": "cr-ba",
+        "reel916": "cr-ba-reel916"
+      }
+    },
     "cr-prices": {
       "formats": [
         "feed45",
@@ -105,6 +125,34 @@
     "cr-prices-status916": [
       "label",
       "page"
+    ],
+    "cr-love": [
+      "head",
+      "count",
+      "ot",
+      "b1.line",
+      "b1.who"
+    ],
+    "cr-love-status916": [
+      "head",
+      "count",
+      "ot",
+      "b1.line",
+      "b1.who"
+    ],
+    "cr-ba": [
+      "before",
+      "after",
+      "b1.name",
+      "b1.price"
+    ],
+    "cr-ba-reel916": [
+      "before",
+      "after",
+      "b1.name",
+      "b1.price",
+      "b2.name",
+      "b2.price"
     ]
   }
 }
