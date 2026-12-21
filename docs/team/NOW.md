@@ -24,6 +24,7 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 
 ## Live children (report to lead #15)
 - BEAT MARKS (D-084, T1): spec features/beat-marks.md → Plan DA running → builder (sonnet medium) on feat/beat-marks from feat/creator-r1-fix3 → Review DA → owner shots → merge into fix-3.
+- QUEUED after fix-3 merge: TRANSITIONS CORE (D-085) → Plan DA x2 → mockup clips to owner → spec → build. Cause found: noCuts templates (wrapped12reel, countdown, ekdor) only get the end-card boundary (engine/beat/plan.ts boundaries()).
 - O1 Offer layouts (feat/r1f3-o1) running → merge into feat/creator-r1-fix3 after short DA re-check.
 - M2 DONE feat/music-tags @ 9d32a91, owner keeps tags (D-084); archived. Waits for Motion auto-pick feature.
 - R1 FIX-3 (D-081/D-082) DONE on feat/creator-r1-fix3 @ f12bee3: F4 drafts+black-preview guard, F5 ▶ Play, F6 auto-play, L1/L2 layouts (New in + Restock; Offer skipped = ticketStub plugin, owner asked), F7 review fixes + lead overlay fixes. Review DA research/r1f3-review.md PASS (9:16 full-sheet unmeasured). Haiku test run all PASS. CI 50772205158 apk OK → APK + checklist sent to owner ~09:45Z. No children running. Waiting owner retest; merge to main needs owner OK.
