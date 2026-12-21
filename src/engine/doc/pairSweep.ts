@@ -34,6 +34,17 @@ export function drawSweep(rt: Rt, layers: Layer[], draw: (l: Layer) => void) {
   g.clip();
   photos.filter((l) => l.half === 1).forEach(draw);
   g.restore();
+  if (b.h > 1800) {
+    // reel: a top scrim behind the head and the wordmark (the bottom shade is the photo's own); the texts over it are logged `pill`
+    const sc = g.createLinearGradient(0, 0, 0, 820);
+    sc.addColorStop(0, 'rgba(27,23,20,.7)');
+    sc.addColorStop(0.7, 'rgba(27,23,20,.6)');
+    sc.addColorStop(1, 'rgba(27,23,20,0)');
+    g.save();
+    g.fillStyle = sc;
+    g.fillRect(0, 0, b.w, 820);
+    g.restore();
+  }
   layers.filter((l) => l.k !== 'photo').forEach(draw);
   // the divider and the knob (Paper on the photo, Ink arrows)
   g.save();

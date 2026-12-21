@@ -6,8 +6,16 @@ Same grade on both halves: the AFTER photo's `sharp` drives the frame pick for b
 Gates passed: tsc -b, vite build, doc-validate 59/59, factory-f3 15/15, factory-f5 82/82, r1f2-codec, CREATOR=1 same.mjs 0 diffs on cr-newin/restock/offer/prices/reel/fest/love (one id at a time; the full run kills the browser).
 Plain same.mjs: only cr-ba (+ story cr-ba-reel916) differ = intended.
 
-OPEN (not done):
-1. qa/creator-check cr-ba: 3192/3456 pass. Fails = lint "text on photo" / "text on text: After x signature" / unsafe (Hindi cta on reel). The reel puts words over the full-bleed photo by design; the lint needs an `over` allowance
-   or the head must move off the photo (feed: head box ends at y 260 = photo top, move photo to y 290). The `signature` (kit sign-off) collides with the After pill on the left corner: move the after pill or the signature.
-2. SHOULD 10 perf: no pair raster cache; not measured. Sweep draws 2 photos per frame (same as before).
-3. Shots f7/ba/ (390+360, en+hi) not taken. Reel 3rd item: `changes` photo per:item added unverified in a clip.
+DONE in round 2 (this commit):
+1. qa/creator-check: job 3456/3456, docs 1263/1263 (was 3192/3456; docs cr-ba 44/68 + cr-ba-reel916 0/67 before). Reel: top scrim (pairSweep.ts, b.h>1800) behind head + wordmark, head/name/wordmark logged `pill`;
+   Before/After pills moved to y 1196 (Before at x 880: clear of the reel's right icon column); name card y 1270, w 808 (price pill off the icon column); cta y 1400 (Hindi cta was y1 1486 > 1482).
+   Feed docs: After pill `loud` only for n=1 (two pairs per page gave 2 loud things).
+2. Perf (S10): cr-ba feed45 p95 per redraw (half res) 1.3 ms still / 0.9 ms mid-sweep at 1x; 5.2 ms at 4x CPU throttle; reel 3.6 ms at 4x. Under budget, NO cache added.
+3. Reel `changes` per:item: the reel had `noCuts: true`, so all items were on ONE page (2+ items drew the 2-pair layout; per-item photo change had nothing to fire on). Removed `noCuts`: the beat plan now cuts and shows one pair per segment. Docs check reel 67/67, motion frames moved 42/201.
+   A rendered clip strip was NOT taken (no time-aware shot helper; budget).
+4. CREATOR=1 same.mjs 0 diffs: cr-newin-status916 144, cr-prices-status916 117, cr-restock-feed45 144 (one id at a time, base 1f2834f vs this branch). tsc ok, build ok, doc-validate 59/59, f5 82/82, codec all ok.
+5. Shots: branch design/factory-next4, f7/ba/ (feed45 + reel916, en + hi, 390 + 360 wide, still).
+
+OPEN:
+- factory-f3 is 14/15: AC-N5 "motion None = still" fails for cr-ba-reel916 only because of the removed `noCuts` (cut reel: the mid-clip frame shows item 2's photo, the still item 1; BA fixture photos differ per item, probably why other cut reels hash equal). Lead decides: relax the test for per-item cut reels, or restore `noCuts` (then per-item cuts are inert and reel docs-check items>=2 fails again: 45/67).
+- No clip strip of the per-item cuts yet; verify by eye on a real render.

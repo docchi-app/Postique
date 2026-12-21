@@ -146,18 +146,20 @@
     "lines": 2
    },
    "loud": true,
-   "col": "paper"
+   "col": "paper",
+   "pill": true
   },
   {
    "k": "wordmark",
    "x": 72,
    "y": 262,
    "size": 40,
-   "maxW": 520
+   "maxW": 520,
+   "pill": true
   },
   {
    "k": "cta",
-   "y": 1420
+   "y": 1400
   }
  ],
  "tail": [],
@@ -173,7 +175,6 @@
   },
   "accents": "bar",
   "autoPref": "flash",
-  "noCuts": true,
   "lengths": [
    "short"
   ],
