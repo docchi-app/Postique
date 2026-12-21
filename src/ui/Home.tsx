@@ -12,6 +12,7 @@ import { isScrolling } from './scrolling';
 import { haptic, reducedMotion, transition } from './motion';
 import { cardLine, readSide, saveSide, SPLIT, type HomeCard, type Side } from './homeSplit';
 import { DraftRow, GearIcon } from './DraftRow';
+import type { Draft } from './Editor';
 import { startUsage } from '../usage/queue';
 import { loadTrending, trendingNow } from '../usage/trending';
 import { markSeen, observeSeen, unseenIds, useUnseen } from '../notify/api';
@@ -38,6 +39,8 @@ type Props = {
   onPick: (t: Template) => void;
   /** Drafts: open one, see them all (Settings › Drafts), and the Settings page itself. */
   onOpenDraft: (id: string) => void;
+  /** Creator: open a post built in memory (saved as a draft on the first change). */
+  onOpenNew: (d: Draft) => Promise<void> | void;
   onSeeAll: () => void;
   onSettings: () => void;
   /** A tap on a "new designs" notification: show the side holding the first new card and scroll to it. */
@@ -55,7 +58,7 @@ type Props = {
 const SIDES: Side[] = ['personal', 'creator'];
 
 /** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
-export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, reveal, onRevealed, music, hidden, onMusic }: Props) {
+export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSettings, reveal, onRevealed, music, hidden, onMusic }: Props) {
   const [side, setSideState] = useState<Side>(readSide);
   // Creator R1 (flag): the shop kit, the first-run card and the Creator feed. Everything below is inert while the flag is off.
   const cr = creatorR1();
@@ -213,7 +216,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onSeeAll, onSettings, revea
                 <Arrow />
               </button>
             )}
-            <CreatorFeed lang={lang} kit={kit} onOpenDraft={onOpenDraft} hideToday={!!phase} />
+            <CreatorFeed lang={lang} kit={kit} onOpenDraft={onOpenDraft} onOpenNew={onOpenNew} hideToday={!!phase} />
           </>
         )
       ) : (

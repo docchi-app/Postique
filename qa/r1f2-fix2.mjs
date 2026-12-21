@@ -108,6 +108,11 @@ const before = await pg.evaluate(async () => { const db = await import('/src/dra
 await pg.locator('.cr-grid .card').first().click();
 await pg.waitForSelector('.v2-top', { timeout: 20000 });
 await pg.waitForTimeout(1200);
+// Opening writes nothing now (r1f3 F4): the first change makes the draft.
+await pg.locator('.v2-tool', { hasText: 'Words' }).first().click();
+await pg.waitForTimeout(500);
+await pg.locator('.a-sheet input, .a-sheet textarea').first().fill('Fresh today');
+await pg.waitForTimeout(1800);
 const rec = await pg.evaluate(async () => {
   const db = await import('/src/drafts/db.ts');
   const all = await db.listDrafts();

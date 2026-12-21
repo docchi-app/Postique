@@ -64,6 +64,9 @@ export type StringsA = {
   avatarAria: string;
   noPhotosYet: string;
   photoFail: string;
+  /** Small text button: make a fresh post instead of continuing today's. */
+  startNew: string;
+  startNewAria: (job: string) => string;
   /** Home cards of the four jobs. */
   jobs: Record<JobId, { name: string; best: string; sub: string }>;
   todayTitles: Record<JobId, string>;
@@ -135,6 +138,8 @@ const en: StringsA = {
   avatarAria: 'Your shop',
   noPhotosYet: 'No photos yet',
   photoFail: 'That photo could not be opened',
+  startNew: 'Start new',
+  startNewAria: (job) => `Start a new ${job} post`,
   jobs: {
     'cr-newin': { name: 'New in', best: 'Show off what just arrived', sub: '4:5 post · Status' },
     'cr-offer': { name: 'Offer', best: 'An offer, loud and clear', sub: 'Status · Reel · 4:5' },
@@ -214,6 +219,8 @@ const hi: StringsA = {
   avatarAria: 'आपकी दुकान',
   noPhotosYet: 'अभी कोई फ़ोटो नहीं',
   photoFail: 'वह फ़ोटो खुल नहीं सकी',
+  startNew: 'नया शुरू करें',
+  startNewAria: (job) => `नया ${job} पोस्ट शुरू करें`,
   jobs: {
     'cr-newin': { name: 'नया आया', best: 'अभी आया माल दिखाएँ', sub: '4:5 पोस्ट · स्टेटस' },
     'cr-offer': { name: 'ऑफ़र', best: 'ऑफ़र, साफ़ और बड़ा', sub: 'स्टेटस · रील · 4:5' },

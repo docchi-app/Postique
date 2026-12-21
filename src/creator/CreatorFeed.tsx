@@ -15,7 +15,9 @@ import { loadCreatorFonts } from './fonts';
 import { dotted, Sep } from './Dot';
 import { ColourSheet } from './ColourSheet';
 import { colourFromPhotos } from './kitActions';
-import { createCreatorDraft } from './draft';
+import { buildCreatorDraft, createCreatorDraft, todayDraftOf } from './draft';
+import { bus as draftsBus } from '../drafts/bus';
+import type { Draft } from '../ui/Editor';
 import { JOBS, templateFor } from './jobs';
 import { JOB_IDS, type Fmt, type JobId, type Kit } from './contract';
 import { kitImgs, placeholderImg } from './kitImgs';
@@ -50,6 +52,8 @@ type Props = {
   /** The shop's kit; null before one exists: the cards then carry the neutral "Your shop" and a photo-slot placeholder. */
   kit: Kit | null;
   onOpenDraft: (id: string) => Promise<void> | void;
+  /** Opens a post made in memory: it is written as a draft only on the first change (no empty drafts). */
+  onOpenNew: (d: Draft) => Promise<void> | void;
   /** The first-run card is up (name / photos step): no Today card yet. */
   hideToday?: boolean;
 };
@@ -86,7 +90,7 @@ const shortDay = (lang: Lang, ts: number) => {
   return Date.now() - ts < 6 * 864e5 ? d.toLocaleDateString(loc(lang), { weekday: 'short' }) : d.toLocaleDateString(loc(lang), { day: 'numeric', month: 'short' });
 };
 
-export function CreatorFeed({ lang, kit: realKit, onOpenDraft, hideToday }: Props) {
+export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideToday }: Props) {
   const t = STRINGS_A[lang];
   const kit = realKit ?? NEUTRAL_KIT;
   const [chip, setChip] = useState<ChipId | null>(null);
@@ -125,24 +129,47 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, hideToday }: Prop
   const [pl, setPl] = useState(false);
   const chips = CHIP_ORDER.filter((c) => c === 'today' || jobs.includes(CHIP_JOB[c]!));
 
-  // Make a draft of a job from photos (ids) and open it; Share also asks for the Share sheet.
+  // Jobs that already have an unfinished draft from today: opening one continues it; "Start new" makes a fresh one.
+  const [have, setHave] = useState<Partial<Record<JobId, string>>>({});
+  useEffect(() => {
+    let live = true;
+    const look = () => void Promise.all(JOB_IDS.map(async (j) => [j, await todayDraftOf(j)] as const)).then((r) => live && setHave(Object.fromEntries(r.filter(([, id]) => id))));
+    look();
+    draftsBus.addEventListener('change', look);
+    return () => {
+      live = false;
+      draftsBus.removeEventListener('change', look);
+    };
+  }, []);
+
+  // Open a job's post: today's draft of it if there is one (and `fresh` is not asked), else a new post from the kit's photos. A new post is not
+  // written until the first change; Share needs a saved draft at once, so only that path writes on open. Share also asks for the Share sheet.
   const make = useCallback(
-    async (job: JobId, photoIds: string[], share = false, key: string = job) => {
+    async (job: JobId, photoIds: string[], share = false, key: string = job, fresh = false) => {
       if (busy) return;
       setBusy(key);
       haptic();
       try {
+        const ex = fresh ? null : await todayDraftOf(job);
+        if (ex) {
+          await onOpenDraft(ex);
+          if (share) openShare(ex);
+          return;
+        }
         const ps = (await Promise.all(photoIds.map((id) => kitPhoto(id)))).filter((p): p is NonNullable<typeof p> => !!p);
-        const id = await createCreatorDraft({ job, fmt: JOBS[job].formats[0] as Fmt, photos: ps });
-        await onOpenDraft(id);
-        if (share) openShare(id);
+        const o = { job, fmt: JOBS[job].formats[0] as Fmt, photos: ps };
+        if (share) {
+          const id = await createCreatorDraft(o);
+          await onOpenDraft(id);
+          openShare(id);
+        } else await onOpenNew(await buildCreatorDraft(o));
       } catch {
         toast(t.photoFail);
       } finally {
         setBusy(null);
       }
     },
-    [busy, onOpenDraft, t.photoFail],
+    [busy, onOpenDraft, onOpenNew, t.photoFail],
   );
   const todayIds = today.photo ? [today.photo.id] : [];
   const addToday = async (files: File[]) => {
@@ -166,7 +193,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, hideToday }: Prop
   const shown = chip === null ? jobs : chip === 'today' ? [today.job] : jobs.filter((j) => j === CHIP_JOB[chip]);
   return (
     <>
-      {realKit && !hideToday && <TodayCard lang={lang} kit={kit} hash={hash} today={today} busy={busy} recent={recent} onShare={() => void make(today.job, todayIds, true, 'today')} onEdit={() => void make(today.job, todayIds, false, 'today')} onSkip={doSkip} onAdd={(f) => void addToday(f)} onColour={() => setColour(true)} />}
+      {realKit && !hideToday && <TodayCard lang={lang} kit={kit} hash={hash} today={today} busy={busy} recent={recent} onShare={() => void make(today.job, todayIds, true, 'today')} onEdit={() => void make(today.job, todayIds, false, 'today')} onNew={have[today.job] ? () => void make(today.job, todayIds, false, 'today', true) : undefined} onSkip={doSkip} onAdd={(f) => void addToday(f)} onColour={() => setColour(true)} />}
       <div className="cr-chips" role="group" aria-label={t.chips.today}>
         {chips.map((c) => (
           <button key={c} className={'chip' + (c === chip ? ' on' : '')} aria-pressed={c === chip} onClick={() => setChip(c === chip ? null : c)}>
@@ -179,7 +206,14 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, hideToday }: Prop
           j === 'cr-prices' && !hasPriceList(kit) ? (
             <AddPricesCard key={j} lang={lang} i={i} onTap={() => setPl(true)} />
           ) : (
-            <KitCard key={j} ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={drawPhotos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, kit.photoIds.slice(0, 3), false, j)} />
+            <div className="cr-cell" key={j}>
+            <KitCard ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={drawPhotos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, kit.photoIds.slice(0, 3), false, j)} />
+            {have[j] && (
+              <button className="cr-startnew" disabled={!!busy} aria-label={t.startNewAria(t.jobs[j].name)} onClick={() => void make(j, kit.photoIds.slice(0, 3), false, j, true)}>
+                {t.startNew}
+              </button>
+            )}
+          </div>
           )
         ))}
       </div>
@@ -245,12 +279,14 @@ type TodayProps = {
   busy: string | null;
   onShare: () => void;
   onEdit: () => void;
+  /** Set when today's draft of this post exists: a small "Start new" beside it. */
+  onNew?: () => void;
   onSkip: () => void;
   onAdd: (f: File[]) => void;
   onColour: () => void;
 };
 
-function TodayCard({ lang, kit, hash, today, recent, busy, onShare, onEdit, onSkip, onAdd, onColour }: TodayProps) {
+function TodayCard({ lang, kit, hash, today, recent, busy, onShare, onEdit, onNew, onSkip, onAdd, onColour }: TodayProps) {
   const t = STRINGS_A[lang];
   const file = useRef<HTMLInputElement>(null);
   const tplId = templateFor(today.job, JOBS[today.job].formats[0])!;
@@ -297,6 +333,11 @@ function TodayCard({ lang, kit, hash, today, recent, busy, onShare, onEdit, onSk
             {t.editPost}
           </button>
         </div>
+        {onNew && (
+          <button className="cr-startnew" disabled={!!busy} onClick={onNew}>
+            {t.startNew}
+          </button>
+        )}
       </div>
       <div className="cr-today-more">
         <input

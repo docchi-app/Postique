@@ -3,6 +3,7 @@ import { seqFields, seqOfLength, seqSlots } from '../engine/seq';
 import type { Img } from '../engine/types';
 import { loadFile, PREVIEW_SIDE } from '../engine/photo';
 import { newId } from '../drafts/store';
+import { listDrafts } from '../drafts/db';
 import { setPendingReel } from '../music/handoff';
 import { offerMusic } from '../templates/plugins/offerMusic';
 import { saver } from '../drafts/queue';
@@ -57,7 +58,10 @@ export function withItems(base: Draft, photoCount: number, listId?: string): Dra
  * the job's default Look for the live kit (or `look`), no Postique watermark (D-063), writes it to the drafts store and returns its id; the caller opens it
  * with the app's `openDraft(id)`. Rejects if the draft could not be written (the caller shows the "could not save" state).
  */
-export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: CreatorPhoto[]; look?: Look; /** Price list: which of the kit's lists seeds the rows (default: the first). */ listId?: string; /** Words to start from (D's intake: the headline says "Fresh today" until an item is picked). */ text?: Record<string, string> }): Promise<string> {
+export type CreatorDraftIn = { job: JobId; fmt: Fmt; photos: CreatorPhoto[]; look?: Look; /** Price list: which of the kit's lists seeds the rows (default: the first). */ listId?: string; /** Words to start from (D's intake: the headline says "Fresh today" until an item is picked). */ text?: Record<string, string> };
+
+/** The draft of `createCreatorDraft`, built but NOT written: the editor opens it as a new post, which becomes a draft on the first real change. */
+export async function buildCreatorDraft(o: CreatorDraftIn): Promise<Draft> {
   const id = templateFor(o.job, o.fmt);
   const tpl = id ? templateOf(id) : undefined;
   if (!tpl) throw new Error(`createCreatorDraft: no template for ${o.job} ${o.fmt}`);
@@ -78,8 +82,39 @@ export async function createCreatorDraft(o: { job: JobId; fmt: Fmt; photos: Crea
   );
   if (o.photos.length && !raw.some(Boolean)) throw new Error('createCreatorDraft: none of the photos could be read');
   const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...o.text }, creator: creatorState(o.job, o.fmt, look, { perFrame: tpl.seq?.perPage ?? 1 }) };
+  return draft;
+}
+
+/** Builds the draft and writes it (Share needs an id at once, and the tests/other callers want one): see `buildCreatorDraft` for the lazy kind. */
+export async function createCreatorDraft(o: CreatorDraftIn): Promise<string> {
+  const draft = await buildCreatorDraft(o);
   const did = newId();
   saver.save(did, draft, undefined, 'draft');
   if (!(await saver.flush())) throw new Error('createCreatorDraft: the draft could not be saved');
   return did;
+}
+
+const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
+
+/**
+ * The id of the newest unfinished draft of this job that was last changed today, or null. Opening a template that has one CONTINUES it (owner, D-0xx):
+ * a fresh draft comes only from "Start new". A draft already shared or saved ("Saved ✓") is finished work, so it does not count.
+ */
+export async function todayDraftOf(job: JobId, now = Date.now()): Promise<string | null> {
+  try {
+    const recs = await listDrafts();
+    const mine = recs
+      .filter((r) => r.status === 'draft' && sameDay(r.updated, now))
+      .sort((a, b) => b.updated - a.updated)
+      .find((r) => {
+        try {
+          return (JSON.parse(r.json) as { creator?: { job?: string } }).creator?.job === job;
+        } catch {
+          return false;
+        }
+      });
+    return mine?.id ?? null;
+  } catch {
+    return null;
+  }
 }

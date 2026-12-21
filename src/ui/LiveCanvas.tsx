@@ -250,6 +250,7 @@ export function LiveCanvas({
     const stamp = () => (pauseOnScroll ? samplesLoaded(inputRef.current.template.samples, 'thumb') : 0);
     const stale = () => drawnStamp !== stamp();
     let force = false;
+    let failedOnce = false;
     let lastDraw = 0;
     const minGap = maxFps ? 1000 / maxFps - 5 : 0;
     // The ladder of shrunk photo copies is planned a moment after the photos, the canvas size or the layout last changed.
@@ -278,6 +279,21 @@ export function LiveCanvas({
       if (c.width !== w || c.height !== h) {
         c.width = w;
         c.height = h;
+        // Setting the size clears the bitmap. A cleared canvas must never wait for the next frame callback (which a busy or throttled WebView
+        // may not deliver for a while, or at all if the loop stopped): the picture is drawn again at once.
+        redrawNow();
+      }
+    };
+    // Draws one frame now, in place of the pending callback (so the loop never runs twice). Used when the bitmap was just cleared.
+    const redrawNow = () => {
+      if (!started || !alive) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      force = true;
+      try {
+        loop(performance.now());
+      } finally {
+        force = false;
       }
     };
     const ro = new ResizeObserver(() => size());
@@ -390,6 +406,8 @@ export function LiveCanvas({
         const tCx = camWhole.current ? totalW / 2 : cur * SLIDE_W + SLIDE_W / 2;
         const tLw = Math.log(camWhole.current ? wWhole : stripViewOf().w);
         const k = cam.current;
+        // A NaN in the spring (a zero-size box for one frame) would stay for good: start the camera again.
+        if (!Number.isFinite(k.cx + k.lw + k.vx + k.vlw)) k.ready = false;
         if (!k.ready || reducedMotion()) {
           k.cx = tCx;
           k.lw = tLw;
@@ -474,6 +492,11 @@ export function LiveCanvas({
       try {
         renderFrame(c, frame, t, view, glide, true);
         if (isNative) noteRender(performance.now() - r0);
+      } catch (e) {
+        // One bad frame (a photo that was just released, an odd word) must not stop the loop for good: the canvas would stay blank (black)
+        // until the editor is reopened. The next frame tries again.
+        if (!failedOnce) console.error('[postique] preview frame failed', e);
+        failedOnce = true;
       } finally {
         cropLive.on = false;
         ladder.live = false;

@@ -463,14 +463,15 @@ export function App() {
     window.scrollTo(0, 0);
   };
 
-  const open = async (t: Template) => {
+  const open = (t: Template) => openNew(newDraft(t));
+  /** Opens a post that exists only in memory (a template's fresh draft, or a Creator post built from the kit): it becomes a draft on the first real change. */
+  const openNew = async (fresh: Draft) => {
     if (opening.current || draftRef.current) return;
     haptic();
     keepSamples();
     keepScroll();
     // Set at once, before the preload below, so a back press during it can cancel the open (see `opening`).
-    history.pushState(stateOf({ editor: t.id }), '');
-    const fresh = newDraft(t);
+    history.pushState(stateOf({ editor: fresh.tpl.id }), '');
     savedDraft.current = fresh;
     opening.current = fresh;
     await preload(fresh);
@@ -655,6 +656,7 @@ export function App() {
         lang={lang}
         onPick={open}
         onOpenDraft={openDraft}
+        onOpenNew={openNew}
         onSeeAll={() => openSettings('drafts')}
         onSettings={() => openSettings('main')}
         reveal={reveal}
