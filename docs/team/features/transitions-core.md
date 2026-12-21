@@ -36,3 +36,8 @@ Fast fills (tak-tak-tak) must drive very fast changes. Reuse music/hits.ts rolls
 
 ## Mockup (owner asked first, before build)
 Clips 9:16 for: Twelve frames (Personal noCuts), one Personal photo-cut Reel, one Creator template, Countdown. Before vs after, with music, a beat marker overlay. On design/transitions-core; owner review page.
+
+## Owner calls (D-090)
+- Creator Status: no song by default; without music, changes use a steady rhythm (Lively no-music = 9 f fade, as today).
+- Creator Auto: mostly dissolves, occasional zoom/slide on strong beats.
+- 4:5 music and beat-landed transitions: LATER; 9:16 only this round.
