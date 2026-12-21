@@ -382,6 +382,14 @@ html[lang='hi'] .rl-hint {
 .mu-box.drag {
   background: rgba(215, 255, 61, 0.18);
 }
+.mu-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: rgba(215, 255, 61, 0.5);
+  opacity: 0;
+  pointer-events: none;
+}
 .mu-head {
   position: absolute;
   top: 3px;
