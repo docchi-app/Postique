@@ -49,6 +49,7 @@ const TAP = () => {
   };
 };
 
+// (The 0-ticks-in-the-middle report was an index bug, not the colour: the thirds' bounds W/3 were fractional, cols[217.33] is undefined. Now whole columns.)
 // A tick pixel: pale and not lime. Over transparent ground it is white at ~50 % alpha; over an opaque wave bar (grey #6e6e76) the same tick blends to an opaque light grey,
 // which the old scan (alpha < 200 only) missed. The wave itself is 110/255, lime has a low blue channel: both stay out.
 const TICKPX = `((d, i) => d[i + 3] > 60 && d[i] > 150 && d[i + 1] > 150 && d[i + 2] > 150)`;
@@ -59,7 +60,7 @@ const lime = () =>
 // Neutral ticks (white ~0.5 alpha, never the opaque grey wave) in the tick band, per canvas column: outside the box at the start / middle / end thirds of the whole track,
 // and on the box's 2 px border columns (must be none).
 const ticks = () =>
-  `(() => { const TICKPX = ${TICKPX}; const c = document.querySelector('.mu-track canvas'); const x = c.getContext('2d'); const t = c.getBoundingClientRect(); const b = document.querySelector('.mu-box').getBoundingClientRect(); const k = c.width / t.width; const l = Math.round((b.left - t.left) * k), r = Math.round((b.right - t.left) * k); const y0 = Math.round(c.height - 15 * k), y1 = Math.round(c.height - 3 * k); const d = x.getImageData(0, y0, c.width, y1 - y0).data; const cols = new Array(c.width).fill(0); for (let py = 0; py < y1 - y0; py++) for (let px = 0; px < c.width; px++) { const i = (py * c.width + px) * 4; if (TICKPX(d, i)) cols[px]++; } const sum = (a, z) => { let n = 0; for (let i = Math.max(0, a); i < Math.min(c.width, z); i++) if (i < l || i >= r) n += cols[i] > 0 ? 1 : 0; return n; }; const W = c.width, e = Math.round(2 * k); let border = 0; for (let i = l; i < Math.min(W, l + e); i++) border += cols[i] > 0 ? 1 : 0; for (let i = Math.max(0, r - e); i < r; i++) border += cols[i] > 0 ? 1 : 0; return { start: sum(0, W / 3), middle: sum(W / 3, 2 * W / 3), end: sum(2 * W / 3, W), border, l, r, W }; })()`;
+  `(() => { const TICKPX = ${TICKPX}; const c = document.querySelector('.mu-track canvas'); const x = c.getContext('2d'); const t = c.getBoundingClientRect(); const b = document.querySelector('.mu-box').getBoundingClientRect(); const k = c.width / t.width; const l = Math.round((b.left - t.left) * k), r = Math.round((b.right - t.left) * k); const y0 = Math.round(c.height - 15 * k), y1 = Math.round(c.height - 3 * k); const d = x.getImageData(0, y0, c.width, y1 - y0).data; const cols = new Array(c.width).fill(0); for (let py = 0; py < y1 - y0; py++) for (let px = 0; px < c.width; px++) { const i = (py * c.width + px) * 4; if (TICKPX(d, i)) cols[px]++; } const sum = (a, z) => { let n = 0; for (let i = Math.ceil(Math.max(0, a)); i < Math.min(c.width, Math.ceil(z)); i++) if (i < l || i >= r) n += cols[i] > 0 ? 1 : 0; return n; }; const W = c.width, e = Math.round(2 * k); let border = 0; for (let i = l; i < Math.min(W, l + e); i++) border += cols[i] > 0 ? 1 : 0; for (let i = Math.max(0, r - e); i < r; i++) border += cols[i] > 0 ? 1 : 0; return { start: sum(0, W / 3), middle: sum(W / 3, 2 * W / 3), end: sum(2 * W / 3, W), border, l, r, W }; })()`;
 
 // The neutral ticks outside the box as runs of adjacent canvas columns (css px): how many runs, the smallest gap between two runs' starts, and the share of the track width they cover.
 const tickRuns = () =>
