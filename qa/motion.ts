@@ -6,6 +6,8 @@ import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render'
 import { designSize, type Img, type Template } from '../src/engine/types';
 import { seqOfLength, seqPages } from '../src/engine/seq';
 import { exportMotion, motionPainter, motionPlan } from '../src/engine/export';
+import type { Song } from '../src/music/types';
+import { beatSourceFor, sectionStart } from '../src/ui/reels/reel';
 import { clipSeconds, frameSeconds, type MotionLevel } from '../src/engine/doc/motion';
 import { TEMPLATES } from '../src/templates';
 import type { Fmt, FrameId, JobId, Look } from '../src/creator/contract';
@@ -133,6 +135,45 @@ function build(j: Job): { input: RenderInput; tpl: Template } {
     }
     painter.free();
     return { cuts: list.length - 1, minRatio: minRatio === 9 ? null : minRatio, minAt, blackMax, blackBase };
+  },
+  /** tc-s3: the REAL export of a Creator clip with an own-library song (same path as share/render.ts motionMusic). Returns the file, the Schedule's lands and the beat grid. */
+  async songClip(j: Job, id: string | null) {
+    const { input } = build(j);
+    let music;
+    if (id) {
+      // the library lives at /music/v1 of the dev server's root (the app's own base is the site): read the index, the beat map and the bytes from there
+      const idx = (await (await fetch('/music/v1/index.json')).json()).tracks ?? (await (await fetch('/music/v1/index.json')).json());
+      const e = (Array.isArray(idx) ? idx : Object.values(idx)).find((t: { id: string }) => t.id === id) as { id: string; bpm: number; map: string; file: string; hook: number; motion?: string };
+      const map = await (await fetch('/music/v1/' + e.map)).json();
+      const song = { src: 'own', id, status: 'ready', bpm: e.bpm, beats: map.beats, downbeats: map.downbeats, hits: map.hits, hook: e.hook, conf: 2 } as unknown as Song;
+      const m = { src: 'own' as const, id, start: song.downbeats?.[0] ?? song.beats![0], sync: true, vol: 1 };
+      const beat = beatSourceFor(song, m)!;
+      const src = await (await fetch('/music/v1/' + e.file)).arrayBuffer();
+      const downs = song!.downbeats?.length ? beat.beats!.flatMap((b, k) => (song!.downbeats!.some((d) => Math.abs(d - b) < 0.06) ? [k] : [])) : undefined;
+      music = { beat: { bpm: beat.bpm, beats: beat.beats!, ...(downs?.length ? { downs } : {}), ...(song!.conf !== undefined ? { conf: song!.conf } : {}) }, src, start: sectionStart(m, beat), vol: 1 };
+    }
+    const plan = motionPlan(input, music?.beat);
+    const t0 = performance.now();
+    const clips = await exportMotion(input, () => {}, undefined, music);
+    const b = new Uint8Array(await clips[0].blob.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
+    const sc = plan.sched[0];
+    return { b64: btoa(bin), bytes: b.length, ms: Math.round(performance.now() - t0), seconds: clips[0].seconds, audio: clips[0].audio ?? 'none', encoder: clips[0].encoder, why: clips[0].audioWhy, music: sc.music, lands: sc.changes.map((c) => ({ land: c.land, len: c.len, type: c.type, beat: c.beat, down: c.down })), seam: sc.loopSeam && { land: sc.loopSeam.land, len: sc.loopSeam.len, type: sc.loopSeam.type }, beatFrames: music?.beat.beats.map((x) => Math.round((x - music.beat.beats[0]) * 30)).slice(0, 80) };
+  },
+  /** tc-s3: a hash of EVERY whole frame of the clip (the Creator Lively no-music pixel-equal check runs this on fix-3 and on the branch and compares). */
+  frameHashes(j: Job) {
+    const { input } = build(j);
+    const plan = motionPlan(input);
+    const c = document.createElement('canvas');
+    c.width = 540;
+    c.height = Math.round((540 * plan.H) / 1080);
+    const painter = motionPainter(input, c, plan.clips[0]);
+    const out: string[] = [];
+    const n = Math.round(plan.seconds[0] * 30);
+    for (let f = 0; f <= n; f++) (painter.draw(f / 30), out.push(hash(c)));
+    painter.free();
+    return { n, out };
   },
   /** The gate for one job: returns the numbers; the .mjs asserts them. */
   check(j: Job, times: number[]) {

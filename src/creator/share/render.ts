@@ -9,7 +9,7 @@
 import { motionLevel } from '../../engine/doc/motion';
 import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../../engine/photo';
 import { neutralImg, nearestFilled } from '../../engine/neutral';
-import { CancelledError, cleanOldExports, exportImages, exportMotion, exportVideo, type Exported } from '../../engine/export';
+import { CancelledError, cleanOldExports, exportImages, exportMotion, exportVideo, type Exported, type MotionMusic } from '../../engine/export';
 import { isLightInput } from '../../engine/render';
 import { ensurePack } from '../../engine/typestyle';
 import type { Img } from '../../engine/types';
@@ -122,6 +122,27 @@ async function reelMusic(dv: Draft, kind: KitKind) {
   return { m, beat, bytes, choice: { ...(dv.reel ?? DEFAULT_REEL), ...(m ? { music: m } : {}) } };
 }
 
+/**
+ * The song of a Creator motion video (Status / Story, 9:16): ONLY the one the person chose in the editor (`draft.reel.music`). No default song (owner D-090):
+ * no choice = a silent video on the steady template rhythm. A song that cannot be had (not on the phone, no beats, decode fails later) = silent, never a failure.
+ */
+async function motionMusic(dv: Draft): Promise<MotionMusic | undefined> {
+  const m = dv.reel?.music;
+  if (!m || !(m.vol > 0) || dv.creator?.fmt === 'feed45') return undefined;
+  try {
+    const song = await getSong(m.src, m.id);
+    const beat = beatSourceFor(song, m);
+    if (!song || !beat?.beats?.length) return undefined;
+    const src = await musicBytes(m);
+    if (!src) return undefined;
+    const t0 = beat.beats[0];
+    const downs = song.downbeats?.length ? beat.beats.flatMap((b, j) => (song.downbeats!.some((d) => Math.abs(d - b) < 0.06) ? [j] : [])) : undefined;
+    return { beat: { bpm: beat.bpm, beats: beat.beats, ...(downs?.length ? { downs } : {}), ...(song.conf !== undefined ? { conf: song.conf } : {}) }, src, start: sectionStart(m, beat) ?? t0, vol: m.vol };
+  } catch {
+    return undefined;
+  }
+}
+
 /** The files for one format of a Creator draft. Stills: JPEG (a carousel: one per slide). Reel: one MP4, with the default song when it can be had. */
 export async function renderDraft(d: Draft, fmt: Fmt, o: RenderOpts = {}): Promise<Exported[]> {
   const dv = variantOf(d, fmt);
@@ -142,11 +163,12 @@ export async function renderDraft(d: Draft, fmt: Fmt, o: RenderOpts = {}): Promi
   // The song starts loading while the photos are decoded.
   const music = beatVideo ? reelMusic(dv, creator?.kit.kind ?? 'other') : null;
   music?.catch(() => undefined);
+  const mmusic = motion ? motionMusic(dv) : undefined;
   const photos = await prepare(dv, sideOf(video ? VIDEO_SIDE : IMAGE_SIDE, used), (p) => progress((video ? 0.1 : 0.3) * p), o.signal);
   try {
     abortCheck(o.signal);
     if (motion) {
-      return await exportMotion({ ...base, photos }, (p) => progress(0.1 + 0.9 * p), { signal: o.signal });
+      return await exportMotion({ ...base, photos }, (p) => progress(0.1 + 0.9 * p), { signal: o.signal }, await mmusic);
     }
     if (music) {
       const { m, beat, bytes, choice } = await music;

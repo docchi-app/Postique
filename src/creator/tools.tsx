@@ -24,7 +24,7 @@ import { isHi } from '../templates/creator/paint';
 export type CreatorToolId = 'items' | 'music' | 'words' | 'look';
 export type CreatorToolsApi = { set: (f: (d: Draft) => Draft) => void; hi: boolean; /** The Editor's photo pickers: many (Add item) and one (an empty item's slot). */ addPhotos: () => void; fillSlot: (slot: number) => void; /** Photo spots that may look soft where they sit, and the Editor's note for one. */ soft?: number[]; openNote?: (slot: number) => void };
 export type CreatorTools = {
-  /** The tool bar, in order. Colour and Type live inside Look; Music only on the Offer Reel. */
+  /** The tool bar, in order. Colour and Type live inside Look; Music on any post with a video format (hasVideo). */
   tools: CreatorToolId[];
   /** The sub-tabs of Look at the half detent (Editor's height ghost measures each one). */
   subs: CreatorSub[];
@@ -34,10 +34,16 @@ export type CreatorTools = {
   items: () => ReactNode;
 };
 
+/** The Music tool shows for any Creator post (each has a 9:16 video sibling; 4:5 video stays silent). Transitions-core S3, AC6. */
+export const hasVideo = (d: Draft) => !!d.tpl.beat || (MOTION_MUSIC_UI && !!d.creator);
+/** OFF until the Editor opens the Music panel for a post without `tpl.beat` and codec.ts / normalizeReel keep `reel` for Creator drafts (handoff tc-s3 "Left"): no dead tool on screen. The lead flips it with that wiring. */
+export const MOTION_MUSIC_UI = false;
+
 export function creatorTools(d: Draft, api: CreatorToolsApi): CreatorTools | null {
   if (!d.creator) return null;
   return {
-    tools: d.tpl.beat ? ['items', 'music', 'look', 'words'] : ['items', 'words', 'look'],
+    // The Offer Reel keeps its order; a motion post gets Music last, so Items · Words · Look stay where they were.
+    tools: d.tpl.beat ? ['items', 'music', 'look', 'words'] : hasVideo(d) ? ['items', 'words', 'look', 'music'] : ['items', 'words', 'look'],
     subs: subsFor(d),
     items: () => <ItemsPanel d={d} set={api.set} hi={api.hi} addPhotos={api.addPhotos} fillSlot={api.fillSlot} soft={api.soft} openNote={api.openNote} />,
     look: (horizontal, sub) => <LookPanel d={d} set={api.set} hi={api.hi} horizontal={horizontal} forceSub={sub} />,
