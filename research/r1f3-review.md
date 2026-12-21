@@ -34,3 +34,11 @@ Cause: `todayDraftOf(job)` matches by job only (src/creator/draft.ts todayDraftO
 - Layout row at 390 px: 1/frame Hero | Full bleed | Side caption; 2/frame Side by side | Stacked | Big + small; pills fit, scroll at the edge. Stacked renders correctly.
 - Export/share/video all build input via `creatorDraw`, which carries `layout`. Codec keeps per-count layout, drops junk.
 - Not run (time): Status 9:16 layout pass, Restock layouts on screen (L2's 936-post QA covers geometry), Hindi strings.
+
+## Re-check @ f1dcee1 (F7), app at 390x844
+- **B1 PASS.** New in card > Look > Bold > Back: one draft saved (was none).
+- **S1 PASS.** With a kit-card draft of New in today, Today › Edit opens a fresh post with the Today photo ("1 of 1 photo"); opening it and going back without a change writes nothing.
+- **S2 PASS** (code): `painter.draw` is wrapped in try/catch and calls `stop()` on a throw (MotionPlay.tsx tick).
+- **B2 Post 4:5 PASS.** Overlay 300x375 at x 45, aspect 0.80 = bitmap, lies exactly on the still card (Items and Look sheets).
+- **B2 Status 9:16 STILL BLOCKING.** With the Items sheet at half, overlay is x 112, w 300, h 533: it runs 22 px off the right edge of the screen and is much bigger than the still card (~210 px wide), so the clip jumps right and grows when it plays.
+  Cause: src/creator/MotionPlay.tsx (B2 block) takes the card width from the box width (`cw = lr.width/(1+2*PEEK)`) and only clamps the height (`ch = min(lr.height, ...)`). A 9:16 card in a short box is height-limited: also compute `cw = ch*1080/plan.H` when the height clamps, and centre on that. The left offset looks wrong too (112 for a centred 300 px card in a 390 box); worth checking `lr.left - pr.left` against the real offsetParent.
