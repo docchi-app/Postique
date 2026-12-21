@@ -41,3 +41,6 @@ Clips 9:16 for: Twelve frames (Personal noCuts), one Personal photo-cut Reel, on
 - Creator Status: no song by default; without music, changes use a steady rhythm (Lively no-music = 9 f fade, as today).
 - Creator Auto: mostly dissolves, occasional zoom/slide on strong beats.
 - 4:5 music and beat-landed transitions: LATER; 9:16 only this round.
+
+## Fill strips on the waveform (D-091)
+- SectionPicker shows a short bright strip under the ticks for every roll/fill (music/hits.ts), across the whole song. Same roll list the Schedule uses, so what the user sees = where changes speed up. Unclear beat: no strips. Slice S4 (UI+QA); QA: strip x-range matches the roll times (±1 px), none for Calm-irrelevant songs without rolls.
