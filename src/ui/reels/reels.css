@@ -658,3 +658,6 @@ html[lang='hi'] .rl-hint {
   background: var(--fill, #ffb020);
   pointer-events: none;
 }
+.mu-fill.dim {
+  opacity: 0.35;
+}

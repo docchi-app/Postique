@@ -14,10 +14,10 @@ const OUT = process.argv[2] || '/tmp/tc-s4';
 fs.mkdirSync(OUT, { recursive: true });
 const { check, st } = makeChecker();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// The expected strips: runs of 2+ roll/fill hits at most one beat apart (engine/trans/schedule.ts rollSpans), read from the song's own map file.
+// The expected strips: runs of 2+ roll hits (a fill counts only in the last 1.5 s of the picked section with 3+ hits: none in this song's map) at most one beat apart (engine/trans/schedule.ts rollSpans), read from the song's own map file.
 const track = index.tracks.find((t) => t.id === 'edm-baraat-trap');
 const map = JSON.parse(fs.readFileSync(`${FIX}/${track.map}`, 'utf8'));
-const spans = (hits, beat) => { const ts = hits.filter((h) => h.kind === 'roll' || h.kind === 'fill').map((h) => h.t).sort((a, b) => a - b); const o = []; for (let i = 0; i < ts.length;) { let j = i; while (j + 1 < ts.length && ts[j + 1] - ts[j] <= beat + 1e-9) j++; if (j > i) o.push([ts[i], ts[j]]); i = j + 1; } return o; };
+const spans = (hits, beat) => { const ts = hits.filter((h) => h.kind === 'roll').map((h) => h.t).sort((a, b) => a - b); const o = []; for (let i = 0; i < ts.length;) { let j = i; while (j + 1 < ts.length && ts[j + 1] - ts[j] <= beat + 1e-9) j++; if (j > i) o.push([ts[i], ts[j]]); i = j + 1; } return o; };
 const want = spans(map.hits ?? [], 60 / track.bpm);
 console.log(`info Baraat Trap: ${want.length} roll spans`, JSON.stringify(want.map((s) => s.map((x) => +x.toFixed(2)))));
 for (const [w, h] of [[390, 844], [360, 800]]) {
@@ -114,7 +114,43 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
       await sleep(1500);
       const back = (await page.locator('.mu-who b').count()) ? await page.locator('.mu-who b').innerText() : '';
       check(`${tag} M2: the song survives save + reopen (${had} -> ${back})`, !!had && had === back);
+      // SF2: a Creator Music panel draws no fill strips
+      check(`${tag} SF2: Creator has no fill strips`, (await page.locator('.mu-fill').count()) === 0);
+      // SF3: Look Motion None -> no Music tool
+      const hv = await page.evaluate(async () => { const { hasVideo } = await import('/src/creator/tools.tsx'); return [hasVideo({ tpl: {}, creator: { look: { motion: 'none' } } }), hasVideo({ tpl: {}, creator: { look: { motion: 'lively' } } })]; });
+      check(`${tag} SF3: Look Motion None hides Music`, hv[0] === false && hv[1] === true, hv.join());
       check(`${tag}: 0 console errors`, b.errors.length === 0, b.errors.join(' | ').slice(0, 300));
+      await b.close();
+    }
+    // ---- Creator 4:5 post: the Music tool stays, with a one-line note
+    {
+      const b = await boot({ w, h, dpr: 2, lang, extra: `localStorage.setItem('postique.dev.creator','1');` });
+      const { page } = b;
+      const id = await page.evaluate(async () => {
+        const c = document.createElement('canvas'); c.width = 800; c.height = 1000; const g = c.getContext('2d'); g.fillStyle = '#c8553d'; g.fillRect(0, 0, 800, 1000);
+        const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+        const m = await import('/src/creator/draft.ts');
+        return m.createCreatorDraft({ job: 'cr-newin', fmt: 'feed45', photos: [{ blob, ow: 800, oh: 1000 }] });
+      });
+      await page.reload();
+      await page.waitForSelector('.grid .card');
+      await sleep(900);
+      await page.locator(`.dc[data-draft="${id}"] .dc-open`).first().tap();
+      await page.waitForSelector('.editor.v2 .v2-bar', { timeout: 20000 });
+      await sleep(1500);
+      const n = await page.locator('.v2-bar .v2-tool').count();
+      if (n) {
+        const labels = await page.evaluate(() => [...document.querySelectorAll('.v2-bar .v2-tool')].map((x) => x.textContent.trim()));
+        const mi = labels.findIndex((x) => /Music|संगीत/.test(x));
+        if (mi >= 0) {
+          await page.locator('.v2-bar .v2-tool').nth(mi).tap();
+          await page.waitForSelector('.mu-add, .mu-tile', { timeout: 10000 });
+          await sleep(500);
+          const note = await page.locator('[data-feed-only]').innerText().catch(() => '');
+          check(`${tag} SF3: 4:5 Music panel note (${note})`, /Reel and Story|रील और स्टोरी/.test(note));
+          await shot(page, 'feed45-music-note');
+        } else check(`${tag} SF3: 4:5 post shows the Music tool (${labels.join('|')})`, false);
+      }
       await b.close();
     }
   }

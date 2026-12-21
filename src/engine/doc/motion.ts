@@ -9,7 +9,7 @@ import { markLog, type MotionLevel } from '../../creator/contract';
 import type { PBox } from './types';
 import { clamp, eio, moveOf, SETTLED, type Pose } from './moves';
 import { schedule } from '../trans/schedule';
-import type { Change, Concrete, Grid, Schedule, Strength } from '../trans/types';
+import { MIN_CONF, type Change, type Concrete, type Grid, type Schedule, type Strength } from '../trans/types';
 
 export type { MotionLevel };
 export const MOTION_LEVELS: MotionLevel[] = ['calm', 'lively', 'bold', 'none'];
@@ -65,7 +65,7 @@ export function motionSchedule(n: number, level: Exclude<MotionLevel, 'none'>, m
   const loop = n > 1;
   const sec = music && music.beats.length > 4 && music.bpm > 0 ? (music.beats[music.beats.length - 1] - music.beats[0]) / (music.beats.length - 1) : 0;
   const per = sec ? beatsPerFrame(n, sec, Math.min(24, music!.beats[music!.beats.length - 1] - music!.beats[0])) : 0;
-  if (music && per && (music.conf === undefined || music.conf >= 1.25)) {
+  if (music && per && (music.conf === undefined || music.conf >= MIN_CONF)) {
     const nb = n * per;
     const b0 = music.beats[0];
     const beatFrames = music.beats.slice(0, nb + 1).map((b) => Math.round((b - b0) * FPS));

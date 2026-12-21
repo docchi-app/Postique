@@ -1918,6 +1918,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       onUse={(song) => void useSong(song)}
       onMusic={setMusic}
       onLen={(len) => setReel({ len })}
+      feedOnly={d.creator?.fmt === 'feed45'}
     />
   ) : null;
   const subLabel = (x: Sub) => (x === 'reel' ? REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'].tab : x === 'layout' ? s.tabLayout : x === 'filter' ? s.tabFilter : x === 'colour' ? s.tabColour : t2.tool.type);
