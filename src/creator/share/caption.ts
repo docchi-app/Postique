@@ -54,6 +54,8 @@ const T = {
     prices: (n: string) => (n ? `Price list · ${n}.` : 'Price list.'),
     love: (n: string) => (n ? `Kind words from our customers at ${n}.` : 'Kind words from our customers.'),
     ba: (n: string) => (n ? `Before and after at ${n}.` : 'Before and after.'),
+    reel: (n: string) => (n ? `Take a look at ${n}.` : 'Take a look.'),
+    fest: (n: string) => (n ? `Festival wishes from ${n}.` : 'Festival wishes.'),
     order: (num: string) => `Order on WhatsApp ${num}.`,
   },
   hi: {
@@ -65,6 +67,8 @@ const T = {
     prices: (n: string) => (n ? `दाम की सूची · ${n}।` : 'दाम की सूची।'),
     love: (n: string) => (n ? `${n} के ग्राहकों के प्यारे शब्द।` : 'ग्राहकों के प्यारे शब्द।'),
     ba: (n: string) => (n ? `${n} में पहले और बाद में।` : 'पहले और बाद में।'),
+    reel: (n: string) => (n ? `${n} को देखिए।` : 'देखिए।'),
+    fest: (n: string) => (n ? `${n} की ओर से त्योहार की शुभकामनाएँ।` : 'त्योहार की शुभकामनाएँ।'),
     order: (num: string) => `WhatsApp पर ऑर्डर करें ${num}।`,
   },
 };
@@ -83,6 +87,8 @@ export function captionParts(f: CaptionFacts): { body: string; tag: string } {
     'cr-prices': t.prices(name),
     'cr-love': t.love(name),
     'cr-ba': t.ba(name),
+    'cr-reel': t.reel(name),
+    'cr-fest': t.fest(name),
   }[f.job];
   return { body: [lead, f.number ? t.order(prettyNumber(f.number)) : ''].filter(Boolean).join(' '), tag: hashtagOf(f.tagFrom ?? name) };
 }

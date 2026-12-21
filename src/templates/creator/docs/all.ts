@@ -14,4 +14,9 @@ import loveStatus from './love-status916.json';
 import baFeed from './ba-feed45.json';
 import baReel from './ba-reel916.json';
 
-export const DOCS: TemplateDoc[] = [newinStatus, newin, restockFeed, restock, offerFeed, offerReel, offerStatus, pricesFeed, pricesStatus, loveFeed, loveStatus, baFeed, baReel] as unknown as TemplateDoc[];
+import reelReel from './reel-reel916.json';
+import reelStatus from './reel-status916.json';
+import festFeed from './fest-feed45.json';
+import festStatus from './fest-status916.json';
+
+export const DOCS: TemplateDoc[] = [newinStatus, newin, restockFeed, restock, offerFeed, offerReel, offerStatus, pricesFeed, pricesStatus, loveFeed, loveStatus, baFeed, baReel, reelReel, reelStatus, festFeed, festStatus] as unknown as TemplateDoc[];

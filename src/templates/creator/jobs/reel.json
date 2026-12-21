@@ -1,0 +1,100 @@
+{
+ "schema": 1,
+ "id": "cr-reel",
+ "name": [
+  "Product reel",
+  "प्रोडक्ट रील"
+ ],
+ "formats": [
+  "reel916",
+  "status916"
+ ],
+ "frames": [
+  "scallop",
+  "stack",
+  "cameo",
+  "bleed",
+  "print",
+  "deckle",
+  "circle"
+ ],
+ "signature": {
+  "scallop": "scallop",
+  "print": "print",
+  "cameo": "cameo",
+  "stack": "stack"
+ },
+ "look": {
+  "size": "M"
+ },
+ "nameKeys": [
+  "name"
+ ],
+ "phrases": {
+  "w1": {
+   "en": [
+    "Eggless",
+    "Fresh daily",
+    "Made to order",
+    "Handmade",
+    "Small batch"
+   ],
+   "hi": [
+    "बिना अंडे",
+    "रोज़ ताज़ा",
+    "ऑर्डर पर बनता है",
+    "हाथ से बना"
+   ]
+  },
+  "w2": {
+   "en": [
+    "Eggless",
+    "Fresh daily",
+    "Made to order",
+    "Handmade",
+    "Small batch"
+   ],
+   "hi": [
+    "बिना अंडे",
+    "रोज़ ताज़ा",
+    "ऑर्डर पर बनता है",
+    "हाथ से बना"
+   ]
+  },
+  "w3": {
+   "en": [
+    "Eggless",
+    "Fresh daily",
+    "Made to order",
+    "Handmade",
+    "Small batch"
+   ],
+   "hi": [
+    "बिना अंडे",
+    "रोज़ ताज़ा",
+    "ऑर्डर पर बनता है",
+    "हाथ से बना"
+   ]
+  }
+ },
+ "sample": {
+  "hi": {
+   "name": "बिना अंडे का चॉकलेट केक",
+   "price": "₹850",
+   "w1": "बिना अंडे",
+   "w2": "रोज़ ताज़ा"
+  },
+  "food": {
+   "name": "Eggless Chocolate Cake",
+   "price": "₹850",
+   "w1": "Eggless",
+   "w2": "Fresh daily"
+  },
+  "other": {
+   "name": "Handloom Cotton Kurta",
+   "price": "₹1,250",
+   "w1": "Handmade",
+   "w2": "Small batch"
+  }
+ }
+}

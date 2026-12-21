@@ -8,3 +8,5 @@ import './orderSteps';
 import './chatCard';
 import './motifLine';
 import './quoteMark';
+import './festival';
+import './reelWords';

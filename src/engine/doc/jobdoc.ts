@@ -9,6 +9,8 @@ import offer from '../../templates/creator/jobs/offer.json';
 import restock from '../../templates/creator/jobs/restock.json';
 import love from '../../templates/creator/jobs/love.json';
 import ba from '../../templates/creator/jobs/ba.json';
+import reel from '../../templates/creator/jobs/reel.json';
+import fest from '../../templates/creator/jobs/fest.json';
 
 export type JobDoc = {
   schema: 1;
@@ -33,7 +35,7 @@ export type JobDoc = {
   sample: Record<'food' | 'other' | 'hi', Record<string, string>>;
 };
 
-export const JOBDOCS: JobDoc[] = [newin, offer, restock, love, ba] as unknown as JobDoc[];
+export const JOBDOCS: JobDoc[] = [newin, offer, restock, love, ba, reel, fest] as unknown as JobDoc[];
 const BY_ID = new Map<string, JobDoc>(JOBDOCS.map((d) => [d.id, d]));
 
 /** Jobs that are not JobDocs yet. */
