@@ -1,0 +1,32 @@
+# Transitions core (one engine, beat-landed)
+Status: planned (spec + mockup now; build after fix-3 merges) · Tier: T2 · Branch: feat/transitions-core (later) · Decisions: D-085, D-086
+Report to: session_01DKV8riVgfU8UeVER97FWnd
+
+## Goal
+One transition engine for every time-based template (Personal + Creator; modes are only labels). Each template declares its change points; the chosen transition plays at every one,
+timed like an editing app: the new photo/screen/text lands ON the beat, the transition fills the time before it. Reusable by the template factory.
+
+## Non-goals
+Posts, carousels, stills (row hidden). No manual per-cut editing. No new transition types in this round.
+
+## Known today (lead + investigator 2026-12-21)
+- engine/beat/plan.ts boundaries(): only cutFrames + end card. noCuts templates (wave3/wrapped12reel, countdown, wave3/ekdor) get ONE transition at the end card.
+- engine/beat/transitions.ts: windows ≤250 ms, clamped 40% of segment; auto.ts autoFor = one pick per Reel (equals a named one on some templates).
+- Creator motion engine (feat/creator-r1-fix3, M1: motion frames, Look Motion row look.motion, fixed 0.3 s dissolve) is a separate system.
+
+## Rules (owner)
+R1 Change points: photo cut, text change, screen/frame change, template steps (month, countdown number), end card. Declared by the template (data), not code per template.
+R2 With music: change lands on a beat; transition length from the beat grid (Calm ≈ ½ beat, Lively ≈ ⅓–½, Bold = short snap before the beat). No fixed seconds cap. > ~150 BPM: change every 2nd beat (each photo ≥ ~0.8 s). Without music: template timing.
+R3 Row shown only for video output (Reels, Status video), by output type.
+R4 Auto = per-template varied mix, strength from Look Motion (Calm fades / Lively mix / Bold punch+whip); never pixel-identical to a named transition. Creator's 0.3 s dissolve = Creator Auto.
+R5 Reuse: one module used by Personal beat engine, Creator motion engine and export (WebCodecs + native Media3 path); templates only supply change points.
+
+## Acceptance criteria (draft; Plan DA attacks, ≥2 rounds)
+AC1 Every Reel template has ≥ its visible change count of transition points (Twelve frames: 12 months + end card).
+AC2 With music, every change frame is within 1 frame of a beat (downbeat preferred); transition ends exactly at the change.
+AC3 Each named transition is visibly different from Auto and from each other on every Reel template (frame diff > threshold).
+AC4 Preview = export (same frames), Personal and Creator.
+AC5 Row hidden for non-video; no regression in existing suites; export time within +10%.
+
+## Mockup (owner asked first, before build)
+Clips 9:16 for: Twelve frames (Personal noCuts), one Personal photo-cut Reel, one Creator template, Countdown. Before vs after, with music, a beat marker overlay. On design/transitions-core; owner review page.
