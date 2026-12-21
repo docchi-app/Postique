@@ -5,3 +5,6 @@ import './ticketStub';
 import './ringStamp';
 import './defaultLine';
 import './orderSteps';
+import './chatCard';
+import './motifLine';
+import './quoteMark';
