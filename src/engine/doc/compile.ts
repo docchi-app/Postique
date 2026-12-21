@@ -13,14 +13,9 @@ import { validateDoc } from './validate';
 import '../../templates/plugins/all';
 import { menuFits } from '../../templates/plugins/menuRowsGeo';
 import type { TemplateDoc } from './types';
+import { jobName } from './jobdoc';
 
 const noop = () => {};
-const ENGINE_NAME: Record<string, [string, string]> = {
-  'cr-newin': ['New in', 'नया आया'],
-  'cr-offer': ['Offer', 'ऑफ़र'],
-  'cr-restock': ['Restock', 'फिर से आ गया'],
-  'cr-prices': ['Price list', 'रेट लिस्ट'],
-};
 
 /** Pages of a post: the head/tail pages and the bodies grouped `per` at a time (the last group may be shorter). Mirrors seq.ts `slidesOf` for any `per`. */
 export function pagesFor(tpl: Template, seq: SeqSlide[], per: number, text?: Record<string, string>) {
@@ -42,7 +37,7 @@ const labelOf = (f: { key: string; label: [string, string]; multiline?: boolean;
  * item n are `b${n}.${key}` like a seq body's, so the Words panel and the codec see the same keys either way. One page shows every item that has a photo or words.
  */
 function compileReel(doc: TemplateDoc): Template {
-  const [en, hi] = ENGINE_NAME[doc.job];
+  const [en, hi] = jobName(doc.job);
   const fixed = doc.items.fixed ?? 0;
   const n = doc.items.max;
   const fields: Field[] = [...(doc.fields ?? []).map(labelOf), ...Array.from({ length: n }, (_, i) => doc.items.fields.map((f) => ({ ...labelOf(f), key: `b${i + 1}.${f.key}` }))).flat()];
@@ -82,7 +77,7 @@ export function compileDoc(doc: TemplateDoc): Template {
   const errs = validateDoc(doc);
   if (errs.length) throw new Error('template doc ' + doc.id + ':\n  ' + errs.join('\n  '));
   if (doc.format === 'reel916') return compileReel(doc);
-  const [en, hi] = ENGINE_NAME[doc.job];
+  const [en, hi] = jobName(doc.job);
   const itemFields: Field[] = doc.items.fields.map(labelOf);
   const shared: Field[] = (doc.fields ?? []).map(labelOf);
   const edge = (layers: unknown[]): Slide[] => (layers.length ? [{ fields: [], draw: noop }] : []);

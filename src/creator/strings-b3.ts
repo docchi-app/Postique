@@ -1,5 +1,6 @@
 /** Strings of the fix-2 Items and Words panels (English | Hindi). S3 owns this file. Phrase chips are generic, true lines only (X2): no price, date or count. */
 import type { JobId, TypePair } from './contract';
+import { JOBDOCS } from '../engine/doc/jobdoc';
 
 export const ITEMS_STR = {
   en: {
@@ -81,8 +82,5 @@ export const WORDS_STR = {
   },
 };
 
-/** Phrase chips by job and field key, per language of the POST (true generic lines only). */
-export const PHRASES: Partial<Record<JobId, Record<string, { en: string[]; hi: string[] }>>> = {
-  'cr-restock': { word: { en: ['Back in stock', 'Restocked', 'Back again'], hi: ['फिर से स्टॉक में', 'दोबारा आ गया', 'वापस आ गया'] } },
-  'cr-newin': { name: { en: ['New this week', 'Just in', 'New arrival'], hi: ['इस हफ़्ते नया', 'अभी आया', 'नया आया'] } },
-};
+/** Phrase chips by job and field key, per language of the POST (true generic lines only). Data: src/templates/creator/jobs/*.json (`phrases`). */
+export const PHRASES: Partial<Record<JobId, Record<string, { en: string[]; hi: string[] }>>> = Object.fromEntries(JOBDOCS.filter((d) => d.phrases).map((d) => [d.id, d.phrases!]));
