@@ -13,6 +13,7 @@ import { clockOf, endCard, poseOf, sheen, type RtB } from './ticketStubReel';
 import { say } from './ticketStubText';
 import { planSmall, smallItems, stubOf } from './ticketStubSmall';
 import { coverPx } from './b2glue';
+import { drawSlots, numberDisc, LAY, slotMode } from './ticketStubSlots';
 import { moPart } from '../../engine/doc/motion';
 import { PX } from '../../creator/contract';
 import { registerPlugin } from './index';
@@ -26,7 +27,10 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
   const fmt = String(args.fmt ?? rt.c.fmt) as OfferFmt;
   const H = heightOf(fmt);
   const story = fmt !== 'feed45';
-  const Lo = offerRow(fmt, rt.look.size);
+  const lay = slotMode(rt, fmt);
+  const Lo0 = offerRow(fmt, rt.look.size);
+  // with layouts the headline and call to action sit on fixed rows under the photo area (the end date always joins the kicker: slots carry no stub)
+  const Lo = lay ? { ...Lo0, ends: 0, title: LAY[fmt].title, cta: LAY[fmt].cta, tl: LAY[fmt].tl } : Lo0;
   const c = copyOf(kit);
   const ins = story ? 48 : 40;
   const mid = W / 2;
@@ -34,7 +38,7 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
   const clock = clockOf(rt);
   const photos = items.filter((i) => i.photo && !i.photo.ph);
   const hero0 = items[0];
-  const p = poseOf(clock, !!hero0?.sharp, photos.length || 1, story);
+  const p = poseOf(clock, lay ? false : !!hero0?.sharp, lay ? 1 : photos.length || 1, story);
   const hero = (clock && photos[p.pi]) || hero0;
   const small = items.slice(1, 4);
   const digits = parseInt(word(rt, 'big').replace(/\D/g, '').slice(0, 3), 10);
@@ -56,18 +60,25 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
   ctx.globalAlpha = 1 - p.brk;
   if (kit.name.trim()) wordmark(cx, mid, Lo.wm + 4, story ? 44 : 36, th.ink, { maxW: W - 2 * ins - 64, align: 'center' });
   const kick = word(rt, 'kicker') || c.kicker;
-  const joined = endsOnKicker(Lo, fr) && ends ? `${kick} · ${ends}` : kick;
+  const joined = endsOnKicker(Lo, lay ? 'print' : fr) && ends ? `${kick} · ${ends}` : kick;
   say(rt, joined, { x: mid, top: Lo.kick, w: fmt === 'reel916' ? 732 : W - 2 * ins - 64, size: hi ? 30 : 26, role: 'label', col: ink2(th), upper: true, track: hi ? 0 : 0.12, tag: 'kicker', fixedSize: true });
   ctx.restore();
+  const dy = 0; // (a headline nudge to give small items more room failed the covered-text lint on long titles)
+  const ticket = fr === 'ticket';
+  if (lay) {
+    ctx.save();
+    ctx.globalAlpha = 1 - Math.min(1, p.brk * 3);
+    drawSlots(rt, lay, p.punch);
+    ctx.restore();
+    if (has) numberDisc(rt, lay, { n, off: c.off, hi, pulse: p.pulse, rows: { wm: Lo.wm, kick: Lo.kick } });
+  } else {
   // the hero in its frame; with small items it steps in to leave them a row under it
   const R0 = frameBox(fmt, rt.look.size, fr);
   // a 4:5 post with a free line before the CTA gives its headline 50 px down (Latin) when small items need the room above it
-  const dy = 0; // (a headline nudge to give small items more room failed the covered-text lint on long titles)
   const at = { maxW: fmt === 'reel916' ? 780 : W - 2 * 72, limit: Lo.title + dy };
   const plan = small.length ? planSmall(R0, small.length, small.some((i) => i.name.trim()), at) : { k: 1, d: 0 };
   const k = plan.k;
   const R = { x: mid - (R0.w * k) / 2, y: R0.y, w: R0.w * k, h: R0.h * k };
-  const ticket = fr === 'ticket';
   ctx.save();
   ctx.globalAlpha = 1 - Math.min(1, p.brk * 3);
   if (p.punch !== 1) {
@@ -152,6 +163,7 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
 
     });
   }
+  }
   // the headline, the end date (its own line only at S), the call to action
   ctx.save();
   ctx.globalAlpha = p.under;
@@ -161,7 +173,7 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
   if (Lo.ends && !ticket && ends) say(rt, ends, { x: mid, top: Lo.ends, w: W - 2 * ins - 64, size: hi ? 36 : 34, role: 'body', col: ink2(th), tag: 'ends', fixedSize: true });
   if (wa) {
     const sz = story ? 34 : 30;
-    pill(rt.cx, [{ s: c.cta[kit.kind] + '\u00A0\u00A0', font: fontOf(rt.opt.pair, 'body', sz, hi), gap: 0 }, { s: wa, font: fontOf(rt.opt.pair, 'num', sz, false), gap: 0 }], { x: tx, y: Lo.cta, h: story ? 80 : 72, bg: th.acc, col: onAcc(th), anchor: 'center', tag: 'cta' });
+    pill(rt.cx, [{ s: c.cta[kit.kind] + '\u00A0\u00A0', font: fontOf(rt.opt.pair, 'body', sz, hi), gap: 0 }, { s: wa, font: fontOf(rt.opt.pair, 'num', sz, false), gap: 0 }], { x: tx, y: Lo.cta, h: lay && fmt === 'reel916' ? 64 : story ? 80 : 72, bg: th.acc, col: onAcc(th), anchor: 'center', tag: 'cta' });
   }
   ctx.restore();
   if (p.card > 0.005) {

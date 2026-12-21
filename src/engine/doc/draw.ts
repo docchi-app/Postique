@@ -15,7 +15,7 @@ import { kenBurns, moPart, shakeOf, type MoClock } from './motion';
 import { FLOOR, fontOf, leadOf, trackOf, optsOf, type DocRole, type TextOpts } from './typeopts';
 import { STYLES } from './styles';
 import { boxFor, cellsOf, DEFAULT_AREA, SQUARE } from './itemlayout';
-import { layersOf, needsFlat, pickLayout, slotsOf } from './layouts';
+import { layersOf, needsFlat, pickLayout, skipOf, slotsOf } from './layouts';
 import { autoFrameDoc } from './frames';
 import { getPlugin } from '../../templates/plugins';
 import type { ColRole, Layer, PBox, TemplateDoc } from './types';
@@ -136,8 +136,46 @@ function drawItem(rt: Rt, i: number, cell: ReturnType<typeof cellsOf>[number], l
 
 /* ------------------------------------------------------------------ layers */
 
+/** a round frame in a slot too small for it: the post draws the print frame instead (the doc offers it as the safe one) */
+const flatOf = (rt: Rt, slots: ReturnType<typeof slotsOf>) => ((rt.look.frame === 'roundel' && needsFlat(slots)) || (rt.look.frame === 'tag' && needsFlat(slots, 300)) ? ('print' as const) : undefined);
+/** The layout id this page draws (`hero` for one item = the doc's own hero look). */
+export const layoutIdOf = (rt: Rt) => pickLayout(layoutSel(rt), rt.page.items.length, rt.H > 1500, noFullOf(rt));
+/**
+ * The slots of the page's layout as layers, for a plugin that draws the items itself (the Offer ticket). `xm` maps the table's x (72..1008) onto a narrower band
+ * (the Reel keeps clear of the right rail): x' = x0 + (x - 72) * s, widths scaled too.
+ */
+export function slotPlan(rt: Rt, L: Extract<Layer, { k: 'items' }>, area: PBox, xm?: { x0: number; s: number }) {
+  const tall = rt.H > 1500;
+  const n = rt.page.items.length;
+  const id = layoutIdOf(rt);
+  const slots = slotsOf(id, n, tall, area);
+  const flat = flatOf(rt, slots);
+  const mx = (x: number) => (xm ? xm.x0 + (x - 72) * xm.s : x);
+  const ms = (w: number) => (xm ? w * xm.s : w);
+  const layers = slots.map((sl, i) => {
+    const raw = layersOf(sl, i, tall, flat, L.loud === undefined ? 'price' : L.loud);
+    // a one-line slot (4-up grid): the photo gives 30 px so the name takes 3 lines (long names at the 26 px floor); in a narrowed band (the Reel) the name also stays clear of its right-anchored price pill (about 180 px wide)
+    const sq = sl.mode === 'line' ? 30 : 0;
+    const pill = xm ? raw.find((l) => l.k === 'sticker' && l.at?.anchor === 'right') : undefined;
+    return raw.map((l): Layer => {
+      if (sq && l.k === 'photo' && typeof l.box === 'object') return { ...l, box: { ...l.box, x: mx(l.box.x), w: ms(l.box.w), h: l.box.h - sq } };
+      if (sq && l.k === 'sticker' && l.at) return { ...l, at: { ...l.at, x: mx(l.at.x), y: l.at.y - sq } };
+      if (sq && l.k === 'text' && typeof l.box === 'object') return { ...l, box: { x: mx(l.box.x), y: l.box.y - sq, w: pill && pill.k === 'sticker' && pill.at ? Math.max(120, Math.min(ms(l.box.w), mx(pill.at.x) - 184 - mx(l.box.x))) : ms(l.box.w), h: 96 }, fit: l.fit ? { ...l.fit, lines: 3 } : l.fit };
+      if (l.k === 'photo' && typeof l.box === 'object') return { ...l, box: { ...l.box, x: mx(l.box.x), w: ms(l.box.w) } };
+      if (l.k === 'text' && typeof l.box === 'object') return { ...l, box: { ...l.box, x: mx(l.box.x), w: ms(l.box.w) } };
+      if (l.k === 'sticker' && l.at) return { ...l, at: { ...l.at, x: mx(l.at.x) } };
+      return l;
+    });
+  });
+  return { id, slots, layers };
+}
+export const drawSlotLayers = (rt: Rt, ls: Layer[]) => ls.forEach((l) => drawLayerAt(rt, l, { on: false }));
+
 /** The draft's layout picks, only for a doc whose items layer takes them. */
-export const noFullOf = (rt: Rt) => rt.doc.body.some((l) => l.k === 'items' && l.layouts && l.noFull);
+export const noFullOf = (rt: Rt): string[] => {
+  const l = rt.doc.body.find((x) => x.k === 'items' && x.layouts);
+  return l && l.k === 'items' ? skipOf(l) : [];
+};
 const layoutSel = (rt: Rt) => (rt.doc.body.some((l) => l.k === 'items' && l.layouts) ? rt.c.layout : undefined);
 
 function holds(rt: Rt, w: NonNullable<Layer['when']>): boolean {
@@ -278,7 +316,7 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         const id = pickLayout(layoutSel(rt), n, tall, noFullOf(rt));
         const slots = slotsOf(id, n, tall, area);
         // a round frame in a slot too small for it: the post draws the print frame instead (the doc offers it as the safe one)
-        const flat = (rt.look.frame === 'roundel' && needsFlat(slots)) || (rt.look.frame === 'tag' && needsFlat(slots, 300)) ? ('print' as const) : undefined;
+        const flat = flatOf(rt, slots);
         slots.forEach((s, i) => layersOf(s, i, tall, flat, L.loud === undefined ? 'price' : L.loud).forEach((l) => drawLayerAt(rt, l, { on: false })));
         return;
       }
