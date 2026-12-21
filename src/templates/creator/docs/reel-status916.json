@@ -133,15 +133,16 @@
    "when": {
     "frame": "bleed"
    },
-   "shade": "bottom"
+   "shade": "both",
+   "shadeH": 0.62
   },
   {
    "k": "photo",
    "box": {
     "x": 72,
-    "y": 200,
+    "y": 330,
     "w": 936,
-    "h": 760
+    "h": 630
    },
    "zoom": 1.06,
    "alt": 1.35,
@@ -159,7 +160,8 @@
    "when": {
     "frame": "bleed"
    },
-   "col": "paper"
+   "col": "paper",
+   "pill": true
   },
   {
    "k": "wordmark",
@@ -193,7 +195,8 @@
    "when": {
     "frame": "bleed"
    },
-   "col": "paper"
+   "col": "paper",
+   "pill": true
   },
   {
    "k": "text",
@@ -243,7 +246,8 @@
     "h": 80
    },
    "args": {
-    "paper": true
+    "paper": true,
+    "pill": true
    },
    "part": "words",
    "when": {

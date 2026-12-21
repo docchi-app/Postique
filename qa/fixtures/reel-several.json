@@ -1,0 +1,17 @@
+{
+ "note": "Product reel, Several products: one name + price per photo. Long and Hindi names stress the two-line name stack.",
+ "en": [
+  { "name": "Fudge brownies", "price": "380" },
+  { "name": "Brown butter cookies, box of six", "price": "450" },
+  { "name": "Christmas plum cake with rum-soaked fruit", "price": "1,350" },
+  { "name": "Kaju katli", "price": "820" },
+  { "name": "Gulkand pista cake", "price": "1,200" }
+ ],
+ "hi": [
+  { "name": "फ़ज ब्राउनी", "price": "380" },
+  { "name": "ब्राउन बटर कुकीज़, छह का डिब्बा", "price": "450" },
+  { "name": "क्रिसमस प्लम केक रम वाले फलों के साथ", "price": "1,350" },
+  { "name": "काजू कतली", "price": "820" },
+  { "name": "गुलकंद पिस्ता केक", "price": "1,200" }
+ ]
+}

@@ -276,7 +276,7 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       frame(sub, af.frame, fb, rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb * (L.alt && rt.beat && !rt.beat.outro && rt.beat.seg % 2 === 1 ? L.alt : 1), ...(decorate ? { caption: true, rot: L.rot ?? -1.4, seed: 5, decorate } : L.rot != null ? { rot: L.rot } : {}) });
       if (L.tilt) ctx.restore();
       if (L.shade) {
-        const h = Math.round(H * 0.4);
+        const h = Math.round(H * (L.shadeH ?? 0.4));
         if (L.shade !== 'top') {
           const g = ctx.createLinearGradient(0, H - h, 0, H);
           g.addColorStop(0, 'rgba(27,23,20,0)');

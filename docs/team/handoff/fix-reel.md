@@ -13,5 +13,9 @@
 
 ## Gates run
 doc-validate 57/57, factory-f5 82/82, r1f2-codec all ok, tsc -b clean, vite build ok, CREATOR=1 same.mjs: the 9 old docs (offer-reel916, offer, prices x2, love x2, ba x2, fest x2) 0 diffs; only cr-reel / cr-reel-status916 differ (intended).
-## NOT run
-plain same.mjs, tc-s3-equal, creator-check, all shots (f7/reel/ 390+360 en+hi, clip frame strips per kit), a Several-products fixture with per-item names, and no visual check of the new layout (name/price/word stack vs photo and the shade) yet. Do that first; tune y positions if the name overlaps the price.
+## Finished by builder 2 (all gates green)
+- Visual check done (qa/reel-shots.mjs, strips of the real painter; qa/motion.ts `strip`; `show.several` fixture = qa/fixtures/reel-several.json, en + hi names, long names): name 2 lines / price pill / word / CTA never overlap.
+- Found + fixed in the reel docs only: the inset photo (y 200) sat under the wordmark (creator-check "text on photo", 48 fails) -> photo box y 330 h 630. Bleed: wordmark/name/word `pill: true` (creator-check's rule 4 only excuses `pill`; it does not know a designed shade) AND a taller bottom shade so the name is legible on a bright photo: new optional photo-layer `shadeH` (default 0.4 = every other doc unchanged), reel bleed uses 0.62; shade 'both'. beatWord takes `pill` arg.
+- Shared files touched (additive): types.ts photo `shadeH?`, draw.ts `L.shadeH ?? 0.4`.
+- Gates: plain same.mjs: only cr-reel-status916 differs (4/4; the gate counts status916 as a carousel-class, intended rebuilt doc), nothing else; tc-s3-equal 0 differ (all cases); creator-check 3456/3456 + docs 1262/1262; doc-validate 57/57; factory-f5 82/82; tsc -b clean; vite build ok; CREATOR=1 same.mjs: only cr-reel (117) + cr-reel-status916 (225) differ.
+- Open for lead: a one-line name leaves a gap above the price pill (name sits at the top of its 2-line slot); end card shows item 0's name/price only; photo placeholders in shots are fake gradients.

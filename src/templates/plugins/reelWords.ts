@@ -38,5 +38,5 @@ registerPlugin('beatWord', (rt: Rt, box: PBox, a: Record<string, string | number
   const v = one ? words[b.seg % words.length] : words.join('  ·  ');
   const hi = isDevanagari(v);
   const col = a.paper === true ? '#FBF6EE' : rt.th.ink;
-  drawWord(rt, v, { role: 'display', box, max: hi ? 66 : 72, min: 40, lines: 1, col, tag: 'benefit word', dropLong: true });
+  drawWord(rt, v, { role: 'display', box, max: hi ? 66 : 72, min: 40, lines: 1, col, pill: a.pill === true, tag: 'benefit word', dropLong: true });
 });
