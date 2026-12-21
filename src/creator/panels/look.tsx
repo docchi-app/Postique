@@ -209,8 +209,9 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
   // Layout (R1 fix-3): only the options for the CURRENT photos-per-frame count; each count keeps its own pick
   const per = d.tpl.seq?.perPage ?? c.perFrame;
   const tall = c.fmt !== 'feed45';
-  const opts = layoutsFor(per, tall);
-  const curLayout = pickLayout(c.layout, per, tall);
+  const noFull = !!docOf(d)?.body.some((l) => l.k === 'items' && l.layouts && l.noFull);
+  const opts = layoutsFor(per, tall, noFull);
+  const curLayout = pickLayout(c.layout, per, tall, noFull);
   const def = defaultLayout(per, tall);
   const layoutRow = (
     <div className="hrow lk-row lk-lay" style={rowN(opts.length)} role="group" aria-label={T.layout}>

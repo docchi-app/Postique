@@ -76,7 +76,8 @@ export function drawOne(c: Combo, scale = 0.3) {
   }
   const marks = markLog.marks.slice();
   const fails: string[] = [];
-  const full = pickLayout(layout, c.per, tall) === 'full' && c.items >= 1;
+  const noFull = doc.body.some((l) => l.k === 'items' && (l as { noFull?: boolean }).noFull);
+  const full = pickLayout(layout, c.per, tall, noFull) === 'full' && c.items >= 1;
   const v = checkMarks(marks, state.fmt, pages);
   // full bleed: the name sits on the photo by design (under the bottom shade); every other layout must keep words off the photos
   for (const f of v.fails) if (!(full && /^text on photo/.test(f))) fails.push(f);
@@ -86,10 +87,23 @@ export function drawOne(c: Combo, scale = 0.3) {
     const slideX = Math.min(pages - 1, Math.max(0, Math.floor((m.x + m.w / 2) / 1080))) * 1080;
     if (m.x < slideX - 1 || m.x + m.w > slideX + 1081 || m.y < -1 || m.y + m.h > H + 1) if (m.kind !== 'shade') fails.push(`outside canvas: ${m.kind} ${m.tag ?? ''} [${m.x | 0},${m.y | 0},${(m.w) | 0},${(m.h) | 0}]`);
   }
+  // Restock: the round stamp must be whole inside its slide and clear of every word, price and the wordmark (it may sit on photos)
+  const st = marks.find((m) => m.tag === 'stamp');
+  if (st) {
+    const inside = (m: { x: number; y: number; w: number; h: number }) => m.x >= st.x - 1 && m.y >= st.y - 1 && m.x + m.w <= st.x + st.w + 1 && m.y + m.h <= st.y + st.h + 1;
+    const sx = Math.floor((st.x + st.w / 2) / 1080) * 1080;
+    if (st.x < sx + 40 || st.x + st.w > sx + 1040 || st.y < 40 || st.y + st.h > H - 40) fails.push(`stamp near/outside the canvas edge [${st.x | 0},${st.y | 0},${st.w | 0}]`);
+    for (const m of marks) {
+      if (m === st || m.w <= 0 || m.h <= 0 || inside(m)) continue;
+      if (m.tag !== 'stamp' && Math.abs(m.x + m.w / 2 - (st.x + st.w / 2)) < 20 && Math.abs(m.y + m.h / 2 - (st.y + st.h / 2)) < 20) continue; // the ring text's own box (a little wider than the disc)
+      if (!['text', 'label', 'logo', 'opaque'].includes(m.kind)) continue;
+      if (m.x < st.x + st.w && st.x < m.x + m.w && m.y < st.y + st.h && st.y < m.y + m.h) fails.push(`stamp overlaps ${m.kind} ${m.tag ?? ''} [${m.x | 0},${m.y | 0},${m.w | 0},${m.h | 0}]`);
+    }
+  }
   // body pages only (the order-steps tail page shows a small recap photo by design)
   const body = Math.ceil(c.items / c.per);
   const ph = marks.filter((m) => m.kind === 'photo' && m.x + m.w / 2 < body * 1080);
-  const flaggedDoc = doc.body.some((l) => l.k === 'items' && (l as { layouts?: boolean }).layouts); // Restock keeps its old default shapes (its 3-up rows were no taller before)
+  const flaggedDoc = doc.body.some((l) => l.k === 'items' && (l as { layouts?: boolean }).layouts);
   for (const m of ph) if (flaggedDoc && !full && Math.min(m.w, m.h) < 190) fails.push(`photo tiny ${Math.round(m.w)}x${Math.round(m.h)}`);
   return { fails, minPx: v.minPx, pages };
 }
@@ -123,9 +137,9 @@ export async function run() {
     const tall = doc.format !== 'feed45';
     const frames = offeredFrames(doc).filter((f) => !['circle', 'scallopc', 'ticket', 'stamp'].includes(f));
     for (const per of [1, 2, 3, 4]) {
-      // a doc whose items layer does not take layouts (Restock) draws its default for every count
       const flagged = doc.body.some((l) => l.k === 'items' && (l as { layouts?: boolean }).layouts);
-      const opts = layoutsFor(per, tall).filter((o) => flagged || o.id === defaultLayout(per, tall));
+      const noFull = doc.body.some((l) => l.k === 'items' && (l as { noFull?: boolean }).noFull);
+      const opts = layoutsFor(per, tall, noFull).filter((o) => flagged || o.id === defaultLayout(per, tall));
       for (const o of opts) {
         for (const frame of frames) {
           // a full page of `per` items, and a post with a short last page (per+1 items)

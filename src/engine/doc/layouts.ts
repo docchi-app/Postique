@@ -86,8 +86,9 @@ function table(tall: boolean) {
   return (CACHE[k] ??= Object.fromEntries(Object.entries(optionsFor(tall)).map(([n, l]) => [n, l.map((o) => ({ ...o, name: NM[o.id], nameHi: HI[o.id] }))])));
 }
 /** The layouts offered for `n` photos per frame in this format (first = the default). */
-export function layoutsFor(n: number, tall: boolean): LayoutOpt[] {
-  return table(tall)[n] ?? [];
+export function layoutsFor(n: number, tall: boolean, noFull = false): LayoutOpt[] {
+  const l = table(tall)[n] ?? [];
+  return noFull ? l.filter((o) => o.id !== 'full') : l;
 }
 /** Defaults: 1 hero, 2 sbs, 3 hero2 (feed) / rows (status), 4 grid. */
 export const defaultLayout = (n: number, tall: boolean): string => (n === 3 ? (tall ? 'rows' : 'hero2') : n === 2 ? 'sbs' : n === 4 ? 'grid' : 'hero');
@@ -95,9 +96,9 @@ export const defaultLayout = (n: number, tall: boolean): string => (n === 3 ? (t
 /** Roundel (and any round frame) needs room: below this short side of a slot the whole post draws the print frame instead, so photos are never tiny. */
 export const ROUND_MIN = 400;
 export const needsFlat = (slots: Slot[], min = ROUND_MIN) => slots.some((s) => s.p !== 'full' && Math.min(s.p.w, s.p.h) < min);
-export function pickLayout(sel: Record<number, string> | undefined, n: number, tall: boolean): string {
+export function pickLayout(sel: Record<number, string> | undefined, n: number, tall: boolean, noFull = false): string {
   const id = sel?.[n];
-  return id && table(tall)[n]?.some((o) => o.id === id) ? id : defaultLayout(n, tall);
+  return id && layoutsFor(n, tall, noFull).some((o) => o.id === id) ? id : defaultLayout(n, tall);
 }
 /** The slots of layout `id` for `n` photos, mapped from the default area onto `area` (y scaled, x as is). */
 export function slotsOf(id: string, n: number, tall: boolean, area: PBox): Slot[] {

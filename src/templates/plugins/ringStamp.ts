@@ -11,6 +11,7 @@ import { fitSpec, fitWord } from '../creator/fitspecs';
 import { INK, PAPER, face, isHi } from '../creator/paint';
 import { addMark, txt } from '../creator/kitdraw';
 import { moPart } from '../../engine/doc/motion';
+import { layersOf, pickLayout, slotsOf } from '../../engine/doc/layouts';
 import { registerPlugin } from './index';
 
 const fontsIn = () => !!document.fonts && document.fonts.check('600 20px "Inter Tight"') && document.fonts.check('700 20px Mukta', 'आ');
@@ -55,6 +56,55 @@ function ringLabel(rt: Rt, arc: number, size: number) {
   return { s: twice ? `${unit}${dot}${unit}${dot}` : `${unit}${dot}`, hi: isHi(unit) };
 }
 
+
+type R = { x: number; y: number; w: number; h: number };
+const hit = (a: R, b: R) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/**
+ * R1 fix-3 (layouts on Restock): with a layout from the table the stamp sits on the first (hero) slot's top-right corner, centred on the corner then
+ * nudged along the hero's top edge / down its right edge until its disc (+ tilt and shadow margin) is inside the canvas and clear of every name, price,
+ * the wordmark and the headline. Returns the disc's top-left, or undefined (the doc's fixed spot: one-item hero, or a layout-less doc).
+ */
+function layoutAnchor(rt: Rt, story: boolean, D: number): { x: number; y: number } | undefined {
+  const it = rt.doc.body.find((l) => l.k === 'items' && l.layouts);
+  const n = rt.page.items.length;
+  if (!it || it.k !== 'items') return undefined;
+  const id = pickLayout(rt.c.layout, n, story, !!it.noFull);
+  if (n === 1 && id === 'hero') return undefined;
+  const area = it.area ?? (story ? { x: 72, y: 380, w: 936, h: 1160 } : { x: 72, y: 150, w: 936, h: 1000 });
+  const slots = slotsOf(id, n, story, area);
+  const hero = slots[0];
+  if (!hero || hero.p === 'full') return undefined;
+  const avoid: R[] = [];
+  slots.forEach((s, i) =>
+    layersOf(s, i, story, undefined, false).forEach((l) => {
+      if (l.k === 'text' && typeof l.box === 'object') avoid.push(l.box);
+      if (l.k === 'sticker' && l.at) avoid.push({ x: l.at.anchor === 'right' ? l.at.x - 300 : l.at.x, y: l.at.y, w: 300, h: (l.h ?? 64) + 8 });
+    }),
+  );
+  for (const l of rt.doc.body) {
+    if (l.k === 'wordmark') avoid.push({ x: l.x, y: l.y, w: l.maxW ?? 520, h: l.size * 1.5 });
+    if (l.k === 'plugin' && l.name === 'defaultLine' && typeof l.args?.y === 'number') avoid.push({ x: 72, y: l.args.y, w: 936, h: 120 });
+  }
+  const M = 16; // tilt + shadow margin
+  const top = story ? 290 : 60;
+  const { p } = hero;
+  const cx0 = p.x + p.w;
+  const cy0 = p.y;
+  const k = D * 0.5;
+  // candidates: on the corner first, then slid left along the top edge, then down the right edge, then both
+  const offs: [number, number][] = [];
+  for (const dy of [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.9]) for (const dx of [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.9]) offs.push([-dx * D, dy * D]);
+  for (const [ox, oy] of offs) {
+    const x = Math.round(cx0 + ox - k);
+    const y = Math.round(cy0 + oy - k);
+    const b = { x: x - M, y: y - M, w: D + 2 * M, h: D + 2 * M };
+    if (b.x < 40 || b.x + b.w > 1040 || b.y < top || b.y + b.h > rt.H - 40) continue;
+    if (avoid.some((a) => hit(b, a))) continue;
+    return { x, y };
+  }
+  return undefined;
+}
+
 function ringStamp(rt: Rt, _box: PBox, args: Record<string, string | number | boolean>) {
   const { cx, th, W } = rt;
   const { ctx } = cx;
@@ -63,8 +113,10 @@ function ringStamp(rt: Rt, _box: PBox, args: Record<string, string | number | bo
   const many = rt.page.items.length > 1; // several items on the frame: a smaller stamp so it never sits on their words
   const D1 = story ? 360 : 300;
   const D = many ? Math.round(D1 * 0.8) : D1; // several items: never below 0.8× the one-item stamp (the ring text and the word must stay whole)
-  const sx = W - (many ? 114 : 100) - D; // the 4° tilt swings a big disc ~10 px past its box: keep the ring inside the safe zone
-  const sy = story ? (many ? 264 : 330) : 120;
+  let sx = W - (many ? 114 : 100) - D; // the 4° tilt swings a big disc ~10 px past its box: keep the ring inside the safe zone
+  let sy = story ? (many ? 264 : 330) : 120;
+  const at = layoutAnchor(rt, story, D);
+  if (at) (sx = at.x), (sy = at.y);
   const disc = th.dark && !full && rt.look.style === 'bold' ? INK : rt.kit.colour.seed;
   const word = (rt.page.shared.word ?? '').trim() || cx.T.back;
   const spec = fitSpec('cr-restock', 'word', { fmt: story ? 'status916' : 'feed45', look: rt.look, hi: rt.hi, text: word })!;

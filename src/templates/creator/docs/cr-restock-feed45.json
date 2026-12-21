@@ -275,16 +275,18 @@
   {
    "k": "items",
    "layout": "hero",
+   "layouts": true,
    "area": {
     "x": 72,
     "y": 150,
     "w": 936,
-    "h": 900
+    "h": 870
    },
    "loud": false,
    "when": {
     "items": "2+"
-   }
+   },
+   "noFull": true
   },
   {
    "k": "plugin",

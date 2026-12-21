@@ -47,7 +47,7 @@ export type Layer = { when?: When; /** M1: names a part in `motion.parts` (its m
   | { k: 'wordmark'; x: number; y: number; size: number; maxW?: number; col?: ColRole; pill?: boolean }
   | { k: 'cta'; y: number }
   | { k: 'counter'; at: { x: number; y: number } }
-  | { k: 'items'; layout: ItemLayout; /** R1 fix-3: the engine's layout table (and the Look sheet's Layout row) applies; absent = the doc keeps its default layout for every count. */ layouts?: boolean; area?: PBox; loud?: 'price' | 'name' | false; /** A plugin that draws the items itself (the Price list's menu rows, the Offer card); the engine's own cells are skipped. */ plugin?: string; args?: Record<string, string | number | boolean> }
+  | { k: 'items'; layout: ItemLayout; /** R1 fix-3: the engine's layout table (and the Look sheet's Layout row) applies; absent = the doc keeps its default layout for every count. */ layouts?: boolean; /** with `layouts`: the Full-bleed layout is not offered (the doc has its own full-bleed frame and headline/stamp spots) */ noFull?: boolean; area?: PBox; loud?: 'price' | 'name' | false; /** A plugin that draws the items itself (the Price list's menu rows, the Offer card); the engine's own cells are skipped. */ plugin?: string; args?: Record<string, string | number | boolean> }
   | { k: 'plugin'; name: string; box?: PBox; args?: Record<string, string | number | boolean> }
 );
 
