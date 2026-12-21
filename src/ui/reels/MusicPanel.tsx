@@ -134,7 +134,6 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
           </button>
         </div>
       )}
-      {unclear && <p className="mu-note warn" role="status">{s.beatUnclear(sync)}</p>}
       {split}
       {longOnlyShort && ctx.song && <p className="mu-note warn">{s.onlyShortFits(Math.round(ctx.song.length))}</p>}
       {song && (
@@ -152,6 +151,7 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
             </span>
             <i className="mu-knob" aria-hidden />
           </button>
+          {unclear && <p className="mu-note warn" role="status">{s.beatUnclear(sync)}</p>}
         </>
       )}
       {ctx.state !== 'missing' && (

@@ -71,6 +71,16 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
     return () => ro.disconnect();
   }, []);
 
+  // The three theme colours, read once per width / song (not on every drag move: getComputedStyle after the box transform forces a style recalc).
+  const cols = useRef({ wave: '#6e6e76', tick: 'rgba(255,255,255,0.32)', on: '#d7ff3d' });
+  useEffect(() => {
+    const c = cv.current;
+    if (!c) return;
+    const cs = getComputedStyle(c);
+    const css = (k: string, d: string) => cs.getPropertyValue(k).trim() || d;
+    cols.current = { wave: css('--wave', '#6b6b72'), tick: css('--tick', 'rgba(255,255,255,0.32)'), on: css('--tick-on', '#d7ff3d') };
+  }, [w, song.id]);
+
   // The waveform (one bar per 3 px, from the 480 peaks) and the beat ticks. Redrawn when the box moves (a few hundred rects at most).
   // Inside the box: a small tick at every beat, a tall one at every downbeat, in lime. Outside: downbeats only, dim, thinned so they stay >= 4 px apart.
   useEffect(() => {
@@ -86,9 +96,8 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
     x.clearRect(0, 0, w, H);
     const pk = song.peaks;
     const n = Math.max(1, Math.floor((w - 2 * INSET) / 3));
-    const cs = getComputedStyle(c);
-    const css = (k: string, d: string) => cs.getPropertyValue(k).trim() || d;
-    x.fillStyle = css('--wave', '#6b6b72');
+    const col = cols.current;
+    x.fillStyle = col.wave;
     x.beginPath();
     for (let i = 0; i < n; i++) {
       const v = pk && pk.length ? pk[Math.min(pk.length - 1, Math.floor((i / n) * pk.length))] : 0.25;
@@ -109,21 +118,27 @@ export function SectionPicker({ song, start, seconds, sync, playing, label, valu
     const gap = bars.length > 1 ? (bars[Math.min(bars.length - 1, 8)] - bars[0]) / Math.min(bars.length - 1, 8) : 0;
     let k = 1;
     while (gap > 0 && gap * px * k < 4 && k < 64) k *= 2;
-    x.fillStyle = css('--tick', 'rgba(255,255,255,0.32)');
+    x.fillStyle = col.tick;
     bars.forEach((d, i) => {
-      if (d >= t0 - eps && d <= t1 + eps) return; // inside: drawn below, never thinned
+      if (d >= t0 - eps && d < t1 - eps) return; // inside: drawn below, never thinned
       if (i % k === 0) x.fillRect(at(d) - 0.5, H - 13, 1, 9);
     });
-    x.fillStyle = css('--tick-on', '#d7ff3d');
+    x.fillStyle = col.on;
+    // Lime ticks live strictly inside the box's 2 px border: a tick on the first pixels is drawn just inside the border (so it shows), one past the last is dropped
+    // (the next section's first beat sits on the box edge), and rounding never lets one poke out.
+    const L = Math.ceil(boxX) + INSET;
+    const R = Math.floor(boxX + boxW) - INSET;
     for (const b of bt) {
       if (b < t0 - eps) continue;
-      if (b > t1 + eps) break;
-      x.fillRect(at(b) - 0.5, H - 8, 1, 4);
+      if (b >= t1 - eps) break;
+      const x0 = Math.max(at(b) - 0.5, L);
+      if (x0 + 1 <= R) x.fillRect(x0, H - 8, 1, 4);
     }
     for (const d of bars) {
       if (d < t0 - eps) continue;
-      if (d > t1 + eps) break;
-      x.fillRect(at(d) - 0.5, H - 14, 1.5, 10);
+      if (d >= t1 - eps) break;
+      const x0 = Math.max(at(d) - 0.5, L);
+      if (x0 + 1.5 <= R) x.fillRect(x0, H - 14, 1.5, 10);
     }
   }, [song.peaks, song.beats, song.downbeats, w, song.id, boxX, seconds, inner, len]);
 
