@@ -1,0 +1,217 @@
+{
+ "schema": 1,
+ "id": "cr-love-status916",
+ "job": "cr-love",
+ "format": "status916",
+ "items": {
+  "min": 1,
+  "max": 8,
+  "perPage": {
+   "default": 1,
+   "allowed": [
+    1,
+    2
+   ]
+  },
+  "fields": [
+   {
+    "key": "line",
+    "label": [
+     "One line",
+     "एक लाइन"
+    ],
+    "optional": true,
+    "multiline": true,
+    "placeholder": [
+     "What they said, in a few words",
+     "उन्होंने क्या कहा, कुछ शब्दों में"
+    ]
+   },
+   {
+    "key": "who",
+    "label": [
+     "First name",
+     "पहला नाम"
+    ],
+    "optional": true,
+    "placeholder": [
+     "First name",
+     "पहला नाम"
+    ]
+   }
+  ],
+  "photo": 1
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal",
+   "upper"
+  ],
+  "aligns": [
+   "start",
+   "centre"
+  ]
+ },
+ "frames": [
+  "print",
+  "stack",
+  "deckle",
+  "scallop",
+  "ticket",
+  "tag",
+  "stamp"
+ ],
+ "fields": [
+  {
+   "key": "head",
+   "label": [
+    "Heading",
+    "शीर्षक"
+   ],
+   "placeholder": [
+    "Kind words",
+    "आपके प्यारे शब्द"
+   ]
+  },
+  {
+   "key": "count",
+   "label": [
+    "Orders line",
+    "ऑर्डर की लाइन"
+   ],
+   "optional": true,
+   "placeholder": [
+    "Your own number, if you want one",
+    "आपकी अपनी गिनती, अगर चाहें"
+   ]
+  },
+  {
+   "key": "ot",
+   "label": [
+    "Last frame",
+    "आख़िरी फ़्रेम"
+   ],
+   "placeholder": [
+    "Your turn?",
+    "अब आपकी बारी?"
+   ]
+  }
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 262,
+   "size": 40,
+   "maxW": 520
+  },
+  {
+   "k": "text",
+   "field": "head",
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 330,
+    "w": 936,
+    "h": 130
+   },
+   "fit": {
+    "max": 84,
+    "min": 44,
+    "lines": 1
+   },
+   "loud": true
+  },
+  {
+   "k": "items",
+   "layout": "hero",
+   "chat": true,
+   "area": {
+    "x": 72,
+    "y": 520,
+    "w": 936,
+    "h": 1010
+   },
+   "loud": false
+  },
+  {
+   "k": "text",
+   "field": "count",
+   "role": "label",
+   "box": {
+    "x": 72,
+    "y": 1572,
+    "w": 760,
+    "h": 56
+   },
+   "fit": {
+    "max": 32,
+    "min": 26,
+    "lines": 1
+   },
+   "hideEmpty": true
+  },
+  {
+   "k": "counter",
+   "at": {
+    "x": 900,
+    "y": 1640
+   }
+  }
+ ],
+ "tail": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 262,
+   "size": 40,
+   "maxW": 520
+  },
+  {
+   "k": "text",
+   "field": "ot",
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 760,
+    "w": 936,
+    "h": 300
+   },
+   "fit": {
+    "max": 120,
+    "min": 56,
+    "lines": 3
+   },
+   "loud": true,
+   "hideEmpty": true
+  },
+  {
+   "k": "cta",
+   "y": 1280
+  }
+ ],
+ "tailWhen": {
+  "kit": "wa"
+ }
+}

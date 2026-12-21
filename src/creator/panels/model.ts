@@ -17,7 +17,8 @@ export const docById = (id: string) => DOCS.get(id);
 /** `n` if the doc allows it as items-per-frame, else the doc's default. */
 export const perFrameFor = (doc: TemplateDoc | undefined, n: number | undefined) => (doc ? (n !== undefined && doc.items.perPage.allowed.includes(n) ? n : doc.items.perPage.default) : (n ?? 1));
 
-export type CrItem = { id: string; n: number; slot: number | null; img: Img | null };
+/** `slot2` / `img2`: the second photo of a before/after PAIR item (`items.photo: 2`); absent for a one-photo item. */
+export type CrItem = { id: string; n: number; slot: number | null; img: Img | null; slot2?: number | null; img2?: Img | null };
 
 /** The post's items in reading order: the seq bodies (one photo each), or the one item of a template without a seq. */
 export function crItems(d: Draft): CrItem[] {
@@ -25,10 +26,11 @@ export function crItems(d: Draft): CrItem[] {
   if (!d.tpl.seq && doc && doc.format === 'reel916') {
     // A Reel has no pages: its items are the fixed photo spots after the post's own (b1..bN).
     const fixed = doc.items.fixed ?? 0;
-    return Array.from({ length: doc.items.max }, (_, i) => ({ id: `b${i + 1}`, n: i + 1, slot: fixed + i, img: d.raw[fixed + i] ?? null }));
+    const st = doc.items.photo === 2 ? 2 : 1; // photo slots per item
+    return Array.from({ length: doc.items.max }, (_, i) => ({ id: `b${i + 1}`, n: i + 1, slot: fixed + i * st, img: d.raw[fixed + i * st] ?? null, ...(st === 2 ? { slot2: fixed + i * 2 + 1, img2: d.raw[fixed + i * 2 + 1] ?? null } : {}) }));
   }
   if (d.tpl.seq && d.seq) {
-    return slotMap(d.tpl, d.seq).bodies.map((b, i) => ({ id: b.id, n: i + 1, slot: b.count ? b.start : null, img: b.count ? (d.raw[b.start] ?? null) : null }));
+    return slotMap(d.tpl, d.seq).bodies.map((b, i) => ({ id: b.id, n: i + 1, slot: b.count ? b.start : null, img: b.count ? (d.raw[b.start] ?? null) : null, ...(b.count === 2 ? { slot2: b.start + 1, img2: d.raw[b.start + 1] ?? null } : {}) }));
   }
   return [{ id: 'b1', n: 1, slot: d.tpl.slots ? 0 : null, img: d.raw[0] ?? null }];
 }
@@ -59,19 +61,22 @@ export function setLayout(d: Draft, n: number, id: string, def: string): Draft {
 /** Frames the post makes out of its items: ceil(items / perFrame). */
 export const frameCount = (items: number, perFrame: number) => Math.ceil(items / Math.max(1, perFrame));
 
-/** Swaps item `i` with its neighbour (`dir` ±1): the photo and crop go with it; its words follow its id. Only for one-photo items. */
+/** Swaps item `i` with its neighbour (`dir` ±1): the photo(s) and crop go with it; its words follow its id. */
 export function moveItem(d: Draft, i: number, dir: -1 | 1): Draft {
   if (!d.seq || !d.tpl.seq) return d;
   const j = i + dir;
   if (j < 0 || j >= d.seq.length) return d;
   const m = slotMap(d.tpl, d.seq).bodies;
-  if (m[i].count !== 1 || m[j].count !== 1) return d;
+  if (m[i].count !== m[j].count || m[i].count < 1 || m[i].count > 2) return d;
   const seq = [...d.seq];
   [seq[i], seq[j]] = [seq[j], seq[i]];
   const raw = [...d.raw];
   const crop = [...d.crop];
-  [raw[m[i].start], raw[m[j].start]] = [raw[m[j].start], raw[m[i].start]];
-  [crop[m[i].start], crop[m[j].start]] = [crop[m[j].start], crop[m[i].start]];
+  // a pair (2 photos) swaps both its photos, in order
+  for (let k = 0; k < m[i].count; k++) {
+    [raw[m[i].start + k], raw[m[j].start + k]] = [raw[m[j].start + k], raw[m[i].start + k]];
+    [crop[m[i].start + k], crop[m[j].start + k]] = [crop[m[j].start + k], crop[m[i].start + k]];
+  }
   return { ...d, seq, raw, crop };
 }
 

@@ -13,9 +13,9 @@ export type Box = { x: number; y: number; w: number; h: number };
 
 /** The four ways a Creator post leaves the app. feed45 = 4:5 (1080×1350); the others are 9:16 (1080×1920). */
 export type Fmt = 'feed45' | 'status916' | 'reel916' | 'story916';
-export type JobId = 'cr-newin' | 'cr-offer' | 'cr-restock' | 'cr-prices';
+export type JobId = 'cr-newin' | 'cr-offer' | 'cr-restock' | 'cr-prices' | 'cr-love' | 'cr-ba';
 /** F2: the four factory jobs. Not in `JobId` yet: widening it breaks every Record<JobId,…> (strings-a, caption, feed) that F3/F4 fill per job. When a job's JobDoc lands, move its id into `JobId` and `JOB_IDS` (one line each). */
-export type NewJobId = 'cr-reel' | 'cr-love' | 'cr-ba' | 'cr-fest';
+export type NewJobId = 'cr-reel' | 'cr-fest';
 export type FrameId = 'bleed' | 'scallop' | 'scallopc' | 'circle' | 'cameo' | 'deckle' | 'print' | 'stack' | 'ticket' | 'stamp' | 'tag' | 'roundel' | 'garland';
 export type Swatch = 'tint' | 'mid' | 'deep';
 export type Size = 'S' | 'M' | 'L';
@@ -23,9 +23,9 @@ export type Size = 'S' | 'M' | 'L';
 /** Build-time pin: the job ids of contract-ids.json are exactly `JobId` (a job added or renamed fails tsc here; template ids and field keys are pinned by qa/r1f2-codec.mjs). */
 export const PINNED_JOBS: Record<JobId, unknown> = ids.jobs;
 
-export const JOB_IDS: JobId[] = ['cr-newin', 'cr-offer', 'cr-restock', 'cr-prices'];
+export const JOB_IDS: JobId[] = ['cr-newin', 'cr-offer', 'cr-restock', 'cr-prices', 'cr-love', 'cr-ba'];
 /** Every job a TemplateDoc may name: the live four plus the factory four (validateDoc reads this). */
-export const DOC_JOB_IDS: (JobId | NewJobId)[] = [...JOB_IDS, 'cr-reel', 'cr-love', 'cr-ba', 'cr-fest'];
+export const DOC_JOB_IDS: (JobId | NewJobId)[] = [...JOB_IDS, 'cr-reel', 'cr-fest'];
 export const FRAME_IDS: FrameId[] = ['bleed', 'scallop', 'scallopc', 'circle', 'cameo', 'deckle', 'print', 'stack', 'ticket', 'stamp', 'tag', 'roundel', 'garland'];
 
 /** Export size of each format, in px. Templates draw in design units (360 wide); the mockups and the checker work at 1080. */

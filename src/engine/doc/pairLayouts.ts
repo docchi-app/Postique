@@ -73,6 +73,8 @@ export function pairLayersOf(id: string, n: number, A: PBox, tall: boolean, fram
       out.push({ k: 'photo', box, of: 'item', index: i, half, zoom: 1.06, ...(fr ? { frames: [fr] } : {}), ...(t ? { tilt: t } : {}) });
     });
   });
+  // the shared words BEFORE / AFTER sit as pills on the corner of each half (F3); empty = nothing drawn
+  p.pairs.forEach((pr, i) => ([pr.b, pr.a] as PBox[]).forEach((box, h) => out.push({ k: 'sticker', field: h === 0 ? 'before' : 'after', shape: 'pill', at: { x: box.x + 40, y: box.y + 40 }, h: 52, solid: true, ...(i === 0 && h === 1 ? { loud: true } : {}) })));
   if (p.rule) out.push({ k: 'shape', shape: 'vrule', box: p.rule, col: 'paper' });
   p.pairs.forEach((pr, i) => {
     const c = p.cap[i];

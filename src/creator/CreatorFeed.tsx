@@ -29,7 +29,7 @@ import { STRINGS_A } from './strings-a';
 import { dStrings } from './strings-d';
 import { PriceListSheet } from './KitPage';
 import { cancelThumb, cachedThumb, hashOf, thumb } from './thumbs';
-import { pickToday, skipped, dayKey, type Today, type TodayPhoto, type TodayState } from './todayPick';
+import { pickToday, skipped, dayKey, type TodayJob, type Today, type TodayPhoto, type TodayState } from './todayPick';
 import './creator.css';
 
 /** What a kit looks like to a drawing: everything but its photo list (photos are part of each card's own key). */
@@ -40,6 +40,8 @@ const hasPriceList = (k: Kit) => k.priceLists.some((l) => l.items.some((i) => i.
 const jobsFor = (_k: Kit, real = true) => JOB_IDS.filter((j) => templateFor(j, JOBS[j].formats[0]) && (j !== 'cr-prices' || real));
 /** The jobs a post can be made of today (a price-list post with no list would be empty). */
 const postable = (k: Kit, jobs: JobId[]) => jobs.filter((j) => j !== 'cr-prices' || hasPriceList(k));
+/** Today's pick cycles the four everyday jobs; Customer love and Before / after are made on purpose, never suggested. */
+const isToday = (j: JobId): j is TodayJob => j !== 'cr-love' && j !== 'cr-ba';
 /** How many cards the Creator side lists: its count on the Personal | Creator control. */
 export const creatorCount = (k: Kit | null) => jobsFor(k ?? NEUTRAL_KIT, !!k).length;
 
@@ -124,7 +126,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
   }, [ids, tick]);
   // A price-list post with no price list would be an empty post: its card then reads "Add your prices" and Today skips it.
   const jobs = useMemo(() => jobsFor(kit, !!realKit), [kit, realKit]);
-  const todayJobs = useMemo(() => postable(kit, jobs), [kit, jobs]);
+  const todayJobs = useMemo(() => postable(kit, jobs).filter(isToday), [kit, jobs]);
   const today = useMemo<Today>(() => pickToday(new Date(), recent, st, todayJobs), [recent, st, todayJobs]);
   const [pl, setPl] = useState(false);
   const chips = CHIP_ORDER.filter((c) => c === 'today' || jobs.includes(CHIP_JOB[c]!));

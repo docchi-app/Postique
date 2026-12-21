@@ -20,6 +20,10 @@ export const ITEMS_STR = {
     softBadge: 'May look soft. Tap to see why',
     count: (n: number) => (n === 1 ? '1 item' : `${n} items`),
     frames: (n: number) => (n === 1 ? '1 frame' : `${n} frames`),
+    before: 'Before',
+    after: 'After',
+    hideName: 'Hide name line',
+    hideNameHint: 'Hides the sender name at the top of each chat. The top bar and the typing bar are always cut off.',
   },
   hi: {
     items: 'आइटम',
@@ -38,6 +42,10 @@ export const ITEMS_STR = {
     softBadge: 'धुंधली दिख सकती है। वजह देखने के लिए टैप करें',
     count: (n: number) => `${n} आइटम`,
     frames: (n: number) => `${n} फ़्रेम`,
+    before: 'पहले',
+    after: 'बाद में',
+    hideName: 'नाम वाली लाइन छिपाएँ',
+    hideNameHint: 'हर चैट के ऊपर भेजने वाले का नाम छिप जाता है। ऊपर की पट्टी और टाइपिंग बार हमेशा कट जाते हैं।',
   },
 };
 
