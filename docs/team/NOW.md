@@ -1,5 +1,5 @@
 # NOW (live handover; rewrite on every state change)
-Lead: #14 session_01DKV8rgc1ccZTksvURPNmDq (started 2026-12-19). Earlier: #13 session_01DKV8rhTUgTpoJ1JyX5T5Yh (2026-12-18/19, rotated at ~470K after review page 2), #12 session_01DKV8rjLt74T7AHXRX1rfmu, #11 session_01DKV8rgQFRfqCkMp2GVbjVS.
+Lead: #15 session_01DKV8riVgfU8UeVER97FWnd (started 2026-12-21; owner still talks via #14's session). Earlier: #14 session_01DKV8rgc1ccZTksvURPNmDq, #13 session_01DKV8rhTUgTpoJ1JyX5T5Yh (2026-12-18/19, rotated at ~470K after review page 2), #12 session_01DKV8rjLt74T7AHXRX1rfmu, #11 session_01DKV8rgQFRfqCkMp2GVbjVS.
 App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615; OTA v3 = 2f23919, Pages green). Season 1 live (D-062). Trending OFF until launch (D-050).
 
 ## LEAD #15 = session_01DKV8riVgfU8UeVER97FWnd (took over 2026-12-21 ~09:45Z; #14 rotated at ~230K). Children: O1 session_01DKV8rg1h7L2afwGLmkPudb (Offer layouts → feat/r1f3-o1), M2 session_01DKV8rhkGjAom3HhVgNH8si (librosa tags → feat/music-tags), both report to #15. Owner said YES to both (D-083).
@@ -22,7 +22,10 @@ App main: see git log. Latest LIVE: text editing without zoom (T1, merge 591f615
 ## RULE D-057: keep pushes and CI runs low (START.md "GitHub usage"). android.yml runs on main only (+ workflow_dispatch).
 ## Owner mood: wants fast delivery. Small fixes = one review round max; T1 lead merges; NEW FEATURES need the owner's explicit OK before the push to main (auto mode blocks it otherwise).
 
-## Live children (report to lead #14)
+## Live children (report to lead #15)
+- BEAT MARKS (D-084, T1): spec features/beat-marks.md → Plan DA running → builder (sonnet medium) on feat/beat-marks from feat/creator-r1-fix3 → Review DA → owner shots → merge into fix-3.
+- O1 Offer layouts (feat/r1f3-o1) running → merge into feat/creator-r1-fix3 after short DA re-check.
+- M2 DONE feat/music-tags @ 9d32a91, owner keeps tags (D-084); archived. Waits for Motion auto-pick feature.
 - R1 FIX-3 (D-081/D-082) DONE on feat/creator-r1-fix3 @ f12bee3: F4 drafts+black-preview guard, F5 ▶ Play, F6 auto-play, L1/L2 layouts (New in + Restock; Offer skipped = ticketStub plugin, owner asked), F7 review fixes + lead overlay fixes. Review DA research/r1f3-review.md PASS (9:16 full-sheet unmeasured). Haiku test run all PASS. CI 50772205158 apk OK → APK + checklist sent to owner ~09:45Z. No children running. Waiting owner retest; merge to main needs owner OK.
   - Child token use fix-3: L0 175K, F6 120K, L1 224K (OVER), L2 140K, F7 141K, Review DA 172K, T 101K; F4/F5 not reported.
 - R1 FIX-2 (D-076..D-078). Spec features/creator-r1-fix2.md + briefs research/r1-fix2-briefs.md on integration branch feat/creator-r1-fix2 @ 4ffb83f (all slices merged incl. M1) (based on feat/creator-r1 1d24b28; R1 merge ON HOLD). Plan DA archived.
