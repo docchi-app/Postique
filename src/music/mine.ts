@@ -298,7 +298,7 @@ const idlePromise = () => (typeof window === 'undefined' ? Promise.resolve() : n
 
 /** Songs found before hits existed: looked at once each, in the same one-at-a-time queue; the next is queued only when the one before is done, and each waits for the phone to be idle. */
 async function migrateHits() {
-  for (const r of (await load()).filter((x) => x.status === 'ready' && x.beats && x.blob && !x.hitsV)) {
+  for (const r of (await load()).filter((x) => x.status === 'ready' && x.beats && x.blob && (x.hitsV ?? 0) < HITS_V)) {
     await idlePromise();
     await analyse(r.id, runHits);
   }

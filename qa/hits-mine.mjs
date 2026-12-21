@@ -92,7 +92,7 @@ const beat = 60 / 126;
 let s = await pick(neon);
 let d = await settle(s.id);
 const rec = (await rawRecs()).find((x) => x.id === s.id);
-check('AC6 Neon Drop: ready, hitsV 1, hits in the record', d.status === 'ready' && rec?.hitsV === 1 && Array.isArray(rec.hits) && rec.hits.length > 0, `${d.status} v${rec?.hitsV} ${rec?.hits?.length}`);
+check('AC6 Neon Drop: ready, hitsV 2, hits in the record', d.status === 'ready' && rec?.hitsV === 2 && Array.isArray(rec.hits) && rec.hits.length > 0, `${d.status} v${rec?.hitsV} ${rec?.hits?.length}`);
 check('AC6 the Song carries the hits (toSong)', Array.isArray(d.hits) && d.hits.length === rec.hits.length);
 const drop = d.hits?.find((h) => h.kind === 'drop');
 check('AC6 the drop is at 15.25 s within 1 beat', !!drop && Math.abs(drop.t - 15.25) <= beat, drop ? drop.t.toFixed(3) : 'none');
@@ -102,7 +102,7 @@ check('AC6 hits are sorted, inside the song, kinds roll/drop', d.hits.every((h, 
 const s2 = await pick(flat);
 const d2 = await settle(s2.id);
 const rec2 = (await rawRecs()).find((x) => x.id === s2.id);
-check("AC6 a clip with no drop: hits [] (looked, found none), hitsV 1", d2.status === 'ready' && Array.isArray(rec2.hits) && rec2.hits.length === 0 && rec2.hitsV === 1 && Array.isArray(d2.hits) && d2.hits.length === 0, JSON.stringify([d2.status, rec2.hits, rec2.hitsV]));
+check("AC6 a clip with no drop: hits [] (looked, found none), hitsV 2", d2.status === 'ready' && Array.isArray(rec2.hits) && rec2.hits.length === 0 && rec2.hitsV === 2 && Array.isArray(d2.hits) && d2.hits.length === 0, JSON.stringify([d2.status, rec2.hits, rec2.hitsV]));
 
 /* ---------- AC8: the fallback ---------- */
 await page.setInputFiles('#pick', neon);
@@ -147,10 +147,10 @@ check('AC7 the first read returns at once, rows ready, no hits yet (analysis is 
 let after;
 for (let i = 0; i < 400; i++) {
   after = (await rawRecs()).filter((x) => x.id.startsWith('mold'));
-  if (after.every((x) => x.hitsV === 1)) break;
+  if (after.every((x) => x.hitsV === 2)) break;
   await page.waitForTimeout(100);
 }
-check(`AC7 all three records got hitsV 1 (${Math.round((Date.now() - t0) / 100) / 10} s after start)`, after.every((x) => x.hitsV === 1), after.map((x) => x.hitsV).join(','));
+check(`AC7 all three records got hitsV 2 (${Math.round((Date.now() - t0) / 100) / 10} s after start)`, after.every((x) => x.hitsV === 2), after.map((x) => x.hitsV).join(','));
 check('AC7 Neon and Baraat have hits, with a drop', ['mold1', 'mold2'].every((id) => { const x = after.find((y) => y.id === id); return x.hits.some((h) => h.kind === 'drop'); }), after.map((x) => `${x.id}:${x.hits?.length}`).join(' '));
 check('AC7 the junk file: hits [] and still ready (no error row)', (() => { const x = after.find((y) => y.id === 'mold3'); return x.status === 'ready' && Array.isArray(x.hits) && x.hits.length === 0 && !x.err; })());
 check('AC7 ONLY hits and hitsV changed (beats, bpm, hook, downbeats, length, conf, energy, peaks, blob, name: identical)', after.every((x) => JSON.stringify(strip(x)) === snap[x.id]), after.filter((x) => JSON.stringify(strip(x)) !== snap[x.id]).map((x) => x.id).join(','));
@@ -210,17 +210,17 @@ for (let n = 1; n <= 3; n++) {
   check(`S2 a Worker that dies (start ${n}): hitsV stays unset, hitsTry ${n}, no hits written`, x.hitsV === undefined && x.hitsTry === n && x.hits === undefined, JSON.stringify([x.hitsV, x.hitsTry, x.hits]));
 }
 await start('crash');
-await until(async () => (await recOf('mcrash')).hitsV === 1);
+await until(async () => (await recOf('mcrash')).hitsV === 2);
 {
   const x = await recOf('mcrash');
-  check('S2 after 3 tries: hits [] + hitsV 1, hitsTry gone', x.hitsV === 1 && Array.isArray(x.hits) && x.hits.length === 0 && x.hitsTry === undefined, JSON.stringify([x.hitsV, x.hitsTry, x.hits]));
+  check('S2 after 3 tries: hits [] + hitsV 2, hitsTry gone', x.hitsV === 2 && Array.isArray(x.hits) && x.hits.length === 0 && x.hitsTry === undefined, JSON.stringify([x.hitsV, x.hitsTry, x.hits]));
 }
 await clear();
 await oldNeon('mfall');
 {
   const size = (await recOf('mfall')).blob;
   await start('fallback');
-  const ok = await until(async () => (await recOf('mfall')).hitsV === 1);
+  const ok = await until(async () => (await recOf('mfall')).hitsV === 2);
   const x = await recOf('mfall');
   const dr = x.hits?.find((h) => h.kind === 'drop');
   check(`S2 "cannot decode in a Worker" (${Math.round(size / 1024)} KB file): the whole-file decode gives the hits, with the drop`, ok && !!dr && Math.abs(dr.t - 15.25) <= beat && x.hitsTry === undefined, `${x.hits?.length} hits, drop ${dr?.t.toFixed(2)}`);
@@ -230,9 +230,9 @@ await oldNeon('mfall');
 await clear();
 await oldNeon('mheld');
 await start(null, 'mheld');
-const onDisk = await until(async () => (await recOf('mheld')).hitsV === 1, 40000);
+const onDisk = await until(async () => (await recOf('mheld')).hitsV === 2, 40000);
 const shown = await page.evaluate(async () => (await window.M.listMine()).find((x) => x.id === 'mheld'));
-check('S3 held: the hits are on disk (hitsV 1) at once', onDisk);
+check('S3 held: the hits are on disk (hitsV 2) at once', onDisk);
 check('S3 held: the Song the editor reads has no new hits', shown.hits === undefined, String(shown.hits?.length));
 await page.evaluate(() => window.release());
 const released = await page.evaluate(async () => (await window.M.listMine()).find((x) => x.id === 'mheld'));
