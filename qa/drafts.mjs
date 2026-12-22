@@ -2,7 +2,7 @@
 /*
  * QA for DRAFTS (autosave on the device, Home "Continue editing", Settings), against a built site:
  *   npx vite build --outDir /tmp/pqA-dist && npx vite preview --outDir /tmp/pqA-dist --port 4180 &
- *   URL=http://localhost:4180 node qa/drafts.mjs            (ONLY=AC1,AC3 runs just those sections; names: AC1 AC2 AC3 AC4 AC5 MISC ONE)
+ *   URL=http://localhost:4180 node qa/drafts.mjs            (ONLY=AC1,AC3 runs just those sections; names: AC1 AC2 AC3 AC4 AC5 MISC1 MISC2 ONE)
  *
  *   AC1  a draft restored after a COLD START (persistent profile, context closed and reopened) is pixel-identical
  *   AC2  open + back without a real edit keeps nothing; one real edit makes a draft
@@ -87,9 +87,9 @@ const closeTools = async (page) => {
 const diffObj = (a, b) => Object.keys({ ...a, ...b }).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 
 
-// Sections are independent (each has its own browser and storage), so a plain run spreads them over four processes.
+// Sections are independent (each has its own browser and storage), so a plain run spreads them over five processes.
 if (!only.length && !process.env.PQ_CHILD) {
-  const groups = [['AC1'], ['AC3', 'AC2'], ['AC4', 'AC5'], ['MISC1', 'MISC2']];
+  const groups = [['AC1'], ['AC3', 'AC2'], ['AC4', 'AC5'], ['MISC1', 'MISC2'], ['ONE']];
   const results = await Promise.all(
     groups.map(
       (g) =>
@@ -834,7 +834,7 @@ await section('MISC2', async () => {
   check('MISC Delete all without Undo: database is empty after 5 s', (await ids()).length === 0 && (await readDb(page)).photos.length === 0);
 
   // caps
-  const ten = (n, extra = () => ({})) => Array.from({ length: n }, (_, i) => ({ id: 'c' + (i + 1), tplId: i % 2 ? 'w1-trip' : 'w0-dump', updatedAgo: (i + 1) * 10, ...extra(i + 1) }));
+  const ten = (n, extra = () => ({})) => Array.from({ length: n }, (_, i) => ({ id: 'c' + (i + 1), tplId: i % 2 ? 'w1-trip' : 'w0-dump', updatedAgo: (i + 1) * 10, photoIds: ['x'], ...extra(i + 1) }));
   // A: 10 unfinished -> picker; Delete & continue
   await reset(ten(10));
   await openTpl(page, 'Photo dump');
@@ -879,7 +879,7 @@ await section('MISC2', async () => {
   await U.backToHome(page);
 
   // D: the size cap (about 400 MB) uses the same picker, with the size wording
-  await reset([1, 2, 3, 4].map((i) => ({ id: 'z' + i, tplId: i % 2 ? 'w1-trip' : 'w0-dump', bytes: 101 * 1048576, updatedAgo: i * 10 })));
+  await reset([1, 2, 3, 4].map((i) => ({ id: 'z' + i, tplId: i % 2 ? 'w1-trip' : 'w0-dump', bytes: 101 * 1048576, updatedAgo: i * 10, photoIds: ['x'] })));
   await openTpl(page, 'Photo dump');
   await editFirstWord(page, 'cap D');
   const pickerD = await waitFor(() => page.locator('.cap-list').count(), 6000, 200);
