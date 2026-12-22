@@ -1,6 +1,7 @@
 /*
- * Festival table (factory F2, D-094): NAMES AND WORDS ONLY. No dates, no windows, no lunar or solar calendar maths: dates vary by year, and a date the app
- * computes is invented data (AC-B5). The person picks the festival and types or picks the day; the order line only quotes what they gave.
+ * Festival table (factory F2, D-094): NAMES AND WORDS ONLY. The checked days, used only to choose the opening greeting (R1 round 5), are in ./festivalDays.ts.
+ * No lunar or solar calendar maths: dates vary by year, and a date the app computes is invented data (AC-B5). No date is printed: the person types or picks
+ * the order day, and the order line only quotes what they gave.
  * Hindi spellings are for the Design DA to check before the owner sees them.
  */
 export type FestivalMotif = 'diya' | 'jharokha' | 'kite';
@@ -14,7 +15,7 @@ export type Festival = {
   look: 'deep' | 'paper';
 };
 
-/** Order of the chips: a fixed list, never sorted by today's date. */
+/** Order of the chips: a fixed list, never sorted by today's date (only the greeting a post opens with follows it). */
 export const FESTIVALS: Festival[] = [
   { id: 'diwali', name: ['Diwali', 'दिवाली'], greet: ['Happy Diwali', 'दिवाली की शुभकामनाएँ'], motif: 'diya', look: 'deep' },
   { id: 'dhanteras', name: ['Dhanteras', 'धनतेरस'], greet: ['Happy Dhanteras', 'धनतेरस की शुभकामनाएँ'], motif: 'diya', look: 'deep' },

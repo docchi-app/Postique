@@ -12,6 +12,7 @@ import { templateOf } from '../drafts/codec';
 import { JOBS, templateFor } from './jobs';
 import { jobDoc } from '../engine/doc/jobdoc';
 import { liveKit } from './live';
+import { openingGreet } from './festivalDays';
 import { creatorState, type Fmt, type JobId, type Look } from './contract';
 
 /**
@@ -66,6 +67,7 @@ export type CreatorDraftIn = { job: JobId; fmt: Fmt; photos: CreatorPhoto[]; loo
 const day1Of = (job: JobId): Record<string, string> => {
   const w = jobDoc(job)?.day1?.[liveKit().lang === 'hi' ? 'hi' : 'en'] ?? {};
   const best = job === 'cr-reel' ? bestProductName(liveKit()) : '';
+  if (job === 'cr-fest') return { ...w, greet: openingGreet(liveKit().lang === 'hi') };
   return best ? { ...w, name: best } : w;
 };
 
