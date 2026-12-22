@@ -217,15 +217,17 @@ export const wrapped12Tpl: Template = {
     /** A month's catalogue entry under a plate: numeral, English name, Devanagari name, one caption line. */
     const entry = (x: number, m: number, num: string, first: boolean, caption: string) => {
       const colW = px(465);
+      // a caption typed on two lines lifts its whole entry, so the second line stays on the page
+      const dy = caption.includes('\n') ? px(30) : 0;
       ctx.font = serif(px(128));
       const nw = ctx.measureText(num).width;
-      say(num, x, px(1262), serif(px(128)), first ? red : INK);
+      say(num, x, px(1262) - dy, serif(px(128)), first ? red : INK);
       const nx = x + nw + px(18);
-      say(MONTH_EN[m], nx, px(1215), serif(px(40), true), INK);
-      say(MONTH_HI[m], nx, px(1255), serif(px(30)), GREY);
+      say(MONTH_EN[m], nx, px(1215) - dy, serif(px(40), true), INK);
+      say(MONTH_HI[m], nx, px(1255) - dy, serif(px(30)), GREY);
       const cl = fitLines(ctx, (s) => serif(s, true), caption, colW, 1, px(30), px(21), 1.15, 'wrapped12 caption');
       ctx.fillStyle = CAPTION;
-      paintLines(ctx, cl, x, px(1318));
+      paintLines(ctx, cl, x, px(1318) - dy);
     };
 
     // Paper under everything.

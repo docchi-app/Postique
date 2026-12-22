@@ -25,6 +25,10 @@ const ONE_LINE = new Set(
     'cr-love.b.who',
     // one-word tags in a pill on each photo
     'cr-ba.before cr-ba.after',
+    // the two ends of the route and the passenger count: one cell each on the ticket
+    'w1-trip.from w1-trip.to w1-trip.who',
+    // one-word chips on the two photos, and the header line beside the slide counter
+    'w1-beforeafter.la w1-beforeafter.lb w1-beforeafter.kicker',
     // the list's date line: one row between the rule and the price rows
     'cr-prices.label',
     // the kicker printed in the corner and on the print's foot: one row
@@ -35,14 +39,6 @@ const ONE_LINE = new Set(
 /** Fields whose own drawing cannot show a second line yet (it would be cut, run together or lie over other words). They move out in slice 1b. */
 export const ENTER_LATER = new Set(
   [
-    'w1-beforeafter.cta w1-beforeafter.kicker w1-beforeafter.la w1-beforeafter.lb',
-    'w1-trip.from w1-trip.to w1-trip.who',
-    'w2-beatdump.sub w2-beatdump.title',
-    'w3-ekdor.c3',
-    'w3-wrapped12-reel.c5',
-    'w3-wrapped12.c1 w3-wrapped12.c2 w3-wrapped12.c8 w3-wrapped12.c9',
-    'bento.tag magrid.kicker',
-    'w0-wrapped.t1 w0-wrapped.t2 w0-wrapped.t3',
   ].flatMap((s) => s.split(' ')),
 );
 

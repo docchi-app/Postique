@@ -147,8 +147,9 @@ function check(t: Template, layout: string | undefined, f: Field, kit: keyof typ
   // (not the first 1.5 s: words still sliding in cross each other for a moment, typed or not)
   const moments = [STILL_TIME, ...[0.35, 0.55, 0.75].map((x) => Math.max(1.5, total * x)), total - 0.1, total - 0.5];
   for (let m = 0.25; m < total; m += 0.25) moments.push(m);
+  let looked = false;
   for (const [mi, at] of moments.entries()) {
-    if (mi >= 6 && row.seen.length) break;
+    if (mi >= 6 && row.seen.length && looked) break;
     const base = textBoxes(inp(one), at);
     const empty = textBoxes(inp(''), at);
     const B = own(base, empty);
@@ -166,7 +167,12 @@ function check(t: Template, layout: string | undefined, f: Field, kit: keyof typ
     if (test.filter((x) => x.text.includes('…')).length > base.filter((x) => x.text.includes('…')).length) fail('new …');
     const had = (o: Box) => B.mine.some((m) => B.rest.some((r) => r.text === o.text && hits(m, r)));
     // a box can be logged and still not show (a clip, a colour): every line must change pixels where it is
-    if (row.seen.length === 1) for (const m of T.mine) if (m.text.trim() && m.x + m.w > 4 && m.x < size.w - 4 && !shows(inp(`${a}\n${b}`), inp(''), at, m)) fail('line not visible');
+    // judged at the first moment the one-line words show (not while they are still fading in)
+    const inside = (m: Box) => !!m.text.trim() && m.x + m.w > 4 && m.x < size.w - 4;
+    if (!looked && B.mine.filter(inside).every((m) => shows(inp(one), inp(''), at, m))) {
+      looked = true;
+      for (const m of T.mine.filter(inside)) if (!shows(inp(`${a}\n${b}`), inp(''), at, m)) fail('line not visible');
+    }
     // words that were beside a photo must not move onto it
     if (row.seen.length === 1) {
       const moved = onPhoto(inp(`${a}\n${b}`), at, T.mine) - onPhoto(inp(one), at, B.mine);
