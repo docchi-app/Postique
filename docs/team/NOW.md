@@ -1,5 +1,5 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-22 ~15:50 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd (owner: stays until this release is complete). No child is running.
+Updated 2026-12-22 ~17:45 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd (owner: stays until this release is complete). Child: builder 1b (see basic editing).
 
 ## Live on main
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
@@ -15,7 +15,9 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 - **Owner: "R1 ok" (22 Dec ~17:10 IST) = phone test passed.** Release branch feat/creator-r1-fix3 @ dc1208a4 = R1 + main + counter ids + Twelve frames limit; CI dispatched. Carousels and editing are NOT in it. NEXT: CI green (smoke and ota included) + the owner's explicit yes to go live → push to main.
 
 ## In progress: basic editing (D-101, D-102)
-Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). Builder on slice 1a, branch feat/basic-editing from a6c431e3 → test APK → 1b → 2 → 3a → 3b → Aa → 4 → 6. Review DA before main.
+Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). Branch feat/basic-editing @ 38755342 = carousels + R1 candidate + main + slice 1a (Enter makes a new line; lab 567 tries, 0 fail).
+CI 51052118566 makes the test APK (ota must pass). Accept 11 (Android Enter and the tick) not checked yet. Slice 1b runs in its own session "Builder: new lines, slice 1b".
+Then 2 → 3a → 3b → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
 
 ## Next release list
 - Round-5 LATER items: research/r1-round5-review.md on da/r1-round5-review (Festival empty bands 203 to 242 px, up to 371 px in round frames without names).
