@@ -86,9 +86,9 @@ export function pairLayersOf(id: string, n: number, A: PBox, tall: boolean, fram
   });
   // the shared words BEFORE / AFTER sit as pills on the corner of each half (F3); empty = nothing drawn
   p.pairs.forEach((pr, i) => ([pr.b, pr.a] as PBox[]).forEach((box, h) => {
-    // sweep: the AFTER half is the left one (the knob reveals it from the left), BEFORE the right; labels sit on the corners of their half
+    // sweep: BEFORE is the left half, AFTER the right one (revealed from the right edge); labels sit on the corners of their half
     const sw = pr.b === pr.a;
-    const left = sw ? h === 1 : true;
+    const left = !sw || h === 0;
     out.push({ k: 'sticker', field: h === 0 ? 'before' : 'after', shape: 'pill', at: { x: left ? box.x + 40 : sw && tall ? 880 : box.x + box.w - 40, y: sw && tall ? 1196 : box.y + 40, ...(left ? {} : { anchor: 'right' as const }) }, h: 52, solid: true, ...(i === 0 && h === 1 && !sw && n === 1 ? { loud: true } : {}) });
   }));
   if (p.rule) out.push({ k: 'shape', shape: 'vrule', box: p.rule, col: 'paper' });
