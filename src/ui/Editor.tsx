@@ -46,7 +46,7 @@ import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
 import type { BeatSource, ReelLen as ReelLenT } from '../engine/beat/types';
 import type { ReelMusic, Song } from '../music/types';
 import { inputTiming } from '../engine/render';
-import { creatorDraw } from '../creator/live';
+import { creatorDraw, liveKit } from '../creator/live';
 import type { CreatorState, Fmt } from '../creator/contract';
 import { JOBS } from '../creator/jobs';
 import { switchCreatorFmt } from '../creator/panels/format';
@@ -54,8 +54,8 @@ import { PreviewChips } from '../creator/chips';
 import { MotionPlay } from '../creator/MotionPlay';
 import { LOOK_STR } from '../creator/strings-b';
 import { openLookSub } from '../creator/panels/look';
-import { isOptional, isShown, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
-import { crItems, useCrItem } from '../creator/panels/model';
+import { isOptional, isShown, ItemChips, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
+import { crItems, docOf, ownPhotosOnly, setCrItem, useCrItem, wordHidden, wordItems } from '../creator/panels/model';
 import { creatorR1 } from './shellFlags';
 import { creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
 import { motionPlan } from '../engine/export';
@@ -65,6 +65,9 @@ import { WhatIsIt } from '../creator/share/WhatIsIt';
 import { loadCreatorFonts } from '../creator/fonts';
 
 /** Creator Recent: each picked file once (picking the same one again must not stack copies). */
+/** A new photo's crop. A chat screenshot keeps the top of the chat (the praise), under the header the engine always cuts. */
+const freshCrop = (d: Draft): CropBias => (d.creator?.job === 'cr-love' ? 'top' : 'auto');
+
 const remembered = new Set<string>();
 function rememberCreatorPhotos(files: File[]) {
   const fresh = files.filter((f) => {
@@ -181,7 +184,7 @@ export function applyAuto(d: Draft): Draft {
  * empty spot (the grey "+"). `tiers` says which size of sample to use per slot (small ones are fine for small spots).
  */
 export function slotImages(d: Draft, tiers?: Tier[], samples = draftSamples(d)): Img[] {
-  const user = d.raw.some(Boolean);
+  const user = d.raw.some(Boolean) || ownPhotosOnly(d.creator?.job);
   return d.raw.map((r, i) => r ?? (user ? placeholderImg(i) : sampleImg(samples[i % samples.length], tiers?.[i] ?? 'thumb')));
 }
 
@@ -476,7 +479,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const userCount = d.raw.filter(Boolean).length;
   // Until the person adds a photo, real sample photos show (a sample is never saved). Each slot loads only the size it needs:
   // a dry run of the template tells which spots are big enough for the full picture, within a byte budget.
-  const sampling = userCount === 0;
+  const sampling = userCount === 0 && !ownPhotosOnly(d.creator?.job);
   const samples = useMemo(() => draftSamples(d), [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   const tiers = useMemo(() => (sampling ? sampleTiers(d) : samples.map((): Tier => 'thumb')), [sampling, d.tpl, d.grid?.layout, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -519,7 +522,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const src = holding ? base : filtered;
     // The person's crop pick rides on a light copy, so changing it never redoes the filter or fades the preview.
     const pick = (im: Img, i: number) => (d.crop?.[i] && d.crop[i] !== 'auto' ? { ...im, bias: d.crop[i] } : im);
-    return userCount > 0 ? src.map((im, i) => (d.raw[i] ? pick(im, i) : placeholderImg(i))) : src;
+    return userCount > 0 || ownPhotosOnly(d.creator?.job) ? src.map((im, i) => (d.raw[i] ? pick(im, i) : placeholderImg(i))) : src;
   }, [holding, base, filtered, userCount, d.raw, d.crop]);
   // Which photos may look soft where they sit, found by a quick dry run of the template (not the live canvas).
   // Sharpness arrives a moment after the photo (it is measured in a worker), so look again when it does.
@@ -660,7 +663,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     }
     // Photos beyond the spots the post can offer are kept as "Not in your post", never laid over a photo already placed.
     const list = files.slice(0, seqOn ? maxSlots(at) : cap);
-    if (d.creator) void rememberCreatorPhotos(list); // Creator Recent (the kit store), best effort
+    if (d.creator && !ownPhotosOnly(d.creator.job)) void rememberCreatorPhotos(list); // Creator Recent (the kit store), best effort
     const reading = seqOn ? slotMap(at.tpl, at.seq!).reading : d.raw.map((_, i) => i).filter((i) => i < cap);
     // A post whose pages hold no photo (Tips: one avatar) has a fixed set of spots: a new pick replaces them in order, and the photo it
     // replaces is kept as spare. Otherwise a variable-slide pick fills empty spots only, and the rest waits as spare.
@@ -687,7 +690,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           if (slot !== undefined && slot < raw.length) {
             if (seqOn && raw[slot]) rest.push({ img: raw[slot]!, crop: crop[slot] ?? 'auto' });
             raw[slot] = img;
-            crop[slot] = 'auto';
+            crop[slot] = freshCrop(x);
           } else if (seqOn) rest.push({ img, crop: 'auto' });
         });
         return applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) });
@@ -705,7 +708,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   async function replaceOne(files: File[]) {
     const f = files[0];
     if (!f) return;
-    if (d.creator) void rememberCreatorPhotos([f]);
+    if (d.creator && !ownPhotosOnly(d.creator.job)) void rememberCreatorPhotos([f]);
     const i = slotRef.current;
     const owner = ownerKey(d, i);
     setBusy([i]);
@@ -722,7 +725,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const raw = [...x.raw];
         const crop = [...(x.crop ?? [])];
         raw[i] = img;
-        crop[i] = 'auto';
+        crop[i] = freshCrop(x);
         return applyAuto({ ...x, raw, crop });
       });
     } finally {
@@ -1076,7 +1079,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useEffect(() => {
     if (isCreator) void loadCreatorFonts().then((ok) => ok && crFontsIn());
   }, [isCreator]);
-  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi', addPhotos: () => multiRef.current?.click(), fillSlot: (i) => ((slotRef.current = i), oneRef.current?.click()), soft: softSlots, openNote: setNote }) : null;
+  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi', addPhotos: () => multiRef.current?.click(), fillSlot: (i) => ((slotRef.current = i), oneRef.current?.click()), soft: softSlots, openNote: setNote, sel, onSel: setSel }) : null;
   // Creator R1 mount (owner D): the main button says "Share" for a Creator post and may open its own Share sheet.
   const cta = creatorR1() ? ctaFor(d, lang === 'hi') : null;
   const toolList: Tool[] = cr ? cr.tools : d.tpl.beat ? REEL_TOOLS : TOOLS;
@@ -1091,10 +1094,19 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const id = w.requestIdleCallback ? w.requestIdleCallback(() => setGridReady(true), { timeout: 1200 }) : window.setTimeout(() => setGridReady(true), 500);
     return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
   }, [open, tool, gridReady]);
-  const wordKeys = useMemo(() => fieldsOf(d).map((f) => f.key), [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A Creator post skips boxes it does not show (unused by this post, or switched off): focusing one would close the keyboard bar.
+  const wordKeys = useMemo(
+    () => fieldsOf(d).map((f) => f.key).filter((k) => !d.creator || (!wordHidden(d, k) && !(isOptional(d, k) && !isShown(d, k)))),
+    [d.tpl, d.seq, d.creator, d.text], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const wordKeyOk = wordKey && wordKeys.includes(wordKey) ? wordKey : (wordKeys[0] ?? null);
   const focusWord = (k: string) => {
     setWordKey(k);
+    // the item chips follow the box being typed in (the arrows walk every item's boxes)
+    if (d.creator && k.includes('.')) {
+      const at = wordItems(d).findIndex((it) => k.startsWith(it.id + '.'));
+      if (at >= 0) setCrItem(at);
+    }
     if (seqOn) {
       const at = pageOfKey(d, k);
       if (at >= 0 && at !== slide) setSlide(at);
@@ -1125,11 +1137,22 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const norm = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
     const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) });
     const pad = 6;
-    const b = boxes.find((t) => t.user && ux >= t.x - pad && ux <= t.x + t.w + pad && uy >= t.y - pad && uy <= t.y + t.h + pad);
-    if (!b) return false;
-    const n = norm(b.text);
-    const flist = fieldsOf(d);
-    const f = flist.find((x) => norm(d.text[x.key] ?? '') === n) ?? flist.find((x) => n.length > 1 && norm(d.text[x.key] ?? '').includes(n));
+    const at = (t: { x: number; y: number; w: number; h: number }) => ux >= t.x - pad && ux <= t.x + t.w + pad && uy >= t.y - pad && uy <= t.y + t.h + pad;
+    const b = boxes.find((t) => t.user && at(t));
+    const flist = d.creator ? fieldsOf(d).filter((x) => wordKeys.includes(x.key)) : fieldsOf(d);
+    const match = (text: Record<string, string>, n: string) => flist.find((x) => norm(text[x.key] ?? '') === n) ?? flist.find((x) => n.length > 1 && norm(text[x.key] ?? '').includes(n));
+    let f = b && match(d.text, norm(b.text));
+    if (!f && d.creator) {
+      // A grey placeholder is not a logged word: draw once more with every empty box holding its placeholder, and look there.
+      const filled = { ...d.text };
+      const words = docOf(d)?.fields;
+      for (const x of flist) {
+        const hint = words?.find((w) => w.key === x.key.slice(x.key.indexOf('.') + 1))?.placeholder?.[liveKit().lang === 'hi' ? 1 : 0] ?? x.placeholder;
+        if (!filled[x.key]?.trim() && hint) filled[x.key] = hint;
+      }
+      const ph = textBoxes({ template: d.tpl, photos: base, text: filled, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }).find((t) => t.user && at(t));
+      f = ph && match(filled, norm(ph.text));
+    }
     if (!f) return false;
     haptic();
     pickTool('words', false);
@@ -1142,6 +1165,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     setCoach(false);
     if (empty || !d.raw[slot]) return openSlot(slot);
     setSel(slot);
+    if (d.creator) setCrItem(Math.max(0, crItems(d).findIndex((it) => it.slot === slot || it.slot2 === slot)));
     pickTool('photos', false);
   };
   // The box of the words being edited, outlined on the card in every state (the card never zooms: with the keyboard up it just fits the room left).
@@ -1427,11 +1451,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                     <p className="hint">{s.copyHint}</p>
                   </div>
                 )}
-                {cr && d.creator && <TextOptions d={d} set={set} hi={lang === 'hi'} />}
+                {cr && d.creator && <ItemChips d={d} hi={lang === 'hi'} />}
                 {fields.map((f, i) => {
                   const warn = warns.find((w) => w.key === f.key);
                   // S3.2: with several items the list shows the item being edited (plus the lines every item shares); the keyboard bar still walks every line.
-                  if (cr && !kb && crOther.has(f.key.split('.')[0]) && f.key.includes('.')) return null;
+                  if (cr && (wordHidden(d, f.key) || (!kb && crOther.has(f.key.split('.')[0]) && f.key.includes('.')))) return null;
                   const off = !!cr && isOptional(d, f.key) && !isShown(d, f.key);
                   return (
                     <Fragment key={f.key}>
@@ -1478,6 +1502,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                     </Fragment>
                   );
                 })}
+                {cr && d.creator && <TextOptions d={d} set={set} hi={lang === 'hi'} />}
                 <p className="hint">
                   {s.textHint}{' '}
                   <button
@@ -1842,16 +1867,17 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </>
   );
+  const keepFocus = d.creator ? (ev: { preventDefault: () => void }) => ev.preventDefault() : undefined;
   const wordsPanel = (
     <div className={'words' + (wordSolo ? ' solo' : '') + (d.creator ? ' cr' : '')}>
       {wordSolo && (
-        <button className="wprev round" onClick={() => moveWord(-1)} aria-label={t2.prev}>
+        <button className="wprev round" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => moveWord(-1)} aria-label={t2.prev}>
           ‹
         </button>
       )}
       <div className="fields">{wordsBody}</div>
       {wordSolo && (
-        <button className="wnext round" onClick={() => moveWord(1)} aria-label={t2.next}>
+        <button className="wnext round" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => moveWord(1)} aria-label={t2.next}>
           ›
         </button>
       )}
@@ -2608,7 +2634,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         ? { value: profile ? 'profile' : 'puzzle', options: [{ id: 'puzzle', label: s.puzzleView }, { id: 'profile', label: s.profileView }], set: (id: string) => setProfile(id === 'profile') }
         : undefined;
   return (
-    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (cr && tool === 'look' ? ' cr-lk' : '') + (cr && tool === 'items' ? ' cr-it' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
+    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (cr && tool === 'look' ? ' cr-lk' : '') + (cr && tool === 'items' ? ' cr-it' : '') + (cr && tool === 'words' ? ' cr-wd' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
       <header className="v2-top">
         <button className="v2-back" onClick={onBack} aria-label={s.back}>
           ←

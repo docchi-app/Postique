@@ -3,7 +3,7 @@ import { haptic } from '../../ui/motion';
 import { liveKit } from '../live';
 import { TYPE_PAIRS, type CreatorType, type Size, type TypePair } from '../contract';
 import { PHRASES, WORDS_STR } from '../strings-b3';
-import { crItems, docOf, setCrItem, useCrItem } from './model';
+import { docOf, setCrItem, useCrItem, wordItems } from './model';
 
 /*
  * The Words panel pieces (S3.2, mockup 2) that sit around the Editor's field list: Type pairs, Size S/M/L, Aa/AA, align, the item switcher ("Item 1 of 3"),
@@ -12,27 +12,35 @@ import { crItems, docOf, setCrItem, useCrItem } from './model';
 type Set = (f: (d: Draft) => Draft) => void;
 const setType = (set: Set, p: Partial<CreatorType>) => (haptic(), set((x) => (x.creator ? { ...x, creator: { ...x.creator, type: { ...x.creator.type, ...p } } } : x)));
 
-/** The text options and the item switcher, above the field list (hidden while the keyboard bar is up: CSS). */
+/** The item switcher, above the field list (hidden while the keyboard bar is up: CSS). */
+export function ItemChips({ d, hi }: { d: Draft; hi: boolean }) {
+  const T = WORDS_STR[hi ? 'hi' : 'en'];
+  const items = wordItems(d);
+  const cur = useCrItem(items.length);
+  if (items.length < 2) return null;
+  return (
+    <div className="cr-textopts">
+      <div className="hrow cr-wi" role="tablist">
+        {items.map((it, i) => (
+          <button key={it.id} role="tab" aria-selected={i === cur} className={'chip' + (i === cur ? ' on' : '')} onClick={() => (haptic(), setCrItem(i))}>
+            {T.item(it.n)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The text options, below the field list: the words come first (hidden while the keyboard bar is up: CSS). */
 export function TextOptions({ d, set, hi }: { d: Draft; set: Set; hi: boolean }) {
   const T = WORDS_STR[hi ? 'hi' : 'en'];
   const t = d.creator!.type;
   const doc = docOf(d);
   const sizes: Size[] = doc?.type.sizes ?? ['S', 'M', 'L'];
   const pairs: TypePair[] = doc?.type.pairs ?? TYPE_PAIRS;
-  const items = crItems(d);
-  const cur = useCrItem(items.length);
   const latin = !hi && liveKit().lang !== 'hi';
   return (
     <div className="cr-textopts">
-      {items.length > 1 && (
-        <div className="hrow cr-wi" role="tablist">
-          {items.map((it, i) => (
-            <button key={it.id} role="tab" aria-selected={i === cur} className={'chip' + (i === cur ? ' on' : '')} onClick={() => (haptic(), setCrItem(i))}>
-              {T.item(it.n)}
-            </button>
-          ))}
-        </div>
-      )}
       <div className="cr-orow">
         <span className="cr-ol">{T.type}</span>
         <div className="hrow cr-pairs" role="group" aria-label={T.type}>

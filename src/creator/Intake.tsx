@@ -17,6 +17,7 @@ import { templateName } from '../drafts/store';
 import type { Draft } from '../ui/Editor';
 import { sharedNotice, type SharedBatch } from '../platform/shareKit';
 import { createCreatorDraft } from './draft';
+import { ownPhotosOnly } from './panels/model';
 import { JOBS, templateFor } from './jobs';
 import { useKit } from './live';
 import { kitStore } from './kitStore';
@@ -325,7 +326,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
           const text = { [headlineKey(job)]: freshText(postLang(kit)) };
           const create = async () => {
             // The photos reach Recent (A's kit store) as well as the new post.
-            void kitStore.addPhotos(shared.map((s) => s.file), 'creator').catch(() => undefined);
+            if (!ownPhotosOnly(job)) void kitStore.addPhotos(shared.map((s) => s.file), 'creator').catch(() => undefined);
             return createCreatorDraft({ job, fmt, text, photos: shared.map((s) => ({ blob: s.file, ow: s.ow, oh: s.oh, name: s.file.name, img: s.img })) });
           };
           return [{ key: job, tplId, job, text, title: t[title], sub: t[sub], pick: run(job, create) }];

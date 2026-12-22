@@ -22,7 +22,7 @@ import { isHi } from '../templates/creator/paint';
  * 1 tap per change at full; the state is kept through a sequence (M → L → L·ticket → deep → Bold) and autosaves through the editor-v2 queue (api.set).
  */
 export type CreatorToolId = 'items' | 'music' | 'words' | 'look';
-export type CreatorToolsApi = { set: (f: (d: Draft) => Draft) => void; hi: boolean; /** The Editor's photo pickers: many (Add item) and one (an empty item's slot). */ addPhotos: () => void; fillSlot: (slot: number) => void; /** Photo spots that may look soft where they sit, and the Editor's note for one. */ soft?: number[]; openNote?: (slot: number) => void };
+export type CreatorToolsApi = { set: (f: (d: Draft) => Draft) => void; hi: boolean; /** The Editor's photo pickers: many (Add item) and one (an empty item's slot). */ addPhotos: () => void; fillSlot: (slot: number) => void; /** Photo spots that may look soft where they sit, and the Editor's note for one. */ soft?: number[]; openNote?: (slot: number) => void; /** The photo picked on the picture or a thumbnail. */ sel?: number | null; onSel?: (slot: number) => void };
 export type CreatorTools = {
   /** The tool bar, in order. Colour and Type live inside Look; Music on any post with a video format (hasVideo). */
   tools: CreatorToolId[];
@@ -45,7 +45,7 @@ export function creatorTools(d: Draft, api: CreatorToolsApi): CreatorTools | nul
     // One order on every job: Items · Words · Look · Music (Music last, only when the post has video: hasVideo).
     tools: hasVideo(d) ? ['items', 'words', 'look', 'music'] : ['items', 'words', 'look'],
     subs: subsFor(d),
-    items: () => <ItemsPanel d={d} set={api.set} hi={api.hi} addPhotos={api.addPhotos} fillSlot={api.fillSlot} soft={api.soft} openNote={api.openNote} />,
+    items: () => <ItemsPanel d={d} set={api.set} hi={api.hi} addPhotos={api.addPhotos} fillSlot={api.fillSlot} soft={api.soft} openNote={api.openNote} sel={api.sel} onSel={api.onSel} />,
     look: (horizontal, sub) => <LookPanel d={d} set={api.set} hi={api.hi} horizontal={horizontal} forceSub={sub} />,
   };
 }

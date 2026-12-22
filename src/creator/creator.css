@@ -1102,3 +1102,27 @@ html[lang='hi'] .cr-look .cr-frame svg {
 /* R1 fix-3: Layout row (pills with a tiny slot diagram) */
 .cr-lay { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .cr-lay .lay-g { flex: none; }
+
+/* Keyboard up: the box takes the whole row (the on/off switch waits until the keyboard is down); the arrows and Done sit under it. */
+.words.cr.solo .field.cur {
+  grid-column: 1 / -1;
+  padding-right: 0;
+}
+.words.cr.solo .field.cur .ci-sw {
+  display: none;
+}
+.words.cr.solo .wprev,
+.words.cr.solo .wnext,
+.words.cr.solo .wdone {
+  grid-row: 3;
+}
+
+.ci-inside {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+/* Words at half: the item chips plus the first box show whole above the tab bar. */
+.editor.v2.cr-wd:not(.kb) .a-sheet { --a-half-x-t: 84px; --a-half: var(--a-half-t); } /* over the measured fit: Words is taller than the one-row tools */

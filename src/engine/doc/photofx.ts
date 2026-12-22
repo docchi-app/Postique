@@ -16,7 +16,13 @@ export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): I
   let m = cache.get(img.el as object);
   if (!m) cache.set(img.el as object, (m = new Map()));
   const hit = m.get(key);
-  if (hit && hit.w === Math.round(img.w) ) return hit;
+  if (hit && hit.w === Math.round(img.w)) {
+    // the pixels are cached, the person's crop pick is not: it can change on the same picture
+    if (hit.bias === img.bias) return hit;
+    const again = { ...hit, bias: img.bias };
+    m.set(key, again);
+    return again;
+  }
   const top = Math.min(0.3, Math.max(0, crop?.top ?? 0));
   const bot = Math.min(0.3, Math.max(0, crop?.bottom ?? 0));
   const sy = Math.round(img.h * top);

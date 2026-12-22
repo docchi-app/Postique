@@ -90,7 +90,9 @@ export async function buildCreatorDraft(o: CreatorDraftIn): Promise<Draft> {
     }),
   );
   if (o.photos.length && !raw.some(Boolean)) throw new Error('createCreatorDraft: none of the photos could be read');
-  const draft: Draft = { ...base, raw, watermark: false, text: { ...base.text, ...day1Of(o.job), ...o.text }, creator: creatorState(o.job, o.fmt, look, { perFrame: tpl.seq?.perPage ?? 1, src: o.src }) };
+  // a shared-in chat screenshot keeps the top of the chat, like one added in the editor
+  const crop = o.job === 'cr-love' ? base.crop.map(() => 'top' as const) : base.crop;
+  const draft: Draft = { ...base, raw, crop, watermark: false, text: { ...base.text, ...day1Of(o.job), ...o.text }, creator: creatorState(o.job, o.fmt, look, { perFrame: tpl.seq?.perPage ?? 1, src: o.src }) };
   return draft;
 }
 

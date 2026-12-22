@@ -157,11 +157,16 @@ async function trim(t: IDBTransaction, side: RecentSide) {
   }
 }
 
+/** A phone screenshot (a chat): much taller than any camera photo. Such a picture stored as Recent by an earlier build is never offered again. */
+const isScreenshot = (p: KitPhoto | undefined) => !!p && p.oh / p.ow >= 1.9;
+
 export const listRecentIds = (side: RecentSide) =>
-  tx(['recent'], 'readonly', async (t) => {
+  tx(['recent', 'photos'], 'readonly', async (t) => {
     const all = (await wrap(t.objectStore('recent').index('side').getAll(side))) as RecentRow[];
     const from = Date.now() - RECENT_DAYS * 864e5;
-    return all.filter((r) => r.ts >= from).sort((a, b) => b.ts - a.ts);
+    const live = all.filter((r) => r.ts >= from).sort((a, b) => b.ts - a.ts);
+    const shot = await Promise.all(live.map(async (r) => isScreenshot((await wrap(t.objectStore('photos').get(r.id))) as KitPhoto | undefined)));
+    return live.filter((_, i) => !shot[i]);
   });
 
 export const listStarIds = () => tx(['star'], 'readonly', async (t) => ((await wrap(t.objectStore('star').getAll())) as StarRow[]).sort((a, b) => b.ts - a.ts));
