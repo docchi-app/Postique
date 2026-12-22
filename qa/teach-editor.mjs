@@ -220,6 +220,7 @@ await step('D', async () => {
   await pick(page, addBtn(page), await file(page, 'extra'));
   await tap(page.locator('.ci-rm:visible').first());
   await pause(page);
+  await words(page);
   const opened = await pick(page, page.locator('.pchip.add:visible').first(), await file(page, 'again'));
   ok('D: the + beside the slide numbers opens the photo picker', opened);
 });
