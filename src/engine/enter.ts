@@ -37,10 +37,7 @@ const ONE_LINE = new Set(
 );
 
 /** Fields whose own drawing cannot show a second line yet (it would be cut, run together or lie over other words). They move out in slice 1b. */
-export const ENTER_LATER = new Set(
-  [
-  ].flatMap((s) => s.split(' ')),
-);
+export const ENTER_LATER = new Set<string>();
 
 /** A Creator post keeps its words from format to format, so its lists are by job: the format suffix is dropped. */
 const jobId = (templateId: string) => (templateId.startsWith('cr-') ? templateId.replace(/-(feed45|status916|reel916)$/, '') : templateId);
