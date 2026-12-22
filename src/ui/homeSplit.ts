@@ -45,6 +45,18 @@ const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profil
 export const SPLIT: Record<Side, HomeCard[]> = {
   personal: (
     [
+      ['w5-album', 'Taped prints and handwritten notes', { isNew: true }],
+      ['w5-torn', 'Big photos with torn edges', { isNew: true }],
+      ['w5-tone', 'Lots of photos on one colour', { isNew: true }],
+      ['w5-ribbon', 'Instant photos along a ribbon', { isNew: true }],
+      ['w5-magazine', 'Your photos as a magazine', { isNew: true }],
+      ['w5-gutter', 'A clean grid that keeps going', { isNew: true }],
+      ['w5-over', 'Prints lying on big photos', { isNew: true }],
+      ['w5-contact', 'Photos on black, like film', { isNew: true }],
+      ['w5-white-room', 'A gallery wall of your photos', { isNew: true }],
+      ['w5-long-view', 'Edge-to-edge photos, few words', { isNew: true }],
+      ['w5-by-hand', 'Loose prints and handwriting', { isNew: true }],
+      ['w5-inset', 'A print over every join', { isNew: true }],
       WRAPPED12,
       ['w3-wrapped12-reel', 'Your year, one beat a month', { isNew: true, kind: 'reel' }],
       ['w3-ekdor', 'Kites, rooftops, one long day', { isNew: true, kind: 'reel' }],
@@ -96,6 +108,18 @@ export const SPLIT: Record<Side, HomeCard[]> = {
  */
 export const NOTIF_NAME: Record<string, string> = {
   'w3-wrapped12-reel': 'Year Reel',
+  'w5-album': 'Album',
+  'w5-torn': 'Torn paper',
+  'w5-tone': 'One tone',
+  'w5-ribbon': 'Ribbon',
+  'w5-magazine': 'Photo issue',
+  'w5-gutter': 'White lines',
+  'w5-over': 'Photo stack',
+  'w5-contact': 'Contact page',
+  'w5-white-room': 'White room',
+  'w5-long-view': 'Long view',
+  'w5-by-hand': 'By hand',
+  'w5-inset': 'Photo prints',
   'w0-dump': 'Photo dump',
   'w1-trip': 'Trip',
   'w1-birthday': 'Birthday',

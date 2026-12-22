@@ -7,6 +7,7 @@ import { TEMPLATES } from '../src/templates';
 import { DRAFTS as DRAFTS0, DRAFT_COPY as COPY0 } from '../src/templates/wave0';
 import { WAVE1, DRAFT_COPY as COPY1 } from '../src/templates/wave1';
 import { DRAFT_COPY as COPY3 } from '../src/templates/wave3';
+import { DRAFT_COPY as COPY5 } from '../src/templates/wave5';
 import { shrinkLog } from '../src/templates/wave0/kit';
 import { inputSeconds, inputSeqPages, inputTiming, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { stats as beatStats } from '../src/engine/beat/transitions';
@@ -44,7 +45,7 @@ export type TextMode = 'default' | 'hinglish' | 'en' | 'hi' | 'realhi';
 
 /** Wave 0 and wave 1 templates, and their Hinglish / Hindi example copy (the mockup and hardening scripts read these). */
 const DRAFTS: Template[] = [...DRAFTS0, ...WAVE1];
-const DRAFT_COPY = { ...COPY0, ...COPY1, ...COPY3 };
+const DRAFT_COPY = { ...COPY0, ...COPY1, ...COPY3, ...COPY5 };
 
 const real = new Map<string, Img>();
 
