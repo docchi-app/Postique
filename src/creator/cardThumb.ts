@@ -10,6 +10,7 @@ import type { Fmt, Kit, Look } from './contract';
 import { SHARP_PX } from './live';
 import { ALL_VARIANTS, JOBS } from './jobs';
 import { loadCreatorFonts } from './fonts';
+import { openingGreet } from './festivalDays';
 
 const W = 440;
 
@@ -39,7 +40,8 @@ export async function cardThumb(t: Template, kit: Kit, photos: Img[], look?: Loo
   const input: RenderInput = {
     template: t,
     photos: slots,
-    text: Object.fromEntries(t.fields.map((f) => [f.key, f.value])),
+    // the Festival card opens on the same greeting as its post
+    text: { ...Object.fromEntries(t.fields.map((f) => [f.key, f.value])), ...(job?.job.id === 'cr-fest' ? { greet: openingGreet(kit.lang === 'hi') } : {}) },
     accent: t.accents[0],
     watermark: false,
     grid: defaultGrid(t),

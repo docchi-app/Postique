@@ -11,6 +11,7 @@ import { templateOf } from '../drafts/codec';
 import { toast } from '../platform/toast';
 import { haptic } from '../ui/motion';
 import { cardThumb } from './cardThumb';
+import { openingGreet } from './festivalDays';
 import { loadCreatorFonts } from './fonts';
 import { dotted, Sep } from './Dot';
 import { ColourSheet } from './ColourSheet';
@@ -37,7 +38,7 @@ import { pickToday, skipped, dayKey, type TodayJob, type Today, type TodayPhoto,
 import './creator.css';
 
 /** What a kit looks like to a drawing: everything but its photo list (photos are part of each card's own key). */
-export const kitHash = (k: Kit) => hashOf({ n: k.name, k: k.kind, l: k.lang, c: k.colour, s: k.signature, w: k.wa?.number, h: k.handle, y: k.city, p: k.priceLists, g: k.logoId });
+export const kitHash = (k: Kit) => hashOf({ n: k.name, k: k.kind, l: k.lang, c: k.colour, s: k.signature, w: k.wa?.number, h: k.handle, y: k.city, p: k.priceLists, g: k.logoId, f: openingGreet(false) });
 
 const hasPriceList = (k: Kit) => k.priceLists.some((l) => l.items.some((i) => i.name.trim()));
 /** The jobs the Creator side lists for this kit: the price-list card is always there once there is a shop ("Add your prices" until it has a list). */
