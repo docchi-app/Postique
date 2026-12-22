@@ -2,9 +2,10 @@
  * Before/after sweep (Fix BA, §9.7, D-079): the BEFORE photo fills the box; the AFTER photo is revealed from the left up to the knob, a 4 px Paper line
  * with a 56 px knob. Still (no clock) = the split at the middle; in a clip the knob starts at the left edge on the part's beat and sweeps to the middle
  * (the `sweep` motion part, ~1.2 s), then holds, so the settle pose IS the still. Both halves share one box, one crop and one house grade.
+ * A Reel has no motion clock: the same sweep runs on the beat clock, once in each pair's segment, and is at rest before the cut.
  */
 import { moveOf } from './moves';
-import { poseOf, type PartSpec } from './motion';
+import { motionLevel, poseOf, type PartSpec } from './motion';
 import type { Rt } from './draw';
 import type { Layer, PBox } from './types';
 
@@ -13,7 +14,14 @@ const SPEC: PartSpec = { move: 'sweep', t: 2, dur: 1.2 };
 /** The knob's x for the box `b` (settle = middle). */
 export function knobX(rt: Rt, b: PBox): number {
   const mid = b.x + b.w / 2;
-  if (!rt.mo || rt.mo.level === 'none') return mid;
+  if (!rt.mo) {
+    const bt = rt.beat;
+    if (!bt || bt.still || bt.outro || motionLevel(rt.look) === 'none') return mid;
+    const wait = Math.min(0.2, bt.segLen * 0.1);
+    const u = Math.min(1, Math.max(0, (bt.segT - wait) / Math.min(1.2, bt.segLen * 0.6)));
+    return b.x + (b.w / 2) * u * u * (3 - 2 * u);
+  }
+  if (rt.mo.level === 'none') return mid;
   const spec = rt.doc.motion?.parts?.sweep ?? SPEC;
   const p = poseOf(rt.mo, spec);
   if (p.a <= 0) return mid;

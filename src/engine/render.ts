@@ -93,7 +93,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   // exactly 3.2 s (frame 96) is a video frame, not the still: `video` says so.
   const still = !!timing && !!spec && !video && t === STILL_TIME;
   const tt = still && timing && spec ? stillSeconds(spec, timing) : t;
-  const clock = timing ? beatClock(timing, tt, input.template.slots) : undefined;
+  const clock = timing ? { ...beatClock(timing, tt, input.template.slots), still } : undefined;
   // Transitions run on a whole video frame only: not on a view of a strip, a profile or a dry run, and never on a still (a saved picture, a
   // thumbnail): no wash, no glitch, whatever the music's timing puts near that moment.
   const live = !!clock && !!timing && !!spec && !!input.reel && !still && !view && !input.strip && !ladder.rec;

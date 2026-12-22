@@ -29,6 +29,7 @@ import { templateFor } from '../jobs';
 import { creatorDraw, liveKit } from '../live';
 import { withPerFrame } from '../../engine/doc/compile';
 import { docById, perFrameFor } from '../panels/model';
+import { recast } from '../panels/format';
 import { kitStore } from '../kitStore';
 import type { CaptionFacts } from './caption';
 
@@ -49,7 +50,8 @@ export function variantOf(d: Draft, fmt: Fmt): Draft | null {
   const tpl = id ? templateOf(id) : undefined;
   if (!tpl) return null;
   const per = perFrameFor(docById(tpl.id), c.perFrame);
-  return { ...d, tpl: withPerFrame(tpl, per), watermark: false, creator: { ...c, perFrame: per, fmt: fmt === 'story916' ? 'status916' : fmt } };
+  const to = withPerFrame(tpl, per);
+  return { ...d, ...(tpl.id === d.tpl.id ? {} : recast(d, to)), tpl: to, watermark: false, creator: { ...c, perFrame: per, fmt: fmt === 'story916' ? 'status916' : fmt } };
 }
 
 /** The kit a render draws with: the live one, with the number the person just gave. */

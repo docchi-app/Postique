@@ -13,6 +13,8 @@ export type Img = {
   src?: File;
   /** An empty spot in the editor preview: drawn as a grey box with a "+", never in a saved file. */
   ph?: boolean;
+  /** The blurred stand-in a saved file puts in an empty spot (neutral.ts). A Reel does not count it as a photo. */
+  fill?: boolean;
   /** A sample photo (a stock picture shown until the person adds their own). Never saved, never analysed. */
   sample?: SampleMark;
   /**
