@@ -2,8 +2,8 @@
  * Party table: a birthday carousel (cover, 1–8 photo slides, a thank-you slide; 3 to 10 slides, 6 to start with; wave 4, Personal).
  * Concept: one long cut-paper party table and one string of bunting run unbroken across the slides, so a swipe walks along the table.
  * Layout: photos first. The cover photo is full bleed and runs on into slide 2; the other slides are paper prints on one grid (one
- * big, a pair, a big and a small, three), and the right-hand print of every photo slide runs over the seam, so there is always more
- * to swipe to. Small things stand on the table: the cake with a candle per year, presents, cups, sweets, hats, the cake cut.
+ * big, a pair, a big and a small, three). The cover photo, the one big print and the big print of "big and small" run a little over
+ * the seam, so there is more to swipe to; every other print stays whole inside its slide, so no face is cut in half. Small things stand on the table: the cake with a candle per year, presents, cups, sweets, hats, the cake cut.
  * Type: Anton (the name, cut out of paper) + Caveat (the lines written on the cloth).
  * Each slide paints its own stretch of the table, clipped to the slide, with its neighbours' things too, so a slide saved alone
  * joins the next one exactly.
@@ -19,13 +19,15 @@ import { SH, SW, TAU, fit, fitLines, paintLines, printAt, rise, seeded } from '.
 /** Where the table's top edge is, the same on every slide: the cloth is the bottom quarter. */
 const T = 336;
 /**
- * How far a photo runs over the seam into the next slide. Prints on the next slide start right of it. It stays under the 48 units
- * the engine draws past a slide, so a slide saved alone still shows the piece that came from the one before.
+ * How far a big photo runs over the seam into the next slide. It stays under the 48 units the engine draws past a slide, so a slide
+ * saved alone still shows the piece that came from the one before.
  */
-const OVER = 40;
-/** Prints sit between these: L leaves room for the photo coming in from the left, R runs over the seam. */
-const L = OVER + 14;
-const R = SW + OVER - 4;
+const OVER = 36;
+/** The margin at a slide's edges and the gap between prints. */
+const G = 12;
+/** Where a print that runs over the seam ends, and where one that stays inside does. */
+const R = SW + OVER;
+const IN = SW - G;
 const TOP = 46;
 const CREAM = '#FFF6E4';
 const BUTTER = '#FFEDBF';
@@ -36,6 +38,15 @@ const PLUM = '#8C2F45';
 const COLS = [PINK, GOLD, TEAL, PLUM];
 
 type Ctx = CanvasRenderingContext2D;
+
+/**
+ * The last slide on each canvas that ran a photo over its right seam. The slides are drawn in order in one pass (the one before is
+ * always drawn with the one on screen), so a slide can ask whether something is coming in from its left and start clear of it.
+ */
+const spill = new WeakMap<Ctx, number>();
+const runsOver = (a: SlideArgs, on: boolean) => spill.set(a.ctx, on ? a.i : -9);
+/** The left edge of this slide's prints. */
+const leftOf = (a: SlideArgs) => (spill.get(a.ctx) === a.i - 1 ? OVER : 0) + G;
 
 const scaleOf = (ctx: Ctx) => {
   const m = ctx.getTransform();
@@ -322,15 +333,15 @@ function small(ctx: Ctx, cx: number, k: number, paint: () => void) {
 function things(ctx: Ctx, j: number, n: number, age: number) {
   if (j < 0 || j >= n) return;
   const x = j * SW;
-  if (j === n - 1) return small(ctx, x + 282, 0.92, () => cutCake(ctx, x + 268));
+  if (j === n - 1) return small(ctx, x + 300, 0.72, () => cutCake(ctx, x + 268));
   if (j === 0) {
     balloon(ctx, x + 10, 206, 22, PINK, 7);
     balloon(ctx, x + 33, 240, 17, GOLD, -6);
-    return cake(ctx, x + 296, age);
+    return small(ctx, x + 300, 0.82, () => cake(ctx, x + 300, age));
   }
   const s = x + SW;
   const kind = (j - 1) % 4;
-  small(ctx, s, 0.72, () => {
+  small(ctx, s, 0.64, () => {
     if (kind === 0) {
       gift(ctx, s - 36, 44, 40, TEAL, GOLD);
       gift(ctx, s + 6, 33, 26, PINK, CREAM);
@@ -389,16 +400,39 @@ function onCloth(a: SlideArgs, str: string, size: number, col: string, tag: stri
   ctx.textAlign = 'left';
 }
 
-/** The name, each Latin letter cut out on its own and set down a little askew; Hindi stays joined. */
-function cutName(a: SlideArgs, name: string) {
+/**
+ * The cover's words: the name and the line under it, centred together in the red band below the lace. The name is cut out letter by
+ * letter and set down a little askew; Hindi stays joined.
+ */
+function coverWords(a: SlideArgs, name: string, under: string) {
   const { ctx, x, t } = a;
+  /** The middle of the band between the lace (T + 25) and the foot of the slide. */
+  const mid = (T + 25 + SH) / 2;
+  if (!name) return rise(ctx, prog(t, 0.6, 0.5), 6, () => onCloth(a, under, 38, BUTTER, 'table sub', mid));
   const hi = isDevanagari(name);
   const s = hi ? name : name.toUpperCase();
-  const size = fit(ctx, (z) => f(hi ? 700 : 400, z, ANTON), s, SW - 56, hi ? 42 : 56, 20, 'table name');
-  const base = T + (hi ? 67 : 76);
+  const size = fit(ctx, (z) => f(hi ? 700 : 400, z, ANTON), s, SW - 48, hi ? 36 : 44, 18, 'table name');
+  ctx.textAlign = 'left';
+  const m = ctx.measureText(s);
+  const up = m.actualBoundingBoxAscent;
+  const down = m.actualBoundingBoxDescent;
   const parts = hi ? [s] : [...s];
   const sp = hi ? 0 : size * 0.035;
   const widths = parts.map((c) => ctx.measureText(c).width);
+  const hiSub = isDevanagari(under);
+  const l = fitLines(ctx, (z) => f(700, z, hiSub ? SANS : HAND), under, SW - 56, 1, hiSub ? 18 : 24, 14, 1, 'table sub');
+  const gap = hiSub || hi ? 8 : 7;
+  const subH = l.size * (hiSub ? 1.15 : 0.9);
+  const top = mid - (up + down + gap + subH) / 2;
+  const base = top + up;
+  rise(ctx, prog(t, 0.6, 0.5), 6, () => {
+    ctx.font = f(700, l.size, hiSub ? SANS : HAND);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = BUTTER;
+    paintLines(ctx, l, x + SW / 2, base + down + gap + l.size * (hiSub ? 0.85 : 0.65));
+    ctx.textAlign = 'left';
+  });
+  ctx.font = f(hi ? 700 : 400, size, ANTON);
   let cx = x + SW / 2 - (widths.reduce((p, q) => p + q, 0) + sp * (parts.length - 1)) / 2;
   const r = seeded(31);
   ctx.textAlign = 'left';
@@ -409,6 +443,7 @@ function cutName(a: SlideArgs, name: string) {
     const p = prog(t, 0.2 + i * 0.03, 0.4, easeBack);
     if (p > 0) {
       ctx.save();
+      ctx.font = f(hi ? 700 : 400, size, ANTON);
       ctx.translate(cx + w / 2, base - size * 0.4 + dy + (1 - p) * 10);
       ctx.rotate(rot);
       ctx.globalAlpha *= Math.min(1, p);
@@ -436,6 +471,7 @@ const coverSlide: Slide = {
   ],
   draw(a) {
     const { ctx, t, x, text } = a;
+    runsOver(a, true);
     // Full bleed, and on over the seam: the swipe starts on the cover.
     ctx.save();
     ctx.beginPath();
@@ -445,9 +481,7 @@ const coverSlide: Slide = {
     ctx.restore();
     table(a);
     const name = (text.name ?? '').trim();
-    const hi = isDevanagari(name + (text.sub ?? ''));
-    if (name) cutName(a, name);
-    rise(ctx, prog(t, 0.6, 0.5), 6, () => onCloth(a, underName(a, hi), name ? 27 : 40, BUTTER, 'table sub', name ? 426 : 398));
+    coverWords(a, name, underName(a, isDevanagari(name + (text.sub ?? ''))));
   },
 };
 
@@ -480,23 +514,35 @@ const body = (slots: number, photos: (a: SlideArgs) => void): Slide => ({
 /** Bottom of a print that stands behind the table. */
 const B = T + 12;
 
-/** One big print. */
-const single = body(1, (a) => print(a, a.photos[0], L, TOP, R, B, -0.012, GOLD));
+/** One big print, running over the seam. */
+const single = body(1, (a) => {
+  print(a, a.photos[0], leftOf(a), TOP, R, B, -0.012, GOLD);
+  runsOver(a, true);
+});
 /** Two tall prints side by side. */
 const pair = body(2, (a) => {
-  print(a, a.photos[0], L, TOP, 224, B, -0.012, PINK);
-  print(a, a.photos[1], 232, TOP + 16, R, B, 0.016, TEAL, 0.25);
+  const l = leftOf(a);
+  const w = (IN - l - G) / 2;
+  print(a, a.photos[0], l, TOP, l + w, B, -0.01, PINK);
+  print(a, a.photos[1], IN - w, TOP, IN, B, 0.01, TEAL, 0.25);
+  runsOver(a, false);
 });
-/** A big print and a small one laid over its lower corner. */
+/** A big print running over the seam and a small one over its lower left edge (a tenth of the big one's width). */
 const bigSmall = body(2, (a) => {
-  print(a, a.photos[0], 92, TOP, R, B, 0.012, TEAL);
-  print(a, a.photos[1], L - 6, 170, 164, 300, -0.06, PINK, 0.3);
+  const l = leftOf(a);
+  const w = l > G ? 112 : 126;
+  print(a, a.photos[0], R - (R - l - w) / 0.9, TOP, R, B, 0.01, TEAL);
+  print(a, a.photos[1], l, 150, l + w, 310, -0.035, PINK, 0.3);
+  runsOver(a, true);
 });
 /** Three: a tall one and two stacked beside it. */
 const three = body(3, (a) => {
-  print(a, a.photos[0], L, TOP, 236, B, -0.01, GOLD);
-  print(a, a.photos[1], 244, TOP + 2, R, 190, 0.02, PINK, 0.22);
-  print(a, a.photos[2], 244, 196, R, B, -0.018, TEAL, 0.34);
+  const l = leftOf(a);
+  const m = l + (IN - l - G) * 0.56;
+  print(a, a.photos[0], l, TOP, m, B, -0.008, GOLD);
+  print(a, a.photos[1], m + G, TOP, IN, 188, 0.014, PINK, 0.22);
+  print(a, a.photos[2], m + G, 200, IN, B, -0.012, TEAL, 0.34);
+  runsOver(a, false);
 });
 
 const todayDate = byDate((c) => ({
@@ -514,17 +560,18 @@ const endSlide: Slide = {
   },
   draw(a) {
     const { ctx, t, x, text } = a;
-    print(a, a.photos[0], L, TOP, 306, B, -0.016, GOLD);
+    print(a, a.photos[0], leftOf(a), TOP, IN, B, -0.012, GOLD);
+    runsOver(a, false);
     table(a);
     const date = (text.date ?? '').trim();
-    rise(ctx, prog(t, 0.5, 0.5), 6, () => onCloth(a, text.thanks ?? '', 30, CREAM, 'table thanks', date ? 390 : 400));
+    rise(ctx, prog(t, 0.5, 0.5), 6, () => onCloth(a, text.thanks ?? '', 27, CREAM, 'table thanks', date ? 397 : 405));
     if (date) {
       const face = isDevanagari(date) ? SANS : HAND;
       const s = fit(ctx, (z) => f(700, z, face), date, SW - 80, face === SANS ? 14 : 19, 12, 'table date');
       ctx.font = f(700, s, face);
       ctx.fillStyle = BUTTER;
       ctx.textAlign = 'center';
-      paintText(ctx, date, x + SW / 2, 436);
+      paintText(ctx, date, x + SW / 2, 439);
       ctx.textAlign = 'left';
     }
   },
@@ -581,8 +628,8 @@ export const partyTableTpl = defineSeq({
     max: 8,
     def: 4,
     fixed: 2,
-    fixedSamples: ['cake-candles', 'cake-after'],
-    samplePool: ['party-balloons', 'friends-beach-backs', 'cake-after', 'friends-sunset-backs', 'holi-colour', 'cake-candles', 'dupatta-turned', 'road-trip-feet'],
+    fixedSamples: ['cake-candles', 'friends-two-now'],
+    samplePool: ['friends-sunset-backs', 'friends-beach-backs', 'silhouette-window', 'party-balloons', 'holi-colour', 'friends-roadtrip', 'hands-linked', 'cake-after', 'vintage-then', 'friends-citylights', 'dupatta-turned', 'bangles-hands', 'road-trip-feet'],
     unit: { en: ['Photo slide', 'Photo slides'], hi: ['फ़ोटो स्लाइड', 'फ़ोटो स्लाइड'] },
     badge: { en: '3–10 slides', hi: '3–10 स्लाइड' },
     bank,
