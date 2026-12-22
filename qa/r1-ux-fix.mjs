@@ -140,10 +140,10 @@ await step('3', async () => {
   const { page } = await open();
   await job(page, 'cr-reel');
   // the placeholder in the picture, tapped from the Items panel
-  // the name box of the Product reel: 72,980 780x220 of the 1080x1920 picture
+  // the name box of the Product reel: 72,980 780x220 of the 1080x1920 picture; a one-line name sits at its foot
   ok('3 the picture shows a grey "Product name"', /Product/.test(await drawn(page)));
   const r = await page.locator('.preview-canvas').first().boundingBox();
-  await page.touchscreen.tap(r.x + (200 / 1080) * r.width, r.y + (1040 / 1920) * r.height);
+  await page.touchscreen.tap(r.x + (200 / 1080) * r.width, r.y + (1160 / 1920) * r.height);
   await pause(page, 900);
   ok('3 tapping it opens its box', (await page.evaluate(() => document.activeElement?.dataset?.key)) === 'name');
   await page.evaluate(() => document.activeElement?.blur());

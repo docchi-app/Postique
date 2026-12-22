@@ -104,6 +104,7 @@ export function drawWord(rt: Rt, value: string, a: TextArgs) {
   if (!empty) markFit(r, a.tag, s);
   const centre = opt.centre;
   const x = centre ? a.box.x + a.box.w / 2 : a.box.x;
+  const topOf = (n: number) => (a.sink && n === 1 ? a.box.y + Math.max(0, a.box.h - lh * r.size) : a.box.y);
   if (empty) {
     // a placeholder looks like a placeholder: dimmed and italic, never logged (preview only, X2)
     ctx.save();
@@ -112,12 +113,13 @@ export function drawWord(rt: Rt, value: string, a: TextArgs) {
     ctx.fillStyle = a.col;
     ctx.textAlign = centre ? 'center' : 'left';
     ctx.textBaseline = 'alphabetic';
-    r.lines.forEach((ln, i) => ctx.fillText(ln, x, a.box.y + i * lh * r.size + r.size * 0.85));
+    const y0 = topOf(r.lines.length); // where the typed word will sit: the grey word, the tap and the real one agree
+    r.lines.forEach((ln, i) => ctx.fillText(ln, x, y0 + i * lh * r.size + r.size * 0.85));
     ctx.restore();
-    return { x0: a.box.x, x1: a.box.x + a.box.w, y0: a.box.y, y1: a.box.y + r.lines.length * lh * r.size, lh: lh * r.size, n: r.lines.length, empty: true };
+    return { x0: a.box.x, x1: a.box.x + a.box.w, y0, y1: y0 + r.lines.length * lh * r.size, lh: lh * r.size, n: r.lines.length, empty: true };
   }
   const lines = a.role === 'display' && !track ? balanced(ctx, s, a.box.w, r, font(r.size)) : r.lines;
-  const y = a.sink && lines.length === 1 ? a.box.y + Math.max(0, a.box.h - lh * r.size) : a.box.y;
+  const y = topOf(lines.length);
   const e = txt(cx, '', x, y, { role: 'body', font: font(r.size), size: r.size, lines, col: a.col, align: centre ? 'center' : 'left', lead: lh, pill: a.pill, loud: a.loud, tag: a.tag, hi, track: track ? track : undefined });
   return { ...e, empty: false };
 }
