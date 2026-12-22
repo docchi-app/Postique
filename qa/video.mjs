@@ -151,7 +151,10 @@ for (const c of cases) {
     if (pts.length !== plan.frames) fail(`${c.label}: ${pts.length} frames, the plan has ${plan.frames}`);
     if (c.frames && plan.frames !== c.frames) fail(`${c.label}: the plan has ${plan.frames} frames, want ${c.frames}`);
     const sec = plan.frames / FPS;
-    if (c.reel.len === 'short' && (sec < 7 || sec > 10.6)) fail(`${c.label}: a Short of ${sec.toFixed(2)} s`);
+    // Twelve frames is always seven bars of its song (D-095), so its Short is exactly that long; every other Short is 7 to 10.6 s.
+    const bars7 = c.id === 'w3-wrapped12-reel' && c.reel.len === 'short' ? (c.reel.music ? (7 * 4 * 60) / c.reel.music.bpm : 11.2) : 0;
+    if (bars7 && Math.abs(sec - bars7) > 0.1) fail(`${c.label}: a Short of ${sec.toFixed(2)} s, want ${bars7.toFixed(2)} s`);
+    if (!bars7 && c.reel.len === 'short' && (sec < 7 || sec > 10.6)) fail(`${c.label}: a Short of ${sec.toFixed(2)} s`);
     if (c.reel.len === 'long' && (sec < 15 || sec > 20.01)) fail(`${c.label}: a Long of ${sec.toFixed(2)} s`);
     const last = logs.splice(0).filter((l) => /re-encoded|bps:/.test(l));
     const retried = last.some((l) => /re-encoded/.test(l));
