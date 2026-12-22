@@ -153,6 +153,13 @@ export function fill(ctx: CanvasRenderingContext2D, img: Img | undefined, p: Spo
   ctx.restore();
 }
 
+/** A quiet darkening at the foot of a photo (origin at its centre), for light words that lie on it. */
+export function footShade(ctx: CanvasRenderingContext2D, w: number, h: number, deep = 190) {
+  const g = ctx.createLinearGradient(0, h / 2 - deep, 0, h / 2);
+  for (const [at, k] of [[0, 0], [0.4, 0.55], [1, 0.78]]) g.addColorStop(at, `rgba(12,10,8,${k})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(-w / 2, h / 2 - deep, w, deep);
+}
 /** A print: white paper `b` wide round the photo (`bb` at the foot), with a soft shadow. */
 export type Print = Spot & { b?: number; bb?: number };
 export function print(ctx: CanvasRenderingContext2D, img: Img | undefined, p: Print, col = '#FDFCF8', dark = 0.24) {

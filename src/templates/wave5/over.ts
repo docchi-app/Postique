@@ -5,7 +5,7 @@
  */
 import { grain } from '../../engine/draw';
 import { defineSeq, hindiCopy } from '../../engine/seq';
-import { CLOSE, DATE, NOTE, SH, SIGN, SW, TITLE, UNIT, bankOf, fill, monthYear, onPrint, page, prevPage, print, shadow, wordsOf, type Print, type Skin, type Spot } from './strip-b';
+import { CLOSE, DATE, NOTE, SH, SIGN, SW, TITLE, UNIT, bankOf, fill, footShade, monthYear, onPrint, page, prevPage, print, shadow, wordsOf, type Print, type Skin, type Spot } from './strip-b';
 
 /** Every full photo runs this far into the next slide. A slide's own may start anywhere from 0 to this, so any order of slides joins up. */
 const RUN = 100;
@@ -35,12 +35,7 @@ const skin: Skin<G> = (ctx, img, p, a) => {
     ctx.rect(-p.w / 2, -p.h / 2, p.w, p.h);
     ctx.clip();
     fill(ctx, img, p);
-    if (p.shade?.some((k) => a.text[k]?.trim())) {
-      const g = ctx.createLinearGradient(0, SH / 2 - 190, 0, SH / 2);
-      for (const [at, k] of [[0, 0], [0.4, 0.55], [1, 0.78]]) g.addColorStop(at, `rgba(12,10,8,${k})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(-p.w / 2, SH / 2 - 190, p.w, 190);
-    }
+    if (p.shade?.some((k) => a.text[k]?.trim())) footShade(ctx, p.w, SH);
     for (const q of reach) {
       ctx.save();
       ctx.translate(q.x - SW + q.w / 2 - p.x - p.w / 2, q.y + q.h / 2 - p.y - p.h / 2);
