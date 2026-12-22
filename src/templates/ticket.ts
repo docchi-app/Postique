@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { barcode, cover, fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
 import { isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
@@ -138,7 +139,7 @@ export const ticketTpl: Template = {
       spaced(ctx, k, cx, cy, 1);
       ctx.fillStyle = '#0B0B0C';
       fitFont(ctx, (s) => f(700, s, SANS), v, 130, 18, 10);
-      ctx.fillText(v, cx, cy + 22);
+      fillLines(ctx, v, cx, cy + 22, { lead: 16 });
     });
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#0B0B0C';
