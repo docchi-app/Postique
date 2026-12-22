@@ -2,7 +2,9 @@
 | Topic / keywords | File | Status | Key code (app repo) | Updated |
 |---|---|---|---|---|
 | How we work, roles, tiers, rotation | START.md, process.md | live | – | 2026-12-14 |
-| Current state, live sessions, what's next | NOW.md | live | – | 2026-12-14 |
+| Current state, live sessions, what's next (lead only) | NOW.md | live | – | 2026-12-22 |
+| Lessons: sessions, CI, OTA, QA traps | gotchas.md | live | – | 2026-12-22 |
+| Old NOW.md text (history) | archive/ | history | – | 2026-12-22 |
 | Code map, export sizes, pipeline, hot spots | architecture.md | live | src/engine/*, src/ui/* | 2026-12-14 |
 | UI colours, fonts, motion, touch targets | design-system.md | live | src/styles.css, ui/motion.ts | 2026-12-14 |
 | QA gate, definition of done, qa scripts | qa.md | live | qa/*.mjs | 2026-12-14 |
