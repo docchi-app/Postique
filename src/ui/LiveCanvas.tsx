@@ -195,6 +195,8 @@ export function LiveCanvas({
   const panSlotRef = useRef(panSlot);
   panSlotRef.current = panSlot;
   const frozen = useRef<number | null>(null);
+  /** The moment of the last frame painted: the one the person saw when they tapped a photo. */
+  const drawnSecs = useRef<number | null>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -437,7 +439,7 @@ export function LiveCanvas({
       }
       // A reel holds still while one of its photos is picked, or the photo would be gone before the finger reached it.
       if (panSlotRef.current !== undefined && (inp.reel || inp.template.beat)) {
-        frozen.current ??= secs;
+        frozen.current ??= drawnSecs.current ?? secs;
         secs = frozen.current;
         start.current = clock - secs * 1000;
       } else frozen.current = null;
@@ -557,6 +559,7 @@ export function LiveCanvas({
         if (g2d) drawCutOff(g2d, pan.current.slot);
       }
       drawnStamp = stamp();
+      drawnSecs.current = secs;
       lastDraw = now;
       if (!holding) raf = requestAnimationFrame(loop);
     }

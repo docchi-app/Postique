@@ -8,8 +8,8 @@ export async function run(check) {
       const s = await P.open({ lang });
       await s.page.setViewportSize({ width: w, height: h });
       const cards = s.page.locator('.grid .card');
-      // Home's order is the same in both languages: carousel 0, reel 13, story 25.
-      await cards.nth({ story: 25, carousel: 0, reel: 13 }[label]).click();
+      // Home's order is the same in both languages: carousel 0, reel 26, story 25.
+      await cards.nth({ story: 25, carousel: 0, reel: 26 }[label]).click();
       await s.page.waitForSelector('.v2-bar');
       await P.sleep(800);
       await P.U.addPhotosFrom(s.page, 6);
@@ -28,7 +28,7 @@ export async function run(check) {
         }
       }
       const r = await s.page.evaluate(() => {
-        const btn = [...document.querySelectorAll('.put-back')].find((e) => e.offsetParent);
+        const btn = [...document.querySelectorAll('.put-back')].find((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.closest('[aria-hidden]'));
         if (!btn) return null;
         const b = btn.getBoundingClientRect();
         // Uncovered at the middle and near both ends of its height.
