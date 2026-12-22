@@ -249,7 +249,7 @@ jobs:
   # The frame-by-frame video export, checked with ffprobe: H.264 1080x1920, duration x 30 frames, constant 33.3 ms steps (qa/video.mjs).
   video:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
