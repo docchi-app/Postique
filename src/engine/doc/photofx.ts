@@ -10,10 +10,11 @@ import type { PhotoCrop } from './types';
 export const NAME_LINE = 0.09;
 /**
  * A chat's header (status bar + name bar) has a fixed size on screen, so its share of the height grows on shorter phones: ~10% at 9:20, ~13% at 9:16.
- * A full screenshot loses at least this share of its WIDTH from the top, so the name bar is gone at every phone shape. Pictures the person already cut stay on `crop.top`.
+ * A tall picture loses at least this share of its WIDTH from the top, so the name bar is gone at every phone shape, also when the person trimmed the bottom of
+ * the screenshot first (it is shorter, the bar is not). Privacy wins over a line of chat. Only a picture near square or wider (cut down to the bubbles) stays on `crop.top`.
  */
-export const HEADER_OF_WIDTH = 0.3;
-const SCREENSHOT = 1.6;
+export const HEADER_OF_WIDTH = 0.32;
+const TALL = 1.2;
 const cache = new WeakMap<object, Map<string, Img>>();
 
 export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): Img | undefined {
@@ -29,7 +30,7 @@ export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): I
     m.set(key, again);
     return again;
   }
-  const header = crop?.top && img.h / img.w >= SCREENSHOT ? (HEADER_OF_WIDTH * img.w) / img.h : 0;
+  const header = crop?.top && img.h / img.w >= TALL ? (HEADER_OF_WIDTH * img.w) / img.h : 0;
   const top = Math.min(0.3, Math.max(0, crop?.top ?? 0, header));
   const bot = Math.min(0.3, Math.max(0, crop?.bottom ?? 0));
   const sy = Math.round(img.h * top);

@@ -191,6 +191,30 @@ await page.evaluate(async () => {
       out.push(['B2 Post → Story after Reorder keeps each name on its photo', pairs(st) === pairs(swapped), `${pairs(swapped)} -> ${pairs(st)}`]);
       return out;
     },
+    async N1() {
+      // Customer love, exported: a magenta header 31% of the width, at every screenshot shape
+      const out = [];
+      for (const r of [1.33, 1.5, 1.59, 1.78, 2.22]) {
+        const src = Object.assign(document.createElement('canvas'), { width: 1080, height: Math.round(1080 * r) });
+        const g = src.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, 1080, src.height);
+        g.fillStyle = '#ff00ff';
+        g.fillRect(0, 0, 1080, 335);
+        const blob = await new Promise((res) => src.toBlob(res, 'image/png'));
+        const d = await buildCreatorDraft({ job: 'cr-love', fmt: 'feed45', photos: [{ blob, ow: 1080, oh: src.height }] });
+        const [file] = await renderDraft(d, 'feed45');
+        const bmp = await createImageBitmap(file.blob);
+        const c = Object.assign(document.createElement('canvas'), { width: 270, height: Math.round((270 * bmp.height) / bmp.width) });
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(bmp, 0, 0, c.width, c.height);
+        const px = x.getImageData(0, 0, c.width, c.height).data;
+        let left = 0;
+        for (let i = 0; i < px.length; i += 4) if (px[i] > 200 && px[i + 1] < 70 && px[i + 2] > 200) left++;
+        out.push([`N1 no header pixel in the exported Customer love picture at ${r}`, left === 0, `${left} left`]);
+      }
+      return out;
+    },
     async S1() {
       const d = await make('cr-newin', 'feed45', [{ colours: [RED] }]);
       const music = { src: 'own', id: 'x', start: 1, sync: true, vol: 1 };
@@ -209,6 +233,11 @@ await page.evaluate(async () => {
           out.push([`S2 ${k} pair(s) Post → Reel → Post keeps the items${how}`, same, JSON.stringify(summary(back))]);
         }
       }
+      const { setPerFrame } = await import('/src/creator/panels/model.ts');
+      const two = setPerFrame(await make('cr-ba', 'feed45', [0, 1].map(() => ({ colours: [RED, BLUE] }))), 2);
+      const viaReel = switchCreatorFmt(two, 'reel916');
+      const pers = [viaReel, await roundTrip(viaReel)].map((d) => switchCreatorFmt(d, 'feed45')).map((d) => `${d.creator.perFrame}/${d.tpl.seq.perPage}`);
+      out.push(['S2 two pairs per page survive a look at the Reel, also saved and reopened there', pers.join() === '2/2,2/2', pers.join()]);
       return out;
     },
     async S3() {
@@ -245,7 +274,7 @@ await page.evaluate(async () => {
 
 let bad = 0;
 let n = 0;
-for (const k of (process.env.ONLY || 'B1,B2,B3,S1,S2,S3').split(',')) {
+for (const k of (process.env.ONLY || 'B1,B2,B3,N1,S1,S2,S3').split(',')) {
   let res;
   try {
     res = await page.evaluate((k) => window.q[k](), k);

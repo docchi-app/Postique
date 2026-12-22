@@ -295,7 +295,8 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
     }
     // a perFrame the doc doesn't allow (or an R1 record with none) opens at the doc's own number
     const rawPer = (j.creator as { perFrame?: unknown } | undefined)?.perFrame;
-    creator.perFrame = perFrameFor(docById(tpl.id), typeof rawPer === 'number' ? rawPer : undefined);
+    // (a Reel has no pages and keeps the number for the way back to a post)
+    if (tpl.seq || typeof rawPer !== 'number') creator.perFrame = perFrameFor(docById(tpl.id), typeof rawPer === 'number' ? rawPer : undefined);
     // fix-2: the draft's items-per-frame decides how many slides the seq makes (SeqSpec.perPage is per template, so a copy carries this draft's number)
     if (draft.tpl.seq && creator.perFrame !== (draft.tpl.seq.perPage ?? 1)) draft.tpl = withPerFrame(draft.tpl, creator.perFrame);
   }

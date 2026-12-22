@@ -8,7 +8,7 @@ import { markFit } from '../../creator/marks';
 import { PAPER } from '../../creator/oklch';
 import { INK, face, isHi } from '../../templates/creator/paint';
 import { isDevanagari } from '../text';
-import { addMark, monthName, statusCta, fill, frame, ink2, makeCx, onAcc, paperGrain, post, pricePill, pill, txt, wordmark, type Cx } from '../../templates/creator/kitdraw';
+import { addMark, monthName, statusCta, fill, frame, ink2, makeCx, onAcc, paperGrain, post, pricePill, priceWidth, pill, txt, wordmark, type Cx } from '../../templates/creator/kitdraw';
 import type { Img } from '../types';
 import type { BeatClock } from '../beat/types';
 import { kenBurns, moPart, shakeOf, type MoClock } from './motion';
@@ -322,7 +322,15 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const v = wordOf(rt, L.field, L.of === 'item' ? (L.item ?? 0) : undefined);
       if (!v) return;
       const solid = (L.solid || STYLES[rt.look.style].pillSolid) && !L.outline;
-      if (L.shape === 'price') pricePill(cx, v, { x: L.at.x, y: L.at.y, h: L.h, anchor: L.at.anchor, bg: solid ? th.acc : 'transparent', border: solid ? undefined : th.ink, col: solid ? onAcc(th) : th.ink, loud: L.loud });
+      if (L.shape === 'price') {
+        // `maxW`: a price wider than its room is scaled down about its anchor
+        const k = L.maxW ? Math.min(1, L.maxW / priceWidth(cx, v, L.h)) : 1;
+        ctx.save();
+        // only then: the checker's boxes (addMark) don't follow the context's transform
+        if (k < 1) ctx.setTransform(ctx.getTransform().translate(L.at.x * (1 - k), L.at.y * (1 - k)).scale(k));
+        pricePill(cx, v, { x: L.at.x, y: L.at.y, h: L.h, anchor: L.at.anchor, bg: solid ? th.acc : 'transparent', border: solid ? undefined : th.ink, col: solid ? onAcc(th) : th.ink, loud: L.loud });
+        ctx.restore();
+      }
       else pill(cx, [{ s: rt.opt.upper && !isDevanagari(v) ? v.toUpperCase() : v, font: fontOf(rt.opt.pair, 'label', Math.round(L.h * 0.5), isDevanagari(v)), gap: 0 }], { x: L.at.x, y: L.at.y, h: L.h, anchor: L.at.anchor, bg: solid ? th.acc : 'transparent', border: solid ? undefined : th.ink, col: solid ? onAcc(th) : th.ink, loud: L.loud });
       return;
     }
@@ -371,7 +379,24 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         const id = pickPairLayout(rt.c.layout, n);
         const flat = rt.look.frame === 'roundel' || rt.look.frame === 'scallopc' || rt.look.frame === 'circle' ? ('print' as const) : undefined;
         const all = pairLayersOf(id, n, tall && !pairFills(id) ? PAIR_REEL_AREA : area, tall, flat);
-        const pl = soloPairs(all, rt.page.items);
+        // a long price pushes the name's right edge back (the layout keeps 200 px for it) and gives the name a second line. When that leaves the
+        // name under 160 px, the name takes the whole caption on one line and the price goes under it, never wider than the caption
+        const long = (item: number) => {
+          const cap = all.find((l): l is Extract<Layer, { k: 'text' }> => l.k === 'text' && l.field === 'name' && l.item === item)!.box.w;
+          const pw = priceWidth(cx, wordOf(rt, 'price', item), 56);
+          const over = Math.max(0, pw - 176);
+          return { over, under: cap - over < 160, full: cap + 200, pw };
+        };
+        const pl = soloPairs(all, rt.page.items).map((l): Layer => {
+          if (l.k === 'sticker' && l.field === 'price') {
+            const p = long(l.item ?? 0);
+            return p.under ? { ...l, at: { ...l.at, y: l.at.y + 56 }, ...(p.pw > p.full ? { maxW: p.full } : {}) } : l;
+          }
+          if (l.k !== 'text' || l.field !== 'name') return l;
+          const p = long(l.item ?? 0);
+          if (p.under) return { ...l, box: { ...l.box, w: p.full }, ...(l.fit ? { fit: { ...l.fit, max: Math.min(48, l.fit.max), lines: 1 } } : {}) };
+          return p.over ? { ...l, box: { ...l.box, w: l.box.w - p.over }, ...(l.fit ? { fit: { ...l.fit, lines: 2 } } : {}) } : l;
+        });
         if (id === 'sweep') drawSweep(rt, pl, (l) => drawLayerAt(rt, l, { on: false }));
         else {
           const one = (l: Layer) => drawLayerAt(rt, l, { on: false });

@@ -6,7 +6,7 @@ import { addSlide, canAdd, canRemove, removeSlide, setOf } from '../../ui/seqEdi
 import { ITEMS_STR } from '../strings-b3';
 import { pagesFor } from '../../engine/doc/compile';
 import { hasProductSwitch } from '../../engine/doc/productwords';
-import { crItems, docOf, frameCount, itemsRange, moveItem, setCrItem, setPerFrame, useCrItem } from './model';
+import { crItems, docOf, frameCount, itemsRange, moveItem, perFrameFor, setCrItem, setPerFrame, useCrItem } from './model';
 
 /*
  * The Items panel (S3.1, mockup 1): the item strip (photo thumb + number, current one ringed), Add item (≤ max), Reorder (‹ › on the current item), Remove,
@@ -46,7 +46,7 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
   // Going to Several, the name and price already typed become the first product's (never overwriting its own).
   const carry = (text: Record<string, string>) => ({ ...text, ...Object.fromEntries(['name', 'price'].filter((k) => text[k]?.trim() && !text[`b1.${k}`]?.trim()).map((k) => [`b1.${k}`, text[k]])) });
   const setKind = (v: boolean) => v !== several && (haptic(), set((x) => (x.creator ? { ...x, text: v ? carry(x.text) : x.text, creator: { ...x.creator, show: { ...x.creator.show, several: v } } } : x)));
-  const per = d.tpl.seq?.perPage ?? c.perFrame;
+  const per = d.tpl.seq?.perPage ?? perFrameFor(docOf(d), c.perFrame);
   // frames = the body pages the post makes (keep-with-next in a price list can add one), via the same grouping the picture uses
   const frames = d.tpl.seq && d.seq ? pagesFor(d.tpl, d.seq, per, d.text).filter((p) => p.kind === 'body').length : frameCount(items.length, per);
 

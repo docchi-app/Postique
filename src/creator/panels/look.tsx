@@ -230,7 +230,7 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
   // Layout (R1 fix-3): only the options for the CURRENT photos-per-frame count; each count keeps its own pick
   // a Reel has no pages: its one page shows every item with a photo or words, so the layout row follows that count
   const reelN = !d.tpl.seq && docOf(d)?.format === 'reel916' ? crItems(d).filter((it) => (it.img && !(it.img as { ph?: boolean }).ph) || d.text[`${it.id}.name`] || d.text[`${it.id}.price`] || d.text[`${it.id}.note`]).length : 0;
-  const per = d.tpl.seq?.perPage ?? (reelN || c.perFrame);
+  const per = d.tpl.seq?.perPage ?? (reelN || (docOf(d)?.format === 'reel916' ? 1 : c.perFrame));
   const tall = c.fmt !== 'feed45';
   const il = docOf(d)?.body.find((l) => l.k === 'items' && (l.layouts || l.family));
   const noFull = il && il.k === 'items' ? skipOf(il) : [];

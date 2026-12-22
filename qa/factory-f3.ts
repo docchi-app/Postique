@@ -166,9 +166,28 @@ export async function run(): Promise<R[]> {
     }
     out.push({ name: `AC-N6 no red/blue pixel of the screenshot bands (${n} draws): ${doc.id}`, pass: !fails.length && n > 0, why: fails.slice(0, 5).join(' | ') });
   }
+  // a long price never covers the name: every before/after view, Post and Reel, 1 and 2 pairs
+  for (const doc of DOCS.filter((d) => d.job === 'cr-ba' && (d.format === 'feed45' || d.format === 'reel916'))) {
+    const fails: string[] = [];
+    let n = 0;
+    const name = 'हाथ से बना मिट्टी का बड़ा गमला';
+    for (const price of ['₹12,500 से शुरू', '₹1,25,000 onwards', '₹12,500 per piece, free delivery', '₹1,25,000 per piece with free delivery'])
+      for (const pairs of [1, 2])
+        for (const l of pairLayoutsFor(doc.format === 'reel916' ? 1 : pairs)) {
+          const per = doc.format === 'reel916' ? 1 : pairs;
+          const text = Object.fromEntries(Array.from({ length: pairs }, (_, i) => [[`b${i + 1}.name`, name], [`b${i + 1}.price`, price]]).flat());
+          const { marks } = post(doc, { kit: 'k2', items: pairs, per, frame: 'print', layout: { [per]: l.id }, text });
+          const pills = marks.filter((m) => m.kind === 'opaque' && m.tag === 'price');
+          const names = marks.filter((m) => m.kind === 'text' && m.tag !== 'price' && name.includes(m.text.replace(/…$/, '').trim()));
+          n++;
+          if (!pills.length || !names.length) fails.push(`${pairs} pair(s) ${l.id} ${price}: nothing to compare (${names.length} name, ${pills.length} price)`);
+          else if (names.some((a) => pills.some((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h))) fails.push(`${pairs} pair(s) ${l.id} ${price}`);
+        }
+    out.push({ name: `long price never covers the name (${n} draws): ${doc.id}`, pass: !fails.length && n > 0, why: fails.join(' | ') });
+  }
   // the header is a fixed size on screen: on a short phone (9:16) it is taller than 12% of the picture and must still be gone
   {
-    const left = ([[1080, 1920, 300], [1080, 2400, 300], [720, 1280, 200]] as const).map(([w, h, head]) => {
+    const left = ([[1080, 1920, 300], [1080, 2400, 300], [720, 1280, 200], [1080, 2400, 335], [1080, 1717, 292], [1080, 1620, 292], [1080, 1436, 292]] as const).map(([w, h, head]) => {
       const el = document.createElement('canvas');
       el.width = w;
       el.height = h;
@@ -181,7 +200,7 @@ export async function run(): Promise<R[]> {
       const d = (o.el as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 1, 1).data;
       return `${w}x${h}:${d[1] === 255 ? 'cut' : 'LEFT'}`;
     });
-    out.push({ name: 'AC-N6 header cut at 9:16 and 9:20 screenshots', pass: !left.some((x) => x.endsWith('LEFT')), why: left.join(' ') });
+    out.push({ name: 'AC-N6 header cut at 9:16, 9:20 and screenshots trimmed at the bottom', pass: !left.some((x) => x.endsWith('LEFT')), why: left.join(' ') });
   }
   // the fixture really has the bands (a test that cannot fail is no test): the raw screenshot is full of red and blue
   {
