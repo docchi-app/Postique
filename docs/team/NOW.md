@@ -14,6 +14,9 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
   CI 51026028490: `video` failed on the Twelve frames limit only; `ota` FAILED (rollback and reset steps; no update code changed; passed on b8f848be and 48359b1e), likely a slow emulator but unproven: the next run must pass.
 - NEXT: owner retests the APK → one fix round if needed → set the Twelve frames limit in qa/video.mjs → main only on the owner's explicit OK.
 
+## In progress: basic editing (D-101, D-102)
+Owner approved. Plan DA running on features/basic-editing.md → spec → builder (branch from feat/carousels-1) → Review DA. Slice 1 = Enter / second line.
+
 ## Next release list
 - Round-5 LATER items: research/r1-round5-review.md on da/r1-round5-review (Festival empty bands 203 to 242 px, up to 371 px in round frames without names).
 - Two photos in round Festival frames; Before/after Reel on paper leaves the bottom empty; extreme price over the page number in Two columns; Festival days after 2027.
@@ -23,7 +26,6 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 
 ## Waiting on the owner (none blocking)
 - Birthday (D-099): picks from the 8 mockups (design/birthday 6c4d98b); own frame: build in the app, bring a picture, or both. Then Design DA → build. Samples show people, never animals.
-- Basic editing (D-101): plan and mockup sent (artifact 1b460547); 3 questions open. On OK: plan DA → spec → build.
 
 ## Next (D-069)
 Basic editing (D-101), birthday + own frame → carousels → R1.1 (video in any slot + on-device background removal, NATIVE_API 4) → music engine B-057 → Personal design round B-054 → editor feed loop B-055 → monthly template drop B-058.
