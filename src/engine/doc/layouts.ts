@@ -107,7 +107,7 @@ export function pickLayout(sel: Record<number, string> | undefined, n: number, t
 }
 /** The slots of layout `id` for `n` photos, mapped from the default area onto `area` (y scaled, x as is). */
 /** `asTable` (the Offer ticket, which places its own words): never refit for a short area. */
-export function slotsOf(id: string, n: number, tall: boolean, area: PBox, asTable = false): Slot[] {
+export function slotsOf(id: string, n: number, tall: boolean, area: PBox, asTable = false, fill = false): Slot[] {
   const o = table(tall)[n]?.find((x) => x.id === id) ?? table(tall)[n]?.[0];
   if (!o) return [];
   const A = tall ? LAYOUT_A.tall : LAYOUT_A.feed45;
@@ -115,6 +115,7 @@ export function slotsOf(id: string, n: number, tall: boolean, area: PBox, asTabl
   const my = (y: number) => area.y + (y - A.y) * k;
   const mb = (b: PBox): PBox => ({ x: b.x, y: my(b.y), w: b.w, h: b.h * k });
   const out: Slot[] = o.slots.map((s) => (s.p === 'full' ? s : { ...s, p: mb(s.p), ...(s.at ? { at: { name: mb(s.at.name), price: { ...s.at.price, y: my(s.at.price.y) } } } : {}) }));
+  if (fill) return filled(o.id, out, area);
   // A short area (Festival) shrinks the photos' places but not the words under them: hero2's stacked pair takes name and price on one line, and no words run past the area.
   if (asTable || k >= 0.9) return out;
   return out.map((s, i) => {
@@ -124,6 +125,21 @@ export function slotsOf(id: string, n: number, tall: boolean, area: PBox, asTabl
       return { ...s, mode: 'line', p: { ...s.p, y: area.y + (i - 1) * (h + G), h: h - 90 } };
     }
     return k < 0.8 ? { ...s, p: { ...s.p, y: Math.min(s.p.y, area.y + area.h - 170 - s.p.h) } } : s;
+  });
+}
+
+/** R1 round 5 (Festival): each photo takes its share of the area minus the words under it, so no band stays empty. `rows` and `zigzag` already fill. */
+function filled(id: string, out: Slot[], area: PBox): Slot[] {
+  const top = Math.min(...out.map((s) => (s.p === 'full' ? area.y : s.p.y)));
+  const drop = id === 'stagger' ? Math.max(...out.map((s) => (s.p === 'full' ? 0 : s.p.y - top))) : 0;
+  const half = (area.h - G) / 2;
+  return out.map((s, i) => {
+    if (s.p === 'full' || s.at || (s.mode !== 'under' && s.mode !== 'line')) return s;
+    if (id === 'hero2' && i) return { ...s, mode: 'line', p: { ...s.p, y: area.y + (i - 1) * (half + G), h: half - 76 } };
+    if (id === 'grid') return { ...s, p: { ...s.p, y: area.y + (i >> 1) * (half + G), h: half - 76 } };
+    if (id === 'herostrip' || id === 'offset') return s;
+    if (id === 'bigsmall') return { ...s, p: { ...s.p, y: area.y + area.h - 182 - s.p.h } };
+    return { ...s, p: { ...s.p, h: area.h - 182 - drop } };
   });
 }
 

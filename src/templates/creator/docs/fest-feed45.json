@@ -125,16 +125,17 @@
   {
    "k": "photo",
    "box": {
-    "x": 96,
+    "x": 72,
     "y": 250,
-    "w": 888,
+    "w": 936,
     "h": 680
    },
    "zoom": 1.06,
    "when": {
     "items": "1"
    },
-   "part": "hero"
+   "part": "hero",
+   "flow": "grow"
   },
   {
    "k": "items",
@@ -144,13 +145,15 @@
     "x": 72,
     "y": 250,
     "w": 936,
-    "h": 660
+    "h": 755
    },
    "loud": false,
    "when": {
     "items": "2+"
    },
-   "noFull": true
+   "noFull": true,
+   "fill": true,
+   "flow": "grow"
   },
   {
    "k": "text",
@@ -168,7 +171,33 @@
     "lines": 2
    },
    "loud": true,
-   "part": "greet"
+   "part": "greet",
+   "when": {
+    "items": "1"
+   },
+   "flow": "move"
+  },
+  {
+   "k": "text",
+   "field": "greet",
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 1030,
+    "w": 800,
+    "h": 170
+   },
+   "fit": {
+    "max": 112,
+    "min": 44,
+    "lines": 2
+   },
+   "loud": true,
+   "part": "greet",
+   "when": {
+    "items": "2+"
+   },
+   "flow": "move"
   },
   {
    "k": "plugin",
@@ -178,7 +207,25 @@
     "y": 1150,
     "w": 936,
     "h": 84
-   }
+   },
+   "when": {
+    "items": "1"
+   },
+   "flow": "move"
+  },
+  {
+   "k": "plugin",
+   "name": "festOrder",
+   "box": {
+    "x": 72,
+    "y": 1216,
+    "w": 800,
+    "h": 84
+   },
+   "when": {
+    "items": "2+"
+   },
+   "flow": "move"
   },
   {
    "k": "text",
