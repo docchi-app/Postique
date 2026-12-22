@@ -1474,7 +1474,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }, [want, seqOn, pgs]);
   const wordsBody = (
 <>
-                {d.tpl.copy?.hinglish && !(cr && (copySet === 'custom' || mineRef.current || !Object.keys(d.tpl.copy.hinglish).length)) && (
+                {d.tpl.copy?.hinglish && !(cr && (copySet === 'custom' || mineRef.current || JSON.stringify(copyText(d.tpl, 'hinglish', layout, d.seq)) === JSON.stringify(copyText(d.tpl, 'en', layout, d.seq)))) && (
                   <div className="copyset">
                     <Seg<CopySet>
                       label={s.exampleCopy}
