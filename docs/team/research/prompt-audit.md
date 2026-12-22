@@ -7,7 +7,7 @@ named in the request; other files were searched only to check claims. Target: th
 .env files, credential files, private keys, and a coding agent's settings and MCP files are outside this audit, so a prompt or model ID kept in one may not have been checked.
 
 **Summary.** The biggest problem is rotation: children have a limit but no way to measure it. Next: START.md sends every reader to the lead's 35K-character NOW.md, and two facts
-are out of date. Counts: Group 1 (dated text) 1, Group 2 (stale or conflicting) 7, Group 3 and 4 not applicable. Most of both files is owner context and should stay.
+are out of date. Counts: Group 1 (dated text) 3, Group 2 (stale or conflicting) 5, Group 3 and 4 not applicable. Most of both files is owner context and should stay.
 This audit did not run your code or prompts, so it has not measured what any change does on your project. Test each change before you rely on it.
 
 ## 1. Findings, most useful first
