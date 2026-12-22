@@ -164,7 +164,8 @@ async function festBands() {
     const skip = layer && layer.k === 'items' ? skipOf(layer) : [];
     const base = compileDoc(doc);
     for (let items = 1; items <= 3; items++) {
-      let worst: Worst = { px: 0, from: 0, where: '' };
+      const VARIANTS = ['all words filled', 'names and prices, no date', 'no names, prices or date'] as const;
+      const worst: Worst[] = VARIANTS.map(() => ({ px: 0, from: 0, where: '' }));
       let drawn = 0;
       const tpl = withPerFrame(base, items);
       for (const k of ['k1', 'k3'] as const) {
@@ -173,10 +174,11 @@ async function festBands() {
         const hi = k === 'k3';
         for (const o of layoutsFor(items, tall, skip))
           for (const frame of offeredFrames(doc) as FrameId[])
-            for (const filled of [false, true]) {
+            for (const [v, variant] of VARIANTS.entries()) {
+              const filled = v < 2;
               const seq = seqOfLength(base.seq!, items);
               const raw = seq.map((_, i) => photo(i));
-              const text: Record<string, string> = { greet: hi ? 'दिवाली की शुभकामनाएँ' : 'Happy Diwali', date: filled ? (hi ? 'रविवार' : 'Sunday') : '' };
+              const text: Record<string, string> = { greet: hi ? 'दिवाली की शुभकामनाएँ' : 'Happy Diwali', date: v === 0 ? (hi ? 'रविवार' : 'Sunday') : '' };
               seq.forEach((s, i) => ((text[`${s.id}.name`] = filled ? NAMES[hi ? 'hi' : 'en'][i] : ''), (text[`${s.id}.price`] = filled ? PRICES[i] : '')));
               const look: Look = { style: 'elegant', size: 'M', frame, swatch: 'tint' };
               const layout = { [items]: o.id };
@@ -186,10 +188,10 @@ async function festBands() {
               canvas.height = tall ? 1920 : 1350;
               renderFrame(canvas, input, STILL_TIME);
               drawn++;
-              worst = worse(worst, band(), `${k} ${o.id} ${frame} ${filled ? 'words filled' : 'optional lines empty'}`);
+              worst[v] = worse(worst[v], band(), `${k} ${o.id} ${frame} (${variant})`);
             }
       }
-      report(`AC9 ${tall ? 'Status' : 'Post'}, ${items} products`, worst, 220, drawn);
+      VARIANTS.forEach((variant, v) => report(`AC9 ${tall ? 'Status' : 'Post'}, ${items} products, ${variant}`, worst[v], 220, drawn / VARIANTS.length));
     }
   }
 }
