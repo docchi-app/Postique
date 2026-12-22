@@ -6,7 +6,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 
 ## In progress: this release (D-092 + D-098): R1 + bugs + transitions + 4 new templates + round 5
 - Integration branch feat/creator-r1-fix3 @ b8f848be: everything merged, local suites done, round-5 review done (da/r1-round5-review f99321d5: 1 STOP fixed, 5 LATER).
-- CI run 51008041946 on that sha built the APK. Its `video` job fails on two lines only: qa/video.mjs still wants every Short at 7 to 10.6 s, but the Twelve frames Short is 7 bars and the song sets its length (D-095): 11.2 s with no music, 24 s at 70 BPM.
+- APK sent to the owner 22 Dec ~14:00 IST, from CI run 51008041946 (transcode and smoke jobs still running then). Its `video` job fails on two lines only: qa/video.mjs still wants every Short at 7 to 10.6 s, but the Twelve frames Short is 7 bars and the song sets its length (D-095): 11.2 s with no music, 24 s at 70 BPM.
 - NEXT: owner retests the APK → one fix round if needed → set the Twelve frames limit in qa/video.mjs → main only on the owner's explicit OK.
 
 ## Next release list
