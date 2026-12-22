@@ -1,6 +1,6 @@
 /*
- * Before/after sweep (Fix BA, §9.7, D-079): the BEFORE photo fills the box; the AFTER photo is revealed from the left up to the knob, a 4 px Paper line
- * with a 56 px knob. Still (no clock) = the split at the middle; in a clip the knob starts at the left edge on the part's beat and sweeps to the middle
+ * Before/after sweep (Fix BA, §9.7, D-079): the BEFORE photo fills the box; the AFTER photo is revealed from the right edge up to the knob (BEFORE left, AFTER right), a 4 px Paper line
+ * with a 56 px knob. Still (no clock) = the split at the middle; in a clip the knob starts at the right edge on the part's beat and sweeps to the middle
  * (the `sweep` motion part, ~1.2 s), then holds, so the settle pose IS the still. Both halves share one box, one crop and one house grade.
  * A Reel has no motion clock: the same sweep runs on the beat clock, once in each pair's segment, and is at rest before the cut.
  */
@@ -19,13 +19,13 @@ export function knobX(rt: Rt, b: PBox): number {
     if (!bt || bt.still || bt.outro || motionLevel(rt.look) === 'none') return mid;
     const wait = Math.min(0.2, bt.segLen * 0.1);
     const u = Math.min(1, Math.max(0, (bt.segT - wait) / Math.min(1.2, bt.segLen * 0.6)));
-    return b.x + (b.w / 2) * u * u * (3 - 2 * u);
+    return b.x + b.w - (b.w / 2) * u * u * (3 - 2 * u);
   }
   if (rt.mo.level === 'none') return mid;
   const spec = rt.doc.motion?.parts?.sweep ?? SPEC;
   const p = poseOf(rt.mo, spec);
   if (p.a <= 0) return mid;
-  return b.x + (b.w / 2) * Math.min(1, Math.max(0, moveOf(spec.move).wipe ? p.vis : 1));
+  return b.x + b.w - (b.w / 2) * Math.min(1, Math.max(0, moveOf(spec.move).wipe ? p.vis : 1));
 }
 
 /** Draws a sweep pair: `layers` are the pair layers; `draw` paints one layer. */
@@ -38,7 +38,7 @@ export function drawSweep(rt: Rt, layers: Layer[], draw: (l: Layer) => void) {
   photos.filter((l) => l.half !== 1).forEach(draw);
   g.save();
   g.beginPath();
-  g.rect(b.x - 4, b.y - 4, kx - b.x + 4, b.h + 8);
+  g.rect(kx, b.y - 4, b.x + b.w - kx + 4, b.h + 8);
   g.clip();
   photos.filter((l) => l.half === 1).forEach(draw);
   g.restore();
