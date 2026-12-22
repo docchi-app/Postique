@@ -173,7 +173,7 @@ export function slotPlan(rt: Rt, L: Extract<Layer, { k: 'items' }>, area: PBox, 
   const tall = rt.H > 1500;
   const n = rt.page.items.length;
   const id = layoutIdOf(rt);
-  const slots = slotsOf(id, n, tall, area);
+  const slots = slotsOf(id, n, tall, area, true);
   const flat = flatOf(rt, slots);
   const mx = (x: number) => (xm ? xm.x0 + (x - 72) * xm.s : x);
   const ms = (w: number) => (xm ? w * xm.s : w);
