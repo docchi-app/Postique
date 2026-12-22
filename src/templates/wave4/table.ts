@@ -39,14 +39,10 @@ const COLS = [PINK, GOLD, TEAL, PLUM];
 
 type Ctx = CanvasRenderingContext2D;
 
-/**
- * The last slide on each canvas that ran a photo over its right seam. The slides are drawn in order in one pass (the one before is
- * always drawn with the one on screen), so a slide can ask whether something is coming in from its left and start clear of it.
- */
-const spill = new WeakMap<Ctx, number>();
-const runsOver = (a: SlideArgs, on: boolean) => spill.set(a.ctx, on ? a.i : -9);
-/** The left edge of this slide's prints. */
-const leftOf = (a: SlideArgs) => (spill.get(a.ctx) === a.i - 1 ? OVER : 0) + G;
+/** The slides that run a photo over their right seam (filled below, where they are made). */
+const spills = new WeakSet<Slide>();
+/** The left edge of this slide's prints: clear of a photo coming in from the slide before. */
+const leftOf = (a: SlideArgs) => (a.prev && spills.has(a.prev) ? OVER : 0) + G;
 
 const scaleOf = (ctx: Ctx) => {
   const m = ctx.getTransform();
@@ -471,7 +467,6 @@ const coverSlide: Slide = {
   ],
   draw(a) {
     const { ctx, t, x, text } = a;
-    runsOver(a, true);
     // Full bleed, and on over the seam: the swipe starts on the cover.
     ctx.save();
     ctx.beginPath();
@@ -517,7 +512,6 @@ const B = T + 12;
 /** One big print, running over the seam. */
 const single = body(1, (a) => {
   print(a, a.photos[0], leftOf(a), TOP, R, B, -0.012, GOLD);
-  runsOver(a, true);
 });
 /** Two tall prints side by side. */
 const pair = body(2, (a) => {
@@ -525,7 +519,6 @@ const pair = body(2, (a) => {
   const w = (IN - l - G) / 2;
   print(a, a.photos[0], l, TOP, l + w, B, -0.01, PINK);
   print(a, a.photos[1], IN - w, TOP, IN, B, 0.01, TEAL, 0.25);
-  runsOver(a, false);
 });
 /** A big print running over the seam and a small one over its lower left edge (a tenth of the big one's width). */
 const bigSmall = body(2, (a) => {
@@ -533,7 +526,6 @@ const bigSmall = body(2, (a) => {
   const w = l > G ? 112 : 126;
   print(a, a.photos[0], R - (R - l - w) / 0.9, TOP, R, B, 0.01, TEAL);
   print(a, a.photos[1], l, 150, l + w, 310, -0.035, PINK, 0.3);
-  runsOver(a, true);
 });
 /** Three: a tall one and two stacked beside it. */
 const three = body(3, (a) => {
@@ -542,8 +534,9 @@ const three = body(3, (a) => {
   print(a, a.photos[0], l, TOP, m, B, -0.008, GOLD);
   print(a, a.photos[1], m + G, TOP, IN, 188, 0.014, PINK, 0.22);
   print(a, a.photos[2], m + G, 200, IN, B, -0.012, TEAL, 0.34);
-  runsOver(a, false);
 });
+
+for (const s of [coverSlide, single, bigSmall]) spills.add(s);
 
 const todayDate = byDate((c) => ({
   en: `${c.day} ${c.monthName[0]}${c.monthName.slice(1).toLowerCase()}`,
@@ -561,7 +554,6 @@ const endSlide: Slide = {
   draw(a) {
     const { ctx, t, x, text } = a;
     print(a, a.photos[0], leftOf(a), TOP, IN, B, -0.012, GOLD);
-    runsOver(a, false);
     table(a);
     const date = (text.date ?? '').trim();
     rise(ctx, prog(t, 0.5, 0.5), 6, () => onCloth(a, text.thanks ?? '', 27, CREAM, 'table thanks', date ? 397 : 405));
