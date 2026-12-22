@@ -161,7 +161,9 @@ registerPlugin('ticketStub', (rt0, _box, args) => {
   ctx.globalAlpha = p.under;
   const tx = fmt === 'reel916' ? 495 : mid;
   const hlh = Lo.tl;
-  say(rt, word(rt, 'title'), { x: tx, top: Lo.title, w: fmt === 'reel916' ? 690 : 780, size: story ? (hi ? 62 : 70) : hi ? 54 : 60, min: hlh === 1 ? 40 : 48, lines: hlh, maxH: (Lo.ends && !ticket ? Lo.ends : Lo.cta) - Lo.title - (Lo.ends && !ticket ? 6 : 22), role: 'display', col: th.ink, tag: 'title', balance: true, loud: !has });
+  // a one-row title that was typed on two lines starts higher, so both fit above the call to action
+  const up = hlh === 1 && word(rt, 'title').includes('\n') ? 40 : 0;
+  say(rt, word(rt, 'title'), { x: tx, top: Lo.title - up, w: fmt === 'reel916' ? 690 : 780, size: story ? (hi ? 62 : 70) : hi ? 54 : 60, min: hlh === 1 ? 40 : 48, lines: hlh, maxH: (Lo.ends && !ticket ? Lo.ends : Lo.cta) - Lo.title - (Lo.ends && !ticket ? 6 : 22) + up, role: 'display', col: th.ink, tag: 'title', balance: true, loud: !has });
   if (Lo.ends && !ticket && ends) say(rt, ends, { x: mid, top: Lo.ends, w: W - 2 * ins - 64, size: hi ? 36 : 34, role: 'body', col: ink2(th), tag: 'ends', fixedSize: true });
   if (wa) {
     const sz = story ? 34 : 30;

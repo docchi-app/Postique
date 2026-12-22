@@ -47,6 +47,7 @@ export function breakLines(ctx: CanvasRenderingContext2D, s: string, w: number):
   return { lines: out, wide };
 }
 
+const TYPED_MIN = 26;
 const setSpacing = (ctx: CanvasRenderingContext2D, px: number) => {
   if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${px}px`;
 };
@@ -54,7 +55,10 @@ const setSpacing = (ctx: CanvasRenderingContext2D, px: number) => {
 export function fitText(ctx: CanvasRenderingContext2D, s: string, box: { w: number; h?: number }, o: FitOpts): FitResult {
   if (s.includes('\n')) {
     // Typed lines raise the line cap; if they still do not fit, the breaks give way, never the words.
-    const typed = fitBox(ctx, s, box, { ...o, lines: Math.max(o.lines, typedLines(s)) });
+    const lines = Math.max(o.lines, typedLines(s));
+    let typed = fitBox(ctx, s, box, { ...o, lines });
+    // a box made for one row holds two only in small letters: down to the 26 px floor
+    if (typed.state === 'long' && o.min > TYPED_MIN) typed = fitBox(ctx, s, box, { ...o, lines, min: TYPED_MIN });
     if (typed.state !== 'long') return typed;
     const joined = fitBox(ctx, oneSpaced(s), box, o);
     return joined.state === 'long' ? typed : joined;

@@ -21,6 +21,8 @@ const ONE_LINE = new Set(
     'filmroll.roll',
     // a stamp is one line (basic-editing spec)
     'cr-restock.word',
+    // a sender's first name, on one row under their message
+    'cr-love.b.who',
   ].flatMap((s) => s.split(' ')),
 );
 
@@ -29,9 +31,7 @@ export const ENTER_LATER = new Set(
   [
     'cr-ba.after cr-ba.before',
     'cr-fest.b.name',
-    'cr-love.b.who cr-love.head',
     'cr-newin.label cr-newin.o1 cr-newin.o2 cr-newin.o3',
-    'cr-offer.kicker cr-offer.title',
     'cr-prices.b.name cr-prices.b.note cr-prices.label',
     'cr-reel.b.name cr-reel.w1 cr-reel.w2 cr-reel.w3',
     'w1-beforeafter.cta w1-beforeafter.kicker w1-beforeafter.la w1-beforeafter.lb',
@@ -49,11 +49,13 @@ export const ENTER_LATER = new Set(
 const jobId = (templateId: string) => (templateId.startsWith('cr-') ? templateId.replace(/-(feed45|status916|reel916)$/, '') : templateId);
 
 export function isOneLine(templateId: string, f: Pick<Field, 'key' | 'oneLine'>) {
-  return !!f.oneLine || ONE_LINE_KEY.test(f.key.slice(f.key.lastIndexOf('.') + 1)) || ONE_LINE.has(`${jobId(templateId)}.${f.key}`);
+  return !!f.oneLine || ONE_LINE_KEY.test(f.key.slice(f.key.lastIndexOf('.') + 1)) || ONE_LINE.has(`${jobId(templateId)}.${listKey(f.key)}`);
 }
 
 /** `b3.note` of a variable-slide carousel is listed as `b.note`: every body slide draws it the same way. */
+const listKey = (key: string) => key.replace(/^b\d+\./, 'b.');
+
 export function takesEnter(templateId: string, f: Pick<Field, 'key' | 'oneLine'>) {
   const id = jobId(templateId);
-  return !isOneLine(templateId, f) && !ENTER_LATER.has(`${id}.${f.key.replace(/^b\d+\./, 'b.')}`);
+  return !isOneLine(templateId, f) && !ENTER_LATER.has(`${id}.${listKey(f.key)}`);
 }
