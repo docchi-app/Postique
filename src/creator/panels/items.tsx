@@ -4,6 +4,8 @@ import { Thumb } from '../../ui/Thumb';
 import { haptic } from '../../ui/motion';
 import { addSlide, canAdd, canRemove, removeSlide, setOf } from '../../ui/seqEdit';
 import { ITEMS_STR } from '../strings-b3';
+import { autoTop, CUT_MAX, CUT_STEP } from '../../engine/doc/photofx';
+import { CHAT_CROP } from '../../engine/doc/chatLayouts';
 import { pagesFor } from '../../engine/doc/compile';
 import { hasProductSwitch } from '../../engine/doc/productwords';
 import { crItems, docOf, frameCount, itemsRange, moveItem, perFrameFor, setCrItem, setPerFrame, useCrItem } from './model';
@@ -39,6 +41,18 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
   // Customer love: screenshots are always cropped (header + typing bar); this switch also hides the sender name line (D-093, no drag box)
   const hasChat = !!docOf(d)?.body.some((l) => l.k === 'items' && l.chat);
   const hideName = c.show.hideName === true;
+  // Cut the top (owner round 5, S3): per photo, starts at the automatic cut; Reset goes back to it
+  const chatPic = hasChat && picked !== null ? d.raw[picked] : null;
+  const cutNow = chatPic ? (chatPic.cut ?? autoTop(chatPic, CHAT_CROP.top!)) : 0;
+  const setCut = (v?: number) => (haptic(), set((x) => ({ ...x, raw: x.raw.map((r, k) => (r && k === picked ? { ...r, cut: v === undefined ? undefined : Math.round(Math.min(CUT_MAX, Math.max(0, v)) * 1000) / 1000 } : r)) })));
+  // A short picture keeps only 12% off by itself, so its name bar may still show: say so, once
+  const [askFor, setAskFor] = useState<unknown>(null);
+  const short = chatPic && chatPic.h / chatPic.w < 1.2 ? chatPic.el : null;
+  useEffect(() => {
+    if (!short || localStorage.getItem('pq.cutAsk')) return;
+    localStorage.setItem('pq.cutAsk', '1');
+    setAskFor(short);
+  }, [short]);
   // Product Reel: One product (every photo wears the shared name and price) | Several products (each item its own); `show.several`, default One (D-093, mockup A)
   const doc = docOf(d);
   const hasKind = !!doc && hasProductSwitch(doc);
@@ -89,6 +103,7 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
               <i aria-hidden />
             </button>
           </div>
+          <p className="hint cr-cap">{T.hideNameHint}</p>
         </>
       )}
       {hasKind && (
@@ -171,6 +186,17 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
           )}
         </div>
       )}
+      {chatPic && (
+        <>
+          <div className="ci-cut" role="group" aria-label={T.cutTop}>
+            <span>{T.cutTop}</span>
+            <button className="round" aria-label={T.cutLess} disabled={cutNow <= 0} onClick={() => setCut(cutNow - CUT_STEP)}>−</button>
+            <button className="round" aria-label={T.cutMore} disabled={cutNow >= CUT_MAX} onClick={() => setCut(cutNow + CUT_STEP)}>+</button>
+            <button className="chip" disabled={chatPic.cut === undefined} onClick={() => setCut()}>{T.cutReset}</button>
+          </div>
+          {short && askFor === short && <p className="hint cr-cap" role="status">{T.cutAsk}</p>}
+        </>
+      )}
       {many && items.length === max && <p className="hint cr-cap">{T.max(max)}</p>}
       {many && allowed.length > 1 ? (
         <div className="cr-per">
@@ -192,7 +218,6 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
       ) : (
         !many && items.length === 1 && <p className="hint cr-cap">{T.count(1)} · {T.frames(1)}</p>
       )}
-      {hasChat && <p className="hint cr-cap">{T.hideNameHint}</p>}
       {many && canRemove(d) && !reorder && (
         <button className="chip danger ci-rm" onClick={remove}>
           {T.remove}

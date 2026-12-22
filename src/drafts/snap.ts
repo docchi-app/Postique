@@ -24,7 +24,9 @@ export async function snapshot(d: Draft): Promise<Blob | null> {
     const photos = slotImages(d).map((im, i) => {
       const s = small(im);
       const withCrop = d.crop?.[i] && d.crop[i] !== 'auto' ? { ...s, bias: d.crop[i] } : s;
-      return applyFilter(withCrop, d.filter, d.strength);
+      const out = applyFilter(withCrop, d.filter, d.strength);
+      const cut = d.raw[i]?.cut;
+      return cut === undefined ? out : { ...out, cut };
     });
     const input: RenderInput = { template: d.tpl, photos, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) };
     const f = frameSize(d.tpl, d.grid?.layout);
