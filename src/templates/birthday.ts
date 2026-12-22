@@ -1,3 +1,4 @@
+import { typedLines } from '../engine/lines';
 import { fillLines } from '../engine/lines';
 import { easeBack, fitFont, grain, photoIn, prog, star } from '../engine/draw';
 import { hprog, isDevanagari, paintText } from '../engine/text';
@@ -63,7 +64,8 @@ export const birthdayTpl: Template = {
     const pp = prog(t, 0.4, 0.8, easeBack);
     if (pp > 0) {
       ctx.save();
-      ctx.translate(180, 330);
+      // a name on two lines moves the portrait up, so no line touches its ring
+      ctx.translate(180, typedLines(text.name || '') > 1 ? 306 : 330);
       ctx.scale(pp, pp);
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 3;
@@ -101,15 +103,21 @@ export const birthdayTpl: Template = {
     ctx.globalAlpha = hn;
     ctx.fillStyle = '#fff';
     // The name, the note and the date stand a little closer and higher, above the app's bottom buttons.
-    fitFont(ctx, (s) => f(400, s, SERIF), text.name || '', 320, 38, 16);
+    // typed lines: smaller and laid out from under the photo's ring downwards
+    const names = typedLines(text.name || '');
+    const notes = typedLines(text.note || '');
+    const more = names + notes > 2;
+    const nameSize = fitFont(ctx, (s) => f(400, s, SERIF), text.name || '', 320, names > 1 ? (names > 2 ? 22 : 28) : 38, 16);
     ctx.textAlign = 'center';
-    paintText(ctx, text.name || '', 180, 504 + (1 - hn) * 12, { t, start: 1.1 });
+    const nameY = names > 1 ? 478 : notes > 1 ? 498 : 504;
+    const nameEnd = nameY + (names - 1) * nameSize * (/[\u0900-\u097f]/.test(text.name || '') ? 1.45 : 1.14);
+    paintText(ctx, text.name || '', 180, nameY + (1 - hn) * 12, { t, start: 1.1 });
     ctx.globalAlpha = tp;
-    fitFont(ctx, (s) => f(700, s, HAND), text.note || '', 320, 22, 12);
-    fillLines(ctx, text.note || '', 180, 534);
+    const noteSize = fitFont(ctx, (s) => f(700, s, HAND), text.note || '', 320, more ? 16 : 22, 12);
+    fillLines(ctx, text.note || '', 180, more ? nameEnd + 20 : 534, { lead: noteSize * 1.14 });
     ctx.font = f(400, 9, MONO);
     ctx.globalAlpha = tp * 0.8;
-    ctx.fillText(text.date || '', 180, 551);
+    ctx.fillText(text.date || '', 180, more ? Math.max(551, Math.min(556, nameEnd + 20 + (notes - 1) * noteSize * 1.14 + 13)) : 551);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
     grain(ctx, 0.16);

@@ -46,7 +46,7 @@ export const bestieTpl: Template = {
     const title = text.title || '';
     // two or three typed lines are smaller, to end above the torn photos
     const rows = typedLines(title);
-    fitFont(ctx, (s) => f(700, s, HAND), title, 300, rows > 1 ? (isDevanagari(title) ? 28 : 36) / (rows > 2 ? 1.4 : 1) : isDevanagari(title) ? 54 : 62, rows > 1 ? 16 : 24);
+    fitFont(ctx, (s) => f(700, s, HAND), title, 300, rows > 1 ? (isDevanagari(title) ? 24 : 30) / (rows > 2 ? 1.4 : 1) : isDevanagari(title) ? 54 : 62, rows > 1 ? 16 : 24);
     const sizePx = fontPx(ctx.font);
     const base = SAFE_TOP + reachUp(sizePx, title);
     ctx.textAlign = 'center';

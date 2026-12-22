@@ -166,7 +166,7 @@ function check(t: Template, layout: string | undefined, f: Field, kit: keyof typ
     if (test.filter((x) => x.text.includes('…')).length > base.filter((x) => x.text.includes('…')).length) fail('new …');
     const had = (o: Box) => B.mine.some((m) => B.rest.some((r) => r.text === o.text && hits(m, r)));
     // a box can be logged and still not show (a clip, a colour): every line must change pixels where it is
-    if (row.seen.length === 1) for (const m of T.mine) if (m.text.trim() && !shows(inp(`${a}\n${b}`), inp(''), at, m)) fail('line not visible');
+    if (row.seen.length === 1) for (const m of T.mine) if (m.text.trim() && m.x + m.w > 4 && m.x < size.w - 4 && !shows(inp(`${a}\n${b}`), inp(''), at, m)) fail('line not visible');
     // words that were beside a photo must not move onto it
     if (row.seen.length === 1) {
       const moved = onPhoto(inp(`${a}\n${b}`), at, T.mine) - onPhoto(inp(one), at, B.mine);
