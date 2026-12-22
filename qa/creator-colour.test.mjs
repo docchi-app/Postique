@@ -89,7 +89,7 @@ test('kind and language guessed from the name', () => {
 });
 
 import { pickToday, skipped, dayKey } from '../src/creator/todayPick.ts';
-test('Today: fresh photo -> New in; skips walk the photos; 3 skips -> photo-free', () => {
+test('Today: fresh photo -> New in; skips walk the photos; they loop, never photo-free with photos', () => {
   const now = new Date(2026, 11, 19, 10, 0);
   const photos = [{ id: 'a', ts: now.getTime() - 3600e3 }, { id: 'b', ts: now.getTime() - 9 * 864e5 }, { id: 'c', ts: now.getTime() - 12 * 864e5 }];
   let t = pickToday(now, photos, null);
@@ -102,8 +102,7 @@ test('Today: fresh photo -> New in; skips walk the photos; 3 skips -> photo-free
   assert.equal(pickToday(now, photos, st).photo.id, 'c');
   st = skipped(now, st, photos.length);
   t = pickToday(now, photos, st);
-  assert.equal(t.photo, null);
-  assert.ok(['cr-prices', 'cr-offer'].includes(t.job));
+  assert.deepEqual([t.job, t.photo.id], ['cr-newin', 'a']);
   // A new day starts again; no photos at all is photo-free; same input = same output.
   const next = new Date(2026, 11, 20, 9, 0);
   assert.equal(pickToday(next, photos, st).skips, 0);

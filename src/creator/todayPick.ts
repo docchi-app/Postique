@@ -2,7 +2,7 @@
  * Today's post (AC-A6): one filled post per day, chosen from device state only (no calendar, no network, no notifications in R1).
  *   - a photo added in the last 48 h  -> New in, from that photo
  *   - otherwise the days cycle Offer -> Restock -> Prices (New in only for a fresh photo: "New this week" on an old photo would be a false claim)
- *   - "Skip" moves to the next photo and counts; after 3 skips in a row the post needs no photo (Prices, type-led Offer)
+ *   - "Skip" moves to the next photo and loops back to the first; a post is photo-free (Prices, type-led Offer) only with no photos at all
  * Pure and import-free so qa/creator-colour.test.mjs can run it in Node.
  */
 export type TodayJob = 'cr-newin' | 'cr-offer' | 'cr-restock' | 'cr-prices' | 'cr-reel' | 'cr-fest';
@@ -12,7 +12,6 @@ export type TodayState = { day: string; skips: number; /** which photo, counted 
 export type Today = { job: TodayJob; /** null: a photo-free post */ photo: TodayPhoto | null; skips: number };
 
 export const FRESH_MS = 48 * 36e5;
-export const MAX_SKIPS = 3;
 const CYCLE: TodayJob[] = ['cr-offer', 'cr-restock', 'cr-prices'];
 const ALL: TodayJob[] = ['cr-newin', ...CYCLE];
 const PHOTO_FREE: TodayJob[] = ['cr-prices', 'cr-offer'];
@@ -29,7 +28,7 @@ export function pickToday(now: Date, photos: TodayPhoto[], st: TodayState | null
   const skips = same?.skips ?? 0;
   const at = same?.at ?? 0;
   const has = (j: TodayJob) => jobs.includes(j);
-  if (skips >= MAX_SKIPS || !photos.length) {
+  if (!photos.length) {
     const free = PHOTO_FREE.filter(has);
     const list = free.length ? free : jobs.filter((j) => !NEEDS_PHOTO.has(j));
     const job = list.length ? list[(dayNumber(now) + skips) % list.length] : jobs[0];
