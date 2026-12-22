@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { easeBack, fitFont, grain, photoIn, prog, star } from '../engine/draw';
 import { hprog, isDevanagari, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
@@ -105,7 +106,7 @@ export const birthdayTpl: Template = {
     paintText(ctx, text.name || '', 180, 504 + (1 - hn) * 12, { t, start: 1.1 });
     ctx.globalAlpha = tp;
     fitFont(ctx, (s) => f(700, s, HAND), text.note || '', 320, 22, 12);
-    ctx.fillText(text.note || '', 180, 534);
+    fillLines(ctx, text.note || '', 180, 534);
     ctx.font = f(400, 9, MONO);
     ctx.globalAlpha = tp * 0.8;
     ctx.fillText(text.date || '', 180, 551);

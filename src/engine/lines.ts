@@ -149,3 +149,12 @@ export function multi(ctx: CanvasRenderingContext2D, str: string, x: number, y: 
   ctx.restore();
   return w * fix.k;
 }
+
+/** `ctx.fillText` for words the person typed: with a break they are drawn line by line. `up`: y is the last line's baseline, the rest go above. */
+export function fillLines(ctx: CanvasRenderingContext2D, str: string, x: number, y: number, o: { lead?: number; up?: boolean } = {}) {
+  if (!str.includes('\n')) return void ctx.fillText(str, x, y);
+  // `multi` takes the first line's baseline
+  const lead = o.lead ?? fontPx(ctx.font) * (/[\u0900-\u097f]/.test(str) ? 1.45 : 1.14) * breaks.leadK;
+  const first = o.up ? y - (str.split('\n').length - 1) * lead : y;
+  multi(ctx, str, x, first, ctx.textAlign, (l) => ctx.measureText(l).width, (l, ly) => ctx.fillText(l, x, ly), { lead, up: o.up });
+}

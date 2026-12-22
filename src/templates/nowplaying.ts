@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { clamp, cover, easeBack, fitFont, grain, photoIn, prog, rrect, soft } from '../engine/draw';
 import { motionOverride } from '../engine/typestyle';
 import { fontPx, graphemes, paintText, reachUp } from '../engine/text';
@@ -85,7 +86,7 @@ export const nowPlayingTpl: Template = {
     paintText(ctx, text.song || '', 48, 444, { t, start: 0.5, photo: true, shade: 0.38 });
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
     fitFont(ctx, (s) => f(500, s, SANS), text.artist || '', 220, 14, 9);
-    ctx.fillText(text.artist || '', 48, 466);
+    fillLines(ctx, text.artist || '', 48, 466);
 
     // The heart fills in with a little pop.
     const hp = prog(t, 1.6, 0.5, easeBack);

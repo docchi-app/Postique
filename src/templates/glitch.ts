@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { channels, cover, fitFont, grain, rand, spaced } from '../engine/draw';
 import { motionOverride } from '../engine/typestyle';
 import { paintText } from '../engine/text';
@@ -77,9 +78,9 @@ export const glitchTpl: Template = {
     if (!motionOverride()) {
       ctx.globalAlpha = 0.85;
       ctx.fillStyle = '#00FFFF';
-      ctx.fillText(title, 180 - dx, y);
+      fillLines(ctx, title, 180 - dx, y);
       ctx.fillStyle = '#FF0040';
-      ctx.fillText(title, 180 + dx, y);
+      fillLines(ctx, title, 180 + dx, y);
       ctx.globalAlpha = 1;
     }
     ctx.fillStyle = '#fff';

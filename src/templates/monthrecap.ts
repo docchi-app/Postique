@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
 import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
@@ -66,7 +67,7 @@ export const monthRecapTpl: Template = {
     ctx.fillStyle = accent;
     ctx.font = f(400, 24, SERIF, true);
     fitFont(ctx, (s) => f(400, s, SERIF, true), text.line || '', 260, 24, 12);
-    ctx.fillText(text.line || '', 20, 130);
+    fillLines(ctx, text.line || '', 20, 130);
     ctx.fillStyle = '#A1A1A6';
     ctx.font = f(700, 9, MONO);
     spaced(ctx, text.year || '', 340, 130, 1.5, 'right');

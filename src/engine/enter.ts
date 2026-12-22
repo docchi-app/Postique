@@ -17,53 +17,13 @@ const ONE_LINE = new Set(
     'ticket.from ticket.to',
     'split.top split.bottom',
     'frame.meta cover.issue',
+    // printed on the film's edge strip, one row high
+    'filmroll.roll',
   ].flatMap((s) => s.split(' ')),
 );
 
 /** Fields whose own drawing cannot show a second line yet (it would be cut, run together or lie over other words). They move out in slice 1b. */
-export const ENTER_LATER = new Set(
-  [
-    'bestie.a bestie.b bestie.title',
-    'birthday.note',
-    'catalogue.product catalogue.s1 catalogue.s2 catalogue.s3',
-    'cover.title',
-    'cr-ba.after cr-ba.before',
-    'cr-fest.b.name',
-    'cr-love.b.who cr-love.head',
-    'cr-newin.label cr-newin.o1 cr-newin.o2 cr-newin.o3',
-    'cr-offer.kicker cr-offer.title',
-    'cr-prices.b.name cr-prices.b.note cr-prices.label',
-    'cr-reel.b.name cr-reel.w1 cr-reel.w2 cr-reel.w3',
-    'dayinlife.l1 dayinlife.l2 dayinlife.l3 dayinlife.l4 dayinlife.l5',
-    'drop.cta drop.headline',
-    'dump.note1 dump.note2',
-    'dumpgrid.label',
-    'filmroll.roll',
-    'flashcut.title',
-    'frames.caption frames.title',
-    'glitch.title',
-    'journal.c1 journal.c2 journal.c3',
-    'monthrecap.line',
-    'moodboard.w1 moodboard.w2',
-    'nowplaying.artist',
-    'panorama.caption',
-    'polaroidwall.c1 polaroidwall.c2 polaroidwall.c3',
-    'puzzle.title',
-    'recap.l1 recap.l2 recap.l3 recap.sub',
-    'scrapbook.n1 scrapbook.n2 scrapbook.n3',
-    'shoreline.caption',
-    'split.middle',
-    'ticket.name',
-    'w1-beforeafter.cta w1-beforeafter.kicker w1-beforeafter.la w1-beforeafter.lb',
-    'bento.tag magrid.kicker',
-    'w0-wrapped.t1 w0-wrapped.t2 w0-wrapped.t3',
-    'w1-trip.from w1-trip.to w1-trip.who',
-    'w2-beatdump.sub w2-beatdump.title',
-    'w3-ekdor.c3',
-    'w3-wrapped12-reel.c5',
-    'w3-wrapped12.c1 w3-wrapped12.c2 w3-wrapped12.c8 w3-wrapped12.c9',
-  ].flatMap((s) => s.split(' ')),
-);
+export const ENTER_LATER = new Set<string>();
 
 export function isOneLine(templateId: string, f: Pick<Field, 'key' | 'oneLine'>) {
   return !!f.oneLine || ONE_LINE_KEY.test(f.key.slice(f.key.lastIndexOf('.') + 1)) || ONE_LINE.has(`${templateId}.${f.key}`);

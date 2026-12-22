@@ -1,3 +1,5 @@
+import { typedLines } from '../engine/lines';
+import { fillLines } from '../engine/lines';
 import { easeBack, grain, photoIn, prog, rrect } from '../engine/draw';
 import { hprog, paintText } from '../engine/text';
 import { fitFont } from '../engine/draw';
@@ -56,13 +58,14 @@ export const dumpGridTpl: Template = {
       ctx.rotate(-0.06);
       ctx.scale(sp, sp);
       fitFont(ctx, (s) => f(700, s, SANS), text.label, 200, 14, 8);
-      const tw = ctx.measureText(text.label).width + 26;
+      const tw = Math.max(...text.label.split('\n').map((l) => ctx.measureText(l).width)) + 26;
       ctx.fillStyle = dark ? '#F5F5F5' : '#111';
-      rrect(ctx, -tw / 2, -16, tw, 32, 16);
+      const up = (typedLines(text.label) - 1) * 8;
+      rrect(ctx, -tw / 2, -16 - up, tw, 32 + up * 2, 16);
       ctx.fill();
       ctx.fillStyle = dark ? '#111' : '#F5F5F5';
       ctx.textAlign = 'center';
-      ctx.fillText(text.label, 0, 5);
+      fillLines(ctx, text.label, 0, 5 - up, { lead: 16 });
       ctx.restore();
       ctx.textAlign = 'left';
     }

@@ -193,7 +193,7 @@ async function run(o: RunOpts = {}) {
   for (const kit of ['k1', 'k2', 'k3'] as (keyof typeof FAKE_KITS)[]) {
     await kitStore.put(FAKE_KITS[kit]);
     for (const t of TEMPLATES) {
-      if (o.only && !t.id.startsWith(o.only)) continue;
+      if (o.only && !o.only.split(',').some((p) => t.id.startsWith(p))) continue;
       if (kit !== 'k1' && !creatorOf.has(t.id)) continue;
       const layouts = t.layouts ? t.layouts.map((l) => l.id) : [undefined];
       for (const layout of layouts) {

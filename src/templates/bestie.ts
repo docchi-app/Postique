@@ -1,3 +1,5 @@
+import { typedLines } from '../engine/lines';
+import { fillLines } from '../engine/lines';
 import { doodleArrow, easeBack, fitFont, grain, heart, photoIn, prog, rrect, scribble, star } from '../engine/draw';
 import { fontPx, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
@@ -42,14 +44,16 @@ export const bestieTpl: Template = {
     ctx.globalAlpha = tp;
     ctx.fillStyle = ink;
     const title = text.title || '';
-    fitFont(ctx, (s) => f(700, s, HAND), title, 300, isDevanagari(title) ? 54 : 62, 24);
+    // two or three typed lines are smaller, to end above the torn photos
+    const rows = typedLines(title);
+    fitFont(ctx, (s) => f(700, s, HAND), title, 300, rows > 1 ? (isDevanagari(title) ? 28 : 36) / (rows > 2 ? 1.4 : 1) : isDevanagari(title) ? 54 : 62, rows > 1 ? 16 : 24);
     const sizePx = fontPx(ctx.font);
     const base = SAFE_TOP + reachUp(sizePx, title);
     ctx.textAlign = 'center';
     paintText(ctx, title, 180, base, { t, start: 0 });
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
-    scribble(ctx, 90, base + Math.max(14, reachDown(sizePx, title) + 2), 180, pink, prog(t, 0.4, 0.6));
+    scribble(ctx, 90, base + (rows - 1) * sizePx * (isDevanagari(title) ? 1.45 : 1.14) + Math.max(14, reachDown(sizePx, title) + 2), 180, pink, prog(t, 0.4, 0.6));
 
     const cut = (i: number, x: number, y: number, r: number, delay: number) => {
       const p = prog(t, delay, 0.7, easeBack);
@@ -75,9 +79,9 @@ export const bestieTpl: Template = {
     ctx.globalAlpha = np;
     ctx.fillStyle = ink;
     fitFont(ctx, (s) => f(700, s, HAND), text.a || '', 116, 28, 12);
-    ctx.fillText(text.a || '', 236, 246);
+    fillLines(ctx, text.a || '', 236, 246, { up: true });
     fitFont(ctx, (s) => f(700, s, HAND), text.b || '', 100, 28, 12);
-    ctx.fillText(text.b || '', 36, 496);
+    fillLines(ctx, text.b || '', 36, 496);
     ctx.globalAlpha = 1;
     doodleArrow(ctx, 232, 236, 200, 266, ink, prog(t, 1.4, 0.5));
     doodleArrow(ctx, 92, 506, 140, 478, ink, prog(t, 1.5, 0.5));

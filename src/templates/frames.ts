@@ -1,3 +1,4 @@
+import { typedLines } from '../engine/lines';
 import { clamp, cover, easeBack, grain, prog, spaced } from '../engine/draw';
 import { deep, drawGridBackground, type Layout } from '../engine/layout';
 import { hprog, paintText } from '../engine/text';
@@ -91,13 +92,13 @@ export const framesTpl: Template = {
 
     // Slide 1: title under the frame. Slide 3: caption and date to the right of the wide photo.
     const title = text.title || '';
-    const fit = fitLines(ctx, title, SLIDE_W - 48, 44, 22, 1, (s) => f(400, s, SERIF, true));
+    const fit = fitLines(ctx, title, SLIDE_W - 48, typedLines(title) > 1 ? 32 : 44, typedLines(title) > 1 ? 14 : 22, typedLines(title), (s) => f(400, s, SERIF, true));
     const hp = hprog(prog(t, 0.5, 0.8));
     ctx.save();
     ctx.globalAlpha = hp;
     ctx.fillStyle = ink;
     ctx.font = f(400, fit.size, SERIF, true);
-    paintText(ctx, fit.lines[0] ?? '', 24, SH - 52 + (1 - hp) * 10, { t, start: 0.5, photo: photoBg, shade: 0.3 });
+    paintText(ctx, fit.lines.join('\n'), 24, SH - 52 - (fit.lines.length - 1) * fit.size * 1.14 + (1 - hp) * 10, { t, start: 0.5, photo: photoBg, shade: 0.3 });
     ctx.restore();
     const dp = prog(t, 0.9, 0.6);
     ctx.save();
@@ -113,10 +114,10 @@ export const framesTpl: Template = {
       ctx.save();
       ctx.globalAlpha = hprog(cp);
       ctx.fillStyle = ink;
-      const cf = fitLines(ctx, text.caption, 190, 26, 12, 1, (s) => f(700, s, HAND));
+      const cf = fitLines(ctx, text.caption, 190, 26, 12, typedLines(text.caption), (s) => f(700, s, HAND));
       ctx.font = f(700, cf.size, HAND);
       ctx.textAlign = 'right';
-      paintText(ctx, cf.lines[0] ?? '', capR, 372 + (1 - hprog(cp)) * 8, { t, start: 1.6, photo: photoBg, shade: 0.3 });
+      paintText(ctx, cf.lines.join('\n'), capR, 372 + (1 - hprog(cp)) * 8, { t, start: 1.6, photo: photoBg, shade: 0.3 });
       ctx.restore();
     }
     grain(ctx, 0.05, W, SH);

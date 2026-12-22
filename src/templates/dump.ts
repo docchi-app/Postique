@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { easeBack, fitFont, grain, photoIn, prog, rrect, star } from '../engine/draw';
 import { cellsOf, type Layout } from '../engine/layout';
 import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
@@ -131,7 +132,7 @@ export const dumpTpl: Template = {
         ctx.fillStyle = '#222';
         fitFont(ctx, (s) => f(700, s, HAND), note, c.w - 16, 19, 11);
         ctx.textAlign = 'center';
-        ctx.fillText(note, 0, c.h / 2 - 9);
+        fillLines(ctx, note || '', 0, c.h / 2 - 9, { up: true });
         ctx.textAlign = 'left';
       }
       ctx.restore();
