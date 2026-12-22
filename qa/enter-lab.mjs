@@ -26,7 +26,7 @@ if (!anton) throw new Error('web fonts did not load');
 const run = (o) => p.evaluate((o) => window.enterLab(o), o);
 const rows = await run({ only: arg('only'), all });
 // spec AC5: 40 characters and two lines of Hindi in every field of the w5 carousels
-const long = await run({ only: process.argv.includes('--long-all') ? arg('only') : 'w5-', all, values: ['the slowest sunday we\nhave had all year', 'रविवार की धीमी सुबह\nचाय और ढेर सारी बातें'] });
+const long = process.argv.includes('--no-long') ? [] : await run({ only: process.argv.includes('--long-all') ? arg('only') : 'w5-', all, values: ['the slowest sunday we\nhave had all year', 'रविवार की धीमी सुबह\nचाय और ढेर सारी बातें'] });
 await b.close();
 const tried = [...rows, ...long].filter((r) => !r.oneLine);
 const bad = tried.filter((r) => r.fails.length);

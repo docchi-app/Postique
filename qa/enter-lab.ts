@@ -127,10 +127,51 @@ function onPhoto(i: RenderInput, at: number, boxes: Box[]) {
   return all ? on / all : 0;
 }
 
+/** Share of each box's pixels that sit on a hard edge of what lies behind the words: a pill's border, a rule, a ring. */
+function edges(i: RenderInput, at: number, boxes: Box[]) {
+  const d = designSize(i.template, layoutOf(i.template, i.grid?.layout));
+  pix.width = d.w;
+  pix.height = d.h;
+  // flat photos: only the design's own shapes are left
+  const flat = i.photos.map((ph) => {
+    const el = document.createElement('canvas');
+    el.width = ph.w;
+    el.height = ph.h;
+    const g = el.getContext('2d')!;
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, ph.w, ph.h);
+    return { el, w: ph.w, h: ph.h };
+  });
+  renderFrame(pix, { ...i, photos: flat }, at);
+  const g = pix.getContext('2d', { willReadFrequently: true })!;
+  return boxes.map((m) => {
+    const x = Math.max(0, Math.round(m.x));
+    const y = Math.max(0, Math.round(m.y));
+    const w = Math.max(2, Math.min(d.w, Math.round(m.x + m.w)) - x);
+    const h = Math.max(2, Math.min(d.h, Math.round(m.y + m.h)) - y);
+    const p = g.getImageData(x, y, w, h).data;
+    let n = 0;
+    for (let r = 0; r < h - 1; r++)
+      for (let c = 0; c < w - 1; c++) {
+        const k = (r * w + c) * 4;
+        const dif = (j: number) => Math.abs(p[k] - p[j]) + Math.abs(p[k + 1] - p[j + 1]) + Math.abs(p[k + 2] - p[j + 2]);
+        if (dif(k + 4) > 60 || dif(k + w * 4) > 60) n++;
+      }
+    return n / (w * h);
+  });
+}
+
 export type Row = { id: string; layout?: string; key: string; kit: string; v: string; fails: string[]; seen: number[] };
 
 function check(t: Template, layout: string | undefined, f: Field, kit: keyof typeof FAKE_KITS, value?: string): Row | null {
   const s = setup(t, layout, kit);
+  // an item's own line draws only with several items on, and (a price list) only on a row that has a price
+  const item = /^(b\d+)\.(name|note)$/.exec(f.key);
+  if (item && s.input.creator) {
+    s.input.creator = { ...s.input.creator, show: { ...s.input.creator.show, several: true } };
+    s.text[`${item[1]}.price`] ||= '450';
+    if (item[2] === 'note') s.text[`${item[1]}.name`] ||= 'Kaju katli';
+  }
   const ph = f.placeholder?.replace(/^@yourname$/, '@chaiclub');
   const v = value ?? (s.text[f.key]?.trim() ? s.text[f.key].replace(/\n/g, ' ') : ph || 'Sunday chai');
   const h = value?.includes('\n') ? (value.split('\n') as [string, string]) : halves(v);
@@ -171,6 +212,10 @@ function check(t: Template, layout: string | undefined, f: Field, kit: keyof typ
     const inside = (m: Box) => !!m.text.trim() && m.x + m.w > 4 && m.x < size.w - 4;
     if (!looked && B.mine.filter(inside).every((m) => shows(inp(one), inp(''), at, m))) {
       looked = true;
+      // no line may cross a shape the one-line words kept clear of
+      const flatEmpty = inp('');
+      const was = Math.max(0, ...edges(flatEmpty, at, B.mine.filter(inside)));
+      edges(flatEmpty, at, T.mine.filter(inside)).forEach((e, i) => e > was + 0.012 && fail(`crosses a shape "${T.mine.filter(inside)[i].text.slice(0, 16)}" ${Math.round(e * 1000) / 10}%`));
       for (const m of T.mine.filter(inside)) if (!shows(inp(`${a}\n${b}`), inp(''), at, m)) fail('line not visible');
     }
     // words that were beside a photo must not move onto it

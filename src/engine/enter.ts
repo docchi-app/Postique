@@ -31,8 +31,16 @@ const ONE_LINE = new Set(
     'w1-beforeafter.la w1-beforeafter.lb w1-beforeafter.kicker',
     // the list's date line: one row between the rule and the price rows
     'cr-prices.label',
+    // a price list row is one row high (rows are paged by a fixed pitch)
+    'cr-prices.b.name cr-prices.b.note',
+    // the item's name in one pill with its price beside it
+    'cr-restock.name cr-restock.b.name',
     // the kicker printed in the corner and on the print's foot: one row
     'cr-newin.label',
+    // one row between the shop's name and the big number: a second line has no room
+    'cr-offer.kicker',
+    // a second line here hit a rule or other words (seen by eye with qa/enter-lab.ts's shape check)
+    'shoreline.place catalogue.brand magrid.kicker w3-threelights.tagline w3-wrapped12.ask',
   ].flatMap((s) => s.split(' ')),
 );
 
