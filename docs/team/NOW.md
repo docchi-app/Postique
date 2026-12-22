@@ -12,7 +12,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 - **Photo carousels batch 1 (D-100, owner wants them 22 Dec):** 12 designs, ids w5-*, branch feat/carousels-1 @ a6c431e3 = R1 + the 12 + a fix for the Words ring sitting too high on every carousel. APK of 3e18c970 (no ring fix) sent ~15:22 IST. Waiting: which numbers to drop (w5-inset and w5-over are near twins).
   Owed before main: Design DA, Review DA, Hindi native read, real phone, swipe video check, scripts/trending-ids.mjs. Known: tap on the small date in w5-over picks the title; unfilled slots save as blurred copies.
   CI 51026028490: `video` failed on the Twelve frames limit only; `ota` FAILED (rollback and reset steps; no update code changed; passed on b8f848be and 48359b1e), likely a slow emulator but unproven: the next run must pass.
-- NEXT: owner retests the APK → one fix round if needed → set the Twelve frames limit in qa/video.mjs → main only on the owner's explicit OK.
+- **Owner: "R1 ok" (22 Dec ~17:10 IST) = phone test passed.** Release branch feat/creator-r1-fix3 @ dc1208a4 = R1 + main + counter ids + Twelve frames limit; CI dispatched. Carousels and editing are NOT in it. NEXT: CI green (smoke and ota included) + the owner's explicit yes to go live → push to main.
 
 ## In progress: basic editing (D-101, D-102)
 Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). Builder on slice 1a, branch feat/basic-editing from a6c431e3 → test APK → 1b → 2 → 3a → 3b → Aa → 4 → 6. Review DA before main.
