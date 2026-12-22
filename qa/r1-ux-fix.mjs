@@ -269,7 +269,7 @@ await step('2 love', async () => {
     for (let i = 0; i < d.length; i += 4) if (d[i] > 220 && d[i + 1] < 80 && d[i + 2] > 220) n++;
     return n > 100;
   }));
-  await tap(page.getByRole('switch', { name: 'Hide name line' }));
+  await tap(page.getByRole('switch', { name: 'Blur the first line' }));
   await pause(page);
   await shot(page, 'love-chat-hidden');
   ok('2 Add item opens the picker', await pick(page, page.locator('.ci-thumb.add:visible'), await chat()));
