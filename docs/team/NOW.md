@@ -1,5 +1,5 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-22 ~18:10 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . Children: two builders (see basic editing).
+Updated 2026-12-22 ~18:10 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . Children: two builders (basic editing) and one bug fix.
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
@@ -14,6 +14,9 @@ Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
 Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). Branch feat/basic-editing @ 38755342 = carousels + R1 candidate + main + slice 1a (Enter makes a new line; lab 567 tries, 0 fail).
 CI 51052118566 makes the test APK (ota must pass). Accept 11 (Android Enter and the tick) not checked yet. Slice 1b is half done @ f563448 (46 of 84 fields); sessions running: "new lines, slice 1b part 2" (feat/basic-editing) and "photo drag and zoom, slice 2" (feat/edit-photo, from f563448).
 Then 3a → 3b → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
+
+## In progress: live bug, two drafts of one template (owner, 22 Dec)
+Opening a template always starts a new draft. Fix on feat/one-draft from main: an unfinished draft of the same template with no own photos is continued. Then main + merge into feat/basic-editing.
 
 ## Next release list
 - CI: the smoke emulator hangs on most runs; find out why or replace it.
