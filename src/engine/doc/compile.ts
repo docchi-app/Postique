@@ -108,7 +108,7 @@ function compileReel(doc: TemplateDoc): Template {
         photo: a.photos[fixed + i * st],
         sharp: !!c.sharp[fixed + i * st],
         ...(st === 2 ? { photo2: a.photos[fixed + i * 2 + 1], sharp2: !!c.sharp[fixed + i * 2 + 1] } : {}),
-      })).filter((it, i) => (wordy && (it.name || it.price || it.note)) || (doc.items.photo && a.photos[fixed + i * st] && !a.photos[fixed + i * st].ph));
+      })).filter((it, i) => (wordy && (it.name || it.price || it.note)) || (doc.items.photo && a.photos[fixed + i * st] && !a.photos[fixed + i * st].ph && !a.photos[fixed + i * st].fill));
       // a reel the plan cuts (no `noCuts`) shows ONE item at a time: the segment's photo, the first on the end card and with no clock (the still)
       const shown = cycle && a.beat && items.length ? [items[a.beat.outro ? 0 : a.beat.photo % items.length]] : cycle ? items.slice(0, 1) : items;
       const page: PageData = { kind: 'body', index: 0, count: 1, items: shown, shared: a.text, fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };

@@ -90,6 +90,8 @@ export type BeatClock = {
   /** Seconds since the start of the end card, or -1 before it. */
   outroT: number;
   outro: boolean;
+  /** This frame is the post's still (a saved picture, a thumbnail), not a frame of the video: moves are drawn at rest. */
+  still?: boolean;
 };
 
 export const FPS = 30;

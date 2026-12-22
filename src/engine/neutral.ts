@@ -38,7 +38,7 @@ export function neutralImg(from: Img | null, light: boolean, accent: string): Im
     // Paper with a wash of the accent: calm, and clearly a placeholder-free design choice rather than a hole.
     g.fillStyle = mix(accent, [239, 235, 227], 0.62);
     g.fillRect(0, 0, 4, 4);
-    return { el: c, w: 4, h: 4 };
+    return { el: c, w: 4, h: 4, fill: true };
   }
   const k = SIDE / Math.max(from.w, from.h);
   c.width = Math.max(8, Math.round(from.w * k));
@@ -55,5 +55,5 @@ export function neutralImg(from: Img | null, light: boolean, accent: string): Im
   g.fillStyle = light ? 'rgba(239,235,227,0.6)' : 'rgba(0,0,0,0.32)';
   g.fillRect(0, 0, c.width, c.height);
   tiny.width = 0;
-  return { el: c, w: c.width, h: c.height };
+  return { el: c, w: c.width, h: c.height, fill: true };
 }
