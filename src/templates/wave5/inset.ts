@@ -1,6 +1,8 @@
 /*
- * Prints on photos: every slide is a photo to its edges, darkened or black and white, and a white-bordered print lies over every join. The
+ * Prints on photos: every slide is a photo to its edges, always darkened and mostly black and white,
+ * and a white-bordered print lies over every join. The
  * print belongs to the slide on its right and reaches back over the one before, so any order of slides works.
+ * Prints keep to the sides and the lower half: the upper middle of a ground is where its face usually is.
  */
 import { defineSeq, hindiCopy } from '../../engine/seq';
 import { BADGE, UNIT, captions, endField, note, serif, serifIt, slide, titleField, type Pic, type Words } from './strip-a';
@@ -16,10 +18,10 @@ const coverSlide = slide({
   fields: [titleField('Little things, big days')],
   words: [{ k: 'title', x: 34, y: 398, w: 236, font: serif, size: 23, min: 15, lines: 2, lead: 1.02, col: WHITE, shade: 0.5, over: true, start: 0.3, hi: 0.78 }],
 });
-const a = slide({ pics: [ground(0, 0.06), print(1, -44, 112, 158, 204, 3)], fields: [note], words: [cap(24, 424, 300)] });
-const b = slide({ pics: [ground(0, 0.46, true), print(1, -118, 196, 168, 168, -4, { foot: 26 }), print(2, 118, 70, 192, 246, 2, { edge: 9 })] });
-const c = slide({ pics: [ground(0, 0.06), print(1, -36, 52, 132, 172, -3, { bw: true })], fields: [note], words: [cap(24, 424, 300)] });
-const d = slide({ pics: [ground(0, 0.46), print(1, -112, 150, 160, 208, 4), print(2, 92, 236, 122, 122, -3, { foot: 20, bw: true }), print(3, 178, 72, 132, 170, 3)] });
+const a = slide({ pics: [ground(0, 0.4, true), print(1, -44, 188, 150, 194, 3)], fields: [note], words: [cap(24, 424, 300)] });
+const b = slide({ pics: [ground(0, 0.44, true), print(1, -98, 42, 134, 134, -4, { foot: 22 }), print(2, 126, 202, 196, 200, 2, { edge: 9 })] });
+const c = slide({ pics: [ground(0, 0.4, true), print(1, -60, 56, 128, 166, -3)], fields: [note], words: [cap(24, 424, 300)] });
+const d = slide({ pics: [ground(0, 0.52), print(1, -112, 190, 156, 196, 4), print(2, 60, 262, 118, 118, -3, { foot: 20, bw: true }), print(3, 172, 214, 132, 164, 3)] });
 const endSlide = slide({
   fixed: [2, 3],
   pics: [ground(0, 0.3, true), print(1, -46, 176, 146, 190, -3)],

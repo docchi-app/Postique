@@ -72,6 +72,8 @@ export type Words = {
   /** Over a photo: how dark the shade under it is. */
   shade?: number;
   over?: boolean;
+  /** Moves clear of anything coming in, whatever its rows: words that belong to a photo which moved the same way. */
+  tall?: boolean;
   start?: number;
   /** Hindi size against the Latin one (Anek stands taller than Instrument Serif and Anton). */
   hi?: number;
@@ -170,7 +172,8 @@ export function words(a: SlideArgs, q: Words, gap = 14) {
   const { ctx, t, x } = a;
   const s = (a.text[q.k] ?? '').trim();
   if (!s) return null;
-  const lead = q.lead ?? 1.15;
+  // Hindi has marks above and below the line, so its lines never sit closer than their own size.
+  const lead = isDevanagari(s) ? Math.max(q.lead ?? 1.15, 1.02) : (q.lead ?? 1.15);
   const max = q.lines ?? 2;
   const size = isDevanagari(s) ? Math.round(q.size * (q.hi ?? 1)) : q.size;
   // The Hindi face has no italic, and a slanted one reads badly.
@@ -180,7 +183,7 @@ export function words(a: SlideArgs, q: Words, gap = 14) {
   if (!q.over) {
     const y0 = q.up ? q.y - size * lead * max : q.y - size;
     const y1 = q.up ? q.y + size * 0.3 : q.y + size * lead * (max - 1);
-    const c = clear(a, { x: left, y: y0, w, h: y1 - y0 }, gap);
+    const c = clear(a, { x: left, y: y0, w, h: y1 - y0 }, gap, q.tall ? 0 : y0, q.tall ? SH : y1);
     left = c.x;
     w = c.w;
   }
@@ -209,6 +212,8 @@ export function fade(ctx: Ctx, x: number, h: number, k: number, top = false, w =
 
 export type SlideData = {
   pics: Pic[];
+  /** The same photos placed for a slide with something coming in from the left. They must stay inside the rows and right edges `pics` spills over. */
+  tight?: Pic[];
   words?: Words[];
   fields?: Field[];
   /** Under the photos, over them, and over the words. */
@@ -231,7 +236,7 @@ export function slide(d: SlideData): Slide {
     ...(d.samples ? { samples: d.samples } : {}),
     draw(a) {
       d.under?.(a);
-      d.pics.forEach((q, j) => {
+      (d.tight && comesIn(a, 0, SH) ? d.tight : d.pics).forEach((q, j) => {
         let b: Box = { x: q.x, y: q.y, w: q.w, h: q.h };
         if (q.flow) {
           const c = comesIn(a, q.y + 1, q.y + q.h - 1);
