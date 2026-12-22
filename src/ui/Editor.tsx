@@ -1983,6 +1983,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           >
             {t2.replace}
           </button>
+          {moved && (
+            <button className="chip put-back" onClick={putBack}>
+              {t2.putBack}
+            </button>
+          )}
+          {photoFixed && <span className="pan-note">{t2.noMove}</span>}
           <Seg<CropBias>
             className="crop-seg"
             value={pickOf(d.crop?.[sel])}
@@ -2001,12 +2007,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               });
             }}
           />
-          {moved && (
-            <button className="chip put-back" onClick={putBack}>
-              {t2.putBack}
-            </button>
-          )}
-          {photoFixed && <span className="pan-note">{t2.noMove}</span>}
           {d.raw.length > 1 && (
             <button className="chip" onClick={() => swap(sel, order[(order.indexOf(sel) + 1) % order.length])}>
               ⇄ {s.swap}
@@ -2517,6 +2517,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 <button className="chip ico" aria-label={t2.back} onClick={() => setCropOpen(false)}>
                   ‹
                 </button>
+                {moved && (
+                  <button className="chip put-back" onClick={putBack}>
+                    {t2.putBack}
+                  </button>
+                )}
+                {photoFixed && <span className="pan-note">{t2.noMove}</span>}
                 <Seg<CropBias>
                   className="crop-seg"
                   label={s.cropLabel}
@@ -2536,12 +2542,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                     });
                   }}
                 />
-                {moved && (
-                  <button className="chip put-back" onClick={putBack}>
-                    {t2.putBack}
-                  </button>
-                )}
-                {photoFixed && <span className="pan-note">{t2.noMove}</span>}
               </div>
             ) : (
               <div className="hrow">
