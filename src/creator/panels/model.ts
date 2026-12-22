@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Draft } from '../../ui/Editor';
 import { slotMap } from '../../engine/seq';
 import { withPerFrame } from '../../engine/doc/compile';
+import { hasProductSwitch } from '../../engine/doc/productwords';
 import type { Img } from '../../engine/types';
 import type { TemplateDoc } from '../../engine/doc/types';
 import { DOCS as ALL_DOCS } from '../../templates/creator/docs/all';
@@ -14,6 +15,28 @@ export const docOf = (d: Draft): TemplateDoc | undefined => (d.tpl as Template &
 
 /** The doc of a Creator template id (the share and View switch read the sibling's doc). */
 export const docById = (id: string) => DOCS.get(id);
+/** Jobs whose photos are the person's own or nothing: they start empty, and their pictures (chat screenshots, a client's before / after) never enter Recent. */
+export const ownPhotosOnly = (job: string | undefined) => job === 'cr-love' || job === 'cr-ba';
+
+/**
+ * A Words box the post does not use (Product Reel's One / Several products): per-product name and price with one product; the shared name and price
+ * (and an empty shared benefit word) with several. A benefit word that is already filled stays: it is on the post.
+ */
+export function wordHidden(d: Draft, key: string): boolean {
+  const doc = d.creator && docOf(d);
+  if (!doc || !hasProductSwitch(doc)) return false;
+  const several = d.creator!.show.several === true;
+  const dot = key.indexOf('.');
+  if (dot >= 0) return !several && /^(name|price)$/.test(key.slice(dot + 1));
+  return several && (/^(name|price)$/.test(key) || (/^w[123]$/.test(key) && !d.text[key]?.trim()));
+}
+
+/** Does the Words panel switch between items? Not on a one-product Reel: every photo wears the same words there. */
+export function wordItems(d: Draft): CrItem[] {
+  const doc = docOf(d);
+  return doc && hasProductSwitch(doc) && d.creator?.show.several !== true ? [] : crItems(d);
+}
+
 /** `n` if the doc allows it as items-per-frame, else the doc's default. */
 export const perFrameFor = (doc: TemplateDoc | undefined, n: number | undefined) => (doc ? (n !== undefined && doc.items.perPage.allowed.includes(n) ? n : doc.items.perPage.default) : (n ?? 1));
 

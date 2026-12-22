@@ -15,6 +15,7 @@ import { loadCreatorFonts } from './fonts';
 import { dotted, Sep } from './Dot';
 import { ColourSheet } from './ColourSheet';
 import { colourFromPhotos } from './kitActions';
+import { ownPhotosOnly } from './panels/model';
 import { buildCreatorDraft, createCreatorDraft, todayDraftOf } from './draft';
 import { bus as draftsBus } from '../drafts/bus';
 import type { Draft } from '../ui/Editor';
@@ -210,9 +211,9 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
             <AddPricesCard key={j} lang={lang} i={i} onTap={() => setPl(true)} />
           ) : (
             <div className="cr-cell" key={j}>
-            <KitCard ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={drawPhotos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, kit.photoIds.slice(0, 3), false, j)} />
+            <KitCard ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={drawPhotos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, ownPhotosOnly(j) ? [] : kit.photoIds.slice(0, 3), false, j)} />
             {have[j] && (
-              <button className="cr-startnew" disabled={!!busy} aria-label={t.startNewAria(t.jobs[j].name)} onClick={() => void make(j, kit.photoIds.slice(0, 3), false, j, true)}>
+              <button className="cr-startnew" disabled={!!busy} aria-label={t.startNewAria(t.jobs[j].name)} onClick={() => void make(j, ownPhotosOnly(j) ? [] : kit.photoIds.slice(0, 3), false, j, true)}>
                 {t.startNew}
               </button>
             )}

@@ -13,9 +13,9 @@ import { crItems, docOf, frameCount, itemsRange, moveItem, setCrItem, setPerFram
  * "Per frame 1·2·3·4" (only the numbers the job allows), and an Undo chip after a remove. Items are the seq bodies; a template with no seq has the one item.
  * Props from the Editor: `addPhotos` opens its multi-photo picker (it grows the post for the photos), `fillSlot` its one-photo picker for an empty item.
  */
-export type ItemsProps = { d: Draft; set: (f: (d: Draft) => Draft) => void; hi: boolean; addPhotos: () => void; fillSlot: (slot: number) => void; soft?: number[]; openNote?: (slot: number) => void };
+export type ItemsProps = { d: Draft; set: (f: (d: Draft) => Draft) => void; hi: boolean; addPhotos: () => void; fillSlot: (slot: number) => void; soft?: number[]; openNote?: (slot: number) => void; sel?: number | null; onSel?: (slot: number) => void };
 
-export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: ItemsProps) {
+export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, sel, onSel }: ItemsProps) {
   const T = ITEMS_STR[hi ? 'hi' : 'en'];
   const c = d.creator!;
   const items = crItems(d);
@@ -33,6 +33,9 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
     return () => window.clearTimeout(id);
   }, [undo, d]);
   const many = !!d.tpl.seq && max > 1;
+  // The selected photo (the current item's, or its "after"): Replace, and the crop for a chat screenshot
+  const picked = items[cur] && sel != null && sel === items[cur].slot2 ? sel : (items[cur]?.slot ?? null);
+  const hasPhoto = picked !== null && !!d.raw[picked];
   // Customer love: screenshots are always cropped (header + typing bar); this switch also hides the sender name line (D-093, no drag box)
   const hasChat = !!docOf(d)?.body.some((l) => l.k === 'items' && l.chat);
   const hideName = c.show.hideName === true;
@@ -40,7 +43,9 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
   const doc = docOf(d);
   const hasKind = !!doc && hasProductSwitch(doc);
   const several = c.show.several === true;
-  const setKind = (v: boolean) => v !== several && (haptic(), set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, several: v } } } : x)));
+  // Going to Several, the name and price already typed become the first product's (never overwriting its own).
+  const carry = (text: Record<string, string>) => ({ ...text, ...Object.fromEntries(['name', 'price'].filter((k) => text[k]?.trim() && !text[`b1.${k}`]?.trim()).map((k) => [`b1.${k}`, text[k]])) });
+  const setKind = (v: boolean) => v !== several && (haptic(), set((x) => (x.creator ? { ...x, text: v ? carry(x.text) : x.text, creator: { ...x.creator, show: { ...x.creator.show, several: v } } } : x)));
   const per = d.tpl.seq?.perPage ?? c.perFrame;
   // frames = the body pages the post makes (keep-with-next in a price list can add one), via the same grouping the picture uses
   const frames = d.tpl.seq && d.seq ? pagesFor(d.tpl, d.seq, per, d.text).filter((p) => p.kind === 'body').length : frameCount(items.length, per);
@@ -49,8 +54,13 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
     haptic();
     if (canAdd(d)) {
       setUndo(null);
-      set((x) => addSlide(x, setOf(x, false)));
+      // A new item starts empty and asks for its photo: spares stay spare until the person places them.
+      const grow = (x: Draft) => ({ ...addSlide({ ...x, spare: [] }, setOf(x, false)), spare: x.spare });
+      const made = grow(d).raw.length - d.raw.length;
+      set(grow);
       setCrItem(items.length);
+      if (made === 1) fillSlot(d.raw.length);
+      else if (made > 1) addPhotos();
     } else addPhotos();
   };
   const remove = () => {
@@ -71,7 +81,10 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
       {hasChat && (
         <>
           <div className="cr-hide">
-            <span className="cr-hide-l" id="cr-hide-l">{T.hideName}</span>
+            <span className="cr-hide-l">
+              <span id="cr-hide-l">{T.hideName}</span>
+              <small className="ci-inside">{T.insideNote}</small>
+            </span>
             <button type="button" role="switch" aria-checked={hideName} aria-labelledby="cr-hide-l" className={'ci-sw' + (hideName ? ' on' : '')} onClick={() => (haptic(), set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, hideName: !(x.creator.show.hideName === true) } } } : x)))}>
               <i aria-hidden />
             </button>
@@ -109,7 +122,7 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
                   className={'ci-thumb' + (i === cur ? ' on' : '') + (img ? '' : ' empty')}
                   aria-pressed={i === cur}
                   aria-label={lab ? `${T.item(it.n)}, ${lab}` : T.item(it.n)}
-                  onClick={() => (haptic(), img || slot === null ? setCrItem(i) : (setCrItem(i), fillSlot(slot)))}
+                  onClick={() => (haptic(), setCrItem(i), slot !== null && (img ? onSel?.(slot) : fillSlot(slot)))}
                 >
                   {img ? <Thumb img={img} className="slot-img" /> : slot === null ? null : <span className="ci-plus" aria-hidden>+</span>}
                   <b>{lab || it.n}</b>
@@ -137,6 +150,27 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote }: 
           </div>
         )}
       </div>
+      {hasPhoto && (
+        <div className="hrow h-actions ci-photo">
+          <button className="chip" onClick={() => (haptic(), fillSlot(picked))}>
+            {T.replace}
+          </button>
+          {hasChat && (
+            <div className="cr-seg" role="group" aria-label={T.crop}>
+              {(['top', 'centre', 'bottom'] as const).map((v) => (
+                <button
+                  key={v}
+                  className={'chip' + (d.crop[picked] === v ? ' on' : '')}
+                  aria-pressed={d.crop[picked] === v}
+                  onClick={() => (haptic(), set((x) => ({ ...x, crop: x.crop.map((c, k) => (k === picked ? v : c)) })))}
+                >
+                  {T.cropAt[v]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {many && items.length === max && <p className="hint cr-cap">{T.max(max)}</p>}
       {many && allowed.length > 1 ? (
         <div className="cr-per">
