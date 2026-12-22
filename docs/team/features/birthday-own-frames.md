@@ -1,5 +1,5 @@
 # Birthday templates + "Make your own" frame
-Status: birthday = designer mockups running; own frame = lead draft, Plan DA not started. Personal side. After R1; does not hold the R1 APK. New templates can ship as a web update, no new APK.
+Status: birthday = 8 mockups done (design/birthday 6c4d98b), owner picking on a private review page; own frame = lead draft, Plan DA not started. Personal side. After R1; does not hold the R1 APK. New templates can ship as a web update, no new APK.
 
 ## Why (owner, 2026-12-22)
 On a child's birthday the owner found no good birthday template, asked for "some best birthday templates", better design, and a way to create our own frames when no template fits.
@@ -17,6 +17,8 @@ Eight different ideas; the owner picks 4 to 6. Each works for a child, a parent'
 8. Invitation: name, age, day, time, place; made for WhatsApp.
 Musts: the photo is the hero (at least 45% of the page, except 5 and 8); ugly phone photos still look good; long names and Hindi fit; age may be empty, 1 or 2 digits; text at least 26 px at 1080 wide; Status safe zones; no gradients-and-sparkles look; no brand,
 film-studio, league or cartoon likeness; placeholder words are never a real child's name.
+**Sample photos in the app must show PEOPLE, never animals (owner, 2026-12-22).** Free-licence pictures, credits noted. The pets in the mockups are stand-ins and must not ship.
+Build fix found by the lead: a short Hindi name with a tall stacked letter (लड्डू) touches the line below it in most of the designs; leave room for the real height of the letters.
 Formats: Status/Story 1080x1920 and Post 1080x1350.
 
 ## B. "Make your own" frame: lead draft (needs the owner's answers, then Plan DA)

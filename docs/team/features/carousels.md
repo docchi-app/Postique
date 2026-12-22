@@ -13,4 +13,5 @@ Today: 21 carousel templates, 12 shown, 9 hidden. Several shown ones serve one o
 - C5 Hidden nine: redesign on the new engine, never just unhide.
 - C6 "Make your own" (features/birthday-own-frames.md B) uses the same layouts, frames and papers, so build the parts once.
 - C7 Home needs a way to browse this many: filter by kind and slide count.
+C8 Sample photos show people, never animals (owner, 2026-12-22).
 Process: START.md template quality process. No copying of SCRL's own designs.
