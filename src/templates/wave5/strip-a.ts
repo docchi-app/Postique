@@ -49,6 +49,8 @@ export type Pic = {
   tape?: string;
   /** Darkened by this much, for a photo used as a ground. */
   dim?: number;
+  /** A dark fade up from the foot of the photo, this strong, for words lying on it. It stays under anything placed on the photo. */
+  low?: number;
   /** With `flow`: white space kept after the photo before. */
   gut?: number;
 };
@@ -104,8 +106,8 @@ function bounds(q: Pic): Box {
 function clear(a: SlideArgs, b: Box, gap: number, y0 = b.y, y1 = b.y + b.h): Box {
   const l = comesIn(a, y0, y1, gap * 0.5);
   if (!l || b.x >= l + gap - 1) return b;
-  const x = Math.min(l + gap, b.x + b.w - 48);
-  return { ...b, x, w: b.x + b.w - x };
+  const x = l + gap;
+  return { ...b, x, w: Math.max(b.x + b.w - x, 56) };
 }
 
 /** One photo, faded in with a small rise. `x` is the slide's left edge in the strip. */
@@ -157,6 +159,7 @@ export function pic(a: SlideArgs, img: Img | undefined, q: Pic, b: Box, start: n
     ctx.fillStyle = `rgba(10,10,12,${q.dim})`;
     ctx.fillRect(bx - 1, b.y - 1, b.w + 2, b.h + 2);
   }
+  if (q.low) fade(ctx, bx, Math.min(b.h * 0.46, 210), q.low, false, b.w, b.y + b.h);
   ctx.restore();
   if (q.tape) tape(ctx, bx + b.w / 2, b.y - e, Math.min(64, b.w * 0.4), -0.04, q.tape);
   ctx.restore();
@@ -170,6 +173,8 @@ export function words(a: SlideArgs, q: Words, gap = 14) {
   const lead = q.lead ?? 1.15;
   const max = q.lines ?? 2;
   const size = isDevanagari(s) ? Math.round(q.size * (q.hi ?? 1)) : q.size;
+  // The Hindi face has no italic, and a slanted one reads badly.
+  const font = q.font === serifIt && isDevanagari(s) ? serif : q.font;
   let left = q.align === 'right' ? q.x - q.w : q.align === 'center' ? q.x - q.w / 2 : q.x;
   let w = q.w;
   if (!q.over) {
@@ -179,7 +184,7 @@ export function words(a: SlideArgs, q: Words, gap = 14) {
     left = c.x;
     w = c.w;
   }
-  const l = fitLines(ctx, q.font, s, w, max, size, Math.min(size, q.min ?? size), lead, q.k);
+  const l = fitLines(ctx, font, s, w, max, size, Math.min(size, q.min ?? size), lead, q.k);
   const y = q.up ? q.y - (l.lines.length - 1) * l.lead : q.y;
   ctx.fillStyle = typeof q.col === 'function' ? q.col(a) : q.col;
   ctx.textAlign = q.align ?? 'left';
@@ -193,13 +198,13 @@ export function words(a: SlideArgs, q: Words, gap = 14) {
 }
 
 /** A soft dark fade up from the bottom (or down from the top) of one slide, for small light words over a photo. */
-export function fade(ctx: Ctx, x: number, h: number, k: number, top = false, w = SW) {
-  const g = top ? ctx.createLinearGradient(0, 0, 0, h) : ctx.createLinearGradient(0, SH, 0, SH - h);
+export function fade(ctx: Ctx, x: number, h: number, k: number, top = false, w = SW, foot = SH) {
+  const g = top ? ctx.createLinearGradient(0, 0, 0, h) : ctx.createLinearGradient(0, foot, 0, foot - h);
   g.addColorStop(0, `rgba(12,12,14,${k})`);
   g.addColorStop(0.45, `rgba(12,12,14,${k * 0.62})`);
   g.addColorStop(1, 'rgba(12,12,14,0)');
   ctx.fillStyle = g;
-  ctx.fillRect(x, top ? 0 : SH - h, w, h);
+  ctx.fillRect(x, top ? 0 : foot - h, w, h);
 }
 
 export type SlideData = {

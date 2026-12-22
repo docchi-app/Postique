@@ -40,7 +40,7 @@ const endSlide = slide({
 function wall(ctx: CanvasRenderingContext2D, w: number, h: number, accent: string) {
   plain(ctx, w, h, accent);
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, 'rgba(255,255,255,0.35)');
+  g.addColorStop(0, `rgba(255,255,255,${(0.04 + 0.3 * lum(accent)).toFixed(3)})`);
   g.addColorStop(0.5, 'rgba(255,255,255,0)');
   g.addColorStop(1, 'rgba(0,0,0,0.07)');
   ctx.fillStyle = g;
