@@ -15,13 +15,13 @@ const line = (x: number, y: number, w: number, more: Partial<Words> = {}): Words
 const coverSlide = slide({
   fixed: [0, 1],
   pics: [
-    { p: 0, x: 0, y: 0, w: 318, h: 450, low: 0.78 },
+    { p: 0, x: 0, y: 0, w: 318, h: 450, low: 0.84 },
     print(1, 296, 66, 150, 194, 4, { bw: true, tape: TAPE }),
   ],
   fields: [titleField('These days'), subField('a few I wanted to keep')],
   words: [
-    { k: 'title', x: 20, y: 374, w: 284, font: hand, size: 88, min: 34, lines: 3, lead: 0.76, col: '#FFFFFF', up: true, shade: 0.5, over: true, start: 0.3, hi: 0.62 },
-    { k: 'sub', x: 24, y: 420, w: 276, font: hand, size: 18, min: 14, lines: 1, col: '#FFFFFF', shade: 0.5, over: true, hi: 0.72 },
+    { k: 'title', x: 20, y: 391, w: 284, font: hand, size: 62, min: 24, lines: 2, lead: 0.74, col: '#FFFFFF', up: true, shade: 0.5, over: true, start: 0.3, hi: 0.62 },
+    { k: 'sub', x: 24, y: 424, w: 276, font: hand, size: 18, min: 14, lines: 1, col: '#FFFFFF', shade: 0.5, over: true, hi: 0.72 },
   ],
 });
 /** A small pile: one large, one tucked over its corner, the caption in the space above. */

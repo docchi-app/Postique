@@ -13,12 +13,12 @@ const at = (p: number, x: number, y: number, w: number, h: number, more: Partial
 const story = (x: number, y: number, w: number, more: Partial<Words> = {}): Words => ({ k: 'note', x, y, w, font: serifIt, size: 21, min: 14, lines: 4, lead: 1.08, col: ink, hi: 0.76, ...more });
 
 /** The page number, at the outer foot; it steps aside when a picture from the page before lies there. */
-function folio(a: SlideArgs, col = quiet(a)) {
+function folio(a: SlideArgs, col = quiet(a), y0 = 422) {
   const { ctx } = a;
   ctx.font = mono(9);
   ctx.fillStyle = col;
   ctx.textAlign = 'left';
-  const l = comesIn(a, 422, 440);
+  const l = comesIn(a, y0, 440);
   ctx.fillText(String(a.i + 1).padStart(2, '0'), a.x + Math.max(24, l ? l + 14 : 0), 434);
 }
 
@@ -43,11 +43,11 @@ const c = slide({
     const l = comesIn(s, 1, 449);
     fade(s.ctx, s.x + l, 170, 0.66, false, 360 - l);
   },
-  words: [story(24, 402, 260, { col: '#FFFFFF', shade: 0.5, up: true, lines: 2 })],
-  top: (s) => folio(s, '#FFFFFF'),
+  words: [story(24, 402, 260, { col: '#FFFFFF', shade: 0.5, up: true, lines: 2, tall: true })],
+  top: (s) => folio(s, '#FFFFFF', 0),
 });
-/** A small one beside a wide one that leaves over the join. */
-const d = slide({ pics: [at(0, 164, 110, 332, 286), at(1, 24, 24, 122, 162, { bw: true })], fields: [note], words: [story(164, 422, 172, { size: 17, lines: 1, min: 11 })], top: folio });
+/** A small one beside a wide one that leaves over the join; when a picture comes in from the left there is no room beside, so it goes above. */
+const d = slide({ pics: [at(0, 164, 110, 332, 286), at(1, 24, 24, 122, 162, { bw: true })], tight: [at(0, 164, 174, 332, 222), at(1, 164, 24, 172, 136, { bw: true })], fields: [note], words: [story(164, 422, 172, { size: 17, lines: 1, min: 11, tall: true })], top: folio });
 const endSlide = slide({
   fixed: [2],
   pics: [at(0, 164, 24, 172, 230)],
