@@ -47,3 +47,4 @@
 - features/season-1.md (live, D-061/D-062): 2026 Wrapped carousel + Reel, Ek Dor kite Reel, Three Lights Republic Day; src/templates/wave3
 - features/business.md (MOCKUPS, D-063): Business R1 of 'the shovel' (shop kit, Business feed, 8 shop templates incl. 3 beat Reels, share by target + caption, Today, Collab label); plan + evidence research/shovel-da.md
 - features/creator-r1.md (planned, D-070): Creator R1 build spec: B0 contract, B1+B2 kit/setup/Creator Home/Today, B3 4 templates + Look sheet, B4 share by target + Share → Postique; wave 2 B5/B6/B-056
+- features/birthday-own-frames.md (D-099): 8 birthday ideas (mockups first) + "Make your own" frame draft
