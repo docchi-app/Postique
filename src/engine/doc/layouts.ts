@@ -138,8 +138,8 @@ function filled(id: string, out: Slot[], area: PBox): Slot[] {
     if (id === 'hero2' && i) return { ...s, mode: 'line', p: { ...s.p, y: area.y + (i - 1) * (half + G), h: half - 76 } };
     if (id === 'grid') return { ...s, p: { ...s.p, y: area.y + (i >> 1) * (half + G), h: half - 76 } };
     if (id === 'herostrip' || id === 'offset') return s;
-    if (id === 'bigsmall') return { ...s, p: { ...s.p, y: area.y + area.h - 166 - s.p.h } };
-    return { ...s, p: { ...s.p, h: area.h - 166 - drop } };
+    if (id === 'bigsmall') return { ...s, p: { ...s.p, y: area.y + area.h - 182 - s.p.h } };
+    return { ...s, p: { ...s.p, h: area.h - 182 - drop } };
   });
 }
 
