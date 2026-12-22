@@ -21,7 +21,7 @@ pick a filter, colour and type style, change the words, save. Everything runs in
 |---|---|---|---|---|
 | Lead | Opus | top-level (one at a time) | talks to owner, plans, writes specs, routes questions, merges, keeps this KB | writes feature code; reviews code itself (except tiny inline fixes) |
 | Plan DA | Opus, medium | child of lead | attacks the plan before build | builds, pushes |
-| Builder | Sonnet, high | child of lead | builds to spec on its branch, self-QA | edits INDEX/NOW/decisions; merges to main |
+| Builder | Sonnet (alias `sonnet` = latest), medium | child of lead | builds to spec on its branch, self-QA | edits INDEX/NOW/decisions; merges to main |
 | Review DA | Opus, medium | child of lead | attacks the built branch: functionality, edge cases, regressions, code | fixes code (reports only) |
 | Helpers | Sonnet/Haiku subagents | inside any session | research, screenshots, QA runs | decide product questions |
 
