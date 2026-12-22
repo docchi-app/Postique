@@ -51,4 +51,4 @@
 - features/creator-r1.md (planned, D-070): Creator R1 build spec: B0 contract, B1+B2 kit/setup/Creator Home/Today, B3 4 templates + Look sheet, B4 share by target + Share → Postique; wave 2 B5/B6/B-056
 - features/birthday-own-frames.md (D-099): 8 birthday ideas (mockups first) + "Make your own" frame draft
 - features/carousels.md (D-100): many more Personal carousels, draft
-- features/basic-editing.md (D-101): move/resize text, line breaks, drag photos; draft
+- features/basic-editing.md (D-101) plan; features/basic-editing-spec.md build spec, slices 1a to 6b

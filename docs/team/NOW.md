@@ -15,7 +15,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 - NEXT: owner retests the APK → one fix round if needed → set the Twelve frames limit in qa/video.mjs → main only on the owner's explicit OK.
 
 ## In progress: basic editing (D-101, D-102)
-Owner approved. Plan DA running on features/basic-editing.md → spec → builder (branch from feat/carousels-1) → Review DA. Slice 1 = Enter / second line.
+Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). Builder on slice 1a, branch feat/basic-editing from a6c431e3 → test APK → 1b → 2 → 3a → 3b → Aa → 4 → 6. Review DA before main.
 
 ## Next release list
 - Round-5 LATER items: research/r1-round5-review.md on da/r1-round5-review (Festival empty bands 203 to 242 px, up to 371 px in round frames without names).
