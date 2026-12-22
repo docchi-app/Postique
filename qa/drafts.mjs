@@ -983,10 +983,11 @@ await section('ONE', async () => {
   d = await drafts();
   check('ONE reopen right after Back: still 1 draft, both kept', d.length === 1 && JSON.parse(d[0].json).accent === accent && d[0].json.includes('fast reopen'), d.length);
 
+  const before = (await drafts()).length;
   await card().click();
   await page.goBack();
   await U.pause(page, 1500);
-  check('ONE Back during opening cancels', (await page.locator('.editor.v2').count()) === 0 && (await drafts()).length === 1);
+  check('ONE Back during opening cancels', (await page.locator('.editor.v2').count()) === 0 && (await drafts()).length === before);
 
   await clearDb(page);
   await seed(page, [{ tplId: tpl, json: '{broken' }]);
@@ -1025,7 +1026,7 @@ await section('ONE', async () => {
   await L.close();
 
   // Creator: a card built from the shop kit follows the same rule (today's draft is still offered by its own "Continue" sheet).
-  const C = await launch({ init: () => localStorage.setItem('postique.dev.creator', '1') });
+  const C = await launch({ init: () => { try { localStorage.setItem('postique.dev.creator', '1'); } catch { /* about:blank */ } } });
   const p = C.page;
   await p.goto(URL_);
   await p.waitForSelector('.cr-tile-c');
