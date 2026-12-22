@@ -115,6 +115,14 @@ export function pairLayersOf(id: string, n: number, A: PBox, tall: boolean, fram
   return out;
 }
 
+/** The area both photos of pair `i` cover together. */
+function areaOf(layers: Layer[], i: number): PBox {
+  const [a, b] = layers.filter((o): o is Extract<Layer, { k: 'photo' }> => o.k === 'photo' && o.index === i).map((o) => o.box as PBox);
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+}
+
 /**
  * A pair with only one of its two photos in a saved file: that photo stands alone in the pair's whole area with its own label, never beside a
  * blurred stand-in. The editor keeps the grey "+" box, so nothing changes there. Returns `layers` itself when every pair is whole.
@@ -127,14 +135,21 @@ export function soloPairs(layers: Layer[], items: { photo?: Img; photo2?: Img }[
   return layers.flatMap((l): Layer[] => {
     if (l.k === 'photo' && l.half !== undefined && gone[l.index ?? 0] >= 0) {
       if (l.half === gone[l.index ?? 0]) return [];
-      const [a, b] = layers.filter((o): o is Extract<Layer, { k: 'photo' }> => o.k === 'photo' && o.index === l.index).map((o) => o.box as PBox);
-      const x = Math.min(a.x, b.x);
-      const y = Math.min(a.y, b.y);
       const shade = layers.some((o) => o.k === 'photo' && o.index === l.index && o.shade) ? ('bottom' as const) : undefined;
-      return [{ ...l, shade, tilt: undefined, box: { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y } }];
+      return [{ ...l, shade, tilt: undefined, box: areaOf(layers, l.index ?? 0) }];
     }
     // the labels come in pairs, item by item: before, after
-    if (l.k === 'sticker' && (l.field === 'before' || l.field === 'after')) return gone[++label >> 1] === (l.field === 'before' ? 0 : 1) ? [] : [l];
+    if (l.k === 'sticker' && (l.field === 'before' || l.field === 'after')) {
+      const i = ++label >> 1;
+      const half = l.field === 'before' ? 0 : 1;
+      if (gone[i] < 0) return [l];
+      if (gone[i] === half) return [];
+      // the label moves to the grown photo's own corner; on a full-frame Reel it stays on its low row, clear of the app's bars
+      const u = areaOf(layers, i);
+      const own = layers.find((o): o is Extract<Layer, { k: 'photo' }> => o.k === 'photo' && o.index === i && o.half === half)!.box as PBox;
+      const low = l.at.y > own.y + 40;
+      return [{ ...l, at: half === 0 ? { ...l.at, x: u.x + 40, y: low ? l.at.y : u.y + 40 } : { ...l.at, x: low ? 880 : u.x + u.w - 40, y: low ? l.at.y : u.y + 40, anchor: 'right' as const } }];
+    }
     if (l.k === 'shape' && l.shape === 'vrule') return [];
     return [l];
   });

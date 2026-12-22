@@ -168,7 +168,7 @@ export async function run(): Promise<R[]> {
   }
   // the header is a fixed size on screen: on a short phone (9:16) it is taller than 12% of the picture and must still be gone
   {
-    const left = ([[1080, 1920, 300], [1080, 2400, 300], [720, 1280, 200]] as const).map(([w, h, head]) => {
+    const left = ([[1080, 1920, 300], [1080, 2400, 300], [720, 1280, 200], [1080, 2400, 335], [1080, 1717, 292], [1080, 1620, 292], [1080, 1436, 292]] as const).map(([w, h, head]) => {
       const el = document.createElement('canvas');
       el.width = w;
       el.height = h;
@@ -181,7 +181,7 @@ export async function run(): Promise<R[]> {
       const d = (o.el as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 1, 1).data;
       return `${w}x${h}:${d[1] === 255 ? 'cut' : 'LEFT'}`;
     });
-    out.push({ name: 'AC-N6 header cut at 9:16 and 9:20 screenshots', pass: !left.some((x) => x.endsWith('LEFT')), why: left.join(' ') });
+    out.push({ name: 'AC-N6 header cut at 9:16, 9:20 and screenshots trimmed at the bottom', pass: !left.some((x) => x.endsWith('LEFT')), why: left.join(' ') });
   }
   // the fixture really has the bands (a test that cannot fail is no test): the raw screenshot is full of red and blue
   {

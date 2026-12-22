@@ -8,7 +8,7 @@ import { markFit } from '../../creator/marks';
 import { PAPER } from '../../creator/oklch';
 import { INK, face, isHi } from '../../templates/creator/paint';
 import { isDevanagari } from '../text';
-import { addMark, monthName, statusCta, fill, frame, ink2, makeCx, onAcc, paperGrain, post, pricePill, pill, txt, wordmark, type Cx } from '../../templates/creator/kitdraw';
+import { addMark, monthName, statusCta, fill, frame, ink2, makeCx, onAcc, paperGrain, post, pricePill, priceWidth, pill, txt, wordmark, type Cx } from '../../templates/creator/kitdraw';
 import type { Img } from '../types';
 import type { BeatClock } from '../beat/types';
 import { kenBurns, moPart, shakeOf, type MoClock } from './motion';
@@ -371,7 +371,12 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         const id = pickPairLayout(rt.c.layout, n);
         const flat = rt.look.frame === 'roundel' || rt.look.frame === 'scallopc' || rt.look.frame === 'circle' ? ('print' as const) : undefined;
         const all = pairLayersOf(id, n, tall && !pairFills(id) ? PAIR_REEL_AREA : area, tall, flat);
-        const pl = soloPairs(all, rt.page.items);
+        // a long price pushes the name's right edge back (the layout keeps 200 px for it) and gives the name a second line
+        const pl = soloPairs(all, rt.page.items).map((l): Layer => {
+          if (l.k !== 'text' || l.field !== 'name') return l;
+          const over = priceWidth(cx, wordOf(rt, 'price', l.item ?? 0), 56) + 24 - 200;
+          return over > 0 ? { ...l, box: { ...l.box, w: Math.max(160, l.box.w - over) }, ...(l.fit ? { fit: { ...l.fit, lines: 2 } } : {}) } : l;
+        });
         if (id === 'sweep') drawSweep(rt, pl, (l) => drawLayerAt(rt, l, { on: false }));
         else {
           const one = (l: Layer) => drawLayerAt(rt, l, { on: false });

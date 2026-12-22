@@ -209,6 +209,11 @@ await page.evaluate(async () => {
           out.push([`S2 ${k} pair(s) Post → Reel → Post keeps the items${how}`, same, JSON.stringify(summary(back))]);
         }
       }
+      const { setPerFrame } = await import('/src/creator/panels/model.ts');
+      const two = setPerFrame(await make('cr-ba', 'feed45', [0, 1].map(() => ({ colours: [RED, BLUE] }))), 2);
+      const viaReel = switchCreatorFmt(two, 'reel916');
+      const pers = [viaReel, await roundTrip(viaReel)].map((d) => switchCreatorFmt(d, 'feed45')).map((d) => `${d.creator.perFrame}/${d.tpl.seq.perPage}`);
+      out.push(['S2 two pairs per page survive a look at the Reel, also saved and reopened there', pers.join() === '2/2,2/2', pers.join()]);
       return out;
     },
     async S3() {

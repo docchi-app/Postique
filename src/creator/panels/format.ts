@@ -77,6 +77,7 @@ export function switchCreatorFmt(d: Draft, fmt: Fmt): Draft {
     grid: defaultGrid(tpl),
     reel: d.reel ?? (tpl.beat ? DEFAULT_REEL : undefined),
     text,
-    creator: { ...c, fmt, perFrame: per },
+    // a Reel has no pages: the person's own number waits for the way back
+    creator: { ...c, fmt, perFrame: tpl.seq ? per : c.perFrame },
   };
 }

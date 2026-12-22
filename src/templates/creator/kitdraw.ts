@@ -226,6 +226,20 @@ export function pricePill(cx: Cx, price: string, o: Omit<PillOpts, 'bg' | 'col'>
   return pill(cx, runs, { ...o, bg: o.bg ?? cx.th.acc, col: o.col ?? onAcc(cx.th), tag: o.tag ?? 'price' });
 }
 
+/** How wide `pricePill` will be at height `h` (0 = no price), so a name beside it can stop before it. */
+export function priceWidth(cx: Cx, price: string, h: number): number {
+  const p = parsePrice(price);
+  if (!p) return 0;
+  const { ctx } = cx;
+  ctx.save();
+  const w = priceParts(p, Math.round(h * 0.52)).reduce((sum, r, i, all) => {
+    ctx.font = r.font;
+    return sum + ctx.measureText(r.s).width + (i ? all[i - 1].gap : 0);
+  }, h);
+  ctx.restore();
+  return Math.round(w);
+}
+
 /**
  * The kit's name set as a wordmark, with the shop's signature mark before it (R1 has no logo upload: the mark is the day-1 logo, Design DA M5). The name is
  * shrunk to fit `maxW` minus the mark. `size` is the mark's height, as in the mockup (tpl.js wordmark).

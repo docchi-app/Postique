@@ -40,6 +40,14 @@ export function headScrim(rt: Rt) {
   g.save();
   g.fillStyle = sc;
   g.fillRect(0, 0, rt.W, 820);
+  // and a band behind the name and the price: the photo's own shade is still thin at that height
+  const low = g.createLinearGradient(0, 1060, 0, 1920);
+  low.addColorStop(0, 'rgba(27,23,20,0)');
+  low.addColorStop(0.2, 'rgba(27,23,20,.5)');
+  low.addColorStop(0.42, 'rgba(27,23,20,.45)');
+  low.addColorStop(1, 'rgba(27,23,20,0)');
+  g.fillStyle = low;
+  g.fillRect(0, 1060, rt.W, 860);
   g.restore();
 }
 
