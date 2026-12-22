@@ -16,10 +16,11 @@ CI 51052118566 makes the test APK (ota must pass). Accept 11 (Android Enter and 
 Then 3a → 3b → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
 
 ## In progress: live bug, two drafts of one template (owner, 22 Dec)
-Opening a template always starts a new draft. Fix on feat/one-draft from main: an unfinished draft of the same template with no own photos is continued. Then main + merge into feat/basic-editing.
+One draft per unfinished template: released to main 22 Dec (rule: same template, not shared or saved, none of the person's own photos → continued). Still to merge into feat/basic-editing.
 
 ## Next release list
 - CI: the smoke emulator hangs on most runs; find out why or replace it.
+- qa/drafts.mjs AC1 (drafts identical after a cold start) stops early on main: it looks for tool tabs some templates no longer show. Update the test.
 - Round-5 LATER items: research/r1-round5-review.md on da/r1-round5-review (Festival empty bands 203 to 242 px, up to 371 px in round frames without names).
 - Two photos in round Festival frames; Before/after Reel on paper leaves the bottom empty; extreme price over the page number in Two columns; Festival days after 2027.
 - Better chat header detection; the cut hint is below the fold at half sheet; the full sheet covers the page chips.
