@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* R5 S1 + S3: no arrow circle in anything shared; the chat cut and blur reach the exported file and the draft picture, and the cut follows its photo
- * through reorder, remove + undo and Replace; the hint shows once. The circle is checked on every surface by real taps.
+ * through reorder, remove + undo and Replace;
+ * the sender line is gone from the Post, the clips and the draft picture on short pictures too; the hint shows once. The circle is checked on every surface by real taps.
  *   node qa/r5-hide.mjs   (own vite server + Chromium; URL=… reuses one). Exit 1 on any failure. */
 import { openPage, serve } from './creator-lib.mjs';
 
@@ -64,6 +65,67 @@ const res = await page.evaluate(async () => {
   const json = encode(d, (f) => { const id = 'p' + files.size; files.set(id, { id, draftId: 'x', blob: f, name: f.name, type: f.type, modified: f.lastModified }); return id; });
   const back = await decode(json, 1, files).catch((e) => String(e));
   ok('cut survives save and reopen', back.raw?.[0]?.cut === 0.45 && back.raw?.[1]?.cut === undefined, typeof back === 'string' ? back : '');
+
+  // The blur on chat pictures trimmed short: a 1080 px wide group bubble with a sender line (magenta: 8 dp margin, 6 dp padding, 14 sp) and, above it, what
+  // the person cuts off (red, `head` = its share of the height). No magenta may be readable where the switch is on.
+  const chat = async (r, head = 0) => {
+    const w = 1080, h = Math.round(w * r);
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f00'; g.fillRect(0, 0, w, Math.round(h * head));
+    const y = Math.round(h * head);
+    g.fillStyle = '#f0f'; g.font = '600 42px Roboto, sans-serif'; g.fillText('~ Priya Joshi', 140, y + 87);
+    g.font = '36px Roboto, sans-serif'; g.fillText('+91 98765 43210', 640, y + 87);
+    g.fillStyle = '#000'; g.font = '46px Roboto, sans-serif'; g.fillText('Loved it, thank you', 140, y + 165);
+    return { blob: await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.95)), ow: w, oh: h };
+  };
+  const count = (p) => { let name = 0, top = 0; for (let i = 0; i < p.length; i += 4) { if (p[i + 1] < 110 && p[i] > 170) { if (p[i + 2] > 170) name++; else if (p[i + 2] < 90) top++; } } return { name, top }; };
+  const found = async (blob) => count((await pixels(blob)).d);
+  const hidden = (d, on = true) => ({ ...d, creator: { ...d.creator, show: { ...d.creator.show, hideName: on } } });
+  for (const r of [0.28, 0.4, 0.6, 0.8, 1.2, 2.0]) {
+    for (const cut of [0, undefined]) {
+      let d = await buildCreatorDraft({ job: 'cr-love', fmt: 'feed45', photos: [await chat(r)] });
+      if (cut !== undefined) d = withCut(d, 0, cut);
+      const shown = (await found((await save(hidden(d, false), 'feed45')).blob)).name;
+      const left = (await found((await save(hidden(d), 'feed45')).blob)).name;
+      const thumb = (await found(await snapshot(hidden(d)))).name;
+      // the automatic cut can take the whole line off a tall picture by itself, so only cut 0 must show it with the switch off
+      ok(`blur hides the name at h/w ${r}, ${cut === 0 ? 'cut 0' : 'automatic cut'}: Post and draft picture`, left === 0 && thumb === 0 && (cut !== 0 || shown > 500), `switch off ${shown}, on ${left}, draft ${thumb}`);
+    }
+  }
+  // the Status clip (Customer love has no Reel): a frame every 0.15 s, the loop's dissolve and the change between the two chats included
+  let two = await buildCreatorDraft({ job: 'cr-love', fmt: 'feed45', photos: [await chat(1.5, 0.45), await chat(0.4)] });
+  two = withCut(withCut(two, 0, 0.45), 1, 0);
+  const film = async (blob) => {
+    const v = Object.assign(document.createElement('video'), { muted: true, preload: 'auto', src: URL.createObjectURL(blob) });
+    const once = (e) => new Promise((res, rej) => { v.addEventListener(e, res, { once: true }); v.addEventListener('error', () => rej(new Error('video ' + v.error?.message)), { once: true }); });
+    await once('loadeddata');
+    if (!Number.isFinite(v.duration)) { v.currentTime = 1e6; await once('seeked'); }
+    const c = Object.assign(document.createElement('canvas'), { width: v.videoWidth / 2, height: v.videoHeight / 2 });
+    const g = c.getContext('2d', { willReadFrequently: true });
+    const worst = { name: 0, top: 0, frames: 0 };
+    for (let t = 0.02; t < v.duration; t += 0.15) {
+      v.currentTime = t;
+      await once('seeked');
+      g.drawImage(v, 0, 0, c.width, c.height);
+      const n = count(g.getImageData(0, 0, c.width, c.height).data);
+      worst.name = Math.max(worst.name, n.name); worst.top = Math.max(worst.top, n.top); worst.frames++;
+    }
+    URL.revokeObjectURL(v.src);
+    return worst;
+  };
+  for (const [fmt, o] of [['status916', { motion: true }]]) {
+    try {
+      const off = await film((await renderDraft(hidden(two, false), fmt, o))[0].blob);
+      const on = await film((await renderDraft(hidden(two), fmt, o))[0].blob);
+      ok(`${fmt} clip hides the name and the cut top`, on.frames >= 3 && off.name > 100 && on.name === 0 && on.top === 0, `switch off ${JSON.stringify(off)}, on ${JSON.stringify(on)}`);
+    } catch (e) {
+      ok(`${fmt} clip hides the name and the cut top`, false, String(e));
+    }
+  }
+  const cover = await found(await snapshot(hidden(two)));
+  ok('cover (draft picture) hides the name and the cut top', cover.name === 0 && cover.top === 0, JSON.stringify(cover));
 
   const ba = await buildCreatorDraft({ job: 'cr-ba', fmt: 'feed45', photos: [await photo(1200, 1500, 0, '#0f0'), await photo(1200, 1500, 0, '#0f0')] });
   // the circle is the only Paper thing this wide: count pale pixels 12..24 px right of the line, at the pair's middle
@@ -208,6 +270,15 @@ async function ui() {
   const settle = () => p.waitForTimeout(2000);
   await p.locator('.ci-cut [aria-label="Cut more"]:visible').tap(); await settle();
   const before = await cuts();
+  const chip = p.locator('.ci-items button.chip[aria-pressed]:visible', { hasText: /^(Reorder|Done)$/ });
+  await chip.tap();
+  const arrows = p.locator('.ci-move:visible button');
+  await arrows.nth(1).tap(); await settle();
+  const moved = await cuts();
+  await arrows.nth(0).tap(); await settle();
+  const movedBack = await cuts();
+  await chip.tap();
+  ok('cut stays with its photo through reorder', moved === before.split(',').reverse().join(',') && moved !== before && movedBack === before, `${before} | moved ${moved} | back ${movedBack}`);
   await p.locator('.ci-rm:visible').tap(); await settle();
   const removed = await cuts();
   await p.locator('.ci-undo button:visible').tap(); await settle();
