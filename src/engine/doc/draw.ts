@@ -16,7 +16,7 @@ import { FLOOR, fontOf, leadOf, trackOf, optsOf, type DocRole, type TextOpts } f
 import { STYLES } from './styles';
 import { boxFor, cellsOf, DEFAULT_AREA, SQUARE } from './itemlayout';
 import { fxImg } from './photofx';
-import { pairLayersOf, pickPairLayout } from './pairLayouts';
+import { pairLayersOf, pickPairLayout, soloPairs } from './pairLayouts';
 import { drawSweep } from './pairSweep';
 import { chatLayersOf, pickChatLayout } from './chatLayouts';
 import { layersOf, needsFlat, pickLayout, skipOf, slotsOf } from './layouts';
@@ -25,7 +25,7 @@ import { getPlugin } from '../../templates/plugins';
 import type { ColRole, Layer, PBox, TemplateDoc } from './types';
 
 export type PageItem = { id: string; name: string; price: string; note: string; photo?: Img; sharp: boolean; /** `items.photo: 2`: the second photo of the pair (the after). */ photo2?: Img; sharp2?: boolean; /** Customer love: the one-line caption and the first name. */ line?: string; who?: string };
-export type PageData = { kind: 'head' | 'body' | 'tail'; index: number; count: number; items: PageItem[]; /** The post's first item with its photo, and how many items there are: for a tail page that recaps the post (New in's "How to order"). */ recap?: { first: PageItem; n: number }; /** Every body page's items (words only), for a list that sizes by the densest page. */ pages?: PageItem[][]; shared: Record<string, string>; /** The post's own photos (`items.fixed`), not items. */ fixed?: { photo?: Img; sharp: boolean }[] };
+export type PageData = { kind: 'head' | 'body' | 'tail'; index: number; count: number; items: PageItem[]; /** The post's first item with its photo, and how many items there are: for a tail page that recaps the post (New in's "How to order"). */ recap?: { first: PageItem; n: number }; /** Every body page's items (words only), for a list that sizes by the densest page. */ pages?: PageItem[][]; shared: Record<string, string>; /** A cut Reel: this item was on screen before (its own reveal does not play again). */ again?: boolean; /** The post's own photos (`items.fixed`), not items. */ fixed?: { photo?: Img; sharp: boolean }[] };
 /** Time of this frame (seconds) and, for a Reel, where it is in the beat plan: plugins animate from these. */
 export type Clock = { t: number; beat?: BeatClock };
 export type Rt = { t: number; beat?: BeatClock; /** M1: the clip clock while a motion video frame is painted (absent = the settle pose = the still). */ mo?: MoClock; /** Ken Burns multiplier on photo zoom (1 at rest). */ kb: number;  cx: Cx; doc: TemplateDoc; page: PageData; opt: TextOpts; show: Record<string, boolean>; look: Look; kit: Kit; th: Theme; W: number; H: number; hi: boolean; c: CreatorDraw };
@@ -267,9 +267,11 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       // AC-N7: both halves of a pair get the same grade: the frame / sharpness pick comes from the AFTER photo for each
       const sharp = L.half !== undefined && it0 && 'photo2' in it0 ? !!(it0 as PageItem).sharp2 : !!it?.sharp;
       const box = L.box === 'full' ? { x: 0, y: 0, w: W, h: H } : L.box;
-      const af = autoFrameDoc(rt.doc, L.frames?.[0] ?? rt.look.frame, sharp, rt.kit);
+      // a pair layout that fixes the frame (sweep, split) keeps it for a small photo too: a tilted print cannot be split at a straight line
+      const fixed = L.half !== undefined && !!L.frames;
+      const af = fixed ? { frame: L.frames![0], auto: false } : autoFrameDoc(rt.doc, L.frames?.[0] ?? rt.look.frame, sharp, rt.kit);
       // crop / hide the name line before any frame sees the pixels (privacy, D-093); tilt turns the whole framed card about its centre
-      const sub: Cx = { ...cx, photo: L.crop || L.blur ? fxImg(it?.photo, L.crop, L.blur === 'top-line' && rt.show.hideName === true) : it?.photo, sharp };
+      const sub: Cx = { ...cx, photo: L.crop || L.blur ? fxImg(it?.photo, L.crop, L.blur === 'top-line' && rt.show.hideName === true) : it?.photo, sharp: sharp || fixed };
       const typed = (rt.page.shared.label ?? '').trim().toLowerCase();
       const decorate = L.caption && af.frame === 'print' ? printCaption(rt, typed) : undefined;
       const fb = boxFor(af.frame, box);
@@ -366,7 +368,8 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         // F2: before/after pairs: the pair family's layers (photos by half, divider, name + price)
         const id = pickPairLayout(rt.c.layout, n);
         const flat = rt.look.frame === 'roundel' || rt.look.frame === 'scallopc' || rt.look.frame === 'circle' ? ('print' as const) : undefined;
-        const pl = pairLayersOf(id, n, area, tall, flat);
+        const all = pairLayersOf(id, n, area, tall, flat);
+        const pl = soloPairs(all, rt.page.items);
         if (id === 'sweep') drawSweep(rt, pl, (l) => drawLayerAt(rt, l, { on: false }));
         else pl.forEach((l) => drawLayerAt(rt, l, { on: false }));
         return;

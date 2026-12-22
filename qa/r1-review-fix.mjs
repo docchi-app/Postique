@@ -98,7 +98,42 @@ await page.evaluate(async () => {
     return codec.decode(json, codec.versionOf(d), recs);
   };
 
+  /** Hard edges of the whole frame's rows `y0..y1`, left and right half apart (a blurred stand-in has none). */
+  const halves = (px, y0, y1) => {
+    const n = [0, 0];
+    for (let y = y0; y < y1; y++) for (let x = 8; x < 262; x++) {
+      const i = (y * 270 + x) * 4;
+      if (Math.abs(px[i] - px[i - 4]) + Math.abs(px[i + 2] - px[i - 2]) > 30) n[x < 135 ? 0 : 1]++;
+    }
+    return n;
+  };
   window.q = {
+    async B3() {
+      const out = [];
+      const lone = (f) => Math.min(...f.flatMap((x) => halves(x.px, 270, 310)));
+      for (const [name, colours] of [['only Before', [RED, null]], ['only After', [null, BLUE]]]) {
+        const f = await frames(await make('cr-ba', 'reel916', [{ colours }]));
+        out.push([`B3 Before/after Reel, ${name}: the one photo fills both halves of every frame`, lone(f) > 150, `min edges per half ${lone(f)}`]);
+        const g = await frames(await make('cr-ba', 'reel916', [{ colours: [RED, BLUE], name: 'A' }, { colours: [null, null], name: 'B' }]));
+        if (colours[0]) out.push(['B3 Before/after Reel, second pair has words only: no blurred frame', lone(g) > 150, `min edges per half ${lone(g)}`]);
+      }
+      // the end card with several products: price and photo order follow Reorder; an empty product shows no filler
+      const several = (d) => ({ ...d, creator: { ...d.creator, show: { ...d.creator.show, several: true } } });
+      const p = [{ colours: [RED], name: 'RED', price: '₹100' }, { colours: [BLUE], name: 'BLUE', price: '₹999' }];
+      const end = async (items, move) => {
+        const d = several(await make('cr-reel', 'status916', items));
+        return (await frames(move ? moveItem(d, 0, 1) : d)).slice(-1);
+      };
+      const two = await end([p[1], p[0]]);
+      const w = worst(await end(p, true), two);
+      out.push(['B3 several products, end card after Reorder = typed in that order', w < 0.001, `differs ${(100 * w).toFixed(2)}%`]);
+      const e = worst(await end([p[1], p[0], { colours: [null], name: '', price: '' }]), two);
+      out.push(['B3 several products, an empty third one adds nothing to the end card', e < 0.001, `differs ${(100 * e).toFixed(2)}%`]);
+      // no pair at all: the export must not fail and must not be blank
+      const none = await frames(await make('cr-ba', 'reel916', [{ colours: [null, null], name: '' }]));
+      out.push(['B3 Before/after Reel with no photos still exports', none.length > 5, `${none.length} frames`]);
+      return out;
+    },
     async B1() {
       const out = [];
       for (const [name, job, items] of [
@@ -184,6 +219,8 @@ await page.evaluate(async () => {
         for (let x = 0; x < 270; x++) if (f.px[(270 * 280 + x) * 4] > f.px[(270 * 280 + x) * 4 + 2]) n++;
         return n / 270;
       };
+      // one pair: revealed once, never again at a later cut; Before stays left, After comes in from the right
+      const monotone = (a) => a.every((v, i) => !i || v <= a[i - 1] + 0.03);
       const run = async (motion) => (await frames({ ...d, creator: { ...d.creator, look: { ...d.creator.look, motion } } }, 0.1)).map(split);
       const live = await run('lively');
       const still = await run('none');
@@ -198,6 +235,7 @@ await page.evaluate(async () => {
       return [
         ['S3 the exported Reel sweeps the split', range(live) > 0.35, `split ${Math.min(...live).toFixed(2)}..${Math.max(...live).toFixed(2)}`],
         ['S3 the split is settled most of the time and at the end', live.filter(half).length > live.length * 0.4 && half(live.at(-1)), `${live.filter(half).length}/${live.length} settled`],
+        ['S3 one reveal: Before full first, the split only ever moves right to middle', live[0] > 0.9 && monotone(live), live.map((v) => v.toFixed(1)).join(' ')],
         ['S3 the still (thumbnail) is the settled split', Math.abs(thumb - 0.5) < 0.03, `split ${thumb.toFixed(2)}`],
         ['S3 Motion None stays still', range(still) < 0.03 && half(still[0]), `${Math.min(...still).toFixed(2)}..${Math.max(...still).toFixed(2)}`],
       ];
@@ -207,7 +245,7 @@ await page.evaluate(async () => {
 
 let bad = 0;
 let n = 0;
-for (const k of (process.env.ONLY || 'B1,B2,S1,S2,S3').split(',')) {
+for (const k of (process.env.ONLY || 'B1,B2,B3,S1,S2,S3').split(',')) {
   let res;
   try {
     res = await page.evaluate((k) => window.q[k](), k);

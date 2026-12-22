@@ -5,6 +5,7 @@
  * Layout × frame stay independent except `split`, which is two full-height bleed halves with a 4 px Paper divider at x 540 (feed45) and ignores the frame pick.
  */
 import type { FrameId } from '../../creator/contract';
+import type { Img } from '../types';
 import type { Layer, PBox } from './types';
 
 export type PairOpt = { id: string; name: string; nameHi: string };
@@ -98,4 +99,28 @@ export function pairLayersOf(id: string, n: number, A: PBox, tall: boolean, fram
     out.push({ k: 'sticker', field: 'price', of: 'item', item: i, shape: 'price', at: { x: c.x + c.w, y: c.y + 8, anchor: 'right' }, h: 56, solid: true });
   });
   return out;
+}
+
+/**
+ * A pair with only one of its two photos in a saved file: that photo stands alone in the pair's whole area with its own label, never beside a
+ * blurred stand-in. The editor keeps the grey "+" box, so nothing changes there. Returns `layers` itself when every pair is whole.
+ */
+export function soloPairs(layers: Layer[], items: { photo?: Img; photo2?: Img }[]): Layer[] {
+  // the half that is missing, per item
+  const gone = items.map((it) => (it.photo?.fill === it.photo2?.fill ? -1 : it.photo?.fill ? 0 : 1));
+  if (gone.every((h) => h < 0)) return layers;
+  let label = -1;
+  return layers.flatMap((l): Layer[] => {
+    if (l.k === 'photo' && l.half !== undefined && gone[l.index ?? 0] >= 0) {
+      if (l.half === gone[l.index ?? 0]) return [];
+      const [a, b] = layers.filter((o): o is Extract<Layer, { k: 'photo' }> => o.k === 'photo' && o.index === l.index).map((o) => o.box as PBox);
+      const x = Math.min(a.x, b.x);
+      const y = Math.min(a.y, b.y);
+      return [{ ...l, tilt: undefined, box: { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y } }];
+    }
+    // the labels come in pairs, item by item: before, after
+    if (l.k === 'sticker' && (l.field === 'before' || l.field === 'after')) return gone[++label >> 1] === (l.field === 'before' ? 0 : 1) ? [] : [l];
+    if (l.k === 'shape' && l.shape === 'vrule') return [];
+    return [l];
+  });
 }

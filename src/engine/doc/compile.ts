@@ -5,7 +5,7 @@
 import { liveKit } from '../../creator/live';
 import { creatorOf } from '../../templates/creator/stubs';
 import { themeOf } from '../../creator/oklch';
-import { SLIDE_W, STORY_H, type Field, type Slide, type Template } from '../types';
+import { SLIDE_W, STORY_H, type Field, type Img, type Slide, type Template } from '../types';
 import { chunkBodies, defaultSeq, defineSeq, slideList } from '../seq';
 import type { SeqSlide } from '../types';
 import { drawPage, type PageData, type PageItem } from './draw';
@@ -98,7 +98,7 @@ function compileReel(doc: TemplateDoc): Template {
     draw(a) {
       const c = creatorOf(a, doc.job, doc.format);
       const th = themeOf(c.kit, c.look);
-      const items: PageItem[] = Array.from({ length: n }, (_, i) => ({
+      const every: PageItem[] = Array.from({ length: n }, (_, i) => ({
         id: `b${i + 1}`,
         name: productWord(doc, a.text, c.show, `b${i + 1}`, 'name'),
         price: productWord(doc, a.text, c.show, `b${i + 1}`, 'price'),
@@ -108,12 +108,17 @@ function compileReel(doc: TemplateDoc): Template {
         photo: a.photos[fixed + i * st],
         sharp: !!c.sharp[fixed + i * st],
         ...(st === 2 ? { photo2: a.photos[fixed + i * 2 + 1], sharp2: !!c.sharp[fixed + i * 2 + 1] } : {}),
-      })).filter((it, i) => (wordy && (it.name || it.price || it.note)) || (doc.items.photo && a.photos[fixed + i * st] && !a.photos[fixed + i * st].ph && !a.photos[fixed + i * st].fill));
+      }));
+      const real = (p?: Img) => !!p && !p.ph && !p.fill;
+      const withPhoto = (it: PageItem) => !!doc.items.photo && (real(it.photo) || real(it.photo2));
+      // a cut has nothing but its photo to show: once one item has a photo, an item with words only gets no cut
+      const need = cycle && every.some(withPhoto);
+      const items = every.filter((it) => withPhoto(it) || (wordy && !need && !!(it.name || it.price || it.note)));
       // a reel the plan cuts (no `noCuts`) shows ONE item at a time: the segment's photo, the first on the end card and with no clock (the still).
       // With several products (the switch) the end card shows them all.
       const all = !!a.beat?.outro && hasProductSwitch(doc) && c.show?.several === true;
       const shown = !cycle || all ? items : a.beat && items.length ? [items[a.beat.outro ? 0 : a.beat.photo % items.length]] : items.slice(0, 1);
-      const page: PageData = { kind: 'body', index: 0, count: 1, items: shown, shared: a.text, fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };
+      const page: PageData = { kind: 'body', index: 0, count: 1, items: shown, again: !!a.beat && a.beat.seg >= items.length, shared: a.text, fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };
       a.ctx.save();
       drawPage(a.ctx, doc, doc.body, page, c, th, 0, { t: a.t, beat: a.beat });
       a.ctx.restore();
