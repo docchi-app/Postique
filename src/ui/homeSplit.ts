@@ -45,6 +45,8 @@ const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profil
 export const SPLIT: Record<Side, HomeCard[]> = {
   personal: (
     [
+      ['w4-party-table', 'Your child’s birthday, in photos', { isNew: true }],
+      ['w4-superhit', 'A birthday told like a film', { isNew: true }],
       WRAPPED12,
       ['w3-wrapped12-reel', 'Your year, one beat a month', { isNew: true, kind: 'reel' }],
       ['w3-ekdor', 'Kites, rooftops, one long day', { isNew: true, kind: 'reel' }],
@@ -99,6 +101,8 @@ export const NOTIF_NAME: Record<string, string> = {
   'w0-dump': 'Photo dump',
   'w1-trip': 'Trip',
   'w1-birthday': 'Birthday',
+  'w4-party-table': 'Birthday',
+  'w4-superhit': 'Birthday',
   'w1-besties': 'post',
   'w1-scrapbook': 'Scrapbook',
   'w1-festive': 'Festive card',
