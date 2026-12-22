@@ -181,7 +181,7 @@ export const beforeAfterTpl: Template = {
   slots: 6,
   duration: 4,
   accents: ['#D7FF3D', '#FF5FA2', '#FF8A3D', '#F5F5F5'],
-  samples: ['hands-linked', 'mehendi-hands', 'cafe-window', 'coffee-view', 'delhi-lane', 'jaipur-gate'],
+  samples: ['cake-before', 'cake-after', 'cafe-window', 'coffee-view', 'delhi-lane', 'jaipur-gate'],
   layouts: [ONE, THREE],
   noAuto: true,
   gridOptions: { spacing: false, corners: false, bg: false },

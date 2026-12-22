@@ -12,7 +12,7 @@ export function Credits({ s }: { s: Strings }) {
   useScrollLock(open);
   useToastHold(open);
   // The photographers' names are a separate small file, fetched only when this page is opened.
-  const [credits, setCredits] = useState<Record<string, { by: string; page: string }>>({});
+  const [credits, setCredits] = useState<Record<string, { by: string; page: string; licence?: string }>>({});
   useEffect(() => {
     if (open) void import('../engine/credits.data').then((m) => setCredits(m.CREDITS));
   }, [open]);
@@ -48,6 +48,7 @@ export function Credits({ s }: { s: Strings }) {
                       {c && (
                         <span>
                           {s.creditsBy} {c.by}
+                          {c.licence ? ` · ${c.licence}` : ''}
                         </span>
                       )}
                     </li>
