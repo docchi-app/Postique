@@ -11,10 +11,10 @@
  */
 import { cover, prog, tape } from '../../engine/draw';
 import { photoShape } from '../../engine/luma';
-import { hprog, isDevanagari, paintText } from '../../engine/text';
+import { hprog, isDevanagari } from '../../engine/text';
 import type { Field, Img, SeqSpec, Slide, SlideArgs } from '../../engine/types';
 import { HAND, MONO, SANS, SERIF, f } from '../fonts';
-import { SH, SW, contrast, fitLines, rise, softShadow } from './../wave0/kit';
+import { SH, SW, contrast, fitLines, paintLines, rise, softShadow } from './../wave0/kit';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -193,9 +193,7 @@ export function words(a: SlideArgs, q: Words, gap = 14) {
   ctx.textAlign = q.align ?? 'left';
   const ax = x + (q.align === 'right' ? left + w : q.align === 'center' ? left + w / 2 : left);
   const start = q.start ?? 0.45;
-  rise(ctx, hprog(prog(t, start, 0.6)), 8, () =>
-    l.lines.forEach((line, i) => paintText(ctx, line, ax, y + i * l.lead, { t, start, photo: q.shade !== undefined, shade: q.shade })),
-  );
+  rise(ctx, hprog(prog(t, start, 0.6)), 8, () => paintLines(ctx, l, ax, y, { t, start, photo: q.shade !== undefined, shade: q.shade }, q.up));
   ctx.textAlign = 'left';
   return { top: y, bottom: y + (l.lines.length - 1) * l.lead, size: l.size };
 }

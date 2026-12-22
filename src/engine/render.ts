@@ -13,6 +13,11 @@ import { beatClock } from './beat/clock';
 import { activeAt, compose, drift, driftOf, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
 import { strengthOf } from './trans/auto';
 import { markLog, type CreatorDraw } from '../creator/contract';
+import { breaks, cleanText, solve, type Block, type Frame, type Plan } from './lines';
+import { beginTextLog, endTextLog, textLog } from './textlog';
+import { probe } from './probe';
+import { shrinkLog } from '../templates/wave0/kit';
+import { currentStyle } from './typestyle';
 import { FPS, type BeatClock, type BeatSource, type BeatTiming, type ReelLen, type TransitionId } from './beat/types';
 
 export type RenderInput = {
@@ -70,6 +75,12 @@ export function inputLayout(input: RenderInput) {
 export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: number, view?: View, glide?: ResolvedGrid, video = false) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  // Typed line breaks are tidied for drawing only; `typed` says some field has one (none: nothing below differs).
+  const text = cleanText(input.text);
+  const typed = Object.values(text).some((v) => typeof v === 'string' && v.includes('\n'));
+  if (text !== input.text) input = { ...input, text };
+  // where the extra lines go, decided once for these words by dry runs of the whole frame
+  const plan = typed && !breaks.collect ? planBreaks(input) : null;
   const layout = inputLayout(input);
   const { w, h } = designSize(input.template, layout, inputSeqPages(input));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -96,7 +107,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   const clock = timing ? { ...beatClock(timing, tt, input.template.slots), still } : undefined;
   // Transitions run on a whole video frame only: not on a view of a strip, a profile or a dry run, and never on a still (a saved picture, a
   // thumbnail): no wash, no glitch, whatever the music's timing puts near that moment.
-  const live = !!clock && !!timing && !!spec && !!input.reel && !still && !view && !input.strip && !ladder.rec;
+  const live = !!clock && !!timing && !!spec && !!input.reel && !still && !view && !input.strip && !ladder.rec && !breaks.collect;
   const act = live ? activeAt(spec!, timing!, input.reel!.tr, clock!.f, input.reel!.music) : null;
   const up = live ? readyFor(spec!, timing!, input.reel!.tr, clock!.f, input.reel!.music) : null;
   const twoSided = !!act && !ONE_SIDED.has(act.type);
@@ -118,7 +129,9 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       }
       pre?.();
       if (markLog.on) markLog.base = g.getTransform();
-      input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator });
+      const draw = () => input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator });
+      if (typed) withBreaks(g, plan, frameOf(input, w, h), draw);
+      else draw();
     } finally {
       restoreStyle(prevStyle);
       g.restore();
@@ -181,6 +194,87 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
     if (input.marks?.length) drawMarks(ctx, input.marks, canvas.width / canvas.clientWidth);
     else clearMarks();
   }
+}
+
+/* ---------- Typed line breaks ---------- */
+
+const frameOf = (input: RenderInput, w: number, h: number): Frame => ({ w, h, slideW: isCarousel(input.template) ? SLIDE_W : null, safe: !isCarousel(input.template) && !isPuzzle(input.template) });
+
+/** Draws with the painters told where typed lines go. A template measuring a broken string itself (for a pill, a rule) gets its widest line. */
+function withBreaks(g: CanvasRenderingContext2D, plan: Plan | null, frame: Frame, draw: () => void) {
+  const prev = { plan: breaks.plan, base: breaks.base, frame: breaks.frame, leadK: breaks.leadK };
+  const measureText = CanvasRenderingContext2D.prototype.measureText;
+  Object.assign(breaks, { plan, base: g.getTransform(), frame, leadK: currentStyle().effect === 'label' ? 1.18 : 1 });
+  g.measureText = function (this: CanvasRenderingContext2D, s: string) {
+    if (!s.includes('\n')) return measureText.call(this, s);
+    return s.split('\n').map((l) => measureText.call(this, l)).reduce((a, b) => (b.width > a.width ? b : a));
+  };
+  try {
+    draw();
+  } finally {
+    delete (g as { measureText?: unknown }).measureText;
+    Object.assign(breaks, prev);
+  }
+}
+
+const plans = new Map<string, Plan>();
+const creatorIds = new WeakMap<object, number>();
+let creatorSeq = 0;
+// words measured before their font arrived must be measured again
+if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdone', () => plans.clear());
+let planCanvas: HTMLCanvasElement | null = null;
+
+/**
+ * Where each block of typed lines goes. Dry runs at the still moment, then (words a reel shows only at some moments) at other
+ * times until every field with a break has been seen. Kept per words and look, so every frame of a video agrees.
+ */
+function planBreaks(input: RenderInput): Plan {
+  let cid = 0;
+  if (input.creator) cid = creatorIds.get(input.creator) ?? (creatorIds.set(input.creator, ++creatorSeq), creatorSeq);
+  const key = JSON.stringify([input.template.id, input.text, input.grid, input.type, input.seq, input.accent, input.reel?.len, cid]);
+  let plan = plans.get(key);
+  if (plan) return plan;
+  plan = new Map();
+  const { w, h } = designSize(input.template, inputLayout(input), inputSeqPages(input));
+  const cv = (planCanvas ??= document.createElement('canvas'));
+  cv.width = Math.round(w / 2);
+  cv.height = Math.round(h / 2);
+  const wanted = Object.values(input.text).filter((v) => v.includes('\n')).map((v) => v.toLowerCase());
+  const total = inputSeconds(input);
+  for (const at of [STILL_TIME, total * 0.2, total * 0.4, total * 0.6, total * 0.8, total - 0.05]) {
+    // a dry run of its own, leaving whatever dry run is under way as it was
+    const saved = { on: textLog.on, base: textLog.base, boxes: textLog.boxes, fields: textLog.fields, decor: textLog.decor, probe: probe.on, list: probe.list, shrunk: shrinkLog.length, marks: markLog.on };
+    const blocks: Block[] = [];
+    let words: typeof textLog.boxes = [];
+    breaks.collect = blocks;
+    probe.on = true;
+    probe.list = [];
+    markLog.on = false;
+    const nested = saved.on;
+    if (nested) {
+      textLog.boxes = [];
+      textLog.base = cv.width / w;
+      textLog.decor = 0;
+    } else beginTextLog(cv.width / w, Object.values(input.text));
+    try {
+      keepCovers(() => renderFrame(cv, { ...input, watermark: false, strip: undefined, guides: false, marks: undefined }, at));
+      words = textLog.boxes;
+    } finally {
+      breaks.collect = null;
+      if (!nested) endTextLog();
+      Object.assign(textLog, { on: saved.on, base: saved.base, boxes: saved.boxes, fields: saved.fields, decor: saved.decor });
+      probe.on = saved.probe;
+      probe.list = saved.list;
+      shrinkLog.length = saved.shrunk;
+      markLog.on = saved.marks;
+    }
+    solve(blocks, words, frameOf(input, w, h), plan);
+    const seen = [...plan.keys()].map((s) => s.toLowerCase());
+    if (wanted.every((v) => seen.some((s) => v.includes(s) || s.includes(v)))) break;
+  }
+  if (plans.size > 40) plans.clear();
+  plans.set(key, plan);
+  return plan;
 }
 
 /* ---------- Beat templates: plan, length and the still moment ---------- */

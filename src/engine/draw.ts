@@ -1,3 +1,4 @@
+import { multi } from './lines';
 import type { Img } from './types';
 import { fitted, ladder } from './resize';
 import { noteCover } from './luma';
@@ -176,7 +177,9 @@ export function fitFont(
   ctx.font = make(s);
   // A type style with wider letters may need to go below the size a template was drawn for.
   const floor = packActive() ? Math.max(6, min * 0.5) : min;
-  while (s > floor && ctx.measureText(text).width > maxW) {
+  // typed lines: the widest one has to fit
+  const lines = text.includes('\n') ? text.split('\n') : null;
+  while (s > floor && (lines ? Math.max(...lines.map((l) => ctx.measureText(l).width)) : ctx.measureText(text).width) > maxW) {
     s -= 2;
     ctx.font = make(s);
   }
@@ -187,7 +190,15 @@ export function fitFont(
  * Letter-spaced single line (canvas letterSpacing is not everywhere yet). Hindi is never pulled
  * apart: with Devanagari the spacing goes between whole words, not letters.
  */
-export function spaced(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, spacing: number, align: 'left' | 'right' | 'center' = 'left') {
+export function spaced(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, spacing: number, align: 'left' | 'right' | 'center' = 'left'): number {
+  if (text.includes('\n')) {
+    const width = (l: string) => {
+      const parts = isDevanagari(l) ? words(l).map((w) => w.trimEnd()) : graphemes(l);
+      const gap = isDevanagari(l) ? ctx.measureText(' ').width : 0;
+      return parts.reduce((a, c) => a + ctx.measureText(c).width, 0) + (spacing + gap) * (parts.length - 1);
+    };
+    return multi(ctx, text, x, y, align, width, (l, ly) => spaced(ctx, l, x, ly, spacing, align));
+  }
   const dev = isDevanagari(text);
   const chars = dev ? words(text).map((w) => w.trimEnd()) : graphemes(text);
   const gap = dev ? ctx.measureText(' ').width : 0;

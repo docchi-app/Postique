@@ -46,6 +46,7 @@ import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
 import type { BeatSource, ReelLen as ReelLenT } from '../engine/beat/types';
 import type { ReelMusic, Song } from '../music/types';
 import { inputTiming } from '../engine/render';
+import { takesEnter } from '../engine/enter';
 import { creatorDraw, liveKit } from '../creator/live';
 import type { CreatorState, Fmt } from '../creator/contract';
 import { JOBS } from '../creator/jobs';
@@ -1013,6 +1014,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     flash(mstr.added(full.title));
     replayAt(0);
   };
+  /** A one-row text box grows with the lines typed into it (and the ones the box wraps). */
+  const growBox = (el: HTMLTextAreaElement | null) => {
+    if (!el || !el.offsetWidth || el.offsetWidth < 40) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  };
   const editText = (key: string, value: string) => {
     lastEdit.current = key;
     set((x) => ({ ...x, text: { ...x.text, [key]: value } }));
@@ -1181,7 +1188,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const b = boxes.find((t) => t.user && at(t));
     const flist = d.creator ? fieldsOf(d).filter((x) => wordKeys.includes(x.key)) : fieldsOf(d);
     const match = (text: Record<string, string>, n: string) => flist.find((x) => norm(text[x.key] ?? '') === n) ?? flist.find((x) => n.length > 1 && norm(text[x.key] ?? '').includes(n));
-    let f = b && match(d.text, norm(b.text));
+    // Words typed on several lines: a tap on any of them is that box. A whole-box match wins; among boxes that share a line, the one whose other lines are nearest.
+    const byLine = (n: string, at0: { y: number }) => {
+      const near = (v: string) => Math.min(...v.split('\n').map(norm).filter((l) => l && l !== n).flatMap((l) => boxes.filter((t) => norm(t.text) === l).map((t) => Math.abs(t.y - at0.y))));
+      return flist.filter((x) => (d.text[x.key] ?? '').includes('\n') && d.text[x.key].split('\n').some((l) => norm(l) === n)).sort((p, q) => near(d.text[p.key]) - near(d.text[q.key]))[0];
+    };
+    const whole = b && flist.find((x) => norm(d.text[x.key] ?? '') === norm(b.text));
+    let f = b && (whole ?? byLine(norm(b.text), b) ?? match(d.text, norm(b.text)));
     if (!f && d.creator) {
       // A grey placeholder is not a logged word: draw once more with every empty box holding its placeholder, and look there.
       const filled = { ...d.text };
@@ -1241,7 +1254,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const val = normTxt(d.text[f?.key ?? ''] ?? '');
     if (!f || !val) return undefined;
     const { boxes, shrunk, tracked } = dry(d.text);
-    const box = boxes.find((t) => normTxt(t.text) === val) ?? boxes.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ?? boxes.find((t) => normTxt(t.text).includes(val));
+    // typed lines: the box of the first of them, so the ring starts at the top and holds every line
+    const line1 = normTxt((d.text[f.key] ?? '').trim().split('\n')[0]);
+    const box = boxes.find((t) => normTxt(t.text) === val) ?? boxes.find((t) => line1 !== val && normTxt(t.text) === line1) ?? boxes.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ?? boxes.find((t) => normTxt(t.text).includes(val));
     // The card's lines of these words, top to bottom; the shrink is these words' own when the card shrinks less without them.
     const lens: number[] = [];
     let lastY = -1e9;
@@ -1547,17 +1562,21 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                           <em className="cr-hid" onClick={() => set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, [f.key]: true } } } : x))}>
                             {lang === 'hi' ? 'छिपा है · जोड़ने के लिए टैप करें' : 'Hidden · tap to add'}
                           </em>
-                        ) : f.multiline ? (
+                        ) : takesEnter(d.tpl.id, f) || f.multiline ? (
                           <textarea
-                            rows={2}
+                            rows={f.multiline ? 2 : 1}
+                            className={f.multiline ? undefined : 'grow'}
+                            ref={f.multiline ? undefined : growBox}
+                            enterKeyHint={takesEnter(d.tpl.id, f) ? 'enter' : undefined}
                             value={d.text[f.key] ?? ''}
-                            maxLength={90}
+                            maxLength={f.multiline ? 90 : 40}
+                            autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
                             placeholder={cr ? crHint(d, f, lang === 'hi') : f.placeholder}
                             data-key={f.key}
                             style={face}
                             onFocus={(e) => (focusWord(f.key), setCaret(e.currentTarget.selectionStart ?? 0))}
                             onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
-                            onChange={(e) => (setCaret(e.target.selectionStart ?? 0), editText(f.key, e.target.value.replace(/\n/g, ' ')))}
+                            onChange={(e) => (setCaret(e.target.selectionStart ?? 0), editText(f.key, e.target.value.replace(/\r\n?/g, '\n').replace(/\n/g, takesEnter(d.tpl.id, f) ? '\n' : ' ')))}
                           />
                         ) : (
                           <input
@@ -1569,6 +1588,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                             style={face}
                             onFocus={(e) => (focusWord(f.key), setCaret(e.currentTarget.selectionStart ?? 0))}
                             onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+                            onPaste={(e) => {
+                              // a one-line input would glue pasted lines together ("chaiand"): a break becomes a space
+                              const clip = e.clipboardData.getData('text');
+                              if (!/[\r\n]/.test(clip)) return;
+                              e.preventDefault();
+                              const el = e.currentTarget;
+                              const [from, to] = [el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length];
+                              const add = clip.replace(/\s*[\r\n]+\s*/g, ' ').slice(0, Math.max(0, 40 - el.value.length + (to - from)));
+                              el.setRangeText(add, from, to, 'end');
+                              setCaret(from + add.length);
+                              editText(f.key, el.value);
+                            }}
                             onChange={(e) => (setCaret(e.target.selectionStart ?? 0), editText(f.key, e.target.value))}
                           />
                         )}

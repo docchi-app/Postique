@@ -100,7 +100,7 @@ export function word(a: SlideArgs, w: Word, start: number, shift?: number) {
   ctx.textAlign = w.align ?? 'left';
   ctx.translate(a.x + x, y);
   if (w.rot) ctx.rotate(w.rot);
-  rise(ctx, hprog(prog(t, start, 0.6)), 8, () => paintLines(ctx, l, 0, 0, { t, start }));
+  rise(ctx, hprog(prog(t, start, 0.6)), 8, () => paintLines(ctx, l, 0, 0, { t, start }, w.up));
   ctx.restore();
 }
 

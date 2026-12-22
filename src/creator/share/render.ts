@@ -6,6 +6,7 @@
  *    all sharing the same words, photos and Look. The kit is read live (a number given a moment ago is on the post), `kit` may override the number.
  * No UI here. The Share sheet and the Today card both call `shareRender(draftId, fmt)`; the editor's sheet calls `renderDraft(d, fmt)` with the live draft.
  */
+import { oneSpaced } from '../../engine/lines';
 import { motionLevel } from '../../engine/doc/motion';
 import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../../engine/photo';
 import { neutralImg, nearestFilled } from '../../engine/neutral';
@@ -213,8 +214,8 @@ export function factsOf(d: Draft): Omit<CaptionFacts, 'number'> {
   const job = d.creator!.job;
   // The neutral kit's "Your shop" is a stand-in, not a fact: with no kit made the caption carries no name (X2).
   const kit = kitStore.peek();
-  const typed = (d.text[headlineKey(job)] ?? '').trim().toLowerCase();
-  const item = typed ? kit?.priceLists.flatMap((l) => l.items).find((i) => i.name.trim().toLowerCase() === typed) : undefined;
+  const typed = oneSpaced(d.text[headlineKey(job)] ?? '').toLowerCase();
+  const item = typed ? kit?.priceLists.flatMap((l) => l.items).find((i) => oneSpaced(i.name).toLowerCase() === typed) : undefined;
   // A creator (kind Creator, an @handle) has no shop: the lead is just "New this week." and the hashtag is the handle.
   const creator = kit?.kind === 'creator';
   return { name: creator ? '' : (kit?.name.trim() ?? ''), lang: postLang(liveKit()), job, item, ...(creator ? { tagFrom: kit.handle?.trim() || kit.name.trim() } : {}) };

@@ -76,8 +76,10 @@ export type Field = {
   label: string;
   labelHi: string;
   value: string;
-  /** Long text gets a textarea. */
+  /** Long text gets a two-row textarea. */
   multiline?: boolean;
+  /** One line by nature: keeps a one-line input, so Enter adds nothing (see also engine/enter.ts). */
+  oneLine?: boolean;
   /** A heading [English, Hindi] the editor shows above this field and the ones after it, up to the next field that has one. Use it on templates with many fields. */
   group?: [string, string];
   /** Shown greyed in the editor while the field is empty. Use it for a field that starts blank (a handle): the saved file shows nothing, never the hint. */

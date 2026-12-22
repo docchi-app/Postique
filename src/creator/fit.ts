@@ -4,6 +4,8 @@
  * State: 'fits' = the start size works · 'smaller' = a smaller size works (Words shows amber) · 'long' = does not fit at `min` (red; the post keeps the last text that fit).
  * B0: working first version; C verifies it against the mockup renders in the diff sheets.
  */
+import { oneSpaced, typedLines } from '../engine/lines';
+
 export type FitState = 'fits' | 'smaller' | 'long';
 export type FitOpts = {
   /** Most lines allowed. */
@@ -50,6 +52,17 @@ const setSpacing = (ctx: CanvasRenderingContext2D, px: number) => {
 };
 
 export function fitText(ctx: CanvasRenderingContext2D, s: string, box: { w: number; h?: number }, o: FitOpts): FitResult {
+  if (s.includes('\n')) {
+    // Typed lines raise the line cap; if they still do not fit, the breaks give way, never the words.
+    const typed = fitBox(ctx, s, box, { ...o, lines: Math.max(o.lines, typedLines(s)) });
+    if (typed.state !== 'long') return typed;
+    const joined = fitBox(ctx, oneSpaced(s), box, o);
+    return joined.state === 'long' ? typed : joined;
+  }
+  return fitBox(ctx, s, box, o);
+}
+
+function fitBox(ctx: CanvasRenderingContext2D, s: string, box: { w: number; h?: number }, o: FitOpts): FitResult {
   const lh = o.lh ?? 1.1;
   const step = o.step ?? 3;
   const maxH = o.maxH ?? box.h ?? 0;

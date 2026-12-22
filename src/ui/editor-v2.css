@@ -693,6 +693,14 @@ html[lang='hi'] .v2-tool .lbl {
   min-height: 48px;
   font-size: 16px;
 }
+/* A box that takes Enter looks like the one-line input until a second line is typed; it grows to three or so, then scrolls. */
+.field textarea.grow {
+  min-height: 48px;
+  max-height: 100px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  line-height: 22px;
+}
 
 /* Words: one box at a time while the keyboard is up. */
 .words .fields {

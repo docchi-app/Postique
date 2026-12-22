@@ -6,9 +6,10 @@
  * 3:4 profile-grid crop of a 4:5 post (about 11 units each side) and keeps text off the carousel seams.
  */
 import { cover, ellipsize, fitFont, photoIn, wrap } from '../../engine/draw';
+import { MAX_LINES, multi, typedLines } from '../../engine/lines';
 import { photoShape } from '../../engine/luma';
 import type { Img } from '../../engine/types';
-import { isDevanagari, lineScale, paintText, type PaintOpts } from '../../engine/text';
+import { isDevanagari, lineScale, measure, paintText, type PaintOpts } from '../../engine/text';
 
 export const G = 8;
 export const M = 24;
@@ -32,7 +33,7 @@ export function fit(ctx: CanvasRenderingContext2D, make: (s: number) => string, 
   return s;
 }
 
-export type Lines = { lines: string[]; size: number; lead: number };
+export type Lines = { lines: string[]; size: number; lead: number; /** The words hold a typed line break. */ typed?: boolean };
 
 /**
  * Wraps text into at most `maxLines` lines of `maxW`, starting at `size` and stepping down by 2 to `min`. Below `min`
@@ -51,12 +52,23 @@ export function fitLines(
   tag: string,
 ): Lines {
   fitRuns.n++;
+  // Typed lines raise the cap (never past 3), and are never cut with "…": the letters shrink instead.
+  const typed = typedLines(text);
+  if (typed > 1) maxLines = Math.max(maxLines, typed);
   let s = size;
   for (;;) {
     ctx.font = make(s);
     const lines = wrap(ctx, text, maxW);
     const widest = Math.max(0, ...lines.map((l) => ctx.measureText(l).width));
     const ok = lines.length <= maxLines && widest <= maxW;
+    if (!ok && typed > 1 && s - 2 < min) {
+      if (maxLines < MAX_LINES) {
+        maxLines = MAX_LINES;
+        s = size;
+        continue;
+      }
+      if (s > 8) min = Math.max(8, s - 2);
+    }
     if (ok || s - 2 < min) {
       if (s < size) shrinkLog.push(`${tag}: ${size}→${s}`);
       let out = ok ? balance(ctx, text, maxW, lines) : lines;
@@ -66,7 +78,7 @@ export function fitLines(
         const last = out[out.length - 1];
         out[out.length - 1] = lines.length > maxLines && !last.endsWith('…') ? ellipsize(ctx, last.trimEnd() + ' …', maxW).replace(/ …$/, '…') : ellipsize(ctx, last, maxW);
       }
-      return { lines: out, size: s, lead: s * lead * lineScale(text) };
+      return { lines: out, size: s, lead: s * lead * lineScale(text), ...(typed > 1 ? { typed: true } : {}) };
     }
     s -= 2;
   }
@@ -92,9 +104,14 @@ function balance(ctx: CanvasRenderingContext2D, text: string, maxW: number, line
   return best;
 }
 
-/** Paints wrapped lines from a first baseline. Returns the baseline of the last line. */
-export function paintLines(ctx: CanvasRenderingContext2D, l: Lines, x: number, y: number, o: PaintOpts = {}) {
-  l.lines.forEach((line, i) => paintText(ctx, line, x, y + i * l.lead, o));
+/**
+ * Paints wrapped lines from a first baseline. Returns the baseline of the last line. Lines of typed words are placed as
+ * one block (engine/lines.ts), so an extra line never lands on the words around it; `up` says the last line is the one
+ * the template anchored.
+ */
+export function paintLines(ctx: CanvasRenderingContext2D, l: Lines, x: number, y: number, o: PaintOpts = {}, up = false) {
+  if (l.typed && l.lines.length > 1) multi(ctx, l.lines.join('\n'), x, y, ctx.textAlign, (s) => measure(ctx, s), (line, ly) => paintText(ctx, line, x, ly, o), { lead: l.lead, up });
+  else l.lines.forEach((line, i) => paintText(ctx, line, x, y + i * l.lead, o));
   return y + (l.lines.length - 1) * l.lead;
 }
 
