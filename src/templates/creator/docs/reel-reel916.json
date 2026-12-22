@@ -124,13 +124,28 @@
    "grain": true
   },
   {
+   "k": "items",
+   "layout": "hero",
+   "area": {
+    "x": 72,
+    "y": 330,
+    "w": 936,
+    "h": 930
+   },
+   "loud": false,
+   "when": {
+    "items": "2+"
+   }
+  },
+  {
    "k": "photo",
    "box": "full",
    "zoom": 1.06,
    "alt": 1.35,
    "part": "hero",
    "when": {
-    "frame": "bleed"
+    "frame": "bleed",
+    "items": "1"
    },
    "shade": "both",
    "shadeH": 0.62
@@ -147,7 +162,8 @@
    "alt": 1.35,
    "part": "hero",
    "when": {
-    "frame": "!bleed"
+    "frame": "!bleed",
+    "items": "1"
    }
   },
   {
@@ -157,7 +173,8 @@
    "size": 44,
    "maxW": 600,
    "when": {
-    "frame": "bleed"
+    "frame": "bleed",
+    "items": "1"
    },
    "col": "paper",
    "pill": true
@@ -169,7 +186,18 @@
    "size": 44,
    "maxW": 600,
    "when": {
-    "frame": "!bleed"
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 258,
+   "size": 44,
+   "maxW": 600,
+   "when": {
+    "items": "2+"
    }
   },
   {
@@ -192,10 +220,12 @@
    "loud": true,
    "part": "name",
    "when": {
-    "frame": "bleed"
+    "frame": "bleed",
+    "items": "1"
    },
    "col": "paper",
-   "pill": true
+   "pill": true,
+   "sink": true
   },
   {
    "k": "text",
@@ -217,8 +247,10 @@
    "loud": true,
    "part": "name",
    "when": {
-    "frame": "!bleed"
-   }
+    "frame": "!bleed",
+    "items": "1"
+   },
+   "sink": true
   },
   {
    "k": "sticker",
@@ -233,7 +265,10 @@
    },
    "h": 68,
    "solid": true,
-   "part": "price"
+   "part": "price",
+   "when": {
+    "items": "1"
+   }
   },
   {
    "k": "plugin",
@@ -250,7 +285,8 @@
    },
    "part": "words",
    "when": {
-    "frame": "bleed"
+    "frame": "bleed",
+    "items": "1"
    }
   },
   {
@@ -265,7 +301,23 @@
    "args": {},
    "part": "words",
    "when": {
-    "frame": "!bleed"
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "beatWord",
+   "box": {
+    "x": 72,
+    "y": 1294,
+    "w": 780,
+    "h": 80
+   },
+   "args": {},
+   "part": "words",
+   "when": {
+    "items": "2+"
    }
   },
   {

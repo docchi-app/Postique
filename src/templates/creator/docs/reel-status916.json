@@ -196,7 +196,8 @@
     "frame": "bleed"
    },
    "col": "paper",
-   "pill": true
+   "pill": true,
+   "sink": true
   },
   {
    "k": "text",
@@ -219,7 +220,8 @@
    "part": "name",
    "when": {
     "frame": "!bleed"
-   }
+   },
+   "sink": true
   },
   {
    "k": "sticker",

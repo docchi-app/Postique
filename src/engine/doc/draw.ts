@@ -65,7 +65,7 @@ export const wordOf = (rt: Rt, field: string, item?: number): string => {
   return (v ?? '').trim();
 };
 
-export type TextArgs = { role: DocRole; box: PBox; max: number; min: number; lines: number; col: string; weight?: number; pill?: boolean; loud?: boolean; tag: string; placeholder?: string; /** An optional line that does not fit at its floor is left off the post (never overflows, never fails the checker). */ dropLong?: boolean };
+export type TextArgs = { role: DocRole; box: PBox; max: number; min: number; lines: number; col: string; weight?: number; pill?: boolean; loud?: boolean; tag: string; placeholder?: string; /** One line only: sit at the foot of the box. */ sink?: boolean; /** An optional line that does not fit at its floor is left off the post (never overflows, never fails the checker). */ dropLong?: boolean };
 
 /** Fits and draws a word in a box with the post's text options; returns the ink extent (post px) or null when nothing was drawn. */
 /** CSS `text-wrap: balance` for a display title (N9: D-A4 breaks "राजस्थानी / दुल्हन मेहंदी", not "राजस्थानी दुल्हन / मेहंदी"): the narrowest width that keeps the line count. */
@@ -117,7 +117,8 @@ export function drawWord(rt: Rt, value: string, a: TextArgs) {
     return { x0: a.box.x, x1: a.box.x + a.box.w, y0: a.box.y, y1: a.box.y + r.lines.length * lh * r.size, lh: lh * r.size, n: r.lines.length, empty: true };
   }
   const lines = a.role === 'display' && !track ? balanced(ctx, s, a.box.w, r, font(r.size)) : r.lines;
-  const e = txt(cx, '', x, a.box.y, { role: 'body', font: font(r.size), size: r.size, lines, col: a.col, align: centre ? 'center' : 'left', lead: lh, pill: a.pill, loud: a.loud, tag: a.tag, hi, track: track ? track : undefined });
+  const y = a.sink && lines.length === 1 ? a.box.y + Math.max(0, a.box.h - lh * r.size) : a.box.y;
+  const e = txt(cx, '', x, y, { role: 'body', font: font(r.size), size: r.size, lines, col: a.col, align: centre ? 'center' : 'left', lead: lh, pill: a.pill, loud: a.loud, tag: a.tag, hi, track: track ? track : undefined });
   return { ...e, empty: false };
 }
 
@@ -304,7 +305,7 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const v = wordOf(rt, L.field, L.of === 'item' ? (L.item ?? 0) : undefined);
       if (!v && L.hideEmpty) return;
       const f = L.fit ?? { max: L.role === 'display' ? 72 : 36, min: FLOOR, lines: L.role === 'display' ? 2 : 1 };
-      const e = drawWord(rt, v, { role: L.role, box: L.box, max: f.max, min: f.min, lines: f.lines, col: colOf(rt, L.col), weight: L.weight, pill: L.pill, loud: L.loud, tag: L.field, placeholder: rt.doc.fields?.find((d) => d.key === L.field)?.placeholder?.[rt.hi ? 1 : 0] });
+      const e = drawWord(rt, v, { role: L.role, box: L.box, max: f.max, min: f.min, lines: f.lines, col: colOf(rt, L.col), weight: L.weight, pill: L.pill, loud: L.loud, sink: L.sink, tag: L.field, placeholder: rt.doc.fields?.find((d) => d.key === L.field)?.placeholder?.[rt.hi ? 1 : 0] });
       const tr = L.trail && wordOf(rt, L.trail.field, L.of === 'item' ? (L.item ?? 0) : undefined);
       if (tr) {
         const paper = !!L.trail!.paper;
@@ -368,18 +369,19 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         else pl.forEach((l) => drawLayerAt(rt, l, { on: false }));
         return;
       }
-      if (L.layout !== 'list') {
-        // R1 fix-3: the layout id for this many photos (a draft field per count), any layout with any frame
-        const id = pickLayout(layoutSel(rt), n, tall, noFullOf(rt));
-        const slots = slotsOf(id, n, tall, area);
+      // R1 fix-3: the layout id for this many photos (a draft field per count), any layout with any frame
+      const id = pickLayout(layoutSel(rt), n, tall, noFullOf(rt));
+      const slots = L.layout === 'list' ? [] : slotsOf(id, n, tall, area);
+      if (slots.length) {
         // a round frame in a slot too small for it: the post draws the print frame instead (the doc offers it as the safe one)
         const flat = flatOf(rt, slots);
         slots.forEach((s, i) => layersOf(s, i, tall, flat, L.loud === undefined ? 'price' : L.loud).forEach((l) => drawLayerAt(rt, l, { on: false })));
         return;
       }
-      const cells = cellsOf(L.layout, n, area, tall);
+      // more items than the photo layouts hold (5 on the Product Reel's end card): names and prices as rows
+      const cells = cellsOf('list', n, area, tall);
       const loud = L.loud === undefined ? 'price' : L.loud;
-      cells.forEach((c, i) => drawItem(rt, i, c, loud, L.layout));
+      cells.forEach((c, i) => drawItem(rt, i, c, loud, 'list'));
       return;
     }
     case 'plugin': {
