@@ -326,9 +326,9 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         // `maxW`: a price wider than its room is scaled down about its anchor
         const k = L.maxW ? Math.min(1, L.maxW / priceWidth(cx, v, L.h)) : 1;
         ctx.save();
-        ctx.translate(L.at.x, L.at.y);
-        ctx.scale(k, k);
-        pricePill(cx, v, { x: 0, y: 0, h: L.h, anchor: L.at.anchor, bg: solid ? th.acc : 'transparent', border: solid ? undefined : th.ink, col: solid ? onAcc(th) : th.ink, loud: L.loud });
+        // only then: the checker's boxes (addMark) don't follow the context's transform
+        if (k < 1) ctx.setTransform(ctx.getTransform().translate(L.at.x * (1 - k), L.at.y * (1 - k)).scale(k));
+        pricePill(cx, v, { x: L.at.x, y: L.at.y, h: L.h, anchor: L.at.anchor, bg: solid ? th.acc : 'transparent', border: solid ? undefined : th.ink, col: solid ? onAcc(th) : th.ink, loud: L.loud });
         ctx.restore();
       }
       else pill(cx, [{ s: rt.opt.upper && !isDevanagari(v) ? v.toUpperCase() : v, font: fontOf(rt.opt.pair, 'label', Math.round(L.h * 0.5), isDevanagari(v)), gap: 0 }], { x: L.at.x, y: L.at.y, h: L.h, anchor: L.at.anchor, bg: solid ? th.acc : 'transparent', border: solid ? undefined : th.ink, col: solid ? onAcc(th) : th.ink, loud: L.loud });
