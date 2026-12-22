@@ -15,11 +15,22 @@ export const NAME_LINE = 0.09;
  */
 export const HEADER_OF_WIDTH = 0.32;
 const TALL = 1.2;
+export const CUT_MAX = 0.45;
+export const CUT_STEP = 0.03;
 const cache = new WeakMap<object, Map<string, Img>>();
+
+/** The automatic cut of a chat picture's top: the crop's share, more for a tall phone picture, never over 30%. */
+export function autoTop(img: Img, top: number): number {
+  const header = top && img.h / img.w >= TALL ? (HEADER_OF_WIDTH * img.w) / img.h : 0;
+  return Math.min(0.3, Math.max(0, top, header));
+}
 
 export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): Img | undefined {
   if (!img || img.ph || (!crop && !hide)) return img;
-  const key = `${crop?.top ?? 0}|${crop?.bottom ?? 0}|${hide ? 1 : 0}`;
+  // the person's own cut (chat pictures only) replaces the automatic one and has its own cap
+  const top = crop?.top && img.cut !== undefined ? Math.min(CUT_MAX, Math.max(0, img.cut)) : autoTop(img, crop?.top ?? 0);
+  const bot = Math.min(0.3, Math.max(0, crop?.bottom ?? 0));
+  const key = `${top}|${bot}|${hide ? 1 : 0}`;
   let m = cache.get(img.el as object);
   if (!m) cache.set(img.el as object, (m = new Map()));
   const hit = m.get(key);
@@ -30,9 +41,6 @@ export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): I
     m.set(key, again);
     return again;
   }
-  const header = crop?.top && img.h / img.w >= TALL ? (HEADER_OF_WIDTH * img.w) / img.h : 0;
-  const top = Math.min(0.3, Math.max(0, crop?.top ?? 0, header));
-  const bot = Math.min(0.3, Math.max(0, crop?.bottom ?? 0));
   const sy = Math.round(img.h * top);
   const sh = Math.max(1, Math.round(img.h * (1 - top - bot)));
   const cv = document.createElement('canvas');
@@ -56,6 +64,12 @@ export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): I
     g.drawImage(tiny, 0, 0, tw, th, 0, 0, img.w, bh);
   }
   const out: Img = { ...img, el: cv, w: img.w, h: sh };
+  // at most 2 copies per photo: stepping the cut must not pile up canvases
+  while (m.size >= 2) {
+    const [k, old] = m.entries().next().value!;
+    (old.el as HTMLCanvasElement).width = 0;
+    m.delete(k);
+  }
   m.set(key, out);
   return out;
 }

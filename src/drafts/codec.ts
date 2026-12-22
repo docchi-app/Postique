@@ -66,7 +66,7 @@ const MIGRATIONS: Record<number, (j: Json) => Json> = {
 export const versionOf = (d: Pick<Draft, 'creator'>) => (d.creator ? 3 : 1);
 
 type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'focus' | 'sharp' | 'blocky'>;
-type StoredPhoto = { p: string; info?: StoredInfo };
+type StoredPhoto = { p: string; info?: StoredInfo; cut?: number };
 type StoredSpare = StoredPhoto & { crop: CropBias };
 
 type StoredDraft = {
@@ -122,7 +122,7 @@ const keepInfo = (i?: PhotoInfo): StoredInfo | undefined =>
 
 /** `idOf` gives the stored id of a photo file (every file of the draft has one by the time the draft is encoded). */
 export function encode(d: Draft, idOf: (f: File) => string): string {
-  const ph = (i: Img): StoredPhoto => ({ p: idOf(i.src!), info: keepInfo(i.info) });
+  const ph = (i: Img): StoredPhoto => ({ p: idOf(i.src!), info: keepInfo(i.info), cut: i.cut });
   const out: StoredDraft = {
     tpl: d.tpl.id,
     // A sample photo or an empty spot has no file: it stays null and the template's sample shows again.
@@ -245,7 +245,11 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
     }
   };
   await Promise.all(Array.from({ length: Math.min(3, refs.length) }, worker));
-  const pick = (r: StoredPhoto | null) => (r ? (imgs.get(r.p) ?? null) : null);
+  const pick = (r: StoredPhoto | null) => {
+    const img = r ? (imgs.get(r.p) ?? null) : null;
+    // the cut belongs to this spot's copy of the picture (the same file may sit in two spots)
+    return img && typeof r!.cut === 'number' && isFinite(r!.cut) ? { ...img, cut: r!.cut } : img;
+  };
   // A record written by an older build may lack fields; the template's own defaults fill the gaps (a missing `seq` is the default slide set).
   const seq = j.seq ?? (tpl.seq ? defaultSeq(tpl.seq) : undefined);
   const want = j.seq ? rawIn.length : Math.max(tpl.slots, rawIn.length);

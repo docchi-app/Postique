@@ -499,7 +499,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const seen = sampling ? sampleVer : 0;
 
   // Smaller copies for the live preview keep filtering fast on phones.
-  const base = useMemo(() => slotImages(d, tiers, samples).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, 1280) })), [d.raw, d.tpl, d.seq, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The same pictures (a chat's cut changed, not the photo): keep the resized and filtered copies, so the preview never flashes.
+  const picsRef = useRef(d.raw);
+  if (d.raw.length !== picsRef.current.length || d.raw.some((r, i) => r?.el !== picsRef.current[i]?.el)) picsRef.current = d.raw;
+  const pics = picsRef.current;
+  const base = useMemo(() => slotImages(d, tiers, samples).map((i) => ({ ...i, ...resize(i.el, i.w, i.h, 1280) })), [pics, d.tpl, d.seq, tiers, seen]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useDeferredValue(d.strength);
   // Only the photos the layout uses are filtered; the others wait until a layout needs them.
   const { photos: filtered, look } = useFiltered(base, d.filter, strength, shown);
@@ -521,7 +525,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const previewPhotos = useMemo(() => {
     const src = holding ? base : filtered;
     // The person's crop pick rides on a light copy, so changing it never redoes the filter or fades the preview.
-    const pick = (im: Img, i: number) => (d.crop?.[i] && d.crop[i] !== 'auto' ? { ...im, bias: d.crop[i] } : im);
+    const pick = (im: Img, i: number) => {
+      const c = d.crop?.[i] && d.crop[i] !== 'auto' ? { ...im, bias: d.crop[i] } : im;
+      return c.cut === d.raw[i]?.cut ? c : { ...c, cut: d.raw[i]?.cut };
+    };
     return userCount > 0 || ownPhotosOnly(d.creator?.job) ? src.map((im, i) => (d.raw[i] ? pick(im, i) : placeholderImg(i))) : src;
   }, [holding, base, filtered, userCount, d.raw, d.crop]);
   // Which photos may look soft where they sit, found by a quick dry run of the template (not the live canvas).
