@@ -23,17 +23,18 @@ const ONE_LINE = new Set(
     'cr-restock.word',
     // a sender's first name, on one row under their message
     'cr-love.b.who',
+    // one-word tags in a pill on each photo
+    'cr-ba.before cr-ba.after',
+    // the list's date line: one row between the rule and the price rows
+    'cr-prices.label',
+    // the kicker printed in the corner and on the print's foot: one row
+    'cr-newin.label',
   ].flatMap((s) => s.split(' ')),
 );
 
 /** Fields whose own drawing cannot show a second line yet (it would be cut, run together or lie over other words). They move out in slice 1b. */
 export const ENTER_LATER = new Set(
   [
-    'cr-ba.after cr-ba.before',
-    'cr-fest.b.name',
-    'cr-newin.label cr-newin.o1 cr-newin.o2 cr-newin.o3',
-    'cr-prices.b.name cr-prices.b.note cr-prices.label',
-    'cr-reel.b.name cr-reel.w1 cr-reel.w2 cr-reel.w3',
     'w1-beforeafter.cta w1-beforeafter.kicker w1-beforeafter.la w1-beforeafter.lb',
     'w1-trip.from w1-trip.to w1-trip.who',
     'w2-beatdump.sub w2-beatdump.title',

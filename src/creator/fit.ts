@@ -58,7 +58,11 @@ export function fitText(ctx: CanvasRenderingContext2D, s: string, box: { w: numb
     const lines = Math.max(o.lines, typedLines(s));
     let typed = fitBox(ctx, s, box, { ...o, lines });
     // a box made for one row holds two only in small letters: down to the 26 px floor
-    if (typed.state === 'long' && o.min > TYPED_MIN) typed = fitBox(ctx, s, box, { ...o, lines, min: TYPED_MIN });
+    if (typed.state === 'long') {
+      // and the box grows down to take them at that size
+      const maxH = o.maxH ?? box.h ?? 0;
+      typed = fitBox(ctx, s, box, { ...o, lines, min: Math.min(o.min, TYPED_MIN), ...(maxH ? { maxH: Math.max(maxH, Math.ceil(lines * (o.lh ?? 1.1) * TYPED_MIN)) } : {}) });
+    }
     if (typed.state !== 'long') return typed;
     const joined = fitBox(ctx, oneSpaced(s), box, o);
     return joined.state === 'long' ? typed : joined;

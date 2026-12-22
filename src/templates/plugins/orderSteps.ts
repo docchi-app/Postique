@@ -35,10 +35,12 @@ function orderSteps(rt: Rt, _box: PBox) {
     fill(cx, 72, y, 936, 2, rule(th));
     txt(cx, String(i + 1), 72, y + 30, { role: 'disp', size: 120, col: i === 0 ? th.acc : th.ink, lead: 1, loud: i === 0, tag: 'step number' });
     const f = fit('o' + (i + 1), r.t);
-    txt(cx, '', 220, y + 44, { role: 'body', size: f.res.size, lines: f.res.lines, col: th.ink, weight: 600, hi: isHi(r.t), tag: 'step' });
+    // typed on two lines, the step starts higher and its small line moves down under it
+    const two = r.t.includes('\n');
+    txt(cx, '', 220, y + (two ? 24 : 44), { role: 'body', size: f.res.size, lines: f.res.lines, col: th.ink, weight: 600, hi: isHi(r.t), tag: 'step' });
     if (r.s) {
       const g = fit('o' + (i + 1) + 's', r.s);
-      txt(cx, '', 220, y + (rt.hi ? 116 : 108), { role: 'body', size: g.res.size, lines: g.res.lines, col: ink2(th), hi: isHi(r.s), tag: 'step line' });
+      txt(cx, '', 220, y + Math.max(rt.hi ? 116 : 108, two ? 24 + f.res.h + 8 : 0), { role: 'body', size: g.res.size, lines: g.res.lines, col: ink2(th), hi: isHi(r.s), tag: 'step line' });
     }
   });
   if (R.length) fill(cx, 72, 330 + R.length * 232, 936, 2, rule(th));
