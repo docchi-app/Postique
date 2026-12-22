@@ -1,0 +1,160 @@
+/*
+ * Photo on photo: every slide is one photo, edge to edge, some in black and white, with a white-bordered print or a photo-booth strip
+ * laid on it. The full photos change over a little past the join and the prints lie across it, so the post reads as one table of
+ * pictures. Type: one large line of Caveat on the cover, captions on the white foot of the prints.
+ */
+import { grain } from '../../engine/draw';
+import { defineSeq, hindiCopy } from '../../engine/seq';
+import { CLOSE, DATE, NOTE, SH, SIGN, SW, TITLE, UNIT, bankOf, fill, monthYear, onPrint, page, prevPage, print, shadow, wordsOf, type Print, type Skin, type Spot } from './strip-b';
+
+/** Every full photo runs this far into the next slide. A slide's own may start anywhere from 0 to this, so any order of slides joins up. */
+const RUN = 100;
+const ground = (s: number, from: number, o: Partial<Spot> = {}): Print => ({ s, x: from, y: 0, w: SW + RUN - from, h: SH, still: true, ...o });
+
+/** Leaves out the slide before's prints that reach in here: they lie on top of this photo, not under it. */
+function around(ctx: CanvasRenderingContext2D, p: Print, reach: Spot[], paint: () => void) {
+  ctx.save();
+  for (const q of reach) {
+    const m = new Path2D();
+    m.rect(-q.w / 2, -q.h / 2, q.w, q.h);
+    const all = new Path2D();
+    all.rect(-SW * 2, -SH, SW * 4, SH * 2);
+    all.addPath(m, new DOMMatrix().translate(q.x - SW + q.w / 2 - p.x - p.w / 2, q.y + q.h / 2 - p.y - p.h / 2).rotate(((q.rot ?? 0) * 180) / Math.PI));
+    ctx.clip(all, 'evenodd');
+  }
+  paint();
+  ctx.restore();
+}
+/** `shade`: a quiet darkening at the foot, under these words when there are any. */
+type G = Print & { shade?: string[] };
+const skin: Skin<G> = (ctx, img, p, a) => {
+  if (!p.still) return print(ctx, img, p, '#FCFBF7', 0.42);
+  const reach = (prevPage(a)?.photos ?? []).filter((q) => !q.still && q.x + q.w > SW - 12);
+  around(ctx, p, reach, () => {
+    ctx.beginPath();
+    ctx.rect(-p.w / 2, -p.h / 2, p.w, p.h);
+    ctx.clip();
+    fill(ctx, img, p);
+    if (p.shade?.some((k) => a.text[k]?.trim())) {
+      const g = ctx.createLinearGradient(0, SH / 2 - 190, 0, SH / 2);
+      for (const [at, k] of [[0, 0], [0.4, 0.55], [1, 0.78]]) g.addColorStop(at, `rgba(12,10,8,${k})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(-p.w / 2, SH / 2 - 190, p.w, 190);
+    }
+    for (const q of reach) {
+      ctx.save();
+      ctx.translate(q.x - SW + q.w / 2 - p.x - p.w / 2, q.y + q.h / 2 - p.y - p.h / 2);
+      ctx.rotate(q.rot ?? 0);
+      shadow(ctx, 'rect', q.w, q.h, 10, 3.5, 'rgba(50,38,20,0.42)');
+      ctx.restore();
+    }
+  });
+};
+const WHITE = '#FFFDF8';
+const words = wordsOf({
+  title: { en: 'all of us', hinglish: 'hum sab', hindi: 'हम सब' },
+  date: monthYear,
+  close: { en: 'until next time', hinglish: 'phir milenge', hindi: 'फिर मिलेंगे' },
+  sign: { en: 'more from this one soon', hinglish: 'baaki photos jaldi', hindi: 'बाक़ी फ़ोटो जल्दी' },
+});
+
+const cover = words.dated(
+  page<G>(skin, {
+    fixed: [0, 1, 2],
+    fields: [TITLE, DATE],
+    photos: [
+      { ...ground(0, 0, { bw: true, dim: 0.1 }), shade: ['title', 'date'] },
+      { s: 1, x: 150, y: 44, w: 156, h: 200, rot: 0.045, b: 8 },
+      { s: 2, x: 325, y: 214, w: 134, h: 172, rot: -0.05, b: 7, bb: 24 },
+    ],
+    words: [
+      { key: 'title', x: 24, y: 402, up: true, w: 286, size: 66, min: 28, lines: 2, face: 'hand', weight: 500, col: WHITE },
+      { key: 'date', x: 28, y: 427, w: 220, size: 11, min: 9, lines: 1, face: 'serif', col: WHITE },
+    ],
+  }),
+);
+
+const inst: Print = { s: 1, x: 172, y: 214, w: 150, h: 186, rot: 0.04, b: 8, bb: 32, bw: true };
+const one = page<G>(skin, {
+  photos: [ground(0, 72, {}), inst],
+  fields: [NOTE],
+  words: [onPrint(inst)],
+});
+
+const cut = { x: 66, w: 104, b: 7, bb: 2, rot: 0.03 };
+const strip = page<G>(skin, {
+  photos: [
+    ground(0, 0, { bw: true, dim: 0.14 }),
+    { ...cut, x: 74, s: 1, y: 34, h: 122 },
+    { ...cut, x: 70.5, s: 2, y: 156, h: 118 },
+    { ...cut, x: 66.5, s: 3, y: 274, h: 142, bb: 26 },
+  ],
+  fields: [NOTE],
+  words: [onPrint({ ...cut, x: 66.5, y: 274, h: 142, bb: 26, s: 3 }, { size: 15 })],
+});
+
+const wideP: Print = { s: 1, x: 206, y: 262, w: 206, h: 158, rot: -0.03, b: 9 };
+const wide = page<G>(skin, {
+  photos: [ground(0, 96), wideP],
+  fields: [],
+  words: [],
+});
+
+const tallP: Print = { s: 1, x: 88, y: 60, w: 204, h: 288, rot: -0.02, b: 10, bb: 40 };
+const tall = page<G>(skin, {
+  photos: [ground(0, 36, { bw: true, dim: 0.2 }), tallP],
+  fields: [NOTE],
+  words: [onPrint(tallP, { size: 19 })],
+});
+
+const end = words.dated(
+  page<G>(skin, {
+    fixed: [3],
+    fields: [CLOSE, SIGN],
+    photos: [{ ...ground(0, 0), shade: ['close', 'sign'] }],
+    words: [
+      { key: 'close', x: 24, y: 392, up: true, w: 270, size: 40, min: 22, lines: 2, face: 'hand', weight: 500, col: WHITE },
+      { key: 'sign', x: 26, y: 412, w: 210, size: 11, min: 9, lines: 1, face: 'serif', col: WHITE },
+    ],
+  }),
+);
+
+export const overTpl = defineSeq({
+  id: 'w5-over',
+  name: 'Photo on photo',
+  nameHi: 'फ़ोटो पर फ़ोटो',
+  categories: ['carousel', 'friends', 'travel'],
+  light: false,
+  duration: 4,
+  accents: ['#14110E'],
+  seq: {
+    head: [cover],
+    body: [one, strip, wide, tall],
+    tail: [end],
+    min: 1,
+    max: 8,
+    def: 4,
+    fixed: 4,
+    fixedSamples: ['friends-sunset-backs', 'friends-dhaba', 'friends-two-now', 'friends-beach-backs'],
+    samplePool: ['friends-roadtrip', 'hands-linked', 'friends-citylights', 'sand-feet', 'silhouette-window', 'dupatta-turned', 'concert-crowd', 'mehendi-hands', 'road-trip-feet', 'vintage-then'],
+    unit: UNIT,
+    badge: { en: '3–10 slides', hi: '3–10 स्लाइड' },
+    bank: bankOf([
+      ['the long way', 'lamba raasta', 'लंबा रास्ता'],
+      ['one minute', 'ek minute', 'एक मिनट'],
+      ['the view', 'nazara', 'नज़ारा'],
+      ['kept this one', 'yeh wali rakh li', 'यह वाली रख ली'],
+      ['before dinner', 'khaane se pehle', 'खाने से पहले'],
+      ['again', 'phir se', 'फिर से'],
+      ['the drive', 'raaste mein', 'रास्ते में'],
+      ['last evening', 'aakhri shaam', 'आख़िरी शाम'],
+    ]),
+    copy: words.copy,
+    before: (ctx, w, h, accent) => {
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 0, w, h);
+    },
+    after: (ctx, w, h) => grain(ctx, 0.12, w, h),
+  },
+});
+export const overCopy = { hinglish: overTpl.copy!.hinglish!, hindi: hindiCopy(overTpl) };

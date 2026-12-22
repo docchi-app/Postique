@@ -5,34 +5,18 @@
 import { grain } from '../../engine/draw';
 import { defineSeq, hindiCopy } from '../../engine/seq';
 import { seeded } from '../wave0/kit';
-import { CLOSE, DATE, NOTE, SIGN, TITLE, UNIT, bankOf, fill, monthYear, page, paperFill, paperTape, shadow, sheet, wordsOf, type Skin, type Spot, type Word } from './strip-b';
+import { CLOSE, DATE, NOTE, SIGN, TITLE, UNIT, bankOf, monthYear, page, paperFill, paperTape, print, sheet, wordsOf, type Print, type Skin, type Word } from './strip-b';
 
 const PENCIL = '#35322E';
 const SOFT = '#5F594F';
 const PAGE = '#F2EDE2';
 
-/** `b` white border, `bb` bottom border; `tapes`: where [x, y, angle, length], from the print's centre in halves of its size. */
-type P = Spot & { b?: number; bb?: number; tapes?: [number, number, number, number][]; corners?: boolean };
+/** `tapes`: where [x, y, angle, length], from the print's centre in halves of its size. */
+type P = Print & { tapes?: [number, number, number, number][]; corners?: boolean };
 
 const skin: Skin<P> = (ctx, img, p, a) => {
   const { w, h } = p;
-  const b = p.b ?? 8;
-  const bb = p.bb ?? b;
-  shadow(ctx, 'rect', w, h, 10, 3.5, 'rgba(50,38,20,0.24)');
-  shadow(ctx, 'rect', w, h, 2, 0.8, 'rgba(50,38,20,0.22)');
-  ctx.fillStyle = '#FDFCF8';
-  ctx.fillRect(-w / 2, -h / 2, w, h);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(-w / 2 + b, -h / 2 + b, w - b * 2, h - b - bb);
-  ctx.clip();
-  ctx.translate(0, (b - bb) / 2);
-  fill(ctx, img, { ...p, w: w - b * 2, h: h - b - bb });
-  ctx.restore();
-  // The faint edge of the paper, and a sheen across it.
-  ctx.strokeStyle = 'rgba(90,75,50,0.16)';
-  ctx.lineWidth = 0.5;
-  ctx.strokeRect(-w / 2 + 0.25, -h / 2 + 0.25, w - 0.5, h - 0.5);
+  print(ctx, img, p);
   (p.tapes ?? []).forEach(([x, y, r, len], i) => {
     ctx.save();
     ctx.translate((x * w) / 2, (y * h) / 2);

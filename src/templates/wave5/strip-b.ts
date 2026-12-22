@@ -18,7 +18,7 @@ import { SH, SW, TAU, fitLines, paintLines, rise, seeded, softShadow, type Shado
 
 export type Box = { x: number; y: number; w: number; h: number; rot?: number };
 /** A photo spot: `s` is the photo's number on this slide. The rest is up to the design's skin. */
-export type Spot = Box & { s: number; seed?: number; zoom?: number; /** Printed in black and white (a warm grey). */ bw?: boolean; /** Darkened by this much (0…1), for a photo that is the ground under a print. */ dim?: number };
+export type Spot = Box & { s: number; seed?: number; zoom?: number; /** Printed in black and white (a warm grey). */ bw?: boolean; /** Darkened by this much (0…1), for a photo that is the ground under a print. */ dim?: number; /** A photo that is the ground: it fades in where it is, and words may lie on it. */ still?: boolean };
 export type Word = {
   key: string;
   x: number;
@@ -70,6 +70,7 @@ function aside(a: SlideArgs, w: Word) {
   const left = w.align === 'right' ? w.x - w.w : w.align === 'center' ? w.x - w.w / 2 : w.x;
   let by = 0;
   for (const p of prevPage(a)?.photos ?? []) {
+    if (p.still) continue;
     const reach = p.x + p.w - SW + 14;
     if (reach > left && p.y < top + tall && p.y + p.h > top) by = Math.max(by, reach - left);
   }
@@ -117,7 +118,7 @@ export function page<S extends Spot>(skin: Skin<S>, p: Page<S>, samples?: Sample
         if (k <= 0) return;
         ctx.save();
         ctx.globalAlpha *= Math.min(1, k * 1.4);
-        ctx.translate(a.x + q.x + q.w / 2, q.y + q.h / 2 + (1 - k) * 14);
+        ctx.translate(a.x + q.x + q.w / 2, q.y + q.h / 2 + (q.still ? 0 : (1 - k) * 14));
         if (q.rot) ctx.rotate(q.rot);
         skin(ctx, a.photos[q.s], q, a);
         ctx.restore();
@@ -150,6 +151,35 @@ export function fill(ctx: CanvasRenderingContext2D, img: Img | undefined, p: Spo
     ctx.fillRect(x, y, w, h);
   }
   ctx.restore();
+}
+
+/** A print: white paper `b` wide round the photo (`bb` at the foot), with a soft shadow. */
+export type Print = Spot & { b?: number; bb?: number };
+export function print(ctx: CanvasRenderingContext2D, img: Img | undefined, p: Print, col = '#FDFCF8', dark = 0.24) {
+  const { w, h } = p;
+  const b = p.b ?? 8;
+  const bb = p.bb ?? b;
+  shadow(ctx, 'rect', w, h, 10, 3.5, `rgba(50,38,20,${dark})`);
+  shadow(ctx, 'rect', w, h, 2, 0.8, 'rgba(50,38,20,0.22)');
+  ctx.fillStyle = col;
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-w / 2 + b, -h / 2 + b, w - b * 2, h - b - bb);
+  ctx.clip();
+  ctx.translate(0, (b - bb) / 2);
+  fill(ctx, img, { ...p, w: w - b * 2, h: h - b - bb });
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(90,75,50,0.16)';
+  ctx.lineWidth = 0.5;
+  ctx.strokeRect(-w / 2 + 0.25, -h / 2 + 0.25, w - 0.5, h - 0.5);
+}
+/** A caption written in the white foot of a print, at the print's own angle. */
+export function onPrint(p: Print, o: Partial<Word> = {}): Word {
+  const r = p.rot ?? 0;
+  const size = o.size ?? 16;
+  const d = p.h / 2 - (p.bb ?? 8) / 2 + size * 0.28;
+  return { key: 'note', x: p.x + p.w / 2 - Math.sin(r) * d, y: p.y + p.h / 2 + Math.cos(r) * d, w: p.w - 18, size, min: 10, lines: 1, face: 'hand', col: '#35322E', align: 'center', rot: r, stay: true, ...o };
 }
 
 /* ── Paper ─────────────────────────────────────────────────────────────────────────────────────────────── */
