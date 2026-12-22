@@ -1126,3 +1126,8 @@ html[lang='hi'] .cr-look .cr-frame svg {
 
 /* Words at half: the item chips plus the first box show whole above the tab bar. */
 .editor.v2.cr-wd:not(.kb) .a-sheet { --a-half-x-t: 84px; --a-half: var(--a-half-t); } /* over the measured fit: Words is taller than the one-row tools */
+
+/* Hindi "एडिट करें" stays on one line at 360. */
+.cr-edit2 {
+  white-space: nowrap;
+}

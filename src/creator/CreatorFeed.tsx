@@ -14,6 +14,7 @@ import { cardThumb } from './cardThumb';
 import { loadCreatorFonts } from './fonts';
 import { dotted, Sep } from './Dot';
 import { ColourSheet } from './ColourSheet';
+import { ActionSheet } from '../ui/ActionSheet';
 import { colourFromPhotos } from './kitActions';
 import { ownPhotosOnly } from './panels/model';
 import { buildCreatorDraft, createCreatorDraft, todayDraftOf } from './draft';
@@ -118,12 +119,6 @@ const saveToday = (v: TodayState) => {
 
 const loc = (lang: Lang) => (lang === 'hi' ? 'hi-IN' : 'en-IN');
 const weekday = (lang: Lang, d = new Date()) => d.toLocaleDateString(loc(lang), { weekday: 'long' });
-/** "Tue" within the last week, else "12 Dec". */
-const shortDay = (lang: Lang, ts: number) => {
-  const d = new Date(ts);
-  return Date.now() - ts < 6 * 864e5 ? d.toLocaleDateString(loc(lang), { weekday: 'short' }) : d.toLocaleDateString(loc(lang), { day: 'numeric', month: 'short' });
-};
-
 export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideToday }: Props) {
   const t = STRINGS_A[lang];
   const kit = realKit ?? NEUTRAL_KIT;
@@ -159,7 +154,11 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
   // A price-list post with no price list would be an empty post: its card then reads "Add your prices" and Today skips it.
   const jobs = useMemo(() => jobsFor(kit, !!realKit), [kit, realKit]);
   const todayJobs = useMemo(() => postable(kit, jobs).filter(isToday), [kit, jobs]);
-  const today = useMemo<Today>(() => pickToday(new Date(), recent, st, todayJobs), [recent, st, todayJobs]);
+  // Recent forgets old photos: the shop's own photos still stand in, so Today is never photo-free while there is one.
+  const own = useMemo(() => (recent.length ? recent : kit.photoIds.map((id) => ({ id, ts: 0 }))), [recent, ids]); // eslint-disable-line react-hooks/exhaustive-deps
+  const today = useMemo<Today>(() => pickToday(new Date(), own, st, todayJobs), [own, st, todayJobs]);
+  // A template card whose post is already started: ask before reopening it.
+  const [ask, setAsk] = useState<JobId | null>(null);
   const [pl, setPl] = useState(false);
   const chips = CHIP_ORDER.filter((c) => c === 'today' || jobs.includes(CHIP_JOB[c]!));
 
@@ -206,6 +205,29 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
     },
     [busy, onOpenDraft, onOpenNew, t.photoFail],
   );
+  const cardPhotos = (j: JobId) => (ownPhotosOnly(j) ? [] : kit.photoIds.slice(0, 3));
+  // Only a change writes a post opened from a card, so a stored one has the person's work in it.
+  const tapCard = async (j: JobId) => {
+    if (busy || ask) return;
+    if (!(await todayDraftOf(j))) return make(j, cardPhotos(j), false, j);
+    // The sheet's own history entry (pushed before the page is locked), so the browser's Back closes it and nothing more.
+    history.pushState({ creatorAsk: true }, '');
+    setAsk(j);
+  };
+  useEffect(() => {
+    if (!ask) return;
+    const back = () => setAsk(null);
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, [ask]);
+  const closeAsk = useCallback(() => history.back(), []);
+  const answer = (fresh: boolean) => {
+    const j = ask!;
+    setAsk(null);
+    // Its entry goes first: opening the post pushes the editor's.
+    window.addEventListener('popstate', () => void make(j, cardPhotos(j), false, j, fresh), { once: true });
+    history.back();
+  };
   const todayIds = today.photo ? [today.photo.id] : [];
   const addToday = async (files: File[]) => {
     if (!files.length) return;
@@ -218,7 +240,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
   };
   const doSkip = () => {
     haptic();
-    const next = skipped(new Date(), st, recent.length);
+    const next = skipped(new Date(), st, own.length);
     saveToday(next);
     setSt(next);
   };
@@ -229,7 +251,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
   const shown = chip === null ? jobs : chip === 'today' ? [today.job] : jobs.filter((j) => j === CHIP_JOB[chip]);
   return (
     <>
-      {realKit && !hideToday && <TodayCard lang={lang} kit={kit} hash={hash} today={today} busy={busy} recent={recent} onShare={() => void make(today.job, todayIds, true, 'today')} onEdit={() => void make(today.job, todayIds, false, 'today')} onNew={have['t:' + today.job] ? () => void make(today.job, todayIds, false, 'today', true) : undefined} onSkip={doSkip} onAdd={(f) => void addToday(f)} onColour={() => setColour(true)} />}
+      {realKit && !hideToday && <TodayCard lang={lang} kit={kit} hash={hash} today={today} busy={busy} canSkip={own.length > 1} onShare={() => void make(today.job, todayIds, true, 'today')} onEdit={() => void make(today.job, todayIds, false, 'today')} onNew={have['t:' + today.job] ? () => void make(today.job, todayIds, false, 'today', true) : undefined} onSkip={doSkip} onAdd={(f) => void addToday(f)} onColour={() => setColour(true)} />}
       <div className="cr-chips" role="group" aria-label={t.chips.today}>
         {chips.map((c) => (
           <button key={c} className={'chip' + (c === chip ? ' on' : '')} aria-pressed={c === chip} onClick={() => setChip(c === chip ? null : c)}>
@@ -243,7 +265,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
             <AddPricesCard key={j} lang={lang} i={i} onTap={() => setPl(true)} />
           ) : (
             <div className="cr-cell" key={j}>
-            <KitCard ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={j === 'cr-ba' ? (ba ?? NO_PHOTO()) : drawPhotos} photoKey={j === 'cr-ba' ? (ba ? 'ba-sample' : 'ba-wait') : ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, ownPhotosOnly(j) ? [] : kit.photoIds.slice(0, 3), false, j)} />
+            <KitCard ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={j === 'cr-ba' ? (ba ?? NO_PHOTO()) : drawPhotos} photoKey={j === 'cr-ba' ? (ba ? 'ba-sample' : 'ba-wait') : ids} lang={lang} i={i} busy={busy === j} onTap={() => void tapCard(j)} />
             {have[j] && (
               <button className="cr-startnew" disabled={!!busy} aria-label={t.startNewAria(t.jobs[j].name)} onClick={() => void make(j, ownPhotosOnly(j) ? [] : kit.photoIds.slice(0, 3), false, j, true)}>
                 {t.startNew}
@@ -253,6 +275,16 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
           )
         ))}
       </div>
+      {ask && (
+        <ActionSheet title={t.jobs[ask].name} cancel={dStrings(lang).askCancel} menuClass="cr-askdraft" onClose={closeAsk}>
+          <button role="menuitem" onClick={() => answer(false)}>
+            {dStrings(lang).askContinue}
+          </button>
+          <button role="menuitem" onClick={() => answer(true)}>
+            {t.startNew}
+          </button>
+        </ActionSheet>
+      )}
       {pl && realKit && (
         <PriceListSheet
           lang={lang}
@@ -311,7 +343,8 @@ type TodayProps = {
   kit: Kit;
   hash: string;
   today: Today;
-  recent: TodayPhoto[];
+  /** There is more than one photo to suggest. */
+  canSkip: boolean;
   busy: string | null;
   onShare: () => void;
   onEdit: () => void;
@@ -322,7 +355,7 @@ type TodayProps = {
   onColour: () => void;
 };
 
-function TodayCard({ lang, kit, hash, today, recent, busy, onShare, onEdit, onNew, onSkip, onAdd, onColour }: TodayProps) {
+function TodayCard({ lang, kit, hash, today, canSkip, busy, onShare, onEdit, onNew, onSkip, onAdd, onColour }: TodayProps) {
   const t = STRINGS_A[lang];
   const file = useRef<HTMLInputElement>(null);
   const tplId = templateFor(today.job, JOBS[today.job].formats[0])!;
@@ -343,7 +376,6 @@ function TodayCard({ lang, kit, hash, today, recent, busy, onShare, onEdit, onNe
     ).then((u) => live && u && setUrl(u));
     return () => void (live = false);
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const from = today.photo && recent.length ? shortDay(lang, today.photo.ts) : null;
   const free = !today.photo;
   const fromPhotos = colourFromPhotos(kit);
   return (
@@ -361,10 +393,12 @@ function TodayCard({ lang, kit, hash, today, recent, busy, onShare, onEdit, onNe
           <button onClick={onColour}>{t.colourChange}</button>
         </span>
         <div className="cr-today-btns">
-          <button className="cr-share" disabled={!!busy} onClick={onShare}>
-            <Share />
-            {busy === 'today' ? '…' : t.share}
-          </button>
+          {!free && (
+            <button className="cr-share" disabled={!!busy} onClick={onShare}>
+              <Share />
+              {busy === 'today' ? '…' : t.share}
+            </button>
+          )}
           <button className="cr-edit2" disabled={!!busy} onClick={onEdit}>
             {t.editPost}
           </button>
@@ -391,9 +425,9 @@ function TodayCard({ lang, kit, hash, today, recent, busy, onShare, onEdit, onNe
           <Cam />
           {t.addToday}
         </button>
-        {(from || (!free && recent.length > 1)) && (
-          <button className="cr-pill ghost" onClick={onSkip} aria-label={from ? `${dStrings(lang).skipFrom(from)}. ${t.using(from)}` : t.skip}>
-            {from ? dStrings(lang).skipFrom(from) : t.skip}
+        {!free && canSkip && (
+          <button className="cr-pill ghost" onClick={onSkip}>
+            {dStrings(lang).another}
           </button>
         )}
       </div>

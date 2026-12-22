@@ -284,8 +284,7 @@ for (let i = 0; i < 3; i++) await pg.click('.cr-pill.ghost').catch(() => {});
 await pg.waitForTimeout(400);
 const after = await pg.evaluate(() => JSON.parse(localStorage.getItem('postique.creator.today') || 'null'));
 check(after?.skips === 3, 'A6 three skips counted', `(${JSON.stringify(after)})`);
-const noPhoto = await pg.evaluate(() => !document.querySelector('.cr-pill.ghost small'));
-check(noPhoto, 'A6 after 3 skips the post needs no photo (no photo date chip)');
+check(!!(await pg.$('.cr-share')), 'A6 after 3 skips the post still has a photo (Share is there)');
 
 // A big photo: 3000x2000 made in the page -> stored at 2048, original size recorded
 const big = await pg.evaluate(async () => {
