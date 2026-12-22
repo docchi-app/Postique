@@ -95,6 +95,38 @@ function shows(withIt: RenderInput, without: RenderInput, at: number, m: Box) {
   return half[0] > mid * 0.01 && half[1] > mid * 0.01;
 }
 
+/** How much of the box lies on a photo: the pixels that change when every photo changes colour. */
+function onPhoto(i: RenderInput, at: number, boxes: Box[]) {
+  const d = designSize(i.template, layoutOf(i.template, i.grid?.layout));
+  const solid = (fill: string) =>
+    i.photos.map((ph) => {
+      const el = document.createElement('canvas');
+      el.width = ph.w;
+      el.height = ph.h;
+      const g = el.getContext('2d')!;
+      g.fillStyle = fill;
+      g.fillRect(0, 0, ph.w, ph.h);
+      return { el, w: ph.w, h: ph.h };
+    });
+  const grab = (fill: string) => {
+    pix.width = d.w;
+    pix.height = d.h;
+    renderFrame(pix, { ...i, photos: solid(fill) }, at);
+    return pix.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, d.w, d.h).data;
+  };
+  const a = grab('#f0f');
+  const b = grab('#0f0');
+  let on = 0;
+  let all = 0;
+  for (const m of boxes)
+    for (let y = Math.max(0, Math.round(m.y)); y < Math.min(d.h, m.y + m.h); y++)
+      for (let x = Math.max(0, Math.round(m.x)); x < Math.min(d.w, m.x + m.w); x++, all++) {
+        const k = (y * d.w + x) * 4;
+        if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) > 120) on++;
+      }
+  return all ? on / all : 0;
+}
+
 export type Row = { id: string; layout?: string; key: string; kit: string; v: string; fails: string[]; seen: number[] };
 
 function check(t: Template, layout: string | undefined, f: Field, kit: keyof typeof FAKE_KITS, value?: string): Row | null {
@@ -135,6 +167,11 @@ function check(t: Template, layout: string | undefined, f: Field, kit: keyof typ
     const had = (o: Box) => B.mine.some((m) => B.rest.some((r) => r.text === o.text && hits(m, r)));
     // a box can be logged and still not show (a clip, a colour): every line must change pixels where it is
     if (row.seen.length === 1) for (const m of T.mine) if (m.text.trim() && !shows(inp(`${a}\n${b}`), inp(''), at, m)) fail('line not visible');
+    // words that were beside a photo must not move onto it
+    if (row.seen.length === 1) {
+      const moved = onPhoto(inp(`${a}\n${b}`), at, T.mine) - onPhoto(inp(one), at, B.mine);
+      if (moved > 0.15) fail(`onto a photo +${Math.round(moved * 100)}%`);
+    }
     for (const m of T.mine) for (const o of T.rest) if (m.text.trim() && o.text.trim() && hits(m, o) && !had(o)) fail(`overlaps "${o.text.slice(0, 24)}"`);
     for (const o of T.rest) for (const p of T.rest) if (o !== p && o.text < p.text && hits(o, p) && !B.rest.some((x) => x.text === o.text && B.rest.some((y) => y.text === p.text && hits(x, y)))) fail(`others now overlap "${o.text.slice(0, 16)}"/"${p.text.slice(0, 16)}"`);
     const off = (x: Box) => x.y < -1 || x.y + x.h > size.h + 1 || x.x < -1 || x.x + x.w > W + 1 || (isCarousel(t) && Math.floor((x.x + 1) / 360) !== Math.floor((x.x + x.w - 1) / 360));
@@ -181,7 +218,7 @@ async function run(o: RunOpts = {}) {
 (window as unknown as { enterLab: typeof run }).enterLab = run;
 
 /** One whole design (every slide of a carousel) with these words, for a look by eye. */
-async function shot(id: string, over: Record<string, string>, o: { layout?: string; kit?: keyof typeof FAKE_KITS; scale?: number } = {}) {
+async function shot(id: string, over: Record<string, string>, o: { layout?: string; kit?: keyof typeof FAKE_KITS; scale?: number; /** The moment, as a share of the whole length. */ at?: number } = {}) {
   await loadCreatorFonts();
   const kit = o.kit ?? 'k1';
   await kitStore.put(FAKE_KITS[kit]);
@@ -193,7 +230,7 @@ async function shot(id: string, over: Record<string, string>, o: { layout?: stri
   const c = document.createElement('canvas');
   c.width = d.w * (o.scale ?? 1);
   c.height = d.h * (o.scale ?? 1);
-  renderFrame(c, input, STILL_TIME);
+  renderFrame(c, input, o.at === undefined ? STILL_TIME : inputSeconds(input) * o.at);
   await kitStore.del();
   return { url: c.toDataURL('image/png'), boxes: boxes.map((b) => [b.text, Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)]) };
 }

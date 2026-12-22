@@ -45,7 +45,17 @@ export type Plan = Map<string, Fix[]>;
 export type Frame = { w: number; h: number; slideW: number | null; safe: boolean };
 
 /** What the painters do with a broken string: collect it (dry run), or draw it where `plan` says. */
-export const breaks = { collect: null as Block[] | null, plan: null as Plan | null, base: null as DOMMatrix | null, frame: { w: 360, h: 640, slideW: null, safe: true } as Frame, leadK: 1 };
+export const breaks = { collect: null as Block[] | null, /** Where the dry run's photos are: typed lines must not grow onto them (words already on a photo stay there). */ photos: [] as Rect[], plan: null as Plan | null, base: null as DOMMatrix | null, frame: { w: 360, h: 640, slideW: null, safe: true } as Frame, leadK: 1 };
+
+/** A dry run tells us where a picture goes (the box it fills, in the current transform). */
+export function notePhoto(m: DOMMatrix, x: number, y: number, w: number, h: number) {
+  if (!breaks.collect || !breaks.base) return;
+  const d = breaks.base.inverse().multiply(m);
+  const pts = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([px, py]) => d.transformPoint(new DOMPoint(px, py)));
+  const px = Math.min(...pts.map((p) => p.x));
+  const py = Math.min(...pts.map((p) => p.y));
+  breaks.photos.push({ x: px, y: py, w: Math.max(...pts.map((p) => p.x)) - px, h: Math.max(...pts.map((p) => p.y)) - py });
+}
 
 /** The bands the apps cover on a story (engine/safezones.ts, `story`). */
 const TOP = 0.13;
@@ -84,7 +94,7 @@ function place(b: Block, others: Rect[], frame: Frame): Fix {
 }
 
 /** Places every collected block, top to bottom, among the other words of the frame. */
-export function solve(blocks: Block[], words: Rect[], frame: Frame, plan: Plan) {
+export function solve(blocks: Block[], words: Rect[], frame: Frame, plan: Plan, photos: Rect[] = []) {
   const todo = blocks.slice().sort((a, b) => a.core.y - b.core.y);
   const taken: Rect[] = [...words];
   todo.forEach((b, i) => {
@@ -92,7 +102,7 @@ export function solve(blocks: Block[], words: Rect[], frame: Frame, plan: Plan) 
     if (!list) plan.set(b.str, (list = []));
     // the same words drawn twice at one spot (a shadow, a colour fringe) share one place
     if (list.some((f) => Math.abs(f.core.x - b.core.x) < 14 && Math.abs(f.core.y - b.core.y) < 14)) return;
-    const fix = place(b, [...taken, ...todo.slice(i + 1).map((o) => o.core)], frame);
+    const fix = place(b, [...taken, ...todo.slice(i + 1).map((o) => o.core), ...photos], frame);
     list.push(fix);
     taken.push({ x: b.core.x, y: b.core.y - (b.up ? b.extra : 0) + fix.dy, w: b.core.w * fix.k, h: (b.core.h + b.extra) * fix.k });
   });

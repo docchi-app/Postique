@@ -20,6 +20,8 @@ export type Box = { x: number; y: number; w: number; h: number; rot?: number };
 /** A photo spot: `s` is the photo's number on this slide. The rest is up to the design's skin. */
 export type Spot = Box & { s: number; seed?: number; zoom?: number; /** Printed in black and white (a warm grey). */ bw?: boolean; /** Darkened by this much (0…1), for a photo that is the ground under a print. */ dim?: number; /** A photo that is the ground: it fades in where it is, and words may lie on it. */ still?: boolean };
 export type Word = {
+  /** The height of the print's white foot, when the words are written in it. */
+  foot?: number;
   key: string;
   x: number;
   /** First baseline; with `up`, the last one (a long text grows upwards). */
@@ -86,15 +88,18 @@ export function word(a: SlideArgs, w: Word, start: number, shift?: number) {
   let x = w.x;
   let maxW = w.w;
   const lead = leadOf(w);
-  const size = scaled(w, s, w.size);
+  let size = scaled(w, s, w.size);
+  // two typed lines in the white foot of a print: both have to fit on the paper
+  const typed = w.foot && s.includes('\n') ? s.split('\n').length : 1;
+  if (typed > 1) size = Math.min(size, Math.max(9, Math.floor(w.foot! / (typed * 1.05))));
   const by = shift ?? aside(a, w);
   if (by) {
     maxW -= by;
     if (w.align === 'center') x += by / 2;
     else if (w.align !== 'right') x += by;
   }
-  const l = fitLines(ctx, make, s, maxW, w.lines, size, scaled(w, s, w.min), lead, 'w5 ' + w.key);
-  const y = w.up ? w.y - (l.lines.length - 1) * l.lead : w.y;
+  const l = fitLines(ctx, make, s, maxW, w.lines, size, Math.min(size, scaled(w, s, w.min)), lead, 'w5 ' + w.key);
+  const y = w.up ? w.y - (l.lines.length - 1) * l.lead : typed > 1 ? w.y - ((l.lines.length - 1) * l.lead) / 2 : w.y;
   ctx.save();
   ctx.fillStyle = w.col;
   ctx.textAlign = w.align ?? 'left';
@@ -186,7 +191,7 @@ export function onPrint(p: Print, o: Partial<Word> = {}): Word {
   const r = p.rot ?? 0;
   const size = o.size ?? 16;
   const d = p.h / 2 - (p.bb ?? 8) / 2 + size * 0.28;
-  return { key: 'note', x: p.x + p.w / 2 - Math.sin(r) * d, y: p.y + p.h / 2 + Math.cos(r) * d, w: p.w - 18, size, min: 10, lines: 1, face: 'hand', col: '#35322E', align: 'center', rot: r, stay: true, ...o };
+  return { key: 'note', x: p.x + p.w / 2 - Math.sin(r) * d, y: p.y + p.h / 2 + Math.cos(r) * d, w: p.w - 18, size, min: 10, lines: 1, face: 'hand', col: '#35322E', align: 'center', rot: r, stay: true, foot: p.bb ?? 8, ...o };
 }
 
 /* ── Paper ─────────────────────────────────────────────────────────────────────────────────────────────── */

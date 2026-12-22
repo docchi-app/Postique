@@ -1,4 +1,4 @@
-import { multi } from './lines';
+import { multi, notePhoto } from './lines';
 import type { Img } from './types';
 import { fitted, ladder } from './resize';
 import { noteCover } from './luma';
@@ -72,6 +72,7 @@ export function cover(
   const m = ctx.getTransform();
   if (probe.on) {
     noteSize(img, m, dw, dh, h);
+    notePhoto(m, x, y, w, h);
     return;
   }
   const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));

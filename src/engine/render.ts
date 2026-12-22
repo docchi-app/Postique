@@ -247,6 +247,7 @@ function planBreaks(input: RenderInput): Plan {
     const blocks: Block[] = [];
     let words: typeof textLog.boxes = [];
     breaks.collect = blocks;
+    breaks.photos = [];
     probe.on = true;
     probe.list = [];
     markLog.on = false;
@@ -268,7 +269,7 @@ function planBreaks(input: RenderInput): Plan {
       shrinkLog.length = saved.shrunk;
       markLog.on = saved.marks;
     }
-    solve(blocks, words, frameOf(input, w, h), plan);
+    solve(blocks, words, frameOf(input, w, h), plan, breaks.photos);
     const seen = [...plan.keys()].map((s) => s.toLowerCase());
     if (wanted.every((v) => seen.some((s) => v.includes(s) || s.includes(v)))) break;
   }
