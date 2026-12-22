@@ -9,6 +9,11 @@ import type { PhotoCrop } from './types';
 /** The blurred strip: the top 9% of the cropped picture (one bubble row of a 9:19.5 screenshot, cut to a card). */
 export const NAME_LINE = 0.09;
 /**
+ * The strip is never thinner than this share of the WIDTH: a chat's text size follows the screen width, so on a picture trimmed to a message or two the
+ * sender line is taller than 9% of the height. Measured: a group bubble's name / phone line under an 8 dp margin ends at 9.2% of a 360 dp wide screen.
+ */
+export const NAME_OF_WIDTH = 0.095;
+/**
  * A chat's header (status bar + name bar) has a fixed size on screen, so its share of the height grows on shorter phones: ~10% at 9:20, ~13% at 9:16.
  * A tall picture loses at least this share of its WIDTH from the top, so the name bar is gone at every phone shape, also when the person trimmed the bottom of
  * the screenshot first (it is shorter, the bar is not). Privacy wins over a line of chat. Only a picture near square or wider (cut down to the bubbles) stays on `crop.top`.
@@ -49,7 +54,7 @@ export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): I
   const g = cv.getContext('2d')!;
   g.drawImage(img.el, 0, sy, img.w, sh, 0, 0, img.w, sh);
   if (hide) {
-    const bh = Math.round(sh * NAME_LINE);
+    const bh = Math.min(sh, Math.round(Math.max(sh * NAME_LINE, img.w * NAME_OF_WIDTH)));
     // a mosaic of the strip (opaque, deterministic): downscale to ~28 px cells, then scale back up without smoothing
     const cell = Math.max(12, Math.round(bh / 3));
     const tw = Math.max(1, Math.ceil(img.w / cell));
