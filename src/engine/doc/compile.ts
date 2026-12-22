@@ -15,7 +15,7 @@ import { menuFits } from '../../templates/plugins/menuRowsGeo';
 import type { TemplateDoc } from './types';
 import type { BeatPlanSpec, BeatTiming } from '../beat/types';
 import { jobName } from './jobdoc';
-import { hasProductSwitch, productWord } from './productwords';
+import { hasProductSwitch, itemWord, productWord, shownText } from './productwords';
 
 const noop = () => {};
 
@@ -102,9 +102,9 @@ function compileReel(doc: TemplateDoc): Template {
         id: `b${i + 1}`,
         name: productWord(doc, a.text, c.show, `b${i + 1}`, 'name'),
         price: productWord(doc, a.text, c.show, `b${i + 1}`, 'price'),
-        note: a.text[`b${i + 1}.note`] ?? '',
-        line: a.text[`b${i + 1}.line`] ?? '',
-        who: a.text[`b${i + 1}.who`] ?? '',
+        note: itemWord(a.text, c.show, `b${i + 1}`, 'note'),
+        line: itemWord(a.text, c.show, `b${i + 1}`, 'line'),
+        who: itemWord(a.text, c.show, `b${i + 1}`, 'who'),
         photo: a.photos[fixed + i * st],
         sharp: !!c.sharp[fixed + i * st],
         ...(st === 2 ? { photo2: a.photos[fixed + i * 2 + 1], sharp2: !!c.sharp[fixed + i * 2 + 1] } : {}),
@@ -118,7 +118,7 @@ function compileReel(doc: TemplateDoc): Template {
       // With several products (the switch) the end card shows them all.
       const all = !!a.beat?.outro && hasProductSwitch(doc) && c.show?.several === true;
       const shown = !cycle || all ? items : a.beat && items.length ? [items[a.beat.outro ? 0 : a.beat.photo % items.length]] : items.slice(0, 1);
-      const page: PageData = { kind: 'body', index: 0, count: 1, items: shown, again: !!a.beat && a.beat.seg >= items.length, shared: a.text, fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };
+      const page: PageData = { kind: 'body', index: 0, count: 1, items: shown, again: !!a.beat && a.beat.seg >= items.length, shared: shownText(a.text, c.show), fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };
       a.ctx.save();
       drawPage(a.ctx, doc, doc.body, page, c, th, 0, { t: a.t, beat: a.beat });
       a.ctx.restore();
@@ -180,7 +180,7 @@ export function compileDoc(doc: TemplateDoc): Template {
     const count = pages.length;
     const m = a.ctx.getTransform();
     // every body page's words (a list sizes its type by the densest page, so the frames of one post match)
-    const bodyItems: PageItem[][] = pages.filter((q) => q.kind === 'body').map((q) => q.ids.map((id) => ({ id, name: a.text[`${id}.name`] ?? '', price: a.text[`${id}.price`] ?? '', note: a.text[`${id}.note`] ?? '', sharp: false })));
+    const bodyItems: PageItem[][] = pages.filter((q) => q.kind === 'body').map((q) => q.ids.map((id) => ({ id, name: itemWord(a.text, c.show, id, 'name'), price: itemWord(a.text, c.show, id, 'price'), note: itemWord(a.text, c.show, id, 'note'), sharp: false })));
     pages.forEach((pg, i) => {
       // a page far off the canvas is skipped (as defineSeq does): the strip draws on demand
       const x0 = m.a * (i * SLIDE_W - 48) + m.e;
@@ -190,9 +190,9 @@ export function compileDoc(doc: TemplateDoc): Template {
         id,
         name: productWord(doc, a.text, c.show, id, 'name'),
         price: productWord(doc, a.text, c.show, id, 'price'),
-        note: a.text[`${id}.note`] ?? '',
-        line: a.text[`${id}.line`] ?? '',
-        who: a.text[`${id}.who`] ?? '',
+        note: itemWord(a.text, c.show, id, 'note'),
+        line: itemWord(a.text, c.show, id, 'line'),
+        who: itemWord(a.text, c.show, id, 'who'),
         photo: a.photos[pg.slots[j * st]],
         sharp: !!c.sharp[pg.slots[j * st]],
         // F2 `photo: 2`: the second photo of the pair
@@ -201,8 +201,8 @@ export function compileDoc(doc: TemplateDoc): Template {
       const fx = tpl.seq!.fixed;
       const body0 = pages.find((q) => q.kind === 'body');
       const id0 = body0?.ids[0];
-      const recap = pg.kind === 'tail' && body0 && id0 ? { first: { id: id0, name: a.text[`${id0}.name`] ?? '', price: a.text[`${id0}.price`] ?? '', note: '', photo: a.photos[body0.slots[0]], sharp: !!c.sharp[body0.slots[0]] }, n: pages.filter((q) => q.kind === 'body').reduce((n, q) => n + q.ids.length, 0) } : undefined;
-      const page: PageData = { kind: pg.kind, index: i, count, recap, pages: bodyItems, items, shared: a.text, fixed: Array.from({ length: fx }, (_, k) => ({ photo: a.photos[k], sharp: !!c.sharp[k] })) };
+      const recap = pg.kind === 'tail' && body0 && id0 ? { first: { id: id0, name: itemWord(a.text, c.show, id0, 'name'), price: itemWord(a.text, c.show, id0, 'price'), note: '', photo: a.photos[body0.slots[0]], sharp: !!c.sharp[body0.slots[0]] }, n: pages.filter((q) => q.kind === 'body').reduce((n, q) => n + q.ids.length, 0) } : undefined;
+      const page: PageData = { kind: pg.kind, index: i, count, recap, pages: bodyItems, items, shared: shownText(a.text, c.show), fixed: Array.from({ length: fx }, (_, k) => ({ photo: a.photos[k], sharp: !!c.sharp[k] })) };
       a.ctx.save();
       drawPage(a.ctx, doc, pg.kind === 'head' ? doc.head : pg.kind === 'tail' ? doc.tail : doc.body, page, c, th, i, { t: a.t, beat: a.beat });
       a.ctx.restore();

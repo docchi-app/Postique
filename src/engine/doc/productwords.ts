@@ -8,11 +8,19 @@ import type { TemplateDoc } from './types';
 /** Does this doc have both a shared and an item field of this key? */
 const twin = (doc: TemplateDoc, key: string) => !!doc.fields?.some((f) => f.key === key) && doc.items.fields.some((f) => f.key === key);
 
+/** The words as drawn: every switched-off line empty (shared lines read outside `wordOf` too). */
+export const shownText = (text: Record<string, string>, show: Record<string, boolean> | undefined): Record<string, string> =>
+  show ? Object.fromEntries(Object.entries(text).map(([k, v]) => [k, show[k] === false ? '' : v])) : text;
+
+/** One item's own word; an optional line switched off reads as empty, in the picture and in the saved file. */
+export const itemWord = (text: Record<string, string>, show: Record<string, boolean> | undefined, id: string, key: string): string => (show?.[`${id}.${key}`] === false ? '' : (text[`${id}.${key}`] ?? ''));
+
 /** The word item `id` shows for `key` (name | price | note). */
 export function productWord(doc: TemplateDoc, text: Record<string, string>, show: Record<string, boolean> | undefined, id: string, key: 'name' | 'price' | 'note'): string {
-  const own = text[`${id}.${key}`] ?? '';
+  // an item's line switched off is stored under its own key (`b1.price`); the shared word's switch under the bare one
+  const own = itemWord(text, show, id, key);
   if (!twin(doc, key)) return own;
-  return show?.several === true ? own : (text[key] ?? '');
+  return show?.several === true ? own : show?.[key] === false ? '' : (text[key] ?? '');
 }
 
 /** True when this doc's item words follow the One / Several products switch. */
