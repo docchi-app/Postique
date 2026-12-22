@@ -1,6 +1,7 @@
 # <Feature name>
 Status: planned|building|review|live|parked · Tier: T0|T1|T2 · Issues: #… · Branch: feat/<slug>
 Report to: <lead session id>   (use this id with send_message, not "@parent")
+Token limit: first reading + <N>, never above 200K; measure with the counter in START.md "Rotation", at the start and every ~8 tool calls
 
 ## Goal (2 lines)
 ## Non-goals
