@@ -1,5 +1,5 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-22 ~14:55 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd (owner: stays until this release is complete). No child is running.
+Updated 2026-12-22 ~15:50 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd (owner: stays until this release is complete). No child is running.
 
 ## Live on main
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
@@ -8,7 +8,10 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 - Integration branch feat/creator-r1-fix3 @ b8f848be: everything merged, local suites done, round-5 review done (da/r1-round5-review f99321d5: 1 STOP fixed, 5 LATER).
 - APK sent to the owner 22 Dec ~14:00 IST, from CI run 51008041946 (transcode and smoke jobs still running then). Its `video` job fails on two lines only: qa/video.mjs still wants every Short at 7 to 10.6 s, but the Twelve frames Short is 7 bars and the song sets its length (D-095): 11.2 s with no music, 24 s at 70 BPM.
 - CI 51008041946 finished: transcode passed; smoke cancelled (emulator hang, known flake).
-- Birthday carousels (owner, urgent for 22 Dec): Party table (w4-party-table) and Superhit (w4-superhit), feat/birthday-carousels @ 48359b1e = R1 + both. APK sent ~14:52 IST (run 51020200294). Design DA and Review DA were SKIPPED for the deadline: owed before main. Also owed: people photos instead of the cake/object samples, Hindi native read, scripts/trending-ids.mjs.
+- Birthday carousels PARKED by the owner (not in the release): feat/birthday-carousels @ 48359b1e.
+- **Photo carousels batch 1 (D-100, owner wants them 22 Dec):** 12 designs, ids w5-*, branch feat/carousels-1 @ a6c431e3 = R1 + the 12 + a fix for the Words ring sitting too high on every carousel. APK of 3e18c970 (no ring fix) sent ~15:22 IST. Waiting: which numbers to drop (w5-inset and w5-over are near twins).
+  Owed before main: Design DA, Review DA, Hindi native read, real phone, swipe video check, scripts/trending-ids.mjs. Known: tap on the small date in w5-over picks the title; unfilled slots save as blurred copies.
+  CI 51026028490: `video` failed on the Twelve frames limit only; `ota` FAILED (rollback and reset steps; no update code changed; passed on b8f848be and 48359b1e), likely a slow emulator but unproven: the next run must pass.
 - NEXT: owner retests the APK → one fix round if needed → set the Twelve frames limit in qa/video.mjs → main only on the owner's explicit OK.
 
 ## Next release list
@@ -20,8 +23,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 
 ## Waiting on the owner (none blocking)
 - Birthday (D-099): picks from the 8 mockups (design/birthday 6c4d98b); own frame: build in the app, bring a picture, or both. Then Design DA → build. Samples show people, never animals.
-- Basic editing (D-101): plan + mockup coming, then the owner's OK.
-- Carousels (D-100): which kinds first. Then Plan DA → designer sheet → owner picks → build. features/carousels.md.
+- Basic editing (D-101): plan and mockup sent (artifact 1b460547); 3 questions open. On OK: plan DA → spec → build.
 
 ## Next (D-069)
 Basic editing (D-101), birthday + own frame → carousels → R1.1 (video in any slot + on-device background removal, NATIVE_API 4) → music engine B-057 → Personal design round B-054 → editor feed loop B-055 → monthly template drop B-058.
