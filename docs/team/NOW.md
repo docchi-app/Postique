@@ -12,7 +12,7 @@ Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
 
 ## In progress: basic editing (D-101, D-102)
 Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). Branch feat/basic-editing @ 38755342 = carousels + R1 candidate + main + slice 1a (Enter makes a new line; lab 567 tries, 0 fail).
-CI 51052118566 makes the test APK (ota must pass). Accept 11 (Android Enter and the tick) not checked yet. Slice 1b is half done @ f563448 (46 of 84 fields); sessions running: "new lines, slice 1b part 2" (feat/basic-editing) and "photo drag and zoom, finish checks" (feat/edit-photo @ 0d1c8f9: built, many checks not run, Creator untested).
+CI 51052118566 makes the test APK (ota must pass). Accept 11 (Android Enter and the tick) not checked yet. Slice 1b built @ 034b62f (ENTER_LATER empty), checks not run; sessions running: "new lines, final checks" (feat/basic-editing) and "photo drag and zoom, finish checks" (feat/edit-photo @ 0d1c8f9: built, many checks not run, Creator untested).
 Then 3a → 3b → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
 
 ## In progress: live bug, two drafts of one template (owner, 22 Dec)
