@@ -1219,6 +1219,23 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     shrinkLog.push(...kept);
     return { boxes, shrunk, tracked: fitRuns.n > runs0 };
   };
+  /** The ring round all lines of wrapped words: from the first line on, each next piece of the same words that sits right under it. */
+  const wrapped = <B extends { x: number; y: number; w: number; h: number; text: string }>(boxes: B[], first: B, val: string) => {
+    let { x, y, w, h } = first;
+    let rest = val;
+    for (const t of boxes.slice(boxes.indexOf(first))) {
+      const n = normTxt(t.text);
+      if (!n || !rest.startsWith(n)) break;
+      if (t !== first && (t.x >= x + w || t.x + t.w <= x || t.y < y || t.y - (y + h) > t.h)) break;
+      rest = rest.slice(n.length).trim();
+      const [r, b] = [Math.max(x + w, t.x + t.w), Math.max(y + h, t.y + t.h)];
+      x = Math.min(x, t.x);
+      y = Math.min(y, t.y);
+      w = r - x;
+      h = b - y;
+    }
+    return { x, y, w, h };
+  };
   const wordInfo = () => {
     const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
     const val = normTxt(d.text[f?.key ?? ''] ?? '');
@@ -1241,7 +1258,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const ends = (lens.length ? lens : [1]).map((n) => (run += n) / sum);
     // Only a template whose fit code reports shrinking (fitRuns) can say Fits / Shrinking; the others show the line count alone.
     const shrink = tracked ? shrunk > 0 && shrunk > dry({ ...d.text, [f.key]: '' }).shrunk : null;
-    return { box, ends, shrink, key: f.key };
+    return { box: box && wrapped(boxes, box, val), ends, shrink, key: f.key };
   };
   // Another field whose words sit on another slide of a carousel: the strip scrolls there once (the camera's own ease) and stays while typing; no zoom.
   const scrolledFor = useRef<string | null>(null);
@@ -1272,7 +1289,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const id = window.setTimeout(() => {
       // Photos first: the words hit-test below runs a dry render that rewrites the photo spots.
       const cv = document.querySelector<HTMLCanvasElement>('.v2 .preview-canvas');
-      if (cv && cv.width) setIntroPhotos(slotBoxes().slice(0, 3).map((b) => ({ left: (b.x0 / cv.width) * 100 + '%', top: (b.y0 / cv.height) * 100 + '%', width: ((b.x1 - b.x0) / cv.width) * 100 + '%', height: ((b.y1 - b.y0) / cv.height) * 100 + '%' })));
+      if (cv && cv.width) setIntroPhotos(slotBoxes().slice(0, 3).map((b) => ({ left: (b.x0 / cv.width) * 100 + '%', top: (b.y0 / cv.height) * (vh / boxH) * 100 + '%', width: ((b.x1 - b.x0) / cv.width) * 100 + '%', height: ((b.y1 - b.y0) / cv.height) * (vh / boxH) * 100 + '%' })));
       const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }).filter((t) => t.user);
       setIntroBoxes(boxes.slice(0, 3).map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })));
       window.setTimeout(() => (setIntroBoxes([]), setIntroPhotos([])), 3600);
@@ -1311,6 +1328,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const vy = carousel ? slideH / 2 - vh / 2 : 0;
   // C: the empty bands above and below one slide are cut off, so the slide sits at the top of the stage.
   const cropU = carousel && !whole ? 27 : 0;
+  // On screen the .preview box is this many units tall: the cropped row stretches it to end at the cut foot, short of the canvas. Percentages on it use this, not vh.
+  const boxH = vh - cropU;
   const fitAr = carousel ? vw / (vh - 2 * cropU) : frameAr;
   const pw = box.w ? Math.max(kb ? 24 : 72, Math.min(box.w - (carousel ? 0 : 24), box.h * fitAr)) : 0;
   const kPx = pw / vw;
@@ -1688,9 +1707,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   /** A box in design units as a rectangle on the preview, in percent of the view. */
   const boxStyle = (b: { x: number; y: number; w: number; h: number }, pad: number): CSSProperties => ({
     left: `${((b.x - pad - vx) / vw) * 100}%`,
-    top: `${((b.y - pad - vy) / vh) * 100}%`,
+    top: `${((b.y - pad - vy) / boxH) * 100}%`,
     width: `${((b.w + 2 * pad) / vw) * 100}%`,
-    height: `${((b.h + 2 * pad) / vh) * 100}%`,
+    height: `${((b.h + 2 * pad) / boxH) * 100}%`,
   });
   const previewBox = (
           <div
