@@ -10,8 +10,12 @@ const full = (page) =>
     const was = window.__ref;
     if (!was || was.length !== d.length) return ((window.__ref = d.slice()), was ? -1 : 0);
     const off = new Uint8Array(d.length / 4);
+    // The amber "may look soft" dot (engine/marks.ts, preview only) appears once a small photo is zoomed: it is not a gap.
+    let ax = 0, ay = 0, an = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 255) + Math.abs(d[i + 1] - 176) + Math.abs(d[i + 2] - 32) < 30) (ax += (i / 4) % c.width), (ay += Math.floor(i / 4 / c.width)), an++;
+    const dot = (p) => an > 100 && Math.hypot((p % c.width) - ax / an, Math.floor(p / c.width) - ay / an) < (18 * c.width) / c.clientWidth;
     let n = 0;
-    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - was[i]) + Math.abs(d[i + 1] - was[i + 1]) + Math.abs(d[i + 2] - was[i + 2]) > 30) (off[i / 4] = 1), n++;
+    for (let i = 0; i < d.length; i += 4) if (!dot(i / 4) && (Math.abs(d[i] - was[i]) + Math.abs(d[i + 1] - was[i + 1]) + Math.abs(d[i + 2] - was[i + 2]) > 30)) (off[i / 4] = 1), n++;
     let thick = 0;
     const W = c.width;
     for (let p = W + 1; p < off.length - W - 1; p++) if (off[p] && [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1].every((o) => off[p + o])) thick++;

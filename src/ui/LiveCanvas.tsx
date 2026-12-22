@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { cropLive } from '../engine/crop';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
 import { GridTween, resolveGrid } from '../engine/layout';
+import { designSize } from '../engine/types';
 import { drawCutOff, hit, hitSlot, panTarget } from '../engine/luma';
 import { MAX_PAN_ZOOM } from '../engine/crop';
 import { markAt } from '../engine/marks';
@@ -161,6 +162,43 @@ function panStep(p: PanGesture, was: ReturnType<typeof pinchOf>, is: ReturnType<
   };
 }
 
+/** The moment to hold a reel at while `slot` is picked: `from` if the photo is well on screen there, else the middle of the longest stretch that shows it. */
+function momentShowing(inp: RenderInput, slot: number, from: number, dur: number) {
+  const { w, h } = designSize(inp.template);
+  const probe = document.createElement('canvas');
+  probe.width = 90;
+  probe.height = Math.round((90 * h) / w);
+  const g = probe.getContext('2d', { willReadFrequently: true })!;
+  // The photo swapped for black, then for white: what differs is what a person can see of it, fades and overlaps included.
+  const swapped = ['#000', '#fff'].map((colour) => {
+    const el = document.createElement('canvas');
+    el.width = el.height = 8;
+    const c = el.getContext('2d')!;
+    c.fillStyle = colour;
+    c.fillRect(0, 0, 8, 8);
+    return { ...inp, photos: inp.photos.map((p, i) => (i === slot && p ? { ...p, el } : p)) };
+  });
+  const shown = (t: number) => {
+    const [a, b] = swapped.map((x) => (renderFrame(probe, x, t), g.getImageData(0, 0, probe.width, probe.height).data));
+    let sum = 0;
+    for (let i = 0; i < a.length; i += 4) sum += Math.abs(a[i + 1] - b[i + 1]);
+    return sum;
+  };
+  const step = Math.max(0.2, dur / 80);
+  const at = Array.from({ length: Math.floor(dur / step) + 1 }, (_, i) => i * step);
+  const area = at.map(shown);
+  const good = Math.max(...area) * 0.9;
+  const t = Math.min(from, dur);
+  // A little either side as well, so a photo that is still fading in does not count.
+  if (!good || [t, t - 0.15, t + 0.15].every((x) => shown(Math.min(dur, Math.max(0, x))) >= good)) return from;
+  let best = [0, 0];
+  for (let i = 0, first = 0; i < at.length; i++) {
+    if (area[i] < good) first = i + 1;
+    else if (i - first >= best[1] - best[0]) best = [first, i];
+  }
+  return at[Math.round((best[0] + best[1]) / 2)];
+}
+
 export function LiveCanvas({
   input,
   panSlot,
@@ -197,6 +235,8 @@ export function LiveCanvas({
   const frozen = useRef<number | null>(null);
   /** The moment of the last frame painted: the one the person saw when they tapped a photo. */
   const drawnSecs = useRef<number | null>(null);
+  /** The photo `frozen` was chosen for. */
+  const frozenFor = useRef<number | undefined>(undefined);
   const ref = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -437,12 +477,15 @@ export function LiveCanvas({
           start.current = clock - secs * 1000;
         }
       }
-      // A reel holds still while one of its photos is picked, or the photo would be gone before the finger reached it.
-      if (panSlotRef.current !== undefined && (inp.reel || inp.template.beat)) {
-        frozen.current ??= drawnSecs.current ?? secs;
+      // A moving post holds still while one of its photos is picked, or the photo would be gone before the finger reached it.
+      if (panSlotRef.current !== undefined && !isCarousel(inp.template) && !isPuzzle(inp.template)) {
+        // A photo picked from the thumbnails may not be on screen: go to a moment that shows it.
+        if (frozenFor.current !== panSlotRef.current) frozen.current = null;
+        frozenFor.current = panSlotRef.current;
+        frozen.current ??= momentShowing(inp, panSlotRef.current, drawnSecs.current ?? secs, dur);
         secs = frozen.current;
         start.current = clock - secs * 1000;
-      } else frozen.current = null;
+      } else (frozen.current = null), (frozenFor.current = undefined);
       // Stories loop. Carousels are still images, so they play once and stay.
       const once = reducedMotion() || isCarousel(inp.template) || isPuzzle(inp.template);
       const t = once ? Math.min(secs, dur) : Math.min(secs % (dur + holdS), dur);
@@ -559,7 +602,7 @@ export function LiveCanvas({
         if (g2d) drawCutOff(g2d, pan.current.slot);
       }
       drawnStamp = stamp();
-      drawnSecs.current = secs;
+      drawnSecs.current = t;
       lastDraw = now;
       if (!holding) raf = requestAnimationFrame(loop);
     }
