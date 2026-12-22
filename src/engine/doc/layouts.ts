@@ -106,7 +106,8 @@ export function pickLayout(sel: Record<number, string> | undefined, n: number, t
   return id && layoutsFor(n, tall, noFull).some((o) => o.id === id) ? id : defaultLayout(n, tall);
 }
 /** The slots of layout `id` for `n` photos, mapped from the default area onto `area` (y scaled, x as is). */
-export function slotsOf(id: string, n: number, tall: boolean, area: PBox): Slot[] {
+/** `asTable` (the Offer ticket, which places its own words): never refit for a short area. */
+export function slotsOf(id: string, n: number, tall: boolean, area: PBox, asTable = false): Slot[] {
   const o = table(tall)[n]?.find((x) => x.id === id) ?? table(tall)[n]?.[0];
   if (!o) return [];
   const A = tall ? LAYOUT_A.tall : LAYOUT_A.feed45;
@@ -115,7 +116,7 @@ export function slotsOf(id: string, n: number, tall: boolean, area: PBox): Slot[
   const mb = (b: PBox): PBox => ({ x: b.x, y: my(b.y), w: b.w, h: b.h * k });
   const out: Slot[] = o.slots.map((s) => (s.p === 'full' ? s : { ...s, p: mb(s.p), ...(s.at ? { at: { name: mb(s.at.name), price: { ...s.at.price, y: my(s.at.price.y) } } } : {}) }));
   // A short area (Festival) shrinks the photos' places but not the words under them: hero2's stacked pair takes name and price on one line, and no words run past the area.
-  if (k >= 0.9) return out;
+  if (asTable || k >= 0.9) return out;
   return out.map((s, i) => {
     if (s.p === 'full' || s.at || s.mode !== 'under') return s;
     if (o.id === 'hero2' && i) {
