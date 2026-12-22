@@ -482,8 +482,8 @@ export const superhitTpl = defineSeq({
     fixed: 2,
     fixedSamples: ['cake-candles', 'friends-sunset-backs'],
     samplePool: [
-      'party-balloons', 'friends-two-now', 'cake-after', 'vintage-then', 'friends-beach-backs', 'holi-colour', 'cake-candles',
-      'friends-roadtrip', 'bangles-hands', 'cake-before', 'friends-two-now', 'party-balloons', 'vintage-then',
+      'party-balloons', 'friends-two-now', 'cake-after', 'vintage-then', 'friends-beach-backs', 'holi-colour', 'friends-roadtrip',
+      'bangles-hands', 'cake-before', 'cake-candles', 'friends-two-now', 'party-balloons', 'vintage-then',
     ],
     unit: { en: ['Scene', 'Scenes'], hi: ['सीन', 'सीन'] },
     badge: { en: '3–10 slides', hi: '3–10 स्लाइड' },
