@@ -139,7 +139,7 @@ export const ticketTpl: Template = {
       spaced(ctx, k, cx, cy, 1);
       ctx.fillStyle = '#0B0B0C';
       fitFont(ctx, (s) => f(700, s, SANS), v, 130, 18, 10);
-      fillLines(ctx, v, cx, cy + 22, { lead: 16 });
+      fillLines(ctx, v, cx, cy + (v.includes('\n') ? 17 : 22), { lead: 14 });
     });
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#0B0B0C';
