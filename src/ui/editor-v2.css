@@ -1928,7 +1928,7 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 }
 
 /* Cut the top (chat photos): one row, 44 px targets */
-.ci-cut { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.ci-cut { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; }
 .ci-cut > span { flex: 1; min-width: 0; font-size: 14px; }
 .ci-cut .round, .ci-cut .chip { min-width: 44px; height: 44px; flex: none; }
 .ci-cut :disabled { opacity: .35; }
