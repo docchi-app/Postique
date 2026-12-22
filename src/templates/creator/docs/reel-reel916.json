@@ -135,7 +135,8 @@
    "loud": false,
    "when": {
     "items": "2+"
-   }
+   },
+   "end": true
   },
   {
    "k": "photo",
@@ -303,21 +304,6 @@
    "when": {
     "frame": "!bleed",
     "items": "1"
-   }
-  },
-  {
-   "k": "plugin",
-   "name": "beatWord",
-   "box": {
-    "x": 72,
-    "y": 1294,
-    "w": 780,
-    "h": 80
-   },
-   "args": {},
-   "part": "words",
-   "when": {
-    "items": "2+"
    }
   },
   {

@@ -19,6 +19,7 @@ import { fxImg } from './photofx';
 import { PAIR_REEL_AREA, pairFills, pairLayersOf, pickPairLayout, soloPairs } from './pairLayouts';
 import { drawSweep, headScrim } from './pairSweep';
 import { chatLayersOf, pickChatLayout } from './chatLayouts';
+import { endLayers } from './endslots';
 import { layersOf, needsFlat, pickLayout, skipOf, slotsOf } from './layouts';
 import { autoFrameDoc } from './frames';
 import { getPlugin } from '../../templates/plugins';
@@ -406,9 +407,15 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         }
         return;
       }
+      if (L.end && n >= 2) {
+        // R1 round 5: the all-products end screen has its own boxes; a round or scallop edge is too busy that small, so print
+        const flat = ['roundel', 'scallopc', 'circle'].includes(rt.look.frame) ? ('print' as const) : undefined;
+        endLayers(n, !!rt.kit.wa?.number?.trim(), flat).forEach((l) => drawLayerAt(rt, l, { on: false }));
+        return;
+      }
       // R1 fix-3: the layout id for this many photos (a draft field per count), any layout with any frame
       const id = pickLayout(layoutSel(rt), n, tall, noFullOf(rt));
-      const slots = L.layout === 'list' ? [] : slotsOf(id, n, tall, area);
+      const slots = L.layout === 'list' ? [] : slotsOf(id, n, tall, area, false, !!L.fill);
       if (slots.length) {
         // a round frame in a slot too small for it: the post draws the print frame instead (the doc offers it as the safe one)
         const flat = flatOf(rt, slots);
@@ -439,6 +446,26 @@ function pairWords(layers: Layer[], c: CreatorDraw, n: number): Layer[] {
 }
 
 /** Draws one page of `layers` at strip slide `slide` (the page's x in the strip). */
+/** `flow` layers (R1 round 5, Festival): what an empty optional line or a missing WhatsApp number frees goes to the photos, and the words below move down. */
+function flowed(rt: Rt, layers: Layer[]): Layer[] {
+  if (!layers.some((l) => l.flow)) return layers;
+  const date = wordOf(rt, 'date') ? 0 : 90;
+  const words = rt.page.items.length === 1 && !wordOf(rt, 'name', 0) && !wordOf(rt, 'price', 0) ? 74 : 0;
+  const wa = rt.H > 1500 && !rt.kit.wa?.number?.trim() ? 80 : 0;
+  const all = date + words + wa;
+  return layers.map((l): Layer => {
+    const o = l as Layer & { box?: PBox | 'full'; area?: PBox; at?: { x: number; y: number } };
+    if (l.flow === 'grow') {
+      const key = o.area ? 'area' : 'box';
+      const b = o[key] as PBox;
+      return { ...l, [key]: { ...b, h: b.h + all } } as Layer;
+    }
+    const d = l.flow === 'move' ? all : l.flow === 'foot' ? wa : 0;
+    if (!d) return l;
+    return (o.at ? { ...l, at: { ...o.at, y: o.at.y + d } } : { ...l, box: { ...(o.box as PBox), y: (o.box as PBox).y + d } }) as Layer;
+  });
+}
+
 export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers: Layer[], page: PageData, c: CreatorDraw, th: Theme, slide: number, clock: Clock = { t: 0 }) {
   const H = c.fmt === 'feed45' ? 1350 : 1920;
   const cx = makeCx(ctx, c, page.shared, undefined, th, slide);
@@ -456,7 +483,7 @@ export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers
     ctx.translate(sh.x, sh.y);
   }
   post(cx, H, () => {
-    pairWords(layers, c, page.items.length).forEach((L, i) => drawLayer(rt, L, grain, i));
+    pairWords(flowed(rt, layers), c, page.items.length).forEach((L, i) => drawLayer(rt, L, grain, i));
     if (grain.on) paperGrain(cx, 1080, H);
   });
 }
