@@ -8,6 +8,12 @@ import type { PhotoCrop } from './types';
 
 /** The blurred strip: the top 9% of the cropped picture (one bubble row of a 9:19.5 screenshot, cut to a card). */
 export const NAME_LINE = 0.09;
+/**
+ * A chat's header (status bar + name bar) has a fixed size on screen, so its share of the height grows on shorter phones: ~10% at 9:20, ~13% at 9:16.
+ * A full screenshot loses at least this share of its WIDTH from the top, so the name bar is gone at every phone shape. Pictures the person already cut stay on `crop.top`.
+ */
+export const HEADER_OF_WIDTH = 0.3;
+const SCREENSHOT = 1.6;
 const cache = new WeakMap<object, Map<string, Img>>();
 
 export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): Img | undefined {
@@ -23,7 +29,8 @@ export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): I
     m.set(key, again);
     return again;
   }
-  const top = Math.min(0.3, Math.max(0, crop?.top ?? 0));
+  const header = crop?.top && img.h / img.w >= SCREENSHOT ? (HEADER_OF_WIDTH * img.w) / img.h : 0;
+  const top = Math.min(0.3, Math.max(0, crop?.top ?? 0, header));
   const bot = Math.min(0.3, Math.max(0, crop?.bottom ?? 0));
   const sy = Math.round(img.h * top);
   const sh = Math.max(1, Math.round(img.h * (1 - top - bot)));

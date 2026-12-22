@@ -8,6 +8,8 @@ import { inputTiming, renderFrame, stillSeconds, STILL_TIME, type RenderInput } 
 import { designSize, type Template } from '../src/engine/types';
 import { seqOfLength, seqPages } from '../src/engine/seq';
 import { offeredFrames } from '../src/engine/doc/frames';
+import { fxImg } from '../src/engine/doc/photofx';
+import { CHAT_CROP } from '../src/engine/doc/chatLayouts';
 import { jobDoc } from '../src/engine/doc/jobdoc';
 import { pairLayersOf, pairLayoutsFor } from '../src/engine/doc/pairLayouts';
 import { chatLayoutsFor } from '../src/engine/doc/chatLayouts';
@@ -163,6 +165,23 @@ export async function run(): Promise<R[]> {
             }
     }
     out.push({ name: `AC-N6 no red/blue pixel of the screenshot bands (${n} draws): ${doc.id}`, pass: !fails.length && n > 0, why: fails.slice(0, 5).join(' | ') });
+  }
+  // the header is a fixed size on screen: on a short phone (9:16) it is taller than 12% of the picture and must still be gone
+  {
+    const left = ([[1080, 1920, 300], [1080, 2400, 300], [720, 1280, 200]] as const).map(([w, h, head]) => {
+      const el = document.createElement('canvas');
+      el.width = w;
+      el.height = h;
+      const g = el.getContext('2d')!;
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ff0000';
+      g.fillRect(0, 0, w, head);
+      const o = fxImg({ el, w, h } as unknown as Parameters<typeof fxImg>[0], CHAT_CROP)!;
+      const d = (o.el as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 1, 1).data;
+      return `${w}x${h}:${d[1] === 255 ? 'cut' : 'LEFT'}`;
+    });
+    out.push({ name: 'AC-N6 header cut at 9:16 and 9:20 screenshots', pass: !left.some((x) => x.endsWith('LEFT')), why: left.join(' ') });
   }
   // the fixture really has the bands (a test that cannot fail is no test): the raw screenshot is full of red and blue
   {
