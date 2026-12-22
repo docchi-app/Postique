@@ -192,6 +192,9 @@ export function LiveCanvas({
   audioStart = 0,
 }: Props) {
   const pan = useRef<PanGesture | null>(null);
+  const panSlotRef = useRef(panSlot);
+  panSlotRef.current = panSlot;
+  const frozen = useRef<number | null>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -432,6 +435,12 @@ export function LiveCanvas({
           start.current = clock - secs * 1000;
         }
       }
+      // A reel holds still while one of its photos is picked, or the photo would be gone before the finger reached it.
+      if (panSlotRef.current !== undefined && (inp.reel || inp.template.beat)) {
+        frozen.current ??= secs;
+        secs = frozen.current;
+        start.current = clock - secs * 1000;
+      } else frozen.current = null;
       // Stories loop. Carousels are still images, so they play once and stay.
       const once = reducedMotion() || isCarousel(inp.template) || isPuzzle(inp.template);
       const t = once ? Math.min(secs, dur) : Math.min(secs % (dur + holdS), dur);
