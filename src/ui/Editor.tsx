@@ -1290,7 +1290,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const outer = outerRef.current;
     if (!el) return;
     const m = () => {
-      if (outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - (pagerRef.current?.offsetHeight ?? 0) - STAGE_PAD });
+      // every row under the picture: a Creator carousel has two (format, slide chips), and a picture sized past one of them pushes the chips under the sheet
+      const rows = [...(outer?.querySelectorAll<HTMLElement>(':scope > .v2-pager') ?? [])].reduce((n, r) => n + r.offsetHeight, 0);
+      if (outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - rows - STAGE_PAD });
       else setBox({ w: el.clientWidth, h: el.clientHeight - STAGE_PAD });
     };
     m();

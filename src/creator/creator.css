@@ -1131,3 +1131,6 @@ html[lang='hi'] .cr-look .cr-frame svg {
 .cr-edit2 {
   white-space: nowrap;
 }
+
+/* A Creator carousel has two rows under the picture (format, then the slide chips): the half sheet leaves room for both, or its head (with "?") covers the "+" */
+.editor.v2:not(.wide):not(.kb):has(.cr-fmt-row) .a-sheet { --a-half-t: min(calc(var(--a-full) - var(--a-row)), calc(var(--a-half-base) + var(--a-half-x-t, 0px))); }
