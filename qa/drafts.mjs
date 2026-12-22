@@ -2,7 +2,7 @@
 /*
  * QA for DRAFTS (autosave on the device, Home "Continue editing", Settings), against a built site:
  *   npx vite build --outDir /tmp/pqA-dist && npx vite preview --outDir /tmp/pqA-dist --port 4180 &
- *   URL=http://localhost:4180 node qa/drafts.mjs            (ONLY=AC1,AC3 runs just those sections; names: AC1 AC2 AC3 AC4 AC5 MISC)
+ *   URL=http://localhost:4180 node qa/drafts.mjs            (ONLY=AC1,AC3 runs just those sections; names: AC1 AC2 AC3 AC4 AC5 MISC ONE)
  *
  *   AC1  a draft restored after a COLD START (persistent profile, context closed and reopened) is pixel-identical
  *   AC2  open + back without a real edit keeps nothing; one real edit makes a draft
@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { launch, readDb, seed, tmpProfile, makeChecker, photos, URL_ } from './drafts-lib.mjs';
+import { launch, readDb, seed, clearDb, addPhotos, tmpProfile, makeChecker, photos, URL_ } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 
 const { st, check } = makeChecker();
@@ -924,6 +924,166 @@ await section('MISC2', async () => {
   check('MISC ... and with Android back', Math.abs(y2 - y0) <= 2, `${y0} -> ${y2}`);
   noErr(L, 'MISC2');
   await L.close();
+});
+
+
+// ONE: one unfinished draft per template (opening a template again continues it, unless the draft has the person's own photos)
+await section('ONE', async () => {
+  const L = await launch();
+  const { page } = L;
+  await U.goHome(page, URL_);
+  const card = () => page.locator('.grid .card[data-tid]').first();
+  const tpl = await card().getAttribute('data-tid');
+  const opened = async () => {
+    await page.waitForSelector('.editor.v2 .a-sheet');
+    await U.pause(page, 1200);
+  };
+  const open = async () => (await card().click(), await opened());
+  // Back closes an open tool sheet first, then leaves.
+  const leaveEditor = async (p) => {
+    for (let i = 0; i < 3 && (await p.locator('.editor').count()); i++) {
+      await p.goBack();
+      await U.pause(p, 350);
+    }
+  };
+  const back = async (wait = 900) => {
+    await leaveEditor(page);
+    await page.waitForSelector('.grid .card');
+    if (wait) await U.pause(page, wait);
+  };
+  const colour = async (n) => {
+    await U.useTool(page, 'colour');
+    await page.locator('.a-sheet .swatch').nth(n).click();
+    await U.pause(page, 500);
+  };
+  const drafts = async () => (await readDb(page)).drafts.sort((a, b) => a.updated - b.updated);
+  const word = async (text) => U.setWord(page, await U.firstWordKey(page), text);
+
+  await open();
+  await back();
+  check('ONE open and leave without a change makes no draft', (await drafts()).length === 0);
+  await open();
+  await colour(1);
+  await back();
+  const accent = JSON.parse((await drafts())[0].json).accent;
+  await open();
+  await word('second visit');
+  await back();
+  let d = await drafts();
+  const j = JSON.parse(d[d.length - 1].json);
+  check('ONE colour, back, reopen, words, back: 1 draft', d.length === 1, d.length);
+  check('ONE ... with both changes in it', j.accent === accent && Object.values(j.text).includes('second visit'), j.accent);
+
+  await open();
+  await word('third');
+  await back(0);
+  await open();
+  await word('fast reopen');
+  await back();
+  d = await drafts();
+  check('ONE reopen right after Back: still 1 draft, both kept', d.length === 1 && JSON.parse(d[0].json).accent === accent && d[0].json.includes('fast reopen'), d.length);
+
+  await card().click();
+  await page.goBack();
+  await U.pause(page, 1500);
+  check('ONE Back during opening cancels', (await page.locator('.editor.v2').count()) === 0 && (await drafts()).length === 1);
+
+  await clearDb(page);
+  await seed(page, [{ tplId: tpl, json: '{broken' }]);
+  await U.goHome(page, URL_);
+  await open();
+  check('ONE an unreadable draft: the template opens fresh, no error', !(await U.toasts(page)).length, (await U.toasts(page)).join('|'));
+  await back();
+
+  await clearDb(page);
+  await U.goHome(page, URL_);
+  await open();
+  await addPhotos(page, 1);
+  await back(1500);
+  const first = (await drafts())[0];
+  await open();
+  await word('another post');
+  await back();
+  d = await drafts();
+  check('ONE a draft with a photo stays; the template opens fresh: 2 drafts', d.length === 2 && d.find((x) => x.id === first.id)?.json === first.json, d.length);
+  await open();
+  await word('again');
+  await back();
+  check('ONE ... and the one without a photo is the one continued', (await drafts()).length === 2);
+
+  await clearDb(page);
+  await U.goHome(page, URL_);
+  // Seeded as the export leaves it (MISC drives the real Save to phone and checks the record turns "saved").
+  await seed(page, [{ tplId: tpl, status: 'saved' }]);
+  await U.goHome(page, URL_);
+  await open();
+  await word('after save');
+  await back();
+  d = await drafts();
+  check('ONE after Save the template opens fresh: 2 drafts', d.length === 2 && d[0].status === 'saved' && !d[0].json.includes('after save'), d.length);
+  noErr(L, 'ONE');
+  await L.close();
+
+  // Creator: a card built from the shop kit follows the same rule (today's draft is still offered by its own "Continue" sheet).
+  const C = await launch({ init: () => localStorage.setItem('postique.dev.creator', '1') });
+  const p = C.page;
+  await p.goto(URL_);
+  await p.waitForSelector('.cr-tile-c');
+  await p.click('.cr-tile-c');
+  await p.fill('.cr-field input', 'Gulmohar Bakes');
+  await p.click('.cr-go');
+  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.cr-add')]);
+  await fc.setFiles(photos.slice(0, 3));
+  await p.waitForSelector('.cr-today');
+  await U.pause(p, 2000);
+  const all = async () => (await readDb(p)).drafts;
+  const tids = await p.locator('.cr-grid .card[data-tid]').evaluateAll((els) => els.map((e) => e.dataset.tid).filter((t) => t !== 'cr-prices'));
+  const visit = async (tid, text) => {
+    await p.locator(`.cr-grid .card[data-tid="${tid}"]`).click();
+    await p.waitForSelector('.editor.v2 .a-sheet');
+    await U.pause(p, 1200);
+    await U.setWord(p, await U.firstWordKey(p), text);
+    for (let i = 0; i < 3 && (await p.locator('.editor').count()); i++) {
+      await p.goBack();
+      await U.pause(p, 350);
+    }
+    await p.waitForSelector('.cr-grid .card');
+    await U.pause(p, 1200);
+  };
+  const yesterday = () =>
+    p.evaluate(
+      () =>
+        new Promise((ok) => {
+          const r = indexedDB.open('postique-drafts');
+          r.onsuccess = () => {
+            const t = r.result.transaction('drafts', 'readwrite');
+            const st = t.objectStore('drafts');
+            st.getAll().onsuccess = (e) => e.target.result.forEach((x) => st.put({ ...x, updated: x.updated - 2 * 86400000 }));
+            t.oncomplete = () => (r.result.close(), ok(true));
+          };
+        }),
+    );
+  // The first card whose post holds no photo (the kit has none of its own to put in it).
+  let bare = null;
+  for (const t of tids) {
+    await p.evaluate(() => 0);
+    await visit(t, 'one');
+    const x = (await all()).find((r) => r.tplId === t);
+    if (x && !x.photoIds.length) {
+      bare = t;
+      break;
+    }
+  }
+  if (bare) {
+    const n = (await all()).length;
+    await yesterday();
+    await U.goHome(p, URL_).catch(() => undefined);
+    await visit(bare, 'two');
+    const same = (await all()).filter((r) => r.tplId === bare);
+    check('ONE Creator card without photos, older draft: continued, still 1 draft', same.length === 1 && same[0].json.includes('two') && (await all()).length === n, `${bare} ${same.length}`);
+  } else check('ONE found a Creator card without photos', false, tids.join(','));
+  noErr(C, 'ONE Creator');
+  await C.close();
 });
 
 
