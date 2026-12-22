@@ -13,13 +13,14 @@ const G = 24;
 const NM: Record<string, [string, string]> = {
   sweep: ['Sweep split', 'स्वाइप स्प्लिट'],
   diptych: ['Side by side', 'साथ-साथ'],
+  topbottom: ['Top and bottom', 'ऊपर-नीचे'],
   split: ['Split', 'स्प्लिट'],
   stacked: ['Stacked prints', 'ऊपर-नीचे प्रिंट'],
   'after-hero': ['After first', 'बाद वाली बड़ी'],
   splits: ['Two splits', 'दो स्प्लिट'],
   columns: ['Two columns', 'दो कॉलम'],
 };
-const IDS: Record<number, string[]> = { 1: ['sweep', 'diptych', 'split', 'stacked', 'after-hero'], 2: ['splits', 'columns'] };
+const IDS: Record<number, string[]> = { 1: ['sweep', 'diptych', 'topbottom', 'split', 'stacked', 'after-hero'], 2: ['splits', 'columns'] };
 
 /** The pair layouts for `n` pairs on a frame (2 pairs: no full-bleed split). */
 export const pairLayoutsFor = (n: number): PairOpt[] => (IDS[n] ?? []).map((id) => ({ id, name: NM[id][0], nameHi: NM[id][1] }));
@@ -29,6 +30,10 @@ export const defaultPairLayout = (n: number) => (n === 2 ? 'splits' : 'sweep');
 export const pickPairLayout = (sel: Record<number, string> | undefined, n: number) => (sel?.[n] && isPairLayout(sel[n], n) ? sel[n] : defaultPairLayout(n));
 
 const CAP = 150;
+/** Pair layouts whose photos fill the whole frame (words sit over them); the others are prints on the paper ground. */
+export const pairFills = (id: string) => id === 'sweep' || id === 'split';
+/** A Reel's area for the layouts on paper: under the heading, above the app's own buttons. The caption stays clear of the right-hand rail. */
+export const PAIR_REEL_AREA: PBox = { x: 72, y: 470, w: 936, h: 944 };
 type Pr = { a: PBox; b: PBox; tilt?: [number, number]; over?: boolean; frame?: FrameId };
 
 function plan(id: string, n: number, A: PBox, tall: boolean): { pairs: Pr[]; cap: PBox[]; rule?: PBox } {
@@ -57,14 +62,18 @@ function plan(id: string, n: number, A: PBox, tall: boolean): { pairs: Pr[]; cap
     return { pairs: [{ b: box, a: box, frame: 'bleed' }], cap: [{ x: A.x, y: A.y + ph + 28, w: A.w, h: 100 }] };
   }
   if (id === 'split') {
-    const cap: PBox = { x: 72, y: H - 260, w: 936, h: 130 };
+    const cap: PBox = tall ? { x: 72, y: 1270, w: 808, h: 100 } : { x: 72, y: H - 260, w: 936, h: 130 };
     return { pairs: [{ b: { x: 0, y: 0, w: 540, h: H }, a: { x: 540, y: 0, w: 540, h: H }, over: true, frame: 'bleed' }], cap: [cap], rule: { x: 538, y: 0, w: 4, h: H } };
   }
-  const cap: PBox = { x: A.x, y: A.y + ph + 12, w: A.w, h: CAP - 24 };
+  const cap: PBox = { x: A.x, y: A.y + ph + 12, w: tall ? Math.min(A.w, 808) : A.w, h: CAP - 24 };
   if (id === 'stacked') {
     const w = 640;
     const h = Math.round(ph * 0.58);
     return { pairs: [{ b: { x: A.x, y: A.y + 20, w, h }, a: { x: A.x + A.w - w, y: A.y + ph - h - 10, w, h }, tilt: [-2, 1.5] }], cap: [cap] };
+  }
+  if (id === 'topbottom') {
+    const h = (ph - G) / 2;
+    return { pairs: [{ b: { x: A.x, y: A.y, w: A.w, h }, a: { x: A.x, y: A.y + h + G, w: A.w, h } }], cap: [cap] };
   }
   if (id === 'after-hero') {
     const s = { x: A.x + 24, y: A.y + 24, w: 280, h: 350 };
@@ -79,18 +88,23 @@ export function pairLayersOf(id: string, n: number, A: PBox, tall: boolean, fram
   const out: Layer[] = [];
   p.pairs.forEach((pr, i) => {
     const fr = pr.frame ?? frame;
+    const two: Layer[] = [];
     ([pr.b, pr.a] as PBox[]).forEach((box, h) => {
       const half = (h === 0 ? 0 : 1) as 0 | 1;
       const t = pr.tilt?.[h];
-      out.push({ k: 'photo', box, of: 'item', index: i, half, zoom: 1.06, ...(pr.over && id === 'sweep' ? { shade: 'bottom' as const } : {}), ...(fr ? { frames: [fr] } : {}), ...(t ? { tilt: t } : {}) });
+      // the shade spans the frame: on `split` the second half draws it once for both
+      two.push({ k: 'photo', box, of: 'item', index: i, half, zoom: 1.06, ...(pr.over && (id === 'sweep' || h === 1) ? { shade: 'bottom' as const } : {}), ...(fr ? { frames: [fr] } : {}), ...(t ? { tilt: t } : {}) });
     });
+    // the small BEFORE print lies on the big AFTER
+    out.push(...(id === 'after-hero' ? two.reverse() : two));
   });
   // the shared words BEFORE / AFTER sit as pills on the corner of each half (F3); empty = nothing drawn
   p.pairs.forEach((pr, i) => ([pr.b, pr.a] as PBox[]).forEach((box, h) => {
     // sweep: BEFORE is the left half, AFTER the right one (revealed from the right edge); labels sit on the corners of their half
     const sw = pr.b === pr.a;
-    const left = !sw || h === 0;
-    out.push({ k: 'sticker', field: h === 0 ? 'before' : 'after', shape: 'pill', at: { x: left ? box.x + 40 : sw && tall ? 880 : box.x + box.w - 40, y: sw && tall ? 1196 : box.y + 40, ...(left ? {} : { anchor: 'right' as const }) }, h: 52, solid: true, ...(i === 0 && h === 1 && !sw && n === 1 ? { loud: true } : {}) });
+    const left = h === 0 || (!sw && id !== 'after-hero');
+    const low = tall && pr.over; // full-frame photos on a Reel: the labels sit just above the name, clear of the app's own bars
+    out.push({ k: 'sticker', field: h === 0 ? 'before' : 'after', shape: 'pill', at: { x: left ? box.x + 40 : sw && tall ? 880 : box.x + box.w - 40, y: low ? 1196 : box.y + 40, ...(left ? {} : { anchor: 'right' as const }) }, h: 52, solid: true, ...(i === 0 && h === 1 && !sw && n === 1 ? { loud: true } : {}) });
   }));
   if (p.rule) out.push({ k: 'shape', shape: 'vrule', box: p.rule, col: 'paper' });
   p.pairs.forEach((pr, i) => {
@@ -116,7 +130,8 @@ export function soloPairs(layers: Layer[], items: { photo?: Img; photo2?: Img }[
       const [a, b] = layers.filter((o): o is Extract<Layer, { k: 'photo' }> => o.k === 'photo' && o.index === l.index).map((o) => o.box as PBox);
       const x = Math.min(a.x, b.x);
       const y = Math.min(a.y, b.y);
-      return [{ ...l, tilt: undefined, box: { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y } }];
+      const shade = layers.some((o) => o.k === 'photo' && o.index === l.index && o.shade) ? ('bottom' as const) : undefined;
+      return [{ ...l, shade, tilt: undefined, box: { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y } }];
     }
     // the labels come in pairs, item by item: before, after
     if (l.k === 'sticker' && (l.field === 'before' || l.field === 'after')) return gone[++label >> 1] === (l.field === 'before' ? 0 : 1) ? [] : [l];

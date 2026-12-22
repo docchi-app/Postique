@@ -16,8 +16,8 @@ import { FLOOR, fontOf, leadOf, trackOf, optsOf, type DocRole, type TextOpts } f
 import { STYLES } from './styles';
 import { boxFor, cellsOf, DEFAULT_AREA, SQUARE } from './itemlayout';
 import { fxImg } from './photofx';
-import { pairLayersOf, pickPairLayout, soloPairs } from './pairLayouts';
-import { drawSweep } from './pairSweep';
+import { PAIR_REEL_AREA, pairFills, pairLayersOf, pickPairLayout, soloPairs } from './pairLayouts';
+import { drawSweep, headScrim } from './pairSweep';
 import { chatLayersOf, pickChatLayout } from './chatLayouts';
 import { layersOf, needsFlat, pickLayout, skipOf, slotsOf } from './layouts';
 import { autoFrameDoc } from './frames';
@@ -343,8 +343,10 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       return;
     case 'counter': {
       if (rt.page.count < 2) return;
+      // the full-frame pair photos run under the page number
+      const overPhoto = rt.page.kind === 'body' && rt.doc.items.photo === 2 && pairFills(pickPairLayout(rt.c.layout, rt.page.items.length)) && pickPairLayout(rt.c.layout, rt.page.items.length) !== 'sweep';
       const s = `${rt.page.index + 1} / ${rt.page.count}`;
-      txt(cx, s, L.at.x, L.at.y, { role: 'lab', size: 28, col: ink2(th), tag: 'counter' });
+      txt(cx, s, L.at.x, L.at.y, { role: 'lab', size: 28, col: overPhoto ? PAPER : ink2(th), tag: 'counter' });
       return;
     }
     case 'items': {
@@ -368,10 +370,15 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         // F2: before/after pairs: the pair family's layers (photos by half, divider, name + price)
         const id = pickPairLayout(rt.c.layout, n);
         const flat = rt.look.frame === 'roundel' || rt.look.frame === 'scallopc' || rt.look.frame === 'circle' ? ('print' as const) : undefined;
-        const all = pairLayersOf(id, n, area, tall, flat);
+        const all = pairLayersOf(id, n, tall && !pairFills(id) ? PAIR_REEL_AREA : area, tall, flat);
         const pl = soloPairs(all, rt.page.items);
         if (id === 'sweep') drawSweep(rt, pl, (l) => drawLayerAt(rt, l, { on: false }));
-        else pl.forEach((l) => drawLayerAt(rt, l, { on: false }));
+        else {
+          const one = (l: Layer) => drawLayerAt(rt, l, { on: false });
+          pl.filter((l) => l.k === 'photo').forEach(one);
+          if (tall && pairFills(id)) headScrim(rt);
+          pl.filter((l) => l.k !== 'photo').forEach(one);
+        }
         return;
       }
       // R1 fix-3: the layout id for this many photos (a draft field per count), any layout with any frame
@@ -400,6 +407,12 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
   }
 }
 
+/** A before/after Reel whose layout lies on paper: the words made for full-frame photos turn to ink, and the heading stays above the photos. */
+function pairWords(layers: Layer[], c: CreatorDraw, n: number): Layer[] {
+  if (c.fmt === 'feed45' || pairFills(pickPairLayout(c.layout, n)) || !layers.some((l) => l.k === 'items' && l.pair)) return layers;
+  return layers.map((l): Layer => (l.k === 'text' && l.col === 'paper' ? { ...l, col: 'ink', pill: false, box: { ...l.box, h: 120 } } : l.k === 'wordmark' && l.col === 'paper' ? { ...l, col: 'ink', pill: false } : l));
+}
+
 /** Draws one page of `layers` at strip slide `slide` (the page's x in the strip). */
 export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers: Layer[], page: PageData, c: CreatorDraw, th: Theme, slide: number, clock: Clock = { t: 0 }) {
   const H = c.fmt === 'feed45' ? 1350 : 1920;
@@ -418,7 +431,7 @@ export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers
     ctx.translate(sh.x, sh.y);
   }
   post(cx, H, () => {
-    layers.forEach((L, i) => drawLayer(rt, L, grain, i));
+    pairWords(layers, c, page.items.length).forEach((L, i) => drawLayer(rt, L, grain, i));
     if (grain.on) paperGrain(cx, 1080, H);
   });
 }

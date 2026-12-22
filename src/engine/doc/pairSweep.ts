@@ -30,6 +30,19 @@ export function knobX(rt: Rt, b: PBox): number {
   return b.x + b.w - (b.w / 2) * Math.min(1, Math.max(0, moveOf(spec.move).wipe ? p.vis : 1));
 }
 
+/** Reel: a top scrim behind the head and the wordmark (the bottom shade is the photo's own); the texts over it are logged `pill`. */
+export function headScrim(rt: Rt) {
+  const g = rt.cx.ctx;
+  const sc = g.createLinearGradient(0, 0, 0, 820);
+  sc.addColorStop(0, 'rgba(27,23,20,.7)');
+  sc.addColorStop(0.7, 'rgba(27,23,20,.6)');
+  sc.addColorStop(1, 'rgba(27,23,20,0)');
+  g.save();
+  g.fillStyle = sc;
+  g.fillRect(0, 0, rt.W, 820);
+  g.restore();
+}
+
 /** Draws a sweep pair: `layers` are the pair layers; `draw` paints one layer. */
 export function drawSweep(rt: Rt, layers: Layer[], draw: (l: Layer) => void) {
   const photos = layers.filter((l): l is Extract<Layer, { k: 'photo' }> => l.k === 'photo');
@@ -48,17 +61,7 @@ export function drawSweep(rt: Rt, layers: Layer[], draw: (l: Layer) => void) {
     photos.filter((l) => l.half === 1).forEach(draw);
     g.restore();
   }
-  if (b.h > 1800) {
-    // reel: a top scrim behind the head and the wordmark (the bottom shade is the photo's own); the texts over it are logged `pill`
-    const sc = g.createLinearGradient(0, 0, 0, 820);
-    sc.addColorStop(0, 'rgba(27,23,20,.7)');
-    sc.addColorStop(0.7, 'rgba(27,23,20,.6)');
-    sc.addColorStop(1, 'rgba(27,23,20,0)');
-    g.save();
-    g.fillStyle = sc;
-    g.fillRect(0, 0, b.w, 820);
-    g.restore();
-  }
+  if (b.h > 1800) headScrim(rt);
   layers.filter((l) => l.k !== 'photo').forEach((l) => {
     const side = l.k === 'sticker' && kx > b.x + b.w / 2 + 0.5 ? l.field : '';
     if (side !== 'after') return draw(l);
