@@ -82,6 +82,22 @@ function rememberCreatorPhotos(files: File[]) {
   else setTimeout(go, 1500);
 }
 
+/** A Creator Reel holds a spot for every item it could take: only its fewest items' spots must be filled ("2 of 2", not "2 of 6"). */
+function mustFill(d: Draft, shown: number, filled: number): number {
+  const doc = d.creator && !d.tpl.seq ? docOf(d) : undefined;
+  return doc ? Math.min(shown, Math.max(filled, (doc.items.fixed ?? 0) + doc.items.min * (doc.items.photo === 2 ? 2 : 1))) : shown;
+}
+
+/** The Words boxes in order. Creator: the item's own words first (name, price), and no order title or steps until the post has that slide. */
+function wordFields(d: Draft) {
+  const all = fieldsOf(d);
+  if (!d.creator) return all;
+  const noOrder = !!d.tpl.seq && !d.tpl.seq.tail.length;
+  const own = (k: string) => k.includes('.') || k === 'name' || k === 'price';
+  const kept = all.filter((f) => !(noOrder && /^(ot|o\ds?)$/.test(f.key)));
+  return [...kept.filter((f) => own(f.key)), ...kept.filter((f) => !own(f.key))];
+}
+
 export type Draft = {
   tpl: Template;
   /** One entry per slot. Empty means the sample picture is used. */
@@ -600,6 +616,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const id = window.setTimeout(() => setUndo(null), 6000);
     return () => clearTimeout(id);
   }, [undo?.run]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [want, setWant] = useState<number | null>(null);
   const addOne = () => {
     if (!spec || !canAdd(d)) return;
     haptic();
@@ -649,6 +666,19 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     set((x) => ({ ...x, spare: (x.spare ?? []).filter((_, i) => i !== k) }));
   };
 
+  const addWithPhoto = () => {
+    haptic();
+    clearSlotState();
+    setUndo(null);
+    const grow = (x: Draft) => ({ ...addSlide({ ...x, spare: [] }, setOf(x, false)), spare: x.spare });
+    const made = grow(d).raw.length - d.raw.length;
+    set(grow);
+    if (made === 1) {
+      slotRef.current = d.raw.length;
+      setWant(d.raw.length);
+      oneRef.current?.click();
+    } else if (made > 1) multiRef.current?.click();
+  };
   /** Which slide a photo spot belongs to (the cover and end by name, a page by id): a late photo only goes in if its spot still does. */
   const ownerOf = (x: Draft, slot: number) => (x.seq ? (slideList(x.tpl, x.seq).find((p) => p.slots.includes(slot)) as { id?: string; kind: string } | undefined) : undefined);
   const ownerKey = (x: Draft, slot: number) => {
@@ -680,6 +710,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       return seqOn && !fixedSpots ? empty.slice(0, list.length) : [...empty, ...rd.filter((i) => !empty.includes(i))].slice(0, list.length);
     };
     setBusy(fill(reading, at.raw));
+    if (d.creator) setWant(fill(reading, at.raw)[0] ?? null);
     setLoadError(false);
     try {
       // A photo that fails to open is skipped; the rest still go in. A few at a time, so the full-size decodes do not pile up.
@@ -719,6 +750,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const i = slotRef.current;
     const owner = ownerKey(d, i);
     setBusy([i]);
+    if (d.creator) setWant(i);
     setLoadError(false);
     try {
       const img = await loadFile(f, pickSide).catch(() => null);
@@ -785,7 +817,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   };
   // A layout with fewer slides can leave the person past the end.
   useEffect(() => {
-    if (slide > pages - 1) setSlide(Math.max(0, pages - 1));
+    // (a one-picture format keeps the number, so going back to Post lands on the same item)
+    if (carousel && slide > pages - 1) setSlide(Math.max(0, pages - 1));
   }, [pages, slide]);
 
   // Tapping a spot on the preview opens the photo picker for that slot.
@@ -1086,7 +1119,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   useEffect(() => {
     if (isCreator) void loadCreatorFonts().then((ok) => ok && crFontsIn());
   }, [isCreator]);
-  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi', addPhotos: () => multiRef.current?.click(), fillSlot: (i) => ((slotRef.current = i), oneRef.current?.click()), soft: softSlots, openNote: setNote, sel, onSel: setSel }) : null;
+  const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi', addPhotos: () => multiRef.current?.click(), fillSlot: (i) => (setWant(i), (slotRef.current = i), oneRef.current?.click()), soft: softSlots, openNote: setNote, sel, onSel: (i) => (setSel(i), i !== null && setWant(i)) }) : null;
   // Creator R1 mount (owner D): the main button says "Share" for a Creator post and may open its own Share sheet.
   const cta = creatorR1() ? ctaFor(d, lang === 'hi') : null;
   const toolList: Tool[] = cr ? cr.tools : d.tpl.beat ? REEL_TOOLS : TOOLS;
@@ -1103,7 +1136,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }, [open, tool, gridReady]);
   // A Creator post skips boxes it does not show (unused by this post, or switched off): focusing one would close the keyboard bar.
   const wordKeys = useMemo(
-    () => fieldsOf(d).map((f) => f.key).filter((k) => !d.creator || (!wordHidden(d, k) && !(isOptional(d, k) && !isShown(d, k)))),
+    () => wordFields(d).map((f) => f.key).filter((k) => !d.creator || (!wordHidden(d, k) && !(isOptional(d, k) && !isShown(d, k)))),
     [d.tpl, d.seq, d.creator, d.text], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const wordKeyOk = wordKey && wordKeys.includes(wordKey) ? wordKey : (wordKeys[0] ?? null);
@@ -1431,9 +1464,24 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const crAll = crItems(d);
   const crCur = useCrItem(crAll.length);
   const crOther = new Set(d.creator && crAll.length > 1 ? crAll.filter((_, i) => i !== crCur).map((it) => it.id) : []);
+  // One rule for the preview's place: adding, replacing or tapping an item shows its slide (`want` is its photo spot, which may not exist yet).
+  const lastCur = useRef(crCur);
+  useEffect(() => {
+    if (lastCur.current === crCur) return;
+    lastCur.current = crCur;
+    const at = crAll[crCur]?.slot;
+    if (at !== null && at !== undefined) setWant(at);
+  }, [crCur]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (want === null || !seqOn) return;
+    const at = pgs.findIndex((g) => g.some((p) => p.slots.includes(want)));
+    if (at < 0) return;
+    setWant(null);
+    setSlide(at);
+  }, [want, seqOn, pgs]);
   const wordsBody = (
 <>
-                {d.tpl.copy?.hinglish && (
+                {d.tpl.copy?.hinglish && !(cr && (copySet === 'custom' || mineRef.current || JSON.stringify(copyText(d.tpl, 'hinglish', layout, d.seq)) === JSON.stringify(copyText(d.tpl, 'en', layout, d.seq)))) && (
                   <div className="copyset">
                     <Seg<CopySet>
                       label={s.exampleCopy}
@@ -1459,7 +1507,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                   </div>
                 )}
                 {cr && d.creator && <ItemChips d={d} hi={lang === 'hi'} />}
-                {fields.map((f, i) => {
+                {(cr ? wordFields(d) : fields).map((f, i) => {
                   const warn = warns.find((w) => w.key === f.key);
                   // S3.2: with several items the list shows the item being edited (plus the lines every item shares); the keyboard bar still walks every line.
                   if (cr && (wordHidden(d, f.key) || (!kb && crOther.has(f.key.split('.')[0]) && f.key.includes('.')))) return null;
@@ -2496,7 +2544,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     d.creator && crJob ? (
       <div className="vp cr" role="group" aria-label={t2.view}>
         {crJob.formats.map((f) => (
-          <button key={f} className={'vp-b' + (d.creator!.fmt === f ? ' on' : '')} aria-pressed={d.creator!.fmt === f} onClick={() => d.creator!.fmt !== f && (haptic(), setSafe(null), setSlide(0), set((x) => switchCreatorFmt(x, f)))}>
+          <button key={f} className={'vp-b' + (d.creator!.fmt === f ? ' on' : '')} aria-pressed={d.creator!.fmt === f} onClick={() => d.creator!.fmt !== f && (haptic(), setSafe(null), set((x) => switchCreatorFmt(x, f)))}>
             <span>{crFmtLabel(f)}</span>
           </button>
         ))}
@@ -2528,7 +2576,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           </div>
           {seqOn && spec2 && (
             <div className="pin">
-              <button className="pchip add" aria-label={s.addSlide} aria-disabled={!canAdd(d)} onClick={() => (canAdd(d) ? addOne() : flash(s.seqMax(seqRange(spec2).max)))}>
+              <button className="pchip add" aria-label={s.addSlide} aria-disabled={!canAdd(d)} onClick={() => (canAdd(d) ? (d.creator ? addWithPhoto() : addOne()) : flash(s.seqMax(seqRange(spec2).max)))}>
                 +
               </button>
               <button className="pchip add rm" aria-label={s.removeSlide} aria-disabled={!canRm} onClick={() => (canRm ? removeOne() : flash(onBody ? s.seqMin(seqRange(spec2).min) : t2.rmEnds))}>
@@ -2649,7 +2697,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         <span className="v2-title">
           <span className="title-name">{name}</span>
           <span className="v2-sub">
-            <b aria-live="polite">{s.photoCount(filledShown, shown)}</b>
+            <b aria-live="polite">{s.photoCount(filledShown, mustFill(d, shown, filledShown))}</b>
             {saveSignal}
           </span>
         </span>
