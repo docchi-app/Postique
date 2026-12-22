@@ -1,6 +1,6 @@
 /*
  * Before/after sweep (Fix BA, §9.7, D-079): the BEFORE photo fills the box; the AFTER photo is revealed from the right edge up to the knob (BEFORE left, AFTER right), a 4 px Paper line
- * with a 56 px knob. Still (no clock) = the split at the middle; in a clip the knob starts at the right edge on the part's beat and sweeps to the middle
+ * with a 56 px knob on the editor canvas only (`htmlChips`). Still (no clock) = the split at the middle; in a clip the knob starts at the right edge on the part's beat and sweeps to the middle
  * (the `sweep` motion part, ~1.2 s), then holds, so the settle pose IS the still. Both halves share one box, one crop and one house grade.
  * A Reel has no motion clock: the same sweep runs on the beat clock, once per pair (the first time it is on screen), and is at rest before the cut.
  * A label is seen only over its own photo: AFTER appears with the photo it names.
@@ -85,6 +85,8 @@ export function drawSweep(rt: Rt, layers: Layer[], draw: (l: Layer) => void) {
   g.save();
   g.fillStyle = rt.th.paper;
   g.fillRect(kx - 2, b.y, 4, b.h);
+  // the "< >" circle says "drag me": only on the editor canvas, never in anything shared (owner round 5, S1)
+  if (!rt.c.htmlChips) return void g.restore();
   g.beginPath();
   g.arc(kx, b.y + b.h / 2, 28, 0, Math.PI * 2);
   g.fill();
