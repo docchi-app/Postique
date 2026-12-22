@@ -109,8 +109,10 @@ function compileReel(doc: TemplateDoc): Template {
         sharp: !!c.sharp[fixed + i * st],
         ...(st === 2 ? { photo2: a.photos[fixed + i * 2 + 1], sharp2: !!c.sharp[fixed + i * 2 + 1] } : {}),
       })).filter((it, i) => (wordy && (it.name || it.price || it.note)) || (doc.items.photo && a.photos[fixed + i * st] && !a.photos[fixed + i * st].ph));
-      // a reel the plan cuts (no `noCuts`) shows ONE item at a time: the segment's photo, the first on the end card and with no clock (the still)
-      const shown = cycle && a.beat && items.length ? [items[a.beat.outro ? 0 : a.beat.photo % items.length]] : cycle ? items.slice(0, 1) : items;
+      // a reel the plan cuts (no `noCuts`) shows ONE item at a time: the segment's photo, the first on the end card and with no clock (the still).
+      // With several products (the switch) the end card shows them all.
+      const all = !!a.beat?.outro && hasProductSwitch(doc) && c.show?.several === true;
+      const shown = !cycle || all ? items : a.beat && items.length ? [items[a.beat.outro ? 0 : a.beat.photo % items.length]] : items.slice(0, 1);
       const page: PageData = { kind: 'body', index: 0, count: 1, items: shown, shared: a.text, fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };
       a.ctx.save();
       drawPage(a.ctx, doc, doc.body, page, c, th, 0, { t: a.t, beat: a.beat });

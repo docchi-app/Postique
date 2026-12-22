@@ -4,7 +4,7 @@ import { compileDoc, withPerFrame } from '../src/engine/doc/compile';
 import { markLog, type CreatorState, type FrameId, type Look } from '../src/creator/contract';
 import { kitStore } from '../src/creator/kitStore';
 import { loadCreatorFonts } from '../src/creator/fonts';
-import { renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
+import { inputTiming, renderFrame, stillSeconds, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { designSize, type Template } from '../src/engine/types';
 import { seqOfLength, seqPages } from '../src/engine/seq';
 import { offeredFrames } from '../src/engine/doc/frames';
@@ -122,13 +122,28 @@ export async function run(): Promise<R[]> {
     const o: Opt = { kit: 'k1', items: 2, per: doc.items.perPage.default, frame: doc.frames[0] };
     post(doc, o);
     const still = hash();
-    post(doc, { ...o, mo: { lt: 0.5, T: frameSeconds(2), first: true, level: 'none' } });
+    // a cut reel's still is one of its own cuts: the None probe samples that moment (another cut shows another item), and again a few frames later
+    const tpl = compileDoc(doc);
+    const timing = inputTiming({ template: tpl });
+    const at = tpl.beat && timing ? stillSeconds(tpl.beat, timing) : 0.5;
+    post(doc, { ...o, mo: { lt: at, T: frameSeconds(2), first: true, level: 'none' } });
     const none = hash();
+    let held = none;
+    if (timing) {
+      const cutOf = (f: number) => (f >= timing.outroFrame ? -1 : timing.cutFrames.filter((c) => c <= f).length);
+      const f = Math.round(at * 30);
+      const f2 = cutOf(f + 3) === cutOf(f) ? f + 3 : f - 3;
+      if (cutOf(f2) !== cutOf(f)) held = 0;
+      else {
+        post(doc, { ...o, mo: { lt: f2 / 30, T: frameSeconds(2), first: true, level: 'none' } });
+        held = hash();
+      }
+    }
     post(doc, { ...o, mo: { lt: 0, T: frameSeconds(2), first: true, level: 'lively' } });
     const g = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
     let paint = 0;
     for (let i = 0; i < g.length; i += 64) if (Math.abs(g[i] - g[0]) + Math.abs(g[i + 1] - g[1]) > 24) paint++;
-    out.push({ name: `AC-N5 motion None = still, t=0 not empty: ${doc.id}`, pass: still === none && paint > 20, why: `still ${still} none ${none} paint ${paint}` });
+    out.push({ name: `AC-N5 motion None = still, t=0 not empty: ${doc.id}`, pass: still === none && held === none && paint > 20, why: `still ${still} none ${none} held ${held} paint ${paint}` });
   }
 
   // ---- AC-N6 privacy of the chat screenshot
