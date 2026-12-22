@@ -13,7 +13,9 @@ export const countdownTpl: Template = {
   // The Short plan with no music (3 bars of 3.2 s). The video's real length comes from `beat` (engine/beat).
   duration: 9.6,
   // The 3 · 2 · 1 land on beats 0, 1, 2 (beat 3 holds the breath); the reveal is the end card, on the next downbeat. No photo cuts: the one transition is the reveal.
-  beat: { cutEvery: { short: 1, long: 1 }, outroAt: 4, noCuts: true, accents: 'beat', autoPref: 'zoom', stillBeat: 5 },
+  beat: { cutEvery: { short: 1, long: 1 }, outroAt: 4, noCuts: true, accents: 'beat', autoPref: 'zoom', stillBeat: 5,
+    // Change points: 3 -> 2 -> 1 -> breath on beats 1 to 3, the reveal on its downbeat (the end card). All full-frame.
+    changes: (t) => [...[1, 2, 3].map((i) => ({ land: t.beatFrames[i], kind: 'step' as const, keep: 'must' as const })), ...(t.outroFrame < t.frames ? [{ land: t.outroFrame, kind: 'end' as const, keep: 'must' as const }] : [])] },
   accents: ['#D7FF3D', '#FF5A36', '#B69CFF', '#00E5FF'],
   samples: ['concert-crowd'],
   fields: [

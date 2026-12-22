@@ -6,8 +6,8 @@
  *
  * Season 1 MUST 2: at 60 / 90 / 120 / 175 bpm and with no music, Short and Long, ALL 12 months are scheduled before the end card; months start
  * strictly in order, the first after the cover (at least 2 beats when the tempo lets it), the last ends at the end card; beats per month is at least the
- * largest of 4, 3, 2.5, 2, 1.5, 1, 1/2 that fits; spare beats go to the cover, which holds at most 2.5 s (the rest goes to the months); 120 bpm Short is
- * 2 + 12 x 1 + 2 beats; no music Short is 0.6 s a month and no music Long 1.2 s a month. Every month is at least 9 frames (0.3 s), the plan compiler's own shortest segment.
+ * largest of 4, 3, 2.5, 2, 1.5, 1, 1/2 that fits; spare beats go to the cover, which holds at most 2.5 s (the rest goes to the months); 120 bpm Short (D-095, ~13.5 s) is
+ * 2 + 12 x 2 + 2 beats; no music Short is 0.8 s a month and no music Long 1.2 s a month. Every month is at least 9 frames (0.3 s), the plan compiler's own shortest segment.
  */
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -71,13 +71,20 @@ for (const len of ['short', 'long']) {
 // The worked examples of the spec.
 {
   const s = schedule(compilePlan(SPEC, 'short', { bpm: 120 }));
-  ok(s.b === 1, 'b');
+  // D-095: Short is ~12-14 s now (7 bars at 120 bpm = 14 s), so every month gets 2 beats: 2 + 12 x 2 + 2 beats.
+  ok(s.b === 2, 'b');
   ok(s.coverBeats === 2, 'cover');
-  assert.deepEqual(s.starts.slice(0, 3), [30, 45, 60]);
+  assert.deepEqual(s.starts.slice(0, 3), [30, 60, 90]);
   n++;
-  ok(s.starts[12] === 210, 'end');
+  ok(s.starts[12] === 390, 'end');
   const ns = schedule(compilePlan(SPEC, 'short'));
-  ok(ns.starts[1] - ns.starts[0] === 18, 'no music Short: 0.6 s a month');
+  ok(ns.starts[1] - ns.starts[0] === 24, 'no music Short: 0.8 s a month');
+  // Owner 2026-12-21: Short is 7 bars at any tempo (the song decides the length); every month gets 2 beats.
+  for (const bpm of [70, 100, 104, 110, 120, 124, 128]) {
+    const t = compilePlan(SPEC, 'short', { bpm });
+    ok(Math.abs(t.frames / 30 - (28 * 60) / bpm) < 0.05, `${bpm} bpm Short is ${(t.frames / 30).toFixed(1)} s`);
+  }
+  for (const bpm of [70, 100, 110, 120, 124, 128, 140, 150]) ok(schedule(compilePlan(SPEC, 'short', { bpm })).b >= 2, `${bpm} bpm Short: every month >= 2 beats`);
   const nl = schedule(compilePlan(SPEC, 'long'));
   ok(nl.starts[1] - nl.starts[0] === 36, 'no music Long: 1.2 s a month');
 }

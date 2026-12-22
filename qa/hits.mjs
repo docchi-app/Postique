@@ -51,6 +51,22 @@ function source(map, start, withHits) {
   return beatSourceFor(song, { src: 'own', id: 'x', start, sync: true, vol: 1 });
 }
 
+/* ---------- D-089: a fill just before a mid-song section end (the end card) is a roll; elsewhere or too thin it is not ---------- */
+{
+  const spec = SPECS.flashcut;
+  const beats = Array.from({ length: 80 }, (_, i) => i * 0.5);
+  const base = compilePlan(spec, 'short', { bpm: 120, beats }, 'lively');
+  const endT = base.outroFrame / FPS;
+  const fillAt = (end) => Array.from({ length: 8 }, (_, i) => ({ t: end - 1.0 + i * 0.11, kind: 'fill' }));
+  const lively = compilePlan(spec, 'short', { bpm: 120, beats, hits: fillAt(endT) }, 'lively');
+  ok(lively.rolls && lively.rolls.length >= 3, `fill before the section end: ${lively.rolls?.length} roll cuts`);
+  ok(lively.cutFrames.length > base.cutFrames.length, 'the fill adds cuts');
+  ok(!compilePlan(spec, 'short', { bpm: 120, beats, hits: fillAt(endT) }, 'calm').rolls, 'Calm ignores the fill');
+  ok(!compilePlan(spec, 'short', { bpm: 120, beats, hits: fillAt(endT - 4) }, 'lively').rolls, 'a fill 4 s before the end is no roll');
+  ok(!compilePlan(spec, 'short', { bpm: 120, beats, hits: fillAt(endT).slice(0, 2) }, 'lively').rolls, 'two hits are no fill');
+  ok(compilePlan(spec, 'short', { bpm: 120, beats }, 'lively').cutFrames.join() === base.cutFrames.join(), 'no fill: the plan is as before');
+}
+
 /* ---------- the committed maps ---------- */
 for (const t of idx.tracks) {
   const m = maps[t.id];

@@ -1,0 +1,600 @@
+/* Share sheet + Share → Postique intake (Creator R1, slice D). Sheet shell = the app's .sheet-wrap / .sheet; 16 px side padding (X1). */
+.shd.sheet {
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+  max-height: min(92dvh, calc(var(--shd-vh, 100dvh) - 8px));
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.shd .sheet-head {
+  margin-bottom: 12px;
+  flex: none;
+}
+.shd .sheet-head h2 {
+  margin: 0;
+}
+.shd .sheet-head .ghost {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  display: grid;
+  place-items: center;
+}
+.shd-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  /* a peek of the next block under the fold, and room for the focus ring */
+  padding: 2px 0 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.shd-cap {
+  background: var(--raised);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  align-items: start;
+  column-gap: 8px;
+  flex: none;
+}
+.shd-cap-h {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+.shd-cap-h.done {
+  color: var(--accent);
+}
+.shd-cap-t {
+  grid-column: 1;
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.shd-cap-t .tag {
+  color: var(--muted);
+}
+.shd-copy {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px 0 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  justify-self: end;
+}
+.shd-copy:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+.shd-ask {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+}
+.shd-ask h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.shd-ask p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.shd-ask .shd-trust {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(190, 230, 120, 0.1);
+  color: #d4efae;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.shd-num {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+.shd-num label {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 1.5px solid var(--accent);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--surface);
+}
+.shd-num label:focus-within {
+  box-shadow: 0 0 0 3px rgba(215, 255, 61, 0.25);
+}
+.shd-num input:focus-visible {
+  outline: none;
+}
+.shd-num label.bad {
+  border-color: #ff7a6b;
+}
+.shd-num .cc {
+  color: var(--muted);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.shd-num input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  height: 44px;
+}
+.shd-num .primary {
+  height: 48px;
+  min-width: 72px;
+  padding: 0 18px;
+}
+.shd-err {
+  color: #ff9f94;
+  font-size: 13px;
+}
+.shd-later {
+  align-self: center;
+  height: 44px;
+  padding: 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.shd-added {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 4px 0 12px;
+  border-radius: 14px;
+  background: rgba(215, 255, 61, 0.1);
+  flex: none;
+  font-size: 14px;
+}
+.shd-added .ck {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0b0b0c;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.shd-added b {
+  font-variant-numeric: tabular-nums;
+}
+.shd-added .sp {
+  flex: 1;
+}
+.shd-added button {
+  height: 44px;
+  padding: 0 12px;
+  font-weight: 600;
+}
+.shd-lbl {
+  margin: 4px 4px 0;
+  color: var(--muted);
+  font-size: 13px;
+  flex: none;
+}
+.shd-lead,
+.shd-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 20px;
+  text-align: left;
+  flex: none;
+}
+.shd-lead {
+  background: var(--accent);
+  color: #0b0b0c;
+}
+.shd-row {
+  background: var(--raised);
+  min-height: 68px;
+}
+.shd-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(11, 11, 12, 0.12);
+}
+.shd-row .shd-ic {
+  background: rgba(255, 255, 255, 0.07);
+}
+.shd-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.shd-tx b {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.shd-tx small {
+  font-size: 13px;
+  opacity: 0.75;
+  line-height: 1.25;
+}
+.shd-th {
+  width: 40px;
+  height: 56px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+  border: 2px solid rgba(11, 11, 12, 0.18);
+  background: rgba(11, 11, 12, 0.08);
+}
+.shd-th img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.shd-tiles {
+  display: grid;
+  gap: 8px;
+  flex: none;
+}
+.shd-tile {
+  min-height: 72px;
+  border-radius: 16px;
+  background: var(--raised);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  text-align: center;
+}
+.shd-tile b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.shd-tile small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.15;
+}
+.shd-lead:active,
+.shd-row:active,
+.shd-tile:active {
+  transform: scale(0.98);
+}
+.shd-lead:disabled,
+.shd-row:disabled,
+.shd-tile:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+.shd-busy {
+  background: var(--raised);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+}
+.shd-busy p {
+  margin: 0;
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.shd-busy .bar-track {
+  height: 6px;
+}
+.shd-busy .link {
+  align-self: center;
+  height: 44px;
+  padding: 0 16px;
+  color: var(--muted);
+}
+/* The card and the sheet's own scroll stay clear of the keyboard: the sheet is cut to the visible viewport (--shd-vh). */
+@media (max-height: 700px) {
+  .shd-lead,
+  .shd-row {
+    min-height: 68px;
+  }
+  .shd-tile {
+    min-height: 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shd-lead:active,
+  .shd-row:active,
+  .shd-tile:active {
+    transform: none;
+  }
+}
+
+/* Stills have no real progress: a bar that glides while the file is made. */
+.shd-busy .bar-track.wait .bar-fill {
+  width: 40%;
+  transform: none;
+  animation: shd-wait 1.1s var(--ease-in-out) infinite alternate;
+}
+@keyframes shd-wait {
+  from {
+    margin-left: 0;
+  }
+  to {
+    margin-left: 60%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shd-busy .bar-track.wait .bar-fill {
+    animation: none;
+    width: 100%;
+  }
+}
+
+/* ---- Share → Postique intake (screens 17 / 20) ---- */
+.shi.sheet {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.shi-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  flex: none;
+}
+.shi-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+  font: 600 20px/1 'Instrument Serif', Georgia, serif;
+}
+.shi-ht {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.shi-ht b {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.shi-ht small {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+.shi-head .ghost {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  display: grid;
+  place-items: center;
+}
+.shi-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  flex: none;
+}
+.shi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  min-width: 0;
+}
+.shi-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5.4;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--raised);
+  margin-bottom: 6px;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+.shi-card.first .shi-art {
+  outline-color: var(--accent);
+}
+.shi-art canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.shi-card b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.shi-card small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.25;
+}
+.shi-spin {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(11, 11, 12, 0.5);
+}
+.shi-spin::after {
+  content: '';
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--accent);
+  animation: tc-turn 0.8s linear infinite;
+}
+.shi-spin.on {
+  position: static;
+  background: none;
+  width: 26px;
+  height: 26px;
+}
+.shi-me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--raised);
+  text-align: left;
+  flex: none;
+}
+.shi-meic {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 18px;
+}
+.shi-more {
+  flex: none;
+}
+.shi-getting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 4px 4px 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shi-spin::after {
+    animation-duration: 2.4s;
+  }
+}
+
+/* ---- "What is it?" in the editor dock (screens 18 / 18b) ---- */
+.wii {
+  padding: 8px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wii-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 0 var(--gutter);
+}
+.wii-h b {
+  font-size: 14px;
+  font-weight: 700;
+}
+.wii-h small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.wii-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px var(--gutter);
+  scroll-padding: 0 var(--gutter);
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.wii-chips::-webkit-scrollbar {
+  display: none;
+}
+.wii-chip {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.wii-chip.on {
+  background: var(--text);
+  color: #0b0b0c;
+  border-color: var(--text);
+  font-weight: 600;
+}
+.wii-p {
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.wii-n {
+  margin: 0;
+  padding: 0 var(--gutter);
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+@media (max-height: 759px) {
+  .wii-n {
+    display: none;
+  }
+}
+
+/* M1.4: Send as  Video | Photo instead */
+.shd-mode { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; padding: 0 2px; font-size: 14px; }
+.shd-mode span { opacity: 0.7; margin-right: 2px; }
+.shd-mode button { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1.5px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 600; opacity: 0.65; }
+.shd-mode button[aria-pressed='true'] { opacity: 1; background: rgba(127, 127, 127, 0.16); }

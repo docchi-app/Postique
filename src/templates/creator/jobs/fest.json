@@ -1,0 +1,109 @@
+{
+ "schema": 1,
+ "id": "cr-fest",
+ "name": [
+  "Festival",
+  "त्योहार"
+ ],
+ "formats": [
+  "feed45",
+  "status916"
+ ],
+ "frames": [
+  "tag",
+  "stamp",
+  "roundel",
+  "garland",
+  "print",
+  "scallop",
+  "deckle"
+ ],
+ "signature": {
+  "scallop": "tag",
+  "print": "stamp",
+  "cameo": "roundel",
+  "stack": "tag"
+ },
+ "look": {
+  "size": "M"
+ },
+ "nameKeys": [
+  "greet",
+  "name"
+ ],
+ "phrases": {
+  "date": {
+   "en": [
+    "today",
+    "this Sunday",
+    "this weekend"
+   ],
+   "hi": [
+    "आज",
+    "इस रविवार",
+    "इस वीकेंड"
+   ]
+  },
+  "greet": {
+   "en": [
+    "Happy Diwali",
+    "Happy Dhanteras",
+    "Happy Bhai Dooj",
+    "Happy Navratri",
+    "Happy Durga Puja",
+    "Happy Holi",
+    "Eid Mubarak",
+    "Happy Raksha Bandhan",
+    "Ganpati Bappa Morya",
+    "Happy Makar Sankranti",
+    "Happy Pongal",
+    "Happy Onam",
+    "Merry Christmas",
+    "Happy New Year",
+    "Festive greetings"
+   ],
+   "hi": [
+    "दिवाली की शुभकामनाएँ",
+    "धनतेरस की शुभकामनाएँ",
+    "भाई दूज की शुभकामनाएँ",
+    "नवरात्रि की शुभकामनाएँ",
+    "दुर्गा पूजा की शुभकामनाएँ",
+    "होली की शुभकामनाएँ",
+    "ईद मुबारक",
+    "रक्षा बंधन की शुभकामनाएँ",
+    "गणपति बप्पा मोरया",
+    "मकर संक्रांति की शुभकामनाएँ",
+    "पोंगल की शुभकामनाएँ",
+    "ओणम की शुभकामनाएँ",
+    "मेरी क्रिसमस",
+    "नया साल मुबारक",
+    "त्योहार की शुभकामनाएँ"
+   ]
+  }
+ },
+ "sample": {
+  "hi": {
+   "greet": "दिवाली की शुभकामनाएँ",
+   "name": "मिठाई का डिब्बा",
+   "price": "₹850"
+  },
+  "food": {
+   "greet": "Happy Diwali",
+   "name": "Mithai Box",
+   "price": "₹850"
+  },
+  "other": {
+   "greet": "Happy Diwali",
+   "name": "Festive Kurta Set",
+   "price": "₹1,850"
+  }
+ },
+ "day1": {
+  "en": {
+   "greet": "Happy Diwali"
+  },
+  "hi": {
+   "greet": "दिवाली की शुभकामनाएँ"
+  }
+ }
+}

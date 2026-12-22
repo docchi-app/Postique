@@ -7,3 +7,12 @@ export type EncoderInfo = { name: string; type: string; hardware: boolean; maxWi
 export type TranscodeInfo = { transcodeVersion: number; encoders: EncoderInfo[] };
 
 export const Native = registerPlugin<{ getInfo(): Promise<NativeInfo>; getTranscodeInfo(): Promise<TranscodeInfo> }>('NativeInfo');
+
+let info: Promise<NativeInfo> | null = null;
+/**
+ * The one getInfo call of this page. The plugin answers coldStart=true only to the FIRST call of an app process, so every caller must share
+ * that answer: if the share-in check asked first (chunk load order), the update code saw coldStart=false and never applied a downloaded bundle.
+ */
+export function nativeInfo(): Promise<NativeInfo> {
+  return (info ??= Native.getInfo());
+}

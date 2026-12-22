@@ -11,6 +11,10 @@ export type ReelStrings = {
   long: string;
   /** "9.6 s" */
   seconds: (s: number) => string;
+  motion: string;
+  motionNote: string;
+  mo: Record<'calm' | 'lively' | 'bold', string>;
+  moHint: Record<'calm' | 'lively' | 'bold', string>;
   transitions: string;
   transitionsNote: string;
   tr: Record<TransitionId, string>;
@@ -24,6 +28,10 @@ export const REEL_STRINGS: Record<'en' | 'hi', ReelStrings> = {
     short: 'Short',
     long: 'Long',
     seconds: (s) => `${s.toFixed(1)} s`,
+    motion: 'Motion',
+    motionNote: 'How hard the changes land',
+    mo: { calm: 'Calm', lively: 'Lively', bold: 'Bold' },
+    moHint: { calm: 'Soft, longer blends. Fills do not speed it up.', lively: 'A mix of effects; cuts speed up in a fill.', bold: 'Short, hard snaps on every beat.' },
     transitions: 'Transitions',
     transitionsNote: 'On the beat · whole Reel',
     tr: { auto: 'Auto', cut: 'Cut', flash: 'Flash', zoom: 'Zoom punch', slide: 'Slide', whip: 'Whip', glitch: 'Glitch', fade: 'Fade' },
@@ -44,6 +52,10 @@ export const REEL_STRINGS: Record<'en' | 'hi', ReelStrings> = {
     short: 'छोटी',
     long: 'लंबी',
     seconds: (s) => `${s.toFixed(1)} सेकंड`,
+    motion: 'मोशन',
+    motionNote: 'बदलाव कितने ज़ोर से आएँ',
+    mo: { calm: 'शांत', lively: 'लाइवली', bold: 'बोल्ड' },
+    moHint: { calm: 'नरम, लंबे ब्लेंड। फ़िल पर तेज़ नहीं होता।', lively: 'अलग-अलग इफ़ेक्ट; फ़िल में कट तेज़ हो जाते हैं।', bold: 'हर बीट पर छोटे, तेज़ झटके।' },
     transitions: 'ट्रांज़िशन',
     transitionsNote: 'बीट पर · पूरी रील',
     tr: { auto: 'ऑटो', cut: 'कट', flash: 'फ़्लैश', zoom: 'ज़ूम पंच', slide: 'स्लाइड', whip: 'व्हिप', glitch: 'ग्लिच', fade: 'फ़ेड' },

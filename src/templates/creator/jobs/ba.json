@@ -1,0 +1,99 @@
+{
+ "schema": 1,
+ "id": "cr-ba",
+ "name": [
+  "Before / after",
+  "पहले / बाद में"
+ ],
+ "formats": [
+  "feed45",
+  "reel916"
+ ],
+ "frames": [
+  "print",
+  "deckle",
+  "scallop",
+  "cameo",
+  "stamp",
+  "ticket",
+  "bleed"
+ ],
+ "signature": {
+  "print": "print",
+  "stack": "print",
+  "cameo": "cameo",
+  "scallop": "scallop"
+ },
+ "look": {
+  "size": "M"
+ },
+ "nameKeys": [
+  "head",
+  "name"
+ ],
+ "phrases": {
+  "before": {
+   "en": [
+    "Before",
+    "Day 1"
+   ],
+   "hi": [
+    "पहले"
+   ]
+  },
+  "after": {
+   "en": [
+    "After",
+    "Day 30"
+   ],
+   "hi": [
+    "बाद में"
+   ]
+  },
+  "head": {
+   "en": [
+    "30 days later",
+    "The change",
+    "Results"
+   ],
+   "hi": [
+    "बदलाव देखिए",
+    "नतीजे"
+   ]
+  }
+ },
+ "sample": {
+  "hi": {
+   "before": "पहले",
+   "after": "बाद में",
+   "head": "बदलाव देखिए",
+   "ot": "WhatsApp पर बुक करें"
+  },
+  "food": {
+   "before": "Before",
+   "after": "After",
+   "head": "30 days later",
+   "ot": "Book on WhatsApp"
+  },
+  "other": {
+   "before": "Before",
+   "after": "After",
+   "head": "30 days later",
+   "ot": "Book on WhatsApp"
+  }
+ },
+ "day1": {
+  "en": {
+   "before": "Before",
+   "after": "After",
+   "head": "Before and after",
+   "ot": "Book on WhatsApp"
+  },
+  "hi": {
+   "before": "पहले",
+   "after": "बाद में",
+   "head": "बदलाव देखिए",
+   "ot": "WhatsApp पर बुक करें"
+  }
+ }
+}

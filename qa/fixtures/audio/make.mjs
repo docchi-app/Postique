@@ -7,6 +7,7 @@
  *                                 (same song as the S2 spike), plus .mp3 / .m4a of both
  *   drift.wav                     40 s, a kick + hat groove whose tempo drifts +-3 % (sine over the song, mean 110 BPM); drift.json = beat times
  *   long-4min.wav                 4 min, 44.1 kHz stereo (40 MB): a groove at 100 BPM (memory check)
+ *   long-6min.mp3                 6 min at 124 BPM (a synthetic kick + hat groove, 64 kbit/s mono, ~3 MB), made on first use by longSong(): the beat-marks QA's long-song case
  *   short-6s.wav                  6 s of the click track (too short)
  *   not-audio.mp3                 a PNG renamed .mp3 (the decode error)
  *   big.mp3                       70 MB of an MP3 header + zeros (the big error; only the size matters)
@@ -112,3 +113,15 @@ export function fixtures(dir = process.env.FIXTURES || path.join(os.tmpdir(), 'p
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(fixtures());
+
+/** A synthetic 6-minute groove (124 BPM, nothing copyrighted) as a small MP3, generated into `dir` on first use (not in the repo): ~745 beats, ~186 bars. */
+export function longSong(dir = fixtures()) {
+  const mp3 = path.join(dir, 'long-6min.mp3');
+  if (fs.existsSync(mp3)) return mp3;
+  const g = groove(360, (i) => 0.3 + (i * 60) / 124);
+  const w = path.join(dir, 'long-6min.wav');
+  fs.writeFileSync(w, wav(g, g));
+  run('-i', w, '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '64k', mp3);
+  fs.rmSync(w);
+  return mp3;
+}

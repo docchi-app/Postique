@@ -2,10 +2,12 @@ import { easeInOut, soft, cover, grain, watermark } from './draw';
 import { inputLayout, inputPages, inputSeconds, isLightInput, renderFrame, STILL_TIME, type RenderInput } from './render';
 import { release as releaseTransitions } from './beat/transitions';
 import { FPS } from './beat/types';
-import { isCarousel, isPuzzle, SLIDE_W, TILE_H, TILE_W } from './types';
+import { isCarousel, isPuzzle, SLIDE_H, SLIDE_W, TILE_H, TILE_W } from './types';
 import { isNative } from '../platform';
 import { noteLadder, noteRecording, noteTranscodeInfo } from '../platform/measure';
 import type { TranscodeBackend, TranscodeSession } from '../platform/transcodeApi';
+import { frameIn, mixWindow, motionLevel, motionSchedule, type MoClock, type MotionBeat } from './doc/motion';
+import type { Schedule } from './trans/types';
 import { AUDIO_BITRATE, MAX_VIDEO_BYTES, retryBitrate, rungBitrate, VIDEO_BITRATE, videoBitrate } from './videoBudget';
 import type { AudioPath, AudioWhy, Music, PreparedAudio } from './audioExport';
 
@@ -14,6 +16,8 @@ export type { AudioPath, AudioWhy, Music };
 /** Video size. Phones record 1080p reliably; Instagram and WhatsApp show 1080p. */
 export const OUT_W = 1080;
 export const OUT_H = 1920;
+/** A 4:5 feed clip (M1.3): the post's own size. */
+export const FEED_H = 1350;
 /** Images are saved at twice that: 4K for stories, 2160×2700 for carousel slides. */
 const IMG_SCALE = 2;
 
@@ -105,7 +109,7 @@ export async function exportImages(input: RenderInput, onProgress: (p: number) =
   // One canvas for every slide (renderFrame clears it), freed at the end: ten 2160×2700 canvases at once would be about 230 MB.
   const c = document.createElement('canvas');
   c.width = 1080 * IMG_SCALE;
-  c.height = 1350 * IMG_SCALE;
+  c.height = Math.round(((input.template.seq?.slideH ?? SLIDE_H) / SLIDE_H) * 1350) * IMG_SCALE;
   // A post that can reach ten slides numbers its files 01…10, so a gallery or a share sheet lists them in order.
   const pad = input.template.seq ? 2 : 1;
   try {
@@ -183,6 +187,15 @@ function rungConfigs(rung: H264Rung): VideoRung[] {
   if (rung <= 3) return [{ rung, codec: PROFILES[rung - 1].codec, width: OUT_W, height: OUT_H, rotated: false }];
   const rotated = rung === 4;
   return PROFILES.map(({ codec }) => ({ rung, codec, width: rotated ? OUT_H : 720, height: rotated ? OUT_W : 1280, rotated }));
+}
+
+/** M1.3: a rung of the (1080×1920-probed) ladder, sized for another canvas. 1080×1920 maps to itself, so Personal and 9:16 saves are unchanged. */
+function fitRung(r: VideoRung, W: number, H: number): VideoRung {
+  if (W === OUT_W && H === OUT_H) return r;
+  const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+  if (r.rung === 4) return { ...r, width: H, height: W };
+  if (r.rung === 5) return { ...r, width: 720, height: even((720 * H) / W) };
+  return { ...r, width: W, height: H };
 }
 
 const rungLabel = (r: VideoRung) => `${r.rung} ${PROFILES.find((p) => p.codec === r.codec)?.name ?? r.codec} ${r.width}x${r.height}${r.rotated ? ' rotated' : ''}`;
@@ -446,11 +459,12 @@ async function recordFrames(
   draw: (t: number) => void,
   onProgress: (p: number) => void,
   bitrate: number,
-  rung: VideoRung,
+  rung0: VideoRung,
   audio?: PreparedAudio,
   exact = false,
   signal?: AbortSignal,
 ): Promise<Recorded> {
+  const rung = fitRung(rung0, c.width, c.height);
   const { Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, EncodedVideoPacketSource, EncodedPacket } = await import('mediabunny');
   const total = Math.max(1, Math.round(seconds * FPS));
   const target = new BufferTarget();
@@ -460,8 +474,8 @@ async function recordFrames(
   const source = new EncodedVideoPacketSource(webm ? 'vp8' : 'avc');
   // The turned rung (4) draws landscape frames; the track says "rotate 90°" so every player shows the portrait picture.
   output.addVideoTrack(source, { frameRate: FPS, ...(rung.rotated ? { rotation: 90 as const } : {}) });
-  // The rotation and the scaling below assume the callers' 1080×1920 portrait canvas; anything else falls back to the real-time recorder (encodeOnce catches this).
-  if (c.width !== OUT_W || c.height !== OUT_H) throw new Error(`The frame canvas is ${c.width}x${c.height}, the ladder expects ${OUT_W}x${OUT_H}`);
+  // The rotation and the scaling below assume a 1080-wide portrait canvas (1920 high, or 1350 for a 4:5 clip, M1.3); anything else falls back to the real-time recorder (encodeOnce catches this).
+  if (c.width !== OUT_W || (c.height !== OUT_H && c.height !== FEED_H)) throw new Error(`The frame canvas is ${c.width}x${c.height}, the ladder expects ${OUT_W}x${OUT_H} or ${OUT_W}x${FEED_H}`);
   // Rungs whose picture size is not the canvas's (4: turned, 5: smaller) copy each frame onto their own canvas first.
   const stage = rung.rotated || rung.width !== c.width ? document.createElement('canvas') : undefined;
   const stageGc = stage && Object.assign(stage, { width: rung.width, height: rung.height }).getContext('2d', { alpha: false })!;
@@ -667,7 +681,7 @@ async function recordViaTranscode(
     if (ctx.signal?.aborted) throw new CancelledError();
     if (out.frames && out.frames !== frames) console.warn(`[postique] the transcode wrote ${out.frames} frames, the clip has ${frames}`);
     const picture = `${out.width}x${out.height}${out.rotation ? ` turned ${out.rotation}°` : ''}${out.fallbacks ? ` (changed by the transcoder: ${out.fallbacks})` : ''}`;
-    if (out.fallbacks || out.rotation || out.width !== OUT_W || out.height !== OUT_H) console.warn(`[postique] the transcoder changed the picture: ${picture}`);
+    if (out.fallbacks || out.rotation || out.width !== c.width || out.height !== c.height) console.warn(`[postique] the transcoder changed the picture: ${picture}`);
     noteRecording({
       path: 'transcode',
       mime: 'video/mp4',
@@ -970,6 +984,79 @@ export async function exportVideo(input: RenderInput, onProgress: (p: number) =>
   return { blob: r.blob, name: `postique-${slug(input.template.name)}.${r.ext}`, type: r.type, encoder: r.encoder, ...(music ? { audio: r.audio ?? 'none', ...(r.audioWhy ? { audioWhy: r.audioWhy } : {}) } : {}) };
 }
 
+/**
+ * Motion video of a Creator doc post (M1, D-077..D-080). 9:16 (Status / Story): ONE clip of every frame, n × T(n) s ≤ 24 s (M1.2). 4:5: one clip per
+ * slide at T(1) = 5 s, never stitched. A clip starts and ends on the settle pose (= the still), frame to frame is a 0.3 s cross-cut, the last frame
+ * dissolves into frame 0, so the loop is seamless. Silent unless `exportMotion` is given a song (9:16 only). `Look.motion` 'none' = no video.
+ */
+export type MotionClip = Exported & { seconds: number; webm: boolean };
+export type MotionMusic = { beat: MotionBeat; src: Blob | ArrayBuffer; start: number; vol: number };
+/** `music` = the song's beats (9:16 only; 4:5 clips stay silent and untimed). Every clip has its Schedule: preview, export and QA read the same one. */
+export function motionPlan(input: RenderInput, music?: MotionBeat) {
+  const cr = input.creator;
+  const pages = inputPages(input);
+  const feed = cr?.fmt === 'feed45';
+  const H = feed ? FEED_H : OUT_H;
+  const clips: number[][] = feed ? Array.from({ length: pages }, (_, i) => [i]) : [Array.from({ length: pages }, (_, i) => i)];
+  const lvl = cr ? motionLevel(cr.look) : 'lively';
+  const sched: Schedule[] = clips.map((l) => motionSchedule(l.length, lvl === 'none' ? 'lively' : lvl, feed ? undefined : music));
+  return { H, clips, sched, seconds: sched.map((x) => x.frames / 30) };
+}
+
+/** The painter of one clip: `list` = the page numbers of its frames, in order, `sched` its Schedule (default: no song). `b` is the helper canvas of a cross-cut. Exported for the loop QA. */
+export function motionPainter(input: RenderInput, c: HTMLCanvasElement, list: number[], sched?: Schedule) {
+  const n = list.length;
+  const level = motionLevel(input.creator!.look);
+  const sch = sched ?? motionSchedule(n, level === 'none' ? 'lively' : level);
+  const b = document.createElement('canvas');
+  b.width = c.width;
+  b.height = c.height;
+  let a: HTMLCanvasElement | undefined; // the outgoing side of a slide / zoom (a dissolve draws over the canvas itself)
+  const paint = (cv: HTMLCanvasElement, page: number, mo: MoClock | undefined, lt: number) =>
+    renderFrame(cv, { ...input, creator: { ...input.creator!, ...(mo ? { mo } : {}) } }, lt, { x: page * SLIDE_W, w: SLIDE_W });
+  const draw = (t: number) => {
+    if (n > 1 && t >= sch.frames / 30 - 1e-6) return paint(c, list[0], undefined, 0); // the loop's last frame IS frame 0's settle pose
+    const { i, lt, T, end, ch } = frameIn(sch, n, t);
+    paint(c, list[i], { lt, T, first: i === 0, level }, lt);
+    if (n < 2 || !ch || ch.len <= 0 || t < (end - ch.len) / 30 - 1e-9) return;
+    // the cut: the next frame (or, after the last, frame 0 at rest) mixes in over the window, which ends exactly on `land`
+    const u = (t - (end - ch.len) / 30) / (ch.len / 30);
+    const next = i < n - 1 ? i + 1 : 0;
+    const nt = frameIn(sch, n, i < n - 1 ? end / 30 : 0);
+    paint(b, list[next], i < n - 1 ? { lt: t - end / 30, T: nt.T, first: false, level } : undefined, i < n - 1 ? t - end / 30 : 0);
+    const g = c.getContext('2d')!;
+    if (ch.type === 'fade' || ch.type === 'flash' || ch.type === 'glitch') return mixWindow(g, c.width, c.height, 'fade', undefined, u, c, b);
+    if (!a) ((a = document.createElement('canvas')), (a.width = c.width), (a.height = c.height));
+    a.getContext('2d')!.drawImage(c, 0, 0);
+    mixWindow(g, c.width, c.height, ch.type, ch.dir, u, a, b);
+  };
+  return { draw, free: () => ((b.width = 0), a && (a.width = 0)) };
+}
+
+/** The motion video of a Creator post. With `music` the 9:16 clip carries the song (audio from its start, faded out at the end); a song that cannot be decoded or muxed gives a silent video, never a failed share. */
+export async function exportMotion(input: RenderInput, onProgress: (p: number) => void, opts?: SaveOpts, music?: MotionMusic): Promise<MotionClip[]> {
+  const { H, clips, seconds, sched } = motionPlan(input, music?.beat);
+  const base = `postique-${slug(input.template.name)}`;
+  const out: MotionClip[] = [];
+  const total = seconds.reduce((a, b) => a + b, 0);
+  let done = 0;
+  for (let k = 0; k < clips.length; k++) {
+    const c = document.createElement('canvas');
+    c.width = OUT_W;
+    c.height = H;
+    const painter = motionPainter(input, c, clips[k], sched[k]);
+    try {
+      const r = await record(c, seconds[k], painter.draw, (p) => onProgress((done + p * seconds[k]) / total), music && sched[k].music ? { src: music.src, start: music.start, vol: music.vol } : undefined, opts);
+      done += seconds[k];
+      out.push({ blob: r.blob, name: `${base}${clips.length > 1 ? `-${String(k + 1).padStart(2, '0')}` : ''}.${r.ext}`, type: r.type, encoder: r.encoder, seconds: seconds[k], webm: r.ext === 'webm', ...(r.audio ? { audio: r.audio } : {}), ...(r.audioWhy ? { audioWhy: r.audioWhy } : {}) });
+    } finally {
+      painter.free();
+      c.width = 0;
+    }
+  }
+  return out;
+}
+
 /** Any drawing as a video (the audio QA draws its own flash frames with this). */
 export const recordClip = record;
 
@@ -1074,7 +1161,7 @@ export function swipePainter(input: RenderInput) {
     }
     g.drawImage(slideCv, 0, imgY);
     g.restore();
-    if (input.watermark) {
+    if (input.watermark && !input.creator) {
       g.save();
       g.scale(3, 3);
       watermark(g, light, OUT_W / 3, OUT_H / 3);

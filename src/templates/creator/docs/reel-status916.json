@@ -1,0 +1,353 @@
+{
+ "schema": 1,
+ "id": "cr-reel-status916",
+ "job": "cr-reel",
+ "format": "status916",
+ "items": {
+  "min": 1,
+  "max": 5,
+  "perPage": {
+   "default": 1,
+   "allowed": [
+    1,
+    2
+   ]
+  },
+  "fields": [
+   {
+    "key": "name",
+    "label": [
+     "Name",
+     "नाम"
+    ],
+    "optional": true,
+    "placeholder": [
+     "Product name",
+     "प्रोडक्ट का नाम"
+    ]
+   },
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   }
+  ],
+  "photo": 1
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal",
+   "upper"
+  ],
+  "aligns": [
+   "start",
+   "centre"
+  ]
+ },
+ "frames": [
+  "scallop",
+  "stack",
+  "cameo",
+  "bleed",
+  "print",
+  "deckle",
+  "circle"
+ ],
+ "fields": [
+  {
+   "key": "name",
+   "label": [
+    "Product name",
+    "प्रोडक्ट का नाम"
+   ],
+   "multiline": true,
+   "placeholder": [
+    "Product name",
+    "प्रोडक्ट का नाम"
+   ]
+  },
+  {
+   "key": "price",
+   "label": [
+    "Price",
+    "दाम"
+   ],
+   "optional": true
+  },
+  {
+   "key": "w1",
+   "label": [
+    "Benefit word 1",
+    "ख़ास बात 1"
+   ],
+   "optional": true
+  },
+  {
+   "key": "w2",
+   "label": [
+    "Benefit word 2",
+    "ख़ास बात 2"
+   ],
+   "optional": true
+  },
+  {
+   "key": "w3",
+   "label": [
+    "Benefit word 3",
+    "ख़ास बात 3"
+   ],
+   "optional": true,
+   "placeholder": [
+    "1 kg ₹1,200",
+    "1 किलो ₹1,200"
+   ]
+  }
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "photo",
+   "box": "full",
+   "zoom": 1.06,
+   "alt": 1.35,
+   "part": "hero",
+   "when": {
+    "frame": "bleed"
+   },
+   "shade": "both",
+   "shadeH": 0.62
+  },
+  {
+   "k": "photo",
+   "box": {
+    "x": 72,
+    "y": 330,
+    "w": 936,
+    "h": 630
+   },
+   "zoom": 1.06,
+   "alt": 1.35,
+   "part": "hero",
+   "when": {
+    "frame": "!bleed"
+   }
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 258,
+   "size": 44,
+   "maxW": 600,
+   "when": {
+    "frame": "bleed"
+   },
+   "col": "paper",
+   "pill": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 258,
+   "size": 44,
+   "maxW": 600,
+   "when": {
+    "frame": "!bleed"
+   }
+  },
+  {
+   "k": "text",
+   "field": "name",
+   "of": "item",
+   "item": 0,
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 980,
+    "w": 780,
+    "h": 220
+   },
+   "fit": {
+    "max": 112,
+    "min": 44,
+    "lines": 2
+   },
+   "loud": true,
+   "part": "name",
+   "when": {
+    "frame": "bleed"
+   },
+   "col": "paper",
+   "pill": true,
+   "sink": true
+  },
+  {
+   "k": "text",
+   "field": "name",
+   "of": "item",
+   "item": 0,
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 980,
+    "w": 780,
+    "h": 220
+   },
+   "fit": {
+    "max": 112,
+    "min": 44,
+    "lines": 2
+   },
+   "loud": true,
+   "part": "name",
+   "when": {
+    "frame": "!bleed"
+   },
+   "sink": true
+  },
+  {
+   "k": "sticker",
+   "field": "price",
+   "of": "item",
+   "item": 0,
+   "shape": "price",
+   "at": {
+    "x": 72,
+    "y": 1212,
+    "anchor": "left"
+   },
+   "h": 68,
+   "solid": true,
+   "part": "price"
+  },
+  {
+   "k": "plugin",
+   "name": "beatWord",
+   "box": {
+    "x": 72,
+    "y": 1294,
+    "w": 780,
+    "h": 80
+   },
+   "args": {
+    "paper": true,
+    "pill": true
+   },
+   "part": "words",
+   "when": {
+    "frame": "bleed"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "beatWord",
+   "box": {
+    "x": 72,
+    "y": 1294,
+    "w": 780,
+    "h": 80
+   },
+   "args": {},
+   "part": "words",
+   "when": {
+    "frame": "!bleed"
+   }
+  },
+  {
+   "k": "cta",
+   "y": 1390
+  }
+ ],
+ "tail": [],
+ "motion": {
+  "parts": {
+   "price": {
+    "move": "pop",
+    "t": 0.2
+   },
+   "words": {
+    "move": "type",
+    "t": 0.3
+   },
+   "hero": {
+    "move": "wipe",
+    "t": 0
+   }
+  }
+ },
+ "changes": [
+  {
+   "kind": "photo",
+   "scope": "full",
+   "at": 0.8,
+   "keep": "may",
+   "land": "beat",
+   "per": "item"
+  },
+  {
+   "kind": "text",
+   "scope": "local",
+   "at": 1.6,
+   "keep": "may"
+  },
+  {
+   "kind": "text",
+   "scope": "local",
+   "at": 2.0,
+   "keep": "may"
+  },
+  {
+   "kind": "text",
+   "scope": "local",
+   "at": 2.4,
+   "keep": "may"
+  },
+  {
+   "kind": "frame",
+   "scope": "full",
+   "at": 3.2,
+   "keep": "must",
+   "land": "down",
+   "own": true
+  },
+  {
+   "kind": "end",
+   "scope": "full",
+   "at": 4.8,
+   "keep": "must",
+   "land": "down"
+  }
+ ],
+ "duration": 8,
+ "beat": {
+  "cutEvery": {
+   "short": 1,
+   "long": 1
+  },
+  "outroBeats": {
+   "short": 4,
+   "long": 4
+  },
+  "accents": "bar",
+  "autoPref": "flash",
+  "stillBeat": 1
+ }
+}

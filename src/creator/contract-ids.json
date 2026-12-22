@@ -1,0 +1,228 @@
+{
+  "note": "Pinned by qa/r1f2-codec.mjs: Creator template ids and field keys are stored in drafts. Do not edit by hand; change only with the lead (node qa/r1f2-codec.mjs --write).",
+  "jobs": {
+    "cr-newin": {
+      "formats": [
+        "feed45",
+        "status916"
+      ],
+      "templates": {
+        "feed45": "cr-newin",
+        "status916": "cr-newin-status916"
+      }
+    },
+    "cr-offer": {
+      "formats": [
+        "status916",
+        "reel916",
+        "feed45"
+      ],
+      "templates": {
+        "status916": "cr-offer",
+        "reel916": "cr-offer-reel916",
+        "feed45": "cr-offer-feed45"
+      }
+    },
+    "cr-restock": {
+      "formats": [
+        "status916",
+        "feed45"
+      ],
+      "templates": {
+        "status916": "cr-restock",
+        "feed45": "cr-restock-feed45"
+      }
+    },
+    "cr-love": {
+      "formats": [
+        "feed45",
+        "status916"
+      ],
+      "templates": {
+        "feed45": "cr-love",
+        "status916": "cr-love-status916"
+      }
+    },
+    "cr-ba": {
+      "formats": [
+        "feed45",
+        "reel916"
+      ],
+      "templates": {
+        "feed45": "cr-ba",
+        "reel916": "cr-ba-reel916"
+      }
+    },
+    "cr-reel": {
+      "formats": [
+        "reel916",
+        "status916"
+      ],
+      "templates": {
+        "reel916": "cr-reel",
+        "status916": "cr-reel-status916"
+      }
+    },
+    "cr-fest": {
+      "formats": [
+        "feed45",
+        "status916"
+      ],
+      "templates": {
+        "feed45": "cr-fest",
+        "status916": "cr-fest-status916"
+      }
+    },
+    "cr-prices": {
+      "formats": [
+        "feed45",
+        "status916"
+      ],
+      "templates": {
+        "feed45": "cr-prices",
+        "status916": "cr-prices-status916"
+      }
+    }
+  },
+  "templates": {
+    "cr-newin": [
+      "label",
+      "ot",
+      "o1",
+      "o1s",
+      "o2",
+      "o2s",
+      "o3",
+      "o3s",
+      "b1.name",
+      "b1.price"
+    ],
+    "cr-newin-status916": [
+      "label",
+      "ot",
+      "o1",
+      "o1s",
+      "o2",
+      "o2s",
+      "o3",
+      "o3s",
+      "b1.name",
+      "b1.price"
+    ],
+    "cr-offer": [
+      "big",
+      "title",
+      "ends",
+      "kicker",
+      "b1.price"
+    ],
+    "cr-offer-reel916": [
+      "big",
+      "title",
+      "ends",
+      "kicker",
+      "b1.price",
+      "b2.price",
+      "b3.price",
+      "b4.price"
+    ],
+    "cr-offer-feed45": [
+      "big",
+      "title",
+      "ends",
+      "kicker",
+      "b1.price"
+    ],
+    "cr-restock": [
+      "word",
+      "sub",
+      "b1.name",
+      "b1.price"
+    ],
+    "cr-restock-feed45": [
+      "word",
+      "sub",
+      "b1.name",
+      "b1.price"
+    ],
+    "cr-prices": [
+      "label",
+      "b1.name",
+      "b1.price",
+      "b1.note"
+    ],
+    "cr-prices-status916": [
+      "label",
+      "page",
+      "b1.name",
+      "b1.price",
+      "b1.note"
+    ],
+    "cr-love": [
+      "head",
+      "count",
+      "ot",
+      "b1.line",
+      "b1.who"
+    ],
+    "cr-love-status916": [
+      "head",
+      "count",
+      "ot",
+      "b1.line",
+      "b1.who"
+    ],
+    "cr-ba": [
+      "before",
+      "after",
+      "b1.name",
+      "b1.price"
+    ],
+    "cr-ba-reel916": [
+      "before",
+      "after",
+      "b1.name",
+      "b1.price",
+      "b2.name",
+      "b2.price"
+    ],
+    "cr-reel": [
+      "name",
+      "price",
+      "w1",
+      "w2",
+      "w3",
+      "b1.name",
+      "b1.price",
+      "b2.name",
+      "b2.price",
+      "b3.name",
+      "b3.price",
+      "b4.name",
+      "b4.price",
+      "b5.name",
+      "b5.price"
+    ],
+    "cr-reel-status916": [
+      "name",
+      "price",
+      "w1",
+      "w2",
+      "w3",
+      "b1.name",
+      "b1.price"
+    ],
+    "cr-fest": [
+      "greet",
+      "date",
+      "b1.name",
+      "b1.price"
+    ],
+    "cr-fest-status916": [
+      "greet",
+      "date",
+      "b1.name",
+      "b1.price"
+    ]
+  }
+}

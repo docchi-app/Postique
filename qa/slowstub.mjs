@@ -58,7 +58,7 @@ export const stubSource = () => {
           const r = await window.__pqFfmpeg({ webm: await b64(webm), wav: audio && wav ? await b64(wav) : null, bitrate: runs === 1 && mode.oversize ? bitrate * mode.oversize : bitrate });
           onProgress(1);
           const bytes = Uint8Array.from(atob(r.mp4), (c) => c.charCodeAt(0));
-          return { blob: new Blob([bytes], { type: 'video/mp4' }), width: 1080, height: 1920, rotation: 0, encoderName: 'ffmpeg libx264', audioEncoderName: audio ? 'ffmpeg aac' : '', frames: r.frames, size: bytes.length, ms: Math.round(performance.now() - t0), fallbacks: '' };
+          return { blob: new Blob([bytes], { type: 'video/mp4' }), width: r.width ?? 1080, height: r.height ?? 1920, rotation: 0, encoderName: 'ffmpeg libx264', audioEncoderName: audio ? 'ffmpeg aac' : '', frames: r.frames, size: bytes.length, ms: Math.round(performance.now() - t0), fallbacks: '' };
         },
         cancel() {
           cancelled = true;
@@ -89,7 +89,9 @@ export async function exposeTranscodeStub(page) {
       const r = spawnSync('ffmpeg', args, { maxBuffer: 1 << 28 });
       if (r.status !== 0) throw new Error('ffmpeg stand-in failed: ' + r.stderr?.toString().slice(-300));
       const frames = +spawnSync('ffprobe', ['-v', 'error', '-count_packets', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', out]).stdout.toString().trim();
-      return { mp4: fs.readFileSync(out).toString('base64'), frames };
+      // the picture size the stand-in really wrote (a 4:5 clip is 1080x1350: the phone's transcoder keeps the input's size, so must this)
+      const [width, height] = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', out]).stdout.toString().trim().split(',').map(Number);
+      return { mp4: fs.readFileSync(out).toString('base64'), frames, width, height };
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

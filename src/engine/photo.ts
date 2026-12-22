@@ -38,7 +38,7 @@ export function exportSideMany(base: number, slots: number) {
 }
 
 /** Decodes a file at full size, upright (uses the phone's EXIF rotation). */
-async function decode(file: File): Promise<{ el: CanvasImageSource; w: number; h: number }> {
+export async function decode(file: Blob): Promise<{ el: CanvasImageSource; w: number; h: number }> {
   try {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
     return { el: bmp, w: bmp.width, h: bmp.height };

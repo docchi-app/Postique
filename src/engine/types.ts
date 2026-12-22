@@ -2,6 +2,7 @@ import type { GridStyle, Layout, ResolvedGrid } from './layout';
 import type { PackId } from './typestyle';
 import type { SampleId } from './samples.data';
 import type { BeatClock, BeatPlanSpec } from './beat/types';
+import type { CreatorDraw } from '../creator/contract';
 
 /** A picture ready to draw: a photo the user picked, a sample scene, or a filtered copy. */
 export type Img = {
@@ -12,6 +13,8 @@ export type Img = {
   src?: File;
   /** An empty spot in the editor preview: drawn as a grey box with a "+", never in a saved file. */
   ph?: boolean;
+  /** The blurred stand-in a saved file puts in an empty spot (neutral.ts). A Reel does not count it as a photo. */
+  fill?: boolean;
   /** A sample photo (a stock picture shown until the person adds their own). Never saved, never analysed. */
   sample?: SampleMark;
   /**
@@ -22,6 +25,8 @@ export type Img = {
   info?: PhotoInfo;
   /** The person's choice of crop for this photo. Missing or `auto` lets the faces decide. */
   bias?: CropBias;
+  /** Chat screenshot: the person's own "cut the top" (0..0.45 of the height); absent = automatic. It stays with the photo. */
+  cut?: number;
 };
 
 /**
@@ -97,6 +102,8 @@ export type DrawArgs = {
   seq?: SeqSlide[];
   /** Beat templates: where in the beat plan this frame is (set for every frame; see engine/beat). */
   beat?: BeatClock;
+  /** Creator posts only (Creator R1): the live shop kit, the Look and the format this frame is drawn for. Missing for every Personal draw. */
+  creator?: CreatorDraw;
 };
 
 /** One body slide of a variable carousel: a stable id (text keys are `${id}.${key}`) and the variant it was made with. Never derived from position. */
@@ -148,6 +155,16 @@ export type SeqSpec = {
   min: number;
   max: number;
   def: number;
+  /** Bodies drawn on one page (frame). Undefined = 1 = one body per slide, as before. Pages = head + ceil(bodies / perPage) + tail (see seq.ts `seqPages`). */
+  perPage?: number;
+  /** Keep-with-next: is body `id` a section heading in these words (a price list's name with no price)? A heading is never the last of a page: it moves to the next one, so the page COUNT can follow the words (pass `text` to `seqPages`/`slidesOf`). */
+  heading?: (text: Record<string, string>, id: string) => boolean;
+  /** Pages by measure: do bodies `ids` fit on ONE page in these words? With `text`, this replaces the `perPage` count (a price list's rows by height; headings weigh less). */
+  fits?: (text: Record<string, string>, ids: string[]) => boolean;
+  /** Height of one slide in design units (default SLIDE_H = 450, 4:5). A 9:16 Creator post sets 640 (STORY_H). Widths stay SLIDE_W. */
+  slideH?: number;
+  /** Post-wide words that belong to no slide (Creator: the Restock stamp word). Listed first by `seqFields`; keys are plain. */
+  shared?: Field[];
   /** Photo slots shared by the head and end slides (a creator's avatar). */
   fixed: number;
   /** Sample photos for those, then the pool body slides take theirs from, in order. */
@@ -259,7 +276,7 @@ export function designSize(t: Template, layout?: Layout, n?: number) {
     const l = layout ?? t.layouts?.[0];
     return { w: TILE_W * (t.puzzle?.cols ?? 3), h: TILE_H * (l?.rows ?? 3) };
   }
-  return isCarousel(t) ? { w: SLIDE_W * pagesOf(t, layout, n), h: SLIDE_H } : { w: SLIDE_W, h: STORY_H };
+  return isCarousel(t) ? { w: SLIDE_W * pagesOf(t, layout, n), h: t.seq?.slideH ?? SLIDE_H } : { w: SLIDE_W, h: STORY_H };
 }
 
 /**

@@ -97,8 +97,8 @@ const BIAS_Y: Record<CropBias, number> = { auto: -1, top: 0, centre: 0.5, bottom
 const out = { fx: 0.5, fy: 0.4 };
 const tmp = { fx: 0.5, fy: 0.4 };
 
-function solve(cfg: Cfg, dw: number, dh: number, w: number, h: number, fy0: number, o: { fx: number; fy: number }) {
-  o.fx = 0.5;
+function solve(cfg: Cfg, dw: number, dh: number, w: number, h: number, fy0: number, o: { fx: number; fy: number }, fx0 = 0.5) {
+  o.fx = fx0;
   o.fy = fy0;
   if (cfg.bias !== 'auto') {
     // The person's pick wins over everything: up and down only.
@@ -106,7 +106,7 @@ function solve(cfg: Cfg, dw: number, dh: number, w: number, h: number, fy0: numb
     return;
   }
   if (cfg.faces && cfg.faces.length) {
-    o.fx = place(0.5, dw, w, span(cfg.faces, false));
+    o.fx = place(fx0, dw, w, span(cfg.faces, false));
     o.fy = place(fy0, dh, h, span(cfg.faces, true));
     return;
   }
@@ -114,7 +114,7 @@ function solve(cfg: Cfg, dw: number, dh: number, w: number, h: number, fy0: numb
     // No face finder in this browser: lean on where the picture is busiest, but only sideways. Up and down the
     // template's own spot is kept: the busiest part of a portrait is usually the clothes, not the face.
     const r = 0.14;
-    o.fx = place(0.5, dw, w, { all: { a: cfg.sal.x - r, b: cfg.sal.x + r }, big: { a: cfg.sal.x - r, b: cfg.sal.x + r } });
+    o.fx = place(fx0, dw, w, { all: { a: cfg.sal.x - r, b: cfg.sal.x + r }, big: { a: cfg.sal.x - r, b: cfg.sal.x + r } });
   }
 }
 
@@ -133,24 +133,24 @@ const same = (a: Cfg, b: Cfg) => a.bias === b.bias && a.faces === b.faces && a.s
 /**
  * Where `cover()` puts the photo: `fx` and `fy` are 0..1 positions of the visible window along the
  * overflow (0 = the start of the photo, 1 = the end). `dw`/`dh` are the photo's drawn size, `w`/`h`
- * the box, `fy0` the template's own up-and-down position. The result is a shared object, read at once.
+ * the box, `fy0` the template's own up-and-down position, `fx0` its left-and-right one (0.5 = centre). The result is a shared object, read at once.
  */
-export function cropFor(img: Img, dw: number, dh: number, w: number, h: number, fy0: number) {
+export function cropFor(img: Img, dw: number, dh: number, w: number, h: number, fy0: number, fx0 = 0.5) {
   const info = img.info;
   if (!info && !img.bias) {
-    out.fx = 0.5;
+    out.fx = fx0;
     out.fy = fy0;
     // A sample photo has a hand-set point to keep in frame, so it needs no face finder. A spot has nothing to look at.
     const f = img.sample?.focus;
     if (f) {
-      out.fx = place(0.5, dw, w, { all: { a: f.x - FOCUS_R, b: f.x + FOCUS_R }, big: { a: f.x - FOCUS_R, b: f.x + FOCUS_R } });
+      out.fx = place(fx0, dw, w, { all: { a: f.x - FOCUS_R, b: f.x + FOCUS_R }, big: { a: f.x - FOCUS_R, b: f.x + FOCUS_R } });
       out.fy = place(fy0, dh, h, { all: { a: f.y - FOCUS_R, b: f.y + FOCUS_R }, big: { a: f.y - FOCUS_R, b: f.y + FOCUS_R } });
     }
     return out;
   }
   const cfg = cfgOf(img);
   if (!cropLive.on || !info) {
-    solve(cfg, dw, dh, w, h, fy0, out);
+    solve(cfg, dw, dh, w, h, fy0, out, fx0);
     return out;
   }
   // Live: ease when what decides the crop changes (faces arrive, a new pick).
@@ -163,9 +163,9 @@ export function cropFor(img: Img, dw: number, dh: number, w: number, h: number, 
     e.t0 = cropLive.now;
   }
   const k = easeOut((cropLive.now - e.t0) / EASE_MS);
-  solve(e.cfg, dw, dh, w, h, fy0, out);
+  solve(e.cfg, dw, dh, w, h, fy0, out, fx0);
   if (k < 1) {
-    solve(e.from, dw, dh, w, h, fy0, tmp);
+    solve(e.from, dw, dh, w, h, fy0, tmp, fx0);
     out.fx = tmp.fx + (out.fx - tmp.fx) * k;
     out.fy = tmp.fy + (out.fy - tmp.fy) * k;
   }

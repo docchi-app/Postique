@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "id": "cr-offer",
+ "name": [
+  "Offer",
+  "ऑफ़र"
+ ],
+ "formats": [
+  "status916",
+  "reel916",
+  "feed45"
+ ],
+ "frames": [
+  "circle",
+  "scallopc",
+  "ticket",
+  "stamp"
+ ],
+ "signature": {
+  "scallop": "scallopc",
+  "print": "ticket",
+  "cameo": "circle",
+  "stack": "ticket"
+ },
+ "look": {
+  "size": "M"
+ },
+ "nameKeys": [
+  "title"
+ ],
+ "sample": {
+  "hi": {
+   "big": "20",
+   "title": "पूरे दुल्हन पैकेज पर",
+   "ends": "रविवार, 21 दिसंबर तक"
+  },
+  "food": {
+   "big": "20",
+   "title": "on every order above ₹1,500",
+   "ends": "Till Sunday, 21 Dec"
+  },
+  "other": {
+   "big": "20",
+   "title": "on every order above ₹1,500",
+   "ends": "Till Sunday, 21 Dec"
+  }
+ }
+}

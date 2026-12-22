@@ -54,8 +54,88 @@ export function nextSlide(spec: SeqSpec, seq: SeqSlide[]): SeqSlide {
   return { id: 'b' + num, v: variantOf(spec, num) };
 }
 
-/** How many slides the post has. */
-export const seqPages = (spec: SeqSpec, seq: SeqSlide[]) => spec.head.length + seq.length + spec.tail.length;
+/** Bodies per page: `perPage` (undefined = 1, today). */
+const perPageOf = (spec: SeqSpec) => Math.max(1, spec.perPage ?? 1);
+/** Pages the bodies make: ceil(bodies / perPage). */
+const bodyPages = (spec: SeqSpec, bodies: number) => Math.ceil(bodies / perPageOf(spec));
+
+/**
+ * The bodies `per` at a time. With `isHead` (keep-with-next) a heading that would end a page starts the next one instead, so a page never ends on a
+ * heading (unless it is the last body of the post: nothing follows it). A page of one body is left alone.
+ */
+export function chunkBodies<T>(items: T[], per: number, isHead?: (x: T) => boolean, fits?: (g: T[]) => boolean): T[][] {
+  if (fits && items.length) return chunkFitting(items, isHead, fits);
+  const out: T[][] = [];
+  let g: T[] = [];
+  for (const x of items) {
+    g.push(x);
+    if (g.length < per) continue;
+    if (isHead && g.length > 1 && isHead(x)) {
+      g.pop();
+      out.push(g);
+      g = [x];
+      if (g.length < per) continue;
+    }
+    out.push(g);
+    g = [];
+  }
+  if (g.length) out.push(g);
+  return out;
+}
+
+/** Pages by what FITS (a measured page, not a count): fill greedily, spread the bodies evenly over those pages, then keep every heading with its rows. */
+function chunkFitting<T>(items: T[], isHead: ((x: T) => boolean) | undefined, fits: (g: T[]) => boolean): T[][] {
+  let out: T[][] = [];
+  let g: T[] = [];
+  for (const x of items) {
+    if (g.length && !fits([...g, x])) {
+      out.push(g);
+      g = [];
+    }
+    g.push(x);
+  }
+  out.push(g);
+  const P = out.length;
+  if (P > 1) {
+    const even: T[][] = [];
+    const base = Math.floor(items.length / P);
+    const rem = items.length % P;
+    let at = 0;
+    for (let i = 0; i < P; i++) {
+      const n = base + (i < rem ? 1 : 0);
+      even.push(items.slice(at, at + n));
+      at += n;
+    }
+    if (even.every((p) => fits(p))) out = even;
+  }
+  if (isHead)
+    for (let i = 0; i < out.length - 1; i++) {
+      const last = out[i][out[i].length - 1];
+      if (out[i].length > 1 && isHead(last)) {
+        out[i] = out[i].slice(0, -1);
+        out[i + 1] = [last, ...out[i + 1]];
+      }
+    }
+  return out;
+}
+const chunkOf = (spec: SeqSpec, seq: SeqSlide[], text?: Record<string, string>) =>
+  chunkBodies(seq, perPageOf(spec), text && spec.heading ? (b) => spec.heading!(text, b.id) : undefined, text && spec.fits ? (g) => spec.fits!(text, g.map((b) => b.id)) : undefined);
+
+/** How many slides (pages) the post has. `text` (the draft's words) matters only to a template with keep-with-next headings. */
+export const seqPages = (spec: SeqSpec, seq: SeqSlide[], text?: Record<string, string>) =>
+  spec.head.length + ((text && spec.heading) || (text && spec.fits) ? chunkOf(spec, seq, text).length : bodyPages(spec, seq.length)) + spec.tail.length;
+
+/**
+ * The post page by page: the head and tail slides alone, the bodies grouped `perPage` at a time (the last page may hold fewer). With `perPage`
+ * undefined every body is its own page, the same list `slideList` gives.
+ */
+export function slidesOf(tpl: Template, seq: SeqSlide[], text?: Record<string, string>): Placed[][] {
+  const spec = tpl.seq!;
+  const list = slideList(tpl, seq);
+  const body = new Map(list.filter((p) => p.kind === 'body').map((p) => [p.id!, p]));
+  const groups = chunkOf(spec, seq, text).map((g) => g.map((b) => body.get(b.id)!));
+  return [...list.filter((p) => p.kind === 'head').map((p) => [p]), ...groups, ...list.filter((p) => p.kind === 'tail').map((p) => [p])];
+}
 
 /** Every slide in reading order, with the photo slots it uses. Cached per `seq` array. */
 const placedCache = new WeakMap<SeqSlide[], Placed[]>();
@@ -159,7 +239,7 @@ export function bodyEdited(tpl: Template, { id, v }: SeqSlide, text: Record<stri
 /** Every field of the post in reading order, with a body's keys namespaced and a heading above each slide's group. */
 export function seqFields(tpl: Template, seq: SeqSlide[]): Field[] {
   const spec = tpl.seq!;
-  const out: Field[] = [];
+  const out: Field[] = [...(spec.shared ?? [])];
   const list = slideList(tpl, seq);
   const counts = countsOf(tpl, seq);
   list.forEach((p, i) => {
@@ -190,6 +270,7 @@ export function seqText(tpl: Template, seq: SeqSlide[], set: SetId): Record<stri
   const spec = tpl.seq!;
   const c = countsOf(tpl, seq);
   const out: Record<string, string> = {};
+  for (const f of spec.shared ?? []) out[f.key] = set === 'en' ? f.value : (spec.copy[set][f.key] ?? f.value);
   for (const p of slideList(tpl, seq)) {
     for (const f of p.slide.fields) {
       if (p.kind === 'body') out[`${p.id}.${f.key}`] = bankText(spec, set, p.id!)[f.key] ?? bankText(spec, 'en', p.id!)[f.key] ?? '';
@@ -275,7 +356,7 @@ export function defineSeq(base: SeqTemplate): Template {
       const bodies = n - spec.head.length - spec.tail.length;
       const total = printCount(tpl, seq ?? def);
       let num0 = 0;
-      spec.before?.(ctx, n * SLIDE_W, SLIDE_H, accent);
+      spec.before?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H, accent);
       for (let i = 0; i < n; i++) {
         const p = list[i];
         const before = num0;
@@ -291,7 +372,7 @@ export function defineSeq(base: SeqTemplate): Template {
         p.slide.draw(a);
         ctx.restore();
       }
-      spec.after?.(ctx, n * SLIDE_W, SLIDE_H);
+      spec.after?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H);
     },
   };
   tpl.slots = seqSlots(tpl, def);
@@ -316,4 +397,4 @@ export const photoRange = (tpl: Template) => ({ min: seqSlots(tpl, seqOfLength(t
 export const hindiCopy = (tpl: Template) => seqText(tpl, defaultSeq(tpl.seq!), 'hindi');
 
 /** The number of slides a post can have: bodies + cover + end. */
-export const seqRange = (spec: SeqSpec) => ({ min: spec.head.length + spec.min + spec.tail.length, max: spec.head.length + spec.max + spec.tail.length });
+export const seqRange = (spec: SeqSpec) => ({ min: spec.head.length + bodyPages(spec, spec.min) + spec.tail.length, max: spec.head.length + bodyPages(spec, spec.max) + spec.tail.length });

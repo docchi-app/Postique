@@ -118,7 +118,9 @@ adb shell pidof "$PKG" > /dev/null && ok "flag off: the app is fine after it" ||
 
 # ---- AC-N1: flag on ----
 js_ready || { fail "window.__pqTest / ShareKit missing"; adb logcat -d > "$OUT/logcat.txt"; exit 1; }
-cdp "localStorage.setItem('postique.dev.creator', '1')" > /dev/null
+# The test build keeps failed/video shares on disk (pq.test.holdShareAcks): the page would otherwise show its notice and ack them at once, and the records
+# this script reads from the plugin's side would be gone before it looks. The page's own acking stays covered by qa/creator-share.mjs.
+cdp "localStorage.setItem('postique.dev.creator', '1'); localStorage.setItem('pq.test.holdShareAcks', '1')" > /dev/null
 # The WebView writes localStorage to disk a little later: go to the background and wait before the cold start, or the flag is lost (it was, in run 50495094285).
 adb shell input keyevent KEYCODE_HOME; sleep 8
 launch || exit 1

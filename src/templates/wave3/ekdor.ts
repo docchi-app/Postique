@@ -486,7 +486,9 @@ export const ekDorTpl: Template = {
   duration: 9.6,
   // No cuts and no end card: the kite's photos land on beats by the template's own timing, so transitions have nothing to sit on.
   // stillBeat 1: the first print has just landed (the intro is 1 beat), so a saved picture or thumbnail shows a full print.
-  beat: { cutEvery: { short: 1, long: 1 }, noCuts: true, accents: 'beat', autoPref: 'whip', stillBeat: 1 },
+  beat: { cutEvery: { short: 1, long: 1 }, noCuts: true, accents: 'beat', autoPref: 'whip', stillBeat: 1,
+    // Change points: the landing of each of the five stations (no end card).
+    changes: (t) => scene(t).stops.map((s) => ({ land: Math.round(s.tL * FPS), kind: 'step' as const, keep: 'must' as const })) },
   accents: ['#E9893F', '#E0536B', '#3B9AD9', '#7DBB4C'],
   samples: ['kulhad-chai', 'mithai', 'jaipur-gate', 'friends-sunset-backs', 'sunset-tall'],
   fields: [

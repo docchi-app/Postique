@@ -31,6 +31,10 @@ import { commitDeletes, markBroken, newId, templateName } from './drafts/store';
 import { cancelDrafts } from './notify/cancel';
 import { noteDraftSaved, onNotifyTap, useSoftAsk, type TapRoute } from './notify/api';
 import { NotifySheet } from './ui/NotifySheet';
+import { creatorR1 } from './ui/shellFlags';
+import { CreatorFirstRun } from './creator/FirstRun';
+import { ShareIntake } from './creator/Intake';
+import { CreatorShare } from './creator/share/CreatorShare';
 
 // A refresh inside the editor (or Settings) reloads on Home but keeps their history entries: step off them now, or Home would need extra backs.
 // Same for a Music-tab entry when the tab is off (an older bundle with the tab on, or the flag switched off since).
@@ -226,6 +230,16 @@ export function App() {
     if (!id) return;
     const ex = exported.current;
     saver.save(id, d, uiRef.current, ex && sameEdits(d, ex) ? 'saved' : 'draft');
+  };
+
+  /** A post was saved to the phone or shared: its draft stays as "Saved ✓" and is not nudged as unfinished (Save sheet and Creator Share sheet). */
+  const markExported = () => {
+    savedDraft.current = draftRef.current;
+    if (idRef.current && draftRef.current) {
+      exported.current = draftRef.current;
+      schedule(draftRef.current);
+      cancelDrafts([idRef.current]);
+    }
   };
 
   /**
@@ -449,14 +463,15 @@ export function App() {
     window.scrollTo(0, 0);
   };
 
-  const open = async (t: Template) => {
+  const open = (t: Template) => openNew(newDraft(t));
+  /** Opens a post that exists only in memory (a template's fresh draft, or a Creator post built from the kit): it becomes a draft on the first real change. */
+  const openNew = async (fresh: Draft) => {
     if (opening.current || draftRef.current) return;
     haptic();
     keepSamples();
     keepScroll();
     // Set at once, before the preload below, so a back press during it can cancel the open (see `opening`).
-    history.pushState(stateOf({ editor: t.id }), '');
-    const fresh = newDraft(t);
+    history.pushState(stateOf({ editor: fresh.tpl.id }), '');
     savedDraft.current = fresh;
     opening.current = fresh;
     await preload(fresh);
@@ -619,22 +634,14 @@ export function App() {
           onDiscard={leave}
         />
       )}
-      {exporting && (
+      {exporting && creatorR1() && draft.creator && <CreatorShare d={draft} lang={lang} onClose={() => setExporting(false)} onSaved={markExported} />}
+      {exporting && !(creatorR1() && draft.creator) && (
         <ExportSheet
           d={draft}
           s={s}
           setWatermark={(v) => setDraft((d) => (d ? { ...d, watermark: v } : d))}
           onClose={() => setExporting(false)}
-          onSaved={() => {
-            savedDraft.current = draftRef.current;
-            // The post was saved to the phone: its draft stays as "Saved ✓".
-            if (idRef.current && draftRef.current) {
-              exported.current = draftRef.current;
-              schedule(draftRef.current);
-              // A finished post is not nudged.
-              cancelDrafts([idRef.current]);
-            }
-          }}
+          onSaved={markExported}
           onReview={() => {
             setExporting(false);
             setReviewKey((k) => k + 1);
@@ -649,6 +656,7 @@ export function App() {
         lang={lang}
         onPick={open}
         onOpenDraft={openDraft}
+        onOpenNew={openNew}
         onSeeAll={() => openSettings('drafts')}
         onSettings={() => openSettings('main')}
         reveal={reveal}
@@ -682,6 +690,9 @@ export function App() {
       {soft.open && <NotifySheet s={s} onYes={soft.accept} onNo={soft.later} />}
       {cap && <CapHost s={s} lang={lang} kind={cap.kind} onDelete={capDelete} onSkip={() => cap.resolve('skip')} />}
       {restoring && <RestoreOverlay s={s} name={templateName(restoring.tplId, lang === 'hi')} done={restoring.done} total={restoring.total} slow={restoring.slow} />}
+      {/* Creator R1 mount points (owner A: first run + setup; owner D: Share → Postique intake). Both render nothing while the flag is off. */}
+      {creatorR1() && <CreatorFirstRun lang={lang} onOpenDraft={openDraft} />}
+      {creatorR1() && <ShareIntake lang={lang} onOpenDraft={openDraft} idle={!draft && !sview && !restoring} />}
     </>
   );
 }

@@ -18,12 +18,16 @@ export type StripChrome = {
   /** Device pixels per CSS pixel, so lines and numbers keep their size on screen. */
   dpr: number;
   accent: string;
+  /** Slide height in design units (default SLIDE_H). */
+  slideH?: number;
 };
 
 /** How much of each neighbour peeks in beside the current slide (a fraction of a slide). */
 export const PEEK = 0.15;
 /** Viewport in design units when one slide is shown: the slide plus a peek on each side. */
 export const STRIP_VIEW = { w: SLIDE_W * (1 + 2 * PEEK), h: SLIDE_H + 54 };
+/** The strip viewport for a template whose slides are `slideH` tall (9:16 Creator frames: 640). */
+export const stripViewOf = (slideH: number = SLIDE_H) => (slideH === SLIDE_H ? STRIP_VIEW : { w: STRIP_VIEW.w, h: slideH + 54 });
 
 const smooth = (x: number) => {
   const v = x < 0 ? 0 : x > 1 ? 1 : x;
@@ -35,6 +39,7 @@ let numSize = 0;
 
 /** Draws the chrome on top of a finished frame. `m` is the transform the frame was drawn with. */
 export function drawStrip(ctx: CanvasRenderingContext2D, c: StripChrome) {
+  const SH = c.slideH ?? SLIDE_H;
   const m = ctx.getTransform();
   const scale = Math.hypot(m.a, m.b) || 1;
   const css = c.dpr / scale; // one CSS pixel in design units
@@ -48,7 +53,7 @@ export function drawStrip(ctx: CanvasRenderingContext2D, c: StripChrome) {
       const away = smooth(Math.abs(i * SLIDE_W + SLIDE_W / 2 - c.focus) / SLIDE_W - 0.25);
       if (away <= 0.002) continue;
       ctx.globalAlpha = dim * away;
-      ctx.fillRect(i * SLIDE_W, 0, SLIDE_W, SLIDE_H);
+      ctx.fillRect(i * SLIDE_W, 0, SLIDE_W, SH);
     }
     ctx.globalAlpha = 1;
   }
@@ -58,15 +63,15 @@ export function drawStrip(ctx: CanvasRenderingContext2D, c: StripChrome) {
   const lw = Math.max(css * 1.1, 0.4);
   for (let i = 1; i < c.pages; i++) {
     const x = i * SLIDE_W;
-    const L = lumaAt(m, x - css, 0, x + css, SLIDE_H);
+    const L = lumaAt(m, x - css, 0, x + css, SH);
     if (L < 0) {
       ctx.fillStyle = 'rgba(10,10,12,0.42)';
-      ctx.fillRect(x - lw / 2 + css * 0.8, 0, lw, SLIDE_H);
+      ctx.fillRect(x - lw / 2 + css * 0.8, 0, lw, SH);
       ctx.fillStyle = 'rgba(255,255,255,0.8)';
-      ctx.fillRect(x - lw / 2 - css * 0.2, 0, lw, SLIDE_H);
+      ctx.fillRect(x - lw / 2 - css * 0.2, 0, lw, SH);
     } else {
       ctx.fillStyle = L > 0.6 ? 'rgba(10,10,12,0.5)' : 'rgba(255,255,255,0.82)';
-      ctx.fillRect(x - lw / 2, 0, lw, SLIDE_H);
+      ctx.fillRect(x - lw / 2, 0, lw, SH);
     }
   }
 
@@ -88,7 +93,7 @@ export function drawStrip(ctx: CanvasRenderingContext2D, c: StripChrome) {
     }
     ctx.strokeStyle = c.accent;
     ctx.lineWidth = 2 * css;
-    ctx.strokeRect(c.slide * SLIDE_W + css, css, SLIDE_W - 2 * css, SLIDE_H - 2 * css);
+    ctx.strokeRect(c.slide * SLIDE_W + css, css, SLIDE_W - 2 * css, SH - 2 * css);
     ctx.textAlign = 'left';
   }
   ctx.restore();

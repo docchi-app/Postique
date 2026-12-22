@@ -8,6 +8,8 @@
  *            against the song's own bar-to-bar movement (more when a lull comes before it); never within DROP_GAP seconds of another
  *   roll     the dense onsets before a drop (up to 2 bars, from where the density steps up) that speed up, or swell while getting stronger or denser,
  *            ending within one beat of it (no drop, no roll). A riser or a steady run of hats is no roll: a swell alone does not count
+ *   end fill the same fast build, but into the END of the song (D-089): a roll that ends within a beat of the last sound counts like one before a drop, so
+ *            a reel that ends on a fill (the end card sits there) changes fast through it. Only fast, building runs count (a steady groove at the end does not)
  *   accents  not in v1
  *
  * When unsure the answer is `[]`: the cuts then follow the beat grid alone, as they did before B-050.
@@ -129,6 +131,20 @@ function rollBefore(ons: Onset[], hi: Float32Array, t: number, beat: number): On
   return roll.length >= ROLL_MIN ? roll : run;
 }
 
+/**
+ * A fill into `t` (the end of the song): the onsets of the last two beats are fast (gaps of ROLL_GAP seconds or less on average, ROLL_MIN + 1 or more) and
+ * the density STEPS UP against the two beats before (ROLL_STEP_UP times as many hits), the last one within a beat of `t`. A steady groove or a gradual build
+ * to the end (a lift, 16th hats) does not step up, so it is no fill. Stricter than rollBefore: with no drop to confirm it, a fill must be unmistakable.
+ */
+function endFill(ons: Onset[], t: number, beat: number): Onset[] | null {
+  const last = ons.filter((o) => o.t >= t - 2 * beat && o.t < t - ROLL_END);
+  if (last.length < ROLL_MIN + 1 || t - last[last.length - 1].t > beat) return null;
+  const prior = ons.filter((o) => o.t >= t - 4 * beat && o.t < t - 2 * beat).length;
+  const gap = (last[last.length - 1].t - last[0].t) / (last.length - 1);
+  if (gap > ROLL_GAP || last.length < ROLL_STEP_UP * Math.max(1, prior)) return null;
+  return last;
+}
+
 /** How much faster the second half of a run of onsets is than the first, by the median gap (1 = no change, 0 = too few onsets to say). */
 function gapSpeedup(on: Onset[]): number {
   const h = Math.floor(on.length / 2);
@@ -185,6 +201,28 @@ export function findHits(env: Env, d: Detected): Hit[] {
     const t = near ? near.t : p.t;
     for (const o of p.roll ?? []) if (o.t < t - ON_GAP) hits.push({ t: o.t, kind: 'roll' });
     hits.push({ t, kind: 'drop' });
+  }
+  // D-089: a fill into the END of the song (no drop follows), tried at the song's end and at its last bar line when that is within two beats of it.
+  const lastDown = down[down.length - 1];
+  const ends = [songEnd, ...(songEnd - lastDown <= 2 * beat && songEnd - lastDown > 0.1 ? [lastDown] : [])];
+  const lastHit = hits.length ? hits[hits.length - 1].t : -Infinity;
+  for (const t of ends) {
+    if (lastHit > t - 2 * beat) break; // a drop's own roll already covers the end
+    const fill = endFill(ons, t, beat);
+    if (fill) {
+      for (const o of fill) hits.push({ t: o.t, kind: 'roll' });
+      break;
+    }
+  }
+  // D-089: fills anywhere else (a mid-song section can end on one): fast, sharply denser runs into any beat, kept as `fill` hits. The plan uses them only
+  // near the end of the chosen section, so a fill elsewhere changes nothing.
+  const covered = (t: number) => hits.some((h) => Math.abs(h.t - t) < 2 * beat);
+  const seen = new Set<number>(hits.map((h) => Math.round(h.t * 1000)));
+  for (const t of d.beats) {
+    if (t < 4 * beat || t > songEnd || covered(t)) continue;
+    const fill = endFill(ons, t, beat);
+    if (!fill) continue;
+    for (const o of fill) if (!seen.has(Math.round(o.t * 1000))) (seen.add(Math.round(o.t * 1000)), hits.push({ t: o.t, kind: 'fill' }));
   }
   return hits.sort((a, b) => a.t - b.t);
 }

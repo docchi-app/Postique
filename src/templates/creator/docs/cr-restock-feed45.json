@@ -1,0 +1,346 @@
+{
+ "schema": 1,
+ "id": "cr-restock-feed45",
+ "job": "cr-restock",
+ "format": "feed45",
+ "items": {
+  "min": 1,
+  "max": 10,
+  "perPage": {
+   "default": 1,
+   "allowed": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "fields": [
+   {
+    "key": "name",
+    "label": [
+     "Name",
+     "नाम"
+    ],
+    "multiline": true,
+    "placeholder": [
+     "Name",
+     "नाम"
+    ]
+   },
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   }
+  ],
+  "photo": 1
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal",
+   "upper"
+  ],
+  "aligns": [
+   "start",
+   "centre"
+  ]
+ },
+ "frames": [
+  "bleed",
+  "print",
+  "deckle",
+  "cameo",
+  "scallop",
+  "stack",
+  "tag",
+  "roundel",
+  "garland",
+  "circle",
+  "scallopc",
+  "ticket",
+  "stamp"
+ ],
+ "fields": [
+  {
+   "key": "word",
+   "label": [
+    "Stamp word",
+    "स्टैंप का शब्द"
+   ]
+  },
+  {
+   "key": "sub",
+   "label": [
+    "Headline",
+    "हेडलाइन"
+   ],
+   "multiline": true
+  }
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "photo",
+   "box": "full",
+   "frames": [
+    "bleed"
+   ],
+   "zoom": 1.02,
+   "shade": "both",
+   "when": {
+    "frame": "bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 72,
+   "size": 34,
+   "maxW": 520,
+   "pill": true,
+   "col": "paper",
+   "when": {
+    "frame": "bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "defaultLine",
+   "args": {
+    "job": "cr-restock",
+    "field": "sub",
+    "key": "sub",
+    "t": "restockSub",
+    "x": 72,
+    "y": 962,
+    "tag": "headline",
+    "col": "paper",
+    "pill": true
+   },
+   "when": {
+    "frame": "bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "text",
+   "field": "name",
+   "of": "item",
+   "item": 0,
+   "role": "body",
+   "box": {
+    "x": 72,
+    "y": 1206,
+    "w": 560,
+    "h": 60
+   },
+   "fit": {
+    "max": 36,
+    "min": 26,
+    "lines": 1
+   },
+   "weight": 600,
+   "col": "paper",
+   "pill": true,
+   "when": {
+    "frame": "bleed",
+    "items": "1"
+   },
+   "trail": {
+    "field": "price",
+    "h": 60,
+    "paper": true
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "ringStamp",
+   "args": {
+    "full": true
+   },
+   "when": {
+    "frame": "bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "photo",
+   "box": {
+    "x": 96,
+    "y": 126,
+    "w": 888,
+    "h": 800
+   },
+   "zoom": 1.08,
+   "rot": 1.6,
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 72,
+   "size": 34,
+   "maxW": 520,
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "defaultLine",
+   "args": {
+    "job": "cr-restock",
+    "field": "sub",
+    "key": "sub",
+    "t": "restockSub",
+    "x": 72,
+    "y": 962,
+    "tag": "headline"
+   },
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "text",
+   "field": "name",
+   "of": "item",
+   "item": 0,
+   "role": "body",
+   "box": {
+    "x": 72,
+    "y": 1206,
+    "w": 560,
+    "h": 60
+   },
+   "fit": {
+    "max": 36,
+    "min": 26,
+    "lines": 1
+   },
+   "weight": 600,
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   },
+   "trail": {
+    "field": "price",
+    "h": 60
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "ringStamp",
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   }
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 72,
+   "size": 34,
+   "maxW": 520,
+   "when": {
+    "items": "2+"
+   }
+  },
+  {
+   "k": "items",
+   "layout": "hero",
+   "layouts": true,
+   "area": {
+    "x": 72,
+    "y": 150,
+    "w": 936,
+    "h": 870
+   },
+   "loud": false,
+   "when": {
+    "items": "2+"
+   },
+   "noFull": true
+  },
+  {
+   "k": "plugin",
+   "name": "defaultLine",
+   "args": {
+    "job": "cr-restock",
+    "field": "sub",
+    "key": "sub",
+    "t": "restockSub",
+    "x": 72,
+    "y": 1100,
+    "tag": "headline"
+   },
+   "when": {
+    "items": "2+"
+   }
+  },
+  {
+   "k": "plugin",
+   "name": "ringStamp",
+   "when": {
+    "items": "2+"
+   }
+  },
+  {
+   "k": "counter",
+   "at": {
+    "x": 72,
+    "y": 1262
+   },
+   "when": {
+    "items": "2+"
+   }
+  },
+  {
+   "k": "counter",
+   "at": {
+    "x": 900,
+    "y": 1262
+   },
+   "when": {
+    "frame": "!bleed",
+    "items": "1"
+   }
+  }
+ ],
+ "tail": [],
+ "motion": {
+  "parts": {
+   "stamp": {
+    "move": "spin",
+    "t": 0.5
+   }
+  }
+ }
+}

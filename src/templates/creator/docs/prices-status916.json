@@ -1,0 +1,121 @@
+{
+ "schema": 1,
+ "id": "cr-prices-status916",
+ "job": "cr-prices",
+ "format": "status916",
+ "items": {
+  "min": 1,
+  "max": 24,
+  "perPage": {
+   "default": 8,
+   "allowed": [
+    8
+   ]
+  },
+  "fields": [
+   {
+    "key": "name",
+    "label": [
+     "Item",
+     "आइटम"
+    ],
+    "placeholder": [
+     "Item",
+     "आइटम"
+    ]
+   },
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   },
+   {
+    "key": "note",
+    "label": [
+     "Note",
+     "नोट"
+    ],
+    "optional": true
+   }
+  ],
+  "photo": 0,
+  "fixed": 1
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal"
+  ],
+  "aligns": [
+   "start"
+  ]
+ },
+ "frames": [
+  "print",
+  "deckle",
+  "scallop"
+ ],
+ "fields": [
+  {
+   "key": "label",
+   "label": [
+    "Heading",
+    "शीर्षक"
+   ],
+   "placeholder": [
+    "Price list · December",
+    "रेट लिस्ट · दिसंबर"
+   ],
+   "optional": true
+  },
+  {
+   "key": "page",
+   "label": [
+    "Frame no.",
+    "फ़्रेम नं."
+   ],
+   "optional": true
+  }
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "fill": "bg",
+   "grain": true
+  },
+  {
+   "k": "items",
+   "layout": "list",
+   "plugin": "menuRows",
+   "args": {
+    "perFrame": 8
+   }
+  }
+ ],
+ "tail": [],
+ "motion": {
+  "parts": {
+   "row": {
+    "move": "rows",
+    "t": 0.2,
+    "step": 0.45,
+    "dur": 0.5
+   }
+  }
+ }
+}

@@ -1,0 +1,1136 @@
+/* Creator R1, builder A: first-run card, Creator Home (Today card, chips), Settings kit. Dark look of design-system.md; gutter 16, radii 24/20/16/999. */
+.cr-card {
+  margin: 4px 16px 16px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.cr-h {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+.cr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.cr-tag {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.cr-who {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+.cr-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 148px;
+  padding: 16px;
+  border-radius: 20px;
+  text-align: left;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  transition: transform var(--fast) var(--ease-out);
+}
+.cr-tile:active {
+  transform: scale(0.98);
+}
+.cr-tile svg {
+  margin-bottom: 6px;
+}
+.cr-tile-c svg {
+  color: var(--accent);
+}
+.cr-tile b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.cr-tile span {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.cr-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 20px;
+  background: var(--bg);
+  border: 1.5px solid var(--accent);
+}
+.cr-field input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 500;
+}
+.cr-field input:focus-visible {
+  outline: 0;
+}
+.cr-field input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+.cr-go {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0b0b0c;
+}
+.cr-go:disabled {
+  opacity: 0.35;
+}
+.cr-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.cr-kind {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+.cr-kind.on {
+  background: var(--text);
+  color: var(--bg);
+}
+.cr-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.cr-named {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-bottom: 16px;
+  padding: 0 4px 0 12px;
+  border-radius: 16px;
+  background: var(--bg);
+}
+.cr-named b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cr-tick {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0b0b0c;
+}
+.cr-edit {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cr-sub {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.cr-btns {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+.cr-add,
+.cr-later {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cr-add {
+  flex: 1;
+  background: var(--accent);
+  color: #0b0b0c;
+}
+.cr-later {
+  padding: 0 24px;
+  background: var(--raised);
+}
+.cr-card.busy .cr-add,
+.cr-card.busy .cr-later {
+  opacity: 0.5;
+}
+/* Colour sheet */
+.cr-sheet .sheet-head {
+  margin-bottom: 12px;
+}
+.cr-sheet .ghost {
+  min-width: 44px;
+  height: 44px;
+}
+.cr-auto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: var(--raised);
+  border: 1.5px solid transparent;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+}
+.cr-auto.on {
+  border-color: var(--accent);
+}
+.cr-auto i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: conic-gradient(#b5506b, #c88a2a, #4f7a57, #3b4a8c, #6b4aa3, #b5506b);
+}
+.cr-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin: 16px 0 20px;
+}
+.cr-sw {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  border-radius: 16px;
+  background: var(--raised);
+  border: 1.5px solid transparent;
+}
+.cr-sw.on {
+  border-color: var(--accent);
+}
+.cr-sw i {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+/* Today card (AC-A6) */
+.cr-today {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 4px 16px;
+  margin: 4px 16px 16px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.cr-today-pic {
+  position: relative;
+  display: block;
+  align-self: start;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--raised);
+}
+.cr-today-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cr-today-pic .card-skel {
+  border-radius: 12px;
+}
+.cr-today-tx {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.cr-today-day {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.cr-today-day i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.cr-today-tx b {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.cr-today-sub {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.cr-today-sub button {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -14px 0;
+  padding: 14px 4px;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--muted);
+}
+.cr-today-btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.cr-share,
+.cr-edit2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cr-share {
+  background: var(--accent);
+  color: #0b0b0c;
+}
+.cr-edit2 {
+  background: var(--raised);
+}
+.cr-today-more {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 14px;
+  font-weight: 500;
+}
+.cr-pill.ghost {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.cr-pill small {
+  font-size: 13px;
+  opacity: 0.75;
+}
+.cr-dot {
+  display: inline-block;
+  flex: none;
+  width: 3px;
+  height: 3px;
+  margin: 0 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+  vertical-align: middle;
+}
+.cr-pill .cr-dot {
+  margin: 0 8px 0 6px;
+}
+/* Chips: a strip padded to the gutter with a peek of the next chip */
+.cr-chips {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cr-chips::-webkit-scrollbar {
+  display: none;
+}
+.cr-chips .chip {
+  height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+.cr-chips::after {
+  content: '';
+  flex: none;
+  width: 8px;
+}
+.cr-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  object-fit: cover;
+  background: var(--surface);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.cr-grid .card:disabled {
+  opacity: 0.6;
+}
+.cr-legacy {
+  margin-top: 8px;
+}
+.cr-set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: calc(100% - 32px);
+  min-height: 56px;
+  margin: 0 16px 12px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+}
+.cr-avatar {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+}
+
+/* Settings › Your shop */
+.cr-si {
+  font-weight: 600;
+}
+.cr-empty {
+  display: grid;
+  gap: 8px;
+  padding: 24px 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.cr-empty span {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.cr-fields .cr-f {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+}
+.cr-fields > .cr-f:first-child {
+  border-top: 0;
+}
+.cr-f > span:first-child {
+  font-size: 13px;
+  color: var(--muted);
+}
+.cr-f input {
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  min-width: 0;
+}
+.cr-f input[aria-invalid='true'] {
+  border-color: #e5484d;
+}
+.cr-f small {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.cr-f small.bad {
+  color: #ff8085;
+}
+.cr-fbtn {
+  grid-template-columns: 1fr auto 18px;
+  align-items: center;
+  gap: 4px 12px;
+}
+.cr-fbtn small {
+  grid-column: 1 / 3;
+}
+.cr-fbtn svg {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  color: var(--muted);
+}
+.cr-dots {
+  display: flex;
+}
+.cr-dots i {
+  width: 22px;
+  height: 22px;
+  margin-left: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+}
+.cr-kinds-s {
+  margin-top: 0;
+}
+.cr-ph {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.cr-phi {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  overflow: visible;
+}
+.cr-phi img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.cr-phi button {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: start end;
+  font-size: 0;
+}
+.cr-phi button::before {
+  content: '✕';
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #000c;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  margin: 8px 8px 0 0;
+}
+.cr-addph {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--line);
+  color: var(--muted);
+  font-size: 26px;
+  cursor: pointer;
+}
+.cr-nophotos {
+  flex: 1;
+}
+.cr-lists {
+  border-top: 1px solid var(--line);
+}
+.cr-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.cr-ltitle {
+  font-weight: 600;
+}
+.cr-item {
+  display: grid;
+  grid-template-columns: 1fr 96px 44px;
+  gap: 8px;
+  align-items: center;
+  padding: 0 4px 0 16px;
+}
+.cr-item input {
+  height: 48px;
+  min-width: 0;
+  width: 100%;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.cr-item button {
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+}
+.cr-lbtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px 16px;
+}
+.cr-fields .cr-item + .cr-item {
+  margin-top: 8px;
+}
+
+/* Hidden Creator preview switch */
+.cr-preview-row {
+  justify-content: space-between;
+}
+.cr-switch {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--line);
+  transition: background var(--fast) ease;
+}
+.cr-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform var(--fast) var(--ease-out);
+}
+.cr-switch.on {
+  background: var(--accent);
+}
+.cr-switch.on::after {
+  transform: translateX(18px);
+  background: #0b0b0c;
+}
+.cr-sheet .cr-note {
+  margin: 12px 4px 4px;
+}
+
+/* ---- B1: Look / Words meter ---- */
+/* Creator R1 slice B: the Look panel and the Words fit meter. Tokens and spacing come from styles.css / editor-v2.css (16 px gutter, 8 px gaps, 44 px targets). */
+.cr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.cr-chip svg {
+  flex: none;
+}
+.cr-chip em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.cr-size .sz {
+  display: inline-block;
+  border: 1.6px solid currentColor;
+  border-radius: 2px;
+  flex: none;
+}
+.cr-size .sz-S { width: 7px; height: 9px; }
+.cr-size .sz-M { width: 10px; height: 12px; }
+.cr-size .sz-L { width: 13px; height: 15px; }
+.cr-swatch {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.lk-sw.dim .cr-swatch {
+  opacity: 0.35;
+}
+/* Full detent: board 4's four rows, ALL visible (owner D-070, Design DA M2). The sheet grows to the rows and the picture takes what is left (mockup 21:
+   a picture of ~300 px on a 390×844). Pills are 40 px with a 44 px hit area; 8 px label gap, 16 px between rows. */
+.editor.v2.cr-lk {
+  --cr-look-h: 396px;
+  --a-full: min(var(--cr-look-h), calc(var(--vvh, 800px) - var(--a-top) - var(--a-bar) - 140px));
+}
+html[lang='hi'] .editor.v2.cr-lk {
+  --cr-look-h: 414px;
+}
+.editor.v2.cr-lk .a-sheet.full .a-scroll .a-body.vt {
+  padding-bottom: var(--sp-2);
+}
+@media (max-height: 700px) {
+  .editor.v2.cr-lk {
+    --cr-look-h: 372px;
+  }
+  html[lang='hi'] .editor.v2.cr-lk {
+    --cr-look-h: 388px;
+  }
+  .a-body.vt .cr-look .v2-h {
+    margin-top: var(--sp-3);
+    margin-bottom: var(--sp-1);
+  }
+}
+.editor.v2.cr-lk .a-sheet.full .a-head {
+  min-height: 44px;
+  padding-top: var(--sp-3);
+}
+.cr-look-body {
+  position: relative;
+}
+.a-body.vt .cr-look .v2-h {
+  margin: var(--sp-4) 0 var(--sp-2);
+  line-height: 14px;
+}
+.a-body.vt .cr-look .v2-h:first-child {
+  margin-top: 0;
+}
+.cr-look .hrow.lk-row {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  overflow: visible;
+  padding: 0;
+  gap: var(--sp-2);
+}
+.cr-look .cr-chip {
+  justify-content: center;
+  padding: 0 var(--sp-1);
+  min-width: 0;
+  min-height: 40px;
+  height: 40px;
+  position: relative;
+}
+.cr-look .cr-chip::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+.cr-look .cr-frame {
+  flex-direction: column;
+  gap: 0;
+  font-size: 12px;
+  line-height: 13px;
+  border-radius: 14px;
+  padding-top: 2px;
+}
+.cr-look .cr-frame svg {
+  width: 16px;
+  height: 16px;
+}
+.cr-look .cr-frame em {
+  position: absolute;
+  font-size: 9px;
+  margin-top: 26px;
+}
+.cr-look .hrow.lk-sw {
+  display: flex;
+  padding: var(--sp-1) var(--sp-2);
+  margin: 0 calc(var(--sp-2) * -1);
+  gap: var(--sp-3);
+}
+.cr-look .cr-swatch {
+  position: relative; /* its ::after hit area is measured from the swatch, not the sheet */
+  width: 40px;
+  height: 40px;
+}
+.cr-look .cr-swatch::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+/* the Colours label with its note on the right (mockup 21) */
+.cr-hrow {
+  margin-top: var(--sp-4);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.cr-hrow .v2-h {
+  margin-right: 0;
+}
+.cr-hrow .cr-cap {
+  font-size: 12px;
+  line-height: 14px;
+  color: var(--muted);
+  text-align: right;
+}
+/* a 1 px divider under the sheet header once the body has scrolled */
+.cr-look-rule {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 1px;
+  margin: 0 calc(var(--gutter) * -1) -1px;
+  background: var(--line);
+  opacity: 0;
+  transition: opacity var(--fast, 120ms);
+}
+.cr-look-rule.on {
+  opacity: 1;
+}
+.cr-look .cr-cap {
+  display: block;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+/* Words (screens 27-30). Keyboard up: the header row over the input is "Name · line n of m" + the fit chip; the input is in the post's own typeface. */
+.words.cr.solo .field.cur > span {
+  display: none;
+}
+.words.cr.solo .wmeter-row {
+  grid-column: 2 / 4;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: 28px;
+  padding: 0 var(--sp-1);
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.wmeter-row .wm-title b {
+  color: var(--text);
+  font-weight: 600;
+}
+.wmeter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.06);
+  flex: none;
+}
+.wmeter .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.wmeter.fits { color: var(--accent); }
+.wmeter.smaller { color: #ffb35c; }
+.wmeter.long { color: #ff6b6b; background: rgba(255, 107, 107, 0.12); }
+
+/* The "Reset text" link under Words is a 44 px target on a Creator post (Personal keeps its inline link). */
+.words.cr .hint .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+}
+
+/* Half detent: the strip's own air under it, so a short phone keeps ~18 px between the chips and the tool bar (Personal's thumbnail strips carry it in their labels). */
+.cr-strip {
+  padding-bottom: var(--sp-3);
+}
+
+/* Words list (no keyboard): each line of the post is a row: its name, its current text in the post's typeface, a chevron. */
+.words.cr:not(.solo) .fgroup {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: var(--sp-3) var(--sp-1) var(--sp-1);
+}
+.words.cr:not(.solo) .field {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  padding: var(--sp-3) 40px var(--sp-3) var(--sp-4);
+  border-radius: 14px;
+  background: var(--surface);
+  margin-bottom: var(--sp-2);
+}
+.words.cr:not(.solo) .field::after {
+  content: '›';
+  position: absolute;
+  right: var(--sp-4);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  color: var(--muted);
+}
+.words.cr:not(.solo) .field > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.words.cr input,
+.words.cr textarea {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  color: var(--text);
+  font-family: Inter Tight, 'Mukta', system-ui, sans-serif;
+  box-shadow: none;
+}
+.words.cr input::placeholder,
+.words.cr textarea::placeholder {
+  color: var(--text);
+  opacity: 0.78;
+}
+.words.cr [data-key='name'],
+.words.cr [data-key='sub'],
+.words.cr [data-key='d1'],
+.words.cr [data-key='d2'],
+.words.cr [data-key='d3'],
+.words.cr [data-key='ot'],
+.words.cr [data-key$='.name'],
+.words.cr [data-key$='.note'] {
+  font-family: 'Instrument Serif', 'Tiro Devanagari Hindi', Georgia, serif;
+  font-size: 22px;
+  line-height: 1.15;
+}
+.words.cr:not(.solo) textarea {
+  resize: none;
+  height: auto;
+  min-height: 26px;
+  overflow: hidden;
+}
+.words.cr.solo .field.cur input,
+.words.cr.solo .field.cur textarea {
+  background: var(--surface);
+  padding: var(--sp-3) var(--sp-3);
+}
+.a-body.vt .cr-look .cr-look-rule + .v2-h,
+.a-body.vt .cr-look .cr-hrow .v2-h {
+  margin-top: 0;
+}
+/* Hindi frame pills: two short lines (icon, label) inside 40 px: the label's matras need their own air */
+html[lang='hi'] .cr-look .cr-frame {
+  font-size: 11px;
+  line-height: 13px;
+  gap: 3px;
+  padding-top: 0;
+}
+html[lang='hi'] .cr-look .cr-frame svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Price list sheet (Creator feed › Add your prices) */
+.cr-pl-host {
+  display: flex;
+  flex-direction: column;
+}
+.cr-pl-scroll {
+  padding-bottom: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -16px 12px;
+  padding: 0 16px;
+}
+.cr-pl-sheet .cr-fields {
+  margin-bottom: 12px;
+}
+.cr-pl-sheet > .cr-pill {
+  margin-bottom: 8px;
+}
+.cr-pl-host > .primary {
+  flex: none;
+}
+.cr-add-card .card-frame {
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--line);
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  padding: 16px;
+}
+.cr-add-card .card-frame b {
+  display: block;
+  font-size: 28px;
+  line-height: 1;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+/* S3.3 paper / ink dots (mockup 3): 44 px hit, 32 px dot, small labels between the groups */
+.lk-pi,.lk-flat{display:flex;gap:4px;align-items:center}
+.lk-pi{flex-wrap:wrap}
+.lk-flat{gap:8px}
+.lk-flat .cr-pi,.lk-pi .cr-pi{flex:none}
+.cr-pl{flex:none;font-size:12px;color:var(--muted,#9a9aa0);margin:0 4px 0 12px;white-space:nowrap}
+.lk-pi .cr-pl:first-child{margin-left:0}
+.cr-pi{width:44px;height:44px;min-width:44px;padding:0;display:grid;place-items:center;background:none;border:0;border-radius:50%}
+.cr-pi i{display:block;width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 1px var(--line,rgba(255,255,255,.16))}
+.cr-pi.on i{box-shadow:0 0 0 2px var(--accent,#D7FF3D)}
+.cr-pi:disabled{opacity:.35}
+
+/* Frame row with the whole registry (13): fixed-width chips that scroll sideways with a peek, 16 px gutters (full detent; the half strip already scrolls) */
+.cr-look .hrow.lk-row.lk-fr {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 calc(var(--sp-4) * -1);
+  padding: 2px var(--sp-4);
+  gap: var(--sp-2);
+  scroll-padding: 0 var(--sp-4);
+}
+.cr-look .hrow.lk-row.lk-fr::-webkit-scrollbar { display: none; }
+.cr-look .hrow.lk-row.lk-fr .cr-frame { flex: none; width: 64px; }
+.cr-look .hrow.lk-flat { margin: 0 calc(var(--sp-4) * -1); padding: var(--sp-1) var(--sp-4); overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+.cr-look .hrow.lk-flat::-webkit-scrollbar { display: none; }
+/* the sheet's colour row is 40 px tall like the swatches (44 px hit via ::after), so full Look still shows every row (M2) */
+.cr-look .cr-pi { width: 40px; height: 40px; min-width: 40px; position: relative; }
+.cr-look .cr-pi::after { content: ''; position: absolute; inset: -2px; }
+
+/* Preview chips (S3.6): HTML overlays on the editor canvas, ≥12 px text, ≥32 px tall tap target. Never in an export. */
+.cr-pchips { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; z-index: 6; pointer-events: none; }
+.cr-pchip { pointer-events: auto; min-height: 44px; padding: 6px 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,.28); background: rgba(27,23,20,.78); color: #fff; font: 600 12px/1.2 var(--font-ui, system-ui, sans-serif); max-width: 100%; text-align: left; }
+
+/* S2: Words Size chips (S/M/L) keep a 44 px hit width */
+.cr-seg .chip { min-width: 44px; }
+
+/* Home grid cell: a card and, when today's draft exists, a small "Start new" text button under it. */
+.cr-cell {
+  break-inside: avoid;
+}
+.cr-cell .card {
+  margin-bottom: 4px;
+}
+.cr-startnew {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 12px;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted, rgba(255, 255, 255, 0.64));
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cr-startnew:disabled {
+  opacity: 0.5;
+}
+/* Play motion (R1 fix-3 F5): the clip paints on a canvas over the preview; a round 44 px button sits in the bottom-right corner. */
+.cr-mplay-cv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 8; touch-action: manipulation; }
+.cr-mplay { position: absolute; right: 8px; bottom: 8px; z-index: 9; width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; color: #fff; background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 16px; line-height: 1; cursor: pointer; }
+.cr-mplay.on { background: rgba(0, 0, 0, 0.8); }
+/* R1 fix-3: Layout row (pills with a tiny slot diagram) */
+.cr-lay { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.cr-lay .lay-g { flex: none; }
+
+/* Keyboard up: the box takes the whole row (the on/off switch waits until the keyboard is down); the arrows and Done sit under it. */
+.words.cr.solo .field.cur {
+  grid-column: 1 / -1;
+  padding-right: 0;
+}
+.words.cr.solo .field.cur .ci-sw {
+  display: none;
+}
+.words.cr.solo .wprev,
+.words.cr.solo .wnext,
+.words.cr.solo .wdone {
+  grid-row: 3;
+}
+
+.ci-inside {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+/* Words at half: the item chips plus the first box show whole above the tab bar. */
+.editor.v2.cr-wd:not(.kb) .a-sheet { --a-half-x-t: 84px; --a-half: var(--a-half-t); } /* over the measured fit: Words is taller than the one-row tools */
+
+/* Hindi "एडिट करें" stays on one line at 360. */
+.cr-edit2 {
+  white-space: nowrap;
+}
+
+/* A Creator carousel has two rows under the picture (format, then the slide chips): the half sheet leaves room for both, or its head (with "?") covers the "+" */
+.editor.v2:not(.wide):not(.kb):has(.cr-fmt-row) .a-sheet { --a-half-t: min(calc(var(--a-full) - var(--a-row)), calc(var(--a-half-base) + var(--a-half-x-t, 0px))); }

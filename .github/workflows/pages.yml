@@ -26,6 +26,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
+  # Creator R1 checker (docs/team/features/creator-r1.md AC-C4): every Look option x 3 fake kits x formats, plus long names, through the mockups' rules
+  # (26 px floor, safe zones, text on text/photo, one loud thing). A parallel job the deploy does not wait for: a red run never blocks or delays a deploy.
+  creator-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save --no-audit --no-fund playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node qa/creator-check.mjs
   build:
     runs-on: ubuntu-latest
     steps:

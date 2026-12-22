@@ -778,5 +778,34 @@
    "y": 0.55
   },
   "alt": "Two women sit side by side on a rock, seen from behind, looking out at surf washing onto the shore."
+ },
+ {
+  "id": "cake-before",
+  "src": "qa/fixtures/ba/pair1-before.jpg",
+  "page": "https://unsplash.com/photos/p6ds-QYulcs",
+  "photographer": "☀️Shine_ Photos",
+  "handle": "@lara_corviello",
+  "license": "Unsplash License",
+  "fetched": "2026-12-22",
+  "fallback": "food",
+  "focus": {
+   "x": 0.45,
+   "y": 0.52
+  },
+  "alt": "A plain crumb-coated cake on a glass plate, a whisk and a jar behind it"
+ },
+ {
+  "id": "cake-after",
+  "src": "qa/fixtures/ba/pair1-after.jpg",
+  "page": "https://pixabay.com/photos/cake-food-dessert-delicious-baking-3669245/",
+  "photographer": "imazite",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-22",
+  "fallback": "food",
+  "focus": {
+   "x": 0.42,
+   "y": 0.45
+  },
+  "alt": "A pale blue drip cake topped with doughnuts, macarons and sprinkles"
  }
 ]

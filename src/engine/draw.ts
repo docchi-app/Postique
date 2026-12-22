@@ -52,6 +52,7 @@ export function cover(
   h: number,
   zoom = 1,
   fy = 0.4,
+  fx = 0.5,
 ) {
   if (!img) {
     ctx.fillStyle = '#2A2A2E';
@@ -77,7 +78,7 @@ export function cover(
   // A dry run that only learns which sizes are wanted (see ladder.ts) draws nothing.
   if (ladder.rec) return;
   // Where the visible window sits on the photo: the template's own spot, moved only to keep faces in frame.
-  const c = cropFor(img, dw, dh, w, h, fy);
+  const c = cropFor(img, dw, dh, w, h, fy, fx);
   const dx = x + (w - dw) * c.fx;
   const dy = y + (h - dh) * c.fy;
   noteCover(img, m, dx, dy, dw, dh, x, y, w, h);
@@ -236,8 +237,11 @@ export function grain(ctx: CanvasRenderingContext2D, alpha: number, w = 360, h =
     grainCanvas.width = grainCanvas.height = 256;
     const g = grainCanvas.getContext('2d')!;
     const d = g.createImageData(256, 256);
+    // seeded, so a post is the same bytes every time the app is opened (not only within one session)
+    let seed = 12345;
     for (let i = 0; i < d.data.length; i += 4) {
-      const v = Math.random() * 255;
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      const v = (seed / 4294967296) * 255;
       d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
       d.data[i + 3] = 255;
     }

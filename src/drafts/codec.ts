@@ -2,13 +2,19 @@ import type { Draft } from '../ui/Editor';
 import { TEMPLATES } from '../templates';
 import { loadFile, PREVIEW_SIDE } from '../engine/photo';
 import { normalizeType, type TypeSel } from '../engine/typestyle';
-import { defaultSeq } from '../engine/seq';
+import { defaultSeq, seqFields, seqOfLength, seqSlots } from '../engine/seq';
 import type { CropBias, Img, PhotoInfo, SeqSlide } from '../engine/types';
 import type { FilterId } from '../engine/photo';
 import { defaultGrid, type GridStyle } from '../engine/layout';
 import type { PhotoRecord } from './db';
 import { normalizeReel } from '../engine/beat/choice';
 import type { ReelMusic } from '../music/types';
+import { JOBS } from '../creator/jobs';
+import { withPerFrame } from '../engine/doc/compile';
+import { docById, perFrameFor } from '../creator/panels/model';
+import { withItems } from '../creator/draft';
+import { NEUTRAL_KIT } from '../creator/neutral';
+import { JOB_IDS, DEFAULT_CREATOR_TYPE, TYPE_PAIRS, creatorState, type CreatorState, type CreatorType, type TypePair, type Fmt, type FrameId, type JobId, type Swatch } from '../creator/contract';
 
 /**
  * Draft ⇄ stored form.
@@ -20,13 +26,47 @@ import type { ReelMusic } from '../music/types';
  * A record from a NEWER app (version above VERSION) or one of a template this build no longer has is "can't open": the card on Home
  * says so and offers Delete. Home and the list never parse `json`, so one bad record can never break them.
  */
-export const VERSION = 1;
+export const VERSION = 3;
 
 type Json = Record<string, unknown>;
-const MIGRATIONS: Record<number, (j: Json) => Json> = {};
+// v1 → v2 (Creator R1): v2 adds the optional `creator` field. Nothing to rewrite: a v1 record decodes unchanged.
+// v2 → v3 (Creator fix-2): items. An R1 Creator draft is 1 item: its old single-item words are copied to item 1 (`b1.name|price|note`); the old keys stay
+// (a template that has not been ported yet still reads them). Personal drafts are untouched.
+// Which item field an old single-item key becomes (same name unless listed). Data-driven per template: a key moves only when the template now has
+// `b1.<field>` AND the old key is not a shared field of the template (Offer keeps `title` as its shared "what it covers", so it never becomes b1.name).
+const OLD_ALIAS: Record<string, string> = { title: 'name', sub: 'note' };
+const OLD_ORDER = ['name', 'title', 'price', 'sub', 'note', 'd1', 'd2', 'd3'];
+export function itemOneOf(text: Record<string, unknown>, tplId?: string): Record<string, string> {
+  const tpl = tplId ? TEMPLATES.find((t) => t.id === tplId) : undefined;
+  const out: Record<string, string> = {};
+  if (!tpl) return out;
+  const keys = new Set(tpl.fields.map((f) => f.key));
+  for (const from of OLD_ORDER) {
+    const v = text[from];
+    const to = 'b1.' + (OLD_ALIAS[from] ?? from);
+    // A shared field of the new template keeps its key; `name` wins over `title`; an item-1 word that is already there is never overwritten.
+    if (typeof v !== 'string' || v === '' || keys.has(from) || !keys.has(to) || out[to] !== undefined || typeof text[to] === 'string') continue;
+    out[to] = v;
+  }
+  return out;
+}
+const MIGRATIONS: Record<number, (j: Json) => Json> = {
+  1: (j) => j,
+  2: (j) => {
+    if (!j.creator || typeof j.creator !== 'object') return j;
+    const text = (j.text && typeof j.text === 'object' ? j.text : {}) as Record<string, unknown>;
+    return { ...j, text: { ...text, ...itemOneOf(text, typeof j.tpl === 'string' ? j.tpl : undefined) } };
+  },
+};
+
+/**
+ * The version a draft is written with: 3 only when it carries the Creator field, else 1, so Personal drafts stay readable by an older build
+ * (an OTA rollback, the v3 channel) and only a Creator draft needs the new reader.
+ */
+export const versionOf = (d: Pick<Draft, 'creator'>) => (d.creator ? 3 : 1);
 
 type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'focus' | 'sharp' | 'blocky'>;
-type StoredPhoto = { p: string; info?: StoredInfo };
+type StoredPhoto = { p: string; info?: StoredInfo; cut?: number };
 type StoredSpare = StoredPhoto & { crop: CropBias };
 
 type StoredDraft = {
@@ -43,7 +83,9 @@ type StoredDraft = {
   seq?: SeqSlide[];
   spare?: StoredSpare[];
   /** Beat templates only (music R1). Self-versioned, so the draft format stays at VERSION 1 and an older build just ignores it. */
-  reel?: { v: number; len: string; tr: string; music?: ReelMusic };
+  reel?: { v: number; len: string; tr: string; music?: ReelMusic; motion?: string };
+  /** Creator R1 posts (record version 2): the job, format and Look. The kit is NOT stored: drafts read the live kit. */
+  creator?: CreatorState;
 };
 
 /** This build cannot open the record: a newer format, a template that is gone, or damaged data. */
@@ -80,7 +122,7 @@ const keepInfo = (i?: PhotoInfo): StoredInfo | undefined =>
 
 /** `idOf` gives the stored id of a photo file (every file of the draft has one by the time the draft is encoded). */
 export function encode(d: Draft, idOf: (f: File) => string): string {
-  const ph = (i: Img): StoredPhoto => ({ p: idOf(i.src!), info: keepInfo(i.info) });
+  const ph = (i: Img): StoredPhoto => ({ p: idOf(i.src!), info: keepInfo(i.info), cut: i.cut });
   const out: StoredDraft = {
     tpl: d.tpl.id,
     // A sample photo or an empty spot has no file: it stays null and the template's sample shows again.
@@ -97,8 +139,9 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
     spare: d.spare?.filter((s) => s.img.src).map((s) => ({ ...ph(s.img), crop: s.crop })),
   };
   // Written for beat templates only: `v` is the reel object's own version (an unknown one reads as the defaults, never "can't open").
-  const reel = normalizeReel(d.reel, d.tpl);
-  if (reel) out.reel = { v: 1, len: reel.len, tr: reel.tr, ...(reel.music ? { music: { ...reel.music } } : {}) };
+  const reel = normalizeReel(d.reel, d.tpl, false, !!d.creator);
+  if (reel) out.reel = { v: 1, len: reel.len, tr: reel.tr, ...(reel.music ? { music: { ...reel.music } } : {}), ...(reel.motion ? { motion: reel.motion } : {}) };
+  if (d.creator) out.creator = d.creator;
   return JSON.stringify(out);
 }
 
@@ -110,6 +153,42 @@ export function photoIdsIn(json: string): string[] {
   } catch {
     return [];
   }
+}
+
+const SWATCHES: Swatch[] = ['tint', 'mid', 'deep'];
+const HEX = /^#[0-9a-fA-F]{6}$/;
+/** A stored `creator` field read defensively: anything unknown (a newer build's job, a bad value) is dropped to the safe value, never "can't open". */
+function normalizeCreator(c: unknown): CreatorState | undefined {
+  const o = c as Partial<CreatorState> | undefined;
+  if (!o || typeof o !== 'object' || !JOB_IDS.includes(o.job as JobId)) return undefined;
+  const job = JOBS[o.job as JobId];
+  const l = (o.look ?? {}) as Partial<CreatorState['look']>;
+  const def = job.defaults(NEUTRAL_KIT);
+  const ty = (o.type ?? {}) as Partial<CreatorType>;
+  const type: CreatorType = {
+    pair: TYPE_PAIRS.includes(ty.pair as TypePair) ? (ty.pair as TypePair) : DEFAULT_CREATOR_TYPE.pair,
+    size: ty.size === 'S' || ty.size === 'L' ? ty.size : 'M',
+    case: ty.case === 'upper' ? 'upper' : 'normal',
+    align: ty.align === 'centre' ? 'centre' : 'start',
+  };
+  const per = Number(o.perFrame);
+  const show: Record<string, boolean> = {};
+  if (o.show && typeof o.show === 'object') for (const [k, v] of Object.entries(o.show)) if (typeof v === 'boolean') show[k] = v;
+  // R1 fix-3: layout id per photos-per-frame count; absent/unknown = that count's default (an id the format lacks is ignored at draw time)
+  const layout: Record<number, string> = {};
+  if (o.layout && typeof o.layout === 'object') for (const [k, v] of Object.entries(o.layout)) if (/^[1-4]$/.test(k) && typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v)) layout[Number(k)] = v;
+  return creatorState(job.id, job.formats.includes(o.fmt as Fmt) ? (o.fmt as Fmt) : job.formats[0], {
+      style: l.style === 'bold' ? 'bold' : 'elegant',
+      size: l.size === 'S' || l.size === 'L' ? l.size : 'M',
+      frame: job.options.frames.includes(l.frame as FrameId) ? (l.frame as FrameId) : def.frame,
+      swatch: SWATCHES.includes(l.swatch as Swatch) ? (l.swatch as Swatch) : 'tint',
+      ...(HEX.test(String(l.paper)) ? { paper: String(l.paper) } : {}),
+      ...(HEX.test(String(l.ink)) ? { ink: String(l.ink) } : {}),
+      // M1: absent = Lively (additive; a draft saved before motion reads back unchanged)
+      ...(l.motion === 'calm' || l.motion === 'lively' || l.motion === 'bold' || l.motion === 'none' ? { motion: l.motion } : {}),
+    },
+    { type, perFrame: Number.isInteger(per) && per >= 1 && per <= 8 ? per : 1, show, layout, src: o.src === 'today' ? 'today' : undefined },
+  );
 }
 
 /** Parses and migrates; throws CantOpen. */
@@ -166,7 +245,11 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
     }
   };
   await Promise.all(Array.from({ length: Math.min(3, refs.length) }, worker));
-  const pick = (r: StoredPhoto | null) => (r ? (imgs.get(r.p) ?? null) : null);
+  const pick = (r: StoredPhoto | null) => {
+    const img = r ? (imgs.get(r.p) ?? null) : null;
+    // the cut belongs to this spot's copy of the picture (the same file may sit in two spots)
+    return img && typeof r!.cut === 'number' && isFinite(r!.cut) ? { ...img, cut: r!.cut } : img;
+  };
   // A record written by an older build may lack fields; the template's own defaults fill the gaps (a missing `seq` is the default slide set).
   const seq = j.seq ?? (tpl.seq ? defaultSeq(tpl.seq) : undefined);
   const want = j.seq ? rawIn.length : Math.max(tpl.slots, rawIn.length);
@@ -190,7 +273,36 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   });
   if (spare.length) draft.spare = spare;
   // A record without `reel`, with a newer one or with odd values opens on Short / Auto; a template that is no longer a beat template ignores it.
-  const reel = normalizeReel(j.reel, tpl, true);
+  const reel = normalizeReel(j.reel, tpl, true, !!j.creator);
   if (reel) draft.reel = reel;
+  const creator = normalizeCreator(j.creator);
+  if (creator) {
+    draft.creator = creator;
+    // S1 (an R1 record has no `seq` and no per-item words): an R1 Price list re-seeds its rows from the kit, an R1 Offer opens with every photo it had
+    if (!j.seq && tpl.seq) {
+      const spec = tpl.seq;
+      if (spec.fixed && !Object.keys(j.text ?? {}).some((k) => /^b\d+\./.test(k))) {
+        const seeded = withItems(draft, 0);
+        draft.seq = seeded.seq;
+        draft.text = { ...seeded.text, ...j.text };
+        draft.raw = Array.from({ length: seeded.raw.length }, (_, i) => draft.raw[i] ?? null);
+        draft.crop = Array.from({ length: seeded.raw.length }, (_, i) => draft.crop[i] ?? 'auto');
+      } else if (!spec.fixed) {
+        const n = Math.min(spec.max, Math.max(spec.min, raw.filter(Boolean).length));
+        const sq = seqOfLength(spec, n);
+        const slots = seqSlots(tpl, sq);
+        draft.seq = sq;
+        draft.raw = Array.from({ length: slots }, (_, i) => draft.raw[i] ?? null);
+        draft.crop = Array.from({ length: slots }, (_, i) => draft.crop[i] ?? 'auto');
+        draft.text = { ...Object.fromEntries(seqFields(tpl, sq).map((f) => [f.key, f.value])), ...j.text };
+      }
+    }
+    // a perFrame the doc doesn't allow (or an R1 record with none) opens at the doc's own number
+    const rawPer = (j.creator as { perFrame?: unknown } | undefined)?.perFrame;
+    // (a Reel has no pages and keeps the number for the way back to a post)
+    if (tpl.seq || typeof rawPer !== 'number') creator.perFrame = perFrameFor(docById(tpl.id), typeof rawPer === 'number' ? rawPer : undefined);
+    // fix-2: the draft's items-per-frame decides how many slides the seq makes (SeqSpec.perPage is per template, so a copy carries this draft's number)
+    if (draft.tpl.seq && creator.perFrame !== (draft.tpl.seq.perPage ?? 1)) draft.tpl = withPerFrame(draft.tpl, creator.perFrame);
+  }
   return draft;
 }

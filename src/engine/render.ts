@@ -10,7 +10,9 @@ import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, TILE_H, TILE_W, typ
 import { seqPages } from './seq';
 import { planFor } from './beat/plan';
 import { beatClock } from './beat/clock';
-import { activeAt, compose, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
+import { activeAt, compose, drift, driftOf, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
+import { strengthOf } from './trans/auto';
+import { markLog, type CreatorDraw } from '../creator/contract';
 import { FPS, type BeatClock, type BeatSource, type BeatTiming, type ReelLen, type TransitionId } from './beat/types';
 
 export type RenderInput = {
@@ -35,7 +37,9 @@ export type RenderInput = {
    * Beat templates: the length, the transition and (later) the song's timing. Missing means the Short plan with no music and no
    * transitions (a Home card).
    */
-  reel?: { len: ReelLen; tr: TransitionId; music?: BeatSource };
+  reel?: { len: ReelLen; tr: TransitionId; music?: BeatSource; /** Motion strength (default: the song's tag, else Lively). */ motion?: 'calm' | 'lively' | 'bold' };
+  /** Creator posts: the kit, Look and format (B0 seam 6: a Creator post never carries the Postique watermark, whatever `watermark` says). */
+  creator?: CreatorDraw;
 };
 
 /** Part of the design to show, in design units. Used to show one carousel slide or puzzle tile. */
@@ -89,7 +93,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   // exactly 3.2 s (frame 96) is a video frame, not the still: `video` says so.
   const still = !!timing && !!spec && !video && t === STILL_TIME;
   const tt = still && timing && spec ? stillSeconds(spec, timing) : t;
-  const clock = timing ? beatClock(timing, tt, input.template.slots) : undefined;
+  const clock = timing ? { ...beatClock(timing, tt, input.template.slots), still } : undefined;
   // Transitions run on a whole video frame only: not on a view of a strip, a profile or a dry run, and never on a still (a saved picture, a
   // thumbnail): no wash, no glitch, whatever the music's timing puts near that moment.
   const live = !!clock && !!timing && !!spec && !!input.reel && !still && !view && !input.strip && !ladder.rec;
@@ -113,7 +117,8 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
         g.clip();
       }
       pre?.();
-      input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk });
+      if (markLog.on) markLog.base = g.getTransform();
+      input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator });
     } finally {
       restoreStyle(prevStyle);
       g.restore();
@@ -122,7 +127,9 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
 
   const cw = canvas.width;
   const ch = canvas.height;
-  const frozenKey = (cut: number, side: 'in' | 'out') => `${inputId(input)}:${cut}:${side}:${cw}x${ch}`;
+  // The schedule hash is in the key: a new song, strength or transition changes the schedule, and a frozen frame of the old one must not be reused.
+  const hash = act?.hash ?? up?.act.hash ?? '';
+  const frozenKey = (cut: number, side: 'in' | 'out') => `${inputId(input)}:${hash}:${cut}:${side}:${cw}x${ch}`;
   /** The frozen side of a cut: the incoming frame at the cut ('in') or the outgoing one just before it ('out'), painted once. */
   const freeze = (cut: number, at: number, side: 'in' | 'out') =>
     frozen(canvas, frozenKey(cut, side), cw, ch, (cv) => {
@@ -159,6 +166,8 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       }
     }
   }
+  // Auto's drift: a slow 1.00 to 1.03 scale of the finished window frame, so Auto never equals a named transition frame for frame.
+  if (act && act.change && act.change.drift > 1) drift(canvas, ctx, cw, ch, driftOf(act));
   // The next frame opens a mix window: get its frozen side ready now (a frame before the window, so the window's frames cost only the mix).
   if (up) {
     if (up.kind === 'in') freeze(up.act.cut, up.act.at, 'in');
@@ -166,7 +175,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
     else if (!act) keepAsFrozen(canvas, frozenKey(up.act.cut, 'out'), cw, ch, canvas);
   }
   if (input.guides && isPuzzle(input.template)) tileGuides(ctx, input.template, w, h);
-  if (input.watermark) watermark(ctx, isLightAtMark(input.template, input.accent, input.grid), w, h);
+  if (input.watermark && !input.creator) watermark(ctx, isLightAtMark(input.template, input.accent, input.grid), w, h);
   if (input.strip) drawStrip(ctx, input.strip);
   if (canvas.clientWidth) {
     if (input.marks?.length) drawMarks(ctx, input.marks, canvas.width / canvas.clientWidth);
@@ -183,12 +192,12 @@ const inputId = (i: object) => ids.get(i) ?? (ids.set(i, ++idSeq), idSeq);
 const hashOf = (s: string) => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7);
 
 /** The compiled beat plan of an input whose template has one (Short with no music when the input asks for none). */
-export function inputTiming(input: { template: Template; reel?: { len: ReelLen; music?: BeatSource } }): BeatTiming | undefined {
+export function inputTiming(input: { template: Template; reel?: { len: ReelLen; music?: BeatSource; motion?: 'calm' | 'lively' | 'bold' } }): BeatTiming | undefined {
   const spec = input.template.beat;
   if (!spec) return undefined;
   const len = input.reel?.len;
   const offered = spec.lengths ?? ['short', 'long'];
-  return planFor(spec, len && offered.includes(len) ? len : offered[0], input.reel?.music);
+  return planFor(spec, len && offered.includes(len) ? len : offered[0], input.reel?.music, strengthOf({ reel: input.reel?.motion, song: input.reel?.music?.motion }));
 }
 
 /** How long the video is, in seconds: the plan's length for a beat template, else the template's own. The one place the length is read. */
@@ -225,8 +234,8 @@ function tileGuides(ctx: CanvasRenderingContext2D, tpl: Template, w: number, h: 
 }
 
 /** Slides of a variable-slide carousel with this draft's body slides; undefined for every other template (and for a draft with no `seq`: the default count). */
-export function inputSeqPages(input: { template: Template; seq?: SeqSlide[] }) {
-  return input.template.seq && input.seq ? seqPages(input.template.seq, input.seq) : undefined;
+export function inputSeqPages(input: { template: Template; seq?: SeqSlide[]; text?: Record<string, string> }) {
+  return input.template.seq && input.seq ? seqPages(input.template.seq, input.seq, input.text) : undefined;
 }
 
 /** Size of one visible frame in design units: a slide for carousels, the story or whole puzzle otherwise. */
@@ -236,7 +245,7 @@ export function frameSize(t: Template, layoutId?: string) {
 }
 
 /** How many slides this input's carousel has (the draft's own count for a variable-slide carousel). */
-export function inputPages(input: { template: Template; grid?: { layout?: string }; seq?: SeqSlide[] }) {
+export function inputPages(input: { template: Template; grid?: { layout?: string }; seq?: SeqSlide[]; text?: Record<string, string> }) {
   return pagesOf(input.template, layoutOf(input.template, input.grid?.layout), inputSeqPages(input));
 }
 

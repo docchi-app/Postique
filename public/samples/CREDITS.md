@@ -1,9 +1,10 @@
 # Sample photo credits
 
-Every sample photo is from [Unsplash](https://unsplash.com) under the standard
-[Unsplash License](https://unsplash.com/license) (free to use, including commercially, no permission or credit needed).
+Sample photos are from [Unsplash](https://unsplash.com) under the standard [Unsplash License](https://unsplash.com/license),
+or from [Pixabay](https://pixabay.com) under the [Pixabay Content License](https://pixabay.com/service/license-summary/): each row names its own.
+Both are free to use, including commercially, with no permission or credit needed.
 No Unsplash+ (premium) image is used. Photographers are credited here and in the app (About / Photo credits).
-Files are re-encoded to WebP (and a JPEG fallback) at two sizes; nothing else is changed.
+Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/after pair is also cropped to 4:5.
 
 | File | Source | Photographer | Licence | Fetched |
 | --- | --- | --- | --- | --- |
@@ -59,3 +60,5 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; nothing else is
 | `friends-citylights.e528e7` (thumb/, full/) | https://unsplash.com/photos/five-people-sit-on-a-hilltop-overlooking-a-distant-city-AULkWeKzjWs | Mohammad mahdi kazemi (@shotbymmk) | Unsplash License | 2026-12-14 |
 | `friends-roadtrip.96aac9` (thumb/, full/) | https://unsplash.com/photos/a-group-of-people-standing-on-top-of-a-car-pnYU-KbKfAE | Fabio Traina (@fabiotraina) | Unsplash License | 2026-12-14 |
 | `friends-two-now.4f704b` (thumb/, full/) | https://unsplash.com/photos/two-women-sitting-on-cliff-looking-at-the-ocean-ysiOlHXJM38 | Joshua Sazon (@joshuasazon) | Unsplash License | 2026-12-14 |
+| `cake-before.04158b` (thumb/, full/) | https://unsplash.com/photos/p6ds-QYulcs | ☀️Shine_ Photos (@lara_corviello) | Unsplash License | 2026-12-22 |
+| `cake-after.d687d0` (thumb/, full/) | https://pixabay.com/photos/cake-food-dessert-delicious-baking-3669245/ | imazite | Pixabay Content License | 2026-12-22 |

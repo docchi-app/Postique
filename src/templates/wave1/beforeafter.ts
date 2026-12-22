@@ -60,7 +60,11 @@ type PairOpts = {
   footIsCta: boolean;
   lb: string;
   la: string;
+  view: View;
 };
+
+/** How a pair is shown: side by side, one over the other, or one picture split down the middle. */
+type View = 'side' | 'top' | 'split';
 
 /** One pair slide: kicker + counter, a hook or label, the two photos with chips and an arrow, and a foot line. */
 function pair(ctx: CanvasRenderingContext2D, x: number, t: number, before: Img | undefined, after: Img | undefined, accent: string, o: PairOpts) {
@@ -68,14 +72,19 @@ function pair(ctx: CanvasRenderingContext2D, x: number, t: number, before: Img |
   header(ctx, x, up(o.kicker).slice(0, 34), o.i, o.n, 'rgba(245,245,245,0.6)', label);
   // Hook (cover) or the pair's label (body).
   ctx.fillStyle = WHITE;
-  const hs = o.big ? 40 : 32;
+  const top = o.view === 'top';
+  const hs = o.big && !top ? 40 : 32;
   const hl = fitLines(ctx, antonFor(o.head), up(o.head), SW - M * 2, 2, isDevanagari(o.head) ? hs - 8 : hs, 24, 0.92, 'ba head ' + o.i);
-  const hBase = 128 - (hl.lines.length - 1) * hl.lead;
+  const hBase = (top ? (hl.lines.length > 1 ? 120 : 108) : 128) - (hl.lines.length - 1) * hl.lead;
   rise(ctx, hprog(prog(t, 0.1, 0.5)), 6, () => paintLines(ctx, hl, x + M, hBase, { t, start: 0.1 }));
-  // The pair: same size, side by side.
-  const py = 160;
-  const ph = 232;
-  const pw = (SW - M * 2 - 8) / 2;
+  // The pair: same size in every view.
+  const split = o.view === 'split';
+  const py = top ? 134 : 160;
+  const ph = top ? 129 : 232;
+  const pw = top || split ? SW - M * 2 : (SW - M * 2 - 8) / 2;
+  const ax = top || split ? x + M : x + M + pw + 8;
+  const ay = top ? py + ph + 8 : py;
+  const mid = x + SW / 2;
   const kb = prog(t, 0.2, 0.5);
   const ka = prog(t, 0.6, 0.5);
   ctx.save();
@@ -84,15 +93,28 @@ function pair(ctx: CanvasRenderingContext2D, x: number, t: number, before: Img |
   ctx.restore();
   ctx.save();
   ctx.globalAlpha *= ka;
-  photoIn(ctx, after, () => rrect(ctx, x + M + pw + 8, py, pw, ph, 6), x + M + pw + 8 + (1 - ka) * 12, py, pw, ph);
+  if (split) {
+    ctx.beginPath();
+    ctx.rect(mid, py, pw / 2, ph);
+    ctx.clip();
+  }
+  photoIn(ctx, after, () => rrect(ctx, ax, ay, pw, ph, 6), ax + (split ? 0 : (1 - ka) * 12), ay, pw, ph);
   ctx.restore();
+  if (split && ka > 0) {
+    ctx.save();
+    ctx.globalAlpha *= ka;
+    ctx.fillStyle = WHITE;
+    ctx.fillRect(mid - 1, py, 2, ph);
+    ctx.restore();
+  }
   if (kb > 0) chip(ctx, o.lb, x + M + 8, py + 8, chrome(ctx, x + M + 8, py + 8, 80, 28), INK, 'ba before');
-  if (ka > 0) chip(ctx, o.la, x + M + pw + 16, py + 8, accent, onColour(accent, INK, WHITE), 'ba after');
+  if (ka > 0) chip(ctx, o.la, (split ? mid : ax) + 8, ay + 8, accent, onColour(accent, INK, WHITE), 'ba after');
   // The arrow between them, on a round badge across the gap.
   const ak = prog(t, 0.9, 0.4, easeBack);
   if (ak > 0) {
     ctx.save();
-    ctx.translate(x + SW / 2, py + ph / 2);
+    ctx.translate(mid, top ? py + ph + 4 : py + ph / 2);
+    if (top) ctx.rotate(Math.PI / 2);
     ctx.scale(ak, ak);
     ctx.beginPath();
     ctx.arc(0, 0, 18, 0, TAU);
@@ -132,21 +154,21 @@ function pair(ctx: CanvasRenderingContext2D, x: number, t: number, before: Img |
 /** Example copy (both looks in one set) for the owner's review: Hinglish from the brief's bank [41], Hindi in Devanagari. */
 export const beforeAfterCopy = {
   hinglish: {
-    kicker: 'bridal mehendi · 4 ghante',
+    kicker: 'custom cake · 4 ghante',
     head: 'pehle vs baad: farak khud dekh lo',
     lb: 'pehle',
     la: 'baad',
-    cta: 'date book karne ke liye DM karo',
+    cta: 'apna cake order karne ke liye DM karo',
     p2: 'kone wali table',
     p3: 'darwaza',
     swipe: 'agla dekho →',
   },
   hindi: {
-    kicker: 'दुल्हन की मेहंदी · 4 घंटे',
+    kicker: 'कस्टम केक · 4 घंटे',
     head: 'पहले और बाद: फ़र्क़ ख़ुद देख लो',
     lb: 'पहले',
     la: 'बाद',
-    cta: 'बुकिंग के लिए DM करो',
+    cta: 'केक ऑर्डर करने के लिए DM करो',
     p2: 'कोने वाली टेबल',
     p3: 'दरवाज़ा',
     swipe: 'अगला देखो →',
@@ -158,7 +180,17 @@ const pairCells = (x: number) => [
   [x + M, 160, 156, 232],
   [x + M + 164, 160, 156, 232],
 ];
+const topCells = (x: number) => [
+  [x + M, 134, 320, 129],
+  [x + M, 271, 320, 129],
+];
+const splitCells = (x: number) => [
+  [x + M, 160, 160, 232],
+  [x + M + 160, 160, 160, 232],
+];
 const ONE: Layout = { id: 'ba-1', name: '1 pair', nameHi: '1 जोड़ी', pages: 1, cells: cellsFrom(SW, pairCells(0)) };
+const ONE_TOP: Layout = { id: 'ba-1-top', name: 'Top and bottom', nameHi: 'ऊपर-नीचे', pages: 1, cells: cellsFrom(SW, topCells(0)) };
+const ONE_SPLIT: Layout = { id: 'ba-1-split', name: 'Split in half', nameHi: 'आधा-आधा', pages: 1, cells: cellsFrom(SW, splitCells(0)) };
 const THREE: Layout = {
   id: 'ba-3',
   name: '3 pairs',
@@ -169,6 +201,8 @@ const THREE: Layout = {
   text: { kicker: 'one week · three glow-ups' },
   hinglish: { kicker: 'ek hafta · teen glow-ups' },
 };
+const THREE_TOP: Layout = { ...THREE, id: 'ba-3-top', name: '3 pairs, top and bottom', nameHi: '3 जोड़ी, ऊपर-नीचे', cells: cellsFrom(SW * 3, [0, 1, 2].flatMap((i) => topCells(SW * i))) };
+const viewOf = (id?: string): View => (id?.endsWith('-top') ? 'top' : id?.endsWith('-split') ? 'split' : 'side');
 
 export const beforeAfterTpl: Template = {
   id: 'w1-beforeafter',
@@ -181,25 +215,25 @@ export const beforeAfterTpl: Template = {
   slots: 6,
   duration: 4,
   accents: ['#D7FF3D', '#FF5FA2', '#FF8A3D', '#F5F5F5'],
-  samples: ['hands-linked', 'mehendi-hands', 'cafe-window', 'coffee-view', 'delhi-lane', 'jaipur-gate'],
-  layouts: [ONE, THREE],
+  samples: ['cake-before', 'cake-after', 'cafe-window', 'coffee-view', 'delhi-lane', 'jaipur-gate'],
+  layouts: [ONE, ONE_TOP, ONE_SPLIT, THREE, THREE_TOP],
   noAuto: true,
   gridOptions: { spacing: false, corners: false, bg: false },
   fields: [
-    { key: 'kicker', label: 'What it is', labelHi: 'यह क्या है', value: 'bridal mehendi · 4 hours', group: ['The post', 'पोस्ट'] },
+    { key: 'kicker', label: 'What it is', labelHi: 'यह क्या है', value: 'custom cake · 4 hours', group: ['The post', 'पोस्ट'] },
     { key: 'head', label: 'Hook', labelHi: 'हुक', value: 'before vs after. no filter.' },
     { key: 'lb', label: 'Left label', labelHi: 'बायाँ लेबल', value: 'before' },
     { key: 'la', label: 'Right label', labelHi: 'दायाँ लेबल', value: 'after' },
-    { key: 'cta', label: 'Call to action', labelHi: 'कॉल टू ऐक्शन', value: 'DM “GLOW” to book your date' },
+    { key: 'cta', label: 'Call to action', labelHi: 'कॉल टू ऐक्शन', value: 'DM “CAKE” to order yours' },
     { key: 'p2', label: 'Pair 2 label', labelHi: 'जोड़ी 2 का लेबल', value: 'the corner table', group: ['Pairs 2 and 3 (3-pair look)', 'जोड़ी 2 और 3 (3 जोड़ी)'] },
     { key: 'p3', label: 'Pair 3 label', labelHi: 'जोड़ी 3 का लेबल', value: 'the doorway' },
     { key: 'swipe', label: 'Swipe line', labelHi: 'स्वाइप लाइन', value: 'swipe for the next one →' },
   ],
   copy: { hinglish: beforeAfterCopy.hinglish },
   draw({ ctx, t, photos, text, accent, grid }) {
-    const three = grid?.layout.id === THREE.id;
+    const three = grid?.layout.pages === 3;
     const N = three ? 3 : 1;
-    const base = { n: N, kicker: text.kicker || '', lb: text.lb || '', la: text.la || '' };
+    const base = { view: viewOf(grid?.layout.id), n: N, kicker: text.kicker || '', lb: text.lb || '', la: text.la || '' };
     if (onScreen(ctx, 0))
       pair(ctx, 0, t, photos[0], photos[1], accent, {
         ...base,

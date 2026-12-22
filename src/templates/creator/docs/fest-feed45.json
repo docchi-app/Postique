@@ -1,0 +1,294 @@
+{
+ "schema": 1,
+ "id": "cr-fest",
+ "job": "cr-fest",
+ "format": "feed45",
+ "items": {
+  "min": 1,
+  "max": 4,
+  "perPage": {
+   "default": 1,
+   "allowed": [
+    1,
+    2,
+    3
+   ]
+  },
+  "fields": [
+   {
+    "key": "name",
+    "label": [
+     "Name",
+     "नाम"
+    ],
+    "optional": true,
+    "placeholder": [
+     "Product name",
+     "प्रोडक्ट का नाम"
+    ]
+   },
+   {
+    "key": "price",
+    "label": [
+     "Price",
+     "दाम"
+    ],
+    "optional": true
+   }
+  ],
+  "photo": 1
+ },
+ "type": {
+  "pairs": [
+   "classic",
+   "modern",
+   "hand",
+   "display",
+   "mono"
+  ],
+  "sizes": [
+   "S",
+   "M",
+   "L"
+  ],
+  "cases": [
+   "normal",
+   "upper"
+  ],
+  "aligns": [
+   "start",
+   "centre"
+  ]
+ },
+ "frames": [
+  "tag",
+  "stamp",
+  "roundel",
+  "garland",
+  "print",
+  "scallop",
+  "deckle"
+ ],
+ "fields": [
+  {
+   "key": "greet",
+   "label": [
+    "Greeting",
+    "शुभकामना"
+   ],
+   "multiline": true,
+   "placeholder": [
+    "Happy Diwali",
+    "दिवाली की शुभकामनाएँ"
+   ]
+  },
+  {
+   "key": "date",
+   "label": [
+    "Orders open till",
+    "ऑर्डर कब तक"
+   ],
+   "optional": true,
+   "placeholder": [
+    "Sunday",
+    "रविवार"
+   ]
+  }
+ ],
+ "head": [],
+ "body": [
+  {
+   "k": "ground",
+   "grain": true
+  },
+  {
+   "k": "wordmark",
+   "x": 72,
+   "y": 72,
+   "size": 34,
+   "maxW": 520
+  },
+  {
+   "k": "plugin",
+   "name": "festMotif",
+   "box": {
+    "x": 72,
+    "y": 206,
+    "w": 936,
+    "h": 36
+   },
+   "part": "motif",
+   "args": {
+    "run": true
+   }
+  },
+  {
+   "k": "photo",
+   "box": {
+    "x": 72,
+    "y": 250,
+    "w": 936,
+    "h": 680
+   },
+   "zoom": 1.06,
+   "when": {
+    "items": "1"
+   },
+   "part": "hero",
+   "flow": "grow"
+  },
+  {
+   "k": "items",
+   "layout": "hero",
+   "layouts": true,
+   "area": {
+    "x": 72,
+    "y": 250,
+    "w": 936,
+    "h": 755
+   },
+   "loud": false,
+   "when": {
+    "items": "2+"
+   },
+   "noFull": true,
+   "fill": true,
+   "flow": "grow"
+  },
+  {
+   "k": "text",
+   "field": "greet",
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 975,
+    "w": 936,
+    "h": 170
+   },
+   "fit": {
+    "max": 112,
+    "min": 44,
+    "lines": 2
+   },
+   "loud": true,
+   "part": "greet",
+   "when": {
+    "items": "1"
+   },
+   "flow": "move"
+  },
+  {
+   "k": "text",
+   "field": "greet",
+   "role": "display",
+   "box": {
+    "x": 72,
+    "y": 1030,
+    "w": 800,
+    "h": 170
+   },
+   "fit": {
+    "max": 112,
+    "min": 44,
+    "lines": 2
+   },
+   "loud": true,
+   "part": "greet",
+   "when": {
+    "items": "2+"
+   },
+   "flow": "move"
+  },
+  {
+   "k": "plugin",
+   "name": "festOrder",
+   "box": {
+    "x": 72,
+    "y": 1150,
+    "w": 936,
+    "h": 84
+   },
+   "when": {
+    "items": "1"
+   },
+   "flow": "move"
+  },
+  {
+   "k": "plugin",
+   "name": "festOrder",
+   "box": {
+    "x": 72,
+    "y": 1216,
+    "w": 800,
+    "h": 84
+   },
+   "when": {
+    "items": "2+"
+   },
+   "flow": "move"
+  },
+  {
+   "k": "text",
+   "field": "name",
+   "of": "item",
+   "item": 0,
+   "role": "body",
+   "box": {
+    "x": 72,
+    "y": 1236,
+    "w": 560,
+    "h": 60
+   },
+   "fit": {
+    "max": 36,
+    "min": 26,
+    "lines": 1
+   },
+   "weight": 600,
+   "hideEmpty": true,
+   "when": {
+    "items": "1"
+   }
+  },
+  {
+   "k": "sticker",
+   "field": "price",
+   "of": "item",
+   "item": 0,
+   "shape": "price",
+   "at": {
+    "x": 1008,
+    "y": 1226,
+    "anchor": "right"
+   },
+   "h": 64,
+   "solid": true,
+   "when": {
+    "items": "1"
+   }
+  },
+  {
+   "k": "counter",
+   "at": {
+    "x": 900,
+    "y": 1262
+   },
+   "when": {
+    "items": "2+"
+   }
+  }
+ ],
+ "tail": [],
+ "motion": {
+  "parts": {
+   "motif": {
+    "move": "draw",
+    "t": 0.1
+   },
+   "greet": {
+    "move": "type",
+    "t": 0.5
+   }
+  }
+ }
+}
