@@ -1949,3 +1949,7 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
   opacity: 0.7;
   white-space: nowrap;
 }
+/* A picked photo adds its action row (Replace, Put back) under the strip: the panel drops its own padding so the row
+   shows whole in the shortest half sheet (a story's, under the view row). */
+.a-scroll > .h-panel.hz:has(> .h-actions) { padding-block: 0; }
+.a-scroll > .h-panel.hz > .h-actions { padding-top: 0; }
