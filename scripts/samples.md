@@ -5,8 +5,9 @@ Read the licence rules first; they are not optional.
 
 ## Rules
 
-1. **Licence.** Only the standard [Unsplash License](https://unsplash.com/license) (or, if really needed, Pexels).
-   **Never** an Unsplash+ (premium) image, anything from `plus.unsplash.com`, or anything marked Plus: that licence forbids
+1. **Licence.** Only the standard [Unsplash License](https://unsplash.com/license), the
+   [Pixabay Content License](https://pixabay.com/service/license-summary/) (never an AI-generated picture) or, if really needed, Pexels.
+   Put the photo's own licence in its `license` field: the credits name it. **Never** an Unsplash+ (premium) image, anything from `plus.unsplash.com`, or anything marked Plus: that licence forbids
    use in templates. Open the photo page and check it says "Free to use under the Unsplash License".
 2. **People.** No identifiable face. Backs of heads, hands, feet, silhouettes, faces turned away or out of focus are fine.
    A caption that names a person ("Riya, unbothered.") must never sit over an identifiable person.
@@ -33,6 +34,8 @@ Read the licence rules first; they are not optional.
      "alt": "One sentence describing the photo"
    }
    ```
+   A photo that is not fetched from Unsplash (Pixabay, or one cropped by hand) is committed under `qa/fixtures/` and named in
+   `"src"` (a repo path) in place of `photoPath`.
 3. Run `python3 scripts/samples.py` (needs Python 3 with Pillow built with WebP, and curl). It downloads the photo to
    `scripts/.raw` (not committed), writes
    `public/samples/thumb/<id>.<hash>.webp|jpg` (long side 480, aim ≤ 20 KB) and

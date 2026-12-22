@@ -22,6 +22,8 @@ import type { Draft } from '../ui/Editor';
 import { JOBS, templateFor } from './jobs';
 import { JOB_IDS, type Fmt, type JobId, type Kit } from './contract';
 import { kitImgs, placeholderImg } from './kitImgs';
+import { loadSamples, sampleImgs, samplesLoaded, SAMPLES } from '../engine/samples';
+import { beforeAfterTpl } from '../templates/wave1/beforeafter';
 import { NEUTRAL_KIT } from './neutral';
 import { kitPhoto, kitStore } from './kitStore';
 import * as kdb from './kitDb';
@@ -42,6 +44,35 @@ const jobsFor = (_k: Kit, real = true) => JOB_IDS.filter((j) => templateFor(j, J
 /** The jobs a post can be made of today (a price-list post with no list would be empty). */
 const postable = (k: Kit, jobs: JobId[]) => jobs.filter((j) => j !== 'cr-prices' || hasPriceList(k));
 /** Today's pick cycles the four everyday jobs; Customer love and Before / after are made on purpose, never suggested. */
+/*
+ * The Before / after card shows a sample pair (the same two photos as w1-beforeafter), never the kit's photos: a kit has no before/after photos,
+ * and two of the shop's product shots side by side would read as a change that never happened. Card only: a new post still opens with empty boxes.
+ * Until both are in (and offline) the card keeps the photo-slot placeholder.
+ */
+const BA_IDS = beforeAfterTpl.samples.slice(0, 2);
+let noPhoto: Img[] | null = null;
+const NO_PHOTO = () => (noPhoto ??= [placeholderImg()]);
+
+function useBaSamples(): Img[] | null {
+  const [imgs, setImgs] = useState<Img[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      void loadSamples(BA_IDS, 'thumb', true).then(() => {
+        if (!live || samplesLoaded(BA_IDS, 'thumb') < BA_IDS.length) return;
+        // Drawn as plain photos (no sample mark), so the card is composed like a shop's own pair.
+        setImgs(sampleImgs(BA_IDS, 'thumb').map((s, i) => ({ el: s.el, w: s.w, h: s.h, info: { ow: s.w, oh: s.h, state: 'done', refine: 'none', kind: 'none', faces: [], focus: SAMPLES[BA_IDS[i]].focus } }) as Img));
+      });
+    load();
+    window.addEventListener('online', load);
+    return () => {
+      live = false;
+      window.removeEventListener('online', load);
+    };
+  }, []);
+  return imgs;
+}
+
 const isToday = (j: JobId): j is TodayJob => j !== 'cr-love' && j !== 'cr-ba';
 /** How many cards the Creator side lists: its count on the Personal | Creator control. */
 export const creatorCount = (k: Kit | null) => jobsFor(k ?? NEUTRAL_KIT, !!k).length;
@@ -194,6 +225,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
   const ready = loaded.ids === ids;
   // No photo yet: every card shows the photo-slot placeholder.
   const drawPhotos = useMemo(() => (photos.length ? photos : [placeholderImg()]), [photos]);
+  const ba = useBaSamples();
   const shown = chip === null ? jobs : chip === 'today' ? [today.job] : jobs.filter((j) => j === CHIP_JOB[chip]);
   return (
     <>
@@ -211,7 +243,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
             <AddPricesCard key={j} lang={lang} i={i} onTap={() => setPl(true)} />
           ) : (
             <div className="cr-cell" key={j}>
-            <KitCard ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={drawPhotos} photoKey={ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, ownPhotosOnly(j) ? [] : kit.photoIds.slice(0, 3), false, j)} />
+            <KitCard ready={ready} tpl={templateOf(templateFor(j, JOBS[j].formats[0])!)!} jobId={j} kit={kit} hash={hash} photos={j === 'cr-ba' ? (ba ?? NO_PHOTO()) : drawPhotos} photoKey={j === 'cr-ba' ? (ba ? 'ba-sample' : 'ba-wait') : ids} lang={lang} i={i} busy={busy === j} onTap={() => void make(j, ownPhotosOnly(j) ? [] : kit.photoIds.slice(0, 3), false, j)} />
             {have[j] && (
               <button className="cr-startnew" disabled={!!busy} aria-label={t.startNewAria(t.jobs[j].name)} onClick={() => void make(j, ownPhotosOnly(j) ? [] : kit.photoIds.slice(0, 3), false, j, true)}>
                 {t.startNew}
