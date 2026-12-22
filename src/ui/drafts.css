@@ -1042,3 +1042,7 @@ button.setrow:active {
   border-radius: 50%;
   background: var(--accent);
 }
+
+/* Creator Home "Continue your post / Start new": nothing here deletes, so no danger red */
+.act-list.cr-askdraft button { color: var(--text); font-weight: 500; }
+.act-list.cr-askdraft button:first-child { font-weight: 800; }
