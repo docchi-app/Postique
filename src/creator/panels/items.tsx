@@ -48,8 +48,11 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
   // A short picture keeps only 12% off by itself, so its name bar may still show: say so, once
   const [askFor, setAskFor] = useState<unknown>(null);
   const short = chatPic && chatPic.h / chatPic.w < 1.2 ? chatPic.el : null;
+  const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!short || localStorage.getItem('pq.cutAsk')) return;
+    if (askFor && askFor !== short) return setAskFor(null); // left that photo: it does not come back
+    // the editor also mounts an inert copy of this panel to measure its height: that one must not use up the one showing
+    if (!short || root.current?.closest('[inert]') || localStorage.getItem('pq.cutAsk')) return;
     localStorage.setItem('pq.cutAsk', '1');
     setAskFor(short);
   }, [short]);
@@ -91,7 +94,7 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
     setCrItem(cur + dir);
   };
   return (
-    <div className="ci-items">
+    <div className="ci-items" ref={root}>
       {hasChat && (
         <>
           <div className="cr-hide">
