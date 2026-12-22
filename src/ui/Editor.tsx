@@ -1,3 +1,5 @@
+import { withCrop } from '../engine/crop';
+import { slotFixed } from '../engine/luma';
 import { Fragment, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, loadFiles, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { useBack } from '../platform/back';
@@ -14,7 +16,7 @@ import { bandsOf, isStory, lintText, SAFE_PRESETS, textBoxes, type SafePreset } 
 import { stripViewOf } from '../engine/strip';
 import { slotBoxes } from '../engine/luma';
 import './editor-v2.css';
-import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropBias, type Img, type SeqSlide, type Template } from '../engine/types';
+import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropBias, type CropPick, type Img, type Pan, type SeqSlide, type Template } from '../engine/types';
 import { inputPages } from '../engine/render';
 import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
@@ -67,6 +69,8 @@ import { loadCreatorFonts } from '../creator/fonts';
 
 /** Creator Recent: each picked file once (picking the same one again must not stack copies). */
 /** A new photo's crop. A chat screenshot keeps the top of the chat (the praise), under the header the engine always cuts. */
+/** A dragged photo has no named crop: no choice shows as picked. */
+const pickOf = (c: CropPick | undefined) => (c === undefined ? 'auto' : typeof c === 'string' ? c : ('' as CropBias));
 const freshCrop = (d: Draft): CropBias => (d.creator?.job === 'cr-love' ? 'top' : 'auto');
 
 const remembered = new Set<string>();
@@ -113,7 +117,7 @@ export type Draft = {
   /** Type style, text effect, text colour and text animation. */
   type: TypeSel;
   /** Per photo: which part to show when the photo is taller or wider than its spot. `auto` keeps faces in frame. */
-  crop: CropBias[];
+  crop: CropPick[];
   /** Variable-slide carousels: the body slides (id + variant, fixed when the slide was made). `raw` and `crop` follow the slot order of `slotMap`. */
   seq?: SeqSlide[];
   /** Photos of slides the person removed, kept so none is lost: "Not in your post" in the Photos tab. Never saved. */
@@ -177,7 +181,7 @@ export function sampleTiers(d: Draft): Tier[] {
 }
 
 /** A draft saved before type styles existed has no `type`; this fills it in. */
-export function withType(d: Omit<Draft, 'type' | 'crop'> & { type?: Partial<TypeSel> | null; crop?: CropBias[] }): Draft {
+export function withType(d: Omit<Draft, 'type' | 'crop'> & { type?: Partial<TypeSel> | null; crop?: CropPick[] }): Draft {
   return { ...d, type: normalizeType(d.type), crop: d.crop ?? Array(d.raw.length).fill('auto') };
 }
 
@@ -279,6 +283,8 @@ const V2S = {
     tools: 'Tools',
     how: 'How to use',
     crop: 'Crop',
+    putBack: 'Put back',
+    noMove: 'This design places the photo itself',
     back: 'Back',
     howGot: 'Got it',
     lineOf: (n: number, m: number) => `Line ${n} of ${m}`,
@@ -329,6 +335,8 @@ const V2S = {
     tools: 'औज़ार',
     how: 'कैसे इस्तेमाल करें',
     crop: 'क्रॉप',
+    putBack: 'वापस रखें',
+    noMove: 'इस डिज़ाइन में फ़ोटो की जगह तय है',
     back: 'वापस',
     howGot: 'समझ गया',
     lineOf: (n: number, m: number) => `पंक्ति ${n} / ${m}`,
@@ -543,18 +551,23 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const src = holding ? base : filtered;
     // The person's crop pick rides on a light copy, so changing it never redoes the filter or fades the preview.
     const pick = (im: Img, i: number) => {
-      const c = d.crop?.[i] && d.crop[i] !== 'auto' ? { ...im, bias: d.crop[i] } : im;
+      const c = withCrop(im, d.crop?.[i]);
       return c.cut === d.raw[i]?.cut ? c : { ...c, cut: d.raw[i]?.cut };
     };
     return userCount > 0 || ownPhotosOnly(d.creator?.job) ? src.map((im, i) => (d.raw[i] ? pick(im, i) : placeholderImg(i))) : src;
   }, [holding, base, filtered, userCount, d.raw, d.crop]);
+  // The dry run is slow next to a drag: it looks again once the finger has lifted.
+  const [panning, setPanning] = useState(false);
+  const cropSeen = useRef(d.crop);
+  if (!panning) cropSeen.current = d.crop;
+  const settledCrop = cropSeen.current;
   // Which photos may look soft where they sit, found by a quick dry run of the template (not the live canvas).
   // Sharpness arrives a moment after the photo (it is measured in a worker), so look again when it does.
   const [measured, bumpMeasured] = useReducer((n: number) => n + 1, 0);
   useEffect(() => onMeasured(bumpMeasured), []);
   const probed = useMemo(
-    () => probeSlots({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }),
-    [base, d.tpl, d.grid, d.raw, d.seq, d.creator], // eslint-disable-line react-hooks/exhaustive-deps
+    () => probeSlots({ template: d.tpl, photos: base.map((im, i) => withCrop(im, d.crop?.[i])), text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }),
+    [base, d.tpl, d.grid, d.raw, d.seq, d.creator, settledCrop], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const verdicts = useMemo(() => verdictsOf(probed, d.raw), [probed, d.raw, measured]);
   // Without a browser face finder, the bigger one is downloaded (about 2 MB) only when a photo would gain from it:
@@ -1221,6 +1234,32 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     if (d.creator) setCrItem(Math.max(0, crItems(d).findIndex((it) => it.slot === slot || it.slot2 === slot)));
     pickTool('photos', false);
   };
+  // Templates that paint photos their own way: no dragging there. (Single spots that frame themselves are found on screen.)
+  const fixedTpl = ['glitch', 'w3-ekdor', 'w3-wrapped12-reel'].includes(d.tpl.id) || d.creator?.job === 'cr-love';
+  const [fixedSpot, setFixedSpot] = useState(false);
+  useEffect(() => {
+    setFixedSpot(false);
+    if (sel === null) return;
+    const id = window.setTimeout(() => setFixedSpot(slotFixed(sel)), 450);
+    return () => window.clearTimeout(id);
+  }, [sel, slide, d.tpl]);
+  const photoFixed = fixedTpl || fixedSpot;
+  const movable = sel !== null && tab === 'photos' && !!d.raw[sel] && !photoFixed;
+  const setPan = (slot: number, pan: Pan) =>
+    set((x) => {
+      const crop = [...(x.crop ?? [])];
+      crop[slot] = pan;
+      return { ...x, crop };
+    });
+  const moved = sel !== null && typeof d.crop?.[sel] === 'object';
+  const putBack = () =>
+    sel !== null &&
+    (haptic(),
+    set((x) => {
+      const crop = [...(x.crop ?? [])];
+      crop[sel] = freshCrop(x);
+      return { ...x, crop };
+    }));
   // The box of the words being edited, outlined on the card in every state (the card never zooms: with the keyboard up it just fits the room left).
   const normTxt = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
   /** A dry render of the card with these words; `shrunk` counts what the fit code had to shrink (wave0 kit's shrinkLog). */
@@ -1777,6 +1816,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               }}
               onHold={setHolding}
               onTapSlot={tapSlot}
+              panSlot={movable ? sel! : undefined}
+              onPan={setPan}
+              onPanning={setPanning}
               onMark={setNote}
               onTime={ringTime}
               input={{
@@ -1943,7 +1985,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           </button>
           <Seg<CropBias>
             className="crop-seg"
-            value={d.crop?.[sel] ?? 'auto'}
+            value={pickOf(d.crop?.[sel])}
             options={[
               { id: 'auto', label: s.cropAuto },
               { id: 'top', label: s.cropTop },
@@ -1959,6 +2001,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               });
             }}
           />
+          {moved && (
+            <button className="chip put-back" onClick={putBack}>
+              {t2.putBack}
+            </button>
+          )}
+          {photoFixed && <span className="pan-note">{t2.noMove}</span>}
           {d.raw.length > 1 && (
             <button className="chip" onClick={() => swap(sel, order[(order.indexOf(sel) + 1) % order.length])}>
               ⇄ {s.swap}
@@ -2472,7 +2520,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 <Seg<CropBias>
                   className="crop-seg"
                   label={s.cropLabel}
-                  value={d.crop?.[sel] ?? 'auto'}
+                  value={pickOf(d.crop?.[sel])}
                   options={[
                     { id: 'auto', label: s.cropAuto },
                     { id: 'top', label: s.cropTop },
@@ -2488,6 +2536,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                     });
                   }}
                 />
+                {moved && (
+                  <button className="chip put-back" onClick={putBack}>
+                    {t2.putBack}
+                  </button>
+                )}
+                {photoFixed && <span className="pan-note">{t2.noMove}</span>}
               </div>
             ) : (
               <div className="hrow">

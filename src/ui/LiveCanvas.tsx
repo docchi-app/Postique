@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { cropLive } from '../engine/crop';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
 import { GridTween, resolveGrid } from '../engine/layout';
-import { hit, hitSlot } from '../engine/luma';
+import { drawCutOff, hit, hitSlot, panTarget } from '../engine/luma';
+import { MAX_PAN_ZOOM } from '../engine/crop';
 import { markAt } from '../engine/marks';
 import { PROFILE_SIZE, renderProfile } from '../engine/profile';
 import { frameSize, inputPages, inputSeconds, renderFrame, type RenderInput, type View } from '../engine/render';
 import { stripViewOf } from '../engine/strip';
-import { isCarousel, isPuzzle, SLIDE_H, SLIDE_W } from '../engine/types';
+import { isCarousel, isPuzzle, SLIDE_H, SLIDE_W , type Pan } from '../engine/types';
 import { planLadder, startLadder } from '../engine/ladder';
 import { ladder } from '../engine/resize';
 import { isNative } from '../platform';
@@ -18,6 +19,10 @@ import { isScrolling, onScrollEnd } from './scrolling';
 import { onSamples, samplesLoaded } from '../engine/samples';
 
 type Props = {
+  /** The photo slot that a finger on it drags, and two fingers zoom. */
+  panSlot?: number;
+  onPan?: (slot: number, pan: Pan) => void;
+  onPanning?: (on: boolean) => void;
   input: RenderInput;
   /** Change to play the animation from the start again (or from `replayFrom` seconds in). */
   replayKey?: unknown;
@@ -123,8 +128,44 @@ function springStep(cam: Cam, key: 'cx' | 'lw', vkey: 'vx' | 'vlw', target: numb
 type Cam = { cx: number; lw: number; vx: number; vlw: number; ready: boolean };
 
 /** Plays a template on a loop, only while on screen, after fonts have loaded. */
+type PanGesture = {
+  slot: number;
+  target: NonNullable<ReturnType<typeof panTarget>>;
+  /** Fingers, in canvas pixels. */
+  at: Map<number, { px: number; py: number; x: number; y: number }>;
+  now: Pan;
+  moved: boolean;
+  raf: number;
+};
+
+/** Midpoint of the fingers in the photo's drawing units, and how far apart two of them are on screen. */
+function pinchOf(p: PanGesture) {
+  const [a, b] = [...p.at.values()];
+  const mid = b ? p.target.local((a.px + b.px) / 2, (a.py + b.py) / 2) : p.target.local(a.px, a.py);
+  return { mid, gap: b ? Math.hypot(a.x - b.x, a.y - b.y) : 0 };
+}
+
+/** Moves the pan so the point of the photo under the fingers stays under them, and the frame stays full. */
+function panStep(p: PanGesture, was: ReturnType<typeof pinchOf>, is: ReturnType<typeof pinchOf>) {
+  const t = p.target;
+  const z0 = t.img.pan?.z ?? 1;
+  const [w0, h0] = [t.w / z0, t.h / z0];
+  const [cx, cy] = [t.bx + t.bw / 2, t.by + t.bh / 2];
+  const { z, u, v } = p.now;
+  const nz = was.gap > 0 && is.gap > 0 ? Math.min(MAX_PAN_ZOOM, Math.max(1, (z * is.gap) / was.gap)) : z;
+  const hold = (n: number, box: number, side: number) => (side <= box ? 0.5 : Math.min(1 - box / (2 * side), Math.max(box / (2 * side), n)));
+  p.now = {
+    z: nz,
+    u: hold(u + (was.mid[0] - cx) / (z * w0) - (is.mid[0] - cx) / (nz * w0), t.bw, nz * w0),
+    v: hold(v + (was.mid[1] - cy) / (z * h0) - (is.mid[1] - cy) / (nz * h0), t.bh, nz * h0),
+  };
+}
+
 export function LiveCanvas({
   input,
+  panSlot,
+  onPan,
+  onPanning,
   replayKey,
   replayFrom = 0,
   onTapAt,
@@ -150,6 +191,7 @@ export function LiveCanvas({
   audioClock,
   audioStart = 0,
 }: Props) {
+  const pan = useRef<PanGesture | null>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -501,6 +543,10 @@ export function LiveCanvas({
         cropLive.on = false;
         ladder.live = false;
       }
+      if (pan.current?.moved) {
+        const g2d = c.getContext('2d');
+        if (g2d) drawCutOff(g2d, pan.current.slot);
+      }
       drawnStamp = stamp();
       lastDraw = now;
       if (!holding) raf = requestAnimationFrame(loop);
@@ -548,6 +594,64 @@ export function LiveCanvas({
   // ---- Touch: hold to compare, drag to pan the strip, tap to place a photo ----
   const gest = useRef<{ x: number; y: number; t: number; lastX: number; lastT: number; vx: number; held: boolean; dragging: boolean; far: boolean; timer: number; cx0: number } | null>(null);
   const interactive = !!(onHold || onTapSlot || onMark || strip);
+  const pointOf = (e: PointerEvent) => ({ ...toCanvas(e), x: e.clientX, y: e.clientY });
+  /** A finger down on the chosen photo starts a drag; a second finger anywhere on the card makes it a pinch. */
+  const panDown = (e: PointerEvent<HTMLDivElement>) => {
+    const p = pan.current;
+    if (p) {
+      if (p.at.size < 2) {
+        p.at.set(e.pointerId, pointOf(e));
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      }
+      return true;
+    }
+    if (panSlot === undefined || wholeRef.current && strip) return false;
+    const at = pointOf(e);
+    const target = panTarget(panSlot, at.px, at.py);
+    if (!target) return false;
+    const z = target.img.pan?.z ?? 1;
+    pan.current = {
+      slot: panSlot,
+      target,
+      at: new Map([[e.pointerId, at]]),
+      now: { z, u: (target.bx + target.bw / 2 - target.x) / target.w, v: (target.by + target.bh / 2 - target.y) / target.h },
+      moved: false,
+      raf: 0,
+    };
+    return true;
+  };
+  const panMove = (e: PointerEvent<HTMLDivElement>, p: PanGesture) => {
+    const from = p.at.get(e.pointerId);
+    if (!from) return;
+    const at = pointOf(e);
+    // A small wobble is still a tap.
+    if (!p.moved && p.at.size === 1 && Math.hypot(at.x - from.x, at.y - from.y) < 6) return;
+    if (!p.moved) {
+      p.moved = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      onPanning?.(true);
+    }
+    const was = pinchOf(p);
+    p.at.set(e.pointerId, at);
+    panStep(p, was, pinchOf(p));
+    // One update per frame, however fast the finger reports.
+    if (!p.raf)
+      p.raf = requestAnimationFrame(() => {
+        p.raf = 0;
+        onPan?.(p.slot, p.now);
+      });
+  };
+  /** True when the lifted finger belonged to a drag that moved: it is not a tap then. */
+  const panUp = (e: PointerEvent<HTMLDivElement>, p: PanGesture) => {
+    p.at.delete(e.pointerId);
+    if (p.at.size) return true;
+    pan.current = null;
+    if (!p.moved) return false;
+    cancelAnimationFrame(p.raf);
+    onPan?.(p.slot, p.now);
+    onPanning?.(false);
+    return true;
+  };
   const tap = useRef<{ px: number; py: number } | null>(null);
 
   /** Pointer position in canvas pixels, for the hit test. */
@@ -560,6 +664,12 @@ export function LiveCanvas({
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button > 0 || profileRef.current) return;
     tap.current = null;
+    if (panDown(e)) {
+      // A plain tap on the chosen photo still counts as one.
+      if (!e.isPrimary) return;
+      gest.current = null;
+      return;
+    }
     const g = { x: e.clientX, y: e.clientY, t: performance.now(), lastX: e.clientX, lastT: performance.now(), vx: 0, held: false, dragging: false, far: false, timer: 0, cx0: cam.current.cx };
     g.timer = window.setTimeout(() => {
       if (gest.current === g && !g.dragging) {
@@ -570,6 +680,7 @@ export function LiveCanvas({
     gest.current = g;
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
+    if (pan.current) return panMove(e, pan.current);
     const g = gest.current;
     if (!g) return;
     const dx = e.clientX - g.x;
@@ -607,6 +718,15 @@ export function LiveCanvas({
     }
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
+    const p = pan.current;
+    if (p) {
+      const one = p.at.size === 1;
+      if (!panUp(e, p) && one && e.type !== 'pointercancel') {
+        const { px, py } = toCanvas(e);
+        tap.current = { px, py };
+      }
+      return;
+    }
     const g = gest.current;
     gest.current = null;
     if (!g) return;
@@ -677,7 +797,7 @@ export function LiveCanvas({
       ? PROFILE_SIZE
       : frameSize(input.template, input.grid?.layout);
   const style: CSSProperties = { aspectRatio: `${fs.w} / ${fs.h}`, viewTransitionName: vtName } as CSSProperties;
-  if (interactive) style.touchAction = strip ? 'pan-y' : 'manipulation';
+  if (interactive) style.touchAction = panSlot !== undefined ? 'none' : strip ? 'pan-y' : 'manipulation';
   return (
     <div
       ref={wrap}

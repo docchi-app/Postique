@@ -1,3 +1,4 @@
+import { noteFixed } from '../../engine/luma';
 /*
  * Year wrapped: 5 slides (wave 0 draft).
  * Concept: the year as an album you hold. A printed CD on the cover, then "most played", the tracklist, the vibe and
@@ -56,6 +57,7 @@ function disc(ctx: CanvasRenderingContext2D, img: Img | undefined, cx: number, c
   // The disc's own square is the box, so a tap on the disc (and only on it) picks the photo.
   const bias = discBias(img, r);
   circlePhoto(ctx, img, 0, 0, r, r - 1.5, bias.zoom, bias.fy);
+  noteFixed();
   ctx.restore();
 
   ctx.save();

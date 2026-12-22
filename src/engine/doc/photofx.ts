@@ -41,8 +41,8 @@ export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): I
   const hit = m.get(key);
   if (hit && hit.w === Math.round(img.w)) {
     // the pixels are cached, the person's crop pick is not: it can change on the same picture
-    if (hit.bias === img.bias) return hit;
-    const again = { ...hit, bias: img.bias };
+    if (hit.bias === img.bias && hit.pan === img.pan) return hit;
+    const again = { ...hit, bias: img.bias, pan: img.pan };
     m.set(key, again);
     return again;
   }

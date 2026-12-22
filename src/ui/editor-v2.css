@@ -1940,3 +1940,12 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .ci-cut > span { flex: 1; min-width: 0; font-size: 14px; }
 .ci-cut .round, .ci-cut .chip { min-width: 44px; height: 44px; flex: none; }
 .ci-cut :disabled { opacity: .35; }
+
+/* Drag and zoom a photo: the note where a design places the photo itself. */
+.pan-note {
+  flex: none;
+  align-self: center;
+  font-size: 12px;
+  opacity: 0.7;
+  white-space: nowrap;
+}

@@ -1,7 +1,7 @@
 import { multi, notePhoto, fillLines } from './lines';
 import type { Img } from './types';
 import { fitted, ladder } from './resize';
-import { noteCover } from './luma';
+import { noteCover, noteMovable } from './luma';
 import { cropFor } from './crop';
 import { noteSize, probe } from './probe';
 import { drawPlaceholder } from './placeholder';
@@ -65,7 +65,7 @@ export function cover(
     drawPlaceholder(ctx, x, y, w, h);
     return;
   }
-  const s = Math.max(w / img.w, h / img.h) * zoom;
+  const s = Math.max(w / img.w, h / img.h) * zoom * (img.pan?.z ?? 1);
   const dw = img.w * s;
   const dh = img.h * s;
   // Pixels the photo really covers on this canvas, rotation and zoom included.
@@ -84,6 +84,7 @@ export function cover(
   const dx = x + (w - dw) * c.fx;
   const dy = y + (h - dh) * c.fy;
   noteCover(img, m, dx, dy, dw, dh, x, y, w, h);
+  noteMovable();
   ctx.drawImage(pic.el, dx, dy, dw, dh);
 }
 
