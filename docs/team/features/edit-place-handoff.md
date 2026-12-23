@@ -35,6 +35,12 @@ Built: `WordBox.tsx` (handles, store with `edit`), `WordTools.tsx` (sheet row), 
 - `edit.live`: no shadow is chosen while held, one is on release, never in a saved draft (part `live`).
 Left: `qa/undo.mjs`, `qa/photo-pan.mjs sheet`, word-drag 360 and 412 with the new handle areas (tester); real phone (accept 11 to 13); a slide delete in the mixed edits (this template has no slides); full code review.
 
+## After the basic-editing review (five fixes)
+- `placed.ts` `carryPlaces`: when `applyAuto` changes the layout, places are copied to fields with none there. A layout the person picks keeps its own. Going back to a layout that already has places shows those.
+- History compares `tpl.id`; each Undo offer has a number; only the first finger counts as a press; `hist.gather` keeps a pick's new slides and its photos in one step, after words typed meanwhile.
+- The `word-size.mjs hands` one-finger-then-two check also passes without the fix (not a proof).
+- `word-drag.mjs` "the drag went on and ended as with one finger" fails at 360 and 412, with and without these fixes.
+
 # Slice 4-1 (carousels, engine), branch `feat/edit-slides`: code written, NOT tested by the lab
 - `placed.ts`: `wordBoxes(input, slide)`, `placeArea`, `placeFrame`, `WordBox.area`, `takesPlaces` (engine) and `canPlace` (screen, closed for carousels), `forSlide`, `withoutSlide`. `readEdit` checks against the fields of a post with `seq.max` slides.
 - `seq.ts` tells `moved.ts` which slide is drawn (`drawing.slide`); a dry run sets `drawing.only`. `homePieces` adds the strip position; moved words are clipped to their slide.

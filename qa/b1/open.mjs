@@ -14,7 +14,8 @@ export async function openCreator(browser, o) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text().slice(0, 200)); });
-  await page.goto(url);
+  const at = o.url || url;
+  await page.goto(at);
   await page.evaluate((l) => (localStorage.clear(), localStorage.setItem('postique.lang', l), localStorage.setItem('postique.dev.creator', '1')), o.lang || 'en');
   await page.reload();
   await page.waitForTimeout(800);

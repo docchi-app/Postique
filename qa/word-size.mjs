@@ -139,6 +139,23 @@ if (part === 'hands') {
   await tool(2);
   await word('note');
   ok('pinch on a picked photo: the photo, not the words', before !== after && near(await ring(), home), say(await ring()));
+  // one finger first, then a second: still one step (compared on the settled frame, Words open)
+  const settled = async () => (await tool(2), await word('note'), picture());
+  const was = await settled();
+  await tool(1);
+  await pickPhoto();
+  const q = await rect('.preview canvas');
+  const at = [q.cx, q.y + q.h * 0.5];
+  await touch('touchStart', [at[0] - 15, at[1]]);
+  for (let i = 1; i <= 4; i++) (await touch('touchMove', [at[0] - 15 - i * 8, at[1]]), await pause(40));
+  await touch('touchStart', [at[0] - 47, at[1]], [at[0] + 15, at[1]]);
+  for (let i = 1; i <= 8; i++) (await touch('touchMove', [at[0] - 47 - i * 4, at[1]], [at[0] + 15 + i * 6, at[1]]), await pause(40));
+  await touch('touchEnd');
+  await pause(500);
+  const zoomed = await settled();
+  await undo();
+  const back = await settled();
+  ok('photo: one finger then two is one step', was !== zoomed && back === was, JSON.stringify({ moved: was !== zoomed, back: back === was }));
 }
 if (part === 'sheet') {
   await tool(2);
@@ -188,6 +205,20 @@ if (part === 'sheet') {
   ok('Put all back: the first picture', (await picture()) === pic && !(await page.locator('.w-acts .chip:not(.danger)').count()));
   await undo();
   ok('Put all back is one step', (await picture()) === full);
+  // a second "Words removed" gets its own 6 s
+  const offered = () => page.locator('.a-undo:visible, .v2-status button:visible').count();
+  await page.locator('.w-acts .chip.danger').tap();
+  await pause(3500);
+  const other = await page.locator('.fields [data-key]').evaluateAll((l) => l.find((e) => e.dataset.key !== 'note' && e.value)?.dataset.key);
+  await word(other);
+  await page.locator('.w-acts .chip.danger').tap();
+  await pause(3500);
+  const later = await offered();
+  await pause(3500);
+  ok('second Words removed: its own 6 s', later === 1 && !(await offered()), `${later}`);
+  await undo();
+  await undo();
+  await word('note');
 }
 if (part === 'mixed') {
   await tool(1);

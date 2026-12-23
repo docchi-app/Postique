@@ -394,6 +394,38 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   await page.locator('[data-key=note]').first().focus();
   await blur();
   check(en('reopened: the word is where it was left'), near(await ring(), kept), `${say(kept)} vs ${say(await ring())}`);
+
+  // the layout follows the photos: words the person moved stay where they are when it changes
+  await open(/^(Photo dump story|फ़ोटो डंप स्टोरी)$/);
+  const add = async (from, to) => {
+    await tool(1);
+    await page.locator('input[type=file][multiple]').first().setInputFiles(photos.slice(from, to));
+    await pause(2000);
+  };
+  const pickWords = async () => {
+    await tool(2);
+    await page.locator('.fields [data-key]').first().focus();
+    await blur();
+    return ring();
+  };
+  await add(0, 3);
+  const h0 = await pickWords();
+  await tool(1);
+  await drag(h0.cx, h0.cy, 12, -90);
+  const moved = await pickWords();
+  await add(3, 4);
+  const later = await pickWords();
+  check(en('auto layout changes: moved words stay'), !near(h0, moved, 20) && near(later, moved, 2), `home ${say(h0)}, moved ${say(moved)}, after a 4th photo ${say(later)}`);
+  await undo(0).click();
+  await pause(700);
+  const back = await pickWords();
+  await undo(1).click();
+  await pause(700);
+  check(en('layout change and photo are one step'), near(back, moved, 2) && near(await pickWords(), later, 2), `${say(back)}; ${say(await ring())}`);
+  await pause(2500);
+  await page.goto(URL_);
+  await openDraftCard(page, 0);
+  check(en('reopened after the layout change: words where they were'), near(await pickWords(), later, 2), `${say(later)} vs ${say(await ring())}`);
 }
 await browser.close();
 console.log(st.bad ? `${st.bad} FAILED of ${st.n}` : `all ${st.n} ok`);
