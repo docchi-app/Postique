@@ -15,7 +15,8 @@ const sameCreator = (a?: Draft['creator'], b?: Draft['creator']) => a === b || J
 export function sameEdits(a: Draft, b: Draft) {
   return (
     a === b ||
-    (a.tpl === b.tpl &&
+    // by id: a Creator post gets a new template object when its items per frame change (that number is in `creator`)
+    (a.tpl.id === b.tpl.id &&
       a.filter === b.filter &&
       a.strength === b.strength &&
       a.accent === b.accent &&
