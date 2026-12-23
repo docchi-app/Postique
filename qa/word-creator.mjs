@@ -300,7 +300,7 @@ const parts = {
     const n = await slideCount();
     await page.locator('.v2-bar .v2-tool').nth(0).click();
     await pause(1200);
-    const two = page.locator('.cr-pn', { hasText: /^2$/ });
+    const two = page.locator('.cr-pn:visible', { hasText: /^2$/ });
     ok('2 per frame is offered', (await two.count()) === 1);
     if (!(await two.count())) return;
     await two.click();
