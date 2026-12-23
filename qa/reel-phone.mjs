@@ -76,11 +76,13 @@ const boxes = (page) => page.evaluate(() => {
   return { canvas: c, items };
 });
 // words: the lettering check is only meaningful where the control sits on a plain background (not on a photo).
+// With the sheet all the way up the preview is tiny, so the chip steps aside there.
 function judge(tag, res, { both = true, words = true, top = true } = {}) {
   const { canvas: c, items } = res;
   const names = items.map((i) => i.name);
   const bad = [];
-  if (both && !(names.includes('chip') && names.includes('button'))) bad.push('shown: ' + names.join('+'));
+  const full = tag.endsWith(' full');
+  if (both && (!names.includes('button') || names.includes('chip') === full)) bad.push('shown: ' + names.join('+'));
   for (const [i, a] of items.entries()) {
     if (a.x < c.x - 0.5 || a.r > c.r + 0.5 || a.y < c.y - 0.5 || a.b > c.b + 0.5) bad.push(a.name + ' outside the preview');
     if (top && !a.onTop) bad.push(a.name + ' covered');
