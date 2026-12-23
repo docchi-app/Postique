@@ -88,13 +88,19 @@ if (part === 'hands') {
     ok(`slide ${i}: sideways too`, (await slide()) === i && !!(await knobs()), say(await ring()));
     await hist(0);
     ok(`slide ${i}: undo`, near(await ring(), moved), say(await ring()));
+    // very small words: both fingers land on the handles, and that is a pinch too
     if (moved.w < 60) {
-      // both fingers of a pinch land on the handles here: the corner sizes such words
-      const g = await rect('.w-grip.size');
-      await drag(g.cx, g.cy, 24, 16);
+      const [l, rr] = [await rect('.w-grip.left'), await rect('.w-grip.right')];
+      const [from, to] = [(rr.cx - l.cx) / 2, (rr.cx - l.cx) / 2 + 22];
+      const at = (d) => [[(l.cx + rr.cx) / 2 - d, l.cy], [(l.cx + rr.cx) / 2 + d, rr.cy]];
+      await touch('touchStart', at(from)[0]);
+      await touch('touchStart', ...at(from));
+      for (let k = 1; k <= 8; k++) (await touch('touchMove', ...at(from + ((to - from) * k) / 8)), await pause(20));
+      await touch('touchEnd');
+      await pause(600);
     } else await pinch(moved, 32);
     const big = await ring();
-    ok(`slide ${i}: sized by ${moved.w < 60 ? 'the corner' : 'a pinch'}`, !!big && big.h > moved.h * 1.1 && (await slide()) === i, `${say(moved)} to ${say(big)}`);
+    ok(`slide ${i}: sized by a pinch${moved.w < 60 ? ' on the handles' : ''}`, !!big && big.h > moved.h * 1.1 && (await slide()) === i, `${say(moved)} to ${say(big)}`);
     if (big.w > 90 && (await page.locator('.w-grip.right').count())) {
       const g = await rect('.w-grip.right');
       await drag(g.cx, g.cy, -big.w * 0.35, 0);
