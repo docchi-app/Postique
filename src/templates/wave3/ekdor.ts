@@ -644,7 +644,8 @@ export const ekDorTpl: Template = {
       if (cap) {
         ctx.fillStyle = '#3A2A30';
         const c = oneLine(ctx, (z) => f(400, z, SERIF, true), cap, TEXT_W, 18, 11);
-        ctx.font = f(400, c.size, SERIF, true);
+        // two typed lines are set smaller, so the second stays on the card
+        ctx.font = f(400, cap.includes('\n') ? Math.min(c.size, 14) : c.size, SERIF, true);
         paintText(ctx, c.text, TEXT_X, CAP_Y, { t: t - s.tL, start: 0.14, plain: true, keep: true });
       }
       ctx.globalAlpha = 1;

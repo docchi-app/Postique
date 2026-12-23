@@ -1,4 +1,5 @@
 import type { Draft } from './Editor';
+import { sameEdit } from '../engine/placed';
 import { liveText, sameSeq } from './seqEdit';
 
 const shallow = (a?: object, b?: object) => a === b || (!!a && !!b && Object.keys({ ...a, ...b }).every((k) => (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k]));
@@ -31,6 +32,7 @@ export function sameEdits(a: Draft, b: Draft) {
       shallow(a.grid, b.grid) &&
       sameList(a.raw, b.raw) &&
       sameList(a.crop, b.crop) &&
+      sameEdit(a.edit, b.edit) &&
       sameCreator(a.creator, b.creator) &&
       sameSeq(a, b))
   );

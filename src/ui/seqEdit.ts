@@ -6,11 +6,11 @@
  * so "Undo" is just putting it back.
  */
 import { bankText, bodyEdited, followCounts, nextSlide, samplesOf, seqSlots, slideList, slotMap, type SetId } from '../engine/seq';
-import type { CropBias, Img, SeqSlide } from '../engine/types';
+import type { CropPick, Img, SeqSlide } from '../engine/types';
 import { isDevanagari } from '../engine/text';
 import type { Draft } from './Editor';
 
-export type Spare = { img: Img; crop: CropBias };
+export type Spare = { img: Img; crop: CropPick };
 
 /** Which word set new slides take their words from: the one the post is on (Hinglish), Hindi when the cover is in Devanagari, else English. */
 export function setOf(d: Draft, hinglish: boolean): SetId {
@@ -88,7 +88,7 @@ export function savedDraft(d: Draft): Draft {
   const crop = [...out.crop];
   const order = slotMap(out.tpl, out.seq!).reading;
   /** Each photo, the crop picked for it, and where in the reading order it is used. */
-  const uses = new Map<Img, { crop: CropBias; at: number[] }>();
+  const uses = new Map<Img, { crop: CropPick; at: number[] }>();
   order.forEach((s, i) => {
     const img = raw[s];
     if (!img) return;

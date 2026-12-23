@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { fitFont, grain, photoIn, prog, rrect, spaced, wrap } from '../engine/draw';
 import { hprog, isDevanagari, lineScale, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
@@ -65,7 +66,7 @@ export const journalTpl: Template = {
       ctx.fillText(`0${i + 1}`, 24, y);
       ctx.fillStyle = ink;
       fitFont(ctx, (s) => f(400, s, SERIF, true), n || '', 270, 18, 10);
-      ctx.fillText(n || '', 56, y);
+      fillLines(ctx, n || '', 56, y);
     });
     ctx.globalAlpha = cp;
     ctx.fillStyle = accent;
@@ -87,7 +88,7 @@ export const journalTpl: Template = {
       photoIn(ctx, photos[i], () => rrect(ctx, x + 24, 50, 312, 300, 6), x + 24, 50, 312, 300, 1.04);
       ctx.fillStyle = ink;
       fitFont(ctx, (s) => f(700, s, HAND), notes[i] || '', 300, 30, 14);
-      ctx.fillText(notes[i] || '', x + 24, 394);
+      fillLines(ctx, notes[i] || '', x + 24, 394);
       ctx.restore();
     }
 

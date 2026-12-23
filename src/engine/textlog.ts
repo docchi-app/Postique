@@ -8,7 +8,7 @@
  */
 
 /** A box in the units of the frame, plus whether it is something the person typed (or a headline). */
-export type LoggedBox = { x: number; y: number; w: number; h: number; text: string; /** From `paintText`: a headline or caption. */ head: boolean; /** Drawn as decoration: a second showing of a word the person types elsewhere (never the place to edit it). Still counted by the safe-zone check. */ decor?: boolean };
+export type LoggedBox = { x: number; y: number; w: number; h: number; text: string; /** From `paintText`: a headline or caption. */ head: boolean; /** Drawn as decoration: a second showing of a word the person types elsewhere (never the place to edit it). Still counted by the safe-zone check. */ decor?: boolean; /** How the text was aligned, and its letter size in the frame's units. */ align?: 'left' | 'center' | 'right'; size?: number; /** The font it was set in, and its width in that font's own units. */ font?: string; fw?: number };
 
 /** Used by the dry run. `base` is canvas pixels per design unit; `fields` are the values of the template's text fields. */
 export const textLog = { on: false, base: 1, boxes: [] as LoggedBox[], fields: [] as string[], /** > 0 while a template draws decoration (see `LoggedBox.decor`). */ decor: 0 };
@@ -29,9 +29,9 @@ export const reachDown = (size: number, s: string) => size * (DEVA.test(s) ? 0.4
 
 /**
  * Called by `paintText`, `paintUnits` and `spaced`. `w` is the text width, `left` its left edge, `y` its baseline,
- * all in the current units.
+ * all in the current units. `align`: how the words are lined up (turned sideways: by their middle).
  */
-export function logText(ctx: CanvasRenderingContext2D, text: string, left: number, y: number, w: number, size: number, deva: boolean, head = true) {
+export function logText(ctx: CanvasRenderingContext2D, text: string, left: number, y: number, w: number, size: number, deva: boolean, head = true, align: CanvasTextAlign = ctx.textAlign) {
   const above = deva ? size * 1.05 : size * 0.82;
   const below = deva ? size * 0.45 : size * 0.25;
   const m = ctx.getTransform();
@@ -47,7 +47,7 @@ export function logText(ctx: CanvasRenderingContext2D, text: string, left: numbe
     if (dy < y0) y0 = dy;
     if (dy > y1) y1 = dy;
   }
-  textLog.boxes.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, text, head, ...(textLog.decor > 0 ? { decor: true } : {}) });
+  textLog.boxes.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, text, head, align: Math.abs(m.b) > Math.abs(m.a) || align === 'center' ? 'center' : align === 'right' || align === 'end' ? 'right' : 'left', size: (size * Math.hypot(m.c, m.d)) / textLog.base, font: ctx.font, fw: w, ...(textLog.decor > 0 ? { decor: true } : {}) });
 }
 
 type Fill = (this: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth?: number) => void;

@@ -1,0 +1,36 @@
+# Slice 3a (drag the words): notes
+Branch `feat/edit-place`. Spec: basic-editing-spec.md, "Slice 3a". Engine and screen are built; delete this file when 3a is done.
+- Maths in `src/engine/placed.ts`: `wordAt` (hit), `snapBox` (snaps; `parts` limits it to one side, for 3b handles), `clampBox`, `placeAt`, `liesOnWords`.
+- `Editor.tsx` `pressWord` gives LiveCanvas a `WordDrag`; the live place sits in the `WordBox` store and `liveInput`; the draft is set once, on release.
+- `WordBox` takes children inside the ring: the handles of 3b go there (the ring has `pointer-events: none`).
+- Words sheet open = words selected: settled frame, no hold-to-compare. Replay plays once, then settles.
+- Sheet closed: a drag moves the words but the sheet stays closed, so no ring stays.
+- Check: `npx vite --port 5199`, then `node qa/word-drag.mjs 360` and `412` (`MAIN=<main's dev server>` compares compare and swipe). Covers accept 4 (reopen, saved image), 6, 7, 9 to 12, photo under a word, second finger, overlap note, keyboard up.
+- Open: white words on a pale photo (3b-1). Real phone (accept 13, 14) not tried.
+
+# Slice 3b-1a (size, side wrap, line up: the engine), branch `feat/edit-size`
+Engine done, Accept 9 included. Real phone not tried.
+- `placed.ts` `withWraps` puts line breaks into the text before drawing (`RenderInput.wrapped`, engine only). `lines.ts` `isWrapped` tells the painters not to break, cap or cut those words. Needs `s` with `w`; `pulled` always sets both.
+- For the screen: `hasSides`, `sizeNow`, `sizeRange` (ask once per gesture), `resized`, `widthRange` (once per gesture), `pulled`, `hasRows`, `linedUp`, `placedPieces`.
+- `wordBoxes(input)` now depends on `input.edit` for wrapped fields: pass the input with the same edit that `placedBox` is asked about. Any memo of the boxes in Editor.tsx must list the edit, also during a size or side drag.
+- No side handles: `PLACE_LOCKED`, fields without Enter (enter.ts), and `SIDE_LOCKED` = magrid.headline (draws two rows at most).
+- Words too large for the area at their own size are drawn smaller (`scaleOf`); the stored `s` stays. `sizeNow` gives the drawn size.
+- A mark alone ("&", an emoji) stays on the line of the word beside it.
+- A template that shifts other words when one field gets more lines: unlocked words are put back; locked words, rules and shapes still shift with it (as with Enter).
+- Check: `node qa/place-lab.mjs sizes` (Accept 3b 2 to 5).
+## Readable words (shadow)
+- `shade.ts` chooses per placed field on a small settled frame; `moved.ts` draws it. Contrast limit `NEED`, strength `SOFT`.
+- `edit.live: true` on the input of a frame drawn during a drag, pinch or slider: the last choice is kept. Never store it. Set in one place, `LiveCanvas.tsx` where `liveInput` is built.
+- A photo pan with moved words chooses anew each frame (a few ms more); set `live` there too if a phone shows it.
+- A type pack arriving now sends `loadingdone` (typestyle.ts), so cached word widths are measured again.
+- Lab: `node qa/place-lab.mjs shade`, `speed`, `sheet`. In `same`, w5 papers can differ while the machine is busy: run it alone.
+
+# Slice 3b-1c (the screen), branch `feat/edit-size-ui`: built, its own checks pass
+Built: `WordBox.tsx` (handles, store with `edit`), `WordTools.tsx` (sheet row), `LiveCanvas.tsx` (`pinchDown`), `Editor.tsx` (`changeWords`, `grabWords`, `pinchWords`, `sizeTo`).
+- Check: `node qa/word-size.mjs 360|412 hands|sheet|mixed|live`, one part per run (`mixed` takes about 3 minutes; parts can run side by side, 3 at most).
+- App fix: the handles' touch areas reached 4 px into the ring and covered the middle of very small words (the date at 360); they now start at its outer edge.
+- Remove + undo and Put all back were right in the app. The live preview draws a photo from whichever shrunk copy is ready (`ladder.ts`), so two equal drafts can differ by pixels. Pixel checks on the preview must set `postique.flags` `ladderPrefetch: false` and wait for `data-t` 3.20000.
+- A side pull that does not change the rows is still an undo step (the width is stored).
+- A left pull stops 12 units from the picture's edge, so the words may keep their number of rows.
+- `edit.live`: no shadow is chosen while held, one is on release, never in a saved draft (part `live`).
+Left: `qa/undo.mjs`, `qa/photo-pan.mjs sheet`, word-drag 360 and 412 with the new handle areas (tester); real phone (accept 11 to 13); a slide delete in the mixed edits (this template has no slides); full code review.

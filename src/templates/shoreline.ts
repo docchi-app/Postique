@@ -1,3 +1,4 @@
+import { typedLines } from '../engine/lines';
 import { clamp, easeBack, grain, photoIn, prog, scribble, spaced } from '../engine/draw';
 import { drawGridBackground, gridInk, gridLight, type Layout } from '../engine/layout';
 import { hprog, paintText } from '../engine/text';
@@ -141,9 +142,9 @@ export const shorelineTpl: Template = {
         const cx = fc.x + fc.w / 2;
         const cyBase = fc.y + fc.h - 17 - q * 90;
         ctx.textAlign = 'center';
-        const cf = fitLines(ctx, text.caption, fc.w - 30, 28, 12, 1, (s) => f(700, s, HAND));
+        const cf = fitLines(ctx, text.caption, fc.w - 30, typedLines(text.caption) > 1 ? 22 : 28, 12, typedLines(text.caption), (s) => f(700, s, HAND));
         ctx.font = f(700, cf.size, HAND);
-        paintText(ctx, cf.lines[0] ?? '', cx, cyBase, { t, start: 1.5, keep: true });
+        paintText(ctx, cf.lines.join('\n'), cx, cyBase - ((cf.lines.length - 1) * cf.size * 1.14) / 2, { t, start: 1.5, keep: true });
         ctx.restore();
         ctx.textAlign = 'left';
       }

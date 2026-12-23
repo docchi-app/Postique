@@ -6,6 +6,9 @@
  * Look: black, photos edge to edge, one lime accent, Anton title (like the other Reels).
  * Scale: title 46 · counter 14 mono · title, counter and small print sit above the Reels bottom band (engine/beat/safe.ts).
  */
+import { isDevanagari } from '../../engine/text';
+import { fillLines, typedLines } from '../../engine/lines';
+import { fontPx } from '../../engine/textlog';
 import { clamp, cover, easeOut, fitFont, grain } from '../../engine/draw';
 import { hprog, paintText } from '../../engine/text';
 import { REELS_BOTTOM, REELS_W } from '../../engine/beat/safe';
@@ -63,7 +66,9 @@ export const beatDumpTpl: Template = {
       ctx.fillStyle = accent;
       fitFont(ctx, (s) => f(400, s, ANTON), title.toUpperCase(), REELS_W, 46, 18);
       ctx.textAlign = 'left';
-      paintText(ctx, title.toUpperCase(), 0, 0, { t: wordT, start: 0, photo: true, shade: 0.3 });
+      // a title typed on more lines grows up, away from the counter under it
+      const up = (typedLines(title) - 1) * fontPx(ctx.font) * (isDevanagari(title) ? 1.45 : 1.14) + (typedLines(text.sub || '') - 1) * 16;
+      paintText(ctx, title.toUpperCase(), 0, -up, { t: wordT, start: 0, photo: true, shade: 0.3 });
       ctx.restore();
     }
     ctx.textAlign = 'left';
@@ -85,7 +90,7 @@ export const beatDumpTpl: Template = {
         while (letters.length > 1 && ctx.measureText(letters.join('') + '…').width > room) letters.pop();
         line = letters.join('') + '…';
       }
-      ctx.fillText(line, 296, REELS_BOTTOM - 8);
+      fillLines(ctx, line, 296, REELS_BOTTOM - 8, { up: true });
       ctx.globalAlpha = 1;
       ctx.textAlign = 'left';
     }

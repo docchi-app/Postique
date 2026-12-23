@@ -1,3 +1,4 @@
+import { typedLines } from '../engine/lines';
 import { clamp, easeOut, fitFont, prog, spaced } from '../engine/draw';
 import { cellsOf, tile, type Layout } from '../engine/layout';
 import { hprog, isDevanagari, paintText } from '../engine/text';
@@ -63,16 +64,19 @@ export const puzzleTpl: Template = {
     // The title runs across the tiles
     const title = (text.title || '').toUpperCase();
     const tp = hprog(prog(t, 0.5, 0.9, easeOut));
-    const sz = fitFont(ctx, (s) => f(400, s, ANTON), title, W - 80, Math.min(300, H * 0.3), 10);
+    const rows = typedLines(title);
+    const sz = fitFont(ctx, (s) => f(400, s, ANTON), title, W - 80, Math.min(300, H * 0.3) / (rows > 1 ? rows * 0.8 : 1), 10);
+    // typed lines grow upwards: the last one keeps the title's place
+    const span = (rows - 1) * sz * (isDevanagari(title) ? 1.45 : 1.14);
     const base = H - 64;
     ctx.save();
     ctx.beginPath();
     // Hindi marks reach well above and below the line.
-    if (isDevanagari(title)) ctx.rect(0, base - sz * 1.5, W, sz * 2);
-    else ctx.rect(0, base - sz * 1.1, W, sz * 1.25);
+    if (isDevanagari(title)) ctx.rect(0, base - span - sz * 1.5, W, span + sz * 2);
+    else ctx.rect(0, base - span - sz * 1.1, W, span + sz * 1.25);
     ctx.clip();
     ctx.fillStyle = accent;
-    paintText(ctx, title, 40, base + (1 - tp) * sz, { t, start: 0.5, photo: true, shade: 0.3 });
+    paintText(ctx, title, 40, base - span + (1 - tp) * (sz + span), { t, start: 0.5, photo: true, shade: 0.3 });
     ctx.restore();
     ctx.globalAlpha = clamp(prog(t, 0.9, 0.7));
     ctx.fillStyle = 'rgba(255,255,255,0.9)';

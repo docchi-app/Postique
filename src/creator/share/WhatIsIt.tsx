@@ -5,6 +5,7 @@
  * Contract note for the lead: "this draft came from intake" is inferred from that text; a `creator.seed` marker would make it exact.
  * Mount: Editor.tsx dock, creator drafts only.
  */
+import { oneSpaced } from '../../engine/lines';
 import type { Lang } from '../../i18n';
 import { haptic } from '../../ui/motion';
 import type { Draft } from '../../ui/Editor';
@@ -24,8 +25,8 @@ export function WhatIsIt({ d, set, lang }: { d: Draft; set: (fn: (d: Draft) => D
   if (!d.creator || !kit) return null;
   const items = kit.priceLists.flatMap((l) => l.items).filter((i) => i.name.trim()).slice(0, MAX_CHIPS);
   const key = headlineKey(d.creator.job);
-  const cur = (d.text[key] ?? '').trim();
-  const picked = items.find((i) => i.name.trim() === cur);
+  const cur = oneSpaced(d.text[key] ?? '');
+  const picked = items.find((i) => oneSpaced(i.name) === cur);
   if (!items.length || (!picked && !isFresh(cur))) return null;
   const hasPrice = d.tpl.fields.some((f) => f.key === 'price');
   // The headline goes back to "Fresh today" in the POST's language (the kit's), whatever the menus say.

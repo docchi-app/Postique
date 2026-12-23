@@ -1,3 +1,5 @@
+import { typedLines } from '../engine/lines';
+import { fillLines } from '../engine/lines';
 import { fitFont, grain, photoIn, prog, rrect } from '../engine/draw';
 import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
 import { packActive } from '../engine/typestyle';
@@ -52,9 +54,12 @@ export const recapTpl: Template = {
     const base = SAFE_TOP + Math.max(reachUp(fontPx(ctx.font), year), reachUp(subPx, text.sub || ''));
     paintText(ctx, year, L, base + (1 - hp) * 20, { t, start: 0 });
     ctx.fillStyle = accent;
-    fitFont(ctx, (s) => f(400, s, SERIF, true), text.sub || '', 140, 36, 16);
+    const rows = typedLines(text.sub || '');
+    const deva = isDevanagari(text.sub || '');
+    fitFont(ctx, (s) => f(400, s, SERIF, true), text.sub || '', 140, rows > 1 ? (deva ? 20 : 24) : 36, rows > 1 ? 12 : 16);
     ctx.textAlign = 'right';
-    paintText(ctx, text.sub || '', 360 - L, base, { t, start: 0.15 });
+    // two typed lines sit beside the year, the last on its baseline, clear of the tiles
+    paintText(ctx, text.sub || '', 360 - L, base - (rows - 1) * fontPx(ctx.font) * (deva ? 1.45 : 1.14), { t, start: 0.15 });
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
 
@@ -91,7 +96,7 @@ export const recapTpl: Template = {
         ctx.fillText(shown, tl.x + 14, tl.y + tl.h - 32);
         ctx.font = f(400, 9, MONO);
         ctx.fillStyle = hi ? 'rgba(11,11,12,0.7)' : '#A1A1A6';
-        ctx.fillText(lab.toUpperCase(), tl.x + 14, tl.y + tl.h - 14);
+        fillLines(ctx, lab.toUpperCase(), tl.x + 14, tl.y + tl.h - 14, { up: true });
       }
       ctx.restore();
     });

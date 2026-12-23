@@ -1,4 +1,24 @@
-import { SLIDE_W, type CropBias, type Face, type Img, type PhotoInfo } from './types';
+import { SLIDE_W, type CropBias, type CropPick, type Face, type Img, type Pan, type PhotoInfo } from './types';
+
+export const MAX_PAN_ZOOM = 4;
+
+/** A light copy of the photo carrying the slot's crop pick. Preview, saved file, share and draft thumbnail all go through here. */
+export function withCrop(img: Img, pick: CropPick | undefined): Img {
+  if (!pick || pick === 'auto') return img;
+  return typeof pick === 'string' ? { ...img, bias: pick } : { ...img, pan: pick };
+}
+
+/** A zoomed photo is decoded bigger for the saved file, so 4x stays as sharp as the original allows. */
+export function zoomedSide(img: Img, side: number) {
+  return img.pan ? Math.max(side, Math.min(4096, Math.round(side * img.pan.z))) : side;
+}
+
+/** A stored pan, checked: anything odd is dropped, so the photo falls back to the automatic crop. */
+export function readPan(p: unknown): Pan | null {
+  const o = p as Pan | null;
+  if (!o || ![o.z, o.u, o.v].every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
+  return { z: Math.min(MAX_PAN_ZOOM, Math.max(1, o.z)), u: Math.min(1, Math.max(0, o.u)), v: Math.min(1, Math.max(0, o.v)) };
+}
 
 /*
  * Smart crop. `cover()` asks `cropFor()` where to put a photo inside its box. With no faces found and
@@ -152,6 +172,15 @@ function easeState(info: PhotoInfo, cfg: Cfg): Ease {
  */
 export function cropFor(img: Img, dw: number, dh: number, w: number, h: number, fy0: number, fx0 = 0.5) {
   const info = img.info;
+  // The person's own place: no easing, the photo follows the finger. Clamped, so the box never shows a gap.
+  const pan = img.pan;
+  if (pan) {
+    out.fx = dw - w > 0.5 ? clamp((pan.u * dw - w / 2) / (dw - w)) : 0.5;
+    out.fy = dh - h > 0.5 ? clamp((pan.v * dh - h / 2) / (dh - h)) : 0.5;
+    // Putting it back jumps straight to the automatic crop.
+    if (info) info.ease = undefined;
+    return out;
+  }
   if (!info && !img.bias) {
     out.fx = fx0;
     out.fy = fy0;
@@ -325,6 +354,8 @@ function solveJoin(cfg: Cfg, g: Room): Spot {
  */
 export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number, dw: number, dh: number, fy: number, fx: number, to?: number, inset = 0) {
   const info = img.info;
+  // The person's own place wins: no moving clear of a join.
+  if (img.pan) return null;
   if (strip.ctx !== ctx || !info || info.state === 'pending' || !info.faces.length) return null;
   const s = strip.inv!.multiply(m);
   if (!(s.a > 0.5)) return null;

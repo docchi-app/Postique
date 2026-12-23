@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { fitFont, grain, photoIn, prog, rrect, spaced } from '../engine/draw';
 import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
@@ -79,7 +80,7 @@ export const dayInLifeTpl: Template = {
       fitFont(ctx, (s) => f(400, s, ANTON), text['t' + (i + 1)] || '', 150, 22, 10);
       ctx.fillText(text['t' + (i + 1)] || '', 58, y + 14);
       fitFont(ctx, (s) => f(600, s, SANS), text['l' + (i + 1)] || '', 140, 14, 9);
-      ctx.fillText(text['l' + (i + 1)] || '', 58, y + 36);
+      fillLines(ctx, text['l' + (i + 1)] || '', 58, y + 36);
       photoIn(ctx, photos[i], () => rrect(ctx, 214, y - 6, 126, 86, 10), 214, y - 6, 126, 86, 1.05);
       ctx.restore();
     }

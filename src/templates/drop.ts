@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { easeBack, fitFont, grain, photoIn, prog, rrect, star } from '../engine/draw';
 import { hprog, isDevanagari, lineScale, paintText, reachDown, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
@@ -26,14 +27,25 @@ export const dropTpl: Template = {
 
     // Marquee strip at the top
     const head = (text.headline || '').toUpperCase();
+    // a typed break makes the ticker two (or three) rows high: each repeat is the rows centred over each other
+    const rows = head.split('\n');
+    const lead = (/[\u0900-\u097f]/.test(head) ? 30 : 24) * (rows.length - 1);
     ctx.fillStyle = fg;
-    ctx.fillRect(0, SAFE_TOP - 2, 360, 34);
+    ctx.fillRect(0, SAFE_TOP - 2, 360, 34 + lead);
     ctx.fillStyle = accent;
     ctx.font = f(400, 22, ANTON);
-    const unit = head + '  ✦  ';
-    const uw = ctx.measureText(unit).width || 100;
+    const wide = Math.max(...rows.map((l) => ctx.measureText(l).width));
+    const unit = rows.length > 1 ? '  ✦  ' : head + '  ✦  ';
+    const uw = (rows.length > 1 ? wide : 0) + ctx.measureText(unit).width || 100;
     const off = (t * 40) % uw;
-    for (let x = -off; x < 360; x += uw) ctx.fillText(unit, x, SAFE_TOP + 15 + (reachUp(22, head) - reachDown(22, head)) / 2);
+    const base = SAFE_TOP + 15 + (reachUp(22, head) - reachDown(22, head)) / 2;
+    for (let x = -off; x < 360; x += uw) {
+      if (rows.length === 1) ctx.fillText(unit, x, base);
+      else {
+        rows.forEach((l, i) => ctx.fillText(l, x + (wide - ctx.measureText(l).width) / 2, base + (i * lead) / (rows.length - 1)));
+        ctx.fillText(unit, x + wide, base + lead / 2);
+      }
+    }
 
     // Product photo
     const pp = prog(t, 0.2, 0.8);
@@ -42,7 +54,7 @@ export const dropTpl: Template = {
     ctx.globalAlpha = pp;
     const z = 1.02 + 0.04 * Math.sin(t * 0.6);
     // A little shorter than before: the marquee is lower and the buy button higher, both clear of the app's buttons.
-    photoIn(ctx, photos[0], () => rrect(ctx, 20, 128, 320, 288, 22), 20, 128, 320, 288, z);
+    photoIn(ctx, photos[0], () => rrect(ctx, 20, 128 + lead, 320, 288 - lead, 22), 20, 128 + lead, 320, 288 - lead, z);
     ctx.restore();
     ctx.globalAlpha = 1;
 
@@ -119,7 +131,7 @@ export const dropTpl: Template = {
     ctx.fill();
     ctx.fillStyle = accent;
     fitFont(ctx, (s) => f(700, s, SANS), text.cta || '', 200, 14, 9);
-    ctx.fillText(text.cta || '', 36, 551);
+    fillLines(ctx, text.cta || '', 36, 551);
     ctx.fillStyle = fg;
     ctx.font = f(700, 18, HAND);
     ctx.textAlign = 'right';

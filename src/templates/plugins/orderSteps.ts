@@ -6,6 +6,7 @@
 import { drawSignature, signatureMark } from '../../creator/signature';
 import type { Rt } from '../../engine/doc/draw';
 import type { PBox } from '../../engine/doc/types';
+import { oneSpaced } from '../../engine/lines';
 import { fitSpec, fitWord } from '../creator/fitspecs';
 import { addMark, fill, frame, ink2, rule, txt } from '../creator/kitdraw';
 import { fitText } from '../../creator/fit';
@@ -35,10 +36,12 @@ function orderSteps(rt: Rt, _box: PBox) {
     fill(cx, 72, y, 936, 2, rule(th));
     txt(cx, String(i + 1), 72, y + 30, { role: 'disp', size: 120, col: i === 0 ? th.acc : th.ink, lead: 1, loud: i === 0, tag: 'step number' });
     const f = fit('o' + (i + 1), r.t);
-    txt(cx, '', 220, y + 44, { role: 'body', size: f.res.size, lines: f.res.lines, col: th.ink, weight: 600, hi: isHi(r.t), tag: 'step' });
+    // typed on two lines, the step starts higher and its small line moves down under it
+    const two = r.t.includes('\n');
+    txt(cx, '', 220, y + (two ? 24 : 44), { role: 'body', size: f.res.size, lines: f.res.lines, col: th.ink, weight: 600, hi: isHi(r.t), tag: 'step' });
     if (r.s) {
       const g = fit('o' + (i + 1) + 's', r.s);
-      txt(cx, '', 220, y + (rt.hi ? 116 : 108), { role: 'body', size: g.res.size, lines: g.res.lines, col: ink2(th), hi: isHi(r.s), tag: 'step line' });
+      txt(cx, '', 220, y + Math.max(rt.hi ? 116 : 108, two ? 24 + f.res.h + 8 : 0), { role: 'body', size: g.res.size, lines: g.res.lines, col: ink2(th), hi: isHi(r.s), tag: 'step line' });
     }
   });
   if (R.length) fill(cx, 72, 330 + R.length * 232, 936, 2, rule(th));
@@ -51,7 +54,8 @@ function orderSteps(rt: Rt, _box: PBox) {
     const th2 = sq ? 184 : 224;
     const y0 = 1288 - th2;
     if (rc.first.photo) frame({ ...cx, photo: rc.first.photo, sharp: rc.first.sharp }, look.frame, { x: 72, y: y0, w: tw, h: th2 }, 'S', { zoom: 1.05, rot: 0, seed: 3 });
-    let nm = rc.first.name.trim();
+    // a one-line summary of the item: its typed break counts as a space
+    let nm = oneSpaced(rc.first.name);
     const hi = isHi(nm);
     const font = (px: number) => fontOf(rt.opt.pair, 'display', px, hi);
     const fitNm = (t: string) => fitText(cx.ctx, t, { w: 520, h: 90 }, { lines: 1, size: 52, min: 34, lh: leadOf(rt.opt.pair, 'display', hi), font });

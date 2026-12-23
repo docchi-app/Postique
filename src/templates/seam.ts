@@ -1,5 +1,6 @@
 import { clamp, print, rrect, wrap, photoIn } from '../engine/draw';
 import { cellsOf, type Cell, type Rect } from '../engine/layout';
+import { typedLines } from '../engine/lines';
 import { lineScale } from '../engine/text';
 import type { Img } from '../engine/types';
 
@@ -11,6 +12,9 @@ export const cellsFrom = (W: number, rects: number[][]): Cell[] => cellsOf(rects
 
 /** The biggest size (from `size` down to `min`) at which `text` fits in `maxLines` lines of width `maxW`. */
 export function fitLines(ctx: CanvasRenderingContext2D, text: string, maxW: number, size: number, min: number, maxLines: number, make: (s: number) => string) {
+  // typed lines raise the cap (never past 3), and the letters may go a little smaller rather than lose a line
+  const typed = typedLines(text);
+  if (typed > 1) (maxLines = Math.max(maxLines, typed)), (min = Math.min(min, 10));
   let lines: string[] = [];
   let s = size;
   for (; s >= min; s -= 2) {

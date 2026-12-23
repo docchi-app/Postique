@@ -1,3 +1,4 @@
+import { withCrop, zoomedSide } from '../engine/crop';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { recordSave } from '../usage/queue';
 import { CancelledError, cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
@@ -18,13 +19,13 @@ import { picker, visibleSlots, type Draft } from './Editor';
 import { savedDraft } from './seqEdit';
 import { haptic, useEased } from './motion';
 import { useScrollLock } from './useScrollLock';
+import { draftInput } from './draftInput';
 import { recordTake } from '../platform/measure';
 import { reelOf, reelSeconds } from './reels/reel';
 import { musicBytes, useReelMusic } from './reels/useMusic';
 import { isCached } from '../music/library';
 import { useCanSaveWithMusic } from '../music/ui/hooks';
 import { mr } from '../music/strings-reel';
-import { creatorDraw } from '../creator/live';
 import { showGetApp } from '../music/appMusic';
 
 type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void;
@@ -162,7 +163,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       const i = sv.raw[k];
       if (!i) continue;
       if (!ids.has(i)) ids.set(i, ids.size);
-      const key = `${ids.get(i)}|${sv.crop?.[k] ?? 'auto'}`;
+      const key = `${ids.get(i)}|${JSON.stringify(sv.crop?.[k] ?? 'auto')}`;
       const again = sv !== d ? made.get(key) : undefined;
       if (again) {
         photos[k] = again;
@@ -170,8 +171,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         continue;
       }
       // The person's crop pick travels with the photo, so the file is cropped like the preview.
-      const pick = sv.crop?.[k] && sv.crop[k] !== 'auto' && i.info ? { ...i, bias: sv.crop[k] } : i;
-      const best = await forExport(pick, side);
+      const pick = withCrop(i, sv.crop?.[k]);
+      const best = await forExport(pick, zoomedSide(pick, side));
       const out = applyFilter(best, d.filter, d.strength);
       // The unfiltered copy is no longer needed: release its memory now.
       if (out !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
@@ -235,7 +236,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       let o: Exported;
       try {
         if (ac.signal.aborted) throw new CancelledError();
-        o = await exportVideo({ template: d.tpl, text: sv.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: sv.seq, creator: creatorDraw(d), reel: reelOf(d, mctx.beat), photos }, (p) => setSilent(0.15 + 0.7 * p), undefined, { signal: ac.signal });
+        o = await exportVideo({ ...draftInput(sv), watermark: d.watermark, reel: reelOf(d, mctx.beat), photos }, (p) => setSilent(0.15 + 0.7 * p), undefined, { signal: ac.signal });
       } finally {
         release(photos);
       }
@@ -291,7 +292,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       const used = visibleSlots(sv);
       // The chosen type style's fonts must be in before anything is drawn for the file.
       await ensurePack(d.type.pack);
-      const base = { template: d.tpl, text: sv.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: sv.seq, creator: creatorDraw(d), reel: reelOf(d, mctx.beat) };
+      const base = { ...draftInput(sv), watermark: d.watermark, reel: reelOf(d, mctx.beat) };
       let res: Exported[] = [];
       // Time from preparing the photos to the finished files, for the measurement panel (only the app shows it).
       let t0 = performance.now();
@@ -366,7 +367,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const softCount = useMemo(
     () =>
       softVerdicts(
-        { template: d.tpl, photos: sv.raw.map((r, i) => r ?? blank(i)), text: sv.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: sv.seq, creator: creatorDraw(d) },
+        { ...draftInput(sv), photos: sv.raw.map((r, i) => r ?? blank(i)), watermark: false },
         sv.raw,
       )
         // A repeated photo counts once.
