@@ -1,20 +1,21 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 ~04:35 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~04:50 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, ~04:35 IST)
+## Running (24 Dec, ~04:50 IST)
 Live: main c18f59ea (late faces, Creator frame and layout kept on reopening), deployed.
 **feat/next @ 3be9ff35 = the test app** (main + moving words on carousels and in Creator + the six design carousels). Both are new features: live on the owner's yes. Merged in: feat/design-all, fix/design-speed code, fix/next-words (Check A passed), fix/next-slides-2. To merge when done, then run android.yml once on it:
 - Check B, words on the six designs: `session_01DKV8rh7nFXUDoXQ3P7MPmA` (fix/next-designs).
 Studio kit DONE, kept apart from feat/next: feat/studio-kit @ 54624f0 (round and arch frames, taste.md, briefs, review page).
-**Batch 1 of the engine**: 11 designs joined on feat/batch1 @ 4aa901ec, all strips on design/batch1 @ 18c584f. Designers done. The chair was dropped (no true before/after photos).
-- Looker done (features/batch1-look.md on feat/batch1): 2 pass (aaj-khula-hai, hold-my-hand), 9 sent back. One fix round running: `session_01DKV8rgEBCgKNcxe3DuX554` (fix/batch1-1), `session_01DKV8rjVqcVPxCU58KzTU6c` (fix/batch1-2). Then the owner's Keep / Change / Drop page.
-- The judge's lookalike rule compares photo boxes only: it failed 5 of 11 that do not look alike to the lead. Fix the rule before batch 2.
-- All 28 photo pages opened: free licence, no AI label, photographers match (batch1-photo-pages.md).
-- Then: one fix session → owner's page. Then slice 5 photo reader, 6 screens, 7 owner's phone pass (features/design-composer-spec.md; D-104, D-105, D-107).
+**Batch 1 of the engine: 10 designs, WAITING ON THE OWNER's Keep / Change / Drop**: https://claude.ai/artifact/QBKWrCkWyNxE1ggKrz7RQj . Branch feat/batch1 @ 02e8f432 (both fix rounds in; It rained and the chair dropped). Stop and rethink if fewer than 6 are kept (D-105).
+- The page shows English, Hindi and everyday photos; the "faces" test set is left out (its photos are test only, D-107).
+- Seen by the lead, not fixed, input for slice 5: everyday photos of people from behind lose their heads (hold-my-hand 3, 5; two-cities 5); keepTop shows ceilings in room photos (new-keys).
+- Before batch 2: the judge's lookalike rule compares photo boxes only and fails designs that do not look alike.
+- Merging it later needs feat/next's `hindi` word field and pull.ts; run old.mjs again then.
+- Then slice 5 photo reader, 6 screens, 7 owner's phone pass (features/design-composer-spec.md; D-104, D-105, D-107).
 Owner's morning list: go live with moved words + the six; Udaipur slide 3 (four friends at sunset) and slide 7 (elephant statues); "Save" on a Status writes the 4:5 Post, not the Status on screen (share/targets.ts `formats[0]`; lead recommends saving what is on screen).
 Notes: Editing on single posts is live (D-106); owner-test-list.md; state in features/edit-place-handoff.md on feat/next. In Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read. Not tested: Share and the silent copy with late faces.
 Open: painting only the slide itself halves saving time but changes pixels on 4 of 8 designs; measure first. Live designs are frozen: changed photo spots or word keys need a new id.
