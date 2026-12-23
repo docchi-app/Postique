@@ -13,7 +13,6 @@ Didi ki shaadi, December, Two days in Udaipur, Her hands, Sea line, Six yards.
 
 ## What was measured for this plan
 The six and nine deliberately bad designs were drawn with the real renderer and measured (desktop Chromium, English, Hindi and the plain photo set).
-The measuring script was throwaway; the definitions below are enough to rebuild it.
 
 | Finding | Meaning |
 |---|---|
@@ -43,7 +42,7 @@ Reason: the only thing that has produced a kept design is a session with an idea
 Reason: every taste-like number tried so far (dead space, share of joins crossed) failed designs the owner kept.
 
 ### Code: hard fail
-Units: slide 360 × 450. "Photo area" comes from the photo boxes the renderer reports (`studyRecs()` in luma.ts), on a 36 × 45 grid.
+"Photo area" comes from the photo boxes the renderer reports (`studyRecs()` in luma.ts), on a 36 × 45 grid.
 
 | Fault | How it is measured | Fail when | Six kept (worst) | Bad one it caught |
 |---|---|---|---|---|
@@ -215,12 +214,9 @@ Set aside: "one group photo, then each person close up". It is the best idea for
 | "Only 5 good ones out of 12" | Likely for a first batch | Fine if those 5 are as good as the six. Under 6 kept: stop and find out why before batch 2 |
 
 **Cut because of this**
-- The code composer and its 27 patterns in the studio.
-- Scores for parts in taste memory.
-- The study's pass marks for joins, dead space and lookalikes inside a design.
+- The code composer and its 27 patterns in the studio, scores for parts in taste memory, and the study's old pass marks.
 - A new scene model on the phone.
 - A page of six results to choose from: that is a second Home, and it hides that we chose badly.
-- Colour choice by code: designs keep their own colours; colour only helps rank.
 - More than 10 slides, cut-out people, music, monthly trends: later.
 
 **Still weak, honestly**
