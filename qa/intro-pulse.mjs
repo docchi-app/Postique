@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)(process.env.PW || '/opt/node22/lib/node_modules/playwright');
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 let failed = 0;
-for (const card of ['Photo dump', 'Birthday']) {
+for (const card of (process.env.CARDS || 'Photo dump,Birthday').split(',')) {
   const page = await (await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' })).newPage();
   await page.goto(process.env.URL || 'http://localhost:4173');
   await page.locator('.grid .card', { hasText: card }).first().tap();
