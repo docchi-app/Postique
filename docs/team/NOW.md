@@ -1,26 +1,33 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-22 ~18:10 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . Children: two builders (basic editing) and one bug fix.
+Updated 2026-12-23 ~21:00 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . One child session running.
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
+## Running
+- Reel fixes, feat/reel-fixes: 3a done @ d88448e6 (last page, real photos, Status layout, suites pass). 3b session_01DKV8rfv2YwDWhGMQ2ELLL6 still on it (phone editor, Motion, chip under the song button, saved MP4). Then lead looks → main (bug fix, no owner OK needed). Not checked: live Home feed; Status with 2 products a page.
+
+## Done 23 Dec, on main
+Editor taps (fix/editor-taps @ 228cb11): slide chips stay put after adding a slide; a tap opens the nearest words. qa/editor-taps.mjs 5/5, drafts 151 ok + known AC1.
+
 ## In progress: photo carousels batch 1 (D-100)
-12 designs, ids w5-*, branch feat/carousels-1 @ a6c431e3, also inside feat/basic-editing. Owner keeps all 12.
-Owed before main: Design DA, Review DA, Hindi native read, real phone, swipe video check, owner OK. Known: tap on the small date in w5-over picks the title; unfilled slots save as blurred copies.
+12 designs, ids w5-*, feat/carousels-1 @ 4fc53168. Fixes done, lead looked at all 12, both sheets (design/carousels-final, sheet/) sent to the owner 23 Dec ~21:00 IST: WAITING FOR THE OWNER'S OK, then main.
+Owed before main: merge main in (regenerate worker/ids.json + first-seen.json with the release day), Home speed with 35 cards. Owed after: Hindi native read, real phone, swipe video check.
+Known limits: Photo on photo cuts a face at the far right of a wide photo just before the closing slide; some prints cover part of a face behind them; very long Hindi captions end in "…" in Photo on photo, Photo issue, White room; notification names differ from card names for 3 (homeSplit.ts NOTIF_NAME).
 Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
 
 ## In progress: basic editing (D-101, D-102)
-Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). Branch feat/basic-editing @ 38755342 = carousels + R1 candidate + main + slice 1a (Enter makes a new line; lab 567 tries, 0 fail).
-**PAUSED 22 Dec ~19:20 IST: weekly limit used up, extra usage is billed. Resume when the owner says so, or after the reset (Wed 23 Dec 7:30 PM IST), by messaging the sessions.** CI 51052118566 makes the test APK (ota must pass). Accept 11 (Android Enter and the tick) not checked yet. Slice 1b built @ b45afe1: Accept 1a 1 passed (0 pixel differences), lead approved the ONE_LINE list; sessions running: "new lines, look and judge" and "new lines, behaviour checks" (both feat/basic-editing) and photo drag (feat/edit-photo @ 7bfd3c9, session closed at its limit: Accept 1-6 and 10 pass with small gaps; left for a new session: 7, 8, 9, Creator saved file, carousel saved file vs preview, re-run accept 2 after the hold-while-picked change).
+Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). feat/basic-editing @ fee579f8 = main + new lines (1a, 1b) + photo drag (feat/edit-photo a4c1b39) + older carousels. On the merge: enter-ui 40/40, seq-editor 57/57, photo-pan parts pass, drafts 151 ok + known AC1.
+Next: merge carousels-1, reel-fixes and main in → android.yml → one test app for the owner. To judge on a phone: Android Enter and the tick (Accept 11), photo drag smoothness (emulated slow phone 83 ms a frame, 67 at rest).
+Open by eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd line rises onto the sample face. Reel thumbnail with a moved photo not checked.
 Then 3a → 3b → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
 
-## In progress: live bug, two drafts of one template (owner, 22 Dec)
-One draft per unfinished template: released to main 22 Dec (rule: same template, not shared or saved, none of the person's own photos → continued). Still to merge into feat/basic-editing.
-
 ## Next release list
+- First-open photo hint pulse never shows (.preview-canvas is a div). creator-b0 (2) and creator-a A6 checks fail on main too. w5-over uses one colour only.
+- New In (cr-newin): the caption reads draft key `name`, not the typed `b1.name`, so a typed item name may not reach the caption. Seen in code, not checked on main.
 - CI: the smoke emulator hangs on most runs; find out why or replace it.
-- qa/drafts.mjs AC1 (drafts identical after a cold start) stops early on main: it looks for tool tabs some templates no longer show. Update the test.
+- qa/drafts.mjs AC1 (drafts identical after a cold start) stops early on main: it looks for tool tabs some templates no longer show. Update the test. qa/drafts-export.mjs is old too (expects 23 photos, Photo dump now takes 13); with 13 the restored draft exports byte-identical files on main, AC6 times out, cause not checked. trending.test.mjs hangs after 9 ok.
 - Round-5 LATER items: research/r1-round5-review.md on da/r1-round5-review (Festival empty bands 203 to 242 px, up to 371 px in round frames without names).
 - Two photos in round Festival frames; Before/after Reel on paper leaves the bottom empty; extreme price over the page number in Two columns; Festival days after 2027.
 - Better chat header detection; the cut hint is below the fold at half sheet; the full sheet covers the page chips.
