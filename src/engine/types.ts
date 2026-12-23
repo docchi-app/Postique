@@ -25,6 +25,8 @@ export type Img = {
   info?: PhotoInfo;
   /** The person's choice of crop for this photo. Missing or `auto` lets the faces decide. */
   bias?: CropBias;
+  /** A softened copy: the picture it was made from, so a tap on it finds the person's photo. */
+  of?: Img;
   /** The person's own drag and zoom; wins over `bias` and the automatic crop. */
   pan?: Pan;
   /** Chat screenshot: the person's own "cut the top" (0..0.45 of the height); absent = automatic. It stays with the photo. */

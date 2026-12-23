@@ -73,7 +73,7 @@ function centred(a: SlideArgs, b: Box, draw: () => void, lift = 0) {
 }
 
 /** `soft` keeps only the picture; the rest (the crop the person chose, faces, focus point) has to come along. */
-const blurred = (img: Img | undefined) => (img && !img.ph ? { ...img, el: soft(img)!.el } : img);
+const blurred = (img: Img | undefined) => (img && !img.ph ? { ...img, el: soft(img)!.el, of: img } : img);
 
 /** `again`: the post already shows this photo big. A blur in a white print looks like a bad print, so there it is sharp in black and white. */
 export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, again: boolean, order: number) {

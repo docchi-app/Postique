@@ -117,8 +117,8 @@ export function keepCovers<T>(fn: () => T): T {
 export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number, bx = x, by = y, bw = w, bh = h) {
   if (count >= MAX) return;
   const r = recs[count++];
-  r.img = img;
-  r.slot = slotList ? slotList.indexOf(img) : -1;
+  r.img = img.of ?? img;
+  r.slot = slotList ? slotList.indexOf(r.img) : -1;
   r.bx = bx;
   r.by = by;
   r.bw = bw;
