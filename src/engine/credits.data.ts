@@ -391,5 +391,29 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "Pulivinod",
   "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
   "licence": "Pixabay Content License"
+ },
+ "bowl-two-curries": {
+  "by": "Kouji Tsuru",
+  "page": "https://unsplash.com/photos/a-bowl-of-food-on-a-wooden-table-8-ZV01N2804"
+ },
+ "bowl-aloo-gobi": {
+  "by": "Markus Winkler",
+  "page": "https://unsplash.com/photos/a-yellow-bowl-filled-with-rice-and-vegetables-1xsOZ-wzl3I"
+ },
+ "bowl-kaju": {
+  "by": "Julietta Watson",
+  "page": "https://unsplash.com/photos/bowl-of-cooked-food-brPldWJ0jBQ"
+ },
+ "bowl-masala": {
+  "by": "Ananthan Chithiraikani",
+  "page": "https://unsplash.com/photos/a-bowl-of-food-with-meat-and-cheese-FAjiQN9xowE"
+ },
+ "bowl-red-curry": {
+  "by": "shibani Mishra",
+  "page": "https://unsplash.com/photos/a-bowl-of-red-curry-next-to-a-bowl-of-rice-and-a-bowl-of-soup-PPgBVHj0ecQ"
+ },
+ "bowl-fry-rice": {
+  "by": "Syed Hussaini",
+  "page": "https://unsplash.com/photos/spicy-chicken-and-rice-dish-with-lime-and-curry-leaves-b3kpd1Eq0_I"
  }
 };

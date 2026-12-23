@@ -97,3 +97,9 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `saree-back.e83860` (thumb/, full/) | https://pixabay.com/photos/woman-old-indian-52030/ | LoggaWiggler | Pixabay Content License | 2026-12-23 |
 | `loom-hands.28d718` (thumb/, full/) | https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/ | aiworldexplore | Pixabay Content License | 2026-12-23 |
 | `bangle-help.d84253` (thumb/, full/) | https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/ | Pulivinod | Pixabay Content License | 2026-12-23 |
+| `bowl-two-curries.f08a2e` (thumb/, full/) | https://unsplash.com/photos/a-bowl-of-food-on-a-wooden-table-8-ZV01N2804 | Kouji Tsuru | Unsplash License | 2026-12-23 |
+| `bowl-aloo-gobi.27a893` (thumb/, full/) | https://unsplash.com/photos/a-yellow-bowl-filled-with-rice-and-vegetables-1xsOZ-wzl3I | Markus Winkler | Unsplash License | 2026-12-23 |
+| `bowl-kaju.1e3572` (thumb/, full/) | https://unsplash.com/photos/bowl-of-cooked-food-brPldWJ0jBQ | Julietta Watson | Unsplash License | 2026-12-23 |
+| `bowl-masala.232903` (thumb/, full/) | https://unsplash.com/photos/a-bowl-of-food-with-meat-and-cheese-FAjiQN9xowE | Ananthan Chithiraikani | Unsplash License | 2026-12-23 |
+| `bowl-red-curry.57ba22` (thumb/, full/) | https://unsplash.com/photos/a-bowl-of-red-curry-next-to-a-bowl-of-rice-and-a-bowl-of-soup-PPgBVHj0ecQ | shibani Mishra | Unsplash License | 2026-12-23 |
+| `bowl-fry-rice.cc0c3f` (thumb/, full/) | https://unsplash.com/photos/spicy-chicken-and-rice-dish-with-lime-and-curry-leaves-b3kpd1Eq0_I | Syed Hussaini | Unsplash License | 2026-12-23 |

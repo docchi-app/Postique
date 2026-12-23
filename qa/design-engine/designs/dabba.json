@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "id": "d-dabba",
+  "name": "Dabba",
+  "nameHi": "डब्बा",
+  "paper": "#C9C6C0",
+  "surface": "stone",
+  "ink": "#2B1A12",
+  "accent": "#8E1F12",
+  "slides": [
+    { "parts": [
+      {"kind": "photo", "x": 64, "y": -78, "w": 400, "h": 400, "frame": "circle", "edge": true},
+      {"kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": {"en": "Ghar ka dabba", "hinglish": "Ghar ka dabba", "hindi": "घर का डब्बा"}, "x": 22, "y": 392, "w": 320, "size": 50, "face": "sans", "weight": 800},
+      {"kind": "word", "key": "week", "label": ["Small line", "छोटी लाइन"], "text": {"en": "this week, Monday to Friday", "hinglish": "is hafte, Monday se Friday", "hindi": "इस हफ़्ते, सोमवार से शुक्रवार"}, "x": 24, "y": 418, "w": 310, "size": 15, "face": "sans", "weight": 600, "col": "accent"}
+    ] },
+    { "parts": [
+      {"kind": "photo", "x": 214, "y": 176, "w": 262, "h": 262, "frame": "circle", "edge": true},
+      {"kind": "word", "key": "day", "label": ["Day", "दिन"], "text": {"en": "Mon", "hinglish": "Mon", "hindi": "सोम"}, "x": 134, "y": 74, "w": 210, "size": 58, "face": "sans", "weight": 800},
+      {"kind": "word", "key": "menu", "label": ["Menu", "मेन्यू"], "text": {"en": "aloo gobi, rice", "hinglish": "aloo gobi, chawal", "hindi": "आलू गोभी, चावल"}, "x": 136, "y": 107, "w": 208, "size": 18, "face": "sans", "weight": 600, "lines": 1, "lead": 1.2}
+    ] },
+    { "parts": [
+      {"kind": "photo", "x": 226, "y": 22, "w": 240, "h": 240, "frame": "circle", "edge": true},
+      {"kind": "word", "key": "day", "label": ["Day", "दिन"], "text": {"en": "Tue", "hinglish": "Tue", "hindi": "मंगल"}, "x": 146, "y": 348, "w": 200, "size": 58, "face": "sans", "weight": 800},
+      {"kind": "word", "key": "menu", "label": ["Menu", "मेन्यू"], "text": {"en": "kaju curry,\n4 rotis", "hinglish": "kaju curry,\n4 roti", "hindi": "काजू करी,\n4 रोटी"}, "x": 148, "y": 381, "w": 198, "size": 18, "face": "sans", "weight": 600, "lines": 2, "lead": 1.2}
+    ] },
+    { "parts": [
+      {"kind": "photo", "x": 236, "y": 196, "w": 226, "h": 226, "frame": "circle", "edge": true},
+      {"kind": "word", "key": "day", "label": ["Day", "दिन"], "text": {"en": "Wed", "hinglish": "Wed", "hindi": "बुध"}, "x": 134, "y": 74, "w": 210, "size": 58, "face": "sans", "weight": 800},
+      {"kind": "word", "key": "menu", "label": ["Menu", "मेन्यू"], "text": {"en": "paneer. It goes first.", "hinglish": "paneer, sabse pehle khatam", "hindi": "पनीर, सबसे पहले ख़त्म"}, "x": 136, "y": 107, "w": 208, "size": 18, "face": "sans", "weight": 600, "lines": 1, "lead": 1.2}
+    ] },
+    { "parts": [
+      {"kind": "photo", "x": 30, "y": -84, "w": 430, "h": 430, "frame": "circle", "edge": true},
+      {"kind": "word", "key": "day", "label": ["Day", "दिन"], "text": {"en": "Thu", "hinglish": "Thu", "hindi": "गुरु"}, "x": 120, "y": 392, "w": 220, "size": 58, "face": "sans", "weight": 800},
+      {"kind": "word", "key": "menu", "label": ["Menu", "मेन्यू"], "text": {"en": "chicken, Mummy's way", "hinglish": "chicken, Mummy wala", "hindi": "चिकन, मम्मी वाला"}, "x": 122, "y": 425, "w": 218, "size": 18, "face": "sans", "weight": 600, "lines": 1, "lead": 1.2}
+    ] },
+    { "parts": [
+      {"kind": "photo", "x": 222, "y": 196, "w": 250, "h": 250, "frame": "circle", "edge": true},
+      {"kind": "word", "key": "day", "label": ["Day", "दिन"], "text": {"en": "Fri", "hinglish": "Fri", "hindi": "शुक्र"}, "x": 130, "y": 74, "w": 214, "size": 58, "face": "sans", "weight": 800},
+      {"kind": "word", "key": "menu", "label": ["Menu", "मेन्यू"], "text": {"en": "chicken fry, lemon rice", "hinglish": "chicken fry, nimbu chawal", "hindi": "चिकन फ़्राई, नींबू चावल"}, "x": 132, "y": 107, "w": 212, "size": 18, "face": "sans", "weight": 600, "lines": 1, "lead": 1.2}
+    ] },
+    { "parts": [
+      {"kind": "word", "key": "price", "label": ["Price", "दाम"], "text": {"en": "₹120", "hinglish": "₹120", "hindi": "₹120"}, "x": 22, "y": 104, "w": 320, "size": 96, "face": "sans", "weight": 800},
+      {"kind": "word", "key": "what", "label": ["What you get", "क्या मिलेगा"], "text": {"en": "one dabba, made that morning", "hinglish": "ek dabba, usi subah bana", "hindi": "एक डब्बा, उसी सुबह बना"}, "x": 26, "y": 134, "w": 310, "size": 17, "face": "sans", "weight": 600},
+      {"kind": "word", "key": "order", "label": ["Order", "ऑर्डर"], "text": {"en": "DM to order,\nbefore 9 at night", "hinglish": "Order ke liye DM,\nraat 9 se pehle", "hindi": "ऑर्डर के लिए DM,\nरात 9 से पहले"}, "x": 136, "y": 346, "w": 214, "size": 24, "face": "sans", "weight": 800, "lines": 2, "lead": 1.15, "col": "accent"}
+    ] }
+  ],
+  "samples": ["bowl-two-curries", "bowl-aloo-gobi", "bowl-kaju", "bowl-masala", "bowl-red-curry", "bowl-fry-rice"]
+}

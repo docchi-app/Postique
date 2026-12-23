@@ -1263,5 +1263,83 @@
     },
     "alt": "Older hands in a green saree holding a hennaed hand with bangles",
     "files": "bangle-help"
+  },
+  {
+    "id": "bowl-two-curries",
+    "page": "https://unsplash.com/photos/a-bowl-of-food-on-a-wooden-table-8-ZV01N2804",
+    "photographer": "Kouji Tsuru",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Rice between two curries in one round plate, from above"
+  },
+  {
+    "id": "bowl-aloo-gobi",
+    "page": "https://unsplash.com/photos/a-yellow-bowl-filled-with-rice-and-vegetables-1xsOZ-wzl3I",
+    "photographer": "Markus Winkler",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Potato and cauliflower curry with rice in a yellow bowl"
+  },
+  {
+    "id": "bowl-kaju",
+    "page": "https://unsplash.com/photos/bowl-of-cooked-food-brPldWJ0jBQ",
+    "photographer": "Julietta Watson",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Cashew curry in a dark bowl, from above"
+  },
+  {
+    "id": "bowl-masala",
+    "page": "https://unsplash.com/photos/a-bowl-of-food-with-meat-and-cheese-FAjiQN9xowE",
+    "photographer": "Ananthan Chithiraikani",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Curry with coriander and grated paneer in a dark bowl"
+  },
+  {
+    "id": "bowl-red-curry",
+    "page": "https://unsplash.com/photos/a-bowl-of-red-curry-next-to-a-bowl-of-rice-and-a-bowl-of-soup-PPgBVHj0ecQ",
+    "photographer": "shibani Mishra",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Red chicken curry in a white bowl, from above"
+  },
+  {
+    "id": "bowl-fry-rice",
+    "page": "https://unsplash.com/photos/spicy-chicken-and-rice-dish-with-lime-and-curry-leaves-b3kpd1Eq0_I",
+    "photographer": "Syed Hussaini",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Fried chicken on yellow rice, on a patterned plate"
   }
 ]
