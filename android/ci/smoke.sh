@@ -11,6 +11,8 @@ PKG=app.postique
 mkdir -p "$OUT"
 
 adb install -r "$APK" || { echo "FAIL: install"; exit 1; }
+# Banners off: with Play services switched off (emu-run.sh) other system apps post "Enable Google Play services", which covered the header button.
+adb shell settings put global heads_up_notifications_enabled 0
 adb logcat -c
 adb shell am start -W -n "$PKG/.MainActivity" || { echo "FAIL: launch"; exit 1; }
 
