@@ -107,3 +107,12 @@
 - Fail: photo-pan join 2 (old), sheet 3, strip 2, limits 10, layout TypeError. On d1a97717: sheet 3, strip 2, layout TypeError the same; limits first 5 the same (that run was cut off).
 - Fail, same output on d1a97717: judge December, Didi, Sea line, Udaipur (face on a join); `bad.mjs` face-on-join passes when it should be rejected.
 - Not checked: a real phone, app-saves.
+
+## Next slides (fix/next-slides)
+- 3ee9fca (drag passes): `pull.ts` also keeps a print off a new neighbour's prints (at most 10 % of the smaller one, `LAP`), and off more of an old neighbour's prints than drawn. It moves back, else shrinks to fit, else shrinks further (steps of 5 %).
+- 3ee9fca: `photosFirst` in the spec (designs only): "+" gives layouts with a photo spot; a words-only slide comes back only when no unused slide id up to the limit has a photo layout (e.g. Her hands with a words slide removed, then filled to 8: the last one). There `growFor` stops, and photos left over stay in "Not in your post".
+- So a removed words-only slide no longer comes back with "+", only with Undo.
+- 53344df, UNFINISHED: a pulled print also stays off its own slide's words (seen by eye: Six yards slide 5, Her hands slide 6; an old fault, joins now checks it). Prints get small: Her hands 42 %, Six yards 54 %, December 62 %. Look at whether that is wanted.
+- 53344df: `drag.mjs` fails with 13 faults: December 4, Didi 3, Her hands 4, Six yards 2. Two kinds: (1) "slides back in their first order" is not full size (Her hands photo 6, Six yards photo 5). Probably the test: `inOrder` puts the added slide in the removed one's place, and that is now another layout. (2) a dragged print (December photo 19, Didi photo 8) is moved and shrunk in a way `shrunk()` does not accept. Cause not found; may be a real fault.
+- Checks: joins and drag were extended and fail on the old code for both faults. At 53344df: tsc, build, check, joins pass; `old`: the six as shipped are the same, only "long" rows (slides added) differ: December, Six yards, Her hands. At 3ee9fca only: drag, six.mjs. `pullBack` alone at 3ee9fca: at most 2 ms per new slide order, kept after that.
+- Not checked: six.mjs and pullBack time at 53344df, opening and adding time in the editor (speed-editor.mjs), a real phone, saved files. Pictures: design/next-slides, `shots/next-slides` (at 53344df; Didi, Sea line, Udaipur and December seen by eye only at 3ee9fca).
