@@ -75,10 +75,13 @@ function centred(a: SlideArgs, b: Box, draw: () => void, lift = 0) {
 /** `soft` keeps only the picture; the rest (the crop the person chose, faces, focus point) has to come along. */
 const blurred = (img: Img | undefined) => (img && !img.ph ? { ...img, el: soft(img)!.el, of: img } : img);
 
-/** `again`: the post already shows this photo big. A blur in a white print looks like a bad print, so there it is sharp in black and white. */
-export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, again: boolean, order: number) {
+/** Parts come in one after another. On a full slide they follow faster, so the last one is there well before a picture is saved (3.2 s): from 26 photos and tapes, or 16 words, on. */
+export const waitOf = (p: FreePart, order: number, count: number) => order * (p.kind === 'word' ? Math.min(0.15, 2.1 / (count - 1)) : Math.min(0.1, 2.4 / (count - 1)));
+
+/** `wait`: seconds before it comes in. `again`: the post already shows this photo big. A blur in a white print looks like a bad print, so there it is sharp in black and white. */
+export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, again: boolean, wait: number) {
   const { ctx } = a;
-  const k = prog(a.t, 0.08 + order * 0.1, 0.7, easeOut);
+  const k = prog(a.t, 0.08 + wait, 0.7, easeOut);
   if (k <= 0) return;
   const white = p.frame === 'print' || p.frame === 'instant' || p.frame === 'booth' || !!p.onPaper;
   const blur = !!p.blur || (again && !white);
@@ -184,11 +187,11 @@ export function layLoose(ctx: CanvasRenderingContext2D, w: WordPart, s: string) 
   }
 }
 
-export function drawWord(a: SlideArgs, w: WordPart, look: Look, order: number) {
+export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number) {
   const s = (a.text[w.key] ?? '').trim();
   if (!s) return;
   const { ctx, t } = a;
-  const start = 0.35 + order * 0.15;
+  const start = 0.35 + wait;
   ctx.save();
   ctx.fillStyle = colour(w.col ?? 'ink', look, a);
   const loose = w.loose?.length && !s.includes('\n') ? layLoose(ctx, w, s) : undefined;

@@ -20,3 +20,10 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 | contact | x y w h rot? · cols rows gap · bw? · colour? (cells left in colour, from 0) |
 | strip | x y w h rot? · n · dir: down, across · bw? (a photo-booth strip on white paper) |
 | grid | x y w h rot? · cols rows (shares, such as [3, 2]) · gap |
+
+## Going live
+1. Put the file in `src/templates/designs/`, import it in `index.ts` there and add it to `LIVE`.
+2. `node qa/design-engine/check.mjs --add` writes its photo spots and word keys to `qa/design-engine/live.json`. Commit that file too.
+3. From then on its slides, photo spots (number and order) and word keys are frozen, because people's drafts are stored by them. `check.mjs` fails when one changes: give the changed design a new id and keep the old one. Colours, fonts, example words and small moves may change.
+- The app leaves out a design it cannot build and keeps the rest; `check.mjs` fails for it. Run it before every merge.
+- `node qa/design-engine/saved.mjs` checks that every part is in the saved picture, and what saving costs (`--quick` for less).
