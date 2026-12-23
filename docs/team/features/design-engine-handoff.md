@@ -98,3 +98,12 @@
 - A stored `queued` or `late` photo opens as `idle` and is asked about once; `done` ("no face" too) is not. An answer writes the draft again (`onFaces` in App.tsx), which also makes its "last edited" time new.
 - Test: `qa/late-faces.mjs` (a held-back finder; December with AFTER=1, Long view with AFTER=4).
 - Not checked: a real slow phone, Creator Share and the silent copy in a browser, the opening time of the editor (nothing was added to it).
+
+## Speed and by eye (fix/design-speed)
+- Code checked at b6168f7f. Against 45bf446: opening -5 to +11 %, drag frames the same. Adding 12 photos stalled longer (faces are now looked for in every photo, then `findPlace` runs): longest task at 1x up to 125 ms against about 65. Search now skips work, same answers (6,000 random cases; `old` against 4464f07: 102 rows, 0 differ): 62 ms against 59-62 (Didi, Udaipur). At 4x the longest task is level; all long tasks together still +14 to +30 % (Didi, Udaipur). Her hands 1x: one 69 ms task where the old commit had none. The timing run after the fix stopped at its 15 min cap (Didi, Udaipur at 1x and 4x, Her hands at 1x only).
+- `drag.mjs` passes: shrunk prints (December 4 at 80 %, Sea line 73 %, Udaipur 63 %, all on slide 6) get full size back after undo and with slides in first order (as data, not by pressing undo in the editor).
+- By eye, 412 wide (design/design-all, `shots/by-eye`): OPEN 1) Udaipur, slide 4 removed: the wide print of slide 3 moves over slide 2's two prints and hides them. OPEN 2) Her hands and Six yards: an added slide can have words only, no photo and no "+". Sea line with 12 photos is at its most slides, so only removal was seen.
+- Pass: tsc, build, check, old, drag, saved, photo-pan follow, judge (Her hands, Six yards).
+- Fail: photo-pan join 2 (old), sheet 3, strip 2, limits 10, layout TypeError. On d1a97717: sheet 3, strip 2, layout TypeError the same; limits first 5 the same (that run was cut off).
+- Fail, same output on d1a97717: judge December, Didi, Sea line, Udaipur (face on a join); `bad.mjs` face-on-join passes when it should be rejected.
+- Not checked: a real phone, app-saves.
