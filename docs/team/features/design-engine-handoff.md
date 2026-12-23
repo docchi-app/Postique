@@ -107,3 +107,15 @@
 - Fail: photo-pan join 2 (old), sheet 3, strip 2, limits 10, layout TypeError. On d1a97717: sheet 3, strip 2, layout TypeError the same; limits first 5 the same (that run was cut off).
 - Fail, same output on d1a97717: judge December, Didi, Sea line, Udaipur (face on a join); `bad.mjs` face-on-join passes when it should be rejected.
 - Not checked: a real phone, app-saves.
+
+## Next slides (fix/next-slides)
+- 3ee9fca (drag passes): `pull.ts` also keeps a print off a new neighbour's prints (at most 10 % of the smaller one, `LAP`), and off more of an old neighbour's prints than drawn. It moves back, else shrinks to fit, else shrinks further (steps of 5 %).
+- 3ee9fca: `photosFirst` in the spec (designs only): "+" gives layouts with a photo spot; a words-only slide comes back only when no unused slide id up to the limit has a photo layout (e.g. Her hands with a words slide removed, then filled to 8: the last one). There `growFor` stops, and photos left over stay in "Not in your post".
+- So a removed words-only slide no longer comes back with "+", only with Undo.
+- 53344df + 1507cb4 (branch fix/next-slides-2), finished: a pulled print also stays off its own slide's words. When that would make it smaller than 60 % (`SMALL`), it is tried higher or lower on its slide, 10 units (`GAP`) from the words, covering at most 10 % more of the slide's own photos. Taken only when at least a tenth larger.
+- Sizes: Her hands slide 6 42 % -> 60 % (it now lies on the corner of the slide's big photo), Six yards slide 5 54 % -> 86 %. Others as before: December 60-72 %, Didi 68-69 %, Sea line 68-73 %, Udaipur 63 %, Her hands cover 77 %.
+- Still below 60 %, only for neighbours that need two or more changes: Six yards slide 5 right after the cover 54 %, Sea line slide 2 after slide 6 41 %, Udaipur slide 3 before slide 6 54 %. A turn was not tried.
+- The 13 drag.mjs faults were all the test. (1) `inOrder` put another layout in the place of a removed words slide; now that slide itself is put back. (2) December photo 19, Didi photo 8: the paper edge of a small print stops at 5 (`rim`), so its photo box is up to 0.7 off the exact percent; `shrunk` now allows only that, and asks for the same picture, turn and box as an untouched print. `--forget` still fails, as it must.
+- Checks at 1507cb4: tsc, build, check, joins, drag (0 faults), six.mjs pass. `old` against 63e28eb: only the "long" rows (slides added) of December, Six yards and Her hands differ; the six as shipped are the same.
+- Time: `pullBack` for a new slide order at most about 8 ms the first time on a desktop (before about 1), then kept. Drawing after remove and add, 4x slower processor: Her hands 367 ms (before 372), Six yards 487 (474), December 219 (209), within the spread. Opening Her hands (speed-editor.mjs): not slower.
+- Seen by eye: Her hands, Six yards (b5 removed, one added), Didi (b3), December (b2). Not checked: a real phone, saved files, Hindi by eye. Pictures: design/next-slides, `shots/next-slides-2` (old above new).

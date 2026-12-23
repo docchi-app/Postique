@@ -20,24 +20,33 @@ const same = (a: Rec, b: Rec) => {
   return Math.abs(by - Math.round(by / 360) * 360) < 0.6 && p.every((v, i) => !i || Math.abs(v - q[i]) < 0.6);
 };
 
+/** The paper edge of a small print stops getting thinner at 5 (`rim` in parts.ts), so its photo is a little smaller than the print's own percent. */
+const EDGE = 5;
 /**
  * A print wider than its slide, with words on both sides: `pullBack` makes the whole print smaller. The person's place in it must be the same,
- * the print inside its own slide, and an untouched print (`p` before, `q` after) made smaller by as much and in the same place.
+ * the print inside its own slide, and the box of an untouched print (`p` before, `q` after) made smaller by as much and in the same place.
  */
 const shrunk = (was: Rec, now: Rec, p: Rec, q: Rec) => {
   const k = now.bw / was.bw;
   const mid = ((now.e % 360) + 360) % 360;
   const near = (a: number, b: number) => Math.abs(a - b) < 0.6;
   const turned = (Math.abs(now.a) * now.bw + Math.abs(now.b) * now.bh) / 2;
-  return k < 0.99 && spotOf(was).slice(2).every((v, i) => near(v * k, spotOf(now)[i + 2])) && mid - turned > -1 && mid + turned < 361
-    && near(q.bw / p.bw * was.bw, now.bw) && near(q.f, now.f) && near((((q.e - now.e) % 360) + 540) % 360, 180);
+  // The same middle of the picture in the box, the same zoom over the least that fills the box, the picture not stretched.
+  const zoom = (r: Rec) => r.w / Math.max(r.bw, (r.bh * r.w) / r.h);
+  const samePicture = near(((was.bx + was.bw / 2 - was.x) / was.w) * now.w, now.bx + now.bw / 2 - now.x) && near(((was.by + was.bh / 2 - was.y) / was.h) * now.h, now.by + now.bh / 2 - now.y)
+    && Math.abs(zoom(now) / zoom(was) - 1) < 0.005 && near((was.w / was.h) * now.h, now.w);
+  // Both sides made smaller by the same print size: exactly, or by up to twice what the edge did not get thinner.
+  const uneven = Math.abs(now.bh - was.bh * k);
+  return k < 0.99 && samePicture && uneven < 0.6 + 2 * EDGE * (1 - k) * Math.abs(1 - was.bh / was.bw) && near(now.a, was.a) && near(now.b, was.b)
+    && mid - turned > -1 && mid + turned < 361
+    && near(q.bw / p.bw * was.bw, now.bw) && near(q.bw, now.bw) && near(q.bh, now.bh) && near(q.f, now.f) && near((((q.e - now.e) % 360) + 540) % 360, 180);
 };
 
-/** The slides of `z` put in the order `first`, each slide's photos going with it. A slide `z` has and `first` lacks stands for the one missing. */
+/** The slides of `z` put in the order `first`, each slide's photos going with it. 
+ *  A slide of words that "+" did not give back (it gives another layout) is put back itself, in the place of the one added. */
 const inOrder = (z: Draft, first: SeqSlide[]): Draft => {
   const seq = z.seq as SeqSlide[];
-  const extra = seq.filter((q) => !first.some((f) => f.id === q.id));
-  const to = first.map((f) => seq.find((q) => q.id === f.id) ?? extra.shift()!).filter(Boolean);
+  const to = first.map((f) => seq.find((q) => q.id === f.id) ?? f);
   const bodies = slotMap(z.tpl, seq).bodies;
   const span = bodies.map((b) => [b.start, b.start + b.count]);
   const move = <T,>(l: T[]) => (span.length ? [

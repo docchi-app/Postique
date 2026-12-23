@@ -68,6 +68,11 @@ try {
         const lap = lapOf(all[i], now);
         if (lap > most) (bad++, console.log(`${basename(f)}: ${what}: ${Math.round(lap * 100)}% of a print is lost where slide ${l.at + 1} meets slide ${r.at + 1}`));
       });
+      // A print that moved must not lie on more of its own slide's words.
+      post.forEach((s, i) => s.parts.forEach((w, a) => w.kind === 'word' && !w.under && s.parts.forEach((p, b) => {
+        const more = p.kind === 'photo' ? meet(areaOf(all[i][a]), areaOf(all[i][b])) - meet(areaOf(w), areaOf(p)) : 0;
+        if (more > 1) (bad++, console.log(`${basename(f)}: ${what}: a print of slide ${s.at + 1} moved onto its own words`));
+      })));
       post.forEach((s, i) => {
         const now = all[i];
         if (now !== s.parts) pulled++;

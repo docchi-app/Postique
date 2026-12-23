@@ -25,7 +25,7 @@ for (const f of files) {
   console.log(`${basename(f, '.json')}: ${r.dragged} photos dragged, ${r.moved} prints had been moved for a face, ${r.checks} checks, ${r.pulled} pulled back, ${r.smaller} made smaller, ${r.bad.length} faults`);
   if (r.cases.length) console.log(`   made smaller, each case (${r.back} checks that undo and the first order give the size back):`);
   r.cases.forEach((c) => console.log(`     ${basename(f, '.json')}: ${c}`));
-  r.bad.slice(0, 6).forEach((b) => console.log('   ' + b));
+  r.bad.slice(0, 20).forEach((b) => console.log('   ' + b));
 }
 await close();
 process.exit(bad ? 1 : 0);
