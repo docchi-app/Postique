@@ -11,7 +11,14 @@ export type Move = { k: number; x: number; y: number; /** The field, when the pe
 /** A string of the settled frame: its box at home, and the move of its field (none: a fixed label, or words left where they are). */
 export type HomePiece = { text: string; x: number; y: number; w: number; h: number; size: number; move?: Move };
 
-type State = { ctx: CanvasRenderingContext2D; base: DOMMatrix; inv: DOMMatrix; byText: Map<string, HomePiece[]>; moved: HomePiece[]; later: (() => void)[] };
+/** A soft shadow behind moved words that are hard to read where they lie (shade.ts). */
+export type Shade = 'dark' | 'light';
+/** A moved string, drawn after the template. `px`: its letter size in canvas pixels. `by`: drawn that many canvas pixels to the right. */
+type Late = { key?: string; px: number; draw: (by?: number) => void };
+/** Set by shade.ts for one frame: gets the moved strings instead of having them drawn. */
+export const peek: { take: ((ctx: CanvasRenderingContext2D, later: Late[]) => void) | null } = { take: null };
+
+type State = { ctx: CanvasRenderingContext2D; base: DOMMatrix; inv: DOMMatrix; byText: Map<string, HomePiece[]>; moved: HomePiece[]; later: Late[] };
 let on: State | null = null;
 /** > 0 inside a string already looked up: the letters it is drawn with are not words of their own. */
 let depth = 0;
@@ -53,9 +60,9 @@ export function intercept(ctx: CanvasRenderingContext2D, text: string, left: num
   const mv = moveOf(s, ctx, text, left, y, w);
   if (!mv) return inside();
   const at = s.base.multiply(new DOMMatrix([mv.k, 0, 0, mv.k, mv.x, mv.y])).multiply(s.inv).multiply(ctx.getTransform());
-  const placed = () => {
+  const placed = (by = 0) => {
     ctx.save();
-    ctx.setTransform(at);
+    ctx.setTransform(at.a, at.b, at.c, at.d, at.e + by, at.f);
     try {
       inside();
     } finally {
@@ -66,19 +73,43 @@ export function intercept(ctx: CanvasRenderingContext2D, text: string, left: num
   const c = ctx as unknown as Record<string, unknown>;
   const look = KEEP.map((k) => c[k]);
   const dash = ctx.getLineDash();
-  s.later.push(() => {
+  const late = (by?: number) => {
     ctx.save();
     KEEP.forEach((k, i) => {
       if (look[i] !== undefined && c[k] !== look[i]) c[k] = look[i];
     });
     ctx.setLineDash(dash);
-    placed();
+    placed(by);
     ctx.restore();
-  });
+  };
+  s.later.push({ key: mv.key, px: fontPx(ctx.font) * Math.hypot(at.c, at.d), draw: late });
 }
 
-/** Paints a template with some of its words moved. `ctx` carries the frame's own transform (design units). */
-export function withMoves(ctx: CanvasRenderingContext2D, pieces: HomePiece[], draw: () => void) {
+/** Two soft layers, as shares of the letter size: a close one that holds the letter's edge and a wide one that calms the picture. */
+const SOFT = [[0.5, 0.42], [0.16, 0.5]] as const;
+const SHADOW = ['shadowColor', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY'] as const;
+/** Draws only the shadow of a string: the letters themselves land beside the canvas. */
+function shadow(ctx: CanvasRenderingContext2D, l: Late, shade: Shade) {
+  const by = -2 * ctx.canvas.width;
+  for (const [blur, a] of SOFT) {
+    ctx.save();
+    ctx.shadowColor = shade === 'dark' ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a + 0.2})`;
+    ctx.shadowBlur = blur * l.px;
+    ctx.shadowOffsetX = -by;
+    ctx.shadowOffsetY = 0;
+    // a type effect with a shadow of its own must not replace this one
+    for (const k of SHADOW) Object.defineProperty(ctx, k, { configurable: true, get: () => undefined, set: () => {} });
+    try {
+      l.draw(by);
+    } finally {
+      for (const k of SHADOW) delete (ctx as Partial<CanvasRenderingContext2D>)[k];
+      ctx.restore();
+    }
+  }
+}
+
+/** Paints a template with some of its words moved, with a shadow behind the fields in `shades`. `ctx` carries the frame's own transform (design units). */
+export function withMoves(ctx: CanvasRenderingContext2D, pieces: HomePiece[], draw: () => void, shades?: Map<string, Shade> | null) {
   const prev = on;
   const prevDepth = depth;
   const base = ctx.getTransform();
@@ -96,7 +127,14 @@ export function withMoves(ctx: CanvasRenderingContext2D, pieces: HomePiece[], dr
   };
   try {
     draw();
-    for (const f of s.later) f();
+    if (peek.take) return peek.take(ctx, s.later);
+    // all shadows first, so none falls on letters
+    if (shades?.size)
+      for (const l of s.later) {
+        const shade = l.key ? shades.get(l.key) : undefined;
+        if (shade) shadow(ctx, l, shade);
+      }
+    for (const l of s.later) l.draw();
   } finally {
     delete (ctx as { fillText?: unknown }).fillText;
     on = prev;

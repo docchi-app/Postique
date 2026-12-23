@@ -258,7 +258,7 @@ export function LiveCanvas({
     const now = wordsRef.current?.live();
     const from = inputRef.current;
     if (!now) return (liveInput.current = null);
-    if (liveInput.current?.words !== now || liveInput.current.from !== from) liveInput.current = { words: now, from, input: { ...from, edit: now.edit } };
+    if (liveInput.current?.words !== now || liveInput.current.from !== from) liveInput.current = { words: now, from, input: { ...from, edit: now.edit && { ...now.edit, live: true } } };
     return liveInput.current.input;
   };
   /** The first finger on the picture, where it is now, and the two that pinch the selected words. */

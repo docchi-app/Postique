@@ -366,6 +366,8 @@ export function loadPack(id: PackId): Promise<boolean> {
         }),
       );
       loaded.add(id);
+      // faces added already loaded send no `loadingdone`: words measured with the stand-in font must be measured again
+      document.fonts.dispatchEvent(new Event('loadingdone'));
       return true;
     } catch {
       return false;
