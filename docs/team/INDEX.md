@@ -53,3 +53,5 @@
 - features/design-engine.md (D-103): one engine that designs carousels and single posts, study running
 - features/carousels.md (D-100): many more Personal carousels, draft; see design-engine.md
 - features/basic-editing.md (D-101) plan; features/basic-editing-spec.md build spec, slices 1a to 6b
+- features/design-composer-spec.md (D-105): how the engine thinks in the studio and arranges on the phone, 7 slices
+- owner-test-list.md (D-106): what the owner still has to try, sent when asked

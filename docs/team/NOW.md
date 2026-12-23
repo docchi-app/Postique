@@ -1,15 +1,14 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 ~00:55 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~01:20 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, 00:55 IST)
+## Running (24 Dec, 01:20 IST)
 Editing (spec: features/basic-editing-spec.md; state: features/edit-place-handoff.md on the branches)
-- Single posts: done, checks and Review DA 2 passed, feat/edit-size-fix2 @ a10019cf. Test app (run 51416825841) with the owner; their OK → main.
-- 3b-1h photo memory in undo: `session_01DKV8rjx6SJGUq3tbF35haY`, feat/edit-photo-memory.
-- Carousels, slice 4 (plan da/edit-slice4 @ 3e03811): 4-1 engine done. 4-2 screen built (feat/edit-slides @ d63f566), remaining checks and the pinch on tiny words in session "edit 4-2b"; 4-3 Creator engine built (feat/edit-slides-creator @ 53b05e5b), pixel gates and real outputs being proven by 4-3b `session_01DKV8rjUUm23xC5DZyYUL1q`; prices stay locked. Then the Creator screen switch, Review DA, test app, owner's OK. Default: words repeated on every Creator slide move together.
+- Single posts: live on main 24 Dec with photo memory in undo (D-106). Owner tests later: owner-test-list.md.
+- Carousels, slice 4 (plan da/edit-slice4 @ 3e03811): 4-1 engine done. 4-2 screen built (feat/edit-slides @ d63f566), remaining checks and the pinch on tiny words in 4-2b `session_01DKV8rjpdxPiG1M74t1QwhX`; 4-3 Creator engine built (feat/edit-slides-creator @ 53b05e5b), pixel gates and real outputs being proven by 4-3b `session_01DKV8rjUUm23xC5DZyYUL1q`; prices stay locked. Then the Creator screen switch, Review DA, test app, owner's OK. Default: words repeated on every Creator slide move together.
 Bugs
 - fix/known-bugs-1: 4 fixed (caption name, letter colour, photo pulse, long price), code and pictures reviewed; to main when same.mjs Creator mode passes. Batch 2 part B `session_01DKV8rjzVnRDgT42ZLbpTGS`.
 - Android smoke job hangs after the Preview tap since 22 Dec, app or test at fault not known: `session_01DKV8rfqXvyVfh8ry4Ms8rz`, fix/android-smoke. Needed before a release.
@@ -17,8 +16,8 @@ Design engine (features/design-engine.md; code feat/design-engine @ 81dee35)
 - Owner 24 Dec: all six designs KEEP, engine GO (D-104).
 - Six into the app: `session_01DKV8rhKm5rV4MeTzqktjkH`, feat/design-six (from study/designs-table @ e0ece26 and study/designs-quiet @ 42746e2).
 - Review DA of the engine done: go after fixes (da/design-engine-review @ 8e54905). Fixes in their own session on feat/design-engine. MERGE ORDER: the engine branch carries feat/edit-size-ui, so finished editing (owner's OK) goes to main first, engine and the six designs after it. Live designs are frozen: changed photo spots or word keys need a new id.
-- Hindi fonts for the engine built with two fonts the app already has (Tiro Devanagari Hindi, Kalam), last checks: `session_01DKV8rjsrgSoFFN3YMBSS2i`, feat/design-parts. Torn paper, surfaces, tucked words, contact sheet: own session "new parts", feat/design-parts-2.
-- Composer plan done: da/design-composer @ 906a3eb, features/design-composer-spec.md there (7 slices). Slice 1, judge and face test: session "design judge and the face test", feat/design-judge from feat/design-six. Order: 1, then 3 studio kit, then batch 1 (12) beside 5 photo reader, 6 screens, 7 owner's phone pass. Slice 2 = the six into the app, running. Asked the owner: 'What is it?' tap, faces in most new designs, stop and rethink under 6 of 12 kept (recommend yes to all).
+- Hindi fonts and new parts (torn paper, linen, stone, tucked words, contact sheet, stacked type) built: feat/design-parts @ fc00228, all its checks pass, not merged into feat/design-engine yet. Seen by lead: next slide's torn paper shows as a strip at the right edge of the stone slide (slow-sunday example); fix when merging.
+- Composer: features/design-composer-spec.md (7 slices), owner answered (D-105). Slice 1, judge and face test `session_01DKV8rfpLjt12rfwgjW7M9M`, feat/design-judge. Then 3 studio kit, then batch 1 (12) beside 5 photo reader, 6 screens, 7 owner's phone pass. Slice 2 = the six into the app, running.
 - Merge watch: fix/known-bugs-1 and feat/design-engine both change luma.ts; feat/edit-slides changes seq.ts and placed.ts.
 
 ## Done 23 Dec, on main
@@ -32,13 +31,11 @@ Home speed: at rest 50 ms a frame (67 before); scrolling hard 50 ms against 33, 
 Known limits: Photo on photo cuts a face at the far right of a wide photo just before the closing slide; some prints cover part of a face behind them; very long Hindi captions end in "…" in Photo on photo, Photo issue, White room; notification names differ from card names for 3 (homeSplit.ts NOTIF_NAME).
 Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
 
-## In progress: basic editing (D-101, D-102)
-Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). feat/basic-editing @ f1c2562f = main + new lines (1a, 1b) + photo drag + carousels-1 @ 6dd02c7 + reel-fixes @ b7499e90 (a photo the person placed is not moved off a join; a drag starts from the zoom on screen). Before the last merges: enter-ui 40/40, seq-editor 57/57, photo-pan parts pass, drafts 151 ok + known AC1.
-Checks on f1c2562f pass (photo-pan join needs PHOTOS=20 CARD_NAME="By hand"; its default 14 photos leave a spot empty). Test app from android.yml run 51376767884 sent to the owner 23 Dec ~22:05 IST: WAITING. To judge on a phone: Android Enter and the tick (Accept 11), photo drag smoothness (emulated slow phone 83 ms a frame, 67 at rest).
-Open by eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd line rises onto the sample face. Reel thumbnail with a moved photo not checked.
-Then 3a → 3b (running, above) → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
+## Basic editing, still open
+By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd line rises onto the sample face. Reel thumbnail with a moved photo not checked. After slice 4: Aa, then 6. Fresh session per slice, Review DA before main.
 
 ## Next release list
+- qa/enter-ui.mjs section 7 can fail on chrome: it measures the moving shine, not the letters (tapped by hand 24 Dec: both lines select the title). Same screen: the dashed word outline looked smaller than the two lines just after the sheet closed; check whether it settles.
 - A soft photo's amber "!" dot showed after a draft was reopened but not in the first session (tester, not checked on main).
 - Automatic black/white letter colour can flip with photo size on mid-grey photos (nowplaying), so preview and file could differ. Older issue, seen in the 3b-1b lab.
 - First-open photo hint pulse never shows (.preview-canvas is a div). creator-b0 (2) and creator-a A6 checks fail on main too. w5-over uses one colour only.
