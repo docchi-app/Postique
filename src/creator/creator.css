@@ -757,7 +757,7 @@ html[lang='hi'] .editor.v2.cr-lk {
 }
 .cr-look .hrow.lk-row {
   display: grid;
-  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 3), minmax(max-content, 1fr)); /* equal, unless a name needs more */
   overflow: visible;
   padding: 0;
   gap: var(--sp-2);

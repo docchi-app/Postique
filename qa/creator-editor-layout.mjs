@@ -42,7 +42,7 @@ const pickedInView = (page) =>
   );
 const geometry = (page) =>
   page.evaluate(() => {
-    const top = document.querySelector('.v2-fit').getBoundingClientRect().top;
+    const top = document.querySelector('.v2-stage').getBoundingClientRect().top; // under the header
     const row = document.querySelector('.v2-stage > .v2-pager');
     const bottom = row ? row.getBoundingClientRect().top : document.querySelector('.v2-fit').getBoundingClientRect().bottom;
     const p = document.querySelector('.v2-prev').getBoundingClientRect();
@@ -54,6 +54,7 @@ const lookSheet = async (page, tag) => {
   if (!(await tool.count())) return;
   if ((await tool.getAttribute('aria-pressed')) !== 'true') await tool.click();
   await page.waitForTimeout(700);
+  if (/ cr-/.test(tag)) check(`${tag}: the Creator Look sheet is up`, (await page.locator('.a-sheet .lk-row').count()) > 0);
   let bad = [];
   const tabs = page.locator('.a-sheet .hrow.subs [role=tab]:visible');
   for (let i = 0; i < (await tabs.count()); i++) {
@@ -95,6 +96,7 @@ for (const [w, h] of [[412, 892], [360, 740]]) {
   if (process.env.ONLY && process.env.ONLY !== `${w}x${h}`) continue;
   for (const lang of ['en', 'hi']) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+    await ctx.addInitScript(() => localStorage.setItem('postique.dev.creator', '1')); // Creator is behind its R1 flag
     const page = await ctx.newPage();
     page.on('pageerror', (e) => check('no page error', false, String(e)));
     const home = async (side) => {
@@ -108,8 +110,9 @@ for (const [w, h] of [[412, 892], [360, 740]]) {
     const src = photos.slice(0, 4).map((p) => '/samples/full/' + p.split('/').pop());
     const cases = [];
     for (const j of jobs) cases.push({ job: j.id, fmt: j.id === 'cr-reel' ? 'reel916' : 'feed45', n: j.id === 'cr-newin' ? 4 : 2 });
-    cases.push({ job: 'cr-newin', fmt: 'feed45', n: 1 }, { job: 'cr-newin', fmt: 'status916', n: 4 }, { job: 'cr-newin', fmt: 'status916', n: 1 });
+    cases.push({ job: 'cr-newin', fmt: 'feed45', n: 1 }, { job: 'cr-newin', fmt: 'status916', n: 4 }, { job: 'cr-offer', fmt: 'status916', n: 1 });
     for (const [i, c] of cases.entries()) {
+      if (process.env.ONLY_JOB && !process.env.ONLY_JOB.split(',').includes(c.job)) continue;
       const tag = `${w} ${lang} ${c.job} ${c.fmt} x${c.n}`;
       await home('creator');
       const err = await page.evaluate(async ([c, src]) => {
@@ -132,6 +135,7 @@ for (const [w, h] of [[412, 892], [360, 740]]) {
       if (i < jobs.length) await lookSheet(page, tag);
       await closed(page, tag);
     }
+    if (process.env.ONLY_JOB) { await ctx.close(); continue; }
     await home('personal');
     const names = await page.locator('.grid .card .card-name').allTextContents();
     for (const [i, name] of names.entries()) {
