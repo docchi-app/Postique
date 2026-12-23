@@ -2,7 +2,7 @@
 # Emulator smoke test (run inside reactivecircus/android-emulator-runner, see .github/workflows/android.yml).
 # Passes when the app installs, launches, shows Home (the app logs "[postique] home ready"), and neither crashes nor hangs.
 # Then presses the Android back button: from the editor it must land on Home with the app still in the foreground, and on Home
-# it must send the app to the background (not close it). The app logs "[postique] screen home|editor|save" on every change.
+# it must send the app to the background (not close it). The app logs "[postique] screen home|editor|save|preview|preview-closed" on every change.
 # Usage: android/ci/smoke.sh path/to/app-debug.apk [output-dir]
 set -u
 APK=${1:?apk path}
@@ -28,7 +28,7 @@ adb exec-out screencap -p > "$OUT/home.png"
 # ---- Back button ----
 status=0
 # Only the app's console lines are read (a full logcat dump every second would slow the emulator down further).
-screens() { adb logcat -d -s Capacitor/Console:I | grep -c "\[postique\] screen $1"; }
+screens() { adb logcat -d -s Capacitor/Console:I | grep -cE "\[postique\] screen $1([^a-z-]|$)"; }
 # Waits up to $3 s for more than $2 "screen $1" log lines.
 wait_screen() { for _ in $(seq 1 "$3"); do [ "$(screens "$1")" -gt "$2" ] && return 0; sleep 1; done; return 1; }
 # Presses back and waits up to $2 s for the app to log "screen $1".
@@ -52,14 +52,25 @@ adb exec-out screencap -p > "$OUT/editor.png"
 if [ "$opened" != 1 ]; then
   echo "FAIL: back test could not open a template (no '[postique] screen editor' in logcat)"; status=1
 else
-  # Open the Save sheet from the header button (top right), if the tap lands; then back must close it first.
+  # The header button (top right) opens the full-screen Preview, and its "Save to phone" button (bottom left) opens the Save sheet over it.
+  # Back must close them one at a time: first the sheet, then Preview, and leave the editor open.
+  previews=$(screens preview); closed=$(screens preview-closed)
   adb shell input tap $((W * 88 / 100)) $((H * 8 / 100))
-  if wait_screen save "$saves" 4; then
-    adb exec-out screencap -p > "$OUT/save-sheet.png"
-    if back_to editor 20 && focus_is_app; then echo "ok: back closed the Save sheet and stayed in the editor"
-    else echo "FAIL: back from the Save sheet did not return to the editor in the app"; status=1; fi
+  if wait_screen preview "$previews" 30; then
+    sleep 3
+    adb exec-out screencap -p > "$OUT/preview.png"
+    adb shell input tap $((W * 27 / 100)) $((H * 94 / 100))
+    if wait_screen save "$saves" 30; then
+      adb exec-out screencap -p > "$OUT/save-sheet.png"
+      if back_to editor 20 && focus_is_app && [ "$(screens preview-closed)" = "$closed" ]; then echo "ok: back closed the Save sheet and stayed in Preview"
+      else echo "FAIL: back from the Save sheet did not return to Preview in the app"; status=1; fi
+    else
+      echo "FAIL: 'Save to phone' in Preview did not open the Save sheet (no '[postique] screen save')"; status=1
+    fi
+    if back_to preview-closed 20 && focus_is_app; then echo "ok: back closed Preview and stayed in the editor"
+    else echo "FAIL: back from Preview did not return to the editor in the app"; status=1; fi
   else
-    echo "WARN: could not open the Save sheet by tapping (screen geometry); sheet back is covered by qa/back.mjs"
+    echo "FAIL: the header button did not open Preview (no '[postique] screen preview')"; status=1
   fi
   # On-screen keyboard: back must hide the keyboard only (Android's default), not leave the editor.
   # The WebView shows no page content to uiautomator, so the taps use positions worked out for the CI emulator's 320x640 screen with

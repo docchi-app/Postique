@@ -8,6 +8,7 @@ import { LiveCanvas } from './LiveCanvas';
 import { haptic } from './motion';
 import { useScrollLock } from './useScrollLock';
 import { useBack } from '../platform/back';
+import { isNative } from '../platform';
 import type { RenderInput } from '../engine/render';
 import type { Strings } from '../i18n';
 import { STRIP_VIEW } from '../engine/strip';
@@ -49,6 +50,12 @@ type Props = {
 export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, formats, overlay, music, s, strings: t, onClose, onExport }: Props) {
   useBack(true, onClose);
   useScrollLock();
+  // The emulator smoke test (android/ci/smoke.sh) waits for these lines, like the screen lines of App.tsx.
+  useEffect(() => {
+    if (!isNative) return;
+    console.log('[postique] screen preview');
+    return () => console.log('[postique] screen preview-closed');
+  }, []);
   const room = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [replay, setReplay] = useState(0);
