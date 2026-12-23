@@ -41,6 +41,8 @@ const ONE_LINE = new Set(
     'cr-offer.kicker',
     // a second line here hit a rule or other words (seen by eye with qa/enter-lab.ts's shape check)
     'shoreline.place catalogue.brand magrid.kicker w3-threelights.tagline w3-wrapped12.ask',
+    // the reel's closing question runs on into "tell me below" on the same row
+    'w3-wrapped12-reel.ask',
   ].flatMap((s) => s.split(' ')),
 );
 

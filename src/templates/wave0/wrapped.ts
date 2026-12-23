@@ -7,7 +7,8 @@
  * Text never sits on a photo, so dark, busy or odd-shaped photos cannot hide it.
  */
 import { photoIn, prog, rrect, grain } from '../../engine/draw';
-import { hprog, isDevanagari, paintText } from '../../engine/text';
+import { fontPx, hprog, isDevanagari, paintText } from '../../engine/text';
+import { typedLines } from '../../engine/lines';
 import type { Img, Template } from '../../engine/types';
 import { ANTON, MONO, f } from '../fonts';
 import { M, SH, SW, TAU, accentOn, ascent, circlePhoto, counter, fit, fitLines, onColour, onScreen, paintLines, rise, seeded, softShadow } from './kit';
@@ -278,8 +279,13 @@ export const wrappedTpl: Template = {
           ctx.fillStyle = k === 0 ? fillInk : INK;
           ctx.font = f(700, 14, MONO);
           ctx.fillText(String(k + 1).padStart(2, '0'), x3 + M, y);
-          fit(ctx, (s) => f(400, s, ANTON), text['t' + (k + 1)] || '', 216, 28, 20, `wrapped t${k + 1}`);
-          paintText(ctx, text['t' + (k + 1)] || '', x3 + 64, y, { t, start: 0.2 + k * 0.15, keep: k === 0 });
+          const top = text['t' + (k + 1)] || '';
+          // the rows are a fixed pitch: typed lines share the row in smaller letters, around its middle
+          const n = typedLines(top);
+          const size = n === 1 ? 28 : n === 2 ? (isDevanagari(top) ? 16 : 19) : 12;
+          fit(ctx, (s) => f(400, s, ANTON), top, 216, size, Math.min(size, 20), `wrapped t${k + 1}`);
+          const lead = fontPx(ctx.font) * (isDevanagari(top) ? 1.45 : 1.14);
+          paintText(ctx, top, x3 + 64, y - ((n - 1) * lead) / 2, { t, start: 0.2 + k * 0.15, keep: k === 0 });
           ctx.font = f(700, 10, MONO);
           ctx.textAlign = 'right';
           ctx.fillText(text['m' + (k + 1)] || '', x3 + SW - M, y);

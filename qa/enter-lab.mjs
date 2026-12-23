@@ -1,7 +1,7 @@
 /*
  * Line breaks in every field (qa/enter-lab.ts). Against the dev server: npm run dev -- --port 4471, then
  * URL=http://127.0.0.1:4471 node qa/enter-lab.mjs [--all] [--only=w5-] [--out=file.json]
- * --all also tries the fields still listed in ENTER_LATER; --long-all types the long and Hindi lines into every template,
+ * --notes lists the fields to look at by eye (a line on a shape). --all also tries the fields still listed in ENTER_LATER; --long-all types the long and Hindi lines into every template,
  * not only the w5 carousels. Exits 1 when a field fails.
  */
 import fs from 'node:fs';
@@ -31,7 +31,8 @@ await b.close();
 const tried = [...rows, ...long].filter((r) => !r.oneLine);
 const bad = tried.filter((r) => r.fails.length);
 const unseen = tried.filter((r) => !r.seen.length);
-console.log(`fields tried ${tried.length} (w5 long/Hindi ${long.filter((r) => !r.oneLine).length}), one-line ${rows.filter((r) => r.oneLine).length}, failing ${bad.length}, never seen ${unseen.length}`);
+console.log(`fields tried ${tried.length} (w5 long/Hindi ${long.filter((r) => !r.oneLine).length}), one-line ${rows.filter((r) => r.oneLine).length}, failing ${bad.length}, never seen ${unseen.length}, to look at by eye ${tried.filter((r) => r.notes.length).length}`);
+if (process.argv.includes('--notes')) for (const r of tried.filter((r) => r.notes.length)) console.log(`note ${r.id}${r.layout ? '/' + r.layout : ''} ${r.kit} ${r.key}: ${r.notes.join('; ')}`);
 for (const r of bad) console.log(`FAIL ${r.id}${r.layout ? '/' + r.layout : ''} ${r.kit} ${r.key} ${JSON.stringify(r.v)}: ${r.fails.join('; ')}`);
 for (const r of unseen) console.log(`unseen ${r.id}${r.layout ? '/' + r.layout : ''} ${r.kit} ${r.key}`);
 if (arg('out')) fs.writeFileSync(arg('out'), JSON.stringify({ rows, long }));

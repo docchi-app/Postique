@@ -1,4 +1,4 @@
-import { multi, notePhoto, fillLines } from './lines';
+import { multi, notePhoto, fillLines, typedLines } from './lines';
 import type { Img } from './types';
 import { fitted, ladder } from './resize';
 import { noteCover } from './luma';
@@ -439,8 +439,13 @@ export function print(
   if (o.caption) {
     ctx.fillStyle = '#222';
     ctx.textAlign = 'center';
-    fitFont(ctx, (s) => (o.captionFont ? o.captionFont.replace('{s}', String(s)) : roleFont(700, s, HAND)), o.caption, w - 14, Math.min(22, bottom * 0.7), 10);
-    fillLines(ctx, o.caption, 0, h / 2 - bottom * 0.32, { up: true });
+    // typed lines that would not fit on the card's foot get smaller letters and sit lower, so they stay on the card
+    const n = typedLines(o.caption);
+    const one = Math.min(22, bottom * 0.7);
+    const tight = n > 1 && n * one * 1.14 > bottom * 1.15;
+    const size = tight ? bottom / (n * (isDevanagari(o.caption) ? 1.6 : 1.3)) : one;
+    fitFont(ctx, (s) => (o.captionFont ? o.captionFont.replace('{s}', String(s)) : roleFont(700, s, HAND)), o.caption, w - 14, size, Math.min(10, size));
+    fillLines(ctx, o.caption, 0, h / 2 - bottom * (tight ? 0.14 : 0.32), { up: true });
     ctx.textAlign = 'left';
   }
   if (o.tapeColor !== null) tape(ctx, 0, -h / 2, Math.min(64, w * 0.4), -0.08, o.tapeColor);

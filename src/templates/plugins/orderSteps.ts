@@ -6,6 +6,7 @@
 import { drawSignature, signatureMark } from '../../creator/signature';
 import type { Rt } from '../../engine/doc/draw';
 import type { PBox } from '../../engine/doc/types';
+import { oneSpaced } from '../../engine/lines';
 import { fitSpec, fitWord } from '../creator/fitspecs';
 import { addMark, fill, frame, ink2, rule, txt } from '../creator/kitdraw';
 import { fitText } from '../../creator/fit';
@@ -53,7 +54,8 @@ function orderSteps(rt: Rt, _box: PBox) {
     const th2 = sq ? 184 : 224;
     const y0 = 1288 - th2;
     if (rc.first.photo) frame({ ...cx, photo: rc.first.photo, sharp: rc.first.sharp }, look.frame, { x: 72, y: y0, w: tw, h: th2 }, 'S', { zoom: 1.05, rot: 0, seed: 3 });
-    let nm = rc.first.name.trim();
+    // a one-line summary of the item: its typed break counts as a space
+    let nm = oneSpaced(rc.first.name);
     const hi = isHi(nm);
     const font = (px: number) => fontOf(rt.opt.pair, 'display', px, hi);
     const fitNm = (t: string) => fitText(cx.ctx, t, { w: 520, h: 90 }, { lines: 1, size: 52, min: 34, lh: leadOf(rt.opt.pair, 'display', hi), font });

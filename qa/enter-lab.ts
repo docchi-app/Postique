@@ -44,6 +44,15 @@ function setup(t: Template, layout: string | undefined, kitId: keyof typeof FAKE
   return { input, fields, text };
 }
 
+/** An item's own line draws only with several items on, and (a price list) only on a row that has a price. */
+function items(s: ReturnType<typeof setup>, key: string) {
+  const item = /^(b\d+)\.(name|note)$/.exec(key);
+  if (!item || !s.input.creator) return;
+  s.input.creator = { ...s.input.creator, show: { ...s.input.creator.show, several: true } };
+  s.text[`${item[1]}.price`] ||= '450';
+  if (item[2] === 'note') s.text[`${item[1]}.name`] ||= 'Kaju katli';
+}
+
 /** Splits a value in two, at a space near the middle (between letter clusters for a single word). */
 function halves(v: string): [string, string] | null {
   const w = v.trim().split(/\s+/);
@@ -161,24 +170,18 @@ function edges(i: RenderInput, at: number, boxes: Box[]) {
   });
 }
 
-export type Row = { id: string; layout?: string; key: string; kit: string; v: string; fails: string[]; seen: number[] };
+export type Row = { id: string; layout?: string; key: string; kit: string; v: string; fails: string[]; /** To look at by eye, not a failure. */ notes: string[]; seen: number[] };
 
 function check(t: Template, layout: string | undefined, f: Field, kit: keyof typeof FAKE_KITS, value?: string): Row | null {
   const s = setup(t, layout, kit);
-  // an item's own line draws only with several items on, and (a price list) only on a row that has a price
-  const item = /^(b\d+)\.(name|note)$/.exec(f.key);
-  if (item && s.input.creator) {
-    s.input.creator = { ...s.input.creator, show: { ...s.input.creator.show, several: true } };
-    s.text[`${item[1]}.price`] ||= '450';
-    if (item[2] === 'note') s.text[`${item[1]}.name`] ||= 'Kaju katli';
-  }
+  items(s, f.key);
   const ph = f.placeholder?.replace(/^@yourname$/, '@chaiclub');
   const v = value ?? (s.text[f.key]?.trim() ? s.text[f.key].replace(/\n/g, ' ') : ph || 'Sunday chai');
   const h = value?.includes('\n') ? (value.split('\n') as [string, string]) : halves(v);
   if (!h) return null;
   const [a, b] = h;
   const one = value ? `${a} ${b}` : v;
-  const row: Row = { id: t.id, layout, key: f.key, kit, v: one, fails: [], seen: [] };
+  const row: Row = { id: t.id, layout, key: f.key, kit, v: one, fails: [], notes: [], seen: [] };
   const fail = (s: string) => void (row.fails.includes(s) || row.fails.push(s));
   const inp = (val: string): RenderInput => ({ ...s.input, text: { ...s.input.text, [f.key]: val } });
   const total = inputSeconds(s.input);
@@ -212,10 +215,11 @@ function check(t: Template, layout: string | undefined, f: Field, kit: keyof typ
     const inside = (m: Box) => !!m.text.trim() && m.x + m.w > 4 && m.x < size.w - 4;
     if (!looked && B.mine.filter(inside).every((m) => shows(inp(one), inp(''), at, m))) {
       looked = true;
-      // no line may cross a shape the one-line words kept clear of
+      // A line on a shape the one-line words kept clear of. Only a note: a card or a photo meant to hold the words
+      // trips it as often as a rule through them (judged by eye, 6 real faults in 71 flagged fields).
       const flatEmpty = inp('');
       const was = Math.max(0, ...edges(flatEmpty, at, B.mine.filter(inside)));
-      edges(flatEmpty, at, T.mine.filter(inside)).forEach((e, i) => e > was + 0.012 && fail(`crosses a shape "${T.mine.filter(inside)[i].text.slice(0, 16)}" ${Math.round(e * 1000) / 10}%`));
+      edges(flatEmpty, at, T.mine.filter(inside)).forEach((e, i) => e > was + 0.012 && row.notes.push(`crosses a shape "${T.mine.filter(inside)[i].text.slice(0, 16)}" ${Math.round(e * 1000) / 10}%`));
       for (const m of T.mine.filter(inside)) if (!shows(inp(`${a}\n${b}`), inp(''), at, m)) fail('line not visible');
     }
     // words that were beside a photo must not move onto it
@@ -269,19 +273,21 @@ async function run(o: RunOpts = {}) {
 (window as unknown as { enterLab: typeof run }).enterLab = run;
 
 /** One whole design (every slide of a carousel) with these words, for a look by eye. */
-async function shot(id: string, over: Record<string, string>, o: { layout?: string; kit?: keyof typeof FAKE_KITS; scale?: number; /** The moment, as a share of the whole length. */ at?: number } = {}) {
+async function shot(id: string, over: Record<string, string>, o: { layout?: string; kit?: keyof typeof FAKE_KITS; scale?: number; /** The moment, as a share of the whole length. */ at?: number; /** …or in seconds. */ sec?: number } = {}) {
   await loadCreatorFonts();
   const kit = o.kit ?? 'k1';
   await kitStore.put(FAKE_KITS[kit]);
   const t = TEMPLATES.find((x) => x.id === id)!;
   const s = setup(t, o.layout, kit);
+  Object.keys(over).forEach((k) => items(s, k));
   const input = { ...s.input, text: { ...s.text, ...over } };
-  const boxes = textBoxes(input);
+  const time = o.sec ?? (o.at === undefined ? STILL_TIME : inputSeconds(input) * o.at);
+  const boxes = textBoxes(input, time);
   const d = designSize(t, layoutOf(t, o.layout));
   const c = document.createElement('canvas');
   c.width = d.w * (o.scale ?? 1);
   c.height = d.h * (o.scale ?? 1);
-  renderFrame(c, input, o.at === undefined ? STILL_TIME : inputSeconds(input) * o.at);
+  renderFrame(c, input, time);
   await kitStore.del();
   return { url: c.toDataURL('image/png'), boxes: boxes.map((b) => [b.text, Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)]) };
 }
