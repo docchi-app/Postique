@@ -693,7 +693,7 @@ export function resized(input: RenderInput, key: string, s: number, range = size
  * Narrowest and widest wrap width of a field at the size it has now. Narrowest is the longest word, or where the rows would be
  * higher than the whole area. Null: no side handles.
  */
-export function widthRange(input: RenderInput, key: string): { min: number; max: number } | null {
+export function widthRange(input: RenderInput, key: string): { min: number; max: number; room: Room } | null {
   const p = placeOf(input, key);
   const b = hasSides(input.template, key) ? fieldBox(input, key, p) : undefined;
   if (!b) return null;
@@ -716,12 +716,53 @@ export function widthRange(input: RenderInput, key: string): { min: number; max:
     }
     min = hi;
   }
-  return { min, max: b.area.w };
+  return { min, max: b.area.w, room: roomRound(input, key, from) };
+}
+
+/** How far a block can grow up and down before it reaches other words or the end of its area. */
+type Room = { up: number; down: number };
+/** Kept free between a block that grows and other words, where there is that much. */
+const WORD_GAP = 8;
+/** The room above and below `box`, where a field's words are now: to the nearest string over or under it, of another field or fixed. */
+function roomRound(input: RenderInput, key: string, box: Box): Room {
+  const area = placeArea(input.template);
+  const out: Room = { up: box.y - area.y, down: area.y + area.h - box.y - box.h };
+  const mine = placesNow(input) ?? {};
+  // words shown on several slides have one place: they mind their neighbours on each
+  for (const slide of !input.template.seq ? [undefined] : isCreator(input.template.id) ? slidesOfKey(input, key) : [slideOn(input, key)]) {
+    const boxes = wordBoxes(input, slide);
+    if (!boxes.some((b) => b.key === key)) continue;
+    const others = [
+      ...boxes.filter((b) => b.key !== key).flatMap((b) => placedPieces(b, isPlaceLocked(input.template.id, b.key) ? undefined : mine[b.key])),
+      ...homes(input, slide).now.all.filter((q) => !q.key && HAS_LETTER.test(q.text)),
+    ];
+    for (const o of others) {
+      if (Math.min(o.x + o.w, box.x + box.w) <= Math.max(o.x, box.x)) continue;
+      const above = o.y + o.h / 2 < box.y + box.h / 2;
+      const gap = above ? box.y - o.y - o.h : o.y - box.y - box.h;
+      // these already lie on each other: no side to keep clear
+      if (gap < -0.5 * Math.min(o.h, box.h)) continue;
+      const side = above ? 'up' : 'down';
+      out[side] = Math.min(out[side], gap - WORD_GAP);
+    }
+  }
+  return out;
+}
+/**
+ * How far the top of a block goes up when it becomes `more` higher: away from what is nearest, and past the room there is on that
+ * side the rest goes to the other. Always the same for the same `more`, so nothing jumps while a finger drags.
+ */
+function growUp({ up, down }: Room, more: number): number {
+  if (more <= 0) return down < up ? more : 0;
+  const [far, near] = [Math.max(0, up, down), Math.max(0, Math.min(up, down))];
+  const away = more <= far ? more : Math.max(far, more - near);
+  return down < up ? away : more - away;
 }
 
 /**
- * The place of a field after its `side` was pulled so the wrap width is `w`: the letters keep their size, the other side and the
- * top stay. With no room below for more rows the block moves up, just enough to stay in the area.
+ * The place of a field after its `side` was pulled so the wrap width is `w`: the letters keep their size, the other side stays.
+ * More rows grow away from the nearest other words or edge (`growUp`), fewer give the room back the same way. `range`: as asked when
+ * the drag started. Only the place that comes out is kept, so drafts made before look as they did.
  */
 export function pulled(input: RenderInput, key: string, side: 'left' | 'right', w: number, range = widthRange(input, key)): Placed | undefined {
   const p = placeOf(input, key);
@@ -731,7 +772,7 @@ export function pulled(input: RenderInput, key: string, side: 'left' | 'right', 
   const next: Placed = { ...(p ?? { x: 0, y: 0 }), s: p?.s ?? b.size, w: Math.min(Math.max(w, range.min), range.max) };
   const to = fieldBox(input, key, next) ?? b;
   const r = placedBox(to, next);
-  return placeAt(to, side === 'right' ? from.x : from.x + from.w - r.w, from.y, next);
+  return placeAt(to, side === 'right' ? from.x : from.x + from.w - r.w, from.y - growUp(range.room, r.h - from.h), next);
 }
 
 /** Can the rows of this block be lined up (two or more)? */

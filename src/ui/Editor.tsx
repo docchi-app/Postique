@@ -1338,7 +1338,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     };
   };
   const handFingers = useRef<HandFingers>(null);
-  const grabWords = (h: Handle): WordDrag | null => {
+  const grabWords = (h: Handle, up: boolean): WordDrag | null => {
     // One finger at a time changes words.
     if (!own || wordStore.get()) return null;
     const key = own.key;
@@ -1349,7 +1349,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const range = sizeRange(wordInput, key) ?? undefined;
         const s0 = Math.max(sizeNow(own, old), range?.min ?? 0);
         // The corner stays under the finger: how far it went along the line from the middle.
-        const [cx, cy] = [from.w / 2, from.h / 2];
+        const [cx, cy] = [from.w / 2, (up ? -1 : 1) * (from.h / 2)];
         return (dx, dy) => ({ p: resized(wordInput, key, s0 * Math.max(0, 1 + (dx * cx + dy * cy) / (cx * cx + cy * cy || 1)), range) });
       }
       const range = widthRange(wordInput, key) ?? undefined;
@@ -2203,7 +2203,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {placing && !whole && wordSlide === (seqOn ? slide : 0) && (
               <WordBox store={wordStore} box={picked && wordsOpen ? placedBox(picked, placeNow(picked.key)) : null} at={(b, pad) => boxStyle({ ...b, x: b.x + wordSlide * SLIDE_W }, pad)}>
                 <i key={wordKeyOk} className="v2-ping" />
-                {own && held && <WordHandles key={'h' + own.key} sides={hasSides(d.tpl, own.key)} view={{ x: vx, y: vy, w: vw }} grab={grabWords} onTap={tapWords} hand={handFingers} />}
+                {own && held && <WordHandles key={'h' + own.key} store={wordStore} box={((r) => ({ ...r, x: r.x + wordSlide * SLIDE_W }))(placedBox(own, placeNow(own.key)))} sides={hasSides(d.tpl, own.key)} view={{ x: vx, y: vy, w: vw, dx: wordSlide * SLIDE_W }} grab={grabWords} onTap={tapWords} hand={handFingers} />}
               </WordBox>
             )}
             {!placing && !whole && activeBox && wordsOpen && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}

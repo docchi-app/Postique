@@ -22,13 +22,18 @@ const picture = () =>
     for (const x of c) for (const ch of x.toDataURL()) h = (h * 31 + ch.charCodeAt(0)) | 0;
     return `${h}/${document.querySelectorAll('.a-row .nums .pchip').length}`;
   });
-/** Waits until two looks in a row agree. */
-const settled = async () => {
+/**
+ * Waits until the picture rests: three looks in a row agree. On a slow or busy machine the filtered photos come a moment after the
+ * words, so two looks can agree on a picture halfway. With `want`: until that picture is there and stays; if it never comes, the last one.
+ */
+const settled = async (want) => {
   let a = await picture();
-  for (let i = 0; i < 20; i++) {
+  let same = 0;
+  for (let i = 0; i < 40; i++) {
+    if (want ? a === want && same >= 1 : same >= 2) return a;
     await pause(350);
     const b = await picture();
-    if (a === b) return b;
+    same = a === b ? same + 1 : 0;
     a = b;
   }
   return a;
@@ -94,9 +99,9 @@ const edits = [
   ['filter', filter(3)], ['type', type(2)], ['words', words('Six')], ['colour', colour(0)], ['filter', filter(4)],
 ];
 // The picture is always looked at on slide 1, so it is the draft that is compared, not where the person stood.
-const look = async () => {
+const look = async (want) => {
   await chip(0);
-  return settled();
+  return settled(want);
 };
 const seen = [await look()];
 for (const [name, run] of edits) {
@@ -114,7 +119,7 @@ const walk = async (btn, want) => {
     if (await btn().isDisabled()) break;
     await btn().click();
     n++;
-    const got = await look();
+    const got = await look(w);
     if (got !== w) wrong.push(n);
   }
   return { n, wrong };
@@ -124,6 +129,28 @@ const back = await walk(undo, seen.slice(0, -1).reverse());
 check('undo all: each picture as on the way', back.n === edits.length && !back.wrong.length, `${back.n} steps, wrong ${back.wrong}`);
 const fwd = await walk(redo, seen.slice(1));
 check('redo all: each picture as on the way', fwd.n === edits.length && !fwd.wrong.length && (await redo().isDisabled()), `${fwd.n} steps, wrong ${fwd.wrong}`);
+
+// Quick taps on a slow phone: whatever is on screen in between, the picture it comes to rest on is the right one.
+{
+  const cpu = await page.context().newCDPSession(page);
+  await cpu.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const wrong = [];
+  let at = seen.length - 1;
+  for (const [by, gap] of [[-20, 30], [20, 30], [-3, 80], [2, 0], [-7, 0], [8, 0]]) {
+    at += by * (await page.evaluate(async ([name, n, gap]) => {
+      let done = 0;
+      for (let i = 0; i < n; i++) {
+        const b = document.querySelector(`.v2-top button[aria-label="${name}"]`);
+        if (b && !b.disabled) b.click(), done++;
+        await new Promise((r) => setTimeout(r, gap));
+      }
+      return done / n;
+    }, [by < 0 ? 'Undo' : 'Redo', Math.abs(by), gap]));
+    if ((await look(seen[at])) !== seen[at]) wrong.push(`${by} to ${at}`);
+  }
+  check('quick undo and redo on a slow phone end on the right picture', at === seen.length - 1 && !wrong.length, `wrong ${wrong}`);
+  await cpu.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+}
 
 // Typing: one visit to a field is one step.
 await tool(2);
@@ -149,7 +176,7 @@ await page.waitForSelector('.grid .card');
 await page.locator('.dc-open, .dc').first().click();
 await page.waitForSelector('.editor.v2 .a-sheet');
 await pause(1500);
-check('draft after undo', (await look()) === undone);
+check('draft after undo', (await look(undone)) === undone);
 
 // The message's own Undo button.
 await remove();
