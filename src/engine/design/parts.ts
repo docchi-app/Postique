@@ -214,7 +214,7 @@ export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   // Devanagari has no italic here: a slant made by the browser would bend its top line.
   const make = (n: number) => (mate ? `${weight} ${n}px ${mate.stack}` : f(weight, n, FACE[w.face], w.italic));
   // Hindi letters are taller for the same size, more so in the stand-in: it starts smaller, for the same weight on the page.
-  const deva = hindi && (w.face === 'hand' || w.face === 'serif') ? (mate?.k ?? 0.78) : 1;
+  const deva = hindi && (w.face === 'hand' || w.face === 'serif') ? (mate?.k ?? 0.78) * (w.hindi ?? 1) : hindi ? (w.hindi ?? 1) : 1;
   const lead = mate ? Math.max(mate.lead, w.lead ?? 0) : leadOf(w);
   const size = Math.max(MIN_WORD, w.size * deva);
   const min = Math.min(size, Math.max(MIN_WORD, (w.min ?? w.size * 0.62) * deva));

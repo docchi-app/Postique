@@ -20,7 +20,7 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 | sheet | x y w h rot? · col · paper? (fibres) · over? (among the prints) · shadow? · torn? (`trbl`) · surface? linen, stone · z? |
 | tape | x y w h rot? · col? · z? |
 | line | x1 y1 x2 y2 · width · col · z? |
-| word | key · label? [en, hi] · text · x y (anchor, first baseline) · up? (y is the last baseline) · w (room) · size · min? · lines? · face: hand, serif, sans, mono · weight? italic? lead? align? rot? col? · loose? [[dx, dy], …] (letters set loose, one line) · track? (wide spacing, × size; Hindi between words) · vertical? (stacked letters, `w` = column height) · under? z? (among the prints: later parts lie over it) |
+| word | key · label? [en, hi] · text · x y (anchor, first baseline) · up? (y is the last baseline) · w (room) · size · hindi? (0.5–1: Hindi drawn smaller, when its lines run into a photo below) · min? · lines? · face: hand, serif, sans, mono · weight? italic? lead? align? rot? col? · loose? [[dx, dy], …] (letters set loose, one line) · track? (wide spacing, × size; Hindi between words) · vertical? (stacked letters, `w` = column height) · under? z? (among the prints: later parts lie over it) |
 | contact | x y w h rot? · cols rows gap · bw? · colour? (cells left in colour, from 0) · sheet? (its own white paper) |
 | strip | x y w h rot? · n · dir: down, across · bw? (a photo-booth strip on white paper) |
 | grid | x y w h rot? · cols rows (shares, such as [3, 2]) · gap |

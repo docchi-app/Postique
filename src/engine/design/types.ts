@@ -50,6 +50,8 @@ export type WordPart = {
   y: number;
   w: number;
   size: number;
+  /** Hindi only: times the size, for a big title whose Hindi lines would run into what stands below. */
+  hindi?: number;
   /** Smallest size it may shrink to. Never below MIN_WORD. */
   min?: number;
   lines?: number;

@@ -10,7 +10,7 @@
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "photo", "frame": "thin", "x": 120, "y": 232, "w": 360, "h": 218},
-      {"kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": {"en": "her hands", "hinglish": "maa ke haath", "hindi": "माँ के हाथ"}, "x": 24, "y": 108, "w": 320, "size": 112, "min": 60, "lines": 2, "lead": 0.84, "face": "serif"},
+      {"kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": {"en": "her hands", "hinglish": "maa ke haath", "hindi": "माँ के हाथ"}, "x": 24, "y": 108, "w": 320, "size": 112, "hindi": 0.72, "min": 60, "lines": 2, "lead": 0.84, "face": "serif"},
       {"kind": "word", "key": "date", "label": ["Date or place", "तारीख़ या जगह"], "text": {"en": "for Maa", "hinglish": "Maa ke liye", "hindi": "माँ के लिए"}, "x": 28, "y": 436, "w": 84, "size": 11, "face": "sans", "weight": 500}
     ] },
     { "parts": [
@@ -41,7 +41,7 @@
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "photo", "frame": "full", "x": 120, "y": 232, "w": 240, "h": 218},
-      {"kind": "word", "key": "close", "label": ["Last words", "आख़िरी शब्द"], "text": {"en": "call her", "hinglish": "phone karo", "hindi": "फ़ोन करो"}, "x": 24, "y": 108, "w": 250, "size": 112, "min": 60, "lines": 2, "lead": 0.84, "face": "serif"},
+      {"kind": "word", "key": "close", "label": ["Last words", "आख़िरी शब्द"], "text": {"en": "call her", "hinglish": "phone karo", "hindi": "फ़ोन करो"}, "x": 24, "y": 108, "w": 250, "size": 112, "hindi": 0.72, "min": 60, "lines": 2, "lead": 0.84, "face": "serif"},
       {"kind": "word", "key": "sign", "label": ["Small line", "छोटी लाइन"], "text": {"en": "today", "hinglish": "aaj hi", "hindi": "आज ही"}, "x": 28, "y": 436, "w": 84, "size": 11, "face": "sans", "weight": 500}
     ] }
   ],
