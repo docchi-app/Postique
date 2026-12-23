@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { Draft } from '../../ui/Editor';
+import { JOBS } from '../jobs';
+import type { FrameId, JobId } from '../contract';
+import { offeredFrames } from '../../engine/doc/frames';
 import { slotMap } from '../../engine/seq';
 import { withPerFrame } from '../../engine/doc/compile';
 import { hasProductSwitch } from '../../engine/doc/productwords';
@@ -15,6 +18,8 @@ export const docOf = (d: Draft): TemplateDoc | undefined => (d.tpl as Template &
 
 /** The doc of a Creator template id (the share and View switch read the sibling's doc). */
 export const docById = (id: string) => DOCS.get(id);
+/** The frames Look offers for a post: the one list for the panel and for the draft reader, so a frame that can be picked is a frame that opens again. */
+export const framesOf = (doc: TemplateDoc | undefined, job: JobId): FrameId[] => (doc ? offeredFrames(doc) : JOBS[job].options.frames);
 /** Jobs whose photos are the person's own or nothing: they start empty, and their pictures (chat screenshots, a client's before / after) never enter Recent. */
 export const ownPhotosOnly = (job: string | undefined) => job === 'cr-love' || job === 'cr-ba';
 

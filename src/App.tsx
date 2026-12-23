@@ -1,3 +1,4 @@
+import { onFaces } from './engine/focus';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { fontsReady } from './engine/fonts';
@@ -280,6 +281,12 @@ export function App() {
     saver.clearState();
     if (draftRef.current) schedule(draftRef.current);
   };
+
+  // The face finder answered after the draft was written: written again, or opening it would ask again (or miss the faces).
+  useEffect(
+    () => onFaces((info) => idRef.current && draftRef.current?.raw.some((r) => r?.info === info) && schedule(draftRef.current)),
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   // Every real change of a post is saved; the very first one makes it a draft.
   useEffect(() => {

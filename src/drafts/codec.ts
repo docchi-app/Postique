@@ -12,7 +12,7 @@ import { normalizeReel } from '../engine/beat/choice';
 import type { ReelMusic } from '../music/types';
 import { JOBS } from '../creator/jobs';
 import { withPerFrame } from '../engine/doc/compile';
-import { docById, perFrameFor } from '../creator/panels/model';
+import { docById, framesOf, perFrameFor } from '../creator/panels/model';
 import { readEdit, type Edit } from '../engine/placed';
 import { withItems } from '../creator/draft';
 import { NEUTRAL_KIT } from '../creator/neutral';
@@ -121,6 +121,9 @@ export function filesOf(d: Draft): File[] {
   return out;
 }
 
+/** Kept without an answer of the face finder (closed too soon, or it failed): the photo is asked about once more when the draft opens. */
+const NO_ANSWER: PhotoInfo['refine'][] = ['queued', 'late'];
+
 const keepInfo = (i?: PhotoInfo): StoredInfo | undefined =>
   // A photo that has not been looked at yet has nothing worth keeping: opening the draft looks again.
   i && i.state === 'done' ? { ow: i.ow, oh: i.oh, refine: i.refine, kind: i.kind, faces: i.faces, focus: i.focus, sharp: i.sharp, blocky: i.blocky } : undefined;
@@ -167,7 +170,7 @@ export function photoIdsIn(json: string): string[] {
 const SWATCHES: Swatch[] = ['tint', 'mid', 'deep'];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 /** A stored `creator` field read defensively: anything unknown (a newer build's job, a bad value) is dropped to the safe value, never "can't open". */
-function normalizeCreator(c: unknown): CreatorState | undefined {
+function normalizeCreator(c: unknown, tplId: string): CreatorState | undefined {
   const o = c as Partial<CreatorState> | undefined;
   if (!o || typeof o !== 'object' || !JOB_IDS.includes(o.job as JobId)) return undefined;
   const job = JOBS[o.job as JobId];
@@ -185,11 +188,11 @@ function normalizeCreator(c: unknown): CreatorState | undefined {
   if (o.show && typeof o.show === 'object') for (const [k, v] of Object.entries(o.show)) if (typeof v === 'boolean') show[k] = v;
   // R1 fix-3: layout id per photos-per-frame count; absent/unknown = that count's default (an id the format lacks is ignored at draw time)
   const layout: Record<number, string> = {};
-  if (o.layout && typeof o.layout === 'object') for (const [k, v] of Object.entries(o.layout)) if (/^[1-4]$/.test(k) && typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v)) layout[Number(k)] = v;
+  if (o.layout && typeof o.layout === 'object') for (const [k, v] of Object.entries(o.layout)) if (/^[1-4]$/.test(k) && typeof v === 'string' && /^[a-z0-9-]{1,24}$/.test(v)) layout[Number(k)] = v;
   return creatorState(job.id, job.formats.includes(o.fmt as Fmt) ? (o.fmt as Fmt) : job.formats[0], {
       style: l.style === 'bold' ? 'bold' : 'elegant',
       size: l.size === 'S' || l.size === 'L' ? l.size : 'M',
-      frame: job.options.frames.includes(l.frame as FrameId) ? (l.frame as FrameId) : def.frame,
+      frame: framesOf(docById(tplId), job.id).includes(l.frame as FrameId) ? (l.frame as FrameId) : def.frame,
       swatch: SWATCHES.includes(l.swatch as Swatch) ? (l.swatch as Swatch) : 'tint',
       ...(HEX.test(String(l.paper)) ? { paper: String(l.paper) } : {}),
       ...(HEX.test(String(l.ink)) ? { ink: String(l.ink) } : {}),
@@ -247,7 +250,7 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
         img = await loadFile(file, side).catch(() => null);
         if (!img) kept.set(rec.draftId, (kept.get(rec.draftId) ?? new Set()).add(rec.id));
         // What was learned about the photo last time (faces, sharpness) is put back, so the crop is the one that was on screen.
-        if (img?.info && r.info) Object.assign(img.info, r.info, { state: 'done' as const });
+        if (img?.info && r.info) Object.assign(img.info, r.info, { state: 'done' as const }, NO_ANSWER.includes(r.info.refine) && { refine: 'idle' as const });
       }
       imgs.set(r.p, img);
       progress?.(++done, refs.length);
@@ -286,7 +289,7 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   if (reel) draft.reel = reel;
   const edit = readEdit(j.edit, tpl);
   if (edit) draft.edit = edit;
-  const creator = normalizeCreator(j.creator);
+  const creator = normalizeCreator(j.creator, tpl.id);
   if (creator) {
     draft.creator = creator;
     // S1 (an R1 record has no `seq` and no per-item words): an R1 Price list re-seeds its rows from the kit, an R1 Offer opens with every photo it had
