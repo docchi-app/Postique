@@ -1,22 +1,22 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 ~04:10 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~04:20 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, ~04:10 IST)
-**feat/next = main a57b6060 + feat/edit-all (moving words on carousels and in Creator) + feat/design-all (six design carousels).** This is the test app; both are new features and go live on the owner's yes. Android run 51448893328: only the apk job failed (six new ids missing from qa/notify-known-ids.json, added since).
-- Check A, words in Creator: `session_01DKV8rj1DBSJtQbqjUqoT6f` (fix/next-words). Check B, words on the six designs: `session_01DKV8rh7nFXUDoXQ3P7MPmA` (fix/next-designs). Review DA: `session_01DKV8rgYdiBYBqzB8MzGzkE`.
-- Speed, joins by eye, replacing a photo: `session_01DKV8rjn8exfJzviu824ni5` (fix/design-speed; merge into feat/design-all and feat/next).
-- Live faults fixed and live (fix/live-24dec @ 63030c6): late faces, Creator frame and Before/after layout kept on reopening. qa/late-faces.mjs and qa/creator-reopen.mjs pass on the merge. Not tested: Share and the silent copy with late faces.
-a57b6060 Android run: all passed, transcode still running when last seen.
-Editing: single posts live (D-106); owner-test-list.md. State: features/edit-place-handoff.md on feat/next. To tell the owner: in Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read.
-Design engine (features/design-engine.md, features/design-composer-spec.md; D-104, D-105)
-- Pictures with people redone, no face cut (design/design-faces-2, SWAPS in redo/make.py); owner's page made (D-107). Two faces far apart need a wider spot: for the photo reader (slice 5).
-- Owner to OK: Udaipur slide 3 is now four friends at sunset; slide 7 has elephant statues.
-- After: composer slice 3 studio kit, batch 1 (12) beside 5 photo reader, 6 screens, 7 owner's phone pass.
-- Open: painting only the slide itself halves saving time but changes pixels on 4 of 8 designs; measure first. Live designs are frozen: changed photo spots or word keys need a new id.
+## Running (24 Dec, ~04:20 IST)
+Live: main c18f59ea (late faces, Creator frame and layout kept on reopening), deployed.
+**feat/next @ aefec59a = the test app** (main + moving words on carousels and in Creator + the six design carousels). Both are new features: live on the owner's yes. Merged in: feat/design-all, fix/design-speed code, fix/next-words (Check A passed). To merge when done, then run android.yml once on it:
+- Check B, words on the six designs: `session_01DKV8rh7nFXUDoXQ3P7MPmA` (fix/next-designs).
+- Add/remove a slide in the six (prints cover a neighbour's prints; added slide without a photo spot): `session_01DKV8rhrdUDNDfG6GDbQWaE` (fix/next-slides).
+Studio kit (kept apart from feat/next): feat/studio-kit @ 3a0cbb99 (round and arch frames, taste.md, briefs). Part 2, review page and taps on round frames: `session_01DKV8rii9WgocvxkStboyF7`.
+**Batch 1 of the engine**: feat/batch1 (idea table: features/batch1-ideas.md there), photos on design/batch1-photos. Designers, branches feat/batch1-a..d, pictures design/batch1-a..d:
+- A 1, 4, 11 `session_01DKV8riM9TJxGtCYVxT6wLG` · B 2, 5, 10 `session_01DKV8riihzM4FUHJmLWNxvM` · C 3, 7, 12 `session_01DKV8riTjaYzNH2Wpt4LCki` · D 6, 8, 9 `session_01DKV8riWU3cjgCxJjCxY8i4`
+- Then: looker (pictures only) → one fix session → owner's page. Then slice 5 photo reader, 6 screens, 7 owner's phone pass (features/design-composer-spec.md; D-104, D-105, D-107).
+Owner's morning list: go live with moved words + the six; Udaipur slide 3 (four friends at sunset) and slide 7 (elephant statues); "Save" on a Status writes the 4:5 Post, not the Status on screen (share/targets.ts `formats[0]`; lead recommends saving what is on screen).
+Notes: Editing on single posts is live (D-106); owner-test-list.md; state in features/edit-place-handoff.md on feat/next. In Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read. Not tested: Share and the silent copy with late faces.
+Open: painting only the slide itself halves saving time but changes pixels on 4 of 8 designs; measure first. Live designs are frozen: changed photo spots or word keys need a new id.
 
 ## Done 23 Dec, on main
 Editor taps (fix/editor-taps @ 228cb11): slide chips stay put after adding a slide; a tap opens the nearest words.
