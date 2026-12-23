@@ -1198,16 +1198,29 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) });
     const pad = 6;
     const at = (t: { x: number; y: number; w: number; h: number }) => ux >= t.x - pad && ux <= t.x + t.w + pad && uy >= t.y - pad && uy <= t.y + t.h + pad;
-    const b = boxes.find((t) => t.user && at(t));
+    // Boxes overlap (a tall title reaches over a small date): the nearest one first, then the smallest.
+    const away = (t: { x: number; y: number; w: number; h: number }) => Math.hypot(Math.max(t.x - ux, 0, ux - t.x - t.w), Math.max(t.y - uy, 0, uy - t.y - t.h));
+    const hits = (list: typeof boxes) => list.filter((t) => t.user && at(t)).sort((p, q) => away(p) - away(q) || p.w * p.h - q.w * q.h);
     const flist = d.creator ? fieldsOf(d).filter((x) => wordKeys.includes(x.key)) : fieldsOf(d);
-    const match = (text: Record<string, string>, n: string) => flist.find((x) => norm(text[x.key] ?? '') === n) ?? flist.find((x) => n.length > 1 && norm(text[x.key] ?? '').includes(n));
-    // Words typed on several lines: a tap on any of them is that box. A whole-box match wins; among boxes that share a line, the one whose other lines are nearest.
-    const byLine = (n: string, at0: { y: number }) => {
-      const near = (v: string) => Math.min(...v.split('\n').map(norm).filter((l) => l && l !== n).flatMap((l) => boxes.filter((t) => norm(t.text) === l).map((t) => Math.abs(t.y - at0.y))));
-      return flist.filter((x) => (d.text[x.key] ?? '').includes('\n') && d.text[x.key].split('\n').some((l) => norm(l) === n)).sort((p, q) => near(d.text[p.key]) - near(d.text[q.key]))[0];
+    const exactIn = (fs: typeof flist, text: Record<string, string>, n: string) => fs.find((x) => norm(text[x.key] ?? '') === n);
+    const partIn = (fs: typeof flist, text: Record<string, string>, n: string) => fs.find((x) => n.length > 1 && norm(text[x.key] ?? '').includes(n));
+    // Words typed on several lines: a tap on any of them is that box. Among boxes that share a line, the one whose other lines are nearest.
+    const lineIn = (fs: typeof flist, text: Record<string, string>, n: string, at0?: { y: number }) => {
+      const near = (v: string) => (at0 ? Math.min(...v.split('\n').map(norm).filter((l) => l && l !== n).flatMap((l) => boxes.filter((t) => norm(t.text) === l).map((t) => Math.abs(t.y - at0.y)))) : 0);
+      return fs.filter((x) => (text[x.key] ?? '').includes('\n') && text[x.key].split('\n').some((l) => norm(l) === n)).sort((p, q) => near(text[p.key]) - near(text[q.key]))[0];
     };
-    const whole = b && flist.find((x) => norm(d.text[x.key] ?? '') === norm(b.text));
-    let f = b && (whole ?? byLine(norm(b.text), b) ?? match(d.text, norm(b.text)));
+    const matchIn = (fs: typeof flist, text: Record<string, string>, n: string, at0?: { y: number }) => exactIn(fs, text, n) ?? lineIn(fs, text, n, at0) ?? partIn(fs, text, n);
+    // Two slides can hold the same words (the bank starts over on a long post): the tapped slide's fields go first.
+    const onTapped = seqOn ? flist.filter((x) => pageOfKey(d, x.key) === Math.floor(ux / SLIDE_W)) : [];
+    const match = (text: Record<string, string>, n: string, at0?: { y: number }) => matchIn(onTapped, text, n, at0) ?? matchIn(flist, text, n, at0);
+    const pick = (list: typeof boxes, text: Record<string, string>) => {
+      for (const t of hits(list)) {
+        const m = match(text, norm(t.text), t);
+        if (m) return m;
+      }
+      return undefined;
+    };
+    let f = pick(boxes, d.text);
     if (!f && d.creator) {
       // A grey placeholder is not a logged word: draw once more with every empty box holding its placeholder, and look there.
       const filled = { ...d.text };
@@ -1216,8 +1229,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const hint = words?.find((w) => w.key === x.key.slice(x.key.indexOf('.') + 1))?.placeholder?.[liveKit().lang === 'hi' ? 1 : 0] ?? x.placeholder;
         if (!filled[x.key]?.trim() && hint) filled[x.key] = hint;
       }
-      const ph = textBoxes({ template: d.tpl, photos: base, text: filled, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }).find((t) => t.user && at(t));
-      f = ph && match(filled, norm(ph.text));
+      f = pick(textBoxes({ template: d.tpl, photos: base, text: filled, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }), filled);
     }
     if (!f) return false;
     haptic();
@@ -1295,7 +1307,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const { boxes, shrunk, tracked } = dry(d.text);
     // typed lines: the box of the first of them, so the ring starts at the top and holds every line
     const line1 = normTxt((d.text[f.key] ?? '').trim().split('\n')[0]);
-    const box = boxes.find((t) => normTxt(t.text) === val) ?? boxes.find((t) => line1 !== val && normTxt(t.text) === line1) ?? boxes.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ?? boxes.find((t) => normTxt(t.text).includes(val));
+    const boxIn = (list: typeof boxes) =>
+      list.find((t) => normTxt(t.text) === val) ??
+      list.find((t) => line1 !== val && normTxt(t.text) === line1) ??
+      list.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ??
+      list.find((t) => normTxt(t.text).includes(val));
+    // The same words may also sit on another slide: this field's own slide first.
+    const box = (seqOn ? boxIn(boxes.filter((t) => Math.floor((t.x + t.w / 2) / SLIDE_W) === pageOfKey(d, f.key))) : undefined) ?? boxIn(boxes);
     // The card's lines of these words, top to bottom; the shrink is these words' own when the card shrinks less without them.
     const lens: number[] = [];
     let lastY = -1e9;
