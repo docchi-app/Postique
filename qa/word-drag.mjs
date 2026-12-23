@@ -220,22 +220,22 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   await page.touchscreen.tap(...(await onCard(180, 420)));
   await pause(1200);
   check(en('photo picked again'), (await page.locator('.crop-seg').count()) > 0);
+  // since the last fixes a finger on a picked photo moves the photo, also where words lie over it
+  pic = await bitmap();
   await drag(mhome.cx, mhome.cy, 10, 150);
-  await pause(600);
-  const mmoved = await ring();
-  check(en('a drag on the words moves the words, photo picked'), !!mmoved && mmoved.cy - mhome.cy > 100 && (await key()) === mkey, `${mkey}: ${say(mhome)} to ${say(mmoved)}`);
+  await pause(1200);
+  check(en('a drag on the words of a picked photo moves the photo'), (await bitmap()) !== pic && (await page.locator('.v2-bar .v2-tool:nth-child(1).on').count()) === 1);
+  await tool(2);
+  await page.locator(`[data-key="${mkey}"]`).first().focus();
+  await blur();
+  check(en('... the words stay again'), near(await ring(), mhome) && !(await page.locator('.w-back').count()), `${mkey}: ${say(mhome)} to ${say(await ring())}`);
   await shot('photo-words');
 
-  // A second finger during a word drag.
+  // A second finger during a word drag makes it a pinch (slice 3b): the drag so far stays, the size follows both fingers.
   await open(/^Birthday wish$/, 'en');
   await tool(2);
   await page.locator('[data-key=note]').first().focus();
   await blur();
-  const nhome = await ring();
-  await drag(nhome.cx, nhome.cy, 30, -70, { steps: 4 });
-  const single = await ring();
-  await page.locator('.w-back').click();
-  await pause(600);
   r = await ring();
   await page.evaluate(() => {
     window.__downs = [];
@@ -251,7 +251,9 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   await touch('touchStart', p1(0.3), far);
   await touch('touchMove', p1(0.5), [far[0] + 80, far[1] + 60]);
   await pause(400);
-  check(en('second finger: no compare, words still on the first finger'), !(await page.locator('.badge.show').count()));
+  check(en('second finger: no compare'), !(await page.locator('.badge.show').count()));
+  const two = await ring();
+  check(en('second finger: a pinch, the words get smaller'), !!two && two.w < r.w * 0.95 && two.cy < r.cy - 5, `${say(r)} to ${say(two)}`);
   // Lifting only the second finger.
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: far[0] + 80, y: far[1] + 60, id: 1 }] });
   await pause(100);
@@ -263,7 +265,7 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   await touch('touchEnd');
   await pause(600);
   check(en('second finger went down and up alone'), lifted[0] === 'true,false' && lifted[1] === 1, lifted.join(' | '));
-  check(en('the drag went on and ended as with one finger'), near(await ring(), single, 1.5), `${say(single)} vs ${say(await ring())}`);
+  check(en('one finger lifted ends the pinch: the other changes nothing more'), near(await ring(), two, 1.5), `${say(two)} vs ${say(await ring())}`);
   await page.locator('.w-back').click();
   await pause(600);
 
@@ -394,6 +396,38 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   await page.locator('[data-key=note]').first().focus();
   await blur();
   check(en('reopened: the word is where it was left'), near(await ring(), kept), `${say(kept)} vs ${say(await ring())}`);
+
+  // the layout follows the photos: words the person moved stay where they are when it changes
+  await open(/^(Photo dump story|फ़ोटो डंप स्टोरी)$/);
+  const add = async (from, to) => {
+    await tool(1);
+    await page.locator('input[type=file][multiple]').first().setInputFiles(photos.slice(from, to));
+    await pause(2000);
+  };
+  const pickWords = async () => {
+    await tool(2);
+    await page.locator('.fields [data-key]').first().focus();
+    await blur();
+    return ring();
+  };
+  await add(0, 3);
+  const h0 = await pickWords();
+  await tool(1);
+  await drag(h0.cx, h0.cy, 12, 90);
+  const moved = await pickWords();
+  await add(3, 4);
+  const later = await pickWords();
+  check(en('auto layout changes: moved words stay'), !near(h0, moved, 20) && near(later, moved, 2), `home ${say(h0)}, moved ${say(moved)}, after a 4th photo ${say(later)}`);
+  await undo(0).click();
+  await pause(700);
+  const back = await pickWords();
+  await undo(1).click();
+  await pause(700);
+  check(en('layout change and photo are one step'), near(back, moved, 2) && near(await pickWords(), later, 2), `${say(back)}; ${say(await ring())}`);
+  await pause(2500);
+  await page.goto(URL_);
+  await openDraftCard(page, 0);
+  check(en('reopened after the layout change: words where they were'), near(await pickWords(), later, 2), `${say(later)} vs ${say(await ring())}`);
 }
 await browser.close();
 console.log(st.bad ? `${st.bad} FAILED of ${st.n}` : `all ${st.n} ok`);
