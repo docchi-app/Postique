@@ -360,18 +360,20 @@ export function defineSeq(base: SeqTemplate): Template {
       spec.before?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H, accent);
       if (spec.own) openStrip(ctx, n);
       try {
-        for (let i = 0; i < n; i++) {
+        for (let q = 0; q < (spec.passes ?? 1) * n; q++) {
+          const i = q % n;
+          if (!i) num0 = 0;
           const p = list[i];
           const before = num0;
           num0 += p.slide.prints ?? p.slots.length;
-          if (!onScreen(ctx, i)) continue;
+          if (!onScreen(ctx, i, spec.reach)) continue;
           let local = text;
           if (p.kind === 'body') {
             local = {};
             for (const f of p.slide.fields) local[f.key] = text[`${p.id}.${f.key}`] ?? '';
           }
           ctx.save();
-          const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before, prev: list[i - 1]?.slide };
+          const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before, prev: list[i - 1]?.slide, pass: Math.floor(q / n) };
           p.slide.draw(a);
           ctx.restore();
         }

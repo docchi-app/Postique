@@ -375,3 +375,6 @@ export function drawCutOff(ctx: CanvasRenderingContext2D, slot: number) {
   ctx.drawImage(r.img!.el, r.x, r.y, r.w, r.h);
   ctx.restore();
 }
+
+/** STUDY: every photo drawn last frame. */
+export const studyRecs = () => recs.slice(0, count).map((r) => ({ ...r }));

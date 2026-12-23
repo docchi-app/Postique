@@ -142,6 +142,8 @@ export type SlideArgs = Omit<DrawArgs, 'photos' | 'text' | 'seq'> & {
   prev?: Slide;
   /** Photos shown on the slides before this one (for numbered prints). */
   num0: number;
+  /** STUDY: which layer pass this is (grounds, prints, words). */
+  pass?: number;
   /** All words of the post, for a slide that needs a word from another slide (the cover's handle). Body keys are namespaced. */
   all: Record<string, string>;
 };
@@ -162,6 +164,10 @@ export type Slide = {
 
 /** A variable-slide carousel: 1 cover + N bodies + 1 end. Counts are of BODY slides; the post is at most 10 slides. */
 export type SeqSpec = {
+  /** STUDY: draw all slides once per pass, so a print of slide 2 lies over the ground of slide 3. */
+  passes?: number;
+  /** STUDY: how far (design units) a slide's own parts reach past its edges. */
+  reach?: number;
   /** Empty spots are never saved as a blur: empty body slides are left out and the other empty spots repeat the person's photos (ui/seqEdit.ts `savedDraft`).
    *  Its photos run across the joins, so faces are kept clear of them (crop.ts `joinCrop`). */
   own?: boolean;
