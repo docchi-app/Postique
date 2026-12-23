@@ -8,17 +8,17 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 ## Running (started 23 Dec ~19:50 IST; each reports to the lead)
 - Reel fixes from the owner's two recordings, feat/reel-fixes from main: 3a session_01DKV8rjH1hRF66MyQwwPCoG (last page, real photos, suites) + 3b session_01DKV8rfv2YwDWhGMQ2ELLL6 (phone editor, saved video); code @ f43cc31, handoff/reel-fixes.md on the branch. Photo size and Motion do nothing in the Product reel, chip under the song button, words off the edge on cuts, empty space, last page, pacing; Photo dump words move with the photo. Bug fixes: main once passed.
 - Carousels fixes (design DA report on da/carousels-design; no redesign): A session_01DKV8rgmPuoD5SJUipr87fx done with code @ 5453e5d7 (M2-M8), running its last suites. C session_01DKV8rgk5HtYtty2B14yhS7 owns feat/carousels-1 now: merges feat/carousels-crop @ 60a5665, face always whole inside its box, narrow prints off the joins, final sheets on design/carousels-final. Review DA done (report on da/carousels-review). Editor bugs, fix/editor-taps from main: session_01DKV8rkGagG8vW5BWbBeSeh (Words chips jump back after adding a slide, LIVE on main; a tap picks the first text, not the nearest; editor flow of all 12). Then lead looks, owner sees all 12 and says OK, main.
-- Photo drag final checks, feat/edit-photo: session_01DKV8ri29T9hFcTFUyMFR9Y.
+- Photo drag done: feat/edit-photo @ a4c1b39, 9 of 10 Accept lines pass. Line 7 (lag) fails in the emulated slow phone (carousel drag median 83 ms a frame, 67 at rest, also before this slice; no GPU there): judge on a real phone in the test app. Reel thumbnail not checked.
 - New lines, feat/basic-editing: look and judge session_01DKV8rhq6vzBUAAfibtuBiX; behaviour checks all passed @ 8b6ba3e7 (Accept 1a 4 and 6-10; line 11 is the lead's, on a phone).
 
 ## In progress: photo carousels batch 1 (D-100)
 12 designs, ids w5-*, branch feat/carousels-1 @ 5453e5d7; the older a6c431e3 is inside feat/basic-editing. Owner keeps all 12.
-Owed before main: Home speed with 35 cards (4x CPU, noisy), Hindi native read, real phone, swipe video check, owner OK..
+Owed before main: Home speed with 35 cards (4x CPU, noisy), Hindi native read, real phone, swipe video check, owner OK.
 Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
 
 ## In progress: basic editing (D-101, D-102)
 Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). Branch feat/basic-editing @ 38755342 = carousels + R1 candidate + main + slice 1a (Enter makes a new line; lab 567 tries, 0 fail).
-Slice 1b built @ b45afe1: Accept 1a 1 passed (0 pixel differences), lead approved the ONE_LINE list. Photo drag @ 7bfd3c9: Accept 1, 2, 5, 6, 10 pass. Accept 11 (Android Enter and the tick) not checked yet. Next: merge main and feat/edit-photo into feat/basic-editing → one test app.
+Slice 1b built @ b45afe1: Accept 1a 1 passed (0 pixel differences), lead approved the ONE_LINE list. Accept 11 (Android Enter and the tick) not checked yet. Next: merge main and feat/edit-photo into feat/basic-editing → one test app.
 Then 3a → 3b → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
 
 ## Next release list
