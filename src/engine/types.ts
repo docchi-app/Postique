@@ -184,6 +184,8 @@ export type SeqSpec = {
   before?: (ctx: CanvasRenderingContext2D, w: number, h: number, accent: string) => void;
   /** Strip-wide painting after every slide (grain), over `w` × `h` design units. */
   after?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
+  /** Photos run across the joins: keep faces clear of them (see crop.ts `joinCrop`). */
+  own?: boolean;
   /** Example copy for the cover and end slides (the body slides' words come from `bank`). The English set is the fields' own values. */
   copy: { hinglish: Record<string, string>; hindi: Record<string, string> };
 };

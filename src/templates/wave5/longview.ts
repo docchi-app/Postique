@@ -50,6 +50,7 @@ export const longViewTpl = defineSeq({
   duration: 4,
   accents: ['#FFFFFF', '#F1ECE2', '#111213'],
   seq: {
+    own: true,
     head: [coverSlide],
     body: [a, b, c, d, e],
     tail: [endSlide],

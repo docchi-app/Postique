@@ -110,6 +110,7 @@ export const gutterTpl = defineSeq({
   duration: 4,
   accents: ['#FBFAF6', '#F1ECE2', '#E9EBE8'],
   seq: {
+    own: true,
     head: [cover],
     body: [wide, col, full, row],
     tail: [end],

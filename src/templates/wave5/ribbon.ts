@@ -137,6 +137,7 @@ export const ribbonTpl = defineSeq({
   duration: 4,
   accents: ['#7E1F24', '#2F4A3C', '#2C3E5C', '#8A6A34'],
   seq: {
+    own: true,
     head: [cover],
     body: [fall, big, pair, trio],
     tail: [end],

@@ -157,6 +157,7 @@ export const albumTpl = defineSeq({
   duration: 4,
   accents: ['#E3D3A6', '#C7D2C4', '#E0B9A6', '#BFCBD8'],
   seq: {
+    own: true,
     head: [cover],
     body: [wide, lean, booth, full, two],
     tail: [end],

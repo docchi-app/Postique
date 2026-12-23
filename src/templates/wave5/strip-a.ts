@@ -149,7 +149,7 @@ export function pic(a: SlideArgs, img: Img | undefined, q: Pic, b: Box, start: n
   else ctx.rect(bx, b.y, b.w, b.h);
   ctx.clip();
   if (r) photoShape('round');
-  cover(ctx, img, bx, b.y, b.w, b.h, (q.zoom ?? 1) * (1 + 0.05 * (1 - k)), q.fy ?? 0.35);
+  cover(ctx, img, bx, b.y, b.w, b.h, (q.zoom ?? 1) * (1 + 0.05 * (1 - k)), q.fy ?? 0.35, 0.5, { rest: q.zoom ?? 1 });
   if (r) photoShape('rect');
   if (q.bw) {
     ctx.globalCompositeOperation = 'saturation';

@@ -56,6 +56,7 @@ export const whiteRoomTpl = defineSeq({
   duration: 4,
   accents: ['#EDEBE7', '#E3DED4', '#DADFDE', '#1F2224'],
   seq: {
+    own: true,
     head: [coverSlide],
     body: [a, b, c, d],
     tail: [endSlide],

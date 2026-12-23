@@ -44,6 +44,7 @@ export const toneTpl = defineSeq({
   duration: 4,
   accents: ['#3E141B', '#1F2D27', '#1C2632', '#E9E1D4'],
   seq: {
+    own: true,
     head: [coverSlide],
     body: [a, b, c, d],
     tail: [endSlide],

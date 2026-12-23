@@ -9,7 +9,7 @@ import { CLOSE, DATE, NOTE, SH, SIGN, SW, TITLE, UNIT, bankOf, fill, footShade, 
 
 /** Every full photo runs this far into the next slide. A slide's own may start anywhere from 0 to this, so any order of slides joins up. */
 const RUN = 100;
-const ground = (s: number, from: number, o: Partial<Spot> = {}): Print => ({ s, x: from, y: 0, w: SW + RUN - from, h: SH, still: true, ...o });
+const ground = (s: number, from: number, o: Partial<Spot> = {}): Print => ({ s, x: from, y: 0, w: SW + RUN - from, h: SH, still: true, to: SW - 12, ...o });
 
 /** Leaves out the slide before's prints that reach in here: they lie on top of this photo, not under it. */
 function around(ctx: CanvasRenderingContext2D, p: Print, reach: Spot[], paint: () => void) {
@@ -58,7 +58,7 @@ const cover = words.dated(
     fixed: [0, 1, 2],
     fields: [TITLE, DATE],
     photos: [
-      { ...ground(0, 0, { bw: true, dim: 0.1 }), shade: ['title', 'date'] },
+      { ...ground(0, 0, { bw: true, dim: 0.1, to: 215 }), shade: ['title', 'date'] },
       { s: 1, x: 150, y: 44, w: 156, h: 200, rot: 0.045, b: 8 },
       { s: 2, x: 325, y: 214, w: 134, h: 172, rot: -0.05, b: 7, bb: 24 },
     ],
@@ -123,6 +123,7 @@ export const overTpl = defineSeq({
   duration: 4,
   accents: ['#14110E'],
   seq: {
+    own: true,
     head: [cover],
     body: [one, strip, wide, tall],
     tail: [end],

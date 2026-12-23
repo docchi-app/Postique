@@ -122,6 +122,7 @@ export const contactTpl = defineSeq({
   duration: 4,
   accents: ['#E0573E', '#E8C15A', '#F4F0E8', '#7FB1A4'],
   seq: {
+    own: true,
     head: [cover],
     body: [row, tall, sheet, wide],
     tail: [end],

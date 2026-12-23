@@ -176,6 +176,7 @@ export const tornTpl = defineSeq({
   duration: 4,
   accents: ['#DDD2BF', '#C9CFC8', '#D9C0B0', '#C5CCD4'],
   seq: {
+    own: true,
     head: [cover],
     body: [small, tall, hang, low, pair],
     tail: [end],
