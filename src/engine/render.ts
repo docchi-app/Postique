@@ -7,6 +7,7 @@ import { clearMarks, drawMarks } from './marks';
 import { enterStyle, restoreStyle, type TypeSel } from './typestyle';
 import { layoutOf, resolveGrid, type GridStyle, type ResolvedGrid } from './layout';
 import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_H, SLIDE_W, TILE_H, TILE_W, type Img, type SeqSlide, type Template } from './types';
+import { arrived } from './crop';
 import { defaultSeq, seqPages, slideOfKey } from './seq';
 import { planFor, evenPlan } from './beat/plan';
 import { beatClock } from './beat/clock';
@@ -313,7 +314,7 @@ export function wordRuns(input: RenderInput, texts: { text: Record<string, strin
 function planBreaks(input: RenderInput, slide?: number): Plan {
   let cid = 0;
   if (input.creator) cid = creatorIds.get(input.creator) ?? (creatorIds.set(input.creator, ++creatorSeq), creatorSeq);
-  const key = JSON.stringify([input.template.id, input.text, input.grid, input.type, input.seq, input.accent, input.reel?.len, cid, input.wrapped?.keys, slide]);
+  const key = JSON.stringify([input.template.id, input.text, input.grid, input.type, input.seq, input.accent, input.reel?.len, cid, input.wrapped?.keys, slide, printKey(input)]);
   let plan = plans.get(key);
   if (plan) return plan;
   plan = new Map();
@@ -360,6 +361,17 @@ const ids = new WeakMap<object, number>();
 let idSeq = 0;
 /** A number for an input object, so a frozen frame is reused only for the input it was painted from. */
 const inputId = (i: object) => ids.get(i) ?? (ids.set(i, ++idSeq), idSeq);
+/**
+ * What moves a design's prints, for a cache id of anything measured around them: the faces found, where a placed print is held
+ * (not its zoom or pan, which change on every frame of a drag), and whether it is still easing there. As `clearJoins` asks.
+ */
+export const printKey = (input: RenderInput) =>
+  input.template.id.startsWith('d-')
+    ? input.photos.map((p) => {
+        const info = p?.info && p.info.state !== 'pending' ? p.info : undefined;
+        return p && [info?.faces?.length ? inputId(info.faces) : 0, info?.maybe?.length ? inputId(info.maybe) : 0, p.pan ? (p.pan.at ?? {}) : 0, !!info && arrived(p) < 1];
+      })
+    : undefined;
 const hashOf = (s: string) => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7);
 
 /** Look Motion of a cut Creator reel (its photos move with it); undefined for every other template, which keeps the reel's own strength. */
