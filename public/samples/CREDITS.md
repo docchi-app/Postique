@@ -145,11 +145,6 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `walk-rocks.63a1bf` (thumb/, full/) | https://unsplash.com/photos/man-in-black-t-shirt-holding-child-in-gray-hoodie-x-I4fs7i3WI | Nathan Dumlao | Unsplash License | 2026-12-23 |
 | `walk-sea.5fe499` (thumb/, full/) | https://unsplash.com/photos/people-standing-on-sunlit-rocks-by-the-sea-KP9eGjj_DWc | Barnaby | Unsplash License | 2026-12-23 |
 | `walk-go.c21a73` (thumb/, full/) | https://unsplash.com/photos/a-man-and-a-girl-walking-down-a-path-in-a-park-D7VROzCsy3M | Yi Wei | Unsplash License | 2026-12-23 |
-| `rain-crossing.a7be52` (thumb/, full/) | https://unsplash.com/photos/woman-walking-on-pedestrian-lane-while-holding-umbrella-C5zyngZGNBI | Lerone Pieters (@leronep) | Unsplash License | 2026-12-23 |
-| `rain-wall.31cd3a` (thumb/, full/) | https://unsplash.com/photos/person-holding-black-umbrella-standing-near-white-vehicle-W3y3F8bkwNw | Craig Whitehead (@sixstreetunder) | Unsplash License | 2026-12-23 |
-| `rain-cobbles.41d7bf` (thumb/, full/) | https://unsplash.com/photos/person-walking-and-holding-umbrella-cC4zgdDxNCc | Hassan Pasha (@hpzworkz) | Unsplash License | 2026-12-23 |
-| `rain-lane.ef5bcb` (thumb/, full/) | https://unsplash.com/photos/man-holding-umbrella-dzcxi90SfdM | Craig Whitehead (@sixstreetunder) | Unsplash License | 2026-12-23 |
-| `rain-coat.475278` (thumb/, full/) | https://unsplash.com/photos/a-person-standing-under-an-umbrella-in-the-rain-U_fO1A0A8DU | Shūto Yabuta (@sst333) | Unsplash License | 2026-12-23 |
 | `home-dining.10bc94` (thumb/, full/) | https://unsplash.com/photos/9Yi7PAhKUCA | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `home-bedroom.e2046e` (thumb/, full/) | https://unsplash.com/photos/50Zg6CXXlTg | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `home-porch.4de247` (thumb/, full/) | https://unsplash.com/photos/4YFgX1I4zGo | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |

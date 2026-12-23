@@ -584,26 +584,6 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "Yi Wei",
   "page": "https://unsplash.com/photos/a-man-and-a-girl-walking-down-a-path-in-a-park-D7VROzCsy3M"
  },
- "rain-crossing": {
-  "by": "Lerone Pieters",
-  "page": "https://unsplash.com/photos/woman-walking-on-pedestrian-lane-while-holding-umbrella-C5zyngZGNBI"
- },
- "rain-wall": {
-  "by": "Craig Whitehead",
-  "page": "https://unsplash.com/photos/person-holding-black-umbrella-standing-near-white-vehicle-W3y3F8bkwNw"
- },
- "rain-cobbles": {
-  "by": "Hassan Pasha",
-  "page": "https://unsplash.com/photos/person-walking-and-holding-umbrella-cC4zgdDxNCc"
- },
- "rain-lane": {
-  "by": "Craig Whitehead",
-  "page": "https://unsplash.com/photos/man-holding-umbrella-dzcxi90SfdM"
- },
- "rain-coat": {
-  "by": "Shūto Yabuta",
-  "page": "https://unsplash.com/photos/a-person-standing-under-an-umbrella-in-the-rain-U_fO1A0A8DU"
- },
  "home-dining": {
   "by": "Fotografías inmobiliarias",
   "page": "https://unsplash.com/photos/9Yi7PAhKUCA"

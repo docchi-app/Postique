@@ -1,4 +1,4 @@
-{"schema": 1, "id": "d-jharokha", "name": "Jharokha", "nameHi": "झरोखा", "paper": "#AE4C3D", "surface": "stone", "ink": "#FFF0DC", "accent": "#E9A98F", 
+{"schema": 1, "id": "d-jharokha", "name": "Jharokha", "nameHi": "झरोखा", "paper": "#AE4C3D", "surface": "stone", "ink": "#FFF0DC", "accent": "#E9A98F", "keepTop": true, 
   "slides": [
     {"parts": [
       {"kind": "sheet", "x": 16, "y": 12, "w": 328, "h": 344, "col": "#BC5B49", "surface": "stone", "over": true, "shadow": true, "z": 0}, 

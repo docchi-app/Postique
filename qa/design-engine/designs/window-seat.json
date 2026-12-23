@@ -1,4 +1,4 @@
-{"schema": 1, "id": "d-window-seat", "name": "Window seat", "nameHi": "खिड़की वाली सीट", "paper": "#0D0B0B", "fibres": false, "ink": "#F1E9DC", "accent": "#E0A458", 
+{"schema": 1, "id": "d-window-seat", "name": "Window seat", "nameHi": "खिड़की वाली सीट", "paper": "#0D0B0B", "fibres": false, "ink": "#F1E9DC", "accent": "#E0A458", "keepTop": true, 
   "slides": [
     {"parts": [
       {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 450, "shade": "foot"}, 

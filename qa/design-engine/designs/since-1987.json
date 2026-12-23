@@ -1,4 +1,4 @@
-{"schema": 1, "id": "d-since-1987", "name": "Since 1987", "nameHi": "1987 से", "paper": "#0C5238", "fibres": false, "ink": "#FBEFD2", "accent": "#F6C445", 
+{"schema": 1, "id": "d-since-1987", "name": "Since 1987", "nameHi": "1987 से", "paper": "#0C5238", "fibres": false, "ink": "#FBEFD2", "accent": "#F6C445", "keepTop": true, 
   "slides": [
     {"parts": [
       {"kind": "photo", "frame": "thin", "x": 32, "y": 32, "w": 328, "h": 272}, 
