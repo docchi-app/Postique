@@ -117,3 +117,6 @@
 - 3: Save, Make and Swipe video are found in Hindi too (`outputs.mjs`). Didi, 412 Hindi: saved and reopened pass on slides 1 and 6; the run was cut off by a timeout before slide 10.
 - 4: Udaipur `close` and `sign` locked (their card holds nothing else; from the design file, not by eye). Left movable: Six yards `b5.title2`, `b5.small` (a half-slide colour panel) and Udaipur `b4.note` (caption under a photo on its mount). OPEN: look at these by eye. A lock on `note` would lock every slide's note: the list has no slide id.
 - tsc passes. NOT run: build, old.mjs, late-faces, app-saves, undo, word-drag 360.
+- fix/next-extras: `planBreaks()` and `find()` ids now carry `printKey` (faces, maybe, `pan.at`, easing); stale lines were seen on Sea line and Six yards with typed breaks. Design drafts are record v4 (the app has no draft links). December `big` on slides 3 and 4 has `min` 40: long words shrink, then "…" inside the box.
+- Passed: tsc, build, `r1f2-codec.mjs`, `check.mjs`, `app-saves.mjs`, `late-faces.mjs`, `old.mjs` against fix/next-designs-2 (102 rows, none differ).
+- Not done: no input length cap (it would be in Editor.tsx); `big` on slide 6 not changed or measured; nothing seen on a real phone; drag of a photo not run by finger for the cache.
