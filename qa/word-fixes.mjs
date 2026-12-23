@@ -87,6 +87,94 @@ if (part === 'cancel') {
   check('... and is no undo step', !(await page.locator('.h-actions:visible').count()), `undo was off before: ${steps}`);
 }
 
+/** The picture is at rest within a moment of the tap: `t` never leaves the settled moment. */
+const calm = async (tap, rest = true) => {
+  if (rest) await still();
+  await tap();
+  let off = 0;
+  for (let i = 0; i < 30; i++) (await pause(50), (off += (await at()) !== 3.2 ? 1 : 0));
+  return off;
+};
+const NOTE = '[data-key=note]';
+if (part === 'undo') {
+  await open(BIRTHDAY, 'en', false);
+  await tool(2);
+  await word('note');
+  await still();
+  let r = await ring();
+  await drag(r.cx, r.cy, 20, -40);
+  for (const [n, t] of [[0, 'undo of a move'], [1, 'redo of a move']]) check(`${t}: no replay`, (await calm(() => undo(n))) <= 2);
+  r = await rect('.w-grip.size');
+  await drag(r.cx, r.cy, 20, 6);
+  check('undo of a size: no replay', (await calm(() => undo())) <= 2);
+  await page.locator('.w-acts .danger').click();
+  await pause(3500);
+  check('undo of Remove: no replay', (await calm(() => undo(), false)) <= 2);
+  await undo(1);
+  await pause(600);
+  await undo();
+  // the sheet closed: the settled moment first, then it plays on
+  await page.locator('.v2-bar .v2-tool:nth-child(2)').click();
+  await pause(1500);
+  await undo();
+  await pause(250);
+  check('sheet closed: undo shows the settled moment', (await at()) >= 3.2, String(await at()));
+}
+if (part === 'back') {
+  await open(BIRTHDAY, 'en', false);
+  await tool(2);
+  await word('note', 'see you at eight');
+  await still();
+  const r = await ring();
+  await drag(r.cx, r.cy, 20, -40);
+  const there = await ring();
+  await page.locator('.w-acts .danger').click();
+  await pause(600);
+  await page.locator('.w-back').click();
+  await pause(900);
+  const back = await ring();
+  check('Put back brings removed words back', (await page.locator(NOTE).first().inputValue()) === 'see you at eight');
+  check('... where they were', !!back && Math.abs(back.cx - there.cx) < 2 && Math.abs(back.cy - there.cy) < 2);
+  await undo();
+  await pause(500);
+  check('... as one undo step', (await page.locator(NOTE).first().inputValue()) === '');
+  await undo(1);
+  await pause(500);
+  await page.locator('.w-back').click();
+  await pause(600);
+  const home = await ring();
+  check('Put back again: the place of the template', !!home && Math.abs(home.cy - r.cy) < 2 && !(await page.locator('.w-back').count()));
+}
+if (part === 'pull')
+  for (const [lang, text] of [['en', 'many happy returns of the day my friend'], ['hi', 'जन्मदिन की ढेर सारी शुभकामनाएँ मेरे दोस्त']]) {
+    await open(BIRTHDAY, lang);
+    await tool(2);
+    await word('note', text);
+    await still();
+    const r = await ring();
+    const g = await rect('.w-grip.right');
+    await drag(g.cx, g.cy, -r.w * 0.5, 0);
+    await shot('pull-' + lang);
+    const to = await ring();
+    const note = (t) => page.locator('[role=status]:visible', { hasText: t }).count();
+    check(`${lang}: the first line stays`, Math.abs(to.y - r.y) < 2, `${r.y.toFixed(0)} to ${to.y.toFixed(0)}, ${r.h.toFixed(0)} to ${to.h.toFixed(0)} high, ${r.w.toFixed(0)} to ${to.w.toFixed(0)} wide`);
+    check(`${lang}: a pull that is stopped says why`, to.h > r.h * 1.5 || (await note(lang === 'en' ? 'No room below' : 'नीचे जगह नहीं')) > 0);
+    // moved just above the name, the new rows grow down onto it: the note shows, and again after a small drag
+    await drag(to.cx, to.cy, 0, -r.h * 2.6);
+    await pause(3300);
+    const q = await rect('.w-grip.right');
+    const up = await ring();
+    await drag(q.cx, q.cy, -r.w * 0.5, 0);
+    await shot('pull-up-' + lang);
+    const low = await ring();
+    const over = lang === 'en' ? 'over other words' : 'दूसरे शब्दों';
+    check(`${lang}: rows grow down, the first stays`, low.h > r.h * 1.5 && Math.abs(low.y - up.y) < 2, `${up.y.toFixed(0)} to ${low.y.toFixed(0)}, ${low.h.toFixed(0)} high`);
+    check(`${lang}: rows that reach the name show the note`, (await note(over)) > 0);
+    await pause(3300);
+    await drag(low.cx, low.cy, 0, 12);
+    check(`${lang}: ... also after a small drag`, (await note(over)) > 0);
+  }
+
 if (!st.n) console.log("parts: photo undo back pull tools cancel");
 console.log(`${part} ${w}: ${st.n - st.bad}/${st.n} ok`);
 clearTimeout(hung);

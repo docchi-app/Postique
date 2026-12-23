@@ -17,7 +17,7 @@ import { stripViewOf } from '../engine/strip';
 import { slotBoxes } from '../engine/luma';
 import './editor-v2.css';
 import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropBias, type CropPick, type Img, type Pan, type SeqSlide, type Template } from '../engine/types';
-import { inputPages } from '../engine/render';
+import { inputPages, STILL_TIME } from '../engine/render';
 import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { sameEdits } from './draftEdits';
@@ -660,9 +660,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     setSlide((spec.perPage ?? 1) > 1 || slide < spec.head.length + bodiesLeft ? slide : slide - 1);
     setUndo({ label: s.slideRemoved(slide + 1) });
   };
+  /** The draft before an undo, redo or Put back that is about to show, and whether the change on screen is one of those (then nothing replays). */
+  const calmFrom = useRef<Draft | null>(null);
+  const calm = useRef(false);
   /** One step back or forward. Spots can come or go with it, so anything keyed by spot is dropped. */
   const step = (back: boolean) => {
     if (!(back ? hist.undo() : hist.redo())) return;
+    calmFrom.current = d;
     haptic();
     clearSlotState();
     setUndo(null);
@@ -1099,6 +1103,15 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       document.removeEventListener('focusout', measure);
     };
   }, []);
+  // Undo, redo and Put back show the settled picture at once while Words is open or when nothing but words came back; no replay.
+  useEffect(() => {
+    const was = calmFrom.current;
+    calmFrom.current = null;
+    calm.current = !!was && ((tool === 'words' && open) || sameEdits({ ...was, text: d.text, edit: d.edit }, d));
+    if (!calm.current) return;
+    clearTimeout(rt.current);
+    replayAt(Math.min(STILL_TIME, reelSeconds(d, mctx.beat)));
+  }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
   // The words that change play again, from the moment they show: a carousel jumps to that slide first.
   const skipText = useRef(true);
   useEffect(() => {
@@ -1106,6 +1119,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       skipText.current = false;
       return;
     }
+    if (calm.current) return;
     queueReplay(0.8, () => {
       const k = lastEdit.current;
       if (k && seqOn) {
@@ -1121,6 +1135,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       skipLook.current = false;
       return;
     }
+    if (calm.current) return;
     queueReplay(0.3);
   }, [d.raw, d.filter, d.strength, d.accent, d.type, d.grid]); // eslint-disable-line react-hooks/exhaustive-deps
   // The filter thumbnails are made while the phone is idle after the photos arrive, so Look opens with them ready.
