@@ -543,8 +543,9 @@ async function carousels() {
     // b3, or the next body slide where the sample has words
     const sid = ['b3', 'b4', 'b2', 'b5', 'b6'].find((s) => free(home3, slideOf(draft(), s)).some((b) => b.key.startsWith(s + '.')));
     const b3 = sid ? free(home3, slideOf(draft(), sid)).find((b) => b.key.startsWith(sid + '.')) : undefined;
-    if (!sid || !b3) fails.push(`${t.id}: no body word to move`);
-    else {
+    if (!sid || !b3) {
+      if (!isPlaceLocked(t.id, 'b1.note')) fails.push(`${t.id}: no body word to move`);
+    } else {
       const k = b3.key;
       const edit = withPlace(home3, k, placeAt(b3, target(b3).x, target(b3).y))!;
       const at = (d: Draft) => {

@@ -41,10 +41,9 @@ Left: `qa/undo.mjs`, `qa/photo-pan.mjs sheet`, word-drag 360 and 412 with the ne
 - The `word-size.mjs hands` one-finger-then-two check also passes without the fix (not a proof).
 - `word-drag.mjs` "the drag went on and ended as with one finger" fails at 360 and 412, with and without these fixes.
 
-# Slice 4-1 (carousels, engine), branch `feat/edit-slides`: code written, NOT tested by the lab
-- `placed.ts`: `wordBoxes(input, slide)`, `placeArea`, `placeFrame`, `WordBox.area`, `takesPlaces` (engine) and `canPlace` (screen, closed for carousels), `forSlide`, `withoutSlide`. `readEdit` checks against the fields of a post with `seq.max` slides.
-- `seq.ts` tells `moved.ts` which slide is drawn (`drawing.slide`); a dry run sets `drawing.only`. `homePieces` adds the strip position; moved words are clipped to their slide.
-- `render.ts` `planOf`: slides with our own line breaks are planned one by one. `shade.ts` decides per slide.
-- `seqEdit.ts` `takeOut`: places go when the words go.
-- Lab `same` (no `edit`, against 3e038113): ok same (1): 594 frames against the older build, failing 0
-Left, in this order: (1) the `b9` reopening test: the fix was written BEFORE the test, so run the test against 3e038113 too and see it fail there; (2) open `qa/place-lab.ts` to `takesPlaces`: slide view in `calls`, `paint` and `textBoxes` (it has no view yet), `placeArea`, slide per key, first/middle/last slide, min/max slides, Hindi; (3) `sizes` first (risk d), failing fields to `SIDE_LOCKED`; (4) one-slide lookup time (limit 20 ms); (5) ink on the next slide, remove and add, outputs; (6) merge origin/feat/edit-size-ui, rerun, build.
+# Slice 4-1 (carousels, engine), branch `feat/edit-slides`: done, lab passes (feat/edit-size-ui merged in)
+- `placed.ts`: `wordBoxes(input, slide)`, `placeArea`, `placeFrame`, `WordBox.area`, `takesPlaces` (engine) and `canPlace` (screen, closed for carousels until 4-2), `forSlide`, `withoutSlide`.
+- `seq.ts` tells `moved.ts` which slide is drawn; moved words are clipped to their slide. `render.ts` `planOf` and `shade.ts` work slide by slide. `seqEdit.ts` `takeOut` removes places with the words.
+- Lab: `node qa/place-lab.mjs` (single posts); `GROUP=car ... moves rules sizes shade` (14 carousels); `carousels` (slide out and in, ink, saved slides, Home card), `b9` (reopening; fails on 3e038113), `lookup`.
+- Locked by eye: `w0-tips.title` (highlighter stays), `w5-torn.title/date/note` (empty paper scrap stays). No new `SIDE_LOCKED`.
+- Not checked: end slides and most body slides by eye (one slide per template seen), middle lengths, a carousel video file, real phone. `w5-ribbon` caption leaves its print blank (left free: the print is not sized by the words).

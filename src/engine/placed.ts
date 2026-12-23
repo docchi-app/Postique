@@ -43,6 +43,10 @@ export const PLACE_LOCKED = new Set(
     'cover.badge sidebyside.labels',
     // carousels: an arrow and an underline are drawn around the words
     'w0-dump.note',
+    // the highlighter swipe behind the title stays where it is
+    'w0-tips.title',
+    // on a torn scrap of paper drawn for the words, which would stay behind empty
+    'w5-torn.title w5-torn.date w5-torn.note',
   ].flatMap((s) => s.split(' ')),
 );
 /** Fields that can be moved and sized but get no side handles, besides those that take no Enter (enter.ts). As template.field. */
