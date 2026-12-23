@@ -70,9 +70,11 @@ type Rec = {
   /** What the picture is cut to: a tap outside that shape (a circle's or an arch's empty corners) is not on it. */
   shape: PhotoShape;
   movable: boolean;
+  /** How far the photo was zoomed to keep faces clear of a join (1 = not). */
+  joinZ: number;
 };
 const MAX = 40;
-const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1, shape: 'rect', movable: false }));
+const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1, shape: 'rect', movable: false, joinZ: 1 }));
 let count = 0;
 let slotList: Img[] | null = null;
 
@@ -136,8 +138,10 @@ export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: numbe
 }
 
 /** Called right after `noteCover` by `cover()`: this picture can be dragged and zoomed. Other painters place their own. */
-export function noteMovable() {
-  if (count > 0) recs[count - 1].movable = true;
+export function noteMovable(joinZ = 1) {
+  if (count === 0) return;
+  recs[count - 1].movable = true;
+  recs[count - 1].joinZ = joinZ;
 }
 
 /** The last picture drawn stays put (a spot that frames itself). */
@@ -341,6 +345,8 @@ export function panTarget(slot: number, px: number, py: number) {
       y: r.y,
       w: r.w,
       h: r.h,
+      /** The zoom the photo is drawn at now, so a drag starts from what is on screen. */
+      z: (r.img.pan?.z ?? 1) * r.joinZ,
       bx: r.bx,
       by: r.by,
       bw: r.bw,

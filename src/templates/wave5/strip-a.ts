@@ -149,7 +149,7 @@ export function pic(a: SlideArgs, img: Img | undefined, q: Pic, b: Box, start: n
   else ctx.rect(bx, b.y, b.w, b.h);
   ctx.clip();
   if (r) photoShape('round');
-  cover(ctx, img, bx, b.y, b.w, b.h, (q.zoom ?? 1) * (1 + 0.05 * (1 - k)), q.fy ?? 0.35);
+  cover(ctx, img, bx, b.y, b.w, b.h, (q.zoom ?? 1) * (1 + 0.05 * (1 - k)), q.fy ?? 0.35, 0.5, { rest: q.zoom ?? 1 });
   if (r) photoShape('rect');
   if (q.bw) {
     ctx.globalCompositeOperation = 'saturation';
@@ -213,6 +213,8 @@ export type SlideData = {
   /** The same photos placed for a slide with something coming in from the left. They must stay inside the rows and right edges `pics` spills over. */
   tight?: Pic[];
   words?: Words[];
+  /** The same slide when nothing comes in from the left: it takes the room that leaves. Never past the right edge. */
+  open?: { pics: Pic[]; words: Words[] };
   fields?: Field[];
   /** Under the photos, over them, and over the words. */
   under?: (a: SlideArgs) => void;
@@ -234,7 +236,9 @@ export function slide(d: SlideData): Slide {
     ...(d.samples ? { samples: d.samples } : {}),
     draw(a) {
       d.under?.(a);
-      (d.tight && comesIn(a, 0, SH) ? d.tight : d.pics).forEach((q, j) => {
+      const free = !comesIn(a, 0, SH);
+      const o = free && d.open;
+      (o ? o.pics : d.tight && !free ? d.tight : d.pics).forEach((q, j) => {
         let b: Box = { x: q.x, y: q.y, w: q.w, h: q.h };
         if (q.flow) {
           const c = comesIn(a, q.y + 1, q.y + q.h - 1);
@@ -244,7 +248,7 @@ export function slide(d: SlideData): Slide {
         pic(a, a.photos[q.p], q, b, 0.05 + j * 0.1);
       });
       d.mid?.(a);
-      d.words?.forEach((q) => words(a, q, gap));
+      (o ? o.words : d.words)?.forEach((q) => words(a, q, gap));
       d.top?.(a);
     },
   };
@@ -276,7 +280,7 @@ const LINES: [string, string, string][] = [
   ['That smile', 'Woh muskaan', 'वो मुस्कान'],
   ['Nobody checked the time', 'Kisi ne ghadi nahi dekhi', 'किसी ने घड़ी नहीं देखी'],
   ['The long way back', 'Wapsi ka lamba raasta', 'वापसी का लंबा रास्ता'],
-  ['Keep this one', 'Yeh wali sambhal ke', 'यह वाली संभाल कर'],
+  ['Keep this one', 'Yeh wali sambhal ke rakhna', 'यह वाली सँभालकर रखना'],
   ['A slow morning', 'Aaram wali subah', 'आराम वाली सुबह'],
   ['Same people, new place', 'Wahi log, nayi jagah', 'वही लोग, नई जगह'],
   ['Talking about nothing', 'Idhar udhar ki baatein', 'इधर-उधर की बातें'],
@@ -284,7 +288,7 @@ const LINES: [string, string, string][] = [
   ['Almost all of us', 'Lagbhag sab', 'लगभग सब'],
   ['A quiet corner', 'Ek shaant kona', 'एक शांत कोना'],
   ['Just before we left', 'Nikalne se theek pehle', 'निकलने से ठीक पहले'],
-  ['Still my favourite', 'Ab bhi favourite', 'अब भी सबसे पसंद'],
+  ['Still my favourite', 'Ab bhi favourite', 'अब भी सबसे पसंदीदा'],
   ['The walk after lunch', 'Lunch ke baad ki walk', 'खाने के बाद की सैर'],
   ['Late afternoon', 'Shaam hone ko thi', 'शाम होने को थी'],
   ['One more, for luck', 'Ek aur, bas aise hi', 'एक और, बस यूँ ही'],

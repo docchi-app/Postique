@@ -50,8 +50,10 @@ export function addSlide(d: Draft, set: SetId): Draft {
 }
 
 /** Takes a body slide out. Its photos are kept as spare; its words stay in `text` (under its id) until a slide with that id comes back. */
-export function removeSlide(d: Draft, id: string): Draft {
-  if (!canRemove(d)) return d;
+export const removeSlide = (d: Draft, id: string): Draft => (canRemove(d) ? takeOut(d, id) : d);
+
+/** `removeSlide` without the minimum: a saved post may be just the cover and the end. */
+function takeOut(d: Draft, id: string): Draft {
   const seq = d.seq!;
   const map = slotMap(d.tpl, seq);
   const at = map.bodies.find((b) => b.id === id);
@@ -68,6 +70,45 @@ export function removeSlide(d: Draft, id: string): Draft {
   const text = bodyEdited(d.tpl, at, d.text) ? d.text : Object.fromEntries(Object.entries(d.text).filter(([k]) => !k.startsWith(id + '.')));
   return { ...d, seq: after, raw, crop, spare, text: followCounts(d.tpl, seq, after, text) };
 }
+
+/**
+ * The draft as it is saved. In a template with `seq.own`, body slides with no photo of the person's are left out (unless they wrote words
+ * there), and every spot still empty repeats one of their photos: the one whose nearest use is furthest away, then the least used, then the
+ * earliest. Any other template, and a draft with no photo at all, comes back as it is. `d` itself never changes.
+ */
+export function savedDraft(d: Draft): Draft {
+  if (!d.tpl.seq?.own || !d.seq || !d.raw.some(Boolean)) return d;
+  let out = d;
+  for (const b of slotMap(d.tpl, d.seq).bodies) {
+    const empty = b.count > 0 && !d.raw.slice(b.start, b.start + b.count).some(Boolean);
+    if (empty && !ownWords(d, b)) out = takeOut(out, b.id);
+  }
+  if (out.raw.every(Boolean)) return out;
+  const raw = [...out.raw];
+  const crop = [...out.crop];
+  const order = slotMap(out.tpl, out.seq!).reading;
+  /** Each photo, the crop picked for it, and where in the reading order it is used. */
+  const uses = new Map<Img, { crop: CropPick; at: number[] }>();
+  order.forEach((s, i) => {
+    const img = raw[s];
+    if (!img) return;
+    const u = uses.get(img);
+    if (u) u.at.push(i);
+    else uses.set(img, { crop: crop[s] ?? 'auto', at: [i] });
+  });
+  order.forEach((s, i) => {
+    if (raw[s]) return;
+    const near = (at: number[]) => Math.min(...at.map((x) => Math.abs(x - i)));
+    const [img, u] = [...uses].reduce((a, b) => (near(b[1].at) - near(a[1].at) || a[1].at.length - b[1].at.length) > 0 ? b : a);
+    raw[s] = img;
+    crop[s] = u.crop;
+    u.at.push(i);
+  });
+  return { ...out, raw, crop };
+}
+
+/** Did the person write words on this body slide? (Clearing the template's words is not writing.) */
+const ownWords = (d: Draft, b: SeqSlide) => bodyEdited(d.tpl, b, d.text) && Object.entries(d.text).some(([k, v]) => k.startsWith(b.id + '.') && !!v.trim());
 
 /** Empty photo spots across the whole post. */
 export const emptySpots = (d: Draft) => d.raw.filter((r) => !r).length;

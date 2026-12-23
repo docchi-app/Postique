@@ -9,7 +9,7 @@ import { CLOSE, DATE, NOTE, SH, SIGN, SW, TITLE, UNIT, bankOf, fill, footShade, 
 
 /** Every full photo runs this far into the next slide. A slide's own may start anywhere from 0 to this, so any order of slides joins up. */
 const RUN = 100;
-const ground = (s: number, from: number, o: Partial<Spot> = {}): Print => ({ s, x: from, y: 0, w: SW + RUN - from, h: SH, still: true, ...o });
+const ground = (s: number, from: number, o: Partial<Spot> = {}): Print => ({ s, x: from, y: 0, w: SW + RUN - from, h: SH, still: true, to: SW - 12, ...o });
 
 /** Leaves out the slide before's prints that reach in here: they lie on top of this photo, not under it. */
 function around(ctx: CanvasRenderingContext2D, p: Print, reach: Spot[], paint: () => void) {
@@ -58,28 +58,29 @@ const cover = words.dated(
     fixed: [0, 1, 2],
     fields: [TITLE, DATE],
     photos: [
-      { ...ground(0, 0, { bw: true, dim: 0.1 }), shade: ['title', 'date'] },
-      { s: 1, x: 150, y: 44, w: 156, h: 200, rot: 0.045, b: 8 },
-      { s: 2, x: 325, y: 214, w: 134, h: 172, rot: -0.05, b: 7, bb: 24 },
+      // Starts at the edge: a face at the photo's left stays on the cover, and one in its middle ends before the large print.
+      { ...ground(0, 0, { bw: true, dim: 0.1, to: 340 }), shade: ['title', 'date'] },
+      { s: 1, x: 262, y: 18, w: 88, h: 100, rot: 0.045, b: 5 },
+      { s: 2, x: 344, y: 214, w: 134, h: 172, rot: -0.05, b: 7, bb: 24 },
     ],
     words: [
       { key: 'title', x: 24, y: 402, up: true, w: 286, size: 66, min: 28, lines: 2, face: 'hand', weight: 500, col: WHITE },
-      { key: 'date', x: 28, y: 427, w: 220, size: 11, min: 9, lines: 1, face: 'serif', col: WHITE },
+      { key: 'date', x: 28, y: 427, w: 220, size: 11, min: 11, lines: 1, face: 'serif', col: WHITE },
     ],
   }),
 );
 
-const inst: Print = { s: 1, x: 172, y: 214, w: 150, h: 186, rot: 0.04, b: 8, bb: 32, bw: true };
+const inst: Print = { s: 1, x: 224, y: 254, w: 124, h: 158, rot: 0.04, b: 7, bb: 30, bw: true };
 const one = page<G>(skin, {
   photos: [ground(0, 72, {}), inst],
   fields: [NOTE],
-  words: [onPrint(inst)],
+  words: [onPrint(inst, { size: 16 })],
 });
 
 const cut = { x: 66, w: 104, b: 7, bb: 2, rot: 0.03 };
 const strip = page<G>(skin, {
   photos: [
-    ground(0, 0, { bw: true, dim: 0.14 }),
+    ground(0, 90, { bw: true, dim: 0.14 }),
     { ...cut, x: 74, s: 1, y: 34, h: 122 },
     { ...cut, x: 70.5, s: 2, y: 156, h: 118 },
     { ...cut, x: 66.5, s: 3, y: 274, h: 142, bb: 26 },
@@ -88,28 +89,30 @@ const strip = page<G>(skin, {
   words: [onPrint({ ...cut, x: 66.5, y: 274, h: 142, bb: 26, s: 3 }, { size: 15 })],
 });
 
-const wideP: Print = { s: 1, x: 206, y: 262, w: 206, h: 158, rot: -0.03, b: 9 };
+const wideP: Print = { s: 1, x: 166, y: 262, w: 206, h: 158, rot: -0.03, b: 9 };
 const wide = page<G>(skin, {
   photos: [ground(0, 96), wideP],
   fields: [],
   words: [],
 });
 
-const tallP: Print = { s: 1, x: 88, y: 60, w: 204, h: 288, rot: -0.02, b: 10, bb: 40 };
+/** At the side: the middle of the ground is where its faces are. */
+const tallP: Print = { s: 1, x: 242, y: 236, w: 108, h: 156, rot: -0.02, b: 7, bb: 30 };
 const tall = page<G>(skin, {
   photos: [ground(0, 36, { bw: true, dim: 0.2 }), tallP],
   fields: [NOTE],
-  words: [onPrint(tallP, { size: 19 })],
+  words: [onPrint(tallP, { size: 15 })],
 });
 
 const end = words.dated(
   page<G>(skin, {
     fixed: [3],
     fields: [CLOSE, SIGN],
-    photos: [{ ...ground(0, 0), shade: ['close', 'sign'] }],
+    // Nothing runs on from the last slide: its photo ends with it, so the middle of the photo and its faces are in view.
+    photos: [{ ...ground(0, 0, { w: SW, to: SW }), shade: ['close', 'sign'] }],
     words: [
       { key: 'close', x: 24, y: 392, up: true, w: 270, size: 40, min: 22, lines: 2, face: 'hand', weight: 500, col: WHITE },
-      { key: 'sign', x: 26, y: 412, w: 210, size: 11, min: 9, lines: 1, face: 'serif', col: WHITE },
+      { key: 'sign', x: 26, y: 412, w: 210, size: 11, min: 11, lines: 1, face: 'serif', col: WHITE },
     ],
   }),
 );
@@ -123,6 +126,7 @@ export const overTpl = defineSeq({
   duration: 4,
   accents: ['#14110E'],
   seq: {
+    own: true,
     head: [cover],
     body: [one, strip, wide, tall],
     tail: [end],

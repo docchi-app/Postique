@@ -11,8 +11,8 @@ import { BADGE, UNIT, captions, endField, inkOn, mono, note, plain, serif, slide
 const MID = 204;
 const hang = (p: number, x: number, w: number, h: number, more: Partial<Pic> = {}): Pic => ({ p, x, y: MID - h / 2, w, h, edge: 8, sh: 1, ...more });
 const ink = (a: SlideArgs) => inkOn(a.accent);
-const quiet = (a: SlideArgs) => soften(inkOn(a.accent), a.accent, 0.68);
-const label = (x: number, y: number, w: number): Words => ({ k: 'note', x, y, w, font: mono, size: 9, min: 9, lines: 3, lead: 1.35, col: quiet });
+const quiet = (a: SlideArgs) => soften(inkOn(a.accent), a.accent, 0.72);
+const label = (x: number, y: number, w: number): Words => ({ k: 'note', x, y, w, font: mono, size: 12, min: 11, lines: 3, lead: 1.3, col: quiet });
 /** A strip from a photo booth: three frames on one piece of paper. */
 const booth = (x: number, w: number): Pic[] => [0, 1, 2].map((p) => ({ p, x, y: MID + (p - 1.5) * (w * 1.12 + 5), w, h: w * 1.12, edge: 6, sh: 1, bw: true }));
 
@@ -22,14 +22,18 @@ const coverSlide = slide({
   fields: [titleField('Good days, kept'), subField('Room one')],
   words: [
     { k: 'title', x: 26, y: 412, w: 260, font: serif, size: 21, min: 15, lines: 1, col: ink, start: 0.3, hi: 0.8 },
-    { k: 'sub', x: 26, y: 428, w: 260, font: mono, size: 9, min: 9, lines: 1, col: quiet },
+    { k: 'sub', x: 26, y: 430, w: 260, font: mono, size: 11, min: 11, lines: 1, col: quiet },
   ],
 });
-const a = slide({ pics: [hang(0, 208, 74, 98, { edge: 6 }), hang(1, 316, 276, 190)], fields: [note], words: [label(202, 284, 106)] });
+const a = slide({ pics: [hang(0, 208, 74, 98, { edge: 6 }), hang(1, 316, 276, 190)], fields: [note], words: [label(202, 284, 90)] });
 const b = slide({ pics: booth(258, 78), fields: [note], words: [label(252, 368, 94)] });
-const c = slide({ pics: [hang(0, 34, 288, 378, { edge: 12 })] });
-const d = slide({ pics: [hang(0, 30, 92, 122, { edge: 6, bw: true }), hang(1, 172, 256, 330, { edge: 10 })], fields: [note], words: [label(24, 296, 130)] });
+const c = slide({ pics: [hang(0, 34, 288, 378, { edge: 12, y: MID - 189 + 8 })] });
+const d = slide({ pics: [hang(0, 30, 92, 122, { edge: 6, bw: true }), hang(1, 172, 256, 330, { edge: 10 })], fields: [note], words: [label(24, 296, 114)] });
 const endSlide = slide({
+  open: {
+    pics: [hang(0, 72, 184, 244, { bw: true })],
+    words: [{ k: 'end', x: 64, y: 366, w: 230, font: serif, size: 17, min: 13, lines: 2, col: ink, hi: 0.8 }],
+  },
   fixed: [2],
   pics: [hang(0, 186, 128, 170, { bw: true })],
   fields: [endField('Thank you for looking')],
@@ -56,6 +60,7 @@ export const whiteRoomTpl = defineSeq({
   duration: 4,
   accents: ['#EDEBE7', '#E3DED4', '#DADFDE', '#1F2224'],
   seq: {
+    own: true,
     head: [coverSlide],
     body: [a, b, c, d],
     tail: [endSlide],
@@ -70,8 +75,8 @@ export const whiteRoomTpl = defineSeq({
     bank: captions(8),
     before: wall,
     copy: {
-      hinglish: { title: 'Acche din, sambhale', sub: 'Kamra ek', end: 'Dekhne ke liye shukriya' },
-      hindi: { title: 'अच्छे दिन, सहेजे', sub: 'कमरा एक', end: 'देखने के लिए शुक्रिया' },
+      hinglish: { title: 'Yaadon ki deewar', sub: 'Kuch chuni hui tasveerein', end: 'Dekhne ke liye shukriya' },
+      hindi: { title: 'यादों की दीवार', sub: 'कुछ चुनी हुई तस्वीरें', end: 'देखने के लिए शुक्रिया' },
     },
   },
 });

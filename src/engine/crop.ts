@@ -1,4 +1,4 @@
-import type { CropBias, CropPick, Face, Img, Pan } from './types';
+import { SLIDE_W, type CropBias, type CropPick, type Face, type Img, type Pan, type PhotoInfo } from './types';
 
 export const MAX_PAN_ZOOM = 4;
 
@@ -150,6 +150,21 @@ function cfgOf(img: Img): Cfg {
 
 const same = (a: Cfg, b: Cfg) => a.bias === b.bias && a.faces === b.faces && a.sal === b.sal;
 
+type Ease = { cfg: Cfg; from: Cfg; t0: number };
+
+/** Live: ease when what decides the crop changes (faces arrive, a new pick). */
+function easeState(info: PhotoInfo, cfg: Cfg): Ease {
+  let e = info.ease as Ease | undefined;
+  if (!e) {
+    e = info.ease = { cfg, from: cfg, t0: -1e9 };
+  } else if (!same(e.cfg, cfg)) {
+    e.from = e.cfg;
+    e.cfg = cfg;
+    e.t0 = cropLive.now;
+  }
+  return e;
+}
+
 /**
  * Where `cover()` puts the photo: `fx` and `fy` are 0..1 positions of the visible window along the
  * overflow (0 = the start of the photo, 1 = the end). `dw`/`dh` are the photo's drawn size, `w`/`h`
@@ -182,15 +197,7 @@ export function cropFor(img: Img, dw: number, dh: number, w: number, h: number, 
     solve(cfg, dw, dh, w, h, fy0, out, fx0);
     return out;
   }
-  // Live: ease when what decides the crop changes (faces arrive, a new pick).
-  let e = info.ease as { cfg: Cfg; from: Cfg; t0: number } | undefined;
-  if (!e) {
-    e = info.ease = { cfg, from: cfg, t0: -1e9 };
-  } else if (!same(e.cfg, cfg)) {
-    e.from = e.cfg;
-    e.cfg = cfg;
-    e.t0 = cropLive.now;
-  }
+  const e = easeState(info, cfg);
   const k = easeOut((cropLive.now - e.t0) / EASE_MS);
   solve(e.cfg, dw, dh, w, h, fy0, out, fx0);
   if (k < 1) {
@@ -199,4 +206,183 @@ export function cropFor(img: Img, dw: number, dh: number, w: number, h: number, 
     out.fy = tmp.fy + (out.fy - tmp.fy) * k;
   }
   return out;
+}
+
+/*
+ * Photos that run across a join (`own` on a SeqSpec). A post is cut into slides every SLIDE_W units, so a face there is cut in half.
+ * While such a strip is drawn, `strip` knows where the joins are and `joinCrop()` moves the photo sideways, and zooms it a little
+ * if that is not enough, so that every join passes beside the faces. It works in design units from the photo's own proportions, so
+ * the preview, a saved slide and a video get the same answer.
+ */
+const strip = { ctx: null as CanvasRenderingContext2D | null, inv: null as DOMMatrix | null, n: 0 };
+
+/** Called before the slides are drawn, with the strip's own transform set. */
+export function openStrip(ctx: CanvasRenderingContext2D, n: number) {
+  strip.ctx = ctx;
+  strip.inv = ctx.getTransform().inverse();
+  strip.n = n;
+}
+export function closeStrip() {
+  strip.ctx = strip.inv = null;
+}
+
+/** Room between a face and a join. */
+const CLEAR = 12;
+const ZOOMS = [1, 1.05, 1.1, 1.15, 1.2, 1.25];
+
+/** `cx`, `cy`: the point of the photo (0..1) in the middle of the box. `z`: extra zoom. `own`: moved because of a join. */
+type Spot = { cx: number; cy: number; z: number; own: boolean };
+/** The box (from 0,0), the photo's size in it, the template's own position, the right limit for faces, how much of the box's edge is hidden, and the joins: x = j - k * y. */
+type Room = { w: number; h: number; dw: number; dh: number; fx: number; fy: number; to: number; inset: number; joins: number[]; k: number };
+
+type Harm = { main: number; rest: number; hurtMain: number; hurtRest: number };
+/** The main face decides; the rest only between equals. */
+const less = (main: number, rest: number, main2: number, rest2: number) => (Math.abs(main - main2) > 0.5 ? main < main2 : rest < rest2 - 1e-6);
+
+function solveJoin(cfg: Cfg, g: Room): Spot {
+  const { w, h, to, joins, k } = g;
+  const at = { fx: 0, fy: 0 };
+  /** How much of each face today's crop leaves inside the box: across, and up and down. */
+  let kept: { wide: number; tall: number }[] | null = null;
+  let best: Spot | null = null;
+  let least: Harm | null = null;
+  for (const z of ZOOMS) {
+    const dw = g.dw * z;
+    const dh = g.dh * z;
+    solve(cfg, dw, dh, w, h, g.fy, at, g.fx);
+    const dx0 = (w - dw) * at.fx;
+    let dy = (h - dh) * at.fy;
+    const m = cfg.faces?.[0];
+    if (m && z > 1 && cfg.bias === 'auto' && m.h * dh <= h - 2 * g.inset) {
+      // A closer crop makes the biggest face taller: move just enough to keep it whole.
+      dy = clamp(clamp(dy, g.inset - m.y * dh, h - g.inset - (m.y + m.h) * dh), h - dh, 0);
+    }
+    const spot = (dx: number, own: boolean): Spot => ({ cx: (w / 2 - dx) / dw, cy: (h / 2 - dy) / dh, z, own });
+    if (!cfg.faces) return spot(dx0, false);
+    // Each face from left to right (before the photo is moved), and how far a tilted join leans over its height.
+    const faces = cfg.faces.map((f) => {
+      const a = k * (f.y * dh + dy);
+      const b = k * ((f.y + f.h) * dh + dy);
+      const tall = Math.max(0, Math.min((f.y + f.h) * dh + dy, h - g.inset) - Math.max(f.y * dh + dy, g.inset)) / (f.h * dh);
+      return { l: f.x * dw, r: (f.x + f.w) * dw, lo: Math.min(a, b), hi: Math.max(a, b), tall };
+    });
+    const wide = (f: (typeof faces)[number], dx: number) => Math.max(0, Math.min(f.r + dx, w - g.inset) - Math.max(f.l + dx, g.inset)) / (f.r - f.l);
+    const was = (kept ??= faces.map((f) => ({ wide: wide(f, dx0), tall: f.tall })));
+    /** The share of each face that has to stay in the box. A face already taller than the box shows a little less of itself in a closer crop. */
+    const due = was.map((v) => v.wide * (v.tall < 0.98 ? v.tall / z : v.tall));
+    /**
+     * How bad the crop is. The biggest face comes first: `main` counts it pushed out of its box, then cut by a join or covered, and
+     * nothing in `rest` (the other faces, room beside a join) can outweigh it. The two `hurt`s are the same in steps.
+     */
+    const harm = (dx: number): Harm => {
+      const c: Harm = { main: 0, rest: 0, hurtMain: 0, hurtRest: 0 };
+      faces.forEach((f, i) => {
+        const add = (cost: number, hurt: number) => {
+          if (i) {
+            c.rest += cost;
+            c.hurtRest += hurt;
+          } else {
+            c.main += cost;
+            c.hurtMain += hurt;
+          }
+        };
+        const l = Math.max(f.l + dx, 0);
+        const r = Math.min(f.r + dx, w);
+        const W = f.r - f.l;
+        const lost = 1 - Math.max(0, Math.min(r, to) - l) / W;
+        if (lost > 0.02) add(i ? 5 + 25 * lost : 30 + 3600 * lost, lost > 0.1 ? (i ? 1 : 2) : 0);
+        // Never out of its own box to clear a join: a face cut there is worse than one the join cuts.
+        const out = due[i] - f.tall * wide(f, dx);
+        if (out > 0.02) add((i ? 1e4 : 1e5) * (1 + out), 1000);
+        if (r <= l) return;
+        for (const j of joins) {
+          const inside = Math.min(j - l - f.lo, r + f.hi - j);
+          const deep = inside / W;
+          // A join that only brushes the edge of a face (hair, an ear) is a small harm; through it, a big one.
+          if (inside > 0) add((i ? 60 : 900) * (deep < 0.12 ? 0.3 + 6 * deep : 1 + Math.min(1, 2 * deep)), deep < 0.12 ? 1 : 2);
+          else if (inside > -CLEAR + 0.01) c.rest += (i ? 5 : 10) * (1 + inside / CLEAR);
+        }
+      });
+      return c;
+    };
+    const cost = (dx: number): Harm => {
+      const c = harm(dx);
+      // Between equals: the shorter way, then the side of the join with more of the photo, then the left.
+      const mid = (faces[0].l + faces[0].r) / 2 + dx;
+      const a = Math.max(0, ...joins.filter((j) => j <= mid));
+      const b = Math.min(w, ...joins.filter((j) => j > mid));
+      c.rest += (5 * Math.abs(dx - dx0)) / w + 2 * (1 - (b - a) / w) + (a > 0 ? 0.5 : 0) + 32 * (z - 1);
+      return c;
+    };
+    // Every face already beside the joins: today's crop stays. A face the box itself clips is not this step's business.
+    if (z === 1 && faces.every((f) => f.r + dx0 <= to || to >= w) && faces.every((f) => joins.every((j) => {
+      const l = Math.max(f.l + dx0, 0);
+      const r = Math.min(f.r + dx0, w);
+      return r <= l || j - l - f.lo <= -CLEAR || r + f.hi - j <= -CLEAR;
+    }))) return spot(dx0, false);
+    const tries = [dx0, 0, w - dw];
+    for (const f of faces) {
+      tries.push(-f.l, to - f.r, g.inset - f.l, w - g.inset - f.r);
+      for (const j of joins) tries.push(j + CLEAR - f.lo - f.l, j - CLEAR - f.hi - f.r);
+    }
+    // Where the biggest face shows exactly as much as today's crop leaves of it, when that is not all.
+    const part = (1 - was[0].wide) * (faces[0].r - faces[0].l);
+    tries.push(g.inset - faces[0].l - part, w - g.inset - faces[0].r + part);
+    let here: Harm | null = null;
+    let dx = dx0;
+    for (const t of tries) {
+      const d = clamp(t, w - dw, 0);
+      const c = cost(d);
+      if (!here || less(c.main, c.rest, here.main, here.rest)) {
+        here = c;
+        dx = d;
+      }
+    }
+    // A closer crop has to earn it: it must take a face off a join, not only move the cut within the face.
+    if (!least || (less(here!.main, here!.rest, least.main, least.rest) && less(here!.hurtMain, here!.hurtRest, least.hurtMain, least.hurtRest))) {
+      least = here;
+      best = spot(dx, true);
+    }
+  }
+  return best!;
+}
+
+/**
+ * The crop of a photo that a join runs through, or null when `cropFor()` decides as always: no strip, no faces, no join in the
+ * box, or faces already clear of it. `m`: the box's transform. `dw`/`dh`: the photo's size once it has settled. `to`: faces stay
+ * left of this x (what lies right of it is covered by another photo). `size`: the zoom to pick the picture's resolution for.
+ */
+export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number, dw: number, dh: number, fy: number, fx: number, to?: number, inset = 0) {
+  const info = img.info;
+  // The person's own place wins: no moving clear of a join.
+  if (img.pan) return null;
+  if (strip.ctx !== ctx || !info || info.state === 'pending' || !info.faces.length) return null;
+  const s = strip.inv!.multiply(m);
+  if (!(s.a > 0.5)) return null;
+  const round = (v: number) => Math.round(v * 1000) / 1000;
+  const k = round(s.c / s.a);
+  const x0 = s.a * x + s.c * y + s.e;
+  const joins: number[] = [];
+  for (let i = 0; i <= strip.n; i++) {
+    const j = round((i * SLIDE_W - x0) / s.a);
+    if (Math.max(j, j - k * h) > 1 && Math.min(j, j - k * h) < w - 1) joins.push(j);
+  }
+  if (!joins.length && to === undefined) return null;
+  // The original's proportions: a smaller copy is a rounded pixel off, which could tip a close call the other way.
+  const shape = info.ow / info.oh;
+  if (Math.abs((dw / dh) / shape - 1) < 0.01) {
+    const fill = Math.min(dw / w, dh / h);
+    dw = fill * Math.max(w, h * shape);
+    dh = dw / shape;
+  }
+  const g: Room = { w, h, dw, dh, fx, fy, to: Math.min(w, to === undefined ? w : to - x), inset, joins, k };
+  const cfg = cfgOf(img);
+  const e = cropLive.on ? easeState(info, cfg) : null;
+  const end = solveJoin(cfg, g);
+  const p = e ? easeOut((cropLive.now - e.t0) / EASE_MS) : 1;
+  if (p >= 1) return end.own ? { ...end, size: end.z } : null;
+  const from = solveJoin(e!.from, g);
+  if (!end.own && !from.own) return null;
+  const mix = (a: number, b: number) => a + (b - a) * p;
+  return { cx: mix(from.cx, end.cx), cy: mix(from.cy, end.cy), z: mix(from.z, end.z), size: end.z };
 }

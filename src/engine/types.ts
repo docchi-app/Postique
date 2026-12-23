@@ -158,6 +158,9 @@ export type Slide = {
 
 /** A variable-slide carousel: 1 cover + N bodies + 1 end. Counts are of BODY slides; the post is at most 10 slides. */
 export type SeqSpec = {
+  /** Empty spots are never saved as a blur: empty body slides are left out and the other empty spots repeat the person's photos (ui/seqEdit.ts `savedDraft`).
+   *  Its photos run across the joins, so faces are kept clear of them (crop.ts `joinCrop`). */
+  own?: boolean;
   head: Slide[];
   /** Body variants. A new slide takes the next variant in turn (A, B, A, B…) and keeps it. */
   body: Slide[];

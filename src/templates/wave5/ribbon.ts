@@ -5,7 +5,7 @@
 import { grain } from '../../engine/draw';
 import { defineSeq, hindiCopy } from '../../engine/seq';
 import { seeded } from '../wave0/kit';
-import { CLOSE, DATE, NOTE, SIGN, SW, TITLE, UNIT, bankOf, monthYear, onPrint, page, print, sheet, wave, wordsOf, type Print, type Skin, type Word } from './strip-b';
+import { CLOSE, DATE, NOTE, SIGN, SW, TITLE, UNIT, bankOf, monthYear, onPrint, page, paperSoon, print, sheet, wave, wordsOf, type Print, type Skin, type Word } from './strip-b';
 
 const INK = '#2B2724';
 const SOFT = '#625A50';
@@ -89,7 +89,7 @@ const cover = words.dated(
     photos: [inst({ s: 1, x: 318, y: 12, w: 158, h: 196, rot: 0.1, bw: true }), inst({ s: 0, x: 34, y: 26, w: 274, h: 334, rot: -0.045 })],
     words: [
       { key: 'title', x: 180, y: 406, up: true, w: 300, size: 28, min: 17, lines: 1, face: 'serif', col: INK, align: 'center' },
-      { key: 'date', x: 180, y: 427, w: 280, size: 9.5, min: 9, lines: 1, face: 'mono', col: SOFT, align: 'center' },
+      { key: 'date', x: 180, y: 427, w: 280, size: 11, min: 11, lines: 1, face: 'mono', col: SOFT, align: 'center' },
     ],
   }),
 );
@@ -123,10 +123,13 @@ const end = words.dated(
     photos: [inst({ s: 0, x: 84, y: 36, w: 210, h: 260, rot: 0.05 })],
     words: [
       { key: 'close', x: 189, y: 364, up: true, w: 262, size: 28, min: 17, lines: 2, face: 'serif', col: INK, align: 'center' },
-      { key: 'sign', x: 189, y: 385, w: 262, size: 9.5, min: 9, lines: 1, face: 'mono', col: SOFT, align: 'center' },
+      { key: 'sign', x: 189, y: 385, w: 262, size: 11, min: 11, lines: 1, face: 'mono', col: SOFT, align: 'center' },
     ],
   }),
 );
+
+const PAPER = '#ECE8E1';
+paperSoon(PAPER, undefined, 0.6);
 
 export const ribbonTpl = defineSeq({
   id: 'w5-ribbon',
@@ -137,6 +140,7 @@ export const ribbonTpl = defineSeq({
   duration: 4,
   accents: ['#7E1F24', '#2F4A3C', '#2C3E5C', '#8A6A34'],
   seq: {
+    own: true,
     head: [cover],
     body: [fall, big, pair, trio],
     tail: [end],
@@ -144,7 +148,7 @@ export const ribbonTpl = defineSeq({
     max: 8,
     def: 5,
     fixed: 3,
-    fixedSamples: ['friends-two-now', 'friends-roadtrip', 'friends-beach-backs'],
+    fixedSamples: ['holi-colour', 'friends-roadtrip', 'friends-beach-backs'],
     samplePool: ['friends-dhaba', 'dupatta-turned', 'friends-sunset-backs', 'friends-citylights', 'hands-linked', 'silhouette-window', 'sand-feet', 'vintage-then', 'concert-crowd', 'road-trip-feet', 'mehendi-hands', 'bangles-hands'],
     unit: UNIT,
     badge: { en: '3–10 slides', hi: '3–10 स्लाइड' },
@@ -160,7 +164,7 @@ export const ribbonTpl = defineSeq({
     ]),
     copy: words.copy,
     before: (ctx, w, h, accent) => {
-      sheet(ctx, 0, 0, w, h, '#ECE8E1', undefined, 0.6);
+      sheet(ctx, 0, 0, w, h, PAPER, undefined, 0.6);
       ribbon(ctx, 0, w, accent);
     },
     after: (ctx, w, h) => grain(ctx, 0.1, w, h),
