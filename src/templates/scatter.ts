@@ -1,5 +1,6 @@
 import { easeBack, fitFont, prog, scribble, spaced } from '../engine/draw';
 import { cellsOf, deep, drawGridBackground, gridInk, gridLight, printTile, type Layout } from '../engine/layout';
+import { typedLines } from '../engine/lines';
 import { fontPx, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
 import { SAFE_BOTTOM, SAFE_TOP, type Template } from '../engine/types';
 import { HAND, MONO, SERIF, f } from './fonts';
@@ -103,13 +104,16 @@ export const scatterTpl: Template = {
       ctx.globalAlpha = hprog(cp);
       ctx.fillStyle = ink;
       const cap = text.caption || '';
-      fitFont(ctx, (s) => f(700, s, HAND), cap, 280, isDevanagari(cap) ? 26 : 30, 8);
-      const capBase = SAFE_BOTTOM - 4 - reachDown(fontPx(ctx.font), cap);
+      // two lines are smaller, so they do not climb onto the prints
+      fitFont(ctx, (s) => f(700, s, HAND), cap, 280, (isDevanagari(cap) ? 26 : 30) / (typedLines(cap) > 1 ? 1.6 : 1), 8);
+      // typed lines end where one line would sit, so the scribble stays under the words
+      const more = (typedLines(cap) - 1) * fontPx(ctx.font) * (isDevanagari(cap) ? 1.45 : 1.14);
+      const capBase = SAFE_BOTTOM - 4 - reachDown(fontPx(ctx.font), cap) - more;
       ctx.textAlign = 'center';
       paintText(ctx, cap, 180, capBase, { t, start: 1.5 });
       ctx.globalAlpha = cp;
       const w = Math.min(280, ctx.measureText(cap).width);
-      scribble(ctx, 180 - w / 2, capBase + 8, w, grid.style.bg === 'paper' ? deep(accent) : sub, cp);
+      scribble(ctx, 180 - w / 2, capBase + more + 8, w, grid.style.bg === 'paper' ? deep(accent) : sub, cp);
       ctx.restore();
     }
   },

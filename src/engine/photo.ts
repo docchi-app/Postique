@@ -56,6 +56,9 @@ export async function decode(file: Blob): Promise<{ el: CanvasImageSource; w: nu
   }
 }
 
+/** Pictures this module decoded from a picked file: the only ones undo may let go, since the file gives them back. */
+export const picked = new WeakSet<CanvasImageSource>();
+
 /** Reads a picked photo for the editor. The original file stays attached for saving. */
 export async function loadFile(file: File, side = PREVIEW_SIDE): Promise<Img> {
   const full = await decode(file);
@@ -70,6 +73,7 @@ export async function loadFile(file: File, side = PREVIEW_SIDE): Promise<Img> {
   const cut = await patches(small, full.el, full.w, full.h, jpeg);
   if (img.el !== full.el && full.el instanceof ImageBitmap) full.el.close();
   const out: Img = { ...img, src: file, info };
+  picked.add(out.el);
   void measure(info, cut);
   void analyse(info, out, small);
   return out;
@@ -100,7 +104,7 @@ export async function forExport(img: Img, maxSide: number): Promise<Img> {
     // Free the full decode straight away: phones have a tight limit on image memory.
     if (out.el !== full.el && full.el instanceof ImageBitmap) full.el.close();
     // The faces and the person's crop pick come along, so the saved file is cropped like the preview.
-    return { ...out, src: img.src, info: img.info, bias: img.bias };
+    return { ...out, src: img.src, info: img.info, bias: img.bias, pan: img.pan };
   }
   // A sample photo must never reach a saved file; the Save sheet fills empty spots before it gets here.
   if (img.sample) throw new Error('A sample photo cannot be saved');
@@ -199,7 +203,7 @@ export function applyFilter(img: Img, id: FilterId, strength: number): Img {
   const data = g.getImageData(0, 0, c.width, c.height);
   applyMatrix(data.data, m);
   g.putImageData(data, 0, 0);
-  return { el: c, w: c.width, h: c.height, src: img.src, sample: img.sample, info: img.info, bias: img.bias };
+  return { el: c, w: c.width, h: c.height, src: img.src, sample: img.sample, info: img.info, bias: img.bias, pan: img.pan };
 }
 
 /** A small square version, for filter thumbnails. */

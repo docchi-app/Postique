@@ -1,3 +1,5 @@
+import { withCrop } from '../engine/crop';
+import { slotFixed } from '../engine/luma';
 import { Fragment, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, loadFiles, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { useBack } from '../platform/back';
@@ -14,14 +16,19 @@ import { bandsOf, isStory, lintText, SAFE_PRESETS, textBoxes, type SafePreset } 
 import { stripViewOf } from '../engine/strip';
 import { slotBoxes } from '../engine/luma';
 import './editor-v2.css';
-import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropBias, type Img, type SeqSlide, type Template } from '../engine/types';
-import { inputPages } from '../engine/render';
+import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropBias, type CropPick, type Img, type Pan, type SeqSlide, type Template } from '../engine/types';
+import { inputPages, STILL_TIME } from '../engine/render';
 import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { sameEdits } from './draftEdits';
+import { draftInput } from './draftInput';
+import { canPlace, carryPlaces, clampBox, hasRows, hasSides, isPlaceLocked, liesOnWords, linedUp, PLACE_AREA, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
+import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
 import { holdDraw, LiveCanvas } from './LiveCanvas';
+import { makeWordStore, WordBox, WordHandles, type Handle, type WordDrag, type WordPinch } from './WordBox';
+import { rowSide, WordTools } from './WordTools';
 import { Preview } from './Preview';
 import { useFiltered } from './useFiltered';
 import { useScrollLock } from './useScrollLock';
@@ -46,6 +53,7 @@ import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
 import type { BeatSource, ReelLen as ReelLenT } from '../engine/beat/types';
 import type { ReelMusic, Song } from '../music/types';
 import { inputTiming } from '../engine/render';
+import { takesEnter } from '../engine/enter';
 import { creatorDraw, liveKit } from '../creator/live';
 import type { CreatorState, Fmt } from '../creator/contract';
 import { JOBS } from '../creator/jobs';
@@ -67,6 +75,8 @@ import { loadCreatorFonts } from '../creator/fonts';
 
 /** Creator Recent: each picked file once (picking the same one again must not stack copies). */
 /** A new photo's crop. A chat screenshot keeps the top of the chat (the praise), under the header the engine always cuts. */
+/** A dragged photo has no named crop: no choice shows as picked. */
+const pickOf = (c: CropPick | undefined) => (c === undefined ? 'auto' : typeof c === 'string' ? c : ('' as CropBias));
 const freshCrop = (d: Draft): CropBias => (d.creator?.job === 'cr-love' ? 'top' : 'auto');
 
 const remembered = new Set<string>();
@@ -113,7 +123,7 @@ export type Draft = {
   /** Type style, text effect, text colour and text animation. */
   type: TypeSel;
   /** Per photo: which part to show when the photo is taller or wider than its spot. `auto` keeps faces in frame. */
-  crop: CropBias[];
+  crop: CropPick[];
   /** Variable-slide carousels: the body slides (id + variant, fixed when the slide was made). `raw` and `crop` follow the slot order of `slotMap`. */
   seq?: SeqSlide[];
   /** Photos of slides the person removed, kept so none is lost: "Not in your post" in the Photos tab. Never saved. */
@@ -122,6 +132,8 @@ export type Draft = {
   reel?: ReelChoice;
   /** Creator posts (Creator R1, flag `creatorR1()`): which job, format and Look this draft is. The kit is never copied in: draws read the live kit (creator/live.ts). */
   creator?: CreatorState;
+  /** Where the person dragged the words (engine/placed.ts), per layout and field. Missing while everything is at its own place. */
+  edit?: Edit;
 };
 
 export function newDraft(tpl: Template): Draft {
@@ -170,14 +182,14 @@ export function sampleTiers(d: Draft): Tier[] {
   if (hit) return hit;
   const ids = draftSamples(d);
   const thumbs = sampleImgs(ids, 'thumb');
-  const p = probeSlots({ template: d.tpl, photos: thumbs, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) });
+  const p = probeSlots({ ...draftInput(d, true), photos: thumbs, watermark: false });
   const out = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
   tiersOf.set(d, out);
   return out;
 }
 
 /** A draft saved before type styles existed has no `type`; this fills it in. */
-export function withType(d: Omit<Draft, 'type' | 'crop'> & { type?: Partial<TypeSel> | null; crop?: CropBias[] }): Draft {
+export function withType(d: Omit<Draft, 'type' | 'crop'> & { type?: Partial<TypeSel> | null; crop?: CropPick[] }): Draft {
   return { ...d, type: normalizeType(d.type), crop: d.crop ?? Array(d.raw.length).fill('auto') };
 }
 
@@ -193,7 +205,9 @@ export function visibleSlots(d: Draft) {
 export function applyAuto(d: Draft): Draft {
   if (!d.grid?.auto) return d;
   const id = suggestLayout(d.tpl, d.raw.filter((r): r is Img => !!r));
-  return id === d.grid.layout ? d : { ...d, grid: { ...d.grid, layout: id } };
+  if (id === d.grid.layout) return d;
+  const edit = carryPlaces(d.edit, placeLayout(d), id);
+  return { ...d, grid: { ...d.grid, layout: id }, ...(edit ? { edit } : {}) };
 }
 
 /**
@@ -279,6 +293,8 @@ const V2S = {
     tools: 'Tools',
     how: 'How to use',
     crop: 'Crop',
+    putBack: 'Put back',
+    noMove: 'This design places the photo itself',
     back: 'Back',
     howGot: 'Got it',
     lineOf: (n: number, m: number) => `Line ${n} of ${m}`,
@@ -329,6 +345,8 @@ const V2S = {
     tools: 'औज़ार',
     how: 'कैसे इस्तेमाल करें',
     crop: 'क्रॉप',
+    putBack: 'वापस रखें',
+    noMove: 'इस डिज़ाइन में फ़ोटो की जगह तय है',
     back: 'वापस',
     howGot: 'समझ गया',
     lineOf: (n: number, m: number) => `पंक्ति ${n} / ${m}`,
@@ -543,18 +561,23 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const src = holding ? base : filtered;
     // The person's crop pick rides on a light copy, so changing it never redoes the filter or fades the preview.
     const pick = (im: Img, i: number) => {
-      const c = d.crop?.[i] && d.crop[i] !== 'auto' ? { ...im, bias: d.crop[i] } : im;
+      const c = withCrop(im, d.crop?.[i]);
       return c.cut === d.raw[i]?.cut ? c : { ...c, cut: d.raw[i]?.cut };
     };
     return userCount > 0 || ownPhotosOnly(d.creator?.job) ? src.map((im, i) => (d.raw[i] ? pick(im, i) : placeholderImg(i))) : src;
   }, [holding, base, filtered, userCount, d.raw, d.crop]);
+  // The dry run is slow next to a drag: it looks again once the finger has lifted.
+  const [panning, setPanning] = useState(false);
+  const cropSeen = useRef(d.crop);
+  if (!panning) cropSeen.current = d.crop;
+  const settledCrop = cropSeen.current;
   // Which photos may look soft where they sit, found by a quick dry run of the template (not the live canvas).
   // Sharpness arrives a moment after the photo (it is measured in a worker), so look again when it does.
   const [measured, bumpMeasured] = useReducer((n: number) => n + 1, 0);
   useEffect(() => onMeasured(bumpMeasured), []);
   const probed = useMemo(
-    () => probeSlots({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }),
-    [base, d.tpl, d.grid, d.raw, d.seq, d.creator], // eslint-disable-line react-hooks/exhaustive-deps
+    () => probeSlots({ ...draftInput(d, true), photos: base.map((im, i) => withCrop(im, d.crop?.[i])), watermark: false }),
+    [base, d.tpl, d.grid, d.raw, d.seq, d.creator, settledCrop], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const verdicts = useMemo(() => verdictsOf(probed, d.raw), [probed, d.raw, measured]);
   // Without a browser face finder, the bigger one is downloaded (about 2 MB) only when a photo would gain from it:
@@ -571,9 +594,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const lint = useMemo(
     () =>
       safeOn
-        ? lintText({ template: d.tpl, photos: base, text: deferredText, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }, safePreset)
+        ? lintText({ ...draftInput(d, true), photos: base, text: deferredText, watermark: false }, safePreset)
         : [],
-    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type, d.seq, d.creator],
+    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type, d.seq, d.creator, d.edit],
   );
   const softSlots = verdicts.flatMap((v, i) => (v.soft && i < shown ? [i] : []));
   const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
@@ -604,9 +627,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     setBusy([]);
     setNote(null);
   };
-  // `run` turns the draft as it is now into the one the undo goes back to (the saved one, or the one without the slides a pick added).
-  const [undo, setUndo] = useState<{ run: (x: Draft) => Draft; label: string; slide: number; base?: Draft; sel?: number } | null>(null);
-  // The undo offer goes as soon as anything else is edited (putting the old draft back would throw that edit away), and after a few seconds.
+  // Undo and redo (history.ts). `undo` is the offer of one in the status line after a removal or an automatic addition.
+  const hist = useHistory(d, set, slide, setSlide);
+  const [undo, setUndo] = useState<{ label: string; n: number; sel?: number; base?: Draft } | null>(null);
+  // Each offer has its own number, so a second one with the same words gets its own full time.
+  const offers = useRef(0);
+  const offerUndo = (label: string, sel?: number) => setUndo({ label, sel, n: ++offers.current });
+  // The offer goes as soon as anything else is edited (it would undo that instead), and after a few seconds.
   useEffect(() => {
     if (!undo) return;
     if (!undo.base) setUndo((u) => (u && !u.base ? { ...u, base: d } : u));
@@ -616,7 +643,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     if (!undo) return;
     const id = window.setTimeout(() => setUndo(null), 6000);
     return () => clearTimeout(id);
-  }, [undo?.run]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [undo?.n]);
   const [want, setWant] = useState<number | null>(null);
   const addOne = () => {
     if (!spec || !canAdd(d)) return;
@@ -636,21 +663,36 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     // Stay on the page that took its place; after the last page, go to the one before.
     // Several items per frame: the frame stays (the clamp below handles a frame that went away).
     setSlide((spec.perPage ?? 1) > 1 || slide < spec.head.length + bodiesLeft ? slide : slide - 1);
-    {
-      const prev = d;
-      setUndo({ run: () => prev, label: s.slideRemoved(slide + 1), slide });
-    }
+    offerUndo(s.slideRemoved(slide + 1));
   };
-  const undoNow = () => {
-    if (!undo) return;
+  /** The draft before an undo, redo or Put back that is about to show, and whether the change on screen is one of those (then nothing replays). */
+  const calmFrom = useRef<Draft | null>(null);
+  const calm = useRef(false);
+  /** One step back or forward. Spots can come or go with it, so anything keyed by spot is dropped. */
+  const step = (back: boolean) => {
+    if (!(back ? hist.undo() : hist.redo())) return;
+    calmFrom.current = d;
     haptic();
     clearSlotState();
-    const { run, slide: at, sel: sl } = undo;
-    set(run);
-    setSlide(at);
-    if (sl !== undefined) setSel(sl);
     setUndo(null);
   };
+  const undoNow = () => {
+    const sl = undo?.sel;
+    step(true);
+    if (sl !== undefined) setSel(sl);
+  };
+  const histButtons = (
+    // preventDefault on the press: a text field keeps its focus, so the keyboard stays up.
+    <div className="v2-hist" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
+      {([true, false] as const).map((back) => (
+        <button key={String(back)} className="v2-hbtn" aria-label={back ? s.undo : s.redo} title={back ? s.undo : s.redo} disabled={back ? !hist.canUndo : !hist.canRedo} onClick={() => step(back)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden style={back ? undefined : { transform: 'scaleX(-1)' }}>
+            <path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 -1.5)" />
+          </svg>
+        </button>
+      ))}
+    </div>
+  );
   const putSpare = (k: number) => {
     const r = placeSpare(d, k, wordSet(d));
     if (!r) return toast(s.spareNoRoom);
@@ -692,12 +734,17 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     // A variable-slide post grows to hold the photos (up to its most slides): "Added 2 slides for your photos · Undo".
     let at = d;
     let added: string[] = [];
+    // The slides a pick adds and the photos that fill them are one step.
+    const pick = 'pick' + Date.now();
     if (seqOn) {
       const g = growFor(d, Math.min(files.length, maxSlots(d)), wordSet(d));
       at = g.d;
       added = g.ids;
       // From the latest draft, not the one this render saw.
-      if (added.length) set((x) => growFor(x, Math.min(files.length, maxSlots(x)), wordSet(x)).d);
+      if (added.length) {
+        hist.join(pick);
+        set((x) => growFor(x, Math.min(files.length, maxSlots(x)), wordSet(x)).d);
+      }
     }
     // Photos beyond the spots the post can offer are kept as "Not in your post", never laid over a photo already placed.
     const list = files.slice(0, seqOn ? maxSlots(at) : cap);
@@ -717,6 +764,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       // A photo that fails to open is skipped; the rest still go in. A few at a time, so the full-size decodes do not pile up.
       const imgs = await loadFiles(list, sideFor(at.raw.length));
       if (imgs.some((i) => !i)) setLoadError(true);
+      // Words may have been typed since the slides came: they go before the step that adds slides and photos.
+      if (added.length) hist.gather(pick, (x, before) => ({ ...added.reduce(removeSlide, x), spare: before.spare }));
       set((x) => {
         const raw = [...x.raw];
         const crop = [...(x.crop ?? [])];
@@ -734,11 +783,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         });
         return applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) });
       });
-      if (added.length) {
-        const ids = added;
-        // Undo takes the added slides back out (their photos wait in "Not in your post"); photos in spots that were already empty stay.
-        setUndo({ run: (x) => ids.reduce((y, id) => removeSlide(y, id), x), label: s.slidesAdded(ids.length), slide });
-      }
+      if (added.length) offerUndo(s.slidesAdded(added.length));
     } finally {
       setBusy([]);
     }
@@ -789,7 +834,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   /** A: take a photo out of its spot (the sample shows again); the one-step undo brings it back. */
   function removePhoto(i: number) {
     haptic();
-    const prev = d;
     setSel(null);
     set((x) => {
       const raw = [...x.raw];
@@ -798,7 +842,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       crop[i] = 'auto';
       return applyAuto({ ...x, raw, crop });
     });
-    setUndo({ run: () => prev, label: t2.removed, slide, sel: i });
+    offerUndo(t2.removed, i);
   }
 
   function pickFilter(id: FilterId) {
@@ -954,7 +998,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   /** A Creator motion post: how long its clip is (the section the song needs). With the song's beats it is whole bars; without, the steady clip. */
   const crClipSecs = (beats?: BeatSource) => {
     if (!d.creator || d.tpl.beat) return 0;
-    const pl = motionPlan({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }, beats?.beats?.length ? { bpm: beats.bpm, beats: beats.beats } : undefined);
+    const pl = motionPlan({ ...draftInput(d), photos: [], watermark: false }, beats?.beats?.length ? { bpm: beats.bpm, beats: beats.beats } : undefined);
     return pl.seconds[0] ?? 0;
   };
   const mstr = MUSIC_REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'];
@@ -1018,6 +1062,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     flash(mstr.added(full.title));
     replayAt(0);
   };
+  /** A one-row text box grows with the lines typed into it (and the ones the box wraps). */
+  const growBox = (el: HTMLTextAreaElement | null) => {
+    if (!el || !el.offsetWidth || el.offsetWidth < 40) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  };
   const editText = (key: string, value: string) => {
     lastEdit.current = key;
     set((x) => ({ ...x, text: { ...x.text, [key]: value } }));
@@ -1059,6 +1109,15 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       document.removeEventListener('focusout', measure);
     };
   }, []);
+  // Undo, redo and Put back show the settled picture at once while Words is open or when nothing but words came back; no replay.
+  useEffect(() => {
+    const was = calmFrom.current;
+    calmFrom.current = null;
+    calm.current = !!was && ((tool === 'words' && open) || sameEdits({ ...was, text: d.text, edit: d.edit }, d));
+    if (!calm.current) return;
+    clearTimeout(rt.current);
+    replayAt(Math.min(STILL_TIME, reelSeconds(d, mctx.beat)));
+  }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
   // The words that change play again, from the moment they show: a carousel jumps to that slide first.
   const skipText = useRef(true);
   useEffect(() => {
@@ -1066,6 +1125,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       skipText.current = false;
       return;
     }
+    if (calm.current) return;
     queueReplay(0.8, () => {
       const k = lastEdit.current;
       if (k && seqOn) {
@@ -1081,6 +1141,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       skipLook.current = false;
       return;
     }
+    if (calm.current) return;
     queueReplay(0.3);
   }, [d.raw, d.filter, d.strength, d.accent, d.type, d.grid]); // eslint-disable-line react-hooks/exhaustive-deps
   // The filter thumbnails are made while the phone is idle after the photos arrive, so Look opens with them ready.
@@ -1146,6 +1207,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   );
   const wordKeyOk = wordKey && wordKeys.includes(wordKey) ? wordKey : (wordKeys[0] ?? null);
   const focusWord = (k: string) => {
+    if (d.text[k]?.trim()) wordsWere.current[k] = d.text[k];
     setWordKey(k);
     // the item chips follow the box being typed in (the arrows walk every item's boxes)
     if (d.creator && k.includes('.')) {
@@ -1178,22 +1240,217 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }, [slide]); // eslint-disable-line react-hooks/exhaustive-deps
   // A tap on the picture: on a word it opens Words at that box; on a photo, Photos with that photo picked (an empty spot goes straight to the picker).
   const [tapPlay, setTapPlay] = useState(0);
+  // Words that can be dragged (stories and single posts). `homes`: where the template puts each field's words, measured a moment after an edit.
+  const placing = canPlace(d.tpl);
+  const [wordStore] = useState(makeWordStore);
+  const wordInput = { ...draftInput(d, true), photos: base, watermark: false };
+  const findHomes = () => wordBoxes(wordInput);
+  // Typing measures a moment later (`homesAt`); a new place, size or width is seen at once, also through undo.
+  const [homesAt, measureHomes] = useReducer((n: number) => n + 1, 0);
+  const homes = useMemo(() => (homesAt && placing ? findHomes() : []), [homesAt, d.edit]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The tool row of the selected words at the top of the panel, with Put back under it; the row stands above the text box. */
+  const showTools = () => {
+    const row = document.querySelector('.v2 .w-tools');
+    // Only the panel scrolls: scrollIntoView would push the whole screen up too.
+    const panel = row?.closest('.a-scroll');
+    if (row && panel) panel.scrollTop += row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 4;
+  };
+  const placeNow = (key: string) => (isPlaceLocked(d.tpl.id, key) ? undefined : placeOf(d, key));
+  const wordsOpen = tool === 'words' && open;
+  const picked = placing && d.text[wordKeyOk ?? '']?.trim() ? homes.find((b) => b.key === wordKeyOk) : undefined;
+  /** The selected words that can be changed now: with Words open, and not on a shape of their own. */
+  const own = picked && wordsOpen && !isPlaceLocked(d.tpl.id, picked.key) ? picked : undefined;
+  // Other words picked, Words opened or the keyboard gone: once the panel has come to rest.
+  useEffect(() => {
+    if (!own?.key || kb) return;
+    const id = window.setTimeout(showTools, 380);
+    return () => clearTimeout(id);
+  }, [own?.key, kb]);
+  /** A finger has let go of words: the draft changes once. `boxes`: the words of every field, with the new place. */
+  const dropWords = (key: string, now: Placed | undefined, boxes: Words[]) => {
+    set((x) => ({ ...x, edit: withPlace(x, key, now) }));
+    const b = boxes.find((o) => o.key === key);
+    if (b && liesOnWords(b, boxes, (k) => (k === key ? now : placeNow(k)))) flash(s.wordsOver);
+  };
+  /** Changing the size or width of a field: `begin` is asked when the finger has travelled, `step` gives the place and, if not the words' own box, the ring. */
+  const changeWords = (key: string, begin: () => (dx: number, dy: number) => { p?: Placed; ring?: Box }, from?: Edit): WordDrag => {
+    let step: ReturnType<typeof begin> | null = null;
+    // A drag that turned into a pinch: what it did so far stays.
+    let now = from && placeOf({ ...d, edit: from }, key);
+    const boxesAt = (p?: Placed) => wordBoxes({ ...wordInput, edit: withPlace(d, key, p) });
+    return {
+      locked: false,
+      start: () => (setCoach(false), (step = begin()), true),
+      move: (dx, dy) => {
+        step ??= begin();
+        const r = step(dx, dy);
+        const b = r.p && boxesAt(r.p).find((o) => o.key === key);
+        if (!r.p || !b) return;
+        now = r.p;
+        wordStore.set({ key, box: r.ring ?? placedBox(b, now), lines: [], edit: withPlace(d, key, now) });
+      },
+      end: (keep) => {
+        wordStore.set(null);
+        if (keep && now) dropWords(key, now, boxesAt(now));
+      },
+    };
+  };
+  const grabWords = (h: Handle): WordDrag | null => {
+    // One finger at a time changes words.
+    if (!own || wordStore.get()) return null;
+    const key = own.key;
+    const old = placeNow(key);
+    const from = placedBox(own, old);
+    return changeWords(key, () => {
+      if (h === 'size') {
+        const range = sizeRange(wordInput, key) ?? undefined;
+        const s0 = Math.max(sizeNow(own, old), range?.min ?? 0);
+        // The corner stays under the finger: how far it went along the line from the middle.
+        const [cx, cy] = [from.w / 2, from.h / 2];
+        return (dx, dy) => ({ p: resized(wordInput, key, s0 * Math.max(0, 1 + (dx * cx + dy * cy) / (cx * cx + cy * cy || 1)), range) });
+      }
+      const range = widthRange(wordInput, key) ?? undefined;
+      return (dx) => {
+        const asked = from.w + (h === 'right' ? dx : -dx);
+        // Up to the limit on that side: past it the other edge would give way.
+        const room = Math.max(from.w, h === 'right' ? PLACE_AREA.x + PLACE_AREA.w - from.x : from.x + from.w - PLACE_AREA.x);
+        const w = range ? Math.min(Math.max(asked, range.min), range.max, Math.max(room, range.min)) : asked;
+        const p = pulled(wordInput, key, h, w, range);
+        const b = p && wordBoxes({ ...wordInput, edit: withPlace(d, key, p) }).find((o) => o.key === key);
+        // The ring keeps to the finger; the words fill it as well as they can.
+        const r = b && placedBox(b, p);
+        return { p, ring: r && clampBox({ ...r, x: h === 'right' ? from.x : from.x + from.w - w, w }) };
+      };
+    });
+  };
+  const pinchWords = (one: { x: number; y: number }, two: { x: number; y: number }): WordPinch | null => {
+    const live = wordStore.get();
+    if (!own || (live && live.key !== own.key)) return null;
+    const key = own.key;
+    const r = live?.box ?? placedBox(own, placeNow(key));
+    const on = (q: { x: number; y: number }) => q.x >= r.x - 6 && q.x <= r.x + r.w + 6 && q.y >= r.y - 6 && q.y <= r.y + r.h + 6;
+    // On small words both fingers land beside them: the middle between the two counts as well.
+    if (!on(one) && !on(two) && !on({ x: (one.x + two.x) / 2, y: (one.y + two.y) / 2 })) return null;
+    const input = live ? { ...wordInput, edit: live.edit } : wordInput;
+    const g = changeWords(
+      key,
+      () => {
+        const range = sizeRange(input, key) ?? undefined;
+        const s0 = Math.max(sizeNow(own, placeOf({ ...d, edit: input.edit }, key)), range?.min ?? 0);
+        return (by) => ({ p: resized(input, key, s0 * by, range) });
+      },
+      live?.edit,
+    );
+    return { move: (by) => g.move(by, 0), end: g.end };
+  };
+  // The slider: sizes are worked out from the words as they were when it was touched, so they do not wander off near an edge.
+  const sizeFrom = useRef<typeof wordInput | null>(null);
+  const ownWidth = own && placeNow(own.key)?.w;
+  const ownRange = useMemo(() => (own ? sizeRange(wordInput, own.key) : null), [homesAt, own?.key, ownWidth]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sizeTo = (n: number) => {
+    if (!own || !ownRange) return;
+    const p = resized(sizeFrom.current ?? wordInput, own.key, n, ownRange);
+    if (p) set((x) => ({ ...x, edit: withPlace(x, own.key, p) }));
+  };
+  const lineUp = (al: 'left' | 'center' | 'right') => own && (haptic(), set((x) => ({ ...x, edit: withPlace(x, own.key, linedUp(own, placeNow(own.key), al)) })));
+  /** The last words of each field before it was emptied, for Put back. */
+  const wordsWere = useRef<Record<string, string>>({});
+  const removeWords = (key: string) => {
+    haptic();
+    wordsWere.current[key] = d.text[key];
+    // A step of its own, also in the middle of typing.
+    hist.join('remove' + Date.now());
+    editText(key, '');
+    offerUndo(s.wordsRemoved);
+  };
+  const anyPlaced = placing && Object.keys(d.edit?.place[placeLayout(d)] ?? {}).length > 0;
+  const allBack = () => (haptic(), set((x) => ({ ...x, edit: Object.keys(x.edit?.place[placeLayout(x)] ?? {}).reduce((e, k) => withPlace({ ...x, edit: e }, k, undefined), x.edit) })));
+  const pressWord = (ux: number, uy: number): WordDrag | null => {
+    if (wordStore.get()) return null;
+    const boxes = findHomes();
+    const b = wordAt(boxes, placeNow, ux, uy, wordsOpen ? wordKeyOk : null);
+    if (!b) return null;
+    const locked = isPlaceLocked(d.tpl.id, b.key);
+    const old = placeNow(b.key);
+    const from = placedBox(b, old);
+    const others = boxes.filter((o) => o !== b).map((o) => placedBox(o, placeNow(o.key)));
+    let now: Placed | undefined;
+    let went = false;
+    let ticked = '';
+    return {
+      locked,
+      start: () => {
+        setCoach(false);
+        if (locked) flash(s.wordsFixed);
+        return !locked;
+      },
+      move: (dx, dy) => {
+        const r = clampBox({ ...from, x: from.x + dx, y: from.y + dy });
+        const snap = snapBox(r, b, others);
+        const box = { ...r, x: r.x + snap.dx, y: r.y + snap.dy };
+        // One tick when a new line is reached, not when one is left.
+        const held = snap.lines.map((l) => l.axis + l.at.toFixed(1));
+        if (held.some((l) => !ticked.split(' ').includes(l))) haptic();
+        ticked = held.join(' ');
+        const p = placeAt(b, box.x, box.y, old);
+        // Back at its own place is the same as never moved.
+        now = !p.s && !p.w && !p.al && Math.hypot(box.x - b.x, box.y - b.y) < 0.01 ? undefined : p;
+        went = true;
+        wordStore.set({ key: b.key, box, lines: snap.lines, edit: withPlace(d, b.key, now) });
+      },
+      end: (keep) => {
+        wordStore.set(null);
+        if (!keep || !went) return;
+        dropWords(b.key, now, boxes);
+        measureHomes();
+        setWordKey(b.key);
+        if (open && tool !== 'words') pickTool('words', false);
+        // Its box in the panel, with Put back, comes into view (once the panel shows Words).
+        window.setTimeout(showTools, 350);
+      },
+    };
+  };
+  /** Put back: moved words go to the template's place; removed words come back first, where they were. */
+  const wordBack = (key: string) => {
+    haptic();
+    if (d.text[key]?.trim()) return set((x) => ({ ...x, edit: withPlace(x, key, undefined) }));
+    calmFrom.current = d;
+    hist.join('back' + Date.now());
+    const lang = copySetOf(d.tpl, d.text, layoutOf(d.tpl, d.grid?.layout), d.seq);
+    editText(key, wordsWere.current[key] ?? copyText(d.tpl, lang === 'hinglish' ? lang : 'en', layoutOf(d.tpl, d.grid?.layout), d.seq)[key] ?? '');
+  };
   const tapWords = (ux: number, uy: number) => {
+    const typeIn = (key: string) => {
+      haptic();
+      pickTool('words', false);
+      focusAfter.current = key;
+      focusWord(key);
+      return true;
+    };
+    const own = placing && wordAt(findHomes(), placeNow, ux, uy, wordsOpen ? wordKeyOk : null);
+    if (own) return typeIn(own.key);
     const norm = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
-    const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) });
+    const boxes = textBoxes({ ...draftInput(d, true), photos: base, watermark: false });
     const pad = 6;
     const at = (t: { x: number; y: number; w: number; h: number }) => ux >= t.x - pad && ux <= t.x + t.w + pad && uy >= t.y - pad && uy <= t.y + t.h + pad;
     // Boxes overlap (a tall title reaches over a small date): the nearest one first, then the smallest.
     const away = (t: { x: number; y: number; w: number; h: number }) => Math.hypot(Math.max(t.x - ux, 0, ux - t.x - t.w), Math.max(t.y - uy, 0, uy - t.y - t.h));
     const hits = (list: typeof boxes) => list.filter((t) => t.user && at(t)).sort((p, q) => away(p) - away(q) || p.w * p.h - q.w * q.h);
     const flist = d.creator ? fieldsOf(d).filter((x) => wordKeys.includes(x.key)) : fieldsOf(d);
-    const matchIn = (fs: typeof flist, text: Record<string, string>, n: string) => fs.find((x) => norm(text[x.key] ?? '') === n) ?? fs.find((x) => n.length > 1 && norm(text[x.key] ?? '').includes(n));
+    const exactIn = (fs: typeof flist, text: Record<string, string>, n: string) => fs.find((x) => norm(text[x.key] ?? '') === n);
+    const partIn = (fs: typeof flist, text: Record<string, string>, n: string) => fs.find((x) => n.length > 1 && norm(text[x.key] ?? '').includes(n));
+    // Words typed on several lines: a tap on any of them is that box. Among boxes that share a line, the one whose other lines are nearest.
+    const lineIn = (fs: typeof flist, text: Record<string, string>, n: string, at0?: { y: number }) => {
+      const near = (v: string) => (at0 ? Math.min(...v.split('\n').map(norm).filter((l) => l && l !== n).flatMap((l) => boxes.filter((t) => norm(t.text) === l).map((t) => Math.abs(t.y - at0.y)))) : 0);
+      return fs.filter((x) => (text[x.key] ?? '').includes('\n') && text[x.key].split('\n').some((l) => norm(l) === n)).sort((p, q) => near(text[p.key]) - near(text[q.key]))[0];
+    };
+    const matchIn = (fs: typeof flist, text: Record<string, string>, n: string, at0?: { y: number }) => exactIn(fs, text, n) ?? lineIn(fs, text, n, at0) ?? partIn(fs, text, n);
     // Two slides can hold the same words (the bank starts over on a long post): the tapped slide's fields go first.
     const onTapped = seqOn ? flist.filter((x) => pageOfKey(d, x.key) === Math.floor(ux / SLIDE_W)) : [];
-    const match = (text: Record<string, string>, n: string) => matchIn(onTapped, text, n) ?? matchIn(flist, text, n);
+    const match = (text: Record<string, string>, n: string, at0?: { y: number }) => matchIn(onTapped, text, n, at0) ?? matchIn(flist, text, n, at0);
     const pick = (list: typeof boxes, text: Record<string, string>) => {
       for (const t of hits(list)) {
-        const m = match(text, norm(t.text));
+        const m = match(text, norm(t.text), t);
         if (m) return m;
       }
       return undefined;
@@ -1207,14 +1464,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const hint = words?.find((w) => w.key === x.key.slice(x.key.indexOf('.') + 1))?.placeholder?.[liveKit().lang === 'hi' ? 1 : 0] ?? x.placeholder;
         if (!filled[x.key]?.trim() && hint) filled[x.key] = hint;
       }
-      f = pick(textBoxes({ template: d.tpl, photos: base, text: filled, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }), filled);
+        f = pick(textBoxes({ ...draftInput(d, true), photos: base, text: filled, watermark: false }), filled);
     }
-    if (!f) return false;
-    haptic();
-    pickTool('words', false);
-    focusAfter.current = f.key;
-    focusWord(f.key);
-    return true;
+    return !!f && typeIn(f.key);
   };
   const tapSlot = (slot: number, empty: boolean) => {
     if (slot < 0 || slot >= shown) return;
@@ -1224,13 +1476,42 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     if (d.creator) setCrItem(Math.max(0, crItems(d).findIndex((it) => it.slot === slot || it.slot2 === slot)));
     pickTool('photos', false);
   };
+  // Templates that paint photos their own way: no dragging there. (Single spots that frame themselves are found on screen.)
+  const fixedTpl = ['glitch', 'w3-ekdor', 'w3-wrapped12-reel'].includes(d.tpl.id) || d.creator?.job === 'cr-love';
+  const [fixedSpot, setFixedSpot] = useState(false);
+  useEffect(() => {
+    setFixedSpot(false);
+    if (sel === null) return;
+    const id = window.setTimeout(() => setFixedSpot(slotFixed(sel)), 450);
+    return () => window.clearTimeout(id);
+  }, [sel, slide, d.tpl]);
+  const photoFixed = fixedTpl || fixedSpot;
+  const movable = sel !== null && tab === 'photos' && !!d.raw[sel] && !photoFixed;
+  /** The frames of all photos when a drag began: where a cancelled one goes back to. */
+  const cropWas = useRef<Draft['crop']>(d.crop);
+  const setPan = (slot: number, pan: Pan | null) =>
+    set((x) => {
+      if (!pan) return { ...x, crop: cropWas.current };
+      const crop = [...(x.crop ?? [])];
+      crop[slot] = pan;
+      return { ...x, crop };
+    });
+  const moved = sel !== null && typeof d.crop?.[sel] === 'object';
+  const putBack = () =>
+    sel !== null &&
+    (haptic(),
+    set((x) => {
+      const crop = [...(x.crop ?? [])];
+      crop[sel] = freshCrop(x);
+      return { ...x, crop };
+    }));
   // The box of the words being edited, outlined on the card in every state (the card never zooms: with the keyboard up it just fits the room left).
   const normTxt = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
   /** A dry render of the card with these words; `shrunk` counts what the fit code had to shrink (wave0 kit's shrinkLog). */
   const dry = (text: Record<string, string>) => {
     const runs0 = fitRuns.n;
     const kept = shrinkLog.splice(0); // the log is shared (QA reads it): hand it back as found
-    const boxes = textBoxes({ template: d.tpl, photos: base, text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }).filter((t) => t.user);
+    const boxes = textBoxes({ ...draftInput(d, true), photos: base, text, watermark: false }).filter((t) => t.user);
     const shrunk = shrinkLog.splice(0).length;
     shrinkLog.push(...kept);
     return { boxes, shrunk, tracked: fitRuns.n > runs0 };
@@ -1256,10 +1537,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
     const val = normTxt(d.text[f?.key ?? ''] ?? '');
     if (!f || !val) return undefined;
-    const { boxes, shrunk, tracked } = dry(d.text);
-    const boxIn = (list: typeof boxes) => list.find((t) => normTxt(t.text) === val) ?? list.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ?? list.find((t) => normTxt(t.text).includes(val));
+    const { boxes: drawn, shrunk, tracked } = dry(d.text);
+    const own = placing ? findHomes().find((b) => b.key === f.key) : undefined;
+    const boxes: { x: number; y: number; w: number; h: number; text: string }[] = own?.pieces ?? drawn;
+    // typed lines: the box of the first of them, so the ring starts at the top and holds every line
+    const line1 = normTxt((d.text[f.key] ?? '').trim().split('\n')[0]);
+    const boxIn = (list: typeof boxes) =>
+      list.find((t) => normTxt(t.text) === val) ??
+      list.find((t) => line1 !== val && normTxt(t.text) === line1) ??
+      list.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ??
+      list.find((t) => normTxt(t.text).includes(val));
     // The same words may also sit on another slide: this field's own slide first.
-    const box = (seqOn ? boxIn(boxes.filter((t) => Math.floor((t.x + t.w / 2) / SLIDE_W) === pageOfKey(d, f.key))) : undefined) ?? boxIn(boxes);
+    const box = own ? { ...own, text: val } : (seqOn ? boxIn(boxes.filter((t) => Math.floor((t.x + t.w / 2) / SLIDE_W) === pageOfKey(d, f.key))) : undefined) ?? boxIn(boxes);
     // The card's lines of these words, top to bottom; the shrink is these words' own when the card shrinks less without them.
     const lens: number[] = [];
     let lastY = -1e9;
@@ -1276,7 +1565,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const ends = (lens.length ? lens : [1]).map((n) => (run += n) / sum);
     // Only a template whose fit code reports shrinking (fitRuns) can say Fits / Shrinking; the others show the line count alone.
     const shrink = tracked ? shrunk > 0 && shrunk > dry({ ...d.text, [f.key]: '' }).shrunk : null;
-    return { box: box && wrapped(boxes, box, val), ends, shrink, key: f.key };
+    return { box: own ?? (box && wrapped(boxes, box, val)), ends, shrink, key: f.key };
   };
   // Another field whose words sit on another slide of a carousel: the strip scrolls there once (the camera's own ease) and stays while typing; no zoom.
   const scrolledFor = useRef<string | null>(null);
@@ -1287,7 +1576,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       scrolledFor.current = null;
       return;
     }
+    const measure = () => placing && measureHomes();
+    // Words measured before their font came in are measured again.
+    document.fonts?.addEventListener('loadingdone', measure);
     const id = window.setTimeout(() => {
+      measure();
       const info = wordInfo();
       const b = info?.box;
       ringT.current = -1;
@@ -1299,7 +1592,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       const at = Math.max(0, Math.min(pages - 1, Math.floor((b.x + b.w / 2) / SLIDE_W)));
       if (at !== slide) setSlide(at);
     }, 280);
-    return () => clearTimeout(id);
+    return () => (clearTimeout(id), document.fonts?.removeEventListener('loadingdone', measure));
   }, [open, tool, wordKeyOk, d.text, d.type, d.tpl, d.grid, slide]); // eslint-disable-line react-hooks/exhaustive-deps
   // First open: a dashed pulse around the words that can be tapped.
   useEffect(() => {
@@ -1308,7 +1601,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       // Photos first: the words hit-test below runs a dry render that rewrites the photo spots.
       const cv = document.querySelector<HTMLCanvasElement>('.v2 .preview-canvas');
       if (cv && cv.width) setIntroPhotos(slotBoxes().slice(0, 3).map((b) => ({ left: (b.x0 / cv.width) * 100 + '%', top: (b.y0 / cv.height) * (vh / boxH) * 100 + '%', width: ((b.x1 - b.x0) / cv.width) * 100 + '%', height: ((b.y1 - b.y0) / cv.height) * (vh / boxH) * 100 + '%' })));
-      const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }).filter((t) => t.user);
+      const boxes = textBoxes({ ...draftInput(d, true), photos: base, watermark: false }).filter((t) => t.user);
       setIntroBoxes(boxes.slice(0, 3).map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })));
       window.setTimeout(() => (setIntroBoxes([]), setIntroPhotos([])), 3600);
     }, 1800);
@@ -1558,28 +1851,50 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                           {lang === 'hi' ? f.group[1] : f.group[0]}
                         </div>
                       )}
+                      {placing && !kb && wordKeyOk === f.key && (
+                        <WordTools
+                          s={s}
+                          size={own && ownRange ? { now: sizeNow(own, placeNow(f.key)), range: ownRange } : null}
+                          onHold={(on) => (sizeFrom.current = on ? wordInput : null)}
+                          onSize={sizeTo}
+                          side={own && hasRows(own) ? { now: placeNow(f.key)?.al ?? rowSide(own) } : null}
+                          onSide={lineUp}
+                          onRemove={own && (() => removeWords(f.key))}
+                        />
+                      )}
                       <label className={'field' + (wordKeyOk === f.key ? ' cur' : '') + (off ? ' off' : '')} style={{ '--i': i } as CSSProperties}>
                         <span>{lang === 'hi' ? f.labelHi : f.label}</span>
+                        {placing && wordKeyOk === f.key && isPlaceLocked(d.tpl.id, f.key) && <em className="w-fixed">{s.wordsFixed}</em>}
+                        {placing && wordKeyOk === f.key && (placeNow(f.key) || (!d.text[f.key]?.trim() && wordsWere.current[f.key] && !isPlaceLocked(d.tpl.id, f.key))) && (
+                          <button type="button" className="w-back" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={(e) => (e.preventDefault(), wordBack(f.key))}>
+                            {s.wordsPutBack}
+                          </button>
+                        )}
                         {cr && isOptional(d, f.key) && <ShowToggle d={d} set={set} k={f.key} hi={lang === 'hi'} />}
                         {off ? (
                           <em className="cr-hid" onClick={() => set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, [f.key]: true } } } : x))}>
                             {lang === 'hi' ? 'छिपा है · जोड़ने के लिए टैप करें' : 'Hidden · tap to add'}
                           </em>
-                        ) : f.multiline ? (
+                        ) : takesEnter(d.tpl.id, f) || f.multiline ? (
                           <textarea
-                            rows={2}
+                            rows={f.multiline ? 2 : 1}
+                            className={f.multiline ? undefined : 'grow'}
+                            ref={f.multiline ? undefined : growBox}
+                            enterKeyHint={takesEnter(d.tpl.id, f) ? 'enter' : undefined}
                             value={d.text[f.key] ?? ''}
-                            maxLength={90}
+                            maxLength={f.multiline ? 90 : 40}
+                            autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
                             placeholder={cr ? crHint(d, f, lang === 'hi') : f.placeholder}
                             data-key={f.key}
                             style={face}
                             onFocus={(e) => (focusWord(f.key), setCaret(e.currentTarget.selectionStart ?? 0))}
                             onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
-                            onChange={(e) => (setCaret(e.target.selectionStart ?? 0), editText(f.key, e.target.value.replace(/\n/g, ' ')))}
+                            onChange={(e) => (setCaret(e.target.selectionStart ?? 0), editText(f.key, e.target.value.replace(/\r\n?/g, '\n').replace(/\n/g, takesEnter(d.tpl.id, f) ? '\n' : ' ')))}
                           />
                         ) : (
                           <input
-                            value={d.text[f.key] ?? ''}
+                            // an older draft may hold a break here: an input would drop it and glue the words
+                            value={(d.text[f.key] ?? '').replace(/[\r\n]+/g, ' ')}
                             maxLength={40}
                             placeholder={cr ? crHint(d, f, lang === 'hi') : f.placeholder}
                             autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
@@ -1587,11 +1902,30 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                             style={face}
                             onFocus={(e) => (focusWord(f.key), setCaret(e.currentTarget.selectionStart ?? 0))}
                             onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+                            onPaste={(e) => {
+                              // a one-line input would glue pasted lines together ("chaiand"): a break becomes a space
+                              const clip = e.clipboardData.getData('text');
+                              if (!/[\r\n]/.test(clip)) return;
+                              e.preventDefault();
+                              const el = e.currentTarget;
+                              const [from, to] = [el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length];
+                              const add = clip.replace(/\s*[\r\n]+\s*/g, ' ').slice(0, Math.max(0, 40 - el.value.length + (to - from)));
+                              el.setRangeText(add, from, to, 'end');
+                              setCaret(from + add.length);
+                              editText(f.key, el.value);
+                            }}
                             onChange={(e) => (setCaret(e.target.selectionStart ?? 0), editText(f.key, e.target.value))}
                           />
                         )}
                         {warn && <em className="count-warn">{countWarnText(warn)}</em>}
                       </label>
+                      {placing && !kb && wordKeyOk === f.key && anyPlaced && (
+                        <div className="w-acts">
+                          <button type="button" className="chip" onClick={allBack}>
+                            {s.wordsAllBack}
+                          </button>
+                        </div>
+                      )}
                       {cr && !kb && !off && <PhraseChips d={d} k={f.key} hi={lang === 'hi'} pick={(v) => editText(f.key, v)} />}
                     </Fragment>
                   );
@@ -1717,7 +2051,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
           const val = normTxt(d.text[f?.key ?? ''] ?? '');
           if (!f || !val) return;
-          const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true), reel: reelOf(d, mctx.beat) }, t).filter((b) => b.user);
+          const boxes = textBoxes({ ...draftInput(d, true), photos: base, watermark: false, reel: reelOf(d, mctx.beat) }, t).filter((b) => b.user);
           const seen = boxes.some((b) => normTxt(b.text) === val) || boxes.some((b) => normTxt(b.text).length > 1 && val.includes(normTxt(b.text))) || boxes.some((b) => normTxt(b.text).includes(val));
           el.style.visibility = seen ? '' : 'hidden';
         }
@@ -1764,20 +2098,22 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               }}
               onHold={setHolding}
               onTapSlot={tapSlot}
+              words={placing ? { still: wordsOpen && !!d.text[wordKeyOk ?? '']?.trim(), press: pressWord, pinch: pinchWords, live: wordStore.get } : undefined}
+              panSlot={movable ? sel! : undefined}
+              onPan={setPan}
+              onPanning={(on) => {
+                if (on) cropWas.current = d.crop;
+                setPanning(on);
+              }}
               onMark={setNote}
               onTime={ringTime}
               input={{
-                template: d.tpl,
+                ...draftInput(d, true),
                 photos: previewPhotos,
-                text: d.text,
-                accent: d.accent,
                 watermark: d.watermark,
-                grid: d.grid,
                 guides: puzzle && !profile,
-                type: d.type,
                 // a Creator post shows its soft-photo "!" on the item thumbnails only (the dot on the picture sat on the loud element, H8)
                 marks: tab === 'photos' && !d.creator ? softSlots : undefined,
-                seq: d.seq,
                 creator: (() => { const cd = creatorDraw(d, true); return cd && { ...cd, htmlChips: true }; })(),
                 reel: reelOf(d, mctx.beat),
               }}
@@ -1793,7 +2129,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {d.creator && !whole && <PreviewChips d={d} hi={lang === 'hi'} onFrame={() => { openLookSub(d.creator!.job, 'frame'); pickTool('look', false); }} onItems={() => pickTool('items', false)} />}
             {d.creator && creatorR1() && (
               <MotionPlay
-                input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }}
+                input={{ ...draftInput(d), photos: previewPhotos, watermark: false }}
                 slide={slide}
                 editKey={d}
                 reel={d.reel}
@@ -1806,7 +2142,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             )}
             {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
-            {!whole && activeBox && tool === 'words' && open && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}
+            {placing && (
+              <WordBox store={wordStore} box={picked && wordsOpen ? placedBox(picked, placeNow(picked.key)) : null} at={boxStyle}>
+                <i key={wordKeyOk} className="v2-ping" />
+                {own && <WordHandles key={'h' + own.key} sides={hasSides(d.tpl, own.key)} grab={grabWords} onTap={tapWords} />}
+              </WordBox>
+            )}
+            {!placing && !whole && activeBox && wordsOpen && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}
             {!whole && introBoxes.map((b, i) => <div key={i} className="v2-intro" style={boxStyle(b, 6)} />)}
             {!whole && tool !== 'words' && introPhotos.map((b, i) => <div key={'p' + i} className="v2-intro photo" style={b} />)}
           </div>
@@ -1928,9 +2270,15 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           >
             {t2.replace}
           </button>
+          {moved && (
+            <button className="chip put-back" onClick={putBack}>
+              {t2.putBack}
+            </button>
+          )}
+          {photoFixed && <span className="pan-note">{t2.noMove}</span>}
           <Seg<CropBias>
             className="crop-seg"
-            value={d.crop?.[sel] ?? 'auto'}
+            value={pickOf(d.crop?.[sel])}
             options={[
               { id: 'auto', label: s.cropAuto },
               { id: 'top', label: s.cropTop },
@@ -2462,10 +2810,16 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                 <button className="chip ico" aria-label={t2.back} onClick={() => setCropOpen(false)}>
                   ‹
                 </button>
+                {moved && (
+                  <button className="chip put-back" onClick={putBack}>
+                    {t2.putBack}
+                  </button>
+                )}
+                {photoFixed && <span className="pan-note">{t2.noMove}</span>}
                 <Seg<CropBias>
                   className="crop-seg"
                   label={s.cropLabel}
-                  value={d.crop?.[sel] ?? 'auto'}
+                  value={pickOf(d.crop?.[sel])}
                   options={[
                     { id: 'auto', label: s.cropAuto },
                     { id: 'top', label: s.cropTop },
@@ -2746,12 +3100,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {saveSignal}
           </span>
         </span>
+        {histButtons}
         {desktop && (
           <button className="v2-hbtn q" aria-pressed={howOpen} aria-label={t2.how} title={t2.how} onClick={() => (haptic(), setCoach(false), setHowOpen((x) => !x))}>
             ?
           </button>
         )}
-        <button className="v2-hbtn" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
+        <button className="v2-hbtn v2-replay" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
           ↻
         </button>
         {/* Creator R1 (D): the header button of a Creator post is "Share" and opens the Share sheet by target (screens 18/19); Personal keeps "Preview". */}
@@ -2760,6 +3115,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         </button>
       </header>
       <div className="v2-stage" ref={outerRef}>
+        {/* The header is away while the keyboard is up: the arrows move onto the picture's corner. */}
+        {kb && histButtons}
         <div className={'v2-fit' + (fitH ? ' hug' : '')} ref={stageRef} style={fitH ? { flex: 'none', height: fitH } : undefined}>
           <div
             className={'v2-prev' + (cropU ? ' crop' : '')}
@@ -2787,7 +3144,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       {musicOn && <AddMusicSheet open={addOpen} onClose={() => setAddOpen(false)} onUse={(song) => void useSong(song)} suggest={suggestVibes(d.tpl.id)} lang={lang === 'hi' ? 'hi' : 'en'} />}
       {previewOpen && (
         <Preview
-          input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true), reel: reelOf(d, mctx.beat) }}
+          input={{ ...draftInput(d, true), photos: previewPhotos, watermark: d.watermark, reel: reelOf(d, mctx.beat) }}
           music={d.tpl.beat ? mctx : undefined}
           ar={carousel ? sv.w / sv.h : frameAr}
           carousel={carousel}

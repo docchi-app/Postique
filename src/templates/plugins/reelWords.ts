@@ -7,6 +7,7 @@ import { drawWord, wordOf } from '../../engine/doc/draw';
 import type { PBox } from '../../engine/doc/types';
 import { fontOf } from '../../engine/doc/typeopts';
 import { isDevanagari } from '../../engine/text';
+import { oneSpaced } from '../../engine/lines';
 import { pill } from '../creator/kitdraw';
 import { registerPlugin } from './index';
 
@@ -42,5 +43,5 @@ registerPlugin('beatWord', (rt: Rt, box: PBox, a: Record<string, string | number
   };
   if (one) return void put(words[b.seg % words.length]);
   // all on one line; beside a wide price there may only be room for the first ones
-  for (let n = words.length; n && !put(words.slice(0, n).join('  ·  ')); n--);
+  for (let n = words.length; n && !put(words.slice(0, n).map(oneSpaced).join('  ·  ')); n--);
 });

@@ -1,3 +1,4 @@
+import { withCrop, zoomedSide } from '../../engine/crop';
 /**
  * shareRender (B0 seam, owner D): makes the files a share target gets, in that target's own format (AC-D2).
  *  - New in → Status exports the Status variant (one frame), never slide 1 of the 4:5.
@@ -6,6 +7,7 @@
  *    all sharing the same words, photos and Look. The kit is read live (a number given a moment ago is on the post), `kit` may override the number.
  * No UI here. The Share sheet and the Today card both call `shareRender(draftId, fmt)`; the editor's sheet calls `renderDraft(d, fmt)` with the live draft.
  */
+import { oneSpaced } from '../../engine/lines';
 import { motionLevel } from '../../engine/doc/motion';
 import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../../engine/photo';
 import { neutralImg, nearestFilled } from '../../engine/neutral';
@@ -16,6 +18,7 @@ import { ensurePack } from '../../engine/typestyle';
 import type { Img } from '../../engine/types';
 import type { Draft } from '../../ui/Editor';
 import { visibleSlots } from '../../ui/Editor';
+import { draftInput } from '../../ui/draftInput';
 import { decode, templateOf, photoIdsIn } from '../../drafts/codec';
 import * as db from '../../drafts/db';
 import { reelOf, beatSourceFor, sectionStart } from '../../ui/reels/reel';
@@ -69,8 +72,8 @@ async function prepare(d: Draft, side: number, report: (p: number) => void, sign
     const i = d.raw[k];
     if (!i) continue;
     abortCheck(signal);
-    const pick = d.crop?.[k] && d.crop[k] !== 'auto' && i.info ? { ...i, bias: d.crop[k] } : i;
-    const best = await forExport(pick, side);
+    const pick = withCrop(i, d.crop?.[k]);
+    const best = await forExport(pick, zoomedSide(pick, side));
     const out = applyFilter(best, d.filter, d.strength);
     if (out !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
     photos[k] = i.cut === undefined ? out : { ...out, cut: i.cut };
@@ -142,7 +145,7 @@ export async function renderDraft(d: Draft, fmt: Fmt, o: RenderOpts = {}): Promi
   // `creator` carries the live kit with the number just given; sharp comes from the ORIGINALS recorded at intake.
   const cd = creatorDraw(dv);
   const creator = cd && { ...cd, kit: kitFor(o.number) };
-  const base = { template: dv.tpl, text: dv.text, accent: dv.accent, watermark: false, grid: dv.grid, type: dv.type, seq: dv.seq, creator };
+  const base = { ...draftInput(dv), watermark: false, creator };
   // The song starts loading while the photos are decoded.
   const music = beatVideo ? reelMusic(dv, creator?.kit.kind ?? 'other') : null;
   music?.catch(() => undefined);
@@ -194,8 +197,8 @@ export function factsOf(d: Draft): Omit<CaptionFacts, 'number'> {
   const job = d.creator!.job;
   // The neutral kit's "Your shop" is a stand-in, not a fact: with no kit made the caption carries no name (X2).
   const kit = kitStore.peek();
-  const typed = (d.text[headlineKey(job)] ?? '').trim().toLowerCase();
-  const item = typed ? kit?.priceLists.flatMap((l) => l.items).find((i) => i.name.trim().toLowerCase() === typed) : undefined;
+  const typed = oneSpaced(d.text[headlineKey(job)] ?? '').toLowerCase();
+  const item = typed ? kit?.priceLists.flatMap((l) => l.items).find((i) => oneSpaced(i.name).toLowerCase() === typed) : undefined;
   // A creator (kind Creator, an @handle) has no shop: the lead is just "New this week." and the hashtag is the handle.
   const creator = kit?.kind === 'creator';
   return { name: creator ? '' : (kit?.name.trim() ?? ''), lang: postLang(liveKit()), job, item, ...(creator ? { tagFrom: kit.handle?.trim() || kit.name.trim() } : {}) };

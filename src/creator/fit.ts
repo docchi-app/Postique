@@ -4,6 +4,8 @@
  * State: 'fits' = the start size works · 'smaller' = a smaller size works (Words shows amber) · 'long' = does not fit at `min` (red; the post keeps the last text that fit).
  * B0: working first version; C verifies it against the mockup renders in the diff sheets.
  */
+import { oneSpaced, typedLines } from '../engine/lines';
+
 export type FitState = 'fits' | 'smaller' | 'long';
 export type FitOpts = {
   /** Most lines allowed. */
@@ -45,11 +47,30 @@ export function breakLines(ctx: CanvasRenderingContext2D, s: string, w: number):
   return { lines: out, wide };
 }
 
+const TYPED_MIN = 26;
 const setSpacing = (ctx: CanvasRenderingContext2D, px: number) => {
   if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${px}px`;
 };
 
 export function fitText(ctx: CanvasRenderingContext2D, s: string, box: { w: number; h?: number }, o: FitOpts): FitResult {
+  if (s.includes('\n')) {
+    // Typed lines raise the line cap; if they still do not fit, the breaks give way, never the words.
+    const lines = Math.max(o.lines, typedLines(s));
+    let typed = fitBox(ctx, s, box, { ...o, lines });
+    // a box made for one row holds two only in small letters: down to the 26 px floor
+    if (typed.state === 'long') {
+      // and the box grows down to take them at that size
+      const maxH = o.maxH ?? box.h ?? 0;
+      typed = fitBox(ctx, s, box, { ...o, lines, min: Math.min(o.min, TYPED_MIN), ...(maxH ? { maxH: Math.max(maxH, Math.ceil(lines * (o.lh ?? 1.1) * TYPED_MIN)) } : {}) });
+    }
+    if (typed.state !== 'long') return typed;
+    const joined = fitBox(ctx, oneSpaced(s), box, o);
+    return joined.state === 'long' ? typed : joined;
+  }
+  return fitBox(ctx, s, box, o);
+}
+
+function fitBox(ctx: CanvasRenderingContext2D, s: string, box: { w: number; h?: number }, o: FitOpts): FitResult {
   const lh = o.lh ?? 1.1;
   const step = o.step ?? 3;
   const maxH = o.maxH ?? box.h ?? 0;

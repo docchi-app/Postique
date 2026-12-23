@@ -1,6 +1,8 @@
 import { behind, colourLuma, contrast, lumaBehind } from './luma';
 import { currentStyle, motionOverride } from './typestyle';
 import { logText, textLog } from './textlog';
+import { intercept, moving } from './moved';
+import { multi } from './lines';
 
 export { fontPx, reachDown, reachUp } from './textlog';
 
@@ -389,6 +391,16 @@ const alignLeft = (align: CanvasTextAlign, x: number, w: number) => (align === '
  */
 export function paintText(ctx: CanvasRenderingContext2D, str: string, x: number, y: number, o: PaintOpts = {}) {
   if (!str) return;
+  if (str.includes('\n')) {
+    multi(ctx, str, x, y, ctx.textAlign, (l) => measure(ctx, l), (l, ly) => paintText(ctx, l, x, ly, o));
+    return;
+  }
+  if (moving(ctx)) {
+    const w = measure(ctx, str);
+    const same = { ...o };
+    intercept(ctx, str, alignLeft(ctx.textAlign, x, w), y, w, () => paintText(ctx, str, x, y, same));
+    return;
+  }
   if (textLog.on) {
     const w = measure(ctx, str);
     logText(ctx, str, alignLeft(ctx.textAlign, x, w), y, w, fontSize(ctx.font), isDevanagari(str));
@@ -419,9 +431,30 @@ export type Place = { dx: number; dy: number; a: number };
  */
 export function paintUnits(ctx: CanvasRenderingContext2D, str: string, x: number, y: number, o: PaintOpts, place: (i: number, out: Place) => void) {
   if (!str) return;
+  if (str.includes('\n')) {
+    // one animation clock for all lines: the pieces of line 2 count on from line 1 (the break takes a space's place)
+    let n = 0;
+    multi(ctx, str, x, y, ctx.textAlign, (l) => animUnits(l).reduce((a, u) => a + measure(ctx, u), 0), (l, ly) => {
+      const from = n;
+      n += animUnits(l).length + 1;
+      paintUnits(ctx, l, x, ly, o, (i, out) => place(from + i, out));
+    });
+    return;
+  }
   const units = animUnits(str);
   const ws = units.map((u) => measure(ctx, u));
   const total = ws.reduce((a, b) => a + b, 0);
+  if (moving(ctx)) {
+    // the pieces' places are asked for now: `place` may read what the template changes later
+    const at = units.map((_, i) => {
+      const p = { dx: 0, dy: 0, a: 1 };
+      place(i, p);
+      return p;
+    });
+    const same = { ...o };
+    intercept(ctx, str, alignLeft(ctx.textAlign, x, total), y, total, () => paintUnits(ctx, str, x, y, same, (i, out) => void Object.assign(out, at[i])));
+    return;
+  }
   if (textLog.on) {
     logText(ctx, str, alignLeft(ctx.textAlign, x, total), y, total, fontSize(ctx.font), isDevanagari(str));
     return;

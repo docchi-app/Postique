@@ -1,9 +1,10 @@
+import { readPan } from '../engine/crop';
 import type { Draft } from '../ui/Editor';
 import { TEMPLATES } from '../templates';
 import { loadFile, PREVIEW_SIDE } from '../engine/photo';
 import { normalizeType, type TypeSel } from '../engine/typestyle';
 import { defaultSeq, seqFields, seqOfLength, seqSlots } from '../engine/seq';
-import type { CropBias, Img, PhotoInfo, SeqSlide } from '../engine/types';
+import type { CropBias, Pan, Img, PhotoInfo, SeqSlide } from '../engine/types';
 import type { FilterId } from '../engine/photo';
 import { defaultGrid, type GridStyle } from '../engine/layout';
 import type { PhotoRecord } from './db';
@@ -12,6 +13,7 @@ import type { ReelMusic } from '../music/types';
 import { JOBS } from '../creator/jobs';
 import { withPerFrame } from '../engine/doc/compile';
 import { docById, perFrameFor } from '../creator/panels/model';
+import { readEdit, type Edit } from '../engine/placed';
 import { withItems } from '../creator/draft';
 import { NEUTRAL_KIT } from '../creator/neutral';
 import { JOB_IDS, DEFAULT_CREATOR_TYPE, TYPE_PAIRS, creatorState, type CreatorState, type CreatorType, type TypePair, type Fmt, type FrameId, type JobId, type Swatch } from '../creator/contract';
@@ -67,7 +69,7 @@ export const versionOf = (d: Pick<Draft, 'creator'>) => (d.creator ? 3 : 1);
 
 type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'focus' | 'sharp' | 'blocky'>;
 type StoredPhoto = { p: string; info?: StoredInfo; cut?: number };
-type StoredSpare = StoredPhoto & { crop: CropBias };
+type StoredSpare = StoredPhoto & { crop: CropBias; pan?: Pan };
 
 type StoredDraft = {
   tpl: string;
@@ -80,10 +82,13 @@ type StoredDraft = {
   grid?: GridStyle & { auto: boolean };
   type: TypeSel;
   crop: CropBias[];
+  pan?: (Pan | null)[];
   seq?: SeqSlide[];
   spare?: StoredSpare[];
   /** Beat templates only (music R1). Self-versioned, so the draft format stays at VERSION 1 and an older build just ignores it. */
   reel?: { v: number; len: string; tr: string; music?: ReelMusic; motion?: string };
+  /** Where the person dragged the words (stories and single posts). Self-versioned like `reel`. */
+  edit?: Edit;
   /** Creator R1 posts (record version 2): the job, format and Look. The kit is NOT stored: drafts read the live kit. */
   creator?: CreatorState;
 };
@@ -134,13 +139,17 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
     watermark: d.watermark,
     grid: d.grid,
     type: d.type,
-    crop: d.crop,
+    // A drag and zoom is saved apart, with 'auto' in `crop`, so an older build still opens the draft.
+    crop: d.crop.map((c) => (typeof c === 'string' ? c : 'auto')),
+    ...(d.crop.some((c) => typeof c !== 'string') ? { pan: d.crop.map((c) => (typeof c === 'string' ? null : c)) } : {}),
     seq: d.seq,
-    spare: d.spare?.filter((s) => s.img.src).map((s) => ({ ...ph(s.img), crop: s.crop })),
+    spare: d.spare?.filter((s) => s.img.src).map((s) => ({ ...ph(s.img), ...(typeof s.crop === 'string' ? { crop: s.crop } : { crop: 'auto' as const, pan: s.crop }) })),
   };
   // Written for beat templates only: `v` is the reel object's own version (an unknown one reads as the defaults, never "can't open").
   const reel = normalizeReel(d.reel, d.tpl, false, !!d.creator);
   if (reel) out.reel = { v: 1, len: reel.len, tr: reel.tr, ...(reel.music ? { music: { ...reel.music } } : {}), ...(reel.motion ? { motion: reel.motion } : {}) };
+  const edit = readEdit(d.edit, d.tpl);
+  if (edit) out.edit = edit;
   if (d.creator) out.creator = d.creator;
   return JSON.stringify(out);
 }
@@ -265,16 +274,18 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
     watermark: j.watermark ?? true,
     grid: j.grid ?? defaultGrid(tpl),
     type: normalizeType(j.type),
-    crop: Array.from({ length: want }, (_, i) => j.crop?.[i] ?? 'auto'),
+    crop: Array.from({ length: want }, (_, i) => readPan(j.pan?.[i]) ?? j.crop?.[i] ?? 'auto'),
   };
   const spare = (j.spare ?? []).flatMap((s) => {
     const img = pick(s);
-    return img ? [{ img, crop: s.crop }] : [];
+    return img ? [{ img, crop: readPan(s.pan) ?? s.crop }] : [];
   });
   if (spare.length) draft.spare = spare;
   // A record without `reel`, with a newer one or with odd values opens on Short / Auto; a template that is no longer a beat template ignores it.
   const reel = normalizeReel(j.reel, tpl, true, !!j.creator);
   if (reel) draft.reel = reel;
+  const edit = readEdit(j.edit, tpl);
+  if (edit) draft.edit = edit;
   const creator = normalizeCreator(j.creator);
   if (creator) {
     draft.creator = creator;

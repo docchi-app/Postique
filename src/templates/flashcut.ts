@@ -1,3 +1,4 @@
+import { typedLines } from '../engine/lines';
 import { clamp, cover, easeBack, easeOut, fitFont, grain, prog, rrect, spaced } from '../engine/draw';
 import { currentStyle, motionOverride } from '../engine/typestyle';
 import { hprog, isDevanagari, paintText } from '../engine/text';
@@ -72,16 +73,18 @@ export const flashcutTpl: Template = {
       ctx.scale(tp, tp);
       const title = (text.title || '').toUpperCase();
       const size = fitFont(ctx, (s) => f(400, s, ANTON), title, REELS_W - 32, 76, 18);
-      const tw = ctx.measureText(title).width;
+      const tw = Math.max(...title.split('\n').map((l) => ctx.measureText(l).width));
+      // typed lines grow upwards, away from the small print
+      const span = (typedLines(title) - 1) * size * (isDevanagari(title) ? 1.45 : 1.14);
       ctx.fillStyle = accent;
       // Hindi marks stand taller than the letters, so its chip is a little taller.
       const up = isDevanagari(title) ? 0.8 : 0.55;
       const dn = isDevanagari(title) ? 0.65 : 0.55;
-      rrect(ctx, -tw / 2 - 16, -size * up, tw + 32, size * (up + dn), 8);
+      rrect(ctx, -tw / 2 - 16, -size * up - span, tw + 32, size * (up + dn) + span, 8);
       ctx.fill();
       ctx.fillStyle = '#0B0B0C';
       ctx.textAlign = 'center';
-      paintText(ctx, title, 0, size * 0.36, { t: local, start: 0.05, keep: true });
+      paintText(ctx, title, 0, size * 0.36 - span, { t: local, start: 0.05, keep: true });
       ctx.restore();
       ctx.globalAlpha = prog(local, 0.4, 0.5);
       ctx.fillStyle = '#fff';

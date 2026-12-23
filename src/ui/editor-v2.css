@@ -204,6 +204,44 @@ html[lang='hi'] .v2-preview {
 }
 
 /* Stage: the preview takes all the room the dock leaves, and scales (never scrolls away). */
+/* Undo and redo: one pair of thumb-size arrows with no gap between them; greyed out when there is nothing to do. */
+.v2-hist {
+  flex: none;
+  display: flex;
+}
+.v2-hbtn:disabled {
+  opacity: 0.3;
+}
+.editor.v2.kb .v2-stage > .v2-hist {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + var(--sp-1));
+  right: var(--sp-2);
+  z-index: 6;
+  border-radius: 999px;
+  background: var(--raised);
+}
+/* Small phones: less air in the header so the title keeps room. */
+@media (max-width: 420px) {
+  .v2-top {
+    gap: var(--sp-1);
+  }
+  .v2-top .v2-preview {
+    padding: 0 var(--sp-3);
+  }
+  .v2-sub {
+    white-space: nowrap;
+  }
+  /* One thing at a time under the title: while saving has something to say, the photo count steps aside. */
+  .v2-sub:has(.v2-sig) > b {
+    display: none;
+  }
+}
+/* 360 px phones: the arrows, the title and Share do not all fit beside ↻, so ↻ steps aside (Preview still has Replay). */
+@media (max-width: 379px) {
+  .v2-top .v2-replay {
+    display: none;
+  }
+}
 .v2-stage {
   flex: 1;
   min-height: 0;
@@ -263,6 +301,24 @@ html[lang='hi'] .v2-preview {
   border: 2px solid var(--accent-fill, #d7ff3d);
   transition: left var(--med) var(--ease-out), top var(--med) var(--ease-out), width var(--med) var(--ease-out), height var(--med) var(--ease-out);
 }
+/* Under the finger the ring keeps up at once; a hairline shows what the words snap to. */
+.v2-outline.moving { transition: none; }
+/* The handles. What takes a finger is 44 px and lies outside the ring, so the words stay free to drag;
+   beside a flat box the side ones end where the corner's begins. */
+.w-knob, .w-grip { position: absolute; }
+.w-knob { width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--accent-fill, #d7ff3d); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55); }
+.w-knob.left, .w-knob.right { top: 50%; width: 8px; height: 20px; margin: -10px -4px; border-radius: 4px; }
+.w-knob.left { left: -6px; }
+.w-knob.right { left: calc(100% + 6px); }
+.w-knob.size { left: calc(100% + 5px); top: calc(100% + 5px); }
+.w-grip { width: 44px; height: 44px; pointer-events: auto; touch-action: none; }
+.w-grip.left, .w-grip.right { top: min(calc(50% - 22px), calc(100% - 42px)); }
+.w-grip.left { right: calc(100% + 2px); }
+.w-grip.right { left: calc(100% + 2px); }
+.w-grip.size { left: calc(100% - 22px); top: calc(100% + 2px); }
+.v2-snap { position: absolute; z-index: 3; background: #ff4fa3; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35); pointer-events: none; }
+.v2-snap.x { min-width: 1.5px; transform: translateX(-50%); }
+.v2-snap.y { min-height: 1.5px; transform: translateY(-50%); }
 /* One soft pulse when the ring lands on (new) words: a fading halo, the card itself never scales. */
 .v2-ping {
   position: absolute;
@@ -692,6 +748,14 @@ html[lang='hi'] .v2-tool .lbl {
 .field textarea {
   min-height: 48px;
   font-size: 16px;
+}
+/* A box that takes Enter looks like the one-line input until a second line is typed; it grows to three or so, then scrolls. */
+.field textarea.grow {
+  min-height: 48px;
+  max-height: 100px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  line-height: 22px;
 }
 
 /* Words: one box at a time while the keyboard is up. */
@@ -1932,3 +1996,37 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .ci-cut > span { flex: 1; min-width: 0; font-size: 14px; }
 .ci-cut .round, .ci-cut .chip { min-width: 44px; height: 44px; flex: none; }
 .ci-cut :disabled { opacity: .35; }
+
+/* Drag and zoom a photo: the note where a design places the photo itself. */
+.pan-note {
+  flex: none;
+  align-self: center;
+  font-size: 12px;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+/* A picked photo adds its action row (Replace, Put back) under the strip: the panel drops its own padding so the row
+   shows whole in the shortest half sheet (a story's, under the view row). */
+.a-scroll > .h-panel.hz:has(> .h-actions) { padding-block: 0; }
+.a-scroll > .h-panel.hz > .h-actions { padding-top: 0; }
+
+/* The selected words' own row: Put back once they were dragged, or why they stay. Beside the label; with the keyboard up it takes the label's place. */
+.w-back, .w-fixed { position: absolute; top: 0; right: 0; font: inherit; font-size: 13px; }
+.w-back { z-index: 1; top: -14px; height: 44px; padding: 0; border: 0; background: none; color: var(--accent); }
+.w-back::before { content: ''; position: absolute; inset: 0 -12px; }
+.w-fixed { font-size: 12px; font-style: normal; }
+.words.solo .field:has(> .w-fixed) > span { display: none; }
+.words.solo .w-fixed { position: static; }
+
+/* Above the selected words' box, in one row that shows in the shortest sheet: smaller, bigger, line up, Remove. The size slider beside or under it. */
+.w-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) 0; margin-bottom: 6px; }
+.w-size, .w-acts { display: contents; }
+.w-size input[type='range'] { order: 1; flex: 1 1 150px; min-width: 0; height: 44px; margin: 0; }
+.w-step { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--accent); font: inherit; font-size: 24px; line-height: 1; }
+.w-step::before { content: 'A'; font-size: 17px; }
+.w-step:disabled { opacity: 0.35; }
+.w-acts .chip { order: 1; min-height: 44px; padding-inline: 12px; }
+.w-acts .chip.danger { order: 0; margin-inline: auto 8px; }
+.w-side { display: flex; }
+.w-side button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: inherit; opacity: 0.7; }
+.w-side button.on { color: var(--accent); opacity: 1; }

@@ -173,6 +173,12 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
           <button className="chip" onClick={() => (haptic(), fillSlot(picked))}>
             {T.replace}
           </button>
+          {hasChat && <span className="pan-note">{T.noMove}</span>}
+          {!hasChat && typeof d.crop[picked!] === 'object' && (
+            <button className="chip put-back" onClick={() => (haptic(), set((x) => ({ ...x, crop: x.crop.map((c, k) => (k === picked ? 'auto' : c)) })))}>
+              {T.putBack}
+            </button>
+          )}
           {hasChat && (
             <div className="cr-seg" role="group" aria-label={T.crop}>
               {(['top', 'centre', 'bottom'] as const).map((v) => (

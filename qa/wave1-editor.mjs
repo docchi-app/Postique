@@ -220,7 +220,7 @@ for (const [time, want] of [
   check('Festive: the words followed to Republic Day', v[0] === 'happy republic day' && v[1] === 'jai hind, from our family to yours' && v[2] === '26 January', v.join(' | '));
   // Type a handle first (an optional field), then change the occasion: the words still follow.
   await tab(page, /^text$/i);
-  await page.locator('.fields .field input').nth(3).fill('myhandle');
+  await page.locator('.fields .field input, .fields .field textarea').nth(3).fill('myhandle');
   await tab(page, /layout/i);
   await page.locator('.layouts .layout', { hasText: /^Sankranti$/ }).click();
   await page.waitForTimeout(500);
@@ -231,9 +231,9 @@ for (const [time, want] of [
   await page.locator('.layouts .layout', { hasText: /^Republic Day$/ }).click();
   await page.waitForTimeout(500);
   await tab(page, /^text$/i);
-  await page.locator('.fields .field input').nth(3).fill('');
+  await page.locator('.fields .field input, .fields .field textarea').nth(3).fill('');
   // Type a word, change the occasion: typed words stay (every field).
-  await page.locator('.fields .field input').nth(0).fill('my own greeting');
+  await page.locator('.fields .field input, .fields .field textarea').nth(0).fill('my own greeting');
   await tab(page, /layout/i);
   await page.locator('.layouts .layout', { hasText: /^General$/ }).click();
   await page.waitForTimeout(500);
@@ -276,7 +276,7 @@ for (const order of ['occasion first', 'English first']) {
   await tab(page, /^text$/i);
   const seg = page.locator('.copyset .seg');
   const typed = 'my own greeting';
-  await page.locator('.fields .field input').nth(0).fill(typed);
+  await page.locator('.fields .field input, .fields .field textarea').nth(0).fill(typed);
   const switchOccasion = async (name) => {
     await tab(page, /layout/i);
     await page.locator('.layouts .layout', { hasText: new RegExp('^' + name + '$') }).click();

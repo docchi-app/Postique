@@ -1,12 +1,14 @@
+import { multi, notePhoto, fillLines, isWrapped, typedLines } from './lines';
 import type { Img } from './types';
 import { fitted, ladder } from './resize';
-import { noteCover } from './luma';
+import { noteCover, noteMovable } from './luma';
 import { cropFor, joinCrop } from './crop';
 import { noteSize, probe } from './probe';
 import { drawPlaceholder } from './placeholder';
 import { graphemes, isDevanagari, lineScale, words } from './text';
 import { packActive } from './typestyle';
 import { fontPx, logText, textLog } from './textlog';
+import { intercept, moving } from './moved';
 import { f as roleFont, HAND } from '../templates/fonts';
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -66,7 +68,7 @@ export function cover(
     drawPlaceholder(ctx, x, y, w, h);
     return;
   }
-  let s = Math.max(w / img.w, h / img.h) * zoom;
+  let s = Math.max(w / img.w, h / img.h) * zoom * (img.pan?.z ?? 1);
   // Pixels the photo really covers on this canvas, rotation and zoom included.
   const m = ctx.getTransform();
   const r = (own?.rest ?? zoom) / zoom;
@@ -76,6 +78,7 @@ export function cover(
   const dh = img.h * s;
   if (probe.on) {
     noteSize(img, m, dw, dh, h);
+    notePhoto(m, x, y, w, h);
     return;
   }
   const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
@@ -94,6 +97,7 @@ export function cover(
     dy = y + (h - dh) * c.fy;
   }
   noteCover(img, m, dx, dy, dw, dh, x, y, w, h);
+  noteMovable(jc?.z);
   ctx.drawImage(pic.el, dx, dy, dw, dh);
 }
 
@@ -121,6 +125,7 @@ export function font(ctx: CanvasRenderingContext2D, spec: string) {
 
 /** Splits text into lines that fit `maxW`. Honours line breaks the user typed. */
 export function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  if (isWrapped(text)) return text.split('\n');
   const out: string[] = [];
   for (const para of text.split('\n')) {
     const words = para.split(' ');
@@ -142,7 +147,7 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number):
 /** Cuts text with an ellipsis so it fits `maxW` (`extra` is letter spacing per character). */
 export function ellipsize(ctx: CanvasRenderingContext2D, text: string, maxW: number, extra = 0) {
   const fits = (s: string) => ctx.measureText(s).width + s.length * extra <= maxW;
-  if (fits(text)) return text;
+  if (fits(text) || isWrapped(text)) return text;
   if (isDevanagari(text)) {
     // Cut between letter clusters, never inside one, so no matra is left hanging.
     const g = graphemes(text);
@@ -188,7 +193,9 @@ export function fitFont(
   ctx.font = make(s);
   // A type style with wider letters may need to go below the size a template was drawn for.
   const floor = packActive() ? Math.max(6, min * 0.5) : min;
-  while (s > floor && ctx.measureText(text).width > maxW) {
+  // typed lines: the widest one has to fit
+  const lines = text.includes('\n') ? text.split('\n') : null;
+  while (s > floor && (lines ? Math.max(...lines.map((l) => ctx.measureText(l).width)) : ctx.measureText(text).width) > maxW) {
     s -= 2;
     ctx.font = make(s);
   }
@@ -199,16 +206,29 @@ export function fitFont(
  * Letter-spaced single line (canvas letterSpacing is not everywhere yet). Hindi is never pulled
  * apart: with Devanagari the spacing goes between whole words, not letters.
  */
-export function spaced(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, spacing: number, align: 'left' | 'right' | 'center' = 'left') {
+export function spaced(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, spacing: number, align: 'left' | 'right' | 'center' = 'left'): number {
+  if (text.includes('\n')) {
+    const width = (l: string) => {
+      const parts = isDevanagari(l) ? words(l).map((w) => w.trimEnd()) : graphemes(l);
+      const gap = isDevanagari(l) ? ctx.measureText(' ').width : 0;
+      return parts.reduce((a, c) => a + ctx.measureText(c).width, 0) + (spacing + gap) * (parts.length - 1);
+    };
+    return multi(ctx, text, x, y, align, width, (l, ly) => spaced(ctx, l, x, ly, spacing, align));
+  }
   const dev = isDevanagari(text);
   const chars = dev ? words(text).map((w) => w.trimEnd()) : graphemes(text);
   const gap = dev ? ctx.measureText(' ').width : 0;
   const ws = chars.map((c) => ctx.measureText(c).width);
   const total = ws.reduce((a, b) => a + b, 0) + (spacing + gap) * (chars.length - 1);
   let cx = align === 'left' ? x : align === 'right' ? x - total : x - total / 2;
+  if (moving(ctx)) {
+    intercept(ctx, text, cx, y, total, () => void spaced(ctx, text, x, y, spacing, align));
+    ctx.textAlign = 'left';
+    return total;
+  }
   // A dry run (safe-zone check) writes down the whole line once, not every letter.
   if (textLog.on) {
-    logText(ctx, text, cx, y, total, fontPx(ctx.font), dev, false);
+    logText(ctx, text, cx, y, total, fontPx(ctx.font), dev, false, align);
     ctx.textAlign = 'left';
     return total;
   }
@@ -439,8 +459,13 @@ export function print(
   if (o.caption) {
     ctx.fillStyle = '#222';
     ctx.textAlign = 'center';
-    fitFont(ctx, (s) => (o.captionFont ? o.captionFont.replace('{s}', String(s)) : roleFont(700, s, HAND)), o.caption, w - 14, Math.min(22, bottom * 0.7), 10);
-    ctx.fillText(o.caption, 0, h / 2 - bottom * 0.32);
+    // typed lines that would not fit on the card's foot get smaller letters and sit lower, so they stay on the card
+    const n = typedLines(o.caption);
+    const one = Math.min(22, bottom * 0.7);
+    const tight = n > 1 && n * one * 1.14 > bottom * 1.15;
+    const size = tight ? bottom / (n * (isDevanagari(o.caption) ? 1.6 : 1.3)) : one;
+    fitFont(ctx, (s) => (o.captionFont ? o.captionFont.replace('{s}', String(s)) : roleFont(700, s, HAND)), o.caption, w - 14, size, Math.min(10, size));
+    fillLines(ctx, o.caption, 0, h / 2 - bottom * (tight ? 0.14 : 0.32), { up: true });
     ctx.textAlign = 'left';
   }
   if (o.tapeColor !== null) tape(ctx, 0, -h / 2, Math.min(64, w * 0.4), -0.08, o.tapeColor);

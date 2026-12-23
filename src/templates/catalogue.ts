@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { easeBack, fitFont, grain, photoIn, prog, rrect, spaced, star, wrap } from '../engine/draw';
 import { hprog, lineScale, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
@@ -52,13 +53,14 @@ export const catalogueTpl: Template = {
     ctx.globalAlpha = p1;
     photoIn(ctx, photos[0], () => rrect(ctx, 24, 132, 312, 294, 18), 24, 132, 312, 294, 1.02);
     ctx.font = f(700, 13, SANS);
-    const pw = Math.min(280, ctx.measureText(text.product || '').width + 28);
+    const chip = (text.product || '').split('\n');
+    const pw = Math.min(280, Math.max(...chip.map((l) => ctx.measureText(l).width)) + 28);
     ctx.fillStyle = fg;
-    rrect(ctx, 36, 380, pw, 34, 17);
+    rrect(ctx, 36, 380 - (chip.length - 1) * 15, pw, 34 + (chip.length - 1) * 15, 17);
     ctx.fill();
     ctx.fillStyle = accent;
     fitFont(ctx, (s) => f(700, s, SANS), text.product || '', pw - 28, 13, 8);
-    ctx.fillText(text.product || '', 50, 402);
+    fillLines(ctx, text.product || '', 50, 402 - (chip.length - 1) * 15, { lead: 15 });
     ctx.globalAlpha = 1;
 
     // 2. Details
@@ -131,7 +133,7 @@ export const catalogueTpl: Template = {
       ctx.textAlign = 'left';
       ctx.fillStyle = fg;
       fitFont(ctx, (s) => f(600, s, SANS), st || '', 250, 16, 9);
-      ctx.fillText(st || '', x4 + 68, y + 6);
+      fillLines(ctx, st || '', x4 + 68, y + 6 - ((st || '').split('\n').length - 1) * 9, { lead: 18 });
     });
     ctx.fillStyle = fg;
     rrect(ctx, x4 + 24, 370, 312, 52, 26);

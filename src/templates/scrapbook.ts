@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { doodleArrow, easeBack, fitFont, grain, heart, print, prog, scribble, star, wrap } from '../engine/draw';
 import { hprog, isDevanagari, lineScale, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
@@ -76,7 +77,7 @@ export const scrapbookTpl: Template = {
     ctx.fillStyle = '#1A1A1A';
     const note = (s: string, x: number, y: number, max: number) => {
       fitFont(ctx, (z) => f(700, z, HAND), s, max, 26, 12);
-      ctx.fillText(s, x, y);
+      fillLines(ctx, s, x, y);
     };
     note(text.n1 || '', 206, 414, 150);
     note(text.n2 || '', 404, 52, 150);

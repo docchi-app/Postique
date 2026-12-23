@@ -1,3 +1,5 @@
+import { typedLines } from '../engine/lines';
+import { fillLines } from '../engine/lines';
 import { cover, easeBack, fitFont, grain, photoIn, prog, spaced } from '../engine/draw';
 import { hprog, paintText } from '../engine/text';
 import type { Template } from '../engine/types';
@@ -81,9 +83,9 @@ export const panoramaTpl: Template = {
       ctx.shadowColor = 'transparent';
       photoIn(ctx, photos[1], () => (ctx.beginPath(), ctx.rect(-100, -110, 200, 200)), -100, -110, 200, 200);
       ctx.fillStyle = '#222';
-      fitFont(ctx, (s) => f(700, s, HAND), text.caption || '', 190, 24, 12);
+      fitFont(ctx, (s) => f(700, s, HAND), text.caption || '', 190, typedLines(text.caption || '') > 1 ? 17 : 24, 12);
       ctx.textAlign = 'center';
-      ctx.fillText(text.caption || '', 0, 126);
+      fillLines(ctx, text.caption || '', 0, typedLines(text.caption || '') > 1 ? 133 : 126, { up: true });
       ctx.restore();
       ctx.textAlign = 'left';
     }

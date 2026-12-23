@@ -69,9 +69,12 @@ type Rec = {
   slot: number;
   /** What the picture is cut to: a tap outside that shape (a circle's or an arch's empty corners) is not on it. */
   shape: PhotoShape;
+  movable: boolean;
+  /** How far the photo was zoomed to keep faces clear of a join (1 = not). */
+  joinZ: number;
 };
 const MAX = 40;
-const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1, shape: 'rect' }));
+const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1, shape: 'rect', movable: false, joinZ: 1 }));
 let count = 0;
 let slotList: Img[] | null = null;
 
@@ -131,6 +134,19 @@ export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: numbe
   r.y = y;
   r.w = w;
   r.h = h;
+  r.movable = false;
+}
+
+/** Called right after `noteCover` by `cover()`: this picture can be dragged and zoomed. Other painters place their own. */
+export function noteMovable(joinZ = 1) {
+  if (count === 0) return;
+  recs[count - 1].movable = true;
+  recs[count - 1].joinZ = joinZ;
+}
+
+/** The last picture drawn stays put (a spot that frames itself). */
+export function noteFixed() {
+  if (count > 0) recs[count - 1].movable = false;
 }
 
 /** Result of the last `lumaBehind` call. */
@@ -294,4 +310,68 @@ export function colourLuma(css: string): number {
   if (parsed.size > 200) parsed.clear();
   parsed.set(css, v);
   return v;
+}
+
+/** Topmost record of a slot, or -1. */
+function topOf(slot: number) {
+  for (let i = count - 1; i >= 0; i--) if (recs[i].slot === slot && recs[i].img) return i;
+  return -1;
+}
+
+/** Whether the slot's photo is on screen in a spot that cannot be moved. */
+export function slotFixed(slot: number) {
+  const i = topOf(slot);
+  return i >= 0 && !recs[i].movable;
+}
+
+/**
+ * What a drag needs about the photo under canvas point (px,py), if it is `slot` and can move: the picture and box as last
+ * drawn, and a function from canvas pixels to the photo's own drawing units.
+ */
+export function panTarget(slot: number, px: number, py: number) {
+  hitSlot(px, py);
+  if (hit.slot !== slot || hit.empty) return null;
+  for (let i = count - 1; i >= 0; i--) {
+    const r = recs[i];
+    const det = r.a * r.d - r.b * r.c;
+    if (r.slot !== slot || !r.img || Math.abs(det) < 1e-9) continue;
+    inverse(r, det, px, py);
+    if (P[0] < r.bx || P[0] > r.bx + r.bw || P[1] < r.by || P[1] > r.by + r.bh) continue;
+    if (!r.movable) return null;
+    const m = { ...r };
+    return {
+      img: r.img,
+      x: r.x,
+      y: r.y,
+      w: r.w,
+      h: r.h,
+      /** The zoom the photo is drawn at now, so a drag starts from what is on screen. */
+      z: (r.img.pan?.z ?? 1) * r.joinZ,
+      bx: r.bx,
+      by: r.by,
+      bw: r.bw,
+      bh: r.bh,
+      local: (qx: number, qy: number): [number, number] => {
+        inverse(m, det, qx, qy);
+        return [P[0], P[1]];
+      },
+    };
+  }
+  return null;
+}
+
+/** While a photo is dragged: the part of it outside its frame, faintly. Screen only. */
+export function drawCutOff(ctx: CanvasRenderingContext2D, slot: number) {
+  const i = topOf(slot);
+  if (i < 0 || !recs[i].movable) return;
+  const r = recs[i];
+  ctx.save();
+  ctx.setTransform(r.a, r.b, r.c, r.d, r.e, r.f);
+  ctx.beginPath();
+  ctx.rect(r.x, r.y, r.w, r.h);
+  ctx.rect(r.bx, r.by, r.bw, r.bh);
+  ctx.clip('evenodd');
+  ctx.globalAlpha = 0.3;
+  ctx.drawImage(r.img!.el, r.x, r.y, r.w, r.h);
+  ctx.restore();
 }

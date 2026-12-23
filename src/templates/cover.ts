@@ -1,3 +1,4 @@
+import { typedLines } from '../engine/lines';
 import { barcode, cover, ellipsize, fitFont, grain, prog, easeBack, spaced } from '../engine/draw';
 import { fontPx, hprog, isDevanagari, paintText, paintUnits, reachDown, reachUp, ringText } from '../engine/text';
 import { SAFE_BOTTOM, SAFE_TOP, type Template } from '../engine/types';
@@ -54,14 +55,15 @@ export const coverTpl: Template = {
     // Big word: rises in, letter by letter (word by word in Hindi, so no letter loses its joins).
     const word = (text.title || '').toUpperCase();
     // A little smaller than before: it now sits under the app's top buttons.
-    const size = fitFont(ctx, (s) => f(400, s, ANTON), word, 324, isDevanagari(word) ? 94 : 112, 40);
+    const rows = typedLines(word);
+    const size = fitFont(ctx, (s) => f(400, s, ANTON), word, 324, (isDevanagari(word) ? 94 : 112) * (rows > 1 ? 0.6 : 1), rows > 1 ? 24 : 40);
     ctx.font = f(400, size, ANTON);
     const sizePx = fontPx(ctx.font);
     const wordBase = SAFE_TOP + 16 + reachUp(sizePx, word);
     ctx.save();
     ctx.beginPath();
     // Hindi marks reach above and below the line, so its clip is taller.
-    ctx.rect(0, wordBase - reachUp(sizePx, word) - 6, 360, reachUp(sizePx, word) + reachDown(sizePx, word) + 10);
+    ctx.rect(0, wordBase - reachUp(sizePx, word) - 6, 360, reachUp(sizePx, word) + reachDown(sizePx, word) + 10 + (rows - 1) * sizePx * (isDevanagari(word) ? 1.45 : 1.14));
     ctx.clip();
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';

@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { easeBack, fitFont, grain, palette, photoIn, prog, rrect, spaced } from '../engine/draw';
 import { fontPx, hprog, isDevanagari, paintText, reachUp } from '../engine/text';
 import { SAFE_TOP, type Template } from '../engine/types';
@@ -81,13 +82,14 @@ export const moodboardTpl: Template = {
       ctx.rotate(i ? 0.08 : -0.06);
       ctx.scale(p, p);
       ctx.font = f(700, 13, SANS);
-      const tw = ctx.measureText(w).width + 24;
+      const up = (w.split('\n').length - 1) * 7.5;
+      const tw = Math.max(...w.split('\n').map((l) => ctx.measureText(l).width)) + 24;
       ctx.fillStyle = i ? accent : '#FFFFFF';
-      rrect(ctx, -tw / 2, -15, tw, 30, 15);
+      rrect(ctx, -tw / 2, -15 - up, tw, 30 + up * 2, 15);
       ctx.fill();
       ctx.fillStyle = i ? '#FFFFFF' : '#1A1A1A';
       ctx.textAlign = 'center';
-      ctx.fillText(w, 0, 5);
+      fillLines(ctx, w, 0, 5 - up, { lead: 15 });
       ctx.restore();
       ctx.textAlign = 'left';
     });

@@ -1,3 +1,4 @@
+import { fillLines } from '../engine/lines';
 import { cover, easeBack, fitFont, grain, prog, rrect } from '../engine/draw';
 import { fontPx, hprog, isDevanagari, paintText, reachDown, reachUp } from '../engine/text';
 import { SAFE_BOTTOM, SAFE_TOP, type Template } from '../engine/types';
@@ -64,14 +65,14 @@ export const splitTpl: Template = {
       ctx.translate(180, 320);
       ctx.scale(mp, mp);
       ctx.font = f(700, 13, SANS);
-      const w = Math.min(320, ctx.measureText(text.middle).width + 36);
+      const w = Math.min(320, Math.max(...text.middle.split('\n').map((l) => ctx.measureText(l).width)) + 36);
       ctx.fillStyle = accent;
       rrect(ctx, -w / 2, -18, w, 36, 18);
       ctx.fill();
       ctx.fillStyle = '#0B0B0C';
       fitFont(ctx, (z) => f(700, z, SANS), text.middle, w - 28, 13, 8);
       ctx.textAlign = 'center';
-      ctx.fillText(text.middle, 0, 5);
+      fillLines(ctx, text.middle, 0, 5);
       ctx.restore();
       ctx.textAlign = 'left';
     }
