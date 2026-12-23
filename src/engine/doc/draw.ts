@@ -480,10 +480,12 @@ function nameFit(rt: Rt, v: string, w: number, lines: number, top: number, min: 
   const r = fitMemo(rt.cx.ctx, opt.upper && !hi ? v.toUpperCase() : v, w, 9999, lines, top, min, lh, (px) => fontOf(opt.pair, 'display', px, hi), trackOf(opt.pair, 'display', hi));
   return { size: r.size, h: r.lines.length * lh * r.size, long: r.state === 'long' };
 }
+/** Every product of the reel, and the ones on this page (a page's own words may come from the shared line). */
+const reelItems = (rt: Rt) => [...(rt.page.pages?.flat() ?? []), ...rt.page.items];
 /** One size for every product name of the reel: the largest (up to `max`) at which the longest still fits `w` in two lines. `h` = the height of the tallest name. */
 function reelNames(rt: Rt, w: number, max: number): { size: number; h: number } {
   const on = rt.show.name !== false;
-  const all = on ? (rt.page.pages?.flat() ?? rt.page.items).map((it) => it.name.trim()).filter(Boolean) : [];
+  const all = on ? reelItems(rt).map((it) => it.name.trim()).filter(Boolean) : [];
   if (!all.length && rt.c.preview) all.push('A');
   const top = Math.max(FLOOR, Math.round(max * rt.opt.scale));
   const size = Math.min(top, ...all.map((v) => nameFit(rt, v, w, 2, top, FLOOR).size));
@@ -509,7 +511,7 @@ function reelLayers(rt: Rt, layers: Layer[]): Layer[] {
   }
   const words = ['w1', 'w2', 'w3'].some((k) => wordOf(rt, k));
   const priced = wordOf(rt, 'price', 0);
-  const anyPrice = rt.show.price !== false && (rt.page.pages?.flat() ?? rt.page.items).some((it) => it.price.trim());
+  const anyPrice = rt.show.price !== false && reelItems(rt).some((it) => it.price.trim());
   // beside the price when the words run from the left; a row of its own when they are centred
   const beside = words && anyPrice && !centre;
   const row = (anyPrice ? 84 : 0) + (words && !beside ? 92 : 0) + (beside ? 6 : 0);
