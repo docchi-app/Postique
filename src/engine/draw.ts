@@ -1,6 +1,6 @@
 import { multi, notePhoto, fillLines, isWrapped, typedLines } from './lines';
 import type { Img } from './types';
-import { fitted, ladder } from './resize';
+import { fitted, ladder, resize } from './resize';
 import { noteCover, noteMovable } from './luma';
 import { cropFor, joinCrop } from './crop';
 import { noteSize, probe } from './probe';
@@ -326,7 +326,9 @@ export function soft(img: Img | undefined): Img | undefined {
   c.height = Math.max(2, Math.round(img.h * s));
   const g = c.getContext('2d')!;
   g.imageSmoothingQuality = 'high';
-  g.drawImage(img.el, 0, 0, c.width, c.height);
+  // halved first, so the preview's copy and the full-size photo give the same soft picture (and the same letter colour over it)
+  const el = img.el as { width?: number; height?: number };
+  g.drawImage(resize(img.el, el.width || img.w, el.height || img.h, 112).el, 0, 0, c.width, c.height);
   const out = { el: c, w: img.w, h: img.h };
   softCache.set(img.el as object, out);
   return out;

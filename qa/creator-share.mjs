@@ -370,7 +370,7 @@ const makePending = (page, specs, extra = {}) =>
     const recs = (await db.listDrafts()).sort((a, b) => b.updated - a.updated);
     return JSON.parse(recs[0].json).text;
   });
-  ok('D5 shared photo says "Fresh today" (no invented product)', words.name === 'Fresh today', JSON.stringify(words));
+  ok('D5 shared photo says "Fresh today" (no invented product)', words["b1.name"] === "Fresh today" && !("name" in words), JSON.stringify(words));
   ok('D5 "What is it?" chips from her price list', (await page.locator('.wii-chip').count()) === 1 && (await page.locator('.wii-h b').textContent()) === 'What is it?');
   await shot(page, 'editor-fresh-en-390');
   await page.locator('.wii-chip').click();

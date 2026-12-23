@@ -1,3 +1,4 @@
+import { resize } from './resize';
 import type { Img } from './types';
 
 /*
@@ -8,6 +9,7 @@ import type { Img } from './types';
  */
 
 const GRID = 16;
+const SAMPLE = GRID * 8;
 const grids = new WeakMap<object, Float32Array>();
 
 const lin = (v: number) => {
@@ -26,14 +28,28 @@ export function lumaGrid(img: Img): Float32Array {
   if (hit) return hit;
   const out = new Float32Array(GRID * GRID).fill(0.2);
   try {
-    const c = (tiny ??= Object.assign(document.createElement('canvas'), { width: GRID, height: GRID }));
+    // The preview and the saved file hold different sizes of one photo. Halve to a middle size first and average the cells here: one big step
+    // down samples each size differently, and a mid-grey photo then got black letters on screen and white ones in the file.
+    const el = img.el as { width?: number; height?: number };
+    const small = resize(img.el, el.width || img.w, el.height || img.h, SAMPLE);
+    const c = (tiny ??= Object.assign(document.createElement('canvas'), { width: SAMPLE, height: SAMPLE }));
     const g = c.getContext('2d', { willReadFrequently: true });
     if (g) {
       g.imageSmoothingQuality = 'high';
-      g.clearRect(0, 0, GRID, GRID);
-      g.drawImage(img.el, 0, 0, GRID, GRID);
-      const d = g.getImageData(0, 0, GRID, GRID).data;
-      for (let i = 0; i < GRID * GRID; i++) out[i] = 0.2126 * lin(d[i * 4]) + 0.7152 * lin(d[i * 4 + 1]) + 0.0722 * lin(d[i * 4 + 2]);
+      g.clearRect(0, 0, SAMPLE, SAMPLE);
+      g.drawImage(small.el, 0, 0, SAMPLE, SAMPLE);
+      const d = g.getImageData(0, 0, SAMPLE, SAMPLE).data;
+      const step = SAMPLE / GRID;
+      for (let i = 0; i < GRID * GRID; i++) {
+        const sum = [0, 0, 0];
+        for (let y = 0; y < step; y++)
+          for (let x = 0; x < step; x++) {
+            const at = ((Math.floor(i / GRID) * step + y) * SAMPLE + (i % GRID) * step + x) * 4;
+            for (let k = 0; k < 3; k++) sum[k] += d[at + k];
+          }
+        const [r, gr, b] = sum.map((v) => lin(v / (step * step)));
+        out[i] = 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+      }
     }
   } catch {
     // A tainted or closed image: keep the neutral grid.

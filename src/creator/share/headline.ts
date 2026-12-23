@@ -9,6 +9,16 @@ import { DSTRINGS } from '../strings-d';
 
 export const headlineKey = (job: JobId): string => JOBS[job].nameKeys[0] ?? 'name';
 
+/**
+ * The key a given draft's post really shows that headline under. New in and Restock keep the name per item (`b1.name`), with no shared `name`; a doc with
+ * both (Product Reel) wears item 1's own word only with several products on. Reading the job's bare key there finds nothing the person typed.
+ */
+export const headlineKeyIn = (job: JobId, tpl: { fields: { key: string }[] } | undefined, show?: Record<string, boolean>): string => {
+  const key = headlineKey(job);
+  const has = (k: string) => !!tpl?.fields.some((f) => f.key === k);
+  return has(`b1.${key}`) && (!has(key) || show?.several === true) ? `b1.${key}` : key;
+};
+
 /** The language of the POST (the kit's), not of the app around it: a Devanagari shop gets Hindi words whatever the menus say (X3). */
 export const postLang = (kit: Pick<Kit, 'lang'>): 'en' | 'hi' => (kit.lang === 'hi' ? 'hi' : 'en');
 

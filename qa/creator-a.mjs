@@ -6,6 +6,7 @@
  */
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync } from 'node:fs';
+import * as U from './drafts-ui.mjs';
 const { chromium } = createRequire(import.meta.url)(process.env.PW || '/opt/node22/lib/node_modules/playwright');
 const URL_ = process.env.URL || 'http://127.0.0.1:5173/';
 const [W, H] = (process.env.SIZE || '390x844').split('x').map(Number);
@@ -257,7 +258,9 @@ await pg.evaluate(() => window.scrollTo(0, 0));
 /* ---------------- Today -> Edit makes a real Creator draft with the kit's photo and opens it (A6, seam 4) */
 await pg.click('.cr-edit2');
 await pg.waitForSelector('.editor.v2', { timeout: 10000 });
-await pg.waitForTimeout(1200);
+// Edit opens a new post that is only written on the first real change (buildCreatorDraft): make one.
+await U.setWord(pg, await U.firstWordKey(pg), 'Edited');
+await pg.waitForTimeout(1500);
 const draft = await pg.evaluate(
   () =>
     new Promise((res) => {

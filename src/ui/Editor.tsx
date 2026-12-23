@@ -1599,8 +1599,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     if (!coachOk) return;
     const id = window.setTimeout(() => {
       // Photos first: the words hit-test below runs a dry render that rewrites the photo spots.
-      const cv = document.querySelector<HTMLCanvasElement>('.v2 .preview-canvas');
-      if (cv && cv.width) setIntroPhotos(slotBoxes().slice(0, 3).map((b) => ({ left: (b.x0 / cv.width) * 100 + '%', top: (b.y0 / cv.height) * (vh / boxH) * 100 + '%', width: ((b.x1 - b.x0) / cv.width) * 100 + '%', height: ((b.y1 - b.y0) / cv.height) * (vh / boxH) * 100 + '%' })));
+      const cv = document.querySelector<HTMLCanvasElement>('.v2 .preview-canvas canvas');
+      if (cv && cv.width) setIntroPhotos(slotBoxes().filter((b) => b.x0 + b.x1 > 0 && b.x0 + b.x1 < 2 * cv.width).slice(0, 3).map((b) => ({ left: (b.x0 / cv.width) * 100 + '%', top: (b.y0 / cv.height) * (vh / boxH) * 100 + '%', width: ((b.x1 - b.x0) / cv.width) * 100 + '%', height: ((b.y1 - b.y0) / cv.height) * (vh / boxH) * 100 + '%' })));
       const boxes = textBoxes({ ...draftInput(d, true), photos: base, watermark: false }).filter((t) => t.user);
       setIntroBoxes(boxes.slice(0, 3).map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })));
       window.setTimeout(() => (setIntroBoxes([]), setIntroPhotos([])), 3600);
