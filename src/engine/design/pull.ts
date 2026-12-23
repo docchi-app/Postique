@@ -104,7 +104,10 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
       const words = out.flatMap((w, j) => (w.kind === 'word' && group.some((g) => meet(areas[g], areas[j]) > ((areas[j].x1 - areas[j].x0) * (areas[j].y1 - areas[j].y0)) / 2) ? [j] : []));
       const all = [...new Set([...group, ...words])];
       const moved = new Map(all.map((j) => [j, shift(out[j], -side * over)]));
+      // This slide's own words that stay where they are: no more of them covered than drawn.
+      const still = out.flatMap((w, j) => (w.kind === 'word' && !w.under && !all.includes(j) ? [areas[j]] : []));
       const hitsFar = (j: number, a: Area) =>
+        (solid[j] && still.some((k) => meet(a, k) > meet(areas[j], k) + 0.01)) ||
         farKeep.some((k) => meet(a, k) > (designed ? meet(areas[j], k) + 0.01 : 0)) || (solid[j] && farPrints.some((k) => lap(a, k) > (designed ? lap(areas[j], k) + 0.01 : LAP)));
       const hitsNear = (j: number, a: Area) => keep.some((k) => meet(a, k) > 0) || (solid[j] && prints.some((k) => lap(a, k) > LAP));
       const to = (j: number, dx: number) => ({ ...areas[j], x0: areas[j].x0 + dx, x1: areas[j].x1 + dx });
