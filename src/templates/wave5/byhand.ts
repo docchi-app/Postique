@@ -27,7 +27,7 @@ const coverSlide = slide({
 /** A small pile: one large, one tucked over its corner, the caption in the space above. */
 const a = slide({ pics: [print(0, 128, 118, 196, 252, -3), print(1, 292, 268, 118, 118, 5, { foot: 18 })], fields: [note], words: [line(136, 62, 196)] });
 /** Mostly paper, and a big one leaving over the join. */
-const b = slide({ pics: [print(0, 92, 74, 84, 108, -5, { bw: true }), print(1, 236, 52, 256, 326, 2, { tape: TAPE })], fields: [note], words: [line(66, 326, 150)] });
+const b = slide({ pics: [print(0, 92, 74, 84, 108, -5, { bw: true }), print(1, 236, 52, 256, 326, 2, { tape: TAPE })], fields: [note], words: [line(70, 318, 130)] });
 /** Three, overlapping. */
 const c = slide({
   pics: [print(0, 166, 214, 132, 170, 4, { bw: true }), print(1, 168, 34, 150, 150, -4, { foot: 20 }), print(2, 294, 124, 176, 226, -2)],

@@ -87,6 +87,31 @@ const res = await page.evaluate(
         rows.push({ id: tpl.id, n, pages, worst, problems });
       }
     }
+    // Photo on photo, 17 photos picked (slides are added): the last photo is soft all over but for a face at its right, which the closing slide must show whole.
+    const soft = Object.assign(document.createElement('canvas'), { width: 1500, height: 1087 });
+    const sg = soft.getContext('2d');
+    sg.fillStyle = '#3f8f86';
+    sg.fillRect(0, 0, 1500, 1087);
+    sg.fillStyle = '#ff00ff';
+    sg.fillRect(1125, 300, 270, 330);
+    const face = { x: 0.75, y: 300 / 1087, w: 0.18, h: 330 / 1087, score: 0.9 };
+    const softImg = () => ({ el: soft, w: 1500, h: 1087, info: { ow: 1500, oh: 1087, state: 'done', refine: 'none', kind: 'face', faces: [face], focus: { x: 0.84, y: 0.43 } } });
+    const ot = own.find((x) => x.id === 'w5-over');
+    const grown = S.growFor(newDraft(ot), 17, 'en').d;
+    const raw17 = [...grown.raw];
+    Q.slotMap(ot, grown.seq).reading.slice(0, 17).forEach((s, i) => (raw17[s] = pic(i)));
+    // The closing slide's spot, whichever photo the pick put there.
+    raw17[ot.seq.fixed - 1] = softImg();
+    const s17 = S.savedDraft({ ...grown, raw: raw17 });
+    const p17 = Q.seqPages(ot.seq, s17.seq);
+    const c17 = frame(s17, { x: (p17 - 1) * 360, w: 360 }, 360, 450);
+    const d17 = c17.getContext('2d').getImageData(0, 0, 360, 450).data;
+    let left = 360, right = -1;
+    for (let y = 0; y < 300; y++) for (let x = 0; x < 360; x++) {
+      const k = (y * 360 + x) * 4;
+      if (d17[k] > 150 && d17[k + 1] < 90 && d17[k + 2] > 150) (left = Math.min(left, x)), (right = Math.max(right, x));
+    }
+    const over17 = { pages: p17, left, right, filled: s17.raw.every(Boolean), full: (270 * 450) / 1087 };
     // The person's own words keep a slide; cleared words do not. No photo, or no flag: the same draft back.
     const t = own.find((x) => x.seq.body[0].fields.length && Q.slotMap(x, newDraft(x).seq).bodies.length > 2);
     const d = fill(t, 3);
@@ -103,6 +128,7 @@ const res = await page.evaluate(
       rows,
       sheets,
       flagged: own.length,
+      over17,
       words: { plain: has(d), own: has({ ...d, text: { ...d.text, [key]: 'my own words' } }), cleared: has({ ...d, text: { ...d.text, [key]: '' } }), hindi: has({ ...d, text: Q.seqText(t, d.seq, 'hindi') }), filled: w.raw.every(Boolean), text: w.text[key] },
       same: S.savedDraft(od) === od && S.savedDraft(nd) === nd,
       min: rm.seq.length === t.seq.min,
@@ -113,6 +139,8 @@ const res = await page.evaluate(
 );
 check('12 templates are flagged', res.flagged === 12, String(res.flagged));
 for (const r of res.rows) check(`${r.id}, ${r.n} photos: ${r.pages} slides`, !r.problems.length, r.problems.join('; ') || `join ${r.worst.toFixed(1)}`);
+const o17 = res.over17;
+check('Photo on photo, 17 photos: the closing slide shows its photo\'s face whole, not only the soft part', o17.filled && o17.right < 358 && o17.right - o17.left > o17.full * 0.95, JSON.stringify(o17));
 const w = res.words;
 check('an empty slide with the template’s words, any set, or cleared words goes', !w.plain && !w.hindi && !w.cleared, JSON.stringify(w));
 check('an empty slide with the person’s words stays, filled', w.own && w.filled && w.text === 'my own words');

@@ -25,10 +25,10 @@ const coverSlide = slide({
     { k: 'sub', x: 26, y: 430, w: 260, font: mono, size: 11, min: 11, lines: 1, col: quiet },
   ],
 });
-const a = slide({ pics: [hang(0, 208, 74, 98, { edge: 6 }), hang(1, 316, 276, 190)], fields: [note], words: [label(202, 284, 106)] });
+const a = slide({ pics: [hang(0, 208, 74, 98, { edge: 6 }), hang(1, 316, 276, 190)], fields: [note], words: [label(202, 284, 90)] });
 const b = slide({ pics: booth(258, 78), fields: [note], words: [label(252, 368, 94)] });
 const c = slide({ pics: [hang(0, 34, 288, 378, { edge: 12, y: MID - 189 + 8 })] });
-const d = slide({ pics: [hang(0, 30, 92, 122, { edge: 6, bw: true }), hang(1, 172, 256, 330, { edge: 10 })], fields: [note], words: [label(24, 296, 130)] });
+const d = slide({ pics: [hang(0, 30, 92, 122, { edge: 6, bw: true }), hang(1, 172, 256, 330, { edge: 10 })], fields: [note], words: [label(24, 296, 114)] });
 const endSlide = slide({
   open: {
     pics: [hang(0, 72, 184, 244, { bw: true })],
