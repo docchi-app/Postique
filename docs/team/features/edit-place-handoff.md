@@ -5,5 +5,5 @@ Branch `feat/edit-place`. Spec: basic-editing-spec.md, "Slice 3a". Engine and sc
 - `WordBox` takes children inside the ring: the handles of 3b go there (the ring has `pointer-events: none`).
 - Words sheet open = words selected: settled frame, no hold-to-compare. Replay plays once, then settles.
 - Sheet closed: a drag moves the words but the sheet stays closed, so no ring stays.
-- Check: `npx vite --port 5199`, then `node qa/word-drag.mjs 360` and `412`. Not covered there: photo under a word, overlap note, keyboard up, accept 6.
+- Check: `npx vite --port 5199`, then `node qa/word-drag.mjs 360` and `412` (`MAIN=<main's dev server>` compares compare and swipe). Covers accept 4 (reopen, saved image), 6, 7, 9 to 12, photo under a word, second finger, overlap note, keyboard up.
 - Open: white words on a pale photo (3b-1). Real phone (accept 13, 14) not tried.
