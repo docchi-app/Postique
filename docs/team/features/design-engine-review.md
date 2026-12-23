@@ -34,17 +34,17 @@ Reviewed: feat/design-engine @ 81dee35 against main @ a6b8402. Line numbers are 
 
 ## Should fix
 ### S1. One bad design would stop the whole app (before the first design is registered)
-`compile.ts` throws in 8 places (`:46`, `:71` to `:89`). Templates are built when the module loads, so a throw inside the `TEMPLATES` list means a blank page. The validator is only run by a script, and it does not cover "a part reaches more than one slide away". By trace, not run in the app.
+`compile.ts` throws for 7 reasons (`:37` to `:50`, `:81` to `:94`). Templates are built when the module loads, so a throw inside the `TEMPLATES` list means a blank page. The validator is only run by a script, and it does not cover "a part reaches more than one slide away". By trace, not run in the app.
 Fix: register through one helper that catches, logs the id and leaves that design out. Run validator and `compileDesign` over all live designs in CI before the deploy.
 
 ### S2. Pulling a print back can push it over the neighbour on the other side
-`src/engine/design/pull.ts:44`: the shift is as long as the overhang, with no look at the other edge, and a neighbour that is still the designed one is skipped.
+`src/engine/design/pull.ts:54`: the shift is as long as the overhang, with no look at the other edge, and a neighbour that is still the designed one is skipped.
 Run: print 400 wide from x = -60, new slide on the left, designed slide on the right with a word at x = 10. The print moves to x = 0, ends at 400 and now covers that word; before the pull it did not. `joins.mjs` cannot see it: it skips designed neighbours too.
 Person sees: after adding or removing a slide, a print lies on the next slide's caption. Needs a print or a chain of touching prints nearly a slide wide.
 Fix: when the group is wider than its slide after the shift, or newly meets the other neighbour's words, shrink it or drop the pull. Let `joins.mjs` check both sides.
 
 ### S3. Saving slides takes about 2.6 times as long, with a 62 MB canvas for each
-`src/engine/design/slide.ts:15`: every slide is drawn on a new 5760 × 2700 canvas (15.55 million pixels, 62 MB) beside the 23 MB output, only to fix a few edge pixels. Run on this computer (no GPU), 8-slide example: 2,297 ms with the room, 889 ms without; sample photos, not 12 MP ones.
+`src/engine/design/slide.ts:14`: every slide is drawn on a new 5760 × 2700 canvas (15.55 million pixels, 62 MB) beside the 23 MB output, only to fix a few edge pixels. Run on this computer (no GPU), 8-slide example: 2,297 ms with the room, 889 ms without; sample photos, not 12 MP ones.
 iOS: under the 16.7 million limit for one canvas by 7%, so any rise in size or room breaks it. Total canvas memory on a phone was not measured. If the canvas cannot be made, `renderFrame` returns silently (`if (!ctx) return`) and the slide would be saved empty.
 Fix: use one wide canvas for the whole export; set the room from the design's `reach` (many need far less than 300); fall back to the plain draw when the context is missing.
 
@@ -52,7 +52,7 @@ Fix: use one wide canvas for the whole export; set the room from the design's `r
 - **W1. Only 40 photos are remembered for taps** (`luma.ts:76`, `:118`). Run: 5 slides of 16 cells, whole strip drawn: 80 shown, 40 recorded. With one slide on screen its own 16 were all recorded. A slide with 40+ spots, or a big one after another big one, would have dead photos. Raise to 120, or cap spots in the validator.
 - **W2. Swipe video and saved slides differ by a few edge pixels** (`export.ts:1150` draws without the room). Known from the handoff; too small to see. Leave it.
 - **W3. The same photo picked twice as two files** counts as two photos in `repeats()` (`seq.ts:347`), so it shows big and sharp twice. By reading only.
-- **W4. A pull uses the neighbour's designed places, not its pulled ones** (`pull.ts:42`). By reading only.
+- **W4. A pull uses the neighbour's designed places, not its pulled ones** (`pull.ts:40`). By reading only.
 - **W5. `studyRecs` in `luma.ts:380`** is study code in a shared file. Move it out.
 
 ## Old posts: what I checked
