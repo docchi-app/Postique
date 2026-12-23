@@ -32,7 +32,8 @@ type Props = {
   };
   /** The photo slot that a finger on it drags, and two fingers zoom. */
   panSlot?: number;
-  onPan?: (slot: number, pan: Pan) => void;
+  /** Null: the drag was cancelled, the photo goes back to where it was. */
+  onPan?: (slot: number, pan: Pan | null) => void;
   onPanning?: (on: boolean) => void;
   input: RenderInput;
   /** Change to play the animation from the start again (or from `replayFrom` seconds in). */
@@ -798,7 +799,7 @@ export function LiveCanvas({
     pan.current = null;
     if (!p.moved) return false;
     cancelAnimationFrame(p.raf);
-    onPan?.(p.slot, p.now);
+    onPan?.(p.slot, e.type === 'pointercancel' ? null : p.now);
     onPanning?.(false);
     return true;
   };

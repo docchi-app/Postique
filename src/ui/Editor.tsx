@@ -1441,8 +1441,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }, [sel, slide, d.tpl]);
   const photoFixed = fixedTpl || fixedSpot;
   const movable = sel !== null && tab === 'photos' && !!d.raw[sel] && !photoFixed;
-  const setPan = (slot: number, pan: Pan) =>
+  /** The frames of all photos when a drag began: where a cancelled one goes back to. */
+  const cropWas = useRef<Draft['crop']>(d.crop);
+  const setPan = (slot: number, pan: Pan | null) =>
     set((x) => {
+      if (!pan) return { ...x, crop: cropWas.current };
       const crop = [...(x.crop ?? [])];
       crop[slot] = pan;
       return { ...x, crop };
@@ -2046,7 +2049,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               words={placing ? { still: wordsOpen && !!d.text[wordKeyOk ?? '']?.trim(), press: pressWord, pinch: pinchWords, live: wordStore.get } : undefined}
               panSlot={movable ? sel! : undefined}
               onPan={setPan}
-              onPanning={setPanning}
+              onPanning={(on) => {
+                if (on) cropWas.current = d.crop;
+                setPanning(on);
+              }}
               onMark={setNote}
               onTime={ringTime}
               input={{
