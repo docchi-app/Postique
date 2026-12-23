@@ -6,6 +6,7 @@
  * so "Undo" is just putting it back.
  */
 import { bankText, bodyEdited, followCounts, nextSlide, samplesOf, seqSlots, slideList, slotMap, type SetId } from '../engine/seq';
+import { withoutSlide } from '../engine/placed';
 import type { CropPick, Img, SeqSlide } from '../engine/types';
 import { isDevanagari } from '../engine/text';
 import type { Draft } from './Editor';
@@ -68,7 +69,9 @@ function takeOut(d: Draft, id: string): Draft {
   // The words stay under the slide's id for a "+" that brings it back, but only if the person wrote them: words that are still a copy set's
   // own (what "+" would give again, in whatever language the post is in by then) are dropped.
   const text = bodyEdited(d.tpl, at, d.text) ? d.text : Object.fromEntries(Object.entries(d.text).filter(([k]) => !k.startsWith(id + '.')));
-  return { ...d, seq: after, raw, crop, spare, text: followCounts(d.tpl, seq, after, text) };
+  // The places of its words go the same way: kept with words of the person's, else the next slide with this id starts clean.
+  const edit = text === d.text ? d.edit : withoutSlide(d.edit, id);
+  return { ...d, seq: after, raw, crop, spare, text: followCounts(d.tpl, seq, after, text), ...(edit === d.edit ? {} : { edit }) };
 }
 
 /**
