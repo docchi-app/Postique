@@ -10,11 +10,11 @@ const BOX: Record<string, Kind> = { x: range(-360, 720), y: range(-450, 900), w:
 const TURN: Record<string, Kind> = { rot: range(-3.2, 3.2) };
 /** Each part's fields; those in `need` must be there. */
 const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
-  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, frame: { of: ['full', 'thin', 'print', 'instant', 'booth'] }, bw: 'bool', dim: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool' } },
+  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, frame: { of: ['full', 'thin', 'print', 'instant', 'booth'] }, bw: 'bool', dim: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), fy: range(0, 1), z: 'num', onPaper: 'bool' } },
   sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
-  word: { need: 'key text x y w size face', fields: { ...TURN, key: 'str', label: 'list', text: 'list', x: range(0, 360), y: range(0, 450), up: 'bool', w: range(10, 360), size: range(1, 120), min: range(1, 120), lines: range(1, 8, true), face: { of: ['hand', 'serif', 'sans', 'mono'] }, weight: range(100, 900), italic: 'bool', lead: range(0.6, 3), align: { of: ['left', 'center', 'right'] }, col: 'str', loose: 'list' } },
+  word: { need: 'key text x y w size face', fields: { ...TURN, key: 'str', label: 'list', text: 'list', x: range(0, 360), y: range(0, 450), up: 'bool', w: range(10, 360), size: range(1, 240), min: range(1, 240), lines: range(1, 8, true), face: { of: ['hand', 'serif', 'sans', 'mono'] }, weight: range(100, 900), italic: 'bool', lead: range(0.6, 3), align: { of: ['left', 'center', 'right'] }, col: 'str', loose: 'list' } },
   contact: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, cols: range(1, 8, true), rows: range(1, 8, true), gap: range(0, 60), bw: 'bool', colour: 'list' } },
   strip: { need: 'x y w h n dir', fields: { ...BOX, ...TURN, n: range(1, 8, true), dir: { of: ['down', 'across'] }, bw: 'bool' } },
   grid: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, cols: 'list', rows: 'list', gap: range(0, 60) } },
