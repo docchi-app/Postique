@@ -185,7 +185,7 @@ check('The undo offer sits in the sheet header and does not cover the tool bar',
 }));
 await undoBtn().click();
 await pause(500);
-check('S2 Undo takes only the added slides out: 4 slides, their 5 photos set aside, the 7 in the original spots stay', (await chips()) === 4 && (await count()).startsWith('7 of 8') && (await spareN()) === 5, `${await chips()} chips, ${await count()}`);
+check('S2 Undo takes the whole pick back: 4 slides, no photos placed or set aside', (await chips()) === 4 && (await count()).startsWith('0 of 8') && (await spareN()) === 0, `${await chips()} chips, ${await count()}, ${await spareN()} spare`);
 
 // ── S1: a pick that overflows a full post never replaces a placed photo
 await open('Photo dump');
