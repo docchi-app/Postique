@@ -1,5 +1,5 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-23 ~19:55 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . Six child sessions, listed under "Running".
+Updated 2026-12-23 ~20:00 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . Six child sessions, listed under "Running".
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
@@ -7,7 +7,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 
 ## Running (started 23 Dec ~19:50 IST; each reports to the lead)
 - Reel fixes from the owner's two recordings, feat/reel-fixes from main: session_01DKV8rgJd6otkASW1EaQtHB. Photo size and Motion do nothing in the Product reel, chip under the song button, words off the edge on cuts, empty space, last page, pacing; Photo dump words move with the photo. Bug fixes: main once passed.
-- Carousels Design DA session_01DKV8rhh3ksjQFQxNKUWJpk (da/carousels-design) and Review DA session_01DKV8rj29V6ChqTyA63npCx (da/carousels-review). Then one fix builder → owner OK → main, without waiting for basic editing.
+- Carousels fix builder session_01DKV8rjkDon7NU8BUpa9nSK (feat/carousels-1; M1-M8 from docs/team/research/carousels-design-da.md on da/carousels-design; Design DA done: all 12 ship after fixes, no redesign). Review DA session_01DKV8rj29V6ChqTyA63npCx (da/carousels-review) still running; forward its must-fix items to the builder.
 - Photo drag final checks, feat/edit-photo: session_01DKV8ri29T9hFcTFUyMFR9Y.
 - New lines, feat/basic-editing: look and judge session_01DKV8rhq6vzBUAAfibtuBiX; behaviour checks session_01DKV8rhYbWAL4BmCaJ85SRF.
 
