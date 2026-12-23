@@ -18,7 +18,7 @@ const same = (a: Draft, b: Draft) => sameEdits(uncovered(a), uncovered(b));
 const isTextField = (el: Element | null) => !!el && (el.tagName === 'TEXTAREA' || (el instanceof HTMLInputElement && ['text', 'search', 'number', 'color', ''].includes(el.type)));
 
 /** The draft `to` as it should come back now: today's music and watermark, and the newest face and sharpness check of each photo. */
-function restore(to: Draft, now: Draft): Draft {
+export function restore(to: Draft, now: Draft): Draft {
   // A photo's check arrives a moment after the photo: a step from before it must not bring the unchecked one back.
   const info = new Map<NonNullable<Img['src']>, Img['info']>();
   for (const im of [...now.raw, ...(now.spare ?? []).map((s) => s.img)]) if (im?.src && im.info) info.set(im.src, im.info);
