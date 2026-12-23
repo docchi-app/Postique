@@ -79,6 +79,6 @@
 - slow-sunday undo: the test was wrong. It took the picture while the last of twelve small prints was still landing. It now waits until the picture stands still. New check: add, remove, undo both.
 - The editor adds a slide only before the end. `joins.mjs` tries every place in the middle, by position of the parts, not by picture.
 - Not looked at: pictures of the joins beside an added slide; a real phone.
-- LEFT TO DO, asked by the lead, nothing of it built: (1) `drag.mjs` checks that undo, and the slides put back in their first order, give the print its full size and place; (2) never below 70 % of the width: keep 70 % and list the case; (3) print each shrunk case with design, slide and percent.
-- Sizes before "slide first" was added, over all neighbours: December slide 3 80 %, slide 6 89 %; Didi slide 5 90 %; Sea line slide 2 68 %, slide 6 73 %; Udaipur slide 3 63 %. So Udaipur slide 3 and Sea line slide 2 would meet the 70 % floor, and may then cover words: `joins.mjs` would fail there and must list them.
+- Decided by the lead: no lowest size. Measured by `drag.mjs` cases on b1b6059: December 80 % (4), Sea line 73 %, Udaipur 63 % (slide b2 removed, one added). Readable words matter more. Still to do: `drag.mjs` checks that undo, and the slides put back in order, give a shrunk print its full size, and prints each case with its percent.
+- Sizes before "slide first" was added, over all neighbours: December slide 3 80 %, slide 6 89 %; Didi slide 5 90 %; Sea line slide 2 68 %, slide 6 73 %; Udaipur slide 3 63 %.
 - `pull` works from the slide order alone (kept answers are by neighbour), so (1) should hold; not checked.
