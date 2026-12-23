@@ -100,4 +100,5 @@ Left: the saved picture against the screen for a post, a carousel and a before/a
 - The corner handle (`cornerAt` in WordBox.tsx) goes to the top right when 44 px do not fit below, and is kept inside what is in view. It keeps its corner while words change. The side handles are as they were: at the left or right edge of a slide part of their 44 px can still be cut off.
 - `undo.mjs`: the check read too early. With the CPU 10 times slower, 5 of 40 steps were read while filtered photos were still coming; each was right a moment later. Quick undo/redo at 1, 6 and 10 times slower always came to rest on the right picture. The check now waits for the picture it expects, and has a part for quick taps on a slow phone.
 - New check: `node qa/word-edges.mjs 360|412 album|story [grow]`. Pictures: design/edit-all, `shots/grow`.
+- `word-fixes pull` asked for the old rule (rows grow down onto the name, the note shows); it now asks for the new one.
 Left: a real phone; words shared by slides pulled narrower on the screen.
