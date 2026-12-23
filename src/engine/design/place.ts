@@ -82,6 +82,8 @@ export function harmOf(faces: Face[], g: Frame, near: Near, p: Place, unsure = f
   return out;
 }
 
+/** How far a box that may be no face can shift a photo that has a sure one, in shares of the print: a nudge, not another picture. */
+const NUDGE = 0.1;
 const sum = (a: Harm, b: Harm): Harm => ({ all: a.all + b.all, cut: a.cut + b.cut, head: a.head + b.head });
 
 /**
@@ -103,13 +105,18 @@ export function findPlace(faces: Face[], g: Frame, near: Near, at: { dx: number;
   if (sure.head >= 0.02) [place, sure] = search(g, near, at, free, start, sureAt);
   if (!maybe.length) return { place, harm: sure, sure, moved: place !== start };
   const unsureAt = (p: Place) => harmOf(maybe, g, around, p, true);
-  let harm = sum(sure, unsureAt(place));
-  if (harm.head - sure.head >= 0.02) {
-    const least = sure;
+  const doubt = unsureAt(place);
+  let harm = sum(sure, doubt);
+  if (doubt.head >= 0.02) {
+    const [from, least, was] = [place, sure, harm];
+    const far = (p: Place) => Math.abs((g.w / 2 - p.dx) / p.z - (g.w / 2 - from.dx) / from.z) > NUDGE * g.w || Math.abs((g.h / 2 - p.dy) / p.z - (g.h / 2 - from.dy) / from.z) > NUDGE * g.h;
     [place, harm] = search(g, near, at, free, place, (p) => {
+      if (faces.length && far(p)) return null;
       const h = sureAt(p);
       return h.cut > least.cut + 1e-6 || h.head > least.head + 1e-6 ? null : sum(h, unsureAt(p));
     });
+    // Still cut, near enough as before: then the photo has moved for nothing.
+    if (unsureAt(place).head > doubt.head / 2) [place, harm] = [from, was];
     sure = sureAt(place);
   }
   return { place, harm, sure, moved: place !== start };
