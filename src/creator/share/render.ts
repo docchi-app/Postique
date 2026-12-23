@@ -23,7 +23,7 @@ import { musicBytes } from '../../ui/reels/useMusic';
 import { DEFAULT_REEL } from '../../engine/beat/choice';
 import { getSong } from '../../music/songs';
 import type { Fmt, Kit, KitKind } from '../contract';
-import { headlineKey, postLang } from './headline';
+import { headlineKeyIn, postLang } from './headline';
 import { templateFor } from '../jobs';
 import { creatorDraw, liveKit } from '../live';
 import { withPerFrame } from '../../engine/doc/compile';
@@ -194,7 +194,7 @@ export function factsOf(d: Draft): Omit<CaptionFacts, 'number'> {
   const job = d.creator!.job;
   // The neutral kit's "Your shop" is a stand-in, not a fact: with no kit made the caption carries no name (X2).
   const kit = kitStore.peek();
-  const typed = (d.text[headlineKey(job)] ?? '').trim().toLowerCase();
+  const typed = (d.text[headlineKeyIn(job, d.tpl, d.creator?.show)] ?? '').trim().toLowerCase();
   const item = typed ? kit?.priceLists.flatMap((l) => l.items).find((i) => i.name.trim().toLowerCase() === typed) : undefined;
   // A creator (kind Creator, an @handle) has no shop: the lead is just "New this week." and the hashtag is the handle.
   const creator = kit?.kind === 'creator';
