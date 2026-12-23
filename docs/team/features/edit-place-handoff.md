@@ -34,3 +34,11 @@ Built: `WordBox.tsx` (handles, store with `edit`), `WordTools.tsx` (sheet row), 
 - A left pull stops 12 units from the picture's edge, so the words may keep their number of rows.
 - `edit.live`: no shadow is chosen while held, one is on release, never in a saved draft (part `live`).
 Left: `qa/undo.mjs`, `qa/photo-pan.mjs sheet`, word-drag 360 and 412 with the new handle areas (tester); real phone (accept 11 to 13); a slide delete in the mixed edits (this template has no slides); full code review.
+
+# Slice 4-1 (carousels, engine), branch `feat/edit-slides`: code written, NOT tested by the lab
+- `placed.ts`: `wordBoxes(input, slide)`, `placeArea`, `placeFrame`, `WordBox.area`, `takesPlaces` (engine) and `canPlace` (screen, closed for carousels), `forSlide`, `withoutSlide`. `readEdit` checks against the fields of a post with `seq.max` slides.
+- `seq.ts` tells `moved.ts` which slide is drawn (`drawing.slide`); a dry run sets `drawing.only`. `homePieces` adds the strip position; moved words are clipped to their slide.
+- `render.ts` `planOf`: slides with our own line breaks are planned one by one. `shade.ts` decides per slide.
+- `seqEdit.ts` `takeOut`: places go when the words go.
+- Lab `same` (no `edit`, against 3e038113): ok same (1): 594 frames against the older build, failing 0
+Left, in this order: (1) the `b9` reopening test: the fix was written BEFORE the test, so run the test against 3e038113 too and see it fail there; (2) open `qa/place-lab.ts` to `takesPlaces`: slide view in `calls`, `paint` and `textBoxes` (it has no view yet), `placeArea`, slide per key, first/middle/last slide, min/max slides, Hindi; (3) `sizes` first (risk d), failing fields to `SIDE_LOCKED`; (4) one-slide lookup time (limit 20 ms); (5) ink on the next slide, remove and add, outputs; (6) merge origin/feat/edit-size-ui, rerun, build.
