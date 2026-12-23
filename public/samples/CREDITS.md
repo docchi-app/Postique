@@ -97,3 +97,16 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `saree-back.e83860` (thumb/, full/) | https://pixabay.com/photos/woman-old-indian-52030/ | LoggaWiggler | Pixabay Content License | 2026-12-23 |
 | `loom-hands.28d718` (thumb/, full/) | https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/ | aiworldexplore | Pixabay Content License | 2026-12-23 |
 | `bangle-help.d84253` (thumb/, full/) | https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/ | Pulivinod | Pixabay Content License | 2026-12-23 |
+| `rain-crossing.a7be52` (thumb/, full/) | https://unsplash.com/photos/woman-walking-on-pedestrian-lane-while-holding-umbrella-C5zyngZGNBI | Lerone Pieters (@leronep) | Unsplash License | 2026-12-23 |
+| `rain-wall.31cd3a` (thumb/, full/) | https://unsplash.com/photos/person-holding-black-umbrella-standing-near-white-vehicle-W3y3F8bkwNw | Craig Whitehead (@sixstreetunder) | Unsplash License | 2026-12-23 |
+| `rain-cobbles.41d7bf` (thumb/, full/) | https://unsplash.com/photos/person-walking-and-holding-umbrella-cC4zgdDxNCc | Hassan Pasha (@hpzworkz) | Unsplash License | 2026-12-23 |
+| `rain-lane.ef5bcb` (thumb/, full/) | https://unsplash.com/photos/man-holding-umbrella-dzcxi90SfdM | Craig Whitehead (@sixstreetunder) | Unsplash License | 2026-12-23 |
+| `rain-coat.475278` (thumb/, full/) | https://unsplash.com/photos/a-person-standing-under-an-umbrella-in-the-rain-U_fO1A0A8DU | Shūto Yabuta (@sst333) | Unsplash License | 2026-12-23 |
+| `home-dining.10bc94` (thumb/, full/) | https://unsplash.com/photos/9Yi7PAhKUCA | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
+| `home-bedroom.e2046e` (thumb/, full/) | https://unsplash.com/photos/50Zg6CXXlTg | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
+| `home-porch.4de247` (thumb/, full/) | https://unsplash.com/photos/4YFgX1I4zGo | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
+| `home-arrive.4cc3b8` (thumb/, full/) | https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
+| `cut-chair.223062` (thumb/, full/) | https://unsplash.com/photos/woman-doing-hair-cut-inside-barber-shop-XeRfuWMvfyY | Taylor Smith (@whoistaylorsmith) | Unsplash License | 2026-12-23 |
+| `cut-scissors.b112de` (thumb/, full/) | https://unsplash.com/photos/woman-cutting-mans-hair-close-up-photography-RV2tEiRTLWw | Taylor Smith (@whoistaylorsmith) | Unsplash License | 2026-12-23 |
+| `cut-comb.bbd132` (thumb/, full/) | https://unsplash.com/photos/woman-standing-near-man-inside-room-nE1GnkXA1Qg | Taylor Smith (@whoistaylorsmith) | Unsplash License | 2026-12-23 |
+| `cut-razor.758bb6` (thumb/, full/) | https://unsplash.com/photos/woman-holding-straight-razor-shaving-man-hair-head-eYllF8RK4yo | Taylor Smith (@whoistaylorsmith) | Unsplash License | 2026-12-23 |

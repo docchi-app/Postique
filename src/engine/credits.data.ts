@@ -391,5 +391,57 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "Pulivinod",
   "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
   "licence": "Pixabay Content License"
+ },
+ "rain-crossing": {
+  "by": "Lerone Pieters",
+  "page": "https://unsplash.com/photos/woman-walking-on-pedestrian-lane-while-holding-umbrella-C5zyngZGNBI"
+ },
+ "rain-wall": {
+  "by": "Craig Whitehead",
+  "page": "https://unsplash.com/photos/person-holding-black-umbrella-standing-near-white-vehicle-W3y3F8bkwNw"
+ },
+ "rain-cobbles": {
+  "by": "Hassan Pasha",
+  "page": "https://unsplash.com/photos/person-walking-and-holding-umbrella-cC4zgdDxNCc"
+ },
+ "rain-lane": {
+  "by": "Craig Whitehead",
+  "page": "https://unsplash.com/photos/man-holding-umbrella-dzcxi90SfdM"
+ },
+ "rain-coat": {
+  "by": "Shūto Yabuta",
+  "page": "https://unsplash.com/photos/a-person-standing-under-an-umbrella-in-the-rain-U_fO1A0A8DU"
+ },
+ "home-dining": {
+  "by": "Fotografías inmobiliarias",
+  "page": "https://unsplash.com/photos/9Yi7PAhKUCA"
+ },
+ "home-bedroom": {
+  "by": "Fotografías inmobiliarias",
+  "page": "https://unsplash.com/photos/50Zg6CXXlTg"
+ },
+ "home-porch": {
+  "by": "Fotografías inmobiliarias",
+  "page": "https://unsplash.com/photos/4YFgX1I4zGo"
+ },
+ "home-arrive": {
+  "by": "Fotografías inmobiliarias",
+  "page": "https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA"
+ },
+ "cut-chair": {
+  "by": "Taylor Smith",
+  "page": "https://unsplash.com/photos/woman-doing-hair-cut-inside-barber-shop-XeRfuWMvfyY"
+ },
+ "cut-scissors": {
+  "by": "Taylor Smith",
+  "page": "https://unsplash.com/photos/woman-cutting-mans-hair-close-up-photography-RV2tEiRTLWw"
+ },
+ "cut-comb": {
+  "by": "Taylor Smith",
+  "page": "https://unsplash.com/photos/woman-standing-near-man-inside-room-nE1GnkXA1Qg"
+ },
+ "cut-razor": {
+  "by": "Taylor Smith",
+  "page": "https://unsplash.com/photos/woman-holding-straight-razor-shaving-man-hair-head-eYllF8RK4yo"
  }
 };
