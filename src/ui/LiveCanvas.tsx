@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from 'react';
 import { cropLive } from '../engine/crop';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
 import { GridTween, resolveGrid } from '../engine/layout';
@@ -18,7 +18,7 @@ import { noteRender } from '../platform/measure';
 import { reducedMotion, settled } from './motion';
 import { isScrolling, onScrollEnd } from './scrolling';
 import { onSamples, samplesLoaded } from '../engine/samples';
-import type { LiveWords, WordDrag, WordPinch } from './WordBox';
+import type { HandFingers, LiveWords, WordDrag, WordPinch } from './WordBox';
 
 type Props = {
   /** Words a finger can drag. `still`: some are selected, so the picture holds its settled frame and press-and-hold does nothing. */
@@ -26,7 +26,8 @@ type Props = {
     still: boolean;
     press: (ux: number, uy: number) => WordDrag | null;
     /** A second finger came down: a pinch when the two are on the selected words. */
-    pinch: (first: { x: number; y: number }, second: { x: number; y: number }) => WordPinch | null;
+    pinch: (first: { x: number; y: number }, second: { x: number; y: number }, fromHandle: boolean) => WordPinch | null;
+    hand: Ref<HandFingers>;
     /** Words being changed right now, here or by a handle: the picture is drawn with their edit. */
     live: () => LiveWords | null;
     /** Carousel: the strip starts to follow the finger. */
@@ -265,7 +266,8 @@ export function LiveCanvas({
     return liveInput.current.input;
   };
   /** The first finger on the picture, where it is now, and the two that pinch the selected words. */
-  const finger = useRef<PointerEvent<HTMLDivElement> | null>(null);
+  const finger = useRef<PointerEvent<HTMLElement> | null>(null);
+  const onHandle = useRef(false);
   const pinch = useRef<{ at: Map<number, { x: number; y: number }>; from: number; on: boolean; by: number; raf: number; words: WordPinch } | null>(null);
   /** Replay was pressed while words are selected: play once, then settle again. */
   const playOnce = useRef(false);
@@ -874,15 +876,16 @@ export function LiveCanvas({
     if (g) clearTimeout(g.timer);
     if (g?.held) cb.current.onHold?.(false);
   };
-  const pinchDown = (e: PointerEvent<HTMLDivElement>) => {
+  const pinchDown = (e: PointerEvent<HTMLElement>, handle = false) => {
     const one = finger.current;
     if (!one || !words || pan.current || one.pointerId === e.pointerId) return false;
-    const on = words.pinch(toUnits(one), toUnits(e));
+    const on = words.pinch(toUnits(one), toUnits(e), handle || onHandle.current);
     if (on) {
       dropFirst();
       pinch.current = { at: new Map([one, e].map((f) => [f.pointerId, { x: f.clientX, y: f.clientY }])), from: 0, on: false, by: 1, raf: 0, words: on };
       pinch.current.from = apart(pinch.current);
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      // both to the picture, also a finger that started on a handle
+      for (const id of pinch.current.at.keys()) wrap.current?.setPointerCapture?.(id);
       return true;
     }
     return false;
@@ -913,10 +916,22 @@ export function LiveCanvas({
     p.words.end(keep);
   };
 
+  // A finger on a handle of the selected words (the handles lie over the picture, not in it).
+  useImperativeHandle(words?.hand, () => ({
+    down: (e) => {
+      if (pinch.current) return false;
+      if (!e.isPrimary) return pinchDown(e, true);
+      finger.current = e;
+      onHandle.current = true;
+      return false;
+    },
+    up: (id) => void (finger.current?.pointerId === id && (finger.current = null)),
+  }));
+
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button > 0 || profileRef.current) return;
     if (pinch.current) return;
-    if (e.isPrimary) finger.current = e;
+    if (e.isPrimary) (finger.current = e), (onHandle.current = false);
     else if (pinchDown(e)) return;
     // Any other second finger while one is on a word does nothing.
     if (word.current && !e.isPrimary) return;

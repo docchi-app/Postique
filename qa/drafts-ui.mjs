@@ -183,7 +183,7 @@ export async function setWord(page, key, value) {
 }
 export async function firstWordKey(page) {
   await useTool(page, 'words');
-  return page.locator('.fields input').first().getAttribute('data-key');
+  return page.locator('.fields input[data-key], .fields textarea[data-key]').first().getAttribute('data-key');
 }
 /** Look tool > Filter, by name (English) or index. Templates with a Layout|Filter switch: Filter is the second chip. */
 export async function pickFilter(page, name) {

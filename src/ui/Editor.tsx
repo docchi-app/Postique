@@ -27,7 +27,7 @@ import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
 import { holdDraw, LiveCanvas } from './LiveCanvas';
-import { makeWordStore, WordBox, WordHandles, type Handle, type WordDrag, type WordPinch } from './WordBox';
+import { makeWordStore, WordBox, WordHandles, type Handle, type WordDrag, type WordPinch, type HandFingers } from './WordBox';
 import { rowSide, WordTools } from './WordTools';
 import { Preview } from './Preview';
 import { useFiltered } from './useFiltered';
@@ -1313,6 +1313,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       },
     };
   };
+  const handFingers = useRef<HandFingers>(null);
   const grabWords = (h: Handle): WordDrag | null => {
     // One finger at a time changes words.
     if (!own || wordStore.get()) return null;
@@ -1341,7 +1342,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       };
     });
   };
-  const pinchWords = (one: { x: number; y: number }, two: { x: number; y: number }): WordPinch | null => {
+  const pinchWords = (one: { x: number; y: number }, two: { x: number; y: number }, fromHandle: boolean): WordPinch | null => {
     const live = wordStore.get();
     if (!own || !held || (live && live.key !== own.key)) return null;
     const key = own.key;
@@ -1349,7 +1350,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const r = live?.box ?? placedBox(own, placeNow(key));
     const on = (q: { x: number; y: number }) => q.x >= r.x - 6 && q.x <= r.x + r.w + 6 && q.y >= r.y - 6 && q.y <= r.y + r.h + 6;
     // On small words both fingers land beside them: the middle between the two counts as well.
-    if (!on(one) && !on(two) && !on({ x: (one.x + two.x) / 2, y: (one.y + two.y) / 2 })) return null;
+    if (!fromHandle && !on(one) && !on(two) && !on({ x: (one.x + two.x) / 2, y: (one.y + two.y) / 2 })) return null;
     const input = live ? { ...wordInput, edit: live.edit } : wordInput;
     const g = changeWords(
       key,
@@ -2128,7 +2129,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               }}
               onHold={setHolding}
               onTapSlot={tapSlot}
-              words={placing && !whole ? { still: held, press: pressWord, pinch: pinchWords, live: wordStore.get, onStrip: () => setHeldKey(null) } : undefined}
+              words={placing && !whole ? { still: held, press: pressWord, pinch: pinchWords, hand: handFingers, live: wordStore.get, onStrip: () => setHeldKey(null) } : undefined}
               panSlot={movable ? sel! : undefined}
               onPan={setPan}
               onPanning={(on) => {
@@ -2175,7 +2176,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {placing && !whole && wordSlide === (seqOn ? slide : 0) && (
               <WordBox store={wordStore} box={picked && wordsOpen ? placedBox(picked, placeNow(picked.key)) : null} at={(b, pad) => boxStyle({ ...b, x: b.x + wordSlide * SLIDE_W }, pad)}>
                 <i key={wordKeyOk} className="v2-ping" />
-                {own && held && <WordHandles key={'h' + own.key} sides={hasSides(d.tpl, own.key)} view={{ x: vx, y: vy, w: vw }} grab={grabWords} onTap={tapWords} />}
+                {own && held && <WordHandles key={'h' + own.key} sides={hasSides(d.tpl, own.key)} view={{ x: vx, y: vy, w: vw }} grab={grabWords} onTap={tapWords} hand={handFingers} />}
               </WordBox>
             )}
             {!placing && !whole && activeBox && wordsOpen && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}

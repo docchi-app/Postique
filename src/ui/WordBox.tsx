@@ -2,7 +2,7 @@
  * The box round the selected words, its handles and the lines the words snap to (basic-editing spec, slices 3a and 3b). While a
  * finger drags, the place lives in a small store: only this box and the picture follow it, and the draft changes once, on release.
  */
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { Box, Edit, SnapLine } from '../engine/placed';
 
 /** What a finger on a word or a handle can do. Distances are in design units from where the finger went down. */
@@ -17,6 +17,8 @@ export type WordDrag = {
 };
 /** Two fingers on the selected words. `by`: how much further apart they are than at the start. */
 export type WordPinch = { move: (by: number) => void; end: (keep: boolean) => void };
+/** The handles tell the picture about their fingers, so two fingers are a pinch wherever they start. `down`: true when this finger made one. */
+export type HandFingers = { down: (e: PointerEvent<HTMLElement>) => boolean; up: (id: number) => void };
 
 /** The words under the finger now: their field, box and snap lines, in design units, and the edit the picture is drawn with. */
 export type LiveWords = { key: string; box: Box; lines: SnapLine[]; edit?: Edit };
@@ -60,7 +62,7 @@ export type Handle = 'left' | 'right' | 'size';
  * The handles on the ring: a corner for the size and, with `sides`, one on each side for the width. The parts that take a finger lie
  * outside the ring (44 px each), so the words stay free to drag however small they are. A tap goes through to what is below.
  */
-export function WordHandles({ sides, view, grab, onTap }: { sides: boolean; /** The part of the frame the preview shows, in design units. */ view: { x: number; y: number; w: number }; grab: (h: Handle) => WordDrag | null; onTap: (ux: number, uy: number) => void }) {
+export function WordHandles({ sides, view, grab, onTap, hand }: { hand: RefObject<HandFingers | null>; sides: boolean; /** The part of the frame the preview shows, in design units. */ view: { x: number; y: number; w: number }; grab: (h: Handle) => WordDrag | null; onTap: (ux: number, uy: number) => void }) {
   const at = useRef<{ id: number; x: number; y: number; k: number; dx: number; dy: number; on: boolean; raf: number; drag: WordDrag } | null>(null);
   const travelled = useRef(false);
   const stop = (keep: boolean) => {
@@ -75,7 +77,13 @@ export function WordHandles({ sides, view, grab, onTap }: { sides: boolean; /** 
   useEffect(() => () => stop(false), []);
   const unit = (el: Element) => view.w / (el.closest('.preview')?.getBoundingClientRect().width || 1);
   const down = (e: PointerEvent<HTMLElement>, h: Handle) => {
-    if (e.button > 0 || at.current) return;
+    if (e.button > 0) return;
+    if (hand.current?.down(e)) {
+      // the pinch has both fingers now; this one must not count as a tap
+      travelled.current = true;
+      return stop(false);
+    }
+    if (at.current) return;
     travelled.current = false;
     const drag = grab(h);
     if (!drag) return;
@@ -99,7 +107,10 @@ export function WordHandles({ sides, view, grab, onTap }: { sides: boolean; /** 
       if (at.current === g) g.drag.move(g.dx, g.dy);
     });
   };
-  const up = (e: PointerEvent) => void (at.current?.id === e.pointerId && stop(e.type !== 'pointercancel'));
+  const up = (e: PointerEvent) => {
+    hand.current?.up(e.pointerId);
+    if (at.current?.id === e.pointerId) stop(e.type !== 'pointercancel');
+  };
   return (
     <>
       {(sides ? (['left', 'right', 'size'] as const) : (['size'] as const)).map((h) => (
@@ -111,6 +122,8 @@ export function WordHandles({ sides, view, grab, onTap }: { sides: boolean; /** 
             onPointerMove={move}
             onPointerUp={up}
             onPointerCancel={up}
+            // the finger went to a pinch on the picture
+            onLostPointerCapture={(e) => at.current?.id === e.pointerId && stop(false)}
             // the text field keeps its focus, so the keyboard stays as it is
             onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => {
