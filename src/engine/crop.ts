@@ -206,20 +206,28 @@ type Spot = { cx: number; cy: number; z: number; own: boolean };
 /** The box (from 0,0), the photo's size in it, the template's own position, the right limit for faces, how much of the box's edge is hidden, and the joins: x = j - k * y. */
 type Room = { w: number; h: number; dw: number; dh: number; fx: number; fy: number; to: number; inset: number; joins: number[]; k: number };
 
+type Harm = { main: number; rest: number; hurtMain: number; hurtRest: number };
+/** The main face decides; the rest only between equals. */
+const less = (main: number, rest: number, main2: number, rest2: number) => (Math.abs(main - main2) > 0.5 ? main < main2 : rest < rest2 - 1e-6);
+
 function solveJoin(cfg: Cfg, g: Room): Spot {
   const { w, h, to, joins, k } = g;
   const at = { fx: 0, fy: 0 };
-  /** How much of each face today's crop leaves inside the box. */
-  let kept: number[] | null = null;
+  /** How much of each face today's crop leaves inside the box: across, and up and down. */
+  let kept: { wide: number; tall: number }[] | null = null;
   let best: Spot | null = null;
-  let least = Infinity;
-  let bad = Infinity;
+  let least: Harm | null = null;
   for (const z of ZOOMS) {
     const dw = g.dw * z;
     const dh = g.dh * z;
     solve(cfg, dw, dh, w, h, g.fy, at, g.fx);
     const dx0 = (w - dw) * at.fx;
-    const dy = (h - dh) * at.fy;
+    let dy = (h - dh) * at.fy;
+    const m = cfg.faces?.[0];
+    if (m && z > 1 && cfg.bias === 'auto' && m.h * dh <= h - 2 * g.inset) {
+      // A closer crop makes the biggest face taller: move just enough to keep it whole.
+      dy = clamp(clamp(dy, g.inset - m.y * dh, h - g.inset - (m.y + m.h) * dh), h - dh, 0);
+    }
     const spot = (dx: number, own: boolean): Spot => ({ cx: (w / 2 - dx) / dw, cy: (h / 2 - dy) / dh, z, own });
     if (!cfg.faces) return spot(dx0, false);
     // Each face from left to right (before the photo is moved), and how far a tilted join leans over its height.
@@ -229,45 +237,53 @@ function solveJoin(cfg: Cfg, g: Room): Spot {
       const tall = Math.max(0, Math.min((f.y + f.h) * dh + dy, h - g.inset) - Math.max(f.y * dh + dy, g.inset)) / (f.h * dh);
       return { l: f.x * dw, r: (f.x + f.w) * dw, lo: Math.min(a, b), hi: Math.max(a, b), tall };
     });
-    const inBox = (f: (typeof faces)[number], dx: number) => (f.tall * Math.max(0, Math.min(f.r + dx, w - g.inset) - Math.max(f.l + dx, g.inset))) / (f.r - f.l);
-    const was = (kept ??= faces.map((f) => inBox(f, dx0)));
-    /** Faces cut or lost at the last `harm()`, in steps. */
-    let hurt = 0;
-    /** How bad the crop is: the main face cut, others cut, faces outside the box, too near a join. 0 = every face is clear. */
-    const harm = (dx: number) => {
-      let c = 0;
-      hurt = 0;
+    const wide = (f: (typeof faces)[number], dx: number) => Math.max(0, Math.min(f.r + dx, w - g.inset) - Math.max(f.l + dx, g.inset)) / (f.r - f.l);
+    const was = (kept ??= faces.map((f) => ({ wide: wide(f, dx0), tall: f.tall })));
+    /** The share of each face that has to stay in the box. A face already taller than the box shows a little less of itself in a closer crop. */
+    const due = was.map((v) => v.wide * (v.tall < 0.98 ? v.tall / z : v.tall));
+    /**
+     * How bad the crop is. The biggest face comes first: `main` counts it pushed out of its box, then cut by a join or covered, and
+     * nothing in `rest` (the other faces, room beside a join) can outweigh it. The two `hurt`s are the same in steps.
+     */
+    const harm = (dx: number): Harm => {
+      const c: Harm = { main: 0, rest: 0, hurtMain: 0, hurtRest: 0 };
       faces.forEach((f, i) => {
+        const add = (cost: number, hurt: number) => {
+          if (i) {
+            c.rest += cost;
+            c.hurtRest += hurt;
+          } else {
+            c.main += cost;
+            c.hurtMain += hurt;
+          }
+        };
         const l = Math.max(f.l + dx, 0);
         const r = Math.min(f.r + dx, w);
         const W = f.r - f.l;
         const lost = 1 - Math.max(0, Math.min(r, to) - l) / W;
-        if (lost > 0.1) hurt += i ? 1 : 20;
-        if (lost > 0.02) c += i ? 5 + 25 * lost : 30 + 3600 * lost;
+        if (lost > 0.02) add(i ? 5 + 25 * lost : 30 + 3600 * lost, lost > 0.1 ? (i ? 1 : 2) : 0);
         // Never out of its own box to clear a join: a face cut there is worse than one the join cuts.
-        const out = was[i] - inBox(f, dx);
-        if (out > 0.02) {
-          c += (i ? 1e4 : 1e5) * (1 + out);
-          hurt += 1000;
-        }
+        const out = due[i] - f.tall * wide(f, dx);
+        if (out > 0.02) add((i ? 1e4 : 1e5) * (1 + out), 1000);
         if (r <= l) return;
         for (const j of joins) {
           const inside = Math.min(j - l - f.lo, r + f.hi - j);
           const deep = inside / W;
           // A join that only brushes the edge of a face (hair, an ear) is a small harm; through it, a big one.
-          if (inside > 0) hurt += (i ? 1 : 10) * (deep < 0.12 ? 1 : 2);
-          if (inside > 0) c += (i ? 60 : 900) * (deep < 0.12 ? 0.3 + 6 * deep : 1 + Math.min(1, 2 * deep));
-          else if (inside > -CLEAR + 0.01) c += (i ? 5 : 10) * (1 + inside / CLEAR);
+          if (inside > 0) add((i ? 60 : 900) * (deep < 0.12 ? 0.3 + 6 * deep : 1 + Math.min(1, 2 * deep)), deep < 0.12 ? 1 : 2);
+          else if (inside > -CLEAR + 0.01) c.rest += (i ? 5 : 10) * (1 + inside / CLEAR);
         }
       });
       return c;
     };
-    const cost = (dx: number) => {
+    const cost = (dx: number): Harm => {
+      const c = harm(dx);
       // Between equals: the shorter way, then the side of the join with more of the photo, then the left.
       const mid = (faces[0].l + faces[0].r) / 2 + dx;
       const a = Math.max(0, ...joins.filter((j) => j <= mid));
       const b = Math.min(w, ...joins.filter((j) => j > mid));
-      return harm(dx) + (5 * Math.abs(dx - dx0)) / w + 2 * (1 - (b - a) / w) + (a > 0 ? 0.5 : 0) + 32 * (z - 1);
+      c.rest += (5 * Math.abs(dx - dx0)) / w + 2 * (1 - (b - a) / w) + (a > 0 ? 0.5 : 0) + 32 * (z - 1);
+      return c;
     };
     // Every face already beside the joins: today's crop stays. A face the box itself clips is not this step's business.
     if (z === 1 && faces.every((f) => f.r + dx0 <= to || to >= w) && faces.every((f) => joins.every((j) => {
@@ -280,21 +296,22 @@ function solveJoin(cfg: Cfg, g: Room): Spot {
       tries.push(-f.l, to - f.r, g.inset - f.l, w - g.inset - f.r);
       for (const j of joins) tries.push(j + CLEAR - f.lo - f.l, j - CLEAR - f.hi - f.r);
     }
-    let here = Infinity;
+    // Where the biggest face shows exactly as much as today's crop leaves of it, when that is not all.
+    const part = (1 - was[0].wide) * (faces[0].r - faces[0].l);
+    tries.push(g.inset - faces[0].l - part, w - g.inset - faces[0].r + part);
+    let here: Harm | null = null;
     let dx = dx0;
     for (const t of tries) {
       const d = clamp(t, w - dw, 0);
       const c = cost(d);
-      if (c < here - 1e-6) {
+      if (!here || less(c.main, c.rest, here.main, here.rest)) {
         here = c;
         dx = d;
       }
     }
     // A closer crop has to earn it: it must take a face off a join, not only move the cut within the face.
-    harm(dx);
-    if (here < least && hurt < bad) {
+    if (!least || (less(here!.main, here!.rest, least.main, least.rest) && less(here!.hurtMain, here!.hurtRest, least.hurtMain, least.hurtRest))) {
       least = here;
-      bad = hurt;
       best = spot(dx, true);
     }
   }
