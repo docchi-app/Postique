@@ -10,14 +10,18 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 - A photo shows big and sharp once. Again at 20% of a slide or more, it is drawn blurred (full, thin) or sharp in black and white (print, instant, booth, strip); smaller, it may repeat.
 - Every word needs `en`, `hinglish` and `hindi`. Cover and end keys must all differ. Smallest letter 8.67 (26 px saved).
 
+- Hindi in `serif` is drawn in Tiro Devanagari Hindi, in `hand` in Kalam (never slanted by `italic`); `sans` and `mono` use Anek Devanagari. Give a Hindi line about 1.3 × its size.
+- `"surface": "linen"` or `"stone"` at the top of the file makes the whole ground cloth or stone in the `paper` colour. Paper darker than 30% has no fibres.
+- A word `under` a print: hide only the lowest third of the letters or 15% of one end. Hindi is lifted by itself, so its lower vowel signs show: keep that much room above. Example: `designs/slow-sunday.json`.
+
 | Part | Fields (? = optional) |
 |---|---|
-| photo | x y w h rot? · frame: full, thin, print, instant, booth · bw? · dim? 0–1 · shade? foot, top (for light words) · blur? · same? (number of another photo on this slide, from 0) · zoom? · fy? (0 = keep the top of a tall photo, for heads) · z? |
-| sheet | x y w h rot? · col · paper? (fibres) · over? (among the prints) · shadow? · z? |
+| photo | x y w h rot? · frame: full, thin, print, instant, booth · bw? · dim? 0–1 · shade? foot, top (for light words) · blur? · same? (number of another photo on this slide, from 0) · zoom? · fy? (0 = keep the top of a tall photo, for heads) · torn? (thin only: torn edges, letters of `trbl`) · z? |
+| sheet | x y w h rot? · col · paper? (fibres) · over? (among the prints) · shadow? · torn? (`trbl`) · surface? linen, stone · z? |
 | tape | x y w h rot? · col? · z? |
 | line | x1 y1 x2 y2 · width · col · z? |
-| word | key · label? [en, hi] · text · x y (anchor, first baseline) · up? (y is the last baseline) · w (room) · size · min? · lines? · face: hand, serif, sans, mono · weight? italic? lead? align? rot? col? · loose? [[dx, dy], …] (letters set loose, one line) |
-| contact | x y w h rot? · cols rows gap · bw? · colour? (cells left in colour, from 0) |
+| word | key · label? [en, hi] · text · x y (anchor, first baseline) · up? (y is the last baseline) · w (room) · size · min? · lines? · face: hand, serif, sans, mono · weight? italic? lead? align? rot? col? · loose? [[dx, dy], …] (letters set loose, one line) · track? (wide spacing, × size; Hindi between words) · vertical? (stacked letters, `w` = column height) · under? z? (among the prints: later parts lie over it) |
+| contact | x y w h rot? · cols rows gap · bw? · colour? (cells left in colour, from 0) · sheet? (its own white paper) |
 | strip | x y w h rot? · n · dir: down, across · bw? (a photo-booth strip on white paper) |
 | grid | x y w h rot? · cols rows (shares, such as [3, 2]) · gap |
 

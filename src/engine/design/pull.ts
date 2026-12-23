@@ -7,11 +7,14 @@ import { MIN_WORD, isSmall, type FreePart, type WordPart } from './types';
 
 export type Area = { x0: number; y0: number; x1: number; y1: number };
 export const meet = (a: Area, b: Area) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+/** A Hindi word under a print sits this much higher, times its size: its foot has vowel signs, and without them it is another word. */
+export const HINDI_LIFT = 0.42;
 /** The room a word may take (its turn not counted). */
 export function roomOf(w: WordPart): Area {
+  if (w.vertical) return { x0: w.x - w.size * 0.6, y0: w.y - w.size * 0.75, x1: w.x + w.size * 0.6, y1: w.y - w.size * 0.75 + w.w };
   const x0 = w.x - (w.align === 'center' ? w.w / 2 : w.align === 'right' ? w.w : 0);
   const more = ((w.lines ?? 1) - 1) * w.size * (w.lead ?? 1.2);
-  const y0 = w.y - w.size * 0.75 - (w.up ? more : 0);
+  const y0 = w.y - w.size * (w.under ? 0.75 + HINDI_LIFT : 0.75) - (w.up ? more : 0);
   return { x0, y0, x1: x0 + w.w, y1: w.y + w.size * 0.2 + (w.up ? 0 : more) };
 }
 /** The upright box round a part, its turn included. */

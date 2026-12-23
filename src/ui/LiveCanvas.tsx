@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { cropLive } from '../engine/crop';
+import { hindiVersion } from '../engine/design/hindi';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
 import { GridTween, resolveGrid } from '../engine/layout';
 import { designSize } from '../engine/types';
@@ -370,7 +371,7 @@ export function LiveCanvas({
     let paused = false;
     let pausedAt = 0;
     let drawnStamp = -1;
-    const stamp = () => (pauseOnScroll ? samplesLoaded(inputRef.current.template.samples, 'thumb') : 0);
+    const stamp = () => (pauseOnScroll ? samplesLoaded(inputRef.current.template.samples, 'thumb') + hindiVersion() : 0);
     const stale = () => drawnStamp !== stamp();
     let force = false;
     let failedOnce = false;

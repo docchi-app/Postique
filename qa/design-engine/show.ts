@@ -48,6 +48,7 @@ async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = defaultS
   const text = set === 'hindi' ? { ...seqText(t, seq, 'en'), ...seqText(t, seq, 'hindi') } : seqText(t, seq, 'en');
   const ph = photos ?? ids.map((s, i) => (set === 'plain' ? plain(s, i) : sampleImg(s, 'full')));
   const input = { template: t, photos: ph, text, accent: t.accents[0], watermark: false, type: DEFAULT_TYPE, seq };
+  await t.ready?.(text);
   renderFrame(c, input as never, 9);
   return { c, n, input };
 }
@@ -76,7 +77,22 @@ const api = {
   async show(d: Design, set: Set, k: number) {
     return jpg((await draw(compileDesign(d), set, k)).c);
   },
-  notes: wordNotes,
+  notes: async (d: Design) => (await compileDesign(d).ready?.({ a: 'आ' }), wordNotes(d)),
+  /** ms to draw a one-slide design at 1080 px, the pixels read back so the work is really done: the first time, and the middle of 9 more. */
+  async speed(d: Design) {
+    const { input } = await draw(compileDesign({ ...d, id: 'warm', paper: '#777777', surface: undefined, fibres: false }), 'en', 3);
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [1080, 1350];
+    const template = compileDesign(d);
+    const once = () => {
+      const t0 = performance.now();
+      renderFrame(c, { ...input, template } as never, 9);
+      c.getContext('2d')!.getImageData(0, 0, 1, 1);
+      return performance.now() - t0;
+    };
+    const first = once();
+    return { first, again: Array.from({ length: 9 }, once).sort((a, b) => a - b)[4] };
+  },
   /** Every slide drawn alone (as it is saved), against the same slide in the strip: the number of differing pixels. */
   async alone(d: Design) {
     const t = compileDesign(d);

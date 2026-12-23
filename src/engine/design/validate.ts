@@ -1,30 +1,31 @@
 /* A design (parsed JSON, not yet trusted) → plain messages: which slide, which part, what to do. Empty: it can be compiled. */
 import { SAMPLES } from '../samples';
 import { expand } from './parts';
-import { meet, roomOf, type Area } from './pull';
+import { areaOf, meet, roomOf, type Area } from './pull';
 import { MIN_WORD, type FreePart, type Part, type WordPart } from './types';
 
-type Kind = 'num' | 'str' | 'bool' | 'list' | { of: string[] } | { min: number; max: number; int?: boolean };
+type Kind = 'sides' | 'num' | 'str' | 'bool' | 'list' | { of: string[] } | { min: number; max: number; int?: boolean };
 const range = (min: number, max: number, int = false): Kind => ({ min, max, int });
 const BOX: Record<string, Kind> = { x: range(-360, 720), y: range(-450, 900), w: range(1, 720), h: range(1, 900) };
 const TURN: Record<string, Kind> = { rot: range(-3.2, 3.2) };
 /** Each part's fields; those in `need` must be there. */
 const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
-  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, frame: { of: ['full', 'thin', 'print', 'instant', 'booth'] }, bw: 'bool', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool' } },
-  sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', z: 'num' } },
+  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, frame: { of: ['full', 'thin', 'print', 'instant', 'booth'] }, bw: 'bool', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
+  sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', torn: 'sides', surface: { of: ['linen', 'stone'] }, z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
-  word: { need: 'key text x y w size face', fields: { ...TURN, key: 'str', label: 'list', text: 'list', x: range(0, 360), y: range(0, 450), up: 'bool', w: range(10, 360), size: range(1, 240), min: range(1, 120), lines: range(1, 8, true), face: { of: ['hand', 'serif', 'sans', 'mono'] }, weight: range(100, 900), italic: 'bool', lead: range(0.6, 3), align: { of: ['left', 'center', 'right'] }, col: 'str', loose: 'list' } },
-  contact: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, cols: range(1, 8, true), rows: range(1, 8, true), gap: range(0, 60), bw: 'bool', colour: 'list' } },
+  word: { need: 'key text x y w size face', fields: { ...TURN, key: 'str', label: 'list', text: 'list', x: range(0, 360), y: range(0, 450), up: 'bool', w: range(10, 360), size: range(1, 240), min: range(1, 120), lines: range(1, 8, true), face: { of: ['hand', 'serif', 'sans', 'mono'] }, weight: range(100, 900), italic: 'bool', lead: range(0.6, 3), align: { of: ['left', 'center', 'right'] }, col: 'str', loose: 'list', under: 'bool', z: 'num', track: range(0, 2), vertical: 'bool' } },
+  contact: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, cols: range(1, 8, true), rows: range(1, 8, true), gap: range(0, 60), bw: 'bool', colour: 'list', sheet: 'bool' } },
   strip: { need: 'x y w h n dir', fields: { ...BOX, ...TURN, n: range(1, 8, true), dir: { of: ['down', 'across'] }, bw: 'bool' } },
   grid: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, cols: 'list', rows: 'list', gap: range(0, 60) } },
 };
-const TOP = ['schema', 'id', 'name', 'nameHi', 'paper', 'fibres', 'ink', 'accent', 'slides', 'samples'];
+const TOP = ['schema', 'id', 'name', 'nameHi', 'paper', 'fibres', 'surface', 'ink', 'accent', 'slides', 'samples'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 function wrong(v: unknown, k: Kind): string | undefined {
   if (k === 'num') return Number.isFinite(v) ? undefined : 'must be a number';
+  if (k === 'sides') return typeof v === 'string' && /^[trbl]{1,4}$/.test(v) ? undefined : 'must name the torn edges with the letters t, r, b, l';
   if (k === 'str') return typeof v === 'string' && v ? undefined : 'must be words in quotes';
   if (k === 'bool') return typeof v === 'boolean' ? undefined : 'must be true or false';
   if (k === 'list') return v && typeof v === 'object' ? undefined : 'must be a list';
@@ -49,6 +50,7 @@ export function validateDesign(input: unknown): string[] {
   for (const k of Object.keys(input)) if (!TOP.includes(k)) out.push(`Unknown field "${k}": remove it or fix its spelling.`);
   if (input.schema !== 1) out.push('"schema" must be 1.');
   for (const k of ['id', 'name', 'nameHi', 'paper', 'ink', 'accent']) if (wrong(input[k], 'str')) out.push(`"${k}" is missing: add it.`);
+  if (input.surface !== undefined && wrong(input.surface, PARTS.sheet.fields.surface)) out.push('"surface" must be one of linen, stone.');
   const { slides, samples } = input;
   if (!Array.isArray(slides)) return [...out, '"slides" is missing: add a list of slides.'];
   if (slides.length !== 1 && (slides.length < 3 || slides.length > 10)) out.push(`There are ${slides.length} slides: use 1 (a single post) or 3 to 10.`);
@@ -90,7 +92,7 @@ export function validateDesign(input: unknown): string[] {
     const keys = new Set<string>();
     const covers = parts.map((p, i) => ({ p, i, layer: p.kind === 'photo' && p.frame === 'full' ? 0 : p.kind === 'sheet' && !p.over ? 0 : 1, z: ('z' in p && p.z) || 0 }))
       .sort((a, b) => a.layer - b.layer || a.z - b.z || a.i - b.i)
-      .flatMap(({ p }) => under(p));
+      .flatMap(({ p, layer, z, i }) => under(p).map((c) => ({ ...c, over: (w: WordPart) => layer === 1 && (z - (w.z ?? 0) || i - parts.indexOf(w)) > 0 })));
     for (const w of parts.filter((p): p is WordPart => p.kind === 'word')) {
       const who = `${where}, word "${w.key}"`;
       if (keys.has(w.key)) out.push(`${where}: two words have the key "${w.key}", rename one.`);
@@ -101,8 +103,18 @@ export function validateDesign(input: unknown): string[] {
       }
       const r = roomOf(w);
       if (r.x0 < 0 || r.x1 > 360 || r.y0 < 0 || r.y1 > 450) out.push(`${who}: its room runs outside the slide, change x, y or w so it stays inside 360 × 450.`);
+      if (w.under) {
+        if ((w.lines ?? 1) > 1 || w.rot || w.up || w.vertical) out.push(`${who}: a word under a print must be one straight line, remove lines, rot, up or vertical.`);
+        for (const c of covers.filter((c, k) => c.over(w) && covers.findIndex((o) => o.p === c.p) === k)) {
+          // The top of the letters (and the Hindi top line) is what is read: only the foot, or a little of one end, may be hidden.
+          const a = areaOf(c.p);
+          const wide = Math.min(r.x1, a.x1) - Math.max(r.x0, a.x0);
+          if (wide <= 0 || a.y1 <= w.y - w.size * 0.75 || a.y0 >= w.y - w.size * 0.3) continue;
+          if (wide > (r.x1 - r.x0) * 0.15 || (a.x0 > r.x0 && a.x1 < r.x1)) out.push(`${who}: a ${c.p.kind} hides too much of it to read, move it so it covers only the lowest third of the letters or 15% of one end.`);
+        }
+      }
       // The topmost thing under most of the word.
-      const top = covers.filter((c) => meet(r, c.area) > (r.x1 - r.x0) * (r.y1 - r.y0) * 0.25).pop();
+      const top = covers.filter((c) => !(w.under && c.over(w)) && meet(r, c.area) > (r.x1 - r.x0) * (r.y1 - r.y0) * 0.25).pop();
       if (top?.photo && top.p.kind === 'photo' && !top.p.shade && !((top.p.dim ?? 0) >= 0.3)) out.push(`${who}: it lies on a photo with no shade, add "shade": "foot" or "top" to the photo, or "dim": 0.3 or more, or move the word.`);
     }
   });

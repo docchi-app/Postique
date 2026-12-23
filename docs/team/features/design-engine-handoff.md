@@ -42,3 +42,9 @@
 - S3 is only partly done: the canvas ends where the slide's parts end (44 to 62 MB instead of always 62), about 10% faster. With 0 differing pixels no more was found. Painting only the slide itself (a clip in `slide.ts`) took about half the time, but pixels changed on 4 of 8 designs; how much they changed was not measured. Moving the canvas start changes pixels by up to 2 of 255.
 - `src/templates/designs/index.ts` is new here and in feat/design-six: when merging, put the six in `LIVE`, keep `DESIGNS = compileLive(LIVE)`, then run `check.mjs --add`.
 - Nothing runs `check.mjs` in the deploy yet.
+
+## Design parts (branch feat/design-parts)
+- Hindi partners: `design/hindi.ts` (loader `engine/faces.ts`, shared with Creator). A template can have `ready(text)`; the export waits for it.
+- New parts: `under`, `track`, `vertical` (word), `torn` (thin photo, sheet), `surface` (sheet, whole design), `sheet` (contact). Drawing in `parts.ts` and `surfaces.ts`, rules in `validate.ts`. Example: `designs/slow-sunday.json`. Time per part: `speed.mjs`.
+- Known: rare stacked conjuncts can touch the next line in two-line Hindi; the `under` rule looks at the slide's own parts only, not at a neighbour's crossing print; draft thumbnails may be drawn before the Hindi face is in.
+- Not checked: a real phone, offline in the Android app, dragging an `under` or stacked word in the editor.
