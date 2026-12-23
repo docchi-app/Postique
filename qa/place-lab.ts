@@ -5,9 +5,12 @@
  */
 import { TEMPLATES } from '../src/templates';
 import { inputSeconds, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
-import { canPlace, isPlaceLocked, PLACE_AREA, placeAt, placedBox, placeStats, readEdit, hasRows, hasSides, linedUp, placedPieces, pulled, resized, rowsOf, sizeNow, sizeRange, widthRange, sameEdit, wordBoxes, withPlace, type Edit, type Placed } from '../src/engine/placed';
+import { canPlace, isPlaceLocked, PLACE_AREA, placeAt, placedBox, placeStats, readEdit, hasRows, hasSides, linedUp, placedPieces, placeArea, takesPlaces, pulled, resized, rowsOf, sizeNow, sizeRange, widthRange, sameEdit, wordBoxes, withPlace, type Edit, type Placed } from '../src/engine/placed';
 import { shadeStats, shadesOf } from '../src/engine/shade';
 import { homePieces, withWraps } from '../src/engine/placed';
+import { slideView, type View } from '../src/engine/render';
+import { samplesOf, seqFields, seqOfLength, seqSlots, seqText, slidesOf } from '../src/engine/seq';
+import { sampleImg } from '../src/engine/samples';
 import { textBoxes } from '../src/engine/safezones';
 import { DEFAULT_TYPE } from '../src/engine/typestyle';
 import { exportImages, exportVideo, probeLadder } from '../src/engine/export';
@@ -17,7 +20,7 @@ import { sameEdits } from '../src/ui/draftEdits';
 import { draftInput } from '../src/ui/draftInput';
 import type { Img } from '../src/engine/types';
 import type { Draft } from '../src/ui/Editor';
-import { setup } from './place-hash';
+import { HI, setup } from './place-hash';
 
 type Call = { s: string; font: string; x: number; y: number; k: number; a: number };
 const W = 360;
@@ -25,7 +28,8 @@ const cv = Object.assign(document.createElement('canvas'), { width: W, height: 6
 const P = CanvasRenderingContext2D.prototype;
 
 /** Every string really drawn on the frame, once each. Photos are skipped for speed. */
-function calls(input: RenderInput, at: number): Call[] {
+function calls(input: RenderInput, at: number, view?: View): Call[] {
+  cv.height = view?.h ?? 640;
   const out = new Map<string, Call>();
   const real = { fillText: P.fillText, strokeText: P.strokeText, drawImage: P.drawImage };
   const spy = function (this: CanvasRenderingContext2D, s: string, x: number, y: number) {
@@ -41,7 +45,7 @@ function calls(input: RenderInput, at: number): Call[] {
   P.strokeText = spy;
   P.drawImage = (() => {}) as typeof P.drawImage;
   try {
-    renderFrame(cv, input, at);
+    renderFrame(cv, input, at, view);
   } finally {
     Object.assign(P, real);
   }
@@ -59,14 +63,42 @@ export const VARIANTS: Variant[] = [
   ...EFFECTS.map((effect) => ({ name: effect, type: { effect } })), ...MOTIONS.map((motion) => ({ name: motion, type: { motion } })),
 ];
 
-const cases = () => TEMPLATES.filter(canPlace).flatMap((t) => (t.layouts?.map((l) => l.id) ?? [undefined]).map((l) => ({ t, l })));
-const id = (c: { t: { id: string }; l?: string }) => `${c.t.id}${c.l ? '/' + c.l : ''}`;
+type Case = { t: (typeof TEMPLATES)[number]; l?: string; n?: number; slide?: number };
+/** 'single': the story and post templates; 'car': the variable-slide carousels, first, middle and last slide of the fewest and the most. */
+let group = 'single';
+const pagesAt = (t: Case['t'], n: number) => slidesOf(t, seqOfLength(t.seq!, n), seqText(t, seqOfLength(t.seq!, n), 'en'));
+const cases = (): Case[] =>
+  group === 'single'
+    ? TEMPLATES.filter(canPlace).flatMap((t) => (t.layouts?.map((l) => l.id) ?? [undefined]).map((l) => ({ t, l })))
+    : TEMPLATES.filter((t) => t.seq && takesPlaces(t)).flatMap((t) =>
+        [...new Set([t.seq!.min, t.seq!.max])].flatMap((n) => {
+          const len = pagesAt(t, n).length;
+          return [...new Set([0, Math.floor(len / 2), len - 1])].map((slide) => ({ t, n, slide }));
+        }),
+      );
+const id = (c: Case) => `${c.t.id}${c.l ? '/' + c.l : ''}${c.n === undefined ? '' : `#${c.n}s${c.slide}`}`;
+const viewOf = (c: Case) => (c.slide === undefined ? undefined : slideView(c.t, c.slide));
+const boxesOf = (input: RenderInput, c: Case) => wordBoxes(input, c.slide);
+/** What the frame logs, in the slide's own units. */
+const logged = (input: RenderInput, c: Case) => textBoxes(input).map((b) => ({ ...b, x: b.x - (c.slide ?? 0) * 360 }));
+/** The fields whose words this case shows. */
+const fieldsOn = (input: RenderInput, c: Case) =>
+  c.slide === undefined ? c.t.fields : (slidesOf(c.t, input.seq!, input.text)[c.slide] ?? []).flatMap((p) => p.slide.fields.map((f) => ({ ...f, key: p.id ? `${p.id}.${f.key}` : f.key })));
 
-function inputFor(c: ReturnType<typeof cases>[number], v: Variant) {
-  const s = setup(c.t, c.l, v.hindi);
-  if (v.breaks) for (const f of s.fields) if (/\S \S/.test(s.text[f.key] ?? '')) s.text[f.key] = s.text[f.key].replace(' ', '\n');
-  s.input.type = { ...DEFAULT_TYPE, ...s.input.type, ...v.type } as RenderInput['type'];
-  return s.input;
+function seqInput(t: Case['t'], n: number, hindi?: boolean): RenderInput {
+  const seq = seqOfLength(t.seq!, n);
+  const text: Record<string, string> = seqText(t, seq, 'en');
+  if (hindi) seqFields(t, seq).forEach((f, i) => text[f.key] && !/^\d+$/.test(text[f.key]) && (text[f.key] = HI[i % HI.length]));
+  const smp = samplesOf(t, seq);
+  const photos = Array.from({ length: Math.max(1, seqSlots(t, seq)) }, (_, i) => sampleImg(smp[i % smp.length] ?? 'portrait', 'full'));
+  return { template: t, photos, text, accent: t.accents[0], watermark: false, type: { ...DEFAULT_TYPE, pack: t.typeDefault ?? 'original' }, seq };
+}
+
+function inputFor(c: Case, v: Variant): RenderInput {
+  const input = c.n === undefined ? setup(c.t, c.l, v.hindi).input : seqInput(c.t, c.n, v.hindi);
+  if (v.breaks) for (const key of Object.keys(input.text)) if (/\S \S/.test(input.text[key] ?? '')) input.text[key] = input.text[key].replace(' ', '\n');
+  input.type = { ...DEFAULT_TYPE, ...input.type, ...v.type } as RenderInput['type'];
+  return input;
 }
 
 /** A target for a box: about (48, 70) units away, towards the middle of the frame. */
@@ -82,10 +114,11 @@ function moves({ shard, of }: { shard: number; of: number }) {
     const input = inputFor(c, v);
     const total = inputSeconds(input);
     const at = [STILL_TIME, ...[0.08, 0.2, 0.45, 0.7, 0.95].map((k) => k * total)];
-    calls(input, STILL_TIME); // chrome.title draws its words once and keeps the picture
-    const home = at.map((a) => calls(input, a));
-    const boxes = wordBoxes(input);
-    for (const f of c.t.fields) {
+    calls(input, STILL_TIME, viewOf(c)); // chrome.title draws its words once and keeps the picture
+    const home = at.map((a) => calls(input, a, viewOf(c)));
+    const boxes = boxesOf(input, c);
+    const fields = fieldsOn(input, c);
+    for (const f of fields) {
       const name = `${id(c)}.${f.key} [${v.name}]`;
       if (!input.text[f.key]?.trim()) continue;
       const b = boxes.find((x) => x.key === f.key);
@@ -101,7 +134,7 @@ function moves({ shard, of }: { shard: number; of: number }) {
       const edited = moved(input, withPlace(input, f.key, p));
       seen[locked ? 'locked' : 'pairs']++;
       at.forEach((a, i) => {
-        const now = calls(edited, a);
+        const now = calls(edited, a, viewOf(c));
         const gone = home[i].filter((x) => !now.some((y) => same(x, y)));
         const come = now.filter((x) => !home[i].some((y) => same(y, x)));
         const say = (s: string) => fails.push(`${name} at ${a.toFixed(2)}: ${s}`);
@@ -118,7 +151,7 @@ function moves({ shard, of }: { shard: number; of: number }) {
         const other = gone.find((x) => !own.includes(norm(x.s)) && !norm(x.s).includes(own));
         if (other) say(`other words moved: ${JSON.stringify(other.s)}`);
         // words of this field that stayed: a string longer than a letter that only this field has
-        const rest = c.t.fields.filter((g) => g !== f).map((g) => norm(input.text[g.key] ?? '')).join('|');
+        const rest = fields.filter((g) => g !== f).map((g) => norm(input.text[g.key] ?? '')).join('|');
         const left = now.find((x) => norm(x.s).length > 3 && own.includes(norm(x.s)) && !rest.includes(norm(x.s)) && !gone.some((g) => same(g, x, dx, dy)));
         if (left && !(c.t.id === 'recap' && f.key === 'year')) say(`left behind: ${JSON.stringify(left.s)}`);
       });
@@ -133,7 +166,7 @@ function rules() {
   let n = 0;
   for (const c of cases()) {
     const input = inputFor(c, { name: 'plain' });
-    const free = wordBoxes(input).filter((b) => !isPlaceLocked(c.t.id, b.key));
+    const free = boxesOf(input, c).filter((b) => !isPlaceLocked(c.t.id, b.key));
     for (const b of free) {
       const name = `${id(c)}.${b.key}`;
       const before = placeStats.finds;
@@ -142,9 +175,10 @@ function rules() {
         const e = moved(input, withPlace(input, b.key, { x: cx, y: cy }));
         const r = placedBox(b, e.edit!.place[c.l ?? ''][b.key]);
         const inside = (lo: number, size: number, from: number, room: number) => (size > room ? Math.abs(lo + size / 2 - from - room / 2) < 0.6 : lo >= from - 0.6 && lo + size <= from + room + 0.6);
-        if (!inside(r.x, r.w, PLACE_AREA.x, PLACE_AREA.w) || !inside(r.y, r.h, PLACE_AREA.y, PLACE_AREA.h)) fails.push(`${name}: box outside the limits`);
+        const area = placeArea(c.t);
+        if (!inside(r.x, r.w, area.x, area.w) || !inside(r.y, r.h, area.y, area.h)) fails.push(`${name}: box outside the limits`);
         // where the frame says the words are now (what a tap and the safe-zone check use)
-        const boxes = textBoxes(e);
+        const boxes = logged(e, c);
         for (const q of b.pieces) {
           const want = { x: q.x + r.x - b.x, y: q.y + r.y - b.y };
           if (!boxes.some((x) => x.text === q.text && Math.abs(x.x - want.x) < 15 && Math.abs(x.y - want.y) < 2.1)) fails.push(`${name}: ${JSON.stringify(q.text)} not logged at its new place`);
@@ -166,14 +200,14 @@ function rules() {
         if (b === o) continue;
         const text = { ...input.text, [b.key]: 'SAME', [o.key]: 'SAME' };
         const twin = { ...input, text };
-        const [tb, to] = [b, o].map((q) => wordBoxes(twin).find((x) => x.key === q.key));
+        const [tb, to] = [b, o].map((q) => boxesOf(twin, c).find((x) => x.key === q.key));
         if (!tb || !to) { fails.push(`${id(c)}.${b.key}+${o.key}: same words, not found`); continue; }
         const go = target(tb);
         const p = placeAt(tb, go.x, go.y);
         const e = moved(twin, withPlace(twin, b.key, p));
         for (const at of [STILL_TIME, 0.45, inputSeconds(input) * 0.7]) {
           n++;
-          const [h, m] = [calls(twin, at), calls(e, at)];
+          const [h, m] = [calls(twin, at, viewOf(c)), calls(e, at, viewOf(c))];
           const gone = h.filter((x) => !m.some((y) => same(x, y)));
           const near = (x: Call, q: typeof tb) => Math.hypot(x.x - q.x, x.y - q.y - q.h * 0.7);
           const wrong = gone.filter((x) => near(x, to) < near(x, tb));
@@ -181,6 +215,7 @@ function rules() {
         }
       }
   }
+  if (group !== 'single') return { checks: n, fails };
   const t = TEMPLATES.find((x) => canPlace(x) && x.layouts && x.fields.length > 1)!;
   const [k1, k2] = t.fields.map((f) => f.key);
   const l = t.layouts![0].id;
@@ -206,12 +241,12 @@ function sizes({ shard, of }: { shard: number; of: number }) {
     if (n % of !== shard) return;
     for (const long of [undefined, ...LONG]) {
       const plain = inputFor(c, { name: 'plain', hindi: long === LONG[1] });
-      for (const f of c.t.fields) {
+      for (const f of fieldsOn(plain, c)) {
         if (isPlaceLocked(c.t.id, f.key) || !plain.text[f.key]?.trim() || (long && !hasSides(c.t, f.key))) continue;
         const input = long ? { ...plain, text: { ...plain.text, [f.key]: long } } : plain;
         const name = `${id(c)}.${f.key}${long ? (long === LONG[1] ? ' [hindi]' : ' [long]') : ''}`;
         const say = (m: string) => fails.push(`${name}: ${m}`);
-        const others = wordBoxes(input).filter((b) => b.key !== f.key && !isPlaceLocked(c.t.id, b.key));
+        const others = boxesOf(input, c).filter((b) => b.key !== f.key && !isPlaceLocked(c.t.id, b.key));
         const words = (v: string) => v.toLowerCase().split(/\s+/).map(norm).filter(Boolean).sort().join(' ');
         seen.fields++;
         /** Common checks of one place; returns the box as placed. */
@@ -219,20 +254,23 @@ function sizes({ shard, of }: { shard: number; of: number }) {
         const look = (what: string, p: Placed, inp = input) => {
           seen.checks++;
           const e = { ...inp, edit: withPlace(inp, f.key, p) };
-          const b = wordBoxes(e).find((x) => x.key === f.key);
+          const b = boxesOf(e, c).find((x) => x.key === f.key);
           if (!b) return void say(`${what}: not found`);
           const r = placedBox(b, p);
-          if (r.x < PLACE_AREA.x - 0.6 || r.x + r.w > PLACE_AREA.x + PLACE_AREA.w + 0.6 || r.y < PLACE_AREA.y - 0.6 || r.y + r.h > PLACE_AREA.y + PLACE_AREA.h + 0.6) say(`${what}: outside the limits ${JSON.stringify([r.x, r.y, r.w, r.h].map(Math.round))}`);
-          const drawn = textBoxes(e);
+          const A = placeArea(c.t);
+          if (r.x < A.x - 0.6 || r.x + r.w > A.x + A.w + 0.6 || r.y < A.y - 0.6 || r.y + r.h > A.y + A.h + 0.6) say(`${what}: outside the limits ${JSON.stringify([r.x, r.y, r.w, r.h].map(Math.round))}`);
+          const drawn = logged(e, c);
           const at = placedPieces(b, p);
+          const sizes: number[] = []; // of the strings at the field's own spots: another field may hold the same word
           b.pieces.forEach((q, i) => {
             const d = drawn.find((x) => x.text === q.text && Math.abs(x.x - at[i].x) < near && Math.abs(x.y - at[i].y) < 0.6);
             if (!d) return say(`${what}: ${JSON.stringify(q.text)} not drawn where its box is`);
+            sizes.push(d.size!);
             if (/small|times|large/.test(what) && d.size! * 3 < 26 - 0.01) say(`${what}: letters of ${(d.size! * 3).toFixed(1)} px`);
           });
-          const top = Math.max(...drawn.filter((x) => b.pieces.some((q) => q.text === x.text)).map((x) => x.size!));
+          const top = Math.max(...sizes);
           // more typed than fits at this size where no line can break: as large as the area allows, and the size asked for is kept
-          const full = r.w > PLACE_AREA.w - 0.1 || r.h > PLACE_AREA.h - 0.1;
+          const full = r.w > A.w - 0.1 || r.h > A.h - 0.1;
           if (p.s && inp !== input && !hasSides(c.t, f.key) && full && top < p.s * 0.99) {
             seen.shrunk++;
             if (Math.abs(top / sizeNow(b, p) - 1) > 0.01) say(`${what}: letters of ${top.toFixed(1)}, sizeNow says ${sizeNow(b, p).toFixed(1)}`);
@@ -242,7 +280,8 @@ function sizes({ shard, of }: { shard: number; of: number }) {
           return { b, r, e };
         };
         const range = sizeRange(input, f.key)!;
-        const home = wordBoxes(input).find((x) => x.key === f.key)!;
+        const home = boxesOf(input, c).find((x) => x.key === f.key)!;
+        if (!home) { say('not found'); continue; }
         for (const [what, s] of [['smallest', 0], ['1.5 times', home.size * 1.5], ['largest', 9999]] as const) {
           const p = resized(input, f.key, s, range)!;
           const got = look(what, p);
@@ -282,9 +321,9 @@ function sizes({ shard, of }: { shard: number; of: number }) {
 
 /* ---------- Files, Home card and drafts ---------- */
 
-const paint = (input: RenderInput, at: number, w = 360) => {
-  const c = Object.assign(document.createElement('canvas'), { width: w, height: Math.round((w * 640) / 360) });
-  renderFrame(c, input, at);
+const paint = (input: RenderInput, at: number, w = 360, view?: View) => {
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: Math.round((w * (view?.h ?? 640)) / 360) });
+  renderFrame(c, input, at, view);
   return c;
 };
 const px = (s: CanvasImageSource) => {
@@ -405,7 +444,7 @@ function shade() {
     for (const light of [12, 250]) {
       const plain = inputFor(c, { name: 'plain' });
       const input = { ...plain, photos: plain.photos.map(() => ({ ...flat(light, 300), info: { ow: 3000, oh: 5333, state: 'done', refine: 'none', kind: 'none', faces: [], focus: null } as unknown as Img['info'] })) };
-      for (const b of wordBoxes(input)) {
+      for (const b of boxesOf(input, c)) {
         if (isPlaceLocked(c.t.id, b.key)) continue;
         const name = `${id(c)}.${b.key} on ${light}`;
         const e = { ...input, edit: withPlace(input, b.key, placeAt(b, target(b).x, target(b).y)) };
@@ -415,7 +454,7 @@ function shade() {
         seen[kind ?? 'none']++;
         seen.checks++;
         if ([...got.keys()].some((k) => k !== b.key)) fails.push(`${name}: a shadow behind words that were not moved`);
-        for (const [w, at] of [[180, STILL_TIME], [540, 0.7]]) paint(e, at, w);
+        for (const [w, at] of [[180, STILL_TIME], [540, 0.7]]) paint(e, at, w, viewOf(c));
         if (shadeStats.looks !== n0 + 1) fails.push(`${name}: looked ${shadeStats.looks - n0} times`);
         // the same draft with its photos read at another size, as a saved file does
         const big = { ...e, photos: e.photos.map((p) => ({ ...p, ...flat(light, 700), info: p.info })) };
@@ -428,6 +467,7 @@ function shade() {
     }
   }
   // the plain cases by name: letters on a full photo
+  if (group !== 'single') return { ...seen, fails };
   for (const [colour, light, want] of [['white', 240, 'dark'], ['white', 12, undefined], ['black', 12, 'light'], ['black', 240, undefined]] as const) {
     const { input } = setup(TEMPLATES.find((t) => t.id === 'classic')!);
     const e = { ...input, photos: input.photos.map(() => flat(light)), type: { ...input.type, colour } as RenderInput['type'] };
@@ -480,4 +520,5 @@ function sheet() {
   });
   return c.toDataURL('image/jpeg', 0.85).split(',')[1];
 }
-Object.assign(window, { placeLab: { moves, rules, sizes, outputs, sheet, sheet3b, shade, speed } });
+const use = (g: string) => void (group = g);
+Object.assign(window, { placeLab: { use, moves, rules, sizes, outputs, sheet, sheet3b, shade, speed } });

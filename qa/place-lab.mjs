@@ -1,6 +1,6 @@
 /*
  * Dragged words (basic-editing spec, Accept 3a). Against the dev server: npm run dev -- --port 4471, then
- * URL=http://127.0.0.1:4471 node qa/place-lab.mjs [moves] [rules] [sizes] [shade] [outputs] [speed] [same] [sheet]   (no name: moves, rules, sizes, shade and outputs)
+ * URL=http://127.0.0.1:4471 node qa/place-lab.mjs [moves] [rules] [sizes] [shade] [outputs] [speed] [same] [sheet] [b9]   (no name: moves, rules, sizes, shade and outputs)
  * `same` needs OLD=<url> too: the dev server of the build to compare with, with this build's qa/place-hash.ts copied into its qa folder.
  * `sheet` writes pictures to look at into OUT (a folder outside the repo).
  */
@@ -9,7 +9,7 @@ import { chromium } from './drafts-lib.mjs';
 
 const URL_ = process.env.URL || 'http://127.0.0.1:4471';
 const asked = process.argv.slice(2);
-const has = (k) => (asked.length ? asked.includes(k) : ['moves', 'rules', 'sizes', 'shade', 'outputs'].includes(k));
+const has = (k) => (asked.length ? asked.includes(k) : ['moves', 'rules', 'sizes', 'shade', 'outputs', 'b9'].includes(k));
 const proxy = process.env.HTTPS_PROXY;
 const b = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
 async function open(url, scripts, ready) {
@@ -27,7 +27,12 @@ async function open(url, scripts, ready) {
   if (!(await p.evaluate(() => document.fonts.check('20px Anton')))) throw new Error('web fonts did not load');
   return p;
 }
-const lab = () => open(URL_, ['/qa/place-lab.ts'], 'placeLab');
+// GROUP=car: the variable-slide carousels
+const lab = async () => {
+  const p = await open(URL_, ['/qa/place-lab.ts'], 'placeLab');
+  await p.evaluate((g) => window.placeLab.use(g), process.env.GROUP || 'single');
+  return p;
+};
 let bad = 0;
 function report(part, line, fails) {
   bad += fails.length;
@@ -58,6 +63,11 @@ if (has('shade'))
   jobs.push((async () => {
     const r = await (await lab()).evaluate(() => window.placeLab.shade());
     report('shade (3b-1, readable words)', `${r.checks} places: ${r.dark} dark, ${r.light} light, ${r.none} without`, r.fails);
+  })());
+if (has('b9'))
+  jobs.push((async () => {
+    const r = await (await open(URL_, ['/qa/place-b9.ts'], 'placeB9')).evaluate(() => window.placeB9());
+    report('b9 (4.4)', r.name, r.fails);
   })());
 // alone, or the other parts slow it down
 if (has('speed')) for (const l of await (await lab()).evaluate(() => window.placeLab.speed())) console.log(`speed (ms, middle/worst) ${l}`);
