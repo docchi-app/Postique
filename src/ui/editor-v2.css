@@ -310,12 +310,12 @@ html[lang='hi'] .v2-preview {
 .w-knob.left, .w-knob.right { top: 50%; width: 8px; height: 20px; margin: -10px -4px; border-radius: 4px; }
 .w-knob.left { left: -6px; }
 .w-knob.right { left: calc(100% + 6px); }
-.w-knob.size { left: calc(100% + 5px); top: calc(100% + 5px); }
+.w-knob.size { margin: 1.5px; } /* its place is worked out in WordBox.tsx (`cornerAt`), so it is never cut off */
 .w-grip { width: 44px; height: 44px; pointer-events: auto; touch-action: none; }
 .w-grip.left, .w-grip.right { top: min(calc(50% - 22px), calc(100% - 42px)); }
 .w-grip.left { right: calc(100% + 2px); }
 .w-grip.right { left: calc(100% + 2px); }
-.w-grip.size { left: calc(100% - 22px); top: calc(100% + 2px); }
+.w-up .w-grip.left, .w-up .w-grip.right { top: max(calc(50% - 22px), -2px); } /* the corner handle is at the top */
 .v2-snap { position: absolute; z-index: 3; background: #ff4fa3; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35); pointer-events: none; }
 .v2-snap.x { min-width: 1.5px; transform: translateX(-50%); }
 .v2-snap.y { min-height: 1.5px; transform: translateY(-50%); }

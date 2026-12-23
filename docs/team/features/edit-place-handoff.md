@@ -128,3 +128,12 @@ Left: the saved picture against the screen for a post, a carousel and a before/a
 - **Result on 4 slides, whole `PART=locked` in one run: 39 of 41, two FAILS open** (split with `ONLY`, each piece passed on slightly earlier versions of the script; `label` with 2 slides only). `PART=shared` 19 of 19, tsc and build pass.
   - "slide 4: back on the print, the label is at home": 0.3 of 255 over the slide and one pixel over 40 (248,267). Cause not looked into.
   - "name at 2 per frame: no place is kept": finds `label@body`, the waiting place the label check left just before. By reading, the script's order, not the app: look only for the name's own key there.
+
+# Growing words, the corner handle, undo check, branch `fix/edit-grow` (from `feat/edit-all` 61ba0cf)
+- A narrower box grows away from what is nearest: `pulled` in placed.ts, for single posts, carousels and Creator. `widthRange` now also gives `room`, looked at once when the drag starts (other fields where they are now, fixed labels, the end of the area; for words on several slides the neighbours on each). When that side is full the rest goes to the other side. A wider box gives the room back the same way.
+- The store is unchanged: `y` is still the top, only its value after a side drag differs. Nothing that reads a place was touched. Typing more words into placed words still grows them down.
+- The corner handle (`cornerAt` in WordBox.tsx) goes to the top right when 44 px do not fit below, and is kept inside what is in view. It keeps its corner while words change. The side handles are as they were: at the left or right edge of a slide part of their 44 px can still be cut off.
+- `undo.mjs`: the check read too early. With the CPU 10 times slower, 5 of 40 steps were read while filtered photos were still coming; each was right a moment later. Quick undo/redo at 1, 6 and 10 times slower always came to rest on the right picture. The check now waits for the picture it expects, and has a part for quick taps on a slow phone.
+- New check: `node qa/word-edges.mjs 360|412 album|story [grow]`. Pictures: design/edit-all, `shots/grow`.
+- `word-fixes pull` asked for the old rule (rows grow down onto the name, the note shows); it now asks for the new one.
+Left: a real phone; words shared by slides pulled narrower on the screen.
