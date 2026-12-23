@@ -93,8 +93,8 @@ export function hasSides(t: Template, key: string) {
   return !!f && takesPlaces(t) && !isPlaceLocked(t.id, key) && !SIDE_LOCKED.has(listed(t.id, key)) && takesEnter(t.id, f);
 }
 
-/** Can words be dragged on this template at all? For the screen; it opens one group at a time: stories, single posts and the `defineSeq` carousels, no puzzle, Creator post, older carousel or beat reel. */
-export const canPlace = (t: Template) => takesPlaces(t) && !isCreator(t.id);
+/** Can words be dragged on this template at all? For the screen; stories, single posts, the `defineSeq` carousels, Creator posts and Statuses; no puzzle, Creator Reel, older carousel or beat reel. */
+export const canPlace = (t: Template) => takesPlaces(t);
 /** Does the engine move words here? The above and the variable-slide carousels (`defineSeq`, Creator posts and Statuses), not Creator Reels and the older carousels. */
 export const takesPlaces = (t: Template) => (!isCarousel(t) || !!t.seq) && !isPuzzle(t) && !t.beat && (!isCreator(t.id) || !!t.seq);
 
