@@ -42,7 +42,10 @@ export const beatDumpTpl: Template = {
     const flip = beat.pass % 2 ? -1 : 1;
     // A slow push in each photo, drifting a little to the side, the other way on the next pass.
     const u = clamp(beat.segT / Math.max(0.3, beat.segLen));
-    if (part !== 'words') cover(ctx, photos[beat.photo], 0, 0, 360, 640, 1.04 + 0.07 * u, 0.45 + flip * (beat.photo % 2 ? -1 : 1) * 0.04 * u);
+    // the words read their colour from the photo under them, so the words pass places it too, unseen
+    ctx.globalAlpha = part === 'words' ? 0 : 1;
+    cover(ctx, photos[beat.photo], 0, 0, 360, 640, 1.04 + 0.07 * u, 0.45 + flip * (beat.photo % 2 ? -1 : 1) * 0.04 * u);
+    ctx.globalAlpha = 1;
     if (part === 'photo') return;
     const shade = ctx.createLinearGradient(0, 640 * 0.58, 0, 640);
     shade.addColorStop(0, 'rgba(0,0,0,0)');
