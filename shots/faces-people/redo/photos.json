@@ -1,0 +1,265 @@
+[
+ {
+  "name": "p01",
+  "pixabay": 8274238,
+  "page": "https://pixabay.com/photos/people-tourists-young-people-self-8274238/",
+  "by": "Surprising_Media",
+  "tags": "people, tourists, young people, self, group, happy, smartphone, outdoor, urban, town",
+  "url": "https://cdn.pixabay.com/photo/2023/09/25/05/32/people-8274238_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p02",
+  "pixabay": 409403,
+  "page": "https://pixabay.com/photos/friends-girls-cell-phone-selfie-409403/",
+  "by": "laura6",
+  "tags": "friends, girls, cell phone, selfie, sunglasses, blonde, brunette, smiles, young, happy, camera, smartphone, photo, cell, mobile, smiling, female, woman, picture, phone, beach, sand, outside, happiness, nature, attractive, summer, orange",
+  "url": "https://cdn.pixabay.com/photo/2014/08/03/22/01/friends-409403_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p03",
+  "pixabay": 9577449,
+  "page": "https://pixabay.com/photos/girls-two-casual-photographing-9577449/",
+  "by": "Surprising_Media",
+  "tags": "girls, two, casual, photographing, self, smartphone, sunny, lifestyle, park, nature",
+  "url": "https://cdn.pixabay.com/photo/2025/05/04/07/45/girls-9577449_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p04",
+  "pixabay": 1534506,
+  "page": "https://pixabay.com/photos/best-friends-laughing-happy-young-1534506/",
+  "by": "cherylholt",
+  "tags": "friendship, friend, woman, female, smile, happy, laughing, together, portrait, casual, outdoor, blue, wall, brick, doorway, standing, jeans, jacket, conversation, lifestyle",
+  "url": "https://cdn.pixabay.com/photo/2016/07/22/10/07/best-friends-1534506_1280.jpg",
+  "missed": [
+   [
+    0.47,
+    0.4,
+    0.055,
+    0.08
+   ]
+  ]
+ },
+ {
+  "name": "p05",
+  "pixabay": 1835901,
+  "page": "https://pixabay.com/photos/men-fashion-happy-people-smile-1835901/",
+  "by": "Pexels",
+  "tags": "man, friend, sunglasses, smile, happy, fashion, casual, outdoor, portrait, summer, travel, vacation, wall, jacket, tank-top, short, laugh, fun, stylish, daylight",
+  "url": "https://cdn.pixabay.com/photo/2016/11/18/17/14/men-1835901_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p06",
+  "pixabay": 598315,
+  "page": "https://pixabay.com/photos/couple-laughing-happy-people-598315/",
+  "by": "SnapwireSnaps",
+  "tags": "couple, laughing, smile, happy, friend, man, woman, fashion, casual, backpack, sunglasses, jacket, wall, urban, outdoor, portrait, standing, stylish, joy, together",
+  "url": "https://cdn.pixabay.com/photo/2015/01/13/14/53/couple-598315_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p07",
+  "pixabay": 5943674,
+  "page": "https://pixabay.com/photos/couple-lovers-romantic-love-5943674/",
+  "by": "Gabirochuto",
+  "tags": "couple, lovers, romantic, love, romance, happy, people, nature, relationship, together, sunset, panorama, turin, italy",
+  "url": "https://cdn.pixabay.com/photo/2021/01/23/20/38/couple-5943674_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p08",
+  "pixabay": 2576652,
+  "page": "https://pixabay.com/photos/people-men-friends-travel-2576652/",
+  "by": "StockSnap",
+  "tags": "people, men, friends, travel, adventure, trek, sky, friendship, landscape, mountain, nature",
+  "url": "https://cdn.pixabay.com/photo/2017/08/03/14/45/people-2576652_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p09",
+  "pixabay": 3394510,
+  "page": "https://pixabay.com/photos/women-girlfriends-nature-walk-3394510/",
+  "by": "silviarita",
+  "tags": "woman, friend, family, togetherness, walking, hiking, nature, outdoor, trail, forest, meadow, summer, back-view, senior, adult, mother, daughter, support, bonding, backpack",
+  "url": "https://cdn.pixabay.com/photo/2018/05/12/20/22/women-3394510_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p10",
+  "pixabay": 9273538,
+  "page": "https://pixabay.com/photos/couple-happy-casual-posing-evening-9273538/",
+  "by": "Surprising_Media",
+  "tags": "couple, happy, casual, posing, evening, christmas fair, xmas, pavement, square, urban, lights, decoration, lifestyle, people",
+  "url": "https://cdn.pixabay.com/photo/2024/12/17/16/58/couple-9273538_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p11",
+  "pixabay": 596092,
+  "page": "https://pixabay.com/photos/few-love-happiness-mood-christmas-596092/",
+  "by": "46173",
+  "tags": "couple, love, romantic, christmas, winter, holiday, christmas-tree, ornament, light, bokeh, woman, man, smile, affection, outdoor, market, festive, coat, beanie, togetherness",
+  "url": "https://cdn.pixabay.com/photo/2015/01/11/10/33/pair-596092_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p12",
+  "pixabay": 596090,
+  "page": "https://pixabay.com/photos/few-love-happiness-romance-mood-596090/",
+  "by": "46173",
+  "tags": "couple, love, romance, winter, christmas, christmas-market, holiday, festive, happy, smile, woman, man, portrait, outdoor, evening, bokeh, light, coat, fur-hood, togetherness",
+  "url": "https://cdn.pixabay.com/photo/2015/01/11/10/33/pair-596090_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p13",
+  "pixabay": 9140142,
+  "page": "https://pixabay.com/photos/father-girl-care-love-worry-9140142/",
+  "by": "iddea_photo",
+  "tags": "father, girl, care, love, worry, children, palm, autumn, fall, baby, child, model, nature, park, trees, leaves, family, outdoors",
+  "url": "https://cdn.pixabay.com/photo/2024/10/22/15/07/father-9140142_1280.jpg",
+  "missed": [
+   [
+    0.285,
+    0.16,
+    0.07,
+    0.055
+   ],
+   [
+    0.675,
+    0.41,
+    0.075,
+    0.055
+   ]
+  ]
+ },
+ {
+  "name": "p14",
+  "pixabay": 2683606,
+  "page": "https://pixabay.com/photos/a-couple-in-love-young-woman-boy-2683606/",
+  "by": "5400082",
+  "tags": "couple, romance, love, embrace, hug, dating, relationship, affection, tenderness, together, woman, man, portrait, closeup, autumn, park, outdoor, gaze, smile, fall",
+  "url": "https://cdn.pixabay.com/photo/2017/08/26/16/56/a-couple-in-love-2683606_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p15",
+  "pixabay": 6712554,
+  "page": "https://pixabay.com/photos/couple-pregnancy-love-portrait-6712554/",
+  "by": "natethurlowphotography",
+  "tags": "couple, pregnancy, love, portrait, happy, romantic, family, engagement, together, man, woman, smile, outdoors, fall, colorado, maine, florida",
+  "url": "https://cdn.pixabay.com/photo/2021/10/15/13/09/couple-6712554_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p16",
+  "pixabay": 3281388,
+  "page": "https://pixabay.com/photos/mother-and-daughter-women-two-3281388/",
+  "by": "edsavi30",
+  "tags": "mother, daughter, family, parent, child, girl, woman, bench, park, outdoor, autumn, fall, portrait, smile, bonding, love, togetherness, fashion, sunglasses, mothers-day",
+  "url": "https://cdn.pixabay.com/photo/2018/04/01/17/00/mother-and-daughter-3281388_1280.jpg",
+  "missed": [
+   [
+    0.385,
+    0.16,
+    0.05,
+    0.095
+   ],
+   [
+    0.515,
+    0.1,
+    0.075,
+    0.13
+   ]
+  ]
+ },
+ {
+  "name": "p17",
+  "pixabay": 838239,
+  "page": "https://pixabay.com/photos/family-together-parents-people-838239/",
+  "by": "rmt",
+  "tags": "family, parent, mother, father, daughter, son, child, portrait, outdoor, nature, park, tree, log, sitting, smile, happy, togetherness, casual, weekend, lifestyle",
+  "url": "https://cdn.pixabay.com/photo/2015/07/09/19/04/family-838239_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p18",
+  "pixabay": 616718,
+  "page": "https://pixabay.com/photos/old-people-married-couple-together-616718/",
+  "by": "Huskyherz",
+  "tags": "senior, elderly, couple, grandparent, man, woman, swing, park, autumn, outdoor, smile, togetherness, love, retirement, scarf, cap, eyeglasses, family, leisure, affection",
+  "url": "https://cdn.pixabay.com/photo/2015/01/29/22/25/old-people-616718_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p19",
+  "pixabay": 3012295,
+  "page": "https://pixabay.com/photos/grandma-grand-parents-happy-3012295/",
+  "by": "damnov",
+  "tags": "senior, couple, grandparent, woman, man, portrait, smile, happy, garden, outdoor, seated, embrace, retirement, family, elderly, togetherness, affection, floral, summer, lifestyle",
+  "url": "https://cdn.pixabay.com/photo/2017/12/11/13/55/grandma-3012295_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p20",
+  "pixabay": 1703766,
+  "page": "https://pixabay.com/photos/grandparents-baby-with-grandparents-1703766/",
+  "by": "KAWILSON",
+  "tags": "grandparent, grandchild, baby, family, three-generation, bonding, love, elderly, senior, couple, portrait, outdoor, garden, smile, affection, togetherness, infant, granddaughter, candid, lifestyle",
+  "url": "https://cdn.pixabay.com/photo/2016/09/29/20/52/grandparents-1703766_1280.jpg",
+  "missed": [
+   [
+    0.065,
+    0.56,
+    0.11,
+    0.17
+   ]
+  ]
+ },
+ {
+  "name": "p21",
+  "pixabay": 2863734,
+  "page": "https://pixabay.com/photos/the-park-mom-and-sons-family-stroll-2863734/",
+  "by": "Sunriseforever",
+  "tags": "family, mother, child, boy, picnic, park, grass, outdoor, summer, nature, hat, apple, blanket, sitting, smile, childhood, lifestyle, casual, green, togetherness",
+  "url": "https://cdn.pixabay.com/photo/2017/10/18/11/18/park-2863734_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p22",
+  "pixabay": 656734,
+  "page": "https://pixabay.com/photos/father-daughter-beach-family-daddy-656734/",
+  "by": "sarahbernier3140",
+  "tags": "father, daughter, beach, family, dad, child, ocean, sea, shore, seashore, sand, wave, water, summer, vacation, outdoor, walking, together, parenthood, coast",
+  "url": "https://cdn.pixabay.com/photo/2015/03/02/23/40/father-656734_1280.jpg",
+  "missed": []
+ },
+ {
+  "name": "p23",
+  "pixabay": 1194312,
+  "page": "https://pixabay.com/photos/couple-black-couple-relationship-1194312/",
+  "by": "soliejordan",
+  "tags": "couple, romance, love, affection, embrace, laughter, smile, happy, portrait, studio, monochrome, black-and-white, togetherness, intimacy, man, woman, casual, joy, relationship, adult",
+  "url": "https://cdn.pixabay.com/photo/2016/02/11/19/14/couple-1194312_1280.jpg",
+  "missed": [
+   [
+    0.5,
+    0.16,
+    0.1,
+    0.13
+   ]
+  ]
+ },
+ {
+  "name": "p24",
+  "pixabay": 9026449,
+  "page": "https://pixabay.com/photos/couple-wedding-marriage-people-9026449/",
+  "by": "Surprising_Media",
+  "tags": "couple, wedding, beautiful flowers, flower background, marriage, people, flower wallpaper, nature, young, lovers, happy, flowers, outdoor, overview, bridesmaid, building, fashion, lifestyle",
+  "url": "https://cdn.pixabay.com/photo/2024/09/06/03/39/couple-9026449_1280.jpg",
+  "missed": []
+ }
+]
