@@ -1,9 +1,15 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-22 ~18:10 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . Children: two builders (basic editing) and one bug fix.
+Updated 2026-12-23 ~19:55 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . Six child sessions, listed under "Running".
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
+
+## Running (started 23 Dec ~19:50 IST; each reports to the lead)
+- Reel fixes from the owner's two recordings, feat/reel-fixes from main: session_01DKV8rgJd6otkASW1EaQtHB. Photo size and Motion do nothing in the Product reel, chip under the song button, words off the edge on cuts, empty space, last page, pacing; Photo dump words move with the photo. Bug fixes: main once passed.
+- Carousels Design DA session_01DKV8rhh3ksjQFQxNKUWJpk (da/carousels-design) and Review DA session_01DKV8rj29V6ChqTyA63npCx (da/carousels-review). Then one fix builder → owner OK → main, without waiting for basic editing.
+- Photo drag final checks, feat/edit-photo: session_01DKV8ri29T9hFcTFUyMFR9Y.
+- New lines, feat/basic-editing: look and judge session_01DKV8rhq6vzBUAAfibtuBiX; behaviour checks session_01DKV8rhYbWAL4BmCaJ85SRF.
 
 ## In progress: photo carousels batch 1 (D-100)
 12 designs, ids w5-*, branch feat/carousels-1 @ a6c431e3, also inside feat/basic-editing. Owner keeps all 12.
@@ -12,11 +18,8 @@ Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
 
 ## In progress: basic editing (D-101, D-102)
 Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). Branch feat/basic-editing @ 38755342 = carousels + R1 candidate + main + slice 1a (Enter makes a new line; lab 567 tries, 0 fail).
-**PAUSED 22 Dec ~19:20 IST: weekly limit used up, extra usage is billed. Resume when the owner says so, or after the reset (Wed 23 Dec 7:30 PM IST), by messaging the sessions.** CI 51052118566 makes the test APK (ota must pass). Accept 11 (Android Enter and the tick) not checked yet. Slice 1b built @ b45afe1: Accept 1a 1 passed (0 pixel differences), lead approved the ONE_LINE list; sessions running: "new lines, look and judge" and "new lines, behaviour checks" (both feat/basic-editing) and photo drag (feat/edit-photo @ 7bfd3c9, session closed at its limit: Accept 1-6 and 10 pass with small gaps; left for a new session: 7, 8, 9, Creator saved file, carousel saved file vs preview, re-run accept 2 after the hold-while-picked change).
+Slice 1b built @ b45afe1: Accept 1a 1 passed (0 pixel differences), lead approved the ONE_LINE list. Photo drag @ 7bfd3c9: Accept 1, 2, 5, 6, 10 pass. Accept 11 (Android Enter and the tick) not checked yet. Next: merge main and feat/edit-photo into feat/basic-editing → one test app.
 Then 3a → 3b → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
-
-## In progress: live bug, two drafts of one template (owner, 22 Dec)
-One draft per unfinished template: released to main 22 Dec (rule: same template, not shared or saved, none of the person's own photos → continued). Still to merge into feat/basic-editing.
 
 ## Next release list
 - CI: the smoke emulator hangs on most runs; find out why or replace it.
