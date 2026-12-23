@@ -102,11 +102,7 @@
 ## Studio kit (slice 3, branch `feat/studio-kit`): what is left
 Done: circle and arch frames (`src/engine/shapes.ts`; photo fields `frame: circle|arch`, `edge`, `top: round|point`; test design `qa/design-engine/frames-test.json`),
 `research/taste.md`, the three files in `templates/`. Pictures: branch `design/studio-kit`, `shots/`.
-Left:
-1. **Review page** (spec section 4), not started: `node qa/design-engine/review-page.mjs <folder|ids> --out <dir>`. Phone width, one card per design that swipes like a post,
-   buttons English / Hindi / Everyday photos / Faces, the idea in one line, "closest to" with a small picture, Keep / Change / Drop with a box for why, one button that copies all marks.
-   Nothing preselected, no ranking. Relative paths, no outside requests, under 30 MB. `show.mjs <file> <out>` already writes the four strips (`<name>.jpg`, `-hindi`, `-plain`, `-faces`);
-   slice them by 360-wide slides with CSS. "Closest to" can come from `judge.mjs` (nearest id in its `measured:` line). The idea line is not in the design format: take it from a side file.
-2. Add the two frames to the photo row of `design-engine-tool.md`.
-3. Check taps, drag and pinch on a circle and an arch in the running app (`editor.mjs`), and `blur`, `dim`, `shade`, `bw`, `torn`-free cases on both.
-A frame with no `edge` has no shadow (as `thin`).
+Then done: the review page (`qa/design-engine/review-page.mjs` + `.html`, idea lines in `ideas.json` beside the designs; the six built on `design/studio-kit`, `review/`),
+the two frames in `design-engine-tool.md`, and circle/arch taps, drag, pinch, blur/dim/shade/bw and Save against screen in the running app (all fine).
+Open: in Hindi, the two big titles of `d-her-hands` (slides 1 and 7) run into the photo below (approved design, not changed).
+Not checked: the review page on a real phone or an iPhone; the six against the tree from before the circle/arch change (`old.mjs` against main has no rows for them).
