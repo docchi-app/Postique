@@ -98,3 +98,15 @@
 - A stored `queued` or `late` photo opens as `idle` and is asked about once; `done` ("no face" too) is not. An answer writes the draft again (`onFaces` in App.tsx), which also makes its "last edited" time new.
 - Test: `qa/late-faces.mjs` (a held-back finder; December with AFTER=1, Long view with AFTER=4).
 - Not checked: a real slow phone, Creator Share and the silent copy in a browser, the opening time of the editor (nothing was added to it).
+
+## Studio kit (slice 3, branch `feat/studio-kit`): what is left
+Done: circle and arch frames (`src/engine/shapes.ts`; photo fields `frame: circle|arch`, `edge`, `top: round|point`; test design `qa/design-engine/frames-test.json`),
+`research/taste.md`, the three files in `templates/`. Pictures: branch `design/studio-kit`, `shots/`.
+Left:
+1. **Review page** (spec section 4), not started: `node qa/design-engine/review-page.mjs <folder|ids> --out <dir>`. Phone width, one card per design that swipes like a post,
+   buttons English / Hindi / Everyday photos / Faces, the idea in one line, "closest to" with a small picture, Keep / Change / Drop with a box for why, one button that copies all marks.
+   Nothing preselected, no ranking. Relative paths, no outside requests, under 30 MB. `show.mjs <file> <out>` already writes the four strips (`<name>.jpg`, `-hindi`, `-plain`, `-faces`);
+   slice them by 360-wide slides with CSS. "Closest to" can come from `judge.mjs` (nearest id in its `measured:` line). The idea line is not in the design format: take it from a side file.
+2. Add the two frames to the photo row of `design-engine-tool.md`.
+3. Check taps, drag and pinch on a circle and an arch in the running app (`editor.mjs`), and `blur`, `dim`, `shade`, `bw`, `torn`-free cases on both.
+A frame with no `edge` has no shadow (as `thin`).
