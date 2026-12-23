@@ -1,4 +1,4 @@
-import { inputLayout, renderFrame, STILL_TIME, type RenderInput } from './render';
+import { inputLayout, inputSeqPages, renderFrame, STILL_TIME, type RenderInput } from './render';
 import { probe } from './probe';
 import { designSize, isCarousel, isPuzzle, STORY_H, SLIDE_W } from './types';
 import { beginTextLog, endTextLog, isUserText, textLog } from './textlog';
@@ -55,7 +55,7 @@ let scratch: HTMLCanvasElement | null = null;
 /** Every piece of text of a story at the given moment (the one stills are taken at by default), in design units. */
 export function textBoxes(input: RenderInput, at = STILL_TIME) {
   const layout = inputLayout(input);
-  const { w, h } = designSize(input.template, layout);
+  const { w, h } = designSize(input.template, layout, inputSeqPages(input));
   const cv = (scratch ??= document.createElement('canvas'));
   // Same shape as the story, a little over a quarter size: big enough for fits that depend on pixels.
   cv.width = Math.round(w / 2);
