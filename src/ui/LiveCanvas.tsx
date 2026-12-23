@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from 'react';
 import { cropLive } from '../engine/crop';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
 import { GridTween, resolveGrid } from '../engine/layout';
@@ -18,7 +18,7 @@ import { noteRender } from '../platform/measure';
 import { reducedMotion, settled } from './motion';
 import { isScrolling, onScrollEnd } from './scrolling';
 import { onSamples, samplesLoaded } from '../engine/samples';
-import type { LiveWords, WordDrag, WordPinch } from './WordBox';
+import type { HandFingers, LiveWords, WordDrag, WordPinch } from './WordBox';
 
 type Props = {
   /** Words a finger can drag. `still`: some are selected, so the picture holds its settled frame and press-and-hold does nothing. */
@@ -26,9 +26,12 @@ type Props = {
     still: boolean;
     press: (ux: number, uy: number) => WordDrag | null;
     /** A second finger came down: a pinch when the two are on the selected words. */
-    pinch: (first: { x: number; y: number }, second: { x: number; y: number }) => WordPinch | null;
+    pinch: (first: { x: number; y: number }, second: { x: number; y: number }, fromHandle: boolean) => WordPinch | null;
+    hand: Ref<HandFingers>;
     /** Words being changed right now, here or by a handle: the picture is drawn with their edit. */
     live: () => LiveWords | null;
+    /** Carousel: the strip starts to follow the finger. */
+    onStrip?: () => void;
   };
   /** The photo slot that a finger on it drags, and two fingers zoom. */
   panSlot?: number;
@@ -263,7 +266,8 @@ export function LiveCanvas({
     return liveInput.current.input;
   };
   /** The first finger on the picture, where it is now, and the two that pinch the selected words. */
-  const finger = useRef<PointerEvent<HTMLDivElement> | null>(null);
+  const finger = useRef<PointerEvent<HTMLElement> | null>(null);
+  const onHandle = useRef(false);
   const pinch = useRef<{ at: Map<number, { x: number; y: number }>; from: number; on: boolean; by: number; raf: number; words: WordPinch } | null>(null);
   /** Replay was pressed while words are selected: play once, then settle again. */
   const playOnce = useRef(false);
@@ -394,9 +398,11 @@ export function LiveCanvas({
     let plannedW = 0;
     let plannedKey = '';
     let planAt = 0;
-    // Reused every frame, so the strip view allocates nothing while it moves.
+    // Reused every frame, so the strip view allocates nothing while it moves. The input is made anew when it changes: written over the
+    // old one, a key the new one lacks (`edit` after an undo) would stay.
     const stripView: View = { x: 0, w: 1, y: 0, h: 1 };
-    const frameInput = { ...inputRef.current } as RenderInput;
+    let frameFrom: RenderInput | null = null;
+    let frameInput = inputRef.current;
     const chrome = { focus: 0, k: 0, slide: 0, pages: 1, dpr: 1, accent: '#D7FF3D', slideH: SLIDE_H };
 
     // Size the bitmap to the screen's real pixels, so nothing is stretched or blurred.
@@ -594,8 +600,7 @@ export function LiveCanvas({
         chrome.slideH = inp.template.seq?.slideH ?? SLIDE_H;
         chrome.dpr = c.clientWidth ? c.width / c.clientWidth : 1;
         chrome.accent = '#D7FF3D';
-        Object.assign(frameInput, inp);
-        frameInput.strip = chrome;
+        if (frameFrom !== inp) (frameFrom = inp), (frameInput = { ...inp, strip: chrome });
         frame = frameInput;
       } else if (isCarousel(inp.template)) {
         const pages = inputPages(inp);
@@ -812,10 +817,16 @@ export function LiveCanvas({
     return { px: ((e.clientX - r.left) * c.width) / (r.width || 1), py: ((e.clientY - r.top) * c.height) / (r.height || 1) };
   };
 
-  const wordMove = (e: PointerEvent<HTMLDivElement>, w: NonNullable<typeof word.current>) => {
+  const wordMove = (e: PointerEvent<HTMLDivElement>, w: NonNullable<typeof word.current>): void => {
     w.dx = (e.clientX - w.x) * w.k;
     w.dy = (e.clientY - w.y) * w.k;
     if (!w.on) {
+      // Words that stay on their shape say so; the finger is the strip's then.
+      if (strip && w.drag.locked) {
+        word.current = null;
+        w.drag.start();
+        return move(e);
+      }
       // From here the words follow the finger, and holding to compare is off.
       const g = gest.current;
       gest.current = null;
@@ -838,12 +849,19 @@ export function LiveCanvas({
     w.drag.end(keep);
   };
 
-  /** A point on the picture in design units. */
+  /** The part of the frame that is on screen, in design units: on a strip what the camera shows. */
+  const seen = () => {
+    const { template, grid } = inputRef.current;
+    const v = lastView.current;
+    if (strip) return { x: v.x, y: v.y ?? 0, w: v.w, h: v.h ?? template.seq?.slideH ?? SLIDE_H };
+    return { x: 0, y: 0, ...frameSize(template, grid?.layout) };
+  };
+  /** A point on the picture in design units (a strip: of the whole strip). */
   const toUnits = (e: PointerEvent) => {
     const c = ref.current!;
     const { px, py } = toCanvas(e);
-    const f = frameSize(inputRef.current.template, inputRef.current.grid?.layout);
-    return { x: (px / (c.width || 1)) * f.w, y: (py / (c.height || 1)) * f.h };
+    const v = seen();
+    return { x: v.x + (px / (c.width || 1)) * v.w, y: v.y + (py / (c.height || 1)) * v.h };
   };
   const apart = (p: NonNullable<typeof pinch.current>) => {
     const [a, b] = [...p.at.values()];
@@ -859,15 +877,16 @@ export function LiveCanvas({
     if (g) clearTimeout(g.timer);
     if (g?.held) cb.current.onHold?.(false);
   };
-  const pinchDown = (e: PointerEvent<HTMLDivElement>) => {
+  const pinchDown = (e: PointerEvent<HTMLElement>, handle = false) => {
     const one = finger.current;
     if (!one || !words || pan.current || one.pointerId === e.pointerId) return false;
-    const on = words.pinch(toUnits(one), toUnits(e));
+    const on = words.pinch(toUnits(one), toUnits(e), handle || onHandle.current);
     if (on) {
       dropFirst();
       pinch.current = { at: new Map([one, e].map((f) => [f.pointerId, { x: f.clientX, y: f.clientY }])), from: 0, on: false, by: 1, raf: 0, words: on };
       pinch.current.from = apart(pinch.current);
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      // both to the picture, also a finger that started on a handle
+      for (const id of pinch.current.at.keys()) wrap.current?.setPointerCapture?.(id);
       return true;
     }
     return false;
@@ -898,10 +917,22 @@ export function LiveCanvas({
     p.words.end(keep);
   };
 
+  // A finger on a handle of the selected words (the handles lie over the picture, not in it).
+  useImperativeHandle(words?.hand, () => ({
+    down: (e) => {
+      if (pinch.current) return false;
+      if (!e.isPrimary) return pinchDown(e, true);
+      finger.current = e;
+      onHandle.current = true;
+      return false;
+    },
+    up: (id) => void (finger.current?.pointerId === id && (finger.current = null)),
+  }));
+
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button > 0 || profileRef.current) return;
     if (pinch.current) return;
-    if (e.isPrimary) finger.current = e;
+    if (e.isPrimary) (finger.current = e), (onHandle.current = false);
     else if (pinchDown(e)) return;
     // Any other second finger while one is on a word does nothing.
     if (word.current && !e.isPrimary) return;
@@ -916,7 +947,7 @@ export function LiveCanvas({
       const c = ref.current!;
       const at = toUnits(e);
       const drag = words.press(at.x, at.y);
-      if (drag) word.current = { id: e.pointerId, x: e.clientX, y: e.clientY, k: frameSize(inputRef.current.template, inputRef.current.grid?.layout).w / (c.getBoundingClientRect().width || 1), dx: 0, dy: 0, on: false, raf: 0, drag };
+      if (drag) word.current = { id: e.pointerId, x: e.clientX, y: e.clientY, k: seen().w / (c.getBoundingClientRect().width || 1), dx: 0, dy: 0, on: false, raf: 0, drag };
     }
     const g = { x: e.clientX, y: e.clientY, t: performance.now(), lastX: e.clientX, lastT: performance.now(), vx: 0, held: false, dragging: false, far: false, timer: 0, cx0: cam.current.cx };
     if (!stillRef.current) g.timer = window.setTimeout(() => {
@@ -927,7 +958,7 @@ export function LiveCanvas({
     }, 160);
     gest.current = g;
   };
-  const move = (e: PointerEvent<HTMLDivElement>) => {
+  const move = (e: PointerEvent<HTMLDivElement>): void => {
     if (pinch.current) return pinchMove(e, pinch.current);
     if (finger.current?.pointerId === e.pointerId) finger.current = e;
     if (pan.current) return panMove(e, pan.current);
@@ -952,6 +983,7 @@ export function LiveCanvas({
         cb.current.onHold?.(false);
       }
       drag.current.active = true;
+      words?.onStrip?.();
       g.cx0 = cam.current.cx;
     }
     if (g.dragging) {
@@ -1060,7 +1092,7 @@ export function LiveCanvas({
       ? PROFILE_SIZE
       : frameSize(input.template, input.grid?.layout);
   const style: CSSProperties = { aspectRatio: `${fs.w} / ${fs.h}`, viewTransitionName: vtName } as CSSProperties;
-  if (interactive) style.touchAction = panSlot !== undefined || words ? 'none' : strip ? 'pan-y' : 'manipulation';
+  if (interactive) style.touchAction = panSlot !== undefined || (words && (!strip || words.still)) ? 'none' : strip ? 'pan-y' : 'manipulation';
   return (
     <div
       ref={wrap}

@@ -87,5 +87,67 @@ Real phone: 11. Pinch on words changes the words, pinch on a selected photo the 
 
 Owner questions: none.
 
-## Slices 5 to 6b
+## Slices 5, 6a, 6b
 From the plan. Details are written before each slice starts.
+
+## Slice 4: words in carousels and Creator posts
+Scope: 14 `defineSeq` carousels (12 w5-*, w0-dump, w0-tips), the Creator posts and Statuses without a beat plan, then 21 older fixed carousels. Reels (`t.beat`, Creator reels too) stay for 6a, puzzles stay out. All rules of 3a and 3b hold unless changed here.
+
+1. **One slide is the unit.** Boxes, limits, snap lines and places are in the slide's own units: x 0 to 360, y 0 to the slide's height. The strip position is added only when drawing. Never store a slide number or a strip x.
+2. **Store.** Same `edit.place[at][key]`, no version bump. A body's key already carries its slide's id (`b3.title`), so the place follows the slide. `at` stays the layout id or ''. For Creator `at` is the format (`feed45`, `status916`): each format keeps its own places, like layouts in 3a.
+   - Add a slide: nothing to do. Remove: `takeOut` (seqEdit.ts) keeps the words only if the person wrote them; do the same with the places, because "+" gives the lowest free id again. Written words come back with their place, other slides start clean.
+   - Reorder exists only in Creator's Items panel; the id travels, so the place does too. There is no duplicate button. If one comes, copy the places to the new id.
+   - Going to a Reel, `recast` (panels/format.ts) renames items by position. Rename the keys in `edit.place` in the same loop, or places land on other items after a reorder.
+   - Carousels have one format. Only Creator switches between 4:5 and 9:16.
+3. **Reading drafts.** `readEdit` checks keys against `t.fields`, which holds only the DEFAULT number of slides: `b9.title` would be dropped on reopening. Check against the fields of a post with `seq.max` slides, plus the `@` keys of rule 4, and accept the format names as `at` for Creator. Old drafts have no `edit` for these templates and open unchanged.
+4. **Words shown on several slides** (label, sub, head, count, greet, w1 in Creator; roll, date, brand in old ones). One box per slide.
+   - Creator: one place for all body slides, key `head@body` (also `@head`, `@tail`). Moving it on one slide moves it on all of them, at the same spot. It then survives add, remove and reorder. The note says "Moves on every slide".
+   - Older carousels have fixed slides: key `c1@2`, each slide on its own.
+   - An item repeated on the end slide (`b1.name` in cr-newin) is locked there.
+5. **Limits.** 4:5 slide: x 12 to 348, y 12 to 438, no app buttons there. 9:16: the area of 3a. `PLACE_AREA`, `clampBox`, `scaleOf`, `sizeRange`, `wrapOf` and `snapBox` (its `FRAME`) take the area of the template; for the 24 single posts the numbers stay the same. The box stays on its own slide, so it never reaches a join. Words that cross a join by design are locked.
+6. **Finding the words: one slide at a time.** Draw only the slide that was touched, through `view`, and change only the fields on it. Drawing: look up only slides that are on the canvas and have a place. Add the slide, `seq` and the Creator state (format, show, type, items per frame, kit) to the keys of `find` and `wrapOf`; today they are missing and stale boxes would be used. `shadesOf` needs the same view.
+7. **Joined lines** ("Eggless · Fresh daily · ₹850") are one string: one block, owned by its first field. A tap on it selects that field, as the ring shows. The "THANK YOU, 2026" rule in `find` takes such lines away today; keep it for recap and wrapped12 only.
+8. **Fingers.** Select first, then move.
+   - One slide, words not selected: everything as today. A sideways swipe moves the strip, also when it starts on words; a tap selects them. A cover title fills much of the slide, so words must not catch the swipe.
+   - Words selected: a drag that starts on their box moves them, in any direction; pinch from the box sizes them; handles as in 3b. A swipe that starts elsewhere still moves the strip, and the words are then no longer selected.
+   - `touchAction` is `none` only while words are selected, else `pan-y`. The strip does not scroll while words are held at the edge.
+   - Whole strip: no word editing. A tap opens that slide, as today. A pinch elsewhere does what it does today.
+   - Order in `move` (LiveCanvas.tsx:950): handle, selected words, selected photo, strip.
+9. **Creator controls.** S/M/L, type pair, Aa/AA and align stay controls for the whole post.
+   - S/M/L: words with their own `s` keep it; all others follow. Put back returns a field to S/M/L.
+   - Aa/AA and type pair: the place stays, the box is measured again.
+   - Align: a field with its own `al` keeps it. `x` means left edge or middle depending on alignment, so switching start to centre would shift moved words by half their width. Store the alignment used in a new optional `a` on `Placed` and read `x` by it; missing means the template's own. Write `a` for Creator only.
+10. **Items per frame.** Item words can move at 1 per frame. At 2 or more they are locked, because after a reorder one item's name would lie on another's photo. Their places are kept and return at 1. Shared words can move at any number.
+11. **Hidden words** (Hide name, `show` off): nothing drawn, no box, place kept, as for an emptied field in 3a.
+12. **Outputs.** Share uses `draftInput` already, so places travel. Share in a format the person did not edit shows the template's own places. Status motion uses the settled map, as animation does in 3a.
+13. **Undo.** `edit` is in the draft and history.ts keeps whole drafts, so nothing new is stored. Slide removal, format switch, reorder and items per frame are each one step, and bring back places with slides.
+
+**Locked** (add to `PLACE_LOCKED`; let `isPlaceLocked` ignore the slide id, so `w0-dump.note` covers every slide):
+- Badge or tag sized by the words: `price` in every Creator post except where it is part of a joined line, cr-ba.before after.
+- On a stamp or in a row: cr-restock.word (also reaches a join), cr-restock name (its price badge follows it), all item words of cr-prices (dotted line, rows).
+- Drawn marks follow the words: w0-dump.note (arrow, underline).
+- Older: panorama.title (crosses a join); w0-wrapped.title outro ask, w1-scrapbook.n1 end, w1-trip.from to stops askSub, w1-besties.ask askSub, w1-birthday.wishSub, w1-beforeafter.lb la cta, dumpgrid.label, gridrun.title, catalogue.product. These come from a script (shapes changed when the words were halved); judge by eye, free those that look right.
+- Shop name, contact line and slide counter are not fields: not selectable, as today.
+
+**Tried** (throwaway, settled frame, sample words, most slides; one move per field):
+- 14 `defineSeq`: 147 fields, all found, all moved by the asked amount, no other words moved, none repeated, none across a join. No template needs to be left out.
+- 17 Creator templates: 380 filled fields, 33 without a box. Of those, 8 are part of a joined line (rule 7); the others are not drawn in that state. Moves were exact except cr-restock.word on 8 slides (probably stopped by the limits; it is locked).
+- 21 older ones (40 with layouts): 246 fields, 26 without a box: 25 not drawn in that layout, 1 is rule 7 (wrapped12.bye). Moves were exact except panorama.title and w0-wrapped.year (3 units off, cause not checked: look at it in 4-4).
+- Time for a 10-slide post, whole strip: 6 to 200 ms, cr-prices 252 ms (73 fields), on this machine; a phone is slower. One slide: at most 4.1 ms a draw, times its fields plus one.
+- One slide drawn alone gave the same strings at the same places as in the strip: 225 of 225 slides. Taking slide b1 out moved the words of b3 only in w0-tips, by 1 unit.
+- **Not tried:** fingers, real phone, Hindi, size and side wrap here, outputs, undo, drafts, Hide name. By eye: 13 slides of 7 templates, not moved.
+
+**STOP risks.** (a) Whole-strip lookup freezes a phone: rule 6; if one slide still takes over 100 ms on the phone, stop and report. (b) `b9` places lost on reopening: rule 3, test first. (c) Swipe breaks: rule 8; if swipe or tap checks of today fail, stop. (d) Side wrap was built for single posts: run `sizes` first; a field that fails goes to `SIDE_LOCKED`.
+
+**Build split** (about 100K tokens each):
+- **4-1 engine, carousels:** placed.ts, render.ts, shade.ts, moved.ts, codec.ts, seqEdit.ts, `qa/place-lab`. Rules 1, 2, 3, 5, 6 for `defineSeq`. Push the types and the area function first.
+- **4-2 screen, carousels:** LiveCanvas.tsx, WordBox.tsx, WordTools.tsx, word parts of Editor.tsx, strings. Rules 8, 13. Starts after that first push, beside the rest of 4-1. Waits for feat/edit-size-ui to be merged (same files).
+- **4-3 Creator:** placed.ts, panels/format.ts, panels/words.tsx, items.tsx, share/render.ts, the lab. Rules 4, 7, 9 to 12. After 4-1; beside 4-2 if it leaves Editor.tsx and LiveCanvas.tsx alone.
+- **4-4 older carousels** (about 50K): `@n` keys, locked list by eye, lab. After 4-3. Can be dropped without harm.
+Carousels can ship after 4-2; `canPlace` opens one group at a time.
+
+### Accept 4
+Script: 1. No `edit`: `place-lab same` and `same.mjs` with its Creator mode give 0 pixel differences against the build before, all templates; hashes only, run in parallel by group. 2. Accept 3a 2, 3, 5, 7 and 3b 2 to 5 for every unlocked field, first, middle and last slide, fewest and most slides, Hindi included. 3. A moved word on b3: remove b1, add, reorder (Creator): same spot on the same slide. Remove b3 and add: rule 2. 4. Ten slides, `b9` moved, saved, reopened: same picture. 5. No ink of a moved word on the next slide, in the strip and in each saved slide. 6. Slide alone, strip, saved image, Share file, Home card and a motion frame agree. 7. 4:5 to 9:16 to Reel and back, after a reorder: places right in each. 8. S/M/L, Aa/AA, align, type pair with moved words: rule 9. 9. Items 1, 2, 1: places return. 10. Repeated words move on all body slides. 11. Unselected swipe from a title moves the strip; a selected drag does not; today's swipe, tap, hold and photo-pan checks pass. 12. Twenty mixed edits with slide removal and format switch, undo all, redo all. 13. No lookup during a drag; one slide only per tap.
+Real phone: 14. Swipe through ten slides starting on the words: never catches. 15. Tap a word, drag, pinch: immediate, strip still. 16. Tap to ring under 100 ms on cr-prices and w5-album.
+
+**Owner question** (default goes ahead): words that repeat on every Creator slide, like the heading: move them on all slides together (recommended, slides keep matching) or only on the slide you touch?

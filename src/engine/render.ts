@@ -6,8 +6,8 @@ import { drawStrip, type StripChrome } from './strip';
 import { clearMarks, drawMarks } from './marks';
 import { enterStyle, restoreStyle, type TypeSel } from './typestyle';
 import { layoutOf, resolveGrid, type GridStyle, type ResolvedGrid } from './layout';
-import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, TILE_H, TILE_W, type Img, type SeqSlide, type Template } from './types';
-import { seqPages } from './seq';
+import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_H, SLIDE_W, TILE_H, TILE_W, type Img, type SeqSlide, type Template } from './types';
+import { defaultSeq, seqPages, slideOfKey } from './seq';
 import { planFor, evenPlan } from './beat/plan';
 import { beatClock } from './beat/clock';
 import { activeAt, compose, drift, driftOf, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
@@ -16,8 +16,8 @@ import { markLog, type CreatorDraw } from '../creator/contract';
 import { breaks, cleanText, solve, withWrapped, type Block, type Frame, type Plan } from './lines';
 import { beginTextLog, endTextLog, textLog, type LoggedBox } from './textlog';
 import { probe } from './probe';
-import { homePieces, withWraps, type Edit } from './placed';
-import { peek, withMoves } from './moved';
+import { forSlide, homePieces, slidesOfKey, withWraps, type Edit } from './placed';
+import { drawing, peek, withMoves } from './moved';
 import { shadesOf } from './shade';
 import { shrinkLog } from '../templates/wave0/kit';
 import { currentStyle } from './typestyle';
@@ -56,6 +56,8 @@ export type RenderInput = {
 
 /** Part of the design to show, in design units. Used to show one carousel slide or puzzle tile. */
 export type View = { x: number; w: number; y?: number; h?: number };
+/** One slide of a carousel. */
+export const slideView = (t: Template, i: number): View => ({ x: i * SLIDE_W, w: SLIDE_W, y: 0, h: t.seq?.slideH ?? SLIDE_H });
 
 function isLight(t: Template, accent: string, grid?: GridStyle) {
   return typeof t.light === 'function' ? t.light(accent, grid) : !!t.light;
@@ -83,14 +85,14 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   // Typed line breaks are tidied for drawing only; `typed` says some field has one (none: nothing below differs).
-  if (input.edit && !input.wrapped && !breaks.collect) input = withWraps(input);
+  if (input.edit && !input.wrapped && !breaks.collect) input = withWraps(input, view);
   const text = cleanText(input.text, input.wrapped?.keys);
   const typed = Object.values(text).some((v) => typeof v === 'string' && v.includes('\n'));
   if (text !== input.text) input = { ...input, text };
   // where the extra lines go, decided once for these words by dry runs of the whole frame
-  const plan = typed && !breaks.collect ? (givenPlan ?? planBreaks(input)) : null;
+  const plan = typed && !breaks.collect ? (givenPlan ?? planOf(input)) : null;
   // the words the person dragged (none: nothing below differs)
-  const pieces = input.edit && !breaks.collect ? homePieces(input) : null;
+  const pieces = input.edit && !breaks.collect ? homePieces(input, view) : null;
   // which of them need a shadow to stay readable (a dry run draws none)
   const shades = pieces && !peek.take && !textLog.on && !probe.on && !ladder.rec ? shadesOf(input, pieces) : null;
   const layout = inputLayout(input);
@@ -143,7 +145,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       if (markLog.on) markLog.base = g.getTransform();
       const template = () =>
         input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator, ...(part ? { part } : {}), ...(punch && punch !== 1 ? { punch } : {}) });
-      const draw = pieces ? () => withMoves(g, pieces, template, shades) : template;
+      const draw = pieces ? () => withMoves(g, pieces, template, shades, !!input.creator) : template;
       const wrapped = input.wrapped ? input.wrapped.keys.map((k) => input.text[k]) : null;
       withWrapped(wrapped, () => (typed ? withBreaks(g, plan, frameOf(input, w, h), draw) : draw()));
     } finally {
@@ -244,6 +246,9 @@ let creatorSeq = 0;
 if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdone', () => plans.clear());
 let planCanvas: HTMLCanvasElement | null = null;
 
+/** What a dry run draws: the whole design, or one slide of it. */
+const runSize = (input: RenderInput, slide?: number) => (slide === undefined ? designSize(input.template, inputLayout(input), inputSeqPages(input)) : { w: SLIDE_W, h: slideView(input.template, slide).h! });
+
 function planCanvasOf(w: number, h: number) {
   const cv = (planCanvas ??= document.createElement('canvas'));
   cv.width = Math.round(w / 2);
@@ -251,9 +256,11 @@ function planCanvasOf(w: number, h: number) {
   return cv;
 }
 
-/** The strings a frame draws, in design units. Nothing is drawn, and whatever dry run is under way is left as it was. */
-function dryRun(cv: HTMLCanvasElement, input: RenderInput, at: number): LoggedBox[] {
-  const { w } = designSize(input.template, inputLayout(input), inputSeqPages(input));
+/** The strings a frame draws, in design units. `slide`: only that slide, in its own units. Nothing is drawn, and whatever dry run is under way is left as it was. */
+function dryRun(cv: HTMLCanvasElement, input: RenderInput, at: number, slide?: number): LoggedBox[] {
+  const { w } = runSize(input, slide);
+  const only = drawing.only;
+  drawing.only = slide;
   const saved = { on: textLog.on, base: textLog.base, boxes: textLog.boxes, fields: textLog.fields, decor: textLog.decor, probe: probe.on, list: probe.list, shrunk: shrinkLog.length, marks: markLog.on };
   probe.on = true;
   probe.list = [];
@@ -265,9 +272,10 @@ function dryRun(cv: HTMLCanvasElement, input: RenderInput, at: number): LoggedBo
     textLog.decor = 0;
   } else beginTextLog(cv.width / w, Object.values(input.text));
   try {
-    keepCovers(() => renderFrame(cv, { ...input, watermark: false, strip: undefined, guides: false, marks: undefined, edit: undefined }, at));
+    keepCovers(() => renderFrame(cv, { ...input, watermark: false, strip: undefined, guides: false, marks: undefined, edit: undefined }, at, slide === undefined ? undefined : slideView(input.template, slide)));
     return textLog.boxes;
   } finally {
+    drawing.only = only;
     if (!nested) endTextLog();
     Object.assign(textLog, { on: saved.on, base: saved.base, boxes: saved.boxes, fields: saved.fields, decor: saved.decor });
     probe.on = saved.probe;
@@ -283,15 +291,15 @@ let givenPlan: Plan | null = null;
  * The strings of the settled frame with each of `texts` typed instead of the input's own words (placed.ts). Typed lines go where
  * `swap(string)` of the input's own words goes, so the breaks are not planned again for every one.
  */
-export function wordRuns(input: RenderInput, texts: { text: Record<string, string>; swap: (s: string) => string }[]): LoggedBox[][] {
-  const { w, h } = designSize(input.template, inputLayout(input), inputSeqPages(input));
-  const plan = Object.values(input.text).some((v) => v.includes('\n')) ? planBreaks(input) : null;
+export function wordRuns(input: RenderInput, texts: { text: Record<string, string>; swap: (s: string) => string }[], slide?: number): LoggedBox[][] {
+  const { w, h } = runSize(input, slide);
+  const plan = Object.values(input.text).some((v) => v.includes('\n')) ? planBreaks(input, slide) : null;
   const cv = planCanvasOf(w, h);
   const prev = givenPlan;
   try {
     return texts.map((t) => {
       givenPlan = plan && new Map([...plan, ...[...plan].map(([s, f]) => [t.swap(s), f] as const)]);
-      return dryRun(cv, { ...input, text: t.text }, STILL_TIME);
+      return dryRun(cv, { ...input, text: t.text }, STILL_TIME, slide);
     });
   } finally {
     givenPlan = prev;
@@ -302,14 +310,14 @@ export function wordRuns(input: RenderInput, texts: { text: Record<string, strin
  * Where each block of typed lines goes. Dry runs at the still moment, then (words a reel shows only at some moments) at other
  * times until every field with a break has been seen. Kept per words and look, so every frame of a video agrees.
  */
-function planBreaks(input: RenderInput): Plan {
+function planBreaks(input: RenderInput, slide?: number): Plan {
   let cid = 0;
   if (input.creator) cid = creatorIds.get(input.creator) ?? (creatorIds.set(input.creator, ++creatorSeq), creatorSeq);
-  const key = JSON.stringify([input.template.id, input.text, input.grid, input.type, input.seq, input.accent, input.reel?.len, cid, input.wrapped?.keys]);
+  const key = JSON.stringify([input.template.id, input.text, input.grid, input.type, input.seq, input.accent, input.reel?.len, cid, input.wrapped?.keys, slide]);
   let plan = plans.get(key);
   if (plan) return plan;
   plan = new Map();
-  const { w, h } = designSize(input.template, inputLayout(input), inputSeqPages(input));
+  const { w, h } = runSize(input, slide);
   const cv = planCanvasOf(w, h);
   const wanted = Object.values(input.text).filter((v) => v.includes('\n')).map((v) => v.toLowerCase());
   const total = inputSeconds(input);
@@ -319,7 +327,9 @@ function planBreaks(input: RenderInput): Plan {
     breaks.collect = blocks;
     breaks.photos = [];
     try {
-      words = dryRun(cv, input, at);
+      words = dryRun(cv, input, at, slide);
+      // blocks are found in strip units, words in the slide's own
+      if (slide) words = words.map((b) => ({ ...b, x: b.x + slide * SLIDE_W }));
     } finally {
       breaks.collect = null;
     }
@@ -329,6 +339,18 @@ function planBreaks(input: RenderInput): Plan {
   }
   if (plans.size > 40) plans.clear();
   plans.set(key, plan);
+  return plan;
+}
+
+/** The plan of a frame. Slides with words wrapped by us are planned one by one, so pulling a side never looks at the whole strip again. */
+function planOf(input: RenderInput): Plan {
+  const { template: t, wrapped } = input;
+  if (!t.seq || !wrapped) return planBreaks(input);
+  const text = cleanText(wrapped.text);
+  const plan = new Map(Object.values(text).some((v) => v.includes('\n')) ? planBreaks({ ...input, text, wrapped: undefined }) : []);
+  const seq = input.seq ?? defaultSeq(t.seq);
+  const on = t.id.startsWith('cr-') ? wrapped.keys.flatMap((k) => slidesOfKey(input, k)) : wrapped.keys.map((k) => slideOfKey(t, seq, k));
+  for (const i of new Set(on)) if (i >= 0) for (const [s, at] of planBreaks(forSlide({ ...input, wrapped: { ...wrapped, text } }, i), i)) plan.set(s, at);
   return plan;
 }
 

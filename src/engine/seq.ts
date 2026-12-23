@@ -12,6 +12,7 @@
  */
 import type { Field, Slide, SlideArgs, SeqSlide, Template, SeqSpec } from './types';
 import { closeStrip, openStrip } from './crop';
+import { drawing } from './moved';
 import { SLIDE_H, SLIDE_W } from './types';
 import type { SampleId } from './samples.data';
 import { byDate } from '../templates/datecopy';
@@ -364,7 +365,7 @@ export function defineSeq(base: SeqTemplate): Template {
           const p = list[i];
           const before = num0;
           num0 += p.slide.prints ?? p.slots.length;
-          if (!onScreen(ctx, i)) continue;
+          if (drawing.only !== undefined ? drawing.only !== i : !onScreen(ctx, i)) continue;
           let local = text;
           if (p.kind === 'body') {
             local = {};
@@ -372,10 +373,12 @@ export function defineSeq(base: SeqTemplate): Template {
           }
           ctx.save();
           const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before, prev: list[i - 1]?.slide };
+          drawing.slide = i;
           p.slide.draw(a);
           ctx.restore();
         }
       } finally {
+        drawing.slide = undefined;
         closeStrip();
       }
       spec.after?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H);

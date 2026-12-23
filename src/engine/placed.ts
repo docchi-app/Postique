@@ -5,16 +5,17 @@
 import { takesEnter } from './enter';
 import { cleanText, oneSpaced } from './lines';
 import type { HomePiece, Move } from './moved';
-import { wordRuns, type RenderInput } from './render';
+import { slideView, wordRuns, type RenderInput, type View } from './render';
 import { fontPx, type LoggedBox } from './textlog';
 import { graphemes, words } from './text';
-import { isCarousel, isPuzzle, STORY_H, SLIDE_W, type Template } from './types';
+import { defaultSeq, seqFields, seqOfLength, slideOfKey, slidesOf } from './seq';
+import { isCarousel, isPuzzle, SLIDE_H, STORY_H, SLIDE_W, type Field, type Template } from './types';
 
 /**
  * Where the person put one field's words. `x` is the block's left edge, middle or right edge (whichever the words are aligned by,
  * `WordBox.align`), `y` its top. For slice 3b: `s` letter size, `w` wrap width (design units), `al` how the rows line up.
  */
-export type Placed = { x: number; y: number; s?: number; w?: number; al?: WordAlign };
+export type Placed = { x: number; y: number; s?: number; w?: number; al?: WordAlign; /** Creator only: what `x` was measured by (the post's Align may change later). Missing: the template's own. */ a?: WordAlign };
 /** The person's own changes to the words of a draft: per layout id ('' when the template has no layouts), per field key. */
 export type Edit = {
   v: 1;
@@ -28,9 +29,9 @@ export type Box = { x: number; y: number; w: number; h: number };
 /** One string a template draws for a field: a line, or the whole field. */
 export type WordPiece = Box & { text: string; size: number; align: WordAlign; font?: string; fw?: number };
 /** All words of one field as the template places them, never with the person's move (see `placedBox` for that). */
-export type WordBox = Box & { key: string; align: WordAlign; /** Letter size of the largest piece, in design units. */ size: number; pieces: WordPiece[]; /** With a wrap width: the strings as the template itself breaks them. */ own?: WordPiece[] };
+export type WordBox = Box & { key: string; align: WordAlign; /** Creator: `placeAt` stores the alignment. */ creator?: true; /** The area these words stay in (`placeArea`). */ area: Box; /** Letter size of the largest piece, in design units. */ size: number; pieces: WordPiece[]; /** With a wrap width: the strings as the template itself breaks them. */ own?: WordPiece[] };
 
-/** Fields whose words are part of a shape (a tag, a ticket, a sticker): typing only. As template.field. */
+/** Fields whose words are part of a shape (a tag, a ticket, a sticker): typing only. As template.field; without the slide's id in a carousel. */
 export const PLACE_LOCKED = new Set(
   [
     // the shape is sized by the words
@@ -40,6 +41,18 @@ export const PLACE_LOCKED = new Set(
     'recap.s1 recap.s2 recap.s3 recap.l1 recap.l2 recap.l3',
     // drawn in several places
     'cover.badge sidebyside.labels',
+    // carousels: an arrow and an underline are drawn around the words
+    'w0-dump.note',
+    // the highlighter swipe behind the title stays where it is
+    'w0-tips.title',
+    // on a torn scrap of paper drawn for the words, which would stay behind empty
+    'w5-torn.title w5-torn.date w5-torn.note',
+    // Creator, for every format of the post: the badge or tag is sized by the words (`price` everywhere, see `isPlaceLocked`)
+    'cr-ba.before cr-ba.after',
+    // on a stamp; the price badge follows the name
+    'cr-restock.word cr-restock.name',
+    // rows with a dotted line to the price
+    'cr-prices.name cr-prices.note cr-prices.line cr-prices.who',
   ].flatMap((s) => s.split(' ')),
 );
 /** Fields that can be moved and sized but get no side handles, besides those that take no Enter (enter.ts). As template.field. */
@@ -47,23 +60,61 @@ export const SIDE_LOCKED = new Set<string>([
   // draws two rows at most and drops the rest
   'magrid.headline',
 ]);
-export const isPlaceLocked = (templateId: string, key: string) => PLACE_LOCKED.has(`${templateId}.${key}`);
+const isCreator = (templateId: string) => templateId.startsWith('cr-');
+/** The field of a key: words shown on several Creator slides have one place per kind of slide, `head@body` (also `@head`, `@tail`). */
+export const fieldOfKey = (key: string) => key.replace(/@(head|body|tail)$/, '');
+/** The words a key stands for (`head@body` has its own only while line breaks or test letters are put in, see `pageWords` in doc/compile.ts). */
+const textOf = (text: Record<string, string>, key: string) => text[key] ?? text[fieldOfKey(key)] ?? '';
+/** As listed: `b3.note` of a variable-slide carousel is `note`, on every slide and in every format of a Creator post. */
+const listed = (templateId: string, key: string) => `${isCreator(templateId) ? templateId.replace(/-(feed45|status916|reel916)$/, '') : templateId}.${fieldOfKey(key).replace(/^b\d+\./, '')}`;
+export const isPlaceLocked = (templateId: string, key: string) => PLACE_LOCKED.has(listed(templateId, key)) || (isCreator(templateId) && listed(templateId, key).endsWith('.price'));
+const perFrameOf = (input: Pick<RenderInput, 'template' | 'creator'>) => Math.max(1, input.creator?.perFrame ?? input.template.seq?.perPage ?? 1);
+/** Words the print frame writes by hand as well (`printCaption` in doc/draw.ts, a photo layer with `caption`), as template.field: one drag would move both. */
+const ON_PRINT = new Set(['cr-newin.label']);
+/** Is the frame chosen the print, and are these words on it too? By the draft's own frame only, whatever a photo falls back to. */
+export const isOnPrint = (input: Pick<RenderInput, 'template' | 'creator'>, key: string) => input.creator?.look.frame === 'print' && ON_PRINT.has(listed(input.template.id, key));
+/** Locked as the post is now: also words that are on the print too, and an item's words with two or more items per frame (after a reorder they would lie on another item's photo). Their places wait. */
+export const isLockedNow = (input: Pick<RenderInput, 'template' | 'creator'>, key: string) =>
+  isPlaceLocked(input.template.id, key) || isOnPrint(input, key) || (isCreator(input.template.id) && /^b\d+\./.test(key) && perFrameOf(input) > 1);
+
+const KINDS = ['head', 'body', 'tail'] as const;
+const every = new WeakMap<Template, Map<string, Field>>();
+/** Every field a post of this template can have: with its most slides in a variable-slide carousel (`t.fields` holds only the default number). */
+function fieldsOf(t: Template): Map<string, Field> {
+  if (!t.seq && !isCreator(t.id)) return new Map(t.fields.map((f) => [f.key, f]));
+  let m = every.get(t);
+  if (m) return m;
+  const list = t.seq ? seqFields(t, seqOfLength(t.seq, t.seq.max)) : t.fields;
+  // Creator: a field that is not an item's is shown on several slides, one place per kind of slide
+  m = new Map(list.flatMap((f): [string, Field][] => (isCreator(t.id) && !f.key.includes('.') ? KINDS.map((k) => [`${f.key}@${k}`, f]) : [[f.key, f]])));
+  every.set(t, m);
+  return m;
+}
 
 /** Do this field's words get side handles (a wrap width)? */
 export function hasSides(t: Template, key: string) {
-  const f = t.fields.find((x) => x.key === key);
-  return !!f && canPlace(t) && !isPlaceLocked(t.id, key) && !SIDE_LOCKED.has(`${t.id}.${key}`) && takesEnter(t.id, f);
+  const f = fieldsOf(t).get(key);
+  return !!f && takesPlaces(t) && !isPlaceLocked(t.id, key) && !SIDE_LOCKED.has(listed(t.id, key)) && takesEnter(t.id, f);
 }
 
-/** Can words be dragged on this template at all? Stories and single posts only: no carousel, puzzle, Creator post or beat reel. */
-export const canPlace = (t: Template) => !isCarousel(t) && !isPuzzle(t) && !t.beat && !t.id.startsWith('cr-');
+/** Can words be dragged on this template at all? For the screen; stories, single posts, the `defineSeq` carousels, Creator posts and Statuses; no puzzle, Creator Reel, older carousel or beat reel. */
+export const canPlace = (t: Template) => takesPlaces(t);
+/** Does the engine move words here? The above and the variable-slide carousels (`defineSeq`, Creator posts and Statuses), not Creator Reels and the older carousels. */
+export const takesPlaces = (t: Template) => (!isCarousel(t) || !!t.seq) && !isPuzzle(t) && !t.beat && (!isCreator(t.id) || !!t.seq);
 
 /** The area dragged words stay in: clear of the edges and of the app buttons (safezones.ts, `SHARES.story`). */
 export const PLACE_AREA: Box = { x: 12, y: STORY_H * 0.13, w: SLIDE_W - 24, h: STORY_H * 0.74 };
 
-/** `r` moved so all of it is inside the area; centred on an axis it is too big for. */
-export function clampBox(r: Box): Box {
-  const a = PLACE_AREA;
+/** The frame words are placed on: one slide of a carousel, else the whole picture. Places, boxes and snap lines count from its corner. */
+export const placeFrame = (t: Template): Box => ({ x: 0, y: 0, w: SLIDE_W, h: isCarousel(t) ? (t.seq?.slideH ?? SLIDE_H) : STORY_H });
+/** The area dragged words stay in on this template: a 4:5 slide has no app buttons on it, only its edges are kept clear. */
+export function placeArea(t: Template): Box {
+  const { h } = placeFrame(t);
+  return h === STORY_H ? PLACE_AREA : { x: 12, y: 12, w: SLIDE_W - 24, h: h - 24 };
+}
+
+/** `r` moved so all of it is inside the area `a`; centred on an axis it is too big for. */
+export function clampBox(r: Box, a: Box = PLACE_AREA): Box {
   const fit = (at: number, size: number, from: number, room: number) => (size > room ? from + (room - size) / 2 : Math.min(Math.max(at, from), from + room - size));
   return { ...r, x: fit(r.x, r.w, a.x, a.w), y: fit(r.y, r.h, a.y, a.h) };
 }
@@ -76,24 +127,25 @@ const share = { left: 0, center: 0.5, right: 1 };
 function scaleOf(b: WordBox, p?: Placed): number {
   if (!p?.s) return 1;
   const k = p.s / b.size;
-  const fits = Math.min(PLACE_AREA.w / b.w, PLACE_AREA.h / b.h);
+  const a = b.area;
+  const fits = Math.min(a.w / b.w, a.h / b.h);
   // a wrapped line may be up to one unit too wide (`wrapOf`): its letters stay as asked
-  return b.w * k > PLACE_AREA.w + 1 || b.h * k > PLACE_AREA.h + 1 ? Math.min(k, fits) : k;
+  return b.w * k > a.w + 1 || b.h * k > a.h + 1 ? Math.min(k, fits) : k;
 }
 /** Where a field's words are drawn now: at home without a place, else where the person put them, inside the limits. */
 export function placedBox(b: WordBox, p?: Placed): Box {
   if (!p) return { x: b.x, y: b.y, w: b.w, h: b.h };
   const k = scaleOf(b, p);
   const w = b.w * k;
-  return clampBox({ x: p.x - w * share[b.align], y: p.y, w, h: b.h * k });
+  return clampBox({ x: p.x - w * share[p.a ?? b.align], y: p.y, w, h: b.h * k }, b.area);
 }
 /** The place that puts the box's top left corner at (left, top), inside the limits. `old` keeps its size, width and rows. */
 export function placeAt(b: WordBox, left: number, top: number, old?: Placed): Placed {
   const k = scaleOf(b, old);
   const w = b.w * k;
   const h = b.h * k;
-  const r = clampBox({ x: left, y: top, w, h });
-  return { ...old, x: r.x + w * share[b.align], y: r.y };
+  const r = clampBox({ x: left, y: top, w, h }, b.area);
+  return { ...old, x: r.x + w * share[b.align], y: r.y, ...(b.creator ? { a: b.align } : {}) };
 }
 
 /** The rows of a block: strings side by side (or one over the other, a shadow) are one row. Top to bottom. */
@@ -155,10 +207,11 @@ export type SnapLine = { axis: 'x' | 'y'; at: number; from: number; to: number }
 /** Which parts of a box may snap on an axis: 0 its start, 0.5 its middle, 1 its end. A drag uses all, a side handle only its own side. */
 export type SnapParts = { x: number[]; y: number[] };
 const ALL_PARTS: SnapParts = { x: [0, 0.5, 1], y: [0, 0.5, 1] };
-const FRAME: Box = { x: 0, y: 0, w: SLIDE_W, h: STORY_H };
 
-/** How far to shift `r` on each axis so it snaps to the canvas middle, its own `home` or `others`, and the lines that show it. Never out of the area. */
-export function snapBox(r: Box, home: Box, others: Box[], parts: SnapParts = ALL_PARTS): { dx: number; dy: number; lines: SnapLine[] } {
+/** How far to shift `r` on each axis so it snaps to the canvas middle, its own `home` or `others`, and the lines that show it. Never out of the area. `t`: the template (missing: a story). */
+export function snapBox(r: Box, home: Box, others: Box[], parts: SnapParts = ALL_PARTS, t?: Template): { dx: number; dy: number; lines: SnapLine[] } {
+  const frame = t ? placeFrame(t) : { x: 0, y: 0, w: SLIDE_W, h: STORY_H };
+  const area = t ? placeArea(t) : PLACE_AREA;
   const one = (axis: 'x' | 'y') => {
     const [side, cross, depth] = axis === 'x' ? (['w', 'y', 'h'] as const) : (['h', 'x', 'w'] as const);
     let best: { by: number; line: SnapLine } | null = null;
@@ -169,11 +222,11 @@ export function snapBox(r: Box, home: Box, others: Box[], parts: SnapParts = ALL
           const by = at - (r[axis] + r[side] * p);
           if (Math.abs(by) > SNAP || (best && Math.abs(by) >= Math.abs(best.by) - 0.01)) continue;
           const there = { ...r, [axis]: r[axis] + by };
-          if (Math.abs(clampBox(there)[axis] - there[axis]) > 0.01) continue;
+          if (Math.abs(clampBox(there, area)[axis] - there[axis]) > 0.01) continue;
           best = { by, line: { axis, at, from: Math.min(r[cross], to[cross]), to: Math.max(r[cross] + r[depth], to[cross] + to[depth]) } };
         }
     };
-    look(FRAME, [0.5], [0.5]);
+    look(frame, [0.5], [0.5]);
     look(home, [0.5], [0.5]);
     for (const o of others) {
       look(o, [0.5], [0.5]);
@@ -186,9 +239,11 @@ export function snapBox(r: Box, home: Box, others: Box[], parts: SnapParts = ALL
   return { dx: x?.by ?? 0, dy: y?.by ?? 0, lines: [x, y].flatMap((s) => (s ? [s.line] : [])) };
 }
 
-type HasLayout = { grid?: { layout?: string } };
-/** The key of `edit.place` for a draft or an input. */
-export const placeLayout = (d: HasLayout) => d.grid?.layout ?? '';
+type HasLayout = { grid?: { layout?: string }; creator?: { fmt: string } };
+/** The formats of a Creator post, each with places of its own. */
+const CREATOR_AT = ['feed45', 'status916'];
+/** The key of `edit.place` for a draft or an input: its layout, or the format of a Creator post. */
+export const placeLayout = (d: HasLayout) => (d.creator ? (d.creator.fmt === 'story916' ? 'status916' : d.creator.fmt) : (d.grid?.layout ?? ''));
 /** The person's place for a field in the layout shown now. */
 export const placeOf = (d: HasLayout & { edit?: Edit }, key: string): Placed | undefined => d.edit?.place[placeLayout(d)]?.[key];
 /** `d.edit` with one field's place set (or taken away, for "Put back"). Undefined when nothing is left. */
@@ -201,19 +256,34 @@ export function withPlace(d: HasLayout & { edit?: Edit }, key: string, p: Placed
   return Object.keys(place).length ? { v: 1, place } : undefined;
 }
 
+/** `edit` without the places of body slide `id`, in every layout: the slide was taken out, and "+" gives its id again to a new one. */
+export function withoutSlide(edit: Edit | undefined, id: string): Edit | undefined {
+  if (!edit) return undefined;
+  const place = Object.fromEntries(
+    Object.entries(edit.place).flatMap(([at, mine]) => {
+      const left = Object.entries(mine).filter(([k]) => !k.startsWith(id + '.'));
+      return left.length ? [[at, Object.fromEntries(left)]] : [];
+    }),
+  );
+  return Object.keys(place).length ? { v: 1, place } : undefined;
+}
+
 /** The places of a saved draft that this template still understands. Anything else (another version, field or layout, a non-number) is dropped. */
 export function readEdit(raw: unknown, t: Template): Edit | undefined {
   const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
   const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
   const e = obj(raw);
-  const from = e?.v === 1 && canPlace(t) ? obj(e.place) : null;
+  // a Creator Reel moves nothing itself, but keeps the places of the post it came from
+  const from = e?.v === 1 && (takesPlaces(t) || isCreator(t.id)) ? obj(e.place) : null;
   if (!from) return undefined;
   const place: Edit['place'] = {};
-  for (const at of ['', ...(t.layouts ?? []).map((l) => l.id)]) {
+  for (const at of isCreator(t.id) ? CREATOR_AT : ['', ...(t.layouts ?? []).map((l) => l.id)]) {
     const fields = Object.hasOwn(from, at) ? obj(from[at]) : null;
     if (!fields) continue;
     const mine: Record<string, Placed> = {};
-    for (const { key } of t.fields) {
+    // a Creator Reel lacks some words of its post: any well-formed key waits there for the way back
+    const known = isCreator(t.id) && !t.seq ? Object.keys(fields).filter((k) => /^(b\d+\.\w+|\w+@(head|body|tail))$/.test(k)) : fieldsOf(t).keys();
+    for (const key of known) {
       const p = Object.hasOwn(fields, key) ? obj(fields[key]) : null;
       if (!p || !num(p.x) || !num(p.y)) continue;
       mine[key] = {
@@ -222,6 +292,7 @@ export function readEdit(raw: unknown, t: Template): Edit | undefined {
         ...(num(p.s) && p.s > 0 ? { s: p.s } : {}),
         ...(num(p.w) && p.w > 0 && num(p.s) && p.s > 0 ? { w: p.w } : {}),
         ...(p.al === 'left' || p.al === 'center' || p.al === 'right' ? { al: p.al } : {}),
+        ...(isCreator(t.id) && (p.a === 'left' || p.a === 'center' || p.a === 'right') ? { a: p.a } : {}),
       };
     }
     if (Object.keys(mine).length) place[at] = mine;
@@ -239,12 +310,28 @@ export function carryPlaces(e: Edit | undefined, from: string, to: string): Edit
   return { ...e, place: { ...e.place, [to]: { ...structuredClone(old), ...e.place[to] } } };
 }
 
+/** The places with the item ids `from` (in display order) renamed to b1, b2 …, as a Creator post's words are on the way to a Reel. Places of other items go. */
+export function renumberPlaces(e: Edit | undefined, from: string[]): Edit | undefined {
+  if (!e) return undefined;
+  const to = new Map(from.map((id, i) => [id, `b${i + 1}`]));
+  const place = Object.fromEntries(
+    Object.entries(e.place).flatMap(([at, mine]) => {
+      const left = Object.entries(mine).flatMap(([k, p]): [string, Placed][] => {
+        const id = /^b\d+(?=\.)/.exec(k)?.[0];
+        return !id ? [[k, p]] : to.has(id) ? [[to.get(id)! + k.slice(id.length), p]] : [];
+      });
+      return left.length ? [[at, Object.fromEntries(left)]] : [];
+    }),
+  );
+  return Object.keys(place).length ? { v: 1, place } : undefined;
+}
+
 /** The same places, whatever the order they were made in? */
 export function sameEdit(a?: Edit, b?: Edit) {
   if (a === b) return true;
   const list = (e?: Edit) =>
     Object.entries(e?.place ?? {})
-      .flatMap(([at, fields]) => Object.entries(fields).map(([key, p]) => JSON.stringify([at, key, p.x, p.y, p.s ?? null, p.w ?? null, p.al ?? null])))
+      .flatMap(([at, fields]) => Object.entries(fields).map(([key, p]) => JSON.stringify([at, key, p.x, p.y, p.s ?? null, p.w ?? null, p.al ?? null, p.a ?? null])))
       .sort()
       .join();
   return list(a) === list(b);
@@ -297,23 +384,78 @@ if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdo
 /** For the lab: how many times the words were looked for (a drag must not add to it). */
 export const placeStats = { finds: 0 };
 
-function find(input: RenderInput): Found {
+/* One slide of a carousel is looked at alone (`slide`, its place in the post): only it is drawn, only its own fields are changed, and
+   everything found is in the slide's own units. The strip position is added in `homePieces`, for drawing. */
+type On = number | undefined;
+const seqOf = (input: RenderInput) => input.seq ?? defaultSeq(input.template.seq!);
+/** The fields whose words each slide shows. Creator: the shared ones first, so a joined line belongs to them. */
+function keysBySlide(input: RenderInput): string[][] {
+  const t = input.template;
+  const per = perFrameOf(input);
+  const cr = isCreator(t.id);
+  const tpl = !cr || per === (t.seq!.perPage ?? 1) ? t : { ...t, seq: Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(t.seq!), perPage: { value: per } }) as NonNullable<Template['seq']> };
+  return slidesOf(tpl, seqOf(input), input.wrapped?.text ?? input.text).map((ps) => [
+    ...(cr ? (t.seq!.shared ?? []).map((f) => `${f.key}@${ps[0].kind}`) : []),
+    ...ps.flatMap((p) => p.slide.fields.map((f) => (p.id ? `${p.id}.${f.key}` : f.key))),
+  ]);
+}
+const keysOn = (input: RenderInput, i: number) => keysBySlide(input)[i] ?? [];
+/** The slides a key is on: one, or for `head@body` every body slide. */
+export const slidesOfKey = (input: RenderInput, key: string) => keysBySlide(input).flatMap((ks, i) => (ks.includes(key) ? [i] : []));
+const kitIds = new WeakMap<object, number>();
+let kitSeq = 0;
+/** What a Creator post's look depends on, for cache keys (without the clock of a motion frame: words are looked up on the settled one). */
+export function creatorKey(c: RenderInput['creator']) {
+  if (!c) return null;
+  const { kit, mo: _, ...rest } = c;
+  return [kitIds.get(kit) ?? (kitIds.set(kit, ++kitSeq), kitSeq), rest];
+}
+/** The input of the settled frame. */
+export const settled = (input: RenderInput): RenderInput => (input.creator?.mo ? { ...input, creator: { ...input.creator, mo: undefined } } : input);
+/** The slide a field is on. Undefined: this template has no slides, or not this one now (its slide was taken out). */
+const slideOn = (input: RenderInput, key: string): On => {
+  if (!input.template.seq) return undefined;
+  if (isCreator(input.template.id)) return slidesOfKey(input, key)[0];
+  const i = slideOfKey(input.template, seqOf(input), key);
+  return i < 0 ? undefined : i;
+};
+/** The slides with a place (no slides: `undefined`, the whole picture); with `view`, only those it shows. */
+function slidesWith(input: RenderInput, mine: Record<string, Placed>, view?: View): On[] {
+  if (!input.template.seq) return [undefined];
+  const at = isCreator(input.template.id)
+    ? new Set(keysBySlide(input).flatMap((ks, i) => (ks.some((k) => Object.hasOwn(mine, k)) ? [i] : [])))
+    : new Set(Object.keys(mine).map((k) => slideOn(input, k)).filter((i) => i !== undefined));
+  return [...at].filter((i) => !view || ((i + 1) * SLIDE_W > view.x && i * SLIDE_W < view.x + view.w)).sort((a, b) => a - b);
+}
+/** The input as slide `i` needs it: our line breaks only in its own words, so nothing done on another slide asks for a new look. */
+export function forSlide(input: RenderInput, i: On): RenderInput {
+  const w = input.wrapped;
+  if (i === undefined || !w) return input;
+  const own = keysOn(input, i).filter((k) => w.keys.includes(k));
+  return { ...input, text: { ...w.text, ...Object.fromEntries(own.map((k) => [k, input.text[k]])) }, wrapped: own.length ? { keys: own, text: w.text } : undefined };
+}
+
+function find(whole: RenderInput, slide?: On): Found {
+  const input = settled(forSlide(whole, slide));
   const text = cleanText(input.text, input.wrapped?.keys);
-  const id = JSON.stringify([input.template.id, text, input.wrapped?.keys, input.grid, input.type, input.accent, input.photos.map((p) => p && [Math.round((p.w / p.h) * 100), !!p.ph])]);
+  const id = JSON.stringify([input.template.id, text, input.wrapped?.keys, input.grid, input.type, input.accent, slide, input.seq, creatorKey(input.creator), input.photos.map((p) => p && [Math.round((p.w / p.h) * 100), !!p.ph])]);
   const old = found.get(id);
   if (old) return old;
   placeStats.finds++;
-  const keys = Object.keys(text).filter((k) => text[k]?.trim());
-  const all = Object.values(text).join(' ');
+  const here = slide === undefined ? Object.keys(text) : keysOn(input, slide);
+  const keys = here.filter((k) => textOf(text, k).trim());
+  const all = here.map((k) => textOf(text, k)).join(' ');
   const runs = wordRuns(
     { ...input, text },
     ['', ...keys].map((key) => {
       if (!key) return { text, swap: (s: string) => s };
-      const swap = swapper(text[key], all);
-      const other = swap(text[key]);
+      const words = textOf(text, key);
+      const swap = swapper(words, all);
+      const other = swap(words);
       // nothing to swap (an emoji, a dash): a letter instead
-      return { text: { ...text, [key]: other === text[key] ? 'x' : other }, swap };
+      return { text: { ...text, [key]: other === words ? 'x' : other }, swap };
     }),
+    slide,
   );
   const a = runs[0];
   const owner = new Map<LoggedBox, string>();
@@ -322,7 +464,8 @@ function find(input: RenderInput): Found {
   });
   // the same words again inside a fixed line ("THANK YOU, 2026" below recap's big year) stay with that line
   const plain = (v: string) => v.replace(/[^\p{L}\p{M}\p{N}]+/gu, '').toLowerCase();
-  for (const key of keys) {
+  // (a Creator line joined from several fields stays one block, moved by its first field)
+  for (const key of isCreator(input.template.id) ? [] : keys) {
     const mine = a.filter((b) => owner.get(b) === key);
     const own = plain(text[key]);
     if (own && mine.some((b) => plain(b.text) === own)) for (const b of mine) if (plain(b.text) !== own && plain(b.text).includes(own)) owner.delete(b);
@@ -333,7 +476,7 @@ function find(input: RenderInput): Found {
     if (!mine.length) return [];
     const x = Math.min(...mine.map((p) => p.x));
     const y = Math.min(...mine.map((p) => p.y));
-    return [{ key, x, y, w: Math.max(...mine.map((p) => p.x + p.w)) - x, h: Math.max(...mine.map((p) => p.y + p.h)) - y, align: mine[0].align, size: Math.max(...mine.map((p) => p.size)), pieces: mine }];
+    return [{ key, ...(isCreator(input.template.id) ? { creator: true as const } : {}), area: placeArea(input.template), x, y, w: Math.max(...mine.map((p) => p.x + p.w)) - x, h: Math.max(...mine.map((p) => p.y + p.h)) - y, align: mine[0].align, size: Math.max(...mine.map((p) => p.size)), pieces: mine }];
   });
   const out = { boxes, all: pieces };
   if (found.size > 80) found.clear();
@@ -385,21 +528,22 @@ const wraps = new Map<string, string | null>();
 if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdone', () => wraps.clear());
 
 /** The words of a field with our breaks for its size and wrap width; null when the template's own lines stay. */
-function wrapOf(base: RenderInput, b: WordBox, p: Placed): string | null {
+function wrapOf(base: RenderInput, b: WordBox, p: Placed, slide: On): string | null {
+  const area = b.area;
   if (!p.s || !hasSides(base.template, b.key)) return null;
   // sized words without a width of their own still never run out of the picture
-  if (!p.w && b.w * (p.s / b.size) <= PLACE_AREA.w + 1) return null;
-  const width = Math.min(p.w ?? PLACE_AREA.w, PLACE_AREA.w);
-  const text = base.text[b.key];
+  if (!p.w && b.w * (p.s / b.size) <= area.w + 1) return null;
+  const width = Math.min(p.w ?? area.w, area.w);
+  const text = textOf(base.text, b.key);
   const q = biggest(b);
-  const id = JSON.stringify([base.template.id, base.grid, base.type, b.key, text, q.font, q.fw, q.text, q.size, p.s, width]);
+  const id = JSON.stringify([base.template.id, base.grid, base.type, slide, base.seq, creatorKey(base.creator), b.key, text, q.font, q.fw, q.text, q.size, p.s, width]);
   const old = wraps.get(id);
   if (old !== undefined) return old;
   const of = ruler(q, p.s);
   let out = breakAt(text, width + 0.5, of);
   // what the template really draws has the last word: a template may set the lines in another font or add marks
   for (let i = 0, aim = width; i < 4; i++) {
-    const now = find(withText(base, base.text, b.key, out)).boxes.find((x) => x.key === b.key);
+    const now = find(withText(base, base.wrapped?.text ?? base.text, b.key, out), slide).boxes.find((x) => x.key === b.key);
     const w = now ? now.w * (p.s / now.size) : 0;
     if (w <= width + 1) break;
     aim *= Math.min(0.97, width / w);
@@ -412,47 +556,63 @@ function wrapOf(base: RenderInput, b: WordBox, p: Placed): string | null {
   return out;
 }
 
-/** The input with line breaks put into the words of every field that has a wrap width. The same input when there is none. */
-export function withWraps(input: RenderInput): RenderInput {
+/** The places that count now: in this layout or format, without those of locked words. */
+function placesNow(input: RenderInput): Record<string, Placed> | undefined {
   const mine = input.edit?.place[placeLayout(input)];
-  if (!mine || input.wrapped || !canPlace(input.template) || !Object.values(mine).some((p) => p.s)) return input;
+  return mine && isCreator(input.template.id) ? Object.fromEntries(Object.entries(mine).filter(([k]) => !isLockedNow(input, k))) : mine;
+}
+/** The input with line breaks put into the words of every field that has a wrap width. The same input when there is none. `view`: only of the slides it shows. */
+export function withWraps(input: RenderInput, view?: View): RenderInput {
+  const mine = placesNow(input);
+  if (!mine || input.wrapped || !takesPlaces(input.template) || !Object.values(mine).some((p) => p.s)) return input;
   const base = { ...input, text: cleanText(input.text) };
   let out = input;
-  for (const b of find(base).boxes) {
-    const p = Object.hasOwn(mine, b.key) ? mine[b.key] : undefined;
-    const v = p ? wrapOf(base, b, p) : null;
-    if (v !== null) out = withText(out, input.text, b.key, v);
-  }
+  for (const i of slidesWith(input, mine, view))
+    for (const b of find(base, i).boxes) {
+      const p = Object.hasOwn(mine, b.key) && !out.wrapped?.keys.includes(b.key) ? mine[b.key] : undefined;
+      const v = p ? wrapOf(base, b, p, i) : null;
+      if (v !== null) out = withText(out, input.text, b.key, v);
+    }
   return out;
 }
 
 /** The boxes as drawn with the wraps of `input.edit`, and where the template puts the words without any. */
-function homes(input: RenderInput): { base: Found; now: Found; wrapped: string[] } {
-  const w = withWraps(input);
-  const base = find({ ...w, text: w.wrapped?.text ?? w.text, wrapped: undefined });
-  return { base, now: w.wrapped ? find(w) : base, wrapped: w.wrapped?.keys ?? [] };
+function homes(input: RenderInput, slide: On): { base: Found; now: Found; wrapped: string[] } {
+  const w = forSlide(withWraps(input, slide === undefined ? undefined : slideView(input.template, slide)), slide);
+  const base = find({ ...w, text: w.wrapped?.text ?? w.text, wrapped: undefined }, slide);
+  return { base, now: w.wrapped ? find(w, slide) : base, wrapped: w.wrapped?.keys ?? [] };
 }
 
 /**
  * The boxes of every field with words on the settled frame, where the template puts them. Cached; a dragged place never changes them.
  * A field with a wrap width is given with its own lines, so pass the input with the `edit` that `placedBox` is asked about.
+ * Carousels: the boxes of slide `slide` (0 = the cover), in that slide's own units. Always pass it there: one slide is quick, a strip is not.
  */
-export function wordBoxes(input: RenderInput): WordBox[] {
-  if (!canPlace(input.template)) return [];
-  const { base, now, wrapped } = homes(input);
+export function wordBoxes(input: RenderInput, slide?: number): WordBox[] {
+  if (!takesPlaces(input.template) || (input.template.seq && slide === undefined)) return [];
+  const { base, now, wrapped } = homes(input, input.template.seq ? slide : undefined);
   return base.boxes.map((b) => {
     const mine = wrapped.includes(b.key) && now.boxes.find((x) => x.key === b.key);
     return mine ? { ...mine, own: b.pieces } : b;
   });
 }
 
-/** For `renderFrame`: every string of the frame with the move of its field. Null when no word of this layout was dragged. */
-export function homePieces(input: RenderInput): HomePiece[] | null {
-  const mine = input.edit?.place[placeLayout(input)];
-  if (!mine || !canPlace(input.template)) return null;
+/** For `renderFrame`: every string of the frame with the move of its field. Null when no word of this layout was dragged. Carousels: of the slides with a place that `view` shows. */
+export function homePieces(input: RenderInput, view?: View): HomePiece[] | null {
+  const mine = placesNow(input);
+  if (!mine || !takesPlaces(input.template)) return null;
   const keys = Object.keys(mine).filter((k) => !isPlaceLocked(input.template.id, k));
   if (!keys.length) return null;
-  const { base, now, wrapped } = homes(input);
+  const all = slidesWith(input, Object.fromEntries(keys.map((k) => [k, mine[k]])), view).flatMap((slide) => {
+    const found = piecesOn(input, mine, keys, slide) ?? [];
+    if (slide === undefined) return found;
+    const X = slide * SLIDE_W;
+    return found.map((p) => ({ ...p, slide, x: p.x + X, move: p.move && { ...p.move, x: p.move.x + X - p.move.k * X } }));
+  });
+  return all.length ? all : null;
+}
+function piecesOn(input: RenderInput, mine: Record<string, Placed>, keys: string[], slide: On): HomePiece[] | null {
+  const { base, now, wrapped } = homes(input, slide);
   const moves = new Map<string, (p: WordPiece) => Move>();
   for (const b of now.boxes) {
     const own = keys.includes(b.key);
@@ -475,7 +635,16 @@ export function homePieces(input: RenderInput): HomePiece[] | null {
 
 /* ---------- For the screen: size, side handles, line up ---------- */
 
-const fieldBox = (input: RenderInput, key: string, p: Placed | undefined) => wordBoxes({ ...input, edit: withPlace(input, key, p) }).find((b) => b.key === key);
+const fieldBox = (input: RenderInput, key: string, p: Placed | undefined) => {
+  const at = { ...input, edit: withPlace(input, key, p) };
+  if (!isCreator(input.template.id)) return wordBoxes(at, slideOn(input, key)).find((b) => b.key === key);
+  // a repeated word: the first slide that draws it
+  for (const i of slidesOfKey(input, key)) {
+    const b = wordBoxes(at, i).find((x) => x.key === key);
+    if (b) return b;
+  }
+  return undefined;
+};
 /** The smallest letter: 26 px in the saved file (1080 px across). */
 export const MIN_LETTER = (26 * SLIDE_W) / 1080 + 0.01;
 
@@ -487,15 +656,16 @@ export function sizeRange(input: RenderInput, key: string): { min: number; max: 
   const p = placeOf(input, key);
   const home = fieldBox(input, key, undefined);
   if (!home) return null;
+  const area = home.area;
   const small = Math.min(...home.pieces.map((q) => q.size));
   const min = (MIN_LETTER * home.size) / small;
-  const room = Math.min((PLACE_AREA.w * home.size) / home.w, (PLACE_AREA.h * home.size) / home.h);
+  const room = Math.min((area.w * home.size) / home.w, (area.h * home.size) / home.h);
   let max = Math.min(home.size * 6, p?.w ? home.size * 6 : room);
   if (p?.w) {
     const fits = (s: number) => {
       const at = { ...p, s };
       const b = fieldBox(input, key, at);
-      return !!b && b.w * (s / b.size) <= PLACE_AREA.w + 0.5 && b.h * (s / b.size) <= PLACE_AREA.h + 0.5;
+      return !!b && b.w * (s / b.size) <= area.w + 0.5 && b.h * (s / b.size) <= area.h + 0.5;
     };
     if (!fits(max)) {
       let lo = min;
@@ -527,16 +697,16 @@ export function resized(input: RenderInput, key: string, s: number, range = size
  * Narrowest and widest wrap width of a field at the size it has now. Narrowest is the longest word, or where the rows would be
  * higher than the whole area. Null: no side handles.
  */
-export function widthRange(input: RenderInput, key: string): { min: number; max: number } | null {
+export function widthRange(input: RenderInput, key: string): { min: number; max: number; room: Room } | null {
   const p = placeOf(input, key);
   const b = hasSides(input.template, key) ? fieldBox(input, key, p) : undefined;
   if (!b) return null;
   // as drawn: quote marks and a tilt make the block wider than its longest word
   const thin: Placed = { ...(p ?? { x: 0, y: 0 }), s: p?.s ?? b.size, w: 1 };
   const least = fieldBox(input, key, thin);
-  let min = Math.min(PLACE_AREA.w, least ? least.w * (thin.s! / least.size) : b.w);
+  let min = Math.min(b.area.w, least ? least.w * (thin.s! / least.size) : b.w);
   const from = placedBox(b, p);
-  const room = Math.max(from.h, PLACE_AREA.h) + 0.5;
+  const room = Math.max(from.h, b.area.h) + 0.5;
   const fits = (w: number) => {
     const to = fieldBox(input, key, { ...thin, w });
     return !to || to.h * (thin.s! / to.size) <= room;
@@ -550,12 +720,53 @@ export function widthRange(input: RenderInput, key: string): { min: number; max:
     }
     min = hi;
   }
-  return { min, max: PLACE_AREA.w };
+  return { min, max: b.area.w, room: roomRound(input, key, from) };
+}
+
+/** How far a block can grow up and down before it reaches other words or the end of its area. */
+type Room = { up: number; down: number };
+/** Kept free between a block that grows and other words, where there is that much. */
+const WORD_GAP = 8;
+/** The room above and below `box`, where a field's words are now: to the nearest string over or under it, of another field or fixed. */
+function roomRound(input: RenderInput, key: string, box: Box): Room {
+  const area = placeArea(input.template);
+  const out: Room = { up: box.y - area.y, down: area.y + area.h - box.y - box.h };
+  const mine = placesNow(input) ?? {};
+  // words shown on several slides have one place: they mind their neighbours on each
+  for (const slide of !input.template.seq ? [undefined] : isCreator(input.template.id) ? slidesOfKey(input, key) : [slideOn(input, key)]) {
+    const boxes = wordBoxes(input, slide);
+    if (!boxes.some((b) => b.key === key)) continue;
+    const others = [
+      ...boxes.filter((b) => b.key !== key).flatMap((b) => placedPieces(b, isPlaceLocked(input.template.id, b.key) ? undefined : mine[b.key])),
+      ...homes(input, slide).now.all.filter((q) => !q.key && HAS_LETTER.test(q.text)),
+    ];
+    for (const o of others) {
+      if (Math.min(o.x + o.w, box.x + box.w) <= Math.max(o.x, box.x)) continue;
+      const above = o.y + o.h / 2 < box.y + box.h / 2;
+      const gap = above ? box.y - o.y - o.h : o.y - box.y - box.h;
+      // these already lie on each other: no side to keep clear
+      if (gap < -0.5 * Math.min(o.h, box.h)) continue;
+      const side = above ? 'up' : 'down';
+      out[side] = Math.min(out[side], gap - WORD_GAP);
+    }
+  }
+  return out;
+}
+/**
+ * How far the top of a block goes up when it becomes `more` higher: away from what is nearest, and past the room there is on that
+ * side the rest goes to the other. Always the same for the same `more`, so nothing jumps while a finger drags.
+ */
+function growUp({ up, down }: Room, more: number): number {
+  if (more <= 0) return down < up ? more : 0;
+  const [far, near] = [Math.max(0, up, down), Math.max(0, Math.min(up, down))];
+  const away = more <= far ? more : Math.max(far, more - near);
+  return down < up ? away : more - away;
 }
 
 /**
- * The place of a field after its `side` was pulled so the wrap width is `w`: the letters keep their size, the other side and the
- * top stay. With no room below for more rows the block moves up, just enough to stay in the area.
+ * The place of a field after its `side` was pulled so the wrap width is `w`: the letters keep their size, the other side stays.
+ * More rows grow away from the nearest other words or edge (`growUp`), fewer give the room back the same way. `range`: as asked when
+ * the drag started. Only the place that comes out is kept, so drafts made before look as they did.
  */
 export function pulled(input: RenderInput, key: string, side: 'left' | 'right', w: number, range = widthRange(input, key)): Placed | undefined {
   const p = placeOf(input, key);
@@ -565,7 +776,7 @@ export function pulled(input: RenderInput, key: string, side: 'left' | 'right', 
   const next: Placed = { ...(p ?? { x: 0, y: 0 }), s: p?.s ?? b.size, w: Math.min(Math.max(w, range.min), range.max) };
   const to = fieldBox(input, key, next) ?? b;
   const r = placedBox(to, next);
-  return placeAt(to, side === 'right' ? from.x : from.x + from.w - r.w, from.y, next);
+  return placeAt(to, side === 'right' ? from.x : from.x + from.w - r.w, from.y - growUp(range.room, r.h - from.h), next);
 }
 
 /** Can the rows of this block be lined up (two or more)? */

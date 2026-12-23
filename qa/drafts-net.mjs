@@ -109,7 +109,7 @@ async function flow(url, feature) {
     await p.waitForTimeout(2000);
     await p.locator('.v2-bar .v2-tool:nth-child(2)').click();
     await p.waitForTimeout(400);
-    await p.locator('.a-sheet .fields input').first().fill('hello there');
+    await p.locator('.a-sheet .fields input[data-key]').first().fill('hello there');
     await p.waitForTimeout(1500);
   };
   const exportFiles = async () => {
