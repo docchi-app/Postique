@@ -24,3 +24,4 @@
 ## Owner preferences
 - One message per finished thing; done or blocked only; questions batched (≤4) with a recommendation; say "created/updated", never "published". Think deeply before showing plans.
 - New features need the owner's OK before main. Small fixes: one review round at most.
+- (22 Dec) The Counter worker deploy hung 6 h and was cancelled on every run from 16 Dec: trending tests read the repo's own "off" block file, failed, and left a test server open, so `node --test` never ended. Tests now use their own file, servers are unref'd, the job has a 10 min limit. After a release check worker.yml too, not only Pages.

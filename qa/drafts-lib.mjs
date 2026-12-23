@@ -169,7 +169,7 @@ export function seed(page, items) {
               status: it.status ?? 'draft',
               bytes: it.bytes ?? 6 * 1048576,
               snap: snaps[k],
-              photoIds: [],
+              photoIds: it.photoIds ?? [],
               have: it.have ?? 3,
               total: it.total ?? 8,
             });

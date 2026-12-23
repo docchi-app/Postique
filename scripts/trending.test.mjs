@@ -102,11 +102,11 @@ function serve(routes) {
       if (!r) return res.writeHead(404).end();
       if (r.auth && req.headers.authorization !== 'Bearer ' + r.auth) return res.writeHead(401).end();
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(r.body));
-    }).listen(0, '127.0.0.1', () => ok({ srv, base: 'http://127.0.0.1:' + srv.address().port }));
+    }).unref().listen(0, '127.0.0.1', () => ok({ srv, base: 'http://127.0.0.1:' + srv.address().port }));
   });
 }
 function cli(args, env = {}) {
-  args = [...args, '--ids', IDS_FILE];
+  args = [...args, '--ids', IDS_FILE, '--block', BLOCK_FILE]; // a test's own --block comes first and wins
   return new Promise((ok) => {
     const p = spawn(process.execPath, ['scripts/trending.mjs', ...args], { env: { ...process.env, TRENDING_READ_KEY: '', TRENDING_FLAG: '', ...env } });
     let out = '';
@@ -118,6 +118,9 @@ function cli(args, env = {}) {
 const tmp = () => join(mkdtempSync(join(tmpdir(), 'trend-')), 'dist', 'trending', 'v1.json');
 const IDS_FILE = join(mkdtempSync(join(tmpdir(), 'trend-ids-')), 'ids.json');
 writeFileSync(IDS_FILE, JSON.stringify(IDS));
+// Not the repo's own file: that one is "off" until launch, and the tests must not depend on it.
+const BLOCK_FILE = join(mkdtempSync(join(tmpdir(), 'trend-on-')), 'block.json');
+writeFileSync(BLOCK_FILE, JSON.stringify({ block: [] }));
 const LIVE = { v: 1, day: '2026-12-15', items: [{ id: 'a', rank: 1 }] };
 
 test('cli: no counter url and no key and no live file: exits 0, writes nothing', async () => {
@@ -175,7 +178,7 @@ test('cli: off switch is repo state (TRENDING_OFF or "off" in the block file), n
 
 test('cli: live file unreadable (5xx) is not special: the counter still ranks', async () => {
   const rows = mk(steady());
-  const srv = createServer((req, res) => (req.url.startsWith('/x') ? res.writeHead(200).end(JSON.stringify({ rows })) : res.writeHead(500).end()));
+  const srv = createServer((req, res) => (req.url.startsWith('/x') ? res.writeHead(200).end(JSON.stringify({ rows })) : res.writeHead(500).end())).unref(); // a failed check must end the run, not leave it waiting on this server
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + srv.address().port;
   const out = tmp();

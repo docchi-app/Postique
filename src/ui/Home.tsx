@@ -40,7 +40,7 @@ type Props = {
   /** Drafts: open one, see them all (Settings › Drafts), and the Settings page itself. */
   onOpenDraft: (id: string) => void;
   /** Creator: open a post built in memory (saved as a draft on the first change). */
-  onOpenNew: (d: Draft) => Promise<void> | void;
+  onOpenNew: (d: Draft, resume?: boolean) => Promise<void> | void;
   onSeeAll: () => void;
   onSettings: () => void;
   /** A tap on a "new designs" notification: show the side holding the first new card and scroll to it. */

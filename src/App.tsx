@@ -463,9 +463,12 @@ export function App() {
     window.scrollTo(0, 0);
   };
 
-  const open = (t: Template) => openNew(newDraft(t));
-  /** Opens a post that exists only in memory (a template's fresh draft, or a Creator post built from the kit): it becomes a draft on the first real change. */
-  const openNew = async (fresh: Draft) => {
+  const open = (t: Template) => openNew(newDraft(t), true);
+  /**
+   * Opens a post that exists only in memory (a template's fresh draft, or a Creator post built from the kit): it becomes a draft on the first real change.
+   * With `resume`, an unfinished draft of the same template without the person's photos is continued instead (`fresh` stays the fallback).
+   */
+  const openNew = async (fresh: Draft, resume = false) => {
     if (opening.current || draftRef.current) return;
     haptic();
     keepSamples();
@@ -474,6 +477,13 @@ export function App() {
     history.pushState(stateOf({ editor: fresh.tpl.id }), '');
     savedDraft.current = fresh;
     opening.current = fresh;
+    if (resume) {
+      const id = await db.unfinishedOf(fresh.tpl.id);
+      if (opening.current !== fresh) return;
+      if (id && (await restore(id, fresh, true))) return;
+      if (opening.current !== fresh) return;
+      savedDraft.current = fresh;
+    }
     await preload(fresh);
     // Back was pressed meanwhile: the open was dropped.
     if (opening.current !== fresh) return;
@@ -494,50 +504,61 @@ export function App() {
     opening.current = token;
     // Set at once, before reading the phone, so a back press during the read cancels the open (see `opening`).
     history.pushState(stateOf({ editor: id }), '');
+    await restore(id, token);
+  };
+  /**
+   * Reads a draft back and shows it, for the open that holds `token`. With `quiet` (the person tapped a template, not this draft) an unreadable draft
+   * says nothing and returns false, and the caller opens the template fresh. True otherwise: shown, cancelled by Back, or the failure was reported.
+   */
+  const restore = async (id: string, token: object, quiet = false): Promise<boolean> => {
     let rec: db.DraftRecord | undefined;
     try {
       rec = await db.getDraft(id);
     } catch {
       rec = undefined;
     }
-    if (opening.current !== token) return;
+    if (opening.current !== token) return true;
     if (!rec || !templateOf(rec.tplId)) {
+      if (quiet) return false;
       opening.current = null;
       history.back();
       toast(sRef.current.restoreFail);
       if (rec) markBroken(id);
-      return;
+      return true;
     }
-    setRestoring({ tplId: rec.tplId, done: 0, total: 0, slow: false });
+    // A quiet continue has no photos to read: no progress screen.
+    if (!quiet) setRestoring({ tplId: rec.tplId, done: 0, total: 0, slow: false });
     const slow = window.setTimeout(() => setRestoring((r) => r && { ...r, slow: true }), 3000);
     try {
       const recs = await db.getPhotos(photoIdsIn(rec.json));
       const photos = new Map(recs.flatMap((r) => (r ? [[r.id, r] as const] : [])));
       const d = await decode(rec.json, rec.v, photos, (done, total) => opening.current === token && setRestoring((r) => r && { ...r, done, total }));
-      if (opening.current !== token) return;
+      if (opening.current !== token) return true;
       // Sample pictures only show while the post has none of the person's own.
       if (!d.raw.some(Boolean)) await preload(d);
-      if (opening.current !== token) return;
+      if (opening.current !== token) return true;
       savedDraft.current = d;
       cancelDrafts([id]);
       const status = rec.status;
       const ui = rec.ui as EditorUi | undefined;
       transition(() => {
-        if (opening.current !== token) return;
+        if (opening.current !== token) return true;
         opening.current = null;
         show(d, id, status === 'saved' ? d : null, ui);
       });
     } catch (e) {
+      if (e instanceof CantOpen) markBroken(id);
+      if (quiet) return false;
       if (opening.current === token) {
         opening.current = null;
         history.back();
       }
-      if (e instanceof CantOpen) markBroken(id);
       toast(sRef.current.restoreFail);
     } finally {
       clearTimeout(slow);
       setRestoring(null);
     }
+    return true;
   };
 
   /* --------------------------------------------------- notification taps */
@@ -666,7 +687,7 @@ export function App() {
         onMusic={() => onTab('music')}
       />
       {tab === 'music' && <MusicTab s={s} lang={lang} onSettings={() => openSettings('main')} onUse={onUseSong} hidden={!!songRoute} />}
-      {tab === 'music' && songRoute && <SongTemplates lang={lang} route={songRoute} onBack={() => void requestLeave()} onOpen={open} onGone={() => history.back()} />}
+      {tab === 'music' && songRoute && <SongTemplates lang={lang} route={songRoute} onBack={() => void requestLeave()} onOpen={(t) => void openNew(newDraft(t))} onGone={() => history.back()} />}
       {tabs && !songRoute && <TabBar s={s} tab={tab} onTab={onTab} covered={!!sview} />}
     </>
   );
