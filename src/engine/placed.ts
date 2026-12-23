@@ -3,6 +3,7 @@
  * puts the words of one field. A place is absolute, in design units, so words stay where they were put when the text changes.
  */
 import { takesEnter } from './enter';
+import { NEEDS_SHARP } from './doc/frames';
 import { cleanText, oneSpaced } from './lines';
 import type { HomePiece, Move } from './moved';
 import { slideView, wordRuns, type RenderInput, type View } from './render';
@@ -71,8 +72,16 @@ export const isPlaceLocked = (templateId: string, key: string) => PLACE_LOCKED.h
 const perFrameOf = (input: Pick<RenderInput, 'template' | 'creator'>) => Math.max(1, input.creator?.perFrame ?? input.template.seq?.perPage ?? 1);
 /** Words the print frame writes by hand as well (`printCaption` in doc/draw.ts, a photo layer with `caption`), as template.field: one drag would move both. */
 const ON_PRINT = new Set(['cr-newin.label']);
-/** Is the frame chosen the print, and are these words on it too? By the draft's own frame only, whatever a photo falls back to. */
-export const isOnPrint = (input: Pick<RenderInput, 'template' | 'creator'>, key: string) => input.creator?.look.frame === 'print' && ON_PRINT.has(listed(input.template.id, key));
+/**
+ * Is the post drawn on the print, and are these words on it too? Full bleed and garland fall back to the kit's own frame for a soft photo (`autoFrameDoc`;
+ * cr-newin offers every frame). The place is one for all slides, so one soft photo is enough.
+ */
+export const isOnPrint = (input: Pick<RenderInput, 'template' | 'creator'>, key: string) => {
+  const c = input.creator;
+  if (!c || !ON_PRINT.has(listed(input.template.id, key))) return false;
+  const soft = NEEDS_SHARP.includes(c.look.frame) && (!c.sharp.length || c.sharp.includes(false));
+  return (soft ? (NEEDS_SHARP.includes(c.kit.signature) ? 'print' : c.kit.signature) : c.look.frame) === 'print';
+};
 /** Locked as the post is now: also words that are on the print too, and an item's words with two or more items per frame (after a reorder they would lie on another item's photo). Their places wait. */
 export const isLockedNow = (input: Pick<RenderInput, 'template' | 'creator'>, key: string) =>
   isPlaceLocked(input.template.id, key) || isOnPrint(input, key) || (isCreator(input.template.id) && /^b\d+\./.test(key) && perFrameOf(input) > 1);

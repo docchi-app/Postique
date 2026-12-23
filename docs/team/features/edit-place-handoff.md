@@ -137,3 +137,12 @@ Left: the saved picture against the screen for a post, a carousel and a before/a
 - New check: `node qa/word-edges.mjs 360|412 album|story [grow]`. Pictures: design/edit-all, `shots/grow`.
 - `word-fixes pull` asked for the old rule (rows grow down onto the name, the note shows); it now asks for the new one.
 Left: a real phone; words shared by slides pulled narrower on the screen.
+
+# Moved words in Creator, test pass for the test app, branch `fix/next-words`
+- **Passed:** tsc, build, creator-lab, creator-proof (`sides` after a test fix), drafts 185 ok (the old AC1 `data-key` failure did not show), drafts-export 25/25.
+- **word-creator, English:** cr-newin hands, save, locked, play at 412 and 360; shared at 360; save cr-ba and cr-love at 360; cr-newin-status916 hands and save at 412. Hindi: cr-newin hands and save at 360. `VIDEO=1 PART=locked ONLY=label` at 412: 30 of 30.
+- **Open:** cr-newin `shared` at 412: slides 2 and 3 "words where the screen has them": saved file best at shift 0,1 (dpr 2), at home 0,0. Same when run alone. Best is 0.2 of 255 better than no shift, so likely the limit and not the app; not proven, limit not changed.
+- **For the lead (not from this branch, not changed):** the share sheet's "Save / To phone" always writes the job's first format (`share/targets.ts`), so a Status 9:16 saves as the 4:5 Post, without the words moved on the Status. The Status button with "Photo instead" saves what the screen shows.
+- **App change:** `isOnPrint` now follows the fallback: Full bleed or garland with a soft photo locks the label when the kit's own frame is the print. Compared with `autoFrameDoc` over 312 frame, kit and sharpness cases; not seen on the screen.
+- **Test changes:** creator-proof `sides` asks for the growing rule (top never goes down, bottom never up, inside the area); it still asked for a fixed top. word-creator: "name at 2 per frame" looks for the name's own key only (was the test); `-status916` ids open the job and pick Status, and save by the Status button. "Back on the print" passed at both widths, not reproduced.
+- **Not run:** undo.mjs, word-drag, word-edges, word-slides; status916 at 360; Hindi at 412 and Hindi shared or locked; a real phone.
