@@ -43,7 +43,7 @@ Smallest better answer, no new UI:
 | Long view | fix first (M3) | strong |
 | White room | fix first (M4, M6) | quiet, fits the idea |
 | Torn paper | ready | strong |
-| Album pages | ready | good |
+| Album pages | fix first (M6, title only) | good |
 | By hand | ready | strong |
 | Photo issue | fix first (M6) | quiet |
 | Prints on photos | fix first (M7, name only) | good |
@@ -51,7 +51,7 @@ Smallest better answer, no new UI:
 | Photo on photo | fix first (M5) | weak until M5 |
 | Ribbon | ready | good |
 | Contact sheet | fix first (M8, words only) | fair |
-| White lines | ready | strong |
+| White lines | fix first (M8, one caption) | strong |
 
 - **M3 MUST, Long view, slides 5→6.** `d` is `run(0, 220, 280, true)`: its middle is x 360, exactly on the join, so even a centred portrait is split (breaks the file's own rule). Change to `run(0, 220, 135, true)`: it ends at 355 with the white line before the join, as in `b`. `e` then starts at 0; check that its first photo (now 285 wide) and any other order still look right.
 - **M4 MUST, White room, all captions and "Room one".** 9-unit grey typewriter text is unreadable on a phone. Captions 9 → 12 (min 11), `sub` 9 → 11, colour at least 4.5:1 on the wall. Same for its Hindi.
