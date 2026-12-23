@@ -7,6 +7,8 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 
 ## Running
 - Move and resize text (spec: features/basic-editing-spec.md; state: features/edit-place-handoff.md, both on feat/edit-size-ui @ 5d8f7f98). Size screen done, its checks pass at 360 and 412; regressions pass on 4dd6dba5. Review part 1: go after fixes, no STOP (da/basic-editing-review ea6e351). Running: 3b-1e five review fixes session_01DKV8rjSFa4Mgpi1WdSSQoF; Review DA 2 on screen (da/basic-editing-review-2) session_01DKV8rgqzyevo2hKCBM2DLL; word-drag, undo, photo-pan again on the new tip plus pictures session_01DKV8rg71bbGZ2ypA8rtxds. Then test app, owner's OK.
+- Session list (24 Dec, 00:00 IST). Edit: builder 3b-1e `session_01DKV8rjSFa4Mgpi1WdSSQoF` (five review fixes), Review DA 2 `session_01DKV8rgqzyevo2hKCBM2DLL` (on screen, by hand). Slice 4 plan (words on carousels and Creator): `session_01DKV8rfzCZgkUSbRdf2YZRH`, da/edit-slice4. Known bugs batch 1: `session_01DKV8rjB22xTjeaph3yxMPn`, fix/known-bugs-1. Design engine study and 2 trial carousels: `session_01DKV8rjfodxD7Tnk2QzeFP9`, study/design-engine.
+- Tester's open findings on 5d8f7f98, for the next edit builder: a side pull near the bottom puts words on the name with no overlap note; size tools hidden under the bottom bar when Words opens (360 all, 412 half); dark title on a dark photo hard to read.
 
 ## Done 23 Dec, on main
 Editor taps (fix/editor-taps @ 228cb11): slide chips stay put after adding a slide; a tap opens the nearest words.
