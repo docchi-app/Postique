@@ -1140,3 +1140,5 @@ html[lang='hi'] .cr-look .cr-frame svg {
 
 /* A post with its round play button in the corner: the chips stop before it. */
 .cr-pchips:has(~ .cr-mplay:not([hidden])) { right: 56px; }
+/* With the sheet all the way up the picture is too small for notes over it: they come back when the sheet goes down. */
+.editor.v2:not(.wide):has(.a-sheet.full) .cr-pchips { display: none; }
