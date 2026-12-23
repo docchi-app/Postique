@@ -391,5 +391,81 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "Pulivinod",
   "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
   "licence": "Pixabay Content License"
+ },
+ "bowl-two-curries": {
+  "by": "Kouji Tsuru",
+  "page": "https://unsplash.com/photos/a-bowl-of-food-on-a-wooden-table-8-ZV01N2804"
+ },
+ "bowl-aloo-gobi": {
+  "by": "Markus Winkler",
+  "page": "https://unsplash.com/photos/a-yellow-bowl-filled-with-rice-and-vegetables-1xsOZ-wzl3I"
+ },
+ "bowl-kaju": {
+  "by": "Julietta Watson",
+  "page": "https://unsplash.com/photos/bowl-of-cooked-food-brPldWJ0jBQ"
+ },
+ "bowl-masala": {
+  "by": "Ananthan Chithiraikani",
+  "page": "https://unsplash.com/photos/a-bowl-of-food-with-meat-and-cheese-FAjiQN9xowE"
+ },
+ "bowl-red-curry": {
+  "by": "shibani Mishra",
+  "page": "https://unsplash.com/photos/a-bowl-of-red-curry-next-to-a-bowl-of-rice-and-a-bowl-of-soup-PPgBVHj0ecQ"
+ },
+ "bowl-fry-rice": {
+  "by": "Syed Hussaini",
+  "page": "https://unsplash.com/photos/spicy-chicken-and-rice-dish-with-lime-and-curry-leaves-b3kpd1Eq0_I"
+ },
+ "move-in-door": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-carrying-moving-boxes-into-a-new-home-vV5iOAidkQE"
+ },
+ "move-in-keys": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-happily-moving-into-a-new-home-x8l4lN6-xd0"
+ },
+ "move-in-box": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-holding-moving-boxes-and-plant-k9_AOod2Mj0"
+ },
+ "move-in-kiss": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-kissing-while-holding-a-small-wooden-house-fKPmtXH8xBs"
+ },
+ "move-in-floor": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-sitting-on-floor-surrounded-by-moving-boxes-pyMjFpH8USU"
+ },
+ "call-her-phone": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/woman-watching-video-on-smartphone-with-her-phone-IKgk1W-DuBU"
+ },
+ "call-them-laptop": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-video-calling-with-family-at-home-H-n8347I6P0"
+ },
+ "call-her-sofa": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/young-woman-using-smartphone-on-sofa-Lc7jhseTes4"
+ },
+ "call-them-table": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-smiling-while-looking-at-laptop-together-XIdcEnBVHfI"
+ },
+ "call-her-laugh": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/woman-smiles-while-video-chatting-on-phone-zD80D_--jJ0"
+ },
+ "call-them-dance": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo"
+ },
+ "call-them-wave": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY"
+ },
+ "call-her-look": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/woman-relaxing-on-sofa-with-phone-and-coffee-G7OFwXO79TY"
  }
 };
