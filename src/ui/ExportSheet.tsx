@@ -1,6 +1,7 @@
 import { withCrop, zoomedSide } from '../engine/crop';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { recordSave } from '../usage/queue';
+import { settleFaces } from '../engine/focus';
 import { CancelledError, cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
@@ -232,6 +233,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     try {
       await ensurePack(d.type.pack);
       await sv.tpl.ready?.(draftInput(sv).text);
+      await settleFaces(sv.raw);
       const used = visibleSlots(sv);
       const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setSilent(0.15 * p));
       let o: Exported;
@@ -294,6 +296,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       // The chosen type style's fonts must be in before anything is drawn for the file.
       await ensurePack(d.type.pack);
       await sv.tpl.ready?.(draftInput(sv).text);
+      await settleFaces(sv.raw);
       const base = { ...draftInput(sv), watermark: d.watermark, reel: reelOf(d, mctx.beat) };
       let res: Exported[] = [];
       // Time from preparing the photos to the finished files, for the measurement panel (only the app shows it).

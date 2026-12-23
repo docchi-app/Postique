@@ -230,6 +230,26 @@ export const wouldBenefit = (info: PhotoInfo, vcrop: number) => info.oh > 0 && i
 /** A design cuts its photos at joins, at print edges and under other prints: it needs the faces of every photo, wide ones too. */
 export const wantsFaces = (t: Template, info: PhotoInfo, vcrop: number) => !!t.seq?.passes || wouldBenefit(info, vcrop);
 
+/** Told when the bigger finder has answered about a photo: a draft written before that must be written again. */
+const answered = new Set<(info: PhotoInfo) => void>();
+export function onFaces(fn: (info: PhotoInfo) => void) {
+  answered.add(fn);
+  return () => void answered.delete(fn);
+}
+
+/** How long a save waits for the finder. */
+const SAVE_WAIT_MS = 1500;
+
+/**
+ * Before a save draws anything: waits a short time for the photos the finder is still busy with, then goes on without it. An answer that
+ * comes later is dropped, so all slides (and the video) of one save use the same faces, and the editor keeps showing what was saved.
+ */
+export async function settleFaces(photos: (Img | null | undefined)[]): Promise<void> {
+  const open = () => photos.filter((p) => p?.info?.refine === 'queued');
+  for (const end = performance.now() + SAVE_WAIT_MS; open().length && performance.now() < end; ) await new Promise((r) => setTimeout(r, 50));
+  for (const p of open()) p!.info!.refine = 'late';
+}
+
 /**
  * Asks the bigger finder (MediaPipe, in a worker) about a photo. Only when the first look had no browser finder,
  * the connection allows it, and the caller has seen that the photo would benefit. The work starts when the
@@ -244,12 +264,17 @@ export function refineFaces(info: PhotoInfo, img: Img): void {
       small = resize(img.el, img.w, img.h, SIDE);
       const faces = await viaWorker(small);
       // A failed load leaves the first look as it was.
-      if (faces) setFaces(info, faces);
+      // An answer a save did not wait for is dropped (see settleFaces), so the screen stays as it was saved.
+      if (faces && info.refine === 'queued') {
+        setFaces(info, faces);
+        info.refine = 'done';
+        for (const fn of answered) fn(info);
+      }
     } catch {
       // keep the first look
     } finally {
       if (small && small.el !== img.el && small.el instanceof HTMLCanvasElement) small.el.width = 0;
-      info.refine = 'done';
+      if (info.refine === 'queued') info.refine = 'late';
     }
   };
   const w = window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number };

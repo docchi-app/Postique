@@ -69,9 +69,9 @@ export type PhotoInfo = {
   state: 'pending' | 'done';
   /**
    * The bigger face finder (MediaPipe, a download of about 2 MB): `idle` = not asked for yet, `queued` = on its way,
-   * `done` = answered or failed, `none` = not needed (the browser's own finder answered).
+   * `done` = answered, `late` = no answer (it failed, or came too late for a save; asked again when the draft is opened again), `none` = not needed (the browser's own finder answered).
    */
-  refine: 'none' | 'idle' | 'queued' | 'done';
+  refine: 'none' | 'idle' | 'queued' | 'done' | 'late';
   /** What `focus` came from: a face finder, the busiest part of the picture, or nothing found. */
   kind: 'none' | 'face' | 'saliency';
   faces: Face[];
