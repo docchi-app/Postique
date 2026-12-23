@@ -86,12 +86,12 @@ const r = await page.evaluate(async (pinned) => {
   const o3 = await codec.decode(JSON.stringify({ tpl: 'cr-offer', raw: [], text: { title: 'T' }, creator: { job: 'cr-offer', fmt: 'status916', look: {} } }), 2, new Map());
   const pl = await codec.decode(JSON.stringify({ tpl: 'cr-prices', raw: [], text: {}, creator: { job: 'cr-prices', fmt: 'status916', look: {} } }), 2, new Map());
   const p5 = await codec.decode(JSON.stringify({ tpl: 'cr-offer', raw: [], text: {}, creator: { job: 'cr-offer', fmt: 'status916', look: {}, perFrame: 5 } }), 3, new Map());
-  return { s1: { offerSeq: o3.seq?.length, offerRaw: o3.raw.length, offerPer: o3.creator.perFrame, offerDefault: dd('cr-offer').items.perPage.default, plSeq: pl.seq?.length, plPer: pl.creator.perFrame, p5: p5.creator.perFrame, p5Tpl: p5.tpl.seq.perPage }, pricesPer: dd('cr-prices').items.perPage.default, offer: od.text, oldNew: dn.text, oldRes: dr.text, rows, junk: dj.creator, keep: dk.text, personal: { creator: dp.creator, text: dp.text, v: codec.versionOf(dp), tplHas: Object.keys(dp.text).includes('b1.name') }, newer: await thrown('{}', 4), corrupt: await thrown('{', 2), unknownTpl: await thrown(JSON.stringify({ tpl: 'zzz' }), 3), version: codec.VERSION, restockFields: tpl.fields.map((f) => f.key) };
+  return { s1: { offerSeq: o3.seq?.length, offerRaw: o3.raw.length, offerPer: o3.creator.perFrame, offerDefault: dd('cr-offer').items.perPage.default, plSeq: pl.seq?.length, plPer: pl.creator.perFrame, p5: p5.creator.perFrame, p5Tpl: p5.tpl.seq.perPage }, pricesPer: dd('cr-prices').items.perPage.default, offer: od.text, oldNew: dn.text, oldRes: dr.text, rows, junk: dj.creator, keep: dk.text, personal: { creator: dp.creator, text: dp.text, v: codec.versionOf(dp), tplHas: Object.keys(dp.text).includes('b1.name') }, newer: await thrown('{}', 5), designs: await Promise.all(TEMPLATES.filter((t) => t.id.startsWith('d-')).map(async (t) => { const d = await codec.decode(JSON.stringify({ tpl: t.id, raw: [], text: { [t.fields[0].key]: 'mine' } }), 1, new Map()); return { id: t.id, v: codec.versionOf(d), old: d.text[t.fields[0].key], back: (await codec.decode(codec.encode(d, () => ''), 4, new Map())).tpl.id }; })), corrupt: await thrown('{', 2), unknownTpl: await thrown(JSON.stringify({ tpl: 'zzz' }), 3), version: codec.VERSION, restockFields: tpl.fields.map((f) => f.key) };
 }, pinned);
 ok('S1: an R1 Offer record opens with a seq (>= min items), perFrame = the doc default, and the template agrees', r.s1.offerSeq >= 1 && r.s1.offerPer === r.s1.offerDefault);
 ok('S1: perFrame 5 on a photo job opens at the doc default, the template copy carries it', r.s1.p5 === r.s1.offerDefault && r.s1.p5Tpl === r.s1.offerDefault);
 ok('S1: an R1 Price list opens with a seq and per-frame = default', !!r.s1.plSeq && r.s1.plSeq >= 1 && r.s1.plPer === r.pricesPer);
-ok('codec VERSION is 3', r.version === 3);
+ok('codec VERSION is 4', r.version === 4);
 const ALIAS = { title: 'name', sub: 'note' };
 for (const row of r.rows) {
   // what each OLD key must become: itself when the template still has it (a shared field), else item 1's field (name wins over title), else nothing
@@ -111,7 +111,8 @@ ok('old Restock draft: name/price are item 1', r.oldRes['b1.name'] === 'Cookies'
 ok('junk creator values fall back to defaults (never CantOpen)', r.junk.type.pair === 'classic' && r.junk.type.size === 'M' && r.junk.type.case === 'normal' && r.junk.type.align === 'start' && r.junk.perFrame === r.pricesPer && r.junk.show.a === true && !('b' in r.junk.show));
 ok('an existing b1.name is never overwritten by the migration', r.keep['b1.name'] === 'mine');
 ok('Personal record: no creator, no b1 words, still version 1', !r.personal.creator && !r.personal.tplHas && r.personal.v === 1);
-ok('a newer record (v4) is CantOpen "newer"', r.newer === 'newer');
+ok('a newer record (v5) is CantOpen "newer"', r.newer === 'newer');
+ok(`designs (${r.designs.length}): written as v4, an old v1 draft of one opens with its words`, r.designs.length >= 6 && r.designs.every((d) => d.v === 4 && d.old === 'mine' && d.back === d.id), JSON.stringify(r.designs.filter((d) => d.v !== 4 || d.old !== 'mine' || d.back !== d.id)));
 ok('corrupt JSON is CantOpen', r.corrupt === 'corrupt');
 ok('unknown template is CantOpen', r.unknownTpl === 'unknown-template');
 
