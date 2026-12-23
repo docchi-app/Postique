@@ -59,3 +59,15 @@
 - The app chooses its own crop for a person's photo, so a saved slide can be framed differently from the approved picture, whose crops were set by hand. Biggest: Six yards slide 3 (loom hands).
 - `drafts.mjs`: 140 of 142. AC1 is the old `data-key null` failure. ONE failed because the test took the first Home card, now a new design with one colour; it takes an older card now and passes 12 of 12 (run alone; the full script was not run again).
 - Left: replace one photo, copy a slide and look at both joins, move one print and save (all by hand in the browser); `saved.mjs`; `bad.mjs` after the merge; slow-sunday, and whether its undo fault can hit the six.
+
+## All in one (feat/design-all)
+- Holds design-app and design-faces. `speed.mjs` times the parts, `speed-editor.mjs` the editor (not run).
+- Strip fault fixed: `expand` numbers the pieces of a strip, contact sheet or grid (`set`); `clear.ts` and `pull.ts` move them together only. `paper.mjs` checks it: it failed on December and Udaipur before the fix, passes for all six now. Pictures: design/design-all, `shots/strip-fix`.
+- `slide.ts` now leaves room for prints moved for a face (`partsNow` in compile.ts).
+- Run on c10c629. Pass: build, `check` (live designs unchanged), `old` against 4464f07 (102 rows, 0 differ), `cuts` (9, 0 on a join), `joins`, `six`, `paper`, `editor` for five designs.
+- OPEN, causes not known:
+  1. `app-saves.mjs`: 17 lines fail, in all six designs. A saved slide differs from the test's strip (Her hands slide 4: 12 % of pixels). Guess: the app finds faces, the test's own strip (`strip` in show.ts) does not. Check that before trusting it: a real save fault looks the same.
+  2. `drag.mjs`: Udaipur photo 6 moves when slide b2 is removed and one added. The same on 63929b5 (before the strip fix), so from the merge. Look at the shrink step in `pull.ts`.
+  3. `editor.mjs` Six yards "drag a photo" fails, twice in two runs. App or test not decided. December, Didi and Her hands pass.
+- Udaipur slide 1 drawn alone (faces set): 75 pixels differ at its left edge, most 31 of 255. Not compared with before.
+- Not run: the example designs in `editor.mjs`, `cuts --false`, `drafts`, `saved`, `bad`, `judge`, a real phone.
