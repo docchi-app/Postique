@@ -5,7 +5,7 @@
  */
 import { TEMPLATES } from '../src/templates';
 import { inputSeconds, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
-import { canPlace, isPlaceLocked, PLACE_AREA, placeAt, placedBox, placeStats, readEdit, hasRows, hasSides, linedUp, placedPieces, pulled, resized, rowsOf, sizeRange, widthRange, sameEdit, wordBoxes, withPlace, type Edit, type Placed } from '../src/engine/placed';
+import { canPlace, isPlaceLocked, PLACE_AREA, placeAt, placedBox, placeStats, readEdit, hasRows, hasSides, linedUp, placedPieces, pulled, resized, rowsOf, sizeNow, sizeRange, widthRange, sameEdit, wordBoxes, withPlace, type Edit, type Placed } from '../src/engine/placed';
 import { textBoxes } from '../src/engine/safezones';
 import { DEFAULT_TYPE } from '../src/engine/typestyle';
 import { exportImages, exportVideo, probeLadder } from '../src/engine/export';
@@ -196,7 +196,7 @@ function rules() {
 const LONG = ['the slowest sunday we had all year', 'रविवार की धीमी सुबह और क्षमा भरी श्रद्धा'];
 function sizes({ shard, of }: { shard: number; of: number }) {
   const fails: string[] = [];
-  const seen = { fields: 0, sides: 0, checks: 0, tooLong: 0 };
+  const seen = { fields: 0, sides: 0, checks: 0, shrunk: 0 };
   cases().forEach((c, n) => {
     if (n % of !== shard) return;
     for (const long of [undefined, ...LONG]) {
@@ -217,9 +217,7 @@ function sizes({ shard, of }: { shard: number; of: number }) {
           const b = wordBoxes(e).find((x) => x.key === f.key);
           if (!b) return void say(`${what}: not found`);
           const r = placedBox(b, p);
-          // a one-line field keeps its size when more is typed, so it can get too long (counted, not failed)
-          if (inp !== input && !hasSides(c.t, f.key) && r.w > PLACE_AREA.w) seen.tooLong++;
-          else if (r.x < PLACE_AREA.x - 0.6 || r.x + r.w > PLACE_AREA.x + PLACE_AREA.w + 0.6 || r.y < PLACE_AREA.y - 0.6 || r.y + r.h > PLACE_AREA.y + PLACE_AREA.h + 0.6) say(`${what}: outside the limits ${JSON.stringify([r.x, r.y, r.w, r.h].map(Math.round))}`);
+          if (r.x < PLACE_AREA.x - 0.6 || r.x + r.w > PLACE_AREA.x + PLACE_AREA.w + 0.6 || r.y < PLACE_AREA.y - 0.6 || r.y + r.h > PLACE_AREA.y + PLACE_AREA.h + 0.6) say(`${what}: outside the limits ${JSON.stringify([r.x, r.y, r.w, r.h].map(Math.round))}`);
           const drawn = textBoxes(e);
           const at = placedPieces(b, p);
           b.pieces.forEach((q, i) => {
@@ -228,7 +226,13 @@ function sizes({ shard, of }: { shard: number; of: number }) {
             if (/small|times|large/.test(what) && d.size! * 3 < 26 - 0.01) say(`${what}: letters of ${(d.size! * 3).toFixed(1)} px`);
           });
           const top = Math.max(...drawn.filter((x) => b.pieces.some((q) => q.text === x.text)).map((x) => x.size!));
-          if (p.s && Math.abs(top / p.s - 1) > 0.01) say(`${what}: letters of ${top.toFixed(1)}, asked ${p.s.toFixed(1)}`);
+          // more typed than fits at this size where no line can break: as large as the area allows, and the size asked for is kept
+          const full = r.w > PLACE_AREA.w - 0.1 || r.h > PLACE_AREA.h - 0.1;
+          if (p.s && inp !== input && !hasSides(c.t, f.key) && full && top < p.s * 0.99) {
+            seen.shrunk++;
+            if (Math.abs(top / sizeNow(b, p) - 1) > 0.01) say(`${what}: letters of ${top.toFixed(1)}, sizeNow says ${sizeNow(b, p).toFixed(1)}`);
+            if (what !== 'back') look('back', p); // the added words deleted: the asked size again
+          } else if (p.s && Math.abs(top / p.s - 1) > 0.01) say(`${what}: letters of ${top.toFixed(1)}, asked ${p.s.toFixed(1)}`);
           if (inp === input) for (const o of others) for (const q of o.pieces) if (!drawn.some((x) => x.text === q.text && Math.abs(x.x - q.x) < near && Math.abs(x.y - q.y) < 0.6)) return void say(`${what}: ${o.key} moved too`);
           return { b, r, e };
         };

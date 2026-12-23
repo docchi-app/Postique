@@ -64,17 +64,29 @@ export function clampBox(r: Box): Box {
 }
 
 const share = { left: 0, center: 0.5, right: 1 };
+/**
+ * How much larger than at home a field's words are drawn: the person's own size, but no larger than fits the area. The stored `s`
+ * stays, so words that got too long for it (no line breaks there: a field without side handles) grow back when some are deleted.
+ */
+function scaleOf(b: WordBox, p?: Placed): number {
+  if (!p?.s) return 1;
+  const k = p.s / b.size;
+  const fits = Math.min(PLACE_AREA.w / b.w, PLACE_AREA.h / b.h);
+  // a wrapped line may be up to one unit too wide (`wrapOf`): its letters stay as asked
+  return b.w * k > PLACE_AREA.w + 1 || b.h * k > PLACE_AREA.h + 1 ? Math.min(k, fits) : k;
+}
 /** Where a field's words are drawn now: at home without a place, else where the person put them, inside the limits. */
 export function placedBox(b: WordBox, p?: Placed): Box {
   if (!p) return { x: b.x, y: b.y, w: b.w, h: b.h };
-  const k = p.s ? p.s / b.size : 1;
+  const k = scaleOf(b, p);
   const w = b.w * k;
   return clampBox({ x: p.x - w * share[b.align], y: p.y, w, h: b.h * k });
 }
 /** The place that puts the box's top left corner at (left, top), inside the limits. `old` keeps its size, width and rows. */
 export function placeAt(b: WordBox, left: number, top: number, old?: Placed): Placed {
-  const w = b.w * (old?.s ? old.s / b.size : 1);
-  const h = b.h * (old?.s ? old.s / b.size : 1);
+  const k = scaleOf(b, old);
+  const w = b.w * k;
+  const h = b.h * k;
   const r = clampBox({ x: left, y: top, w, h });
   return { ...old, x: r.x + w * share[b.align], y: r.y };
 }
@@ -449,8 +461,8 @@ const fieldBox = (input: RenderInput, key: string, p: Placed | undefined) => wor
 /** The smallest letter: 26 px in the saved file (1080 px across). */
 export const MIN_LETTER = (26 * SLIDE_W) / 1080 + 0.01;
 
-/** The letter size a field has now. */
-export const sizeNow = (b: WordBox, p?: Placed) => p?.s ?? b.size;
+/** The letter size a field is drawn with now (smaller than its `s` when the words no longer fit at that size). */
+export const sizeNow = (b: WordBox, p?: Placed) => b.size * scaleOf(b, p);
 
 /** Smallest and largest letter size of a field, with the wrap width it has now. Looks a few times: ask once, when a pinch or drag of a corner starts. */
 export function sizeRange(input: RenderInput, key: string): { min: number; max: number } | null {
@@ -465,8 +477,7 @@ export function sizeRange(input: RenderInput, key: string): { min: number; max: 
     const fits = (s: number) => {
       const at = { ...p, s };
       const b = fieldBox(input, key, at);
-      const r = b && placedBox(b, at);
-      return !!r && r.w <= Math.max(p.w!, PLACE_AREA.w) + 0.5 && r.h <= PLACE_AREA.h + 0.5;
+      return !!b && b.w * (s / b.size) <= PLACE_AREA.w + 0.5 && b.h * (s / b.size) <= PLACE_AREA.h + 0.5;
     };
     if (!fits(max)) {
       let lo = min;
@@ -500,9 +511,9 @@ export function widthRange(input: RenderInput, key: string): { min: number; max:
   const b = hasSides(input.template, key) ? fieldBox(input, key, p) : undefined;
   if (!b) return null;
   // as drawn: quote marks and a tilt make the block wider than its longest word
-  const thin: Placed = { ...(p ?? { x: 0, y: 0 }), s: sizeNow(b, p), w: 1 };
+  const thin: Placed = { ...(p ?? { x: 0, y: 0 }), s: p?.s ?? b.size, w: 1 };
   const least = fieldBox(input, key, thin);
-  return { min: Math.min(PLACE_AREA.w, least ? placedBox(least, thin).w : b.w), max: PLACE_AREA.w };
+  return { min: Math.min(PLACE_AREA.w, least ? least.w * (thin.s! / least.size) : b.w), max: PLACE_AREA.w };
 }
 
 /** The place of a field after its `side` was pulled so the wrap width is `w`: the letters keep their size, the other side and the top stay. */
@@ -511,7 +522,7 @@ export function pulled(input: RenderInput, key: string, side: 'left' | 'right', 
   const b = fieldBox(input, key, p);
   if (!b || !range) return p;
   const from = placedBox(b, p);
-  const next: Placed = { ...(p ?? { x: 0, y: 0 }), s: sizeNow(b, p), w: Math.min(Math.max(w, range.min), range.max) };
+  const next: Placed = { ...(p ?? { x: 0, y: 0 }), s: p?.s ?? b.size, w: Math.min(Math.max(w, range.min), range.max) };
   const to = fieldBox(input, key, next) ?? b;
   const r = placedBox(to, next);
   return placeAt(to, side === 'right' ? from.x : from.x + from.w - r.w, from.y, next);
