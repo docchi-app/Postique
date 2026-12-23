@@ -4,7 +4,6 @@
  */
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import type { Box, Edit, SnapLine } from '../engine/placed';
-import { SLIDE_W } from '../engine/types';
 
 /** What a finger on a word or a handle can do. Distances are in design units from where the finger went down. */
 export type WordDrag = {
@@ -61,7 +60,7 @@ export type Handle = 'left' | 'right' | 'size';
  * The handles on the ring: a corner for the size and, with `sides`, one on each side for the width. The parts that take a finger lie
  * outside the ring (44 px each), so the words stay free to drag however small they are. A tap goes through to what is below.
  */
-export function WordHandles({ sides, grab, onTap }: { sides: boolean; grab: (h: Handle) => WordDrag | null; onTap: (ux: number, uy: number) => void }) {
+export function WordHandles({ sides, view, grab, onTap }: { sides: boolean; /** The part of the frame the preview shows, in design units. */ view: { x: number; y: number; w: number }; grab: (h: Handle) => WordDrag | null; onTap: (ux: number, uy: number) => void }) {
   const at = useRef<{ id: number; x: number; y: number; k: number; dx: number; dy: number; on: boolean; raf: number; drag: WordDrag } | null>(null);
   const travelled = useRef(false);
   const stop = (keep: boolean) => {
@@ -74,7 +73,7 @@ export function WordHandles({ sides, grab, onTap }: { sides: boolean; grab: (h: 
     g.drag.end(keep);
   };
   useEffect(() => () => stop(false), []);
-  const unit = (el: Element) => SLIDE_W / (el.closest('.preview')?.getBoundingClientRect().width || 1);
+  const unit = (el: Element) => view.w / (el.closest('.preview')?.getBoundingClientRect().width || 1);
   const down = (e: PointerEvent<HTMLElement>, h: Handle) => {
     if (e.button > 0 || at.current) return;
     travelled.current = false;
@@ -116,7 +115,7 @@ export function WordHandles({ sides, grab, onTap }: { sides: boolean; grab: (h: 
             onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => {
               const r = e.currentTarget.closest('.preview')?.getBoundingClientRect();
-              if (r && !travelled.current) onTap((e.clientX - r.x) * unit(e.currentTarget), (e.clientY - r.y) * unit(e.currentTarget));
+              if (r && !travelled.current) onTap(view.x + (e.clientX - r.x) * unit(e.currentTarget), view.y + (e.clientY - r.y) * unit(e.currentTarget));
             }}
           />
         </div>

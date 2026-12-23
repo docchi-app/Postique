@@ -70,7 +70,7 @@ let group = 'single';
 const pagesAt = (t: Case['t'], n: number) => slidesOf(t, seqOfLength(t.seq!, n), seqText(t, seqOfLength(t.seq!, n), 'en'));
 const cases = (): Case[] =>
   group === 'single'
-    ? TEMPLATES.filter(canPlace).flatMap((t) => (t.layouts?.map((l) => l.id) ?? [undefined]).map((l) => ({ t, l })))
+    ? TEMPLATES.filter((t) => canPlace(t) && !t.seq).flatMap((t) => (t.layouts?.map((l) => l.id) ?? [undefined]).map((l) => ({ t, l })))
     : TEMPLATES.filter((t) => t.seq && takesPlaces(t)).flatMap((t) =>
         [...new Set([t.seq!.min, t.seq!.max])].flatMap((n) => {
           const len = pagesAt(t, n).length;
@@ -217,7 +217,7 @@ function rules() {
       }
   }
   if (group !== 'single') return { checks: n, fails };
-  const t = TEMPLATES.find((x) => canPlace(x) && x.layouts && x.fields.length > 1)!;
+  const t = TEMPLATES.find((x) => canPlace(x) && !x.seq && x.layouts && x.fields.length > 1)!;
   const [k1, k2] = t.fields.map((f) => f.key);
   const l = t.layouts![0].id;
   const good: Edit = { v: 1, place: { [l]: { [k1]: { x: 1, y: 2 }, [k2]: { x: 3, y: 4 } } } };
