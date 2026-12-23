@@ -18,7 +18,7 @@ Design engine (features/design-engine.md; code feat/design-engine @ 81dee35)
 - Six into the app: `session_01DKV8rhKm5rV4MeTzqktjkH`, feat/design-six (from study/designs-table @ e0ece26 and study/designs-quiet @ 42746e2).
 - Review DA of the engine done: go after fixes (da/design-engine-review @ 8e54905). Fixes in their own session on feat/design-engine. MERGE ORDER: the engine branch carries feat/edit-size-ui, so finished editing (owner's OK) goes to main first, engine and the six designs after it. Live designs are frozen: changed photo spots or word keys need a new id.
 - Hindi fonts for the engine built with two fonts the app already has (Tiro Devanagari Hindi, Kalam), last checks: `session_01DKV8rjsrgSoFFN3YMBSS2i`, feat/design-parts. Torn paper, surfaces, tucked words, contact sheet: own session "new parts", feat/design-parts-2.
-- Plan for composer, judge, photo reader, first batch of 12: `session_01DKV8rgJom1Fw9qpF7S93RS`, da/design-composer.
+- Composer plan done: da/design-composer @ 906a3eb, features/design-composer-spec.md there (7 slices). Slice 1, judge and face test: session "design judge and the face test", feat/design-judge from feat/design-six. Order: 1, then 3 studio kit, then batch 1 (12) beside 5 photo reader, 6 screens, 7 owner's phone pass. Slice 2 = the six into the app, running. Asked the owner: 'What is it?' tap, faces in most new designs, stop and rethink under 6 of 12 kept (recommend yes to all).
 - Merge watch: fix/known-bugs-1 and feat/design-engine both change luma.ts; feat/edit-slides changes seq.ts and placed.ts.
 
 ## Done 23 Dec, on main
