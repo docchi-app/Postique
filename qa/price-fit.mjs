@@ -14,7 +14,7 @@ const px = (price) => page.evaluate(async (price) => {
   const out = await renderDraft(d, 'feed45');
   const s = document.createElement('canvas'); s.width = 130; s.height = 50;
   const x = s.getContext('2d');
-  x.drawImage(await createImageBitmap(out[0].blob), 1760, 2470, 260, 100, 0, 0, 130, 50); // the page number, in the 4K file
+  x.drawImage(await createImageBitmap(out[0].blob), 1780, 2530, 150, 60, 0, 0, 130, 50); // the page number, in the 4K file
   return s.toDataURL();
 }, price);
 const ok = (await px('₹99')) === (await px('₹12,34,56,789 onwards'));
