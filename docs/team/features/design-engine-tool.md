@@ -6,7 +6,7 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 - 1 slide = single post. Otherwise 3 to 10: the first is the cover, the last the end, the person can add and remove the middle ones.
 - Colours: any CSS colour, or `ink`, `paper`, `accent`. Paint order over the whole post: sheets and `full` photos, then prints, tape and lines, then words. `z` only reorders inside one of those layers.
 - `samples`: one per photo spot in reading order (shortcuts count each cell, `same` spots take none). Extra ones go to added slides. People, never animals.
-- A photo shows big and sharp once. Again at 20% of a slide or more, it is drawn blurred; smaller, it may repeat.
+- A photo shows big and sharp once. Again at 20% of a slide or more, it is drawn blurred (full, thin) or sharp in black and white (print, instant, booth, strip); smaller, it may repeat.
 - Every word needs `en`, `hinglish` and `hindi`. Cover and end keys must all differ. Smallest letter 8.67 (26 px saved).
 
 | Part | Fields (? = optional) |

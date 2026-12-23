@@ -51,7 +51,7 @@ export function expand(parts: Part[]): FreePart[] {
       const run = shares(same(p.n), (across ? p.w : p.h) - m * 2, m * 0.75);
       const cells = run.map((s) => (across ? { x: m + s.from, y: m, w: s.len, h: p.h - m * 2 } : { x: m, y: m + s.from, w: p.w - m * 2, h: s.len }));
       const { x, y, w, h, rot } = p;
-      return [{ kind: 'sheet', x, y, w, h, rot, col: '#FBFAF6', over: true, shadow: true }, ...inside(p, cells).map((b): PhotoPart => ({ kind: 'photo', frame: 'thin', ...b, ...(p.bw ? { bw: true } : {}) }))];
+      return [{ kind: 'sheet', x, y, w, h, rot, col: '#FBFAF6', over: true, shadow: true }, ...inside(p, cells).map((b): PhotoPart => ({ kind: 'photo', frame: 'thin', onPaper: true, ...b, ...(p.bw ? { bw: true } : {}) }))];
     }
     return [p];
   });
@@ -75,13 +75,16 @@ function centred(a: SlideArgs, b: Box, draw: () => void, lift = 0) {
 /** `soft` keeps only the picture; the rest (the crop the person chose, faces, focus point) has to come along. */
 const blurred = (img: Img | undefined) => (img && !img.ph ? { ...img, el: soft(img)!.el } : img);
 
-export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, blur: boolean, order: number) {
+/** `again`: the post already shows this photo big. A blur in a white print looks like a bad print, so there it is sharp in black and white. */
+export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, again: boolean, order: number) {
   const { ctx } = a;
   const k = prog(a.t, 0.08 + order * 0.1, 0.7, easeOut);
   if (k <= 0) return;
+  const white = p.frame === 'print' || p.frame === 'instant' || p.frame === 'booth' || !!p.onPaper;
+  const blur = !!p.blur || (again && !white);
   const img = blur ? blurred(photo) : photo;
   const { w, h } = p;
-  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, bw: p.bw, dim: p.dim };
+  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, bw: p.bw || (again && white), dim: p.dim };
   centred(
     a,
     p,

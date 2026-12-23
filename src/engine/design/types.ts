@@ -23,6 +23,8 @@ export type PhotoPart = Box & {
   /** Darkens one end, for light words that lie on the photo. */
   shade?: 'foot' | 'top';
   zoom?: number;
+  /** Set by the `strip` shortcut: the frame lies on white paper. */
+  onPaper?: boolean;
   /** Layer inside its paint pass; higher is on top. Default: list order. */
   z?: number;
 };

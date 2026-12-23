@@ -52,7 +52,7 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
     spots: shots.map((p, i) => ({ photo: slot[i], small: !!p.blur || isSmall(p) })),
     draw(a: SlideArgs) {
       byPass[a.pass ?? 0].forEach(({ p, i, shot }, order) => {
-        if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!p.blur || !!a.blur?.[shot], order);
+        if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], order);
         else if (p.kind === 'sheet') drawSheet(a, p, d);
         else if (p.kind === 'tape') drawTape(a, p, d, i + 1);
         else if (p.kind === 'line') drawLine(a, p, d);
