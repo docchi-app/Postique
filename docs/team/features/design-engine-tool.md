@@ -16,7 +16,7 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 
 | Part | Fields (? = optional) |
 |---|---|
-| photo | x y w h rot? · frame: full, thin, print, instant, booth · bw? · dim? 0–1 · shade? foot, top (for light words) · blur? · same? (number of another photo on this slide, from 0) · zoom? · fy? (0 = keep the top of a tall photo, for heads) · torn? (thin only: torn edges, letters of `trbl`) · z? |
+| photo | x y w h rot? · frame: full, thin, print, instant, booth, circle, arch · edge? (circle, arch: white paper edge and shadow) · top? (arch: round, the default, or point) · a circle needs w = h, an arch h of at least 0.75 w · bw? · dim? 0–1 · shade? foot, top (for light words) · blur? · same? (number of another photo on this slide, from 0) · zoom? · fy? (0 = keep the top of a tall photo, for heads) · torn? (thin only: torn edges, letters of `trbl`) · z? |
 | sheet | x y w h rot? · col · paper? (fibres) · over? (among the prints) · shadow? · torn? (`trbl`) · surface? linen, stone · z? |
 | tape | x y w h rot? · col? · z? |
 | line | x1 y1 x2 y2 · width · col · z? |
