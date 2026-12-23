@@ -9,7 +9,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 - Reel fixes from the owner's two recordings, feat/reel-fixes from main: 3a session_01DKV8rjH1hRF66MyQwwPCoG (last page, real photos, suites) + 3b session_01DKV8rfv2YwDWhGMQ2ELLL6 (phone editor, saved video); code @ f43cc31, handoff/reel-fixes.md on the branch. Photo size and Motion do nothing in the Product reel, chip under the song button, words off the edge on cuts, empty space, last page, pacing; Photo dump words move with the photo. Bug fixes: main once passed.
 - Carousels fixes (design DA report on da/carousels-design; no redesign), two builders: A session_01DKV8rgmPuoD5SJUipr87fx (feat/carousels-1: M2 no blurred slots, M3-M8 texts, small LATERs) and B done: feat/carousels-crop @ 60a5665, faces cut at joins 176 to 83 in hard test photos. NEXT session C, after A: merge crop into feat/carousels-1, never push a face out of its box to clear a join (Torn paper slide 4 does), move prints in White lines, Photo on photo, One tone, Prints on photos so the join misses narrow prints. Review DA session_01DKV8rj29V6ChqTyA63npCx (da/carousels-review) still running; forward its must-fix items to A or B.
 - Photo drag final checks, feat/edit-photo: session_01DKV8ri29T9hFcTFUyMFR9Y.
-- New lines, feat/basic-editing: look and judge session_01DKV8rhq6vzBUAAfibtuBiX; behaviour checks session_01DKV8rhYbWAL4BmCaJ85SRF.
+- New lines, feat/basic-editing: look and judge session_01DKV8rhq6vzBUAAfibtuBiX; behaviour checks all passed @ 8b6ba3e7 (Accept 1a 4 and 6-10; line 11 is the lead's, on a phone).
 
 ## In progress: photo carousels batch 1 (D-100)
 12 designs, ids w5-*, branch feat/carousels-1 @ a6c431e3, also inside feat/basic-editing. Owner keeps all 12.
@@ -22,6 +22,7 @@ Slice 1b built @ b45afe1: Accept 1a 1 passed (0 pixel differences), lead approve
 Then 3a → 3b → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
 
 ## Next release list
+- New In (cr-newin): the caption reads draft key `name`, not the typed `b1.name`, so a typed item name may not reach the caption. Seen in code, not checked on main.
 - CI: the smoke emulator hangs on most runs; find out why or replace it.
 - qa/drafts.mjs AC1 (drafts identical after a cold start) stops early on main: it looks for tool tabs some templates no longer show. Update the test.
 - Round-5 LATER items: research/r1-round5-review.md on da/r1-round5-review (Festival empty bands 203 to 242 px, up to 371 px in round frames without names).
