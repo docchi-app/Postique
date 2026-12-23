@@ -140,6 +140,8 @@ export type SlideArgs = Omit<DrawArgs, 'photos' | 'text' | 'seq'> & {
   photoTotal: number;
   /** Variable-slide posts: the slide before this one, for a layout that depends on it. From the post, never from what has been drawn. */
   prev?: Slide;
+  /** The slide after this one. */
+  next?: Slide;
   /** Photos shown on the slides before this one (for numbered prints). */
   num0: number;
   /** Which paint pass this is, 0-based (see `SeqSpec.passes`). */

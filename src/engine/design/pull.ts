@@ -1,0 +1,61 @@
+/*
+ * A print that crosses a join was drawn for one neighbour. After the person adds or removes a slide it may meet another:
+ * if it would cover that slide's words or main photo, it comes back inside its own slide, with whatever lies on it.
+ */
+import { isSmall, type FreePart, type WordPart } from './types';
+
+export type Area = { x0: number; y0: number; x1: number; y1: number };
+export const meet = (a: Area, b: Area) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+/** The room a word may take (its turn not counted). */
+export function roomOf(w: WordPart): Area {
+  const x0 = w.x - (w.align === 'center' ? w.w / 2 : w.align === 'right' ? w.w : 0);
+  const more = ((w.lines ?? 1) - 1) * w.size * (w.lead ?? 1.2);
+  const y0 = w.y - w.size * 0.75 - (w.up ? more : 0);
+  return { x0, y0, x1: x0 + w.w, y1: w.y + w.size * 0.2 + (w.up ? 0 : more) };
+}
+/** The upright box round a part, its turn included. */
+export function areaOf(p: FreePart): Area {
+  if (p.kind === 'word') return roomOf(p);
+  if (p.kind === 'line') return { x0: Math.min(p.x1, p.x2) - p.width / 2, y0: Math.min(p.y1, p.y2) - p.width / 2, x1: Math.max(p.x1, p.x2) + p.width / 2, y1: Math.max(p.y1, p.y2) + p.width / 2 };
+  const [c, s] = [Math.abs(Math.cos(p.rot ?? 0)), Math.abs(Math.sin(p.rot ?? 0))];
+  const [hw, hh] = [(c * p.w + s * p.h) / 2, (s * p.w + c * p.h) / 2];
+  const [mx, my] = [p.x + p.w / 2, p.y + p.h / 2];
+  return { x0: mx - hw, y0: my - hh, x1: mx + hw, y1: my + hh };
+}
+/** What a neighbour's print must not cover: the words and the big photos. */
+export const keepOf = (parts: FreePart[]) => parts.filter((p) => p.kind === 'word' || (p.kind === 'photo' && !p.blur && !isSmall(p))).map(areaOf);
+/** Prints, tape and lines; grounds lie under everything. */
+const onTop = (p: FreePart) => p.kind === 'tape' || p.kind === 'line' || (p.kind === 'photo' && p.frame !== 'full') || (p.kind === 'sheet' && !!p.over);
+const shift = (p: FreePart, dx: number): FreePart => (p.kind === 'line' ? { ...p, x1: p.x1 + dx, x2: p.x2 + dx } : { ...p, x: p.x + dx });
+
+/** A slide as a neighbour: its place in the design, and its parts with shortcuts opened. */
+export type Neighbour = { at: number; parts: FreePart[] };
+
+/** The parts of design slide `at`, between the neighbours it has now, in the same order. */
+export function pullBack(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour): FreePart[] {
+  let out = parts;
+  for (const [side, other] of [[-1, prev], [1, next]] as const) {
+    // The neighbour it was drawn with: as the designer made it.
+    if (!other || other.at === at + side) continue;
+    const keep = keepOf(other.parts).map((k) => ({ ...k, x0: k.x0 + side * 360, x1: k.x1 + side * 360 }));
+    const areas = out.map(areaOf);
+    const past = (a: Area) => (side > 0 ? a.x1 - 360 : -a.x0);
+    const done = new Set<number>();
+    out.forEach((p, i) => {
+      if (done.has(i) || !onTop(p) || past(areas[i]) <= 2) return;
+      // Everything that lies on it or under it goes together.
+      const group = [i];
+      for (let q = 0; q < group.length; q++)
+        out.forEach((o, j) => {
+          if (onTop(o) && !group.includes(j) && meet(areas[group[q]], areas[j]) > 0) group.push(j);
+        });
+      group.forEach((j) => done.add(j));
+      if (!group.some((j) => keep.some((k) => meet(areas[j], k) > 0))) return;
+      const over = Math.max(...group.map((j) => past(areas[j])));
+      // Its captions move too: words mostly on it.
+      const words = out.flatMap((w, j) => (w.kind === 'word' && group.some((g) => meet(areas[g], areas[j]) > ((areas[j].x1 - areas[j].x0) * (areas[j].y1 - areas[j].y0)) / 2) ? [j] : []));
+      out = out.map((o, j) => (group.includes(j) || words.includes(j) ? shift(o, -side * over) : o));
+    });
+  }
+  return out;
+}

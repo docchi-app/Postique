@@ -1,6 +1,7 @@
 /* A design (parsed JSON, not yet trusted) → plain messages: which slide, which part, what to do. Empty: it can be compiled. */
 import { SAMPLES } from '../samples';
 import { expand } from './parts';
+import { meet, roomOf, type Area } from './pull';
 import { MIN_WORD, type FreePart, type Part, type WordPart } from './types';
 
 type Kind = 'num' | 'str' | 'bool' | 'list' | { of: string[] } | { min: number; max: number; int?: boolean };
@@ -31,17 +32,8 @@ function wrong(v: unknown, k: Kind): string | undefined {
   return typeof v === 'number' && v >= k.min && v <= k.max && (!k.int || Number.isInteger(v)) ? undefined : `must be a ${k.int ? 'whole ' : ''}number from ${k.min} to ${k.max}`;
 }
 
-type Area = { x0: number; y0: number; x1: number; y1: number };
-const meet = (a: Area, b: Area) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
-/** The room a word may take (its turn not counted). */
-function roomOf(w: WordPart): Area {
-  const x0 = w.x - (w.align === 'center' ? w.w / 2 : w.align === 'right' ? w.w : 0);
-  const more = ((w.lines ?? 1) - 1) * w.size * (w.lead ?? 1.2);
-  const y0 = w.y - w.size * 0.75 - (w.up ? more : 0);
-  return { x0, y0, x1: x0 + w.w, y1: w.y + w.size * 0.2 + (w.up ? 0 : more) };
-}
 /** What of a part hides what is under it: a print's white edge counts as paper, not as photo. */
-function under(p: FreePart) {
+function under(p: FreePart): { p: FreePart; area: Area; photo: boolean }[] {
   if (p.kind !== 'photo' && p.kind !== 'sheet') return [];
   const box = (inset: number, foot: number) => ({ x0: p.x + inset, y0: p.y + inset, x1: p.x + p.w - inset, y1: p.y + p.h - foot });
   const whole = box(0, 0);

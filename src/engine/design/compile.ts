@@ -5,6 +5,7 @@ import type { Field, Slide, SlideArgs, SeqSpec, Template } from '../types';
 import type { SampleId } from '../samples.data';
 import { UNIT, sheet } from '../../templates/wave5/strip-b';
 import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, passOf } from './parts';
+import { pullBack, type Neighbour } from './pull';
 import { isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
 /** A post is at most 10 slides. */
@@ -23,6 +24,8 @@ function reachOf(p: FreePart) {
 }
 
 type Made = { slide: Omit<Slide, 'fixed' | 'slots'>; photos: number; words: WordPart[]; reach: number };
+/** Each slide of the spec → its place in the design and its parts, to know a slide's neighbours after an add or a remove. */
+const placed = new WeakMap<Slide, Neighbour>();
 
 function makeSlide(d: Design, at: number, group?: Field['group']): Made {
   const parts = expand(d.slides[at].parts);
@@ -51,7 +54,9 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
     // A blurred spot is a ground: it does not count as showing the photo big.
     spots: shots.map((p, i) => ({ photo: slot[i], small: !!p.blur || isSmall(p) })),
     draw(a: SlideArgs) {
-      byPass[a.pass ?? 0].forEach(({ p, i, shot }, order) => {
+      const moved = pullBack(at, parts, a.prev && placed.get(a.prev), a.next && placed.get(a.next));
+      byPass[a.pass ?? 0].forEach(({ i, shot }, order) => {
+        const p = moved[i];
         if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], order);
         else if (p.kind === 'sheet') drawSheet(a, p, d);
         else if (p.kind === 'tape') drawTape(a, p, d, i + 1);
@@ -88,6 +93,13 @@ export function compileDesign(d: Design): Template {
   const ends = [...head, ...tail].flatMap((m) => m.words);
   if (new Set(ends.map((w) => w.key)).size < ends.length) throw new Error(`${d.id}: a cover word and an end word have the same key`);
 
+  const spec = {
+    head: head.map((m) => ({ ...m.slide, fixed: Array.from({ length: m.photos }, (_, i) => i) })),
+    body: body.map((m) => ({ ...m.slide, slots: m.photos })),
+    tail: tail.map((m) => ({ ...m.slide, fixed: Array.from({ length: m.photos }, (_, i) => headN + i) })),
+  };
+  [...spec.head, ...spec.body, ...spec.tail].forEach((s, at) => placed.set(s, { at, parts: expand(d.slides[at].parts) }));
+
   const max = single ? 1 : MOST - 2;
   // One row of words per middle slide. An added slide repeats a layout, so it starts with that layout's words.
   const bank = Object.fromEntries(SETS.map((set) => [set, Array.from({ length: max }, (_, i) => setOf(body[i % body.length].words, set))])) as SeqSpec['bank'];
@@ -116,9 +128,7 @@ export function compileDesign(d: Design): Template {
       own: true,
       passes: PASSES,
       reach: Math.max(48, ...made.map((m) => m.reach)),
-      head: head.map((m) => ({ ...m.slide, fixed: Array.from({ length: m.photos }, (_, i) => i) })),
-      body: body.map((m) => ({ ...m.slide, slots: m.photos })),
-      tail: tail.map((m) => ({ ...m.slide, fixed: Array.from({ length: m.photos }, (_, i) => headN + i) })),
+      ...spec,
       min: 1,
       max,
       def: body.length,
