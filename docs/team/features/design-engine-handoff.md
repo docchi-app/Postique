@@ -82,3 +82,12 @@
 - Decided by the lead: no lowest size. Measured by `drag.mjs` cases on b1b6059: December 80 % (4), Sea line 73 %, Udaipur 63 % (slide b2 removed, one added). Readable words matter more. Still to do: `drag.mjs` checks that undo, and the slides put back in order, give a shrunk print its full size, and prints each case with its percent.
 - Sizes before "slide first" was added, over all neighbours: December slide 3 80 %, slide 6 89 %; Didi slide 5 90 %; Sea line slide 2 68 %, slide 6 73 %; Udaipur slide 3 63 %.
 - `pull` works from the slide order alone (kept answers are by neighbour), so (1) should hold; not checked.
+
+## Screen against save (fix/design-save-match)
+- The app saves what the editor shows. The 17 failures were the test's: `strip` in show.ts drew its photos without asking for faces. Now `app-saves.mjs` keeps the answers the app's face finder got and gives the same ones to the strip. The strip's limits are as before. No app code changed.
+- New in `app-saves.mjs`, one session per design: every slide on the editor's canvas against its saved file, for the first save, after dragging the cover photo, after replacing it, and after closing and reopening the draft. Limit 0.1 % of a slide far off. A pixel may lie one aside (360 px wide), because the editor draws smaller. The editor's own "!" for a soft photo is left out.
+- It can fail: `BREAK=shift` (files moved 12 of 2160 px) fails every slide, `BREAK=faces` (a strip without faces) gives back the old failures. `FIRST=1` stops after the first save. All six take over 10 minutes here, so run them as two or three groups of ids.
+- A cover photo of its frame's own shape (December, Six yards) has no room to be dragged: the test zooms it with two fingers first. Look at that for `editor.mjs` Six yards "drag a photo" too.
+- Udaipur slide 1 drawn alone: the same 75 pixels at the same place on 4464f07. Left as it is.
+- Not checked, from reading the code: `exportImages` reads the faces while it draws. If the finder answers during a save (slow connection, Save pressed at once), slides before and after that moment could be cropped differently. `keepInfo` in codec.ts also stores `refine: 'queued'`: a draft closed before the finder answers may never be looked at again.
+- Not checked: the swipe video, a real phone, dragging or replacing a photo on other slides than the cover.
