@@ -12,8 +12,8 @@ const { st, check } = makeChecker();
 const w = 360;
 const names = process.argv.slice(2);
 const part = 'sweep';
-const [h, lang] = w === 360 ? [640, 'en'] : [915, 'hi'];
-const { page, errors, close } = await launch({ w, h, dpr: part === 'sheet' ? 2 : 1, lang });
+const [h, lang] = [640, process.env.HI ? 'hi' : 'en'];
+const { page, errors, close } = await launch({ w, h, dpr: process.env.SHOTS ? 2 : 1, lang });
 const cdp = await page.context().newCDPSession(page);
 const touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
 const pause = (ms) => page.waitForTimeout(ms);
@@ -142,7 +142,7 @@ for (const name of names) {
         continue;
       }
       let text = await shown(f.key);
-      if (!/\S \S/.test(text ?? '')) (await page.locator(`[data-key="${f.key}"]`).first().fill((text = 'Our best day')), await pause(700), await blur());
+      if (process.env.HI || !/\S \S/.test(text ?? '')) (await page.locator(`[data-key="${f.key}"]`).first().fill((text = process.env.HI ? 'कुछ अच्छे दिन' : 'Our best day')), await pause(700), await blur());
       const at = i === n - 1 ? -1 : 1;
       const other = i + at;
       await goTo(other);
