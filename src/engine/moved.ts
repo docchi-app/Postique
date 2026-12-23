@@ -148,7 +148,8 @@ export function withMoves(ctx: CanvasRenderingContext2D, pieces: HomePiece[], dr
     // all shadows first, so none falls on letters
     if (shades?.size)
       for (const l of s.later) {
-        const shade = l.key ? shades.get(l.key) : undefined;
+        // a word repeated on several slides is judged on each (`2/head@body`)
+        const shade = l.key ? (shades.get(`${l.slide}/${l.key}`) ?? shades.get(l.key)) : undefined;
         if (shade) onSlide(ctx, base, l, () => shadow(ctx, l, shade));
       }
     for (const l of s.later) onSlide(ctx, base, l, () => l.draw());

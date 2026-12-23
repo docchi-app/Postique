@@ -16,7 +16,7 @@ import { markLog, type CreatorDraw } from '../creator/contract';
 import { breaks, cleanText, solve, withWrapped, type Block, type Frame, type Plan } from './lines';
 import { beginTextLog, endTextLog, textLog, type LoggedBox } from './textlog';
 import { probe } from './probe';
-import { forSlide, homePieces, withWraps, type Edit } from './placed';
+import { forSlide, homePieces, slidesOfKey, withWraps, type Edit } from './placed';
 import { drawing, peek, withMoves } from './moved';
 import { shadesOf } from './shade';
 import { shrinkLog } from '../templates/wave0/kit';
@@ -349,7 +349,8 @@ function planOf(input: RenderInput): Plan {
   const text = cleanText(wrapped.text);
   const plan = new Map(Object.values(text).some((v) => v.includes('\n')) ? planBreaks({ ...input, text, wrapped: undefined }) : []);
   const seq = input.seq ?? defaultSeq(t.seq);
-  for (const i of new Set(wrapped.keys.map((k) => slideOfKey(t, seq, k)))) if (i >= 0) for (const [s, at] of planBreaks(forSlide({ ...input, wrapped: { ...wrapped, text } }, i), i)) plan.set(s, at);
+  const on = t.id.startsWith('cr-') ? wrapped.keys.flatMap((k) => slidesOfKey(input, k)) : wrapped.keys.map((k) => slideOfKey(t, seq, k));
+  for (const i of new Set(on)) if (i >= 0) for (const [s, at] of planBreaks(forSlide({ ...input, wrapped: { ...wrapped, text } }, i), i)) plan.set(s, at);
   return plan;
 }
 
