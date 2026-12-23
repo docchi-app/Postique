@@ -51,12 +51,13 @@ const size = (a: Area) => (a.x1 - a.x0) * (a.y1 - a.y0);
 type Answer = { faces: unknown[]; prev?: FreePart[]; next?: FreePart[]; i: number; n: number; out: FreePart[]; moves: { part: number; by: number; shot: number }[] };
 const kept = new WeakMap<FreePart[], Answer[]>();
 const STEP = 6;
+const GAP = 18;
 
 /** `photos[k]`: what the k-th photo of the slide shows; undefined when it is blurred. */
 export function clearJoins(a: SlideArgs, parts: FreePart[], photos: (Img | undefined)[], prev?: Neighbour, next?: Neighbour): FreePart[] {
   const faces = photos.map((p) => (p?.info && p.info.state !== 'pending' && p.info.faces.length ? p.info.faces : undefined));
   if (!faces.some(Boolean)) return parts;
-  // `parts` may be a fresh copy from pullBack: the first part is the design's own unless it moved, so key on the neighbours too.
+  // pullBack gives the same array for the same slides, so an answer is kept by slide order, photos and faces.
   const list = kept.get(parts) ?? [];
   if (!list.length) kept.set(parts, list);
   let hit = list.find((h) => h.i === a.i && h.n === a.n && h.prev === prev?.parts && h.next === next?.parts && h.faces.every((f, k) => f === faces[k]));
@@ -105,6 +106,17 @@ function look(a: SlideArgs, hit: Answer, parts: FreePart[], photos: (Img | undef
       ...hit.out.flatMap((o, j) => (group.includes(j) ? [] : [{ o, at: areas[j] }])),
       ...[prev && { o: prev.parts, d: -SLIDE_W }, next && { o: next.parts, d: SLIDE_W }].flatMap((b) => (b ? b.o.map((o) => ({ o, at: ((q) => ({ ...q, x0: q.x0 + b.d, x1: q.x1 + b.d }))(areaOf(o)) })) : [])),
     ].filter(({ o }) => o.kind === 'word' || (o.kind === 'photo' && onTop(o)));
+    // A gap to another photo that nearly or wholly closes looks like a slip, not a design.
+    const crowd = (by: number) => {
+      let worst = 0;
+      for (const { o, at } of still) {
+        if (o.kind !== 'photo' || at.y0 >= area.y1 || at.y1 <= area.y0) continue;
+        const gap = (d: number) => Math.max(at.x0 - area.x1 - d, area.x0 + d - at.x1);
+        const [was, now] = [gap(0), gap(by)];
+        if (was >= 0 && now < was && now < GAP) worst = Math.max(worst, 0.2 * Math.min(2, 1 - now / GAP));
+      }
+      return worst;
+    };
     const covers = (by: number) => {
       let words = 0;
       let share = 0;
@@ -127,7 +139,7 @@ function look(a: SlideArgs, hit: Answer, parts: FreePart[], photos: (Img | undef
         const to = { x0: area.x0 + by, x1: area.x1 + by };
         if (by * side < 0 ? d > past + STEP + 6 : side > 0 ? to.x0 > SLIDE_W : to.x1 < 0) continue;
         if (to.x0 < -SLIDE_W || to.x1 > SLIDE_W * 2 || (!prev && to.x0 < Math.min(area.x0, 0)) || (!next && to.x1 > Math.max(area.x1, SLIDE_W))) continue;
-        const c = covers(by);
+        const c = covers(by) + crowd(by);
         const move = 0.06 + (0.3 * d) / SLIDE_W + c;
         if (move >= best.cost) continue;
         const cost = harm(by, hit.out.map((o, j) => (group.includes(j) ? shift(o, by) : o))).head + move;

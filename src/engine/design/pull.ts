@@ -31,8 +31,22 @@ export const shift = (p: FreePart, dx: number): FreePart => (p.kind === 'line' ?
 /** A slide as a neighbour: its place in the design, and its parts with shortcuts opened. */
 export type Neighbour = { at: number; parts: FreePart[] };
 
-/** The parts of design slide `at`, between the neighbours it has now, in the same order. */
+const kept = new WeakMap<FreePart[], { at: number; prev?: FreePart[]; next?: FreePart[]; out: FreePart[] }[]>();
+/** The same answer, the same array, for the same neighbours: it is asked every frame, and `clearJoins` keeps its answers by array. */
 export function pullBack(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour): FreePart[] {
+  let list = kept.get(parts);
+  if (!list) kept.set(parts, (list = []));
+  let hit = list.find((h) => h.at === at && h.prev === prev?.parts && h.next === next?.parts);
+  if (!hit) {
+    hit = { at, prev: prev?.parts, next: next?.parts, out: pull(at, parts, prev, next) };
+    if (list.length > 12) list.shift();
+    list.push(hit);
+  }
+  return hit.out;
+}
+
+/** The parts of design slide `at`, between the neighbours it has now, in the same order. */
+function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour): FreePart[] {
   let out = parts;
   for (const [side, other] of [[-1, prev], [1, next]] as const) {
     // The neighbour it was drawn with: as the designer made it.
