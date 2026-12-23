@@ -131,8 +131,8 @@ Scope: 14 `defineSeq` carousels (12 w5-*, w0-dump, w0-tips), the Creator posts a
 
 **Tried** (throwaway, settled frame, sample words, most slides; one move per field):
 - 14 `defineSeq`: 147 fields, all found, all moved by the asked amount, no other words moved, none repeated, none across a join. No template needs to be left out.
-- 17 Creator templates: 380 filled fields, 33 without a box. Of those, 7 are part of a joined line (rule 7); the others are not drawn in that state. Moves were exact except cr-restock.word, which the limits stopped.
-- 21 older ones (40 with layouts): 246 fields, 26 without a box: 25 not drawn in that layout, 1 is rule 7 (wrapped12.bye). Moves were exact except panorama.title and two stopped or shifted by the limits.
+- 17 Creator templates: 380 filled fields, 33 without a box. Of those, 8 are part of a joined line (rule 7); the others are not drawn in that state. Moves were exact except cr-restock.word on 8 slides (probably stopped by the limits; it is locked).
+- 21 older ones (40 with layouts): 246 fields, 26 without a box: 25 not drawn in that layout, 1 is rule 7 (wrapped12.bye). Moves were exact except panorama.title and w0-wrapped.year (3 units off, cause not checked: look at it in 4-4).
 - Time for a 10-slide post, whole strip: 6 to 200 ms, cr-prices 252 ms (73 fields), on this machine; a phone is slower. One slide: at most 4.1 ms a draw, times its fields plus one.
 - One slide drawn alone gave the same strings at the same places as in the strip: 225 of 225 slides. Taking slide b1 out moved the words of b3 only in w0-tips, by 1 unit.
 - **Not tried:** fingers, real phone, Hindi, size and side wrap here, outputs, undo, drafts, Hide name. By eye: 13 slides of 7 templates, not moved.
