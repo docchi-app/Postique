@@ -463,5 +463,9 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
  "call-them-wave": {
   "by": "Vitaly Gariev",
   "page": "https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY"
+ },
+ "call-her-look": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/woman-relaxing-on-sofa-with-phone-and-coffee-G7OFwXO79TY"
  }
 };

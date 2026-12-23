@@ -110,8 +110,9 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `move-in-floor.34843a` (thumb/, full/) | https://unsplash.com/photos/couple-sitting-on-floor-surrounded-by-moving-boxes-pyMjFpH8USU | Vitaly Gariev | Unsplash License | 2026-12-23 |
 | `call-her-phone.6f2e7b` (thumb/, full/) | https://unsplash.com/photos/woman-watching-video-on-smartphone-with-her-phone-IKgk1W-DuBU | Vitaly Gariev | Unsplash License | 2026-12-23 |
 | `call-them-laptop.b9ebe5` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-video-calling-with-family-at-home-H-n8347I6P0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
-| `call-her-sofa.73f693` (thumb/, full/) | https://unsplash.com/photos/young-woman-using-smartphone-on-sofa-Lc7jhseTes4 | Vitaly Gariev | Unsplash License | 2026-12-23 |
-| `call-them-table.62e8e2` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-smiling-while-looking-at-laptop-together-XIdcEnBVHfI | Vitaly Gariev | Unsplash License | 2026-12-23 |
-| `call-her-laugh.dbdfe4` (thumb/, full/) | https://unsplash.com/photos/woman-smiles-while-video-chatting-on-phone-zD80D_--jJ0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
-| `call-them-dance.f17664` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo | Vitaly Gariev | Unsplash License | 2026-12-23 |
-| `call-them-wave.248cc9` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-her-sofa.a3e7b2` (thumb/, full/) | https://unsplash.com/photos/young-woman-using-smartphone-on-sofa-Lc7jhseTes4 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-them-table.8fb3b3` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-smiling-while-looking-at-laptop-together-XIdcEnBVHfI | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-her-laugh.ff7304` (thumb/, full/) | https://unsplash.com/photos/woman-smiles-while-video-chatting-on-phone-zD80D_--jJ0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-them-dance.251908` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-them-wave.c6bf03` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-her-look.ebc049` (thumb/, full/) | https://unsplash.com/photos/woman-relaxing-on-sofa-with-phone-and-coffee-G7OFwXO79TY | Vitaly Gariev | Unsplash License | 2026-12-23 |

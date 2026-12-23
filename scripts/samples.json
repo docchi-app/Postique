@@ -1497,5 +1497,18 @@
       "y": 0.4
     },
     "alt": "An older couple smiling and waving at the camera"
+  },
+  {
+    "id": "call-her-look",
+    "page": "https://unsplash.com/photos/woman-relaxing-on-sofa-with-phone-and-coffee-G7OFwXO79TY",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.35
+    },
+    "alt": "A woman on a sofa with her phone, looking up"
   }
 ]
