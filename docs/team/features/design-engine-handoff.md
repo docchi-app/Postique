@@ -98,3 +98,13 @@
 - A stored `queued` or `late` photo opens as `idle` and is asked about once; `done` ("no face" too) is not. An answer writes the draft again (`onFaces` in App.tsx), which also makes its "last edited" time new.
 - Test: `qa/late-faces.mjs` (a held-back finder; December with AFTER=1, Long view with AFTER=4).
 - Not checked: a real slow phone, Creator Share and the silent copy in a browser, the opening time of the editor (nothing was added to it).
+
+## Moved words on the six designs (fix/next-designs, first time the two met)
+- `qa/design-engine/words.mjs` (longest post of each, English and Hindi; dev server): every field has a box and moves; ink sticks out of its box by under 4 units. Words pushed against a join at 1.5× (middle slides): only their own saved slide changes, strip and single slide agree. A large word's soft glow can end at the join (December's numerals); the letters are whole. Joins not run in Hindi.
+- Locked now: `d-two-days-udaipur.title` (on its paper card). NOT decided, also on a sheet: Udaipur `b4.note`, `close`, `sign`; Six yards `b5.title2`, `b5.small` (not looked at by eye).
+- By finger (`word-carousels.mjs`, now with `W=412`, `HI=1`, Put back, reopened places): December, 412 English all pass; Udaipur 412 English all but one, below. Hindi 412 (Udaipur, Didi): 55 of 55 finger checks, then the script's Save button is English only, so saved and reopened were NOT checked in Hindi.
+- OPEN: Udaipur cover at 412, reopened screen against the file saved before: 16 to 17 of 255 (words 21 to 23), every run. Words and card sit the same by eye; the photo behind looks cropped differently on the screen shot taken before Save. Cause not found (face answers after the upload of 40 photos is a guess).
+- December at 360, slide 6 (`b5.big`): swipe did not turn the slide, and the reopened ring was tiny. Did not show at 412. Not looked into.
+- `bad.mjs`: `face-on-join` passes the judge, also on 3feab30 (before the merge).
+- Also passed: tsc, build, `check.mjs`, `old.mjs` against 3feab30 (102 rows), `late-faces.mjs`, `app-saves.mjs` (all six), `drag.mjs`, `judge.mjs` (two designs), `word-slides.mjs` 412 all parts, `word-carousels` Long view and White room, `undo.mjs`. `place-lab` GROUP=car: rules passed; the page crashed (memory) after, so moves, sizes and carousels did NOT run.
+- Not done: 360 by hand on a second design, a word on tape (none lies on tape by the box centres), a real phone.
