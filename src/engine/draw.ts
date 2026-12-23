@@ -1,7 +1,7 @@
 import type { Img } from './types';
 import { fitted, ladder } from './resize';
 import { noteCover } from './luma';
-import { cropFor } from './crop';
+import { cropFor, joinCrop } from './crop';
 import { noteSize, probe } from './probe';
 import { drawPlaceholder } from './placeholder';
 import { graphemes, isDevanagari, lineScale, words } from './text';
@@ -53,6 +53,8 @@ export function cover(
   zoom = 1,
   fy = 0.4,
   fx = 0.5,
+  /** For photos that run across a join: the zoom once the photo has settled, and the x that faces stay left of. */
+  own?: { rest?: number; to?: number },
 ) {
   if (!img) {
     ctx.fillStyle = '#2A2A2E';
@@ -64,23 +66,33 @@ export function cover(
     drawPlaceholder(ctx, x, y, w, h);
     return;
   }
-  const s = Math.max(w / img.w, h / img.h) * zoom;
-  const dw = img.w * s;
-  const dh = img.h * s;
+  let s = Math.max(w / img.w, h / img.h) * zoom;
   // Pixels the photo really covers on this canvas, rotation and zoom included.
   const m = ctx.getTransform();
+  const r = (own?.rest ?? zoom) / zoom;
+  const jc = joinCrop(ctx, img, m, x, y, w, h, img.w * s * r, img.h * s * r, fy, fx, own?.to);
+  if (jc) s *= jc.z;
+  const dw = img.w * s;
+  const dh = img.h * s;
   if (probe.on) {
     noteSize(img, m, dw, dh, h);
     return;
   }
   const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
-  const pic = fitted(img, Math.max(dw, dh) * scale);
+  const pic = fitted(img, Math.max(dw, dh) * scale * (jc ? jc.size / jc.z : 1));
   // A dry run that only learns which sizes are wanted (see ladder.ts) draws nothing.
   if (ladder.rec) return;
   // Where the visible window sits on the photo: the template's own spot, moved only to keep faces in frame.
-  const c = cropFor(img, dw, dh, w, h, fy, fx);
-  const dx = x + (w - dw) * c.fx;
-  const dy = y + (h - dh) * c.fy;
+  let dx: number;
+  let dy: number;
+  if (jc) {
+    dx = x + clamp(w / 2 - jc.cx * dw, w - dw, 0);
+    dy = y + clamp(h / 2 - jc.cy * dh, h - dh, 0);
+  } else {
+    const c = cropFor(img, dw, dh, w, h, fy, fx);
+    dx = x + (w - dw) * c.fx;
+    dy = y + (h - dh) * c.fy;
+  }
   noteCover(img, m, dx, dy, dw, dh, x, y, w, h);
   ctx.drawImage(pic.el, dx, dy, dw, dh);
 }
