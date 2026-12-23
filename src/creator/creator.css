@@ -757,7 +757,7 @@ html[lang='hi'] .editor.v2.cr-lk {
 }
 .cr-look .hrow.lk-row {
   display: grid;
-  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 3), minmax(max-content, 1fr)); /* equal, unless a name needs more */
   overflow: visible;
   padding: 0;
   gap: var(--sp-2);
@@ -1105,6 +1105,9 @@ html[lang='hi'] .cr-look .cr-frame svg {
 /* R1 fix-3: Layout row (pills with a tiny slot diagram) */
 .cr-lay { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .cr-lay .lay-g { flex: none; }
+/* Four or more layouts: the Frame recipe, as wide as each name needs (never cut, never over the next one). */
+.cr-look .hrow.lk-row.lk-fr.lk-lay { position: relative; }
+.cr-look .hrow.lk-row.lk-fr.lk-lay .cr-frame { width: auto; min-width: 64px; padding-inline: var(--sp-2); }
 
 /* Keyboard up: the box takes the whole row (the on/off switch waits until the keyboard is down); the arrows and Done sit under it. */
 .words.cr.solo .field.cur {

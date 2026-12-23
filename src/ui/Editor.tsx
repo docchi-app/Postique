@@ -1645,7 +1645,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const pw = box.w ? Math.max(kb ? 24 : 72, Math.min(box.w - (carousel ? 0 : 24), box.h * fitAr)) : 0;
   const kPx = pw / vw;
   // C carousel: the stage hugs the slide, so the slide chips sit right under it instead of at the bottom of the screen.
-  const fitH = carousel && !whole && !kb && pw > 0 ? (vh - 2 * cropU) * kPx + STAGE_PAD : 0;
+  const fitH = carousel && !whole && !kb && (open || desktop) && pw > 0 ? (vh - 2 * cropU) * kPx + STAGE_PAD : 0;
   // A: a detent change keeps the canvas at the size it has and glides the card with a CSS scale; the canvas is re-made at the new size
   // in idle time once the glide has settled (re-making it mid-change was a 100 to 130 ms frame on a slow phone).
   const [pwView, setPwView] = useState(0);
@@ -1667,21 +1667,32 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const kRender = pwRender / vw;
   const glideRef = useRef({ pw, pwRender });
   glideRef.current = { pw, pwRender };
+  // No sheet (phone): the picture sits in the middle of the room between the header and the chips; with a sheet it hangs from the top as before.
+  // One transform does both the glide's scale and the drop to the middle, so opening and closing the sheet is one movement. `laid` is the
+  // layout box last seen: when it moves or is re-made, the picture first stays where it is on screen, then glides.
+  const laid = useRef<{ top: number; w: number } | null>(null);
   const applyScale = () => {
     const el = prevRef.current;
-    if (!el) return;
+    const fit = stageRef.current;
+    if (!el || !fit) return;
     const { pw: a, pwRender: b } = glideRef.current;
     const k = b > 0 ? a / b : 1;
-    if (Math.abs(k - 1) < 0.002) {
+    const drop = open || desktop || kb ? 0 : Math.max(0, (fit.clientHeight - STAGE_PAD - el.offsetHeight * k) / 2);
+    const was = laid.current;
+    const now = { top: fit.offsetTop, w: el.offsetWidth };
+    laid.current = now;
+    const still = !was || !was.w || !now.w || kb || reducedMotion();
+    el.style.transformOrigin = 'top center';
+    if (!still && (was.top !== now.top || was.w !== now.w)) {
+      const m = new DOMMatrix(getComputedStyle(el).transform);
       el.style.transition = 'none';
-      el.style.transform = '';
-    } else {
-      el.style.transformOrigin = 'top center';
-      el.style.transition = reducedMotion() ? 'none' : 'transform 340ms cubic-bezier(.22,1,.36,1)';
-      el.style.transform = `scale(${k})`;
+      el.style.transform = `translateY(${m.f + was.top - now.top}px) scale(${(m.a * was.w) / now.w})`;
+      void el.offsetHeight;
     }
+    el.style.transition = still ? 'none' : 'transform 340ms cubic-bezier(.22,1,.36,1)';
+    el.style.transform = drop < 0.5 && Math.abs(k - 1) < 0.002 ? '' : `translateY(${drop}px) scale(${k})`;
   };
-  useLayoutEffect(applyScale, [pw, pwRender]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(applyScale, [pw, pwRender, open, kb, desktop, box]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (coach) {
       const id = window.setTimeout(() => setCoach(false), 7000);
