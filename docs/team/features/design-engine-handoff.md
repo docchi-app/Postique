@@ -74,8 +74,11 @@
 
 ## Drag, undo and joins (fix/design-drag)
 - `drag.mjs` failure: `pull.ts` makes a print smaller when it is too wide to clear the words on both sides after an add or remove. That step came from the design-app side; the drag check came from the faces side and knew only slides. It hit December, Didi, Sea line and Udaipur.
-- Now a print stops where it clears both sides, if there is such a place (Didi). Else it is still made smaller, a hand-placed one too. `drag.mjs` counts these as "made smaller" and passes them only with the same picture in the print, the print inside its slide, and an untouched print treated the same. THE CHECK CHANGED HERE: the lead was asked, no answer yet. The other way (keep the size) covers a neighbour's words.
+- Now a print stops where it clears both sides, if there is such a place (Didi). Else it is still made smaller, a hand-placed one too. `drag.mjs` counts these as "made smaller" and passes them only with the same picture in the print, the print inside its slide, and an untouched print treated the same. The lead agreed to this change of the check. The other way (keep the size) covers a neighbour's words.
 - `editor.mjs` Six yards: the test was wrong. Its first photo is 3:2 and so is the cover's box, so there was nothing to drag. It now puts an upright photo first.
 - slow-sunday undo: the test was wrong. It took the picture while the last of twelve small prints was still landing. It now waits until the picture stands still. New check: add, remove, undo both.
 - The editor adds a slide only before the end. `joins.mjs` tries every place in the middle, by position of the parts, not by picture.
 - Not looked at: pictures of the joins beside an added slide; a real phone.
+- LEFT TO DO, asked by the lead, nothing of it built: (1) `drag.mjs` checks that undo, and the slides put back in their first order, give the print its full size and place; (2) never below 70 % of the width: keep 70 % and list the case; (3) print each shrunk case with design, slide and percent.
+- Sizes before "slide first" was added, over all neighbours: December slide 3 80 %, slide 6 89 %; Didi slide 5 90 %; Sea line slide 2 68 %, slide 6 73 %; Udaipur slide 3 63 %. So Udaipur slide 3 and Sea line slide 2 would meet the 70 % floor, and may then cover words: `joins.mjs` would fail there and must list them.
+- `pull` works from the slide order alone (kept answers are by neighbour), so (1) should hold; not checked.
