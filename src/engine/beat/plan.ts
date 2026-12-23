@@ -196,3 +196,29 @@ export function scheduleOf(t: BeatTiming): Schedule {
 }
 /** The frames where the picture changes for good: every cut after the first, and the start of the end card. A transition can sit on each. */
 export const boundaries = (t: BeatTiming): number[] => scheduleOf(t).changes.map((c) => c.land);
+
+const evens = new WeakMap<BeatTiming, Map<number, BeatTiming>>();
+/**
+ * The plan of a reel of `n` products: every product is on screen for the same number of beats, once (or in whole passes when the reel is long), then the end card.
+ * The length is the plan's own; only where its cuts sit changes. With fewer beats than products + 1 the cuts split the time evenly instead, so none is lost.
+ */
+export function evenPlan(t: BeatTiming, n: number): BeatTiming {
+  let m = evens.get(t);
+  if (!m) evens.set(t, (m = new Map()));
+  const old = m.get(n);
+  if (old) return old;
+  const nb = t.beatFrames.length - 1;
+  const kMax = Math.max(1, Math.min(nb, Math.round((2.6 * t.bpm) / 60)));
+  let best: { k: number; r: number; cost: number } | undefined;
+  for (let r = 1; r * n < nb; r++) for (let k = 1; k <= kMax && r * n * k < nb; k++) {
+    const sec = ((nb - r * n * k) * 60) / t.bpm; // the end card: 1.2 to 3.2 s reads well
+    const cost = (sec < 1.2 ? (1.2 - sec) * 20 : sec > 3.2 ? (sec - 3.2) * 20 : 0) + (r - 1) * 2 - k * 0.5;
+    if (!best || cost < best.cost) best = { k, r, cost };
+  }
+  const cuts = best ? Array.from({ length: n * best.r }, (_, i) => t.beatFrames[i * best!.k]) : Array.from({ length: n }, (_, i) => Math.round((i * t.frames) / (n + 1)));
+  const outroFrame = best ? t.beatFrames[n * best.r * best.k] : Math.round((n * t.frames) / (n + 1));
+  const { rolls: _r, ...rest } = t;
+  const out: BeatTiming = { ...rest, cutFrames: cuts, outroFrame, cutEvery: best?.k ?? 1 };
+  m.set(n, out);
+  return out;
+}

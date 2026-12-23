@@ -35,8 +35,12 @@ registerPlugin('beatWord', (rt: Rt, box: PBox, a: Record<string, string | number
   if (!words.length) return;
   const b = rt.beat;
   const one = b && !b.outro && words.length > 0;
-  const v = one ? words[b.seg % words.length] : words.join('  ·  ');
-  const hi = isDevanagari(v);
   const col = a.paper === true ? '#FBF6EE' : rt.th.ink;
-  drawWord(rt, v, { role: 'display', box, max: hi ? 66 : 72, min: 40, lines: 1, col, pill: a.pill === true, tag: 'benefit word', dropLong: true });
+  const put = (v: string) => {
+    const hi = isDevanagari(v);
+    return drawWord(rt, v, { role: 'display', box, max: hi ? 66 : 72, min: one ? 40 : 28, lines: 1, col, pill: a.pill === true, tag: 'benefit word', dropLong: true });
+  };
+  if (one) return void put(words[b.seg % words.length]);
+  // all on one line; beside a wide price there may only be room for the first ones
+  for (let n = words.length; n && !put(words.slice(0, n).join('  ·  ')); n--);
 });

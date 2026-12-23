@@ -59,6 +59,7 @@ import { crItems, docOf, ownPhotosOnly, setCrItem, useCrItem, wordHidden, wordIt
 import { creatorR1 } from './shellFlags';
 import { creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
 import { motionPlan } from '../engine/export';
+import { strengthOf } from '../engine/trans/auto';
 import { kitStore } from '../creator/kitStore';
 import { ctaFor } from '../creator/cta';
 import { WhatIsIt } from '../creator/share/WhatIsIt';
@@ -989,13 +990,17 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const setReel = (patch: Partial<ReelChoice>) => {
     const next = { ...(d.reel ?? DEFAULT_REEL), ...patch };
     set((x) => ({ ...x, reel: { ...(x.reel ?? DEFAULT_REEL), ...patch } }));
-    const t = inputTiming({ template: d.tpl, reel: reelOf({ tpl: d.tpl, reel: next }, mctx.beat) });
+    const t = inputTiming({ template: d.tpl, photos: previewPhotos, creator: creatorDraw(d, true), reel: reelOf({ tpl: d.tpl, reel: next }, mctx.beat) });
     const first = t?.cutFrames[1] ?? t?.outroFrame ?? 0;
     replayAt(reducedMotion() ? reelSeconds({ tpl: d.tpl, reel: next }, mctx.beat) : Math.max(0, first / 30 - 0.4));
   };
   /** A change to the song's section, sync or volume: saved with the draft; the preview starts again from the first beat (the sound re-cuts itself). */
   const setMusic = (patch: Partial<ReelMusic>) => {
-    set((x) => (x.reel?.music ? { ...x, reel: { ...x.reel, music: { ...x.reel.music, ...patch } } } : x));
+    // A Reel playing its default song has none in the draft yet: the first change writes it there.
+    set((x) => {
+      const from = x.reel?.music ?? mctx.m;
+      return from ? { ...x, reel: { ...(x.reel ?? DEFAULT_REEL), music: { ...from, ...patch } } } : x;
+    });
     if (patch.start !== undefined || patch.sync !== undefined) replayAt(0);
   };
   /** Use this song: keeps the template, length and transition (Long falls back to Short if it no longer fits); starts at the song's hook. */
@@ -1761,8 +1766,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               audioStart={mctx.start}
             />
             {!!d.tpl.beat && mctx.state === 'ready' && mctx.m && mctx.m.vol > 0 && !previewOpen && (
-              <button className={'mu-pill' + (sound.playing ? ' on' : '')} onClick={sound.toggle} aria-pressed={sound.playing}>
-                {sound.playing ? mstr.playing(mctx.song?.title ?? '') : mstr.play}
+              <button className={'mu-pill' + (sound.playing ? ' on' : '') + (d.creator ? ' mini' : '')} onClick={sound.toggle} aria-pressed={sound.playing} aria-label={sound.playing ? mstr.playing(mctx.song?.title ?? '') : mstr.play}>
+                <span>{d.creator ? (sound.playing ? '❚❚' : '♪') : sound.playing ? mstr.playing(mctx.song?.title ?? '') : mstr.play}</span>
               </button>
             )}
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>
@@ -2003,6 +2008,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </h4>,
     <Fragment key="filter">{filterBody}</Fragment>,
   ];
+  // A cut Reel with 2+ photos cuts evenly (no drum rolls); otherwise rolls count unless the strength is calm (Look Motion first, as in the plan).
+  const framed = d.tpl.beat?.split === 'framed';
+  const evenCuts = framed && previewPhotos.filter((p) => p && !(p as { ph?: unknown }).ph && !(p as { fill?: unknown }).fill).length > 1;
+  const stripStrength = strengthOf({ creator: framed && d.creator ? (d.creator.look.motion ?? 'lively') : undefined, reel: d.reel?.motion, song: mctx.beat?.motion });
+  const stripFills = !d.tpl.beat || evenCuts ? 'off' : stripStrength === 'calm' ? 'dim' : 'on';
   const musicBlock = musicOn ? (
     <MusicPanel
       tpl={d.tpl}
@@ -2015,6 +2025,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       onMusic={setMusic}
       onLen={(len) => setReel({ len })}
       feedOnly={d.creator?.fmt === 'feed45'}
+      fills={stripFills}
     />
   ) : null;
   const subLabel = (x: Sub) => (x === 'reel' ? REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'].tab : x === 'layout' ? s.tabLayout : x === 'filter' ? s.tabFilter : x === 'colour' ? s.tabColour : t2.tool.type);

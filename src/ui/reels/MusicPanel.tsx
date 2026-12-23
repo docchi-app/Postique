@@ -30,6 +30,8 @@ type Props = {
   onLen: (len: ReelLen) => void;
   /** A 4:5 Creator post: the song is used only by its Reel and Story versions (a one-line note). */
   feedOnly?: boolean;
+  /** The section strip's fast-change marks, as the video will really cut (the editor knows the photos and Look Motion). */
+  fills: 'on' | 'dim' | 'off';
 };
 
 const NOTE = <svg viewBox="0 0 24 24" aria-hidden><path d="M9 18V6l11-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></svg>;
@@ -48,7 +50,7 @@ export function Cover({ song }: { song: Pick<Song, 'src' | 'vibe'> }) {
 }
 
 /** The editor's Music tool (mockup A6 / B3): add a song, or its row, the Short | Long split with beats, the section picker, sync and volume. */
-export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusic, onLen, feedOnly }: Props) {
+export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusic, onLen, feedOnly, fills }: Props) {
   const s = MUSIC_REEL_STRINGS[lang];
   const rs = REEL_STRINGS[lang];
   const r = reel ?? DEFAULT_REEL;
@@ -148,7 +150,7 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
             <b>{s.startsAt(ctx.start)}</b>
             <span>{sync ? s.planLine(ctx.seconds, beats, true) : s.lenFixed(ctx.seconds)}</span>
           </div>
-          <SectionPicker fills={tpl.beat ? (r.motion === 'calm' ? 'dim' : 'on') : 'off'} song={song} start={ctx.start} seconds={ctx.seconds} sync={sync} playing={playing} label={s.sectionLabel} valueText={s.sectionValue} onChange={(start) => onMusic({ start })} />
+          <SectionPicker fills={fills} song={song} start={ctx.start} seconds={ctx.seconds} sync={sync} playing={playing} label={s.sectionLabel} valueText={s.sectionValue} onChange={(start) => onMusic({ start })} />
           <p className="mu-note">{s.dragHint}</p>
           <button className="mu-sw" role="switch" aria-checked={sync} onClick={() => (haptic(), onMusic({ sync: !sync }))}>
             <span>

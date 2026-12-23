@@ -27,7 +27,12 @@ registerLayoutFamily('chat', (n, tall) => chatLayoutsFor(n).map((o): FamOpt => (
 export type CreatorSub = 'style' | 'size' | 'layout' | 'frame' | 'colour' | 'motion';
 export const CREATOR_SUBS: CreatorSub[] = ['style', 'size', 'layout', 'frame', 'colour', 'motion'];
 /** Subs a draft offers: Layout only for a doc whose items the engine lays out (not a plugin's own rows, not a price list). */
-export const subsFor = (d: Draft): CreatorSub[] => (hasLayouts(d) ? CREATOR_SUBS : CREATOR_SUBS.filter((s) => s !== 'layout'));
+/** Photo size does nothing on a cut Reel whose photo fills the frame: it is not offered there. */
+const sizeless = (d: Draft) => {
+  const doc = docOf(d);
+  return d.tpl.beat?.split === 'framed' && !!doc && autoFrameDoc(doc, d.creator!.look.frame, !!creatorDraw(d)?.sharp[0], liveKit()).frame === 'bleed';
+};
+export const subsFor = (d: Draft): CreatorSub[] => CREATOR_SUBS.filter((s) => (s !== 'layout' || hasLayouts(d)) && (s !== 'size' || !sizeless(d)));
 export const hasLayouts = (d: Draft) => !!docOf(d)?.body.some((l) => l.k === 'items' && (!!l.layouts || (!!l.family && !!LAYOUT_FAMILIES[l.family])));
 
 /* ------------------------------------------------------------------ Look panel */
@@ -106,7 +111,8 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
   const c = d.creator!;
   const T = LOOK_STR[hi ? 'hi' : 'en'];
   const [sub, setSub] = useState<CreatorSub>(last?.job === c.job ? last.sub : 'size');
-  const shown = forceSub ?? sub;
+  const subs = subsFor(d);
+  const shown = forceSub ?? (subs.includes(sub) ? sub : 'frame');
   const tabsRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const ruleRef = useRef<HTMLDivElement>(null);
@@ -259,7 +265,7 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
     return (
       <>
         <div className="hrow subs" role="tablist" key="subs" ref={tabsRef}>
-          {subsFor(d).map((x) => (
+          {subs.map((x) => (
             <button key={x} role="tab" aria-selected={shown === x} className={'chip' + (shown === x ? ' on' : '')} onClick={() => pickSub(x)}>
               {T[x]}
             </button>
@@ -275,8 +281,12 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
       <div className="cr-look-rule" ref={ruleRef} />
       <h4 className="v2-h">{T.style}</h4>
       {styleRow}
-      <h4 className="v2-h">{T.size}</h4>
-      {sizeRow}
+      {subs.includes('size') && (
+        <>
+          <h4 className="v2-h">{T.size}</h4>
+          {sizeRow}
+        </>
+      )}
       {hasLayouts(d) && (
         <>
           <h4 className="v2-h">{T.layout}</h4>
