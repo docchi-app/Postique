@@ -1291,8 +1291,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         return (dx, dy) => ({ p: resized(wordInput, key, s0 * Math.max(0, 1 + (dx * cx + dy * cy) / (cx * cx + cy * cy || 1)), range) });
       }
       const range = widthRange(wordInput, key) ?? undefined;
+      let told = false;
       return (dx) => {
         const asked = from.w + (h === 'right' ? dx : -dx);
+        if (range?.low && !told && asked < range.min - 6) flash(((told = true), s.wordsNoRoom));
         // Up to the limit on that side: past it the other edge would give way.
         const room = Math.max(from.w, h === 'right' ? PLACE_AREA.x + PLACE_AREA.w - from.x : from.x + from.w - PLACE_AREA.x);
         const w = range ? Math.min(Math.max(asked, range.min), range.max, Math.max(room, range.min)) : asked;
