@@ -82,3 +82,12 @@
 - Decided by the lead: no lowest size. Measured by `drag.mjs` cases on b1b6059: December 80 % (4), Sea line 73 %, Udaipur 63 % (slide b2 removed, one added). Readable words matter more. Still to do: `drag.mjs` checks that undo, and the slides put back in order, give a shrunk print its full size, and prints each case with its percent.
 - Sizes before "slide first" was added, over all neighbours: December slide 3 80 %, slide 6 89 %; Didi slide 5 90 %; Sea line slide 2 68 %, slide 6 73 %; Udaipur slide 3 63 %.
 - `pull` works from the slide order alone (kept answers are by neighbour), so (1) should hold; not checked.
+
+## Speed and by eye (fix/design-speed)
+- Code checked at b6168f7f. Against 45bf446: opening -5 to +11 %, drag frames the same. Adding 12 photos stalled longer (faces are now looked for in every photo, then `findPlace` runs): longest task at 1x up to 125 ms against about 65. Search now skips work, same answers (6,000 random cases; `old` against 4464f07: 102 rows, 0 differ): 62 ms against 59-62 (Didi, Udaipur). At 4x the longest task is level; all long tasks together still +14 to +30 % (Didi, Udaipur). Her hands 1x: one 69 ms task where the old commit had none. The timing run after the fix stopped at its 15 min cap (Didi, Udaipur at 1x and 4x, Her hands at 1x only).
+- `drag.mjs` passes: shrunk prints (December 4 at 80 %, Sea line 73 %, Udaipur 63 %, all on slide 6) get full size back after undo and with slides in first order (as data, not by pressing undo in the editor).
+- By eye, 412 wide (design/design-all, `shots/by-eye`): OPEN 1) Udaipur, slide 4 removed: the wide print of slide 3 moves over slide 2's two prints and hides them. OPEN 2) Her hands and Six yards: an added slide can have words only, no photo and no "+". Sea line with 12 photos is at its most slides, so only removal was seen.
+- Pass: tsc, build, check, old, drag, saved, photo-pan follow, judge (Her hands, Six yards).
+- Fail: photo-pan join 2 (old), sheet 3, strip 2, limits 10, layout TypeError. On d1a97717: sheet 3, strip 2, layout TypeError the same; limits first 5 the same (that run was cut off).
+- Fail, same output on d1a97717: judge December, Didi, Sea line, Udaipur (face on a join); `bad.mjs` face-on-join passes when it should be rejected.
+- Not checked: a real phone, app-saves.
