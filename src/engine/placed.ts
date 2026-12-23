@@ -38,7 +38,10 @@ export const PLACE_LOCKED = new Set(
   ].flatMap((s) => s.split(' ')),
 );
 /** Fields that can be moved and sized but get no side handles, besides those that take no Enter (enter.ts). As template.field. */
-export const SIDE_LOCKED = new Set<string>(['glitch.title']);
+export const SIDE_LOCKED = new Set<string>([
+  // draws two rows at most and drops the rest
+  'magrid.headline',
+]);
 export const isPlaceLocked = (templateId: string, key: string) => PLACE_LOCKED.has(`${templateId}.${key}`);
 
 /** Do this field's words get side handles (a wrap width)? */
@@ -328,6 +331,7 @@ function ruler(q: WordPiece, s: number) {
     return (raw(x) + gap * parts(x)) * k;
   };
 }
+const HAS_LETTER = /[\p{L}\p{N}]/u;
 /** Breaks at spaces only; the person's own breaks stay. */
 function breakAt(text: string, width: number, of: (s: string) => number) {
   return text
@@ -336,7 +340,8 @@ function breakAt(text: string, width: number, of: (s: string) => number) {
       const out: string[] = [];
       for (const w of oneSpaced(para).split(' ')) {
         const last = out[out.length - 1];
-        if (last !== undefined && of(`${last} ${w}`) <= width) out[out.length - 1] = `${last} ${w}`;
+        // a mark ("&", an emoji) never stands on a line of its own: it could not be told from the template's own marks
+        if (last !== undefined && (of(`${last} ${w}`) <= width || !HAS_LETTER.test(w) || !HAS_LETTER.test(last))) out[out.length - 1] = `${last} ${w}`;
         else out.push(w);
       }
       return out;
@@ -494,8 +499,10 @@ export function widthRange(input: RenderInput, key: string): { min: number; max:
   const p = placeOf(input, key);
   const b = hasSides(input.template, key) ? fieldBox(input, key, p) : undefined;
   if (!b) return null;
-  const of = ruler(biggest(b), sizeNow(b, p));
-  return { min: Math.min(PLACE_AREA.w, Math.max(...oneSpaced(input.text[key]).split(' ').map(of))), max: PLACE_AREA.w };
+  // as drawn: quote marks and a tilt make the block wider than its longest word
+  const thin: Placed = { ...(p ?? { x: 0, y: 0 }), s: sizeNow(b, p), w: 1 };
+  const least = fieldBox(input, key, thin);
+  return { min: Math.min(PLACE_AREA.w, least ? placedBox(least, thin).w : b.w), max: PLACE_AREA.w };
 }
 
 /** The place of a field after its `side` was pulled so the wrap width is `w`: the letters keep their size, the other side and the top stay. */

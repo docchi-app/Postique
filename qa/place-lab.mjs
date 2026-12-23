@@ -50,7 +50,7 @@ if (has('sizes'))
   jobs.push((async () => {
     const r = await shards(lab, (p, a) => p.evaluate((a) => window.placeLab.sizes(a), a));
     const sum = (k) => r.reduce((n, x) => n + x[k], 0);
-    report('sizes (3b: 2, 3, 4, 5)', `${sum('fields')} fields, ${sum('sides')} with side wrap, ${sum('checks')} places`, r.flatMap((x) => x.fails));
+    report('sizes (3b: 2, 3, 4, 5)', `${sum('fields')} fields, ${sum('sides')} with side wrap, ${sum('checks')} places, ${sum('tooLong')} one-line fields too long after typing more`, r.flatMap((x) => x.fails));
   })());
 if (has('same'))
   jobs.push((async () => {
