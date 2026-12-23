@@ -14,9 +14,10 @@ import { activeAt, compose, drift, driftOf, frozen, holding, keepAsFrozen, ONE_S
 import { strengthOf } from './trans/auto';
 import { markLog, type CreatorDraw } from '../creator/contract';
 import { breaks, cleanText, solve, type Block, type Frame, type Plan } from './lines';
-import { beginTextLog, endTextLog, textLog } from './textlog';
+import { beginTextLog, endTextLog, textLog, type LoggedBox } from './textlog';
 import { probe } from './probe';
-import type { Edit } from './placed';
+import { homePieces, type Edit } from './placed';
+import { withMoves } from './moved';
 import { shrinkLog } from '../templates/wave0/kit';
 import { currentStyle } from './typestyle';
 import { FPS, type BeatClock, type BeatSource, type BeatTiming, type ReelLen, type TransitionId } from './beat/types';
@@ -83,7 +84,9 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   const typed = Object.values(text).some((v) => typeof v === 'string' && v.includes('\n'));
   if (text !== input.text) input = { ...input, text };
   // where the extra lines go, decided once for these words by dry runs of the whole frame
-  const plan = typed && !breaks.collect ? planBreaks(input) : null;
+  const plan = typed && !breaks.collect ? (givenPlan ?? planBreaks(input)) : null;
+  // the words the person dragged (none: nothing below differs)
+  const pieces = input.edit && !breaks.collect ? homePieces(input) : null;
   const layout = inputLayout(input);
   const { w, h } = designSize(input.template, layout, inputSeqPages(input));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -132,7 +135,8 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       }
       pre?.();
       if (markLog.on) markLog.base = g.getTransform();
-      const draw = () => input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator });
+      const template = () => input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator });
+      const draw = pieces ? () => withMoves(g, pieces, template) : template;
       if (typed) withBreaks(g, plan, frameOf(input, w, h), draw);
       else draw();
     } finally {
@@ -227,6 +231,60 @@ let creatorSeq = 0;
 if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdone', () => plans.clear());
 let planCanvas: HTMLCanvasElement | null = null;
 
+function planCanvasOf(w: number, h: number) {
+  const cv = (planCanvas ??= document.createElement('canvas'));
+  cv.width = Math.round(w / 2);
+  cv.height = Math.round(h / 2);
+  return cv;
+}
+
+/** The strings a frame draws, in design units. Nothing is drawn, and whatever dry run is under way is left as it was. */
+function dryRun(cv: HTMLCanvasElement, input: RenderInput, at: number): LoggedBox[] {
+  const { w } = designSize(input.template, inputLayout(input), inputSeqPages(input));
+  const saved = { on: textLog.on, base: textLog.base, boxes: textLog.boxes, fields: textLog.fields, decor: textLog.decor, probe: probe.on, list: probe.list, shrunk: shrinkLog.length, marks: markLog.on };
+  probe.on = true;
+  probe.list = [];
+  markLog.on = false;
+  const nested = saved.on;
+  if (nested) {
+    textLog.boxes = [];
+    textLog.base = cv.width / w;
+    textLog.decor = 0;
+  } else beginTextLog(cv.width / w, Object.values(input.text));
+  try {
+    keepCovers(() => renderFrame(cv, { ...input, watermark: false, strip: undefined, guides: false, marks: undefined, edit: undefined }, at));
+    return textLog.boxes;
+  } finally {
+    if (!nested) endTextLog();
+    Object.assign(textLog, { on: saved.on, base: saved.base, boxes: saved.boxes, fields: saved.fields, decor: saved.decor });
+    probe.on = saved.probe;
+    probe.list = saved.list;
+    shrinkLog.length = saved.shrunk;
+    markLog.on = saved.marks;
+  }
+}
+
+let givenPlan: Plan | null = null;
+
+/**
+ * The strings of the settled frame with each of `texts` typed instead of the input's own words (placed.ts). Typed lines go where
+ * `swap(string)` of the input's own words goes, so the breaks are not planned again for every one.
+ */
+export function wordRuns(input: RenderInput, texts: { text: Record<string, string>; swap: (s: string) => string }[]): LoggedBox[][] {
+  const { w, h } = designSize(input.template, inputLayout(input), inputSeqPages(input));
+  const plan = Object.values(input.text).some((v) => v.includes('\n')) ? planBreaks(input) : null;
+  const cv = planCanvasOf(w, h);
+  const prev = givenPlan;
+  try {
+    return texts.map((t) => {
+      givenPlan = plan && new Map([...plan, ...[...plan].map(([s, f]) => [t.swap(s), f] as const)]);
+      return dryRun(cv, { ...input, text: t.text }, STILL_TIME);
+    });
+  } finally {
+    givenPlan = prev;
+  }
+}
+
 /**
  * Where each block of typed lines goes. Dry runs at the still moment, then (words a reel shows only at some moments) at other
  * times until every field with a break has been seen. Kept per words and look, so every frame of a video agrees.
@@ -239,38 +297,18 @@ function planBreaks(input: RenderInput): Plan {
   if (plan) return plan;
   plan = new Map();
   const { w, h } = designSize(input.template, inputLayout(input), inputSeqPages(input));
-  const cv = (planCanvas ??= document.createElement('canvas'));
-  cv.width = Math.round(w / 2);
-  cv.height = Math.round(h / 2);
+  const cv = planCanvasOf(w, h);
   const wanted = Object.values(input.text).filter((v) => v.includes('\n')).map((v) => v.toLowerCase());
   const total = inputSeconds(input);
   for (const at of [STILL_TIME, total * 0.2, total * 0.4, total * 0.6, total * 0.8, total - 0.05]) {
-    // a dry run of its own, leaving whatever dry run is under way as it was
-    const saved = { on: textLog.on, base: textLog.base, boxes: textLog.boxes, fields: textLog.fields, decor: textLog.decor, probe: probe.on, list: probe.list, shrunk: shrinkLog.length, marks: markLog.on };
     const blocks: Block[] = [];
-    let words: typeof textLog.boxes = [];
+    let words: LoggedBox[];
     breaks.collect = blocks;
     breaks.photos = [];
-    probe.on = true;
-    probe.list = [];
-    markLog.on = false;
-    const nested = saved.on;
-    if (nested) {
-      textLog.boxes = [];
-      textLog.base = cv.width / w;
-      textLog.decor = 0;
-    } else beginTextLog(cv.width / w, Object.values(input.text));
     try {
-      keepCovers(() => renderFrame(cv, { ...input, watermark: false, strip: undefined, guides: false, marks: undefined }, at));
-      words = textLog.boxes;
+      words = dryRun(cv, input, at);
     } finally {
       breaks.collect = null;
-      if (!nested) endTextLog();
-      Object.assign(textLog, { on: saved.on, base: saved.base, boxes: saved.boxes, fields: saved.fields, decor: saved.decor });
-      probe.on = saved.probe;
-      probe.list = saved.list;
-      shrinkLog.length = saved.shrunk;
-      markLog.on = saved.marks;
     }
     solve(blocks, words, frameOf(input, w, h), plan, breaks.photos);
     const seen = [...plan.keys()].map((s) => s.toLowerCase());

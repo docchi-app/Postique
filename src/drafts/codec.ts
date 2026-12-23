@@ -13,6 +13,7 @@ import type { ReelMusic } from '../music/types';
 import { JOBS } from '../creator/jobs';
 import { withPerFrame } from '../engine/doc/compile';
 import { docById, perFrameFor } from '../creator/panels/model';
+import { readEdit, type Edit } from '../engine/placed';
 import { withItems } from '../creator/draft';
 import { NEUTRAL_KIT } from '../creator/neutral';
 import { JOB_IDS, DEFAULT_CREATOR_TYPE, TYPE_PAIRS, creatorState, type CreatorState, type CreatorType, type TypePair, type Fmt, type FrameId, type JobId, type Swatch } from '../creator/contract';
@@ -86,6 +87,8 @@ type StoredDraft = {
   spare?: StoredSpare[];
   /** Beat templates only (music R1). Self-versioned, so the draft format stays at VERSION 1 and an older build just ignores it. */
   reel?: { v: number; len: string; tr: string; music?: ReelMusic; motion?: string };
+  /** Where the person dragged the words (stories and single posts). Self-versioned like `reel`. */
+  edit?: Edit;
   /** Creator R1 posts (record version 2): the job, format and Look. The kit is NOT stored: drafts read the live kit. */
   creator?: CreatorState;
 };
@@ -145,6 +148,8 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
   // Written for beat templates only: `v` is the reel object's own version (an unknown one reads as the defaults, never "can't open").
   const reel = normalizeReel(d.reel, d.tpl, false, !!d.creator);
   if (reel) out.reel = { v: 1, len: reel.len, tr: reel.tr, ...(reel.music ? { music: { ...reel.music } } : {}), ...(reel.motion ? { motion: reel.motion } : {}) };
+  const edit = readEdit(d.edit, d.tpl);
+  if (edit) out.edit = edit;
   if (d.creator) out.creator = d.creator;
   return JSON.stringify(out);
 }
@@ -279,6 +284,8 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   // A record without `reel`, with a newer one or with odd values opens on Short / Auto; a template that is no longer a beat template ignores it.
   const reel = normalizeReel(j.reel, tpl, true, !!j.creator);
   if (reel) draft.reel = reel;
+  const edit = readEdit(j.edit, tpl);
+  if (edit) draft.edit = edit;
   const creator = normalizeCreator(j.creator);
   if (creator) {
     draft.creator = creator;
