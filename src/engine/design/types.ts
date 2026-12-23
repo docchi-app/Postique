@@ -28,13 +28,15 @@ export type PhotoPart = Box & {
   fy?: number;
   /** Set by the `strip` shortcut: the frame lies on white paper. */
   onPaper?: boolean;
+  /** Set by the shortcuts: parts of one slide with the same number are one piece, and only move together. */
+  set?: number;
   /** `thin` only: edges torn by hand, any of "trbl" (top, right, bottom, left), with the white core of the paper showing. */
   torn?: string;
   /** Layer inside its paint pass; higher is on top. Default: list order. */
   z?: number;
 };
 /** Colour or paper laid on the slide, under the prints. `over`: among the prints instead (a card on a photo). `shadow`: a soft edge shadow. */
-export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; z?: number };
+export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; /** As for a photo. */ set?: number; z?: number };
 export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
 export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
 export type WordPart = {

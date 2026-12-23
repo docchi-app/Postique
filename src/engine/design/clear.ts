@@ -6,7 +6,7 @@ import { arrived } from '../crop';
 import { SLIDE_H, SLIDE_W, type Img, type Pan, type SlideArgs } from '../types';
 import { passOf, pictureOf } from './parts';
 import { findPlace, type Frame, type Near, type Slab } from './place';
-import { areaOf, meet, onTop, roomOf, shift, type Area, type Neighbour } from './pull';
+import { areaOf, meet, onTop, oneSet, roomOf, shift, type Area, type Neighbour } from './pull';
 import type { FreePart, PhotoPart } from './types';
 
 const zOf = (p: FreePart) => ('z' in p && p.z) || 0;
@@ -50,8 +50,8 @@ function frameOf(p: PhotoPart, img: Img, x: number): Frame {
 }
 
 const size = (a: Area) => (a.x1 - a.x0) * (a.y1 - a.y0);
-/** One print moved: `root` is its part, `key` its name in a draft, `group` everything that went along, `shot` its photo. */
-type Move = { root: number; key: string; group: number[]; by: number; shot: number };
+/** One print moved: `root` is its part, `key` its name in a draft, `group` everything that went along, `shots` its photos (a strip has more than one). */
+type Move = { root: number; key: string; group: number[]; by: number; shots: number[] };
 const atOf = (moves: Move[], i: number) => {
   const mine = moves.filter((m) => m.group.includes(i));
   return mine.length ? Object.fromEntries(mine.map((m) => [m.key, Math.round(m.by * 100) / 100])) : undefined;
@@ -83,8 +83,9 @@ export function clearJoins(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], pho
     list.push(hit);
   }
   // While the photos ease to a new crop, so does the print.
-  if (hit.moves.length && hit.moves.some((m) => arrived(photos[m.shot]!) < 1)) {
-    const moves = hit.moves.map((m) => ({ ...m, by: m.by * arrived(photos[m.shot]!) }));
+  const come = (m: Move) => Math.min(1, ...m.shots.flatMap((s) => (photos[s]?.info ? [arrived(photos[s])] : [])));
+  if (hit.moves.some((m) => come(m) < 1)) {
+    const moves = hit.moves.map((m) => ({ ...m, by: m.by * come(m) }));
     return { parts: parts.map((p, i) => moves.reduce((q, m) => (m.group.includes(i) ? shift(q, m.by) : q), p)), moves };
   }
   return { parts: hit.out, moves: hit.moves };
@@ -93,6 +94,8 @@ export function clearJoins(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], pho
 function look(a: Pick<SlideArgs, 'i' | 'n'>, hit: Answer, parts: FreePart[], photos: (Img | undefined)[], prev: Neighbour | undefined, next: Neighbour | undefined, own: Own) {
   const x = a.i * SLIDE_W;
   let shot = -1;
+  let count = 0;
+  const shotOf = parts.map((p) => (p.kind === 'photo' ? count++ : -1));
   /** The photo parts the person has placed, and the moves their prints had made by then. */
   const held = new Set<number>();
   const pinned: Pan['at'] = {};
@@ -103,35 +106,49 @@ function look(a: Pick<SlideArgs, 'i' | 'n'>, hit: Answer, parts: FreePart[], pho
     held.add(i);
     Object.assign(pinned, pan.at);
   });
-  /** What lies on a part, and its captions, go with it. */
+  /** What lies on a part, its captions, and the rest of its strip or grid go with it. */
   const groupOf = (i: number, areas: Area[]) => {
     const group = [i];
     for (let k = 0; k < group.length; k++)
       hit.out.forEach((o, j) => {
-        if (!group.includes(j) && o.kind !== 'word' && onTop(o) && after(o, j, hit.out[group[k]], group[k]) > 0 && meet(areas[group[k]], areas[j]) > 0) group.push(j);
+        if (!group.includes(j) && o.kind !== 'word' && onTop(o) && (oneSet(o, hit.out[group[k]]) || (after(o, j, hit.out[group[k]], group[k]) > 0 && meet(areas[group[k]], areas[j]) > 0))) group.push(j);
       });
     hit.out.forEach((o, j) => {
       if (o.kind === 'word' && group.some((k) => meet(areas[k], areas[j]) > size(areas[j]) / 2)) group.push(j);
     });
     return group;
   };
-  const move = (root: number, group: number[], by: number, shot: number) => {
+  const move = (root: number, group: number[], by: number, shots: number[]) => {
     hit.out = hit.out.map((o, j) => (group.includes(j) ? shift(o, by) : o));
-    hit.moves.push({ root, key: `${own.id}/${root}`, group, by, shot });
+    hit.moves.push({ root, key: `${own.id}/${root}`, group, by, shots });
   };
   parts.forEach((p, i) => {
     if (p.kind !== 'photo') return;
-    const img = photos[++shot];
+    shot++;
+    // The photos of a strip, contact sheet or grid keep their places on it: they are looked at once, together.
+    const mates = parts.flatMap((o, j) => (j === i || oneSet(o, p) ? [j] : []));
+    const mine = mates.flatMap((j) => (parts[j].kind === 'photo' ? [{ p: parts[j] as PhotoPart, j, shot: shotOf[j] }] : []));
+    if (mine[0].j !== i) return;
+    const shots = mine.map((m) => m.shot);
+    const img = photos[shot];
     const by = pinned[`${own.id}/${i}`];
     // Already pulled back inside its slide: there it stays.
-    if (by && img && areaOf(p).x0 === areaOf(own.drawn[i]).x0) return move(i, groupOf(i, hit.out.map(areaOf)), by, shot);
-    const area = areaOf(p);
+    if (by && img && areaOf(p).x0 === areaOf(own.drawn[i]).x0) return move(i, groupOf(i, hit.out.map(areaOf)), by, shots);
+    const area = mates.map((j) => areaOf(parts[j])).reduce((a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }));
     const side = area.x1 > SLIDE_W + 2 && next ? 1 : area.x0 < -2 && prev ? -1 : 0;
-    if (!side || !(hit.faces[shot] || hit.maybe[shot]) || !onTop(p) || hit.moves.some((m) => m.group.includes(i))) return;
+    if (!side || !shots.some((s) => hit.faces[s] || hit.maybe[s]) || !onTop(p) || hit.moves.some((m) => m.group.includes(i))) return;
     const harm = (by: number, out: FreePart[]) => {
-      const q = shift(p, by) as PhotoPart;
-      const g = frameOf(q, img!, x);
-      return findPlace(img!.info!.faces, g, nearOf(a, out, prev, next)(i), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (p.fy ?? 0.4) }, true, img!.info!.maybe);
+      const near = nearOf(a, out, prev, next);
+      const all = { harm: { head: 0 }, sure: { head: 0 } };
+      for (const { p, j, shot } of mine) {
+        if (!hit.faces[shot] && !hit.maybe[shot]) continue;
+        const { info } = photos[shot]!;
+        const g = frameOf(shift(p, by) as PhotoPart, photos[shot]!, x);
+        const at = findPlace(info!.faces, g, near(j), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (p.fy ?? 0.4) }, true, info!.maybe);
+        all.harm.head += at.harm.head;
+        all.sure.head += at.sure.head;
+      }
+      return all;
     };
     const now = harm(0, hit.out);
     if (now.harm.head < 0.1) return;
@@ -192,9 +209,9 @@ function look(a: Pick<SlideArgs, 'i' | 'n'>, hit: Answer, parts: FreePart[], pho
     if (now.sure.head >= 0.1) best = search(best, 1, (h) => h.sure.head);
     // Then the boxes that may be no face: nothing else may pay for them, so no more is covered and no sure face is worse off.
     const { by: was, at: got } = best;
-    if (got.harm.head - got.sure.head >= 0.1 && !group.some((j) => j !== i && parts[j].kind === 'photo'))
+    if (got.harm.head - got.sure.head >= 0.1 && !group.some((j) => !mates.includes(j) && parts[j].kind === 'photo'))
       best = search({ ...best, cost: best.cost + got.harm.head - got.sure.head }, was ? covers(was) : 0, (h) => (h.sure.head > got.sure.head + 1e-6 ? null : h.harm.head));
     if (!best.by) return;
-    move(i, group, best.by, shot);
+    move(i, group, best.by, shots);
   });
 }

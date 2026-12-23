@@ -12,6 +12,7 @@ import { DEFAULT_TYPE } from '../../src/engine/typestyle';
 import { loadFile } from '../../src/engine/photo';
 import { cuts } from './cuts.ts';
 import { drags } from './drag.ts';
+import { paper } from './paper.ts';
 import { facePhotos, findAll } from './faces';
 import { judge } from './faults';
 
@@ -113,6 +114,7 @@ const api = {
   judge,
   cuts: (d: Design) => cuts(d),
   drags: (d: Design) => drags(d),
+  paper,
   /** Every slide drawn alone (as it is saved), against the same slide in the strip: the number of differing pixels. */
   async alone(d: Design, set: Set = 'en') {
     const t = compileDesign(d);

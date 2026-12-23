@@ -43,30 +43,34 @@ const same = (n: number) => Array.from({ length: n }, () => 1);
 
 /** Shortcuts become the free parts they stand for. */
 export function expand(parts: Part[]): FreePart[] {
-  return parts.flatMap((p): FreePart[] => {
-    if (p.kind === 'contact' && p.sheet) {
-      const m = Math.min(p.w, p.h) * 0.07;
-      const { x, y, w, h, rot } = p;
-      const [room] = inside(p, [{ x: m, y: m, w: w - m * 2, h: h - m * 2 }]);
-      const cells = expand([{ ...p, ...room, sheet: false }]) as PhotoPart[];
-      return [{ kind: 'sheet', x, y, w, h, rot, col: '#FBFAF6', over: true, shadow: true }, ...cells.map((c) => ({ ...c, onPaper: true }))];
-    }
-    if (p.kind === 'contact' || p.kind === 'grid') {
-      const cols = shares(p.kind === 'grid' ? p.cols : same(p.cols), p.w, p.gap);
-      const rows = shares(p.kind === 'grid' ? p.rows : same(p.rows), p.h, p.gap);
-      const cells = rows.flatMap((r) => cols.map((c) => ({ x: c.from, y: r.from, w: c.len, h: r.len })));
-      return inside(p, cells).map((b, i) => ({ kind: 'photo', frame: 'thin', ...b, ...(p.kind === 'contact' && p.bw && !p.colour?.includes(i) ? { bw: true } : {}) }));
-    }
-    if (p.kind === 'strip') {
-      const across = p.dir === 'across';
-      const m = (across ? p.h : p.w) * 0.065;
-      const run = shares(same(p.n), (across ? p.w : p.h) - m * 2, m * 0.75);
-      const cells = run.map((s) => (across ? { x: m + s.from, y: m, w: s.len, h: p.h - m * 2 } : { x: m, y: m + s.from, w: p.w - m * 2, h: s.len }));
-      const { x, y, w, h, rot } = p;
-      return [{ kind: 'sheet', x, y, w, h, rot, col: '#FBFAF6', over: true, shadow: true }, ...inside(p, cells).map((b): PhotoPart => ({ kind: 'photo', frame: 'thin', onPaper: true, ...b, ...(p.bw ? { bw: true } : {}) }))];
-    }
-    return [p];
+  return parts.flatMap((p, set): FreePart[] => {
+    const made = open(p);
+    return made.length > 1 ? made.map((q) => (q.kind === 'photo' || q.kind === 'sheet' ? { ...q, set } : q)) : made;
   });
+}
+function open(p: Part): FreePart[] {
+  if (p.kind === 'contact' && p.sheet) {
+    const m = Math.min(p.w, p.h) * 0.07;
+    const { x, y, w, h, rot } = p;
+    const [room] = inside(p, [{ x: m, y: m, w: w - m * 2, h: h - m * 2 }]);
+    const cells = expand([{ ...p, ...room, sheet: false }]) as PhotoPart[];
+    return [{ kind: 'sheet', x, y, w, h, rot, col: '#FBFAF6', over: true, shadow: true }, ...cells.map((c) => ({ ...c, onPaper: true }))];
+  }
+  if (p.kind === 'contact' || p.kind === 'grid') {
+    const cols = shares(p.kind === 'grid' ? p.cols : same(p.cols), p.w, p.gap);
+    const rows = shares(p.kind === 'grid' ? p.rows : same(p.rows), p.h, p.gap);
+    const cells = rows.flatMap((r) => cols.map((c) => ({ x: c.from, y: r.from, w: c.len, h: r.len })));
+    return inside(p, cells).map((b, i) => ({ kind: 'photo', frame: 'thin', ...b, ...(p.kind === 'contact' && p.bw && !p.colour?.includes(i) ? { bw: true } : {}) }));
+  }
+  if (p.kind === 'strip') {
+    const across = p.dir === 'across';
+    const m = (across ? p.h : p.w) * 0.065;
+    const run = shares(same(p.n), (across ? p.w : p.h) - m * 2, m * 0.75);
+    const cells = run.map((s) => (across ? { x: m + s.from, y: m, w: s.len, h: p.h - m * 2 } : { x: m, y: m + s.from, w: p.w - m * 2, h: s.len }));
+    const { x, y, w, h, rot } = p;
+    return [{ kind: 'sheet', x, y, w, h, rot, col: '#FBFAF6', over: true, shadow: true }, ...inside(p, cells).map((b): PhotoPart => ({ kind: 'photo', frame: 'thin', onPaper: true, ...b, ...(p.bw ? { bw: true } : {}) }))];
+  }
+  return [p];
 }
 
 /* ── Painting ──────────────────────────────────────────────────────────────────────────────────────────── */

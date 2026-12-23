@@ -31,6 +31,8 @@ export const keepOf = (parts: FreePart[]) => parts.filter((p) => p.kind === 'wor
 /** Prints, tape and lines; grounds lie under everything. */
 export const onTop = (p: FreePart) => p.kind === 'tape' || p.kind === 'line' || (p.kind === 'photo' && p.frame !== 'full') || (p.kind === 'sheet' && !!p.over);
 export const shift = (p: FreePart, dx: number): FreePart => (p.kind === 'line' ? { ...p, x1: p.x1 + dx, x2: p.x2 + dx } : { ...p, x: p.x + dx });
+/** Two pieces of one strip, contact sheet or grid. */
+export const oneSet = (a: FreePart, b: FreePart) => 'set' in a && 'set' in b && a.set !== undefined && a.set === b.set;
 /** The part `k` times as large, seen from the point (0, cy), then moved right by `dx`. */
 function scaled(p: FreePart, k: number, cy: number, dx: number): FreePart {
   const X = (x: number) => x * k + dx;
@@ -78,7 +80,7 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
       const group = [i];
       for (let q = 0; q < group.length; q++)
         out.forEach((o, j) => {
-          if (onTop(o) && !group.includes(j) && meet(areas[group[q]], areas[j]) > 0) group.push(j);
+          if (onTop(o) && !group.includes(j) && (oneSet(o, out[group[q]]) || meet(areas[group[q]], areas[j]) > 0)) group.push(j);
         });
       group.forEach((j) => done.add(j));
       if (!group.some((j) => keep.some((k) => meet(areas[j], k) > 0))) return;
