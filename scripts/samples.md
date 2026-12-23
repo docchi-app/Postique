@@ -9,7 +9,7 @@ Read the licence rules first; they are not optional.
    [Pixabay Content License](https://pixabay.com/service/license-summary/) (never an AI-generated picture) or, if really needed, Pexels.
    Put the photo's own licence in its `license` field: the credits name it. **Never** an Unsplash+ (premium) image, anything from `plus.unsplash.com`, or anything marked Plus: that licence forbids
    use in templates. Open the photo page and check it says "Free to use under the Unsplash License".
-2. **People.** No identifiable face. Backs of heads, hands, feet, silhouettes, faces turned away or out of focus are fine.
+2. **People.** Clear faces are fine, so are side-on and turned-away ones (D-105); no Indian faces in added samples (D-107); people, never animals.
    A caption that names a person ("Riya, unbothered.") must never sit over an identifiable person.
 3. **No logos.** Product shots (bottles, packaging, cars, phones) show no brand mark.
 4. **Meaning.** Pick a photo that makes the template's default text true ("chai before anything" is a chai).

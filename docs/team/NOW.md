@@ -1,18 +1,19 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 ~04:20 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~04:35 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, ~04:20 IST)
+## Running (24 Dec, ~04:35 IST)
 Live: main c18f59ea (late faces, Creator frame and layout kept on reopening), deployed.
-**feat/next @ aefec59a = the test app** (main + moving words on carousels and in Creator + the six design carousels). Both are new features: live on the owner's yes. Merged in: feat/design-all, fix/design-speed code, fix/next-words (Check A passed). To merge when done, then run android.yml once on it:
+**feat/next @ 4fac331c = the test app** (main + moving words on carousels and in Creator + the six design carousels). Both are new features: live on the owner's yes. Merged in: feat/design-all, fix/design-speed code, fix/next-words (Check A passed). To merge when done, then run android.yml once on it:
 - Check B, words on the six designs: `session_01DKV8rh7nFXUDoXQ3P7MPmA` (fix/next-designs).
-- Add/remove a slide in the six (prints cover a neighbour's prints; added slide without a photo spot): `session_01DKV8rhrdUDNDfG6GDbQWaE` (fix/next-slides).
-Studio kit (kept apart from feat/next): feat/studio-kit @ 3a0cbb99 (round and arch frames, taste.md, briefs). Part 2, review page and taps on round frames: `session_01DKV8rii9WgocvxkStboyF7`.
+- A print that goes under its own slide's words after add/remove: `session_01DKV8ri4fWqTgn6z1A4E41w` (fix/next-slides-2). If it does not end clean, 3ee9fca (already in feat/next) is enough.
+Studio kit DONE, kept apart from feat/next: feat/studio-kit @ 54624f0 (round and arch frames, taste.md, briefs, review page).
 **Batch 1 of the engine**: feat/batch1 (idea table: features/batch1-ideas.md there), photos on design/batch1-photos. Designers, branches feat/batch1-a..d, pictures design/batch1-a..d:
-- A 1, 4, 11 `session_01DKV8riM9TJxGtCYVxT6wLG` · B 2, 5, 10 `session_01DKV8riihzM4FUHJmLWNxvM` · C 3, 7, 12 `session_01DKV8riTjaYzNH2Wpt4LCki` · D 6, 8, 9 `session_01DKV8riWU3cjgCxJjCxY8i4`
+- A 1, 4, 11 `session_01DKV8riM9TJxGtCYVxT6wLG` · B 2, 5, 10 DONE @ c56a8da, all three kept (Two cities fails only the lookalike rule at 0.45; the lead looked, it does not look like Six yards) · C 3, 7, 12 `session_01DKV8riTjaYzNH2Wpt4LCki` · D 6, 8, 9 `session_01DKV8riWU3cjgCxJjCxY8i4`
+- Before any of the 12 goes live: open the photo pages of the chosen photos (licence, AI label, photographer); Unsplash refuses the sessions, so this needs another way.
 - Then: looker (pictures only) → one fix session → owner's page. Then slice 5 photo reader, 6 screens, 7 owner's phone pass (features/design-composer-spec.md; D-104, D-105, D-107).
 Owner's morning list: go live with moved words + the six; Udaipur slide 3 (four friends at sunset) and slide 7 (elephant statues); "Save" on a Status writes the 4:5 Post, not the Status on screen (share/targets.ts `formats[0]`; lead recommends saving what is on screen).
 Notes: Editing on single posts is live (D-106); owner-test-list.md; state in features/edit-place-handoff.md on feat/next. In Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read. Not tested: Share and the silent copy with late faces.
