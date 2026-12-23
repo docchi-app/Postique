@@ -106,3 +106,8 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `selfie-best.c1355e` (thumb/, full/) | https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-lduvdZrxQm0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
 | `selfie-table.349aec` (thumb/, full/) | https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-9WhfRg6az6g | Vitaly Gariev | Unsplash License | 2026-12-23 |
 | `selfie-pout.f897b7` (thumb/, full/) | https://unsplash.com/photos/diverse-group-of-friends-taking-a-selfie-outdoors-selfie-rLemzQ0FDxY | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `walk-park.ab51d1` (thumb/, full/) | https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-a-sidewalk-2oAIXKjBleQ | Evan Wise | Unsplash License | 2026-12-23 |
+| `walk-school.5ff9ca` (thumb/, full/) | https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-an-alley-way-d1HaLj5qfas | Parsa | Unsplash License | 2026-12-23 |
+| `walk-rocks.63a1bf` (thumb/, full/) | https://unsplash.com/photos/man-in-black-t-shirt-holding-child-in-gray-hoodie-x-I4fs7i3WI | Nathan Dumlao | Unsplash License | 2026-12-23 |
+| `walk-sea.5fe499` (thumb/, full/) | https://unsplash.com/photos/people-standing-on-sunlit-rocks-by-the-sea-KP9eGjj_DWc | Barnaby | Unsplash License | 2026-12-23 |
+| `walk-go.c21a73` (thumb/, full/) | https://unsplash.com/photos/a-man-and-a-girl-walking-down-a-path-in-a-park-D7VROzCsy3M | Yi Wei | Unsplash License | 2026-12-23 |

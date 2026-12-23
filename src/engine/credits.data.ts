@@ -427,5 +427,25 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
  "selfie-pout": {
   "by": "Vitaly Gariev",
   "page": "https://unsplash.com/photos/diverse-group-of-friends-taking-a-selfie-outdoors-selfie-rLemzQ0FDxY"
+ },
+ "walk-park": {
+  "by": "Evan Wise",
+  "page": "https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-a-sidewalk-2oAIXKjBleQ"
+ },
+ "walk-school": {
+  "by": "Parsa",
+  "page": "https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-an-alley-way-d1HaLj5qfas"
+ },
+ "walk-rocks": {
+  "by": "Nathan Dumlao",
+  "page": "https://unsplash.com/photos/man-in-black-t-shirt-holding-child-in-gray-hoodie-x-I4fs7i3WI"
+ },
+ "walk-sea": {
+  "by": "Barnaby",
+  "page": "https://unsplash.com/photos/people-standing-on-sunlit-rocks-by-the-sea-KP9eGjj_DWc"
+ },
+ "walk-go": {
+  "by": "Yi Wei",
+  "page": "https://unsplash.com/photos/a-man-and-a-girl-walking-down-a-path-in-a-park-D7VROzCsy3M"
  }
 };
