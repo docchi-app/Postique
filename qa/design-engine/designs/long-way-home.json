@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "d-long-way-home",
+  "name": "Long way home",
+  "nameHi": "लंबा रास्ता",
+  "paper": "#ECE8DF",
+  "ink": "#2B2723",
+  "accent": "#A8452E",
+  "slides": [
+    { "parts": [
+      { "kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 450, "shade": "foot" },
+      { "kind": "photo", "frame": "print", "x": 268, "y": 60, "w": 164, "h": 204, "rot": 0.06 },
+      { "kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": { "en": "the long way home", "hinglish": "ghar ka lamba raasta", "hindi": "घर का लंबा रास्ता" }, "x": 26, "y": 398, "w": 300, "size": 40, "min": 24, "lines": 2, "up": true, "face": "serif", "col": "#FBF8F1" },
+      { "kind": "word", "key": "date", "label": ["Date or place", "तारीख़ या जगह"], "text": { "en": "four friends, one winter", "hinglish": "chaar dost, ek sardi", "hindi": "चार दोस्त, एक सर्दी" }, "x": 27, "y": 422, "w": 300, "size": 11, "face": "mono", "col": "#FBF8F1" }
+    ] },
+    { "parts": [
+      { "kind": "photo", "frame": "thin", "x": 118, "y": 118, "w": 176, "h": 226 },
+      { "kind": "line", "x1": 118, "y1": 362, "x2": 294, "y2": 362, "width": 0.8, "col": "accent" },
+      { "kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": { "en": "nobody was in a hurry", "hinglish": "kisi ko jaldi nahi thi", "hindi": "किसी को जल्दी नहीं थी" }, "x": 206, "y": 388, "w": 250, "size": 16, "face": "serif", "align": "center", "loose": [[0, 0], [2, 4], [3, -3], [1, 5], [3, -2]] }
+    ] },
+    { "parts": [
+      { "kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 450, "same": 1, "blur": true, "dim": 0.3 },
+      { "kind": "photo", "frame": "instant", "x": 72, "y": 58, "w": 216, "h": 274, "rot": -0.03 },
+      { "kind": "tape", "x": 142, "y": 46, "w": 78, "h": 24, "rot": -0.06 },
+      { "kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": { "en": "we sang all the way", "hinglish": "poore raaste gaate rahe", "hindi": "पूरे रास्ते गाते रहे" }, "x": 180, "y": 388, "w": 280, "size": 25, "face": "hand", "align": "center", "col": "#FBF8F1" }
+    ] },
+    { "parts": [
+      { "kind": "strip", "x": 296, "y": 36, "w": 118, "h": 378, "n": 3, "dir": "down", "bw": true, "rot": 0.02 },
+      { "kind": "photo", "frame": "print", "x": 40, "y": 92, "w": 206, "h": 258, "rot": -0.02 },
+      { "kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": { "en": "same faces, new jokes", "hinglish": "wahi chehre, naye jokes", "hindi": "वही चेहरे, नए किस्से" }, "x": 42, "y": 380, "w": 220, "size": 11, "lines": 2, "face": "mono" }
+    ] },
+    { "parts": [
+      { "kind": "contact", "x": 80, "y": 54, "w": 256, "h": 322, "cols": 3, "rows": 4, "gap": 6, "bw": true, "colour": [7] },
+      { "kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": { "en": "twelve seconds of us", "hinglish": "hamare baarah second", "hindi": "हमारे बारह सेकंड" }, "x": 80, "y": 402, "w": 256, "size": 11, "face": "mono" }
+    ] },
+    { "parts": [
+      { "kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 450, "bw": true, "dim": 0.12, "shade": "foot" },
+      { "kind": "photo", "frame": "print", "x": 236, "y": 88, "w": 218, "h": 264, "rot": 0.04 },
+      { "kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": { "en": "then it got late", "hinglish": "phir raat ho gayi", "hindi": "फिर रात हो गई" }, "x": 26, "y": 418, "w": 230, "size": 26, "face": "serif", "italic": true, "col": "#FBF8F1" }
+    ] },
+    { "parts": [
+      { "kind": "sheet", "x": 128, "y": 0, "w": 232, "h": 450, "col": "accent", "paper": true },
+      { "kind": "photo", "frame": "thin", "x": 118, "y": 148, "w": 212, "h": 262 },
+      { "kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": { "en": "one last tea", "hinglish": "ek aakhri chai", "hindi": "एक आख़िरी चाय" }, "x": 330, "y": 120, "w": 190, "size": 30, "lines": 2, "up": true, "face": "serif", "align": "right", "col": "paper" }
+    ] },
+    { "parts": [
+      { "kind": "photo", "frame": "thin", "x": 105, "y": 74, "w": 150, "h": 194 },
+      { "kind": "word", "key": "close", "label": ["Last words", "आख़िरी शब्द"], "text": { "en": "same time next year", "hinglish": "agle saal phir milenge", "hindi": "अगले साल फिर मिलेंगे" }, "x": 180, "y": 326, "w": 300, "size": 30, "face": "serif", "align": "center" },
+      { "kind": "word", "key": "sign", "label": ["Small line", "छोटी लाइन"], "text": { "en": "tag the one who drove", "hinglish": "driver ko tag karo", "hindi": "गाड़ी चलाने वाले को टैग करो" }, "x": 180, "y": 352, "w": 280, "size": 11, "face": "mono", "align": "center", "col": "accent" }
+    ] }
+  ],
+  "samples": [
+    "friends-roadtrip", "hands-linked",
+    "dupatta-turned",
+    "friends-dhaba",
+    "silhouette-window", "friends-beach-backs", "vintage-then", "bangles-hands",
+    "concert-crowd", "sand-feet", "bangles-hands", "holi-colour", "mehendi-hands", "friends-sunset-backs", "dupatta-turned", "friends-two-now", "friends-roadtrip", "hands-linked", "silhouette-window", "friends-dhaba",
+    "friends-citylights", "friends-sunset-backs",
+    "monsoon-rain",
+    "friends-two-now"
+  ]
+}

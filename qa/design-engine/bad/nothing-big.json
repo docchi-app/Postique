@@ -1,0 +1,88 @@
+{
+ "schema": 1,
+ "id": "d-bad-nothing-big",
+ "name": "nothing-big",
+ "nameHi": "nothing-big",
+ "paper": "#F4EFE4",
+ "ink": "#1C1A17",
+ "accent": "#B3402A",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 30,
+     "y": 40,
+     "w": 140,
+     "h": 170
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 290,
+     "y": 190,
+     "w": 140,
+     "h": 170
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 180,
+     "y": 30,
+     "w": 150,
+     "h": 140
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 30,
+     "y": 250,
+     "w": 120,
+     "h": 150
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 280,
+     "y": 300,
+     "w": 160,
+     "h": 120
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 130,
+     "y": 60,
+     "w": 130,
+     "h": 180
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 200,
+     "y": 270,
+     "w": 140,
+     "h": 150
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "mehndi-face",
+  "couple-fingers",
+  "haldi-hands",
+  "haldi-palms",
+  "mehndi-palms",
+  "saree-bangles",
+  "marigold-hanging"
+ ]
+}

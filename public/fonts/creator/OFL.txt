@@ -1,4 +1,4 @@
-Creator fonts shipped with Postique (src/creator/fonts.ts), all under the SIL Open Font License 1.1, from Google Fonts. Devanagari + Latin subsets, WOFF2.
+Creator fonts shipped with Postique (src/engine/faces.ts; used by Creator posts and by the Hindi words of designs), all under the SIL Open Font License 1.1, from Google Fonts. Devanagari + Latin subsets, WOFF2.
 
 Tiro Devanagari Hindi: Copyright 2020 The Indigo Project Authors (https://github.com/TiroTypeworks/Indigo)
 Mukta: Copyright (c) 2014, Girish Dalvi, Ek Type. All rights reserved.

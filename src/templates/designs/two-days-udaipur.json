@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "d-two-days-udaipur",
+  "name": "Two days in Udaipur",
+  "nameHi": "उदयपुर में दो दिन",
+  "paper": "#1D3D36",
+  "ink": "#F4EAD2",
+  "accent": "#E8B14F",
+  "slides": [
+    { "parts": [
+      {"kind": "photo", "frame": "print", "x": -26, "y": -20, "w": 322, "h": 330, "rot": -0.03},
+      {"kind": "photo", "frame": "print", "x": 270, "y": 166, "w": 146, "h": 186, "rot": 0.055},
+      {"kind": "sheet", "x": 24, "y": 292, "w": 232, "h": 132, "col": "#F4EAD2", "rot": 0.025, "paper": true, "shadow": true, "over": true},
+      {"kind": "tape", "x": 108, "y": 280, "w": 66, "h": 20, "rot": -0.04},
+      {"kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": {"en": "two days in Udaipur", "hinglish": "Udaipur mein do din", "hindi": "उदयपुर में दो दिन"}, "x": 42, "y": 344, "w": 200, "size": 42, "face": "hand", "lines": 2, "col": "#1D3D36", "rot": 0.025, "lead": 0.92, "min": 26, "weight": 700}
+    ] },
+    { "parts": [
+      {"kind": "photo", "frame": "print", "x": 76, "y": 30, "w": 258, "h": 180, "rot": 0.03},
+      {"kind": "photo", "frame": "instant", "x": 124, "y": 180, "w": 188, "h": 240, "rot": -0.045},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Saturday", "hinglish": "Shanivaar", "hindi": "शनिवार"}, "x": 222, "y": 410, "w": 150, "size": 21, "face": "hand", "min": 12, "align": "center", "col": "#1D3D36", "rot": -0.045}
+    ] },
+    { "parts": [
+      {"kind": "photo", "frame": "print", "x": 38, "y": 52, "w": 566, "h": 336, "rot": -0.012},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "we just sat there till seven", "hinglish": "saat baje tak bas baithe rahe", "hindi": "सात बजे तक बस बैठे रहे"}, "x": 40, "y": 428, "w": 300, "size": 24, "face": "hand"}
+    ] },
+    { "parts": [
+      {"kind": "photo", "frame": "instant", "x": 150, "y": 176, "w": 186, "h": 238, "rot": 0.05}
+    ] },
+    { "parts": [
+      {"kind": "sheet", "x": 74, "y": 60, "w": 212, "h": 330, "col": "#F4EAD2", "rot": -0.02, "paper": true, "shadow": true},
+      {"kind": "photo", "frame": "thin", "x": 98, "y": 86, "w": 164, "h": 204, "rot": -0.02},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "third chai, same table", "hinglish": "teesri chai, wahi table", "hindi": "तीसरी चाय, वही मेज़"}, "x": 104, "y": 330, "w": 160, "size": 24, "face": "hand", "lines": 2, "col": "#1D3D36", "rot": -0.02, "lead": 0.95}
+    ] },
+    { "parts": [
+      {"kind": "strip", "x": -52, "y": 40, "w": 112, "h": 372, "n": 4, "dir": "down", "rot": -0.03},
+      {"kind": "photo", "frame": "print", "x": 80, "y": 238, "w": 264, "h": 184, "rot": -0.02},
+      {"kind": "photo", "frame": "instant", "x": 150, "y": 20, "w": 180, "h": 232, "rot": 0.035},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Sunday", "hinglish": "Ravivaar", "hindi": "रविवार"}, "x": 237, "y": 243, "w": 150, "size": 20, "face": "hand", "min": 12, "align": "center", "col": "#1D3D36", "rot": 0.035}
+    ] },
+    { "parts": [
+      {"kind": "photo", "frame": "print", "x": 40, "y": 40, "w": 280, "h": 206, "rot": 0.02},
+      {"kind": "sheet", "x": 48, "y": 234, "w": 264, "h": 152, "col": "#F4EAD2", "rot": -0.02, "paper": true, "shadow": true, "over": true},
+      {"kind": "tape", "x": 148, "y": 223, "w": 66, "h": 20, "rot": 0.05},
+      {"kind": "word", "key": "close", "label": ["Last words", "आख़िरी शब्द"], "text": {"en": "next time, three days", "hinglish": "agli baar, teen din", "hindi": "अगली बार, तीन दिन"}, "x": 180, "y": 306, "w": 236, "size": 36, "face": "hand", "align": "center", "col": "#1D3D36", "min": 24, "rot": -0.015, "weight": 700},
+      {"kind": "word", "key": "sign", "label": ["Small line", "छोटी लाइन"], "text": {"en": "for the one who booked the tickets", "hinglish": "jisne ticket book ki, uske liye", "hindi": "जिसने टिकट बुक की, उसके लिए"}, "x": 180, "y": 344, "w": 240, "size": 17, "face": "hand", "align": "center", "col": "#1D3D36", "rot": -0.015}
+    ] }
+  ],
+  "samples": ["lake-haveli", "hands-walk", "lake-palace", "thali", "friends-sunset-backs", "friends-dhaba", "kulhad-chai", "rajasthan-wall", "lake-palace", "jaipur-gate", "lake-haveli", "market-spice", "dupatta-turned", "lake-flags", "jaipur-gate"]
+}

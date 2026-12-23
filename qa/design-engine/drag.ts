@@ -1,0 +1,94 @@
+/* The page behind drag.mjs: every photo of a design is dragged, one at a time; its print and its place in it must then stay, whatever comes later. */
+import { readPan, withCrop } from '../../src/engine/crop';
+import { compileDesign } from '../../src/engine/design/compile';
+import type { Design } from '../../src/engine/design/types';
+import { studyRecs } from '../../src/engine/luma';
+import { defaultSeq } from '../../src/engine/seq';
+import type { CropPick, Img, SeqSlide } from '../../src/engine/types';
+import type { Draft } from '../../src/creator/draft';
+import { addSlide, removeSlide } from '../../src/ui/seqEdit';
+import { draw } from './show.ts';
+
+type Rec = ReturnType<typeof studyRecs>[number];
+/** Where the picture and its box sit, in the slide's own units. */
+const spotOf = (r: Rec) => [r.e, r.f, r.x, r.y, r.w, r.h, r.bx, r.by, r.bw, r.bh];
+/** The same spot, on whichever slide it is now. */
+const same = (a: Rec, b: Rec) => {
+  const [p, q] = [spotOf(a), spotOf(b)];
+  const by = q[0] - p[0];
+  return Math.abs(by - Math.round(by / 360) * 360) < 0.6 && p.every((v, i) => !i || Math.abs(v - q[i]) < 0.6);
+};
+
+/**
+ * A print wider than its slide, with words on both sides: `pullBack` makes the whole print smaller. The person's place in it must be the same,
+ * the print inside its own slide, and an untouched print (`p` before, `q` after) made smaller by as much and in the same place.
+ */
+const shrunk = (was: Rec, now: Rec, p: Rec, q: Rec) => {
+  const k = now.bw / was.bw;
+  const mid = ((now.e % 360) + 360) % 360;
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.6;
+  const turned = (Math.abs(now.a) * now.bw + Math.abs(now.b) * now.bh) / 2;
+  return k < 0.99 && spotOf(was).slice(2).every((v, i) => near(v * k, spotOf(now)[i + 2])) && mid - turned > -1 && mid + turned < 361
+    && near(q.bw / p.bw * was.bw, now.bw) && near(q.f, now.f) && near((((q.e - now.e) % 360) + 540) % 360, 180);
+};
+
+export async function drags(d: Design) {
+  const t = compileDesign(d);
+  const seq = defaultSeq(t.seq!);
+  const first = await draw(t, 'faces', 1, seq);
+  const raw = first.input.photos as Img[];
+  const base = { tpl: t, seq, raw, crop: raw.map(() => 'auto' as CropPick), text: {}, spare: [] } as unknown as Draft;
+  const recsOf = async (x: Draft) => {
+    await draw(t, 'faces', 1, x.seq as SeqSlide[], x.raw.map((im, i) => withCrop(im ?? raw[i % raw.length], x.crop[i])));
+    return studyRecs();
+  };
+  /** The print of photo `i` when no face is known and nothing was dragged. */
+  const plain = async (y: Draft, i: number) => {
+    const faces = raw.map((r) => r.info!.faces);
+    raw.forEach((r) => (r.info!.faces = []));
+    const r = (await recsOf({ ...y, crop: y.crop.map(() => 'auto' as CropPick) })).filter((q) => q.slot === i && q.movable).at(-1);
+    raw.forEach((q, k) => (q.info!.faces = faces[k]));
+    return r;
+  };
+  const moved = new Set<string>();
+  const bad: string[] = [];
+  let [checks, pulled, smaller, dragged] = [0, 0, 0, 0];
+  const start = await recsOf(base);
+  for (let slot = 0; slot < raw.length; slot++) {
+    const was = start.filter((r) => r.slot === slot && r.movable).at(-1);
+    if (!was) continue;
+    dragged++;
+    if (was.at) moved.add(Object.keys(was.at).join());
+    const at = start.reduce((all, r) => (r.slot === slot && r.at ? { ...all, ...r.at } : all), {});
+    // As LiveCanvas starts a drag, then a draft kept and read back.
+    const pan = readPan(JSON.parse(JSON.stringify({ z: (raw[slot].pan?.z ?? 1) * was.joinZ, u: (was.bx + was.bw / 2 - was.x) / was.w, v: (was.by + was.bh / 2 - was.y) / was.h, at: (window as { forget?: boolean }).forget ? {} : at })))!;
+    const x: Draft = { ...base, crop: base.crop.map((c, i) => (i === slot ? pan : c)) };
+    const look = async (what: string, y: Draft) => {
+      const i = y.crop.indexOf(pan);
+      if (i < 0) return;
+      checks++;
+      const now = (await recsOf(y)).filter((r) => r.slot === i && r.movable).at(-1);
+      if (now && same(was, now)) return;
+      // A new neighbour's words come first: `pullBack` moves the print of an untouched photo there too, by as much.
+      const [p, q] = [await plain(x, slot), await plain(y, i)];
+      const gap = (a: Rec, b: Rec) => (((b.e - a.e) % 360) + 360) % 360;
+      const shape = now && spotOf(was).every((v, k) => !k || Math.abs(v - spotOf(now)[k]) < 0.6);
+      if (shape && !now.at && p && q && gap(p, q) > 0.6 && Math.abs(gap(p, now) - gap(p, q)) < 0.6) pulled++;
+      else if (now && !now.at && p && q && shrunk(was, now, p, q)) smaller++;
+      else bad.push(`photo ${slot + 1}, ${what}: ${now ? spotOf(was).map((v, k) => (spotOf(now)[k] - v).toFixed(1)).join(' ') : 'gone'}`);
+    };
+    await look('dragged', x);
+    await look('a slide added', addSlide(x, 'en' as never));
+    for (const b of seq) {
+      const y = removeSlide(x, b.id);
+      await look(`slide ${b.id} removed`, y);
+      await look(`slide ${b.id} removed, one added`, addSlide(y, 'en' as never));
+    }
+    // The finder answers late, or not at all.
+    const info = raw.map((r) => r.info!.faces);
+    raw.forEach((r) => (r.info!.faces = []));
+    await look('no faces known', x);
+    raw.forEach((r, i) => (r.info!.faces = info[i]));
+  }
+  return { dragged, moved: moved.size, checks, pulled, smaller, bad };
+}

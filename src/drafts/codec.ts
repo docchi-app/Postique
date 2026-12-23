@@ -67,7 +67,7 @@ const MIGRATIONS: Record<number, (j: Json) => Json> = {
  */
 export const versionOf = (d: Pick<Draft, 'creator'>) => (d.creator ? 3 : 1);
 
-type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'focus' | 'sharp' | 'blocky'>;
+type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'maybe' | 'focus' | 'sharp' | 'blocky'>;
 type StoredPhoto = { p: string; info?: StoredInfo; cut?: number };
 type StoredSpare = StoredPhoto & { crop: CropBias; pan?: Pan };
 
@@ -121,9 +121,12 @@ export function filesOf(d: Draft): File[] {
   return out;
 }
 
+/** Kept without an answer of the face finder (closed too soon, or it failed): the photo is asked about once more when the draft opens. */
+const NO_ANSWER: PhotoInfo['refine'][] = ['queued', 'late'];
+
 const keepInfo = (i?: PhotoInfo): StoredInfo | undefined =>
   // A photo that has not been looked at yet has nothing worth keeping: opening the draft looks again.
-  i && i.state === 'done' ? { ow: i.ow, oh: i.oh, refine: i.refine, kind: i.kind, faces: i.faces, focus: i.focus, sharp: i.sharp, blocky: i.blocky } : undefined;
+  i && i.state === 'done' ? { ow: i.ow, oh: i.oh, refine: i.refine, kind: i.kind, faces: i.faces, ...(i.maybe?.length ? { maybe: i.maybe } : {}), focus: i.focus, sharp: i.sharp, blocky: i.blocky } : undefined;
 
 /** `idOf` gives the stored id of a photo file (every file of the draft has one by the time the draft is encoded). */
 export function encode(d: Draft, idOf: (f: File) => string): string {
@@ -247,7 +250,7 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
         img = await loadFile(file, side).catch(() => null);
         if (!img) kept.set(rec.draftId, (kept.get(rec.draftId) ?? new Set()).add(rec.id));
         // What was learned about the photo last time (faces, sharpness) is put back, so the crop is the one that was on screen.
-        if (img?.info && r.info) Object.assign(img.info, r.info, { state: 'done' as const });
+        if (img?.info && r.info) Object.assign(img.info, r.info, { state: 'done' as const }, NO_ANSWER.includes(r.info.refine) && { refine: 'idle' as const });
       }
       imgs.set(r.p, img);
       progress?.(++done, refs.length);

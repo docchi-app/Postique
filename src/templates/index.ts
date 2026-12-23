@@ -47,6 +47,7 @@ import { WAVE2 } from './wave2';
 import { WAVE3 } from './wave3';
 import { WAVE5 } from './wave5';
 import { CREATOR_TEMPLATES } from './creator';
+import { DESIGNS } from './designs';
 
 /**
  * Home order: personal templates first, a mix of looks; shop templates at the end.
@@ -102,4 +103,5 @@ export const TEMPLATES: Template[] = [
   catalogueTpl,
   // Creator R1 (flag `creatorR1()`): registered so drafts can open them, listed in no Home list (homeSplit.ts is explicit).
   ...CREATOR_TEMPLATES,
+  ...DESIGNS,
 ];

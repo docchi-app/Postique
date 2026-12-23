@@ -1,0 +1,53 @@
+{
+ "schema": 1,
+ "id": "d-bad-word-on-face",
+ "name": "word-on-face",
+ "nameHi": "word-on-face",
+ "paper": "#F4EFE4",
+ "ink": "#1C1A17",
+ "accent": "#B3402A",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 20,
+     "y": 130,
+     "w": 320,
+     "h": 213,
+     "shade": "top",
+     "rot": 0.09
+    },
+    {
+     "kind": "sheet",
+     "x": 30,
+     "y": 380,
+     "w": 120,
+     "h": 12,
+     "col": "#B3402A"
+    },
+    {
+     "kind": "word",
+     "key": "big",
+     "text": {
+      "en": "LAUGH",
+      "hinglish": "HASI",
+      "hindi": "हँसी"
+     },
+     "x": 180,
+     "y": 262,
+     "w": 320,
+     "size": 90,
+     "face": "sans",
+     "weight": 900,
+     "align": "center",
+     "col": "#FFFFFF"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "mehndi-face"
+ ]
+}

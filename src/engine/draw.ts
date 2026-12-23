@@ -3,6 +3,7 @@ import type { Img } from './types';
 import { fitted, ladder, resize } from './resize';
 import { noteCover, noteMovable } from './luma';
 import { cropFor, joinCrop } from './crop';
+import type { Near } from './design/place';
 import { noteSize, probe } from './probe';
 import { drawPlaceholder } from './placeholder';
 import { graphemes, isDevanagari, lineScale, words } from './text';
@@ -55,8 +56,8 @@ export function cover(
   zoom = 1,
   fy = 0.4,
   fx = 0.5,
-  /** For photos that run across a join: the zoom once the photo has settled, the x that faces stay left of, and how much of the box's edge is hidden (torn paper). */
-  own?: { rest?: number; to?: number; inset?: number },
+  /** For photos that run across a join: the zoom once the photo has settled, the x that faces stay left of, and how much of the box's edge is hidden (torn paper). `near`: a design's photo, with what lies round it. */
+  own?: { rest?: number; to?: number; inset?: number; near?: Near },
 ) {
   if (!img) {
     ctx.fillStyle = '#2A2A2E';
@@ -68,11 +69,11 @@ export function cover(
     drawPlaceholder(ctx, x, y, w, h);
     return;
   }
-  let s = Math.max(w / img.w, h / img.h) * zoom * (img.pan?.z ?? 1);
+  let s = Math.max(w / img.w, h / img.h) * (img.pan ? Math.max(zoom * img.pan.z, Math.min(1, zoom)) : zoom);
   // Pixels the photo really covers on this canvas, rotation and zoom included.
   const m = ctx.getTransform();
   const r = (own?.rest ?? zoom) / zoom;
-  const jc = joinCrop(ctx, img, m, x, y, w, h, img.w * s * r, img.h * s * r, fy, fx, own?.to, own?.inset);
+  const jc = joinCrop(ctx, img, m, x, y, w, h, img.w * s * r, img.h * s * r, fy, fx, own?.to, own?.inset, own?.near);
   if (jc) s *= jc.z;
   const dw = img.w * s;
   const dh = img.h * s;
@@ -97,7 +98,7 @@ export function cover(
     dy = y + (h - dh) * c.fy;
   }
   noteCover(img, m, dx, dy, dw, dh, x, y, w, h);
-  noteMovable(jc?.z);
+  noteMovable(jc?.z, own?.near?.at);
   ctx.drawImage(pic.el, dx, dy, dw, dh);
 }
 

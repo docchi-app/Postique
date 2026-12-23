@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "id": "d-bad-face-on-join",
+ "name": "face-on-join",
+ "nameHi": "face-on-join",
+ "paper": "#F4EFE4",
+ "ink": "#1C1A17",
+ "accent": "#B3402A",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 120,
+     "y": 100,
+     "w": 360,
+     "h": 240
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 30,
+     "y": 100,
+     "w": 320,
+     "h": 213
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 20,
+     "y": 60,
+     "w": 320,
+     "h": 240
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "mehndi-face",
+  "couple-fingers",
+  "haldi-hands"
+ ]
+}

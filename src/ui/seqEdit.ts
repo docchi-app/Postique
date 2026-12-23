@@ -16,7 +16,11 @@ export type Spare = { img: Img; crop: CropPick };
 /** Which word set new slides take their words from: the one the post is on (Hinglish), Hindi when the cover is in Devanagari, else English. */
 export function setOf(d: Draft, hinglish: boolean): SetId {
   if (hinglish) return 'hinglish';
-  const cover = d.tpl.seq?.head[0]?.fields.find((f) => f.key === 'title')?.key ?? d.tpl.seq?.head[0]?.fields[0]?.key ?? '';
+  // No cover (a design's single post): its first middle slide, whose words are stored under the slide's id.
+  const head = d.tpl.seq?.head[0];
+  const fields = (head ?? d.tpl.seq?.body[0])?.fields;
+  const key = fields?.find((f) => f.key === 'title')?.key ?? fields?.[0]?.key ?? '';
+  const cover = head ? key : `${d.seq?.[0]?.id}.${key}`;
   return isDevanagari(d.text[cover] ?? '') ? 'hindi' : 'en';
 }
 
