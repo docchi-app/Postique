@@ -133,10 +133,10 @@ export function page<S extends Spot>(skin: Skin<S>, p: Page<S>, samples?: Sample
   return s;
 }
 
-/** The photo itself, filling its spot (origin at the centre), inside whatever clip is set. `grow` widens it under a ragged edge. */
-export function fill(ctx: CanvasRenderingContext2D, img: Img | undefined, p: Spot, grow = 0) {
+/** The photo itself, filling its spot (origin at the centre), inside whatever clip is set. `grow` widens it under a ragged edge, which may eat `rag` into the spot. */
+export function fill(ctx: CanvasRenderingContext2D, img: Img | undefined, p: Spot, grow = 0, rag = 0) {
   const [x, y, w, h] = [-p.w / 2 - grow, -p.h / 2 - grow, p.w + grow * 2, p.h + grow * 2];
-  cover(ctx, img, x, y, w, h, p.zoom ?? 1, undefined, undefined, p.to === undefined ? undefined : { to: p.to - p.x - p.w / 2 });
+  cover(ctx, img, x, y, w, h, p.zoom ?? 1, undefined, undefined, p.to === undefined && !grow ? undefined : { to: p.to === undefined ? undefined : p.to - p.x - p.w / 2, inset: grow + rag });
   if (img?.ph) return;
   ctx.save();
   if (p.bw) {

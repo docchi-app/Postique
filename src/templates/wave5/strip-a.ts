@@ -215,6 +215,8 @@ export type SlideData = {
   /** The same photos placed for a slide with something coming in from the left. They must stay inside the rows and right edges `pics` spills over. */
   tight?: Pic[];
   words?: Words[];
+  /** The same slide when nothing comes in from the left: it takes the room that leaves. Never past the right edge. */
+  open?: { pics: Pic[]; words: Words[] };
   fields?: Field[];
   /** Under the photos, over them, and over the words. */
   under?: (a: SlideArgs) => void;
@@ -236,7 +238,9 @@ export function slide(d: SlideData): Slide {
     ...(d.samples ? { samples: d.samples } : {}),
     draw(a) {
       d.under?.(a);
-      (d.tight && comesIn(a, 0, SH) ? d.tight : d.pics).forEach((q, j) => {
+      const free = !comesIn(a, 0, SH);
+      const o = free && d.open;
+      (o ? o.pics : d.tight && !free ? d.tight : d.pics).forEach((q, j) => {
         let b: Box = { x: q.x, y: q.y, w: q.w, h: q.h };
         if (q.flow) {
           const c = comesIn(a, q.y + 1, q.y + q.h - 1);
@@ -246,7 +250,7 @@ export function slide(d: SlideData): Slide {
         pic(a, a.photos[q.p], q, b, 0.05 + j * 0.1);
       });
       d.mid?.(a);
-      d.words?.forEach((q) => words(a, q, gap));
+      (o ? o.words : d.words)?.forEach((q) => words(a, q, gap));
       d.top?.(a);
     },
   };

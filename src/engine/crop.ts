@@ -203,12 +203,14 @@ const ZOOMS = [1, 1.05, 1.1, 1.15, 1.2, 1.25];
 
 /** `cx`, `cy`: the point of the photo (0..1) in the middle of the box. `z`: extra zoom. `own`: moved because of a join. */
 type Spot = { cx: number; cy: number; z: number; own: boolean };
-/** The box (from 0,0), the photo's size in it, the template's own position, the right limit for faces, and the joins: x = j - k * y. */
-type Room = { w: number; h: number; dw: number; dh: number; fx: number; fy: number; to: number; joins: number[]; k: number };
+/** The box (from 0,0), the photo's size in it, the template's own position, the right limit for faces, how much of the box's edge is hidden, and the joins: x = j - k * y. */
+type Room = { w: number; h: number; dw: number; dh: number; fx: number; fy: number; to: number; inset: number; joins: number[]; k: number };
 
 function solveJoin(cfg: Cfg, g: Room): Spot {
   const { w, h, to, joins, k } = g;
   const at = { fx: 0, fy: 0 };
+  /** How much of each face today's crop leaves inside the box. */
+  let kept: number[] | null = null;
   let best: Spot | null = null;
   let least = Infinity;
   let bad = Infinity;
@@ -224,8 +226,11 @@ function solveJoin(cfg: Cfg, g: Room): Spot {
     const faces = cfg.faces.map((f) => {
       const a = k * (f.y * dh + dy);
       const b = k * ((f.y + f.h) * dh + dy);
-      return { l: f.x * dw, r: (f.x + f.w) * dw, lo: Math.min(a, b), hi: Math.max(a, b) };
+      const tall = Math.max(0, Math.min((f.y + f.h) * dh + dy, h - g.inset) - Math.max(f.y * dh + dy, g.inset)) / (f.h * dh);
+      return { l: f.x * dw, r: (f.x + f.w) * dw, lo: Math.min(a, b), hi: Math.max(a, b), tall };
     });
+    const inBox = (f: (typeof faces)[number], dx: number) => (f.tall * Math.max(0, Math.min(f.r + dx, w - g.inset) - Math.max(f.l + dx, g.inset))) / (f.r - f.l);
+    const was = (kept ??= faces.map((f) => inBox(f, dx0)));
     /** Faces cut or lost at the last `harm()`, in steps. */
     let hurt = 0;
     /** How bad the crop is: the main face cut, others cut, faces outside the box, too near a join. 0 = every face is clear. */
@@ -239,6 +244,12 @@ function solveJoin(cfg: Cfg, g: Room): Spot {
         const lost = 1 - Math.max(0, Math.min(r, to) - l) / W;
         if (lost > 0.1) hurt += i ? 1 : 20;
         if (lost > 0.02) c += i ? 5 + 25 * lost : 30 + 3600 * lost;
+        // Never out of its own box to clear a join: a face cut there is worse than one the join cuts.
+        const out = was[i] - inBox(f, dx);
+        if (out > 0.02) {
+          c += (i ? 1e4 : 1e5) * (1 + out);
+          hurt += 1000;
+        }
         if (r <= l) return;
         for (const j of joins) {
           const inside = Math.min(j - l - f.lo, r + f.hi - j);
@@ -266,7 +277,7 @@ function solveJoin(cfg: Cfg, g: Room): Spot {
     }))) return spot(dx0, false);
     const tries = [dx0, 0, w - dw];
     for (const f of faces) {
-      tries.push(-f.l, to - f.r);
+      tries.push(-f.l, to - f.r, g.inset - f.l, w - g.inset - f.r);
       for (const j of joins) tries.push(j + CLEAR - f.lo - f.l, j - CLEAR - f.hi - f.r);
     }
     let here = Infinity;
@@ -295,7 +306,7 @@ function solveJoin(cfg: Cfg, g: Room): Spot {
  * box, or faces already clear of it. `m`: the box's transform. `dw`/`dh`: the photo's size once it has settled. `to`: faces stay
  * left of this x (what lies right of it is covered by another photo). `size`: the zoom to pick the picture's resolution for.
  */
-export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number, dw: number, dh: number, fy: number, fx: number, to?: number) {
+export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number, dw: number, dh: number, fy: number, fx: number, to?: number, inset = 0) {
   const info = img.info;
   if (strip.ctx !== ctx || !info || info.state === 'pending' || !info.faces.length) return null;
   const s = strip.inv!.multiply(m);
@@ -316,7 +327,7 @@ export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, 
     dw = fill * Math.max(w, h * shape);
     dh = dw / shape;
   }
-  const g: Room = { w, h, dw, dh, fx, fy, to: Math.min(w, to === undefined ? w : to - x), joins, k };
+  const g: Room = { w, h, dw, dh, fx, fy, to: Math.min(w, to === undefined ? w : to - x), inset, joins, k };
   const cfg = cfgOf(img);
   const e = cropLive.on ? easeState(info, cfg) : null;
   const end = solveJoin(cfg, g);

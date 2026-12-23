@@ -34,7 +34,7 @@ const skin: Skin<T> = (ctx, img, p) => {
   ctx.beginPath();
   trace(ctx, c.photo);
   ctx.clip();
-  fill(ctx, img, p, 12);
+  fill(ctx, img, p, 12, (p.amp ?? 8) / 2);
   ctx.restore();
 };
 

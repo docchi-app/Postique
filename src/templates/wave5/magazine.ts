@@ -49,6 +49,10 @@ const c = slide({
 /** A small one beside a wide one that leaves over the join; when a picture comes in from the left there is no room beside, so it goes above. */
 const d = slide({ pics: [at(0, 164, 110, 332, 286), at(1, 24, 24, 122, 162, { bw: true })], tight: [at(0, 164, 174, 332, 222), at(1, 164, 24, 172, 136, { bw: true })], fields: [note], words: [story(164, 422, 172, { size: 17, lines: 1, min: 11, tall: true })], top: folio });
 const endSlide = slide({
+  open: {
+    pics: [at(0, 24, 24, 252, 316)],
+    words: [{ k: 'end', x: 24, y: 376, w: 252, font: serifIt, size: 22, min: 14, lines: 2, col: ink, hi: 0.76 }],
+  },
   fixed: [2],
   pics: [at(0, 164, 24, 172, 230)],
   fields: [endField('To be continued')],

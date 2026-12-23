@@ -61,7 +61,7 @@ const cover = words.dated(
       // Starts off the left edge, so the photo's middle (its faces) sits left of the small print.
       { ...ground(0, -100, { bw: true, dim: 0.1, to: 225 }), shade: ['title', 'date'] },
       { s: 1, x: 232, y: 20, w: 110, h: 124, rot: 0.045, b: 6 },
-      { s: 2, x: 325, y: 214, w: 134, h: 172, rot: -0.05, b: 7, bb: 24 },
+      { s: 2, x: 344, y: 214, w: 134, h: 172, rot: -0.05, b: 7, bb: 24 },
     ],
     words: [
       { key: 'title', x: 24, y: 402, up: true, w: 286, size: 66, min: 28, lines: 2, face: 'hand', weight: 500, col: WHITE },
@@ -89,7 +89,7 @@ const strip = page<G>(skin, {
   words: [onPrint({ ...cut, x: 66.5, y: 274, h: 142, bb: 26, s: 3 }, { size: 15 })],
 });
 
-const wideP: Print = { s: 1, x: 206, y: 262, w: 206, h: 158, rot: -0.03, b: 9 };
+const wideP: Print = { s: 1, x: 166, y: 262, w: 206, h: 158, rot: -0.03, b: 9 };
 const wide = page<G>(skin, {
   photos: [ground(0, 96), wideP],
   fields: [],

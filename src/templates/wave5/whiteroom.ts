@@ -30,6 +30,10 @@ const b = slide({ pics: booth(258, 78), fields: [note], words: [label(252, 368, 
 const c = slide({ pics: [hang(0, 34, 288, 378, { edge: 12, y: MID - 189 + 8 })] });
 const d = slide({ pics: [hang(0, 30, 92, 122, { edge: 6, bw: true }), hang(1, 172, 256, 330, { edge: 10 })], fields: [note], words: [label(24, 296, 130)] });
 const endSlide = slide({
+  open: {
+    pics: [hang(0, 72, 184, 244, { bw: true })],
+    words: [{ k: 'end', x: 64, y: 366, w: 230, font: serif, size: 17, min: 13, lines: 2, col: ink, hi: 0.8 }],
+  },
   fixed: [2],
   pics: [hang(0, 186, 128, 170, { bw: true })],
   fields: [endField('Thank you for looking')],

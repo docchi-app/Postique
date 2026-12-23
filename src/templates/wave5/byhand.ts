@@ -35,9 +35,9 @@ const c = slide({
 const d = slide({ pics: [print(0, 132, 58, 208, 280, 3, { tape: TAPE })], fields: [note], words: [line(136, 398, 200, { lines: 2 })] });
 const endSlide = slide({
   fixed: [2],
-  pics: [print(0, 126, 96, 152, 152, -3, { foot: 26 })],
+  pics: [print(0, 162, 96, 152, 152, -3, { foot: 26 })],
   fields: [endField('more soon')],
-  words: [{ k: 'end', x: 200, y: 354, w: 280, font: hand, size: 38, min: 20, lines: 2, lead: 0.95, col: quiet, align: 'center', over: true, hi: 0.66 }],
+  words: [{ k: 'end', x: 238, y: 354, w: 220, font: hand, size: 38, min: 20, lines: 2, lead: 0.95, col: quiet, align: 'center', over: true, hi: 0.66 }],
 });
 
 export const byHandTpl = defineSeq({
