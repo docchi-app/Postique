@@ -1,5 +1,5 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-23 ~21:00 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . Three child sessions, under "Running".
+Updated 2026-12-23 ~21:00 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . Four child sessions, under "Running".
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
@@ -8,7 +8,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 ## Running
 - Reel fixes, feat/reel-fixes @ d2fcbf07: last page, photos, Photo size, Motion, chip overlap done. 3c session_01DKV8rjZbamneADuKnB1RM6: no-song length (preview 9.60 s, file 9.24 s), AUTO over "Scallop", Status play button over the picture, suites never run. Then lead looks → main.
 - Home speed with the carousels, feat/carousels-1: session_01DKV8rggob5maYDQwBZkwXn. Measured twice: at rest 233 ms a frame against 100 to 133 on main, a stall of about 1 s while scrolling. Must be fixed before main.
-- Move and resize text, detailed spec 3a + 3b: Plan DA session session_01DKV8rihTL8XaHYfbnpmZfQ, branch da/edit-text-spec.
+- Move and resize text: spec 3a + 3b approved by the lead (features/basic-editing-spec.md on feat/basic-editing @ dc2fb082). 3a-1 engine session_01DKV8rgp68pFVbsD4EQFhCL on feat/edit-place; 3b-2 undo and redo session_01DKV8rgtZXSuGfZvtPFsSzE on feat/edit-undo. Then 3a-2 screen (after both; needs 3a-1's types), then 3b-1.
 
 ## Done 23 Dec, on main
 Editor taps (fix/editor-taps @ 228cb11): slide chips stay put after adding a slide; a tap opens the nearest words. qa/editor-taps.mjs 5/5, drafts 151 ok + known AC1.
@@ -20,10 +20,10 @@ Known limits: Photo on photo cuts a face at the far right of a wide photo just b
 Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
 
 ## In progress: basic editing (D-101, D-102)
-Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). feat/basic-editing @ fee579f8 = main + new lines (1a, 1b) + photo drag (feat/edit-photo a4c1b39) + older carousels. On the merge: enter-ui 40/40, seq-editor 57/57, photo-pan parts pass, drafts 151 ok + known AC1.
+Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). feat/basic-editing @ dc2fb082 = main + new lines (1a, 1b) + photo drag (feat/edit-photo a4c1b39) + older carousels. On the merge: enter-ui 40/40, seq-editor 57/57, photo-pan parts pass, drafts 151 ok + known AC1.
 Next: merge carousels-1, reel-fixes and main in → android.yml → one test app for the owner. To judge on a phone: Android Enter and the tick (Accept 11), photo drag smoothness (emulated slow phone 83 ms a frame, 67 at rest).
 Open by eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd line rises onto the sample face. Reel thumbnail with a moved photo not checked.
-Then 3a → 3b → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
+Then 3a → 3b (running, above) → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
 
 ## Next release list
 - First-open photo hint pulse never shows (.preview-canvas is a div). creator-b0 (2) and creator-a A6 checks fail on main too. w5-over uses one colour only.
