@@ -245,10 +245,14 @@ export function LookPanel({ d, set, hi, horizontal, forceSub }: PanelProps) {
   const opts = (fam ?? layoutsFor)(per, tall, noFull);
   const curLayout = fam ? (opts.some((o) => o.id === c.layout?.[per]) ? c.layout![per] : opts[0]?.id ?? '') : pickLayout(c.layout, per, tall, noFull);
   const def = fam ? opts[0]?.id ?? '' : defaultLayout(per, tall);
+  // more than three do not fit side by side: the row looks and scrolls like Frame (glyph over name), with the picked one in view
+  const many = opts.length > 3;
+  const layRef = useRef<HTMLDivElement>(null);
+  useActiveInView(layRef, curLayout + String(horizontal));
   const layoutRow = (
-    <div className="hrow lk-row lk-lay" style={rowN(opts.length)} role="group" aria-label={T.layout}>
+    <div ref={layRef} className={'hrow lk-row lk-lay' + (many ? ' lk-fr' : '')} style={rowN(opts.length)} role="group" aria-label={T.layout}>
       {opts.map((o) => (
-        <button key={o.id} className={'chip cr-chip cr-lay' + (curLayout === o.id ? ' on' : '')} aria-pressed={curLayout === o.id} onClick={() => {
+        <button key={o.id} className={'chip cr-chip cr-lay' + (many ? ' cr-frame' : '') + (curLayout === o.id ? ' on' : '')} aria-pressed={curLayout === o.id} onClick={() => {
           if (curLayout === o.id) return;
           haptic();
           set((x) => setLayout(x, per, o.id, def));
