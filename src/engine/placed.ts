@@ -69,9 +69,13 @@ const textOf = (text: Record<string, string>, key: string) => text[key] ?? text[
 const listed = (templateId: string, key: string) => `${isCreator(templateId) ? templateId.replace(/-(feed45|status916|reel916)$/, '') : templateId}.${fieldOfKey(key).replace(/^b\d+\./, '')}`;
 export const isPlaceLocked = (templateId: string, key: string) => PLACE_LOCKED.has(listed(templateId, key)) || (isCreator(templateId) && listed(templateId, key).endsWith('.price'));
 const perFrameOf = (input: Pick<RenderInput, 'template' | 'creator'>) => Math.max(1, input.creator?.perFrame ?? input.template.seq?.perPage ?? 1);
-/** Locked as the post is now: also an item's words with two or more items per frame (after a reorder they would lie on another item's photo). Their places wait. */
+/** Words the print frame writes by hand as well (`printCaption` in doc/draw.ts, a photo layer with `caption`), as template.field: one drag would move both. */
+const ON_PRINT = new Set(['cr-newin.label']);
+/** Is the frame chosen the print, and are these words on it too? By the draft's own frame only, whatever a photo falls back to. */
+export const isOnPrint = (input: Pick<RenderInput, 'template' | 'creator'>, key: string) => input.creator?.look.frame === 'print' && ON_PRINT.has(listed(input.template.id, key));
+/** Locked as the post is now: also words that are on the print too, and an item's words with two or more items per frame (after a reorder they would lie on another item's photo). Their places wait. */
 export const isLockedNow = (input: Pick<RenderInput, 'template' | 'creator'>, key: string) =>
-  isPlaceLocked(input.template.id, key) || (isCreator(input.template.id) && /^b\d+\./.test(key) && perFrameOf(input) > 1);
+  isPlaceLocked(input.template.id, key) || isOnPrint(input, key) || (isCreator(input.template.id) && /^b\d+\./.test(key) && perFrameOf(input) > 1);
 
 const KINDS = ['head', 'body', 'tail'] as const;
 const every = new WeakMap<Template, Map<string, Field>>();

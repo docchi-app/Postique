@@ -22,7 +22,7 @@ import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { sameEdits } from './draftEdits';
 import { draftInput } from './draftInput';
-import { canPlace, carryPlaces, clampBox, fieldOfKey, hasRows, hasSides, isLockedNow, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, slidesOfKey, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
+import { canPlace, carryPlaces, clampBox, fieldOfKey, hasRows, hasSides, isLockedNow, isOnPrint, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, slidesOfKey, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
@@ -1284,6 +1284,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     if (row && panel) panel.scrollTop += row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 4;
   };
   const isLocked = (key: string) => isLockedNow(wordInput, key);
+  const whyLocked = (key: string) => (isOnPrint(wordInput, key) ? s.wordsOnPrint : s.wordsFixed);
   /** By the key of a box, as everything that asks for a place. */
   const placeNow = (key: string) => (isLocked(key) ? undefined : placeOf(d, key));
   const wordsOpen = tool === 'words' && open;
@@ -1428,7 +1429,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       locked,
       start: () => {
         setCoach(false);
-        if (locked) flash(s.wordsFixed);
+        if (locked) flash(whyLocked(b.key));
         return !locked;
       },
       move: (dx, dy) => {
@@ -1920,7 +1921,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                       {!kb && wordKeyOk === f.key && onMany && <p className="hint w-many">{s.wordsOnMany}</p>}
                       <label className={'field' + (wordKeyOk === f.key ? ' cur' : '') + (off ? ' off' : '')} style={{ '--i': i } as CSSProperties}>
                         <span>{lang === 'hi' ? f.labelHi : f.label}</span>
-                        {placing && wordKeyOk === f.key && isLocked(f.key) && <em className="w-fixed">{s.wordsFixed}</em>}
+                        {placing && wordKeyOk === f.key && isLocked(f.key) && <em className="w-fixed">{whyLocked(f.key)}</em>}
                         {placing && wordKeyOk === f.key && (placeNow(placeKey(f.key)) || (!d.text[f.key]?.trim() && wordsWere.current[f.key] && !isLocked(f.key))) && (
                           <button type="button" className="w-back" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={(e) => (e.preventDefault(), wordBack(f.key))}>
                             {s.wordsPutBack}
