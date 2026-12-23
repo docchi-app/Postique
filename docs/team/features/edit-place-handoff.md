@@ -103,3 +103,17 @@ Left: the saved picture against the screen for a post, a carousel and a before/a
 - For the lead: `cr-newin.label` is drawn twice (corner, and by hand on the print's edge). One drag moves both, so the lower one leaves its print. Fields "drawn in several places" are locked in `PLACE_LOCKED`; this one is not. Left as it is.
 - A tap on a locked word also no longer plays the motion (`placing && hit` in `onTapAt`), only opens its box.
 - Left: the undo fault; everything at 360; build, creator-proof and word-drag 412 (not run); the shots were not looked at by eye.
+
+# Slice 4-3, undo picture (Creator), branch `feat/edit-all`: cause fixed, the rest NOT done
+- **Cause:** `LiveCanvas.tsx`, strip view only. One `frameInput` was reused with `Object.assign(frameInput, inp)`. `draftInput` leaves the key `edit` out when a draft has no place, so after an undo the old `edit` stayed in it and was drawn for good. Now the object is made anew when the input changes.
+- Main: not affected, by reading the code (no run). The strip path is for carousels only, and `canPlace` on main refuses carousels and Creator; single posts draw the input itself. No `fix/undo-stale` branch was made. The `defineSeq` carousels of this branch take the same strip path, so they had it too (not run).
+- Run: `PART=shared PHOTOS=2 SLIDES=2 ... 412 cr-newin 0 label`, fa9b30f beside the fix. Undo, mean difference from home: 0.9 on both slides before, 0.0 after. Both runs: 14 of 18.
+- **Still failing in that run, with the fix, cause not looked into:**
+  - slide 2, undo: a spot of about 5x15 px over 40 of 255 (box 152,547 to 157,562), mean 0.0. Slide 2, redo: a spot of 2x7 px (540,546 to 542,553). Both lie at the height of the handwritten line. The redo was clean on fa9b30f.
+  - saved words against the screen, slides 1 and 2: best 2.4 and 2.0 at shift -1,0, over the limit of half of 4.3 and 3.8. Same numbers on fa9b30f. Whether it is rounding of the double size is open.
+- Left, 1: compare undo, redo, Put back ("reset the word") and a reopened draft with a fresh draw of the same draft (reload, open, `screen()`), on Creator, a `defineSeq` carousel and a single post. The script does not do this yet.
+- Left, 2: lock a field drawn twice on one slide. Nothing built. Found so far:
+  - the second drawing is `printCaption` in `engine/doc/draw.ts`: only with the frame `print`, in lower case, cut at `·`, first part left with a ✦, last part right. So it depends on the look, the photo's sharpness and the words; the strings are not equal to the typed ones.
+  - `find` in `placed.ts` already gives every string of a slide with its field. A lock read from it must not search again on each render: `isLockedNow` is called in render, for each frame (`placesNow`) and with plain keys (`label`, not `label@body`) at the text box in `Editor.tsx`.
+  - the line there is `wordsFixed` ("These words stay on their shape"); a reason of its own needs English and Hindi. `PART=shared` uses `label` by default and needs another shared word once it is locked.
+- Left, 3 and 4: all parts of word-creator at 412 and 360 (video, locked, Hindi too), build, creator-proof, word-drag 412, undo.mjs, the shots. Only tsc and the one run above were done.

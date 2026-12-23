@@ -398,9 +398,11 @@ export function LiveCanvas({
     let plannedW = 0;
     let plannedKey = '';
     let planAt = 0;
-    // Reused every frame, so the strip view allocates nothing while it moves.
+    // Reused every frame, so the strip view allocates nothing while it moves. The input is made anew when it changes: written over the
+    // old one, a key the new one lacks (`edit` after an undo) would stay.
     const stripView: View = { x: 0, w: 1, y: 0, h: 1 };
-    const frameInput = { ...inputRef.current } as RenderInput;
+    let frameFrom: RenderInput | null = null;
+    let frameInput = inputRef.current;
     const chrome = { focus: 0, k: 0, slide: 0, pages: 1, dpr: 1, accent: '#D7FF3D', slideH: SLIDE_H };
 
     // Size the bitmap to the screen's real pixels, so nothing is stretched or blurred.
@@ -598,8 +600,7 @@ export function LiveCanvas({
         chrome.slideH = inp.template.seq?.slideH ?? SLIDE_H;
         chrome.dpr = c.clientWidth ? c.width / c.clientWidth : 1;
         chrome.accent = '#D7FF3D';
-        Object.assign(frameInput, inp);
-        frameInput.strip = chrome;
+        if (frameFrom !== inp) (frameFrom = inp), (frameInput = { ...inp, strip: chrome });
         frame = frameInput;
       } else if (isCarousel(inp.template)) {
         const pages = inputPages(inp);
