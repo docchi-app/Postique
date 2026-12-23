@@ -89,6 +89,9 @@ const PAN_EVERY = 2.4;
 const CATCH_UP = 3;
 const catchUp = { frame: -1, n: 0 };
 
+/** After this long with the same photos and words a finished carousel card no longer changes (a crop eases for 280 ms, a layout for less than this). */
+const CALM_MS = 700;
+
 /** The spring behind every camera move (mode switch and snapping): about half a second to settle. */
 /** The spring that moves the camera between one slide and the whole strip settles in about this long. */
 const SETTLE_MS = 700;
@@ -252,6 +255,17 @@ export function LiveCanvas({
     let force = false;
     let failedOnce = false;
     let lastDraw = 0;
+    // Home's carousel cards: once the intro has played, only the glide from slide to slide moves. A card between glides is left as it is,
+    // and one whose slides are heavy to paint (photos, paper and shadows across the joins) glides over a finished picture of each slide.
+    let calmKey: unknown[] = [];
+    let calmAt = 0;
+    let shownX = NaN;
+    let sheets: HTMLCanvasElement[] = [];
+    const calm = (inp: RenderInput, now: number) => {
+      const key = [inp, stamp(), c.width, c.height];
+      if (key.some((k, i) => k !== calmKey[i])) (calmKey = key), (calmAt = now), (shownX = NaN), (sheets = []);
+      return now - calmAt > CALM_MS;
+    };
     const minGap = maxFps ? 1000 / maxFps - 5 : 0;
     // The ladder of shrunk photo copies is planned a moment after the photos, the canvas size or the layout last changed.
     let calmSrc: RenderInput | null = null;
@@ -305,6 +319,7 @@ export function LiveCanvas({
 
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
+      if (!visible) sheets = [];
       if (visible && started && !raf) raf = requestAnimationFrame(loop);
     });
     io.observe(c);
@@ -453,6 +468,46 @@ export function LiveCanvas({
         view = { x, w: SLIDE_W };
       }
       if (!holding) last = now;
+      if (autoPan && view && !stripRef.current) {
+        const rest = calm(inp, now) && t >= dur && !force && !holding;
+        if (rest && shownX === x) {
+          lastDraw = now;
+          raf = requestAnimationFrame(loop);
+          return;
+        }
+        shownX = rest ? x : NaN;
+        const g = rest && inp.template.seq?.own ? c.getContext('2d') : null;
+        if (g) {
+          const w = c.width;
+          const from = Math.round((x / SLIDE_W) * w);
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.clearRect(0, 0, w, c.height);
+          for (let i = Math.floor(from / w); i * w < from + w; i++) {
+            let s = sheets[i];
+            if (!s) {
+              s = document.createElement('canvas');
+              s.width = w;
+              s.height = c.height;
+              cropLive.on = true;
+              cropLive.now = now;
+              try {
+                renderFrame(s, inp, t, { x: i * SLIDE_W, w: SLIDE_W }, undefined, true);
+              } catch (e) {
+                // As below: one bad frame must not stop the loop.
+                if (!failedOnce) console.error('[postique] preview frame failed', e);
+                failedOnce = true;
+              } finally {
+                cropLive.on = false;
+              }
+              sheets[i] = s;
+            }
+            g.drawImage(s, i * w - from, 0);
+          }
+          lastDraw = now;
+          raf = requestAnimationFrame(loop);
+          return;
+        }
+      }
       if (profileRef.current) {
         // A profile is a finished picture, so no intro.
         const tmp = (scratch.current ??= document.createElement('canvas'));

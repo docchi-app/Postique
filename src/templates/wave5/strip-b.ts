@@ -191,13 +191,26 @@ export function onPrint(p: Print, o: Partial<Word> = {}): Word {
 
 /* ── Paper ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
-const tiles = new Map<string, HTMLCanvasElement>();
+type Tile = { c: HTMLCanvasElement; /** What is left to paint; undefined once the tile is finished. */ todo?: Generator<void> };
+const tiles = new Map<string, Tile>();
+const tileOf = (base: string, ink: string, strength: number) => {
+  const key = base + ink + strength;
+  let t = tiles.get(key);
+  if (!t) {
+    const c = document.createElement('canvas');
+    tiles.set(key, (t = { c, todo: paintTile(c, base, ink, strength) }));
+  }
+  return t;
+};
 /** A sheet of paper: soft mottling and short fibres on `base`, made once. The tile is not a slide wide, so it never repeats at a join. */
 function paperTile(base: string, ink: string, strength: number) {
-  const key = base + ink + strength;
-  let c = tiles.get(key);
-  if (c) return c;
-  c = document.createElement('canvas');
+  const t = tileOf(base, ink, strength);
+  while (t.todo && !t.todo.next().done);
+  t.todo = undefined;
+  return t.c;
+}
+/** Paints a tile in about 30 steps: always the same marks in the same order, however the steps are spread over time. */
+function* paintTile(c: HTMLCanvasElement, base: string, ink: string, strength: number): Generator<void> {
   c.width = 1240;
   c.height = 900;
   const g = c.getContext('2d')!;
@@ -217,6 +230,7 @@ function paperTile(base: string, ink: string, strength: number) {
       g.fillStyle = q;
       g.fillRect(x + dx - rad, y - rad, rad * 2, rad * 2);
     }
+    if (i % 5 === 4) yield;
   }
   g.lineWidth = 1;
   for (let i = 0; i < 1500; i++) {
@@ -229,13 +243,38 @@ function paperTile(base: string, ink: string, strength: number) {
     g.moveTo(x, y);
     g.quadraticCurveTo(x + Math.cos(a) * n * 0.5 + r() * 3, y + Math.sin(a) * n * 0.5, x + Math.cos(a) * n, y + Math.sin(a) * n);
     g.stroke();
+    if (i % 150 === 149) yield;
   }
   for (let i = 0; i < 9000; i++) {
     g.fillStyle = r() > 0.5 ? `rgba(255,255,255,${0.16 * strength})` : `rgba(${ink},${0.06 * strength})`;
     g.fillRect(r() * c.width, r() * c.height, 1.4, 1.4);
+    if (i % 1500 === 1499) yield;
   }
-  tiles.set(key, c);
-  return c;
+}
+const soon: [base: string, ink: string, strength: number][] = [];
+/** Names a paper that Home should have ready before its card comes into view. */
+export const paperSoon = (base: string, ink = '90,70,45', strength = 1) => void soon.push([base, ink, strength]);
+/**
+ * Paints the named papers a small step at a time, so the first card that uses one does not stop the scroll for as long as a whole
+ * tile takes (several hundred ms on a phone). `busy` puts it off (the page is scrolling). Returns the way to stop.
+ */
+export function warmPapers(busy: () => boolean): () => void {
+  let timer = 0;
+  // The design with the most papers first: its first picture would wait the longest.
+  const list = [...soon].reverse();
+  const step = () => {
+    const t0 = performance.now();
+    while (!busy() && performance.now() - t0 < 10) {
+      const t = list.map((k) => tileOf(...k)).find((q) => q.todo);
+      if (!t) return;
+      if (t.todo!.next().done) t.todo = undefined;
+      // Canvas drawing is put off until the picture is needed: asking for a pattern paints this step now, not all of them at the end.
+      t.c.getContext('2d')?.createPattern(t.c, 'repeat');
+    }
+    timer = window.setTimeout(step, busy() ? 100 : 8);
+  };
+  timer = window.setTimeout(step, 200);
+  return () => clearTimeout(timer);
 }
 /** Paper as a fill, fixed to the strip (a slide saved alone has the same fibres as in the strip). */
 export function paperFill(ctx: CanvasRenderingContext2D, base: string, ink = '90,70,45', strength = 1): CanvasPattern | string {

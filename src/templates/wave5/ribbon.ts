@@ -5,7 +5,7 @@
 import { grain } from '../../engine/draw';
 import { defineSeq, hindiCopy } from '../../engine/seq';
 import { seeded } from '../wave0/kit';
-import { CLOSE, DATE, NOTE, SIGN, SW, TITLE, UNIT, bankOf, monthYear, onPrint, page, print, sheet, wave, wordsOf, type Print, type Skin, type Word } from './strip-b';
+import { CLOSE, DATE, NOTE, SIGN, SW, TITLE, UNIT, bankOf, monthYear, onPrint, page, paperSoon, print, sheet, wave, wordsOf, type Print, type Skin, type Word } from './strip-b';
 
 const INK = '#2B2724';
 const SOFT = '#625A50';
@@ -128,6 +128,9 @@ const end = words.dated(
   }),
 );
 
+const PAPER = '#ECE8E1';
+paperSoon(PAPER, undefined, 0.6);
+
 export const ribbonTpl = defineSeq({
   id: 'w5-ribbon',
   name: 'Ribbon',
@@ -161,7 +164,7 @@ export const ribbonTpl = defineSeq({
     ]),
     copy: words.copy,
     before: (ctx, w, h, accent) => {
-      sheet(ctx, 0, 0, w, h, '#ECE8E1', undefined, 0.6);
+      sheet(ctx, 0, 0, w, h, PAPER, undefined, 0.6);
       ribbon(ctx, 0, w, accent);
     },
     after: (ctx, w, h) => grain(ctx, 0.1, w, h),

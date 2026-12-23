@@ -6,7 +6,7 @@
 import { defineSeq, hindiCopy } from '../../engine/seq';
 import type { SlideArgs } from '../../engine/types';
 import { grain } from '../../engine/draw';
-import { CLOSE, DATE, NOTE, SH, SIGN, TITLE, UNIT, bankOf, fill, monthYear, page, paperFill, shadow, sheet, torn, trace, wave, wordsOf, type Skin, type Spot, type Torn, type Word } from './strip-b';
+import { CLOSE, DATE, NOTE, SH, SIGN, TITLE, UNIT, bankOf, fill, monthYear, page, paperFill, paperSoon, shadow, sheet, torn, trace, wave, wordsOf, type Skin, type Spot, type Torn, type Word } from './strip-b';
 
 const PAPER = '#F0ECE3';
 const SCRAP = '#FBF9F4';
@@ -142,6 +142,11 @@ const end = words.dated(
 const line = wave(41);
 const jag = wave(43);
 const fine = wave(47);
+const ACCENT = '#DDD2BF';
+paperSoon(PAPER);
+paperSoon(SCRAP);
+paperSoon(ACCENT, '60,45,25', 0.8);
+
 /** The long tear: a second sheet under everything, its edge wandering through the whole post. */
 function before(ctx: CanvasRenderingContext2D, w: number, h: number, accent: string) {
   sheet(ctx, 0, 0, w, h, PAPER);
@@ -174,7 +179,7 @@ export const tornTpl = defineSeq({
   categories: ['carousel', 'friends', 'travel'],
   light: true,
   duration: 4,
-  accents: ['#DDD2BF', '#C9CFC8', '#D9C0B0', '#C5CCD4'],
+  accents: [ACCENT, '#C9CFC8', '#D9C0B0', '#C5CCD4'],
   seq: {
     own: true,
     head: [cover],
