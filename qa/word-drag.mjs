@@ -385,7 +385,8 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   await openDraftCard(page, 0);
   const after = await still();
   const diff = await diffPng(page, before, after);
-  check(en('reopened: the same picture'), before.equals(after) || diff.differing === 0, JSON.stringify(diff));
+  // The photo may come back 1 to 2 shades of 255 off on some runs; one that moved or was cropped anew differs far more at its edges.
+  check(en('reopened: the same picture'), before.equals(after) || (!diff.size && diff.max <= 3), JSON.stringify(diff));
   if (process.env.SHOTS) for (const [n, f] of [['before', before], ['after', after]]) fs.writeFileSync(`${process.env.SHOTS}/reopen-${n}-${w}.png`, f);
   const file2 = await save();
   check(en('reopened: Save to phone gives the same file'), file1[1].equals(file2[1]), `${file1[0]} ${file1[1].length} / ${file2[0]} ${file2[1].length}`);

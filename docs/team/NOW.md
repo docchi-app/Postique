@@ -1,22 +1,20 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 ~03:30 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~04:10 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, 03:20 IST)
-Bugs
-- Pushed to main 24 Dec ~03:30: fix/android-smoke, fix/known-bugs-1 (caption name, letter colour, photo pulse, long price), fix/creator-editor-layout (Look layout row fits its names, preview centred with no sheet). Watch the Android run: "sharein" failed on e2884c30 (emulator froze 5 s), not known if real.
-- word-drag 412 "reopened: the same picture" fails on main before these too: 1 to 2 shades of 255 on the photo of a reopened draft, not visible. Loosen the test or find why.
-- Face answers late: save pressed at once, draft closed early (suspected from code) `session_01DKV8rkHev4RL4p1SPeHaaF`, fix/face-late from feat/design-all.
-Editing (spec: features/basic-editing-spec.md; state: features/edit-place-handoff.md on the branches)
-- Single posts: live, main e2884c30, Pages passed (D-106). Owner tests later: owner-test-list.md.
-- Carousels and Creator, slice 4: feat/edit-all @ ed6f669. Creator saves what the screen shows (412); undo picture fixed (strip view kept an old key; live single posts not affected by reading). Running: doubled label lock, specks after undo, 1 px on small saved words `session_01DKV8rinuzrGJiDb1sYsJei` (feat/edit-all). Decided: a field drawn twice on one slide (cr-newin label) is locked. Wrapped words grow away from other words, corner handle at the edge, undo.mjs unsteady: `session_01DKV8rhFYq8V5mkLPSKfxdo` (fix/edit-grow). Next: merge, Review DA, test app, owner's OK. To tell the owner: in Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read.
+## Running (24 Dec, ~04:10 IST)
+**feat/next = main a57b6060 + feat/edit-all (moving words on carousels and in Creator) + feat/design-all (six design carousels).** This is the test app; both are new features and go live on the owner's yes. Android run 51448893328: only the apk job failed (six new ids missing from qa/notify-known-ids.json, added since).
+- Check A, words in Creator: `session_01DKV8rj1DBSJtQbqjUqoT6f` (fix/next-words). Check B, words on the six designs: `session_01DKV8rh7nFXUDoXQ3P7MPmA` (fix/next-designs). Review DA: `session_01DKV8rgYdiBYBqzB8MzGzkE`.
+- Speed, joins by eye, replacing a photo: `session_01DKV8rjn8exfJzviu824ni5` (fix/design-speed; merge into feat/design-all and feat/next).
+- Live faults fixed and live (fix/live-24dec @ 63030c6): late faces, Creator frame and Before/after layout kept on reopening. qa/late-faces.mjs and qa/creator-reopen.mjs pass on the merge. Not tested: Share and the silent copy with late faces.
+a57b6060 Android run: all passed, transcode still running when last seen.
+Editing: single posts live (D-106); owner-test-list.md. State: features/edit-place-handoff.md on feat/next. To tell the owner: in Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read.
 Design engine (features/design-engine.md, features/design-composer-spec.md; D-104, D-105)
-- Six in the app, no face on a join, strip photos stay on their paper, a dragged photo stays put (words first, the print slides, else shrinks, no lowest size, undo exact): all in feat/design-all @ 2792527d; saved picture equals the screen on all six (172 comparisons). Running: speed, joins by eye, replacing a photo `session_01DKV8rjn8exfJzviu824ni5` (fix/design-speed). Next: merge both, remake the people pictures (design/design-faces-2, redo/make.py), owner's page (D-107).
-- Judge done: feat/design-judge-2 @ 84b32636, 13 of 13 bad designs rejected, five of the six pass; Six yards slide 3 "2" was too pale, fixed. Lookalike 0.55 on Six yards is a warning only.
-- Owner to OK: Udaipur slide 3 is now four friends at sunset (was a photo with birds).
+- Pictures with people redone, no face cut (design/design-faces-2, SWAPS in redo/make.py); owner's page made (D-107). Two faces far apart need a wider spot: for the photo reader (slice 5).
+- Owner to OK: Udaipur slide 3 is now four friends at sunset; slide 7 has elephant statues.
 - After: composer slice 3 studio kit, batch 1 (12) beside 5 photo reader, 6 screens, 7 owner's phone pass.
 - Open: painting only the slide itself halves saving time but changes pixels on 4 of 8 designs; measure first. Live designs are frozen: changed photo spots or word keys need a new id.
 
