@@ -31,3 +31,12 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 3. From then on its slides, photo spots (number and order) and word keys are frozen, because people's drafts are stored by them. `check.mjs` fails when one changes: give the changed design a new id and keep the old one. Colours, fonts, example words and small moves may change.
 - The app leaves out a design it cannot build and keeps the rest; `check.mjs` fails for it. Run it before every merge.
 - `node qa/design-engine/saved.mjs` checks that every part is in the saved picture, and what saving costs (`--quick` for less).
+
+## How to run the judge
+`node qa/design-engine/judge.mjs my-design.json` (about 5 to 10 s). Exit 1 and a line per fault: which rule, slide, the number it got and the limit. It never says a design is good.
+- `--faces-warn`: face faults on the faces test photos are printed as warnings, not counted (for the six while face placing is being fixed).
+- `--against other.json` (repeatable): also compare for lookalikes with this batch and dropped designs. All carousel templates and `designs/` are always compared; a design is never compared with its own id.
+- Rules (`faults.ts`): contrast, long Hindi, nothing big, dead slide, no reason to swipe, same slide again, sliver crop, lookalike, word on a join, cut face, face on a join, word on a face. Too small letters are caught by the validator, which runs first; if it fails, nothing else is measured.
+- Face rules run twice: on the design's own samples (the app's finder) and on the faces test photos.
+- Lookalike 0.50 to 0.60 is a warning: show it to the AI look.
+- `node qa/design-engine/bad.mjs` (about 80 s): one bad design per fault in `bad/`, each must be rejected for that fault only.

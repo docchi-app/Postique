@@ -1,0 +1,91 @@
+{
+ "schema": 1,
+ "id": "d-bad-same-slide",
+ "name": "same-slide",
+ "nameHi": "same-slide",
+ "paper": "#F4EFE4",
+ "ink": "#1C1A17",
+ "accent": "#B3402A",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 150,
+     "y": 40,
+     "w": 260,
+     "h": 250
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 70,
+     "y": 120,
+     "w": 220,
+     "h": 280
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 70,
+     "y": 120,
+     "w": 220,
+     "h": 280
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 70,
+     "y": 120,
+     "w": 220,
+     "h": 280
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 70,
+     "y": 120,
+     "w": 220,
+     "h": 280
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 30,
+     "y": 30,
+     "w": 300,
+     "h": 220
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "mehndi-face",
+  "couple-fingers",
+  "haldi-hands",
+  "haldi-palms",
+  "mehndi-palms",
+  "saree-bangles"
+ ]
+}

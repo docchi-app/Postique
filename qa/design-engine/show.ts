@@ -9,8 +9,10 @@ import { defaultSeq, seqOfLength, seqPages, seqText, samplesOf } from '../../src
 import { SAMPLES, loadSample, sampleImg } from '../../src/engine/samples';
 import type { Img, SeqSlide, Template } from '../../src/engine/types';
 import { DEFAULT_TYPE } from '../../src/engine/typestyle';
+import { facePhotos, findAll } from './faces';
+import { judge } from './faults';
 
-type Set = 'en' | 'hindi' | 'plain';
+export type Set = 'en' | 'hindi' | 'plain' | 'faces';
 /** A sample made to look like an ordinary phone photo: upright 3:4 or wide 4:3, off-centre, flat, a little yellow, noisy. No crop help comes with it. */
 function plain(id: string, i: number): Img {
   const src = sampleImg(id, 'full');
@@ -39,15 +41,17 @@ function plain(id: string, i: number): Img {
   return { el: c, w, h };
 }
 
-async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = defaultSeq(t.seq!), photos?: Img[]) {
+export async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = defaultSeq(t.seq!), photos?: Img[], bare = false) {
   const ids = samplesOf(t, seq);
   await Promise.all(ids.map((s) => loadSample(s, 'full', true)));
   const n = seqPages(t.seq!, seq);
   const c = document.createElement('canvas');
   [c.width, c.height] = [360 * n * k, 450 * k];
   const text = set === 'hindi' ? { ...seqText(t, seq, 'en'), ...seqText(t, seq, 'hindi') } : seqText(t, seq, 'en');
-  const ph = photos ?? ids.map((s, i) => (set === 'plain' ? plain(s, i) : sampleImg(s, 'full')));
-  const input = { template: t, photos: ph, text, accent: t.accents[0], watermark: false, type: DEFAULT_TYPE, seq };
+  if (bare) for (const key of Object.keys(text)) text[key as keyof typeof text] = ' ' as never;
+  const inputOf = (ph: Img[]) => ({ template: t, photos: ph, text, accent: t.accents[0], watermark: false, type: DEFAULT_TYPE, seq });
+  const ph = photos ?? (set === 'faces' ? await facePhotos(ids.length, (p) => inputOf(p) as never) : ids.map((s, i) => (set === 'plain' ? plain(s, i) : sampleImg(s, 'full'))));
+  const input = inputOf(ph);
   await t.ready?.(text);
   renderFrame(c, input as never, 9);
   return { c, n, input };
@@ -93,6 +97,8 @@ const api = {
     const first = once();
     return { first, again: Array.from({ length: 9 }, once).sort((a, b) => a - b)[4] };
   },
+  find: findAll,
+  judge,
   /** Every slide drawn alone (as it is saved), against the same slide in the strip: the number of differing pixels. */
   async alone(d: Design) {
     const t = compileDesign(d);

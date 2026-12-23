@@ -2,6 +2,7 @@
 /*
  * Shows a design: node qa/design-engine/show.mjs my-design.json [out folder] [--big]
  * Also:  --bodies 8 (that many middle slides)   --one (the same photo in every spot)   --alone (each slide drawn alone = the strip?)
+ *        --faces (only the faces set)   --find (runs the app's face finder on the faces photos again and saves its boxes)
  *        --old w5-album,w5-torn (old carousels, with a pixel hash)
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -17,11 +18,12 @@ const val = (n) => (flag(n) ? args.splice(args.indexOf('--' + n) + 1, 1)[0] : un
 const bodies = Number(val('bodies')) || undefined;
 const old = val('old');
 const files = args.filter((a) => !a.startsWith('--'));
-if (!old && !files[0]) throw new Error('Give a design file: node qa/design-engine/show.mjs my-design.json [out folder]');
+const find = flag('find');
+if (!old && !find && !files[0]) throw new Error('Give a design file: node qa/design-engine/show.mjs my-design.json [out folder]');
 const k = flag('big') ? 2 : 1;
-const design = old ? null : JSON.parse(readFileSync(files[0], 'utf8'));
+const design = old || find ? null : JSON.parse(readFileSync(files[0], 'utf8'));
 const out = resolve((old ? files[0] : files[1]) ?? 'design-out');
-mkdirSync(out, { recursive: true });
+if (!find) mkdirSync(out, { recursive: true });
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const server = await createServer({ root, base: '/', logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } });
@@ -35,13 +37,17 @@ try {
   const fonts = /<link[^>]*fonts\.googleapis\.com\/css2[^>]*>/s.exec(readFileSync(join(root, 'index.html'), 'utf8'))?.[0] ?? '';
   await page.route('**/show.html', async (r) => r.fulfill({ contentType: 'text/html', body: readFileSync(new URL('./show.html', import.meta.url), 'utf8').replace('<!--fonts-->', fonts) }));
   await page.goto(server.resolvedUrls.local[0] + 'qa/design-engine/show.html');
-  await page.waitForFunction(() => window.api, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.api, null, { timeout: 20000 });
   await page.evaluate(() => window.api.fonts());
   const save = (name, url) => {
     writeFileSync(join(out, name), Buffer.from(url.split(',')[1], 'base64'));
     console.log(join(out, name));
   };
-  if (old) {
+  if (find) {
+    const list = await page.evaluate(() => window.api.find());
+    writeFileSync(new URL('./faces/faces.json', import.meta.url), '[\n' + list.map((e) => ' ' + JSON.stringify(e)).join(',\n') + '\n]\n');
+    for (const e of list) console.log(e.id, `${e.found.length} of ${e.people}`);
+  } else if (old) {
     for (const id of old.split(',')) {
       const r = await page.evaluate(([i, z]) => window.api.old(i, z), [id, k]);
       save(`${id}.jpg`, r.url);
@@ -50,7 +56,7 @@ try {
   } else {
     const name = basename(files[0], '.json');
     if (bodies || flag('one')) save(`${name}-${bodies ?? 'one'}.jpg`, await page.evaluate(([d, o, z]) => window.api.other(d, o, z), [design, { bodies, one: flag('one') }, k]));
-    else for (const set of ['en', 'hindi', 'plain']) save(`${name}${set === 'en' ? '' : '-' + set}.jpg`, await page.evaluate(([d, s, z]) => window.api.show(d, s, z), [design, set, k]));
+    else for (const set of flag('faces') ? ['faces'] : ['en', 'hindi', 'plain', 'faces']) save(`${name}${set === 'en' ? '' : '-' + set}.jpg`, await page.evaluate(([d, s, z]) => window.api.show(d, s, z), [design, set, k]));
     for (const line of await page.evaluate((d) => window.api.notes(d), design)) console.log('note:', line);
     if (flag('alone')) console.log('pixels that differ when a slide is drawn alone:', await page.evaluate((d) => window.api.alone(d), design));
   }
