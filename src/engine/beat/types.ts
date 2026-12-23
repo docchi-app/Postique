@@ -20,6 +20,8 @@ export type BeatPlanSpec = {
   outroAt?: number;
   /** No photo cuts: the template paints its own changes (a countdown). Only the end card is a transition point. */
   noCuts?: boolean;
+  /** The template can paint its photos and its words apart (`DrawArgs.part`): transitions move the photos only. `framed` = zooms go inside the photo's frame (`DrawArgs.punch`). */
+  split?: 'full' | 'framed';
   /** Default: both. */
   lengths?: ReelLen[];
   /** A length target of its own, per length, instead of the shared one (Short 9 s / Long 17.5 s): seconds, or a fixed bar count (the song's tempo sets the length). */

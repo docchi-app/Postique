@@ -788,10 +788,11 @@ html[lang='hi'] .editor.v2.cr-lk {
   height: 16px;
 }
 .cr-look .cr-frame em {
-  position: absolute;
   font-size: 9px;
-  margin-top: 26px;
+  line-height: 10px;
 }
+/* The picked chip with AUTO has no room for three lines: its glyph makes way. */
+.cr-look .hrow.lk-row.lk-fr .cr-frame:has(em) svg { display: none; }
 .cr-look .hrow.lk-sw {
   display: flex;
   padding: var(--sp-1) var(--sp-2);
@@ -1099,6 +1100,8 @@ html[lang='hi'] .cr-look .cr-frame svg {
 .cr-mplay-cv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 8; touch-action: manipulation; }
 .cr-mplay { position: absolute; right: 8px; bottom: 8px; z-index: 9; width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; color: #fff; background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 16px; line-height: 1; cursor: pointer; }
 .cr-mplay.on { background: rgba(0, 0, 0, 0.8); }
+/* With the sheet up the preview is small: the button shrinks to 30 px into the corner (the touch target stays 44). */
+.editor.v2:has(.a-sheet:is(.half, .full)) .cr-mplay { right: 0; bottom: 0; border: 7px solid transparent; background-clip: padding-box; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 11px; }
 /* R1 fix-3: Layout row (pills with a tiny slot diagram) */
 .cr-lay { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .cr-lay .lay-g { flex: none; }
@@ -1134,3 +1137,6 @@ html[lang='hi'] .cr-look .cr-frame svg {
 
 /* A Creator carousel has two rows under the picture (format, then the slide chips): the half sheet leaves room for both, or its head (with "?") covers the "+" */
 .editor.v2:not(.wide):not(.kb):has(.cr-fmt-row) .a-sheet { --a-half-t: min(calc(var(--a-full) - var(--a-row)), calc(var(--a-half-base) + var(--a-half-x-t, 0px))); }
+
+/* A post with its round play button in the corner: the chips stop before it. */
+.cr-pchips:has(~ .cr-mplay:not([hidden])) { right: 56px; }

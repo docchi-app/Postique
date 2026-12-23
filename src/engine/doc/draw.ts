@@ -20,6 +20,7 @@ import { PAIR_REEL_AREA, pairFills, pairLayersOf, pickPairLayout, soloPairs } fr
 import { drawSweep, headScrim } from './pairSweep';
 import { chatLayersOf, pickChatLayout } from './chatLayouts';
 import { endLayers } from './endslots';
+import { REELS_BOTTOM } from '../beat/safe';
 import { layersOf, needsFlat, pickLayout, skipOf, slotsOf } from './layouts';
 import { autoFrameDoc } from './frames';
 import { getPlugin } from '../../templates/plugins';
@@ -28,7 +29,7 @@ import type { ColRole, Layer, PBox, TemplateDoc } from './types';
 export type PageItem = { id: string; name: string; price: string; note: string; photo?: Img; sharp: boolean; /** `items.photo: 2`: the second photo of the pair (the after). */ photo2?: Img; sharp2?: boolean; /** Customer love: the one-line caption and the first name. */ line?: string; who?: string };
 export type PageData = { kind: 'head' | 'body' | 'tail'; index: number; count: number; items: PageItem[]; /** The post's first item with its photo, and how many items there are: for a tail page that recaps the post (New in's "How to order"). */ recap?: { first: PageItem; n: number }; /** Every body page's items (words only), for a list that sizes by the densest page. */ pages?: PageItem[][]; shared: Record<string, string>; /** A cut Reel: this item was on screen before (its own reveal does not play again). */ again?: boolean; /** The post's own photos (`items.fixed`), not items. */ fixed?: { photo?: Img; sharp: boolean }[] };
 /** Time of this frame (seconds) and, for a Reel, where it is in the beat plan: plugins animate from these. */
-export type Clock = { t: number; beat?: BeatClock };
+export type Clock = { t: number; beat?: BeatClock; /** A cut reel inside a transition: only the photos, or only the words. */ part?: 'photo' | 'words'; /** The transition's zoom, inside the photo's frame. */ punch?: number };
 export type Rt = { t: number; beat?: BeatClock; /** M1: the clip clock while a motion video frame is painted (absent = the settle pose = the still). */ mo?: MoClock; /** Ken Burns multiplier on photo zoom (1 at rest). */ kb: number;  cx: Cx; doc: TemplateDoc; page: PageData; opt: TextOpts; show: Record<string, boolean>; look: Look; kit: Kit; th: Theme; W: number; H: number; hi: boolean; c: CreatorDraw };
 
 const PHOTO_SCALE = { S: 0.8, M: 0.9, L: 1 } as const;
@@ -282,7 +283,7 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         ctx.rotate((Math.max(-4, Math.min(4, L.tilt)) * Math.PI) / 180);
         ctx.translate(-(fb.x + fb.w / 2), -(fb.y + fb.h / 2));
       }
-      frame(sub, af.frame, fb, rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb * (L.alt && rt.beat && !rt.beat.outro && rt.beat.seg % 2 === 1 ? L.alt : 1), ...(decorate ? { caption: true, rot: L.rot ?? -1.4, seed: 5, decorate } : L.rot != null ? { rot: L.rot } : {}) });
+      frame(sub, af.frame, fb, rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb * (L.alt && rt.page.again && rt.beat && !rt.beat.outro && rt.beat.seg % 2 === 1 ? L.alt : 1), ...(decorate ? { caption: true, rot: L.rot ?? -1.4, seed: 5, decorate } : L.rot != null ? { rot: L.rot } : {}) });
       if (L.tilt) ctx.restore();
       if (L.shade) {
         const h = Math.round(H * (L.shadeH ?? 0.4));
@@ -407,12 +408,6 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         }
         return;
       }
-      if (L.end && n >= 2) {
-        // R1 round 5: the all-products end screen has its own boxes; a round or scallop edge is too busy that small, so print
-        const flat = ['roundel', 'scallopc', 'circle'].includes(rt.look.frame) ? ('print' as const) : undefined;
-        endLayers(n, !!rt.kit.wa?.number?.trim(), flat).forEach((l) => drawLayerAt(rt, l, { on: false }));
-        return;
-      }
       // R1 fix-3: the layout id for this many photos (a draft field per count), any layout with any frame
       const id = pickLayout(layoutSel(rt), n, tall, noFullOf(rt));
       const slots = L.layout === 'list' ? [] : slotsOf(id, n, tall, area, false, !!L.fill);
@@ -466,12 +461,95 @@ function flowed(rt: Rt, layers: Layer[]): Layer[] {
   });
 }
 
+/** The Product Reel: a doc the beat plan cuts, one product at a time, with an all-products end page. */
+const isCutReel = (doc: TemplateDoc) => !!doc.beat && !doc.beat.noCuts && doc.body.some((l) => l.k === 'items' && l.end);
+/** Look Motion on a cut reel: how far a photo travels inside its frame over its time on screen, and how hard it bumps on each beat. */
+const REEL_MOVE = { none: [0, 0], calm: [0.05, 0], lively: [0.1, 0.05], bold: [0.18, 0.13] } as const;
+function reelZoom(clock: Clock, look: Look): number {
+  const b = clock.beat;
+  if (!b || b.still) return 1;
+  const [go, bump] = REEL_MOVE[look.motion ?? 'lively'];
+  const u = b.outro ? 0 : Math.min(1, b.segT / Math.max(0.3, b.segLen));
+  return (1 + go * u) * (1 + bump * Math.exp(-b.sinceBeat * 9)) * (clock.punch ?? 1);
+}
+/** How a product name fits: its size (up to `top`, down to `min`) and height in `w`, `long` when it needs more than `lines`. */
+function nameFit(rt: Rt, v: string, w: number, lines: number, top: number, min: number) {
+  const { opt } = rt;
+  const hi = isDevanagari(v);
+  const lh = leadOf(opt.pair, 'display', hi);
+  const r = fitMemo(rt.cx.ctx, opt.upper && !hi ? v.toUpperCase() : v, w, 9999, lines, top, min, lh, (px) => fontOf(opt.pair, 'display', px, hi), trackOf(opt.pair, 'display', hi));
+  return { size: r.size, h: r.lines.length * lh * r.size, long: r.state === 'long' };
+}
+/** Every product of the reel, and the ones on this page (a page's own words may come from the shared line). */
+const reelItems = (rt: Rt) => [...(rt.page.pages?.flat() ?? []), ...rt.page.items];
+/** One size for every product name of the reel: the largest (up to `max`) at which the longest still fits `w` in two lines. `h` = the height of the tallest name. */
+function reelNames(rt: Rt, w: number, max: number): { size: number; h: number } {
+  const on = rt.show.name !== false;
+  const all = on ? reelItems(rt).map((it) => it.name.trim()).filter(Boolean) : [];
+  if (!all.length && rt.c.preview) all.push('A');
+  const top = Math.max(FLOOR, Math.round(max * rt.opt.scale));
+  const size = Math.min(top, ...all.map((v) => nameFit(rt, v, w, 2, top, FLOOR).size));
+  return { size: size / rt.opt.scale, h: Math.max(0, ...all.map((v) => nameFit(rt, v, w, 2, size, size).h)) };
+}
+/** The reel's real boxes: photo, name right under it, then the price with the benefit word beside it. The block has one place for the whole reel (from its tallest name), so nothing jumps between products. */
+function reelLayers(rt: Rt, layers: Layer[]): Layer[] {
+  const wa = !!rt.kit.wa?.number?.trim();
+  const foot = wa ? 1366 : REELS_BOTTOM * 3 - 6;
+  const n = rt.page.items.length;
+  const size = rt.look.size;
+  const centre = rt.opt.centre;
+  if (n >= 2) {
+    const flat = ['roundel', 'scallopc', 'circle'].includes(rt.look.frame) ? ('print' as const) : undefined;
+    const ratio = rt.page.items.map((it) => (it.photo ? it.photo.w / Math.max(1, it.photo.h) : 1));
+    const nameH = (i: number, px: number, w: number) => {
+      const v = wordOf(rt, 'name', i) || (rt.c.preview ? 'A' : '');
+      if (!v) return 0;
+      // one very long name does not make the others tiny: from 42 px down it shrinks alone
+      return px > 42 && nameFit(rt, v, w, n === 2 ? 4 : 3, px, px).long ? Infinity : nameFit(rt, v, w, n === 2 ? 4 : 3, px, FLOOR).h;
+    };
+    return layers.flatMap((l) => (l.k === 'items' ? endLayers(n, foot - 14, ratio, size, n === 2 ? 78 : 60, nameH, (i) => !!wordOf(rt, 'price', i), { scale: rt.opt.scale, centre, frame: flat }) : [l]));
+  }
+  const words = ['w1', 'w2', 'w3'].some((k) => wordOf(rt, k));
+  const priced = wordOf(rt, 'price', 0);
+  const anyPrice = rt.show.price !== false && reelItems(rt).some((it) => it.price.trim());
+  // beside the price when the words run from the left; a row of its own when they are centred
+  const beside = words && anyPrice && !centre;
+  const row = (anyPrice ? 84 : 0) + (words && !beside ? 92 : 0) + (beside ? 6 : 0);
+  // centred words stand under the photo's middle, clear of the right rail on both sides
+  const col = centre ? { x: 184, w: 712 } : { x: 72, w: 780 };
+  const nm = reelNames(rt, col.w, { S: 150, M: 116, L: 84 }[size]);
+  const top = 326;
+  const full = foot - row - 38 - reelNames(rt, col.w, 84).h - top;
+  const side = Math.round(Math.min(full * { S: 0.66, M: 0.84, L: 1 }[size], foot - row - 38 - nm.h - top));
+  const pw = Math.min(936, side);
+  const nameY = top + side + 24;
+  const priceY = nameY + nm.h + (nm.h ? 14 : 0);
+  const bleedY = foot - row + (anyPrice ? 0 : 6);
+  const full1 = autoFrameDoc(rt.doc, rt.look.frame, !!rt.page.items[0]?.sharp, rt.kit).frame === 'bleed';
+  return layers.map((l): Layer => {
+    const bleed = 'when' in l && !!l.when && typeof l.when === 'object' && l.when.frame === 'bleed';
+    if (l.k === 'photo' && l.box !== 'full') return { ...l, box: { x: centre ? 540 - pw / 2 : 72, y: top, w: pw, h: side } };
+    if (l.k === 'text' && l.field === 'name') {
+      if (bleed) return { ...l, box: { ...col, y: bleedY - 260, h: 246 }, fit: { max: reelNames(rt, col.w, 112).size, min: FLOOR, lines: 2 } };
+      return { ...l, box: { ...col, y: nameY, h: 9999 }, sink: undefined, fit: { max: nm.size, min: FLOOR, lines: 2 } };
+    }
+    const y = full1 ? bleedY : priceY;
+    if (l.k === 'sticker') return { ...l, at: centre ? { x: 540, y, anchor: 'center' } : { ...l.at, y } };
+    if (l.k === 'plugin' && l.box) {
+      const px = beside && priced ? priceWidth(rt.cx, priced, 68) + 28 : 0;
+      return { ...l, box: { ...l.box, x: col.x + px, w: col.w - px, y: y + (beside ? -2 : anyPrice ? 84 : 0) } };
+    }
+    return l;
+  });
+}
+
 export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers: Layer[], page: PageData, c: CreatorDraw, th: Theme, slide: number, clock: Clock = { t: 0 }) {
   const H = c.fmt === 'feed45' ? 1350 : 1920;
   const cx = makeCx(ctx, c, page.shared, undefined, th, slide);
   const grain = { on: false };
   const mo = c.mo && c.mo.level !== 'none' ? c.mo : undefined;
-  const rt: Rt = { t: clock.t, beat: clock.beat, mo, kb: kenBurns(mo, c.look.style === 'bold'), cx, doc, page, opt: optsOf(c.type), show: c.show ?? {}, look: c.look, kit: c.kit, th, W: 1080, H, hi: cx.hi, c };
+  const reel = isCutReel(doc);
+  const rt: Rt = { t: clock.t, beat: clock.beat, mo, kb: kenBurns(mo, c.look.style === 'bold') * (reel ? reelZoom(clock, c.look) : 1), cx, doc, page, opt: optsOf(c.type), show: c.show ?? {}, look: c.look, kit: c.kit, th, W: 1080, H, hi: cx.hi, c };
   const sh = shakeOf(doc.motion, mo);
   if (sh.x || sh.y) {
     // the post is wider than the canvas for a moment: fill the bare edges first (Design DA B2)
@@ -483,7 +561,15 @@ export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers
     ctx.translate(sh.x, sh.y);
   }
   post(cx, H, () => {
-    pairWords(flowed(rt, layers), c, page.items.length).forEach((L, i) => drawLayer(rt, L, grain, i));
+    const ls = pairWords(flowed(rt, layers), c, page.items.length);
+    if (reel) {
+      const part = clock.part;
+      reelLayers(rt, ls).forEach((L) => (part && (part === 'photo') !== (L.k === 'photo' || L.k === 'ground') ? L.k === 'ground' && (grain.on = !!L.grain) : drawLayerAt(rt, L, grain)));
+      if (grain.on && part !== 'photo') paperGrain(cx, 1080, H);
+      return;
+    }
+    // the Status version of the Product reel shares the layout, one product a page
+    (doc.id === 'cr-reel-status916' && page.items.length === 1 ? reelLayers(rt, ls) : ls).forEach((L, i) => drawLayer(rt, L, grain, i));
     if (grain.on) paperGrain(cx, 1080, H);
   });
 }
