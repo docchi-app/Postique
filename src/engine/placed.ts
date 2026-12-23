@@ -28,7 +28,7 @@ export type Box = { x: number; y: number; w: number; h: number };
 /** One string a template draws for a field: a line, or the whole field. */
 export type WordPiece = Box & { text: string; size: number; align: WordAlign; font?: string; fw?: number };
 /** All words of one field as the template places them, never with the person's move (see `placedBox` for that). */
-export type WordBox = Box & { key: string; align: WordAlign; /** Letter size of the largest piece, in design units. */ size: number; pieces: WordPiece[] };
+export type WordBox = Box & { key: string; align: WordAlign; /** Letter size of the largest piece, in design units. */ size: number; pieces: WordPiece[]; /** With a wrap width: the strings as the template itself breaks them. */ own?: WordPiece[] };
 
 /** Fields whose words are part of a shape (a tag, a ticket, a sticker): typing only. As template.field. */
 export const PLACE_LOCKED = new Set(
@@ -143,7 +143,7 @@ export function liesOnWords(b: WordBox, boxes: WordBox[], place: (key: string) =
   const cover = (a: Box[], c: Box[]) =>
     Math.max(0, ...a.flatMap((p) => c.map((q) => (Math.max(0, Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x)) * Math.max(0, Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y))) / Math.min(p.w * p.h, q.w * q.h))));
   const mine = placedPieces(b, place(b.key));
-  return boxes.some((o) => o !== b && cover(mine, placedPieces(o, place(o.key))) > 0.2 && cover(b.pieces, o.pieces) <= 0.2);
+  return boxes.some((o) => o !== b && cover(mine, placedPieces(o, place(o.key))) > 0.2 && cover(b.own ?? b.pieces, o.own ?? o.pieces) <= 0.2);
 }
 
 /* ---------- Snapping ---------- */
@@ -440,7 +440,10 @@ function homes(input: RenderInput): { base: Found; now: Found; wrapped: string[]
 export function wordBoxes(input: RenderInput): WordBox[] {
   if (!canPlace(input.template)) return [];
   const { base, now, wrapped } = homes(input);
-  return base.boxes.map((b) => (wrapped.includes(b.key) ? (now.boxes.find((x) => x.key === b.key) ?? b) : b));
+  return base.boxes.map((b) => {
+    const mine = wrapped.includes(b.key) && now.boxes.find((x) => x.key === b.key);
+    return mine ? { ...mine, own: b.pieces } : b;
+  });
 }
 
 /** For `renderFrame`: every string of the frame with the move of its field. Null when no word of this layout was dragged. */
@@ -520,7 +523,10 @@ export function resized(input: RenderInput, key: string, s: number, range = size
   return placeAt(to, mid.x - r.w / 2, mid.y - r.h / 2, next);
 }
 
-/** Narrowest (the longest word) and widest wrap width of a field at the size it has now. Null: no side handles. */
+/**
+ * Narrowest and widest wrap width of a field at the size it has now. Narrowest is the longest word, or where the rows would be
+ * higher than the whole area. Null: no side handles.
+ */
 export function widthRange(input: RenderInput, key: string): { min: number; max: number } | null {
   const p = placeOf(input, key);
   const b = hasSides(input.template, key) ? fieldBox(input, key, p) : undefined;
@@ -528,10 +534,29 @@ export function widthRange(input: RenderInput, key: string): { min: number; max:
   // as drawn: quote marks and a tilt make the block wider than its longest word
   const thin: Placed = { ...(p ?? { x: 0, y: 0 }), s: p?.s ?? b.size, w: 1 };
   const least = fieldBox(input, key, thin);
-  return { min: Math.min(PLACE_AREA.w, least ? least.w * (thin.s! / least.size) : b.w), max: PLACE_AREA.w };
+  let min = Math.min(PLACE_AREA.w, least ? least.w * (thin.s! / least.size) : b.w);
+  const from = placedBox(b, p);
+  const room = Math.max(from.h, PLACE_AREA.h) + 0.5;
+  const fits = (w: number) => {
+    const to = fieldBox(input, key, { ...thin, w });
+    return !to || to.h * (thin.s! / to.size) <= room;
+  };
+  if (min < from.w && !fits(min)) {
+    let hi = from.w;
+    for (let i = 0; i < 7; i++) {
+      const mid = (min + hi) / 2;
+      if (fits(mid)) hi = mid;
+      else min = mid;
+    }
+    min = hi;
+  }
+  return { min, max: PLACE_AREA.w };
 }
 
-/** The place of a field after its `side` was pulled so the wrap width is `w`: the letters keep their size, the other side and the top stay. */
+/**
+ * The place of a field after its `side` was pulled so the wrap width is `w`: the letters keep their size, the other side and the
+ * top stay. With no room below for more rows the block moves up, just enough to stay in the area.
+ */
 export function pulled(input: RenderInput, key: string, side: 'left' | 'right', w: number, range = widthRange(input, key)): Placed | undefined {
   const p = placeOf(input, key);
   const b = fieldBox(input, key, p);
