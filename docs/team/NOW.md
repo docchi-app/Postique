@@ -1,20 +1,20 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 ~02:30 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~02:50 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, 02:30 IST)
+## Running (24 Dec, 02:50 IST)
 Bugs
 - Merged locally, checks pass, goes to main with the next push: fix/android-smoke (emulator renderer crash, no sign of a phone problem; green run 51424167996) and fix/known-bugs-1 (caption name, letter colour, photo pulse, long price). Branch copy: lead/fixes-24dec.
 - Android run on e2884c30: "sharein" failed (the emulator froze 5 s, ANR). Not known if real; look again after the next push.
 - Owner's screenshots 24 Dec: Look sheet LAYOUT buttons overlap (Before / after), preview sits low with no sheet open. `session_01DKV8rh7pjSJD4UecVFRzPj`, fix/creator-editor-layout.
 Editing (spec: features/basic-editing-spec.md; state: features/edit-place-handoff.md on the branches)
 - Single posts: live, main e2884c30, Pages passed (D-106). Owner tests later: owner-test-list.md.
-- Carousels and Creator, slice 4: built in feat/edit-all @ 61ba0cf (moving words works on screen in Creator, saving not checked). Running: Creator save, shared words, Hindi `session_01DKV8ri9JKWwG3DkkvExc51` (feat/edit-all); wrapped words grow away from other words, corner handle at the edge, undo.mjs unsteady `session_01DKV8rhFYq8V5mkLPSKfxdo` (fix/edit-grow). Next: merge, Review DA, test app, owner's OK. To tell the owner: in Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read.
+- Carousels and Creator, slice 4: feat/edit-all @ fa9b30f. Creator saves what the screen shows (412). OPEN FAULT: after undo the picture keeps the moved words; also to check on single posts, which are live. `session_01DKV8rgSWri8NNfQFYnnrUK` (feat/edit-all). Decided: a field drawn twice on one slide (cr-newin label) is locked. Wrapped words grow away from other words, corner handle at the edge, undo.mjs unsteady: `session_01DKV8rhFYq8V5mkLPSKfxdo` (fix/edit-grow). Next: merge, Review DA, test app, owner's OK. To tell the owner: in Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read.
 Design engine (features/design-engine.md, features/design-composer-spec.md; D-104, D-105)
-- Six in the app and saved right (feat/design-app @ 4464f07); no face on a join (feat/design-faces @ 78b8b26). Merged: feat/design-all @ 05d5bad, strip photos stay on their paper. Open: saved picture against screen, all six (`session_01DKV8rk4xBkAmu4fbGPdtv2`, fix/design-save-match); placed photo moves after remove + add, Six yards drag test (`session_01DKV8rhFmjES9PJHacsn3iK`, fix/design-drag; decided: words come first, the print slides, else shrinks to 70% at most, crop kept, undo exact). Next: merge both, speed against 45bf446, remake the people pictures (design/design-faces-2, redo/make.py), owner's page (D-107).
+- Six in the app, no face on a join, strip photos stay on their paper, a dragged photo stays put (words first, the print slides, else shrinks, no lowest size, undo exact): all in feat/design-all @ d1a97717. Running: saved picture against screen `session_01DKV8rk4xBkAmu4fbGPdtv2` (fix/design-save-match); speed, joins by eye, replacing a photo `session_01DKV8rjn8exfJzviu824ni5` (fix/design-speed). Next: merge both, remake the people pictures (design/design-faces-2, redo/make.py), owner's page (D-107).
 - Judge done: feat/design-judge-2 @ 84b32636, 13 of 13 bad designs rejected, five of the six pass; Six yards slide 3 "2" was too pale, fixed. Lookalike 0.55 on Six yards is a warning only.
 - Owner to OK: Udaipur slide 3 is now four friends at sunset (was a photo with birds).
 - After: composer slice 3 studio kit, batch 1 (12) beside 5 photo reader, 6 screens, 7 owner's phone pass.
