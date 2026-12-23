@@ -47,7 +47,7 @@ export async function lookState(page) {
       filter: document.querySelector('.a-sheet .filter.on span')?.textContent ?? undefined,
       layout: document.querySelector('.a-sheet .layout.on .layout-name')?.textContent ?? undefined,
     }));
-  const tabs = page.locator('.a-sheet [role=tab]');
+  const tabs = page.locator('.a-sheet [role=tab]:visible');
   if (!(await tabs.count())) return { filter: (await read()).filter ?? null, layout: null };
   await tabs.nth(0).click();
   await pause(page, 300);
@@ -188,22 +188,22 @@ export async function firstWordKey(page) {
 /** Look tool > Filter, by name (English) or index. Templates with a Layout|Filter switch: Filter is the second chip. */
 export async function pickFilter(page, name) {
   await useTool(page, 'look');
-  if (!(await page.locator('.a-sheet .filters .filter').first().isVisible().catch(() => false))) {
-    await page.locator('.a-sheet [role=tab]').nth(1).click();
+  if (!(await page.locator('.a-sheet .filters .filter:visible').first().isVisible().catch(() => false))) {
+    await page.locator('.a-sheet [role=tab]:visible').nth(1).click();
     await pause(page, 350);
   }
-  const l = typeof name === 'number' ? page.locator('.a-sheet .filters .filter').nth(name) : page.locator('.a-sheet .filters .filter', { hasText: name }).first();
+  const l = typeof name === 'number' ? page.locator('.a-sheet .filters .filter:visible').nth(name) : page.locator('.a-sheet .filters .filter:visible', { hasText: name }).first();
   await l.click();
   await pause(page, 300);
 }
 /** Look tool > Layout (first chip of the switch), i-th layout. */
 export async function pickLayout(page, i) {
   await useTool(page, 'look');
-  if (!(await page.locator('.a-sheet .layouts .layout').first().isVisible().catch(() => false))) {
-    await page.locator('.a-sheet [role=tab]').nth(0).click();
+  if (!(await page.locator('.a-sheet .layouts .layout:visible').first().isVisible().catch(() => false))) {
+    await page.locator('.a-sheet [role=tab]:visible').nth(0).click();
     await pause(page, 350);
   }
-  await page.locator('.a-sheet .layouts .layout').nth(i).click();
+  await page.locator('.a-sheet .layouts .layout:visible').nth(i).click();
   await pause(page, 400);
 }
 /** Selects the n-th placed photo in the Photos tool and sets its crop preset. */
