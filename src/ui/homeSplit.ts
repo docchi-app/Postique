@@ -45,6 +45,12 @@ const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profil
 export const SPLIT: Record<Side, HomeCard[]> = {
   personal: (
     [
+      ['d-didi-ki-shaadi', 'Every ceremony, on taped prints', { isNew: true }],
+      ['d-sea-line', 'One horizon through every slide', { isNew: true }],
+      ['d-december-kept', 'The month’s photos on one table', { isNew: true }],
+      ['d-her-hands', 'A quiet post for someone you love', { isNew: true }],
+      ['d-two-days-udaipur', 'A short trip in prints and notes', { isNew: true }],
+      ['d-six-yards', 'Sarees and textiles, like a lookbook', { isNew: true }],
       ['w5-album', 'Taped prints and handwritten notes', { isNew: true }],
       ['w5-torn', 'Big photos with torn edges', { isNew: true }],
       ['w5-tone', 'Lots of photos on one colour', { isNew: true }],
@@ -84,6 +90,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
   ).map(card),
   creator: (
     [
+      ['d-six-yards', 'Your sarees, like a lookbook', { isNew: true }],
       WRAPPED12,
       ['w3-wrapped12-reel', 'Your year, as a Reel', { isNew: true, kind: 'reel' }],
       ['w3-threelights', 'Republic Day, from your page', { isNew: true }],
@@ -108,6 +115,12 @@ export const SPLIT: Record<Side, HomeCard[]> = {
  */
 export const NOTIF_NAME: Record<string, string> = {
   'w3-wrapped12-reel': 'Year Reel',
+  'd-didi-ki-shaadi': 'Wedding post',
+  'd-sea-line': 'Sea post',
+  'd-december-kept': 'December',
+  'd-her-hands': 'Her hands',
+  'd-two-days-udaipur': 'Udaipur trip',
+  'd-six-yards': 'Six yards',
   'w5-album': 'Album',
   'w5-torn': 'Torn paper',
   'w5-tone': 'One tone',

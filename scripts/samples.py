@@ -2,8 +2,8 @@
 """
 Builds the sample photos from scripts/samples.json.
 
-  python3 scripts/samples.py            # download what is missing, encode, write registry + credits
-  python3 scripts/samples.py --check    # only verify the committed output matches the list
+  python3 scripts/samples.py            # encode the photos that have no files yet, write registry + credits
+  python3 scripts/samples.py --all      # encode every photo again (photos with neither `src` nor `photoPath` keep their files)
 
 Needs python3 with Pillow (WebP support) and curl. Raw downloads go to scripts/.raw (git-ignored).
 Outputs (these are what gets committed):
@@ -43,6 +43,15 @@ def download(e):
     url = f"https://images.unsplash.com/{e['photoPath']}?fm=jpg&q=85&w=1600&fit=max&auto=format"
     subprocess.run(['curl', '-sS', '-m', '90', '-f', '-o', p, url], check=True)
     return p
+
+
+def made():
+    """Rows of the registry whose four files are all there, by id."""
+    if not os.path.exists(DATA):
+        return {}
+    rows = [json.loads(l.strip().rstrip(',')) for l in open(DATA) if l.startswith('  {"id"')]
+    ok = lambda r: all(os.path.exists(os.path.join(OUT, s, f"{r['file']}.{x}")) for s in ('thumb', 'full') for x in ('webp', 'jpg'))
+    return {r['id']: r for r in rows if ok(r)}
 
 
 def fit(im, side):
@@ -88,11 +97,28 @@ def luma_code(im):
 
 def main():
     entries = json.load(open(LIST))
+    done, again = made(), '--all' in sys.argv
     for sub in ('thumb', 'full'):
         os.makedirs(os.path.join(OUT, sub), exist_ok=True)
     keep = set()
     rows, defs = [], []
     for e in entries:
+        if e.get('files'):
+            # The same photo as another entry, with its own focus: one set of files for both.
+            d = next(d for d in defs if d['id'] == e['files']) | {k: e[k] for k in ('id', 'focus', 'fallback', 'alt')}
+            defs.append(d)
+            rows.append(e | {'file': d['file'], 'kb': round(d['kb']), 'tkb': round(d['tkb'])})
+            continue
+        has_source = bool(e.get('src') or e.get('photoPath'))
+        if e['id'] in done and not (again and has_source):
+            # Encoded before: the files stay as they are; what is written by hand comes from the list.
+            d = done[e['id']] | {k: e[k] for k in ('focus', 'fallback', 'alt')}
+            keep |= {f"{s}/{d['file']}.{x}" for s in ('thumb', 'full') for x in ('webp', 'jpg')}
+            defs.append(d)
+            rows.append(e | {'file': d['file'], 'kb': round(d['kb']), 'tkb': round(d['tkb'])})
+            continue
+        if not has_source:
+            sys.exit(f"{e['id']}: no files yet, and no `src` or `photoPath` to make them from")
         im = Image.open(download(e)).convert('RGB')
         # Quality comes down first; a photo that is still over its aim at the quality floor is also made a little smaller.
         for side in (FULL_SIDE, 1300, 1180):

@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /* Every add and remove of a middle slide, on every design: after pulling back, does a print still cover a neighbour's words or main photo? */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { FILES } from './files.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const dir = root + 'qa/design-engine/designs/';
 const server = await createServer({ root, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null } });
 let bad = 0;
 try {
   const { expand } = await server.ssrLoadModule('/src/engine/design/parts.ts');
   const { pullBack, areaOf, keepOf, meet } = await server.ssrLoadModule('/src/engine/design/pull.ts');
-  for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
-    const slides = JSON.parse(readFileSync(dir + f, 'utf8')).slides.map((s, at) => ({ at, parts: expand(s.parts) }));
+  for (const f of FILES) {
+    const slides = JSON.parse(readFileSync(f, 'utf8')).slides.map((s, at) => ({ at, parts: expand(s.parts) }));
     const n = slides.length;
     if (n < 3) continue;
     const bodies = slides.slice(1, -1);

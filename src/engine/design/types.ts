@@ -23,6 +23,8 @@ export type PhotoPart = Box & {
   /** Darkens one end, for light words that lie on the photo. */
   shade?: 'foot' | 'top';
   zoom?: number;
+  /** Which part of a photo taller than its box shows when no face is known: 0 its top … 1 its foot (default 0.4). Low values keep heads in. */
+  fy?: number;
   /** Set by the `strip` shortcut: the frame lies on white paper. */
   onPaper?: boolean;
   /** Layer inside its paint pass; higher is on top. Default: list order. */

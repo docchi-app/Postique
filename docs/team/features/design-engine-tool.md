@@ -1,7 +1,7 @@
 # Design tool: write a design, see it
 `node qa/design-engine/show.mjs my-design.json [out folder]` (about 3 s; run `npm ci` once first). Copy a file in `qa/design-engine/designs/` to start.
 It writes `<name>.jpg` (all slides as one strip), `<name>-hindi.jpg`, and `<name>-plain.jpg` (samples dulled and cropped 3:4 and 4:3 like phone photos), and prints a note for words that shrink a lot, are cut or are missing.
-`node qa/design-engine/check.mjs my-design.json` (no file: all in `designs/`) says which slide and part is wrong and what to do; run it first.
+`node qa/design-engine/check.mjs my-design.json` (no file: all in `designs/` and the app's own in `src/templates/designs/`) says which slide and part is wrong and what to do; run it first.
 Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the same photo everywhere), `--alone` (slide drawn alone = strip?), `--old w5-album` (an old carousel and its pixel hash).
 - A slide is 360 × 450. `x` may be below 0 or run past 360: the part then crosses into the next slide. `rot` is in radians.
 - 1 slide = single post. Otherwise 3 to 10: the first is the cover, the last the end, the person can add and remove the middle ones.
@@ -12,7 +12,7 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 
 | Part | Fields (? = optional) |
 |---|---|
-| photo | x y w h rot? · frame: full, thin, print, instant, booth · bw? · dim? 0–1 · shade? foot, top (for light words) · blur? · same? (number of another photo on this slide, from 0) · zoom? · z? |
+| photo | x y w h rot? · frame: full, thin, print, instant, booth · bw? · dim? 0–1 · shade? foot, top (for light words) · blur? · same? (number of another photo on this slide, from 0) · zoom? · fy? (0 = keep the top of a tall photo, for heads) · z? |
 | sheet | x y w h rot? · col · paper? (fibres) · over? (among the prints) · shadow? · z? |
 | tape | x y w h rot? · col? · z? |
 | line | x1 y1 x2 y2 · width · col · z? |

@@ -84,7 +84,7 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
   const blur = !!p.blur || (again && !white);
   const img = blur ? blurred(photo) : photo;
   const { w, h } = p;
-  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, bw: p.bw || (again && white), dim: p.dim };
+  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: p.bw || (again && white), dim: p.dim };
   centred(
     a,
     p,

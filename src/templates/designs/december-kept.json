@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "d-december-kept",
+  "name": "December",
+  "nameHi": "दिसंबर",
+  "paper": "#EEF0F2",
+  "ink": "#0F1115",
+  "accent": "#1F3BE0",
+  "slides": [
+    { "parts": [
+      {"kind": "sheet", "x": 150, "y": -30, "w": 262, "h": 222, "col": "#1F3BE0", "rot": 0.03, "paper": true, "shadow": true},
+      {"kind": "sheet", "x": 26, "y": 26, "w": 300, "h": 300, "col": "#FFFFFF", "rot": -0.02, "shadow": true},
+      {"kind": "contact", "x": 38, "y": 38, "w": 276, "h": 276, "cols": 3, "rows": 3, "gap": 6, "rot": -0.02, "bw": true, "colour": [0, 5, 7]},
+      {"kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": {"en": "December", "hinglish": "December", "hindi": "दिसंबर"}, "x": 22, "y": 402, "w": 318, "size": 68, "face": "sans", "weight": 900, "min": 40},
+      {"kind": "word", "key": "date", "label": ["Date or place", "तारीख़ या जगह"], "text": {"en": "the ones I kept", "hinglish": "jo photos rakh li", "hindi": "जो फ़ोटो रख लीं"}, "x": 26, "y": 428, "w": 300, "size": 15, "face": "sans", "weight": 600}
+    ] },
+    { "parts": [
+      {"kind": "photo", "frame": "print", "x": 132, "y": 64, "w": 216, "h": 272, "rot": 0.025},
+      {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "1", "hinglish": "1", "hindi": "1"}, "x": 22, "y": 342, "w": 110, "size": 190, "face": "sans", "weight": 900, "col": "accent"},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "week one, all office", "hinglish": "pehla hafta, bas office", "hindi": "पहला हफ़्ता, बस ऑफ़िस"}, "x": 24, "y": 410, "w": 310, "size": 24, "face": "sans", "weight": 800}
+    ] },
+    { "parts": [
+      {"kind": "strip", "x": -46, "y": 44, "w": 448, "h": 152, "n": 4, "dir": "across", "rot": -0.015},
+      {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "2", "hinglish": "2", "hindi": "2"}, "x": 196, "y": 366, "w": 150, "size": 210, "face": "sans", "weight": 900, "col": "accent"},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "week two, Goa finally", "hinglish": "doosra hafta, finally Goa", "hindi": "दूसरा हफ़्ता, आख़िर गोवा"}, "x": 24, "y": 410, "w": 310, "size": 24, "face": "sans", "weight": 800}
+    ] },
+    { "parts": [
+      {"kind": "sheet", "x": -14, "y": -30, "w": 400, "h": 520, "col": "#1F3BE0", "rot": -0.015, "paper": true, "shadow": true},
+      {"kind": "photo", "frame": "print", "x": 22, "y": 30, "w": 206, "h": 300, "rot": -0.025},
+      {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "3", "hinglish": "3", "hindi": "3"}, "x": 238, "y": 366, "w": 112, "size": 170, "face": "sans", "weight": 900, "col": "#FFFFFF"},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "week three, no voice left", "hinglish": "teesra hafta, gala baith gaya", "hindi": "तीसरा हफ़्ता, गला बैठ गया"}, "x": 24, "y": 410, "w": 310, "size": 24, "face": "sans", "weight": 800, "col": "#FFFFFF"}
+    ] },
+    { "parts": [
+      {"kind": "photo", "frame": "print", "x": 110, "y": 86, "w": 140, "h": 182, "rot": 0.03},
+      {"kind": "tape", "x": 150, "y": 76, "w": 62, "h": 20, "rot": -0.05},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "one Sunday I did nothing", "hinglish": "ek Sunday kuch nahi kiya", "hindi": "एक इतवार कुछ नहीं किया"}, "x": 180, "y": 326, "w": 200, "size": 24, "face": "sans", "weight": 800, "lines": 2, "align": "center", "lead": 1.1}
+    ] },
+    { "parts": [
+      {"kind": "photo", "frame": "print", "x": 172, "y": 22, "w": 250, "h": 312, "rot": 0.03},
+      {"kind": "photo", "frame": "print", "x": 24, "y": 216, "w": 188, "h": 140, "rot": -0.04},
+      {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "4", "hinglish": "4", "hindi": "4"}, "x": 18, "y": 196, "w": 150, "size": 210, "face": "sans", "weight": 900, "col": "accent"},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "week four, Papa turned 60", "hinglish": "chautha hafta, Papa 60 ke", "hindi": "चौथा हफ़्ता, पापा 60 के"}, "x": 24, "y": 410, "w": 320, "size": 24, "face": "sans", "weight": 800}
+    ] },
+    { "parts": [
+      {"kind": "photo", "frame": "print", "x": 92, "y": 44, "w": 240, "h": 250, "rot": -0.025},
+      {"kind": "word", "key": "close", "label": ["Last words", "आख़िरी शब्द"], "text": {"en": "that was it", "hinglish": "bas, itna hi", "hindi": "बस, इतना ही"}, "x": 24, "y": 396, "w": 320, "size": 60, "face": "sans", "weight": 900, "min": 36},
+      {"kind": "word", "key": "sign", "label": ["Small line", "छोटी लाइन"], "text": {"en": "how was yours?", "hinglish": "tumhara kaisa tha?", "hindi": "तुम्हारा कैसा रहा?"}, "x": 26, "y": 426, "w": 300, "size": 16, "face": "sans", "weight": 700, "col": "accent"}
+    ] }
+  ],
+  "samples": ["friends-three", "chai-hand", "night-city-neon", "thali", "rain-umbrella", "sparkler", "friends-citylights", "cake-candles", "concert-crowd", "coffee-view", "friends-roadtrip", "friends-beach-backs", "friends-sunset-backs", "sand-feet", "concert-crowd", "silhouette-window", "cake-candles", "party-balloons", "sparkler", "road-trip-feet", "biryani"]
+}

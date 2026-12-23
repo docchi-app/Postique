@@ -4,6 +4,8 @@
  * so nothing is added to the app's own list. node qa/design-engine/editor.mjs [shots folder]
  */
 import { readdirSync, readFileSync, mkdirSync } from 'node:fs';
+import { basename } from 'node:path';
+import { FILES } from './files.mjs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -17,8 +19,9 @@ const photo = (n) => root + 'public/samples/full/' + readdirSync(root + 'public/
 let bad = 0;
 const browser = await chromium.launch();
 
-async function run(file) {
-  const design = JSON.parse(readFileSync(root + 'qa/design-engine/designs/' + file, 'utf8'));
+async function run(path) {
+  const file = basename(path);
+  const design = JSON.parse(readFileSync(path, 'utf8'));
   const single = design.slides.length === 1;
   const check = (what, ok, extra = '') => (ok || bad++, console.log(`${ok ? 'ok  ' : 'FAIL'} ${file}: ${what}${extra ? ' (' + extra + ')' : ''}`));
   const inject = `\nimport { compileDesign } from '../engine/design/compile';\nTEMPLATES[TEMPLATES.findIndex((t) => t.id === 'w5-album')] = compileDesign(${JSON.stringify({ ...design, id: 'w5-album' })});\n`;
@@ -131,6 +134,6 @@ async function run(file) {
     await server.close();
   }
 }
-for (const f of readdirSync(root + 'qa/design-engine/designs').filter((f) => f.endsWith('.json'))) await run(f).catch((e) => (bad++, console.log('FAIL', f, e.message.split('\n')[0])));
+for (const f of FILES) await run(f).catch((e) => (bad++, console.log('FAIL', f, e.message.split('\n')[0])));
 await browser.close();
 process.exit(bad ? 1 : 0);

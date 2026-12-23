@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "id": "d-six-yards",
+  "name": "Six yards",
+  "nameHi": "छह गज़",
+  "paper": "#F6F5F1",
+  "ink": "#17171A",
+  "accent": "#B4125E",
+  "slides": [
+    { "parts": [
+      {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
+      {"kind": "photo", "frame": "thin", "x": 0, "y": 0, "w": 540, "h": 360, "fy": 0.1},
+      {"kind": "line", "x1": 0, "y1": 28, "x2": 180, "y2": 28, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 180, "y1": 28, "x2": 360, "y2": 28, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 28, "y1": 28, "x2": 28, "y2": 36, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 118, "y1": 28, "x2": 118, "y2": 33, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 208, "y1": 28, "x2": 208, "y2": 33, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 298, "y1": 28, "x2": 298, "y2": 33, "width": 0.8, "col": "#17171A"},
+      {"kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": {"en": "Six yards", "hinglish": "Chhe gaz", "hindi": "छह गज़"}, "x": 25, "y": 410, "w": 240, "size": 50, "min": 34, "face": "sans", "weight": 700},
+      {"kind": "word", "key": "date", "label": ["Date or place", "तारीख़ या जगह"], "text": {"en": "Handloom sarees, winter 2026", "hinglish": "Handloom saree, winter 2026", "hindi": "हथकरघा साड़ियाँ, सर्दी 2026"}, "x": 28, "y": 432, "w": 300, "size": 10.5, "face": "sans", "weight": 500}
+    ] },
+    { "parts": [
+      {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
+      {"kind": "line", "x1": 0, "y1": 28, "x2": 180, "y2": 28, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 180, "y1": 28, "x2": 360, "y2": 28, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 28, "y1": 28, "x2": 28, "y2": 36, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 118, "y1": 28, "x2": 118, "y2": 33, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 208, "y1": 28, "x2": 208, "y2": 33, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 298, "y1": 28, "x2": 298, "y2": 33, "width": 0.8, "col": "#17171A"},
+      {"kind": "word", "key": "num", "label": ["Number", "नंबर"], "text": {"en": "1", "hinglish": "1", "hindi": "1"}, "x": 208, "y": 58, "w": 60, "size": 20, "face": "sans", "weight": 600},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Dyed in small batches, dried on the sand.", "hinglish": "Thoda thoda rang, ret par sukhaya.", "hindi": "थोड़ा-थोड़ा रंगा, रेत पर सुखाया।"}, "x": 208, "y": 290, "w": 130, "size": 16, "min": 11, "lines": 5, "lead": 1.28, "face": "sans", "weight": 500}
+    ] },
+    { "parts": [
+      {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
+      {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 450, "shade": "foot"},
+      {"kind": "line", "x1": 0, "y1": 28, "x2": 180, "y2": 28, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 180, "y1": 28, "x2": 360, "y2": 28, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 28, "y1": 28, "x2": 28, "y2": 36, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 118, "y1": 28, "x2": 118, "y2": 33, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 208, "y1": 28, "x2": 208, "y2": 33, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 298, "y1": 28, "x2": 298, "y2": 33, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "word", "key": "num", "label": ["Number", "नंबर"], "text": {"en": "2", "hinglish": "2", "hindi": "2"}, "x": 28, "y": 58, "w": 60, "size": 20, "face": "sans", "weight": 600, "col": "#F6F5F1"},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Nine days on the loom for one saree.", "hinglish": "Ek saree, karghe par nau din.", "hindi": "एक साड़ी, करघे पर नौ दिन।"}, "x": 28, "y": 400, "w": 200, "size": 16, "min": 11, "lines": 5, "lead": 1.28, "face": "sans", "weight": 500, "col": "#F6F5F1"}
+    ] },
+    { "parts": [
+      {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
+      {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "#B4125E"},
+      {"kind": "line", "x1": 0, "y1": 28, "x2": 180, "y2": 28, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 180, "y1": 28, "x2": 360, "y2": 28, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 28, "y1": 28, "x2": 28, "y2": 36, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 118, "y1": 28, "x2": 118, "y2": 33, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 208, "y1": 28, "x2": 208, "y2": 33, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 298, "y1": 28, "x2": 298, "y2": 33, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "word", "key": "num", "label": ["Number", "नंबर"], "text": {"en": "3", "hinglish": "3", "hindi": "3"}, "x": 28, "y": 58, "w": 60, "size": 20, "face": "sans", "weight": 600, "col": "#F6F5F1"},
+      {"kind": "photo", "frame": "thin", "x": 208, "y": 72, "w": 124, "h": 155, "zoom": 1.5},
+      {"kind": "word", "key": "title2", "label": ["Small line", "छोटी लाइन"], "text": {"en": "Rani", "hinglish": "Rani", "hindi": "रानी"}, "x": 22, "y": 408, "w": 320, "size": 128, "min": 80, "face": "sans", "weight": 700, "col": "#F6F5F1"},
+      {"kind": "word", "key": "small", "label": ["Small line", "छोटी लाइन"], "text": {"en": "Silk with a zari border", "hinglish": "Silk, zari border ke saath", "hindi": "रेशम, ज़री किनारी के साथ"}, "x": 28, "y": 432, "w": 300, "size": 10.5, "face": "sans", "weight": 500, "col": "#F6F5F1"}
+    ] },
+    { "parts": [
+      {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
+      {"kind": "line", "x1": 0, "y1": 28, "x2": 180, "y2": 28, "width": 0.8, "col": "ink"},
+      {"kind": "line", "x1": 180, "y1": 28, "x2": 360, "y2": 28, "width": 0.8, "col": "ink"},
+      {"kind": "line", "x1": 28, "y1": 28, "x2": 28, "y2": 36, "width": 0.8, "col": "ink"},
+      {"kind": "line", "x1": 118, "y1": 28, "x2": 118, "y2": 33, "width": 0.8, "col": "ink"},
+      {"kind": "line", "x1": 208, "y1": 28, "x2": 208, "y2": 33, "width": 0.8, "col": "ink"},
+      {"kind": "line", "x1": 298, "y1": 28, "x2": 298, "y2": 33, "width": 0.8, "col": "ink"},
+      {"kind": "word", "key": "num", "label": ["Number", "नंबर"], "text": {"en": "4", "hinglish": "4", "hindi": "4"}, "x": 28, "y": 58, "w": 60, "size": 20, "face": "sans", "weight": 600, "col": "ink"},
+      {"kind": "photo", "frame": "thin", "x": 208, "y": 140, "w": 332, "h": 220},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Light enough for a full day of shaadi.", "hinglish": "Poore din ki shaadi mein bhi halki.", "hindi": "पूरे दिन की शादी में भी हल्की।"}, "x": 28, "y": 152, "w": 150, "size": 16, "min": 11, "lines": 5, "lead": 1.28, "face": "sans", "weight": 500}
+    ] },
+    { "parts": [
+      {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
+      {"kind": "sheet", "x": 180, "y": 0, "w": 180, "h": 450, "col": "#E9A21B"},
+      {"kind": "line", "x1": 0, "y1": 28, "x2": 180, "y2": 28, "width": 0.8, "col": "ink"},
+      {"kind": "line", "x1": 180, "y1": 28, "x2": 360, "y2": 28, "width": 0.8, "col": "ink"},
+      {"kind": "line", "x1": 28, "y1": 28, "x2": 28, "y2": 36, "width": 0.8, "col": "ink"},
+      {"kind": "line", "x1": 118, "y1": 28, "x2": 118, "y2": 33, "width": 0.8, "col": "ink"},
+      {"kind": "line", "x1": 208, "y1": 28, "x2": 208, "y2": 33, "width": 0.8, "col": "ink"},
+      {"kind": "line", "x1": 298, "y1": 28, "x2": 298, "y2": 33, "width": 0.8, "col": "ink"},
+      {"kind": "word", "key": "num", "label": ["Number", "नंबर"], "text": {"en": "5", "hinglish": "5", "hindi": "5"}, "x": 28, "y": 58, "w": 60, "size": 20, "face": "sans", "weight": 600, "col": "ink"},
+      {"kind": "word", "key": "title2", "label": ["Small line", "छोटी लाइन"], "text": {"en": "Haldi", "hinglish": "Haldi", "hindi": "हल्दी"}, "x": 205, "y": 408, "w": 150, "size": 56, "min": 36, "face": "sans", "weight": 700},
+      {"kind": "word", "key": "small", "label": ["Small line", "छोटी लाइन"], "text": {"en": "Cotton, soft from day one", "hinglish": "Cotton, pehle din se soft", "hindi": "सूती, पहले दिन से मुलायम"}, "x": 208, "y": 432, "w": 146, "size": 10.5, "min": 8.7, "face": "sans", "weight": 500}
+    ] },
+    { "parts": [
+      {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
+      {"kind": "photo", "frame": "full", "x": 180, "y": 0, "w": 180, "h": 450, "fy": 0.1},
+      {"kind": "line", "x1": 0, "y1": 28, "x2": 180, "y2": 28, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 180, "y1": 28, "x2": 360, "y2": 28, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 28, "y1": 28, "x2": 28, "y2": 36, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 118, "y1": 28, "x2": 118, "y2": 33, "width": 0.8, "col": "#17171A"},
+      {"kind": "line", "x1": 208, "y1": 28, "x2": 208, "y2": 33, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "line", "x1": 298, "y1": 28, "x2": 298, "y2": 33, "width": 0.8, "col": "#F6F5F1"},
+      {"kind": "word", "key": "num", "label": ["Number", "नंबर"], "text": {"en": "6", "hinglish": "6", "hindi": "6"}, "x": 28, "y": 58, "w": 60, "size": 20, "face": "sans", "weight": 600, "col": "ink"},
+      {"kind": "word", "key": "close", "label": ["Last words", "आख़िरी शब्द"], "text": {"en": "All yours.", "hinglish": "Ab aapki.", "hindi": "अब आपकी।"}, "x": 26, "y": 290, "w": 150, "size": 44, "min": 28, "lines": 2, "lead": 1.02, "face": "sans", "weight": 700},
+      {"kind": "word", "key": "sign", "label": ["Small line", "छोटी लाइन"], "text": {"en": "DM to order", "hinglish": "Order ke liye DM", "hindi": "ऑर्डर के लिए DM"}, "x": 28, "y": 432, "w": 140, "size": 10.5, "face": "sans", "weight": 500}
+    ] }
+  ],
+  "samples": [
+    "saree-wind",
+    "loom-hands",
+    "saree-silk",
+    "saree-walk",
+    "saree-back"
+  ]
+}

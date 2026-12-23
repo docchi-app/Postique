@@ -45,6 +45,7 @@ import { wrappedTpl } from './wave0/wrapped';
 import { WAVE1 } from './wave1';
 import { WAVE2 } from './wave2';
 import { WAVE3 } from './wave3';
+import { DESIGNS } from './designs';
 import { WAVE5 } from './wave5';
 import { CREATOR_TEMPLATES } from './creator';
 
@@ -53,6 +54,7 @@ import { CREATOR_TEMPLATES } from './creator';
  * The three wave-0 templates (owner OK 2026-12-15) lead: the 4-slide photo dump, the 5-slide year wrapped, the 5-slide tips carousel.
  */
 export const TEMPLATES: Template[] = [
+  ...DESIGNS,
   ...WAVE5,
   ...WAVE3,
   dumpW0Tpl,
