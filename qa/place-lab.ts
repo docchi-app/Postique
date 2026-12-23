@@ -11,6 +11,7 @@ import { homePieces, withWraps } from '../src/engine/placed';
 import { slideView, type View } from '../src/engine/render';
 import { samplesOf, seqFields, seqOfLength, seqSlots, seqText, slidesOf } from '../src/engine/seq';
 import { sampleImg } from '../src/engine/samples';
+import { addSlide, removeSlide } from '../src/ui/seqEdit';
 import { textBoxes } from '../src/engine/safezones';
 import { DEFAULT_TYPE } from '../src/engine/typestyle';
 import { exportImages, exportVideo, probeLadder } from '../src/engine/export';
@@ -521,4 +522,105 @@ function sheet() {
   return c.toDataURL('image/jpeg', 0.85).split(',')[1];
 }
 const use = (g: string) => void (group = g);
-Object.assign(window, { placeLab: { use, moves, rules, sizes, outputs, sheet, sheet3b, shade, speed } });
+/** Carousels (Accept 4.3, 4.5, 4.6): a slide taken out and added again, no ink on another slide, and every way out agrees. */
+async function carousels() {
+  const fails: string[] = [];
+  const done = { templates: 0, inks: 0, worst: { strip: 0, image: 0, card: 0 } };
+  for (const t of TEMPLATES.filter((x) => x.seq && takesPlaces(x))) {
+    done.templates++;
+    const base = seqInput(t, t.seq!.max);
+    const raw = base.photos.map((p) => ({ ...p, sample: undefined }));
+    const draft = (edit?: Edit, text = base.text) => ({ tpl: t, raw, filter: 'original', strength: 70, text, accent: base.accent, watermark: false, type: base.type, seq: base.seq, crop: raw.map(() => 'auto'), spare: [], edit }) as unknown as Draft;
+    const input = (d: Draft): RenderInput => {
+      const smp = samplesOf(t, d.seq!);
+      return { ...draftInput(d), photos: Array.from({ length: Math.max(1, seqSlots(t, d.seq!)) }, (_, i) => sampleImg(smp[i % smp.length] ?? 'portrait', 'full')), watermark: false };
+    };
+    const pages = slidesOf(t, base.seq!, base.text).length;
+    const slideOf = (d: Draft, sid: string) => slidesOf(t, d.seq!, d.text).findIndex((page) => page.some((p) => p.id === sid));
+    const free = (inp: RenderInput, i: number) => wordBoxes(inp, i).filter((b) => !isPlaceLocked(t.id, b.key));
+    // a slide out and one in again
+    const home3 = input(draft());
+    // b3, or the next body slide where the sample has words
+    const sid = ['b3', 'b4', 'b2', 'b5', 'b6'].find((s) => free(home3, slideOf(draft(), s)).some((b) => b.key.startsWith(s + '.')));
+    const b3 = sid ? free(home3, slideOf(draft(), sid)).find((b) => b.key.startsWith(sid + '.')) : undefined;
+    if (!sid || !b3) fails.push(`${t.id}: no body word to move`);
+    else {
+      const k = b3.key;
+      const edit = withPlace(home3, k, placeAt(b3, target(b3).x, target(b3).y))!;
+      const at = (d: Draft) => {
+        const b = wordBoxes(input(d), slideOf(d, sid)).find((x) => x.key === k);
+        const q = d.edit?.place['']?.[k];
+        return b && { q, r: Object.values(placedBox(b, q)) };
+      };
+      const was = at(draft(edit))!;
+      const one = addSlide(removeSlide(draft(edit), 'b1'), 'en');
+      const now = at(one);
+      if (one.seq!.length !== base.seq!.length || !now || JSON.stringify(now.q) !== JSON.stringify(was.q) || now.r.some((v, j) => Math.abs(v - was.r[j]) > 1.5)) fails.push(`${t.id}.${k}: b1 out and in, the words are not where they were ${JSON.stringify([was, now])}`);
+      const gone = removeSlide(draft(edit), sid);
+      if (gone.edit?.place['']?.[k]) fails.push(`${t.id}.${k}: the place of a sample slide stayed`);
+      const clean = addSlide(gone, 'en');
+      if (slideOf(clean, sid) < 0 || clean.edit?.place['']?.[k]) fails.push(`${t.id}.${k}: the slide did not come back clean`);
+      const own = { ...base.text, [k]: 'my own words' };
+      const mine = draft(edit, own);
+      const back = addSlide(removeSlide(mine, sid), 'en');
+      if (back.text[k] !== 'my own words' || !back.edit?.place['']?.[k] || JSON.stringify(back.edit.place[''][k]) !== JSON.stringify(edit.place[''][k])) fails.push(`${t.id}.${k}: written words came back without their place`);
+    }
+    // ink and the ways out: a large word pushed into a corner of the first, middle and last slide
+    const plain = draft();
+    const home = input(plain);
+    const files = await exportImages(home);
+    const pics = async (list: typeof files) => Promise.all(list.map((f) => createImageBitmap(f.blob)));
+    const exact = (s: CanvasImageSource & { width: number; height: number }) => {
+      const g = Object.assign(document.createElement('canvas'), { width: s.width, height: s.height }).getContext('2d')!;
+      g.drawImage(s, 0, 0);
+      return g.getImageData(0, 0, s.width, s.height).data.join();
+    };
+    const homePics = (await pics(files)).map(exact);
+    const whole = (inp: RenderInput) => {
+      const h = slideView(t, 0).h!;
+      const c = Object.assign(document.createElement('canvas'), { width: pages * 360, height: h });
+      renderFrame(c, inp, STILL_TIME);
+      return c;
+    };
+    const stripHome = whole(home);
+    const worded = Array.from({ length: pages }, (_, i) => i).filter((i) => free(home, i).length);
+    for (const [n, i] of [worded[0], worded[Math.floor(worded.length / 2)], worded[worded.length - 1]].entries()) {
+      const boxes = free(home, i).sort((a, b) => b.size - a.size);
+      const b = boxes[0];
+      if (!b) { fails.push(`${t.id} s${i}: no word to move`); continue; }
+      let e = withPlace(home, b.key, placeAt(b, n === 1 ? 999 : -999, n === 1 ? -999 : 999));
+      e = withPlace(home, b.key, resized({ ...home, edit: e }, b.key, b.size * 1.5));
+      const edited = input({ ...plain, edit: e });
+      const name = `${t.id}.${b.key} s${i}`;
+      const out = await pics(await exportImages(edited));
+      done.inks++;
+      out.forEach((pic, j) => {
+        if ((exact(pic) === homePics[j]) === (j === i)) fails.push(`${name}: saved slide ${j} ${j === i ? 'does not show the move' : 'changed'}`);
+      });
+      const strip = whole(edited);
+      const [sa, sb] = [strip, stripHome].map((c) => c.getContext('2d')!);
+      for (let j = 0; j < pages; j++) {
+        if (j === i) continue;
+        const [x, y] = [sa, sb].map((g) => g.getImageData(j * 360, 0, 360, strip.height).data);
+        let off = 0;
+        for (let q = 0; q < x.length; q += 4) if (Math.abs(x[q] - y[q]) > 2 || Math.abs(x[q + 1] - y[q + 1]) > 2 || Math.abs(x[q + 2] - y[q + 2]) > 2) off++;
+        if (off) fails.push(`${name}: ${off} pixels changed on slide ${j} of the strip`);
+      }
+      const alone = paint(edited, STILL_TIME, 360, slideView(t, i));
+      const bare = paint(home, STILL_TIME, 360, slideView(t, i));
+      const crop = Object.assign(document.createElement('canvas'), { width: 360, height: strip.height });
+      crop.getContext('2d')!.drawImage(strip, -i * 360, 0);
+      const ways: [keyof typeof done.worst, CanvasImageSource][] = [['strip', crop], ['image', out[i]]];
+      if (!i) ways.push(['card', await createImageBitmap((await snapshot({ ...plain, edit: e }))!)]);
+      for (const [what, pic] of ways) {
+        const m = apart(pic, alone, [alone, bare]);
+        const h = apart(pic, bare, [alone, bare]);
+        done.worst[what] = Math.max(done.worst[what], m / (h || 1));
+        if (!(m < h * 0.35)) fails.push(`${name} ${what}: ${m.toFixed(2)} from the slide alone, ${h.toFixed(2)} from the words at home`);
+      }
+    }
+  }
+  return { line: `${done.templates} templates, ${done.inks} moved slides; worst difference from the slide alone as a share of the difference from home: ${Object.entries(done.worst).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ')}`, fails };
+}
+
+Object.assign(window, { placeLab: { carousels, use, moves, rules, sizes, outputs, sheet, sheet3b, shade, speed } });
