@@ -20,4 +20,5 @@ export const PATTERNS: Pattern[] = [
   { id: 'wide-hang', role: 'body', loud: 1, mood: 'ab', photos: [{ x: 60, y: 112, w: 402, h: 268, frame: 'print' }], words: [{ key: 'note', x: 60, y: 404, w: 220, face: 'serif', size: 13, lines: 1 }] },
   { id: 'tall-stamp', role: 'body', loud: 2, mood: 'ab', photos: [{ x: 118, y: 0, w: 242, h: 450, frame: 'bleed' }, { x: 40, y: 272, w: 128, h: 158, rot: -0.05, frame: 'print', bw: true }], words: [{ key: 'note', x: 22, y: 214, w: 84, face: 'serif', size: 13, lines: 4 }] },
   { id: 'end-quiet', role: 'tail', loud: 0, mood: 'ab', photos: [{ x: 118, y: 92, w: 124, h: 164, frame: 'thin' }], words: [{ key: 'close', x: 180, y: 318, w: 260, size: 22, face: 'serif', align: 'center' }, { key: 'sign', x: 180, y: 342, w: 240, align: 'center', face: 'mono', ...small }] },
+  { id: 'end-photo', role: 'tail', loud: 3, mood: 'ab', photos: [{ x: 0, y: 0, w: 360, h: 450, frame: 'bleed' }], words: [{ key: 'close', x: 336, y: 402, w: 260, size: 22, face: 'serif', align: 'right', light: true }, { key: 'sign', x: 336, y: 424, w: 240, align: 'right', light: true, face: 'mono', ...small }] },
 ];

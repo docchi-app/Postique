@@ -13,7 +13,10 @@ const photos: Photo[] = PEOPLE.map((id) => { const d = SAMPLES[id]; return { id,
 export function design(id: string, mood: string, n: number, seed: number, look: Partial<Design>, only?: string[]): Design {
   const seq = only ? only.map((i) => PATTERNS.find((p) => p.id === i)!) : compose({ mood, n, seed, tries: 2000 }).seq;
   const pick = assign(seq, photos, seed);
-  return { id, paper: '#EDEBE6', ink: '#2A2825', slides: seq, samples: pick.map((k) => photos[k].id) as Design['samples'], title: 'slow december', date: 'dec 2026', close: 'more soon', sign: 'thank you for being here', notes: ['that evening', 'we stayed late', 'no plans', 'long way home', 'still smiling', 'just us', 'one more', 'almost home'], ...look };
+  // words on a photo go to the side its subject is not on
+  let at = 0;
+  const slides = seq.map((p) => { const own = p.photos.map((q) => (q.same === undefined ? at++ : -1)); if (p.id !== 'land-full') return p; const f = photos[pick[own[0]]]; return { ...p, words: p.words.map((w) => ({ ...w, y: f.fy >= 0.5 ? 66 : 404 })) }; });
+  return { id, paper: '#EDEBE6', ink: '#2A2825', slides, samples: pick.map((k) => photos[k].id) as Design['samples'], title: 'slow december', date: 'dec 2026', close: 'more soon', sign: 'thank you for being here', notes: ['that evening', 'we stayed late', 'no plans', 'long way home', 'still smiling', 'just us', 'one more', 'almost home'], ...look };
 }
 async function draw(t: Template, k: number, tier: 'thumb' | 'full') {
   await Promise.all(t.samples.map((s) => loadSample(s, tier, true)));
