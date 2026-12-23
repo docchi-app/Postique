@@ -59,6 +59,7 @@ import { crItems, docOf, ownPhotosOnly, setCrItem, useCrItem, wordHidden, wordIt
 import { creatorR1 } from './shellFlags';
 import { creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
 import { motionPlan } from '../engine/export';
+import { strengthOf } from '../engine/trans/auto';
 import { kitStore } from '../creator/kitStore';
 import { ctaFor } from '../creator/cta';
 import { WhatIsIt } from '../creator/share/WhatIsIt';
@@ -1990,6 +1991,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     </h4>,
     <Fragment key="filter">{filterBody}</Fragment>,
   ];
+  // A cut Reel with 2+ photos cuts evenly (no drum rolls); otherwise rolls count unless the strength is calm (Look Motion first, as in the plan).
+  const framed = d.tpl.beat?.split === 'framed';
+  const evenCuts = framed && previewPhotos.filter((p) => p && !(p as { ph?: unknown }).ph && !(p as { fill?: unknown }).fill).length > 1;
+  const stripStrength = strengthOf({ creator: framed && d.creator ? (d.creator.look.motion ?? 'lively') : undefined, reel: d.reel?.motion, song: mctx.beat?.motion });
+  const stripFills = !d.tpl.beat || evenCuts ? 'off' : stripStrength === 'calm' ? 'dim' : 'on';
   const musicBlock = musicOn ? (
     <MusicPanel
       tpl={d.tpl}
@@ -2002,6 +2008,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       onMusic={setMusic}
       onLen={(len) => setReel({ len })}
       feedOnly={d.creator?.fmt === 'feed45'}
+      fills={stripFills}
     />
   ) : null;
   const subLabel = (x: Sub) => (x === 'reel' ? REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'].tab : x === 'layout' ? s.tabLayout : x === 'filter' ? s.tabFilter : x === 'colour' ? s.tabColour : t2.tool.type);
