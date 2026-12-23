@@ -22,7 +22,7 @@ import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { sameEdits } from './draftEdits';
 import { draftInput } from './draftInput';
-import { canPlace, clampBox, hasRows, hasSides, isPlaceLocked, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
+import { canPlace, clampBox, hasRows, hasSides, isPlaceLocked, liesOnWords, linedUp, PLACE_AREA, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
@@ -1277,7 +1277,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       const range = widthRange(wordInput, key) ?? undefined;
       return (dx) => {
         const asked = from.w + (h === 'right' ? dx : -dx);
-        const w = range ? Math.min(Math.max(asked, range.min), range.max) : asked;
+        // Up to the limit on that side: past it the other edge would give way.
+        const room = Math.max(from.w, h === 'right' ? PLACE_AREA.x + PLACE_AREA.w - from.x : from.x + from.w - PLACE_AREA.x);
+        const w = range ? Math.min(Math.max(asked, range.min), range.max, Math.max(room, range.min)) : asked;
         const p = pulled(wordInput, key, h, w, range);
         const b = p && wordBoxes({ ...wordInput, edit: withPlace(d, key, p) }).find((o) => o.key === key);
         // The ring keeps to the finger; the words fill it as well as they can.

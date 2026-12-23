@@ -308,9 +308,9 @@ html[lang='hi'] .v2-preview {
 .w-knob, .w-grip { position: absolute; }
 .w-knob { width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--accent-fill, #d7ff3d); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55); }
 .w-knob.left, .w-knob.right { top: 50%; width: 8px; height: 20px; margin: -10px -4px; border-radius: 4px; }
-.w-knob.left { left: -3px; }
-.w-knob.right { left: calc(100% + 3px); }
-.w-knob.size { left: calc(100% + 3px); top: calc(100% + 3px); }
+.w-knob.left { left: -6px; }
+.w-knob.right { left: calc(100% + 6px); }
+.w-knob.size { left: calc(100% + 5px); top: calc(100% + 5px); }
 .w-grip { width: 44px; height: 44px; pointer-events: auto; touch-action: none; }
 .w-grip.left, .w-grip.right { top: min(calc(50% - 22px), calc(100% - 46px)); }
 .w-grip.left { right: calc(100% - 2px); }
@@ -2019,8 +2019,8 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .words.solo .w-fixed { position: static; }
 
 /* Under the selected words' box: size, then line up, Remove and Put all back. */
-.w-tools { display: flex; flex-direction: column; gap: var(--sp-1); }
-.w-size { display: flex; align-items: center; gap: var(--sp-2); }
+.w-tools { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
+.w-size { flex: 1 1 200px; display: flex; align-items: center; gap: var(--sp-2); }
 .w-size input[type='range'] { flex: 1; min-width: 0; height: 44px; margin: 0; }
 .w-step { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--accent); font: inherit; font-size: 24px; line-height: 1; }
 .w-step:disabled { opacity: 0.35; }

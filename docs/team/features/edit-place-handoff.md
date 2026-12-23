@@ -22,3 +22,11 @@ Done: points 1 to 3. NOT done: 4 (shadow behind moved words that lost contrast),
 - `moved.ts` `withMoves` holds the moved strings in `s.later`; `Move.key` names the field (absent: words only kept in place, never a shadow). Decide per field at STILL_TIME on a small canvas: frame without the later strings, against the strings alone on a clear canvas (gives letter colour and mask, whatever the style). Low contrast on a good share of the letter pixels: shadow, dark for light letters, light for dark ones.
 - Draw only the shadow first (letters off canvas, `shadowOffsetX` back), then the words, so letters do not darken each other. Blur in canvas pixels, scaled with the letter size.
 - Cache by words, look, places and photos (crop, pan and filter too). A drag changes the place every frame, so it needs a mark from the screen (say `edit.live`, set in `pressWord`'s `move`) to keep the last decision until release.
+
+# Slice 3b-1c (the screen), branch `feat/edit-size-ui`: built, NOT verified
+Built: `WordBox.tsx` (handles, store with `edit`), `WordTools.tsx` (sheet row), `LiveCanvas.tsx` (`pinchDown`), `Editor.tsx` (`changeWords`, `grabWords`, `pinchWords`, `sizeTo`).
+`node qa/word-size.mjs 360|412 hands|sheet|mixed`: open failures, cause not known (app or test):
+- sheet: after Remove + undo and after Put all back the picture is not the one from before (360: up to 25,640 values, rows 145 to 338; 412: varies per run). May be a replay still playing; not proven.
+- hands: 360 small date drag up; 412 left handle (the right edge or the height). The photo pinch check never ran: its click on the picked photo's tile finds nothing.
+- `mixed` (Accept 3b 7) was never run; its selectors for colours are guesses.
+Left: the above, `qa/undo.mjs`, `qa/photo-pan.mjs sheet`, word-drag 360 again and 412, shots by eye of the last CSS (tools row, knobs), of wrapped words and of Hindi words, simplify and review.
