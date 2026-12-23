@@ -118,7 +118,6 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `call-her-look.ebc049` (thumb/, full/) | https://unsplash.com/photos/woman-relaxing-on-sofa-with-phone-and-coffee-G7OFwXO79TY | Vitaly Gariev | Unsplash License | 2026-12-23 |
 | `train-red-seats.5f78a4` (thumb/, full/) | https://unsplash.com/photos/waterfall-on-mountain-through-train-window-QoBilxz1dNc | Abby Rurenko (@walking_abby) | Unsplash License | 2026-12-23 |
 | `train-mist.2891f1` (thumb/, full/) | https://unsplash.com/photos/white-wooden-framed-glass-window-l_AqdZZZIro | Stijn te Strake (@stijntestrake) | Unsplash License | 2026-12-23 |
-| `train-forest.7a4716` (thumb/, full/) | https://unsplash.com/photos/trees-on-mountain-isKo2tLJHfA | Johannes Hofmann (@quicksand) | Unsplash License | 2026-12-23 |
 | `train-rails.1a097a` (thumb/, full/) | https://unsplash.com/photos/brown-and-black-train-rail-under-blue-sky-during-daytime-MPAXDBA_yuo | SIMON LEE (@simonppt) | Unsplash License | 2026-12-23 |
 | `train-red-shoes.31c47a` (thumb/, full/) | https://unsplash.com/photos/person-in-red-and-white-sneakers-sitting-on-blue-and-white-chair-wVfoqadZDRo | Alexander Bagno (@alexanderbagno) | Unsplash License | 2026-12-23 |
 | `train-rushing.4b92c3` (thumb/, full/) | https://unsplash.com/photos/a-blurry-photo-of-a-train-going-by-4RBArKODA2s | Winston Tjia (@winstontjia) | Unsplash License | 2026-12-23 |
