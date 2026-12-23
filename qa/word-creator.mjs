@@ -6,8 +6,9 @@
  *   hands   tap, drag, pinch, wrap, undo, redo, reopen
  *   save    the same moves, then the saved pictures against the screen, slide by slide (VIDEO=1: the first and last frame of each saved video)
  *   shared  words of several slides: moved on all of them, the note, undo, redo, and saved so
- *   locked  a price sticker, then item words with 2 per frame: taps and drags leave them, and the reason shows
+ *   locked  a price sticker, a label that is on the print too, then item words with 2 per frame: taps and drags leave them, and the reason shows
  *   play    a tap on words picks them, the play button plays, a tap beside words does what it did
+ * ONLY=price|label|two   one check of `locked`; FRESH=undo|redo  `shared` ends by opening the post anew after that step, in place of saving
  * PHOTOS=<n> photos to add (4), SLIDES=<n> the slides the post must then have, LANG_=hi.
  */
 import { execFileSync } from 'node:child_process';
@@ -89,8 +90,13 @@ const chips = page.locator('.pchip[aria-pressed]:not(.tog)');
 const slideCount = async () => Math.max(1, await chips.count());
 /** Ends the motion, also the one that starts by itself 0.4 s after a change. */
 const stop = async () => { await pause(900); if (await page.locator('.cr-mplay.on').count()) (await page.locator('.cr-mplay.on').click(), await pause(300)); };
-let slideRect;
-/** Every slide as the screen shows it: the panel closed, the motion stopped, the buttons over it hidden. Base64 PNGs. */
+let slideRect, clip;
+/**
+ * Every slide as the screen shows it: the panel closed, the motion stopped, the buttons over it hidden. Base64 PNGs.
+ * Without motion the camera is exactly on the slide. With it, the camera comes to rest over seconds: 1 s after a change of slide it is still 0.02 units off,
+ * and the tilted handwriting of the print then has a letter drawn a quarter of a pixel away (spots of 5x15 px over 40 of 255, with nothing changed).
+ * The clip is cut on whole pixels (a file laid over the clip itself was 1 px off, moved or not); `slideRect` says where in it the slide really lies.
+ */
 async function screen() {
   await page.evaluate(() => document.activeElement?.blur());
   const tool = page.locator('.v2-bar .v2-tool.on');
@@ -104,26 +110,30 @@ async function screen() {
     slideRect = await rect('.cr-mplay-cv');
     await stop();
   }
+  const [x, y] = [Math.ceil(slideRect.x), Math.ceil(slideRect.y)];
+  clip = { x, y, width: Math.floor(slideRect.x + slideRect.w) - x, height: Math.floor(slideRect.y + slideRect.h) - y };
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const css = await page.addStyleTag({ content: '.badge,.cr-mplay,.v2-intro,.v2-outline{visibility:hidden!important}' });
   const out = [];
   const n = await slideCount();
   for (let i = 0; i < n; i++) {
     if (await chips.count()) await chips.nth(i).click();
     await stop();
-    out.push((await page.screenshot({ clip: { x: slideRect.x, y: slideRect.y, width: slideRect.w, height: slideRect.h } })).toString('base64'));
+    out.push((await page.screenshot({ clip })).toString('base64'));
   }
   await css.evaluate((e) => e.remove());
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   return out;
 }
 /**
- * Two pictures of a slide, at the size of the first. `box`: where they differ (`by` of 255). With `at` (such a box): their mean difference in it,
+ * Two pictures of a slide, at the size of the first; `whole`: the second is a file, the whole slide, and is laid where the slide is on the screen. `box`: where they differ (`by` of 255). With `at` (such a box): their mean difference in it,
  * the shift of the second that makes it smallest, and that smallest difference. `all`: the mean over the slide, its edge left out.
  */
-const compare = (a, b, at) =>
-  page.evaluate(async ([a, b, at]) => {
+const compare = (a, b, at, whole) =>
+  page.evaluate(async ([a, b, at, lie]) => {
     const im = await Promise.all([a, b].map((s) => createImageBitmap(new Blob([Uint8Array.from(atob(s), (c) => c.charCodeAt(0))]))));
     const [W, H] = [im[0].width, im[0].height];
-    const [p, q] = im.map((m) => { const c = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true }); c.imageSmoothingQuality = 'high'; c.drawImage(m, 0, 0, W, H); const d = c.getImageData(0, 0, W, H).data; return Float32Array.from({ length: W * H }, (_, i) => 0.3 * d[4 * i] + 0.59 * d[4 * i + 1] + 0.11 * d[4 * i + 2]); });
+    const [p, q] = im.map((m, i) => { const c = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true }); c.imageSmoothingQuality = 'high'; c.drawImage(m, ...(i && lie ? lie.map((v) => v * W) : [0, 0, W, H])); const d = c.getImageData(0, 0, W, H).data; return Float32Array.from({ length: W * H }, (_, i) => 0.3 * d[4 * i] + 0.59 * d[4 * i + 1] + 0.11 * d[4 * i + 2]); });
     const mean = (r, dx = 0, dy = 0) => { let s = 0, n = 0; for (let y = r[1]; y < r[3]; y++) for (let x = r[0]; x < r[2]; x++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H) (s += Math.abs(p[y * W + x] - q[Y * W + X]), n++); } return n ? s / n : 0; };
     const e = Math.round(W * 0.03);
     const d = [W, H, 0, 0];
@@ -133,7 +143,7 @@ const compare = (a, b, at) =>
     let best = [Infinity, 0, 0];
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const m = mean(at, dx, dy); if (m < best[0] - 1e-6) best = [m, dx, dy]; }
     return { ...out, here: mean(at), best };
-  }, [a, b, at]);
+  }, [a, b, at, whole ? [slideRect.x - clip.x, slideRect.y - clip.y, slideRect.w, slideRect.h].map((v) => v / clip.width) : null]);
 const same = (r) => r.all < 0.3 && !r.box;
 const num = (v) => v.toFixed(1);
 
@@ -165,12 +175,15 @@ async function save(video) {
   }
   if (process.env.SHOTS && out.length) fs.writeFileSync(`${process.env.SHOTS}/${id}-${w}${hi ? '-hi' : ''}-saved${video ? '-video.png' : '.jpg'}`, Buffer.from(out[Math.min(on, out.length - 1)].pics[0], 'base64'));
   fs.rmSync(dir, { recursive: true });
-  await page.keyboard.press('Escape');
+  if (await page.locator('.shd').count()) await page.locator('.shd .sheet-head .ghost').click();
   await pause(800);
   return out;
 }
-/** Saved pictures against the screen: `was` is the screen before the words were moved, which must not fit. */
-async function checkSaved(was, now, video) {
+/**
+ * Saved pictures against the screen: `was` is the screen before the words were moved, which must not fit. `first`: the files saved then. Screen and file have
+ * different densities (1.5 and 3 pixels a unit), so small letters are never set alike: with `first`, the moved words may be no further off than the same words at home, and no more shifted.
+ */
+async function checkSaved(was, now, video, first) {
   const files = await save(video);
   ok(`${video ? 'videos' : 'pictures'} saved: one per slide`, files.length === now.length, files.map((f) => f.name).join(' '));
   for (const [i, f] of files.entries()) {
@@ -178,17 +191,43 @@ async function checkSaved(was, now, video) {
     const { box } = await compare(was[i], now[i]);
     for (const [k, pic] of f.pics.entries()) {
       const name = `slide ${i + 1}${video ? [', first frame', ', last frame'][k] : ''}`;
-      const r = await compare(now[i], pic, box ?? undefined);
+      const r = await compare(now[i], pic, box ?? undefined, true);
       ok(`${name}: the slide as on the screen`, r.all < 5, `${r.size.join('x')}, off by ${num(r.all)}`);
       if (!box) continue;
-      const old = await compare(was[i], pic, box);
-      ok(`${name}: the words where the screen has them`, Math.abs(r.best[1]) <= 1 && Math.abs(r.best[2]) <= 1 && r.best[0] < old.here / 2, `off by ${num(r.here)}, best ${num(r.best[0])}, shift ${r.best.slice(1)}, before the move ${num(old.here)}`);
+      const old = await compare(was[i], pic, box, true);
+      const rest = first?.[i] && (await compare(was[i], first[i].pics[k], box, true));
+      if (rest) console.log(`     ${name}: at home off by ${num(rest.here)}, best ${num(rest.best[0])}, shift ${rest.best.slice(1)}`);
+      const fits = rest ? [1, 2].every((n) => r.best[n] === rest.best[n]) && r.here < rest.here + 1 : Math.abs(r.best[1]) <= 1 && Math.abs(r.best[2]) <= 1 && r.best[0] < old.here / 2;
+      ok(`${name}: the words where the screen has them`, fits, `off by ${num(r.here)}, best ${num(r.best[0])}, shift ${r.best.slice(1)}, before the move ${num(old.here)}`);
     }
   }
 }
 const typed = async (q, text) => (await q.fill(text), await page.evaluate(() => document.activeElement?.blur()), await pause(1300));
 const reason = page.getByText(hi ? 'ये शब्द अपनी जगह पर ही रहते हैं' : 'These words stay on their shape');
 const places = async () => { await pause(2500); const d = (await readDb(page)).drafts[0]; const j = typeof d?.json === 'string' ? JSON.parse(d.json) : d?.json; return j ? Object.values(j.edit?.place ?? {}).flatMap(Object.keys).join(' ') : 'no draft'; };
+
+/** Look: the frame called `name`. */
+const frameTo = async (name) => {
+  await page.locator('.v2-bar .v2-tool').nth(2).click();
+  await pause(1000);
+  const tab = page.locator('[role=tab]:visible', { hasText: hi ? 'फ़्रेम' : 'Frame' });
+  if (await tab.count()) (await tab.first().click(), await pause(500));
+  const b = page.locator('.cr-frame:visible', { hasText: name });
+  await b.first().click();
+  await pause(900);
+  ok(`frame ${name}`, (await b.first().getAttribute('aria-pressed')) === 'true');
+};
+/** The same post drawn from nothing: saved, the page loaded anew, opened. */
+const reopen = async () => {
+  await pause(2500);
+  await page.goto(URL_);
+  await page.waitForSelector('.dc[data-draft], .grid .card');
+  await pause(900);
+  await openDraftCard(page, 0);
+  await page.waitForSelector('.editor.v2 .a-sheet');
+  await pause(1500);
+};
+const pick = async (q) => (await words(), await goTo(), await q.focus(), await page.evaluate(() => document.activeElement?.blur()), await pause(1200));
 
 /* ---------- Parts ---------- */
 const parts = {
@@ -198,13 +237,7 @@ const parts = {
     ok('undo', near(await ring(), last === big ? moved : big), say(await ring()));
     await hist(1);
     ok('redo', near(await ring(), last), say(await ring()));
-    await pause(2500);
-    await page.goto(URL_);
-    await page.waitForSelector('.dc[data-draft], .grid .card');
-    await pause(900);
-    await openDraftCard(page, 0);
-    await page.waitForSelector('.editor.v2 .a-sheet');
-    await pause(1500);
+    await reopen();
     await words();
     await goTo();
     await box.focus();
@@ -225,16 +258,16 @@ const parts = {
   },
   async shared() {
     const key = process.argv[5] || 'label';
+    // on the print the label is written twice and stays (see `locked`)
+    if (key === 'label' && id.startsWith('cr-newin')) await frameTo(hi ? 'फटा' : 'Torn');
     await words();
     await goTo();
     const q = page.locator(`.v2 .words [data-key="${key}"]`).first();
     await typed(q, hi ? 'इस हफ़्ते नया' : 'New this week');
     const was = await screen();
-    await words();
-    await goTo();
-    await q.focus();
-    await page.evaluate(() => document.activeElement?.blur());
-    await pause(1200);
+    const fresh = process.env.FRESH;
+    const first = fresh ? undefined : await save(false);
+    await pick(q);
     home = await ring();
     ok('a ring on the shared words', !!home, say(home));
     await tap(home);
@@ -259,14 +292,17 @@ const parts = {
     const back = await screen();
     for (let i = 0; i < n; i++) { const r = await compare(was[i], back[i]); ok(`slide ${i + 1}: undo puts them back`, same(r), `${num(r.all)}, against the moved ${num((await compare(now[i], back[i])).all)}, ${r.box ?? ''}`); }
     if (process.env.DUMP) for (const [k, v] of Object.entries({ was, now, back })) fs.writeFileSync(`${process.env.DUMP}/${k}.png`, Buffer.from(v[0], 'base64'));
+    const anew = async (then) => { await reopen(); const now = await screen(); for (let i = 0; i < n; i++) { const r = await compare(then[i], now[i]); ok(`slide ${i + 1}: after ${fresh}, as the post opened anew`, same(r), `${num(r.all)} ${r.box ?? ''}`); } };
+    if (fresh === 'undo') return anew(back);
     await hist(1);
     const again = await screen();
     for (let i = 0; i < n; i++) { const r = await compare(now[i], again[i]); ok(`slide ${i + 1}: redo`, same(r), `${num(r.all)} ${r.box ?? ''}`); }
-    await checkSaved(was, again, false);
+    if (fresh) return anew(again);
+    await checkSaved(was, again, false, first);
   },
   async locked() {
     /** Taps the words of `q`, then drags them: nothing may move. */
-    const stays = async (name, q, text) => {
+    const stays = async (name, q, text, why = reason) => {
       await words();
       await goTo();
       await typed(q, text);
@@ -278,14 +314,14 @@ const parts = {
       if (!r) return;
       await tap(r);
       ok(`${name}: picked, no handles`, (await page.locator('.w-grip').count()) === 0 && (await q.isVisible()));
-      ok(`${name}: the reason shows at its box`, (await page.locator('.w-fixed').count()) === 1 && (await page.locator('.w-fixed').isVisible()));
+      ok(`${name}: the reason shows at its box`, (await page.locator('.w-fixed').count()) === 1 && (await why.count()) > 0 && (await page.locator('.w-fixed').isVisible()));
       const pic = async () => { const v = await rect('.preview-canvas'); return (await page.screenshot({ clip: { x: v.x, y: v.y, width: v.w, height: v.h } })).toString('base64'); };
       const css = await page.addStyleTag({ content: '.badge,.cr-mplay{visibility:hidden!important}' });
       const before = await pic();
-      const said = await reason.count();
+      const said = await why.count();
       // mostly up and down: across, the finger turns the slide
       for (let i = 0; i <= 8; i++) (await touch(i ? 'touchMove' : 'touchStart', [r.cx + i / 2, r.cy - 5 * i]), await pause(20));
-      ok(`${name}: a drag says why`, (await reason.count()) > said, `${said} to ${await reason.count()}`);
+      ok(`${name}: a drag says why`, (await why.count()) > said, `${said} to ${await why.count()}`);
       await shot(`locked-${name.replaceAll(' ', '-')}`);
       await touch('touchEnd');
       await pause(4000);
@@ -295,8 +331,41 @@ const parts = {
       const kept = await places();
       ok(`${name}: no place is kept`, kept === '', kept);
     };
-    await stays('price', page.locator(process.argv[5] ? `.v2 [data-key="${process.argv[5]}"]` : '.v2 .words [data-key$=".price"]').first(), '499');
-    if (process.env.PRICE_ONLY) return;
+    const only = process.env.ONLY;
+    if (!only || only === 'price') await stays('price', page.locator(process.argv[5] ? `.v2 [data-key="${process.argv[5]}"]` : '.v2 .words [data-key$=".price"]').first(), '499');
+    if ((!only || only === 'label') && id.startsWith('cr-newin')) {
+      const q = page.locator('.v2 .words [data-key="label"]').first();
+      const [print, torn] = hi ? ['प्रिंट', 'फटा'] : ['Print', 'Torn'];
+      await frameTo(print);
+      await stays('label on the print', q, hi ? 'इस हफ़्ते नया' : 'New this week', page.getByText(hi ? 'यह लेबल प्रिंट पर भी है, इसलिए यहीं रहेगा' : 'This label is also on the print, so it stays'));
+      const was = await screen();
+      await frameTo(torn);
+      await pick(q);
+      home = await ring();
+      await tap(home);
+      home = await ring();
+      await glide((t) => [[home.cx - 14 * t, home.cy + 45 * t]]);
+      last = await ring();
+      ok('another frame: the label moves', !!last && last.cy - home.cy > 15, `${say(home)} to ${say(last)}`);
+      const moved = await screen();
+      await frameTo(print);
+      const now = await screen();
+      for (const [i] of now.entries()) { const r = await compare(was[i], now[i]); ok(`slide ${i + 1}: back on the print, the label is at home`, same(r), `${num(r.all)} ${r.box ?? ''}`); }
+      ok('the place waits in the draft', (await places()).includes('label@'), await places());
+      const files = await save(!!process.env.VIDEO);
+      for (const [i, f] of files.entries()) for (const pic of f.pics) {
+        // where the moved label is on the other frame
+        const at = [clip.width * 1.2, 20, clip.width * 2 - 20, clip.height * 0.36].map(Math.round);
+        const r = await compare(now[i], pic, at, true);
+        ok(`slide ${i + 1}: saved as on the screen, the label at home`, r.all < 5 && !r.best[1] && !r.best[2] && r.here < 5, `off by ${num(r.all)}, there ${num(r.here)}, shift ${r.best.slice(1)}`);
+      }
+      await frameTo(torn);
+      await pick(q);
+      ok('the other frame again: the label is where it was moved', near(await ring(), last), say(await ring()));
+      const again = await screen();
+      for (const [i] of again.entries()) { const r = await compare(moved[i], again[i]); ok(`slide ${i + 1}: and the picture too`, same(r), `${num(r.all)} ${r.box ?? ''}`); }
+    }
+    if (only && only !== 'two') return;
     const n = await slideCount();
     await page.locator('.v2-bar .v2-tool').nth(0).click();
     await pause(1200);
