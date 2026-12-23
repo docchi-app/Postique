@@ -136,7 +136,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [api33, api34, api33-novulkan]
+        v: [swangle, guest, oldemu]
         n: [1, 2]
     steps:
       - uses: actions/checkout@v4
@@ -151,8 +151,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: ${{ matrix.v == 'api34' && 34 || 33 }}
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim ${{ matrix.v == 'api33-novulkan' && '-feature -Vulkan' || '' }}
+          api-level: 33
+          emulator-options: -no-window -gpu ${{ matrix.v == 'swangle' && 'swangle_indirect' || (matrix.v == 'guest' && 'guest' || 'swiftshader_indirect') }} -no-snapshot -noaudio -no-boot-anim
+          emulator-build: ${{ matrix.v == 'oldemu' && '12414864' || '' }}
           target: google_apis
           arch: x86_64
           disable-animations: true
