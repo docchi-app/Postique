@@ -1,10 +1,12 @@
 /* Draws the parts of a design. Photos, prints, paper and tape are the ones the paper carousels use (wave5/strip-b). */
 import { easeOut, prog, soft } from '../draw';
 import { graphemes, hprog, isDevanagari } from '../text';
+import { currentStyle } from '../typestyle';
 import type { Img, SlideArgs } from '../types';
 import { HAND, MONO, SANS, SERIF, f } from '../../templates/fonts';
 import { fitLines, paintLines, rise } from '../../templates/wave0/kit';
 import { fill, footShade, paperTape, print, shadow, sheet } from '../../templates/wave5/strip-b';
+import { hindiFace } from './hindi';
 import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
 
 export type Look = { ink: string; paper: string };
@@ -145,12 +147,18 @@ const leadOf = (w: WordPart) => w.lead ?? (w.face === 'serif' ? 0.98 : w.face ==
 
 /** The word as it will be painted: its font, sizes and lines. */
 export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
-  const make = (n: number) => f(w.weight ?? (w.face === 'serif' || w.face === 'mono' ? 400 : 500), n, FACE[w.face], w.italic);
-  // Hindi falls back to a taller, heavier face in these two: it starts smaller, for the same weight on the page.
-  const deva = (w.face === 'hand' || w.face === 'serif') && isDevanagari(s) ? 0.78 : 1;
+  const weight = w.weight ?? (w.face === 'serif' || w.face === 'mono' ? 400 : 500);
+  const hindi = isDevanagari(s);
+  // A type style the person picked brings its own Hindi face.
+  const mate = hindi && currentStyle().pack === 'original' ? hindiFace(w) : undefined;
+  // Devanagari has no italic here: a slant made by the browser would bend its top line.
+  const make = (n: number) => (mate ? `${weight} ${n}px ${mate.stack}` : f(weight, n, FACE[w.face], w.italic));
+  // Hindi letters are taller for the same size, more so in the stand-in: it starts smaller, for the same weight on the page.
+  const deva = hindi && (w.face === 'hand' || w.face === 'serif') ? (mate?.k ?? 0.78) : 1;
+  const lead = mate ? Math.max(mate.lead, w.lead ?? 0) : leadOf(w);
   const size = Math.max(MIN_WORD, w.size * deva);
   const min = Math.min(size, Math.max(MIN_WORD, (w.min ?? w.size * 0.62) * deva));
-  const fit = (from: number) => fitLines(ctx, make, s, w.w, w.lines ?? 1, from, min, leadOf(w), 'design ' + w.key);
+  const fit = (from: number) => fitLines(ctx, make, s, w.w, w.lines ?? 1, from, min, lead, 'design ' + w.key);
   let l = fit(size);
   // fitLines steps by 2, so it can cut the words before it has tried the smallest size, and typed lines can take it under the floor.
   const cut = () => !s.includes('…') && l.lines.some((x) => x.includes('…'));

@@ -231,6 +231,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     abort.current = ac;
     try {
       await ensurePack(d.type.pack);
+      await sv.tpl.ready?.(draftInput(sv).text);
       const used = visibleSlots(sv);
       const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setSilent(0.15 * p));
       let o: Exported;
@@ -292,6 +293,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       const used = visibleSlots(sv);
       // The chosen type style's fonts must be in before anything is drawn for the file.
       await ensurePack(d.type.pack);
+      await sv.tpl.ready?.(draftInput(sv).text);
       const base = { ...draftInput(sv), watermark: d.watermark, reel: reelOf(d, mctx.beat) };
       let res: Exported[] = [];
       // Time from preparing the photos to the finished files, for the measurement panel (only the app shows it).

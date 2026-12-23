@@ -275,6 +275,8 @@ export type Template = {
   noAuto?: boolean;
   /** Type style a new draft starts with. Missing means Original. */
   typeDefault?: PackId;
+  /** Waits for files only this template needs (a Hindi face), before a picture or video is saved. */
+  ready?: (text: Record<string, string>) => Promise<unknown>;
   /** Draws one frame in design units: 360×640 for a story, (360 × pages)×450 for a carousel. */
   draw: (a: DrawArgs) => void;
 };

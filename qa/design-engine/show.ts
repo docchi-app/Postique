@@ -48,6 +48,7 @@ async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = defaultS
   const text = set === 'hindi' ? { ...seqText(t, seq, 'en'), ...seqText(t, seq, 'hindi') } : seqText(t, seq, 'en');
   const ph = photos ?? ids.map((s, i) => (set === 'plain' ? plain(s, i) : sampleImg(s, 'full')));
   const input = { template: t, photos: ph, text, accent: t.accents[0], watermark: false, type: DEFAULT_TYPE, seq };
+  await t.ready?.(text);
   renderFrame(c, input as never, 9);
   return { c, n, input };
 }
@@ -76,7 +77,7 @@ const api = {
   async show(d: Design, set: Set, k: number) {
     return jpg((await draw(compileDesign(d), set, k)).c);
   },
-  notes: wordNotes,
+  notes: async (d: Design) => (await compileDesign(d).ready?.({ a: 'आ' }), wordNotes(d)),
   /** Every slide drawn alone (as it is saved), against the same slide in the strip: the number of differing pixels. */
   async alone(d: Design) {
     const t = compileDesign(d);

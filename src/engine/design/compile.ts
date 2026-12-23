@@ -1,9 +1,11 @@
 /* A design (data) → an ordinary variable-slide Template. */
 import { grain } from '../draw';
 import { defineSeq } from '../seq';
+import { isDevanagari } from '../text';
 import type { Field, Slide, SlideArgs, SeqSpec, Template } from '../types';
 import type { SampleId } from '../samples.data';
 import { UNIT, sheet } from '../../templates/wave5/strip-b';
+import { hindiReady } from './hindi';
 import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, passOf } from './parts';
 import { pullBack, type Neighbour } from './pull';
 import { isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
@@ -115,7 +117,8 @@ export function compileDesign(d: Design): Template {
   const darkEnd = last.some((p) => p.kind === 'photo' && p.frame === 'full' && p.x + p.w >= 350 && p.y + p.h >= 440);
   const light = bright(d.paper) > 0.55;
 
-  return defineSeq({
+  const words = made.flatMap((m) => m.words);
+  const t = defineSeq({
     id: d.id,
     name: d.name,
     nameHi: d.nameHi,
@@ -148,4 +151,5 @@ export function compileDesign(d: Design): Template {
       after: d.fibres === false ? undefined : (ctx, w, h) => grain(ctx, 0.08, w, h),
     },
   });
+  return { ...t, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
 }

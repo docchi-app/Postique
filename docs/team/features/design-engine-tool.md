@@ -10,6 +10,8 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 - A photo shows big and sharp once. Again at 20% of a slide or more, it is drawn blurred (full, thin) or sharp in black and white (print, instant, booth, strip); smaller, it may repeat.
 - Every word needs `en`, `hinglish` and `hindi`. Cover and end keys must all differ. Smallest letter 8.67 (26 px saved).
 
+- Hindi in `serif` is drawn in Tiro Devanagari Hindi, in `hand` in Kalam (never slanted by `italic`); `sans` and `mono` use Anek Devanagari. Give a Hindi line about 1.3 × its size.
+
 | Part | Fields (? = optional) |
 |---|---|
 | photo | x y w h rot? · frame: full, thin, print, instant, booth · bw? · dim? 0–1 · shade? foot, top (for light words) · blur? · same? (number of another photo on this slide, from 0) · zoom? · z? |
