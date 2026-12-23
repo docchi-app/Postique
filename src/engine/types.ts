@@ -150,7 +150,8 @@ export type Slide = {
 
 /** A variable-slide carousel: 1 cover + N bodies + 1 end. Counts are of BODY slides; the post is at most 10 slides. */
 export type SeqSpec = {
-  /** Empty spots are never saved as a blur: empty body slides are left out and the other empty spots repeat the person's photos (ui/seqEdit.ts `savedDraft`). */
+  /** Empty spots are never saved as a blur: empty body slides are left out and the other empty spots repeat the person's photos (ui/seqEdit.ts `savedDraft`).
+   *  Its photos run across the joins, so faces are kept clear of them (crop.ts `joinCrop`). */
   own?: boolean;
   head: Slide[];
   /** Body variants. A new slide takes the next variant in turn (A, B, A, B…) and keeps it. */
@@ -186,8 +187,6 @@ export type SeqSpec = {
   before?: (ctx: CanvasRenderingContext2D, w: number, h: number, accent: string) => void;
   /** Strip-wide painting after every slide (grain), over `w` × `h` design units. */
   after?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
-  /** Photos run across the joins: keep faces clear of them (see crop.ts `joinCrop`). */
-  own?: boolean;
   /** Example copy for the cover and end slides (the body slides' words come from `bank`). The English set is the fields' own values. */
   copy: { hinglish: Record<string, string>; hindi: Record<string, string> };
 };
