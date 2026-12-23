@@ -472,61 +472,70 @@ function reelZoom(clock: Clock, look: Look): number {
   const u = b.outro ? 0 : Math.min(1, b.segT / Math.max(0.3, b.segLen));
   return (1 + go * u) * (1 + bump * Math.exp(-b.sinceBeat * 9)) * (clock.punch ?? 1);
 }
-/** One size for every product name of the reel: the largest (up to `max`) at which the longest still fits `w` in two lines. `h(i)` = the height name i takes. */
-function reelNames(rt: Rt, w: number, max: number): { size: number; h: (i: number) => number } {
+/** How a product name fits: its size (up to `top`, down to `min`) and height in `w`, `long` when it needs more than `lines`. */
+function nameFit(rt: Rt, v: string, w: number, lines: number, top: number, min: number) {
   const { opt } = rt;
-  const fit = (v: string, top: number, min: number) => {
-    const hi = isDevanagari(v);
-    const lh = leadOf(opt.pair, 'display', hi);
-    const r = fitMemo(rt.cx.ctx, opt.upper && !hi ? v.toUpperCase() : v, w, 9999, 2, top, min, lh, (px) => fontOf(opt.pair, 'display', px, hi), trackOf(opt.pair, 'display', hi));
-    return { size: r.size, h: r.lines.length * lh * r.size };
-  };
+  const hi = isDevanagari(v);
+  const lh = leadOf(opt.pair, 'display', hi);
+  const r = fitMemo(rt.cx.ctx, opt.upper && !hi ? v.toUpperCase() : v, w, 9999, lines, top, min, lh, (px) => fontOf(opt.pair, 'display', px, hi), trackOf(opt.pair, 'display', hi));
+  return { size: r.size, h: r.lines.length * lh * r.size, long: r.state === 'long' };
+}
+/** One size for every product name of the reel: the largest (up to `max`) at which the longest still fits `w` in two lines. `h` = the height of the tallest name. */
+function reelNames(rt: Rt, w: number, max: number): { size: number; h: number } {
   const on = rt.show.name !== false;
   const all = on ? (rt.page.pages?.flat() ?? rt.page.items).map((it) => it.name.trim()).filter(Boolean) : [];
-  const top = Math.max(FLOOR, Math.round(max * opt.scale));
-  const size = Math.min(top, ...all.map((v) => fit(v, top, FLOOR).size));
-  return { size: size / opt.scale, h: (i) => { const v = wordOf(rt, 'name', i) || (rt.c.preview ? 'A' : ''); return v ? fit(v, size, size).h : 0; } };
+  if (!all.length && rt.c.preview) all.push('A');
+  const top = Math.max(FLOOR, Math.round(max * rt.opt.scale));
+  const size = Math.min(top, ...all.map((v) => nameFit(rt, v, w, 2, top, FLOOR).size));
+  return { size: size / rt.opt.scale, h: Math.max(0, ...all.map((v) => nameFit(rt, v, w, 2, size, size).h)) };
 }
-/** The reel's real boxes: photo, name right under it, price right under the name with the benefit word beside it, all above the Reels safe line. */
+/** The reel's real boxes: photo, name right under it, then the price with the benefit word beside it. The block has one place for the whole reel (from its tallest name), so nothing jumps between products. */
 function reelLayers(rt: Rt, layers: Layer[]): Layer[] {
   const wa = !!rt.kit.wa?.number?.trim();
   const foot = wa ? 1366 : REELS_BOTTOM * 3 - 6;
   const n = rt.page.items.length;
   const size = rt.look.size;
+  const centre = rt.opt.centre;
   if (n >= 2) {
     const flat = ['roundel', 'scallopc', 'circle'].includes(rt.look.frame) ? ('print' as const) : undefined;
     const ratio = rt.page.items.map((it) => (it.photo ? it.photo.w / Math.max(1, it.photo.h) : 1));
-    return layers.flatMap((l) => (l.k === 'items' ? endLayers(n, foot, ratio, size, reelNames(rt, 328, n === 2 ? 56 : 42), flat) : [l]));
+    const nameH = (i: number, px: number, w: number) => {
+      const v = wordOf(rt, 'name', i) || (rt.c.preview ? 'A' : '');
+      if (!v) return 0;
+      // one very long name does not make the others tiny: from 42 px down it shrinks alone
+      return px > 42 && nameFit(rt, v, w, n === 2 ? 4 : 3, px, px).long ? Infinity : nameFit(rt, v, w, n === 2 ? 4 : 3, px, FLOOR).h;
+    };
+    return layers.flatMap((l) => (l.k === 'items' ? endLayers(n, foot - 14, ratio, size, n === 2 ? 78 : 60, nameH, (i) => !!wordOf(rt, 'price', i), { scale: rt.opt.scale, centre, frame: flat }) : [l]));
   }
   const words = ['w1', 'w2', 'w3'].some((k) => wordOf(rt, k));
   const priced = wordOf(rt, 'price', 0);
-  const centre = rt.opt.centre;
+  const anyPrice = rt.show.price !== false && (rt.page.pages?.flat() ?? rt.page.items).some((it) => it.price.trim());
   // beside the price when the words run from the left; a row of its own when they are centred
-  const beside = words && !!priced && !centre;
-  const row = (priced ? 84 : 0) + (words && !beside ? 92 : 0) + (beside ? 6 : 0);
-  const nm = reelNames(rt, 780, { S: 150, M: 116, L: 84 }[size]);
-  const big = reelNames(rt, 780, 84);
-  const lead = 2 * big.size * rt.opt.scale * leadOf(rt.opt.pair, 'display', rt.hi);
-  const top = 300;
-  const full = foot - row - 38 - lead - top;
-  const side = Math.round(full * { S: 0.66, M: 0.84, L: 1 }[size]);
+  const beside = words && anyPrice && !centre;
+  const row = (anyPrice ? 84 : 0) + (words && !beside ? 92 : 0) + (beside ? 6 : 0);
+  // centred words stand under the photo's middle, clear of the right rail on both sides
+  const col = centre ? { x: 184, w: 712 } : { x: 72, w: 780 };
+  const nm = reelNames(rt, col.w, { S: 150, M: 116, L: 84 }[size]);
+  const top = 326;
+  const full = foot - row - 38 - reelNames(rt, col.w, 84).h - top;
+  const side = Math.round(Math.min(full * { S: 0.66, M: 0.84, L: 1 }[size], foot - row - 38 - nm.h - top));
   const pw = Math.min(936, side);
   const nameY = top + side + 24;
-  const priceY = nameY + nm.h(0) + 14;
-  const oldFoot = foot - (words ? 92 : 0) - (priced ? 84 : 0);
+  const priceY = nameY + nm.h + (nm.h ? 14 : 0);
+  const bleedY = foot - row + (anyPrice ? 0 : 6);
+  const full1 = autoFrameDoc(rt.doc, rt.look.frame, !!rt.page.items[0]?.sharp, rt.kit).frame === 'bleed';
   return layers.map((l): Layer => {
     const bleed = 'when' in l && !!l.when && typeof l.when === 'object' && l.when.frame === 'bleed';
     if (l.k === 'photo' && l.box !== 'full') return { ...l, box: { x: centre ? 540 - pw / 2 : 72, y: top, w: pw, h: side } };
     if (l.k === 'text' && l.field === 'name') {
-      if (bleed) return { ...l, box: { ...l.box, y: oldFoot - 260, h: 246 }, fit: { max: reelNames(rt, 780, 112).size, min: FLOOR, lines: 2 } };
-      return { ...l, box: { ...l.box, y: nameY, h: 9999 }, sink: undefined, fit: { max: nm.size, min: FLOOR, lines: 2 } };
+      if (bleed) return { ...l, box: { ...col, y: bleedY - 260, h: 246 }, fit: { max: reelNames(rt, col.w, 112).size, min: FLOOR, lines: 2 } };
+      return { ...l, box: { ...col, y: nameY, h: 9999 }, sink: undefined, fit: { max: nm.size, min: FLOOR, lines: 2 } };
     }
-    const full1 = autoFrameDoc(rt.doc, rt.look.frame, !!rt.page.items[0]?.sharp, rt.kit).frame === 'bleed';
-    if (l.k === 'sticker') return { ...l, at: { ...l.at, y: full1 ? oldFoot : priceY } };
+    const y = full1 ? bleedY : priceY;
+    if (l.k === 'sticker') return { ...l, at: centre ? { x: 540, y, anchor: 'center' } : { ...l.at, y } };
     if (l.k === 'plugin' && l.box) {
-      if (bleed) return { ...l, box: { ...l.box, y: foot - 80 } };
-      const px = beside ? priceWidth(rt.cx, priced, 68) + 28 : 0;
-      return { ...l, box: { ...l.box, x: l.box.x + px, w: l.box.w - px, y: priceY + (beside ? -2 : priced ? 84 : 0) } };
+      const px = beside && priced ? priceWidth(rt.cx, priced, 68) + 28 : 0;
+      return { ...l, box: { ...l.box, x: col.x + px, w: col.w - px, y: y + (beside ? -2 : anyPrice ? 84 : 0) } };
     }
     return l;
   });
@@ -557,7 +566,8 @@ export function drawPage(ctx: CanvasRenderingContext2D, doc: TemplateDoc, layers
       if (grain.on && part !== 'photo') paperGrain(cx, 1080, H);
       return;
     }
-    ls.forEach((L, i) => drawLayer(rt, L, grain, i));
+    // the Status version of the Product reel shares the layout, one product a page
+    (doc.id === 'cr-reel-status916' && page.items.length === 1 ? reelLayers(rt, ls) : ls).forEach((L, i) => drawLayer(rt, L, grain, i));
     if (grain.on) paperGrain(cx, 1080, H);
   });
 }
