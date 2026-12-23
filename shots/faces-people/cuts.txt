@@ -1,22 +1,17 @@
 didi-ki-shaadi: photos from p01, 20 in list order
-didi-ki-shaadi: 33 faces, cut by a join 0, an edge 1, the end 0, under something 0
-   edge  slide 2    p05 #1               100% EYES  face 19 wide, known; face, box 144x174, zoom 1
-1 cuts
+didi-ki-shaadi: 34 faces, cut by a join 0, an edge 0, the end 0, under something 0
+0 cuts
 sea-line: photos from p21, 9 in list order
-sea-line: 18 faces, cut by a join 0, an edge 1, the end 0, under something 0
-   edge  slide 7    p05 #1               100% EYES  face 21 wide, known; face, box 154x206, zoom 1
-1 cuts
+sea-line: 16 faces, cut by a join 0, an edge 0, the end 0, under something 0
+0 cuts
 december-kept: photos from p06, 21 in list order
-december-kept: 34 faces, cut by a join 0, an edge 2, the end 0, under something 0
-   edge  slide 3    p18 #1               100% EYES  face 25 wide, known; face, box 102x132, zoom 1
-   edge  slide 3    p20 #2               100% EYES  face 21 wide, not known; face, box 102x132, zoom 1
-2 cuts
-her-hands: photos from p03, 6 in list order
-her-hands: 8 faces, cut by a join 0, an edge 1, the end 0, under something 0
-   edge  slide 3    p05 #1               100% EYES  face 46 wide, known; face, box 360x450, zoom 1
-1 cuts
+december-kept: 33 faces, cut by a join 0, an edge 0, the end 0, under something 0
+0 cuts
+her-hands: photos from p20, 6 in list order
+her-hands: 13 faces, cut by a join 0, an edge 0, the end 0, under something 0
+0 cuts
 two-days-udaipur: photos from p09, 15 in list order
-two-days-udaipur: 28 faces, cut by a join 0, an edge 0, the end 0, under something 0
+two-days-udaipur: 25 faces, cut by a join 0, an edge 0, the end 0, under something 0
 0 cuts
 six-yards: photos from p24, 5 in list order
 six-yards: 11 faces, cut by a join 0, an edge 0, the end 0, under something 0

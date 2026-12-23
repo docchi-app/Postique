@@ -7,6 +7,9 @@ from PIL import Image, ImageDraw
 repo, out = (os.path.abspath(a) for a in sys.argv[1:3])
 here = os.path.dirname(os.path.abspath(__file__))
 photos = json.load(open(here + '/photos.json'))
+# Swaps per carousel: this photo trades places with that one (two faces far apart do not fit a narrow print; mothers for Her hands).
+SWAPS = {'didi-ki-shaadi': [('p05', 'p23'), ('p18', 'p21')], 'sea-line': [('p05', 'p07')], 'december-kept': [('p18', 'p04'), ('p20', 'p02')],
+         'her-hands': [('p05', 'p16'), ('p03', 'p20'), ('p06', 'p09'), ('p07', 'p19'), ('p08', 'p17')], 'two-days-udaipur': [('p20', 'p08')]}
 NAMES = ['didi-ki-shaadi', 'sea-line', 'december-kept', 'her-hands', 'two-days-udaipur', 'six-yards']
 tmp = tempfile.mkdtemp()
 wt = tmp + '/wt'
@@ -43,6 +46,9 @@ try:
         k = at % len(entries)
         e = entries[k:] + entries[:k]
         at += n
+        for a, b in SWAPS.get(name, []):
+            i, j = (next(x for x, q in enumerate(e) if q['id'] == w) for w in (a, b))
+            e[i], e[j] = e[j], e[i]
         write(e)
         log.append(f"{name}: photos from {e[0]['id']}, {n} in list order")
         run('node', 'qa/design-engine/show.mjs', design, tmp + '/r', '--faces', '--big')
