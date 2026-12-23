@@ -36,8 +36,16 @@ type Placed = {
 const bodyOf = (spec: SeqSpec, v: number) => spec.body[((v % spec.body.length) + spec.body.length) % spec.body.length];
 const slotsOfBody = (spec: SeqSpec, v: number) => bodyOf(spec, v).slots ?? 0;
 
-/** A body slide's variant is a function of its id (b1 → A, b2 → B, b3 → A …), so the same id always makes the same kind of slide. */
-const variantOf = (spec: SeqSpec, num: number) => Math.max(0, num - 1) % spec.body.length;
+/**
+ * A body slide's variant is a function of its id (b1 → A, b2 → B, b3 → A …), so the same id always makes the same kind of slide.
+ * With `photosFirst`, ids after the first round take the variants with a photo spot only.
+ */
+export function variantOf(spec: Pick<SeqSpec, 'body' | 'photosFirst'>, num: number) {
+  const at = Math.max(0, num - 1);
+  const n = spec.body.length;
+  const shots = at >= n && spec.photosFirst ? spec.body.flatMap((b, v) => (b.slots ? [v] : [])) : [];
+  return shots.length ? shots[(at - n) % shots.length] : at % n;
+}
 
 /** The body slides a new draft starts with: ids b1…, variants A, B, A… */
 export function defaultSeq(spec: SeqSpec): SeqSlide[] {
@@ -52,8 +60,17 @@ const idNum = (id: string) => parseInt(id.replace(/\D/g, ''), 10) || 0;
  */
 export function nextSlide(spec: SeqSpec, seq: SeqSlide[]): SeqSlide {
   const used = new Set(seq.map((s) => idNum(s.id)));
-  let num = 1;
-  while (used.has(num)) num++;
+  const free = (ok: (num: number) => boolean) => {
+    let num = 1;
+    while (used.has(num) || !ok(num)) num++;
+    return num;
+  };
+  let num = free(() => true);
+  if (spec.photosFirst && !bodyOf(spec, variantOf(spec, num)).slots) {
+    // Ids stay within the most slides a post can have: words moved by the person are kept for those only (placed.ts).
+    const shot = free((k) => k > spec.max || !!bodyOf(spec, variantOf(spec, k)).slots);
+    if (shot <= spec.max) num = shot;
+  }
   return { id: 'b' + num, v: variantOf(spec, num) };
 }
 

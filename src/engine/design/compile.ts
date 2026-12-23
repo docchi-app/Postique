@@ -1,6 +1,6 @@
 /* A design (data) → an ordinary variable-slide Template. */
 import { grain } from '../draw';
-import { defineSeq, repeats, slideList } from '../seq';
+import { defineSeq, repeats, slideList, variantOf } from '../seq';
 import { isDevanagari } from '../text';
 import type { Field, Img, Slide, SlideArgs, SeqSlide, SeqSpec, Template } from '../types';
 import type { SampleId } from '../samples.data';
@@ -146,7 +146,7 @@ export function compileDesign(d: Design): Template {
 
   const max = single ? 1 : MOST - 2;
   // One row of words per middle slide. An added slide repeats a layout, so it starts with that layout's words.
-  const bank = Object.fromEntries(SETS.map((set) => [set, Array.from({ length: max }, (_, i) => setOf(body[i % body.length].words, set))])) as SeqSpec['bank'];
+  const bank = Object.fromEntries(SETS.map((set) => [set, Array.from({ length: max }, (_, i) => setOf(body[variantOf({ body: spec.body, photosFirst: true }, i + 1)].words, set))])) as SeqSpec['bank'];
   const spare = d.samples.slice(total);
   // Photos the design already shows big would come out blurred on an added slide.
   let first = 0;
@@ -171,6 +171,7 @@ export function compileDesign(d: Design): Template {
     accents: [d.accent],
     seq: {
       own: true,
+      photosFirst: true,
       passes: PASSES,
       reach: Math.max(48, ...made.map((m) => m.reach)),
       ...spec,

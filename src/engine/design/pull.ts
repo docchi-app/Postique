@@ -1,8 +1,8 @@
 /*
  * A print that crosses a join was drawn for one neighbour. After the person adds or removes a slide it may meet another:
- * if it would cover that slide's words or main photo, it comes back inside its own slide, with whatever lies on it.
- * Wider than the slide, it would then reach the neighbour on the other side: if it would cover that one's words, it stops
- * where it covers neither, or, where there is no such place, it is made smaller to fit.
+ * if it would cover that slide's words, main photo or prints, it comes back inside its own slide, with whatever lies on it.
+ * Wider than the slide, it would then reach the neighbour on the other side: if it would cover that one's words or prints, it
+ * stops where it covers neither, or, where there is no such place, it is made smaller to fit.
  */
 import { MIN_WORD, isSmall, type FreePart, type WordPart } from './types';
 
@@ -42,8 +42,18 @@ function scaled(p: FreePart, k: number, cy: number, dx: number): FreePart {
   if (p.kind === 'word') return { ...p, x: X(p.x), y: Y(p.y), w: p.w * k, size: Math.max(MIN_WORD, p.size * k), min: Math.max(MIN_WORD, (p.min ?? p.size * 0.62) * k) };
   return { ...p, x: X(p.x), y: Y(p.y), w: p.w * k, h: p.h * k };
 }
-/** The words and big photos of the neighbour on `side`, in this slide's own places. */
+/** The words and photos of the neighbour on `side`, in this slide's own places. */
 const beside = (side: -1 | 1, keep: Area[]) => keep.map((k) => ({ ...k, x0: k.x0 + side * 360, x1: k.x1 + side * 360 }));
+
+const sizeOf = (a: Area) => (a.x1 - a.x0) * (a.y1 - a.y0);
+/** What of a slide hides a neighbour's print, or is hidden by it: photos that are no ground. */
+export const printsOf = (parts: FreePart[]) => parts.filter((p) => p.kind === 'photo' && p.frame !== 'full' && !p.blur).map(areaOf);
+/** How much two prints lie over each other, as a share of the smaller one: whichever is on top, that much of a picture can be lost. */
+export const lap = (a: Area, b: Area) => meet(a, b) / Math.min(sizeOf(a), sizeOf(b));
+/** Prints of slides that were not drawn side by side may touch by this much. */
+export const LAP = 0.1;
+/** Steps to make a print smaller when it still covers something at the width of its slide, and the least it is tried at. */
+const [LESS, LEAST] = [0.95, 0.25];
 
 /** A slide as a neighbour: its place in the design, and its parts with shortcuts opened. */
 export type Neighbour = { at: number; parts: FreePart[] };
@@ -72,7 +82,11 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
     // On the other side: a neighbour it was drawn with may be crossed as before, but no more of its words covered.
     const designed = far?.at === at - side;
     const farKeep = far ? beside(side > 0 ? -1 : 1, designed ? far.parts.filter((p) => p.kind === 'word').map(areaOf) : keepOf(far.parts)) : [];
+    const prints = beside(side, printsOf(other.parts));
+    const farPrints = far ? beside(side > 0 ? -1 : 1, designed ? far.parts.filter((p) => p.kind === 'photo' && !p.blur).map(areaOf) : printsOf(far.parts)) : [];
     const areas = out.map(areaOf);
+    /** Cards count as prints: they hide what is under them too. */
+    const solid = out.map((p) => p.kind === 'photo' || p.kind === 'sheet');
     const past = (a: Area) => (side > 0 ? a.x1 - 360 : -a.x0);
     const done = new Set<number>();
     out.forEach((p, i) => {
@@ -84,24 +98,38 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
           if (onTop(o) && !group.includes(j) && (oneSet(o, out[group[q]]) || meet(areas[group[q]], areas[j]) > 0)) group.push(j);
         });
       group.forEach((j) => done.add(j));
-      if (!group.some((j) => keep.some((k) => meet(areas[j], k) > 0))) return;
+      if (!group.some((j) => keep.some((k) => meet(areas[j], k) > 0) || (solid[j] && prints.some((k) => lap(areas[j], k) > LAP)))) return;
       const over = Math.max(...group.map((j) => past(areas[j])));
       // Its captions move too: words mostly on it.
       const words = out.flatMap((w, j) => (w.kind === 'word' && group.some((g) => meet(areas[g], areas[j]) > ((areas[j].x1 - areas[j].x0) * (areas[j].y1 - areas[j].y0)) / 2) ? [j] : []));
       const all = [...new Set([...group, ...words])];
       const moved = new Map(all.map((j) => [j, shift(out[j], -side * over)]));
-      const hitsFar = (dx: number) => all.some((j) => farKeep.some((k) => meet({ ...areas[j], x0: areas[j].x0 + dx, x1: areas[j].x1 + dx }, k) > (designed ? meet(areas[j], k) + 0.01 : 0)));
-      const hitsNear = (dx: number) => all.some((j) => keep.some((k) => meet({ ...areas[j], x0: areas[j].x0 + dx, x1: areas[j].x1 + dx }, k) > 0));
+      const hitsFar = (j: number, a: Area) =>
+        farKeep.some((k) => meet(a, k) > (designed ? meet(areas[j], k) + 0.01 : 0)) || (solid[j] && farPrints.some((k) => lap(a, k) > (designed ? lap(areas[j], k) + 0.01 : LAP)));
+      const hitsNear = (j: number, a: Area) => keep.some((k) => meet(a, k) > 0) || (solid[j] && prints.some((k) => lap(a, k) > LAP));
+      const to = (j: number, dx: number) => ({ ...areas[j], x0: areas[j].x0 + dx, x1: areas[j].x1 + dx });
       let by = over;
-      while (by > 0 && hitsFar(-side * by)) by = by > 1 ? by - 1 : 0;
-      if (by > 0 && by < over && !hitsNear(-side * by)) all.forEach((j) => moved.set(j, shift(out[j], -side * by)));
+      while (by > 0 && all.some((j) => hitsFar(j, to(j, -side * by)))) by = by > 1 ? by - 1 : 0;
+      if (by > 0 && by < over && !all.some((j) => hitsNear(j, to(j, -side * by)))) all.forEach((j) => moved.set(j, shift(out[j], -side * by)));
       else if (by < over) {
         const x0 = Math.min(...all.map((j) => areas[j].x0));
         const x1 = Math.max(...all.map((j) => areas[j].x1));
         const cy = (Math.min(...all.map((j) => areas[j].y0)) + Math.max(...all.map((j) => areas[j].y1))) / 2;
-        const k = Math.min(1, 360 / (x1 - x0));
+        const fit = Math.min(1, 360 / (x1 - x0));
         // At the edge it was pulled back to; what is left over is on the other side.
-        const dx = side > 0 ? 360 - x1 * k : -x0 * k;
+        const edge = (k: number) => (side > 0 ? 360 - x1 * k : -x0 * k);
+        const clear = (k: number, dx: number) => all.every((j) => {
+          const a = areaOf(scaled(out[j], k, cy, dx));
+          return !hitsFar(j, a) && !hitsNear(j, a);
+        });
+        // A neighbour's print can reach into this slide: then smaller still, and away from the edge, until it is clear of that too.
+        let [k, dx] = [fit, edge(fit)];
+        search: for (let s = fit; s >= fit * LEAST; s *= LESS)
+          for (let off = 0; off <= 360 - (x1 - x0) * s + 0.01; off += 6)
+            if (clear(s, edge(s) - side * off)) {
+              [k, dx] = [s, edge(s) - side * off];
+              break search;
+            }
         all.forEach((j) => moved.set(j, scaled(out[j], k, cy, dx)));
       }
       out = out.map((o, j) => moved.get(j) ?? o);

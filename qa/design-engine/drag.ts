@@ -1,9 +1,10 @@
 /* The page behind drag.mjs: every photo of a design is dragged, one at a time; its print and its place in it must then stay, whatever comes later. */
 import { readPan, withCrop } from '../../src/engine/crop';
-import { compileDesign } from '../../src/engine/design/compile';
+import { compileDesign, partsNow } from '../../src/engine/design/compile';
+import { lap, printsOf } from '../../src/engine/design/pull';
 import type { Design } from '../../src/engine/design/types';
 import { studyRecs } from '../../src/engine/luma';
-import { defaultSeq, slotMap } from '../../src/engine/seq';
+import { defaultSeq, slideList, slotMap } from '../../src/engine/seq';
 import type { CropPick, Img, SeqSlide } from '../../src/engine/types';
 import type { Draft } from '../../src/creator/draft';
 import { addSlide, removeSlide } from '../../src/ui/seqEdit';
@@ -65,8 +66,37 @@ export async function drags(d: Design) {
     raw.forEach((q, k) => (q.info!.faces = faces[k]));
     return r;
   };
+  /** With the faces known: no print may lie over a neighbour's more than drawn (a move for a face may take 15 % more, `covers` in clear.ts), and "+" gives a photo spot. */
+  const laps: string[] = [];
+  const drawn = slideList(t, seq).map((p) => p.slide);
+  const lapsOf = (what: string, y: Draft) => {
+    const s = y.seq as SeqSlide[];
+    const photos = y.raw.map((im, i) => withCrop(im ?? raw[i % raw.length], y.crop[i]));
+    const list = slideList(t, s);
+    const parts = list.map((_, i) => partsNow(t, s, photos, i));
+    const most = (l: typeof parts[0], r: typeof parts[0]) => Math.max(0, ...printsOf(l).flatMap((a) => printsOf(r).map((b) => lap({ ...a, x0: a.x0 - 360, x1: a.x1 - 360 }, b))));
+    list.slice(1).forEach((q, i) => {
+      const [a, b] = [drawn.indexOf(list[i].slide), drawn.indexOf(q.slide)];
+      const was = a + 1 === b ? most(partsNow(t, seq, raw, a), partsNow(t, seq, raw, b)) : 0.1;
+      const now = most(parts[i], parts[i + 1]);
+      if (now > was + 0.16) laps.push(`${what}: ${Math.round(now * 100)}% of a print lost where slide ${a + 1} meets slide ${b + 1}`);
+    });
+  };
+  const plus = (what: string, y: Draft) => {
+    const z = addSlide(y, 'en' as never);
+    if (z !== y && z.raw.length === y.raw.length) laps.push(`${what}, one added: no photo spot on it`);
+    lapsOf(`${what}, one added`, z);
+  };
+  lapsOf('as drawn', base);
+  plus('as drawn', base);
+  for (const b of seq) {
+    const y = removeSlide(base, b.id);
+    if (y === base) continue;
+    lapsOf(`slide ${b.id} removed`, y);
+    plus(`slide ${b.id} removed`, y);
+  }
   const moved = new Set<string>();
-  const bad: string[] = [];
+  const bad: string[] = [...laps];
   const cases: string[] = [];
   let back = 0;
   let [checks, pulled, smaller, dragged] = [0, 0, 0, 0];
