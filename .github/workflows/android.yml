@@ -136,7 +136,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [swangle, guest, oldemu]
         n: [1, 2]
     steps:
       - uses: actions/checkout@v4
@@ -152,18 +151,19 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 33
-          emulator-options: -no-window -gpu ${{ matrix.v == 'swangle' && 'swangle_indirect' || (matrix.v == 'guest' && 'guest' || 'swiftshader_indirect') }} -no-snapshot -noaudio -no-boot-anim
-          emulator-build: ${{ matrix.v == 'oldemu' && '12414864' || '' }}
           target: google_apis
           arch: x86_64
           disable-animations: true
+          # Not the action's default (-gpu swiftshader_indirect): with that renderer the emulator process itself crashed when this test's taps opened
+          # the editor or Preview (API 33 and 34, emulator 35.2 and 37.3; the host had over 10 GB free). ANGLE on SwiftShader does not.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           # The default 2 GB emulator ran out of memory when the on-screen keyboard started (the system killed the app).
           ram-size: 4096M
           script: bash android/ci/emu-run.sh android/ci/smoke.sh apk/app-debug.apk smoke-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: smoke-${{ matrix.v }}-${{ matrix.n }}
+          name: smoke-${{ matrix.n }}
           path: smoke-out
           if-no-files-found: ignore
           retention-days: 7
