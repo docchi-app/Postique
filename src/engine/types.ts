@@ -25,6 +25,8 @@ export type Img = {
   info?: PhotoInfo;
   /** The person's choice of crop for this photo. Missing or `auto` lets the faces decide. */
   bias?: CropBias;
+  /** The person's own drag and zoom; wins over `bias` and the automatic crop. */
+  pan?: Pan;
   /** Chat screenshot: the person's own "cut the top" (0..0.45 of the height); absent = automatic. It stays with the photo. */
   cut?: number;
 };
@@ -43,6 +45,10 @@ export type SampleMark = {
 
 /** Up and down position of the crop when a photo is taller than its spot. */
 export type CropBias = 'auto' | 'top' | 'centre' | 'bottom';
+/** Zoom 1 to 4, and the point of the photo (0..1) to hold in the middle of its frame. */
+export type Pan = { z: number; u: number; v: number };
+/** What a photo slot keeps: a named crop, or the person's own drag and zoom. */
+export type CropPick = CropBias | Pan;
 
 /** A face box in 0..1 of the picture. */
 export type Face = { x: number; y: number; w: number; h: number; score?: number };

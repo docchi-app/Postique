@@ -1,3 +1,4 @@
+import { withCrop, zoomedSide } from '../../engine/crop';
 /**
  * shareRender (B0 seam, owner D): makes the files a share target gets, in that target's own format (AC-D2).
  *  - New in → Status exports the Status variant (one frame), never slide 1 of the 4:5.
@@ -71,8 +72,8 @@ async function prepare(d: Draft, side: number, report: (p: number) => void, sign
     const i = d.raw[k];
     if (!i) continue;
     abortCheck(signal);
-    const pick = d.crop?.[k] && d.crop[k] !== 'auto' && i.info ? { ...i, bias: d.crop[k] } : i;
-    const best = await forExport(pick, side);
+    const pick = withCrop(i, d.crop?.[k]);
+    const best = await forExport(pick, zoomedSide(pick, side));
     const out = applyFilter(best, d.filter, d.strength);
     if (out !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
     photos[k] = i.cut === undefined ? out : { ...out, cut: i.cut };

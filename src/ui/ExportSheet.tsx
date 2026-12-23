@@ -1,3 +1,4 @@
+import { withCrop, zoomedSide } from '../engine/crop';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { recordSave } from '../usage/queue';
 import { CancelledError, cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
@@ -156,8 +157,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       const i = d.raw[k];
       if (!i) continue;
       // The person's crop pick travels with the photo, so the file is cropped like the preview.
-      const pick = d.crop?.[k] && d.crop[k] !== 'auto' && i.info ? { ...i, bias: d.crop[k] } : i;
-      const best = await forExport(pick, side);
+      const pick = withCrop(i, d.crop?.[k]);
+      const best = await forExport(pick, zoomedSide(pick, side));
       const out = applyFilter(best, d.filter, d.strength);
       // The unfiltered copy is no longer needed: release its memory now.
       if (out !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
