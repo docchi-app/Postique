@@ -51,7 +51,7 @@
 
 ## One branch (feat/design-app)
 - Holds main, design-engine and design-parts, with the six in `LIVE`. Tests, not the app, were wrong in: `seq-saved.mjs` (expected 12 carousels; now 12 + live designs), `six.mjs` (typing step), `editor.mjs` for Her hands (its drag touched the title). `joins.mjs` was an app fault, fixed by `pull.ts`.
-- `old.mjs`: 84 older rows, 0 differ. `six.mjs` in English passes for all six with typing, leaving and Continue editing (one draft). `ONLY=her-hands node qa/design-engine/editor.mjs` runs one design.
+- `old.mjs`: 84 older rows, 0 differ. `six.mjs` passes for all six in English and Hindi, 360 px, with typing, leaving and Continue editing (one draft). `ONLY=her-hands node qa/design-engine/editor.mjs` runs one design.
 - Udaipur slide 3 shows `friends-sunset-backs` (the lake photo had birds). The spare `lake-flags` has elephant statues.
-- Open: slow-sunday (an example, not in the app): its torn paper starts at x -8 and shows on the stone slide, and undo after an add or remove gives a different picture. `six.mjs` in Hindi finds no draft on Home after leaving: app or test, not known.
+- Open: slow-sunday (an example, not in the app): its torn paper starts at x -8 and shows on the stone slide, and undo after an add or remove gives a different picture.
 - Not run: `drafts.mjs`, `saved.mjs`, swapping one photo, copying a slide by hand in the browser, saved images against the approved pictures.
