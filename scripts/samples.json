@@ -1263,5 +1263,229 @@
     },
     "alt": "Older hands in a green saree holding a hennaed hand with bangles",
     "files": "bangle-help"
-  }
+  },
+ {
+  "id": "train-red-seats",
+  "page": "https://unsplash.com/photos/waterfall-on-mountain-through-train-window-QoBilxz1dNc",
+  "photographer": "Abby Rurenko",
+  "handle": "@walking_abby",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A waterfall on a green hillside through a train window, red seats on both sides"
+ },
+ {
+  "id": "train-mist",
+  "page": "https://unsplash.com/photos/white-wooden-framed-glass-window-l_AqdZZZIro",
+  "photographer": "Stijn te Strake",
+  "handle": "@stijntestrake",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.55,
+   "y": 0.5
+  },
+  "alt": "Bare trees and a building in pale mist beyond a train window"
+ },
+ {
+  "id": "train-forest",
+  "page": "https://unsplash.com/photos/trees-on-mountain-isKo2tLJHfA",
+  "photographer": "Johannes Hofmann",
+  "handle": "@quicksand",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A steep forest slope seen from a train"
+ },
+ {
+  "id": "train-rails",
+  "page": "https://unsplash.com/photos/brown-and-black-train-rail-under-blue-sky-during-daytime-MPAXDBA_yuo",
+  "photographer": "SIMON LEE",
+  "handle": "@simonppt",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "Railway lines, dry ground and a big blue sky with small clouds"
+ },
+ {
+  "id": "train-red-shoes",
+  "page": "https://unsplash.com/photos/person-in-red-and-white-sneakers-sitting-on-blue-and-white-chair-wVfoqadZDRo",
+  "photographer": "Alexander Bagno",
+  "handle": "@alexanderbagno",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
+  },
+  "alt": "Feet in red sneakers up on a train seat, fields rushing past the window"
+ },
+ {
+  "id": "train-rushing",
+  "page": "https://unsplash.com/photos/a-blurry-photo-of-a-train-going-by-4RBArKODA2s",
+  "photographer": "Winston Tjia",
+  "handle": "@winstontjia",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "Green fields and a hedge blurred by speed"
+ },
+ {
+  "id": "train-dusk",
+  "page": "https://unsplash.com/photos/a-view-of-a-field-through-a-window-3hl2IdWECMI",
+  "photographer": "Ephraim Mayrena",
+  "handle": "@jexm",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.55,
+   "y": 0.6
+  },
+  "alt": "Dry fields and a line of hills in a pink dusk"
+ },
+ {
+  "id": "train-rain-table",
+  "page": "https://unsplash.com/photos/white-printer-paper-on-window-S2_JKhaUtQA",
+  "photographer": "Kate Bezzubets",
+  "handle": "@k8_bzz",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "cafe",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A rainy train window at night with an open book on the small table"
+ },
+ {
+  "id": "carver-bench",
+  "page": "https://unsplash.com/photos/a-man-working-on-a-piece-of-wood-tkAk2Fr5Idk",
+  "photographer": "Andrew Heald",
+  "handle": "@aheald25",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.5,
+   "y": 0.45
+  },
+  "alt": "A grey-haired carver bent over a wide wooden board, looking down at his chisel"
+ },
+ {
+  "id": "carver-hands",
+  "page": "https://unsplash.com/photos/a-close-up-of-a-person-working-with-wood-RM4q334nvK4",
+  "photographer": "Andrew Heald",
+  "handle": "@aheald25",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.55,
+   "y": 0.6
+  },
+  "alt": "A carver holding wood steady with one hand, spectacles and a chisel beside it"
+ },
+ {
+  "id": "carver-grinder",
+  "page": "https://unsplash.com/photos/a-man-working-with-a-grinder-on-a-table-gvEP6lZYIcU",
+  "photographer": "Andrew Heald",
+  "handle": "@aheald25",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A carver side-on at a grinding wheel, sparks in warm light"
+ },
+ {
+  "id": "tool-wall",
+  "page": "https://unsplash.com/photos/various-woodworking-tools-neatly-arranged-on-a-dark-wall-WWLuyDP3t1U",
+  "photographer": "Minh Đức",
+  "handle": "@meanduck",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.6,
+   "y": 0.55
+  },
+  "alt": "Wooden planes and a row of chisels on a dark wall"
+ },
+ {
+  "id": "carver-brush",
+  "page": "https://unsplash.com/photos/a-close-up-of-a-person-cutting-something-with-a-knife-g5b46tySoVI",
+  "photographer": "Andrew Heald",
+  "handle": "@aheald25",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.6,
+   "y": 0.6
+  },
+  "alt": "A hand brushing white paint onto a carved round board"
+ },
+ {
+  "id": "old-bench",
+  "page": "https://unsplash.com/photos/woodworking-tools-on-workshop-workbench-KKY0GrQPqVo",
+  "photographer": "HENG YIN",
+  "handle": "@maple_yin",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.45,
+   "y": 0.6
+  },
+  "alt": "An old carpenter bench covered in tools, sun through the window"
+ },
+ {
+  "id": "carver-paints",
+  "page": "https://unsplash.com/photos/a-man-in-a-blue-shirt-is-making-a-sculpture-ezyrWRQXguc",
+  "photographer": "Andrew Heald",
+  "handle": "@aheald25",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A carver painting a round wooden board, looking down at it"
+ },
+ {
+  "id": "nani-flowers",
+  "page": "https://unsplash.com/photos/man-in-white-red-and-blue-floral-button-up-shirt-XMCLLGGMMYU",
+  "photographer": "Eduardo Barrios",
+  "handle": "@koflights",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.48,
+   "y": 0.35
+  },
+  "alt": "An older woman in a flowered blouse smiling to one side in front of dark leaves"
+ }
 ]

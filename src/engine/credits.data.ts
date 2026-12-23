@@ -391,5 +391,69 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "Pulivinod",
   "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
   "licence": "Pixabay Content License"
+ },
+ "train-red-seats": {
+  "by": "Abby Rurenko",
+  "page": "https://unsplash.com/photos/waterfall-on-mountain-through-train-window-QoBilxz1dNc"
+ },
+ "train-mist": {
+  "by": "Stijn te Strake",
+  "page": "https://unsplash.com/photos/white-wooden-framed-glass-window-l_AqdZZZIro"
+ },
+ "train-forest": {
+  "by": "Johannes Hofmann",
+  "page": "https://unsplash.com/photos/trees-on-mountain-isKo2tLJHfA"
+ },
+ "train-rails": {
+  "by": "SIMON LEE",
+  "page": "https://unsplash.com/photos/brown-and-black-train-rail-under-blue-sky-during-daytime-MPAXDBA_yuo"
+ },
+ "train-red-shoes": {
+  "by": "Alexander Bagno",
+  "page": "https://unsplash.com/photos/person-in-red-and-white-sneakers-sitting-on-blue-and-white-chair-wVfoqadZDRo"
+ },
+ "train-rushing": {
+  "by": "Winston Tjia",
+  "page": "https://unsplash.com/photos/a-blurry-photo-of-a-train-going-by-4RBArKODA2s"
+ },
+ "train-dusk": {
+  "by": "Ephraim Mayrena",
+  "page": "https://unsplash.com/photos/a-view-of-a-field-through-a-window-3hl2IdWECMI"
+ },
+ "train-rain-table": {
+  "by": "Kate Bezzubets",
+  "page": "https://unsplash.com/photos/white-printer-paper-on-window-S2_JKhaUtQA"
+ },
+ "carver-bench": {
+  "by": "Andrew Heald",
+  "page": "https://unsplash.com/photos/a-man-working-on-a-piece-of-wood-tkAk2Fr5Idk"
+ },
+ "carver-hands": {
+  "by": "Andrew Heald",
+  "page": "https://unsplash.com/photos/a-close-up-of-a-person-working-with-wood-RM4q334nvK4"
+ },
+ "carver-grinder": {
+  "by": "Andrew Heald",
+  "page": "https://unsplash.com/photos/a-man-working-with-a-grinder-on-a-table-gvEP6lZYIcU"
+ },
+ "tool-wall": {
+  "by": "Minh Đức",
+  "page": "https://unsplash.com/photos/various-woodworking-tools-neatly-arranged-on-a-dark-wall-WWLuyDP3t1U"
+ },
+ "carver-brush": {
+  "by": "Andrew Heald",
+  "page": "https://unsplash.com/photos/a-close-up-of-a-person-cutting-something-with-a-knife-g5b46tySoVI"
+ },
+ "old-bench": {
+  "by": "HENG YIN",
+  "page": "https://unsplash.com/photos/woodworking-tools-on-workshop-workbench-KKY0GrQPqVo"
+ },
+ "carver-paints": {
+  "by": "Andrew Heald",
+  "page": "https://unsplash.com/photos/a-man-in-a-blue-shirt-is-making-a-sculpture-ezyrWRQXguc"
+ },
+ "nani-flowers": {
+  "by": "Eduardo Barrios",
+  "page": "https://unsplash.com/photos/man-in-white-red-and-blue-floral-button-up-shirt-XMCLLGGMMYU"
  }
 };
