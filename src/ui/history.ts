@@ -1,11 +1,12 @@
 /*
  * Undo and redo for one editing session (basic editing, 3b-2). A list of whole drafts: drafts are never changed in place and
- * photos are shared, so a step costs next to nothing. The hook watches the draft, so every way of editing is covered without
- * each one saying so. Music and the watermark switch are not covered: going back keeps what is chosen now.
+ * photos are shared, so a step costs next to nothing; photos only older steps show are let go (historyPhotos.ts). The hook
+ * watches the draft, so every way of editing is covered without each one saying so. Music and the watermark switch are not covered: going back keeps what is chosen now.
  */
 import { useEffect, useLayoutEffect, useReducer, useRef } from 'react';
 import type { Img } from '../engine/types';
 import { sameEdits } from './draftEdits';
+import { bringBack, DECODED_STEPS, letGo, release, swap } from './historyPhotos';
 import type { Draft } from './Editor';
 
 export const HISTORY_STEPS = 50;
@@ -39,6 +40,30 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
   /** The last focus of a text field and the last finger down: what tells one visit or one drag from the next. */
   const input = useRef({ visit: 0, press: 0, down: false, drag: false, x: 0, y: 0 });
   const joinAs = useRef<string | null>(null);
+  const held = useRef(new Set<Img>());
+  /** Undo and redo taps waiting for a step's photos to be decoded again, first one first. */
+  const waiting = useRef<('past' | 'next')[]>([]);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => void (alive.current = false);
+  }, []);
+
+  const rewrite = (to: Map<Img, Img>) => {
+    if (!to.size) return;
+    const x = h.current;
+    const on = (s: Step): Step => ({ ...s, d: swap(s.d, to) });
+    x.past = x.past.map(on);
+    x.next = x.next.map(on);
+  };
+  /** Keeps decoded photos for the current draft and a few steps each way only. */
+  const prune = () => {
+    const x = h.current;
+    const d = (s: Step) => s.d;
+    const near = [x.now, ...x.past.slice(-DECODED_STEPS), ...x.next.slice(-DECODED_STEPS)];
+    rewrite(letGo(held.current, [x.now, ...x.past, ...x.next].map(d), near.map(d)));
+  };
 
   useEffect(() => {
     const at = input.current;
@@ -87,6 +112,7 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
       if (x.past.length > HISTORY_STEPS) x.past.shift();
       x.now = { d, slide, tag };
     }
+    prune();
     bump();
   }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -95,17 +121,50 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
     h.current.now.slide = slide;
   }, [slide]);
 
-  const go = (from: 'past' | 'next') => {
+  const apply = (from: 'past' | 'next') => {
     const x = h.current;
-    const to = x[from].pop();
-    if (!to) return false;
+    const to = x[from].pop()!;
     x[from === 'past' ? 'next' : 'past'].push({ ...x.now, tag: null });
     const out = restore(to.d, x.now.d);
     x.now = { d: out, slide: to.slide, tag: null };
     set(() => out);
     // A slide that no longer exists is clamped by the editor's own check.
     setSlide(to.slide);
+    prune();
     bump();
+  };
+  /** Takes the waiting steps in turn. A step that lost its photos gets them first, with the old picture staying on screen. */
+  const run = () => {
+    const from = waiting.current[0];
+    const x = h.current;
+    const to = from && x[from][x[from].length - 1];
+    if (!to) return void (waiting.current = []);
+    const done = () => {
+      apply(from);
+      waiting.current.shift();
+      run();
+    };
+    const coming = bringBack(to.d, x.now.d);
+    if (!coming) return done();
+    const at = x.now.d;
+    coming.then(
+      ({ to: back, made }) => {
+        // Edited, or left, while the photos were read: the taps no longer mean the same steps.
+        if (!alive.current || h.current !== x || !same(x.now.d, at)) {
+          made.forEach(release);
+          waiting.current = [];
+          return;
+        }
+        rewrite(back);
+        done();
+      },
+      // A file that no longer opens: stay where we are.
+      () => void (waiting.current = []),
+    );
+  };
+  const go = (from: 'past' | 'next') => {
+    if (!waiting.current.length && !h.current[from].length) return false;
+    if (waiting.current.push(from) === 1) run();
     return true;
   };
 

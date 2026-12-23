@@ -384,15 +384,18 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         // a long price pushes the name's right edge back (the layout keeps 200 px for it) and gives the name a second line. When that leaves the
         // name under 160 px, the name takes the whole caption on one line and the price goes under it, never wider than the caption
         const long = (item: number) => {
-          const cap = all.find((l): l is Extract<Layer, { k: 'text' }> => l.k === 'text' && l.field === 'name' && l.item === item)!.box.w;
+          const { w: cap, y } = all.find((l): l is Extract<Layer, { k: 'text' }> => l.k === 'text' && l.field === 'name' && l.item === item)!.box;
           const pw = priceWidth(cx, wordOf(rt, 'price', item), 56);
           const over = Math.max(0, pw - 176);
-          return { over, under: cap - over < 160, full: cap + 200, pw };
+          // a caption at the foot of the page has no room under it (the page number is there): the price stays beside the name and is scaled down
+          const low = y + 120 > 1240;
+          const tight = cap - over < 160;
+          return { over: tight && low ? Math.max(0, cap - 160) : over, under: tight && !low, full: cap + 200, pw, ...(tight && low ? { fit: Math.max(cap, 160) + 16 } : {}) };
         };
         const pl = soloPairs(all, rt.page.items).map((l): Layer => {
           if (l.k === 'sticker' && l.field === 'price') {
             const p = long(l.item ?? 0);
-            return p.under ? { ...l, at: { ...l.at, y: l.at.y + 56 }, ...(p.pw > p.full ? { maxW: p.full } : {}) } : l;
+            return p.under ? { ...l, at: { ...l.at, y: l.at.y + 56 }, ...(p.pw > p.full ? { maxW: p.full } : {}) } : p.fit ? { ...l, maxW: p.fit } : l;
           }
           if (l.k !== 'text' || l.field !== 'name') return l;
           const p = long(l.item ?? 0);

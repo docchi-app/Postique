@@ -24,7 +24,7 @@ import { kitStore } from './kitStore';
 import { dStrings, type DStrings } from './strings-d';
 import type { JobId, Kit } from './contract';
 import { shareKit } from './share/kit';
-import { freshText, headlineKey, postLang } from './share/headline';
+import { freshText, headlineKeyIn, postLang } from './share/headline';
 import { createPersonalDraft, MAX_PHOTOS, readPending, type Shared } from './share/intake';
 import { CreatorShare } from './share/CreatorShare';
 import { loadDraft } from './share/render';
@@ -323,7 +323,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
           const fmt = JOBS[job].formats[0];
           const tplId = templateFor(job, fmt);
           if (!tplId) return [];
-          const text = { [headlineKey(job)]: freshText(postLang(kit)) };
+          const text = { [headlineKeyIn(job, templateOf(tplId))]: freshText(postLang(kit)) };
           const create = async () => {
             // The photos reach Recent (A's kit store) as well as the new post.
             if (!ownPhotosOnly(job)) void kitStore.addPhotos(shared.map((s) => s.file), 'creator').catch(() => undefined);

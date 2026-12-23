@@ -50,5 +50,8 @@
 - features/business.md (MOCKUPS, D-063): Business R1 of 'the shovel' (shop kit, Business feed, 8 shop templates incl. 3 beat Reels, share by target + caption, Today, Collab label); plan + evidence research/shovel-da.md
 - features/creator-r1.md (LIVE 22 Dec, main 28907b45): Creator R1 build spec: B0 contract, B1+B2 kit/setup/Creator Home/Today, B3 4 templates + Look sheet, B4 share by target + Share → Postique; wave 2 B5/B6/B-056
 - features/birthday-own-frames.md (D-099): 8 birthday ideas (mockups first) + "Make your own" frame draft
-- features/carousels.md (D-100): many more Personal carousels, draft
+- features/design-engine.md (D-103): one engine that designs carousels and single posts, study running
+- features/carousels.md (D-100): many more Personal carousels, draft; see design-engine.md
 - features/basic-editing.md (D-101) plan; features/basic-editing-spec.md build spec, slices 1a to 6b
+- features/design-composer-spec.md (D-105): how the engine thinks in the studio and arranges on the phone, 7 slices
+- owner-test-list.md (D-106): what the owner still has to try, sent when asked

@@ -14,7 +14,7 @@ import { useKit } from '../live';
 import { dStrings } from '../strings-d';
 import { inputPages } from '../../engine/render';
 import { variantOf } from './render';
-import { feedSlidesOf, freshText, headlineKey, isFresh, postLang } from './headline';
+import { feedSlidesOf, freshText, headlineKeyIn, isFresh, postLang } from './headline';
 import './share.css';
 
 const MAX_CHIPS = 12;
@@ -24,15 +24,16 @@ export function WhatIsIt({ d, set, lang }: { d: Draft; set: (fn: (d: Draft) => D
   const kit = useKit();
   if (!d.creator || !kit) return null;
   const items = kit.priceLists.flatMap((l) => l.items).filter((i) => i.name.trim()).slice(0, MAX_CHIPS);
-  const key = headlineKey(d.creator.job);
+  const key = headlineKeyIn(d.creator.job, d.tpl, d.creator.show);
   const cur = oneSpaced(d.text[key] ?? '');
   const picked = items.find((i) => oneSpaced(i.name) === cur);
   if (!items.length || (!picked && !isFresh(cur))) return null;
-  const hasPrice = d.tpl.fields.some((f) => f.key === 'price');
+  const priceKey = key.replace(/name$/, 'price');
+  const hasPrice = d.tpl.fields.some((f) => f.key === priceKey);
   // The headline goes back to "Fresh today" in the POST's language (the kit's), whatever the menus say.
   const pick = (item?: PriceItem) => {
     haptic();
-    set((x) => ({ ...x, text: { ...x.text, [key]: item?.name ?? freshText(postLang(kit)), ...(hasPrice ? { price: item?.price ?? '' } : {}) } }));
+    set((x) => ({ ...x, text: { ...x.text, [key]: item?.name ?? freshText(postLang(kit)), ...(hasPrice ? { [priceKey]: item?.price ?? '' } : {}) } }));
   };
   // the 4:5 post's slides RIGHT NOW (this draft's own items and words), as the Share sheet counts them
   const slides = () => {

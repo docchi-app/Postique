@@ -1,12 +1,24 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-23 ~23:10 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~01:55 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running
-- Move and resize text (spec: features/basic-editing-spec.md on feat/basic-editing). Built: 3a, undo 3b-2 on feat/edit-place @ 996d3df3; size engine 3b-1a on feat/edit-size @ c2a9376. Running: last 3a checks session_01DKV8rhfVEyqoYSSbH3aV7W (feat/edit-place); 3b-1b readable words and shrink to fit session_01DKV8rjCTM7sVpSGfZ69v7J (feat/edit-size); 3b-1c handles and pinch session_01DKV8rhaqgk7tLMdBveTMC3 (feat/edit-size-ui). Then merge the three, Review DA, test app, owner's OK.
+## Running (24 Dec, 01:55 IST)
+Bugs
+- Merged locally, checks pass, goes to main with the next push: fix/android-smoke (emulator renderer crash, no sign of a phone problem; green run 51424167996) and fix/known-bugs-1 (caption name, letter colour, photo pulse, long price). Branch copy: lead/fixes-24dec.
+- Owner's screenshots 24 Dec: Look sheet LAYOUT buttons overlap (Before / after), preview sits low with no sheet open. `session_01DKV8rh7pjSJD4UecVFRzPj`, fix/creator-editor-layout.
+Editing (spec: features/basic-editing-spec.md; state: features/edit-place-handoff.md on the branches)
+- Single posts: live, main e2884c30, Pages passed (D-106). Owner tests later: owner-test-list.md.
+- Carousels, slice 4: 4-2b checks `session_01DKV8rjpdxPiG1M74t1QwhX`, feat/edit-slides. Creator engine proven (feat/edit-slides-creator @ 02351cd0, pixel gate 0 of 2754). Next: merge the two, small session for the Creator screen switch (canPlace), Review DA, test app, owner's OK. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read.
+Design engine (features/design-engine.md, features/design-composer-spec.md; D-104, D-105)
+- Faces on slide joins: cause fixed (engine did not know faces in wide photos), cuts 7 to 1; last part (0.6 scores, user's drag wins, strips for the owner) `session_01DKV8rgMfenJK8ERo9WdQ5n`, feat/design-faces. Then the owner sees the six with faces (D-107: no Indian faces).
+- The six in the app: feat/design-app (12/12 open, photos, add, type, reopen; 84 older designs unchanged). Saving and picture check, plus the judge merge: `session_01DKV8rkHPYfXQXmKbsNEpkp`. None of the six samples shows a recognisable face (all photos looked at).
+- Judge done: feat/design-judge-2 @ 84b32636, 13 of 13 bad designs rejected, five of the six pass; Six yards slide 3 "2" too pale, being fixed. Lookalike 0.55 on Six yards is a warning only.
+- Owner to OK: Udaipur slide 3 is now four friends at sunset (was a photo with birds).
+- After: composer slice 3 studio kit, batch 1 (12) beside 5 photo reader, 6 screens, 7 owner's phone pass.
+- Open: painting only the slide itself halves saving time but changes pixels on 4 of 8 designs; measure first. Live designs are frozen: changed photo spots or word keys need a new id.
 
 ## Done 23 Dec, on main
 Editor taps (fix/editor-taps @ 228cb11): slide chips stay put after adding a slide; a tap opens the nearest words.
@@ -19,18 +31,14 @@ Home speed: at rest 50 ms a frame (67 before); scrolling hard 50 ms against 33, 
 Known limits: Photo on photo cuts a face at the far right of a wide photo just before the closing slide; some prints cover part of a face behind them; very long Hindi captions end in "…" in Photo on photo, Photo issue, White room; notification names differ from card names for 3 (homeSplit.ts NOTIF_NAME).
 Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
 
-## In progress: basic editing (D-101, D-102)
-Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). feat/basic-editing @ f1c2562f = main + new lines (1a, 1b) + photo drag + carousels-1 @ 6dd02c7 + reel-fixes @ b7499e90 (a photo the person placed is not moved off a join; a drag starts from the zoom on screen). Before the last merges: enter-ui 40/40, seq-editor 57/57, photo-pan parts pass, drafts 151 ok + known AC1.
-Checks on f1c2562f pass (photo-pan join needs PHOTOS=20 CARD_NAME="By hand"; its default 14 photos leave a spot empty). Test app from android.yml run 51376767884 sent to the owner 23 Dec ~22:05 IST: WAITING. To judge on a phone: Android Enter and the tick (Accept 11), photo drag smoothness (emulated slow phone 83 ms a frame, 67 at rest).
-Open by eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd line rises onto the sample face. Reel thumbnail with a moved photo not checked.
-Then 3a → 3b (running, above) → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
+## Basic editing, still open
+By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd line rises onto the sample face. Reel thumbnail with a moved photo not checked. After slice 4: Aa, then 6. Fresh session per slice, Review DA before main.
 
 ## Next release list
-- First-open photo hint pulse never shows (.preview-canvas is a div). creator-b0 (2) and creator-a A6 checks fail on main too. w5-over uses one colour only.
-- New In (cr-newin): the caption reads draft key `name`, not the typed `b1.name`, so a typed item name may not reach the caption. Seen in code, not checked on main.
-- CI: the smoke emulator hangs on most runs; find out why or replace it.
-- qa/drafts.mjs AC1 (drafts identical after a cold start) stops early on main: it looks for tool tabs some templates no longer show. Update the test. qa/drafts-export.mjs is old too (expects 23 photos, Photo dump now takes 13); with 13 the restored draft exports byte-identical files on main, AC6 times out, cause not checked. trending.test.mjs hangs after 9 ok.
+- qa/enter-ui.mjs section 7 can fail on chrome: it measures the moving shine, not the letters (tapped by hand 24 Dec: both lines select the title). Same screen: the dashed word outline looked smaller than the two lines just after the sheet closed; check whether it settles.
+- A soft photo's amber "!" dot showed after a draft was reopened but not in the first session (tester, not checked on main).
 - Round-5 LATER items: research/r1-round5-review.md on da/r1-round5-review (Festival empty bands 203 to 242 px, up to 371 px in round frames without names).
+- cr-fest round frame with 2 photos a page and ba-reel916 on paper: not reproduced with default settings, try those settings.
 - Two photos in round Festival frames; Before/after Reel on paper leaves the bottom empty; extreme price over the page number in Two columns; Festival days after 2027.
 - Better chat header detection; the cut hint is below the fold at half sheet; the full sheet covers the page chips.
 - Teach rows 8-12, 15-17, 19, 22, 23, 25, 27, 28; da/r1-ux-review items 7, 8, 10-14; r1-final-recheck N4-N6; r1-last-batch 2 LATER.
@@ -40,7 +48,7 @@ Then 3a → 3b (running, above) → Aa → 4 → 6, each in its own SESSION with
 - Birthday (D-099): picks from the 8 mockups (design/birthday 6c4d98b); own frame: build in the app, bring a picture, or both. Then Design DA → build. Samples show people, never animals.
 
 ## Next (D-069)
-Basic editing (D-101), birthday + own frame → carousels → R1.1 (video in any slot + on-device background removal, NATIVE_API 4) → music engine B-057 → Personal design round B-054 → editor feed loop B-055 → monthly template drop B-058.
+D-103: finish editing on single posts → Creator and carousels, known bugs, one full app check; design engine beside it (features/design-engine.md: study → proof of 6 → build → batches of ~12). Then "Aa" and reels words, birthday + own frame, music engine B-057, R1.1 (video in any slot + background removal), Personal design round B-054, editor feed loop B-055, monthly drop B-058.
 Backlog heads: B-045, B-047, B-051, B-052, B-053; K2 logo fallback; export timing +10% on the APK; 3D template idea (needs owner OK).
 Pre-launch: AAC/licence review and lawyer note (D-067); Sentry DSN; cheap Android 9 phone test.
 
