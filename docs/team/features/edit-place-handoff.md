@@ -55,3 +55,13 @@ Left: `qa/undo.mjs`, `qa/photo-pan.mjs sheet`, word-drag 360 and 412 with the ne
 - Lab: `node qa/place-lab.mjs` (single posts); `GROUP=car ... moves rules sizes shade` (14 carousels); `carousels` (slide out and in, ink, saved slides, Home card), `b9` (reopening; fails on 3e038113), `lookup`.
 - Locked by eye: `w0-tips.title` (highlighter stays), `w5-torn.title/date/note` (empty paper scrap stays). No new `SIDE_LOCKED`.
 - Not checked: end slides and most body slides by eye (one slide per template seen), middle lengths, a carousel video file, real phone. `w5-ribbon` caption leaves its print blank (left free: the print is not sized by the words).
+
+# Slice 4-2 (carousels, the screen), branch `feat/edit-slides`: built, checks not finished
+- `canPlace` is open for the 14 `defineSeq` carousels. Boxes, places and the ring count from the slide's corner (`wordSlide` in Editor.tsx adds the strip position); points from LiveCanvas are in strip units (`seen()`).
+- `heldKey` / `held` (Editor.tsx): the words the fingers change. Set by a tap on them, their text box or the tool row; cleared when the strip moves, on another slide, in the whole strip and when Words closes. Opening Words by its button shows the plain ring without handles: a swipe there still turns the slide.
+- Locked words: ring, no handles; a drag shows `wordsFixed` and sideways the strip follows.
+- "+" gives a removed slide's id again: `removeOne` forgets that slide's words kept for Put back.
+- Very small words (39 px wide, album b1 at 360): both fingers of a pinch land on the handles, so it does nothing; the corner handle works.
+- Check: `node qa/word-slides.mjs 360|412 hands|undo|ten|locked` against the dev server, 412 is Hindi. `hands`, `undo`, `ten` pass at both sizes (album template), `locked` at 360 (torn). seq-editor and word-drag 360 pass.
+- `place-lab same` is unsteady: the older build against itself also failed 1 run of 4 (80 frames, one page's share). Rerun on a FAIL.
+Left: `locked` at 412; merge origin/feat/edit-size-fix2 again; `place-lab sizes` (single and GROUP=car) after the merge; undo.mjs, drafts.mjs, word-size 360 mixed, word-fixes, photo-pan strip, join, follow, seq-saved; contact sheet on design/edit-slides (w5-album, w5-torn, w0-tips); real phone; code review.

@@ -51,10 +51,10 @@ const open = async (name) => {
   await page.evaluate(() => (localStorage.setItem('postique.flags', '{"ladderPrefetch":false}'), localStorage.setItem('postique.dev.hooks', '1')));
   await page.reload();
   await page.waitForSelector('.grid .card');
-  await openCard(page, name, name === TIPS ? 'creator' : 'personal');
+  await openCard(page, name);
 };
 const ALBUM = /^(Album pages|एल्बम के पन्ने)$/;
-const TIPS = /^(Tips carousel|टिप्स कैरोसेल)$/;
+const TORN = /^(Torn paper|फटा काग़ज़)$/;
 
 if (part === 'hands') {
   await open(ALBUM);
@@ -187,10 +187,10 @@ if (part === 'ten') {
 }
 
 if (part === 'locked') {
-  await open(TIPS);
+  await open(TORN);
   await words();
-  await goTo(1);
-  const key = (await keys()).find((k) => /^b1\.title/.test(k));
+  await goTo(0);
+  const key = (await keys()).find((k) => k === 'title');
   await pick(key);
   const r = await ring();
   ok('locked words: a ring, no handles', !!r && !(await knobs()), say(r));
