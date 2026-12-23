@@ -39,11 +39,10 @@ Then 3a → 3b (running, above) → Aa → 4 → 6, each in its own SESSION with
 - "Remember products" is dropped (D-098).
 
 ## Waiting on the owner (none blocking)
-- Order after this: lead suggested Creator + carousels, then video with photos in one post (mockup + phone speed test first), then "Aa" and reels. Asked 23 Dec, no answer yet.
 - Birthday (D-099): picks from the 8 mockups (design/birthday 6c4d98b); own frame: build in the app, bring a picture, or both. Then Design DA → build. Samples show people, never animals.
 
 ## Next (D-069)
-Basic editing (D-101), birthday + own frame → carousels → R1.1 (video in any slot + on-device background removal, NATIVE_API 4) → music engine B-057 → Personal design round B-054 → editor feed loop B-055 → monthly template drop B-058.
+D-103: finish editing on single posts → Creator and carousels, known bugs, one full app check; design engine beside it (features/design-engine.md: study → proof of 6 → build → batches of ~12). Then "Aa" and reels words, birthday + own frame, music engine B-057, R1.1 (video in any slot + background removal), Personal design round B-054, editor feed loop B-055, monthly drop B-058.
 Backlog heads: B-045, B-047, B-051, B-052, B-053; K2 logo fallback; export timing +10% on the APK; 3D template idea (needs owner OK).
 Pre-launch: AAC/licence review and lawyer note (D-067); Sentry DSN; cheap Android 9 phone test.
 
