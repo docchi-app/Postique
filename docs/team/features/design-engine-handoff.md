@@ -91,3 +91,10 @@
 - Udaipur slide 1 drawn alone: the same 75 pixels at the same place on 4464f07. Left as it is.
 - Not checked, from reading the code: `exportImages` reads the faces while it draws. If the finder answers during a save (slow connection, Save pressed at once), slides before and after that moment could be cropped differently. `keepInfo` in codec.ts also stores `refine: 'queued'`: a draft closed before the finder answers may never be looked at again.
 - Not checked: the swipe video, a real phone, dragging or replacing a photo on other slides than the cover.
+
+## Late face answers (fix/face-late)
+- Both faults were real, on this branch and on main (e2884c3, "Long view"): an answer during a save cropped the slides after it differently, and a draft closed before the answer was never asked about again. Also found: an answer after the last autosave was not written, so faces were lost on reopening.
+- Now: Save, the silent copy and Creator Share wait up to 1.5 s for photos the finder is busy with (`settleFaces` in focus.ts), then go on. An answer after that is dropped (`refine: 'late'`), so the screen stays as saved. Cost: those photos get no faces until the draft is opened again.
+- A stored `queued` or `late` photo opens as `idle` and is asked about once; `done` ("no face" too) is not. An answer writes the draft again (`onFaces` in App.tsx), which also makes its "last edited" time new.
+- Test: `qa/late-faces.mjs` (a held-back finder; December with AFTER=1, Long view with AFTER=4).
+- Not checked: a real slow phone, Creator Share and the silent copy in a browser, the opening time of the editor (nothing was added to it).
