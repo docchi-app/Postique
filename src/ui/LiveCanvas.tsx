@@ -32,7 +32,8 @@ type Props = {
   };
   /** The photo slot that a finger on it drags, and two fingers zoom. */
   panSlot?: number;
-  onPan?: (slot: number, pan: Pan) => void;
+  /** Null: the drag was cancelled, the photo goes back to where it was. */
+  onPan?: (slot: number, pan: Pan | null) => void;
   onPanning?: (on: boolean) => void;
   input: RenderInput;
   /** Change to play the animation from the start again (or from `replayFrom` seconds in). */
@@ -798,7 +799,7 @@ export function LiveCanvas({
     pan.current = null;
     if (!p.moved) return false;
     cancelAnimationFrame(p.raf);
-    onPan?.(p.slot, p.now);
+    onPan?.(p.slot, e.type === 'pointercancel' ? null : p.now);
     onPanning?.(false);
     return true;
   };
@@ -869,11 +870,6 @@ export function LiveCanvas({
       e.currentTarget.setPointerCapture?.(e.pointerId);
       return true;
     }
-    // The first finger landed on words over the picked photo: two fingers mean the photo.
-    if (word.current && !word.current.on && panDown(one)) {
-      dropFirst();
-      return panDown(e);
-    }
     return false;
   };
   const pinchMove = (e: PointerEvent<HTMLDivElement>, p: NonNullable<typeof pinch.current>) => {
@@ -911,18 +907,16 @@ export function LiveCanvas({
     if (word.current && !e.isPrimary) return;
     tap.current = null;
     word.current = null;
-    if (words && !pan.current) {
+    // A finger on the picked photo is the photo's, also where words lie over it (a tap still picks the words).
+    if (!words?.still && panDown(e)) {
+      gest.current = null;
+      return;
+    }
+    if (words) {
       const c = ref.current!;
       const at = toUnits(e);
       const drag = words.press(at.x, at.y);
       if (drag) word.current = { id: e.pointerId, x: e.clientX, y: e.clientY, k: frameSize(inputRef.current.template, inputRef.current.grid?.layout).w / (c.getBoundingClientRect().width || 1), dx: 0, dy: 0, on: false, raf: 0, drag };
-    }
-    if ((!word.current || word.current.drag.locked) && panDown(e)) {
-      word.current = null;
-      // A plain tap on the chosen photo still counts as one.
-      if (!e.isPrimary) return;
-      gest.current = null;
-      return;
     }
     const g = { x: e.clientX, y: e.clientY, t: performance.now(), lastX: e.clientX, lastT: performance.now(), vx: 0, held: false, dragging: false, far: false, timer: 0, cx0: cam.current.cx };
     if (!stillRef.current) g.timer = window.setTimeout(() => {

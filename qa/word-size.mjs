@@ -186,7 +186,7 @@ if (part === 'sheet') {
     await pause(450);
     ok(`line up ${i}: on, and the box stays`, near(await ring(), box) && (await page.locator('.w-side button').nth(i).getAttribute('aria-pressed')) === 'true' && (i === 1 || (await picture()) !== was));
   }
-  await page.locator('.w-acts').scrollIntoViewIfNeeded();
+  await page.locator('.w-acts .chip.danger').scrollIntoViewIfNeeded();
   await shot('sheet-rows');
   const acts = await page.evaluate(() => [...document.querySelectorAll('.w-tools button')].every((b) => { const r = b.getBoundingClientRect(); return r.x >= 8 && r.right <= innerWidth - 8 && r.height >= 44; }));
   ok('every button fits the width and is 44 px high', acts);
