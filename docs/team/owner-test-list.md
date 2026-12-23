@@ -13,6 +13,8 @@
 
 **12 photo carousels** (live 23 Dec): fill two or three with your own photos, swipe, save, post one.
 **Product reel fixes** (live 23 Dec): Photo size, Motion, last page, play button not covered.
+**Creator screen** (live 24 Dec): Before / after, Look: the Layout buttons sit side by side and scroll. New in (post), close the sheet: the picture sits in the middle.
+**Small fixes** (live 24 Dec): item name you typed shows in the caption; letters keep their colour when saved; the photo hint shows on opening; a long price stays on the page.
 
 ## Not live yet
-Words on carousels · words in Creator · the six new carousels (approved from pictures, not tried on a phone) · bug fixes batch 1 (item name in the caption, letter colour, photo hint, long price).
+Words on carousels · words in Creator · the six new carousels (approved from pictures, not tried on a phone).
