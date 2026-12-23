@@ -1178,10 +1178,22 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) });
     const pad = 6;
     const at = (t: { x: number; y: number; w: number; h: number }) => ux >= t.x - pad && ux <= t.x + t.w + pad && uy >= t.y - pad && uy <= t.y + t.h + pad;
-    const b = boxes.find((t) => t.user && at(t));
+    // Boxes overlap (a tall title reaches over a small date): the nearest one first, then the smallest.
+    const away = (t: { x: number; y: number; w: number; h: number }) => Math.hypot(Math.max(t.x - ux, 0, ux - t.x - t.w), Math.max(t.y - uy, 0, uy - t.y - t.h));
+    const hits = (list: typeof boxes) => list.filter((t) => t.user && at(t)).sort((p, q) => away(p) - away(q) || p.w * p.h - q.w * q.h);
     const flist = d.creator ? fieldsOf(d).filter((x) => wordKeys.includes(x.key)) : fieldsOf(d);
-    const match = (text: Record<string, string>, n: string) => flist.find((x) => norm(text[x.key] ?? '') === n) ?? flist.find((x) => n.length > 1 && norm(text[x.key] ?? '').includes(n));
-    let f = b && match(d.text, norm(b.text));
+    const matchIn = (fs: typeof flist, text: Record<string, string>, n: string) => fs.find((x) => norm(text[x.key] ?? '') === n) ?? fs.find((x) => n.length > 1 && norm(text[x.key] ?? '').includes(n));
+    // Two slides can hold the same words (the bank starts over on a long post): the tapped slide's fields go first.
+    const onTapped = seqOn ? flist.filter((x) => pageOfKey(d, x.key) === Math.floor(ux / SLIDE_W)) : [];
+    const match = (text: Record<string, string>, n: string) => matchIn(onTapped, text, n) ?? matchIn(flist, text, n);
+    const pick = (list: typeof boxes, text: Record<string, string>) => {
+      for (const t of hits(list)) {
+        const m = match(text, norm(t.text));
+        if (m) return m;
+      }
+      return undefined;
+    };
+    let f = pick(boxes, d.text);
     if (!f && d.creator) {
       // A grey placeholder is not a logged word: draw once more with every empty box holding its placeholder, and look there.
       const filled = { ...d.text };
@@ -1190,8 +1202,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const hint = words?.find((w) => w.key === x.key.slice(x.key.indexOf('.') + 1))?.placeholder?.[liveKit().lang === 'hi' ? 1 : 0] ?? x.placeholder;
         if (!filled[x.key]?.trim() && hint) filled[x.key] = hint;
       }
-      const ph = textBoxes({ template: d.tpl, photos: base, text: filled, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }).find((t) => t.user && at(t));
-      f = ph && match(filled, norm(ph.text));
+      f = pick(textBoxes({ template: d.tpl, photos: base, text: filled, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }), filled);
     }
     if (!f) return false;
     haptic();
@@ -1241,7 +1252,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const val = normTxt(d.text[f?.key ?? ''] ?? '');
     if (!f || !val) return undefined;
     const { boxes, shrunk, tracked } = dry(d.text);
-    const box = boxes.find((t) => normTxt(t.text) === val) ?? boxes.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ?? boxes.find((t) => normTxt(t.text).includes(val));
+    const boxIn = (list: typeof boxes) => list.find((t) => normTxt(t.text) === val) ?? list.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ?? list.find((t) => normTxt(t.text).includes(val));
+    // The same words may also sit on another slide: this field's own slide first.
+    const box = (seqOn ? boxIn(boxes.filter((t) => Math.floor((t.x + t.w / 2) / SLIDE_W) === pageOfKey(d, f.key))) : undefined) ?? boxIn(boxes);
     // The card's lines of these words, top to bottom; the shrink is these words' own when the card shrinks less without them.
     const lens: number[] = [];
     let lastY = -1e9;

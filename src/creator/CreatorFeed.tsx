@@ -89,7 +89,7 @@ type Props = {
   kit: Kit | null;
   onOpenDraft: (id: string) => Promise<void> | void;
   /** Opens a post made in memory: it is written as a draft only on the first change (no empty drafts). */
-  onOpenNew: (d: Draft) => Promise<void> | void;
+  onOpenNew: (d: Draft, resume?: boolean) => Promise<void> | void;
   /** The first-run card is up (name / photos step): no Today card yet. */
   hideToday?: boolean;
 };
@@ -179,7 +179,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
   // Open a job's post: today's draft of it if there is one (and `fresh` is not asked), else a new post from the kit's photos. A new post is not
   // written until the first change; Share needs a saved draft at once, so only that path writes on open. Share also asks for the Share sheet.
   const make = useCallback(
-    async (job: JobId, photoIds: string[], share = false, key: string = job, fresh = false) => {
+    async (job: JobId, photoIds: string[], share = false, key: string = job, fresh = false, resume = true) => {
       if (busy) return;
       setBusy(key);
       haptic();
@@ -197,7 +197,9 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
           const id = await createCreatorDraft(o);
           await onOpenDraft(id);
           openShare(id);
-        } else await onOpenNew(await buildCreatorDraft(o));
+        }
+        // Not on "Start new", over the photo the Today card is showing, or over prices just typed.
+        else await onOpenNew(await buildCreatorDraft(o), resume && !fresh && !(src && ps.length));
       } catch {
         toast(t.photoFail);
       } finally {
@@ -294,7 +296,7 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
             setPl(false);
             // A list was made: open the post.
             const k = kitStore.peek();
-            if (k && hasPriceList(k)) void make('cr-prices', k.photoIds.slice(0, 3), false, 'cr-prices');
+            if (k && hasPriceList(k)) void make('cr-prices', k.photoIds.slice(0, 3), false, 'cr-prices', false, false);
           }}
         />
       )}

@@ -156,6 +156,19 @@ export const getDraft = (id: string) => tx(['drafts'], 'readonly', (t) => wrap(t
 
 export const listDrafts = () => tx(['drafts'], 'readonly', (t) => wrap(t.objectStore('drafts').getAll()) as Promise<DraftRecord[]>);
 
+/**
+ * The newest unfinished draft of a template that holds none of the person's photos: opening the template again continues it,
+ * so one template does not pile up drafts. Null when there is none, or the drafts cannot be read.
+ */
+export async function unfinishedOf(tplId: string): Promise<string | null> {
+  try {
+    const mine = (await listDrafts()).filter((r) => r.tplId === tplId && r.status === 'draft' && !r.photoIds.length);
+    return mine.sort((a, b) => b.updated - a.updated)[0]?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export const getPhotos = (ids: string[]) =>
   tx(['photos'], 'readonly', (t) => Promise.all(ids.map((id) => wrap(t.objectStore('photos').get(id)) as Promise<PhotoRecord | undefined>)));
 

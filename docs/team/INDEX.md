@@ -2,7 +2,9 @@
 | Topic / keywords | File | Status | Key code (app repo) | Updated |
 |---|---|---|---|---|
 | How we work, roles, tiers, rotation | START.md, process.md | live | – | 2026-12-14 |
-| Current state, live sessions, what's next | NOW.md | live | – | 2026-12-14 |
+| Current state, live sessions, what's next (lead only) | NOW.md | live | – | 2026-12-22 |
+| Lessons: sessions, CI, OTA, QA traps | gotchas.md | live | – | 2026-12-22 |
+| Old NOW.md text (history) | archive/ | history | – | 2026-12-22 |
 | Code map, export sizes, pipeline, hot spots | architecture.md | live | src/engine/*, src/ui/* | 2026-12-14 |
 | UI colours, fonts, motion, touch targets | design-system.md | live | src/styles.css, ui/motion.ts | 2026-12-14 |
 | QA gate, definition of done, qa scripts | qa.md | live | qa/*.mjs | 2026-12-14 |
@@ -46,4 +48,7 @@
 - .claude/skills/ (D-060): vendored design skills canvas-design (template art, mockups) + frontend-design (app UI); README lists source and licence
 - features/season-1.md (live, D-061/D-062): 2026 Wrapped carousel + Reel, Ek Dor kite Reel, Three Lights Republic Day; src/templates/wave3
 - features/business.md (MOCKUPS, D-063): Business R1 of 'the shovel' (shop kit, Business feed, 8 shop templates incl. 3 beat Reels, share by target + caption, Today, Collab label); plan + evidence research/shovel-da.md
-- features/creator-r1.md (planned, D-070): Creator R1 build spec: B0 contract, B1+B2 kit/setup/Creator Home/Today, B3 4 templates + Look sheet, B4 share by target + Share → Postique; wave 2 B5/B6/B-056
+- features/creator-r1.md (LIVE 22 Dec, main 28907b45): Creator R1 build spec: B0 contract, B1+B2 kit/setup/Creator Home/Today, B3 4 templates + Look sheet, B4 share by target + Share → Postique; wave 2 B5/B6/B-056
+- features/birthday-own-frames.md (D-099): 8 birthday ideas (mockups first) + "Make your own" frame draft
+- features/carousels.md (D-100): many more Personal carousels, draft
+- features/basic-editing.md (D-101) plan; features/basic-editing-spec.md build spec, slices 1a to 6b

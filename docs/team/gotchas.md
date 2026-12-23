@@ -1,0 +1,27 @@
+# Gotchas (lasting lessons; open when you hit one of these areas)
+
+## Sessions
+- `create_session` source_revision: a full 40-character sha or a branch name. A short sha fails at start (ref_not_found) and the session sits PENDING. A clone may be stale if a push races: tell the child the exact sha.
+- Sessions guess their own tokens 40–90K too low; `context_usage` reads 0 mid-turn. Measure (START.md "Rotation"). Fix rounds go to a FRESH builder.
+- Children sometimes stop and wait for a "go". Brief them "never wait for a go"; look for status_bucket=blocked at every check-in.
+- "Done" reports sometimes go to the previous lead: check `list_sessions` children too.
+- Force-pushes are blocked: add commits or push a new branch name, never rebase + force. Branch deletion is refused from sessions (403).
+- One QA suite at a time per dev server, and no edits under a live one: both give fake timeouts. Separate servers in parallel are fine.
+
+## CI and deploy
+- Push to main = production deploy (Pages, ~1 min) and, if app paths changed, a new OTA bundle to every phone at its next cold start. Rollback = revert commit or `ota_flag=reset`; never force-push an older commit.
+- After every merge check BOTH workflows (Pages + Android debug APK), and that `ota/dev/v<N>/manifest.json` has main's last app commit.
+- android.yml cancels in-progress runs per branch: only ONE session dispatches CI on a branch. Docs-only pushes don't trigger it.
+- NATIVE_API bump: the OTA channel path moves (`ota/dev/vN/`), and the first Pages run fails to pack: dispatch pages.yml with `ota_flag=none`. CI scripts must not hardcode the version.
+- Emulator flakes (Play services restart kills the app: smoke, save, sharein): re-run failed jobs once; prove a regression with the same sha on two runs before blaming code. `smoke` has hung at emulator boot since 2026-12-17.
+- notify CI: the test APK must not take the live OTA; lock-screen checks run on a tall screen.
+
+## QA and review pages
+- qa/same and qa/exports need the dev server (harness.html), not vite preview.
+- Mockup and shot files never on feature branches or main (public, size): design/* branches only.
+- Review pages: check popovers and menus inside horizontal scrollers for clipping before sending to the owner.
+
+## Owner preferences
+- One message per finished thing; done or blocked only; questions batched (≤4) with a recommendation; say "created/updated", never "published". Think deeply before showing plans.
+- New features need the owner's OK before main. Small fixes: one review round at most.
+- (22 Dec) The Counter worker deploy hung 6 h and was cancelled on every run from 16 Dec: trending tests read the repo's own "off" block file, failed, and left a test server open, so `node --test` never ended. Tests now use their own file, servers are unref'd, the job has a 10 min limit. After a release check worker.yml too, not only Pages.
