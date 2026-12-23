@@ -1,0 +1,84 @@
+/*
+ * A design as data: JSON a designer writes by hand, compiled into an ordinary variable-slide Template.
+ * Units: a slide is 360 × 450. A box may start left of 0 or run past 360 (it crosses that join, at most one slide away).
+ */
+import type { SampleId } from '../samples.data';
+
+export type Three = { en: string; hinglish: string; hindi: string };
+export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
+
+/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. */
+export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth';
+export type PhotoPart = Box & {
+  kind: 'photo';
+  frame: Frame;
+  bw?: boolean;
+  /** Darkened, 0…1. */
+  dim?: number;
+  blur?: boolean;
+  /** Shows the same photo as photo `same` of this slide (0-based, counting photo parts), usually as its blurred ground. */
+  same?: number;
+  zoom?: number;
+  /** Layer inside its paint pass; higher is on top. Default: list order. */
+  z?: number;
+};
+/** Colour or paper laid on the slide, under the prints. */
+export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; z?: number };
+export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
+export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
+export type WordPart = {
+  kind: 'word';
+  /** Unique on its slide. A middle slide's word is stored as `b3.title`; cover and end words keep a plain key, so those two must differ. */
+  key: string;
+  label?: [en: string, hi: string];
+  text: Three;
+  /** The left, middle or right of the text (by `align`), and the baseline of the first line (the last with `up`). */
+  x: number;
+  y: number;
+  w: number;
+  size: number;
+  /** Smallest size it may shrink to. Never below MIN_WORD. */
+  min?: number;
+  lines?: number;
+  up?: boolean;
+  face: 'hand' | 'serif' | 'sans' | 'mono';
+  weight?: number;
+  italic?: boolean;
+  lead?: number;
+  align?: 'left' | 'center' | 'right';
+  rot?: number;
+  /** Default: the design's ink. */
+  col?: string;
+  /** Letters set loose: [dx, dy] steps, repeated along the word. */
+  loose?: [dx: number, dy: number][];
+};
+/** Shortcuts: each expands to the free parts above before anything is drawn or checked. */
+export type PatternPart =
+  | (Box & { kind: 'contact'; cols: number; rows: number; gap: number; bw?: boolean; /** Cells that stay in colour. */ colour?: number[] })
+  | (Box & { kind: 'strip'; n: number; dir: 'down' | 'across'; bw?: boolean })
+  | (Box & { kind: 'grid'; /** Column widths and row heights as shares. */ cols: number[]; rows: number[]; gap: number });
+
+export type FreePart = PhotoPart | SheetPart | TapePart | LinePart | WordPart;
+export type Part = FreePart | PatternPart;
+export type DesignSlide = { parts: Part[] };
+export type Design = {
+  schema: 1;
+  id: string;
+  name: string;
+  nameHi: string;
+  paper: string;
+  /** Paper fibres (default true) or a flat colour. */
+  fibres?: boolean;
+  ink: string;
+  accent: string;
+  /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */
+  slides: DesignSlide[];
+  /** Sample photos in reading order. */
+  samples: SampleId[];
+};
+
+/** 26 px on a saved slide 1080 wide. */
+export const MIN_WORD = (26 * 360) / 1080;
+/** A photo covering less than this share of its slide is a small print. */
+export const SMALL_SHARE = 0.2;
+export const isSmall = (b: Box) => (b.w * b.h) / (360 * 450) < SMALL_SHARE;
