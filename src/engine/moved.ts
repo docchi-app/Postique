@@ -90,15 +90,21 @@ export function intercept(ctx: CanvasRenderingContext2D, text: string, left: num
   s.later.push({ key: mv.key, slide: drawing.slide, px: fontPx(ctx.font) * Math.hypot(at.c, at.d), draw: late });
 }
 
-/** Two soft layers, as shares of the letter size: a close one that holds the letter's edge and a wide one that calms the picture. */
-const SOFT = [[0.5, 0.42], [0.16, 0.5]] as const;
+/**
+ * Soft layers, as shares of the letter size, and how strong each is: a wide one that calms the picture, a middle one that gives the
+ * letters a ground of their own, and close ones that hold their edge. A light glow needs more than a dark shadow to be seen.
+ */
+const SOFT = {
+  dark: [[0.7, 0.5], [0.3, 0.85], [0.12, 0.8]],
+  light: [[0.8, 0.8], [0.4, 1], [0.2, 1], [0.12, 1]],
+} as const;
 const SHADOW = ['shadowColor', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY'] as const;
 /** Draws only the shadow of a string: the letters themselves land beside the canvas. */
 function shadow(ctx: CanvasRenderingContext2D, l: Late, shade: Shade) {
   const by = -2 * ctx.canvas.width;
-  for (const [blur, a] of SOFT) {
+  for (const [blur, a] of SOFT[shade]) {
     ctx.save();
-    ctx.shadowColor = shade === 'dark' ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a + 0.2})`;
+    ctx.shadowColor = shade === 'dark' ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`;
     ctx.shadowBlur = blur * l.px;
     ctx.shadowOffsetX = -by;
     ctx.shadowOffsetY = 0;

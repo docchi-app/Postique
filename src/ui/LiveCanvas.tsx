@@ -29,10 +29,13 @@ type Props = {
     pinch: (first: { x: number; y: number }, second: { x: number; y: number }) => WordPinch | null;
     /** Words being changed right now, here or by a handle: the picture is drawn with their edit. */
     live: () => LiveWords | null;
+    /** Carousel: the strip starts to follow the finger. */
+    onStrip?: () => void;
   };
   /** The photo slot that a finger on it drags, and two fingers zoom. */
   panSlot?: number;
-  onPan?: (slot: number, pan: Pan) => void;
+  /** Null: the drag was cancelled, the photo goes back to where it was. */
+  onPan?: (slot: number, pan: Pan | null) => void;
   onPanning?: (on: boolean) => void;
   input: RenderInput;
   /** Change to play the animation from the start again (or from `replayFrom` seconds in). */
@@ -798,7 +801,7 @@ export function LiveCanvas({
     pan.current = null;
     if (!p.moved) return false;
     cancelAnimationFrame(p.raf);
-    onPan?.(p.slot, p.now);
+    onPan?.(p.slot, e.type === 'pointercancel' ? null : p.now);
     onPanning?.(false);
     return true;
   };
@@ -811,10 +814,16 @@ export function LiveCanvas({
     return { px: ((e.clientX - r.left) * c.width) / (r.width || 1), py: ((e.clientY - r.top) * c.height) / (r.height || 1) };
   };
 
-  const wordMove = (e: PointerEvent<HTMLDivElement>, w: NonNullable<typeof word.current>) => {
+  const wordMove = (e: PointerEvent<HTMLDivElement>, w: NonNullable<typeof word.current>): void => {
     w.dx = (e.clientX - w.x) * w.k;
     w.dy = (e.clientY - w.y) * w.k;
     if (!w.on) {
+      // Words that stay on their shape say so; the finger is the strip's then.
+      if (strip && w.drag.locked) {
+        word.current = null;
+        w.drag.start();
+        return move(e);
+      }
       // From here the words follow the finger, and holding to compare is off.
       const g = gest.current;
       gest.current = null;
@@ -837,12 +846,19 @@ export function LiveCanvas({
     w.drag.end(keep);
   };
 
-  /** A point on the picture in design units. */
+  /** The part of the frame that is on screen, in design units: on a strip what the camera shows. */
+  const seen = () => {
+    const { template, grid } = inputRef.current;
+    const v = lastView.current;
+    if (strip) return { x: v.x, y: v.y ?? 0, w: v.w, h: v.h ?? template.seq?.slideH ?? SLIDE_H };
+    return { x: 0, y: 0, ...frameSize(template, grid?.layout) };
+  };
+  /** A point on the picture in design units (a strip: of the whole strip). */
   const toUnits = (e: PointerEvent) => {
     const c = ref.current!;
     const { px, py } = toCanvas(e);
-    const f = frameSize(inputRef.current.template, inputRef.current.grid?.layout);
-    return { x: (px / (c.width || 1)) * f.w, y: (py / (c.height || 1)) * f.h };
+    const v = seen();
+    return { x: v.x + (px / (c.width || 1)) * v.w, y: v.y + (py / (c.height || 1)) * v.h };
   };
   const apart = (p: NonNullable<typeof pinch.current>) => {
     const [a, b] = [...p.at.values()];
@@ -868,11 +884,6 @@ export function LiveCanvas({
       pinch.current.from = apart(pinch.current);
       e.currentTarget.setPointerCapture?.(e.pointerId);
       return true;
-    }
-    // The first finger landed on words over the picked photo: two fingers mean the photo.
-    if (word.current && !word.current.on && panDown(one)) {
-      dropFirst();
-      return panDown(e);
     }
     return false;
   };
@@ -911,18 +922,16 @@ export function LiveCanvas({
     if (word.current && !e.isPrimary) return;
     tap.current = null;
     word.current = null;
-    if (words && !pan.current) {
+    // A finger on the picked photo is the photo's, also where words lie over it (a tap still picks the words).
+    if (!words?.still && panDown(e)) {
+      gest.current = null;
+      return;
+    }
+    if (words) {
       const c = ref.current!;
       const at = toUnits(e);
       const drag = words.press(at.x, at.y);
-      if (drag) word.current = { id: e.pointerId, x: e.clientX, y: e.clientY, k: frameSize(inputRef.current.template, inputRef.current.grid?.layout).w / (c.getBoundingClientRect().width || 1), dx: 0, dy: 0, on: false, raf: 0, drag };
-    }
-    if ((!word.current || word.current.drag.locked) && panDown(e)) {
-      word.current = null;
-      // A plain tap on the chosen photo still counts as one.
-      if (!e.isPrimary) return;
-      gest.current = null;
-      return;
+      if (drag) word.current = { id: e.pointerId, x: e.clientX, y: e.clientY, k: seen().w / (c.getBoundingClientRect().width || 1), dx: 0, dy: 0, on: false, raf: 0, drag };
     }
     const g = { x: e.clientX, y: e.clientY, t: performance.now(), lastX: e.clientX, lastT: performance.now(), vx: 0, held: false, dragging: false, far: false, timer: 0, cx0: cam.current.cx };
     if (!stillRef.current) g.timer = window.setTimeout(() => {
@@ -933,7 +942,7 @@ export function LiveCanvas({
     }, 160);
     gest.current = g;
   };
-  const move = (e: PointerEvent<HTMLDivElement>) => {
+  const move = (e: PointerEvent<HTMLDivElement>): void => {
     if (pinch.current) return pinchMove(e, pinch.current);
     if (finger.current?.pointerId === e.pointerId) finger.current = e;
     if (pan.current) return panMove(e, pan.current);
@@ -958,6 +967,7 @@ export function LiveCanvas({
         cb.current.onHold?.(false);
       }
       drag.current.active = true;
+      words?.onStrip?.();
       g.cx0 = cam.current.cx;
     }
     if (g.dragging) {
@@ -1066,7 +1076,7 @@ export function LiveCanvas({
       ? PROFILE_SIZE
       : frameSize(input.template, input.grid?.layout);
   const style: CSSProperties = { aspectRatio: `${fs.w} / ${fs.h}`, viewTransitionName: vtName } as CSSProperties;
-  if (interactive) style.touchAction = panSlot !== undefined || words ? 'none' : strip ? 'pan-y' : 'manipulation';
+  if (interactive) style.touchAction = panSlot !== undefined || (words && (!strip || words.still)) ? 'none' : strip ? 'pan-y' : 'manipulation';
   return (
     <div
       ref={wrap}
