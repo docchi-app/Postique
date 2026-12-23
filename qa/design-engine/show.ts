@@ -61,7 +61,7 @@ export async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = d
   renderFrame(c, input as never, 9);
   return { c, n, input };
 }
-const jpg = (c: HTMLCanvasElement) => c.toDataURL('image/jpeg', 0.88);
+const jpg = (c: HTMLCanvasElement, q = 0.88) => c.toDataURL('image/jpeg', q);
 
 /** Words that had to shrink a lot, were cut, or lost their loose letters. */
 function wordNotes(d: Design) {
@@ -83,8 +83,8 @@ function wordNotes(d: Design) {
 
 const api = {
   fonts: fontsReady,
-  async show(d: Design, set: Set, k: number) {
-    return jpg((await draw(compileDesign(d), set, k)).c);
+  async show(d: Design, set: Set, k: number, q?: number) {
+    return jpg((await draw(compileDesign(d), set, k)).c, q);
   },
   /** The files behind a design's photo spots, in slide order (one per spot of the design as it opens): the order the app fills them in. */
   files: (d: Design) => { const t = compileDesign(d); return d.samples.slice(0, samplesOf(t, defaultSeq(t.seq!)).length).map((id) => SAMPLES[id as never as keyof typeof SAMPLES].file); },
