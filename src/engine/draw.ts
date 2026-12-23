@@ -69,7 +69,7 @@ export function cover(
     drawPlaceholder(ctx, x, y, w, h);
     return;
   }
-  let s = Math.max(w / img.w, h / img.h) * zoom * (img.pan?.z ?? 1);
+  let s = Math.max(w / img.w, h / img.h) * (img.pan ? Math.max(zoom * img.pan.z, Math.min(1, zoom)) : zoom);
   // Pixels the photo really covers on this canvas, rotation and zoom included.
   const m = ctx.getTransform();
   const r = (own?.rest ?? zoom) / zoom;
@@ -98,7 +98,7 @@ export function cover(
     dy = y + (h - dh) * c.fy;
   }
   noteCover(img, m, dx, dy, dw, dh, x, y, w, h);
-  noteMovable(jc?.z);
+  noteMovable(jc?.z, own?.near?.at);
   ctx.drawImage(pic.el, dx, dy, dw, dh);
 }
 

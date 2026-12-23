@@ -10,6 +10,7 @@ import { SAMPLES, loadSample, sampleImg } from '../../src/engine/samples';
 import type { Img, SeqSlide, Template } from '../../src/engine/types';
 import { DEFAULT_TYPE } from '../../src/engine/typestyle';
 import { cuts } from './cuts.ts';
+import { drags } from './drag.ts';
 import { facePhotos, findAll } from './faces';
 
 export type Set = 'en' | 'hindi' | 'plain' | 'faces';
@@ -86,6 +87,7 @@ const api = {
     return { shape: await f.shapeFaults(d), face: await f.faceFaults(d) };
   },
   cuts: (d: Design) => cuts(d),
+  drags: (d: Design) => drags(d),
   notes: wordNotes,
   /** Every slide drawn alone (as it is saved), against the same slide in the strip: the number of differing pixels. */
   async alone(d: Design) {

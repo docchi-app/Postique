@@ -1,0 +1,26 @@
+#!/usr/bin/env node
+/*
+ * The person's drag wins and stays: node qa/design-engine/drag.mjs [files…]
+ * Each photo of each design is placed where it is shown, then slides are added and removed and faces forgotten. Print and photo must not move,
+ * except back inside their own slide when they would cover a new neighbour's words (counted as "pulled back").
+ */
+import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
+import { FILES } from './files.mjs';
+import { openShow } from './page.mjs';
+
+const args = process.argv.slice(2);
+const given = args.filter((a) => !a.startsWith('--'));
+const files = given.length ? given : FILES.filter((f) => f.includes('/templates/'));
+const { page, close } = await openShow();
+// --forget: the print's place is not kept with the drag, so this must fail.
+await page.evaluate((f) => (window.forget = f), args.includes('--forget'));
+let bad = 0;
+for (const f of files) {
+  const r = await page.evaluate((d) => window.api.drags(d), JSON.parse(readFileSync(f, 'utf8')));
+  bad += r.bad.length;
+  console.log(`${basename(f, '.json')}: ${r.dragged} photos dragged, ${r.moved} prints had been moved for a face, ${r.checks} checks, ${r.pulled} pulled back, ${r.bad.length} moved`);
+  r.bad.slice(0, 6).forEach((b) => console.log('   ' + b));
+}
+await close();
+process.exit(bad ? 1 : 0);

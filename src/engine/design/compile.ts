@@ -57,8 +57,8 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
     draw(a: SlideArgs) {
       const [prev, next] = [a.prev && placed.get(a.prev), a.next && placed.get(a.next)];
       const shown = shots.map((p, i) => (p.blur || a.blur?.[i] ? undefined : a.photos[slot[i]]));
-      const moved = clearJoins(a, pullBack(at, parts, prev, next), shown, prev, next);
-      const near = nearOf(a, moved, prev, next);
+      const { parts: moved, moves } = clearJoins(a, pullBack(at, parts, prev, next), shown, prev, next, { id: `${d.id}/${at}`, drawn: parts });
+      const near = nearOf(a, moved, prev, next, moves);
       byPass[a.pass ?? 0].forEach(({ i, shot }, order) => {
         const p = moved[i];
         if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], order, near(i));

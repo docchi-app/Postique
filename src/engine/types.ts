@@ -48,7 +48,13 @@ export type SampleMark = {
 /** Up and down position of the crop when a photo is taller than its spot. */
 export type CropBias = 'auto' | 'top' | 'centre' | 'bottom';
 /** Zoom 1 to 4, and the point of the photo (0..1) to hold in the middle of its frame. */
-export type Pan = { z: number; u: number; v: number };
+export type Pan = {
+  z: number;
+  u: number;
+  v: number;
+  /** Designs: how far the print itself had been moved to keep faces off a join when the person placed the photo (design/clear.ts). It stays there. */
+  at?: Record<string, number>;
+};
 /** What a photo slot keeps: a named crop, or the person's own drag and zoom. */
 export type CropPick = CropBias | Pan;
 

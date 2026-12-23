@@ -3,12 +3,12 @@
  * anything lying on top. `joinCrop()` (crop.ts) asks here for designs only. It looks both ways and at a few zooms, and answers
  * with the least harm. Everything is in strip units from the photo's own proportions, so preview and saved file agree.
  */
-import { SLIDE_W, type Face } from '../types';
+import { SLIDE_W, type Face, type Pan } from '../types';
 
 /** A turned box on the strip: its middle, half sizes, and turn. */
 export type Slab = { x: number; y: number; hw: number; hh: number; cos: number; sin: number };
 /** What a photo has round it. `over`: prints and cards painted later. `words`: the room of words (a face under one is no cut, but second best). `lift`: how far the print still has to settle. */
-export type Near = { over: Slab[]; words: Slab[]; wide: number; tall: number; lift: number; /** The part's own zoom: the photo may go back out by this much. */ zoom: number };
+export type Near = { over: Slab[]; words: Slab[]; wide: number; tall: number; lift: number; /** The part's own zoom: the photo may go back out by this much. */ zoom: number; /** The moves its print has made (clear.ts), kept with the photo when the person drags it. */ at?: Pan['at'] };
 /** The photo's box on the strip (a…f as in DOMMatrix, from 0,0), its size, and the photo's size in it at zoom 1. */
 export type Frame = { a: number; b: number; c: number; d: number; e: number; f: number; w: number; h: number; dw: number; dh: number };
 export type Place = { dx: number; dy: number; z: number };

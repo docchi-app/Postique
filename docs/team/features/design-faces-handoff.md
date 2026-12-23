@@ -1,5 +1,5 @@
 # Faces in designs: handoff (2026-12-23)
-**Built; steps 1 and 2 done, 3 half done, 4 and 6 not started, 5 studied only:** `src/engine/design/place.ts` (best place both ways and by zoom), `clear.ts` (what lies on a photo; moves a crossing print as last resort), hook in `crop.ts` `joinCrop` (`near`), `focus.ts` `wantsFaces` (designs look for faces in every photo; other templates keep the old rule), Editor. The drag (`pan`) is checked first, as before.
+**Built; the drag is safe (below); weaker faces, timing and the owner's pictures are not started:** `src/engine/design/place.ts` (best place both ways and by zoom), `clear.ts` (what lies on a photo; moves a crossing print as last resort), hook in `crop.ts` `joinCrop` (`near`), `focus.ts` `wantsFaces` (designs look for faces in every photo; other templates keep the old rule), Editor. The drag (`pan`) is checked first, as before.
 **Measure:** `node qa/design-engine/cuts.mjs` (`--known`: engine told all faces; `--off`: none known).
 
 ## Why faces were cut (before the fix)
@@ -35,11 +35,20 @@
 - 4x4 parts lift truck-three to 0.88, rakhi-family to 0.57 and 0.68, men-in-caps to 0.72. A lower threshold alone brings dozens of false faces (0.25 to 0.5).
 - Suggested, not built: keep the weaker faces (0.6 or more, size like the main ones) in a new `info.maybe` that only designs read (`solveNear`, `clearJoins`), at a lower weight in `harmOf`. Do not lower MIN_SCORE or add the 4x4 pass for everyone: `info.faces` also steers every old template. holi-turban's false faces score up to 0.66, so check that photo.
 
+## The person's drag wins (third session, done)
+- Before: `clearJoins` ignored `pan`, so a print could move under a placed photo (new neighbour, late faces, reopened draft).
+- Now `Pan.at` keeps how far each print had moved when the photo was dragged (key: design/slide/part). `clear.ts` replays that and never moves a held print by itself. It is saved with the draft (`readPan` checks it). "Put back" returns to automatic.
+- Still moves it: `pullBack`, when it would cover a new neighbour's words, as for any photo.
+- Also fixed: a design photo drawn below zoom 1 was read back at zoom 1 after reopening.
+- `node qa/design-engine/drag.mjs` (`--forget` must fail): 71 photos dragged, 892 checks (slides added, removed, draft text read back, faces forgotten), 49 pulled back, 0 moved. `page.mjs` opens the test page; new scripts can use it.
+- Against 612148a: 24 strips byte-equal, `old.mjs` 102 rows 0 differ, 10 cuts as before, `check.mjs`, tsc, build fine.
+- Not run: `editor.mjs` (the real editor with touch), `qa/photo-pan.mjs`. The app has no "copy slide"; adding repeats a layout.
+
 ## Not done
-- Step 3: frame time while dragging; that opening a design does not wait (by reading: `refineFaces` runs when idle in a worker, not tested).
-- Step 4: the editor: add, remove, copy, own drag (by reading: `img.pan` returns first in `joinCrop`. But `clearJoins` does not look at `pan`, so a print may still move under a photo the person placed: check this first).
-- Step 5: build the above; a safe default where the finder is unsure.
-- Step 6: Pixabay photos, strips on design/design-faces-2 (the branch does not exist yet), `cuts.mjs` on that set.
+- Step 2: the weaker faces. `setFaces` in focus.ts gets every box from the worker: keep 0.6 to 0.7 (and all of them when none reaches MIN_BEST) in `info.maybe`; save it in codec.ts `keepInfo` beside `faces`; read it in crop.ts `solveNear` and in clear.ts only, with a lower weight in `harmOf`. `faces.ts` in qa fakes the finder from faces.json, so it needs the weak boxes and scores too (`show.mjs --find`). `easeState` compares `faces` by array, so a late `maybe` must join `Cfg` to ease in. 4x4 pass: a flag in the message to face-worker.js.
+- Step 3: frame time while dragging, time to open, before and after.
+- Step 4: Pixabay photos, strips on design/design-faces-2 (no such branch yet), `cuts.mjs` on that set. Choose photos by search words and the site's tags; do not sort people by judging their faces.
+- Step 5 again after step 2.
 - `nearOf` sees neighbours where the design put them, not where they were moved.
 - `judge.mjs` fails because `./show` finds show.mjs: import `./show.ts` in faults.ts (same for `./faults`).
 

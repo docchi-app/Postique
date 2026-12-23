@@ -2,6 +2,8 @@ import { SLIDE_W, type CropBias, type CropPick, type Face, type Img, type Pan, t
 import { findPlace, type Near } from './design/place';
 
 export const MAX_PAN_ZOOM = 4;
+/** Below 1 only in a design whose own zoom was taken back to keep a face whole; `cover()` never lets a gap show. */
+const MIN_PAN_ZOOM = 0.4;
 
 /** A light copy of the photo carrying the slot's crop pick. Preview, saved file, share and draft thumbnail all go through here. */
 export function withCrop(img: Img, pick: CropPick | undefined): Img {
@@ -18,7 +20,8 @@ export function zoomedSide(img: Img, side: number) {
 export function readPan(p: unknown): Pan | null {
   const o = p as Pan | null;
   if (!o || ![o.z, o.u, o.v].every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
-  return { z: Math.min(MAX_PAN_ZOOM, Math.max(1, o.z)), u: Math.min(1, Math.max(0, o.u)), v: Math.min(1, Math.max(0, o.v)) };
+  const at = Object.entries(o.at && typeof o.at === 'object' ? o.at : {}).filter(([, by]) => typeof by === 'number' && Math.abs(by) <= SLIDE_W);
+  return { z: Math.min(MAX_PAN_ZOOM, Math.max(MIN_PAN_ZOOM, o.z)), u: Math.min(1, Math.max(0, o.u)), v: Math.min(1, Math.max(0, o.v)), ...(at.length ? { at: Object.fromEntries(at) } : {}) };
 }
 
 /*

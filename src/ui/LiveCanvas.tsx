@@ -166,9 +166,10 @@ function panStep(p: PanGesture, was: ReturnType<typeof pinchOf>, is: ReturnType<
   const [w0, h0] = [t.w / z0, t.h / z0];
   const [cx, cy] = [t.bx + t.bw / 2, t.by + t.bh / 2];
   const { z, u, v } = p.now;
-  const nz = was.gap > 0 && is.gap > 0 ? Math.min(MAX_PAN_ZOOM, Math.max(1, (z * is.gap) / was.gap)) : z;
+  const nz = was.gap > 0 && is.gap > 0 ? Math.min(MAX_PAN_ZOOM, Math.max(Math.min(1, z), (z * is.gap) / was.gap)) : z;
   const hold = (n: number, box: number, side: number) => (side <= box ? 0.5 : Math.min(1 - box / (2 * side), Math.max(box / (2 * side), n)));
   p.now = {
+    ...p.now,
     z: nz,
     u: hold(u + (was.mid[0] - cx) / (z * w0) - (is.mid[0] - cx) / (nz * w0), t.bw, nz * w0),
     v: hold(v + (was.mid[1] - cy) / (z * h0) - (is.mid[1] - cy) / (nz * h0), t.bh, nz * h0),
@@ -764,7 +765,7 @@ export function LiveCanvas({
       slot: panSlot,
       target,
       at: new Map([[e.pointerId, at]]),
-      now: { z, u: (target.bx + target.bw / 2 - target.x) / target.w, v: (target.by + target.bh / 2 - target.y) / target.h },
+      now: { z, u: (target.bx + target.bw / 2 - target.x) / target.w, v: (target.by + target.bh / 2 - target.y) / target.h, ...(target.at ? { at: target.at } : {}) },
       moved: false,
       raf: 0,
     };
