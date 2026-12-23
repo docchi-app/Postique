@@ -21,6 +21,7 @@ import { inputPages } from '../engine/render';
 import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { sameEdits } from './draftEdits';
+import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
 import { holdDraw, LiveCanvas } from './LiveCanvas';
@@ -617,9 +618,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     setBusy([]);
     setNote(null);
   };
-  // `run` turns the draft as it is now into the one the undo goes back to (the saved one, or the one without the slides a pick added).
-  const [undo, setUndo] = useState<{ run: (x: Draft) => Draft; label: string; slide: number; base?: Draft; sel?: number } | null>(null);
-  // The undo offer goes as soon as anything else is edited (putting the old draft back would throw that edit away), and after a few seconds.
+  // Undo and redo (history.ts). `undo` is the offer of one in the status line after a removal or an automatic addition.
+  const hist = useHistory(d, set, slide, setSlide);
+  const [undo, setUndo] = useState<{ label: string; sel?: number; base?: Draft } | null>(null);
+  // The offer goes as soon as anything else is edited (it would undo that instead), and after a few seconds.
   useEffect(() => {
     if (!undo) return;
     if (!undo.base) setUndo((u) => (u && !u.base ? { ...u, base: d } : u));
@@ -629,7 +631,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     if (!undo) return;
     const id = window.setTimeout(() => setUndo(null), 6000);
     return () => clearTimeout(id);
-  }, [undo?.run]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [undo?.label, undo?.sel]); // eslint-disable-line react-hooks/exhaustive-deps
   const [want, setWant] = useState<number | null>(null);
   const addOne = () => {
     if (!spec || !canAdd(d)) return;
@@ -649,21 +651,32 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     // Stay on the page that took its place; after the last page, go to the one before.
     // Several items per frame: the frame stays (the clamp below handles a frame that went away).
     setSlide((spec.perPage ?? 1) > 1 || slide < spec.head.length + bodiesLeft ? slide : slide - 1);
-    {
-      const prev = d;
-      setUndo({ run: () => prev, label: s.slideRemoved(slide + 1), slide });
-    }
+    setUndo({ label: s.slideRemoved(slide + 1) });
   };
-  const undoNow = () => {
-    if (!undo) return;
+  /** One step back or forward. Spots can come or go with it, so anything keyed by spot is dropped. */
+  const step = (back: boolean) => {
+    if (!(back ? hist.undo() : hist.redo())) return;
     haptic();
     clearSlotState();
-    const { run, slide: at, sel: sl } = undo;
-    set(run);
-    setSlide(at);
-    if (sl !== undefined) setSel(sl);
     setUndo(null);
   };
+  const undoNow = () => {
+    const sl = undo?.sel;
+    step(true);
+    if (sl !== undefined) setSel(sl);
+  };
+  const histButtons = (
+    // preventDefault on the press: a text field keeps its focus, so the keyboard stays up.
+    <div className="v2-hist" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
+      {([true, false] as const).map((back) => (
+        <button key={String(back)} className="v2-hbtn" aria-label={back ? s.undo : s.redo} title={back ? s.undo : s.redo} disabled={back ? !hist.canUndo : !hist.canRedo} onClick={() => step(back)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden style={back ? undefined : { transform: 'scaleX(-1)' }}>
+            <path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 -1.5)" />
+          </svg>
+        </button>
+      ))}
+    </div>
+  );
   const putSpare = (k: number) => {
     const r = placeSpare(d, k, wordSet(d));
     if (!r) return toast(s.spareNoRoom);
@@ -705,12 +718,17 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     // A variable-slide post grows to hold the photos (up to its most slides): "Added 2 slides for your photos · Undo".
     let at = d;
     let added: string[] = [];
+    // The slides a pick adds and the photos that fill them are one step.
+    const pick = 'pick' + Date.now();
     if (seqOn) {
       const g = growFor(d, Math.min(files.length, maxSlots(d)), wordSet(d));
       at = g.d;
       added = g.ids;
       // From the latest draft, not the one this render saw.
-      if (added.length) set((x) => growFor(x, Math.min(files.length, maxSlots(x)), wordSet(x)).d);
+      if (added.length) {
+        hist.join(pick);
+        set((x) => growFor(x, Math.min(files.length, maxSlots(x)), wordSet(x)).d);
+      }
     }
     // Photos beyond the spots the post can offer are kept as "Not in your post", never laid over a photo already placed.
     const list = files.slice(0, seqOn ? maxSlots(at) : cap);
@@ -730,6 +748,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       // A photo that fails to open is skipped; the rest still go in. A few at a time, so the full-size decodes do not pile up.
       const imgs = await loadFiles(list, sideFor(at.raw.length));
       if (imgs.some((i) => !i)) setLoadError(true);
+      if (added.length) hist.join(pick);
       set((x) => {
         const raw = [...x.raw];
         const crop = [...(x.crop ?? [])];
@@ -747,11 +766,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         });
         return applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) });
       });
-      if (added.length) {
-        const ids = added;
-        // Undo takes the added slides back out (their photos wait in "Not in your post"); photos in spots that were already empty stay.
-        setUndo({ run: (x) => ids.reduce((y, id) => removeSlide(y, id), x), label: s.slidesAdded(ids.length), slide });
-      }
+      if (added.length) setUndo({ label: s.slidesAdded(added.length) });
     } finally {
       setBusy([]);
     }
@@ -802,7 +817,6 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   /** A: take a photo out of its spot (the sample shows again); the one-step undo brings it back. */
   function removePhoto(i: number) {
     haptic();
-    const prev = d;
     setSel(null);
     set((x) => {
       const raw = [...x.raw];
@@ -811,7 +825,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       crop[i] = 'auto';
       return applyAuto({ ...x, raw, crop });
     });
-    setUndo({ run: () => prev, label: t2.removed, slide, sel: i });
+    setUndo({ label: t2.removed, sel: i });
   }
 
   function pickFilter(id: FilterId) {
@@ -2808,12 +2822,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {saveSignal}
           </span>
         </span>
+        {histButtons}
         {desktop && (
           <button className="v2-hbtn q" aria-pressed={howOpen} aria-label={t2.how} title={t2.how} onClick={() => (haptic(), setCoach(false), setHowOpen((x) => !x))}>
             ?
           </button>
         )}
-        <button className="v2-hbtn" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
+        <button className="v2-hbtn v2-replay" aria-label={t2.replay} title={t2.replay} onClick={() => (haptic(), replayAt(0))}>
           ↻
         </button>
         {/* Creator R1 (D): the header button of a Creator post is "Share" and opens the Share sheet by target (screens 18/19); Personal keeps "Preview". */}
@@ -2822,6 +2837,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         </button>
       </header>
       <div className="v2-stage" ref={outerRef}>
+        {/* The header is away while the keyboard is up: the arrows move onto the picture's corner. */}
+        {kb && histButtons}
         <div className={'v2-fit' + (fitH ? ' hug' : '')} ref={stageRef} style={fitH ? { flex: 'none', height: fitH } : undefined}>
           <div
             className={'v2-prev' + (cropU ? ' crop' : '')}

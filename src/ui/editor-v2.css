@@ -204,6 +204,44 @@ html[lang='hi'] .v2-preview {
 }
 
 /* Stage: the preview takes all the room the dock leaves, and scales (never scrolls away). */
+/* Undo and redo: one pair of thumb-size arrows with no gap between them; greyed out when there is nothing to do. */
+.v2-hist {
+  flex: none;
+  display: flex;
+}
+.v2-hbtn:disabled {
+  opacity: 0.3;
+}
+.editor.v2.kb .v2-stage > .v2-hist {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + var(--sp-1));
+  right: var(--sp-2);
+  z-index: 6;
+  border-radius: 999px;
+  background: var(--raised);
+}
+/* Small phones: less air in the header so the title keeps room. */
+@media (max-width: 420px) {
+  .v2-top {
+    gap: var(--sp-1);
+  }
+  .v2-top .v2-preview {
+    padding: 0 var(--sp-3);
+  }
+  .v2-sub {
+    white-space: nowrap;
+  }
+  /* One thing at a time under the title: while saving has something to say, the photo count steps aside. */
+  .v2-sub:has(.v2-sig) > b {
+    display: none;
+  }
+}
+/* 360 px phones: the arrows, the title and Share do not all fit beside ↻, so ↻ steps aside (Preview still has Replay). */
+@media (max-width: 379px) {
+  .v2-top .v2-replay {
+    display: none;
+  }
+}
 .v2-stage {
   flex: 1;
   min-height: 0;
