@@ -72,7 +72,7 @@ try {
       if (was.some(Boolean)) console.log(`       in the other tree, pixels missing per slide: ${was}`);
     }
   }
-  const ways = designs.flatMap(([name, d]) => [[name, d, {}], ...(d.slides.length > 1 && !quick ? [[name + ' with 8 middle slides', d, { bodies: 8 }], [name + ', very wide photos', d, { shape: 'wide' }], [name + ', very tall photos', d, { shape: 'tall' }]] : [])]);
+  const ways = designs.flatMap(([name, d]) => [[name, d, {}], ...(d.slides.length > 1 && !quick ? [[name + ' with 8 middle slides', d, { bodies: 8 }], [name + ', one photo everywhere', d, { one: true }], [name + ', very wide photos', d, { shape: 'wide' }], [name + ', very tall photos', d, { shape: 'tall' }]] : [])]);
   for (const [name, d, how] of ways) {
     const a = await call(mine, 'save', d, how);
     const cost = (r) => `${r.ms} ms, ${r.mb} MB beside the saved slide, ${r.left} MB kept`;

@@ -21,7 +21,7 @@ async function run(file) {
   const design = JSON.parse(readFileSync(root + 'qa/design-engine/designs/' + file, 'utf8'));
   const single = design.slides.length === 1;
   const check = (what, ok, extra = '') => (ok || bad++, console.log(`${ok ? 'ok  ' : 'FAIL'} ${file}: ${what}${extra ? ' (' + extra + ')' : ''}`));
-  const inject = `\nimport { compileDesign } from '../engine/design/compile';\nTEMPLATES[TEMPLATES.findIndex((t) => t.id === 'w5-album')] = compileDesign(${JSON.stringify({ ...design, id: 'w5-album' })});\n`;
+  const inject = `\nimport { compileLive } from '../engine/design/register';\nTEMPLATES[TEMPLATES.findIndex((t) => t.id === 'w5-album')] = compileLive([null, { id: 'broken', schema: 1, slides: [{}] }, ${JSON.stringify({ ...design, id: 'w5-album' })}])[0];\n`;
   const server = await createServer({ root, base: '/', logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, plugins: [{ name: 'test-design', enforce: 'pre', transform: (code, id) => (id.endsWith('/src/templates/index.ts') ? code + inject : null) }] });
   await server.listen();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
@@ -35,7 +35,7 @@ async function run(file) {
     await canvas.waitFor();
     const pic = async () => (await page.waitForTimeout(1800), canvas.evaluate((c) => c.toDataURL()));
     const start = await pic();
-    check('opens in the editor', true);
+    check('the app starts beside two broken designs, and the design opens', true);
     await page.screenshot({ path: `${shots}/${file}-open.png` });
 
     const many = page.locator('input[type=file][multiple]').first();
@@ -54,6 +54,18 @@ async function run(file) {
       await rm.click();
       await page.waitForTimeout(600);
       check('add and remove a slide', n1 === n0 + 1 && (await count()) === n0, `${n0} → ${n1} → ${await count()}`);
+      const undo = page.getByRole('button', { name: /^Undo/ }).first();
+      const before = await pic();
+      const step = async (chip, what, n) => {
+        await chip.click();
+        await page.waitForTimeout(600);
+        const changed = await count();
+        await undo.click({ timeout: 4000 });
+        const back = await pic();
+        check(`undo after ${what}`, changed === n && (await count()) === n0 && back === before, `${n0} → ${changed} → ${await count()}`);
+      };
+      await step(add, 'an add', n0 + 1).catch((e) => check('undo after an add', false, e.message.split('\n')[0]));
+      await step(rm, 'a remove', n0 - 1).catch((e) => check('undo after a remove', false, e.message.split('\n')[0]));
     } else check('a single post cannot add or remove', (await add.getAttribute('aria-disabled')) === 'true');
 
     // Drag the photo under a point of the live slide; does the picture change?
@@ -87,6 +99,13 @@ async function run(file) {
     await input.fill('एक नई शाम');
     await input.blur();
     const typed = await pic();
+    await input.fill('चाँदनी रात में छत पर बैठे हम सब दोस्त पुराने गीत गाते रहे और सुबह तक बातें चलती रहीं');
+    await input.blur();
+    check('long Hindi is drawn', (await pic()) !== typed);
+    await page.screenshot({ path: `${shots}/${file}-hindi.png` });
+    await input.fill('एक नई शाम');
+    await input.blur();
+    await page.waitForTimeout(300);
     check('words edit', typed !== word0);
     const lang = await page.evaluate(async ([single]) => {
       const { setOf } = await import('/src/ui/seqEdit.ts');

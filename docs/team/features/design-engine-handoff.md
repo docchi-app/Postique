@@ -29,3 +29,9 @@
 - Photo export draws a design's slide with 300 units of room (`design/slide.ts`). The video pan and thumbnails still draw it without: a few edge pixels can differ there.
 - After an add or remove, `design/pull.ts` moves a crossing print inside its own slide. It can then lie over that slide's own parts.
 - Not checked: swapping two photos by hand in the editor, adding a slide from a single post (not possible), real phones, iOS canvas limits on export, Trending and search.
+
+## Review fixes (after 81dee35)
+- Done: M2 (`waitOf` in `parts.ts`, and everything settled at the saved moment in `compile.ts`), S1 (`register.ts`, `compileLive`), M3 (`shape.ts`, `qa/design-engine/live.json`, `check.mjs --add`), S2 (`pull.ts`, five hard cases in `joins.mjs`).
+- S3 is only partly done: the canvas ends where the slide's parts end (44 to 62 MB instead of always 62), about 10% faster. With 0 differing pixels no more was found. Painting only the slide itself (a clip in `slide.ts`) took about half the time, but pixels changed on 4 of 8 designs; how much they changed was not measured. Moving the canvas start changes pixels by up to 2 of 255.
+- `src/templates/designs/index.ts` is new here and in feat/design-six: when merging, put the six in `LIVE`, keep `DESIGNS = compileLive(LIVE)`, then run `check.mjs --add`.
+- Nothing runs `check.mjs` in the deploy yet.
