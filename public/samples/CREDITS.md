@@ -103,3 +103,15 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `bowl-masala.232903` (thumb/, full/) | https://unsplash.com/photos/a-bowl-of-food-with-meat-and-cheese-FAjiQN9xowE | Ananthan Chithiraikani | Unsplash License | 2026-12-23 |
 | `bowl-red-curry.57ba22` (thumb/, full/) | https://unsplash.com/photos/a-bowl-of-red-curry-next-to-a-bowl-of-rice-and-a-bowl-of-soup-PPgBVHj0ecQ | shibani Mishra | Unsplash License | 2026-12-23 |
 | `bowl-fry-rice.cc0c3f` (thumb/, full/) | https://unsplash.com/photos/spicy-chicken-and-rice-dish-with-lime-and-curry-leaves-b3kpd1Eq0_I | Syed Hussaini | Unsplash License | 2026-12-23 |
+| `move-in-door.28ae2f` (thumb/, full/) | https://unsplash.com/photos/couple-carrying-moving-boxes-into-a-new-home-vV5iOAidkQE | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `move-in-keys.b93b42` (thumb/, full/) | https://unsplash.com/photos/couple-happily-moving-into-a-new-home-x8l4lN6-xd0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `move-in-box.f9bfd2` (thumb/, full/) | https://unsplash.com/photos/couple-holding-moving-boxes-and-plant-k9_AOod2Mj0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `move-in-kiss.64243d` (thumb/, full/) | https://unsplash.com/photos/couple-kissing-while-holding-a-small-wooden-house-fKPmtXH8xBs | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `move-in-floor.34843a` (thumb/, full/) | https://unsplash.com/photos/couple-sitting-on-floor-surrounded-by-moving-boxes-pyMjFpH8USU | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-her-phone.6f2e7b` (thumb/, full/) | https://unsplash.com/photos/woman-watching-video-on-smartphone-with-her-phone-IKgk1W-DuBU | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-them-laptop.b9ebe5` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-video-calling-with-family-at-home-H-n8347I6P0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-her-sofa.73f693` (thumb/, full/) | https://unsplash.com/photos/young-woman-using-smartphone-on-sofa-Lc7jhseTes4 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-them-table.62e8e2` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-smiling-while-looking-at-laptop-together-XIdcEnBVHfI | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-her-laugh.dbdfe4` (thumb/, full/) | https://unsplash.com/photos/woman-smiles-while-video-chatting-on-phone-zD80D_--jJ0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-them-dance.f17664` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-them-wave.248cc9` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY | Vitaly Gariev | Unsplash License | 2026-12-23 |

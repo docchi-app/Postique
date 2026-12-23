@@ -415,5 +415,53 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
  "bowl-fry-rice": {
   "by": "Syed Hussaini",
   "page": "https://unsplash.com/photos/spicy-chicken-and-rice-dish-with-lime-and-curry-leaves-b3kpd1Eq0_I"
+ },
+ "move-in-door": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-carrying-moving-boxes-into-a-new-home-vV5iOAidkQE"
+ },
+ "move-in-keys": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-happily-moving-into-a-new-home-x8l4lN6-xd0"
+ },
+ "move-in-box": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-holding-moving-boxes-and-plant-k9_AOod2Mj0"
+ },
+ "move-in-kiss": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-kissing-while-holding-a-small-wooden-house-fKPmtXH8xBs"
+ },
+ "move-in-floor": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-sitting-on-floor-surrounded-by-moving-boxes-pyMjFpH8USU"
+ },
+ "call-her-phone": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/woman-watching-video-on-smartphone-with-her-phone-IKgk1W-DuBU"
+ },
+ "call-them-laptop": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-video-calling-with-family-at-home-H-n8347I6P0"
+ },
+ "call-her-sofa": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/young-woman-using-smartphone-on-sofa-Lc7jhseTes4"
+ },
+ "call-them-table": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-smiling-while-looking-at-laptop-together-XIdcEnBVHfI"
+ },
+ "call-her-laugh": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/woman-smiles-while-video-chatting-on-phone-zD80D_--jJ0"
+ },
+ "call-them-dance": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo"
+ },
+ "call-them-wave": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY"
  }
 };

@@ -1341,5 +1341,161 @@
       "y": 0.5
     },
     "alt": "Fried chicken on yellow rice, on a patterned plate"
+  },
+  {
+    "id": "move-in-door",
+    "page": "https://unsplash.com/photos/couple-carrying-moving-boxes-into-a-new-home-vV5iOAidkQE",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.42,
+      "y": 0.3
+    },
+    "alt": "A couple walking in with a box and a plant, looking at each other"
+  },
+  {
+    "id": "move-in-keys",
+    "page": "https://unsplash.com/photos/couple-happily-moving-into-a-new-home-x8l4lN6-xd0",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.62,
+      "y": 0.35
+    },
+    "alt": "A man holding up house keys, a woman laughing beside him"
+  },
+  {
+    "id": "move-in-box",
+    "page": "https://unsplash.com/photos/couple-holding-moving-boxes-and-plant-k9_AOod2Mj0",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.35
+    },
+    "alt": "A couple laughing, carrying a box and a plant"
+  },
+  {
+    "id": "move-in-kiss",
+    "page": "https://unsplash.com/photos/couple-kissing-while-holding-a-small-wooden-house-fKPmtXH8xBs",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.35
+    },
+    "alt": "A couple kissing, holding a small wooden house"
+  },
+  {
+    "id": "move-in-floor",
+    "page": "https://unsplash.com/photos/couple-sitting-on-floor-surrounded-by-moving-boxes-pyMjFpH8USU",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.45
+    },
+    "alt": "A couple sitting on the floor among moving boxes"
+  },
+  {
+    "id": "call-her-phone",
+    "page": "https://unsplash.com/photos/woman-watching-video-on-smartphone-with-her-phone-IKgk1W-DuBU",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.6,
+      "y": 0.35
+    },
+    "alt": "A woman from behind, looking at her family on a phone"
+  },
+  {
+    "id": "call-them-laptop",
+    "page": "https://unsplash.com/photos/elderly-couple-video-calling-with-family-at-home-H-n8347I6P0",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.4,
+      "y": 0.6
+    },
+    "alt": "An older couple from behind, their family on a laptop"
+  },
+  {
+    "id": "call-her-sofa",
+    "page": "https://unsplash.com/photos/young-woman-using-smartphone-on-sofa-Lc7jhseTes4",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.6,
+      "y": 0.45
+    },
+    "alt": "A woman on a sofa reading her phone"
+  },
+  {
+    "id": "call-them-table",
+    "page": "https://unsplash.com/photos/elderly-couple-smiling-while-looking-at-laptop-together-XIdcEnBVHfI",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.4
+    },
+    "alt": "An older couple at a laptop on a table"
+  },
+  {
+    "id": "call-her-laugh",
+    "page": "https://unsplash.com/photos/woman-smiles-while-video-chatting-on-phone-zD80D_--jJ0",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.45
+    },
+    "alt": "A woman laughing on a video call"
+  },
+  {
+    "id": "call-them-dance",
+    "page": "https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.35,
+      "y": 0.4
+    },
+    "alt": "An older couple dancing in their living room"
+  },
+  {
+    "id": "call-them-wave",
+    "page": "https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.4
+    },
+    "alt": "An older couple smiling and waving at the camera"
   }
 ]
