@@ -1,11 +1,11 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 ~01:45 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~01:55 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, 01:45 IST)
+## Running (24 Dec, 01:55 IST)
 Bugs
 - Merged locally, checks pass, goes to main with the next push: fix/android-smoke (emulator renderer crash, no sign of a phone problem; green run 51424167996) and fix/known-bugs-1 (caption name, letter colour, photo pulse, long price). Branch copy: lead/fixes-24dec.
 - Owner's screenshots 24 Dec: Look sheet LAYOUT buttons overlap (Before / after), preview sits low with no sheet open. `session_01DKV8rh7pjSJD4UecVFRzPj`, fix/creator-editor-layout.
@@ -13,9 +13,10 @@ Editing (spec: features/basic-editing-spec.md; state: features/edit-place-handof
 - Single posts: live, main e2884c30, Pages passed (D-106). Owner tests later: owner-test-list.md.
 - Carousels, slice 4: 4-2b checks `session_01DKV8rjpdxPiG1M74t1QwhX`, feat/edit-slides. Creator engine proven (feat/edit-slides-creator @ 02351cd0, pixel gate 0 of 2754). Next: merge the two, small session for the Creator screen switch (canPlace), Review DA, test app, owner's OK. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read.
 Design engine (features/design-engine.md, features/design-composer-spec.md; D-104, D-105)
-- FACE PROBLEM blocks batch 1: with ordinary photos all six designs put a face on a slide join. Likely cause: the face finder skips wide photos, so joinCrop() has nothing to work with. `session_01DKV8rhvJDzZ3iE4U7jW2Ng`, feat/design-faces. Then the owner sees the six with faces.
-- One branch for the app: `session_01DKV8rh7SRCAp6mGidnr3c8`, feat/design-app = design-six + main + design-engine @ 9660c63 + design-parts @ fc00228, plus the failures left on design-six.
-- Judge: `session_01DKV8rfqyDSzFjF148jcKGY`, feat/design-judge-2.
+- Faces on slide joins: cause fixed (engine did not know faces in wide photos), cuts 7 to 1; last part (0.6 scores, user's drag wins, strips for the owner) `session_01DKV8rgMfenJK8ERo9WdQ5n`, feat/design-faces. Then the owner sees the six with faces (D-107: no Indian faces).
+- The six in the app: feat/design-app (12/12 open, photos, add, type, reopen; 84 older designs unchanged). Saving and picture check, plus the judge merge: `session_01DKV8rkHPYfXQXmKbsNEpkp`. None of the six samples shows a recognisable face (all photos looked at).
+- Judge done: feat/design-judge-2 @ 84b32636, 13 of 13 bad designs rejected, five of the six pass; Six yards slide 3 "2" too pale, being fixed. Lookalike 0.55 on Six yards is a warning only.
+- Owner to OK: Udaipur slide 3 is now four friends at sunset (was a photo with birds).
 - After: composer slice 3 studio kit, batch 1 (12) beside 5 photo reader, 6 screens, 7 owner's phone pass.
 - Open: painting only the slide itself halves saving time but changes pixels on 4 of 8 designs; measure first. Live designs are frozen: changed photo spots or word keys need a new id.
 
