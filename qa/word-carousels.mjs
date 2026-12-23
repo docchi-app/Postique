@@ -41,6 +41,14 @@ const pinch = async (r, to) => {
   await touch('touchEnd');
   await pause(600);
 };
+/**
+ * The first of `ys` where a finger at `x` is on the picture itself: not on the selected words, not on one of their handles (44 px, they
+ * stick out of the ring, and a swipe from there sizes the words) and not where the preview is cut off.
+ */
+const photoAt = (x, ys) => page.evaluate(([x, ys]) => {
+  const r = document.querySelector('.v2-outline.words')?.getBoundingClientRect();
+  return ys.find((y) => document.elementFromPoint(x, y)?.closest('.v2-prev .live') && !(r && x > r.x - 8 && x < r.right + 8 && y > r.y - 8 && y < r.bottom + 8));
+}, [x, ys]);
 const words = async () => (await page.locator('.v2-bar .v2-tool:nth-child(2).on').count()) || (await page.locator('.v2-bar .v2-tool:nth-child(2)').click(), await pause(900));
 const blur = async () => (await page.evaluate(() => document.activeElement?.blur()), await pause(700));
 const tapAt = async (r) => (await page.touchscreen.tap(r.cx, r.cy), await pause(500), await blur());
@@ -209,9 +217,10 @@ for (const name of names) {
       t(`slide ${i}: redo of the side pull or drag`, near(at_, last, 2), `${say(last)} and ${say(at_)}`);
       // swipe beside the words
       const c = await rect('.preview');
-      const y = last.cy > c.cy ? c.y + c.h * 0.15 : c.y + c.h * 0.85;
-      await drag(c.cx + at * 60, y, -at * 130, 0);
-      t(`slide ${i}: a swipe turns the slide and lets go`, (await slide()) !== i && !(await knobs()), await slide());
+      const x = c.cx + at * 60;
+      const y = await photoAt(x, (last.cy > c.cy ? [0.15, 0.25, 0.85, 0.75, 0.95] : [0.85, 0.75, 0.15, 0.25, 0.95]).map((v) => c.y + c.h * v));
+      await drag(x, y ?? c.cy, -at * 130, 0);
+      t(`slide ${i}: a swipe turns the slide and lets go`, y !== undefined && (await slide()) !== i && !(await knobs()), await slide());
       done.push({ i, key: f.key, before, last });
     }
     await words();
