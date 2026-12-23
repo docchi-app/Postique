@@ -224,7 +224,7 @@ const reopen = async () => {
   await page.waitForSelector('.dc[data-draft], .grid .card');
   await pause(900);
   await openDraftCard(page, 0);
-  await page.waitForSelector('.editor.v2 .a-sheet');
+  await page.waitForSelector('.editor.v2 .v2-bar');
   await pause(1500);
 };
 const pick = async (q) => (await words(), await goTo(), await q.focus(), await page.evaluate(() => document.activeElement?.blur()), await pause(1200));
@@ -259,7 +259,7 @@ const parts = {
   async shared() {
     const key = process.argv[5] || 'label';
     // on the print the label is written twice and stays (see `locked`)
-    if (key === 'label' && id.startsWith('cr-newin')) await frameTo(hi ? 'फटा' : 'Torn');
+    if (key === 'label' && id.startsWith('cr-newin')) await frameTo(process.env.FRESH ? (hi ? 'स्कैलप' : 'Scallop') : hi ? 'फटा' : 'Torn'); // (a saved post does not keep Torn: codec.ts takes the job's own frames only)
     await words();
     await goTo();
     const q = page.locator(`.v2 .words [data-key="${key}"]`).first();
@@ -292,7 +292,7 @@ const parts = {
     const back = await screen();
     for (let i = 0; i < n; i++) { const r = await compare(was[i], back[i]); ok(`slide ${i + 1}: undo puts them back`, same(r), `${num(r.all)}, against the moved ${num((await compare(now[i], back[i])).all)}, ${r.box ?? ''}`); }
     if (process.env.DUMP) for (const [k, v] of Object.entries({ was, now, back })) fs.writeFileSync(`${process.env.DUMP}/${k}.png`, Buffer.from(v[0], 'base64'));
-    const anew = async (then) => { await reopen(); const now = await screen(); for (let i = 0; i < n; i++) { const r = await compare(then[i], now[i]); ok(`slide ${i + 1}: after ${fresh}, as the post opened anew`, same(r), `${num(r.all)} ${r.box ?? ''}`); } };
+    const anew = async (then) => { const old = say(slideRect); await reopen(); slideRect = undefined; const now = await screen(); console.log(`     the slide on the screen: ${old}, opened anew ${say(slideRect)}`); if (process.env.DUMP) [then[0], now[0]].forEach((v, k) => fs.writeFileSync(`${process.env.DUMP}/anew${k}.png`, Buffer.from(v, 'base64'))); for (let i = 0; i < n; i++) { const r = await compare(then[i], now[i]); ok(`slide ${i + 1}: after ${fresh}, as the post opened anew`, same(r), `${num(r.all)} ${r.box ?? ''}`); } };
     if (fresh === 'undo') return anew(back);
     await hist(1);
     const again = await screen();
@@ -367,7 +367,7 @@ const parts = {
     }
     if (only && only !== 'two') return;
     const n = await slideCount();
-    await page.locator('.v2-bar .v2-tool').nth(0).click();
+    if (!(await page.locator('.v2-bar .v2-tool:nth-child(1).on').count())) await page.locator('.v2-bar .v2-tool').nth(0).click();
     await pause(1200);
     const two = page.locator('.cr-pn:visible', { hasText: /^2$/ });
     ok('2 per frame is offered', (await two.count()) === 1);
