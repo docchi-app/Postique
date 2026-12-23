@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "id": "d-bad-no-swipe",
+ "name": "no-swipe",
+ "nameHi": "no-swipe",
+ "paper": "#F4EFE4",
+ "ink": "#1C1A17",
+ "accent": "#B3402A",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 30,
+     "y": 30,
+     "w": 300,
+     "h": 300
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 20,
+     "y": 100,
+     "w": 320,
+     "h": 240
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 60,
+     "y": 60,
+     "w": 230,
+     "h": 340
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "mehndi-face",
+  "couple-fingers",
+  "haldi-hands"
+ ]
+}

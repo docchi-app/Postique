@@ -10,6 +10,7 @@ import { SAMPLES, loadSample, sampleImg } from '../../src/engine/samples';
 import type { Img, SeqSlide, Template } from '../../src/engine/types';
 import { DEFAULT_TYPE } from '../../src/engine/typestyle';
 import { facePhotos, findAll } from './faces';
+import { judge } from './faults';
 
 export type Set = 'en' | 'hindi' | 'plain' | 'faces';
 /** A sample made to look like an ordinary phone photo: upright 3:4 or wide 4:3, off-centre, flat, a little yellow, noisy. No crop help comes with it. */
@@ -80,10 +81,7 @@ const api = {
     return jpg((await draw(compileDesign(d), set, k)).c);
   },
   find: findAll,
-  async faults(d: Design) {
-    const f = await import('./faults');
-    return { shape: await f.shapeFaults(d), face: await f.faceFaults(d) };
-  },
+  judge,
   notes: wordNotes,
   /** Every slide drawn alone (as it is saved), against the same slide in the strip: the number of differing pixels. */
   async alone(d: Design) {
