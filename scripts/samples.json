@@ -1276,5 +1276,109 @@
       "y": 0.4
     },
     "alt": "A smiling greengrocer, hand on hip, in front of crates of apples"
+  },
+  {
+    "id": "selfie-shout",
+    "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-HD34Wd6Jjqc",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.47,
+      "y": 0.55
+    },
+    "alt": "A crowd of friends in a selfie, the one in front shouting"
+  },
+  {
+    "id": "selfie-notready",
+    "page": "https://unsplash.com/photos/friends-taking-a-selfie-on-a-rooftop-party-OKdqgLi1k4c",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.55,
+      "y": 0.55
+    },
+    "alt": "Friends round a table laughing before the selfie is ready"
+  },
+  {
+    "id": "selfie-blink",
+    "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-q3335Xue5RM",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.46,
+      "y": 0.45
+    },
+    "alt": "A group selfie in which one person has blinked"
+  },
+  {
+    "id": "selfie-thumb",
+    "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-Y8XxrkzwdyI",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "A group selfie with a finger across the lens"
+  },
+  {
+    "id": "selfie-wave",
+    "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-zDoziPJtuaQ",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.55
+    },
+    "alt": "Friends waving in a selfie on a rooftop"
+  },
+  {
+    "id": "selfie-best",
+    "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-lduvdZrxQm0",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.53,
+      "y": 0.45
+    },
+    "alt": "A group selfie with everyone laughing in low sun"
+  },
+  {
+    "id": "selfie-table",
+    "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-9WhfRg6az6g",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.55
+    },
+    "alt": "Friends round a table making signs for a selfie"
+  },
+  {
+    "id": "selfie-pout",
+    "page": "https://unsplash.com/photos/diverse-group-of-friends-taking-a-selfie-outdoors-selfie-rLemzQ0FDxY",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.5
+    },
+    "alt": "Friends pulling faces in a selfie"
   }
 ]

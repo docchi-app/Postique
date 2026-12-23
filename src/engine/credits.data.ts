@@ -395,5 +395,37 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
  "shop-greengrocer": {
   "by": "Alice Qu",
   "page": "https://unsplash.com/photos/man-in-grocery-store-produce-aisle-YppjesMjsWU"
+ },
+ "selfie-shout": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-HD34Wd6Jjqc"
+ },
+ "selfie-notready": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/friends-taking-a-selfie-on-a-rooftop-party-OKdqgLi1k4c"
+ },
+ "selfie-blink": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-q3335Xue5RM"
+ },
+ "selfie-thumb": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-Y8XxrkzwdyI"
+ },
+ "selfie-wave": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-zDoziPJtuaQ"
+ },
+ "selfie-best": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-lduvdZrxQm0"
+ },
+ "selfie-table": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-9WhfRg6az6g"
+ },
+ "selfie-pout": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/diverse-group-of-friends-taking-a-selfie-outdoors-selfie-rLemzQ0FDxY"
  }
 };

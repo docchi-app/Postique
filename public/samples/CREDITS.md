@@ -98,3 +98,11 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `loom-hands.28d718` (thumb/, full/) | https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/ | aiworldexplore | Pixabay Content License | 2026-12-23 |
 | `bangle-help.d84253` (thumb/, full/) | https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/ | Pulivinod | Pixabay Content License | 2026-12-23 |
 | `shop-greengrocer.3b005d` (thumb/, full/) | https://unsplash.com/photos/man-in-grocery-store-produce-aisle-YppjesMjsWU | Alice Qu | Unsplash License | 2026-12-23 |
+| `selfie-shout.ffd684` (thumb/, full/) | https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-HD34Wd6Jjqc | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-notready.ecfb65` (thumb/, full/) | https://unsplash.com/photos/friends-taking-a-selfie-on-a-rooftop-party-OKdqgLi1k4c | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-blink.670c19` (thumb/, full/) | https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-q3335Xue5RM | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-thumb.b9dcfc` (thumb/, full/) | https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-Y8XxrkzwdyI | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-wave.6e6315` (thumb/, full/) | https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-zDoziPJtuaQ | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-best.c1355e` (thumb/, full/) | https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-lduvdZrxQm0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-table.349aec` (thumb/, full/) | https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-9WhfRg6az6g | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-pout.f897b7` (thumb/, full/) | https://unsplash.com/photos/diverse-group-of-friends-taking-a-selfie-outdoors-selfie-rLemzQ0FDxY | Vitaly Gariev | Unsplash License | 2026-12-23 |
