@@ -212,8 +212,11 @@ export function compileDoc(doc: TemplateDoc): Template {
       const page: PageData = { kind: pg.kind, index: i, count, recap, pages: bodyItems, items, shared: shownText(pageWords(a.text, pg.kind), c.show), fixed: Array.from({ length: fx }, (_, k) => ({ photo: a.photos[k], sharp: !!c.sharp[k] })) };
       a.ctx.save();
       drawing.slide = i;
-      drawPage(a.ctx, doc, pg.kind === 'head' ? doc.head : pg.kind === 'tail' ? doc.tail : doc.body, page, c, th, i, { t: a.t, beat: a.beat });
-      drawing.slide = undefined;
+      try {
+        drawPage(a.ctx, doc, pg.kind === 'head' ? doc.head : pg.kind === 'tail' ? doc.tail : doc.body, page, c, th, i, { t: a.t, beat: a.beat });
+      } finally {
+        drawing.slide = undefined;
+      }
       a.ctx.restore();
     });
   };

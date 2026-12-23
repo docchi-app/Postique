@@ -48,10 +48,13 @@ const shot = async (n) => process.env.SHOTS && (await page.screenshot({ path: `$
 await page.goto(URL_);
 await page.evaluate(() => { localStorage.setItem('postique.dev.creator', '1'); localStorage.setItem('postique.dev.hooks', '1'); localStorage.setItem('postique.homeSide', 'creator'); });
 await page.reload();
-await page.locator(`[data-tid^="${id}"]`).first().click({ timeout: 15000 });
+// Home has one card per job: the Status of a job is picked in the editor
+const job = id.replace(/-status916$/, '');
+await page.locator(`[data-tid^="${job}"]`).first().click({ timeout: 15000 });
 await page.waitForSelector('.editor.v2 .a-sheet', { timeout: 15000 });
 await addPhotos(page, Number(process.env.PHOTOS || 4));
 await pause(1500);
+if (job !== id) (await page.locator('.vp.cr .vp-b:visible').nth(1).click(), await pause(1500));
 let box, home, moved, big, last;
 /** Fills the words, picks them, and moves, sizes and wraps them with fingers. */
 async function moveWords() {
@@ -157,7 +160,12 @@ async function save(video) {
   await page.waitForSelector('.shd');
   await pause(1500);
   await shot('share');
-  await page.locator('.shd-tile, .shd-row, .shd-lead', { hasText: hi ? /सेव/ : /Save/ }).last().click();
+  // 'Save' always writes the job's first format (the Post): a Status is sent from its own button, as photos
+  if (job === id) await page.locator('.shd-tile, .shd-row, .shd-lead', { hasText: hi ? /सेव/ : /Save/ }).last().click();
+  else {
+    if (!video) await page.getByRole('button', { name: 'Photo instead' }).click();
+    await page.locator('.shd-lead').first().click();
+  }
   await page.waitForSelector('.shd-busy', { timeout: 15000 }).catch(() => undefined);
   await page.waitForFunction(() => !document.querySelector('.shd-busy'), null, { timeout: 400000 });
   await pause(2500);
@@ -302,7 +310,7 @@ const parts = {
   },
   async locked() {
     /** Taps the words of `q`, then drags them: nothing may move. */
-    const stays = async (name, q, text, why = reason) => {
+    const stays = async (name, q, text, why = reason, own = /./) => {
       await words();
       await goTo();
       await typed(q, text);
@@ -329,7 +337,8 @@ const parts = {
       ok(`${name}: a drag leaves them`, same(d), `${num(d.all)} ${d.box ?? ''}`);
       await css.evaluate((e) => e.remove());
       const kept = await places();
-      ok(`${name}: no place is kept`, kept === '', kept);
+      // `own`: another check's waiting place may be there
+      ok(`${name}: no place is kept`, kept !== 'no draft' && !kept.split(' ').some((k) => own.test(k)), kept);
     };
     const only = process.env.ONLY;
     if (!only || only === 'price') await stays('price', page.locator(process.argv[5] ? `.v2 [data-key="${process.argv[5]}"]` : '.v2 .words [data-key$=".price"]').first(), '499');
@@ -375,7 +384,7 @@ const parts = {
     await two.click();
     await pause(1500);
     ok('2 per frame: fewer slides', (await slideCount()) === Math.ceil(n / 2), `${n} to ${await slideCount()}`);
-    await stays('name at 2 per frame', page.locator('.v2 .words [data-key$=".name"]').first(), 'Blue kurta');
+    await stays('name at 2 per frame', page.locator('.v2 .words [data-key$=".name"]').first(), 'Blue kurta', reason, /\.name/);
   },
   async play() {
     const playing = async () => (await page.locator('.cr-mplay.on').count()) > 0;

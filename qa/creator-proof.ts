@@ -88,7 +88,8 @@ async function sides(id: string) {
             const k = r.w / b.w;
             if (!near(b.size * k, was.size * (from.w / was.w), 0.3)) fails.push(say + 'letter size changed');
             const end = b.area.y + b.area.h;
-            if (from.y + r.h <= end + 0.5 ? !near(r.y, from.y) : !near(r.y + r.h, end)) fails.push(say + `top ${from.y.toFixed(1)} to ${r.y.toFixed(1)}, bottom ${(r.y + r.h).toFixed(1)} of ${end}`);
+            // More rows grow away from the nearest words or edge (`pulled`): up, down or both, never leaving the area.
+            if (r.y > from.y + 0.6 || r.y + r.h < from.y + from.h - 0.6 || r.y < b.area.y - 0.6 || r.y + r.h > end + 0.6) fails.push(say + `top ${from.y.toFixed(1)} to ${r.y.toFixed(1)}, bottom ${(from.y + from.h).toFixed(1)} to ${(r.y + r.h).toFixed(1)} of ${end}`);
             if (r.y < from.y - 0.6) n.up++;
             if (side === 'right' ? !near(r.x, from.x, 1) : !near(r.x + r.w, from.x + from.w, 1)) fails.push(say + 'the other side moved');
             const seen = strings(preview(f)).filter((x) => x.slide === slide);
