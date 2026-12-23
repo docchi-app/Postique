@@ -623,4 +623,34 @@ async function carousels() {
   return { line: `${done.templates} templates, ${done.inks} moved slides; worst difference from the slide alone as a share of the difference from home: ${Object.entries(done.worst).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ')}`, fails };
 }
 
-Object.assign(window, { placeLab: { carousels, use, moves, rules, sizes, outputs, sheet, sheet3b, shade, speed } });
+/** One slide's lookup of its words, never cached (each run has its own words), for every slide of the longest post: ms. */
+function lookup() {
+  const out: { id: string; ms: number; slide: number; fields: number }[] = [];
+  let salt = 0;
+  for (const t of TEMPLATES.filter((x) => x.seq && takesPlaces(x))) {
+    let worst = { id: t.id, ms: 0, slide: 0, fields: 0 };
+    for (const hindi of [false, true]) {
+      const base = seqInput(t, t.seq!.max, hindi);
+      const pages = slidesOf(t, base.seq!, base.text).length;
+      wordBoxes(base, 0); // fonts and pictures of the first draw
+      for (let i = 0; i < pages; i++) {
+        const ms: number[] = [];
+        let n = 0;
+        for (let k = 0; k < 3; k++) {
+          const input = { ...base, text: { ...base.text, unused: String(++salt) } }; // words never seen before, the same picture
+          const before = placeStats.finds;
+          const t0 = performance.now();
+          n = wordBoxes(input, i).length;
+          ms.push(performance.now() - t0);
+          if (placeStats.finds === before) n = -1;
+        }
+        const mid = ms.sort((a, b) => a - b)[1];
+        if (mid > worst.ms) worst = { id: t.id, ms: mid, slide: i, fields: n };
+      }
+    }
+    out.push(worst);
+  }
+  return out.sort((a, b) => b.ms - a.ms).map((w) => `${w.id} ${w.ms.toFixed(1)} (slide ${w.slide + 1}, ${w.fields} fields)`);
+}
+
+Object.assign(window, { placeLab: { lookup, carousels, use, moves, rules, sizes, outputs, sheet, sheet3b, shade, speed } });
