@@ -67,7 +67,7 @@ const MIGRATIONS: Record<number, (j: Json) => Json> = {
  */
 export const versionOf = (d: Pick<Draft, 'creator'>) => (d.creator ? 3 : 1);
 
-type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'focus' | 'sharp' | 'blocky'>;
+type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'maybe' | 'focus' | 'sharp' | 'blocky'>;
 type StoredPhoto = { p: string; info?: StoredInfo; cut?: number };
 type StoredSpare = StoredPhoto & { crop: CropBias; pan?: Pan };
 
@@ -123,7 +123,7 @@ export function filesOf(d: Draft): File[] {
 
 const keepInfo = (i?: PhotoInfo): StoredInfo | undefined =>
   // A photo that has not been looked at yet has nothing worth keeping: opening the draft looks again.
-  i && i.state === 'done' ? { ow: i.ow, oh: i.oh, refine: i.refine, kind: i.kind, faces: i.faces, focus: i.focus, sharp: i.sharp, blocky: i.blocky } : undefined;
+  i && i.state === 'done' ? { ow: i.ow, oh: i.oh, refine: i.refine, kind: i.kind, faces: i.faces, ...(i.maybe?.length ? { maybe: i.maybe } : {}), focus: i.focus, sharp: i.sharp, blocky: i.blocky } : undefined;
 
 /** `idOf` gives the stored id of a photo file (every file of the draft has one by the time the draft is encoded). */
 export function encode(d: Draft, idOf: (f: File) => string): string {

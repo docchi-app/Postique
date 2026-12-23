@@ -29,8 +29,8 @@ export function areaOf(p: FreePart): Area {
 /** What a neighbour's print must not cover: the words and the big photos. */
 export const keepOf = (parts: FreePart[]) => parts.filter((p) => p.kind === 'word' || (p.kind === 'photo' && !p.blur && !isSmall(p))).map(areaOf);
 /** Prints, tape and lines; grounds lie under everything. */
-const onTop = (p: FreePart) => p.kind === 'tape' || p.kind === 'line' || (p.kind === 'photo' && p.frame !== 'full') || (p.kind === 'sheet' && !!p.over);
-const shift = (p: FreePart, dx: number): FreePart => (p.kind === 'line' ? { ...p, x1: p.x1 + dx, x2: p.x2 + dx } : { ...p, x: p.x + dx });
+export const onTop = (p: FreePart) => p.kind === 'tape' || p.kind === 'line' || (p.kind === 'photo' && p.frame !== 'full') || (p.kind === 'sheet' && !!p.over);
+export const shift = (p: FreePart, dx: number): FreePart => (p.kind === 'line' ? { ...p, x1: p.x1 + dx, x2: p.x2 + dx } : { ...p, x: p.x + dx });
 /** The part `k` times as large, seen from the point (0, cy), then moved right by `dx`. */
 function scaled(p: FreePart, k: number, cy: number, dx: number): FreePart {
   const X = (x: number) => x * k + dx;
@@ -45,8 +45,22 @@ const beside = (side: -1 | 1, keep: Area[]) => keep.map((k) => ({ ...k, x0: k.x0
 /** A slide as a neighbour: its place in the design, and its parts with shortcuts opened. */
 export type Neighbour = { at: number; parts: FreePart[] };
 
-/** The parts of design slide `at`, between the neighbours it has now, in the same order. */
+const kept = new WeakMap<FreePart[], { at: number; prev?: FreePart[]; next?: FreePart[]; out: FreePart[] }[]>();
+/** The same answer, the same array, for the same neighbours: it is asked every frame, and `clearJoins` keeps its answers by array. */
 export function pullBack(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour): FreePart[] {
+  let list = kept.get(parts);
+  if (!list) kept.set(parts, (list = []));
+  let hit = list.find((h) => h.at === at && h.prev === prev?.parts && h.next === next?.parts);
+  if (!hit) {
+    hit = { at, prev: prev?.parts, next: next?.parts, out: pull(at, parts, prev, next) };
+    if (list.length > 12) list.shift();
+    list.push(hit);
+  }
+  return hit.out;
+}
+
+/** The parts of design slide `at`, between the neighbours it has now, in the same order. */
+function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour): FreePart[] {
   let out = parts;
   for (const [side, other, far] of [[-1, prev, next], [1, next, prev]] as const) {
     // The neighbour it was drawn with: as the designer made it.

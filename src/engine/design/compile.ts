@@ -1,13 +1,14 @@
 /* A design (data) → an ordinary variable-slide Template. */
 import { grain } from '../draw';
-import { defineSeq } from '../seq';
+import { defineSeq, repeats, slideList } from '../seq';
 import { isDevanagari } from '../text';
-import type { Field, Slide, SlideArgs, SeqSpec, Template } from '../types';
+import type { Field, Img, Slide, SlideArgs, SeqSlide, SeqSpec, Template } from '../types';
 import type { SampleId } from '../samples.data';
 import { UNIT } from '../../templates/wave5/strip-b';
 import { STILL_TIME } from '../render';
 import { hindiReady } from './hindi';
 import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf } from './parts';
+import { clearJoins, nearOf } from './clear';
 import { areaOf, pullBack, type Neighbour } from './pull';
 import { isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
@@ -29,9 +30,12 @@ function reachOf(p: FreePart) {
   return Math.max(half - mid, mid + half - 360) + SHADOW;
 }
 
-type Made = { slide: Omit<Slide, 'fixed' | 'slots'>; photos: number; words: WordPart[]; reach: number };
+type Settle = (a: Pick<SlideArgs, 'i' | 'n' | 'photos' | 'blur' | 'prev' | 'next'>) => ReturnType<typeof clearJoins>;
+type Made = { slide: Omit<Slide, 'fixed' | 'slots'>; settle: Settle; photos: number; words: WordPart[]; reach: number };
 /** Each slide of the spec → its place in the design and its parts, to know a slide's neighbours after an add or a remove. */
 const placed = new WeakMap<Slide, Neighbour>();
+/** Each slide of the spec → where its parts are in a post: pulled back for new neighbours, moved to keep faces off a join. */
+const settled = new WeakMap<Slide, Settle>();
 
 function makeSlide(d: Design, at: number, group?: Field['group']): Made {
   const parts = expand(d.slides[at].parts);
@@ -55,6 +59,11 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
   const reach = Math.max(0, ...parts.map(reachOf));
   if (reach > 360 + SHADOW) bad('a part reaches more than one slide away');
 
+  const settle: Settle = (a) => {
+    const [prev, next] = [a.prev && placed.get(a.prev), a.next && placed.get(a.next)];
+    const shown = shots.map((p, i) => (p.blur || a.blur?.[i] ? undefined : a.photos[slot[i]]));
+    return clearJoins(a, pullBack(at, parts, prev, next), shown, prev, next, { id: `${d.id}/${at}`, drawn: parts });
+  };
   const slide: Made['slide'] = {
     fields: words.map((w, i): Field => ({ key: w.key, label: w.label?.[0] ?? 'Words', labelHi: w.label?.[1] ?? 'शब्द', value: w.text.en, ...(group && !i ? { group } : {}) })),
     // A blurred spot is a ground: it does not count as showing the photo big.
@@ -62,12 +71,13 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
     draw(now: SlideArgs) {
       // A saved picture shows everything in its place, whatever a type style's own motion still had to do.
       const a = now.t >= STILL_TIME ? { ...now, t: 99 } : now;
-      const moved = pullBack(at, parts, a.prev && placed.get(a.prev), a.next && placed.get(a.next));
+      const { parts: moved, moves } = settle(a);
+      const near = nearOf(a, moved, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves);
       const jobs = byPass[a.pass ?? 0];
       jobs.forEach(({ i, shot }, order) => {
         const p = moved[i];
         const wait = waitOf(p, order, jobs.length);
-        if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], wait);
+        if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], wait, near(i));
         else if (p.kind === 'sheet') drawSheet(a, p, d);
         else if (p.kind === 'tape') drawTape(a, p, d, i + 1);
         else if (p.kind === 'line') drawLine(a, p, d);
@@ -75,24 +85,26 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
       });
     },
   };
-  return { slide, photos, words, reach };
+  return { slide, settle, photos, words, reach };
 }
 
+/** Where the parts of slide `i` are in this post, `overhang` and the tests ask: after `pullBack` and `clearJoins`, in the design's order. */
+export function partsNow(tpl: Template, seq: SeqSlide[], photos: Img[], i: number): FreePart[] {
+  const list = slideList(tpl, seq);
+  const settle = list[i] && settled.get(list[i].slide);
+  return settle ? settle({ i, n: list.length, photos: list[i].slots.map((s) => photos[s]), blur: repeats(list, photos)[i], prev: list[i - 1]?.slide, next: list[i + 1]?.slide }).parts : [];
+}
 /** How far (design units) the parts seen on slide `i` run past its right edge, for drawing it alone without cutting one (slide.ts). */
-export function overhang(slides: Slide[], i: number): number {
+export function overhang(tpl: Template, seq: SeqSlide[], photos: Img[], i: number): number {
   let right = 0;
-  for (const j of [i - 2, i - 1, i, i + 1, i + 2]) {
-    const here = slides[j] && placed.get(slides[j]);
-    if (!here) continue;
-    const at = (k: number) => slides[k] && placed.get(slides[k]);
-    for (const p of pullBack(here.at, here.parts, at(j - 1), at(j + 1))) {
+  for (const j of [i - 2, i - 1, i, i + 1, i + 2])
+    for (const p of partsNow(tpl, seq, photos, j)) {
       if (p.kind === 'word') continue;
       const a = areaOf(p);
       const [x0, x1] = [a.x0 - SHADOW + (j - i) * 360, a.x1 + SHADOW + (j - i) * 360];
       if (x1 <= 0 || x0 >= 360) continue;
       right = Math.max(right, x1 - 360);
     }
-  }
   return right;
 }
 
@@ -126,7 +138,11 @@ export function compileDesign(d: Design): Template {
     body: body.map((m) => ({ ...m.slide, slots: m.photos })),
     tail: tail.map((m) => ({ ...m.slide, fixed: Array.from({ length: m.photos }, (_, i) => headN + i) })),
   };
-  [...spec.head, ...spec.body, ...spec.tail].forEach((s, at) => placed.set(s, { at, parts: expand(d.slides[at].parts) }));
+  const settles = [...head, ...body, ...tail].map((m) => m.settle);
+  [...spec.head, ...spec.body, ...spec.tail].forEach((s, at) => {
+    placed.set(s, { at, parts: expand(d.slides[at].parts) });
+    settled.set(s, settles[at]);
+  });
 
   const max = single ? 1 : MOST - 2;
   // One row of words per middle slide. An added slide repeats a layout, so it starts with that layout's words.

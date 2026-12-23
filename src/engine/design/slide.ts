@@ -1,5 +1,5 @@
 import { renderFrame, STILL_TIME, type RenderInput } from '../render';
-import { defaultSeq, slideList } from '../seq';
+import { defaultSeq } from '../seq';
 import { SLIDE_W } from '../types';
 import { overhang } from './compile';
 
@@ -17,8 +17,7 @@ export function renderSlide(c: HTMLCanvasElement, input: RenderInput, i: number)
   const spec = input.template.seq;
   if (!spec?.passes) return plain();
   const k = c.width / SLIDE_W;
-  const slides = slideList(input.template, input.seq ?? defaultSeq(spec)).map((p) => p.slide);
-  const right = Math.round(Math.ceil(Math.min(ROOM, overhang(slides, i))) * k);
+  const right = Math.round(Math.ceil(Math.min(ROOM, overhang(input.template, input.seq ?? defaultSeq(spec), input.photos, i))) * k);
   const side = Math.round(ROOM * k);
   const wide = document.createElement('canvas');
   wide.width = side + c.width + right;

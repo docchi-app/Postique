@@ -337,7 +337,7 @@ function onScreen(ctx: CanvasRenderingContext2D, i: number, pad = 48) {
 }
 
 /** The spots of each slide that show their photo blurred, for slides that name their `spots`. The same photo is the same file, however it was resized or filtered. */
-function repeats(list: Placed[], photos: (Img | undefined)[]): (boolean[] | undefined)[] {
+export function repeats(list: Placed[], photos: (Img | undefined)[]): (boolean[] | undefined)[] {
   if (!list.some((p) => p.slide.spots)) return [];
   const spots = list.flatMap((p) => p.slide.spots ?? []);
   const ids = list.flatMap((p) => (p.slide.spots ?? []).map((s) => {

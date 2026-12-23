@@ -9,6 +9,7 @@ import { isDark, surfaceFill, type Surface } from './surfaces';
 import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Torn } from '../../templates/wave5/strip-b';
 import { HINDI_LIFT } from './pull';
 import { hindiFace } from './hindi';
+import type { Near } from './place';
 import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
 
 export type Look = { ink: string; paper: string };
@@ -89,29 +90,38 @@ const blurred = (img: Img | undefined) => (img && !img.ph ? { ...img, el: soft(i
 /** Parts come in one after another. On a full slide they follow faster, so the last one is there well before a picture is saved (3.2 s): from 26 photos and tapes, or 16 words, on. */
 export const waitOf = (p: FreePart, order: number, count: number) => order * (p.kind === 'word' ? Math.min(0.15, 2.1 / (count - 1)) : Math.min(0.1, 2.4 / (count - 1)));
 
+/** The white paper round a photo's picture. A torn photo runs a little past its box instead. */
+const rim = ({ frame, w, h, torn }: PhotoPart) => (frame === 'print' ? Math.max(5, Math.min(w, h) * 0.04) : frame === 'instant' ? w * 0.055 : frame === 'booth' ? Math.min(w, h) * 0.065 : frame === 'thin' && torn ? -6 : 0);
+/** The picture inside its paper, from the part's top left corner. */
+export function pictureOf(p: PhotoPart): Box {
+  const b = rim(p);
+  return { x: b, y: b, w: p.w - b * 2, h: p.h - b - (p.frame === 'instant' ? p.w * 0.19 : b) };
+}
+
 /** `wait`: seconds before it comes in. `again`: the post already shows this photo big. A blur in a white print looks like a bad print, so there it is sharp in black and white. */
-export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, again: boolean, wait: number) {
+export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, again: boolean, wait: number, near?: Near) {
   const { ctx } = a;
   const k = prog(a.t, 0.08 + wait, 0.7, easeOut);
+  const lift = p.frame === 'full' ? 0 : (1 - k) * 14;
   if (k <= 0) return;
   const white = p.frame === 'print' || p.frame === 'instant' || p.frame === 'booth' || !!p.onPaper;
   const blur = !!p.blur || (again && !white);
   const img = blur ? blurred(photo) : photo;
   const { w, h } = p;
-  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: p.bw || (again && white), dim: p.dim };
+  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: p.bw || (again && white), dim: p.dim, near: near && !blur ? { ...near, lift } : undefined };
   centred(
     a,
     p,
     () => {
       ctx.globalAlpha *= Math.min(1, k * 1.4);
-      if (p.frame === 'print') return print(ctx, img, { ...spot, b: Math.max(5, Math.min(w, h) * 0.04) });
-      if (p.frame === 'instant') return print(ctx, img, { ...spot, b: w * 0.055, bb: w * 0.19 });
+      if (p.frame === 'print') return print(ctx, img, { ...spot, b: rim(p) });
+      if (p.frame === 'instant') return print(ctx, img, { ...spot, b: rim(p), bb: w * 0.19 });
       let [pw, ph] = [w, h];
       if (p.frame === 'booth') {
         shadow(ctx, 'rect', w, h, 8, 3, 'rgba(40,30,20,0.2)');
         ctx.fillStyle = '#FBFAF6';
         ctx.fillRect(-w / 2, -h / 2, w, h);
-        const m = Math.min(w, h) * 0.065;
+        const m = rim(p);
         [pw, ph] = [w - m * 2, h - m * 2];
       }
       ctx.beginPath();
@@ -133,7 +143,7 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
         footShade(ctx, pw, ph, Math.min(190, ph * 0.6));
       }
     },
-    p.frame === 'full' ? 0 : (1 - k) * 14,
+    lift,
   );
 }
 

@@ -1,9 +1,9 @@
-import { mainFaces } from './crop';
+import { mainFaces, maybeFaces } from './crop';
 import { isNative } from '../platform';
 import { noteFaceFinder } from '../platform/measure';
 import { notifyInfo } from './quality';
 import { resize } from './resize';
-import type { Face, Img, PhotoInfo } from './types';
+import type { Face, Img, PhotoInfo, Template } from './types';
 
 /*
  * Where are the faces in a photo? Looked up once, when the photo is added, on a small copy:
@@ -172,12 +172,12 @@ function centre(faces: Face[]) {
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 function setFaces(info: PhotoInfo, faces: Face[]) {
-  const clean = mainFaces(
-    faces
-      .map((f) => ({ ...f, x: clamp01(f.x), y: clamp01(f.y), w: Math.min(f.w, 1), h: Math.min(f.h, 1) }))
-      .filter((f) => f.w > 0.01 && f.h > 0.01),
-  );
+  const all = faces
+    .map((f) => ({ ...f, x: clamp01(f.x), y: clamp01(f.y), w: Math.min(f.w, 1), h: Math.min(f.h, 1) }))
+    .filter((f) => f.w > 0.01 && f.h > 0.01);
+  const clean = mainFaces(all);
   info.faces = clean;
+  info.maybe = maybeFaces(all, clean);
   info.focus = centre(clean);
   info.kind = clean.length ? 'face' : 'none';
 }
@@ -226,6 +226,9 @@ export const VCROP_MIN = 0.15;
 
 /** Would the bigger finder help this photo? A portrait or square photo whose spot crops away a good part of its height. */
 export const wouldBenefit = (info: PhotoInfo, vcrop: number) => info.oh > 0 && info.ow / info.oh <= 1.05 && vcrop > VCROP_MIN;
+
+/** A design cuts its photos at joins, at print edges and under other prints: it needs the faces of every photo, wide ones too. */
+export const wantsFaces = (t: Template, info: PhotoInfo, vcrop: number) => !!t.seq?.passes || wouldBenefit(info, vcrop);
 
 /**
  * Asks the bigger finder (MediaPipe, in a worker) about a photo. Only when the first look had no browser finder,

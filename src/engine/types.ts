@@ -48,7 +48,13 @@ export type SampleMark = {
 /** Up and down position of the crop when a photo is taller than its spot. */
 export type CropBias = 'auto' | 'top' | 'centre' | 'bottom';
 /** Zoom 1 to 4, and the point of the photo (0..1) to hold in the middle of its frame. */
-export type Pan = { z: number; u: number; v: number };
+export type Pan = {
+  z: number;
+  u: number;
+  v: number;
+  /** Designs: how far the print itself had been moved to keep faces off a join when the person placed the photo (design/clear.ts). It stays there. */
+  at?: Record<string, number>;
+};
 /** What a photo slot keeps: a named crop, or the person's own drag and zoom. */
 export type CropPick = CropBias | Pan;
 
@@ -69,6 +75,8 @@ export type PhotoInfo = {
   /** What `focus` came from: a face finder, the busiest part of the picture, or nothing found. */
   kind: 'none' | 'face' | 'saliency';
   faces: Face[];
+  /** Boxes the finder is less sure of (a turned or half-hidden face, or a patch that looks like one). Only designs read them, and only after `faces`. */
+  maybe?: Face[];
   /** The point to keep in frame (0..1 of the picture). */
   focus: { x: number; y: number } | null;
   /** Variance of the Laplacian on a fixed-size grey copy; higher is sharper. */

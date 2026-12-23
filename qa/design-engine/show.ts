@@ -10,6 +10,8 @@ import { SAMPLES, loadSample, sampleImg } from '../../src/engine/samples';
 import type { Img, SeqSlide, Template } from '../../src/engine/types';
 import { DEFAULT_TYPE } from '../../src/engine/typestyle';
 import { loadFile } from '../../src/engine/photo';
+import { cuts } from './cuts.ts';
+import { drags } from './drag.ts';
 import { facePhotos, findAll } from './faces';
 import { judge } from './faults';
 
@@ -109,10 +111,12 @@ const api = {
   },
   find: findAll,
   judge,
+  cuts: (d: Design) => cuts(d),
+  drags: (d: Design) => drags(d),
   /** Every slide drawn alone (as it is saved), against the same slide in the strip: the number of differing pixels. */
-  async alone(d: Design) {
+  async alone(d: Design, set: Set = 'en') {
     const t = compileDesign(d);
-    const { c, n, input } = await draw(t, 'en', 1);
+    const { c, n, input } = await draw(t, set, 1);
     const one = document.createElement('canvas');
     [one.width, one.height] = [360, 450];
     return Array.from({ length: n }, (_, i) => {
