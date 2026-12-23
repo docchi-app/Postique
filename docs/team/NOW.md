@@ -1,12 +1,12 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-23 ~23:10 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-23 ~23:42 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
 ## Running
-- Move and resize text (spec: features/basic-editing-spec.md on feat/basic-editing). Built: 3a, undo 3b-2 on feat/edit-place @ 996d3df3; size engine 3b-1a on feat/edit-size @ c2a9376. Running: last 3a checks session_01DKV8rhfVEyqoYSSbH3aV7W (feat/edit-place); 3b-1b readable words and shrink to fit session_01DKV8rjCTM7sVpSGfZ69v7J (feat/edit-size); 3b-1c handles and pinch session_01DKV8rhaqgk7tLMdBveTMC3 (feat/edit-size-ui). Then merge the three, Review DA, test app, owner's OK.
+- Move and resize text (spec: features/basic-editing-spec.md; state: features/edit-place-handoff.md, both on feat/edit-size-ui @ 5d8f7f98). Size screen done, its checks pass at 360 and 412; regressions pass on 4dd6dba5. Review part 1: go after fixes, no STOP (da/basic-editing-review ea6e351). Running: 3b-1e five review fixes session_01DKV8rjSFa4Mgpi1WdSSQoF; Review DA 2 on screen (da/basic-editing-review-2) session_01DKV8rgqzyevo2hKCBM2DLL; word-drag, undo, photo-pan again on the new tip plus pictures session_01DKV8rg71bbGZ2ypA8rtxds. Then test app, owner's OK.
 
 ## Done 23 Dec, on main
 Editor taps (fix/editor-taps @ 228cb11): slide chips stay put after adding a slide; a tap opens the nearest words.
@@ -26,10 +26,12 @@ Open by eye: a cover title's 2nd line runs over the sample head; dumpgrid note's
 Then 3a → 3b (running, above) → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
 
 ## Next release list
+- A soft photo's amber "!" dot showed after a draft was reopened but not in the first session (tester, not checked on main).
+- Automatic black/white letter colour can flip with photo size on mid-grey photos (nowplaying), so preview and file could differ. Older issue, seen in the 3b-1b lab.
 - First-open photo hint pulse never shows (.preview-canvas is a div). creator-b0 (2) and creator-a A6 checks fail on main too. w5-over uses one colour only.
 - New In (cr-newin): the caption reads draft key `name`, not the typed `b1.name`, so a typed item name may not reach the caption. Seen in code, not checked on main.
 - CI: the smoke emulator hangs on most runs; find out why or replace it.
-- qa/drafts.mjs AC1 (drafts identical after a cold start) stops early on main: it looks for tool tabs some templates no longer show. Update the test. qa/drafts-export.mjs is old too (expects 23 photos, Photo dump now takes 13); with 13 the restored draft exports byte-identical files on main, AC6 times out, cause not checked. trending.test.mjs hangs after 9 ok.
+- qa/drafts.mjs AC1 is fixed on feat/edit-size-ui (a test helper clicked a hidden tab), still fails on main until that merges. qa/drafts-export.mjs is old too (expects 23 photos, Photo dump now takes 13); with 13 the restored draft exports byte-identical files on main, AC6 times out, cause not checked. trending.test.mjs hangs after 9 ok.
 - Round-5 LATER items: research/r1-round5-review.md on da/r1-round5-review (Festival empty bands 203 to 242 px, up to 371 px in round frames without names).
 - Two photos in round Festival frames; Before/after Reel on paper leaves the bottom empty; extreme price over the page number in Two columns; Festival days after 2027.
 - Better chat header detection; the cut hint is below the fold at half sheet; the full sheet covers the page chips.
@@ -37,6 +39,7 @@ Then 3a → 3b (running, above) → Aa → 4 → 6, each in its own SESSION with
 - "Remember products" is dropped (D-098).
 
 ## Waiting on the owner (none blocking)
+- Order after this: lead suggested Creator + carousels, then video with photos in one post (mockup + phone speed test first), then "Aa" and reels. Asked 23 Dec, no answer yet.
 - Birthday (D-099): picks from the 8 mockups (design/birthday 6c4d98b); own frame: build in the app, bring a picture, or both. Then Design DA → build. Samples show people, never animals.
 
 ## Next (D-069)
