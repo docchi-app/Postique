@@ -1580,7 +1580,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                           />
                         ) : (
                           <input
-                            value={d.text[f.key] ?? ''}
+                            // an older draft may hold a break here: an input would drop it and glue the words
+                            value={(d.text[f.key] ?? '').replace(/[\r\n]+/g, ' ')}
                             maxLength={40}
                             placeholder={cr ? crHint(d, f, lang === 'hi') : f.placeholder}
                             autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
