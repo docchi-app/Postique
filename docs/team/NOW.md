@@ -9,7 +9,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 Editing (spec: features/basic-editing-spec.md; state: features/edit-place-handoff.md on the branches)
 - Single posts: done, checks and Review DA 2 passed, feat/edit-size-fix2 @ a10019cf. Test app (run 51416825841) with the owner; their OK → main.
 - 3b-1h photo memory in undo: `session_01DKV8rjx6SJGUq3tbF35haY`, feat/edit-photo-memory.
-- Carousels, slice 4 (plan da/edit-slice4 @ 3e03811): 4-1 engine done. 4-2 screen `session_01DKV8rkREaUJUGc7aG3aKVj` (feat/edit-slides, has edit-size-fix2 since 97b5dcf); 4-3 Creator engine `session_01DKV8rgW8tg1NAb1Eq8JzUk` (feat/edit-slides-creator). Then the Creator screen switch, Review DA, test app, owner's OK. Default: words repeated on every Creator slide move together.
+- Carousels, slice 4 (plan da/edit-slice4 @ 3e03811): 4-1 engine done. 4-2 screen `session_01DKV8rkREaUJUGc7aG3aKVj` (feat/edit-slides, has edit-size-fix2 since 97b5dcf); 4-3 Creator engine built (feat/edit-slides-creator @ 53b05e5b), pixel gates and real outputs being proven by 4-3b `session_01DKV8rjUUm23xC5DZyYUL1q`; prices stay locked. Then the Creator screen switch, Review DA, test app, owner's OK. Default: words repeated on every Creator slide move together.
 Bugs
 - fix/known-bugs-1: 4 fixed (caption name, letter colour, photo pulse, long price), code and pictures reviewed; to main when same.mjs Creator mode passes. Batch 2 part B `session_01DKV8rjzVnRDgT42ZLbpTGS`.
 - Android smoke job hangs after the Preview tap since 22 Dec, app or test at fault not known: `session_01DKV8rfqXvyVfh8ry4Ms8rz`, fix/android-smoke. Needed before a release.
