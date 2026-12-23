@@ -996,7 +996,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   };
   /** A change to the song's section, sync or volume: saved with the draft; the preview starts again from the first beat (the sound re-cuts itself). */
   const setMusic = (patch: Partial<ReelMusic>) => {
-    set((x) => (x.reel?.music ? { ...x, reel: { ...x.reel, music: { ...x.reel.music, ...patch } } } : x));
+    // A Reel playing its default song has none in the draft yet: the first change writes it there.
+    set((x) => {
+      const from = x.reel?.music ?? mctx.m;
+      return from ? { ...x, reel: { ...(x.reel ?? DEFAULT_REEL), music: { ...from, ...patch } } } : x;
+    });
     if (patch.start !== undefined || patch.sync !== undefined) replayAt(0);
   };
   /** Use this song: keeps the template, length and transition (Long falls back to Short if it no longer fits); starts at the song's hook. */

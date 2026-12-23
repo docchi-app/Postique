@@ -11,6 +11,7 @@ import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, VIDEO_S
 import { neutralImg, nearestFilled } from '../../engine/neutral';
 import { CancelledError, cleanOldExports, exportImages, exportMotion, exportVideo, type Exported, type MotionMusic } from '../../engine/export';
 import { isLightInput } from '../../engine/render';
+import { defaultSong } from './defaultSong';
 import { ensurePack } from '../../engine/typestyle';
 import type { Img } from '../../engine/types';
 import type { Draft } from '../../ui/Editor';
@@ -21,8 +22,6 @@ import { reelOf, beatSourceFor, sectionStart } from '../../ui/reels/reel';
 import { musicBytes } from '../../ui/reels/useMusic';
 import { DEFAULT_REEL } from '../../engine/beat/choice';
 import { getSong } from '../../music/songs';
-import { loadIndex } from '../../music/library';
-import type { ReelMusic, Song, Vibe } from '../../music/types';
 import type { Fmt, Kit, KitKind } from '../contract';
 import { headlineKey, postLang } from './headline';
 import { templateFor } from '../jobs';
@@ -95,29 +94,11 @@ const abortCheck = (s?: AbortSignal) => {
   if (s?.aborted) throw new CancelledError();
 };
 
-/** Which Postique beat a shop's Reel cuts to: a vibe per kind (spec Q5: the music/v1 default for the kit's kind). */
-const VIBE_OF: Record<KitKind, Vibe> = { food: 'desi', clothes: 'edm', beauty: 'lofi', jewellery: 'desi', creator: 'edm', other: 'lofi' };
-
-/** The default song of a kind from the library: the first non-hidden track of its vibe (any track when that vibe is empty). Null when the library is not reachable. */
-async function defaultSong(kind: KitKind): Promise<{ m: ReelMusic; song: Song } | null> {
-  try {
-    const tracks = (await loadIndex()).filter((t) => !t.hidden);
-    const pick = tracks.find((t) => t.vibe === VIBE_OF[kind]) ?? tracks[0];
-    if (!pick) return null;
-    const song = await getSong('own', pick.id);
-    if (!song) return null;
-    const first = song.downbeats?.[0] ?? song.beats?.[0] ?? song.hook ?? 0;
-    return { m: { src: 'own', id: pick.id, start: first, sync: true, vol: 1 }, song };
-  } catch {
-    return null;
-  }
-}
-
-/** The Reel's music and beats: the draft's own song when it has one, else the library's default for the kit's kind (null = a silent Reel, never a failure). */
+/** The Reel's music and beats: the draft's own song when it has one, else, for the Reels format only, the library's default for the kit's kind (null = a silent Reel, never a failure). */
 async function reelMusic(dv: Draft, kind: KitKind) {
   const own = dv.reel?.music;
   const song = own ? await getSong(own.src, own.id).catch(() => null) : null;
-  const picked = own ? null : await defaultSong(kind);
+  const picked = own || dv.creator?.fmt !== 'reel916' ? null : await defaultSong(kind);
   const m = own ?? picked?.m;
   const beat = beatSourceFor(song ?? picked?.song, m);
   const bytes = m ? await musicBytes(m) : null;
