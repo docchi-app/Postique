@@ -6,6 +6,7 @@
  "paper": "#CFDDEA",
  "ink": "#1D3B66",
  "accent": "#1D3B66",
+ "keepTop": true,
  "slides": [
   {
    "parts": [
@@ -250,7 +251,7 @@
      },
      "x": 243,
      "y": 278,
-     "size": 10,
+     "size": 12,
      "face": "mono",
      "col": "#1D3B66",
      "w": 170,
@@ -360,8 +361,8 @@
      "key": "title",
      "text": {
       "en": "new keys",
-      "hinglish": "nayi chaabi",
-      "hindi": "नई चाबी"
+      "hinglish": "naye ghar ki chaabi",
+      "hindi": "नए घर की चाबी"
      },
      "x": 26,
      "y": 384,
@@ -570,8 +571,8 @@
      "key": "dine2",
      "text": {
       "en": "the table came before the beds",
-      "hinglish": "bed se pehle table aayi",
-      "hindi": "बिस्तर से पहले मेज़ आई"
+      "hinglish": "bed se pehle table aa gayi",
+      "hindi": "पलंग से पहले टेबल आ गई"
      },
      "x": 26,
      "y": 376,
@@ -774,8 +775,8 @@
      "key": "bed2",
      "text": {
       "en": "cupboard did not fit. bed did.",
-      "hinglish": "almaari nahi aayi, bed aa gaya",
-      "hindi": "अलमारी नहीं आई, पलंग आ गया"
+      "hinglish": "almaari nahi ghusi, bed ghus gaya",
+      "hindi": "अलमारी नहीं घुसी, पलंग घुस गया"
      },
      "x": 50,
      "y": 376,
@@ -1048,8 +1049,8 @@
      "key": "end2",
      "text": {
       "en": "bring a chair",
-      "hinglish": "kursi le aana",
-      "hindi": "कुर्सी ले आना"
+      "hinglish": "kursi saath laana",
+      "hindi": "कुर्सी साथ लाना"
      },
      "x": 60,
      "y": 430,

@@ -10,7 +10,7 @@ import { hindiReady } from './hindi';
 import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf } from './parts';
 import { clearJoins, nearOf } from './clear';
 import { areaOf, pullBack, type Neighbour } from './pull';
-import { isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
+import { KEEP_TOP, isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
 /** A post is at most 10 slides. */
 const MOST = 10;
@@ -38,7 +38,7 @@ const placed = new WeakMap<Slide, Neighbour>();
 const settled = new WeakMap<Slide, Settle>();
 
 function makeSlide(d: Design, at: number, group?: Field['group']): Made {
-  const parts = expand(d.slides[at].parts);
+  const parts = expand(d.slides[at].parts).map((p) => (d.keepTop && p.kind === 'photo' && p.fy === undefined ? { ...p, top0: KEEP_TOP } : p));
   const bad = (why: string): never => {
     throw new Error(`${d.id}, slide ${at + 1}: ${why}`);
   };

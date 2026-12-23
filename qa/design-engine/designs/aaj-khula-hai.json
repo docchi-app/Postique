@@ -6,6 +6,7 @@
  "paper": "#1467B3",
  "ink": "#1B1A18",
  "accent": "#FFE14A",
+ "keepTop": true,
  "slides": [
   {
    "parts": [
