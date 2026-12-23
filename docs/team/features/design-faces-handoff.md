@@ -1,5 +1,5 @@
 # Faces in designs: handoff (2026-12-23)
-**Built; the drag is safe (below); weaker faces, timing and the owner's pictures are not started:** `src/engine/design/place.ts` (best place both ways and by zoom), `clear.ts` (what lies on a photo; moves a crossing print as last resort), hook in `crop.ts` `joinCrop` (`near`), `focus.ts` `wantsFaces` (designs look for faces in every photo; other templates keep the old rule), Editor. The drag (`pan`) is checked first, as before.
+**Built; the drag is safe (below); weaker faces are in (fourth session, below); the owner's pictures are another session's:** `src/engine/design/place.ts` (best place both ways and by zoom), `clear.ts` (what lies on a photo; moves a crossing print as last resort), hook in `crop.ts` `joinCrop` (`near`), `focus.ts` `wantsFaces` (designs look for faces in every photo; other templates keep the old rule), Editor. The drag (`pan`) is checked first, as before.
 **Measure:** `node qa/design-engine/cuts.mjs` (`--known`: engine told all faces; `--off`: none known).
 
 ## Why faces were cut (before the fix)
@@ -44,11 +44,22 @@
 - Against 612148a: 24 strips byte-equal, `old.mjs` 102 rows 0 differ, 10 cuts as before, `check.mjs`, tsc, build fine.
 - Not run: `editor.mjs` (the real editor with touch), `qa/photo-pan.mjs`. The app has no "copy slide"; adding repeats a layout.
 
+## Weaker faces (fourth session, done)
+- `info.maybe` (`maybeFaces` in crop.ts): boxes scored 0.6 or more that `mainFaces` dropped, at least 0.4 of the main face's height. Saved with the draft. Part of `Cfg`, so a late answer eases in. Only `solveNear` and `clear.ts` act on it.
+- Sure faces are placed first. Then the weaker boxes (weight 0.4) choose only among places where no sure face is cut more. With a sure face in the photo they shift it by a tenth of the print at most, and not at all unless that at least halves their harm (without this, Her hands' last photo slid far down for a blurred head).
+- A print is moved for them only after the sure faces have chosen, never covering more, never with another photo on it.
+- `cuts.mjs`: 9 cuts, 0 on a join (10 and 1 with `--sure`, which leaves the weaker boxes out). haldi-two at Udaipur 5/6 is clear.
+- `cuts.mjs --false 5`: made-up boxes in every photo, 675 faces looked at, 0 cut more. It failed before the print rule above.
+- 4x4 parts: NOT added. No join is left cut, and it costs about 140 ms a photo and 5 more false faces.
+- `faces.json` has the weaker boxes with scores (`show.mjs --find`); the sure boxes came out the same.
+
+## Open from the fourth session
+- `editor.mjs`: 51 ok when read (last design still running), 4 FAIL: December and Didi "drag on a blurred photo", Her hands and Six yards "drag a photo". Cause NOT known. The script taps fixed points (0.3, 0.3 and 0.17, 0.3) made for the example designs, so there may be no photo there: run it on 45bf446 to compare, and look at its `-tap` and `-drag` shots.
+- `qa/photo-pan.mjs`: needs a part name and the built app on port 4173 (see its head). No result yet.
+- Speed: `node qa/design-engine/speed.mjs /tmp/base` (new, never run to the end; run it alone). No numbers yet.
+
 ## Not done
-- Step 2: the weaker faces. `setFaces` in focus.ts gets every box from the worker: keep 0.6 to 0.7 (and all of them when none reaches MIN_BEST) in `info.maybe`; save it in codec.ts `keepInfo` beside `faces`; read it in crop.ts `solveNear` and in clear.ts only, with a lower weight in `harmOf`. `faces.ts` in qa fakes the finder from faces.json, so it needs the weak boxes and scores too (`show.mjs --find`). `easeState` compares `faces` by array, so a late `maybe` must join `Cfg` to ease in. 4x4 pass: a flag in the message to face-worker.js.
-- Step 3: frame time while dragging, time to open, before and after.
 - Step 4: Pixabay photos, strips on design/design-faces-2 (no such branch yet), `cuts.mjs` on that set. Choose photos by search words and the site's tags; do not sort people by judging their faces.
-- Step 5 again after step 2.
 - `nearOf` sees neighbours where the design put them, not where they were moved.
 - `judge.mjs` fails because `./show` finds show.mjs: import `./show.ts` in faults.ts (same for `./faults`).
 
