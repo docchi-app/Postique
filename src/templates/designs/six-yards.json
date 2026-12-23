@@ -40,7 +40,7 @@
       {"kind": "line", "x1": 208, "y1": 28, "x2": 208, "y2": 33, "width": 0.8, "col": "#F6F5F1"},
       {"kind": "line", "x1": 298, "y1": 28, "x2": 298, "y2": 33, "width": 0.8, "col": "#F6F5F1"},
       {"kind": "word", "key": "num", "label": ["Number", "नंबर"], "text": {"en": "2", "hinglish": "2", "hindi": "2"}, "x": 28, "y": 58, "w": 60, "size": 20, "face": "sans", "weight": 600, "col": "#F6F5F1"},
-      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Nine days on the loom for one saree.", "hinglish": "Ek saree, karghe par nau din.", "hindi": "एक साड़ी, करघे पर नौ दिन।"}, "x": 28, "y": 400, "w": 200, "size": 16, "min": 11, "lines": 5, "lead": 1.28, "face": "sans", "weight": 500, "col": "#F6F5F1"}
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Nine days on the loom for one saree.", "hinglish": "Ek saree, karghe par nau din.", "hindi": "एक साड़ी, करघे पर नौ दिन।"}, "x": 28, "y": 400, "w": 200, "size": 16, "min": 11, "lines": 3, "lead": 1.28, "face": "sans", "weight": 500, "col": "#F6F5F1"}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},

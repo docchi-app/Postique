@@ -29,3 +29,10 @@
 - Photo export draws a design's slide with 300 units of room (`design/slide.ts`). The video pan and thumbnails still draw it without: a few edge pixels can differ there.
 - After an add or remove, `design/pull.ts` moves a crossing print inside its own slide. It can then lie over that slide's own parts.
 - Not checked: swapping two photos by hand in the editor, adding a slide from a single post (not possible), real phones, iOS canvas limits on export, Trending and search.
+
+## Six designs in the app (feat/design-six)
+- Files: `src/templates/designs/` (ids `d-…`), listed in `homeSplit.ts` (Personal; Six yards also Creator). Compiled at start: about 3 ms for all six in Node.
+- `samples.py` now leaves encoded photos alone; the new Pixabay photos have no source in the repo. `"files"` lets two entries share one photo.
+- New photo field `fy`: which part of a tall photo shows when no face is known.
+- `node qa/design-engine/six.mjs` (needs `vite preview` on 4173): open, photos, add and remove pass for all six, en and hi. Its `type` step finds no text box (wrong selector: open the words panel first).
+- Left: typing, swap two photos, save, Continue editing; exported slides against the approved pictures (`show.mjs --alone`); `old.mjs`; `drafts.mjs` (cut off at 115 s); `seq-saved.mjs` (exit 1, cause not looked at; it expects a server on 5173); three drag failures in `editor.mjs`; 10 clashes in `joins.mjs` when a slide with a crossing print is copied next to another slide.
