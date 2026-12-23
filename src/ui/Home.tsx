@@ -9,6 +9,7 @@ import { Credits } from './Credits';
 import type { RenderInput } from '../engine/render';
 import { LiveCanvas } from './LiveCanvas';
 import { isScrolling } from './scrolling';
+import { warmPapers } from '../templates/wave5/strip-b';
 import { haptic, reducedMotion, transition } from './motion';
 import { cardLine, readSide, saveSide, SPLIT, type HomeCard, type Side } from './homeSplit';
 import { DraftRow, GearIcon } from './DraftRow';
@@ -77,6 +78,8 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
   const pick = useCallback((t: Template) => pickRef.current(t), []);
   // Trending (src/usage): send queued save counts now that Home is up, and read the daily ranking. A failure just means no chips.
   const [trending, setTrending] = useState<ReadonlySet<string>>(() => new Set(trendingNow()));
+  // The papers of the carousels further down are painted in small steps while the page is still.
+  useEffect(() => warmPapers(isScrolling), []);
   useEffect(() => {
     startUsage();
     let live = true;

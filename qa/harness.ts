@@ -7,12 +7,14 @@ import { TEMPLATES } from '../src/templates';
 import { DRAFTS as DRAFTS0, DRAFT_COPY as COPY0 } from '../src/templates/wave0';
 import { WAVE1, DRAFT_COPY as COPY1 } from '../src/templates/wave1';
 import { DRAFT_COPY as COPY3 } from '../src/templates/wave3';
+import { DRAFT_COPY as COPY5 } from '../src/templates/wave5';
 import { shrinkLog } from '../src/templates/wave0/kit';
 import { inputSeconds, inputSeqPages, inputTiming, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { stats as beatStats } from '../src/engine/beat/transitions';
 import { autoFor } from '../src/engine/beat/auto';
 import { activeAt } from '../src/engine/beat/transitions';
 import { boundaries } from '../src/engine/beat/plan';
+import type { Face } from '../src/engine/types';
 import type { BeatSource, ReelLen, TransitionId } from '../src/engine/beat/types';
 import { fontsReady } from '../src/engine/fonts';
 import { clearSceneCache } from '../src/engine/scenes';
@@ -44,7 +46,7 @@ export type TextMode = 'default' | 'hinglish' | 'en' | 'hi' | 'realhi';
 
 /** Wave 0 and wave 1 templates, and their Hinglish / Hindi example copy (the mockup and hardening scripts read these). */
 const DRAFTS: Template[] = [...DRAFTS0, ...WAVE1];
-const DRAFT_COPY = { ...COPY0, ...COPY1, ...COPY3 };
+const DRAFT_COPY = { ...COPY0, ...COPY1, ...COPY3, ...COPY5 };
 
 const real = new Map<string, Img>();
 
@@ -407,14 +409,17 @@ const qa = {
   async pack(id: PackId) {
     return ensurePack(id);
   },
-  async addPhoto(key: string, b64: string) {
+  /** `faces`: what the face finder would have found (0..1 boxes). `small`: hold a copy this much smaller, as the preview does. `bias`: the person's crop pick. */
+  async addPhoto(key: string, b64: string, faces?: Face[], small = 1, bias?: Img['bias']) {
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const bmp = await createImageBitmap(new Blob([bin]));
     const c = document.createElement('canvas');
-    c.width = bmp.width;
-    c.height = bmp.height;
-    c.getContext('2d')!.drawImage(bmp, 0, 0);
-    real.set(key, { el: c, w: c.width, h: c.height });
+    c.width = Math.round(bmp.width * small);
+    c.height = Math.round(bmp.height * small);
+    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    const img: Img = { el: c, w: c.width, h: c.height, bias };
+    if (faces) img.info = { ow: bmp.width, oh: bmp.height, state: 'done', refine: 'none', kind: 'face', faces, focus: { x: faces[0].x + faces[0].w / 2, y: faces[0].y + faces[0].h / 2 } };
+    real.set(key, img);
   },
   /** Every story template (or every template with `all`) with its layouts and fields. */
   list(all = false) {

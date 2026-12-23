@@ -11,6 +11,7 @@
  *   numbers       shown from position (the counter, the tip number), never stored
  */
 import type { Field, Slide, SlideArgs, SeqSlide, Template, SeqSpec } from './types';
+import { closeStrip, openStrip } from './crop';
 import { SLIDE_H, SLIDE_W } from './types';
 import type { SampleId } from './samples.data';
 import { byDate } from '../templates/datecopy';
@@ -357,20 +358,25 @@ export function defineSeq(base: SeqTemplate): Template {
       const total = printCount(tpl, seq ?? def);
       let num0 = 0;
       spec.before?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H, accent);
-      for (let i = 0; i < n; i++) {
-        const p = list[i];
-        const before = num0;
-        num0 += p.slide.prints ?? p.slots.length;
-        if (!onScreen(ctx, i)) continue;
-        let local = text;
-        if (p.kind === 'body') {
-          local = {};
-          for (const f of p.slide.fields) local[f.key] = text[`${p.id}.${f.key}`] ?? '';
+      if (spec.own) openStrip(ctx, n);
+      try {
+        for (let i = 0; i < n; i++) {
+          const p = list[i];
+          const before = num0;
+          num0 += p.slide.prints ?? p.slots.length;
+          if (!onScreen(ctx, i)) continue;
+          let local = text;
+          if (p.kind === 'body') {
+            local = {};
+            for (const f of p.slide.fields) local[f.key] = text[`${p.id}.${f.key}`] ?? '';
+          }
+          ctx.save();
+          const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before, prev: list[i - 1]?.slide };
+          p.slide.draw(a);
+          ctx.restore();
         }
-        ctx.save();
-        const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before };
-        p.slide.draw(a);
-        ctx.restore();
+      } finally {
+        closeStrip();
       }
       spec.after?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H);
     },

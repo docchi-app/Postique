@@ -130,6 +130,8 @@ export type SlideArgs = Omit<DrawArgs, 'photos' | 'text' | 'seq'> & {
   bodies: number;
   /** The number of photos shown in the whole post (see `SeqSpec.photoCount`). */
   photoTotal: number;
+  /** Variable-slide posts: the slide before this one, for a layout that depends on it. From the post, never from what has been drawn. */
+  prev?: Slide;
   /** Photos shown on the slides before this one (for numbered prints). */
   num0: number;
   /** All words of the post, for a slide that needs a word from another slide (the cover's handle). Body keys are namespaced. */
@@ -152,6 +154,9 @@ export type Slide = {
 
 /** A variable-slide carousel: 1 cover + N bodies + 1 end. Counts are of BODY slides; the post is at most 10 slides. */
 export type SeqSpec = {
+  /** Empty spots are never saved as a blur: empty body slides are left out and the other empty spots repeat the person's photos (ui/seqEdit.ts `savedDraft`).
+   *  Its photos run across the joins, so faces are kept clear of them (crop.ts `joinCrop`). */
+  own?: boolean;
   head: Slide[];
   /** Body variants. A new slide takes the next variant in turn (A, B, A, B…) and keeps it. */
   body: Slide[];
