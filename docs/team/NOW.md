@@ -8,7 +8,8 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 ## Running (24 Dec, ~04:50 IST)
 Live: main c18f59ea (late faces, Creator frame and layout kept on reopening), deployed.
 **feat/next @ 3be9ff35 = the test app** (main + moving words on carousels and in Creator + the six design carousels). Both are new features: live on the owner's yes. Merged in: feat/design-all, fix/design-speed code, fix/next-words (Check A passed), fix/next-slides-2. To merge when done, then run android.yml once on it:
-- Check B done (fix/next-designs @ ad4e71d, archived): two faults left, Udaipur cover saved differently from the screen after moving words, December slide 6 swipe stuck at 360. Being fixed: `session_01DKV8rfv9VNcMhdpwxuZq3s` (fix/next-designs-2, from fix/next-designs). Merge only that branch.
+- Check B and fix/next-designs-2 @ 4ce45b6 done (Udaipur "saved differently" was the test's own shot). My checks on feat/next 3be9ff35 passed: old (84 old rows same), joins, drag, word-edges, word-drag 360, undo; word-drag 412 "reopened: the same picture" fails the same on main.
+- Running from fix/next-designs-2: `session_01DKV8rj1S4cKB1b16bW6d7Y` (fix/next-designs-3: December swipe at 360, that 412 fail, words on sheets) and `session_01DKV8rfz7MtoSV4rkN3Nnwx` (fix/next-extras: cache ids, draft version, December length). Merge both, final checks, android.yml once.
 Studio kit DONE, kept apart from feat/next: feat/studio-kit @ 54624f0 (round and arch frames, taste.md, briefs, review page).
 **Batch 1 of the engine: 10 designs, WAITING ON THE OWNER's Keep / Change / Drop**: https://claude.ai/artifact/QBKWrCkWyNxE1ggKrz7RQj . Branch feat/batch1 @ 02e8f432 (both fix rounds in; It rained and the chair dropped). Stop and rethink if fewer than 6 are kept (D-105).
 - The page shows English, Hindi and everyday photos; the "faces" test set is left out (its photos are test only, D-107).
