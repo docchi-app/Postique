@@ -145,7 +145,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       if (markLog.on) markLog.base = g.getTransform();
       const template = () =>
         input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator, ...(part ? { part } : {}), ...(punch && punch !== 1 ? { punch } : {}) });
-      const draw = pieces ? () => withMoves(g, pieces, template, shades) : template;
+      const draw = pieces ? () => withMoves(g, pieces, template, shades, !!input.creator) : template;
       const wrapped = input.wrapped ? input.wrapped.keys.map((k) => input.text[k]) : null;
       withWrapped(wrapped, () => (typed ? withBreaks(g, plan, frameOf(input, w, h), draw) : draw()));
     } finally {

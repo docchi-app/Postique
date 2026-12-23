@@ -23,9 +23,9 @@ import { sampleImg } from '../src/engine/samples';
 const jobFmt = (t: Template) => (Object.keys(JOBS) as JobId[]).flatMap((job) => jobOf(job)!.formats.filter((f) => jobOf(job)!.templateOf[f] === t.id).map((fmt) => ({ job, fmt })))[0] as { job: JobId; fmt: Fmt };
 const HI: Record<string, string> = { name: 'काजू कतली', price: '₹450', note: 'ताज़ा रोज़', line: 'बहुत अच्छा लगा', who: 'रीना' };
 const EN: Record<string, string> = { name: 'Kaju box', price: '₹450', note: 'Made daily', line: 'Loved every bite of it', who: 'Rina S' };
-type D = Draft & { creator: NonNullable<Draft['creator']> };
+export type D = Draft & { creator: NonNullable<Draft['creator']> };
 
-async function draftFor(t: Template, n: number, hindi: boolean): Promise<{ d: D; input: (d: D) => RenderInput }> {
+export async function draftFor(t: Template, n: number, hindi: boolean): Promise<{ d: D; input: (d: D) => RenderInput }> {
   const { job, fmt } = jobFmt(t);
   const kit = FAKE_KITS[hindi ? 'k3' : 'k1'];
   await kitStore.put(kit);
@@ -39,9 +39,9 @@ async function draftFor(t: Template, n: number, hindi: boolean): Promise<{ d: D;
   const input = (x: D): RenderInput => ({ template: x.tpl, photos: x.raw.map((p) => p ?? sampleImg('mithai', 'full')), text: x.text, accent: x.accent, watermark: false, seq: x.seq, edit: x.edit, creator: { kit, look: x.creator.look, fmt: x.creator.fmt, type: x.creator.type, perFrame: x.creator.perFrame, show: x.creator.show, sharp: x.raw.map(() => true) } });
   return { d: { ...d, tpl: withPerFrame(t, 1) }, input };
 }
-const near = (a: number, b: number, by = 0.6) => Math.abs(a - b) <= by;
-const strings = (i: RenderInput) => textBoxes(i).map((b) => ({ ...b, slide: Math.floor((b.x + b.w / 2) / 360) }));
-const boxAt = (i: RenderInput, key: string, slide = slidesOfKey(i, key)[0]) => wordBoxes(i, slide).find((b) => b.key === key);
+export const near = (a: number, b: number, by = 0.6) => Math.abs(a - b) <= by;
+export const strings = (i: RenderInput) => textBoxes(i).map((b) => ({ ...b, slide: Math.floor((b.x + b.w / 2) / 360) }));
+export const boxAt = (i: RenderInput, key: string, slide = slidesOfKey(i, key)[0]) => wordBoxes(i, slide).find((b) => b.key === key);
 const target = (b: WordBox) => ({ x: b.x + (b.x + b.w / 2 > 180 ? -30 : 30), y: b.y + (b.y + b.h / 2 > b.area.y + b.area.h / 2 ? -50 : 50) });
 
 export const creatorLab = {

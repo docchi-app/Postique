@@ -98,11 +98,16 @@ const SOFT = {
   dark: [[0.7, 0.5], [0.3, 0.85], [0.12, 0.8]],
   light: [[0.8, 0.8], [0.4, 1], [0.2, 1], [0.12, 1]],
 } as const;
+/** Creator posts: their thin serif letters blur away to almost nothing, so the close layers are laid down more than once. */
+const FIRM = {
+  dark: [[0.7, 0.6], [0.35, 1], [0.2, 1], [0.2, 1], [0.1, 1], [0.1, 1]],
+  light: [[0.8, 0.9], [0.4, 1], [0.4, 1], [0.22, 1], [0.22, 1], [0.22, 1], [0.12, 1], [0.12, 1], [0.12, 1]],
+} as const;
 const SHADOW = ['shadowColor', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY'] as const;
 /** Draws only the shadow of a string: the letters themselves land beside the canvas. */
-function shadow(ctx: CanvasRenderingContext2D, l: Late, shade: Shade) {
+function shadow(ctx: CanvasRenderingContext2D, l: Late, shade: Shade, firm: boolean) {
   const by = -2 * ctx.canvas.width;
-  for (const [blur, a] of SOFT[shade]) {
+  for (const [blur, a] of (firm ? FIRM : SOFT)[shade]) {
     ctx.save();
     ctx.shadowColor = shade === 'dark' ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`;
     ctx.shadowBlur = blur * l.px;
@@ -131,8 +136,8 @@ function onSlide(ctx: CanvasRenderingContext2D, base: DOMMatrix, l: Late, draw: 
   ctx.restore();
 }
 
-/** Paints a template with some of its words moved, with a shadow behind the fields in `shades`. `ctx` carries the frame's own transform (design units). */
-export function withMoves(ctx: CanvasRenderingContext2D, pieces: HomePiece[], draw: () => void, shades?: Map<string, Shade> | null) {
+/** Paints a template with some of its words moved, with a shadow behind the fields in `shades` (`firm`: a stronger one). `ctx` carries the frame's own transform (design units). */
+export function withMoves(ctx: CanvasRenderingContext2D, pieces: HomePiece[], draw: () => void, shades?: Map<string, Shade> | null, firm = false) {
   const prev = on;
   const prevDepth = depth;
   const base = ctx.getTransform();
@@ -156,7 +161,7 @@ export function withMoves(ctx: CanvasRenderingContext2D, pieces: HomePiece[], dr
       for (const l of s.later) {
         // a word repeated on several slides is judged on each (`2/head@body`)
         const shade = l.key ? (shades.get(`${l.slide}/${l.key}`) ?? shades.get(l.key)) : undefined;
-        if (shade) onSlide(ctx, base, l, () => shadow(ctx, l, shade));
+        if (shade) onSlide(ctx, base, l, () => shadow(ctx, l, shade, firm));
       }
     for (const l of s.later) onSlide(ctx, base, l, () => l.draw());
   } finally {
