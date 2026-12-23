@@ -78,7 +78,8 @@ async function run(file) {
       return before !== after;
     };
     check('drag a photo', await drag(1, 0.3, 0.3));
-    if (!single) check('drag on a blurred photo', await drag(3, 0.17, 0.3));
+    // Only where slide 3 has a blurred ground under that point.
+    if (!single && design.slides[2].parts.some((p) => p.kind === 'photo' && p.frame === 'full' && (p.blur || p.same !== undefined))) check('drag on a blurred photo', await drag(3, 0.17, 0.3));
 
     await page.getByRole('button', { name: /^Words$/ }).or(page.getByRole('tab', { name: /^Words$/ })).first().click();
     await page.waitForTimeout(500);

@@ -1,0 +1,27 @@
+{
+  "schema": 1, "id": "d-slow-sunday", "name": "Slow Sunday", "nameHi": "सुस्त इतवार",
+  "paper": "#D8CFBE", "surface": "linen", "ink": "#2E2A24", "accent": "#A8512F",
+  "slides": [
+    { "parts": [
+      { "kind": "word", "key": "title", "text": { "en": "slow sunday", "hinglish": "sust itwaar", "hindi": "सुस्त इतवार" }, "x": 180, "y": 92, "w": 300, "size": 58, "face": "serif", "align": "center", "under": true },
+      { "kind": "photo", "frame": "print", "x": 62, "y": 80, "w": 236, "h": 292, "rot": 0 },
+      { "kind": "word", "key": "small", "text": { "en": "no plans", "hinglish": "koi plan nahi", "hindi": "कोई प्लान नहीं" }, "x": 180, "y": 414, "w": 280, "size": 11, "face": "sans", "align": "center", "track": 0.45 }
+    ] },
+    { "parts": [
+      { "kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "#23282B", "paper": true },
+      { "kind": "photo", "frame": "thin", "torn": "trbl", "x": 44, "y": 52, "w": 232, "h": 318, "rot": -0.03 },
+      { "kind": "word", "key": "side", "text": { "en": "sunday", "hinglish": "itwaar", "hindi": "इतवार" }, "x": 322, "y": 82, "w": 260, "size": 24, "face": "serif", "col": "#F3EEE3", "vertical": true, "track": 0.3 }
+    ] },
+    { "parts": [
+      { "kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "#A9A69F", "surface": "stone" },
+      { "kind": "contact", "x": 50, "y": 34, "w": 260, "h": 340, "cols": 3, "rows": 4, "gap": 6, "bw": true, "colour": [4], "sheet": true, "rot": 0.02 },
+      { "kind": "word", "key": "note", "text": { "en": "twelve small things", "hinglish": "baarah chhoti baatein", "hindi": "बारह छोटी बातें" }, "x": 180, "y": 420, "w": 300, "size": 26, "face": "hand", "align": "center" }
+    ] },
+    { "parts": [
+      { "kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 300 },
+      { "kind": "sheet", "x": -8, "y": 262, "w": 376, "h": 200, "col": "#EFE8DA", "paper": true, "torn": "t", "shadow": true, "over": true },
+      { "kind": "word", "key": "bye", "text": { "en": "same again next week", "hinglish": "agle hafte phir se", "hindi": "अगले हफ़्ते फिर से" }, "x": 180, "y": 362, "w": 300, "size": 32, "face": "serif", "align": "center" }
+    ] }
+  ],
+  "samples": ["friends-two-now", "hands-linked", "friends-dhaba", "dupatta-turned", "friends-roadtrip", "friends-beach-backs", "bangles-hands", "silhouette-window", "friends-citylights", "sand-feet", "concert-crowd", "mehendi-hands", "vintage-then", "friends-sunset-backs", "friends-roadtrip"]
+}

@@ -5,6 +5,7 @@
  * Units: a slide is 360 × 450. A box may start left of 0 or run past 360 (it crosses that join, at most one slide away).
  */
 import type { SampleId } from '../samples.data';
+import type { Surface } from './surfaces';
 
 export type Three = { en: string; hinglish: string; hindi: string };
 export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
@@ -25,11 +26,13 @@ export type PhotoPart = Box & {
   zoom?: number;
   /** Set by the `strip` shortcut: the frame lies on white paper. */
   onPaper?: boolean;
+  /** `thin` only: edges torn by hand, any of "trbl" (top, right, bottom, left), with the white core of the paper showing. */
+  torn?: string;
   /** Layer inside its paint pass; higher is on top. Default: list order. */
   z?: number;
 };
 /** Colour or paper laid on the slide, under the prints. `over`: among the prints instead (a card on a photo). `shadow`: a soft edge shadow. */
-export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; z?: number };
+export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; z?: number };
 export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
 export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
 export type WordPart = {
@@ -57,10 +60,17 @@ export type WordPart = {
   col?: string;
   /** Letters set loose: [dx, dy] steps, repeated along the word. */
   loose?: [dx: number, dy: number][];
+  /** Painted among the prints: whatever comes later in the list (or has a higher `z`) lies over it. One line, only its foot or one end hidden. */
+  under?: boolean;
+  z?: number;
+  /** Widely spaced: the gap between letters, times the size. Hindi is spaced between words, so its top line stays whole. */
+  track?: number;
+  /** Letters stacked from top to bottom, middle on `x`, first baseline on `y`; `w` is then the height of the column. */
+  vertical?: boolean;
 };
 /** Shortcuts: each expands to the free parts above before anything is drawn or checked. */
 export type PatternPart =
-  | (Box & { kind: 'contact'; cols: number; rows: number; gap: number; bw?: boolean; /** Cells that stay in colour. */ colour?: number[] })
+  | (Box & { kind: 'contact'; cols: number; rows: number; gap: number; bw?: boolean; /** Cells that stay in colour. */ colour?: number[]; /** Lies on its own white paper, with a margin. */ sheet?: boolean })
   | (Box & { kind: 'strip'; n: number; dir: 'down' | 'across'; bw?: boolean })
   | (Box & { kind: 'grid'; /** Column widths and row heights as shares. */ cols: number[]; rows: number[]; gap: number });
 
@@ -75,6 +85,8 @@ export type Design = {
   paper: string;
   /** Paper fibres (default true) or a flat colour. */
   fibres?: boolean;
+  /** Cloth or stone in the paper's colour, in place of paper. */
+  surface?: Surface;
   ink: string;
   accent: string;
   /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */

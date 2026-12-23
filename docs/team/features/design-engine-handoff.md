@@ -29,3 +29,9 @@
 - Photo export draws a design's slide with 300 units of room (`design/slide.ts`). The video pan and thumbnails still draw it without: a few edge pixels can differ there.
 - After an add or remove, `design/pull.ts` moves a crossing print inside its own slide. It can then lie over that slide's own parts.
 - Not checked: swapping two photos by hand in the editor, adding a slide from a single post (not possible), real phones, iOS canvas limits on export, Trending and search.
+
+## Design parts (branch feat/design-parts)
+- Hindi partners: `design/hindi.ts` (loader `engine/faces.ts`, shared with Creator). A template can have `ready(text)`; the export waits for it.
+- New parts: `under`, `track`, `vertical` (word), `torn` (thin photo, sheet), `surface` (sheet, whole design), `sheet` (contact). Drawing in `parts.ts` and `surfaces.ts`, rules in `validate.ts`. Example: `designs/slow-sunday.json`. Time per part: `speed.mjs`.
+- Known: rare stacked conjuncts can touch the next line in two-line Hindi; the `under` rule looks at the slide's own parts only, not at a neighbour's crossing print; draft thumbnails may be drawn before the Hindi face is in.
+- Not checked: a real phone, offline in the Android app, dragging an `under` or stacked word in the editor.

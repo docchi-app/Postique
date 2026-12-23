@@ -5,7 +5,9 @@ import { currentStyle } from '../typestyle';
 import type { Img, SlideArgs } from '../types';
 import { HAND, MONO, SANS, SERIF, f } from '../../templates/fonts';
 import { fitLines, paintLines, rise } from '../../templates/wave0/kit';
-import { fill, footShade, paperTape, print, shadow, sheet } from '../../templates/wave5/strip-b';
+import { isDark, surfaceFill, type Surface } from './surfaces';
+import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Torn } from '../../templates/wave5/strip-b';
+import { HINDI_LIFT } from './pull';
 import { hindiFace } from './hindi';
 import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
 
@@ -41,6 +43,13 @@ const same = (n: number) => Array.from({ length: n }, () => 1);
 /** Shortcuts become the free parts they stand for. */
 export function expand(parts: Part[]): FreePart[] {
   return parts.flatMap((p): FreePart[] => {
+    if (p.kind === 'contact' && p.sheet) {
+      const m = Math.min(p.w, p.h) * 0.07;
+      const { x, y, w, h, rot } = p;
+      const [room] = inside(p, [{ x: m, y: m, w: w - m * 2, h: h - m * 2 }]);
+      const cells = expand([{ ...p, ...room, sheet: false }]) as PhotoPart[];
+      return [{ kind: 'sheet', x, y, w, h, rot, col: '#FBFAF6', over: true, shadow: true }, ...cells.map((c) => ({ ...c, onPaper: true }))];
+    }
     if (p.kind === 'contact' || p.kind === 'grid') {
       const cols = shares(p.kind === 'grid' ? p.cols : same(p.cols), p.w, p.gap);
       const rows = shares(p.kind === 'grid' ? p.rows : same(p.rows), p.h, p.gap);
@@ -62,7 +71,7 @@ export function expand(parts: Part[]): FreePart[] {
 /* ── Painting ──────────────────────────────────────────────────────────────────────────────────────────── */
 
 /** 0: the ground, under every print of the post. 1: prints, tape, lines. 2: words. */
-export const passOf = (p: FreePart) => (p.kind === 'word' ? 2 : (p.kind === 'photo' && p.frame === 'full') || (p.kind === 'sheet' && !p.over) ? 0 : 1);
+export const passOf = (p: FreePart) => (p.kind === 'word' ? (p.under ? 1 : 2) : (p.kind === 'photo' && p.frame === 'full') || (p.kind === 'sheet' && !p.over) ? 0 : 1);
 export const PASSES = 3;
 
 function centred(a: SlideArgs, b: Box, draw: () => void, lift = 0) {
@@ -103,7 +112,17 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
         [pw, ph] = [w - m * 2, h - m * 2];
       }
       ctx.beginPath();
-      ctx.rect(-pw / 2, -ph / 2, pw, ph);
+      if (p.torn && p.frame === 'thin') {
+        const e = tornBox(w, h, p.torn);
+        shadow(ctx, e.trace, w, h, 7, 3, 'rgba(40,30,20,0.26)');
+        ctx.beginPath();
+        trace(ctx, e.paper);
+        ctx.fillStyle = '#FBFAF6';
+        ctx.fill();
+        ctx.beginPath();
+        trace(ctx, e.photo);
+        [pw, ph] = [w + 12, h + 12];
+      } else ctx.rect(-pw / 2, -ph / 2, pw, ph);
       ctx.clip();
       fill(ctx, img, { ...spot, w: pw, h: ph });
       if (p.shade && !photo?.ph) {
@@ -115,13 +134,37 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
   );
 }
 
+const edges = new Map<string, Torn>();
+/** The same box always tears the same way. */
+function tornBox(w: number, h: number, sides: string) {
+  const key = `${w} ${h} ${sides}`;
+  let e = edges.get(key);
+  if (!e) {
+    if (edges.size > 60) edges.clear();
+    edges.set(key, (e = torn(w, h, sides, Math.round(w * 7 + h * 3), 6, 5)));
+  }
+  return e;
+}
+/** Paper in this colour: with fibres, or without where they would look like hairs. */
+export const paperOn = (ctx: CanvasRenderingContext2D, col: string, surface?: Surface) => (surface ? surfaceFill(ctx, surface, col) : isDark(col) ? surfaceFill(ctx, 'dark', col) : paperFill(ctx, col, undefined, 0.5));
+
 export function drawSheet(a: SlideArgs, p: SheetPart, look: Look) {
   const { ctx } = a;
   const col = colour(p.col, look, a);
   centred(a, p, () => {
-    if (p.shadow) shadow(ctx, 'rect', p.w, p.h, 9, 3, 'rgba(50,38,20,0.24)');
-    if (p.paper) return sheet(ctx, -p.w / 2, -p.h / 2, p.w, p.h, col, undefined, 0.5);
-    ctx.fillStyle = col;
+    const e = p.torn ? tornBox(p.w, p.h, p.torn) : undefined;
+    if (p.shadow) shadow(ctx, e?.trace ?? 'rect', p.w, p.h, 9, 3, 'rgba(50,38,20,0.24)');
+    if (e) {
+      // The paper's white core shows along the tear.
+      ctx.beginPath();
+      trace(ctx, e.paper);
+      ctx.fillStyle = '#FBFAF6';
+      ctx.fill();
+      ctx.beginPath();
+      trace(ctx, e.photo);
+    }
+    ctx.fillStyle = p.paper || p.surface ? paperOn(ctx, col, p.surface) : col;
+    if (e) return ctx.fill();
     ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
   });
 }
@@ -192,20 +235,41 @@ export function layLoose(ctx: CanvasRenderingContext2D, w: WordPart, s: string) 
   }
 }
 
+/** Spaced or stacked letters, shrunk until they fit in `w`. */
+function layLetters(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
+  const { make, size, min } = layWord(ctx, { ...w, lines: 1 }, s);
+  const hindi = isDevanagari(s);
+  const bits = w.vertical ? graphemes(s) : hindi ? s.split(/\s+/) : graphemes(s);
+  const step = hindi ? 1.3 : 1;
+  for (let n = size; ; n = Math.max(MIN_WORD, n - 0.5)) {
+    ctx.font = make(n);
+    const gap = (w.track ?? 0) * n;
+    let at = 0;
+    const put = bits.map((c) => {
+      const here = { c, x: w.vertical ? -ctx.measureText(c).width / 2 : at, y: w.vertical ? at : 0 };
+      at += w.vertical ? (c.trim() ? n * step + gap : n * 0.5) : ctx.measureText(c).width + gap * (hindi ? 2 : 1) + (hindi ? n * 0.25 : 0);
+      return here;
+    });
+    const wide = at - gap * (hindi && !w.vertical ? 2 : 1) - (hindi && !w.vertical ? n * 0.25 : 0);
+    if (wide <= w.w || n <= Math.min(min, MIN_WORD)) return { font: make(n), at: put, wide: w.vertical ? 0 : wide, size: n };
+  }
+}
+
 export function drawWord(a: SlideArgs, w: WordPart, look: Look, order: number) {
   const s = (a.text[w.key] ?? '').trim();
   if (!s) return;
+  if (w.under && isDevanagari(s)) w = { ...w, y: w.y - w.size * HINDI_LIFT };
   const { ctx, t } = a;
   const start = 0.35 + order * 0.15;
   ctx.save();
   ctx.fillStyle = colour(w.col ?? 'ink', look, a);
-  const loose = w.loose?.length && !s.includes('\n') ? layLoose(ctx, w, s) : undefined;
+  const loose = (w.vertical || w.track) && !s.includes('\n') ? layLetters(ctx, w, s) : w.loose?.length && !s.includes('\n') ? layLoose(ctx, w, s) : undefined;
   if (loose) {
     ctx.translate(a.x + w.x, w.y);
     if (w.rot) ctx.rotate(w.rot);
     ctx.font = loose.font;
     ctx.textAlign = 'left';
-    const left = leftOf(w, loose.wide);
+    const left = w.vertical ? 0 : leftOf(w, loose.wide);
     rise(ctx, hprog(prog(t, start, 0.6)), 8, () => loose.at.forEach((g) => g.c.trim() && ctx.fillText(g.c, left + g.x, g.y)));
   } else {
     const { l } = layWord(ctx, w, s);

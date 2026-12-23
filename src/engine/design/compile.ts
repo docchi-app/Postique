@@ -4,9 +4,9 @@ import { defineSeq } from '../seq';
 import { isDevanagari } from '../text';
 import type { Field, Slide, SlideArgs, SeqSpec, Template } from '../types';
 import type { SampleId } from '../samples.data';
-import { UNIT, sheet } from '../../templates/wave5/strip-b';
+import { UNIT } from '../../templates/wave5/strip-b';
 import { hindiReady } from './hindi';
-import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, passOf } from './parts';
+import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf } from './parts';
 import { pullBack, type Neighbour } from './pull';
 import { isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
@@ -144,8 +144,7 @@ export function compileDesign(d: Design): Template {
       bank,
       copy: { hinglish: setOf(ends, 'hinglish'), hindi: setOf(ends, 'hindi') },
       before: (ctx, w, h) => {
-        if (d.fibres !== false) return sheet(ctx, 0, 0, w, h, d.paper, undefined, 0.5);
-        ctx.fillStyle = d.paper;
+        ctx.fillStyle = d.surface || d.fibres !== false ? paperOn(ctx, d.paper, d.surface) : d.paper;
         ctx.fillRect(0, 0, w, h);
       },
       after: d.fibres === false ? undefined : (ctx, w, h) => grain(ctx, 0.08, w, h),
