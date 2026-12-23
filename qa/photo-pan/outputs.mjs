@@ -28,7 +28,7 @@ async function big(page, file, stripes) {
 }
 
 /** Mean difference of `ref` (a data URL) from a saved picture, a video (its closest frame) or a data URL, all made the size of `ref`. */
-const differs = (page, ref, url, video) =>
+export const differs = (page, ref, url, video) =>
   page.evaluate(
     async ([ref, url, video]) => {
       const load = async (u) => {
@@ -61,13 +61,34 @@ const differs = (page, ref, url, video) =>
     [ref, url, video],
   );
 
-const snap = (page) => page.evaluate(() => [...document.querySelectorAll('.v2-prev canvas')].find((e) => e.offsetParent && e.width > 50).toDataURL());
+/** The preview's picture, without the clear margin a Creator post's canvas has round the card. */
+export const snap = (page) =>
+  page.evaluate(() => {
+    const c = [...document.querySelectorAll('.v2-prev canvas')].find((e) => e.offsetParent && e.width > 50);
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+    for (let i = 3; i < d.length; i += 4)
+      if (d[i] === 255) {
+        const x = (i >> 2) % c.width, y = Math.floor((i >> 2) / c.width);
+        (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x + 1)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y + 1));
+      }
+    const t = document.createElement('canvas');
+    t.width = x1 - x0;
+    t.height = y1 - y0;
+    t.getContext('2d').drawImage(c, -x0, -y0);
+    return t.toDataURL();
+  });
 
-async function save(page, video = false) {
-  await page.locator('.v2 button:visible', { hasText: /^Preview$/ }).first().click();
+export async function save(page, video = false, all = false) {
+  // A Creator post has Share for its Preview, and its share sheet has a Save tile.
+  await page.locator('.v2 button:visible', { hasText: /^(Preview|.*Share)$/ }).first().click();
   await P.sleep(2500);
+  const tile = page.locator('button.shd-tile:visible', { hasText: 'Save' });
+  if (await tile.count()) await page.locator('button:visible', { hasText: video ? /^Video$/ : 'Photo instead' }).first().click({ timeout: 3000 }).catch(() => {});
   const got = page.waitForEvent('download', { timeout: 150000 });
-  await page.locator('button:visible', { hasText: 'Save to phone' }).first().click();
+  const more = [];
+  if (all) page.on('download', (x) => more.push(x));
+  await ((await tile.count()) ? tile : page.locator('button:visible', { hasText: 'Save to phone' })).first().click();
   await P.sleep(1500);
   const make = page.locator('button:visible', { hasText: /^Make / }).first();
   if (await make.count()) {
@@ -81,10 +102,18 @@ async function save(page, video = false) {
   btn.waitFor({ timeout: 140000 }).then(() => btn.click()).catch(() => {});
   if (process.env.DBG) await P.sleep(12000), await page.screenshot({ path: `${P.SC}/exp.png` });
   const d = await got;
+  if (all) {
+    // A carousel is saved as one file a slide.
+    for (let n = 0; n !== more.length; ) (n = more.length), await P.sleep(5000);
+    page.removeAllListeners('download');
+    more.sort((a, b) => a.suggestedFilename().localeCompare(b.suggestedFilename()));
+    return Promise.all(more.map(async (x) => ({ name: x.suggestedFilename(), url: 'data:image/jpeg;base64,' + fs.readFileSync(await x.path()).toString('base64') })));
+  }
   const name = d.suggestedFilename();
   if (process.env.DBG) console.log('file', name, fs.statSync(await d.path()).size);
   const buf = fs.readFileSync(await d.path());
   const isVideo = /\.(mp4|webm)$/.test(name);
+  if (process.env.DBG) fs.writeFileSync(`${P.SC}/saved.${name.split('.').pop()}`, buf);
   return { name, video: isVideo, url: `data:${isVideo ? 'video/' + name.split('.').pop() : 'image/' + (name.endsWith('png') ? 'png' : 'jpeg')};base64,${buf.toString('base64')}` };
 }
 
@@ -133,7 +162,7 @@ export async function run(check) {
         return c.toDataURL();
       });
       if (thumb) {
-        const t = await differs(page, thumb, out.url);
+        const t = await differs(page, thumb, out.url, out.video);
         fs.writeFileSync(`${P.SC}/thumb-${kind}.png`, Buffer.from(thumb.split(',')[1], 'base64'));
         check(`${kind}: the draft thumbnail matches`, t < 12, `differs ${t.toFixed(2)}`);
       } else check(`${kind}: the draft thumbnail is there`, false);
