@@ -301,6 +301,11 @@ html[lang='hi'] .v2-preview {
   border: 2px solid var(--accent-fill, #d7ff3d);
   transition: left var(--med) var(--ease-out), top var(--med) var(--ease-out), width var(--med) var(--ease-out), height var(--med) var(--ease-out);
 }
+/* Under the finger the ring keeps up at once; a hairline shows what the words snap to. */
+.v2-outline.live { transition: none; }
+.v2-snap { position: absolute; z-index: 3; background: #ff4fa3; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35); pointer-events: none; }
+.v2-snap.x { min-width: 1.5px; transform: translateX(-50%); }
+.v2-snap.y { min-height: 1.5px; transform: translateY(-50%); }
 /* One soft pulse when the ring lands on (new) words: a fading halo, the card itself never scales. */
 .v2-ping {
   position: absolute;
@@ -1991,3 +1996,11 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
    shows whole in the shortest half sheet (a story's, under the view row). */
 .a-scroll > .h-panel.hz:has(> .h-actions) { padding-block: 0; }
 .a-scroll > .h-panel.hz > .h-actions { padding-top: 0; }
+
+/* The selected words' own row: Put back once they were dragged, or why they stay. Beside the label; with the keyboard up it takes the label's place. */
+.w-back, .w-fixed { position: absolute; top: 0; right: 0; font: inherit; font-size: 13px; }
+.w-back { padding: 0; border: 0; background: none; color: var(--accent); }
+.w-back::before { content: ''; position: absolute; inset: -14px -12px -10px; }
+.w-fixed { font-size: 12px; font-style: normal; }
+.words.solo .field:has(> .w-fixed) > span { display: none; }
+.words.solo .w-fixed { position: static; }

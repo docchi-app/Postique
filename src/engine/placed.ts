@@ -66,6 +66,73 @@ export function placeAt(b: WordBox, left: number, top: number, old?: Placed): Pl
   return { ...old, x: r.x + w * share[b.align], y: r.y };
 }
 
+/** The strings of a field where they are drawn now. */
+export function placedPieces(b: WordBox, p?: Placed): Box[] {
+  const r = placedBox(b, p);
+  const k = b.w > 0 ? r.w / b.w : 1;
+  return b.pieces.map((q) => ({ x: r.x + (q.x - b.x) * k, y: r.y + (q.y - b.y) * k, w: q.w * k, h: q.h * k }));
+}
+
+/**
+ * The field whose words are under a point: the nearest string, then the smallest (a tall title reaches over a small date).
+ * `picked`: the selected field, which also answers between its lines, where its ring shows.
+ */
+export function wordAt(boxes: WordBox[], place: (key: string) => Placed | undefined, x: number, y: number, picked?: string | null, pad = 6): WordBox | undefined {
+  const away = (r: Box) => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
+  const near = (r: Box) => x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
+  const hits = boxes.flatMap((b) => placedPieces(b, place(b.key)).filter(near).map((r) => ({ b, away: away(r), area: r.w * r.h })));
+  hits.sort((p, q) => p.away - q.away || p.area - q.area);
+  return hits[0]?.b ?? boxes.find((b) => b.key === picked && near(placedBox(b, place(b.key))));
+}
+
+/** Do these words now lie over those of another field, where the template itself keeps them apart? */
+export function liesOnWords(b: WordBox, boxes: WordBox[], place: (key: string) => Placed | undefined): boolean {
+  const cover = (a: Box[], c: Box[]) =>
+    Math.max(0, ...a.flatMap((p) => c.map((q) => (Math.max(0, Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x)) * Math.max(0, Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y))) / Math.min(p.w * p.h, q.w * q.h))));
+  const mine = placedPieces(b, place(b.key));
+  return boxes.some((o) => o !== b && cover(mine, placedPieces(o, place(o.key))) > 0.2 && cover(b.pieces, o.pieces) <= 0.2);
+}
+
+/* ---------- Snapping ---------- */
+
+/** How near, in design units, an edge or middle must come to snap. */
+const SNAP = 6;
+/** A line to show while words are snapped: `x` stands at x = `at`, `y` lies at y = `at`. */
+export type SnapLine = { axis: 'x' | 'y'; at: number; from: number; to: number };
+/** Which parts of a box may snap on an axis: 0 its start, 0.5 its middle, 1 its end. A drag uses all, a side handle only its own side. */
+export type SnapParts = { x: number[]; y: number[] };
+const ALL_PARTS: SnapParts = { x: [0, 0.5, 1], y: [0, 0.5, 1] };
+const FRAME: Box = { x: 0, y: 0, w: SLIDE_W, h: STORY_H };
+
+/** How far to shift `r` on each axis so it snaps to the canvas middle, its own `home` or `others`, and the lines that show it. Never out of the area. */
+export function snapBox(r: Box, home: Box, others: Box[], parts: SnapParts = ALL_PARTS): { dx: number; dy: number; lines: SnapLine[] } {
+  const one = (axis: 'x' | 'y') => {
+    const [side, cross, depth] = axis === 'x' ? (['w', 'y', 'h'] as const) : (['h', 'x', 'w'] as const);
+    let best: { by: number; line: SnapLine } | null = null;
+    const look = (to: Box, mine: number[], its: number[]) => {
+      for (const p of mine.filter((v) => parts[axis].includes(v)))
+        for (const q of its) {
+          const at = to[axis] + to[side] * q;
+          const by = at - (r[axis] + r[side] * p);
+          if (Math.abs(by) > SNAP || (best && Math.abs(by) >= Math.abs(best.by) - 0.01)) continue;
+          const there = { ...r, [axis]: r[axis] + by };
+          if (Math.abs(clampBox(there)[axis] - there[axis]) > 0.01) continue;
+          best = { by, line: { axis, at, from: Math.min(r[cross], to[cross]), to: Math.max(r[cross] + r[depth], to[cross] + to[depth]) } };
+        }
+    };
+    look(FRAME, [0.5], [0.5]);
+    look(home, [0.5], [0.5]);
+    for (const o of others) {
+      look(o, [0.5], [0.5]);
+      look(o, [0, 1], [0, 1]);
+    }
+    return best as { by: number; line: SnapLine } | null;
+  };
+  const x = one('x');
+  const y = one('y');
+  return { dx: x?.by ?? 0, dy: y?.by ?? 0, lines: [x, y].flatMap((s) => (s ? [s.line] : [])) };
+}
+
 type HasLayout = { grid?: { layout?: string } };
 /** The key of `edit.place` for a draft or an input. */
 export const placeLayout = (d: HasLayout) => d.grid?.layout ?? '';

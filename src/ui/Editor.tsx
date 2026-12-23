@@ -22,11 +22,12 @@ import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { sameEdits } from './draftEdits';
 import { draftInput } from './draftInput';
-import type { Edit } from '../engine/placed';
+import { canPlace, clampBox, isPlaceLocked, liesOnWords, placeAt, placedBox, placeOf, snapBox, withPlace, wordAt, wordBoxes, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
-import { holdDraw, LiveCanvas } from './LiveCanvas';
+import { holdDraw, LiveCanvas, type WordDrag } from './LiveCanvas';
+import { makeWordStore, WordBox } from './WordBox';
 import { Preview } from './Preview';
 import { useFiltered } from './useFiltered';
 import { useScrollLock } from './useScrollLock';
@@ -1216,7 +1217,69 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }, [slide]); // eslint-disable-line react-hooks/exhaustive-deps
   // A tap on the picture: on a word it opens Words at that box; on a photo, Photos with that photo picked (an empty spot goes straight to the picker).
   const [tapPlay, setTapPlay] = useState(0);
+  // Words that can be dragged (stories and single posts). `homes`: where the template puts each field's words, measured a moment after an edit.
+  const placing = canPlace(d.tpl);
+  const [homes, setHomes] = useState<Words[]>([]);
+  const [wordStore] = useState(makeWordStore);
+  const findHomes = () => wordBoxes({ ...draftInput(d, true), photos: base, watermark: false });
+  const placeNow = (key: string) => (isPlaceLocked(d.tpl.id, key) ? undefined : placeOf(d, key));
+  const wordsOpen = tool === 'words' && open;
+  const picked = placing ? homes.find((b) => b.key === wordKeyOk) : undefined;
+  const pressWord = (ux: number, uy: number): WordDrag | null => {
+    const boxes = findHomes();
+    const b = wordAt(boxes, placeNow, ux, uy, wordsOpen ? wordKeyOk : null);
+    if (!b) return null;
+    const locked = isPlaceLocked(d.tpl.id, b.key);
+    const old = placeNow(b.key);
+    const from = placedBox(b, old);
+    const others = boxes.filter((o) => o !== b).map((o) => placedBox(o, placeNow(o.key)));
+    let now: Placed | undefined;
+    let went = false;
+    let ticked = '';
+    return {
+      locked,
+      start: () => {
+        setCoach(false);
+        if (locked) flash(s.wordsFixed);
+        return !locked;
+      },
+      move: (dx, dy) => {
+        const r = clampBox({ ...from, x: from.x + dx, y: from.y + dy });
+        const snap = snapBox(r, b, others);
+        const box = { ...r, x: r.x + snap.dx, y: r.y + snap.dy };
+        // One tick when a new line is reached, not when one is left.
+        const held = snap.lines.map((l) => l.axis + l.at.toFixed(1));
+        if (held.some((l) => !ticked.split(' ').includes(l))) haptic();
+        ticked = held.join(' ');
+        const p = placeAt(b, box.x, box.y, old);
+        // Back at its own place is the same as never moved.
+        now = !p.s && !p.w && !p.al && Math.hypot(box.x - b.x, box.y - b.y) < 0.01 ? undefined : p;
+        went = true;
+        wordStore.set({ box, lines: snap.lines });
+        return withPlace(d, b.key, now);
+      },
+      end: (keep) => {
+        wordStore.set(null);
+        if (!keep || !went) return;
+        set((x) => ({ ...x, edit: withPlace(x, b.key, now) }));
+        setHomes(boxes);
+        setWordKey(b.key);
+        if (open && tool !== 'words') pickTool('words', false);
+        if (liesOnWords(b, boxes, (k) => (k === b.key ? now : placeNow(k)))) flash(s.wordsOver);
+      },
+    };
+  };
+  const wordBack = (key: string) => (haptic(), set((x) => ({ ...x, edit: withPlace(x, key, undefined) })));
   const tapWords = (ux: number, uy: number) => {
+    const typeIn = (key: string) => {
+      haptic();
+      pickTool('words', false);
+      focusAfter.current = key;
+      focusWord(key);
+      return true;
+    };
+    const own = placing && wordAt(findHomes(), placeNow, ux, uy, wordsOpen ? wordKeyOk : null);
+    if (own) return typeIn(own.key);
     const norm = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
     const boxes = textBoxes({ ...draftInput(d, true), photos: base, watermark: false });
     const pad = 6;
@@ -1254,12 +1317,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       }
         f = pick(textBoxes({ ...draftInput(d, true), photos: base, text: filled, watermark: false }), filled);
     }
-    if (!f) return false;
-    haptic();
-    pickTool('words', false);
-    focusAfter.current = f.key;
-    focusWord(f.key);
-    return true;
+    return !!f && typeIn(f.key);
   };
   const tapSlot = (slot: number, empty: boolean) => {
     if (slot < 0 || slot >= shown) return;
@@ -1327,7 +1385,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
     const val = normTxt(d.text[f?.key ?? ''] ?? '');
     if (!f || !val) return undefined;
-    const { boxes, shrunk, tracked } = dry(d.text);
+    const { boxes: drawn, shrunk, tracked } = dry(d.text);
+    const own = placing ? findHomes().find((b) => b.key === f.key) : undefined;
+    const boxes: { x: number; y: number; w: number; h: number; text: string }[] = own?.pieces ?? drawn;
     // typed lines: the box of the first of them, so the ring starts at the top and holds every line
     const line1 = normTxt((d.text[f.key] ?? '').trim().split('\n')[0]);
     const boxIn = (list: typeof boxes) =>
@@ -1336,7 +1396,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       list.find((t) => normTxt(t.text).length > 1 && val.includes(normTxt(t.text))) ??
       list.find((t) => normTxt(t.text).includes(val));
     // The same words may also sit on another slide: this field's own slide first.
-    const box = (seqOn ? boxIn(boxes.filter((t) => Math.floor((t.x + t.w / 2) / SLIDE_W) === pageOfKey(d, f.key))) : undefined) ?? boxIn(boxes);
+    const box = own ? { ...own, text: val } : (seqOn ? boxIn(boxes.filter((t) => Math.floor((t.x + t.w / 2) / SLIDE_W) === pageOfKey(d, f.key))) : undefined) ?? boxIn(boxes);
     // The card's lines of these words, top to bottom; the shrink is these words' own when the card shrinks less without them.
     const lens: number[] = [];
     let lastY = -1e9;
@@ -1353,7 +1413,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const ends = (lens.length ? lens : [1]).map((n) => (run += n) / sum);
     // Only a template whose fit code reports shrinking (fitRuns) can say Fits / Shrinking; the others show the line count alone.
     const shrink = tracked ? shrunk > 0 && shrunk > dry({ ...d.text, [f.key]: '' }).shrunk : null;
-    return { box: box && wrapped(boxes, box, val), ends, shrink, key: f.key };
+    return { box: own ?? (box && wrapped(boxes, box, val)), ends, shrink, key: f.key };
   };
   // Another field whose words sit on another slide of a carousel: the strip scrolls there once (the camera's own ease) and stays while typing; no zoom.
   const scrolledFor = useRef<string | null>(null);
@@ -1364,7 +1424,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       scrolledFor.current = null;
       return;
     }
+    const measure = () => placing && setHomes(findHomes());
+    // Words measured before their font came in are measured again.
+    document.fonts?.addEventListener('loadingdone', measure);
     const id = window.setTimeout(() => {
+      measure();
       const info = wordInfo();
       const b = info?.box;
       ringT.current = -1;
@@ -1376,7 +1440,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       const at = Math.max(0, Math.min(pages - 1, Math.floor((b.x + b.w / 2) / SLIDE_W)));
       if (at !== slide) setSlide(at);
     }, 280);
-    return () => clearTimeout(id);
+    return () => (clearTimeout(id), document.fonts?.removeEventListener('loadingdone', measure));
   }, [open, tool, wordKeyOk, d.text, d.type, d.tpl, d.grid, slide]); // eslint-disable-line react-hooks/exhaustive-deps
   // First open: a dashed pulse around the words that can be tapped.
   useEffect(() => {
@@ -1637,6 +1701,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                       )}
                       <label className={'field' + (wordKeyOk === f.key ? ' cur' : '') + (off ? ' off' : '')} style={{ '--i': i } as CSSProperties}>
                         <span>{lang === 'hi' ? f.labelHi : f.label}</span>
+                        {placing && wordKeyOk === f.key && isPlaceLocked(d.tpl.id, f.key) && <em className="w-fixed">{s.wordsFixed}</em>}
+                        {placing && wordKeyOk === f.key && placeNow(f.key) && (
+                          <button type="button" className="w-back" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={(e) => (e.preventDefault(), wordBack(f.key))}>
+                            {s.wordsPutBack}
+                          </button>
+                        )}
                         {cr && isOptional(d, f.key) && <ShowToggle d={d} set={set} k={f.key} hi={lang === 'hi'} />}
                         {off ? (
                           <em className="cr-hid" onClick={() => set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, [f.key]: true } } } : x))}>
@@ -1858,6 +1928,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               }}
               onHold={setHolding}
               onTapSlot={tapSlot}
+              words={placing ? { still: wordsOpen && !!d.text[wordKeyOk ?? '']?.trim(), press: pressWord } : undefined}
               panSlot={movable ? sel! : undefined}
               onPan={setPan}
               onPanning={setPanning}
@@ -1898,7 +1969,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             )}
             {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
-            {!whole && activeBox && tool === 'words' && open && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}
+            {placing && (
+              <WordBox store={wordStore} box={picked && wordsOpen ? placedBox(picked, placeNow(picked.key)) : null} at={boxStyle}>
+                <i key={wordKeyOk} className="v2-ping" />
+              </WordBox>
+            )}
+            {!placing && !whole && activeBox && wordsOpen && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}
             {!whole && introBoxes.map((b, i) => <div key={i} className="v2-intro" style={boxStyle(b, 6)} />)}
             {!whole && tool !== 'words' && introPhotos.map((b, i) => <div key={'p' + i} className="v2-intro photo" style={b} />)}
           </div>
