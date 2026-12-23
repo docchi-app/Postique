@@ -807,5 +807,341 @@
    "y": 0.45
   },
   "alt": "A pale blue drip cake topped with doughnuts, macarons and sprinkles"
+ },
+ {
+  "id": "mehndi-face",
+  "src": "qa/fixtures/table/mehndi-face.jpg",
+  "page": "https://pixabay.com/photos/indian-culture-henna-wedding-5117279/",
+  "photographer": "vireshstudio",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.45,
+   "y": 0.38
+  },
+  "alt": "A bride hiding her face behind two hands covered in mehndi"
+ },
+ {
+  "id": "haldi-hands",
+  "src": "qa/fixtures/table/haldi-hands.jpg",
+  "page": "https://pixabay.com/photos/couple-wedding-indian-wedding-india-6570391/",
+  "photographer": "anoop1992",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.55,
+   "y": 0.35
+  },
+  "alt": "Two people in yellow clasping hands at a haldi ceremony"
+ },
+ {
+  "id": "haldi-palms",
+  "src": "qa/fixtures/table/haldi-palms.jpg",
+  "page": "https://pixabay.com/photos/haldi-ceremony-rituals-india-5050547/",
+  "photographer": "Natalye2409",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "Open palms with haldi paste over a yellow saree"
+ },
+ {
+  "id": "mehndi-circle",
+  "src": "qa/fixtures/table/mehndi-circle.jpg",
+  "page": "https://pixabay.com/photos/hands-henna-tattoo-tradition-body-5504603/",
+  "photographer": "hamidkhalid786",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.45
+  },
+  "alt": "Many hands with mehndi held out in a circle over yellow clothes"
+ },
+ {
+  "id": "mehndi-palms",
+  "src": "qa/fixtures/table/mehndi-palms.jpg",
+  "page": "https://pixabay.com/photos/mehendi-hands-wedding-bangles-4004294/",
+  "photographer": "ApertureWorks",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
+  },
+  "alt": "Two open palms with dark red mehndi and gold bangles"
+ },
+ {
+  "id": "bride-feet",
+  "src": "qa/fixtures/table/bride-feet.jpg",
+  "page": "https://pixabay.com/photos/henna-bride-wedding-culture-1370136/",
+  "photographer": "Nawalescape",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.4,
+   "y": 0.5
+  },
+  "alt": "A bride in red, her hennaed hands on her knees and marigolds at her feet"
+ },
+ {
+  "id": "mehndi-diya",
+  "src": "qa/fixtures/table/mehndi-diya.jpg",
+  "page": "https://pixabay.com/photos/mehndi-designs-henna-bride-design-1745052/",
+  "photographer": "Nawalescape",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.65,
+   "y": 0.48
+  },
+  "alt": "Hennaed hands holding a small lamp over green embroidered cloth"
+ },
+ {
+  "id": "marigold-strings",
+  "src": "qa/fixtures/table/marigold-strings.jpg",
+  "page": "https://pixabay.com/photos/flowers-garland-marigold-366345/",
+  "photographer": "saumya",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "Strings of orange marigolds hanging in rows"
+ },
+ {
+  "id": "couple-fingers",
+  "src": "qa/fixtures/table/couple-fingers.jpg",
+  "page": "https://pixabay.com/photos/wedding-henna-hand-ceremony-love-10414440/",
+  "photographer": "Mahfuz_Sykot",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A couple in white linking their little fingers"
+ },
+ {
+  "id": "saree-bangles",
+  "src": "qa/fixtures/table/saree-bangles.jpg",
+  "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
+  "photographer": "Pulivinod",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.45
+  },
+  "alt": "Older hands in a green saree holding a hennaed hand with bangles"
+ },
+ {
+  "id": "wedding-water",
+  "src": "qa/fixtures/table/wedding-water.jpg",
+  "page": "https://pixabay.com/photos/wedding-india-indian-bride-bangles-5073997/",
+  "photographer": "niravjaniphotography",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.52,
+   "y": 0.38
+  },
+  "alt": "A couple holding hands as water falls, blue evening light"
+ },
+ {
+  "id": "bride-bangles",
+  "src": "qa/fixtures/table/bride-bangles.jpg",
+  "page": "https://pixabay.com/photos/indian-henna-wedding-bridal-mehndi-4388167/",
+  "photographer": "vireshstudio",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.45,
+   "y": 0.6
+  },
+  "alt": "A bride's folded hands with bangles, mehndi and white flowers"
+ },
+ {
+  "id": "marigold-hanging",
+  "src": "qa/fixtures/table/marigold-hanging.jpg",
+  "page": "https://pixabay.com/photos/flowers-petals-floral-hindu-5628058/",
+  "photographer": "Nishantskul",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "Marigolds and white flowers hanging against a pale background"
+ },
+ {
+  "id": "lake-birds",
+  "src": "qa/fixtures/table/lake-birds.jpg",
+  "page": "https://pixabay.com/photos/lake-sky-sunrise-sunset-udaipur-6974978/",
+  "photographer": "roshan_bhatia",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.62,
+   "y": 0.6
+  },
+  "alt": "Birds over a small lake pavilion in Udaipur under an orange sky"
+ },
+ {
+  "id": "lake-haveli",
+  "src": "qa/fixtures/table/lake-haveli.jpg",
+  "page": "https://pixabay.com/photos/india-temple-water-reflection-lake-342/",
+  "photographer": "Simon",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.35,
+   "y": 0.5
+  },
+  "alt": "Yellow haveli walls rising from the lake in Udaipur"
+ },
+ {
+  "id": "lake-flags",
+  "src": "qa/fixtures/table/lake-flags.jpg",
+  "page": "https://pixabay.com/photos/island-picholasee-india-waters-3229686/",
+  "photographer": "Glavo",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.6,
+   "y": 0.45
+  },
+  "alt": "Flags along a white lakeside palace terrace in Udaipur"
+ },
+ {
+  "id": "lake-gold",
+  "src": "qa/fixtures/table/lake-gold.jpg",
+  "page": "https://pixabay.com/photos/landscape-india-rajasthan-travel-5046298/",
+  "photographer": "srikanthingilela",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.6,
+   "y": 0.5
+  },
+  "alt": "Golden evening light on the lake in Udaipur"
+ },
+ {
+  "id": "lake-palace",
+  "src": "qa/fixtures/table/lake-palace.jpg",
+  "page": "https://pixabay.com/photos/udaipur-india-rajasthan-lake-2311788/",
+  "photographer": "5350755",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.55,
+   "y": 0.55
+  },
+  "alt": "A white palace on the lake with hills behind it, Udaipur"
+ },
+ {
+  "id": "hands-walk",
+  "src": "qa/fixtures/table/hands-walk.jpg",
+  "page": "https://pixabay.com/photos/couple-holding-hands-together-date-6976409/",
+  "photographer": "nhuhang9261",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "alt": "Two people holding hands on a walk, seen from the shoulders down"
+ },
+ {
+  "id": "dune-two",
+  "src": "qa/fixtures/table/dune-two.jpg",
+  "page": "https://pixabay.com/photos/sunset-silhouette-heaven-desert-3193343/",
+  "photographer": "Glavo",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.4,
+   "y": 0.35
+  },
+  "alt": "Two people sitting on a sand dune at dusk, in silhouette"
+ },
+ {
+  "id": "rain-umbrella",
+  "src": "qa/fixtures/table/rain-umbrella.jpg",
+  "page": "https://pixabay.com/photos/couple-pedestrian-rain-raining-4602505/",
+  "photographer": "Horacio30",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.72,
+   "y": 0.55
+  },
+  "alt": "Two people under one umbrella crossing a wet road, from behind"
+ },
+ {
+  "id": "beach-two",
+  "src": "qa/fixtures/table/beach-two.jpg",
+  "page": "https://pixabay.com/photos/silhouette-old-age-sunset-evening-4010893/",
+  "photographer": "missne1xyz",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.45,
+   "y": 0.7
+  },
+  "alt": "Two people on a beach watching the sun go down, in silhouette"
+ },
+ {
+  "id": "friends-three",
+  "src": "qa/fixtures/table/friends-three.jpg",
+  "page": "https://pixabay.com/photos/landscape-travel-nature-sunset-sky-4254269/",
+  "photographer": "VoyZan",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
+  },
+  "alt": "Three friends in silhouette against an orange and teal sky"
+ },
+ {
+  "id": "sparkler",
+  "src": "qa/fixtures/table/sparkler.jpg",
+  "page": "https://pixabay.com/photos/sparkler-fireworks-colors-diwali-500001/",
+  "photographer": "thestorychef",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.4,
+   "y": 0.4
+  },
+  "alt": "A hand holding a lit sparkler in the dark"
  }
 ]

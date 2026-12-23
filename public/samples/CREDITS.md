@@ -62,3 +62,27 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `friends-two-now.4f704b` (thumb/, full/) | https://unsplash.com/photos/two-women-sitting-on-cliff-looking-at-the-ocean-ysiOlHXJM38 | Joshua Sazon (@joshuasazon) | Unsplash License | 2026-12-14 |
 | `cake-before.04158b` (thumb/, full/) | https://unsplash.com/photos/p6ds-QYulcs | ☀️Shine_ Photos (@lara_corviello) | Unsplash License | 2026-12-22 |
 | `cake-after.d687d0` (thumb/, full/) | https://pixabay.com/photos/cake-food-dessert-delicious-baking-3669245/ | imazite | Pixabay Content License | 2026-12-22 |
+| `mehndi-face.529d05` (thumb/, full/) | https://pixabay.com/photos/indian-culture-henna-wedding-5117279/ | vireshstudio | Pixabay Content License | 2026-12-23 |
+| `haldi-hands.eed623` (thumb/, full/) | https://pixabay.com/photos/couple-wedding-indian-wedding-india-6570391/ | anoop1992 | Pixabay Content License | 2026-12-23 |
+| `haldi-palms.275aec` (thumb/, full/) | https://pixabay.com/photos/haldi-ceremony-rituals-india-5050547/ | Natalye2409 | Pixabay Content License | 2026-12-23 |
+| `mehndi-circle.3d17c2` (thumb/, full/) | https://pixabay.com/photos/hands-henna-tattoo-tradition-body-5504603/ | hamidkhalid786 | Pixabay Content License | 2026-12-23 |
+| `mehndi-palms.797e93` (thumb/, full/) | https://pixabay.com/photos/mehendi-hands-wedding-bangles-4004294/ | ApertureWorks | Pixabay Content License | 2026-12-23 |
+| `bride-feet.ef8bc7` (thumb/, full/) | https://pixabay.com/photos/henna-bride-wedding-culture-1370136/ | Nawalescape | Pixabay Content License | 2026-12-23 |
+| `mehndi-diya.105526` (thumb/, full/) | https://pixabay.com/photos/mehndi-designs-henna-bride-design-1745052/ | Nawalescape | Pixabay Content License | 2026-12-23 |
+| `marigold-strings.443025` (thumb/, full/) | https://pixabay.com/photos/flowers-garland-marigold-366345/ | saumya | Pixabay Content License | 2026-12-23 |
+| `couple-fingers.670a98` (thumb/, full/) | https://pixabay.com/photos/wedding-henna-hand-ceremony-love-10414440/ | Mahfuz_Sykot | Pixabay Content License | 2026-12-23 |
+| `saree-bangles.3938c2` (thumb/, full/) | https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/ | Pulivinod | Pixabay Content License | 2026-12-23 |
+| `wedding-water.a0d75d` (thumb/, full/) | https://pixabay.com/photos/wedding-india-indian-bride-bangles-5073997/ | niravjaniphotography | Pixabay Content License | 2026-12-23 |
+| `bride-bangles.4959fb` (thumb/, full/) | https://pixabay.com/photos/indian-henna-wedding-bridal-mehndi-4388167/ | vireshstudio | Pixabay Content License | 2026-12-23 |
+| `marigold-hanging.185149` (thumb/, full/) | https://pixabay.com/photos/flowers-petals-floral-hindu-5628058/ | Nishantskul | Pixabay Content License | 2026-12-23 |
+| `lake-birds.74ad2c` (thumb/, full/) | https://pixabay.com/photos/lake-sky-sunrise-sunset-udaipur-6974978/ | roshan_bhatia | Pixabay Content License | 2026-12-23 |
+| `lake-haveli.d19e70` (thumb/, full/) | https://pixabay.com/photos/india-temple-water-reflection-lake-342/ | Simon | Pixabay Content License | 2026-12-23 |
+| `lake-flags.878644` (thumb/, full/) | https://pixabay.com/photos/island-picholasee-india-waters-3229686/ | Glavo | Pixabay Content License | 2026-12-23 |
+| `lake-gold.ad99df` (thumb/, full/) | https://pixabay.com/photos/landscape-india-rajasthan-travel-5046298/ | srikanthingilela | Pixabay Content License | 2026-12-23 |
+| `lake-palace.bf2690` (thumb/, full/) | https://pixabay.com/photos/udaipur-india-rajasthan-lake-2311788/ | 5350755 | Pixabay Content License | 2026-12-23 |
+| `hands-walk.94858f` (thumb/, full/) | https://pixabay.com/photos/couple-holding-hands-together-date-6976409/ | nhuhang9261 | Pixabay Content License | 2026-12-23 |
+| `dune-two.85fa10` (thumb/, full/) | https://pixabay.com/photos/sunset-silhouette-heaven-desert-3193343/ | Glavo | Pixabay Content License | 2026-12-23 |
+| `rain-umbrella.8e2c31` (thumb/, full/) | https://pixabay.com/photos/couple-pedestrian-rain-raining-4602505/ | Horacio30 | Pixabay Content License | 2026-12-23 |
+| `beach-two.035709` (thumb/, full/) | https://pixabay.com/photos/silhouette-old-age-sunset-evening-4010893/ | missne1xyz | Pixabay Content License | 2026-12-23 |
+| `friends-three.9ead4a` (thumb/, full/) | https://pixabay.com/photos/landscape-travel-nature-sunset-sky-4254269/ | VoyZan | Pixabay Content License | 2026-12-23 |
+| `sparkler.08c2e4` (thumb/, full/) | https://pixabay.com/photos/sparkler-fireworks-colors-diwali-500001/ | thestorychef | Pixabay Content License | 2026-12-23 |
