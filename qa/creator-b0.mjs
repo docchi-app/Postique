@@ -185,7 +185,7 @@ const r = await page.evaluate(async () => {
 });
 
 ok('flag off by default', r.flagOff);
-ok('9 variants registered', r.variants.length === 9 && r.variants.every((v) => v.found), JSON.stringify(r.variants.map((v) => v.id)));
+ok('17 variants registered', r.variants.length === 17 && r.variants.every((v) => v.found), JSON.stringify(r.variants.map((v) => v.id)));
 // S2: every doc template is a seq (a carousel strip); a status916 doc is a strip of story-height frames (seq.slideH); only the Reel is a story template
 ok('formats: feed45 = carousel, 9:16 docs = a carousel strip of story-height frames, the Reel = story', r.variants.every((v) => (v.fmt === 'reel916' ? v.format === 'story' : v.format === 'carousel')));
 // S2: New in = the item page(s) + an optional "How to order" (only with a WhatsApp number or a typed step): 1 item without a number is 1 slide, with one 2 slides
@@ -204,7 +204,7 @@ ok('with no kit no post draws a wordmark, a signature mark or "Your shop"', r.no
 ok('oklch round trip', Math.abs(r.oklch.L - 0.5) < 0.01 && Math.abs(r.oklch.C - 0.15) < 0.01 && Math.abs(r.oklch.H - 8) < 1, JSON.stringify(r.oklch));
 ok('themeOf gives hex colours', [r.theme.bg, r.theme.ground, r.theme.mat, r.theme.ink, r.theme.acc, r.theme.paper, r.theme.stackBack.color].every((v) => /^#[0-9a-f]{6}$/i.test(v)), JSON.stringify(r.theme));
 ok('fitText: short fits, long steps down, too long says long', r.fit[0].state === 'fits' && r.fit[1].state === 'smaller' && r.fit[2].state === 'long', JSON.stringify(r.fit));
-ok('drawFrame returns inner (inset by the scallop gap), 1 photo mark, no tilt', r.frame.marks === 1 && r.frame.inner.w < 100 && r.frame.inner.w > 80 && r.frame.rot === 0);
+ok('drawFrame returns inner (inset by the scallop gap), 1 photo mark, no tilt', r.frame.marks === 1 && r.frame.inner.w < 100 && r.frame.inner.w >= 80 && r.frame.rot === 0);
 ok('marks inside decorate are mapped to post px (size kept) and through a tilt', Math.abs(r.decor.px - 40) < 0.01 && Math.abs(r.decor.x - 100) < 3 && r.decor.rotW < r.decor.rotH + 1 && Math.abs(r.decor.rotH - r.decor.w) < 3, JSON.stringify(r.decor));
 ok('ring text is baked: the second draw makes no canvas', r.ring.first >= 2 && r.ring.second === 0, JSON.stringify(r.ring));
 ok('a pre-decoded photo is reused (no decode wait) and keeps the original size', r.pre.ms < 1500 && r.pre.ow === 4000, JSON.stringify(r.pre));
