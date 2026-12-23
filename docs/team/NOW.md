@@ -7,14 +7,13 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 
 ## Running (24 Dec, ~04:35 IST)
 Live: main c18f59ea (late faces, Creator frame and layout kept on reopening), deployed.
-**feat/next @ 4fac331c = the test app** (main + moving words on carousels and in Creator + the six design carousels). Both are new features: live on the owner's yes. Merged in: feat/design-all, fix/design-speed code, fix/next-words (Check A passed). To merge when done, then run android.yml once on it:
+**feat/next @ 3be9ff35 = the test app** (main + moving words on carousels and in Creator + the six design carousels). Both are new features: live on the owner's yes. Merged in: feat/design-all, fix/design-speed code, fix/next-words (Check A passed), fix/next-slides-2. To merge when done, then run android.yml once on it:
 - Check B, words on the six designs: `session_01DKV8rh7nFXUDoXQ3P7MPmA` (fix/next-designs).
-- A print that goes under its own slide's words after add/remove: `session_01DKV8ri4fWqTgn6z1A4E41w` (fix/next-slides-2). If it does not end clean, 3ee9fca (already in feat/next) is enough.
 Studio kit DONE, kept apart from feat/next: feat/studio-kit @ 54624f0 (round and arch frames, taste.md, briefs, review page).
-**Batch 1 of the engine**: 11 designs joined on feat/batch1 @ 5972d8af, all strips on design/batch1 @ 18c584f. Designers done. The chair was dropped (no true before/after photos).
-- Looker, pictures only: `session_01DKV8rjZhnR325eMG5cWT6J` (feat/batch1-look).
+**Batch 1 of the engine**: 11 designs joined on feat/batch1 @ 4aa901ec, all strips on design/batch1 @ 18c584f. Designers done. The chair was dropped (no true before/after photos).
+- Looker done (features/batch1-look.md on feat/batch1): 2 pass (aaj-khula-hai, hold-my-hand), 9 sent back. One fix round running: `session_01DKV8rgEBCgKNcxe3DuX554` (fix/batch1-1), `session_01DKV8rjVqcVPxCU58KzTU6c` (fix/batch1-2). Then the owner's Keep / Change / Drop page.
 - The judge's lookalike rule compares photo boxes only: it failed 5 of 11 that do not look alike to the lead. Fix the rule before batch 2.
-- Before the batch goes live: open the 28 photo pages not opened yet (16 in batch1-b.md, 12 in batch1-c.md) for licence, AI label, photographer. Some sessions could open Unsplash pages, some were refused.
+- All 28 photo pages opened: free licence, no AI label, photographers match (batch1-photo-pages.md).
 - Then: one fix session → owner's page. Then slice 5 photo reader, 6 screens, 7 owner's phone pass (features/design-composer-spec.md; D-104, D-105, D-107).
 Owner's morning list: go live with moved words + the six; Udaipur slide 3 (four friends at sunset) and slide 7 (elephant statues); "Save" on a Status writes the 4:5 Post, not the Status on screen (share/targets.ts `formats[0]`; lead recommends saving what is on screen).
 Notes: Editing on single posts is live (D-106); owner-test-list.md; state in features/edit-place-handoff.md on feat/next. In Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read. Not tested: Share and the silent copy with late faces.
