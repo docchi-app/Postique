@@ -17,6 +17,7 @@ import { ensurePack } from '../../engine/typestyle';
 import type { Img } from '../../engine/types';
 import type { Draft } from '../../ui/Editor';
 import { visibleSlots } from '../../ui/Editor';
+import { draftInput } from '../../ui/draftInput';
 import { decode, templateOf, photoIdsIn } from '../../drafts/codec';
 import * as db from '../../drafts/db';
 import { reelOf, beatSourceFor, sectionStart } from '../../ui/reels/reel';
@@ -163,7 +164,7 @@ export async function renderDraft(d: Draft, fmt: Fmt, o: RenderOpts = {}): Promi
   // `creator` carries the live kit with the number just given; sharp comes from the ORIGINALS recorded at intake.
   const cd = creatorDraw(dv);
   const creator = cd && { ...cd, kit: kitFor(o.number) };
-  const base = { template: dv.tpl, text: dv.text, accent: dv.accent, watermark: false, grid: dv.grid, type: dv.type, seq: dv.seq, creator };
+  const base = { ...draftInput(dv), watermark: false, creator };
   // The song starts loading while the photos are decoded.
   const music = beatVideo ? reelMusic(dv, creator?.kit.kind ?? 'other') : null;
   music?.catch(() => undefined);

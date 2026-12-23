@@ -18,13 +18,13 @@ import type { Strings } from '../i18n';
 import { picker, visibleSlots, type Draft } from './Editor';
 import { haptic, useEased } from './motion';
 import { useScrollLock } from './useScrollLock';
+import { draftInput } from './draftInput';
 import { recordTake } from '../platform/measure';
 import { reelOf, reelSeconds } from './reels/reel';
 import { musicBytes, useReelMusic } from './reels/useMusic';
 import { isCached } from '../music/library';
 import { useCanSaveWithMusic } from '../music/ui/hooks';
 import { mr } from '../music/strings-reel';
-import { creatorDraw } from '../creator/live';
 import { showGetApp } from '../music/appMusic';
 
 type Props = { d: Draft; setWatermark: (v: boolean) => void; s: Strings; onClose: () => void; onReview: () => void;
@@ -221,7 +221,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       let o: Exported;
       try {
         if (ac.signal.aborted) throw new CancelledError();
-        o = await exportVideo({ template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d), reel: reelOf(d, mctx.beat), photos }, (p) => setSilent(0.15 + 0.7 * p), undefined, { signal: ac.signal });
+        o = await exportVideo({ ...draftInput(d), watermark: d.watermark, reel: reelOf(d, mctx.beat), photos }, (p) => setSilent(0.15 + 0.7 * p), undefined, { signal: ac.signal });
       } finally {
         release(photos);
       }
@@ -277,7 +277,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       const used = visibleSlots(d);
       // The chosen type style's fonts must be in before anything is drawn for the file.
       await ensurePack(d.type.pack);
-      const base = { template: d.tpl, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d), reel: reelOf(d, mctx.beat) };
+      const base = { ...draftInput(d), watermark: d.watermark, reel: reelOf(d, mctx.beat) };
       let res: Exported[] = [];
       // Time from preparing the photos to the finished files, for the measurement panel (only the app shows it).
       let t0 = performance.now();
@@ -352,7 +352,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const softCount = useMemo(
     () =>
       softVerdicts(
-        { template: d.tpl, photos: d.raw.map((r, i) => r ?? blank(i)), text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) },
+        { ...draftInput(d), photos: d.raw.map((r, i) => r ?? blank(i)), watermark: false },
         d.raw,
       ).filter((v, i) => v.soft && i < visibleSlots(d)).length,
     [d],

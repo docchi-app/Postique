@@ -21,6 +21,8 @@ import { inputPages } from '../engine/render';
 import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { sameEdits } from './draftEdits';
+import { draftInput } from './draftInput';
+import type { Edit } from '../engine/placed';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
 import { holdDraw, LiveCanvas } from './LiveCanvas';
@@ -126,6 +128,8 @@ export type Draft = {
   reel?: ReelChoice;
   /** Creator posts (Creator R1, flag `creatorR1()`): which job, format and Look this draft is. The kit is never copied in: draws read the live kit (creator/live.ts). */
   creator?: CreatorState;
+  /** Where the person dragged the words (engine/placed.ts), per layout and field. Missing while everything is at its own place. */
+  edit?: Edit;
 };
 
 export function newDraft(tpl: Template): Draft {
@@ -174,7 +178,7 @@ export function sampleTiers(d: Draft): Tier[] {
   if (hit) return hit;
   const ids = draftSamples(d);
   const thumbs = sampleImgs(ids, 'thumb');
-  const p = probeSlots({ template: d.tpl, photos: thumbs, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) });
+  const p = probeSlots({ ...draftInput(d, true), photos: thumbs, watermark: false });
   const out = planTiers(ids, p.scale.map((k, i) => k * thumbs[i].w * Math.max(1, thumbs[i].h / thumbs[i].w)));
   tiersOf.set(d, out);
   return out;
@@ -566,7 +570,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const [measured, bumpMeasured] = useReducer((n: number) => n + 1, 0);
   useEffect(() => onMeasured(bumpMeasured), []);
   const probed = useMemo(
-    () => probeSlots({ template: d.tpl, photos: base.map((im, i) => withCrop(im, d.crop?.[i])), text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }),
+    () => probeSlots({ ...draftInput(d, true), photos: base.map((im, i) => withCrop(im, d.crop?.[i])), watermark: false }),
     [base, d.tpl, d.grid, d.raw, d.seq, d.creator, settledCrop], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const verdicts = useMemo(() => verdictsOf(probed, d.raw), [probed, d.raw, measured]);
@@ -584,9 +588,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const lint = useMemo(
     () =>
       safeOn
-        ? lintText({ template: d.tpl, photos: base, text: deferredText, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }, safePreset)
+        ? lintText({ ...draftInput(d, true), photos: base, text: deferredText, watermark: false }, safePreset)
         : [],
-    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type, d.seq, d.creator],
+    [safeOn, safePreset, d.tpl, base, deferredText, d.accent, d.grid, d.type, d.seq, d.creator, d.edit],
   );
   const softSlots = verdicts.flatMap((v, i) => (v.soft && i < shown ? [i] : []));
   const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
@@ -967,7 +971,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   /** A Creator motion post: how long its clip is (the section the song needs). With the song's beats it is whole bars; without, the steady clip. */
   const crClipSecs = (beats?: BeatSource) => {
     if (!d.creator || d.tpl.beat) return 0;
-    const pl = motionPlan({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }, beats?.beats?.length ? { bpm: beats.bpm, beats: beats.beats } : undefined);
+    const pl = motionPlan({ ...draftInput(d), photos: [], watermark: false }, beats?.beats?.length ? { bpm: beats.bpm, beats: beats.beats } : undefined);
     return pl.seconds[0] ?? 0;
   };
   const mstr = MUSIC_REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'];
@@ -1195,7 +1199,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const [tapPlay, setTapPlay] = useState(0);
   const tapWords = (ux: number, uy: number) => {
     const norm = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
-    const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) });
+    const boxes = textBoxes({ ...draftInput(d, true), photos: base, watermark: false });
     const pad = 6;
     const at = (t: { x: number; y: number; w: number; h: number }) => ux >= t.x - pad && ux <= t.x + t.w + pad && uy >= t.y - pad && uy <= t.y + t.h + pad;
     const b = boxes.find((t) => t.user && at(t));
@@ -1216,7 +1220,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const hint = words?.find((w) => w.key === x.key.slice(x.key.indexOf('.') + 1))?.placeholder?.[liveKit().lang === 'hi' ? 1 : 0] ?? x.placeholder;
         if (!filled[x.key]?.trim() && hint) filled[x.key] = hint;
       }
-      const ph = textBoxes({ template: d.tpl, photos: base, text: filled, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }).find((t) => t.user && at(t));
+      const ph = textBoxes({ ...draftInput(d, true), photos: base, text: filled, watermark: false }).find((t) => t.user && at(t));
       f = ph && match(filled, norm(ph.text));
     }
     if (!f) return false;
@@ -1266,7 +1270,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const dry = (text: Record<string, string>) => {
     const runs0 = fitRuns.n;
     const kept = shrinkLog.splice(0); // the log is shared (QA reads it): hand it back as found
-    const boxes = textBoxes({ template: d.tpl, photos: base, text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }).filter((t) => t.user);
+    const boxes = textBoxes({ ...draftInput(d, true), photos: base, text, watermark: false }).filter((t) => t.user);
     const shrunk = shrinkLog.splice(0).length;
     shrinkLog.push(...kept);
     return { boxes, shrunk, tracked: fitRuns.n > runs0 };
@@ -1344,7 +1348,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       // Photos first: the words hit-test below runs a dry render that rewrites the photo spots.
       const cv = document.querySelector<HTMLCanvasElement>('.v2 .preview-canvas');
       if (cv && cv.width) setIntroPhotos(slotBoxes().slice(0, 3).map((b) => ({ left: (b.x0 / cv.width) * 100 + '%', top: (b.y0 / cv.height) * (vh / boxH) * 100 + '%', width: ((b.x1 - b.x0) / cv.width) * 100 + '%', height: ((b.y1 - b.y0) / cv.height) * (vh / boxH) * 100 + '%' })));
-      const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true) }).filter((t) => t.user);
+      const boxes = textBoxes({ ...draftInput(d, true), photos: base, watermark: false }).filter((t) => t.user);
       setIntroBoxes(boxes.slice(0, 3).map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })));
       window.setTimeout(() => (setIntroBoxes([]), setIntroPhotos([])), 3600);
     }, 1800);
@@ -1770,7 +1774,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
           const val = normTxt(d.text[f?.key ?? ''] ?? '');
           if (!f || !val) return;
-          const boxes = textBoxes({ template: d.tpl, photos: base, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true), reel: reelOf(d, mctx.beat) }, t).filter((b) => b.user);
+          const boxes = textBoxes({ ...draftInput(d, true), photos: base, watermark: false, reel: reelOf(d, mctx.beat) }, t).filter((b) => b.user);
           const seen = boxes.some((b) => normTxt(b.text) === val) || boxes.some((b) => normTxt(b.text).length > 1 && val.includes(normTxt(b.text))) || boxes.some((b) => normTxt(b.text).includes(val));
           el.style.visibility = seen ? '' : 'hidden';
         }
@@ -1823,17 +1827,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               onMark={setNote}
               onTime={ringTime}
               input={{
-                template: d.tpl,
+                ...draftInput(d, true),
                 photos: previewPhotos,
-                text: d.text,
-                accent: d.accent,
                 watermark: d.watermark,
-                grid: d.grid,
                 guides: puzzle && !profile,
-                type: d.type,
                 // a Creator post shows its soft-photo "!" on the item thumbnails only (the dot on the picture sat on the loud element, H8)
                 marks: tab === 'photos' && !d.creator ? softSlots : undefined,
-                seq: d.seq,
                 creator: (() => { const cd = creatorDraw(d, true); return cd && { ...cd, htmlChips: true }; })(),
                 reel: reelOf(d, mctx.beat),
               }}
@@ -1849,7 +1848,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {d.creator && !whole && <PreviewChips d={d} hi={lang === 'hi'} onFrame={() => { openLookSub(d.creator!.job, 'frame'); pickTool('look', false); }} onItems={() => pickTool('items', false)} />}
             {d.creator && creatorR1() && (
               <MotionPlay
-                input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d) }}
+                input={{ ...draftInput(d), photos: previewPhotos, watermark: false }}
                 slide={slide}
                 editKey={d}
                 reel={d.reel}
@@ -2849,7 +2848,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       {musicOn && <AddMusicSheet open={addOpen} onClose={() => setAddOpen(false)} onUse={(song) => void useSong(song)} suggest={suggestVibes(d.tpl.id)} lang={lang === 'hi' ? 'hi' : 'en'} />}
       {previewOpen && (
         <Preview
-          input={{ template: d.tpl, photos: previewPhotos, text: d.text, accent: d.accent, watermark: d.watermark, grid: d.grid, type: d.type, seq: d.seq, creator: creatorDraw(d, true), reel: reelOf(d, mctx.beat) }}
+          input={{ ...draftInput(d, true), photos: previewPhotos, watermark: d.watermark, reel: reelOf(d, mctx.beat) }}
           music={d.tpl.beat ? mctx : undefined}
           ar={carousel ? sv.w / sv.h : frameAr}
           carousel={carousel}

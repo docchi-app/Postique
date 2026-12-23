@@ -8,7 +8,7 @@
  */
 
 /** A box in the units of the frame, plus whether it is something the person typed (or a headline). */
-export type LoggedBox = { x: number; y: number; w: number; h: number; text: string; /** From `paintText`: a headline or caption. */ head: boolean; /** Drawn as decoration: a second showing of a word the person types elsewhere (never the place to edit it). Still counted by the safe-zone check. */ decor?: boolean };
+export type LoggedBox = { x: number; y: number; w: number; h: number; text: string; /** From `paintText`: a headline or caption. */ head: boolean; /** Drawn as decoration: a second showing of a word the person types elsewhere (never the place to edit it). Still counted by the safe-zone check. */ decor?: boolean; /** How the text was aligned, and its letter size in the frame's units. */ align?: 'left' | 'center' | 'right'; size?: number };
 
 /** Used by the dry run. `base` is canvas pixels per design unit; `fields` are the values of the template's text fields. */
 export const textLog = { on: false, base: 1, boxes: [] as LoggedBox[], fields: [] as string[], /** > 0 while a template draws decoration (see `LoggedBox.decor`). */ decor: 0 };

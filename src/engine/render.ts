@@ -16,6 +16,7 @@ import { markLog, type CreatorDraw } from '../creator/contract';
 import { breaks, cleanText, solve, type Block, type Frame, type Plan } from './lines';
 import { beginTextLog, endTextLog, textLog } from './textlog';
 import { probe } from './probe';
+import type { Edit } from './placed';
 import { shrinkLog } from '../templates/wave0/kit';
 import { currentStyle } from './typestyle';
 import { FPS, type BeatClock, type BeatSource, type BeatTiming, type ReelLen, type TransitionId } from './beat/types';
@@ -45,6 +46,8 @@ export type RenderInput = {
   reel?: { len: ReelLen; tr: TransitionId; music?: BeatSource; /** Motion strength (default: the song's tag, else Lively). */ motion?: 'calm' | 'lively' | 'bold' };
   /** Creator posts: the kit, Look and format (B0 seam 6: a Creator post never carries the Postique watermark, whatever `watermark` says). */
   creator?: CreatorDraw;
+  /** Where the person dragged the words. Missing means every word is at the template's own place. */
+  edit?: Edit;
 };
 
 /** Part of the design to show, in design units. Used to show one carousel slide or puzzle tile. */
