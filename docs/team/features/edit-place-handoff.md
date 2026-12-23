@@ -9,16 +9,18 @@ Branch `feat/edit-place`. Spec: basic-editing-spec.md, "Slice 3a". Engine and sc
 - Open: white words on a pale photo (3b-1). Real phone (accept 13, 14) not tried.
 
 # Slice 3b-1a (size, side wrap, line up: the engine), branch `feat/edit-size`
-Done: points 1 to 3. NOT done: 4 (shadow behind moved words that lost contrast), the contact sheet, Accept 9 for sized or wrapped words.
+Engine done, Accept 9 included. Real phone not tried.
 - `placed.ts` `withWraps` puts line breaks into the text before drawing (`RenderInput.wrapped`, engine only). `lines.ts` `isWrapped` tells the painters not to break, cap or cut those words. Needs `s` with `w`; `pulled` always sets both.
 - For the screen: `hasSides`, `sizeNow`, `sizeRange` (ask once per gesture), `resized`, `widthRange` (once per gesture), `pulled`, `hasRows`, `linedUp`, `placedPieces`.
 - `wordBoxes(input)` now depends on `input.edit` for wrapped fields: pass the input with the same edit that `placedBox` is asked about. Any memo of the boxes in Editor.tsx must list the edit, also during a size or side drag.
 - No side handles: `PLACE_LOCKED`, fields without Enter (enter.ts), and `SIDE_LOCKED` = magrid.headline (draws two rows at most).
-- Sized words wider than the area wrap by themselves, except in fields without side handles: those run out of the picture when more is typed (26 cases in the lab, counted and not failed). Lead to decide.
+- Words too large for the area at their own size are drawn smaller (`scaleOf`); the stored `s` stays. `sizeNow` gives the drawn size.
 - A mark alone ("&", an emoji) stays on the line of the word beside it.
 - A template that shifts other words when one field gets more lines: unlocked words are put back; locked words, rules and shapes still shift with it (as with Enter).
 - Check: `node qa/place-lab.mjs sizes` (Accept 3b 2 to 5).
-## Plan for point 4
-- `moved.ts` `withMoves` holds the moved strings in `s.later`; `Move.key` names the field (absent: words only kept in place, never a shadow). Decide per field at STILL_TIME on a small canvas: frame without the later strings, against the strings alone on a clear canvas (gives letter colour and mask, whatever the style). Low contrast on a good share of the letter pixels: shadow, dark for light letters, light for dark ones.
-- Draw only the shadow first (letters off canvas, `shadowOffsetX` back), then the words, so letters do not darken each other. Blur in canvas pixels, scaled with the letter size.
-- Cache by words, look, places and photos (crop, pan and filter too). A drag changes the place every frame, so it needs a mark from the screen (say `edit.live`, set in `pressWord`'s `move`) to keep the last decision until release.
+## Readable words (shadow)
+- `shade.ts` chooses per placed field on a small settled frame; `moved.ts` draws it. Contrast limit `NEED`, strength `SOFT`.
+- `edit.live: true` on the input of a frame drawn during a drag, pinch or slider: the last choice is kept. Never store it. Set in `pressWord`; every new gesture must set it too.
+- A photo pan with moved words chooses anew each frame (a few ms more); set `live` there too if a phone shows it.
+- A type pack arriving now sends `loadingdone` (typestyle.ts), so cached word widths are measured again.
+- Lab: `node qa/place-lab.mjs shade`, `speed`, `sheet`. In `same`, w5 papers can differ while the machine is busy: run it alone.

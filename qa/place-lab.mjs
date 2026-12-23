@@ -79,6 +79,7 @@ if (has('outputs') || has('sheet'))
       const out = process.env.OUT || '/tmp/place-lab';
       fs.mkdirSync(out, { recursive: true });
       fs.writeFileSync(`${out}/sheet.jpg`, Buffer.from(await p.evaluate(() => window.placeLab.sheet()), 'base64'));
+      fs.writeFileSync(`${out}/sheet3b.jpg`, Buffer.from(await p.evaluate(() => window.placeLab.sheet3b()), 'base64'));
       console.log(`sheet: ${out}/sheet.jpg`);
     }
   })());

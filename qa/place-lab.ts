@@ -34,7 +34,8 @@ function calls(input: RenderInput, at: number): Call[] {
     const lx = this.textAlign === 'center' ? x - w / 2 : this.textAlign === 'right' ? x - w : x;
     const c = { s, font: this.font, x: m.a * lx + m.c * y + m.e, y: m.b * lx + m.d * y + m.f, k: Math.hypot(m.a, m.b), a: +this.globalAlpha.toFixed(2) };
     // a shadow is cast by letters drawn two canvas widths to the left (moved.ts): not words
-    if (s.trim() && c.x > -1.2 * W) out.set([s, c.font, c.x.toFixed(1), c.y.toFixed(1)].join('|'), c);
+    // and the small frame that chooses the shadow (shade.ts) is not this frame
+    if (s.trim() && c.x > -W && this.canvas.width !== 270) out.set([s, c.font, c.x.toFixed(1), c.y.toFixed(1)].join('|'), c);
   };
   P.fillText = spy;
   P.strokeText = spy;
@@ -452,6 +453,20 @@ function speed() {
   }
   return out;
 }
+/** Size, wrap and line up in English and Hindi, then the same words without and with the shadow. */
+function sheet3b() {
+  const c = Object.assign(document.createElement('canvas'), { width: 5 * 180, height: 640 });
+  const g = c.getContext('2d')!;
+  [false, true].forEach((hindi, r) => {
+    const { input } = draftOf('classic', 'title', hindi, true);
+    const p = input.edit!.place[input.grid?.layout ?? ''].title;
+    const wide = { ...input, edit: withPlace(input, 'title', { ...p, al: 'left', w: 300 }) };
+    const show = [{ ...wide, edit: withPlace(wide, 'title', resized(wide, 'title', 16)) }, { ...wide, edit: withPlace(wide, 'title', resized(wide, 'title', 60)) }, { ...input, edit: withPlace(input, 'title', { ...p, al: 'center' }) }];
+    const bare = { ...input, photos: input.photos.map(() => flat(236)), edit: { ...input.edit!, live: true as const } };
+    [...show, bare, input].forEach((x, i) => g.drawImage(paint(x, STILL_TIME, 720), i * 180 + 2, r * 320 + 2, 176, 316));
+  });
+  return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
 /** Pictures to look at: words at home, then moved. */
 function sheet() {
   const show = [['strips', 'date', false], ['strips', 'title', false], ['mosaic', 'title', true], ['classic', 'title', false], ['recap', 'year', false]] as const;
@@ -465,4 +480,4 @@ function sheet() {
   });
   return c.toDataURL('image/jpeg', 0.85).split(',')[1];
 }
-Object.assign(window, { placeLab: { moves, rules, sizes, outputs, sheet, shade, speed } });
+Object.assign(window, { placeLab: { moves, rules, sizes, outputs, sheet, sheet3b, shade, speed } });
