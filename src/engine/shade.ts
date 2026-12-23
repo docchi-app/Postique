@@ -6,7 +6,7 @@
 import type { HomePiece, Shade } from './moved';
 import { peek } from './moved';
 import { contrast } from './luma';
-import { forSlide, placeLayout } from './placed';
+import { creatorKey, forSlide, placeLayout, settled } from './placed';
 import { renderFrame, STILL_TIME, type RenderInput } from './render';
 import { SLIDE_W, type Img } from './types';
 
@@ -99,18 +99,18 @@ export function shadesOf(input: RenderInput, pieces: HomePiece[]): Shades | null
   // each slide of a carousel is decided alone, whatever part of the strip is on screen
   const slides = [...new Set(pieces.map((p) => p.slide))];
   if (slides.length === 1) return shadesOn(input, pieces, slides[0]);
-  const all = slides.flatMap((i) => [...(shadesOn(input, pieces.filter((p) => p.slide === i), i) ?? [])]);
+  const all = slides.flatMap((i) => [...(shadesOn(input, pieces.filter((p) => p.slide === i), i) ?? [])].map(([k, s]) => [k.includes('@') ? `${i}/${k}` : k, s] as const));
   return all.length ? new Map(all) : null;
 }
 function shadesOn(whole: RenderInput, pieces: HomePiece[], slide?: number): Shades | null {
-  const input = forSlide(whole, slide);
+  const input = settled(forSlide(whole, slide));
   const keys = [...new Set(pieces.flatMap((p) => (p.move?.key ? [p.move.key] : [])))];
   if (!keys.length) return null;
   const at = placeLayout(input);
   const same = [input.template.id, at, slide, input.seq, input.photos.map((p) => p && idOf(p.info ?? p.src ?? p.sample ?? (p.el as object)))];
   const last = JSON.stringify(same);
   if (input.edit!.live) return latest.get(last) ?? null;
-  const draft = JSON.stringify([same, input.photos.map(who), input.text, input.grid, input.type, input.accent, Object.entries(input.edit!.place[at]).filter(([k]) => slide === undefined || keys.includes(k)).sort()]);
+  const draft = JSON.stringify([same, input.photos.map(who), input.text, input.grid, input.type, input.accent, creatorKey(input.creator), Object.entries(input.edit!.place[at]).filter(([k]) => slide === undefined || keys.includes(k)).sort()]);
   const id = draft + input.photos.map((p) => p && idOf(p.el as object)).join();
   let out = exact.get(id);
   if (!out) {
