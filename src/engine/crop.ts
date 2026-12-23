@@ -131,7 +131,7 @@ const BIAS_Y: Record<CropBias, number> = { auto: -1, top: 0, centre: 0.5, bottom
 const out = { fx: 0.5, fy: 0.4 };
 const tmp = { fx: 0.5, fy: 0.4 };
 
-function solve(cfg: Cfg, dw: number, dh: number, w: number, h: number, fy0: number, o: { fx: number; fy: number }, fx0 = 0.5) {
+function solve(cfg: Cfg, dw: number, dh: number, w: number, h: number, fy0: number, o: { fx: number; fy: number }, fx0 = 0.5, top?: number) {
   o.fx = fx0;
   o.fy = fy0;
   if (cfg.bias !== 'auto') {
@@ -144,6 +144,7 @@ function solve(cfg: Cfg, dw: number, dh: number, w: number, h: number, fy0: numb
     o.fy = place(fy0, dh, h, span(cfg.faces, true));
     return;
   }
+  if (top !== undefined) o.fy = top;
   if (cfg.sal) {
     // No face finder in this browser: lean on where the picture is busiest, but only sideways. Up and down the
     // template's own spot is kept: the busiest part of a portrait is usually the clothes, not the face.
@@ -183,9 +184,10 @@ function easeState(info: PhotoInfo, cfg: Cfg): Ease {
 /**
  * Where `cover()` puts the photo: `fx` and `fy` are 0..1 positions of the visible window along the
  * overflow (0 = the start of the photo, 1 = the end). `dw`/`dh` are the photo's drawn size, `w`/`h`
- * the box, `fy0` the template's own up-and-down position, `fx0` its left-and-right one (0.5 = centre). The result is a shared object, read at once.
+ * the box, `fy0` the template's own up-and-down position, `fx0` its left-and-right one (0.5 = centre).
+ * `top`: used in place of `fy0` for a person's photo with no known face (a design's `keepTop`). The result is a shared object, read at once.
  */
-export function cropFor(img: Img, dw: number, dh: number, w: number, h: number, fy0: number, fx0 = 0.5) {
+export function cropFor(img: Img, dw: number, dh: number, w: number, h: number, fy0: number, fx0 = 0.5, top?: number) {
   const info = img.info;
   // The person's own place: no easing, the photo follows the finger. Clamped, so the box never shows a gap.
   const pan = img.pan;
@@ -198,7 +200,7 @@ export function cropFor(img: Img, dw: number, dh: number, w: number, h: number, 
   }
   if (!info && !img.bias) {
     out.fx = fx0;
-    out.fy = fy0;
+    out.fy = img.sample ? fy0 : (top ?? fy0);
     // A sample photo has a hand-set point to keep in frame, so it needs no face finder. A spot has nothing to look at.
     const f = img.sample?.focus;
     if (f) {
@@ -209,14 +211,14 @@ export function cropFor(img: Img, dw: number, dh: number, w: number, h: number, 
   }
   const cfg = cfgOf(img);
   if (!cropLive.on || !info) {
-    solve(cfg, dw, dh, w, h, fy0, out, fx0);
+    solve(cfg, dw, dh, w, h, fy0, out, fx0, top);
     return out;
   }
   const e = easeState(info, cfg);
   const k = easeOut((cropLive.now - e.t0) / EASE_MS);
-  solve(e.cfg, dw, dh, w, h, fy0, out, fx0);
+  solve(e.cfg, dw, dh, w, h, fy0, out, fx0, top);
   if (k < 1) {
-    solve(e.from, dw, dh, w, h, fy0, tmp, fx0);
+    solve(e.from, dw, dh, w, h, fy0, tmp, fx0, top);
     out.fx = tmp.fx + (out.fx - tmp.fx) * k;
     out.fy = tmp.fy + (out.fy - tmp.fy) * k;
   }
@@ -367,7 +369,7 @@ const known = new WeakMap<object, Map<string, Spot>>();
 /** A design's photo: `near` knows what lies on it, so faces are kept clear of that too, both ways (design/place.ts). */
 function solveNear(cfg: Cfg, g: Room, near: Near, s: DOMMatrix, x: number, y: number): Spot {
   const at = { fx: 0, fy: 0 };
-  solve(cfg, g.dw, g.dh, g.w, g.h, g.fy, at, g.fx);
+  solve(cfg, g.dw, g.dh, g.w, g.h, g.fy, at, g.fx, near.top);
   const r = (v: number) => Math.round(v * 100) / 100;
   const o = { dx: r((g.w - g.dw) * at.fx), dy: r((g.h - g.dh) * at.fy) };
   const spot = (dx: number, dy: number, z: number, own: boolean): Spot => ({ cx: (g.w / 2 - dx) / (g.dw * z), cy: (g.h / 2 - dy) / (g.dh * z), z, own });

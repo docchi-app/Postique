@@ -160,7 +160,7 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
   const blur = !!p.blur || (again && !white);
   const img = blur ? blurred(photo) : photo;
   const { w, h } = p;
-  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: p.bw || (again && white), dim: p.dim, near: near && !blur ? { ...near, lift } : undefined };
+  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: p.bw || (again && white), dim: p.dim, near: near && !blur ? { ...near, lift, top: p.top0 } : undefined };
   centred(
     a,
     p,

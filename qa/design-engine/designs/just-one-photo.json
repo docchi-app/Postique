@@ -6,6 +6,7 @@
  "paper": "#1C1512",
  "ink": "#FBF3E4",
  "accent": "#F5B92E",
+ "keepTop": true,
  "slides": [
   {
    "parts": [
@@ -75,8 +76,8 @@
      "key": "sub",
      "text": {
       "en": "it took six minutes",
-      "hinglish": "chhah minute lage",
-      "hindi": "छह मिनट लगे"
+      "hinglish": "poore chhah minute lage",
+      "hindi": "पूरे छह मिनट लगे"
      },
      "x": 14,
      "y": 352,
@@ -141,8 +142,8 @@
      "key": "say",
      "text": {
       "en": "wait, we were\nnot ready",
-      "hinglish": "ruko, hum ready\nnahi the",
-      "hindi": "रुको, हम तैयार\nनहीं थे"
+      "hinglish": "ruko, abhi\nready nahi the",
+      "hindi": "रुको, अभी\nरेडी नहीं थे"
      },
      "x": 24,
      "y": 58,
@@ -208,8 +209,8 @@
      "key": "say",
      "text": {
       "en": "someone\nblinked",
-      "hinglish": "kisi ne aankh\nband ki",
-      "hindi": "किसी ने आँख\nबंद की"
+      "hinglish": "phir kisi ki\naankh band!",
+      "hindi": "फिर किसी की\nआँख बंद!"
      },
      "x": 82,
      "y": 258,
@@ -357,8 +358,8 @@
      "key": "say",
      "text": {
       "en": "give me\nthe phone",
-      "hinglish": "phone\nmujhe do",
-      "hindi": "फ़ोन\nमुझे दो"
+      "hinglish": "la, phone\nmujhe de",
+      "hindi": "ला, फ़ोन\nमुझे दे"
      },
      "x": 127,
      "y": 78,
@@ -402,8 +403,8 @@
      "key": "send",
      "text": {
       "en": "now send it to the group",
-      "hinglish": "ab group mein bhejo",
-      "hindi": "अब ग्रुप में भेजो"
+      "hinglish": "ab group mein daal do",
+      "hindi": "अब ग्रुप में डाल दो"
      },
      "x": 15,
      "y": 422,

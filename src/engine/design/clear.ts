@@ -144,7 +144,7 @@ function look(a: Pick<SlideArgs, 'i' | 'n'>, hit: Answer, parts: FreePart[], pho
         if (!hit.faces[shot] && !hit.maybe[shot]) continue;
         const { info } = photos[shot]!;
         const g = frameOf(shift(p, by) as PhotoPart, photos[shot]!, x);
-        const at = findPlace(info!.faces, g, near(j), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (p.fy ?? 0.4) }, true, info!.maybe);
+        const at = findPlace(info!.faces, g, near(j), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (info!.faces.length ? (p.fy ?? 0.4) : (p.top0 ?? p.fy ?? 0.4)) }, true, info!.maybe);
         all.harm.head += at.harm.head;
         all.sure.head += at.sure.head;
       }

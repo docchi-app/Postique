@@ -93,7 +93,7 @@ export function cover(
     dx = x + clamp(w / 2 - jc.cx * dw, w - dw, 0);
     dy = y + clamp(h / 2 - jc.cy * dh, h - dh, 0);
   } else {
-    const c = cropFor(img, dw, dh, w, h, fy, fx);
+    const c = cropFor(img, dw, dh, w, h, fy, fx, own?.near?.top);
     dx = x + (w - dw) * c.fx;
     dy = y + (h - dh) * c.fy;
   }
