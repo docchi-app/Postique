@@ -67,8 +67,11 @@ export const snap = (page) =>
     const c = [...document.querySelectorAll('.v2-prev canvas')].find((e) => e.offsetParent && e.width > 50);
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+    // A row with little in it is no part of the post: the soft-photo "!" sticks out above the slide.
+    const full = Array.from({ length: c.height }, (_, y) => { let n = 0; for (let i = y * c.width * 4 + 3; i < (y + 1) * c.width * 4; i += 4) n += d[i] === 255; return n; });
+    const least = Math.max(...full) * 0.2;
     for (let i = 3; i < d.length; i += 4)
-      if (d[i] === 255) {
+      if (d[i] === 255 && full[Math.floor((i >> 2) / c.width)] > least) {
         const x = (i >> 2) % c.width, y = Math.floor((i >> 2) / c.width);
         (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x + 1)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y + 1));
       }
@@ -81,19 +84,19 @@ export const snap = (page) =>
 
 export async function save(page, video = false, all = false) {
   // A Creator post has Share for its Preview, and its share sheet has a Save tile.
-  await page.locator('.v2 button:visible', { hasText: /^(Preview|.*Share)$/ }).first().click();
+  await page.locator('.v2 button:visible', { hasText: /^(Preview|प्रीव्यू|.*Share)$/ }).first().click();
   await P.sleep(2500);
   const tile = page.locator('button.shd-tile:visible', { hasText: 'Save' });
   if (await tile.count()) await page.locator('button:visible', { hasText: video ? /^Video$/ : 'Photo instead' }).first().click({ timeout: 3000 }).catch(() => {});
   const got = page.waitForEvent('download', { timeout: 150000 });
   const more = [];
   if (all) page.on('download', (x) => more.push(x));
-  await ((await tile.count()) ? tile : page.locator('button:visible', { hasText: 'Save to phone' })).first().click();
+  await ((await tile.count()) ? tile : page.locator('button:visible', { hasText: /Save to phone|फ़ोन में सेव करें/ })).first().click();
   await P.sleep(1500);
-  const make = page.locator('button:visible', { hasText: /^Make / }).first();
+  const make = page.locator('button:visible', { hasText: /^Make |बनाएँ$/ }).first();
   if (await make.count()) {
     // Picture only: choose Image, or untick the swipe video.
-    const pick = page.locator('button:visible', { hasText: video ? 'Video' : /Swipe video|Image/ }).first();
+    const pick = page.locator('button:visible', { hasText: video ? 'Video' : /Swipe video|Image|स्वाइप वीडियो/ }).first();
     if (!video) await pick.click({ timeout: 3000 }).catch(() => {});
     await make.click();
   }

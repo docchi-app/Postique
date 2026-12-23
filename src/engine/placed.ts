@@ -50,7 +50,7 @@ export const PLACE_LOCKED = new Set(
     // Creator, for every format of the post: the badge or tag is sized by the words (`price` everywhere, see `isPlaceLocked`)
     'cr-ba.before cr-ba.after',
     // on the paper card drawn for it, which would stay behind empty
-    'd-two-days-udaipur.title',
+    'd-two-days-udaipur.title d-two-days-udaipur.close d-two-days-udaipur.sign',
     // on a stamp; the price badge follows the name
     'cr-restock.word cr-restock.name',
     // rows with a dotted line to the price

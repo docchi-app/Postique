@@ -1156,6 +1156,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
   }, [userCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const toolTab = (t: Tool): Tab => (t === 'photos' || t === 'items' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : 'filter');
+  // A draft opens on the tool it was left on: its panel's tab goes with it (else the Photos marks and drags stay on under Words).
+  useEffect(() => {
+    if (initialUi?.tool && !reviewKey) setTab(toolTab(tool));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const pickTool = (t: Tool, again = true) => {
     if (t === 'photos' && d.creator && creatorR1()) t = 'items'; // a Creator post's photos are its items (S3.1)
     haptic();
