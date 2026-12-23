@@ -1,0 +1,602 @@
+{
+ "schema": 1,
+ "id": "d-aaj-khula-hai",
+ "name": "Open today",
+ "nameHi": "आज खुला है",
+ "paper": "#1467B3",
+ "ink": "#1B1A18",
+ "accent": "#FFE14A",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 26,
+     "y": 175.5,
+     "w": 308,
+     "h": 274.5,
+     "fy": 0
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": -20,
+     "w": 380,
+     "h": 177.5,
+     "col": "#1467B3",
+     "over": true,
+     "shadow": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 0.0,
+     "w": 380,
+     "h": 3,
+     "col": "#4888C4",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 3.0,
+     "w": 380,
+     "h": 3,
+     "col": "#2773B9",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 11.5,
+     "w": 380,
+     "h": 3,
+     "col": "#125DA1",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 14.5,
+     "w": 380,
+     "h": 2.2,
+     "col": "#0F4E88",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": -10,
+     "y1": 17.0,
+     "x2": 370,
+     "y2": 17.0,
+     "width": 1.2,
+     "col": "#092E51"
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 17.5,
+     "w": 380,
+     "h": 3,
+     "col": "#4888C4",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 20.5,
+     "w": 380,
+     "h": 3,
+     "col": "#2773B9",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 29.0,
+     "w": 380,
+     "h": 3,
+     "col": "#125DA1",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 32.0,
+     "w": 380,
+     "h": 2.2,
+     "col": "#0F4E88",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": -10,
+     "y1": 34.5,
+     "x2": 370,
+     "y2": 34.5,
+     "width": 1.2,
+     "col": "#092E51"
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 35.0,
+     "w": 380,
+     "h": 3,
+     "col": "#4888C4",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 38.0,
+     "w": 380,
+     "h": 3,
+     "col": "#2773B9",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 46.5,
+     "w": 380,
+     "h": 3,
+     "col": "#125DA1",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 49.5,
+     "w": 380,
+     "h": 2.2,
+     "col": "#0F4E88",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": -10,
+     "y1": 52.0,
+     "x2": 370,
+     "y2": 52.0,
+     "width": 1.2,
+     "col": "#092E51"
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 52.5,
+     "w": 380,
+     "h": 3,
+     "col": "#4888C4",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 55.5,
+     "w": 380,
+     "h": 3,
+     "col": "#2773B9",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 64.0,
+     "w": 380,
+     "h": 3,
+     "col": "#125DA1",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 67.0,
+     "w": 380,
+     "h": 2.2,
+     "col": "#0F4E88",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": -10,
+     "y1": 69.5,
+     "x2": 370,
+     "y2": 69.5,
+     "width": 1.2,
+     "col": "#092E51"
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 70.0,
+     "w": 380,
+     "h": 3,
+     "col": "#4888C4",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 73.0,
+     "w": 380,
+     "h": 3,
+     "col": "#2773B9",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 81.5,
+     "w": 380,
+     "h": 3,
+     "col": "#125DA1",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 84.5,
+     "w": 380,
+     "h": 2.2,
+     "col": "#0F4E88",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": -10,
+     "y1": 87.0,
+     "x2": 370,
+     "y2": 87.0,
+     "width": 1.2,
+     "col": "#092E51"
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 87.5,
+     "w": 380,
+     "h": 3,
+     "col": "#4888C4",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 90.5,
+     "w": 380,
+     "h": 3,
+     "col": "#2773B9",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 99.0,
+     "w": 380,
+     "h": 3,
+     "col": "#125DA1",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 102.0,
+     "w": 380,
+     "h": 2.2,
+     "col": "#0F4E88",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": -10,
+     "y1": 104.5,
+     "x2": 370,
+     "y2": 104.5,
+     "width": 1.2,
+     "col": "#092E51"
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 105.0,
+     "w": 380,
+     "h": 3,
+     "col": "#4888C4",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 108.0,
+     "w": 380,
+     "h": 3,
+     "col": "#2773B9",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 116.5,
+     "w": 380,
+     "h": 3,
+     "col": "#125DA1",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 119.5,
+     "w": 380,
+     "h": 2.2,
+     "col": "#0F4E88",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": -10,
+     "y1": 122.0,
+     "x2": 370,
+     "y2": 122.0,
+     "width": 1.2,
+     "col": "#092E51"
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 122.5,
+     "w": 380,
+     "h": 3,
+     "col": "#4888C4",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 125.5,
+     "w": 380,
+     "h": 3,
+     "col": "#2773B9",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 134.0,
+     "w": 380,
+     "h": 3,
+     "col": "#125DA1",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 137.0,
+     "w": 380,
+     "h": 2.2,
+     "col": "#0F4E88",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": -10,
+     "y1": 139.5,
+     "x2": 370,
+     "y2": 139.5,
+     "width": 1.2,
+     "col": "#092E51"
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 140.0,
+     "w": 380,
+     "h": 3,
+     "col": "#4888C4",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 143.0,
+     "w": 380,
+     "h": 3,
+     "col": "#2773B9",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 151.5,
+     "w": 380,
+     "h": 3,
+     "col": "#125DA1",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 154.5,
+     "w": 380,
+     "h": 2.2,
+     "col": "#0F4E88",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": -10,
+     "y1": 157.0,
+     "x2": 370,
+     "y2": 157.0,
+     "width": 1.2,
+     "col": "#092E51"
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 157.5,
+     "w": 380,
+     "h": 20,
+     "col": "#0C3C68",
+     "over": true,
+     "shadow": true
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 157.5,
+     "w": 380,
+     "h": 2.5,
+     "col": "#2C76BB",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 151,
+     "y": 164.5,
+     "w": 58,
+     "h": 7,
+     "col": "#C9CDD0",
+     "over": true,
+     "shadow": true
+    },
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": -10,
+     "w": 26,
+     "h": 470,
+     "col": "#E8DCC0",
+     "paper": true,
+     "over": true,
+     "shadow": true
+    },
+    {
+     "kind": "sheet",
+     "x": 20,
+     "y": -10,
+     "w": 6,
+     "h": 470,
+     "col": "#8E9498",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 334,
+     "y": -10,
+     "w": 26,
+     "h": 470,
+     "col": "#E8DCC0",
+     "paper": true,
+     "over": true,
+     "shadow": true
+    },
+    {
+     "kind": "sheet",
+     "x": 334,
+     "y": -10,
+     "w": 6,
+     "h": 470,
+     "col": "#8E9498",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 234,
+     "y": 352,
+     "w": 114,
+     "h": 82,
+     "rot": 0.05,
+     "col": "#FFFDF6",
+     "paper": true,
+     "over": true,
+     "shadow": true
+    },
+    {
+     "kind": "tape",
+     "x": 268,
+     "y": 343,
+     "w": 46,
+     "h": 16,
+     "rot": 0.02
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "OPEN TODAY",
+      "hinglish": "AAJ KHULA HAI",
+      "hindi": "आज खुला है"
+     },
+     "x": 180,
+     "y": 94,
+     "w": 286,
+     "size": 54,
+     "min": 30,
+     "face": "sans",
+     "weight": 900,
+     "align": "center",
+     "col": "#FFE14A"
+    },
+    {
+     "kind": "word",
+     "key": "till",
+     "text": {
+      "en": "till 9 tonight",
+      "hinglish": "raat 9 baje tak",
+      "hindi": "रात 9 बजे तक"
+     },
+     "x": 180,
+     "y": 126,
+     "w": 280,
+     "size": 17,
+     "face": "sans",
+     "weight": 700,
+     "align": "center",
+     "col": "#FFFFFF"
+    },
+    {
+     "kind": "word",
+     "key": "item",
+     "text": {
+      "en": "apples, 1 kilo",
+      "hinglish": "seb, 1 kilo",
+      "hindi": "सेब, 1 किलो"
+     },
+     "x": 292,
+     "y": 379,
+     "w": 98,
+     "size": 13,
+     "face": "sans",
+     "weight": 700,
+     "align": "center",
+     "rot": 0.05,
+     "col": "#1B1A18"
+    },
+    {
+     "kind": "word",
+     "key": "price",
+     "text": {
+      "en": "₹160",
+      "hinglish": "₹160",
+      "hindi": "₹160"
+     },
+     "x": 290,
+     "y": 418,
+     "w": 98,
+     "size": 37,
+     "face": "sans",
+     "weight": 900,
+     "align": "center",
+     "rot": 0.05,
+     "col": "#C4281C"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "shop-greengrocer"
+ ]
+}

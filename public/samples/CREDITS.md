@@ -97,3 +97,4 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `saree-back.e83860` (thumb/, full/) | https://pixabay.com/photos/woman-old-indian-52030/ | LoggaWiggler | Pixabay Content License | 2026-12-23 |
 | `loom-hands.28d718` (thumb/, full/) | https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/ | aiworldexplore | Pixabay Content License | 2026-12-23 |
 | `bangle-help.d84253` (thumb/, full/) | https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/ | Pulivinod | Pixabay Content License | 2026-12-23 |
+| `shop-greengrocer.3b005d` (thumb/, full/) | https://unsplash.com/photos/man-in-grocery-store-produce-aisle-YppjesMjsWU | Alice Qu | Unsplash License | 2026-12-23 |

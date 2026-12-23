@@ -391,5 +391,9 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "Pulivinod",
   "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
   "licence": "Pixabay Content License"
+ },
+ "shop-greengrocer": {
+  "by": "Alice Qu",
+  "page": "https://unsplash.com/photos/man-in-grocery-store-produce-aisle-YppjesMjsWU"
  }
 };

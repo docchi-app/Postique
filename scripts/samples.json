@@ -1263,5 +1263,18 @@
     },
     "alt": "Older hands in a green saree holding a hennaed hand with bangles",
     "files": "bangle-help"
+  },
+  {
+    "id": "shop-greengrocer",
+    "page": "https://unsplash.com/photos/man-in-grocery-store-produce-aisle-YppjesMjsWU",
+    "photographer": "Alice Qu",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.4
+    },
+    "alt": "A smiling greengrocer, hand on hip, in front of crates of apples"
   }
 ]
