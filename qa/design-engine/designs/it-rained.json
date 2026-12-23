@@ -1,0 +1,209 @@
+{
+ "schema": 1,
+ "id": "d-it-rained",
+ "name": "It rained",
+ "nameHi": "बारिश हुई",
+ "paper": "#F6C515",
+ "ink": "#24282B",
+ "accent": "#24282B",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "bw": true,
+     "shade": "top"
+    },
+    {
+     "kind": "sheet",
+     "x": 257.5,
+     "y": -25.0,
+     "w": 9,
+     "h": 130,
+     "rot": 0.2,
+     "col": "#F6C515",
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "it rained",
+      "hinglish": "baarish hui",
+      "hindi": "बारिश हुई"
+     },
+     "x": 26,
+     "y": 66,
+     "size": 54,
+     "face": "hand",
+     "w": 200,
+     "col": "#FFFFFF"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 322,
+     "h": 450,
+     "bw": true,
+     "shade": "top"
+    },
+    {
+     "kind": "sheet",
+     "x": 207.5,
+     "y": 65.0,
+     "w": 13,
+     "h": 170,
+     "rot": 0.2,
+     "col": "#F6C515",
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "late",
+     "text": {
+      "en": "I was already late",
+      "hinglish": "main waise hi late tha",
+      "hindi": "मैं वैसे ही लेट था"
+     },
+     "x": 26,
+     "y": 52,
+     "size": 25,
+     "face": "hand",
+     "w": 220,
+     "col": "#FFFFFF"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": -40,
+     "y": 0,
+     "w": 400,
+     "h": 450,
+     "bw": true,
+     "shade": "foot"
+    },
+    {
+     "kind": "sheet",
+     "x": 269.0,
+     "y": 166.0,
+     "w": 18,
+     "h": 220,
+     "rot": 0.2,
+     "col": "#F6C515",
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "auto",
+     "text": {
+      "en": "no auto, so I walked",
+      "hinglish": "auto nahi mila, toh paidal",
+      "hindi": "ऑटो नहीं मिला, तो पैदल"
+     },
+     "x": 26,
+     "y": 418,
+     "size": 25,
+     "face": "hand",
+     "w": 200,
+     "col": "#FFFFFF"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 404,
+     "bw": true,
+     "shade": "top"
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 388,
+     "w": 400,
+     "h": 90,
+     "col": "#F6C515",
+     "over": true,
+     "rot": -0.035
+    },
+    {
+     "kind": "word",
+     "key": "shoes",
+     "text": {
+      "en": "the shoes are gone",
+      "hinglish": "joote gaye",
+      "hindi": "जूते गए"
+     },
+     "x": 26,
+     "y": 52,
+     "size": 25,
+     "face": "hand",
+     "w": 250,
+     "col": "#FFFFFF"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "#F6C515"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 130,
+     "y": 96,
+     "w": 230,
+     "h": 354
+    },
+    {
+     "kind": "word",
+     "key": "end",
+     "text": {
+      "en": "best day this week",
+      "hinglish": "hafte ka sabse achha din",
+      "hindi": "हफ़्ते का सबसे अच्छा दिन"
+     },
+     "x": 26,
+     "y": 58,
+     "size": 34,
+     "face": "hand",
+     "w": 310
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "rain-crossing",
+  "rain-wall",
+  "rain-cobbles",
+  "rain-lane",
+  "rain-coat",
+  "hands-walk"
+ ]
+}

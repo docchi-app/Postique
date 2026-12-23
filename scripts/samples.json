@@ -1916,5 +1916,140 @@
    "y": 0.5
   },
   "alt": "A man standing on a path while a small child runs ahead"
+ },
+ {
+  "id": "rain-crossing",
+  "photoPath": "photo-1575478004055-999ebe26dab7",
+  "page": "https://unsplash.com/photos/woman-walking-on-pedestrian-lane-while-holding-umbrella-C5zyngZGNBI",
+  "photographer": "Lerone Pieters",
+  "handle": "@leronep",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.68,
+   "y": 0.6
+  },
+  "alt": "Woman from behind under an umbrella at a white, misty crossing"
+ },
+ {
+  "id": "rain-wall",
+  "photoPath": "photo-1498946765439-9c2480c63e19",
+  "page": "https://unsplash.com/photos/person-holding-black-umbrella-standing-near-white-vehicle-W3y3F8bkwNw",
+  "photographer": "Craig Whitehead",
+  "handle": "@sixstreetunder",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.48,
+   "y": 0.62
+  },
+  "alt": "Dark figure from behind under a black umbrella"
+ },
+ {
+  "id": "rain-cobbles",
+  "photoPath": "photo-1569835292150-15f455e8a239",
+  "page": "https://unsplash.com/photos/person-walking-and-holding-umbrella-cC4zgdDxNCc",
+  "photographer": "Hassan Pasha",
+  "handle": "@hpzworkz",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.33,
+   "y": 0.5
+  },
+  "alt": "Small figure with an umbrella on wet cobbles, from above"
+ },
+ {
+  "id": "rain-lane",
+  "photoPath": "photo-1522359767-31c3980dde91",
+  "page": "https://unsplash.com/photos/man-holding-umbrella-dzcxi90SfdM",
+  "photographer": "Craig Whitehead",
+  "handle": "@sixstreetunder",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.6,
+   "y": 0.55
+  },
+  "alt": "Man in a grey coat from behind, wet street, umbrella"
+ },
+ {
+  "id": "rain-coat",
+  "photoPath": "photo-1680690913902-111b4607fef2",
+  "page": "https://unsplash.com/photos/a-person-standing-under-an-umbrella-in-the-rain-U_fO1A0A8DU",
+  "photographer": "Shūto Yabuta",
+  "handle": "@sst333",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
+  },
+  "alt": "Person in a mustard raincoat from behind under a wet umbrella"
+ },
+ {
+  "id": "home-dining",
+  "photoPath": "photo-1782332315135-e37ae4afd3ac",
+  "page": "https://unsplash.com/photos/9Yi7PAhKUCA",
+  "photographer": "Fotografías inmobiliarias",
+  "handle": "@fotosinmobiliarias",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
+  },
+  "alt": "Dining table in a bright room with a tiled floor"
+ },
+ {
+  "id": "home-bedroom",
+  "photoPath": "photo-1782332317022-b3966a04913c",
+  "page": "https://unsplash.com/photos/50Zg6CXXlTg",
+  "photographer": "Fotografías inmobiliarias",
+  "handle": "@fotosinmobiliarias",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.42,
+   "y": 0.6
+  },
+  "alt": "Bedroom with a yellow blanket and a wide window"
+ },
+ {
+  "id": "home-porch",
+  "photoPath": "photo-1782332316441-b8483eebe1b4",
+  "page": "https://unsplash.com/photos/4YFgX1I4zGo",
+  "photographer": "Fotografías inmobiliarias",
+  "handle": "@fotosinmobiliarias",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.52,
+   "y": 0.55
+  },
+  "alt": "Covered porch with a swing by the front door"
+ },
+ {
+  "id": "home-arrive",
+  "photoPath": "photo-1782332315880-0cbd785b1104",
+  "page": "https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA",
+  "photographer": "Fotografías inmobiliarias",
+  "handle": "@fotosinmobiliarias",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
+  },
+  "alt": "Mother and two children from behind, walking to a new house"
  }
 ]
