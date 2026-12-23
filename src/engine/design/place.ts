@@ -19,6 +19,8 @@ const V = [-0.35, -0.15, 0, 0.14, 0.3, 0.5, 0.7, 0.87, 1, 1.1];
 const DOTS = V.flatMap((v) => U.map((u) => ({ u, v, kind: u < 0 || u > 1 || v < 0 || v > 1 ? 0 : u > 0.1 && u < 0.9 && v > 0.1 && v < 0.9 ? 2 : 1 })));
 const COUNT = [0, 1, 2].map((k) => DOTS.filter((d) => d.kind === k).length);
 const FACE = COUNT[1] + COUNT[2];
+/** The outermost of those points, each way. */
+const [U0, U1, V0, V1] = [U[0], U[U.length - 1], V[0], V[V.length - 1]];
 /** Closer crops, as in crop.ts. */
 const ZOOMS = [1, 1.08, 1.16, 1.25];
 /** Room between a head and a join. */
@@ -32,29 +34,62 @@ export const within = (s: Slab, x: number, y: number) => {
 /** How bad one place is. `cut`: only real cuts through faces, for deciding whether to look further. `head`: with hair cut by a join. */
 export type Harm = { all: number; cut: number; head: number };
 
-export function harmOf(faces: Face[], g: Frame, near: Near, p: Place, unsure = false): Harm {
+/** Can any of the slabs hold a point of the upright box from x0,y0 to x1,y1? */
+const reaching = (slabs: Slab[], x0: number, y0: number, x1: number, y1: number) =>
+  slabs.filter((s) => {
+    const [c, n] = [Math.abs(s.cos), Math.abs(s.sin)];
+    const [ex, ey] = [s.hw * c + s.hh * n + 0.01, s.hw * n + s.hh * c + 0.01];
+    return s.x + ex > x0 && s.x - ex < x1 && s.y + ey > y0 && s.y - ey < y1;
+  });
+
+/** `enough`: true of a total harm that already loses, so the rest need not be added up; the answer is then only that far. */
+export function harmOf(faces: Face[], g: Frame, near: Near, p: Place, unsure = false, enough?: (harm: number) => boolean): Harm {
   const [dw, dh] = [g.dw * p.z, g.dh * p.z];
   const out: Harm = { all: 0, cut: 0, head: 0 };
   const last = Math.round(near.wide / SLIDE_W) - 1;
+  let full = false;
   faces.forEach((f, i) => {
+    if (full) return;
+    // The box round the whole head, in the photo's print and on the strip. Most places leave a head well clear of everything.
+    const [X0, X1] = [(f.x + f.w * U0) * dw + p.dx, (f.x + f.w * U1) * dw + p.dx];
+    const [Y0, Y1] = [(f.y + f.h * V0) * dh + p.dy, (f.y + f.h * V1) * dh + p.dy];
+    const [ax, bx, cy, dy] = [g.a * X0, g.a * X1, g.c * Y0, g.c * Y1];
+    const [left, right] = [Math.min(ax, bx) + Math.min(cy, dy) + g.e, Math.max(ax, bx) + Math.max(cy, dy) + g.e];
+    const [by, dd, ey, fy] = [g.b * X0, g.b * X1, g.d * Y0, g.d * Y1];
+    const [top, bottom] = [Math.min(by, dd) + Math.min(ey, fy) + g.f, Math.max(by, dd) + Math.max(ey, fy) + g.f];
+    const over = reaching(near.over, left, top, right, bottom);
+    const words = reaching(near.words, left, top, right, bottom);
+    // All of it in sight, on one slide, clear of the joins, under nothing: no harm to add up.
+    if (!over.length && !words.length && X0 >= 0 && Y0 >= 0 && X1 <= g.w && Y1 <= g.h && left >= 0 && top >= 0 && right <= near.wide && bottom <= near.tall) {
+      const slide = Math.max(0, Math.min(last, Math.floor(left / SLIDE_W)));
+      const j = Math.round(((left + right) / 2 / SLIDE_W - 0.5)) * SLIDE_W;
+      if (slide === Math.max(0, Math.min(last, Math.floor(right / SLIDE_W))) && Math.min(j > 0 ? left - j : 1e9, j + SLIDE_W < near.wide ? j + SLIDE_W - right : 1e9) >= CLEAR) return;
+    }
     // The biggest face counts most.
     const weight = unsure ? 0.4 : i ? 0.6 : 1;
     let [lost, lostCore, hair, word] = [0, 0, 0, 0];
     let [x0, x1] = [Infinity, -Infinity];
     const on: number[][] = [];
+    // The least this face can add, going by what has been seen of it so far: it only grows with each point.
+    const least = () => out.all + ((lost ? Math.min(0.35 + (1.5 * lost) / FACE + (lostCore ? 0.4 : 0), i || unsure ? 0.7 : 3) : 0) + (0.06 * hair) / COUNT[0] + (0.15 * word) / COUNT[2]) * weight;
     for (const { u, v, kind } of DOTS) {
       const [X, Y] = [(f.x + f.w * u) * dw + p.dx, (f.y + f.h * v) * dh + p.dy];
       const [x, y] = [g.a * X + g.c * Y + g.e, g.b * X + g.d * Y + g.f];
-      const gone = X < -0.05 || Y < -0.05 || X > g.w + 0.05 || Y > g.h + 0.05 || x < -0.05 || y < -0.05 || x > near.wide + 0.05 || y > near.tall + 0.05 || near.over.some((s) => within(s, x, y));
+      const gone = X < -0.05 || Y < -0.05 || X > g.w + 0.05 || Y > g.h + 0.05 || x < -0.05 || y < -0.05 || x > near.wide + 0.05 || y > near.tall + 0.05 || over.some((s) => within(s, x, y));
       if (gone) {
         if (kind) lost++;
         else hair++;
         if (kind === 2) lostCore++;
+        if (enough?.(least())) {
+          out.all = least();
+          full = true;
+          return;
+        }
         continue;
       }
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
-      if (kind === 2 && near.words.some((s) => within(s, x, y))) word++;
+      if (kind === 2 && words.some((s) => within(s, x, y))) word++;
       const s = Math.max(0, Math.min(last, Math.floor(x / SLIDE_W)));
       (on[s] ??= [0, 0, 0])[kind]++;
     }
@@ -99,21 +134,22 @@ export function findPlace(faces: Face[], g: Frame, near: Near, at: { dx: number;
     return Math.hypot(s.x - mx, s.y - my) < r;
   });
   const around = { ...near, over };
-  const sureAt = (p: Place) => harmOf(faces, g, around, p);
+  const sureAt = (p: Place, enough?: (harm: number) => boolean) => harmOf(faces, g, around, p, false, enough);
   let place = start;
   let sure = sureAt(start);
   if (sure.head >= 0.02) [place, sure] = search(g, near, at, free, start, sureAt);
   if (!maybe.length) return { place, harm: sure, sure, moved: place !== start };
-  const unsureAt = (p: Place) => harmOf(maybe, g, around, p, true);
+  const unsureAt = (p: Place, enough?: (harm: number) => boolean) => harmOf(maybe, g, around, p, true, enough);
   const doubt = unsureAt(place);
   let harm = sum(sure, doubt);
   if (doubt.head >= 0.02) {
     const [from, least, was] = [place, sure, harm];
     const far = (p: Place) => Math.abs((g.w / 2 - p.dx) / p.z - (g.w / 2 - from.dx) / from.z) > NUDGE * g.w || Math.abs((g.h / 2 - p.dy) / p.z - (g.h / 2 - from.dy) / from.z) > NUDGE * g.h;
-    [place, harm] = search(g, near, at, free, place, (p) => {
+    [place, harm] = search(g, near, at, free, place, (p, enough) => {
       if (faces.length && far(p)) return null;
-      const h = sureAt(p);
-      return h.cut > least.cut + 1e-6 || h.head > least.head + 1e-6 ? null : sum(h, unsureAt(p));
+      const h = sureAt(p, enough);
+      if (enough?.(h.all)) return null;
+      return h.cut > least.cut + 1e-6 || h.head > least.head + 1e-6 ? null : sum(h, unsureAt(p, enough && ((more) => enough(h.all + more))));
     });
     // Still cut, near enough as before: then the photo has moved for nothing.
     if (unsureAt(place).head > doubt.head / 2) [place, harm] = [from, was];
@@ -123,20 +159,22 @@ export function findPlace(faces: Face[], g: Frame, near: Near, at: { dx: number;
 }
 
 /** Looks both ways and at a few zooms for the place with the least harm. `harmAt`: null for a place that is not allowed. */
-function search(g: Frame, near: Near, at: { dx: number; dy: number }, free: boolean, start: Place, harmAt: (p: Place) => Harm | null): [Place, Harm] {
+function search(g: Frame, near: Near, at: { dx: number; dy: number }, free: boolean, start: Place, harmAt: (p: Place, enough?: (harm: number) => boolean) => Harm | null): [Place, Harm] {
   const clamp = (v: number, a: number) => Math.min(0, Math.max(a, v));
-  const rate = (p: Place): [number, Harm] | null => {
-    const h = harmAt(p);
-    if (!h) return null;
+  /** Null also when the move alone already costs `than`: harm only adds to it, so it need not be worked out. */
+  const rate = (p: Place, than = Infinity): [number, Harm] | null => {
     // Compared at the photo's middle, so a zoom alone is no move.
     const mx = (g.w / 2 - p.dx) / p.z - (g.w / 2 - at.dx);
     const my = (g.h / 2 - p.dy) / p.z - (g.h / 2 - at.dy);
-    return [h.all + (0.06 * Math.abs(mx)) / g.w + (0.06 * Math.abs(my)) / g.h + (p.z > 1 ? 0.3 * (p.z - 1) : 0.1 * (1 - p.z)), h];
+    const total = (harm: number) => harm + (0.06 * Math.abs(mx)) / g.w + (0.06 * Math.abs(my)) / g.h + (p.z > 1 ? 0.3 * (p.z - 1) : 0.1 * (1 - p.z));
+    if (total(0) >= than) return null;
+    const h = harmAt(p, than < Infinity ? (harm) => total(harm) >= than : undefined);
+    return h && [total(h.all), h];
   };
   let best = start;
   let [cost, harm] = rate(start)!;
   const take = (p: Place) => {
-    const r = rate(p);
+    const r = rate(p, cost - 1e-6);
     if (r && r[0] < cost - 1e-6) [best, cost, harm] = [p, ...r];
   };
   for (const z of near.zoom > 1.01 ? [1 / near.zoom, (1 + 1 / near.zoom) / 2, ...ZOOMS] : ZOOMS) {

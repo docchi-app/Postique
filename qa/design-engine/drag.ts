@@ -3,7 +3,7 @@ import { readPan, withCrop } from '../../src/engine/crop';
 import { compileDesign } from '../../src/engine/design/compile';
 import type { Design } from '../../src/engine/design/types';
 import { studyRecs } from '../../src/engine/luma';
-import { defaultSeq } from '../../src/engine/seq';
+import { defaultSeq, slotMap } from '../../src/engine/seq';
 import type { CropPick, Img, SeqSlide } from '../../src/engine/types';
 import type { Draft } from '../../src/creator/draft';
 import { addSlide, removeSlide } from '../../src/ui/seqEdit';
@@ -32,6 +32,21 @@ const shrunk = (was: Rec, now: Rec, p: Rec, q: Rec) => {
     && near(q.bw / p.bw * was.bw, now.bw) && near(q.f, now.f) && near((((q.e - now.e) % 360) + 540) % 360, 180);
 };
 
+/** The slides of `z` put in the order `first`, each slide's photos going with it. A slide `z` has and `first` lacks stands for the one missing. */
+const inOrder = (z: Draft, first: SeqSlide[]): Draft => {
+  const seq = z.seq as SeqSlide[];
+  const extra = seq.filter((q) => !first.some((f) => f.id === q.id));
+  const to = first.map((f) => seq.find((q) => q.id === f.id) ?? extra.shift()!).filter(Boolean);
+  const bodies = slotMap(z.tpl, seq).bodies;
+  const span = bodies.map((b) => [b.start, b.start + b.count]);
+  const move = <T,>(l: T[]) => (span.length ? [
+    ...l.slice(0, span[0][0]),
+    ...to.flatMap((q) => bodies.filter((b) => b.id === q.id).flatMap((b) => l.slice(b.start, b.start + b.count))),
+    ...l.slice(span.at(-1)![1]),
+  ] : l);
+  return { ...z, seq: to, raw: move(z.raw), crop: move(z.crop) };
+};
+
 export async function drags(d: Design) {
   const t = compileDesign(d);
   const seq = defaultSeq(t.seq!);
@@ -52,6 +67,8 @@ export async function drags(d: Design) {
   };
   const moved = new Set<string>();
   const bad: string[] = [];
+  const cases: string[] = [];
+  let back = 0;
   let [checks, pulled, smaller, dragged] = [0, 0, 0, 0];
   const start = await recsOf(base);
   for (let slot = 0; slot < raw.length; slot++) {
@@ -63,7 +80,14 @@ export async function drags(d: Design) {
     // As LiveCanvas starts a drag, then a draft kept and read back.
     const pan = readPan(JSON.parse(JSON.stringify({ z: (raw[slot].pan?.z ?? 1) * was.joinZ, u: (was.bx + was.bw / 2 - was.x) / was.w, v: (was.by + was.bh / 2 - was.y) / was.h, at: (window as { forget?: boolean }).forget ? {} : at })))!;
     const x: Draft = { ...base, crop: base.crop.map((c, i) => (i === slot ? pan : c)) };
-    const look = async (what: string, y: Draft) => {
+    /** A shrunk print has its full size and place again when the draft is what it was: after undo, or with the slides back in order. */
+    const again = async (how: string, y: Draft) => {
+      const i = y.crop.indexOf(pan);
+      const now = i < 0 ? undefined : (await recsOf(y)).filter((r) => r.slot === i && r.movable).at(-1);
+      back++;
+      if (!now || !same(was, now)) bad.push(`photo ${slot + 1}, ${how}: ${now ? `${Math.round((now.bw / was.bw) * 100)}% of its size` : 'gone'}`);
+    };
+    const look = async (what: string, y: Draft, order?: Draft) => {
       const i = y.crop.indexOf(pan);
       if (i < 0) return;
       checks++;
@@ -74,15 +98,25 @@ export async function drags(d: Design) {
       const gap = (a: Rec, b: Rec) => (((b.e - a.e) % 360) + 360) % 360;
       const shape = now && spotOf(was).every((v, k) => !k || Math.abs(v - spotOf(now)[k]) < 0.6);
       if (shape && !now.at && p && q && gap(p, q) > 0.6 && Math.abs(gap(p, now) - gap(p, q)) < 0.6) pulled++;
-      else if (now && !now.at && p && q && shrunk(was, now, p, q)) smaller++;
+      else if (now && !now.at && p && q && shrunk(was, now, p, q)) {
+        smaller++;
+        cases.push(`photo ${slot + 1} on slide ${Math.floor(now.e / 360) + 1}, ${what}: ${Math.round((now.bw / was.bw) * 100)}% of its size`);
+        await again(`${what}, then undo`, x);
+        if (order) {
+          await recsOf(y);
+          await again(`${what}, slides back in their first order`, order);
+        }
+      }
       else bad.push(`photo ${slot + 1}, ${what}: ${now ? spotOf(was).map((v, k) => (spotOf(now)[k] - v).toFixed(1)).join(' ') : 'gone'}`);
     };
     await look('dragged', x);
     await look('a slide added', addSlide(x, 'en' as never));
     for (const b of seq) {
       const y = removeSlide(x, b.id);
-      await look(`slide ${b.id} removed`, y);
-      await look(`slide ${b.id} removed, one added`, addSlide(y, 'en' as never));
+      const z = addSlide(y, 'en' as never);
+      const order = y === x ? undefined : inOrder(z, seq);
+      await look(`slide ${b.id} removed`, y, order);
+      await look(`slide ${b.id} removed, one added`, z, order);
     }
     // The finder answers late, or not at all.
     const info = raw.map((r) => r.info!.faces);
@@ -90,5 +124,5 @@ export async function drags(d: Design) {
     await look('no faces known', x);
     raw.forEach((r, i) => (r.info!.faces = info[i]));
   }
-  return { dragged, moved: moved.size, checks, pulled, smaller, bad };
+  return { dragged, moved: moved.size, checks, pulled, smaller, back, cases, bad };
 }
