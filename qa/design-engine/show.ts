@@ -40,13 +40,14 @@ function plain(id: string, i: number): Img {
   return { el: c, w, h };
 }
 
-export async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = defaultSeq(t.seq!), photos?: Img[]) {
+export async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = defaultSeq(t.seq!), photos?: Img[], bare = false) {
   const ids = samplesOf(t, seq);
   await Promise.all(ids.map((s) => loadSample(s, 'full', true)));
   const n = seqPages(t.seq!, seq);
   const c = document.createElement('canvas');
   [c.width, c.height] = [360 * n * k, 450 * k];
   const text = set === 'hindi' ? { ...seqText(t, seq, 'en'), ...seqText(t, seq, 'hindi') } : seqText(t, seq, 'en');
+  if (bare) for (const key of Object.keys(text)) text[key as keyof typeof text] = ' ' as never;
   const inputOf = (ph: Img[]) => ({ template: t, photos: ph, text, accent: t.accents[0], watermark: false, type: DEFAULT_TYPE, seq });
   const ph = photos ?? (set === 'faces' ? await facePhotos(ids.length, (p) => inputOf(p) as never) : ids.map((s, i) => (set === 'plain' ? plain(s, i) : sampleImg(s, 'full'))));
   const input = inputOf(ph);
@@ -79,6 +80,10 @@ const api = {
     return jpg((await draw(compileDesign(d), set, k)).c);
   },
   find: findAll,
+  async faults(d: Design) {
+    const f = await import('./faults');
+    return { shape: await f.shapeFaults(d), face: await f.faceFaults(d) };
+  },
   notes: wordNotes,
   /** Every slide drawn alone (as it is saved), against the same slide in the strip: the number of differing pixels. */
   async alone(d: Design) {
