@@ -25,7 +25,7 @@ export const beatDumpTpl: Template = {
   slots: 8,
   // The Short plan with no music: one photo a beat, 3 bars of 3.2 s.
   duration: 9.6,
-  beat: { cutEvery: { short: 1, long: 1 }, accents: 'beat', autoPref: 'whip', stillBeat: 3 },
+  beat: { cutEvery: { short: 1, long: 1 }, accents: 'beat', autoPref: 'whip', split: 'full', stillBeat: 3 },
   accents: ['#D7FF3D', '#FF5A36', '#00E5FF', '#FFFFFF'],
   samples: ['friends-citylights', 'chai-hand', 'goa-beach-wide', 'market-spice', 'road-trip-feet', 'party-balloons', 'sunset-tall', 'friends-beach-backs'],
   fields: [
@@ -33,15 +33,23 @@ export const beatDumpTpl: Template = {
     { key: 'sub', label: 'Small print', labelHi: 'छोटा टेक्स्ट', value: 'this month' },
   ],
   copy: { hinglish: { title: 'photo dump', sub: 'is mahine' } },
-  draw({ ctx, photos, text, accent, beat }) {
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, 360, 640);
+  draw({ ctx, photos, text, accent, beat, part }) {
+    if (part !== 'words') {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, 360, 640);
+    }
     if (!beat) return;
+    // the words are the same on every photo: they come in once, then stay still while the photos change
+    const wordT = beat.seg > 0 || beat.pass > 0 ? 9 : beat.segT;
     const n = photos.length;
     const flip = beat.pass % 2 ? -1 : 1;
     // A slow push in each photo, drifting a little to the side, the other way on the next pass.
     const u = clamp(beat.segT / Math.max(0.3, beat.segLen));
+    // the words read their colour from the photo under them, so the words pass places it too, unseen
+    ctx.globalAlpha = part === 'words' ? 0 : 1;
     cover(ctx, photos[beat.photo], 0, 0, 360, 640, 1.04 + 0.07 * u, 0.45 + flip * (beat.photo % 2 ? -1 : 1) * 0.04 * u);
+    ctx.globalAlpha = 1;
+    if (part === 'photo') return;
     const shade = ctx.createLinearGradient(0, 640 * 0.58, 0, 640);
     shade.addColorStop(0, 'rgba(0,0,0,0)');
     shade.addColorStop(1, 'rgba(0,0,0,0.72)');
@@ -51,7 +59,7 @@ export const beatDumpTpl: Template = {
     // The title pops on every cut.
     const title = text.title || '';
     if (title) {
-      const pop = 1 + 0.14 * Math.max(0, 1 - beat.segT / 0.16);
+      const pop = 1 + 0.14 * Math.max(0, 1 - wordT / 0.16);
       ctx.save();
       ctx.translate(24, REELS_BOTTOM - 40);
       ctx.scale(pop, pop);
@@ -60,7 +68,7 @@ export const beatDumpTpl: Template = {
       ctx.textAlign = 'left';
       // a title typed on more lines grows up, away from the counter under it
       const up = (typedLines(title) - 1) * fontPx(ctx.font) * (isDevanagari(title) ? 1.45 : 1.14) + (typedLines(text.sub || '') - 1) * 16;
-      paintText(ctx, title.toUpperCase(), 0, -up, { t: beat.segT, start: 0, photo: true, shade: 0.3 });
+      paintText(ctx, title.toUpperCase(), 0, -up, { t: wordT, start: 0, photo: true, shade: 0.3 });
       ctx.restore();
     }
     ctx.textAlign = 'left';
@@ -71,7 +79,7 @@ export const beatDumpTpl: Template = {
     if (sub) {
       // The small print takes the room right of the counter: it shrinks to fit it, and a line that still does not fit is cut at a whole letter.
       ctx.textAlign = 'right';
-      ctx.globalAlpha = hprog(easeOut(clamp(beat.segT / 0.3)));
+      ctx.globalAlpha = hprog(easeOut(clamp(wordT / 0.3)));
       const room = 296 - 26 - 64;
       let fs = 14;
       ctx.font = f(700, fs, MONO);

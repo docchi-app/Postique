@@ -110,6 +110,10 @@ export type DrawArgs = {
   seq?: SeqSlide[];
   /** Beat templates: where in the beat plan this frame is (set for every frame; see engine/beat). */
   beat?: BeatClock;
+  /** A `beat.split` template inside a transition: paint only the photos (they move) or only the words (they stay still). Absent = everything. */
+  part?: 'photo' | 'words';
+  /** `beat.split: 'framed'`: the transition's zoom, applied to the photo inside its frame (1 = at rest). */
+  punch?: number;
   /** Creator posts only (Creator R1): the live shop kit, the Look and the format this frame is drawn for. Missing for every Personal draw. */
   creator?: CreatorDraw;
 };
@@ -158,6 +162,9 @@ export type Slide = {
 
 /** A variable-slide carousel: 1 cover + N bodies + 1 end. Counts are of BODY slides; the post is at most 10 slides. */
 export type SeqSpec = {
+  /** Empty spots are never saved as a blur: empty body slides are left out and the other empty spots repeat the person's photos (ui/seqEdit.ts `savedDraft`).
+   *  Its photos run across the joins, so faces are kept clear of them (crop.ts `joinCrop`). */
+  own?: boolean;
   head: Slide[];
   /** Body variants. A new slide takes the next variant in turn (A, B, A, B…) and keeps it. */
   body: Slide[];

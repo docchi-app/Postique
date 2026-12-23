@@ -27,8 +27,8 @@ const coverSlide = slide({
   pics: [at(0, 24, 70, 282, 356), at(1, 324, 70, 172, 226, { bw: true })],
   fields: [titleField('Notes from the good days'), subField('Issue one')],
   words: [
-    { k: 'title', x: 24, y: 48, w: 220, font: serif, size: 25, min: 15, lines: 1, col: ink, start: 0.3, hi: 0.8 },
-    { k: 'sub', x: 306, y: 47, w: 58, font: mono, size: 9, min: 9, lines: 1, col: quiet, align: 'right' },
+    { k: 'title', x: 24, y: 48, w: 206, font: serif, size: 25, min: 15, lines: 1, col: ink, start: 0.3, hi: 0.8 },
+    { k: 'sub', x: 306, y: 47, w: 70, font: mono, size: 11, min: 11, lines: 1, col: quiet, align: 'right' },
   ],
 });
 /** A line at the top, a middling picture under it, a tall one over the join. */
@@ -49,6 +49,10 @@ const c = slide({
 /** A small one beside a wide one that leaves over the join; when a picture comes in from the left there is no room beside, so it goes above. */
 const d = slide({ pics: [at(0, 164, 110, 332, 286), at(1, 24, 24, 122, 162, { bw: true })], tight: [at(0, 164, 174, 332, 222), at(1, 164, 24, 172, 136, { bw: true })], fields: [note], words: [story(164, 422, 172, { size: 17, lines: 1, min: 11, tall: true })], top: folio });
 const endSlide = slide({
+  open: {
+    pics: [at(0, 24, 24, 252, 316)],
+    words: [{ k: 'end', x: 24, y: 376, w: 252, font: serifIt, size: 22, min: 14, lines: 2, col: ink, hi: 0.76 }],
+  },
   fixed: [2],
   pics: [at(0, 164, 24, 172, 230)],
   fields: [endField('To be continued')],
@@ -59,12 +63,13 @@ const endSlide = slide({
 export const magazineTpl = defineSeq({
   id: 'w5-magazine',
   name: 'Photo issue',
-  nameHi: 'फ़ोटो अंक',
+  nameHi: 'फ़ोटो मैगज़ीन',
   categories: ['carousel', 'recap', 'travel'],
   light: (accent) => lum(accent) > 0.35,
   duration: 4,
   accents: ['#FAF8F4', '#ECE7DC', '#E3E5E4', '#191A1B'],
   seq: {
+    own: true,
     head: [coverSlide],
     body: [a, b, c, d],
     tail: [endSlide],
@@ -72,15 +77,15 @@ export const magazineTpl = defineSeq({
     max: 8,
     def: 4,
     fixed: 3,
-    fixedSamples: ['dupatta-turned', 'silhouette-window', 'road-trip-feet'],
+    fixedSamples: ['chai-hand', 'silhouette-window', 'road-trip-feet'],
     samplePool: ['bangles-hands', 'friends-sunset-backs', 'hands-linked', 'friends-roadtrip', 'friends-beach-backs', 'mehendi-hands', 'vintage-then', 'sand-feet', 'friends-dhaba', 'monsoon-rain'],
     unit: UNIT,
     badge: BADGE(1, 8),
     bank: captions(5),
     before: (ctx, w, h, accent) => plain(ctx, w, h, accent),
     copy: {
-      hinglish: { title: 'Acche dinon ke notes', sub: 'Ank ek', end: 'Aage aur bhi hai' },
-      hindi: { title: 'अच्छे दिनों के नोट्स', sub: 'अंक एक', end: 'आगे और भी है' },
+      hinglish: { title: 'Un dinon ki baatein', sub: 'Pehla ank', end: 'Aage aur bhi hai' },
+      hindi: { title: 'उन दिनों की बातें', sub: 'पहला अंक', end: 'आगे और भी है' },
     },
   },
 });

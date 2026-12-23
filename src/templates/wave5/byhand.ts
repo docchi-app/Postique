@@ -27,7 +27,7 @@ const coverSlide = slide({
 /** A small pile: one large, one tucked over its corner, the caption in the space above. */
 const a = slide({ pics: [print(0, 128, 118, 196, 252, -3), print(1, 292, 268, 118, 118, 5, { foot: 18 })], fields: [note], words: [line(136, 62, 196)] });
 /** Mostly paper, and a big one leaving over the join. */
-const b = slide({ pics: [print(0, 92, 74, 84, 108, -5, { bw: true }), print(1, 236, 52, 256, 326, 2, { tape: TAPE })], fields: [note], words: [line(66, 326, 150)] });
+const b = slide({ pics: [print(0, 92, 74, 84, 108, -5, { bw: true }), print(1, 236, 52, 256, 326, 2, { tape: TAPE })], fields: [note], words: [line(70, 318, 130)] });
 /** Three, overlapping. */
 const c = slide({
   pics: [print(0, 166, 214, 132, 170, 4, { bw: true }), print(1, 168, 34, 150, 150, -4, { foot: 20 }), print(2, 294, 124, 176, 226, -2)],
@@ -35,9 +35,9 @@ const c = slide({
 const d = slide({ pics: [print(0, 132, 58, 208, 280, 3, { tape: TAPE })], fields: [note], words: [line(136, 398, 200, { lines: 2 })] });
 const endSlide = slide({
   fixed: [2],
-  pics: [print(0, 126, 96, 152, 152, -3, { foot: 26 })],
+  pics: [print(0, 162, 96, 152, 152, -3, { foot: 26 })],
   fields: [endField('more soon')],
-  words: [{ k: 'end', x: 200, y: 354, w: 280, font: hand, size: 38, min: 20, lines: 2, lead: 0.95, col: quiet, align: 'center', over: true, hi: 0.66 }],
+  words: [{ k: 'end', x: 238, y: 354, w: 220, font: hand, size: 38, min: 20, lines: 2, lead: 0.95, col: quiet, align: 'center', over: true, hi: 0.66 }],
 });
 
 export const byHandTpl = defineSeq({
@@ -49,6 +49,7 @@ export const byHandTpl = defineSeq({
   duration: 4,
   accents: ['#EFEAE0', '#E4E2DD', '#D9D3C4', '#1C1B1A'],
   seq: {
+    own: true,
     head: [coverSlide],
     body: [a, b, c, d],
     tail: [endSlide],

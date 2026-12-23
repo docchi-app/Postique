@@ -14,6 +14,7 @@ import { stats as beatStats } from '../src/engine/beat/transitions';
 import { autoFor } from '../src/engine/beat/auto';
 import { activeAt } from '../src/engine/beat/transitions';
 import { boundaries } from '../src/engine/beat/plan';
+import type { Face } from '../src/engine/types';
 import type { BeatSource, ReelLen, TransitionId } from '../src/engine/beat/types';
 import { fontsReady } from '../src/engine/fonts';
 import { clearSceneCache } from '../src/engine/scenes';
@@ -408,14 +409,17 @@ const qa = {
   async pack(id: PackId) {
     return ensurePack(id);
   },
-  async addPhoto(key: string, b64: string) {
+  /** `faces`: what the face finder would have found (0..1 boxes). `small`: hold a copy this much smaller, as the preview does. `bias`: the person's crop pick. */
+  async addPhoto(key: string, b64: string, faces?: Face[], small = 1, bias?: Img['bias']) {
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const bmp = await createImageBitmap(new Blob([bin]));
     const c = document.createElement('canvas');
-    c.width = bmp.width;
-    c.height = bmp.height;
-    c.getContext('2d')!.drawImage(bmp, 0, 0);
-    real.set(key, { el: c, w: c.width, h: c.height });
+    c.width = Math.round(bmp.width * small);
+    c.height = Math.round(bmp.height * small);
+    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    const img: Img = { el: c, w: c.width, h: c.height, bias };
+    if (faces) img.info = { ow: bmp.width, oh: bmp.height, state: 'done', refine: 'none', kind: 'face', faces, focus: { x: faces[0].x + faces[0].w / 2, y: faces[0].y + faces[0].h / 2 } };
+    real.set(key, img);
   },
   /** Every story template (or every template with `all`) with its layouts and fields. */
   list(all = false) {

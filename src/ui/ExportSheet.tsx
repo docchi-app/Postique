@@ -16,6 +16,7 @@ import { isCarousel, isPuzzle } from '../engine/types';
 import { layoutOf } from '../engine/layout';
 import type { Strings } from '../i18n';
 import { picker, visibleSlots, type Draft } from './Editor';
+import { savedDraft } from './seqEdit';
 import { haptic, useEased } from './motion';
 import { useScrollLock } from './useScrollLock';
 import { draftInput } from './draftInput';
@@ -85,7 +86,9 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const swipe = isCarousel(d.tpl);
   // Carousels and puzzles save several images. A carousel can also make a swipe video.
   const carousel = swipe || puzzle;
-  const pages = inputPages({ template: d.tpl, grid: d.grid, seq: d.seq, text: d.text });
+  /** What the files are made from: the draft itself, or (templates with `seq.own`) without its empty slides and with the person's photos repeated. */
+  const sv = useMemo(() => savedDraft(d), [d]);
+  const pages = inputPages({ template: d.tpl, grid: d.grid, seq: sv.seq, text: sv.text });
   const tiles = (d.tpl.puzzle?.cols ?? 3) * (layoutOf(d.tpl, d.grid?.layout)?.rows ?? 3);
   // Whether frame-by-frame encoding works is only known after the browser answers (one probe, shared with the Music screens); the file type shown follows it.
   const h264 = useCanSaveWithMusic();
@@ -149,23 +152,35 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
    * photo never gets a sample: it is filled with a soft blur of the nearest photo the person added (see neutral.ts).
    */
   async function prepare(side: number, report: (p: number) => void): Promise<Img[]> {
-    const used = visibleSlots(d);
-    const filled = Array.from({ length: used }, (_, i) => !!d.raw[i]);
+    const used = visibleSlots(sv);
+    const filled = Array.from({ length: used }, (_, i) => !!sv.raw[i]);
+    // A photo repeated by `savedDraft` is prepared once: both spots draw the same copy.
+    const made = new Map<string, Img>();
+    const ids = new Map<Img, number>();
     const photos: Img[] = new Array(used);
     let done = 0;
     for (let k = 0; k < used; k++) {
-      const i = d.raw[k];
+      const i = sv.raw[k];
       if (!i) continue;
+      if (!ids.has(i)) ids.set(i, ids.size);
+      const key = `${ids.get(i)}|${JSON.stringify(sv.crop?.[k] ?? 'auto')}`;
+      const again = sv !== d ? made.get(key) : undefined;
+      if (again) {
+        photos[k] = again;
+        report(++done / used);
+        continue;
+      }
       // The person's crop pick travels with the photo, so the file is cropped like the preview.
-      const pick = withCrop(i, d.crop?.[k]);
+      const pick = withCrop(i, sv.crop?.[k]);
       const best = await forExport(pick, zoomedSide(pick, side));
       const out = applyFilter(best, d.filter, d.strength);
       // The unfiltered copy is no longer needed: release its memory now.
       if (out !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
       photos[k] = out;
+      made.set(key, out);
       report(++done / used);
     }
-    const light = isLightInput({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq });
+    const light = isLightInput({ template: d.tpl, photos: [], text: sv.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: sv.seq });
     for (let k = 0; k < used; k++) if (!photos[k]) photos[k] = neutralImg(photos[nearestFilled(k, filled)] ?? null, light, d.accent);
     return photos;
   }
@@ -216,12 +231,12 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     abort.current = ac;
     try {
       await ensurePack(d.type.pack);
-      const used = visibleSlots(d);
+      const used = visibleSlots(sv);
       const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setSilent(0.15 * p));
       let o: Exported;
       try {
         if (ac.signal.aborted) throw new CancelledError();
-        o = await exportVideo({ ...draftInput(d), watermark: d.watermark, reel: reelOf(d, mctx.beat), photos }, (p) => setSilent(0.15 + 0.7 * p), undefined, { signal: ac.signal });
+        o = await exportVideo({ ...draftInput(sv), watermark: d.watermark, reel: reelOf(d, mctx.beat), photos }, (p) => setSilent(0.15 + 0.7 * p), undefined, { signal: ac.signal });
       } finally {
         release(photos);
       }
@@ -274,10 +289,10 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     abort.current = ac;
     const slow = { signal: ac.signal, onSlow: () => setSlowAt((s) => s ?? performance.now()) };
     try {
-      const used = visibleSlots(d);
+      const used = visibleSlots(sv);
       // The chosen type style's fonts must be in before anything is drawn for the file.
       await ensurePack(d.type.pack);
-      const base = { ...draftInput(d), watermark: d.watermark, reel: reelOf(d, mctx.beat) };
+      const base = { ...draftInput(sv), watermark: d.watermark, reel: reelOf(d, mctx.beat) };
       let res: Exported[] = [];
       // Time from preparing the photos to the finished files, for the measurement panel (only the app shows it).
       let t0 = performance.now();
@@ -352,10 +367,12 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const softCount = useMemo(
     () =>
       softVerdicts(
-        { ...draftInput(d), photos: d.raw.map((r, i) => r ?? blank(i)), watermark: false },
-        d.raw,
-      ).filter((v, i) => v.soft && i < visibleSlots(d)).length,
-    [d],
+        { ...draftInput(sv), photos: sv.raw.map((r, i) => r ?? blank(i)), watermark: false },
+        sv.raw,
+      )
+        // A repeated photo counts once.
+        .filter((v, i, all) => v.soft && i < visibleSlots(sv) && (sv === d || all.findIndex((w, j) => w.soft && sv.raw[j] === sv.raw[i]) === i)).length,
+    [d, sv],
   );
   const emptySpots = Array.from({ length: visibleSlots(d) }, (_, i) => i).filter((i) => !d.raw[i]).length;
   // With no photo of their own in any visible spot there is nothing to make a file from.
@@ -420,7 +437,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                         onClick={() => (makeSlides ? setWantVideo(!wantVideo) : setWantVideo(true))}
                       >
                         <span className="kind-title">▶ {s.swipeVideoOut}</span>
-                        <span className="kind-sub">{s.swipeVideoSub(Math.round(swipeSeconds({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid, seq: d.seq })), fmt.ext)}</span>
+                        <span className="kind-sub">{s.swipeVideoSub(Math.round(swipeSeconds({ template: d.tpl, photos: [], text: sv.text, accent: d.accent, watermark: false, grid: d.grid, seq: sv.seq })), fmt.ext)}</span>
                         <span className="tick-box" aria-hidden />
                       </button>
                     )}
@@ -456,7 +473,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
               )}
               {emptySpots > 0 && (
                 <p className="empty-note">
-                  {s.emptySpots(emptySpots)} · {s.filledNote}{' '}
+                  {s.emptySpots(emptySpots)} · {d.tpl.seq?.own ? s.repeatNote : s.filledNote}{' '}
                   <button className="link" onClick={close}>
                     {s.addPhotosLink}
                   </button>

@@ -3,16 +3,19 @@
  * wide one, a column of three) and every slide's last photos run on into the next. Type: small Instrument Serif in a white cell.
  *
  * All slides share two lines so that any order joins up: a slide begins at FROM and its last photos end at FROM − GAP in the next.
+ * Wide photos cross the join; beside the small ones the white line falls on the join itself, so no small photo is cut.
  */
 import { grain } from '../../engine/draw';
 import { defineSeq, hindiCopy } from '../../engine/seq';
 import { CLOSE, DATE, NOTE, SH, SIGN, SW, TITLE, UNIT, bankOf, fill, footShade, monthYear, page, wordsOf, type Box, type Skin, type Spot, type Word } from './strip-b';
 
 const GAP = 7;
-const FROM = 117;
+const FROM = 145;
 const END = SW + FROM - GAP;
-/** The last column: mostly in the next slide, so a face in it is clear of the join. */
-const COL = 329;
+/** The white line on the join: the left photo ends at COL − GAP, the last column (all in the next slide) starts at COL. */
+const COL = SW + GAP / 2;
+/** The cover's large photo runs on past the join, so its column starts further in. */
+const COVER = 391;
 const INK = '#26231F';
 const SOFT = '#625B52';
 
@@ -44,22 +47,22 @@ const cover = words.dated(
     fixed: [0, 1, 2],
     fields: [TITLE, DATE],
     photos: [
-      tile(0, 0, 0, COL - GAP, SH, { shade: ['title', 'date'] }),
-      tile(1, COL, 0, END, 262, { bw: true }),
-      tile(2, COL, 262 + GAP, END, SH),
+      tile(0, 0, 0, COVER - GAP, SH, { shade: ['title', 'date'] }),
+      tile(1, COVER, 0, END, 238, { bw: true }),
+      tile(2, COVER, 238 + GAP, END, SH),
     ],
     words: [
       { key: 'title', x: 24, y: 404, up: true, w: 270, size: 34, min: 20, lines: 2, face: 'serif', col: '#FFFDF8', stay: true },
-      { key: 'date', x: 25, y: 424, w: 260, size: 10.5, min: 9, lines: 1, face: 'sans', col: '#FFFDF8', stay: true },
+      { key: 'date', x: 25, y: 424, w: 260, size: 11, min: 11, lines: 1, face: 'sans', col: '#FFFDF8', stay: true },
     ],
   }),
 );
 
 /** One wide photo, and under it a white cell with the words beside a small one. */
 const wide = page<T>(skin, {
-  photos: [tile(0, FROM, 0, END, 286), tile(1, 243, 286 + GAP, END, SH, { bw: true, alone: { x: FROM, y: 286 + GAP, w: END - FROM, h: SH - 286 - GAP } })],
+  photos: [tile(0, FROM, 0, END, 286), tile(1, COL, 286 + GAP, END, SH, { bw: true, alone: { x: FROM, y: 286 + GAP, w: END - FROM, h: SH - 286 - GAP } })],
   fields: [NOTE],
-  words: [note(FROM + 8, 330, 104)],
+  words: [note(FROM + 8, 330, 190)],
 });
 /** A tall one and a column of three. */
 const col = page<T>(skin, {
@@ -75,8 +78,8 @@ const col = page<T>(skin, {
 /** A row of small ones over a large one. */
 const row = page<T>(skin, {
   photos: [
-    tile(0, FROM, 0, 216, 128, { bw: true }),
-    tile(1, 216 + GAP, 0, COL - GAP, 128),
+    tile(0, FROM, 0, 247, 128, { bw: true }),
+    tile(1, 247 + GAP, 0, COL - GAP, 128),
     tile(2, COL, 0, END, 128, { bw: true }),
     tile(3, FROM, 128 + GAP, END, SH),
   ],
@@ -87,7 +90,7 @@ const row = page<T>(skin, {
 const full = page<T>(skin, {
   photos: [tile(0, FROM, 0, END, 392, { bw: true, alone: { x: FROM, y: 0, w: END - FROM, h: SH } })],
   fields: [NOTE],
-  words: [note(FROM + 2, 425, 210, { lines: 1 })],
+  words: [note(FROM + 2, 425, 196, { lines: 1 })],
 });
 const end = words.dated(
   page<T>(skin, {
@@ -95,8 +98,8 @@ const end = words.dated(
     fields: [CLOSE, SIGN],
     photos: [tile(0, FROM, 0, SW, 330, { alone: { x: FROM, y: 0, w: SW - FROM, h: SH } })],
     words: [
-      { key: 'close', x: FROM + 2, y: 366, w: 220, size: 26, min: 14, lines: 1, face: 'serif', col: INK, stay: true },
-      { key: 'sign', x: FROM + 3, y: 386, w: 220, size: 10.5, min: 9, lines: 1, face: 'sans', col: SOFT, stay: true },
+      { key: 'close', x: FROM + 2, y: 366, w: 198, size: 26, min: 14, lines: 1, face: 'serif', col: INK, stay: true },
+      { key: 'sign', x: FROM + 3, y: 386, w: 198, size: 11, min: 11, lines: 1, face: 'sans', col: SOFT, stay: true },
     ],
   }),
 );
@@ -110,6 +113,7 @@ export const gutterTpl = defineSeq({
   duration: 4,
   accents: ['#FBFAF6', '#F1ECE2', '#E9EBE8'],
   seq: {
+    own: true,
     head: [cover],
     body: [wide, col, full, row],
     tail: [end],
@@ -122,14 +126,14 @@ export const gutterTpl = defineSeq({
     unit: UNIT,
     badge: { en: '3–10 slides', hi: '3–10 स्लाइड' },
     bank: bankOf([
-      ['the first warm day', 'pehla garam din', 'पहला गरम दिन'],
+      ['where it started', 'jahan se shuru hua', 'जहाँ से शुरू हुआ'],
       ['that whole week', 'woh poora hafta', 'वो पूरा हफ़्ता'],
       ['quiet, for once', 'thodi si shaanti', 'थोड़ी सी शांति'],
       ['all in one day', 'sab ek hi din mein', 'सब एक ही दिन में'],
       ['back to the same place', 'wapas usi jagah', 'वापस उसी जगह'],
       ['more of the same', 'thoda aur', 'थोड़ा और'],
       ['late in the evening', 'der shaam', 'देर शाम'],
-      ['the last few', 'aakhri kuch', 'आख़िरी कुछ'],
+      ['the last few', 'aakhri kuch photos', 'आख़िरी कुछ तस्वीरें'],
     ]),
     copy: words.copy,
     before: (ctx, w, h, accent) => {
