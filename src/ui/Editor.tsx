@@ -1242,11 +1242,24 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // Typing measures a moment later (`homesAt`); a new place, size or width is seen at once, also through undo.
   const [homesAt, measureHomes] = useReducer((n: number) => n + 1, 0);
   const homes = useMemo(() => (homesAt && placing ? findHomes() : []), [homesAt, d.edit]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The tool row of the selected words at the top of the panel, with Put back under it; the row stands above the text box. */
+  const showTools = () => {
+    const row = document.querySelector('.v2 .w-tools');
+    // Only the panel scrolls: scrollIntoView would push the whole screen up too.
+    const panel = row?.closest('.a-scroll');
+    if (row && panel) panel.scrollTop += row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 4;
+  };
   const placeNow = (key: string) => (isPlaceLocked(d.tpl.id, key) ? undefined : placeOf(d, key));
   const wordsOpen = tool === 'words' && open;
   const picked = placing && d.text[wordKeyOk ?? '']?.trim() ? homes.find((b) => b.key === wordKeyOk) : undefined;
   /** The selected words that can be changed now: with Words open, and not on a shape of their own. */
   const own = picked && wordsOpen && !isPlaceLocked(d.tpl.id, picked.key) ? picked : undefined;
+  // Other words picked, Words opened or the keyboard gone: once the panel has come to rest.
+  useEffect(() => {
+    if (!own?.key || kb) return;
+    const id = window.setTimeout(showTools, 380);
+    return () => clearTimeout(id);
+  }, [own?.key, kb]);
   /** A finger has let go of words: the draft changes once. `boxes`: the words of every field, with the new place. */
   const dropWords = (key: string, now: Placed | undefined, boxes: Words[]) => {
     set((x) => ({ ...x, edit: withPlace(x, key, now) }));
@@ -1389,7 +1402,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         setWordKey(b.key);
         if (open && tool !== 'words') pickTool('words', false);
         // Its box in the panel, with Put back, comes into view (once the panel shows Words).
-        window.setTimeout(() => document.querySelector(`.v2 [data-key="${b.key}"]`)?.closest('.field')?.scrollIntoView({ block: 'nearest' }), 350);
+        window.setTimeout(showTools, 350);
       },
     };
   };
@@ -1834,6 +1847,17 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                           {lang === 'hi' ? f.group[1] : f.group[0]}
                         </div>
                       )}
+                      {placing && !kb && wordKeyOk === f.key && (
+                        <WordTools
+                          s={s}
+                          size={own && ownRange ? { now: sizeNow(own, placeNow(f.key)), range: ownRange } : null}
+                          onHold={(on) => (sizeFrom.current = on ? wordInput : null)}
+                          onSize={sizeTo}
+                          side={own && hasRows(own) ? { now: placeNow(f.key)?.al ?? rowSide(own) } : null}
+                          onSide={lineUp}
+                          onRemove={own && (() => removeWords(f.key))}
+                        />
+                      )}
                       <label className={'field' + (wordKeyOk === f.key ? ' cur' : '') + (off ? ' off' : '')} style={{ '--i': i } as CSSProperties}>
                         <span>{lang === 'hi' ? f.labelHi : f.label}</span>
                         {placing && wordKeyOk === f.key && isPlaceLocked(d.tpl.id, f.key) && <em className="w-fixed">{s.wordsFixed}</em>}
@@ -1891,17 +1915,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                         )}
                         {warn && <em className="count-warn">{countWarnText(warn)}</em>}
                       </label>
-                      {placing && !kb && wordKeyOk === f.key && (
-                        <WordTools
-                          s={s}
-                          size={own && ownRange ? { now: sizeNow(own, placeNow(f.key)), range: ownRange } : null}
-                          onHold={(on) => (sizeFrom.current = on ? wordInput : null)}
-                          onSize={sizeTo}
-                          side={own && hasRows(own) ? { now: placeNow(f.key)?.al ?? rowSide(own) } : null}
-                          onSide={lineUp}
-                          onRemove={own && (() => removeWords(f.key))}
-                          onAllBack={anyPlaced ? allBack : undefined}
-                        />
+                      {placing && !kb && wordKeyOk === f.key && anyPlaced && (
+                        <div className="w-acts">
+                          <button type="button" className="chip" onClick={allBack}>
+                            {s.wordsAllBack}
+                          </button>
+                        </div>
                       )}
                       {cr && !kb && !off && <PhraseChips d={d} k={f.key} hi={lang === 'hi'} pick={(v) => editText(f.key, v)} />}
                     </Fragment>

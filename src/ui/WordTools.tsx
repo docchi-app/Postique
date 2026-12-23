@@ -1,6 +1,6 @@
 /*
- * What can be done to the selected words, under their box in the Words sheet (basic-editing spec, slice 3b): size, line up, remove
- * and put back. The same things as the handles on the picture, for thumbs, keyboards and screen readers.
+ * What can be done to the selected words, above their box in the Words sheet (basic-editing spec, slice 3b): size, line up and
+ * remove. The same things as the handles on the picture, for thumbs, keyboards and screen readers.
  */
 import { useRef, type CSSProperties } from 'react';
 import { rowsOf, type WordAlign, type WordBox } from '../engine/placed';
@@ -16,7 +16,7 @@ export function rowSide(b: WordBox): WordAlign | null {
 }
 
 type Props = {
-  s: Record<'wordsSize' | 'wordsSmaller' | 'wordsBigger' | 'wordsLineUp' | 'wordsLeft' | 'wordsMiddle' | 'wordsRight' | 'wordsRemove' | 'wordsAllBack', string>;
+  s: Record<'wordsSize' | 'wordsSmaller' | 'wordsBigger' | 'wordsLineUp' | 'wordsLeft' | 'wordsMiddle' | 'wordsRight' | 'wordsRemove', string>;
   /** Null: this field has no size to change (no words, or words that stay on their shape). */
   size: { now: number; range: SizeRange } | null;
   /** The slider was touched: sizes asked for until it is let go start from the words as they are now. */
@@ -26,17 +26,16 @@ type Props = {
   side: { now: WordAlign | null } | null;
   onSide: (al: WordAlign) => void;
   onRemove?: () => void;
-  onAllBack?: () => void;
 };
 
-export function WordTools({ s, size, onHold, onSize, side, onSide, onRemove, onAllBack }: Props) {
+export function WordTools({ s, size, onHold, onSize, side, onSide, onRemove }: Props) {
   // even steps for the eye: each one makes the letters bigger by the same share
   const span = size ? Math.log(size.range.max / size.range.min) || 1 : 1;
   const at = size ? Math.min(100, Math.max(0, (Math.log(size.now / size.range.min) / span) * 100)) : 0;
   const held = useRef(false);
   const hold = (on: boolean) => (held.current !== on ? ((held.current = on), onHold(on)) : undefined);
   const step = (by: number) => size && onSize(Math.max(size.now, size.range.min) * by);
-  if (!size && !side && !onRemove && !onAllBack) return null;
+  if (!size && !side && !onRemove) return null;
   return (
     <div className="w-tools">
       {size && (
@@ -63,7 +62,7 @@ export function WordTools({ s, size, onHold, onSize, side, onSide, onRemove, onA
           </button>
         </div>
       )}
-      {(side || onRemove || onAllBack) && (
+      {(side || onRemove) && (
         <div className="w-acts">
           {side && (
             <div className="w-side" role="group" aria-label={s.wordsLineUp}>
@@ -79,11 +78,6 @@ export function WordTools({ s, size, onHold, onSize, side, onSide, onRemove, onA
           {onRemove && (
             <button type="button" className="chip danger" onClick={onRemove}>
               {s.wordsRemove}
-            </button>
-          )}
-          {onAllBack && (
-            <button type="button" className="chip" onClick={onAllBack}>
-              {s.wordsAllBack}
             </button>
           )}
         </div>

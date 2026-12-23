@@ -175,6 +175,24 @@ if (part === 'pull')
     check(`${lang}: ... also after a small drag`, (await note(over)) > 0);
   }
 
+if (part === 'tools')
+  for (const lang of ['en', 'hi']) {
+    await open(BIRTHDAY, lang, false);
+    const was = await card();
+    await tool(2);
+    await word('note', 'see you\nat eight');
+    await still();
+    const r = await ring();
+    await drag(r.cx, r.cy, 0, -40);
+    await pause(700);
+    await shot('tools-' + lang);
+    /** A finger on the middle, top and bottom of it lands on it. */
+    const hit = (q) => page.evaluate((s) => { const e = document.querySelector(s); if (s === '.w-back') e?.scrollIntoView({ block: 'center' }); const b = e?.getBoundingClientRect(); return b && { h: b.height, all: [2, b.height / 2, b.height - 2].every((y) => e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + y))) }; }, q);
+    for (const q of ['.w-step', '.w-side button', '.w-acts .danger', '.w-back']) { const g = await hit(q); check(`${lang}: ${q} ${q === '.w-back' ? 'takes' : 'in sight without scrolling,'} 44 px`, !!g && g.all && g.h >= 44, JSON.stringify(g)); }
+    const now = await card();
+    check(`${lang}: the post keeps its size`, Math.abs(now.h - (was.h)) < 1, `${was.h.toFixed(0)} to ${now.h.toFixed(0)}`);
+  }
+
 if (!st.n) console.log("parts: photo undo back pull tools cancel");
 console.log(`${part} ${w}: ${st.n - st.bad}/${st.n} ok`);
 clearTimeout(hung);
