@@ -31,10 +31,14 @@ type Row = [id: string, best: string, opts?: { name?: [string, string]; isNew?: 
 
 const byId = new Map(TEMPLATES.map((t) => [t.id, t]));
 
-const card = ([id, best, o]: Row): HomeCard => {
+/** The card for a row. A row whose template is missing (a design that could not be built is left out) shows no card: an error here would be a blank page. */
+const card = ([id, best, o]: Row): HomeCard[] => {
   const t = byId.get(id);
-  if (!t) throw new Error('Home: no template ' + id);
-  return { t, name: o?.name ?? [t.name, t.nameHi], best, isNew: !!o?.isNew, kind: o?.kind ?? 'story' };
+  if (!t) {
+    console.error('Home: no template ' + id);
+    return [];
+  }
+  return [{ t, name: o?.name ?? [t.name, t.nameHi], best, isNew: !!o?.isNew, kind: o?.kind ?? 'story' }];
 };
 
 const WRAPPED: Row = ['w0-wrapped', 'Your year, album style', { name: ['Year wrapped', 'साल का रैप'] }];
@@ -87,7 +91,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
       PUZZLE,
       ['dumpgrid', 'Photo dumps', { name: ['Photo dump grid', 'फ़ोटो डंप ग्रिड'] }],
     ] as Row[]
-  ).map(card),
+  ).flatMap(card),
   creator: (
     [
       ['d-six-yards', 'Your sarees, like a lookbook', { isNew: true }],
@@ -105,7 +109,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
       WRAPPED,
       PUZZLE,
     ] as Row[]
-  ).map(card),
+  ).flatMap(card),
 };
 
 /**

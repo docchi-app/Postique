@@ -4,14 +4,18 @@ import { defineSeq } from '../seq';
 import type { Field, Slide, SlideArgs, SeqSpec, Template } from '../types';
 import type { SampleId } from '../samples.data';
 import { UNIT, sheet } from '../../templates/wave5/strip-b';
-import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, passOf } from './parts';
-import { pullBack, type Neighbour } from './pull';
+import { STILL_TIME } from '../render';
+import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, passOf, waitOf } from './parts';
+import { areaOf, pullBack, type Neighbour } from './pull';
 import { isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
 /** A post is at most 10 slides. */
 const MOST = 10;
 /** Photos of people for slides the person adds, after the design's own spare ones. */
 const MORE: SampleId[] = ['friends-dhaba', 'dupatta-turned', 'friends-roadtrip', 'hands-linked', 'friends-beach-backs', 'silhouette-window', 'friends-two-now', 'friends-citylights', 'concert-crowd', 'bangles-hands', 'sand-feet', 'friends-sunset-backs', 'mehendi-hands', 'vintage-then'];
+
+/** Room for a print's shadow. */
+const SHADOW = 24;
 
 /** How far a part reaches past the slide's left and right edges, its turn and shadow included. */
 function reachOf(p: FreePart) {
@@ -20,7 +24,7 @@ function reachOf(p: FreePart) {
   const r = p.rot ?? 0;
   const half = (Math.abs(Math.cos(r)) * p.w + Math.abs(Math.sin(r)) * p.h) / 2;
   const mid = p.x + p.w / 2;
-  return Math.max(half - mid, mid + half - 360) + 24;
+  return Math.max(half - mid, mid + half - 360) + SHADOW;
 }
 
 type Made = { slide: Omit<Slide, 'fixed' | 'slots'>; photos: number; words: WordPart[]; reach: number };
@@ -47,25 +51,47 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
   const jobs = parts.map((p, i) => ({ p, i, pass: passOf(p), z: ('z' in p && p.z) || 0, shot: p.kind === 'photo' ? shots.indexOf(p) : -1 }));
   const byPass = Array.from({ length: PASSES }, (_, k) => jobs.filter((j) => j.pass === k).sort((a, b) => a.z - b.z || a.i - b.i));
   const reach = Math.max(0, ...parts.map(reachOf));
-  if (reach > 360 + 24) bad('a part reaches more than one slide away');
+  if (reach > 360 + SHADOW) bad('a part reaches more than one slide away');
 
   const slide: Made['slide'] = {
     fields: words.map((w, i): Field => ({ key: w.key, label: w.label?.[0] ?? 'Words', labelHi: w.label?.[1] ?? 'शब्द', value: w.text.en, ...(group && !i ? { group } : {}) })),
     // A blurred spot is a ground: it does not count as showing the photo big.
     spots: shots.map((p, i) => ({ photo: slot[i], small: !!p.blur || isSmall(p) })),
-    draw(a: SlideArgs) {
+    draw(now: SlideArgs) {
+      // A saved picture shows everything in its place, whatever a type style's own motion still had to do.
+      const a = now.t >= STILL_TIME ? { ...now, t: 99 } : now;
       const moved = pullBack(at, parts, a.prev && placed.get(a.prev), a.next && placed.get(a.next));
-      byPass[a.pass ?? 0].forEach(({ i, shot }, order) => {
+      const jobs = byPass[a.pass ?? 0];
+      jobs.forEach(({ i, shot }, order) => {
         const p = moved[i];
-        if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], order);
+        const wait = waitOf(p, order, jobs.length);
+        if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], wait);
         else if (p.kind === 'sheet') drawSheet(a, p, d);
         else if (p.kind === 'tape') drawTape(a, p, d, i + 1);
         else if (p.kind === 'line') drawLine(a, p, d);
-        else drawWord(a, p, d, order);
+        else drawWord(a, p, d, wait);
       });
     },
   };
   return { slide, photos, words, reach };
+}
+
+/** How far (design units) the parts seen on slide `i` run past its right edge, for drawing it alone without cutting one (slide.ts). */
+export function overhang(slides: Slide[], i: number): number {
+  let right = 0;
+  for (const j of [i - 2, i - 1, i, i + 1, i + 2]) {
+    const here = slides[j] && placed.get(slides[j]);
+    if (!here) continue;
+    const at = (k: number) => slides[k] && placed.get(slides[k]);
+    for (const p of pullBack(here.at, here.parts, at(j - 1), at(j + 1))) {
+      if (p.kind === 'word') continue;
+      const a = areaOf(p);
+      const [x0, x1] = [a.x0 - SHADOW + (j - i) * 360, a.x1 + SHADOW + (j - i) * 360];
+      if (x1 <= 0 || x0 >= 360) continue;
+      right = Math.max(right, x1 - 360);
+    }
+  }
+  return right;
 }
 
 const bright = (hex: string) => {

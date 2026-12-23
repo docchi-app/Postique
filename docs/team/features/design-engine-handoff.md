@@ -36,3 +36,9 @@
 - New photo field `fy`: which part of a tall photo shows when no face is known.
 - `node qa/design-engine/six.mjs` (needs `vite preview` on 4173): open, photos, add and remove pass for all six, en and hi. Its `type` step finds no text box (wrong selector: open the words panel first).
 - Left: typing, swap two photos, save, Continue editing; exported slides against the approved pictures (`show.mjs --alone`); `old.mjs`; `drafts.mjs` (cut off at 115 s); `seq-saved.mjs` (exit 1, cause not looked at; it expects a server on 5173); three drag failures in `editor.mjs`; 10 clashes in `joins.mjs` when a slide with a crossing print is copied next to another slide.
+
+## Review fixes (after 81dee35)
+- Done: M2 (`waitOf` in `parts.ts`, and everything settled at the saved moment in `compile.ts`), S1 (`register.ts`, `compileLive`), M3 (`shape.ts`, `qa/design-engine/live.json`, `check.mjs --add`), S2 (`pull.ts`, five hard cases in `joins.mjs`).
+- S3 is only partly done: the canvas ends where the slide's parts end (44 to 62 MB instead of always 62), about 10% faster. With 0 differing pixels no more was found. Painting only the slide itself (a clip in `slide.ts`) took about half the time, but pixels changed on 4 of 8 designs; how much they changed was not measured. Moving the canvas start changes pixels by up to 2 of 255.
+- `src/templates/designs/index.ts` is new here and in feat/design-six: when merging, put the six in `LIVE`, keep `DESIGNS = compileLive(LIVE)`, then run `check.mjs --add`.
+- Nothing runs `check.mjs` in the deploy yet.

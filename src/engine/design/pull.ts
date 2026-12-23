@@ -1,8 +1,9 @@
 /*
  * A print that crosses a join was drawn for one neighbour. After the person adds or removes a slide it may meet another:
  * if it would cover that slide's words or main photo, it comes back inside its own slide, with whatever lies on it.
+ * Wider than the slide, it would then reach the neighbour on the other side: if it would cover that one's words, it is made smaller to fit.
  */
-import { isSmall, type FreePart, type WordPart } from './types';
+import { MIN_WORD, isSmall, type FreePart, type WordPart } from './types';
 
 export type Area = { x0: number; y0: number; x1: number; y1: number };
 export const meet = (a: Area, b: Area) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
@@ -27,6 +28,16 @@ export const keepOf = (parts: FreePart[]) => parts.filter((p) => p.kind === 'wor
 /** Prints, tape and lines; grounds lie under everything. */
 const onTop = (p: FreePart) => p.kind === 'tape' || p.kind === 'line' || (p.kind === 'photo' && p.frame !== 'full') || (p.kind === 'sheet' && !!p.over);
 const shift = (p: FreePart, dx: number): FreePart => (p.kind === 'line' ? { ...p, x1: p.x1 + dx, x2: p.x2 + dx } : { ...p, x: p.x + dx });
+/** The part `k` times as large, seen from the point (0, cy), then moved right by `dx`. */
+function scaled(p: FreePart, k: number, cy: number, dx: number): FreePart {
+  const X = (x: number) => x * k + dx;
+  const Y = (y: number) => cy + (y - cy) * k;
+  if (p.kind === 'line') return { ...p, x1: X(p.x1), x2: X(p.x2), y1: Y(p.y1), y2: Y(p.y2), width: p.width * k };
+  if (p.kind === 'word') return { ...p, x: X(p.x), y: Y(p.y), w: p.w * k, size: Math.max(MIN_WORD, p.size * k), min: Math.max(MIN_WORD, (p.min ?? p.size * 0.62) * k) };
+  return { ...p, x: X(p.x), y: Y(p.y), w: p.w * k, h: p.h * k };
+}
+/** The words and big photos of the neighbour on `side`, in this slide's own places. */
+const beside = (side: -1 | 1, keep: Area[]) => keep.map((k) => ({ ...k, x0: k.x0 + side * 360, x1: k.x1 + side * 360 }));
 
 /** A slide as a neighbour: its place in the design, and its parts with shortcuts opened. */
 export type Neighbour = { at: number; parts: FreePart[] };
@@ -34,10 +45,13 @@ export type Neighbour = { at: number; parts: FreePart[] };
 /** The parts of design slide `at`, between the neighbours it has now, in the same order. */
 export function pullBack(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour): FreePart[] {
   let out = parts;
-  for (const [side, other] of [[-1, prev], [1, next]] as const) {
+  for (const [side, other, far] of [[-1, prev, next], [1, next, prev]] as const) {
     // The neighbour it was drawn with: as the designer made it.
     if (!other || other.at === at + side) continue;
-    const keep = keepOf(other.parts).map((k) => ({ ...k, x0: k.x0 + side * 360, x1: k.x1 + side * 360 }));
+    const keep = beside(side, keepOf(other.parts));
+    // On the other side: a neighbour it was drawn with may be crossed as before, but no more of its words covered.
+    const designed = far?.at === at - side;
+    const farKeep = far ? beside(side > 0 ? -1 : 1, designed ? far.parts.filter((p) => p.kind === 'word').map(areaOf) : keepOf(far.parts)) : [];
     const areas = out.map(areaOf);
     const past = (a: Area) => (side > 0 ? a.x1 - 360 : -a.x0);
     const done = new Set<number>();
@@ -54,7 +68,19 @@ export function pullBack(at: number, parts: FreePart[], prev?: Neighbour, next?:
       const over = Math.max(...group.map((j) => past(areas[j])));
       // Its captions move too: words mostly on it.
       const words = out.flatMap((w, j) => (w.kind === 'word' && group.some((g) => meet(areas[g], areas[j]) > ((areas[j].x1 - areas[j].x0) * (areas[j].y1 - areas[j].y0)) / 2) ? [j] : []));
-      out = out.map((o, j) => (group.includes(j) || words.includes(j) ? shift(o, -side * over) : o));
+      const all = [...new Set([...group, ...words])];
+      const moved = new Map(all.map((j) => [j, shift(out[j], -side * over)]));
+      const hits = all.some((j) => farKeep.some((k) => meet(areaOf(moved.get(j)!), k) > (designed ? meet(areas[j], k) + 0.01 : 0)));
+      if (hits) {
+        const x0 = Math.min(...all.map((j) => areas[j].x0));
+        const x1 = Math.max(...all.map((j) => areas[j].x1));
+        const cy = (Math.min(...all.map((j) => areas[j].y0)) + Math.max(...all.map((j) => areas[j].y1))) / 2;
+        const k = Math.min(1, 360 / (x1 - x0));
+        // At the edge it was pulled back to; what is left over is on the other side.
+        const dx = side > 0 ? 360 - x1 * k : -x0 * k;
+        all.forEach((j) => moved.set(j, scaled(out[j], k, cy, dx)));
+      }
+      out = out.map((o, j) => moved.get(j) ?? o);
     });
   }
   return out;
