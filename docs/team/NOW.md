@@ -8,7 +8,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 ## Running (24 Dec, ~04:50 IST)
 Live: main c18f59ea (late faces, Creator frame and layout kept on reopening), deployed.
 **feat/next @ 3be9ff35 = the test app** (main + moving words on carousels and in Creator + the six design carousels). Both are new features: live on the owner's yes. Merged in: feat/design-all, fix/design-speed code, fix/next-words (Check A passed), fix/next-slides-2. To merge when done, then run android.yml once on it:
-- Check B, words on the six designs: `session_01DKV8rh7nFXUDoXQ3P7MPmA` (fix/next-designs).
+- Check B done (fix/next-designs @ ad4e71d, archived): two faults left, Udaipur cover saved differently from the screen after moving words, December slide 6 swipe stuck at 360. Being fixed: `session_01DKV8rfv9VNcMhdpwxuZq3s` (fix/next-designs-2, from fix/next-designs). Merge only that branch.
 Studio kit DONE, kept apart from feat/next: feat/studio-kit @ 54624f0 (round and arch frames, taste.md, briefs, review page).
 **Batch 1 of the engine: 10 designs, WAITING ON THE OWNER's Keep / Change / Drop**: https://claude.ai/artifact/QBKWrCkWyNxE1ggKrz7RQj . Branch feat/batch1 @ 02e8f432 (both fix rounds in; It rained and the chair dropped). Stop and rethink if fewer than 6 are kept (D-105).
 - The page shows English, Hindi and everyday photos; the "faces" test set is left out (its photos are test only, D-107).
