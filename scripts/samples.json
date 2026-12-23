@@ -808,707 +808,931 @@
   },
   "alt": "A pale blue drip cake topped with doughnuts, macarons and sprinkles"
  },
-  {
-    "id": "mehndi-face",
-    "page": "https://pixabay.com/photos/indian-culture-henna-wedding-5117279/",
-    "photographer": "vireshstudio",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.45,
-      "y": 0.38
-    },
-    "alt": "A bride hiding her face behind two hands covered in mehndi"
+ {
+  "id": "mehndi-face",
+  "page": "https://pixabay.com/photos/indian-culture-henna-wedding-5117279/",
+  "photographer": "vireshstudio",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.45,
+   "y": 0.38
   },
-  {
-    "id": "haldi-hands",
-    "page": "https://pixabay.com/photos/couple-wedding-indian-wedding-india-6570391/",
-    "photographer": "anoop1992",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.55,
-      "y": 0.35
-    },
-    "alt": "Two people in yellow clasping hands at a haldi ceremony"
+  "alt": "A bride hiding her face behind two hands covered in mehndi"
+ },
+ {
+  "id": "haldi-hands",
+  "page": "https://pixabay.com/photos/couple-wedding-indian-wedding-india-6570391/",
+  "photographer": "anoop1992",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.55,
+   "y": 0.35
   },
-  {
-    "id": "haldi-palms",
-    "page": "https://pixabay.com/photos/haldi-ceremony-rituals-india-5050547/",
-    "photographer": "Natalye2409",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Open palms with haldi paste over a yellow saree"
+  "alt": "Two people in yellow clasping hands at a haldi ceremony"
+ },
+ {
+  "id": "haldi-palms",
+  "page": "https://pixabay.com/photos/haldi-ceremony-rituals-india-5050547/",
+  "photographer": "Natalye2409",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "mehndi-circle",
-    "page": "https://pixabay.com/photos/hands-henna-tattoo-tradition-body-5504603/",
-    "photographer": "hamidkhalid786",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.45
-    },
-    "alt": "Many hands with mehndi held out in a circle over yellow clothes"
+  "alt": "Open palms with haldi paste over a yellow saree"
+ },
+ {
+  "id": "mehndi-circle",
+  "page": "https://pixabay.com/photos/hands-henna-tattoo-tradition-body-5504603/",
+  "photographer": "hamidkhalid786",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.45
   },
-  {
-    "id": "mehndi-palms",
-    "page": "https://pixabay.com/photos/mehendi-hands-wedding-bangles-4004294/",
-    "photographer": "ApertureWorks",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.55
-    },
-    "alt": "Two open palms with dark red mehndi and gold bangles"
+  "alt": "Many hands with mehndi held out in a circle over yellow clothes"
+ },
+ {
+  "id": "mehndi-palms",
+  "page": "https://pixabay.com/photos/mehendi-hands-wedding-bangles-4004294/",
+  "photographer": "ApertureWorks",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
   },
-  {
-    "id": "bride-feet",
-    "page": "https://pixabay.com/photos/henna-bride-wedding-culture-1370136/",
-    "photographer": "Nawalescape",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.4,
-      "y": 0.5
-    },
-    "alt": "A bride in red, her hennaed hands on her knees and marigolds at her feet"
+  "alt": "Two open palms with dark red mehndi and gold bangles"
+ },
+ {
+  "id": "bride-feet",
+  "page": "https://pixabay.com/photos/henna-bride-wedding-culture-1370136/",
+  "photographer": "Nawalescape",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.4,
+   "y": 0.5
   },
-  {
-    "id": "mehndi-diya",
-    "page": "https://pixabay.com/photos/mehndi-designs-henna-bride-design-1745052/",
-    "photographer": "Nawalescape",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.65,
-      "y": 0.48
-    },
-    "alt": "Hennaed hands holding a small lamp over green embroidered cloth"
+  "alt": "A bride in red, her hennaed hands on her knees and marigolds at her feet"
+ },
+ {
+  "id": "mehndi-diya",
+  "page": "https://pixabay.com/photos/mehndi-designs-henna-bride-design-1745052/",
+  "photographer": "Nawalescape",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.65,
+   "y": 0.48
   },
-  {
-    "id": "marigold-strings",
-    "page": "https://pixabay.com/photos/flowers-garland-marigold-366345/",
-    "photographer": "saumya",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "product",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Strings of orange marigolds hanging in rows"
+  "alt": "Hennaed hands holding a small lamp over green embroidered cloth"
+ },
+ {
+  "id": "marigold-strings",
+  "page": "https://pixabay.com/photos/flowers-garland-marigold-366345/",
+  "photographer": "saumya",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "couple-fingers",
-    "page": "https://pixabay.com/photos/wedding-henna-hand-ceremony-love-10414440/",
-    "photographer": "Mahfuz_Sykot",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "A couple in white linking their little fingers"
+  "alt": "Strings of orange marigolds hanging in rows"
+ },
+ {
+  "id": "couple-fingers",
+  "page": "https://pixabay.com/photos/wedding-henna-hand-ceremony-love-10414440/",
+  "photographer": "Mahfuz_Sykot",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "wedding-water",
-    "page": "https://pixabay.com/photos/wedding-india-indian-bride-bangles-5073997/",
-    "photographer": "niravjaniphotography",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.52,
-      "y": 0.38
-    },
-    "alt": "A couple holding hands as water falls, blue evening light"
+  "alt": "A couple in white linking their little fingers"
+ },
+ {
+  "id": "wedding-water",
+  "page": "https://pixabay.com/photos/wedding-india-indian-bride-bangles-5073997/",
+  "photographer": "niravjaniphotography",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.52,
+   "y": 0.38
   },
-  {
-    "id": "bride-bangles",
-    "page": "https://pixabay.com/photos/indian-henna-wedding-bridal-mehndi-4388167/",
-    "photographer": "vireshstudio",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.45,
-      "y": 0.6
-    },
-    "alt": "A bride's folded hands with bangles, mehndi and white flowers"
+  "alt": "A couple holding hands as water falls, blue evening light"
+ },
+ {
+  "id": "bride-bangles",
+  "page": "https://pixabay.com/photos/indian-henna-wedding-bridal-mehndi-4388167/",
+  "photographer": "vireshstudio",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.45,
+   "y": 0.6
   },
-  {
-    "id": "marigold-hanging",
-    "page": "https://pixabay.com/photos/flowers-petals-floral-hindu-5628058/",
-    "photographer": "Nishantskul",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "product",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Marigolds and white flowers hanging against a pale background"
+  "alt": "A bride's folded hands with bangles, mehndi and white flowers"
+ },
+ {
+  "id": "marigold-hanging",
+  "page": "https://pixabay.com/photos/flowers-petals-floral-hindu-5628058/",
+  "photographer": "Nishantskul",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "lake-haveli",
-    "page": "https://pixabay.com/photos/india-temple-water-reflection-lake-342/",
-    "photographer": "Simon",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "city",
-    "focus": {
-      "x": 0.35,
-      "y": 0.5
-    },
-    "alt": "Yellow haveli walls rising from the lake in Udaipur"
+  "alt": "Marigolds and white flowers hanging against a pale background"
+ },
+ {
+  "id": "lake-haveli",
+  "page": "https://pixabay.com/photos/india-temple-water-reflection-lake-342/",
+  "photographer": "Simon",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.35,
+   "y": 0.5
   },
-  {
-    "id": "lake-flags",
-    "page": "https://pixabay.com/photos/island-picholasee-india-waters-3229686/",
-    "photographer": "Glavo",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "city",
-    "focus": {
-      "x": 0.6,
-      "y": 0.45
-    },
-    "alt": "Flags along a white lakeside palace terrace in Udaipur"
+  "alt": "Yellow haveli walls rising from the lake in Udaipur"
+ },
+ {
+  "id": "lake-flags",
+  "page": "https://pixabay.com/photos/island-picholasee-india-waters-3229686/",
+  "photographer": "Glavo",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.6,
+   "y": 0.45
   },
-  {
-    "id": "lake-gold",
-    "page": "https://pixabay.com/photos/landscape-india-rajasthan-travel-5046298/",
-    "photographer": "srikanthingilela",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "beach",
-    "focus": {
-      "x": 0.6,
-      "y": 0.5
-    },
-    "alt": "Golden evening light on the lake in Udaipur"
+  "alt": "Flags along a white lakeside palace terrace in Udaipur"
+ },
+ {
+  "id": "lake-gold",
+  "page": "https://pixabay.com/photos/landscape-india-rajasthan-travel-5046298/",
+  "photographer": "srikanthingilela",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.6,
+   "y": 0.5
   },
-  {
-    "id": "lake-palace",
-    "page": "https://pixabay.com/photos/udaipur-india-rajasthan-lake-2311788/",
-    "photographer": "5350755",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "city",
-    "focus": {
-      "x": 0.55,
-      "y": 0.55
-    },
-    "alt": "A white palace on the lake with hills behind it, Udaipur"
+  "alt": "Golden evening light on the lake in Udaipur"
+ },
+ {
+  "id": "lake-palace",
+  "page": "https://pixabay.com/photos/udaipur-india-rajasthan-lake-2311788/",
+  "photographer": "5350755",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.55,
+   "y": 0.55
   },
-  {
-    "id": "hands-walk",
-    "page": "https://pixabay.com/photos/couple-holding-hands-together-date-6976409/",
-    "photographer": "nhuhang9261",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.65
-    },
-    "alt": "Two people holding hands on a walk, seen from the shoulders down"
+  "alt": "A white palace on the lake with hills behind it, Udaipur"
+ },
+ {
+  "id": "hands-walk",
+  "page": "https://pixabay.com/photos/couple-holding-hands-together-date-6976409/",
+  "photographer": "nhuhang9261",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.65
   },
-  {
-    "id": "rain-umbrella",
-    "page": "https://pixabay.com/photos/couple-pedestrian-rain-raining-4602505/",
-    "photographer": "Horacio30",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "city",
-    "focus": {
-      "x": 0.72,
-      "y": 0.55
-    },
-    "alt": "Two people under one umbrella crossing a wet road, from behind"
+  "alt": "Two people holding hands on a walk, seen from the shoulders down"
+ },
+ {
+  "id": "rain-umbrella",
+  "page": "https://pixabay.com/photos/couple-pedestrian-rain-raining-4602505/",
+  "photographer": "Horacio30",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.72,
+   "y": 0.55
   },
-  {
-    "id": "friends-three",
-    "page": "https://pixabay.com/photos/landscape-travel-nature-sunset-sky-4254269/",
-    "photographer": "VoyZan",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.6
-    },
-    "alt": "Three friends in silhouette against an orange and teal sky"
+  "alt": "Two people under one umbrella crossing a wet road, from behind"
+ },
+ {
+  "id": "friends-three",
+  "page": "https://pixabay.com/photos/landscape-travel-nature-sunset-sky-4254269/",
+  "photographer": "VoyZan",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
   },
-  {
-    "id": "sparkler",
-    "page": "https://pixabay.com/photos/sparkler-fireworks-colors-diwali-500001/",
-    "photographer": "thestorychef",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.4,
-      "y": 0.4
-    },
-    "alt": "A hand holding a lit sparkler in the dark"
+  "alt": "Three friends in silhouette against an orange and teal sky"
+ },
+ {
+  "id": "sparkler",
+  "page": "https://pixabay.com/photos/sparkler-fireworks-colors-diwali-500001/",
+  "photographer": "thestorychef",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.4,
+   "y": 0.4
   },
-  {
-    "id": "bombay-skyline",
-    "page": "https://pixabay.com/photos/mumbai-india-bombay-travel-city-7216381/",
-    "photographer": "akashyadav26786",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "city",
-    "focus": {
-      "x": 0.5,
-      "y": 0.66
-    },
-    "alt": "A hazy orange sky over the Mumbai skyline, one small boat on the water"
+  "alt": "A hand holding a lit sparkler in the dark"
+ },
+ {
+  "id": "bombay-skyline",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-travel-city-7216381/",
+  "photographer": "akashyadav26786",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.5,
+   "y": 0.66
   },
-  {
-    "id": "bombay-sealink",
-    "page": "https://pixabay.com/photos/mumbai-india-bombay-sea-boat-7216380/",
-    "photographer": "akashyadav26786",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "city",
-    "focus": {
-      "x": 0.5,
-      "y": 0.6
-    },
-    "alt": "Coloured fishing boats in front of the Bandra-Worli Sea Link in haze"
+  "alt": "A hazy orange sky over the Mumbai skyline, one small boat on the water"
+ },
+ {
+  "id": "bombay-sealink",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-sea-boat-7216380/",
+  "photographer": "akashyadav26786",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
   },
-  {
-    "id": "marine-drive",
-    "page": "https://pixabay.com/photos/mumbai-india-bombay-tourism-3545198/",
-    "photographer": "kumarfotographer",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "city",
-    "focus": {
-      "x": 0.62,
-      "y": 0.5
-    },
-    "alt": "Marine Drive in Mumbai from above, in black and white"
+  "alt": "Coloured fishing boats in front of the Bandra-Worli Sea Link in haze"
+ },
+ {
+  "id": "marine-drive",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-tourism-3545198/",
+  "photographer": "kumarfotographer",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.62,
+   "y": 0.5
   },
-  {
-    "id": "dough-hands",
-    "page": "https://pixabay.com/photos/dough-bread-hands-bakery-baked-6762777/",
-    "photographer": "Irenna_____",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "food",
-    "focus": {
-      "x": 0.45,
-      "y": 0.5
-    },
-    "alt": "Two floury hands kneading dough on a dark table"
+  "alt": "Marine Drive in Mumbai from above, in black and white"
+ },
+ {
+  "id": "dough-hands",
+  "page": "https://pixabay.com/photos/dough-bread-hands-bakery-baked-6762777/",
+  "photographer": "Irenna_____",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "food",
+  "focus": {
+   "x": 0.45,
+   "y": 0.5
   },
-  {
-    "id": "bangle-help",
-    "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
-    "photographer": "Pulivinod",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.55,
-      "y": 0.5
-    },
-    "alt": "Hands with green glass bangles tie a thread around another wrist"
+  "alt": "Two floury hands kneading dough on a dark table"
+ },
+ {
+  "id": "bangle-help",
+  "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
+  "photographer": "Pulivinod",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.55,
+   "y": 0.5
   },
-  {
-    "id": "rangoli-hands",
-    "page": "https://pixabay.com/photos/woman-hand-legs-saree-nails-8060193/",
-    "photographer": "shibnarayaninpace",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.6,
-      "y": 0.5
-    },
-    "alt": "Hands with bangles and a silk sleeve working by lamplight"
+  "alt": "Hands with green glass bangles tie a thread around another wrist"
+ },
+ {
+  "id": "rangoli-hands",
+  "page": "https://pixabay.com/photos/woman-hand-legs-saree-nails-8060193/",
+  "photographer": "shibnarayaninpace",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.6,
+   "y": 0.5
   },
-  {
-    "id": "hands-over-hands",
-    "page": "https://pixabay.com/photos/christmas-wallpaper-hands-old-2906458/",
-    "photographer": "sabinevanerp",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.6,
-      "y": 0.55
-    },
-    "alt": "A younger hand resting on an older pair of hands"
+  "alt": "Hands with bangles and a silk sleeve working by lamplight"
+ },
+ {
+  "id": "hands-over-hands",
+  "page": "https://pixabay.com/photos/christmas-wallpaper-hands-old-2906458/",
+  "photographer": "sabinevanerp",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.6,
+   "y": 0.55
   },
-  {
-    "id": "baby-grip",
-    "page": "https://pixabay.com/photos/love-hand-children-family-newborn-10531368/",
-    "photographer": "Jupilu",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "A baby holds on to a grown-up hand, in black and white"
+  "alt": "A younger hand resting on an older pair of hands"
+ },
+ {
+  "id": "baby-grip",
+  "page": "https://pixabay.com/photos/love-hand-children-family-newborn-10531368/",
+  "photographer": "Jupilu",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "beach-walk-hands",
-    "page": "https://pixabay.com/photos/care-cute-child-love-family-mum-9719575/",
-    "photographer": "iddea_photo",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.6
-    },
-    "alt": "A small child holds a grown-up by the hand on a beach"
+  "alt": "A baby holds on to a grown-up hand, in black and white"
+ },
+ {
+  "id": "beach-walk-hands",
+  "page": "https://pixabay.com/photos/care-cute-child-love-family-mum-9719575/",
+  "photographer": "iddea_photo",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
   },
-  {
-    "id": "saree-wind",
-    "page": "https://pixabay.com/photos/woman-indian-woman-saree-5977329/",
-    "photographer": "hajelaabhishek",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "product",
-    "focus": {
-      "x": 0.36,
-      "y": 0.5
-    },
-    "alt": "A woman, turned away, holds up a long orange and pink saree in the wind"
+  "alt": "A small child holds a grown-up by the hand on a beach"
+ },
+ {
+  "id": "saree-wind",
+  "page": "https://pixabay.com/photos/woman-indian-woman-saree-5977329/",
+  "photographer": "hajelaabhishek",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.36,
+   "y": 0.5
   },
-  {
-    "id": "saree-walk",
-    "page": "https://pixabay.com/photos/women-kimono-femininity-temple-5534478/",
-    "photographer": "pixelRaw",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "product",
-    "focus": {
-      "x": 0.2,
-      "y": 0.55
-    },
-    "alt": "Two women in sarees walk away past a long sweep of gold cloth"
+  "alt": "A woman, turned away, holds up a long orange and pink saree in the wind"
+ },
+ {
+  "id": "saree-walk",
+  "page": "https://pixabay.com/photos/women-kimono-femininity-temple-5534478/",
+  "photographer": "pixelRaw",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.2,
+   "y": 0.55
   },
-  {
-    "id": "saree-silk",
-    "page": "https://pixabay.com/photos/silk-saristoff-gold-weaving-52003/",
-    "photographer": "LoggaWiggler",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "product",
-    "focus": {
-      "x": 0.62,
-      "y": 0.6
-    },
-    "alt": "Folds of pink, orange and blue silk sarees"
+  "alt": "Two women in sarees walk away past a long sweep of gold cloth"
+ },
+ {
+  "id": "saree-silk",
+  "page": "https://pixabay.com/photos/silk-saristoff-gold-weaving-52003/",
+  "photographer": "LoggaWiggler",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.62,
+   "y": 0.6
   },
-  {
-    "id": "saree-back",
-    "page": "https://pixabay.com/photos/woman-old-indian-52030/",
-    "photographer": "LoggaWiggler",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "portrait",
-    "focus": {
-      "x": 0.48,
-      "y": 0.5
-    },
-    "alt": "A woman in a turmeric yellow cotton saree, seen from behind"
+  "alt": "Folds of pink, orange and blue silk sarees"
+ },
+ {
+  "id": "saree-back",
+  "page": "https://pixabay.com/photos/woman-old-indian-52030/",
+  "photographer": "LoggaWiggler",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.48,
+   "y": 0.5
   },
-  {
-    "id": "loom-hands",
-    "page": "https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/",
-    "photographer": "aiworldexplore",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "product",
-    "focus": {
-      "x": 0.3,
-      "y": 0.65
-    },
-    "alt": "Hands weaving cloth on a handloom"
+  "alt": "A woman in a turmeric yellow cotton saree, seen from behind"
+ },
+ {
+  "id": "loom-hands",
+  "page": "https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/",
+  "photographer": "aiworldexplore",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.3,
+   "y": 0.65
   },
-  {
-    "id": "saree-bangles",
-    "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
-    "photographer": "Pulivinod",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.45
-    },
-    "alt": "Older hands in a green saree holding a hennaed hand with bangles",
-    "files": "bangle-help"
+  "alt": "Hands weaving cloth on a handloom"
+ },
+ {
+  "id": "saree-bangles",
+  "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
+  "photographer": "Pulivinod",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.45
   },
-  {
-    "id": "bowl-two-curries",
-    "page": "https://unsplash.com/photos/a-bowl-of-food-on-a-wooden-table-8-ZV01N2804",
-    "photographer": "Kouji Tsuru",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "food",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Rice between two curries in one round plate, from above"
+  "alt": "Older hands in a green saree holding a hennaed hand with bangles",
+  "files": "bangle-help"
+ },
+ {
+  "id": "bowl-two-curries",
+  "page": "https://unsplash.com/photos/a-bowl-of-food-on-a-wooden-table-8-ZV01N2804",
+  "photographer": "Kouji Tsuru",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "bowl-aloo-gobi",
-    "page": "https://unsplash.com/photos/a-yellow-bowl-filled-with-rice-and-vegetables-1xsOZ-wzl3I",
-    "photographer": "Markus Winkler",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "food",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Potato and cauliflower curry with rice in a yellow bowl"
+  "alt": "Rice between two curries in one round plate, from above"
+ },
+ {
+  "id": "bowl-aloo-gobi",
+  "page": "https://unsplash.com/photos/a-yellow-bowl-filled-with-rice-and-vegetables-1xsOZ-wzl3I",
+  "photographer": "Markus Winkler",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "bowl-kaju",
-    "page": "https://unsplash.com/photos/bowl-of-cooked-food-brPldWJ0jBQ",
-    "photographer": "Julietta Watson",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "food",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Cashew curry in a dark bowl, from above"
+  "alt": "Potato and cauliflower curry with rice in a yellow bowl"
+ },
+ {
+  "id": "bowl-kaju",
+  "page": "https://unsplash.com/photos/bowl-of-cooked-food-brPldWJ0jBQ",
+  "photographer": "Julietta Watson",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "bowl-masala",
-    "page": "https://unsplash.com/photos/a-bowl-of-food-with-meat-and-cheese-FAjiQN9xowE",
-    "photographer": "Ananthan Chithiraikani",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "food",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Curry with coriander and grated paneer in a dark bowl"
+  "alt": "Cashew curry in a dark bowl, from above"
+ },
+ {
+  "id": "bowl-masala",
+  "page": "https://unsplash.com/photos/a-bowl-of-food-with-meat-and-cheese-FAjiQN9xowE",
+  "photographer": "Ananthan Chithiraikani",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "bowl-red-curry",
-    "page": "https://unsplash.com/photos/a-bowl-of-red-curry-next-to-a-bowl-of-rice-and-a-bowl-of-soup-PPgBVHj0ecQ",
-    "photographer": "shibani Mishra",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "food",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Red chicken curry in a white bowl, from above"
+  "alt": "Curry with coriander and grated paneer in a dark bowl"
+ },
+ {
+  "id": "bowl-red-curry",
+  "page": "https://unsplash.com/photos/a-bowl-of-red-curry-next-to-a-bowl-of-rice-and-a-bowl-of-soup-PPgBVHj0ecQ",
+  "photographer": "shibani Mishra",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "bowl-fry-rice",
-    "page": "https://unsplash.com/photos/spicy-chicken-and-rice-dish-with-lime-and-curry-leaves-b3kpd1Eq0_I",
-    "photographer": "Syed Hussaini",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "food",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Fried chicken on yellow rice, on a patterned plate"
+  "alt": "Red chicken curry in a white bowl, from above"
+ },
+ {
+  "id": "bowl-fry-rice",
+  "page": "https://unsplash.com/photos/spicy-chicken-and-rice-dish-with-lime-and-curry-leaves-b3kpd1Eq0_I",
+  "photographer": "Syed Hussaini",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "move-in-door",
-    "page": "https://unsplash.com/photos/couple-carrying-moving-boxes-into-a-new-home-vV5iOAidkQE",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.42,
-      "y": 0.3
-    },
-    "alt": "A couple walking in with a box and a plant, looking at each other"
+  "alt": "Fried chicken on yellow rice, on a patterned plate"
+ },
+ {
+  "id": "move-in-door",
+  "page": "https://unsplash.com/photos/couple-carrying-moving-boxes-into-a-new-home-vV5iOAidkQE",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.42,
+   "y": 0.3
   },
-  {
-    "id": "move-in-keys",
-    "page": "https://unsplash.com/photos/couple-happily-moving-into-a-new-home-x8l4lN6-xd0",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.62,
-      "y": 0.35
-    },
-    "alt": "A man holding up house keys, a woman laughing beside him"
+  "alt": "A couple walking in with a box and a plant, looking at each other"
+ },
+ {
+  "id": "move-in-keys",
+  "page": "https://unsplash.com/photos/couple-happily-moving-into-a-new-home-x8l4lN6-xd0",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.62,
+   "y": 0.35
   },
-  {
-    "id": "move-in-box",
-    "page": "https://unsplash.com/photos/couple-holding-moving-boxes-and-plant-k9_AOod2Mj0",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.45,
-      "y": 0.35
-    },
-    "alt": "A couple laughing, carrying a box and a plant"
+  "alt": "A man holding up house keys, a woman laughing beside him"
+ },
+ {
+  "id": "move-in-box",
+  "page": "https://unsplash.com/photos/couple-holding-moving-boxes-and-plant-k9_AOod2Mj0",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.45,
+   "y": 0.35
   },
-  {
-    "id": "move-in-kiss",
-    "page": "https://unsplash.com/photos/couple-kissing-while-holding-a-small-wooden-house-fKPmtXH8xBs",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.35
-    },
-    "alt": "A couple kissing, holding a small wooden house"
+  "alt": "A couple laughing, carrying a box and a plant"
+ },
+ {
+  "id": "move-in-kiss",
+  "page": "https://unsplash.com/photos/couple-kissing-while-holding-a-small-wooden-house-fKPmtXH8xBs",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.35
   },
-  {
-    "id": "move-in-floor",
-    "page": "https://unsplash.com/photos/couple-sitting-on-floor-surrounded-by-moving-boxes-pyMjFpH8USU",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.45,
-      "y": 0.45
-    },
-    "alt": "A couple sitting on the floor among moving boxes"
+  "alt": "A couple kissing, holding a small wooden house"
+ },
+ {
+  "id": "move-in-floor",
+  "page": "https://unsplash.com/photos/couple-sitting-on-floor-surrounded-by-moving-boxes-pyMjFpH8USU",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.45,
+   "y": 0.45
   },
-  {
-    "id": "call-her-phone",
-    "page": "https://unsplash.com/photos/woman-watching-video-on-smartphone-with-her-phone-IKgk1W-DuBU",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.6,
-      "y": 0.35
-    },
-    "alt": "A woman from behind, looking at her family on a phone"
+  "alt": "A couple sitting on the floor among moving boxes"
+ },
+ {
+  "id": "call-her-phone",
+  "page": "https://unsplash.com/photos/woman-watching-video-on-smartphone-with-her-phone-IKgk1W-DuBU",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.6,
+   "y": 0.35
   },
-  {
-    "id": "call-them-laptop",
-    "page": "https://unsplash.com/photos/elderly-couple-video-calling-with-family-at-home-H-n8347I6P0",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.4,
-      "y": 0.6
-    },
-    "alt": "An older couple from behind, their family on a laptop"
+  "alt": "A woman from behind, looking at her family on a phone"
+ },
+ {
+  "id": "call-them-laptop",
+  "page": "https://unsplash.com/photos/elderly-couple-video-calling-with-family-at-home-H-n8347I6P0",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.4,
+   "y": 0.6
   },
-  {
-    "id": "call-her-sofa",
-    "page": "https://unsplash.com/photos/young-woman-using-smartphone-on-sofa-Lc7jhseTes4",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.6,
-      "y": 0.45
-    },
-    "alt": "A woman on a sofa reading her phone"
+  "alt": "An older couple from behind, their family on a laptop"
+ },
+ {
+  "id": "call-her-sofa",
+  "page": "https://unsplash.com/photos/young-woman-using-smartphone-on-sofa-Lc7jhseTes4",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.6,
+   "y": 0.45
   },
-  {
-    "id": "call-them-table",
-    "page": "https://unsplash.com/photos/elderly-couple-smiling-while-looking-at-laptop-together-XIdcEnBVHfI",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.4
-    },
-    "alt": "An older couple at a laptop on a table"
+  "alt": "A woman on a sofa reading her phone"
+ },
+ {
+  "id": "call-them-table",
+  "page": "https://unsplash.com/photos/elderly-couple-smiling-while-looking-at-laptop-together-XIdcEnBVHfI",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.4
   },
-  {
-    "id": "call-her-laugh",
-    "page": "https://unsplash.com/photos/woman-smiles-while-video-chatting-on-phone-zD80D_--jJ0",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.45,
-      "y": 0.45
-    },
-    "alt": "A woman laughing on a video call"
+  "alt": "An older couple at a laptop on a table"
+ },
+ {
+  "id": "call-her-laugh",
+  "page": "https://unsplash.com/photos/woman-smiles-while-video-chatting-on-phone-zD80D_--jJ0",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.45,
+   "y": 0.45
   },
-  {
-    "id": "call-them-dance",
-    "page": "https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.35,
-      "y": 0.4
-    },
-    "alt": "An older couple dancing in their living room"
+  "alt": "A woman laughing on a video call"
+ },
+ {
+  "id": "call-them-dance",
+  "page": "https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.35,
+   "y": 0.4
   },
-  {
-    "id": "call-them-wave",
-    "page": "https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.4
-    },
-    "alt": "An older couple smiling and waving at the camera"
+  "alt": "An older couple dancing in their living room"
+ },
+ {
+  "id": "call-them-wave",
+  "page": "https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.4
   },
-  {
-    "id": "call-her-look",
-    "page": "https://unsplash.com/photos/woman-relaxing-on-sofa-with-phone-and-coffee-G7OFwXO79TY",
-    "photographer": "Vitaly Gariev",
-    "license": "Unsplash License",
-    "fetched": "2026-12-23",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.35
-    },
-    "alt": "A woman on a sofa with her phone, looking up"
-  }
+  "alt": "An older couple smiling and waving at the camera"
+ },
+ {
+  "id": "call-her-look",
+  "page": "https://unsplash.com/photos/woman-relaxing-on-sofa-with-phone-and-coffee-G7OFwXO79TY",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.35
+  },
+  "alt": "A woman on a sofa with her phone, looking up"
+ },
+ {
+  "id": "train-red-seats",
+  "page": "https://unsplash.com/photos/waterfall-on-mountain-through-train-window-QoBilxz1dNc",
+  "photographer": "Abby Rurenko",
+  "handle": "@walking_abby",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A waterfall on a green hillside through a train window, red seats on both sides"
+ },
+ {
+  "id": "train-mist",
+  "page": "https://unsplash.com/photos/white-wooden-framed-glass-window-l_AqdZZZIro",
+  "photographer": "Stijn te Strake",
+  "handle": "@stijntestrake",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.55,
+   "y": 0.5
+  },
+  "alt": "Bare trees and a building in pale mist beyond a train window"
+ },
+ {
+  "id": "train-forest",
+  "page": "https://unsplash.com/photos/trees-on-mountain-isKo2tLJHfA",
+  "photographer": "Johannes Hofmann",
+  "handle": "@quicksand",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A steep forest slope seen from a train"
+ },
+ {
+  "id": "train-rails",
+  "page": "https://unsplash.com/photos/brown-and-black-train-rail-under-blue-sky-during-daytime-MPAXDBA_yuo",
+  "photographer": "SIMON LEE",
+  "handle": "@simonppt",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "Railway lines, dry ground and a big blue sky with small clouds"
+ },
+ {
+  "id": "train-red-shoes",
+  "page": "https://unsplash.com/photos/person-in-red-and-white-sneakers-sitting-on-blue-and-white-chair-wVfoqadZDRo",
+  "photographer": "Alexander Bagno",
+  "handle": "@alexanderbagno",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
+  },
+  "alt": "Feet in red sneakers up on a train seat, fields rushing past the window"
+ },
+ {
+  "id": "train-rushing",
+  "page": "https://unsplash.com/photos/a-blurry-photo-of-a-train-going-by-4RBArKODA2s",
+  "photographer": "Winston Tjia",
+  "handle": "@winstontjia",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "Green fields and a hedge blurred by speed"
+ },
+ {
+  "id": "train-dusk",
+  "page": "https://unsplash.com/photos/a-view-of-a-field-through-a-window-3hl2IdWECMI",
+  "photographer": "Ephraim Mayrena",
+  "handle": "@jexm",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.55,
+   "y": 0.6
+  },
+  "alt": "Dry fields and a line of hills in a pink dusk"
+ },
+ {
+  "id": "train-rain-table",
+  "page": "https://unsplash.com/photos/white-printer-paper-on-window-S2_JKhaUtQA",
+  "photographer": "Kate Bezzubets",
+  "handle": "@k8_bzz",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "cafe",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A rainy train window at night with an open book on the small table"
+ },
+ {
+  "id": "carver-bench",
+  "page": "https://unsplash.com/photos/a-man-working-on-a-piece-of-wood-tkAk2Fr5Idk",
+  "photographer": "Andrew Heald",
+  "handle": "@aheald25",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.5,
+   "y": 0.45
+  },
+  "alt": "A grey-haired carver bent over a wide wooden board, looking down at his chisel"
+ },
+ {
+  "id": "carver-hands",
+  "page": "https://unsplash.com/photos/a-close-up-of-a-person-working-with-wood-RM4q334nvK4",
+  "photographer": "Andrew Heald",
+  "handle": "@aheald25",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.55,
+   "y": 0.6
+  },
+  "alt": "A carver holding wood steady with one hand, spectacles and a chisel beside it"
+ },
+ {
+  "id": "carver-grinder",
+  "page": "https://unsplash.com/photos/a-man-working-with-a-grinder-on-a-table-gvEP6lZYIcU",
+  "photographer": "Andrew Heald",
+  "handle": "@aheald25",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A carver side-on at a grinding wheel, sparks in warm light"
+ },
+ {
+  "id": "tool-wall",
+  "page": "https://unsplash.com/photos/various-woodworking-tools-neatly-arranged-on-a-dark-wall-WWLuyDP3t1U",
+  "photographer": "Minh Đức",
+  "handle": "@meanduck",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.6,
+   "y": 0.55
+  },
+  "alt": "Wooden planes and a row of chisels on a dark wall"
+ },
+ {
+  "id": "carver-brush",
+  "page": "https://unsplash.com/photos/a-close-up-of-a-person-cutting-something-with-a-knife-g5b46tySoVI",
+  "photographer": "Andrew Heald",
+  "handle": "@aheald25",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.6,
+   "y": 0.6
+  },
+  "alt": "A hand brushing white paint onto a carved round board"
+ },
+ {
+  "id": "old-bench",
+  "page": "https://unsplash.com/photos/woodworking-tools-on-workshop-workbench-KKY0GrQPqVo",
+  "photographer": "HENG YIN",
+  "handle": "@maple_yin",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.45,
+   "y": 0.6
+  },
+  "alt": "An old carpenter bench covered in tools, sun through the window"
+ },
+ {
+  "id": "carver-paints",
+  "page": "https://unsplash.com/photos/a-man-in-a-blue-shirt-is-making-a-sculpture-ezyrWRQXguc",
+  "photographer": "Andrew Heald",
+  "handle": "@aheald25",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A carver painting a round wooden board, looking down at it"
+ },
+ {
+  "id": "nani-flowers",
+  "page": "https://unsplash.com/photos/man-in-white-red-and-blue-floral-button-up-shirt-XMCLLGGMMYU",
+  "photographer": "Eduardo Barrios",
+  "handle": "@koflights",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.48,
+   "y": 0.35
+  },
+  "alt": "An older woman in a flowered blouse smiling to one side in front of dark leaves"
+ }
 ]

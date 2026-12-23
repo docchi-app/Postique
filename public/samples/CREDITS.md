@@ -116,3 +116,19 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `call-them-dance.251908` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo | Vitaly Gariev | Unsplash License | 2026-12-23 |
 | `call-them-wave.c6bf03` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY | Vitaly Gariev | Unsplash License | 2026-12-23 |
 | `call-her-look.ebc049` (thumb/, full/) | https://unsplash.com/photos/woman-relaxing-on-sofa-with-phone-and-coffee-G7OFwXO79TY | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `train-red-seats.5f78a4` (thumb/, full/) | https://unsplash.com/photos/waterfall-on-mountain-through-train-window-QoBilxz1dNc | Abby Rurenko (@walking_abby) | Unsplash License | 2026-12-23 |
+| `train-mist.2891f1` (thumb/, full/) | https://unsplash.com/photos/white-wooden-framed-glass-window-l_AqdZZZIro | Stijn te Strake (@stijntestrake) | Unsplash License | 2026-12-23 |
+| `train-forest.7a4716` (thumb/, full/) | https://unsplash.com/photos/trees-on-mountain-isKo2tLJHfA | Johannes Hofmann (@quicksand) | Unsplash License | 2026-12-23 |
+| `train-rails.1a097a` (thumb/, full/) | https://unsplash.com/photos/brown-and-black-train-rail-under-blue-sky-during-daytime-MPAXDBA_yuo | SIMON LEE (@simonppt) | Unsplash License | 2026-12-23 |
+| `train-red-shoes.31c47a` (thumb/, full/) | https://unsplash.com/photos/person-in-red-and-white-sneakers-sitting-on-blue-and-white-chair-wVfoqadZDRo | Alexander Bagno (@alexanderbagno) | Unsplash License | 2026-12-23 |
+| `train-rushing.4b92c3` (thumb/, full/) | https://unsplash.com/photos/a-blurry-photo-of-a-train-going-by-4RBArKODA2s | Winston Tjia (@winstontjia) | Unsplash License | 2026-12-23 |
+| `train-dusk.f780cd` (thumb/, full/) | https://unsplash.com/photos/a-view-of-a-field-through-a-window-3hl2IdWECMI | Ephraim Mayrena (@jexm) | Unsplash License | 2026-12-23 |
+| `train-rain-table.53d63f` (thumb/, full/) | https://unsplash.com/photos/white-printer-paper-on-window-S2_JKhaUtQA | Kate Bezzubets (@k8_bzz) | Unsplash License | 2026-12-23 |
+| `carver-bench.5a9fdd` (thumb/, full/) | https://unsplash.com/photos/a-man-working-on-a-piece-of-wood-tkAk2Fr5Idk | Andrew Heald (@aheald25) | Unsplash License | 2026-12-23 |
+| `carver-hands.64d969` (thumb/, full/) | https://unsplash.com/photos/a-close-up-of-a-person-working-with-wood-RM4q334nvK4 | Andrew Heald (@aheald25) | Unsplash License | 2026-12-23 |
+| `carver-grinder.ab937d` (thumb/, full/) | https://unsplash.com/photos/a-man-working-with-a-grinder-on-a-table-gvEP6lZYIcU | Andrew Heald (@aheald25) | Unsplash License | 2026-12-23 |
+| `tool-wall.1ed11d` (thumb/, full/) | https://unsplash.com/photos/various-woodworking-tools-neatly-arranged-on-a-dark-wall-WWLuyDP3t1U | Minh Đức (@meanduck) | Unsplash License | 2026-12-23 |
+| `carver-brush.a496be` (thumb/, full/) | https://unsplash.com/photos/a-close-up-of-a-person-cutting-something-with-a-knife-g5b46tySoVI | Andrew Heald (@aheald25) | Unsplash License | 2026-12-23 |
+| `old-bench.2c7b6d` (thumb/, full/) | https://unsplash.com/photos/woodworking-tools-on-workshop-workbench-KKY0GrQPqVo | HENG YIN (@maple_yin) | Unsplash License | 2026-12-23 |
+| `carver-paints.8dade8` (thumb/, full/) | https://unsplash.com/photos/a-man-in-a-blue-shirt-is-making-a-sculpture-ezyrWRQXguc | Andrew Heald (@aheald25) | Unsplash License | 2026-12-23 |
+| `nani-flowers.3e06d4` (thumb/, full/) | https://unsplash.com/photos/man-in-white-red-and-blue-floral-button-up-shirt-XMCLLGGMMYU | Eduardo Barrios (@koflights) | Unsplash License | 2026-12-23 |
