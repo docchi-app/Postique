@@ -1,5 +1,6 @@
 import { easeInOut, soft, cover, grain, watermark } from './draw';
 import { inputLayout, inputPages, inputSeconds, isLightInput, renderFrame, STILL_TIME, type RenderInput } from './render';
+import { renderSlide } from './design/slide';
 import { release as releaseTransitions } from './beat/transitions';
 import { FPS } from './beat/types';
 import { isCarousel, isPuzzle, SLIDE_H, SLIDE_W, TILE_H, TILE_W } from './types';
@@ -114,7 +115,7 @@ export async function exportImages(input: RenderInput, onProgress: (p: number) =
   const pad = input.template.seq ? 2 : 1;
   try {
     for (let i = 0; i < pages; i++) {
-      renderFrame(c, input, STILL_TIME, { x: i * SLIDE_W, w: SLIDE_W });
+      renderSlide(c, input, i);
       out.push({ blob: await toJpeg(c), name: `${base}-${String(i + 1).padStart(pad, '0')}.jpg`, type: 'image/jpeg' });
       onProgress((i + 1) / pages);
       // Let the page breathe between slides, so the progress bar keeps moving.

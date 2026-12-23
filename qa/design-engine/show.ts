@@ -4,6 +4,7 @@ import { expand, layLoose, layWord } from '../../src/engine/design/parts';
 import type { Design, WordPart } from '../../src/engine/design/types';
 import { fontsReady } from '../../src/engine/fonts';
 import { renderFrame } from '../../src/engine/render';
+import { renderSlide } from '../../src/engine/design/slide';
 import { defaultSeq, seqOfLength, seqPages, seqText, samplesOf } from '../../src/engine/seq';
 import { SAMPLES, loadSample, sampleImg } from '../../src/engine/samples';
 import type { Img, SeqSlide, Template } from '../../src/engine/types';
@@ -76,19 +77,26 @@ const api = {
     return jpg((await draw(compileDesign(d), set, k)).c);
   },
   notes: wordNotes,
-  /** Every slide drawn alone, against the same slide in the strip: the number of differing pixels. */
+  /** Every slide drawn alone (as it is saved), against the same slide in the strip: the number of differing pixels. */
   async alone(d: Design) {
     const t = compileDesign(d);
     const { c, n, input } = await draw(t, 'en', 1);
     const one = document.createElement('canvas');
     [one.width, one.height] = [360, 450];
     return Array.from({ length: n }, (_, i) => {
-      renderFrame(one, input as never, 9, { x: i * 360, w: 360 });
+      renderSlide(one, input as never, i);
       const A = one.getContext('2d')!.getImageData(0, 0, 360, 450).data;
       const B = c.getContext('2d')!.getImageData(i * 360, 0, 360, 450).data;
-      let m = 0;
-      for (let q = 0; q < A.length; q++) if (Math.abs(A[q] - B[q]) > 12) m++;
-      return m;
+      let m = 0, x0 = 999, y0 = 999, x1 = 0, y1 = 0, top = 0;
+      for (let q = 0; q < A.length; q++) {
+        const d = Math.abs(A[q] - B[q]);
+        if (d <= 12) continue;
+        m++;
+        top = Math.max(top, d);
+        const x = (q >> 2) % 360, y = Math.floor((q >> 2) / 360);
+        [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+      }
+      return m ? `${m} in ${x0},${y0}-${x1},${y1} max ${top}` : 0;
     });
   },
   /** The design with `bodies` middle slides, or with one photo in every spot (`one`). */
