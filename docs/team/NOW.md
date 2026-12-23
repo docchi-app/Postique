@@ -7,13 +7,13 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 
 ## Running (started 23 Dec ~19:50 IST; each reports to the lead)
 - Reel fixes from the owner's two recordings, feat/reel-fixes from main: 3a session_01DKV8rjH1hRF66MyQwwPCoG (last page, real photos, suites) + 3b session_01DKV8rfv2YwDWhGMQ2ELLL6 (phone editor, saved video); code @ f43cc31, handoff/reel-fixes.md on the branch. Photo size and Motion do nothing in the Product reel, chip under the song button, words off the edge on cuts, empty space, last page, pacing; Photo dump words move with the photo. Bug fixes: main once passed.
-- Carousels fixes (design DA report on da/carousels-design; no redesign): A session_01DKV8rgmPuoD5SJUipr87fx done with code @ 5453e5d7 (M2-M8), running its last suites. C session_01DKV8rgk5HtYtty2B14yhS7 owns feat/carousels-1 now: merges feat/carousels-crop @ 60a5665, face always whole inside its box, narrow prints off the joins, final sheets on design/carousels-final. Review DA session_01DKV8rj29V6ChqTyA63npCx (da/carousels-review) still running; forward its must-fix items to C. Then lead looks, owner sees all 12 and says OK, main.
+- Carousels fixes (design DA report on da/carousels-design; no redesign): A session_01DKV8rgmPuoD5SJUipr87fx done with code @ 5453e5d7 (M2-M8), running its last suites. C session_01DKV8rgk5HtYtty2B14yhS7 owns feat/carousels-1 now: merges feat/carousels-crop @ 60a5665, face always whole inside its box, narrow prints off the joins, final sheets on design/carousels-final. Review DA done (report on da/carousels-review). Editor bugs, fix/editor-taps from main: session_01DKV8rkGagG8vW5BWbBeSeh (Words chips jump back after adding a slide, LIVE on main; a tap picks the first text, not the nearest; editor flow of all 12). Then lead looks, owner sees all 12 and says OK, main.
 - Photo drag final checks, feat/edit-photo: session_01DKV8ri29T9hFcTFUyMFR9Y.
 - New lines, feat/basic-editing: look and judge session_01DKV8rhq6vzBUAAfibtuBiX; behaviour checks all passed @ 8b6ba3e7 (Accept 1a 4 and 6-10; line 11 is the lead's, on a phone).
 
 ## In progress: photo carousels batch 1 (D-100)
 12 designs, ids w5-*, branch feat/carousels-1 @ 5453e5d7; the older a6c431e3 is inside feat/basic-editing. Owner keeps all 12.
-Owed before main: Review DA, Hindi native read, real phone, swipe video check, owner OK. Known: tap on the small date in w5-over picks the title.
+Owed before main: Home speed with 35 cards (4x CPU, noisy), Hindi native read, real phone, swipe video check, owner OK..
 Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
 
 ## In progress: basic editing (D-101, D-102)
