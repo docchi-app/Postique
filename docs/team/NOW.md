@@ -1,24 +1,23 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 ~01:20 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~01:45 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, 01:20 IST)
-Editing (spec: features/basic-editing-spec.md; state: features/edit-place-handoff.md on the branches)
-- Single posts: live on main 24 Dec with photo memory in undo (D-106). Owner tests later: owner-test-list.md.
-- Carousels, slice 4 (plan da/edit-slice4 @ 3e03811): 4-1 engine done. 4-2 screen built (feat/edit-slides @ d63f566), remaining checks and the pinch on tiny words in 4-2b `session_01DKV8rjpdxPiG1M74t1QwhX`; 4-3 Creator engine built (feat/edit-slides-creator @ 53b05e5b), pixel gates and real outputs being proven by 4-3b `session_01DKV8rjUUm23xC5DZyYUL1q`; prices stay locked. Then the Creator screen switch, Review DA, test app, owner's OK. Default: words repeated on every Creator slide move together.
+## Running (24 Dec, 01:45 IST)
 Bugs
-- fix/known-bugs-1: 4 fixed (caption name, letter colour, photo pulse, long price), code and pictures reviewed; to main when same.mjs Creator mode passes. Batch 2 part B `session_01DKV8rjzVnRDgT42ZLbpTGS`.
-- Android smoke job hangs after the Preview tap since 22 Dec, app or test at fault not known: `session_01DKV8rfqXvyVfh8ry4Ms8rz`, fix/android-smoke. Needed before a release.
-Design engine (features/design-engine.md; code feat/design-engine @ 81dee35)
-- Owner 24 Dec: all six designs KEEP, engine GO (D-104).
-- Six into the app: `session_01DKV8rhKm5rV4MeTzqktjkH`, feat/design-six (from study/designs-table @ e0ece26 and study/designs-quiet @ 42746e2).
-- Review DA of the engine done: go after fixes (da/design-engine-review @ 8e54905). Fixes in their own session on feat/design-engine. MERGE ORDER: the engine branch carries feat/edit-size-ui, so finished editing (owner's OK) goes to main first, engine and the six designs after it. Live designs are frozen: changed photo spots or word keys need a new id.
-- Hindi fonts and new parts (torn paper, linen, stone, tucked words, contact sheet, stacked type) built: feat/design-parts @ fc00228, all its checks pass, not merged into feat/design-engine yet. Seen by lead: next slide's torn paper shows as a strip at the right edge of the stone slide (slow-sunday example); fix when merging.
-- Composer: features/design-composer-spec.md (7 slices), owner answered (D-105). Slice 1, judge and face test `session_01DKV8rfpLjt12rfwgjW7M9M`, feat/design-judge. Then 3 studio kit, then batch 1 (12) beside 5 photo reader, 6 screens, 7 owner's phone pass. Slice 2 = the six into the app, running.
-- Merge watch: fix/known-bugs-1 and feat/design-engine both change luma.ts; feat/edit-slides changes seq.ts and placed.ts.
+- Merged locally, checks pass, goes to main with the next push: fix/android-smoke (emulator renderer crash, no sign of a phone problem; green run 51424167996) and fix/known-bugs-1 (caption name, letter colour, photo pulse, long price). Branch copy: lead/fixes-24dec.
+- Owner's screenshots 24 Dec: Look sheet LAYOUT buttons overlap (Before / after), preview sits low with no sheet open. `session_01DKV8rh7pjSJD4UecVFRzPj`, fix/creator-editor-layout.
+Editing (spec: features/basic-editing-spec.md; state: features/edit-place-handoff.md on the branches)
+- Single posts: live, main e2884c30, Pages passed (D-106). Owner tests later: owner-test-list.md.
+- Carousels, slice 4: 4-2b checks `session_01DKV8rjpdxPiG1M74t1QwhX`, feat/edit-slides. Creator engine proven (feat/edit-slides-creator @ 02351cd0, pixel gate 0 of 2754). Next: merge the two, small session for the Creator screen switch (canPlace), Review DA, test app, owner's OK. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read.
+Design engine (features/design-engine.md, features/design-composer-spec.md; D-104, D-105)
+- FACE PROBLEM blocks batch 1: with ordinary photos all six designs put a face on a slide join. Likely cause: the face finder skips wide photos, so joinCrop() has nothing to work with. `session_01DKV8rhvJDzZ3iE4U7jW2Ng`, feat/design-faces. Then the owner sees the six with faces.
+- One branch for the app: `session_01DKV8rh7SRCAp6mGidnr3c8`, feat/design-app = design-six + main + design-engine @ 9660c63 + design-parts @ fc00228, plus the failures left on design-six.
+- Judge: `session_01DKV8rfqyDSzFjF148jcKGY`, feat/design-judge-2.
+- After: composer slice 3 studio kit, batch 1 (12) beside 5 photo reader, 6 screens, 7 owner's phone pass.
+- Open: painting only the slide itself halves saving time but changes pixels on 4 of 8 designs; measure first. Live designs are frozen: changed photo spots or word keys need a new id.
 
 ## Done 23 Dec, on main
 Editor taps (fix/editor-taps @ 228cb11): slide chips stay put after adding a slide; a tap opens the nearest words.
@@ -37,12 +36,8 @@ By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd 
 ## Next release list
 - qa/enter-ui.mjs section 7 can fail on chrome: it measures the moving shine, not the letters (tapped by hand 24 Dec: both lines select the title). Same screen: the dashed word outline looked smaller than the two lines just after the sheet closed; check whether it settles.
 - A soft photo's amber "!" dot showed after a draft was reopened but not in the first session (tester, not checked on main).
-- Automatic black/white letter colour can flip with photo size on mid-grey photos (nowplaying), so preview and file could differ. Older issue, seen in the 3b-1b lab.
-- First-open photo hint pulse never shows (.preview-canvas is a div). creator-b0 (2) and creator-a A6 checks fail on main too. w5-over uses one colour only.
-- New In (cr-newin): the caption reads draft key `name`, not the typed `b1.name`, so a typed item name may not reach the caption. Seen in code, not checked on main.
-- CI: the smoke emulator hangs on most runs; find out why or replace it.
-- qa/drafts.mjs AC1 is fixed on feat/edit-size-ui (a test helper clicked a hidden tab), still fails on main until that merges. qa/drafts-export.mjs is old too (expects 23 photos, Photo dump now takes 13); with 13 the restored draft exports byte-identical files on main, AC6 times out, cause not checked. trending.test.mjs hangs after 9 ok.
 - Round-5 LATER items: research/r1-round5-review.md on da/r1-round5-review (Festival empty bands 203 to 242 px, up to 371 px in round frames without names).
+- cr-fest round frame with 2 photos a page and ba-reel916 on paper: not reproduced with default settings, try those settings.
 - Two photos in round Festival frames; Before/after Reel on paper leaves the bottom empty; extreme price over the page number in Two columns; Festival days after 2027.
 - Better chat header detection; the cut hint is below the fold at half sheet; the full sheet covers the page chips.
 - Teach rows 8-12, 15-17, 19, 22, 23, 25, 27, 28; da/r1-ux-review items 7, 8, 10-14; r1-final-recheck N4-N6; r1-last-batch 2 LATER.
