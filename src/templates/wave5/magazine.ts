@@ -65,6 +65,7 @@ export const magazineTpl = defineSeq({
   duration: 4,
   accents: ['#FAF8F4', '#ECE7DC', '#E3E5E4', '#191A1B'],
   seq: {
+    own: true,
     head: [coverSlide],
     body: [a, b, c, d],
     tail: [endSlide],

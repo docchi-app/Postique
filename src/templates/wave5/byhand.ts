@@ -49,6 +49,7 @@ export const byHandTpl = defineSeq({
   duration: 4,
   accents: ['#EFEAE0', '#E4E2DD', '#D9D3C4', '#1C1B1A'],
   seq: {
+    own: true,
     head: [coverSlide],
     body: [a, b, c, d],
     tail: [endSlide],

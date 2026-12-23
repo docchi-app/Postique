@@ -123,6 +123,7 @@ export const overTpl = defineSeq({
   duration: 4,
   accents: ['#14110E'],
   seq: {
+    own: true,
     head: [cover],
     body: [one, strip, wide, tall],
     tail: [end],

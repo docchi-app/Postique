@@ -38,6 +38,7 @@ export const insetTpl = defineSeq({
   duration: 4,
   accents: ['#FFFFFF'],
   seq: {
+    own: true,
     head: [coverSlide],
     body: [a, b, c, d],
     tail: [endSlide],
