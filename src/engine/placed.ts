@@ -16,7 +16,12 @@ import { isCarousel, isPuzzle, STORY_H, SLIDE_W, type Template } from './types';
  */
 export type Placed = { x: number; y: number; s?: number; w?: number; al?: WordAlign };
 /** The person's own changes to the words of a draft: per layout id ('' when the template has no layouts), per field key. */
-export type Edit = { v: 1; place: Record<string, Record<string, Placed>> };
+export type Edit = {
+  v: 1;
+  place: Record<string, Record<string, Placed>>;
+  /** Set by the screen on the input of a frame drawn while words are being dragged or sized, never kept in a draft: their shadow is not chosen anew (shade.ts). */
+  live?: true;
+};
 
 export type WordAlign = 'left' | 'center' | 'right';
 export type Box = { x: number; y: number; w: number; h: number };

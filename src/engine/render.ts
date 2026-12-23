@@ -17,7 +17,8 @@ import { breaks, cleanText, solve, withWrapped, type Block, type Frame, type Pla
 import { beginTextLog, endTextLog, textLog, type LoggedBox } from './textlog';
 import { probe } from './probe';
 import { homePieces, withWraps, type Edit } from './placed';
-import { withMoves } from './moved';
+import { peek, withMoves } from './moved';
+import { shadesOf } from './shade';
 import { shrinkLog } from '../templates/wave0/kit';
 import { currentStyle } from './typestyle';
 import { FPS, type BeatClock, type BeatSource, type BeatTiming, type ReelLen, type TransitionId } from './beat/types';
@@ -90,6 +91,8 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   const plan = typed && !breaks.collect ? (givenPlan ?? planBreaks(input)) : null;
   // the words the person dragged (none: nothing below differs)
   const pieces = input.edit && !breaks.collect ? homePieces(input) : null;
+  // which of them need a shadow to stay readable (a dry run draws none)
+  const shades = pieces && !peek.take && !textLog.on && !probe.on && !ladder.rec ? shadesOf(input, pieces) : null;
   const layout = inputLayout(input);
   const { w, h } = designSize(input.template, layout, inputSeqPages(input));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -140,7 +143,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       if (markLog.on) markLog.base = g.getTransform();
       const template = () =>
         input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator, ...(part ? { part } : {}), ...(punch && punch !== 1 ? { punch } : {}) });
-      const draw = pieces ? () => withMoves(g, pieces, template) : template;
+      const draw = pieces ? () => withMoves(g, pieces, template, shades) : template;
       const wrapped = input.wrapped ? input.wrapped.keys.map((k) => input.text[k]) : null;
       withWrapped(wrapped, () => (typed ? withBreaks(g, plan, frameOf(input, w, h), draw) : draw()));
     } finally {

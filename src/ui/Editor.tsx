@@ -1256,7 +1256,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         now = !p.s && !p.w && !p.al && Math.hypot(box.x - b.x, box.y - b.y) < 0.01 ? undefined : p;
         went = true;
         wordStore.set({ box, lines: snap.lines });
-        return withPlace(d, b.key, now);
+        const edit = withPlace(d, b.key, now);
+        return edit && { ...edit, live: true };
       },
       end: (keep) => {
         wordStore.set(null);

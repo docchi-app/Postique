@@ -6,6 +6,8 @@
 import { TEMPLATES } from '../src/templates';
 import { inputSeconds, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
 import { canPlace, isPlaceLocked, PLACE_AREA, placeAt, placedBox, placeStats, readEdit, hasRows, hasSides, linedUp, placedPieces, pulled, resized, rowsOf, sizeNow, sizeRange, widthRange, sameEdit, wordBoxes, withPlace, type Edit, type Placed } from '../src/engine/placed';
+import { shadeStats, shadesOf } from '../src/engine/shade';
+import { homePieces, withWraps } from '../src/engine/placed';
 import { textBoxes } from '../src/engine/safezones';
 import { DEFAULT_TYPE } from '../src/engine/typestyle';
 import { exportImages, exportVideo, probeLadder } from '../src/engine/export';
@@ -13,6 +15,7 @@ import { decode, encode, versionOf } from '../src/drafts/codec';
 import { snapshot } from '../src/drafts/snap';
 import { sameEdits } from '../src/ui/draftEdits';
 import { draftInput } from '../src/ui/draftInput';
+import type { Img } from '../src/engine/types';
 import type { Draft } from '../src/ui/Editor';
 import { setup } from './place-hash';
 
@@ -30,7 +33,8 @@ function calls(input: RenderInput, at: number): Call[] {
     const w = this.measureText(s).width;
     const lx = this.textAlign === 'center' ? x - w / 2 : this.textAlign === 'right' ? x - w : x;
     const c = { s, font: this.font, x: m.a * lx + m.c * y + m.e, y: m.b * lx + m.d * y + m.f, k: Math.hypot(m.a, m.b), a: +this.globalAlpha.toFixed(2) };
-    if (s.trim()) out.set([s, c.font, c.x.toFixed(1), c.y.toFixed(1)].join('|'), c);
+    // a shadow is cast by letters drawn two canvas widths to the left (moved.ts): not words
+    if (s.trim() && c.x > -1.2 * W) out.set([s, c.font, c.x.toFixed(1), c.y.toFixed(1)].join('|'), c);
   };
   P.fillText = spy;
   P.strokeText = spy;
@@ -301,12 +305,34 @@ function apart(a: CanvasImageSource, b: CanvasImageSource, where?: [CanvasImageS
   }
   return n ? sum / n : 0;
 }
-function draftOf(tplId: string, key: string, hindi: boolean): { d: Draft; input: RenderInput } {
+/** A plain photo with a little texture: `light` 0 to 255. */
+export function flat(light: number, w = 900): Img {
+  const el = Object.assign(document.createElement('canvas'), { width: w, height: Math.round((w * 16) / 9) });
+  const g = el.getContext('2d')!;
+  g.fillStyle = `rgb(${light},${light},${Math.max(0, light - 8)})`;
+  g.fillRect(0, 0, w, el.height);
+  g.fillStyle = light > 127 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
+  for (let i = 0; i < 40; i++) g.fillRect(((i * 37) % 90) * w * 0.011, i * el.height * 0.025, w * 0.2, el.height * 0.012);
+  return { el, w, h: el.height };
+}
+/** `own`: also sized, wrapped to two rows or more and lined up right, on a pale photo so its shadow shows. */
+function draftOf(tplId: string, key: string, hindi: boolean, own = false): { d: Draft; input: RenderInput } {
   const { input } = setup(TEMPLATES.find((t) => t.id === tplId)!, undefined, hindi);
+  if (own) {
+    input.photos = input.photos.map(() => flat(236));
+    input.text = { ...input.text, [key]: LONG[hindi ? 1 : 0] };
+    input.type = { ...input.type, colour: 'white' } as RenderInput['type'];
+    const base = wordBoxes(input).find((x) => x.key === key)!;
+    let e = withPlace(input, key, placeAt(base, target(base).x, target(base).y));
+    e = withPlace(input, key, resized({ ...input, edit: e }, key, 30));
+    e = withPlace(input, key, pulled({ ...input, edit: e }, key, 'right', 190));
+    const b = wordBoxes({ ...input, edit: e }).find((x) => x.key === key)!;
+    input.edit = withPlace(input, key, linedUp(b, e!.place[input.grid?.layout ?? ''][key], 'right'));
+  }
   const b = wordBoxes(input).find((x) => x.key === key)!;
   const to = target(b);
   const raw = input.photos.map((p) => ({ ...p, sample: undefined }));
-  const d = { tpl: input.template, raw, filter: 'original', strength: 70, text: input.text, accent: input.accent, watermark: false, grid: input.grid && { ...input.grid, auto: false }, type: input.type, crop: raw.map(() => 'auto'), edit: withPlace(input, key, placeAt(b, to.x, to.y)) } as unknown as Draft;
+  const d = { tpl: input.template, raw, filter: 'original', strength: 70, text: input.text, accent: input.accent, watermark: false, grid: input.grid && { ...input.grid, auto: false }, type: input.type, crop: raw.map(() => 'auto'), edit: own ? input.edit : withPlace(input, key, placeAt(b, to.x, to.y)) } as unknown as Draft;
   return { d, input: { ...draftInput(d), photos: raw, watermark: false } };
 }
 
@@ -314,13 +340,25 @@ function draftOf(tplId: string, key: string, hindi: boolean): { d: Draft; input:
 async function outputs() {
   const fails: string[] = [];
   const line: string[] = [];
-  for (const [id, key, hindi, video] of [['classic', 'title', false, true], ['mosaic', 'title', true, false]] as const) {
-    const { d, input } = draftOf(id, key, hindi);
+  for (const [id, key, hindi, video, own] of [['classic', 'title', false, true, false], ['mosaic', 'title', true, false, false], ['classic', 'title', false, true, true], ['classic', 'title', true, false, true]] as const) {
+    const { d, input } = draftOf(id, key, hindi, own);
     const home = { ...input, edit: undefined };
+    // the first frame of a drag has no choice to keep yet, so this is the picture without the shadow
+    const bare = new Map(own ? [45, 96, 150].map((f) => [f / 30, paint({ ...input, edit: { ...input.edit!, live: true } }, f / 30)] as const) : []);
+    if (own) {
+      const p = input.edit!.place[input.grid?.layout ?? ''][key];
+      if (!p.s || !p.w || !p.al || shadesOf(withWraps(input), homePieces(input)!)?.get(key) !== 'dark') fails.push(`${id}: the sample lacks a size, width, rows or shadow`);
+    }
     const check = (what: string, pic: CanvasImageSource, at: number) => {
       const both: [HTMLCanvasElement, HTMLCanvasElement] = [paint(input, at), paint(home, at)];
       const [m, h] = both.map((c) => apart(pic, c, both));
       line.push(`${id} ${what} ${m.toFixed(2)}/${h.toFixed(2)}`);
+      const dark = bare.get(at === STILL_TIME ? 96 / 30 : at);
+      if (dark) {
+        const [w, n] = [both[0], dark].map((c) => apart(pic, c, [both[0], dark]));
+        line.push(`shadow ${w.toFixed(2)}/${n.toFixed(2)}`);
+        if (!(w < n * 0.35)) fails.push(`${id} ${what}: the shadow differs from the preview`);
+      }
       if (!(m < h * 0.35)) fails.push(`${id} ${what}: ${m.toFixed(2)} from the preview, ${h.toFixed(2)} from the words at home`);
     };
     check('image', await createImageBitmap((await exportImages(input))[0].blob), STILL_TIME);
@@ -356,6 +394,64 @@ async function outputs() {
   return { line: `difference from moved/home where they differ: ${line.join(', ')}`, fails };
 }
 
+/** Readable words: who gets a shadow, decided once, the same at every size and moment, never during a drag. */
+function shade() {
+  const fails: string[] = [];
+  const seen = { checks: 0, dark: 0, light: 0, none: 0 };
+  const of = (e: RenderInput) => { const w = withWraps(e); const p = homePieces(w); return p && shadesOf(w, p); };
+  for (const c of cases()) {
+    // not 240: nowplaying's own automatic letter colour is undecided there, and changes with the photo size
+    for (const light of [12, 250]) {
+      const plain = inputFor(c, { name: 'plain' });
+      const input = { ...plain, photos: plain.photos.map(() => ({ ...flat(light, 300), info: { ow: 3000, oh: 5333, state: 'done', refine: 'none', kind: 'none', faces: [], focus: null } as unknown as Img['info'] })) };
+      for (const b of wordBoxes(input)) {
+        if (isPlaceLocked(c.t.id, b.key)) continue;
+        const name = `${id(c)}.${b.key} on ${light}`;
+        const e = { ...input, edit: withPlace(input, b.key, placeAt(b, target(b).x, target(b).y)) };
+        const n0 = shadeStats.looks;
+        const got = of(e)!;
+        const kind = got.get(b.key);
+        seen[kind ?? 'none']++;
+        seen.checks++;
+        if ([...got.keys()].some((k) => k !== b.key)) fails.push(`${name}: a shadow behind words that were not moved`);
+        for (const [w, at] of [[180, STILL_TIME], [540, 0.7]]) paint(e, at, w);
+        if (shadeStats.looks !== n0 + 1) fails.push(`${name}: looked ${shadeStats.looks - n0} times`);
+        // the same draft with its photos read at another size, as a saved file does
+        const big = { ...e, photos: e.photos.map((p) => ({ ...p, ...flat(light, 700), info: p.info })) };
+        if (of(big)!.get(b.key) !== kind) fails.push(`${name}: another choice with larger photos`);
+        const n1 = shadeStats.looks;
+        const p = e.edit!.place[c.l ?? ''][b.key];
+        for (let i = 1; i < 6; i++) if (of({ ...e, edit: { ...withPlace(input, b.key, { ...p, x: p.x + i * 3 })!, live: true } })?.get(b.key) !== kind) fails.push(`${name}: the shadow changed during a drag`);
+        if (shadeStats.looks !== n1) fails.push(`${name}: a drag looked again`);
+      }
+    }
+  }
+  // the plain cases by name: letters on a full photo
+  for (const [colour, light, want] of [['white', 240, 'dark'], ['white', 12, undefined], ['black', 12, 'light'], ['black', 240, undefined]] as const) {
+    const { input } = setup(TEMPLATES.find((t) => t.id === 'classic')!);
+    const e = { ...input, photos: input.photos.map(() => flat(light)), type: { ...input.type, colour } as RenderInput['type'] };
+    const b = wordBoxes(e).find((x) => x.key === 'title')!;
+    const got = of({ ...e, edit: withPlace(e, 'title', placeAt(b, 60, 280)) })?.get('title');
+    seen.checks++;
+    if (got !== want) fails.push(`${colour} letters on ${light}: ${got}, wanted ${want}`);
+  }
+  return { ...seen, fails };
+}
+/** One resize step (the place, then the frame), as the screen does it: ms, middle and worst of 60. */
+function speed() {
+  const out: string[] = [];
+  const c = Object.assign(document.createElement('canvas'), { width: 1080, height: 1920 });
+  const g = c.getContext('2d')!;
+  const stat = (f: (i: number) => void) => { const ms = Array.from({ length: 60 }, (_, i) => { const t = performance.now(); f(i); g.getImageData(0, 0, 1, 1); return performance.now() - t; }).sort((a, b) => a - b); return `${ms[30].toFixed(1)}/${ms[58].toFixed(1)}`; };
+  for (const hindi of [false, true]) {
+    const { input } = draftOf('classic', 'title', hindi, true);
+    renderFrame(c, input, STILL_TIME);
+    const [range, sides] = [sizeRange(input, 'title')!, widthRange(input, 'title')!];
+    const show = (p?: Placed) => renderFrame(c, { ...input, edit: { ...withPlace(input, 'title', p)!, live: true } }, STILL_TIME);
+    out.push(`${hindi ? 'Hindi' : 'English'}: size step ${stat((i) => show(resized(input, 'title', 20 + i * 0.37, range)))}, side step ${stat((i) => show(pulled(input, 'title', 'right', 120 + i * 2.3, sides)))}, still frame ${stat(() => show(input.edit!.place[input.grid?.layout ?? '']['title']))}, frame that chooses the shadow ${stat((i) => renderFrame(c, { ...input, edit: withPlace(input, 'title', { ...input.edit!.place[input.grid?.layout ?? '']['title'], y: 200 + i }) }, STILL_TIME))}`);
+  }
+  return out;
+}
 /** Pictures to look at: words at home, then moved. */
 function sheet() {
   const show = [['strips', 'date', false], ['strips', 'title', false], ['mosaic', 'title', true], ['classic', 'title', false], ['recap', 'year', false]] as const;
@@ -369,4 +465,4 @@ function sheet() {
   });
   return c.toDataURL('image/jpeg', 0.85).split(',')[1];
 }
-Object.assign(window, { placeLab: { moves, rules, sizes, outputs, sheet } });
+Object.assign(window, { placeLab: { moves, rules, sizes, outputs, sheet, shade, speed } });
