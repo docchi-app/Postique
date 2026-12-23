@@ -68,6 +68,7 @@ const lookSheet = async (page, tag) => {
   await page.waitForTimeout(900);
   bad = await spills(page);
   check(`${tag}: full sheet, nothing outside its button`, !bad.length, bad.join(' | '));
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/full-${tag.replace(/\W+/g, '-')}.png` });
   if (await page.locator('.a-sheet .lk-lay').count()) {
     check(`${tag}: picked layout in view`, await pickedInView(page));
     // the last layout, then the sheet closed and opened again: the pick is scrolled to
