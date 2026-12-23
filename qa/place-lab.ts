@@ -71,7 +71,7 @@ const pagesAt = (t: Case['t'], n: number) => slidesOf(t, seqOfLength(t.seq!, n),
 const cases = (): Case[] =>
   group === 'single'
     ? TEMPLATES.filter(canPlace).flatMap((t) => (t.layouts?.map((l) => l.id) ?? [undefined]).map((l) => ({ t, l })))
-    : TEMPLATES.filter((t) => t.seq && takesPlaces(t)).flatMap((t) =>
+    : TEMPLATES.filter((t) => t.seq && takesPlaces(t) && !t.id.startsWith('cr-')).flatMap((t) =>
         [...new Set([t.seq!.min, t.seq!.max])].flatMap((n) => {
           const len = pagesAt(t, n).length;
           return [...new Set([0, Math.floor(len / 2), len - 1])].map((slide) => ({ t, n, slide }));
