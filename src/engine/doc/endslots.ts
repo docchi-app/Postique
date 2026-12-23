@@ -1,6 +1,6 @@
 /*
  * The Product Reel's all-products end page: 2 to 5 products fill the safe height (320 to `foot`). Boxes are 1080x1920 px; words right of centre stop at x 880
- * (the app's right rail). Every photo is at least 456 px wide, its price sits on its corner, and photos take the cell nearest their own shape.
+ * (the app's right rail). Every photo is at least 456 px wide, its name and a small price pill are right under it, and photos take the cell nearest their own shape.
  */
 import type { Layer, PBox } from './types';
 import type { FrameId, Size } from '../../creator/contract';
@@ -9,8 +9,8 @@ const TOP = 320;
 const L = 72;
 const R = 552;
 const G = 26;
-/** The name under a photo: two lines. */
-const NAME = 100;
+/** Under a photo: the name (two lines) and its price. */
+const NAME = 150;
 type Cell = { p: PBox; w: number };
 
 function cells(n: number, foot: number, ratio: number[]): Cell[] {
@@ -36,15 +36,15 @@ function assign(cs: Cell[], ratio: number[]): Cell[] {
   return out;
 }
 
-export function endLayers(n: number, foot: number, ratio: number[], size: Size, frame?: FrameId): Layer[] {
+export function endLayers(n: number, foot: number, ratio: number[], size: Size, nm: { size: number; h: (i: number) => number }, frame?: FrameId): Layer[] {
   const m = Math.min(5, n);
   const k = { S: 0.72, M: 0.86, L: 1 }[size];
   return assign(cells(m, foot, ratio), ratio).flatMap((c, i): Layer[] => {
     const p = { x: c.p.x, y: c.p.y + c.p.h * (1 - k), w: c.p.w * k, h: c.p.h * k };
     return [
       { k: 'photo', box: p, of: 'item', index: i, zoom: 1.06, ...(frame ? { frames: [frame] } : {}) },
-      { k: 'text', field: 'name', of: 'item', item: i, role: 'display', box: { x: c.p.x, y: c.p.y + c.p.h + 14, w: c.w, h: NAME - 14 }, fit: { max: 60, min: 30, lines: 2 } },
-      { k: 'sticker', field: 'price', of: 'item', item: i, shape: 'price', at: { x: p.x + 16, y: p.y + p.h - 72 }, h: 56, solid: true, maxW: c.w - 32 },
+      { k: 'text', field: 'name', of: 'item', item: i, role: 'display', box: { x: c.p.x, y: c.p.y + c.p.h + 10, w: Math.min(328, c.w), h: 9999 }, fit: { max: nm.size, min: 26, lines: 2 } },
+      { k: 'sticker', field: 'price', of: 'item', item: i, shape: 'price', at: { x: c.p.x, y: c.p.y + c.p.h + 16 + nm.h(i) }, h: 42, solid: true, maxW: c.w },
     ];
   });
 }

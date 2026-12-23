@@ -118,7 +118,7 @@ function compileReel(doc: TemplateDoc): Template {
       // With several products (the switch) the end card shows them all.
       const all = !!a.beat?.outro && hasProductSwitch(doc) && c.show?.several === true;
       const shown = !cycle || all ? items : a.beat && items.length ? [items[a.beat.outro ? 0 : a.beat.photo % items.length]] : items.slice(0, 1);
-      const page: PageData = { kind: 'body', index: 0, count: 1, items: shown, again: !!a.beat && a.beat.seg >= items.length, shared: shownText(a.text, c.show), fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };
+      const page: PageData = { kind: 'body', index: 0, count: 1, items: shown, ...(cycle ? { pages: [items] } : {}), again: !!a.beat && a.beat.seg >= items.length, shared: shownText(a.text, c.show), fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };
       a.ctx.save();
       drawPage(a.ctx, doc, doc.body, page, c, th, 0, { t: a.t, beat: a.beat, part: a.part, punch: a.punch });
       a.ctx.restore();

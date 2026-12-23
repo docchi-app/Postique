@@ -989,7 +989,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const setReel = (patch: Partial<ReelChoice>) => {
     const next = { ...(d.reel ?? DEFAULT_REEL), ...patch };
     set((x) => ({ ...x, reel: { ...(x.reel ?? DEFAULT_REEL), ...patch } }));
-    const t = inputTiming({ template: d.tpl, reel: reelOf({ tpl: d.tpl, reel: next }, mctx.beat) });
+    const t = inputTiming({ template: d.tpl, photos: previewPhotos, creator: creatorDraw(d, true), reel: reelOf({ tpl: d.tpl, reel: next }, mctx.beat) });
     const first = t?.cutFrames[1] ?? t?.outroFrame ?? 0;
     replayAt(reducedMotion() ? reelSeconds({ tpl: d.tpl, reel: next }, mctx.beat) : Math.max(0, first / 30 - 0.4));
   };
