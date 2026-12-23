@@ -6,7 +6,7 @@ import { takesEnter } from './enter';
 import { NEEDS_SHARP } from './doc/frames';
 import { cleanText, oneSpaced } from './lines';
 import type { HomePiece, Move } from './moved';
-import { slideView, wordRuns, type RenderInput, type View } from './render';
+import { printKey, slideView, wordRuns, type RenderInput, type View } from './render';
 import { fontPx, type LoggedBox } from './textlog';
 import { graphemes, words } from './text';
 import { defaultSeq, seqFields, seqOfLength, slideOfKey, slidesOf } from './seq';
@@ -50,6 +50,8 @@ export const PLACE_LOCKED = new Set(
     'w5-torn.title w5-torn.date w5-torn.note',
     // Creator, for every format of the post: the badge or tag is sized by the words (`price` everywhere, see `isPlaceLocked`)
     'cr-ba.before cr-ba.after',
+    // on the paper card drawn for it, which would stay behind empty
+    'd-two-days-udaipur.title d-two-days-udaipur.close d-two-days-udaipur.sign',
     // on a stamp; the price badge follows the name
     'cr-restock.word cr-restock.name',
     // rows with a dotted line to the price
@@ -447,7 +449,7 @@ export function forSlide(input: RenderInput, i: On): RenderInput {
 function find(whole: RenderInput, slide?: On): Found {
   const input = settled(forSlide(whole, slide));
   const text = cleanText(input.text, input.wrapped?.keys);
-  const id = JSON.stringify([input.template.id, text, input.wrapped?.keys, input.grid, input.type, input.accent, slide, input.seq, creatorKey(input.creator), input.photos.map((p) => p && [Math.round((p.w / p.h) * 100), !!p.ph])]);
+  const id = JSON.stringify([input.template.id, text, input.wrapped?.keys, input.grid, input.type, input.accent, slide, input.seq, creatorKey(input.creator), input.photos.map((p) => p && [Math.round((p.w / p.h) * 100), !!p.ph]), printKey(input)]);
   const old = found.get(id);
   if (old) return old;
   placeStats.finds++;

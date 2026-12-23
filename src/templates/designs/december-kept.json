@@ -21,13 +21,13 @@
     ] },
     { "parts": [
       {"kind": "strip", "x": -46, "y": 44, "w": 448, "h": 152, "n": 4, "dir": "across", "rot": -0.015},
-      {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "2", "hinglish": "2", "hindi": "2"}, "x": 196, "y": 366, "w": 150, "size": 210, "face": "sans", "weight": 900, "col": "accent"},
+      {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "2", "hinglish": "2", "hindi": "2"}, "x": 196, "y": 366, "w": 150, "size": 210, "min": 40, "face": "sans", "weight": 900, "col": "accent"},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "week two, Goa finally", "hinglish": "doosra hafta, finally Goa", "hindi": "दूसरा हफ़्ता, आख़िर गोवा"}, "x": 24, "y": 410, "w": 310, "size": 24, "face": "sans", "weight": 800}
     ] },
     { "parts": [
       {"kind": "sheet", "x": -14, "y": -30, "w": 400, "h": 520, "col": "#1F3BE0", "rot": -0.015, "paper": true, "shadow": true},
       {"kind": "photo", "frame": "print", "x": 22, "y": 30, "w": 206, "h": 300, "rot": -0.025},
-      {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "3", "hinglish": "3", "hindi": "3"}, "x": 238, "y": 366, "w": 112, "size": 170, "face": "sans", "weight": 900, "col": "#FFFFFF"},
+      {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "3", "hinglish": "3", "hindi": "3"}, "x": 238, "y": 366, "w": 112, "size": 170, "min": 40, "face": "sans", "weight": 900, "col": "#FFFFFF"},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "week three, no voice left", "hinglish": "teesra hafta, gala baith gaya", "hindi": "तीसरा हफ़्ता, गला बैठ गया"}, "x": 24, "y": 410, "w": 310, "size": 24, "face": "sans", "weight": 800, "col": "#FFFFFF"}
     ] },
     { "parts": [

@@ -28,12 +28,13 @@ import { JOB_IDS, DEFAULT_CREATOR_TYPE, TYPE_PAIRS, creatorState, type CreatorSt
  * A record from a NEWER app (version above VERSION) or one of a template this build no longer has is "can't open": the card on Home
  * says so and offers Delete. Home and the list never parse `json`, so one bad record can never break them.
  */
-export const VERSION = 3;
+export const VERSION = 4;
 
 type Json = Record<string, unknown>;
 // v1 → v2 (Creator R1): v2 adds the optional `creator` field. Nothing to rewrite: a v1 record decodes unchanged.
 // v2 → v3 (Creator fix-2): items. An R1 Creator draft is 1 item: its old single-item words are copied to item 1 (`b1.name|price|note`); the old keys stay
 // (a template that has not been ported yet still reads them). Personal drafts are untouched.
+// v3 → v4 (designs, ids `d-…`): nothing to rewrite, the number only makes a build without them answer "newer".
 // Which item field an old single-item key becomes (same name unless listed). Data-driven per template: a key moves only when the template now has
 // `b1.<field>` AND the old key is not a shared field of the template (Offer keeps `title` as its shared "what it covers", so it never becomes b1.name).
 const OLD_ALIAS: Record<string, string> = { title: 'name', sub: 'note' };
@@ -59,13 +60,14 @@ const MIGRATIONS: Record<number, (j: Json) => Json> = {
     const text = (j.text && typeof j.text === 'object' ? j.text : {}) as Record<string, unknown>;
     return { ...j, text: { ...text, ...itemOneOf(text, typeof j.tpl === 'string' ? j.tpl : undefined) } };
   },
+  3: (j) => j,
 };
 
 /**
- * The version a draft is written with: 3 only when it carries the Creator field, else 1, so Personal drafts stay readable by an older build
- * (an OTA rollback, the v3 channel) and only a Creator draft needs the new reader.
+ * The version a draft is written with: 4 for a design (`d-…`), 3 when it carries the Creator field, else 1, so other Personal drafts stay
+ * readable by an older build (an OTA rollback, the v3 channel) and only a draft that needs the new reader asks for it.
  */
-export const versionOf = (d: Pick<Draft, 'creator'>) => (d.creator ? 3 : 1);
+export const versionOf = (d: Pick<Draft, 'creator'> & { tpl: Pick<Draft['tpl'], 'id'> }) => (d.tpl.id.startsWith('d-') ? 4 : d.creator ? 3 : 1);
 
 type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'maybe' | 'focus' | 'sharp' | 'blocky'>;
 type StoredPhoto = { p: string; info?: StoredInfo; cut?: number };

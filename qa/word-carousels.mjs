@@ -3,16 +3,17 @@
  * The main path of words by finger on every carousel, first, middle and last slide, 360 px: tap, drag, pinch, side handle to the next
  * line, undo, swipe, then Save and each saved slide against the screen. Against the dev server:
  *   URL=http://localhost:5199/ node qa/word-carousels.mjs "White room" "Long view" ...   (SHOTS=<dir>: pictures of each step)
+ *   W=412 HI=1: the app in Hindi, give the Hindi names. Also: Put back, and the places after reopening.
  */
 import { differs, save, snap } from './photo-pan/outputs.mjs';
 import { photos, launch, makeChecker, openCard, readDb, URL_ } from './drafts-lib.mjs';
 import { openDraftCard } from './drafts-ui.mjs';
 
 const { st, check } = makeChecker();
-const w = 360;
+const w = Number(process.env.W || 360);
 const names = process.argv.slice(2);
 const part = 'sweep';
-const [h, lang] = [640, process.env.HI ? 'hi' : 'en'];
+const [h, lang] = [w === 360 ? 640 : 915, process.env.HI ? 'hi' : 'en'];
 const { page, errors, close } = await launch({ w, h, dpr: process.env.SHOTS ? 2 : 1, lang });
 const cdp = await page.context().newCDPSession(page);
 const touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
@@ -198,6 +199,14 @@ for (const name of names) {
         await hist(1);
         last = await ring();
       }
+      // Put back ("reset the word"), and undo of it
+      const at_ = await ring();
+      await page.locator('.w-back').first().click();
+      await pause(700);
+      t(`slide ${i}: Put back`, near(await ring(), home, 2), `${say(home)} now ${say(await ring())}`);
+      await hist(0);
+      t(`slide ${i}: undo of Put back`, near(await ring(), at_, 2), `${say(at_)} now ${say(await ring())}`);
+      t(`slide ${i}: redo of the side pull or drag`, near(at_, last, 2), `${say(last)} and ${say(at_)}`);
       // swipe beside the words
       const c = await rect('.preview');
       const y = last.cy > c.cy ? c.y + c.h * 0.15 : c.y + c.h * 0.85;
@@ -223,6 +232,8 @@ for (const name of names) {
       await goTo(i === 0 ? 1 : i - 1);
       await goTo(i);
       await pause(1500);
+      const kept = done.find((d) => d.i === i).last;
+      t(`slide ${i}: reopened, the words are where they were`, near(await ring(), kept, 2), `${say(kept)} now ${say(await ring())}`);
       const s = await slideShot(out[i].url);
       const all = await differs(page, s.url, out[i].url);
       const word = s.box ? await inBox(s.url, out[i].url, s.box) : 0;
