@@ -54,4 +54,8 @@
 - `old.mjs`: 84 older rows, 0 differ. `six.mjs` passes for all six in English and Hindi, 360 px, with typing, leaving and Continue editing (one draft). `ONLY=her-hands node qa/design-engine/editor.mjs` runs one design.
 - Udaipur slide 3 shows `friends-sunset-backs` (the lake photo had birds). The spare `lake-flags` has elephant statues.
 - Open: slow-sunday (an example, not in the app): its torn paper starts at x -8 and shows on the stone slide, and undo after an add or remove gives a different picture.
-- Not run: `drafts.mjs`, `saved.mjs`, swapping one photo, copying a slide by hand in the browser, saved images against the approved pictures.
+- Judge merged (`feat/design-judge-2`). Six yards slide 3: the "2" moved from x 28 to 49, contrast 1.44 → 2.91.
+- `node qa/design-engine/app-saves.mjs` (needs `vite preview` on 4173; about 100 s for all six): uploads each design's example photos, presses Save, checks the files. All six: right count, 2160x2700, in order, not blank. Against the strip with the same photos and crops: mean difference at most 1.24 of 255, at most 0.2 % of pixels far off (limit 0.3 %).
+- The app chooses its own crop for a person's photo, so a saved slide can be framed differently from the approved picture, whose crops were set by hand. Biggest: Six yards slide 3 (loom hands).
+- `drafts.mjs`: 140 of 142. AC1 is the old `data-key null` failure. ONE failed because the test took the first Home card, now a new design with one colour; it takes an older card now and passes 12 of 12 (run alone; the full script was not run again).
+- Left: replace one photo, copy a slide and look at both joins, move one print and save (all by hand in the browser); `saved.mjs`; `bad.mjs` after the merge; slow-sunday, and whether its undo fault can hit the six.
