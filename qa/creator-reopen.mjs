@@ -62,7 +62,7 @@ async function template(v) {
   const buttons = page.locator('.cr-look .lk-row button:not([disabled])');
   const lost = [];
   let n = 0;
-  let last = '';
+  let last = (await record(page)).kept; // the record before the first tap
   for (let i = 0; i < (await buttons.count()); i++) {
     const b = buttons.nth(i);
     if ((await b.getAttribute('aria-pressed')) === 'true') continue;
