@@ -22,13 +22,32 @@ export function cleanBreaks(s: string): string {
 }
 
 /** The number of lines the person typed (1 for no break). */
-export const typedLines = (s: string) => (s.includes('\n') ? Math.min(MAX_LINES, cleanBreaks(s).split('\n').length) : 1);
+export const typedLines = (s: string) => (!s.includes('\n') ? 1 : isWrapped(s) ? s.split('\n').length : Math.min(MAX_LINES, cleanBreaks(s).split('\n').length));
 
-export function cleanText(text: Record<string, string>): Record<string, string> {
+/**
+ * The words of fields with a wrap width (placed.ts `w`), for the frame being drawn: their lines are already decided, so no painter
+ * breaks, caps or cuts them again. Kept as plain letters, line by line: templates change case and add quotes.
+ */
+let own: Set<string> | null = null;
+const plainLines = (s: string) => s.split('\n').map((l) => l.replace(/[^\p{L}\p{M}\p{N}]+/gu, '').toLowerCase()).join('\n');
+export const isWrapped = (s: string) => !!own && own.has(plainLines(s));
+/** Runs `draw` with these words marked as wrapped. */
+export function withWrapped(words: string[] | null, draw: () => void) {
+  const prev = own;
+  own = words?.length ? new Set(words.map(plainLines)) : null;
+  try {
+    draw();
+  } finally {
+    own = prev;
+  }
+}
+
+/** `keep`: fields whose breaks are ours (a wrap width), not typed ones: no cap. */
+export function cleanText(text: Record<string, string>, keep?: string[]): Record<string, string> {
   let out: Record<string, string> | null = null;
   for (const k in text) {
     const v = text[k];
-    if (typeof v === 'string' && hasBreak(v)) (out ??= { ...text })[k] = cleanBreaks(v);
+    if (typeof v === 'string' && hasBreak(v) && !keep?.includes(k)) (out ??= { ...text })[k] = cleanBreaks(v);
   }
   return out ?? text;
 }

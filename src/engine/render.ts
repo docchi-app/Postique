@@ -13,10 +13,10 @@ import { beatClock } from './beat/clock';
 import { activeAt, compose, drift, driftOf, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
 import { strengthOf } from './trans/auto';
 import { markLog, type CreatorDraw } from '../creator/contract';
-import { breaks, cleanText, solve, type Block, type Frame, type Plan } from './lines';
+import { breaks, cleanText, solve, withWrapped, type Block, type Frame, type Plan } from './lines';
 import { beginTextLog, endTextLog, textLog, type LoggedBox } from './textlog';
 import { probe } from './probe';
-import { homePieces, type Edit } from './placed';
+import { homePieces, withWraps, type Edit } from './placed';
 import { withMoves } from './moved';
 import { shrinkLog } from '../templates/wave0/kit';
 import { currentStyle } from './typestyle';
@@ -49,6 +49,8 @@ export type RenderInput = {
   creator?: CreatorDraw;
   /** Where the person dragged the words. Missing means every word is at the template's own place. */
   edit?: Edit;
+  /** Set by the engine only (placed.ts `withWraps`): `text` carries our line breaks for the fields `keys`; `text` here is as typed. */
+  wrapped?: { keys: string[]; text: Record<string, string> };
 };
 
 /** Part of the design to show, in design units. Used to show one carousel slide or puzzle tile. */
@@ -80,7 +82,8 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   // Typed line breaks are tidied for drawing only; `typed` says some field has one (none: nothing below differs).
-  const text = cleanText(input.text);
+  if (input.edit && !input.wrapped && !breaks.collect) input = withWraps(input);
+  const text = cleanText(input.text, input.wrapped?.keys);
   const typed = Object.values(text).some((v) => typeof v === 'string' && v.includes('\n'));
   if (text !== input.text) input = { ...input, text };
   // where the extra lines go, decided once for these words by dry runs of the whole frame
@@ -138,8 +141,8 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       const template = () =>
         input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator, ...(part ? { part } : {}), ...(punch && punch !== 1 ? { punch } : {}) });
       const draw = pieces ? () => withMoves(g, pieces, template) : template;
-      if (typed) withBreaks(g, plan, frameOf(input, w, h), draw);
-      else draw();
+      const wrapped = input.wrapped ? input.wrapped.keys.map((k) => input.text[k]) : null;
+      withWrapped(wrapped, () => (typed ? withBreaks(g, plan, frameOf(input, w, h), draw) : draw()));
     } finally {
       restoreStyle(prevStyle);
       g.restore();
@@ -299,7 +302,7 @@ export function wordRuns(input: RenderInput, texts: { text: Record<string, strin
 function planBreaks(input: RenderInput): Plan {
   let cid = 0;
   if (input.creator) cid = creatorIds.get(input.creator) ?? (creatorIds.set(input.creator, ++creatorSeq), creatorSeq);
-  const key = JSON.stringify([input.template.id, input.text, input.grid, input.type, input.seq, input.accent, input.reel?.len, cid]);
+  const key = JSON.stringify([input.template.id, input.text, input.grid, input.type, input.seq, input.accent, input.reel?.len, cid, input.wrapped?.keys]);
   let plan = plans.get(key);
   if (plan) return plan;
   plan = new Map();

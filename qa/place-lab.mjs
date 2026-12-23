@@ -1,6 +1,6 @@
 /*
  * Dragged words (basic-editing spec, Accept 3a). Against the dev server: npm run dev -- --port 4471, then
- * URL=http://127.0.0.1:4471 node qa/place-lab.mjs [moves] [rules] [outputs] [same] [sheet]   (no name: moves, rules and outputs)
+ * URL=http://127.0.0.1:4471 node qa/place-lab.mjs [moves] [rules] [sizes] [outputs] [same] [sheet]   (no name: moves, rules and outputs)
  * `same` needs OLD=<url> too: the dev server of the build to compare with, with this build's qa/place-hash.ts copied into its qa folder.
  * `sheet` writes pictures to look at into OUT (a folder outside the repo).
  */
@@ -9,7 +9,7 @@ import { chromium } from './drafts-lib.mjs';
 
 const URL_ = process.env.URL || 'http://127.0.0.1:4471';
 const asked = process.argv.slice(2);
-const has = (k) => (asked.length ? asked.includes(k) : ['moves', 'rules', 'outputs'].includes(k));
+const has = (k) => (asked.length ? asked.includes(k) : ['moves', 'rules', 'sizes', 'outputs'].includes(k));
 const proxy = process.env.HTTPS_PROXY;
 const b = await chromium.launch({ args: ['--no-sandbox'], ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) });
 async function open(url, scripts, ready) {
@@ -45,6 +45,12 @@ if (has('rules'))
   jobs.push((async () => {
     const r = await (await lab()).evaluate(() => window.placeLab.rules());
     report('rules (5, 6, 7, 8, 12)', `${r.checks} checks`, r.fails);
+  })());
+if (has('sizes'))
+  jobs.push((async () => {
+    const r = await shards(lab, (p, a) => p.evaluate((a) => window.placeLab.sizes(a), a));
+    const sum = (k) => r.reduce((n, x) => n + x[k], 0);
+    report('sizes (3b: 2, 3, 4, 5)', `${sum('fields')} fields, ${sum('sides')} with side wrap, ${sum('checks')} places`, r.flatMap((x) => x.fails));
   })());
 if (has('same'))
   jobs.push((async () => {

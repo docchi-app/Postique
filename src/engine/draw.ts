@@ -1,4 +1,4 @@
-import { multi, notePhoto, fillLines, typedLines } from './lines';
+import { multi, notePhoto, fillLines, isWrapped, typedLines } from './lines';
 import type { Img } from './types';
 import { fitted, ladder } from './resize';
 import { noteCover, noteMovable } from './luma';
@@ -125,6 +125,7 @@ export function font(ctx: CanvasRenderingContext2D, spec: string) {
 
 /** Splits text into lines that fit `maxW`. Honours line breaks the user typed. */
 export function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  if (isWrapped(text)) return text.split('\n');
   const out: string[] = [];
   for (const para of text.split('\n')) {
     const words = para.split(' ');
@@ -146,7 +147,7 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number):
 /** Cuts text with an ellipsis so it fits `maxW` (`extra` is letter spacing per character). */
 export function ellipsize(ctx: CanvasRenderingContext2D, text: string, maxW: number, extra = 0) {
   const fits = (s: string) => ctx.measureText(s).width + s.length * extra <= maxW;
-  if (fits(text)) return text;
+  if (fits(text) || isWrapped(text)) return text;
   if (isDevanagari(text)) {
     // Cut between letter clusters, never inside one, so no matra is left hanging.
     const g = graphemes(text);

@@ -6,7 +6,7 @@
  * 3:4 profile-grid crop of a 4:5 post (about 11 units each side) and keeps text off the carousel seams.
  */
 import { cover, ellipsize, fitFont, photoIn, wrap } from '../../engine/draw';
-import { MAX_LINES, multi, typedLines } from '../../engine/lines';
+import { isWrapped, MAX_LINES, multi, typedLines } from '../../engine/lines';
 import { photoShape } from '../../engine/luma';
 import type { Img } from '../../engine/types';
 import { isDevanagari, lineScale, measure, paintText, type PaintOpts } from '../../engine/text';
@@ -60,7 +60,8 @@ export function fitLines(
     ctx.font = make(s);
     const lines = wrap(ctx, text, maxW);
     const widest = Math.max(0, ...lines.map((l) => ctx.measureText(l).width));
-    const ok = lines.length <= maxLines && widest <= maxW;
+    // words with a wrap width get their size from outside (engine/placed.ts)
+    const ok = isWrapped(text) || (lines.length <= maxLines && widest <= maxW);
     if (!ok && typed > 1 && s - 2 < min) {
       if (maxLines < MAX_LINES) {
         maxLines = MAX_LINES;
@@ -89,7 +90,7 @@ export function fitLines(
  * on one lonely word ("no hook on slide / 1" becomes "no hook on / slide 1").
  */
 function balance(ctx: CanvasRenderingContext2D, text: string, maxW: number, lines: string[]) {
-  if (lines.length < 2 || text.includes('\n')) return lines;
+  if (lines.length < 2 || text.includes('\n') || isWrapped(text)) return lines;
   let lo = maxW * 0.5;
   let hi = maxW;
   let best = lines;

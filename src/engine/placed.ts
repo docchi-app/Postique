@@ -2,10 +2,12 @@
  * Words the person dragged (basic-editing spec, slice 3a). `Edit` is what a draft keeps; `WordBox` is where the template itself
  * puts the words of one field. A place is absolute, in design units, so words stay where they were put when the text changes.
  */
-import { cleanText } from './lines';
+import { takesEnter } from './enter';
+import { cleanText, oneSpaced } from './lines';
 import type { HomePiece, Move } from './moved';
 import { wordRuns, type RenderInput } from './render';
-import type { LoggedBox } from './textlog';
+import { fontPx, type LoggedBox } from './textlog';
+import { graphemes, words } from './text';
 import { isCarousel, isPuzzle, STORY_H, SLIDE_W, type Template } from './types';
 
 /**
@@ -19,7 +21,7 @@ export type Edit = { v: 1; place: Record<string, Record<string, Placed>> };
 export type WordAlign = 'left' | 'center' | 'right';
 export type Box = { x: number; y: number; w: number; h: number };
 /** One string a template draws for a field: a line, or the whole field. */
-export type WordPiece = Box & { text: string; size: number; align: WordAlign };
+export type WordPiece = Box & { text: string; size: number; align: WordAlign; font?: string; fw?: number };
 /** All words of one field as the template places them, never with the person's move (see `placedBox` for that). */
 export type WordBox = Box & { key: string; align: WordAlign; /** Letter size of the largest piece, in design units. */ size: number; pieces: WordPiece[] };
 
@@ -35,7 +37,15 @@ export const PLACE_LOCKED = new Set(
     'cover.badge sidebyside.labels',
   ].flatMap((s) => s.split(' ')),
 );
+/** Fields that can be moved and sized but get no side handles, besides those that take no Enter (enter.ts). As template.field. */
+export const SIDE_LOCKED = new Set<string>(['glitch.title']);
 export const isPlaceLocked = (templateId: string, key: string) => PLACE_LOCKED.has(`${templateId}.${key}`);
+
+/** Do this field's words get side handles (a wrap width)? */
+export function hasSides(t: Template, key: string) {
+  const f = t.fields.find((x) => x.key === key);
+  return !!f && canPlace(t) && !isPlaceLocked(t.id, key) && !SIDE_LOCKED.has(`${t.id}.${key}`) && takesEnter(t.id, f);
+}
 
 /** Can words be dragged on this template at all? Stories and single posts only: no carousel, puzzle, Creator post or beat reel. */
 export const canPlace = (t: Template) => !isCarousel(t) && !isPuzzle(t) && !t.beat && !t.id.startsWith('cr-');
@@ -66,11 +76,34 @@ export function placeAt(b: WordBox, left: number, top: number, old?: Placed): Pl
   return { ...old, x: r.x + w * share[b.align], y: r.y };
 }
 
+/** The rows of a block: strings side by side (or one over the other, a shadow) are one row. Top to bottom. */
+export function rowsOf(b: WordBox): WordPiece[][] {
+  const rows: WordPiece[][] = [];
+  for (const p of [...b.pieces].sort((q, r) => q.y + q.h / 2 - r.y - r.h / 2)) {
+    const last = rows[rows.length - 1]?.[0];
+    if (last && Math.abs(last.y + last.h / 2 - p.y - p.h / 2) < 0.4 * Math.min(last.size, p.size)) rows[rows.length - 1].push(p);
+    else rows.push([p]);
+  }
+  return rows;
+}
+/** How far each string goes sideways, at home size, so the rows line up as asked. */
+function rowShifts(b: WordBox, al?: WordAlign): Map<WordPiece, number> {
+  const out = new Map<WordPiece, number>();
+  if (al)
+    for (const row of rowsOf(b)) {
+      const x = Math.min(...row.map((q) => q.x));
+      const w = Math.max(...row.map((q) => q.x + q.w)) - x;
+      for (const q of row) out.set(q, b.x + (b.w - w) * share[al] - x);
+    }
+  return out;
+}
+
 /** The strings of a field where they are drawn now. */
 export function placedPieces(b: WordBox, p?: Placed): Box[] {
+  const shift = rowShifts(b, p?.al);
   const r = placedBox(b, p);
   const k = b.w > 0 ? r.w / b.w : 1;
-  return b.pieces.map((q) => ({ x: r.x + (q.x - b.x) * k, y: r.y + (q.y - b.y) * k, w: q.w * k, h: q.h * k }));
+  return b.pieces.map((q) => ({ x: r.x + (q.x + (shift.get(q) ?? 0) - b.x) * k, y: r.y + (q.y - b.y) * k, w: q.w * k, h: q.h * k }));
 }
 
 /**
@@ -167,7 +200,7 @@ export function readEdit(raw: unknown, t: Template): Edit | undefined {
         x: p.x,
         y: p.y,
         ...(num(p.s) && p.s > 0 ? { s: p.s } : {}),
-        ...(num(p.w) && p.w > 0 ? { w: p.w } : {}),
+        ...(num(p.w) && p.w > 0 && num(p.s) && p.s > 0 ? { w: p.w } : {}),
         ...(p.al === 'left' || p.al === 'center' || p.al === 'right' ? { al: p.al } : {}),
       };
     }
@@ -235,8 +268,8 @@ if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdo
 export const placeStats = { finds: 0 };
 
 function find(input: RenderInput): Found {
-  const text = cleanText(input.text);
-  const id = JSON.stringify([input.template.id, text, input.grid, input.type, input.accent, input.photos.map((p) => p && [Math.round((p.w / p.h) * 100), !!p.ph])]);
+  const text = cleanText(input.text, input.wrapped?.keys);
+  const id = JSON.stringify([input.template.id, text, input.wrapped?.keys, input.grid, input.type, input.accent, input.photos.map((p) => p && [Math.round((p.w / p.h) * 100), !!p.ph])]);
   const old = found.get(id);
   if (old) return old;
   placeStats.finds++;
@@ -264,7 +297,7 @@ function find(input: RenderInput): Found {
     const own = plain(text[key]);
     if (own && mine.some((b) => plain(b.text) === own)) for (const b of mine) if (plain(b.text) !== own && plain(b.text).includes(own)) owner.delete(b);
   }
-  const pieces = a.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h, text: b.text, size: b.size ?? 0, align: b.align ?? 'left', key: owner.get(b) }));
+  const pieces = a.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h, text: b.text, size: b.size ?? 0, align: b.align ?? 'left', font: b.font, fw: b.fw, key: owner.get(b) }));
   const boxes = keys.flatMap((key): WordBox[] => {
     const mine = pieces.filter((p) => p.key === key).map(({ key: _, ...p }) => p);
     if (!mine.length) return [];
@@ -273,14 +306,109 @@ function find(input: RenderInput): Found {
     return [{ key, x, y, w: Math.max(...mine.map((p) => p.x + p.w)) - x, h: Math.max(...mine.map((p) => p.y + p.h)) - y, align: mine[0].align, size: Math.max(...mine.map((p) => p.size)), pieces: mine }];
   });
   const out = { boxes, all: pieces };
-  if (found.size > 40) found.clear();
+  if (found.size > 80) found.clear();
   found.set(id, out);
   return out;
 }
 
-/** The boxes of every field with words on the settled frame, where the template puts them. Cached; the person's places never change it. */
+/* ---------- Wrap width ---------- */
+
+let pen: CanvasRenderingContext2D | null = null;
+/** Measures a string as the template draws this piece (its font, case and letter spacing), in design units at letter size `s`. */
+function ruler(q: WordPiece, s: number) {
+  const g = (pen ??= document.createElement('canvas').getContext('2d')!);
+  const upper = q.text !== q.text.toLowerCase() && q.text === q.text.toUpperCase();
+  const parts = (v: string) => (DEVA.test(v) ? words(v) : graphemes(v)).length - 1;
+  const raw = (v: string) => ((g.font = q.font ?? ''), g.measureText(v).width);
+  const n = parts(q.text);
+  const gap = n > 0 && q.fw ? (q.fw - raw(q.text)) / n : 0;
+  const k = s / fontPx(q.font ?? '');
+  return (v: string) => {
+    const x = upper ? v.toUpperCase() : v;
+    return (raw(x) + gap * parts(x)) * k;
+  };
+}
+/** Breaks at spaces only; the person's own breaks stay. */
+function breakAt(text: string, width: number, of: (s: string) => number) {
+  return text
+    .split('\n')
+    .flatMap((para) => {
+      const out: string[] = [];
+      for (const w of oneSpaced(para).split(' ')) {
+        const last = out[out.length - 1];
+        if (last !== undefined && of(`${last} ${w}`) <= width) out[out.length - 1] = `${last} ${w}`;
+        else out.push(w);
+      }
+      return out;
+    })
+    .join('\n');
+}
+
+const biggest = (b: WordBox) => b.pieces.reduce((a, q) => (q.size > a.size ? q : a));
+const withText = (input: RenderInput, text: Record<string, string>, key: string, v: string): RenderInput => {
+  const old = input.wrapped;
+  return { ...input, text: { ...input.text, [key]: v }, wrapped: { keys: [...(old?.keys ?? []), key], text: old?.text ?? text } };
+};
+const wraps = new Map<string, string | null>();
+if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdone', () => wraps.clear());
+
+/** The words of a field with our breaks for its size and wrap width; null when the template's own lines stay. */
+function wrapOf(base: RenderInput, b: WordBox, p: Placed): string | null {
+  if (!p.s || !hasSides(base.template, b.key)) return null;
+  // sized words without a width of their own still never run out of the picture
+  if (!p.w && b.w * (p.s / b.size) <= PLACE_AREA.w + 1) return null;
+  const width = Math.min(p.w ?? PLACE_AREA.w, PLACE_AREA.w);
+  const text = base.text[b.key];
+  const q = biggest(b);
+  const id = JSON.stringify([base.template.id, base.grid, base.type, b.key, text, q.font, q.fw, q.text, q.size, p.s, width]);
+  const old = wraps.get(id);
+  if (old !== undefined) return old;
+  const of = ruler(q, p.s);
+  let out = breakAt(text, width + 0.5, of);
+  // what the template really draws has the last word: a template may set the lines in another font or add marks
+  for (let i = 0, aim = width; i < 4; i++) {
+    const now = find(withText(base, base.text, b.key, out)).boxes.find((x) => x.key === b.key);
+    const w = now ? now.w * (p.s / now.size) : 0;
+    if (w <= width + 1) break;
+    aim *= Math.min(0.97, width / w);
+    const next = breakAt(text, aim, of);
+    if (next === out && !out.split('\n').some((l) => l.includes(' '))) break;
+    out = next;
+  }
+  if (wraps.size > 300) wraps.clear();
+  wraps.set(id, out);
+  return out;
+}
+
+/** The input with line breaks put into the words of every field that has a wrap width. The same input when there is none. */
+export function withWraps(input: RenderInput): RenderInput {
+  const mine = input.edit?.place[placeLayout(input)];
+  if (!mine || input.wrapped || !canPlace(input.template) || !Object.values(mine).some((p) => p.s)) return input;
+  const base = { ...input, text: cleanText(input.text) };
+  let out = input;
+  for (const b of find(base).boxes) {
+    const p = Object.hasOwn(mine, b.key) ? mine[b.key] : undefined;
+    const v = p ? wrapOf(base, b, p) : null;
+    if (v !== null) out = withText(out, input.text, b.key, v);
+  }
+  return out;
+}
+
+/** The boxes as drawn with the wraps of `input.edit`, and where the template puts the words without any. */
+function homes(input: RenderInput): { base: Found; now: Found; wrapped: string[] } {
+  const w = withWraps(input);
+  const base = find({ ...w, text: w.wrapped?.text ?? w.text, wrapped: undefined });
+  return { base, now: w.wrapped ? find(w) : base, wrapped: w.wrapped?.keys ?? [] };
+}
+
+/**
+ * The boxes of every field with words on the settled frame, where the template puts them. Cached; a dragged place never changes them.
+ * A field with a wrap width is given with its own lines, so pass the input with the `edit` that `placedBox` is asked about.
+ */
 export function wordBoxes(input: RenderInput): WordBox[] {
-  return canPlace(input.template) ? find(input).boxes : [];
+  if (!canPlace(input.template)) return [];
+  const { base, now, wrapped } = homes(input);
+  return base.boxes.map((b) => (wrapped.includes(b.key) ? (now.boxes.find((x) => x.key === b.key) ?? b) : b));
 }
 
 /** For `renderFrame`: every string of the frame with the move of its field. Null when no word of this layout was dragged. */
@@ -289,13 +417,103 @@ export function homePieces(input: RenderInput): HomePiece[] | null {
   if (!mine || !canPlace(input.template)) return null;
   const keys = Object.keys(mine).filter((k) => !isPlaceLocked(input.template.id, k));
   if (!keys.length) return null;
-  const { boxes, all } = find(input);
-  const moves = new Map<string, Move>();
-  for (const b of boxes) {
-    if (!keys.includes(b.key)) continue;
-    const r = placedBox(b, mine[b.key]);
+  const { base, now, wrapped } = homes(input);
+  const moves = new Map<string, (p: WordPiece) => Move>();
+  for (const b of now.boxes) {
+    const own = keys.includes(b.key);
+    // more lines in one field make some templates shift another: that one stays where it was
+    const was = wrapped.includes(b.key) ? b : (base.boxes.find((x) => x.key === b.key) ?? b);
+    if (!own && (was === b || isPlaceLocked(input.template.id, b.key) || was.pieces.length !== b.pieces.length)) continue;
+    const r = own ? placedBox(was, mine[b.key]) : was;
     const k = b.w > 0 ? r.w / b.w : 1;
-    moves.set(b.key, { k, x: r.x - k * b.x, y: r.y - k * b.y });
+    if (!own && Math.abs(r.x - b.x) + Math.abs(r.y - b.y) + Math.abs(k - 1) < 0.05) continue;
+    const shift = rowShifts(b, own ? mine[b.key].al : undefined);
+    moves.set(b.key, (p) => ({ k, x: r.x + k * ((shift.get(p) ?? 0) - b.x), y: r.y - k * b.y, ...(own ? { key: b.key } : {}) }));
   }
-  return moves.size ? all.map((p) => ({ ...p, move: p.key ? moves.get(p.key) : undefined })) : null;
+  if (!moves.size) return null;
+  // the pieces of `all` are copies: find each one's twin in its box
+  return now.all.map((p) => {
+    const twin = p.key ? now.boxes.find((b) => b.key === p.key)?.pieces.find((q) => q.x === p.x && q.y === p.y && q.text === p.text) : undefined;
+    return { ...p, move: p.key ? moves.get(p.key)?.(twin ?? p) : undefined };
+  });
+}
+
+/* ---------- For the screen: size, side handles, line up ---------- */
+
+const fieldBox = (input: RenderInput, key: string, p: Placed | undefined) => wordBoxes({ ...input, edit: withPlace(input, key, p) }).find((b) => b.key === key);
+/** The smallest letter: 26 px in the saved file (1080 px across). */
+export const MIN_LETTER = (26 * SLIDE_W) / 1080 + 0.01;
+
+/** The letter size a field has now. */
+export const sizeNow = (b: WordBox, p?: Placed) => p?.s ?? b.size;
+
+/** Smallest and largest letter size of a field, with the wrap width it has now. Looks a few times: ask once, when a pinch or drag of a corner starts. */
+export function sizeRange(input: RenderInput, key: string): { min: number; max: number } | null {
+  const p = placeOf(input, key);
+  const home = fieldBox(input, key, undefined);
+  if (!home) return null;
+  const small = Math.min(...home.pieces.map((q) => q.size));
+  const min = (MIN_LETTER * home.size) / small;
+  const room = Math.min((PLACE_AREA.w * home.size) / home.w, (PLACE_AREA.h * home.size) / home.h);
+  let max = Math.min(home.size * 6, p?.w ? home.size * 6 : room);
+  if (p?.w) {
+    const fits = (s: number) => {
+      const at = { ...p, s };
+      const b = fieldBox(input, key, at);
+      const r = b && placedBox(b, at);
+      return !!r && r.w <= Math.max(p.w!, PLACE_AREA.w) + 0.5 && r.h <= PLACE_AREA.h + 0.5;
+    };
+    if (!fits(max)) {
+      let lo = min;
+      for (let i = 0; i < 9; i++) {
+        const mid = (lo + max) / 2;
+        if (fits(mid)) lo = mid;
+        else max = mid;
+      }
+      max = lo;
+    }
+  }
+  return { min, max: Math.max(min, max) };
+}
+
+/** The place of a field at letter size `s`, grown or shrunk around the middle of its box. Pass the `range` asked at the start of the gesture. */
+export function resized(input: RenderInput, key: string, s: number, range = sizeRange(input, key)): Placed | undefined {
+  const p = placeOf(input, key);
+  const b = fieldBox(input, key, p);
+  if (!b || !range) return p;
+  const from = placedBox(b, p);
+  const mid = { x: from.x + from.w / 2, y: from.y + from.h / 2 };
+  const next: Placed = { ...(p ?? { x: 0, y: 0 }), s: Math.min(Math.max(s, range.min), range.max) };
+  const to = fieldBox(input, key, next) ?? b;
+  const r = placedBox(to, next);
+  return placeAt(to, mid.x - r.w / 2, mid.y - r.h / 2, next);
+}
+
+/** Narrowest (the longest word) and widest wrap width of a field at the size it has now. Null: no side handles. */
+export function widthRange(input: RenderInput, key: string): { min: number; max: number } | null {
+  const p = placeOf(input, key);
+  const b = hasSides(input.template, key) ? fieldBox(input, key, p) : undefined;
+  if (!b) return null;
+  const of = ruler(biggest(b), sizeNow(b, p));
+  return { min: Math.min(PLACE_AREA.w, Math.max(...oneSpaced(input.text[key]).split(' ').map(of))), max: PLACE_AREA.w };
+}
+
+/** The place of a field after its `side` was pulled so the wrap width is `w`: the letters keep their size, the other side and the top stay. */
+export function pulled(input: RenderInput, key: string, side: 'left' | 'right', w: number, range = widthRange(input, key)): Placed | undefined {
+  const p = placeOf(input, key);
+  const b = fieldBox(input, key, p);
+  if (!b || !range) return p;
+  const from = placedBox(b, p);
+  const next: Placed = { ...(p ?? { x: 0, y: 0 }), s: sizeNow(b, p), w: Math.min(Math.max(w, range.min), range.max) };
+  const to = fieldBox(input, key, next) ?? b;
+  const r = placedBox(to, next);
+  return placeAt(to, side === 'right' ? from.x : from.x + from.w - r.w, from.y, next);
+}
+
+/** Can the rows of this block be lined up (two or more)? */
+export const hasRows = (b: WordBox) => rowsOf(b).length > 1;
+/** The place of a field with its rows lined up; the box stays. */
+export function linedUp(b: WordBox, p: Placed | undefined, al: WordAlign): Placed {
+  const r = placedBox(b, p);
+  return placeAt(b, r.x, r.y, { ...(p ?? { x: 0, y: 0 }), al });
 }

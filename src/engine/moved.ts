@@ -7,7 +7,7 @@
 import { fontPx, reachDown, reachUp, textLog } from './textlog';
 
 /** `p` becomes `k * p + (x, y)`, in design units. */
-export type Move = { k: number; x: number; y: number };
+export type Move = { k: number; x: number; y: number; /** The field, when the person placed it (none: words kept where they were). */ key?: string };
 /** A string of the settled frame: its box at home, and the move of its field (none: a fixed label, or words left where they are). */
 export type HomePiece = { text: string; x: number; y: number; w: number; h: number; size: number; move?: Move };
 
