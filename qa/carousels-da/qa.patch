@@ -1,0 +1,72 @@
+diff --git a/qa/harness.ts b/qa/harness.ts
+index 69db19b..74f69e3 100644
+--- a/qa/harness.ts
++++ b/qa/harness.ts
+@@ -17,6 +17,7 @@ import { boundaries } from '../src/engine/beat/plan';
+ import type { BeatSource, ReelLen, TransitionId } from '../src/engine/beat/types';
+ import { fontsReady } from '../src/engine/fonts';
+ import { clearSceneCache } from '../src/engine/scenes';
++import { neutralImg } from '../src/engine/neutral';
+ import { loadSamples, planTiers, sampleImg, sampleImgs, SAMPLES } from '../src/engine/samples';
+ import { probeSlots } from '../src/engine/softphotos';
+ import { placeholderImg } from '../src/engine/placeholder';
+@@ -124,6 +125,11 @@ function photosFor(tpl: Template, useReal: boolean, seq?: SeqSlide[]): Img[] {
+   return out;
+ }
+ 
++function blurOf(k: string, a: Args): Img {
++  const tpl = tplOf(a.id);
++  return neutralImg(real.get(k) ?? null, tpl.light !== false, tpl.accents[0]);
++}
++
+ function inputOf(a: Args): RenderInput {
+   const tpl = tplOf(a.id);
+   const seq = seqOf(tpl, a.bodies);
+@@ -136,7 +142,7 @@ function inputOf(a: Args): RenderInput {
+   if (grid && a.layout) grid.layout = a.layout;
+   return {
+     template: tpl,
+-    photos: photosFor(tpl, !!a.real, seq).map((p, i) => (a.use?.[i] === 'ph' ? placeholderImg(i) : a.use?.[i] ? real.get(a.use[i]!) ?? p : p)),
++    photos: photosFor(tpl, !!a.real, seq).map((p, i) => (a.use?.[i] === 'ph' ? placeholderImg(i) : a.use?.[i]?.startsWith('blur:') ? blurOf(a.use[i]!.slice(5), a) : a.use?.[i] ? real.get(a.use[i]!) ?? p : p)),
+     text,
+     accent: a.color ?? (a.accent === undefined && look?.accent ? look.accent : tpl.accents[a.accent ?? 0]),
+     watermark: !!a.watermark,
+@@ -198,6 +204,7 @@ async function markerClip(a: { seconds?: number }) {
+ }
+ 
+ const qa = {
++  async tb(a: Args) { const m = await import('../src/engine/safezones'); return (m as any).textBoxes(inputOf(a), STILL_TIME); },
+   LONG_EN,
+   LONG_HI,
+   STILL_TIME,
+@@ -408,14 +415,16 @@ const qa = {
+   async pack(id: PackId) {
+     return ensurePack(id);
+   },
+-  async addPhoto(key: string, b64: string) {
++  async addPhoto(key: string, b64: string, faces?: any[]) {
+     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+     const bmp = await createImageBitmap(new Blob([bin]));
+     const c = document.createElement('canvas');
+     c.width = bmp.width;
+     c.height = bmp.height;
+     c.getContext('2d')!.drawImage(bmp, 0, 0);
+-    real.set(key, { el: c, w: c.width, h: c.height });
++    const im: any = { el: c, w: c.width, h: c.height };
++    if (faces) { const n = faces.length; im.info = { ow: im.w, oh: im.h, state: 'done', refine: 'none', kind: 'face', faces, focus: { x: faces.reduce((q: number, f: any) => q + f.x + f.w / 2, 0) / n, y: faces.reduce((q: number, f: any) => q + f.y + f.h / 2, 0) / n } }; }
++    real.set(key, im);
+   },
+   /** Every story template (or every template with `all`) with its layouts and fields. */
+   list(all = false) {
+diff --git a/src/engine/draw.ts b/src/engine/draw.ts
+index ee9995c..af1103c 100644
+--- a/src/engine/draw.ts
++++ b/src/engine/draw.ts
+@@ -81,6 +81,7 @@ export function cover(
+   const c = cropFor(img, dw, dh, w, h, fy, fx);
+   const dx = x + (w - dw) * c.fx;
+   const dy = y + (h - dh) * c.fy;
++  (globalThis as any).__cv?.push({ f: (img.info as any)?.faces, id: (img as any).key, m: [m.a, m.b, m.c, m.d, m.e, m.f], dx, dy, dw, dh, x, y, w, h });
+   noteCover(img, m, dx, dy, dw, dh, x, y, w, h);
+   ctx.drawImage(pic.el, dx, dy, dw, dh);
+ }
