@@ -1,27 +1,30 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-23 ~20:00 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . Six child sessions, listed under "Running".
+Updated 2026-12-23 ~21:00 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . One child session running.
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (started 23 Dec ~19:50 IST; each reports to the lead)
-- Reel fixes from the owner's two recordings, feat/reel-fixes from main: 3a session_01DKV8rjH1hRF66MyQwwPCoG (last page, real photos, suites) + 3b session_01DKV8rfv2YwDWhGMQ2ELLL6 (phone editor, saved video); code @ f43cc31, handoff/reel-fixes.md on the branch. Photo size and Motion do nothing in the Product reel, chip under the song button, words off the edge on cuts, empty space, last page, pacing; Photo dump words move with the photo. Bug fixes: main once passed.
-- Carousels fixes (design DA report on da/carousels-design; no redesign): A done @ 5453e5d7 (M2-M8; qa/seq-saved.mjs 56/56, seq-editor 57/57). C handed off @ 09f44bef (crop merged, prints moved, not checked by eye). Now on feat/carousels-1: D1 session_01DKV8rhdKG6im873Vd5U14T (crop code only; rule: main face whole in its box, then clear of the join, then other faces) and D2 session_01DKV8rjcMY6dvW9mGmRMToT (wave5 files, looks at all 12, owner's two sheets on design/carousels-final). Review DA done (report on da/carousels-review). Editor bugs, fix/editor-taps from main: session_01DKV8rkGagG8vW5BWbBeSeh (Words chips jump back after adding a slide, LIVE on main; a tap picks the first text, not the nearest; editor flow of all 12). Then lead looks, owner sees all 12 and says OK, main.
-- Photo drag done: feat/edit-photo @ a4c1b39, 9 of 10 Accept lines pass. Line 7 (lag) fails in the emulated slow phone (carousel drag median 83 ms a frame, 67 at rest, also before this slice; no GPU there): judge on a real phone in the test app. Reel thumbnail not checked.
-- New lines, feat/basic-editing: look and judge session_01DKV8rhq6vzBUAAfibtuBiX; behaviour checks all passed @ 8b6ba3e7 (Accept 1a 4 and 6-10; line 11 is the lead's, on a phone).
+## Running
+- Reel fixes, feat/reel-fixes: 3a done @ d88448e6 (last page, real photos, Status layout, suites pass). 3b session_01DKV8rfv2YwDWhGMQ2ELLL6 still on it (phone editor, Motion, chip under the song button, saved MP4). Then lead looks → main (bug fix, no owner OK needed). Not checked: live Home feed; Status with 2 products a page.
+
+## Done 23 Dec, on main
+Editor taps (fix/editor-taps @ 228cb11): slide chips stay put after adding a slide; a tap opens the nearest words. qa/editor-taps.mjs 5/5, drafts 151 ok + known AC1.
 
 ## In progress: photo carousels batch 1 (D-100)
-12 designs, ids w5-*, branch feat/carousels-1 @ 09f44bef; the older a6c431e3 is inside feat/basic-editing. Owner keeps all 12.
-Owed before main: Home speed with 35 cards (4x CPU, noisy), Hindi native read, real phone, swipe video check, owner OK.
+12 designs, ids w5-*, feat/carousels-1 @ 4fc53168. Fixes done, lead looked at all 12, both sheets (design/carousels-final, sheet/) sent to the owner 23 Dec ~21:00 IST: WAITING FOR THE OWNER'S OK, then main.
+Owed before main: merge main in (regenerate worker/ids.json + first-seen.json with the release day), Home speed with 35 cards. Owed after: Hindi native read, real phone, swipe video check.
+Known limits: Photo on photo cuts a face at the far right of a wide photo just before the closing slide; some prints cover part of a face behind them; very long Hindi captions end in "…" in Photo on photo, Photo issue, White room; notification names differ from card names for 3 (homeSplit.ts NOTIF_NAME).
 Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
 
 ## In progress: basic editing (D-101, D-102)
-Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). Branch feat/basic-editing @ 38755342 = carousels + R1 candidate + main + slice 1a (Enter makes a new line; lab 567 tries, 0 fail).
-Slice 1b built @ b45afe1: Accept 1a 1 passed (0 pixel differences), lead approved the ONE_LINE list. Accept 11 (Android Enter and the tick) not checked yet. Next: merge main and feat/edit-photo into feat/basic-editing → one test app.
+Owner approved, Plan DA done (5 STOPs, all in features/basic-editing-spec.md). feat/basic-editing @ fee579f8 = main + new lines (1a, 1b) + photo drag (feat/edit-photo a4c1b39) + older carousels. On the merge: enter-ui 40/40, seq-editor 57/57, photo-pan parts pass, drafts 151 ok + known AC1.
+Next: merge carousels-1, reel-fixes and main in → android.yml → one test app for the owner. To judge on a phone: Android Enter and the tick (Accept 11), photo drag smoothness (emulated slow phone 83 ms a frame, 67 at rest).
+Open by eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd line rises onto the sample face. Reel thumbnail with a moved photo not checked.
 Then 3a → 3b → Aa → 4 → 6, each in its own SESSION with the counter (owner, 22 Dec). Review DA before main.
 
 ## Next release list
+- First-open photo hint pulse never shows (.preview-canvas is a div). creator-b0 (2) and creator-a A6 checks fail on main too. w5-over uses one colour only.
 - New In (cr-newin): the caption reads draft key `name`, not the typed `b1.name`, so a typed item name may not reach the caption. Seen in code, not checked on main.
 - CI: the smoke emulator hangs on most runs; find out why or replace it.
 - qa/drafts.mjs AC1 (drafts identical after a cold start) stops early on main: it looks for tool tabs some templates no longer show. Update the test. qa/drafts-export.mjs is old too (expects 23 photos, Photo dump now takes 13); with 13 the restored draft exports byte-identical files on main, AC6 times out, cause not checked. trending.test.mjs hangs after 9 ok.
