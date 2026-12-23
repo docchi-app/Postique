@@ -54,7 +54,7 @@ const atOf = (moves: Move[], i: number) => {
   const mine = moves.filter((m) => m.group.includes(i));
   return mine.length ? Object.fromEntries(mine.map((m) => [m.key, Math.round(m.by * 100) / 100])) : undefined;
 };
-type Answer = { faces: unknown[]; pins: string; prev?: FreePart[]; next?: FreePart[]; i: number; n: number; out: FreePart[]; moves: Move[] };
+type Answer = { faces: unknown[]; maybe: unknown[]; pins: string; prev?: FreePart[]; next?: FreePart[]; i: number; n: number; out: FreePart[]; moves: Move[] };
 type Own = { /** Names the slide of the design. */ id: string; /** The parts as the designer placed them. */ drawn: FreePart[] };
 const kept = new WeakMap<FreePart[], Answer[]>();
 const STEP = 6;
@@ -66,15 +66,16 @@ const GAP = 18;
  * Only `pullBack` still moves it, when it would cover the words of a new neighbour.
  */
 export function clearJoins(a: SlideArgs, parts: FreePart[], photos: (Img | undefined)[], prev: Neighbour | undefined, next: Neighbour | undefined, own: Own): { parts: FreePart[]; moves: Move[] } {
-  const faces = photos.map((p) => (p?.info && p.info.state !== 'pending' && p.info.faces.length ? p.info.faces : undefined));
+  const seen = (list: 'faces' | 'maybe') => photos.map((p) => (p?.info && p.info.state !== 'pending' && p.info[list]?.length ? p.info[list] : undefined));
+  const [faces, maybe] = [seen('faces'), seen('maybe')];
   const pins = photos.map((p) => (p?.pan ? JSON.stringify(p.pan.at ?? {}) : '')).join();
-  if (!faces.some(Boolean) && !pins.includes(':')) return { parts, moves: [] };
+  if (!faces.some(Boolean) && !maybe.some(Boolean) && !pins.includes(':')) return { parts, moves: [] };
   // pullBack gives the same array for the same slides, so an answer is kept by slide order, photos and faces.
   const list = kept.get(parts) ?? [];
   if (!list.length) kept.set(parts, list);
-  let hit = list.find((h) => h.i === a.i && h.n === a.n && h.pins === pins && h.prev === prev?.parts && h.next === next?.parts && h.faces.every((f, k) => f === faces[k]));
+  let hit = list.find((h) => h.i === a.i && h.n === a.n && h.pins === pins && h.prev === prev?.parts && h.next === next?.parts && h.faces.every((f, k) => f === faces[k]) && h.maybe.every((f, k) => f === maybe[k]));
   if (!hit) {
-    hit = { faces, pins, prev: prev?.parts, next: next?.parts, i: a.i, n: a.n, out: parts, moves: [] };
+    hit = { faces, maybe, pins, prev: prev?.parts, next: next?.parts, i: a.i, n: a.n, out: parts, moves: [] };
     look(a, hit, parts, photos, prev, next, own);
     if (list.length > 12) list.shift();
     list.push(hit);
@@ -124,14 +125,14 @@ function look(a: SlideArgs, hit: Answer, parts: FreePart[], photos: (Img | undef
     if (by && img && areaOf(p).x0 === areaOf(own.drawn[i]).x0) return move(i, groupOf(i, hit.out.map(areaOf)), by, shot);
     const area = areaOf(p);
     const side = area.x1 > SLIDE_W + 2 && next ? 1 : area.x0 < -2 && prev ? -1 : 0;
-    if (!side || !hit.faces[shot] || !onTop(p) || hit.moves.some((m) => m.group.includes(i))) return;
+    if (!side || !(hit.faces[shot] || hit.maybe[shot]) || !onTop(p) || hit.moves.some((m) => m.group.includes(i))) return;
     const harm = (by: number, out: FreePart[]) => {
       const q = shift(p, by) as PhotoPart;
       const g = frameOf(q, img!, x);
-      return findPlace(img!.info!.faces, g, nearOf(a, out, prev, next)(i), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (p.fy ?? 0.4) }).harm;
+      return findPlace(img!.info!.faces, g, nearOf(a, out, prev, next)(i), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (p.fy ?? 0.4) }, true, img!.info!.maybe);
     };
     const now = harm(0, hit.out);
-    if (now.head < 0.1) return;
+    if (now.harm.head < 0.1) return;
     const areas = hit.out.map(areaOf);
     const group = groupOf(i, areas);
     if (group.some((j) => held.has(j))) return;
@@ -166,19 +167,31 @@ function look(a: SlideArgs, hit: Answer, parts: FreePart[], photos: (Img | undef
       return words > 40 || share > 0.15 ? Infinity : share;
     };
     const past = side > 0 ? area.x1 - SLIDE_W : -area.x0;
-    let best = { by: 0, cost: now.head };
-    for (let d = STEP; d < SLIDE_W; d += STEP)
-      for (const by of [-side * d, side * d]) {
-        // Never further than whole on one side, and always most of it on its own slide or the next.
-        const to = { x0: area.x0 + by, x1: area.x1 + by };
-        if (by * side < 0 ? d > past + STEP + 6 : side > 0 ? to.x0 > SLIDE_W : to.x1 < 0) continue;
-        if (to.x0 < -SLIDE_W || to.x1 > SLIDE_W * 2 || (!prev && to.x0 < Math.min(area.x0, 0)) || (!next && to.x1 > Math.max(area.x1, SLIDE_W))) continue;
-        const c = covers(by) + crowd(by);
-        const price = 0.06 + (0.3 * d) / SLIDE_W + c;
-        if (price >= best.cost) continue;
-        const cost = harm(by, hit.out.map((o, j) => (group.includes(j) ? shift(o, by) : o))).head + price;
-        if (cost < best.cost - 1e-6) best = { by, cost };
-      }
+    type Found = ReturnType<typeof harm>;
+    /** The best move, from `best` on. `limit`: the most it may cover. `rate`: null when a place is not allowed. */
+    const search = (best: { by: number; cost: number; at: Found }, limit: number, rate: (h: Found) => number | null) => {
+      for (let d = STEP; d < SLIDE_W; d += STEP)
+        for (const by of [-side * d, side * d]) {
+          // Never further than whole on one side, and always most of it on its own slide or the next.
+          const to = { x0: area.x0 + by, x1: area.x1 + by };
+          if (by * side < 0 ? d > past + STEP + 6 : side > 0 ? to.x0 > SLIDE_W : to.x1 < 0) continue;
+          if (to.x0 < -SLIDE_W || to.x1 > SLIDE_W * 2 || (!prev && to.x0 < Math.min(area.x0, 0)) || (!next && to.x1 > Math.max(area.x1, SLIDE_W))) continue;
+          const over = covers(by);
+          if (over > limit) continue;
+          const price = 0.06 + (0.3 * d) / SLIDE_W + over + crowd(by);
+          if (price >= best.cost) continue;
+          const at = harm(by, hit.out.map((o, j) => (group.includes(j) ? shift(o, by) : o)));
+          const bad = rate(at);
+          if (bad !== null && bad + price < best.cost - 1e-6) best = { by, cost: bad + price, at };
+        }
+      return best;
+    };
+    let best = { by: 0, cost: now.sure.head, at: now };
+    if (now.sure.head >= 0.1) best = search(best, 1, (h) => h.sure.head);
+    // Then the boxes that may be no face: nothing else may pay for them, so no more is covered and no sure face is worse off.
+    const { by: was, at: got } = best;
+    if (got.harm.head - got.sure.head >= 0.1 && !group.some((j) => j !== i && parts[j].kind === 'photo'))
+      best = search({ ...best, cost: best.cost + got.harm.head - got.sure.head }, was ? covers(was) : 0, (h) => (h.sure.head > got.sure.head + 1e-6 ? null : h.harm.head));
     if (!best.by) return;
     move(i, group, best.by, shot);
   });

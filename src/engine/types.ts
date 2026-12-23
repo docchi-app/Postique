@@ -75,6 +75,8 @@ export type PhotoInfo = {
   /** What `focus` came from: a face finder, the busiest part of the picture, or nothing found. */
   kind: 'none' | 'face' | 'saliency';
   faces: Face[];
+  /** Boxes the finder is less sure of (a turned or half-hidden face, or a patch that looks like one). Only designs read them, and only after `faces`. */
+  maybe?: Face[];
   /** The point to keep in frame (0..1 of the picture). */
   focus: { x: number; y: number } | null;
   /** Variance of the Laplacian on a fixed-size grey copy; higher is sharper. */

@@ -1,4 +1,4 @@
-import { mainFaces } from './crop';
+import { mainFaces, maybeFaces } from './crop';
 import { isNative } from '../platform';
 import { noteFaceFinder } from '../platform/measure';
 import { notifyInfo } from './quality';
@@ -172,12 +172,12 @@ function centre(faces: Face[]) {
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 function setFaces(info: PhotoInfo, faces: Face[]) {
-  const clean = mainFaces(
-    faces
-      .map((f) => ({ ...f, x: clamp01(f.x), y: clamp01(f.y), w: Math.min(f.w, 1), h: Math.min(f.h, 1) }))
-      .filter((f) => f.w > 0.01 && f.h > 0.01),
-  );
+  const all = faces
+    .map((f) => ({ ...f, x: clamp01(f.x), y: clamp01(f.y), w: Math.min(f.w, 1), h: Math.min(f.h, 1) }))
+    .filter((f) => f.w > 0.01 && f.h > 0.01);
+  const clean = mainFaces(all);
   info.faces = clean;
+  info.maybe = maybeFaces(all, clean);
   info.focus = centre(clean);
   info.kind = clean.length ? 'face' : 'none';
 }

@@ -7,11 +7,11 @@ import { compileDesign } from '../../src/engine/design/compile';
 import type { Design } from '../../src/engine/design/types';
 import { studyRecs } from '../../src/engine/luma';
 import { renderFrame } from '../../src/engine/render';
-import type { Img } from '../../src/engine/types';
+import type { Face, Img } from '../../src/engine/types';
 import { FACES, allFaces } from './faces';
 import { draw } from './show.ts';
 
-export type Cut = { photo: string; face: number; known: boolean; how: 'join' | 'edge' | 'end' | 'under'; slides: string; part: number; /** Through the eyes, nose or mouth. */ core: boolean; w: number; note: string };
+export type Cut = { photo: string; face: number; known: boolean; /** Among the faces the finder is sure of. */ sure: boolean; how: 'join' | 'edge' | 'end' | 'under'; slides: string; part: number; /** Through the eyes, nose or mouth. */ core: boolean; w: number; note: string };
 const G = 24;
 
 export async function cuts(d: Design, k = 1, seq?: never): Promise<{ faces: number; cut: Cut[] }> {
@@ -72,8 +72,10 @@ export async function cuts(d: Design, k = 1, seq?: never): Promise<{ faces: numb
       const box = r.a * r.bx + r.c * (r.by + r.bh / 2) + r.e;
       const slides = on.size ? [...on.keys()].sort().join('/') : `${Math.max(1, Math.min(n, Math.floor((box + (r.a * r.bw) / 2) / 360) + 1))}`;
       const info = photos[r.slot].info!;
-      const known = info.faces.some((q) => Math.abs(q.x + q.w / 2 - f.x - f.w / 2) < f.w / 2 && Math.abs(q.y + q.h / 2 - f.y - f.h / 2) < f.h / 2);
-      const base = { photo: FACES[at].id, face: fi, known, slides, w: Math.round(x1 - x0), note: `${info.kind}, box ${Math.round(r.bw)}x${Math.round(r.bh)}, zoom ${r.joinZ}` };
+      const has = (l: Face[]) => l.some((q) => Math.abs(q.x + q.w / 2 - f.x - f.w / 2) < f.w / 2 && Math.abs(q.y + q.h / 2 - f.y - f.h / 2) < f.h / 2);
+      const sure = has(info.faces);
+      const known = sure || has(info.maybe ?? []);
+      const base = { photo: FACES[at].id, face: fi, known, sure, slides, w: Math.round(x1 - x0), note: `${info.kind}, box ${Math.round(r.bw)}x${Math.round(r.bh)}, zoom ${r.joinZ}` };
       if (seen && on.size > 1) {
         const less = seen - Math.max(...on.values());
         const m = [...mid.values()];

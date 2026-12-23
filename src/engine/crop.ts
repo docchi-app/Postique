@@ -44,7 +44,7 @@ export const cropLive = { on: false, now: 0 };
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const easeOut = (x: number) => 1 - Math.pow(1 - clamp(x), 3);
 
-type Cfg = { faces: Face[] | null; sal: { x: number; y: number } | null; bias: CropBias };
+type Cfg = { faces: Face[] | null; /** Read by designs only (`solveNear`). */ maybe: Face[] | null; sal: { x: number; y: number } | null; bias: CropBias };
 type Iv = { a: number; b: number };
 
 /** How far past a face the window should reach: hair above, a little under the chin, a little to each side. */
@@ -68,6 +68,16 @@ export function mainFaces(faces: Face[]): Face[] {
   if (best < MIN_BEST) return [];
   const ok = faces.filter((f) => (f.score ?? 1) >= MIN_SCORE);
   const big = Math.max(...ok.map((f) => f.h));
+  return ok.filter((f) => f.h >= big * MIN_REL_H).sort((a, b) => b.w * b.h - a.w * a.h);
+}
+
+/** Below this a box is noise more often than a face. */
+const MAYBE_SCORE = 0.6;
+
+/** The boxes just under the line, biggest first: for designs, which cut photos in more places. `main`: what `mainFaces()` kept. */
+export function maybeFaces(faces: Face[], main: Face[]): Face[] {
+  const ok = faces.filter((f) => (f.score ?? 1) >= MAYBE_SCORE && !main.includes(f));
+  const big = Math.max(...(main.length ? main : ok).map((f) => f.h));
   return ok.filter((f) => f.h >= big * MIN_REL_H).sort((a, b) => b.w * b.h - a.w * a.h);
 }
 
@@ -147,12 +157,13 @@ function cfgOf(img: Img): Cfg {
   const ready = !!info && info.state !== 'pending';
   return {
     faces: ready && info!.faces.length ? info!.faces : null,
+    maybe: ready && info!.maybe?.length ? info!.maybe : null,
     sal: ready && info!.kind === 'saliency' ? info!.focus : null,
     bias: img.bias ?? 'auto',
   };
 }
 
-const same = (a: Cfg, b: Cfg) => a.bias === b.bias && a.faces === b.faces && a.sal === b.sal;
+const same = (a: Cfg, b: Cfg) => a.bias === b.bias && a.faces === b.faces && a.maybe === b.maybe && a.sal === b.sal;
 
 type Ease = { cfg: Cfg; from: Cfg; t0: number };
 
@@ -360,14 +371,16 @@ function solveNear(cfg: Cfg, g: Room, near: Near, s: DOMMatrix, x: number, y: nu
   const r = (v: number) => Math.round(v * 100) / 100;
   const o = { dx: r((g.w - g.dw) * at.fx), dy: r((g.h - g.dh) * at.fy) };
   const spot = (dx: number, dy: number, z: number, own: boolean): Spot => ({ cx: (g.w / 2 - dx) / (g.dw * z), cy: (g.h / 2 - dy) / (g.dh * z), z, own });
-  if (!cfg.faces) return spot(o.dx, o.dy, 1, false);
+  // Both lists come from one answer of the finder, so either names it.
+  const list = cfg.faces ?? cfg.maybe;
+  if (!list) return spot(o.dx, o.dy, 1, false);
   const f = { a: s.a, b: s.b, c: s.c, d: s.d, e: r(s.a * x + s.c * y + s.e), f: r(s.b * x + s.d * y + s.f - near.lift), w: r(g.w), h: r(g.h), dw: r(g.dw), dh: r(g.dh) };
-  const key = [cfg.bias, o.dx, o.dy, r(f.b * 10), f.e, f.f, f.w, f.h, f.dw, near.wide, ...[...near.over, ...near.words].flatMap((q) => [r(q.x), r(q.y), r(q.hw), r(q.hh)])].join();
-  let mine = known.get(cfg.faces);
-  if (!mine) known.set(cfg.faces, (mine = new Map()));
+  const key = [cfg.bias, cfg.maybe?.length, o.dx, o.dy, r(f.b * 10), f.e, f.f, f.w, f.h, f.dw, near.wide, ...[...near.over, ...near.words].flatMap((q) => [r(q.x), r(q.y), r(q.hw), r(q.hh)])].join();
+  let mine = known.get(list);
+  if (!mine) known.set(list, (mine = new Map()));
   let hit = mine.get(key);
   if (!hit) {
-    const { place, moved } = findPlace(cfg.faces, f, near, o, cfg.bias === 'auto');
+    const { place, moved } = findPlace(cfg.faces ?? [], f, near, o, cfg.bias === 'auto', cfg.maybe ?? []);
     if (mine.size > 40) mine.clear();
     mine.set(key, (hit = spot(place.dx, place.dy, place.z, moved)));
   }
@@ -389,7 +402,7 @@ export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, 
   const info = img.info;
   // The person's own place wins: no moving clear of a join.
   if (img.pan) return null;
-  if (strip.ctx !== ctx || !info || info.state === 'pending' || !info.faces.length) return null;
+  if (strip.ctx !== ctx || !info || info.state === 'pending' || !(info.faces.length || (near && info.maybe?.length))) return null;
   const s = strip.inv!.multiply(m);
   if (!(s.a > 0.5)) return null;
   const round = (v: number) => Math.round(v * 1000) / 1000;
