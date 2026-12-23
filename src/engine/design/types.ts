@@ -10,11 +10,15 @@ import type { Surface } from './surfaces';
 export type Three = { en: string; hinglish: string; hindi: string };
 export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
 
-/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. */
-export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth';
+/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. circle: a square box. arch: a window with a flat foot. */
+export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth' | 'circle' | 'arch';
 export type PhotoPart = Box & {
   kind: 'photo';
   frame: Frame;
+  /** `circle` and `arch` only: a white paper edge, with a print's shadow. */
+  edge?: boolean;
+  /** `arch` only: a round top (default) or the pointed one of a jharokha. */
+  top?: 'round' | 'point';
   bw?: boolean;
   /** Darkened, 0…1. */
   dim?: number;

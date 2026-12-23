@@ -375,7 +375,7 @@ function solveNear(cfg: Cfg, g: Room, near: Near, s: DOMMatrix, x: number, y: nu
   const list = cfg.faces ?? cfg.maybe;
   if (!list) return spot(o.dx, o.dy, 1, false);
   const f = { a: s.a, b: s.b, c: s.c, d: s.d, e: r(s.a * x + s.c * y + s.e), f: r(s.b * x + s.d * y + s.f - near.lift), w: r(g.w), h: r(g.h), dw: r(g.dw), dh: r(g.dh) };
-  const key = [cfg.bias, cfg.maybe?.length, o.dx, o.dy, r(f.b * 10), f.e, f.f, f.w, f.h, f.dw, near.wide, ...[...near.over, ...near.words].flatMap((q) => [r(q.x), r(q.y), r(q.hw), r(q.hh)])].join();
+  const key = [cfg.bias, JSON.stringify(near.cut), cfg.maybe?.length, o.dx, o.dy, r(f.b * 10), f.e, f.f, f.w, f.h, f.dw, near.wide, ...[...near.over, ...near.words].flatMap((q) => [r(q.x), r(q.y), r(q.hw), r(q.hh)])].join();
   let mine = known.get(list);
   if (!mine) known.set(list, (mine = new Map()));
   let hit = mine.get(key);

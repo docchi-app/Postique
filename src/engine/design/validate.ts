@@ -1,6 +1,7 @@
 /* A design (parsed JSON, not yet trusted) → plain messages: which slide, which part, what to do. Empty: it can be compiled. */
 import { SAMPLES } from '../samples';
-import { expand } from './parts';
+import { inShape, type PhotoShape } from '../shapes';
+import { cutOf, expand, pictureOf } from './parts';
 import { areaOf, meet, roomOf, type Area } from './pull';
 import { MIN_WORD, type FreePart, type Part, type WordPart } from './types';
 
@@ -10,7 +11,7 @@ const BOX: Record<string, Kind> = { x: range(-360, 720), y: range(-450, 900), w:
 const TURN: Record<string, Kind> = { rot: range(-3.2, 3.2) };
 /** Each part's fields; those in `need` must be there. */
 const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
-  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, frame: { of: ['full', 'thin', 'print', 'instant', 'booth'] }, bw: 'bool', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
+  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch'] }, edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
   sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', torn: 'sides', surface: { of: ['linen', 'stone'] }, z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
@@ -34,14 +35,32 @@ function wrong(v: unknown, k: Kind): string | undefined {
 }
 
 /** What of a part hides what is under it: a print's white edge counts as paper, not as photo. */
-function under(p: FreePart): { p: FreePart; area: Area; photo: boolean }[] {
+function under(p: FreePart): { p: FreePart; area: Area; photo: boolean; cut?: PhotoShape }[] {
   if (p.kind !== 'photo' && p.kind !== 'sheet') return [];
   const box = (inset: number, foot: number) => ({ x0: p.x + inset, y0: p.y + inset, x1: p.x + p.w - inset, y1: p.y + p.h - foot });
   const whole = box(0, 0);
   if (p.kind === 'sheet') return [{ p, area: whole, photo: false }];
+  if (p.frame === 'circle' || p.frame === 'arch') {
+    const q = pictureOf(p);
+    const picture = { area: { x0: p.x + q.x, y0: p.y + q.y, x1: p.x + q.x + q.w, y1: p.y + q.y + q.h }, cut: cutOf(p, q) };
+    return [...(p.edge ? [{ p, area: whole, photo: false, cut: cutOf(p, p) }] : []), { p, photo: true, ...picture }];
+  }
   if (p.frame === 'full' || p.frame === 'thin') return [{ p, area: whole, photo: true }];
   const b = p.frame === 'instant' ? p.w * 0.055 : Math.max(5, Math.min(p.w, p.h) * 0.04);
   return [{ p, area: whole, photo: false }, { p, area: box(b, p.frame === 'instant' ? p.w * 0.19 : b), photo: true }];
+}
+
+/** How much of a word's room lies on this: by its shape when it is not a box. */
+function covered(r: Area, { area, cut }: { area: Area; cut?: PhotoShape }) {
+  if (!cut) return meet(r, area);
+  const N = 20;
+  let hit = 0;
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < N; j++) {
+      const [x, y] = [r.x0 + ((i + 0.5) / N) * (r.x1 - r.x0), r.y0 + ((j + 0.5) / N) * (r.y1 - r.y0)];
+      if (inShape(cut, (x - area.x0) / (area.x1 - area.x0), (y - area.y0) / (area.y1 - area.y0))) hit++;
+    }
+  return (hit / N / N) * (r.x1 - r.x0) * (r.y1 - r.y0);
 }
 
 export function validateDesign(input: unknown): string[] {
@@ -73,6 +92,13 @@ export function validateDesign(input: unknown): string[] {
         if (k === 'kind') continue;
         const bad = spec.fields[k] ? wrong(v, spec.fields[k]) : 'is not a field of this part, remove it or fix its spelling';
         if (bad) out.push(`${who}: "${k}" ${bad}.`);
+      }
+      if (p.kind === 'photo') {
+        const { frame, w, h } = p as { frame?: unknown; w?: unknown; h?: unknown };
+        if (frame === 'circle' && w !== h) out.push(`${who}: a circle needs w and h to be the same.`);
+        if (frame === 'arch' && typeof w === 'number' && typeof h === 'number' && h < w * 0.75) out.push(`${who}: an arch needs h of at least ${Math.ceil(w * 0.75)} (three quarters of its w), for straight sides under the curve.`);
+        if (p.edge !== undefined && frame !== 'circle' && frame !== 'arch') out.push(`${who}: "edge" is only for the frames circle and arch, remove it.`);
+        if (p.top !== undefined && frame !== 'arch') out.push(`${who}: "top" is only for the frame arch, remove it.`);
       }
       if (p.kind !== 'word') return;
       const text = isObject(p.text) ? p.text : {};
@@ -114,7 +140,7 @@ export function validateDesign(input: unknown): string[] {
         }
       }
       // The topmost thing under most of the word.
-      const top = covers.filter((c) => !(w.under && c.over(w)) && meet(r, c.area) > (r.x1 - r.x0) * (r.y1 - r.y0) * 0.25).pop();
+      const top = covers.filter((c) => !(w.under && c.over(w)) && covered(r, c) > (r.x1 - r.x0) * (r.y1 - r.y0) * 0.25).pop();
       if (top?.photo && top.p.kind === 'photo' && !top.p.shade && !((top.p.dim ?? 0) >= 0.3)) out.push(`${who}: it lies on a photo with no shade, add "shade": "foot" or "top" to the photo, or "dim": 0.3 or more, or move the word.`);
     }
   });
