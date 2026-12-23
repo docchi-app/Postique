@@ -277,7 +277,9 @@ export function readEdit(raw: unknown, t: Template): Edit | undefined {
     const fields = Object.hasOwn(from, at) ? obj(from[at]) : null;
     if (!fields) continue;
     const mine: Record<string, Placed> = {};
-    for (const key of fieldsOf(t).keys()) {
+    // a Creator Reel lacks some words of its post: any well-formed key waits there for the way back
+    const known = isCreator(t.id) && !t.seq ? Object.keys(fields).filter((k) => /^(b\d+\.\w+|\w+@(head|body|tail))$/.test(k)) : fieldsOf(t).keys();
+    for (const key of known) {
       const p = Object.hasOwn(fields, key) ? obj(fields[key]) : null;
       if (!p || !num(p.x) || !num(p.y)) continue;
       mine[key] = {
