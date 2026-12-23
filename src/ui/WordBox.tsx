@@ -35,7 +35,7 @@ export function WordBox({ store, box, at, children }: { store: WordStore; box: B
       {live?.lines.map((l) => (
         <i key={l.axis} className={'v2-snap ' + l.axis} style={at(l.axis === 'x' ? { x: l.at, y: l.from, w: 0, h: l.to - l.from } : { x: l.from, y: l.at, w: l.to - l.from, h: 0 }, 0)} />
       ))}
-      <div className={'v2-outline words' + (live ? ' live' : '')} style={at(b, 4)}>
+      <div className={'v2-outline words' + (live ? ' moving' : '')} style={at(b, 4)}>
         {children}
       </div>
     </>

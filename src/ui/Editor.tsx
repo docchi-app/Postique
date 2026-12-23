@@ -1265,6 +1265,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         setHomes(boxes);
         setWordKey(b.key);
         if (open && tool !== 'words') pickTool('words', false);
+        // Its box in the panel, with Put back, comes into view (once the panel shows Words).
+        window.setTimeout(() => document.querySelector(`.v2 [data-key="${b.key}"]`)?.closest('.field')?.scrollIntoView({ block: 'nearest' }), 350);
         if (liesOnWords(b, boxes, (k) => (k === b.key ? now : placeNow(k)))) flash(s.wordsOver);
       },
     };

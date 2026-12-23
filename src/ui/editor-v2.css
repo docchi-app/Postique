@@ -302,7 +302,7 @@ html[lang='hi'] .v2-preview {
   transition: left var(--med) var(--ease-out), top var(--med) var(--ease-out), width var(--med) var(--ease-out), height var(--med) var(--ease-out);
 }
 /* Under the finger the ring keeps up at once; a hairline shows what the words snap to. */
-.v2-outline.live { transition: none; }
+.v2-outline.moving { transition: none; }
 .v2-snap { position: absolute; z-index: 3; background: #ff4fa3; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35); pointer-events: none; }
 .v2-snap.x { min-width: 1.5px; transform: translateX(-50%); }
 .v2-snap.y { min-height: 1.5px; transform: translateY(-50%); }

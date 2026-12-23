@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Drag the words with a finger (basic-editing spec, Accept 3a: 6, 7, 9 to 12, and undo). Against the dev server:
- *   npx vite --port 5199 ; node qa/word-drag.mjs        (env URL, SHOTS=<dir outside the repo>)
+ *   npx vite --port 5199 ; node qa/word-drag.mjs [360] [412]        (env URL, SHOTS=<dir outside the repo>)
  */
 import { chromium, makeChecker } from './drafts-lib.mjs';
 
@@ -9,6 +9,7 @@ const URL_ = process.env.URL || 'http://localhost:5199/';
 const { st, check } = makeChecker();
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
+  if (process.argv[2] && !process.argv.includes(String(w))) continue;
   const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' })).newPage();
   page.on('pageerror', (e) => check('no page error', false, String(e)));
   const cdp = await page.context().newCDPSession(page);
@@ -51,7 +52,7 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   const finds = () => page.evaluate(async () => (await import('/src/engine/placed.ts')).placeStats.finds);
   const undo = (n) => page.locator('.v2-hist button').nth(n);
 
-  await open(/^(Birthday wish|जन्मदिन.*)$/);
+  await open(/^(Birthday wish|बर्थडे विश)$/i);
   await tool(2);
   await page.locator('[data-key=note]').first().focus();
   await page.evaluate(() => document.activeElement.blur());
@@ -66,7 +67,12 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   let r = await ring();
   const n0 = await finds();
   const scroll0 = await page.evaluate(() => scrollY);
-  await drag(r.cx, r.cy, 17, -61, { stop: () => shot('drag') });
+  await drag(r.cx, r.cy, 17, -61, {
+    stop: async () => {
+      check(tag('the box shows under the finger'), await page.evaluate(() => getComputedStyle(document.querySelector('.v2-outline.words')).opacity === '1' && getComputedStyle(document.querySelector('.v2-outline.words')).position === 'absolute'));
+      await shot('drag');
+    },
+  });
   const at = await ring();
   check(tag('12 no dry run during a drag'), (await finds()) === n0);
   check(tag('no page scroll'), (await page.evaluate(() => scrollY)) === scroll0);
@@ -99,7 +105,7 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   check(tag('no compare while words are selected'), !(await page.locator('.badge.show').count()));
   await touch('touchCancel');
 
-  await open(/^(Boarding pass|बोर्डिंग.*)$/);
+  await open(/^(Trip ticket|Boarding pass|ट्रिप टिकट)$/i);
   await tool(2);
   await pause(400);
   r = await ring();
