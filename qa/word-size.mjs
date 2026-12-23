@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Size, side wrap, line up, remove and put back with a finger (basic-editing spec, slice 3b). Against the dev server:
- *   npx vite --port 5199 ; node qa/word-size.mjs 360|412 hands|sheet|mixed        (env URL, SHOTS=<dir outside the repo>)
+ *   npx vite --port 5199 ; node qa/word-size.mjs 360|412 hands|sheet|mixed|live   (env URL, SHOTS=<dir outside the repo>)
  */
 import { createHash } from 'node:crypto';
 import { chromium, makeChecker, photos } from './drafts-lib.mjs';
@@ -48,24 +48,33 @@ const word = async (key, text) => {
   await page.evaluate(() => document.activeElement.blur());
   await pause(800);
 };
-/** The settled picture (Words open), as a hash. */
-const picture = async () => {
-  // new words may play once before they settle
-  await pause(1500);
-  for (let a = '', i = 0; i < 15; i++) {
+/** The settled picture (Words open), as a hash. New words, photos and colours play once first, so the canvas must say it stands at the still moment (`at`; null: a picked photo holds a moment of its own). */
+const picture = async (at = STILL) => {
+  await pause(600);
+  let a = '';
+  let was = '';
+  for (let i = 0; i < 60; i++) {
+    const [t, url] = await page.evaluate(() => { const c = document.querySelector('.preview canvas'); return [c.dataset.t, c.toDataURL()]; });
+    const b = (at ? t === at : t === was) && createHash('md5').update(url).digest('hex');
+    if (b && a === b) return b;
+    [a, was] = [b, t];
     await pause(120);
-    const b = createHash('md5').update(await page.evaluate(() => document.querySelector('.preview canvas').toDataURL())).digest('hex');
-    if (a === b) return b;
-    a = b;
   }
+  throw new Error(`the picture never settled: at ${was}`);
 };
 /** How far two moments of the picture are apart, for a failed check: pixels that differ and by how much. */
 const keep = (n) => page.evaluate((k) => { const c = document.querySelector('.preview canvas'); (window.kept ??= {})[k] = c.getContext('2d').getImageData(0, 0, c.width, c.height); }, n);
 const apart = (a, b) => page.evaluate(([p, q]) => { const [x, y] = [window.kept[p], window.kept[q]]; let n = 0, m = 0, lo = 1e9, hi = 0; for (let i = 0; i < x.data.length; i++) { const v = Math.abs(x.data[i] - y.data[i]); if (v) (n++, (m = Math.max(m, v)), (lo = Math.min(lo, i)), (hi = Math.max(hi, i))); } const r = (i) => Math.floor(i / 4 / x.width); return `${n} values, most ${m}, rows ${r(lo)} to ${r(hi)} of ${x.height}`; }, [a, b]);
+/** STILL_TIME of render.ts, as LiveCanvas publishes it. */
+const STILL = '3.20000';
+const pickPhoto = async () => {
+  if (!(await page.locator('.h-actions:visible').count())) await page.locator('.h-thumb:not(.spare):visible').first().click({ timeout: 4000 });
+  await pause(700);
+};
 const LONG = lang === 'hi' ? 'जन्मदिन की ढेर सारी शुभकामनाएँ' : 'many happy returns of the day';
 
 await page.goto(process.env.URL || 'http://localhost:5199/');
-await page.evaluate((l) => (localStorage.setItem('postique.lang', l), localStorage.setItem('postique.homeSide', 'personal')), lang);
+await page.evaluate((l) => (localStorage.setItem('postique.lang', l), localStorage.setItem('postique.homeSide', 'personal'), localStorage.setItem('postique.dev.hooks', '1')), lang);
 await page.reload();
 await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: /^(Birthday wish|बर्थडे विश|जन्मदिन की बधाई)$/i }) }).first().click();
 await page.waitForSelector('.editor.v2 .a-sheet');
@@ -95,9 +104,16 @@ if (part === 'hands') {
   g = await rect('.w-grip.left');
   await drag(g.cx, g.cy, -home.w * 0.7, 0);
   const wide = await ring();
-  ok('left side: wide again, right edge stays', wide.h < thin.h && Math.abs(wide.x + wide.w - thin.x - thin.w) < 2, say(wide));
+  const card = await rect('.preview canvas');
+  // it stops 12 units from the picture's edge, which can be too narrow for one row less
+  const atEdge = Math.abs(wide.x - card.x - (12 / 360) * card.w) < 6;
+  ok('left side: wider, right edge stays', wide.w > thin.w + 8 && (wide.h < thin.h || atEdge) && Math.abs(wide.x + wide.w - thin.x - thin.w) < 2, `${say(thin)} to ${say(wide)}`);
   await undo();
   ok('side: one undo step, the ring at once', near(await ring(), thin), say(await ring()));
+  g = await rect('.w-grip.right');
+  await drag(g.cx, g.cy, home.w * 0.7, 0);
+  ok('right side: out again, one row, left edge stays', (await ring()).h < home.h * 1.2 && Math.abs((await ring()).x - thin.x) < 2, say(await ring()));
+  await undo();
   await undo();
   ok('undo to the start', near(await ring(), home), say(await ring()));
   await pinch(home.cx, home.cy, 20, 34);
@@ -107,17 +123,18 @@ if (part === 'hands') {
   ok('pinch: one undo step', near(await ring(), home));
   await word('date');
   const small = await ring();
+  const under = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.className, [small.cx, small.cy]);
   await drag(small.cx, small.cy, 0, -60);
-  ok('the smallest words can still be dragged', (await ring()).cy < small.cy - 40 && Math.abs((await ring()).w - small.w) < 1);
+  const up = await ring();
+  ok('the smallest words can still be dragged', !!up && up.cy < small.cy - 40 && Math.abs(up.w - small.w) < 1, `${say(small)} to ${say(up)}, finger on ${under}`);
   await tool(1);
   await page.locator('input[type=file][multiple]').first().setInputFiles(photos[0]);
   await pause(1500);
-  if (!(await page.locator('.h-actions').count())) await page.locator('.v2 .a-sheet .pchip').first().click({ timeout: 4000 });
-  await pause(700);
+  await pickPhoto();
   const c = await rect('.preview canvas');
-  const before = await picture();
+  const before = await picture(null);
   await pinch(c.cx, c.y + c.h * 0.5, 15, 45);
-  const after = await picture();
+  const after = await picture(null);
   await tool(2);
   await word('note');
   ok('pinch on a picked photo: the photo, not the words', before !== after && near(await ring(), home), say(await ring()));
@@ -182,32 +199,71 @@ if (part === 'mixed') {
   const move = async (dx, dy) => { const r = await ring(); await drag(r.cx, r.cy, dx, dy, 5); };
   const pan = async (d) => {
     await tool(1);
-    if (!(await page.locator('.h-actions').count())) await page.locator('.v2 .a-sheet .pchip').first().click({ timeout: 4000 });
-    await pause(500);
+    await pickPhoto();
     const c = await rect('.preview canvas');
     await pinch(c.cx, c.y + c.h * 0.5, 20, 20 + d);
     await tool(2);
   };
-  const look = async (n, i) => { await tool(n); await page.locator('.a-sheet button.sw, .a-sheet .swatch, .a-sheet .tcard, .a-sheet .tstyle').nth(i).click({ timeout: 3000 }); await tool(2); };
+  const look = async (n, i) => { await tool(n); await page.locator({ 3: '.filter', 4: '.swatch', 5: '.tstyles button' }[n] + ':visible').nth(i).click({ timeout: 3000 }); await tool(2); };
   const tap = (sel, i) => page.locator(sel).nth(i).tap();
   const edits = [
     () => move(12, 25), () => grip('size', 12, 3), () => grip('right', -45, 0), () => tap('.w-side button', 0), () => move(-20, -40),
     () => pan(20), () => look(4, 2), () => grip('size', -10, -5), () => tap('.w-step', 1), () => tap('.w-side button', 2),
-    () => grip('left', -30, 0), () => pan(12), () => look(4, 3), () => move(15, 60), () => tap('.w-step', 0),
-    () => grip('size', 14, 6), () => move(10, -30), () => tap('.w-acts .chip.danger', 0),
+    () => grip('left', 35, 0), () => pan(12), () => look(4, 3), () => move(15, 60), () => tap('.w-step', 0),
+    () => grip('size', 14, 6), () => move(10, -30), () => look(3, 2), () => look(5, 1), // with its words gone the box selects nothing and the picture plays on: the date holds it still
+    async () => (await tap('.w-acts .chip.danger', 0), await word('date')),
   ];
-  let skipped = 0;
+  let unseen = 0;
   for (const [i, e] of edits.entries()) {
-    try { await e(); } catch (x) { skipped++; console.log(`edit ${i + 1} not made: ${String(x).split('\n')[0]}`); }
-    await pause(350);
+    await e();
     seen.push(await picture());
+    if (seen[i + 1] === seen[i]) (unseen++, console.log(`edit ${i + 1} changed nothing`));
   }
-  const steps = seen.filter((p, i) => i === 0 || p !== seen[i - 1]);
-  ok('7 every edit was made and seen', !skipped && steps.length === edits.length + 1, `${steps.length - 1} of ${edits.length}`);
+  ok(`7 each of ${edits.length} edits is seen`, !unseen);
   let bad = 0;
-  for (let i = steps.length - 2; i >= 0; i--) (await undo(), (await picture()) !== steps[i] && (bad++, console.log('undo differs at', i)));
-  for (let i = 1; i < steps.length; i++) (await undo(1), (await picture()) !== steps[i] && (bad++, console.log('redo differs at', i)));
-  ok('7 undo all, redo all: each picture as seen', !bad, `${bad} differ`);
+  for (let i = edits.length - 1; i >= 0; i--) (await undo(), (await picture()) !== seen[i] && (bad++, console.log('undo differs at', i)));
+  for (let i = 1; i <= edits.length; i++) (await undo(1), (await picture()) !== seen[i] && (bad++, console.log('redo differs at', i)));
+  ok('7 undo all, redo all: each picture as seen', !bad && !(await page.locator('.v2-hist button').nth(1).isEnabled()), `${bad} differ`);
+}
+if (part === 'live') {
+  // edit.live: no shadow is chosen while fingers are down, one is on release, and the mark never reaches the draft
+  await tool(1);
+  await page.locator('input[type=file][multiple]').first().setInputFiles(photos[0]);
+  await pause(1500);
+  await tool(2);
+  await word('note', LONG);
+  await picture();
+  await page.evaluate(async () => { window.stats = (await import(performance.getEntriesByType('resource').find((r) => /engine\/shade\.ts/.test(r.name)).name)).shadeStats; });
+  const looks = () => page.evaluate(() => window.stats.looks);
+  const held = async (name, from, to) => {
+    await touch('touchStart', from[0]);
+    if (from[1]) await touch('touchStart', ...from);
+    const n = await looks();
+    for (let i = 1; i <= 12; i++) (await touch('touchMove', ...from.map((p, k) => p.map((v, j) => v + ((to[k][j] - v) * i) / 12))), await pause(40));
+    const during = (await looks()) - n;
+    const moving = await page.locator('.v2-outline.moving').count();
+    await touch('touchEnd');
+    await pause(700);
+    const after = (await looks()) - n - during;
+    ok(`${name}: shadow kept while held, chosen on release`, moving === 1 && during === 0 && after >= 1, `${during} looks held, ${after} after`);
+  };
+  const c = await ring();
+  await held('drag', [[c.cx, c.cy]], [[c.cx + 15, c.cy - 60]]);
+  for (const [q, dx, dy] of [['size', 14, 4], ['right', -40, 0]]) { const g = await rect('.w-grip.' + q); await held(q, [[g.cx, g.cy]], [[g.cx + dx, g.cy + dy]]); }
+  const p = await ring();
+  await held('pinch', [[p.cx - 20, p.cy], [p.cx + 20, p.cy]], [[p.cx - 34, p.cy], [p.cx + 34, p.cy]]);
+  await pause(2500);
+  const saved = await page.evaluate(async () => {
+    const out = [JSON.stringify({ ...localStorage })];
+    const ask = (r) => new Promise((ok, no) => ((r.onsuccess = () => ok(r.result)), (r.onerror = () => no(r.error))));
+    for (const { name } of await indexedDB.databases()) {
+      const db = await ask(indexedDB.open(name));
+      for (const s of db.objectStoreNames) out.push(JSON.stringify(await ask(db.transaction(s).objectStore(s).getAll())));
+      db.close();
+    }
+    return out.join();
+  });
+  ok('the saved draft has the place and no live mark', /place\\*":/.test(saved) && !/live\\*":/.test(saved), `${saved.length} characters`);
 }
 await browser.close();
 console.log(st.bad ? `${st.bad} FAILED of ${st.n}` : `all ${st.n} ok`);

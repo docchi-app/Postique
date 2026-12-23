@@ -303,7 +303,7 @@ html[lang='hi'] .v2-preview {
 }
 /* Under the finger the ring keeps up at once; a hairline shows what the words snap to. */
 .v2-outline.moving { transition: none; }
-/* The handles. What takes a finger is 44 px and lies outside the ring (2 px in, where only its line is), so the words stay free to drag;
+/* The handles. What takes a finger is 44 px and lies outside the ring, so the words stay free to drag;
    beside a flat box the side ones end where the corner's begins. */
 .w-knob, .w-grip { position: absolute; }
 .w-knob { width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--accent-fill, #d7ff3d); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55); }
@@ -312,10 +312,10 @@ html[lang='hi'] .v2-preview {
 .w-knob.right { left: calc(100% + 6px); }
 .w-knob.size { left: calc(100% + 5px); top: calc(100% + 5px); }
 .w-grip { width: 44px; height: 44px; pointer-events: auto; touch-action: none; }
-.w-grip.left, .w-grip.right { top: min(calc(50% - 22px), calc(100% - 46px)); }
-.w-grip.left { right: calc(100% - 2px); }
-.w-grip.right { left: calc(100% - 2px); }
-.w-grip.size { left: calc(100% - 22px); top: calc(100% - 2px); }
+.w-grip.left, .w-grip.right { top: min(calc(50% - 22px), calc(100% - 42px)); }
+.w-grip.left { right: calc(100% + 2px); }
+.w-grip.right { left: calc(100% + 2px); }
+.w-grip.size { left: calc(100% - 22px); top: calc(100% + 2px); }
 .v2-snap { position: absolute; z-index: 3; background: #ff4fa3; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35); pointer-events: none; }
 .v2-snap.x { min-width: 1.5px; transform: translateX(-50%); }
 .v2-snap.y { min-height: 1.5px; transform: translateY(-50%); }
