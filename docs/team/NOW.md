@@ -1,13 +1,25 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-23 ~23:42 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~00:55 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running
-- Move and resize text (spec: features/basic-editing-spec.md; state: features/edit-place-handoff.md, both on feat/edit-size-ui @ 5d8f7f98). Size screen done, its checks pass at 360 and 412; regressions pass on 4dd6dba5. Review part 1: go after fixes, no STOP (da/basic-editing-review ea6e351). Running: 3b-1e five review fixes session_01DKV8rjSFa4Mgpi1WdSSQoF; Review DA 2 on screen (da/basic-editing-review-2) session_01DKV8rgqzyevo2hKCBM2DLL; word-drag, undo, photo-pan again on the new tip plus pictures session_01DKV8rg71bbGZ2ypA8rtxds. Then test app, owner's OK.
-- Session list (24 Dec, 00:25 IST). Edit: 3b-1e done, five review fixes (feat/edit-size-ui @ a11eb81d; the second-finger fix could not be reproduced; drafts.mjs AC1 fails there, 3b-1h looks), Review DA 2 done: go after fixes (da/basic-editing-review-2 @ e803258). 3b-1f and 3b-1g done, all checks pass (feat/edit-size-fix2 @ a10019cf, pictures design/edit-size-fix2); test app sent to the owner (run 51416825841), waiting for their OK before main. fix/known-bugs-1 part A reviewed, goes to main once same.mjs Creator mode passes. Android smoke job hangs after the Preview tap since 22 Dec: builder on fix/android-smoke. 3b-1h `session_01DKV8rjx6SJGUq3tbF35haY` does photo memory in undo (feat/edit-photo-memory). Then test app → owner's OK → main. Slice 4 (words on carousels and Creator): plan done, da/edit-slice4 @ 3e03811; 4-1 engine proven (feat/edit-slides @ 06691a07); running: 4-2 screen `session_01DKV8rkREaUJUGc7aG3aKVj` (merges feat/edit-size-fix2 first) and 4-3 Creator engine `session_01DKV8rgW8tg1NAb1Eq8JzUk` (feat/edit-slides-creator); then the Creator screen switch. Default until the owner says otherwise: words repeated on every Creator slide move together. Known bugs, fix/known-bugs-1: 4 fixed (caption name, letter colour, photo pulse, long price), amber dot not reproducible; release checks and the rest running in batch 2 `session_01DKV8rjzVnRDgT42ZLbpTGS`; goes live once passed. Design engine: study done (study/design-engine, research/design-engine-study.md; strips on design/design-engine; below the owner's bar so far). 1a format and 1b drawing + designer tool done, feat/design-engine @ 4192f77 (features/design-engine-tool.md there). 1c safety done, @ 81dee35 (old carousels 84 rows same, slide alone = strip, editor and drafts ok; left: hand photo swap, real phones, video pan, search; pictures design/design-engine slice-1c/). Needs a Review DA before main (touches export.ts, luma.ts, seq.ts, seqEdit.ts). Table designer done, study/designs-table @ e0ece26, pictures design/design-engine table-final/, lead says good; asks for Hindi serif + Hindi hand fonts, torn paper, contact sheet on white paper, and 4.6 MB new samples need shrinking before merge. Quiet designer done, study/designs-quiet @ 42746e2 (the two study branches conflict in the samples files). Page with the 6 beside the 12 live ones: https://claude.ai/artifact/25DKLY7SruzDwKaoGRnCQr, waiting for the owner's keep/change/drop and go/stop → only then composer, judge, in-app ranking. 3 questions asked: photo repeats, 10 or 15 slides, quiet or table.
+## Running (24 Dec, 00:55 IST)
+Editing (spec: features/basic-editing-spec.md; state: features/edit-place-handoff.md on the branches)
+- Single posts: done, checks and Review DA 2 passed, feat/edit-size-fix2 @ a10019cf. Test app (run 51416825841) with the owner; their OK → main.
+- 3b-1h photo memory in undo: `session_01DKV8rjx6SJGUq3tbF35haY`, feat/edit-photo-memory.
+- Carousels, slice 4 (plan da/edit-slice4 @ 3e03811): 4-1 engine done. 4-2 screen `session_01DKV8rkREaUJUGc7aG3aKVj` (feat/edit-slides, has edit-size-fix2 since 97b5dcf); 4-3 Creator engine `session_01DKV8rgW8tg1NAb1Eq8JzUk` (feat/edit-slides-creator). Then the Creator screen switch, Review DA, test app, owner's OK. Default: words repeated on every Creator slide move together.
+Bugs
+- fix/known-bugs-1: 4 fixed (caption name, letter colour, photo pulse, long price), code and pictures reviewed; to main when same.mjs Creator mode passes. Batch 2 part B `session_01DKV8rjzVnRDgT42ZLbpTGS`.
+- Android smoke job hangs after the Preview tap since 22 Dec, app or test at fault not known: `session_01DKV8rfqXvyVfh8ry4Ms8rz`, fix/android-smoke. Needed before a release.
+Design engine (features/design-engine.md; code feat/design-engine @ 81dee35)
+- Owner 24 Dec: all six designs KEEP, engine GO (D-104).
+- Six into the app: `session_01DKV8rhKm5rV4MeTzqktjkH`, feat/design-six (from study/designs-table @ e0ece26 and study/designs-quiet @ 42746e2).
+- Review DA of the engine: `session_01DKV8rjr8kxNcjKqCMKxnPP`, da/design-engine-review. Must-fixes before main.
+- Hindi display fonts, torn paper, surfaces, more parts: `session_01DKV8rjsrgSoFFN3YMBSS2i`, feat/design-parts.
+- Plan for composer, judge, photo reader, first batch of 12: `session_01DKV8rgJom1Fw9qpF7S93RS`, da/design-composer.
+- Merge watch: fix/known-bugs-1 and feat/design-engine both change luma.ts; feat/edit-slides changes seq.ts and placed.ts.
 
 ## Done 23 Dec, on main
 Editor taps (fix/editor-taps @ 228cb11): slide chips stay put after adding a slide; a tap opens the nearest words.
