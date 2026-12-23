@@ -15,6 +15,7 @@
 **Product reel fixes** (live 23 Dec): Photo size, Motion, last page, play button not covered.
 **Creator screen** (live 24 Dec): Before / after, Look: the Layout buttons sit side by side and scroll. New in (post), close the sheet: the picture sits in the middle.
 **Small fixes** (live 24 Dec): item name you typed shows in the caption; letters keep their colour when saved; the photo hint shows on opening; a long price stays on the page.
+**Reopening Creator drafts** (live 24 Dec): pick the Torn frame, or the big-After layout in Before / after, close the draft, open it: the same frame and layout. **Faces**: save right after adding photos of people: the saved picture matches the screen.
 
 ## Not live yet
 Words on carousels · words in Creator · the six new carousels (approved from pictures, not tried on a phone).

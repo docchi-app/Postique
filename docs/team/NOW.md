@@ -1,16 +1,16 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 ~03:45 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~04:10 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, ~03:45 IST)
-**feat/next = main a57b6060 + feat/edit-all (moving words on carousels and in Creator) + feat/design-all (six design carousels).** This is the test app; both are new features and go live on the owner's yes. Android run 51448893328.
+## Running (24 Dec, ~04:10 IST)
+**feat/next = main a57b6060 + feat/edit-all (moving words on carousels and in Creator) + feat/design-all (six design carousels).** This is the test app; both are new features and go live on the owner's yes. Android run 51448893328: only the apk job failed (six new ids missing from qa/notify-known-ids.json, added since).
 - Check A, words in Creator: `session_01DKV8rj1DBSJtQbqjUqoT6f` (fix/next-words). Check B, words on the six designs: `session_01DKV8rh7nFXUDoXQ3P7MPmA` (fix/next-designs). Review DA: `session_01DKV8rgYdiBYBqzB8MzGzkE`.
 - Speed, joins by eye, replacing a photo: `session_01DKV8rjn8exfJzviu824ni5` (fix/design-speed; merge into feat/design-all and feat/next).
-- Live faults: late faces (a photo saved at once gets no faces), Creator frame Torn reopens as Print (`drafts/codec.ts:192`), word-drag 412 reopened limit: `session_01DKV8rfu22iH9h7ieou6XHh` (fix/live-24dec from main; goes live after passing, then main into feat/next).
-Live a57b6060 (24 Dec): Pages passed; Android smoke passed, "sharein" (failed on e2884c30, emulator froze 5 s) still running.
+- Live faults fixed and live (fix/live-24dec @ 63030c6): late faces, Creator frame and Before/after layout kept on reopening. qa/late-faces.mjs and qa/creator-reopen.mjs pass on the merge. Not tested: Share and the silent copy with late faces.
+a57b6060 Android run: all passed, transcode still running when last seen.
 Editing: single posts live (D-106); owner-test-list.md. State: features/edit-place-handoff.md on feat/next. To tell the owner: in Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read.
 Design engine (features/design-engine.md, features/design-composer-spec.md; D-104, D-105)
 - Pictures with people redone, no face cut (design/design-faces-2, SWAPS in redo/make.py); owner's page made (D-107). Two faces far apart need a wider spot: for the photo reader (slice 5).
