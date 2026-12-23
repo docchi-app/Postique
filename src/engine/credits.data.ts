@@ -476,10 +476,6 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "Stijn te Strake",
   "page": "https://unsplash.com/photos/white-wooden-framed-glass-window-l_AqdZZZIro"
  },
- "train-forest": {
-  "by": "Johannes Hofmann",
-  "page": "https://unsplash.com/photos/trees-on-mountain-isKo2tLJHfA"
- },
  "train-rails": {
   "by": "SIMON LEE",
   "page": "https://unsplash.com/photos/brown-and-black-train-rail-under-blue-sky-during-daytime-MPAXDBA_yuo"

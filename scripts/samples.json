@@ -1540,20 +1540,6 @@
   "alt": "Bare trees and a building in pale mist beyond a train window"
  },
  {
-  "id": "train-forest",
-  "page": "https://unsplash.com/photos/trees-on-mountain-isKo2tLJHfA",
-  "photographer": "Johannes Hofmann",
-  "handle": "@quicksand",
-  "license": "Unsplash License",
-  "fetched": "2026-12-23",
-  "fallback": "mountain",
-  "focus": {
-   "x": 0.5,
-   "y": 0.5
-  },
-  "alt": "A steep forest slope seen from a train"
- },
- {
   "id": "train-rails",
   "page": "https://unsplash.com/photos/brown-and-black-train-rail-under-blue-sky-during-daytime-MPAXDBA_yuo",
   "photographer": "SIMON LEE",
