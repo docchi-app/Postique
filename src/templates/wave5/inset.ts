@@ -32,7 +32,7 @@ const endSlide = slide({
 export const insetTpl = defineSeq({
   id: 'w5-inset',
   name: 'Prints on photos',
-  nameHi: 'फ़ोटो पर फ़ोटो',
+  nameHi: 'फ़ोटो पर प्रिंट',
   categories: ['carousel', 'friends', 'travel'],
   light: false,
   duration: 4,
@@ -46,7 +46,7 @@ export const insetTpl = defineSeq({
     max: 8,
     def: 4,
     fixed: 4,
-    fixedSamples: ['friends-citylights', 'friends-sunset-backs', 'silhouette-window', 'hands-linked'],
+    fixedSamples: ['friends-citylights', 'kulhad-chai', 'silhouette-window', 'hands-linked'],
     samplePool: ['friends-beach-backs', 'bangles-hands', 'delhi-lane', 'dupatta-turned', 'vintage-then', 'friends-roadtrip', 'mehendi-hands', 'monsoon-rain', 'sand-feet', 'friends-dhaba', 'road-trip-feet', 'concert-crowd'],
     unit: UNIT,
     badge: BADGE(1, 8),

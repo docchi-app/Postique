@@ -89,7 +89,7 @@ const cover = words.dated(
     photos: [inst({ s: 1, x: 318, y: 12, w: 158, h: 196, rot: 0.1, bw: true }), inst({ s: 0, x: 34, y: 26, w: 274, h: 334, rot: -0.045 })],
     words: [
       { key: 'title', x: 180, y: 406, up: true, w: 300, size: 28, min: 17, lines: 1, face: 'serif', col: INK, align: 'center' },
-      { key: 'date', x: 180, y: 427, w: 280, size: 9.5, min: 9, lines: 1, face: 'mono', col: SOFT, align: 'center' },
+      { key: 'date', x: 180, y: 427, w: 280, size: 11, min: 11, lines: 1, face: 'mono', col: SOFT, align: 'center' },
     ],
   }),
 );
@@ -123,7 +123,7 @@ const end = words.dated(
     photos: [inst({ s: 0, x: 84, y: 36, w: 210, h: 260, rot: 0.05 })],
     words: [
       { key: 'close', x: 189, y: 364, up: true, w: 262, size: 28, min: 17, lines: 2, face: 'serif', col: INK, align: 'center' },
-      { key: 'sign', x: 189, y: 385, w: 262, size: 9.5, min: 9, lines: 1, face: 'mono', col: SOFT, align: 'center' },
+      { key: 'sign', x: 189, y: 385, w: 262, size: 11, min: 11, lines: 1, face: 'mono', col: SOFT, align: 'center' },
     ],
   }),
 );
@@ -145,7 +145,7 @@ export const ribbonTpl = defineSeq({
     max: 8,
     def: 5,
     fixed: 3,
-    fixedSamples: ['friends-two-now', 'friends-roadtrip', 'friends-beach-backs'],
+    fixedSamples: ['holi-colour', 'friends-roadtrip', 'friends-beach-backs'],
     samplePool: ['friends-dhaba', 'dupatta-turned', 'friends-sunset-backs', 'friends-citylights', 'hands-linked', 'silhouette-window', 'sand-feet', 'vintage-then', 'concert-crowd', 'road-trip-feet', 'mehendi-hands', 'bangles-hands'],
     unit: UNIT,
     badge: { en: '3–10 slides', hi: '3–10 स्लाइड' },

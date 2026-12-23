@@ -10,7 +10,7 @@ const WHITE = '#FFFFFF';
 const H = 450;
 /** The same fade along the whole strip, on every slide, so it never shows an edge at a join. */
 const low = (a: SlideArgs) => fade(a.ctx, a.x, 150, 0.62);
-const cap: Words = { k: 'note', x: 24, y: 424, w: 250, font: sans, size: 10.5, min: 9, col: WHITE, up: true, shade: 0.5, over: true };
+const cap: Words = { k: 'note', x: 24, y: 424, w: 250, font: sans, size: 11, min: 11, col: WHITE, up: true, shade: 0.5, over: true };
 
 /** The white line between photos. */
 const gut = 5;
@@ -31,7 +31,8 @@ const a = slide({ pics: [run(0, 201, 300)], fields: [note], mid: low, words: [{ 
 const b = slide({ pics: [run(0, 146, 209, false, 0, 262), run(1, 146, 209, true, 262 + gut, 183)], mid: low });
 /** The long one: a slide and most of the next. */
 const c = slide({ pics: [run(0, 0, 575)], fields: [note], mid: low, words: [cap] });
-const d = slide({ pics: [run(0, 220, 280, true)], mid: low });
+/** Ends with its white line at the join, as `b` does. */
+const d = slide({ pics: [run(0, 220, 135, true)], mid: low });
 const e = slide({ pics: [run(0, 145, 140), { p: 1, x: 285 + gut, y: 0, w: 270, h: H }], mid: low });
 const endSlide = slide({
   fixed: [2],
@@ -59,7 +60,7 @@ export const longViewTpl = defineSeq({
     def: 5,
     fixed: 3,
     before: (ctx, w, h, accent) => plain(ctx, w, h, accent),
-    fixedSamples: ['friends-sunset-backs', 'dupatta-turned', 'friends-roadtrip'],
+    fixedSamples: ['goa-beach-wide', 'dupatta-turned', 'friends-roadtrip'],
     samplePool: ['bangles-hands', 'vintage-then', 'friends-citylights', 'silhouette-window', 'friends-beach-backs', 'sand-feet', 'friends-dhaba', 'monsoon-rain', 'concert-crowd', 'hands-linked', 'road-trip-feet'],
     unit: UNIT,
     badge: BADGE(1, 8),

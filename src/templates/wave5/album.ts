@@ -43,7 +43,7 @@ const skin: Skin<P> = (ctx, img, p, a) => {
 const note = (x: number, y: number, w: number, o: Partial<Word> = {}): Word => ({ key: 'note', x, y, w, size: 21, min: 15, lines: 2, face: 'hand', weight: 500, col: PENCIL, ...o });
 
 const words = wordsOf({
-  title: { en: 'A few good days', hinglish: 'Kuch achhe din', hindi: 'कुछ अच्छे दिन' },
+  title: { en: 'A few good days', hinglish: 'Kuch pyaare din', hindi: 'कुछ प्यारे दिन' },
   date: monthYear,
   close: { en: 'more pages soon', hinglish: 'aur panne jaldi', hindi: 'और पन्ने जल्दी' },
   sign: { en: 'thank you for being in these', hinglish: 'in sab mein hone ke liye shukriya', hindi: 'इन सब में होने के लिए शुक्रिया' },
@@ -59,7 +59,7 @@ const cover = words.dated(
     ],
     words: [
       { key: 'title', x: 26, y: 414, up: true, w: 302, size: 40, min: 20, lines: 2, face: 'hand', weight: 500, col: PENCIL },
-      { key: 'date', x: 28, y: 435, w: 220, size: 10, min: 9, lines: 1, face: 'sans', col: SOFT },
+      { key: 'date', x: 28, y: 435, w: 220, size: 11, min: 11, lines: 1, face: 'sans', col: SOFT },
     ],
   }),
 );
@@ -110,7 +110,7 @@ const end = words.dated(
     photos: [{ s: 0, x: 104, y: 44, w: 208, h: 264, rot: 0.012, b: 9, corners: true }],
     words: [
       { key: 'close', x: 100, y: 366, up: true, w: 226, size: 32, min: 18, lines: 2, face: 'hand', weight: 500, col: PENCIL },
-      { key: 'sign', x: 102, y: 387, w: 220, size: 10, min: 9, lines: 2, face: 'sans', col: SOFT },
+      { key: 'sign', x: 102, y: 387, w: 220, size: 11, min: 11, lines: 2, face: 'sans', col: SOFT },
     ],
   }),
 );
@@ -176,7 +176,7 @@ export const albumTpl = defineSeq({
       ['the evening it got quiet', 'woh shaam jab sab shaant tha', 'वो शाम जब सब शांत था'],
       ['found this on my phone later', 'yeh baad mein phone mein mili', 'यह बाद में फ़ोन में मिली'],
       ['the drive home', 'ghar wapsi', 'घर वापसी'],
-      ['tea, again', 'phir se chai', 'फिर से चाय'],
+      ['one more, for luck', 'ek aur, bas aise hi', 'एक और, बस यूँ ही'],
       ['last one before we left', 'nikalne se pehle ki aakhri', 'निकलने से पहले की आख़िरी'],
     ]),
     copy: words.copy,

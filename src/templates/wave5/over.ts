@@ -58,13 +58,14 @@ const cover = words.dated(
     fixed: [0, 1, 2],
     fields: [TITLE, DATE],
     photos: [
-      { ...ground(0, 0, { bw: true, dim: 0.1 }), shade: ['title', 'date'] },
-      { s: 1, x: 150, y: 44, w: 156, h: 200, rot: 0.045, b: 8 },
+      // Starts off the left edge, so the photo's middle (its faces) sits left of the small print.
+      { ...ground(0, -100, { bw: true, dim: 0.1 }), shade: ['title', 'date'] },
+      { s: 1, x: 232, y: 20, w: 110, h: 124, rot: 0.045, b: 6 },
       { s: 2, x: 325, y: 214, w: 134, h: 172, rot: -0.05, b: 7, bb: 24 },
     ],
     words: [
       { key: 'title', x: 24, y: 402, up: true, w: 286, size: 66, min: 28, lines: 2, face: 'hand', weight: 500, col: WHITE },
-      { key: 'date', x: 28, y: 427, w: 220, size: 11, min: 9, lines: 1, face: 'serif', col: WHITE },
+      { key: 'date', x: 28, y: 427, w: 220, size: 11, min: 11, lines: 1, face: 'serif', col: WHITE },
     ],
   }),
 );
@@ -95,11 +96,12 @@ const wide = page<G>(skin, {
   words: [],
 });
 
-const tallP: Print = { s: 1, x: 88, y: 60, w: 204, h: 288, rot: -0.02, b: 10, bb: 40 };
+/** At the side: the middle of the ground is where its faces are. */
+const tallP: Print = { s: 1, x: 242, y: 236, w: 108, h: 156, rot: -0.02, b: 7, bb: 30 };
 const tall = page<G>(skin, {
   photos: [ground(0, 36, { bw: true, dim: 0.2 }), tallP],
   fields: [NOTE],
-  words: [onPrint(tallP, { size: 19 })],
+  words: [onPrint(tallP, { size: 15 })],
 });
 
 const end = words.dated(
@@ -109,7 +111,7 @@ const end = words.dated(
     photos: [{ ...ground(0, 0), shade: ['close', 'sign'] }],
     words: [
       { key: 'close', x: 24, y: 392, up: true, w: 270, size: 40, min: 22, lines: 2, face: 'hand', weight: 500, col: WHITE },
-      { key: 'sign', x: 26, y: 412, w: 210, size: 11, min: 9, lines: 1, face: 'serif', col: WHITE },
+      { key: 'sign', x: 26, y: 412, w: 210, size: 11, min: 11, lines: 1, face: 'serif', col: WHITE },
     ],
   }),
 );

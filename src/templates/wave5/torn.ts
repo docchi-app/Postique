@@ -77,7 +77,7 @@ const cover = words.dated(
     ],
     words: [
       { key: 'title', x: 24, y: 411, up: true, w: 168, size: 29, min: 18, lines: 2, face: 'serif', col: INK, lead: 0.98, stay: true },
-      { key: 'date', x: 25, y: 430, w: 168, size: 10.5, min: 9, lines: 1, face: 'sans', col: SOFT, stay: true },
+      { key: 'date', x: 25, y: 430, w: 168, size: 11, min: 11, lines: 1, face: 'sans', col: SOFT, stay: true },
     ],
     over: (a) => scrap(a, ['title', 'date'], -14, 354, 218, 110, 'tr', 21),
   }),
@@ -134,7 +134,7 @@ const end = words.dated(
     photos: [{ s: 0, x: 92, y: 36, w: 226, h: 290, rot: -0.015, sides: 'trbl', seed: 17, amp: 6, core: 8 }],
     words: [
       { key: 'close', x: 94, y: 380, up: true, w: 230, size: 24, min: 16, lines: 2, face: 'serif', col: INK, lead: 1 },
-      { key: 'sign', x: 95, y: 400, w: 150, size: 10.5, min: 9, lines: 1, face: 'sans', col: SOFT },
+      { key: 'sign', x: 95, y: 400, w: 150, size: 11, min: 11, lines: 1, face: 'sans', col: SOFT },
     ],
   }),
 );
@@ -191,7 +191,7 @@ export const tornTpl = defineSeq({
     bank: bankOf([
       ['Out by nine', 'Subah nau baje nikle', 'सुबह नौ बजे निकले'],
       ['Nobody in a hurry', 'Kisi ko jaldi nahi thi', 'किसी को जल्दी नहीं थी'],
-      ['The light at four', 'Chaar baje ki dhoop', 'चार बजे की धूप'],
+      ['The part I remember', 'Jo mujhe yaad hai', 'जो मुझे याद है'],
       ['We stayed till it got dark', 'Andhera hone tak ruke rahe', 'अँधेरा होने तक रुके रहे'],
       ['And the walk back', 'Aur wapsi ka raasta', 'और वापसी का रास्ता'],
       ['One more from here', 'Yahan se ek aur', 'यहाँ से एक और'],

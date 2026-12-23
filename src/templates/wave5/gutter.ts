@@ -50,7 +50,7 @@ const cover = words.dated(
     ],
     words: [
       { key: 'title', x: 24, y: 404, up: true, w: 270, size: 34, min: 20, lines: 2, face: 'serif', col: '#FFFDF8', stay: true },
-      { key: 'date', x: 25, y: 424, w: 260, size: 10.5, min: 9, lines: 1, face: 'sans', col: '#FFFDF8', stay: true },
+      { key: 'date', x: 25, y: 424, w: 260, size: 11, min: 11, lines: 1, face: 'sans', col: '#FFFDF8', stay: true },
     ],
   }),
 );
@@ -96,7 +96,7 @@ const end = words.dated(
     photos: [tile(0, FROM, 0, SW, 330, { alone: { x: FROM, y: 0, w: SW - FROM, h: SH } })],
     words: [
       { key: 'close', x: FROM + 2, y: 366, w: 220, size: 26, min: 14, lines: 1, face: 'serif', col: INK, stay: true },
-      { key: 'sign', x: FROM + 3, y: 386, w: 220, size: 10.5, min: 9, lines: 1, face: 'sans', col: SOFT, stay: true },
+      { key: 'sign', x: FROM + 3, y: 386, w: 220, size: 11, min: 11, lines: 1, face: 'sans', col: SOFT, stay: true },
     ],
   }),
 );
@@ -123,14 +123,14 @@ export const gutterTpl = defineSeq({
     unit: UNIT,
     badge: { en: '3–10 slides', hi: '3–10 स्लाइड' },
     bank: bankOf([
-      ['the first warm day', 'pehla garam din', 'पहला गरम दिन'],
+      ['where it started', 'jahan se shuru hua', 'जहाँ से शुरू हुआ'],
       ['that whole week', 'woh poora hafta', 'वो पूरा हफ़्ता'],
       ['quiet, for once', 'thodi si shaanti', 'थोड़ी सी शांति'],
       ['all in one day', 'sab ek hi din mein', 'सब एक ही दिन में'],
       ['back to the same place', 'wapas usi jagah', 'वापस उसी जगह'],
       ['more of the same', 'thoda aur', 'थोड़ा और'],
       ['late in the evening', 'der shaam', 'देर शाम'],
-      ['the last few', 'aakhri kuch', 'आख़िरी कुछ'],
+      ['the last few', 'aakhri kuch photos', 'आख़िरी कुछ तस्वीरें'],
     ]),
     copy: words.copy,
     before: (ctx, w, h, accent) => {

@@ -25,7 +25,7 @@ const skin: Skin<C> = (ctx, img, p) => {
   fill(ctx, img, { ...p, w: p.w - b * 2, h: p.h - b * 2 });
   ctx.restore();
 };
-const cap = (x: number, y: number, w: number, o: Partial<Word> = {}): Word => ({ key: 'note', x, y, w, size: 11, min: 9, lines: 2, face: 'mono', col: LIGHT, lead: 1.35, ...o });
+const cap = (x: number, y: number, w: number, o: Partial<Word> = {}): Word => ({ key: 'note', x, y, w, size: 11, min: 11, lines: 2, face: 'mono', col: LIGHT, lead: 1.35, ...o });
 
 /** Viewfinder corners round one frame: the one that was picked. */
 const picked = (p: C) => (a: SlideArgs) => {
@@ -49,7 +49,7 @@ const words = wordsOf({
   title: { en: 'Mostly the good ones', hinglish: 'Zyadatar achhi wali', hindi: 'ज़्यादातर अच्छी वाली' },
   date: monthYear,
   close: { en: 'The last frame', hinglish: 'Aakhri photo', hindi: 'आख़िरी तस्वीर' },
-  sign: { en: 'More on the next roll', hinglish: 'Baaki agli reel mein', hindi: 'बाक़ी अगली रील में' },
+  sign: { en: 'More on the next roll', hinglish: 'Baaki agle roll mein', hindi: 'बाक़ी अगले रोल में' },
 });
 
 const cover = words.dated(
@@ -62,7 +62,7 @@ const cover = words.dated(
     ],
     words: [
       { key: 'title', x: 22, y: 416, up: true, w: 196, size: 25, min: 14, lines: 2, face: 'serif', col: LIGHT },
-      { key: 'date', x: 338, y: 416, w: 110, size: 10, min: 9, lines: 1, face: 'mono', col: GREY, align: 'right' },
+      { key: 'date', x: 338, y: 416, w: 110, size: 11, min: 11, lines: 1, face: 'mono', col: GREY, align: 'right' },
     ],
   }),
 );
@@ -108,7 +108,7 @@ const end = words.dated(
     photos: [{ s: 0, x: 84, y: 50, w: 208, h: 262, b: 6 }],
     words: [
       { key: 'close', x: 85, y: 347, w: 208, size: 22, min: 14, lines: 1, face: 'serif', col: LIGHT },
-      { key: 'sign', x: 85, y: 367, w: 208, size: 10, min: 9, lines: 2, face: 'mono', col: GREY },
+      { key: 'sign', x: 85, y: 367, w: 208, size: 11, min: 11, lines: 2, face: 'mono', col: GREY },
     ],
   }),
 );
@@ -130,15 +130,15 @@ export const contactTpl = defineSeq({
     max: 8,
     def: 5,
     fixed: 3,
-    fixedSamples: ['dupatta-turned', 'friends-roadtrip', 'friends-sunset-backs'],
-    samplePool: ['friends-citylights', 'hands-linked', 'friends-dhaba', 'sand-feet', 'friends-two-now', 'silhouette-window', 'mehendi-hands', 'concert-crowd', 'friends-beach-backs', 'road-trip-feet', 'vintage-then', 'bangles-hands'],
+    fixedSamples: ['concert-crowd', 'friends-roadtrip', 'friends-sunset-backs'],
+    samplePool: ['friends-citylights', 'hands-linked', 'friends-dhaba', 'sand-feet', 'friends-two-now', 'silhouette-window', 'mehendi-hands', 'dupatta-turned', 'friends-beach-backs', 'road-trip-feet', 'vintage-then', 'bangles-hands'],
     unit: UNIT,
     badge: { en: '3–10 slides', hi: '3–10 स्लाइड' },
     bank: bankOf([
-      ['first roll', 'pehli reel', 'पहली रील'],
+      ['first roll', 'pehla roll', 'पहला रोल'],
       ['we kept this one', 'yeh wali rakh li', 'यह वाली रख ली'],
       ['between the plans', 'plans ke beech', 'प्लान के बीच'],
-      ['after the rain', 'baarish ke baad', 'बारिश के बाद'],
+      ['a quiet corner', 'ek shaant kona', 'एक शांत कोना'],
       ['the same evening', 'usi shaam', 'उसी शाम'],
       ['nobody was ready', 'koi taiyaar nahi tha', 'कोई तैयार नहीं था'],
       ['walking home', 'ghar jaate hue', 'घर जाते हुए'],
