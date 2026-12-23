@@ -1201,6 +1201,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   );
   const wordKeyOk = wordKey && wordKeys.includes(wordKey) ? wordKey : (wordKeys[0] ?? null);
   const focusWord = (k: string) => {
+    if (d.text[k]?.trim()) wordsWere.current[k] = d.text[k];
     setWordKey(k);
     // the item chips follow the box being typed in (the arrows walk every item's boxes)
     if (d.creator && k.includes('.')) {
@@ -1333,8 +1334,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     if (p) set((x) => ({ ...x, edit: withPlace(x, own.key, p) }));
   };
   const lineUp = (al: 'left' | 'center' | 'right') => own && (haptic(), set((x) => ({ ...x, edit: withPlace(x, own.key, linedUp(own, placeNow(own.key), al)) })));
+  /** The last words of each field before it was emptied, for Put back. */
+  const wordsWere = useRef<Record<string, string>>({});
   const removeWords = (key: string) => {
     haptic();
+    wordsWere.current[key] = d.text[key];
     // A step of its own, also in the middle of typing.
     hist.join('remove' + Date.now());
     editText(key, '');
@@ -1387,7 +1391,15 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       },
     };
   };
-  const wordBack = (key: string) => (haptic(), set((x) => ({ ...x, edit: withPlace(x, key, undefined) })));
+  /** Put back: moved words go to the template's place; removed words come back first, where they were. */
+  const wordBack = (key: string) => {
+    haptic();
+    if (d.text[key]?.trim()) return set((x) => ({ ...x, edit: withPlace(x, key, undefined) }));
+    calmFrom.current = d;
+    hist.join('back' + Date.now());
+    const lang = copySetOf(d.tpl, d.text, layoutOf(d.tpl, d.grid?.layout), d.seq);
+    editText(key, wordsWere.current[key] ?? copyText(d.tpl, lang === 'hinglish' ? lang : 'en', layoutOf(d.tpl, d.grid?.layout), d.seq)[key] ?? '');
+  };
   const tapWords = (ux: number, uy: number) => {
     const typeIn = (key: string) => {
       haptic();
@@ -1823,7 +1835,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                       <label className={'field' + (wordKeyOk === f.key ? ' cur' : '') + (off ? ' off' : '')} style={{ '--i': i } as CSSProperties}>
                         <span>{lang === 'hi' ? f.labelHi : f.label}</span>
                         {placing && wordKeyOk === f.key && isPlaceLocked(d.tpl.id, f.key) && <em className="w-fixed">{s.wordsFixed}</em>}
-                        {placing && wordKeyOk === f.key && placeNow(f.key) && (
+                        {placing && wordKeyOk === f.key && (placeNow(f.key) || (!d.text[f.key]?.trim() && wordsWere.current[f.key] && !isPlaceLocked(d.tpl.id, f.key))) && (
                           <button type="button" className="w-back" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={(e) => (e.preventDefault(), wordBack(f.key))}>
                             {s.wordsPutBack}
                           </button>
