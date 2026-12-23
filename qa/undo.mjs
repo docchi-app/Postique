@@ -163,6 +163,49 @@ function chips() {
   return page.locator('.a-row .nums .pchip').count();
 }
 
+// Carousel: words typed while picked photos load do not split the slides from their photos.
+await page.evaluate(() => {
+  const f = window.createImageBitmap;
+  window.createImageBitmap = async (...a) => (await new Promise((r) => setTimeout(r, 2500)), f(...a));
+});
+await tool(1);
+const n0 = await chips();
+await page.locator('input[type=file][multiple]').first().setInputFiles([...photos, ...photos].slice(0, 12));
+await pause(500);
+await tool(2);
+await field().fill('while loading');
+await field().blur();
+const still = await page.locator('.pg-btn.loading, .h-thumb.loading, .loading').count();
+await offer.waitFor({ timeout: 40000 });
+await pause(800);
+const grown = await chips();
+await offer.click();
+await pause(800);
+check('typed while loading: Undo takes out the slides and photos, words stay', grown > n0 && (await chips()) === n0 && (await field().inputValue()) === 'while loading', `${n0} to ${grown} to ${await chips()}, "${await field().inputValue()}", loading ${still}`);
+
+// Creator: items per frame is an undo step like any other.
+{
+  const { openCreator } = await import('./b1/open.mjs');
+  const c = await openCreator(browser, { w: 390, h: 844, job: process.env.JOB || 'cr-newin', fmt: 'status916', url: DEV });
+  const p = c.page;
+  await p.locator('.dc-open').first().tap();
+  await p.waitForSelector('.editor.v2 .v2-bar');
+  await p.waitForTimeout(1200);
+  const per = () => p.locator('.cr-pn >> visible=true').evaluateAll((l) => l.findIndex((b) => b.classList.contains('on')) + 1);
+  const btn = (n) => p.locator(`.v2-top button[aria-label="${n}"]`);
+  const set = async (n) => (await p.locator('.cr-pn >> visible=true').nth(n - 1).click(), await p.waitForTimeout(700));
+  await set(2);
+  await set(3);
+  const seen = [await per()];
+  for (let i = 0; i < 2; i++) {
+    if (await btn('Undo').isEnabled()) await btn('Undo').click();
+    await p.waitForTimeout(700);
+    seen.push(await per());
+  }
+  check('Creator: each change of items per frame is one undo step', seen.join() === '3,2,1' && (await btn('Redo').isEnabled()), seen.join());
+  await c.ctx.close();
+}
+
 // A photo check that arrived after a step was recorded survives going back to it.
 await page.goto(DEV);
 const late = await page.evaluate(async () => {

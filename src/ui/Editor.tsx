@@ -22,7 +22,7 @@ import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { sameEdits } from './draftEdits';
 import { draftInput } from './draftInput';
-import { canPlace, clampBox, hasRows, hasSides, isPlaceLocked, liesOnWords, linedUp, PLACE_AREA, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
+import { canPlace, carryPlaces, clampBox, hasRows, hasSides, isPlaceLocked, liesOnWords, linedUp, PLACE_AREA, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
@@ -205,7 +205,9 @@ export function visibleSlots(d: Draft) {
 export function applyAuto(d: Draft): Draft {
   if (!d.grid?.auto) return d;
   const id = suggestLayout(d.tpl, d.raw.filter((r): r is Img => !!r));
-  return id === d.grid.layout ? d : { ...d, grid: { ...d.grid, layout: id } };
+  if (id === d.grid.layout) return d;
+  const edit = carryPlaces(d.edit, placeLayout(d), id);
+  return { ...d, grid: { ...d.grid, layout: id }, ...(edit ? { edit } : {}) };
 }
 
 /**
@@ -627,7 +629,10 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   };
   // Undo and redo (history.ts). `undo` is the offer of one in the status line after a removal or an automatic addition.
   const hist = useHistory(d, set, slide, setSlide);
-  const [undo, setUndo] = useState<{ label: string; sel?: number; base?: Draft } | null>(null);
+  const [undo, setUndo] = useState<{ label: string; n: number; sel?: number; base?: Draft } | null>(null);
+  // Each offer has its own number, so a second one with the same words gets its own full time.
+  const offers = useRef(0);
+  const offerUndo = (label: string, sel?: number) => setUndo({ label, sel, n: ++offers.current });
   // The offer goes as soon as anything else is edited (it would undo that instead), and after a few seconds.
   useEffect(() => {
     if (!undo) return;
@@ -638,7 +643,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     if (!undo) return;
     const id = window.setTimeout(() => setUndo(null), 6000);
     return () => clearTimeout(id);
-  }, [undo?.label, undo?.sel]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [undo?.n]);
   const [want, setWant] = useState<number | null>(null);
   const addOne = () => {
     if (!spec || !canAdd(d)) return;
@@ -658,7 +663,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     // Stay on the page that took its place; after the last page, go to the one before.
     // Several items per frame: the frame stays (the clamp below handles a frame that went away).
     setSlide((spec.perPage ?? 1) > 1 || slide < spec.head.length + bodiesLeft ? slide : slide - 1);
-    setUndo({ label: s.slideRemoved(slide + 1) });
+    offerUndo(s.slideRemoved(slide + 1));
   };
   /** The draft before an undo, redo or Put back that is about to show, and whether the change on screen is one of those (then nothing replays). */
   const calmFrom = useRef<Draft | null>(null);
@@ -759,7 +764,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       // A photo that fails to open is skipped; the rest still go in. A few at a time, so the full-size decodes do not pile up.
       const imgs = await loadFiles(list, sideFor(at.raw.length));
       if (imgs.some((i) => !i)) setLoadError(true);
-      if (added.length) hist.join(pick);
+      // Words may have been typed since the slides came: they go before the step that adds slides and photos.
+      if (added.length) hist.gather(pick, (x, before) => ({ ...added.reduce(removeSlide, x), spare: before.spare }));
       set((x) => {
         const raw = [...x.raw];
         const crop = [...(x.crop ?? [])];
@@ -777,7 +783,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         });
         return applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) });
       });
-      if (added.length) setUndo({ label: s.slidesAdded(added.length) });
+      if (added.length) offerUndo(s.slidesAdded(added.length));
     } finally {
       setBusy([]);
     }
@@ -836,7 +842,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       crop[i] = 'auto';
       return applyAuto({ ...x, raw, crop });
     });
-    setUndo({ label: t2.removed, sel: i });
+    offerUndo(t2.removed, i);
   }
 
   function pickFilter(id: FilterId) {
@@ -1357,7 +1363,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     // A step of its own, also in the middle of typing.
     hist.join('remove' + Date.now());
     editText(key, '');
-    setUndo({ label: s.wordsRemoved });
+    offerUndo(s.wordsRemoved);
   };
   const anyPlaced = placing && Object.keys(d.edit?.place[placeLayout(d)] ?? {}).length > 0;
   const allBack = () => (haptic(), set((x) => ({ ...x, edit: Object.keys(x.edit?.place[placeLayout(x)] ?? {}).reduce((e, k) => withPlace({ ...x, edit: e }, k, undefined), x.edit) })));

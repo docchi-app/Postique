@@ -42,3 +42,9 @@ Left: `qa/undo.mjs`, `qa/photo-pan.mjs sheet`, word-drag 360 and 412 with the ne
 - Undo, redo and Put back set `calmFrom` (Editor.tsx): no replay. `showTools` scrolls only `.a-scroll`; scrollIntoView moved the whole screen.
 - Fix 6: `NEED`, `SHARE` in `shade.ts`, `SOFT` in `moved.ts`. Fix 7: `history.ts`, after merging origin/feat/edit-size-ui.
 - Not run: build, undo.mjs, word-drag, word-size 412 and `mixed`/`live`, photo-pan, place-lab. No contact sheet yet.
+
+## After the basic-editing review (five fixes)
+- `placed.ts` `carryPlaces`: when `applyAuto` changes the layout, places are copied to fields with none there. A layout the person picks keeps its own. Going back to a layout that already has places shows those.
+- History compares `tpl.id`; each Undo offer has a number; only the first finger counts as a press; `hist.gather` keeps a pick's new slides and its photos in one step, after words typed meanwhile.
+- The `word-size.mjs hands` one-finger-then-two check also passes without the fix (not a proof).
+- `word-drag.mjs` "the drag went on and ended as with one finger" fails at 360 and 412, with and without these fixes.

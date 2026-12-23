@@ -229,6 +229,16 @@ export function readEdit(raw: unknown, t: Template): Edit | undefined {
   return Object.keys(place).length ? { v: 1, place } : undefined;
 }
 
+/**
+ * The app changed the layout itself (it follows the photos): the person's places come along, for every field with no place of
+ * its own in the new one. Copies, so moving words in one layout leaves the other. Locks are per template, so none differ.
+ */
+export function carryPlaces(e: Edit | undefined, from: string, to: string): Edit | undefined {
+  const old = e?.place[from];
+  if (!e || !old) return e;
+  return { ...e, place: { ...e.place, [to]: { ...structuredClone(old), ...e.place[to] } } };
+}
+
 /** The same places, whatever the order they were made in? */
 export function sameEdit(a?: Edit, b?: Edit) {
   if (a === b) return true;

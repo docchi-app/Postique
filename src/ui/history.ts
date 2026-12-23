@@ -44,6 +44,8 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
     const at = input.current;
     const focus = (e: FocusEvent) => void (isTextField(e.target as Element) && at.visit++);
     const down = (e: PointerEvent) => {
+      // A second finger (a zoom begun with one) belongs to the same press.
+      if (!e.isPrimary) return;
       at.press++;
       at.down = true;
       // A slider is one step from touch to release, even before the finger has travelled.
@@ -52,7 +54,7 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
       at.y = e.clientY;
     };
     const move = (e: PointerEvent) => void (at.down && Math.hypot(e.clientX - at.x, e.clientY - at.y) > 6 && (at.drag = true));
-    const up = () => void (at.down = false);
+    const up = (e: PointerEvent) => void (e.isPrimary && (at.down = false));
     const on = [['focusin', focus], ['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up]] as [string, EventListener][];
     on.forEach(([k, f]) => document.addEventListener(k, f, true));
     return () => on.forEach(([k, f]) => document.removeEventListener(k, f, true));
@@ -63,7 +65,7 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
     if (x.now.d === d) return;
     const join = joinAs.current;
     joinAs.current = null;
-    if (x.now.d.tpl !== d.tpl) {
+    if (x.now.d.tpl.id !== d.tpl.id) {
       h.current = { past: [], now: { d, slide, tag: null }, next: [] };
       return bump();
     }
@@ -114,5 +116,18 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
     redo: () => go('next'),
     /** Call right before `set`: changes joined under one name, with nothing between them, are one step. */
     join: (name: string) => void (joinAs.current = name),
+    /**
+     * `join` for the second half of a change whose first half is already recorded. Edits made in between would split them:
+     * `without` takes the first half out of those, and its own step is dropped, so both halves land in one step after them.
+     */
+    gather: (name: string, without: (d: Draft, before: Draft) => Draft) => {
+      const x = h.current;
+      const i = x.past.findIndex((s) => s.tag === name);
+      if (i < 1) return void (joinAs.current = name);
+      const before = x.past[i - 1].d;
+      const strip = (s: Step): Step => ({ ...s, d: without(s.d, before), tag: null });
+      x.past = [...x.past.slice(0, i), ...x.past.slice(i + 1).map(strip)];
+      x.now = strip(x.now);
+    },
   };
 }
