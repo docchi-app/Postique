@@ -34,3 +34,11 @@ Built: `WordBox.tsx` (handles, store with `edit`), `WordTools.tsx` (sheet row), 
 - A left pull stops 12 units from the picture's edge, so the words may keep their number of rows.
 - `edit.live`: no shadow is chosen while held, one is on release, never in a saved draft (part `live`).
 Left: `qa/undo.mjs`, `qa/photo-pan.mjs sheet`, word-drag 360 and 412 with the new handle areas (tester); real phone (accept 11 to 13); a slide delete in the mixed edits (this template has no slides); full code review.
+
+# Last fixes, branch `feat/edit-size-fix2`: 1 to 5 and 8 done; 6 and 7 not started
+- Checks: `node qa/word-fixes.mjs photo|undo|back|pull|tools|cancel [360|412]` on the dev server. Old code for "before": a worktree at 5d8f7f98 on port 5198, `URL=http://localhost:5198/`.
+- `qa/word-size.mjs` 360: `hands` fails 2 checks and `sheet` stops at line 168. All pull the note's side at its home place, where there is no room below now (`widthRange` `low`). Move the note up first in the script; then see that all is green. `mixed` may need the same.
+- Put back on removed words: they return where they were before Remove; a second Put back gives the template's place.
+- Undo, redo and Put back set `calmFrom` (Editor.tsx): no replay. `showTools` scrolls only `.a-scroll`; scrollIntoView moved the whole screen.
+- Fix 6: `NEED`, `SHARE` in `shade.ts`, `SOFT` in `moved.ts`. Fix 7: `history.ts`, after merging origin/feat/edit-size-ui.
+- Not run: build, undo.mjs, word-drag, word-size 412 and `mixed`/`live`, photo-pan, place-lab. No contact sheet yet.
