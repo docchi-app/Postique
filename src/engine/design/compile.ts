@@ -5,6 +5,7 @@ import type { Field, Slide, SlideArgs, SeqSpec, Template } from '../types';
 import type { SampleId } from '../samples.data';
 import { UNIT, sheet } from '../../templates/wave5/strip-b';
 import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, passOf } from './parts';
+import { clearJoins, nearOf } from './clear';
 import { pullBack, type Neighbour } from './pull';
 import { isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
@@ -54,10 +55,13 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
     // A blurred spot is a ground: it does not count as showing the photo big.
     spots: shots.map((p, i) => ({ photo: slot[i], small: !!p.blur || isSmall(p) })),
     draw(a: SlideArgs) {
-      const moved = pullBack(at, parts, a.prev && placed.get(a.prev), a.next && placed.get(a.next));
+      const [prev, next] = [a.prev && placed.get(a.prev), a.next && placed.get(a.next)];
+      const shown = shots.map((p, i) => (p.blur || a.blur?.[i] ? undefined : a.photos[slot[i]]));
+      const moved = clearJoins(a, pullBack(at, parts, prev, next), shown, prev, next);
+      const near = nearOf(a, moved, prev, next);
       byPass[a.pass ?? 0].forEach(({ i, shot }, order) => {
         const p = moved[i];
-        if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], order);
+        if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], order, near(i));
         else if (p.kind === 'sheet') drawSheet(a, p, d);
         else if (p.kind === 'tape') drawTape(a, p, d, i + 1);
         else if (p.kind === 'line') drawLine(a, p, d);

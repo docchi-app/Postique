@@ -25,8 +25,8 @@ export function areaOf(p: FreePart): Area {
 /** What a neighbour's print must not cover: the words and the big photos. */
 export const keepOf = (parts: FreePart[]) => parts.filter((p) => p.kind === 'word' || (p.kind === 'photo' && !p.blur && !isSmall(p))).map(areaOf);
 /** Prints, tape and lines; grounds lie under everything. */
-const onTop = (p: FreePart) => p.kind === 'tape' || p.kind === 'line' || (p.kind === 'photo' && p.frame !== 'full') || (p.kind === 'sheet' && !!p.over);
-const shift = (p: FreePart, dx: number): FreePart => (p.kind === 'line' ? { ...p, x1: p.x1 + dx, x2: p.x2 + dx } : { ...p, x: p.x + dx });
+export const onTop = (p: FreePart) => p.kind === 'tape' || p.kind === 'line' || (p.kind === 'photo' && p.frame !== 'full') || (p.kind === 'sheet' && !!p.over);
+export const shift = (p: FreePart, dx: number): FreePart => (p.kind === 'line' ? { ...p, x1: p.x1 + dx, x2: p.x2 + dx } : { ...p, x: p.x + dx });
 
 /** A slide as a neighbour: its place in the design, and its parts with shortcuts opened. */
 export type Neighbour = { at: number; parts: FreePart[] };

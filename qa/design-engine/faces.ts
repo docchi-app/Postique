@@ -1,8 +1,8 @@
 /* The "faces" test photos (faces/, see CREDITS.md there), handed to a design the way the app hands over a person's own photos. */
 import LIST from './faces/faces.json';
-import { analyse, refineFaces, wouldBenefit } from '../../src/engine/focus';
+import { analyse, refineFaces, wantsFaces } from '../../src/engine/focus';
 import { probeSlots } from '../../src/engine/softphotos';
-import type { Face, Img, PhotoInfo } from '../../src/engine/types';
+import type { Face, Img, PhotoInfo, Template } from '../../src/engine/types';
 
 type B = [number, number, number, number];
 /** `people`: faces counted by eye. `found`: boxes of the app's finder. `missed`: boxes set by hand for faces the finder did not see. */
@@ -27,10 +27,13 @@ async function load(e: Entry): Promise<Img> {
 /** `n` photos in list order; `input` gets them, and a photo the app would send to its face finder gets the finder's answer. */
 export async function facePhotos(n: number, input: (photos: Img[]) => never): Promise<Img[]> {
   const photos = await Promise.all(Array.from({ length: n }, (_, i) => load(FACES[i % FACES.length])));
-  const { vcrop } = probeSlots(input(photos));
+  const first = input(photos) as { template: Template };
+  const { vcrop } = probeSlots(first as never);
+  const { template } = first;
   photos.forEach((p, i) => {
-    const found = (FACES[i % FACES.length].found ?? []).map(box);
-    if (!found.length || !wouldBenefit(p.info!, vcrop[i] ?? 0)) return;
+    const mode = (window as { facesMode?: string }).facesMode;
+    const found = mode === 'known' ? allFaces(i % FACES.length).sort((a, b) => b.w * b.h - a.w * a.h) : (FACES[i % FACES.length].found ?? []).map(box);
+    if (!found.length || mode === 'off' || (mode !== 'known' && !wantsFaces(template, p.info!, vcrop[i] ?? 0))) return;
     const area = found.reduce((a, f) => a + f.w * f.h, 0);
     const mid = (k: (f: Face) => number) => found.reduce((a, f) => a + k(f) * f.w * f.h, 0) / area;
     Object.assign(p.info!, { faces: found, kind: 'face', refine: 'done', focus: { x: mid((f) => f.x + f.w / 2), y: mid((f) => f.y + f.h / 2) } });

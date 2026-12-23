@@ -1,0 +1,140 @@
+/*
+ * What lies round each photo of a design (`nearOf`), and the last resort for a face that cannot be kept clear of a join by moving
+ * the photo inside its print: `clearJoins` moves the print itself, as little as it can, with whatever lies on it.
+ */
+import { arrived } from '../crop';
+import { SLIDE_H, SLIDE_W, type Img, type SlideArgs } from '../types';
+import { passOf, pictureOf } from './parts';
+import { findPlace, type Frame, type Near, type Slab } from './place';
+import { areaOf, meet, onTop, roomOf, shift, type Area, type Neighbour } from './pull';
+import type { FreePart, PhotoPart } from './types';
+
+const zOf = (p: FreePart) => ('z' in p && p.z) || 0;
+/** Is `p` (number `i`) painted after `q` (number `j`) of the same slide? */
+const after = (p: FreePart, i: number, q: FreePart, j: number) => passOf(p) - passOf(q) || zOf(p) - zOf(q) || i - j;
+const slabOf = (a: { x: number; y: number; w: number; h: number; rot?: number }, dx: number): Slab => {
+  const r = a.rot ?? 0;
+  return { x: a.x + a.w / 2 + dx, y: a.y + a.h / 2, hw: a.w / 2, hh: a.h / 2, cos: Math.cos(r), sin: Math.sin(r) };
+};
+/** Photos and cards hide what is under them. Tape and lines are thin. */
+const hides = (p: FreePart): p is FreePart & { x: number; y: number; w: number; h: number; rot?: number } => p.kind === 'photo' || p.kind === 'sheet';
+const roomSlab = (p: FreePart, dx: number): Slab[] => {
+  if (p.kind !== 'word') return [];
+  const a = roomOf(p);
+  return [slabOf({ x: a.x0, y: a.y0, w: a.x1 - a.x0, h: a.y1 - a.y0 }, dx)];
+};
+
+/** For photo part `i` of `parts`: what is painted over it, on this slide and the two beside it. */
+export function nearOf(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], prev?: Neighbour, next?: Neighbour): (i: number) => Near {
+  const x = a.i * SLIDE_W;
+  const beside = [...(prev ? [{ side: -1, parts: prev.parts }] : []), ...(next ? [{ side: 1, parts: next.parts }] : [])];
+  const words = [...parts.flatMap((p) => roomSlab(p, x)), ...beside.flatMap((o) => o.parts.flatMap((p) => roomSlab(p, x + o.side * SLIDE_W)))];
+  return (i) => {
+    const me = parts[i];
+    const mine = parts.flatMap((p, j) => (hides(p) && after(p, j, me, i) > 0 ? [slabOf(p, x)] : []));
+    // Slides are painted from left to right, layer by layer.
+    const theirs = beside.flatMap((o) => o.parts.flatMap((p) => (hides(p) && (passOf(p) - passOf(me) || o.side) > 0 ? [slabOf(p, x + o.side * SLIDE_W)] : [])));
+    return { over: [...mine, ...theirs], words, wide: a.n * SLIDE_W, tall: SLIDE_H, lift: 0, zoom: (me.kind === 'photo' && me.zoom) || 1 };
+  };
+}
+
+function frameOf(p: PhotoPart, img: Img, x: number): Frame {
+  const { ow, oh } = img.info!;
+  const [cos, sin] = [Math.cos(p.rot ?? 0), Math.sin(p.rot ?? 0)];
+  const q = pictureOf(p);
+  const [rx, ry] = [q.x - p.w / 2, q.y - p.h / 2];
+  const fill = Math.max(q.w / ow, q.h / oh) * (p.zoom ?? 1);
+  return { a: cos, b: sin, c: -sin, d: cos, e: x + p.x + p.w / 2 + rx * cos - ry * sin, f: p.y + p.h / 2 + rx * sin + ry * cos, w: q.w, h: q.h, dw: ow * fill, dh: oh * fill };
+}
+
+const size = (a: Area) => (a.x1 - a.x0) * (a.y1 - a.y0);
+type Answer = { faces: unknown[]; prev?: FreePart[]; next?: FreePart[]; i: number; n: number; out: FreePart[]; moves: { part: number; by: number; shot: number }[] };
+const kept = new WeakMap<FreePart[], Answer[]>();
+const STEP = 6;
+
+/** `photos[k]`: what the k-th photo of the slide shows; undefined when it is blurred. */
+export function clearJoins(a: SlideArgs, parts: FreePart[], photos: (Img | undefined)[], prev?: Neighbour, next?: Neighbour): FreePart[] {
+  const faces = photos.map((p) => (p?.info && p.info.state !== 'pending' && p.info.faces.length ? p.info.faces : undefined));
+  if (!faces.some(Boolean)) return parts;
+  // `parts` may be a fresh copy from pullBack: the first part is the design's own unless it moved, so key on the neighbours too.
+  const list = kept.get(parts) ?? [];
+  if (!list.length) kept.set(parts, list);
+  let hit = list.find((h) => h.i === a.i && h.n === a.n && h.prev === prev?.parts && h.next === next?.parts && h.faces.every((f, k) => f === faces[k]));
+  if (!hit) {
+    hit = { faces, prev: prev?.parts, next: next?.parts, i: a.i, n: a.n, out: parts, moves: [] };
+    look(a, hit, parts, photos, prev, next);
+    if (list.length > 12) list.shift();
+    list.push(hit);
+  }
+  // While the photos ease to a new crop, so does the print.
+  if (hit.moves.length && hit.moves.some((m) => arrived(photos[m.shot]!) < 1)) {
+    const part = new Map(hit.moves.map((m) => [m.part, m.by * arrived(photos[m.shot]!)]));
+    return parts.map((p, i) => (part.has(i) ? shift(p, part.get(i)!) : p));
+  }
+  return hit.out;
+}
+
+function look(a: SlideArgs, hit: Answer, parts: FreePart[], photos: (Img | undefined)[], prev?: Neighbour, next?: Neighbour) {
+  const x = a.i * SLIDE_W;
+  let shot = -1;
+  parts.forEach((p, i) => {
+    if (p.kind !== 'photo') return;
+    const img = photos[++shot];
+    const area = areaOf(p);
+    const side = area.x1 > SLIDE_W + 2 && next ? 1 : area.x0 < -2 && prev ? -1 : 0;
+    if (!side || !hit.faces[shot] || !onTop(p) || hit.moves.some((m) => m.part === i)) return;
+    const harm = (by: number, out: FreePart[]) => {
+      const q = shift(p, by) as PhotoPart;
+      const g = frameOf(q, img!, x);
+      return findPlace(img!.info!.faces, g, nearOf(a, out, prev, next)(i), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (p.fy ?? 0.4) }).harm;
+    };
+    const now = harm(0, hit.out);
+    if (now.head < 0.1) return;
+    // What lies on it, and its captions, go with it.
+    const areas = hit.out.map(areaOf);
+    const group = [i];
+    for (let k = 0; k < group.length; k++)
+      hit.out.forEach((o, j) => {
+        if (!group.includes(j) && o.kind !== 'word' && onTop(o) && after(o, j, hit.out[group[k]], group[k]) > 0 && meet(areas[group[k]], areas[j]) > 0) group.push(j);
+      });
+    hit.out.forEach((o, j) => {
+      if (o.kind === 'word' && group.some((k) => meet(areas[k], areas[j]) > size(areas[j]) / 2)) group.push(j);
+    });
+    // What it may not cover more of than it does now: words, and other photos.
+    const still = [
+      ...hit.out.flatMap((o, j) => (group.includes(j) ? [] : [{ o, at: areas[j] }])),
+      ...[prev && { o: prev.parts, d: -SLIDE_W }, next && { o: next.parts, d: SLIDE_W }].flatMap((b) => (b ? b.o.map((o) => ({ o, at: ((q) => ({ ...q, x0: q.x0 + b.d, x1: q.x1 + b.d }))(areaOf(o)) })) : [])),
+    ].filter(({ o }) => o.kind === 'word' || (o.kind === 'photo' && onTop(o)));
+    const covers = (by: number) => {
+      let words = 0;
+      let share = 0;
+      for (const j of group) {
+        const at = { ...areas[j], x0: areas[j].x0 + by, x1: areas[j].x1 + by };
+        for (const s of still) {
+          const more = meet(at, s.at) - meet(areas[j], s.at);
+          if (more <= 0) continue;
+          if (s.o.kind === 'word') words += more;
+          else share = Math.max(share, more / size(s.at));
+        }
+      }
+      return words > 40 || share > 0.15 ? Infinity : share;
+    };
+    const past = side > 0 ? area.x1 - SLIDE_W : -area.x0;
+    let best = { by: 0, cost: now.head };
+    for (let d = STEP; d < SLIDE_W; d += STEP)
+      for (const by of [-side * d, side * d]) {
+        // Never further than whole on one side, and always most of it on its own slide or the next.
+        const to = { x0: area.x0 + by, x1: area.x1 + by };
+        if (by * side < 0 ? d > past + STEP + 6 : side > 0 ? to.x0 > SLIDE_W : to.x1 < 0) continue;
+        if (to.x0 < -SLIDE_W || to.x1 > SLIDE_W * 2 || (!prev && to.x0 < Math.min(area.x0, 0)) || (!next && to.x1 > Math.max(area.x1, SLIDE_W))) continue;
+        const c = covers(by);
+        const move = 0.06 + (0.3 * d) / SLIDE_W + c;
+        if (move >= best.cost) continue;
+        const cost = harm(by, hit.out.map((o, j) => (group.includes(j) ? shift(o, by) : o))).head + move;
+        if (cost < best.cost - 1e-6) best = { by, cost };
+      }
+    if (!best.by) return;
+    hit.out = hit.out.map((o, j) => (group.includes(j) ? shift(o, best.by) : o));
+    group.forEach((j) => hit.moves.push({ part: j, by: best.by, shot }));
+  });
+}

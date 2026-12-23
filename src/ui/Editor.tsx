@@ -11,7 +11,7 @@ import { fitRuns, shrinkLog } from '../templates/wave0/kit';
 import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, packOf, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
 import { onMeasured } from '../engine/quality';
 import { probeSlots, verdictsOf } from '../engine/softphotos';
-import { refineFaces, wouldBenefit } from '../engine/focus';
+import { refineFaces, wantsFaces } from '../engine/focus';
 import { bandsOf, isStory, lintText, SAFE_PRESETS, textBoxes, type SafePreset } from '../engine/safezones';
 import { stripViewOf } from '../engine/strip';
 import { slotBoxes } from '../engine/luma';
@@ -582,7 +582,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   // a portrait or square photo whose spot crops away a good part of its height. It starts once the browser is idle.
   useEffect(() => {
     d.raw.forEach((r, i) => {
-      if (r?.info && i < shown && wouldBenefit(r.info, probed.vcrop[i] ?? 0)) refineFaces(r.info, r);
+      if (r?.info && i < shown && wantsFaces(d.tpl, r.info, probed.vcrop[i] ?? 0)) refineFaces(r.info, r);
     });
   }, [probed, d.raw, shown, measured]);
   const story = isStory({ template: d.tpl });
