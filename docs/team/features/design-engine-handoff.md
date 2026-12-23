@@ -22,3 +22,10 @@
 - Drafts find templates by id in `TEMPLATES` (`src/drafts/codec.ts`). Home lists ids explicitly; check search and Trending before registering a design.
 - `luma.ts` keeps 40 photo records a frame: watch contact sheets. `studyRecs` there still has a STUDY mark, used by the study's `judge.ts`.
 - The other files in `qa/design-engine/` (compile, compose, judge, patterns, proof, run) are the throwaway study.
+
+## Slice 1c (safety) done
+- Checks: `node qa/design-engine/check.mjs` (design files), `joins.mjs` (add/remove), `editor.mjs` (examples in the real editor), `old.mjs <tree of main>` (old carousels, 84 rows, none differ).
+- A repeat in a white print (print, instant, booth, strip cells) is sharp black and white; full and thin keep the blur.
+- Photo export draws a design's slide with 300 units of room (`design/slide.ts`). The video pan and thumbnails still draw it without: a few edge pixels can differ there.
+- After an add or remove, `design/pull.ts` moves a crossing print inside its own slide. It can then lie over that slide's own parts.
+- Not checked: swapping two photos by hand in the editor, adding a slide from a single post (not possible), real phones, iOS canvas limits on export, Trending and search.
