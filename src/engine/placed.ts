@@ -524,10 +524,10 @@ export function resized(input: RenderInput, key: string, s: number, range = size
 }
 
 /**
- * Narrowest and widest wrap width of a field at the size it has now. Narrowest is the longest word, or where the rows would reach
- * the bottom of the area: the first row stays where it is, so the words are never pushed up. Null: no side handles.
+ * Narrowest and widest wrap width of a field at the size it has now. Narrowest is the longest word, or where the rows would be
+ * higher than the whole area. Null: no side handles.
  */
-export function widthRange(input: RenderInput, key: string): { min: number; max: number; /** `min` is where the rows reach the bottom. */ low?: boolean } | null {
+export function widthRange(input: RenderInput, key: string): { min: number; max: number } | null {
   const p = placeOf(input, key);
   const b = hasSides(input.template, key) ? fieldBox(input, key, p) : undefined;
   if (!b) return null;
@@ -536,13 +536,12 @@ export function widthRange(input: RenderInput, key: string): { min: number; max:
   const least = fieldBox(input, key, thin);
   let min = Math.min(PLACE_AREA.w, least ? least.w * (thin.s! / least.size) : b.w);
   const from = placedBox(b, p);
-  const room = Math.max(from.h, PLACE_AREA.y + PLACE_AREA.h - from.y) + 0.5;
+  const room = Math.max(from.h, PLACE_AREA.h) + 0.5;
   const fits = (w: number) => {
     const to = fieldBox(input, key, { ...thin, w });
     return !to || to.h * (thin.s! / to.size) <= room;
   };
-  const low = min < from.w && !fits(min);
-  if (low) {
+  if (min < from.w && !fits(min)) {
     let hi = from.w;
     for (let i = 0; i < 7; i++) {
       const mid = (min + hi) / 2;
@@ -551,10 +550,13 @@ export function widthRange(input: RenderInput, key: string): { min: number; max:
     }
     min = hi;
   }
-  return { min, max: PLACE_AREA.w, low };
+  return { min, max: PLACE_AREA.w };
 }
 
-/** The place of a field after its `side` was pulled so the wrap width is `w`: the letters keep their size, the other side and the top stay. */
+/**
+ * The place of a field after its `side` was pulled so the wrap width is `w`: the letters keep their size, the other side and the
+ * top stay. With no room below for more rows the block moves up, just enough to stay in the area.
+ */
 export function pulled(input: RenderInput, key: string, side: 'left' | 'right', w: number, range = widthRange(input, key)): Placed | undefined {
   const p = placeOf(input, key);
   const b = fieldBox(input, key, p);

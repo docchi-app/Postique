@@ -156,9 +156,12 @@ if (part === 'pull')
     await drag(g.cx, g.cy, -r.w * 0.5, 0);
     await shot('pull-' + lang);
     const to = await ring();
+    const c = await card();
     const note = (t) => page.locator('[role=status]:visible', { hasText: t }).count();
-    check(`${lang}: the first line stays`, Math.abs(to.y - r.y) < 2, `${r.y.toFixed(0)} to ${to.y.toFixed(0)}, ${r.h.toFixed(0)} to ${to.h.toFixed(0)} high, ${r.w.toFixed(0)} to ${to.w.toFixed(0)} wide`);
-    check(`${lang}: a pull that is stopped says why`, to.h > r.h * 1.5 || (await note(lang === 'en' ? 'No room below' : 'नीचे जगह नहीं')) > 0);
+    // the area the words stay in ends at 87% of the picture (PLACE_AREA)
+    const end = c.y + c.h * 0.87;
+    check(`${lang}: the words wrap where they start`, to.h > r.h * 1.5 && to.w < r.w * 0.8, `${r.h.toFixed(0)} to ${to.h.toFixed(0)} high, ${r.w.toFixed(0)} to ${to.w.toFixed(0)} wide`);
+    check(`${lang}: they go up only as far as they must`, to.b <= end + 4 && (Math.abs(to.y - r.y) < 2 || (to.y < r.y && Math.abs(to.b - end) < 5)), `top ${r.y.toFixed(0)} to ${to.y.toFixed(0)}, bottom ${to.b.toFixed(0)} of ${end.toFixed(0)}`);
     // moved just above the name, the new rows grow down onto it: the note shows, and again after a small drag
     await drag(to.cx, to.cy, 0, -r.h * 2.6);
     await pause(3300);
