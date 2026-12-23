@@ -190,6 +190,13 @@ function find(input: RenderInput): Found {
   keys.forEach((key, i) => {
     for (const b of goneFrom(a, runs[i + 1])) if (!b.decor && b.text.trim() && !owner.has(b)) owner.set(b, key);
   });
+  // the same words again inside a fixed line ("THANK YOU, 2026" below recap's big year) stay with that line
+  const plain = (v: string) => v.replace(/[^\p{L}\p{M}\p{N}]+/gu, '').toLowerCase();
+  for (const key of keys) {
+    const mine = a.filter((b) => owner.get(b) === key);
+    const own = plain(text[key]);
+    if (own && mine.some((b) => plain(b.text) === own)) for (const b of mine) if (plain(b.text) !== own && plain(b.text).includes(own)) owner.delete(b);
+  }
   const pieces = a.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h, text: b.text, size: b.size ?? 0, align: b.align ?? 'left', key: owner.get(b) }));
   const boxes = keys.flatMap((key): WordBox[] => {
     const mine = pieces.filter((p) => p.key === key).map(({ key: _, ...p }) => p);
