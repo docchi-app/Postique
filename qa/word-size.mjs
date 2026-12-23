@@ -74,7 +74,8 @@ const pickPhoto = async () => {
 const LONG = lang === 'hi' ? 'जन्मदिन की ढेर सारी शुभकामनाएँ' : 'many happy returns of the day';
 
 await page.goto(process.env.URL || 'http://localhost:5199/');
-await page.evaluate((l) => (localStorage.setItem('postique.lang', l), localStorage.setItem('postique.homeSide', 'personal'), localStorage.setItem('postique.dev.hooks', '1')), lang);
+// ladderPrefetch off: the photo is drawn from the right shrunk copy, as in a saved file, not from whichever one idle time has made so far
+await page.evaluate((l) => (localStorage.setItem('postique.flags', '{"ladderPrefetch":false}'), localStorage.setItem('postique.lang', l), localStorage.setItem('postique.homeSide', 'personal'), localStorage.setItem('postique.dev.hooks', '1')), lang);
 await page.reload();
 await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: /^(Birthday wish|बर्थडे विश|जन्मदिन की बधाई)$/i }) }).first().click();
 await page.waitForSelector('.editor.v2 .a-sheet');

@@ -25,10 +25,12 @@ Engine done, Accept 9 included. Real phone not tried.
 - A type pack arriving now sends `loadingdone` (typestyle.ts), so cached word widths are measured again.
 - Lab: `node qa/place-lab.mjs shade`, `speed`, `sheet`. In `same`, w5 papers can differ while the machine is busy: run it alone.
 
-# Slice 3b-1c (the screen), branch `feat/edit-size-ui`: built, NOT verified
+# Slice 3b-1c (the screen), branch `feat/edit-size-ui`: built, its own checks pass
 Built: `WordBox.tsx` (handles, store with `edit`), `WordTools.tsx` (sheet row), `LiveCanvas.tsx` (`pinchDown`), `Editor.tsx` (`changeWords`, `grabWords`, `pinchWords`, `sizeTo`).
-`node qa/word-size.mjs 360|412 hands|sheet|mixed`: open failures, cause not known (app or test):
-- sheet: after Remove + undo and after Put all back the picture is not the one from before (360: up to 25,640 values, rows 145 to 338; 412: varies per run). May be a replay still playing; not proven.
-- hands: 360 small date drag up; 412 left handle (the right edge or the height). The photo pinch check never ran: its click on the picked photo's tile finds nothing.
-- `mixed` (Accept 3b 7) was never run; its selectors for colours are guesses.
-Left: the above, `qa/undo.mjs`, `qa/photo-pan.mjs sheet`, word-drag 360 again and 412, shots by eye of the last CSS (tools row, knobs), of wrapped words and of Hindi words, simplify and review.
+- Check: `node qa/word-size.mjs 360|412 hands|sheet|mixed|live`, one part per run (`mixed` takes about 3 minutes; parts can run side by side, 3 at most).
+- App fix: the handles' touch areas reached 4 px into the ring and covered the middle of very small words (the date at 360); they now start at its outer edge.
+- Remove + undo and Put all back were right in the app. The live preview draws a photo from whichever shrunk copy is ready (`ladder.ts`), so two equal drafts can differ by pixels. Pixel checks on the preview must set `postique.flags` `ladderPrefetch: false` and wait for `data-t` 3.20000.
+- A side pull that does not change the rows is still an undo step (the width is stored).
+- A left pull stops 12 units from the picture's edge, so the words may keep their number of rows.
+- `edit.live`: no shadow is chosen while held, one is on release, never in a saved draft (part `live`).
+Left: `qa/undo.mjs`, `qa/photo-pan.mjs sheet`, word-drag 360 and 412 with the new handle areas (tester); real phone (accept 11 to 13); a slide delete in the mixed edits (this template has no slides); full code review.
