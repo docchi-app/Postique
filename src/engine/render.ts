@@ -8,7 +8,7 @@ import { enterStyle, restoreStyle, type TypeSel } from './typestyle';
 import { layoutOf, resolveGrid, type GridStyle, type ResolvedGrid } from './layout';
 import { designSize, isCarousel, isPuzzle, pagesOf, SLIDE_W, TILE_H, TILE_W, type Img, type SeqSlide, type Template } from './types';
 import { seqPages } from './seq';
-import { planFor } from './beat/plan';
+import { planFor, evenPlan } from './beat/plan';
 import { beatClock } from './beat/clock';
 import { activeAt, compose, drift, driftOf, frozen, holding, keepAsFrozen, ONE_SIDED, readyFor, release, scratch, stats, washAlpha, zoomScale } from './beat/transitions';
 import { strengthOf } from './trans/auto';
@@ -97,13 +97,13 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   // Transitions run on a whole video frame only: not on a view of a strip, a profile or a dry run, and never on a still (a saved picture, a
   // thumbnail): no wash, no glitch, whatever the music's timing puts near that moment.
   const live = !!clock && !!timing && !!spec && !!input.reel && !still && !view && !input.strip && !ladder.rec;
-  const act = live ? activeAt(spec!, timing!, input.reel!.tr, clock!.f, input.reel!.music) : null;
-  const up = live ? readyFor(spec!, timing!, input.reel!.tr, clock!.f, input.reel!.music) : null;
+  const act = live ? activeAt(spec!, timing!, trOf(input), clock!.f, input.reel!.music) : null;
+  const up = live ? readyFor(spec!, timing!, trOf(input), clock!.f, input.reel!.music) : null;
   const twoSided = !!act && !ONE_SIDED.has(act.type);
   if (!act && !up && holding(canvas)) release(canvas);
 
   /** Paints the template on `g` (its transform is set), at `sec`, with the beat clock `clk`. */
-  const paint = (g: CanvasRenderingContext2D, sec: number, clk: BeatClock | undefined, pre?: () => void) => {
+  const paint = (g: CanvasRenderingContext2D, sec: number, clk: BeatClock | undefined, pre?: () => void, part?: 'photo' | 'words', punch?: number) => {
     g.save();
     g.textBaseline = 'alphabetic';
     g.textAlign = 'left';
@@ -118,13 +118,15 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       }
       pre?.();
       if (markLog.on) markLog.base = g.getTransform();
-      input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator });
+      input.template.draw({ ctx: g, t: sec, photos: input.photos, text: input.text, accent: input.accent, grid, seq: input.seq, beat: clk, creator: input.creator, ...(part ? { part } : {}), ...(punch && punch !== 1 ? { punch } : {}) });
     } finally {
       restoreStyle(prevStyle);
       g.restore();
     }
   };
 
+  /** Words stay still through a cut: only the photos are mixed, then the words of this moment go on top. */
+  const split = act || up ? spec?.split : undefined;
   const cw = canvas.width;
   const ch = canvas.height;
   // The schedule hash is in the key: a new song, strength or transition changes the schedule, and a frozen frame of the old one must not be reused.
@@ -137,7 +139,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
       g.setTransform(cw / w, 0, 0, ch / h, 0, 0);
       const sec = (side === 'in' ? at : at - 1) / FPS;
       // The frozen side is not what is on screen: it must not leave its photo's place in the tap records (a tap picks the visible photo).
-      keepCovers(() => paint(g, sec, beatClock(timing!, sec, input.template.slots)));
+      keepCovers(() => paint(g, sec, beatClock(timing!, sec, input.template.slots), undefined, split && 'photo'));
     });
 
   if (twoSided && act && timing && clock && spec) {
@@ -148,7 +150,7 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
     const sg = sc.getContext('2d')!;
     sg.setTransform(cw / w, 0, 0, ch / h, 0, 0);
     stats.draws++;
-    paint(sg, tt, clock);
+    paint(sg, tt, clock, undefined, split && 'photo');
     compose(ctx, cw, ch, act, before ? sc : fz, before ? fz : sc, act.cut * 7919 + hashOf(input.template.id));
     // Restore the design-unit transform for the watermark below.
     ctx.setTransform(cw / w, 0, 0, ch / h, 0, 0);
@@ -157,7 +159,9 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
   } else {
     const zoom = act && act.type === 'zoom' ? zoomScale(act) : 1;
     stats.draws++;
-    paint(ctx, tt, clock, zoom === 1 ? undefined : () => (ctx.translate(w / 2, h / 2), ctx.scale(zoom, zoom), ctx.translate(-w / 2, -h / 2)));
+    const framed = split === 'framed';
+    const punch = framed && act ? zoom * (act.change && act.change.drift > 1 ? driftOf(act) : 1) : 1;
+    paint(ctx, tt, clock, zoom === 1 || framed ? undefined : () => (ctx.translate(w / 2, h / 2), ctx.scale(zoom, zoom), ctx.translate(-w / 2, -h / 2)), act && split ? 'photo' : undefined, punch);
     if (act && ONE_SIDED.has(act.type)) {
       const a = washAlpha(act);
       if (a > 0.001) {
@@ -167,11 +171,13 @@ export function renderFrame(canvas: HTMLCanvasElement, input: RenderInput, t: nu
     }
   }
   // Auto's drift: a slow 1.00 to 1.03 scale of the finished window frame, so Auto never equals a named transition frame for frame.
-  if (act && act.change && act.change.drift > 1) drift(canvas, ctx, cw, ch, driftOf(act));
+  if (act && act.change && act.change.drift > 1 && split !== 'framed') drift(canvas, ctx, cw, ch, driftOf(act));
+  if (act && split) paint(ctx, tt, clock, undefined, 'words');
   // The next frame opens a mix window: get its frozen side ready now (a frame before the window, so the window's frames cost only the mix).
   if (up) {
     if (up.kind === 'in') freeze(up.act.cut, up.act.at, 'in');
     // The window opens on the cut: the frame just drawn is its outgoing side. A copy, not a render.
+    else if (split) freeze(up.act.cut, up.act.at, 'out');
     else if (!act) keepAsFrozen(canvas, frozenKey(up.act.cut, 'out'), cw, ch, canvas);
   }
   if (input.guides && isPuzzle(input.template)) tileGuides(ctx, input.template, w, h);
@@ -191,13 +197,20 @@ let idSeq = 0;
 const inputId = (i: object) => ids.get(i) ?? (ids.set(i, ++idSeq), idSeq);
 const hashOf = (s: string) => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7);
 
+/** Look Motion of a cut Creator reel (its photos move with it); undefined for every other template, which keeps the reel's own strength. */
+const reelMotion = (i: { template: Template; creator?: RenderInput['creator'] }) => (i.template.beat?.split === 'framed' && i.creator ? (i.creator.look.motion ?? 'lively') : undefined);
+/** Motion None: photos still change on the beat, as plain cuts. */
+const trOf = (i: RenderInput) => (reelMotion(i) === 'none' ? 'cut' : i.reel!.tr);
+
 /** The compiled beat plan of an input whose template has one (Short with no music when the input asks for none). */
-export function inputTiming(input: { template: Template; reel?: { len: ReelLen; music?: BeatSource; motion?: 'calm' | 'lively' | 'bold' } }): BeatTiming | undefined {
+export function inputTiming(input: { template: Template; reel?: { len: ReelLen; music?: BeatSource; motion?: 'calm' | 'lively' | 'bold' }; creator?: RenderInput['creator']; photos?: RenderInput['photos'] }): BeatTiming | undefined {
   const spec = input.template.beat;
   if (!spec) return undefined;
   const len = input.reel?.len;
   const offered = spec.lengths ?? ['short', 'long'];
-  return planFor(spec, len && offered.includes(len) ? len : offered[0], input.reel?.music, strengthOf({ reel: input.reel?.motion, song: input.reel?.music?.motion }));
+  const plan = planFor(spec, len && offered.includes(len) ? len : offered[0], input.reel?.music, strengthOf({ creator: reelMotion(input), reel: input.reel?.motion, song: input.reel?.music?.motion }));
+  const n = spec.split === 'framed' ? (input.photos ?? []).filter((p) => p && !(p as { ph?: unknown }).ph && !(p as { fill?: unknown }).fill).length : 0;
+  return n > 1 ? evenPlan(plan, n) : plan;
 }
 
 /** How long the video is, in seconds: the plan's length for a beat template, else the template's own. The one place the length is read. */

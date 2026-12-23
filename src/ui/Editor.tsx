@@ -1748,8 +1748,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               audioStart={mctx.start}
             />
             {!!d.tpl.beat && mctx.state === 'ready' && mctx.m && mctx.m.vol > 0 && !previewOpen && (
-              <button className={'mu-pill' + (sound.playing ? ' on' : '')} onClick={sound.toggle} aria-pressed={sound.playing}>
-                {sound.playing ? mstr.playing(mctx.song?.title ?? '') : mstr.play}
+              <button className={'mu-pill' + (sound.playing ? ' on' : '') + (d.creator ? ' mini' : '')} onClick={sound.toggle} aria-pressed={sound.playing} aria-label={sound.playing ? mstr.playing(mctx.song?.title ?? '') : mstr.play}>
+                <span>{d.creator ? (sound.playing ? '❚❚' : '♪') : sound.playing ? mstr.playing(mctx.song?.title ?? '') : mstr.play}</span>
               </button>
             )}
             <span className={'badge' + (holding && d.filter !== 'original' ? ' show' : '')}>Original</span>

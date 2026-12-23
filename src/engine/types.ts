@@ -102,6 +102,10 @@ export type DrawArgs = {
   seq?: SeqSlide[];
   /** Beat templates: where in the beat plan this frame is (set for every frame; see engine/beat). */
   beat?: BeatClock;
+  /** A `beat.split` template inside a transition: paint only the photos (they move) or only the words (they stay still). Absent = everything. */
+  part?: 'photo' | 'words';
+  /** `beat.split: 'framed'`: the transition's zoom, applied to the photo inside its frame (1 = at rest). */
+  punch?: number;
   /** Creator posts only (Creator R1): the live shop kit, the Look and the format this frame is drawn for. Missing for every Personal draw. */
   creator?: CreatorDraw;
 };

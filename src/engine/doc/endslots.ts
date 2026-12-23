@@ -1,42 +1,50 @@
 /*
- * The Product Reel's all-products end screen (R1 round 5, S2): 2 to 5 products fill the frame. Boxes are 1080x1920 px; words right of centre stop at x 880
- * (the app's right rail). Without a WhatsApp line the bottom is free, so photos grow.
+ * The Product Reel's all-products end page: 2 to 5 products fill the safe height (320 to `foot`). Boxes are 1080x1920 px; words right of centre stop at x 880
+ * (the app's right rail). Every photo is at least 456 px wide, its price sits on its corner, and photos take the cell nearest their own shape.
  */
 import type { Layer, PBox } from './types';
-import type { FrameId } from '../../creator/contract';
+import type { FrameId, Size } from '../../creator/contract';
 
-type Card = { p: PBox; name: PBox; price: { x: number; y: number; anchor?: 'right' } };
-const b = (x: number, y: number, w: number, h: number): PBox => ({ x, y, w, h });
-const card = (p: PBox, name: PBox, py: number, px = name.x): Card => ({ p, name, price: { x: px, y: py } });
+const TOP = 320;
 const L = 72;
 const R = 552;
+const G = 26;
+/** The name under a photo: two lines. */
+const NAME = 100;
+type Cell = { p: PBox; w: number };
 
-function cards(n: number, wa: boolean): Card[] {
-  const d = wa ? 0 : 110;
-  const e = wa ? 0 : 55;
-  if (n === 2) return [card(b(L, 320, 456, 870 + d), b(L, 1204 + d, 456, 92), 1304 + d), card(b(R, 320, 456, 870 + d), b(R, 1204 + d, 328, 92), 1304 + d)];
-  if (n === 3) return [
-    { p: b(L, 320, 936, 430 + e), name: b(L, 764 + e, 560, 66), price: { x: 880, y: 764 + e, anchor: 'right' } },
-    card(b(L, 850 + e, 456, 340 + e), b(L, 1204 + 2 * e, 456, 92), 1304 + 2 * e),
-    card(b(R, 850 + e, 456, 340 + e), b(R, 1204 + 2 * e, 328, 92), 1304 + 2 * e),
-  ];
-  if (n === 4) return [0, 1, 2, 3].map((i) => {
-    const x = i % 2 ? R : L;
-    const row = i >> 1;
-    const y = 320 + row * (524 + e);
-    return card(b(x, y, 456, 352 + e), b(x, y + 364 + e, i % 2 ? 328 : 456, 84), y + 452 + e);
-  });
-  return [
-    ...[0, 1, 2].map((i) => card(b(L + i * 320, 320, 296, 250), b(L + i * 320, 582, 296, 84), 670)),
-    card(b(L, 744, 456, 446 + d), b(L, 1204 + d, 456, 92), 1304 + d),
-    card(b(R, 744, 456, 446 + d), b(R, 1204 + d, 328, 92), 1304 + d),
-  ];
+function cells(n: number, foot: number, ratio: number[]): Cell[] {
+  const H = foot - TOP;
+  const col = (x: number, w: number, rows: number, y0 = TOP, h = H): Cell[] => {
+    const ch = (h - G * (rows - 1)) / rows;
+    return Array.from({ length: rows }, (_, i) => ({ p: { x, y: y0 + i * (ch + G), w, h: ch - NAME }, w: Math.min(w, 880 - x) }));
+  };
+  if (n === 2) return ratio.every((r) => r > 1.15) ? col(L, 936, 2) : [...col(L, 456, 1), ...col(R, 456, 1)];
+  if (n === 3) {
+    const h = Math.round(H * 0.46);
+    return [...col(L, 936, 1, TOP, h), ...col(L, 456, 1, TOP + h + G, H - h - G), ...col(R, 456, 1, TOP + h + G, H - h - G)];
+  }
+  return [...col(L, 456, 2), ...col(R, 456, n === 4 ? 2 : 3)];
 }
 
-export function endLayers(n: number, wa: boolean, frame?: FrameId): Layer[] {
-  return cards(Math.min(5, n), wa).flatMap((c, i): Layer[] => [
-    { k: 'photo', box: c.p, of: 'item', index: i, zoom: 1.06, ...(frame ? { frames: [frame] } : {}) },
-    { k: 'text', field: 'name', of: 'item', item: i, role: 'display', box: c.name, fit: { max: 40, min: 28, lines: 2 } },
-    { k: 'sticker', field: 'price', of: 'item', item: i, shape: 'price', at: c.price, h: 48, solid: true },
-  ]);
+/** Item index → cell: the widest photo takes the widest cell; equal shapes keep the person's order. */
+function assign(cs: Cell[], ratio: number[]): Cell[] {
+  const by = (v: number[]) => v.map((r, i) => ({ r, i })).sort((a, b) => (Math.abs(a.r - b.r) < 0.02 ? a.i - b.i : b.r - a.r)).map((x) => x.i);
+  const c = by(cs.map((x) => x.p.w / x.p.h));
+  const out: Cell[] = [];
+  by(ratio.slice(0, cs.length)).forEach((item, k) => (out[item] = cs[c[k]]));
+  return out;
+}
+
+export function endLayers(n: number, foot: number, ratio: number[], size: Size, frame?: FrameId): Layer[] {
+  const m = Math.min(5, n);
+  const k = { S: 0.72, M: 0.86, L: 1 }[size];
+  return assign(cells(m, foot, ratio), ratio).flatMap((c, i): Layer[] => {
+    const p = { x: c.p.x, y: c.p.y + c.p.h * (1 - k), w: c.p.w * k, h: c.p.h * k };
+    return [
+      { k: 'photo', box: p, of: 'item', index: i, zoom: 1.06, ...(frame ? { frames: [frame] } : {}) },
+      { k: 'text', field: 'name', of: 'item', item: i, role: 'display', box: { x: c.p.x, y: c.p.y + c.p.h + 14, w: c.w, h: NAME - 14 }, fit: { max: 60, min: 30, lines: 2 } },
+      { k: 'sticker', field: 'price', of: 'item', item: i, shape: 'price', at: { x: p.x + 16, y: p.y + p.h - 72 }, h: 56, solid: true, maxW: c.w - 32 },
+    ];
+  });
 }

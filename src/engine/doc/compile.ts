@@ -91,7 +91,7 @@ function compileReel(doc: TemplateDoc): Template {
     categories: ['shops'],
     slots: fixed + doc.items.photo * n,
     duration: doc.duration ?? 8,
-    ...(doc.beat ? { beat: doc.changes?.length ? { ...doc.beat, changes: beatChangesOf(doc) } : doc.beat } : {}),
+    ...(doc.beat ? { beat: { ...doc.beat, ...(doc.changes?.length ? { changes: beatChangesOf(doc) } : {}), ...(cycle && doc.body.some((l) => l.k === 'items' && l.end) ? { split: 'framed' as const } : {}) } } : {}),
     fields,
     accents: ['#B5506B'],
     samples: Array.from({ length: fixed + doc.items.photo * n }, () => 'mithai' as const),
@@ -120,7 +120,7 @@ function compileReel(doc: TemplateDoc): Template {
       const shown = !cycle || all ? items : a.beat && items.length ? [items[a.beat.outro ? 0 : a.beat.photo % items.length]] : items.slice(0, 1);
       const page: PageData = { kind: 'body', index: 0, count: 1, items: shown, again: !!a.beat && a.beat.seg >= items.length, shared: shownText(a.text, c.show), fixed: Array.from({ length: fixed }, (_, i) => ({ photo: a.photos[i], sharp: !!c.sharp[i] })) };
       a.ctx.save();
-      drawPage(a.ctx, doc, doc.body, page, c, th, 0, { t: a.t, beat: a.beat });
+      drawPage(a.ctx, doc, doc.body, page, c, th, 0, { t: a.t, beat: a.beat, part: a.part, punch: a.punch });
       a.ctx.restore();
     },
   };

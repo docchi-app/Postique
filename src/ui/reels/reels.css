@@ -558,8 +558,31 @@ html[lang='hi'] .rl-hint {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.mu-pill > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A Creator reel has its own chips along the bottom of the preview: the button is a small round one in the corner, and the chips stop before it. */
+.mu-pill.mini {
+  left: auto;
+  right: 6px;
+  bottom: 6px;
+  transform: none;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 4px solid transparent;
+  background-clip: padding-box;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.mu-pill.mini ~ .cr-pchips {
+  right: 56px;
+}
 .mu-pill.on {
-  background: var(--accent);
+  background-color: var(--accent);
   color: #0b0b0c;
 }
 .pv-music {
