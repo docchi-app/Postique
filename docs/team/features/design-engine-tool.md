@@ -1,0 +1,21 @@
+# Design tool: write a design, see it
+`node qa/design-engine/show.mjs my-design.json [out folder]` (about 3 s; run `npm ci` once first). Copy a file in `qa/design-engine/designs/` to start.
+It writes `<name>.jpg` (all slides as one strip), `<name>-hindi.jpg`, and `<name>-plain.jpg` (samples dulled and cropped 3:4 and 4:3 like phone photos), and prints a note for words that shrink a lot, are cut or are missing.
+Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the same photo everywhere), `--alone` (slide drawn alone = strip?), `--old w5-album` (an old carousel and its pixel hash).
+- A slide is 360 × 450. `x` may be below 0 or run past 360: the part then crosses into the next slide. `rot` is in radians.
+- 1 slide = single post. Otherwise 3 to 10: the first is the cover, the last the end, the person can add and remove the middle ones.
+- Colours: any CSS colour, or `ink`, `paper`, `accent`. Paint order over the whole post: sheets and `full` photos, then prints, tape and lines, then words. `z` only reorders inside one of those layers.
+- `samples`: one per photo spot in reading order (shortcuts count each cell, `same` spots take none). Extra ones go to added slides. People, never animals.
+- A photo shows big and sharp once. Again at 20% of a slide or more, it is drawn blurred; smaller, it may repeat.
+- Every word needs `en`, `hinglish` and `hindi`. Cover and end keys must all differ. Smallest letter 8.67 (26 px saved).
+
+| Part | Fields (? = optional) |
+|---|---|
+| photo | x y w h rot? · frame: full, thin, print, instant, booth · bw? · dim? 0–1 · shade? foot, top (for light words) · blur? · same? (number of another photo on this slide, from 0) · zoom? · z? |
+| sheet | x y w h rot? · col · paper? (fibres) · over? (among the prints) · shadow? · z? |
+| tape | x y w h rot? · col? · z? |
+| line | x1 y1 x2 y2 · width · col · z? |
+| word | key · label? [en, hi] · text · x y (anchor, first baseline) · up? (y is the last baseline) · w (room) · size · min? · lines? · face: hand, serif, sans, mono · weight? italic? lead? align? rot? col? · loose? [[dx, dy], …] (letters set loose, one line) |
+| contact | x y w h rot? · cols rows gap · bw? · colour? (cells left in colour, from 0) |
+| strip | x y w h rot? · n · dir: down, across · bw? (a photo-booth strip on white paper) |
+| grid | x y w h rot? · cols rows (shares, such as [3, 2]) · gap |

@@ -10,8 +10,9 @@
  *   words         cover and end keep their keys; a body's are `${id}.${key}`
  *   numbers       shown from position (the counter, the tip number), never stored
  */
-import type { Field, Slide, SlideArgs, SeqSlide, Template, SeqSpec } from './types';
+import type { Field, Img, Slide, SlideArgs, SeqSlide, Template, SeqSpec } from './types';
 import { closeStrip, openStrip } from './crop';
+import { showOnce } from './design/photos';
 import { SLIDE_H, SLIDE_W } from './types';
 import type { SampleId } from './samples.data';
 import { byDate } from '../templates/datecopy';
@@ -335,6 +336,19 @@ function onScreen(ctx: CanvasRenderingContext2D, i: number, pad = 48) {
   return b > 0 && a < ctx.canvas.width;
 }
 
+/** The spots of each slide that show their photo blurred, for slides that name their `spots`. The same photo is the same file, however it was resized or filtered. */
+function repeats(list: Placed[], photos: (Img | undefined)[]): (boolean[] | undefined)[] {
+  if (!list.some((p) => p.slide.spots)) return [];
+  const spots = list.flatMap((p) => p.slide.spots ?? []);
+  const ids = list.flatMap((p) => (p.slide.spots ?? []).map((s) => {
+    const img = photos[p.slots[s.photo]];
+    return !img || img.ph || img.fill ? undefined : (img.info ?? img.sample?.id ?? img.el);
+  }));
+  const shown = showOnce(spots, ids);
+  let at = 0;
+  return list.map((p) => p.slide.spots?.map(() => shown[at++].blur));
+}
+
 type SeqTemplate = Omit<Template, 'draw' | 'slots' | 'samples' | 'fields' | 'pages' | 'seq' | 'copy'> & { seq: SeqSpec };
 
 /**
@@ -356,6 +370,7 @@ export function defineSeq(base: SeqTemplate): Template {
       const n = list.length;
       const bodies = n - spec.head.length - spec.tail.length;
       const total = printCount(tpl, seq ?? def);
+      const blur = repeats(list, photos);
       let num0 = 0;
       spec.before?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H, accent);
       if (spec.own) openStrip(ctx, n);
@@ -373,7 +388,7 @@ export function defineSeq(base: SeqTemplate): Template {
             for (const f of p.slide.fields) local[f.key] = text[`${p.id}.${f.key}`] ?? '';
           }
           ctx.save();
-          const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before, prev: list[i - 1]?.slide, pass: Math.floor(q / n) };
+          const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before, prev: list[i - 1]?.slide, pass: Math.floor(q / n), blur: blur[i] };
           p.slide.draw(a);
           ctx.restore();
         }

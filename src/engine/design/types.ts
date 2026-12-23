@@ -1,5 +1,7 @@
 /*
  * A design as data: JSON a designer writes by hand, compiled into an ordinary variable-slide Template.
+ * A colour (`col`) is any CSS colour, or 'ink', 'paper' or 'accent' for the design's own; 'accent' follows the colour the person picks.
+ * Paint order over the whole post: sheets and full photos, then prints, tape and lines, then words.
  * Units: a slide is 360 × 450. A box may start left of 0 or run past 360 (it crosses that join, at most one slide away).
  */
 import type { SampleId } from '../samples.data';
@@ -16,14 +18,16 @@ export type PhotoPart = Box & {
   /** Darkened, 0…1. */
   dim?: number;
   blur?: boolean;
-  /** Shows the same photo as photo `same` of this slide (0-based, counting photo parts), usually as its blurred ground. */
+  /** Shows the same photo as photo `same` of this slide (0-based, counting photos after shortcuts are expanded), usually as its blurred ground. */
   same?: number;
+  /** Darkens one end, for light words that lie on the photo. */
+  shade?: 'foot' | 'top';
   zoom?: number;
   /** Layer inside its paint pass; higher is on top. Default: list order. */
   z?: number;
 };
-/** Colour or paper laid on the slide, under the prints. */
-export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; z?: number };
+/** Colour or paper laid on the slide, under the prints. `over`: among the prints instead (a card on a photo). `shadow`: a soft edge shadow. */
+export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; z?: number };
 export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
 export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
 export type WordPart = {
@@ -73,7 +77,7 @@ export type Design = {
   accent: string;
   /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */
   slides: DesignSlide[];
-  /** Sample photos in reading order. */
+  /** Sample photos in reading order, one per photo spot (`same` spots take none). Extra ones go to slides the person adds. */
   samples: SampleId[];
 };
 

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "d-one-evening",
+  "name": "One evening",
+  "nameHi": "एक शाम",
+  "paper": "#E3E6E1",
+  "ink": "#23302B",
+  "accent": "#C9702F",
+  "slides": [
+    { "parts": [
+      { "kind": "grid", "x": 0, "y": 0, "w": 360, "h": 330, "cols": [3, 2], "rows": [1], "gap": 5 },
+      { "kind": "photo", "frame": "print", "x": 146, "y": 212, "w": 136, "h": 166, "rot": -0.05 },
+      { "kind": "tape", "x": 184, "y": 201, "w": 62, "h": 20, "rot": 0.04, "col": "accent" },
+      { "kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": { "en": "one good evening", "hinglish": "ek achhi shaam", "hindi": "एक अच्छी शाम" }, "x": 24, "y": 414, "w": 312, "size": 32, "face": "serif" },
+      { "kind": "word", "key": "date", "label": ["Small line", "छोटी लाइन"], "text": { "en": "phones away, chai on", "hinglish": "phone door, chai paas", "hindi": "फ़ोन दूर, चाय पास" }, "x": 25, "y": 434, "w": 312, "size": 10.5, "face": "mono" }
+    ] }
+  ],
+  "samples": ["friends-sunset-backs", "dupatta-turned", "bangles-hands"]
+}
