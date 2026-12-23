@@ -427,21 +427,5 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
  "home-arrive": {
   "by": "Fotografías inmobiliarias",
   "page": "https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA"
- },
- "cut-chair": {
-  "by": "Taylor Smith",
-  "page": "https://unsplash.com/photos/woman-doing-hair-cut-inside-barber-shop-XeRfuWMvfyY"
- },
- "cut-scissors": {
-  "by": "Taylor Smith",
-  "page": "https://unsplash.com/photos/woman-cutting-mans-hair-close-up-photography-RV2tEiRTLWw"
- },
- "cut-comb": {
-  "by": "Taylor Smith",
-  "page": "https://unsplash.com/photos/woman-standing-near-man-inside-room-nE1GnkXA1Qg"
- },
- "cut-razor": {
-  "by": "Taylor Smith",
-  "page": "https://unsplash.com/photos/woman-holding-straight-razor-shaving-man-hair-head-eYllF8RK4yo"
  }
 };

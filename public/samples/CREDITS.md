@@ -106,7 +106,3 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `home-bedroom.e2046e` (thumb/, full/) | https://unsplash.com/photos/50Zg6CXXlTg | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `home-porch.4de247` (thumb/, full/) | https://unsplash.com/photos/4YFgX1I4zGo | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `home-arrive.4cc3b8` (thumb/, full/) | https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
-| `cut-chair.223062` (thumb/, full/) | https://unsplash.com/photos/woman-doing-hair-cut-inside-barber-shop-XeRfuWMvfyY | Taylor Smith (@whoistaylorsmith) | Unsplash License | 2026-12-23 |
-| `cut-scissors.b112de` (thumb/, full/) | https://unsplash.com/photos/woman-cutting-mans-hair-close-up-photography-RV2tEiRTLWw | Taylor Smith (@whoistaylorsmith) | Unsplash License | 2026-12-23 |
-| `cut-comb.bbd132` (thumb/, full/) | https://unsplash.com/photos/woman-standing-near-man-inside-room-nE1GnkXA1Qg | Taylor Smith (@whoistaylorsmith) | Unsplash License | 2026-12-23 |
-| `cut-razor.758bb6` (thumb/, full/) | https://unsplash.com/photos/woman-holding-straight-razor-shaving-man-hair-head-eYllF8RK4yo | Taylor Smith (@whoistaylorsmith) | Unsplash License | 2026-12-23 |
