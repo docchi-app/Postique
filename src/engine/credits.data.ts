@@ -531,5 +531,61 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
  "nani-flowers": {
   "by": "Eduardo Barrios",
   "page": "https://unsplash.com/photos/man-in-white-red-and-blue-floral-button-up-shirt-XMCLLGGMMYU"
+ },
+ "shop-greengrocer": {
+  "by": "Alice Qu",
+  "page": "https://unsplash.com/photos/man-in-grocery-store-produce-aisle-YppjesMjsWU"
+ },
+ "selfie-shout": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-HD34Wd6Jjqc"
+ },
+ "selfie-notready": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/friends-taking-a-selfie-on-a-rooftop-party-OKdqgLi1k4c"
+ },
+ "selfie-blink": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-q3335Xue5RM"
+ },
+ "selfie-thumb": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-Y8XxrkzwdyI"
+ },
+ "selfie-wave": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-zDoziPJtuaQ"
+ },
+ "selfie-best": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-lduvdZrxQm0"
+ },
+ "selfie-table": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-9WhfRg6az6g"
+ },
+ "selfie-pout": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/diverse-group-of-friends-taking-a-selfie-outdoors-selfie-rLemzQ0FDxY"
+ },
+ "walk-park": {
+  "by": "Evan Wise",
+  "page": "https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-a-sidewalk-2oAIXKjBleQ"
+ },
+ "walk-school": {
+  "by": "Parsa",
+  "page": "https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-an-alley-way-d1HaLj5qfas"
+ },
+ "walk-rocks": {
+  "by": "Nathan Dumlao",
+  "page": "https://unsplash.com/photos/man-in-black-t-shirt-holding-child-in-gray-hoodie-x-I4fs7i3WI"
+ },
+ "walk-sea": {
+  "by": "Barnaby",
+  "page": "https://unsplash.com/photos/people-standing-on-sunlit-rocks-by-the-sea-KP9eGjj_DWc"
+ },
+ "walk-go": {
+  "by": "Yi Wei",
+  "page": "https://unsplash.com/photos/a-man-and-a-girl-walking-down-a-path-in-a-park-D7VROzCsy3M"
  }
 };

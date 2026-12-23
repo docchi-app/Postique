@@ -132,3 +132,17 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `old-bench.2c7b6d` (thumb/, full/) | https://unsplash.com/photos/woodworking-tools-on-workshop-workbench-KKY0GrQPqVo | HENG YIN (@maple_yin) | Unsplash License | 2026-12-23 |
 | `carver-paints.8dade8` (thumb/, full/) | https://unsplash.com/photos/a-man-in-a-blue-shirt-is-making-a-sculpture-ezyrWRQXguc | Andrew Heald (@aheald25) | Unsplash License | 2026-12-23 |
 | `nani-flowers.3e06d4` (thumb/, full/) | https://unsplash.com/photos/man-in-white-red-and-blue-floral-button-up-shirt-XMCLLGGMMYU | Eduardo Barrios (@koflights) | Unsplash License | 2026-12-23 |
+| `shop-greengrocer.3b005d` (thumb/, full/) | https://unsplash.com/photos/man-in-grocery-store-produce-aisle-YppjesMjsWU | Alice Qu | Unsplash License | 2026-12-23 |
+| `selfie-shout.ffd684` (thumb/, full/) | https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-HD34Wd6Jjqc | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-notready.ecfb65` (thumb/, full/) | https://unsplash.com/photos/friends-taking-a-selfie-on-a-rooftop-party-OKdqgLi1k4c | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-blink.670c19` (thumb/, full/) | https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-q3335Xue5RM | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-thumb.b9dcfc` (thumb/, full/) | https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-Y8XxrkzwdyI | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-wave.6e6315` (thumb/, full/) | https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-zDoziPJtuaQ | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-best.c1355e` (thumb/, full/) | https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-lduvdZrxQm0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-table.349aec` (thumb/, full/) | https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-9WhfRg6az6g | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-pout.f897b7` (thumb/, full/) | https://unsplash.com/photos/diverse-group-of-friends-taking-a-selfie-outdoors-selfie-rLemzQ0FDxY | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `walk-park.ab51d1` (thumb/, full/) | https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-a-sidewalk-2oAIXKjBleQ | Evan Wise | Unsplash License | 2026-12-23 |
+| `walk-school.5ff9ca` (thumb/, full/) | https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-an-alley-way-d1HaLj5qfas | Parsa | Unsplash License | 2026-12-23 |
+| `walk-rocks.63a1bf` (thumb/, full/) | https://unsplash.com/photos/man-in-black-t-shirt-holding-child-in-gray-hoodie-x-I4fs7i3WI | Nathan Dumlao | Unsplash License | 2026-12-23 |
+| `walk-sea.5fe499` (thumb/, full/) | https://unsplash.com/photos/people-standing-on-sunlit-rocks-by-the-sea-KP9eGjj_DWc | Barnaby | Unsplash License | 2026-12-23 |
+| `walk-go.c21a73` (thumb/, full/) | https://unsplash.com/photos/a-man-and-a-girl-walking-down-a-path-in-a-park-D7VROzCsy3M | Yi Wei | Unsplash License | 2026-12-23 |

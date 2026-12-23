@@ -1734,5 +1734,187 @@
    "y": 0.35
   },
   "alt": "An older woman in a flowered blouse smiling to one side in front of dark leaves"
+ },
+ {
+  "id": "shop-greengrocer",
+  "page": "https://unsplash.com/photos/man-in-grocery-store-produce-aisle-YppjesMjsWU",
+  "photographer": "Alice Qu",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.4
+  },
+  "alt": "A smiling greengrocer, hand on hip, in front of crates of apples"
+ },
+ {
+  "id": "selfie-shout",
+  "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-HD34Wd6Jjqc",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.47,
+   "y": 0.55
+  },
+  "alt": "A crowd of friends in a selfie, the one in front shouting"
+ },
+ {
+  "id": "selfie-notready",
+  "page": "https://unsplash.com/photos/friends-taking-a-selfie-on-a-rooftop-party-OKdqgLi1k4c",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.55,
+   "y": 0.55
+  },
+  "alt": "Friends round a table laughing before the selfie is ready"
+ },
+ {
+  "id": "selfie-blink",
+  "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-q3335Xue5RM",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.46,
+   "y": 0.45
+  },
+  "alt": "A group selfie in which one person has blinked"
+ },
+ {
+  "id": "selfie-thumb",
+  "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-Y8XxrkzwdyI",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A group selfie with a finger across the lens"
+ },
+ {
+  "id": "selfie-wave",
+  "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-zDoziPJtuaQ",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
+  },
+  "alt": "Friends waving in a selfie on a rooftop"
+ },
+ {
+  "id": "selfie-best",
+  "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-lduvdZrxQm0",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.53,
+   "y": 0.45
+  },
+  "alt": "A group selfie with everyone laughing in low sun"
+ },
+ {
+  "id": "selfie-table",
+  "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-9WhfRg6az6g",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
+  },
+  "alt": "Friends round a table making signs for a selfie"
+ },
+ {
+  "id": "selfie-pout",
+  "page": "https://unsplash.com/photos/diverse-group-of-friends-taking-a-selfie-outdoors-selfie-rLemzQ0FDxY",
+  "photographer": "Vitaly Gariev",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.45,
+   "y": 0.5
+  },
+  "alt": "Friends pulling faces in a selfie"
+ },
+ {
+  "id": "walk-park",
+  "page": "https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-a-sidewalk-2oAIXKjBleQ",
+  "photographer": "Evan Wise",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A child on roller skates holding a man's hand in a park, from behind"
+ },
+ {
+  "id": "walk-school",
+  "page": "https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-an-alley-way-d1HaLj5qfas",
+  "photographer": "Parsa",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A man carrying a red school bag and a child walking down a lane, from behind"
+ },
+ {
+  "id": "walk-rocks",
+  "page": "https://unsplash.com/photos/man-in-black-t-shirt-holding-child-in-gray-hoodie-x-I4fs7i3WI",
+  "photographer": "Nathan Dumlao",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.45
+  },
+  "alt": "A man with a backpack holding a child's hand among big rocks, from behind"
+ },
+ {
+  "id": "walk-sea",
+  "page": "https://unsplash.com/photos/people-standing-on-sunlit-rocks-by-the-sea-KP9eGjj_DWc",
+  "photographer": "Barnaby",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.5,
+   "y": 0.45
+  },
+  "alt": "A man and a girl looking down at the sea, from behind"
+ },
+ {
+  "id": "walk-go",
+  "page": "https://unsplash.com/photos/a-man-and-a-girl-walking-down-a-path-in-a-park-D7VROzCsy3M",
+  "photographer": "Yi Wei",
+  "license": "Unsplash License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.45,
+   "y": 0.5
+  },
+  "alt": "A man standing on a path while a small child runs ahead"
  }
 ]
