@@ -36,13 +36,25 @@ async function run(path) {
     await card().click({ timeout: 90000 });
     const canvas = page.locator('.v2 .preview-canvas canvas').first();
     await canvas.waitFor();
-    const pic = async () => (await page.waitForTimeout(1800), canvas.evaluate((c) => c.toDataURL()));
+    // Once it stands still: the last of twelve small prints is still landing after 1.8 s.
+    const pic = async () => {
+      await page.waitForTimeout(1800);
+      let [last, still] = [await canvas.evaluate((c) => c.toDataURL()), 0];
+      for (let i = 0; i < 20 && still < 3; i++) {
+        await page.waitForTimeout(200);
+        const next = await canvas.evaluate((c) => c.toDataURL());
+        still = next === last ? still + 1 : 0;
+        last = next;
+      }
+      return last;
+    };
     const start = await pic();
     check('the app starts beside two broken designs, and the design opens', true);
     await page.screenshot({ path: `${shots}/${file}-open.png` });
 
+    // An upright photo first: a 3:2 one fills the 3:2 cover of Six yards exactly, so no drag could move it.
     const many = page.locator('input[type=file][multiple]').first();
-    await many.setInputFiles([0, 1, 2, 3, 4, 5].map(photo));
+    await many.setInputFiles([2, 0, 1, 3, 4, 5].map(photo));
     const filled = await pic();
     check('photos go in', filled !== start);
 
@@ -69,6 +81,18 @@ async function run(path) {
       };
       await step(add, 'an add', n0 + 1).catch((e) => check('undo after an add', false, e.message.split('\n')[0]));
       await step(rm, 'a remove', n0 - 1).catch((e) => check('undo after a remove', false, e.message.split('\n')[0]));
+      const both = async () => {
+        await add.click();
+        await page.waitForTimeout(600);
+        const more = await pic();
+        await rm.click();
+        await page.waitForTimeout(600);
+        await undo.click({ timeout: 4000 });
+        const one = (await pic()) === more && (await count()) === n0 + 1;
+        await undo.click({ timeout: 4000 });
+        check('add, remove, undo both', one && (await pic()) === before && (await count()) === n0, one ? '' : 'the first undo');
+      };
+      await both().catch((e) => check('add, remove, undo both', false, e.message.split('\n')[0]));
     } else check('a single post cannot add or remove', (await add.getAttribute('aria-disabled')) === 'true');
 
     // Drag the photo under a point of the live slide; does the picture change?

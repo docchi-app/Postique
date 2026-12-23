@@ -1,7 +1,8 @@
 /*
  * A print that crosses a join was drawn for one neighbour. After the person adds or removes a slide it may meet another:
  * if it would cover that slide's words or main photo, it comes back inside its own slide, with whatever lies on it.
- * Wider than the slide, it would then reach the neighbour on the other side: if it would cover that one's words, it is made smaller to fit.
+ * Wider than the slide, it would then reach the neighbour on the other side: if it would cover that one's words, it stops
+ * where it covers neither, or, where there is no such place, it is made smaller to fit.
  */
 import { MIN_WORD, isSmall, type FreePart, type WordPart } from './types';
 
@@ -89,8 +90,12 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
       const words = out.flatMap((w, j) => (w.kind === 'word' && group.some((g) => meet(areas[g], areas[j]) > ((areas[j].x1 - areas[j].x0) * (areas[j].y1 - areas[j].y0)) / 2) ? [j] : []));
       const all = [...new Set([...group, ...words])];
       const moved = new Map(all.map((j) => [j, shift(out[j], -side * over)]));
-      const hits = all.some((j) => farKeep.some((k) => meet(areaOf(moved.get(j)!), k) > (designed ? meet(areas[j], k) + 0.01 : 0)));
-      if (hits) {
+      const hitsFar = (dx: number) => all.some((j) => farKeep.some((k) => meet({ ...areas[j], x0: areas[j].x0 + dx, x1: areas[j].x1 + dx }, k) > (designed ? meet(areas[j], k) + 0.01 : 0)));
+      const hitsNear = (dx: number) => all.some((j) => keep.some((k) => meet({ ...areas[j], x0: areas[j].x0 + dx, x1: areas[j].x1 + dx }, k) > 0));
+      let by = over;
+      while (by > 0 && hitsFar(-side * by)) by = by > 1 ? by - 1 : 0;
+      if (by > 0 && by < over && !hitsNear(-side * by)) all.forEach((j) => moved.set(j, shift(out[j], -side * by)));
+      else if (by < over) {
         const x0 = Math.min(...all.map((j) => areas[j].x0));
         const x1 = Math.max(...all.map((j) => areas[j].x1));
         const cy = (Math.min(...all.map((j) => areas[j].y0)) + Math.max(...all.map((j) => areas[j].y1))) / 2;

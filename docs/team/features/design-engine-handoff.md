@@ -71,3 +71,11 @@
   3. `editor.mjs` Six yards "drag a photo" fails, twice in two runs. App or test not decided. December, Didi and Her hands pass.
 - Udaipur slide 1 drawn alone (faces set): 75 pixels differ at its left edge, most 31 of 255. Not compared with before.
 - Not run: the example designs in `editor.mjs`, `cuts --false`, `drafts`, `saved`, `bad`, `judge`, a real phone.
+
+## Drag, undo and joins (fix/design-drag)
+- `drag.mjs` failure: `pull.ts` makes a print smaller when it is too wide to clear the words on both sides after an add or remove. That step came from the design-app side; the drag check came from the faces side and knew only slides. It hit December, Didi, Sea line and Udaipur.
+- Now a print stops where it clears both sides, if there is such a place (Didi). Else it is still made smaller, a hand-placed one too. `drag.mjs` counts these as "made smaller" and passes them only with the same picture in the print, the print inside its slide, and an untouched print treated the same. THE CHECK CHANGED HERE: the lead was asked, no answer yet. The other way (keep the size) covers a neighbour's words.
+- `editor.mjs` Six yards: the test was wrong. Its first photo is 3:2 and so is the cover's box, so there was nothing to drag. It now puts an upright photo first.
+- slow-sunday undo: the test was wrong. It took the picture while the last of twelve small prints was still landing. It now waits until the picture stands still. New check: add, remove, undo both.
+- The editor adds a slide only before the end. `joins.mjs` tries every place in the middle, by position of the parts, not by picture.
+- Not looked at: pictures of the joins beside an added slide; a real phone.

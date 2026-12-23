@@ -2,7 +2,8 @@
 /*
  * The person's drag wins and stays: node qa/design-engine/drag.mjs [files…]
  * Each photo of each design is placed where it is shown, then slides are added and removed and faces forgotten. Print and photo must not move,
- * except back inside their own slide when they would cover a new neighbour's words (counted as "pulled back").
+ * except back inside their own slide when they would cover a new neighbour's words (counted as "pulled back"), or
+ * made smaller there with the same picture in it, when it is too wide to clear the words on both sides (counted as "made smaller").
  */
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -19,7 +20,7 @@ let bad = 0;
 for (const f of files) {
   const r = await page.evaluate((d) => window.api.drags(d), JSON.parse(readFileSync(f, 'utf8')));
   bad += r.bad.length;
-  console.log(`${basename(f, '.json')}: ${r.dragged} photos dragged, ${r.moved} prints had been moved for a face, ${r.checks} checks, ${r.pulled} pulled back, ${r.bad.length} moved`);
+  console.log(`${basename(f, '.json')}: ${r.dragged} photos dragged, ${r.moved} prints had been moved for a face, ${r.checks} checks, ${r.pulled} pulled back, ${r.smaller} made smaller, ${r.bad.length} moved`);
   r.bad.slice(0, 6).forEach((b) => console.log('   ' + b));
 }
 await close();

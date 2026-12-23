@@ -19,6 +19,19 @@ const same = (a: Rec, b: Rec) => {
   return Math.abs(by - Math.round(by / 360) * 360) < 0.6 && p.every((v, i) => !i || Math.abs(v - q[i]) < 0.6);
 };
 
+/**
+ * A print wider than its slide, with words on both sides: `pullBack` makes the whole print smaller. The person's place in it must be the same,
+ * the print inside its own slide, and an untouched print (`p` before, `q` after) made smaller by as much and in the same place.
+ */
+const shrunk = (was: Rec, now: Rec, p: Rec, q: Rec) => {
+  const k = now.bw / was.bw;
+  const mid = ((now.e % 360) + 360) % 360;
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.6;
+  const turned = (Math.abs(now.a) * now.bw + Math.abs(now.b) * now.bh) / 2;
+  return k < 0.99 && spotOf(was).slice(2).every((v, i) => near(v * k, spotOf(now)[i + 2])) && mid - turned > -1 && mid + turned < 361
+    && near(q.bw / p.bw * was.bw, now.bw) && near(q.f, now.f) && near((((q.e - now.e) % 360) + 540) % 360, 180);
+};
+
 export async function drags(d: Design) {
   const t = compileDesign(d);
   const seq = defaultSeq(t.seq!);
@@ -39,7 +52,7 @@ export async function drags(d: Design) {
   };
   const moved = new Set<string>();
   const bad: string[] = [];
-  let [checks, pulled, dragged] = [0, 0, 0];
+  let [checks, pulled, smaller, dragged] = [0, 0, 0, 0];
   const start = await recsOf(base);
   for (let slot = 0; slot < raw.length; slot++) {
     const was = start.filter((r) => r.slot === slot && r.movable).at(-1);
@@ -61,6 +74,7 @@ export async function drags(d: Design) {
       const gap = (a: Rec, b: Rec) => (((b.e - a.e) % 360) + 360) % 360;
       const shape = now && spotOf(was).every((v, k) => !k || Math.abs(v - spotOf(now)[k]) < 0.6);
       if (shape && !now.at && p && q && gap(p, q) > 0.6 && Math.abs(gap(p, now) - gap(p, q)) < 0.6) pulled++;
+      else if (now && !now.at && p && q && shrunk(was, now, p, q)) smaller++;
       else bad.push(`photo ${slot + 1}, ${what}: ${now ? spotOf(was).map((v, k) => (spotOf(now)[k] - v).toFixed(1)).join(' ') : 'gone'}`);
     };
     await look('dragged', x);
@@ -76,5 +90,5 @@ export async function drags(d: Design) {
     await look('no faces known', x);
     raw.forEach((r, i) => (r.info!.faces = info[i]));
   }
-  return { dragged, moved: moved.size, checks, pulled, bad };
+  return { dragged, moved: moved.size, checks, pulled, smaller, bad };
 }
