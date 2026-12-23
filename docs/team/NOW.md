@@ -1,19 +1,21 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-23 ~21:00 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . One child session running.
+Updated 2026-12-23 ~21:00 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd . Three child sessions, under "Running".
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
 ## Running
-- Reel fixes, feat/reel-fixes: 3a done @ d88448e6 (last page, real photos, Status layout, suites pass). 3b session_01DKV8rfv2YwDWhGMQ2ELLL6 still on it (phone editor, Motion, chip under the song button, saved MP4). Then lead looks → main (bug fix, no owner OK needed). Not checked: live Home feed; Status with 2 products a page.
+- Reel fixes, feat/reel-fixes @ d2fcbf07: last page, photos, Photo size, Motion, chip overlap done. 3c session_01DKV8rjZbamneADuKnB1RM6: no-song length (preview 9.60 s, file 9.24 s), AUTO over "Scallop", Status play button over the picture, suites never run. Then lead looks → main.
+- Home speed with the carousels, feat/carousels-1: session_01DKV8rggob5maYDQwBZkwXn. Measured twice: at rest 233 ms a frame against 100 to 133 on main, a stall of about 1 s while scrolling. Must be fixed before main.
+- Move and resize text, detailed spec 3a + 3b: Plan DA session session_01DKV8rihTL8XaHYfbnpmZfQ, branch da/edit-text-spec.
 
 ## Done 23 Dec, on main
 Editor taps (fix/editor-taps @ 228cb11): slide chips stay put after adding a slide; a tap opens the nearest words. qa/editor-taps.mjs 5/5, drafts 151 ok + known AC1.
 
 ## In progress: photo carousels batch 1 (D-100)
-12 designs, ids w5-*, feat/carousels-1 @ 4fc53168. Fixes done, lead looked at all 12, both sheets (design/carousels-final, sheet/) sent to the owner 23 Dec ~21:00 IST: WAITING FOR THE OWNER'S OK, then main.
-Owed before main: merge main in (regenerate worker/ids.json + first-seen.json with the release day), Home speed with 35 cards. Owed after: Hindi native read, real phone, swipe video check.
+12 designs, ids w5-*, feat/carousels-1 @ 54b7314e (main merged in, ids dated 23 Dec: change if it goes live later). Fixes done, lead looked at all 12, both sheets (design/carousels-final, sheet/) sent to the owner 23 Dec ~21:00 IST: WAITING FOR THE OWNER'S OK, then main.
+Owed before main: Home speed (above). Owed after: Hindi native read, real phone, swipe video check.
 Known limits: Photo on photo cuts a face at the far right of a wide photo just before the closing slide; some prints cover part of a face behind them; very long Hindi captions end in "…" in Photo on photo, Photo issue, White room; notification names differ from card names for 3 (homeSplit.ts NOTIF_NAME).
 Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
 
