@@ -48,3 +48,10 @@
 - New parts: `under`, `track`, `vertical` (word), `torn` (thin photo, sheet), `surface` (sheet, whole design), `sheet` (contact). Drawing in `parts.ts` and `surfaces.ts`, rules in `validate.ts`. Example: `designs/slow-sunday.json`. Time per part: `speed.mjs`.
 - Known: rare stacked conjuncts can touch the next line in two-line Hindi; the `under` rule looks at the slide's own parts only, not at a neighbour's crossing print; draft thumbnails may be drawn before the Hindi face is in.
 - Not checked: a real phone, offline in the Android app, dragging an `under` or stacked word in the editor.
+
+## One branch (feat/design-app)
+- Holds main, design-engine and design-parts, with the six in `LIVE`. Tests, not the app, were wrong in: `seq-saved.mjs` (expected 12 carousels; now 12 + live designs), `six.mjs` (typing step), `editor.mjs` for Her hands (its drag touched the title). `joins.mjs` was an app fault, fixed by `pull.ts`.
+- `old.mjs`: 84 older rows, 0 differ. `six.mjs` in English passes for all six with typing, leaving and Continue editing (one draft). `ONLY=her-hands node qa/design-engine/editor.mjs` runs one design.
+- Udaipur slide 3 shows `friends-sunset-backs` (the lake photo had birds). The spare `lake-flags` has elephant statues.
+- Open: slow-sunday (an example, not in the app): its torn paper starts at x -8 and shows on the stone slide, and undo after an add or remove gives a different picture. `six.mjs` in Hindi finds no draft on Home after leaving: app or test, not known.
+- Not run: `drafts.mjs`, `saved.mjs`, swapping one photo, copying a slide by hand in the browser, saved images against the approved pictures.

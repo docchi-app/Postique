@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The app's designs from Home, English and Hindi, 360 px: open, photos in, add and remove a slide, type. URL=… node qa/design-engine/six.mjs */
+/* The app's designs from Home, English and Hindi, 360 px: open, photos in, add and remove a slide, type, leave and continue the draft. URL=… node qa/design-engine/six.mjs */
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { FILES } from './files.mjs';
@@ -35,8 +35,29 @@ async function run(d, hi) {
     const a = await pic();
     if (more !== n + 1 || (await count()) !== n) throw new Error(`${n}, ${more}, ${await count()} slides`);
     step = 'type';
-    await page.locator('.v2 textarea, .v2 input[type=text]').first().fill('Asha', { timeout: 4000 });
+    const words = new RegExp(`^${hi ? 'शब्द' : 'Words'}$`);
+    await page.getByRole('button', { name: words }).or(page.getByRole('tab', { name: words })).first().click();
+    const box = page.locator('input:not([type=file]):not([type=range]), textarea').first();
+    await box.fill(hi ? 'आशा' : 'Asha', { timeout: 4000 });
+    await box.blur();
     if ((await pic()) === a) throw new Error('the word does not show');
+    // Leave, reload, open the draft, leave again: still one draft, with the word in it.
+    step = 'draft';
+    const drafts = () => page.locator('.grid .card').first().waitFor().then(() => page.waitForTimeout(1200)).then(() => page.getByText(hi ? 'अभी आया माल दिखाएँ' : 'Just now').count());
+    const leave = () => page.locator('.v2 header button, .v2 button').first().click();
+    await leave();
+    await page.waitForTimeout(1500);
+    await page.reload();
+    const one = await drafts();
+    if (one !== 1) throw new Error(one + ' drafts after leaving');
+    await page.getByText(hi ? 'अभी आया माल दिखाएँ' : 'Just now').first().click();
+    await canvas.waitFor();
+    await page.waitForTimeout(1200);
+    if (!(await box.isVisible())) await page.getByRole('button', { name: words }).or(page.getByRole('tab', { name: words })).first().click();
+    if ((await box.inputValue()) !== (hi ? 'आशा' : 'Asha')) throw new Error('the draft lost the word');
+    await leave();
+    await page.waitForTimeout(1500);
+    if ((await drafts()) !== 1) throw new Error((await drafts()) + ' drafts after Continue editing');
     console.log('ok  ', d.id, hi ? 'hi' : 'en');
   } catch (e) { bad++; console.log('FAIL', d.id, hi ? 'hi' : 'en', step + ':', e.message.split('\n')[0].slice(0, 110)); }
   await ctx.close();

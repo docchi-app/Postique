@@ -92,7 +92,9 @@ async function run(path) {
       await page.screenshot({ path: `${shots}/${file}-drag${slide}.png` });
       return before !== after;
     };
-    check('drag a photo', await drag(1, 0.3, 0.3));
+    // A touch on a word opens the words instead: where the title lies there, take a point low on the cover's photo.
+    const onWord = design.slides[0].parts.some((p) => p.kind === 'word' && p.x <= 108 && p.x + p.w >= 108 && Math.abs(p.y - 135) < p.size * 2);
+    check('drag a photo', await (onWord ? drag(1, 0.6, 0.65) : drag(1, 0.3, 0.3)));
     // Only where slide 3 has a blurred ground under that point.
     if (!single && design.slides[2].parts.some((p) => p.kind === 'photo' && p.frame === 'full' && (p.blur || p.same !== undefined))) check('drag on a blurred photo', await drag(3, 0.17, 0.3));
 
@@ -154,6 +156,6 @@ async function run(path) {
     await server.close();
   }
 }
-for (const f of FILES) await run(f).catch((e) => (bad++, console.log('FAIL', f, e.message.split('\n')[0])));
+for (const f of FILES.filter((f) => f.includes(process.env.ONLY ?? ''))) await run(f).catch((e) => (bad++, console.log('FAIL', f, e.message.split('\n')[0])));
 await browser.close();
 process.exit(bad ? 1 : 0);

@@ -45,5 +45,5 @@
       {"kind": "word", "key": "sign", "label": ["Small line", "छोटी लाइन"], "text": {"en": "for the one who booked the tickets", "hinglish": "jisne ticket book ki, uske liye", "hindi": "जिसने टिकट बुक की, उसके लिए"}, "x": 180, "y": 344, "w": 240, "size": 17, "face": "hand", "align": "center", "col": "#1D3D36", "rot": -0.015}
     ] }
   ],
-  "samples": ["lake-haveli", "hands-walk", "lake-palace", "thali", "lake-gold", "friends-dhaba", "kulhad-chai", "rajasthan-wall", "lake-palace", "jaipur-gate", "lake-haveli", "market-spice", "dupatta-turned", "lake-flags", "jaipur-gate"]
+  "samples": ["lake-haveli", "hands-walk", "lake-palace", "thali", "friends-sunset-backs", "friends-dhaba", "kulhad-chai", "rajasthan-wall", "lake-palace", "jaipur-gate", "lake-haveli", "market-spice", "dupatta-turned", "lake-flags", "jaipur-gate"]
 }
