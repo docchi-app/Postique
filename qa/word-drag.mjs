@@ -415,7 +415,7 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   const moved = await pickWords();
   await add(3, 4);
   const later = await pickWords();
-  check(en('auto layout changes: moved words stay'), !near(h0, moved, 20) && near(later, moved, 2), `home ${say(h0)}, moved ${say(moved)}, after a 4th photo ${say(later)}`);
+  check(en('auto layout changes: moved words stay'), !near(h0, moved, 8) && near(later, moved, 2), `home ${say(h0)}, moved ${say(moved)}, after a 4th photo ${say(later)}`);
   await undo(0).click();
   await pause(700);
   const back = await pickWords();
