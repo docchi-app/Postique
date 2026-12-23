@@ -7,6 +7,7 @@ import { drawWord, wordOf } from '../../engine/doc/draw';
 import type { PBox } from '../../engine/doc/types';
 import { fontOf } from '../../engine/doc/typeopts';
 import { isDevanagari } from '../../engine/text';
+import { oneSpaced } from '../../engine/lines';
 import { pill } from '../creator/kitdraw';
 import { registerPlugin } from './index';
 
@@ -35,7 +36,7 @@ registerPlugin('beatWord', (rt: Rt, box: PBox, a: Record<string, string | number
   if (!words.length) return;
   const b = rt.beat;
   const one = b && !b.outro && words.length > 0;
-  const v = one ? words[b.seg % words.length] : words.join('  ·  ');
+  const v = one ? words[b.seg % words.length] : words.map(oneSpaced).join('  ·  ');
   const hi = isDevanagari(v);
   const col = a.paper === true ? '#FBF6EE' : rt.th.ink;
   drawWord(rt, v, { role: 'display', box, max: hi ? 66 : 72, min: 40, lines: 1, col, pill: a.pill === true, tag: 'benefit word', dropLong: true });

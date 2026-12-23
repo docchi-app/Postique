@@ -104,7 +104,8 @@ export const scatterTpl: Template = {
       ctx.globalAlpha = hprog(cp);
       ctx.fillStyle = ink;
       const cap = text.caption || '';
-      fitFont(ctx, (s) => f(700, s, HAND), cap, 280, isDevanagari(cap) ? 26 : 30, 8);
+      // two lines are smaller, so they do not climb onto the prints
+      fitFont(ctx, (s) => f(700, s, HAND), cap, 280, (isDevanagari(cap) ? 26 : 30) / (typedLines(cap) > 1 ? 1.6 : 1), 8);
       // typed lines end where one line would sit, so the scribble stays under the words
       const more = (typedLines(cap) - 1) * fontPx(ctx.font) * (isDevanagari(cap) ? 1.45 : 1.14);
       const capBase = SAFE_BOTTOM - 4 - reachDown(fontPx(ctx.font), cap) - more;

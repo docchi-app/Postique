@@ -207,7 +207,8 @@ function check(t: Template, layout: string | undefined, f: Field, kit: keyof typ
     if (tight(one).length <= shown.length && (!drawn.includes(tight(a)) || !drawn.includes(tight(b)))) fail('words lost');
     const la = a.trim().split(/\s+/).pop()!;
     const fb = b.trim().split(/\s+/)[0];
-    if (T.mine.some((x) => x.text.toLowerCase().includes(`${la} ${fb}`.toLowerCase()) && one.includes(' '))) fail('break not drawn');
+    // the reel's three benefit words on one summary row: there a break counts as a space (templates/plugins/reelWords.ts)
+    if (T.mine.some((x) => !x.text.includes('·') && x.text.toLowerCase().includes(`${la} ${fb}`.toLowerCase()) && one.includes(' '))) fail('break not drawn');
     if (test.filter((x) => x.text.includes('…')).length > base.filter((x) => x.text.includes('…')).length) fail('new …');
     const had = (o: Box) => B.mine.some((m) => B.rest.some((r) => r.text === o.text && hits(m, r)));
     // a box can be logged and still not show (a clip, a colour): every line must change pixels where it is
