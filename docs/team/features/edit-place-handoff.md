@@ -65,3 +65,16 @@ What the screen must do to open Creator:
 - Memos of the boxes must list `d.creator` and the kit.
 - Check: `node qa/creator-lab.mjs [template]` (OUT=file.jpg: contact sheet).
 - `price` is locked everywhere, also alone in a joined line.
+
+## Proven for Creator (engine), and what the screen calls
+- Side handles: `widthRange(input, key)` once at the start, then `pulled(input, key, side, w, range)`. Size: `sizeRange`, `resized`. Always pass the input with the current `edit`; `hasSides` false = no side handles.
+- Shadow or glow is chosen by itself (`shade.ts`); set `edit.live: true` during a drag. Creator uses the firmer layers `FIRM` in `moved.ts` (thin serif letters lost the glow); other posts keep `SOFT`.
+- Undo needs nothing more: whole drafts in `history.ts`. Hide name: place kept, no box while hidden.
+- Files: `renderDraft` reads `draftInput`, so Share, saved images and motion already carry the places.
+- Check: `URL=<dev server> node qa/creator-proof.mjs [sides] [shade] [images] [motion] [history] [hide]` (ONLY=ids; OUT=folder: contact sheets). All pass, English and Hindi.
+  images and motion compare pixels for cr-newin, cr-love-status916, cr-fest at the file's own size: no shift, difference under 1 (images) and 4 (motion) of 255, about 75 to 105 for words at home.
+  A preview painted at another size than the file can be 1 px different (letters are set on whole pixels).
+- Contact sheet: branch `design/edit-slides-creator`, `design/creator-moved-words.jpg`.
+- Not checked: fingers and the screen, a real phone, motion with a song, words over stripes by eye beyond the sheet (small words that only partly cross dark stripes can get no glow, as in single posts).
+- Moving one price sticker (not built): the badge is a shape sized by its words, so the painter must draw badge and price as one group that takes the `Move`; today only strings are moved (`intercept`).
+  Then a sticker box in `find` (badge, not letters), its own limits and hit area, and `price` freed in `isPlaceLocked` for posts with a lone sticker, still locked in cr-prices rows and at 2 or more per frame.
