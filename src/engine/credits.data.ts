@@ -216,5 +216,80 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "imazite",
   "page": "https://pixabay.com/photos/cake-food-dessert-delicious-baking-3669245/",
   "licence": "Pixabay Content License"
+ },
+ "bombay-skyline": {
+  "by": "akashyadav26786",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-travel-city-7216381/",
+  "licence": "Pixabay Content License"
+ },
+ "bombay-boats": {
+  "by": "akashyadav26786",
+  "page": "https://pixabay.com/photos/boat-sunset-ocean-city-fishing-7216382/",
+  "licence": "Pixabay Content License"
+ },
+ "bombay-sealink": {
+  "by": "akashyadav26786",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-sea-boat-7216380/",
+  "licence": "Pixabay Content License"
+ },
+ "marine-drive": {
+  "by": "kumarfotographer",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-tourism-3545198/",
+  "licence": "Pixabay Content License"
+ },
+ "dough-hands": {
+  "by": "Irenna_____",
+  "page": "https://pixabay.com/photos/dough-bread-hands-bakery-baked-6762777/",
+  "licence": "Pixabay Content License"
+ },
+ "bangle-help": {
+  "by": "Pulivinod",
+  "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
+  "licence": "Pixabay Content License"
+ },
+ "rangoli-hands": {
+  "by": "shibnarayaninpace",
+  "page": "https://pixabay.com/photos/woman-hand-legs-saree-nails-8060193/",
+  "licence": "Pixabay Content License"
+ },
+ "hands-over-hands": {
+  "by": "sabinevanerp",
+  "page": "https://pixabay.com/photos/christmas-wallpaper-hands-old-2906458/",
+  "licence": "Pixabay Content License"
+ },
+ "baby-grip": {
+  "by": "Jupilu",
+  "page": "https://pixabay.com/photos/love-hand-children-family-newborn-10531368/",
+  "licence": "Pixabay Content License"
+ },
+ "beach-walk-hands": {
+  "by": "iddea_photo",
+  "page": "https://pixabay.com/photos/care-cute-child-love-family-mum-9719575/",
+  "licence": "Pixabay Content License"
+ },
+ "saree-wind": {
+  "by": "hajelaabhishek",
+  "page": "https://pixabay.com/photos/woman-indian-woman-saree-5977329/",
+  "licence": "Pixabay Content License"
+ },
+ "saree-walk": {
+  "by": "pixelRaw",
+  "page": "https://pixabay.com/photos/women-kimono-femininity-temple-5534478/",
+  "licence": "Pixabay Content License"
+ },
+ "saree-silk": {
+  "by": "LoggaWiggler",
+  "page": "https://pixabay.com/photos/silk-saristoff-gold-weaving-52003/",
+  "licence": "Pixabay Content License"
+ },
+ "saree-back": {
+  "by": "LoggaWiggler",
+  "page": "https://pixabay.com/photos/woman-old-indian-52030/",
+  "licence": "Pixabay Content License"
+ },
+ "loom-hands": {
+  "by": "aiworldexplore",
+  "page": "https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/",
+  "licence": "Pixabay Content License"
  }
 };

@@ -807,5 +807,215 @@
    "y": 0.45
   },
   "alt": "A pale blue drip cake topped with doughnuts, macarons and sprinkles"
+ },
+ {
+  "id": "bombay-skyline",
+  "src": "qa/fixtures/quiet/bombay-skyline.jpg",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-travel-city-7216381/",
+  "photographer": "akashyadav26786",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.5,
+   "y": 0.66
+  },
+  "alt": "A hazy orange sky over the Mumbai skyline, one small boat on the water"
+ },
+ {
+  "id": "bombay-boats",
+  "src": "qa/fixtures/quiet/bombay-boats.jpg",
+  "page": "https://pixabay.com/photos/boat-sunset-ocean-city-fishing-7216382/",
+  "photographer": "akashyadav26786",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.5,
+   "y": 0.7
+  },
+  "alt": "Fishing boats on a pink, hazy evening sea with the Mumbai skyline behind"
+ },
+ {
+  "id": "bombay-sealink",
+  "src": "qa/fixtures/quiet/bombay-sealink.jpg",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-sea-boat-7216380/",
+  "photographer": "akashyadav26786",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
+  },
+  "alt": "Coloured fishing boats in front of the Bandra-Worli Sea Link in haze"
+ },
+ {
+  "id": "marine-drive",
+  "src": "qa/fixtures/quiet/marine-drive.jpg",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-tourism-3545198/",
+  "photographer": "kumarfotographer",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "city",
+  "focus": {
+   "x": 0.62,
+   "y": 0.5
+  },
+  "alt": "Marine Drive in Mumbai from above, in black and white"
+ },
+ {
+  "id": "dough-hands",
+  "src": "qa/fixtures/quiet/dough-hands.jpg",
+  "page": "https://pixabay.com/photos/dough-bread-hands-bakery-baked-6762777/",
+  "photographer": "Irenna_____",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "food",
+  "focus": {
+   "x": 0.45,
+   "y": 0.5
+  },
+  "alt": "Two floury hands kneading dough on a dark table"
+ },
+ {
+  "id": "bangle-help",
+  "src": "qa/fixtures/quiet/bangle-help.jpg",
+  "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
+  "photographer": "Pulivinod",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.55,
+   "y": 0.5
+  },
+  "alt": "Hands with green glass bangles tie a thread around another wrist"
+ },
+ {
+  "id": "rangoli-hands",
+  "src": "qa/fixtures/quiet/rangoli-hands.jpg",
+  "page": "https://pixabay.com/photos/woman-hand-legs-saree-nails-8060193/",
+  "photographer": "shibnarayaninpace",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.6,
+   "y": 0.5
+  },
+  "alt": "Hands with bangles and a silk sleeve working by lamplight"
+ },
+ {
+  "id": "hands-over-hands",
+  "src": "qa/fixtures/quiet/hands-over-hands.jpg",
+  "page": "https://pixabay.com/photos/christmas-wallpaper-hands-old-2906458/",
+  "photographer": "sabinevanerp",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.6,
+   "y": 0.55
+  },
+  "alt": "A younger hand resting on an older pair of hands"
+ },
+ {
+  "id": "baby-grip",
+  "src": "qa/fixtures/quiet/baby-grip.jpg",
+  "page": "https://pixabay.com/photos/love-hand-children-family-newborn-10531368/",
+  "photographer": "Jupilu",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "alt": "A baby holds on to a grown-up hand, in black and white"
+ },
+ {
+  "id": "beach-walk-hands",
+  "src": "qa/fixtures/quiet/beach-walk-hands.jpg",
+  "page": "https://pixabay.com/photos/care-cute-child-love-family-mum-9719575/",
+  "photographer": "iddea_photo",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
+  },
+  "alt": "A small child holds a grown-up by the hand on a beach"
+ },
+ {
+  "id": "saree-wind",
+  "src": "qa/fixtures/quiet/saree-wind.jpg",
+  "page": "https://pixabay.com/photos/woman-indian-woman-saree-5977329/",
+  "photographer": "hajelaabhishek",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.36,
+   "y": 0.5
+  },
+  "alt": "A woman, turned away, holds up a long orange and pink saree in the wind"
+ },
+ {
+  "id": "saree-walk",
+  "src": "qa/fixtures/quiet/saree-walk.jpg",
+  "page": "https://pixabay.com/photos/women-kimono-femininity-temple-5534478/",
+  "photographer": "pixelRaw",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.2,
+   "y": 0.55
+  },
+  "alt": "Two women in sarees walk away past a long sweep of gold cloth"
+ },
+ {
+  "id": "saree-silk",
+  "src": "qa/fixtures/quiet/saree-silk.jpg",
+  "page": "https://pixabay.com/photos/silk-saristoff-gold-weaving-52003/",
+  "photographer": "LoggaWiggler",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.62,
+   "y": 0.6
+  },
+  "alt": "Folds of pink, orange and blue silk sarees"
+ },
+ {
+  "id": "saree-back",
+  "src": "qa/fixtures/quiet/saree-back.jpg",
+  "page": "https://pixabay.com/photos/woman-old-indian-52030/",
+  "photographer": "LoggaWiggler",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.48,
+   "y": 0.5
+  },
+  "alt": "A woman in a turmeric yellow cotton saree, seen from behind"
+ },
+ {
+  "id": "loom-hands",
+  "src": "qa/fixtures/quiet/loom-hands.jpg",
+  "page": "https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/",
+  "photographer": "aiworldexplore",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-23",
+  "fallback": "product",
+  "focus": {
+   "x": 0.3,
+   "y": 0.65
+  },
+  "alt": "Hands weaving cloth on a handloom"
  }
 ]

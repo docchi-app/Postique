@@ -62,3 +62,18 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `friends-two-now.4f704b` (thumb/, full/) | https://unsplash.com/photos/two-women-sitting-on-cliff-looking-at-the-ocean-ysiOlHXJM38 | Joshua Sazon (@joshuasazon) | Unsplash License | 2026-12-14 |
 | `cake-before.04158b` (thumb/, full/) | https://unsplash.com/photos/p6ds-QYulcs | ☀️Shine_ Photos (@lara_corviello) | Unsplash License | 2026-12-22 |
 | `cake-after.d687d0` (thumb/, full/) | https://pixabay.com/photos/cake-food-dessert-delicious-baking-3669245/ | imazite | Pixabay Content License | 2026-12-22 |
+| `bombay-skyline.b23ee7` (thumb/, full/) | https://pixabay.com/photos/mumbai-india-bombay-travel-city-7216381/ | akashyadav26786 | Pixabay Content License | 2026-12-23 |
+| `bombay-boats.824430` (thumb/, full/) | https://pixabay.com/photos/boat-sunset-ocean-city-fishing-7216382/ | akashyadav26786 | Pixabay Content License | 2026-12-23 |
+| `bombay-sealink.e9deeb` (thumb/, full/) | https://pixabay.com/photos/mumbai-india-bombay-sea-boat-7216380/ | akashyadav26786 | Pixabay Content License | 2026-12-23 |
+| `marine-drive.351905` (thumb/, full/) | https://pixabay.com/photos/mumbai-india-bombay-tourism-3545198/ | kumarfotographer | Pixabay Content License | 2026-12-23 |
+| `dough-hands.e2457d` (thumb/, full/) | https://pixabay.com/photos/dough-bread-hands-bakery-baked-6762777/ | Irenna_____ | Pixabay Content License | 2026-12-23 |
+| `bangle-help.d84253` (thumb/, full/) | https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/ | Pulivinod | Pixabay Content License | 2026-12-23 |
+| `rangoli-hands.718ad6` (thumb/, full/) | https://pixabay.com/photos/woman-hand-legs-saree-nails-8060193/ | shibnarayaninpace | Pixabay Content License | 2026-12-23 |
+| `hands-over-hands.db1e33` (thumb/, full/) | https://pixabay.com/photos/christmas-wallpaper-hands-old-2906458/ | sabinevanerp | Pixabay Content License | 2026-12-23 |
+| `baby-grip.fd34b7` (thumb/, full/) | https://pixabay.com/photos/love-hand-children-family-newborn-10531368/ | Jupilu | Pixabay Content License | 2026-12-23 |
+| `beach-walk-hands.e2ab13` (thumb/, full/) | https://pixabay.com/photos/care-cute-child-love-family-mum-9719575/ | iddea_photo | Pixabay Content License | 2026-12-23 |
+| `saree-wind.9c32d0` (thumb/, full/) | https://pixabay.com/photos/woman-indian-woman-saree-5977329/ | hajelaabhishek | Pixabay Content License | 2026-12-23 |
+| `saree-walk.f19693` (thumb/, full/) | https://pixabay.com/photos/women-kimono-femininity-temple-5534478/ | pixelRaw | Pixabay Content License | 2026-12-23 |
+| `saree-silk.391693` (thumb/, full/) | https://pixabay.com/photos/silk-saristoff-gold-weaving-52003/ | LoggaWiggler | Pixabay Content License | 2026-12-23 |
+| `saree-back.e83860` (thumb/, full/) | https://pixabay.com/photos/woman-old-indian-52030/ | LoggaWiggler | Pixabay Content License | 2026-12-23 |
+| `loom-hands.28d718` (thumb/, full/) | https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/ | aiworldexplore | Pixabay Content License | 2026-12-23 |
