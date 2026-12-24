@@ -164,8 +164,9 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   /**
    * Rebuilds every photo the layout uses from its original file, one at a time to keep memory low. A spot with no
    * photo never gets a sample: it is filled with a soft blur of the nearest photo the person added (see neutral.ts).
+   * Cancel stops it after the photo being made; the copies made so far are freed.
    */
-  async function prepare(side: number, report: (p: number) => void): Promise<Img[]> {
+  async function prepare(side: number, report: (p: number) => void, signal: AbortSignal): Promise<Img[]> {
     const used = visibleSlots(sv);
     const filled = Array.from({ length: used }, (_, i) => !!sv.raw[i]);
     // A photo repeated by `savedDraft` is prepared once: both spots draw the same copy.
@@ -174,6 +175,10 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     const photos: Img[] = new Array(used);
     let done = 0;
     for (let k = 0; k < used; k++) {
+      if (signal.aborted) {
+        release(photos.filter(Boolean));
+        throw new CancelledError();
+      }
       const i = sv.raw[k];
       if (!i) continue;
       if (!ids.has(i)) ids.set(i, ids.size);
@@ -253,7 +258,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       await sv.tpl.ready?.(draftInput(sv).text);
       await settleFaces(sv.raw);
       const used = visibleSlots(sv);
-      const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setSilent(0.15 * p));
+      const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setSilent(0.15 * p), ac.signal);
       let o: Exported;
       try {
         if (ac.signal.aborted) throw new CancelledError();
@@ -333,15 +338,18 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         // Slides first (4096 px photos), then the video (2560 px photos), so only one set is in memory.
         const slidesShare = makeVideo ? 0.3 : 1;
         if (makeSlides) {
-          const photos = await prepare(sideOf(IMAGE_SIDE, used), (p) => setTarget(slidesShare * 0.3 * p));
-          await new Promise((r) => setTimeout(r, 60));
-          res = await exportImages({ ...base, photos }, (p) => setTarget(slidesShare * (0.3 + 0.7 * p)));
-          release(photos);
+          const photos = await prepare(sideOf(IMAGE_SIDE, used), (p) => setTarget(slidesShare * 0.3 * p), ac.signal);
+          try {
+            await new Promise((r) => setTimeout(r, 60));
+            res = await exportImages({ ...base, photos }, (p) => setTarget(slidesShare * (0.3 + 0.7 * p)), ac.signal);
+          } finally {
+            release(photos);
+          }
           took('image', `${pages} slides`);
         }
         if (makeVideo) {
           const from = makeSlides ? slidesShare : 0;
-          const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setTarget(from + (1 - from) * 0.08 * p));
+          const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setTarget(from + (1 - from) * 0.08 * p), ac.signal);
           try {
             if (ac.signal.aborted) throw new CancelledError();
             res = [...res, await exportSwipeVideo({ ...base, photos }, (p) => setTarget(from + (1 - from) * (0.08 + 0.92 * p)), slow)];
@@ -353,7 +361,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         }
       } else {
         const side = sideOf(kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE, used);
-        const photos = await prepare(side, (p) => kind === 'image' && setTarget(0.3 * p));
+        const photos = await prepare(side, (p) => kind === 'image' && setTarget(0.3 * p), ac.signal);
         const input = { ...base, photos };
         if (kind === 'video') {
           // The song: its bytes from the library or from My songs; a song that is gone saves the Reel silent (and the result says so).
@@ -374,12 +382,14 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       setTarget(1);
       // Let the bar finish before showing the result.
       await new Promise((r) => setTimeout(r, 380));
+      // Cancel pressed while the last file was being finished: it is still a cancel, not a result.
+      if (ac.signal.aborted) throw new CancelledError();
       setOuts(res);
       setDidSave(false);
       setState('ready');
       haptic();
     } catch (e) {
-      // Cancel (slow path only): back to the start, no error; the files made so far are already deleted.
+      // Cancel: back to the start, no error; the files made so far are already deleted.
       if (e instanceof CancelledError) setState('idle');
       else {
         console.error(e);

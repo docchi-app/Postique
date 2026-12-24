@@ -107,7 +107,7 @@ async function fresh() {
 }
 // The checks run on these templates, found by name so new templates added at the top of Home do not change what is tested.
 // Home is Personal | Creator (wave 1): a card on the other side is reached with that side's tab first.
-const CARDS = { 0: 'Photo dump grid', 1: 'Month recap', 2: 'Besties', 6: 'Then / now' };
+const CARDS = { 0: 'Album pages', 1: 'Trip ticket', 2: 'Birthday wish', 6: 'Then / now' };
 async function openCard(n, keepTools = false) {
   const card = page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: new RegExp('^' + CARDS[n].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) });
   if (!(await has(card))) {
