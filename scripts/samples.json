@@ -991,6 +991,19 @@
     "alt": "Flags along a white lakeside palace terrace in Udaipur"
   },
   {
+    "id": "lake-birds",
+    "page": "https://pixabay.com/photos/lake-sky-sunrise-sunset-udaipur-6974978/",
+    "photographer": "roshan_bhatia",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "beach",
+    "focus": {
+      "x": 0.62,
+      "y": 0.6
+    },
+    "alt": "Birds over a small lake pavilion in Udaipur under an orange sky"
+  },
+  {
     "id": "lake-gold",
     "page": "https://pixabay.com/photos/landscape-india-rajasthan-travel-5046298/",
     "photographer": "srikanthingilela",

@@ -287,6 +287,11 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "page": "https://pixabay.com/photos/island-picholasee-india-waters-3229686/",
   "licence": "Pixabay Content License"
  },
+ "lake-birds": {
+  "by": "roshan_bhatia",
+  "page": "https://pixabay.com/photos/lake-sky-sunrise-sunset-udaipur-6974978/",
+  "licence": "Pixabay Content License"
+ },
  "lake-gold": {
   "by": "srikanthingilela",
   "page": "https://pixabay.com/photos/landscape-india-rajasthan-travel-5046298/",

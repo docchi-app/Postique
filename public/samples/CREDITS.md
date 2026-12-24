@@ -76,6 +76,7 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `marigold-hanging.185149` (thumb/, full/) | https://pixabay.com/photos/flowers-petals-floral-hindu-5628058/ | Nishantskul | Pixabay Content License | 2026-12-23 |
 | `lake-haveli.d19e70` (thumb/, full/) | https://pixabay.com/photos/india-temple-water-reflection-lake-342/ | Simon | Pixabay Content License | 2026-12-23 |
 | `lake-flags.878644` (thumb/, full/) | https://pixabay.com/photos/island-picholasee-india-waters-3229686/ | Glavo | Pixabay Content License | 2026-12-23 |
+| `lake-birds.74ad2c` (thumb/, full/) | https://pixabay.com/photos/lake-sky-sunrise-sunset-udaipur-6974978/ | roshan_bhatia | Pixabay Content License | 2026-12-23 |
 | `lake-gold.ad99df` (thumb/, full/) | https://pixabay.com/photos/landscape-india-rajasthan-travel-5046298/ | srikanthingilela | Pixabay Content License | 2026-12-23 |
 | `lake-palace.bf2690` (thumb/, full/) | https://pixabay.com/photos/udaipur-india-rajasthan-lake-2311788/ | 5350755 | Pixabay Content License | 2026-12-23 |
 | `hands-walk.94858f` (thumb/, full/) | https://pixabay.com/photos/couple-holding-hands-together-date-6976409/ | nhuhang9261 | Pixabay Content License | 2026-12-23 |
