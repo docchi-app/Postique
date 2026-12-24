@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-/* node qa/design-engine/choose.mjs [slowdown=6]: 10 photos picked to an answer, in the test page: milliseconds, the longest the page stood still, and that stopping and the page's own fallback work. */
+/* node qa/design-engine/choose.mjs [slowdown=6] [photos=7]: 10 photos, then fewer, picked to an answer, in the test page: milliseconds, the longest the page stood still, and that stopping and the page's own fallback work. */
 import { fileURLToPath } from 'node:url';
 import { openShow } from './page.mjs';
 const rate = +(process.argv[2] ?? 6);
+const many = +(process.argv[3] ?? 7);
 const { page, close } = await openShow();
 // The face finder's own files, which the site takes from a CDN.
 await page.route('https://cdn.jsdelivr.net/npm/@mediapipe/**', (r) => r.fulfill({ path: fileURLToPath(new URL(`../../node_modules/@mediapipe/tasks-vision/wasm/${r.request().url().split('/').pop()}`, import.meta.url)), headers: { 'access-control-allow-origin': '*' } }));
@@ -35,8 +36,9 @@ try {
     const opened = performance.now() - t0;
     const openStill = still;
     still = 0;
-    const go = async (label, list, few, extra = '') => { still = 0; const c = chooseDesigns(photos, list, few); const all = await c.list; out.push(`${label}: read+faces ${c.took.read | 0}, rank ${c.took.rank | 0}, worker ${c.took.worker}, page still ${still | 0}, designs ${all.length}${extra}`); return names(all); };
-    const first = await go('first, 14 designs, best 4', DESIGNS, 4, `, opening ${opened | 0} (page still ${openStill | 0}), faces found ${photos.filter((p) => p.info.faces.length).length}/10`);
+    const go = async (label, list, few) => { still = 0; const c = chooseDesigns(photos, list, few); const all = await c.list; out.push(`${label}: read+faces ${c.took.read | 0}, rank ${c.took.rank | 0}, worker ${c.took.worker}, page still ${still | 0}, designs ${all.length}, faces in ${photos.filter((p) => p.info.faces.length).length}/${photos.length}`); return names(all); };
+    out.push(`opening ${opened | 0}, page still ${openStill | 0}`);
+    const first = await go('first, 14 designs, best 4', DESIGNS, 4);
     await go('14, judged only', DESIGNS, 0);
     const full = await go('14, all arranged', DESIGNS, 99);
     await go('60, best 4', Array.from({ length: 60 }, (_, i) => DESIGNS[i % 14]), 4);
@@ -51,6 +53,28 @@ try {
     on = false;
     return out.join('\n');
   }));
+  // Cold, as a person meets it: a fresh page for each number of designs arranged. The page is slowed, the workers are not, so for a phone their part is only an estimate.
+  for (const few of [4, 8, 10, 14]) {
+    await page.reload();
+    await page.waitForFunction(() => window.api);
+    const got = await page.evaluate(async ([few, many]) => {
+      Object.defineProperty(navigator, 'connection', { value: undefined });
+      const { chooseDesigns } = await import('/src/engine/design/choose.ts');
+      const { loadFiles } = await import('/src/engine/photo.ts');
+      const { DESIGNS } = await import('/src/templates/designs/index.ts');
+      const { FACES } = await import('/qa/design-engine/faces.ts');
+      const files = await Promise.all(FACES.slice(0, many).map(async (f) => new File([await (await fetch(`/qa/design-engine/faces/${f.id}.jpg`)).blob()], 'p.jpg', { type: 'image/jpeg' })));
+      const t = performance.now();
+      const photos = await loadFiles(files);
+      const open = performance.now() - t;
+      const c = chooseDesigns(photos, DESIGNS, few);
+      await c.list;
+      const again = chooseDesigns(photos, DESIGNS, few);
+      await again.list;
+      return { open, read: c.took.read, rank: c.took.rank, warm: again.took.rank, faces: photos.filter((p) => p.info.faces.length).length };
+    }, [few, many]);
+    console.log(`${many} photos, best ${few}, cold: opening ${got.open | 0}, reading + faces ${got.read | 0} (faces in ${got.faces}), ranking ${got.rank | 0} (warm ${got.warm | 0}); a phone, ESTIMATE x4 to x6: ranking ${((got.rank * 4) / 1000).toFixed(1)} to ${((got.rank * 6) / 1000).toFixed(1)} s`);
+  }
   // A fresh page whose module worker cannot start.
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await page.route('**/choose.worker.ts*', (r) => r.abort());

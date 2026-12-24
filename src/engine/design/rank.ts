@@ -50,8 +50,8 @@ export const inOrder = (all: (Ranked | null)[]): Ranked[] =>
 
 export const rank = (list: Template[], shots: Shot[]): Ranked[] => inOrder(list.map((t) => rankOne(t, shots)));
 
-/** How many designs get their photos arranged when a person waits for the answer. */
-export const BEST = 4;
+/** How many designs get their photos arranged when a person waits for the answer. 8 costs hardly more than 4 and gives the first design of all arranged far more often (qa best.mjs). */
+export const BEST = 8;
 /**
  * The quick way: every design is judged in the person's own order, then only the best `few` are arranged. The rest keep the own order.
  * One design a step, so the caller can stop or pause between two.

@@ -8,6 +8,7 @@ import { loadFile } from '../../src/engine/photo';
 import { defaultSeq } from '../../src/engine/seq';
 import type { Face, Img, Template } from '../../src/engine/types';
 import { DESIGNS } from '../../src/templates/designs';
+import { inOrder, rankOne, type Ranked } from '../../src/engine/design/rank';
 import { FACES, allFaces } from './faces';
 import { draw } from './show.ts';
 
@@ -117,4 +118,23 @@ export async function table(only?: string[]) {
     lines.push(`${name} (${photos.length}): by eye ${k0} -> ${k1} · by the finder ${f0} -> ${f1} · spots changed ${moved} · slowest ${Math.round(slow)} ms · left ${JSON.stringify(left)}`, ...notes);
   }
   return lines;
+}
+
+/** Behind best.mjs: which design comes first when only the best `k` are arranged, for every k, against all arranged. `draws`: seeds of random sets of 3 to 20 photos. */
+export async function firsts(only: string[], draws: number[]) {
+  const sets = Object.entries(only.length ? await setsOf(only) : {}).filter(([name]) => only.includes(name));
+  const all = draws.length ? (await setsOf(['20']))[20] : [];
+  for (const seed of draws) {
+    let x = seed * 7919 + 1;
+    const next = () => (x = (x * 48271) % 2147483647) / 2147483647;
+    const mixed = all.map((p) => ({ p, at: next() })).sort((a, b) => a.at - b.at).map((q) => q.p);
+    sets.push([`draw ${seed}`, mixed.slice(0, 3 + Math.floor(next() * 18))]);
+  }
+  return sets.map(([name, photos]) => {
+    const judged = inOrder(DESIGNS.map((t) => rankOne(t, photos, true)));
+    const made = new Map(judged.map((r) => [r.tpl.id, rankOne(r.tpl, photos)!]));
+    const full = inOrder(DESIGNS.map((t) => made.get(t.id) ?? null));
+    const of = (r?: Ranked) => (r ? { id: r.tpl.id, score: r.score.map((v) => +v.toFixed(3)) } : null);
+    return { name, photos: photos.length, full: of(full[0]), by: judged.map((_, k) => of(inOrder(judged.map((r, i) => (i <= k ? made.get(r.tpl.id)! : r)))[0])) };
+  });
 }
