@@ -262,8 +262,10 @@ export function startOpening() {
 
   // Home is there when it is mounted and its drafts row has settled (the row sits above the button and moves it).
   const homeUp = new Promise<void>((r) => {
-    if (document.querySelector('.home')) r();
-    else addEventListener('pq-home-ready', () => r(), { once: true });
+    const there = () => !!document.querySelector('.home') && (r(), true);
+    if (there()) return;
+    const mo = new MutationObserver(() => there() && mo.disconnect());
+    mo.observe(document.getElementById('root')!, { childList: true });
   })
     .then(() => Promise.race([draftsLoaded(), new Promise((r) => setTimeout(r, 1000))]))
     .catch(() => undefined)
