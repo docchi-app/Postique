@@ -39,7 +39,7 @@ import { noteDraftSaved, onNotifyTap, useSoftAsk, type TapRoute } from './notify
 import { NotifySheet } from './ui/NotifySheet';
 import { creatorR1 } from './ui/shellFlags';
 import { skipOpening } from './brand/opening';
-import { arrive, cancelArrive, type Arrival } from './brand/arrive';
+import { arrive, arriving, cancelArrive, type Arrival } from './brand/arrive';
 import { routeBar } from './brand/routeBar';
 import { CreatorFirstRun } from './creator/FirstRun';
 import { ShareIntake } from './creator/Intake';
@@ -545,6 +545,7 @@ export function App() {
     );
     const onPop = (e: PopStateEvent) => {
       if (guard.pop()) return;
+      const covered = arriving();
       cancelArrive();
       const d = draftRef.current;
       if (opening.current) {
@@ -574,7 +575,8 @@ export function App() {
         return;
       }
       // The browser already stepped back off the editor's entry: put it back, so the editor is still one back away.
-      if (closeTopOverlay()) return void history.pushState(stateOf({ editor: d.tpl.id }), '');
+      // Not while its template still came forward: Back leaves then (as in closeTopOverlay).
+      if (!covered && closeTopOverlay()) return void history.pushState(stateOf({ editor: d.tpl.id }), '');
       if (nothingToKeep()) return drop(), showHome();
       history.pushState(stateOf({ editor: d.tpl.id }), '');
       void leaveFlow();

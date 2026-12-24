@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { App } from '@capacitor/app';
+import { arriving } from '../brand/arrive';
 import { skipOpening } from '../brand/opening';
 
 /**
@@ -11,8 +12,9 @@ let changed: (opened: boolean) => void = () => {};
 /** Entries that are a whole page (Settings), not something open on top of one. */
 const pages = new WeakSet<() => void>();
 
-/** Closes the newest open overlay. False when there is none. */
+/** Closes the newest open overlay. False when there is none, or while a template still opens: the editor's tools are under its cover then, and Back means leave. */
 export function closeTopOverlay(): boolean {
+  if (arriving()) return false;
   const top = stack.at(-1);
   top?.();
   return !!top;
@@ -67,7 +69,8 @@ export function guardOverlays(atHome: () => boolean, state: () => object) {
   let opened = false;
   // After the whole commit: one overlay often replaces another in the same one.
   changed = (o) => {
-    opened ||= o;
+    // Asked now, not in the timer: the editor's own sheet does not count when the person leaves in the same moment.
+    opened ||= o && atHome();
     if (queued) return;
     queued = true;
     setTimeout(() => {
