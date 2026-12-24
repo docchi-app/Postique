@@ -19,8 +19,8 @@ Judged from the pictures on `feat/proof-b` at `47c32d2`. The score was set befor
 ### MUST
 
 1. **Cover: the back of the hair looks cut out.** A smooth, pale, blurred lump sits behind the darker shaved side, with no hair texture and a soft edge (about x 330-385, y 230-320). With the pale rim round the hood and vest, the person looks pasted on the background. *Main picture; same cover photo in the 3, 5 and 8 sets. The plain cover is framed differently and shows it less.*
-2. **Slide 5: the top of the man's head is flat.** The skull ends in a straight line with a grey, smeared patch (about x 435-485, y 303). It is the central face of the toast. *Main picture; the 8 set uses the same picture. Not seen in the plain set.*
-3. **Join 4 to 5: the wire breaks.** It jumps about 4 px at the slide edge, with a small vertical tick. The wire is the one thing that ties the slides together. *Main picture; also visible in the 8 set.*
+2. **Slide 5: the top of the man's head is flat.** The skull ends in a straight line with a grey, smeared patch (about x 435-485, y 303). It is the central face of the toast. *Main picture; also in the 8 and plain sets.*
+3. **Join 4 to 5: the wire breaks.** It jumps about 4 px at the slide edge, with a small vertical tick. The wire is the one thing that ties the slides together. *Main picture; also in the 8 and plain sets.*
 4. **Join 5 to 6: the background changes in one hard line.** Brown-black meets a milky mauve-grey, right across the lit bulbs, so the glow is cut in half. *Main picture. The last slide has a similar step after slide 2 in the 3 set, after 4 in the 5 set and after 7 in the 8 set.*
 5. **Plain set, slides 5 and 6: the crops lose the story.** On 5 the glasses are gone, so "then one more" has nothing to point to, and the girl's mouth sinks into the dark fade. On 6 the seated person is only a tuft of hair and the man is cut by the right edge. *Plain set only.*
 
