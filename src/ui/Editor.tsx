@@ -2392,7 +2392,8 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
         <button className="h-add" onClick={() => multiRef.current?.click()}>
           <Ico n="plus" />
           <span>{t2.add}</span>
-          {userCount > 0 && <em>{Math.min(userCount, cap)}/{cap}</em>}
+          {/* The header's own two numbers (and the tray's spots), not the most the design could ever take. */}
+          {userCount > 0 && <em>{d.creator ? `${Math.min(userCount, cap)}/${cap}` : `${filledShown}/${shown}`}</em>}
         </button>
         {(() => {
           const imgs = slotImages(d, tiers, samples);

@@ -159,6 +159,22 @@ tests[3] = () =>
     check('#3 one Undo puts them back', same(await thumbs(page), a));
   });
 
+/* #5 header, Add tile and tray agree when the number of spots follows the photos. */
+tests[5] = () =>
+  run({ w: 390, h: 844 }, async (page) => {
+    await home(page);
+    await openCard(page, 'Photo dump story');
+    for (const [from, n] of [[0, 2], [2, 1], [3, 1]]) {
+      await addPhotos(page, n, from);
+      await pause(page, 1500);
+      const header = (await page.getByText(/^\d+ of \d+ photos?$/).first().textContent()).match(/(\d+) of (\d+)/).slice(1).join('/');
+      const add = await page.locator('.h-add em').first().textContent();
+      // The sheet is also laid out unseen to be measured: count the spots, not the elements.
+      const tray = await page.locator('.h-slot > .h-thumb:not(.spare)').evaluateAll((els) => new Set(els.map((e) => e.getAttribute('aria-label'))).size);
+      check(`#5 after ${from + n} photos`, header === add && +header.split('/')[1] === tray, `header ${header}, Add ${add}, tray ${tray}`);
+    }
+  });
+
 for (const [k, t] of Object.entries(tests)) if (!only.length || only.includes(k)) await t().catch((e) => check(`#${k} ran`, false, String(e).split('\n')[0]));
 console.log(`\n${st.n - st.bad}/${st.n} passed`);
 process.exit(st.bad ? 1 : 0);
