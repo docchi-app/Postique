@@ -19,6 +19,7 @@ const text = { en: 'slow sunday', hinglish: 'x', hindi: 'सुस्त इत�
 const word = { kind: 'word', key: 'a', text, x: 60, y: 90, w: 280, size: 40, face: 'serif' };
 const thin = { kind: 'photo', frame: 'thin', ...box };
 const cases = { 'flat ground': [{}, []], 'light paper': [{ fibres: true }, []], 'dark paper': [{ fibres: true, paper: '#23282B' }, []], linen: [{ surface: 'linen' }, []], stone: [{ surface: 'stone' }, []], 'thin photo': [{}, [thin]], 'torn photo': [{}, [{ ...thin, torn: 'trbl' }]], 'torn sheet': [{}, [{ kind: 'sheet', ...box, col: '#EFE8DA', torn: 't', shadow: true }]], contact: [{}, [{ ...box, kind: 'contact', cols: 3, rows: 4, gap: 6 }]], 'contact on paper': [{}, [{ ...box, kind: 'contact', cols: 3, rows: 4, gap: 6, sheet: true }]], word: [{}, [word]], 'spaced word': [{}, [{ ...word, track: 0.4 }]], 'stacked word': [{}, [{ ...word, vertical: true }]], 'word under': [{}, [{ ...word, under: true }]] };
+for (const kind of ['cord', 'road', 'ribbon', 'stitch']) cases[`thread, ${kind}`] = [{ thread: JSON.parse(readFileSync(new URL(`./designs/thread-${kind}.json`, import.meta.url), 'utf8')).thread }, []];
 for (const [name, [top, parts]] of Object.entries(cases)) {
   const { surface, ...rest } = base;
   const r = await page.evaluate((d) => window.api.speed(d), { ...rest, fibres: false, ...top, slides: [{ parts }] });

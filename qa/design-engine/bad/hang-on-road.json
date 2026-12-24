@@ -1,0 +1,24 @@
+{"schema": 1, "id": "hang-on-road", "name": "Hung out to dry", "nameHi": "Hung out to dry", "paper": "#E9DFCB", "ink": "#33241A", "accent": "#A8442A", "keepTop": true, "thread": {"kind": "road", "points": [[0, 70], [180, 104], [360, 70]], "width": 30, "col": "#B98B56"}, "samples": ["friends-dhaba", "dupatta-turned", "friends-roadtrip", "hands-linked", "friends-beach-backs", "silhouette-window", "friends-two-now", "friends-citylights", "bangles-hands", "sand-feet"], "light": {"dx": 2, "dy": 3, "soft": 1.2}, "slides": [
+  { "parts": [
+    {"kind": "photo", "frame": "print", "x": 55, "y": 80, "w": 250, "h": 250, "hang": true},
+    {"kind": "word", "key": "title", "text": {"en": "Hung out\nto dry", "hinglish": "Hung out\nto dry"}, "x": 28, "y": 386, "w": 304, "size": 54, "face": "serif", "lines": 2, "lead": 0.92}
+  ] },
+  { "parts": [
+    {"kind": "photo", "frame": "print", "x": -40, "y": 80, "w": 150, "h": 190},
+    {"kind": "photo", "frame": "print", "x": 130, "y": 80, "w": 215, "h": 290},
+    {"kind": "word", "key": "t", "text": {"en": "Still warm\nfrom the sun", "hinglish": "Still warm\nfrom the sun"}, "x": 28, "y": 410, "w": 304, "size": 24, "face": "hand", "lines": 2}
+  ] },
+  { "parts": [
+    {"kind": "photo", "frame": "print", "x": 40, "y": 80, "w": 280, "h": 270},
+    {"kind": "word", "key": "t", "text": {"en": "One good week", "hinglish": "One good week"}, "x": 28, "y": 412, "w": 304, "size": 34, "face": "serif"}
+  ] },
+  { "parts": [
+    {"kind": "photo", "frame": "print", "x": 24, "y": 80, "w": 118, "h": 160},
+    {"kind": "photo", "frame": "print", "x": 168, "y": 80, "w": 170, "h": 220},
+    {"kind": "word", "key": "t", "text": {"en": "Nobody folded\nanything", "hinglish": "Nobody folded\nanything"}, "x": 28, "y": 350, "w": 304, "size": 38, "face": "serif", "lines": 2}
+  ] },
+  { "parts": [
+    {"kind": "photo", "frame": "print", "x": 70, "y": 80, "w": 220, "h": 260},
+    {"kind": "word", "key": "end", "text": {"en": "Same line, next year", "hinglish": "Same line, next year"}, "x": 28, "y": 408, "w": 304, "size": 30, "face": "serif"}
+  ] }
+]}
