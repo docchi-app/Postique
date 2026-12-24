@@ -28,3 +28,4 @@
 - Round again A and B, first half · T2 · designer (Opus) $2.0
 - Round again A and B, second half · T2 · designer (Opus) about $2
 - reminder question test · T1 · builder $0.6
+- start with your photos, Review DA 1 · T2 · DA (Opus) cost not read
