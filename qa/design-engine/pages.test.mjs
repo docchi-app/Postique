@@ -53,8 +53,13 @@ test('P3: pages that belong together are never split', () => {
   }
   assert.ok(marked > 50, `${marked}`);
   const has = (id, m, want) => pageSets(LIST.find((t) => t.id === id), m).some((s) => nums(s).join() === want);
-  assert.ok(!has('d-one-long-sentence', 3, '1,2') && has('d-one-long-sentence', 3, '2,3'), 'no idea / which to leave out');
+  assert.ok(!has('d-one-long-sentence', 3, '1,2') && has('d-one-long-sentence', 4, '1,2,3'), 'no idea / which to leave out');
   assert.ok(!has('d-her-hands', 4, '1,2,3,5'), 'glad I did not, without what was nearly skipped');
+  // Two pages that need each other come and go together.
+  for (const m of COUNTS) for (const seq of pageSets(LIST.find((t) => t.id === 'd-sea-line'), m)) assert.equal(nums(seq).includes(1), nums(seq).includes(2), `sea-line ${m} ${nums(seq)}`);
+  assert.ok(has('d-sea-line', 6, '1,2,3'), 'the pair itself');
+  assert.ok(!has('d-window-seat', 3, '3') && nums(pageSets(LIST.find((t) => t.id === 'd-window-seat'), 3)[0]).join() === '4', 'no dark strip: no idea why, alone');
+  assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-one-long-sentence'), 3).map((s) => nums(s).join()), ['1', '4'], 'no slide of words only');
 });
 test('P4: the same photos give the same pages', () => {
   for (const t of LIST) for (const m of [3, 4, 7]) {

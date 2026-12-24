@@ -15,7 +15,7 @@
       {"kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": {"en": "Bombay, by the sea", "hinglish": "Bombay, samundar kinaare", "hindi": "बंबई, समंदर किनारे"}, "plain": {"en": "Left to right, slowly", "hinglish": "Aaram se, ek ek karke", "hindi": "आराम से, एक-एक करके"}, "x": 26, "y": 374, "w": 310, "size": 42, "min": 28, "face": "serif"},
       {"kind": "word", "key": "date", "label": ["Date or place", "तारीख़ या जगह"], "text": {"en": "one evening, six stops", "hinglish": "ek shaam, chhe stop", "hindi": "एक शाम, छह पड़ाव"}, "plain": {"en": "no rush, keep going", "hinglish": "jaldi nahi, chalte raho", "hindi": "जल्दी नहीं, चलते रहो"}, "x": 28, "y": 404, "w": 300, "size": 10.5, "face": "mono", "col": "accent"}
     ] },
-    { "parts": [
+    { "needs": [2], "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "line", "x1": 0, "y1": 318, "x2": 360, "y2": 318, "width": 0.8, "col": "accent"},
       {"kind": "photo", "frame": "thin", "x": 28, "y": 220, "w": 130, "h": 98},
@@ -23,7 +23,7 @@
       {"kind": "word", "key": "time", "label": ["Time", "समय"], "text": {"en": "5:40 pm", "hinglish": "5:40 pm", "hindi": "शाम 5:40"}, "plain": {"en": "to begin", "hinglish": "pehle", "hindi": "पहले"}, "x": 28, "y": 342, "w": 140, "size": 10, "face": "mono", "col": "accent"},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "The sea was flat.", "hinglish": "Samundar ekdum shaant tha.", "hindi": "समंदर एकदम शांत था।"}, "plain": {"en": "Start with this one.", "hinglish": "Shuruaat isse karte hain.", "hindi": "शुरुआत इससे करते हैं।"}, "x": 28, "y": 370, "w": 304, "size": 24, "min": 17, "lines": 2, "face": "serif"}
     ] },
-    { "parts": [
+    { "needs": [1], "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "line", "x1": 0, "y1": 318, "x2": 360, "y2": 318, "width": 0.8, "col": "accent"},
       {"kind": "photo", "frame": "thin", "x": 228, "y": 179, "w": 104, "h": 139},
