@@ -32,14 +32,30 @@ function curveOf(px: Uint8ClampedArray, steep: number): Float32Array {
   });
 }
 
-type Print = Pick<PhotoPart, 'ink' | 'tint' | 'bw' | 'onto'>;
+/** Lines of dots across the photo's shorter side, and how much of the print is dots (the rest is the plain tone, so faces stay faces). */
+const [LINES, DOTS] = [165, 0.6];
+/** A poster's coarse print: dots at 45° that grow with the dark. */
+function screen(px: Uint8ClampedArray, w: number, h: number, curve: Float32Array, dark: number[], light: number[]) {
+  const f = (Math.PI * 2) / (Math.min(w, h) / LINES) / Math.SQRT2;
+  const wave = Float32Array.from({ length: w + h }, (_, n) => Math.cos(n * f));
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0; x < w; x++, i += 4) {
+      // Poster ink lies thick: a little darker than the photo.
+      const v = curve[(px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8] ** 1.3;
+      const dot = Math.min(1, Math.max(0, (v - 0.5 + (wave[x + y] + wave[Math.abs(x - y)]) * 0.25) * 2.6 + 0.5));
+      const k = v * (1 - DOTS) + dot * DOTS;
+      for (let q = 0; q < 3; q++) px[i + q] = dark[q] + (light[q] - dark[q]) * k;
+    }
+}
+
+type Print = Pick<PhotoPart, 'ink' | 'tint' | 'bw' | 'onto' | 'pasted'>;
 /** Does this photo need a recoloured copy? */
 export const isInked = (p: Print) => !!(p.ink || p.tint || (p.onto && p.bw));
 
 /** The photo as printed: `ink` (two colours), or grey (`bw` with `onto`), then `tint` over it. */
 export function inked(img: Img | undefined, p: Print): Img | undefined {
   if (!img || img.ph || !isInked(p)) return img;
-  const key = JSON.stringify([p.ink, p.tint, !p.ink && p.onto && p.bw]);
+  const key = JSON.stringify([p.ink, p.tint, !p.ink && p.onto && p.bw, ...(p.pasted ? ['screen'] : [])]);
   let copies = kept.get(img.el as object);
   if (!copies) kept.set(img.el as object, (copies = new Map()));
   let c = copies.get(key);
@@ -47,7 +63,8 @@ export function inked(img: Img | undefined, p: Print): Img | undefined {
     // The real picture's size: a preview's photo can be smaller than `w` × `h` say.
     const el = img.el as { width?: number; height?: number };
     const [ew, eh] = [el.width || img.w, el.height || img.h];
-    const s = Math.min(1, SIDE / Math.max(ew, eh));
+    // A screen needs room for its dots, so a small photo is made larger.
+    const s = p.pasted ? SIDE / Math.max(ew, eh) : Math.min(1, SIDE / Math.max(ew, eh));
     c = document.createElement('canvas');
     [c.width, c.height] = [Math.max(1, Math.round(ew * s)), Math.max(1, Math.round(eh * s))];
     const g = c.getContext('2d', { willReadFrequently: true })!;
@@ -58,7 +75,8 @@ export function inked(img: Img | undefined, p: Print): Img | undefined {
       const px = d.data;
       const curve = curveOf(px, p.ink ? 0.85 : 0.25);
       const table = [0, 1, 2].map((k) => Uint8ClampedArray.from(curve, (x) => dark[k] + (light[k] - dark[k]) * x));
-      for (let i = 0; i < px.length; i += 4) {
+      if (p.pasted) screen(px, c.width, c.height, curve, dark, light);
+      else for (let i = 0; i < px.length; i += 4) {
         const v = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
         px[i] = table[0][v];
         px[i + 1] = table[1][v];

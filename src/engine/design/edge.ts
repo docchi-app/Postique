@@ -43,7 +43,7 @@ export function stampPaper(ctx: CanvasRenderingContext2D, w: number, h: number) 
 /* ── Tear ──────────────────────────────────────────────────────────────────────────────────────────────── */
 
 export type Corner = 'tr' | 'br' | 'bl' | 'tl';
-export type Rip = { /** Torn sides, any of "trbl". */ rip?: string; /** A corner torn off: which, and how far along each side. */ ripCorner?: [corner: Corner, deep: number] };
+export type Rip = { /** Torn sides, any of "trbl". */ rip?: string; /** A corner torn off: which, and how far along each side. */ ripCorner?: [corner: Corner, deep: number, /** The tear goes on down the next side, clockwise. */ on?: 'on'] };
 const CORNERS: Corner[] = ['tr', 'br', 'bl', 'tl'];
 type Pt = [number, number];
 type Edge = { photo: Pt[]; paper: Pt[]; trace: ShadowTrace; /** Fibres standing off the torn line. */ hairs: [Pt, Pt][] };
@@ -63,7 +63,7 @@ function ripOf(w: number, h: number, { rip, ripCorner }: Rip): Edge {
   // The torn runs of the paper line, for the hairs.
   let runs: Pt[];
   if (ripCorner) {
-    const [corner, deep] = ripCorner;
+    const [corner, deep, on] = ripCorner;
     const i = CORNERS.indexOf(corner);
     const box: Pt[] = [[w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2], [-w / 2, -h / 2]];
     // One torn line, as long as the diagonal, turned onto it.
@@ -78,6 +78,18 @@ function ripOf(w: number, h: number, { rip, ripCorner }: Rip): Edge {
     const rest = [1, 2, 3].map((k) => box[(i + k) % 4]);
     const inner = line.photo.slice(0, n).map(put);
     runs = line.paper.slice(0, n).map(put);
+    if (on) {
+      const side = (i % 2 ? w : h) - deep;
+      const more = torn(side, 0, 't', seed + deep + 9, AMP, CORE);
+      const m = Math.max(2, Math.round(side / 1.6)) + 1;
+      const turn = ((i + 1) * Math.PI) / 2;
+      const [c, z] = [Math.cos(turn), Math.sin(turn)];
+      const [ex, ey] = [rest[0][0] - (c * side) / 2, rest[0][1] - (z * side) / 2];
+      const lay = ([x, y]: Pt): Pt => [ex + x * c - y * z, ey + x * z + y * c];
+      inner.push(...more.photo.slice(0, m).map(lay));
+      runs = [...runs, ...more.paper.slice(0, m).map(lay)];
+      rest.shift();
+    }
     photo = [...inner, ...rest];
     paper = [...runs, ...rest];
   } else {
@@ -137,7 +149,7 @@ export function ripPaper(ctx: CanvasRenderingContext2D, w: number, h: number, p:
 export function edgeFaults(p: Record<string, unknown>): string[] {
   const out: string[] = [];
   const c = p.ripCorner;
-  if (c !== undefined && !(Array.isArray(c) && c.length === 2 && CORNERS.includes(c[0]) && typeof c[1] === 'number' && c[1] >= 20 && c[1] <= Math.min(Number(p.w), Number(p.h)))) out.push('"ripCorner" must be a corner (tr, br, bl or tl) and how deep, from 20 to the photo\'s shorter side, like ["tr", 90].');
+  if (c !== undefined && !(Array.isArray(c) && (c.length === 2 || (c.length === 3 && c[2] === 'on')) && CORNERS.includes(c[0]) && typeof c[1] === 'number' && c[1] >= 20 && c[1] <= Math.min(Number(p.w), Number(p.h)))) out.push('"ripCorner" must be a corner (tr, br, bl or tl) and how deep, from 20 to the photo\'s shorter side, like ["tr", 90].');
   if ((p.rip !== undefined || c !== undefined) && p.frame !== 'thin' && p.frame !== 'full') out.push('a torn photo needs the frame thin or full.');
   if ([p.rip, c, p.torn].filter((v) => v !== undefined).length > 1) out.push('"rip", "ripCorner" and "torn" are three ways to tear, keep one.');
   return out;

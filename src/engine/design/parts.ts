@@ -16,6 +16,7 @@ import { inked as printed, isInked } from './ink';
 import { awaits, isOwn, ownFont, ownLead } from './latin';
 import type { Near } from './place';
 import { ripPaper, stampPaper, stampRim } from './edge';
+import { buckles, pastedPaper, pastedPrint, seedOf } from './paste';
 import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
 
 export type Look = { ink: string; paper: string };
@@ -117,7 +118,7 @@ const blurred = (img: Img | undefined) => (img && !img.ph ? { ...img, el: soft(i
 export const waitOf = (p: FreePart, order: number, count: number) => order * (p.kind === 'word' ? Math.min(0.15, 2.1 / (count - 1)) : Math.min(0.1, 2.4 / (count - 1)));
 
 /** The white paper round a photo's picture. A torn photo runs a little past its box instead. */
-const rim = ({ frame, w, h, torn, edge, rip }: PhotoPart) => (frame === 'stamp' ? stampRim(w, h) : rip ? -6 : frame === 'print' || (edge && (frame === 'circle' || frame === 'arch')) ? Math.max(5, Math.min(w, h) * 0.04) : frame === 'instant' ? w * 0.055 : frame === 'booth' ? Math.min(w, h) * 0.065 : frame === 'thin' && torn ? -6 : 0);
+const rim = ({ frame, w, h, torn, edge, rip, pasted }: PhotoPart) => (pasted ? (pasted[2] ?? 0) : frame === 'stamp' ? stampRim(w, h) : rip ? -6 : frame === 'print' || (edge && (frame === 'circle' || frame === 'arch')) ? Math.max(5, Math.min(w, h) * 0.04) : frame === 'instant' ? w * 0.055 : frame === 'booth' ? Math.min(w, h) * 0.065 : frame === 'thin' && torn ? -6 : 0);
 /** The picture inside its paper, from the part's top left corner. */
 export function pictureOf(p: PhotoPart): Box {
   const b = rim(p);
@@ -206,6 +207,24 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
         const m = rim(p);
         [pw, ph] = [w - m * 2, h - m * 2];
       }
+      if (p.pasted && p.ink) {
+        const seed = seedOf(p);
+        const m = rim(p);
+        if (p.ripCorner) {
+          ripPaper(ctx, w, h, p);
+          ctx.fillStyle = p.ink[1];
+          ctx.fillRect(-w / 2, -h / 2, w, h);
+        } else pastedPaper(ctx, w, h, seed, p.ink[1]);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(m - w / 2, m - h / 2, w - m * 2, h - m * 2);
+        ctx.clip();
+        const print = () => fill(ctx, img, { ...spot, w: w - m * 2, h: h - m * 2 });
+        if (photo?.ph) print();
+        else pastedPrint(ctx, w - m * 2, h - m * 2, seed, p.pasted, p.ink[1], print);
+        ctx.restore();
+        return buckles(ctx, w, h, seed);
+      }
       ctx.beginPath();
       if (p.rip || p.ripCorner) {
         ripPaper(ctx, w, h, p);
@@ -262,8 +281,11 @@ export function drawSheet(a: SlideArgs, p: SheetPart, look: Look) {
       trace(ctx, e.photo);
     }
     ctx.fillStyle = p.paper || p.surface ? paperOn(ctx, col, p.surface) : col;
-    if (e) return ctx.fill();
-    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    if (e) ctx.fill();
+    else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    if (!p.pasted) return;
+    if (e) ctx.clip();
+    buckles(ctx, p.w, p.h, seedOf(p), 0.8);
   });
 }
 

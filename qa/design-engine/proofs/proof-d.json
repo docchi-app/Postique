@@ -1,0 +1,399 @@
+{
+ "schema": 1,
+ "id": "d-proof-d",
+ "name": "House full",
+ "nameHi": "हाउस फुल",
+ "about": "friends",
+ "paper": "#B9B2A2",
+ "surface": "stone",
+ "ink": "#1C1A18",
+ "accent": "#A3271F",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -30,
+     "y": -18,
+     "w": 176,
+     "h": 222,
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "pasted": [
+      1,
+      1,
+      5
+     ],
+     "rot": 0.008,
+     "zoom": 1.25
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 146,
+     "y": -21,
+     "w": 176,
+     "h": 222,
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "pasted": [
+      1,
+      1,
+      5
+     ],
+     "rot": -0.012,
+     "same": 0,
+     "zoom": 1.25
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 322,
+     "y": -17,
+     "w": 176,
+     "h": 222,
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "pasted": [
+      1,
+      1,
+      5
+     ],
+     "rot": 0.006,
+     "same": 0,
+     "zoom": 1.25
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -31,
+     "y": 258,
+     "w": 176,
+     "h": 222,
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "pasted": [
+      1,
+      1,
+      5
+     ],
+     "rot": -0.006,
+     "same": 0,
+     "zoom": 1.25
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 145,
+     "y": 261,
+     "w": 176,
+     "h": 222,
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "pasted": [
+      1,
+      1,
+      5
+     ],
+     "rot": 0.01,
+     "same": 0,
+     "zoom": 1.25
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 323,
+     "y": 257,
+     "w": 176,
+     "h": 222,
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "pasted": [
+      1,
+      1,
+      5
+     ],
+     "rot": -0.009,
+     "same": 0,
+     "zoom": 1.25
+    },
+    {
+     "kind": "sheet",
+     "x": -14,
+     "y": 184,
+     "w": 368,
+     "h": 98,
+     "col": "#F3E9CF",
+     "paper": true,
+     "over": true,
+     "shadow": true,
+     "pasted": true,
+     "rot": -0.044
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "HOUSE FULL",
+      "hinglish": "HOUSE FULL",
+      "hindi": "हाउस फुल"
+     },
+     "x": 174,
+     "y": 265,
+     "w": 318,
+     "size": 76,
+     "face": "narrow",
+     "align": "center",
+     "rot": -0.044
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 116,
+     "y": 14,
+     "w": 440,
+     "h": 420,
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "pasted": [
+      2,
+      2,
+      8
+     ],
+     "rot": -0.006
+    },
+    {
+     "kind": "sheet",
+     "x": 92,
+     "y": 380,
+     "w": 232,
+     "h": 50,
+     "col": "#F3E9CF",
+     "paper": true,
+     "over": true,
+     "shadow": true,
+     "pasted": true,
+     "rot": 0.012
+    },
+    {
+     "kind": "word",
+     "key": "say",
+     "text": {
+      "en": "nobody went home",
+      "hinglish": "koi ghar nahi gaya",
+      "hindi": "कोई घर नहीं गया"
+     },
+     "x": 108,
+     "y": 416,
+     "w": 204,
+     "size": 32,
+     "face": "narrow",
+     "rot": 0.012
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 190,
+     "y": -16,
+     "w": 176,
+     "h": 226,
+     "ink": [
+      "#17305A",
+      "#E9DFC8"
+     ],
+     "pasted": [
+      1,
+      1,
+      5
+     ],
+     "rot": -0.01
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 192,
+     "y": 212,
+     "w": 176,
+     "h": 246,
+     "ink": [
+      "#17305A",
+      "#E9DFC8"
+     ],
+     "pasted": [
+      1,
+      1,
+      5
+     ],
+     "rot": 0.008,
+     "same": 0
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 230,
+     "y": 0,
+     "w": 490,
+     "h": 450
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -8,
+     "y": -8,
+     "w": 419,
+     "h": 466,
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "pasted": [
+      1,
+      1
+     ],
+     "ripCorner": [
+      "tr",
+      138,
+      "on"
+     ],
+     "rot": -0.018
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -8,
+     "y": -6,
+     "w": 406,
+     "h": 462,
+     "ink": [
+      "#17305A",
+      "#E9DFC8"
+     ],
+     "pasted": [
+      2,
+      2,
+      7
+     ],
+     "ripCorner": [
+      "tr",
+      150,
+      "on"
+     ],
+     "rot": 0.004,
+     "same": 1
+    },
+    {
+     "kind": "sheet",
+     "x": 20,
+     "y": 366,
+     "w": 234,
+     "h": 50,
+     "col": "#F3E9CF",
+     "paper": true,
+     "over": true,
+     "shadow": true,
+     "pasted": true,
+     "rot": -0.01
+    },
+    {
+     "kind": "word",
+     "key": "more",
+     "text": {
+      "en": "extra chairs came",
+      "hinglish": "extra kursi aayi",
+      "hindi": "एक्स्ट्रा कुर्सी आई"
+     },
+     "x": 36,
+     "y": 402,
+     "w": 204,
+     "size": 32,
+     "face": "narrow",
+     "rot": -0.01
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 140,
+     "y": 340,
+     "w": 240,
+     "h": 86,
+     "col": "#F3E9CF",
+     "paper": true,
+     "over": true,
+     "shadow": true,
+     "pasted": true,
+     "rot": -0.02
+    },
+    {
+     "kind": "word",
+     "key": "next",
+     "text": {
+      "en": "NEXT SHOW",
+      "hinglish": "AGLA SHOW",
+      "hindi": "अगला शो"
+     },
+     "x": 158,
+     "y": 390,
+     "w": 178,
+     "size": 46,
+     "face": "narrow",
+     "rot": -0.02
+    },
+    {
+     "kind": "word",
+     "key": "same",
+     "text": {
+      "en": "same sofa",
+      "hinglish": "wahi sofa",
+      "hindi": "वही सोफ़ा"
+     },
+     "x": 159,
+     "y": 412,
+     "w": 168,
+     "size": 14,
+     "face": "sans",
+     "weight": 600,
+     "rot": -0.02
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "selfie-wave",
+  "selfie-notready",
+  "selfie-blink",
+  "selfie-best",
+  "selfie-pout"
+ ]
+}

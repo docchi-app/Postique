@@ -8,6 +8,7 @@ import type { SampleId } from '../samples.data';
 import type { Surface } from './surfaces';
 import type { Join } from './join';
 import type { Rip } from './edge';
+import type { Pasted } from './paste';
 
 export type Three = { en: string; hinglish: string; hindi: string };
 /** Single posts: where a part stands instead when the post's photo is wider than tall (from WIDE on), so people at the edges stay in. */
@@ -33,6 +34,8 @@ export type PhotoPart = Box & Rip & {
   tint?: [col: string, k: number];
   /** Printed into what lies under it (multiply), not laid on it: the paper shows in the lights. */
   onto?: boolean;
+  /** With `ink`: a poster pasted on a wall (paste.ts), with a coarse print screen, buckled paper and uneven ink. Sheets across and down, and maybe a bare margin: [2, 2] or [1, 1, 6]. */
+  pasted?: Pasted;
   /** Darkened, 0…1. */
   dim?: number;
   blur?: boolean;
@@ -59,7 +62,7 @@ export type PhotoPart = Box & Rip & {
   z?: number;
 };
 /** Colour or paper laid on the slide, under the prints. `over`: among the prints instead (a card on a photo). `shadow`: a soft edge shadow. */
-export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; /** As for a photo. */ set?: number; z?: number };
+export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Pasted on: the paper buckles (paste.ts). */ pasted?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; /** As for a photo. */ set?: number; z?: number };
 export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
 export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
 export type WordPart = {
