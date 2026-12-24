@@ -822,6 +822,11 @@ html[lang='hi'] .ms-ss-top .ms-meta b {
   min-width: 34px;
   text-align: right;
 }
+/* "Preview" over the time left, so the number is not read as the song's length; stacked, the wave keeps its width. */
+.ms-tm small {
+  display: block;
+  font-size: 11px;
+}
 .ms-facts {
   list-style: none;
   margin: 16px 0;

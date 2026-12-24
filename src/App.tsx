@@ -196,6 +196,8 @@ export function App() {
   const createdHere = useRef(false);
   const uiRef = useRef<EditorUi | undefined>(undefined);
   const initialUi = useRef<EditorUi | undefined>(undefined);
+  /** The post on screen was just made with "Start with your photos". */
+  const fromPhotos = useRef(false);
   // Goes up each time a draft is shown: the Editor is keyed on it, so one draft replacing another (a notification tap) starts it afresh.
   const [shown, setShown] = useState(0);
   // The person said "Don't save this one" at the full-storage prompt: this post is not kept as a draft.
@@ -203,6 +205,8 @@ export function App() {
   const noSave = useRef(false);
   // Set while the first edit of a post is becoming a draft (the full-storage check can take a moment).
   const creating = useRef<Promise<void> | null>(null);
+  // The id that post will get, while room for it is still being looked for: what is in it by then is not lost if the page goes away.
+  const coming = useRef<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>(saver.state);
   const [cap, setCap] = useState<null | { kind: 'count' | 'size'; resolve: (r: 'ok' | 'skip') => void }>(null);
   const [restoring, setRestoring] = useState<null | { tplId: string; plain?: boolean; done: number; total: number; slow: boolean }>(null);
@@ -226,11 +230,14 @@ export function App() {
   useEffect(() => {
     const hide = () => {
       if (document.visibilityState === 'visible') return;
+      soon();
+    };
+    const pick = (e: Event) => (e.target as Element | null)?.closest?.('input[type="file"]') && saver.flushSoon();
+    const soon = () => {
+      if (coming.current && draftRef.current) saver.leaveNew(coming.current, draftRef.current, uiRef.current);
       saver.flushSoon();
       void commitDeletes();
     };
-    const pick = (e: Event) => (e.target as Element | null)?.closest?.('input[type="file"]') && saver.flushSoon();
-    const soon = () => saver.flushSoon();
     document.addEventListener('visibilitychange', hide);
     window.addEventListener('pagehide', soon);
     document.addEventListener('click', pick, true);
@@ -366,6 +373,7 @@ export function App() {
    * the person picks an unfinished one to delete, or lets this post go unsaved (it keeps working either way).
    */
   const beginDraft = async () => {
+    const id = (coming.current = newId());
     try {
       const recs = await db.listDrafts();
       let left = recs;
@@ -386,6 +394,8 @@ export function App() {
         const r = await new Promise<'ok' | 'skip'>((resolve) => setCap({ kind: u.count >= db.MAX_DRAFTS ? 'count' : 'size', resolve }));
         setCap(null);
         if (r === 'skip') {
+          coming.current = null;
+          saver.unleave(id);
           noSave.current = true;
           setNoSaveState(true);
           return;
@@ -394,7 +404,8 @@ export function App() {
     } catch {
       // Storage is not available: the post still gets an id, the save queue reports the failure and the editor says "Not saved".
     }
-    idRef.current = post.current.id = newId();
+    coming.current = null;
+    idRef.current = post.current.id = id;
     createdHere.current = true;
     saver.clearState();
     if (draftRef.current) schedule(draftRef.current);
@@ -613,6 +624,7 @@ export function App() {
     exported.current = ex;
     uiRef.current = ui;
     initialUi.current = ui;
+    fromPhotos.current = false;
     noSave.current = false;
     setNoSaveState(false);
     saver.clearState();
@@ -699,6 +711,7 @@ export function App() {
           opening.current = null;
           setArranging(null);
           show(d, null, null);
+          fromPhotos.current = true;
           // The post as it would be without photos: it differs from that, so it is saved at once and kept on leaving.
           savedDraft.current = { ...d, raw: d.raw.map(() => null), spare: undefined, pick: undefined };
         });
@@ -922,6 +935,7 @@ export function App() {
           if (draftRef.current) schedule(draftRef.current);
         }}
         initialUi={initialUi.current}
+        fromPhotos={fromPhotos.current}
       />
       {noSaveShown && <span className="ns-chip">{s.notSavedChip}</span>}
       {confirm && (

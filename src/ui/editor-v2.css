@@ -658,6 +658,21 @@ html[lang='hi'] .v2-tool .lbl {
   padding: 0;
   font-size: 18px;
 }
+/* 320 px phones: "All photos", ↔, ?, and the arrow would cut the title to "Pho…". The buttons stay 44 px. */
+@media (max-width: 340px) {
+  .a-head {
+    gap: 6px;
+  }
+  .a-all:not(.a-whole) {
+    padding: 0 6px;
+  }
+  /* "10 in, 5 not used" takes two short lines rather than being cut. */
+  .a-head .a-title small {
+    white-space: normal;
+    font-size: 11.5px;
+    line-height: 13px;
+  }
+}
 .a-whole[aria-pressed='true'] {
   color: var(--accent);
   box-shadow: inset 0 0 0 1.5px var(--accent);
@@ -2012,6 +2027,8 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .ci-cut > span { flex: 1; min-width: 0; font-size: 14px; }
 .ci-cut .round, .ci-cut .chip { min-width: 44px; height: 44px; flex: none; }
 .ci-cut :disabled { opacity: .35; }
+/* the one-time "name bar still showing?" line is the one hint the half sheet keeps */
+.a-body.hz .ci-items > .ci-cut-ask { display: block; }
 
 /* Drag and zoom a photo: the note where a design places the photo itself. */
 .pan-note {

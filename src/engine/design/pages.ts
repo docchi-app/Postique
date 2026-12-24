@@ -25,7 +25,7 @@ function countsOf(tpl: Template, all: SeqSlide[]) {
 
 /**
  * The sets of middle slides that hold `m` photos, in the order of the design, the likeliest first: fewest photos left out, fewest shown
- * again, most pages, then the one that taking pages off the end gives. Each has no more large spots than photos, at most two spots a photo,
+ * again, most pages, then the one that taking pages off the end gives. Each has no more large spots than photos, at most two spots a photo (one at 4),
  * room for half the photos, and no page without those it `needs`. With a photo for every spot no page goes. Empty: the design cannot hold them.
  */
 export function pageSets(tpl: Template, m: number): SeqSlide[][] {
@@ -38,7 +38,8 @@ export function pageSets(tpl: Template, m: number): SeqSlide[][] {
   if (tpl.seq.max === 1) return add(whole, 'slots') === m ? [all] : [];
   const fits = (on: boolean[]) => {
     const slots = add(on, 'slots');
-    return add(on, 'large') <= m && slots <= 2 * m && slots * 2 >= m;
+    // At exactly 4 photos every photo is shown once (D-119): 6 designs hold them that way, the other 2 are left out.
+    return add(on, 'large') <= m && slots <= (m === 4 ? m : 2 * m) && slots * 2 >= m;
   };
   if (add(whole, 'slots') <= m) return fits(whole) ? [all] : [];
   const needs = tpl.design?.needs ?? {};
