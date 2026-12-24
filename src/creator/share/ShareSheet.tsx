@@ -268,19 +268,25 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     }
     return p;
   };
-  // S6: the Video / Photo choice shows whenever some target of the sheet can be a clip (not only the lead), and is kept per kind of target
+  // S6: the Video / Photo choice shows whenever some target of the sheet can be a clip (not only the lead)
   const motionT = lay ? [lay.lead, ...lay.rows, ...lay.tiles].find((x) => x.kind !== 'reel' && !!subject.canMotion?.(x.fmt)) : undefined;
   // M1.4: Status / Story / Reel default to video ("Photo instead"), an Instagram post to a photo ("Video"); Save remembers the last choice.
-  const [picks, setPicks] = useState<Partial<Record<Target['kind'], 'video' | 'photo'>>>({});
+  // Until a chip is tapped each target keeps its own default; a tapped choice counts for every target that can be a clip.
+  const [pick, setPick] = useState<'video' | 'photo'>();
   // Save is on the same sheet as the chips, so with chips on screen it gives what they show.
   const modeFor = (x: Target): 'video' | 'photo' => {
+    if (pick) return pick;
     const k = x.kind === 'save' && motionT ? motionT.kind : x.kind;
-    if (picks[k]) return picks[k]!;
     if (x.kind !== 'save') return k === 'post' ? 'photo' : 'video';
     // Save of a Post (4:5) is a photo until the person chose otherwise for posts, as the Post tile is.
     return subject.onScreen === 'feed45' ? (lastMode('feed45') ?? 'photo') : k === 'save' ? (lastMode(subject.onScreen) ?? 'video') : k === 'post' ? 'photo' : 'video';
   };
   const motionFor = (x: Target) => x.kind !== 'reel' && !!subject.canMotion?.(x.fmt) && modeFor(x) === 'video';
+  /** "Photo" / "Video" for a button that will give the other one than the chips show (a Reel is always a Reel). */
+  const other = (x: Target) => {
+    if (!motionT || x.kind === 'reel' || motionFor(x) === (modeFor(motionT) === 'video')) return '';
+    return motionFor(x) ? t.asVideo : t.asPhoto;
+  };
   const [thumb, setThumb] = useState<string | null>(null);
   const leadFmt = lay && lay.lead.fmt !== 'reel916' ? lay.lead.fmt : null; // never make a video just for a thumbnail
   useEffect(() => {
@@ -393,7 +399,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
         <span className="shd-ic">{ICONS[x.kind]}</span>
         <span className="shd-tx">
           <b>{x.kind === 'save' && subject.missing ? (lang === 'hi' ? 'फिर भी सेव करें' : 'Save anyway') : l.title}</b>
-          <small>{sub}</small>
+          <small>{other(x) ? `${other(x)} · ${sub}` : sub}</small>
         </span>
         {lead && thumb && x.fmt !== 'reel916' && (
           <span className="shd-th">
@@ -476,7 +482,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
                   <div className="shd-mode" role="group" aria-label={t.sendAs}>
                     <span>{t.sendAs}</span>
                     {(['video', 'photo'] as const).map((m) => (
-                      <button key={m} aria-pressed={modeFor(motionT) === m} onClick={() => setPicks((q) => ({ ...q, [motionT.kind]: m }))}>
+                      <button key={m} aria-pressed={modeFor(motionT) === m} onClick={() => setPick(m)}>
                         {m === 'video' ? t.asVideo : t.asPhoto}
                       </button>
                     ))}
@@ -489,7 +495,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
                       <button key={x.id} className="shd-tile" onClick={() => void go(x)}>
                         {ICONS[x.kind]}
                         <b>{x.kind === 'save' && subject.missing ? (lang === 'hi' ? 'फिर भी सेव करें' : 'Save anyway') : l.tileTitle}</b>
-                        <small>{x.kind === 'save' && motionT && modeFor(x) !== modeFor(motionT) ? `${modeFor(x) === 'photo' ? t.asPhoto : t.asVideo} · ${l.tileSub}` : l.tileSub}</small>
+                        <small>{other(x) ? `${other(x)} · ${l.tileSub}` : l.tileSub}</small>
                       </button>
                     );
                   })}
