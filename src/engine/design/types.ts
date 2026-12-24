@@ -32,7 +32,7 @@ export type PhotoPart = Box & {
   fy?: number;
   /** Set by the design's `keepTop`: the `fy` of a person's photo with no known face. */
   top0?: number;
-  /** Set by the `strip` shortcut: the frame lies on white paper. */
+  /** Set by `expand`: the frame lies on a strip's white paper, or on a card. */
   onPaper?: boolean;
   /** Set by the shortcuts: parts of one slide with the same number are one piece, and only move together. */
   set?: number;
