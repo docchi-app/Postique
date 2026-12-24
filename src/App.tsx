@@ -6,7 +6,8 @@ import { fontsReady } from './engine/fonts';
 import { designSize, isCarousel, SLIDE_H, SLIDE_W, type Template } from './engine/types';
 import { stripViewOf } from './engine/strip';
 import { STRINGS, type Lang } from './i18n';
-import { loadSample } from './engine/samples';
+import { loadSample, sampleImgs } from './engine/samples';
+import { renderSlide } from './engine/design/slide';
 import { Editor, OpeningShell, V2S, keepSamples, newDraft, sampleTiers, type Draft, type EditorUi } from './ui/Editor';
 import { ExportSheet } from './ui/ExportSheet';
 import { DiscardDialog } from './ui/DiscardDialog';
@@ -615,7 +616,9 @@ export function App() {
   const bringForward = (tpl: Template, d?: Draft) => {
     const strip = isCarousel(tpl);
     const f = strip ? { w: SLIDE_W, h: tpl.seq?.slideH ?? SLIDE_H } : designSize(tpl, d?.grid?.layout as Parameters<typeof designSize>[1]);
-    return arrive(f.h / f.w, strip ? SLIDE_W / stripViewOf(tpl.seq?.slideH).w : 1, 'Opening template', <OpeningShell tpl={tpl} d={d} s={sRef.current} lang={lang} onBack={requestLeave} />);
+    // The editor opens on the first slide; the card may show another one by now.
+    const slide1 = strip && d ? (c: HTMLCanvasElement) => renderSlide(c, { template: tpl, photos: sampleImgs(tpl.samples, 'thumb'), text: d.text, accent: d.accent, watermark: false, grid: d.grid }, 0) : undefined;
+    return arrive(f.h / f.w, strip ? SLIDE_W / stripViewOf(tpl.seq?.slideH).w : 1, 'Opening template', <OpeningShell tpl={tpl} d={d} s={sRef.current} lang={lang} onBack={requestLeave} />, slide1);
   };
   /** The change to the editor: under the picture that came forward, else as a screen transition (going back always uses that one). */
   const bring = async (a: Arrival | null, change: () => void) => {

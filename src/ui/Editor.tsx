@@ -476,7 +476,13 @@ export function OpeningShell({ tpl, d, s, lang, onBack }: { tpl: Draft['tpl']; d
         <button className="arv-back" onClick={onBack} aria-label={s.back}>
           ←
         </button>
-        <b className={name.length > 18 ? 'long' : undefined}>{name}</b>
+        {/* As in the editor's header: the line under the name and the buttons beside it keep their room, so the name does not move when it takes over. */}
+        <span className="arv-name">
+          <b className={name.length > 18 ? 'long' : undefined}>{name}</b>
+        </span>
+        <span className="arv-hist" />
+        <span className="arv-how" />
+        <span className="arv-replay" />
         <span className="arv-pill" aria-hidden>
           {(d && creatorR1() && ctaFor(d, lang === 'hi')?.label) || t2.preview}
         </span>

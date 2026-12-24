@@ -618,6 +618,9 @@ export function LiveCanvas({
       }
       if (!holding) last = now;
       if (autoPan && view && !stripRef.current) {
+        // For a cover made from this card (arrive.tsx): it is not on its first slide.
+        const off = x > 1 ? '1' : '';
+        if ((c.dataset.off ?? '') !== off) c.dataset.off = off;
         const rest = calm(inp, now) && t >= dur && !force && !holding;
         if (rest && shownX === x) {
           lastDraw = now;

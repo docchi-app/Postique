@@ -54,8 +54,9 @@ let live: { end: () => void } | null = null;
 export const cancelArrive = () => live?.end();
 export const arriving = () => !!live;
 
-/** `ratio`: height ÷ width of the picture. `peek`: how much of the editor's picture one slide fills (1, or less where its neighbours show). */
-export function arrive(ratio: number, peek: number, label: string, shell: ReactNode): Arrival | null {
+/** `ratio`: height ÷ width of the picture. `peek`: how much of the editor's picture one slide fills (1, or less where its neighbours show).
+ *  `slide1` draws a carousel's first slide, for a card that shows another one. With reduced motion there is no cover: the page fades in, then the editor. */
+export function arrive(ratio: number, peek: number, label: string, shell: ReactNode, slide1?: (c: HTMLCanvasElement) => void): Arrival | null {
   cancelArrive();
   const from = picture();
   if (!from) return null;
@@ -77,7 +78,7 @@ export function arrive(ratio: number, peek: number, label: string, shell: ReactN
   const start: Box = { x: from.r.x + (from.r.width - fw) / 2, y: from.r.y + (from.r.height - fw * ratio) / 2, w: fw };
 
   const host = document.createElement('div');
-  host.className = 'arv';
+  host.className = still ? 'arv still' : 'arv';
   const veil = document.createElement('div');
   veil.className = 'arv-veil';
   const box = document.createElement('div');
@@ -114,8 +115,7 @@ export function arrive(ratio: number, peek: number, label: string, shell: ReactN
   draw(false);
   glide(start, GLIDE);
   veil.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: still ? 160 : VEIL, easing: 'ease-out' });
-  if (still) box.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
-  else src.style.visibility = 'hidden';
+  if (!still) src.style.visibility = 'hidden';
 
   const me = {
     end: () => {
@@ -139,6 +139,8 @@ export function arrive(ratio: number, peek: number, label: string, shell: ReactN
       const w = crop ? r.height / ratio : r.width * peek;
       const to: Place = { x: r.x + (r.width - w) / 2, y: r.y + (r.height - w * ratio) / 2, w, tools: document.querySelector('.v2-dock')?.getBoundingClientRect().top };
       places.set(key, to);
+      // Reduced motion: nothing moves, the caption neither.
+      if (still) return;
       if (Math.abs(to.x - at.x) + Math.abs(to.y - at.y) + Math.abs(to.w - at.w) > 1) {
         const now = box.getBoundingClientRect();
         at = to;
@@ -153,8 +155,13 @@ export function arrive(ratio: number, peek: number, label: string, shell: ReactN
     host.classList.add('landed');
     page.inert = true;
     page.setAttribute('aria-hidden', 'true');
+    // The editor settles its layout one step after it mounts: measured before that, the cover would shrink and grow again.
+    await drawn();
+    // No cover hides that step with reduced motion.
+    if (still) await drawn();
+    if (live !== me) return;
     fit();
-    // The editor settles its layout one step after it mounts.
+    // A very slow phone may not have drawn it yet.
     void drawn().then(() => live === me && fit());
     if (!veil.animate) return me.end();
     // From here the browser runs the way out by itself, like a screen transition: timers and frames wait behind a slow phone's work, this does not.
@@ -163,12 +170,27 @@ export function arrive(ratio: number, peek: number, label: string, shell: ReactN
     const lit = t > SHOW_AFTER;
     // Once the loader shows it stays 0.3 s; before that the light must not come on any more.
     if (!lit) draw(true);
-    const delay = Math.max(60, t0 + GLIDE - performance.now(), lit ? SHOW_AFTER + MIN_SHOWN - t : 0, ...(box.getAnimations?.().map((x) => x.effect!.getComputedTiming().endTime as number - ((x.currentTime as number) ?? 0)) ?? []));
+    const delay = Math.max(30, still ? 0 : t0 + GLIDE - performance.now(), lit ? SHOW_AFTER + MIN_SHOWN - t : 0, ...(box.getAnimations?.().map((x) => x.effect!.getComputedTiming().endTime as number - ((x.currentTime as number) ?? 0)) ?? []));
     for (const x of [veil, page, ...box.querySelectorAll('.bl-edge, .bl-under')]) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay, easing: 'ease-out', fill: 'forwards' });
     // The light and the caption go with the page; the cover stays whole over the editor's own picture until the page is there, then it is taken away.
     const out = box.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: OUT, delay, fill: 'forwards' });
     await Promise.race([out.finished.catch(() => undefined), wait(delay + 1500)]);
     me.end();
   };
-  return { first: drawn(), veiled: wait(still ? 160 : VEIL), land: () => void land() };
+  const first = drawn();
+  if (slide1 && !still && src.dataset.off)
+    void first.then(() => {
+      if (live !== me) return;
+      const over = document.createElement('canvas');
+      over.width = cover.width;
+      over.height = cover.height;
+      try {
+        slide1(over);
+      } catch (e) {
+        return console.error(e);
+      }
+      cover.after(over);
+      over.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out' });
+    });
+  return { first, veiled: wait(still ? 160 : VEIL), land: () => void land() };
 }
