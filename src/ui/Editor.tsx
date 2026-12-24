@@ -998,6 +998,28 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   const [sub, setSub] = useState<Sub>(d.tpl.beat ? 'reel' : d.tpl.layouts ? 'layout' : 'filter');
   const [sel, setSel] = useState<number | null>(null);
   const [wordKey, setWordKey] = useState<string | null>(null);
+  // Swap, waiting for the other photo: the one it was asked for. Choosing anything else lets it go.
+  const [swapFrom, setSwapFrom] = useState<number | null>(null);
+  const swapping = sel !== null && swapFrom === sel;
+  useBack(swapping, () => setSwapFrom(null));
+  useEffect(() => {
+    if (swapFrom !== null && (!swapping || tool !== 'photos')) setSwapFrom(null);
+  }, [swapFrom, swapping, tool]);
+  /** A tap on a photo while Swap is waiting: the two change places, and the choice follows the photo. False when it was not that. */
+  const takeSwap = (slot: number) => {
+    if (!swapping || slot === swapFrom || !d.raw[slot]) return false;
+    swap(swapFrom!, slot);
+    setSwapFrom(null);
+    setSel(slot);
+    return true;
+  };
+  const onSwap = () => {
+    if (swapping) return setSwapFrom(null);
+    // Two photos: there is only one to swap with.
+    const real = order.filter((i) => d.raw[i]);
+    if (real.length > 2) return setSwapFrom(sel);
+    swap(sel!, real.find((i) => i !== sel) ?? order[(order.indexOf(sel!) + 1) % order.length]);
+  };
   /** Carousels: the words tapped on the picture or in their text box, until the strip moves (see `held`). */
   const [heldKey, setHeldKey] = useState<string | null>(null);
   const [replay, setReplay] = useState({ k: 0, from: 0 });
@@ -1586,6 +1608,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     if (slot < 0 || slot >= shown) return;
     setCoach(false);
     if (empty || !d.raw[slot]) return openSlot(slot);
+    if (takeSwap(slot)) return;
     setSel(slot);
     if (d.creator) setCrItem(Math.max(0, crItems(d).findIndex((it) => it.slot === slot || it.slot2 === slot)));
     pickTool('photos', false);
@@ -1744,8 +1767,9 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     const outer = outerRef.current;
     if (!el) return;
     const m = () => {
-      // every row under the picture: a Creator carousel has two (format, slide chips), and a picture sized past one of them pushes the chips under the sheet
-      const rows = [...(outer?.querySelectorAll<HTMLElement>(':scope > .v2-pager') ?? [])].reduce((n, r) => n + r.offsetHeight, 0);
+      // every row under the picture: a Creator carousel has two (format, slide chips), and the Swipe line is one too; a picture sized past one of
+      // them pushes the chips under the sheet
+      const rows = [...(outer?.querySelectorAll<HTMLElement>(':scope > .v2-pager, :scope > .swp-line') ?? [])].reduce((n, r) => n + r.offsetHeight, 0);
       if (outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - rows - STAGE_PAD });
       else setBox({ w: el.clientWidth, h: el.clientHeight - STAGE_PAD });
     };
@@ -1753,8 +1777,11 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     const ro = new ResizeObserver(m);
     ro.observe(outer ? outer : el);
     if (pagerRef.current) ro.observe(pagerRef.current);
+    // The line wraps to two on a narrow screen.
+    const line = outer?.querySelector(':scope > .swp-line');
+    if (line) ro.observe(line);
     return () => ro.disconnect();
-  }, [carousel, kb, rowHidden]);
+  }, [carousel, kb, rowHidden, !!swpLine]); // eslint-disable-line react-hooks/exhaustive-deps
   // View geometry in design units: a story/puzzle shows the whole frame; a carousel shows one slide with a peek of its neighbours.
   const fz = designSize(d.tpl, layout);
   const sv = stripViewOf(d.tpl.seq?.slideH);
@@ -2365,7 +2392,8 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
         <button className="h-add" onClick={() => multiRef.current?.click()}>
           <Ico n="plus" />
           <span>{t2.add}</span>
-          {userCount > 0 && <em>{Math.min(userCount, cap)}/{cap}</em>}
+          {/* The header's own two numbers (and the tray's spots), not the most the design could ever take. */}
+          {userCount > 0 && <em>{d.creator ? `${Math.min(userCount, cap)}/${cap}` : `${filledShown}/${shown}`}</em>}
         </button>
         {(() => {
           const imgs = slotImages(d, tiers, samples);
@@ -2381,7 +2409,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
                   if (!d.raw[i]) {
                     slotRef.current = i;
                     oneRef.current?.click();
-                  } else setSel(sel === i ? null : i);
+                  } else if (!takeSwap(i)) setSel(sel === i ? null : i);
                 }}
               >
                 <Thumb img={img} ver={seen} className="slot-img" />
@@ -2399,7 +2427,15 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
         })()}
       </div>
       </div>
-      {sel !== null && d.raw[sel] && (
+      {swapping && (
+        <div className="hrow h-actions">
+          <button className="chip on" aria-pressed="true" onClick={onSwap}>
+            ⇄ {s.swap}
+          </button>
+          <span className="swap-ask" role="status">{s.swapWith}</span>
+        </div>
+      )}
+      {!swapping && sel !== null && d.raw[sel] && (
         <div className="hrow h-actions">
           <button
             className="chip"
@@ -2410,6 +2446,15 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
           >
             {t2.replace}
           </button>
+          {/* Remove and Swap before the crop control: both are on screen without sliding. */}
+          <button className="chip danger" onClick={() => removePhoto(sel)}>
+            {t2.remove}
+          </button>
+          {d.raw.length > 1 && (
+            <button className="chip" onClick={onSwap}>
+              ⇄ {s.swap}
+            </button>
+          )}
           {moved && (
             <button className="chip put-back" onClick={putBack}>
               {t2.putBack}
@@ -2427,16 +2472,6 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
             ]}
             onChange={(v) => setBias(sel, v)}
           />
-          {d.raw.length > 1 && (
-            <button className="chip" onClick={() => swap(sel, order[(order.indexOf(sel) + 1) % order.length])}>
-              ⇄ {s.swap}
-            </button>
-          )}
-          {(
-            <button className="chip danger" onClick={() => removePhoto(sel)}>
-              {t2.remove}
-            </button>
-          )}
         </div>
       )}
       {/* With a photo chosen its own actions take this place: both rows do not fit in the half sheet. */}
@@ -2904,7 +2939,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
                     if (!real) {
                       slotRef.current = i;
                       oneRef.current?.click();
-                    } else setSel(sel === i ? null : i);
+                    } else if (!takeSwap(i)) setSel(sel === i ? null : i);
                   }}
                 >
                   <Thumb img={imgs[i]} ver={seen} className="slot-img" />
@@ -3226,7 +3261,8 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
           ←
         </button>
         <span className="v2-title">
-          <span className="title-name">{name}</span>
+          {/* "(post)" and "(Reel)" only tell Home's two cards apart: in the header they take the name's room. */}
+          <span className="title-name">{name.replace(/ \((post|Reel)\)$/, '')}</span>
           <span className="v2-sub">
             <b aria-live="polite">{s.photoCount(filledShown, mustFill(d, shown, filledShown))}</b>
             {saveSignal}
