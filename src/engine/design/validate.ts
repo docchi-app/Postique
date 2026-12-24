@@ -117,7 +117,7 @@ export function validateDesign(input: unknown): string[] {
       }
       if (p.kind !== 'word') return;
       if (p.wiped && (!p.thicken || p.rot || p.col !== undefined)) out.push(`${who}: "wiped" letters need "thicken", and no "rot" or "col".`);
-      if (p.wiped && !parts.some((q) => isObject(q) && q.kind === 'photo' && q.fog)) out.push(`${who}: "wiped" needs a photo with "fog" on its slide.`);
+      if (p.wiped && !(slide.parts as unknown[]).some((q) => isObject(q) && q.kind === 'photo' && q.fog)) out.push(`${who}: "wiped" needs a photo with "fog" on its slide.`);
       if (p.thicken && typeof p.col === 'string' && /^(rgb|hsl)a|\/|^#(.{4}|.{8})$|^transparent$/i.test(p.col)) out.push(`${who}: "thicken" needs a solid colour, the line would show through a clear one.`);
       const text = isObject(p.text) ? p.text : {};
       for (const set of ['en', 'hinglish', 'hindi']) if (typeof text[set] !== 'string' || !(text[set] as string).trim()) out.push(`${who}: the ${set} words are missing, add them.`);

@@ -38,3 +38,11 @@ Design: `qa/design-engine/proofs/proof-e.json` (not live, not in `designs/`). Pi
 Speed; the live editor (a moved or zoomed photo under its wipe, a moved wiped word); bad.mjs examples for `wiped`, `drips`, `corners`, `foot`.
 **Not checked:** a phone, Safari, video, memory, the Hinglish words of proof E.
 **Checked:** tsc, build, joins, fog.mjs, thick.mjs; old.mjs twice, 147 rows, 0 differ. bad.mjs: one WRONG, `face-on-join` is let through; it is let through on design-next without the fog too.
+
+## Handoff 4: palm wipes, proof E redrawn
+Pictures: `docs/team/research/proofs/proof-e.jpg`, `-plain.jpg`, `-3.jpg`, `proof-e-cover-110.jpg`. All new fields are opt-in:
+- **`"palm": true`** on a stroke: many fine lines, dry ends, streaks, water pushed to the sides; later passes lie over earlier ones, so put the pass over the face last. A head it touches is wiped whole, with no streak on it (needs a found face).
+- **`[x, y, wide]`**: a stroke's own width at a point; at a join it must be the stroke's `width`.
+- **`"cool": 0…1`** on `fog`: the blurred photo turns to the breath's hue. **`"stops": true`** on `fog`: the strip may end on this pane (only with `join` kind `bar`).
+- Fixed: check.mjs crashed on any design with a `wiped` word (`parts` read too early in validate.ts), so proof E had never passed it before.
+- **Not done:** the real editor (editor.mjs); bad.mjs and fog.mjs examples for `palm`, `cool`, `stops`, `[x, y, wide]`; time.mjs with palms; a phone, Safari.

@@ -445,7 +445,8 @@ function overHead([x, y, rx, ry]: Head): Stroke[] {
 /** Takes the palms' passes off the fog, one over the other, and gives the places they cleared. */
 function palms(g: CanvasRenderingContext2D, list: Stroke[], heads: Head[], w: number, h: number): Field {
   let m = fieldOf(list, [], w, h);
-  const wiped = heads.filter(([x, y, rx, ry]) => [[0, 0], [-0.3, -0.1], [0.3, -0.1], [0, 0.4]].some(([u, v]) => at(m, x + u * rx, y + v * ry) < 0));
+  // A pass that touches a head at all wipes it whole: never half a face.
+  const wiped = heads.filter(([x, y, rx, ry]) => Array.from({ length: 17 }, (_, i) => (i ? [Math.cos((i / 8) * Math.PI) * 0.75, Math.sin((i / 8) * Math.PI) * 0.75] : [0, 0])).some(([u, v]) => at(m, x + u * rx, y + v * ry) < 0));
   const more = wiped
     .filter(([x, y, rx, ry]) => Array.from({ length: 16 }, (_, i) => (i / 8) * Math.PI).some((t) => {
       const [u, v] = [x + Math.cos(t) * (rx + 8), y + Math.sin(t) * (ry + 8)];
