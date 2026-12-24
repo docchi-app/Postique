@@ -642,9 +642,9 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "page": "https://www.pexels.com/photo/5638829/",
   "licence": "Pexels License"
  },
- "night-clink": {
+ "night-toast": {
   "by": "Askar Abayev",
-  "page": "https://www.pexels.com/photo/5638820/",
+  "page": "https://www.pexels.com/photo/5638814/",
   "licence": "Pexels License"
  },
  "dume-cliffs": {

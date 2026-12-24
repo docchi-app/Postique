@@ -2025,7 +2025,7 @@
       "x": 0.55,
       "y": 0.35
     },
-    "alt": "A man stands at a candlelit dinner table at night with a glass in his hand, a woman smiles up at him"
+    "alt": "A man stands at a candlelit dinner table at dusk with a glass in his hand, a woman smiles up at him"
   },
   {
     "id": "night-hug",
@@ -2067,18 +2067,15 @@
     "alt": "A boy, a girl and a woman sit and talk on a garden bench at night"
   },
   {
-    "id": "night-clink",
-    "page": "https://www.pexels.com/photo/5638820/",
+    "id": "night-toast",
+    "page": "https://www.pexels.com/photo/5638814/",
     "photographer": "Askar Abayev",
     "handle": "@askar-abayev",
     "license": "Pexels License",
     "fetched": "2026-12-24",
     "fallback": "friends",
-    "focus": {
-      "x": 0.45,
-      "y": 0.45
-    },
-    "alt": "A family's hands touch glasses over a dinner table"
+    "focus": {"x": 0.55, "y": 0.42},
+    "alt": "A man, a woman and a girl raise their glasses over a dinner table at night, all smiling"
   },
  {
   "id": "dume-cliffs",

@@ -127,17 +127,17 @@
      [
       64,
       40,
-      10
+      12
      ],
      [
-      122,
-      26,
-      42
+      186,
+      32,
+      14
      ],
      [
       300,
       30,
-      16
+      14
      ]
     ],
     "bulbs": [
@@ -351,32 +351,33 @@
      "h": 390,
      "lit": 420,
      "night": true,
-     "shade": "foot"
+     "shade": "foot",
+     "zoom": 1.08
     },
     {
      "kind": "word",
      "key": "b",
      "text": {
-      "en": "Mummy said\nenough",
-      "hinglish": "Mummy boli\nbas karo"
+      "en": "only because\nit is cold",
+      "hinglish": "bas thand\nhai isliye"
      },
      "plain": {
-      "en": "nobody\nsaid enough",
-      "hinglish": "kisi ne\nbas nahi bola"
+      "en": "only because\nit is cold",
+      "hinglish": "bas thand\nhai isliye"
      },
-     "x": 76,
-     "y": 394,
-     "w": 200,
-     "size": 23,
-     "face": "sans",
+     "x": 106,
+     "y": 382,
+     "w": 246,
+     "size": 28,
+     "face": "display",
      "lines": 2,
-     "lead": 1.12,
+     "lead": 1.08,
      "count": [
       24,
-      419,
-      42
+      421,
+      66
      ],
-     "weight": 600
+     "weight": 700
     }
    ]
   },
@@ -386,13 +387,13 @@
      "kind": "photo",
      "frame": "full",
      "x": 0,
-     "y": 0,
+     "y": 60,
      "w": 360,
-     "h": 450,
-     "lit": 300,
+     "h": 390,
+     "lit": 340,
      "night": true,
      "shade": "foot",
-     "zoom": 1
+     "zoom": 1.08
     },
     {
      "kind": "word",
@@ -427,10 +428,10 @@
      "kind": "photo",
      "frame": "full",
      "x": 0,
-     "y": 78,
+     "y": 60,
      "w": 360,
-     "h": 372,
-     "lit": 420,
+     "h": 390,
+     "lit": 520,
      "night": true,
      "shade": "foot"
     },
@@ -483,12 +484,12 @@
   "night-she-stands",
   "night-pasta",
   "night-girl-gran",
-  "night-sparks",
-  "night-clink",
-  "night-pour",
-  "night-mum-boy",
+  "night-hug",
+  "night-toast",
   "night-dad-stands",
+  "night-mum-boy",
+  "night-sparks",
   "night-fire",
-  "night-hug"
+  "night-pour"
  ]
 }
