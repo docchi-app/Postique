@@ -22,6 +22,8 @@ export function creatorRoom(d: Draft | undefined, strip: boolean, ratio: number,
   host.style.visibility = 'hidden';
   host.style.setProperty('--vvh', innerHeight + 'px');
   host.inert = true;
+  // Thumb draws nothing in here.
+  host.dataset.measure = '';
   const root = createRoot(host);
   try {
     document.body.append(host);

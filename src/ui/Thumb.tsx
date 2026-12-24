@@ -23,6 +23,8 @@ export function Thumb({ img, className, ver = 0 }: { img: Img; className?: strin
     if (!c) return;
     const side = Math.round((c.clientWidth || 72) * Math.min(3, window.devicePixelRatio || 1));
     c.width = c.height = side;
+    // A copy that is only measured (brand/creatorRoom.tsx) needs the box, not the picture: shrinking the photos is most of its cost.
+    if (c.closest('[data-measure]')) return;
     const g = c.getContext('2d')!;
     g.imageSmoothingQuality = 'high';
     g.clearRect(0, 0, side, side);
