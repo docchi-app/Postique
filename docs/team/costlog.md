@@ -18,3 +18,5 @@
 - photo reader 5b, review fixes and worker · T2 · builder (Opus) $2.1
 - neutral words, 9 designs · T2 · builder (Opus) $1.8
 - start-with-photos mockup · T2 · designer (Opus) $2.1
+- neutral words, save and reopen + names · T2 · builder $0.8, tester $0.8
+- photo reader 5b, set 3 fault and timing · T2 · builder (Opus) $2.1
