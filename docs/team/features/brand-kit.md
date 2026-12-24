@@ -17,6 +17,8 @@ Drawn and dropped: cut into the corner (P falls apart, reads "rj"), beside the P
 
 Checked: see the handoff.
 
+**Decided (D-119):** accent lime, final; the orange setting is gone from the mockup, older mentions of it below are history. Old icon, launch picture files, Home logo and notification icon get replaced. **Open:** the owner's yes to the flash on the P; nothing goes into the app before that.
+
 ## Round 4 (opening current from 500 ms on; its start, mark and launch frame REPLACED by round 5): one opening, "the dot becomes the button" (1.66 s)
 Replaces Line and Dot of round 3. Icon, loader and captions of round 3 stay. Code to copy from: `mockups/brand-kit/index.html`, from `/* opening: one object` to `/* captions and waits */`.
 
