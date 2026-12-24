@@ -14,7 +14,7 @@ import { PRIVACY_URL } from '../usage/config';
 import { useNotifySettings } from '../notify/api';
 import { NotifyPage, notifySub } from './SettingsNotify';
 import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
-import { creatorR1 } from './shellFlags';
+import { creatorR1, musicTab } from './shellFlags';
 import { SC } from '../creator/strings-c';
 import { KitPage, KitRow } from '../creator/KitPage';
 import { STRINGS_A } from '../creator/strings-a';
@@ -141,7 +141,7 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
             <div>
               <b onClick={aboutTap}>{s.rowAbout}</b>
               <p>{isNative ? s.aboutBody : s.aboutBodyWeb}</p>
-              <p>{MUSIC_REEL_STRINGS[lang].aboutMusic}</p>
+              {musicTab() && <p>{MUSIC_REEL_STRINGS[lang].aboutMusic}</p>}
               <p>
                 <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
                   {s.privacyLink}
@@ -206,7 +206,7 @@ function LicencesSheet({ lang, onClose }: { lang: Lang; onClose: () => void }) {
             <p>
               <b>AndroidX Media3</b>
               <br />
-              {m.licMedia3} {a('https://github.com/androidx/media', m.licSource)} · {a('https://www.apache.org/licenses/LICENSE-2.0', 'Apache-2.0')}
+              {musicTab() ? m.licMedia3 : m.licMedia3Plain} {a('https://github.com/androidx/media', m.licSource)} · {a('https://www.apache.org/licenses/LICENSE-2.0', 'Apache-2.0')}
             </p>
           )}
           {creatorR1() && (

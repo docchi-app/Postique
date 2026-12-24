@@ -1,9 +1,9 @@
 /*
  * Shell flags (Music R1, W1). `musicTab()` switches the bottom tab bar (Templates | Music), the "Start with a song" card on Home and the
- * Music tab. It is on now that the music work (W3) has shipped, and OTA carries the change.
+ * Music tab. Off since D-122 (Reels and music are hidden, not deleted): true brings them back.
  * QA / dev override: localStorage['postique.dev.music'] = '0' turns it off (W1's Home), '1' on; read once when the app starts (a reload applies a change).
  */
-const MUSIC_TAB_DEFAULT = true;
+const MUSIC_TAB_DEFAULT = false;
 
 function read(): boolean {
   try {
@@ -20,6 +20,28 @@ const musicTabOn = read();
 
 /** Is the Music tab (tab bar, hero card, Music screen) on? */
 export const musicTab = (): boolean => musicTabOn;
+
+/*
+ * Reel templates (D-122, hidden for now): off takes every `kind: 'reel'` card off Home (ui/homeSplit.ts) and out of Share into Postique.
+ * Old Reel drafts still open and save. QA / dev override: localStorage['postique.dev.reels'] = '1' on, '0' off; read once at start.
+ */
+const REELS_DEFAULT = false;
+
+function readReels(): boolean {
+  try {
+    const v = localStorage.getItem('postique.dev.reels');
+    if (v === '1') return true;
+    if (v === '0') return false;
+  } catch {
+    // Storage blocked (or no storage, in the node QA scripts): the compiled-in default.
+  }
+  return REELS_DEFAULT;
+}
+
+const reelsOn = readReels();
+
+/** Are the Reel templates offered? */
+export const reelTemplates = (): boolean => reelsOn;
 
 /*
  * Creator R1 (docs/team/features/creator-r1.md, B0 seam 7). One flag gates everything of the Creator build: the kit and Home's Creator branch,

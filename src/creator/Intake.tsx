@@ -10,6 +10,7 @@ import { toast } from '../platform/toast';
 import { haptic } from '../ui/motion';
 import { useScrollLock } from '../ui/useScrollLock';
 import { useToastHold } from '../ui/useToastHold';
+import { reelTemplates } from '../ui/shellFlags';
 import { renderFrame, STILL_TIME } from '../engine/render';
 import { isCarousel, SLIDE_W, type Img } from '../engine/types';
 import { templateOf } from '../drafts/codec';
@@ -45,6 +46,8 @@ const PERSONAL_CARDS: { tplId: string; sub: 'dumpSub' | 'dumpReelSub' | 'tripSub
   { tplId: 'w2-beatdump', sub: 'dumpReelSub' },
   { tplId: 'd-two-days-udaipur', sub: 'tripSub' },
 ];
+/** No Reel is offered while they are hidden (D-122). */
+const personalCards = () => PERSONAL_CARDS.filter((c) => reelTemplates() || !templateOf(c.tplId)?.beat);
 
 type Card = { key: string; tplId: string; job?: JobId; text?: Record<string, string>; title: string; sub: string; pick: () => Promise<string> };
 
@@ -331,7 +334,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
           };
           return [{ key: job, tplId, job, text, title: t[title], sub: t[sub], pick: run(job, create) }];
         })
-      : PERSONAL_CARDS.flatMap(({ tplId, sub }) => (templateOf(tplId) ? [{ key: tplId, tplId, title: templateName(tplId, hi), sub: t[sub], pick: run(tplId, () => createPersonalDraft(tplId, photos)) }] : []));
+      : personalCards().flatMap(({ tplId, sub }) => (templateOf(tplId) ? [{ key: tplId, tplId, title: templateName(tplId, hi), sub: t[sub], pick: run(tplId, () => createPersonalDraft(tplId, photos)) }] : []));
 
   return (
     <>

@@ -992,7 +992,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     const first = !!musicFirst && d.reel?.music === musicFirst && !initialUi;
     musicFirst = null;
     if (first) return 'music';
-    if (d.creator && creatorR1()) return initialUi?.tool && ['words', 'look', 'music'].includes(initialUi.tool) ? (initialUi.tool as Tool) : 'items';
+    if (d.creator && creatorR1()) return initialUi?.tool && ['words', 'look', ...(hasVideo(d) ? ['music'] : [])].includes(initialUi.tool) ? (initialUi.tool as Tool) : 'items';
     return ownTools(d.tpl).includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos';
   });
   const [open, setOpen] = useState(initialUi?.detent !== 'closed');

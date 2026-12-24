@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Strings } from '../i18n';
-import { NAMED } from '../ui/homeSplit';
+import { cardOf } from '../ui/homeSplit';
 import * as db from './db';
 import { bus, draftsChanged } from './bus';
 import { saver } from './queue';
@@ -143,10 +143,8 @@ export function deleteWithUndo(ids: string[], s: Strings, message?: string) {
 export function templateName(tplId: string, hi: boolean, plain?: boolean) {
   const own = plain ? templateOf(tplId) : undefined;
   if (own) return hi ? plainOf(own).nameHi : plainOf(own).name;
-  for (const side of [NAMED.personal, NAMED.creator]) {
-    const c = side.find((x) => x.t.id === tplId);
-    if (c) return c.name[hi ? 1 : 0];
-  }
+  const c = cardOf(tplId);
+  if (c) return c.name[hi ? 1 : 0];
   const t = templateOf(tplId);
   return t ? (hi ? t.nameHi : t.name) : tplId;
 }
