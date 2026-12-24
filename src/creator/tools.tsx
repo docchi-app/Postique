@@ -43,11 +43,13 @@ export const hasVideo = (d: Draft) => !!d.tpl.beat || (MOTION_MUSIC_UI && !!d.cr
 /** ON (transitions-core S4): the Editor opens the Music panel for a post without `tpl.beat` and codec.ts / normalizeReel keep `reel` for Creator drafts. */
 export const MOTION_MUSIC_UI = true;
 
+// One order on every job: Items · Words · Look · Music (Music last, only when the post has video: hasVideo).
+export const creatorToolIds = (d: Draft): CreatorToolId[] => (hasVideo(d) ? ['items', 'words', 'look', 'music'] : ['items', 'words', 'look']);
+
 export function creatorTools(d: Draft, api: CreatorToolsApi): CreatorTools | null {
   if (!d.creator) return null;
   return {
-    // One order on every job: Items · Words · Look · Music (Music last, only when the post has video: hasVideo).
-    tools: hasVideo(d) ? ['items', 'words', 'look', 'music'] : ['items', 'words', 'look'],
+    tools: creatorToolIds(d),
     subs: subsFor(d),
     items: () => <ItemsPanel d={d} set={api.set} hi={api.hi} addPhotos={api.addPhotos} fillSlot={api.fillSlot} soft={api.soft} openNote={api.openNote} sel={api.sel} onSel={api.onSel} />,
     look: (horizontal, sub) => <LookPanel d={d} set={api.set} hi={api.hi} horizontal={horizontal} forceSub={sub} />,

@@ -1,0 +1,45 @@
+/* A template opening: the tapped picture glides to its place on the page (see arrive.tsx). Delays are in CSS, not timers: the editor mounts
+   meanwhile and a busy page must not hold the light or the words back. Only transform and opacity move. */
+.arv{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;overflow:hidden}
+.arv.landed{pointer-events:none}
+.arv-veil{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--bg)}
+.arv-at{position:absolute;transform-origin:0 0;will-change:transform}
+.arv-at .bl-load{width:100%}
+.arv .bl-cap{left:50%;width:100vw;margin-left:-50vw}
+.arv .bl-fc>span{position:relative}
+.arv .bl-fc canvas{position:absolute;top:0;left:0;display:block;width:100%;height:100%;border-radius:inherit}
+/* the page's header and tools; sizes are the editor's own (.v2-top, .v2-back, .a-sheet, .v2-bar in editor-v2.css), so nothing moves when it takes over.
+   Hidden, not only clear, before they come: a second tap on a card must not press the arrow. */
+.arv-page{animation:arv-page .22s .14s ease-out backwards}
+@keyframes arv-page{from{opacity:0;visibility:hidden}}
+.arv-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;height:calc(56px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) var(--gutter) 0 var(--sp-1)}
+.arv-back{width:44px;height:44px;font-size:22px;border-radius:50%;flex:none}
+.arv-name{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;font-weight:600}
+.arv-name:after{content:"";height:16px}
+.arv-name b{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-align:center;font-size:15px;line-height:17px;font-weight:600}
+.arv-hist{flex:none;width:88px}
+.arv-how,.arv-replay{flex:none;width:44px}
+.arv-pill{flex:none;display:grid;place-items:center;min-height:44px;padding:0 var(--sp-5);border-radius:999px;background:var(--accent);color:#0b0b0c;font-size:15px;font-weight:700;opacity:.4}
+.arv-tools{position:absolute;left:0;right:0;bottom:0;top:var(--tools,calc(100% - 64px - env(safe-area-inset-bottom,0px) - clamp(196px,30vh,270px)));display:flex;align-items:flex-end;gap:4px;padding:0 8px env(safe-area-inset-bottom,0px)}
+.arv-tools:before{content:"";position:absolute;top:0;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0}
+.arv-tools span{flex:1;min-width:0;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:11px;font-weight:600}
+.arv-tools .on{color:var(--accent)}
+.arv-tools i{width:28px;height:28px;display:grid;place-items:center}
+html[lang='hi'] .arv-name b{font-size:14px;line-height:18px}
+html[lang='hi'] .arv-name:after{height:20px}
+html[lang='hi'] .arv-pill{line-height:1.5;padding-top:.1em}
+@media(max-width:420px){.arv-top{gap:var(--sp-1)}.arv-pill{padding-left:var(--sp-3);padding-right:var(--sp-3)}}
+@media(min-width:390px) and (max-width:411px){.arv-name b.long{font-size:13px;line-height:16px}}
+@media(max-width:389px){.arv-replay{display:none}}
+@media(max-width:899px){.arv-how{display:none}}
+@media(min-width:900px){.arv-top{padding-left:var(--sp-3);padding-right:var(--sp-5)}}
+/* reduced motion: no cover and no light, only the page and the caption */
+.arv.still .bl-st{visibility:hidden}
+/* the loader's first 0.4 s show nothing but the picture */
+.arv .bl-st.on>.bl-edge{animation:arv-in .4s .4s ease backwards}
+.arv .bl-st.on>.bl-edge i{animation-delay:.4s}
+.arv .bl-under{animation:arv-in .36s .52s ease-out backwards}
+@keyframes arv-in{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+.arv .bl-st.on>.bl-edge,.arv .bl-under{animation-duration:1ms!important;animation-delay:.4s!important}
+}

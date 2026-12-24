@@ -34,7 +34,8 @@ import { rowSide, WordTools } from './WordTools';
 import { Preview } from './Preview';
 import { useFiltered } from './useFiltered';
 import { useScrollLock } from './useScrollLock';
-import { haptic, reducedMotion } from './motion';
+import { haptic, reducedMotion, settled } from './motion';
+import { arriving } from '../brand/arrive';
 import { toast } from '../platform/toast';
 import { sameEdit } from '../engine/placed';
 import { useAgain } from './useAgain';
@@ -70,7 +71,7 @@ import { openLookSub } from '../creator/panels/look';
 import { isOptional, isShown, ItemChips, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
 import { crItems, docOf, onePhotoSet, shownItems, ownPhotosOnly, setCrItem, useCrItem, wordHidden, wordItems } from '../creator/panels/model';
 import { creatorR1 } from './shellFlags';
-import { creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
+import { creatorToolIds, creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
 import { motionPlan } from '../engine/export';
 import { strengthOf } from '../engine/trans/auto';
 import { kitStore } from '../creator/kitStore';
@@ -83,6 +84,21 @@ import { loadCreatorFonts } from '../creator/fonts';
 /** A dragged photo has no named crop: no choice shows as picked. */
 const pickOf = (c: CropPick | undefined) => (c === undefined ? 'auto' : typeof c === 'string' ? c : ('' as CropBias));
 const freshCrop = (d: Draft): CropBias => (d.creator?.job === 'cr-love' ? 'top' : 'auto');
+
+/** Runs `go` when the phone is idle and the way into the editor is over (mounting the panels under it held the picture up for a second on a slow phone). Returns the cancel. */
+function whenIdle(go: () => void, timeout: number, fallback: number) {
+  const w = window as unknown as { requestIdleCallback?: (f: () => void, o: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
+  let off = false;
+  let id = 0;
+  void settled().then(() => {
+    if (!off) id = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout }) : window.setTimeout(go, fallback);
+  });
+  return () => {
+    off = true;
+    if (w.cancelIdleCallback) w.cancelIdleCallback(id);
+    else clearTimeout(id);
+  };
+}
 
 const remembered = new Set<string>();
 function rememberCreatorPhotos(files: File[]) {
@@ -448,6 +464,45 @@ const packFace = (p: (typeof PACKS)[number]): CSSProperties =>
     ? { fontFamily: 'Anton, "Anek Devanagari", sans-serif', fontWeight: 400 }
     : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
+
+/**
+ * The editor's header and tools while a tapped template still opens (src/brand/arrive.tsx): only the arrow works, the rest shows what is coming.
+ * `d` is missing for a draft that is still being read: then a Creator post shows no tools yet.
+ */
+export function OpeningShell({ tpl, d, s, lang, onBack }: { tpl: Draft['tpl']; d?: Draft; s: Strings; lang: Lang; onBack: () => void }) {
+  const t2 = V2S[lang];
+  const name = (lang === 'hi' ? tpl.nameHi : tpl.name).replace(/ \((post|Reel)\)$/, '');
+  const tools = d?.creator ? creatorToolIds(d) : tpl.id.startsWith('cr-') ? [] : ownTools(tpl);
+  return (
+    <>
+      <div className="arv-top">
+        <button className="arv-back" onClick={onBack} aria-label={s.back}>
+          ←
+        </button>
+        {/* As in the editor's header: the line under the name and the buttons beside it keep their room, so the name does not move when it takes over. */}
+        <span className="arv-name">
+          <b className={name.length > 18 ? 'long' : undefined}>{name}</b>
+        </span>
+        <span className="arv-hist" />
+        <span className="arv-how" />
+        <span className="arv-replay" />
+        <span className="arv-pill" aria-hidden>
+          {(d && creatorR1() && ctaFor(d, lang === 'hi')?.label) || t2.preview}
+        </span>
+      </div>
+      <div className="arv-tools" aria-hidden>
+        {tools.map((t, i) => (
+          <span key={t} className={i ? undefined : 'on'}>
+            <i>
+              <Ico n={t} />
+            </i>
+            {t2.tool[t]}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
 
 export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
   const wordId = useId();
@@ -1262,9 +1317,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // The filter thumbnails are made while the phone is idle after the photos arrive, so Look opens with them ready.
   useEffect(() => {
     if (userCount === 0) return;
-    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
-    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setWarm(true), { timeout: 1500 }) : window.setTimeout(() => setWarm(true), 600);
-    return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
+    return whenIdle(() => setWarm(true), 1500, 600);
   }, [userCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const toolTab = (t: Tool): Tab => (t === 'photos' || t === 'items' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : 'filter');
   // A draft opens on the tool it was left on: its panel's tab goes with it (else the Photos marks and drags stay on under Words).
@@ -1315,9 +1368,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // The photo grid is made while the phone is idle, so Photos can go from strip to grid without mounting it.
   useEffect(() => {
     if (!open || tool !== 'photos' || gridReady) return;
-    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
-    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setGridReady(true), { timeout: 1200 }) : window.setTimeout(() => setGridReady(true), 500);
-    return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
+    return whenIdle(() => setGridReady(true), 1200, 500);
   }, [open, tool, gridReady]);
   // A Creator post skips boxes it does not show (unused by this post, or switched off): focusing one would close the keyboard bar.
   const wordKeys = useMemo(
@@ -1883,7 +1934,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const was = laid.current;
     const now = { top: fit.offsetTop, w: el.offsetWidth };
     laid.current = now;
-    const still = !was || !was.w || !now.w || kb || reducedMotion();
+    // Nor under a cover that is about to land on the picture: it needs the picture's real place.
+    const still = !was || !was.w || !now.w || kb || reducedMotion() || arriving();
     el.style.transformOrigin = 'top center';
     if (!still && (was.top !== now.top || was.w !== now.w)) {
       const m = new DOMMatrix(getComputedStyle(el).transform);
