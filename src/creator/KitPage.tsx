@@ -10,7 +10,7 @@ import { useBack } from '../platform/back';
 import { Confirm } from '../ui/Confirm';
 import { haptic } from '../ui/motion';
 import { toast } from '../platform/toast';
-import { ColourSheet } from './ColourSheet';
+import { ColourSheet, colourIndex } from './ColourSheet';
 import { MAX_PRICE_ITEMS, MAX_PRICE_LISTS, type Kit, type PriceItem, type PriceList } from './contract';
 import { useKit } from './live';
 import { addKitPhotos, colourFromPhotos, editKit, kitInitial, removeKitPhoto, setKitNumber } from './kitActions';
@@ -160,7 +160,7 @@ function KitFields({ lang, kit, onLists, onClose }: { lang: Lang; kit: Kit; onLi
               <i key={i} style={{ background: c }} />
             ))}
           </span>
-          <small>{kit.colourAuto ? (colourFromPhotos(kit) ? t.fColourAuto : t.colourKind) : t.fColourPick}</small>
+          <small>{kit.colourAuto ? (colourFromPhotos(kit) ? t.fColourAuto : t.colourKind) : t.colourNames[colourIndex(kit.colour)]}</small>
           <Chev />
         </button>
         <label className="cr-f">
