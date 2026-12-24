@@ -97,7 +97,7 @@ const spareN = async () => (await useTool(1), page.locator('.a-sheet .h-thumb.sp
 const status = () => page.locator('.a-title.status, .v2-status span').first().innerText().catch(() => '');
 const undoBtn = () => page.locator('.a-undo, .v2-status button').first();
 const pick = async (n) => {
-  await page.locator('input[type=file][multiple]').setInputFiles(photos.slice(0, n));
+  await page.locator('input[type=file][multiple]').first().setInputFiles(photos.slice(0, n));
   await page.waitForFunction(() => !document.querySelector('.h-thumb.loading, .pg-btn.loading'), null, { timeout: 20000 });
   await pause(500);
 };
