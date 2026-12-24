@@ -6,10 +6,11 @@
  *   sb   Scrapbook page, 3 slides, 7 photos, one Hindi word typed in      fc   Flash-cut Reel, no song
  *   pd   Photo dump carousel (retired)                                    fcm  the same Reel with a song
  *   hi   Photo dump made by someone who used the app in Hindi, words untouched
+ *   tone byhand trip besties wrapped dumpgrid recap    the other retired carousels        beatdump ekdor twelve countdown    the other Reels, no song
  *
  *   git worktree add <dir> origin/main; build both; then, from this folder (two servers):
  *     npx vite preview --port 4173 --strictPort --outDir <branch dist>      npx vite preview --port 4174 --strictPort --outDir <main dist>
- *   node qa/hide-old-drafts.mjs <OUT> sb|pd|fc|fcm|hi ...    one or more cases; separate processes may run at the same time
+ *   node qa/hide-old-drafts.mjs <OUT> sb|pd|fc|fcm|hi|tone|... ...    one or more cases; separate processes may run at the same time
  *   node qa/hide-old-drafts.mjs <OUT> sheet <file.jpg>       one combined picture from OUT
  *   env: URL (branch, 4173), MAIN_URL (4174). Needs ffmpeg and ffprobe. Does NOT import shell-on or drafts-lib: they turn the three switches on.
  */
@@ -43,6 +44,18 @@ const CASES = {
   hi: { card: /^Photo dump$/, n: 8, edit: 0, slides: 0, lang: 'hi' },
   fc: { card: /^Flash-cut/, tpl: 'flashcut', n: 5, edit: 'title', reel: true },
   fcm: { card: /^Flash-cut/, tpl: 'flashcut', n: 5, edit: 'title', reel: true, song: true },
+  // Every other design no longer offered (templates/retired.ts) and the other Reels, each with all its photo places filled.
+  tone: { tpl: 'w5-tone', n: 17, edit: 'title', slides: 6 },
+  byhand: { tpl: 'w5-by-hand', n: 11, edit: 'title', slides: 6 },
+  trip: { tpl: 'w1-trip', n: 5, edit: 'title', slides: 5 },
+  besties: { tpl: 'w1-besties', n: 5, edit: 'title', slides: 3 },
+  wrapped: { tpl: 'w0-wrapped', n: 4, edit: 'title', slides: 5 },
+  dumpgrid: { tpl: 'dumpgrid', n: 7, edit: 'label', slides: 2 },
+  recap: { tpl: 'monthrecap', n: 6, edit: 'month', slides: 3 },
+  beatdump: { tpl: 'w2-beatdump', n: 8, edit: 'title', reel: true },
+  ekdor: { tpl: 'w3-ekdor', n: 5, edit: 'c1', reel: true },
+  twelve: { tpl: 'w3-wrapped12-reel', n: 13, edit: 'title', reel: true },
+  countdown: { tpl: 'countdown', n: 1, edit: 'title', reel: true, side: 'creator' },
 };
 let bad = 0;
 let ran = 0;
@@ -235,8 +248,14 @@ async function make(browser, id) {
   const c = CASES[id];
   const P = await phone(browser, MAIN, '1', 'en');
   const { page } = P;
-  const i = (await page.locator('.grid .card .card-name').allInnerTexts()).findIndex((t) => c.card.test(t));
-  if (i < 0) throw new Error('main does not offer ' + c.card);
+  if (c.side) {
+    await page.evaluate((v) => localStorage.setItem('postique.homeSide', v), c.side);
+    await P.home();
+  }
+  const i = c.card
+    ? (await page.locator('.grid .card .card-name').allInnerTexts()).findIndex((t) => c.card.test(t))
+    : (await page.locator('.grid .card').evaluateAll((els) => els.map((e) => e.dataset.tid))).indexOf(c.tpl);
+  if (i < 0) throw new Error('main does not offer ' + (c.card ?? c.tpl));
   if (c.lang) {
     await P.ctx.addInitScript((l) => localStorage.setItem('postique.lang', l), c.lang);
     await P.home();
