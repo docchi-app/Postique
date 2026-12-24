@@ -25,10 +25,11 @@ const roomSlab = (p: FreePart, dx: number): Slab[] => {
 };
 
 /** For photo part `i` of `parts`: what is painted over it, on this slide and the two beside it. `self`: this slide as designed. */
-export function nearOf(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], self: Neighbour, prev0?: Neighbour, next0?: Neighbour, moves: Move[] = []): (i: number) => Near {
-  // A neighbour pulled back from this slide covers nothing here: taken where it is drawn, not where it was designed.
-  const prev = prev0 && { ...prev0, parts: pullBack(prev0.at, prev0.parts, undefined, self) };
-  const next = next0 && { ...next0, parts: pullBack(next0.at, next0.parts, self, undefined) };
+export function nearOf(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], prev?: Neighbour, next?: Neighbour, moves: Move[] = [], self?: Neighbour): (i: number) => Near {
+  if (self?.clear) {
+    prev &&= { ...prev, parts: pullBack(prev.at, prev.parts, undefined, self) };
+    next &&= { ...next, parts: pullBack(next.at, next.parts, self) };
+  }
   const x = a.i * SLIDE_W;
   const beside = [...(prev ? [{ side: -1, parts: prev.parts }] : []), ...(next ? [{ side: 1, parts: next.parts }] : [])];
   // A word painted `under` the prints covers no face.
@@ -61,7 +62,7 @@ const atOf = (moves: Move[], i: number) => {
   return mine.length ? Object.fromEntries(mine.map((m) => [m.key, Math.round(m.by * 100) / 100])) : undefined;
 };
 type Answer = { faces: unknown[]; maybe: unknown[]; pins: string; prev?: FreePart[]; next?: FreePart[]; i: number; n: number; out: FreePart[]; moves: Move[] };
-type Own = { /** Names the slide of the design. */ id: string; /** Its place in the design. */ at: number; /** The parts as the designer placed them. */ drawn: FreePart[] };
+type Own = { /** Names the slide of the design. */ id: string; /** The parts as the designer placed them. */ drawn: FreePart[]; self: Neighbour };
 const kept = new WeakMap<FreePart[], Answer[]>();
 const STEP = 6;
 const GAP = 18;
@@ -143,7 +144,7 @@ function look(a: Pick<SlideArgs, 'i' | 'n'>, hit: Answer, parts: FreePart[], pho
     const side = area.x1 > SLIDE_W + 2 && next ? 1 : area.x0 < -2 && prev ? -1 : 0;
     if (!side || !shots.some((s) => hit.faces[s] || hit.maybe[s]) || !onTop(p) || hit.moves.some((m) => m.group.includes(i))) return;
     const harm = (by: number, out: FreePart[]) => {
-      const near = nearOf(a, out, { at: own.at, parts: own.drawn }, prev, next);
+      const near = nearOf(a, out, prev, next, [], own.self);
       const all = { harm: { head: 0 }, sure: { head: 0 } };
       for (const { p, j, shot } of mine) {
         if (!hit.faces[shot] && !hit.maybe[shot]) continue;

@@ -1,29 +1,32 @@
-# Carousel fixes: handoff 1 (branch feat/carousel-fixes)
-Sheet: `fixes-1.jpg`, pairs before / after, both with the corrected plain photos. Rows: just-one-photo (plain, 7 photos), new-keys (own, plain, 5 photos), two-cities (plain, 5 photos), hold-my-hand, one-long-sentence (plain).
+# Carousel fixes: handoff 2 (branch feat/carousel-fixes)
+Rule (lead): live designs are frozen. A fixed design is a copy under a new id, in `WAITING` (src/templates/designs/index.ts) until the owner says yes; then the old id moves to RETIRED.
+Sheet: `fixes-2.jpg`, pairs live / `-b`, on the same photos. `fixes-1.jpg` is the earlier try, before this rule.
 
-## Shared causes
-1. **The test photos, not the designs.** The plain recipe cut a wide photo out of the middle of a tall sample, so heads were gone before a design saw them. `show.ts` and `draw.mjs` now keep the top. `OLD=1` gives the old recipe in draw.mjs, `sources.mjs` shows the photos.
-2. **Engine: a pulled-back neighbour.** After slides are removed, a neighbour's crossing photo is drawn pulled back, but face placing still took it as covering this slide and pushed heads out. Fixed in `nearOf` (clear.ts); three call sites, two of them in compile.ts.
-
-## Done
-| design | result |
+## New ids
+| id | what it puts right |
 |---|---|
-| hold-my-hand | no design change: the lost heads were cause 1 |
-| two-cities | end keeps both heads at 3 slides (cause 2). Still needs 5 photos: frozen |
-| new-keys | `fy` 0.6 on the six room photos: table and floor, not ceiling |
-| just-one-photo | slide 4 photo 18 taller. Slide 2 stays: a taller one cuts a face in its own sample. An upright group photo still shows mainly one face there; neighbours halved on slides 1 and 4 are cut in the test photo itself |
+| d-one-long-sentence-b | below 6 slides "ours." no longer lies on the photo of the slide before (`thin` on slide 2, so it is pulled back). At 6 slides it looks the same |
+| d-two-cities-b | at 3 slides both heads on the end slide are whole (`pulledClear`). At 4 slides: a small gain, only the crop |
+| d-new-keys-b | rooms show floor and table, and people whose face is not found stay in: `fy` 0.35 on five room photos; the first cover room stays as live, there it cut a man's head. 0.6 cut the tops of heads in wide rooms; live (0.08) shows heads only at the foot, or loses them |
 
-## Saved drafts that change
-- new-keys: room photos with no found face, not placed by hand, move down. A person in one whose face is not found could lose the head.
-- just-one-photo: slide 4 photo is a little larger.
-- Any d-* design with slides added or removed, where a neighbour is pulled back: a face photo can move to keep the face whole.
+`pulledClear` (types.ts): a pulled-back neighbour no longer counts as covering this slide. Without it the old path runs unchanged. New designs should set it.
 
-## Checks
-check, tsc, build, joins, drag pass; saved --quick passed before just-one-photo slide 2 was put back (not run again). judge: just-one-photo ok; new-keys and two-cities fail for lookalike, two-cities by the same lines as on main; compared line by line, no new faults. one-long-sentence and hold-my-hand were not judged (files unchanged).
+## No new id
+- just-one-photo: 18 more height on slide 4 is hardly visible. An upright group photo still shows mainly one face on slide 2: open, needs another layout there.
+- hold-my-hand: the lost heads were the old test photos.
+- w5-over: end words read well over the backs with the fair photos.
+- w5-white-room, w5-magazine: the beach photo with only the tops of heads is the test photo itself (heads sit low in that sample). Magazine still has empty pages 2 and 5.
+- window-seat, w3-threelights, w1-festive, w1-beforeafter: the audit's faults are real and are layout or idea, not crops. The w3 and w1 ones are code; a copy was not costed.
+- w0-dump: still a removal. Cut heads were not its only weakness: loose prints without a thread, which w5-over does better.
+These eight were looked at on plain photos at their default length only.
 
-## Left
-- one-long-sentence: at 6 photos "ours." still lies on the photo of the slide before. That photo is `full`, which is never pulled back; try `frame: thin` on slide 2 (look at every count). Plain crops on slides 1 and 2: the woman is mostly outside the test photo.
-- Not started: window-seat, w5-over, w5-white-room, w5-magazine, w3-threelights, w1-festive, w1-beforeafter. Only looked at. The w5 plain photos came from the old recipe: draw again first. The w5, w3 and w1 ones are code (src/templates/wave5, wave3, wave1), not JSON.
-- The other d-* designs were not looked at after cause 2; only joins and drag ran over them.
+## Proof
+- old.mjs against main: 147 rows, 0 differ.
+- `drafts.mjs`: 452 drawings of all live d-* carousels, slides added, removed and turned round, own and plain photos (95 faces): 0 differ from main.
+- check, joins, drag, arrange and pages tests, tsc: pass (check run again after the last change to new-keys-b).
 
-How: `mkdir -p /tmp/audit/strips /tmp/audit/big; node docs/team/research/carousel-audit/draw.mjs id,id`, at most two at once. For "before", a worktree of main with its own `npm ci`: sharing node_modules made the page time out.
+## Not checked
+judge, bad and saved on the new ids; Hindi words of the copies (unchanged, but not looked at); the app itself (the new ids are in no list).
+
+## Tools
+`pairs.mjs` draws designs side by side on photos you name; `drafts.mjs` hashes drafts per tree. Main needs its own worktree with its own `npm ci`.

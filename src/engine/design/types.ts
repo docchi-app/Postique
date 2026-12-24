@@ -131,6 +131,8 @@ export type Design = {
   accent: string;
   /** A person's photo with no known face shows its top, not its middle, so heads stay in (a photo spot's own `fy` wins). Every new design sets this. The six from December do not: their pictures are frozen. */
   keepTop?: boolean;
+  /** After slides are added or removed, a neighbour's print that was pulled back no longer counts as covering this slide's faces. Every new design sets this. Live ones do not: their drafts are frozen. */
+  pulledClear?: boolean;
   /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */
   slides: DesignSlide[];
   /** Sample photos in reading order, one per photo spot (`same` spots take none). Extra ones go to slides the person adds. */
