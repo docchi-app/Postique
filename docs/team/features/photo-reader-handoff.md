@@ -50,5 +50,6 @@ Page 6x, worker full speed: opening 1.2 s, reading and faces 2.9 s (mostly waiti
 Best 4 and all arranged gave a different first design.
 
 ## Left
+0. **Regression, blocks a merge:** set 3 (three photos) went from 3/5/2 at 0578269 to 4/6/2 now, on the same machine. Cause not found; it came with the fixes to arrange.ts, price.ts and place.ts or the merge of main. Other sets match the table's totals. The sets also print WORSE for didi-ki-shaadi and two-days-udaipur (wide, by eye); not compared with 0578269.
 1. Make the finder answer in choose.mjs (arrange-sets.mjs, same page, does get faces), then time again; slow the worker too, or multiply by 6.
 2. Strips or judge.mjs against main after these fixes: not run. Code review of this part. Date, light and look-alike limits on real files.
