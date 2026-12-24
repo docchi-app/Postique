@@ -286,7 +286,7 @@ const TOOLS: Tool[] = ['photos', 'words', 'look', 'colour', 'type'];
 const REEL_TOOLS: Tool[] = ['photos', 'music', 'look', 'words', 'colour', 'type'];
 
 /** Editor strings (English | Hindi). */
-const V2S = {
+export const V2S = {
   en: {
     tool: { items: 'Items', photos: 'Photos', music: 'Music', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
     preview: 'Preview',

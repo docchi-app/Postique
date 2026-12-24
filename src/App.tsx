@@ -5,7 +5,7 @@ import { fontsReady } from './engine/fonts';
 import type { Template } from './engine/types';
 import { STRINGS, type Lang } from './i18n';
 import { loadSample } from './engine/samples';
-import { Editor, keepSamples, newDraft, sampleTiers, type Draft, type EditorUi } from './ui/Editor';
+import { Editor, V2S, keepSamples, newDraft, sampleTiers, type Draft, type EditorUi } from './ui/Editor';
 import { ExportSheet } from './ui/ExportSheet';
 import { DiscardDialog } from './ui/DiscardDialog';
 import { sameEdits } from './ui/draftEdits';
@@ -43,6 +43,18 @@ import { CreatorShare } from './creator/share/CreatorShare';
 // Same for a Music-tab entry when the tab is off (an older bundle with the tab on, or the flag switched off since).
 if (history.state?.editor || history.state?.settings || (history.state?.tab && !musicTab())) history.back();
 
+/** One post in the editor, from when it is shown until it is left. `id`: its draft, once it has one. */
+type Post = {
+  id: string | null;
+  /** Saved for the last time: another post is about to take its place. */
+  closed?: boolean;
+  /** The person let it go unsaved: nothing of it is written any more. */
+  dropped?: boolean;
+  /** When it left the screen. */
+  left?: number;
+  /** As it was then, when it had no draft yet. */
+  last?: Draft;
+};
 type Confirm = null | 'discard' | 'fail';
 
 /** Templates for this song is a history entry of its own: {tab: 'music', song: '<src>:<id>'}. */
@@ -237,8 +249,91 @@ export function App() {
     saver.save(id, d, uiRef.current, ex && sameEdits(d, ex) ? 'saved' : 'draft');
   };
 
+  /*
+   * Work that was started in a post (photos opening, a song, a type style, a share) belongs to that post, whatever is on screen when it is done:
+   * each Editor edits through `edit` with the post it was made for. While that post is on screen this is a plain state change; once it has left
+   * (or is leaving) the change waits its turn and goes into the stored draft instead, never into the post that took its place.
+   */
+  const post = useRef<Post>({ id: null });
+  const [shownPost, setShownPost] = useState(post.current);
+  /** The draft being read back to be shown, and the one a late change is being written to: never the same one at once. */
+  const reading = useRef<string | null>(null);
+  const writing = useRef<string | null>(null);
+  const lane = useRef<Promise<void>>(Promise.resolve());
+  const onScreen = (p: Post) => post.current === p && !p.closed && !leaving.current;
+  /** `work(true)`: the post is on screen (again). `work(false)`: it is only in storage. */
+  const later = (p: Post, work: (here: boolean) => Promise<void> | void) => {
+    lane.current = lane.current.then(async () => {
+      while (leaving.current || (p.closed && post.current === p) || (p.id && reading.current === p.id)) await new Promise((r) => setTimeout(r, 50));
+      const here = post.current === p || (!!p.id && post.current.id === p.id);
+      if (!here) writing.current = p.id;
+      try {
+        await work(here);
+      } catch {
+        toast(sRef.current.restoreFail);
+      } finally {
+        writing.current = null;
+      }
+    });
+  };
+  const edit = (p: Post, fn: (d: Draft) => Draft) => {
+    const now = () => setDraft((d) => (d ? fn(d) : d));
+    if (onScreen(p)) now();
+    else later(p, (here) => (here ? now() : editStored(p, fn)));
+  };
+  const editStored = async (p: Post, fn: (d: Draft) => Draft) => {
+    if (p.dropped) return;
+    const rec = p.id ? await db.getDraft(p.id) : undefined;
+    // Deleted since.
+    if (p.id && !rec) return;
+    let was = p.last;
+    if (rec) {
+      const recs = await db.getPhotos(photoIdsIn(rec.json));
+      was = await decode(rec.json, rec.v, new Map(recs.flatMap((r) => (r ? [[r.id, r] as const] : []))));
+    }
+    if (!was) return;
+    const next = fn(was);
+    if (next === was) return;
+    // Left before its first edit: this is the first one, and it makes the post a draft.
+    if (!rec && db.isFull(db.usageOf(await db.listDrafts()))) return toast(noRoom());
+    const id = (p.id ??= newId());
+    p.last = undefined;
+    const status = rec?.status === 'saved' && sameEdits(was, next) ? 'saved' : 'draft';
+    saver.save(id, was, rec?.ui, status);
+    saver.save(id, next, rec?.ui, status);
+    await saver.flush();
+    const kept = !saver.pending;
+    saver.forget(id);
+    if (!kept) {
+      saver.clearState();
+      toast(noRoom());
+    }
+    draftsChanged(true);
+  };
+  const noRoom = () => V2S[document.documentElement.lang === 'hi' ? 'hi' : 'en'].notSavedQuota;
+  /** The post on screen is over (left, or replaced by another). */
+  const endPost = () => {
+    const p = post.current;
+    p.left = Date.now();
+    if (noSave.current) p.dropped = true;
+    if (!p.id) p.last = draftRef.current ?? undefined;
+    post.current = { id: null };
+  };
+
   /** A post was saved to the phone or shared: its draft stays as "Saved ✓" and is not nudged as unfinished (Save sheet and Creator Share sheet). */
-  const markExported = () => {
+  const markExported = (p: Post) => {
+    if (onScreen(p)) return markOpen();
+    later(p, async (here) => {
+      // Opened again since: only if nothing was changed after that.
+      if (here) return void ((post.current === p || !edited()) && markOpen());
+      const rec = p.id && !p.dropped ? await db.getDraft(p.id) : undefined;
+      if (!rec || rec.updated > p.left!) return;
+      await db.putDraft({ ...rec, status: 'saved' });
+      cancelDrafts([rec.id]);
+      draftsChanged(true);
+    });
+  };
+  const markOpen = () => {
     savedDraft.current = draftRef.current;
     if (idRef.current && draftRef.current) {
       exported.current = draftRef.current;
@@ -280,7 +375,7 @@ export function App() {
     } catch {
       // Storage is not available: the post still gets an id, the save queue reports the failure and the editor says "Not saved".
     }
-    idRef.current = newId();
+    idRef.current = post.current.id = newId();
     createdHere.current = true;
     saver.clearState();
     if (draftRef.current) schedule(draftRef.current);
@@ -324,6 +419,7 @@ export function App() {
   // Leaves outright, taking the editor's history entry with it (the popstate that follows finds no editor and is ignored).
   /** The editor's session ends: what the save queue holds for this post is dropped, and nothing is remembered about it. */
   const drop = () => {
+    endPost();
     if (idRef.current) saver.forget(idRef.current);
     idRef.current = null;
     exported.current = null;
@@ -352,7 +448,11 @@ export function App() {
     if (await saver.flush()) {
       if (!edited() && createdHere.current && !exported.current) {
         // Changed and changed back: the post is as it was when it opened, so the draft made this session was never needed.
+        saver.forget(id);
         await db.deleteDrafts([id]).catch(() => undefined);
+        // Should the post stay after all, its next edit makes a new draft.
+        idRef.current = post.current.id = null;
+        createdHere.current = false;
       } else if (edited()) {
         toast(sRef.current.toastSavedDraft);
         noteDraftSaved();
@@ -438,7 +538,7 @@ export function App() {
       }
       // The browser already stepped back off the editor's entry: put it back, so the editor is still one back away.
       if (closeTopOverlay()) return void history.pushState(stateOf({ editor: d.tpl.id }), '');
-      if (nothingToKeep()) return showHome();
+      if (nothingToKeep()) return drop(), showHome();
       history.pushState(stateOf({ editor: d.tpl.id }), '');
       void leaveFlow();
     };
@@ -480,6 +580,8 @@ export function App() {
     if (__PQ_LOG__) console.log('[postique] draft opened ' + (id ?? 'new'));
     didLeave.current = false;
     idRef.current = id;
+    post.current = { id };
+    setShownPost(post.current);
     createdHere.current = false;
     exported.current = ex;
     uiRef.current = ui;
@@ -598,13 +700,20 @@ export function App() {
    */
   const restore = async (id: string, token: object, quiet = false, replaces?: () => Promise<boolean>): Promise<boolean> => {
     let rec: db.DraftRecord | undefined;
+    let showing = false;
+    // The post on screen stays after all.
+    const stay = () => void (post.current.closed = false);
+    while (writing.current === id) await new Promise((r) => setTimeout(r, 50));
+    reading.current = id;
+    const readDone = () => void (reading.current === id && (reading.current = null));
     try {
       rec = await db.getDraft(id);
     } catch {
       rec = undefined;
     }
-    if (opening.current !== token) return true;
+    if (opening.current !== token) return readDone(), true;
     if (!rec || !templateOf(rec.tplId)) {
+      readDone();
       if (quiet) return false;
       opening.current = null;
       history.back();
@@ -631,10 +740,12 @@ export function App() {
         if (opening.current === token) opening.current = null;
         return true;
       }
-      if (opening.current !== token) return true;
+      if (opening.current !== token) return stay(), true;
       cancelDrafts([id]);
+      showing = true;
       transition(() => {
-        if (opening.current !== token) return true;
+        readDone();
+        if (opening.current !== token) return stay();
         opening.current = null;
         // savedDraft moves with the screen: until here the old post is still measured against its own.
         savedDraft.current = d;
@@ -656,6 +767,7 @@ export function App() {
       toast(sRef.current.restoreFail);
     } finally {
       clearTimeout(slow);
+      if (!showing) readDone();
       setRestoring(null);
     }
     return true;
@@ -704,7 +816,7 @@ export function App() {
     setConfirm(null);
     // The keyboard goes too: nothing more is typed into the post on its way out.
     (document.activeElement as HTMLElement | null)?.blur?.();
-    const opened = await restore(id, token, true, () => keepThen(() => undefined));
+    const opened = await restore(id, token, true, () => keepThen(() => void (post.current.closed = true)));
     // Read but not openable (restore marked it): off the old draft to Home, with the note a failed open shows there.
     if (!opened && opening.current === token) {
       opening.current = null;
@@ -749,12 +861,14 @@ export function App() {
     }
   };
 
+  // The post this render shows: what is started from here stays tied to it.
+  const here = shownPost;
   const view = draft ? (
     <>
       <Editor
         key={shown}
         d={draft}
-        set={(fn) => setDraft((d) => (d ? fn(d) : d))}
+        set={(fn) => edit(here, fn)}
         s={s}
         lang={lang}
         reviewKey={reviewKey}
@@ -785,17 +899,20 @@ export function App() {
             setConfirm(null);
             openSettings('drafts', true);
           }}
-          onDiscard={leave}
+          onDiscard={() => {
+            post.current.dropped = true;
+            leave();
+          }}
         />
       )}
-      {exporting && creatorR1() && draft.creator && <CreatorShare d={draft} lang={lang} onClose={() => setExporting(false)} onSaved={markExported} />}
+      {exporting && creatorR1() && draft.creator && <CreatorShare d={draft} lang={lang} onClose={() => setExporting(false)} onSaved={() => markExported(here)} />}
       {exporting && !(creatorR1() && draft.creator) && (
         <ExportSheet
           d={draft}
           s={s}
-          setWatermark={(v) => setDraft((d) => (d ? { ...d, watermark: v } : d))}
+          setWatermark={(v) => edit(here, (d) => ({ ...d, watermark: v }))}
           onClose={() => setExporting(false)}
-          onSaved={markExported}
+          onSaved={() => markExported(here)}
           onReview={() => {
             setExporting(false);
             setReviewKey((k) => k + 1);
