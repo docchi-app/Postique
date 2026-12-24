@@ -1,3 +1,21 @@
+# Design ground: handoff 5
+This part holds where the older ones below differ. Numbers are lead 17's order of this session.
+
+## Done
+1. `ground-editor.mjs` runs to its end: 19 checks, 0 bad. Replace was the script's fault (the half sheet's buttons are `.h-actions`, not `.pg-actions`). New in it: tap, move and zoom of the ground, saved and opened again with them, slides removed, a photo placed by hand before "Another design".
+   Found with it and fixed in the app: "Another design" lost the ground photo whenever it kept a copy of the open draft (`groundAlong` in fromPhotos.ts, used in useAgain.ts). A ground placed by hand alone no longer makes it keep a copy. The Photos title said 5/5 for 4 counted photos.
+2. Build passed and `old.mjs` against main gave 147 rows, 0 differ, both before the edits to `validate.ts` and `shape.ts` (after those: build again, check, bad and the tests named here; `old.mjs` and the editor scripts not again).
+   `editor.mjs`: ground-bands 11 of 11, ground-fade 11 of 11. ground-photo: only the three undo checks fail. "drag a photo" was the script touching beside the photo; fixed there.
+3. `validate.ts` refuses `holes`; ground-windows.json is now `bad/holes.json`. `shape.ts` records a photo ground on slide 1; `shape.test.mjs` 5 of 5, `check.mjs` passed.
+
+## Open
+- **Ink by the real ground: not started.** `drawWord` in parts.ts (`colour(w.col ?? 'ink')`). `engine/luma.ts` already records every drawn photo and has `contrast` and `colourLuma`: look there first. One choice for preview and saved file.
+- `editor.mjs` on ground-photo: undo after an add, after a remove, and both. The picture after Undo differs by up to 13 of 255 inside a tilted print of the next slide. It also fails with the ground taken out of the design, and once with all of `src/` from main. With main's own worktree it passed 2 of 2, and once with main's `src/ui` and `src/drafts` on this branch's engine. So it is not steady and the ground photo is not needed for it; the cause is not known.
+- Sheet line under the Photos title: "5 in, 2 not used" still counts the ground, next to 4/4.
+- Not run: saving time, joins, saved, drift, pictures at 3, 5 and 8 slides, a person's photo as ground. `groundFit` still has no caller and no 2x rule.
+- `bad.mjs`: 13 of 14 refused as they should be (holes included). `face-on-join` passes the judge; main's own code lets it through as well. The cause was not looked for. (`bad.mjs` also prints "passed" when the judge itself crashed.)
+
+---
 # Design ground: handoff 4
 This part holds where the older ones below differ. Step numbers are lead 17's order of this session.
 
