@@ -43,20 +43,23 @@ export function WordTools({ s, size, onHold, onSize, side, onSide, onRemove }: P
           <button type="button" className="w-step" aria-label={s.wordsSmaller} disabled={at <= 0} onClick={() => step(1 / 1.06)}>
             −
           </button>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={0.5}
-            value={at}
-            aria-label={s.wordsSize}
-            aria-valuetext={`${Math.round(at)}%`}
-            style={{ '--p': `${at}%` } as CSSProperties}
-            onPointerDown={() => hold(true)}
-            onPointerUp={() => hold(false)}
-            onPointerCancel={() => hold(false)}
-            onChange={(e) => onSize(size.range.min * Math.exp((Number(e.target.value) / 100) * span))}
-          />
+          <div className="w-range">
+            <span aria-hidden>{s.wordsSize}</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={0.5}
+              value={at}
+              aria-label={s.wordsSize}
+              aria-valuetext={`${Math.round(at)}%`}
+              style={{ '--p': `${at}%` } as CSSProperties}
+              onPointerDown={() => hold(true)}
+              onPointerUp={() => hold(false)}
+              onPointerCancel={() => hold(false)}
+              onChange={(e) => onSize(size.range.min * Math.exp((Number(e.target.value) / 100) * span))}
+            />
+          </div>
           <button type="button" className="w-step" aria-label={s.wordsBigger} disabled={at >= 100} onClick={() => step(1.06)}>
             +
           </button>
