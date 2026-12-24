@@ -725,13 +725,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // A post begun with photos: its two buttons, its line and Check again (useAgain.ts).
   const placesNew = () => (clearSlotState(), setSel(null));
   const nameOf = (t: Template) => (lang === 'hi' ? t.nameHi : t.name);
-  /** The buttons' toasts stay off them: above the half sheet and the slide chips; with the full sheet, over its first photos. */
+  /** What the two buttons say, when it is not an Undo line. At half sheet on the sheet's own status line: a toast would cover the chips or the card. With the full sheet a toast over its first photos; on a computer the usual toast. */
   const swpToast = (message: string) => {
     const sheet = desktop ? 0 : (sheetRef.current?.getBoundingClientRect().top ?? 0);
-    // Above the half sheet are the slide chips: they stay in sight, the toast goes over them.
-    const chips = sheet > window.innerHeight / 3 ? document.querySelector('.editor.v2 .v2-stage .v2-pager')?.getBoundingClientRect() : undefined;
-    const top = chips?.height ? Math.min(sheet, chips.top) : sheet;
-    toast(message, 4000, !top ? undefined : top > window.innerHeight / 3 ? { bottom: `${window.innerHeight - top + 8}px` } : { top: `${top + 56}px` });
+    if (sheet > window.innerHeight / 3) return say(message);
+    toast(message, 4000, sheet ? { top: `${sheet + 56}px` } : undefined);
   };
   const swp = useAgain(d, set, typedWords, hist.startOver, {
     moved: () => (placesNew(), offerUndo(s.swp.movedAround)),
@@ -1108,7 +1106,15 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     clearTimeout(hintTimer.current);
     hintTimer.current = window.setTimeout(() => setHint(null), 3200);
   };
-  useEffect(() => () => (clearTimeout(rt.current), clearTimeout(hintTimer.current)), []);
+  /** A message on the sheet's status line that needs the whole line: the header's other buttons step aside, as they do for Undo. */
+  const [said, setSaid] = useState<string | null>(null);
+  const saidTimer = useRef(0);
+  const say = (text: string) => {
+    setSaid(text);
+    clearTimeout(saidTimer.current);
+    saidTimer.current = window.setTimeout(() => setSaid(null), 4000);
+  };
+  useEffect(() => () => (clearTimeout(rt.current), clearTimeout(hintTimer.current), clearTimeout(saidTimer.current)), []);
   /** One replay, 400 ms after the last change (C); a newer change cancels the one waiting. Reduced motion shows the settled frame instead. */
   const queueReplay = (from: number, before?: () => void) => {
     clearTimeout(rt.current);
@@ -2828,7 +2834,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     return () => (on.forEach((f) => f()), ro.disconnect());
   }, [open, desktop, tool, detent, howOpen, sub, lang]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
-  const statusText = undo ? undo.label : (hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
+  const statusText = undo ? undo.label : (said ?? hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
   const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel(onePhotoSet(d) ? 'photos' : 'items')} · ${shownItems(d, crAll, crCur).length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
   const head = (
     <div
@@ -2859,12 +2865,12 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
           {s.undo}
         </button>
       )}
-      {!howOpen && !undo && tool === 'photos' && detent === 'half' && !kb && (
+      {!howOpen && !undo && !said && tool === 'photos' && detent === 'half' && !kb && (
         <button className="a-all" onPointerDown={stop} onClick={() => (haptic(), setDetent('full'))}>
           {t2.allPhotosOpen}
         </button>
       )}
-      {narrow && carousel && !kb && !howOpen && !undo && (
+      {narrow && carousel && !kb && !howOpen && !undo && !said && (
         <button className="a-all a-whole" onPointerDown={stop} aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => (haptic(), setWhole((w) => !w))}>
           ↔
         </button>
@@ -2874,7 +2880,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
           ✕
         </button>
       )}
-      {!kb && !howOpen && !undo && (
+      {!kb && !howOpen && !undo && !said && (
         <button className="a-exp a-q" onPointerDown={stop} aria-label={t2.how} title={t2.how} aria-pressed={howOpen} onClick={() => (haptic(), setCoach(false), setHowOpen(true))}>
           ?
         </button>
