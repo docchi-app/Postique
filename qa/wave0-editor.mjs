@@ -52,7 +52,9 @@ async function open(name, side) {
   await page.waitForSelector('.editor.v2 .a-sheet');
   await pause();
   // Editor v2: the old Text tab is the Words tool (second in the tool bar).
-  await page.locator('.v2-bar .v2-tool:nth-child(2)').click();
+  // The editor can reopen with Words already open; a tap then closes it (seen on main too: "Hindi Tips: headings" failed now and then).
+  if (!(await page.locator('.v2-bar .v2-tool:nth-child(2).on').count())) await page.locator('.v2-bar .v2-tool:nth-child(2)').click();
+  await page.waitForSelector('.a-sheet .fields');
   await pause();
 }
 const values = () => page.locator('.fields .field input, .fields .field textarea').evaluateAll((els) => els.map((e) => e.value));

@@ -12,7 +12,7 @@
  *   node qa/wave1-editor.mjs      (env URL, default http://localhost:5173)
  */
 import './shell-on.mjs';
-import { openOld } from './drafts-lib.mjs';
+import { seed } from './drafts-lib.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;
@@ -100,7 +100,7 @@ const pagerCount = (page) => page.locator('.a-row .nums .pchip').count();
     Object.fromEntries(els.map((e) => [e.querySelector('.card-name').textContent, { badge: e.querySelector('.card-badge')?.textContent ?? '', sub: e.querySelector('.card-sub').textContent, isNew: !!e.querySelector('.card-new') }])),
   );
   check('Home: real counts', cards['Birthday'].sub === '5 photos' && cards['Birthday'].badge.includes('4 slides'), JSON.stringify(cards['Birthday']));
-  check('Home: the Festive card is one card, "1 or 3 slides"; no retired card is listed', !list.some((n) => ['Trip', 'Besties', 'Scrapbook page', 'Month recap', 'Year wrapped', 'Photo dump', 'Photo dump grid'].includes(n)) && cards['Festive card'].badge.includes('1 or 3 slides') && list.filter((n) => /scrapbook|festive/i.test(n)).length === 1, list.filter((n) => /scrapbook|festive/i.test(n)).join(' | '));
+  check('Home: the Festive card is one card, "1 or 3 slides"; no retired card is listed', !list.some((n) => ['Trip', 'Besties', 'Month recap', 'Year wrapped', 'Photo dump', 'Photo dump grid'].includes(n)) && cards['Festive card'].badge.includes('1 or 3 slides') && list.filter((n) => /scrapbook|festive/i.test(n)).length === 2, list.filter((n) => /scrapbook|festive/i.test(n)).join(' | '));
   check('Home: stories say "Story · N photos"', cards['Photo dump story'].sub === 'Story · 3–4 photos' && cards['Flash-cut Reel'].sub === 'Reel · 5 photos', cards['Photo dump story'].sub);
   check('Home: wave-1 cards carry a New chip, older ones do not', cards['Birthday'].isNew && cards['Festive card'].isNew && !cards['Photo dump story'].isNew);
   await page.locator('.split button', { hasText: 'Creator' }).click();
@@ -150,16 +150,32 @@ for (const [name, side, want] of [
   await ctx.close();
 }
 
-// ── Scrapbook: 1 slide / 3 slides chips
+// ── Scrapbook: a new one has 1 slide and nothing to choose; a draft saved with the 3-slide look keeps both chips
 {
   const { ctx, page } = await open();
-  await openOld(page, 'w1-scrapbook');
-  check('Scrapbook: opens on 1 slide (one slide in the pager, "of 3 photos": the 1-slide look\'s 3)', (await pagerCount(page)) === 1 && /of 3 photo/.test(await headCount(page)), await headCount(page));
+  await card(page, 'Scrapbook page');
+  check('Scrapbook, new: 1 slide, "of 3 photos"', (await pagerCount(page)) === 1 && /of 3 photo/.test(await headCount(page)), await headCount(page));
+  await tool(page, 3);
+  await page.waitForTimeout(400);
+  check('Scrapbook, new: Look has no Layout tab and no look chips', (await page.locator('.a-sheet [role=tab]').filter({ hasText: /layout/i }).count()) === 0 && (await page.locator('.layouts .layout').count()) === 0);
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open();
+  await seed(page, [{ id: 'old-sb3', tplId: 'w1-scrapbook', updatedAgo: 0, json: JSON.stringify({ v: 1, tpl: 'w1-scrapbook', raw: [], filter: 'original', strength: 70, watermark: true, grid: { layout: 'sb-3' } }) }]);
+  await page.reload();
+  await page.locator('.dr .dc:not(.broken) .dc-open').first().click();
+  await page.waitForSelector('.editor.v2 .a-sheet');
+  await page.waitForTimeout(1200);
+  check('Scrapbook, old draft: opens on its 3 slides and 7 photo spots', (await pagerCount(page)) === 3 && /of 7 photo/.test(await headCount(page)), `${await pagerCount(page)} / ${await headCount(page)}`);
   await tab(page, /layout/i);
-  check('Scrapbook: two look chips "1 slide" and "3 slides", the 1-slide look on', (await chipNames(page)).join('|') === '1 slide|3 slides' && (await onChip(page)) === '1 slide', (await chipNames(page)).join('|'));
+  check('Scrapbook, old draft: two look chips "1 slide" and "3 slides", the 3-slide look on', (await chipNames(page)).join('|') === '1 slide|3 slides' && (await onChip(page)) === '3 slides', (await chipNames(page)).join('|'));
+  await page.locator('.layouts .layout', { hasText: '1 slide' }).click();
+  await page.waitForTimeout(600);
+  check('Scrapbook, old draft: the 1-slide look makes 1 slide', (await pagerCount(page)) === 1 && /of 3 photo/.test(await headCount(page)), await headCount(page));
   await page.locator('.layouts .layout', { hasText: '3 slides' }).click();
   await page.waitForTimeout(600);
-  check('Scrapbook: the 3-slide look makes 3 slides (pager) and 7 photo spots', (await pagerCount(page)) === 3 && /of 7 photo/.test(await headCount(page)), `${await pagerCount(page)} / ${await headCount(page)}`);
+  check('Scrapbook, old draft: and back, 3 slides (pager) and 7 photo spots', (await pagerCount(page)) === 3 && /of 7 photo/.test(await headCount(page)), `${await pagerCount(page)} / ${await headCount(page)}`);
   check('Scrapbook: no spacing / corners / background toggles', !/spacing|border|corners|background/i.test((await page.locator('.seg-row').allInnerTexts()).join(' ')));
   await ctx.close();
 }

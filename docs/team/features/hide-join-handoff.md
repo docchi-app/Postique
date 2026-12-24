@@ -1,3 +1,23 @@
+# feat/hide-join: handoff 4. Points 1, 2 and 3 of "Left" are done
+Branch at bf5b468 plus QA and notes only (no app code changed) against origin/main f91bebe, which is NOT merged here (it has newer drafts/db.ts, queue.ts, Editor.tsx: rerun hide-old-drafts after the merge).
+
+**Point 3, old drafts: pass.** `qa/hide-old-drafts.mjs`, picture `docs/team/research/hide-old-drafts.jpg`. Drafts made on main, opened with all three switches '0'; main measured twice.
+| Draft | Result |
+|---|---|
+| sb: Scrapbook, 3 slides, 7 photos, a Hindi word | 16/16; saved pictures byte-equal to main; the word is kept |
+| pd: Photo dump, 8 photos | 17/17; byte-equal |
+| hi: the same, made with the app in Hindi (extra case) | 17/17; byte-equal; the app around it is now in English |
+| fc: Flash-cut Reel | 11/11; 288 = 288 frames, worst frame 1.07 levels off (main twice: 1.40) |
+| fcm: the same with a song | 13/13; 277 = 277 frames, 1.13 (main twice: 1.07); sound equal to main, song kept after an edit |
+Preview pictures are compared at quarter size with a fixed limit (24 levels): photos are drawn slightly sharper or softer by load time, on main too. One edited word fails that limit (control). For Reels the preview compared is the last frame. The Music tool stays on old Reels, as H5 says. Not covered: the swipe video, "My song" uploads, the Android app.
+
+**Point 1, wave1-editor:** changed as planned; the Scrapbook checks pass. 53 ok, 3 FAIL (main, its own script: 48 ok, 5 FAIL). The 3 are red on main too: season card first, "storage blocked" (wants 23 cards), Hindi Home. The Hindi Home check also wants the old "3 or 7 photos" of Scrapbook, which this branch changes on purpose: update it with the first-card name.
+**Point 2, wave0-editor:** "Hindi Tips" was the script: Words was sometimes already open and its tap closed it. It failed on main too. Now taps only when closed: 3 runs of 3, 25 ok, 3 FAIL, all red on main too (season card first, Tips two-line boxes, Hindi names first).
+Not run: 4, 5, 6 of "Left", and "Added by the lead" 2 (c) to (f).
+
+---
+(Handoff 3, older. Its point 3 is done.)
+
 # feat/hide-join: handoff 3 (token limit). NOT ready for review
 Session 3a, points 1, 2, 3 and 7 of "Left" below. Done: origin/main (21df662f) merged, no conflicts, tsc and build pass; point 7. **NOT started: point 3 (old drafts, the most important), then 1 and 2.**
 origin/feat/hide-reels (7097e62e) is NOT merged: it edits datecopy and other scripts of session 3b.
