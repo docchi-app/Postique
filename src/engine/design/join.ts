@@ -1,9 +1,10 @@
 /* One part at every join: a fold in the paper or a window bar. Each slide draws its own half inside its own edges, so slides added or taken out always meet. */
 import type { SlideArgs } from '../types';
 import { rgb } from './ink';
+import { drawCreases, worn } from './crease';
 
 /** fold: `dark` before the crease, `light` after it, every second fold the other way. bar: `width` wide, its middle on the join, a soft shade on its right. */
-export type Join = { kind: 'fold'; dark?: string; light?: string; /** How strong, 0…1 (default 1). */ k?: number } | { kind: 'bar'; width: number; col: string };
+export type Join = { kind: 'fold'; dark?: string; light?: string; /** How strong, 0…1 (default 1). */ k?: number; /** Handled paper: soft creases and a worn fold line over the whole sheet, 0…1 (crease.ts). */ creased?: number } | { kind: 'bar'; width: number; col: string };
 
 const [BEFORE, AFTER] = [60, 46];
 const H = 450;
@@ -51,19 +52,29 @@ export function drawJoins(a: Pick<SlideArgs, 'ctx' | 'x' | 'i' | 'n'>, j: Join) 
   ctx.save();
   if (i > 0) half(ctx, j, x, 1, i % 2 === 0);
   if (i < n - 1) half(ctx, j, x + W, -1, i % 2 === 1);
+  if (j.kind === 'fold' && j.creased) {
+    if (i > 0) worn(ctx, x, 1, rgb(j.light ?? '#FFFFFF'), j.creased);
+    if (i < n - 1) worn(ctx, x + W, -1, rgb(j.light ?? '#FFFFFF'), j.creased);
+  }
   ctx.restore();
+}
+
+/** The creases of a handled sheet: over what is printed into it, under what lies on it. */
+export function drawHandled(a: Pick<SlideArgs, 'ctx' | 'x' | 'i'>, j: Join | undefined) {
+  if (j?.kind === 'fold' && j.creased) drawCreases(a.ctx, a.x, a.i, j.creased, rgb(j.dark ?? '#12305A'), rgb(j.light ?? '#FFFFFF'));
 }
 
 const isHex = (v: unknown) => typeof v === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v);
 export function joinFaults(v: unknown, slides: number): string[] {
   if (v === undefined) return [];
   const j = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
-  const fields: Record<string, string[]> = { fold: ['kind', 'dark', 'light', 'k'], bar: ['kind', 'width', 'col'] };
+  const fields: Record<string, string[]> = { fold: ['kind', 'dark', 'light', 'k', 'creased'], bar: ['kind', 'width', 'col'] };
   const own = fields[j.kind as string];
   if (!own) return ['"join" needs "kind": "fold" or "bar".'];
   const out = Object.keys(j).filter((k) => !own.includes(k)).map((k) => `"join.${k}" is not a field of a ${j.kind}, remove it.`);
   for (const k of ['dark', 'light', 'col']) if ((j[k] !== undefined || (k === 'col' && j.kind === 'bar')) && !isHex(j[k])) out.push(`"join.${k}" must be a colour like "#56636A".`);
   if (j.k !== undefined && !(typeof j.k === 'number' && j.k > 0 && j.k <= 1)) out.push('"join.k" must be a number above 0, up to 1.');
+  if (j.creased !== undefined && !(typeof j.creased === 'number' && j.creased > 0 && j.creased <= 1)) out.push('"join.creased" must be a number above 0, up to 1.');
   if (j.kind === 'bar' && !(typeof j.width === 'number' && j.width >= 4 && j.width <= 40)) out.push('"join.width" must be a number from 4 to 40.');
   if (slides === 1) out.push('"join" is for a post with more than one slide, remove it.');
   return out;

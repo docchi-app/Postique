@@ -59,7 +59,7 @@ export type PhotoPart = Box & Rip & {
   z?: number;
 };
 /** Colour or paper laid on the slide, under the prints. `over`: among the prints instead (a card on a photo). `shadow`: a soft edge shadow. */
-export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; /** As for a photo. */ set?: number; z?: number };
+export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cut to this outline, not a rectangle: 3 to 12 corners as shares of the box, 0…1 (a glue flap). Not with `torn`. */ cut?: [x: number, y: number][]; /** Cloth or stone in this colour. */ surface?: Surface; /** As for a photo. */ set?: number; z?: number };
 export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
 export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
 export type WordPart = {

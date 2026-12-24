@@ -251,7 +251,8 @@ export function drawSheet(a: SlideArgs, p: SheetPart, look: Look) {
   const col = colour(p.col, look, a);
   centred(a, p, () => {
     const e = p.torn ? tornBox(p.w, p.h, p.torn) : undefined;
-    if (p.shadow) shadow(ctx, e?.trace ?? 'rect', p.w, p.h, 9, 3, 'rgba(50,38,20,0.24)');
+    const cut = p.cut && ((c: CanvasRenderingContext2D) => (p.cut!.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo']((x - 0.5) * p.w, (y - 0.5) * p.h)), c.closePath()));
+    if (p.shadow) shadow(ctx, e?.trace ?? cut ?? 'rect', p.w, p.h, 9, 3, 'rgba(50,38,20,0.24)');
     if (e) {
       // The paper's white core shows along the tear.
       ctx.beginPath();
@@ -262,7 +263,8 @@ export function drawSheet(a: SlideArgs, p: SheetPart, look: Look) {
       trace(ctx, e.photo);
     }
     ctx.fillStyle = p.paper || p.surface ? paperOn(ctx, col, p.surface) : col;
-    if (e) return ctx.fill();
+    if (cut && !e) (ctx.beginPath(), cut(ctx));
+    if (e || cut) return ctx.fill();
     ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
   });
 }
