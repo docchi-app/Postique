@@ -1,7 +1,13 @@
-# Leftover bugs, batch 1 (spec, draft for the Plan DA, 24 Dec)
+# Leftover bugs, batch 1 (spec, after the Plan DA, 24 Dec)
 Bug fixes only: no new features, no new templates. Live designs are frozen (a changed photo spot or word key needs a new id).
 Every item starts with a repro on main. Not reproduced in 3 tries = write that down and leave the code alone.
 Out of scope: engines (D-117), carousel batch 2, video + photos, Personal filters, removing a song, shop logo, brand kit, birthdays, going back into the editor after a reload.
+
+## Lead's decisions after the Plan DA (these win over the tables below; causes and fixes: leftovers-1-da.md)
+- Builder A does A4, A2, A1. Builder B does B3, A5, B1, B2, B5 (hint only).
+- A1: the chips must be seen; the toast is the one after "Another design". A2: check the picture, not that the canvas was drawn. B3: "Hidden · tap to add" must work too.
+- A3 waits for the owner (not offer the two designs at exactly 4 photos?). B4 dropped, not reproduced. B5 chips: not built.
+- A5: before a chip is tapped nothing changes; after a tap it counts for every target that can do it; a tile that gives something else says so.
 
 ## Builder A: branch fix/left-a
 | # | Seen | Wanted |
