@@ -20,3 +20,9 @@ Branch `feat/brand-b`, code at 3aa1c941 (contains C's e2f3ed3, mark.ts). `tsc` a
 
 ## Verify
 `npm run build && npx vite preview`; mockup: `git show origin/design/brand-kit:mockups/brand-kit/index.html`.
+
+## Arrived after I stopped
+- Lead: Reels and music are to be hidden soon after the brand kit (not this job). Carousel, story and swipe-video saves matter most for the loaders; saving old drafts that have a song must still work.
+- Plan DA (session_01DKV8ri9s3pLrARBVP4KiEJ) sends findings straight to the B builder. None had reached me; give it the new builder's id.
+- Lead said it could not read messages for a while (context limit). C (session_01DKV8rgwqy3camyNbrtdqgS) also stopped at its limit; its successor reads brand-c-handoff.md.
+- Loader and route bar API: in cedca53e, unchanged since.
