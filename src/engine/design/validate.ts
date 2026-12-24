@@ -166,7 +166,7 @@ export function validateDesign(input: unknown): string[] {
     }
   });
   // Any two slides can meet, so this looks at all of them, once each is right by itself.
-  if (!out.length) out.push(...fogJoinFaults(slides.map((s) => expand((s as { parts: Part[] }).parts).filter((p): p is PhotoPart => p.kind === 'photo'))));
+  if (!out.length) out.push(...fogJoinFaults(slides.map((s) => expand((s as { parts: Part[] }).parts).filter((p): p is PhotoPart => p.kind === 'photo')), isObject(input.join) && input.join.kind === 'bar'));
   const words = slides.flatMap((s) => (isObject(s) && Array.isArray(s.parts) ? s.parts.filter((p) => isObject(p) && p.kind === 'word') : [])) as Record<string, unknown>[];
   const without = words.filter((w) => w.plain === undefined);
   if (without.length && without.length < words.length) out.push(`Some words have "plain" and ${without.length} do not (${without.map((w) => `"${w.key}"`).join(', ')}): give it to all, or to none. A word already true of any photo repeats its text.`);

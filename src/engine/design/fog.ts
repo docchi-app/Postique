@@ -4,11 +4,13 @@ import { seeded } from '../../templates/wave0/kit';
 import { rgb } from './ink';
 
 /** One wipe, in units from the photo's top left corner: a smooth stroke through `points`, `width` wide, a round patch, or the whole pane but its corners, where the breath reaches `corners` far. */
-export type Wipe = { points: [x: number, y: number][]; width: number } | { circle: [x: number, y: number]; r: number } | { corners: number; /** Fog left along the cold foot of the pane, this high. */ foot?: number };
+export type Wipe = { /** A third number is the stroke's own width there. */ points: [x: number, y: number, wide?: number][]; width: number; /** Wiped by a palm or a sleeve: streaks of fog stay in it, both ends run dry, and a later one lies over an earlier one. */ palm?: boolean } | { circle: [x: number, y: number]; r: number } | { corners: number; /** Fog left along the cold foot of the pane, this high. */ foot?: number };
 /** Water running down from a wipe: it starts at the first fogged place under (x, y) and is `long`. */
 export type Drip = [x: number, y: number, long: number];
 /** `col`: the breath's colour, `k`: how much of it (0…1), `clear`: what is wiped, `drips`: 3 to 5 a slide look right. */
-export type Fog = { col?: string; k?: number; clear?: Wipe[]; drips?: Drip[] };
+export type Fog = { col?: string; k?: number; clear?: Wipe[]; drips?: Drip[]; /** How far the fogged photo's own colours turn to the breath's, 0…1: a warm photo on a cold day. */ cool?: number; /** The stroke over the joins may stop on this pane, short of a side. Only with a window bar on the joins. */ stops?: boolean };
+type Stroke = Extract<Wipe, { width: number }>;
+const isPalm = (s: Wipe): s is Stroke => 'palm' in s && !!s.palm;
 /** A head in the box, in units: its middle and half its width and height, hair and ears too. */
 type Head = [x: number, y: number, rx: number, ry: number];
 /** Where the sharp photo lies in its box (from the box's top left corner), and the picture it was drawn from. */
@@ -166,7 +168,7 @@ function dabsOf(s: Exclude<Wipe, { corners: number }>, w: number): Dab[] {
   }
   const { points: p, width } = s;
   const r = width / 2;
-  const gap = Math.sqrt(r * 0.8);
+  const gap = Math.sqrt(Math.min(r, ...p.map((q) => (q[2] ?? width) / 2)) * 0.8);
   const uneven = Math.min(3.4, width * 0.045);
   const seed = p[0][1] + p.length;
   const out: Dab[] = [];
@@ -183,7 +185,9 @@ function dabsOf(s: Exclude<Wipe, { corners: number }>, w: number): Dab[] {
       const far = Math.min(1, Math.max(0, (Math.min(x, w - x) - LEVEL) / 40));
       const u = uneven * far * far * (3 - 2 * far);
       run += long / n;
-      out.push([x, at(1) + u * wave(run, seed), r + u * wave(run, seed + 40) - u * 0.4]);
+      // The stroke's own width at the two points, if it has one.
+      const [r0, r1] = [(b[2] ?? width) / 2, (c[2] ?? width) / 2];
+      out.push([x, at(1) + u * wave(run, seed), r0 + (r1 - r0) * soft(t) + u * wave(run, seed + 40) - u * 0.4]);
     }
   }
   return out;
@@ -242,7 +246,11 @@ function fieldOf(clear: Wipe[], heads: Head[], w: number, h: number): Field {
       }
     } else {
       let big = 0;
-      for (const [x, y, r] of dabsOf(s, w)) {
+      const dabs = dabsOf(s, w);
+      const [first, end] = [dabs[0], dabs[dabs.length - 1]];
+      for (const [x, y, r] of dabs) {
+        // A palm's pass runs dry before its last point, and has no round end past it.
+        if (isPalm(s) && Math.min(Math.hypot(x - first[0], y - first[1]), Math.hypot(x - end[0], y - end[1])) < r * 1.2) continue;
         big = Math.max(big, r);
         const far = r + FAR;
         const [i0, i1] = [Math.max(0, Math.floor((x - far + PAD) / STEP)), Math.min(cols - 1, Math.ceil((x + far + PAD) / STEP))];
@@ -350,6 +358,120 @@ function drip(g: CanvasRenderingContext2D, [x, y0, long]: Drip, m: Field, h: num
   g.stroke();
 }
 
+/** Lines a palm's skin leaves: how far apart, in units. */
+const HAIR = 1.7;
+/** One pass of a palm: many fine lines side by side, each starting and ending where it likes, some hardly touching the glass. It takes the fog off, and pushes a little water to its sides. */
+function palm(g: CanvasRenderingContext2D, s: Stroke, w: number) {
+  const mid = dabsOf(s, w);
+  const last = mid.length - 1;
+  const next = seeded(Math.round(s.points[0][0] * 7 + s.points[0][1] * 13 + s.width) + 3);
+  /** Out to the side at each place, one long. */
+  const out = mid.map((_, i) => {
+    const [a, b] = [mid[Math.max(0, i - 1)], mid[Math.min(last, i + 1)]];
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [-(b[1] - a[1]) / d, (b[0] - a[0]) / d];
+  });
+  let long = 0;
+  const run = mid.map((p, i) => (long += i ? Math.hypot(p[0] - mid[i - 1][0], p[1] - mid[i - 1][1]) : 0));
+  /** A line at `o` (-1…1) across the stroke, from `a` to `b` units along it; `k`: how strong it is, over its first and last `dry` units less and less. */
+  const line = (o: number, a: number, b: number, col: string, k: number, wide: number, dry: [number, number], shift = 0) => {
+    if (b - a < 4) return;
+    const at = (v: number) => {
+      const i = Math.max(0, run.findIndex((q) => q >= v) - 1);
+      const t = Math.min(1, (v - run[i]) / (run[i + 1] - run[i] || 1));
+      const one = (j: number) => [mid[j][0] + out[j][0] * (mid[j][2] * o + shift), mid[j][1] + out[j][1] * (mid[j][2] * o + shift)];
+      const [p, q] = [one(i), one(Math.min(last, i + 1))];
+      return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t] as const;
+    };
+    const [p, q] = [at(a), at(b)];
+    const fade = g.createLinearGradient(p[0], p[1], q[0], q[1]);
+    const [u, v] = [Math.min(0.45, dry[0] / (b - a)), Math.min(0.45, dry[1] / (b - a))];
+    for (const [t, m] of [[0, 0], [u * 0.45, 0.45], [u, 1], [1 - v, 1], [1 - v * 0.5, 0.5], [1, 0]]) fade.addColorStop(t, `rgba(${col},${k * m})`);
+    g.strokeStyle = fade;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.moveTo(...p);
+    for (let i = 0; i <= last; i++) if (run[i] > a && run[i] < b) g.lineTo(mid[i][0] + out[i][0] * (mid[i][2] * o + shift), mid[i][1] + out[i][1] * (mid[i][2] * o + shift));
+    g.lineTo(...q);
+    g.stroke();
+  };
+  g.lineJoin = 'round';
+  g.lineCap = 'butt';
+  const n = Math.max(6, Math.round(s.width / HAIR));
+  const r = s.width / 2;
+  const [p1, p2] = [next() * 6, next() * 6];
+  g.globalCompositeOperation = 'destination-out';
+  // The heel of the hand first, then the skin's lines: together they clear the middle, and only the lines reach the ends and the sides.
+  for (let i = 0; i <= 12; i++) line((i / 6 - 1) * 0.84, r * 0.3, long - r * 0.45, '0,0,0', 0.5, r * 0.24, [r * 0.9, r * 1.1]);
+  for (let i = 0; i < n; i++) {
+    const o = ((i + 0.5) / n) * 2 - 1;
+    const bow = 1 - Math.sqrt(1 - o * o * 0.96);
+    // Bands that press less, and hairs in them that hardly touch.
+    const band = 0.5 + 0.5 * Math.sin(i * 0.37 + p1) * Math.sin(i * 0.83 + p2);
+    // The palm presses hardest along its middle; its rim breaks up.
+    const far = Math.abs(o);
+    const firm = 1 - soft((far - 0.35) / 0.4);
+    const hair = next() < 0.18 ? 0.35 : 1;
+    const press = Math.max(firm, Math.min(1, 0.5 + 0.75 * band) * hair * (far > 0.9 ? 0.45 + next() * 0.55 : 1));
+    line(o, r * (bow * 0.75 + next() * 0.16), long - r * (bow * 0.9 + next() * 0.42), '0,0,0', press, (s.width / n) * (1.05 + next() * 0.5), [r * (0.25 + next() * 0.5), r * (0.4 + next() * 0.9)]);
+  }
+  // The water and breath it pushes aside: broken lines, brightest along the side that faces down.
+  g.globalCompositeOperation = 'source-over';
+  const c = mid[last >> 1] && out[last >> 1];
+  for (const side of [-1, 1]) {
+    const down = Math.max(0, c[1] * side);
+    line(side, r * 0.5, long - r * 0.8, '250,252,254', 0.14, 4.5, [r, r], side * 2);
+    for (let a = r * 0.7; a < long - r; ) {
+      const b = Math.min(long - r * 0.7, a + 26 + next() * 60);
+      line(side, a, b, '253,254,255', (0.08 + 0.58 * down) * (0.5 + next() * 0.5), 0.7 + next() * 0.7, [12, 16], side * 0.4);
+      a = b + next() * 14;
+    }
+  }
+}
+
+/** Passes of a palm over a whole head and the glass round it. */
+function overHead([x, y, rx, ry]: Head): Stroke[] {
+  const [a, b] = [rx + ROUND, ry + ROUND];
+  const n = Math.max(2, Math.round((b * 2) / 62));
+  const width = ((b * 2) / n) * 1.45;
+  return Array.from({ length: n }, (_, i) => {
+    const v = -b + ((i + 0.5) * b * 2) / n;
+    const half = a * Math.sqrt(Math.max(0.3, 1 - (v / b) ** 2 * 0.7)) + width * 0.4;
+    const s = i % 2 ? -1 : 1;
+    return { points: [[x - half * s, y + v + 9], [x, y + v - 7], [x + half * s, y + v + 5]], width, palm: true };
+  });
+}
+
+/** Takes the palms' passes off the fog, one over the other, and gives the places they cleared. */
+function palms(g: CanvasRenderingContext2D, list: Stroke[], heads: Head[], w: number, h: number): Field {
+  let m = fieldOf(list, [], w, h);
+  const wiped = heads.filter(([x, y, rx, ry]) => [[0, 0], [-0.3, -0.1], [0.3, -0.1], [0, 0.4]].some(([u, v]) => at(m, x + u * rx, y + v * ry) < 0));
+  const more = wiped
+    .filter(([x, y, rx, ry]) => Array.from({ length: 16 }, (_, i) => (i / 8) * Math.PI).some((t) => {
+      const [u, v] = [x + Math.cos(t) * (rx + 8), y + Math.sin(t) * (ry + 8)];
+      return u > 0 && u < w && v > 0 && v < h && at(m, u, v) > -2;
+    }))
+    .flatMap(overHead);
+  const all = [...more, ...list];
+  if (more.length) m = fieldOf(all, [], w, h);
+  for (const s of all) palm(g, s, w);
+  // No streak and no line of water over a face.
+  g.globalCompositeOperation = 'destination-out';
+  for (const [x, y, rx, ry] of wiped) {
+    g.save();
+    g.translate(x, y);
+    g.scale(rx * 1.12, ry * 1.12);
+    const c = g.createRadialGradient(0, 0, 0.72, 0, 0, 1);
+    c.addColorStop(0, 'rgba(0,0,0,1)');
+    c.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = c;
+    g.fillRect(-1, -1, 2, 2);
+    g.restore();
+  }
+  g.globalCompositeOperation = 'source-over';
+  return m;
+}
+
 const ids = new WeakMap<object, number>();
 let last = 0;
 const idOf = (el: object) => ids.get(el) ?? (ids.set(el, ++last), last);
@@ -384,6 +506,15 @@ function layerOf(f: Fog, at: Placed, heads: Head[], w: number, h: number): HTMLC
   // A larger copy under it: the photo may end at the box, the layer does not.
   q.drawImage(blurry, at.x - PAD * 2, at.y - PAD * 2, at.w + PAD * 4, at.h + PAD * 4);
   q.drawImage(blurry, at.x, at.y, at.w, at.h);
+  if (f.cool) {
+    // The hue of the breath, the photo's own light and dark.
+    q.globalCompositeOperation = 'color';
+    q.globalAlpha = f.cool;
+    q.fillStyle = f.col ?? '#C3CED2';
+    q.fillRect(...all);
+    q.globalCompositeOperation = 'source-over';
+    q.globalAlpha = 1;
+  }
   // The breath, in its own colour: `k` is how much there is in the middling places.
   const col = rgb(f.col ?? '#C3CED2').join(',');
   const k = f.k ?? 0.4;
@@ -397,7 +528,8 @@ function layerOf(f: Fog, at: Placed, heads: Head[], w: number, h: number): HTMLC
   v.fillRect(0, 0, veil.width, veil.height);
   q.globalAlpha = Math.min(1, k * 0.72);
   q.drawImage(veil, ...all);
-  const m = f.clear?.length || f.drips?.length ? fieldOf(f.clear ?? [], heads, w, h) : undefined;
+  const palmed = (f.clear ?? []).filter(isPalm);
+  const m = f.clear?.length || f.drips?.length ? fieldOf((f.clear ?? []).filter((s) => !isPalm(s)), heads, w, h) : undefined;
   g.imageSmoothingQuality = 'high';
   g.drawImage(small, 0, 0, c.width, c.height);
   // One drop a pixel of the layer.
@@ -411,6 +543,10 @@ function layerOf(f: Fog, at: Placed, heads: Head[], w: number, h: number): HTMLC
     g.drawImage(wet, 0, 0);
   }
   g.setTransform(S, 0, 0, S, PAD * S, PAD * S);
+  if (m && palmed.length) {
+    const p = palms(g, palmed, heads, w, h);
+    for (let i = 0; i < m.v.length; i++) m.v[i] = Math.min(m.v[i], p.v[i]);
+  }
   if (m) for (const d of f.drips ?? []) drip(g, d, m, h);
   g.globalCompositeOperation = 'source-over';
   layers.set(key, c);
@@ -477,19 +613,22 @@ export function fogFaults(p: Record<string, unknown>): string[] {
   const out: string[] = [];
   if (p.frame !== 'full' && p.frame !== 'thin') out.push('"fog" needs the frame full or thin.');
   if (p.blur) out.push('"fog" already blurs what is not wiped, remove "blur".');
-  for (const k of Object.keys(f)) if (!['col', 'k', 'clear', 'drips'].includes(k)) out.push(`"fog.${k}" is not a field of fog, remove it or fix its spelling.`);
+  for (const k of Object.keys(f)) if (!['col', 'k', 'clear', 'drips', 'cool', 'stops'].includes(k)) out.push(`"fog.${k}" is not a field of fog, remove it or fix its spelling.`);
   if (f.col !== undefined && !(typeof f.col === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(f.col))) out.push('"fog.col" must be a colour like "#C3CED2".');
   if (f.k !== undefined && !isNum(f.k, 0.1, 0.9)) out.push('"fog.k" must be a number from 0.1 to 0.9.');
+  if (f.cool !== undefined && !isNum(f.cool, 0, 1)) out.push('"fog.cool" must be a number from 0 to 1.');
+  if (f.stops !== undefined && typeof f.stops !== 'boolean') out.push('"fog.stops" must be true or false.');
   if (f.drips !== undefined && !(Array.isArray(f.drips) && f.drips.length <= 5 && f.drips.every((d) => Array.isArray(d) && d.length === 3 && isNum(d[0], 0, 360) && isNum(d[1], 0, 450) && isNum(d[2], 10, 90)))) out.push('"fog.drips" must be a list of up to 5 drips like [120, 260, 40]: x, y and how long (10 to 90).');
   if (f.clear !== undefined && !Array.isArray(f.clear)) return [...out, '"fog.clear" must be a list of wipes.'];
   ((f.clear as unknown[]) ?? []).forEach((s, i) => {
     const w = (s && typeof s === 'object' ? s : {}) as Record<string, unknown>;
     const who = `"fog.clear" ${i + 1}`;
-    const own = 'points' in w ? ['points', 'width'] : 'circle' in w ? ['circle', 'r'] : 'corners' in w ? ['corners', 'foot'] : undefined;
+    const own = 'points' in w ? ['points', 'width', 'palm'] : 'circle' in w ? ['circle', 'r'] : 'corners' in w ? ['corners', 'foot'] : undefined;
     if (!own) return out.push(`${who} must be a stroke ("points" and "width") a patch ("circle" and "r") or "corners".`);
     for (const k of Object.keys(w)) if (!own.includes(k)) out.push(`${who}: "${k}" does not belong to ${own[0]}, remove it.`);
     if (own[0] === 'points') {
-      if (!Array.isArray(w.points) || w.points.length < 2 || !w.points.every(isAt)) out.push(`${who}: "points" must be 2 or more places like [180, 200].`);
+      if (!Array.isArray(w.points) || w.points.length < 2 || !w.points.every((v) => isAt(v) || (Array.isArray(v) && v.length === 3 && isAt(v.slice(0, 2)) && isNum(v[2], 4, 400)))) out.push(`${who}: "points" must be 2 or more places like [180, 200], or [180, 200, 30] with a width of its own.`);
+      if (w.palm !== undefined && typeof w.palm !== 'boolean') out.push(`${who}: "palm" must be true or false.`);
       if (!isNum(w.width, 4, 400)) out.push(`${who}: "width" must be a number from 4 to 400.`);
     } else if (own[0] === 'corners') {
       if (!isNum(w.corners, 20, 140)) out.push(`${who}: "corners" must be a number from 20 to 140.`);
@@ -507,8 +646,9 @@ type Pane = { x: number; y: number; w: number; fog?: Fog };
  * Slides are added, taken out and moved, so any two can meet: a stroke that crosses a join does it at one height and width on every
  * slide, level, and every fogged slide has it on each side that meets another. `slides`: the photos of each. Only for faultless photos.
  */
-export function fogJoinFaults(slides: Pane[][]): string[] {
+export function fogJoinFaults(slides: Pane[][], bar = false): string[] {
   const out: string[] = [];
+  if (!bar) slides.forEach((panes, i) => panes.some((p) => p.fog?.stops) && out.push(`Slide ${i + 1}: "fog.stops" needs "join": { "kind": "bar" }, or the stroke is cut in the open.`));
   const n = slides.length;
   type Cross = { slide: number; side: 'left' | 'right'; y: number; width: number };
   const found: Cross[] = [];
@@ -524,10 +664,12 @@ export function fogJoinFaults(slides: Pane[][]): string[] {
         if (past(s.circle[0]) + s.r > 0) out.push(`Slide ${slide + 1}: a wiped circle reaches over the ${side} join, where it would be cut. Keep it inside the slide.`);
         continue;
       }
-      if (!s.points.some(([x]) => past(x) + s.width / 2 > 0)) continue;
+      // A palm's pass ends at its last point, any other stroke has a round end past it.
+      const reach = (v?: number) => (s.palm ? 0 : (v ?? s.width) / 2);
+      if (!s.points.some(([x, , v]) => past(x) + reach(v) > 0)) continue;
       const list = past(s.points[0][0]) > past(s.points[s.points.length - 1][0]) ? s.points : [...s.points].reverse();
       const [a, b] = list;
-      if (past(a[0]) < s.width / 2 || past(b[0]) > -LEVEL || a[1] !== b[1] || list.slice(1).some(([x]) => past(x) + s.width / 2 > 0 && past(x) > -LEVEL))
+      if (past(a[0]) < s.width / 2 || past(b[0]) > -LEVEL || a[1] !== b[1] || [a, b].some(([, , v]) => v !== undefined && v !== s.width) || list.slice(1).some(([x, , v]) => past(x) + reach(v) > 0 && past(x) > -LEVEL))
         out.push(`Slide ${slide + 1}: a wiped stroke must cross the ${side} join level: end it ${s.width / 2} or more past the join, with the point before that at the same height and ${LEVEL} or more inside.`);
       else found.push({ slide, side, y: a[1] + p.y, width: s.width });
     }
@@ -536,7 +678,7 @@ export function fogJoinFaults(slides: Pane[][]): string[] {
   const { y, width } = found[0];
   for (const c of found) if (c.y !== y || c.width !== width) out.push(`Slide ${c.slide + 1}: a wiped stroke crosses the ${c.side} join at height ${c.y}, ${c.width} wide; slide ${found[0].slide + 1} has ${y} and ${width}. Use one height and width on all slides.`);
   slides.forEach((panes, slide) => {
-    if (!panes.some((p) => p.fog) || panes.some((p) => p.fog?.clear?.some((s) => 'corners' in s))) return;
+    if (!panes.some((p) => p.fog) || panes.some((p) => p.fog?.stops || p.fog?.clear?.some((s) => 'corners' in s))) return;
     for (const side of ['left', 'right'] as const)
       if (!(side === 'left' ? slide === 0 : slide === n - 1) && !found.some((c) => c.slide === slide && c.side === side)) out.push(`Slide ${slide + 1}: other slides wipe across the joins, so this one needs a stroke over its ${side} join too, at height ${y}, ${width} wide.`);
   });
