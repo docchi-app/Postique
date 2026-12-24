@@ -14,6 +14,7 @@ const r = await build({
   format: 'esm',
   platform: 'node',
   define: { __NATIVE_BUILD__: 'false', __PQ_TEST__: 'false' },
+  loader: { '.css': 'empty' },
   logLevel: 'error',
 });
 const mod = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
