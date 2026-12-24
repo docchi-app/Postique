@@ -1,5 +1,5 @@
 # Brand kit: the owner's brief, verbatim
-It was cut off at the very end; the missing part is an open question in `brand-kit.md`.
+The first copy was cut off at the end; the ending (Scope onward) came later through the lead.
 
 ## Objective
 Build the Postique brand kit: app icon, splash screen, loaders and loader captions for Android, iOS and Web/PWA. Postique gives creators ready-made carousel and reel templates. The design and the copy are fully specified below. Execute them exactly. NEVER substitute your own concept, colours, fonts, motion or wording.
@@ -141,5 +141,22 @@ Storage: keep all captions in one file, /brand/captions, keyed by state, so they
 - The word "Loading..." as visible text
 
 ## Scope
-- Create /brand (sources, tokens, captions, preview.html) and the platform icon, splash and loader files in their conventional locations.
-- Wire the Swipe loader and [CUT OFF HERE]
+- Create /brand (sources, tokens, captions, preview.html) and platform icon, splash and loader files in conventional locations.
+- Wire the Swipe loader and its state into the four existing loading states found in Step 0.
+- Do NOT touch other feature code, routing logic, dependencies or build config beyond what icon and splash registration needs. Only make changes directly requested.
+
+## Acceptance
+- Mark path, all hex values and all captions match exactly.
+- /brand/preview.html shows the icon at 1024, 180, 48 and 24px under circle, squircle and rounded-square masks, on a light and a dark wallpaper.
+- Preview shows splash with replay button, route bar, Swipe loader at all three sizes with reduced-motion toggle.
+- A button per state that shows the loader with its captions incl. the 3-second swap and longWait set.
+- Every caption fits on one line at 320px width.
+- A forced export failure shows no caption.
+- Icon rendered at 24px and confirmed by viewing that it reads as a p.
+- No visible jump between native launch frame and first in-app frame on each platform.
+- No item from the NEVER list anywhere.
+
+## Stop and ask before
+- Adding any runtime dependency (Lottie included).
+- Deleting or overwriting existing icon or splash assets (list them first).
+- Changing anything outside Scope.

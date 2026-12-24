@@ -10,6 +10,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Geist,sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+input{font:inherit;color:inherit;border-color:var(--line)}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--bone);outline-offset:2px}
 h1,h2,h3,p{margin:0}h1{font-size:22px;font-weight:650}h2{font-size:21px;font-weight:650;margin-bottom:4px}h3{font-size:15px;font-weight:600;margin:28px 0 10px}
 .sub{color:var(--muted);max-width:62ch}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -19,7 +20,7 @@ nav{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px soli
 nav .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 nav a{color:var(--muted);text-decoration:none;padding:12px 10px;min-height:44px;font-weight:550;white-space:nowrap;border-bottom:2px solid transparent}
 nav a[aria-current]{color:var(--text);border-color:var(--bone)}
-section{padding:28px 0 12px}section[hidden]{display:none}
+section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 .seg{display:inline-flex;background:var(--raised);border-radius:22px;padding:3px;max-width:100%}
 .seg button{min-height:40px;padding:0 13px;border-radius:20px;color:var(--muted);font-weight:550;font-size:14px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--bone);color:#0b0b0c}
@@ -32,11 +33,15 @@ section{padding:28px 0 12px}section[hidden]{display:none}
 @media(min-width:800px){.phone{margin:0}}
 /* icons */
 .hs{background:#2b3036;border-radius:24px;padding:24px 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px 10px;max-width:390px}
-.hs.th{background:#3a4238}.app{display:grid;justify-items:center;gap:6px;font-size:12px;color:#fff}
+.hs.th{background:#3a4238}.app{display:grid;justify-items:center;gap:6px;font-size:12px;color:var(--bone)}
 .ic{width:60px;height:60px;overflow:hidden;display:block;background:var(--t,#59616b)}
-.round .ic,.ic.round{border-radius:50%}.squircle .ic,.ic.squircle{border-radius:16px}.square .ic,.ic.square{border-radius:0}
+.round .ic,.ic.round{border-radius:50%}.squircle .ic,.ic.squircle{clip-path:var(--sq)}.square .ic,.ic.square{border-radius:16%}
 .ic svg{display:block;width:100%;height:100%}.ic.and svg{width:150%;height:150%;margin:-25%}
-.th .ic{background:#cfe3c4}.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end}.row figure{margin:0;display:grid;gap:7px;justify-items:center;font-size:12px;color:var(--muted);text-align:center}
+.th .ic{background:#cfe3c4}
+.lightwp .hs,.lightwp .wall{background:#d9d4c8}.lightwp .app,.lightwp .wall,.lightwp .wall figure{color:#1c1c1c}
+.wall{background:#2b3036;border-radius:24px;padding:22px;display:grid;gap:26px;color:var(--bone)}.wall figure{margin:0;display:grid;gap:8px;justify-items:center;font-size:12px;color:var(--bone);text-align:center}
+.big{width:min(100%,420px);height:auto;aspect-ratio:1}
+.sets{display:flex;flex-wrap:wrap;gap:28px 44px;justify-content:center}.sets h4{margin:0 0 10px;font-size:14px;font-weight:600}.set{display:flex;gap:16px;align-items:flex-end}.set>div{display:grid;gap:22px}.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end}.row figure{margin:0;display:grid;gap:7px;justify-items:center;font-size:12px;color:var(--muted);text-align:center}
 .field{background:var(--ink0);border-radius:16px;display:grid;place-items:center;padding:36px 16px;border:1px solid var(--line)}
 .two{display:grid;gap:12px}@media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
 .tab{display:flex;align-items:center;gap:8px;background:#2b2b2f;border-radius:10px 10px 0 0;padding:9px 14px;width:220px;font-size:12px;color:#ddd}
@@ -51,7 +56,7 @@ section{padding:28px 0 12px}section[hidden]{display:none}
 .route{position:absolute;left:0;top:0;height:2px;width:100%;background:var(--sig);transform-origin:0 0;transform:scaleX(0);opacity:0;z-index:15;pointer-events:none}
 /* swipe loader */
 .sl{--w:40px;display:block;position:relative;width:var(--w);height:calc(var(--w)*1.25);border-radius:calc(var(--w)*.12);background:var(--ink2);overflow:hidden;flex:none}
-.sl i{position:absolute;inset:0;width:212.5%;background:linear-gradient(var(--ink0),var(--ink0)) 50% 0/5.88235% 100% no-repeat,var(--bone);animation:swipe .8s infinite}
+.sl i{position:absolute;inset:0;width:212.5%;background:var(--ink0);animation:swipe .8s infinite}.sl i:before,.sl i:after{content:"";position:absolute;top:0;bottom:0;width:47.0588%;background:var(--bone)}.sl i:before{left:0}.sl i:after{right:0}
 @keyframes swipe{0%{transform:none;animation-timing-function:cubic-bezier(.7,0,.2,1)}65%,to{transform:translateX(-52.9412%)}}
 .rm .sl i{animation:none}.rm .sl{animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.4}}
 .load{display:grid;justify-items:center;text-align:center;width:100%}
@@ -81,13 +86,14 @@ section{padding:28px 0 12px}section[hidden]{display:none}
 .go{background:var(--accent);color:#0b0b0c;font-weight:650;border-radius:24px;min-height:46px;padding:0 20px;text-align:center}.go:disabled{opacity:.35}.sec2{background:var(--raised);border-radius:24px;min-height:46px;padding:0 20px;font-weight:600;text-align:center;border:1px solid var(--line)}
 .stage{flex:1;display:grid;place-items:center;min-height:0}.stage .post{width:250px;font-size:22px}
 .tools{background:var(--surface);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px}.thumbs{display:flex;gap:10px;margin:12px 0 18px}.thumbs i{width:58px;height:58px;border-radius:10px}.tnames{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--muted)}.tnames b{color:var(--accent);font-weight:600}
-.dim{position:absolute;inset:0;background:rgba(0,0,0,.72);z-index:5}
+.dim{position:absolute;inset:0;background:rgba(5,5,5,.72);z-index:5}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:22px 22px 0 0;padding:18px 18px 22px;z-index:6;display:grid;gap:14px}
 .sheet h4{margin:0;font-size:18px;font-weight:600;display:flex;justify-content:space-between;align-items:center}.opt{border:2px solid var(--accent);border-radius:14px;padding:13px 14px}.opt small{display:block;color:var(--muted)}
 .mk{min-height:176px;display:grid;place-items:center;align-content:center;gap:10px}.lnk{text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 14px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.res{display:flex;gap:10px;overflow:hidden}.res .post{width:150px;flex:none}
 .arr{align-items:center;justify-content:center;gap:18px;text-align:center}.pile{display:grid;grid-template-columns:repeat(3,64px);gap:10px;height:212px}.pile i{height:64px;border-radius:9px;border:2px solid #ddd;opacity:0;transform:scale(.9);transition:.3s}.pile i.in{opacity:1;transform:rotate(var(--r))}.abar{width:180px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.abar i{display:block;height:100%;background:var(--accent);transform-origin:0 0;transition:transform .3s}
 .caps{display:grid;gap:12px}@media(min-width:700px){.caps{grid-template-columns:1fr 1fr}}.caps div{background:var(--surface);border-radius:16px;padding:15px 16px}.caps h3{margin:0 0 6px}.caps ul,.list{margin:0;padding-left:18px;color:var(--bone)}.caps li,.list li{margin:5px 0}.list{display:grid;gap:8px;max-width:68ch}
+.page{position:relative;height:112px;max-width:390px;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:0 0 16px 16px;display:grid;place-items:center;color:var(--muted);font-size:14px}
 .log{font-size:13px;color:var(--muted);min-height:20px;font-variant-numeric:tabular-nums}
 </style></head><body>
 <header class="wrap top"><h1>Postique brand kit mockup</h1>
@@ -96,9 +102,11 @@ section{padding:28px 0 12px}section[hidden]{display:none}
 <nav aria-label="Sections"><div class="wrap"><a href="#icon">Icon</a><a href="#opening">Opening</a><a href="#walk">Walk through</a><a href="#loaders">Loaders</a><a href="#choices">Choices</a></div></nav>
 <main class="wrap">
 <section id="icon"><h2>Icon</h2><p class="sub">On an Android phone the shape is cut by the phone, which also zooms in on the middle. That is why the mark looks bigger there than on an iPhone.</p>
-<div class="row" style="margin:16px 0"><div class="ctl"><span>Shape</span><div class="seg" id="shape"><button aria-pressed="false" data-v="round">Round</button><button aria-pressed="true" data-v="squircle">Squircle</button><button aria-pressed="false" data-v="square">Square</button></div></div>
+<div class="row" style="margin:16px 0"><div class="ctl"><span>Shape</span><div class="seg" id="shape"><button aria-pressed="false" data-v="round">Circle</button><button aria-pressed="true" data-v="squircle">Squircle</button><button aria-pressed="false" data-v="square">Rounded square</button></div></div>
+<div class="ctl"><span>Wallpaper</span><div class="seg" id="wall"><button aria-pressed="true" data-v="">Dark</button><button aria-pressed="false" data-v="light">Light</button></div></div>
 <div class="ctl"><span>Colours</span><div class="seg" id="theme"><button aria-pressed="true" data-v="">Normal</button><button aria-pressed="false" data-v="th">Themed, one colour</button></div></div></div>
 <div class="hs squircle" id="hs"></div>
+<h3>Every size, every shape</h3><p class="sub" style="margin-bottom:12px">The whole icon, as an iPhone or the Play Store shows it. The large one follows the Shape switch above. The chip is left out at 24 px.</p><div class="wall" id="sizes"></div>
 <h3>Other places</h3><div class="row" id="places"></div>
 <h3>Browser tab, real size</h3><p class="sub" style="margin-bottom:12px">The chip is left out at 32 px and below.</p><div class="row" id="fav"></div>
 <h3>Wordmark and lockup</h3><div class="two"><div class="field"><svg class="wm" style="width:220px"><use href="#wm"/></svg></div><div class="field" id="lock"></div></div>
@@ -112,10 +120,17 @@ section{padding:28px 0 12px}section[hidden]{display:none}
 <div class="ctl"><span>How long each wait takes</span><div class="seg" id="wait"><button aria-pressed="false" data-v="300">0.3 s</button><button aria-pressed="true" data-v="1000">1 s</button><button aria-pressed="false" data-v="4000">4 s</button><button aria-pressed="false" data-v="8000">8 s</button></div></div>
 <label class="sw"><input type="checkbox" id="fail">Make it fail</label><label class="sw"><input type="checkbox" class="rmsw">Reduced motion</label>
 <button class="sec2" id="restart">Back to Home</button><p class="log" id="wlog"></p></div></div></section>
-<section id="loaders"><h2>Loaders</h2><p class="sub">One window, slides passing through it. Three sizes, each shown at its real size.</p>
-<div class="row" style="margin:20px 0"><figure><span class="sl" style="--w:16px"><i></i></span>16 × 20</figure><figure><span class="sl" style="--w:24px"><i></i></span>24 × 30</figure><figure><span class="sl"><i></i></span>40 × 50</figure></div>
-<div class="ctl"><span>See a caption in place</span><div class="seg" id="cst"><button aria-pressed="true" data-v="gallery">List</button><button aria-pressed="false" data-v="open">Open</button><button aria-pressed="false" data-v="export">Export</button><button aria-pressed="false" data-v="save">Save</button></div></div>
-<div class="field" id="cdemo" style="margin:12px 0;min-height:170px"></div><label class="sw"><input type="checkbox" class="rmsw">Reduced motion</label>
+<section id="loaders"><h2>Loaders</h2><p class="sub">A thin line for moving between screens, and one small window with slides passing through it for longer waits.</p>
+<h3>Line at the top</h3><p class="sub" style="margin-bottom:12px">Shows only when the next screen takes longer than 0.15 s. It never has a caption.</p>
+<div class="page" id="rpage"><div class="route" id="rdemo"></div><span id="rtext">Screen</span></div>
+<div class="row" style="margin:14px 0 0"><div class="ctl"><span>The next screen takes</span><div class="seg" id="rms"><button aria-pressed="false" data-v="100">0.1 s</button><button aria-pressed="true" data-v="1000">1 s</button><button aria-pressed="false" data-v="3000">3 s</button></div></div><button class="btn" id="rplay">Play the line</button></div>
+<h3>Swipe loader</h3><p class="sub">Three sizes, each shown at its real size.</p>
+<div class="row" id="sizes3" style="margin:16px 0 8px"><figure><span class="sl" style="--w:16px"><i></i></span>16 × 20</figure><figure><span class="sl" style="--w:24px"><i></i></span>24 × 30</figure><figure><span class="sl"><i></i></span>40 × 50</figure></div>
+<label class="sw"><input type="checkbox" class="rmsw">Reduced motion (the line and the loader)</label>
+<h3>Captions in place</h3><p class="sub" style="margin-bottom:12px">Tap a wait to start it again. The caption changes at 3 s, and from 6 s the long-wait captions take over.</p>
+<div class="ctl"><span>Wait</span><div class="seg" id="cst"><button aria-pressed="true" data-v="gallery">List</button><button aria-pressed="false" data-v="open">Open</button><button aria-pressed="false" data-v="export">Export</button><button aria-pressed="false" data-v="save">Save</button></div></div>
+<div class="field" id="cdemo" style="margin:12px 0;min-height:170px;padding:36px 0"></div><p class="log" id="clog"></p>
+<button class="sec2" id="cfail" style="margin-top:10px">Make it fail now</button>
 <h3>All captions</h3><div class="caps" id="caps"></div></section>
 <section id="choices"><h2>Choices</h2><h3>What was fitted to the app</h3><ul class="list">
 <li>Accent is the app's lime, because the brief says an accent the app already has wins. Side by side with the off-white mark, lime is exactly as bright, so only its colour sets it apart. Orange separates more.</li>
@@ -123,11 +138,12 @@ section{padding:28px 0 12px}section[hidden]{display:none}
 <li>The caption change due at 5.5 s is skipped, because the switch at 6 s would replace it after half a second.</li>
 <li>Arranging your photos keeps its own screen, words and Stop button.</li>
 <li>Export keeps Cancel. The slide count takes the place of the old bar.</li>
-<li>Saving a draft stays silent, as today.</li>
+<li>Only four waits change: the template list, opening a template, export and save. Every other wait stays as it is today.</li>
 <li>“Made with Postique” on finished posts is not touched.</li></ul>
 <h3>Questions for you</h3><ol class="list">
 <li>Lime or orange? Suggested: lime, as your brief's rule says.</li>
-<li>Waits with no caption set, such as opening your own draft or loading a song: suggested, the loader with the plain words the app has today.</li>
+<li>The logo at the top of Home is drawn here with the new wordmark, but it is not in your brief's list of changes. The same goes for the small icon on notifications. Change both too? Suggested: yes, or the old and new logos meet when the opening ends.</li>
+<li>May the new icon and opening replace the old picture files in the app? Suggested: yes. The full list is in the spec.</li>
 <li>Captions exist in English only. Suggested: in Hindi, show the app's plain Hindi words until you write Hindi captions.</li></ol></section>
 </main>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="wm"><path d="M68.6 189.2V-527.2H195L208.3 -444.4H216.6Q254.4 -496.7 307.7 -517.9Q360.9 -539.2 423.6 -539.2Q504.9 -539.2 566.2 -509.3Q627.4 -479.4 661.9 -418.4Q696.4 -357.4 696.4 -264Q696.4 -170.6 662.3 -109.2Q628.2 -47.8 568.5 -17.9Q508.8 12 430.6 12Q391.7 12 354.5 3.5Q317.4 -4.9 286.2 -22Q255 -39 232.7 -65H225.3V189.2ZM382.7 -112.7Q432.2 -112.7 466.4 -130.2Q500.5 -147.6 518.6 -179.8Q536.7 -211.9 536.7 -255.8V-271.4Q536.7 -316.3 518.6 -348.5Q500.5 -380.6 465.6 -397.6Q430.7 -414.5 381.2 -414.5Q331.7 -414.5 296.4 -397Q261 -379.4 242.7 -346.6Q224.3 -313.9 224.3 -267.8V-260.2Q224.3 -226 234.8 -198.4Q245.3 -170.7 265.8 -152Q286.3 -133.3 315.7 -123Q345 -112.7 382.7 -112.7ZM1103 12Q1000.2 12 925.4 -18.9Q850.7 -49.8 810.3 -111.2Q770 -172.6 770 -264Q770 -356.2 810.3 -417.3Q850.7 -478.4 925.4 -508.8Q1000.2 -539.2 1103 -539.2Q1205.7 -539.2 1280.5 -508.8Q1355.3 -478.4 1395.6 -417.3Q1436 -356.2 1436 -264Q1436 -172.6 1395.6 -111.2Q1355.3 -49.8 1280.5 -18.9Q1205.7 12 1103 12ZM1103 -102.4Q1157.4 -102.4 1195.8 -120.6Q1234.1 -138.7 1254 -172.7Q1273.8 -206.7 1273.8 -254V-274Q1273.8 -322.1 1254 -355.7Q1234.1 -389.3 1195.8 -407Q1157.4 -424.8 1103 -424.8Q1048.5 -424.8 1010.2 -407Q971.8 -389.3 952 -355.7Q932.1 -322.1 932.1 -274V-254Q932.1 -206.7 952 -172.7Q971.8 -138.7 1010.2 -120.6Q1048.5 -102.4 1103 -102.4ZM1802.9 12Q1744.5 12 1690.1 2.5Q1635.7 -7 1593.2 -26.1Q1550.7 -45.2 1525.8 -75.9Q1500.9 -106.7 1500.9 -149.3Q1500.9 -153.9 1501.3 -157.8Q1501.7 -161.7 1502.7 -165.7H1663.3Q1663 -164 1662.7 -161.1Q1662.3 -158.2 1662.3 -156.2Q1662.5 -133 1682.5 -118.8Q1702.4 -104.7 1734.7 -98.4Q1766.9 -92.1 1803.7 -92.1Q1838.6 -92.1 1872.4 -96.1Q1906.3 -100 1928.1 -111.6Q1949.9 -123.1 1949.9 -146.8Q1949.9 -171.3 1924.1 -181.9Q1898.4 -192.5 1851.9 -198.5Q1805.4 -204.4 1742.6 -213Q1695.9 -219.8 1655.6 -230.7Q1615.3 -241.6 1584.6 -259.3Q1553.9 -277 1536.9 -304.9Q1519.8 -332.9 1519.8 -373.5Q1519.8 -418.5 1541 -449.8Q1562.1 -481.2 1600.8 -500.9Q1639.4 -520.7 1693.1 -529.9Q1746.7 -539.2 1811.7 -539.2Q1869.3 -539.2 1919.4 -530Q1969.5 -520.9 2007.7 -502.1Q2045.9 -483.3 2067.9 -455.1Q2089.9 -426.9 2089.9 -389.6Q2089.9 -385.8 2089.9 -382.1Q2089.9 -378.3 2088.9 -374.8H1928.8V-379.7Q1928.8 -399.7 1911.8 -411.7Q1894.7 -423.7 1868.1 -429.4Q1841.4 -435.1 1810.3 -435.1Q1798.9 -435.1 1776.7 -434.2Q1754.5 -433.3 1731.4 -429.1Q1708.3 -425 1692.3 -416Q1676.3 -407 1676.3 -390.1Q1676.3 -369.4 1701.2 -359.4Q1726.1 -349.4 1766.5 -344.4Q1806.9 -339.5 1853.9 -333.1Q1903.8 -326.8 1949.6 -317.9Q1995.4 -309 2030.5 -291.7Q2065.6 -274.3 2086 -244.3Q2106.3 -214.3 2106.3 -165.6Q2106.3 -115.5 2085.1 -81.4Q2063.9 -47.2 2024.2 -26.6Q1984.5 -6 1928.5 3Q1872.5 12 1802.9 12ZM2430.7 12Q2369.7 12 2330.2 -3.6Q2290.7 -19.1 2271.7 -56.4Q2252.7 -93.7 2252.7 -159.1V-412.8H2150.9V-527.2H2257.8L2289.3 -682.5H2409.4V-527.2H2554.2V-412.8H2409.4V-178.7Q2409.4 -141.3 2423.9 -121.8Q2438.4 -102.4 2486.5 -102.4H2554.2V-5.4Q2540.2 -0.4 2517.5 3.7Q2494.8 7.8 2471.5 9.9Q2448.2 12 2430.7 12ZM2645.6 0V-527.2H2802.3V0ZM3369 189.2V-65H3361.6Q3339.6 -39 3308.4 -22Q3277.2 -4.9 3240 3.5Q3202.9 12 3163.7 12Q3085.5 12 3025.8 -17.9Q2966.1 -47.8 2932 -109.2Q2898 -170.6 2898 -264Q2898 -357.4 2932.4 -418.4Q2966.9 -479.4 3028.2 -509.3Q3089.4 -539.2 3170.8 -539.2Q3233.5 -539.2 3286.8 -517.9Q3340.1 -496.7 3378 -444.4H3386.2L3399.3 -527.2H3525.7V189.2ZM3211.6 -112.7Q3249.3 -112.7 3278.7 -123Q3308 -133.3 3328.5 -152Q3349 -170.7 3359.5 -198.4Q3370 -226 3370 -260.2V-267.8Q3370 -313.9 3351.7 -346.6Q3333.3 -379.4 3298.4 -397Q3263.4 -414.5 3213.2 -414.5Q3163.7 -414.5 3129.2 -397.6Q3094.6 -380.6 3076.1 -348.5Q3057.7 -316.3 3057.7 -271.4V-255.8Q3057.7 -211.9 3075.7 -179.8Q3093.8 -147.6 3128.4 -130.2Q3162.9 -112.7 3211.6 -112.7ZM3865.3 12Q3753.6 12 3696.4 -41.3Q3639.3 -94.6 3639.3 -204.3V-527.2H3796V-228.9Q3796 -197.7 3804.7 -175.3Q3813.4 -152.9 3829.7 -139.1Q3846 -125.3 3869.3 -119Q3892.7 -112.7 3921.6 -112.7Q3963.8 -112.7 3999.9 -129.9Q4036 -147.2 4058.2 -177.9Q4080.3 -208.6 4080.3 -249.2V-527.2H4237V0H4110.6L4099.5 -89.1H4090.5Q4062.7 -51 4025.5 -29.1Q3988.2 -7.2 3947.1 2.4Q3906 12 3865.3 12ZM4672.8 12Q4568.4 12 4492.3 -17.4Q4416.2 -46.8 4374.6 -107.9Q4333 -169 4333 -263.2Q4333 -355.4 4373.7 -416.9Q4414.4 -478.4 4489.6 -508.8Q4564.8 -539.2 4666.7 -539.2Q4773.7 -539.2 4847.7 -509Q4921.7 -478.9 4959.7 -419.8Q4997.6 -360.8 4997.6 -274.2V-228.3H4497.3Q4500.1 -182 4522.2 -153.4Q4544.3 -124.9 4583.8 -112.1Q4623.3 -99.3 4676.4 -99.3Q4700.1 -99.3 4726.8 -104.6Q4753.4 -109.8 4776.8 -119.9Q4800.3 -130 4816.1 -145.7Q4831.9 -161.5 4834.3 -183.3H4994.3Q4994.3 -141.1 4972 -105.2Q4949.8 -69.3 4907.7 -43.1Q4865.7 -16.9 4806.1 -2.5Q4746.6 12 4672.8 12ZM4497.5 -322.5H4831.2Q4831.2 -348.9 4818.9 -368.6Q4806.6 -388.3 4784.4 -401.5Q4762.3 -414.7 4733.1 -421.3Q4704 -427.9 4670.5 -427.9Q4621 -427.9 4583.6 -415.6Q4546.1 -403.3 4524.3 -379.5Q4502.5 -355.7 4497.5 -322.5Z"/><rect class="d" x="2645.6" y="-803.9" width="156.7" height="195.9" style="fill:var(--dot,var(--sig))"/></g></defs></svg>
@@ -150,9 +166,13 @@ $$('.rmsw').forEach(x=>x.onchange=()=>setRM(x.checked));setRM(matchMedia('(prefe
 seg('acc',v=>root.classList.toggle('orange',v==='orange'));
 /* icon */
 const others=[['Mail','#7d8a99'],['Maps','#6f8f7d'],['Notes','#a39468'],['Clock','#5b6470'],['Bank','#5f7396'],['Chat','#6d9183'],null,['Music','#93707f'],['Files','#7c7f98'],['Calls','#64897a'],['News','#97796a'],['Shop','#8a7a9c']];
+{const q=[];for(let i=0;i<72;i++){const a=i*Math.PI/36,f=v=>50+50*Math.sign(v)*Math.abs(v)**.4;q.push(f(Math.cos(a)).toFixed(2)+'% '+f(Math.sin(a)).toFixed(2)+'%')}root.style.setProperty('--sq',`polygon(${q})`)}
 let themed='';const hs=()=>{$('#hs').innerHTML=others.map(o=>o?`<div class="app"><span class="ic" style="${themed?'':`--t:${o[1]}`}"></span>${o[0]}</div>`:`<div class="app"><span class="ic and">${themed?mark({bg:'#cfe3c4',c:'#22331c'}):mark()}</span>Postique</div>`).join('')};hs();
-seg('shape',v=>$('#hs').className='hs '+v+' '+themed);seg('theme',v=>{themed=v;$('#hs').classList.toggle('th',!!v);hs()});
-$('#places').innerHTML=[['iPhone','squircle',mark()],['iPhone, tinted','squircle',mark({bg:'#0b0b0c',c:'#b9c4d6'})],['Play Store','squircle',mark()],['Web app','round',mark()]].map(([n,c,s])=>`<figure><span class="ic ${c}" style="width:84px;height:84px;${c==='squircle'?'border-radius:20px':''}">${s}</span>${n}</figure>`).join('');
+$('#sizes').innerHTML=`<figure><span class="ic big squircle">${mark()}</span><span id="bigl"></span></figure><div class="sets">${[['round','Circle'],['squircle','Squircle'],['square','Rounded square']].map(([c,n])=>{const f=s=>`<figure><span class="ic ${c}" style="width:${s}px;height:${s}px">${mark({chip:s>32?1:0})}</span>${s} px</figure>`;return `<div><h4>${n}</h4><div class="set">${f(180)}<div>${f(48)}${f(24)}</div></div></div>`}).join('')}</div>`;
+const bigl=()=>{const w=$('.big').offsetWidth;if(w)$('#bigl').textContent=`1024 px, shown here at ${w} px`};addEventListener('resize',bigl);
+seg('wall',v=>$('#icon').classList.toggle('lightwp',!!v));
+seg('shape',v=>{$('#hs').className='hs '+v+' '+themed;$('.big').className='ic big '+v});seg('theme',v=>{themed=v;$('#hs').classList.toggle('th',!!v);hs()});
+$('#places').innerHTML=[['iPhone','squircle',mark()],['iPhone, tinted','squircle',mark({bg:'#0b0b0c',c:'#b9c4d6'})],['Play Store','squircle',mark()],['Web app','round',mark()]].map(([n,c,s])=>`<figure><span class="ic ${c}" style="width:84px;height:84px">${s}</span>${n}</figure>`).join('');
 $('#fav').innerHTML=['','lt'].map(c=>`<div class="tab ${c}">${mark({size:16,chip:0})}Postique</div>`).join('')+[16,32,48].map(n=>`<figure>${mark({size:n,chip:n>32?1:0})}${n} px</figure>`).join('');
 $('#lock').innerHTML=`<div style="display:grid;justify-items:center"><svg viewBox="352 272 320 480" width="90" height="135" aria-hidden="true"><path fill="#F2EFE8" fill-rule="evenodd" d="${P}"/><rect x="620" y="687" width="52" height="65" style="fill:var(--sig)"/></svg><div style="height:54px"></div>${wm(99,1)}</div>`;
 /* app drawings */
@@ -182,9 +202,9 @@ function captions(el,state,t0){const ts=[],at=(ms,f)=>ts.push(setTimeout(f,Math.
  ts.push(setTimeout(()=>show(state),120));at(3000,()=>show(state));for(let i=0;i<40;i++)at(6000+i*2500,()=>show('longWait'));
  return()=>{ts.forEach(clearTimeout);el.replaceChildren()}}
 const loader=(state,w=40)=>`<div class="load"><span class="sr" role="status">${SAY[state]}</span><span class="sl" style="--w:${w}px" aria-hidden="true"><i></i></span><div class="cap" aria-hidden="true"></div><div class="line2"></div></div>`;
-let cur=null;const app=$('#app'),route=$('#route');
+let cur=null;const app=$('#app');
 function stop(){cur&&cur();cur=null}
-function routeBar(){let shown=0;const t=setTimeout(()=>{shown=1;route.getAnimations().forEach(a=>a.cancel());route.style.opacity=1;if(RM())route.style.transform='scaleX(.8)';else route.animate([{transform:'scaleX(0)'},{transform:'scaleX(.8)'}],{duration:2400,easing:'cubic-bezier(.1,.7,.2,1)',fill:'forwards'})},150);
+function routeBar(route=$('#route')){let shown=0;const t=setTimeout(()=>{shown=1;route.getAnimations().forEach(a=>a.cancel());route.style.opacity=1;if(RM())route.style.transform='scaleX(.8)';else route.animate([{transform:'scaleX(0)'},{transform:'scaleX(.8)'}],{duration:2400,easing:'cubic-bezier(.1,.7,.2,1)',fill:'forwards'})},150);
  return ok=>{clearTimeout(t);if(!shown)return;shown=0;const from=getComputedStyle(route).transform;route.getAnimations().forEach(a=>a.cancel());route.style.opacity=0;route.style.transform='';if(ok)route.animate([{transform:RM()?'scaleX(1)':from,opacity:1},{transform:'scaleX(1)',opacity:1,offset:.45},{transform:'scaleX(1)',opacity:0}],{duration:360})}}
 function wait(o){stop();const ms=+$('#wait [aria-pressed=true]').dataset.v,fail=$('#fail').checked,t0=performance.now(),ts=[];let end=o.route&&routeBar(),capStop,at=0;
  $('#wlog').textContent=ms<=400?(o.route?'Too short for a loader. Only the line at the top shows.':'Too short for a loader.'):'Loader shows after 0.4 s.';
@@ -218,12 +238,18 @@ function arrange(){stop();const C=['#a35b43','#5f7d8c','#c9a24e','#6d8563','#8d5
 function editorNow(){editor();stop();$('.stage',app).innerHTML=post(tpl);$('.etop small',app).textContent='7 of 7 photos';const g=$('.go',app);g.disabled=false;g.onclick=preview}
 $('#restart').onclick=()=>home('Personal');
 /* loaders page */
-let cs;function demo(k){cs&&cs();const b=$('#cdemo');b.innerHTML=loader(k);$('.sr',b).removeAttribute('role');cs=captions($('.cap',b),k,performance.now());if(k==='export')$('.line2',b).textContent='Slide 3 of 7'}
+let cs,rend,rt;function line(){clearTimeout(rt);rend&&rend(false);const ms=+$('#rms [aria-pressed=true]').dataset.v,t=$('#rtext');t.textContent='Going to the next screen';rend=routeBar($('#rdemo'));rt=setTimeout(()=>{rend(true);rend=null;t.textContent=ms<=150?'Next screen. Too quick for the line.':'Next screen'},ms)}
+$('#rplay').onclick=line;seg('rms',line);
+/* The clock starts when the wait starts; the loader itself comes 0.4 s later, as in the app. */
+function demo(k){cs&&cs();const b=$('#cdemo'),log=$('#clog'),t0=performance.now()-400;b.innerHTML=loader(k);$('.sr',b).removeAttribute('role');const off=captions($('.cap',b),k,t0);if(k==='export')$('.line2',b).textContent='Slide 3 of 7';
+ const clock=()=>{const s=(performance.now()-t0)/1000;log.textContent=`${s.toFixed(1)} s into the wait. ${s<3?'First caption; it changes at 3 s.':s<6?'Second caption; long-wait captions from 6 s.':'Long-wait captions, a new one every 2.5 s.'}`};clock();const iv=setInterval(clock,100);
+ cs=()=>{clearInterval(iv);off();cs=null}}
+$('#cfail').onclick=()=>{cs&&cs();const k=$('#cst [aria-pressed=true]').dataset.v;$('#cdemo').innerHTML=errBox(k==='export'?'Something went wrong. Try again.':'That did not work. Try again.');$('#cdemo [data-x]').onclick=()=>demo(k);$('#clog').textContent='Failed. The caption is gone and only the plain error shows.'};
 seg('cst',demo);
 $('#caps').innerHTML=Object.entries({gallery:'Loading the list',open:'Opening a template',export:'Export',save:'Save',longWait:'Any wait, after 6 seconds'}).map(([k,n])=>`<div><h3>${n}</h3><ul>${CAPS[k].map(c=>`<li>${c}</li>`).join('')}</ul></div>`).join('');
 seg('wait',()=>{});
 /* sections */
-const go=()=>{const id=(location.hash.slice(1)||'icon'),ok=$$('section').some(s=>s.id===id)?id:'icon';$$('section').forEach(s=>s.hidden=s.id!==ok);$$('nav a').forEach(a=>a.hash==='#'+ok?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));stop();opRun++;cs&&cs();if(ok==='opening')play();if(ok==='walk')home();if(ok==='loaders')demo($('#cst [aria-pressed=true]').dataset.v)};
+const go=()=>{const id=(location.hash.slice(1)||'icon'),ok=$$('section').some(s=>s.id===id)?id:'icon';$$('section').forEach(s=>s.hidden=s.id!==ok);$$('nav a').forEach(a=>a.hash==='#'+ok?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));stop();opRun++;cs&&cs();clearTimeout(rt);rend&&rend(false);rend=null;if(ok==='icon')bigl();if(ok==='opening')play();if(ok==='walk')home();if(ok==='loaders'){line();demo($('#cst [aria-pressed=true]').dataset.v)}};
 $$('nav a').forEach(a=>a.onclick=e=>{e.preventDefault();try{history.replaceState(null,'',a.hash)}catch{}if(location.hash!==a.hash)location.hash=a.hash;go();if(scrollY>$('nav').offsetTop)scrollTo(0,$('nav').offsetTop)});
 addEventListener('hashchange',go);go();
 </script></body></html>
