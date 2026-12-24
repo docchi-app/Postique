@@ -10,8 +10,10 @@
  *   gap4     the four longest waits between two screen frames, summed (what Choreographer's "skipped frames" counts on the emulator)
  *   cards    the first card is in the page
  *   drawn    every card on screen has a picture
+ *   gone     nothing covers Home any more (the opening is over); in a build without one, the first card
+ *   shown    the later of `drawn` and `gone`: what a person sees
  *   quiet    end of the last task over 200 ms
- *   tap      a tap on the Settings button, sent the moment the button exists: from then until the next frame after the click was handled
+ *   tap      a tap on the Settings button, sent the moment it can be touched (the opening covers it at first): from then until the next frame after the click was handled
  */
 import { createRequire } from 'node:module';
 import http from 'node:http';
@@ -41,10 +43,11 @@ const serve = (dir) =>
   });
 
 function recorder() {
-  const j = (window.__j = { frames: [], long: [], cards: 0, drawn: 0 });
+  const j = (window.__j = { frames: [], long: [], cards: 0, drawn: 0, gone: 0 });
   const tick = (now) => {
     j.frames.push(performance.now());
     if (!j.cards && document.querySelector('.card')) j.cards = now;
+    if (j.cards && !j.gone && !document.getElementById('opening')) j.gone = now;
     if (j.cards && !j.drawn) {
       const on = [...document.querySelectorAll('.card canvas:not(.ghost)')].filter((c) => {
         const r = c.getBoundingClientRect();
@@ -70,8 +73,9 @@ function tapper() {
   const t = setInterval(() => {
     const b = document.querySelector('.home .top .tr button:last-child');
     if (!b) return;
-    clearInterval(t);
     const r = b.getBoundingClientRect();
+    if (!b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) return;
+    clearInterval(t);
     b.addEventListener('click', () => requestAnimationFrame(() => setTimeout(() => (window.__tap = performance.now()))));
     window.__btn = { x: r.x + r.width / 2, y: r.y + r.height / 2, at: performance.now() };
     console.log('btn ' + JSON.stringify(window.__btn));
@@ -126,6 +130,8 @@ async function start(url) {
     gap4: gaps.slice(0, 4).reduce((n, g) => n + g, 0),
     cards: j.cards,
     drawn: j.drawn,
+    gone: j.gone,
+    shown: j.drawn && j.gone && Math.max(j.drawn, j.gone),
     quiet: Math.max(0, ...long.filter(([, d]) => d > 200).map(([s, d]) => s + d)),
     tasks: long, marks: j.marks, prof, errors,
   };
@@ -173,7 +179,7 @@ for (let i = 0; i < RUNS; i++)
     s.runs.push(await start(s.url));
     if (!PROFILE) s.taps.push(await tap(s.url));
   }
-const KEYS = ['tbt', 'long', 'max', 'gap4', 'cards', 'drawn', 'quiet'];
+const KEYS = ['tbt', 'long', 'max', 'gap4', 'cards', 'drawn', 'gone', 'shown', 'quiet'];
 console.log(`cold start, ${THROTTLE}x CPU, ${RUNS} runs, median ms (range)`);
 for (const s of served) {
   const f = (a) => `${med(a).toFixed(0)} (${Math.min(...a).toFixed(0)}-${Math.max(...a).toFixed(0)})`;

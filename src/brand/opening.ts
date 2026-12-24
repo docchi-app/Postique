@@ -11,6 +11,7 @@
  * React starts at once, and Home is only waited for, never asked for.
  */
 import { BURSTS, FIT, LETTERS, MID, P_PATH, WM, WM_DOT, WM_VIEWBOX, type Letter } from './mark';
+import { bus } from '../drafts/bus';
 import { draftsLoaded } from '../drafts/store';
 
 type Boot = { dy: number; go: boolean; onGo?: () => void; taken?: boolean };
@@ -184,8 +185,12 @@ function partTwo(s: HTMLElement, g: Geo, { b, r }: { b: HTMLElement; r: DOMRect 
   const home = b.closest('.home')!, bar = document.querySelector<HTMLElement>('.tabs');
   const low = bar ? bar.getBoundingClientRect().top : innerHeight, D = low - r.top + 4;
   const seen = (e: Element) => e.getBoundingClientRect().top < innerHeight;
-  const go = (e: Element | null, dy: number, dl: number, ms: number) =>
-    add(e, frames(ms, (u) => ({ transform: `translateY(${(dy * (1 - TOW(u))).toFixed(2)}px)` })), { duration: ms, delay: tu + dl });
+  /* Set down below the screen only as the ground starts to change (the hold is part of the one movement), not before: a card that is off screen is not drawn. */
+  const go = (e: Element | null, dy: number, dl: number, ms: number) => {
+    const hold = tu + dl - td, all = hold + ms;
+    const k = frames(ms, (u) => ({ transform: `translateY(${(dy * (1 - TOW(u))).toFixed(2)}px)` }));
+    add(e, [{ ...k[0], offset: 0 }, ...k.map((f, i) => ({ ...f, offset: (hold + (ms * i) / (k.length - 1)) / all }))], { duration: all, delay: td, fill: 'forwards' });
+  };
   if (bar) go(bar, bar.offsetHeight + 2, -60, 200);
   const starts = b.parentElement!;
   let below = false, late = 56;
@@ -212,11 +217,29 @@ function partTwo(s: HTMLElement, g: Geo, { b, r }: { b: HTMLElement; r: DOMRect 
   }
 }
 
-let skipNow: (() => void) | null = null;
-/** Straight to Home (120 ms): a tap, a reminder, a shared photo. Nothing when no opening is running. */
-export const skipOpening = () => skipNow?.();
+let skipNow: (() => boolean) | null = null;
+/** Straight to Home (120 ms): a tap, a reminder, a shared photo, Android's Back. False when no opening is running or it was cut short already. */
+export const skipOpening = () => !!skipNow?.();
 /** Is there an opening on this start? Home then has no entrance of its own. */
 export const openingOn = () => !!window.__pqOpening;
+
+/*
+ * "There were no drafts": then no row will come in above the button, and the slide can set off before the list is read. On a slow phone that
+ * answer is stuck behind the drawing of Home's cards and would hold Home back by more than a second. Any change to the drafts sets the note to 0;
+ * a wrong note is caught just before the slide sets off (the button has moved: plain fade).
+ */
+const NO_DRAFTS = 'pq.nodrafts.v1';
+const noDrafts = (v?: boolean) => {
+  try {
+    if (v === undefined) return localStorage.getItem(NO_DRAFTS) === '1';
+    if (v) localStorage.setItem(NO_DRAFTS, '1');
+    else localStorage.setItem(NO_DRAFTS, '0');
+  } catch {
+    // Storage blocked: the list is waited for.
+  }
+  return false;
+};
+bus.addEventListener('change', () => noDrafts(false));
 
 let waiting: (() => void)[] = [];
 /** Runs `f` once the opening is gone (at once when there is none). Until then nobody has seen what is under it. */
@@ -227,6 +250,12 @@ export function startOpening() {
   const boot = window.__pqOpening, s = document.getElementById('opening');
   if (!boot || !s) return;
   boot.taken = true;
+  // Nothing at all is stored yet: the first start, so no drafts either.
+  try {
+    if (!localStorage.length) noDrafts(true);
+  } catch {
+    // Storage blocked.
+  }
   const all: Animation[] = [];
   let over = false, skipped = false, home = false;
   const end = () => {
@@ -252,13 +281,14 @@ export function startOpening() {
   const onResize = () => innerWidth !== width && skip();
   let undoTwo = () => {};
   const skip = () => {
-    if (skipped) return;
+    if (skipped) return false;
     skipped = true;
     // Home is late: remembered, and done when it is there.
     if (home) {
       undoTwo();
       fade(120);
     }
+    return true;
   };
   skipNow = skip;
   s.addEventListener('click', skip);
@@ -273,7 +303,10 @@ export function startOpening() {
     const mo = new MutationObserver(() => there() && mo.disconnect());
     mo.observe(document.getElementById('root')!, { childList: true });
   })
-    .then(() => Promise.race([draftsLoaded(), new Promise((r) => setTimeout(r, 1000))]))
+    .then(() => {
+      const read = draftsLoaded().then((n) => noDrafts(!n));
+      return noDrafts() && button() ? undefined : Promise.race([read, new Promise((r) => setTimeout(r, 1000))]);
+    })
     .catch(() => undefined)
     .then(() => {
       home = true;
