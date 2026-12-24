@@ -1744,8 +1744,9 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     const outer = outerRef.current;
     if (!el) return;
     const m = () => {
-      // every row under the picture: a Creator carousel has two (format, slide chips), and a picture sized past one of them pushes the chips under the sheet
-      const rows = [...(outer?.querySelectorAll<HTMLElement>(':scope > .v2-pager') ?? [])].reduce((n, r) => n + r.offsetHeight, 0);
+      // every row under the picture: a Creator carousel has two (format, slide chips), and the Swipe line is one too; a picture sized past one of
+      // them pushes the chips under the sheet
+      const rows = [...(outer?.querySelectorAll<HTMLElement>(':scope > .v2-pager, :scope > .swp-line') ?? [])].reduce((n, r) => n + r.offsetHeight, 0);
       if (outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - rows - STAGE_PAD });
       else setBox({ w: el.clientWidth, h: el.clientHeight - STAGE_PAD });
     };
@@ -1753,8 +1754,11 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     const ro = new ResizeObserver(m);
     ro.observe(outer ? outer : el);
     if (pagerRef.current) ro.observe(pagerRef.current);
+    // The line wraps to two on a narrow screen.
+    const line = outer?.querySelector(':scope > .swp-line');
+    if (line) ro.observe(line);
     return () => ro.disconnect();
-  }, [carousel, kb, rowHidden]);
+  }, [carousel, kb, rowHidden, !!swpLine]); // eslint-disable-line react-hooks/exhaustive-deps
   // View geometry in design units: a story/puzzle shows the whole frame; a carousel shows one slide with a peek of its neighbours.
   const fz = designSize(d.tpl, layout);
   const sv = stripViewOf(d.tpl.seq?.slideH);

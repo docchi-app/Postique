@@ -3,7 +3,7 @@
  * The first-time user findings, one section per fix (docs/team/features/first-user-a.md).
  *   URL=http://localhost:5173 node qa/first-user-a.mjs [1 2 …]      (dev server or a built site)
  */
-import { addPhotos, home, launch, makeChecker, openCard, readDb, seed } from './drafts-lib.mjs';
+import { addPhotos, home, launch, makeChecker, openCard, photos, readDb, seed } from './drafts-lib.mjs';
 
 const { st, check } = makeChecker();
 const only = process.argv.slice(2);
@@ -77,6 +77,33 @@ async function firstTpl(page) {
   await home(page);
   return id;
 }
+
+const PHONES = [{ w: 360, h: 640 }, { w: 390, h: 844 }];
+const langs = ['en', 'hi'];
+
+/** A post made by Start with your photos, open in the editor. */
+async function startWith(page, n) {
+  await home(page);
+  await page.getByRole('button', { name: /Start with your photos|अपनी फ़ोटो/ }).first().click().catch(() => undefined);
+  await pause(page, 700);
+  await page.locator('input[type=file]').first().setInputFiles(photos.slice(0, n));
+  await page.waitForSelector('.editor.v2 .a-sheet');
+  await pause(page, 3000);
+}
+
+/* #2 the bottom panel does not cover the slide chips. */
+tests[2] = async () => {
+  for (const vp of PHONES)
+    for (const lang of langs)
+      await run({ ...vp, lang }, async (page) => {
+        await startWith(page, 3);
+        const [chips, sheet] = await page.evaluate(() => [
+          Math.max(...[...document.querySelectorAll('.editor.v2 .pchip')].map((e) => e.getBoundingClientRect().bottom)),
+          document.querySelector('.editor.v2 .a-sheet').getBoundingClientRect().top,
+        ]);
+        check(`#2 chips clear of the panel ${vp.w}x${vp.h} ${lang}`, chips <= sheet + 0.5, `chips ${Math.round(chips)}, panel ${Math.round(sheet)}`);
+      });
+};
 
 for (const [k, t] of Object.entries(tests)) if (!only.length || only.includes(k)) await t().catch((e) => check(`#${k} ran`, false, String(e).split('\n')[0]));
 console.log(`\n${st.n - st.bad}/${st.n} passed`);
