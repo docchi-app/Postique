@@ -43,3 +43,4 @@
 - first-time user check A and B · T1 · testers about $1.4 each
 - first-time user check B2 and B3 · T1 · testers $1.8 and $1.7
 - first-time user fixes, Personal part 1 · T2 · sonnet builder $1.9
+- first-time user fixes, Creator c1 part 1 and c2 · T2 · sonnet builders $1.3 and $1.5
