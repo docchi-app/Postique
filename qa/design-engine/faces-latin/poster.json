@@ -1,0 +1,157 @@
+{
+ "schema": 1,
+ "id": "d-try-poster",
+ "name": "Try poster",
+ "nameHi": "poster",
+ "about": "any",
+ "paper": "#C9D5DC",
+ "ink": "#17305A",
+ "accent": "#17305A",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "title",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "Out\nall day",
+      "hinglish": "Out\nall day",
+      "hindi": "Out\nall day"
+     },
+     "x": 24,
+     "y": 96,
+     "w": 312,
+     "size": 92,
+     "face": "poster",
+     "col": "#33202A",
+     "lines": 2,
+     "lead": 0.88
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 240,
+     "w": 360,
+     "h": 210
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "mid",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "Papa,",
+      "hinglish": "Papa,",
+      "hindi": "Papa,"
+     },
+     "x": 24,
+     "y": 396,
+     "w": 312,
+     "size": 104,
+     "face": "poster",
+     "col": "ink",
+     "lines": 1
+    },
+    {
+     "kind": "word",
+     "key": "letter",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "you never\nask, so.",
+      "hinglish": "you never\nask, so.",
+      "hindi": "you never\nask, so."
+     },
+     "x": 24,
+     "y": 270,
+     "w": 312,
+     "size": 32,
+     "face": "serif",
+     "col": "ink",
+     "lines": 2,
+     "italic": true,
+     "lead": 1.05
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 60,
+     "y": 0,
+     "w": 300,
+     "h": 220
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 250
+    },
+    {
+     "kind": "word",
+     "key": "bye",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "we left\naround seven",
+      "hinglish": "we left\naround seven",
+      "hindi": "we left\naround seven"
+     },
+     "x": 24,
+     "y": 330,
+     "w": 312,
+     "size": 40,
+     "face": "poster",
+     "col": "ink",
+     "lines": 2,
+     "lead": 0.95
+    },
+    {
+     "kind": "word",
+     "key": "count",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "₹1,240",
+      "hinglish": "₹1,240",
+      "hindi": "₹1,240"
+     },
+     "x": 24,
+     "y": 420,
+     "w": 312,
+     "size": 30,
+     "face": "poster",
+     "col": "ink",
+     "lines": 1
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "lake-palace",
+  "lake-gold",
+  "lake-haveli"
+ ]
+}

@@ -89,7 +89,8 @@ export type WordPart = {
   min?: number;
   lines?: number;
   up?: boolean;
-  face: 'hand' | 'serif' | 'sans' | 'mono' | 'display';
+  /** The last three are for big titles, one weight, never slanted: see latin.ts. */
+  face: 'hand' | 'serif' | 'sans' | 'mono' | 'display' | 'poster' | 'narrow' | 'finger';
   weight?: number;
   italic?: boolean;
   lead?: number;

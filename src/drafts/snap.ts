@@ -30,6 +30,7 @@ export async function snapshot(d: Draft): Promise<Blob | null> {
       return cut === undefined && !covers ? out : { ...out, cut, covers };
     });
     const input: RenderInput = { ...draftInput(d, true), photos, watermark: false };
+    await d.tpl.ready?.(input.text);
     const f = frameSize(d.tpl, d.grid?.layout);
     const c = document.createElement('canvas');
     c.width = SNAP_W;

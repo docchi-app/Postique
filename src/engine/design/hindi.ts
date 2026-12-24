@@ -14,8 +14,15 @@ const weightOf = (face: WordPart['face'], weight = 400) => (face === 'hand' && w
 
 const got = new Set<string>();
 let version = 0;
-/** Changes when a Hindi face comes in: cards that keep a finished picture draw it again. */
+/** Changes when a Hindi face, or one of latin.ts, comes in: cards that keep a finished picture draw it again. */
 export const hindiVersion = () => version;
+
+/** A face came in (or never will): what was measured or kept with the stand-in is made again. */
+export function redrawn() {
+  version++;
+  // A face added already loaded sends no `loadingdone`.
+  document.fonts.dispatchEvent(new Event('loadingdone'));
+}
 
 async function load(family: Shipped, weight: number) {
   const id = family + weight;
@@ -27,9 +34,7 @@ async function load(family: Shipped, weight: number) {
   }
   if (got.has(id)) return;
   got.add(id);
-  version++;
-  // A face added already loaded sends no `loadingdone`: words measured with the stand-in must be measured again.
-  document.fonts.dispatchEvent(new Event('loadingdone'));
+  redrawn();
 }
 
 /** The partner to draw a Hindi word with, once its file is in. The first ask fetches it. */
