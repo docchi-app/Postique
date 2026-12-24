@@ -537,14 +537,20 @@ export function drawLit(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, 
 const DARK = [24, 18, 46];
 const SHADE = [0.1, 0.09, 0.2];
 const WARM = [1, 0.83, 0.63];
+/** With lights that count the slides: how much brighter a large bulb makes what is near it, and how wide a photo's sides fade, so two photos never butt. */
+const NEAR = 0.5;
+const SIDE = 44;
+/** The small words of a middle slide lie lower than a title: its photo stays clear down to here. */
+const LOW = 300;
+const BLACK = [13, 9, 17];
 type Night = { light: HTMLCanvasElement; more: HTMLCanvasElement; tall: number; veil: HTMLCanvasElement };
 const nights = new Map<string, Night>();
 /** Small maps of a still, from the top of the slide to the foot of its box: the light, what is brighter than the photo itself, and the dark that lies over it. */
-function nightOf(p: PhotoPart, bulbs: Bulb[], x0: number): Night {
+function nightOf(p: PhotoPart, bulbs: Bulb[], x0: number, /** How far its left and right side take to come out of the dark, and where the dark at its foot begins. */ side: [number, number] = [0, 0], from = 262): Night {
   const r = p.lit!;
   const h = p.y + p.h;
   const lamps = bulbs.filter((b) => b.on && b.x > x0 - r && b.x < x0 + p.w + r);
-  const key = JSON.stringify([x0, p.y, p.w, p.h, r, p.shade, lamps]);
+  const key = JSON.stringify([x0, p.y, p.w, p.h, r, p.shade, lamps, side, from]);
   const had = nights.get(key);
   if (had) return had;
   const [nx, ny] = [Math.ceil(p.w / CELL), Math.ceil(h / CELL)];
@@ -555,24 +561,32 @@ function nightOf(p: PhotoPart, bulbs: Bulb[], x0: number): Night {
       const [x, y] = [x0 + ((c + 0.5) / nx) * p.w, ((j + 0.5) / ny) * h];
       let dark = 1;
       let hot = 0;
+      let near = 0;
       for (const b of lamps) {
         // A bulb throws its light down: the pool lies under it, longer than wide.
         dark *= 1 - 0.95 * Math.max(0, 1 - (Math.hypot(b.x - x, (y - b.y - 0.36 * r) * 0.8) / r) ** 2) ** 2;
         hot += pool(Math.hypot(b.x - x, b.y - y));
+        // The large bulb is what a face next to it is seen by.
+        if (b.from !== undefined) near = Math.max(near, NEAR * (b.s - 2) * Math.max(0, 1 - (Math.hypot(b.x - x, b.y - y) / r) ** 2) ** 2);
       }
       const f = 1 - dark;
       SHADE.forEach((s, o) => {
-        const v = s + (WARM[o] - s) * f + [0.34, 0.2, 0.06][o] * Math.min(1.4, hot);
+        const v = (s + (WARM[o] - s) * f) * (1 + near) + [0.34, 0.2, 0.06][o] * Math.min(1.4, hot);
         light.data[q + o] = 255 * Math.min(1, v);
         more.data[q + o] = 255 * (1 - 1 / Math.min(1.5, Math.max(1, v)));
         if (v > 1.03) over = j + 2;
-        veil.data[q + o] = DARK[o];
       });
       light.data[q + 3] = more.data[q + 3] = 255;
-      const foot = p.shade === 'foot' ? 0.95 * ease((y - 262) / 118) : 0.62 * ease((y - 330) / 110);
+      const foot = p.shade === 'foot' ? 0.95 * ease((y - from) / (380 - from)) : 0.62 * ease((y - 330) / 110);
       // The room above the wire is dark too, and black in a photo is not black at night.
       const up = 0.88 * ease((p.y + 6 - y) / (p.y * 0.6 + 1)) * (1 - 0.45 * Math.min(1, hot));
-      veil.data[q + 3] = 255 * (1 - (1 - foot) * (1 - up) * (1 - 0.3 * (1 - f)));
+      const [l, e] = side.map((s, o) => (s ? 1 - ease((o ? x0 + p.w - x : x - x0) / s) : 0));
+      const edge = Math.max(l, e);
+      const room = 1 - (1 - foot) * (1 - up) * (1 - 0.3 * (1 - f));
+      const all = 1 - (1 - room) * (1 - edge);
+      // The sides go to the black of a night photo, not to the lighter dark of the room: two of them side by side would be a violet post.
+      DARK.forEach((d, o) => (veil.data[q + o] = edge ? (d * room + BLACK[o] * edge * (1 - room)) / all : d));
+      veil.data[q + 3] = 255 * all;
     }
   const small = (d: ImageData) => {
     const cv = Object.assign(document.createElement('canvas'), { width: nx, height: ny });
@@ -607,7 +621,7 @@ function drawNight(ctx: CanvasRenderingContext2D, t: Thread, still: PhotoPart, i
   else photo();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (seam > y0) (t.each && img && !img.ph ? skyAbove(ctx, img, x0, y0, w, seam, m.a) : roomAbove(ctx, x0, y0, w, seam));
-  const { light, more, tall: hot, veil } = nightOf(p, allBulbs(t, n, i - 2, i + 2), left);
+  const { light, more, tall: hot, veil } = nightOf(p, allBulbs(t, n, i - 2, i + 2), left, t.each ? [left > 0 ? SIDE : 0, left + p.w < n * W ? SIDE : 0] : undefined, t.each && i > 0 && i < n - 1 ? LOW : undefined);
   const lay = (map: HTMLCanvasElement, mode: GlobalCompositeOperation, down = tall) => {
     ctx.globalCompositeOperation = mode;
     ctx.imageSmoothingEnabled = false;

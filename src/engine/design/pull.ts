@@ -56,6 +56,14 @@ function trim(p: FreePart): FreePart | undefined {
   const w = Math.min(360, p.x + p.w) - x;
   return w < NARROW ? undefined : { ...p, x, w };
 }
+/** A full `night` still beside a slide it was not drawn with: it ends at the join when that slide has a photo there, and fills its slide when the still that had the rest is gone. */
+function stillAt(p: FreePart, side: -1 | 1, other: FreePart[]): FreePart {
+  if (p.kind !== 'photo' || !p.night || p.frame !== 'full') return p;
+  const [x0, x1] = [p.x, p.x + p.w];
+  if (side > 0 ? x1 > 362 : x0 < -2) return other.some((o) => o.kind === 'photo') ? (trim(p) ?? p) : p;
+  if (side > 0 ? x1 < 358 : x0 > 2) return side > 0 ? { ...p, w: 360 - x0 } : { ...p, x: 0, w: x1 };
+  return p;
+}
 /** The words and photos of the neighbour on `side`, in this slide's own places. */
 const beside = (side: -1 | 1, keep: Area[]) => keep.map((k) => ({ ...k, x0: k.x0 + side * 360, x1: k.x1 + side * 360 }));
 
@@ -96,6 +104,7 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
   for (const [side, other, far] of [[-1, prev, next], [1, next, prev]] as const) {
     // The neighbour it was drawn with: as the designer made it.
     if (!other || other.at === at + side) continue;
+    out = out.map((p) => stillAt(p, side, other.parts));
     const keep = beside(side, keepOf(other.parts));
     // On the other side: a neighbour it was drawn with may be crossed as before, but no more of its words covered.
     const designed = far?.at === at - side;

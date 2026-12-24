@@ -182,7 +182,7 @@
     "lead": [
      180,
      96,
-     3
+     2.6
     ]
    }
   ],
@@ -191,17 +191,17 @@
     [
      64,
      40,
-     18
+     12
     ],
     [
      188,
      34,
-     20
+     12
     ],
     [
      300,
      30,
-     16
+     12
     ]
    ],
    "bulbs": [
@@ -231,7 +231,7 @@
      "y": 62,
      "w": 360,
      "h": 388,
-     "lit": 250,
+     "lit": 330,
      "night": true,
      "shade": "foot",
      "zoom": 1
@@ -308,7 +308,32 @@
      "w": 512,
      "h": 390,
      "lit": 330,
-     "night": true
+     "night": true,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "e",
+     "text": {
+      "en": "nobody is\ngoing home",
+      "hinglish": "koi ghar\nnahi ja raha"
+     },
+     "plain": {
+      "en": "nobody is\ngoing home",
+      "hinglish": "koi ghar\nnahi ja raha"
+     },
+     "x": 76,
+     "y": 394,
+     "w": 260,
+     "size": 23,
+     "face": "sans",
+     "lines": 2,
+     "lead": 1.12,
+     "count": [
+      24,
+      419,
+      42
+     ]
     }
    ]
   },
@@ -355,12 +380,15 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "thin",
-     "x": 80,
-     "y": 116,
-     "w": 200,
-     "h": 262,
-     "lit": 300
+     "frame": "full",
+     "x": 0,
+     "y": 60,
+     "w": 360,
+     "h": 390,
+     "lit": 300,
+     "night": true,
+     "shade": "foot",
+     "zoom": 1
     },
     {
      "kind": "word",
@@ -394,9 +422,9 @@
      "kind": "photo",
      "frame": "full",
      "x": 0,
-     "y": 60,
+     "y": 78,
      "w": 360,
-     "h": 390,
+     "h": 372,
      "lit": 420,
      "night": true,
      "shade": "foot"
@@ -425,16 +453,6 @@
   }
  ],
  "added": [
-  {
-   "text": {
-    "en": "nobody is\ngoing home",
-    "hinglish": "koi ghar\nnahi ja raha"
-   },
-   "plain": {
-    "en": "nobody is\ngoing home",
-    "hinglish": "koi ghar\nnahi ja raha"
-   }
-  },
   {
    "text": {
     "en": "five minutes,\nthey said",
