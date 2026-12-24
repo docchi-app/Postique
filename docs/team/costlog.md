@@ -41,3 +41,4 @@
 - brand kit round 3b, loader · T2 · designer $2.3
 - Start with your photos merged and live · lead
 - first-time user check A and B · T1 · testers about $1.4 each
+- first-time user check B2 and B3 · T1 · testers $1.8 and $1.7
