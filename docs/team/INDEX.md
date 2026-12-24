@@ -37,7 +37,8 @@
 | Native iOS/Android apps via Capacitor, native plugins, platform polish | features/capacitor-app.md | P0 merged, owner device test | – | 2026-12-14 |
 | Native UX research: sheets, back, safe areas, haptics, press, web giveaways | research/native-ux.md | research | – | 2026-12-14 |
 | Future native app tech stack (React Native, Expo, Skia, Media3, Supabase, RevenueCat), pricing | future-stack.md | planned | – | 2026-12-14 |
-- features/engines.md: where the Carousel, Reels and Music engines stand, how they join, order (D-117, on hold)
+- features/engines.md: where the Carousel, Reels and Music engines stand, how they join, order (D-117; beats next after the brand, D-120, D-121)
+- features/brand-kit.md (on design/brand-kit): the approved icon, opening, loaders, captions; scope in features/brand-kit-brief.md
 - features/reels-v1.md: Reels wave V1, beat sync, length choice, photos + video clips plan (D-046)
 - features/music.md: music end to end (sources, editor music bar, transitions, audio export, trending clips, look rollout) (D-047, D-048)
 - features/music-r1.md: build specs W1 (Home look + tab bar, flag) and W2 (beat engine, Short/Long, transitions), W3 outline

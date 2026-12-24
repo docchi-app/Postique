@@ -1,29 +1,25 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 23:35 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-25 00:05 IST. Lead: #16 (session id: see the line below once it starts). Before: #15 session_01DKV8riVgfU8UeVER97FWnd.
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, morning)
-- **Owner, 24 Dec ~23:45 IST: when lead #15 has finished the work in hand (brand page round 5, leftover bugs batch 1), save and rotate to a new lead session on Opus, high effort.** Start nothing else in #15.
-- **For lead #16, side by side:** (1) brand kit into the app once the owner says yes to the flash; (2) music beats, D-120: read features/engines.md pick-up notes, research/reels-engine-plan.md (da/reels-engine) and research/study-music-engine.md (study/music-engine), then spec → Plan DA → build. Owner asked for 15 to 20 real songs for testing; the 24 songs measured in the study are the start until then.
-- **Brand kit (D-113 to D-116)**: round 6 page sent to the owner 24 Dec ~23:58 IST (round 5 flash was a plain lime block, owner: does not look like a flash; now three bursts of light off the cut corner of the P) (design/brand-kit, no child running, checked: opening, slow phone, loaders, icon, choices; no real phone). Lime and all four replacements: yes (D-119). Waiting: the owner sees the flash on the P. NOTHING goes into the app before the yes. Then 3 sessions: icons + launch (new APK), loaders + captions + /brand, wiring + opening. "Through the P" kept in mockups/brand-kit/through-the-p.html.
+## Running (25 Dec)
+- **Order (D-121): 1. brand kit into the app, ASAP. 2. Then the beats engine (D-120).** Leftover bugs batch 1 finishes beside it.
+- **1. Brand kit: the owner said yes to the flash on 25 Dec ("Lets keep it"), and yes to lime and all four replacements (D-119). Cleared for the app.** Source of truth: design/brand-kit, mockups/brand-kit/index.html, docs/team/features/brand-kit.md (Round 6 at the top; round 5 loaders; round 4 opening from 500 ms) and brand-kit-brief.md for scope: wire only the four existing waits (list, open, export, save); ask before a new dependency or anything outside the brief. Not started. Three sessions: (a) icons + launch, needs a new APK: public/favicon.svg, 15 mipmap ic_launcher*.png, mipmap-anydpi-v26 xml, values/ic_launcher_background.xml, 11 splash.png, values/styles.xml, index.html; (b) loaders + captions + /brand; (c) wiring + opening + Home logo + notification icon. The page was never seen on a real phone. No png on code branches is the usual rule; the icon and splash files are the exception, they are the product.
+- **2. Beats engine, after the brand:** features/engines.md pick-up notes, research/reels-engine-plan.md (da/reels-engine), research/study-music-engine.md (study/music-engine); spec, Plan DA, build. Better beats on real songs first, then automatic cuts. The owner sees and hears it before main. Asked the owner for 15 to 20 real songs (testing only); start with the 24 measured in the study.
 - **LIVE 24 Dec (main ea00702c): Start with your photos**, reminder tap swap, deleted-photo export, saved-draft fixes. Site and counter deploys passed; Android run 51617581634 all passed. Not checked: real phone, real faces, "You placed them all" by eye. Weak: window-seat and hold-my-hand at 3 photos (owner asked: only from 4 photos?), two-days-udaipur and just-one-photo repeat a photo at 4. Small: "1 images" in the save sheet. Trap: use a fresh vite server after a merge.
 - **LIVE 24 Dec (main 4d0e4fc5): first-time-user fixes.** Site and counter deploys passed. Android run 51638032235: all passed (transcode too) but `touch`. `touch` failed there on our own script (selector had two colons), fixed in android/ci/touch.sh, not yet run: the next Android run must show it green. Not checked: real phone. Next: the owner's phone pass.
-- **Leftover bugs, batch 1** (features/leftovers-1.md + -da.md): Plan DA done; builders on fix/left-a and fix/left-b since 24 Dec 23:40 IST. Then Review DA, one push to main. A3 decided (D-119), given to builder A.
-- **Live (24 Dec, 13:00 IST)**: faster app start (features/home-start-handoff.md; CI emulator skipped frames per start about 1,060 -> 600, R1 was 475), pinch from the rim of a round photo, Save follows the Video / Photo chips. Android run 51532458714 on fix/home-start: notify, touch, sharein passed. Not checked: real phone, iOS; fast scroll stalls 47 -> 57 in 3 runs, maybe noise. Left: cards on screen still paint stand-ins for slides out of view (needs cover(), which saves share). Story / Post tiles ignore the chips when a Status is on screen.
+- **Leftover bugs, batch 1** (features/leftovers-1.md + -da.md), both branches running:
+  - fix/left-a: A4, A2, A1 built @ 553d16c (features/left-a-handoff.md on the branch); builder A2 session_01DKV8rkPWPm7kGW68J9Dsu1 (sonnet medium) does A3, moves the "Another design" message to the sheet's status line (it covered the card's words), and runs drafts.mjs and drafts-perf.mjs alone, which never finished.
+  - fix/left-b: B3 and A5 pushed @ c59c83b, B1, B2, B5 hint in work; builder B session_01DKV8rizuZcLGvc7Q7msxkp (sonnet medium).
+  - Then: Review DA (opus medium) on both joined, fixes, checks, one push to main, Pages + Android run (`touch` must be green now), tell the owner, archive the sessions.
 - After that: 7 owner's phone pass (features/design-composer-spec.md). Carousel batch 2 is ON HOLD (D-112), do not start it. Next after start-with-photos: full-app check as a first-time user, then the fixes it finds. Before batch 2: the judge's lookalike rule compares photo boxes only.
-Live: **feat/next is on main** (24 Dec morning; moving words on carousels and in Creator + the six design carousels, D-108). Checked on the same app code: tsc, build, check, ids, old, joins, drag, late-faces, app-saves, word-drag, word-edges, undo, word-carousels. Not checked: a real phone, Hindi joins.
 - Android `sharein` can go red on any branch: "ANR ... FocusEvent" on opening again after the process died (features/return-freeze-handoff.md; same on main; cause not proven). Next: owner's phone: open cold, Home within 5 s, reopen. With the next android.yml change, save /data/anr in the sharein artifact.
-- **Live too (24 Dec, midday): Status save fix and the eight kept carousels** (D-108; Open today and Jharokha left out). Full round passed on feat/batch1-live @ b529c1f; joins 0. Not checked: real phone, Hindi read by a native.
 - Studio kit kept apart: feat/studio-kit @ 54624f0 (frames, taste.md: write the owner's marks there).
 Notes: owner-test-list.md; state of word moving in features/edit-place-handoff.md. In Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read. Not tested: Share and the silent copy with late faces.
 Open: painting only the slide itself halves saving time but changes pixels on 4 of 8 designs; measure first. Live designs are frozen: changed photo spots or word keys need a new id.
-
-## Done 23 Dec, on main
-Editor taps (fix/editor-taps @ 228cb11): slide chips stay put after adding a slide; a tap opens the nearest words.
-Reel fixes (feat/reel-fixes @ 9825dc7c): Photo size, Motion, last page, notes and play button no longer overlap, preview length equals the file, Status adds no song (D-090), AUTO off the frame name. qa/reel-phone.mjs 36/36. music-editor 2, drafts-reel 3 and drafts AC1 fail on main before it too.
 
 ## Photo carousels batch 1 (D-100), on main 23 Dec
 12 designs, ids w5-*, merged from feat/carousels-1 @ 6dd02c7 with the owner's OK.
@@ -46,7 +42,7 @@ By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd 
 - "Remember products" is dropped (D-098).
 
 ## Waiting on the owner (none blocking)
-- Engines (Carousel, Reels, Music): saved in features/engines.md, item 1 (beats) starts with lead #16 (D-120), the rest ON HOLD (D-117).
+- Engines (Carousel, Reels, Music): saved in features/engines.md, item 1 (beats) comes after the brand kit (D-120, D-121), the rest ON HOLD (D-117).
 - Birthday (D-099): picks from the 8 mockups (design/birthday 6c4d98b); own frame: build in the app, bring a picture, or both. Then Design DA → build. Samples show people, never animals.
 
 ## Next (D-069)
