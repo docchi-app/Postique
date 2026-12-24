@@ -3,7 +3,7 @@
  * Photo sheet header at 320, 360 and 390 (leftovers B1): the whole title, and every button 44 px or more.
  * Against the dev server: URL=http://localhost:5199 node qa/sheet-title.mjs   (OUT=<dir outside the repo> writes shots)
  */
-import { addPhotos, launch, makeChecker, openCard, URL_ } from './drafts-lib.mjs';
+import { addPhotos, launch, makeChecker, openCard, photos, URL_ } from './drafts-lib.mjs';
 
 const { st, check } = makeChecker();
 const measure = (page) =>
@@ -21,7 +21,7 @@ const measure = (page) =>
     };
   });
 
-for (const w of [320, 360, 390])
+for (const w of process.env.ONLY === 'start' ? [] : [320, 360, 390])
   for (const lang of ['en', 'hi'])
     for (const kind of ['story', 'carousel']) {
       const { page, errors, close } = await launch({ w, h: w === 390 ? 844 : 640, lang, dpr: process.env.OUT ? 2 : 1 });
@@ -61,5 +61,26 @@ for (const w of [320, 360, 390])
       check(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
       await close();
     }
+// "Start with your photos", more photos than the post holds: the title has a small line under it ("5 in, 11 not used")
+for (const lang of ['en', 'hi']) {
+  const { page, errors, close } = await launch({ w: 320, h: 640, lang, dpr: process.env.OUT ? 2 : 1 });
+  await page.goto(URL_);
+  await page.waitForSelector('.grid .card');
+  await page.locator('input[data-start-photos]').first().setInputFiles(photos.slice(0, 5));
+  await page.waitForSelector('.editor.v2 .a-sheet', { timeout: 30000 });
+  await page.waitForTimeout(2000);
+  await page.locator('.editor input[type=file][multiple]:not([data-start-photos])').first().setInputFiles(photos.slice(5));
+  await page.waitForTimeout(4000);
+  const tool = page.locator('.v2-bar .v2-tool').first();
+  if (!(await tool.evaluate((e) => e.classList.contains('on')))) await tool.click();
+  await page.waitForFunction(() => document.querySelector('.a-title small') && !document.querySelector('.a-undo'), null, { timeout: 20000 }).catch(() => {});
+  const m = await measure(page);
+  const has = await page.locator('.a-title small').count();
+  check(`320 ${lang} start with photos: the small line shows`, has === 1, m.title);
+  check(`320 ${lang} start with photos: title and small line whole, buttons 44 px`, m.cut.length === 0 && !m.small.length && !m.out, `${m.title} | ${m.cut.join(' ; ')}`);
+  if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/title-320-${lang}-start.png` });
+  check(`320 ${lang} start with photos: no page errors`, errors.length === 0, errors.join(' | '));
+  await close();
+}
 console.log(`${st.n - st.bad}/${st.n}`);
 process.exit(st.bad ? 1 : 0);
