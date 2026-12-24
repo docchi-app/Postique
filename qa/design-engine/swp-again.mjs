@@ -52,7 +52,8 @@ async function open(lang = 'en') {
     set: async (x) => (await page.evaluate((x) => window.t.set(x), x), await page.waitForTimeout(400)),
     btn: (i) => page.locator('.swp-two:visible .swp-b').nth(i),
     rest: async () => { await page.waitForTimeout(60); await page.waitForFunction(() => !document.querySelector('.swp-b[aria-busy=true], .swp-line [aria-busy=true]'), null, { timeout: 30000 }); await page.waitForTimeout(300); },
-    press: async (i) => { await page.evaluate(() => (window.said = [])); await p.btn(i).evaluate((b) => b.click()); await p.rest(); return page.evaluate(() => window.said.join(' / ')); },
+    // A chosen photo hides the buttons in the half sheet: it is let go first.
+    press: async (i) => { const on = page.locator('.h-panel.hz .h-thumb.on'); if (await on.count()) { await on.first().evaluate((b) => b.click()); await page.waitForTimeout(300); } await page.evaluate(() => (window.said = [])); await p.btn(i).evaluate((b) => b.click()); await p.rest(); return page.evaluate(() => window.said.join(' / ')); },
     top: async (n) => (await page.locator(`.v2-top button[aria-label="${n}"]`).click(), await page.waitForTimeout(500), p.state()),
     line: async () => ((await page.locator('.swp-line').count()) ? page.locator('.swp-line').innerText() : ''),
   };
@@ -126,6 +127,9 @@ const parts = {
     const thumbs = p.page.locator('.h-panel.hz .h-thumb:not(.spare)');
     await thumbs.nth(slot).click();
     await p.page.waitForTimeout(400);
+    const low = await p.page.evaluate(() => [Math.max(...[...document.querySelectorAll('.h-panel.hz > *')].map((x) => x.getBoundingClientRect().bottom)), document.querySelector('.v2-bar').getBoundingClientRect().top].map(Math.round));
+    check('b: a photo chosen: its actions fit in the half sheet', low[0] <= low[1] + 1 && !(await p.page.locator('.h-panel.hz .swp-two').count()), low.join());
+    if (SHOTS) await p.page.screenshot({ path: `${SHOTS}/selected.png` });
     const [fc] = await Promise.all([p.page.waitForEvent('filechooser'), p.page.locator('.h-actions .chip:visible').first().click()]);
     await fc.setFiles(photos[20]);
     await p.page.waitForTimeout(1500);

@@ -2431,7 +2431,8 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
           )}
         </div>
       )}
-      {swpButtons}
+      {/* With a photo chosen its own actions take this place: both rows do not fit in the half sheet. */}
+      {!(sel !== null && d.raw[sel]) && swpButtons}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </>
   );
