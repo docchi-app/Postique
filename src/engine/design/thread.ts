@@ -2,8 +2,10 @@
  * The thread of a design: a cord, road, ribbon or stitch that runs through every slide.
  * Its points are one slide's worth and are repeated, so it meets itself at every join, however many slides there are.
  * The line is a cubic spline that closes on itself: same height, slope and bend on both sides of a join.
- * It is painted once per frame over the whole strip, after the grounds and sheets and before the first print. All of its pattern
- * (twist, dashes, stitches) fits a whole number of times in one slide, so slide 7 has the pixels of slide 2.
+ * All of its pattern (twist, dashes, stitches) fits a whole number of times in one slide. So one slide's piece is painted, on a canvas of its own
+ * that is a little wider than the slide, and stamped on every slide: slide 7 has the pixels of slide 2. Painted as one long line it did not: the
+ * canvas's own edge and the smoothing far along the strip changed single pixels at the joins.
+ * It is stamped after the grounds and sheets and before the first print.
  */
 import { areaOf, meet } from './pull';
 import type { FreePart, Light, PhotoPart, Thread } from './types';
@@ -180,13 +182,6 @@ const tone = (col: string, k: number) => {
   const to = k > 0 ? [255, 252, 244] : [28, 18, 14];
   return `rgb(${rgb(col).map((c, i) => Math.round(c + (to[i] - c) * Math.abs(k))).join(',')})`;
 };
-
-/** The slides the canvas shows, one more on each side: a line that starts at a canvas edge would have an end there. */
-function seen(ctx: CanvasRenderingContext2D, n: number) {
-  const m = ctx.getTransform();
-  const k = m.a || 1;
-  return [Math.max(-1, Math.floor(-m.e / k / W) - 1), Math.min(n, Math.ceil((ctx.canvas.width - m.e) / k / W))];
-}
 
 /** The line moved sideways by `off` (down is positive), as one path over slides `from` to `to`. */
 function along(ctx: CanvasRenderingContext2D, line: Line, [from, to]: number[], off = 0, dx = 0, dy = 0) {
@@ -391,44 +386,87 @@ function stitch(ctx: CanvasRenderingContext2D, line: Line, span: number[], t: Th
 
 const KINDS = { cord, road, ribbon, stitch };
 
-function body(ctx: CanvasRenderingContext2D, line: Line, span: number[], t: Thread, { col, lamp }: Ink) {
-  ctx.lineCap = 'butt';
-  ctx.lineJoin = 'round';
-  KINDS[t.kind](ctx, line, span, t, col, lamp);
+type Layer = 'shadow' | 'body';
+type Tile = { cv: HTMLCanvasElement; /** Where its top stands, in pixels from the slide's. */ top: number };
+/** Pixels painted past the slide on each side, so no edge of the canvas lies on a join. */
+const PAST = 16;
+const tiles = new WeakMap<Thread, Map<string, Tile>>();
+
+/** One slide's piece of the thread at `k` by `ky` pixels per unit. `at`, `low`: how far its left and top edge stand from a whole pixel, 0 to 1. */
+function tileOf(t: Thread, layer: Layer, ink: Ink, [k, ky]: [number, number], at: number, low: number): Tile {
+  let had = tiles.get(t);
+  if (!had) tiles.set(t, (had = new Map()));
+  const key = [layer, ink.col, ink.lamp?.dx, ink.lamp?.dy, ink.lamp?.soft, k, ky, at, low].join();
+  const old = had.get(key);
+  if (old) return old;
+  const line = lineOf(t);
+  const ys = line.pts.map((p) => p.y);
+  const room = t.width * 1.6 + 30;
+  const top = Math.floor((Math.min(...ys) - room) * ky);
+  const cv = document.createElement('canvas');
+  cv.width = Math.ceil(W * k) + 1 + 2 * PAST;
+  cv.height = Math.ceil((Math.max(...ys) + room) * ky) + 1 - top;
+  const g = cv.getContext('2d')!;
+  g.setTransform(k, 0, 0, ky, PAST + at, low - top);
+  g.lineCap = 'butt';
+  g.lineJoin = 'round';
+  // One slide more on each side: a line that starts at the join would have an end there.
+  if (layer === 'body') KINDS[t.kind](g, line, [-1, 1], t, ink.col, ink.lamp);
+  else castShadow(g, line, [-1, 1], t, ink.lamp);
+  // A few sizes are in use at once (the preview, the slide row, a saved picture); a slide that is not a whole number of pixels wide needs more.
+  if (had.size > 11) {
+    const [first, { cv: gone }] = had.entries().next().value!;
+    had.delete(first);
+    // Its memory goes back at once, not when the browser gets round to it.
+    gone.width = gone.height = 0;
+  }
+  const tile = { cv, top };
+  had.set(key, tile);
+  return tile;
+}
+
+/** One layer of the thread on slides `from` to `to`, as far as the canvas shows them. The canvas is only ever moved and scaled, never turned, here. */
+function stamp(ctx: CanvasRenderingContext2D, t: Thread, layer: Layer, ink: Ink, m: DOMMatrix, from: number, to: number) {
+  const k = m.a;
+  /** Finer than a thousandth of a pixel is only rounding. */
+  const tidy = (v: number) => Math.round(v * 1024) / 1024;
+  const edge = (i: number) => tidy(m.e + i * W * k);
+  const down = Math.floor(tidy(m.f));
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = from; i <= to; i++) {
+    const x = Math.floor(edge(i));
+    const w = Math.floor(edge(i + 1)) - x;
+    if (x >= ctx.canvas.width || x + w <= 0) continue;
+    const { cv, top } = tileOf(t, layer, ink, [k, m.d], edge(i) - x, tidy(m.f) - down);
+    ctx.drawImage(cv, PAST, 0, w, cv.height, x, down + top, w, cv.height);
+  }
+  ctx.restore();
 }
 
 /** The whole thread as far as the canvas shows it, on a strip of `n` slides. */
 export function drawThread(ctx: CanvasRenderingContext2D, t: Thread, n: number, ink: Ink) {
-  const line = lineOf(t);
-  const span = seen(ctx, n);
-  if (span[1] < span[0]) return;
-  ctx.save();
-  if (t.kind !== 'stitch') castShadow(ctx, line, span, t, ink.lamp);
-  body(ctx, line, span, t, ink);
-  ctx.restore();
+  const m = ctx.getTransform();
+  if (t.kind !== 'stitch') stamp(ctx, t, 'shadow', ink, m, 0, n - 1);
+  stamp(ctx, t, 'body', ink, m, 0, n - 1);
 }
 
 /** The thread again, on top of this photo only (`over`). `x`: where its slide starts. */
 export function drawOver(ctx: CanvasRenderingContext2D, t: Thread, n: number, p: PhotoPart, x: number, ink: Ink, shape: (g: CanvasRenderingContext2D, grow: number) => void) {
-  const line = lineOf(t);
-  const span = seen(ctx, n);
-  if (span[1] < span[0]) return;
-  const inside = (grow: number, draw: () => void) => {
+  const m = ctx.getTransform();
+  const inside = (grow: number, layer: Layer) => {
     ctx.save();
-    const [cx, cy] = [x + p.x + p.w / 2, p.y + p.h / 2];
-    ctx.translate(cx, cy);
+    ctx.translate(x + p.x + p.w / 2, p.y + p.h / 2);
     ctx.rotate(p.rot ?? 0);
     ctx.beginPath();
     shape(ctx, grow);
     ctx.clip();
-    ctx.rotate(-(p.rot ?? 0));
-    ctx.translate(-cx, -cy);
-    draw();
+    stamp(ctx, t, layer, ink, m, 0, n - 1);
     ctx.restore();
   };
-  if (t.kind !== 'stitch') inside(0, () => castShadow(ctx, line, span, t, ink.lamp));
+  if (t.kind !== 'stitch') inside(0, 'shadow');
   // A little past the photo's edge, or the edge would show through as a hairline. The thread there is the same thread.
-  inside(1.5, () => body(ctx, line, span, t, ink));
+  inside(1.5, 'body');
 }
 
 /* ── Pegs ──────────────────────────────────────────────────────────────────────────────────────────────── */
