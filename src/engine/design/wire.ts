@@ -520,7 +520,7 @@ function nightOf(p: PhotoPart, bulbs: Bulb[], x0: number): Night {
       light.data[q + 3] = more.data[q + 3] = 255;
       const foot = p.shade === 'foot' ? 0.95 * ease((y - 262) / 118) : 0.62 * ease((y - 330) / 110);
       // The room above the wire is dark too, and black in a photo is not black at night.
-      const up = 0.72 * ease((p.y + 6 - y) / (p.y * 0.8 + 1)) * (1 - 0.6 * Math.min(1, hot));
+      const up = 0.88 * ease((p.y + 6 - y) / (p.y * 0.6 + 1)) * (1 - 0.45 * Math.min(1, hot));
       veil.data[q + 3] = 255 * (1 - (1 - foot) * (1 - up) * (1 - 0.3 * (1 - f)));
     }
   const small = (d: ImageData) => {

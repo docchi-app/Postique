@@ -219,10 +219,10 @@
      "y": 50,
      "w": 360,
      "h": 400,
-     "lit": 205,
+     "lit": 250,
      "night": true,
      "shade": "foot",
-     "zoom": 1.35
+     "zoom": 1
     },
     {
      "kind": "word",
@@ -252,20 +252,20 @@
      "kind": "photo",
      "frame": "full",
      "x": 0,
-     "y": 30,
+     "y": 60,
      "w": 360,
-     "h": 420,
-     "lit": 220,
+     "h": 390,
+     "lit": 270,
      "night": true,
      "shade": "foot",
-     "zoom": 1.05
+     "zoom": 1
     },
     {
      "kind": "word",
      "key": "a",
      "text": {
-      "en": "someone found\nthe switch",
-      "hinglish": "kisi ko switch\nmil gaya"
+      "en": "someone found\nthe pasta",
+      "hinglish": "kisi ko pasta\nmil gaya"
      },
      "plain": {
       "en": "someone found\nthe switch",
@@ -292,10 +292,10 @@
      "kind": "photo",
      "frame": "full",
      "x": 0,
-     "y": 40,
+     "y": 60,
      "w": 360,
-     "h": 410,
-     "lit": 200,
+     "h": 390,
+     "lit": 330,
      "night": true
     }
    ]
@@ -306,21 +306,10 @@
      "kind": "photo",
      "frame": "thin",
      "x": 0,
-     "y": 64,
-     "w": 130,
-     "h": 386,
-     "lit": 190,
-     "night": true,
-     "shade": "foot"
-    },
-    {
-     "kind": "photo",
-     "frame": "thin",
-     "x": 122,
-     "y": 64,
-     "w": 434,
-     "h": 386,
-     "lit": 190,
+     "y": 76,
+     "w": 720,
+     "h": 374,
+     "lit": 340,
      "night": true,
      "shade": "foot"
     },
@@ -353,17 +342,6 @@
   {
    "parts": [
     {
-     "kind": "photo",
-     "frame": "full",
-     "x": 0,
-     "y": 64,
-     "w": 360,
-     "h": 386,
-     "lit": 210,
-     "night": true,
-     "shade": "foot"
-    },
-    {
      "kind": "word",
      "key": "c",
      "text": {
@@ -395,9 +373,9 @@
      "kind": "photo",
      "frame": "full",
      "x": 0,
-     "y": 40,
+     "y": 60,
      "w": 360,
-     "h": 410,
+     "h": 390,
      "lit": 420,
      "night": true,
      "shade": "foot"
@@ -426,14 +404,10 @@
   }
  ],
  "samples": [
-  "call-her-laugh",
-  "hands-over-hands",
-  "call-them-wave",
-  "call-her-look",
-  "call-them-dance",
-  "call-her-sofa",
-  "call-them-table",
-  "call-them-laptop",
-  "sparkler"
+  "night-she-stands",
+  "night-pasta",
+  "night-girl-gran",
+  "night-toast",
+  "night-pour"
  ]
 }

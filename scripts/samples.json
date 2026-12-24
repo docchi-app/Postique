@@ -1948,5 +1948,75 @@
       "y": 0.55
     },
     "alt": "Mother and two children from behind, walking to a new house"
+  },
+  {
+    "id": "night-she-stands",
+    "page": "https://www.pexels.com/photo/a-woman-in-gray-zip-up-jacket-standing-in-front-of-people-sitting-at-table-holding-glass-of-wine-5638817/",
+    "photographer": "Askar Abayev",
+    "handle": "@askar-abayev",
+    "license": "Pexels License",
+    "fetched": "2026-12-24",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.42,
+      "y": 0.27
+    },
+    "alt": "A woman stands at a dinner table at night under a string of bulbs, a glass in her hand, laughing"
+  },
+  {
+    "id": "night-pasta",
+    "page": "https://www.pexels.com/photo/boy-having-pasta-during-family-dinner-5638838/",
+    "photographer": "Askar Abayev",
+    "handle": "@askar-abayev",
+    "license": "Pexels License",
+    "fetched": "2026-12-24",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.48,
+      "y": 0.36
+    },
+    "alt": "A boy in a red hat eats spaghetti by candlelight"
+  },
+  {
+    "id": "night-girl-gran",
+    "page": "https://www.pexels.com/photo/loving-family-chatting-during-dinner-in-garden-5638828/",
+    "photographer": "Askar Abayev",
+    "handle": "@askar-abayev",
+    "license": "Pexels License",
+    "fetched": "2026-12-24",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.28
+    },
+    "alt": "A girl laughs with an older woman at a dinner table at night"
+  },
+  {
+    "id": "night-toast",
+    "page": "https://www.pexels.com/photo/cheerful-family-toasting-during-evening-dinner-5638749/",
+    "photographer": "Askar Abayev",
+    "handle": "@askar-abayev",
+    "license": "Pexels License",
+    "fetched": "2026-12-24",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.35
+    },
+    "alt": "A family leans over a dinner table in the evening and touches glasses"
+  },
+  {
+    "id": "night-pour",
+    "page": "https://www.pexels.com/photo/cheerful-family-having-party-in-backyard-5638676/",
+    "photographer": "Askar Abayev",
+    "handle": "@askar-abayev",
+    "license": "Pexels License",
+    "fetched": "2026-12-24",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.28
+    },
+    "alt": "A woman pours a drink for an older woman at a table full of candles, both laughing"
   }
 ]

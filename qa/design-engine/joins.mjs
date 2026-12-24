@@ -2,7 +2,7 @@
 /* Every add and remove of a middle slide, on every design: after pulling back, does a print still cover a neighbour's words or main photo,
    or lie over its prints more than the design as drawn does? Also: does "+" always give a slide with a photo spot while there is one to give? */
 import { readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { FILES } from './files.mjs';
@@ -48,7 +48,9 @@ try {
     if (hit) bad++;
     console.log(`${hit ? 'FAIL' : 'ok  '} ${what}: ${hit ? 'covers a neighbour' : 'covers no words'}`);
   }
-  for (const f of FILES) {
+  // Files given by hand (a proof is in no design folder) are read in place of the usual list.
+  const given = process.argv.slice(2).filter((a) => a.endsWith('.json')).map((a) => resolve(a));
+  for (const f of given.length ? given : FILES) {
     const slides = JSON.parse(readFileSync(f, 'utf8')).slides.map((s, at) => ({ at, parts: expand(s.parts) }));
     const n = slides.length;
     if (n < 3) continue;

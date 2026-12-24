@@ -596,5 +596,30 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
  "home-arrive": {
   "by": "Fotografías inmobiliarias",
   "page": "https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA"
+ },
+ "night-she-stands": {
+  "by": "Askar Abayev",
+  "page": "https://www.pexels.com/photo/a-woman-in-gray-zip-up-jacket-standing-in-front-of-people-sitting-at-table-holding-glass-of-wine-5638817/",
+  "licence": "Pexels License"
+ },
+ "night-pasta": {
+  "by": "Askar Abayev",
+  "page": "https://www.pexels.com/photo/boy-having-pasta-during-family-dinner-5638838/",
+  "licence": "Pexels License"
+ },
+ "night-girl-gran": {
+  "by": "Askar Abayev",
+  "page": "https://www.pexels.com/photo/loving-family-chatting-during-dinner-in-garden-5638828/",
+  "licence": "Pexels License"
+ },
+ "night-toast": {
+  "by": "Askar Abayev",
+  "page": "https://www.pexels.com/photo/cheerful-family-toasting-during-evening-dinner-5638749/",
+  "licence": "Pexels License"
+ },
+ "night-pour": {
+  "by": "Askar Abayev",
+  "page": "https://www.pexels.com/photo/cheerful-family-having-party-in-backyard-5638676/",
+  "licence": "Pexels License"
  }
 };
