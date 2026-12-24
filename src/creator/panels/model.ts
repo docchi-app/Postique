@@ -63,6 +63,19 @@ export function crItems(d: Draft): CrItem[] {
   return [{ id: 'b1', n: 1, slot: d.tpl.slots ? 0 : null, img: d.raw[0] ?? null }];
 }
 
+/** The boxes on screen. A Reel's spare spots are optional: only up to the last one with a photo (or the one chosen), so none appear by changing the format. */
+export function shownItems(d: Draft, items: CrItem[], cur = 0): CrItem[] {
+  if (d.tpl.seq || items.length < 2) return items;
+  const last = items.reduce((n, it, i) => (it.img || it.img2 ? i : n), 0);
+  return items.slice(0, Math.max(last, cur) + 1);
+}
+
+/** "One product" is on: the boxes are that product's photos, not items. */
+export const onePhotoSet = (d: Draft) => {
+  const doc = docOf(d);
+  return !!doc && hasProductSwitch(doc) && d.creator?.show.several !== true;
+};
+
 /** How many items the post takes and which "per frame" numbers it offers. */
 export function itemsRange(d: Draft): { min: number; max: number; allowed: number[] } {
   const doc = docOf(d);

@@ -1,4 +1,5 @@
 import { withCrop } from '../engine/crop';
+import { GOTO, type Goto } from '../creator/missing';
 import { slotFixed } from '../engine/luma';
 import { Fragment, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, loadFiles, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
@@ -66,7 +67,7 @@ import { MotionPlay } from '../creator/MotionPlay';
 import { LOOK_STR } from '../creator/strings-b';
 import { openLookSub } from '../creator/panels/look';
 import { isOptional, isShown, ItemChips, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
-import { crItems, docOf, ownPhotosOnly, setCrItem, useCrItem, wordHidden, wordItems } from '../creator/panels/model';
+import { crItems, docOf, onePhotoSet, shownItems, ownPhotosOnly, setCrItem, useCrItem, wordHidden, wordItems } from '../creator/panels/model';
 import { creatorR1 } from './shellFlags';
 import { creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
 import { motionPlan } from '../engine/export';
@@ -106,10 +107,12 @@ function mustFill(d: Draft, shown: number, filled: number): number {
 function wordFields(d: Draft) {
   const all = fieldsOf(d);
   if (!d.creator) return all;
-  const noOrder = !!d.tpl.seq && !d.tpl.seq.tail.length;
+  const noOrder = !!d.tpl.seq && !(d.tpl.seq.tailBox?.(d.text) ?? d.tpl.seq.tail.length);
   const own = (k: string) => k.includes('.') || k === 'name' || k === 'price';
   const kept = all.filter((f) => !(noOrder && /^(ot|o\ds?)$/.test(f.key)));
-  return [...kept.filter((f) => own(f.key)), ...kept.filter((f) => !own(f.key))];
+  const list = [...kept.filter((f) => own(f.key)), ...kept.filter((f) => !own(f.key))];
+  // a festival post is its greeting: that box comes first
+  return d.creator.job === 'cr-fest' ? [...list.filter((f) => f.key === 'greet'), ...list.filter((f) => f.key !== 'greet')] : list;
 }
 
 export type Draft = {
@@ -1613,6 +1616,23 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     }
     return !!f && typeIn(f.key);
   };
+  // Share's "not finished" button (creator/missing.ts): open that box, or that word's field.
+  const goRef = useRef<(to: Goto) => void>(() => {});
+  goRef.current = (to) => {
+    if ('key' in to) {
+      pickTool('words', false);
+      focusAfter.current = to.key;
+      return focusWord(to.key);
+    }
+    setCrItem(to.item);
+    pickTool('photos', false);
+    openSlot(to.slot);
+  };
+  useEffect(() => {
+    const on = (e: Event) => goRef.current((e as CustomEvent<Goto>).detail);
+    window.addEventListener(GOTO, on);
+    return () => window.removeEventListener(GOTO, on);
+  }, []);
   const tapSlot = (slot: number, empty: boolean) => {
     if (slot < 0 || slot >= shown) return;
     setCoach(false);
@@ -2803,7 +2823,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   }, [open, desktop, tool, detent, howOpen, sub, lang]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const statusText = undo ? undo.label : (hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
-  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel('items')} · ${crAll.length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
+  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel(onePhotoSet(d) ? 'photos' : 'items')} · ${shownItems(d, crAll, crCur).length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
   const head = (
     <div
       className="a-head"
