@@ -435,6 +435,8 @@ type Props = {
   /** The editor's own state (tool, slide, sheet), debounced 500 ms. App keeps it opaque in the draft. */
   onUi?: (ui: EditorUi) => void;
   initialUi?: EditorUi;
+  /** Just made from the person's photos: the picture is there at once, its intro plays when they ask for it. */
+  fromPhotos?: boolean;
 };
 
 /** The 8 px under the picture plus the 8 px above the stage (.v2-fit): editor-v2.css adds the same 16 back in --a-floor. */
@@ -446,7 +448,7 @@ const packFace = (p: (typeof PACKS)[number]): CSSProperties =>
     : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
 
-export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
+export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
   // The editor is a pinned full-screen layer: the page under it (Home) is not drawn, and nothing may scroll it back in.
   useScrollLock();
   // Every change of a post begun with photos goes through `settle`; any other post is not touched by it.
@@ -723,9 +725,12 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   // A post begun with photos: its two buttons, its line and Check again (useAgain.ts).
   const placesNew = () => (clearSlotState(), setSel(null));
   const nameOf = (t: Template) => (lang === 'hi' ? t.nameHi : t.name);
-  /** The buttons' toasts stay off them: above the half sheet; with the full sheet, over its first photos. */
+  /** The buttons' toasts stay off them: above the half sheet and the slide chips; with the full sheet, over its first photos. */
   const swpToast = (message: string) => {
-    const top = desktop ? 0 : (sheetRef.current?.getBoundingClientRect().top ?? 0);
+    const sheet = desktop ? 0 : (sheetRef.current?.getBoundingClientRect().top ?? 0);
+    // Above the half sheet are the slide chips: they stay in sight, the toast goes over them.
+    const chips = sheet > window.innerHeight / 3 ? document.querySelector('.editor.v2 .v2-stage .v2-pager')?.getBoundingClientRect() : undefined;
+    const top = chips?.height ? Math.min(sheet, chips.top) : sheet;
     toast(message, 4000, !top ? undefined : top > window.innerHeight / 3 ? { bottom: `${window.innerHeight - top + 8}px` } : { top: `${top + 56}px` });
   };
   const swp = useAgain(d, set, typedWords, hist.startOver, {
@@ -2271,6 +2276,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
               className="preview-canvas"
               vtName={`card-${d.tpl.id}`}
               holdIntro
+              opensAtRest={fromPhotos}
               maxDpr={1.5}
               replayKey={d.tpl.id + ':' + d.type.motion + ':' + replay.k}
               replayFrom={replay.from}

@@ -196,6 +196,8 @@ export function App() {
   const createdHere = useRef(false);
   const uiRef = useRef<EditorUi | undefined>(undefined);
   const initialUi = useRef<EditorUi | undefined>(undefined);
+  /** The post on screen was just made with "Start with your photos". */
+  const fromPhotos = useRef(false);
   // Goes up each time a draft is shown: the Editor is keyed on it, so one draft replacing another (a notification tap) starts it afresh.
   const [shown, setShown] = useState(0);
   // The person said "Don't save this one" at the full-storage prompt: this post is not kept as a draft.
@@ -622,6 +624,7 @@ export function App() {
     exported.current = ex;
     uiRef.current = ui;
     initialUi.current = ui;
+    fromPhotos.current = false;
     noSave.current = false;
     setNoSaveState(false);
     saver.clearState();
@@ -708,6 +711,7 @@ export function App() {
           opening.current = null;
           setArranging(null);
           show(d, null, null);
+          fromPhotos.current = true;
           // The post as it would be without photos: it differs from that, so it is saved at once and kept on leaving.
           savedDraft.current = { ...d, raw: d.raw.map(() => null), spare: undefined, pick: undefined };
         });
@@ -931,6 +935,7 @@ export function App() {
           if (draftRef.current) schedule(draftRef.current);
         }}
         initialUi={initialUi.current}
+        fromPhotos={fromPhotos.current}
       />
       {noSaveShown && <span className="ns-chip">{s.notSavedChip}</span>}
       {confirm && (
