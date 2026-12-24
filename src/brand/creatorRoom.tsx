@@ -10,7 +10,8 @@ import type { Lang } from '../i18n';
 import { ItemsPanel } from '../creator/panels/items';
 import { WhatIsIt } from '../creator/share/WhatIsIt';
 import { creatorR1 } from '../ui/shellFlags';
-import type { Place } from './arrive';
+import { isScrolling } from '../ui/scrolling';
+import { arriving, type Place } from './arrive';
 
 const no = () => {};
 
@@ -64,7 +65,10 @@ export function creatorRoom(d: Draft | undefined, strip: boolean, ratio: number,
       ),
     );
     const el = (s: string) => host.querySelector<HTMLElement>(s)!;
-    el('.a-sheet').style.setProperty('--a-fit', Math.ceil(1 + el('.a-head').offsetHeight + el('.a-body').offsetHeight) + 'px');
+    const need = Math.ceil(1 + el('.a-head').offsetHeight + el('.a-body').offsetHeight);
+    // Read, so no longer needed: with it in there the new height would restyle every row of the panel (inherited).
+    el('.a-ghost').remove();
+    el('.a-sheet').style.setProperty('--a-fit', need + 'px');
     const stage = el('.v2-stage');
     const fit = el('.v2-fit');
     const pad = parseFloat(getComputedStyle(fit).paddingTop);
@@ -88,4 +92,44 @@ export function creatorRoom(d: Draft | undefined, strip: boolean, ratio: number,
     root.unmount();
     host.remove();
   }
+}
+
+let rehearsed = false;
+/**
+ * One measurement for nothing, while Home is idle: the first one is slow (cold fonts, styles and code), and it would fall between the tap and the cover.
+ * Nothing is kept from it, so nothing can go stale. Never while the person scrolls, touches or opens something: it then waits for the next quiet second.
+ */
+export function rehearseRoom(make: () => Promise<Draft>, lang: Lang): () => void {
+  if (rehearsed || matchMedia('(min-width: 900px)').matches) return no;
+  let timer = 0;
+  let turn = 0;
+  const later = () => {
+    turn++;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => void run(turn), 1000);
+  };
+  const stop = () => {
+    turn++;
+    clearTimeout(timer);
+    window.removeEventListener('pointerdown', later, true);
+  };
+  const idle = () => new Promise<void>((r) => ('requestIdleCallback' in window ? window.requestIdleCallback(() => r()) : setTimeout(r, 0)));
+  const run = async (mine: number) => {
+    const quiet = () => mine === turn && !isScrolling() && !arriving() && !document.querySelector('.editor');
+    try {
+      await idle();
+      const d = quiet() ? await make() : null;
+      await idle();
+      if (mine !== turn) return;
+      if (!d || !quiet()) return later();
+      rehearsed = true;
+      creatorRoom(d, true, 1.25, 0.8, lang);
+    } catch (e) {
+      console.error(e);
+    }
+    stop();
+  };
+  window.addEventListener('pointerdown', later, { capture: true, passive: true });
+  later();
+  return stop;
 }

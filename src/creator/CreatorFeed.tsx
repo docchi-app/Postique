@@ -30,6 +30,7 @@ import { NEUTRAL_KIT } from './neutral';
 import { kitPhoto, kitStore } from './kitStore';
 import * as kdb from './kitDb';
 import { openShare } from './Intake';
+import { rehearseRoom } from '../brand/creatorRoom';
 import { STRINGS_A } from './strings-a';
 import { dStrings } from './strings-d';
 import { PriceListSheet } from './KitPage';
@@ -152,6 +153,10 @@ export function CreatorFeed({ lang, kit: realKit, onOpenDraft, onOpenNew, hideTo
     void kdb.listRecentIds('creator').then((r) => live && setRecent(r.map((x) => ({ id: x.id, ts: x.ts }))));
     return () => void (live = false);
   }, [ids, tick]);
+  // Once the fonts and photos are in: warms up what the first tap on a card needs.
+  useEffect(() => {
+    if (fonts && loaded.imgs.length) return rehearseRoom(() => buildCreatorDraft({ job: 'cr-newin', fmt: JOBS['cr-newin'].formats[0] as Fmt, photos: loaded.imgs.map((img) => ({ blob: new Blob(), img })) }), lang);
+  }, [fonts, loaded, lang]);
   // A price-list post with no price list would be an empty post: its card then reads "Add your prices" and Today skips it.
   const jobs = useMemo(() => jobsFor(kit, !!realKit), [kit, realKit]);
   const todayJobs = useMemo(() => postable(kit, jobs).filter(isToday), [kit, jobs]);
