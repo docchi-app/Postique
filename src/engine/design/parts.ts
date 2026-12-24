@@ -6,7 +6,10 @@ import type { Img, SlideArgs } from '../types';
 import { HAND, MONO, SANS, SERIF, f } from '../../templates/fonts';
 import { fitLines, paintLines, rise } from '../../templates/wave0/kit';
 import { isDark, surfaceFill, type Surface } from './surfaces';
-import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Torn } from '../../templates/wave5/strip-b';
+import { photoShape } from '../luma';
+import { outline, type PhotoShape } from '../shapes';
+import type { ShadowTrace } from '../../templates/wave0/kit';
+import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Spot, type Torn } from '../../templates/wave5/strip-b';
 import { HINDI_LIFT } from './pull';
 import { hindiFace } from './hindi';
 import type { Near } from './place';
@@ -95,11 +98,56 @@ const blurred = (img: Img | undefined) => (img && !img.ph ? { ...img, el: soft(i
 export const waitOf = (p: FreePart, order: number, count: number) => order * (p.kind === 'word' ? Math.min(0.15, 2.1 / (count - 1)) : Math.min(0.1, 2.4 / (count - 1)));
 
 /** The white paper round a photo's picture. A torn photo runs a little past its box instead. */
-const rim = ({ frame, w, h, torn }: PhotoPart) => (frame === 'print' ? Math.max(5, Math.min(w, h) * 0.04) : frame === 'instant' ? w * 0.055 : frame === 'booth' ? Math.min(w, h) * 0.065 : frame === 'thin' && torn ? -6 : 0);
+const rim = ({ frame, w, h, torn, edge }: PhotoPart) => (frame === 'print' || (edge && (frame === 'circle' || frame === 'arch')) ? Math.max(5, Math.min(w, h) * 0.04) : frame === 'instant' ? w * 0.055 : frame === 'booth' ? Math.min(w, h) * 0.065 : frame === 'thin' && torn ? -6 : 0);
 /** The picture inside its paper, from the part's top left corner. */
 export function pictureOf(p: PhotoPart): Box {
   const b = rim(p);
   return { x: b, y: b, w: p.w - b * 2, h: p.h - b - (p.frame === 'instant' ? p.w * 0.19 : b) };
+}
+
+/** What the picture of a photo is cut to, from the size of that picture (inside any paper edge). */
+export function cutOf(p: PhotoPart, { w, h }: { w: number; h: number } = pictureOf(p)): PhotoShape {
+  if (p.frame === 'circle') return 'round';
+  if (p.frame !== 'arch') return 'rect';
+  const point = p.top === 'point';
+  return { arch: Math.min(1, (w * (point ? 0.62 : 0.5)) / h), point };
+}
+
+/** The shape's line, as a path and as what casts its shadow. */
+const edgeOf = (shape: PhotoShape): ShadowTrace => (g, x, y, w, h) => trace(g, outline(shape, w, h).map(([u, v]) => [u + x + w / 2, v + y + h / 2]));
+const traces = new Map<string, ShadowTrace>();
+/** The same function for the same shape: shadows are kept by it. */
+function traceOf(shape: PhotoShape) {
+  const key = JSON.stringify(shape);
+  let t = traces.get(key);
+  if (!t) traces.set(key, (t = edgeOf(shape)));
+  return t;
+}
+
+/** A circle or an arch: its paper edge and shadow when it has them, then the picture cut to the shape. */
+function drawCut(ctx: CanvasRenderingContext2D, p: PhotoPart, img: Img | undefined, spot: Spot, shaded: boolean) {
+  const { w, h } = p;
+  const inner = pictureOf(p);
+  const shape = cutOf(p, inner);
+  if (p.edge) {
+    const whole = traceOf(cutOf(p, p));
+    shadow(ctx, whole, w, h, 10, 3.5, 'rgba(50,38,20,0.24)');
+    shadow(ctx, whole, w, h, 2, 0.8, 'rgba(50,38,20,0.22)');
+    ctx.beginPath();
+    whole(ctx, -w / 2, -h / 2, w, h);
+    ctx.fillStyle = '#FDFCF8';
+    ctx.fill();
+  }
+  ctx.beginPath();
+  trace(ctx, outline(shape, inner.w, inner.h));
+  ctx.clip();
+  photoShape(shape);
+  fill(ctx, img, { ...spot, w: inner.w, h: inner.h });
+  photoShape('rect');
+  if (p.shade && shaded) {
+    if (p.shade === 'top') ctx.rotate(Math.PI);
+    footShade(ctx, inner.w, inner.h, Math.min(190, inner.h * 0.6));
+  }
 }
 
 /** `wait`: seconds before it comes in. `again`: the post already shows this photo big. A blur in a white print looks like a bad print, so there it is sharp in black and white. */
@@ -108,11 +156,11 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
   const k = prog(a.t, 0.08 + wait, 0.7, easeOut);
   const lift = p.frame === 'full' ? 0 : (1 - k) * 14;
   if (k <= 0) return;
-  const white = p.frame === 'print' || p.frame === 'instant' || p.frame === 'booth' || !!p.onPaper;
+  const white = p.frame === 'print' || p.frame === 'instant' || p.frame === 'booth' || !!p.onPaper || (!!p.edge && (p.frame === 'circle' || p.frame === 'arch'));
   const blur = !!p.blur || (again && !white);
   const img = blur ? blurred(photo) : photo;
   const { w, h } = p;
-  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: p.bw || (again && white), dim: p.dim, near: near && !blur ? { ...near, lift } : undefined };
+  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: p.bw || (again && white), dim: p.dim, near: near && !blur ? { ...near, lift, top: p.top0 } : undefined };
   centred(
     a,
     p,
@@ -120,6 +168,7 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
       ctx.globalAlpha *= Math.min(1, k * 1.4);
       if (p.frame === 'print') return print(ctx, img, { ...spot, b: rim(p) });
       if (p.frame === 'instant') return print(ctx, img, { ...spot, b: rim(p), bb: w * 0.19 });
+      if (p.frame === 'circle' || p.frame === 'arch') return drawCut(ctx, p, img, spot, !photo?.ph);
       let [pw, ph] = [w, h];
       if (p.frame === 'booth') {
         shadow(ctx, 'rect', w, h, 8, 3, 'rgba(40,30,20,0.2)');

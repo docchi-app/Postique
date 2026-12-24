@@ -49,6 +49,14 @@ const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profil
 export const SPLIT: Record<Side, HomeCard[]> = {
   personal: (
     [
+      ['d-just-one-photo', 'One group photo, the long way round', { isNew: true }],
+      ['d-dabba', 'A week of lunches, one tin at a time', { isNew: true }],
+      ['d-new-keys', 'Your new home, room by room', { isNew: true }],
+      ['d-two-cities', 'For the two of you, far apart', { isNew: true }],
+      ['d-window-seat', 'A train journey, seen from your seat', { isNew: true }],
+      ['d-one-long-sentence', 'Moving in, told in one breath', { isNew: true }],
+      ['d-hold-my-hand', 'Someone small, growing up', { isNew: true }],
+      ['d-since-1987', 'Your craft or shop, and its years', { isNew: true }],
       ['d-didi-ki-shaadi', 'Every ceremony, on taped prints', { isNew: true }],
       ['d-sea-line', 'One horizon through every slide', { isNew: true }],
       ['d-december-kept', 'The month’s photos on one table', { isNew: true }],
@@ -95,6 +103,7 @@ export const SPLIT: Record<Side, HomeCard[]> = {
   creator: (
     [
       ['d-six-yards', 'Your sarees, like a lookbook', { isNew: true }],
+      ['d-since-1987', 'Your craft, and the years in it', { isNew: true }],
       WRAPPED12,
       ['w3-wrapped12-reel', 'Your year, as a Reel', { isNew: true, kind: 'reel' }],
       ['w3-threelights', 'Republic Day, from your page', { isNew: true }],
@@ -125,6 +134,14 @@ export const NOTIF_NAME: Record<string, string> = {
   'd-her-hands': 'Her hands',
   'd-two-days-udaipur': 'Udaipur trip',
   'd-six-yards': 'Six yards',
+  'd-just-one-photo': 'One photo',
+  'd-dabba': 'Dabba',
+  'd-new-keys': 'New keys',
+  'd-two-cities': 'Two cities',
+  'd-window-seat': 'Window seat',
+  'd-one-long-sentence': 'One sentence',
+  'd-hold-my-hand': 'Hold my hand',
+  'd-since-1987': 'Since 1987',
   'w5-album': 'Album',
   'w5-torn': 'Torn paper',
   'w5-tone': 'One tone',

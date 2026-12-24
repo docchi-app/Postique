@@ -1,0 +1,292 @@
+{
+ "schema": 1,
+ "id": "d-hold-my-hand",
+ "name": "Hold my hand",
+ "nameHi": "हाथ पकड़ के चलो",
+ "paper": "#F1EEE6",
+ "ink": "#2A2724",
+ "accent": "#2A2724",
+ "keepTop": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 115.2,
+     "h": 144.0,
+     "bw": true
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 207.0,
+     "x2": 165.6,
+     "y2": 207.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "line",
+     "x1": 165.6,
+     "y1": 0,
+     "x2": 165.6,
+     "y2": 207.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 279.0,
+     "x2": 223.2,
+     "y2": 279.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "line",
+     "x1": 223.2,
+     "y1": 0,
+     "x2": 223.2,
+     "y2": 279.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 360.0,
+     "x2": 288.0,
+     "y2": 360.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "line",
+     "x1": 288.0,
+     "y1": 0,
+     "x2": 288.0,
+     "y2": 360.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "hold my hand",
+      "hinglish": "haath pakad ke chalo",
+      "hindi": "हाथ पकड़ के चलो"
+     },
+     "x": 14,
+     "y": 408,
+     "w": 332,
+     "size": 42,
+     "face": "mono"
+    },
+    {
+     "kind": "word",
+     "key": "for",
+     "text": {
+      "en": "for papa",
+      "hinglish": "papa ke liye",
+      "hindi": "पापा के लिए"
+     },
+     "x": 15,
+     "y": 433,
+     "w": 200,
+     "size": 14,
+     "face": "mono"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -42,
+     "y": 0,
+     "w": 165.6,
+     "h": 207.0,
+     "bw": true
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 279.0,
+     "x2": 181.2,
+     "y2": 279.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "line",
+     "x1": 181.2,
+     "y1": 0,
+     "x2": 181.2,
+     "y2": 279.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 360.0,
+     "x2": 246.0,
+     "y2": 360.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "line",
+     "x1": 246.0,
+     "y1": 0,
+     "x2": 246.0,
+     "y2": 360.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "word",
+     "key": "say",
+     "text": {
+      "en": "till school",
+      "hinglish": "school tak",
+      "hindi": "स्कूल तक"
+     },
+     "x": 14,
+     "y": 237.0,
+     "w": 286,
+     "size": 18,
+     "face": "mono"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 223.2,
+     "h": 279.0,
+     "bw": true
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 360.0,
+     "x2": 288.0,
+     "y2": 360.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "line",
+     "x1": 288.0,
+     "y1": 0,
+     "x2": 288.0,
+     "y2": 360.0,
+     "width": 0.9,
+     "col": "#B4AC9E"
+    },
+    {
+     "kind": "word",
+     "key": "say",
+     "text": {
+      "en": "just till that rock",
+      "hinglish": "bas us patthar tak",
+      "hindi": "बस उस पत्थर तक"
+     },
+     "x": 14,
+     "y": 313.0,
+     "w": 286,
+     "size": 20,
+     "face": "mono"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -50,
+     "y": 0,
+     "w": 288.0,
+     "h": 360.0,
+     "bw": true
+    },
+    {
+     "kind": "word",
+     "key": "say",
+     "text": {
+      "en": "till the water",
+      "hinglish": "paani tak",
+      "hindi": "पानी तक"
+     },
+     "x": 14,
+     "y": 402.0,
+     "w": 286,
+     "size": 26,
+     "face": "mono"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "end",
+     "text": {
+      "en": "okay, go",
+      "hinglish": "achha, jao",
+      "hindi": "अच्छा, जाओ"
+     },
+     "x": 14,
+     "y": 394,
+     "w": 165,
+     "size": 30,
+     "face": "mono",
+     "col": "#FFFFFF"
+    },
+    {
+     "kind": "word",
+     "key": "here",
+     "text": {
+      "en": "I'm right here",
+      "hinglish": "main yahin hoon",
+      "hindi": "मैं यहीं हूँ"
+     },
+     "x": 15,
+     "y": 426,
+     "w": 330,
+     "size": 18,
+     "face": "mono",
+     "col": "#FFFFFF"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "walk-park",
+  "walk-school",
+  "walk-rocks",
+  "walk-sea",
+  "walk-go"
+ ]
+}

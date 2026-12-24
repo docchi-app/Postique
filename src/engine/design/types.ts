@@ -10,11 +10,15 @@ import type { Surface } from './surfaces';
 export type Three = { en: string; hinglish: string; hindi: string };
 export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
 
-/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. */
-export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth';
+/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. circle: a square box. arch: a window with a flat foot. */
+export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth' | 'circle' | 'arch';
 export type PhotoPart = Box & {
   kind: 'photo';
   frame: Frame;
+  /** `circle` and `arch` only: a white paper edge, with a print's shadow. */
+  edge?: boolean;
+  /** `arch` only: a round top (default) or the pointed one of a jharokha. */
+  top?: 'round' | 'point';
   bw?: boolean;
   /** Darkened, 0…1. */
   dim?: number;
@@ -26,6 +30,8 @@ export type PhotoPart = Box & {
   zoom?: number;
   /** Which part of a photo taller than its box shows when no face is known: 0 its top … 1 its foot (default 0.4). Low values keep heads in. */
   fy?: number;
+  /** Set by the design's `keepTop`: the `fy` of a person's photo with no known face. */
+  top0?: number;
   /** Set by the `strip` shortcut: the frame lies on white paper. */
   onPaper?: boolean;
   /** Set by the shortcuts: parts of one slide with the same number are one piece, and only move together. */
@@ -95,11 +101,16 @@ export type Design = {
   surface?: Surface;
   ink: string;
   accent: string;
+  /** A person's photo with no known face shows its top, not its middle, so heads stay in (a photo spot's own `fy` wins). Every new design sets this. The six from December do not: their pictures are frozen. */
+  keepTop?: boolean;
   /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */
   slides: DesignSlide[];
   /** Sample photos in reading order, one per photo spot (`same` spots take none). Extra ones go to slides the person adds. */
   samples: SampleId[];
 };
+
+/** `fy` under `keepTop`: a little below the very top, which is often ceiling or sky. */
+export const KEEP_TOP = 0.08;
 
 /** 26 px on a saved slide 1080 wide. */
 export const MIN_WORD = (26 * 360) / 1080;

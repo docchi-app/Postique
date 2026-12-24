@@ -1,6 +1,7 @@
 /* What judge.mjs measures on a drawn design. Marks: docs/team/features/design-composer-spec.md, section 2. */
 import { compileDesign } from '../../src/engine/design/compile';
 import { expand, layWord } from '../../src/engine/design/parts';
+import { inShape } from '../../src/engine/shapes';
 import { areaOf, meet, roomOf } from '../../src/engine/design/pull';
 import type { Design, WordPart } from '../../src/engine/design/types';
 import { analyse, refineFaces } from '../../src/engine/focus';
@@ -39,7 +40,7 @@ function masks(recs: Rec[], n: number, slideH = 450): Mask[] {
     for (let y = 0; y < H; y++) for (let x = 0; x < W * n; x++) {
       const [X, Y] = [(x + 0.5) * 10 - r.e, ((y + 0.5) * slideH) / H - r.f];
       const [u, v] = [(r.d * X - r.c * Y) / det, (r.a * Y - r.b * X) / det];
-      if (u >= r.bx && u <= r.bx + r.bw && v >= r.by && v <= r.by + r.bh) out[Math.floor(x / W)][y * W + (x % W)] = k;
+      if (inShape(r.shape, (u - r.bx) / r.bw, (v - r.by) / r.bh)) out[Math.floor(x / W)][y * W + (x % W)] = k;
     }
   });
   return out;
@@ -266,7 +267,12 @@ async function faceRules(d: Design, set: 'faces' | 'own') {
       const [vw, vh] = [Math.max(0, Math.min(x + w, r.bx + r.bw) - vx), Math.max(0, Math.min(y + h, r.by + r.bh) - vy)];
       const spot = onStrip(r, r.bx, r.by, r.bw, r.bh);
       const slide = (v: number) => Math.max(1, Math.min(n, Math.floor(v / 360) + 1));
-      const gone = 1 - (vw * vh) / (w * h);
+      let gone = 1 - (vw * vh) / (w * h);
+      if (r.shape !== 'rect') {
+        let seen = 0;
+        for (let i = 0; i < 400; i++) if (inShape(r.shape, (x + (((i % 20) + 0.5) / 20) * w - r.bx) / r.bw, (y + ((Math.floor(i / 20) + 0.5) / 20) * h - r.by) / r.bh)) seen++;
+        gone = 1 - seen / 400;
+      }
       if (gone > 0.1) out.add(`Cut face: slide ${slide((spot.x0 + spot.x1) / 2)}, ${pc(gone)} of a face in "${name}" is outside its photo spot (at most 10%).`);
       if (!vw || !vh) continue;
       const b = onStrip(r, vx, vy, vw, vh);

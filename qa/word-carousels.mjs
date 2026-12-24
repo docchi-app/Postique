@@ -217,9 +217,11 @@ for (const name of names) {
       t(`slide ${i}: redo of the side pull or drag`, near(at_, last, 2), `${say(last)} and ${say(at_)}`);
       // swipe beside the words
       const c = await rect('.preview');
-      const x = c.cx + at * 60;
-      const y = await photoAt(x, (last.cy > c.cy ? [0.15, 0.25, 0.85, 0.75, 0.95] : [0.85, 0.75, 0.15, 0.25, 0.95]).map((v) => c.y + c.h * v));
-      await drag(x, y ?? c.cy, -at * 130, 0);
+      const ys = (last.cy > c.cy ? [0.15, 0.25, 0.85, 0.75, 0.95] : [0.85, 0.75, 0.15, 0.25, 0.95]).map((v) => c.y + c.h * v);
+      // Large words can fill that whole column: then from another one. Never from the words themselves, a swipe there drags them.
+      let [x, y] = [c.cx, undefined];
+      for (const by of [60, 100, 30, 0, 140]) if ((y = await photoAt((x = c.cx + at * by), ys)) !== undefined) break;
+      if (y !== undefined) await drag(x, y, -at * 130, 0);
       t(`slide ${i}: a swipe turns the slide and lets go`, y !== undefined && (await slide()) !== i && !(await knobs()), await slide());
       done.push({ i, key: f.key, before, last });
     }

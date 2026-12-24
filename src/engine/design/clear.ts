@@ -4,7 +4,7 @@
  */
 import { arrived } from '../crop';
 import { SLIDE_H, SLIDE_W, type Img, type Pan, type SlideArgs } from '../types';
-import { passOf, pictureOf } from './parts';
+import { cutOf, passOf, pictureOf } from './parts';
 import { findPlace, type Frame, type Near, type Slab } from './place';
 import { areaOf, meet, onTop, oneSet, roomOf, shift, type Area, type Neighbour } from './pull';
 import type { FreePart, PhotoPart } from './types';
@@ -36,7 +36,7 @@ export function nearOf(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], prev?: 
     const mine = parts.flatMap((p, j) => (hides(p) && after(p, j, me, i) > 0 ? [slabOf(p, x)] : []));
     // Slides are painted from left to right, layer by layer.
     const theirs = beside.flatMap((o) => o.parts.flatMap((p) => (hides(p) && (passOf(p) - passOf(me) || o.side) > 0 ? [slabOf(p, x + o.side * SLIDE_W)] : [])));
-    return { over: [...mine, ...theirs], words, wide: a.n * SLIDE_W, tall: SLIDE_H, lift: 0, zoom: (me.kind === 'photo' && me.zoom) || 1, at: atOf(moves, i) };
+    return { cut: me.kind === 'photo' ? cutOf(me) : 'rect', over: [...mine, ...theirs], words, wide: a.n * SLIDE_W, tall: SLIDE_H, lift: 0, zoom: (me.kind === 'photo' && me.zoom) || 1, at: atOf(moves, i) };
   };
 }
 
@@ -132,8 +132,9 @@ function look(a: Pick<SlideArgs, 'i' | 'n'>, hit: Answer, parts: FreePart[], pho
     const shots = mine.map((m) => m.shot);
     const img = photos[shot];
     const by = pinned[`${own.id}/${i}`];
-    // Already pulled back inside its slide: there it stays.
-    if (by && img && areaOf(p).x0 === areaOf(own.drawn[i]).x0) return move(i, groupOf(i, hit.out.map(areaOf)), by, shots);
+    // Already pulled back inside its slide, or cut at its edge: there it stays.
+    const [is, drawn] = [areaOf(p), areaOf(own.drawn[i])];
+    if (by && img && is.x0 === drawn.x0 && is.x1 === drawn.x1) return move(i, groupOf(i, hit.out.map(areaOf)), by, shots);
     const area = mates.map((j) => areaOf(parts[j])).reduce((a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }));
     const side = area.x1 > SLIDE_W + 2 && next ? 1 : area.x0 < -2 && prev ? -1 : 0;
     if (!side || !shots.some((s) => hit.faces[s] || hit.maybe[s]) || !onTop(p) || hit.moves.some((m) => m.group.includes(i))) return;
@@ -144,7 +145,7 @@ function look(a: Pick<SlideArgs, 'i' | 'n'>, hit: Answer, parts: FreePart[], pho
         if (!hit.faces[shot] && !hit.maybe[shot]) continue;
         const { info } = photos[shot]!;
         const g = frameOf(shift(p, by) as PhotoPart, photos[shot]!, x);
-        const at = findPlace(info!.faces, g, near(j), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (p.fy ?? 0.4) }, true, info!.maybe);
+        const at = findPlace(info!.faces, g, near(j), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (info!.faces.length ? (p.fy ?? 0.4) : (p.top0 ?? p.fy ?? 0.4)) }, true, info!.maybe);
         all.harm.head += at.harm.head;
         all.sure.head += at.sure.head;
       }
