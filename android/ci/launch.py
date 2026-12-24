@@ -10,14 +10,14 @@ subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{out}/launch.mp4', '-fps_mode',
 def mark_box(img):
     """The box of the bone and lime pixels in the middle of an ink screen, or None when this is not such a screen."""
     w, h = img.size
-    mid = img.crop((w // 10, h // 5, w * 9 // 10, h * 4 // 5))
+    mid = img.crop((w * 3 // 10, h * 35 // 100, w * 7 // 10, h * 65 // 100))  # only round the mark: a system toast lower down must not count
     r, g, b = mid.split()
     bright = ImageChops.darker(r, g).point(lambda v: 255 if v > 150 else 0)  # bone and lime both have high red and green
     dark = sum(mid.convert('L').histogram()[:24]) / (mid.width * mid.height)
     box = bright.getbbox()
     if dark < 0.8 or not box:
         return None
-    return (box[0] + w // 10, box[1] + h // 5, box[2] + w // 10, box[3] + h // 5)
+    return (box[0] + w * 3 // 10, box[1] + h * 35 // 100, box[2] + w * 3 // 10, box[3] + h * 35 // 100)
 
 
 bad = False

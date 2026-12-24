@@ -18,4 +18,10 @@ The job log has the measured px, `dy` and the modes. Holds: `adb shell settings 
 - `brand/make-icons.mjs` imports `src/brand/mark.ts`.
 - Gradle here: SDK from Google's command-line tools; Maven Central answers 429, use an init script pointing at maven-central.storage-download.googleapis.com.
 
-**Runs:** see the newest `workflow_dispatch` run on this branch.
+**Run 1: 51647558131 (d798c77), RED. One run left.** Pictures looked at. Offsets are frame to page, px (left, top, right, bottom):
+- API 28 buttons: the mark did not move at splash to frame, at most 1 px frame to page (measured again on the saved pictures after a fix: a Google toast was inside the measured box). `mode()` right, no 3 s hold in the later starts; the recorded start hit the 3 s limit.
+- API 30 buttons and gesture: frame to page 1,1,1,1. **The held system splash is plain ink, no mark.** In the recording the mark is there from the first dark frame, so the hold itself may be the cause: not proven.
+- API 34 buttons and gesture: splash to frame 0,-1,0,0; frame to page 1,1,1,1 (so page against splash is 1,0,1,1). Icon in the drawer right, Home reached.
+  **Red:** the page was too late for the 3 s limit in the recorded start (`mode` came 0.7 s after it; Android says "Displayed +8.8 s") and after the activity was made again (no `mode` line before the check ended). Slow emulator or real: not known. X2 is therefore proven on 28 and 30 only.
+- API 24: the emulator never booted in 30 min (no test ran). Try another image (`default` target) or `arch: x86`.
+**Next:** the four points above, then run 2. In launch.sh, `expect` should wait for the `mode` line as well as for the frame going.
