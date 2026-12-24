@@ -7,7 +7,7 @@ import { designSize, isCarousel, SLIDE_H, SLIDE_W, type Template } from './engin
 import { stripViewOf } from './engine/strip';
 import { STRINGS, type Lang } from './i18n';
 import { loadSample } from './engine/samples';
-import { Editor, V2S, keepSamples, newDraft, sampleTiers, type Draft, type EditorUi } from './ui/Editor';
+import { Editor, OpeningShell, V2S, keepSamples, newDraft, sampleTiers, type Draft, type EditorUi } from './ui/Editor';
 import { ExportSheet } from './ui/ExportSheet';
 import { DiscardDialog } from './ui/DiscardDialog';
 import { sameEdits } from './ui/draftEdits';
@@ -612,10 +612,10 @@ export function App() {
     }
   };
   /** The tapped picture comes forward (C7). Null when the tap had no picture. */
-  const bringForward = (tpl: Template, layout?: string) => {
+  const bringForward = (tpl: Template, d?: Draft) => {
     const strip = isCarousel(tpl);
-    const f = strip ? { w: SLIDE_W, h: tpl.seq?.slideH ?? SLIDE_H } : designSize(tpl, layout as Parameters<typeof designSize>[1]);
-    return arrive(f.h / f.w, strip ? SLIDE_W / stripViewOf(tpl.seq?.slideH).w : 1, 'Opening template');
+    const f = strip ? { w: SLIDE_W, h: tpl.seq?.slideH ?? SLIDE_H } : designSize(tpl, d?.grid?.layout as Parameters<typeof designSize>[1]);
+    return arrive(f.h / f.w, strip ? SLIDE_W / stripViewOf(tpl.seq?.slideH).w : 1, 'Opening template', <OpeningShell tpl={tpl} d={d} s={sRef.current} lang={lang} onBack={requestLeave} />);
   };
   /** The change to the editor: under the picture that came forward, else as a screen transition (going back always uses that one). */
   const bring = async (a: Arrival | null, change: () => void) => {
@@ -659,7 +659,7 @@ export function App() {
     history.pushState(stateOf({ editor: fresh.tpl.id }), '');
     savedDraft.current = fresh;
     opening.current = fresh;
-    const a = bringForward(fresh.tpl, fresh.grid?.layout);
+    const a = bringForward(fresh.tpl, fresh);
     await a?.first;
     if (opening.current !== fresh) return;
     // Next to the read below, not after it: photos that come in once the editor is there redraw it each time.

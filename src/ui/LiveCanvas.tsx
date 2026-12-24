@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from 'react';
+import { arriving } from '../brand/arrive';
 import { cropLive } from '../engine/crop';
 import { hindiVersion } from '../engine/design/hindi';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
@@ -368,6 +369,8 @@ export function LiveCanvas({
     let last = performance.now();
     // The intro waits (frame at t=0) until the screen transition is over and the pictures are ready, then plays from the start.
     let playing = false;
+    // Under a template's cover (arrive.tsx) the finished picture is there from the start: an intro from an empty page would take away what the person just saw.
+    const head = hold0 && arriving() && !inputRef.current.template.beat ? STILL_TIME : 0;
     // Refresh interval of the screen, from the gaps between frame callbacks (for the 60 fps option).
     let tickAt = 0;
     let gapEma = 0;
@@ -524,7 +527,7 @@ export function LiveCanvas({
       const holdS = inp.template.beat ? 0 : hold;
       // A frame drawn while holding still shows the moment the animation was held at.
       const clock = holding ? pausedAt : now;
-      let secs = playing ? Math.max(0, clock - start.current) / 1000 : 0;
+      let secs = playing ? Math.max(0, clock - start.current) / 1000 : Math.min(head, dur);
       // Sound plays: the song's clock is the time. The timer is kept in step with it, so the picture continues by itself without a jump when the sound stops.
       const ac = audioRef.current;
       const heard = playing && !holding && ac.clock ? ac.clock() : null;
@@ -733,8 +736,8 @@ export function LiveCanvas({
         void settled().then(() => {
           if (!alive) return;
           playing = true;
-          start.current = performance.now();
-          last = start.current;
+          last = performance.now();
+          start.current = last - head * 1000;
         });
     };
     startLadder();

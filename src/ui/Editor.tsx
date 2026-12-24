@@ -34,6 +34,7 @@ import { Preview } from './Preview';
 import { useFiltered } from './useFiltered';
 import { useScrollLock } from './useScrollLock';
 import { haptic, reducedMotion, settled } from './motion';
+import { arriving } from '../brand/arrive';
 import { toast } from '../platform/toast';
 import { sameEdit } from '../engine/placed';
 import { useAgain } from './useAgain';
@@ -69,7 +70,7 @@ import { openLookSub } from '../creator/panels/look';
 import { isOptional, isShown, ItemChips, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
 import { crItems, docOf, onePhotoSet, shownItems, ownPhotosOnly, setCrItem, useCrItem, wordHidden, wordItems } from '../creator/panels/model';
 import { creatorR1 } from './shellFlags';
-import { creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
+import { creatorToolIds, creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
 import { motionPlan } from '../engine/export';
 import { strengthOf } from '../engine/trans/auto';
 import { kitStore } from '../creator/kitStore';
@@ -460,6 +461,39 @@ const packFace = (p: (typeof PACKS)[number]): CSSProperties =>
     ? { fontFamily: 'Anton, "Anek Devanagari", sans-serif', fontWeight: 400 }
     : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
+
+/**
+ * The editor's header and tools while a tapped template still opens (src/brand/arrive.tsx): only the arrow works, the rest shows what is coming.
+ * `d` is missing for a draft that is still being read: then a Creator post shows no tools yet.
+ */
+export function OpeningShell({ tpl, d, s, lang, onBack }: { tpl: Draft['tpl']; d?: Draft; s: Strings; lang: Lang; onBack: () => void }) {
+  const t2 = V2S[lang];
+  const name = (lang === 'hi' ? tpl.nameHi : tpl.name).replace(/ \((post|Reel)\)$/, '');
+  const tools = d?.creator ? creatorToolIds(d) : tpl.id.startsWith('cr-') ? [] : ownTools(tpl);
+  return (
+    <>
+      <div className="arv-top">
+        <button className="arv-back" onClick={onBack} aria-label={s.back}>
+          ←
+        </button>
+        <b className={name.length > 18 ? 'long' : undefined}>{name}</b>
+        <span className="arv-pill" aria-hidden>
+          {(d && creatorR1() && ctaFor(d, lang === 'hi')?.label) || t2.preview}
+        </span>
+      </div>
+      <div className="arv-tools" aria-hidden>
+        {tools.map((t, i) => (
+          <span key={t} className={i ? undefined : 'on'}>
+            <i>
+              <Ico n={t} />
+            </i>
+            {t2.tool[t]}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
 
 export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
   // The editor is a pinned full-screen layer: the page under it (Home) is not drawn, and nothing may scroll it back in.
@@ -1874,7 +1908,8 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     const was = laid.current;
     const now = { top: fit.offsetTop, w: el.offsetWidth };
     laid.current = now;
-    const still = !was || !was.w || !now.w || kb || reducedMotion();
+    // Nor under a cover that is about to land on the picture: it needs the picture's real place.
+    const still = !was || !was.w || !now.w || kb || reducedMotion() || arriving();
     el.style.transformOrigin = 'top center';
     if (!still && (was.top !== now.top || was.w !== now.w)) {
       const m = new DOMMatrix(getComputedStyle(el).transform);

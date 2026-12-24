@@ -1,13 +1,14 @@
 /*
- * Opening a template or a draft (C7): the tapped picture comes forward from its card, the light goes round it from 0.4 s, and the editor arrives
- * underneath it. Lives outside the app's React tree, so starting it draws nothing else again.
- *   const a = arrive(ratio, inset, label);  // null: no picture was tapped
+ * Opening a template or a draft (C7): the tapped picture comes forward from its card, the page's header (Back works) and tools fade in round it, the
+ * light goes round it from 0.4 s, and the editor arrives underneath it. Lives outside the app's React tree, so starting it draws nothing else again.
+ *   const a = arrive(ratio, inset, label, shell);  // null: no picture was tapped
  *   await a.first;                          // the picture is on screen: heavy work may start
  *   await a.veiled; mount the editor; a.land();
  * cancelArrive() (Back, a failure) drops it at any moment.
  */
 import { createRoot } from 'react-dom/client';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
+import type { ReactNode } from 'react';
 import { BrandLoader, MIN_SHOWN, SHOW_AFTER } from './loaders';
 import { hold, reducedMotion } from '../ui/motion';
 import './arrive.css';
@@ -17,6 +18,8 @@ const VEIL = 200;
 const OUT = 240;
 const EASE = 'cubic-bezier(.3,.05,.1,1)';
 type Box = { x: number; y: number; w: number };
+/** ... and where its tools started. */
+type Place = Box & { tools?: number };
 export type Arrival = { first: Promise<void>; veiled: Promise<void>; land: () => void };
 
 /** The picture under the last tap. Cards, rows and lists need no change for it. */
@@ -34,7 +37,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, Math.max(0, 
 const drawn = () => Promise.race([new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))), wait(250)]);
 
 /** Where the editor put its picture last time, per screen size and shape: the next glide goes straight there. */
-const places = new Map<string, Box>();
+const places = new Map<string, Place>();
 /** The first time: worked out from the editor's own rows (header, tools). The rest is made good while it glides. */
 const guess = (ratio: number, peek: number): Box => {
   const room = innerHeight * 0.81;
@@ -52,14 +55,14 @@ export const cancelArrive = () => live?.end();
 export const arriving = () => !!live;
 
 /** `ratio`: height ÷ width of the picture. `peek`: how much of the editor's picture one slide fills (1, or less where its neighbours show). */
-export function arrive(ratio: number, peek: number, label: string): Arrival | null {
+export function arrive(ratio: number, peek: number, label: string, shell: ReactNode): Arrival | null {
   cancelArrive();
   const from = picture();
   if (!from) return null;
   const t0 = performance.now();
   const still = reducedMotion();
   const key = [innerWidth, innerHeight, ratio, peek].join();
-  let at = places.get(key) ?? guess(ratio, peek);
+  let at: Place = places.get(key) ?? guess(ratio, peek);
 
   const cover = document.createElement('canvas');
   const src = from.el;
@@ -79,21 +82,33 @@ export function arrive(ratio: number, peek: number, label: string): Arrival | nu
   veil.className = 'arv-veil';
   const box = document.createElement('div');
   box.className = 'arv-at';
-  host.append(veil, box);
+  const page = document.createElement('div');
+  page.className = 'arv-page';
+  if (at.tools) page.style.setProperty('--tools', at.tools + 'px');
+  host.append(veil, page, box);
   document.body.append(host);
   const root = createRoot(box);
   const put = (el: HTMLSpanElement | null) => void (el && cover.parentNode !== el && el.append(cover));
   const draw = (done: boolean) =>
-    flushSync(() => root.render(<BrandLoader state="open" cover={<span ref={put} />} width={at.w} ratio={ratio} since={t0} done={done} label={label} />));
+    flushSync(() =>
+      root.render(
+        <>
+          <BrandLoader state="open" cover={<span ref={put} />} width={at.w} ratio={ratio} since={t0} done={done} label={label} />
+          {createPortal(shell, page)}
+        </>,
+      ),
+    );
   const place = () => {
     box.style.left = at.x + 'px';
     box.style.top = at.y + 'px';
     box.style.width = at.w + 'px';
   };
+  let gliding: Animation | undefined;
   const glide = (a: Box, ms: number) => {
     if (still) return;
-    box.getAnimations?.().forEach((x) => x.cancel());
-    box.animate?.([{ transform: `translate(${a.x - at.x}px,${a.y - at.y}px) scale(${a.w / at.w})` }, { transform: 'none' }], { duration: ms, easing: EASE, fill: 'backwards' });
+    // Only the glide: the fade out runs on the same element.
+    gliding?.cancel();
+    gliding = box.animate?.([{ transform: `translate(${a.x - at.x}px,${a.y - at.y}px) scale(${a.w / at.w})` }, { transform: 'none' }], { duration: ms, easing: EASE, fill: 'backwards' });
   };
   place();
   draw(false);
@@ -116,32 +131,42 @@ export function arrive(ratio: number, peek: number, label: string): Arrival | nu
   let release = () => {};
   // From the tap, not from land(): the editor's first picture and its idle work ask settled() while they mount.
   hold(new Promise<void>((r) => (release = r)));
-  const land = async () => {
-    if (live !== me) return;
-    host.classList.add('landed');
-    const r = document.querySelector('.preview-canvas')?.getBoundingClientRect();
+  const fit = () => {
+    // A carousel's canvas shows more than its slide (the neighbours, and a rim cut off by the box): the slide is as high as the box.
+    const crop = document.querySelector('.v2-prev.crop');
+    const r = (crop ?? document.querySelector('.preview-canvas'))?.getBoundingClientRect();
     if (r?.width) {
-      const w = r.width * peek;
-      const to = { x: r.x + (r.width - w) / 2, y: r.y + (r.height - w * ratio) / 2, w };
+      const w = crop ? r.height / ratio : r.width * peek;
+      const to: Place = { x: r.x + (r.width - w) / 2, y: r.y + (r.height - w * ratio) / 2, w, tools: document.querySelector('.v2-dock')?.getBoundingClientRect().top };
       places.set(key, to);
       if (Math.abs(to.x - at.x) + Math.abs(to.y - at.y) + Math.abs(to.w - at.w) > 1) {
         const now = box.getBoundingClientRect();
         at = to;
         place();
         draw(false);
-        glide({ x: now.x, y: now.y, w: now.width }, Math.max(180, t0 + GLIDE - performance.now()));
+        glide({ x: now.x, y: now.y, w: now.width }, Math.max(140, t0 + GLIDE - performance.now()));
       }
     }
+  };
+  const land = async () => {
+    if (live !== me) return;
+    host.classList.add('landed');
+    page.inert = true;
+    page.setAttribute('aria-hidden', 'true');
+    fit();
+    // The editor settles its layout one step after it mounts.
+    void drawn().then(() => live === me && fit());
     if (!veil.animate) return me.end();
     // From here the browser runs the way out by itself, like a screen transition: timers and frames wait behind a slow phone's work, this does not.
     // It starts with the frame that has the editor in it.
     const t = performance.now() - t0;
     const lit = t > SHOW_AFTER;
     // Once the loader shows it stays 0.3 s; before that the light must not come on any more.
-    if (!lit || t > SHOW_AFTER + MIN_SHOWN) draw(true);
+    if (!lit) draw(true);
     const delay = Math.max(60, t0 + GLIDE - performance.now(), lit ? SHOW_AFTER + MIN_SHOWN - t : 0, ...(box.getAnimations?.().map((x) => x.effect!.getComputedTiming().endTime as number - ((x.currentTime as number) ?? 0)) ?? []));
-    veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay, easing: 'ease-out', fill: 'forwards' });
-    const out = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OUT, delay, fill: 'forwards' });
+    for (const x of [veil, page, ...box.querySelectorAll('.bl-edge, .bl-under')]) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay, easing: 'ease-out', fill: 'forwards' });
+    // The light and the caption go with the page; the cover stays whole over the editor's own picture until the page is there, then it is taken away.
+    const out = box.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: OUT, delay, fill: 'forwards' });
     await Promise.race([out.finished.catch(() => undefined), wait(delay + 1500)]);
     me.end();
   };

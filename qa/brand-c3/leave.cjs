@@ -1,0 +1,24 @@
+// node leave.cjs <url> <case,...> [cpu]: leaving while a template or draft opens. Cases: <arrow|back|native>@<ms>, dbl, dblarrow, resume, drafts, slow
+// Each case has its own page; all checks end on Home with no cover, the card visible, and the same template opening again.
+const L=require('./lib.cjs');const [,,url,cases,cpu=4]=process.argv;const T='d-just-one-photo';
+const state=p=>p.evaluate(()=>({ed:document.querySelectorAll('.editor').length,arv:document.querySelectorAll('.arv').length,hid:[...document.querySelectorAll('.card canvas,.card img')].filter(c=>c.style.visibility).length,cards:!!document.querySelector('[data-tid]'),h:history.length}));
+// The phone's Back: on Home it does nothing here, so one press too many cannot leave the page.
+const home=async p=>{for(let k=0;k<6&&(await state(p)).ed;k++){await p.evaluate(()=>window.__capApp.backButton());await p.waitForTimeout(1500)}};
+const recs=p=>p.evaluate(()=>new Promise(r=>{const q=indexedDB.open('postique-drafts');q.onsuccess=()=>{const d=q.result;if(![...d.objectStoreNames].includes('drafts'))return r([]);const a=d.transaction('drafts').objectStore('drafts').getAll();a.onsuccess=()=>{d.close();r(a.result.map(x=>x.id+':'+JSON.stringify(x.json).length))}};q.onerror=()=>r('err')}));
+(async()=>{let bad=0;const run=async c=>{const slow=c==='slow';const {b,p}=await L.open(url,{cpu:+cpu,to:15000});const say=(ok,x)=>{if(!ok)bad++;console.log(ok?'ok  ':'FAIL',c,x,p.errs.join())};
+try{const l=p.locator(`[data-tid="${T}"]`).first();const go=async()=>{await l.scrollIntoViewIfNeeded();await p.waitForTimeout(400);await l.tap()};
+const press=k=>p.evaluate(k=>{if(k==='back')return history.back();if(k==='native')return window.__capApp.backButton();const a=document.querySelector('.arv:not(.landed) .arv-back')||document.querySelector('.v2-back');const r=a.getBoundingClientRect(),h=document.elementFromPoint(r.x+20,r.y+20);window.__hit=h?.className;(h||a).dispatchEvent(new MouseEvent('click',{bubbles:true}))},k);
+const homeOk=async()=>{await p.waitForTimeout(1800);const s=await state(p);return[!s.ed&&!s.arv&&!s.hid&&s.cards,JSON.stringify(s)]};
+const again=async()=>{await go();await p.waitForSelector('.editor');await p.waitForTimeout(1800);const s=await state(p);return s.ed===1&&!s.arv};
+const m=c.match(/^(arrow|back|native)@(\d+)$/);
+if(m){await go();await p.waitForTimeout(+m[2]);await press(m[1]);/* before 140 ms the arrow is not there yet: that press must do nothing, a second one leaves */if(m[1]==='arrow'&&await p.evaluate(()=>!/back/.test(window.__hit))){await p.waitForTimeout(400);await press('arrow')}const[ok,x]=await homeOk();const a=await again();say(ok&&a,x+' again '+a+' hit '+await p.evaluate(()=>window.__hit))}
+if(c==='dbl'){await l.scrollIntoViewIfNeeded();await l.dblclick();await p.waitForTimeout(3000);const s=await state(p);say(s.ed===1&&!s.arv,JSON.stringify(s))}
+if(c==='dblarrow'){await go();await p.waitForTimeout(250);await press('arrow');await p.evaluate(()=>document.elementFromPoint(24,28)?.dispatchEvent(new MouseEvent('click',{bubbles:true})));const[ok,x]=await homeOk();say(ok,x)}
+if(slow){await p.route('**/*',async r=>{await new Promise(z=>setTimeout(z,2500));r.continue().catch(()=>{})});await p.evaluate(()=>caches?.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))));await go();await p.waitForTimeout(900);const mid=await state(p);await press('arrow');const[ok,x]=await homeOk();say(ok&&(mid.arv===1||mid.ed===1),'mid '+JSON.stringify(mid)+' '+x)}
+if(c==='resume'||c==='drafts'){await go();await p.waitForSelector('.editor');await p.waitForTimeout(1500);
+await p.locator('.v2-tool').nth(1).tap();await p.locator('.a-sheet input[type=text]:visible,.a-sheet input:not([type]):visible,.a-sheet textarea:visible').first().fill('My own words');await p.waitForTimeout(1500);await home(p);await p.waitForTimeout(1500);const r0=await recs(p);
+const row=p.locator('.dc:not(.broken) button').first();const o=async()=>{if(c==='resume')return go();await row.scrollIntoViewIfNeeded();await p.waitForTimeout(400);await row.tap()};
+let ok=r0.length===1,x='recs '+r0;for(const ms of[0,250,500]){await o();await p.waitForTimeout(ms);await press(ms?'arrow':'back');const[k,y]=await homeOk();ok&&=k;x+=` ${ms}:${k||y}`}
+await o();await p.waitForSelector('.editor');await p.waitForTimeout(1800);await p.locator('.v2-tool').nth(1).tap();await p.waitForTimeout(500);const words=await p.evaluate(()=>document.body.innerHTML.includes('My own words')||[...document.querySelectorAll('input,textarea')].some(i=>i.value==='My own words'));await home(p);await p.waitForTimeout(1200);const r1=await recs(p);ok&&=r1.length===1&&words;say(ok,x+' words '+words+' after '+r1)}
+}catch(e){say(false,e.message.slice(0,160))}await b.close()};
+const q=cases.split(',');await Promise.all([0,1].map(async()=>{for(let c;(c=q.shift());)await run(c)}));console.log(bad?bad+' FAILED':'all ok');process.exit(bad?1:0)})()
