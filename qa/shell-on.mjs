@@ -36,3 +36,6 @@ type.launch = async (...a) => {
   browser.newPage = async (...o) => armed(await newPage(...o));
   return browser;
 };
+
+// Scripts that bundle src/ for node read the same flags.
+globalThis.localStorage ??= { getItem: (k) => (/^postique\.dev\.(music|reels|hindi)$/.test(k) ? '1' : null) };

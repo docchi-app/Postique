@@ -33,7 +33,7 @@ const isNoise = (e) => /Transition was skipped|Blocked call to navigator.vibrate
 const tmp = mkdtempSync(path.join(tmpdir(), 'pq-home-'));
 const entry = path.join(tmp, 'entry.ts');
 writeFileSync(entry, `export { SPLIT } from ${JSON.stringify(path.join(root, 'src/ui/homeSplit.ts'))};\nexport { STRINGS } from ${JSON.stringify(path.join(root, 'src/i18n.ts'))};\n`);
-await build({ entryPoints: [entry], outfile: path.join(tmp, 'entry.mjs'), bundle: true, format: 'esm', platform: 'node', logLevel: 'error', define: { __PQ_LOG__: 'false' } });
+await build({ entryPoints: [entry], outfile: path.join(tmp, 'entry.mjs'), bundle: true, format: 'esm', platform: 'node', logLevel: 'error', define: { __PQ_LOG__: 'false', __NATIVE_BUILD__: 'false' } });
 const { SPLIT, STRINGS } = await import(pathToFileURL(path.join(tmp, 'entry.mjs')).href);
 rmSync(tmp, { recursive: true, force: true });
 
