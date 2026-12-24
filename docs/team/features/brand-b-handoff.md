@@ -17,3 +17,4 @@ Branch `feat/brand-b2`. `npm run build` and `build:native` clean. Read this, not
 
 ## Not done
 Story export; `qa/slowcancel.mjs` (also its `.mu-tile` step now needs the song sheet's "Use", see olddraft.mjs); save loader at 320-412; small sizes 16/24/40; route bar; preview.html look; simplify and code-review skills; Hindi (D-124: none).
+- Lead 17, arrived after B3 stopped (not done): `qa/back.mjs` lines 257/259 accept `.making, .bl-mk`; file input selector exactly `.editor input[type=file][multiple]` (as in feat/brand-c2 0be79e7); `qa/slowcancel.mjs` reads the new percentage line, checks as strict as before.
