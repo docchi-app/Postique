@@ -13,3 +13,4 @@
 - go-live 24 Dec · T1/T2 · status save fix $1.0, batch 1 onto main $1.2 + $2.1 + $2.35 · ~1.5 h wall
 - photo reader 5a, first try · T2 · builder (Opus) $1.8, stopped at 196K, goal not met; second $2.2, order rule works; third $1.9, count fixed; fourth $2.5, speed and sheet
 - rim pinch + Save chips · T1 · builder $1.3
+- app start stalls · T1 · builder (Opus) $2.6 · 30 min
