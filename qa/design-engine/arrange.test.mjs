@@ -242,7 +242,8 @@ const MANY = forAny(DESIGNS).filter((t) => !isSingle(t));
 test('T3: how many designs hold 1 to 20 photos, and never more than two spots a photo', () => {
   const list = MANY;
   const fits = Array.from({ length: 20 }, (_, k) => list.map((t) => [t, seqFor(t, k + 1)]).filter(([t, seq]) => seq && (assert.ok(spotsOf(t, seq).length <= 2 * (k + 1), t.id), true)).length);
-  assert.deepEqual(fits, [0, 3, 4, 7, 8, 9, 9, 9, 9, 9, 7, 7, 6, 6, 6, 6, 4, 4, 3, 3]);
+  // 3 and 4 photos: 4 and 7 while only the last pages could go; now any page may (pages.ts), so two and one more fit.
+  assert.deepEqual(fits, [0, 3, 6, 8, 8, 9, 9, 9, 9, 9, 7, 7, 6, 6, 6, 6, 4, 4, 3, 3]);
 });
 /** The real single posts that wait for a yes, as the app would get them: `single(n)` holds n photos. */
 const SINGLES = forAny(WAITING.map((d) => compileDesign(d)));
@@ -286,14 +287,17 @@ test('T4: a carousel opens for 2 photos only when faces are cut in every single 
   }
   assert.ok(opened[0] && opened[1], `${opened}`);
 });
-test('T5: the same photos give the same answer, in the worker too', async () => {
+/** The worker sets its listener once, when it is loaded. */
+let ask;
+for (const m of [4, 9]) test(`T5, P4: the same ${m} photos give the same answer and the same pages, in the worker too`, async () => {
   const list = forAny(DESIGNS);
-  const photos = some(9).map((p, i) => (i % 4 ? p : { ...p, r: { ...p.r, ...soft } }));
+  const photos = some(m).map((p, i) => (i % 4 ? p : { ...p, r: { ...p.r, ...soft } }));
   const plain = ({ first, all }) => JSON.parse(JSON.stringify([bare(first), all.map(bare)]));
   const here = plain(ranked(list, photos));
   assert.deepEqual(plain(ranked(list, photos)), here);
   assert.ok(here[1].some((d) => d.was.length && d.moved > 0));
   assert.ok(here[1].every((d) => Array.isArray(d.left) && d.doubt.length === 3));
+  if (m === 4) assert.ok(here[1].some((d) => d.seq.length < defaultSeq(list.find((t) => t.id === d.id).seq).length));
   const told = [];
   let end;
   const done = new Promise((r) => (end = r));
@@ -302,7 +306,8 @@ test('T5: the same photos give the same answer, in the worker too', async () => 
   try {
     await server.ssrLoadModule('/src/engine/design/choose.worker.ts');
     const ids = list.map((t) => t.id);
-    globalThis.self.onmessage({ data: structuredClone({ job: 1, ids, plain: ids, shots: photos, few: 10 }) });
+    ask ??= globalThis.self.onmessage;
+    ask({ data: structuredClone({ job: 1, ids, plain: ids, shots: photos, few: 10 }) });
     await done;
   } finally { globalThis.self = before; }
   assert.equal(told.at(-1).error, undefined);

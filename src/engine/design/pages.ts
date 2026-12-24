@@ -1,4 +1,4 @@
-/* Which middle slides ("pages") of a design stay for a person's photos. Pure: same photos, same answer. Nothing in the live app calls this yet. */
+/* Which middle slides ("pages") of a design stay for a person's photos. Pure: same photos, same answer. Called by rank.ts. */
 import { defaultSeq } from '../seq';
 import type { SeqSlide, Template } from '../types';
 import { spotsOf, type Arranged, type Fault, type Kind } from './arrange';
@@ -56,9 +56,12 @@ export function pageSets(tpl: Template, m: number): SeqSlide[][] {
   return sets.map(({ on }) => all.filter((_, i) => on[i]));
 }
 
-/** How many sets are looked at, and how many of those are arranged when none is without a fault. Numbers, not a clock, so the answer is the same on every phone. */
-const LOOK = 16;
-const FULL = 3;
+/**
+ * How many sets are looked at, and how many of those are arranged when none is without a fault. Numbers, not a clock, so the answer is the
+ * same on every phone. 3 gives first designs with as few faults as 16, with fewer photos left out, in less time (qa best.mjs).
+ */
+export const LOOK = 3;
+const FULL = 2;
 
 const sum = (left: Fault[], face: boolean) => left.reduce((n, f) => n + (FACE.includes(f.kind) === face ? f.slots.length : 0), 0);
 

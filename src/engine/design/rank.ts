@@ -1,8 +1,8 @@
 /* Which design suits a person's photos best. Pure: same photos, same answer. Nothing in the live app calls this yet. */
-import { defaultSeq } from '../seq';
 import { plainOf } from './compile';
 import type { SeqSlide, Template } from '../types';
-import { arrange, pickOrder, spotsOf, viewOf, type Arranged, type Fault, type Kind, type Shot } from './arrange';
+import { arrange, pickOrder, viewOf, type Arranged, type Fault, type Kind, type Shot } from './arrange';
+import { pageSets, pickPages } from './pages';
 
 /** `seq`: the design's slides, fewer than usual for few photos. `score`: what the order goes by, the first number first, less is better. */
 export type Ranked = { tpl: Template; seq: SeqSlide[]; made: Arranged; score: number[] };
@@ -18,23 +18,8 @@ export const forAny = (list: Template[]) => list.map(plainOf).filter((t) => t.de
 /** A post of one slide. */
 const isSingle = (tpl: Template) => tpl.seq?.max === 1;
 
-/**
- * The slides for `m` photos: middle slides go, the last first, until no photo has to show large twice and there are at most two spots a photo.
- * Null: the design cannot hold them, or would leave more than half out. A single post holds exactly as many as it has spots, 1 or 2.
- */
-export function seqFor(tpl: Template, m: number): SeqSlide[] | null {
-  if (!tpl.seq || !m) return null;
-  let seq = defaultSeq(tpl.seq);
-  if (isSingle(tpl)) return m <= 2 && spotsOf(tpl, seq).length === m ? seq : null;
-  for (;;) {
-    const spots = spotsOf(tpl, seq);
-    if (spots.length * 2 < m) return null;
-    if (spots.length <= m * 2 && spots.filter((s) => s.large).length <= m) return seq;
-    const at = Math.max(-1, ...seq.flatMap((b, i) => (tpl.seq!.body[b.v].slots ? [i] : [])));
-    if (seq.length <= tpl.seq.min || at < 0) return null;
-    seq = seq.filter((_, i) => i !== at);
-  }
-}
+/** The likeliest slides for `m` photos, before any photo is looked at (pages.ts). Null: the design cannot hold them. */
+export const seqFor = (tpl: Template, m: number): SeqSlide[] | null => pageSets(tpl, m)[0] ?? null;
 
 /** How well the photos stand out from the paper: 0 the same colour … 1. */
 function standOut(paper: string, shots: Shot[], order: number[]) {
@@ -49,11 +34,17 @@ const rest = (tpl: Template, shots: Shot[], order: number[]) => [1 - new Set(ord
 /** With 1 or 2 photos a single post comes first; with more there is none. */
 const long = (tpl: Template) => (isSingle(tpl) ? 0 : 1);
 
-/** One design with the photos in it; null when it cannot hold them. Nearly all the time goes here, so a caller can stop or pause between two. */
-export function rankOne(tpl: Template, shots: Shot[], stay = false): Ranked | null {
-  const seq = seqFor(tpl, shots.length);
-  if (!seq) return null;
-  const made = arrange(tpl, seq, shots, { stay });
+/** One design with the photos in it, and the pages that suit them best; null when it cannot hold them. Nearly all the time goes here, so a caller can stop or pause between two. `judged`: pages already judged with these photos, kept from call to call. */
+export function rankOne(tpl: Template, shots: Shot[], stay = false, judged = new Map<string, Arranged>()): Ranked | null {
+  const got = pickPages(tpl, shots.length, (seq, judge) => {
+    if (!judge) return arrange(tpl, seq, shots);
+    const key = [tpl.id, ...seq.map((b) => b.v)].join();
+    let made = judged.get(key);
+    if (!made) judged.set(key, (made = arrange(tpl, seq, shots, { stay: true })));
+    return made;
+  }, stay);
+  if (!got) return null;
+  const { seq, made } = got;
   const [faces, ...others] = faultRows(made.left);
   return { tpl, seq, made, score: [faces, long(tpl), ...others, ...rest(tpl, shots, made.order)] };
 }
@@ -92,12 +83,13 @@ export function* rankSteps(list: Template[], shots: Shot[], few = BEST, first: (
   const near = list.flatMap((tpl) => { const h = hopes(tpl, shots); return h ? [{ tpl, h }] : []; }).sort((a, b) => less(a.h, b.h));
   const all = new Map<string, Ranked>();
   const done = new Set<string>();
+  const judged = new Map<string, Arranged>();
   let top: Ranked | null = null;
   const give = (r: Ranked) => { if (!top) first((top = r)); };
   const settle = (r: Ranked): Ranked => {
     done.add(r.tpl.id);
     if (!r.made.was.length) return r;
-    const made = rankOne(r.tpl, shots)!;
+    const made = rankOne(r.tpl, shots, false, judged)!;
     all.set(r.tpl.id, made);
     return made;
   };
@@ -112,7 +104,7 @@ export function* rankSteps(list: Template[], shots: Shot[], few = BEST, first: (
         if (r && !r.score[0]) give(r);
       }
     }
-    const r = rankOne(tpl, shots, true);
+    const r = rankOne(tpl, shots, true, judged);
     yield;
     if (!r) continue;
     all.set(tpl.id, r);

@@ -15,7 +15,7 @@ for (const k of [4, 6, 8, 10, 12]) {
   const of = (named) => `${off.filter((r) => named !== r.name.startsWith('draw')).length} of ${rows.filter((r) => named !== r.name.startsWith('draw')).length}`;
   console.log(`best ${k}: another first design in ${of(true)} sets, ${of(false)} draws`);
   // Score: face faults, repeats and poor photos, look-alikes, photos left out, colour near the paper's.
-  for (const r of off) { const g = r.by[k - 1]; console.log(`  ${r.name} (${r.photos}): ${g.id} [${g.score}] instead of ${r.full.id} [${r.full.score}]`); }
+  for (const r of off) { const g = r.by[Math.min(k, r.by.length) - 1]; console.log(`  ${r.name} (${r.photos}): ${g.id} [${g.score}] instead of ${r.full.id} [${r.full.score}]`); }
 }
 const off = rows.filter((r) => r.early?.id !== r.full?.id);
 const worse = off.filter((r) => r.full && [0, 1, 2].some((k) => r.early.score[k] > r.full.score[k]));

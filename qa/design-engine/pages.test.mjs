@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 const server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
 const { arrange, spotsOf } = await server.ssrLoadModule('/src/engine/design/arrange.ts');
-const { pageSets, pickPages } = await server.ssrLoadModule('/src/engine/design/pages.ts');
+const { LOOK, pageSets, pickPages } = await server.ssrLoadModule('/src/engine/design/pages.ts');
 const { forAny } = await server.ssrLoadModule('/src/engine/design/rank.ts');
 const { DESIGNS, LIVE } = await server.ssrLoadModule('/src/templates/designs/index.ts');
 const { defaultSeq } = await server.ssrLoadModule('/src/engine/seq.ts');
@@ -35,7 +35,7 @@ test('P2: a face cut on one page only: that page goes, not the last', () => {
     const sets = pageSets(t, m);
     if (!sets.length) continue;
     const photos = oneFace(m, at, x, y);
-    const judged = sets.map((seq) => fit(t, photos)(seq, true));
+    const judged = sets.slice(0, LOOK).map((seq) => fit(t, photos)(seq, true));
     const got = pickPages(t, m, fit(t, photos), true);
     assert.equal(faces(got.made), Math.min(...judged.map(faces)), `${t.id} ${m} photo ${at}`);
     if (faces(judged[0]) && !faces(got.made)) other++;
