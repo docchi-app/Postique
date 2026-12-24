@@ -384,6 +384,9 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     [d, sv],
   );
   const emptySpots = Array.from({ length: visibleSlots(d) }, (_, i) => i).filter((i) => !d.raw[i]).length;
+  // A design with its own pages leaves the empty ones out and fills any other empty spot with a photo again (savedDraft).
+  const spotsOut = d.raw.length - sv.raw.length;
+  const pagesOut = d.seq && sv.seq ? d.seq.length - sv.seq.length : 0;
   // With no photo of their own in any visible spot there is nothing to make a file from.
   const noPhotos = emptySpots === visibleSlots(d);
 
@@ -482,7 +485,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
               )}
               {emptySpots > 0 && (
                 <p className="empty-note">
-                  {s.emptySpots(emptySpots)} · {d.tpl.seq?.own ? s.repeatNote : s.filledNote}{' '}
+                  {s.emptySpots(emptySpots)} · {d.tpl.seq?.own ? s.repeatNote(pagesOut, emptySpots > spotsOut) : s.filledNote}{' '}
                   <button className="link" onClick={close}>
                     {s.addPhotosLink}
                   </button>

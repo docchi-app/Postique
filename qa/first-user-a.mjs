@@ -175,6 +175,24 @@ tests[5] = () =>
     }
   });
 
+/* #4 the save sheet's one rule about empty spots is true for this post. */
+tests[4] = () =>
+  run({ w: 390, h: 844 }, async (page) => {
+    await home(page);
+    await openCard(page, 'Dabba');
+    await addPhotos(page, 4);
+    await pause(page, 2000);
+    await page.getByRole('button', { name: /^Preview/ }).first().click();
+    await pause(page, 900);
+    await page.getByRole('button', { name: /Save to phone/ }).first().click();
+    await pause(page, 1500);
+    const note = (await page.locator('.empty-note').textContent()) ?? '';
+    console.log('     ' + note);
+    const out = +(note.match(/(\d+) empty pages? (?:is|are) left out/)?.[1] ?? 0);
+    const images = +((await page.locator('.kind-sub').allTextContents()).join(' ').match(/(\d+) images?/)?.[1] ?? 0);
+    check('#4 the note says how many pages are left out', out > 0 && !/Empty pages are left out\./.test(note) && (!images || images === 7 - out), `out ${out}, images ${images}`);
+  });
+
 for (const [k, t] of Object.entries(tests)) if (!only.length || only.includes(k)) await t().catch((e) => check(`#${k} ran`, false, String(e).split('\n')[0]));
 console.log(`\n${st.n - st.bad}/${st.n} passed`);
 process.exit(st.bad ? 1 : 0);
