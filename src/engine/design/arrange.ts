@@ -47,20 +47,35 @@ const total = (c: Count) => KINDS.reduce((s, k) => s + c[k].length * WORTH[k], 0
 const noWorse = (a: Count, b: Count) => KINDS.every((k) => k === 'next' || k === 'twins' || a[k].length <= b[k].length) && a.next.length + a.twins.length <= b.next.length + b.twins.length && a.doubt.every((v, i) => v <= b.doubt[i]) && a.away <= b.away + 0.02 && a.blur.every((i) => b.blur.includes(i));
 const listOf = (c: Count): Fault[] => KINDS.flatMap((kind) => (c[kind].length ? [{ kind, slots: c[kind] }] : []));
 
+/** The slots as the post is read, slide by slide: `[v]` is the slot at view place v. Slots themselves are numbered cover, end, then the middle slides. */
+export const viewOf = (tpl: Template, seq: SeqSlide[]): number[] => [...new Set(slideList(tpl, seq).flatMap((s) => s.slots))];
+
+/** The photos as picked, slide by slide, by slot number: photo v mod m at view place v. */
+export function pickOrder(view: number[], m: number): number[] {
+  const out: number[] = [];
+  view.forEach((s, v) => (out[s] = v % m));
+  return out;
+}
+
 /**
- * `order[slot]`: the photo in that slot. `imgs[slot]`: the same photo as it should be cropped there. `unused`: for the tray.
- * `was`: the faults of the person's own order. `left`: those no order found puts right, for choosing between designs.
+ * `order[slot]`: the photo in that slot. `imgs[slot]`: the same photo as it should be cropped there. `unused`: for the tray, as picked.
+ * `was`: the faults of the order it began with. `left`: those no order found puts right, for choosing between designs.
+ * `doubt`: in the order given, the cut, joined and worded boxes that may be no face. `moved`: photos shown whose first view place is not the one they began with.
  */
-export type Arranged = { order: number[]; unused: number[]; imgs: Img[]; was: Fault[]; left: Fault[] };
+export type Arranged = { order: number[]; unused: number[]; imgs: Img[]; was: Fault[]; left: Fault[]; doubt: [number, number, number]; moved: number };
 
 /** How many of the likeliest moves are worked out in full each time. */
 const LOOK = 6;
 /** How many slides may be worked out in full after the first look: nearly all the time goes there. A number, not a clock, so the answer is the same on every phone. */
 const MOST = 30;
 
-/** `stay`: only judge the person's own order, many times faster. */
-export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], stay = false): Arranged {
-  if (!shots.length) return { order: [], unused: [], imgs: [], was: [], left: [] };
+/**
+ * `stay`: only judge the order it begins with, many times faster. `begin[slot]`: the photo each slot begins with; left out: the photos as picked.
+ * `held`: slots that keep their photo; it is moved nowhere else either.
+ */
+export type How = { stay?: boolean; begin?: number[]; held?: number[] };
+export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], { stay = false, begin, held = [] }: How = {}): Arranged {
+  if (!shots.length) return { order: [], unused: [], imgs: [], was: [], left: [], doubt: [0, 0, 0], moved: 0 };
   const spots = spotsOf(tpl, seq);
   const list = slideList(tpl, seq);
   const [n, m] = [spots.length, shots.length];
@@ -82,7 +97,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], stay = fa
   };
   const count = (order: number[], quick = false): Count => {
     const imgs = order.map((p) => shots[p].img);
-    const blur = m < n ? repeats(list, imgs) : [];
+    const blur = new Set(order).size < n ? repeats(list, imgs) : [];
     const slides = list.flatMap(({ slots }, i) => quick
       ? [...new Set(slots)].map((s) => keep(`${i}/${s}/${order[s]}`, () => { const one: Img[] = []; one[s] = imgs[s]; return priceSlide(tpl, seq, one, i, true); }))
       : [keep([i, ...slots.map((s) => order[s]), blur[i]?.map(Number).join('')].join(), () => { full++; return priceSlide(tpl, seq, imgs, i); })]);
@@ -100,7 +115,8 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], stay = fa
     spots.forEach((s, i) => {
       if (!s.share) return;
       out.away += (1 - Math.min(shots[order[i]].r.shape / s.shape, s.shape / shots[order[i]].r.shape)) * s.share;
-      if (poor[order[i]] && s.slide === 0) out.cover.push(i);
+      // A single post is all cover: there only the largest spot counts.
+      if (poor[order[i]] && s.slide === 0 && list.length > 1) out.cover.push(i);
       if (poor[order[i]] && s.share > top - 0.01) out.large.push(i);
       for (let j = 0; j < i; j++) if (spots[j].share && Math.abs(s.slide - spots[j].slide) < 2 && same[order[i]][order[j]]) out[order[i] === order[j] && (s.large || spots[j].large) ? 'next' : 'twins'].push(i);
       if (s.large && spots.some((q, j) => j < i && q.large && order[j] === order[i])) out.twice.push(i);
@@ -108,17 +124,26 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], stay = fa
     return out;
   };
 
-  // Photos past the last spot wait in the tray, at the end of `own`. With fewer photos than spots they go round again.
-  const own = Array.from({ length: Math.max(n, m) }, (_, i) => i % m);
-  /** A photo the person has dragged was placed for its spot, so it stays there. The others keep to their group. The tray belongs to the unmarked spots. */
+  const view = viewOf(tpl, seq);
+  const first = begin ?? pickOrder(view, m);
+  // Photos in no spot wait in the tray, at the end of `own`.
+  const own = [...first, ...shots.flatMap((_, p) => (first.includes(p) ? [] : [p]))];
+  /** The view place of each slot; the tray comes after the last. */
+  const place = own.map((_, i) => (i < n ? view.indexOf(i) : i));
+  /** The first view place of each photo; none: not shown. */
+  const firstAt = (all: number[]) => { const at: number[] = []; all.forEach((p, i) => (at[p] = Math.min(at[p] ?? Infinity, place[i]))); return at; };
+  const home = firstAt(own);
+  /** A photo the person has dragged or put in its spot was placed for it, so it stays there. */
+  const fixed = shots.map(({ img }, p) => !!img.pan || held.some((s) => own[s] === p));
+  /** The others keep to their group. The tray belongs to the unmarked spots. */
   const homes = shots.map((_, p) => new Set(own.flatMap((q, i) => (q === p ? [spots[i]?.group] : []))));
-  const may = (i: number, p: number) => shots[p].img.pan ? false : i >= n ? homes[p].has(undefined) : homes[p].has(spots[i].group);
+  const may = (i: number, p: number) => fixed[p] ? false : i >= n ? homes[p].has(undefined) : homes[p].has(spots[i].group);
   const used = (all: number[]) => all.slice(0, n);
   const start = count(used(own));
   const most = stay ? 0 : full + MOST;
   const moved = (all: number[]) => all.reduce((s, p, i) => s + (i < n && p !== own[i] ? 1 : 0), 0);
   /** How far photos have come from their own places: between equals, near is better. */
-  const far = (all: number[]) => all.reduce((s, p, i) => s + (i < n && m >= n ? Math.abs(p - i) : 0), 0);
+  const far = (all: number[]) => all.reduce((s, p, i) => s + (i < n && m >= n ? Math.abs(home[p] - place[i]) : 0), 0);
   let [best, now] = [own, start];
   for (let round = 0; round < 2 * n && total(now) && full < most; round++) {
     const bad = new Set(KINDS.flatMap((k) => now[k]));
@@ -135,7 +160,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], stay = fa
       if (d !== undefined && d < 0) pick = { all, c, rank };
     };
     for (const i of [...bad].sort((a, b) => a - b)) {
-      if (shots[best[i]].img.pan) continue;
+      if (fixed[best[i]]) continue;
       for (let j = 0; j < best.length; j++) {
         if (best[i] === best[j] || (bad.has(j) && j < i) || !may(i, best[j]) || !may(j, best[i])) continue;
         const all = [...best];
@@ -165,5 +190,9 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], stay = fa
     if (moved(all) < moved(best) && noWorse(c, start) && total(c) <= total(now)) [best, now] = [all, c];
   }
   const order = used(best);
-  return { order, unused: best.slice(n), imgs: order.map((p) => shots[p].img), was: listOf(start), left: listOf(now) };
+  const ends = firstAt(order);
+  return {
+    order, unused: shots.flatMap((_, p) => (order.includes(p) ? [] : [p])), imgs: order.map((p) => shots[p].img),
+    was: listOf(start), left: listOf(now), doubt: now.doubt, moved: ends.filter((v, p) => v !== home[p]).length,
+  };
 }

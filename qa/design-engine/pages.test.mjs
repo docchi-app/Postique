@@ -15,7 +15,7 @@ const COUNTS = Array.from({ length: 18 }, (_, i) => i + 3);
 /** The pages by their number in the design, 1 the first after the cover. */
 const nums = (seq) => seq.map((b) => b.v + 1);
 const shot = (k, faces = []) => ({ r: { shape: 0.75, faces, light: 'fine', colour: [0, 0, 0], vivid: 0, sharp: 500, soft: false, taken: null, grid: Array.from({ length: 64 }, (_, i) => Math.abs(Math.sin((i + 1) * (k + 1) * 1.7))) }, img: { el: {}, w: 75, h: 100, info: { ow: 750, oh: 1000, state: 'done', refine: 'done', kind: faces.length ? 'face' : 'none', faces, focus: null } } });
-const fit = (t, photos) => (seq, stay) => arrange(t, seq, photos, stay);
+const fit = (t, photos) => (seq, stay) => arrange(t, seq, photos, { stay });
 const FACE = ['cut', 'hid', 'join', 'word'];
 const faces = (made) => made.left.reduce((n, f) => n + (FACE.includes(f.kind) ? f.slots.length : 0), 0);
 /** One photo with a wide face near an edge, the others with none. */

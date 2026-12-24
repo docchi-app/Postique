@@ -16,6 +16,8 @@ const kit = async () => {
   Object.assign(t, await import('/src/engine/design/choose.ts'));
   const { loadFiles } = await import('/src/engine/photo.ts');
   const { FACES } = await import('/qa/design-engine/faces.ts');
+  // December has too many spots for 5 photos: two a photo at most.
+  window.FIT = 13;
   t.D = (await import('/src/templates/designs/index.ts')).DESIGNS;
   t.open = async (n, from = 0) => loadFiles(await Promise.all(FACES.slice(from, from + n).map(async (f) => new File([await (await fetch(`/qa/design-engine/faces/${f.id}.jpg`)).blob()], 'p.jpg', { type: 'image/jpeg' }))));
   t.wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -27,7 +29,7 @@ const cases = {
     t.rank = (w, go) => { if (w.n > 1) go(); };
     const c = t.chooseDesigns(await t.open(5), t.D);
     const [f, l, n] = await Promise.all([t.by(c.first, 30000), t.by(c.list, 30000), t.by(c.next(), 30000)]);
-    return [f.v && l.v?.[0] === f.v && n.v === f.v && l.v.length === 14 && c.took.worker && t.rankers.length === 2, { never: !!f.never, list: l.v?.length, workers: t.rankers.length }];
+    return [f.v && l.v?.[0] === f.v && n.v === f.v && l.v.length === FIT && c.took.worker && t.rankers.length === 2, { never: !!f.never, list: l.v?.length, workers: t.rankers.length }];
   }],
   '1 worker goes silent after the first post': [async () => {
     let seen = false;
@@ -36,7 +38,7 @@ const cases = {
     const f = await t.by(c.first, 30000);
     seen = true;
     const l = await t.by(c.list, 30000);
-    return [f.v && l.v?.[0] === f.v && l.v.length === 14 && t.rankers.length === 2, { never: !!l.never, list: l.v?.length, workers: t.rankers.length }];
+    return [f.v && l.v?.[0] === f.v && l.v.length === FIT && t.rankers.length === 2, { never: !!l.never, list: l.v?.length, workers: t.rankers.length }];
   }],
   '1 worker always silent': [async () => {
     t.rank = () => {};
@@ -62,7 +64,7 @@ const cases = {
     const old = t.rankers.at(-1); old.terminate(); old.onerror(new ErrorEvent('error'));
     const B = t.chooseDesigns(b, t.D);
     const [x, y] = [await t.by(B.list, 15000), await t.by(A.list, 8000)];
-    return [x.v?.length === 14 && y.v?.length === 14 && A.took.worker, { A: y.v?.length ?? y, B: x.v?.length ?? x }];
+    return [x.v?.length === FIT && y.v?.length === FIT && A.took.worker, { A: y.v?.length ?? y, B: x.v?.length ?? x }];
   }],
   '3 photos that cannot be read': [async () => {
     const ph = await t.open(6);
@@ -71,9 +73,12 @@ const cases = {
     const l = await t.by(c.list, 15000);
     const used = l.v?.map((d) => [...new Set([...d.order, ...d.unused])].sort().join());
     const ok = l.v?.length > 0 && used.every((u) => u === '1,2,3,5,6') && c.lost?.join() === '0,4' && !c.few;
-    const d = t.chooseDesigns([null, ph[0], ph[3]], t.D);
+    // One that can be read, and only designs for more; then none at all.
+    const d = t.chooseDesigns([null, ph[0], ph[3]], t.D.filter((x) => x.seq.max !== 1));
+    const e = t.chooseDesigns([null, ph[3]], t.D);
+    const none = await t.by(e.first, 15000);
     const [f, m, n] = [await t.by(d.first, 15000), await t.by(d.list, 15000), await t.by(d.next(), 15000)];
-    return [ok && d.few === true && f.v === null && m.v?.length === 0 && n.v === null && d.lost.join() === '0,2', { list: l.v?.length ?? l, lost: c.lost, used: used?.[0], few: d.few, first: f }];
+    return [ok && d.few === false && e.few === true && none.v === null && f.v === null && m.v?.length === 0 && n.v === null && d.lost.join() === '0,2', { list: l.v?.length ?? l, lost: c.lost, used: used?.[0], few: d.few, first: f }];
   }],
   '4 no finder: every photo counted, each time': [async () => {
     const ph = await t.open(5);

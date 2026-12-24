@@ -4,14 +4,14 @@
  */
 import { DESIGNS } from '../../templates/designs';
 import type { Img, PhotoInfo, SeqSlide, Template } from '../types';
-import type { Shot } from './arrange';
 import { dataOk, refineFaces, warmFinder } from '../focus';
-import { BEST, forAny, rankSteps, type Ranked } from './rank';
+import type { Arranged, Shot } from './arrange';
+import { bare, BEST, forAny, rankSteps, type Ranked } from './rank';
 import { readPhoto, type Reading } from './read';
 
-/** `order[slot]`: the photo in that slot, a number into the photos given. `unused`: those left for the tray. */
-export type Choice = { design: Template; seq: SeqSlide[]; order: number[]; unused: number[] };
-type Plain = Omit<Choice, 'design'> & { id: string };
+/** `order[slot]`: the photo in that slot, a number into the photos given. `unused`: those left for the tray. The rest: see Arranged; `was` goes by the order the photos were picked in, its slots and those of `left` are slot numbers. */
+export type Choice = { design: Template; seq: SeqSlide[] } & Omit<Arranged, 'imgs'>;
+type Plain = ReturnType<typeof bare>;
 /** `plain`: which of the designs come with their plain words. */
 export type Ask = { job: number; ids: string[]; plain: string[]; shots: unknown[]; few: number } | { stop: number };
 export type Told = { ready: true } | { job: number; step: true } | { job: number; first: Plain } | { job: number; list?: Plain[]; error?: string };
@@ -28,7 +28,7 @@ export type Choosing = {
   cancel(): void;
   /** Photos left out because they cannot be read, as numbers into the photos given. Complete once `first` is answered. */
   lost: number[];
-  /** Fewer than 2 photos can be used: there is no design. Known once `first` is answered. */
+  /** No photo can be used. With one or more, `first` can still be null: no design holds that many. Known once `first` is answered. */
   few: boolean;
   /** Milliseconds from the call, for the tests. `late`: photos judged without faces when `first` was given, whatever the reason (finder too slow, not loaded, slow line). `again`: times it began again because faces came in. */
   took: { read: number; first: number; rank: number; worker: boolean; late: number; again: number };
@@ -190,7 +190,7 @@ export function chooseDesigns(photos: (Img | null)[], from: Template[] = forAny(
     use = read.flatMap((s, n) => (s ? [n] : []));
     shots = read.filter((s) => s !== null);
     out.lost = read.flatMap((s, n) => (s ? [] : [n]));
-    out.few = shots.length < 2;
+    out.few = !shots.length;
     took.read = performance.now() - t0;
     if (out.few) return [];
     let w = off ? null : await ready;
@@ -238,7 +238,7 @@ export function chooseDesigns(photos: (Img | null)[], from: Template[] = forAny(
     return Array.isArray(got) ? lead(got.map(full)) : got;
   };
   const onPage = async (news: () => boolean): Promise<Choice[] | 'news'> => {
-    const of = ({ tpl, seq, made }: Ranked): Choice => full({ id: tpl.id, seq, order: made.order, unused: made.unused });
+    const of = (r: Ranked): Choice => full(bare(r));
     let found: Ranked | null = null;
     const steps = rankSteps(from, shots, few, (r) => (found = r));
     for (let s = steps.next(); !off; s = steps.next()) {
