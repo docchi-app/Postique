@@ -2827,7 +2827,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   }, [open, desktop, tool, detent, howOpen, sub, lang]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const statusText = undo ? undo.label : (hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
-  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel(onePhotoSet(d) ? 'photos' : 'items')} · ${shownItems(d, crAll, crCur).length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
+  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel(onePhotoSet(d) ? 'photos' : 'items')} · ${shownItems(d, crAll, crCur).length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledCounted}/${counted}` : toolLabel(tool);
   const head = (
     <div
       className="a-head"

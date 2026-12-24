@@ -13,6 +13,7 @@ import { FILES } from './files.mjs';
 
 const example = JSON.parse(readFileSync(new URL('./designs/ground-photo.json', import.meta.url), 'utf8'));
 const names = FILES.filter((f) => f.includes('/templates/')).map((f) => basename(f));
+const given = new Set(names.filter((f, i) => i % 2 === 0 && JSON.parse(readFileSync(FILES.find((x) => basename(x) === f), 'utf8')).slides.length > 1));
 const grounds = {
   name: 'test-grounds',
   enforce: 'pre',
@@ -21,7 +22,7 @@ const grounds = {
     if (!id.includes('/templates/designs/') || !names.includes(f)) return null;
     const d = JSON.parse(code);
     if (f === 'sea-line.json') return JSON.stringify({ ...example, id: d.id, about: d.about, plainName: d.plainName, slides: example.slides.map((s) => ({ ...s, parts: s.parts.map((p) => (p.kind === 'word' ? { ...p, plain: p.text } : p)) })) });
-    return names.indexOf(f) % 2 && d.slides.length > 1 ? JSON.stringify({ ...d, ground: { ...example.ground, dim: 0.4 } }) : null;
+    return given.has(f) ? JSON.stringify({ ...d, ground: { ...example.ground, dim: 0.4 } }) : null;
   },
 };
 const server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), base: '/', logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, plugins: [grounds] });
@@ -47,7 +48,8 @@ const choose = async (button, f) => {
   await c.setFiles(f);
   await page.waitForTimeout(1200);
 };
-const act = (name) => page.locator('.pg-actions:visible').getByRole('button', { name, exact: true });
+// The half sheet and the open one each have their own row of buttons for the chosen photo.
+const act = (name) => page.locator('.h-actions:visible, .pg-actions:visible').getByRole('button', { name, exact: true });
 const pick = async () => (await act('Remove').count()) || (await tile().click(), await page.waitForTimeout(400));
 const off = async () => { if (await act('Remove').count()) { await tile().click(); await page.waitForTimeout(400); } };
 const rest = () => page.waitForFunction(() => !document.querySelector('.swp-b[aria-busy=true]'), null, { timeout: 40000 }).then(() => page.waitForTimeout(500));
@@ -89,16 +91,18 @@ try {
   await add.click(); await page.waitForTimeout(700);
   const s4 = await state();
   check('a slide added: the ground stays last', last(s4) === basename(BACK) && s4.raw.length > s0.raw.length && s4.seq !== s0.seq, J(s4.raw));
+  check('slides added and removed by hand keep what was held', (await page.evaluate(() => window.t.slides())).filter((x) => x === 'bad').length === 0, J([await page.evaluate(() => window.t.slides()), (await state()).seq]));
   await rm.click(); await page.waitForTimeout(700);
   const s5 = await state();
   check('a slide removed: the ground stays last', last(s5) === basename(BACK) && s5.raw.length === s0.raw.length && front(s5) === front(s0), J(s5.raw));
-  check('slides added and removed by hand keep what was held', (await page.evaluate(() => window.t.slides())).filter((x) => x === 'bad').length === 0);
 
   // The editor moves photos, not slides: the ground changes places with the last slide's photo, and back.
   await pick();
-  await act('Move left').or(page.locator('.pg-actions:visible .chip.ico').first()).first().click(); await page.waitForTimeout(500);
+  await page.locator('.h-actions:visible').getByRole('button', { name: /Swap/ }).click();
+  await page.locator('.h-thumb:visible').nth(s0.raw.length - 2).click(); await page.waitForTimeout(500);
   const s6 = await state();
-  check('moved into a slide: that photo is the ground now', last(s6) === s0.raw.at(-2) && s6.raw.at(-2) === basename(BACK), J(s6.raw));
+  const went = s6.raw.indexOf(basename(BACK));
+  check('changed places with a slide photo: that photo is the ground now', went >= 0 && went < s6.raw.length - 1 && last(s6) === s5.raw[went] && s6.raw.filter((r, i) => r !== s5.raw[i]).length === 2, J(s6.raw));
   await page.locator('.v2-top button[aria-label="Undo"]').click(); await page.waitForTimeout(500);
   check('moved back by Undo', J((await state()).raw) === J(s5.raw));
   await off();
@@ -108,7 +112,7 @@ try {
 
   // Another design, some with a place for it and some without.
   const met = { yes: 0, no: 0 };
-  const has = (id) => names.indexOf(id.replace(/^d-/, '') + '.json') % 2 || id === 'd-sea-line';
+  const has = (id) => given.has(id.replace(/^d-/, '') + '.json') || id === 'd-sea-line';
   let wrong = '';
   for (let i = 0; i < 14; i++) {
     const s = await press(1);
@@ -118,7 +122,7 @@ try {
     if (!ok) { wrong = `${s.tpl} ${J(s.raw)} ${J(s.spare)}`; break; }
     if (!has(s.tpl)) break;
   }
-  check('Another design: the ground goes along, or waits where the design has none', !wrong && met.yes > 0, wrong || J(met));
+  check('Another design: the ground goes along, or waits where the design has none', !wrong && met.yes > 0 && met.no > 0, wrong || J(met));
   await shot('another');
 
   // Only the ground: saved, opened again.

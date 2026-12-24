@@ -44,6 +44,16 @@ export function openChoice(photos: (Img | null)[], c: Chosen, memory: Memory = {
 /** What of a post goes along to another design, in the same draft or in a new one. */
 export const goesAlong = (d: Draft): Partial<Draft> => ({ filter: d.filter, strength: d.strength, watermark: d.watermark, ...(d.reel ? { reel: d.reel } : {}) });
 
+/** `made` (another design) with the photo behind the post `d`: in its own place there, else waiting with the unused ones. */
+export function groundAlong(d: Draft, made: Draft): Draft {
+  const n = countedSpots(d);
+  const img = d.raw[n];
+  if (!img) return made;
+  const crop = d.crop[n] ?? 'auto';
+  const to = countedSpots(made);
+  return to < made.raw.length ? { ...made, raw: [...made.raw.slice(0, to), img], crop: [...made.crop.slice(0, to), crop], held: [to] } : { ...made, spare: [...(made.spare ?? []), { img, crop }] };
+}
+
 /**
  * The open draft with this choice in it, for one `set(() => ...)`: that is one Undo step, also when the design changes.
  * Another design: its own words, colour and type style, no holds; the filter, its strength, the watermark and the song stay.
@@ -53,13 +63,7 @@ export function replaceChoice(d: Draft, photos: (Img | null)[], c: Chosen, memor
   const pick = d.pick;
   const n = countedSpots(d);
   if (c.design.id !== d.tpl.id || c.order.length !== n) {
-    const made = { ...openChoice(photos, c, memory), ...goesAlong(d), ...(pick ? { pick } : {}) };
-    const img = d.raw[n];
-    if (!img) return made;
-    // The photo behind the post goes along to a design that has a place for it, else it waits with the unused ones.
-    const crop = d.crop[n] ?? 'auto';
-    const to = countedSpots(made);
-    return to < made.raw.length ? { ...made, raw: [...made.raw.slice(0, to), img], crop: [...made.crop.slice(0, to), crop], held: [to] } : { ...made, spare: [...(made.spare ?? []), { img, crop }] };
+    return groundAlong(d, { ...openChoice(photos, c, memory), ...goesAlong(d), ...(pick ? { pick } : {}) });
   }
   const stays = (s: number) => !!d.held?.includes(s) || (!!d.raw[s]?.src && d.raw[s]!.src === photos[c.order[s]]?.src);
   return {
