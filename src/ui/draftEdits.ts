@@ -73,5 +73,5 @@ export function settle(before: Draft, d: Draft): Draft {
 }
 
 /** The same photos in the same slots, framed and held alike? By file: a photo's object changes when its face check arrives. */
-const samePlaces = (a: Draft, b: Draft) =>
+export const samePlaces = (a: Draft, b: Draft) =>
   sameList(files(a), files(b)) && sameList(a.raw.map((i) => i?.src), b.raw.map((i) => i?.src)) && sameList(a.crop, b.crop) && sameList(a.held ?? [], b.held ?? []) && sameList((a.seq ?? []).map((s) => s.id), (b.seq ?? []).map((s) => s.id));
