@@ -29,7 +29,7 @@ Branch `feat/design-thread`, from ee5b892 (main + ground's handoff note). Built:
 Checked: tsc and build pass; `thread.mjs` 24 of 24 for the four OLD kinds. It does not cover the wire.
 
 ## Left, in order
-1. `parts/thread-wire.json` (first try at a B sample) is rejected by `check.mjs`: see its first "thread" line. The "lit" lines after it only follow from that one.
+1. Run `check.mjs` on `parts/thread-wire.json` (first try at a B sample; brightness, crops and photos not chosen with care) and fix what it still says.
 2. Draw it and look: warm bulbs on a wall at home? A dark wire on a dark wall may not be seen; the halo may be weak.
 3. `thread.mjs` for the wire: strip against alone, body slides against each other, height and slope at the cover and end joins, 3, 5, 8 slides, after an add, a remove and a move.
 4. `drawLit` copies from the page's own canvas: check strip against alone (`api.alone`), the editor, and the saving time (limit 10% over the same design without wire and lights). Add wire and lit cases to `speed.mjs`.

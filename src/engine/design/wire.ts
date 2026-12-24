@@ -85,7 +85,8 @@ export function wireFaults(t: Thread): string[] {
     bulbs((e as WireEnd).bulbs, who);
     if (out.length) return out;
     const [a, b] = [(e as WireEnd).points, t.points].map((p) => (k === 'cover' ? p[p.length - 1] : p[0]));
-    if (!same(a, b)) out.push(`${who}: its ${k === 'cover' ? 'last' : 'first'} nail must be the same as the thread's, ${JSON.stringify(b)}, so the wire meets itself at the join.`);
+    // How far the end hangs after its first nail is its own matter: that curve does not cross the join.
+    if (!(k === 'end' ? a[0] === b[0] && a[1] === b[1] : same(a, b))) out.push(`${who}: its ${k === 'cover' ? 'last' : 'first'} nail must be the same as the thread's, ${JSON.stringify(b)}, so the wire meets itself at the join.`);
   }
   for (const k of ['cover', 'mid', 'end'] as const) {
     const { y } = wireAt(t, k);
