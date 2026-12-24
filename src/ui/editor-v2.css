@@ -82,6 +82,11 @@
   line-height: 17px;
   font-size: 15px;
 }
+/* A long name beside ↻ on a 390 px phone: smaller letters and closer buttons keep it whole in two lines. */
+@media (min-width: 390px) and (max-width: 411px) {
+  .v2-top:has(.title-name.long) { gap: var(--sp-1); }
+  .v2-title .title-name.long { font-size: 13px; line-height: 16px; }
+}
 html[lang='hi'] .v2-title .title-name {
   line-height: 18px;
   font-size: 14px;
@@ -242,8 +247,8 @@ html[lang='hi'] .v2-preview {
     display: none;
   }
 }
-/* 360 px phones: the arrows, the title and Share do not all fit beside ↻, so ↻ steps aside (Preview still has Replay). */
-@media (max-width: 379px) {
+/* Phones under 390 px: the arrows, the title and Share do not all fit beside ↻, so ↻ steps aside (Preview still has Replay). */
+@media (max-width: 389px) {
   .v2-top .v2-replay {
     display: none;
   }
@@ -2029,10 +2034,11 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .words.solo .field:has(> .w-fixed) > span { display: none; }
 .words.solo .w-fixed { position: static; }
 
-/* Above the selected words' box, in one row that shows in the shortest sheet: smaller, bigger, line up, Remove. The size slider beside or under it. */
+/* Above the selected words' box, in one row that shows in the shortest sheet: smaller, bigger, line up, Remove. The size slider, with its name, beside or under it. */
 .w-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) 0; margin-bottom: 6px; }
 .w-size, .w-acts { display: contents; }
-.w-size input[type='range'] { order: 1; flex: 1 1 150px; min-width: 0; height: 44px; margin: 0; }
+.w-range { order: 1; flex: 1 1 180px; display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-size: 13px; }
+.w-range input[type='range'] { flex: 1; min-width: 0; height: 44px; margin: 0; }
 .w-step { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--accent); font: inherit; font-size: 24px; line-height: 1; }
 .w-step::before { content: 'A'; font-size: 17px; }
 .w-step:disabled { opacity: 0.35; }

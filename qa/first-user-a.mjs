@@ -209,6 +209,43 @@ tests[8] = async () => {
       });
 };
 
+/* #9 the word tools say what Remove removes and name the size slider. */
+tests[9] = async () => {
+  for (const vp of PHONES)
+    for (const lang of langs)
+      await run({ ...vp, lang }, async (page) => {
+        await home(page);
+        await openCard(page, /Dabba|डब्बा/);
+        await page.locator('.v2-bar .v2-tool', { hasText: lang === 'hi' ? 'शब्द' : 'Words' }).click();
+        await pause(page);
+        await page.locator('.a-sheet input[data-key], .a-sheet textarea[data-key]').first().focus();
+        await pause(page, 900);
+        const r = await page.evaluate(() => {
+          const tools = [...document.querySelectorAll('.editor.v2 .w-tools')].find((e) => e.offsetParent && !e.closest('[inert]'));
+          if (!tools) return null;
+          const seen = (e) => !!e && e.getBoundingClientRect().width > 0;
+          const rm = tools.querySelector('.chip.danger');
+          const name = [...tools.querySelectorAll('.w-size span')].find(seen);
+          const boxes = [...tools.querySelectorAll('button, input, span')].filter(seen).map((e) => e.getBoundingClientRect());
+          return { rm: rm?.textContent, name: name?.textContent, l: Math.min(...boxes.map((b) => b.left)), r: Math.max(...boxes.map((b) => b.right)), slider: tools.querySelector('input')?.getBoundingClientRect().width };
+        });
+        const [rm, size] = lang === 'hi' ? ['शब्द हटाएँ', 'साइज़'] : ['Remove words', 'Size'];
+        check(`#9 labels ${vp.w}x${vp.h} ${lang}`, !!r && r.rm === rm && r.name === size && r.l >= 0 && r.r <= vp.w && r.slider >= 100, JSON.stringify(r));
+      });
+};
+
+/* #10 a design with one colour has no Colour tool; one with several keeps it. */
+tests[10] = () =>
+  run({ w: 390, h: 844 }, async (page) => {
+    const has = async (name) => {
+      await home(page);
+      await openCard(page, name);
+      return page.locator('.v2-bar .v2-tool', { hasText: 'Colour' }).count();
+    };
+    check('#10 one colour: no Colour tool', (await has('Dabba')) === 0);
+    check('#10 several colours: the tool stays', (await has('Photo dump story')) === 1);
+  });
+
 for (const [k, t] of Object.entries(tests)) if (!only.length || only.includes(k)) await t().catch((e) => check(`#${k} ran`, false, String(e).split('\n')[0]));
 console.log(`\n${st.n - st.bad}/${st.n} passed`);
 process.exit(st.bad ? 1 : 0);

@@ -284,6 +284,8 @@ type Sub = 'layout' | 'filter' | 'colour' | 'type' | 'reel';
 const TOOLS: Tool[] = ['photos', 'words', 'look', 'colour', 'type'];
 /** A Reel has the Music tool, second (Photos · Music · Look · Words · Colour · Type). */
 const REEL_TOOLS: Tool[] = ['photos', 'music', 'look', 'words', 'colour', 'type'];
+/** A Personal design's tools. Colour is left out when the design offers only one. */
+const ownTools = (tpl: Draft['tpl']): Tool[] => (tpl.beat ? REEL_TOOLS : TOOLS).filter((t) => t !== 'colour' || tpl.accents.length > 1);
 
 /** Editor strings (English | Hindi). */
 export const V2S = {
@@ -988,7 +990,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     musicFirst = null;
     if (first) return 'music';
     if (d.creator && creatorR1()) return initialUi?.tool && ['words', 'look', 'music'].includes(initialUi.tool) ? (initialUi.tool as Tool) : 'items';
-    return (d.tpl.beat ? REEL_TOOLS : TOOLS).includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos';
+    return ownTools(d.tpl).includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos';
   });
   const [open, setOpen] = useState(initialUi?.detent !== 'closed');
   const [detent, setDetentRaw] = useState<'half' | 'full'>(initialUi?.detent === 'full' ? 'full' : 'half');
@@ -1282,7 +1284,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi', addPhotos: () => multiRef.current?.click(), fillSlot: (i) => (setWant(i), (slotRef.current = i), oneRef.current?.click()), soft: softSlots, openNote: setNote, sel, onSel: (i) => (setSel(i), i !== null && setWant(i)) }) : null;
   // Creator R1 mount (owner D): the main button says "Share" for a Creator post and may open its own Share sheet.
   const cta = creatorR1() ? ctaFor(d, lang === 'hi') : null;
-  const toolList: Tool[] = cr ? cr.tools : d.tpl.beat ? REEL_TOOLS : TOOLS;
+  const toolList: Tool[] = cr ? cr.tools : ownTools(d.tpl);
   // A layout with fewer photo spots can leave the selected photo out of the post: nothing to act on then.
   useEffect(() => {
     if (sel !== null && !order.includes(sel)) setSel(null);
@@ -3270,7 +3272,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
         </button>
         <span className="v2-title">
           {/* "(post)" and "(Reel)" only tell Home's two cards apart: in the header they take the name's room. */}
-          <span className="title-name">{name.replace(/ \((post|Reel)\)$/, '')}</span>
+          <span className={'title-name' + (name.replace(/ \((post|Reel)\)$/, '').length > 18 ? ' long' : '')}>{name.replace(/ \((post|Reel)\)$/, '')}</span>
           <span className="v2-sub">
             <b aria-live="polite">{s.photoCount(filledShown, mustFill(d, shown, filledShown))}</b>
             {saveSignal}
