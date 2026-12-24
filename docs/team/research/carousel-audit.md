@@ -16,3 +16,21 @@ Drawn from main 3e542d99.
 Lookalike under 0.50: window-seat ~ one-long-sentence 0.36, two-cities ~ six-yards 0.44, new-keys ~ sea-line 0.46, hold-my-hand ~ six-yards 0.47, her-hands ~ one-long-sentence 0.47. Cut faces on the faces set: december-kept, didi-ki-shaadi, sea-line. Face on a join: two-days-udaipur, december-kept. Weak word contrast: six-yards 2.91.
 
 ## Eye notes (as looked at)
+- album KEEP: taped prints, strip, corners; photos cross joins; plain holds. Small words tiny.
+- torn KEEP: torn edge is the join; plain and 5/6 photos hold.
+- tone REMOVE?: rounded tiles on a loud maroon band, a collage-app grid; same idea as White lines, weaker.
+- ribbon KEEP: one ribbon through every join, prints hang loosely.
+- magazine FIX: slide 4 words lie on the women, unreadable in Hindi and plain; slide 2 and 5 half empty; nothing crosses to next slide.
+- gutter KEEP: clean uneven white-line grid, photos big.
+- over FIX: end words lie across the women's backs; cover title on legs; idea good (prints over big photos).
+- contact KEEP: black, thin white frames, crop marks; reads as film.
+- white-room FIX: plain beach photo shows only tops of heads (slide 3); very small middle prints, no link over joins but the pace is good.
+- long-view KEEP: big edge-to-edge photos, small words, works from 4 photos.
+- by-hand REMOVE: same loose prints and handwriting as Album, weaker; cover title lies on the women, slide 5-6 nearly empty.
+- inset KEEP: colour prints over one dark black-and-white run, a print over every join.
+- wrapped12 KEEP: calendar plates, panorama over a join, strong type.
+- trip REMOVE: same boxed photo on three slides, solid teal end; Udaipur and Window seat do trips better.
+- besties REMOVE: solid purple, cartoon stars and hearts, last slide has no photo.
+- w0-dump REMOVE: drawn stars and 10/10 badge, solid green end; Hindi note loses its top; plain beach photo shows only hair. Album does it better.
+- w0-tips REMOVE?: loud teal, same yellow note on every slide, no photo. It is the only tips carousel (gap).
+- w0-wrapped REMOVE: loud pink and purple, nothing links; wrapped12 is the better year post.
