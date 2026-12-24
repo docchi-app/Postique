@@ -23,3 +23,10 @@ Carousels, stories, saving a carousel as a swipe video (no song choice), single-
 - C4 Both flags on = today's app (qa/home-tabs, music-home, back pass with the overrides). QA scripts that expect the tab set the override; none is removed or weakened.
 - C5 qa/notify-ids.mjs passes with a note for each hidden id ("hidden, D-122"), notify-copy, creator-check, trending-ids --check, tsc, build, build:native.
 - C6 Pictures looked at: Home top, both sides, 360 and 390, English (no Hindi, D-124).
+
+## H8 Hindi switch (owner OK 25 Dec, D-124)
+- `HINDI_DEFAULT = false` in src/ui/shellFlags.ts, override `localStorage['postique.dev.hindi']`, like the other flags. Off: no language switch anywhere it is offered (Settings, Home, first run), and the app shows English even when `postique.lang` is `hi`.
+- One place answers "which language": every reader of `postique.lang` goes through it (App.tsx, engine/doc/compile.ts, music/strings.ts, notifications, the opening in index.html if it reads it). Search for all of them.
+- Do not change or clear the saved `postique.lang`: people get Hindi back when the flag is on.
+- Typing Hindi in a post, and old drafts with Hindi words, look and save exactly as before.
+- Check: with `postique.lang` = `hi` saved, flag off, Home, editor, Settings and a Hindi draft: app words English, draft words unchanged. Flag on: as today. Existing Hindi tests run with the flag on; none skipped or removed.

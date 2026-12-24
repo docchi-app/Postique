@@ -8,7 +8,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 ## Running (25 Dec), order D-122: brand kit + leftover bugs → hide Reels and music → carousels → Reels
 - **1. Brand kit, round 2.** Round 1 joined on `feat/brand` (builds clean, Plan DA done). Spec features/brand-build-2.md on that branch. Side by side since 00:14 IST: A2 launch `feat/brand-a2` session_01DKV8rhXwKTEjoHRGtEqro1 (opus); B2 loaders `feat/brand-b2` session_01DKV8rhtvd8erdRSsQTyAF5 (sonnet); C2 opening `feat/brand-c2` session_01DKV8rjABfus177rGzV5CbX (opus); C3 opening a template `feat/brand-c3` session_01DKV8rjw69rEPUCaRh2uuPG (opus). Then: join on feat/brand, Review DA (opus), one android.yml run, the lead looks at icon and frames, main, `pages.yml` with `ota_flag=none` (nativeApi 5), tell the owner to install the new APK the same day: older ones get no web updates.
 - **1b. Leftover bugs, batch 1** (features/leftovers-1.md, -da.md): `fix/left-a` A4, A2, A1, A3 and the "Another design" message done @ 8e5ef7f, session_01DKV8rkPWPm7kGW68J9Dsu1 finishing drafts-perf and suites; `fix/left-b` B3, A5, B1, B2 done @ 1627bcd, session_01DKV8rhhhSnQ2fG1WpiWQg4 (sonnet) does B5 and the unproven checks. Then Review DA on both joined, fixes, one push to main, Pages + Android run (`touch` must be green), tell the owner, archive.
-- **2. Hide Reels and music:** features/hide-reels.md. Builder session_01DKV8rgD2FMsKb4abKGVvt5 (sonnet), `feat/hide-reels`. Owner's OK given 25 Dec (D-123): live once review and checks pass.
+- **2. Hide Reels and music, and the Hindi switch (D-124: Hindi paused, no Hindi work or checks):** features/hide-reels.md. Builder session_01DKV8rgD2FMsKb4abKGVvt5 (sonnet), `feat/hide-reels`. Owner's OK given 25 Dec (D-123): live once review and checks pass.
 - **3. Carousels, new engine direction (D-123):** features/design-thinking.md. Part A audit session_01DKV8rjpXGFcAPjKqgveuzs (study/carousel-audit), Part B study and spec session_01DKV8rjpS43SktuWvFQS2To (study/design-thinking), both opus, started 25 Dec. Next: Design DA on both, then the build and a proof of 6 for the owner.
 - **3b. Carousel faults:** weak with 3 photos (D-110: more designs shrink to 3 or 4; window-seat and hold-my-hand worst); two-days-udaipur and just-one-photo repeat at 4; the judge's lookalike rule compares photo boxes only; Photo on photo cuts a face at the far right; prints over faces; long Hindi captions end in "…"; Hindi native read; slow scroll on Home; real phone pass. Then batch 2 with the engine, the owner approves each batch of about 12.
 - **4. Reels, later:** features/engines.md; notes on da/reels-engine and study/music-engine.
@@ -41,7 +41,6 @@ By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd 
 - "Remember products" is dropped (D-098).
 
 ## Waiting on the owner (none blocking)
-- Hindi is paused (D-124): no Hindi work or checks. Asked: hide the language switch in Settings too? (recommended yes)
 - Birthday (D-099): picks from the 8 mockups (design/birthday 6c4d98b); own frame: build in the app, bring a picture, or both. Then Design DA → build. Samples show people, never animals.
 
 ## Next (D-069)
