@@ -11,4 +11,5 @@
 - drafts R1 · T2 · builder (Sonnet, 1 fix round, reached ~480K context) + Review DA (Opus) + lead T0 polish · builder ~$16.5, DA ~$4.4 · ~4 h wall (incl. owner wait)
 - design engine batch 1 · T2 · 4 designers (Opus) ~$2.6 each, looker $1.4, photo pages $0.4, words-overlap fix $2.0, fix round $1.7 + about the same · 10 designs to the owner · one night
 - go-live 24 Dec · T1/T2 · status save fix $1.0, batch 1 onto main $1.2 + $2.1 + $2.35 · ~1.5 h wall
-- photo reader 5a, first try · T2 · builder (Opus) $1.8, stopped at 196K, goal not met; second $2.2, order rule works; third $1.9, count fixed
+- photo reader 5a, first try · T2 · builder (Opus) $1.8, stopped at 196K, goal not met; second $2.2, order rule works; third $1.9, count fixed; fourth $2.5, speed and sheet
+- rim pinch + Save chips · T1 · builder $1.3
