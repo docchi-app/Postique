@@ -1,19 +1,29 @@
-/* Ranks designs off the page (choose.ts). It has the same designs as the page and gets the photos' readings, never a picture. */
+/* Ranks designs and arranges photos again off the page (choose.ts). It has the same designs as the page and gets the photos' readings, never a picture. */
 import { DESIGNS } from '../../templates/designs';
+import { againSteps } from './again';
 import type { Shot } from './arrange';
-import type { Ask, Told } from './choose';
+import type { Ask, Told, Work } from './choose';
 import { plainOf } from './compile';
 import { bare, rankSteps } from './rank';
 
 const post = (m: Told) => (self as unknown as { postMessage(m: Told): void }).postMessage(m);
 const live = new Set<number>();
-async function run({ job, ids, plain: words, shots, few }: Extract<Ask, { ids: string[] }>) {
+/** The designs asked for, `plain` ones with their plain words. */
+const designs = (ids: string[], plain: string[]) => ids.flatMap((id) => DESIGNS.filter((t) => t.id === id).slice(0, 1).map((t) => (plain.includes(id) ? plainOf(t) : t)));
+/** The work in steps; it ends with the message that answers it. */
+function* steps(job: number, work: Work): Generator<void, Told> {
+  const shots = work.shots as Shot[];
+  const from = designs(work.ids, work.plain);
+  if ('few' in work) return { job, list: (yield* rankSteps(from, shots, work.few, (r) => post({ job, first: bare(r) }))).map(bare) };
+  return { job, again: yield* againSteps(from[0], work.seq, shots, work.held, work.now, work.shown, work.k) };
+}
+async function run(job: number, work: Work) {
   live.add(job);
   try {
-    const steps = rankSteps(ids.flatMap((id) => DESIGNS.filter((t) => t.id === id).slice(0, 1).map((t) => (words.includes(id) ? plainOf(t) : t))), shots as Shot[], few, (r) => post({ job, first: bare(r) }));
+    const all = steps(job, work);
     for (;;) {
-      const s = steps.next();
-      if (s.done) return post({ job, list: s.value.map(bare) });
+      const s = all.next();
+      if (s.done) return post(s.value);
       // The page knows from this that the worker is alive.
       post({ job, step: true });
       // Lets a stop come in.
@@ -28,6 +38,6 @@ async function run({ job, ids, plain: words, shots, few }: Extract<Ask, { ids: s
 }
 self.onmessage = (e: MessageEvent<Ask>) => {
   if ('stop' in e.data) live.delete(e.data.stop);
-  else void run(e.data);
+  else void run(e.data.job, e.data);
 };
 post({ ready: true });
