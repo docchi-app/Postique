@@ -10,18 +10,21 @@ import { STRINGS } from '../../src/i18n';
 import { DESIGNS } from '../../src/templates/designs';
 import { forAny } from '../../src/engine/design/rank';
 import { defaultSeq, seqSlots, slotMap } from '../../src/engine/seq';
+import { chooseDesigns } from '../../src/engine/design/choose';
+import { lineOf } from '../../src/engine/design/line';
 import { loadFiles } from '../../src/engine/photo';
 import { saver } from '../../src/drafts/queue';
 import * as db from '../../src/drafts/db';
 import { decode, photoIdsIn } from '../../src/drafts/codec';
 
 let d: Draft;
+let tongue: 'en' | 'hi' = 'en';
 let put: (f: (d: Draft) => Draft) => void;
 const App = ({ first }: { first: Draft }) => {
   const [x, set] = useState(first);
   d = x;
   put = set;
-  return h(Editor, { d: x, set, s: STRINGS.en, lang: 'en', reviewKey: 0, onBack() {}, onExport() {} } as never);
+  return h(Editor, { d: x, set, s: STRINGS[tongue], lang: tongue, reviewKey: 0, onBack() {}, onExport() {} } as never);
 };
 let root: ReturnType<typeof createRoot> | undefined;
 const show = (x: Draft) => {
@@ -47,6 +50,23 @@ Object.assign(window, {
   t: {
     state: () => stateOf(d),
     async open(files: File[], id: string, m: Memory) { show(openChoice([null, ...(await loadFiles(files, 1024))], { ...choice(id, files.length), ...shift(choice(id, files.length)) }, m)); },
+    /** Begun for real: the engine's design and line. `lang`: of the editor. */
+    async begin(files: File[], over = 0, lang: 'en' | 'hi' = 'en') {
+      tongue = lang;
+      const photos = await loadFiles(files, 1024);
+      const job = chooseDesigns(photos);
+      const c = (await job.first)!;
+      await job.list;
+      show(openChoice(photos, c, { line: lineOf({ ...c, lost: job.lost, nulls: 0, over, took: job.took }) ?? undefined }));
+    },
+    /** Only the first photo is left (no design for one photo is live yet). */
+    one: () => put((x) => settle(x, { ...x, raw: x.raw.map(() => x.raw[0]), spare: [], held: [], pick: [x.raw[0]!.src!] })),
+    /** Writes the open draft as a record, for the app to open. */
+    async seed(id: string, status: 'draft' | 'saved') {
+      saver.save(id, d, undefined, status);
+      await saver.flush();
+      saver.forget(id);
+    },
     old: (id: string) => show(newDraft(design(id))),
     another: (id: string, m: Memory) => put((x) => settle(x, replaceChoice(x, photosOf(x), choice(id, photosOf(x).length), m))),
     rearrange: (k: number, m: Memory) => put((x) => settle(x, replaceChoice(x, photosOf(x), choice(x.tpl.id, photosOf(x).length, k), m))),
