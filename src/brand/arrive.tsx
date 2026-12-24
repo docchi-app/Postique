@@ -24,7 +24,14 @@ export type Arrival = { first: Promise<void>; veiled: Promise<void>; land: () =>
 
 /** The picture under the last tap. Cards, rows and lists need no change for it. */
 let tapped: { at: number; el: Element | null } = { at: -1e9, el: null };
-document.addEventListener('click', (e) => (tapped = { at: performance.now(), el: e.target as Element | null }), true);
+document.addEventListener(
+  'click',
+  (e) => {
+    tapped = { at: performance.now(), el: e.target as Element | null };
+    live?.tap(e.target as Node);
+  },
+  true,
+);
 const picture = () => {
   if (performance.now() - tapped.at > 500) return null;
   const el = tapped.el?.closest('button')?.querySelector<HTMLCanvasElement | HTMLImageElement>('canvas:not(.ghost), img');
@@ -50,9 +57,14 @@ const guess = (ratio: number, peek: number): Box => {
   return { x: (innerWidth - w) / 2, y: 64, w };
 };
 
-let live: { end: () => void } | null = null;
+let live: { end: () => void; tap: (on: Node) => void; used: boolean } | null = null;
 export const cancelArrive = () => live?.end();
 export const arriving = () => !!live;
+/**
+ * For Back: the template still comes forward and the person has not used the editor yet, so Back leaves. The cover lets taps through from land() on,
+ * while it still fades: after the first one Back closes what is open, as always.
+ */
+export const covered = () => !!live && !live.used;
 
 /** `ratio`: height ÷ width of the picture. `peek`: how much of the editor's picture one slide fills (1, or less where its neighbours show).
  *  `room`: a Creator post's own place, worked out the first time only (its tools differ from job to job, so `id` keeps the jobs apart).
@@ -119,6 +131,10 @@ export function arrive(ratio: number, peek: number, label: string, shell: ReactN
   if (!still) src.style.visibility = 'hidden';
 
   const me = {
+    used: false,
+    tap: (on: Node) => {
+      if (host.classList.contains('landed') && !host.contains(on)) me.used = true;
+    },
     end: () => {
       if (live !== me) return;
       live = null;

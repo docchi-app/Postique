@@ -97,7 +97,7 @@ export function creatorRoom(d: Draft | undefined, strip: boolean, ratio: number,
 let rehearsed = false;
 /**
  * One measurement for nothing, while Home is idle: the first one is slow (cold fonts, styles and code), and it would fall between the tap and the cover.
- * Nothing is kept from it, so nothing can go stale. Never while the person scrolls, touches or opens something: it then waits for the next quiet second.
+ * Nothing is kept from it, so nothing can go stale. Never while the app's opening plays or the person scrolls, touches or opens something: it then waits for the next quiet second.
  */
 export function rehearseRoom(make: () => Promise<Draft>, lang: Lang): () => void {
   if (rehearsed || matchMedia('(min-width: 900px)').matches) return no;
@@ -115,7 +115,7 @@ export function rehearseRoom(make: () => Promise<Draft>, lang: Lang): () => void
   };
   const idle = () => new Promise<void>((r) => ('requestIdleCallback' in window ? window.requestIdleCallback(() => r()) : setTimeout(r, 0)));
   const run = async (mine: number) => {
-    const quiet = () => mine === turn && !isScrolling() && !arriving() && !document.querySelector('.editor');
+    const quiet = () => mine === turn && !isScrolling() && !arriving() && !document.querySelector('.editor, #opening');
     try {
       await idle();
       const d = quiet() ? await make() : null;

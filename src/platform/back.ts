@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { App } from '@capacitor/app';
-import { arriving } from '../brand/arrive';
+import { covered } from '../brand/arrive';
 import { skipOpening } from '../brand/opening';
 
 /**
@@ -12,9 +12,9 @@ let changed: (opened: boolean) => void = () => {};
 /** Entries that are a whole page (Settings), not something open on top of one. */
 const pages = new WeakSet<() => void>();
 
-/** Closes the newest open overlay. False when there is none, or while a template still opens: the editor's tools are under its cover then, and Back means leave. */
+/** Closes the newest open overlay. False when there is none, or while a template still opens and nothing in the editor was tapped yet: its tools are under the cover then, and Back means leave. */
 export function closeTopOverlay(): boolean {
-  if (arriving()) return false;
+  if (covered()) return false;
   const top = stack.at(-1);
   top?.();
   return !!top;
