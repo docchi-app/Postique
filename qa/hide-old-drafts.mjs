@@ -53,8 +53,8 @@ const CASES = {
   dumpgrid: { tpl: 'dumpgrid', n: 7, edit: 'label', slides: 2 },
   recap: { tpl: 'monthrecap', n: 6, edit: 'month', slides: 3 },
   beatdump: { tpl: 'w2-beatdump', n: 8, edit: 'title', reel: true },
-  ekdor: { tpl: 'w3-ekdor', n: 5, edit: 'c1', reel: true },
-  twelve: { tpl: 'w3-wrapped12-reel', n: 13, edit: 'title', reel: true },
+  ekdor: { tpl: 'w3-ekdor', n: 5, edit: 'sub', reel: true },
+  twelve: { tpl: 'w3-wrapped12-reel', n: 13, edit: 'end', reel: true },
   countdown: { tpl: 'countdown', n: 1, edit: 'title', reel: true, side: 'creator' },
 };
 let bad = 0;
