@@ -2,6 +2,7 @@
  * Which buttons the Share sheet shows, in which order, and what each one gets (AC-D1). Pure (unit-tested).
  *  - The lead button is the last target used; the first time it is WhatsApp Status (the shop's habit), else Save.
  *  - Two WhatsApps and no remembered choice: both Status buttons are big (the two buttons ARE the choice, screen 13); after a choice the other one is a tile.
+ *  - Save writes the format that was on screen when the sheet opened (D-108); none, or one the job lacks = the job's first. The other targets keep their own.
  *  - A format the job does not have has no button (Reel only for jobs with a Reel cut; never "coming soon").
  *  - Instagram Story has no direct hand-off in R1 (no Facebook App ID): the 9:16 image goes to Instagram like any other and the person picks Story there.
  */
@@ -18,8 +19,8 @@ export type Target = {
   kind: 'status' | 'post' | 'story' | 'reel' | 'save';
 };
 
-/** Every target this job and this phone can do, in the order the tiles show (WhatsApp, Post, Story, Reel, Save). */
-export function targetsFor(formats: readonly Fmt[], inst: Installed): Target[] {
+/** Every target this job and this phone can do, in the order the tiles show (WhatsApp, Post, Story, Reel, Save). `onScreen`: what the person is looking at. */
+export function targetsFor(formats: readonly Fmt[], inst: Installed, onScreen?: Fmt): Target[] {
   const has = (f: Fmt) => formats.includes(f);
   const ig = inst.ig ? PKG.ig : undefined;
   const out: Target[] = [];
@@ -33,7 +34,7 @@ export function targetsFor(formats: readonly Fmt[], inst: Installed): Target[] {
   const story: Fmt | null = has('story916') ? 'story916' : has('status916') ? 'status916' : null;
   if (story) out.push({ id: 'igstory', fmt: story, pkg: ig, kind: 'story' });
   if (has('reel916')) out.push({ id: 'igreel', fmt: 'reel916', pkg: ig, kind: 'reel' });
-  out.push({ id: 'save', fmt: formats[0] ?? 'feed45', kind: 'save' });
+  out.push({ id: 'save', fmt: onScreen && has(onScreen) ? onScreen : (formats[0] ?? 'feed45'), kind: 'save' });
   return out;
 }
 

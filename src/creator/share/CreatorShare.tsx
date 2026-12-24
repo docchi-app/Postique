@@ -19,6 +19,7 @@ function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
   const job = d.creator!.job;
   return {
     formats: JOBS[job].formats,
+    onScreen: d.creator!.fmt,
     // the 4:5 post's slides RIGHT NOW: this draft's own items and words (a doc template's count follows its items, its "How to order" tail and the rows' height)
     feedSlides: () => {
       const dv = variantOf(d, 'feed45');
