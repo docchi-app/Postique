@@ -1,18 +1,18 @@
-# Proof B "One more light": handoff 5 (drawn, waiting for a judge)
+# Proof B "One more light": handoff 6 (redrawn after proof-judge-3, waiting for a judge)
 Branch `feat/proof-b`, design `qa/design-engine/proofs/proof-b.json`, pictures `docs/team/research/proofs/proof-b*.jpg` (all redrawn).
 
-## Changed since handoff 4
-- `wire.ts`, only with `thread.each`: a photo's sides fade to black (`SIDE`), a large bulb lights what is near it (`NEAR`), the foot of a middle slide goes dark lower (`LOW`).
-- `pull.ts` `stillAt`, only for full `night` photos: cut at a join they were not drawn for; slide 4 without slide 3 fills the gap with the photo's own soft dark copy.
-- Slide 5 is a full night photo; slide 3 has a number and words (moved from `added`); the last photo starts lower, clear of the wire.
+## Changed since handoff 5
+- Nine `night-*` photos (all but `night-pour`) regraded, colour only: skin less red, a little lighter. Noted in `CREDITS.md`.
+- Slide 5 is now `night-clink` (hands and glasses, the lighter photo); it fills the slide from the top and the large bulb hangs left of the sleeve. `night-hug` went to the end of the samples.
+- `wire.ts`, only with `thread.each`: a paler lamp colour (`PALE`), sides fade over 84 instead of 44 units, to a blue-black; the photo's top fades softer, and less of a hat is covered (`MEET`).
 
 ## Known limits
+- Slide 5 has no face; its hands are still warm pink.
+- Slide 3 is the darkest slide. Dark bands remain between photos: softer, not gone.
+- Plain with slide 2 taken out (`--keep 2,3,4 --plain-set`): the older woman's face is cut at the edge of the slide before the man. Not fixed.
 - From 9 slides on `added` runs out: some slides have no number or words.
-- Plain slide 5: a wide phone photo with nothing below the chins, so one chin is near the dark.
-- Slide 4 without slide 3: that soft copy shows a faint second figure beside the man.
-- Not judged by anyone else. Photo licences were not read on the page (Pexels answers 403).
+- Photo licences were not read on the pages (an earlier session got 403 from Pexels).
 
 ## Checks, on the final code
-Pass: `tsc`, `check.mjs`, `joins.mjs` (no problems), `shape.test.mjs`, `thread.mjs`, `old.mjs` against origin/main (147 rows, 0 differ).
-`show.mjs --alone` gave 0 differing pixels on the main set, before the last `pull.ts` change (the main picture is byte-identical since).
-Not run: the other tests in `qa/design-engine`, the app itself, the Hinglish and faces sets by eye, sets of 9 and more slides after the last change.
+Pass: `tsc -b`, `check.mjs`, `joins.mjs` (no problems), `shape.test.mjs`, `thread.mjs`, `old.mjs` against origin/main (147 rows, 0 differ).
+Not run: `show.mjs --alone`, the other tests, the app, the Hinglish and faces sets by eye, sets of 9 and more.

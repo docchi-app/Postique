@@ -148,16 +148,16 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `home-bedroom.e2046e` (thumb/, full/) | https://unsplash.com/photos/50Zg6CXXlTg | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `home-porch.4de247` (thumb/, full/) | https://unsplash.com/photos/4YFgX1I4zGo | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `home-arrive.4cc3b8` (thumb/, full/) | https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
-| `night-she-stands.1d2676` (thumb/, full/) | https://www.pexels.com/photo/a-woman-in-gray-zip-up-jacket-standing-in-front-of-people-sitting-at-table-holding-glass-of-wine-5638817/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
-| `night-pasta.fcc842` (thumb/, full/) | https://www.pexels.com/photo/boy-having-pasta-during-family-dinner-5638838/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
-| `night-girl-gran.db3601` (thumb/, full/) | https://www.pexels.com/photo/loving-family-chatting-during-dinner-in-garden-5638828/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `night-she-stands.469c00` (thumb/, full/) | https://www.pexels.com/photo/a-woman-in-gray-zip-up-jacket-standing-in-front-of-people-sitting-at-table-holding-glass-of-wine-5638817/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `night-pasta.b1164c` (thumb/, full/) | https://www.pexels.com/photo/boy-having-pasta-during-family-dinner-5638838/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `night-girl-gran.6471fe` (thumb/, full/) | https://www.pexels.com/photo/loving-family-chatting-during-dinner-in-garden-5638828/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
 | `night-pour.56642d` (thumb/, full/) | https://www.pexels.com/photo/cheerful-family-having-party-in-backyard-5638676/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
-| `night-mum-boy.0545a3` (thumb/, full/) | https://www.pexels.com/photo/5638812/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
-| `night-dad-stands.cbb6bd` (thumb/, full/) | https://www.pexels.com/photo/5638818/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
-| `night-hug.1e5cc3` (thumb/, full/) | https://www.pexels.com/photo/5638842/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
-| `night-sparks.075e1c` (thumb/, full/) | https://www.pexels.com/photo/5638840/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
-| `night-fire.b6ce9a` (thumb/, full/) | https://www.pexels.com/photo/5638829/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
-| `night-clink.79fa1d` (thumb/, full/) | https://www.pexels.com/photo/5638820/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `night-mum-boy.4cccc9` (thumb/, full/) | https://www.pexels.com/photo/5638812/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `night-dad-stands.812e00` (thumb/, full/) | https://www.pexels.com/photo/5638818/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `night-hug.af7219` (thumb/, full/) | https://www.pexels.com/photo/5638842/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `night-sparks.81ad04` (thumb/, full/) | https://www.pexels.com/photo/5638840/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `night-fire.2d2e02` (thumb/, full/) | https://www.pexels.com/photo/5638829/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `night-clink.ea40b9` (thumb/, full/) | https://www.pexels.com/photo/5638820/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
 | `dume-cliffs.7b1465` (thumb/, full/) | https://unsplash.com/photos/1pkXE0wcIAA | Andre Frueh (@andrefrueh) | Unsplash License | 2026-12-24 |
 | `shore-hands.8e695c` (thumb/, full/) | https://unsplash.com/photos/man-in-blue-long-sleeve-shirt-and-brown-shorts-walking-on-beach-shore-during-daytime-yneAy8qJl7w | Katrina Berban (@kattrinnaaaaa) | Unsplash License | 2026-12-24 |
 | `shore-hug.51cbec` (thumb/, full/) | https://unsplash.com/photos/woman-hugging-other-woman-while-smiling-at-beach-0-uzdU3gUYw | Omar Lopez (@omarlopez1) | Unsplash License | 2026-12-24 |
@@ -166,3 +166,5 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `shore-picnic.2f45a0` (thumb/, full/) | https://unsplash.com/photos/two-person-sitting-on-blue-mat-beside-beach-roLsntkQbis | Roberto Nickson (@rpnickson) | Unsplash License | 2026-12-24 |
 
 Edited by us, background only: `night-she-stands` (the photo's own bulbs and cord painted out, and the large flare beside her), `night-dad-stands` (the same, sky darkened), `night-mum-boy` and `night-sparks` (a bulb painted out). Dark garden added above `night-dad-stands`, `night-mum-boy`, `night-pasta`, `night-hug`, `night-sparks` and `night-fire`. Nothing is painted on the people.
+
+Edited by us, colour only, over the whole photo (less red, a little lighter): `night-she-stands`, `night-pasta`, `night-girl-gran`, `night-dad-stands`, `night-hug`, `night-mum-boy`, `night-sparks`, `night-fire` and `night-clink`.

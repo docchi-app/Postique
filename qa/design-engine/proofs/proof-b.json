@@ -180,7 +180,7 @@
      14
     ],
     "lead": [
-     180,
+     92,
      96,
      2.6
     ]
@@ -382,9 +382,9 @@
      "kind": "photo",
      "frame": "full",
      "x": 0,
-     "y": 60,
+     "y": 0,
      "w": 360,
-     "h": 390,
+     "h": 450,
      "lit": 300,
      "night": true,
      "shade": "foot",
@@ -479,11 +479,11 @@
   "night-pasta",
   "night-girl-gran",
   "night-dad-stands",
-  "night-hug",
+  "night-clink",
   "night-pour",
   "night-mum-boy",
   "night-sparks",
   "night-fire",
-  "night-clink"
+  "night-hug"
  ]
 }

@@ -537,20 +537,22 @@ export function drawLit(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, 
 const DARK = [24, 18, 46];
 const SHADE = [0.1, 0.09, 0.2];
 const WARM = [1, 0.83, 0.63];
+/** With lights that count the slides the photos show faces up close: a paler warm, so skin stays skin. */
+const PALE = [1, 0.89, 0.79];
 /** With lights that count the slides: how much brighter a large bulb makes what is near it, and how wide a photo's sides fade, so two photos never butt. */
 const NEAR = 0.5;
-const SIDE = 44;
+const SIDE = 84;
 /** The small words of a middle slide lie lower than a title: its photo stays clear down to here. */
 const LOW = 300;
-const BLACK = [13, 9, 17];
+const BLACK = [17, 12, 28];
 type Night = { light: HTMLCanvasElement; more: HTMLCanvasElement; tall: number; veil: HTMLCanvasElement };
 const nights = new Map<string, Night>();
 /** Small maps of a still, from the top of the slide to the foot of its box: the light, what is brighter than the photo itself, and the dark that lies over it. */
-function nightOf(p: PhotoPart, bulbs: Bulb[], x0: number, /** How far its left and right side take to come out of the dark, and where the dark at its foot begins. */ side: [number, number] = [0, 0], from = 262): Night {
+function nightOf(p: PhotoPart, bulbs: Bulb[], x0: number, /** How far its left and right side take to come out of the dark, and where the dark at its foot begins. */ side: [number, number] = [0, 0], from = 262, warm = WARM): Night {
   const r = p.lit!;
   const h = p.y + p.h;
   const lamps = bulbs.filter((b) => b.on && b.x > x0 - r && b.x < x0 + p.w + r);
-  const key = JSON.stringify([x0, p.y, p.w, p.h, r, p.shade, lamps, side, from]);
+  const key = JSON.stringify([x0, p.y, p.w, p.h, r, p.shade, lamps, side, from, warm]);
   const had = nights.get(key);
   if (had) return had;
   const [nx, ny] = [Math.ceil(p.w / CELL), Math.ceil(h / CELL)];
@@ -571,7 +573,7 @@ function nightOf(p: PhotoPart, bulbs: Bulb[], x0: number, /** How far its left a
       }
       const f = 1 - dark;
       SHADE.forEach((s, o) => {
-        const v = (s + (WARM[o] - s) * f) * (1 + near) + [0.34, 0.2, 0.06][o] * Math.min(1.4, hot);
+        const v = (s + (warm[o] - s) * f) * (1 + near) + [0.34, 0.2, 0.06][o] * Math.min(1.4, hot);
         light.data[q + o] = 255 * Math.min(1, v);
         more.data[q + o] = 255 * (1 - 1 / Math.min(1.5, Math.max(1, v)));
         if (v > 1.03) over = j + 2;
@@ -579,7 +581,7 @@ function nightOf(p: PhotoPart, bulbs: Bulb[], x0: number, /** How far its left a
       light.data[q + 3] = more.data[q + 3] = 255;
       const foot = p.shade === 'foot' ? 0.95 * ease((y - from) / (380 - from)) : 0.62 * ease((y - 330) / 110);
       // The room above the wire is dark too, and black in a photo is not black at night.
-      const up = 0.88 * ease((p.y + 6 - y) / (p.y * 0.6 + 1)) * (1 - 0.45 * Math.min(1, hot));
+      const up = 0.88 * (warm === PALE ? ease((p.y + 20 - y) / (p.y + 10)) : ease((p.y + 6 - y) / (p.y * 0.6 + 1))) * (1 - 0.45 * Math.min(1, hot));
       const [l, e] = side.map((s, o) => (s ? 1 - ease((o ? x0 + p.w - x : x - x0) / s) : 0));
       const edge = Math.max(l, e);
       const room = 1 - (1 - foot) * (1 - up) * (1 - 0.3 * (1 - f));
@@ -621,7 +623,7 @@ function drawNight(ctx: CanvasRenderingContext2D, t: Thread, still: PhotoPart, i
   else photo();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (seam > y0) (t.each && img && !img.ph ? skyAbove(ctx, img, x0, y0, w, seam, m.a) : roomAbove(ctx, x0, y0, w, seam));
-  const { light, more, tall: hot, veil } = nightOf(p, allBulbs(t, n, i - 2, i + 2), left, t.each ? [left > 0 ? SIDE : 0, left + p.w < n * W ? SIDE : 0] : undefined, t.each && i > 0 && i < n - 1 ? LOW : undefined);
+  const { light, more, tall: hot, veil } = nightOf(p, allBulbs(t, n, i - 2, i + 2), left, t.each ? [left > 0 ? SIDE : 0, left + p.w < n * W ? SIDE : 0] : undefined, t.each && i > 0 && i < n - 1 ? LOW : undefined, t.each ? PALE : WARM);
   const lay = (map: HTMLCanvasElement, mode: GlobalCompositeOperation, down = tall) => {
     ctx.globalCompositeOperation = mode;
     ctx.imageSmoothingEnabled = false;
@@ -702,7 +704,7 @@ function skyOf(img: Img): HTMLCanvasElement {
 const canvasOf = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
 /** How far down into the photo the room over it still shows, fading, so there is no line where they meet. */
-const MEET = 16;
+const MEET = 8;
 /** The room over a photo in the colours of its sky only: nothing of a head may show twice. */
 function skyAbove(ctx: CanvasRenderingContext2D, img: Img, x0: number, y0: number, w: number, seam: number, k: number) {
   const [sky, down] = [skyOf(img), Math.round(MEET * k)];
