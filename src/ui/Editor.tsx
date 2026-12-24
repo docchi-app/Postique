@@ -20,7 +20,7 @@ import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropB
 import { inputPages, STILL_TIME } from '../engine/render';
 import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
-import { sameEdits } from './draftEdits';
+import { hold, sameEdits, settle } from './draftEdits';
 import { draftInput } from './draftInput';
 import { canPlace, carryPlaces, clampBox, fieldOfKey, hasRows, hasSides, isLockedNow, isOnPrint, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, slidesOfKey, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
@@ -134,6 +134,14 @@ export type Draft = {
   creator?: CreatorState;
   /** Where the person dragged the words (engine/placed.ts), per layout and field. Missing while everything is at its own place. */
   edit?: Edit;
+  /** Posts begun with "Start with your photos" only: all their photos in the order they were picked, later ones at the end (kept so by `settle`). Saved. */
+  pick?: File[];
+  /** With `pick`: the slots whose photo the person placed (dragged, zoomed, swapped, replaced, put there), lowest first. Saved. */
+  held?: number[];
+  /** With `pick`: the line under the strip, its row and number (line.ts). Not saved. */
+  line?: { row: number; n: number };
+  /** With `pick`: where "Arrange again" is: its last attempt, and the orders shown since the design opened, the first one first. Not saved. */
+  again?: { k: number; shown: number[][] };
 };
 
 export function newDraft(tpl: Template): Draft {
@@ -423,9 +431,11 @@ const packFace = (p: (typeof PACKS)[number]): CSSProperties =>
     : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
 
-export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
+export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
   // The editor is a pinned full-screen layer: the page under it (Home) is not drawn, and nothing may scroll it back in.
   useScrollLock();
+  // Every change of a post begun with photos goes through `settle`; any other post is not touched by it.
+  const set: Props['set'] = (fn) => setRaw((x) => settle(x, fn(x)));
   const [tab, setTab] = useState<Tab>('photos');
   const [warm, setWarm] = useState(false);
   const [strengthOpen, setStrengthOpen] = useState(false);
@@ -700,8 +710,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     if (!r) return toast(s.spareNoRoom);
     haptic();
     clearSlotState();
-    set(() => r);
     const changed = r.raw.findIndex((x, i) => x !== d.raw[i]);
+    set(() => hold(r, changed));
     const rl = slideList(r.tpl, r.seq!);
     const at = rl.findIndex((p) => p.slots.includes(changed));
     if (at >= 0) setSlide(Math.max(0, slidesOf(r.tpl, r.seq!, r.text).findIndex((g) => g.includes(rl[at]))));
@@ -774,16 +784,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         // Slides may have come or gone while the photos were opening: work the spots out again from the draft as it is now.
         const targets = fill(x.seq ? slotMap(x.tpl, x.seq).reading : reading, x.raw);
         const rest: Spare[] = [];
+        const replaced: number[] = [];
         imgs.forEach((img, k) => {
           if (!img) return;
           const slot = targets[k];
           if (slot !== undefined && slot < raw.length) {
             if (seqOn && raw[slot]) rest.push({ img: raw[slot]!, crop: crop[slot] ?? 'auto' });
+            if (raw[slot]) replaced.push(slot);
             raw[slot] = img;
             crop[slot] = freshCrop(x);
           } else if (seqOn) rest.push({ img, crop: 'auto' });
         });
-        return applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) });
+        return hold(applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) }), ...replaced);
       });
       if (added.length) offerUndo(s.slidesAdded(added.length));
     } finally {
@@ -813,7 +825,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const crop = [...(x.crop ?? [])];
         raw[i] = img;
         crop[i] = freshCrop(x);
-        return applyAuto({ ...x, raw, crop });
+        return hold(applyAuto({ ...x, raw, crop }), i);
       });
     } finally {
       setBusy([]);
@@ -829,7 +841,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       const crop = [...(x.crop ?? [])];
       [raw[i], raw[j]] = [raw[j], raw[i]];
       [crop[i], crop[j]] = [crop[j] ?? 'auto', crop[i] ?? 'auto'];
-      return applyAuto({ ...x, raw, crop });
+      return hold(applyAuto({ ...x, raw, crop }), i, j);
     });
   }
 
@@ -1545,13 +1557,13 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const photoFixed = fixedTpl || fixedSpot;
   const movable = sel !== null && tab === 'photos' && !!d.raw[sel] && !photoFixed;
   /** The frames of all photos when a drag began: where a cancelled one goes back to. */
-  const cropWas = useRef<Draft['crop']>(d.crop);
+  const cropWas = useRef<Partial<Draft>>({});
   const setPan = (slot: number, pan: Pan | null) =>
     set((x) => {
-      if (!pan) return { ...x, crop: cropWas.current };
+      if (!pan) return { ...x, ...cropWas.current };
       const crop = [...(x.crop ?? [])];
       crop[slot] = pan;
-      return { ...x, crop };
+      return hold({ ...x, crop }, slot);
     });
   const moved = sel !== null && typeof d.crop?.[sel] === 'object';
   const putBack = () =>
@@ -2175,7 +2187,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               panSlot={movable ? sel! : undefined}
               onPan={setPan}
               onPanning={(on) => {
-                if (on) cropWas.current = d.crop;
+                if (on) cropWas.current = { crop: d.crop, ...(d.pick ? { held: d.held, line: d.line, again: d.again } : {}) };
                 setPanning(on);
               }}
               onMark={setNote}

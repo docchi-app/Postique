@@ -90,7 +90,9 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
     if (x.now.d === d) return;
     const join = joinAs.current;
     joinAs.current = null;
-    if (x.now.d.tpl.id !== d.tpl.id) {
+    const other = x.now.d.tpl.id !== d.tpl.id;
+    // Another design for the same photos is a step like any other (fromPhotos.ts); any other change of template starts over.
+    if (other && !(x.now.d.pick && d.pick)) {
       h.current = { past: [], now: { d, slide, tag: null }, next: [] };
       return bump();
     }
@@ -100,7 +102,7 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
     }
     const at = input.current;
     const typed = same({ ...x.now.d, text: d.text }, d) && isTextField(document.activeElement);
-    const tag = join ?? (typed ? 't' + at.visit : at.drag ? 'g' + at.press : null);
+    const tag = join ?? (other ? null : typed ? 't' + at.visit : at.drag ? 'g' + at.press : null);
     const before = x.past[x.past.length - 1];
     x.next = [];
     if (tag && tag === x.now.tag && before) {
