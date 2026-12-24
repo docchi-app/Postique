@@ -56,12 +56,13 @@ function trim(p: FreePart): FreePart | undefined {
   const w = Math.min(360, p.x + p.w) - x;
   return w < NARROW ? undefined : { ...p, x, w };
 }
-/** A full `night` still beside a slide it was not drawn with: it ends at the join when that slide has a photo there, and fills its slide when the still that had the rest is gone. */
+/** A full `night` still beside a slide it was not drawn with: it ends at the join when that slide has a photo there, and its dark fills the slide when the still that had the rest is gone. */
 function stillAt(p: FreePart, side: -1 | 1, other: FreePart[]): FreePart {
   if (p.kind !== 'photo' || !p.night || p.frame !== 'full') return p;
   const [x0, x1] = [p.x, p.x + p.w];
   if (side > 0 ? x1 > 362 : x0 < -2) return other.some((o) => o.kind === 'photo') ? (trim(p) ?? p) : p;
-  if (side > 0 ? x1 < 358 : x0 > 2) return side > 0 ? { ...p, w: 360 - x0 } : { ...p, x: 0, w: x1 };
+  // The photo keeps its place; its own soft dark copy fills the rest (see night.ts).
+  if (side < 0 && x0 > 2) return { ...p, in: { x: 0, w: x1 } };
   return p;
 }
 /** The words and photos of the neighbour on `side`, in this slide's own places. */
