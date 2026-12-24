@@ -218,6 +218,10 @@ export const skipOpening = () => skipNow?.();
 /** Is there an opening on this start? Home then has no entrance of its own. */
 export const openingOn = () => !!window.__pqOpening;
 
+let waiting: (() => void)[] = [];
+/** Runs `f` once the opening is gone (at once when there is none). Until then nobody has seen what is under it. */
+export const afterOpening = (f: () => void) => void (document.getElementById('opening') ? waiting.push(f) : f());
+
 /** Starts the opening on the first frame index.html has drawn. Returns at once. */
 export function startOpening() {
   const boot = window.__pqOpening, s = document.getElementById('opening');
@@ -233,6 +237,8 @@ export function startOpening() {
     all.forEach((a) => a.cancel());
     removeEventListener('resize', onResize);
     removeEventListener('keydown', skip);
+    waiting.forEach((f) => f());
+    waiting = [];
   };
   const fade = (ms: number) => {
     if (over) return;
