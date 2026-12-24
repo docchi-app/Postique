@@ -69,7 +69,7 @@ swipe() { # x y dx dy ms
 # Centre (css px) of an element inside the sheet: prints "x y".
 centre() { cdp "(() => { const e = [...document.querySelectorAll('.a-sheet $1')].find((n) => { const b = n.getBoundingClientRect(); return b.width > 20 && b.height > 20 && b.top > 0 && b.bottom < innerHeight && b.left > 0 && b.right < innerWidth; }); if (!e) return ''; const b = e.getBoundingClientRect(); return Math.round(b.left + b.width / 2) + ' ' + Math.round(b.top + b.height / 2); })()" | tr -d '"'; }
 # Opens the tool at $1 (:first-child is Photos, :last-child is Type; Colour is left out when a design has one colour) (a tap on the tool that is already on would fold the sheet, so only an off tool is clicked).
-tool() { cdp "(() => { const t = document.querySelector('.v2-bar .v2-tool:$1'); if (!t.classList.contains('on')) t.click(); return 1; })()" > /dev/null; sleep 2; }
+tool() { cdp "(() => { const t = document.querySelector('.v2-bar .v2-tool$1'); if (!t.classList.contains('on')) t.click(); return 1; })()" > /dev/null; sleep 2; }
 half() { [ "$(cdp "document.querySelector('.a-sheet')?.classList.contains('full') ? 1 : 0")" = 1 ] && { cdp "[...document.querySelectorAll('.a-head .a-exp')].pop().click(), 1" > /dev/null; sleep 2; }; return 0; }
 
 # ---- 1. Photos at half: swipe left starting ON a photo slot/thumb ----
