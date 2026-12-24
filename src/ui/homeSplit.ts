@@ -12,6 +12,7 @@ import { pagesOf, isCarousel, isPuzzle, type Template } from '../engine/types';
 import { STRINGS, type Strings } from '../i18n';
 import { photoRange } from '../engine/seq';
 import { TEMPLATES } from '../templates';
+import { reelTemplates } from './shellFlags';
 
 export type Side = 'personal' | 'creator';
 
@@ -46,7 +47,8 @@ const WRAPPED12: Row = ['w3-wrapped12', 'Your year, one plate a month', { isNew:
 const festive = (best: string): Row => ['w1-festive', best, { isNew: true }];
 const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profile puzzle', 'प्रोफ़ाइल पज़ल'] }];
 
-export const SPLIT: Record<Side, HomeCard[]> = {
+/** Every card, hidden Reels included: what a draft made earlier is still called by. */
+const ALL: Record<Side, HomeCard[]> = {
   personal: (
     [
       ['d-just-one-photo', 'One group photo, the long way round', { isNew: true }],
@@ -121,6 +123,13 @@ export const SPLIT: Record<Side, HomeCard[]> = {
   ).flatMap(card),
 };
 
+const listed = (cards: HomeCard[]) => (reelTemplates() ? cards : cards.filter((c) => c.kind !== 'reel'));
+/** The cards Home offers (no Reel while they are hidden, D-122). */
+export const SPLIT: Record<Side, HomeCard[]> = { personal: listed(ALL.personal), creator: listed(ALL.creator) };
+
+/** A template's card, offered or hidden. */
+export const cardOf = (id: string): HomeCard | undefined => ALL.personal.find((c) => c.t.id === id) ?? ALL.creator.find((c) => c.t.id === id);
+
 /**
  * What a notification calls each template in a sentence ("Your <name> is still buffering"): a short name of at most 12 characters (the longest
  * title has to fit in 40), or "post" when the name does not read as a thing ("Besties", "You & me", "Then / now"). Every card on Home needs an entry:
@@ -185,13 +194,7 @@ export const NOTIF_NAME: Record<string, string> = {
 };
 
 /** A card's name on Home (English), by template id. */
-export const homeNameOf = (id: string): string => {
-  for (const side of [SPLIT.personal, SPLIT.creator]) {
-    const c = side.find((x) => x.t.id === id);
-    if (c) return c.name[0];
-  }
-  return byId.get(id)?.name ?? id;
-};
+export const homeNameOf = (id: string): string => cardOf(id)?.name[0] ?? byId.get(id)?.name ?? id;
 
 /** What a notification calls this template (see NOTIF_NAME); an id with no entry falls back to "post". */
 export const notifNameOf = (id: string): string => NOTIF_NAME[id] ?? 'post';

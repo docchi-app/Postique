@@ -1,6 +1,7 @@
 import './creator.css';
 import type { ReactNode } from 'react';
 import type { Draft } from '../ui/Editor';
+import { musicTab } from '../ui/shellFlags';
 import { liveKit } from './live';
 import { dotted } from './Dot';
 import { COPY_B, HINT_B, METER_STR, SEP } from './strings-b';
@@ -34,8 +35,11 @@ export type CreatorTools = {
   items: () => ReactNode;
 };
 
-/** The Music tool shows for a Creator post with video output: Look Motion is not None (a 4:5 post gets a one-line note in the panel). Transitions-core S3, AC6. */
-export const hasVideo = (d: Draft) => !!d.tpl.beat || (MOTION_MUSIC_UI && !!d.creator && d.creator.look.motion !== 'none');
+/**
+ * The Music tool shows for a Creator post with video output: Look Motion is not None (a 4:5 post gets a one-line note in the panel). Transitions-core S3, AC6.
+ * While music is hidden (D-122) only a Reel, or a post that already has a song, keeps it.
+ */
+export const hasVideo = (d: Draft) => !!d.tpl.beat || (MOTION_MUSIC_UI && !!d.creator && d.creator.look.motion !== 'none' && (musicTab() || !!d.reel?.music));
 /** ON (transitions-core S4): the Editor opens the Music panel for a post without `tpl.beat` and codec.ts / normalizeReel keep `reel` for Creator drafts. */
 export const MOTION_MUSIC_UI = true;
 
