@@ -27,7 +27,7 @@ Shared faults: the example photos carry the proofs (food, flowers, sunset). Most
 - Every design: one photo at 60% of a slide or more, one title at least 252 wide, largest photo at least 4 times the smallest.
 - "Min 3" says what is left with 3 photos. The slide numbers there are the ones that stay.
 - Only C uses a white print, once. None uses tilted prints with shadows as its layout.
-- Type spread: A high-contrast serif · B wide · C mono · D narrow heavy · E finger writing · F old-style serif and italic. If slice D picks no poster serif, A uses Instrument Serif and F uses Instrument Serif italic for every word.
+- Type spread: A high-contrast serif · B wide · C mono · D narrow heavy · E finger writing · F old-style serif and italic. Faces: `poster` = Gloock (A, and the name in F), `narrow` = Anton (D), `finger` = Nanum Pen (E); F's letter lines are Instrument Serif italic.
 - The rejected list stands: no cartoon props, loud solid bands or joke lines. The words below are dry, not jokes.
 
 ---
@@ -36,7 +36,7 @@ Shared faults: the example photos carry the proofs (food, flowers, sunset). Most
 **Not a lookalike of** The long view: there the slices touch and there is no ground; here the ground shows on every slide.
 **Ground:** the person's own scenery photo or phone panorama. Else drawn, along the strip: `#C9D5DC` → `#EFC9A0` at 60% → `#D98F6A` at 85% → `#3A4A5C`, with a sea or land band from y 300 down, the same colours 45% darker. No sun, no birds, no trees.
 **Light:** none, so no shadows. Slices are cut into the picture, not laid on it. All people photos get one soft warm tint.
-**Colour:** dark ink `#33202A` on light sky (9.8), light ink `#FBF1DF` on dark (8.1). **Type:** title poster serif 76, line 0.88, track −0.02; others the same face 26; time label sans 600 11.
+**Colour:** dark ink `#33202A` on light sky (9.8), light ink `#FBF1DF` on dark (8.1). **Type:** title `poster` (Gloock) 92, line 0.88, track 0 (at 76 it is only 213 wide, the rule is 252; the format has no negative track); others the same face 26; time label sans 600 11.
 
 | Slide | Big thing | Drawing | Words |
 |---|---|---|---|
@@ -122,7 +122,7 @@ Shared faults: the example photos carry the proofs (food, flowers, sunset). Most
 **Rule:** every photo is behind a fogged window. A finger wipes it clear, and swiping is the next wipe. **Category:** rain, a slow day, missing someone.
 **Object:** the glass. Fog = the same photo blurred 9, plus `#C3CED2` at 40%. The wiped part is the photo sharp and a little darker (62 to 75%), so wiped letters read as dark. Its edge: 2 units soft, a thin bright rim of water below, 3 to 5 drips a slide, 1 to 2 wide, 20 to 70 long, only downwards. The window bar stands on each join: 16 wide, `#56636A` with a light middle, so each photo has its own pane.
 **Ground:** none, photos fill all slides. **Light:** from behind the glass; the bar has a 6 unit soft shade to its right.
-**Colour:** cool fog; words that are not wiped are `#1D2B38` (9.0 on fog colour). **Type:** title in the hand face 700, about 150, letters thickened by 7 so they look like a fingertip; small line sans 500 at 14.
+**Colour:** cool fog; words that are not wiped are `#1D2B38` (9.0 on fog colour). **Type:** title in `finger` (Nanum Pen) about 126 (150 does not fit), letters thickened by 7 so they look like a fingertip; small line sans 500 at 14.
 
 | Slide | Big thing | Drawing | Words |
 |---|---|---|---|
