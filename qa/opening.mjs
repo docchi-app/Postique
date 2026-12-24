@@ -1,4 +1,4 @@
-// Live capture of the opening (not stepped). node qa/opening.mjs <url> <out dir>. Builds one strip per mode: normal, 6x slower, page blocked.
+// Live capture of the opening (not stepped). node qa/opening.mjs <url> <out dir>. W= H= for the size. Builds one strip per mode: normal, 6x slower, page blocked.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -7,8 +7,8 @@ mkdirSync(out, { recursive: true });
 const TIMES = [0, 160, 240, 320, 500, 780, 960, 1060, 1180, 1280, 1360, 1440, 1540, 1640, 1900];
 const b = await chromium.launch();
 const errors = [];
-for (const mode of ['normal', 'slow', 'blocked', 'reduced']) {
-  const c = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference' });
+for (const mode of (process.env.MODES || 'normal,slow,blocked,reduced').split(',')) {
+  const c = await b.newContext({ viewport: { width: Number(process.env.W || 390), height: Number(process.env.H || 844) }, reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference' });
   const p = await c.newPage();
   p.on('pageerror', (e) => errors.push(mode + ': ' + e.message));
   await p.addInitScript(() => {
@@ -21,8 +21,10 @@ for (const mode of ['normal', 'slow', 'blocked', 'reduced']) {
       }
       return r;
     };
-    addEventListener('pq-home-ready', () => (window.__home = performance.now()));
+    window.__long = [];
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__long.push(`${Math.round(e.startTime)}+${Math.round(e.duration)}`))).observe({ type: 'longtask', buffered: true });
     const seen = setInterval(() => {
+      if (!window.__home && document.querySelector('.home')) window.__home = performance.now();
       if (document.querySelector('.home') && !document.getElementById('opening')) (window.__end = performance.now()), clearInterval(seen);
     }, 8);
   });
@@ -42,10 +44,10 @@ for (const mode of ['normal', 'slow', 'blocked', 'reduced']) {
   await p.waitForFunction(() => window.__end, null, { timeout: 20000 });
   await p.waitForTimeout(700);
   await cdp.send('Page.stopScreencast');
-  const i = await p.evaluate(() => ({ t0: window.__t0 ?? performance.timeOrigin, o: performance.timeOrigin, home: Math.round(window.__home), end: Math.round(window.__end), left: document.getAnimations().filter((a) => !a.animationName).length }));
+  const i = await p.evaluate(() => ({ t0: window.__t0 ?? performance.timeOrigin, o: performance.timeOrigin, home: Math.round(window.__home), end: Math.round(window.__end), long: window.__long.slice(0, 8).join(' '), left: document.getAnimations().filter((a) => !a.animationName).length }));
   const during = shots.filter(([t]) => t >= i.t0 && t <= i.t0 + 1700).map(([t]) => t);
-  const gap = Math.max(0, ...during.slice(1).map((t, k) => t - during[k]));
-  console.log(mode, 'start', Math.round(i.t0 - i.o), 'home', i.home, 'end', i.end, 'frames', during.length, 'longest gap', Math.round(gap), 'animations left', i.left);
+  const gaps = during.slice(1).map((t, k) => [Math.round(t - during[k]), Math.round(during[k] - i.t0)]).sort((x, y) => y[0] - x[0]).slice(0, 4).map(([d, f]) => `${d} from ${f}`);
+  console.log(mode, 'start', Math.round(i.t0 - i.o), 'home mounted', i.home, 'js long tasks', i.long, 'end', i.end, 'frames', during.length, 'longest gaps (ms, opening time)', gaps.join(', '), 'animations left', i.left);
   const pick = TIMES.map((t) => shots.filter(([x]) => x <= i.t0 + t + 8).pop() ?? shots[0]);
   const s = await b.newPage({ viewport: { width: 1280, height: 540 * 2 } });
   await s.setContent(`<body style="margin:0;background:#555;color:#fff;font:12px sans-serif;display:grid;grid-template-columns:repeat(8,1fr);gap:4px">${pick.map(([, d], k) => `<div>${TIMES[k]}<br><img style="width:100%" src="data:image/jpeg;base64,${d}"></div>`).join('')}`);

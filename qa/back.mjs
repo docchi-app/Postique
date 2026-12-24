@@ -249,7 +249,7 @@ check('native Discard goes Home', (await homeUp()) && !(await editorUp()));
 // 8. An export: back does nothing while files are made; saving them counts as saved (no prompt on leaving).
 await openCard(2);
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-await page.locator('input[type=file][multiple]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
+await page.locator('.editor input[type=file][multiple]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
 await pause(1200);
 await openSheet();
 await page.locator('.sheet .primary.wide').click();

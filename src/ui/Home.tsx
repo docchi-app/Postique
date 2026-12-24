@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import { loadSamples, onSamples, sampleImgs, samplesLoaded } from '../engine/samples';
 import { defaultGrid } from '../engine/layout';
 import type { Template } from '../engine/types';
@@ -85,7 +86,8 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
   // The list wait: cards draw once the fonts are in. Past 0.4 s, one loader for the whole list.
   const [drawn, setDrawn] = useState(fontsLoaded);
   useEffect(() => {
-    if (!drawn) void fontsReady().then(() => setDrawn(true));
+    // At once: on a slow phone the loader's timer is overdue by now and would put the loader over cards that have just been drawn.
+    if (!drawn) void fontsReady().then(() => flushSync(() => setDrawn(true)));
   }, [drawn]);
   const listWait = useWait(!drawn);
   const waited = useRef(false);

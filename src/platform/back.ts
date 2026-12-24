@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { App } from '@capacitor/app';
+import { skipOpening } from '../brand/opening';
 
 /**
  * Back, one level at a time. Anything that opens on top of a screen (Save sheet, dialogs, expanded panels) registers a
@@ -95,11 +96,11 @@ export function guardOverlays(atHome: () => boolean, state: () => object) {
 
 /**
  * The Android back button (the website build gets an inert stand-in for the plugin, see capacitor-app-web.ts).
- * An overlay closes first, then `leave` (true if it handled it); on Home the app goes to the background like any Android app.
+ * The opening is cut short like a tap does (a second press leaves the app as always). Then: an overlay closes first, then `leave` (true if it handled it); on Home the app goes to the background like any Android app.
  */
 export function listenNativeBack(leave: () => boolean): () => void {
   const handle = App.addListener('backButton', () => {
-    if (!closeTopOverlay() && !leave()) void App.minimizeApp();
+    if (!skipOpening() && !closeTopOverlay() && !leave()) void App.minimizeApp();
   });
   return () => void handle.then((h) => h.remove());
 }
