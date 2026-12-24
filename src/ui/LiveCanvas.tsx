@@ -64,6 +64,8 @@ type Props = {
   vtName?: string;
   /** Hold the intro at its first frame until the screen transition that opened this screen has finished. */
   holdIntro?: boolean;
+  /** A carousel that opens at rest: its last frame from the start, the intro only when something replays it. */
+  opensAtRest?: boolean;
   /** Puzzles: show the whole puzzle inside a profile mock instead. */
   profile?: boolean;
   /** Carousel editor: the strip view. A drag pans continuously and snaps to a slide on release. */
@@ -239,6 +241,7 @@ export function LiveCanvas({
   className,
   vtName,
   holdIntro,
+  opensAtRest,
   profile,
   strip,
   whole,
@@ -285,6 +288,8 @@ export function LiveCanvas({
   const wrap = useRef<HTMLDivElement>(null);
   // Only the editor's preview waits for the screen transition before it plays (Home's cards just play).
   const replayHold = useRef(!!holdIntro);
+  // Until the first replay: the key it opened with, when it opens at rest.
+  const atRest = useRef(opensAtRest && isCarousel(input.template) ? { key: replayKey } : null);
   const inputRef = useRef(input);
   inputRef.current = input;
   const onTimeRef = useRef(onTime);
@@ -334,6 +339,8 @@ export function LiveCanvas({
   fromRef.current = replayFrom;
 
   useEffect(() => {
+    if (atRest.current?.key === replayKey) return;
+    atRest.current = null;
     start.current = performance.now() - fromRef.current * 1000;
     playOnce.current = true;
   }, [replayKey]);
@@ -363,7 +370,7 @@ export function LiveCanvas({
     let visible = true;
     let alive = true;
     let started = false;
-    const hold0 = !!vtName && replayHold.current;
+    const hold0 = !!vtName && replayHold.current && !atRest.current;
     let x = slideRef.current * SLIDE_W;
     let last = performance.now();
     // The intro waits (frame at t=0) until the screen transition is over and the pictures are ready, then plays from the start.
@@ -715,14 +722,14 @@ export function LiveCanvas({
     const begin = (instant: boolean) => {
       if (!alive) return;
       started = true;
-      start.current = performance.now();
-      last = start.current;
+      last = performance.now();
+      start.current = last - (atRest.current ? inputSeconds(inputRef.current) * 1000 : 0);
       // The first frame is drawn at once (a screen transition captures it); the intro starts once the transition has finished.
       playing = !hold0;
       const first = () => {
         if (!alive || drawnStamp >= 0) return;
         force = true;
-        loop(start.current);
+        loop(last);
         force = false;
       };
       // A card in view draws now (a screen transition captures it). One off screen draws when it comes into view (never-drawn cards are not held up while scrolling).

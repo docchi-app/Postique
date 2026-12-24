@@ -1,5 +1,5 @@
 # Engines: where they stand (Carousel, Reels, Music)
-As told to the owner on 24 Dec 2026. Owner (D-117): "Save the above details, we will come back to it later." **D-120, same day: item 1 (better beats, then automatic cuts) starts with the new lead (#16).** Everything else here stays on hold until the owner says so.
+As told to the owner on 24 Dec 2026. **D-122 (25 Dec): carousels first; Reels and music are hidden and come back after that, starting with item 1 below (better beats, then automatic cuts).** Replaces D-117 and D-120.
 
 ## Where each engine is
 
