@@ -12,6 +12,7 @@ import type { ShadowTrace } from '../../templates/wave0/kit';
 import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Spot, type Torn } from '../../templates/wave5/strip-b';
 import { HINDI_LIFT, areaOf, type Area } from './pull';
 import { hindiFace } from './hindi';
+import { inked as printed, isInked } from './ink';
 import type { Near } from './place';
 import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
 
@@ -176,15 +177,18 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
   const lift = p.frame === 'full' ? 0 : (1 - k) * 14;
   if (k <= 0) return;
   const white = isWhite(p);
-  const blur = !!p.blur || (again && !white);
-  const img = blur ? blurred(photo) : photo;
+  // The same photo in ink again is a pasted row of posters: it stays sharp.
+  const blur = !!p.blur || (again && !white && !p.ink);
+  const shown = blur ? blurred(photo) : photo;
+  const img = isInked(p) ? printed(shown, p) : shown;
   const { w, h } = p;
-  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: p.bw || (again && white), dim: p.dim, near: near && !blur ? { ...near, lift, top: p.top0 } : undefined };
+  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: (p.bw && !p.onto) || (again && white && !p.ink), dim: p.dim, near: near && !blur ? { ...near, lift, top: p.top0 } : undefined };
   centred(
     a,
     p,
     () => {
       ctx.globalAlpha *= Math.min(1, k * 1.4);
+      if (p.onto && !photo?.ph) ctx.globalCompositeOperation = 'multiply';
       if (p.frame === 'print') return print(ctx, img, { ...spot, b: rim(p) });
       if (p.frame === 'instant') return print(ctx, img, { ...spot, b: rim(p), bb: w * 0.19 });
       if (p.frame === 'circle' || p.frame === 'arch') return drawCut(ctx, p, img, spot, !photo?.ph);

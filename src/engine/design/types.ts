@@ -24,6 +24,12 @@ export type PhotoPart = Box & {
   /** `arch` only: a round top (default) or the pointed one of a jharokha. */
   top?: 'round' | 'point';
   bw?: boolean;
+  /** Printed in one ink: the photo's darks and lights become these two colours (ink.ts). */
+  ink?: [dark: string, light: string];
+  /** A soft colour over the photo: the colour, and how much of it, 0…1. */
+  tint?: [col: string, k: number];
+  /** Printed into what lies under it (multiply), not laid on it: the paper shows in the lights. */
+  onto?: boolean;
   /** Darkened, 0…1. */
   dim?: number;
   blur?: boolean;
