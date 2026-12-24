@@ -10,6 +10,7 @@ import { hindiReady } from './hindi';
 import { PASSES, colour, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, photoEdge, waitOf, widened } from './parts';
 import { clearJoins, nearOf } from './clear';
 import { drawOver, drawPegs, drawThread, hang } from './thread';
+import { drawLit } from './wire';
 import { areaOf, pullBack, type Neighbour } from './pull';
 import { KEEP_TOP, WIDE, isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
@@ -83,12 +84,15 @@ function makeSlide(d: Design, at: number, first: () => boolean, group?: Field['g
       const near = nearOf(a, moved, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves);
       const jobs = byPass[a.pass ?? 0];
       const ink = d.thread && { col: colour(d.thread.col, d, a), lamp: d.light };
-      if (d.thread && a.pass === 1 && first()) drawThread(a.ctx, d.thread, a.n, ink!);
+      // A string of lights hangs in front of the photos, the other threads lie under them.
+      if (d.thread && a.pass === (d.thread.kind === 'wire' ? 2 : 1) && first()) drawThread(a.ctx, d.thread, a.n, ink!);
       underLight(d.light, () => jobs.forEach(({ i, shot }, order) => {
         const p = moved[i];
         const wait = waitOf(p, order, jobs.length);
         if (p.kind === 'photo') {
-          drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], wait, near(i));
+          const photo = (b: SlideArgs) => drawPhoto(b, p, a.photos[slot[shot]], !!a.blur?.[shot], wait, near(i));
+          if (d.thread?.kind === 'wire' && p.lit) drawLit(a.ctx, d.thread, p, a.i, a.n, Math.max(0, Math.min(1, (a.t - wait) / 0.9)), () => photo({ ...a, t: 99 }));
+          else photo(a);
           if (d.thread && p.over) drawOver(a.ctx, d.thread, a.n, p, a.x, ink!, (g, grow) => photoEdge(g, p, grow));
           if (d.thread && p.hang) drawPegs(a.ctx, d.thread, p, a.x, d.light);
         } else if (p.kind === 'sheet') drawSheet(a, p, d);

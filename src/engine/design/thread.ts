@@ -9,6 +9,7 @@
  */
 import { areaOf, meet } from './pull';
 import type { FreePart, Light, PhotoPart, Thread } from './types';
+import { drawWire, wireAt } from './wire';
 
 const W = 360;
 /** Points of the drawn line per slide. */
@@ -46,7 +47,7 @@ function bends(xs: number[], ys: number[]) {
   return [...out, out[0]];
 }
 
-function curveOf(points: [number, number][]): Curve {
+function curveOf(points: Thread['points']): Curve {
   const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
   const b = bends(xs, ys);
   const at = (x: number) => {
@@ -72,7 +73,7 @@ const lines = new WeakMap<Thread, Line>();
 export function lineOf(t: Thread): Line {
   let l = lines.get(t);
   if (l) return l;
-  const c = curveOf(t.points);
+  const c = t.kind === 'wire' ? wireAt(t) : curveOf(t.points);
   let s = 0;
   const pts = Array.from({ length: STEPS + 1 }, (_, i): Point => {
     const x = (i * W) / STEPS;
@@ -158,8 +159,8 @@ export function hang(parts: FreePart[], t?: Thread): FreePart[] {
 }
 
 /** Where a word's room is crossed by the thread: for the validator. */
-export function crosses(t: Thread, r: { x0: number; y0: number; x1: number; y1: number }, hidden: (x: number, y: number) => boolean) {
-  const { y } = lineOf(t);
+export function crosses(t: Thread, r: { x0: number; y0: number; x1: number; y1: number }, hidden: (x: number, y: number) => boolean, place: 'cover' | 'mid' | 'end' = 'mid') {
+  const { y } = t.kind === 'wire' ? wireAt(t, place) : lineOf(t);
   for (let x = Math.max(0, r.x0); x <= Math.min(W, r.x1); x += 4) {
     const v = y(x);
     if (v + t.width / 2 > r.y0 && v - t.width / 2 < r.y1 && !hidden(x, v)) return true;
@@ -411,7 +412,7 @@ function tileOf(t: Thread, layer: Layer, ink: Ink, [k, ky]: [number, number], at
   g.lineCap = 'butt';
   g.lineJoin = 'round';
   // One slide more on each side: a line that starts at the join would have an end there.
-  if (layer === 'body') KINDS[t.kind](g, line, [-1, 1], t, ink.col, ink.lamp);
+  if (layer === 'body') KINDS[t.kind as keyof typeof KINDS](g, line, [-1, 1], t, ink.col, ink.lamp);
   else castShadow(g, line, [-1, 1], t, ink.lamp);
   // A few sizes are in use at once (the preview, the slide row, a saved picture); a slide that is not a whole number of pixels wide needs more.
   if (had.size > 11) {
@@ -446,6 +447,7 @@ function stamp(ctx: CanvasRenderingContext2D, t: Thread, layer: Layer, ink: Ink,
 
 /** The whole thread as far as the canvas shows it, on a strip of `n` slides. */
 export function drawThread(ctx: CanvasRenderingContext2D, t: Thread, n: number, ink: Ink) {
+  if (t.kind === 'wire') return drawWire(ctx, t, n, ink.col);
   const m = ctx.getTransform();
   if (t.kind !== 'stitch') stamp(ctx, t, 'shadow', ink, m, 0, n - 1);
   stamp(ctx, t, 'body', ink, m, 0, n - 1);

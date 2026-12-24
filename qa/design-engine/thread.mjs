@@ -16,7 +16,7 @@ const page = await browser.newPage();
 await page.goto(server.resolvedUrls.local[0] + 'qa/design-engine/show.html');
 let bad = 0;
 for (const kind of ['cord', 'road', 'ribbon', 'stitch']) {
-  const d = JSON.parse(readFileSync(join(root, `qa/design-engine/designs/thread-${kind}.json`), 'utf8'));
+  const d = JSON.parse(readFileSync(join(root, `qa/design-engine/parts/thread-${kind}.json`), 'utf8'));
   const out = await page.evaluate(async (d) => {
     const { compileDesign } = await import('/src/engine/design/compile.ts');
     const { renderFrame, STILL_TIME } = await import('/src/engine/render.ts');

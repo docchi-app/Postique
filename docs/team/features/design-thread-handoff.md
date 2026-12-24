@@ -1,4 +1,4 @@
-# Design thread (G2, G3 for thread, G5, optional Hindi): handoff 1
+# Design thread (G2, G3 for thread, G5, optional Hindi): handoff 3
 Branch `feat/design-thread`, from ee5b892 (main + ground's handoff note). Built: `src/engine/design/thread.ts` and small hooks. No ground here.
 
 ## How it works
@@ -13,15 +13,25 @@ Branch `feat/design-thread`, from ee5b892 (main + ground's handoff note). Built:
 - 18 bad designs for the thread, hang, over and light messages, all rejected for their own fault. `bad.mjs` runs three at a time.
 
 ## Red
+(Before the samples moved to `parts/`, session 2:)
 - `judge.mjs` fails all four examples: cord has a face on a join, road and ribbon have no photo over a join, stitch looks too like road (0.40, at least 0.50). Faults of the examples, not of the thread.
 - `bad.mjs`: `face-on-join` is rejected as a lookalike of `thread-stitch` (0.48, at least 0.50), because the examples are compared with. 30 of 31 right.
 
-## Design B's wire
-Tried as a cord 1.2 wide: `docs/team/mockups/design-thread/wire-2x.jpg` (`wire.json` beside it). It meets itself at the joins. Missing for the brief:
-1. A plain `wire` kind. A cord paints light strands, so `#0E0D16` comes out as a grey twisted rope.
-2. Slack: the spline is round at the top too, so it reads as a wave. A wire between nails needs a corner at each nail and a hanging curve between.
-3. A path of its own per slide: `points` are the same on every slide (the end needs it across the top 60, the cover through 262, 118).
-4. Bulbs on the line, lit and unlit, one more on each slide. (Glow, dark wall and soft photo edges are not the thread's.)
+## Design B's wire and lights (session 3): written, NOT LOOKED AT
+`src/engine/design/wire.ts` (new) holds all of it; hooks in `thread.ts`, `compile.ts`, `types.ts`, `validate.ts`. No picture has been drawn or seen yet.
+- `kind: "wire"`: `points` are nails `[x, y, sag?]`, none on a join. The join lies inside a curve worked out from the same two nails on both sides.
+- `cover` / `end`: nails and bulbs of their own; the nail next to the join must equal the thread's.
+- `bulbs`: x places in the order they are lit. Lit = slide number, all on the last slide.
+- The wire is painted at the start of pass 2: in front of photos, under words.
+- `lit` on a photo (thin or full): how far a lit bulb reaches, in units. `drawLit` keeps a copy of the wall, draws the photo as usual, lays a light map on it, then puts the wall back over edges and dark parts.
+- Samples moved to `qa/design-engine/parts/`; `files.mjs` lists them, `judge.mjs` compares with `designs/` only.
 
-## Left
-- `over` and pegs at 2x, and the plain and faces sheets, were not looked at. The examples' taste is not at the L4 bar.
+Checked: tsc and build pass; `thread.mjs` 24 of 24 for the four OLD kinds. It does not cover the wire.
+
+## Left, in order
+1. `parts/thread-wire.json` (first try at a B sample) is rejected by `check.mjs`: see its first "thread" line. The "lit" lines after it only follow from that one.
+2. Draw it and look: warm bulbs on a wall at home? A dark wire on a dark wall may not be seen; the halo may be weak.
+3. `thread.mjs` for the wire: strip against alone, body slides against each other, height and slope at the cover and end joins, 3, 5, 8 slides, after an add, a remove and a move.
+4. `drawLit` copies from the page's own canvas: check strip against alone (`api.alone`), the editor, and the saving time (limit 10% over the same design without wire and lights). Add wire and lit cases to `speed.mjs`.
+5. Picture sheet in `docs/team/mockups/design-thread/`: strip at 5, 3 and 8 slides, 2x close-ups of a nail, a lit bulb and a join.
+6. Not run at all this session: `editor`, `old` (against origin/main), `saved`, `speed`, `joins`, `bad` (31 of 31 expected after the move, unproven). Bad designs for the wire's messages are not written.

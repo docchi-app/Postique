@@ -49,6 +49,8 @@ export type PhotoPart = Box & {
   hang?: boolean;
   /** The thread passes in front of this photo, not behind it. */
   over?: boolean;
+  /** Seen only by the bulbs of a `wire`: bright up to this many units from a lit one, dark beyond, with edges that fall off into the wall. */
+  lit?: number;
   /** Photos tied to their place by words or a row: a person's photo may only change places with another of the same group (arrange.ts). Unmarked spots are one group. Draws nothing. */
   group?: string;
   /** Layer inside its paint pass; higher is on top. Default: list order. */
@@ -114,7 +116,9 @@ export type Part = FreePart | PatternPart;
 export const ABOUT = ['any', 'trip', 'family', 'wedding', 'food', 'friends', 'shop'] as const;
 export type About = (typeof ABOUT)[number];
 /** One line through all slides. `points` are one slide's worth, from x 0 to 360, repeated on every slide: the last `y` is the first. */
-export type Thread = { kind: 'cord' | 'road' | 'ribbon' | 'stitch'; points: [x: number, y: number][]; width: number; col: string };
+export type Thread = WireEnd & { kind: 'cord' | 'road' | 'ribbon' | 'stitch' | 'wire'; width: number; col: string; /** `wire` only: nails and bulbs of its own for the cover or the end. The nail next to the join stays the same. */ cover?: WireEnd; end?: WireEnd };
+/** For a `wire` the points are nails, none on a join, and the third number says how far it hangs after that nail. `bulbs`: their x places in the order they are lit, one more on each slide, all on the last (wire.ts). */
+export type WireEnd = { points: [x: number, y: number, sag?: number][]; bulbs?: number[] };
 /** Where all shadows of the design fall, in units, for a print lying on the page (`dx` 0, `dy` 3 is a design without it), and how soft they are (1: as without it). */
 export type Light = { dx: number; dy: number; soft: number };
 export type DesignSlide = {
