@@ -1,6 +1,6 @@
 # Proof judge 2: all six proofs (25 Dec)
-Independent judge, drew none. Seen: every main strip whole and enlarged, every main join, all short, long and plain sets, and the covers at 110 px in a grid with 8 other posts (`../research/proofs/proof-grid.jpg`).
-Units: slide 360 x 450. Join 2|3 = between slides 2 and 3. Sizes are measured from the pictures, to about 3 units. Scores were written before reading judge 1.
+Independent judge, drew none. Seen: every main strip whole and enlarged, every main join, all short, long and plain sets, and the covers at 110 px in a grid with 8 other posts (`../research/proofs/proof-grid.jpg`). Units: slide 360 x 450. Join 2|3 = between slides 2 and 3. Sizes are measured from the pictures, to about 3 units. Scores were written before reading judge 1.
+
 | Design | Score | Verdict | In one line |
 |---|---|---|---|
 | D House full | **8.5** | FIX FIRST (one photo) | Best cover, best material. One man's face is a red block |
