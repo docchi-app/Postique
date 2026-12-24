@@ -67,7 +67,7 @@ export type PhotoPart = Box & Rip & {
 /** A window in a sheet: its box from the sheet's top left corner. */
 export type Hole = Box & { /** Default: a plain box. */ shape?: 'round' | 'arch' | 'point' };
 /** Colour or paper laid on the slide, under the prints. `over`: among the prints instead (a card on a photo). `shadow`: a soft edge shadow. */
-export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; /** Windows cut out of it: the ground shows through. */ holes?: Hole[]; /** As for a photo. */ set?: number; z?: number };
+export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Thermal paper of a shop bill (bill.ts), across the whole slide: goes on over the joins, `torn` only at its start ("l") or end ("r"). */ bill?: boolean; /** On a bill: a dashed double line across it at this x, and the printed bars [x, y, w, h]. */ rule?: number; code?: [number, number, number, number]; /** Cloth or stone in this colour. */ surface?: Surface; /** Windows cut out of it: the ground shows through. */ holes?: Hole[]; /** As for a photo. */ set?: number; z?: number };
 export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
 export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
 export type WordPart = {
@@ -106,6 +106,8 @@ export type WordPart = {
   rot?: number;
   /** Default: the design's ink. */
   col?: string;
+  /** Printed by a shop's bill printer: slightly uneven ink. */
+  worn?: boolean;
   /** Letters set loose: [dx, dy] steps, repeated along the word. */
   loose?: [dx: number, dy: number][];
   /** Painted among the prints: whatever comes later in the list (or has a higher `z`) lies over it. One line, only its foot or one end hidden. */

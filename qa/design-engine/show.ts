@@ -1,4 +1,5 @@
 /* The page behind show.mjs: draws a design, or an old template, as one long strip. */
+import { pageSets } from '../../src/engine/design/pages';
 import { compileDesign } from '../../src/engine/design/compile';
 import { expand, layLoose, layWord } from '../../src/engine/design/parts';
 import type { Design, WordPart } from '../../src/engine/design/types';
@@ -188,9 +189,9 @@ const api = {
     });
   },
   /** The design with `bodies` middle slides, or with one photo in every spot (`one`). */
-  async other(d: Design, o: { bodies?: number; one?: boolean }, k: number) {
+  async other(d: Design, o: { bodies?: number; photos?: number; one?: boolean }, k: number) {
     const t = compileDesign(d);
-    const seq = o.bodies ? seqOfLength(t.seq!, o.bodies) : defaultSeq(t.seq!);
+    const seq = o.photos ? pageSets(t, o.photos)[0] : o.bodies ? seqOfLength(t.seq!, o.bodies) : defaultSeq(t.seq!);
     if (!o.one) return jpg((await draw(t, 'en', k, seq)).c);
     await loadSample(d.samples[0], 'full', true);
     return jpg((await draw(t, 'en', k, seq, samplesOf(t, seq).map(() => sampleImg(d.samples[0], 'full')))).c);

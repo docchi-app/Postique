@@ -4,6 +4,7 @@
  * Also:  --bodies 8 (that many middle slides)   --one (the same photo in every spot)   --alone (each slide drawn alone = the strip?)
  *        --no-finder (plain photos as before the face finder answers, or where it cannot run: only <name>-plain-nofinder.jpg)   --found (what the finder sees in the plain photos)
  *        --faces (only the faces set)   --find (runs the app's face finder on the faces photos again and saves its boxes)
+ *        --photos 4 (the middle slides the app itself keeps for that many photos)
  *        --only en (one set: en, hindi, plain or faces)
  *        --words (the words for a post started from photos, `plain` in the file)
  *        --covers a.json b.json … [out folder]   (the covers side by side at 110 px wide: covers.jpg)
@@ -20,6 +21,7 @@ const args = process.argv.slice(2);
 const flag = (n) => args.includes('--' + n);
 const val = (n) => (flag(n) ? args.splice(args.indexOf('--' + n) + 1, 1)[0] : undefined);
 const bodies = Number(val('bodies')) || undefined;
+const photos = Number(val('photos')) || undefined;
 const old = val('old');
 const only = val('only');
 const files = args.filter((a) => !a.startsWith('--'));
@@ -63,7 +65,7 @@ try {
     }
   } else {
     const name = basename(files[0], '.json');
-    if (bodies || flag('one')) save(`${name}-${bodies ?? 'one'}.jpg`, await page.evaluate(([d, o, z]) => window.api.other(d, o, z), [design, { bodies, one: flag('one') }, k]));
+    if (bodies || photos || flag('one')) save(`${name}-${photos ? `photos${photos}` : bodies ?? 'one'}.jpg`, await page.evaluate(([d, o, z]) => window.api.other(d, o, z), [design, { bodies, photos, one: flag('one') }, k]));
     else if (flag('found')) for (const l of await page.evaluate((d) => window.api.plainFaces(d), design)) console.log(l);
     else if (flag('no-finder')) {
       await page.evaluate(() => void (window.facesMode = 'off'));

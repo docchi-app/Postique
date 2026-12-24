@@ -14,6 +14,7 @@ import { HINDI_LIFT, areaOf, type Area } from './pull';
 import { hindiFace } from './hindi';
 import { inked as printed, isInked } from './ink';
 import { awaits, isOwn, ownFont, ownLead } from './latin';
+import { drawBill, wornInk } from './bill';
 import type { Near } from './place';
 import { ripPaper, stampPaper, stampRim } from './edge';
 import { MIN_WORD, type Box, type FreePart, type Hole, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
@@ -319,6 +320,12 @@ function drawCutSheet(ctx: CanvasRenderingContext2D, p: SheetPart, paint: () => 
 export function drawSheet(a: SlideArgs, p: SheetPart, look: Look) {
   const { ctx } = a;
   const col = colour(p.col, look, a);
+  if (p.bill) {
+    ctx.save();
+    ctx.translate(a.x, 0);
+    drawBill(ctx, p, col, p.torn, p, colour('ink', look, a));
+    return ctx.restore();
+  }
   centred(a, p, () => {
     if (p.holes?.length) return drawCutSheet(ctx, p, () => (p.paper || p.surface ? paperOn(ctx, col, p.surface) : col)!);
     const e = p.torn ? tornBox(p.w, p.h, p.torn) : undefined;
@@ -502,6 +509,7 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, pa
   const start = 0.35 + wait;
   ctx.save();
   ctx.fillStyle = on?.col ?? colour(w.col ?? 'ink', look, a);
+  if (w.worn) ctx.fillStyle = wornInk(ctx, on?.col ?? colour(w.col ?? 'ink', look, a));
   if (on?.glow) {
     // A shadow is measured in the canvas's own pixels: the same share of the letters in a preview and in a saved slide.
     const m = ctx.getTransform();

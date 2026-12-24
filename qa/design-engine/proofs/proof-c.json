@@ -1,0 +1,355 @@
+{
+ "schema": 1,
+ "id": "d-proof-c",
+ "name": "Weekend, itemised",
+ "nameHi": "Weekend, itemised",
+ "about": "friends",
+ "paper": "#5F6B66",
+ "fibres": false,
+ "surface": "stone",
+ "ink": "#1F2430",
+ "accent": "#A3341F",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 340
+    },
+    {
+     "kind": "sheet",
+     "x": 22,
+     "y": 300,
+     "w": 338,
+     "h": 132,
+     "col": "#F4F5F2",
+     "bill": true,
+     "over": true,
+     "torn": "l"
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "Weekend,\nitemised",
+      "hinglish": "Weekend\nka hisaab",
+      "hindi": "Weekend\nka hisaab"
+     },
+     "x": 42,
+     "y": 356,
+     "w": 296,
+     "size": 56,
+     "lines": 2,
+     "face": "mono",
+     "worn": true,
+     "weight": 700,
+     "lead": 0.96
+    }
+   ]
+  },
+  {
+   "needs": [
+    4
+   ],
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 96,
+     "y": 0,
+     "w": 384,
+     "h": 330
+    },
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 300,
+     "w": 360,
+     "h": 132,
+     "col": "#F4F5F2",
+     "bill": true,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "item",
+     "text": {
+      "en": "petrol, both ways",
+      "hinglish": "petrol, aana jaana",
+      "hindi": "petrol, aana jaana"
+     },
+     "x": 24,
+     "y": 334,
+     "w": 300,
+     "size": 17,
+     "lines": 1,
+     "face": "mono",
+     "worn": true,
+     "lead": 1.15
+    },
+    {
+     "kind": "word",
+     "key": "price",
+     "text": {
+      "en": "₹1,150",
+      "hinglish": "₹1,150",
+      "hindi": "₹1,150"
+     },
+     "x": 24,
+     "y": 404,
+     "w": 300,
+     "size": 56,
+     "lines": 1,
+     "face": "mono",
+     "worn": true,
+     "weight": 700
+    }
+   ]
+  },
+  {
+   "needs": [
+    4
+   ],
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 300,
+     "w": 360,
+     "h": 132,
+     "col": "#F4F5F2",
+     "bill": true,
+     "over": true
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 172,
+     "y": 0,
+     "w": 164,
+     "h": 450
+    },
+    {
+     "kind": "word",
+     "key": "item",
+     "text": {
+      "en": "chai,\n4 rounds",
+      "hinglish": "chai,\n4 baar",
+      "hindi": "chai,\n4 baar"
+     },
+     "x": 24,
+     "y": 328,
+     "w": 140,
+     "size": 17,
+     "lines": 2,
+     "face": "mono",
+     "worn": true,
+     "lead": 1.15
+    },
+    {
+     "kind": "word",
+     "key": "price",
+     "text": {
+      "en": "₹160",
+      "hinglish": "₹160",
+      "hindi": "₹160"
+     },
+     "x": 22,
+     "y": 408,
+     "w": 146,
+     "size": 56,
+     "lines": 1,
+     "face": "mono",
+     "worn": true,
+     "weight": 700
+    }
+   ]
+  },
+  {
+   "needs": [
+    4
+   ],
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 300,
+     "w": 360,
+     "h": 132,
+     "col": "#F4F5F2",
+     "bill": true,
+     "over": true
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 214,
+     "y": 196,
+     "w": 112,
+     "h": 146,
+     "rot": 0.052
+    },
+    {
+     "kind": "word",
+     "key": "item",
+     "text": {
+      "en": "umbrella, lost",
+      "hinglish": "chhaata, kho gaya",
+      "hindi": "chhaata, kho gaya"
+     },
+     "x": 24,
+     "y": 334,
+     "w": 180,
+     "size": 17,
+     "lines": 1,
+     "face": "mono",
+     "worn": true,
+     "lead": 1.15
+    },
+    {
+     "kind": "word",
+     "key": "price",
+     "text": {
+      "en": "₹250",
+      "hinglish": "₹250",
+      "hindi": "₹250"
+     },
+     "x": 22,
+     "y": 404,
+     "w": 180,
+     "size": 56,
+     "lines": 1,
+     "face": "mono",
+     "worn": true,
+     "weight": 700
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 470,
+     "h": 450,
+     "fy": 0.8
+    },
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 300,
+     "w": 360,
+     "h": 132,
+     "col": "#F4F5F2",
+     "bill": true,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "item",
+     "text": {
+      "en": "on the car roof till 2",
+      "hinglish": "car ki chhat par, 2 baje tak",
+      "hindi": "car ki chhat par, 2 baje tak"
+     },
+     "x": 212,
+     "y": 356,
+     "w": 136,
+     "size": 17,
+     "lines": 3,
+     "face": "mono",
+     "worn": true,
+     "lead": 1.15
+    },
+    {
+     "kind": "word",
+     "key": "price",
+     "text": {
+      "en": "₹0",
+      "hinglish": "₹0",
+      "hindi": "₹0"
+     },
+     "x": 18,
+     "y": 416,
+     "w": 190,
+     "size": 146,
+     "lines": 1,
+     "face": "mono",
+     "worn": true,
+     "weight": 700,
+     "col": "accent"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 300,
+     "w": 334,
+     "h": 132,
+     "col": "#F4F5F2",
+     "bill": true,
+     "over": true,
+     "torn": "r",
+     "rule": 20,
+     "code": [
+      230,
+      318,
+      80,
+      92
+     ]
+    },
+    {
+     "kind": "word",
+     "key": "total",
+     "text": {
+      "en": "Total",
+      "hinglish": "Total",
+      "hindi": "Total"
+     },
+     "x": 42,
+     "y": 370,
+     "w": 180,
+     "size": 56,
+     "lines": 1,
+     "face": "mono",
+     "worn": true,
+     "weight": 700
+    },
+    {
+     "kind": "word",
+     "key": "close",
+     "text": {
+      "en": "nobody counted",
+      "hinglish": "kisi ne gina nahi",
+      "hindi": "kisi ne gina nahi"
+     },
+     "x": 42,
+     "y": 404,
+     "w": 182,
+     "size": 17,
+     "lines": 1,
+     "face": "mono",
+     "worn": true
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "selfie-best",
+  "road-trip-feet",
+  "friends-dhaba",
+  "rain-umbrella",
+  "friends-roadtrip"
+ ]
+}
