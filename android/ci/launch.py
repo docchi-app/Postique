@@ -1,4 +1,4 @@
-"""Reads launch.mp4 (android/ci/launch.sh): finds the mark in every frame, checks it does not move at the hand-over, writes strip.png."""
+"""For android/ci/launch.sh: measures the mark in the held pictures (PNG, exact) and writes strip.png from launch.mp4 (to look at: video is too coarse for 1 px)."""
 import glob, os, subprocess, sys, tempfile
 from PIL import Image, ImageChops
 
@@ -20,17 +20,25 @@ def mark_box(img):
     return (box[0] + w // 10, box[1] + h // 5, box[2] + w // 10, box[3] + h // 5)
 
 
+bad = False
+for nav in sorted({os.path.basename(f).split('-')[0] for f in glob.glob(f'{out}/*-splash.png')}):
+    box = {at: mark_box(Image.open(f'{out}/{nav}-{at}.png').convert('RGB')) for at in ('splash', 'frame', 'page')}
+    print(nav, box)
+    if None in box.values():
+        print(f'FAIL: {nav}: the mark is missing in a picture')
+        bad = True
+        continue
+    for a, b in (('splash', 'frame'), ('frame', 'page')):
+        d = [q - p for p, q in zip(box[a], box[b])]
+        ok = max(map(abs, d)) <= 1
+        bad |= not ok
+        print(f"{'ok' if ok else 'FAIL'}: {nav}: {a} to {b}: the mark's edges move by {d} px (left, top, right, bottom; 1 allowed)")
+
 frames = sorted(glob.glob(f'{tmp}/*.png'))
-boxes = [mark_box(Image.open(f).convert('RGB')) for f in frames]
-size = lambda b: (b[2] - b[0], b[3] - b[1])
-first = next((i for i, b in enumerate(boxes) if b and 0.5 < size(b)[0] / size(b)[1] < 1.0), None)
+first = next((i for i, f in enumerate(frames) if mark_box(Image.open(f).convert('RGB'))), None)
 if first is None:
     sys.exit('FAIL: the mark is in no frame of the recording')
-ref = boxes[first]
-# Frames where the mark still has its launch size: the launch frame and the web page's still first frame (the opening changes the size at once).
-still = [(i, b) for i, b in enumerate(boxes) if i >= first and b and all(abs(a - c) <= 2 for a, c in zip(size(b), size(ref)))]
-moved = [(i, b) for i, b in still if any(abs(a - c) > 1 for a, c in zip(b, ref))]
-print(f'{len(frames)} frames; mark first in frame {first + 1} at {ref}; {len(still)} frames at that size')
+print(f'{len(frames)} frames in the recording; the mark is first in frame {first + 1}')
 
 # The strip: 3 s from the first frame with the mark.
 times = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', f'{out}/launch.mp4'],
@@ -47,7 +55,4 @@ for k, f in enumerate(picks):
     strip.paste(Image.open(f).convert('RGB').resize((cw, ch)), (k % 10 * (cw + 4), k // 10 * (ch + 4)))
 strip.save(f'{out}/strip.png')
 
-if moved:
-    i, b = moved[0]
-    sys.exit(f'FAIL: the mark moved: frame {first + 1} {ref}, frame {i + 1} {b}')
-print('ok: the mark did not move at the hand-over (1 px allowed)')
+sys.exit(1 if bad else 0)
