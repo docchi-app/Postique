@@ -19,6 +19,11 @@ const U = [-0.14, 0, 0.17, 0.33, 0.5, 0.67, 0.83, 1, 1.14];
 const V = [-0.35, -0.15, 0, 0.14, 0.3, 0.5, 0.7, 0.87, 1, 1.1];
 const DOTS = V.flatMap((v) => U.map((u) => ({ u, v, kind: u < 0 || u > 1 || v < 0 || v > 1 ? 0 : u > 0.1 && u < 0.9 && v > 0.1 && v < 0.9 ? 2 : 1 })));
 const COUNT = [0, 1, 2].map((k) => DOTS.filter((d) => d.kind === k).length);
+/** The same points in the order that shows soonest that a place is bad: the middle of the face first, each kind from the outside in. */
+const ORDER = [...DOTS].sort((a, b) => b.kind - a.kind || Math.hypot(b.u - 0.5, b.v - 0.5) - Math.hypot(a.u - 0.5, a.v - 0.5));
+const [DOT_U, DOT_V, DOT_KIND] = [Float64Array.from(ORDER, (d) => d.u), Float64Array.from(ORDER, (d) => d.v), Uint8Array.from(ORDER, (d) => d.kind)];
+/** Points in sight on each slide, by kind: three numbers a slide. Kept between calls, so that a place costs no memory. */
+let seen = new Int32Array(30);
 const FACE = COUNT[1] + COUNT[2];
 /** The outermost of those points, each way. */
 const [U0, U1, V0, V1] = [U[0], U[U.length - 1], V[0], V[V.length - 1]];
@@ -28,7 +33,8 @@ const ZOOMS = [1, 1.08, 1.16, 1.25];
 const CLEAR = 8;
 
 export const within = (s: Slab, x: number, y: number) => {
-  const [p, q] = [x - s.x, y - s.y];
+  const p = x - s.x;
+  const q = y - s.y;
   return Math.abs(p * s.cos + q * s.sin) < s.hw && Math.abs(q * s.cos - p * s.sin) < s.hh;
 };
 
@@ -70,44 +76,75 @@ export function harmOf(faces: Face[], g: Frame, near: Near, p: Place, unsure = f
     }
     // The biggest face counts most.
     const weight = unsure ? 0.4 : i ? 0.6 : 1;
-    let [lost, lostCore, hair, word] = [0, 0, 0, 0];
+    let [lost, lostCore, hair, word, inSight] = [0, 0, 0, 0, 0];
     let [x0, x1] = [Infinity, -Infinity];
-    const on: number[][] = [];
-    // The least this face can add, going by what has been seen of it so far: it only grows with each point.
-    const least = () => out.all + ((lost ? Math.min(0.35 + (1.5 * lost) / FACE + (lostCore ? 0.4 : 0), i || unsure ? 0.7 : 3) : 0) + (0.06 * hair) / COUNT[0] + (0.15 * word) / COUNT[2]) * weight;
-    for (const { u, v, kind } of DOTS) {
-      const [X, Y] = [(f.x + f.w * u) * dw + p.dx, (f.y + f.h * v) * dh + p.dy];
-      const [x, y] = [g.a * X + g.c * Y + g.e, g.b * X + g.d * Y + g.f];
-      const gone = !shown(X, Y) || X < -0.05 || Y < -0.05 || X > g.w + 0.05 || Y > g.h + 0.05 || x < -0.05 || y < -0.05 || x > near.wide + 0.05 || y > near.tall + 0.05 || over.some((s) => within(s, x, y));
+    if (seen.length < (last + 1) * 3) seen = new Int32Array((last + 1) * 3);
+    seen.fill(0);
+    let [first, other] = [-1, false];
+    /** Points of one or two kinds that are not on the slide with the most of them. */
+    const less = (one: number, two: number) => {
+      let [all, most] = [0, 0];
+      for (let s = 0; s <= last; s++) {
+        const q = seen[s * 3 + one] + (two < 0 ? 0 : seen[s * 3 + two]);
+        all += q;
+        if (q > most) most = q;
+      }
+      return all - most;
+    };
+    /** What the points on more than one slide add: `cut` through the face, `brush` through the hair. */
+    let [split, brush] = [0, 0];
+    const divide = () => {
+      const [skin, core, tips] = [less(1, 2), less(2, -1), less(0, -1)];
+      split = skin ? 0.5 + (1.2 * skin) / FACE + (core ? 0.4 : 0) : 0;
+      brush = 0.12 + (0.4 * tips) / COUNT[0];
+    };
+    /** The least this face can add, going by the points looked at so far: it only grows with each one. A face wholly lost is on no slide. */
+    const least = () => {
+      if (other && inSight) divide();
+      return out.all + ((lost ? Math.min(0.35 + (1.5 * lost) / FACE + (lostCore ? 0.4 : 0), i || unsure ? 0.7 : 3) : 0) + (other && inSight ? split + brush : 0) + (0.06 * hair) / COUNT[0] + (0.15 * word) / COUNT[2]) * weight;
+    };
+    for (let k = 0; k < DOT_U.length; k++) {
+      const kind = DOT_KIND[k];
+      const X = (f.x + f.w * DOT_U[k]) * dw + p.dx;
+      const Y = (f.y + f.h * DOT_V[k]) * dh + p.dy;
+      const x = g.a * X + g.c * Y + g.e;
+      const y = g.b * X + g.d * Y + g.f;
+      let news = false;
+      let gone = X < -0.05 || Y < -0.05 || X > g.w + 0.05 || Y > g.h + 0.05 || x < -0.05 || y < -0.05 || x > near.wide + 0.05 || y > near.tall + 0.05 || (near.cut !== 'rect' && !shown(X, Y));
+      for (let q = 0; !gone && q < over.length; q++) gone = within(over[q], x, y);
       if (gone) {
+        news = !lost && !hair;
         if (kind) lost++;
         else hair++;
         if (kind === 2) lostCore++;
-        if (enough?.(least())) {
-          out.all = least();
+      } else {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (kind) inSight++;
+        if (kind === 2) for (let q = 0; q < words.length; q++) if (within(words[q], x, y)) { word++; break; }
+        const s = Math.max(0, Math.min(last, Math.floor(x / SLIDE_W)));
+        seen[s * 3 + kind]++;
+        if (first < 0) first = s;
+        else if (s !== first && !other) news = other = true;
+      }
+      if (enough && (news || (k % 8 === 7 && (lost || hair || other || word)))) {
+        const so = least();
+        if (enough(so)) {
+          out.all = so;
           full = true;
           return;
         }
-        continue;
       }
-      if (x < x0) x0 = x;
-      if (x > x1) x1 = x;
-      if (kind === 2 && words.some((s) => within(s, x, y))) word++;
-      const s = Math.max(0, Math.min(last, Math.floor(x / SLIDE_W)));
-      (on[s] ??= [0, 0, 0])[kind]++;
     }
-    let [cut, brush] = [0, 0];
+    let cut = 0;
     // A face wholly out of sight is a loss, not a cut.
-    if (lost === FACE) cut = i || unsure ? 0.7 : 3;
+    if (lost === FACE) [cut, brush] = [i || unsure ? 0.7 : 3, 0];
     else {
       if (lost) cut += 0.35 + (1.5 * lost) / FACE + (lostCore ? 0.4 : 0);
-      const parts = on.filter(Boolean);
-      if (parts.length > 1) {
-        const less = (n: number[]) => n.reduce((a, b) => a + b, 0) - Math.max(...n);
-        const [skin, core, tips] = [less(parts.map((q) => q[1] + q[2])), less(parts.map((q) => q[2])), less(parts.map((q) => q[0]))];
-        if (skin) cut += 0.5 + (1.2 * skin) / FACE + (core ? 0.4 : 0);
-        brush = 0.12 + (0.4 * tips) / COUNT[0];
-      } else if (parts.length) {
+      if (other) {
+        divide();
+        cut += split;
+      } else if (first >= 0) {
         const j = Math.round(((x0 + x1) / 2 / SLIDE_W - 0.5)) * SLIDE_W;
         const room = Math.min(j > 0 ? x0 - j : 1e9, j + SLIDE_W < near.wide ? j + SLIDE_W - x1 : 1e9);
         if (room < CLEAR) brush = 0.06 * (1 - room / CLEAR);
@@ -161,6 +198,25 @@ export function findPlace(faces: Face[], g: Frame, near: Near, at: { dx: number;
   return { place, harm, sure, moved: place !== start };
 }
 
+type Found = ReturnType<typeof findPlace>;
+/** Answers by photo (its list of faces), then by everything else the answer hangs on. */
+const answers = new WeakMap<Face[], Map<string, Found & { of: Face[] }>>();
+const NONE: Face[] = [];
+/** `findPlace`, which remembers: the same photo in the same print is asked about again whenever another photo of the slide changes. */
+export function placeOnce(faces: Face[], g: Frame, near: Near, at: { dx: number; dy: number }, free = true, maybe: Face[] = NONE): Found {
+  const of = faces.length ? faces : maybe;
+  const slab = (s: Slab) => `${s.x},${s.y},${s.hw},${s.hh},${s.cos},${s.sin}`;
+  const key = [g.a, g.b, g.e, g.f, g.w, g.h, g.dw, g.dh, near.cut, near.wide, near.tall, near.zoom, at.dx, at.dy, free, faces.length, maybe.length, near.over.map(slab).join(';'), near.words.map(slab).join(';')].join('|');
+  let mine = answers.get(of);
+  if (!mine) answers.set(of, (mine = new Map()));
+  let hit = mine.get(key);
+  if (hit?.of !== maybe) {
+    if (mine.size > 2000) mine.clear();
+    mine.set(key, (hit = { ...findPlace(faces, g, near, at, free, maybe), of: maybe }));
+  }
+  return hit!;
+}
+
 /** Looks both ways and at a few zooms for the place with the least harm. `harmAt`: null for a place that is not allowed. */
 function search(g: Frame, near: Near, at: { dx: number; dy: number }, free: boolean, start: Place, harmAt: (p: Place, enough?: (harm: number) => boolean) => Harm | null): [Place, Harm] {
   const clamp = (v: number, a: number) => Math.min(0, Math.max(a, v));
@@ -176,16 +232,28 @@ function search(g: Frame, near: Near, at: { dx: number; dy: number }, free: bool
   };
   let best = start;
   let [cost, harm] = rate(start)!;
+  /** What the best place costs at most, found by a first look at a few. Far above that, a place need not be worked out: it would only be best for a while. */
+  let limit = cost;
+  let looking = true;
   const take = (p: Place) => {
-    const r = rate(p, cost - 1e-6);
+    if (looking) {
+      const r = rate(p, limit);
+      if (r && r[0] < limit) limit = r[0];
+      return;
+    }
+    const r = rate(p, Math.min(cost - 1e-6, limit + 1e-4));
     if (r && r[0] < cost - 1e-6) [best, cost, harm] = [p, ...r];
   };
-  for (const z of near.zoom > 1.01 ? [1 / near.zoom, (1 + 1 / near.zoom) / 2, ...ZOOMS] : ZOOMS) {
+  const zooms = near.zoom > 1.01 ? [1 / near.zoom, (1 + 1 / near.zoom) / 2, ...ZOOMS] : ZOOMS;
+  const grid = (z: number, step: number) => {
     const [ex, ey] = [g.w - g.dw * z, g.h - g.dh * z];
     const [nx, ny] = [ex < -0.5 ? 20 : 0, free && ey < -0.5 ? 14 : 0];
     const sy = clamp(g.h / 2 - (g.h / 2 - at.dy) * z, ey);
-    for (let i = 0; i <= nx; i++) for (let j = -1; j <= ny; j++) take({ dx: nx ? (ex * i) / nx : ex / 2, dy: j < 0 || !ny ? sy : (ey * j) / ny, z });
-  }
+    for (let i = 0; i <= nx; i += step) for (let j = -1; j <= ny; j += step) take({ dx: nx ? (ex * i) / nx : ex / 2, dy: j < 0 || !ny ? sy : (ey * j) / ny, z });
+  };
+  for (const z of zooms) grid(z, 3);
+  looking = false;
+  for (const z of zooms) grid(z, 1);
   // Close in on the best one.
   for (let [stepX, stepY] = [(g.dw * best.z - g.w) / 20, (g.dh * best.z - g.h) / 14]; Math.max(stepX, stepY) > 0.4; stepX /= 2, stepY /= 2) {
     const from = best;

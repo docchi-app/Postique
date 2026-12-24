@@ -6,7 +6,7 @@ import { SLIDE_W, type Face, type Img, type SeqSlide, type Template } from '../t
 import { frameOf } from './clear';
 import { slideNow } from './compile';
 import { isWhite } from './parts';
-import { findPlace, within } from './place';
+import { placeOnce, within } from './place';
 import { roomOf, type Area } from './pull';
 
 /** A face on the strip, as far as its print shows it. `cut`: a tenth or more lies outside the print. `hid`: or under another print, or past the shape or the post. */
@@ -44,7 +44,7 @@ export function priceSlide(tpl: Template, seq: SeqSlide[], photos: Img[], i: num
     const c = cropFor({ ...img, info: { ...info, ease: undefined } }, g.dw, g.dh, g.w, g.h, p.fy ?? 0.4, 0.5, p.top0);
     const base = { dx: (g.w - g.dw) * c.fx, dy: (g.h - g.dh) * c.fy };
     const auto = !img.bias || img.bias === 'auto';
-    const { dx, dy, z } = info.faces.length || info.maybe?.length ? findPlace(info.faces, g, near, base, auto, info.maybe).place : { ...base, z: 1 };
+    const { dx, dy, z } = info.faces.length || info.maybe?.length ? placeOnce(info.faces, g, near, base, auto, info.maybe).place : { ...base, z: 1 };
     // People far behind do not count. An unsure box, which may be no face, makes no sure one small.
     const tall = Math.max(0, ...info.faces.map((f) => f.h));
     const most = Math.max(...judged.map((f) => f.h));

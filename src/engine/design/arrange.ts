@@ -76,7 +76,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
   };
   const count = (order: number[], quick = false): Count => {
     const imgs = order.map((p) => shots[p].img);
-    const blur = repeats(list, imgs);
+    const blur = quick ? [] : repeats(list, imgs);
     const slides = list.flatMap(({ slots }, i) => quick
       ? [...new Set(slots)].map((s) => keep(`${i}/${s}/${order[s]}`, () => { const one: Img[] = []; one[s] = imgs[s]; return priceSlide(tpl, seq, one, i, true); }))
       : [keep([i, ...slots.map((s) => order[s]), blur[i]?.map(Number).join('')].join(), () => { full++; return priceSlide(tpl, seq, imgs, i); })]);

@@ -34,15 +34,17 @@ const dark: Change = (g, w, h) => { g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect
 const screen: Change = (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h * 0.12); g.fillRect(0, h * 0.72, w, h); g.fillStyle = '#222'; for (let y = 0.76; y < 0.95; y += 0.05) g.fillRect(w * 0.08, h * y, w * 0.7, h * 0.015); };
 const again = (k: number): Change => (g, w, h) => g.drawImage(g.canvas, w * 0.01 * k, 0, w * 0.97, h * 0.97, 0, 0, w, h);
 
-async function setsOf(): Promise<Record<string, Shot[]>> {
+/** `only`: the sets wanted; the photos of the others are not read. */
+export async function setsOf(only?: string[]): Promise<Record<string, Shot[]>> {
+  const need = !only ? FACES.length : Math.max(...only.map((s) => (({ 1: 1, 3: 3, 8: 8, dark: 0, screenshots: 0, 'same moment': 8 }) as Record<string, number>)[s] ?? FACES.length));
   const all: Shot[] = [];
-  for (let i = 0; i < FACES.length; i++) all.push(await face(i));
-  const some = async (n: number, change: (i: number) => Change) => { const o: Shot[] = []; for (let i = 0; i < n; i++) o.push(await face(i, change(i))); return o; };
-  const moment = [await face(0), await face(0, again(1)), await face(0, again(2)), ...all.slice(3, 8)];
+  for (let i = 0; i < need; i++) all.push(await face(i));
+  const some = async (n: number, change: (i: number) => Change, name: string) => { const o: Shot[] = []; if (!only || only.includes(name)) for (let i = 0; i < n; i++) o.push(await face(i, change(i))); return o; };
+  const moment = only && !only.includes('same moment') ? [] : [await face(0), await face(0, again(1)), await face(0, again(2)), ...all.slice(3, 8)];
   return {
-    1: all.slice(0, 1), 3: all.slice(0, 3), 8: all.slice(0, 8), 20: all.slice(0, 20), dark: await some(6, () => dark),
+    1: all.slice(0, 1), 3: all.slice(0, 3), 8: all.slice(0, 8), 20: all.slice(0, 20), dark: await some(6, () => dark, 'dark'),
     group: all.filter((_, i) => FACES[i].people >= 3), wide: all.filter((s) => s.r.shape > 1), upright: all.filter((s) => s.r.shape < 1),
-    screenshots: await some(5, () => screen), 'same moment': moment,
+    screenshots: await some(5, () => screen, 'screenshots'), 'same moment': moment,
   };
 }
 
@@ -91,7 +93,7 @@ async function both(id: string, photos: Shot[]) {
 /** One line per set, and what is behind it. `only`: the names of the sets to do. */
 export async function table(only?: string[]) {
   const lines: string[] = [];
-  const sets = Object.entries(await setsOf()).filter(([name]) => !only || only.includes(name));
+  const sets = Object.entries(await setsOf(only)).filter(([name]) => !only || only.includes(name));
   for (const [name, photos] of sets) {
     const sum = Array.from({ length: 4 }, () => ({ cut: 0, join: 0, word: 0 }));
     const left: Record<string, number> = {};
