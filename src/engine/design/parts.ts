@@ -340,7 +340,7 @@ function layLetters(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
 export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number) {
   const s = (a.text[w.key] ?? '').trim();
   if (!s) return;
-  if (w.under && isDevanagari(s)) w = { ...w, y: w.y - w.size * HINDI_LIFT };
+  if (w.under && isDevanagari(s)) w = { ...w, y: w.y - w.size * (w.hindi ?? 1) * HINDI_LIFT };
   const { ctx, t } = a;
   const start = 0.35 + wait;
   ctx.save();

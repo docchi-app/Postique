@@ -1,0 +1,23 @@
+{
+ "schema": 1,
+ "id": "d-both-kept",
+ "name": "Both kept",
+ "nameHi": "दोनों रखीं",
+ "plainName": {"en": "Both kept", "hi": "दोनों रखीं"},
+ "about": "any",
+ "paper": "#4F6688",
+ "ink": "#1B1B1B",
+ "accent": "#1B1B1B",
+ "keepTop": true,
+ "surface": "linen",
+ "slides": [{"parts": [
+  {"kind": "sheet", "x": 28, "y": -20, "w": 304, "h": 458, "col": "#FAFAF7", "paper": true, "shadow": true, "torn": "b", "rot": 0.012},
+  {"kind": "word", "key": "head", "label": ["Top line", "ऊपर की लाइन"], "text": {"en": "KEPT", "hinglish": "RAKHI", "hindi": "रखीं"}, "plain": {"en": "KEPT", "hinglish": "RAKHI", "hindi": "रखीं"}, "x": 182, "y": 28, "w": 260, "size": 20, "face": "mono", "align": "center", "weight": 700, "track": 0.35},
+  {"kind": "photo", "frame": "thin", "x": 45, "y": 40, "w": 272, "h": 160, "bw": true, "rot": 0.012},
+  {"kind": "word", "key": "one", "label": ["First line", "पहली लाइन"], "text": {"en": "1 x this one", "hinglish": "1 x yeh wali", "hindi": "1 x ये वाली"}, "plain": {"en": "1 x this one", "hinglish": "1 x yeh wali", "hindi": "1 x ये वाली"}, "x": 45, "y": 220, "w": 200, "size": 16, "face": "mono"},
+  {"kind": "photo", "frame": "thin", "x": 43, "y": 231, "w": 272, "h": 160, "bw": true, "rot": 0.012},
+  {"kind": "word", "key": "two", "label": ["Second line", "दूसरी लाइन"], "text": {"en": "1 x this one too", "hinglish": "1 x yeh bhi", "hindi": "1 x ये भी"}, "plain": {"en": "1 x this one too", "hinglish": "1 x yeh bhi", "hindi": "1 x ये भी"}, "x": 42, "y": 412, "w": 220, "size": 16, "face": "mono"},
+  {"kind": "word", "key": "sum", "label": ["Total", "कुल"], "text": {"en": "=2", "hinglish": "=2", "hindi": "=2"}, "plain": {"en": "=2", "hinglish": "=2", "hindi": "=2"}, "x": 314, "y": 412, "w": 46, "size": 16, "face": "mono", "align": "right", "weight": 700}
+ ]}],
+ "samples": ["call-them-dance", "call-them-table"]
+}

@@ -1,0 +1,19 @@
+{
+ "schema": 1,
+ "id": "d-this-and-this",
+ "name": "This and this",
+ "nameHi": "ये और ये",
+ "plainName": {"en": "This and this", "hi": "ये और ये"},
+ "about": "any",
+ "paper": "#D6CFEA",
+ "ink": "#35205E",
+ "accent": "#35205E",
+ "keepTop": true,
+ "slides": [{"parts": [
+  {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 204, "h": 262},
+  {"kind": "photo", "frame": "full", "x": 112, "y": 262, "w": 248, "h": 188},
+  {"kind": "word", "key": "one", "label": ["First word", "पहला शब्द"], "text": {"en": "this,", "hinglish": "yeh,", "hindi": "ये,"}, "plain": {"en": "this,", "hinglish": "yeh,", "hindi": "ये,"}, "x": 214, "y": 250, "w": 140, "size": 84, "face": "serif"},
+  {"kind": "word", "key": "two", "label": ["Second word", "दूसरा शब्द"], "text": {"en": "and\nthis", "hinglish": "aur\nyeh", "hindi": "और\nये"}, "plain": {"en": "and\nthis", "hinglish": "aur\nyeh", "hindi": "और\nये"}, "x": 102, "y": 310, "w": 92, "size": 54, "face": "serif", "align": "right", "lines": 2, "lead": 0.9, "hindi": 0.9}
+ ]}],
+ "samples": ["walk-sea", "friends-two-now"]
+}

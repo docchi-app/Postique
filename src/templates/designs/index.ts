@@ -14,6 +14,12 @@ import windowSeat from './window-seat.json';
 import oneLongSentence from './one-long-sentence.json';
 import holdMyHand from './hold-my-hand.json';
 import since1987 from './since-1987.json';
+import roundAgain from './round-again.json';
+import rightHere from './right-here.json';
+import lookAgain from './look-again.json';
+import thisAndThis from './this-and-this.json';
+import openBook from './open-book.json';
+import bothKept from './both-kept.json';
 
 /** The designs the app has, as they are in their JSON files. Home lists them in src/ui/homeSplit.ts. */
 export const LIVE: unknown[] = [
@@ -22,3 +28,9 @@ export const LIVE: unknown[] = [
 ];
 
 export const DESIGNS = compileLive(LIVE);
+
+/**
+ * Single posts for 1 photo (the first three) and 2 photos, waiting for the owner's yes: in no list of the app, so not on Home, not in Trending
+ * and not in "new template" notices. To switch one on, move it into LIVE and follow "Going live" in docs/team/features/photo-singles-handoff.md.
+ */
+export const WAITING: unknown[] = [roundAgain, rightHere, lookAgain, thisAndThis, openBook, bothKept];

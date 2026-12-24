@@ -57,7 +57,9 @@ try {
     }
     for (const id of Object.keys(list)) if (!ids.includes(id)) say('live: ' + id, ["It is in live.json but the app no longer has it: people's drafts made with it would not open. Put it back."]);
     if (add) writeFileSync(listFile, `{\n${Object.entries(list).map(([id, s]) => `  ${JSON.stringify(id)}: ${JSON.stringify(s)}`).join(',\n')}\n}\n`);
-    console.log(`${ids.length} live designs`);
+    const { WAITING } = await server.ssrLoadModule('/src/templates/designs/index.ts');
+    for (const d of WAITING) say('waiting: ' + d?.id, [...wrong(d), ...(ids.includes(d?.id) ? ['It is live too: take it out of WAITING.'] : [])]);
+    console.log(`${ids.length} live designs, ${WAITING.length} waiting for a yes`);
   }
 } finally {
   await server.close();

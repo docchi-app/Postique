@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "d-right-here",
+ "name": "Right here",
+ "nameHi": "बस यहीं",
+ "plainName": {"en": "Right here", "hi": "बस यहीं"},
+ "about": "any",
+ "paper": "#C5D3AE",
+ "ink": "#22381F",
+ "accent": "#22381F",
+ "keepTop": true,
+ "slides": [{"parts": [
+  {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "here", "hinglish": "yahin", "hindi": "यहीं"}, "plain": {"en": "here", "hinglish": "yahin", "hindi": "यहीं"}, "x": 12, "y": 176, "w": 340, "size": 196, "face": "serif", "under": true, "min": 60, "hindi": 0.64},
+  {"kind": "photo", "frame": "thin", "x": 46, "y": 160, "w": 314, "h": 290},
+  {"kind": "word", "key": "note", "label": ["Side line", "किनारे की लाइन"], "text": {"en": "and nowhere else, for a second", "hinglish": "aur kahin nahi, ek pal ke liye", "hindi": "और कहीं नहीं, एक पल के लिए"}, "plain": {"en": "and nowhere else, for a second", "hinglish": "aur kahin nahi, ek pal ke liye", "hindi": "और कहीं नहीं, एक पल के लिए"}, "x": 30, "y": 438, "w": 276, "size": 17, "face": "serif", "italic": true, "rot": -1.5708}
+ ]}],
+ "samples": ["call-them-wave"]
+}

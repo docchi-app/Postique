@@ -1,0 +1,20 @@
+{
+ "schema": 1,
+ "id": "d-round-again",
+ "name": "Round again",
+ "nameHi": "घूम के फिर",
+ "plainName": {"en": "Round again", "hi": "घूम के फिर"},
+ "about": "any",
+ "paper": "#A9492F",
+ "ink": "#FBEBD3",
+ "accent": "#FBEBD3",
+ "keepTop": true,
+ "slides": [{"parts": [
+  {"kind": "photo", "frame": "thin", "x": 56, "y": 56, "w": 248, "h": 338},
+  {"kind": "word", "key": "top", "label": ["Top", "ऊपर"], "text": {"en": "look at this one", "hinglish": "isko dekho zara", "hindi": "इसको देखो ज़रा"}, "plain": {"en": "look at this one", "hinglish": "isko dekho zara", "hindi": "इसको देखो ज़रा"}, "x": 56, "y": 42, "w": 250, "size": 37, "face": "hand", "weight": 600, "hindi": 0.8},
+  {"kind": "word", "key": "right", "label": ["Right side", "दाईं तरफ़"], "text": {"en": "a little longer than", "hinglish": "thodi der aur, jitna", "hindi": "थोड़ी देर और, जितना"}, "plain": {"en": "a little longer than", "hinglish": "thodi der aur, jitna", "hindi": "थोड़ी देर और, जितना"}, "x": 320, "y": 56, "w": 338, "size": 37, "face": "hand", "weight": 600, "rot": 1.5708, "hindi": 0.8},
+  {"kind": "word", "key": "foot", "label": ["Below", "नीचे"], "text": {"en": "you meant to, then", "hinglish": "socha tha usse, phir", "hindi": "सोचा था उससे, फिर"}, "plain": {"en": "you meant to, then", "hinglish": "socha tha usse, phir", "hindi": "सोचा था उससे, फिर"}, "x": 304, "y": 428, "w": 250, "size": 37, "face": "hand", "weight": 600, "align": "right", "hindi": 0.8},
+  {"kind": "word", "key": "left", "label": ["Left side", "बाईं तरफ़"], "text": {"en": "come back round and", "hinglish": "laut ke aao, aur", "hindi": "लौट के आओ, और"}, "plain": {"en": "come back round and", "hinglish": "laut ke aao, aur", "hindi": "लौट के आओ, और"}, "x": 41, "y": 394, "w": 338, "size": 37, "face": "hand", "weight": 600, "rot": -1.5708, "hindi": 0.8}
+ ]}],
+ "samples": ["call-her-look"]
+}

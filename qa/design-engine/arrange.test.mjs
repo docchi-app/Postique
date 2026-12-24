@@ -11,7 +11,7 @@ const { cropLive } = await server.ssrLoadModule('/src/engine/crop.ts');
 const { findPlace, placeOnce } = await server.ssrLoadModule('/src/engine/design/place.ts');
 const { priceSlide } = await server.ssrLoadModule('/src/engine/design/price.ts');
 const { compileDesign } = await server.ssrLoadModule('/src/engine/design/compile.ts');
-const { DESIGNS, LIVE } = await server.ssrLoadModule('/src/templates/designs/index.ts');
+const { DESIGNS, LIVE, WAITING } = await server.ssrLoadModule('/src/templates/designs/index.ts');
 const { bodyEdited, defaultSeq, repeats, seqText, slideList } = await server.ssrLoadModule('/src/engine/seq.ts');
 const { slideNow } = await server.ssrLoadModule('/src/engine/design/compile.ts');
 const { isWhite } = await server.ssrLoadModule('/src/engine/design/parts.ts');
@@ -111,6 +111,17 @@ test('rank: from photos, only designs marked for any photo', () => {
   }
 });
 const some = (n) => Array.from({ length: n }, (_, i) => shot(i, { shape: i % 3 ? 0.67 : 1.5, faces: [{ x: 0.1 + (i % 4) * 0.2, y: 0.1 + (i % 3) * 0.2, w: 0.2, h: 0.2 }] }));
+test('single posts: offered for exactly the photos they hold, and not in the app before a yes', async () => {
+  const { compileDesign } = await server.ssrLoadModule('/src/engine/design/compile.ts');
+  const singles = WAITING.map((d) => compileDesign(d));
+  assert.ok(singles.every((t) => !DESIGNS.some((d) => d.id === t.id)));
+  const list = forAny([...DESIGNS, ...singles]);
+  for (const [m, from] of [[1, 0], [2, 3]]) {
+    const got = list.filter((t) => t.seq.max === 1 && seqFor(t, m)).map((t) => t.id);
+    assert.deepEqual(got, singles.slice(from, from + 3).map((t) => t.id));
+  }
+  for (const t of list) if (t.seq.max === 1) for (const m of [0, 3, 4, 5, 8]) assert.equal(seqFor(t, m), null, `${t.id} for ${m}`);
+});
 test('a photo only ever shown as a blur still has a spot', () => {
   let tried = 0;
   const sharp = (o) => (Array.isArray(o) ? o.flatMap(sharp) : o && typeof o === 'object' ? [...(o.kind === 'photo' && !o.blur && o.same === undefined ? [o] : []), ...Object.values(o).flatMap(sharp)] : []);

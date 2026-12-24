@@ -13,12 +13,14 @@ const ROWS: Kind[][] = [['cut', 'hid', 'join', 'word'], ['twice', 'blur', 'next'
 /** Starting from photos: only designs whose words are true of any photo (D-105), each with its plain words. Hand the result to `rank`, and open the template it gives. */
 export const forAny = (list: Template[]) => list.map(plainOf).filter((t) => t.design?.about === 'any');
 
-/** The slides for `m` photos: middle slides go, the last first, until no photo has to show large twice. Null: the design cannot hold them, or would leave more than half out. */
+/** The slides for `m` photos: middle slides go, the last first, until no photo has to show large twice. Null: the design cannot hold them, or would leave more than half out. A single post holds exactly as many as it has spots. */
 export function seqFor(tpl: Template, m: number): SeqSlide[] | null {
   if (!tpl.seq || !m) return null;
   let seq = defaultSeq(tpl.seq);
   for (;;) {
     const spots = spotsOf(tpl, seq);
+    // A single post has no slide to drop: it is only for as many photos as it shows.
+    if (tpl.seq.max === 1) return spots.length === m ? seq : null;
     if (spots.length * 2 < m) return null;
     if (spots.filter((s) => s.large).length <= m) return seq;
     const at = Math.max(-1, ...seq.flatMap((b, i) => (tpl.seq!.body[b.v].slots ? [i] : [])));
