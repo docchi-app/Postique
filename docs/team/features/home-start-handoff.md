@@ -20,6 +20,11 @@ No template, drawing, export or save code changed.
 | tap sent as Home appears: wait | 2966 | 4708 | 3246 |
 | the same tap, answered at (from navigation) | 5305 | 8398 | 4145 |
 
+## Checks
+tsc, build, check.mjs, app-saves (just-one-photo, sea-line), trending-ids, notify-ids: pass. Home at rest: main and branch differ no more than main and main.
+Slow scroll to the bottom: all 49 cards, none blank. Fast scroll (feed.mjs, 4x, 3 runs), main / branch: picture within 2 frames on both,
+p50 50 / 50 ms, p95 100 / 83, longest frame 350 / 350, stalls over 50 ms 47 / 57 (more on the branch; 3 runs do not settle whether that is noise).
+
 ## Tried and dropped
 Painting the carousel papers later (1.5 s after the fonts): no measurable gain in 3 runs, so not in the branch.
 
