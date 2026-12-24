@@ -1,4 +1,4 @@
-# Brand C handoff: the opening (C1 to C6), round 2
+# Brand C handoff: the opening (C1 to C6), round 3
 Branch `feat/brand-c2`. C7 and C8 are on `feat/brand-c3`.
 
 ## How it works now
@@ -18,10 +18,23 @@ Branch `feat/brand-c2`. C7 and C8 are on `feat/brand-c3`.
 - 6x slower: the name waits, then ends at about 3.9 to 4.4 s. Cause: one 1.66 s task when Home first draws its cards; the drafts answer comes after it. Asking for the drafts before React did not help, so it was taken out.
 - App build with a fake phone: `pq-home-ready` at 369 ms with the opening up (main 414), same updater calls as main; first card seen 1.2 s after the opening is gone.
 
+## Round 3
+- Back (X4): `listenNativeBack` asks `skipOpening()` first. One press = the 120 ms fade to Home, a second press leaves the app as always. Before React is up, Capacitor's own handler does nothing on a first page, so the app is not closed (read in AppPlugin.java, not run on a phone). In a browser Back leaves the site as on any page.
+- `qa/home-start.mjs` timed out because its tap on Settings hit the opening. It now taps when the button can be touched, and reports `gone` and `shown`.
+- "First card seen 1.2 s after the opening": not a gap. `pq.seen.v1` is written after a card was on screen for 1 s, plus 0.2 s; main has the same. The cards are drawn at about 0.5 s, under the opening, which ends at 1.8 s.
+- Slow phone (6x): the opening waited for the drafts list, which is stuck behind the 1.6 s drawing of the cards. `pq.nodrafts.v1` = 1 (written by the opening, 0 on any change to the drafts) lets it go on without that answer. A wrong note: plain fade, or on a blocked page a small jump, once.
+- Home's children are put below the screen only when the ground changes (1090 ms): off screen they were not drawn. The list loader no longer shows over cards that were just drawn (`flushSync` in Home.tsx).
+- `qa/back.mjs`: the test was wrong. Home's hidden photo picker has a `multiple` input as well since "Start with your photos"; the script now takes the editor's.
+
+## The font host (X3): what is needed
+The mark paints while the host hangs. The app's module still waits, because a script waits for the stylesheets before it. Not done here, since it needs `src/engine/fonts.ts`:
+1. `index.html`: load the sheet without blocking (`media="print"`, `onload` sets `media="all"` and resolves `window.__pqFonts`, `onerror` resolves it too).
+2. `fontsReady()` waits for `window.__pqFonts` BEFORE `document.fonts.load(...)`, inside its 2.5 s limit. Without this step `fonts.load` answers at once with nothing and cards are drawn in the wrong fonts.
+3. Same wait in `src/creator/fonts.ts`; and when the sheet arrives after the 2.5 s, one `loadingdone` round so cards are drawn again.
+Better still: ship the fonts in the app build, which also fixes offline starts.
+
 ## Left
-- Back during the opening (X4): not tested. Back on Home does not reach the opening; in the app it should leave the app.
-- Drafts row above the button, reminder tap, shared photo: not tested in this round.
-- Hung font host: the mark paints, but the app still waits for the font host, as on main; the mark goes away after 10 s.
-- `qa/back.mjs` stops at "2 file inputs" on main too, after 42 passes. `qa/home-tabs.mjs` was broken on main (missing `__NATIVE_BUILD__`), fixed here, passes.
-- Not on a real phone or emulator. Slow 3G, old WebView, simplify and code-review not done. Other qa scripts that open Home not run.
-- Home's own speed against main (C4) is NOT measured: `qa/home-start.mjs` stopped with a timeout at line 174 (`DIRS=main=...,branch=dist`), cause not looked into.
+- Final Home speed against main, the live strips at 360 and 390 and the end of `qa/back.mjs`: runs under way when this was written, no results yet.
+- With drafts on a 6x slower phone the opening still waits for the list: Home is seen about 1 s later than on main.
+- Passed this round: `opening-start` 11 of 11, `opening-ends`, `home-tabs` 94 of 94 (that one includes the app build).
+- Not tested: a real phone or emulator, a shared-in photo, a tapped reminder during the opening, slow network, an old WebView, the stepped comparison with the mockup after this round's change.

@@ -1,4 +1,4 @@
-// Live capture of the opening (not stepped). node qa/opening.mjs <url> <out dir>. Builds one strip per mode: normal, 6x slower, page blocked.
+// Live capture of the opening (not stepped). node qa/opening.mjs <url> <out dir>. W= H= for the size. Builds one strip per mode: normal, 6x slower, page blocked.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ const TIMES = [0, 160, 240, 320, 500, 780, 960, 1060, 1180, 1280, 1360, 1440, 15
 const b = await chromium.launch();
 const errors = [];
 for (const mode of (process.env.MODES || 'normal,slow,blocked,reduced').split(',')) {
-  const c = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference' });
+  const c = await b.newContext({ viewport: { width: Number(process.env.W || 390), height: Number(process.env.H || 844) }, reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference' });
   const p = await c.newPage();
   p.on('pageerror', (e) => errors.push(mode + ': ' + e.message));
   await p.addInitScript(() => {
