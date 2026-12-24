@@ -16,6 +16,8 @@ Drawn from main 3e542d99.
 Lookalike under 0.50: window-seat ~ one-long-sentence 0.36, two-cities ~ six-yards 0.44, new-keys ~ sea-line 0.46, hold-my-hand ~ six-yards 0.47, her-hands ~ one-long-sentence 0.47. Cut faces on the faces set: december-kept, didi-ki-shaadi, sea-line. Face on a join: two-days-udaipur, december-kept. Weak word contrast: six-yards 2.91.
 
 ## A3 Verdicts, best first: 16 keep, 12 fix, 12 remove
+Hindi is paused (D-124): it was drawn before that was known, and no verdict counts it.
+
 | # | id | Verdict | Why |
 |---|---|---|---|
 | 1 | d-sea-line | keep | owner kept it; plain photos hold. One horizon through every slide. |
@@ -24,8 +26,8 @@ Lookalike under 0.50: window-seat ~ one-long-sentence 0.36, two-cities ~ six-yar
 | 4 | d-her-hands | keep | owner kept it; plain photos hold. |
 | 5 | d-december-kept | keep | owner kept it; plain photos hold. |
 | 6 | d-six-yards | keep | owner kept it; plain photos hold. |
-| 7 | d-since-1987 | keep | one sign-painter word spelled over the slides in a gold border; plain and Hindi hold. |
-| 8 | d-dabba | keep | round tins, one crosses two joins, days as rhythm; plain, Hindi, 3 and 4 photos hold. |
+| 7 | d-since-1987 | keep | one sign-painter word spelled over the slides in a gold border; plain photos hold. |
+| 8 | d-dabba | keep | round tins, one crosses two joins, days as rhythm; plain, 3 and 4 photos hold. |
 | 9 | w5-torn | keep | torn edge is the join; plain and 5/6 photos hold. |
 | 10 | w5-album | keep | taped prints, strip, corners; photos cross joins; plain holds. Small words tiny. |
 | 11 | w5-ribbon | keep | one ribbon through every join, prints hang loosely. |
@@ -42,7 +44,7 @@ Lookalike under 0.50: window-seat ~ one-long-sentence 0.36, two-cities ~ six-yar
 | 22 | d-window-seat | fix | the windows on cover and end are in the sample photos, not the design; with own photos cover and end are just a dull picture, words on it. |
 | 23 | w5-over | fix | end words lie across the women's backs; cover title on legs; idea good (prints over big photos). |
 | 24 | w5-white-room | fix | plain beach photo shows only tops of heads (slide 3); very small middle prints, no link over joins but the pace is good. |
-| 25 | w5-magazine | fix | slide 4 words lie on the women, unreadable in Hindi and plain; slide 2 and 5 half empty; nothing crosses to next slide. |
+| 25 | w5-magazine | fix | slide 4 words lie on the women, unreadable with plain photos; slide 2 and 5 half empty; nothing crosses to next slide. |
 | 26 | w3-threelights | fix | three colours, three lights is clear, but the same boxed photo three times and tiny captions; nothing crosses a join. |
 | 27 | w1-festive | fix | arches fit, glow links slides; last slide is a tiny photo and a big blank. Other occasions drawn, not looked at. |
 | 28 | w1-beforeafter | fix | the only before/after; same box three times; sample pairs are not the same thing (cup / window, alley / arches). |
@@ -52,7 +54,7 @@ Lookalike under 0.50: window-seat ~ one-long-sentence 0.36, two-cities ~ six-yar
 | 32 | w1-birthday | REMOVE | pink number, boxed prints, solid red end, nothing links; plain cake loses its body. It is the only birthday carousel (gap). |
 | 33 | w1-trip | REMOVE | same boxed photo on three slides, solid teal end; Udaipur and Window seat do trips better. |
 | 34 | w1-scrapbook | REMOVE | Album again with drawn heart and stars; its 1-slide look not judged. |
-| 35 | w0-dump | REMOVE | drawn stars and 10/10 badge, solid green end; Hindi note loses its top; plain beach photo shows only hair. Album does it better. |
+| 35 | w0-dump | REMOVE | drawn stars and 10/10 badge, solid green end; plain beach photo shows only hair. Album does it better. |
 | 36 | w0-wrapped | REMOVE | loud pink and purple, nothing links; wrapped12 is the better year post. |
 | 37 | dumpgrid | REMOVE | White lines does this better; caption on the hands cannot be read. |
 | 38 | monthrecap | REMOVE | lime dots on black, boxed photos, nothing crosses; December and wrapped12 are better. |
