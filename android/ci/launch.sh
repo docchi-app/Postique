@@ -7,7 +7,7 @@
 # 3. PQLaunch.mode(): play on a plain cold start; skip after the activity was destroyed in a living process, and for a notification tap.
 # Fails when: the mark moves by more than 1 px between the three pictures; it vanishes and comes back in the recording; the page does not take over the
 # launch frame (painted()), or later than 3 s after it was there;
-# a mode is wrong; Home is not reached (API 34 only: the older images have a WebView that cannot run the app).
+# a mode is wrong; the icon's tap does not open Postique in 3 tries; Home is not reached (API 34 only: the older images have a WebView that cannot run the app).
 # Needs ffmpeg and python3 with Pillow on the host.
 # Usage: android/ci/launch.sh path/to/app-debug.apk <output-dir> <api-level>
 set -u
@@ -56,18 +56,59 @@ echo "screen $size, $(adb shell wm density | tr -d '\r' | tail -1), WebView $(ad
 # The first start after an install is slow and not what people see every day: one start before the recording.
 cold; wait_log 'launch frame off' 40 || fail "first start: the launch frame never went"
 sleep 5; adb shell am force-stop "$PKG"
-adb shell input keyevent KEYCODE_HOME; sleep 2
-adb shell input swipe $((W / 2)) $((H * 85 / 100)) $((W / 2)) $((H * 15 / 100)) 200; sleep 2
+drawer() { adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input swipe $((W / 2)) $((H * 85 / 100)) $((W / 2)) $((H * 15 / 100)) 200; sleep 2; }
+# What is on screen: every label with its place, one a line.
+labels() { adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb shell cat /sdcard/ui.xml 2> /dev/null | grep -o 'text="[^"]\+"[^>]*' | sed 's/^\(text="[^"]*"\).*\(bounds="[^"]*"\).*/\1 \2/'; }
+place() { grep '^text="Postique"' | head -1 | sed 's/.*bounds=//' | grep -o '[0-9]*' | tr '\n' ' '; }
+# Waits until two looks, 2 s apart, show the same drawer: apps still hide or add icons after the boot, and every icon behind moves one place
+# (run 51664932573, API 30: Android Auto hid its icon between the look and the tap, and the tap opened Settings).
+settled() {
+  local i now was=none
+  for ((i = 0; i < 8; i++)); do
+    now=$(labels); [ "$now" = "$was" ] && break
+    [ "$i" = 0 ] || echo "note: the drawer was still changing"
+    was=$now; sleep 2
+  done
+  icon=$(place <<< "$now")
+}
+record() { # Half size: at full size the API 34 emulator's encoder stopped before the page came.
+  adb shell screenrecord --time-limit 25 --size $((W / 2))x$((H / 2)) /sdcard/launch.mp4 &
+  REC=$!
+  sleep 2
+}
+# The activity the launcher started since the log was cleared, waited for at most 10 s.
+opened() {
+  local i c
+  for ((i = 0; i < 20; i++)); do
+    c=$(adb logcat -d | tr -d '\r' | grep -E 'START u0 .*category\.LAUNCHER' | grep -o 'cmp=[^ }]*' | head -1)
+    [ -n "$c" ] && { echo "${c#cmp=}"; return; }
+    sleep 0.5
+  done
+}
+drawer; settled
 adb exec-out screencap -p > "$OUT/drawer.png"
-adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-icon=$(adb shell cat /sdcard/ui.xml | grep -o 'text="Postique"[^>]*' | grep -o 'bounds="[^"]*"' | head -1 | grep -o '[0-9]*' | tr '\n' ' ')
-adb logcat -c
-# Half size: at full size the API 34 emulator's encoder stopped before the page came.
-adb shell screenrecord --time-limit 25 --size $((W / 2))x$((H / 2)) /sdcard/launch.mp4 &
-REC=$!
-sleep 2
-if [ -n "$icon" ]; then read -r x1 y1 x2 y2 <<< "$icon"; echo "note: started by a tap on the icon"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
-else echo "note: icon not found in the drawer, started with am start"; start; fi
+if [ -z "$icon" ]; then
+  adb logcat -c; record
+  echo "note: icon not found in the drawer, started with am start"; start
+else
+  # A tap that opened another app is the emulator's drawer, not Postique: told in the log and done again, 3 tries in all.
+  for try in 1 2 3; do
+    [ "$try" = 1 ] || { drawer; settled; adb exec-out screencap -p > "$OUT/drawer.png"; }
+    record
+    icon=$(labels | place) # again, right before the tap
+    adb logcat -c
+    app=
+    if [ -n "$icon" ]; then
+      read -r x1 y1 x2 y2 <<< "$icon"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+      app=$(opened)
+    fi
+    case $app in "$PKG"/*) echo "note: started by a tap on the icon at $icon(try $try)"; break ;; esac
+    echo "note: WRONG APP: try $try of 3, the tap at '$icon' opened '${app:-nothing}', not Postique"
+    adb exec-out screencap -p > "$OUT/wrong-app-$try.png"
+    [ "$try" = 3 ] && fail "Postique never opened from the launcher"
+    [ "$try" = 3 ] || { adb shell pkill -INT screenrecord; wait "$REC"; }
+  done
+fi
 wait "$REC"
 adb pull /sdcard/launch.mp4 "$OUT/launch.mp4" > /dev/null || fail "no recording"
 adb exec-out screencap -p > "$OUT/after.png"
