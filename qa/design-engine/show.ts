@@ -27,8 +27,10 @@ function plain(id: string, i: number): Img {
   const g = c.getContext('2d', { willReadFrequently: true })!;
   const s = Math.max(w / src.w, h / src.h) * 1.04;
   const f = SAMPLES[id].focus;
+  // A wide photo from a tall sample keeps its top: nobody frames a photo without the heads.
+  const tall = src.h > src.w && w > h;
   const at = (room: number, k: number) => -Math.max(0, Math.min(room, room * k + (i % 3 - 1) * 40));
-  g.drawImage(src.el, at(src.w * s - w, f.x), at(src.h * s - h, f.y), src.w * s, src.h * s);
+  g.drawImage(src.el, at(src.w * s - w, f.x), tall ? 0 : at(src.h * s - h, f.y), src.w * s, src.h * s);
   const px = g.getImageData(0, 0, w, h);
   const day = i % 4 === 3 ? 0.72 : 1;
   let r = 7 + i * 131;
