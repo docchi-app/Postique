@@ -1,0 +1,215 @@
+{
+ "schema": 1,
+ "id": "t-thick",
+ "name": "t-thick",
+ "nameHi": "t-thick",
+ "paper": "#C3CED2",
+ "ink": "#1D2B38",
+ "accent": "#A3271F",
+ "keepTop": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "#C3CED2"
+    },
+    {
+     "kind": "word",
+     "key": "a",
+     "x": 24,
+     "y": 150,
+     "w": 312,
+     "size": 126,
+     "face": "hand",
+     "text": {
+      "en": "still",
+      "hinglish": "still",
+      "hindi": "अभी भी बारिश"
+     },
+     "ink": [
+      110,
+      30
+     ],
+     "thicken": 7
+    },
+    {
+     "kind": "word",
+     "key": "b",
+     "x": 24,
+     "y": 250,
+     "w": 312,
+     "size": 126,
+     "face": "hand",
+     "text": {
+      "en": "raining",
+      "hinglish": "raining",
+      "hindi": "अभी भी बारिश"
+     },
+     "ink": [
+      80,
+      30
+     ],
+     "thicken": 7
+    },
+    {
+     "kind": "word",
+     "key": "c",
+     "x": 24,
+     "y": 330,
+     "w": 312,
+     "size": 30,
+     "face": "hand",
+     "text": {
+      "en": "thin letters",
+      "hinglish": "thin letters",
+      "hindi": "अभी भी बारिश"
+     }
+    },
+    {
+     "kind": "word",
+     "key": "d",
+     "x": 24,
+     "y": 370,
+     "w": 312,
+     "size": 30,
+     "face": "hand",
+     "text": {
+      "en": "thin letters",
+      "hinglish": "thin letters",
+      "hindi": "अभी भी बारिश"
+     },
+     "thicken": 3
+    },
+    {
+     "kind": "word",
+     "key": "e",
+     "x": 336,
+     "y": 410,
+     "w": 312,
+     "size": 30,
+     "face": "hand",
+     "text": {
+      "en": "right side",
+      "hinglish": "right side",
+      "hindi": "अभी भी बारिश"
+     },
+     "thicken": 12,
+     "align": "right"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "#C3CED2"
+    },
+    {
+     "kind": "word",
+     "key": "a",
+     "x": 180,
+     "y": 150,
+     "w": 312,
+     "size": 90,
+     "face": "hand",
+     "text": {
+      "en": "two lines of words",
+      "hinglish": "two lines of words",
+      "hindi": "अभी भी बारिश"
+     },
+     "ink": [
+      110,
+      110
+     ],
+     "lines": 2,
+     "thicken": 9,
+     "align": "center"
+    },
+    {
+     "kind": "word",
+     "key": "b",
+     "x": 24,
+     "y": 330,
+     "w": 312,
+     "size": 40,
+     "face": "hand",
+     "text": {
+      "en": "loose one",
+      "hinglish": "loose one",
+      "hindi": "अभी भी बारिश"
+     },
+     "loose": [
+      [
+       2,
+       3
+      ],
+      [
+       1,
+       -4
+      ]
+     ],
+     "thicken": 5
+    },
+    {
+     "kind": "word",
+     "key": "c",
+     "x": 24,
+     "y": 400,
+     "w": 312,
+     "size": 30,
+     "face": "sans",
+     "text": {
+      "en": "SPACED",
+      "hinglish": "SPACED",
+      "hindi": "अभी भी बारिश"
+     },
+     "track": 0.3,
+     "thicken": 5
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "#C3CED2"
+    },
+    {
+     "kind": "word",
+     "key": "z",
+     "x": 24,
+     "y": 200,
+     "w": 312,
+     "size": 100,
+     "face": "serif",
+     "text": {
+      "en": "the end",
+      "hinglish": "the end",
+      "hindi": "अभी भी बारिश"
+     },
+     "ink": [
+      90,
+      30
+     ],
+     "thicken": 12
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "friends-dhaba"
+ ]
+}

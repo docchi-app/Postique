@@ -123,6 +123,8 @@ function fontSize(font: string) {
 // paintText
 
 export type PaintOpts = {
+  /** Width of a round line in the letters' own colour, drawn round them (a design's `thicken`). */
+  thick?: number;
   /** Seconds into the animation, and when this text's intro starts. Used by the non-original text animations. */
   t?: number;
   start?: number;
@@ -385,6 +387,27 @@ function animated(ctx: CanvasRenderingContext2D, str: string, y: number, o: Pain
 
 const alignLeft = (align: CanvasTextAlign, x: number, w: number) => (align === 'center' ? x - w / 2 : align === 'right' || align === 'end' ? x - w : x);
 
+/** Every letter `paint` fills also gets a round line of the same colour, `thick` wide, so it grows by half of that on each side. */
+function thickly(ctx: CanvasRenderingContext2D, thick: number, paint: () => void) {
+  const own = Object.getOwnPropertyDescriptor(ctx, 'fillText');
+  const fill = ctx.fillText;
+  ctx.fillText = function (this: CanvasRenderingContext2D, ...at: Parameters<CanvasRenderingContext2D['fillText']>) {
+    this.save();
+    this.lineJoin = this.lineCap = 'round';
+    this.lineWidth = thick;
+    this.strokeStyle = this.fillStyle;
+    this.strokeText(...at);
+    this.restore();
+    fill.apply(this, at);
+  };
+  try {
+    paint();
+  } finally {
+    if (own) Object.defineProperty(ctx, 'fillText', own);
+    else delete (ctx as { fillText?: unknown }).fillText;
+  }
+}
+
 /**
  * Draws a headline in the current text style, at (x, y) with the font, colour and alignment set on
  * ctx. With the default style (no effect, Auto colour, original animation) it is plain `fillText`.
@@ -404,6 +427,11 @@ export function paintText(ctx: CanvasRenderingContext2D, str: string, x: number,
   if (textLog.on) {
     const w = measure(ctx, str);
     logText(ctx, str, alignLeft(ctx.textAlign, x, w), y, w, fontSize(ctx.font), isDevanagari(str));
+    return;
+  }
+  if (o.thick) {
+    const { thick, ...rest } = o;
+    thickly(ctx, thick, () => paintText(ctx, str, x, y, rest));
     return;
   }
   if (isNeutral(o)) {

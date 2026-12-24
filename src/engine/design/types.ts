@@ -102,6 +102,8 @@ export type WordPart = {
   z?: number;
   /** Widely spaced: the gap between letters, times the size. Hindi is spaced between words, so its top line stays whole. */
   track?: number;
+  /** Thicker letters: a round line in their own colour, 0 to 12 wide, half of it outside the letter. It is counted in `w` and `ink`, and gets thinner with smaller letters. */
+  thicken?: number;
   /** Letters stacked from top to bottom, middle on `x`, first baseline on `y`; `w` is then the height of the column. */
   vertical?: boolean;
 };

@@ -1,6 +1,6 @@
 /* Draws the parts of a design. Photos, prints, paper and tape are the ones the paper carousels use (wave5/strip-b). */
 import { easeOut, prog, soft } from '../draw';
-import { graphemes, hprog, isDevanagari } from '../text';
+import { graphemes, hprog, isDevanagari, paintText } from '../text';
 import { currentStyle } from '../typestyle';
 import type { Img, SlideArgs } from '../types';
 import { HAND, MONO, SANS, SERIF, f } from '../../templates/fonts';
@@ -277,6 +277,7 @@ export function drawLine(a: SlideArgs, p: LinePart, look: Look) {
 const FACE = { hand: HAND, serif: SERIF, sans: SANS, mono: MONO };
 const leadOf = (w: WordPart) => w.lead ?? (w.face === 'serif' ? 0.98 : w.face === 'hand' ? 0.92 : 1.4);
 
+type Laid = { make: (n: number) => string; size: number; min: number; l: Lines; cut: boolean; dy?: number; box?: Area; /** `thicken`: the shift that keeps the line inside the room, and its width. */ dx?: number; thick?: number };
 type Inked = { l: Lines; /** The baseline's shift. */ dy: number; /** The letters, from the word's (x, y), before any turn. */ box: Area };
 const inked = new Map<string, Inked>();
 /** A word with `ink`: the largest letters, on one line or more, whose real height and width fit its room. The baseline gives way before the size does. */
@@ -336,8 +337,19 @@ function apartBy(ctx: CanvasRenderingContext2D, w: WordPart, s: string, o: WordP
   return { size: w.size * 0.3, lines: w.lines };
 }
 
-/** The word as it will be painted: its font, sizes and lines. */
-export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
+/** A thickened word is measured as a thin one in a smaller room: `e` less on every side. */
+const thinned = (w: WordPart, e: number): WordPart => ({ ...w, thicken: undefined, w: w.w - e * 2, ...(w.ink ? { ink: [w.ink[0] - e, w.ink[1] - e] as [number, number] } : {}) });
+/** How far the letters' line reaches out at this size: smaller letters get a thinner one, or they would fill up. */
+const reachAt = (w: WordPart, size: number) => ((w.thicken ?? 0) / 2) * Math.min(1, size / w.size);
+
+/** The word as it will be painted: its font, sizes and lines. `box` holds the thickened letters. */
+export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string): Laid {
+  if (w.thicken) {
+    const k = layWord(ctx, thinned(w, w.thicken / 2), s);
+    const e = reachAt(w, k.l.size);
+    const dx = w.align === 'center' ? 0 : w.align === 'right' ? -e : e;
+    return { ...k, dx, thick: e * 2, ...(k.box ? { box: { x0: k.box.x0 + dx - e, x1: k.box.x1 + dx + e, y0: k.box.y0 - e, y1: k.box.y1 + e } } : {}) };
+  }
   const weight = w.weight ?? (w.face === 'serif' || w.face === 'mono' ? 400 : 500);
   const hindi = isDevanagari(s);
   // A type style the person picked brings its own Hindi face.
@@ -367,8 +379,17 @@ export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
 /** The text's left edge from its anchor. */
 const leftOf = (w: WordPart, wide: number) => (w.align === 'center' ? -wide / 2 : w.align === 'right' ? -wide : 0);
 
+type Loose = { font: string; at: { c: string; x: number; y: number }[]; wide: number; size: number; thick?: number };
+/** Letters placed one by one, with their line counted in. */
+function thicker(w: WordPart, k: Loose | undefined): Loose | undefined {
+  if (!k) return undefined;
+  const e = reachAt(w, k.size);
+  return w.vertical ? { ...k, thick: e * 2 } : { ...k, thick: e * 2, wide: k.wide + e * 2, at: k.at.map((g) => ({ ...g, x: g.x + e })) };
+}
+
 /** Loose letters: where each one goes, or undefined when they do not fit on one line. */
-export function layLoose(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
+export function layLoose(ctx: CanvasRenderingContext2D, w: WordPart, s: string): Loose | undefined {
+  if (w.thicken) return thicker(w, layLoose(ctx, thinned(w, w.thicken / 2), s));
   const steps = w.loose!;
   const { make, size, min } = layWord(ctx, w, s);
   const letters = graphemes(s);
@@ -391,7 +412,8 @@ export function layLoose(ctx: CanvasRenderingContext2D, w: WordPart, s: string) 
 }
 
 /** Spaced or stacked letters, shrunk until they fit in `w`. */
-function layLetters(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
+function layLetters(ctx: CanvasRenderingContext2D, w: WordPart, s: string): Loose {
+  if (w.thicken) return thicker(w, layLetters(ctx, thinned(w, w.thicken / 2), s))!;
   const { make, size, min } = layWord(ctx, { ...w, lines: 1 }, s);
   const hindi = isDevanagari(s);
   const bits = w.vertical ? graphemes(s) : hindi ? s.split(/\s+/) : graphemes(s);
@@ -428,13 +450,13 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, pa
     ctx.font = loose.font;
     ctx.textAlign = 'left';
     const left = w.vertical ? 0 : leftOf(w, loose.wide);
-    rise(ctx, hprog(prog(t, start, 0.6)), 8, () => loose.at.forEach((g) => g.c.trim() && ctx.fillText(g.c, left + g.x, g.y)));
+    rise(ctx, hprog(prog(t, start, 0.6)), 8, () => loose.at.forEach((g) => g.c.trim() && (loose.thick ? paintText(ctx, g.c, left + g.x, g.y, { thick: loose.thick }) : ctx.fillText(g.c, left + g.x, g.y))));
   } else {
-    const { l, dy = 0 } = layWord(ctx, w, s);
+    const { l, dy = 0, dx = 0, thick } = layWord(ctx, w, s);
     ctx.textAlign = w.align ?? 'left';
     ctx.translate(a.x + w.x, w.up ? w.y - (l.lines.length - 1) * l.lead : w.y);
     if (w.rot) ctx.rotate(w.rot);
-    rise(ctx, hprog(prog(t, start, 0.6)), 8, () => paintLines(ctx, l, 0, dy, { t, start }, w.up));
+    rise(ctx, hprog(prog(t, start, 0.6)), 8, () => paintLines(ctx, l, dx, dy, thick ? { t, start, thick } : { t, start }, w.up));
   }
   ctx.restore();
 }
