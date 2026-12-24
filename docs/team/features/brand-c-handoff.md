@@ -32,3 +32,8 @@ Only the NORMAL strip was looked at: right order, ends on the real button. The o
 - The drafts row and the Creator setup card, which the mockup does not have, fade in with the header.
 - If the button moves after the places were worked out: hold, then the 150 ms fade.
 - Home not there after 8 s: the opening goes away.
+
+## From the lead after this note was written
+- The opening must be just as good with the music flag OFF (no song card, button full width, no tab bar). Test `localStorage['postique.dev.music']` = '0' and '1'. The code allows for a missing bar and song card; only the default (on) was run.
+- The Plan DA (session_01DKV8ri9s3pLrARBVP4KiEJ) sends findings straight to builder C: take a MUST when its evidence holds and it stays inside the spec and the design; note what you reject and why. None had arrived here.
+- Builder B (session_01DKV8rfd8Jf3hJbjfEmH1vV) sends its loader sha to builder C. Launch frame questions: builder A (session_01DKV8rhfsJwCs4vdgcHqVQ8). Give all three your session id.
