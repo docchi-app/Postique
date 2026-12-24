@@ -2,7 +2,8 @@
  * A print that crosses a join was drawn for one neighbour. After the person adds or removes a slide it may meet another:
  * if it would cover that slide's words, main photo or prints, it comes back inside its own slide, with whatever lies on it.
  * Wider than the slide, it would then reach the neighbour on the other side: if it would cover that one's words or prints, it
- * stops where it covers neither, or, where there is no such place, it is made smaller to fit.
+ * stops where it covers neither, or, where there is no such place, it is made smaller to fit. Where no size fits either, it is cut
+ * at the edge of its slide.
  */
 import { MIN_WORD, isSmall, type FreePart, type WordPart } from './types';
 
@@ -42,6 +43,13 @@ function scaled(p: FreePart, k: number, cy: number, dx: number, dy: number): Fre
   if (p.kind === 'word') return { ...p, x: X(p.x), y: Y(p.y), w: p.w * k, size: Math.max(MIN_WORD, p.size * k), min: Math.max(MIN_WORD, (p.min ?? p.size * 0.62) * k) };
   return { ...p, x: X(p.x), y: Y(p.y), w: p.w * k, h: p.h * k };
 }
+/** What is left of an upright, straight-edged photo inside its own slide; undefined for other parts, or when too little is left. */
+function trim(p: FreePart): FreePart | undefined {
+  if (p.kind !== 'photo' || p.rot || p.set !== undefined || p.frame === 'circle' || p.frame === 'arch') return undefined;
+  const x = Math.max(0, p.x);
+  const w = Math.min(360, p.x + p.w) - x;
+  return w < NARROW ? undefined : { ...p, x, w };
+}
 /** The words and photos of the neighbour on `side`, in this slide's own places. */
 const beside = (side: -1 | 1, keep: Area[]) => keep.map((k) => ({ ...k, x0: k.x0 + side * 360, x1: k.x1 + side * 360 }));
 
@@ -56,6 +64,8 @@ export const LAP = 0.1;
 const [LESS, LEAST] = [0.95, 0.25];
 /** A print made smaller than this is first tried higher or lower on its slide, this far from the words there. */
 const [SMALL, GAP] = [0.6, 10];
+/** A photo cut at the edge of its slide keeps at least this width. */
+const NARROW = 48;
 
 /** A slide as a neighbour: its place in the design, and its parts with shortcuts opened. */
 export type Neighbour = { at: number; parts: FreePart[] };
@@ -168,7 +178,14 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
                 if (clear(s, edge(s) - side * off, dy, gap)) return { k: s, dx: edge(s) - side * off, dy };
           return undefined;
         };
-        let best = search(() => [0], 0, fit * LEAST) ?? { k: fit, dx: edge(fit), dy: 0 };
+        const found = search(() => [0], 0, fit * LEAST);
+        // No size is clear of the words: straight photos then keep their place and end at the edge of the slide.
+        const trims = found ? [] : all.map((j) => trim(out[j]));
+        if (trims.length && trims.every((t) => t)) {
+          out = out.map((o, j) => trims[all.indexOf(j)] ?? o);
+          return;
+        }
+        let best = found ?? { k: fit, dx: edge(fit), dy: 0 };
         // Small then: is there more room higher or lower on the slide? The nearest place counts.
         if (best.k < SMALL) {
           const ups = (step: number) => (k: number) => {

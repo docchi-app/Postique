@@ -43,6 +43,24 @@ const shrunk = (was: Rec, now: Rec, p: Rec, q: Rec) => {
     && near(q.bw / p.bw * was.bw, now.bw) && near(q.bw, now.bw) && near(q.bh, now.bh) && near(q.f, now.f) && near((((q.e - now.e) % 360) + 540) % 360, 180);
 };
 
+/**
+ * A straight print with no size clear of the words: `pullBack` cuts it at the edge of its slide. It must keep its height and turn, end at that edge,
+ * have the box of an untouched print (`p` before, `q` after), and still show the middle of the person's place, or as near to it as the picture goes.
+ */
+const cut = (was: Rec, now: Rec, p: Rec, q: Rec) => {
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.6;
+  const mid = ((now.e % 360) + 360) % 360;
+  const [left, right] = [mid - now.bw / 2, mid + now.bw / 2];
+  // The person's middle, and where the picture's own sides stop it.
+  const side = (at: number, size: number, box: number) => Math.max(box / 2 / size, Math.min(1 - box / 2 / size, at));
+  const [u, v] = [(now.bx + now.bw / 2 - now.x) / now.w, (now.by + now.bh / 2 - now.y) / now.h];
+  const [u0, v0] = [(was.bx + was.bw / 2 - was.x) / was.w, (was.by + was.bh / 2 - was.y) / was.h];
+  return now.bw < was.bw - 1 && now.bw > 47 && near(now.bh, was.bh) && near(now.f, was.f) && near(now.a, was.a) && Math.abs(now.b) < 0.001
+    && left > -1 && right < 361 && (near(left, 0) || near(right, 360))
+    && near(p.bw, was.bw) && near(q.bw, now.bw) && near(q.bh, now.bh) && near((((q.e - now.e) % 360) + 540) % 360, 180)
+    && near((was.w / was.h) * now.h, now.w) && near(u * now.w, side(u0, now.w, now.bw) * now.w) && near(v * now.h, side(v0, now.h, now.bh) * now.h);
+};
+
 /** The slides of `z` put in the order `first`, each slide's photos going with it. 
  *  A slide of words that "+" did not give back (it gives another layout) is put back itself, in the place of the one added. */
 const inOrder = (z: Draft, first: SeqSlide[]): Draft => {
@@ -124,7 +142,7 @@ export async function drags(d: Design) {
   const bad: string[] = [...laps];
   const cases: string[] = [];
   let back = 0;
-  let [checks, pulled, smaller, dragged] = [0, 0, 0, 0];
+  let [checks, pulled, smaller, trimmed, dragged] = [0, 0, 0, 0, 0];
   const start = await recsOf(base);
   for (let slot = 0; slot < raw.length; slot++) {
     const was = start.filter((r) => r.slot === slot && r.movable).at(-1);
@@ -153,9 +171,10 @@ export async function drags(d: Design) {
       const gap = (a: Rec, b: Rec) => (((b.e - a.e) % 360) + 360) % 360;
       const shape = now && spotOf(was).every((v, k) => !k || Math.abs(v - spotOf(now)[k]) < 0.6);
       if (shape && !now.at && p && q && gap(p, q) > 0.6 && Math.abs(gap(p, now) - gap(p, q)) < 0.6) pulled++;
-      else if (now && !now.at && p && q && shrunk(was, now, p, q)) {
-        smaller++;
-        cases.push(`photo ${slot + 1} on slide ${Math.floor(now.e / 360) + 1}, ${what}: ${Math.round((now.bw / was.bw) * 100)}% of its size`);
+      else if (now && !now.at && p && q && (shrunk(was, now, p, q) || cut(was, now, p, q))) {
+        if (cut(was, now, p, q)) trimmed++;
+        else smaller++;
+        cases.push(`photo ${slot + 1} on slide ${Math.floor(now.e / 360) + 1}, ${what}: ${Math.round((now.bw / was.bw) * 100)}% of its ${cut(was, now, p, q) ? 'width, cut at the join' : 'size'}`);
         await again(`${what}, then undo`, x);
         if (order) {
           await recsOf(y);
@@ -179,5 +198,5 @@ export async function drags(d: Design) {
     await look('no faces known', x);
     raw.forEach((r, i) => (r.info!.faces = info[i]));
   }
-  return { dragged, moved: moved.size, checks, pulled, smaller, back, cases, bad };
+  return { dragged, moved: moved.size, checks, pulled, smaller, trimmed, back, cases, bad };
 }
