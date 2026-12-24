@@ -520,7 +520,7 @@ async function saveOnScreen(page, tag) {
   await page.waitForSelector('.shd-tile');
   if (await page.locator('.shd-later').count()) await page.locator('.shd-later').click();
   await page.waitForTimeout(500);
-  if (await page.locator('.shd-mode').count()) await page.locator('.shd-mode button').nth(1).click();
+  if (await page.locator('.shd-mode').count()) await page.locator('.shd-mode button').nth(0).click(); // Video: Save gives what the chip shows
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), page.locator('.shd-lead, .shd-tile', { hasText: 'Save' }).click()]);
   const name = dl.suggestedFilename();
   const file = `${OUT || fs.mkdtempSync('/tmp/pq-save-')}/${tag}-${name}`;
