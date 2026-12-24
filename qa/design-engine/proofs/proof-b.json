@@ -65,7 +65,7 @@
    "lead": [
     84,
     150,
-    4
+    5
    ]
   },
   "mids": [
@@ -219,7 +219,8 @@
    ]
   },
   "each": true,
-  "size": 1.8
+  "size": 1.8,
+  "clean": true
  },
  "slides": [
   {
@@ -231,10 +232,10 @@
      "y": 62,
      "w": 360,
      "h": 388,
-     "lit": 330,
+     "lit": 430,
      "night": true,
      "shade": "foot",
-     "zoom": 1
+     "zoom": 1.12
     },
     {
      "kind": "word",
@@ -294,7 +295,8 @@
       24,
       419,
       42
-     ]
+     ],
+     "weight": 600
     }
    ]
   },
@@ -305,9 +307,9 @@
      "frame": "full",
      "x": 0,
      "y": 60,
-     "w": 512,
+     "w": 360,
      "h": 390,
-     "lit": 330,
+     "lit": 390,
      "night": true,
      "shade": "foot"
     },
@@ -333,7 +335,8 @@
       24,
       419,
       42
-     ]
+     ],
+     "weight": 600
     }
    ]
   },
@@ -342,11 +345,11 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 152,
+     "x": 0,
      "y": 60,
-     "w": 208,
+     "w": 360,
      "h": 390,
-     "lit": 330,
+     "lit": 420,
      "night": true,
      "shade": "foot"
     },
@@ -372,7 +375,8 @@
       24,
       419,
       42
-     ]
+     ],
+     "weight": 600
     }
    ]
   },
@@ -412,7 +416,8 @@
       24,
       419,
       42
-     ]
+     ],
+     "weight": 600
     }
    ]
   },
@@ -478,11 +483,11 @@
   "night-she-stands",
   "night-pasta",
   "night-girl-gran",
-  "night-dad-stands",
+  "night-sparks",
   "night-clink",
   "night-pour",
   "night-mum-boy",
-  "night-sparks",
+  "night-dad-stands",
   "night-fire",
   "night-hug"
  ]

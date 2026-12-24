@@ -1982,7 +1982,7 @@
     "license": "Pexels License",
     "fetched": "2026-12-24",
     "fallback": "friends",
-    "focus": {"x": 0.5, "y": 0.25},
+    "focus": {"x": 0.55, "y": 0.25},
     "alt": "A girl laughs with an older woman at a dinner table at night"
   },
   {
@@ -2049,11 +2049,8 @@
     "license": "Pexels License",
     "fetched": "2026-12-24",
     "fallback": "friends",
-    "focus": {
-      "x": 0.42,
-      "y": 0.4
-    },
-    "alt": "A man, a girl and a woman hold sparklers on a garden bench at night"
+    "focus": {"x": 0.35, "y": 0.35},
+    "alt": "A man and a girl hold sparklers on a garden bench at night"
   },
   {
     "id": "night-fire",

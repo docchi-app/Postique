@@ -98,6 +98,7 @@ export function wireFaults(t: Thread): string[] {
     if (!Array.isArray(l) || l.length !== 3 || !l.every(Number.isFinite) || l[0] < 30 || l[0] > 330 || l[1] < 40 || l[1] > 320 || l[2] < 1 || l[2] > 5) out.push(`${who}: "lead" must be [x 30 to 330, y 40 to 320, size 1 to 5].`);
   };
   if (t.each !== undefined && typeof t.each !== 'boolean') out.push('thread: "each" must be true or false.');
+  if (t.clean !== undefined && (typeof t.clean !== 'boolean' || !t.each)) out.push('thread: "clean" must be true or false, and needs "each": true.');
   if (t.lead !== undefined) out.push('thread: "lead" goes on the cover or on a middle slide.');
   nails(t.points, 'thread');
   bulbs(t.bulbs, 'thread');
@@ -623,7 +624,7 @@ function drawNight(ctx: CanvasRenderingContext2D, t: Thread, still: PhotoPart, i
   else photo();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (seam > y0) (t.each && img && !img.ph ? skyAbove(ctx, img, x0, y0, w, seam, m.a) : roomAbove(ctx, x0, y0, w, seam));
-  const { light, more, tall: hot, veil } = nightOf(p, allBulbs(t, n, i - 2, i + 2), left, t.each ? [left > 0 ? SIDE : 0, left + p.w < n * W ? SIDE : 0] : undefined, t.each && i > 0 && i < n - 1 ? LOW : undefined, t.each ? PALE : WARM);
+  const { light, more, tall: hot, veil } = nightOf(p, allBulbs(t, n, i - 2, i + 2), left, t.each && !t.clean ? [left > 0 ? SIDE : 0, left + p.w < n * W ? SIDE : 0] : undefined, t.each && i > 0 && i < n - 1 ? LOW : undefined, t.each ? PALE : WARM);
   const lay = (map: HTMLCanvasElement, mode: GlobalCompositeOperation, down = tall) => {
     ctx.globalCompositeOperation = mode;
     ctx.imageSmoothingEnabled = false;
