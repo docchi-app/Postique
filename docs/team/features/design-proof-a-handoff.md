@@ -1,3 +1,15 @@
+# Proof A "Out all day": handoff 5 (after judge 2)
+**True now.** Bolder cover taken instead of the judge's small moves: photo 1 fills the cover and runs to x 200 of slide 2 (560 wide), title 122 in cream, about 320 wide, on the sand. The place behind everything first shows on slide 2.
+- Slides 2 to 5: hug photo from x 348 to x 324 (336 wide), cliff strip 84. Largest to smallest photo: 6.7 times. The couple runs over 5|6 by 40, last words start at x 64.
+- `shade: foot` on the cover photo is needed by check.mjs (light words on a photo). It turns the orange sand brown; its `light` is paler to make up for some of that.
+- The "drawn ground" the judge saw was not drawn: `show.ts` stretched a 1200 px copy of the ground photo over the whole strip, which the app never picks (`groundFit`). The plain set now follows that rule and shows the real drawn ground: three flat paper bands (pale sky, warm band, sea), replacing the sideways fade.
+- Added slides: the two women from behind took the wide spot, the picnic the narrow one, so nobody is cut in the 8 and 10 slide pictures.
+- Pictures: `proof-a` (6), `-3` (light last words; `-3-ink` is gone), `-8-words`, `-10`, `-plain`, `-plain-whole`, `-cover-110`.
+
+**Still weak:** at 3 slides only the cover photo is left; at 8 and 10 slides two photos touch at a join; a person's own cover photo with somebody low in the left half gets the title over their body; a slice still cuts people who stand wider than it (`rain-umbrella`, group selfies: engine not changed).
+**Not run:** editor.mjs, saved.mjs, saving time, bad.mjs, drift, `--no-finder`, `--faces`, Hindi set, real phone photos.
+
+---
 # Proof A "Out all day": handoff 4 (slices keep people whole)
 **True now.** `slice` photos of a person's own files find their sideways place with `src/engine/design/whole.ts`: height and zoom stay, and a hand-set sample is untouched (the 6-slide picture has the same bytes as before). `slice` is used by this design only.
 
