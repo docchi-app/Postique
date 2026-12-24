@@ -14,3 +14,4 @@
 - photo reader 5a, first try · T2 · builder (Opus) $1.8, stopped at 196K, goal not met; second $2.2, order rule works; third $1.9, count fixed; fourth $2.5, speed and sheet
 - rim pinch + Save chips · T1 · builder $1.3
 - app start stalls · T1 · builder (Opus) $2.6 · 30 min
+- photo reader 5b, ranking · T2 · builder (Opus) $2.0, Review DA $1.2
