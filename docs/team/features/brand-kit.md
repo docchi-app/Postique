@@ -2,15 +2,25 @@
 Status: SPEC + MOCKUP, waiting for the owner. No app code before the owner's yes. Branch `design/brand-kit`.
 Brief: `brand-kit-brief.md` (design, motion and words are the owner's). Mockup: `mockups/brand-kit/index.html`.
 
-## Round 5 (current): the dot is a camera flash; export and save loaders of round 2 are back
+## Round 6 (current for the mark and the first 500 ms of the opening): a flash that looks like one
+
+Owner on round 5: "does it seriously even looks like a camera flash?" It did not: a lime block on the corner is a green rectangle. Twelve ideas were drawn and judged at 48 px (bolt reads as fast charging, a dot with light all round as a sun, a star as a sale badge). Chosen: the P's top right corner is cut and three bursts of light fly off it.
+
+**Mark**, on 1024, drawn with `translate(512 512) scale(.89) translate(-556 -490)`, all inside the 313 safe circle. P `M352 294H602L672 364V650A44 44 0 0 1 628 694H432V774H352Z M432 374V614H592V374Z`. Bursts: 38 wide, square ends, lime #D7FF3D, all from the point 610,356; angle from upright / start / end: 8° 92-160, 45° 92-200, 82° 92-160. At 32 px and below: P with the cut corner only, no bursts: `M352 272H602L672 342V628A44 44 0 0 1 628 672H432V752H352Z M432 352V592H592V352Z`. One colour (notification): the same shape.
+
+**Opening, first 500 ms** (1.66 s in all, unchanged): from 80 ms the bursts fly outward. The two outer ones shrink to nothing in 200 ms, in width too, so no slivers are left. The middle one flies over the letters, turns upright and lands as the dot of the i. From 500 ms on it is round 4's.
+
+The save sleeve's P carries the bursts. The numbers in `mockups/brand-kit/index.html` win over this text.
+
+## Round 5: export and save loaders of round 2 are back (current); its mark and opening start REPLACED by round 6
 Owner approved the opening and the round 3 loader for the list and opening a template.
 
-**Mark.** The P is the camera body, its hole the lens, the flash sits on the top right of the body in its own seat. On 1024: P `M352 294H540V330H672V650A44 44 0 0 1 628 694H432V774H352Z M432 374V614H592V374Z`; flash x 560, y 250, 112 x 60, square corners, gap 20. Far corner 307 from the middle (safe circle 313). Flat and still. At 32 px and below: the plain P, no flash, no seat. One colour (notification): same shape, the gap keeps it apart.
+**Mark (REPLACED by round 6).** The P is the camera body, its hole the lens, the flash sits on the top right of the body in its own seat. On 1024: P `M352 294H540V330H672V650A44 44 0 0 1 628 694H432V774H352Z M432 374V614H592V374Z`; flash x 560, y 250, 112 x 60, square corners, gap 20. Far corner 307 from the middle (safe circle 313). Flat and still. At 32 px and below: the plain P, no flash, no seat. One colour (notification): same shape, the gap keeps it apart.
 Drawn and dropped: cut into the corner (P falls apart, reads "rj"), beside the P (badge), upright on top (antenna), on a foot (water tap), inside the body (too small at 48 px).
 
 **Launch frame** = the mark with its flash (before: no dot). The flash is there from the first frame, nothing grows in.
 
-**Opening, only the start changed** (1.66 s as before): 80-500 ms the flash pops up off the body, swings out to the right over the letters, comes down on the i and turns from a wide flash into the 4:5 dot. It does not fire. Everything from 500 ms on is round 4's.
+**Opening, only the start changed (REPLACED by round 6)** (1.66 s as before): 80-500 ms the flash pops up off the body, swings out to the right over the letters, comes down on the i and turns from a wide flash into the 4:5 dot. It does not fire. Everything from 500 ms on is round 4's.
 **New build note:** the dot needs TWO elements, one per part (`.fd`, then its twin `.tw` from 800 ms). With a movement in each part on one element, the browser holds both back while the page is blocked and the dot sits still. Round 4 had this fault too.
 
 **Export and save:** round 2's pictures (Deal, below), with "Slide 3 of 7", Cancel, captions, and the sleeve's 0.43 s closing. The captions keep round 3's type and fade, so all four waits match.
