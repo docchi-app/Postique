@@ -25,3 +25,11 @@ Seen: in Gloock ₹ touches a following 1; Anton needs line 1.08.
 3. The real app screens (editor, Home cards, a type style picked over a new face): not looked at.
 4. `docs/team/features/design-page.md`: not written. Sources: spec L4, study B2 to B6, `../research/taste.md`, the frontend-design skill. Type table there needs the three faces above, sizes and pairs.
 5. L1 (`hindi` optional for new designs) is not done: validate.ts still demands it. Decide which slice does it.
+
+## New needs from lead 17 (after the picks; read `design-proof-briefs.md` on main)
+Report to session_01DKV8rivbMZzKLY4cRrMMwS. At most 3 new faces, none where one we have is as good. Test on "Out / all day", "Papa," with "you never / ask, so.", "still / raining".
+- A, high-contrast poster serif: Gloock is the candidate, not yet drawn on these words.
+- F, its italic or an old-style serif with italic: open. Gloock has no italic here and `latin.ts` never slants. Compare with today's Instrument Serif italic first.
+- E, finger-writing hand at about 150, thickened: open. Compare with Caveat 700 first. Shrikhand is not this voice.
+- D uses Anton, which `feat/design-ink` opens to designs: `narrow` here is then a double. Keep one. The page's Anton comes from Google Fonts, so check it offline and in the Android app before dropping this file.
+- `painted` (Shrikhand) is asked for by none of the six: likely drop.
