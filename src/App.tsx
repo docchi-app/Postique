@@ -967,7 +967,7 @@ export function App() {
       )}
       {soft.open && <NotifySheet s={s} onYes={soft.accept} onNo={soft.later} />}
       {cap && <CapHost s={s} lang={lang} kind={cap.kind} onDelete={capDelete} onSkip={() => cap.resolve('skip')} />}
-      {restoring && <RestoreOverlay s={s} name={templateName(restoring.tplId, lang === 'hi', restoring.plain)} done={restoring.done} total={restoring.total} slow={restoring.slow} />}
+      {restoring && !cap && <RestoreOverlay s={s} name={templateName(restoring.tplId, lang === 'hi', restoring.plain)} done={restoring.done} total={restoring.total} slow={restoring.slow} />}
       {/* Creator R1 mount points (owner A: first run + setup; owner D: Share → Postique intake). Both render nothing while the flag is off. */}
       {creatorR1() && <CreatorFirstRun lang={lang} onOpenDraft={openDraft} />}
       {creatorR1() && <ShareIntake lang={lang} onOpenDraft={openDraft} idle={!draft && !arranging && !sview && !restoring} />}
