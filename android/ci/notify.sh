@@ -253,7 +253,9 @@ cdp "document.querySelector('[data-draft=\"$C\"] .dc-open').click()" > /dev/null
 wait_log "draft opened $C" 30 && ok "draft C is open in the editor" || fail "draft C did not open"
 home_key
 wait_shade 90 'Trip ticket' > /dev/null || fail "no notification while inside draft C"
-if tap_until 'Trip ticket' inside "draft opened $D" 30; then ok "tap while inside draft C opened draft D"; else fail "tap (inside another draft) did not open draft $D (opened: $(last_opened))"; fi
+# 60 s, not 30: on this emulator the tap took 30.1 s (passed) and 31.6 s (failed) while the app went through Home, against 0.8 s for a tap from Home.
+# It now goes straight from draft to draft (Chromium at 6x CPU slowdown: 8.9-12.2 s before, 3.2-3.5 s after); the margin is for a slow runner.
+if tap_until 'Trip ticket' inside "draft opened $D" 60; then ok "tap while inside draft C opened draft D"; else fail "tap (inside another draft) did not open draft $D (opened: $(last_opened))"; fi
 
 echo "== draft deleted: its notification goes; draft finished elsewhere: tap lands on Home =="
 cold
