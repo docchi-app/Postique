@@ -1,0 +1,1 @@
+.bl-route{position:fixed;left:0;top:env(safe-area-inset-top,0px);height:2px;width:100%;background:#D7FF3D;transform-origin:0 0;transform:scaleX(0);z-index:1000;pointer-events:none}

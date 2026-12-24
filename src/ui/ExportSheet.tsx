@@ -16,6 +16,10 @@ import type { Img } from '../engine/types';
 import { isCarousel, isPuzzle } from '../engine/types';
 import { layoutOf } from '../engine/layout';
 import type { Strings } from '../i18n';
+import { BrandLoader, SHUT_MS, useWait } from '../brand/loaders';
+import { Still } from '../brand/stills';
+import { slideView, STILL_TIME } from '../engine/render';
+import { SLIDE_H, TILE_H, TILE_W } from '../engine/types';
 import { picker, visibleSlots, type Draft } from './Editor';
 import { savedDraft } from './seqEdit';
 import { haptic, useEased } from './motion';
@@ -138,7 +142,14 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const [closing, setClosing] = useState(false);
   // Saving to the gallery or preparing a share takes a moment for a video: the buttons give way to a progress bar.
   const [busy, setBusy] = useState<{ kind: 'save' | 'share'; p: number } | null>(null);
-  const shownBusy = useEased(busy?.p ?? 0, 10);
+  const busyKind = useRef<'save' | 'share'>('save');
+  if (busy) busyKind.current = busy.kind;
+  const [busyFailed, setBusyFailed] = useState(false);
+  // The loaders (brand kit): nothing before 0.4 s, at least 0.3 s once shown, gone at once on a failure or Cancel.
+  const making = useWait(state === 'making', state === 'error' || state === 'idle');
+  const saving = useWait(!!busy, busyFailed, SHUT_MS);
+  /** The file is ready but the loader has not had its 0.3 s yet. */
+  const held = state === 'ready' && making.shown;
   const urls = useMemo(() => outs.map((o) => URL.createObjectURL(o.blob)), [outs]);
   useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
 
@@ -199,13 +210,18 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     if (busy) return;
     // The progress bar is for the app (a video takes a moment to copy). The website's downloads start at once.
     const track = (p: number) => isNative && setBusy({ kind: 'save', p });
+    setBusyFailed(false);
     track(0);
     let r: Awaited<ReturnType<typeof downloadAll>>;
     try {
       r = await downloadAll(outs, track);
+    } catch (e) {
+      setBusyFailed(true);
+      throw e;
     } finally {
       setBusy(null);
     }
+    if (r !== 'saved') setBusyFailed(true);
     if (r !== 'saved') return toast(r === 'denied' ? s.saveDenied : s.saveFailed);
     if (isNative) {
       haptic();
@@ -262,13 +278,18 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   async function share() {
     if (busy) return;
     const track = (p: number) => isNative && setBusy({ kind: 'share', p });
+    setBusyFailed(false);
     track(0);
     let r: Awaited<ReturnType<typeof shareOrDownload>>;
     try {
       r = await shareOrDownload(outs, track);
+    } catch (e) {
+      setBusyFailed(true);
+      throw e;
     } finally {
       setBusy(null);
     }
+    if (r === 'failed' || r === 'cancelled') setBusyFailed(true);
     if (r === 'failed') return toast(s.shareFailed);
     // A dismissed share sheet is not a save: the discard prompt stays.
     if (r !== 'cancelled') saved();
@@ -392,20 +413,47 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
 
   const label = swipe ? (makeVideo && makeSlides ? s.makingBoth : makeVideo ? s.makingSwipe : s.makingSlides) : kind === 'video' ? s.making : puzzle ? s.makingTiles : carousel ? s.makingSlides : s.makingImg;
 
+  // What the loaders show: the slides (or puzzle tiles) being made, else the one picture.
+  const stillInput = () => {
+    const filled = sv.raw.map((r) => !!r);
+    const light = isLightInput({ template: d.tpl, photos: [], text: sv.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: sv.seq });
+    return { ...draftInput(sv), watermark: d.watermark, photos: Array.from({ length: visibleSlots(sv) }, (_, i) => sv.raw[i] ?? neutralImg(sv.raw[nearestFilled(i, filled)] ?? null, light, d.accent)) };
+  };
+  /** The slides are being made now (not a video). */
+  const slidesShare = swipe && makeVideo ? 0.3 : 1;
+  const onSlides = swipe ? makeSlides && (!makeVideo || target < slidesShare) : kind === 'image';
+  const slideCount = swipe || (kind === 'image' && carousel) ? pages : 1;
+  const stills = () => {
+    if (puzzle) {
+      const cols = d.tpl.puzzle?.cols ?? 3;
+      const total = cols * (layoutOf(d.tpl, d.grid?.layout)?.rows ?? 3);
+      return Array.from({ length: total }, (_, i) => {
+        const pos = total - i - 1;
+        return <Still key={i} input={stillInput} t={STILL_TIME} view={{ x: (pos % cols) * TILE_W, y: Math.floor(pos / cols) * TILE_H, w: TILE_W, h: TILE_H }} ratio={TILE_H / TILE_W} delay={i * 30} />;
+      });
+    }
+    const ratio = ((d.tpl.seq?.slideH ?? SLIDE_H) / SLIDE_H) * 1.25;
+    const many = onSlides && slideCount > 1;
+    return Array.from({ length: many ? slideCount : 1 }, (_, i) => <Still key={many ? i : 'one'} input={stillInput} t={STILL_TIME} view={carousel ? slideView(d.tpl, i) : undefined} ratio={ratio} delay={i * 30} />);
+  };
+  const makingSlidesList = making.shown ? stills() : [];
+  const slideAt = Math.max(0, Math.min(makingSlidesList.length - 1, Math.floor(((target / slidesShare - 0.3) / 0.7) * makingSlidesList.length)));
+  const finished = () => outs.map((o, i) => (o.type.startsWith('image') ? <img key={i} src={urls[i]} alt="" /> : <Still key={i} input={stillInput} t={STILL_TIME} view={carousel ? slideView(d.tpl, 0) : undefined} ratio={1.25} delay={0} />));
+
   return (
     <div className={'sheet-wrap' + (closing ? ' out' : '')} onClick={(e) => e.target === e.currentTarget && close()}>
       <div className="sheet" role="dialog" aria-label={s.exportTitle} onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClose()}>
         <div className="grabber" />
         <div className="sheet-head">
-          <h2>{state === 'ready' ? s.ready : s.exportTitle}</h2>
-          {state !== 'making' && (
+          <h2>{state === 'ready' && !held ? s.ready : s.exportTitle}</h2>
+          {state !== 'making' && !held && (
             <button className="ghost" onClick={close} aria-label={s.close}>
               ✕
             </button>
           )}
         </div>
 
-        <div className="sheet-body" key={state === 'error' ? 'idle' : state}>
+        <div className="sheet-body" key={state === 'error' ? 'idle' : held ? 'making' : state}>
           {noPhotos && state !== 'making' ? (
             <div className="need-photos">
               <p className="need-title">{s.addFirst}</p>
@@ -513,9 +561,13 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                 </button>
               )}
             </>
-          ) : state === 'making' ? (
+          ) : state === 'making' || held ? (
             <>
-              <Progress label={label} value={shown} />
+              <div className="bl-mk">
+                {making.shown && (
+                  <BrandLoader state="export" label={label} since={making.since} slides={makingSlidesList} current={slideAt} line2={!onSlides ? `${Math.round(shown * 100)}%` : makingSlidesList.length > 1 ? s.slideNo(slideAt + 1, makingSlidesList.length) : ''} />
+                )}
+              </div>
               {/* A video save can be cancelled from its first moment (every path honours the signal); the "takes a little longer" note is the slow path's. */}
               {(swipe ? makeVideo : kind === 'video') && (
                 <div className="slow-path">
@@ -550,8 +602,10 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                   ),
                 )}
               </div>
-              {busy ? (
-                <Progress label={busy.kind === 'save' ? s.saving : s.preparing} value={shownBusy} />
+              {saving.shown ? (
+                <div className="bl-mk">
+                  <BrandLoader state="save" label={busyKind.current === 'save' ? s.saving : s.preparing} since={saving.since} slides={finished()} shut={saving.closing} />
+                </div>
               ) : (
                 <>
                   <div className="row">
