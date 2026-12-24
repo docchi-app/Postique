@@ -191,6 +191,7 @@ class Saver {
         id: j.id,
         v: versionOf(draft),
         tplId: draft.tpl.id,
+        ...(draft.tpl.design?.isPlain ? { plain: true as const } : {}),
         json,
         ui,
         updated: Date.now(),

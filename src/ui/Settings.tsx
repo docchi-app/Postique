@@ -299,7 +299,7 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
         <ul className="dm-list">
           {sorted.map((it) => {
             const mine = it.id === currentId;
-            const name = templateName(it.tplId, lang === 'hi');
+            const name = templateName(it.tplId, lang === 'hi', it.plain);
             const on = picked.has(it.id);
             const body = (
               <>

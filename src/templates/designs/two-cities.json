@@ -3,6 +3,7 @@
   "id": "d-two-cities",
   "name": "Two cities",
   "nameHi": "दो शहर",
+  "plainName": {"en": "Both sides", "hi": "दोनों तरफ़"},
   "about": "family",
   "paper": "#DCE6EA",
   "fibres": false,

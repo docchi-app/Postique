@@ -20,7 +20,7 @@ const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
   strip: { need: 'x y w h n dir', fields: { ...BOX, ...TURN, group: 'str', n: range(1, 8, true), dir: { of: ['down', 'across'] }, bw: 'bool' } },
   grid: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, group: 'str', cols: 'list', rows: 'list', gap: range(0, 60) } },
 };
-const TOP = ['schema', 'id', 'name', 'nameHi', 'about', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'slides', 'samples'];
+const TOP = ['schema', 'id', 'name', 'nameHi', 'plainName', 'about', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'slides', 'samples'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -151,6 +151,10 @@ export function validateDesign(input: unknown): string[] {
   const words = slides.flatMap((s) => (isObject(s) && Array.isArray(s.parts) ? s.parts.filter((p) => isObject(p) && p.kind === 'word') : [])) as Record<string, unknown>[];
   const without = words.filter((w) => w.plain === undefined);
   if (without.length && without.length < words.length) out.push(`Some words have "plain" and ${without.length} do not (${without.map((w) => `"${w.key}"`).join(', ')}): give it to all, or to none. A word already true of any photo repeats its text.`);
+  if (words.length && !without.length) {
+    const n = (input.plainName ?? {}) as Record<string, unknown>;
+    for (const k of ['en', 'hi']) if (typeof n[k] !== 'string' || !(n[k] as string).trim()) out.push(`"plainName.${k}" is missing: a post made from a person's photos needs a name true of any photos.`);
+  }
   if (Array.isArray(samples) && samples.length < spots) out.push(`There are ${spots} photo spots but only ${samples.length} samples: add ${spots - samples.length} more.`);
   return out;
 }

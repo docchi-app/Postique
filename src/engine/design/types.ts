@@ -100,6 +100,8 @@ export type Design = {
   id: string;
   name: string;
   nameHi: string;
+  /** The name of a post with the `plain` words: true of any photos. Needed when the words have `plain`. */
+  plainName?: { en: string; hi: string };
   /** What its words are about. `any`: they are true of any photo, so it may open when a person starts from photos (D-105). A design whose words all have `plain` may too, whatever this says. Left out: something else. */
   about?: About;
   paper: string;

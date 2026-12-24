@@ -3,6 +3,7 @@
   "id": "d-december-kept",
   "name": "December",
   "nameHi": "दिसंबर",
+  "plainName": {"en": "Gallery", "hi": "गैलरी"},
   "paper": "#EEF0F2",
   "ink": "#0F1115",
   "accent": "#1F3BE0",

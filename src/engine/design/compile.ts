@@ -124,7 +124,7 @@ const setOf = (words: WordPart[], set: keyof Three) => Object.fromEntries(words.
 export function plainDesign(d: Design): Design | null {
   const words = d.slides.flatMap((s) => s.parts.filter((p) => p.kind === 'word'));
   if (!words.length || words.some((w) => !w.plain)) return null;
-  return { ...d, slides: d.slides.map((s) => ({ ...s, parts: s.parts.map((p) => (p.kind === 'word' ? { ...p, text: p.plain! } : p)) })) };
+  return { ...d, name: d.plainName?.en ?? d.name, nameHi: d.plainName?.hi ?? d.nameHi, slides: d.slides.map((s) => ({ ...s, parts: s.parts.map((p) => (p.kind === 'word' ? { ...p, text: p.plain! } : p)) })) };
 }
 /** The template for a post started from photos: same id, layout and word keys, other default words. Itself when it has no such words. */
 export const plainOf = (t: Template): Template => t.design?.plain?.() ?? t;

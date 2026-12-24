@@ -3,6 +3,7 @@
   "id": "d-sea-line",
   "name": "Bombay, by the sea",
   "nameHi": "बंबई, समंदर किनारे",
+  "plainName": {"en": "Left to right", "hi": "बाएँ से दाएँ"},
   "about": "trip",
   "paper": "#14252C",
   "ink": "#F1E6D8",

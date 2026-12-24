@@ -3,6 +3,7 @@
   "id": "d-one-long-sentence",
   "name": "One long sentence",
   "nameHi": "एक लंबी बात",
+  "plainName": {"en": "All mine", "hi": "सब मेरी"},
   "about": "family",
   "paper": "#F3EBB0",
   "fibres": false,

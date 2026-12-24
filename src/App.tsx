@@ -187,7 +187,7 @@ export function App() {
   const creating = useRef<Promise<void> | null>(null);
   const [saveState, setSaveState] = useState<SaveState>(saver.state);
   const [cap, setCap] = useState<null | { kind: 'count' | 'size'; resolve: (r: 'ok' | 'skip') => void }>(null);
-  const [restoring, setRestoring] = useState<null | { tplId: string; done: number; total: number; slow: boolean }>(null);
+  const [restoring, setRestoring] = useState<null | { tplId: string; plain?: boolean; done: number; total: number; slow: boolean }>(null);
   const [sview, setSview] = useState<SettingsView | null>(null);
   const [freeMode, setFreeMode] = useState(false);
   const sviewRef = useRef(sview);
@@ -485,7 +485,7 @@ export function App() {
     savedDraft.current = fresh;
     opening.current = fresh;
     if (resume) {
-      const id = await db.unfinishedOf(fresh.tpl.id);
+      const id = await db.unfinishedOf(fresh.tpl.id, !!fresh.tpl.design?.isPlain);
       if (opening.current !== fresh) return;
       if (id && (await restore(id, fresh, true))) return;
       if (opening.current !== fresh) return;
@@ -534,7 +534,7 @@ export function App() {
       return true;
     }
     // A quiet continue has no photos to read: no progress screen.
-    if (!quiet) setRestoring({ tplId: rec.tplId, done: 0, total: 0, slow: false });
+    if (!quiet) setRestoring({ tplId: rec.tplId, plain: rec.plain, done: 0, total: 0, slow: false });
     const slow = window.setTimeout(() => setRestoring((r) => r && { ...r, slow: true }), 3000);
     try {
       const recs = await db.getPhotos(photoIdsIn(rec.json));
@@ -717,7 +717,7 @@ export function App() {
       )}
       {soft.open && <NotifySheet s={s} onYes={soft.accept} onNo={soft.later} />}
       {cap && <CapHost s={s} lang={lang} kind={cap.kind} onDelete={capDelete} onSkip={() => cap.resolve('skip')} />}
-      {restoring && <RestoreOverlay s={s} name={templateName(restoring.tplId, lang === 'hi')} done={restoring.done} total={restoring.total} slow={restoring.slow} />}
+      {restoring && <RestoreOverlay s={s} name={templateName(restoring.tplId, lang === 'hi', restoring.plain)} done={restoring.done} total={restoring.total} slow={restoring.slow} />}
       {/* Creator R1 mount points (owner A: first run + setup; owner D: Share → Postique intake). Both render nothing while the flag is off. */}
       {creatorR1() && <CreatorFirstRun lang={lang} onOpenDraft={openDraft} />}
       {creatorR1() && <ShareIntake lang={lang} onOpenDraft={openDraft} idle={!draft && !sview && !restoring} />}

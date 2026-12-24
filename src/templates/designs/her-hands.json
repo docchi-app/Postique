@@ -3,6 +3,7 @@
   "id": "d-her-hands",
   "name": "Her hands",
   "nameHi": "माँ के हाथ",
+  "plainName": {"en": "Look closer", "hi": "ज़रा पास से"},
   "about": "family",
   "paper": "#E3C4B1",
   "ink": "#4B1420",
