@@ -41,9 +41,11 @@ for (const [name, [o, ok]] of Object.entries(CASES).filter(([k]) => k.includes(p
     for (const k in set) localStorage.setItem(k, set[k]);
     if (!first && !localStorage.getItem('pq.seen.v1')) localStorage.setItem('pq.seen.v1', '[]');
     window.__stray = 0;
+    // An observer, not the timer below: Home's first render holds timers back for over a second, and the start was then seen that much too late.
+    const mo = new MutationObserver(() => document.querySelector('#opening .op-one') && ((window.__t0 = performance.now()), mo.disconnect()));
+    mo.observe(document, { childList: true, subtree: true });
     const t = setInterval(() => {
       const e = document.getElementById('opening');
-      if (e?.querySelector('.op-one') && !window.__t0) window.__t0 = performance.now();
       if (!first && e && localStorage.getItem('pq.seen.v1') !== '[]') window.__early = true;
       if (!e && window.__t0) (window.__ended = performance.now()), clearInterval(t);
     }, 4);
