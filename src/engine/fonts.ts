@@ -13,6 +13,7 @@ const FACES = [
   '600 20px "Inter Tight"',
   '800 20px "Inter Tight"',
   '600 20px Geist',
+  '700 20px Unbounded',
   '900 20px Unbounded',
   '500 20px "Anek Devanagari"',
 ];

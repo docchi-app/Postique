@@ -1,8 +1,12 @@
 /* A design (parsed JSON, not yet trusted) → plain messages: which slide, which part, what to do. Empty: it can be compiled. */
 import { SAMPLES } from '../samples';
 import { inShape, type PhotoShape } from '../shapes';
+import { isOwn, notHeld, type OwnFace } from './latin';
 import { cutOf, expand, pictureOf, widened } from './parts';
 import { areaOf, meet, roomOf, type Area } from './pull';
+import { inkFaults } from './ink';
+import { edgeFaults, stampRim } from './edge';
+import { joinFaults } from './join';
 import { crosses, hang, lineOf } from './thread';
 import { wireFaults } from './wire';
 import { ABOUT, MIN_WORD, type FreePart, type Part, type Thread, type WordPart } from './types';
@@ -13,16 +17,16 @@ const BOX: Record<string, Kind> = { x: range(-360, 720), y: range(-450, 900), w:
 const TURN: Record<string, Kind> = { rot: range(-3.2, 3.2) };
 /** Each part's fields; those in `need` must be there. */
 const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
-  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch'] }, edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides', hang: 'bool', over: 'bool', lit: range(40, 600) } },
+  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch', 'stamp'] }, rip: 'sides', ripCorner: 'list', edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', onto: 'bool', wide: 'list', dim: range(0, 1), hang: 'bool', over: 'bool', lit: range(40, 600), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
   sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', torn: 'sides', surface: { of: ['linen', 'stone'] }, z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
-  word: { need: 'key text x y w size face', fields: { ...TURN, key: 'str', label: 'list', text: 'list', plain: 'list', x: range(0, 360), y: range(0, 450), up: 'bool', w: range(10, 360), size: range(1, 240), hindi: range(0.5, 1), ink: 'list', hang: 'bool', apart: 'str', wide: 'list', min: range(1, 240), lines: range(1, 8, true), face: { of: ['hand', 'serif', 'sans', 'mono'] }, weight: range(100, 900), italic: 'bool', lead: range(0.6, 3), align: { of: ['left', 'center', 'right'] }, col: 'str', loose: 'list', under: 'bool', z: 'num', track: range(0, 2), vertical: 'bool' } },
+  word: { need: 'key text x y w size face', fields: { ...TURN, key: 'str', label: 'list', text: 'list', plain: 'list', x: range(0, 360), y: range(0, 450), up: 'bool', w: range(10, 360), size: range(1, 240), hindi: range(0.5, 1), ink: 'list', hang: 'bool', apart: 'str', wide: 'list', min: range(1, 240), lines: range(1, 8, true), face: { of: ['hand', 'serif', 'sans', 'mono', 'display', 'poster', 'narrow', 'finger'] }, weight: range(100, 900), italic: 'bool', lead: range(0.6, 3), align: { of: ['left', 'center', 'right'] }, col: 'str', loose: 'list', under: 'bool', z: 'num', track: range(0, 2), vertical: 'bool' } },
   contact: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, group: 'str', cols: range(1, 8, true), rows: range(1, 8, true), gap: range(0, 60), bw: 'bool', colour: 'list', sheet: 'bool' } },
   strip: { need: 'x y w h n dir', fields: { ...BOX, ...TURN, group: 'str', n: range(1, 8, true), dir: { of: ['down', 'across'] }, bw: 'bool' } },
   grid: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, group: 'str', cols: 'list', rows: 'list', gap: range(0, 60) } },
 };
-const TOP = ['schema', 'id', 'name', 'nameHi', 'plainName', 'about', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'thread', 'light', 'slides', 'samples'];
+const TOP = ['schema', 'id', 'name', 'nameHi', 'plainName', 'about', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'join', 'thread', 'light', 'pulledClear', 'slides', 'samples'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -48,7 +52,7 @@ function under(p: FreePart): { p: FreePart; area: Area; photo: boolean; cut?: Ph
     return [...(p.edge ? [{ p, area: whole, photo: false, cut: cutOf(p, p) }] : []), { p, photo: true, ...picture }];
   }
   if (p.frame === 'full' || p.frame === 'thin') return [{ p, area: whole, photo: true }];
-  const b = p.frame === 'instant' ? p.w * 0.055 : Math.max(5, Math.min(p.w, p.h) * 0.04);
+  const b = p.frame === 'stamp' ? stampRim(p.w, p.h) : p.frame === 'instant' ? p.w * 0.055 : Math.max(5, Math.min(p.w, p.h) * 0.04);
   return [{ p, area: whole, photo: false }, { p, area: box(b, p.frame === 'instant' ? p.w * 0.19 : b), photo: true }];
 }
 
@@ -106,8 +110,10 @@ export function validateDesign(input: unknown): string[] {
   const badThread = input.thread === undefined ? [] : threadFaults(input.thread);
   out.push(...badThread);
   const thread = input.thread !== undefined && !badThread.length ? (input.thread as Thread) : undefined;
+  if (input.pulledClear !== undefined && wrong(input.pulledClear, 'bool')) out.push('"pulledClear" must be true or false.');
   const { slides, samples } = input;
   if (!Array.isArray(slides)) return [...out, '"slides" is missing: add a list of slides.'];
+  out.push(...joinFaults(input.join, slides.length));
   if (slides.length !== 1 && (slides.length < 3 || slides.length > 10)) out.push(`There are ${slides.length} slides: use 1 (a single post) or 3 to 10.`);
   if (!Array.isArray(samples)) out.push('"samples" is missing: add a list of sample photos.');
   else samples.forEach((s, i) => !(s in SAMPLES) && out.push(`Sample ${i + 1}, "${s}", is not a sample photo: check its name.`));
@@ -135,6 +141,7 @@ export function validateDesign(input: unknown): string[] {
         if (bad) out.push(`${who}: "${k}" ${bad}.`);
       }
       if (p.kind === 'photo') {
+        out.push(...[...inkFaults(p), ...edgeFaults(p)].map((l) => `${who}: ${l}`));
         const { frame, w, h } = p as { frame?: unknown; w?: unknown; h?: unknown };
         if (frame === 'circle' && w !== h) out.push(`${who}: a circle needs w and h to be the same.`);
         if (frame === 'arch' && typeof w === 'number' && typeof h === 'number' && h < w * 0.75) out.push(`${who}: an arch needs h of at least ${Math.ceil(w * 0.75)} (three quarters of its w), for straight sides under the curve.`);
@@ -149,6 +156,7 @@ export function validateDesign(input: unknown): string[] {
       if (p.kind !== 'word') return;
       const text = isObject(p.text) ? p.text : {};
       for (const set of ['en', 'hinglish', ...(text.hindi === undefined ? [] : ['hindi'])]) if (typeof text[set] !== 'string' || !(text[set] as string).trim()) out.push(`${who}: the ${set} words are missing, add them.`);
+      if (isOwn(p.face as WordPart['face'])) for (const set of ['en', 'hinglish']) for (const c of notHeld(p.face as OwnFace, String(text[set] ?? ''))) out.push(`${who}: the ${p.face} face has no "${c}" (${set}), use other words or another face.`);
       const plain = p.plain;
       if (isObject(plain)) for (const set of ['en', 'hinglish', ...(plain.hindi === undefined ? [] : ['hindi'])]) if (typeof plain[set] !== 'string' || !(plain[set] as string).trim()) out.push(`${who}: the ${set} words of "plain" are missing, add them.`);
       for (const k of ['size', 'min'] as const) if (typeof p[k] === 'number' && (p[k] as number) < MIN_WORD) out.push(`${who}: "${k}" ${p[k]} is too small to read, use ${MIN_WORD.toFixed(2)} or more.`);

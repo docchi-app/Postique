@@ -7,7 +7,9 @@ import type { SampleId } from '../samples.data';
 import { UNIT, underLight } from '../../templates/wave5/strip-b';
 import { STILL_TIME } from '../render';
 import { hindiReady } from './hindi';
+import { ownReady } from './latin';
 import { PASSES, colour, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, photoEdge, waitOf, widened } from './parts';
+import { drawJoins } from './join';
 import { clearJoins, nearOf } from './clear';
 import { drawOver, drawPegs, drawThread, hang } from './thread';
 import { drawLit, lightWall } from './wire';
@@ -64,13 +66,14 @@ function makeSlide(d: Design, at: number, first: (what: 'thread' | 'wall') => bo
   const reach = Math.max(0, ...parts.map(reachOf));
   if (reach > 360 + SHADOW) bad('a part reaches more than one slide away');
 
+  const self: Neighbour = { at, parts, clear: d.pulledClear };
   const settle: Settle = (a) => {
     const [prev, next] = [a.prev && placed.get(a.prev), a.next && placed.get(a.next)];
     const shown = shots.map((p, i) => (p.blur || a.blur?.[i] ? undefined : a.photos[slot[i]]));
     const first = a.photos[0];
     const now = first && first.w >= first.h * WIDE ? wide : parts;
     // A print moved sideways, for a new neighbour or a face, hangs at another height of the thread.
-    const { parts: moved, moves } = clearJoins(a, hang(pullBack(at, now, prev, next), d.thread), shown, prev, next, { id: `${d.id}/${at}`, drawn: now });
+    const { parts: moved, moves } = clearJoins(a, hang(pullBack(at, now, prev, next), d.thread), shown, prev, next, { id: `${d.id}/${at}`, drawn: now, self });
     return { parts: hang(moved, d.thread), moves };
   };
   const slide: Made['slide'] = {
@@ -81,8 +84,9 @@ function makeSlide(d: Design, at: number, first: (what: 'thread' | 'wall') => bo
       // A saved picture shows everything in its place, whatever a type style's own motion still had to do.
       const a = now.t >= STILL_TIME ? { ...now, t: 99 } : now;
       const { parts: moved, moves } = settle(a);
-      const near = nearOf(a, moved, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves);
+      const near = nearOf(a, moved, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves, self);
       const jobs = byPass[a.pass ?? 0];
+      if (d.join && a.pass === PASSES - 1) drawJoins(a, d.join);
       const ink = d.thread && { col: colour(d.thread.col, d, a), lamp: d.light };
       // A string of lights hangs in front of the photos and lights the wall behind them; the other threads lie under them.
       if (d.thread?.kind === 'wire' && first('wall')) lightWall(a.ctx, d.thread, a.n);
@@ -113,7 +117,7 @@ export function slideNow(tpl: Template, seq: SeqSlide[], photos: Img[], i: numbe
   if (!settle) return null;
   const a = { i, n: list.length, photos: list[i].slots.map((s) => photos[s]), blur: repeats(list, photos)[i], prev: list[i - 1]?.slide, next: list[i + 1]?.slide };
   const { parts, moves } = settle(a);
-  return { parts, blur: a.blur, near: nearOf(a, parts, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves) };
+  return { parts, blur: a.blur, near: nearOf(a, parts, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves, placed.get(list[i].slide)) };
 }
 /** Where the parts of slide `i` are in this post, `overhang` and the tests ask. */
 export const partsNow = (tpl: Template, seq: SeqSlide[], photos: Img[], i: number): FreePart[] => slideNow(tpl, seq, photos, i)?.parts ?? [];
@@ -177,7 +181,7 @@ export function compileDesign(d: Design): Template {
   };
   const settles = [...head, ...body, ...tail].map((m) => m.settle);
   [...spec.head, ...spec.body, ...spec.tail].forEach((s, at) => {
-    placed.set(s, { at, parts: hang(expand(d.slides[at].parts), d.thread) });
+    placed.set(s, { at, parts: hang(expand(d.slides[at].parts), d.thread), clear: d.pulledClear });
     settled.set(s, settles[at]);
   });
 
@@ -235,5 +239,5 @@ export function compileDesign(d: Design): Template {
   const other = plainDesign(d);
   let plainTpl: Template | undefined;
   const plain = other ? () => (plainTpl ??= asPlain(compileDesign(other))) : undefined;
-  return { ...t, design: { about: d.about, paper: d.paper, needs, ...(plain ? { plain } : {}) }, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
+  return { ...t, design: { about: d.about, paper: d.paper, needs, ...(plain ? { plain } : {}) }, ready: (text) => Promise.all([ownReady(words), Object.values(text).some(isDevanagari) ? hindiReady(words) : undefined]) };
 }
