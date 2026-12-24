@@ -309,21 +309,29 @@ function wallOf(t: Thread, i: number, n: number) {
   walls.set(key, cv);
   return cv;
 }
+let big: HTMLCanvasElement | undefined;
 /** The wall lit by the bulbs, before any photo is on it. */
 export function lightWall(ctx: CanvasRenderingContext2D, t: Thread, n: number) {
   const m = ctx.getTransform();
+  const f = tidy(m.f);
+  const y = Math.floor(f);
+  // No light gets lower than this.
+  const low = Math.min(450, Math.max(...allBulbs(t, n).map((b) => b.y)) + FAR);
+  const h = Math.min(ctx.canvas.height - y, Math.ceil(low * m.d));
+  if (!(h > 0)) return;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.imageSmoothingQuality = 'high';
+  ctx.globalCompositeOperation = 'color-dodge';
   onCanvas(ctx, m, n, (i, x, w, e) => {
     const cv = wallOf(t, i, n);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, 0, w, ctx.canvas.height);
-    ctx.clip();
-    ctx.globalCompositeOperation = 'color-dodge';
-    ctx.drawImage(cv, e - PAD * CELL * m.a, tidy(m.f) - PAD * CELL * m.d, cv.width * CELL * m.a, cv.height * CELL * m.d);
-    ctx.restore();
+    // Made large on a canvas of its own: stretched straight onto the strip, a pixel's rounding would depend on where the slide lies.
+    big ??= document.createElement('canvas');
+    if (big.width !== w || big.height !== h) [big.width, big.height] = [w, h];
+    const g = big.getContext('2d')!;
+    g.globalCompositeOperation = 'copy';
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(cv, e - x - PAD * CELL * m.a, f - y - PAD * CELL * m.d, cv.width * CELL * m.a, cv.height * CELL * m.d);
+    ctx.drawImage(big, x, y);
   });
   ctx.restore();
 }
