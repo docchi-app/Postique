@@ -5,6 +5,7 @@ import './styles.css';
 import { isNative } from './platform';
 import { startSampling } from './platform/measure';
 import { creatorR1 } from './ui/shellFlags';
+import { startOpening } from './brand/opening';
 
 if (isNative) {
   startSampling();
@@ -19,6 +20,9 @@ if (isNative) {
   // CI only: a hook that saves and shares test files (see platform/testHook.ts). Not in any other build.
   if (__PQ_TEST__) void import('./platform/testHook');
 }
+
+// The opening plays over the app while it starts (src/brand/opening.ts); nothing below waits for it.
+startOpening();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

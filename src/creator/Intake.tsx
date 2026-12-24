@@ -25,6 +25,7 @@ import { dStrings, type DStrings } from './strings-d';
 import type { JobId, Kit } from './contract';
 import { shareKit } from './share/kit';
 import { freshText, headlineKeyIn, postLang } from './share/headline';
+import { skipOpening } from '../brand/opening';
 import { createPersonalDraft, MAX_PHOTOS, readPending, type Shared } from './share/intake';
 import { CreatorShare } from './share/CreatorShare';
 import { loadDraft } from './share/render';
@@ -256,6 +257,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
   useEffect(() => {
     if (!idle || !batch) return;
     let live = true;
+    skipOpening();
     void (async () => {
       const out: Shared[] = [];
       for (const f of batch.files.slice(0, MAX_PHOTOS)) {

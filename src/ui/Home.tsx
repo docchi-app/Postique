@@ -23,14 +23,16 @@ import { beatCards } from '../music/ui/beatCards';
 import '../music/music.css';
 import './start-photos.css';
 import { creatorR1 } from './shellFlags';
+import { openingOn } from '../brand/opening';
+import { WM_DOT, WM_PATH, WM_VIEWBOX } from '../brand/mark';
 import { SetupCard } from '../creator/SetupCard';
 import { CreatorFeed, creatorCount } from '../creator/CreatorFeed';
 import { STRINGS_A } from '../creator/strings-a';
 import { useCreatorSetup } from '../creator/useSetup';
 import { kitInitial } from '../creator/kitActions';
 
-/** Cards rise in on the first visit only; coming back from the editor should feel instant. */
-let firstVisit = true;
+/** Cards rise in on the first visit only (the opening brings them up itself); coming back from the editor should feel instant. */
+let firstVisit = !openingOn();
 
 type Props = {
   s: Strings;
@@ -139,8 +141,10 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
     <div className={'home' + (intro ? ' intro' : '') + (music ? ' tabbed' : '')} hidden={hidden}>
       <header className="top" ref={topRef}>
         <div className="brand">
-          <span className="logo">Postique</span>
-          <span className="dot" />
+          <svg className="logo" viewBox={WM_VIEWBOX} role="img" aria-label="Postique">
+            <path d={WM_PATH} />
+            <rect x={WM_DOT.x} y={WM_DOT.y} width={WM_DOT.w} height={WM_DOT.h} />
+          </svg>
         </div>
         <div className="tr">
           {cr && kit && (

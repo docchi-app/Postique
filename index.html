@@ -13,9 +13,45 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Anton&family=Instrument+Serif:ital@0;1&family=Caveat:wght@500;700&family=Space+Mono:wght@400;700&family=Inter+Tight:wght@400;500;600;700;800;900&family=Anek+Devanagari:wght@400;500;600;700&family=Unbounded:wght@700;900&display=swap"
       rel="stylesheet"
     />
+    <!-- The opening's first frame (src/brand/opening.ts plays on from it). Same mark, size and place as the phone's own launch frame; numbers from src/brand/mark.ts. -->
+    <style>
+      #opening{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;overflow:hidden;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+      .op-ink{position:absolute;top:0;right:0;bottom:0;left:0;background:#050505}
+      .op-first{position:absolute;left:50%;top:50%;width:288px;height:288px;margin:-144px 0 0 -144px;fill:#f2efe8}
+      .op-first rect{fill:#d7ff3d}
+      .op-c0{position:absolute;width:0;height:0}
+      .op-bx{position:absolute;overflow:hidden}
+      .op-wd,.op-mk{position:absolute;display:block;max-width:none;fill:#f2efe8;overflow:visible}
+      .op-one,.op-two,.op-pl,.op-tile{position:absolute;left:0;top:0;transform-origin:0 0}
+      .op-two,.op-tile,.op-tw{opacity:0}
+      .op-fd{position:absolute;left:0;top:0;width:16px;height:20px;transform-origin:0 0;background:#d7ff3d}
+      .op-tile i{position:absolute;left:0;top:0;background:#d7ff3d;transform-origin:0 0}
+      .op-still .op-one{opacity:0}
+      .op-still .op-two{opacity:1}
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="opening" aria-hidden="true"><div class="op-ink"></div><svg class="op-first" viewBox="0 0 1024 1024"><g transform="translate(512 512) scale(.89) translate(-556 -490)"><path fill-rule="evenodd" d="M352 294H602L672 364V650A44 44 0 0 1 628 694H432V774H352Z M432 374V614H592V374Z"/><rect x="-19" y="-34" width="38" height="68" transform="translate(734.8 338.5) rotate(82)"/><rect x="-19" y="-54" width="38" height="108" transform="translate(713.2 252.8) rotate(45)"/><rect x="-19" y="-34" width="38" height="68" transform="translate(627.5 231.2) rotate(8)"/></g></svg></div>
+    <script>
+      // Cold start on Home only: not after a reload or Back, nor for a page kept on another screen. `go` = the launch frame is gone, the opening may start.
+      (function () {
+        var el = document.getElementById('opening'), nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        if (history.state || location.hash.length > 1 || (nav && nav.type !== 'navigate')) return el.remove();
+        var L = window.PQLaunch, o = (window.__pqOpening = { dy: 0, go: false });
+        try { if (L) o.dy = Number(L.dy()) || 0; } catch (e) {}
+        if (o.dy) el.lastChild.style.marginTop = o.dy - 144 + 'px';
+        function go() { if (!o.go) { o.go = true; if (o.onGo) o.onGo(); } }
+        requestAnimationFrame(function () { requestAnimationFrame(function () {
+          if (!L) return go();
+          window.addEventListener('pq-launch-gone', go);
+          setTimeout(go, 300);
+          try { L.painted(); } catch (e) { go(); }
+        }); });
+        // The app's code never arrived: do not hide whatever there is.
+        setTimeout(function () { if (!o.taken) el.remove(); }, 10000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
