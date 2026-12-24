@@ -134,7 +134,7 @@ await section('AC1', async () => {
         await U.setCrop(p, 2, 'Top');
         await U.pickFilter(p, 'Film');
       },
-      expect: async (p, sum) => sum.chips.length === 4 && /^3 spare/.test(sum.spare.badge) && sum.look.filter === 'Film' && sum.words.some((w) => w === 'title=QA trip title 2026'),
+      expect: async (p, sum) => sum.chips.length === 7 && /^3 spare/.test(sum.spare.badge) && sum.look.filter === 'Film' && sum.words.some((w) => w === 'title=QA trip title 2026'),
     },
     {
       id: 'b1', name: 'Photo dump story', label: 'story with a layout choice (2nd layout)',
@@ -177,7 +177,7 @@ await section('AC1', async () => {
       expect: async (p, sum) => sum.sheet === 'full' && sum.look.filter === 'Soft',
     },
     {
-      id: 'e', name: 'Trip', label: 'sample photos only (a word edit, no user photos)',
+      id: 'e', name: 'Birthday', label: 'sample photos only (a word edit, no user photos)',
       build: async (p) => {
         await editFirstWord(p, 'only my words');
       },

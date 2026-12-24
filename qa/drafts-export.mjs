@@ -2,7 +2,7 @@
 /*
  * Drafts AC7 (export of a restored 13-photo draft = a fresh export) and AC6 (a draft survives an OTA bundle switch).
  *
- *  AC7  Photo dump (card 0) with 13 distinct jpgs. The web build saves a carousel as one download per slide (2160x2700 JPG) and, if the
+ *  AC7  Album pages (by name: the design on card 0 changes) with 13 distinct jpgs. The web build saves a carousel as one download per slide (2160x2700 JPG) and, if the
  *       browser can encode video, a swipe video; the video is switched off here (slow, MediaRecorder/WebCodecs output is not byte-stable).
  *       (1) fresh export in the same session, twice (to learn whether the files are deterministic), then Back
  *       (2) full browser close, relaunch of the same persistent profile, open the draft from Home, export again.
@@ -33,7 +33,7 @@ const which = process.argv[2] || 'all';
 const { st, check } = makeChecker();
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const N = 13; // what Photo dump takes
+const N = 13; // Album pages takes 14
 
 // ── page-side canvas / bitmap tracking (init script)
 const trackInit = () => {
@@ -291,7 +291,7 @@ async function control(url, label) {
     await p.goto(url);
     await p.waitForSelector('.grid .card');
     await p.waitForTimeout(700);
-    await openCard(p, 0);
+    await openCard(p, 'Album pages');
     await p.locator('input[type=file][multiple]').first().setInputFiles(photos.slice(0, 4));
     await loaded(p);
     await p.waitForTimeout(800);
@@ -317,7 +317,7 @@ async function ac7() {
   await p.goto(URL);
   await p.waitForSelector('.grid .card');
   await p.waitForTimeout(700);
-  await openCard(p, 0);
+  await openCard(p, 'Album pages');
   await p.locator('input[type=file][multiple]').first().setInputFiles(photos.slice(0, N));
   await loaded(p);
   await p.waitForTimeout(1200);
@@ -498,7 +498,7 @@ async function ac6() {
   // Build A: make the draft
   let L = await open();
   let p = L.page;
-  await openCard(p, 0);
+  await openCard(p, 'Album pages');
   await p.locator('input[type=file][multiple]').first().setInputFiles(photos.slice(0, 6));
   await loaded(p);
   await p.waitForTimeout(800);

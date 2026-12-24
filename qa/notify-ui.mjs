@@ -216,7 +216,7 @@ await section('ASK', async () => {
   await page.goto(app.url);
   await page.waitForSelector('.grid .card');
   check('ASK the sheet does not come back after a reload', await noSheetFor(page, 5200));
-  await anotherDraft(page, 'ASK draft 2', 'Birthday');
+  await anotherDraft(page, 'ASK draft 2', 'Trip ticket');
   check('ASK ... nor after the 2nd saved draft', await noSheetFor(page, 5200));
   noErr(L, 'ASK');
   await L.close();
@@ -242,7 +242,7 @@ await section('ASK', async () => {
   check('NOTNOW "Not now" closes the sheet and asks Android nothing', !(await sheetUp(np)) && (await calls(np, 'requestPermission')).length === 0);
   const pf = await prefsOf(np);
   check('NOTNOW ... both switches stay off', !pf?.draft && !pf?.newDesigns, JSON.stringify(pf));
-  await anotherDraft(np, 'NOTNOW draft 2', 'Birthday');
+  await anotherDraft(np, 'NOTNOW draft 2', 'Trip ticket');
   check('NOTNOW draft 2: no sheet', await noSheetFor(np, 5200));
   await makeDraft(np, { tpl: 'Festive card' });
   check('NOTNOW draft 3: the sheet shows again', await waitFor(() => sheetUp(np), 8000, 50));
@@ -271,7 +271,7 @@ await section('ASKB', async () => {
   let rq = await calls(page, 'requestPermission');
   check('ASKB Android\'s prompt was shown and refused once', rq.length === 1 && (await phone(page)).os.denied === 1);
   check('ASKB ... the switches stay off and the sheet closes', !(await sheetUp(page)) && !(await prefsOf(page))?.draft);
-  await anotherDraft(page, 'ASKB draft 2', 'Birthday');
+  await anotherDraft(page, 'ASKB draft 2', 'Trip ticket');
   check('ASKB draft 2: no sheet', await noSheetFor(page, 5200));
   await makeDraft(page, { tpl: 'Festive card' });
   check('ASKB draft 3: the sheet shows once more', await waitFor(() => sheetUp(page), 8000, 50));
@@ -619,7 +619,10 @@ await section('NEW', async () => {
   const staticNew = (() => {
     // The "New" chips that are always on (isNew in src/ui/homeSplit.ts): rows with isNew: true, and the festive card.
     const src = fs.readFileSync(path.join(root, 'src/ui/homeSplit.ts'), 'utf8');
-    return [...new Set([...src.matchAll(/\['([\w-]+)',[^\n]*isNew: true/g)].map((m) => m[1]).concat(/festive\('/.test(src) ? ['w1-festive'] : []))].sort();
+    // Rows of a design Home no longer offers (templates/retired.ts) keep their flag but have no card, so no chip.
+    const retired = fs.readFileSync(path.join(root, 'src/templates/retired.ts'), 'utf8').match(/RETIRED: [^\n]*new Set\(\[([^\]]*)\]/)[1];
+    const gone = new Set([...retired.matchAll(/'([\w-]+)'/g)].map((m) => m[1]));
+    return [...new Set([...src.matchAll(/\['([\w-]+)',[^\n]*isNew: true/g)].map((m) => m[1]).concat(/festive\('/.test(src) ? ['w1-festive'] : []))].filter((id) => !gone.has(id)).sort();
   })();
   const chipsOn = (page) => page.locator('.grid .card:has(.card-new)').evaluateAll((els) => els.map((e) => e.getAttribute('data-tid')).sort());
   const idsOf = (page) => page.locator('.grid .card').evaluateAll((els) => els.map((e) => e.getAttribute('data-tid')));
@@ -704,15 +707,15 @@ await section('NEW', async () => {
   await page.waitForTimeout(800);
   check('NEW a tap with no ids: Home, no error', (await page.locator('.grid .card').count()) > 0);
   noErr(L, 'NEW tap');
-  // Cold start: the tap arrives before the listener.
-  await unsee(['puzzle']);
+  // Cold start: the tap arrives before the listener. ("birthday" is on Personal only; puzzle is on both sides, so Home could stay on Creator.)
+  await unsee(['birthday']);
   await page.evaluate(() => localStorage.setItem('postique.homeSide', 'creator'));
-  await retainTap(page, { v: 1, id: 'n-cold', kind: 'new', ids: ['puzzle'] });
+  await retainTap(page, { v: 1, id: 'n-cold', kind: 'new', ids: ['birthday'] });
   await page.reload();
   await page.waitForSelector('.grid .card');
   await page.waitForTimeout(2200);
-  v = await inView('puzzle');
-  check('NEW cold start with a retained tap: Personal, scrolled to the card, seen', (await sideNow()) === 'Personal' && v && v.top >= 0 && v.bottom <= v.vh && (await seenOf(page)).includes('puzzle'), `${await sideNow()} ${JSON.stringify(v)}`);
+  v = await inView('birthday');
+  check('NEW cold start with a retained tap: Personal, scrolled to the card, seen', (await sideNow()) === 'Personal' && v && v.top >= 0 && v.bottom <= v.vh && (await seenOf(page)).includes('birthday'), `${await sideNow()} ${JSON.stringify(v)}`);
   await L.close();
 
   // What leaving plans for new designs.
