@@ -15,7 +15,7 @@ import { cuts } from './cuts.ts';
 import { drags } from './drag.ts';
 import { paper } from './paper.ts';
 import { facePhotos, findAll } from './faces';
-import { judge } from './faults';
+import { judge, wouldFail } from './faults';
 
 export type Set = 'en' | 'hindi' | 'plain' | 'faces';
 /** A sample made to look like an ordinary phone photo: upright 3:4 or wide 4:3, off-centre, flat, a little yellow, noisy. No crop help comes with it (`plainFound` runs the finder). */
@@ -139,6 +139,22 @@ const api = {
   },
   find: findAll,
   judge,
+  wouldFail,
+  /** The covers side by side, each 110 px wide, as they stand in a profile grid. */
+  async covers(list: Design[]) {
+    const [W, H, gap, cols] = [110, 137.5, 3, 3];
+    const sheet = document.createElement('canvas');
+    [sheet.width, sheet.height] = [cols * (W + gap) + gap, Math.ceil(list.length / cols) * (H + gap) + gap];
+    const g = sheet.getContext('2d')!;
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, sheet.width, sheet.height);
+    g.imageSmoothingQuality = 'high';
+    for (const [i, d] of list.entries()) {
+      const { c } = await draw(compileDesign(d), 'en', 1);
+      g.drawImage(c, 0, 0, 360, 450, gap + (i % cols) * (W + gap), gap + Math.floor(i / cols) * (H + gap), W, H);
+    }
+    return jpg(sheet, 0.95);
+  },
   cuts: (d: Design) => cuts(d),
   drags: (d: Design) => drags(d),
   paper,

@@ -1,0 +1,114 @@
+{
+ "schema": 1,
+ "id": "d-bad-join-drift",
+ "name": "join-drift",
+ "nameHi": "join-drift",
+ "paper": "#F4EFE4",
+ "ink": "#1C1A17",
+ "accent": "#B3402A",
+ "keepTop": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 384,
+     "h": 318
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "AFTER RAIN",
+      "hinglish": "AFTER RAIN"
+     },
+     "x": 24,
+     "y": 402,
+     "size": 66,
+     "w": 330,
+     "face": "sans",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 240,
+     "y": 100,
+     "w": 150,
+     "h": 180
+    },
+    {
+     "kind": "word",
+     "key": "note",
+     "text": {
+      "en": "the walk home",
+      "hinglish": "the walk home"
+     },
+     "x": 240,
+     "y": 302,
+     "size": 17,
+     "w": 108,
+     "face": "serif",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 24,
+     "y": 60,
+     "w": 250,
+     "h": 260
+    },
+    {
+     "kind": "word",
+     "key": "close",
+     "text": {
+      "en": "Home by dark",
+      "hinglish": "Home by dark"
+     },
+     "x": 24,
+     "y": 392,
+     "size": 34,
+     "w": 300,
+     "face": "serif",
+     "lines": 1
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "haldi-hands",
+  "couple-fingers",
+  "sand-feet"
+ ],
+ "thread": {
+  "kind": "cord",
+  "points": [
+   [
+    0,
+    30
+   ],
+   [
+    180,
+    44
+   ],
+   [
+    360,
+    36
+   ]
+  ],
+  "width": 2,
+  "col": "#8a6a4a"
+ }
+}
