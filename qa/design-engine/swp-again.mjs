@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /*
  * The buttons of a post begun with photos (T11 without Home): Arrange again, Another design, Check again, the line, the new draft.
- * Own server, about a minute:  node qa/design-engine/swp-again.mjs [a,b,c]     (SHOTS=folder: pictures at 390 px)
+ * Own server, about a minute:  node qa/design-engine/swp-again.mjs [a,b,c,d,e]     (SHOTS=folder: pictures at 390 px)
  */
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { chromium, makeChecker, photos } from '../drafts-lib.mjs';
@@ -193,6 +194,25 @@ const parts = {
     }
     check('d: no page errors', !p.errors.length, p.errors.join(' | '));
     await p.ctx.close();
+  },
+  /** From Home: "Back to the first" shows the line of the first again. */
+  async e() {
+    await Promise.all([['one of 4 does not open', 3, 1, '1 photo could not be opened.'], ['25 photos', 25, 0, 'Only the first 20 photos are used.'], ['7 photos', 7, 0, null]].map(async ([name, n, bad, want]) => {
+      const p = await open();
+      const files = [...Array(n).keys()].map((i) => ({ name: `p${i}.jpg`, mimeType: 'image/jpeg', buffer: fs.readFileSync(photos[i % photos.length]) }));
+      for (let i = 0; i < bad; i++) files.push({ name: `bad${i}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from('no') });
+      await p.page.goto(base);
+      await p.page.waitForSelector('.st-photos');
+      await p.page.setInputFiles('input[data-start-photos]', files);
+      await p.page.waitForSelector('.editor.v2 .swp-two', { timeout: 45000 });
+      await p.page.waitForTimeout(1000);
+      const line = await p.line();
+      check(`e: ${name}: a line`, want ? line === want : !!line, line);
+      let said = '';
+      for (let i = 0; i < 24 && !/Back to the first/.test(said); i++) said = await p.press(0);
+      check(`e: ${name}: back to the first, with its line`, /Back to the first/.test(said) && (await p.line()) === line, `${said}: "${await p.line()}"`);
+      await p.ctx.close();
+    }));
   },
   /** In the app itself: the new draft. */
   async c() {
