@@ -34,3 +34,16 @@ Lookalike under 0.50: window-seat ~ one-long-sentence 0.36, two-cities ~ six-yar
 - w0-dump REMOVE: drawn stars and 10/10 badge, solid green end; Hindi note loses its top; plain beach photo shows only hair. Album does it better.
 - w0-tips REMOVE?: loud teal, same yellow note on every slide, no photo. It is the only tips carousel (gap).
 - w0-wrapped REMOVE: loud pink and purple, nothing links; wrapped12 is the better year post.
+- dabba KEEP: round tins, one crosses two joins, days as rhythm; plain, Hindi, 3 and 4 photos hold.
+- just-one-photo FIX: strong idea (film strip of tries), but plain group photos are cropped to one face, neighbours cut in half (slides 1, 2, 4).
+- new-keys FIX: floor plan idea is fresh; plain rooms show mostly ceiling (slides 2, 4).
+- two-cities FIX: split screen, two homes, good; plain end slide cuts the man's head, 3-slide version worse; needs 5 photos or more.
+- window-seat FIX: the windows on cover and end are in the sample photos, not the design; with own photos cover and end are just a dull picture, words on it.
+- one-long-sentence FIX: big words pull you on; plain crops cut the woman out or at the face (slides 1, 2); "ours." lands on the photo at 6 photos.
+- birthday REMOVE: pink number, boxed prints, solid red end, nothing links; plain cake loses its body. It is the only birthday carousel (gap).
+- scrapbook (3 slides) REMOVE: Album again with drawn heart and stars; its 1-slide look not judged.
+- beforeafter FIX: the only before/after; same box three times; sample pairs are not the same thing (cup / window, alley / arches).
+- festive FIX: arches fit, glow links slides; last slide is a tiny photo and a big blank. Other occasions drawn, not looked at.
+- dumpgrid REMOVE: White lines does this better; caption on the hands cannot be read.
+- monthrecap REMOVE: lime dots on black, boxed photos, nothing crosses; December and wrapped12 are better.
+- catalogue REMOVE: solid bright blue, tea glass priced ₹1,299 as a bottle, empty white pill on the end. Only product carousel (gap).
