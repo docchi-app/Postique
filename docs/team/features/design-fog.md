@@ -1,5 +1,5 @@
-# Design fog: handoff 1
-Branch `feat/design-fog`, from feat/design-ink a830371. **Done: `thicken`. Not started: the fog itself (no code, no strip of E).**
+# Design fog: handoff 2
+Branch `feat/design-fog`, from feat/design-ink a830371. **Done: `thicken`. **Fog steps 1 to 4 and the soft edge: done, but saving is too slow (below).****
 The session hit its token limit: startup and the reading list used about 166K of the 170K allowed.
 
 ## `thicken` (on a word)
@@ -16,16 +16,13 @@ tsc, build, check (21 live designs), joins; old.mjs 147 rows, 0 differ; t-thick 
 thick.mjs: 16 words, English and Hindi, none past its room by more than 0.33 unit.
 **Not checked:** save time; the editor (moved words, type styles with effects or motion); the face `finger`; a phone; bad.mjs.
 
-## Plan for the fog (from reading the code, nothing proven)
-Field on a `full` or `thin` photo, in a new `fog.ts`:
-`"fog": { "col": "#C3CED2", "k": 0.4, "clear": [ { "points": [[-20,350],[380,350]], "width": 46 }, { "circle": [180,200], "r": 48 }, { "word": "title" } ] }`
-1. **Hook:** `drawPhoto` in parts.ts, right after `fill(ctx, img, …)`. Draw the sharp photo, darken it, then lay the kept fog layer over it.
-2. **Same crop:** the fog must sit exactly on the sharp photo. `cover()` (draw.ts) works out the place inside itself, and `joinCrop()` only answers for the strip's own ctx (`strip.ctx !== ctx` → null), so calling `fill` on a side canvas gives another crop when a face is known. Split the placing part out of `cover()` and give the layer its numbers. This is the first thing to prove.
-3. **Blur:** `soft()` is 28 px, too coarse. Copy of about 64 px, box-blurred by hand, scaled up in steps. No `ctx.filter`.
-4. **Layer:** own canvas at a fixed scale from the slide's left edge, not from the canvas, or the slide-alone check will not be 0 px. Cut shapes with `destination-out`. Keep it by photo, crop, scale, shapes, text and measured text width (fonts come in late, as in `layInk`). A slide at 1080 × 1350 is 5.8 MB, so limit how many are kept.
-5. **Word as a wipe:** stays in `fields`, skipped in compile.ts where `drawWord` is called; paint it into the mask with `layWord` and `paintLines` at rest, `thick` 7. validate.ts complains about a word on a photo with no `shade`: let fog words through.
-6. **Face:** head box = the outer points `U`, `V` in place.ts, plus 20, through the crop of step 2. Partly wiped: wipe the whole head as a blob when most of it is clear, else fog it whole. Never decide from faces still `pending`.
-7. **Edge, rim, drips:** edge from a small blur of the mask; rim = the mask moved down about 1 unit minus the mask, light; drips from a seeded number (`seeded` in wave0/kit) made from the design's id and slide, starting on the lower edge of a wiped shape.
+## The fog (`fog.ts`; hook in `drawPhoto`, `placed` in `cover` tells it the crop)
+`"fog": { "col": "#C3CED2", "k": 0.4, "clear": [ { "points": [[-40,350],[60,350],[300,350],[400,350]], "width": 46 }, { "circle": [180,200], "r": 48 } ] }` on a `full` or `thin` photo, units from the photo's corner. Wiped glass is 26% darker, or the photo's own `dim`.
+- **Joins:** `fogJoinFaults` (called by validate.ts): every stroke over a join is level there, one height and width in the whole design, and every fogged slide has it on each side that meets another. A slide without `fog` counts as clear.
+- Sample, picture, checks: `qa/design-engine/fog/t-fog.json`, `t-fog-sheet.jpg`, `node qa/design-engine/fog/fog.mjs [--sheet]` (crop, alone against strip, 19 bad examples).
+- **Too slow:** `time.mjs`: 5 slides 1689 ms with fog, 848 without (+99%, about 170 ms a slide; goal +10%). Fewer dabs and edge steps took only 1800 to 1689, so the time is elsewhere, not yet measured where. Time the steps of `layerOf` first: `blurOf` (resize, getImageData, `boxes`), the drops pattern, `wipe`.
+- **old.mjs:** first run 1 of 147 rows differed, the same half run again 0. Not explained; run that row on origin/main against itself.
 
-**Open for the lead:** E's strokes leave slide 1 at y 350 and slide 2 at y 330. When slides are added or taken out, other pairs meet and would step. Simplest answer: every slide enters and leaves at one height and width. Default if no answer: that.
-**For the next session:** read only the functions named above, not whole files; types, parts, clear and place together cost about 25K.
+## Left
+Words as a wipe (skip in compile.ts, paint into the mask with `layWord` and `paintLines`, `thick` 7; validate.ts must let words on fog through), faces (head box `U`, `V` in place.ts plus 20; never from faces still `pending`), rim, drips.
+**Not checked:** a phone, Safari, the live editor, a photo moved or zoomed by the person, video, memory.
