@@ -76,18 +76,24 @@ function ripOf(w: number, h: number, { rip, ripCorner }: Rip): Edge {
     const my = box[i][1] - (Math.sign(box[i][1]) * deep) / 2;
     const put = ([x, y]: Pt): Pt => [mx + x * cos - y * sin, my + x * sin + y * cos];
     const rest = [1, 2, 3].map((k) => box[(i + k) % 4]);
-    const inner = line.photo.slice(0, n).map(put);
+    let inner = line.photo.slice(0, n).map(put);
     runs = line.paper.slice(0, n).map(put);
     if (on) {
       const side = (i % 2 ? w : h) - deep;
-      const more = torn(side, 0, 't', seed + deep + 9, AMP, CORE);
+      const more = torn(side, 0, 't', seed + deep + 9, AMP * 1.5, CORE);
       const m = Math.max(2, Math.round(side / 1.6)) + 1;
       const turn = ((i + 1) * Math.PI) / 2;
       const [c, z] = [Math.cos(turn), Math.sin(turn)];
       const [ex, ey] = [rest[0][0] - (c * side) / 2, rest[0][1] - (z * side) / 2];
-      const lay = ([x, y]: Pt): Pt => [ex + x * c - y * z, ey + x * z + y * c];
-      inner.push(...more.photo.slice(0, m).map(lay));
-      runs = [...runs, ...more.paper.slice(0, m).map(lay)];
+      // The line moves in until its furthest point touches the box: past it, the box would cut the tear straight. The corner's line bends to meet it.
+      const out = Math.max(0, ...more.paper.slice(0, m).map(([, y]) => -y));
+      const lay = ([x, y]: Pt): Pt => [ex + x * c - (y + out) * z, ey + x * z + (y + out) * c];
+      const bend = ([x, y]: Pt, k: number): Pt => {
+        const v = out * Math.max(0, 1 - ((n - 1 - k) * 1.6) / 30);
+        return [x - v * z, y + v * c];
+      };
+      inner = [...inner.map(bend), ...more.photo.slice(0, m).map(lay)];
+      runs = [...runs.map(bend), ...more.paper.slice(0, m).map(lay)];
       rest.shift();
     }
     photo = [...inner, ...rest];

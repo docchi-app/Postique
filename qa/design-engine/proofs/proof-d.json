@@ -219,9 +219,9 @@
      "kind": "photo",
      "frame": "thin",
      "x": 190,
-     "y": -16,
+     "y": -18,
      "w": 176,
-     "h": 226,
+     "h": 234,
      "ink": [
       "#17305A",
       "#E9DFC8"
@@ -237,9 +237,9 @@
      "kind": "photo",
      "frame": "thin",
      "x": 192,
-     "y": 212,
+     "y": 218,
      "w": 176,
-     "h": 246,
+     "h": 234,
      "ink": [
       "#17305A",
       "#E9DFC8"
@@ -258,18 +258,10 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "full",
-     "x": 230,
-     "y": 0,
-     "w": 490,
-     "h": 450
-    },
-    {
-     "kind": "photo",
      "frame": "thin",
      "x": -8,
      "y": -8,
-     "w": 419,
+     "w": 386,
      "h": 466,
      "ink": [
       "#A3271F",
@@ -281,7 +273,7 @@
      ],
      "ripCorner": [
       "tr",
-      138,
+      66,
       "on"
      ],
      "rot": -0.018
@@ -291,7 +283,7 @@
      "frame": "thin",
      "x": -8,
      "y": -6,
-     "w": 406,
+     "w": 370,
      "h": 462,
      "ink": [
       "#17305A",
@@ -304,11 +296,11 @@
      ],
      "ripCorner": [
       "tr",
-      150,
+      98,
       "on"
      ],
      "rot": 0.004,
-     "same": 1
+     "same": 0
     },
     {
      "kind": "sheet",
@@ -343,6 +335,14 @@
   {
    "parts": [
     {
+     "kind": "photo",
+     "frame": "full",
+     "x": -170,
+     "y": 0,
+     "w": 530,
+     "h": 450
+    },
+    {
      "kind": "sheet",
      "x": 140,
      "y": 340,
@@ -374,9 +374,9 @@
      "kind": "word",
      "key": "same",
      "text": {
-      "en": "same sofa",
-      "hinglish": "wahi sofa",
-      "hindi": "वही सोफ़ा"
+      "en": "same gang",
+      "hinglish": "wahi gang",
+      "hindi": "वही गैंग"
      },
      "x": 159,
      "y": 412,
@@ -393,7 +393,7 @@
   "selfie-wave",
   "selfie-notready",
   "selfie-blink",
-  "selfie-best",
-  "selfie-pout"
+  "selfie-pout",
+  "selfie-best"
  ]
 }
