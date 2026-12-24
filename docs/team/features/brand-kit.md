@@ -19,7 +19,45 @@ Pages read on 24 Dec 2026. One thing taken from each, principles only.
 
 Blocked, so not used: Plaid's Threads logo case study (Medium, 403), Viget on skeleton screens (429), UX Collective on skeleton screens (403).
 
-## Round 2 (owner's word on round 1: hologram over logo and name; the loader "has nothing in it"; "mediocre")
+## Round 3 (current): two quiet openings, one loader
+Replaces round 2's openings and loaders. Words that count: `brand-kit-round3-brief.md`. Ground, mark and name stand still; no card, foil, tilt, flash or falling pieces.
+
+**Launch frame.** Mark 60 dp tall, name 176 dp wide, 22 dp apart, inside Android's 192 dp circle by calculation. So the phone can draw mark AND name before the app runs, and nothing has to appear. For Dot, the i in this frame has no dot.
+
+**Line, 1.12 s.** 0-120 ms still. 120-880 one line, 13 px wide, leaning 34 degrees, passes the name from top left to bottom right, curve (.42,.08,.4,.94). Pink, violet, white core, blue, mint; cut to the letters, so no colour outside them. 940-1120 fade to Home.
+
+**Dot, 1.19 s.** 60 ms still, then one path of 900 ms, positions worked out once (`dotAt`):
+| ms in the path | Where |
+|---|---|
+| 0-370 | in from the top left edge, gathering speed, down to the dip left of the name |
+| 370-560 | up out of the dip, over the p. Size goes from 2.3 to 1 along the way |
+| 560-690 | down onto the i |
+| 690-895 | two bounces, 9 px then 3 px |
+
+Speed carries on through the dip and over the top. 1010-1190 fade to Home. The small flash is left out; it can come back as one faint blink on landing.
+Home late: the finished name waits, still. Reduced motion: name with its dot, still, then a short fade.
+
+**Loader.** Ideas: (1) the dot walks round the template, (2) the dot moves inside the P, (3) a short line slides under the template. Picked 1. Ideas 2 and 3 were judged on paper only, not drawn as frame strips.
+- A still picture, and the lime 4:5 dot of the i walking round it: one side, a short rest, the next. 4.4 s a round, curve (.6,0,.2,1) per side. CSS, transform only; opacity for the 0.24 s fade in.
+- Open: the tapped cover is at once where the page will show it, 250 wide; dot 9 wide, 13 px outside. When the page is ready only the dot and caption go. The cover does not move.
+- List: a plain slide with the mark, 88 wide. Export: the slide being made, 112 wide, with the real "Slide 3 of 7". Save: the cover, 88 wide. Small, 16 to 40 wide: a thin outline and the dot.
+- Kept: nothing before 0.4 s, then at least 0.3 s; brief's captions; plain error without caption; line at the top. Round 2's end beats (0.43 s) are gone. Reduced motion: the dot rests and fades slowly.
+
+**A build needs:** opening through the browser's own animations (`element.animate`), not a frame loop; the cover drawn before the heavy work starts; captions cannot change while the page is stuck, the dot can.
+
+**Checked, desktop Chromium**
+| Check | Result |
+|---|---|
+| Page blocked for 2 s | dot kept moving: 113 different frames, longest gap 33 ms; at 6x CPU slowdown 114, 17 ms |
+| Cover before and after the page is ready | same place and size at 320, 390, 1280 |
+| Launch frame = start of the opening | same pixels at 390; at 320 and 1280 up to 139 pixels differ by 1 or 2 steps of 255 |
+| Sideways scroll, page errors, outside requests at 320, 390, 1280 | none |
+| Open, export and save run to the end | pass |
+
+Not checked: a real phone; reduced motion, forced failures and slow Home by eye after the rewrite; the walk round the slide as a full frame strip; the opening at 6x slowdown.
+Question: Line or Dot? Recommended: Dot. It finishes the name, and the same dot then appears in every wait.
+
+## Round 2, REPLACED by round 3 (owner's word on round 1: hologram over logo and name; the loader "has nothing in it"; "mediocre")
 **Overrides the brief:** gradients and light in the opening, a foil edge in the loaders, the opening's moves, the blank Swipe slab and its 40x50 size, the lockup scaled up 1.36 in the opening.
 **Still as in the brief:** mark, wordmark, lockup proportions, captions and their timing, flat icon, no spinners, dots, shimmer or sparkles, plain error without a caption, first frame = launch frame.
 
