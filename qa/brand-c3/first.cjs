@@ -1,6 +1,6 @@
 // node first.cjs <url> [ids] [widths]: the FIRST opening of a template (its own browser each, 3 at a time): where the glide is headed before the editor mounts, against where the
 // picture really ends up. FAIL when they are more than 2 px apart.
-// Only Creator posts (cr-) are held to that; any other id is printed ("info") to compare between two builds. HI=1: Hindi. PL=1: the kit gets a price list first.
+// Only Creator posts (cr-) are held to that; any other id is printed ("info") to compare between two builds. HI=1: Hindi.
 const L=require('./lib.cjs');const [,,url,ids='',ws='360,390,430']=process.argv;const H={360:740,390:844,430:932};
 const one=async(id,w)=>{const {b,p}=await L.open(url,{w,h:H[w]||844,creator:id.startsWith('cr-'),settle:1500});try{
 const l=p.locator(`[data-tid="${id}"]`).first();await l.scrollIntoViewIfNeeded();await p.waitForTimeout(400);
