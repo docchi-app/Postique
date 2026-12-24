@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 
 /** File → how its fault is reported. The face ones are judged on the faces test photos; the rest leave those as warnings. */
 const BAD = {
+  holes: /"holes" are not open/,
   'weak-contrast': /^Weak contrast/,
   'long-hindi': /^Long Hindi/,
   'too-small': /too small to read/,

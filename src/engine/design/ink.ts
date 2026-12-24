@@ -32,14 +32,14 @@ function curveOf(px: Uint8ClampedArray, steep: number): Float32Array {
   });
 }
 
-type Print = Pick<PhotoPart, 'ink' | 'tint' | 'bw' | 'onto'>;
+type Print = Pick<PhotoPart, 'ink' | 'tint' | 'light' | 'bw' | 'onto'>;
 /** Does this photo need a recoloured copy? */
-export const isInked = (p: Print) => !!(p.ink || p.tint || (p.onto && p.bw));
+export const isInked = (p: Print) => !!(p.ink || p.tint || p.light || (p.onto && p.bw));
 
-/** The photo as printed: `ink` (two colours), or grey (`bw` with `onto`), then `tint` over it. */
+/** The photo as printed: `ink` (two colours), or grey (`bw` with `onto`), then `tint` over it, then `light`. */
 export function inked(img: Img | undefined, p: Print): Img | undefined {
   if (!img || img.ph || !isInked(p)) return img;
-  const key = JSON.stringify([p.ink, p.tint, !p.ink && p.onto && p.bw]);
+  const key = JSON.stringify([p.ink, p.tint, !p.ink && p.onto && p.bw, p.light]);
   let copies = kept.get(img.el as object);
   if (!copies) kept.set(img.el as object, (copies = new Map()));
   let c = copies.get(key);
@@ -72,6 +72,15 @@ export function inked(img: Img | undefined, p: Print): Img | undefined {
       g.fillStyle = p.tint[0];
       g.fillRect(0, 0, c.width, c.height);
     }
+    if (p.light) {
+      g.globalCompositeOperation = 'multiply';
+      g.globalAlpha = 1;
+      const f = g.createLinearGradient(0, 0, 0, c.height);
+      f.addColorStop(0, p.light[0]);
+      f.addColorStop(0.72, p.light[1]);
+      g.fillStyle = f;
+      g.fillRect(0, 0, c.width, c.height);
+    }
     if (copies.size >= KEEP) copies.delete(copies.keys().next().value!);
     copies.set(key, c);
   }
@@ -85,6 +94,7 @@ export function inkFaults(p: Record<string, unknown>): string[] {
   const out: string[] = [];
   if (p.ink !== undefined && !(Array.isArray(p.ink) && p.ink.length === 2 && p.ink.every(isHex))) out.push('"ink" must be two colours like ["#A3271F", "#E9DFC8"], the dark one first.');
   if (p.tint !== undefined && !(Array.isArray(p.tint) && p.tint.length === 2 && isHex(p.tint[0]) && typeof p.tint[1] === 'number' && p.tint[1] > 0 && p.tint[1] <= 1)) out.push('"tint" must be a colour and how much of it, like ["#C98A5A", 0.3].');
+  if (p.light !== undefined && !(Array.isArray(p.light) && p.light.length === 2 && p.light.every(isHex))) out.push('"light" must be two pale colours like ["#D6E4EE", "#FBE0BE"], the sky first, then the horizon.');
   if (p.ink && p.bw) out.push('"ink" and "bw" are two ways to print, keep one.');
   if (p.onto && !['full', 'thin', 'circle', 'arch'].includes(p.frame as string)) out.push('"onto" prints a photo into the paper, so it needs a frame with no white border: full or thin.');
   return out;

@@ -184,7 +184,8 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
                 if (clear(s, edge(s) - side * off, dy, gap)) return { k: s, dx: edge(s) - side * off, dy };
           return undefined;
         };
-        const found = search(() => [0], 0, fit * LEAST);
+        const slices = all.every((j) => { const o = out[j]; return o.kind === 'photo' && !!o.slice; });
+        const found = slices ? undefined : search(() => [0], 0, fit * LEAST);
         // No size is clear of the words: straight photos then keep their place and end at the edge of the slide.
         const trims = found ? [] : all.map((j) => trim(out[j]));
         if (trims.length && trims.every((t) => t)) {

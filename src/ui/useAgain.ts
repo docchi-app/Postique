@@ -8,6 +8,7 @@ import { freeOf } from '../engine/design/again';
 import { lineOf, type Line } from '../engine/design/line';
 import { forAny, seqFor } from '../engine/design/rank';
 import { slotMap } from '../engine/seq';
+import { countedSpots } from './seqEdit';
 import type { Img } from '../engine/types';
 import { DESIGNS } from '../templates/designs';
 import * as db from '../drafts/db';
@@ -17,7 +18,7 @@ import { filesOf, photoIdOf } from '../drafts/codec';
 import { draftsChanged } from '../drafts/bus';
 import type { Draft } from './Editor';
 import { sameEdits, samePlaces } from './draftEdits';
-import { goesAlong, openChoice, photosOf, replaceChoice } from './fromPhotos';
+import { goesAlong, groundAlong, openChoice, photosOf, replaceChoice } from './fromPhotos';
 
 type Told = { moved(): void; first(): void; design(c: Choice, wrapped: boolean): void; copied(c: Choice): void; failed(): void; full(): void };
 export type AgainJob = 'again' | 'another' | 'check';
@@ -25,7 +26,7 @@ export type AgainJob = 'again' | 'another' | 'check';
 /** The photo in each slot, as numbers into `photos`. An empty slot counts as holding a waiting photo, or else the one its place would get. */
 function nowOf(d: Draft, photos: Img[]): number[] {
   const at = new Map(photos.map((p, i) => [p.src, i]));
-  const now = d.raw.map((im) => (im?.src ? (at.get(im.src) ?? -1) : -1));
+  const now = d.raw.slice(0, countedSpots(d)).map((im) => (im?.src ? (at.get(im.src) ?? -1) : -1));
   const wait = photos.map((_, i) => i).filter((i) => !now.includes(i));
   slotMap(d.tpl, d.seq!).reading.forEach((s, v) => { if (now[s] < 0) now[s] = wait.shift() ?? v % photos.length; });
   return now;
@@ -153,7 +154,8 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (!c || c.design.id === at.tpl.id) return told.failed();
     const memory = { line: lineFor(c, r.job, at.line), again: undefined };
     const words = typed(at);
-    if (!at.held?.length && !words) {
+    // The photo behind the post goes along (`groundAlong`): placing it alone is no reason to keep a copy.
+    if (!at.held?.some((h) => h < countedSpots(at)) && !words) {
       set((x) => replaceChoice(x, ph, c, memory));
       return told.design(c, i === r.list.length - 1);
     }
@@ -162,7 +164,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (!copy) throw new Error('The first draft was not saved');
     // Edited meanwhile, or left: the open post goes on with its edit, and the copy without it goes. Opening the new design here would lose the edit.
     if (!ok()) return copy.undo();
-    const made = { ...openChoice(ph, c, memory), ...goesAlong(at) };
+    const made = groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) });
     fresh();
     set(() => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(words ?? {}).filter(([k]) => k in made.text)) } }));
     told.copied(c);
@@ -174,7 +176,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     stop.current = job.cancel;
     const c = await job.first;
     if (!ok()) return;
-    if (!c || c.order.length !== at.raw.length) return told.failed();
+    if (!c || c.order.length !== countedSpots(at)) return told.failed();
     // Still no answer: the line stays.
     if (job.took.late) return;
     ring.current = null;

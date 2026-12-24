@@ -4,6 +4,7 @@
  * Also:  --bodies 8 (that many middle slides)   --one (the same photo in every spot)   --alone (each slide drawn alone = the strip?)
  *        --no-finder (plain photos as before the face finder answers, or where it cannot run: only <name>-plain-nofinder.jpg)   --found (what the finder sees in the plain photos)
  *        --faces (only the faces set)   --find (runs the app's face finder on the faces photos again and saves its boxes)
+ *        --only en (one set: en, hindi, plain or faces)
  *        --words (the words for a post started from photos, `plain` in the file)
  *        --covers a.json b.json … [out folder]   (the covers side by side at 110 px wide: covers.jpg)
  *        --old w5-album,w5-torn (old carousels, with a pixel hash)
@@ -20,6 +21,7 @@ const flag = (n) => args.includes('--' + n);
 const val = (n) => (flag(n) ? args.splice(args.indexOf('--' + n) + 1, 1)[0] : undefined);
 const bodies = Number(val('bodies')) || undefined;
 const old = val('old');
+const only = val('only');
 const files = args.filter((a) => !a.startsWith('--'));
 const find = flag('find');
 const covers = flag('covers') ? files.filter((f) => f.endsWith('.json')) : null;
@@ -66,7 +68,7 @@ try {
     else if (flag('no-finder')) {
       await page.evaluate(() => void (window.facesMode = 'off'));
       save(`${name}-plain-nofinder.jpg`, await page.evaluate(([d, z]) => window.api.show(d, 'plain', z), [design, k]));
-    } else for (const set of flag('faces') ? ['faces'] : ['en', 'hindi', 'plain', 'faces']) save(`${name}${set === 'en' ? '' : '-' + set}.jpg`, await page.evaluate(([d, s, z]) => window.api.show(d, s, z), [design, set, k]));
+    } else for (const set of only ? [only] : flag('faces') ? ['faces'] : ['en', 'hindi', 'plain', 'faces']) save(`${name}${set === 'en' ? '' : '-' + set}.jpg`, await page.evaluate(([d, s, z]) => window.api.show(d, s, z), [design, set, k]));
     for (const line of await page.evaluate((d) => window.api.notes(d), design)) console.log('note:', line);
     if (flag('alone')) console.log('pixels that differ when a slide is drawn alone:', await page.evaluate(([d, s, b]) => window.api.alone(d, s, b), [design, flag("faces") ? "faces" : "en", bodies]));
   }

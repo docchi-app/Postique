@@ -77,6 +77,16 @@ Object.assign(window, {
       const all = { ...d, held: d.raw.map((_, i) => i) };
       return [at(d), at(addSlide(d, 'en')), ...d.seq!.map((b) => { const r = removeSlide(all, b.id); return r.held!.length === r.raw.length && r.raw.length < d.raw.length ? 'ok' : 'bad'; }), at(savedDraft(d))];
     },
+    draft: () => d,
+    /** Opens the record of `reopen` as an app from before the photo ground wrote it: without the last spot. */
+    async early() {
+      const rec = (await db.getDraft('swp'))!;
+      const recs = await db.getPhotos(photoIdsIn(rec.json));
+      const j = JSON.parse(rec.json);
+      for (const k of ['raw', 'crop', 'pan']) if (Array.isArray(j[k])) j[k].length = Math.min(j[k].length, d.raw.length - 1);
+      show(await decode(JSON.stringify(j), rec.v, new Map(recs.flatMap((r) => (r ? [[r.id, r] as const] : [])))));
+      return j.raw.length;
+    },
     async reopen() {
       await saver.save('swp', d, undefined, 'draft');
       await saver.flush();

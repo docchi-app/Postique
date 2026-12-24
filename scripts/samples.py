@@ -40,7 +40,7 @@ def download(e):
         return p
     os.makedirs(RAW, exist_ok=True)
     # Explicit size params: the photo is never fetched bigger than needed.
-    url = f"https://images.unsplash.com/{e['photoPath']}?fm=jpg&q=85&w=1600&fit=max&auto=format"
+    url = f"https://images.unsplash.com/{e['photoPath']}?fm=jpg&q=85&w={max(1600, e.get('side', 0))}&fit=max&auto=format"
     subprocess.run(['curl', '-sS', '-m', '90', '-f', '-o', p, url], check=True)
     return p
 
@@ -121,10 +121,12 @@ def main():
             sys.exit(f"{e['id']}: no files yet, and no `src` or `photoPath` to make them from")
         im = Image.open(download(e)).convert('RGB')
         # Quality comes down first; a photo that is still over its aim at the quality floor is also made a little smaller.
-        for side in (FULL_SIDE, 1300, 1180):
+        # `side` in the list: a photo that runs behind a whole post, stretched over all its slides, is made larger.
+        aim = FULL_AIM * 3 if e.get('side') else FULL_AIM
+        for side in ((e['side'],) if e.get('side') else (FULL_SIDE, 1300, 1180)):
             full = fit(im, side)
-            fq, fw = webp_under(full, FULL_AIM, 40)
-            if len(fw) <= FULL_AIM:
+            fq, fw = webp_under(full, aim, 40)
+            if len(fw) <= aim:
                 break
         for side in (THUMB_SIDE, 440):
             thumb = fit(im, side)
@@ -144,7 +146,7 @@ def main():
                 f.write(data)
             keep.add(rel)
         flag = ''
-        if len(fw) > FULL_AIM:
+        if len(fw) > aim:
             flag += ' FULL-OVER'
         if len(tw) > THUMB_AIM:
             flag += ' THUMB-OVER'

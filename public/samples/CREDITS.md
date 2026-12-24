@@ -153,3 +153,9 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `rain-mug-hands.d37cb5` (thumb/, full/) | https://www.pexels.com/photo/a-person-wearing-a-knitted-sweater-while-holding-a-mug-by-the-window-7993284/ | Emel karkın (@emelkrkn) | Pexels License | 2026-12-24 |
 | `rain-two-rug.cd68e0` (thumb/, full/) | https://www.pexels.com/photo/snow-man-holiday-couple-6549824/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
 | `rain-her-laugh.aceb07` (thumb/, full/) | https://www.pexels.com/photo/portrait-of-smiling-woman-13740384/ | Mizuno K (@mizunokozuki) | Pexels License | 2026-12-24 |
+| `dume-cliffs.7b1465` (thumb/, full/) | https://unsplash.com/photos/1pkXE0wcIAA | Andre Frueh (@andrefrueh) | Unsplash License | 2026-12-24 |
+| `shore-hands.8e695c` (thumb/, full/) | https://unsplash.com/photos/man-in-blue-long-sleeve-shirt-and-brown-shorts-walking-on-beach-shore-during-daytime-yneAy8qJl7w | Katrina Berban (@kattrinnaaaaa) | Unsplash License | 2026-12-24 |
+| `shore-hug.51cbec` (thumb/, full/) | https://unsplash.com/photos/woman-hugging-other-woman-while-smiling-at-beach-0-uzdU3gUYw | Omar Lopez (@omarlopez1) | Unsplash License | 2026-12-24 |
+| `shore-blanket.78a3e5` (thumb/, full/) | https://unsplash.com/photos/man-in-black-jacket-sitting-beside-man-in-orange-jacket-0xpe1lKjYXw | Omar Lopez (@omarlopez1) | Unsplash License | 2026-12-24 |
+| `shore-walk.258424` (thumb/, full/) | https://unsplash.com/photos/two-people-walking-on-a-beach-next-to-the-ocean-FUgXzcrdFCY | Andre Frueh (@andrefrueh) | Unsplash License | 2026-12-24 |
+| `shore-picnic.2f45a0` (thumb/, full/) | https://unsplash.com/photos/two-person-sitting-on-blue-mat-beside-beach-roLsntkQbis | Roberto Nickson (@rpnickson) | Unsplash License | 2026-12-24 |

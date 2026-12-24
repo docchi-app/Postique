@@ -100,7 +100,16 @@ async function run(path) {
       await page.locator(`.v2 [aria-label="Go to slide ${slide} of ${await count()}"]`).first().click();
       const before = await pic();
       const b = await canvas.boundingBox();
-      const [x, y] = [b.x + b.width * fx, b.y + b.height * fy];
+      // Where no photo lies under that point, the middle of the first one drawn on the slide.
+      const [px, py] = await page.evaluate(async ([fx, fy]) => {
+        const { hitSlot, hit, studyRecs } = await import('/src/engine/luma.ts');
+        const c = document.querySelector('.v2 .preview-canvas canvas');
+        const [px, py] = [c.width * fx, c.height * fy];
+        hitSlot(px, py);
+        const r = hit.slot < 0 && studyRecs().find((r) => r.movable && r.e > 0 && r.e < c.width * 0.85);
+        return r ? [r.e / c.width, r.f / c.height] : [fx, fy];
+      }, [fx, fy]);
+      const [x, y] = [b.x + b.width * px, b.y + b.height * py];
       const cdp = await ctx.newCDPSession(page);
       const touch = (type, dx = 0, dy = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx, y: y + dy }] });
       // A tap picks the photo, then it is dragged.
