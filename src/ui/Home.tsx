@@ -26,7 +26,7 @@ import { beatCards } from '../music/ui/beatCards';
 import '../music/music.css';
 import './start-photos.css';
 import { creatorR1 } from './shellFlags';
-import { openingOn } from '../brand/opening';
+import { afterOpening, openingOn } from '../brand/opening';
 import { WM_DOT, WM_PATH, WM_VIEWBOX } from '../brand/mark';
 import { SetupCard } from '../creator/SetupCard';
 import { CreatorFeed, creatorCount } from '../creator/CreatorFeed';
@@ -89,7 +89,14 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
     // At once: on a slow phone the loader's timer is overdue by now and would put the loader over cards that have just been drawn.
     if (!drawn) void fontsReady().then(() => flushSync(() => setDrawn(true)));
   }, [drawn]);
-  const listWait = useWait(!drawn);
+  // Counted from when the list can be seen: under the opening the loader would come up as Home rises, over the tabs, on a slow phone.
+  const [covered, setCovered] = useState(openingOn);
+  useEffect(() => {
+    let live = true;
+    if (covered) afterOpening(() => live && setCovered(false));
+    return () => void (live = false);
+  }, [covered]);
+  const listWait = useWait(!drawn && !covered);
   const waited = useRef(false);
   if (listWait.shown) waited.current = true;
   // The papers of the carousels further down are painted in small steps while the page is still.
