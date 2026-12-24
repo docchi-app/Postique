@@ -1,48 +1,31 @@
-# C3 opening a template: handoff (second session, stopped at the token limit)
-Branch `feat/brand-c3`. Built, partly proven, NOT ready to merge.
+# C3 opening a template: handoff (third session, stopped at the token limit)
+Branch `feat/brand-c3`. NOT ready to merge: see "Left".
 
-## Built
-- `src/brand/arrive.tsx/.css`: the tapped picture (found from the last click, so no card changed) glides 360 ms over a 200 ms veil, B's loader, light from 0.4 s, caption from 0.52 s (CSS delays, so a busy page cannot hold them). `cancelArrive()` drops it.
-- `src/App.tsx`: `openNew`, `restore` (quiet and drafts) and `openDraft` use it. `pushState` and `opening.current` stay before any wait. Going in under a picture skips the view transition; going back keeps it (S4).
-- `src/ui/motion.ts` `hold()`: the preview's intro waits until the cover has gone.
-- Route bar (C8): drafts opened without a picture, and saving on the way out. Not on Settings, tabs or start with photos.
+## Built this session
+- Header (Back arrow through `requestLeave`), name and tools from 140 ms, 220 ms fade: `OpeningShell` in `Editor.tsx`, `.arv-page` in `arrive.css`, above the veil. Before 140 ms the arrow is hidden and a press there does nothing.
+- Way out: page and light fade 220 ms, the cover stays whole for 120 ms, then fades 120 ms over the editor's picture. No 560 ms wait.
+- The cover lands on the editor's real picture: `fit()` in `arrive.tsx` measures at landing and again after the layout settles; the editor's 340 ms grow is off under a cover (`applyScale`).
+- The preview starts as the finished picture under a cover (`head` in `LiveCanvas.tsx`), not from an empty page. So the intro does NOT play after opening from a card (not reels with a beat).
 
-## Measured (built site, 390x844, tap to all settled, median of 5, ms; both builds run at the same time, so compare pairs only)
-| | main | this branch |
-|---|---|---|
-| carousel 1x / 6x | 759 / 2412 (7 opens) | 720 / 1870 (7 opens) |
-| story (`ticket`) 1x / 6x | 868 / 2316 | 733 / 1673 |
-| Creator (`cr-newin`) 6x | 1782 | 1676 |
+## Tap to settled, ms, median (number of opens), alternating runs of 3, nothing else running
+- cr-newin 1x: main 748 (6), branch 746 (6)
+- cr-newin 6x: main 1756 (6), branch 1644 (6)
+- d-just-one-photo 1x: main 721 (9), branch 685 (9)
+- d-just-one-photo 6x: main 2276 (9), branch 1778 (9)
+- ticket 1x: main 751 (9), branch 667 (9)
+- ticket 6x: main 2299 (6), branch 1810 (6)
 
-Creator 1x: main 783, this branch 814.
-The 6x problem is fixed; its causes, found with traces:
-1. Sample photos that came in after the editor was there redrew it and all its thumbnails, one time per photo, and our timers waited behind that. Now the preload starts right after the cover's first frame (next to the draft read), and the way out is one browser animation with a delay, not timers.
-2. The hidden photo grid was mounted in "idle" time while the cover was still up (`whenIdle` in `Editor.tsx` now waits for `settled()`).
-3. Light out, then cover out, ran one after the other (560 ms). Now they go together (240 ms).
-Also fixed: `hold()` was called after the editor had mounted, so its intro did not wait for the cover. It is now called at the tap.
-At 1x the editor still mounts about 30 to 85 ms later than main (the 200 ms veil); settled is earlier.
-
-## Checked
-- Back at 0 and 250 ms (CPU 4x): Home, no cover left, card visible. Double tap: one editor. No page errors.
-- Frames: a carousel at 1x and a reel at 6x, one strip, BEFORE the fix that makes the cover fill its box (`.arv .bl-fc canvas`). That fix has not been looked at.
-
-## Differs from the mockup
-- The page's header and tools come in when the editor is ready, not at 140 ms, so on a slow open only picture, light and caption show (no Back arrow; the phone's Back works).
-- The cover goes to the editor's real picture place, not 250 px. The first time the place is a guess and moves a little when the editor is there.
-- Light, caption and cover fade into the editor's own picture together (mockup: the light goes, the cover stays).
+## Checked (`leave.cjs`, 4x slower)
+- Before the cover's last fixes: Back at 0, 100, 250, 500; phone Back at 250; double tap; slow network. After them: arrow at 0 and 100, double press on the arrow, unfinished draft of the same template and drafts row (left at 0, 250, 500: one draft, words kept). `arrow@250/500`, Back, `dbl` and `slow` need one more run on the last commit.
+- Frames: `qa/brand-c3/shots/frames.jpg`, rows: carousel 320, story 412, Creator 360, carousel 390 at 6x, story 390 reduced motion.
 
 ## Left
-The checks above under "Checked" are from BEFORE the changes to `land()`; do them again.
-1. Creator posts: `CreatorFeed.make` works before `openNew`, so the cover first shows 364 ms after the tap at 6x. `picture()` in `arrive.tsx` drops a tap older than 500 ms: a slower phone silently gets the old screen transition. Decide: start the cover in the card tap, or accept.
-2. Frames, not looked at at all since the change: cover fills its box, no jump at the handover, corners and shade, at 320, 360, 390, 412, normal and reduced motion. `frames.cjs` has no width or reduced motion argument yet (`lib.cjs` takes `w`, `h`, `rm`, `dpr`).
-3. Back arrow from the first moment: NOT built. The mockup shows header and tools from 140 ms (220 ms fade). The arrow must call the same path as the phone's Back (`requestLeave` in `App.tsx` cancels `opening`), look and sit like `.v2-back` in `Editor.tsx`, and be above the veil.
-4. Back at 0, 100, 250, 500 ms and while loading; double tap.
-5. Slow network, unfinished draft of the same template, drafts row, "Reels with music" row, Templates for this song, going back to Home, route bar on screen.
-6. `build:native`, qa scripts that open a template or a draft (`back.mjs`, `slowcancel.mjs`, `drafts-back.mjs`, ...), /simplify on the diff.
-7. The loader's words for screen readers are inline in App.tsx (`bringForward`); move them to `i18n.ts` with its owner.
-
-Hindi is paused (D-124): no new Hindi words or checks. The loader's screen reader words are English only for now.
+1. Carousel card that shows slide 2 when tapped: the cover is slide 2, the editor opens on slide 1, so two pictures mix for about 120 ms. Fix: draw slide 1 on the cover, or open the editor on that slide.
+2. Reduced motion, first open: the cover keeps the guessed size and shows as a double picture in the fade. Better: just fade it with the page.
+3. The name in the header moves at the handover (the editor has undo, redo and replay beside it): two names mix for about 0.2 s.
+4. Not run: build:native, back.mjs, slowcancel.mjs, drafts-back.mjs and other qa scripts (compare with main), /simplify, /code-review. Reels row, Templates for this song, frames of going back to Home not looked at. A Creator draft shows no tools until it is read.
+5. Creator's cover starts late on a slow phone: `make` in `CreatorFeed.tsx` reads photos and builds the post before `openNew` pushes the history entry. Starting it in the tap is not small (Back needs something to cancel). A tap older than 500 ms gets the old screen transition.
+6. The loader's screen reader words are inline in `App.tsx` (`bringForward`); English only (D-124).
 
 ## How to run
-`npm run build`, serve `dist` on 4602 (main's build on 4603). `time.cjs <url> <cpu> <template id,...> [opens]` (ids that start with `cr-` make a kit first; `LONG=1` lists every open), `back.cjs 0,250` (port 4602), `frames.cjs <url> <template id> <out.png> <cpu>`, `geo.cjs <url> 390x844`.
-In the open editor the first Back closes the sheet, the second leaves (main too).
+`npm run build`, serve `dist` on 4602, main's on 4603. `leave.cjs <url> arrow@250,back@0,native@250,dbl,dblarrow,slow,resume,drafts [cpu]`, `frames.cjs <url> <id> <out> <cpu> [w] [h] [rm]`, `time.cjs <url> <cpu> <id> [opens]`.
