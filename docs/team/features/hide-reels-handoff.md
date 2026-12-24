@@ -16,3 +16,8 @@ Note: new strings-reel key licMedia3Plain has a Hindi twin (no Reel or music wor
 - Creator preview only: src/creator/draft.ts:81 still gives a new Offer Reel a song.
 - Nit for re-enable: src/notify/seen.ts:13 baseline is the filtered list, so new installs would later see old reels as "new".
 The C2-C4 helper may have left uncommitted qa/ edits in the old container; check `git log` before redoing them.
+
+## C1 walk (English, 320/360/390/412)
+Fresh Home, Settings, licences: no music or Reel word; card counts matched, no overflow, no tab bar or song card. The only hit is the bare word "Reels" in the editor
+(probably the safe-zone place name, `safeReels` in i18n.ts: confirm, and decide if it stays). Unproved: the save sheet and share-in (a 5s click timed out on
+w0-dump, booth, w3-threelights / w1-festive; likely the walk's own selector, not checked).
