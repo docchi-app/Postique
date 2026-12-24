@@ -1,0 +1,20 @@
+{
+ "schema": 1,
+ "id": "d-round-again-b",
+ "name": "Oh, and",
+ "nameHi": "और हाँ",
+ "plainName": {"en": "Oh, and", "hi": "और हाँ"},
+ "about": "any",
+ "paper": "#EBCFC4",
+ "ink": "#571522",
+ "accent": "#571522",
+ "keepTop": true,
+ "slides": [{"parts": [
+  {"kind": "word", "key": "big", "label": ["First word", "पहला शब्द"], "text": {"en": "oh,", "hinglish": "aur", "hindi": "और"}, "plain": {"en": "oh,", "hinglish": "aur", "hindi": "और"}, "x": 18, "y": 116, "w": 324, "size": 146, "face": "serif", "hindi": 0.76},
+  {"kind": "word", "key": "and", "label": ["Second word", "दूसरा शब्द"], "text": {"en": "and", "hinglish": "haan,", "hindi": "हाँ,"}, "plain": {"en": "and", "hinglish": "haan,", "hindi": "हाँ,"}, "x": 342, "y": 216, "w": 258, "size": 146, "face": "serif", "align": "right", "hindi": 0.76},
+  {"kind": "word", "key": "open", "label": ["Opening bracket", "खुला ब्रैकेट"], "text": {"en": "(", "hinglish": "(", "hindi": "("}, "plain": {"en": "(", "hinglish": "(", "hindi": "("}, "x": 6, "y": 394, "w": 80, "size": 218, "face": "serif"},
+  {"kind": "photo", "frame": "thin", "x": 70, "y": 232, "w": 220, "h": 186},
+  {"kind": "word", "key": "close", "label": ["Closing bracket", "बंद ब्रैकेट"], "text": {"en": ")", "hinglish": ")", "hindi": ")"}, "plain": {"en": ")", "hinglish": ")", "hindi": ")"}, "x": 354, "y": 394, "w": 80, "size": 218, "face": "serif", "align": "right"}
+ ]}],
+ "samples": ["call-her-laugh"]
+}

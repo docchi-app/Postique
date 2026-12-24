@@ -34,3 +34,12 @@ The rule compares them with carousels; I did not compare the pictures side by si
 - An upright photo of people from behind, in a wide spot, can lose the lower person: no face is found, so the top is kept.
 - right-here in Hindi: the word stands above the photo, not behind it.
 - The DA's logic document (da/photo-logic) has the same rule (spots = photos). Its M5 asks for a mark on single posts: `tpl.seq.max === 1` already tells them apart and `spotsOf` works for them. Singles before carousels (M5) is not built here.
+
+## After the owner's answer (feat/swp-singles)
+- Live: right-here, look-again, this-and-this, open-book, both-kept. Not on Home, no notice. Their ids are in `worker/ids.json`, `first-seen.json` and `live.json`: spots and word keys are frozen.
+- Tests now run with the live singles: arrange 24, pages 7, line 6, again 6, plain.mjs 521 checks, choose-faults 15. old.mjs against the tree before: 126 carousel rows the same, 15 new rows for the singles.
+- d-round-again was made anew, in two versions, both in `WAITING`; the owner picks one, delete the other. Pictures: branch `design/swp-singles`, `mockups/swp-singles/`.
+  - `d-round-again` (A): "more / of this / more / of this" in heavy letters is the frame, and never ends.
+  - `d-round-again-b` (B): "oh, and ( photo )": the photo stands in giant brackets and ends the sentence.
+- judge.mjs stops both on one rule: photos cover 28% (A) and 26% (B) of the slide, it wants 40%. Large letters were asked for, so this was left; the rule was not changed. Lookalike is a warning only (0.55 both).
+- The brackets of B are words, so a person can edit them in the app.
