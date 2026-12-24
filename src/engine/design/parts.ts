@@ -9,6 +9,7 @@ import { isDark, surfaceFill, type Surface } from './surfaces';
 import { photoShape } from '../luma';
 import { outline, type PhotoShape } from '../shapes';
 import type { ShadowTrace } from '../../templates/wave0/kit';
+import { drawFlap } from './flap';
 import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Spot, type Torn } from '../../templates/wave5/strip-b';
 import { HINDI_LIFT, areaOf, type Area } from './pull';
 import { hindiFace } from './hindi';
@@ -250,6 +251,7 @@ export function drawSheet(a: SlideArgs, p: SheetPart, look: Look) {
   const { ctx } = a;
   const col = colour(p.col, look, a);
   centred(a, p, () => {
+    if (p.flap) return drawFlap(ctx, p.w, p.h, paperOn(ctx, col, p.surface), a.i);
     const e = p.torn ? tornBox(p.w, p.h, p.torn) : undefined;
     const cut = p.cut && ((c: CanvasRenderingContext2D) => (p.cut!.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo']((x - 0.5) * p.w, (y - 0.5) * p.h)), c.closePath()));
     if (p.shadow) shadow(ctx, e?.trace ?? cut ?? 'rect', p.w, p.h, 9, 3, 'rgba(50,38,20,0.24)');

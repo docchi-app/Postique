@@ -194,6 +194,8 @@ export type SeqSpec = {
   own?: boolean;
   /** "+" gives the body variants with a photo spot first; one with words only comes back after those are used up (seq.ts `nextSlide`). */
   photosFirst?: boolean;
+  /** The body (1 the first) a post of one body has. Default: the first. */
+  lone?: number;
   head: Slide[];
   /** Body variants. A new slide takes the next variant in turn (A, B, A, B…) and keeps it. */
   body: Slide[];

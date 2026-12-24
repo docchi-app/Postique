@@ -689,7 +689,10 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     for (const k of Object.keys(wordsWere.current)) if (k.startsWith(id + '.')) delete wordsWere.current[k];
     // Stay on the page that took its place; after the last page, go to the one before.
     // Several items per frame: the frame stays (the clamp below handles a frame that went away).
-    setSlide((spec.perPage ?? 1) > 1 || slide < spec.head.length + bodiesLeft ? slide : slide - 1);
+    // With two left, that is the one a post of one slide can do without: tapping on keeps the big photo.
+    const left = d.seq!.filter((b) => b.id !== id);
+    const spareOne = spec.lone && left.length === 2 ? left.findIndex((b) => b.id !== 'b' + spec.lone) : -1;
+    setSlide(spareOne >= 0 && left.some((b) => b.id === 'b' + spec.lone) ? spec.head.length + spareOne : (spec.perPage ?? 1) > 1 || slide < spec.head.length + bodiesLeft ? slide : slide - 1);
     offerUndo(s.slideRemoved(slide + 1));
   };
   /** The draft before an undo, redo or Put back that is about to show, and whether the change on screen is one of those (then nothing replays). */

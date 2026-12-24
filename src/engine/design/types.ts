@@ -61,7 +61,7 @@ export type PhotoPart = Box & Rip & {
   z?: number;
 };
 /** Colour or paper laid on the slide, under the prints. `over`: among the prints instead (a card on a photo). `shadow`: a soft edge shadow. */
-export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cut to this outline, not a rectangle: 3 to 12 corners as shares of the box, 0…1 (a glue flap). Not with `torn`. */ cut?: [x: number, y: number][]; /** Cloth or stone in this colour. */ surface?: Surface; /** As for a photo. */ set?: number; z?: number };
+export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cut to this outline, not a rectangle: 3 to 12 corners as shares of the box, 0…1 (a glue flap). Not with `torn`. */ cut?: [x: number, y: number][]; /** A letter's glue flap, folded up from the foot of the slide (flap.ts). Not with `torn` or `cut`. */ flap?: boolean; /** Cloth or stone in this colour. */ surface?: Surface; /** As for a photo. */ set?: number; z?: number };
 export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
 export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
 export type WordPart = {
@@ -147,6 +147,8 @@ export type Design = {
   keepTop?: boolean;
   /** After slides are added or removed, a neighbour's print that was pulled back no longer counts as covering this slide's faces. Every new design sets this. Live ones do not: their drafts are frozen. */
   pulledClear?: boolean;
+  /** The middle slide (1 the first after the cover) that stays when only one is left: the one with the big photo. Default: the first. */
+  lone?: number;
   /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */
   slides: DesignSlide[];
   /** Sample photos in reading order, one per photo spot (`same` spots take none). Extra ones go to slides the person adds. */

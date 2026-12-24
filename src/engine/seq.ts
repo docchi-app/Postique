@@ -433,7 +433,8 @@ export function defineSeq(base: SeqTemplate): Template {
 
 /** The body slides of a post with `n` bodies, made the way "+" makes them (ids b1…, variants in turn). */
 export function seqOfLength(spec: SeqSpec, n: number): SeqSlide[] {
-  const seq = defaultSeq(spec).slice(0, n);
+  const all = defaultSeq(spec);
+  const seq = n === 1 && spec.lone ? all.slice(spec.lone - 1, spec.lone) : all.slice(0, n);
   while (seq.length < n) seq.push(nextSlide(spec, seq));
   return seq;
 }

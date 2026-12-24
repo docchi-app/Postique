@@ -209,6 +209,7 @@ export function compileDesign(d: Design): Template {
       reach: Math.max(48, ...made.map((m) => m.reach)),
       ...spec,
       min: 1,
+      ...(d.lone ? { lone: d.lone } : {}),
       max,
       def: body.length,
       fixed: headN + tailN,
