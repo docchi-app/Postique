@@ -41,6 +41,8 @@ const load = new Map<Worker, number>();
 /** What the second finder is busy with. */
 const helping = new Set<number>();
 let workerFailed = false;
+/** A photo has been sent to a finder, not only the blank of `warmFinder`. */
+let asked = false;
 let nextId = 1;
 const waiting = new Map<number, (r: Face[] | null) => void>();
 
@@ -60,7 +62,8 @@ function startWorker(): Worker | null {
     w.onerror = (e) => {
       noteFaceFinder(e.message || 'the worker could not start (files missing or blocked)');
       // The files could not be loaded (offline, blocked): every waiting photo falls back.
-      workerFailed = true;
+      // Nobody asked yet (a warm start while offline): the first photo tries again.
+      workerFailed = asked;
       worker = null;
       dropHelper();
       for (const done of waiting.values()) done(null);
@@ -140,6 +143,7 @@ export function warmFinder(): void {
 }
 
 async function viaWorker(small: Img): Promise<Face[] | null> {
+  asked = true;
   const first = startWorker();
   if (!first) return null;
   if (idle) restLater();

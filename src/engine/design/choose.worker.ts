@@ -14,6 +14,8 @@ async function run({ job, ids, shots, few }: Extract<Ask, { ids: string[] }>) {
     for (;;) {
       const s = steps.next();
       if (s.done) return post({ job, list: s.value.map(plain) });
+      // The page knows from this that the worker is alive.
+      post({ job, step: true });
       // Lets a stop come in.
       await new Promise((r) => setTimeout(r));
       if (!live.has(job)) return;

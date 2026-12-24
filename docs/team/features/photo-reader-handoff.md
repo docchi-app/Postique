@@ -85,6 +85,14 @@ Strips of 14 designs in English, Hindi and with the faces photos: 42 of 42 pixel
 
 Again after the first-post work: old.mjs 126 rows (42 of them the 14 designs), 0 differ. The ten sets equal the table above. check.mjs, tsc -b, vite build, arrange tests 16 of 16. judge.mjs and the faces-photo strips were not run again; no drawing code changed.
 
+## After the second review (test: `node qa/design-engine/choose-faults.mjs`, 11 cases, about 45 s)
+- Silent worker: no word for 10 s of running page -> one fresh worker, then `first`, `list`, `next()` are refused; the screen shows "try again". A run belongs to its worker and starts another if that one is gone.
+- `lost`: photos left out (numbers into those given; null allowed). `few`: under 2 usable, `first` null, `list` empty. Both known once `first` is answered.
+- `took.late` counts every photo judged without faces, whatever the reason.
+- **What the screen does with a photo without faces** (`took.late` above 0): show the post, say quietly that some faces were not checked, and offer "check again" = `chooseDesigns` with the same photos. The finder is asked again on a copy; the photo changes only when the new `first` is given. Store the draft after that: `onFaces` does not report it. `next()` does not ask again. A save does not either, and a reopened draft asks once, as in the live app now.
+- focus.ts (live file): a warm start that fails before any photo no longer switches the finder off. Without `prepare()` nothing changes.
+- Not checked: a real phone; the 6x test delays the worker's messages, it does not slow the worker.
+
 ## Left
 1. A real phone: nothing here is timed on one. The finder is the biggest cost left. Giving it plain pixels instead of a bitmap found the same faces in 24 of 24 photos and saved 0 to 15% here; it may matter more or less on a phone.
 2. Code review of this part. Wiring. Date, light and look-alike limits on real files.
