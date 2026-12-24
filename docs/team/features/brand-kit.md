@@ -2,6 +2,51 @@
 Status: SPEC + MOCKUP, waiting for the owner. No app code before the owner's yes. Branch `design/brand-kit`.
 Brief: `brand-kit-brief.md` (design, motion and words are the owner's). Mockup: `mockups/brand-kit/index.html`.
 
+## Round 2 (owner's word on round 1: hologram over logo and name; the loader "has nothing in it"; "mediocre")
+**Overrides the brief:** gradients and light in the opening, a foil edge in the loaders, the opening's moves, the blank Swipe slab and its 40x50 size, the lockup scaled up 1.36 in the opening.
+**Still as in the brief:** mark, wordmark, lockup proportions, captions and their timing, flat icon, no spinners, dots, shimmer or sparkles, plain error without a caption, first frame = launch frame.
+
+### Opening: a foil card in the light (1.30 s, plus 0.03 s to clear)
+| ms | What happens |
+|---|---|
+| 0-100 | Launch frame, flat |
+| 100-620 | One light edge crosses corner to corner. Where it has passed, a 4:5 card and foil exist: mark first, name last. Chip grows 250-430 |
+| 100-960 | The card turns away and back. Colour follows the angle; 4:5 frames engraved around the bowl light up outward; tiny 4:5 cells in the letters flash one by one |
+| 900-980 | Foil calms to flat bone |
+| 980-1300 | Mark shrinks into the p, chip lands as the dot of the i, name takes its place on Home while Home fades in |
+
+First screen late: the card waits, still, and answers to a finger (mockup: also tilt, where the browser allows it). It never loops. Reduced motion: one still foil frame, then a fade.
+How: one 2D canvas. Colour is worked out on small buffers (two of 55x68 points, one of 50x50), stretched, then cut by masks made once. No WebGL, no library. If early frames are slow, the canvas redraws itself at lower resolution.
+The hand-over needs the new logo on Home (question 2). With the old logo there, end on a plain fade.
+
+### Loaders: three ideas
+1. **Deal.** The person's real slides are dealt, lifted, stacked and tucked. Each wait has its own action, so the picture says what is happening.
+2. **Foil press.** A blank slide, and the opening's light edge prints it. Close to the opening, but says the same thing for every wait and starts blank again.
+3. **Contact sheet.** A wall of tiny frames, one lit at a time. Calm, but reads as a grid placeholder and tells nothing.
+
+Picked 1, with a thin foil edge from the opening so it is one family.
+
+| State | Picture | End beat |
+|---|---|---|
+| gallery | 8 template layouts dealt past, one each 0.9 s, 7.2 s round | cards fly from the middle to their places |
+| open | the tapped cover lifts off its card at once; after 0.4 s it comes apart in layers that settle and rise (3.2 s) | layers close, 0.43 s |
+| export | current slide turns in the foil edge, finished ones land on a stack, next ones wait. Moves only on real progress | last slide, then Ready |
+| save | slides drop into a sleeve with the mark (3.3 s round) | sleeve closes, foil edge lights, 0.43 s |
+| small, 16x20 and 24x30 | five plain two-colour layouts, one each 0.9 s | none |
+
+The end beats of open and save add 0.43 s after the work is done. Only transform and opacity move, in CSS, so list, open, save and small should keep moving while the page is busy (not tested on a phone). Only the export stack needs the page.
+In the app: list pictures come from template definitions already in the app; open and export use the real cover and slides. If a cover is not drawn yet, use the template's colours and layout, never a blank slab.
+
+### Measured (desktop Chromium without a graphics chip, 390 wide, 2x)
+| | Normal | CPU slowed 6 times |
+|---|---|---|
+| Opening, time between frames | middle 16.7 ms, slowest 5% 16.7 | middle 16.7, slowest 5% 66.7 (dropped frames, mostly at the start) |
+| Opening, drawing per frame | 1.8 ms | 12.1 ms |
+| Each of the four loaders | 16.7 / 16.8 ms | 16.7 / 16.8 ms |
+
+Passed: launch frame = first frame and the frame at 80 ms, 0 different pixels at 1x, 2x, 2.625x, 3x; no sideways scroll or page errors at 320, 390, 1280; no outside requests; widest caption 235 of 286 px at 320; reduced motion; a failed list, open, export and save each show the plain error and no caption.
+Not checked: a real phone, tilt on a phone, 60 s waits by eye, the opening in the orange setting. The round 1 tables below cover the icon, line and captions; their loader and "gradients none" lines no longer hold.
+
 ## Audit
 - Vite + React 19 web app, and the same app in Capacitor on Android (minSdk 24). No iOS project. No web manifest.
 - Dark only. `src/styles.css`: bg #0b0b0c, surface #161618, raised #1c1c1f, text #f5f5f5, muted #a1a1a6, accent #d7ff3d (lime). `--spring` overshoots: never use it here.
@@ -22,7 +67,7 @@ Times: desktop Chromium, one run each. "Slow" = CPU slowed 6 times (export: 4). 
 |---|---|---|---|
 | gallery | Home list: no list-wide wait, only a shimmer on each card (`.live` in a card, `.card-skel`, `styles.css:201`, `:509`) | first cards 0.4 s; slow 5.6 s | one loader for the list, only past 400 ms (will rarely show). In the list the card shimmer becomes a plain ink-2 tile (shimmer is on the NEVER list) |
 | open | `openNew`, `App.tsx:501`: nothing shows while it waits | 0.3 s; slow 4.9 s | route bar; `open` after 400 ms |
-| export | `Progress`, `ExportSheet.tsx:511` | 5 slides + 10 s video 8 s; slow over 35 s | `export`, 40x50, "Slide 3 of 7"; video shows its % |
+| export | `Progress`, `ExportSheet.tsx:511` | 5 slides + 10 s video 8 s; slow over 35 s | `export`, "Slide 3 of 7"; video shows its % |
 | save | `Progress`, `ExportSheet.tsx:547`, when saving | not timed | `save` |
 
 Every other wait: **unchanged for now** (start with your photos, another design, arrange again, share, song and beat, type style fonts, own draft, autosave, face reader, making a silent copy).
@@ -61,7 +106,7 @@ Old mark, NOT in the brief's scope: `.logo` and `.dot` in `src/ui/Home.tsx:142` 
 
 ## Slices (each T1)
 - **A Icons + launch (M, needs a new APK; not possible over the air).** `/brand` sources, wordmark script (fonttools: Archivo wdth 125, wght 700), Android icon + monochrome, favicon, PNGs, manifest. Old files: only after the owner's yes to the list above. Tests: icon files by size, emulator shots on Android 7, 11, 12+.
-- **B Loaders + captions (S, over the air).** Route bar, Swipe loader, `/brand/captions`. Tests: 0.3/1/4/8 s, never the same twice, fail removes the caption at once, reduced motion, status role.
+- **B Loaders + captions (S, over the air).** Route bar, the four loaders and the small one, `/brand/captions`. Tests: 0.3/1/4/8 s, never the same twice, fail removes the caption at once, reduced motion, status role.
 - **C Wiring + opening (M).** The four waits above and the opening; Home wordmark only on a yes to question 2. Tests: Home speed before/after, reminder tap and share skip it, warm start skips it.
 - iOS icons and storyboard wait for an iOS project.
 
@@ -69,7 +114,7 @@ Old mark, NOT in the brief's scope: `.logo` and `.dot` in `src/ui/Home.tsx:142` 
 - Launch frame to web page: the launch frame centres on the full screen, the web page starts below the status bar, so the mark would jump. Offset by the bar heights, and keep the launch frame until first paint (time limit needed; today it hides at once).
 - Older Android draws the launch screen through the compat library: check on Android 7 and 11.
 - Slow phones freeze the page while a template opens: the loader can keep moving, captions cannot change. Let the loader paint before the heavy work.
-- The opening adds up to 1.26 s to every cold start, about 0.9 s more than Home needs on a fast device.
+- The opening adds up to 1.33 s to every cold start, about 0.9 s more than Home needs on a fast device.
 - `index.html` loads Google Fonts with a blocking stylesheet, so on a slow network the inline first frame may paint late. Check it in slice A; a fix is outside the scope, so ask.
 
 ## Acceptance check (mockup only, desktop Chromium)
