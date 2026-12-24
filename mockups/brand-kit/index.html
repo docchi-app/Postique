@@ -42,14 +42,14 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 .wall{background:#2b3036;border-radius:24px;padding:22px;display:grid;gap:26px;color:var(--bone)}.wall figure{margin:0;display:grid;gap:8px;justify-items:center;font-size:12px;color:var(--bone);text-align:center}
 .big{width:min(100%,420px);height:auto;aspect-ratio:1}
 .sets{display:flex;flex-wrap:wrap;gap:28px 44px;justify-content:center}.sets h4{margin:0 0 10px;font-size:14px;font-weight:600}.set{display:flex;gap:16px;align-items:flex-end}.set>div{display:grid;gap:22px}.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end}.row figure{margin:0;display:grid;gap:7px;justify-items:center;font-size:12px;color:var(--muted);text-align:center}
-.field{background:var(--ink0);border-radius:16px;display:grid;place-items:center;padding:36px 16px;border:1px solid var(--line)}
+.field{--gd:var(--ink0);background:var(--ink0);border-radius:16px;display:grid;place-items:center;padding:36px 16px;border:1px solid var(--line)}
 .two{display:grid;gap:12px}@media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
 .tab{display:flex;align-items:center;gap:8px;background:#2b2b2f;border-radius:10px 10px 0 0;padding:9px 14px;width:220px;font-size:12px;color:#ddd}
 .tab.lt{background:#eee;color:#222}
 .wm{display:block;fill:var(--bone)}.wm .d{fill:var(--sig)}.wm.b .d{fill:var(--bone)}
 /* opening */
 .splash{position:absolute;inset:0;z-index:20;overflow:hidden}.ink{position:absolute;inset:0;background:var(--ink0)}
-.lk{--s:1.17;position:absolute;left:50%;top:50%;width:0;height:0}.lk .lm{position:absolute;left:calc(var(--s)*-64px);top:calc(var(--s)*-114px);width:calc(var(--s)*128px);height:calc(var(--s)*128px)}
+.lk{--s:1.16;position:absolute;left:50%;top:50%;width:0;height:0}.lk .lm{position:absolute;left:calc(var(--s)*-64px);top:calc(var(--s)*-114px);width:calc(var(--s)*128px);height:calc(var(--s)*128px)}
 .lk .wm,.ln{position:absolute;left:calc(var(--s)*-88px);top:calc(var(--s)*1.54px);width:calc(var(--s)*176px);height:calc(var(--s)*35.46px)}.lk.nodot .wm{--dot:transparent}.lk.bare .wm{opacity:0}
 .fd{position:absolute;left:0;top:0;background:var(--sig);will-change:transform}
 .ln{overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%}.ln i{position:absolute;left:0;top:-30px;width:13px;height:96px;will-change:transform;background:linear-gradient(90deg,#FF5FC400,#FF4FBE 16%,#6E4BFF 40%,#fff 44%,#fff 58%,#12BFFF 62%,#1FE79A 86%,#2CF0A000)}
@@ -58,8 +58,9 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 /* loader: a still picture and one light going round its edge. Only a turning layer (transform) and a fade (opacity) move. */
 .st{position:relative;width:var(--w);height:calc(var(--w)*1.25)}.load{--w:128px}.load.open{--w:250px}
 .fc,.blank{position:absolute;inset:0;display:block}.fc .post{width:100%;border-radius:calc(var(--w)*.064);font-size:inherit}.blank{background:var(--ink2);border-radius:calc(var(--w)*.064)}.blank svg{width:100%;height:100%}
-.edge{--e:2px;position:absolute;inset:calc(var(--e)*-1);border-radius:calc(var(--w)*.064 + var(--e));overflow:hidden;background:#ffffff1a;opacity:0;transition:opacity .4s}
+.edge{--e:5px;position:absolute;inset:calc(var(--e)*-1);border-radius:calc(var(--w)*.064 + var(--e));overflow:hidden;background:#ffffff1a;opacity:0;transition:opacity .4s}
 .edge i{position:absolute;left:50%;top:50%;width:calc(var(--w)*1.68);height:calc(var(--w)*1.68);margin:calc(var(--w)*-.84) 0 0 calc(var(--w)*-.84);background:conic-gradient(transparent 58%,color-mix(in srgb,var(--sig) 14%,transparent) 70%,color-mix(in srgb,var(--sig) 46%,transparent) 84%,var(--sig) 95%,color-mix(in srgb,var(--sig),#fff 80%) 98.4%,transparent)}
+.edge:after{content:"";position:absolute;inset:2px;border-radius:calc(var(--w)*.064 + var(--e) - 2px);background:var(--gd,var(--bg))}.sheet{--gd:var(--surface)}.mini .edge:after{display:none}
 .on .edge,.mini .edge{opacity:1}.on .edge i,.off .edge i,.mini .edge i{animation:turn 3.6s linear infinite}
 /* the turn is quicker past the middle of a side and slower at the corners, so the light itself keeps one speed */
 @keyframes turn{0%{transform:rotate(0.0deg)}2.5%{transform:rotate(10.0deg)}5%{transform:rotate(19.4deg)}7.5%{transform:rotate(27.8deg)}10%{transform:rotate(35.1deg)}12.5%{transform:rotate(42.3deg)}15%{transform:rotate(48.7deg)}17.5%{transform:rotate(56.6deg)}20%{transform:rotate(66.3deg)}22.5%{transform:rotate(77.6deg)}25%{transform:rotate(90.0deg)}27.5%{transform:rotate(102.4deg)}30%{transform:rotate(113.7deg)}32.5%{transform:rotate(123.4deg)}35%{transform:rotate(131.3deg)}37.5%{transform:rotate(137.7deg)}40%{transform:rotate(144.9deg)}42.5%{transform:rotate(152.2deg)}45%{transform:rotate(160.6deg)}47.5%{transform:rotate(170.0deg)}50%{transform:rotate(180.0deg)}52.5%{transform:rotate(190.0deg)}55%{transform:rotate(199.4deg)}57.5%{transform:rotate(207.8deg)}60%{transform:rotate(215.1deg)}62.5%{transform:rotate(222.3deg)}65%{transform:rotate(228.7deg)}67.5%{transform:rotate(236.6deg)}70%{transform:rotate(246.3deg)}72.5%{transform:rotate(257.6deg)}75%{transform:rotate(270.0deg)}77.5%{transform:rotate(282.4deg)}80%{transform:rotate(293.7deg)}82.5%{transform:rotate(303.4deg)}85%{transform:rotate(311.3deg)}87.5%{transform:rotate(317.7deg)}90%{transform:rotate(324.9deg)}92.5%{transform:rotate(332.2deg)}95%{transform:rotate(340.6deg)}97.5%{transform:rotate(350.0deg)}100%{transform:rotate(360.0deg)}}
@@ -69,7 +70,7 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 .load{display:grid;justify-items:center;text-align:center;width:100%}
 .cap{position:relative;height:20px;width:100%;margin-top:22px;font-size:15px;line-height:20px;font-weight:450;color:var(--bone)}.under{transition:opacity .24s}.off+.under{opacity:0}
 .veil{position:absolute;inset:0;background:var(--bg)}.scr.come{background:none}.scr.come>:not(.veil){position:relative}
-.cap span{position:absolute;inset:0;white-space:nowrap}
+.cap{text-align:center}.cap span{position:absolute;inset:0;white-space:nowrap}
 .line2{font-size:12px;line-height:18px;color:var(--mute);margin-top:4px;min-height:18px;font-variant-numeric:tabular-nums}
 .err{padding:0 24px;text-align:center;display:grid;gap:14px;justify-items:center}
 /* the app */
@@ -96,7 +97,7 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:22px 22px 0 0;padding:18px 18px 22px;z-index:6;display:grid;gap:14px}
 .sheet h4{margin:0;font-size:18px;font-weight:600;display:flex;justify-content:space-between;align-items:center}.opt{border:2px solid var(--accent);border-radius:14px;padding:13px 14px}.opt small{display:block;color:var(--muted)}
 .mk{min-height:232px;display:grid;place-items:center;align-content:center;gap:10px}.lnk{text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 14px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.res{display:flex;gap:10px;overflow:hidden}.res .post{width:150px;flex:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.res{display:flex;gap:10px;overflow:hidden;padding:6px;margin:-6px}.res .st{--w:150px;flex:none}.res>.post{width:150px;flex:none}.res>.post{border-radius:10px}
 .arr{align-items:center;justify-content:center;gap:18px;text-align:center}.pile{display:grid;grid-template-columns:repeat(3,64px);gap:10px;height:212px}.pile i{height:64px;border-radius:9px;border:2px solid #ddd;opacity:0;transform:scale(.9);transition:.3s}.pile i.in{opacity:1;transform:rotate(var(--r))}.abar{width:180px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.abar i{display:block;height:100%;background:var(--accent);transform-origin:0 0;transition:transform .3s}
 .caps{display:grid;gap:12px}@media(min-width:700px){.caps{grid-template-columns:1fr 1fr}}.caps div{background:var(--surface);border-radius:16px;padding:15px 16px}.caps h3{margin:0 0 6px}.caps ul,.list{margin:0;padding-left:18px;color:var(--bone)}.caps li,.list li{margin:5px 0}.list{display:grid;gap:8px;max-width:68ch}
 .page{position:relative;height:112px;max-width:390px;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:0 0 16px 16px;display:grid;place-items:center;color:var(--muted);font-size:14px}
@@ -140,8 +141,10 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 <h3>All captions</h3><div class="caps" id="caps"></div></section>
 <section id="choices"><h2>Choices</h2><h3>What was fitted to the app</h3><ul class="list">
 <li>Accent is the app's lime, because the brief says an accent the app already has wins. Side by side with the off-white mark, lime is exactly as bright, so only its colour sets it apart. Orange separates more.</li>
-<li>Your words on rounds 1 and 2 win over the brief: the opening is one line or one dot, and the loader is one dot. Nothing else moves. The icon stays flat.</li>
-<li>Three loader ideas were compared: the dot walking round your template, the dot moving inside the P, and a short line sliding under the template. The first won: your template is already in its place, so nothing jumps when the page is ready.</li>
+<li>Your words on rounds 1 and 2 win over the brief: the opening is one line or one dot, and a wait is one thin light. The icon stays flat.</li>
+<li>Three loader ideas were drawn and compared frame by frame: a light on the edge of your template, a light sliding on a line under it, and a soft glow breathing behind it. The first won. The line looked like any other app, and the glow was heavy and smudged the words. The template also comes forward from the list by itself, so nothing jumps.</li>
+<li>The line at the top no longer shows when a template opens. The light is enough.</li>
+<li>The mark and name in the opening are 16% larger. At that size the name is too wide for the circle Android gives the first frame, so the phone shows the mark first and the name fades in under it.</li>
 <li>The small camera flash is left out. It can come back as one faint blink when the dot lands.</li>
 <li>Text is Geist, the font the app already uses.</li>
 <li>The caption change due at 5.5 s is skipped, because the switch at 6 s would replace it after half a second.</li>
@@ -150,7 +153,7 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 <li>Only four waits change: the template list, opening a template, export and save. Every other wait stays as it is today.</li>
 <li>“Made with Postique” on finished posts is not touched.</li></ul>
 <h3>Questions for you</h3><ol class="list">
-<li>Which opening: Line or Dot? Suggested: Dot. It finishes your name, and the same dot then keeps you company in every wait.</li>
+<li>Which opening: Line or Dot? Suggested: Dot. It finishes your name.</li>
 
 <li>Lime or orange? Suggested: lime, as your brief's rule says.</li>
 <li>The logo at the top of Home is drawn here with the new wordmark, but it is not in your brief's list of changes. The same goes for the small icon on notifications. Change both too? Suggested: yes, or the old and new logos meet when the opening ends.</li>
@@ -220,7 +223,7 @@ const I={gear:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" strok
 const cards=k=>T[k].map((t,i)=>`<button class="card" data-t="${k}:${i}">${post(t)}<b>${t[0]}</b><em>${t[1]}</em><small>${t[2]}</small></button>`).join('');
 const homeHTML=k=>`<div class="scr"><div class="scroll"><div class="hd">${wm(118)}<span class="rnd">${I.gear}</span></div><div class="starts"><button class="start" data-a="photos">Start with your photos<small>We make the post</small></button><span class="start sg">${I.note}Start with a song</span></div><div class="pc"><button data-k="Personal" aria-pressed="${k==='Personal'}">Personal<small>49</small></button><button data-k="Creator" aria-pressed="${k==='Creator'}">Creator<small>15</small></button></div><div class="sec">Pick a template. Add your photos. Post.</div><div class="grid">${cards(k)}</div></div><div class="bar"><span class="on">${I.grid}Templates</span><span>${I.note}Music</span></div></div>`;
 /* opening: one mover, everything else still. Positions are worked out once, then the browser plays them (transform and opacity only). */
-const op=$('#op'),SZ=1.17,NW=176*SZ,K=NW/4929,NH=993.1*K;let opRun=0,opener='line';
+const op=$('#op'),SZ=1.16,NW=176*SZ,K=NW/4929,NH=993.1*K;let opRun=0,opener='line';
 const lock=nodot=>`<div class="splash"><div class="ink"></div><div class="lk${nodot?' nodot':''}">${mark({bg:0,chip:0,cls:'lm'})}${wm(NW)}</div></div>`;
 const LETTERS=()=>'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="68.6 -803.9 4929 993.1">${$('#wm').innerHTML}</svg>`)+'")';
 /* the dot's path, measured from the middle of the screen: in from the top left, down into the dip beside the name, up and over the letters without touching one, down onto the i, two small bounces. Three joined curves; speed changes smoothly along them. */
@@ -248,6 +251,7 @@ function captions(el,state,t0){const ts=[],at=(ms,f)=>ts.push(setTimeout(f,Math.
  const show=k=>{const old=el.lastElementChild,n=document.createElement('span');n.textContent=pick(k);el.append(n);n.animate([{opacity:0},{opacity:1}],{duration:360,delay:old?200:0,fill:'backwards',easing:'ease-out'});if(old){old.animate([{opacity:1},{opacity:0}],{duration:220,fill:'both'}).onfinish=()=>old.remove()}};
  ts.push(setTimeout(()=>show(state),120));at(3000,()=>show(state));for(let i=0;i<40;i++)at(6000+i*2500,()=>show('longWait'));
  return()=>{ts.forEach(clearTimeout);el.replaceChildren()}}
+const words=state=>`<span class="sr" role="status">${SAY[state]}</span><div class="under"><div class="cap" aria-hidden="true"></div><div class="line2"></div></div>`;
 const loader=(state,t=tpl||ALL[4],cls='on')=>`<div class="load ${state}"><span class="sr" role="status">${SAY[state]}</span><div class="st ${cls}" aria-hidden="true">${EDGE}<span class="fc">${face(state,t)}</span></div><div class="under"><div class="cap" aria-hidden="true"></div><div class="line2"></div></div></div>`;
 const turn=(root,t,n)=>{const f=$('.fc',root);if(!f||f.dataset.n==n)return;f.dataset.n=n;f.innerHTML=post(t,n);if(!RM()&&n>1)f.firstChild.animate([{opacity:.35},{opacity:1}],{duration:200})};
 let cur=null;const app=$('#app');
@@ -256,26 +260,26 @@ function routeBar(route=$('#route')){let shown=0;const t=setTimeout(()=>{shown=1
  return ok=>{clearTimeout(t);if(!shown)return;shown=0;const from=getComputedStyle(route).transform;route.getAnimations().forEach(a=>a.cancel());route.style.opacity=0;route.style.transform='';if(ok)route.animate([{transform:RM()?'scaleX(1)':from,opacity:1},{transform:'scaleX(1)',opacity:1,offset:.45},{transform:'scaleX(1)',opacity:0}],{duration:360})}}
 function wait(o){stop();const ms=+$('#wait [aria-pressed=true]').dataset.v,fail=$('#fail').checked,t0=performance.now(),ts=[];let end=o.route&&routeBar(),capStop,at=0;
  $('#wlog').textContent=ms<=400?(o.route?'Too short for a loader. Only the line at the top shows.':'Too short for a loader.'):'Loader shows after 0.4 s.';
- ts.push(setTimeout(()=>{at=performance.now();if(o.pre)$('.st',o.box).classList.add('on');else o.box.innerHTML=loader(o.state);o.shown&&o.shown();capStop=captions($('.cap',o.box),o.state,t0);o.box.classList.add('wait')},400));
+ ts.push(setTimeout(()=>{at=performance.now();if(o.pre)(o.pre===1?$('.st',o.box):o.pre).classList.add('on');else o.box.innerHTML=loader(o.state);o.shown&&o.shown();capStop=captions($('.cap',o.box),o.state,t0);o.box.classList.add('wait')},400));
  if(o.tick){const n=o.n;for(let i=0;i<n;i++)ts.push(setTimeout(()=>o.tick(i+1),i*ms/n))}
- const clean=ok=>{ts.forEach(clearTimeout);o.pre&&ok?setTimeout(()=>capStop&&capStop(),260):capStop&&capStop();end&&end(ok);o.box.classList.remove('wait')};
+ const clean=ok=>{ts.forEach(clearTimeout);o.pre===1&&ok?setTimeout(()=>capStop&&capStop(),260):capStop&&capStop();end&&end(ok);o.box.classList.remove('wait')};
  const fin=()=>{const left=!fail&&at?300-(performance.now()-at):0;if(left>0){ts.push(setTimeout(fin,left));return}clean(true);cur=null;if(fail){$('#wlog').textContent='Failed. The caption is gone and the plain error shows.';o.err()}else o.done()};
  ts.push(setTimeout(fin,ms));cur=()=>clean(false)}
 const errBox=(t,go,b='Try again')=>`<div class="err" role="alert"><p>${t}</p><button class="sec2" data-x>${b}</button></div>`;
 const put=(h)=>{$$('.scr,.dim,.sheet',app).forEach(e=>e.remove());app.insertAdjacentHTML('beforeend',h)};
 let tab='Personal',tpl;
 function home(k=tab){stop();tab=k;put(homeHTML(k));bind()}
-function bind(){$$('[data-k]',app).forEach(b=>b.onclick=()=>b.dataset.k!==tab&&list(b.dataset.k));$$('[data-t]',app).forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.t.split(':');tpl=T[k][i];editor($('.post',b).getBoundingClientRect())});$('[data-a=photos]',app).onclick=arrange}
+function bind(){$$('[data-k]',app).forEach(b=>b.onclick=()=>b.dataset.k!==tab&&list(b.dataset.k));$$('[data-t]',app).forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.t.split(':');tpl=T[k][i];const c=$('.post',b),r=c.getBoundingClientRect();if(!RM())c.style.visibility='hidden';editor(r)});$('[data-a=photos]',app).onclick=arrange}
 function list(k){tab=k;const g=$('.grid',app);$$('[data-k]',app).forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));g.innerHTML='';
  wait({box:g,state:'gallery',route:0,done(){g.innerHTML=cards(k);bind();g.animate([{opacity:0},{opacity:1}],{duration:160})},err(){g.classList.add('wait');g.innerHTML=errBox('That did not work. Try again.');$('[data-x]',g).onclick=()=>{g.classList.remove('wait');list(k)}}})}
 function editor(from){stop();const old=from&&!RM()&&$('.scr',app),sc=old&&$('.scroll',old).scrollTop;if(old)old.remove();put(`<div class="scr"><div class="etop"><button class="rnd" style="background:none" aria-label="Back">←</button><div><b>${tpl[0]}</b><small>0 of 7 photos</small></div><button class="go" disabled>Preview</button></div><div class="stage"></div><div class="tools"><span class="sub" style="font-size:13px">Tap a photo or a word on the card to change it.</span><div class="thumbs">${[2,3,4,5].map(i=>`<i>${sv(layers(tpl,i).join(''),'preserveAspectRatio="xMidYMid slice"')}</i>`).join('')}</div><div class="tnames"><b>Photos</b><span>Music</span><span>Look</span><span>Words</span><span>Colour</span><span>Type</span></div></div></div>`);
  $('[aria-label=Back]',app).onclick=()=>home();const box=$('.stage',app);
  box.innerHTML=loader('open',tpl,'');if(from)come(from,old,sc);
- wait({box,state:'open',pre:1,route:1,done(){const st=$('.st',box);st.classList.replace('on','off');setTimeout(()=>{if(st.isConnected)$('.edge',st).remove()},420);const g=$('.go',app);g.disabled=false;g.onclick=preview},err(){box.innerHTML=errBox('That did not work. Try again.');$('[data-x]',box).onclick=()=>editor()}})}
+ wait({box,state:'open',pre:1,done(){const st=$('.st',box);st.classList.replace('on','off');setTimeout(()=>{if(st.isConnected)$('.edge',st).remove()},420);const g=$('.go',app);g.disabled=false;g.onclick=preview},err(){box.innerHTML=errBox('That did not work. Try again.');$('[data-x]',box).onclick=()=>editor()}})}
 /* the tapped cover comes forward: it glides from its place in the list to its place on the page, and the page fades in round it */
 function come(from,old,sc){const s=$('.scr',app),ease='cubic-bezier(.3,.05,.1,1)';if(!old){s.animate([{opacity:0},{opacity:1}],{duration:160});return}
  app.insertBefore(old,s);$('.scroll',old).scrollTop=sc;const v=document.createElement('i');v.className='veil';s.prepend(v);s.classList.add('come');const c=$('.st',s),r=c.getBoundingClientRect();
- c.animate([{transform:`translate(${from.left-r.left}px,${from.top-r.top}px) scale(${from.width/r.width})`},{transform:'none'}],{duration:360,easing:ease,fill:'backwards'}).id='come';
+ c.animate([{transform:`translate(${from.left-r.left}px,${from.top-r.top}px) scale(${from.width/r.width})`,transformOrigin:'0 0'},{transform:'none',transformOrigin:'0 0'}],{duration:360,easing:ease,fill:'backwards'}).id='come';
  v.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'}).id='come';['.etop','.tools'].forEach(q=>$(q,s).animate([{opacity:0},{opacity:1}],{duration:220,delay:140,fill:'backwards',easing:'ease-out'}).id='come');
  setTimeout(()=>{old.remove();v.remove();s.classList.remove('come')},380)}
 function preview(){stop();put(`<div class="scr"><div class="etop"><button class="rnd" style="background:none" aria-label="Close">✕</button><div style="text-align:center"><b>Preview</b></div><span class="rnd" style="background:none"></span></div><div class="stage">${post(tpl)}</div><div class="pair" style="padding:16px"><button class="go">Save to phone</button><button class="sec2">Share</button></div></div>`);
@@ -284,8 +288,8 @@ function sheet(msg){stop();$$('.dim,.sheet',app).forEach(e=>e.remove());app.inse
  const s=$('.sheet',app);$('[aria-label="Close sheet"]',s).onclick=()=>{stop();$$('.dim,.sheet',app).forEach(e=>e.remove())};$('.go',s).onclick=()=>exporting(s);$('.go',s).focus({preventScroll:true})}
 function exporting(s){$$('.opt,p,.go',s).forEach(e=>e.remove());s.insertAdjacentHTML('beforeend','<div class="mk"></div><button class="lnk" style="justify-self:center">Cancel</button>');const box=$('.mk',s);let n=1;const paint=()=>{const l=$('.line2',box);if(l){l.textContent=`Slide ${n} of 7`;turn(box,tpl,n)}};const mo=new MutationObserver(paint);mo.observe(box,{childList:true});
  $('.lnk',s).onclick=()=>sheet();wait({box,state:'export',n:7,tick(i){n=i;paint()},done(){mo.disconnect();ready(s)},err(){mo.disconnect();sheet('Something went wrong. Try again.')}})}
-function ready(s,note){s.innerHTML=`<h4>Ready<button class="rnd" aria-label="Close sheet">✕</button></h4><div class="res">${[1,2,3].map(i=>post(tpl,i)).join('')}</div><div class="mk" style="min-height:104px">${note?`<p role="status">${note}</p>`:''}<div class="pair" style="width:100%"><button class="go">Share</button><button class="sec2">Download</button></div></div>`;
- $('[aria-label="Close sheet"]',s).onclick=()=>{stop();$$('.dim,.sheet',app).forEach(e=>e.remove())};$$('.pair button',s).forEach(b=>b.onclick=()=>{const box=$('.mk',s);box.innerHTML='';wait({box,state:'save',done(){ready(s,'Saved')},err(){ready(s,'That did not work. Try again.')}})})}
+function ready(s,note){s.innerHTML=`<h4>Ready<button class="rnd" aria-label="Close sheet">✕</button></h4><div class="res"><span class="st">${EDGE}<span class="fc">${post(tpl)}</span></span>${[2,3].map(i=>post(tpl,i)).join('')}</div><div class="mk" style="min-height:104px">${note?`<p role="status">${note}</p>`:''}<div class="pair" style="width:100%"><button class="go">Share</button><button class="sec2">Download</button></div></div>`;
+ $('[aria-label="Close sheet"]',s).onclick=()=>{stop();$$('.dim,.sheet',app).forEach(e=>e.remove())};$$('.pair button',s).forEach(b=>b.onclick=()=>{const box=$('.mk',s);box.innerHTML='';box.innerHTML=words('save');wait({box,state:'save',pre:$('.res .st',s),done(){ready(s,'Saved')},err(){ready(s,'That did not work. Try again.')}})})}
 function arrange(){stop();const C=['#a35b43','#5f7d8c','#c9a24e','#6d8563','#8d5a77','#4f618f','#b98067'];put(`<div class="scr arr"><div class="pile">${C.map((c,i)=>`<i style="background:${c};--r:${i%2?2:-2}deg"></i>`).join('')}</div><div aria-live="polite"><h1 style="font-size:19px">Arranging your photos</h1><p class="sub">They stay on this phone.</p></div><div class="abar"><i style="transform:scaleX(0)"></i></div><button class="sec2">Stop</button></div>`);
  const ms=Math.max(700,+$('#wait [aria-pressed=true]').dataset.v),fail=$('#fail').checked,ts=[];const s=$('.arr',app);C.forEach((c,i)=>ts.push(setTimeout(()=>{$$('.pile i',s)[i].classList.add('in');$('.abar i',s).style.transform=`scaleX(${(i+1)/8})`},(i+1)*ms/9)));
  $('#wlog').textContent='This screen stays as it is today. No caption.';$('.sec2',s).onclick=()=>home();

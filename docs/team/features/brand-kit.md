@@ -6,7 +6,7 @@ Brief: `brand-kit-brief.md` (design, motion and words are the owner's). Mockup: 
 Pages read on 24 Dec 2026. One thing taken from each, principles only.
 | Source | Taken |
 |---|---|
-| [Google Design, Evolving the Google identity](https://design.google/library/evolving-google-identity) | A brand dot can speak for the app if it always follows the same few paths and curves. Ours has two: land on the i, walk round the slide |
+| [Google Design, Evolving the Google identity](https://design.google/library/evolving-google-identity) | A brand dot can speak for the app if it always follows the same few paths and curves. Ours has one: land on the i |
 | [Android, splash screens](https://developer.android.com/develop/ui/views/launch/splash-screen) | Launch animation at most 1,000 ms, start delay at most 166 ms, everything inside a 192 dp circle |
 | [IBM Carbon, motion](https://carbondesignsystem.com/elements/motion/overview/) | Expressive motion only at rare moments (the opening). Waits get the quiet kind |
 | [Atlassian, motion](https://atlassian.design/foundations/motion) | One focal point at a time, exits faster than entrances |
@@ -19,43 +19,59 @@ Pages read on 24 Dec 2026. One thing taken from each, principles only.
 
 Blocked, so not used: Plaid's Threads logo case study (Medium, 403), Viget on skeleton screens (429), UX Collective on skeleton screens (403).
 
-## Round 3 (current): two quiet openings, one loader
-Replaces round 2's openings and loaders. Words that count: `brand-kit-round3-brief.md`. Ground, mark and name stand still; no card, foil, tilt, flash or falling pieces.
+## Round 3 (current, with 3b): two quiet openings, one loader
+Replaces round 2's openings and loaders. Words that count: `brand-kit-round3-brief.md`, then `brand-kit-round3b-brief.md`. 3b replaced the dot that walked round the cover.
 
-**Launch frame.** Mark 60 dp tall, name 176 dp wide, 22 dp apart, inside Android's 192 dp circle by calculation. So the phone can draw mark AND name before the app runs, and nothing has to appear. For Dot, the i in this frame has no dot.
+**Launch frame.** Mark 70 dp tall, name 204 dp wide, 26 dp apart: 16% larger than before, compared standing still; the larger one looks sure of itself, the smaller one lost on the screen. Catch: Android cuts the launch icon to a 192 dp circle, and the larger name is wider than that. So the phone's own frame shows ONLY the mark, same place and size (by calculation its far corner is 95.7 dp from the middle, just inside: check on a phone). The name fades in under it, 0-180 ms, during the opening, no time added. If the owner wants the name in the phone's frame too, the size must go back to 176 dp.
 
-**Line, 1.12 s.** 0-120 ms still. 120-880 one line, 13 px wide, leaning 34 degrees, passes the name from top left to bottom right, curve (.42,.08,.4,.94). Pink, violet, white core, blue, mint; cut to the letters, so no colour outside them. 940-1120 fade to Home.
+**Line, 1.12 s.** 120-880 ms one line, 13 px wide, leaning 34 degrees, passes the name from top left to bottom right, curve (.42,.08,.4,.94). Pink, violet, white core, blue, mint; cut to the letters. 940-1120 fade to Home.
 
-**Dot, 1.19 s.** 60 ms still, then one path of 900 ms, positions worked out once (`dotAt`):
+**Dot, 1.19 s.** Starts at 60 ms, one path of 900 ms, worked out once (`dotPath`, three joined curves):
 | ms in the path | Where |
 |---|---|
-| 0-370 | in from the top left edge, gathering speed, down to the dip left of the name |
-| 370-560 | up out of the dip, over the p. Size goes from 2.3 to 1 along the way |
-| 560-690 | down onto the i |
-| 690-895 | two bounces, 9 px then 3 px |
+| 0-388 | in from the top left edge down to the dip, beside the name |
+| 388-536 | up out of the dip, round the corner of the p, over the letters and under the mark |
+| 536-690 | down onto the i |
+| 690-895 | two bounces, 10 px then 3.4 px |
 
-Speed carries on through the dip and over the top. 1010-1190 fade to Home. The small flash is left out; it can come back as one faint blink on landing.
+It touches no letter: at least 3.5 px clear all the way at 320, 360, 390 and 430 wide, 5.6 px clear of the mark. Size goes from 2.3 to 1 along the way. 1010-1190 fade to Home. No flash; it can come back as one faint blink on landing.
 Home late: the finished name waits, still. Reduced motion: name with its dot, still, then a short fade.
 
-**Loader.** Ideas: (1) the dot walks round the template, (2) the dot moves inside the P, (3) a short line slides under the template. Picked 1. Ideas 2 and 3 were judged on paper only, not drawn as frame strips.
-- A still picture, and the lime 4:5 dot of the i walking round it: one side, a short rest, the next. 4.4 s a round, curve (.6,0,.2,1) per side. CSS, transform only; opacity for the 0.24 s fade in.
-- Open: the tapped cover is at once where the page will show it, 250 wide; dot 9 wide, 13 px outside. When the page is ready only the dot and caption go. The cover does not move.
-- List: a plain slide with the mark, 88 wide. Export: the slide being made, 112 wide, with the real "Slide 3 of 7". Save: the cover, 88 wide. Small, 16 to 40 wide: a thin outline and the dot.
-- Kept: nothing before 0.4 s, then at least 0.3 s; brief's captions; plain error without caption; line at the top. Round 2's end beats (0.43 s) are gone. Reduced motion: the dot rests and fades slowly.
+**Loader: the cover comes forward, then a light on its edge.** Three ideas drawn, 12 frames each at phone size:
+- A, light on the edge: kept. Calm, no stops, and the cover stays the hero.
+- B, a light sliding on a line under the cover: lost, it could be any app. Its first half, the cover coming forward, is kept.
+- C, a soft glow breathing behind the cover: lost, heavy, and it greys the ground behind the caption.
+- Colour: lime with a pale head. The Line's colours were drawn too; round a colourful cover they compete with it.
 
-**A build needs:** opening through the browser's own animations (`element.animate`), not a frame loop; the cover drawn before the heavy work starts; captions cannot change while the page is stuck, the dot can.
+| Part | Numbers |
+|---|---|
+| Cover comes forward | from its place in the list to its place on the page, 360 ms, curve (.3,.05,.1,1), `transform` from the top left corner. The one in the list hides. Ground fades in 0-200 ms, bars 140-360 ms |
+| Light | from 0.4 s, fades in 400 ms. 2 px wide, 3 px outside the cover so it reads on pale covers too, on a still ring of white at 10%. 3.6 s a round, bright head, tail about 40% of the round |
+| Even speed | a turning layer 1.68 times the cover's width in a rounded clipped box. 40 angle steps in `@keyframes turn`, worked out for a 4:5 slide with corners of 6.4% of its width, so the light keeps one speed along sides and corners. Another shape needs its own steps |
+| End | light and caption fade in 240-400 ms; the page can already be used. The cover never moves or changes |
+| Caption | 15 px, weight 450, 22 px under the cover. Changes by fading only: 220 out, 360 in |
+
+- List: a plain slide with the mark, 128 wide, same light. Export: the slide being made, 128 wide, real "Slide 3 of 7". Save: no new picture; the light goes round the first finished slide already on the sheet, the caption takes the buttons' place. Small, 16 to 40 wide: a plain slide with the light on its edge, 1.5 px.
+- Kept: nothing before 0.4 s, then at least 0.3 s; plain error without caption; line at the top for other screen changes, NOT when a template opens (one moving thing is enough).
+- Reduced motion: no gliding, the page fades in 160 ms; the light is a still ring that slowly fades up and down (3 s).
+
+**A build needs:** the opening and the gliding through the browser's own animations; the cover's first frame on screen BEFORE the heavy page work starts; the list left in place under the page until 380 ms; solid lime values with alpha if old WebViews lack `color-mix`; captions cannot change while the page is stuck, the light can.
 
 **Checked, desktop Chromium**
 | Check | Result |
 |---|---|
-| Page blocked for 2 s | dot kept moving: 113 different frames, longest gap 33 ms; at 6x CPU slowdown 114, 17 ms |
+| Page blocked 2 s during the light | 111 to 112 different frames, longest gap 17 ms, two runs; same at 6x CPU slowdown |
+| Page blocked 350 ms during the gliding | 20 to 21 different frames, longest gap 17 to 33 ms, two runs; same at 6x |
 | Cover before and after the page is ready | same place and size at 320, 390, 1280 |
-| Launch frame = start of the opening | same pixels at 390; at 320 and 1280 up to 139 pixels differ by 1 or 2 steps of 255 |
+| 0.3 s wait | no light, no caption |
+| Widest caption | 249 px, one line at 320 |
+| Mark in the launch frame = mark in the opening | same pixels at 320, 390, 1280 |
 | Sideways scroll, page errors, outside requests at 320, 390, 1280 | none |
-| Open, export and save run to the end | pass |
+| Reduced motion (loader, opening), failure when opening, slow Home | looked at, fine |
+| Failure of list, export and save | plain error, no light, no caption (checked by script) |
 
-Not checked: a real phone; reduced motion, forced failures and slow Home by eye after the rewrite; the walk round the slide as a full frame strip; the opening at 6x slowdown.
-Question: Line or Dot? Recommended: Dot. It finishes the name, and the same dot then appears in every wait.
+Not checked: a real phone; the light over real, heavy page building.
+Question: Line or Dot? Recommended: Dot. It finishes the name.
 
 ## Round 2, REPLACED by round 3 (owner's word on round 1: hologram over logo and name; the loader "has nothing in it"; "mediocre")
 **Overrides the brief:** gradients and light in the opening, a foil edge in the loaders, the opening's moves, the blank Swipe slab and its 40x50 size, the lockup scaled up 1.36 in the opening.
