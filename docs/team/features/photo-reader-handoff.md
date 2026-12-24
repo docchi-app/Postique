@@ -1,38 +1,36 @@
-# Photo reader (slice 5a): handoff. NOT finished: steps 1 and 2 done, 3 nearly, 4 not met, 5 and 6 not started
-Branch `feat/photo-reader`. Nothing in the live app calls it. Small exports only in `clear.ts` (`frameOf`), `compile.ts` (`slideNow`, which `partsNow` now uses) and `parts.ts` (`isWhite`).
-- `price.ts`: the faces of one slide, each photo cropped by the app's own `cropFor` + `findPlace`, prints moved by `clearJoins`.
-- `arrange.ts`: `arrange(tpl, seq, shots)` starts from the own order; a move must take away a real fault and add none of any kind. `was`/`left` list the faults for 5b. Guards, never a reason to move: unsure face boxes, and how much of the photos is cut off.
-- `forCrop` is NOT used by `arrange`, and still has to be removed or proved (step 5).
-- Decided by the lead: `arrange` is only for the person's own photos; a design's own samples are never reordered.
+# Photo reader (slice 5a): handoff. Steps done; code review not run
+Branch `feat/photo-reader`. Nothing in the live app calls `arrange` or `read.ts`. But `place.ts` and `clear.ts`, which the live app uses, are faster now, so a merge does ship that change.
+- `price.ts`: the faces of one slide, cropped by the app's own code. `arrange.ts`: `arrange(tpl, seq, shots)` starts from the person's own order; a move must take away a real fault and add none of any kind. `was`/`left` list the faults for 5b.
+- Lead's decisions: only a person's own photos are arranged, never a design's samples; `group` is marked only in two-cities (her, them). The other design files are identical to main.
+- `forCrop` (a guessed head for people seen from behind) is removed: on hold-my-hand and two-cities it was nearly the same, once feet were cut closer.
 
-## Done
-1. Count. The picture's count also counted photos drawn blurred (grounds and repeats), which show no face; `noteCover` files a blurred copy under its original. `Rec.soft` (luma.ts, read by the test only) marks them. Unsure boxes also no longer make a sure face "far behind" (price.ts). Then no COUNT line in all 14 designs x 10 sets, before and after. Sea-line and two-cities (set 3) were false alarms.
-2. Groups. Optional `group` on a photo, contact, strip or grid. It draws nothing: the design files are otherwise the same data (compared), but no before/after pictures were compared. Unmarked spots are one free group, and only they use the tray. Unit test added.
-   Marked: two-cities (her, them), new-keys (dining, bedroom, porch), dabba (each day's dish), december-kept (each week), didi-ki-shaadi (haldi, mehndi, Mummy, phere), hold-my-hand (school, rock, water), just-one-photo (not ready, blinked, thumb, this one), sea-line (sunset, lights, chai), six-yards (loom, Rani), two-days-udaipur (Saturday, chai, Sunday), window-seat (early, lunch, sunset).
-   Not marked: her-hands, one-long-sentence, since-1987. The marks beyond two-cities and new-keys are the builder's judgement: the lead should look, since each one leaves more faults in place.
-   Rule 5 (no photo in two large spots) is no longer tested for designs with a marked large spot: a six-yards large spot may now have to repeat.
-
-## Faults, all 14 designs, before -> after (cut / join / word), corrected count, groups on, MOST = 30
-| set | by eye | by the finder | slowest ms |
+## Faults, all 14 designs, before -> after (cut / join / word)
+| set | by eye | by the finder | slowest ms, cold |
 |---|---|---|---|
-| 1 | 8/12/2 -> 8/12/2 | same | 215 |
-| 3 | 5/9/2 -> 5/7/2 | same | 869 |
-| 8 | 0/5/0 -> 0/2/0 | same | 2857 |
-| 20 | 8/6/0 -> 8/5/0 | 4/5/0 -> 2/4/0 | 909 |
-| dark | 0/2/2 -> 0/2/2 | same | 1260 |
-| group | 54/20/0 -> 54/12/0 | 3/7/0 -> 3/1/0 | 514 |
-| wide | 16/19/3 -> 14/11/2 | 6/11/1 -> 2/4/0 | 276 |
-| upright | 0/8/2 -> 0/3/1 | 8/8/3 -> 5/3/1 | 4063 |
-| screenshots | 2/8/1 -> 2/5/1 | 2/6/1 -> 2/3/1 | 1800 |
-| same moment | 4/8/2 -> 1/1/0 | 4/9/1 -> 1/2/0 | 2199 |
+| 1 | 8/12/2 -> 8/12/2 | same | 109 |
+| 3 | 5/9/2 -> 3/5/2 | same | 232 |
+| 8 | 0/5/0 -> 0/1/0 | same | 185 |
+| 20 | 8/6/0 -> 6/1/0 | 4/5/0 -> 0/0/0 | 136 |
+| dark | 0/2/2 -> 0/1/0 | same | 347 |
+| group | 54/20/0 -> 51/11/0 | 3/7/0 -> 0/0/0 | 158 |
+| wide | 16/19/3 -> 14/8/2 | 6/11/1 -> 1/1/0 | 158 |
+| upright | 0/8/2 -> 0/0/0 | 8/8/3 -> 2/0/0 | 266 |
+| screenshots | 2/8/1 -> 1/4/0 | 2/6/1 -> 1/2/0 | 216 |
+| same moment | 4/8/2 -> 0/1/0 | 4/9/1 -> 0/1/0 | 143 |
 
-Times were taken with two other browsers and, at first, a build running. Groups cost faults: before them, upright ended 0/0/0, 20 at 6/1/0 and wide at 14/6/2 by eye.
-3. Never worse: true by the finder everywhere. By eye two are worse, both two-days-udaipur, faces the finder missed: group cut 6 -> 7, wide cut 2 -> 3.
+Worse by eye, faces the finder missed: wide set, didi-ki-shaadi cut 3 -> 4, two-days-udaipur cut 2 -> 3.
 
-## Left for 5a
-4. Time. Goal 0.5 s, not met. Slowest: two-days-udaipur, about 50 ms for each slide worked out in full (8 photos: 51 slides = 2.6 of 2.7 s; the quick look at all spots is 0.07 s). Most likely `clearJoins` moving a print (clear.ts); not profiled. `MOST` in arrange.ts caps those slides: at 12, still 1.0-1.9 s and set 8 lost its gain (5 joins left). So a cap alone does not do it: make one slide cheaper, or pass over slides whose photos did not change group of faults.
-5. `forCrop`. 6. The labelled sheet: no Indian faces, no animals. Not started.
-7. Passed: `npx tsc -b` (`tsc -p .` checks nothing here), vite build, arrange tests 8 of 8, check.mjs. NOT run on this version: judge.mjs, live pictures before/after, code review.
-Run: `node qa/design-engine/arrange-sets.mjs <folder>`, about 30 s; `own()` and `sheet()` in arrange-sets.ts still compare own samples and can go.
-## For 5b
-Ranking designs by `left`, a worker, timing at 6x slowdown, wiring.
+## Speed: slowest 5.55 s -> 0.35 s, one page, nothing else running
+The time was in `harmOf` (place.ts), asked by `clearJoins` for every trial move. Now: the telling points first with an earlier stop, a sparse first look that sets a limit, and `placeOnce`, which remembers answers. `MOST` stays 30: 20 left more faults, 45 gained nothing. Not timed on a phone or at 6x slowdown.
+Same results: 140 cases (14 designs x 10 sets, two orders each): boxes, part places and orders identical. 2,800 random `findPlace` cases also identical, run before `placeOnce` and a last small tidy of the loop.
+
+## Checked
+tsc -b, vite build, arrange tests 7 of 7, check.mjs. Strips of all 14 with own samples, and with those samples as files, pixel-identical to main. judge.mjs: same verdicts and measures as main for every file; two runs in parallel timed out loading the page and matched when run again.
+
+## Picture sheet
+Branch design/photo-reader, `photo-order-sheet/` (5 pictures and the script). Upright: some are wide samples cut to upright. The two designs with the biggest gain are shown, so it is not an average.
+Better: wide, upright, mixed. Mixed result: group photos (still many cut faces, and in two-days-udaipur the chai print turns into a blurred repeat). About the same: 3 photos in dabba.
+
+## Left / for 5b
+Code review. A repeat blurred by a move is not counted as a fault. Date, light and look-alike limits are not tested on real files. Ranking designs by `left`, a worker, timing at 6x slowdown, wiring.
+Run: `node qa/design-engine/arrange-sets.mjs`, about 30 s.
