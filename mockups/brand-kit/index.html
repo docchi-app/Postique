@@ -48,11 +48,13 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 .tab.lt{background:#eee;color:#222}
 .wm{display:block;fill:var(--bone)}.wm .d{fill:var(--sig)}.wm.b .d{fill:var(--bone)}
 /* opening */
-.splash{position:absolute;inset:0;z-index:20;overflow:hidden}.ink{position:absolute;inset:0;background:var(--ink0)}
-.lk{--s:1.16;position:absolute;left:50%;top:50%;width:0;height:0}.lk .lm{position:absolute;left:calc(var(--s)*-64px);top:calc(var(--s)*-114px);width:calc(var(--s)*128px);height:calc(var(--s)*128px)}
-.lk .wm,.ln{position:absolute;left:calc(var(--s)*-88px);top:calc(var(--s)*1.54px);width:calc(var(--s)*176px);height:calc(var(--s)*35.46px)}.lk.nodot .wm{--dot:transparent}.lk.bare .wm{opacity:0}
-.fd{position:absolute;left:0;top:0;background:var(--sig);will-change:transform}
-.ln{overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%}.ln i{position:absolute;left:0;top:-30px;width:13px;height:96px;will-change:transform;background:linear-gradient(90deg,#FF5FC400,#FF4FBE 16%,#6E4BFF 40%,#fff 44%,#fff 58%,#12BFFF 62%,#1FE79A 86%,#2CF0A000)}
+.splash{position:absolute;inset:0;z-index:20;overflow:hidden;cursor:pointer}.ink{position:absolute;inset:0;background:var(--ink0)}
+.c0{position:absolute;left:50%;top:50%;width:0;height:0}.c0 .bx{position:absolute;overflow:hidden}.wd,.mk0{position:absolute;display:block;fill:var(--bone);overflow:visible}.one,.two2,.pl{position:absolute;left:0;top:0;transform-origin:0 0}.two2,.tile{opacity:0}
+.fd{position:absolute;left:0;top:0;width:16px;height:20px;transform-origin:0 0;background:var(--sig)}.tile{position:absolute;left:0;top:0}.tile i{position:absolute;left:0;top:0;background:var(--accent);transform-origin:0 0}
+/* until it starts, only the mark is drawn: the phone's own launch frame */
+.splash:not(.began) :is(.out,.pl,.fd){visibility:hidden}
+.fsb{display:none}#opw.full{position:fixed;inset:0;z-index:99;background:var(--ink0)}.full .phone{width:100%;max-width:none;height:100%;border:0;border-radius:0}
+.full.done .fsb{display:flex;gap:10px;position:absolute;left:0;right:0;bottom:78px;justify-content:center;z-index:30}.fsb button{box-shadow:0 6px 24px #000a}
 /* route bar */
 .route{position:absolute;left:0;top:0;height:2px;width:100%;background:var(--sig);transform-origin:0 0;transform:scaleX(0);opacity:0;z-index:15;pointer-events:none}
 /* loader: a still picture and one light going round its edge. Only a turning layer (transform) and a fade (opacity) move. */
@@ -76,11 +78,11 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 /* the app */
 .scr{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column}
 .scroll{overflow-y:auto;flex:1;padding:0 16px 20px;overscroll-behavior:contain;scrollbar-width:none}
-.hd{display:flex;align-items:center;justify-content:space-between;padding:12px 0}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
 .rnd{width:44px;height:44px;border-radius:50%;background:var(--raised);display:grid;place-items:center;flex:none}
-.starts{display:grid;grid-template-columns:1.56fr 1fr;gap:10px}
-.start{border-radius:18px;padding:14px;min-height:94px;font-weight:650;font-size:16px;line-height:1.3;background:var(--accent);color:#0b0b0c}.start small{display:block;font-weight:400;font-size:13px;margin-top:4px}
-.start.sg{background:#1a1c14;color:var(--text);border:1px solid #2f3420;font-size:14px;align-content:end;display:grid}
+.starts{display:grid;grid-template-columns:1.55fr 1fr;gap:10px;margin-top:4px}
+.start{border-radius:20px;padding:12px 14px;min-height:94px;font-weight:650;font-size:17px;line-height:21px;background:var(--accent);color:#0b0b0c}.start small{display:block;font-weight:400;font-size:13px;line-height:18px;margin-top:2px}
+.start.sg{background:#1a1c14;color:var(--text);border:1px solid #2f3420;font-size:15px;line-height:19px;align-content:center;gap:4px;display:grid}
 .pc{display:grid;grid-template-columns:1fr 1fr;background:var(--raised);border-radius:26px;padding:4px;margin:16px 0}
 .pc button{min-height:44px;border-radius:22px;text-align:center;color:var(--muted);font-weight:600}.pc small{font-weight:400;margin-left:5px}.pc [aria-pressed=true]{background:var(--text);color:#0b0b0c}
 .sec{display:flex;justify-content:space-between;font-weight:600;font-size:15px;margin:4px 0 14px}
@@ -108,6 +110,10 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 <div class="ctl"><span>Accent on the brand pieces</span><div class="seg" id="acc"><button aria-pressed="true" data-v="lime">App's lime</button><button aria-pressed="false" data-v="orange">Brief's orange</button></div></div></header>
 <nav aria-label="Sections"><div class="wrap"><a href="#opening">Opening</a><a href="#walk">Walk through</a><a href="#loaders">Loaders</a><a href="#icon">Icon</a><a href="#choices">Choices</a></div></nav>
 <main class="wrap">
+<section id="opening"><h2>Opening</h2><p class="sub">The mark turns into the name. The name folds into the dot on its i. The dot dips, jumps, pulls Home up behind it and opens into your “Start with your photos” button.</p>
+<div class="duo"><div id="opw"><div class="phone" id="op"></div><div class="fsb"><button class="btn" id="again">Play again</button><button class="btn" id="shut">Close</button></div></div><div class="panel"><div class="row" style="gap:10px"><button class="btn" id="replay">Play again</button><button class="sec2" id="big">Full screen</button></div>
+<label class="sw"><input type="checkbox" id="slowmo">Half speed</label><label class="sw"><input type="checkbox" id="slowhome">Slow phone (Home is late, the phone is busy)</label><label class="sw"><input type="checkbox" class="rmsw">Reduced motion</label>
+<button class="sec2" id="still">Show only the phone's own launch frame</button><p class="log" id="oplog" role="status"></p></div></div></section>
 <section id="icon"><h2>Icon</h2><p class="sub">On an Android phone the shape is cut by the phone, which also zooms in on the middle. That is why the mark looks bigger there than on an iPhone.</p>
 <div class="row" style="margin:16px 0"><div class="ctl"><span>Shape</span><div class="seg" id="shape"><button aria-pressed="false" data-v="round">Circle</button><button aria-pressed="true" data-v="squircle">Squircle</button><button aria-pressed="false" data-v="square">Rounded square</button></div></div>
 <div class="ctl"><span>Wallpaper</span><div class="seg" id="wall"><button aria-pressed="true" data-v="">Dark</button><button aria-pressed="false" data-v="light">Light</button></div></div>
@@ -118,10 +124,6 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 <h3>Browser tab, real size</h3><p class="sub" style="margin-bottom:12px">The chip is left out at 32 px and below.</p><div class="row" id="fav"></div>
 <h3>Wordmark and lockup</h3><div class="two"><div class="field"><svg class="wm" style="width:220px"><use href="#wm"/></svg></div><div class="field" id="lock"></div></div>
 </section>
-<section id="opening"><h2>Opening</h2><p class="sub" id="opsub"></p>
-<div class="duo"><div class="phone" id="op"></div><div class="panel"><div class="ctl"><span>Which opening</span><div class="seg" id="opk"><button aria-pressed="true" data-v="line">Line</button><button aria-pressed="false" data-v="dot">Dot</button></div></div><button class="btn" id="replay">Play again</button>
-<label class="sw"><input type="checkbox" id="slowmo">Slow motion (quarter speed)</label><label class="sw"><input type="checkbox" id="slowhome">Home is slow to load (the name waits)</label><label class="sw"><input type="checkbox" class="rmsw">Reduced motion</label>
-<button class="sec2" id="still">Show only the phone's own launch frame</button><p class="log" id="oplog" role="status"></p></div></div></section>
 <section id="walk"><h2>Walk through</h2><p class="sub">Tap Creator to load the list, tap a template to open it, then Preview, Save to phone, Make 7 files and Download. Start with your photos works too.</p>
 <div class="duo"><div class="phone" id="app"><div class="route" id="route"></div></div><div class="panel">
 <div class="ctl"><span>How long each wait takes</span><div class="seg" id="wait"><button aria-pressed="false" data-v="300">0.3 s</button><button aria-pressed="false" data-v="1000">1 s</button><button aria-pressed="true" data-v="4000">4 s</button><button aria-pressed="false" data-v="8000">8 s</button></div></div>
@@ -141,11 +143,11 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 <h3>All captions</h3><div class="caps" id="caps"></div></section>
 <section id="choices"><h2>Choices</h2><h3>What was fitted to the app</h3><ul class="list">
 <li>Accent is the app's lime, because the brief says an accent the app already has wins. Side by side with the off-white mark, lime is exactly as bright, so only its colour sets it apart. Orange separates more.</li>
-<li>Your words on rounds 1 and 2 win over the brief: the opening is one line or one dot, and a wait is one thin light. The icon stays flat.</li>
+<li>Three ways to end the opening were drawn and compared frame by frame. A round window: any app could have it, and it tinted Home. A 4:5 window: hard edges cut the cards. The dot flying off: clean, but the dot was gone. The one kept makes the dot your main button.</li>
+<li>Home is never dimmed during the opening. It comes up from the bottom edge in full colour, pulled by the dot.</li>
+<li>If the brand accent is orange, the dot turns lime while it dips, because your button is lime.</li>
 <li>Three loader ideas were drawn and compared frame by frame: a light on the edge of your template, a light sliding on a line under it, and a soft glow breathing behind it. The first won. The line looked like any other app, and the glow was heavy and smudged the words. The template also comes forward from the list by itself, so nothing jumps.</li>
 <li>The line at the top no longer shows when a template opens. The light is enough.</li>
-<li>The mark and name in the opening are 16% larger. At that size the name is too wide for the circle Android gives the first frame, so the phone shows the mark first and the name fades in under it.</li>
-<li>The small camera flash is left out. It can come back as one faint blink when the dot lands.</li>
 <li>Text is Geist, the font the app already uses.</li>
 <li>The caption change due at 5.5 s is skipped, because the switch at 6 s would replace it after half a second.</li>
 <li>Arranging your photos keeps its own screen, words and Stop button.</li>
@@ -153,12 +155,9 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 <li>Only four waits change: the template list, opening a template, export and save. Every other wait stays as it is today.</li>
 <li>“Made with Postique” on finished posts is not touched.</li></ul>
 <h3>Questions for you</h3><ol class="list">
-<li>Which opening: Line or Dot? Suggested: Dot. It finishes your name.</li>
-
-<li>Lime or orange? Suggested: lime, as your brief's rule says.</li>
-<li>The logo at the top of Home is drawn here with the new wordmark, but it is not in your brief's list of changes. The same goes for the small icon on notifications. Change both too? Suggested: yes, or the old and new logos meet when the opening ends.</li>
-<li>May the new icon and opening replace the old picture files in the app? Suggested: yes. The full list is in the spec.</li>
-<li>Captions exist in English only. Suggested: in Hindi, show the app's plain Hindi words until you write Hindi captions.</li></ol></section>
+<li>The opening: yes, or what should change?</li>
+<li>Lime or orange? Suggested: lime. The dot becomes your lime button, so it stays one colour all the way.</li>
+<li>May the new brand replace the old icon, the opening picture files, the logo at the top of Home and the small notification icon? Suggested: yes to all four, or the old and new logos meet when the opening ends.</li></ol></section>
 </main>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="wm"><path d="M68.6 189.2V-527.2H195L208.3 -444.4H216.6Q254.4 -496.7 307.7 -517.9Q360.9 -539.2 423.6 -539.2Q504.9 -539.2 566.2 -509.3Q627.4 -479.4 661.9 -418.4Q696.4 -357.4 696.4 -264Q696.4 -170.6 662.3 -109.2Q628.2 -47.8 568.5 -17.9Q508.8 12 430.6 12Q391.7 12 354.5 3.5Q317.4 -4.9 286.2 -22Q255 -39 232.7 -65H225.3V189.2ZM382.7 -112.7Q432.2 -112.7 466.4 -130.2Q500.5 -147.6 518.6 -179.8Q536.7 -211.9 536.7 -255.8V-271.4Q536.7 -316.3 518.6 -348.5Q500.5 -380.6 465.6 -397.6Q430.7 -414.5 381.2 -414.5Q331.7 -414.5 296.4 -397Q261 -379.4 242.7 -346.6Q224.3 -313.9 224.3 -267.8V-260.2Q224.3 -226 234.8 -198.4Q245.3 -170.7 265.8 -152Q286.3 -133.3 315.7 -123Q345 -112.7 382.7 -112.7ZM1103 12Q1000.2 12 925.4 -18.9Q850.7 -49.8 810.3 -111.2Q770 -172.6 770 -264Q770 -356.2 810.3 -417.3Q850.7 -478.4 925.4 -508.8Q1000.2 -539.2 1103 -539.2Q1205.7 -539.2 1280.5 -508.8Q1355.3 -478.4 1395.6 -417.3Q1436 -356.2 1436 -264Q1436 -172.6 1395.6 -111.2Q1355.3 -49.8 1280.5 -18.9Q1205.7 12 1103 12ZM1103 -102.4Q1157.4 -102.4 1195.8 -120.6Q1234.1 -138.7 1254 -172.7Q1273.8 -206.7 1273.8 -254V-274Q1273.8 -322.1 1254 -355.7Q1234.1 -389.3 1195.8 -407Q1157.4 -424.8 1103 -424.8Q1048.5 -424.8 1010.2 -407Q971.8 -389.3 952 -355.7Q932.1 -322.1 932.1 -274V-254Q932.1 -206.7 952 -172.7Q971.8 -138.7 1010.2 -120.6Q1048.5 -102.4 1103 -102.4ZM1802.9 12Q1744.5 12 1690.1 2.5Q1635.7 -7 1593.2 -26.1Q1550.7 -45.2 1525.8 -75.9Q1500.9 -106.7 1500.9 -149.3Q1500.9 -153.9 1501.3 -157.8Q1501.7 -161.7 1502.7 -165.7H1663.3Q1663 -164 1662.7 -161.1Q1662.3 -158.2 1662.3 -156.2Q1662.5 -133 1682.5 -118.8Q1702.4 -104.7 1734.7 -98.4Q1766.9 -92.1 1803.7 -92.1Q1838.6 -92.1 1872.4 -96.1Q1906.3 -100 1928.1 -111.6Q1949.9 -123.1 1949.9 -146.8Q1949.9 -171.3 1924.1 -181.9Q1898.4 -192.5 1851.9 -198.5Q1805.4 -204.4 1742.6 -213Q1695.9 -219.8 1655.6 -230.7Q1615.3 -241.6 1584.6 -259.3Q1553.9 -277 1536.9 -304.9Q1519.8 -332.9 1519.8 -373.5Q1519.8 -418.5 1541 -449.8Q1562.1 -481.2 1600.8 -500.9Q1639.4 -520.7 1693.1 -529.9Q1746.7 -539.2 1811.7 -539.2Q1869.3 -539.2 1919.4 -530Q1969.5 -520.9 2007.7 -502.1Q2045.9 -483.3 2067.9 -455.1Q2089.9 -426.9 2089.9 -389.6Q2089.9 -385.8 2089.9 -382.1Q2089.9 -378.3 2088.9 -374.8H1928.8V-379.7Q1928.8 -399.7 1911.8 -411.7Q1894.7 -423.7 1868.1 -429.4Q1841.4 -435.1 1810.3 -435.1Q1798.9 -435.1 1776.7 -434.2Q1754.5 -433.3 1731.4 -429.1Q1708.3 -425 1692.3 -416Q1676.3 -407 1676.3 -390.1Q1676.3 -369.4 1701.2 -359.4Q1726.1 -349.4 1766.5 -344.4Q1806.9 -339.5 1853.9 -333.1Q1903.8 -326.8 1949.6 -317.9Q1995.4 -309 2030.5 -291.7Q2065.6 -274.3 2086 -244.3Q2106.3 -214.3 2106.3 -165.6Q2106.3 -115.5 2085.1 -81.4Q2063.9 -47.2 2024.2 -26.6Q1984.5 -6 1928.5 3Q1872.5 12 1802.9 12ZM2430.7 12Q2369.7 12 2330.2 -3.6Q2290.7 -19.1 2271.7 -56.4Q2252.7 -93.7 2252.7 -159.1V-412.8H2150.9V-527.2H2257.8L2289.3 -682.5H2409.4V-527.2H2554.2V-412.8H2409.4V-178.7Q2409.4 -141.3 2423.9 -121.8Q2438.4 -102.4 2486.5 -102.4H2554.2V-5.4Q2540.2 -0.4 2517.5 3.7Q2494.8 7.8 2471.5 9.9Q2448.2 12 2430.7 12ZM2645.6 0V-527.2H2802.3V0ZM3369 189.2V-65H3361.6Q3339.6 -39 3308.4 -22Q3277.2 -4.9 3240 3.5Q3202.9 12 3163.7 12Q3085.5 12 3025.8 -17.9Q2966.1 -47.8 2932 -109.2Q2898 -170.6 2898 -264Q2898 -357.4 2932.4 -418.4Q2966.9 -479.4 3028.2 -509.3Q3089.4 -539.2 3170.8 -539.2Q3233.5 -539.2 3286.8 -517.9Q3340.1 -496.7 3378 -444.4H3386.2L3399.3 -527.2H3525.7V189.2ZM3211.6 -112.7Q3249.3 -112.7 3278.7 -123Q3308 -133.3 3328.5 -152Q3349 -170.7 3359.5 -198.4Q3370 -226 3370 -260.2V-267.8Q3370 -313.9 3351.7 -346.6Q3333.3 -379.4 3298.4 -397Q3263.4 -414.5 3213.2 -414.5Q3163.7 -414.5 3129.2 -397.6Q3094.6 -380.6 3076.1 -348.5Q3057.7 -316.3 3057.7 -271.4V-255.8Q3057.7 -211.9 3075.7 -179.8Q3093.8 -147.6 3128.4 -130.2Q3162.9 -112.7 3211.6 -112.7ZM3865.3 12Q3753.6 12 3696.4 -41.3Q3639.3 -94.6 3639.3 -204.3V-527.2H3796V-228.9Q3796 -197.7 3804.7 -175.3Q3813.4 -152.9 3829.7 -139.1Q3846 -125.3 3869.3 -119Q3892.7 -112.7 3921.6 -112.7Q3963.8 -112.7 3999.9 -129.9Q4036 -147.2 4058.2 -177.9Q4080.3 -208.6 4080.3 -249.2V-527.2H4237V0H4110.6L4099.5 -89.1H4090.5Q4062.7 -51 4025.5 -29.1Q3988.2 -7.2 3947.1 2.4Q3906 12 3865.3 12ZM4672.8 12Q4568.4 12 4492.3 -17.4Q4416.2 -46.8 4374.6 -107.9Q4333 -169 4333 -263.2Q4333 -355.4 4373.7 -416.9Q4414.4 -478.4 4489.6 -508.8Q4564.8 -539.2 4666.7 -539.2Q4773.7 -539.2 4847.7 -509Q4921.7 -478.9 4959.7 -419.8Q4997.6 -360.8 4997.6 -274.2V-228.3H4497.3Q4500.1 -182 4522.2 -153.4Q4544.3 -124.9 4583.8 -112.1Q4623.3 -99.3 4676.4 -99.3Q4700.1 -99.3 4726.8 -104.6Q4753.4 -109.8 4776.8 -119.9Q4800.3 -130 4816.1 -145.7Q4831.9 -161.5 4834.3 -183.3H4994.3Q4994.3 -141.1 4972 -105.2Q4949.8 -69.3 4907.7 -43.1Q4865.7 -16.9 4806.1 -2.5Q4746.6 12 4672.8 12ZM4497.5 -322.5H4831.2Q4831.2 -348.9 4818.9 -368.6Q4806.6 -388.3 4784.4 -401.5Q4762.3 -414.7 4733.1 -421.3Q4704 -427.9 4670.5 -427.9Q4621 -427.9 4583.6 -415.6Q4546.1 -403.3 4524.3 -379.5Q4502.5 -355.7 4497.5 -322.5Z"/><rect class="d" x="2645.6" y="-803.9" width="156.7" height="195.9" style="fill:var(--dot,var(--sig))"/></g></defs></svg>
 <script>
@@ -222,29 +221,89 @@ const face=(k,t,n=1)=>k==='gallery'?`<span class="blank">${mark({bg:0,chip:0})}<
 const I={gear:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></svg>',note:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',grid:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>'};
 const cards=k=>T[k].map((t,i)=>`<button class="card" data-t="${k}:${i}">${post(t)}<b>${t[0]}</b><em>${t[1]}</em><small>${t[2]}</small></button>`).join('');
 const homeHTML=k=>`<div class="scr"><div class="scroll"><div class="hd">${wm(118)}<span class="rnd">${I.gear}</span></div><div class="starts"><button class="start" data-a="photos">Start with your photos<small>We make the post</small></button><span class="start sg">${I.note}Start with a song</span></div><div class="pc"><button data-k="Personal" aria-pressed="${k==='Personal'}">Personal<small>49</small></button><button data-k="Creator" aria-pressed="${k==='Creator'}">Creator<small>15</small></button></div><div class="sec">Pick a template. Add your photos. Post.</div><div class="grid">${cards(k)}</div></div><div class="bar"><span class="on">${I.grid}Templates</span><span>${I.note}Music</span></div></div>`;
-/* opening: one mover, everything else still. Positions are worked out once, then the browser plays them (transform and opacity only). */
-const op=$('#op'),SZ=1.16,NW=176*SZ,K=NW/4929,NH=993.1*K;let opRun=0,opener='line';
-const lock=nodot=>`<div class="splash"><div class="ink"></div><div class="lk${nodot?' nodot':''}">${mark({bg:0,chip:0,cls:'lm'})}${wm(NW)}</div></div>`;
-const LETTERS=()=>'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="68.6 -803.9 4929 993.1">${$('#wm').innerHTML}</svg>`)+'")';
-/* the dot's path, measured from the middle of the screen: in from the top left, down into the dip beside the name, up and over the letters without touching one, down onto the i, two small bounces. Three joined curves; speed changes smoothly along them. */
-const DOTMS=900,LANDMS=690,REST=[2723.95-68.6,97.95].map((v,i)=>i?v*K+37*SZ-NH:v*K-NW/2);
-function dotPath(W,H){const[lx,ly]=REST,z=SZ,D=[-120*z,27*z],C=[-58*z,-13.5*z],A=[-W/2-12,-H*.46],pts=[];
- const cub=(a,b,c,d,v0,v1)=>{for(let i=pts.length?1:0;i<=60;i++){const u=i/60,q=1-u,f=n=>q*q*q*a[n]+3*q*q*u*b[n]+3*q*u*u*c[n]+u*u*u*d[n];pts.push([f(0),f(1),v0+(v1-v0)*(u*u*(3-2*u))])}};
- cub(A,[A[0]+22,A[1]*.45],[D[0]-26*z,D[1]],D,.8,.62);cub(D,[D[0]+14*z,D[1]],[C[0]-34*z,C[1]],C,.62,.36);cub(C,[C[0]+36*z,C[1]],[lx-1*z,ly-15*z],[lx,ly],.36,.5);
- const T=[0];for(let i=1;i<pts.length;i++)T.push(T[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])*2/(pts[i][2]+pts[i-1][2]));const full=T.at(-1);dotPath.marks=[T[60],T[120],full].map(v=>v/full*LANDMS);
- return t=>{if(t<LANDMS){const w=t/LANDMS*full;let i=1;while(T[i]<w)i++;const u=(w-T[i-1])/(T[i]-T[i-1]);return[0,1].map(n=>pts[i-1][n]+(pts[i][n]-pts[i-1][n])*u)}
-  let q=t-LANDMS;for(const[h,d]of[[10,130],[3.4,75]]){if(q<d){const u=q/d;return[lx,ly-4*h*u*(1-u)]}q-=d}return[lx,ly]}}
-function native(){opRun++;op.innerHTML=homeHTML('Personal')+lock(opener==='dot');$('.lk',op).classList.add('bare');$('#oplog').textContent='The phone draws only the mark, before the app has started. The mark never moves; the name fades in under it.'}
-function play(){const id=++opRun,rate=$('#slowmo').checked?.25:1,rm=RM(),slow=$('#slowhome').checked,dot=opener==='dot';op.innerHTML=homeHTML('Personal')+lock(dot&&!rm);
- const s=$('.splash',op),lk=$('.lk',s),run=(e,k,o)=>{const a=e.animate(k,{fill:'both',...o});a.playbackRate=rate;return a};let len=350;run($('.wm',lk),[{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'});
- if(!rm&&dot){const d=document.createElement('i');d.className='fd';d.style.cssText=`width:${156.7*K}px;height:${195.9*K}px`;lk.append(d);const W=op.clientWidth,H=op.clientHeight,at=dotPath(W,H),k=[];for(let t=0;t<=DOTMS;t+=7.5){const[x,y]=at(t),u=Math.min(1,t/560),z=1+1.3*(1-u)*(1-u);k.push({transform:`translate(${x.toFixed(2)}px,${y.toFixed(2)}px) translate(-50%,-50%) scale(${z.toFixed(3)})`})}run(d,k,{duration:DOTMS,delay:60});len=1010}
- if(!rm&&!dot){const g=document.createElement('div');g.className='ln';g.style.webkitMaskImage=g.style.maskImage=LETTERS();g.innerHTML='<i></i>';lk.append(g);run(g.firstChild,[{transform:'translate(-60px,-12px) rotate(34deg)'},{transform:`translate(${NW+30}px,12px) rotate(34deg)`}],{duration:760,delay:120,easing:'cubic-bezier(.42,.08,.4,.94)'});len=940}
- const t=slow?4000:0,out=run(s,[{opacity:1},{opacity:0}],{duration:180,delay:Math.max(len,t*rate),easing:'cubic-bezier(.4,0,1,1)'});
- $('#oplog').textContent=slow?'Home is slow, so the finished name waits, still.':`${((len+180)/1000).toFixed(2)} s in all${rate<1?', shown at quarter speed':''}.`;
- out.onfinish=()=>{if(id===opRun)s.remove()}}
-const OPS={line:'The mark is there from the first moment and the name joins it. One thin holographic line passes across it, from the top left to the bottom right, once. Then Home.',dot:'The name has no dot on its i yet. The dot comes in from the top left, dips beside the name, swings up over it and bounces to rest on the i. Then Home.'};
-const opsub=()=>{$('#opsub').textContent=OPS[opener]};opsub();
-seg('opk',v=>{opener=v;opsub();play()});$('#replay').onclick=play;$('#still').onclick=native;
+/* opening: one object, the dot, carries the eye from the first frame to Home. Every place is worked out once, then the browser plays it (transform and opacity only), so a busy page cannot stop it. */
+const op=$('#op'),opw=$('#opw'),SETS=$('#wm path').getAttribute('d').match(/M[^M]+/g),LET={p:[0,1],o:[2,3],s:[4],t:[5],i:[6],q:[7,8],u:[9],e:[10,11]};
+const bez=(x1,y1,x2,y2)=>x=>{if(x<=0)return 0;if(x>=1)return 1;let a=0,b=1,u;for(let i=0;i<22;i++){u=(a+b)/2;3*u*(1-u)*(1-u)*x1+3*u*u*(1-u)*x2+u*u*u<x?a=u:b=u}return 3*u*(1-u)*(1-u)*y1+3*u*u*(1-u)*y2+u*u*u};
+const mix=(a,b,u)=>a+(b-a)*u,at=(x,y,sx=1,sy=sx)=>({transform:`translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`});
+/* the dot is a 16 by 20 box, placed by its middle and its size */
+const dotAt=(x,y,w,h)=>at(x-w/2,y-h/2,w/16,h/20);
+const frames=(ms,f)=>Array.from({length:Math.round(ms/8)+1},(_,i)=>f(i*8>=ms?1:i*8/ms));
+/* when each part starts and how long it takes, ms */
+const TM={chip:[0,100],dot:[80,420],name:[100,400],out:[152,350],fold:[800,240],dip:[1090,110],up:[1200,350],words:[1550,100],end:1660};
+const GO=bez(.6,0,.12,1),IN=bez(.55,0,.75,.35),SINK=bez(.4,0,.5,1),TOW=bez(.3,.1,.12,1);
+/* what the stage needs to know: widths, and where the finished dot is, from the middle of the screen */
+function measure(){const W=op.clientWidth,NW=Math.min(268,W*.62),K=NW/4929,M=135/480,x=v=>(v-2533.1)*K,y=v=>(v+264)*K;return{W,H:op.clientHeight,NW,K,M,x,y,dot:[x(2723.95),y(-705.95)],dw:156.7*K,chip:[134*M,207.5*M],cw:52*M,ch:65*M}}
+const word=(g,ls)=>`<svg class="wd" viewBox="68.6 -803.9 4929 993.1" style="left:${g.x(68.6)}px;top:${g.y(-803.9)}px;width:${g.NW}px;height:${993.1*g.K}px"><path d="${[...ls].flatMap(l=>LET[l]).map(i=>SETS[i]).join('')}"/></svg>`;
+/* a box that hides everything past one edge; what is inside slides, the box does not */
+const slot=(g,cls,l,t,w,h,ls)=>`<div class="bx ${cls}" style="left:${l}px;top:${t}px;width:${w}px;height:${h}px"><div style="position:absolute;left:${-l}px;top:${-t}px"><div class="in">${word(g,ls)}</div></div></div>`;
+/* the fold keeps the name's own letter gap on both sides of the stem, so no letter ever touches it */
+const EL=2592,ER=2856,W0E=754;
+function stageHTML(g){const{x,y,M}=g,T=y(-690),B=y(200)-T,w0=x(W0E);
+ return `<div class="splash"><div class="ink"></div><div class="c0"><div class="one">${slot(g,'out',w0,T,x(5010)-w0,B,'ostique')}<div class="pl">${word(g,'p')}</div><svg class="mk0" viewBox="352 272 320 480" style="left:${-160*M}px;top:${-240*M}px;width:${320*M}px;height:${480*M}px"><path fill-rule="evenodd" d="${P}"/></svg></div>
+ <div class="two2">${slot(g,'le',x(60),T,x(EL)-x(60),B,'post')}${slot(g,'ri',x(ER),T,x(5010)-x(ER),B,'que')}${slot(g,'st',x(2600),y(-706),x(2850)-x(2600),y(10)-y(-706),'i')}</div><div class="tile"></div><i class="fd"></i></div></div>`}
+/* part one: the mark turns into the name. Needs nothing from Home. */
+function partOne(g,add){const s=$('.splash',op);s.classList.add('began');const {x,y,M,K}=g,[t0,d]=TM.name,[to,od]=TM.out,[tq,qd]=TM.dot,w0=x(W0E),pw=627.8*K,ph=728*K,px=x(382.5),py=y(-175),far=x(5010)-w0,gap=w0-px-pw/2,c=TM.chip[1];
+ add($('.fd',s),frames(c,u=>{const k=bez(.2,0,.1,1)(u);return dotAt(g.chip[0]+(1-k)*g.cw/2,g.chip[1]+(1-k)*g.ch/2,g.cw*Math.max(k,.001),g.ch*Math.max(k,.001))}),{duration:c,delay:0});
+ /* the mark is drawn to the same bones as the p, so squeezed to its size it is the p */
+ add($('.mk0',s),frames(d,u=>{const k=GO(u);return at(mix(0,px,k),mix(0,py,k),mix(1,pw/(320*M),k),mix(1,ph/(480*M),k))}),{duration:d,delay:t0});
+ /* the letter p travels inside the mark's outline and takes over at the fastest moment, first on top, then alone, so there is never a grey double shape */
+ cutter(add)($('.pl',s),1,t0+150);cutter(add)($('.mk0',s),0,t0+162);
+ add($('.pl',s),frames(d,u=>{const k=GO(u),a=mix(320*M/pw,1,k),b=mix(480*M/ph,1,k);return at(mix(0,px,k)-px*a,mix(0,py,k)-py*b,a,b)}),{duration:d,delay:t0});
+ /* the letters come out from behind the mark: their box follows the mark's right edge, one letter gap away, so nothing sticks to it */
+ add($('.out',s),frames(d,u=>{const k=GO(u);return at(px*k+160*M*mix(1,pw/(320*M),k)+gap-w0,0)}),{duration:d,delay:t0});add($('.out .in',s),frames(od,u=>at(mix(-far,0,GO(u)),0)),{duration:od,delay:to});
+ /* the dot is up beside the bowl before the first letter is out, floats over the letters and lands on its i */
+ const a=g.chip,z=g.dot,b=[a[0]+40,a[1]-26],e=[z[0]+40,z[1]-58],q=bez(.3,0,.3,1);
+ add($('.fd',s),frames(qd,u=>{const v=q(u),w=1-v,f=n=>w*w*w*a[n]+3*w*w*v*b[n]+3*w*v*v*e[n]+v*v*v*z[n],k=mix(1,g.dw/g.cw,v);return dotAt(f(0),f(1),g.cw*k,g.ch*k)}),{duration:qd,delay:tq},1)}
+/* part two: the name folds into the dot; the dot dips, springs up as a 4:5 slide, pulls Home up behind it and opens into the button. Starts only when Home is there to be measured. */
+const cutter=add=>(e,v,t)=>add(e,[{opacity:1-v},{opacity:v}],{duration:1,delay:t,easing:'step-end'});
+function partTwo(g,add){const s=$('.splash',op),h=$('.scr',op),[tf,df]=TM.fold,[td,dd]=TM.dip,[tu,du]=TM.up,[cx,cy]=g.dot,{x,y}=g,o=op.getBoundingClientRect(),cut=cutter(add);
+ cut($('.one',s),0,tf);cut($('.two2',s),1,tf);
+ const wl=x(EL)-x(60),wr=x(5010)-x(ER);
+ add($('.le .in',s),frames(df-40,u=>at(wl*IN(u),0)),{duration:df-40,delay:tf});add($('.ri .in',s),frames(df-40,u=>at(-wr*IN(u),0)),{duration:df-40,delay:tf});
+ add($('.st .in',s),frames(100,u=>at(0,-(y(0)-y(-706)+2)*IN(u))),{duration:100,delay:tf+df-100});
+ /* the dot takes the name in and is a little bigger for it */
+ const k0=g.dw/g.cw,DIP=15;add($('.fd',s),frames(df,u=>{const k=mix(k0,1,IN(u));return dotAt(cx,cy,g.cw*k,g.ch*k)}),{duration:df,delay:tf},1);
+ /* the slide: two round ends and a middle, so its corners stay true at every size */
+ const b=$('.starts .start',h),r=b.getBoundingClientRect(),w=r.width,H=r.height,X=r.left-o.left-op.clientLeft+w/2-g.W/2,Y=r.top-o.top-op.clientTop+H/2-g.H/2,R=parseFloat(getComputedStyle(b).borderRadius)||20,c=R+8,lap=6,mw=w-2*(c-lap),t=$('.tile',s);
+ t.innerHTML=[[c,`${R}px 0 0 ${R}px`],[mw,0],[c,`0 ${R}px ${R}px 0`]].map(([v,rr])=>`<i style="width:${v}px;height:${H}px;border-radius:${rr}"></i>`).join('');
+ const up=bez(.34,0,.3,1.1),grow=bez(.4,0,.3,1),open=bez(.5,0,.16,1),H0=g.ch,W0=g.cw,total=dd+du,shape=ms=>{
+  if(ms<=dd){const k=SINK(ms/dd);return[cx,cy+DIP*k,W0*(1+.1*k),H0*(1-.1*k)]}
+  const u=(ms-dd)/du,j=grow(Math.min(1,u/.72)),hh=mix(H0*.9,H,j),n=open(Math.max(0,(u-.36)/.64));return[mix(cx,X,n),mix(cy+DIP,Y,up(u)),mix(mix(W0*1.1,hh*.8,Math.min(1,u*4)),w,n),hh]};
+ [0,1,2].forEach(i=>add(t.children[i],frames(total,u=>{const[mx,my,W,hh]=shape(u*total),k=hh/H,l=mx-W/2,T=my-hh/2;return i===0?at(l,T,k):i===1?at(l+(c-lap)*k,T,(W-2*(c-lap)*k)/mw,k):at(l+W-c*k,T,k)}),{duration:total,delay:td}));
+ /* square dot to round-cornered slide, and the brand's accent to the button's lime, both while it sinks */
+ cut(t,1,td);add($('.fd',s),frames(dd,u=>{const[mx,my,W,hh]=shape(u*dd);return dotAt(mx,my,W,hh)}),{duration:dd,delay:td},1);add($('.fd',s),[{opacity:1},{opacity:0}],{duration:dd-20,delay:td+10});
+ cut(b,1,tu+du-1);add(t,[{opacity:1},{opacity:0}],{duration:TM.words[1],delay:TM.words[0]},1);
+ /* the ground turns into Home's own while Home is still below the screen, so nothing on Home is ever dimmed */
+ add($('.ink',s),[{opacity:1},{opacity:0}],{duration:dd,delay:td});
+ const sc=$('.scroll',h),bar=$('.bar',h),D=sc.getBoundingClientRect().bottom-r.top+4,go=(e,dy,dl,ms)=>e&&add(e,frames(ms,u=>({transform:`translateY(${(dy*(1-TOW(u))).toFixed(2)}px)`})),{duration:ms,delay:tu+dl});
+ sc.style.overflow='hidden';go(bar,bar.offsetHeight+2,-60,200);
+ go($('.start.sg',h),D,48,380);go($('.pc',h),D,56,380);go($('.sec',h),D,62,380);$$('.card',h).forEach((e,i)=>go(e,D+(i%2?90:0),i%2?78:68,380));
+ const hd=$('.hd',h);add(hd,[{opacity:0},{opacity:1}],{duration:140,delay:tu+190});add(hd,frames(200,u=>({transform:`translateY(${(-10*(1-TOW(u))).toFixed(2)}px)`})),{duration:200,delay:tu+190})}
+let opRun=0,opSkip=null;
+const opLog=t=>{$('#oplog').textContent=t},block=ms=>{const t=performance.now();while(performance.now()-t<ms);},paint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+const still=g=>{const s=$('.splash',op);s.classList.add('began');$('.one',s).style.opacity=0;$('.two2',s).style.opacity=1;$('.fd',s).style.transform=dotAt(...g.dot,g.dw,g.dw*1.25).transform;return s};
+async function play(o={}){const id=++opRun,rate=$('#slowmo').checked?.5:1,slow=$('#slowhome').checked,g=measure(),all=[],live=()=>id===opRun;let home=!slow,skip=0;
+ op.innerHTML=(home?homeHTML('Personal'):'')+stageHTML(g);opw.classList.remove('done');
+ const adder=(t0,list)=>(e,k,o,late)=>{const a=e.animate(k,{...o,fill:late?'forwards':'both'});a.playbackRate=rate;if(t0==null)a.pause();else a.startTime=t0;list.push(a);all.push(a);return a};
+ const end=()=>{if(!live())return;opSkip=null;const s=$('.splash',op);s&&s.remove();all.forEach(a=>a.cancel());const c=$('.scroll',op);if(c)c.style.overflow='';opw.classList.add('done')};
+ const leave=()=>{if(!live())return;const s=$('.splash',op);s.style.pointerEvents='none';s.animate([{opacity:1},{opacity:0}],{duration:120,fill:'both'}).onfinish=end};
+ if(o.seek){partOne(g,adder(null,[]));partTwo(g,adder(null,[]));op.seek=t=>all.forEach(a=>{a.currentTime=t});return}
+ if(RM()){opSkip=leave;const s=still(g);opLog('Reduced motion: the name with its dot, still, then a short fade to Home.');setTimeout(()=>{if(!live())return;if(!$('.scr',op))op.insertAdjacentHTML('afterbegin',homeHTML('Personal'));const a=s.animate([{opacity:1},{opacity:0}],{duration:150,fill:'both'});a.onfinish=end},slow?2500:700);return}
+ const one=[],two=[];let t0;
+ opSkip=()=>{if(skip++)return;if(home){two.forEach(a=>a.cancel());leave()}};
+ const second=at=>{partTwo(g,adder(at,two));two.reduce((a,b)=>b.effect.getComputedTiming().endTime>a.effect.getComputedTiming().endTime?b:a).onfinish=end};
+ await paint();if(!live())return;t0=document.timeline.currentTime;partOne(g,adder(t0,one));
+ if(home){second(t0);opLog(`${(TM.end/1000).toFixed(2)} s in all${rate<1?', shown at half speed':''}. Tap the phone to skip.`);return}
+ opLog('Home is late and the phone is busy. The finished name waits, still.');
+ await paint();block(2000);await paint();if(!live())return;home=true;op.insertAdjacentHTML('afterbegin',homeHTML('Personal'));if(skip)return leave();
+ const now=document.timeline.currentTime;second(Math.max(t0,now-TM.fold[0]/rate));await paint();if(!live())return;block(1200);opLog('The page was frozen for 2 s and then for 1.2 s more. The opening kept moving, because the browser plays it by itself.')}
+function native(){opRun++;opSkip=null;opw.classList.add('done');op.innerHTML=stageHTML(measure());opLog('The phone draws only the mark, before the app has started. The opening begins on exactly this picture.')}
+op.onclick=()=>{if(opSkip&&$('.splash',op)){opLog('Skipped to Home.');opSkip()}};
+const fs=on=>{opw.classList.toggle('full',on);root.style.overflow=on?'hidden':''};
+$('#replay').onclick=$('#again').onclick=()=>play();$('#still').onclick=native;
+$('#big').onclick=async()=>{fs(true);opRun++;op.innerHTML='';try{await opw.requestFullscreen({navigationUI:'hide'})}catch{}setTimeout(play,250)};
+const unfull=()=>{if(!opw.classList.contains('full'))return;fs(false);if(document.fullscreenElement)document.exitFullscreen();opRun++;op.innerHTML=homeHTML('Personal')};
+$('#shut').onclick=unfull;document.addEventListener('fullscreenchange',()=>document.fullscreenElement||unfull());addEventListener('keydown',e=>e.key==='Escape'&&unfull());
 /* captions and waits */
 let lastCap='';const pick=k=>{const l=CAPS[k].filter(x=>x!==lastCap);return lastCap=l[Math.random()*l.length|0]};
 function captions(el,state,t0){const ts=[],at=(ms,f)=>ts.push(setTimeout(f,Math.max(0,t0+ms-performance.now())));

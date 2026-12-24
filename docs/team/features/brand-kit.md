@@ -2,6 +2,44 @@
 Status: SPEC + MOCKUP, waiting for the owner. No app code before the owner's yes. Branch `design/brand-kit`.
 Brief: `brand-kit-brief.md` (design, motion and words are the owner's). Mockup: `mockups/brand-kit/index.html`.
 
+## Round 4 (current): one opening, "the dot becomes the button" (1.66 s)
+Replaces Line and Dot of round 3. Icon, loader and captions of round 3 stay. Code to copy from: `mockups/brand-kit/index.html`, from `/* opening: one object` to `/* captions and waits */`.
+
+| ms | What moves | Curve |
+|---|---|---|
+| 0-100 | launch frame (mark only, 135 px tall, centred); the chip grows from its corner | .2,0,.1,1 |
+| 80-500 | the dot leaves first, passes beside the bowl, floats over the letters, lands on the i | .3,0,.3,1 |
+| 100-500 | the mark shrinks and slides left and is the p. At 250 ms the letter p is shown over it, at 262 ms the mark is cut: two hard cuts at top speed, no fade | .6,0,.12,1 |
+| 152-502 | the letters come out from behind the mark, one letter gap away from it | .6,0,.12,1 |
+| 500-800 | name still, 62% of the width, 268 px at most. **Home late = wait here** | |
+| 800-1040 | letters slide into the i with a clear gap at both sides of its stem; the stem goes up into the dot; the dot grows to chip size | .55,0,.75,.35 |
+| 1040-1090 | breath | |
+| 1090-1200 | dip 15 px, a hair flatter; square corners become round, accent becomes button lime; the ground becomes Home's | .4,0,.5,1 |
+| 1200-1550 | springs up as a 4:5 slide (y .34,0,.3,1.1, about 2 px past), opens sideways into the button from 36% on (.5,0,.16,1) | |
+| 1248-1658 | Home rises from below the screen in full colour: song, tabs, tagline, cards; right column 90 px further away | .3,.1,.12,1 |
+| 1390-1590 | Home's logo and gear fade in | |
+| 1550-1650 | lime fades off the real button, so its words appear | |
+
+Build notes
+- `transform` and `opacity` only, all worked out before it starts; one start time for every animation of a part. Part two gets its own only if Home is late.
+- Measure the real "Start with your photos" button. It moves: a draft row can sit above it, and without the song card it is full width. If it is missing (Creator setup) or off screen: hold the name, then a 150 ms plain fade.
+- The slide is three pieces (two round ends that scale evenly, a middle that stretches, 6 px overlap), so corners stay true. Use the button's own corner radius (20).
+- Keep Home's scroller locked until the end, then remove every animation and the stage. Before it starts only the mark may be drawn, or the name flashes behind it.
+- Tap = 120 ms fade to Home; if Home is late the tap is remembered. Cold start only. Reduced motion: name with its dot, still, 150 ms fade at 0.7 s.
+
+Measured (desktop Chromium, no graphics chip, 2x, 60 a second; other checks were running beside it, so read as rough)
+| | Name (0-510 ms) | To Home (800-1660 ms) |
+|---|---|---|
+| Normal speed, 390 | 31 of 31 drawn | 49 of 52 |
+| 6x slower, 390 | 27 of 31 | 50 of 52 |
+| 6x slower, 412x915 | 25 of 31 | 49 of 52 |
+| 6x slower, page frozen 2 s / 1.2 s | 26 of 29 | 45 of 49 |
+
+The longest gap was 82 ms (frozen, name) and about 50 ms on the way to Home. The browser's own "dropped" mark is high in the frozen run (28 and 47), as it also counts frames the frozen page could not add to.
+
+Checked at 320x568, 360x640, 360x800, 390x720, 390x844, 412x915, 430x932: dot at least 3.8 px clear of the letters; slide never over "Personal"; it lands within 0.13 px of the real button. Launch frame = first frame, 0 different pixels at 3x. Replay, half speed, skip, slow phone, reduced motion, full screen and close: no page errors.
+Weak points: at 320x568 the slide touches the song card for about 4 ms; at the swap a thin line of edge pixels on the button differs at 3x (not looked at closely); at 390 the button's words take two lines in the mockup, not compared with the app. No real phone was used.
+
 ## Round 3: what I studied
 Pages read on 24 Dec 2026. One thing taken from each, principles only.
 | Source | Taken |
@@ -19,7 +57,7 @@ Pages read on 24 Dec 2026. One thing taken from each, principles only.
 
 Blocked, so not used: Plaid's Threads logo case study (Medium, 403), Viget on skeleton screens (429), UX Collective on skeleton screens (403).
 
-## Round 3 (current, with 3b): two quiet openings, one loader
+## Round 3 (with 3b): icon, loader and captions current; the openings Line and Dot REPLACED by round 4
 Replaces round 2's openings and loaders. Words that count: `brand-kit-round3-brief.md`, then `brand-kit-round3b-brief.md`. 3b replaced the dot that walked round the cover.
 
 **Launch frame.** Mark 70 dp tall, name 204 dp wide, 26 dp apart: 16% larger than before, compared standing still; the larger one looks sure of itself, the smaller one lost on the screen. Catch: Android cuts the launch icon to a 192 dp circle, and the larger name is wider than that. So the phone's own frame shows ONLY the mark, same place and size (by calculation its far corner is 95.7 dp from the middle, just inside: check on a phone). The name fades in under it, 0-180 ms, during the opening, no time added. If the owner wants the name in the phone's frame too, the size must go back to 176 dp.
@@ -230,8 +268,6 @@ By reading the drawings: sparkles, stars, wands, play triangles, cameras, film s
 Page at 320, 390 and 1280 wide: no sideways scroll, no page errors, no outside requests.
 
 ## Questions for the owner
-1. Lime or orange? Recommended: lime, by the brief's rule.
-2. The logo on Home and the notification icon still show the old P, and are outside the brief's scope. Change them too? Recommended: yes, both.
-3. May the build replace or delete the files listed above? Recommended: yes.
-4. Hindi. Recommended: today's Hindi words, no caption, until the owner writes Hindi captions.
-5. Which opening, Hologram or Dot and flash? Recommended: Dot and flash. It is about the logo itself and is quieter on every start; the hologram is richer but says less about the name.
+1. The opening: yes, or what should change?
+2. Lime or orange? Suggested: lime, the dot becomes the lime button.
+3. Replace the old icon, opening files, Home logo and notification icon? Suggested: yes to all four.
