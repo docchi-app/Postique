@@ -50,3 +50,7 @@ Read critically, holes found and changed in App.tsx / queue.ts / db.ts (typechec
 - FAIL "capBack: and it can still be edited": not looked into; could be real.
 Run it by name in small groups (`node qa/swp-late.mjs <url> back,reopen`); all of it takes 2 to 3 minutes.
 Not run at all: item 4's list (drafts, drafts-back, swp-draft, swp-again, swp-home, notify-ui TAP).
+
+## Extra item from the lead (after items 1-3): NOT STARTED
+N2 in `git show origin/da/swp-review-2:docs/team/features/swp-review-2.md`. A photo deleted from the gallery while its post is open makes every export fail ("Something went wrong. Try again.").
+Fix: photo.ts about line 104 falls back to the draft's stored copy; with no copy either, the message names the real problem (reuse an existing one if it fits). Add a check that fails before and passes after.
