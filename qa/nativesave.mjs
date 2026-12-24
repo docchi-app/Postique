@@ -116,7 +116,7 @@ async function session(lang, sim, run) {
   await page.locator('.grid .card').nth(2).click();
   await page.waitForSelector('.editor.v2 .a-sheet');
   await page.waitForTimeout(500);
-  await page.locator('input[type=file][multiple]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
+  await page.locator('input[type=file][multiple]:not([data-start-photos])').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
   await page.waitForTimeout(1200);
   // Editor v2: no Save button in the editor. Preview (header pill) > "Save to phone" opens the Save sheet.
   await page.locator('.v2-top .v2-preview').click();
