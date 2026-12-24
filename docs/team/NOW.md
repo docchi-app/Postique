@@ -1,25 +1,18 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 ~06:15 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 morning. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, ~06:15 IST)
-Live: main c18f59ea (late faces, Creator frame and layout kept on reopening), deployed.
-**feat/next @ d53050a0 = the test app** (main + moving words on carousels and in Creator + the six design carousels), all fix branches merged. WAITING ON THE OWNER's yes to go live. APK: android run 51468502306, postique-debug-apk. **Push no app code to main until the owner has tried it**: a newer live bundle replaces the test build over the air.
-- Checks on d53050a0 passed: tsc, build, check, ids, old (84 old rows same; run it alone, a loaded machine gives false differences), joins, drag, late-faces, app-saves, word-drag 360/412 (43/43), word-edges, undo, word-carousels on all six 360/412 (180 of 182; the 2 are Her hands title and close, already on two lines: script expectation, not the app).
-- Android: all jobs pass but `sharein`, red twice: every share check passes, then "ANR ... FocusEvent" on opening again after the process died. Not from this branch (features/return-freeze-handoff.md): the emulator's cold start blocks Android's main thread 5.5 to 11 s on main too, and the test presses Home inside it; feat/next is not slower (5.5 to 9.4 s against 6.7 to 11.2 s). Cause not proven, guess: software graphics. This job can fail on any branch.
-- Next: owner's phone: open Postique cold, press Home within 5 s, reopen. With the next android.yml change, save /data/anr in the sharein artifact. No session running.
-Studio kit DONE, kept apart from feat/next: feat/studio-kit @ 54624f0 (round and arch frames, taste.md, briefs, review page).
-**Batch 1 of the engine: 10 designs, WAITING ON THE OWNER's Keep / Change / Drop**: https://claude.ai/artifact/QBKWrCkWyNxE1ggKrz7RQj . Branch feat/batch1 @ 02e8f432 (both fix rounds in; It rained and the chair dropped). Stop and rethink if fewer than 6 are kept (D-105).
-- The page shows English, Hindi and everyday photos; the "faces" test set is left out (its photos are test only, D-107).
-- Seen by the lead, not fixed, input for slice 5: everyday photos of people from behind lose their heads (hold-my-hand 3, 5; two-cities 5); keepTop shows ceilings in room photos (new-keys).
-- Before batch 2: the judge's lookalike rule compares photo boxes only and fails designs that do not look alike.
-- Merging it later needs feat/next's `hindi` word field and pull.ts; run old.mjs again then.
-- Then slice 5 photo reader, 6 screens, 7 owner's phone pass (features/design-composer-spec.md; D-104, D-105, D-107).
-Owner's morning list: go live with moved words + the six; Udaipur slide 3 (four friends at sunset) and slide 7 (elephant statues); "Save" on a Status writes the 4:5 Post, not the Status on screen (share/targets.ts `formats[0]`; lead recommends saving what is on screen).
-Notes: Editing on single posts is live (D-106); owner-test-list.md; state in features/edit-place-handoff.md on feat/next. In Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read. Not tested: Share and the silent copy with late faces.
+## Running (24 Dec, morning)
+Live: **feat/next is on main** (moving words on carousels and in Creator + the six design carousels, D-108). Checked on the same app code: tsc, build, check, ids, old, joins, drag, late-faces, app-saves, word-drag, word-edges, undo, word-carousels. Not checked: a real phone, Hindi joins.
+- Android `sharein` can go red on any branch: "ANR ... FocusEvent" on opening again after the process died (features/return-freeze-handoff.md; same on main; cause not proven). Next: owner's phone: open cold, Home within 5 s, reopen. With the next android.yml change, save /data/anr in the sharein artifact.
+- **Status save** (D-108): "Save / To phone" on a Status must write the Status on screen (creator/share/targets.ts `formats[0]`). Own builder session, branch fix/status-save, goes live once passed.
+- **Batch 1 of the engine: 8 of 10 kept** (D-108), so the engine goes on. Branch feat/batch1 @ 02e8f432: bring it onto new main without d-aaj-khula-hai and d-jharokha (not marked), use the `hindi` word field and pull.ts, run old.mjs alone, try in the app and saved. Own session, branch feat/batch1-live.
+- Studio kit kept apart: feat/studio-kit @ 54624f0 (frames, taste.md: write the owner's marks there).
+- Then slice 5 photo reader (people from behind lose their heads: hold-my-hand 3, 5, two-cities 5; keepTop shows ceilings: new-keys), 6 screens, 7 owner's phone pass (features/design-composer-spec.md). Before batch 2: the judge's lookalike rule compares photo boxes only.
+Notes: owner-test-list.md; state of word moving in features/edit-place-handoff.md. In Creator a tap on a word selects it, the play button plays. Prices stay locked. Small Hindi words over dark stripes in cr-offer are hard to read. Not tested: Share and the silent copy with late faces.
 Open: painting only the slide itself halves saving time but changes pixels on 4 of 8 designs; measure first. Live designs are frozen: changed photo spots or word keys need a new id.
 
 ## Done 23 Dec, on main
