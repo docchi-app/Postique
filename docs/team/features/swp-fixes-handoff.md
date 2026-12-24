@@ -3,8 +3,7 @@ Brief: the seven fixes for `swp-review.md` (branch da/swp-review), one commit ea
 
 ## Done in code
 1. **Export after a swap.** Real by reading: `markExported` used whatever draft was on screen when the share ended. Fixed in code with item 2 (same commit).
-   NOT proved in a run: the script's `export` line stops at its button selector, on the old build too. Still owed: a check that fails before and passes after
-   (hold `shareOrDownload` / the mock's share, tap B, let it end: A must be `saved`, B `draft`).
+   Proved: `qa/swp-late.mjs`, case `export`, fails before and passes after.
 2. **M1.** App.tsx: `Post`, `edit`, `later`, `editStored`, `endPost`. Every Editor edits through `edit(shownPost, fn)`. On screen: plain setDraft. Left or leaving:
    the change waits, then goes into the stored draft. `reading` / `writing` keep a draft from being read and written at once. A post left before its first edit
    becomes a draft if there is room. "Don't save" and Discard: nothing is written.
@@ -30,27 +29,16 @@ Run: `tsc -b` and the app build pass; the swap script as above. Nothing else on 
 App build: `PQ_COMMIT_TIME=1 npm run build:native`, serve with `npx vite preview --outDir <copy of dist> --port <free port>`.
 qa/swp-*.mjs from the brief are not at the top of qa/ on this branch: find them first.
 
-## Second session (items 1-3): code changed, NOT proved yet
-Read critically, holes found and changed in App.tsx / queue.ts / db.ts (typecheck and app build pass):
-- A swap that failed after the save left the post `closed`: every later edit would wait for ever. `stay()` now runs in `restore`'s finally.
-- Late work of a post opened again and then swapped away could be set on a post already saved: `later` waits while any post is `closed`.
-- Draft deleted between read and write came back: `putDraft(rec, onlyIfThere)`, `saver.save(..., onlyIfThere)`.
-- A late-made draft opened before it was fully written could lose the next edit: `writing` is set to its new id.
-- "Not kept" was read off the whole queue, so typing in the other post gave a false note: `saver.waiting(id)`.
-- Storage question answered by deleting the TAPPED draft: it was still opened, and an edit would remake it. Now the post stays, with `toastNudgeGone`.
-- A change on screen but not yet handed to the queue when Back came was dropped: `keep` hands it over, `nothingToKeep` looks at `edited()`.
-- Late first edit: none if nothing changed; no second photo-less draft of a template; full = only unfinished drafts count ("Saved" ones give way);
-  same template opened again untouched = same post (`openedAgain`).
+## Items 1-3: settled in the third session
+Evidence: `qa/swp-late.mjs` (new cases, prints every draft before and after). At e4455af the late photos, song, Replace and the "Saved" mark all went to the tapped draft.
+- Back was never broken: one browser back only closes the open tool sheet, on 60bab9f too. The script's `back` now presses until Home. `drafts-back.mjs` 26 of 26 on both.
+- The 3 cases that "never started" start now that a failed case closes its page. "Still editable after Back" was the script reading the wrong field.
+- Real bug found and fixed: a photo that landed while the share sheet was up made the changed post "Saved". Now only what was shared counts (`markExported(p, was)`).
+- Kept, each with a case that fails without it: `onlyIfThere` (deleteRace, exportDelete), `saver.waiting` (typing), `openedAgain` (againFixed), `sameEdits` on a late edit (brokenFixed),
+  room made by "Saved" drafts (fullSavedFixed), no second photo-less draft (songAgain), the tapped draft deleted at the question + `stay()` in finally (capDeleteTapped).
+- Taken out, nothing failed without them: hand-over in `keep` and `nothingToKeep`, `writing` set to a new id, `dropped: true` in `endPost`, waiting for any closed post.
+Run it in groups side by side: `node qa/swp-late.mjs <url> back,reopen`; two pages each.
 
-`qa/swp-late.mjs [url] [names]` (new; gates instead of timers). First complete run: 14 of 30 ok. Only the end of its output was read:
-- ok: "untouchedFixed: no draft before the photos are open", "capBack: every draft as it was". An earlier, cut-short run: "back: photos are kept" ok. The other ok lines were not read.
-- FAIL, "ran to the end", waiting for Home (`.grid .card`): deleteRace, untouched, againFixed, untouchedFixed, brokenFixed, fullFixed. CAUSE UNKNOWN. Either `history.back()` only closes
-  the open tool sheet (then the `back` helper must press `.v2-top .v2-back`, as U.backToHome does), or my change to `nothingToKeep` / `keep` broke Back. Decide this FIRST: run drafts-back.mjs, and try 60bab9f.
-- FAIL waiting for the draft row after seeding (`.dr .dc`): fullSavedFixed, capDelete, capDeleteTapped. Perhaps 4 pages at once is too much (brief: at most 3): use 3 lanes.
-- FAIL "capBack: and it can still be edited": not looked into; could be real.
-Run it by name in small groups (`node qa/swp-late.mjs <url> back,reopen`); all of it takes 2 to 3 minutes.
-Not run at all: item 4's list (drafts, drafts-back, swp-draft, swp-again, swp-home, notify-ui TAP).
-
-## Extra item from the lead (after items 1-3): NOT STARTED
+## Extra item from the lead (after items 1-3): another session has it, branch feat/swp-gone
 N2 in `git show origin/da/swp-review-2:docs/team/features/swp-review-2.md`. A photo deleted from the gallery while its post is open makes every export fail ("Something went wrong. Try again.").
 Fix: photo.ts about line 104 falls back to the draft's stored copy; with no copy either, the message names the real problem (reuse an existing one if it fits). Add a check that fails before and passes after.
