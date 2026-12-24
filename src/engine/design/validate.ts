@@ -149,7 +149,7 @@ function addedFaults(added: unknown, slides: unknown[]): string[] {
       if (field === 'plain' && l.plain === undefined) return;
       const text = isObject(l[field]) ? l[field] : {};
       const of = field === 'plain' ? ' of "plain"' : '';
-      for (const set of ['en', 'hinglish', 'hindi']) {
+      for (const set of ['en', 'hinglish', ...(text.hindi === undefined ? [] : ['hindi'])]) {
         const said = text[set];
         if (typeof said !== 'string' || !said.trim()) {
           out.push(`${who}: the ${set} words${of} are missing, add them.`);

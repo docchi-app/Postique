@@ -1972,8 +1972,8 @@
     "fetched": "2026-12-24",
     "fallback": "friends",
     "focus": {
-      "x": 0.48,
-      "y": 0.36
+      "x": 0.5,
+      "y": 0.32
     },
     "alt": "A boy in a red hat eats spaghetti by candlelight"
   },
@@ -1992,20 +1992,6 @@
     "alt": "A girl laughs with an older woman at a dinner table at night"
   },
   {
-    "id": "night-toast",
-    "page": "https://www.pexels.com/photo/cheerful-family-toasting-during-evening-dinner-5638749/",
-    "photographer": "Askar Abayev",
-    "handle": "@askar-abayev",
-    "license": "Pexels License",
-    "fetched": "2026-12-24",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.45,
-      "y": 0.35
-    },
-    "alt": "A family leans over a dinner table in the evening and touches glasses"
-  },
-  {
     "id": "night-pour",
     "page": "https://www.pexels.com/photo/cheerful-family-having-party-in-backyard-5638676/",
     "photographer": "Askar Abayev",
@@ -2018,6 +2004,90 @@
       "y": 0.28
     },
     "alt": "A woman pours a drink for an older woman at a table full of candles, both laughing"
+  },
+  {
+    "id": "night-mum-boy",
+    "page": "https://www.pexels.com/photo/5638812/",
+    "photographer": "Askar Abayev",
+    "handle": "@askar-abayev",
+    "license": "Pexels License",
+    "fetched": "2026-12-24",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.47,
+      "y": 0.55
+    },
+    "alt": "A woman and a boy in a red hat touch glasses with the family at an evening table"
+  },
+  {
+    "id": "night-dad-stands",
+    "page": "https://www.pexels.com/photo/5638818/",
+    "photographer": "Askar Abayev",
+    "handle": "@askar-abayev",
+    "license": "Pexels License",
+    "fetched": "2026-12-24",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.55,
+      "y": 0.35
+    },
+    "alt": "A man stands at a candlelit dinner table at night with a glass in his hand, a woman smiles up at him"
+  },
+  {
+    "id": "night-hug",
+    "page": "https://www.pexels.com/photo/5638842/",
+    "photographer": "Askar Abayev",
+    "handle": "@askar-abayev",
+    "license": "Pexels License",
+    "fetched": "2026-12-24",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.38
+    },
+    "alt": "A girl and a woman hug by the fire at night"
+  },
+  {
+    "id": "night-sparks",
+    "page": "https://www.pexels.com/photo/5638840/",
+    "photographer": "Askar Abayev",
+    "handle": "@askar-abayev",
+    "license": "Pexels License",
+    "fetched": "2026-12-24",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.42,
+      "y": 0.4
+    },
+    "alt": "A man, a girl and a woman hold sparklers on a garden bench at night"
+  },
+  {
+    "id": "night-fire",
+    "page": "https://www.pexels.com/photo/5638829/",
+    "photographer": "Askar Abayev",
+    "handle": "@askar-abayev",
+    "license": "Pexels License",
+    "fetched": "2026-12-24",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.35
+    },
+    "alt": "A boy, a girl and a woman sit and talk on a garden bench at night"
+  },
+  {
+    "id": "night-clink",
+    "page": "https://www.pexels.com/photo/5638820/",
+    "photographer": "Askar Abayev",
+    "handle": "@askar-abayev",
+    "license": "Pexels License",
+    "fetched": "2026-12-24",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.45
+    },
+    "alt": "A family's hands touch glasses over a dinner table"
   },
  {
   "id": "dume-cliffs",

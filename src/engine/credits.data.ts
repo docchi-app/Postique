@@ -612,14 +612,39 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "page": "https://www.pexels.com/photo/loving-family-chatting-during-dinner-in-garden-5638828/",
   "licence": "Pexels License"
  },
- "night-toast": {
-  "by": "Askar Abayev",
-  "page": "https://www.pexels.com/photo/cheerful-family-toasting-during-evening-dinner-5638749/",
-  "licence": "Pexels License"
- },
  "night-pour": {
   "by": "Askar Abayev",
   "page": "https://www.pexels.com/photo/cheerful-family-having-party-in-backyard-5638676/",
+  "licence": "Pexels License"
+ },
+ "night-mum-boy": {
+  "by": "Askar Abayev",
+  "page": "https://www.pexels.com/photo/5638812/",
+  "licence": "Pexels License"
+ },
+ "night-dad-stands": {
+  "by": "Askar Abayev",
+  "page": "https://www.pexels.com/photo/5638818/",
+  "licence": "Pexels License"
+ },
+ "night-hug": {
+  "by": "Askar Abayev",
+  "page": "https://www.pexels.com/photo/5638842/",
+  "licence": "Pexels License"
+ },
+ "night-sparks": {
+  "by": "Askar Abayev",
+  "page": "https://www.pexels.com/photo/5638840/",
+  "licence": "Pexels License"
+ },
+ "night-fire": {
+  "by": "Askar Abayev",
+  "page": "https://www.pexels.com/photo/5638829/",
+  "licence": "Pexels License"
+ },
+ "night-clink": {
+  "by": "Askar Abayev",
+  "page": "https://www.pexels.com/photo/5638820/",
   "licence": "Pexels License"
  },
  "dume-cliffs": {

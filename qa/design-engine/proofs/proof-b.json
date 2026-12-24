@@ -44,7 +44,7 @@
     [
      64,
      40,
-     50
+     36
     ],
     [
      300,
@@ -73,8 +73,8 @@
      ],
      [
       146,
-      56,
-      26
+      36,
+      14
      ],
      [
       300,
@@ -216,9 +216,9 @@
      "kind": "photo",
      "frame": "full",
      "x": 0,
-     "y": 50,
+     "y": 62,
      "w": 360,
-     "h": 400,
+     "h": 388,
      "lit": 250,
      "night": true,
      "shade": "foot",
@@ -252,9 +252,9 @@
      "kind": "photo",
      "frame": "full",
      "x": 0,
-     "y": 60,
+     "y": 76,
      "w": 360,
-     "h": 390,
+     "h": 374,
      "lit": 270,
      "night": true,
      "shade": "foot",
@@ -304,12 +304,12 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "thin",
+     "frame": "full",
      "x": 0,
-     "y": 66,
-     "w": 720,
-     "h": 384,
-     "lit": 340,
+     "y": 60,
+     "w": 360,
+     "h": 390,
+     "lit": 330,
      "night": true,
      "shade": "foot"
     },
@@ -341,6 +341,17 @@
   },
   {
    "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 60,
+     "w": 360,
+     "h": 390,
+     "lit": 330,
+     "night": true,
+     "shade": "foot"
+    },
     {
      "kind": "word",
      "key": "c",
@@ -403,11 +414,48 @@
    ]
   }
  ],
+ "added": [
+  {
+   "text": {
+    "en": "nobody is\ngoing home",
+    "hinglish": "koi ghar\nnahi ja raha"
+   },
+   "plain": {
+    "en": "nobody is\ngoing home",
+    "hinglish": "koi ghar\nnahi ja raha"
+   }
+  },
+  {
+   "text": {
+    "en": "five minutes,\nthey said",
+    "hinglish": "bas paanch\nminute bole the"
+   },
+   "plain": {
+    "en": "five minutes,\nthey said",
+    "hinglish": "bas paanch\nminute bole the"
+   }
+  },
+  {
+   "text": {
+    "en": "last one,\npromise",
+    "hinglish": "yeh last,\npakka"
+   },
+   "plain": {
+    "en": "last one,\npromise",
+    "hinglish": "yeh last,\npakka"
+   }
+  }
+ ],
  "samples": [
   "night-she-stands",
   "night-pasta",
   "night-girl-gran",
-  "night-toast",
-  "night-pour"
+  "night-mum-boy",
+  "night-dad-stands",
+  "night-pour",
+  "night-hug",
+  "night-sparks",
+  "night-fire",
+  "night-clink"
  ]
 }

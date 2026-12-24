@@ -31,11 +31,9 @@ function plain(id: string, i: number): Img {
   const f = SAMPLES[id].focus;
   // A wide photo from a tall sample keeps its top: nobody frames a photo without the heads. Where the sample's own point (a head, often) would end up at the foot or below, the frame moves down to it.
   const tall = src.h > src.w && w > h;
-  // This one has its people low in a very wide frame, with dark garden over them: at its own point the window would hold no face.
-  const aim = id === 'night-toast' ? { x: 0.98, y: 1 } : f;
   const at = (room: number, k: number) => -Math.max(0, Math.min(room, room * k + (i % 3 - 1) * 40));
-  const left = BOTH[id] === undefined ? at(src.w * s - w, aim.x) : -Math.max(0, Math.min(src.w * s - w, src.w * s * BOTH[id] - w / 2));
-  g.drawImage(src.el, left, tall ? -Math.min(src.h * s - h, Math.max(0, f.y * src.h * s - h * 0.6)) : at(src.h * s - h, aim.y), src.w * s, src.h * s);
+  const left = BOTH[id] === undefined ? at(src.w * s - w, f.x) : -Math.max(0, Math.min(src.w * s - w, src.w * s * BOTH[id] - w / 2));
+  g.drawImage(src.el, left, tall ? -Math.min(src.h * s - h, Math.max(0, f.y * src.h * s - h * 0.6)) : at(src.h * s - h, f.y), src.w * s, src.h * s);
   const px = g.getImageData(0, 0, w, h);
   const day = i % 4 === 3 ? 0.72 : 1;
   let r = 7 + i * 131;
