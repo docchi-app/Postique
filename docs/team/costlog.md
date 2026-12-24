@@ -32,3 +32,4 @@
 - start with your photos, fixes sessions 1 and 2A · T2 · builder $1.74 + $2.38 (both hit the limit)
 - Round again checks · T1 · builder $2.0
 - brand kit spec + mockup, first session · T2 · designer $2.8
+- brand kit mockup, acceptance list · T1 · designer (cost not read)
