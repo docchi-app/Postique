@@ -94,8 +94,8 @@ const pagerCount = (page) => page.locator('.a-row .nums .pchip').count();
 {
   const { ctx, page } = await open();
   const list = await names(page);
-  check('Home: Personal has 40 cards, 2026 in twelve frames first, no category chips', list.length === 40 && list[0] === '2026 in twelve frames' && (await page.locator('.chips').count()) === 0, list.slice(0, 4).join(' | '));
-  check('Home: the control shows Personal 23 | Creator 13', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal40|Creator14');
+  check('Home: Personal has 41 cards, 2026 in twelve frames first, no category chips', list.length === 41 && list[0] === '2026 in twelve frames' && (await page.locator('.chips').count()) === 0, list.slice(0, 4).join(' | '));
+  check('Home: the control shows Personal 41 | Creator 14 (Reels on; 37 | 12 without)', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal41|Creator14');
   const cards = await page.locator('.grid .card').evaluateAll((els) =>
     Object.fromEntries(els.map((e) => [e.querySelector('.card-name').textContent, { badge: e.querySelector('.card-badge')?.textContent ?? '', sub: e.querySelector('.card-sub').textContent, isNew: !!e.querySelector('.card-new') }])),
   );
