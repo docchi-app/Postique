@@ -103,14 +103,19 @@ async function lookalike(d: Design, mine: Mask[], others: Design[]) {
   const a = shapes(mine);
   const list = [...TEMPLATES.filter(isCarousel), ...others.map(compileDesign)].filter((t) => t.id !== d.id && !(NOT_ALIKE.includes(t.id) && NOT_ALIKE.includes(d.id)));
   let near = { id: 'nothing', d: 1 };
-  let count = 0;
+  // The older w3-* and w5-* carousels are code: only their boxes can be read, so they are judged by boxes alone.
+  let old = { id: 'nothing', d: 1 };
+  let [count, olds] = [0, 0];
   for (const t of list) {
     const ms = templateMasks(t);
     count++;
     const dist = Math.min(distance(a, shapes(ms)), distance(a, shapes(ms, true)));
     if (dist < near.d) near = { id: t.id, d: dist };
+    if (!/^w[35]-/.test(t.id)) continue;
+    olds++;
+    if (dist < old.d) old = { id: t.id, d: dist };
   }
-  return { ...near, count };
+  return { ...near, count, old, olds };
 }
 
 /* The five things two designs are compared by: photo boxes (by distance), ground kind, thread kind, type set, word places. */
@@ -187,6 +192,9 @@ async function shapeRules(d: Design, others: Design[], fail: string[], warn: str
   // A new data design that is close is judged by the five things instead.
   if (near.d < 0.5 && !(isNew && [...(SHIPPED as Design[]), ...others].some((o) => o.id === near.id))) fail.push(`Lookalike: too like ${line}; at least 0.50.`);
   else if (near.d < 0.6) warn.push(`Lookalike, for the AI look: close to ${line}.`);
+  // A close data design must not hide a close older carousel behind it.
+  if (isNew && near.old.d < 0.5 && near.old.id !== near.id) fail.push(`Lookalike: too like "${near.old.id}" at distance ${two(near.old.d)}; at least 0.50.`);
+  notes.push(`measured: nearest of ${near.olds} older w3/w5 carousels is ${near.old.id} ${two(near.old.d)}`);
   const five = await fiveThings(d, ms, others);
   if (isNew) warn.push(...five.warn);
   notes.push(`measured: thinnest spot ${two(thinnest)}, biggest photo ${pc(big)}, emptiest ${pc(deadest)}, joins crossed ${joins.size}, slides alike ${alike.length}, nearest ${near.id} ${two(near.d)} of ${near.count} compared`);
