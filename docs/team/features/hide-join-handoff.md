@@ -24,3 +24,8 @@ App code was not changed after the merges.
 5. creator-share D2 thumbnail and B1, both sides (line 124, 137; dev server).
 6. Not run since the merges: scroll-lock, seq-editor, creator-check, drafts, drafts-last, drafts-export, creator-share. drafts-export needs DIST= a copy of dist (its default folder does not exist).
 7. Home at 360 and 390 (scroll Creator so its cards draw) and the share-in screen with 1 and 5 photos: not looked at; no new pictures.
+
+## Added by the lead after this handoff (nothing here is started)
+1. Merge origin/feat/hide-reels again (final at 7097e62e) and origin/main (522fea3 or later, holds fix/left-join). More QA scripts get the switches there: recheck Left 4 after it. Then run everything on the merged commit.
+2. Prove, or say plainly it could not be proved: (a) Hindi words in an old draft survive with the switch hidden; (b) an old draft with a song and an old Reel draft, both made on main, open, play and save, and the saved file is the same as main's; (c) share-in shows no Reel or music words; (d) Home cards beyond the first 2 per side; (e) a planned Reel notification made before the update; (f) notify-ui, drafts, drafts-ui.
+3. Leave creator/draft.ts:81 (a new Offer Reel gets a song): Reels are hidden for new work.
