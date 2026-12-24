@@ -28,4 +28,7 @@
 - Round again A and B, first half · T2 · designer (Opus) $2.0
 - Round again A and B, second half · T2 · designer (Opus) about $2
 - reminder question test · T1 · builder $0.6
-- start with your photos, Review DA 1 · T2 · DA (Opus) cost not read
+- start with your photos, reviews · T2 · DA $2.15 + $1.96
+- start with your photos, fixes sessions 1 and 2A · T2 · builder $1.74 + $2.38 (both hit the limit)
+- Round again checks · T1 · builder $2.0
+- brand kit spec + mockup, first session · T2 · designer $2.8
