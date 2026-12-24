@@ -142,7 +142,8 @@ const setOf = (words: WordPart[], set: keyof Three) => Object.fromEntries(words.
 export function plainDesign(d: Design): Design | null {
   const words = d.slides.flatMap((s) => s.parts.filter((p) => p.kind === 'word'));
   if (!words.length || words.some((w) => !w.plain)) return null;
-  return { ...d, name: d.plainName?.en ?? d.name, nameHi: d.plainName?.hi ?? d.nameHi, slides: d.slides.map((s) => ({ ...s, parts: s.parts.map((p) => (p.kind === 'word' ? { ...p, text: p.plain! } : p)) })) };
+  const added = d.added?.flatMap((l) => (l.plain ? [{ text: l.plain }] : []));
+  return { ...d, ...(added ? { added } : {}), name: d.plainName?.en ?? d.name, nameHi: d.plainName?.hi ?? d.nameHi, slides: d.slides.map((s) => ({ ...s, parts: s.parts.map((p) => (p.kind === 'word' ? { ...p, text: p.plain! } : p)) })) };
 }
 /** The template for a post started from photos: same id, layout and word keys, other default words. Itself when it has no such words. */
 export const plainOf = (t: Template): Template => t.design?.plain?.() ?? t;
@@ -181,8 +182,11 @@ export function compileDesign(d: Design): Template {
   });
 
   const max = single ? 1 : MOST - 2;
-  // One row of words per middle slide. An added slide repeats a layout, so it starts with that layout's words.
-  const bank = Object.fromEntries(SETS.map((set) => [set, Array.from({ length: max }, (_, i) => setOf(body[variantOf({ body: spec.body, photosFirst: true }, i + 1)].words, set))])) as SeqSpec['bank'];
+  // One row of words per middle slide. An added slide repeats a layout: it starts with that layout's words, or with the design's next line for added slides.
+  const rows = Array.from({ length: max }, (_, i) => body[variantOf({ body: spec.body, photosFirst: true }, i + 1)].words);
+  const lineAt = (i: number) => d.added?.[rows.slice(body.length, i).filter((r) => r.length).length]?.text;
+  const rowOf = (r: WordPart[], i: number, set: keyof Three) => (d.added && i >= body.length ? Object.fromEntries(r.map((w, k) => [w.key, k ? '' : (lineAt(i)?.[set] ?? '')])) : setOf(r, set));
+  const bank = Object.fromEntries(SETS.map((set) => [set, rows.map((r, i) => rowOf(r, i, set))])) as SeqSpec['bank'];
   const spare = d.samples.slice(total);
   // Photos the design already shows big would come out blurred on an added slide.
   let first = 0;
