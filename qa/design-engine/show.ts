@@ -84,11 +84,13 @@ function wordNotes(d: Design) {
   d.slides.forEach((s, i) =>
     expand(s.parts).filter((p): p is WordPart => p.kind === 'word').forEach((w) => {
       for (const set of ['en', 'hinglish', 'hindi'] as const) {
-        if (!w.text[set]) { out.push(`slide ${i + 1} "${w.key}" has no ${set} words`); continue; }
-        const { l, cut } = layWord(ctx, w, w.text[set]);
+        const s = w.text[set];
+        if (!s && set === 'hindi') continue;
+        if (!s) { out.push(`slide ${i + 1} "${w.key}" has no ${set} words`); continue; }
+        const { l, cut } = layWord(ctx, w, s);
         if (cut) out.push(`slide ${i + 1} "${w.key}" ${set}: does not fit, cut with …`);
         else if (l.size <= w.size * 0.6) out.push(`slide ${i + 1} "${w.key}" ${set}: shrank ${w.size} → ${l.size.toFixed(1)}`);
-        if (w.loose && !layLoose(ctx, w, w.text[set])) out.push(`slide ${i + 1} "${w.key}" ${set}: too long for loose letters, set as normal words`);
+        if (w.loose && !layLoose(ctx, w, s)) out.push(`slide ${i + 1} "${w.key}" ${set}: too long for loose letters, set as normal words`);
       }
     }),
   );

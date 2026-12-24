@@ -350,11 +350,27 @@ export function trace(g: CanvasRenderingContext2D, p: Pt[]) {
   p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.closePath();
 }
+/** The light of the design being drawn: where shadows fall and how soft they are. None: straight down, as drawn. */
+let lamp: { dx: number; dy: number; soft: number } | undefined;
+export function underLight(l: typeof lamp, draw: () => void) {
+  const had = lamp;
+  lamp = l;
+  try {
+    draw();
+  } finally {
+    lamp = had;
+  }
+}
 /** Blur and drop of a shadow in design units (softShadow takes device pixels), so a saved slide and a small preview look alike. */
 export function shadow(ctx: CanvasRenderingContext2D, shape: 'rect' | 'rrect' | 'circle' | ShadowTrace, w: number, h: number, blur: number, dy: number, col: string, radius = 0) {
   const m = ctx.getTransform();
   const s = Math.hypot(m.a, m.b) || 1;
-  softShadow(ctx, shape, -w / 2, -h / 2, w, h, radius, blur * s, dy * s, col);
+  if (!lamp) return softShadow(ctx, shape, -w / 2, -h / 2, w, h, radius, blur * s, dy * s, col);
+  // On the screen, not along the print: a turned print's shadow falls where the others do.
+  ctx.save();
+  ctx.setTransform(m.a, m.b, m.c, m.d, m.e + (dy * s * lamp.dx) / 3, m.f);
+  softShadow(ctx, shape, -w / 2, -h / 2, w, h, radius, blur * s * lamp.soft, (dy * s * lamp.dy) / 3, col);
+  ctx.restore();
 }
 
 /** A strip of paper tape, centred on (0,0): see-through, a little uneven, cut with a toothed edge at both ends. */

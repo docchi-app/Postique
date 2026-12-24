@@ -7,7 +7,8 @@
 import type { SampleId } from '../samples.data';
 import type { Surface } from './surfaces';
 
-export type Three = { en: string; hinglish: string; hindi: string };
+/** `hindi` may be left out in new designs (D-124): the English word is shown then. */
+export type Three = { en: string; hinglish: string; hindi?: string };
 /** Single posts: where a part stands instead when the post's photo is wider than tall (from WIDE on), so people at the edges stay in. */
 export type Wide = Partial<Record<'x' | 'y' | 'w' | 'h' | 'size' | 'hindi', number>> & { ink?: [up: number, down: number] };
 /** Width ÷ height from which a photo counts as wide. */
@@ -44,6 +45,10 @@ export type PhotoPart = Box & {
   set?: number;
   /** `thin` only: edges torn by hand, any of "trbl" (top, right, bottom, left), with the white core of the paper showing. */
   torn?: string;
+  /** Hangs on the design's thread (cord or ribbon): its top and turn come from there, and what lies on it goes along. `x`: where it hangs. `y` only says where the parts on it were drawn. */
+  hang?: boolean;
+  /** The thread passes in front of this photo, not behind it. */
+  over?: boolean;
   /** Photos tied to their place by words or a row: a person's photo may only change places with another of the same group (arrange.ts). Unmarked spots are one group. Draws nothing. */
   group?: string;
   /** Layer inside its paint pass; higher is on top. Default: list order. */
@@ -108,6 +113,10 @@ export type FreePart = PhotoPart | SheetPart | TapePart | LinePart | WordPart;
 export type Part = FreePart | PatternPart;
 export const ABOUT = ['any', 'trip', 'family', 'wedding', 'food', 'friends', 'shop'] as const;
 export type About = (typeof ABOUT)[number];
+/** One line through all slides. `points` are one slide's worth, from x 0 to 360, repeated on every slide: the last `y` is the first. */
+export type Thread = { kind: 'cord' | 'road' | 'ribbon' | 'stitch'; points: [x: number, y: number][]; width: number; col: string };
+/** Where all shadows of the design fall, in units, for a print lying on the page (`dx` 0, `dy` 3 is a design without it), and how soft they are (1: as without it). */
+export type Light = { dx: number; dy: number; soft: number };
 export type DesignSlide = {
   parts: Part[];
   /** Middle slides this one makes no sense without (1 the first after the cover), when pages are taken out for few photos: the start of its sentence, the question it answers. A pair names each other. Draws nothing. */
@@ -131,6 +140,8 @@ export type Design = {
   accent: string;
   /** A person's photo with no known face shows its top, not its middle, so heads stay in (a photo spot's own `fy` wins). Every new design sets this. The six from December do not: their pictures are frozen. */
   keepTop?: boolean;
+  thread?: Thread;
+  light?: Light;
   /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */
   slides: DesignSlide[];
   /** Sample photos in reading order, one per photo spot (`same` spots take none). Extra ones go to slides the person adds. */

@@ -208,7 +208,8 @@ function hindi(d: Design, fail: string[], notes: string[]) {
   let smallest = 1;
   for (const { w, i } of wordsOf(d)) {
     const s = w.text.hindi;
-    if (!s) { fail.push(`Long Hindi: slide ${i + 1} "${w.key}" has no Hindi words.`); continue; }
+    // Hindi may be left out (D-124): the English word is shown.
+    if (!s) continue;
     const { l, cut } = layWord(ctx, w, s);
     const share = l.size / w.size;
     smallest = Math.min(smallest, share);

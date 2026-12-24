@@ -4,11 +4,12 @@ import { defineSeq, repeats, slideList, variantOf } from '../seq';
 import { isDevanagari } from '../text';
 import type { Field, Img, Slide, SlideArgs, SeqSlide, SeqSpec, Template } from '../types';
 import type { SampleId } from '../samples.data';
-import { UNIT } from '../../templates/wave5/strip-b';
+import { UNIT, underLight } from '../../templates/wave5/strip-b';
 import { STILL_TIME } from '../render';
 import { hindiReady } from './hindi';
-import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf, widened } from './parts';
+import { PASSES, colour, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, photoEdge, waitOf, widened } from './parts';
 import { clearJoins, nearOf } from './clear';
+import { drawOver, drawPegs, drawThread, hang } from './thread';
 import { areaOf, pullBack, type Neighbour } from './pull';
 import { KEEP_TOP, WIDE, isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
@@ -37,13 +38,14 @@ const placed = new WeakMap<Slide, Neighbour>();
 /** Each slide of the spec → where its parts are in a post: pulled back for new neighbours, moved to keep faces off a join. */
 const settled = new WeakMap<Slide, Settle>();
 
-function makeSlide(d: Design, at: number, group?: Field['group']): Made {
-  const parts = expand(d.slides[at].parts).map((p) => (d.keepTop && p.kind === 'photo' && p.fy === undefined ? { ...p, top0: KEEP_TOP } : p));
+/** `first`: true for the first slide drawn after the grounds of a frame, which draws the thread for all. */
+function makeSlide(d: Design, at: number, first: () => boolean, group?: Field['group']): Made {
+  const parts = hang(expand(d.slides[at].parts).map((p) => (d.keepTop && p.kind === 'photo' && p.fy === undefined ? { ...p, top0: KEEP_TOP } : p)), d.thread);
   const bad = (why: string): never => {
     throw new Error(`${d.id}, slide ${at + 1}: ${why}`);
   };
   // Only a single post: slides of a carousel lean on their neighbours' places.
-  const wide = d.slides.length === 1 ? widened(parts) : parts;
+  const wide = d.slides.length === 1 ? hang(widened(parts), d.thread) : parts;
   const shots = parts.filter((p): p is PhotoPart => p.kind === 'photo');
   const words = parts.filter((p): p is WordPart => p.kind === 'word');
   if (new Set(words.map((w) => w.key)).size < words.length) bad('two words have the same key');
@@ -66,7 +68,9 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
     const shown = shots.map((p, i) => (p.blur || a.blur?.[i] ? undefined : a.photos[slot[i]]));
     const first = a.photos[0];
     const now = first && first.w >= first.h * WIDE ? wide : parts;
-    return clearJoins(a, pullBack(at, now, prev, next), shown, prev, next, { id: `${d.id}/${at}`, drawn: now });
+    // A print moved sideways, for a new neighbour or a face, hangs at another height of the thread.
+    const { parts: moved, moves } = clearJoins(a, hang(pullBack(at, now, prev, next), d.thread), shown, prev, next, { id: `${d.id}/${at}`, drawn: now });
+    return { parts: hang(moved, d.thread), moves };
   };
   const slide: Made['slide'] = {
     fields: words.map((w, i): Field => ({ key: w.key, label: w.label?.[0] ?? 'Words', labelHi: w.label?.[1] ?? 'शब्द', value: w.text.en, ...(group && !i ? { group } : {}) })),
@@ -78,15 +82,20 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
       const { parts: moved, moves } = settle(a);
       const near = nearOf(a, moved, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves);
       const jobs = byPass[a.pass ?? 0];
-      jobs.forEach(({ i, shot }, order) => {
+      const ink = d.thread && { col: colour(d.thread.col, d, a), lamp: d.light };
+      if (d.thread && a.pass === 1 && first()) drawThread(a.ctx, d.thread, a.n, ink!);
+      underLight(d.light, () => jobs.forEach(({ i, shot }, order) => {
         const p = moved[i];
         const wait = waitOf(p, order, jobs.length);
-        if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], wait, near(i));
-        else if (p.kind === 'sheet') drawSheet(a, p, d);
+        if (p.kind === 'photo') {
+          drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], wait, near(i));
+          if (d.thread && p.over) drawOver(a.ctx, d.thread, a.n, p, a.x, ink!, (g, grow) => photoEdge(g, p, grow));
+          if (d.thread && p.hang) drawPegs(a.ctx, d.thread, p, a.x, d.light);
+        } else if (p.kind === 'sheet') drawSheet(a, p, d);
         else if (p.kind === 'tape') drawTape(a, p, d, i + 1);
         else if (p.kind === 'line') drawLine(a, p, d);
         else drawWord(a, p, d, wait, moved);
-      });
+      }));
     },
   };
   return { slide, settle, photos, words, reach };
@@ -122,7 +131,7 @@ const bright = (hex: string) => {
   return m ? (parseInt(m[1], 16) * 0.299 + parseInt(m[2], 16) * 0.587 + parseInt(m[3], 16) * 0.114) / 255 : 1;
 };
 const SETS = ['en', 'hinglish', 'hindi'] as const;
-const setOf = (words: WordPart[], set: keyof Three) => Object.fromEntries(words.map((w) => [w.key, w.text[set]]));
+const setOf = (words: WordPart[], set: keyof Three) => Object.fromEntries(words.map((w) => [w.key, w.text[set] ?? w.text.en]));
 
 /** The design with each word's `plain` text as its text; null when a word has none. */
 export function plainDesign(d: Design): Design | null {
@@ -140,7 +149,10 @@ export function compileDesign(d: Design): Template {
   const single = n === 1;
   if (d.schema !== 1) throw new Error(`${d.id}: schema must be 1`);
   if (!single && (n < 3 || n > MOST)) throw new Error(`${d.id}: a design has 1 slide, or 3 to ${MOST}`);
-  const made = d.slides.map((_, i) => makeSlide(d, i, single ? undefined : i === 0 ? ['Cover', 'कवर'] : i === n - 1 ? ['Last slide', 'आख़िरी स्लाइड'] : undefined));
+  // One thread for the strip: `before` runs once a frame, then the first slide to draw its prints takes this.
+  let due = false;
+  const first = () => due && !(due = false);
+  const made = d.slides.map((_, i) => makeSlide(d, i, first, single ? undefined : i === 0 ? ['Cover', 'कवर'] : i === n - 1 ? ['Last slide', 'आख़िरी स्लाइड'] : undefined));
   const total = made.reduce((s, m) => s + m.photos, 0);
   if (d.samples.length < total) throw new Error(`${d.id}: ${total} photo spots but ${d.samples.length} samples`);
 
@@ -160,7 +172,7 @@ export function compileDesign(d: Design): Template {
   };
   const settles = [...head, ...body, ...tail].map((m) => m.settle);
   [...spec.head, ...spec.body, ...spec.tail].forEach((s, at) => {
-    placed.set(s, { at, parts: expand(d.slides[at].parts) });
+    placed.set(s, { at, parts: hang(expand(d.slides[at].parts), d.thread) });
     settled.set(s, settles[at]);
   });
 
@@ -169,10 +181,10 @@ export function compileDesign(d: Design): Template {
   const bank = Object.fromEntries(SETS.map((set) => [set, Array.from({ length: max }, (_, i) => setOf(body[variantOf({ body: spec.body, photosFirst: true }, i + 1)].words, set))])) as SeqSpec['bank'];
   const spare = d.samples.slice(total);
   // Photos the design already shows big would come out blurred on an added slide.
-  let first = 0;
+  let count = 0;
   const big = new Set(made.flatMap((m) => {
-    const from = first;
-    first += m.photos;
+    const from = count;
+    count += m.photos;
     return m.slide.spots!.filter((s) => !s.small).map((s) => d.samples[from + s.photo]);
   }));
   const last = expand(d.slides[n - 1].parts);
@@ -207,6 +219,7 @@ export function compileDesign(d: Design): Template {
       bank,
       copy: { hinglish: setOf(ends, 'hinglish'), hindi: setOf(ends, 'hindi') },
       before: (ctx, w, h) => {
+        due = true;
         ctx.fillStyle = d.surface || d.fibres !== false ? paperOn(ctx, d.paper, d.surface) : d.paper;
         ctx.fillRect(0, 0, w, h);
       },

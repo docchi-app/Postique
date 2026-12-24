@@ -16,7 +16,7 @@ import type { Near } from './place';
 import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
 
 export type Look = { ink: string; paper: string };
-const colour = (c: string, look: Look, a: SlideArgs) => (c === 'ink' ? look.ink : c === 'paper' ? look.paper : c === 'accent' ? a.accent : c);
+export const colour = (c: string, look: Look, a: SlideArgs) => (c === 'ink' ? look.ink : c === 'paper' ? look.paper : c === 'accent' ? a.accent : c);
 
 /* ── Shortcuts ─────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -164,6 +164,13 @@ function drawCut(ctx: CanvasRenderingContext2D, p: PhotoPart, img: Img | undefin
     if (p.shade === 'top') ctx.rotate(Math.PI);
     footShade(ctx, inner.w, inner.h, Math.min(190, inner.h * 0.6));
   }
+}
+
+/** The outline of a photo with its paper, about its middle, `grow` larger on each side. */
+export function photoEdge(ctx: CanvasRenderingContext2D, p: PhotoPart, grow: number) {
+  const [w, h] = [p.w + grow * 2, p.h + grow * 2];
+  if (p.torn && p.frame === 'thin') return trace(ctx, tornBox(p.w, p.h, p.torn).paper);
+  trace(ctx, outline(cutOf(p, p), w, h));
 }
 
 /** A photo with paper round it: shown again it turns grey, not blurred. */

@@ -3,7 +3,8 @@ import { SAMPLES } from '../samples';
 import { inShape, type PhotoShape } from '../shapes';
 import { cutOf, expand, pictureOf, widened } from './parts';
 import { areaOf, meet, roomOf, type Area } from './pull';
-import { ABOUT, MIN_WORD, type FreePart, type Part, type WordPart } from './types';
+import { crosses, hang, lineOf } from './thread';
+import { ABOUT, MIN_WORD, type FreePart, type Part, type Thread, type WordPart } from './types';
 
 type Kind = 'sides' | 'num' | 'str' | 'bool' | 'list' | { of: string[] } | { min: number; max: number; int?: boolean };
 const range = (min: number, max: number, int = false): Kind => ({ min, max, int });
@@ -11,7 +12,7 @@ const BOX: Record<string, Kind> = { x: range(-360, 720), y: range(-450, 900), w:
 const TURN: Record<string, Kind> = { rot: range(-3.2, 3.2) };
 /** Each part's fields; those in `need` must be there. */
 const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
-  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch'] }, edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
+  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch'] }, edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides', hang: 'bool', over: 'bool' } },
   sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', torn: 'sides', surface: { of: ['linen', 'stone'] }, z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
@@ -20,7 +21,7 @@ const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
   strip: { need: 'x y w h n dir', fields: { ...BOX, ...TURN, group: 'str', n: range(1, 8, true), dir: { of: ['down', 'across'] }, bw: 'bool' } },
   grid: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, group: 'str', cols: 'list', rows: 'list', gap: range(0, 60) } },
 };
-const TOP = ['schema', 'id', 'name', 'nameHi', 'plainName', 'about', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'slides', 'samples'];
+const TOP = ['schema', 'id', 'name', 'nameHi', 'plainName', 'about', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'thread', 'light', 'slides', 'samples'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -50,6 +51,7 @@ function under(p: FreePart): { p: FreePart; area: Area; photo: boolean; cut?: Ph
   return [{ p, area: whole, photo: false }, { p, area: box(b, p.frame === 'instant' ? p.w * 0.19 : b), photo: true }];
 }
 
+const inside = (a: Area, x: number, y: number) => x > a.x0 && x < a.x1 && y > a.y0 && y < a.y1;
 /** How much of a word's room lies on this: by its shape when it is not a box. */
 function covered(r: Area, { area, cut }: { area: Area; cut?: PhotoShape }) {
   if (!cut) return meet(r, area);
@@ -63,6 +65,29 @@ function covered(r: Area, { area, cut }: { area: Area; cut?: PhotoShape }) {
   return (hit / N / N) * (r.x1 - r.x0) * (r.y1 - r.y0);
 }
 
+const KINDS = ['cord', 'road', 'ribbon', 'stitch'];
+/** What is wrong with the thread; nothing: it can be drawn. */
+function threadFaults(t: unknown): string[] {
+  if (!isObject(t)) return ['"thread" must be one { … } object.'];
+  const out = Object.keys(t).filter((k) => !['kind', 'points', 'width', 'col'].includes(k)).map((k) => `thread: "${k}" is not a field of it, remove it or fix its spelling.`);
+  const say = (k: string, kind: Kind) => {
+    const bad = wrong(t[k], kind);
+    if (bad) out.push(`thread: "${k}" ${bad}.`);
+  };
+  say('kind', { of: KINDS });
+  say('width', range(1, 90));
+  say('col', 'str');
+  const pts = t.points as [number, number][];
+  if (!Array.isArray(pts) || pts.length < 2 || !pts.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))) return [...out, 'thread: "points" must be a list of two or more [x, y].'];
+  if (pts[0][0] !== 0 || pts[pts.length - 1][0] !== 360) out.push('thread: the first point must have x 0 and the last x 360, one slide.');
+  if (pts[0][1] !== pts[pts.length - 1][1]) out.push(`thread: the last y (${pts[pts.length - 1][1]}) must be the first (${pts[0][1]}), so it meets itself on the next slide.`);
+  if (pts.some((p, i) => i && p[0] - pts[i - 1][0] < 10)) out.push('thread: every point must be 10 or more to the right of the one before.');
+  if (out.length) return out;
+  const ys = lineOf(t as Thread).pts.map((p) => p.y);
+  if (Math.min(...ys) < 0 || Math.max(...ys) > 450) out.push(`thread: between its points it swings from y ${Math.round(Math.min(...ys))} to ${Math.round(Math.max(...ys))}, outside the slide: move the points.`);
+  return out;
+}
+
 export function validateDesign(input: unknown): string[] {
   const out: string[] = [];
   if (!isObject(input)) return ['The file is not a design: it must be one { … } object.'];
@@ -72,6 +97,13 @@ export function validateDesign(input: unknown): string[] {
   if (input.surface !== undefined && wrong(input.surface, PARTS.sheet.fields.surface)) out.push('"surface" must be one of linen, stone.');
   if (input.about !== undefined && !(ABOUT as readonly unknown[]).includes(input.about)) out.push(`"about" must be one of ${ABOUT.join(', ')}.`);
   if (input.keepTop !== undefined && wrong(input.keepTop, 'bool')) out.push('"keepTop" must be true or false.');
+  if (input.light !== undefined) {
+    const l = input.light;
+    if (!isObject(l) || Object.keys(l).some((k) => !['dx', 'dy', 'soft'].includes(k)) || wrong(l.dx, range(-8, 8)) || wrong(l.dy, range(-8, 8)) || wrong(l.soft, range(0.2, 3))) out.push('"light" must be { "dx": -8 to 8, "dy": -8 to 8, "soft": 0.2 to 3 }.');
+  }
+  const badThread = input.thread === undefined ? [] : threadFaults(input.thread);
+  out.push(...badThread);
+  const thread = input.thread !== undefined && !badThread.length ? (input.thread as Thread) : undefined;
   const { slides, samples } = input;
   if (!Array.isArray(slides)) return [...out, '"slides" is missing: add a list of slides.'];
   if (slides.length !== 1 && (slides.length < 3 || slides.length > 10)) out.push(`There are ${slides.length} slides: use 1 (a single post) or 3 to 10.`);
@@ -106,17 +138,22 @@ export function validateDesign(input: unknown): string[] {
         if (frame === 'arch' && typeof w === 'number' && typeof h === 'number' && h < w * 0.75) out.push(`${who}: an arch needs h of at least ${Math.ceil(w * 0.75)} (three quarters of its w), for straight sides under the curve.`);
         if (p.edge !== undefined && frame !== 'circle' && frame !== 'arch') out.push(`${who}: "edge" is only for the frames circle and arch, remove it.`);
         if (p.top !== undefined && frame !== 'arch') out.push(`${who}: "top" is only for the frame arch, remove it.`);
+        if ((p.hang || p.over) && !input.thread) out.push(`${who}: "${p.hang ? 'hang' : 'over'}" needs a "thread" at the top of the file.`);
+        else if ((p.hang || p.over) && frame === 'full') out.push(`${who}: "${p.hang ? 'hang' : 'over'}" is not for a full photo, use another frame.`);
+        if (p.hang && thread && thread.kind !== 'cord' && thread.kind !== 'ribbon') out.push(`${who}: a photo hangs on a cord or a ribbon, not on a ${thread.kind}.`);
       }
       if (p.kind !== 'word') return;
       const text = isObject(p.text) ? p.text : {};
-      for (const set of ['en', 'hinglish', 'hindi']) if (typeof text[set] !== 'string' || !(text[set] as string).trim()) out.push(`${who}: the ${set} words are missing, add them.`);
+      for (const set of ['en', 'hinglish', ...(text.hindi === undefined ? [] : ['hindi'])]) if (typeof text[set] !== 'string' || !(text[set] as string).trim()) out.push(`${who}: the ${set} words are missing, add them.`);
       const plain = p.plain;
-      if (isObject(plain)) for (const set of ['en', 'hinglish', 'hindi']) if (typeof plain[set] !== 'string' || !(plain[set] as string).trim()) out.push(`${who}: the ${set} words of "plain" are missing, add them.`);
+      if (isObject(plain)) for (const set of ['en', 'hinglish', ...(plain.hindi === undefined ? [] : ['hindi'])]) if (typeof plain[set] !== 'string' || !(plain[set] as string).trim()) out.push(`${who}: the ${set} words of "plain" are missing, add them.`);
       for (const k of ['size', 'min'] as const) if (typeof p[k] === 'number' && (p[k] as number) < MIN_WORD) out.push(`${who}: "${k}" ${p[k]} is too small to read, use ${MIN_WORD.toFixed(2)} or more.`);
     });
     if (out.length > before) return;
     // Shortcuts opened: what is really drawn.
-    const parts = expand(slide.parts as Part[]);
+    const parts = hang(expand(slide.parts as Part[]), thread);
+    /** Whether something lies over the thread there. */
+    const hidden = (x: number, y: number) => parts.some((p) => (p.kind === 'photo' ? p.frame !== 'full' && !p.over : p.kind === 'sheet' && p.over) && inside(areaOf(p), x, y));
     const shots = parts.filter((p) => p.kind === 'photo');
     spots += shots.filter((p) => p.same === undefined).length;
     shots.forEach((p, i) => {
@@ -138,6 +175,7 @@ export function validateDesign(input: unknown): string[] {
       }
       const r = roomOf(w);
       if (r.x0 < 0 || r.x1 > 360 || r.y0 < 0 || r.y1 > 450) out.push(`${who}: its room runs outside the slide, change x, y or w so it stays inside 360 × 450.`);
+      if (thread && thread.kind !== 'road' && !w.under && crosses(thread, r, hidden)) out.push(`${who}: the thread runs through it, move the word or make its room (w) smaller.`);
       if (w.under) {
         if ((w.lines ?? 1) > 1 || w.rot || w.up || w.vertical) out.push(`${who}: a word under a print must be one straight line, remove lines, rot, up or vertical.`);
         for (const c of covers.filter((c, k) => c.over(w) && covers.findIndex((o) => o.p === c.p) === k)) {
