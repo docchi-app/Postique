@@ -19,7 +19,11 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT"
 status=0
 fail() { echo "FAIL: $*"; status=1; }
-log() { adb logcat -d -v time -s PQLaunch:I | tr -d '\r'; }
+# The running app's own lines: `logcat -c` can leave a line of the start before (run 51654595180, API 28), which must not count for this one.
+log() {
+  local pid; pid=$(adb shell pidof "$PKG" | tr -d '\r')
+  [ -n "$pid" ] && adb logcat -d -v time -s PQLaunch:I | tr -d '\r' | grep -E "PQLaunch\( *$pid\):"
+}
 # Waits for a PQLaunch line, at most $2 seconds.
 wait_log() { local i; for ((i = 0; i < $2 * 2; i++)); do log | grep -q "$1" && return 0; sleep 0.5; done; return 1; }
 # As the launcher starts it; more arguments are added to the intent.

@@ -25,3 +25,9 @@ The job log has the measured px, `dy` and the modes. Holds: `adb shell settings 
   **Red:** the page was too late for the 3 s limit in the recorded start (`mode` came 0.7 s after it; Android says "Displayed +8.8 s") and after the activity was made again (no `mode` line before the check ended). Slow emulator or real: not known. X2 is therefore proven on 28 and 30 only.
 - API 24: the emulator never booted in 30 min (no test ran). Try another image (`default` target) or `arch: x86`.
 **Next:** the four points above, then run 2. In launch.sh, `expect` should wait for the `mode` line as well as for the frame going.
+
+**Run 2: 51654595180 (ab6935b).** 24 (default, x86 and x86_64), 30, 34 green; 28 red. Held pictures looked at: mark there in all, at most 1 px a step.
+- 28's red: a stale log line of the start before, read in the `frame` step; its splash picture was in time. `log()` now reads the running pid only.
+- **The green "never vanishes" on 24 and 34 was empty** (it compared with the icon's zoom frame). launch.py fixed and run on the saved recordings; the CI has not run either fix.
+- API 30's black splash was the old hold. The limit is 10 s now (at 3 s an empty WebView showed); brand-build.md still says 3 s: lead's call.
+- Page there to frame off on 34: 0.4 to 2.7 s. Sheet: `brand-a-launch-sheet.jpg` (24, 28, 30, 34 from top; 0.5 s before the mark first moves). Final sheet NOT looked at.

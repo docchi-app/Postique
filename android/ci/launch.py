@@ -41,7 +41,9 @@ for f in frames:
     boxes.append(mark_box(img))
     w, h = img.size
     blank.append(max(img.crop((w * 3 // 10, h * 35 // 100, w * 7 // 10, h * 65 // 100)).convert('L').getextrema()) < 40)
-first = next((i for i, b in enumerate(boxes) if b), None)
+# Its settled place, the most frequent one: the first frames may show the window still growing out of the icon.
+seen = [b for b in boxes if b]
+first = boxes.index(max(seen, key=seen.count)) if seen else None
 if first is None:
     sys.exit('FAIL: the mark is in no frame of the recording')
 print(f'{len(frames)} frames in the recording; the mark is first in frame {first + 1}')
