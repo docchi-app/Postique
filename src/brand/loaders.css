@@ -1,0 +1,47 @@
+/* The four loaders, numbers copied from the approved mockup (mockups/brand-kit/index.html). Only transform and opacity move.
+   color-mix() is written out as solid values (same pixels, and old WebViews have no color-mix). */
+.bl-load,.bl-mini{--sig:#D7FF3D;--bone:#F2EFE8;--ink2:#1C1C1C;--snap:cubic-bezier(.7,0,.2,1)}
+.sheet .bl-load,.sheet .bl-mini{--gd:var(--surface)}
+.bl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bl-load{--w:128px;display:grid;justify-items:center;text-align:center;width:100%}
+.bl-load.open{--w:250px;position:relative}
+.bl-st{position:relative;width:var(--w);height:calc(var(--w)*var(--ratio,1.25))}
+.bl-fc,.bl-blank{position:absolute;top:0;right:0;bottom:0;left:0;display:block}
+.bl-fc>*{display:block;width:100%;height:100%;border-radius:calc(var(--w)*.064)}
+.bl-blank{background:var(--ink2);overflow:hidden}.bl-blank svg{width:100%;height:100%}
+.bl-edge{--e:5px;position:absolute;top:calc(var(--e)*-1);right:calc(var(--e)*-1);bottom:calc(var(--e)*-1);left:calc(var(--e)*-1);border-radius:calc(var(--w)*.064 + var(--e));overflow:hidden;background:rgba(255,255,255,.1);opacity:0;transition:opacity .4s;isolation:isolate}
+.bl-edge i{position:absolute;left:50%;top:50%;width:calc(var(--w)*var(--turn,1.68));height:calc(var(--w)*var(--turn,1.68));margin:calc(var(--w)*var(--turn,1.68)/-2) 0 0 calc(var(--w)*var(--turn,1.68)/-2);background:linear-gradient(transparent 50%,var(--sig));background:conic-gradient(transparent 58%,rgba(215,255,61,.14) 70%,rgba(215,255,61,.46) 84%,#D7FF3D 95%,#F7FFD8 98.4%,transparent)}
+.bl-edge:after{content:"";position:absolute;top:2px;right:2px;bottom:2px;left:2px;border-radius:calc(var(--w)*.064 + var(--e) - 2px);background:var(--gd,var(--bg))}
+.on>.bl-edge,.bl-mini>.bl-edge{opacity:1}
+.on>.bl-edge i,.off>.bl-edge i,.bl-mini>.bl-edge i{animation:bl-turn 3.6s linear infinite;animation-name:var(--turn-name,bl-turn)}
+/* the turn is quicker past the middle of a side and slower at the corners, so the light itself keeps one speed */
+@keyframes bl-turn{0%{transform:rotate(0.0deg)}2.5%{transform:rotate(10.0deg)}5%{transform:rotate(19.4deg)}7.5%{transform:rotate(27.8deg)}10%{transform:rotate(35.1deg)}12.5%{transform:rotate(42.3deg)}15%{transform:rotate(48.7deg)}17.5%{transform:rotate(56.6deg)}20%{transform:rotate(66.3deg)}22.5%{transform:rotate(77.6deg)}25%{transform:rotate(90.0deg)}27.5%{transform:rotate(102.4deg)}30%{transform:rotate(113.7deg)}32.5%{transform:rotate(123.4deg)}35%{transform:rotate(131.3deg)}37.5%{transform:rotate(137.7deg)}40%{transform:rotate(144.9deg)}42.5%{transform:rotate(152.2deg)}45%{transform:rotate(160.6deg)}47.5%{transform:rotate(170.0deg)}50%{transform:rotate(180.0deg)}52.5%{transform:rotate(190.0deg)}55%{transform:rotate(199.4deg)}57.5%{transform:rotate(207.8deg)}60%{transform:rotate(215.1deg)}62.5%{transform:rotate(222.3deg)}65%{transform:rotate(228.7deg)}67.5%{transform:rotate(236.6deg)}70%{transform:rotate(246.3deg)}72.5%{transform:rotate(257.6deg)}75%{transform:rotate(270.0deg)}77.5%{transform:rotate(282.4deg)}80%{transform:rotate(293.7deg)}82.5%{transform:rotate(303.4deg)}85%{transform:rotate(311.3deg)}87.5%{transform:rotate(317.7deg)}90%{transform:rotate(324.9deg)}92.5%{transform:rotate(332.2deg)}95%{transform:rotate(340.6deg)}97.5%{transform:rotate(350.0deg)}100%{transform:rotate(360.0deg)}}
+.bl-mini{position:relative;display:block;width:var(--w);height:calc(var(--w)*1.25)}
+.bl-mini>.bl-edge{--e:0px;background:rgba(255,255,255,.22);border-radius:calc(var(--w)*.064 + 1.5px)}.bl-mini>.bl-edge:after{display:none}
+.bl-mini:after{content:"";position:absolute;top:1.5px;right:1.5px;bottom:1.5px;left:1.5px;background:var(--ink2);border-radius:calc(var(--w)*.064)}
+.bl-under{width:100%;transition:opacity .24s}.off+.bl-under{opacity:0}
+.bl-load.open>.bl-under{position:absolute;top:100%;left:0;right:0}
+.bl-cap{position:relative;height:20px;width:100%;margin-top:22px;font-size:15px;line-height:20px;font-weight:450;color:var(--bone);text-align:center}
+.bl-cap span{position:absolute;top:0;right:0;bottom:0;left:0;white-space:nowrap}
+.bl-line2{font-size:12px;line-height:18px;color:#8A8780;margin-top:4px;min-height:18px;font-variant-numeric:tabular-nums}
+.bl-sk~.bl-under .bl-cap{margin-top:16px}
+/* export and save: real slides land on a stack, or go into the sleeve */
+.bl-sk{position:relative;width:100%;height:140px;perspective:700px;overflow:hidden}
+.bl-sk i{position:absolute;left:50%;top:10px;width:96px;margin-left:-48px;display:block;will-change:transform}
+.bl-post{display:block;width:100%;border-radius:8px;overflow:hidden}.bl-post>*{display:block;width:100%;height:auto}
+.bl-fe{position:absolute;top:-4px;right:-4px;bottom:-4px;left:-4px;border-radius:12px;padding:1.5px;background:linear-gradient(125deg,#F2EFE8,#D7FF3D 22%,#60F0B0 38%,#5CCDFF 50%,#8478FF 60%,#FF9ACB 72%,#F2EFE8 86%,#D7FF3D);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);z-index:30;pointer-events:none}
+.bl-ex{transition:transform .46s var(--snap),opacity .3s}.bl-ex .bl-fe{opacity:0;transition:opacity .1s}.bl-ex.now .bl-fe{opacity:1;transition:opacity .16s .3s}
+.bl-ex.now .bl-post,.bl-ex.now .bl-fe{animation:bl-tilt 3.4s ease-in-out infinite}@keyframes bl-tilt{0%,to{transform:rotateY(9deg)}50%{transform:rotateY(-9deg)}}
+.bl-sk.save{height:150px}.bl-sk .bl-tk{width:80px;margin-left:-40px;top:14px;animation:bl-tuck 3.3s infinite both}
+@keyframes bl-tuck{0%{transform:translateY(-34px) scale(.92);opacity:0;animation-timing-function:var(--snap)}14%,24%{transform:none;opacity:1;animation-timing-function:var(--snap)}42%,60%{transform:translateY(44px) scale(.72);opacity:1}61%,to{transform:translateY(44px) scale(.72);opacity:0}}
+.bl-pk{position:absolute;left:50%;top:62px;width:104px;height:86px;margin-left:-52px;border-radius:5px 5px 13px 13px;background:#17171a;display:grid;place-items:center;z-index:10}.bl-pk svg{width:88px;height:88px}
+.bl-pk .bl-fe{top:0;right:0;bottom:0;left:0;border-radius:inherit;opacity:.4;transition:opacity .16s}
+.bl-sk.shut .bl-pk{animation:bl-shut .42s var(--snap)}.bl-sk.shut .bl-fe{opacity:1}.bl-sk.shut .bl-tk{animation:none;opacity:0}@keyframes bl-shut{40%{transform:translateY(5px) scale(.95)}}
+/* reduced motion: a still ring that slowly fades up and down. !important beats the app-wide reduced-motion rule. */
+@media(prefers-reduced-motion:reduce){
+.bl-edge i{animation:none!important;background:var(--sig)}
+.on>.bl-edge i,.bl-mini>.bl-edge i{animation:bl-rest 3s ease-in-out infinite!important;animation-duration:3s!important;animation-iteration-count:infinite!important}
+.bl-sk i,.bl-sk .bl-post,.bl-sk .bl-fe{animation-play-state:paused!important;transition:none!important}
+.bl-sk{animation:bl-pulse 1.2s infinite!important;animation-duration:1.2s!important;animation-iteration-count:infinite!important}
+}
+@keyframes bl-rest{0%,to{opacity:.35}50%{opacity:.9}}@keyframes bl-pulse{50%{opacity:.4}}
