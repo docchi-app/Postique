@@ -5,6 +5,7 @@
  *        --no-finder (plain photos as before the face finder answers, or where it cannot run: only <name>-plain-nofinder.jpg)   --found (what the finder sees in the plain photos)
  *        --faces (only the faces set)   --find (runs the app's face finder on the faces photos again and saves its boxes)
  *        --words (the words for a post started from photos, `plain` in the file)
+ *        --covers a.json b.json … [out folder]   (the covers side by side at 110 px wide: covers.jpg)
  *        --old w5-album,w5-torn (old carousels, with a pixel hash)
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,11 +22,12 @@ const bodies = Number(val('bodies')) || undefined;
 const old = val('old');
 const files = args.filter((a) => !a.startsWith('--'));
 const find = flag('find');
+const covers = flag('covers') ? files.filter((f) => f.endsWith('.json')) : null;
 if (!old && !find && !files[0]) throw new Error('Give a design file: node qa/design-engine/show.mjs my-design.json [out folder]');
 const k = flag('big') ? 2 : 1;
-const design = old || find ? null : JSON.parse(readFileSync(files[0], 'utf8'));
+const design = old || find || covers ? null : JSON.parse(readFileSync(files[0], 'utf8'));
 if (design && flag('words')) for (const p of design.slides.flatMap((x) => x.parts)) if (p.kind === 'word') p.text = p.plain ?? p.text;
-const out = resolve((old ? files[0] : files[1]) ?? 'design-out');
+const out = resolve((covers ? files.find((f) => !f.endsWith('.json')) : old ? files[0] : files[1]) ?? 'design-out');
 if (!find) mkdirSync(out, { recursive: true });
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -46,7 +48,8 @@ try {
     writeFileSync(join(out, name), Buffer.from(url.split(',')[1], 'base64'));
     console.log(join(out, name));
   };
-  if (find) {
+  if (covers) save('covers.jpg', await page.evaluate((list) => window.api.covers(list), covers.map((f) => JSON.parse(readFileSync(f, 'utf8')))));
+  else if (find) {
     const list = await page.evaluate(() => window.api.find());
     writeFileSync(new URL('./faces/faces.json', import.meta.url), '[\n' + list.map((e) => ' ' + JSON.stringify(e)).join(',\n') + '\n]\n');
     for (const e of list) console.log(e.id, `${e.found.length} of ${e.people}`);

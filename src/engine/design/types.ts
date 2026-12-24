@@ -8,6 +8,7 @@ import type { SampleId } from '../samples.data';
 import type { Surface } from './surfaces';
 import type { Join } from './join';
 import type { Fog } from './fog';
+import type { Rip } from './edge';
 
 export type Three = { en: string; hinglish: string; hindi: string };
 /** Single posts: where a part stands instead when the post's photo is wider than tall (from WIDE on), so people at the edges stay in. */
@@ -16,9 +17,10 @@ export type Wide = Partial<Record<'x' | 'y' | 'w' | 'h' | 'size' | 'hindi', numb
 export const WIDE = 1.15;
 export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
 
-/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. circle: a square box. arch: a window with a flat foot. */
-export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth' | 'circle' | 'arch';
-export type PhotoPart = Box & {
+/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. circle: a square box. stamp: a postage stamp's punched white edge. arch: a window with a flat foot. */
+export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth' | 'circle' | 'arch' | 'stamp';
+/** `rip` and `ripCorner` (edge.ts): `thin` and `full` only, torn with the bare paper showing. */
+export type PhotoPart = Box & Rip & {
   kind: 'photo';
   frame: Frame;
   /** `circle` and `arch` only: a white paper edge, with a print's shadow. */
@@ -90,7 +92,8 @@ export type WordPart = {
   min?: number;
   lines?: number;
   up?: boolean;
-  face: 'hand' | 'serif' | 'sans' | 'mono';
+  /** The last three are for big titles, one weight, never slanted: see latin.ts. */
+  face: 'hand' | 'serif' | 'sans' | 'mono' | 'display' | 'poster' | 'narrow' | 'finger';
   weight?: number;
   italic?: boolean;
   lead?: number;
@@ -145,6 +148,8 @@ export type Design = {
   join?: Join;
   /** A person's photo with no known face shows its top, not its middle, so heads stay in (a photo spot's own `fy` wins). Every new design sets this. The six from December do not: their pictures are frozen. */
   keepTop?: boolean;
+  /** After slides are added or removed, a neighbour's print that was pulled back no longer counts as covering this slide's faces. Every new design sets this. Live ones do not: their drafts are frozen. */
+  pulledClear?: boolean;
   /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */
   slides: DesignSlide[];
   /** Sample photos in reading order, one per photo spot (`same` spots take none). Extra ones go to slides the person adds. */

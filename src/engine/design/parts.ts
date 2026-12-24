@@ -3,7 +3,7 @@ import { easeOut, prog, soft } from '../draw';
 import { graphemes, hprog, isDevanagari, paintText } from '../text';
 import { currentStyle } from '../typestyle';
 import type { Img, SlideArgs } from '../types';
-import { HAND, MONO, SANS, SERIF, f } from '../../templates/fonts';
+import { DISPLAY, HAND, MONO, SANS, SERIF, f } from '../../templates/fonts';
 import { fitLines, paintLines, rise, type Lines } from '../../templates/wave0/kit';
 import { isDark, surfaceFill, type Surface } from './surfaces';
 import { photoShape } from '../luma';
@@ -14,7 +14,9 @@ import { HINDI_LIFT, areaOf, type Area } from './pull';
 import { hindiFace } from './hindi';
 import { WIPED, layFog, type Placed } from './fog';
 import { inked as printed, isInked } from './ink';
+import { awaits, isOwn, ownFont, ownLead } from './latin';
 import type { Near } from './place';
+import { ripPaper, stampPaper, stampRim } from './edge';
 import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
 
 export type Look = { ink: string; paper: string };
@@ -116,7 +118,7 @@ const blurred = (img: Img | undefined) => (img && !img.ph ? { ...img, el: soft(i
 export const waitOf = (p: FreePart, order: number, count: number) => order * (p.kind === 'word' ? Math.min(0.15, 2.1 / (count - 1)) : Math.min(0.1, 2.4 / (count - 1)));
 
 /** The white paper round a photo's picture. A torn photo runs a little past its box instead. */
-const rim = ({ frame, w, h, torn, edge }: PhotoPart) => (frame === 'print' || (edge && (frame === 'circle' || frame === 'arch')) ? Math.max(5, Math.min(w, h) * 0.04) : frame === 'instant' ? w * 0.055 : frame === 'booth' ? Math.min(w, h) * 0.065 : frame === 'thin' && torn ? -6 : 0);
+const rim = ({ frame, w, h, torn, edge, rip }: PhotoPart) => (frame === 'stamp' ? stampRim(w, h) : rip ? -6 : frame === 'print' || (edge && (frame === 'circle' || frame === 'arch')) ? Math.max(5, Math.min(w, h) * 0.04) : frame === 'instant' ? w * 0.055 : frame === 'booth' ? Math.min(w, h) * 0.065 : frame === 'thin' && torn ? -6 : 0);
 /** The picture inside its paper, from the part's top left corner. */
 export function pictureOf(p: PhotoPart): Box {
   const b = rim(p);
@@ -179,7 +181,7 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
   if (k <= 0) return;
   const white = isWhite(p);
   // The same photo in ink again is a pasted row of posters: it stays sharp.
-  const blur = !!p.blur || (again && !white && !p.ink && !p.fog);
+  const blur = !!p.blur || (again && !white && !p.ink && p.frame !== 'stamp' && !p.fog);
   const shown = blur ? blurred(photo) : photo;
   const img = isInked(p) ? printed(shown, p) : shown;
   const { w, h } = p;
@@ -194,6 +196,10 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
       if (p.frame === 'instant') return print(ctx, img, { ...spot, b: rim(p), bb: w * 0.19 });
       if (p.frame === 'circle' || p.frame === 'arch') return drawCut(ctx, p, img, spot, !photo?.ph);
       let [pw, ph] = [w, h];
+      if (p.frame === 'stamp') {
+        stampPaper(ctx, w, h);
+        [pw, ph] = [w - rim(p) * 2, h - rim(p) * 2];
+      }
       if (p.frame === 'booth') {
         shadow(ctx, 'rect', w, h, 8, 3, 'rgba(40,30,20,0.2)');
         ctx.fillStyle = '#FBFAF6';
@@ -202,7 +208,10 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
         [pw, ph] = [w - m * 2, h - m * 2];
       }
       ctx.beginPath();
-      if (p.torn && p.frame === 'thin') {
+      if (p.rip || p.ripCorner) {
+        ripPaper(ctx, w, h, p);
+        if (p.rip) [pw, ph] = [w + 12, h + 12];
+      } else if (p.torn && p.frame === 'thin') {
         const e = tornBox(w, h, p.torn);
         shadow(ctx, e.trace, w, h, 7, 3, 'rgba(40,30,20,0.26)');
         ctx.beginPath();
@@ -277,8 +286,8 @@ export function drawLine(a: SlideArgs, p: LinePart, look: Look) {
   ctx.restore();
 }
 
-const FACE = { hand: HAND, serif: SERIF, sans: SANS, mono: MONO };
-const leadOf = (w: WordPart) => w.lead ?? (w.face === 'serif' ? 0.98 : w.face === 'hand' ? 0.92 : 1.4);
+const FACE = { hand: HAND, serif: SERIF, sans: SANS, mono: MONO, display: DISPLAY };
+const leadOf = (w: WordPart) => w.lead ?? (isOwn(w.face) ? ownLead(w.face) : w.face === 'serif' ? 0.98 : w.face === 'hand' ? 0.92 : w.face === 'display' ? 1.15 : 1.4);
 
 type Laid = { make: (n: number) => string; size: number; min: number; l: Lines; cut: boolean; dy?: number; box?: Area; /** `thicken`: the shift that keeps the line inside the room, and its width. */ dx?: number; thick?: number };
 type Inked = { l: Lines; /** The baseline's shift. */ dy: number; /** The letters, from the word's (x, y), before any turn. */ box: Area };
@@ -353,15 +362,16 @@ export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string): 
     const dx = w.align === 'center' ? 0 : w.align === 'right' ? -e : e;
     return { ...k, dx, thick: e * 2, ...(k.box ? { box: { x0: k.box.x0 + dx - e, x1: k.box.x1 + dx + e, y0: k.box.y0 - e, y1: k.box.y1 + e } } : {}) };
   }
-  const weight = w.weight ?? (w.face === 'serif' || w.face === 'mono' ? 400 : 500);
+  const weight = w.weight ?? (w.face === 'serif' || w.face === 'mono' ? 400 : w.face === 'display' ? 900 : 500);
   const hindi = isDevanagari(s);
   // A type style the person picked brings its own Hindi face.
   const mate = hindi && currentStyle().pack === 'original' ? hindiFace(w) : undefined;
   // Devanagari has no italic here: a slant made by the browser would bend its top line.
-  const make = (n: number) => (mate ? `${weight} ${n}px ${mate.stack}` : f(weight, n, FACE[w.face], w.italic));
+  const face = w.face;
+  const make = (n: number) => (isOwn(face) ? ownFont(face, n, hindi) : mate ? `${weight} ${n}px ${mate.stack}` : f(weight, n, FACE[face], w.italic));
   // Hindi letters are taller for the same size, more so in the stand-in: it starts smaller, for the same weight on the page.
-  const deva = hindi && (w.face === 'hand' || w.face === 'serif') ? (mate?.k ?? 0.78) * (w.hindi ?? 1) : hindi ? (w.hindi ?? 1) : 1;
-  const lead = mate ? Math.max(mate.lead, w.lead ?? 0) : leadOf(w);
+  const deva = hindi && (w.face === 'hand' || w.face === 'serif' || isOwn(w.face)) ? (mate?.k ?? 0.78) * (w.hindi ?? 1) : hindi ? (w.hindi ?? 1) : 1;
+  const lead = mate ? Math.max(mate.lead, w.lead ?? 0) : hindi && isOwn(w.face) ? Math.max(1.3, w.lead ?? 0) : leadOf(w);
   const size = Math.max(MIN_WORD, w.size * deva);
   const min = Math.min(size, Math.max(MIN_WORD, (w.min ?? w.size * 0.62) * deva));
   const fit = (from: number) => fitLines(ctx, make, s, w.w, w.lines ?? 1, from, min, lead, 'design ' + w.key);
@@ -437,7 +447,7 @@ function layLetters(ctx: CanvasRenderingContext2D, w: WordPart, s: string): Loos
 
 export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, parts: FreePart[] = []) {
   const s = (a.text[w.key] ?? '').trim();
-  if (!s) return;
+  if (!s || awaits(w.face)) return;
   const other = w.apart && parts.find((p): p is WordPart => p.kind === 'word' && p.key === w.apart);
   const said = other && (a.text[other.key] ?? '').trim();
   if (other && said) w = { ...w, ...apartBy(a.ctx, w, s, other, said) };

@@ -37,7 +37,31 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 `node qa/design-engine/judge.mjs my-design.json` (about 5 to 10 s). Exit 1 and a line per fault: which rule, slide, the number it got and the limit. It never says a design is good.
 - `--faces-warn`: face faults on the faces test photos are printed as warnings, not counted (for the six while face placing is being fixed).
 - `--against other.json` (repeatable): also compare for lookalikes with this batch and dropped designs. All carousel templates and `designs/` are always compared; a design is never compared with its own id.
-- Rules (`faults.ts`): contrast, long Hindi, nothing big, dead slide, no reason to swipe, same slide again, sliver crop, lookalike, word on a join, cut face, face on a join, word on a face. Too small letters are caught by the validator, which runs first; if it fails, nothing else is measured.
+- Rules (`faults.ts`): contrast, long Hindi, nothing big, dead slide, no reason to swipe, same slide again, sliver crop, lookalike (live and code carousels by boxes alone), word on a join, cut face, face on a join, word on a face. Too small letters are caught by the validator, which runs first; if it fails, nothing else is measured.
 - Face rules run twice: on the design's own samples (the app's finder) and on the faces test photos.
 - Lookalike 0.50 to 0.60 is a warning: show it to the AI look.
-- `node qa/design-engine/bad.mjs` (about 80 s): one bad design per fault in `bad/`, each must be rejected for that fault only.
+- `node qa/design-engine/bad.mjs [names]` (about 6 min for all): one bad design per fault in `bad/`, each must be rejected for that fault only. The studio ones are `bad/base.json`, which passes, with one thing broken.
+
+### Studio rules: new designs only (ids not in `live.json`)
+A live design, or `--old-rules`, gets these as warnings. `node qa/design-engine/judge.mjs --live` prints what each live design would fail, as a table.
+Add `--only d-dabba,w5-torn` for every finding of these ids (older carousels: Caption, Margins, Pace, Slide alone; there only photos count as leaving a slide, ribbons are not seen), `--joins` for faces left on joins over all 24 test photos.
+No Hindi words in a design: no Hindi check (D-124). Fields `ground`, `thread`, `hang`, `light` are optional.
+| Fault | Limit |
+|---|---|
+| Small photos | one photo fills 60% of a slide or more |
+| Small title | one title (key `title`/`big`, or near the largest size) fills 70% of the slide's width |
+| Even photos | largest ≥ 4× smallest in area (2 photos or more) |
+| White edges | at most 2 designs of the set have white-edged prints; give the others with `--batch other.json` |
+| Left edges | words and straight photos: 0 px apart, or 12 or more |
+| Uneven gaps | photos in a row or column: gaps equal within 1 px, at most half the gap round the group |
+| Margins | a word set to a side: 22 to 26, or past 60; nothing 1 to 11 px from an edge or join |
+| Turns | prints 1 to 4 degrees, neighbours unlike; tape 3 to 12 from its print |
+| Join drift | 0 px: thread runs x 0 to 360 with first y = last y; each slide alone = the strip, also with more slides |
+| Caption | (size 20 or less, within 40 px of a photo) 8 to 14 px from it, next photo twice as far |
+| Split ground | no word half on a card or band |
+| Not touching | a `hang` photo on its thread (2.5 px), a standing one on its shelf (0) |
+| Pace | largest photo changes 1.5× between neighbouring slides |
+| Slide alone | a photo or word on every slide, and something leaves by its right edge (not the end) |
+| Lookalike | 4 of 5 alike: photo boxes, ground kind, thread kind, type set, word places. Same boxes on another ground: warning |
+
+`node qa/design-engine/show.mjs --covers a.json b.json … [out folder]` writes `covers.jpg`: the covers at 110 px wide. Look at it: would a stranger stop?
