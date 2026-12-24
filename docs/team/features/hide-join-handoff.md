@@ -1,4 +1,29 @@
-# feat/hide-join: handoff 2 (token limit). NOT ready for review
+# feat/hide-join: handoff 3 (token limit). NOT ready for review
+Session 3a, points 1, 2, 3 and 7 of "Left" below. Done: origin/main (21df662f) merged, no conflicts, tsc and build pass; point 7. **NOT started: point 3 (old drafts, the most important), then 1 and 2.**
+origin/feat/hide-reels (7097e62e) is NOT merged: it edits datecopy and other scripts of session 3b.
+
+## Point 7: result
+Pictures: `docs/team/research/home-join-390.jpg`, `home-join-360.jpg`, `sharein-join-390.jpg` (branch next to main).
+| Real person's Home, 390 and 360 | Branch | Main |
+|---|---|---|
+| Cards Personal / Creator | 37 / 12 | 49 / 15 |
+| Reel, music, song or Hindi words in the page text | none | many |
+| Wider than the screen, page errors, cards not drawn | none | none |
+No lone heading, no one-card row; the two columns end at different heights, as columns of uneven cards do. Settings was not opened.
+Only with Creator R1 on (off for everyone; share-in needs it too), nothing changed in the app:
+- Creator Home still offers "Product reel", the one way left to start a Reel; the setup card says "Trips, friends, Reels" (creator/strings-a.ts).
+- Share-in, "For me": no Reel or music words with 1 or 5 photos, but 2 cards in a row made for 3, so a gap on the right.
+- Share-in, shop side: the row still says "Photo dump · Trip" (`notShopSub`, strings-d.ts); the cards are now Album pages and Two days in Udaipur.
+
+## Point 3: how to do it (plan only, nothing written or run)
+1. Build main in a worktree. `vite preview --outDir <copy of dist>`: branch on 4173, main on 4174.
+2. On main, by hand of the script: Scrapbook page with 3 slides and 7 photos; Photo dump; Flash-cut Reel; the same Reel with a song (qa/drafts-music.mjs has the steps). Type a Hindi word in one.
+3. Copy the `drafts` and `photos` records (blobs as base64) into the branch's database, music / reels / hindi all '0'. Do not import shell-on or drafts-lib (it turns them on).
+4. Open from Home, compare the preview, save, compare the files. `seedGrain` in qa/drafts-export.mjs makes two page loads byte-equal; serve `**/music/v1/**` as qa/music-common.mjs does. Compare Reels by frames (ffmpeg is installed).
+
+---
+(Handoff 2, older. Its point 7 is done, and main is merged.)
+
 Merged: origin/feat/hide-reels (Hindi switch) and origin/fix/left-join. `qa/shell-on.mjs` turns Reels, music and Hindi on for a script; drafts-lib and music-common import it, so everything on them (beat-marks, notify-ui too) has the switches.
 App code was not changed after the merges.
 
