@@ -6,7 +6,7 @@ import { arrived } from '../crop';
 import { SLIDE_H, SLIDE_W, type Img, type Pan, type SlideArgs } from '../types';
 import { cutOf, passOf, pictureOf } from './parts';
 import { placeOnce, type Frame, type Near, type Slab } from './place';
-import { areaOf, meet, onTop, oneSet, roomOf, shift, type Area, type Neighbour } from './pull';
+import { areaOf, meet, onTop, oneSet, pullBack, roomOf, shift, type Area, type Neighbour } from './pull';
 import type { FreePart, PhotoPart } from './types';
 
 const zOf = (p: FreePart) => ('z' in p && p.z) || 0;
@@ -24,8 +24,11 @@ const roomSlab = (p: FreePart, dx: number): Slab[] => {
   return [slabOf({ x: a.x0, y: a.y0, w: a.x1 - a.x0, h: a.y1 - a.y0 }, dx)];
 };
 
-/** For photo part `i` of `parts`: what is painted over it, on this slide and the two beside it. */
-export function nearOf(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], prev?: Neighbour, next?: Neighbour, moves: Move[] = []): (i: number) => Near {
+/** For photo part `i` of `parts`: what is painted over it, on this slide and the two beside it. `self`: this slide as designed. */
+export function nearOf(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], self: Neighbour, prev0?: Neighbour, next0?: Neighbour, moves: Move[] = []): (i: number) => Near {
+  // A neighbour pulled back from this slide covers nothing here: taken where it is drawn, not where it was designed.
+  const prev = prev0 && { ...prev0, parts: pullBack(prev0.at, prev0.parts, undefined, self) };
+  const next = next0 && { ...next0, parts: pullBack(next0.at, next0.parts, self, undefined) };
   const x = a.i * SLIDE_W;
   const beside = [...(prev ? [{ side: -1, parts: prev.parts }] : []), ...(next ? [{ side: 1, parts: next.parts }] : [])];
   // A word painted `under` the prints covers no face.
@@ -58,7 +61,7 @@ const atOf = (moves: Move[], i: number) => {
   return mine.length ? Object.fromEntries(mine.map((m) => [m.key, Math.round(m.by * 100) / 100])) : undefined;
 };
 type Answer = { faces: unknown[]; maybe: unknown[]; pins: string; prev?: FreePart[]; next?: FreePart[]; i: number; n: number; out: FreePart[]; moves: Move[] };
-type Own = { /** Names the slide of the design. */ id: string; /** The parts as the designer placed them. */ drawn: FreePart[] };
+type Own = { /** Names the slide of the design. */ id: string; /** Its place in the design. */ at: number; /** The parts as the designer placed them. */ drawn: FreePart[] };
 const kept = new WeakMap<FreePart[], Answer[]>();
 const STEP = 6;
 const GAP = 18;
@@ -140,7 +143,7 @@ function look(a: Pick<SlideArgs, 'i' | 'n'>, hit: Answer, parts: FreePart[], pho
     const side = area.x1 > SLIDE_W + 2 && next ? 1 : area.x0 < -2 && prev ? -1 : 0;
     if (!side || !shots.some((s) => hit.faces[s] || hit.maybe[s]) || !onTop(p) || hit.moves.some((m) => m.group.includes(i))) return;
     const harm = (by: number, out: FreePart[]) => {
-      const near = nearOf(a, out, prev, next);
+      const near = nearOf(a, out, { at: own.at, parts: own.drawn }, prev, next);
       const all = { harm: { head: 0 }, sure: { head: 0 } };
       for (const { p, j, shot } of mine) {
         if (!hit.faces[shot] && !hit.maybe[shot]) continue;

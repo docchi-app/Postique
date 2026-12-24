@@ -66,7 +66,7 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
     const shown = shots.map((p, i) => (p.blur || a.blur?.[i] ? undefined : a.photos[slot[i]]));
     const first = a.photos[0];
     const now = first && first.w >= first.h * WIDE ? wide : parts;
-    return clearJoins(a, pullBack(at, now, prev, next), shown, prev, next, { id: `${d.id}/${at}`, drawn: now });
+    return clearJoins(a, pullBack(at, now, prev, next), shown, prev, next, { id: `${d.id}/${at}`, at, drawn: now });
   };
   const slide: Made['slide'] = {
     fields: words.map((w, i): Field => ({ key: w.key, label: w.label?.[0] ?? 'Words', labelHi: w.label?.[1] ?? 'शब्द', value: w.text.en, ...(group && !i ? { group } : {}) })),
@@ -76,7 +76,7 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
       // A saved picture shows everything in its place, whatever a type style's own motion still had to do.
       const a = now.t >= STILL_TIME ? { ...now, t: 99 } : now;
       const { parts: moved, moves } = settle(a);
-      const near = nearOf(a, moved, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves);
+      const near = nearOf(a, moved, { at, parts }, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves);
       const jobs = byPass[a.pass ?? 0];
       jobs.forEach(({ i, shot }, order) => {
         const p = moved[i];
@@ -99,7 +99,7 @@ export function slideNow(tpl: Template, seq: SeqSlide[], photos: Img[], i: numbe
   if (!settle) return null;
   const a = { i, n: list.length, photos: list[i].slots.map((s) => photos[s]), blur: repeats(list, photos)[i], prev: list[i - 1]?.slide, next: list[i + 1]?.slide };
   const { parts, moves } = settle(a);
-  return { parts, blur: a.blur, near: nearOf(a, parts, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves) };
+  return { parts, blur: a.blur, near: nearOf(a, parts, placed.get(list[i].slide)!, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves) };
 }
 /** Where the parts of slide `i` are in this post, `overhang` and the tests ask. */
 export const partsNow = (tpl: Template, seq: SeqSlide[], photos: Img[], i: number): FreePart[] => slideNow(tpl, seq, photos, i)?.parts ?? [];
