@@ -79,7 +79,7 @@ export async function readPhoto(img: Img, ms = 3000): Promise<Reading> {
   };
   if (info) {
     await wait(() => info.state === 'pending');
-    refineFaces(info, img);
+    refineFaces(info, img, true);
     await wait(() => info.refine === 'queued' || info.sharp === undefined);
   }
   const answered = !!info && info.state === 'done' && (info.refine === 'done' || info.refine === 'none');

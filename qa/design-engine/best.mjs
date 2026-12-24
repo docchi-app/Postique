@@ -17,4 +17,9 @@ for (const k of [4, 6, 8, 10, 12]) {
   // Score: face faults, repeats and poor photos, look-alikes, photos left out, colour near the paper's.
   for (const r of off) { const g = r.by[k - 1]; console.log(`  ${r.name} (${r.photos}): ${g.id} [${g.score}] instead of ${r.full.id} [${r.full.score}]`); }
 }
+const off = rows.filter((r) => r.early?.id !== r.full?.id);
+const worse = off.filter((r) => r.full && [0, 1, 2].some((k) => r.early.score[k] > r.full.score[k]));
+for (const named of [true, false]) { const its = (l) => l.filter((r) => named !== r.name.startsWith('draw')).length; console.log(`first post early, ${named ? 'sets' : 'draws'}: another first design than all arranged in ${its(off)} of ${its(rows)}, with more faults in ${its(worse)}, fewer photos shown in ${its(off.filter((r) => r.early.score[3] > r.full.score[3] + 0.001))}`); }
+for (const r of off) console.log(`  ${r.name} (${r.photos}): ${r.early.id} [${r.early.score}] instead of ${r.full.id} [${r.full.score}]`);
+console.log('designs looked at / ms until the first:', rows.map((r) => `${r.name} ${r.steps}/${r.ms}`).join(', '));
 console.log('needed, set by set:', rows.map((r) => `${r.name} ${r.full ? 1 + r.by.findLastIndex((b) => b.id !== r.full.id) + 1 : '-'}`).join(', '));

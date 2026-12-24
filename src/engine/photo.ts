@@ -82,14 +82,16 @@ export async function loadFile(file: File, side = PREVIEW_SIDE): Promise<Img> {
 /**
  * Opens several files, at most `n` at a time: each one is decoded at full size before it is shrunk (48 MB for a 12 MP photo), so
  * opening twenty together would hold a gigabyte at once. A file that fails to open gives null; the order is kept.
+ * `opened`: told of each photo as soon as it is open.
  */
-export async function loadFiles(files: File[], side = PREVIEW_SIDE, n = 3): Promise<(Img | null)[]> {
+export async function loadFiles(files: File[], side = PREVIEW_SIDE, n = 3, opened?: (img: Img) => void): Promise<(Img | null)[]> {
   const out: (Img | null)[] = new Array(files.length).fill(null);
   let next = 0;
   const worker = async () => {
     while (next < files.length) {
       const i = next++;
-      out[i] = await loadFile(files[i], side).catch(() => null);
+      const img = (out[i] = await loadFile(files[i], side).catch(() => null));
+      if (img) opened?.(img);
     }
   };
   await Promise.all(Array.from({ length: Math.min(n, files.length) }, worker));

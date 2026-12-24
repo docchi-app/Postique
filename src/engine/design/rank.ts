@@ -50,24 +50,62 @@ export const inOrder = (all: (Ranked | null)[]): Ranked[] =>
 
 export const rank = (list: Template[], shots: Shot[]): Ranked[] => inOrder(list.map((t) => rankOne(t, shots)));
 
-/** How many designs get their photos arranged when a person waits for the answer. 8 costs hardly more than 4 and gives the first design of all arranged far more often (qa best.mjs). */
-export const BEST = 8;
+/** What the order goes by after the faults, of the person's own order: photos left out, colour near the paper's. Costs next to nothing. */
+function hopes(tpl: Template, shots: Shot[]): number[] | null {
+  const seq = seqFor(tpl, shots.length);
+  if (!seq) return null;
+  const order = Array.from({ length: spotsOf(tpl, seq).length }, (_, i) => i % shots.length);
+  return [1 - new Set(order).size / shots.length, 1 - standOut(tpl.design?.paper ?? '', shots, order)];
+}
+const LEFT_OUT = ROWS.length;
+
+/** How many designs get their photos arranged. 10 gives the first design of all arranged in all ten test sets (qa best.mjs); the person does not wait for them, only when no design is without a fault. */
+export const BEST = 10;
 /**
- * The quick way: every design is judged in the person's own order, then only the best `few` are arranged. The rest keep the own order.
- * One design a step, so the caller can stop or pause between two.
+ * One design a step, so the caller can stop or pause between two. Every design is judged in the person's own order, the best `few` are
+ * arranged, the rest keep the own order. `first` is told once, as soon as a design is known to be good enough: no face, repeat or
+ * look-alike fault, and none seen before it both without a fault and with fewer photos left out. The list then starts with that one.
  */
-export function* rankSteps(list: Template[], shots: Shot[], few = BEST): Generator<void, Ranked[]> {
-  const all: Ranked[] = [];
-  for (const t of list) {
-    const r = rankOne(t, shots, few < list.length);
-    if (r) all.push(r);
+export function* rankSteps(list: Template[], shots: Shot[], few = BEST, first: (r: Ranked) => void = () => {}): Generator<void, Ranked[]> {
+  /** With only dark or blurred photos, one of them is on the cover whatever the design. */
+  const poor = shots.every(({ r }) => r.soft || r.light === 'dark');
+  const clean = (r: Ranked) => r.made.left.every((f) => poor && (f.kind === 'cover' || f.kind === 'large'));
+  const near = list.flatMap((tpl) => { const h = hopes(tpl, shots); return h ? [{ tpl, h }] : []; }).sort((a, b) => a.h[0] - b.h[0] || a.h[1] - b.h[1]);
+  const all = new Map<string, Ranked>();
+  const done = new Set<string>();
+  let top: Ranked | null = null;
+  const give = (r: Ranked) => { if (!top) first((top = r)); };
+  const settle = (r: Ranked): Ranked => {
+    done.add(r.tpl.id);
+    if (!r.made.was.length) return r;
+    const made = rankOne(r.tpl, shots)!;
+    all.set(r.tpl.id, made);
+    return made;
+  };
+  for (const { tpl } of near) {
+    const r = rankOne(tpl, shots, true);
+    yield;
+    if (!r) continue;
+    all.set(tpl.id, r);
+    if (top || !clean(r)) continue;
+    // One passed over for a fault may lose it when its photos are arranged, and shows more of them.
+    const over = few ? inOrder([...all.values()].filter((q) => !done.has(q.tpl.id) && q.score[LEFT_OUT] < r.score[LEFT_OUT] - 1e-9)).slice(0, few).sort((a, b) => a.score[LEFT_OUT] - b.score[LEFT_OUT]) : [];
+    for (const q of over) {
+      const made = settle(q);
+      yield;
+      if (clean(made)) { give(made); break; }
+    }
+    give(r);
+  }
+  const rows = () => inOrder(list.map((t) => all.get(t.id) ?? null));
+  const best = rows().slice(0, few);
+  for (const [i, r] of best.entries()) {
+    if (done.has(r.tpl.id)) continue;
+    const made = settle(r);
+    if (!top && clean(made) && best.slice(i + 1).every((q) => q.score[LEFT_OUT] >= made.score[LEFT_OUT] - 1e-9)) give(made);
     yield;
   }
-  const first = inOrder(all);
-  if (few >= list.length) return first;
-  for (let i = 0; i < Math.min(few, first.length); i++) {
-    if (first[i].made.was.length) first[i] = rankOne(first[i].tpl, shots)!;
-    yield;
-  }
-  return inOrder(first);
+  const out = rows();
+  if (out.length) give(out[0]);
+  return top ? [top, ...out.filter((r) => r.tpl.id !== top!.tpl.id)] : out;
 }

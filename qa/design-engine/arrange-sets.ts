@@ -8,7 +8,7 @@ import { loadFile } from '../../src/engine/photo';
 import { defaultSeq } from '../../src/engine/seq';
 import type { Face, Img, Template } from '../../src/engine/types';
 import { DESIGNS } from '../../src/templates/designs';
-import { inOrder, rankOne, type Ranked } from '../../src/engine/design/rank';
+import { inOrder, rankOne, rankSteps, type Ranked } from '../../src/engine/design/rank';
 import { FACES, allFaces } from './faces';
 import { draw } from './show.ts';
 
@@ -131,10 +131,16 @@ export async function firsts(only: string[], draws: number[]) {
     sets.push([`draw ${seed}`, mixed.slice(0, 3 + Math.floor(next() * 18))]);
   }
   return sets.map(([name, photos]) => {
+    let early: Ranked | undefined;
+    let steps = 0;
+    const t0 = performance.now();
+    let ms = 0;
+    const run = rankSteps(DESIGNS, photos, undefined, (r) => { early = r; ms = performance.now() - t0; });
+    while (!early && !run.next().done) steps++;
     const judged = inOrder(DESIGNS.map((t) => rankOne(t, photos, true)));
     const made = new Map(judged.map((r) => [r.tpl.id, rankOne(r.tpl, photos)!]));
     const full = inOrder(DESIGNS.map((t) => made.get(t.id) ?? null));
     const of = (r?: Ranked) => (r ? { id: r.tpl.id, score: r.score.map((v) => +v.toFixed(3)) } : null);
-    return { name, photos: photos.length, full: of(full[0]), by: judged.map((_, k) => of(inOrder(judged.map((r, i) => (i <= k ? made.get(r.tpl.id)! : r)))[0])) };
+    return { name, photos: photos.length, early: of(early), steps, ms: Math.round(ms), full: of(full[0]), by: judged.map((_, k) => of(inOrder(judged.map((r, i) => (i <= k ? made.get(r.tpl.id)! : r)))[0])) };
   });
 }

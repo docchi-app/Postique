@@ -2,17 +2,18 @@
 import { DESIGNS } from '../../templates/designs';
 import type { Shot } from './arrange';
 import type { Ask, Told } from './choose';
-import { rankSteps } from './rank';
+import { rankSteps, type Ranked } from './rank';
 
 const post = (m: Told) => (self as unknown as { postMessage(m: Told): void }).postMessage(m);
 const live = new Set<number>();
+const plain = ({ tpl, seq, made }: Ranked) => ({ id: tpl.id, seq, order: made.order, unused: made.unused });
 async function run({ job, ids, shots, few }: Extract<Ask, { ids: string[] }>) {
   live.add(job);
   try {
-    const steps = rankSteps(ids.flatMap((id) => DESIGNS.filter((t) => t.id === id).slice(0, 1)), shots as Shot[], few);
+    const steps = rankSteps(ids.flatMap((id) => DESIGNS.filter((t) => t.id === id).slice(0, 1)), shots as Shot[], few, (r) => post({ job, first: plain(r) }));
     for (;;) {
       const s = steps.next();
-      if (s.done) return post({ job, list: s.value.map(({ tpl, seq, made }) => ({ id: tpl.id, seq, order: made.order, unused: made.unused })) });
+      if (s.done) return post({ job, list: s.value.map(plain) });
       // Lets a stop come in.
       await new Promise((r) => setTimeout(r));
       if (!live.has(job)) return;
