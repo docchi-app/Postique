@@ -244,11 +244,9 @@ export function App() {
   }, []);
 
   /** Hands the newest state of the post to the save queue (cheap: nothing is written here). */
-  const handed = useRef<Draft | null>(null);
   const schedule = (d: Draft) => {
     const id = idRef.current;
     if (!id) return;
-    handed.current = d;
     const ex = exported.current;
     saver.save(id, d, uiRef.current, ex && sameEdits(d, ex) ? 'saved' : 'draft');
   };
@@ -275,8 +273,7 @@ export function App() {
     lane.current = lane.current.then(async () => {
       let p = from;
       while (p.again) p = p.again;
-      // A post about to give way (`closed`) may be this one, opened again: wait until it is clear which post is on screen.
-      while (leaving.current || post.current.closed || (p.id && reading.current === p.id)) await new Promise((r) => setTimeout(r, 50));
+      while (leaving.current || (p.closed && post.current === p) || (p.id && reading.current === p.id)) await new Promise((r) => setTimeout(r, 50));
       if (post.current !== p && openedAgain(p)) p = p.again = post.current;
       const here = post.current === p || (!!p.id && post.current.id === p.id);
       if (!here) writing.current = p.id;
@@ -338,8 +335,7 @@ export function App() {
     p.left = Date.now();
     if (noSave.current) p.dropped = true;
     if (!p.id) p.last = draftRef.current ?? undefined;
-    // Until the next post is shown there is none (`draft` may still be on its way off the screen).
-    post.current = { id: null, dropped: true };
+    post.current = { id: null };
   };
 
   /** A post was saved to the phone or shared: its draft stays as "Saved ✓" and is not nudged as unfinished (Save sheet and Creator Share sheet).
@@ -460,10 +456,6 @@ export function App() {
   const leaving = useRef(false);
   /** Saves the post before it goes. False when it cannot be kept: the question is up and the person stays. */
   const keep = async (): Promise<boolean> => {
-    const d = draftRef.current;
-    // The very last change may be on screen and not yet handed over (its effect runs a moment later): done here, or it would be lost.
-    if (d && idRef.current && d !== handed.current && d !== savedDraft.current) schedule(d);
-    if (!idRef.current && !creating.current && !noSave.current && edited()) creating.current = beginDraft().finally(() => (creating.current = null));
     await creating.current;
     const id = idRef.current;
     if (!id) {
@@ -506,7 +498,7 @@ export function App() {
   /** Save, then leave. If the post cannot be kept, ask. */
   const leaveFlow = () => keepThen(leave);
   // Nothing was kept and nothing needs asking: leaving is just leaving.
-  const nothingToKeep = () => !idRef.current && !creating.current && !edited();
+  const nothingToKeep = () => !idRef.current && !creating.current && !(noSave.current && edited());
   // The editor's own back arrow and the phone's back button, once nothing else is open on top.
   const requestLeave = () => {
     if (opening.current) {

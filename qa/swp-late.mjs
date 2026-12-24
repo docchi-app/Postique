@@ -91,7 +91,13 @@ async function start(items) {
       await U.pause(p, 500);
     },
     editors: () => p.locator('.editor.v2').count(),
-    thumbs: async () => (await U.useTool(p, 'photos'), await U.pause(p, 300), p.locator('.h-thumb:not(.spare) img, .pg-btn img, .h-thumb:not(.spare) canvas').count()),
+/** Photos in the post on screen, as its header says ("3 of 5 photos"). */
+    thumbs: async () => {
+      let m;
+      // "Saved ✓" stands in its place for a moment.
+      await wait(async () => (m = (await p.locator('.v2-top').innerText()).match(/(\d+) of/)), 6000);
+      return +(m?.[1] ?? 0);
+    },
   };
   return app;
 }
@@ -247,12 +253,13 @@ const S = {
     await a.open('tapA'); await a.pickLate(6); await a.back();
     await a.p.locator('.dc[data-draft="tapA"] .dc-m').click(); await a.p.getByRole('menuitem', { name: /Delete/ }).click();
     await a.p.evaluate(async () => {
-      const put = IDBObjectStore.prototype.put;
+      const get = IDBObjectStore.prototype.get;
       let done = false;
-      // First late photo reaches the phone: the app goes to the background, which makes the delete final.
-      IDBObjectStore.prototype.put = function (...x) {
-        if (this.name === 'photos' && !done) { done = true; Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }
-        return put.apply(this, x);
+      // The draft is read to put the photos in: the app goes to the background right then, which makes the delete final.
+      IDBObjectStore.prototype.get = function (k) {
+        const r = get.call(this, k);
+        if (this.name === 'drafts' && k === 'tapA' && !done) { done = true; Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }
+        return r;
       };
       window.__photos.open();
     });
@@ -470,6 +477,70 @@ Object.assign(S, {
     for (let i = 0; i < 40; i++) (await a.p.locator(`.fields [data-key="${key}"]`).first().fill('Last word ' + i), (await U.toasts(a.p)).forEach((t) => said.add(t)), await U.pause(a.p, 40));
     await settle(a);
     check('typing: no false message, both drafts complete', !said.size && (await a.n('tapA')) === 5 && (await a.rec('tapB')).json.includes('Last word 39'), `A ${await a.n('tapA')}, said ${[...said].join('|')}`);
+    return a;
+  },
+  async againSwap() {
+    // Left, opened again, and the photos land just as it gives way to a tapped draft: it is saved already, but not off the screen yet.
+    const a = await start([A, B]);
+    await a.open('tapA'); await a.pickLate(); await a.back(); await a.open('tapA');
+    await a.p.evaluate(() => {
+      const get = IDBObjectStore.prototype.get;
+      let n = 0;
+      IDBObjectStore.prototype.get = function (k) {
+        const r = get.call(this, k);
+        if (this.name !== 'drafts' || k !== 'tapB' || ++n !== 2) return r;
+        setTimeout(() => window.__photos.open(), 1600); // the answer to this read comes two seconds later
+        const slow = { result: undefined, error: null };
+        r.onsuccess = () => setTimeout(() => ((slow.result = r.result), (window.__held = true), slow.onsuccess?.()), 2000);
+        return slow;
+      };
+    });
+    await a.note('before');
+    await a.tap('tapB'); await wait(() => a.p.evaluate(() => !!window.__held)); await settle(a, 3000);
+    check('againSwap: photos that land while the post gives way are kept', (await a.n('tapA')) === 3 && (await a.n('tapB')) === 0 && (await a.p.evaluate(() => window.__held)) === true, `A ${await a.n('tapA')}, B ${await a.n('tapB')}`);
+    return a;
+  },
+  async songAgain() {
+    // A song still loading when an untouched post is left; the same template is opened again and gets words: one draft, not two.
+    const a = await start([B]);
+    const k = await a.p.locator('.grid .card').evaluateAll((els) => els.findIndex((e) => /flash-cut/i.test(e.textContent)));
+    if (k < 0) throw new Error('no Flash-cut card on Home');
+    await a.card(k);
+    let go; const held = new Promise((r) => (go = r));
+    await a.p.locator('.v2-bar .v2-tool', { hasText: 'Music' }).click(); await a.p.waitForSelector('.mu-tile');
+    await a.p.route(/music|beats/, async (r) => (await held, r.continue()));
+    await a.p.locator('.mu-tile').first().click(); await U.pause(a.p, 400);
+    await a.back();
+    const early = (await a.db()).length;
+    await a.card(k);
+    await a.p.locator('.v2-bar .v2-tool', { hasText: 'Words' }).click(); await U.pause(a.p, 500);
+    await a.p.locator('.fields [data-key]').first().fill('New words'); await settle(a, 1500);
+    await a.note('before'); go(); await settle(a, 3500);
+    const d = (await a.db()).filter((x) => x.id !== 'tapB');
+    check('songAgain: one draft of the template, with the words', early === 1 && d.length === 1 && d[0].json.includes('New words'), `before ${early}, now ${d.length}`);
+    return a;
+  },
+  async exportDelete() {
+    // The share ends after its draft was deleted; the delete becomes final between reading the draft and marking it.
+    const a = await start([A, B]);
+    await a.tap('tapA'); await a.editor();
+    await a.p.locator(MULTI).first().setInputFiles(ready(3)); await wait(async () => (await a.n('tapA')) === 3);
+    await share(a);
+    await a.tap('tapB'); await settle(a); await a.back();
+    await a.p.locator('.dc[data-draft="tapA"] .dc-m').click(); await a.p.getByRole('menuitem', { name: /Delete/ }).click();
+    await a.note('before');
+    await a.p.evaluate(() => {
+      const get = IDBObjectStore.prototype.get;
+      let done = false;
+      IDBObjectStore.prototype.get = function (k) {
+        const r = get.call(this, k);
+        if (this.name === 'drafts' && k === 'tapA' && !done) { done = true; Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }
+        return r;
+      };
+      window.__share.open();
+    });
+    await settle(a, 3000);
+    check('exportDelete: a deleted draft does not come back as saved', !(await a.rec('tapA')) && (await a.db()).length === 1);
     return a;
   },
 });
