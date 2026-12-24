@@ -266,9 +266,6 @@ export function startOpening() {
   addEventListener('resize', onResize);
   setTimeout(end, GIVE_UP);
 
-  // Asked for before React starts: on a slow phone Home's first drawing takes over a second, and the answer would come only after it.
-  const drafts = draftsLoaded();
-  drafts.catch(() => undefined);
   // Home is there when it is mounted and its drafts row has settled (the row sits above the button and moves it).
   const homeUp = new Promise<void>((r) => {
     const there = () => !!document.querySelector('.home') && (r(), true);
@@ -276,7 +273,7 @@ export function startOpening() {
     const mo = new MutationObserver(() => there() && mo.disconnect());
     mo.observe(document.getElementById('root')!, { childList: true });
   })
-    .then(() => Promise.race([drafts, new Promise((r) => setTimeout(r, 1000))]))
+    .then(() => Promise.race([draftsLoaded(), new Promise((r) => setTimeout(r, 1000))]))
     .catch(() => undefined)
     .then(() => {
       home = true;
