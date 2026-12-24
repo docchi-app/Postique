@@ -37,3 +37,4 @@
 - export of a photo deleted from the gallery · T1 · builder $1.0
 - brand kit round 2b, dot and flash + three faults · T1 · designer $2.1
 - swap guard: late photos after leaving a post · T2 · builder $2.6
+- brand kit round 3, line and dot openings · T2 · designer $2.3
