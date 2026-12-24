@@ -275,9 +275,10 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
   // Save is on the same sheet as the chips, so with chips on screen it gives what they show.
   const modeFor = (x: Target): 'video' | 'photo' => {
     const k = x.kind === 'save' && motionT ? motionT.kind : x.kind;
-    // Opened on a Post (4:5): a photo until the person chose otherwise for posts, as the Post tile does.
-    const post = subject.onScreen === 'feed45';
-    return picks[k] ?? (post ? (lastMode('feed45') ?? 'photo') : k === 'save' ? (lastMode(subject.onScreen) ?? 'video') : k === 'post' ? 'photo' : 'video');
+    if (picks[k]) return picks[k]!;
+    if (x.kind !== 'save') return k === 'post' ? 'photo' : 'video';
+    // Save of a Post (4:5) is a photo until the person chose otherwise for posts, as the Post tile is.
+    return subject.onScreen === 'feed45' ? (lastMode('feed45') ?? 'photo') : k === 'save' ? (lastMode(subject.onScreen) ?? 'video') : k === 'post' ? 'photo' : 'video';
   };
   const motionFor = (x: Target) => x.kind !== 'reel' && !!subject.canMotion?.(x.fmt) && modeFor(x) === 'video';
   const [thumb, setThumb] = useState<string | null>(null);
@@ -488,7 +489,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
                       <button key={x.id} className="shd-tile" onClick={() => void go(x)}>
                         {ICONS[x.kind]}
                         <b>{x.kind === 'save' && subject.missing ? (lang === 'hi' ? 'फिर भी सेव करें' : 'Save anyway') : l.tileTitle}</b>
-                        <small>{l.tileSub}</small>
+                        <small>{x.kind === 'save' && motionT && modeFor(x) !== modeFor(motionT) ? `${modeFor(x) === 'photo' ? t.asPhoto : t.asVideo} · ${l.tileSub}` : l.tileSub}</small>
                       </button>
                     );
                   })}
