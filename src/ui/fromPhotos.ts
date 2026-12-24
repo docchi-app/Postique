@@ -16,8 +16,8 @@ export type Memory = Pick<Draft, 'line' | 'again'>;
 export function photosOf(d: Draft): Img[] {
   const by = new Map<File, Img>();
   for (const im of [...d.raw, ...(d.spare ?? []).map((s) => s.img)]) if (im?.src && !by.has(im.src)) by.set(im.src, im);
-  // A cut belongs to the spot the photo was in.
-  const plain = (im: Img): Img => (im.cut === undefined ? im : (({ cut: _, ...rest }) => rest)(im));
+  // A cut and the covered lines belong to the spot the photo was in.
+  const plain = (im: Img): Img => (im.cut === undefined && !im.covers ? im : (({ cut: _, covers: __, ...rest }) => rest)(im));
   return (d.pick ?? []).flatMap((f) => by.get(f) ?? []).map(plain);
 }
 
