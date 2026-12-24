@@ -8,6 +8,7 @@ import { freeOf } from '../engine/design/again';
 import { lineOf, type Line } from '../engine/design/line';
 import { forAny, seqFor } from '../engine/design/rank';
 import { slotMap } from '../engine/seq';
+import { countedSpots } from './seqEdit';
 import type { Img } from '../engine/types';
 import { DESIGNS } from '../templates/designs';
 import * as db from '../drafts/db';
@@ -25,7 +26,7 @@ export type AgainJob = 'again' | 'another' | 'check';
 /** The photo in each slot, as numbers into `photos`. An empty slot counts as holding a waiting photo, or else the one its place would get. */
 function nowOf(d: Draft, photos: Img[]): number[] {
   const at = new Map(photos.map((p, i) => [p.src, i]));
-  const now = d.raw.map((im) => (im?.src ? (at.get(im.src) ?? -1) : -1));
+  const now = d.raw.slice(0, countedSpots(d)).map((im) => (im?.src ? (at.get(im.src) ?? -1) : -1));
   const wait = photos.map((_, i) => i).filter((i) => !now.includes(i));
   slotMap(d.tpl, d.seq!).reading.forEach((s, v) => { if (now[s] < 0) now[s] = wait.shift() ?? v % photos.length; });
   return now;
@@ -174,7 +175,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     stop.current = job.cancel;
     const c = await job.first;
     if (!ok()) return;
-    if (!c || c.order.length !== at.raw.length) return told.failed();
+    if (!c || c.order.length !== countedSpots(at)) return told.failed();
     // Still no answer: the line stays.
     if (job.took.late) return;
     ring.current = null;

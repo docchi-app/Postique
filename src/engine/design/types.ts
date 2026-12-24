@@ -122,9 +122,9 @@ export type Band = { y: number; h: number; col: string; paper?: boolean; surface
 /** fade: colours from the first slide to the last. bands: painted over the paper, in list order. */
 export type DrawnGround = { kind: 'fade'; cols: string[] } | { kind: 'bands'; bands: Band[] };
 /**
- * One background under all slides, laid out again for the number of slides. `photo`: one photo of its own, the last of the fixed photo
+ * One background under all slides, laid out again for the number of slides. `photo`: one optional photo of its own, after all counted photo
  * spots, starting with `sample`. `else` is drawn when the person has none that is good enough (ground.ts).
- * A live design never gains or loses a photo ground: the photos of saved drafts would shift.
+ * A live design never gains or loses a photo ground: saved drafts would look different.
  */
 export type Ground = DrawnGround | { kind: 'photo'; sample: SampleId; /** The height in the photo (0…1) that stays in the middle. */ fy?: number; dim?: number; /** Darkens one end, for light words. */ shade?: 'foot' | 'top'; else: DrawnGround };
 export type Design = {

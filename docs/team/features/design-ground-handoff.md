@@ -1,4 +1,20 @@
-# Design ground: handoff 2
+# Design ground: handoff 3
+Handoff 2 is below; where they differ, this part holds.
+
+## Done in this step (only tsc was run on it)
+New order 1: the ground photo sits in `Draft.raw` after all counted photos (`groundAt` in seq.ts, `countedSpots` in seqEdit.ts); `SeqSpec.ground` is now its sample. `seqSlots`, `tpl.slots` and `photoRange` leave it out, `samplesOf` ends with its sample. Add and remove slide keep it last. `savedDraft` with only a ground photo returns the draft as it is (it would have thrown). Again, another design, the counts in the editor, Save sheet and draft list know it.
+
+## Not built (decisions of lead 17)
+1. `validate.ts` refuses `holes`; take ground-windows.json out of the examples (`files.mjs`). To open them later: saving within 10%, and dragging a photo works.
+2. `drawGround` still applies `groundFit` to a photo picked by hand. It must draw any real photo; face rule, 2x stretch and `else` are for automatic filling only. Nothing fills it automatically today. Stretch = max(slides x 1080 / original width, 1350 / original height). Open with the lead: does the 2x limit also hold for a hand-picked photo? The two orders can be read both ways.
+3. Ink by background: not started. Words get their colour in `drawWord` (parts.ts, `colour(w.col ?? 'ink')`). Idea: brightness under the word from a tiny copy of the whole ground, one choice for preview and saved file.
+4. `codec.ts` decode: a draft saved without the extra entry should get an empty one at the end. `shape.ts`: record a photo ground, so `check.mjs` notices when a live design gains or loses it.
+
+## Not run
+build, old, saved, drift, check, joins, bad, editor (fade, bands, photo), saving time, pictures at 3, 5 and 8 slides, a person's photo as ground.
+
+---
+# Handoff 2
 Branch `feat/design-ground`, main merged up to 455b7f4. The ground is built; two points fail (below). Read `ground.ts`, then only what you change.
 
 ## Built

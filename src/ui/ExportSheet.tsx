@@ -17,7 +17,7 @@ import { isCarousel, isPuzzle } from '../engine/types';
 import { layoutOf } from '../engine/layout';
 import type { Strings } from '../i18n';
 import { picker, visibleSlots, type Draft } from './Editor';
-import { savedDraft } from './seqEdit';
+import { countedSpots, savedDraft } from './seqEdit';
 import { haptic, useEased } from './motion';
 import { useScrollLock } from './useScrollLock';
 import { draftInput } from './draftInput';
@@ -384,7 +384,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     [d, sv],
   );
   // An empty ground is no gap: the design draws its own.
-  const spots = Array.from({ length: visibleSlots(d) }, (_, i) => i).filter((i) => i !== d.tpl.seq?.ground);
+  const spots = Array.from({ length: d.seq ? countedSpots(d) : visibleSlots(d) }, (_, i) => i);
   const emptySpots = spots.filter((i) => !d.raw[i]).length;
   // A design with its own pages leaves the empty ones out and fills any other empty spot with a photo again (savedDraft).
   const spotsOut = d.raw.length - sv.raw.length;

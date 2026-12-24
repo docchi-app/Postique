@@ -1,5 +1,6 @@
 import type { Draft } from '../ui/Editor';
 import { visibleSlots } from '../ui/Editor';
+import { countedSpots } from '../ui/seqEdit';
 import * as db from './db';
 import { versionOf, encode, filesOf, keptPhotoIds, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
 import { snapshot } from './snap';
@@ -203,8 +204,8 @@ class Saver {
         status,
         bytes,
         photoIds: [...files.map((f) => photoIdOf(f)!), ...keptPhotoIds(j.id)],
-        have: draft.raw.filter((r) => r?.src).length,
-        total: visibleSlots(draft),
+        have: draft.raw.filter((r, i) => r?.src && (!draft.tpl.seq?.ground || i < countedSpots(draft))).length,
+        total: draft.seq ? countedSpots(draft) : visibleSlots(draft),
       }, j.onlyIfThere);
       if (!there) return this.jobs.delete(j.id), true;
       // The write dropped the copies of photos this draft no longer shows; if one comes back (Undo), it is copied again.

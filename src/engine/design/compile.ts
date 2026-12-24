@@ -203,19 +203,19 @@ export function compileDesign(d: Design): Template {
       min: 1,
       max,
       def: body.length,
-      fixed: headN + tailN + (back ? 1 : 0),
-      ...(back ? { ground: headN + tailN } : {}),
-      fixedSamples: single ? [] : [...d.samples.slice(0, headN), ...d.samples.slice(total - tailN, total), ...(back ? [back.sample] : [])],
+      fixed: headN + tailN,
+      ...(back ? { ground: back.sample } : {}),
+      fixedSamples: single ? [] : [...d.samples.slice(0, headN), ...d.samples.slice(total - tailN, total)],
       // In reading order, so an added slide walks on to the spare ones.
       samplePool: [...d.samples.slice(headN, total - tailN), ...spare, ...MORE.filter((s) => !big.has(s) && !spare.includes(s))],
       unit: UNIT,
       badge: single ? { en: '1 slide', hi: '1 स्लाइड' } : { en: `3–${MOST} slides`, hi: `3–${MOST} स्लाइड` },
       bank,
       copy: { hinglish: setOf(ends, 'hinglish'), hindi: setOf(ends, 'hindi') },
-      before: (ctx, w, h, accent, photos) => {
+      before: (ctx, w, h, accent, photo) => {
         ctx.fillStyle = d.surface || d.fibres !== false ? paperOn(ctx, d.paper, d.surface) : d.paper;
         ctx.fillRect(0, 0, w, h);
-        if (d.ground) drawGround(ctx, d.ground, w, h, d, accent, back && photos[headN + tailN]);
+        if (d.ground) drawGround(ctx, d.ground, w, h, d, accent, photo);
       },
       after: d.fibres === false ? undefined : (ctx, w, h) => grain(ctx, 0.08, w, h),
     },

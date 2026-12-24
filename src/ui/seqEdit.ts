@@ -5,7 +5,7 @@
  * a new slide fills its spots from the spare ones first, and saving ignores spare. The editor keeps the Draft from before a change,
  * so "Undo" is just putting it back.
  */
-import { bankText, bodyEdited, followCounts, nextSlide, samplesOf, seqSlots, slideList, slotMap, type SetId } from '../engine/seq';
+import { bankText, bodyEdited, followCounts, groundAt, nextSlide, samplesOf, seqSlots, slideList, slotMap, type SetId } from '../engine/seq';
 import { withoutSlide } from '../engine/placed';
 import type { CropPick, Img, SeqSlide } from '../engine/types';
 import { isDevanagari } from '../engine/text';
@@ -28,6 +28,9 @@ export function setOf(d: Draft, hinglish: boolean): SetId {
 /** The sample photo of every slot of this draft (a draft's own count, not the template's default). */
 export const draftSamples = (d: Draft) => (d.tpl.seq && d.seq ? samplesOf(d.tpl, d.seq) : d.tpl.samples);
 
+/** How many photos the post counts: every spot but the optional one behind all slides. */
+export const countedSpots = (d: Draft) => (d.tpl.seq?.ground && d.seq ? seqSlots(d.tpl, d.seq) : d.raw.length);
+
 export const canAdd = (d: Draft) => !!d.tpl.seq && !!d.seq && d.seq.length < d.tpl.seq.max;
 export const canRemove = (d: Draft) => !!d.tpl.seq && !!d.seq && d.seq.length > d.tpl.seq.min;
 
@@ -41,18 +44,26 @@ export function addSlide(d: Draft, set: SetId): Draft {
   const raw = [...d.raw];
   const crop = [...d.crop];
   const spare = [...(d.spare ?? [])];
+  // The ground photo stays last.
+  const g = groundAt(d.tpl, seq);
+  const back = g < 0 ? null : { img: raw.splice(g)[0] ?? null, crop: crop.splice(g)[0] ?? 'auto' };
   const room = seqSlots(d.tpl, after) - raw.length;
   for (let j = 0; j < room; j++) {
     const sp = spare.shift();
     raw.push(sp?.img ?? null);
     crop.push(sp?.crop ?? 'auto');
   }
+  if (back) {
+    raw.push(back.img);
+    crop.push(back.crop);
+  }
   const own = bankText(spec, set, made.id);
   const text = { ...followCounts(d.tpl, seq, after, d.text) };
   const placed = slideList(d.tpl, after).find((p) => p.id === made.id)!;
   // A slide that comes back under the id of a removed one finds its words still there (if they were the person's); only a slide with none takes the bank's.
   for (const f of placed.slide.fields) text[`${made.id}.${f.key}`] ??= own[f.key] ?? '';
-  return { ...d, seq: after, raw, crop, text, spare };
+  const held = back && d.held?.includes(g) ? { held: d.held.map((s) => (s === g ? g + room : s)) } : {};
+  return { ...d, seq: after, raw, crop, text, spare, ...held };
 }
 
 /** Takes a body slide out. Its photos are kept as spare; its words stay in `text` (under its id) until a slide with that id comes back. */
@@ -85,7 +96,8 @@ function takeOut(d: Draft, id: string): Draft {
  * earliest. Any other template, and a draft with no photo at all, comes back as it is. `d` itself never changes.
  */
 export function savedDraft(d: Draft): Draft {
-  if (!d.tpl.seq?.own || !d.seq || !d.raw.some(Boolean)) return d;
+  const g = groundAt(d.tpl, d.seq);
+  if (!d.tpl.seq?.own || !d.seq || !d.raw.some((r, i) => r && i !== g)) return d;
   let out = d;
   for (const b of slotMap(d.tpl, d.seq).bodies) {
     const empty = b.count > 0 && !d.raw.slice(b.start, b.start + b.count).some(Boolean);
@@ -119,7 +131,7 @@ export function savedDraft(d: Draft): Draft {
 const ownWords = (d: Draft, b: SeqSlide) => bodyEdited(d.tpl, b, d.text) && Object.entries(d.text).some(([k, v]) => k.startsWith(b.id + '.') && !!v.trim());
 
 /** Empty photo spots across the whole post. */
-export const emptySpots = (d: Draft) => d.raw.filter((r, i) => !r && i !== d.tpl.seq?.ground).length;
+export const emptySpots = (d: Draft) => d.raw.filter((r, i) => !r && i !== groundAt(d.tpl, d.seq)).length;
 
 /** Adds slides until there are at least `photos` empty spots (or the post is full). Returns the draft and how many slides were added. */
 export function growFor(d: Draft, photos: number, set: SetId): { d: Draft; added: number; ids: string[] } {
@@ -142,7 +154,7 @@ export function maxSlots(d: Draft) {
   const spec = d.tpl.seq!;
   const seq: SeqSlide[] = [...d.seq!];
   while (seq.length < spec.max) seq.push(nextSlide(spec, seq));
-  return seqSlots(d.tpl, seq) - (spec.ground === undefined ? 0 : 1);
+  return seqSlots(d.tpl, seq);
 }
 
 /**
