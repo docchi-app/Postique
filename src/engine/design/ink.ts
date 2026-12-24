@@ -34,18 +34,55 @@ function curveOf(px: Uint8ClampedArray, steep: number): Float32Array {
 
 /** Lines of dots across the photo's shorter side, and how much of the print is dots (the rest is the plain tone, so faces stay faces). */
 const [LINES, DOTS] = [165, 0.6];
+/** Shadows opened before the dots: how light a dark place becomes (0 = as it was), and how fine the map of dark places is (cells across the shorter side). */
+const [OPEN, CELLS] = [0.34, 14];
+/** The photo's lightness around each cell, 0 … 1, softly blurred. A dark face or a room's dark corner is then lifted as a whole, and its eyes keep their contrast. */
+function around(px: Uint8ClampedArray, w: number, h: number, curve: Float32Array) {
+  const size = Math.min(w, h) / CELLS;
+  const [cw, ch] = [Math.ceil(w / size) + 1, Math.ceil(h / size) + 1];
+  const [sum, n] = [new Float32Array(cw * ch), new Float32Array(cw * ch)];
+  for (let y = 0; y < h; y += 3)
+    for (let x = 0; x < w; x += 3) {
+      const [i, q] = [(y * w + x) * 4, Math.round(y / size) * cw + Math.round(x / size)];
+      sum[q] += curve[(px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8];
+      n[q]++;
+    }
+  const cell = sum.map((v, q) => v / Math.max(1, n[q]));
+  const at = cell.map((_, q) => {
+    const [x, y] = [q % cw, Math.floor(q / cw)];
+    let [s, k] = [0, 0];
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const [X, Y] = [x + dx, y + dy];
+        if (X < 0 || Y < 0 || X >= cw || Y >= ch || !n[Y * cw + X]) continue;
+        const m = (2 - Math.abs(dx)) * (2 - Math.abs(dy));
+        s += cell[Y * cw + X] * m;
+        k += m;
+      }
+    return k ? s / k : 1;
+  });
+  return { at, cw, size };
+}
+
 /** A poster's coarse print: dots at 45° that grow with the dark. */
 function screen(px: Uint8ClampedArray, w: number, h: number, curve: Float32Array, dark: number[], light: number[]) {
   const f = (Math.PI * 2) / (Math.min(w, h) / LINES) / Math.SQRT2;
   const wave = Float32Array.from({ length: w + h }, (_, n) => Math.cos(n * f));
-  for (let y = 0, i = 0; y < h; y++)
+  const { at, cw, size } = around(px, w, h, curve);
+  for (let y = 0, i = 0; y < h; y++) {
+    const [cy, ty] = [Math.floor(y / size), (y / size) % 1];
     for (let x = 0; x < w; x++, i += 4) {
+      const [q0, tx] = [cy * cw + Math.floor(x / size), (x / size) % 1];
+      const near = (at[q0] * (1 - tx) + at[q0 + 1] * tx) * (1 - ty) + (at[q0 + cw] * (1 - tx) + at[q0 + cw + 1] * tx) * ty;
+      const deep = Math.min(1, Math.max(0, (0.5 - near) / 0.35));
+      const u = curve[(px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8];
       // Poster ink lies thick: a little darker than the photo.
-      const v = curve[(px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8] ** 1.3;
+      const v = Math.min(1, u + deep * OPEN * 4 * u * (1 - u)) ** 1.3;
       const dot = Math.min(1, Math.max(0, (v - 0.5 + (wave[x + y] + wave[Math.abs(x - y)]) * 0.25) * 2.6 + 0.5));
       const k = v * (1 - DOTS) + dot * DOTS;
       for (let q = 0; q < 3; q++) px[i + q] = dark[q] + (light[q] - dark[q]) * k;
     }
+  }
 }
 
 /** How much of the way a dull photo is brought to a clean white and black, and how dull (its light end in the weakest colour, and its dark end) it must be. */

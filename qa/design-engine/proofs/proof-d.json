@@ -212,6 +212,11 @@
       8
      ],
      "rot": -0.006,
+     "sampleAt": [
+      0.495,
+      0.5,
+      1
+     ],
      "beside": {
       "prev": {
        "x": 34,
@@ -468,11 +473,10 @@
       "hindi": "वही गैंग"
      },
      "x": 159,
-     "y": 412,
+     "y": 416,
      "w": 168,
-     "size": 14,
-     "face": "sans",
-     "weight": 600,
+     "size": 20,
+     "face": "narrow",
      "rot": -0.02
     }
    ]
@@ -503,14 +507,14 @@
  ],
  "samples": [
   "selfie-wave",
-  "selfie-notready",
+  "selfie-shout",
   "selfie-blink",
   "selfie-pout",
   "selfie-best",
   "selfie-table",
-  "selfie-shout",
+  "selfie-notready",
   "selfie-thumb",
   "popcorn-movie",
-  "cake-candles"
+  "hands-linked"
  ]
 }
