@@ -54,6 +54,8 @@ export type PhotoPart = Box & Rip & {
   /** Darkens one end, for light words that lie on the photo. */
   shade?: 'foot' | 'top';
   zoom?: number;
+  /** The sample photo's own place, set by hand: its point (0…1 across and down) in the middle of the box, and the whole zoom. A person's photo ignores it. */
+  sampleAt?: [u: number, v: number, zoom: number];
   /** Other values for a wide photo: see `Wide`. */
   wide?: Wide;
   /** Which part of a photo taller than its box shows when no face is known: 0 its top … 1 its foot (default 0.4). Low values keep heads in. */

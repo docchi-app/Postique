@@ -30,7 +30,12 @@
       5
      ],
      "rot": 0.008,
-     "zoom": 1.25
+     "zoom": 1.25,
+     "sampleAt": [
+      0.5,
+      1,
+      1.48
+     ]
     },
     {
      "kind": "photo",
@@ -50,7 +55,12 @@
      ],
      "rot": -0.012,
      "same": 0,
-     "zoom": 1.25
+     "zoom": 1.25,
+     "sampleAt": [
+      0.5,
+      1,
+      1.48
+     ]
     },
     {
      "kind": "photo",
@@ -70,7 +80,12 @@
      ],
      "rot": 0.006,
      "same": 0,
-     "zoom": 1.25
+     "zoom": 1.25,
+     "sampleAt": [
+      0.437,
+      1,
+      1.48
+     ]
     },
     {
      "kind": "photo",
@@ -90,7 +105,12 @@
      ],
      "rot": -0.006,
      "same": 0,
-     "zoom": 1.25
+     "zoom": 1.25,
+     "sampleAt": [
+      0.5,
+      1,
+      1.48
+     ]
     },
     {
      "kind": "photo",
@@ -110,7 +130,12 @@
      ],
      "rot": 0.01,
      "same": 0,
-     "zoom": 1.25
+     "zoom": 1.25,
+     "sampleAt": [
+      0.5,
+      1,
+      1.48
+     ]
     },
     {
      "kind": "photo",
@@ -130,7 +155,12 @@
      ],
      "rot": -0.009,
      "same": 0,
-     "zoom": 1.25
+     "zoom": 1.25,
+     "sampleAt": [
+      0.437,
+      1,
+      1.48
+     ]
     },
     {
      "kind": "sheet",
@@ -454,8 +484,8 @@
   "selfie-blink",
   "selfie-pout",
   "selfie-best",
-  "selfie-table",
   "selfie-shout",
+  "selfie-table",
   "selfie-thumb"
  ]
 }
