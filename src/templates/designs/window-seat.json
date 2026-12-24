@@ -67,7 +67,7 @@
       {"kind": "sheet", "x": 471.79, "y": 125.9, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.3927, "over": true}, 
       {"kind": "word", "key": "stop", "text": {"en": "NO IDEA WHERE", "hinglish": "PATA NAHI KAHAN", "hindi": "पता नहीं कहाँ"}, "plain": {"en": "NO IDEA WHY", "hinglish": "PATA NAHI KYUN", "hindi": "पता नहीं क्यों"}, "x": 26, "y": 376, "w": 300, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
       {"kind": "word", "key": "stopt", "text": {"en": "4:20 pm, no network either", "hinglish": "4:20, network bhi nahi", "hindi": "4:20, नेटवर्क भी नहीं"}, "plain": {"en": "but I keep looking at it", "hinglish": "par nazar yahin rukti hai", "hindi": "पर नज़र यहीं रुकती है"}, "x": 26, "y": 396, "w": 300, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
-    {"parts": [
+    {"needs": [4], "parts": [
       {"kind": "photo", "frame": "thin", "x": 140, "y": 126, "w": 194, "h": 214}, 
       {"kind": "sheet", "x": 331.79, "y": 314.1, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.3927, "over": true}, 
       {"kind": "sheet", "x": 325.51, "y": 323.51, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.7854, "over": true}, 

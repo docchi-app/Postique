@@ -58,7 +58,7 @@ test('P3: pages that belong together are never split', () => {
   // Two pages that need each other come and go together.
   for (const m of COUNTS) for (const seq of pageSets(LIST.find((t) => t.id === 'd-sea-line'), m)) assert.equal(nums(seq).includes(1), nums(seq).includes(2), `sea-line ${m} ${nums(seq)}`);
   assert.ok(has('d-sea-line', 6, '1,2,3'), 'the pair itself');
-  assert.ok(!has('d-window-seat', 3, '3') && nums(pageSets(LIST.find((t) => t.id === 'd-window-seat'), 3)[0]).join() === '4', 'no dark strip: no idea why, alone');
+  assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-window-seat'), 3).map((s) => nums(s).join()), ['4'], 'no dark strip: no idea why, alone');
   assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-one-long-sentence'), 3).map((s) => nums(s).join()), ['1', '4'], 'no slide of words only');
 });
 test('P4: the same photos give the same pages', () => {
