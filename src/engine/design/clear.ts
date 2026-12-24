@@ -141,6 +141,8 @@ function look(a: Pick<SlideArgs, 'i' | 'n'>, hit: Answer, parts: FreePart[], pho
     const [is, drawn] = [areaOf(p), areaOf(own.drawn[i])];
     if (by && img && is.x0 === drawn.x0 && is.x1 === drawn.x1) return move(i, groupOf(i, hit.out.map(areaOf)), by, shots);
     const area = mates.map((j) => areaOf(parts[j])).reduce((a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }));
+    // A still from one evening may be cropped another way, but its box and the words on it keep their place.
+    if (p.night) return;
     const side = area.x1 > SLIDE_W + 2 && next ? 1 : area.x0 < -2 && prev ? -1 : 0;
     if (!side || !shots.some((s) => hit.faces[s] || hit.maybe[s]) || !onTop(p) || hit.moves.some((m) => m.group.includes(i))) return;
     const harm = (by: number, out: FreePart[]) => {
