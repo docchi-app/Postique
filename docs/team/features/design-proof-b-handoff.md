@@ -6,6 +6,10 @@ Branch `feat/proof-b`, design `qa/design-engine/proofs/proof-b.json`, pictures `
 - Slide 2: photo lower, nail higher, clear gap in both sets. Cover: photo lower, wire hangs less. Added slides: three lines of their own (`added`) and four spare photos.
 - `validate.ts`: `added` lines may leave Hindi out, as other words may (D-124).
 
+## Open, do first
+1. `old.mjs` against origin/main is NOT proven: my run ended with a Node error (exit 1), cause not looked at (maybe only the way I called it). `validate.ts` was changed, so 0 differ must be shown before any merge.
+2. `CREDITS.md`: the "Edited by us, background only" note is missing, `scripts/samples.py` writes the file anew without it. Put it back by hand, after the script: `night-she-stands` (own bulbs and cord painted out), `night-dad-stands` (the same, sky darkened), `night-mum-boy` and `night-sparks` (a bulb painted out); dark garden added above `night-dad-stands`, `night-mum-boy`, `night-pasta`, `night-hug`, `night-sparks`, `night-fire`. Nothing is painted on the people.
+
 ## Weak
 - Plain end: wire and glow still touch the hair. A lower box (y 74) shows ghost crowns over the heads: not used.
 - Faint red glow over the hat on slide 2. Plain slide 3 cuts the back of the hair of gran. Plain slide 5: father low, dark above him.
