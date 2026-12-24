@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 const server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
-const { arrange, spotsOf, forCrop } = await server.ssrLoadModule('/src/engine/design/arrange.ts');
+const { arrange, spotsOf } = await server.ssrLoadModule('/src/engine/design/arrange.ts');
 const { alike, takenAt } = await server.ssrLoadModule('/src/engine/design/read.ts');
 const { DESIGNS } = await server.ssrLoadModule('/src/templates/designs/index.ts');
 const { defaultSeq } = await server.ssrLoadModule('/src/engine/seq.ts');
@@ -52,10 +52,4 @@ test('groups: every photo stays in its group, and spots named by their words kee
   for (const t of DESIGNS) if (t.id !== 'd-two-cities') assert.ok(!of(t.id).some(Boolean), t.id);
 });
 test('look-alikes', () => assert.ok(alike(ph(1), ph(1)) && !alike(ph(1), ph(2))));
-test('no face: a head is guessed when upright, the middle when wide; the photo itself is untouched', () => {
-  const img = { info: { faces: [], state: 'done' } };
-  assert.equal(forCrop(img, ph(1)).info.faces.length, 1);
-  assert.equal(forCrop(img, ph(1, { shape: 1.5 })).bias, 'centre');
-  assert.equal(img.info.faces.length, 0);
-});
 test('no date in a file that has none', () => assert.equal(takenAt(new Uint8Array([255, 216, 255, 225, 0, 3]).buffer), null));

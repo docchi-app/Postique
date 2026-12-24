@@ -5,11 +5,9 @@ import { roomOf } from '../../src/engine/design/pull';
 import { readPhoto, type Reading } from '../../src/engine/design/read';
 import { studyRecs } from '../../src/engine/luma';
 import { loadFile } from '../../src/engine/photo';
-import { SAMPLES } from '../../src/engine/samples';
 import { defaultSeq } from '../../src/engine/seq';
 import type { Face, Img, Template } from '../../src/engine/types';
 import { DESIGNS } from '../../src/templates/designs';
-import { LIVE } from '../../src/templates/designs';
 import { FACES, allFaces } from './faces';
 import { draw } from './show.ts';
 
@@ -119,36 +117,4 @@ export async function table(only?: string[]) {
     lines.push(`${name} (${photos.length}): by eye ${k0} -> ${k1} · by the finder ${f0} -> ${f1} · spots changed ${moved} · slowest ${Math.round(slow)} ms · left ${JSON.stringify(left)}`, ...notes);
   }
   return lines;
-}
-/** Every design with its own samples as a person's files: each spot that changes, and the faults before and after. */
-export async function own() {
-  const out: string[] = [];
-  for (const d of LIVE as { id: string; samples: string[] }[]) {
-    const t = DESIGNS.find((q) => q.id === d.id)!;
-    const n = spotsOf(t, defaultSeq(t.seq!)).length;
-    const photos: Shot[] = [];
-    for (const s of d.samples.slice(0, n)) photos.push(await shot(`/samples/full/${SAMPLES[s as keyof typeof SAMPLES].file}.webp`, null));
-    const a = arrange(t, defaultSeq(t.seq!), photos);
-    const say = (l: typeof a.was) => l.map((f) => `${f.kind} ${f.slots.length}`).join(', ') || 'none';
-    const moves = a.order.flatMap((p, i) => (p === i ? [] : [`${i + 1}<-${p + 1}`]));
-    if (moves.length || a.left.length) out.push(`${d.id}: ${moves.join(' ') || 'no change'} · ${say(a.was)} -> ${say(a.left)}`);
-  }
-  return out.join('\n');
-}
-/** The weak designs of batch 1 with their own samples read as a person's files: before over after. */
-export async function sheet(ids: string[]) {
-  const rows: HTMLCanvasElement[] = [];
-  for (const id of ids) {
-    const d = (LIVE as { id: string; samples: string[] }[]).find((q) => q.id === id)!;
-    const n = spotsOf(DESIGNS.find((t) => t.id === id)!, defaultSeq(DESIGNS.find((t) => t.id === id)!.seq!)).length;
-    const photos: Shot[] = [];
-    for (const s of d.samples.slice(0, n)) photos.push(await shot(`/samples/full/${SAMPLES[s as keyof typeof SAMPLES].file}.webp`, null));
-    const { before, after } = await both(id, photos);
-    rows.push(before.c, after.c);
-  }
-  const c = Object.assign(document.createElement('canvas'), { width: 1100, height: rows.length * 236 });
-  const g = c.getContext('2d')!;
-  g.imageSmoothingQuality = 'high';
-  rows.forEach((r, i) => g.drawImage(r, 0, i * 236, (r.width * 225) / 450, 225));
-  return c.toDataURL('image/jpeg', 0.85);
 }

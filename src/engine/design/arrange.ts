@@ -3,7 +3,7 @@
  * right. Pure: same photos, same answer. Nothing in the live app calls this yet.
  */
 import { repeats, slideList } from '../seq';
-import { SLIDE_W, type Face, type Img, type SeqSlide, type Template } from '../types';
+import { SLIDE_W, type Img, type SeqSlide, type Template } from '../types';
 import { partsNow } from './compile';
 import { pictureOf } from './parts';
 import { priceSlide, type Priced } from './price';
@@ -157,18 +157,4 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
   }
   const order = used(best);
   return { order, unused: best.slice(n), imgs: order.map((p) => shots[p].img), was: listOf(start), left: listOf(now) };
-}
-
-/** Where a head most likely is in an upright photo with no face found (people seen from behind). */
-export const HEAD: Face = { x: 0.34, y: 0.16, w: 0.32, h: 0.2 };
-
-/**
- * NOT used by `arrange`: not shown to be as good or better. A copy is a new photo to `repeats` (seq.ts), so make one per photo, not one per spot.
- * A copy of the photo for the live crop code (crop.ts, place.ts). Upright with no face: a head is taken to be at `HEAD`.
- * Wide with no face: shown from its middle, not its top, so a room is not mostly ceiling. The photo's own `info` is not changed.
- */
-export function forCrop(img: Img, r: Reading): Img {
-  if (!img.info || img.pan || img.bias || !r.faces || r.faces.length || img.info.maybe?.length) return img;
-  if (r.shape < 1) return { ...img, info: { ...img.info, state: 'done', kind: 'face', faces: [HEAD], maybe: [], focus: { x: 0.5, y: 0.26 }, ease: undefined } };
-  return { ...img, bias: 'centre' };
 }
