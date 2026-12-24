@@ -8,7 +8,7 @@
  */
 
 import { cancelDrafts } from '../notify/cancel';
-import { dropLast, goneIds, lastIds, markGone, readLast, unmarkGone } from './last';
+import { dropLast, goneAt, lastIds, markGone, readLast, unmarkGone } from './last';
 
 const DB_NAME = 'postique-drafts';
 const DB_VERSION = 1;
@@ -106,16 +106,19 @@ export const isOpen = () => finished;
 
 /**
  * Once per visit: finishes the removals and the writes that were cut off when the page went away (see last.ts), in one transaction.
- * A write is put back only over an older record, or as a new draft that had never been stored: a deleted draft stays deleted.
+ * A write is put back only over an older record, or as a new draft that had never been stored: a deleted draft stays deleted,
+ * unless another tab went on with it after the removal had started: those words are newer than the removal, so the draft is kept.
  */
 let finished = false;
 async function finishLast(db: IDBDatabase): Promise<void> {
   if (finished) return;
   finished = true;
-  const gone = goneIds();
+  const gone = [...goneAt().keys()];
   const ids = lastIds();
   if (!gone.length && !ids.length) return;
   const looked = new Map<string, number>();
+  const marks = new Map<string, number>();
+  const removed: string[] = [];
   const ok = await new Promise<boolean>((resolve) => {
     try {
       const t = db.transaction(['drafts', 'photos'], 'readwrite');
@@ -124,7 +127,16 @@ async function finishLast(db: IDBDatabase): Promise<void> {
       const drafts = t.objectStore('drafts');
       const photos = t.objectStore('photos');
       void (async () => {
-        for (const id of gone) await removeIn(t, id);
+        for (const id of gone) {
+          const old = (await wrap(drafts.get(id))) as DraftRecord | undefined;
+          // Read again now, with the database held: another tab may have finished this removal, or given it up.
+          const at = goneAt().get(id);
+          if (at === undefined) continue;
+          marks.set(id, at);
+          if (Math.max(old?.updated ?? 0, readLast(id)?.rec.updated ?? 0) > at) continue;
+          await removeIn(t, id);
+          removed.push(id);
+        }
         for (const id of ids) {
           const old = (await wrap(drafts.get(id))) as DraftRecord | undefined;
           const count = await wrap(drafts.count());
@@ -132,7 +144,7 @@ async function finishLast(db: IDBDatabase): Promise<void> {
           // Read only now, with the database held: another tab may have written or deleted this draft since the page started.
           const l = readLast(id);
           looked.set(id, l?.rec.updated ?? 0);
-          if (!l || goneIds().includes(id) || !l.need.every((p) => has.has(p))) continue;
+          if (!l || l.rec.updated <= (goneAt().get(id) ?? 0) || !l.need.every((p) => has.has(p))) continue;
           if (old ? old.updated >= l.rec.updated : !l.fresh || count >= MAX_DRAFTS) continue;
           drafts.put(old?.snap ? { ...l.rec, snap: old.snap, bytes: l.rec.bytes + old.snap.size } : l.rec);
         }
@@ -150,8 +162,8 @@ async function finishLast(db: IDBDatabase): Promise<void> {
   // Not done (no room, say): it stays for the next visit.
   if (!ok) return;
   looked.forEach((at, id) => dropLast(id, at));
-  unmarkGone(gone);
-  if (gone.length) void cancelDrafts(gone);
+  unmarkGone([...marks.keys()], marks);
+  if (removed.length) void cancelDrafts(removed);
 }
 
 /** Runs one transaction and resolves when it has committed (not just when its requests are done). */

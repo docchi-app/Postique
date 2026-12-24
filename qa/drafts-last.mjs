@@ -2,8 +2,10 @@
  * The last words before the page goes away (src/drafts/last.ts): typed, then reloaded 0 to 300 ms later. Each case has its own storage.
  *   URL=http://localhost:4173 node qa/drafts-last.mjs        (a built site: npm run build && npx vite preview --port 4173)
  */
-import { launch, makeChecker, home, openCard, addPhotos, readDb, seed } from './drafts-lib.mjs';
+import path from 'node:path';
+import { photos, launch, makeChecker, home, openCard, addPhotos, readDb, seed, URL_ } from './drafts-lib.mjs';
 const { st, check } = makeChecker();
+const SAMPLE = path.basename(photos[0]);
 const has = (d, t) => d.json.includes(t);
 const words = async (p) => {
   if (!(await p.locator('.a-sheet .fields [data-key]').first().isVisible().catch(() => false))) await p.locator('.v2-bar .v2-tool:nth-child(2)').click();
@@ -28,6 +30,29 @@ const remove = async (p) => {
   await p.locator('.dc-menu [role=menuitem]').first().click();
 };
 const left = (p) => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('pq.last.') || k === 'pq.gone').length);
+/** Keeps the database busy in this page until the page ends: what the app starts after this never commits. */
+const hold = (p) => p.evaluate(() => new Promise((res) => {
+  const r = indexedDB.open('postique-drafts');
+  r.onsuccess = () => {
+    const s = r.result.transaction(['drafts', 'photos'], 'readwrite').objectStore('drafts');
+    const again = () => void (s.get('-').onsuccess = again);
+    again();
+    res();
+  };
+}));
+/** The page goes away with its delete started and not committed. */
+const closeMidDelete = async (p) => {
+  await p.evaluate(() => void window.dispatchEvent(new Event('pagehide')));
+  await p.waitForTimeout(500);
+  await p.close();
+};
+/** A page of the site without the app: looks at the storage and changes nothing. */
+const outside = async (ctx) => {
+  const o = await ctx.newPage();
+  await o.goto(new URL('samples/full/', URL_.replace(/\/?$/, '/')).href + SAMPLE);
+  return o;
+};
+const marked = (p, id) => p.evaluate((id) => (localStorage.getItem('pq.gone') ?? '').includes(id), id);
 const cases = [];
 const add = (name, fn, init) => cases.push({ name, fn, init });
 
@@ -112,6 +137,74 @@ add('two tabs: deleted in the other one', async (p, ok, ctx) => {
   await typeAndReload(p, 'lastwords', 0);
   ok('stays deleted', (await readDb(p)).drafts.length === 0);
 });
+for (const how of ['saved', 'reload at once']) {
+  add(`two tabs: the other one deletes and closes, typing goes on (${how})`, async (p, ok, ctx) => {
+    await openCard(p, 0);
+    await words(p);
+    await p.locator('.a-sheet .fields [data-key]').first().fill('first words');
+    await p.waitForTimeout(1500);
+    const o = await outside(ctx);
+    const q = await ctx.newPage();
+    await home(q);
+    await remove(q);
+    await hold(q);
+    await closeMidDelete(q);
+    const a = await readDb(o);
+    ok('the delete was cut off', a.drafts.length === 1 && has(a.drafts[0], 'first words') && (await marked(o, a.drafts[0].id)));
+    await p.bringToFront();
+    if (how === 'saved') {
+      await p.locator('.a-sheet .fields [data-key]').first().fill('lastwords');
+      await p.waitForTimeout(1500);
+      const b = await readDb(o);
+      ok('the new words were saved', b.drafts.length === 1 && has(b.drafts[0], 'lastwords'));
+      await p.close();
+      p = await ctx.newPage();
+      await home(p);
+    } else await typeAndReload(p, 'lastwords', 0);
+    const { drafts } = await readDb(p);
+    ok('the draft and the new words are kept', drafts.length === 1 && drafts[0].id === a.drafts[0]?.id && has(drafts[0], 'lastwords'), drafts.length);
+    ok('nothing left behind', (await left(p)) === 0);
+    // The old removal is over: it does not come back to take the draft on a later visit.
+    await home(p);
+    ok('kept on the visit after that', (await readDb(p)).drafts.length === 1);
+  });
+}
+for (const how of ['', ', a save still on its way', ', Undo first']) {
+  add(`one tab: saved, deleted, closed before the delete is done${how}`, async (p, ok, ctx) => {
+    await openCard(p, 0);
+    await words(p);
+    await typeAndReload(p, 'lastwords', 1500);
+    const o = await outside(ctx);
+    const id = (await readDb(o)).drafts[0]?.id;
+    await remove(p);
+    if (how.includes('Undo')) await p.getByRole('button', { name: 'Undo' }).click();
+    // A save made before the delete that commits after it was noted (written here by hand: the app has no such moment a script can hit).
+    if (how.includes('save'))
+      await p.evaluate(() => new Promise((res) => {
+        const r = indexedDB.open('postique-drafts');
+        r.onsuccess = () => {
+          const s = r.result.transaction(['drafts', 'photos'], 'readwrite').objectStore('drafts');
+          const g = s.getAll();
+          const at = Date.now();
+          let n = 0;
+          const wait = () => (localStorage.getItem('pq.gone') || n++ > 1e6 ? s.put({ ...g.result[0], updated: at, json: g.result[0].json.replace('lastwords', 'latewords') }) : (s.get('-').onsuccess = wait));
+          g.onsuccess = () => (wait(), res());
+        };
+      }));
+    await hold(p);
+    await closeMidDelete(p);
+    const a = await readDb(o);
+    if (how.includes('Undo')) ok('nothing was started', a.drafts.length === 1 && !(await marked(o, id)));
+    else ok('the delete was cut off', a.drafts.length === 1 && (await marked(o, id)), a.drafts.length);
+    if (how.includes('save')) ok('the late save was written', has(a.drafts[0], 'latewords'));
+    const q = await ctx.newPage();
+    await home(q);
+    const { drafts } = await readDb(q);
+    if (how.includes('Undo')) ok('the draft is still there', drafts.length === 1 && has(drafts[0], 'lastwords'));
+    else ok('stays deleted', drafts.length === 0, drafts.length);
+    ok('nothing left behind', (await left(q)) === 0);
+  });
+}
 add('localStorage full', async (p, ok) => {
   await openCard(p, 0);
   await words(p);

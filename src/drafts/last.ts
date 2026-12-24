@@ -5,7 +5,7 @@ import type { DraftRecord } from './db';
  * (a database write that has just started is thrown away with it).
  *
  * - `pq.last.<draft id>`: the newest state of a draft that was still waiting to be written, without its picture and photos.
- * - `pq.gone`: drafts whose removal had started.
+ * - `pq.gone`: drafts whose removal had started, each with the time of it: { id: ms }. What another tab wrote after that time is kept.
  *
  * Both are finished by db.ts the next time the database opens, before anything reads a draft, and then removed.
  * Written only when the page may be going away, never while typing. A full or blocked localStorage changes nothing: the usual save goes on.
@@ -52,21 +52,27 @@ export const dropLast = (id: string, upTo = Infinity) =>
     if (upTo === Infinity || (readLast(id)?.rec.updated ?? 0) <= upTo) localStorage.removeItem(KEY + id);
   });
 
-export const goneIds = (): string[] =>
+/** Draft id → when its removal started. One without a time (a plain list of ids) counts as removed whatever was written later. */
+export const goneAt = (): Map<string, number> =>
   quiet(() => {
-    const a = JSON.parse(localStorage.getItem(GONE) ?? '[]') as unknown;
-    return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : [];
-  }) ?? [];
+    const a = JSON.parse(localStorage.getItem(GONE) ?? '{}') as Record<string, unknown> | unknown[] | null;
+    const all: [unknown, unknown][] = Array.isArray(a) ? a.map((id) => [id, null]) : Object.entries(a ?? {});
+    return new Map(all.flatMap(([id, at]) => (typeof id === 'string' ? [[id, typeof at === 'number' ? at : Infinity] as const] : [])));
+  }) ?? new Map();
 
-const setGone = (ids: string[]) => void quiet(() => (ids.length ? localStorage.setItem(GONE, JSON.stringify(ids)) : localStorage.removeItem(GONE)));
+const setGone = (m: Map<string, number>) => void quiet(() => (m.size ? localStorage.setItem(GONE, JSON.stringify(Object.fromEntries(m))) : localStorage.removeItem(GONE)));
 
 /** These drafts are being removed: whatever was left for them goes too, and the removal is finished later if the page ends first. */
 export const markGone = (ids: string[]) => {
   ids.forEach((id) => dropLast(id));
-  setGone([...new Set([...goneIds(), ...ids])]);
+  const now = goneAt();
+  ids.forEach((id) => now.set(id, Date.now()));
+  setGone(now);
 };
-/** The removal is done (or failed while the page is still here, and the drafts stay). */
-export const unmarkGone = (ids: string[]) => {
-  const now = goneIds();
-  if (now.length) setGone(now.filter((id) => !ids.includes(id)));
+/** The removal is done (or failed while the page is still here, and the drafts stay). With `upTo`, a removal started after that time is not touched. */
+export const unmarkGone = (ids: string[], upTo?: Map<string, number>) => {
+  const now = goneAt();
+  const done = ids.filter((id) => now.has(id) && now.get(id)! <= (upTo?.get(id) ?? Infinity));
+  done.forEach((id) => now.delete(id));
+  if (done.length) setGone(now);
 };
