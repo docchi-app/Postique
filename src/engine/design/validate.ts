@@ -16,7 +16,7 @@ const BOX: Record<string, Kind> = { x: range(-360, 720), y: range(-450, 900), w:
 const TURN: Record<string, Kind> = { rot: range(-3.2, 3.2) };
 /** Each part's fields; those in `need` must be there. */
 const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
-  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch', 'stamp'] }, rip: 'sides', ripCorner: 'list', edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', light: 'list', onto: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides', stand: 'bool' } },
+  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch', 'stamp'] }, rip: 'sides', ripCorner: 'list', edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', light: 'list', slice: 'bool', onto: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides', stand: 'bool' } },
   sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', torn: 'sides', surface: { of: ['linen', 'stone'] }, holes: 'list', z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
@@ -62,7 +62,7 @@ function checkGround(g: unknown, single: boolean, who = '"ground"'): string[] {
   if (g.kind !== 'photo' || who !== '"ground"') return [`${who}: "kind" must be ${who === '"ground"' ? 'photo, ' : ''}fade or bands.`];
   return [
     ...(single ? ['A single post has no ground photo: use a photo part with the frame full.'] : []),
-    ...fieldsOf(g, who, { kind: 'str', sample: 'str', fy: range(0, 1), dim: range(0, 1), shade: { of: ['foot', 'top'] }, else: 'list' }, 'sample else'),
+    ...fieldsOf(g, who, { kind: 'str', sample: 'str', fy: range(0, 1), dim: range(0, 1), shade: { of: ['foot', 'top'] }, inks: 'list', else: 'list' }, 'sample else'),
     ...(typeof g.sample === 'string' && !(g.sample in SAMPLES) ? [`${who}: the sample "${g.sample}" is not a sample photo, check its name.`] : []),
     ...(g.else === undefined ? [] : checkGround(g.else, single, '"else" of the ground')),
   ];
@@ -210,7 +210,7 @@ export function validateDesign(input: unknown): string[] {
       }
       // The topmost thing under most of the word.
       const top = covers.filter((c) => !(w.under && c.over(w)) && covered(r, c) > (r.x1 - r.x0) * (r.y1 - r.y0) * 0.25).pop();
-      if (!top && ground?.kind === 'photo' && !ground.shade && !((ground.dim ?? 0) >= 0.3)) out.push(`${who}: it lies on the ground photo, give the ground "shade" or "dim": 0.3 or more, or put a sheet under the word.`);
+      if (!top && ground?.kind === 'photo' && !ground.shade && !ground.inks && !((ground.dim ?? 0) >= 0.3)) out.push(`${who}: it lies on the ground photo, give the ground "shade" or "dim": 0.3 or more, or put a sheet under the word.`);
       if (top?.photo && top.p.kind === 'photo' && !top.p.shade && !((top.p.dim ?? 0) >= 0.3)) out.push(`${who}: it lies on a photo with no shade, add "shade": "foot" or "top" to the photo, or "dim": 0.3 or more, or move the word.`);
     }
   });

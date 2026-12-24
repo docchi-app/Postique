@@ -51,6 +51,8 @@ export type PhotoPart = Box & Rip & {
   top0?: number;
   /** Set by `expand`: the frame lies on a strip's white paper, or on a card. */
   onPaper?: boolean;
+  /** `thin` only, from the top edge to the foot: never made smaller beside a new neighbour, it ends at the edge of its slide instead. */
+  slice?: boolean;
   /** Set by the shortcuts: parts of one slide with the same number are one piece, and only move together. */
   set?: number;
   /** `thin` only: edges torn by hand, any of "trbl" (top, right, bottom, left), with the white core of the paper showing. */
@@ -138,7 +140,7 @@ export type DrawnGround = { kind: 'fade'; cols: string[] } | { kind: 'bands'; ba
  * spots, starting with `sample`. `else` is drawn when the person has none that is good enough (ground.ts).
  * A live design never gains or loses a photo ground: saved drafts would look different.
  */
-export type Ground = DrawnGround | { kind: 'photo'; sample: SampleId; /** The height in the photo (0…1) that stays in the middle. */ fy?: number; dim?: number; /** Darkens one end, for light words. */ shade?: 'foot' | 'top'; else: DrawnGround };
+export type Ground = DrawnGround | { kind: 'photo'; sample: SampleId; /** The height in the photo (0…1) that stays in the middle. */ fy?: number; dim?: number; /** Darkens one end, for light words. */ shade?: 'foot' | 'top'; /** Words on it take whichever of these two colours reads better on the photo really there; an unquiet place also gets a soft glow behind the letters. */ inks?: [dark: string, light: string]; else: DrawnGround };
 export type Design = {
   schema: 1;
   id: string;

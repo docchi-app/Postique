@@ -491,7 +491,7 @@ function layLetters(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   }
 }
 
-export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, parts: FreePart[] = []) {
+export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, parts: FreePart[] = [], on?: { col: string; glow?: string }) {
   const s = (a.text[w.key] ?? '').trim();
   if (!s || awaits(w.face)) return;
   const other = w.apart && parts.find((p): p is WordPart => p.kind === 'word' && p.key === w.apart);
@@ -501,7 +501,13 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, pa
   const { ctx, t } = a;
   const start = 0.35 + wait;
   ctx.save();
-  ctx.fillStyle = colour(w.col ?? 'ink', look, a);
+  ctx.fillStyle = on?.col ?? colour(w.col ?? 'ink', look, a);
+  if (on?.glow) {
+    // A shadow is measured in the canvas's own pixels: the same share of the letters in a preview and in a saved slide.
+    const m = ctx.getTransform();
+    ctx.shadowColor = on.glow;
+    ctx.shadowBlur = Math.min(w.size * 0.5, 18) * Math.hypot(m.a, m.b);
+  }
   const loose = (w.vertical || w.track) && !s.includes('\n') ? layLetters(ctx, w, s) : w.loose?.length && !s.includes('\n') ? layLoose(ctx, w, s) : undefined;
   if (loose) {
     ctx.translate(a.x + w.x, w.y);

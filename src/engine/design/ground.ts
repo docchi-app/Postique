@@ -3,7 +3,9 @@ import { cover } from '../draw';
 import type { Img, SlideArgs } from '../types';
 import { footShade } from '../../templates/wave5/strip-b';
 import { colour, paperOn, type Look } from './parts';
+import type { Area } from './pull';
 import type { Ground, DrawnGround } from './types';
+import { contrast } from '../luma';
 
 /** Narrower originals look soft when they run behind a whole post. */
 const WIDEST = 2700;
@@ -67,4 +69,53 @@ export function drawGround(ctx: CanvasRenderingContext2D, g: Ground, w: number, 
 export function endCol(g: Ground): string | undefined {
   const d = drawnOf(g);
   return d.kind === 'fade' ? d.cols[d.cols.length - 1] : d.bands.filter((b) => b.y <= 436 && b.y + b.h >= 436).pop()?.col;
+}
+
+/** A tiny copy of the ground photo as it lies behind the post, one brightness (0…1) per CELL × CELL units. */
+type Tiny = { key: string; cols: number; rows: number; lum: Float32Array };
+const CELL = 6;
+const tinies = new WeakMap<object, Tiny>();
+const lin = (v: number) => (v <= 10.3 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+const lumOf = (px: ArrayLike<number>, i: number) => 0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2]);
+function tinyOf(img: Img, g: Extract<Ground, { kind: 'photo' }>, w: number, h: number): Tiny {
+  const key = [w, h, g.fy, g.dim, img.pan?.u, img.pan?.v, img.pan?.z].join();
+  const el = img.el as object;
+  const had = tinies.get(el);
+  if (had?.key === key) return had;
+  const c = document.createElement('canvas');
+  [c.width, c.height] = [Math.ceil(w / CELL), Math.ceil(h / CELL)];
+  const x = c.getContext('2d', { willReadFrequently: true })!;
+  x.imageSmoothingQuality = 'high';
+  // The same place in the photo as `cover` shows.
+  const s = Math.max(w / img.w, h / img.h) * Math.max(img.pan?.z ?? 1, 1);
+  const [dw, dh] = [img.w * s, img.h * s];
+  const at = (size: number, box: number, mid: number) => Math.min(0, Math.max(box - size, box / 2 - mid * size));
+  const [left, top] = img.pan ? [at(dw, w, img.pan.u), at(dh, h, img.pan.v)] : [(w - dw) / 2, (h - dh) * middleFy(img, w, h, g.fy ?? 0.5)];
+  x.drawImage(img.el, left / CELL, top / CELL, dw / CELL, dh / CELL);
+  if (g.dim) {
+    x.fillStyle = `rgba(14,12,10,${g.dim})`;
+    x.fillRect(0, 0, c.width, c.height);
+  }
+  const px = x.getImageData(0, 0, c.width, c.height).data;
+  const t = { key, cols: c.width, rows: c.height, lum: Float32Array.from({ length: c.width * c.height }, (_, i) => lumOf(px, i * 4)) };
+  tinies.set(el, t);
+  return t;
+}
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** The colour for a word on the ground (`inks`), and the glow it needs where neither colour reads well everywhere. `a` in strip units. */
+export function inkOn(g: Ground | undefined, photo: Img | null | undefined, w: number, h: number, a: Area, own?: string): { col: string; glow?: string } | undefined {
+  if (g?.kind !== 'photo' || !g.inks || !photo || photo.ph || photo.fill) return undefined;
+  const t = tinyOf(photo, g, w, h);
+  const cells: number[] = [];
+  for (let y = Math.max(0, Math.floor(a.y0 / CELL)); y < Math.min(t.rows, a.y1 / CELL); y++) for (let x = Math.max(0, Math.floor(a.x0 / CELL)); x < Math.min(t.cols, a.x1 / CELL); x++) cells.push(t.lum[y * t.cols + x]);
+  if (!cells.length) return undefined;
+  cells.sort((p, q) => p - q);
+  // The hardest tenth decides, not the average.
+  const [low, high] = [cells[Math.floor(cells.length * 0.1)], cells[Math.floor(cells.length * 0.9)]];
+  const [dark, light] = g.inks.map((c) => lumOf(rgb(c), 0));
+  const [d, l] = [contrast(dark, low), contrast(light, high)];
+  // The design's own choice stays while it reads.
+  const useDark = own === g.inks[0] && d >= 3 ? true : own === g.inks[1] && l >= 3 ? false : d >= l;
+  return { col: g.inks[useDark ? 0 : 1], ...((useDark ? d : l) < 3 ? { glow: g.inks[useDark ? 1 : 0] } : {}) };
 }

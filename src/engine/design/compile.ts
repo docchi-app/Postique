@@ -10,9 +10,9 @@ import { hindiReady } from './hindi';
 import { ownReady } from './latin';
 import { PASSES, colour, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf, widened } from './parts';
 import { drawJoins } from './join';
-import { drawGround, endCol } from './ground';
+import { drawGround, endCol, inkOn } from './ground';
 import { clearJoins, nearOf } from './clear';
-import { areaOf, pullBack, type Neighbour } from './pull';
+import { areaOf, meet, pullBack, roomOf, type Neighbour } from './pull';
 import { KEEP_TOP, WIDE, isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
 /** A post is at most 10 slides. */
@@ -37,6 +37,15 @@ type Settle = (a: Pick<SlideArgs, 'i' | 'n' | 'photos' | 'blur' | 'prev' | 'next
 type Made = { slide: Omit<Slide, 'fixed' | 'slots'>; settle: Settle; photos: number; words: WordPart[]; reach: number };
 /** Each slide of the spec → its place in the design and its parts, to know a slide's neighbours after an add or a remove. */
 const placed = new WeakMap<Slide, Neighbour>();
+/** The ground photo of the post being drawn: `before` runs right before its slides. */
+const grounds = new WeakMap<Design, Img | null | undefined>();
+/** The ink of a word that lies on the ground photo and nothing else. */
+function inkFor(d: Design, a: SlideArgs, w: WordPart, parts: FreePart[]) {
+  if (d.ground?.kind !== 'photo' || !d.ground.inks) return undefined;
+  const r = roomOf(w);
+  if (parts.some((p) => (p.kind === 'photo' || p.kind === 'sheet') && meet(areaOf(p), r) > (r.x1 - r.x0) * (r.y1 - r.y0) * 0.25)) return undefined;
+  return inkOn(d.ground, grounds.get(d), a.n * 360, 450, { ...r, x0: r.x0 + a.x, x1: r.x1 + a.x }, colour(w.col ?? 'ink', d, a));
+}
 /** Each slide of the spec → where its parts are in a post: pulled back for new neighbours, moved to keep faces off a join. */
 const settled = new WeakMap<Slide, Settle>();
 
@@ -90,7 +99,7 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
         else if (p.kind === 'sheet') drawSheet(a, p, d);
         else if (p.kind === 'tape') drawTape(a, p, d, i + 1);
         else if (p.kind === 'line') drawLine(a, p, d);
-        else drawWord(a, p, d, wait, moved);
+        else drawWord(a, p, d, wait, moved, inkFor(d, a, p, moved));
       });
     },
   };
@@ -219,6 +228,7 @@ export function compileDesign(d: Design): Template {
       before: (ctx, w, h, accent, photo) => {
         ctx.fillStyle = d.surface || d.fibres !== false ? paperOn(ctx, d.paper, d.surface) : d.paper;
         ctx.fillRect(0, 0, w, h);
+        if (d.ground?.kind === 'photo' && d.ground.inks) grounds.set(d, photo);
         if (d.ground) drawGround(ctx, d.ground, w, h, d, accent, photo);
       },
       after: d.fibres === false ? undefined : (ctx, w, h) => grain(ctx, 0.08, w, h),

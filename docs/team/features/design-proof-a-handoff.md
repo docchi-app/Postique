@@ -1,3 +1,12 @@
+# Proof A "Out all day": handoff 2 (drawn)
+Design `qa/design-engine/proofs/proof-a.json`, pictures `docs/team/research/proofs/proof-a*.jpg`. Not registered as live. Handoff 1 below has the photo search.
+
+- New opt-in fields: photo `light` (two pale colours, sky to horizon, multiplied in: photos of different days share one evening), photo `slice` (cut at its slide's edge, never made smaller), ground `inks` (words take the dark or light one from the photo really there, a soft glow where neither reads), `side` in samples.json (a larger sample for a ground).
+- Changed from the brief: no small slice on slide 2 (it read as a sticker), title 81 not 92 and 217 wide not 252, slice 1 w 300 at x 262 (both people and their joined hands fit), slice 4 at x 290 w 130, slice 5 w 248, ground `fy` 0.565, `light` in place of a flat warm tint (flat turned skies khaki).
+- Weak: added slides repeat "4:40, still not hungry" (8 slides); with blurred plain photos slices can cut the second person; at 3 slides the last words turn dark on the sea; a person as ground is readable, not good; letters and a logo on clothes; the 8-slide sample pool ends in an old chai photo.
+- Not run: editor.mjs, saved.mjs and saving time, bad.mjs, drift, `--no-finder`.
+
+---
 # Proof A "Out all day": handoff 1
 Branch `feat/proof-a`, from feat/design-ground b4e8af5 with feat/design-next merged in. **No design is drawn yet**: only the merge and the photo search are done.
 
