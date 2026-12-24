@@ -1,20 +1,20 @@
 {
  "schema": 1,
  "id": "d-round-again",
- "name": "Round again",
- "nameHi": "घूम के फिर",
- "plainName": {"en": "Round again", "hi": "घूम के फिर"},
+ "name": "More of this",
+ "nameHi": "थोड़ा और",
+ "plainName": {"en": "More of this", "hi": "थोड़ा और"},
  "about": "any",
- "paper": "#A9492F",
- "ink": "#FBEBD3",
- "accent": "#FBEBD3",
+ "paper": "#EFE9DF",
+ "ink": "#C5361C",
+ "accent": "#C5361C",
  "keepTop": true,
  "slides": [{"parts": [
-  {"kind": "photo", "frame": "thin", "x": 56, "y": 56, "w": 248, "h": 338},
-  {"kind": "word", "key": "top", "label": ["Top", "ऊपर"], "text": {"en": "look at this one", "hinglish": "isko dekho zara", "hindi": "इसको देखो ज़रा"}, "plain": {"en": "look at this one", "hinglish": "isko dekho zara", "hindi": "इसको देखो ज़रा"}, "x": 56, "y": 42, "w": 250, "size": 37, "face": "hand", "weight": 600, "hindi": 0.8},
-  {"kind": "word", "key": "right", "label": ["Right side", "दाईं तरफ़"], "text": {"en": "a little longer than", "hinglish": "thodi der aur, jitna", "hindi": "थोड़ी देर और, जितना"}, "plain": {"en": "a little longer than", "hinglish": "thodi der aur, jitna", "hindi": "थोड़ी देर और, जितना"}, "x": 320, "y": 56, "w": 338, "size": 37, "face": "hand", "weight": 600, "rot": 1.5708, "hindi": 0.8},
-  {"kind": "word", "key": "foot", "label": ["Below", "नीचे"], "text": {"en": "you meant to, then", "hinglish": "socha tha usse, phir", "hindi": "सोचा था उससे, फिर"}, "plain": {"en": "you meant to, then", "hinglish": "socha tha usse, phir", "hindi": "सोचा था उससे, फिर"}, "x": 304, "y": 428, "w": 250, "size": 37, "face": "hand", "weight": 600, "align": "right", "hindi": 0.8},
-  {"kind": "word", "key": "left", "label": ["Left side", "बाईं तरफ़"], "text": {"en": "come back round and", "hinglish": "laut ke aao, aur", "hindi": "लौट के आओ, और"}, "plain": {"en": "come back round and", "hinglish": "laut ke aao, aur", "hindi": "लौट के आओ, और"}, "x": 41, "y": 394, "w": 338, "size": 37, "face": "hand", "weight": 600, "rot": -1.5708, "hindi": 0.8}
+  {"kind": "photo", "frame": "thin", "x": 82, "y": 108, "w": 196, "h": 236},
+  {"kind": "word", "key": "top", "label": ["Top", "ऊपर"], "text": {"en": "more", "hinglish": "thoda", "hindi": "यही सब"}, "plain": {"en": "more", "hinglish": "thoda", "hindi": "यही सब"}, "x": 14, "y": 96, "w": 264, "size": 122, "face": "sans", "weight": 800, "hindi": 0.66},
+  {"kind": "word", "key": "right", "label": ["Right side", "दाईं तरफ़"], "text": {"en": "of this", "hinglish": "sa aur", "hindi": "और भी"}, "plain": {"en": "of this", "hinglish": "sa aur", "hindi": "और भी"}, "x": 290, "y": 28, "w": 332, "size": 82, "face": "sans", "weight": 800, "rot": 1.5708, "hindi": 0.86},
+  {"kind": "word", "key": "foot", "label": ["Below", "नीचे"], "text": {"en": "more", "hinglish": "thoda", "hindi": "यही सब"}, "plain": {"en": "more", "hinglish": "thoda", "hindi": "यही सब"}, "x": 346, "y": 421, "w": 264, "size": 122, "face": "sans", "weight": 800, "align": "right", "hindi": 0.66},
+  {"kind": "word", "key": "left", "label": ["Left side", "बाईं तरफ़"], "text": {"en": "of this", "hinglish": "sa aur", "hindi": "और भी"}, "plain": {"en": "of this", "hinglish": "sa aur", "hindi": "और भी"}, "x": 70, "y": 422, "w": 332, "size": 82, "face": "sans", "weight": 800, "rot": -1.5708, "hindi": 0.86}
  ]}],
- "samples": ["call-her-look"]
+ "samples": ["call-her-laugh"]
 }

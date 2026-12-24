@@ -77,7 +77,8 @@ test('P6: a photo for every spot: no page goes', () => {
   for (const t of LIST) {
     const all = defaultSeq(t.seq);
     const n = spotsOf(t, all).length;
-    for (let m = n; m <= Math.min(20, 2 * n); m++) assert.deepEqual(pageSets(t, m), [all], `${t.id} ${m}`);
+    // A single post is only for as many photos as it shows.
+    for (let m = n; m <= (t.seq.max === 1 ? n : Math.min(20, 2 * n)); m++) assert.deepEqual(pageSets(t, m), [all], `${t.id} ${m}`);
   }
 });
 test('no set at all: december for few, a single post for another number', () => {
