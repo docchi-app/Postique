@@ -23,7 +23,7 @@ import { StartPhotos, startWith, usePhotoPicker, type Arranging, type StartJob }
 import { hideUndoToast, undoToast } from './ui/undoToast';
 import { haptic, reducedMotion, transition } from './ui/motion';
 import { setScreen } from './platform/measure';
-import { closeTopOverlay, guardOverlays, listenNativeBack } from './platform/back';
+import { closeSheetOnPage, closeTopOverlay, guardOverlays, listenNativeBack } from './platform/back';
 import { isNative } from './platform';
 import { toast } from './platform/toast';
 import * as db from './drafts/db';
@@ -543,7 +543,8 @@ export function App() {
         if (!d) return;
       }
       if (sviewRef.current) {
-        // Settings: one level per step; the state says which one is showing now.
+        // Settings: one level per step; the state says which one is showing now. A sheet on top closes first and the page stays.
+        if (closeSheetOnPage()) return void history.pushState(stateOf({ settings: sviewRef.current }), '');
         setSview((e.state?.settings as SettingsView | undefined) ?? null);
         return;
       }

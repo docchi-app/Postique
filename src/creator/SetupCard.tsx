@@ -71,6 +71,8 @@ export function SetupCard({ lang, phase, name: saved, kind: savedKind, onPersona
   const [picked, setPicked] = useState<ShopKind | null>(savedKind ?? null);
   const kind = picked ?? guessKind(name);
   const touched = picked !== null;
+  // Nothing is ticked until the person picks, or the name suggests a kind.
+  const ticked = picked ?? (kind === 'other' ? null : kind);
   const inp = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -99,10 +101,7 @@ export function SetupCard({ lang, phase, name: saved, kind: savedKind, onPersona
   if (phase === 'name')
     return (
       <section className="cr-card" aria-label={t.nameTitle}>
-        <div className="cr-row">
-          <h2 className="cr-h">{t.nameTitle}</h2>
-          <span className="cr-tag">{t.creator}</span>
-        </div>
+        <h2 className="cr-h">{t.nameTitle}</h2>
         <form
           className="cr-field"
           onSubmit={(e) => {
@@ -131,11 +130,11 @@ export function SetupCard({ lang, phase, name: saved, kind: savedKind, onPersona
             <button
               key={k}
               type="button"
-              className={'cr-kind' + (k === kind ? ' on' : '')}
-              aria-pressed={k === kind}
+              className={'cr-kind' + (k === ticked ? ' on' : '')}
+              aria-pressed={k === ticked}
               onClick={() => setPicked(k)}
             >
-              {k === kind && <Check />}
+              {k === ticked && <Check />}
               {t.kinds[k]}
             </button>
           ))}
