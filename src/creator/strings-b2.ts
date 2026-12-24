@@ -42,15 +42,23 @@ export const T: { en: PostCopy; hi: PostCopy } = {
   },
 };
 
+/** The date in the "Until" example: a Sunday still to come (two days away or more). */
+const exampleSunday = (locale: string, now = new Date()): string => {
+  const ahead = 7 - now.getDay();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + (ahead < 2 ? ahead + 7 : ahead)).toLocaleDateString(locale, { day: 'numeric', month: locale === 'hi-IN' ? 'long' : 'short' });
+};
+
 /** Words-field labels and the greyed hints (shown only while the field is empty; never drawn). */
 export const W = {
   en: {
     big: 'Offer %',
-    bigHint: '15',
+    bigHint: 'e.g. 15',
     title: 'What it covers',
     titleHint: 'on every order above ₹1,500',
     ends: 'Until',
-    endsHint: 'Till Sunday, 21 Dec',
+    get endsHint() {
+      return `e.g. Till Sunday, ${exampleSunday('en-GB')}`;
+    },
     kicker: 'Label',
     kickerHint: 'Special offer',
     label: 'Heading',
@@ -60,11 +68,13 @@ export const W = {
   },
   hi: {
     big: 'ऑफ़र %',
-    bigHint: '15',
+    bigHint: 'जैसे 15',
     title: 'किस पर',
     titleHint: 'हर ₹1,500 से ऊपर के ऑर्डर पर',
     ends: 'कब तक',
-    endsHint: 'रविवार, 21 दिसंबर तक',
+    get endsHint() {
+      return `जैसे रविवार, ${exampleSunday('hi-IN')} तक`;
+    },
     kicker: 'लेबल',
     kickerHint: 'ख़ास ऑफ़र',
     label: 'शीर्षक',

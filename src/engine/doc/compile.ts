@@ -2,6 +2,7 @@
  * compileDoc (S1.1): TemplateDoc → an ordinary `Template` (study A §2.1). Items are seq bodies (S0.2); the page grouping (`perFrame`) is applied by the draw
  * and, for the slide COUNT, by `withPerFrame(tpl, n)`. Everything that reads templates today (Home, codec, seq.ts, render, export) keeps working.
  */
+import { W } from '../../creator/strings-b2';
 import { liveKit } from '../../creator/live';
 import { creatorOf } from '../../templates/creator/stubs';
 import { themeOf } from '../../creator/oklch';
@@ -39,7 +40,13 @@ export function pagesFor(tpl: Template, seq: SeqSlide[], per: number, text?: Rec
   return out;
 }
 
-const labelOf = (f: { key: string; label: [string, string]; multiline?: boolean; placeholder?: [string, string] }): Field => ({ key: f.key, label: f.label[0], labelHi: f.label[1], value: '', multiline: f.multiline, placeholder: f.placeholder?.[0] });
+const labelOf = (f: { key: string; label: [string, string]; multiline?: boolean; placeholder?: [string, string] }): Field => ({ key: f.key, label: f.label[0], labelHi: f.label[1], value: '', multiline: f.multiline, placeholder: f.placeholder?.[0], ...(f.key === 'big' || f.key === 'ends' ? example(f.key) : {}) });
+/** The offer's number and date hints say "e.g." and never a day already gone: read when shown, in the app's language. */
+const example = (key: 'big' | 'ends') => ({
+  get placeholder() {
+    return W[globalThis.localStorage?.getItem('postique.lang') === 'hi' ? 'hi' : 'en'][`${key}Hint`];
+  },
+});
 
 
 /**
