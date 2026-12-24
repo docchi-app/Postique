@@ -235,6 +235,8 @@ export type Format = 'story' | 'carousel' | 'puzzle';
 
 export type Template = {
   id: string;
+  /** A design made as data (src/engine/design): what choosing one for a person's photos goes by. */
+  design?: { about?: string; paper: string };
   format?: Format;
   /** Carousel only: number of slides. */
   pages?: number;

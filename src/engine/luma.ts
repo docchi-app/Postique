@@ -84,6 +84,8 @@ type Rec = {
   bh: number;
   /** Which photo slot this is, or -1 when it is not one of the template's photos. */
   slot: number;
+  /** STUDY: a softened copy was drawn, not the photo itself. */
+  soft?: boolean;
   /** What the picture is cut to: a tap outside that shape (a circle's or an arch's empty corners) is not on it. */
   shape: PhotoShape;
   movable: boolean;
@@ -136,6 +138,7 @@ export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: numbe
   if (count >= MAX) return;
   const r = recs[count++];
   r.img = img.of ?? img;
+  r.soft = !!img.of;
   r.slot = slotList ? slotList.indexOf(r.img) : -1;
   r.bx = bx;
   r.by = by;

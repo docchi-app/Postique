@@ -32,12 +32,14 @@ export type PhotoPart = Box & {
   fy?: number;
   /** Set by the design's `keepTop`: the `fy` of a person's photo with no known face. */
   top0?: number;
-  /** Set by the `strip` shortcut: the frame lies on white paper. */
+  /** Set by `expand`: the frame lies on a strip's white paper, or on a card. */
   onPaper?: boolean;
   /** Set by the shortcuts: parts of one slide with the same number are one piece, and only move together. */
   set?: number;
   /** `thin` only: edges torn by hand, any of "trbl" (top, right, bottom, left), with the white core of the paper showing. */
   torn?: string;
+  /** Photos tied to their place by words or a row: a person's photo may only change places with another of the same group (arrange.ts). Unmarked spots are one group. Draws nothing. */
+  group?: string;
   /** Layer inside its paint pass; higher is on top. Default: list order. */
   z?: number;
 };
@@ -81,19 +83,23 @@ export type WordPart = {
   vertical?: boolean;
 };
 /** Shortcuts: each expands to the free parts above before anything is drawn or checked. */
-export type PatternPart =
+export type PatternPart = { /** As for a photo, for every photo in it. */ group?: string } & (
   | (Box & { kind: 'contact'; cols: number; rows: number; gap: number; bw?: boolean; /** Cells that stay in colour. */ colour?: number[]; /** Lies on its own white paper, with a margin. */ sheet?: boolean })
   | (Box & { kind: 'strip'; n: number; dir: 'down' | 'across'; bw?: boolean })
-  | (Box & { kind: 'grid'; /** Column widths and row heights as shares. */ cols: number[]; rows: number[]; gap: number });
+  | (Box & { kind: 'grid'; /** Column widths and row heights as shares. */ cols: number[]; rows: number[]; gap: number }));
 
 export type FreePart = PhotoPart | SheetPart | TapePart | LinePart | WordPart;
 export type Part = FreePart | PatternPart;
+export const ABOUT = ['any', 'trip', 'family', 'wedding', 'food', 'friends', 'shop'] as const;
+export type About = (typeof ABOUT)[number];
 export type DesignSlide = { parts: Part[] };
 export type Design = {
   schema: 1;
   id: string;
   name: string;
   nameHi: string;
+  /** What its words are about. `any`: they are true of any photo, so it may open when a person starts from photos (D-105). Left out: something else. */
+  about?: About;
   paper: string;
   /** Paper fibres (default true) or a flat colour. */
   fibres?: boolean;

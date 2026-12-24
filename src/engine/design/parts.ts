@@ -10,7 +10,7 @@ import { photoShape } from '../luma';
 import { outline, type PhotoShape } from '../shapes';
 import type { ShadowTrace } from '../../templates/wave0/kit';
 import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Spot, type Torn } from '../../templates/wave5/strip-b';
-import { HINDI_LIFT } from './pull';
+import { HINDI_LIFT, areaOf } from './pull';
 import { hindiFace } from './hindi';
 import type { Near } from './place';
 import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
@@ -46,9 +46,22 @@ const same = (n: number) => Array.from({ length: n }, () => 1);
 
 /** Shortcuts become the free parts they stand for. */
 export function expand(parts: Part[]): FreePart[] {
-  return parts.flatMap((p, set): FreePart[] => {
-    const made = open(p);
-    return made.length > 1 ? made.map((q) => (q.kind === 'photo' || q.kind === 'sheet' ? { ...q, set } : q)) : made;
+  return onCards(
+    parts.flatMap((p, set): FreePart[] => {
+      const made = 'group' in p && p.group ? open(p).map((q) => (q.kind === 'photo' ? { ...q, group: p.group } : q)) : open(p);
+      return made.length > 1 ? made.map((q) => (q.kind === 'photo' || q.kind === 'sheet' ? { ...q, set } : q)) : made;
+    }),
+  );
+}
+/** A photo that lies wholly on a sheet smaller than the slide is a print stuck on a card. A sheet as big as the slide is its ground. */
+function onCards(parts: FreePart[]): FreePart[] {
+  const cards = parts.flatMap((p, i) => (p.kind === 'sheet' && (p.w < 360 || p.h < 450) ? [{ a: areaOf(p), i, over: p.over, z: p.z ?? 0 }] : []));
+  if (!cards.length) return parts;
+  return parts.map((p, i) => {
+    if (p.kind !== 'photo' || p.frame === 'full' || p.onPaper) return p;
+    const a = areaOf(p);
+    const on = cards.some((c) => (!c.over || (p.z ?? 0) > c.z || ((p.z ?? 0) === c.z && i > c.i)) && a.x0 >= c.a.x0 && a.y0 >= c.a.y0 && a.x1 <= c.a.x1 && a.y1 <= c.a.y1);
+    return on ? { ...p, onPaper: true } : p;
   });
 }
 function open(p: Part): FreePart[] {
@@ -150,13 +163,16 @@ function drawCut(ctx: CanvasRenderingContext2D, p: PhotoPart, img: Img | undefin
   }
 }
 
+/** A photo with paper round it: shown again it turns grey, not blurred. */
+export const isWhite = (p: PhotoPart) => p.frame === 'print' || p.frame === 'instant' || p.frame === 'booth' || !!p.onPaper || (!!p.edge && (p.frame === 'circle' || p.frame === 'arch'));
+
 /** `wait`: seconds before it comes in. `again`: the post already shows this photo big. A blur in a white print looks like a bad print, so there it is sharp in black and white. */
 export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, again: boolean, wait: number, near?: Near) {
   const { ctx } = a;
   const k = prog(a.t, 0.08 + wait, 0.7, easeOut);
   const lift = p.frame === 'full' ? 0 : (1 - k) * 14;
   if (k <= 0) return;
-  const white = p.frame === 'print' || p.frame === 'instant' || p.frame === 'booth' || !!p.onPaper || (!!p.edge && (p.frame === 'circle' || p.frame === 'arch'));
+  const white = isWhite(p);
   const blur = !!p.blur || (again && !white);
   const img = blur ? blurred(photo) : photo;
   const { w, h } = p;

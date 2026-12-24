@@ -88,12 +88,17 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
   return { slide, settle, photos, words, reach };
 }
 
-/** Where the parts of slide `i` are in this post, `overhang` and the tests ask: after `pullBack` and `clearJoins`, in the design's order. */
-export function partsNow(tpl: Template, seq: SeqSlide[], photos: Img[], i: number): FreePart[] {
+/** Slide `i` of this post as it is drawn: its parts after `pullBack` and `clearJoins`, in the design's order, which photos are blurred as repeats, and what lies round each. */
+export function slideNow(tpl: Template, seq: SeqSlide[], photos: Img[], i: number) {
   const list = slideList(tpl, seq);
   const settle = list[i] && settled.get(list[i].slide);
-  return settle ? settle({ i, n: list.length, photos: list[i].slots.map((s) => photos[s]), blur: repeats(list, photos)[i], prev: list[i - 1]?.slide, next: list[i + 1]?.slide }).parts : [];
+  if (!settle) return null;
+  const a = { i, n: list.length, photos: list[i].slots.map((s) => photos[s]), blur: repeats(list, photos)[i], prev: list[i - 1]?.slide, next: list[i + 1]?.slide };
+  const { parts, moves } = settle(a);
+  return { parts, blur: a.blur, near: nearOf(a, parts, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves) };
 }
+/** Where the parts of slide `i` are in this post, `overhang` and the tests ask. */
+export const partsNow = (tpl: Template, seq: SeqSlide[], photos: Img[], i: number): FreePart[] => slideNow(tpl, seq, photos, i)?.parts ?? [];
 /** How far (design units) the parts seen on slide `i` run past its right edge, for drawing it alone without cutting one (slide.ts). */
 export function overhang(tpl: Template, seq: SeqSlide[], photos: Img[], i: number): number {
   let right = 0;
@@ -193,5 +198,5 @@ export function compileDesign(d: Design): Template {
       after: d.fibres === false ? undefined : (ctx, w, h) => grain(ctx, 0.08, w, h),
     },
   });
-  return { ...t, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
+  return { ...t, design: { about: d.about, paper: d.paper }, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
 }

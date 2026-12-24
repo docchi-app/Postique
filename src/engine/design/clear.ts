@@ -5,7 +5,7 @@
 import { arrived } from '../crop';
 import { SLIDE_H, SLIDE_W, type Img, type Pan, type SlideArgs } from '../types';
 import { cutOf, passOf, pictureOf } from './parts';
-import { findPlace, type Frame, type Near, type Slab } from './place';
+import { placeOnce, type Frame, type Near, type Slab } from './place';
 import { areaOf, meet, onTop, oneSet, roomOf, shift, type Area, type Neighbour } from './pull';
 import type { FreePart, PhotoPart } from './types';
 
@@ -40,7 +40,8 @@ export function nearOf(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], prev?: 
   };
 }
 
-function frameOf(p: PhotoPart, img: Img, x: number): Frame {
+/** The photo's box on the strip. `x`: where its slide starts. */
+export function frameOf(p: PhotoPart, img: Img, x: number): Frame {
   const { ow, oh } = img.info!;
   const [cos, sin] = [Math.cos(p.rot ?? 0), Math.sin(p.rot ?? 0)];
   const q = pictureOf(p);
@@ -145,7 +146,7 @@ function look(a: Pick<SlideArgs, 'i' | 'n'>, hit: Answer, parts: FreePart[], pho
         if (!hit.faces[shot] && !hit.maybe[shot]) continue;
         const { info } = photos[shot]!;
         const g = frameOf(shift(p, by) as PhotoPart, photos[shot]!, x);
-        const at = findPlace(info!.faces, g, near(j), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (info!.faces.length ? (p.fy ?? 0.4) : (p.top0 ?? p.fy ?? 0.4)) }, true, info!.maybe);
+        const at = placeOnce(info!.faces, g, near(j), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (info!.faces.length ? (p.fy ?? 0.4) : (p.top0 ?? p.fy ?? 0.4)) }, true, info!.maybe);
         all.harm.head += at.harm.head;
         all.sure.head += at.sure.head;
       }
