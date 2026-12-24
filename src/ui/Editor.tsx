@@ -1093,7 +1093,14 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   const replayAt = (from: number) => setReplay((r) => ({ k: r.k + 1, from }));
   /** A length or transition pick on a Reel: saved with the draft; the preview restarts just before the first cut, so the effect shows at once. */
   const setReel = (patch: Partial<ReelChoice>) => {
-    const next = { ...(d.reel ?? DEFAULT_REEL), ...patch };
+    let next = { ...(d.reel ?? DEFAULT_REEL), ...patch };
+    // A longer video must still end inside the song: the start moves back with it, in the same step.
+    const music = next.music ?? mctx.m;
+    if (music && mctx.song?.length) {
+      const secs = reelSeconds({ tpl: d.tpl, reel: next }, beatSourceFor(mctx.song, music));
+      if (music.start > 0 && music.start + secs > mctx.song.length) patch = { ...patch, music: { ...music, start: snapStart(mctx.song, music.start, secs, music.sync) } };
+      next = { ...next, ...patch };
+    }
     set((x) => ({ ...x, reel: { ...(x.reel ?? DEFAULT_REEL), ...patch } }));
     const t = inputTiming({ template: d.tpl, photos: previewPhotos, creator: creatorDraw(d, true), reel: reelOf({ tpl: d.tpl, reel: next }, mctx.beat) });
     const first = t?.cutFrames[1] ?? t?.outroFrame ?? 0;
