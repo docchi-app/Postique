@@ -17,10 +17,10 @@ import { awaits, isOwn, ownFont, ownLead } from './latin';
 import type { Near } from './place';
 import { ripPaper, stampPaper, stampRim } from './edge';
 import { buckles, pastedPaper, pastedPrint, seedOf } from './paste';
-import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
+import { MIN_WORD, type Box, type FreePart, type Hole, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
 
 export type Look = { ink: string; paper: string };
-const colour = (c: string, look: Look, a: SlideArgs) => (c === 'ink' ? look.ink : c === 'paper' ? look.paper : c === 'accent' ? a.accent : c);
+export const colour = (c: string, look: Look, a: Pick<SlideArgs, 'accent'>) => (c === 'ink' ? look.ink : c === 'paper' ? look.paper : c === 'accent' ? a.accent : c);
 
 /* ── Shortcuts ─────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -193,6 +193,14 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
     p,
     () => {
       ctx.globalAlpha *= Math.min(1, k * 1.4);
+      if (p.stand) {
+        // Where the foot touches: a dark line close under it, and a wide soft one.
+        ctx.save();
+        ctx.translate(0, h / 2 - 2);
+        shadow(ctx, 'rect', w * 0.98, 5, 9, 4, 'rgba(24,16,8,0.34)');
+        shadow(ctx, 'rect', w * 0.995, 3, 2, 1.6, 'rgba(24,16,8,0.5)');
+        ctx.restore();
+      }
       if (p.onto && !photo?.ph) ctx.globalCompositeOperation = 'multiply';
       if (p.frame === 'print') return print(ctx, img, { ...spot, b: rim(p) });
       if (p.frame === 'instant') return print(ctx, img, { ...spot, b: rim(p), bb: w * 0.19 });
@@ -267,10 +275,73 @@ function tornBox(w: number, h: number, sides: string) {
 /** Paper in this colour: with fibres, or without where they would look like hairs. */
 export const paperOn = (ctx: CanvasRenderingContext2D, col: string, surface?: Surface) => (surface ? surfaceFill(ctx, surface, col) : isDark(col) ? surfaceFill(ctx, 'dark', col) : paperFill(ctx, col, undefined, 0.5));
 
+/** What a window is cut to. */
+export const holeCut = (o: Hole): PhotoShape => (o.shape === 'round' ? 'round' : o.shape ? { arch: Math.min(1, (o.w * (o.shape === 'point' ? 0.62 : 0.5)) / o.h), point: o.shape === 'point' } : 'rect');
+
+/** The windows of a sheet as one path, from the sheet's middle. */
+function holePath(ctx: CanvasRenderingContext2D, p: SheetPart, holes = p.holes ?? []) {
+  for (const o of holes) {
+    const [cx, cy, r] = [o.x + o.w / 2 - p.w / 2, o.y + o.h / 2 - p.h / 2, o.rot ?? 0];
+    const [cos, sin] = [Math.cos(r), Math.sin(r)];
+    trace(ctx, outline(holeCut(o), o.w, o.h).map(([u, v]) => [cx + u * cos - v * sin, cy + u * sin + v * cos]));
+  }
+}
+
+/** A sheet with windows: whatever is under it shows through them, in the shadow of the sheet's own edge. */
+function drawCutSheet(ctx: CanvasRenderingContext2D, p: SheetPart, paint: () => string | CanvasPattern) {
+  const e = p.torn ? tornBox(p.w, p.h, p.torn) : undefined;
+  if (p.shadow) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-p.w / 2 - 60, -p.h / 2 - 60, p.w + 120, p.h + 120);
+    holePath(ctx, p);
+    ctx.clip('evenodd');
+    shadow(ctx, e?.trace ?? 'rect', p.w, p.h, 9, 3, 'rgba(50,38,20,0.24)');
+    ctx.restore();
+  }
+  for (const o of p.holes!) {
+    ctx.save();
+    ctx.beginPath();
+    holePath(ctx, p, [o]);
+    ctx.clip();
+    // Strokes along the edge, thinner and thinner: a soft shadow with no filter (iPhones have none), the same at every size.
+    ctx.translate(0, 2);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(30,20,8,0.075)';
+    for (let k = 7; k > 0; k--) {
+      ctx.lineWidth = k * 2.2;
+      ctx.beginPath();
+      holePath(ctx, p, [o]);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (e) {
+    ctx.beginPath();
+    trace(ctx, e.paper);
+    holePath(ctx, p);
+    ctx.fillStyle = '#FBFAF6';
+    ctx.fill('evenodd');
+  }
+  ctx.beginPath();
+  if (e) trace(ctx, e.photo);
+  else ctx.rect(-p.w / 2, -p.h / 2, p.w, p.h);
+  holePath(ctx, p);
+  ctx.fillStyle = paint();
+  ctx.fill('evenodd');
+  // The cut edge catches the light.
+  ctx.beginPath();
+  holePath(ctx, p);
+  ctx.strokeStyle = 'rgba(255,252,244,0.5)';
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+}
+
 export function drawSheet(a: SlideArgs, p: SheetPart, look: Look) {
   const { ctx } = a;
   const col = colour(p.col, look, a);
   centred(a, p, () => {
+    if (p.holes?.length) return drawCutSheet(ctx, p, () => (p.paper || p.surface ? paperOn(ctx, col, p.surface) : col)!);
     const e = p.torn ? tornBox(p.w, p.h, p.torn) : undefined;
     if (p.shadow) shadow(ctx, e?.trace ?? 'rect', p.w, p.h, 9, 3, 'rgba(50,38,20,0.24)');
     if (e) {
@@ -444,7 +515,7 @@ function layLetters(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   }
 }
 
-export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, parts: FreePart[] = []) {
+export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, parts: FreePart[] = [], on?: { col: string; glow?: string }) {
   const s = (a.text[w.key] ?? '').trim();
   if (!s || awaits(w.face)) return;
   const other = w.apart && parts.find((p): p is WordPart => p.kind === 'word' && p.key === w.apart);
@@ -454,7 +525,13 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, pa
   const { ctx, t } = a;
   const start = 0.35 + wait;
   ctx.save();
-  ctx.fillStyle = colour(w.col ?? 'ink', look, a);
+  ctx.fillStyle = on?.col ?? colour(w.col ?? 'ink', look, a);
+  if (on?.glow) {
+    // A shadow is measured in the canvas's own pixels: the same share of the letters in a preview and in a saved slide.
+    const m = ctx.getTransform();
+    ctx.shadowColor = on.glow;
+    ctx.shadowBlur = Math.min(w.size * 0.5, 18) * Math.hypot(m.a, m.b);
+  }
   const loose = (w.vertical || w.track) && !s.includes('\n') ? layLetters(ctx, w, s) : w.loose?.length && !s.includes('\n') ? layLoose(ctx, w, s) : undefined;
   if (loose) {
     ctx.translate(a.x + w.x, w.y);

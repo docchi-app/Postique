@@ -40,7 +40,7 @@ export function nearOf(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], prev?: 
     const mine = parts.flatMap((p, j) => (hides(p) && after(p, j, me, i) > 0 ? [slabOf(p, x)] : []));
     // Slides are painted from left to right, layer by layer.
     const theirs = beside.flatMap((o) => o.parts.flatMap((p) => (hides(p) && (passOf(p) - passOf(me) || o.side) > 0 ? [slabOf(p, x + o.side * SLIDE_W)] : [])));
-    return { cut: me.kind === 'photo' ? cutOf(me) : 'rect', over: [...mine, ...theirs], words, wide: a.n * SLIDE_W, tall: SLIDE_H, lift: 0, zoom: (me.kind === 'photo' && me.zoom) || 1, at: atOf(moves, i) };
+    return { cut: me.kind === 'photo' ? cutOf(me) : 'rect', over: [...mine, ...theirs], words, wide: a.n * SLIDE_W, tall: SLIDE_H, lift: 0, zoom: (me.kind === 'photo' && me.zoom) || 1, at: atOf(moves, i), ...(me.kind === 'photo' && me.slice ? { whole: true as const } : {}) };
   };
 }
 
