@@ -5,7 +5,6 @@ import { footShade } from '../../templates/wave5/strip-b';
 import { colour, paperOn, type Look } from './parts';
 import type { Area } from './pull';
 import type { Ground, DrawnGround } from './types';
-import { contrast } from '../luma';
 
 /** Narrower originals look soft when they run behind a whole post. */
 const WIDEST = 2700;
@@ -103,6 +102,17 @@ function tinyOf(img: Img, g: Extract<Ground, { kind: 'photo' }>, w: number, h: n
 }
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
+/**
+ * How well letters of luminance `ink` read on `on`, 0 to about 106 (the APCA formula). The usual ratio (`contrast`) favours dark letters on
+ * middle tones: on evening sea it gave the dark ink 3.4 and the light one 3.0, though the eye reads the light one far more easily (here 33 and 57).
+ */
+export function reads(ink: number, on: number) {
+  const [t, b] = [ink, on].map((y) => (y < 0.022 ? y + (0.022 - y) ** 1.414 : y));
+  return 114 * (b > t ? b ** 0.56 - t ** 0.57 : t ** 0.62 - b ** 0.65);
+}
+/** Enough for large letters. */
+const READS = 45;
+
 /** The colour for a word on the ground (`inks`), and the glow it needs where neither colour reads well everywhere. `a` in strip units. */
 export function inkOn(g: Ground | undefined, photo: Img | null | undefined, w: number, h: number, a: Area, own?: string): { col: string; glow?: string } | undefined {
   if (g?.kind !== 'photo' || !g.inks || !photo || photo.ph || photo.fill) return undefined;
@@ -111,11 +121,11 @@ export function inkOn(g: Ground | undefined, photo: Img | null | undefined, w: n
   for (let y = Math.max(0, Math.floor(a.y0 / CELL)); y < Math.min(t.rows, a.y1 / CELL); y++) for (let x = Math.max(0, Math.floor(a.x0 / CELL)); x < Math.min(t.cols, a.x1 / CELL); x++) cells.push(t.lum[y * t.cols + x]);
   if (!cells.length) return undefined;
   cells.sort((p, q) => p - q);
-  // The hardest tenth decides, not the average.
+  // The hardest tenth decides, not the average: the darkest one for the dark ink, the brightest one for the light.
   const [low, high] = [cells[Math.floor(cells.length * 0.1)], cells[Math.floor(cells.length * 0.9)]];
   const [dark, light] = g.inks.map((c) => lumOf(rgb(c), 0));
-  const [d, l] = [contrast(dark, low), contrast(light, high)];
+  const [d, l] = [reads(dark, low), reads(light, high)];
   // The design's own choice stays while it reads.
-  const useDark = own === g.inks[0] && d >= 3 ? true : own === g.inks[1] && l >= 3 ? false : d >= l;
-  return { col: g.inks[useDark ? 0 : 1], ...((useDark ? d : l) < 3 ? { glow: g.inks[useDark ? 1 : 0] } : {}) };
+  const useDark = own === g.inks[0] && d >= READS ? true : own === g.inks[1] && l >= READS ? false : d >= l;
+  return { col: g.inks[useDark ? 0 : 1], ...((useDark ? d : l) < READS ? { glow: g.inks[useDark ? 1 : 0] } : {}) };
 }
