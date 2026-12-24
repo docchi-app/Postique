@@ -37,21 +37,21 @@
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "line", "x1": 0, "y1": 318, "x2": 360, "y2": 318, "width": 0.8, "col": "accent"},
-      {"kind": "photo", "group": "sunset", "frame": "thin", "x": 28, "y": 318, "w": 304, "h": 100},
+      {"kind": "photo", "frame": "thin", "x": 28, "y": 318, "w": 304, "h": 100},
       {"kind": "word", "key": "num", "label": ["Number", "नंबर"], "text": {"en": "7:02", "hinglish": "7:02", "hindi": "7:02"}, "x": 24, "y": 312, "w": 312, "size": 150, "min": 80, "face": "serif"},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "sun down", "hinglish": "suraj dooba", "hindi": "सूरज डूबा"}, "x": 28, "y": 46, "w": 200, "size": 10.5, "face": "mono", "col": "accent"}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "line", "x1": 0, "y1": 318, "x2": 360, "y2": 318, "width": 0.8, "col": "accent"},
-      {"kind": "photo", "group": "lights", "frame": "thin", "x": 196, "y": 46, "w": 300, "h": 272},
+      {"kind": "photo", "frame": "thin", "x": 196, "y": 46, "w": 300, "h": 272},
       {"kind": "word", "key": "time", "label": ["Time", "समय"], "text": {"en": "7:20 pm", "hinglish": "7:20 pm", "hindi": "शाम 7:20"}, "x": 28, "y": 342, "w": 140, "size": 10, "face": "mono", "col": "accent"},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Then the lights came on.", "hinglish": "Phir battiyan jal gayin.", "hindi": "फिर बत्तियाँ जल गईं।"}, "x": 28, "y": 370, "w": 304, "size": 24, "min": 17, "lines": 2, "face": "serif"}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "line", "x1": 0, "y1": 318, "x2": 360, "y2": 318, "width": 0.8, "col": "accent"},
-      {"kind": "photo", "group": "chai", "frame": "thin", "x": 178, "y": 112, "w": 154, "h": 206},
+      {"kind": "photo", "frame": "thin", "x": 178, "y": 112, "w": 154, "h": 206},
       {"kind": "word", "key": "time", "label": ["Time", "समय"], "text": {"en": "7:45 pm", "hinglish": "7:45 pm", "hindi": "शाम 7:45"}, "x": 28, "y": 342, "w": 140, "size": 10, "face": "mono", "col": "accent"},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Two cutting, please.", "hinglish": "Bhaiya, do cutting.", "hindi": "भैया, दो कटिंग।"}, "x": 28, "y": 370, "w": 304, "size": 24, "min": 17, "lines": 2, "face": "serif"}
     ] },

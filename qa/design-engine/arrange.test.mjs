@@ -35,8 +35,7 @@ test('rule 4: never more face faults of any kind than the own order', () => each
 }));
 test('rule 5: enough photos for the large spots: none is in two of them, and all are used', () => each((t, seq, spots) => {
   const large = spots.filter((s) => s.large).length;
-  // A large spot tied to its words may have to show a repeat.
-  if (large < 2 || large >= spots.length || spots.some((s) => s.large && s.group)) return;
+  if (large < 2 || large >= spots.length) return;
   const a = arrange(t, seq, Array.from({ length: large }, (_, i) => shot(i)));
   assert.equal(size(a.left, ['twice']), 0, t.id);
   assert.equal(new Set(a.order).size, large, t.id);
@@ -50,7 +49,7 @@ test('groups: every photo stays in its group, and spots named by their words kee
   });
   const of = (id) => { const t = DESIGNS.find((d) => d.id === id); return spotsOf(t, defaultSeq(t.seq)).map((s) => s.group); };
   assert.deepEqual(of('d-two-cities'), ['her', 'them', 'them', 'her', 'them', 'her', 'them', 'her'], 'slot order: the cover, the end, then the middle slides');
-  assert.deepEqual(of('d-new-keys').filter(Boolean), ['dining', 'bedroom', 'porch']);
+  for (const t of DESIGNS) if (t.id !== 'd-two-cities') assert.ok(!of(t.id).some(Boolean), t.id);
 });
 test('look-alikes', () => assert.ok(alike(ph(1), ph(1)) && !alike(ph(1), ph(2))));
 test('no face: a head is guessed when upright, the middle when wide; the photo itself is untouched', () => {

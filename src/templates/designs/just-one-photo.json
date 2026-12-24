@@ -92,7 +92,7 @@
   {
    "parts": [
     {
-     "kind": "photo", "group": "not ready",
+     "kind": "photo",
      "frame": "thin",
      "x": 24,
      "y": 128,
@@ -159,7 +159,7 @@
   {
    "parts": [
     {
-     "kind": "photo", "group": "blinked",
+     "kind": "photo",
      "frame": "thin",
      "x": 84,
      "y": 16,
@@ -243,7 +243,7 @@
   {
    "parts": [
     {
-     "kind": "photo", "group": "thumb",
+     "kind": "photo",
      "frame": "thin",
      "x": 0,
      "y": 94,
@@ -376,7 +376,7 @@
   {
    "parts": [
     {
-     "kind": "photo", "group": "this one",
+     "kind": "photo",
      "frame": "full",
      "x": 0,
      "y": 0,

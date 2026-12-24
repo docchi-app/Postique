@@ -391,7 +391,7 @@
   {
    "parts": [
     {
-     "kind": "photo", "group": "dining",
+     "kind": "photo",
      "frame": "full",
      "x": 26,
      "y": 92,
@@ -586,7 +586,7 @@
   {
    "parts": [
     {
-     "kind": "photo", "group": "bedroom",
+     "kind": "photo",
      "frame": "full",
      "x": 50,
      "y": 30,
@@ -790,7 +790,7 @@
   {
    "parts": [
     {
-     "kind": "photo", "group": "porch",
+     "kind": "photo",
      "frame": "full",
      "x": 60,
      "y": 132,
