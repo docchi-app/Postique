@@ -166,6 +166,12 @@ export type Design = {
   pulledClear?: boolean;
   /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */
   slides: DesignSlide[];
+  /**
+   * Words for slides the person adds, used in order: the first word of an added slide takes the next one, its other words start empty.
+   * Used up: no words, never a repeat. Left out: an added slide repeats its layout's words. `plain`: as for a word; a line without it is left out of a post started from photos.
+   * A live design never gains, loses or reorders these: words nobody changed in a draft would no longer be known as the design's own.
+   */
+  added?: { text: Three; plain?: Three }[];
   /** Sample photos in reading order, one per photo spot (`same` spots take none). Extra ones go to slides the person adds. */
   samples: SampleId[];
 };

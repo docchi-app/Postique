@@ -33,5 +33,10 @@
    {"kind": "word", "key": "close", "text": {"en": "we left\naround seven", "hinglish": "we left\naround seven", "hindi": "we left\naround seven"}, "x": 24, "y": 424, "w": 312, "size": 40, "lines": 2, "up": true, "lead": 1, "face": "poster", "col": "#FBF1DF"}
   ]}
  ],
- "samples": ["shore-hands", "shore-hug", "shore-walk", "shore-blanket", "shore-picnic"]
+ "added": [
+  {"text": {"en": "5:20,\nshoes still off", "hinglish": "5:20,\nshoes still off", "hindi": "5:20,\nshoes still off"}},
+  {"text": {"en": "one last photo,\ntwelve times", "hinglish": "one last photo,\ntwelve times", "hindi": "one last photo,\ntwelve times"}},
+  {"text": {"en": "nobody wants\nto drive", "hinglish": "nobody wants\nto drive", "hindi": "nobody wants\nto drive"}}
+ ],
+ "samples": ["shore-hands", "shore-hug", "shore-walk", "shore-blanket", "shore-picnic", "sand-feet", "friends-two-now", "friends-sunset-backs"]
 }
