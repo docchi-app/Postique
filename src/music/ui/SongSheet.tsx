@@ -258,6 +258,7 @@ export function SongSheet({ song, lang, m, offline, onClose, onUse }: { song: So
             <PlayButton song={song} p={p} ring={false} label={(mine && p.playing ? m.pause : m.play)(title)} disabled={blocked} onToggle={() => void togglePreview(song)} />
             <Wave song={song} peaks={peaks} p={p} />
             <span className="ms-tm" aria-label={m.timeLeft}>
+              <small>{m.preview} </small>
               {mmss(left)}
             </span>
           </div>
