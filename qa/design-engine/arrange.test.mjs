@@ -109,7 +109,8 @@ test('rank: designs that hold the photos, fewest faults first, the same each tim
 test('rank: from photos, only designs marked for any photo', () => {
   assert.deepEqual(forAny([{ id: 'a', design: { about: 'any' } }, { id: 'b', design: { about: 'trip' } }, { id: 'c' }]).map((t) => t.id), ['a']);
   const list = forAny(DESIGNS);
-  assert.equal(list.length, 14);
+  // 9 carousels, 4 single posts for one photo, 3 for two.
+  assert.equal(list.length, 16);
   const photos = Array.from({ length: 6 }, (_, i) => shot(i));
   const got = rank(list, photos);
   assert.ok(got.length && got.every((r) => r.tpl.design.about === 'any' && r.tpl.design.isPlain));
@@ -268,7 +269,9 @@ test('T4: the live list: 1 and 2 photos open a single post first, with faces and
   for (const m of [1, 2]) for (const photos of [Array.from({ length: m }, (_, i) => shot(i, { colour: [i * 9, 40, 90] })), some(m), some(m).reverse()]) {
     const { first, all } = ranked(list, photos);
     assert.ok(isSingle(first.tpl) && first.made.order.length === m, `${m}: ${first.tpl.id}`);
-    assert.equal(all.filter((r) => isSingle(r.tpl)).length, m === 1 ? 2 : 3);
+    // Every single post with as many spots as photos (logic, step 6): 4 hold one photo, 3 hold two. One photo opens nothing else.
+    assert.equal(all.filter((r) => isSingle(r.tpl)).length, m === 1 ? 4 : 3);
+    if (m === 1) assert.equal(all.length, 4);
   }
   for (const m of [3, 4, 7, 20]) assert.ok(!ranked(list, some(m)).all.some((r) => isSingle(r.tpl)), `${m}`);
 });

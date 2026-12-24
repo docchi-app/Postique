@@ -20,6 +20,8 @@ type Rec = ReturnType<typeof studyRecs>[number];
 const photoRecs = () => studyRecs().filter((r) => r.slot >= 0);
 /** Only these two: large letters are the picture here, set round one photo, so it may cover 25% and not 40% (the owner's choice). */
 const LETTER_LED = new Set(['d-round-again', 'd-round-again-b']);
+/** This pair only is not compared (the lead's decision): the photo boxes are alike, but in Round again the lettering makes the frame, so they look nothing alike. */
+const NOT_ALIKE = ['d-round-again', 'd-new-keys'];
 
 /** The upright box, in strip units, round a box given in the photo's own units. */
 function onStrip(r: Rec, x: number, y: number, w: number, h: number) {
@@ -91,7 +93,7 @@ function templateMasks(t: Template): Mask[] {
 /** `others`: designs outside the app to compare with as well (kept, this batch, dropped). */
 async function lookalike(d: Design, mine: Mask[], others: Design[]) {
   const a = shapes(mine);
-  const list = [...TEMPLATES.filter(isCarousel), ...others.map(compileDesign)].filter((t) => t.id !== d.id);
+  const list = [...TEMPLATES.filter(isCarousel), ...others.map(compileDesign)].filter((t) => t.id !== d.id && !(NOT_ALIKE.includes(t.id) && NOT_ALIKE.includes(d.id)));
   let near = { id: 'nothing', d: 1 };
   let count = 0;
   for (const t of list) {
