@@ -64,11 +64,11 @@ try {
       };
       // Both 4 softer, which takes out the fog's fine drops: 9 and 4 together are 9.85.
       const [soft, mist] = [blur(sharp, Math.hypot(9, 4)), blur(fog, 4)];
-      // The fine drops (22 of 255 at most, half that on average, white and #1E1E1E) take 4.3% towards 142 of 255.
+      // The fine drops, measured (a line fitted through soft against mist, 40 slides: 0.964 to 0.978, and 1.7 to 4.7): they take 2.4% towards 83 of 255.
       // Inside only: past the slide's edge the two blurs see different things.
       const apart = (dx, dy) => {
         let sum = 0, n = 0;
-        for (let y = 34; y < 416; y += 3) for (let x = 34; x < 326; x += 3) for (let k = 0; k < 3; k++, n++) sum += (soft[(y * 360 + x) * 4 + k] * 0.957 + 6.1 - mist[((y + dy) * 360 + x + dx) * 4 + k]) ** 2;
+        for (let y = 34; y < 416; y += 3) for (let x = 34; x < 326; x += 3) for (let k = 0; k < 3; k++, n++) sum += (soft[(y * 360 + x) * 4 + k] * 0.976 + 2 - mist[((y + dy) * 360 + x + dx) * 4 + k]) ** 2;
         return Math.sqrt(sum / n);
       };
       let best = [9e9, 0, 0];

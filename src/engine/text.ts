@@ -125,7 +125,7 @@ function fontSize(font: string) {
 export type PaintOpts = {
   /** Width of a round line in the letters' own colour, drawn round them (a design's `thicken`). */
   thick?: number;
-  /** Letters wiped into fogged glass: a soft edge, and a thin line of water under each. Only with `thick`. */
+  /** Letters wiped into fogged glass: an edge as soft as a wipe's. Only with `thick`. */
   wet?: boolean;
   /** Seconds into the animation, and when this text's intro starts. Used by the non-original text animations. */
   t?: number;
@@ -434,13 +434,12 @@ export function paintText(ctx: CanvasRenderingContext2D, str: string, x: number,
   if (o.thick) {
     const { thick, wet, ...rest } = o;
     if (wet) {
-      const own = ctx.fillStyle;
-      ctx.fillStyle = 'rgba(250,253,255,0.8)';
-      thickly(ctx, thick, () => paintText(ctx, str, x, y + 1.5, rest));
+      // Breath thins out towards a finger's edge, as it does round a wipe.
       const was = ctx.globalAlpha;
-      ctx.fillStyle = own;
-      ctx.globalAlpha = was * 0.4;
-      thickly(ctx, thick + 1.6, () => paintText(ctx, str, x, y, rest));
+      for (const [more, k] of [[3.4, 0.2], [2, 0.3], [0.9, 0.45]]) {
+        ctx.globalAlpha = was * k;
+        thickly(ctx, thick + more, () => paintText(ctx, str, x, y, rest));
+      }
       ctx.globalAlpha = was;
     }
     thickly(ctx, thick, () => paintText(ctx, str, x, y, rest));

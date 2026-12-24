@@ -17,7 +17,7 @@ export type Placed = { el: CanvasImageSource; x: number; y: number; w: number; h
 /** The wiped glass is a little darker than the photo. */
 export const WIPED = 0.26;
 /** Pixels per unit of a kept layer; fixed from the photo's own corner, so a slide drawn alone gets the same layer. */
-const S = 2;
+const S = 1.5;
 /** The layer runs past the box, so no edge of it shows. */
 const PAD = 4;
 /** The blur, in units, and the longest side of the small copy it is done on. */
