@@ -6,6 +6,7 @@
  * Photos named late* wait at a gate in the page until the script opens it, so "still opening" is certain and not a matter of timing.
  */
 import fs from 'node:fs';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { makeChecker, photos, readDb, seed } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 import { appHome, fireTap, launchApp, serve } from './notify-mock.mjs';
@@ -27,9 +28,13 @@ const wait = async (f, ms = 12000) => {
   return false;
 };
 
+/** The page of each running case, by name: a picture of it when it fails (SHOTS=folder). */
+const run = new AsyncLocalStorage();
+const open = {};
 async function start(items) {
   const L = await launchApp({ enabled: true, reduce: true });
   const p = L.page;
+  open[run.getStore()] = p;
   p.setDefaultTimeout(12000);
   await p.addInitScript(() => {
     const gate = () => { let open; const p = new Promise((r) => (open = r)); return { p, open }; };
@@ -76,10 +81,17 @@ async function start(items) {
       await p.locator(MULTI).first().setInputFiles(late(n));
       if (!(await wait(() => p.evaluate(() => window.__waiting > 0)))) throw new Error('the photos did not start to open');
     },
-    release: () => p.evaluate(() => window.__photos.open()),
-    back: async () => (await p.evaluate(() => history.back()), await p.waitForSelector('.grid .card'), U.pause(p, 500)),
+    release: async () => (await app.note('before'), await p.evaluate(() => window.__photos.open())),
+    /** What every draft holds, for the log. */
+    note: async (when) => (app.log ??= []).push(`${when}: ` + (await app.db()).filter((d) => !/^f\d$/.test(d.id) || only?.length === 1).map((d) => `${d.id.slice(0, 4)} ${d.status} ${d.photoIds.length} photos${d.json.includes('"music"') ? ' song' : ''}${/New words|Typed after|More words|Last word/.test(d.json) ? ' typed' : ''}`).join(', ')),
+    /** Back until Home shows: the first press only closes an open tool sheet. */
+    back: async () => {
+      for (let i = 0; i < 4 && !(await p.locator('.grid .card').count()); i++) (await p.evaluate(() => history.back()), await U.pause(p, 700));
+      await p.waitForSelector('.grid .card');
+      await U.pause(p, 500);
+    },
     editors: () => p.locator('.editor.v2').count(),
-    thumbs: () => p.locator('.h-thumb:not(.spare) img, .pg-btn img, .h-thumb:not(.spare) canvas').count(),
+    thumbs: async () => (await U.useTool(p, 'photos'), await U.pause(p, 300), p.locator('.h-thumb:not(.spare) img, .pg-btn img, .h-thumb:not(.spare) canvas').count()),
   };
   return app;
 }
@@ -88,24 +100,31 @@ const B = { id: 'tapB', tplId: 'w1-birthday', have: 0, total: 8, updatedAgo: 20 
 const ten = (saved = 0) => Array.from({ length: 10 }, (_, i) => ({ id: 'f' + i, tplId: 'w1-trip', have: 1, total: 8, updatedAgo: i + 1, status: i >= 10 - saved ? 'saved' : 'draft' }));
 const settle = (a, ms = 2500) => U.pause(a.p, ms);
 
+/** Preview, Save, then Share: Android's share sheet is up. */
+const share = async (a) => {
+  await a.p.locator('.v2-top .v2-preview').click();
+  await U.pause(a.p, 500);
+  await a.p.locator('.pv-actions .primary').click();
+  await U.pause(a.p, 500);
+  await a.p.locator('.sheet .primary.wide').click();
+  await a.p.waitForSelector('.sheet .result', { timeout: 60000 });
+  await a.p.locator('.sheet .row .primary.wide').click();
+  await wait(() => a.p.evaluate(() => !!window.__sharing));
+};
+
 const S = {
   async export() {
     const a = await start([A, B]);
     await a.tap('tapA'); await a.editor();
     await a.p.locator(MULTI).first().setInputFiles(ready(3));
     await wait(async () => (await a.n('tapA')) === 3);
-    await a.p.locator('.v2-top .v2-preview').click();
-    await U.pause(a.p, 500);
-    await a.p.locator('.pv-actions .primary').click();
-    await U.pause(a.p, 500);
-    await a.p.locator('.sheet .primary.wide').click();
-    await a.p.waitForSelector('.sheet .result', { timeout: 60000 });
-    await a.p.locator('.sheet .row .primary.wide').click();
+    await share(a);
     check('export: the share sheet is open', await wait(() => a.p.evaluate(() => !!window.__sharing)));
     await a.tap('tapB');
     await wait(async () => (await a.p.locator('.sheet .result').count()) === 0);
     await settle(a, 1500);
     check('export: nothing is saved while the share is open', (await a.rec('tapA')).status === 'draft');
+    await a.note('before');
     await a.p.evaluate(() => window.__share.open());
     const ok = await wait(async () => (await a.rec('tapA')).status === 'saved', 6000);
     await settle(a);
@@ -202,8 +221,9 @@ const S = {
     await U.setWord(a.p, await U.firstWordKey(a.p), 'New words');
     await a.p.locator('.capw .secondary').click();
     await a.pickLate();
-    await a.p.evaluate(() => history.back());
-    await a.p.getByRole('button', { name: 'Discard', exact: true }).click();
+    const no = a.p.getByRole('button', { name: 'Discard', exact: true });
+    for (let i = 0; i < 4 && !(await no.count()); i++) (await a.p.evaluate(() => history.back()), await U.pause(a.p, 700));
+    await no.click();
     await a.p.waitForSelector('.grid .card'); await U.pause(a.p, 500);
     await a.release(); await settle(a, 3000);
     const d = await a.db();
@@ -376,25 +396,115 @@ Object.assign(S, {
     await settle(a, 1000);
     const text = await a.p.locator('.fields input, .fields textarea').evaluateAll((e) => e.map((x) => x.value).join());
     check('capBack: every draft as it was, the post still open with its words', JSON.stringify(await a.db()) === before && text.includes('New words') && (await a.editors()) === 1 && (await a.p.locator('.restore, .capw').count()) === 0);
-    await U.setWord(a.p, await U.firstWordKey(a.p), 'Still works'); await U.pause(a.p, 500);
-    check('capBack: and it can still be edited', (await a.p.locator('.fields input, .fields textarea').first().inputValue()) === 'Still works');
+    const key = await U.firstWordKey(a.p);
+    await U.setWord(a.p, key, 'Still works'); await U.pause(a.p, 500);
+    check('capBack: and it can still be edited', (await a.p.locator(`.fields [data-key="${key}"]`).first().inputValue()) === 'Still works');
     return a;
   },
+});
+
+Object.assign(S, {
+  async exportSwap() {
+    // A new photo is still opening when the post is shared, and lands while the share sheet is up: what was shared is not what the post is now.
+    const a = await start([A, B]);
+    await a.tap('tapA'); await a.editor();
+    await a.p.locator(MULTI).first().setInputFiles(ready(3));
+    await wait(async () => (await a.n('tapA')) === 3);
+    const before = (await a.rec('tapA')).photoIds;
+    await a.p.locator(ONE).first().setInputFiles(late(1));
+    await wait(() => a.p.evaluate(() => window.__waiting > 0));
+    await share(a);
+    await a.release();
+    const swapped = await wait(async () => (await a.rec('tapA')).photoIds.some((x) => !before.includes(x)), 8000);
+    await a.note('photo in');
+    await a.p.evaluate(() => window.__share.open()); await settle(a);
+    check('exportSwap: a post changed since it was shared is not marked saved', swapped && (await a.rec('tapA')).status === 'draft', `swapped ${swapped}, ${(await a.rec('tapA')).status}`);
+    return a;
+  },
+  async swapFails() {
+    // The post is saved, and then the tapped draft cannot be read: work that was waiting must not wait for ever.
+    const a = await start([A, B]);
+    await a.tap('tapA'); await a.editor(); await a.pickLate();
+    await a.p.evaluate(() => {
+      const get = IDBObjectStore.prototype.get;
+      window.__gets = 0;
+      IDBObjectStore.prototype.get = function (k) {
+        if (this.name === 'drafts' && k === 'tapB' && ++window.__gets === 2) throw new Error('cannot read');
+        return get.call(this, k);
+      };
+    });
+    await a.tap('tapB'); await settle(a);
+    const hit = await a.p.evaluate(() => window.__gets);
+    await a.release();
+    check('swapFails: the photos still reach their draft', await wait(async () => (await a.n('tapA')) === 3, 8000), `A ${await a.n('tapA')}, reads ${hit}, editors ${await a.editors()}`);
+    return a;
+  },
+  async lastMoment() {
+    // Back in the very moment the photos appear, before the app has handed them to storage.
+    const a = await start([A, B]);
+    await a.open('tapA'); await a.pickLate();
+    await a.p.evaluate(() => history.back()); await U.pause(a.p, 700); // the tool sheet
+    await backWhenShown(a); await a.release(); await settle(a);
+    check('lastMoment: photos shown a moment before Back are kept', (await a.p.evaluate(() => window.__left)) === true && (await a.n('tapA')) === 3 && (await a.editors()) === 0, `A ${await a.n('tapA')}, back pressed ${await a.p.evaluate(() => window.__left)}`);
+    return a;
+  },
+  async lastMomentNew() {
+    const a = await start([B]);
+    await fixed(a);
+    const n0 = (await a.db()).length;
+    await a.pickLate(2);
+    await a.p.evaluate(() => history.back()); await U.pause(a.p, 700);
+    await backWhenShown(a); await a.release(); await settle(a);
+    const d = (await a.db()).sort((x, y) => y.updated - x.updated)[0];
+    check('lastMomentNew: the same for a post that had no draft yet', (await a.p.evaluate(() => window.__left)) === true && (await a.db()).length === n0 + 1 && d.photoIds.length === 2 && (await a.editors()) === 0, `${(await a.db()).length - n0} new, back pressed ${await a.p.evaluate(() => window.__left)}`);
+    return a;
+  },
+  async typing() {
+    // Typing in the open draft while the other one's photos are written: nothing went wrong, so nothing may be said.
+    const a = await start([A, B]);
+    await a.tap('tapA'); await a.editor(); await a.pickLate(5);
+    await a.tap('tapB'); await settle(a);
+    const key = await U.firstWordKey(a.p);
+    await a.release();
+    const said = new Set();
+    for (let i = 0; i < 40; i++) (await a.p.locator(`.fields [data-key="${key}"]`).first().fill('Last word ' + i), (await U.toasts(a.p)).forEach((t) => said.add(t)), await U.pause(a.p, 40));
+    await settle(a);
+    check('typing: no false message, both drafts complete', !said.size && (await a.n('tapA')) === 5 && (await a.rec('tapB')).json.includes('Last word 39'), `A ${await a.n('tapA')}, said ${[...said].join('|')}`);
+    return a;
+  },
+});
+/** Presses Back as soon as the header's photo count changes, in the same task (React has drawn it, its effects have not run). */
+const backWhenShown = (a) => a.p.evaluate(() => {
+  const top = document.querySelector('.v2-top');
+  const was = top.innerText;
+  const seen = new MutationObserver(() => {
+    if (top.innerText === was) return;
+    seen.disconnect();
+    window.__left = true;
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+  });
+  seen.observe(top, { subtree: true, childList: true, characterData: true });
 });
 
 const jobs = Object.entries(S).filter(([k]) => !only || only.includes(k));
 const lane = async () => {
   for (let j = jobs.shift(); j; j = jobs.shift()) {
     try {
-      const a = await j[1]();
+      const a = await run.run(j[0], j[1]);
       if (a.errors.length) check(`${j[0]}: no errors in the page`, false, a.errors.join(' | ').slice(0, 200));
+      await a.note('after');
+      console.log(`     ${j[0]}  ${a.log.join('  ->  ')}`);
       await a.close();
     } catch (e) {
       check(`${j[0]}: ran to the end`, false, String(e).slice(0, 300));
+      if (process.env.SHOTS) await open[j[0]]?.screenshot({ path: `${process.env.SHOTS}/${j[0]}.png` }).catch(() => 0);
+      await open[j[0]]?.context().close().catch(() => 0);
     }
   }
 };
-await Promise.all([lane(), lane(), lane(), lane()]);
+// Two pages at a time, so two groups of names can run side by side.
+await Promise.all([lane(), lane()]);
+if (only?.some((k) => !S[k])) check('every name given is a case', false);
 console.log(`${st.n - st.bad}/${st.n} ok`);
 server?.stop();
 process.exit(st.bad ? 1 : 0);

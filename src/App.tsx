@@ -316,8 +316,7 @@ export function App() {
       // Room: "Saved" drafts give way by themselves (the save queue sees to it), unfinished ones never do.
       if (db.isFull(db.usageOf((await db.listDrafts()).filter((r) => r.status !== 'saved')))) return toast(noRoom());
     }
-    // Nobody opens it before it is all written.
-    const id = (writing.current = p.id ??= newId());
+    const id = (p.id ??= newId());
     p.last = undefined;
     const status = rec?.status === 'saved' && sameEdits(was, next) ? 'saved' : 'draft';
     // `!!rec`: only while the draft is still there; one deleted in the meantime stays deleted.
@@ -343,12 +342,13 @@ export function App() {
     post.current = { id: null, dropped: true };
   };
 
-  /** A post was saved to the phone or shared: its draft stays as "Saved ✓" and is not nudged as unfinished (Save sheet and Creator Share sheet). */
-  const markExported = (p: Post) => {
-    if (onScreen(p)) return markOpen();
+  /** A post was saved to the phone or shared: its draft stays as "Saved ✓" and is not nudged as unfinished (Save sheet and Creator Share sheet).
+   *  `was`: the post when Save or Share was pressed; a photo that landed since is not in what was shared. */
+  const markExported = (p: Post, was: Draft) => {
+    if (onScreen(p)) return markOpen(was);
     later(p, async (q, here) => {
       // Opened again since: only if nothing was changed after that.
-      if (here) return void ((post.current === p || !edited()) && markOpen());
+      if (here) return void (post.current === p ? markOpen(was) : !edited() && markOpen(draftRef.current!));
       const rec = q.id && !q.dropped ? await db.getDraft(q.id) : undefined;
       if (!rec || rec.updated > q.left!) return;
       if (!(await db.putDraft({ ...rec, status: 'saved' }, true))) return;
@@ -356,10 +356,10 @@ export function App() {
       draftsChanged(true);
     });
   };
-  const markOpen = () => {
-    savedDraft.current = draftRef.current;
+  const markOpen = (was: Draft) => {
+    savedDraft.current = was;
     if (idRef.current && draftRef.current) {
-      exported.current = draftRef.current;
+      exported.current = was;
       schedule(draftRef.current);
       cancelDrafts([idRef.current]);
     }
@@ -942,14 +942,14 @@ export function App() {
           }}
         />
       )}
-      {exporting && creatorR1() && draft.creator && <CreatorShare d={draft} lang={lang} onClose={() => setExporting(false)} onSaved={() => markExported(here)} />}
+      {exporting && creatorR1() && draft.creator && <CreatorShare d={draft} lang={lang} onClose={() => setExporting(false)} onSaved={() => markExported(here, draft)} />}
       {exporting && !(creatorR1() && draft.creator) && (
         <ExportSheet
           d={draft}
           s={s}
           setWatermark={(v) => edit(here, (d) => ({ ...d, watermark: v }))}
           onClose={() => setExporting(false)}
-          onSaved={() => markExported(here)}
+          onSaved={() => markExported(here, draft)}
           onReview={() => {
             setExporting(false);
             setReviewKey((k) => k + 1);
