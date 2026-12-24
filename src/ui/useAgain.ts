@@ -13,6 +13,8 @@ import { DESIGNS } from '../templates/designs';
 import * as db from '../drafts/db';
 import { newId } from '../drafts/store';
 import { saver } from '../drafts/queue';
+import { filesOf, photoIdOf } from '../drafts/codec';
+import { draftsChanged } from '../drafts/bus';
 import type { Draft } from './Editor';
 import { sameEdits, samePlaces } from './draftEdits';
 import { openChoice, photosOf, replaceChoice } from './fromPhotos';
@@ -35,21 +37,37 @@ const lineFor = (c: Choice, job: Choosing, before?: Draft['line']): Draft['line'
 
 /**
  * Keeps the post as it is as a draft of its own; the open record then goes on as the new one. Its photos are new File objects: stored photos
- * belong to one draft and are deleted with it, so two drafts must never share a File. False: not saved, and nothing may be replaced.
+ * belong to one draft and are deleted with it, so two drafts must never share a File. Null: not saved, and nothing may be replaced.
+ * `undo` takes back this copy and nothing else.
  */
-async function keepCopy(d: Draft): Promise<boolean> {
+async function keepCopy(d: Draft): Promise<{ undo(): Promise<void> } | 'full' | null> {
+  // The open record as it is now: its state goes with the copy, so a post already saved to the phone gets no reminder as unfinished.
+  await saver.flush();
+  const recs = await db.listDrafts();
+  const mine = new Set(filesOf(d).map(photoIdOf));
+  const open = recs.find((r) => r.photoIds.some((p) => mine.has(p)));
+  if (db.isFull(db.usageOf(recs), open?.bytes)) return 'full';
   const own = new Map<File, File>();
   const file = (f: File) => own.get(f) ?? (own.set(f, new File([f], f.name, { type: f.type, lastModified: f.lastModified })), own.get(f)!);
   const img = (im: Img): Img => (im.src ? { ...im, src: file(im.src) } : im);
   const copy: Draft = { ...d, raw: d.raw.map((im) => im && img(im)), spare: d.spare?.map((x) => ({ ...x, img: img(x.img) })), pick: d.pick?.map(file) };
   const id = newId();
-  saver.save(id, copy, undefined, 'draft');
+  const undo = async () => {
+    saver.forget(id);
+    await db.deleteDrafts([id]);
+    draftsChanged();
+  };
+  let kept = false;
   try {
+    saver.save(id, copy, open?.ui, open?.status ?? 'draft');
     await saver.flush();
-    return !!(await db.getDraft(id));
+    kept = !!(await db.getDraft(id));
   } finally {
     saver.forget(id);
+    // Photos of a copy that was not finished would only take room.
+    if (!kept) await undo().catch(() => undefined);
   }
+  return kept ? { undo } : null;
 }
 
 export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed: (d: Draft) => Record<string, string> | null, fresh: () => void, told: Told) {
@@ -139,9 +157,11 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
       set((x) => replaceChoice(x, ph, c, memory));
       return told.design(c, i === r.list.length - 1);
     }
-    if (db.isFull(db.usageOf(await db.listDrafts()))) return ok() ? told.full() : undefined;
-    if (!(await keepCopy(at))) throw new Error('The first draft was not saved');
-    if (!ok()) return;
+    const copy = await keepCopy(at);
+    if (copy === 'full') return ok() ? told.full() : undefined;
+    if (!copy) throw new Error('The first draft was not saved');
+    // Edited meanwhile, or left: the open post goes on with its edit, and the copy without it goes. Opening the new design here would lose the edit.
+    if (!ok()) return copy.undo();
     const made = openChoice(ph, c, memory);
     fresh();
     set(() => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(words ?? {}).filter(([k]) => k in made.text)) } }));

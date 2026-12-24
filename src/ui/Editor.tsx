@@ -2329,7 +2329,6 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   const wordSolo = kb;
   const photosH = (
     <>
-      {swpButtons}
       <div className="pstrip">
       <div className={'hrow' + (' fade')}>
         {seqOn && (d.spare?.length ?? 0) > 0 && (
@@ -2432,6 +2431,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
           )}
         </div>
       )}
+      {swpButtons}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </>
   );
@@ -2770,6 +2770,9 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
       </span>
       <span className={'a-title' + (statusText ? ' status' : '')} role={statusText ? 'status' : undefined} aria-live="polite">
         {statusText ?? sheetTitle}
+        {!statusText && !howOpen && tool === 'photos' && swp.on && !!d.spare?.length && (
+          <small>{s.swp.photosCount(new Set(d.raw.flatMap((im) => im?.src ?? [])).size, d.spare.length)}</small>
+        )}
       </span>
       {undo && (
         <button className="a-undo" onPointerDown={stop} onClick={undoNow}>
@@ -2856,7 +2859,6 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   const selPos = sel === null ? -1 : order.indexOf(sel);
   const photoGrid = (
     <div className="pgrid-wrap">
-      {swpButtons}
       {seqOn && (d.spare?.length ?? 0) > 0 && (
         <>
           <h4 className="v2-h">
@@ -2915,6 +2917,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
         </button>
       </div>
       {!(sel !== null && d.raw[sel]) && userCount === 0 && <p className="hint pg-hint">{t2.sampleOnly}</p>}
+      {swpButtons}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </div>
   );
