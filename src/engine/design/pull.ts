@@ -74,7 +74,7 @@ const [SMALL, GAP] = [0.6, 10];
 const NARROW = 48;
 
 /** A slide as a neighbour: its place in the design, and its parts with shortcuts opened. */
-export type Neighbour = { at: number; parts: FreePart[] };
+export type Neighbour = { at: number; parts: FreePart[]; /** The design's `pulledClear`. */ clear?: boolean };
 
 const kept = new WeakMap<FreePart[], { at: number; prev?: FreePart[]; next?: FreePart[]; out: FreePart[] }[]>();
 /** The same answer, the same array, for the same neighbours: it is asked every frame, and `clearJoins` keeps its answers by array. */

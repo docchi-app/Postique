@@ -1,0 +1,129 @@
+{
+ "schema": 1,
+ "id": "t-fold",
+ "name": "t-fold",
+ "nameHi": "t-fold",
+ "paper": "#B9CFE0",
+ "ink": "#17305A",
+ "accent": "#A3271F",
+ "keepTop": true,
+ "join": {
+  "kind": "fold"
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 150,
+     "y": 0,
+     "w": 440,
+     "h": 300,
+     "frame": "thin",
+     "bw": true,
+     "onto": true
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "Papa,",
+      "hinglish": "Papa,",
+      "hindi": "Papa,"
+     },
+     "x": 24,
+     "y": 396,
+     "w": 320,
+     "size": 100,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "line",
+     "text": {
+      "en": "you never\nask, so.",
+      "hinglish": "you never\nask, so.",
+      "hindi": "you never\nask, so."
+     },
+     "x": 250,
+     "y": 370,
+     "w": 100,
+     "size": 24,
+     "face": "serif",
+     "italic": true,
+     "lines": 2
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 60,
+     "y": 0,
+     "w": 300,
+     "h": 450,
+     "frame": "thin",
+     "bw": true,
+     "onto": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "l2",
+     "text": {
+      "en": "I eat on time.\nMostly.",
+      "hinglish": "I eat on time.\nMostly.",
+      "hindi": "I eat on time.\nMostly."
+     },
+     "x": 24,
+     "y": 80,
+     "w": 300,
+     "size": 32,
+     "face": "serif",
+     "italic": true,
+     "lines": 2
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 24,
+     "y": 30,
+     "w": 312,
+     "h": 390,
+     "frame": "thin"
+    },
+    {
+     "kind": "word",
+     "key": "end",
+     "text": {
+      "en": "yours",
+      "hinglish": "yours",
+      "hindi": "yours"
+     },
+     "x": 24,
+     "y": 440,
+     "w": 200,
+     "size": 16,
+     "face": "serif"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "couple-fingers",
+  "friends-dhaba",
+  "friends-two-now",
+  "friends-roadtrip"
+ ]
+}

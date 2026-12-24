@@ -1,0 +1,357 @@
+{
+ "schema": 1,
+ "id": "t-edge",
+ "name": "t-edge",
+ "nameHi": "t-edge",
+ "paper": "#B9B2A2",
+ "ink": "#1C1A18",
+ "accent": "#A3271F",
+ "keepTop": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": -30,
+     "y": -18,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": 0.008
+    },
+    {
+     "kind": "photo",
+     "x": 147,
+     "y": -18,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": -0.012,
+     "same": 0
+    },
+    {
+     "kind": "photo",
+     "x": 324,
+     "y": -18,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": 0.006,
+     "same": 0
+    },
+    {
+     "kind": "photo",
+     "x": -30,
+     "y": 206,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": -0.006,
+     "same": 0
+    },
+    {
+     "kind": "photo",
+     "x": 147,
+     "y": 206,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": 0.01,
+     "same": 0
+    },
+    {
+     "kind": "photo",
+     "x": 324,
+     "y": 206,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": -0.009,
+     "same": 0
+    },
+    {
+     "kind": "sheet",
+     "x": 8,
+     "y": 190,
+     "w": 344,
+     "h": 106,
+     "col": "#F3E9CF",
+     "paper": true,
+     "over": true,
+     "shadow": true,
+     "rot": -0.044
+    },
+    {
+     "kind": "word",
+     "key": "t",
+     "text": {
+      "en": "HOUSE FULL",
+      "hinglish": "HOUSE FULL",
+      "hindi": "HOUSE FULL"
+     },
+     "x": 180,
+     "y": 262,
+     "w": 312,
+     "size": 44,
+     "face": "display",
+     "align": "center",
+     "rot": -0.044,
+     "col": "#1C1A18"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "#B9CFE0",
+     "paper": true
+    },
+    {
+     "kind": "photo",
+     "x": 150,
+     "y": 0,
+     "w": 210,
+     "h": 300,
+     "frame": "thin",
+     "bw": true,
+     "onto": true
+    },
+    {
+     "kind": "photo",
+     "x": 24,
+     "y": 28,
+     "w": 74,
+     "h": 92,
+     "frame": "stamp"
+    },
+    {
+     "kind": "photo",
+     "x": 24,
+     "y": 150,
+     "w": 74,
+     "h": 92,
+     "frame": "stamp",
+     "bw": true,
+     "same": 1
+    },
+    {
+     "kind": "photo",
+     "x": 230,
+     "y": 330,
+     "w": 74,
+     "h": 92,
+     "frame": "stamp",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "same": 1
+    },
+    {
+     "kind": "word",
+     "key": "n",
+     "text": {
+      "en": "Papa,",
+      "hinglish": "Papa,",
+      "hindi": "Papa,"
+     },
+     "x": 24,
+     "y": 396,
+     "w": 200,
+     "size": 104,
+     "face": "serif",
+     "col": "#17305A"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 0,
+     "y": 0,
+     "w": 720,
+     "h": 450,
+     "frame": "full"
+    },
+    {
+     "kind": "photo",
+     "x": 0,
+     "y": 0,
+     "w": 430,
+     "h": 450,
+     "frame": "full",
+     "ink": [
+      "#17305A",
+      "#E9DFC8"
+     ],
+     "ripCorner": [
+      "tr",
+      190
+     ]
+    },
+    {
+     "kind": "sheet",
+     "x": 20,
+     "y": 372,
+     "w": 230,
+     "h": 50,
+     "col": "#F3E9CF",
+     "paper": true,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "e",
+     "text": {
+      "en": "extra chairs came",
+      "hinglish": "extra chairs came",
+      "hindi": "extra chairs came"
+     },
+     "x": 32,
+     "y": 403,
+     "w": 206,
+     "size": 18,
+     "face": "sans",
+     "weight": 600
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": -6,
+     "y": 0,
+     "w": 40,
+     "h": 450,
+     "frame": "thin",
+     "ink": [
+      "#17305A",
+      "#E9DFC8"
+     ],
+     "rip": "r"
+    },
+    {
+     "kind": "photo",
+     "x": -6,
+     "y": -40,
+     "w": 376,
+     "h": 66,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rip": "b",
+     "same": 0
+    },
+    {
+     "kind": "sheet",
+     "x": 40,
+     "y": 356,
+     "w": 280,
+     "h": 66,
+     "col": "#F3E9CF",
+     "paper": true,
+     "over": true,
+     "shadow": true
+    },
+    {
+     "kind": "word",
+     "key": "x",
+     "text": {
+      "en": "NEXT SHOW",
+      "hinglish": "NEXT SHOW",
+      "hindi": "NEXT SHOW"
+     },
+     "x": 180,
+     "y": 388,
+     "w": 250,
+     "size": 24,
+     "face": "display",
+     "align": "center"
+    },
+    {
+     "kind": "word",
+     "key": "y",
+     "text": {
+      "en": "same sofa",
+      "hinglish": "same sofa",
+      "hindi": "same sofa"
+     },
+     "x": 180,
+     "y": 411,
+     "w": 250,
+     "size": 14,
+     "face": "sans",
+     "align": "center",
+     "weight": 600
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "frame": "full",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ]
+    },
+    {
+     "kind": "photo",
+     "x": 24,
+     "y": 330,
+     "w": 74,
+     "h": 92,
+     "frame": "stamp",
+     "same": 0
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "selfie-wave",
+  "call-her-laugh",
+  "friends-two-now",
+  "call-them-table",
+  "call-her-sofa",
+  "selfie-shout",
+  "selfie-best"
+ ]
+}

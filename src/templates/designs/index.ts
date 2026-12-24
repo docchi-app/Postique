@@ -21,6 +21,9 @@ import lookAgain from './look-again.json';
 import thisAndThis from './this-and-this.json';
 import openBook from './open-book.json';
 import bothKept from './both-kept.json';
+import newKeysB from './new-keys-b.json';
+import twoCitiesB from './two-cities-b.json';
+import oneLongSentenceB from './one-long-sentence-b.json';
 
 /** The designs the app has, as they are in their JSON files. Home lists the carousels in src/ui/homeSplit.ts. */
 export const LIVE: unknown[] = [
@@ -36,4 +39,7 @@ export const DESIGNS = compileLive(LIVE);
  * Designs waiting for the owner's yes: in no list of the app, so not on Home, not in Trending and not in "new template" notices.
  * To switch one on, move it into LIVE and follow "Switch on" in docs/team/features/photo-singles-handoff.md.
  */
-export const WAITING: unknown[] = [];
+export const WAITING: unknown[] = [
+  // Copies of live designs with a fault put right. On a yes, the one without "-b" is no longer offered (its drafts stay as they are).
+  newKeysB, twoCitiesB, oneLongSentenceB,
+];

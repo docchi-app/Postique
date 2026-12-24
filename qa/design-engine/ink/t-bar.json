@@ -1,0 +1,59 @@
+{
+ "schema": 1,
+ "id": "t-bar",
+ "name": "t-bar",
+ "nameHi": "t-bar",
+ "paper": "#C3CED2",
+ "ink": "#1D2B38",
+ "accent": "#A3271F",
+ "keepTop": true,
+ "join": {
+  "kind": "bar",
+  "width": 16,
+  "col": "#56636A"
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "frame": "full"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "frame": "full"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "frame": "full"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "friends-roadtrip",
+  "friends-dhaba",
+  "friends-two-now",
+  "friends-citylights"
+ ]
+}

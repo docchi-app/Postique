@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "d-one-long-sentence-b",
+  "name": "One long sentence",
+  "nameHi": "एक लंबी बात",
+  "plainName": {"en": "All mine", "hi": "सब मेरी"},
+  "about": "family",
+  "paper": "#F3EBB0",
+  "fibres": false,
+  "ink": "#17302E",
+  "accent": "#17302E",
+  "keepTop": true,
+  "pulledClear": true,
+  "slides": [
+    { "parts": [
+      {"kind": "word", "key": "title", "label": ["Words", "शब्द"], "text": {"en": "no", "hinglish": "na", "hindi": "न"}, "plain": {"en": "no", "hinglish": "na", "hindi": "न"}, "x": 14, "y": 97, "w": 330, "size": 120, "face": "sans", "weight": 800, "lines": 1, "lead": 0.86},
+      {"kind": "photo", "x": 0, "y": 108, "w": 360, "h": 214, "frame": "full"},
+      {"kind": "word", "key": "title2", "label": ["Words", "शब्द"], "text": {"en": "sofa,", "hinglish": "sofa,", "hindi": "सोफ़ा,"}, "plain": {"en": "title,", "hinglish": "title,", "hindi": "टाइटल,"}, "x": 14, "y": 426, "w": 340, "size": 106, "face": "sans", "weight": 800, "lines": 1, "lead": 0.86, "min": 30}
+    ] },
+    { "parts": [
+      {"kind": "word", "key": "words", "label": ["Words", "शब्द"], "text": {"en": "no\nwifi,", "hinglish": "na\nnet,", "hindi": "न\nनेट,"}, "plain": {"en": "no\nplan,", "hinglish": "na\nplan,", "hindi": "न\nप्लान,"}, "x": 14, "y": 112, "w": 340, "size": 140, "face": "sans", "weight": 800, "lines": 2, "lead": 0.86},
+      {"kind": "photo", "x": 190, "y": 262, "w": 350, "h": 188, "frame": "thin"}
+    ] },
+    { "needs": [1, 3], "parts": [
+      {"kind": "word", "key": "words", "label": ["Words", "शब्द"], "text": {"en": "no\nidea", "hinglish": "na\npata", "hindi": "न\nपता"}, "plain": {"en": "no\nidea", "hinglish": "na\npata", "hindi": "न\nपता"}, "x": 60, "y": 112, "w": 290, "size": 140, "face": "sans", "weight": 800, "lines": 2, "lead": 0.86}
+    ] },
+    { "needs": [2], "parts": [
+      {"kind": "word", "key": "words", "label": ["Words", "शब्द"], "text": {"en": "where the", "hinglish": "chammach", "hindi": "चम्मच"}, "plain": {"en": "which to", "hinglish": "kaunsi", "hindi": "कौन-सी"}, "x": 16, "y": 62, "w": 328, "size": 64, "face": "sans", "weight": 800, "lines": 1, "lead": 0.86, "min": 30},
+      {"kind": "photo", "x": 56, "y": 86, "w": 360, "h": 276, "frame": "full"},
+      {"kind": "word", "key": "words2", "label": ["Words", "शब्द"], "text": {"en": "spoons are,", "hinglish": "kahan hain,", "hindi": "कहाँ हैं,"}, "plain": {"en": "leave out,", "hinglish": "hatani hai,", "hindi": "हटानी है,"}, "x": 16, "y": 424, "w": 328, "size": 64, "face": "sans", "weight": 800, "lines": 1, "lead": 0.86, "min": 30}
+    ] },
+    { "parts": [
+      {"kind": "photo", "x": 0, "y": 0, "w": 360, "h": 450, "frame": "full", "shade": "foot", "fy": 0.2},
+      {"kind": "word", "key": "words", "label": ["Words", "शब्द"], "text": {"en": "but", "hinglish": "par", "hindi": "पर"}, "plain": {"en": "but", "hinglish": "par", "hindi": "पर"}, "x": 204, "y": 412, "w": 146, "size": 84, "face": "sans", "weight": 800, "lines": 1, "lead": 0.86, "col": "#FFFFFF"}
+    ] },
+    { "parts": [
+      {"kind": "word", "key": "last", "label": ["Words", "शब्द"], "text": {"en": "it's", "hinglish": "ghar", "hindi": "घर"}, "plain": {"en": "all", "hinglish": "sab", "hindi": "सब"}, "x": 14, "y": 97, "w": 330, "size": 120, "face": "sans", "weight": 800, "lines": 1, "lead": 0.86},
+      {"kind": "photo", "x": 0, "y": 108, "w": 360, "h": 214, "frame": "full"},
+      {"kind": "word", "key": "last2", "label": ["Words", "शब्द"], "text": {"en": "ours.", "hinglish": "apna hai.", "hindi": "अपना है।"}, "plain": {"en": "mine.", "hinglish": "apni hain.", "hindi": "अपनी हैं।"}, "x": 14, "y": 426, "w": 340, "size": 106, "face": "sans", "weight": 800, "lines": 1, "lead": 0.86, "min": 30}
+    ] }
+  ],
+  "samples": ["move-in-door", "move-in-keys", "move-in-box", "move-in-kiss", "move-in-floor"]
+}

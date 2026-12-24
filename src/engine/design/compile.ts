@@ -7,7 +7,9 @@ import type { SampleId } from '../samples.data';
 import { UNIT } from '../../templates/wave5/strip-b';
 import { STILL_TIME } from '../render';
 import { hindiReady } from './hindi';
+import { ownReady } from './latin';
 import { PASSES, colour, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf, widened } from './parts';
+import { drawJoins } from './join';
 import { drawGround, endCol } from './ground';
 import { clearJoins, nearOf } from './clear';
 import { areaOf, pullBack, type Neighbour } from './pull';
@@ -62,12 +64,13 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
   const reach = Math.max(0, ...parts.map(reachOf));
   if (reach > 360 + SHADOW) bad('a part reaches more than one slide away');
 
+  const self: Neighbour = { at, parts, clear: d.pulledClear };
   const settle: Settle = (a) => {
     const [prev, next] = [a.prev && placed.get(a.prev), a.next && placed.get(a.next)];
     const shown = shots.map((p, i) => (p.blur || a.blur?.[i] ? undefined : a.photos[slot[i]]));
     const first = a.photos[0];
     const now = first && first.w >= first.h * WIDE ? wide : parts;
-    return clearJoins(a, pullBack(at, now, prev, next), shown, prev, next, { id: `${d.id}/${at}`, drawn: now });
+    return clearJoins(a, pullBack(at, now, prev, next), shown, prev, next, { id: `${d.id}/${at}`, drawn: now, self });
   };
   const slide: Made['slide'] = {
     fields: words.map((w, i): Field => ({ key: w.key, label: w.label?.[0] ?? 'Words', labelHi: w.label?.[1] ?? 'शब्द', value: w.text.en, ...(group && !i ? { group } : {}) })),
@@ -77,8 +80,9 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
       // A saved picture shows everything in its place, whatever a type style's own motion still had to do.
       const a = now.t >= STILL_TIME ? { ...now, t: 99 } : now;
       const { parts: moved, moves } = settle(a);
-      const near = nearOf(a, moved, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves);
+      const near = nearOf(a, moved, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves, self);
       const jobs = byPass[a.pass ?? 0];
+      if (d.join && a.pass === PASSES - 1) drawJoins(a, d.join);
       jobs.forEach(({ i, shot }, order) => {
         const p = moved[i];
         const wait = waitOf(p, order, jobs.length);
@@ -100,7 +104,7 @@ export function slideNow(tpl: Template, seq: SeqSlide[], photos: Img[], i: numbe
   if (!settle) return null;
   const a = { i, n: list.length, photos: list[i].slots.map((s) => photos[s]), blur: repeats(list, photos)[i], prev: list[i - 1]?.slide, next: list[i + 1]?.slide };
   const { parts, moves } = settle(a);
-  return { parts, blur: a.blur, near: nearOf(a, parts, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves) };
+  return { parts, blur: a.blur, near: nearOf(a, parts, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves, placed.get(list[i].slide)) };
 }
 /** Where the parts of slide `i` are in this post, `overhang` and the tests ask. */
 export const partsNow = (tpl: Template, seq: SeqSlide[], photos: Img[], i: number): FreePart[] => slideNow(tpl, seq, photos, i)?.parts ?? [];
@@ -163,7 +167,7 @@ export function compileDesign(d: Design): Template {
   };
   const settles = [...head, ...body, ...tail].map((m) => m.settle);
   [...spec.head, ...spec.body, ...spec.tail].forEach((s, at) => {
-    placed.set(s, { at, parts: expand(d.slides[at].parts) });
+    placed.set(s, { at, parts: expand(d.slides[at].parts), clear: d.pulledClear });
     settled.set(s, settles[at]);
   });
 
@@ -224,5 +228,5 @@ export function compileDesign(d: Design): Template {
   const other = plainDesign(d);
   let plainTpl: Template | undefined;
   const plain = other ? () => (plainTpl ??= asPlain(compileDesign(other))) : undefined;
-  return { ...t, design: { about: d.about, paper: d.paper, needs, ...(plain ? { plain } : {}) }, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
+  return { ...t, design: { about: d.about, paper: d.paper, needs, ...(plain ? { plain } : {}) }, ready: (text) => Promise.all([ownReady(words), Object.values(text).some(isDevanagari) ? hindiReady(words) : undefined]) };
 }
