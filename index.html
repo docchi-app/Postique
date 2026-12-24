@@ -56,6 +56,8 @@
         if (o) setTimeout(drop, 10000);
         else drop();
         if (o && L) window.addEventListener('pq-launch-gone', go);
+        // For src/platform/launch.ts, which may run after it.
+        if (L) window.addEventListener('pq-launch-gone', function () { window.__pqLaunchGone = true; });
         requestAnimationFrame(function () {
           if (!L) return requestAnimationFrame(go);
           // Only for a launch frame that never says it is gone. One that has mode() always does, on a slow phone late: starting under it would show as a jump.

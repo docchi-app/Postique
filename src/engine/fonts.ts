@@ -1,3 +1,4 @@
+import { launchGone } from '../platform/launch';
 import { clearSceneCache } from './scenes';
 import { repaintCartoons } from './samples';
 
@@ -25,7 +26,7 @@ let ready: Promise<void> | null = null;
 /** True once fonts are in, so screens can draw at once instead of waiting a frame. */
 export let fontsLoaded = false;
 
-/** Resolves once fonts are in, or after 2.5 s so the app still works offline. */
+/** Resolves once fonts are in (or after 2.5 s, so the app still works offline) and the app's launch frame is gone. */
 export function fontsReady(): Promise<void> {
   if (!ready) {
     const load = Promise.all([
@@ -33,7 +34,9 @@ export function fontsReady(): Promise<void> {
       ...DEVA_WEIGHTS.map((w) => document.fonts.load(`${w} 20px "Anek Devanagari"`, 'आ').catch(() => [])),
     ]).then(() => undefined);
     const timeout = new Promise<void>((r) => setTimeout(r, 2500));
-    ready = Promise.race([load, timeout]).then(() => {
+    // Everything drawn with fonts waits here, and Home's cards are one long task (2.8 s on an emulator). Fonts that are in at once (cached by a page before in
+    // the same process, or failed at once: no network) would put it before the page's first frame, under the launch frame.
+    ready = Promise.all([Promise.race([load, timeout]), launchGone()]).then(() => {
       clearSceneCache();
       repaintCartoons();
       fontsLoaded = true;
