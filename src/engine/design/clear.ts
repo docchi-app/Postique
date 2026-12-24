@@ -40,7 +40,8 @@ export function nearOf(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], prev?: 
   };
 }
 
-function frameOf(p: PhotoPart, img: Img, x: number): Frame {
+/** The photo's box on the strip. `x`: where its slide starts. */
+export function frameOf(p: PhotoPart, img: Img, x: number): Frame {
   const { ow, oh } = img.info!;
   const [cos, sin] = [Math.cos(p.rot ?? 0), Math.sin(p.rot ?? 0)];
   const q = pictureOf(p);

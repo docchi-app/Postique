@@ -150,13 +150,16 @@ function drawCut(ctx: CanvasRenderingContext2D, p: PhotoPart, img: Img | undefin
   }
 }
 
+/** A photo with paper round it: shown again it turns grey, not blurred. */
+export const isWhite = (p: PhotoPart) => p.frame === 'print' || p.frame === 'instant' || p.frame === 'booth' || !!p.onPaper || (!!p.edge && (p.frame === 'circle' || p.frame === 'arch'));
+
 /** `wait`: seconds before it comes in. `again`: the post already shows this photo big. A blur in a white print looks like a bad print, so there it is sharp in black and white. */
 export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, again: boolean, wait: number, near?: Near) {
   const { ctx } = a;
   const k = prog(a.t, 0.08 + wait, 0.7, easeOut);
   const lift = p.frame === 'full' ? 0 : (1 - k) * 14;
   if (k <= 0) return;
-  const white = p.frame === 'print' || p.frame === 'instant' || p.frame === 'booth' || !!p.onPaper || (!!p.edge && (p.frame === 'circle' || p.frame === 'arch'));
+  const white = isWhite(p);
   const blur = !!p.blur || (again && !white);
   const img = blur ? blurred(photo) : photo;
   const { w, h } = p;

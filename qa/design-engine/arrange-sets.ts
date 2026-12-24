@@ -1,5 +1,5 @@
 /* The page behind arrange-sets.mjs: ten photo sets in every live design, today's order and crop against the arranged ones. */
-import { arrange, forCrop, spotsOf } from '../../src/engine/design/arrange';
+import { arrange, spotsOf } from '../../src/engine/design/arrange';
 import { partsNow } from '../../src/engine/design/compile';
 import { roomOf } from '../../src/engine/design/pull';
 import { readPhoto, type Reading } from '../../src/engine/design/read';
@@ -7,7 +7,7 @@ import { studyRecs } from '../../src/engine/luma';
 import { loadFile } from '../../src/engine/photo';
 import { SAMPLES } from '../../src/engine/samples';
 import { defaultSeq } from '../../src/engine/seq';
-import type { Face, Img } from '../../src/engine/types';
+import type { Face, Img, Template } from '../../src/engine/types';
 import { DESIGNS } from '../../src/templates/designs';
 import { LIVE } from '../../src/templates/designs';
 import { FACES, allFaces } from './faces';
@@ -66,27 +66,53 @@ function faults(photos: Shot[], order: number[], words: { x0: number; y0: number
   return out;
 }
 
+type Count = ReturnType<typeof faults>;
+const KEYS = ['cut', 'join', 'word'] as const;
+/** Drawn by the app's own code and counted from what it drew. `known`: by the faces counted by eye; `found`: by those the app's finder saw. */
+async function drawn(t: Template, photos: Shot[], order: number[], imgs: Img[]) {
+  const seq = defaultSeq(t.seq!);
+  const { c, n } = await draw(t, 'en', 1, seq, imgs);
+  const words = Array.from({ length: n }, (_, i) => partsNow(t, seq, imgs, i).flatMap((p) => (p.kind === 'word' && !p.under ? [((q) => ({ ...q, x0: q.x0 + i * 360, x1: q.x1 + i * 360 }))(roomOf(p))] : []))).flat();
+  return { c, known: faults(photos, order, words, n), found: faults(photos.map((p) => ({ ...p, known: p.r.faces })), order, words, n) };
+}
 async function both(id: string, photos: Shot[]) {
   const t = DESIGNS.find((d) => d.id === id)!;
   const seq = defaultSeq(t.seq!);
-  const spots = spotsOf(t, seq);
-  const orders = [spots.map((_, i) => i % photos.length), arrange(spots, photos.map((p) => p.r)).order];
-  const out = [];
-  for (const [k, order] of orders.entries()) {
-    const imgs = order.map((i) => (k ? forCrop(photos[i].img, photos[i].r) : photos[i].img));
-    const { c, n } = await draw(t, 'en', 1, seq, imgs);
-    const words = Array.from({ length: n }, (_, i) => partsNow(t, seq, imgs, i).flatMap((p) => (p.kind === 'word' && !p.under ? [((q) => ({ ...q, x0: q.x0 + i * 360, x1: q.x1 + i * 360 }))(roomOf(p))] : []))).flat();
-    out.push({ c, f: faults(photos, order, words, n) });
-  }
-  return out;
+  const n = spotsOf(t, seq).length;
+  const own = Array.from({ length: n }, (_, i) => i % photos.length);
+  const t0 = performance.now();
+  const a = arrange(t, seq, photos);
+  const ms = performance.now() - t0;
+  return { a, own, ms, before: await drawn(t, photos, own, own.map((i) => photos[i].img)), after: await drawn(t, photos, a.order, a.imgs) };
 }
 
-export async function table() {
+/** One line per set, and what is behind it. `only`: the names of the sets to do. */
+export async function table(only?: string[]) {
   const lines: string[] = [];
-  for (const [name, photos] of Object.entries(await setsOf())) {
-    const sum = [0, 1].map(() => ({ cut: 0, join: 0, word: 0 }));
-    for (const t of DESIGNS) (await both(t.id, photos)).forEach(({ f }, k) => { for (const key of ['cut', 'join', 'word'] as const) sum[k][key] += f[key]; });
-    lines.push(`${name} (${photos.length}): ` + sum.map((s) => `${s.cut}/${s.join}/${s.word}`).join(' -> '));
+  const sets = Object.entries(await setsOf()).filter(([name]) => !only || only.includes(name));
+  for (const [name, photos] of sets) {
+    const sum = Array.from({ length: 4 }, () => ({ cut: 0, join: 0, word: 0 }));
+    const left: Record<string, number> = {};
+    const notes: string[] = [];
+    let [slow, moved] = [0, 0];
+    for (const t of DESIGNS) {
+      const { a, own, ms, before, after } = await both(t.id, photos);
+      const four: Count[] = [before.known, after.known, before.found, after.found];
+      four.forEach((f, k) => { for (const key of KEYS) sum[k][key] += f[key]; });
+      for (const key of KEYS) {
+        if (after.known[key] > before.known[key]) notes.push(`  WORSE ${t.id}: ${key} ${before.known[key]} -> ${after.known[key]} by eye (${before.found[key]} -> ${after.found[key]} by the finder)`);
+        if (after.found[key] > before.found[key]) notes.push(`  WORSE ${t.id}: ${key} ${before.found[key]} -> ${after.found[key]} by the finder`);
+      }
+      // The engine's own count has to be the one read off the picture.
+      for (const [f, list] of [[before.found, a.was], [after.found, a.left]] as const)
+        for (const key of ['join', 'word', 'cut'] as const) { const e = list.find((q) => q.kind === key)?.slots.length ?? 0; if (e !== f[key]) notes.push(`  COUNT ${t.id}: ${key} engine ${e}, picture ${f[key]}`); }
+      for (const f of a.left) left[f.kind] = (left[f.kind] ?? 0) + f.slots.length;
+      const m = a.order.filter((p, i) => p !== own[i]).length;
+      moved += m;
+      slow = Math.max(slow, ms);
+    }
+    const [k0, k1, f0, f1] = sum.map((s) => `${s.cut}/${s.join}/${s.word}`);
+    lines.push(`${name} (${photos.length}): by eye ${k0} -> ${k1} · by the finder ${f0} -> ${f1} · spots changed ${moved} · slowest ${Math.round(slow)} ms · left ${JSON.stringify(left)}`, ...notes);
   }
   return lines;
 }
@@ -98,7 +124,8 @@ export async function sheet(ids: string[]) {
     const n = spotsOf(DESIGNS.find((t) => t.id === id)!, defaultSeq(DESIGNS.find((t) => t.id === id)!.seq!)).length;
     const photos: Shot[] = [];
     for (const s of d.samples.slice(0, n)) photos.push(await shot(`/samples/full/${SAMPLES[s as keyof typeof SAMPLES].file}.webp`, null));
-    rows.push(...(await both(id, photos)).map((b) => b.c));
+    const { before, after } = await both(id, photos);
+    rows.push(before.c, after.c);
   }
   const c = Object.assign(document.createElement('canvas'), { width: 1100, height: rows.length * 236 });
   const g = c.getContext('2d')!;
