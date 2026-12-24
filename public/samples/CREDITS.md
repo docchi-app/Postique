@@ -150,7 +150,7 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `home-porch.4de247` (thumb/, full/) | https://unsplash.com/photos/4YFgX1I4zGo | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `home-arrive.4cc3b8` (thumb/, full/) | https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `rain-her-window.03de81` (thumb/, full/) | https://www.pexels.com/photo/woman-looking-through-window-at-home-9870242/ | Ron Lach (@ron-lach) | Pexels License | 2026-12-24 |
-| `rain-mug-hands.d37cb5` (thumb/, full/) | https://www.pexels.com/photo/a-person-wearing-a-knitted-sweater-while-holding-a-mug-by-the-window-7993284/ | Emel karkın (@emelkrkn) | Pexels License | 2026-12-24 |
+| `rain-mug-hands.ed9fea` (thumb/, full/) | https://www.pexels.com/photo/a-person-wearing-a-knitted-sweater-while-holding-a-mug-by-the-window-7993284/ | Emel karkın (@emelkrkn) | Pexels License | 2026-12-24 |
 | `rain-two-rug.cd68e0` (thumb/, full/) | https://www.pexels.com/photo/snow-man-holiday-couple-6549824/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
 | `rain-her-laugh.aceb07` (thumb/, full/) | https://www.pexels.com/photo/portrait-of-smiling-woman-13740384/ | Mizuno K (@mizunokozuki) | Pexels License | 2026-12-24 |
 | `dume-cliffs.7b1465` (thumb/, full/) | https://unsplash.com/photos/1pkXE0wcIAA | Andre Frueh (@andrefrueh) | Unsplash License | 2026-12-24 |
@@ -162,5 +162,7 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `rain-two-laugh.a07c77` (thumb/, full/) | https://www.pexels.com/photo/a-happy-couple-sitting-close-together-on-the-floor-6549803/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
 | `rain-two-floor.cf4722` (thumb/, full/) | https://www.pexels.com/photo/a-happy-couple-sitting-close-together-on-the-floor-6549802/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
 | `rain-two-hug.c1bd2e` (thumb/, full/) | https://www.pexels.com/photo/a-couple-embracing-each-other-while-sitting-on-the-floor-6549793/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
+| `rain-yellow-coat.3fd752` (thumb/, full/) | https://www.pexels.com/photo/woman-with-umbrella-on-a-street-in-a-rain-9326427/ | Lerone Pieters (@lerone-pieters-98049581) | Pexels License | 2026-12-24 |
+| `rain-two-loft.d0eaa5` (thumb/, full/) | https://www.pexels.com/photo/a-couple-sitting-on-the-bed-while-looking-at-each-other-6549825/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
 
-Edited by us: `rain-two-hug` is cropped.
+Edited by us: `rain-two-hug` is cropped; `rain-yellow-coat` is cropped, darker at the top and lighter at the foot; the hands and sleeves in `rain-mug-hands` are less orange.

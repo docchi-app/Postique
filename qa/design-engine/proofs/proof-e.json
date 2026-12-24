@@ -23,14 +23,29 @@
      "h": 450,
      "frame": "full",
      "fog": {
-      "k": 0.55,
+      "k": 0.86,
       "clear": [
        {
         "points": [
-         [64, 366, 22],
-         [110, 352],
-         [210, 346],
-         [300, 350],
+         [118, 312],
+         [184, 300],
+         [250, 310]
+        ],
+        "width": 92,
+        "palm": true
+       },
+       {
+        "points": [
+         [96, 358],
+         [184, 366],
+         [272, 354]
+        ],
+        "width": 88,
+        "palm": true
+       },
+       {
+        "points": [
+         [230, 350],
          [336, 350],
          [400, 350]
         ],
@@ -38,12 +53,15 @@
        }
       ],
       "drips": [
-       [92, 350, 42],
-       [176, 352, 62],
-       [262, 350, 30]
+       [92, 380, 28],
+       [176, 390, 30],
+       [262, 390, 20],
+       [330, 350, 38]
       ],
-      "cool": 0.4
-     }
+      "cool": 0.75,
+      "col": "#D2DBDE"
+     },
+     "dim": 0.06
     },
     {
      "kind": "word",
@@ -54,7 +72,7 @@
       "hindi": "अभी भी\nबारिश"
      },
      "x": 180,
-     "y": 142,
+     "y": 120,
      "w": 312,
      "size": 158,
      "min": 104,
@@ -62,8 +80,9 @@
      "face": "finger",
      "lead": 0.72,
      "align": "center",
-     "thicken": 9,
-     "wiped": true
+     "thicken": 11,
+     "wiped": true,
+     "hindi": 0.56
     }
    ]
   },
@@ -77,7 +96,7 @@
      "h": 450,
      "frame": "full",
      "fog": {
-      "k": 0.55,
+      "k": 0.7,
       "clear": [
        {
         "points": [
@@ -128,13 +147,31 @@
        }
       ],
       "drips": [
-       [70, 350, 40],
-       [176, 366, 34],
-       [262, 372, 46],
-       [318, 360, 24]
+       [70, 350, 30],
+       [318, 360, 22]
       ],
       "cool": 0.5
      }
+    },
+    {
+     "kind": "word",
+     "key": "miss",
+     "text": {
+      "en": "miss you a bit",
+      "hinglish": "yaad aa rahi hai",
+      "hindi": "याद आ रही है"
+     },
+     "x": 24,
+     "y": 425,
+     "w": 312,
+     "face": "finger",
+     "size": 43,
+     "hindi": 0.88,
+     "col": "#1D2B38",
+     "thicken": 1.5,
+     "up": true,
+     "lines": 2,
+     "lead": 0.78
     }
    ]
   },
@@ -170,20 +207,29 @@
        },
        {
         "points": [
-         [76, 252],
-         [170, 256],
-         [280, 246]
+         [76, 258],
+         [180, 262],
+         [284, 254]
         ],
-        "width": 80,
+        "width": 100,
+        "palm": true
+       },
+       {
+        "points": [
+         [92, 318],
+         [180, 322],
+         [270, 316]
+        ],
+        "width": 92,
         "palm": true
        },
        {
         "points": [
          [-40, 350],
          [24, 350],
-         [70, 341],
-         [180, 338],
-         [290, 342],
+         [70, 350],
+         [180, 350],
+         [290, 350],
          [336, 350],
          [400, 350]
         ],
@@ -191,9 +237,8 @@
        }
       ],
       "drips": [
-       [82, 280, 34],
-       [206, 290, 24],
-       [316, 350, 40]
+       [60, 350, 22],
+       [316, 350, 30]
       ],
       "cool": 0.5
      }
@@ -202,9 +247,9 @@
      "kind": "word",
      "key": "july",
      "text": {
-      "en": "last july we didn't notice",
-      "hinglish": "pichhle july pata hi nahi chala",
-      "hindi": "पिछली जुलाई पता ही नहीं चला"
+      "en": "last july, same rain",
+      "hinglish": "july, yahi baarish",
+      "hindi": "वही जुलाई, वही बारिश"
      },
      "x": 24,
      "y": 425,
@@ -281,8 +326,8 @@
        }
       ],
       "drips": [
-       [312, 350, 48],
-       [334, 350, 24]
+       [312, 350, 32],
+       [334, 350, 20]
       ],
       "cool": 1
      }
@@ -291,9 +336,9 @@
      "kind": "word",
      "key": "call",
      "text": {
-      "en": "ok, calling you",
-      "hinglish": "theek hai, phone lagaya",
-      "hindi": "ठीक है, फ़ोन लगाया"
+      "en": "it felt like home",
+      "hinglish": "ghar jaisa lagta tha",
+      "hindi": "घर जैसा लगता था"
      },
      "y": 425,
      "w": 312,
@@ -382,7 +427,7 @@
      "key": "chai",
      "text": {
       "en": "chai's on. come over",
-      "hinglish": "chai chadha di. aa jao",
+      "hinglish": "chai bani. aa jao",
       "hindi": "चाय चढ़ा दी। आ जाओ"
      },
      "x": 24,
@@ -448,28 +493,35 @@
  "added": [
   {
    "text": {
-    "en": "you walked here in this?",
-    "hinglish": "is baarish mein paidal?",
-    "hindi": "इस बारिश में पैदल?"
+    "en": "walked here in this?",
+    "hinglish": "itni baarish mein?",
+    "hindi": "इतनी बारिश में?"
    }
   },
   {
    "text": {
-    "en": "let it rain a bit longer",
-    "hinglish": "thodi der aur barasne do",
-    "hindi": "थोड़ी देर और बरसने दो"
+    "en": "let it rain longer",
+    "hinglish": "aur barasne do",
+    "hindi": "और बरसने दो"
    }
   },
   {
    "text": {
-    "en": "one more cup. no hurry",
-    "hinglish": "ek cup aur. jaldi kya hai",
-    "hindi": "एक कप और। जल्दी क्या है"
+    "en": "stay till it stops",
+    "hinglish": "rukne tak ruk jao",
+    "hindi": "रुकने तक रुक जाओ"
+   }
+  },
+  {
+   "text": {
+    "en": "one more cup?",
+    "hinglish": "ek cup aur?",
+    "hindi": "एक कप और?"
    }
   }
  ],
  "samples": [
-  "rain-umbrella",
+  "rain-yellow-coat",
   "rain-her-window",
   "rain-two-rug",
   "rain-two-hug",
@@ -477,7 +529,7 @@
   "rain-her-laugh",
   "monsoon-rain",
   "rain-two-laugh",
-  "call-her-look",
+  "rain-two-loft",
   "rain-two-floor"
  ]
 }

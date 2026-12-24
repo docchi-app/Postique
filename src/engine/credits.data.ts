@@ -655,5 +655,15 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "Pavel Danilyuk",
   "page": "https://www.pexels.com/photo/a-couple-embracing-each-other-while-sitting-on-the-floor-6549793/",
   "licence": "Pexels License"
+ },
+ "rain-yellow-coat": {
+  "by": "Lerone Pieters",
+  "page": "https://www.pexels.com/photo/woman-with-umbrella-on-a-street-in-a-rain-9326427/",
+  "licence": "Pexels License"
+ },
+ "rain-two-loft": {
+  "by": "Pavel Danilyuk",
+  "page": "https://www.pexels.com/photo/a-couple-sitting-on-the-bed-while-looking-at-each-other-6549825/",
+  "licence": "Pexels License"
  }
 };

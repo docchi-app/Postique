@@ -2137,5 +2137,33 @@
    "y": 0.55
   },
   "alt": "A couple in knitwear hugging on a rug, seen from behind"
+ },
+ {
+  "id": "rain-yellow-coat",
+  "page": "https://www.pexels.com/photo/woman-with-umbrella-on-a-street-in-a-rain-9326427/",
+  "photographer": "Lerone Pieters",
+  "handle": "@lerone-pieters-98049581",
+  "license": "Pexels License",
+  "fetched": "2026-12-24",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.58,
+   "y": 0.7
+  },
+  "alt": "Someone in a yellow raincoat under an umbrella on a wet city street"
+ },
+ {
+  "id": "rain-two-loft",
+  "page": "https://www.pexels.com/photo/a-couple-sitting-on-the-bed-while-looking-at-each-other-6549825/",
+  "photographer": "Pavel Danilyuk",
+  "handle": "@pavel-danilyuk",
+  "license": "Pexels License",
+  "fetched": "2026-12-24",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
+  },
+  "alt": "A couple sitting side by side by a loft window, seen from behind"
  }
 ]
