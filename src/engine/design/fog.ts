@@ -146,7 +146,7 @@ function dabsOf(s: Wipe, w: number): Dab[] {
   }
   const { points: p, width } = s;
   const r = width / 2;
-  const gap = Math.sqrt(r * 0.24);
+  const gap = Math.sqrt(r * 0.8);
   const uneven = Math.min(2.2, width * 0.035);
   const seed = p[0][1] + p.length;
   const out: Dab[] = [];
@@ -171,7 +171,7 @@ function dabsOf(s: Wipe, w: number): Dab[] {
 
 /** Takes the fog off along a wipe. The edge is a ramp of thin steps; each takes the same share of what was there. */
 function wipe(g: CanvasRenderingContext2D, s: Wipe, w: number) {
-  const N = 9;
+  const N = 6;
   const dabs = dabsOf(s, w);
   const left = (t: number) => 1 - t * t * (3 - 2 * t);
   for (let i = 0; i < N; i++) {
