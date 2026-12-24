@@ -8,12 +8,12 @@ Branch `feat/brand-b2`. `npm run build` and `build:native` clean. Read this, not
 - `qa/back.mjs` against the built preview: 106 ok, but only with `.first()` on its file input (two inputs; main fails the same way).
 - `qa/nativesave.mjs` (same `.first()`): 26 ok, 5 FAIL. Four discard-prompt checks fail on main too. The fifth wants a % while saving: the approved save loader has none, so that check needs changing (qa owner).
 
+## B3 (stopped at its token limit)
+- nativesave: save check now wants the save loader moving, then gone: 3/3 runs. 4 discard-prompt checks fail on main too: the test is out of date (leaving saves a draft, "Saved as draft"; checked in IndexedDB). No work lost.
+- `qa/olddraft.mjs <main checkout>` (both built): old draft with a song opens and saves, 7/7.
+- `qa/exporttime.mjs <main checkout> [runs]`: 5 slides -6.8 % (3 runs). 10 s video +6.3 % (8 runs, over the 5 % limit), a second 8 runs +10.7 % (with a will-change trial, reverted). Loader animations off: -5 %; only the slide tilt off: +1 % (5 runs). Headless, software rendering; no phone.
+- `qa/loadersheet.mjs OUT` (preview on 4173): captions one line at 320/390/412, reduced motion, 2 s block: ok. Cancel during slides is flaky: sometimes not back within 18 s ("Slide 2 of 5", Cancel disabled). A rough probe also saw it on main; cause not found.
+- Picture: `qa/b2/export-loader.jpg`.
+
 ## Not done
-1. Export timings before/after (main vs branch, 5 slides and a 10 s video, run alone). B4, S2 (5% limit).
-2. Browser runs: story export, swipe video looked at, old draft with a song (make it on main, open and save on the branch, same origin).
-3. Export loader seen inside the real sheet with real slides; Cancel during slides.
-4. 320/390/412 widths, Hindi shots (nativesave writes some, only saving-en was looked at), every caption on one line at 320.
-5. Reduced motion (B8), 2 s blocked page (B7), small sizes 16/24/40 against the mockup, route bar look.
-6. preview.html: its icons, iframe, buttons and reduced-motion toggle were never looked at.
-7. `qa/slowcancel.mjs`: reads `.making-row .num` for the export %, which the loader replaced (`.bl-line2`); it also needs the dev server, not run through.
-8. simplify and code-review skills on the diff.
+Story export; `qa/slowcancel.mjs` (also its `.mu-tile` step now needs the song sheet's "Use", see olddraft.mjs); save loader at 320-412; small sizes 16/24/40; route bar; preview.html look; simplify and code-review skills; Hindi (D-124: none).
