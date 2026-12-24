@@ -25,6 +25,9 @@ Build notes
 - Measure the real "Start with your photos" button. It moves: a draft row can sit above it, and without the song card it is full width. If it is missing (Creator setup) or off screen: hold the name, then a 150 ms plain fade.
 - The slide is three pieces (two round ends that scale evenly, a middle that stretches, 6 px overlap), so corners stay true. Use the button's own corner radius (20).
 - Keep Home's scroller locked until the end, then remove every animation and the stage. Before it starts only the mark may be drawn, or the name flashes behind it.
+- **One animation per property per element in each part, and a hard cut runs on to the end of the opening.** Two transforms (or two opacities) on one element, or a 1 ms step, look right when stepped by seek but not when played: the slide stayed hidden and the dot hung low on a slow phone. Always check with a live capture, including one with the page blocked.
+- Letters start 4 px further out and fold 4 px further in, or specks show beside the p and under the dot.
+- The third opening of round 3, "Through the P", is kept in `mockups/brand-kit/through-the-p.html` (not chosen, not to build).
 - Tap = 120 ms fade to Home; if Home is late the tap is remembered. Cold start only. Reduced motion: name with its dot, still, 150 ms fade at 0.7 s.
 
 Measured (desktop Chromium, no graphics chip, 2x, 60 a second; other checks were running beside it, so read as rough)

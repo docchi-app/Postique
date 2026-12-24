@@ -144,6 +144,7 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 <section id="choices"><h2>Choices</h2><h3>What was fitted to the app</h3><ul class="list">
 <li>Accent is the app's lime, because the brief says an accent the app already has wins. Side by side with the off-white mark, lime is exactly as bright, so only its colour sets it apart. Orange separates more.</li>
 <li>Three ways to end the opening were drawn and compared frame by frame. A round window: any app could have it, and it tinted Home. A 4:5 window: hard edges cut the cards. The dot flying off: clean, but the dot was gone. The one kept makes the dot your main button.</li>
+<li>The earlier opening, Through the P, is not on this page any more, but a copy is kept. Say the word and it comes back beside this one.</li>
 <li>Home is never dimmed during the opening. It comes up from the bottom edge in full colour, pulled by the dot.</li>
 <li>If the brand accent is orange, the dot turns lime while it dips, because your button is lime.</li>
 <li>Three loader ideas were drawn and compared frame by frame: a light on the edge of your template, a light sliding on a line under it, and a soft glow breathing behind it. The first won. The line looked like any other app, and the glow was heavy and smudged the words. The template also comes forward from the list by itself, so nothing jumps.</li>
@@ -243,26 +244,28 @@ function stageHTML(g){const{x,y,M}=g,T=y(-690),B=y(200)-T,w0=x(W0E);
  <div class="two2">${slot(g,'le',x(60),T,x(EL)-x(60),B,'post')}${slot(g,'ri',x(ER),T,x(5010)-x(ER),B,'que')}${slot(g,'st',x(2600),y(-706),x(2850)-x(2600),y(10)-y(-706),'i')}</div><div class="tile"></div><i class="fd"></i></div></div>`}
 /* part one: the mark turns into the name. Needs nothing from Home. */
 function partOne(g,add){const s=$('.splash',op);s.classList.add('began');const {x,y,M,K}=g,[t0,d]=TM.name,[to,od]=TM.out,[tq,qd]=TM.dot,w0=x(W0E),pw=627.8*K,ph=728*K,px=x(382.5),py=y(-175),far=x(5010)-w0,gap=w0-px-pw/2,c=TM.chip[1];
- add($('.fd',s),frames(c,u=>{const k=bez(.2,0,.1,1)(u);return dotAt(g.chip[0]+(1-k)*g.cw/2,g.chip[1]+(1-k)*g.ch/2,g.cw*Math.max(k,.001),g.ch*Math.max(k,.001))}),{duration:c,delay:0});
+ /* one animation for the dot in this part: a second one on the same thing waits for the page, so on a busy phone the dot would sit still */
+ const born=ms=>{const k=bez(.2,0,.1,1)(ms/c);return dotAt(g.chip[0]+(1-k)*g.cw/2,g.chip[1]+(1-k)*g.ch/2,g.cw*Math.max(k,.001),g.ch*Math.max(k,.001))};
  /* the mark is drawn to the same bones as the p, so squeezed to its size it is the p */
  add($('.mk0',s),frames(d,u=>{const k=GO(u);return at(mix(0,px,k),mix(0,py,k),mix(1,pw/(320*M),k),mix(1,ph/(480*M),k))}),{duration:d,delay:t0});
  /* the letter p travels inside the mark's outline and takes over at the fastest moment, first on top, then alone, so there is never a grey double shape */
  cutter(add)($('.pl',s),1,t0+150);cutter(add)($('.mk0',s),0,t0+162);
  add($('.pl',s),frames(d,u=>{const k=GO(u),a=mix(320*M/pw,1,k),b=mix(480*M/ph,1,k);return at(mix(0,px,k)-px*a,mix(0,py,k)-py*b,a,b)}),{duration:d,delay:t0});
  /* the letters come out from behind the mark: their box follows the mark's right edge, one letter gap away, so nothing sticks to it */
- add($('.out',s),frames(d,u=>{const k=GO(u);return at(px*k+160*M*mix(1,pw/(320*M),k)+gap-w0,0)}),{duration:d,delay:t0});add($('.out .in',s),frames(od,u=>at(mix(-far,0,GO(u)),0)),{duration:od,delay:to});
+ add($('.out',s),frames(d,u=>{const k=GO(u);return at(px*k+160*M*mix(1,pw/(320*M),k)+gap-w0,0)}),{duration:d,delay:t0});add($('.out .in',s),frames(od,u=>at(mix(-far-4,0,GO(u)),0)),{duration:od,delay:to});
  /* the dot is up beside the bowl before the first letter is out, floats over the letters and lands on its i */
  const a=g.chip,z=g.dot,b=[a[0]+40,a[1]-26],e=[z[0]+40,z[1]-58],q=bez(.3,0,.3,1);
- add($('.fd',s),frames(qd,u=>{const v=q(u),w=1-v,f=n=>w*w*w*a[n]+3*w*w*v*b[n]+3*w*v*v*e[n]+v*v*v*z[n],k=mix(1,g.dw/g.cw,v);return dotAt(f(0),f(1),g.cw*k,g.ch*k)}),{duration:qd,delay:tq},1)}
+ add($('.fd',s),frames(tq+qd,uu=>{const ms=uu*(tq+qd);if(ms<tq)return born(ms);const v=q((ms-tq)/qd),w=1-v,f=n=>w*w*w*a[n]+3*w*w*v*b[n]+3*w*v*v*e[n]+v*v*v*z[n],k=mix(1,g.dw/g.cw,v);return dotAt(f(0),f(1),g.cw*k,g.ch*k)}),{duration:tq+qd,delay:0})}
 /* part two: the name folds into the dot; the dot dips, springs up as a 4:5 slide, pulls Home up behind it and opens into the button. Starts only when Home is there to be measured. */
-const cutter=add=>(e,v,t)=>add(e,[{opacity:1-v},{opacity:v}],{duration:1,delay:t,easing:'step-end'});
+/* a hard show or hide. It runs on to the end of the opening: a 1 ms one is over before the browser draws it, and the change then only shows at the very end */
+const cutter=add=>(e,v,t)=>{const d=TM.end-t;return add(e,[{opacity:1-v,easing:'step-end'},{opacity:v,offset:1/d},{opacity:v}],{duration:d,delay:t})};
 function partTwo(g,add){const s=$('.splash',op),h=$('.scr',op),[tf,df]=TM.fold,[td,dd]=TM.dip,[tu,du]=TM.up,[cx,cy]=g.dot,{x,y}=g,o=op.getBoundingClientRect(),cut=cutter(add);
  cut($('.one',s),0,tf);cut($('.two2',s),1,tf);
- const wl=x(EL)-x(60),wr=x(5010)-x(ER);
+ const wl=x(EL)-x(60)+4,wr=x(5010)-x(ER)+4;
  add($('.le .in',s),frames(df-40,u=>at(wl*IN(u),0)),{duration:df-40,delay:tf});add($('.ri .in',s),frames(df-40,u=>at(-wr*IN(u),0)),{duration:df-40,delay:tf});
- add($('.st .in',s),frames(100,u=>at(0,-(y(0)-y(-706)+2)*IN(u))),{duration:100,delay:tf+df-100});
+ add($('.st .in',s),frames(100,u=>at(0,-(y(0)-y(-706)+4)*IN(u))),{duration:100,delay:tf+df-100});
  /* the dot takes the name in and is a little bigger for it */
- const k0=g.dw/g.cw,DIP=15;add($('.fd',s),frames(df,u=>{const k=mix(k0,1,IN(u));return dotAt(cx,cy,g.cw*k,g.ch*k)}),{duration:df,delay:tf},1);
+ const k0=g.dw/g.cw,DIP=15;
  /* the slide: two round ends and a middle, so its corners stay true at every size */
  const b=$('.starts .start',h),r=b.getBoundingClientRect(),w=r.width,H=r.height,X=r.left-o.left-op.clientLeft+w/2-g.W/2,Y=r.top-o.top-op.clientTop+H/2-g.H/2,R=parseFloat(getComputedStyle(b).borderRadius)||20,c=R+8,lap=6,mw=w-2*(c-lap),t=$('.tile',s);
  t.innerHTML=[[c,`${R}px 0 0 ${R}px`],[mw,0],[c,`0 ${R}px ${R}px 0`]].map(([v,rr])=>`<i style="width:${v}px;height:${H}px;border-radius:${rr}"></i>`).join('');
@@ -271,8 +274,9 @@ function partTwo(g,add){const s=$('.splash',op),h=$('.scr',op),[tf,df]=TM.fold,[
   const u=(ms-dd)/du,j=grow(Math.min(1,u/.72)),hh=mix(H0*.9,H,j),n=open(Math.max(0,(u-.36)/.64));return[mix(cx,X,n),mix(cy+DIP,Y,up(u)),mix(mix(W0*1.1,hh*.8,Math.min(1,u*4)),w,n),hh]};
  [0,1,2].forEach(i=>add(t.children[i],frames(total,u=>{const[mx,my,W,hh]=shape(u*total),k=hh/H,l=mx-W/2,T=my-hh/2;return i===0?at(l,T,k):i===1?at(l+(c-lap)*k,T,(W-2*(c-lap)*k)/mw,k):at(l+W-c*k,T,k)}),{duration:total,delay:td}));
  /* square dot to round-cornered slide, and the brand's accent to the button's lime, both while it sinks */
- cut(t,1,td);add($('.fd',s),frames(dd,u=>{const[mx,my,W,hh]=shape(u*dd);return dotAt(mx,my,W,hh)}),{duration:dd,delay:td},1);add($('.fd',s),[{opacity:1},{opacity:0}],{duration:dd-20,delay:td+10});
- cut(b,1,tu+du-1);add(t,[{opacity:1},{opacity:0}],{duration:TM.words[1],delay:TM.words[0]},1);
+ /* one animation for the slide's whole life: with two, the browser holds the second one's start and the slide stays hidden when played live */
+ const life=TM.words[0]+TM.words[1]-td;add(t,[{opacity:0,easing:'step-end'},{opacity:1,offset:1/life},{opacity:1,offset:(TM.words[0]-td)/life},{opacity:0}],{duration:life,delay:td});add($('.fd',s),frames(td+dd-tf,u=>{const ms=tf+u*(td+dd-tf);if(ms<td){const k=mix(k0,1,IN(Math.min(1,(ms-tf)/df)));return dotAt(cx,cy,g.cw*k,g.ch*k)}return dotAt(...shape(ms-td))}),{duration:td+dd-tf,delay:tf},1);add($('.fd',s),[{opacity:1},{opacity:0}],{duration:dd-20,delay:td+10});
+ cut(b,1,tu+du-1);
  /* the ground turns into Home's own while Home is still below the screen, so nothing on Home is ever dimmed */
  add($('.ink',s),[{opacity:1},{opacity:0}],{duration:dd,delay:td});
  const sc=$('.scroll',h),bar=$('.bar',h),D=sc.getBoundingClientRect().bottom-r.top+4,go=(e,dy,dl,ms)=>e&&add(e,frames(ms,u=>({transform:`translateY(${(dy*(1-TOW(u))).toFixed(2)}px)`})),{duration:ms,delay:tu+dl});
