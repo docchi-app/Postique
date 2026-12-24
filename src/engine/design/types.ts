@@ -31,6 +31,8 @@ export type PhotoPart = Box & Rip & {
   ink?: [dark: string, light: string];
   /** A soft colour over the photo: the colour, and how much of it, 0…1. */
   tint?: [col: string, k: number];
+  /** The light of an hour, two pale colours, from the sky down to the horizon: whites take it, darks stay. Photos from different days look like one. */
+  light?: [sky: string, horizon: string];
   /** Printed into what lies under it (multiply), not laid on it: the paper shows in the lights. */
   onto?: boolean;
   /** Darkened, 0…1. */

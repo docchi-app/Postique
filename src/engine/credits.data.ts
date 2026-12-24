@@ -596,5 +596,29 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
  "home-arrive": {
   "by": "Fotografías inmobiliarias",
   "page": "https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA"
+ },
+ "dume-cliffs": {
+  "by": "Andre Frueh",
+  "page": "https://unsplash.com/photos/1pkXE0wcIAA"
+ },
+ "shore-hands": {
+  "by": "Katrina Berban",
+  "page": "https://unsplash.com/photos/man-in-blue-long-sleeve-shirt-and-brown-shorts-walking-on-beach-shore-during-daytime-yneAy8qJl7w"
+ },
+ "shore-hug": {
+  "by": "Omar Lopez",
+  "page": "https://unsplash.com/photos/woman-hugging-other-woman-while-smiling-at-beach-0-uzdU3gUYw"
+ },
+ "shore-blanket": {
+  "by": "Omar Lopez",
+  "page": "https://unsplash.com/photos/man-in-black-jacket-sitting-beside-man-in-orange-jacket-0xpe1lKjYXw"
+ },
+ "shore-walk": {
+  "by": "Andre Frueh",
+  "page": "https://unsplash.com/photos/two-people-walking-on-a-beach-next-to-the-ocean-FUgXzcrdFCY"
+ },
+ "shore-picnic": {
+  "by": "Roberto Nickson",
+  "page": "https://unsplash.com/photos/two-person-sitting-on-blue-mat-beside-beach-roLsntkQbis"
  }
 };
