@@ -171,8 +171,11 @@ export function arrive(ratio: number, peek: number, label: string, shell: ReactN
     // Once the loader shows it stays 0.3 s; before that the light must not come on any more.
     if (!lit) draw(true);
     const delay = Math.max(30, still ? 0 : t0 + GLIDE - performance.now(), lit ? SHOW_AFTER + MIN_SHOWN - t : 0, ...(box.getAnimations?.().map((x) => x.effect!.getComputedTiming().endTime as number - ((x.currentTime as number) ?? 0)) ?? []));
-    for (const x of [veil, page, ...box.querySelectorAll('.bl-edge, .bl-under')]) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay, easing: 'ease-out', fill: 'forwards' });
-    // The light and the caption go with the page; the cover stays whole over the editor's own picture until the page is there, then it is taken away.
+    // The caption is gone when the page starts to go: the editor's own words (slide numbers) come through at the same place.
+    const gone = Math.min(120, delay);
+    for (const x of box.querySelectorAll('.bl-under')) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: gone, delay: delay - gone, easing: 'ease-out', fill: 'forwards' });
+    for (const x of [veil, page, ...box.querySelectorAll('.bl-edge')]) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay, easing: 'ease-out', fill: 'forwards' });
+    // The light goes with the page; the cover stays whole over the editor's own picture until the page is there, then it is taken away.
     const out = box.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: OUT, delay, fill: 'forwards' });
     await Promise.race([out.finished.catch(() => undefined), wait(delay + 1500)]);
     me.end();

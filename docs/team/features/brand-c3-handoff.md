@@ -1,5 +1,5 @@
 # C3 opening a template: handoff (fifth session)
-Branch `feat/brand-c3`, the opening (`feat/brand-c2`) merged in. "Open" 1 and 2 of the fourth session are solved: both were the scripts, no app code changed. Not merged with today's main yet: `src/ui/Editor.tsx` conflicts, and the checks must run again after that merge.
+Branch `feat/brand-c3`, the opening (`feat/brand-c2`) merged in. "Open" 1 and 2 of the fourth session are solved: both were the scripts. Not merged with today's main yet: `src/ui/Editor.tsx` conflicts, and the checks must run again after that merge.
 
 ## Built this session
 - A carousel card that shows another slide: the cover fades to slide 1 in 120 ms early in the glide (`slide1` in `arrive.tsx`, `data-off` on the card's canvas).
@@ -15,11 +15,12 @@ Branch `feat/brand-c3`, the opening (`feat/brand-c2`) merged in. "Open" 1 and 2 
 - `leave.cjs drafts` was red by the script: a draft's cover comes only once the draft is read (about 140 ms at 4x), so the arrow press at 250 ms fell on the cover about 5 ms before the arrow showed, where a press must do nothing. The editor then opened, as it should. The script now presses again, as the `arrow@` cases did, fails if a visible arrow is missed, and reopens the draft and reads the words after every press.
 - `opening-ends.mjs` crashed without its URL argument (`node qa/opening-ends.mjs <url>`). Its start time came from a timer that Home's first render held back up to 1.3 s; now an observer, limits unchanged. Main has no opening, so it times out there.
 - `home-tabs.mjs` needs `dist-native`: `PQ_LOG=1 PQ_COMMIT_TIME=1 npm run build:native` first.
+- The loader's line is gone before the page starts to fade (`land()`): its last 120 ms before that. Measured with `film.cjs` at 320, 360, 390: never seen together. A carousel (`w5-album`) and a Reel at 320 land at a steady size. tsc, builds, `back.mjs`, `drafts-back.mjs`, `leave.cjs` (12) run again after it: green.
 - Frames looked at: slide 2 card (1x, 4x), reduced motion, back to Home (`homeframes.cjs`; the card restarts its intro from an almost empty frame, main too).
 
 ## Open
 1. Merge main (see the top).
-2. From the lead: (a) Creator's cover shrank and grew (large at 380 ms, small at 559, large at 639 in the old `frames.jpg`), at 320 wide a little too. The new fit after the layout settles should cure it, but Creator and 320 were NOT filmed again. (b) The loader's line still fades over the slide numbers (seen in `frames-4.jpg`, row 1, about 1395 ms): fade `.bl-under` before the page's fade starts, in `land()`.
+2. Creator's cover, FIRST opening on a screen size: it lands too large and shrinks once to its place after the editor is there (4x: 300 to 242 px at 390 wide, 277 to 258 at 360, 210 to 196 at 320). It no longer grows back, and the second opening goes straight there. Cause: `guess()` in `arrive.tsx` does not know the rows Creator's editor has. Not changed: the lead decides.
 3. Not looked at: Reels row, Templates for this song, Hindi header, reduced motion back to Home. /simplify and /code-review not run.
 4. Decided by the lead: the intro does not play by itself after a card; Creator's late cover on a slow phone stays.
 5. The loader's screen reader words are inline in `App.tsx`; English only (D-124).
@@ -40,4 +41,5 @@ Branch `feat/brand-c3`, the opening (`feat/brand-c2`) merged in. "Open" 1 and 2 
 
 ## How to run
 `npm run build`, serve `dist` on 4602, main's on 4603. `leave.cjs <url> arrow@250,back@0,native@250,dbl,dblarrow,slow,resume,drafts [cpu]`, `frames.cjs <url> <id> <out> <cpu> [w] [h] [rm]`, `time.cjs <url> <cpu> <id> [opens]`.
+`film.cjs <url> <cpu> <w> <id> <out>`: cover size and caption per frame, and the landing's frames.
 `OFF=1 frames.cjs ...` taps a carousel card on another slide; `homeframes.cjs <url> <id> <out> [rm]`: going back to Home.
