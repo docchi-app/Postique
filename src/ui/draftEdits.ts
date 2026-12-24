@@ -33,8 +33,45 @@ export function sameEdits(a: Draft, b: Draft) {
       shallow(a.grid, b.grid) &&
       sameList(a.raw, b.raw) &&
       sameList(a.crop, b.crop) &&
+      sameList(a.held ?? [], b.held ?? []) &&
       sameEdit(a.edit, b.edit) &&
       sameCreator(a.creator, b.creator) &&
       sameSeq(a, b))
   );
 }
+
+/*
+ * Posts begun with "Start with your photos" (they have a `pick`): which slots the person placed a photo in, and the order of the photos.
+ * Any other draft passes through all of these as the same object.
+ */
+
+/** Marks slots as held: "Arrange again" leaves their photos where they are. */
+export function hold(d: Draft, ...slots: number[]): Draft {
+  if (!d.pick) return d;
+  const fresh = slots.filter((s) => s >= 0 && s < d.raw.length && !d.held?.includes(s));
+  return fresh.length ? { ...d, held: [...new Set([...(d.held ?? []), ...fresh])].sort((a, b) => a - b) } : d;
+}
+
+/** The marks after `count` slots from `start` on are gone: theirs go, those behind move up. */
+export const heldWithout = (held: number[], start: number, count: number) => held.flatMap((s) => (s < start ? [s] : s < start + count ? [] : [s - count]));
+
+const files = (d: Draft) => [...d.raw, ...(d.spare ?? []).map((s) => s.img)].flatMap((im) => (im?.src ? [im.src] : []));
+
+/**
+ * The draft after any change, as it is kept. Photos no longer in it leave the `pick` and new ones go to its end, a slot without a photo is
+ * not held, and the line and the "Arrange again" count go once photos, crops, holds or slides changed, unless the change brought its own.
+ */
+export function settle(before: Draft, d: Draft): Draft {
+  if (!d.pick || before === d) return d;
+  let out = d;
+  const here = new Set(files(d));
+  const pick = [...new Set([...d.pick.filter((f) => here.has(f)), ...here])];
+  if (!sameList(pick, d.pick)) out = { ...out, pick };
+  if (out.held?.some((s) => !out.raw[s])) out = { ...out, held: out.held.filter((s) => out.raw[s]) };
+  if ((out.line || out.again) && out.line === before.line && out.again === before.again && !samePlaces(before, out)) out = { ...out, line: undefined, again: undefined };
+  return out;
+}
+
+/** The same photos in the same slots, framed and held alike? By file: a photo's object changes when its face check arrives. */
+export const samePlaces = (a: Draft, b: Draft) =>
+  sameList(files(a), files(b)) && sameList(a.raw.map((i) => i?.src), b.raw.map((i) => i?.src)) && sameList(a.crop, b.crop) && sameList(a.held ?? [], b.held ?? []) && sameList((a.seq ?? []).map((s) => s.id), (b.seq ?? []).map((s) => s.id));

@@ -31,7 +31,7 @@
       {"kind": "word", "key": "me", "label": ["You say", "आप"], "text": {"en": "Ma, I just\nwoke up.", "hinglish": "Ma, abhi toh\nuthi hoon.", "hindi": "माँ, अभी तो\nउठी हूँ।"}, "plain": {"en": "Wait, look\nat this.", "hinglish": "Ruko, pehle\nye dekho.", "hindi": "रुको, पहले\nये देखो।"}, "x": 16, "y": 86, "w": 206, "size": 42, "face": "serif", "lines": 3, "lead": 1.05},
       {"kind": "photo", "group": "her", "x": 240, "y": 0, "w": 400, "h": 225, "frame": "thin"}
     ] },
-    { "parts": [
+    { "needs": [2], "parts": [
       {"kind": "sheet", "x": 0, "y": 225, "w": 360, "h": 225, "col": "#1F2B45"},
       {"kind": "word", "key": "they", "label": ["They say", "वे"], "text": {"en": "Papa has\nnews.", "hinglish": "Papa ko kuch\nbatana hai.", "hindi": "पापा को कुछ\nबताना है।"}, "plain": {"en": "Okay, that\nis good.", "hinglish": "Achha, ye bhi\nsahi hai.", "hindi": "अच्छा, ये भी\nसही है।"}, "x": 20, "y": 320, "w": 264, "size": 50, "face": "serif", "lines": 3, "lead": 1.05, "col": "#F6E7CB"},
       {"kind": "photo", "group": "them", "x": 300, "y": 225, "w": 420, "h": 225, "frame": "thin"}

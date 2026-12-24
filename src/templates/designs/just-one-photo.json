@@ -308,7 +308,7 @@
    ]
   },
   {
-   "parts": [
+   "needs": [3], "parts": [
     {
      "kind": "photo",
      "frame": "thin",

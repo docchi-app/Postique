@@ -1,5 +1,5 @@
-/* The page behind arrange-sets.mjs: ten photo sets in every live design, today's order and crop against the arranged ones. */
-import { arrange, spotsOf } from '../../src/engine/design/arrange';
+/* The page behind arrange-sets.mjs: ten photo sets in every live design, the photos as picked, slide by slide, against the arranged ones. */
+import { arrange, pickOrder, viewOf } from '../../src/engine/design/arrange';
 import { partsNow } from '../../src/engine/design/compile';
 import { roomOf } from '../../src/engine/design/pull';
 import { readPhoto, type Reading } from '../../src/engine/design/read';
@@ -81,8 +81,7 @@ async function drawn(t: Template, photos: Shot[], order: number[], imgs: Img[]) 
 async function both(id: string, photos: Shot[]) {
   const t = DESIGNS.find((d) => d.id === id)!;
   const seq = defaultSeq(t.seq!);
-  const n = spotsOf(t, seq).length;
-  const own = Array.from({ length: n }, (_, i) => i % photos.length);
+  const own = pickOrder(viewOf(t, seq), photos.length);
   const t0 = performance.now();
   const a = arrange(t, seq, photos);
   const ms = performance.now() - t0;

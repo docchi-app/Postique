@@ -18,12 +18,10 @@ import { startUsage } from '../usage/queue';
 import { loadTrending, trendingNow } from '../usage/trending';
 import { markSeen, observeSeen, unseenIds, useUnseen } from '../notify/api';
 import { NoteIcon } from './TabBar';
-import { loadIndex, ownSongs } from '../music/library';
 import { MUSIC_STRINGS } from '../music/strings';
-import type { Song } from '../music/types';
-import { vibeOf } from '../music/vibes';
 import { beatCards } from '../music/ui/beatCards';
 import '../music/music.css';
+import './start-photos.css';
 import { creatorR1 } from './shellFlags';
 import { SetupCard } from '../creator/SetupCard';
 import { CreatorFeed, creatorCount } from '../creator/CreatorFeed';
@@ -54,12 +52,14 @@ type Props = {
   hidden?: boolean;
   /** The "Start with a song" card: opens the Music tab. */
   onMusic?: () => void;
+  /** "Start with your photos": opens the phone's picker. */
+  onPhotos: () => void;
 };
 
 const SIDES: Side[] = ['personal', 'creator'];
 
 /** Home: a Personal | Creator control under the top bar, then that side's cards. The side is remembered on the device. */
-export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSettings, reveal, onRevealed, music, hidden, onMusic }: Props) {
+export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSettings, reveal, onRevealed, music, hidden, onMusic, onPhotos }: Props) {
   const [side, setSideState] = useState<Side>(readSide);
   // Creator R1 (flag): the shop kit, the first-run card and the Creator feed. Everything below is inert while the flag is off.
   const cr = creatorR1();
@@ -90,17 +90,6 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
       clearTimeout(t);
     };
   }, []);
-  // Music tab on: the hero shows the first songs of the library (the index is read at most once per 6 h); with none yet, W1's neutral tiles.
-  const [, setSongsTick] = useState(0);
-  useEffect(() => {
-    if (!music) return;
-    let live = true;
-    void loadIndex().then(() => live && setSongsTick((n) => n + 1));
-    return () => {
-      live = false;
-    };
-  }, [music]);
-  const covers = music ? ownSongs().slice(0, 3) : [];
   const reels = useMemo(() => (music ? beatCards() : []), [music]);
   const set = (v: Side) => {
     if (v === side) return;
@@ -168,25 +157,19 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
       {phase && (
         <SetupCard lang={lang} phase={phase} name={kit?.name} kind={kit?.kind} {...handlers} />
       )}
-      {music && !phase && (!cr || ready) && (
-        <button className="hero" onClick={onMusic}>
-          <span className="hero-stack" aria-hidden>
-            {covers.length ? covers.map((c) => <HeroCover key={c.id} song={c} />) : (
-              <>
-                <i />
-                <i />
-                <i />
-              </>
-            )}
-          </span>
-          <span className="hero-txt">
-            <b>{s.heroTitle}</b>
-            <span>{s.heroSub}</span>
-          </span>
-          <span className="hero-go" aria-hidden>
-            <Arrow />
-          </span>
-        </button>
+      {(!cr || ready) && (
+        <div className={'starts' + (music && !phase ? '' : ' one')}>
+          <button className="st-photos" onClick={onPhotos}>
+            <b>{s.swp.home}</b>
+            <small>{s.swp.homeSub}</small>
+          </button>
+          {music && !phase && (
+            <button className="hero" onClick={onMusic}>
+              <NoteIcon />
+              <b>{s.heroTitle}</b>
+            </button>
+          )}
+        </div>
       )}
       <div className={'split ' + side} role="group" aria-label={s.splitLabel}>
         <span className="split-pill" />
@@ -381,15 +364,6 @@ const Play = () => (
     <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" />
   </svg>
 );
-
-const HeroCover = ({ song }: { song: Song }) => {
-  const v = vibeOf(song.vibe);
-  return (
-    <i className="real" style={v ? { background: `linear-gradient(140deg, ${v.from}, ${v.to})` } : undefined}>
-      {v && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: v.glyph }} />}
-    </i>
-  );
-};
 
 export function LangSwitch({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   return (

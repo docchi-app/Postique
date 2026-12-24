@@ -40,6 +40,7 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
   /** The last focus of a text field and the last finger down: what tells one visit or one drag from the next. */
   const input = useRef({ visit: 0, press: 0, down: false, drag: false, x: 0, y: 0 });
   const joinAs = useRef<string | null>(null);
+  const anew = useRef(false);
   const held = useRef(new Set<Img>());
   /** Undo and redo taps waiting for a step's photos to be decoded again, first one first. */
   const waiting = useRef<('past' | 'next')[]>([]);
@@ -90,7 +91,10 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
     if (x.now.d === d) return;
     const join = joinAs.current;
     joinAs.current = null;
-    if (x.now.d.tpl.id !== d.tpl.id) {
+    const other = x.now.d.tpl.id !== d.tpl.id;
+    // Another design for the same photos is a step like any other (fromPhotos.ts); any other change of template starts over.
+    if (anew.current || (other && !(x.now.d.pick && d.pick))) {
+      anew.current = false;
       h.current = { past: [], now: { d, slide, tag: null }, next: [] };
       return bump();
     }
@@ -100,7 +104,7 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
     }
     const at = input.current;
     const typed = same({ ...x.now.d, text: d.text }, d) && isTextField(document.activeElement);
-    const tag = join ?? (typed ? 't' + at.visit : at.drag ? 'g' + at.press : null);
+    const tag = join ?? (other ? null : typed ? 't' + at.visit : at.drag ? 'g' + at.press : null);
     const before = x.past[x.past.length - 1];
     x.next = [];
     if (tag && tag === x.now.tag && before) {
@@ -173,6 +177,8 @@ export function useHistory(d: Draft, set: (fn: (d: Draft) => Draft) => void, sli
     canRedo: h.current.next.length > 0,
     undo: () => go('past'),
     redo: () => go('next'),
+    /** Call right before `set`: the draft it brings is another post, so the steps begin with it. */
+    startOver: () => void (anew.current = true),
     /** Call right before `set`: changes joined under one name, with nothing between them, are one step. */
     join: (name: string) => void (joinAs.current = name),
     /**

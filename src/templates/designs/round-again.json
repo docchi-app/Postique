@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "id": "d-round-again",
+ "name": "Round again",
+ "nameHi": "थोड़ा और",
+ "plainName": {
+  "en": "Round again",
+  "hi": "थोड़ा और"
+ },
+ "about": "any",
+ "paper": "#EFE9DF",
+ "ink": "#C5361C",
+ "accent": "#C5361C",
+ "keepTop": true,
+ "slides": [{"parts": [
+  {"kind": "photo", "frame": "thin", "x": 68, "y": 95, "w": 224, "h": 260, "wide": {"x": 60, "y": 127, "w": 240, "h": 196}},
+  {"kind": "word", "key": "top", "label": ["Top", "ऊपर"], "text": {"en": "more", "hinglish": "thoda", "hindi": "थोड़ा और"}, "plain": {"en": "more", "hinglish": "thoda", "hindi": "थोड़ा और"}, "face": "sans", "weight": 800, "x": 12, "y": 84, "w": 278, "size": 116, "ink": [76, 7], "lines": 3, "lead": 1.1, "wide": {"w": 336, "y": 117, "size": 158, "ink": [106, 3]}},
+  {"kind": "word", "key": "right", "label": ["Right side", "दाईं तरफ़"], "text": {"en": "of this", "hinglish": "sa aur", "hindi": "फिर से यही सब"}, "plain": {"en": "of this", "hinglish": "sa aur", "hindi": "फिर से यही सब"}, "face": "sans", "weight": 800, "rot": 1.5708, "x": 302, "y": 14, "w": 340, "size": 76, "ink": [50, 4], "lines": 3, "lead": 1.1, "wide": {"x": 309, "y": 127, "w": 196, "ink": [41, 2]}},
+  {"kind": "word", "key": "foot", "label": ["Below", "नीचे"], "text": {"en": "more", "hinglish": "thoda", "hindi": "थोड़ा और"}, "plain": {"en": "more", "hinglish": "thoda", "hindi": "थोड़ा और"}, "face": "sans", "weight": 800, "align": "right", "x": 348, "y": 436, "w": 278, "size": 116, "ink": [75, 8], "lines": 3, "lead": 1.1, "wide": {"w": 336, "y": 421, "size": 158, "ink": [91, 18]}},
+  {"kind": "word", "key": "left", "label": ["Left side", "बाईं तरफ़"], "text": {"en": "of this", "hinglish": "sa aur", "hindi": "फिर से यही सब"}, "plain": {"en": "of this", "hinglish": "sa aur", "hindi": "फिर से यही सब"}, "face": "sans", "weight": 800, "rot": -1.5708, "x": 58, "y": 436, "w": 340, "size": 76, "ink": [50, 4], "lines": 3, "lead": 1.1, "wide": {"x": 51, "y": 323, "w": 196, "ink": [41, 2]}}
+ ]}],
+ "samples": [
+  "call-her-laugh"
+ ]
+}

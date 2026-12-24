@@ -1,0 +1,28 @@
+{
+ "schema": 1,
+ "id": "d-open-book",
+ "name": "Open book",
+ "nameHi": "खुली किताब",
+ "plainName": {"en": "Open book", "hi": "खुली किताब"},
+ "about": "any",
+ "paper": "#77713F",
+ "ink": "#2B2A1C",
+ "accent": "#2B2A1C",
+ "keepTop": true,
+ "surface": "linen",
+ "slides": [{"parts": [
+  {"kind": "sheet", "x": 23, "y": 26, "w": 316, "h": 414, "col": "#D9D2BC", "paper": true, "shadow": true, "rot": -0.037000000000000005},
+  {"kind": "sheet", "x": 24, "y": 22, "w": 314, "h": 414, "col": "#EAE4D2", "paper": true, "shadow": true, "rot": -0.030000000000000002},
+  {"kind": "sheet", "x": 24, "y": 18, "w": 312, "h": 414, "col": "#FBF8EE", "paper": true, "shadow": true, "rot": -0.025},
+  {"kind": "photo", "frame": "thin", "x": 21, "y": 19, "w": 312, "h": 206, "rot": -0.025},
+  {"kind": "sheet", "x": 24, "y": 219, "w": 312, "h": 9, "col": "rgba(43,42,28,0.06)", "rot": -0.025, "over": true},
+  {"kind": "sheet", "x": 24, "y": 222, "w": 312, "h": 9, "col": "rgba(43,42,28,0.1)", "rot": -0.025, "over": true},
+  {"kind": "sheet", "x": 24, "y": 225, "w": 312, "h": 9, "col": "rgba(43,42,28,0.16)", "rot": -0.025, "over": true},
+  {"kind": "sheet", "x": 24, "y": 228, "w": 312, "h": 9, "col": "rgba(43,42,28,0.09)", "rot": -0.025, "over": true},
+  {"kind": "sheet", "x": 24, "y": 231, "w": 312, "h": 9, "col": "rgba(43,42,28,0.05)", "rot": -0.025, "over": true},
+  {"kind": "photo", "frame": "thin", "x": 52, "y": 254, "w": 118, "h": 152, "rot": -0.025},
+  {"kind": "word", "key": "note", "label": ["Words", "शब्द"], "text": {"en": "I could not\nchoose,\nso both", "hinglish": "ek chunna\nmushkil tha,\nto dono", "hindi": "एक चुनना\nमुश्किल था,\nतो दोनों"}, "plain": {"en": "I could not\nchoose,\nso both", "hinglish": "ek chunna\nmushkil tha,\nto dono", "hindi": "एक चुनना\nमुश्किल था,\nतो दोनों"}, "x": 188, "y": 304, "w": 140, "size": 27, "face": "serif", "italic": true, "lines": 3, "rot": -0.025, "hindi": 0.85},
+  {"kind": "word", "key": "page", "label": ["Page number", "पेज नंबर"], "text": {"en": "25", "hinglish": "25", "hindi": "25"}, "plain": {"en": "25", "hinglish": "25", "hindi": "25"}, "x": 324, "y": 412, "w": 40, "size": 11, "face": "serif", "align": "right", "rot": -0.025}
+ ]}],
+ "samples": ["friends-sunset-backs", "hands-walk"]
+}

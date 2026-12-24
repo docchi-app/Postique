@@ -20,10 +20,10 @@
       {"kind": "word", "key": "words", "label": ["Words", "शब्द"], "text": {"en": "no\nwifi,", "hinglish": "na\nnet,", "hindi": "न\nनेट,"}, "plain": {"en": "no\nplan,", "hinglish": "na\nplan,", "hindi": "न\nप्लान,"}, "x": 14, "y": 112, "w": 340, "size": 140, "face": "sans", "weight": 800, "lines": 2, "lead": 0.86},
       {"kind": "photo", "x": 190, "y": 262, "w": 350, "h": 188, "frame": "full"}
     ] },
-    { "parts": [
+    { "needs": [1, 3], "parts": [
       {"kind": "word", "key": "words", "label": ["Words", "शब्द"], "text": {"en": "no\nidea", "hinglish": "na\npata", "hindi": "न\nपता"}, "plain": {"en": "no\nidea", "hinglish": "na\npata", "hindi": "न\nपता"}, "x": 60, "y": 112, "w": 290, "size": 140, "face": "sans", "weight": 800, "lines": 2, "lead": 0.86}
     ] },
-    { "parts": [
+    { "needs": [2], "parts": [
       {"kind": "word", "key": "words", "label": ["Words", "शब्द"], "text": {"en": "where the", "hinglish": "chammach", "hindi": "चम्मच"}, "plain": {"en": "which to", "hinglish": "kaunsi", "hindi": "कौन-सी"}, "x": 16, "y": 62, "w": 328, "size": 64, "face": "sans", "weight": 800, "lines": 1, "lead": 0.86, "min": 30},
       {"kind": "photo", "x": 56, "y": 86, "w": 360, "h": 276, "frame": "full"},
       {"kind": "word", "key": "words2", "label": ["Words", "शब्द"], "text": {"en": "spoons are,", "hinglish": "kahan hain,", "hindi": "कहाँ हैं,"}, "plain": {"en": "leave out,", "hinglish": "hatani hai,", "hindi": "हटानी है,"}, "x": 16, "y": 424, "w": 328, "size": 64, "face": "sans", "weight": 800, "lines": 1, "lead": 0.86, "min": 30}

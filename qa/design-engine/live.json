@@ -12,5 +12,12 @@
   "d-window-seat": [{"spots":[[0,0,360,450]],"words":["sub","title"]},{"spots":[[26,126,238,214],[282,126,236,214]],"words":["stop","stopt"]},{"spots":[[176,126,158,214]],"words":["stop","stopt"]},{"spots":[[0,0,296,450]],"words":[]},{"spots":[[-46,126,520,214]],"words":["stop","stopt"]},{"spots":[[140,126,194,214]],"words":["stop","stopt"]},{"spots":[[0,0,360,450]],"words":["ask","end"]}],
   "d-one-long-sentence": [{"spots":[[0,108,360,214]],"words":["title","title2"]},{"spots":[[190,262,350,188]],"words":["words"]},{"spots":[],"words":["words"]},{"spots":[[56,86,360,276]],"words":["words","words2"]},{"spots":[[0,0,360,450]],"words":["words"]},{"spots":[[0,108,360,214]],"words":["last","last2"]}],
   "d-hold-my-hand": [{"spots":[[0,0,115,144]],"words":["for","title"]},{"spots":[[-42,0,166,207]],"words":["say"]},{"spots":[[0,0,223,279]],"words":["say"]},{"spots":[[-50,0,288,360]],"words":["say"]},{"spots":[[0,0,360,450]],"words":["end","here"]}],
-  "d-since-1987": [{"spots":[[32,32,328,272]],"words":["sub","title"]},{"spots":[[130,18,230,292]],"words":["letter","line"]},{"spots":[[122,18,270,414]],"words":["letter","line"]},{"spots":[[48,256,312,176]],"words":["letter"]},{"spots":[[0,18,334,216]],"words":["letter","line"]},{"spots":[[0,18,206,300]],"words":["letter","line"]},{"spots":[[0,18,190,414]],"words":["end","year"]}]
+  "d-since-1987": [{"spots":[[32,32,328,272]],"words":["sub","title"]},{"spots":[[130,18,230,292]],"words":["letter","line"]},{"spots":[[122,18,270,414]],"words":["letter","line"]},{"spots":[[48,256,312,176]],"words":["letter"]},{"spots":[[0,18,334,216]],"words":["letter","line"]},{"spots":[[0,18,206,300]],"words":["letter","line"]},{"spots":[[0,18,190,414]],"words":["end","year"]}],
+  "d-right-here": [{"spots":[[46,160,314,290]],"words":["big","note"]}],
+  "d-look-again": [{"spots":[[0,0,360,270]],"words":["note","title"]}],
+  "d-this-and-this": [{"spots":[[0,0,204,262],[112,262,248,188]],"words":["one","two"]}],
+  "d-open-book": [{"spots":[[21,19,312,206],[52,254,118,152]],"words":["note","page"]}],
+  "d-both-kept": [{"spots":[[45,40,272,160],[43,231,272,160]],"words":["head","one","sum","two"]}],
+  "d-round-again": [{"spots":[[68,95,224,260]],"words":["foot","left","right","top"]}],
+  "d-round-again-b": [{"spots":[[74,233,212,200]],"words":["and","big","close","open"]}]
 }

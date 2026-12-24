@@ -1,6 +1,12 @@
 let el: HTMLDivElement | null = null;
 let timer = 0;
 
+/** Takes it away before its time: what it offers no longer fits the screen. */
+export function hideUndoToast() {
+  clearTimeout(timer);
+  el?.classList.remove('show');
+}
+
 /** A toast with one action ("Draft deleted · Undo"). Plain DOM like `toast()`, so any screen can call it. Gone after `ms`. */
 export function undoToast(message: string, label: string, onUndo: () => void, ms = 5000) {
   if (!el) {

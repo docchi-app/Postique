@@ -200,21 +200,19 @@ if (want('ON')) {
     // Left edges at the 16 px gutter (AC6).
     const lefts = await page.evaluate(() => ({
       logo: document.querySelector('.logo')?.getBoundingClientRect().left,
-      hero: document.querySelector('.hero')?.getBoundingClientRect().left,
+      hero: document.querySelector('.st-photos')?.getBoundingClientRect().left,
       split: document.querySelector('.split')?.getBoundingClientRect().left,
       sech: document.querySelector('.sechead:not(.ms-sec-head) h2')?.getBoundingClientRect().left,
       card: document.querySelector('.grid .card')?.getBoundingClientRect().left,
     }));
     check(`${tag}: left edges of logo, hero, split, section head and grid are all 16`, Object.values(lefts).every((v) => Math.abs(v - 16) < 0.6), JSON.stringify(lefts));
-    // Hero text uncut (AC6; hi at 360 is the long one).
+    // The two ways to begin: song title and photo button uncut.
     const hero = await page.evaluate(() => {
-      const b = document.querySelector('.hero-txt b');
-      const s = document.querySelector('.hero-txt span');
-      const lines = (e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
-      return { bFit: b.scrollWidth <= b.clientWidth + 1, bLines: lines(b), sFit: s.scrollHeight <= s.clientHeight + 1, sLines: lines(s), title: b.textContent, sub: s.textContent };
+      const [b, p, q] = ['.hero b', '.st-photos b', '.st-photos small'].map((s) => document.querySelector(s));
+      return { fit: [b, p, q].every((e) => e.scrollWidth <= e.clientWidth + 1), title: b.textContent, photos: p.textContent };
     });
-    check(`${tag}: hero title on one line, sub within 2 lines, nothing cut`, hero.bFit && hero.bLines === 1 && hero.sFit && hero.sLines <= 2, JSON.stringify(hero));
-    check(`${tag}: hero copy is the string table's`, hero.title === S.heroTitle && hero.sub === S.heroSub);
+    check(`${tag}: both ways to begin: nothing cut`, hero.fit, JSON.stringify(hero));
+    check(`${tag}: their words are the string table's`, hero.title === S.heroTitle && hero.photos === S.swp.home);
     check(`${tag}: hero tap target is the whole card (>= 44)`, (await rect(page, '.hero')).h >= 44);
     // Hero > Music.
     const len0 = await page.evaluate(() => history.length);

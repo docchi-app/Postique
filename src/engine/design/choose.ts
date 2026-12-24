@@ -4,17 +4,19 @@
  */
 import { DESIGNS } from '../../templates/designs';
 import type { Img, PhotoInfo, SeqSlide, Template } from '../types';
-import type { Shot } from './arrange';
 import { dataOk, refineFaces, warmFinder } from '../focus';
-import { BEST, forAny, rankSteps, type Ranked } from './rank';
+import { againSteps, type Again } from './again';
+import type { Arranged, Shot } from './arrange';
+import { bare, BEST, forAny, rankSteps, type Ranked } from './rank';
 import { readPhoto, type Reading } from './read';
 
-/** `order[slot]`: the photo in that slot, a number into the photos given. `unused`: those left for the tray. */
-export type Choice = { design: Template; seq: SeqSlide[]; order: number[]; unused: number[] };
-type Plain = Omit<Choice, 'design'> & { id: string };
-/** `plain`: which of the designs come with their plain words. */
-export type Ask = { job: number; ids: string[]; plain: string[]; shots: unknown[]; few: number } | { stop: number };
-export type Told = { ready: true } | { job: number; step: true } | { job: number; first: Plain } | { job: number; list?: Plain[]; error?: string };
+/** `order[slot]`: the photo in that slot, a number into the photos given. `unused`: those left for the tray. The rest: see Arranged; `was` goes by the order the photos were picked in, its slots and those of `left` are slot numbers. */
+export type Choice = { design: Template; seq: SeqSlide[] } & Omit<Arranged, 'imgs'>;
+type Plain = ReturnType<typeof bare>;
+/** What a worker is asked: to rank designs, or to arrange the photos of one again (again.ts). `plain`: which of the designs come with their plain words. */
+export type Work = { ids: string[]; plain: string[]; shots: unknown[] } & ({ few: number } | { seq: SeqSlide[]; held: number[]; now: number[]; shown: number[][]; k: number });
+export type Ask = ({ job: number } & Work) | { stop: number };
+export type Told = { ready: true } | { job: number; step: true } | { job: number; first: Plain } | { job: number; again: Again } | { job: number; list?: Plain[]; error?: string };
 export type Choosing = {
   /**
    * The one to show, as soon as it is known; the others are ranked behind it. It never changes afterwards. Null: there is none.
@@ -28,7 +30,7 @@ export type Choosing = {
   cancel(): void;
   /** Photos left out because they cannot be read, as numbers into the photos given. Complete once `first` is answered. */
   lost: number[];
-  /** Fewer than 2 photos can be used: there is no design. Known once `first` is answered. */
+  /** No photo can be used. With one or more, `first` can still be null: no design holds that many. Known once `first` is answered. */
   few: boolean;
   /** Milliseconds from the call, for the tests. `late`: photos judged without faces when `first` was given, whatever the reason (finder too slow, not loaded, slow line). `again`: times it began again because faces came in. */
   took: { read: number; first: number; rank: number; worker: boolean; late: number; again: number };
@@ -45,7 +47,7 @@ const BEAT_MS = 2000;
 let worker: Promise<Worker | null> | null = null;
 /** The one that can be asked now. */
 let live: Worker | null = null;
-type Job = { w: Worker; first(c: Plain): void; step(): void; done(list: Plain[] | 'silent' | null): void };
+type Job = { w: Worker; first(c: Plain): void; step(): void; done(got: Plain[] | { again: Again } | 'silent' | null): void };
 const jobs = new Map<number, Job>();
 let last = 0;
 
@@ -80,6 +82,7 @@ function start(): Promise<Worker | null> {
         const j = jobs.get(data.job);
         j?.step();
         if ('first' in data) j?.first(data.first);
+        else if ('again' in data) j?.done(data);
         else if (!('step' in data)) j?.done(data.list ?? null);
       };
     } catch {
@@ -88,6 +91,28 @@ function start(): Promise<Worker | null> {
     }
   });
   return (worker = mine);
+}
+
+/** Gives a worker one job. 'silent': it stopped answering. Null: it broke down. `open` gets the way to end the job early, with the answer to give instead. */
+function talk<T>(w: Worker, work: Work, open: (end: (v: T) => void) => Pick<Job, 'first'> & { done(got: Parameters<Job['done']>[0]): T | 'silent' | null }): Promise<T | 'silent' | null> {
+  const job = ++last;
+  let quiet = 0;
+  const beat = setInterval(() => { if (++quiet >= BEATS) drop(w, 'silent'); }, BEAT_MS);
+  return new Promise<T | 'silent' | null>((ok) => {
+    const { first, done } = open((v) => { w.postMessage({ stop: job } satisfies Ask); ok(v); });
+    jobs.set(job, { w, step: () => (quiet = 0), first, done: (got) => ok(done(got)) });
+    w.postMessage({ job, ...work } satisfies Ask);
+  }).finally(() => { clearInterval(beat); jobs.delete(job); });
+}
+/** The designs and photos of a job as they are sent. The same object stays the same object over there: that is how a repeat is known. A picture cannot be sent, and is not needed. */
+function parcel(from: Template[], shots: Shot[]) {
+  const stand = new Map<unknown, object>();
+  const as = (o: object) => stand.get(o) ?? (stand.set(o, {}), stand.get(o)!);
+  const infos = new Map(shots.map(({ img }) => [img.info, img.info && { ...img.info, ease: undefined }]));
+  return {
+    ids: from.map((t) => t.id), plain: from.filter((t) => t.design?.isPlain).map((t) => t.id),
+    shots: shots.map(({ img, r }) => ({ r, img: { el: as(img.el as object), w: img.w, h: img.h, info: infos.get(img.info), bias: img.bias, pan: img.pan } })),
+  };
 }
 
 /** How long a ranking worker started ahead of time stays without work. */
@@ -113,17 +138,19 @@ export function prepare(): void {
 }
 
 const breath = () => new Promise<void>((r) => setTimeout(r));
-const readings = new WeakMap<Img, Promise<Reading>>();
+/** By what all copies of a photo share, so one the person dragged is not read again. */
+const readings = new WeakMap<object, Promise<Reading>>();
 let line: Promise<unknown> = Promise.resolve();
 /** Reads a photo as soon as it is open, for `loadFiles`: the finder then works while the next ones are opened. The page's own part goes one photo at a time. */
 export function readAhead(img: Img): Promise<Reading> {
-  let r = readings.get(img);
+  const of = img.info ?? img;
+  let r = readings.get(of);
   if (!r) {
     r = line.then(() => readPhoto(img));
     line = line.then(breath);
-    readings.set(img, r);
+    readings.set(of, r);
     // A failure is not kept.
-    r.catch(() => readings.delete(img));
+    r.catch(() => readings.delete(of));
   }
   return r;
 }
@@ -143,6 +170,9 @@ async function infoFor(img: Img): Promise<PhotoInfo | undefined> {
 }
 /** As long as `readPhoto` waits. */
 const FACES_MS = 3000;
+
+/** `r` may be from before the finder answered. */
+const shotOf = (img: Img, r: Reading, info: PhotoInfo | undefined): Shot => ({ img: { ...img, info }, r: !r.faces && known(info) ? { ...r, faces: info!.faces } : r });
 
 /** `photos` as `loadFiles` gives them: null is a file that did not open. */
 export function chooseDesigns(photos: (Img | null)[], from: Template[] = forAny(DESIGNS), few = BEST): Choosing {
@@ -180,8 +210,7 @@ export function chooseDesigns(photos: (Img | null)[], from: Template[] = forAny(
       if (!img) return null;
       try {
         const r = await readAhead(img);
-        const info = await infoFor(img);
-        return { img: { ...img, info }, r: !r.faces && known(info) ? { ...r, faces: info!.faces } : r };
+        return shotOf(img, r, await infoFor(img));
       } catch {
         // The file is gone: it could not be saved either.
         return null;
@@ -190,7 +219,7 @@ export function chooseDesigns(photos: (Img | null)[], from: Template[] = forAny(
     use = read.flatMap((s, n) => (s ? [n] : []));
     shots = read.filter((s) => s !== null);
     out.lost = read.flatMap((s, n) => (s ? [] : [n]));
-    out.few = shots.length < 2;
+    out.few = !shots.length;
     took.read = performance.now() - t0;
     if (out.few) return [];
     let w = off ? null : await ready;
@@ -219,26 +248,14 @@ export function chooseDesigns(photos: (Img | null)[], from: Template[] = forAny(
   /** A first design already on screen stays first, whatever a second try finds. */
   const lead = (all: Choice[]) => (shown ? [shown, ...all.filter((c) => c.design.id !== shown!.design.id)] : all);
   const inWorker = async (w: Worker, news: () => boolean): Promise<Choice[] | 'news' | 'silent' | null> => {
-    // The same object stays the same object over there: that is how a repeat is known. A picture cannot be sent, and is not needed.
-    const stand = new Map<unknown, object>();
-    const as = (o: object) => stand.get(o) ?? (stand.set(o, {}), stand.get(o)!);
-    const infos = new Map(shots.map(({ img }) => [img.info, img.info && { ...img.info, ease: undefined }]));
-    const plain = shots.map(({ img, r }) => ({ r, img: { el: as(img.el as object), w: img.w, h: img.h, info: infos.get(img.info), bias: img.bias, pan: img.pan } }));
-    const job = ++last;
-    let quiet = 0;
-    const beat = setInterval(() => { if (++quiet >= BEATS) drop(w, 'silent'); }, BEAT_MS);
-    const got = await new Promise<Plain[] | 'news' | 'silent' | null>((done) => {
-      const end = (v: Plain[] | 'news') => { w.postMessage({ stop: job } satisfies Ask); done(v); };
-      jobs.set(job, { w, step: () => (quiet = 0), done: (l) => done(Array.isArray(l) && news() ? 'news' : l), first: (c) => (news() ? end('news') : give(full(c))) });
+    const got = await talk<Plain[] | 'news'>(w, { ...parcel(from, shots), few }, (end) => {
       stop = () => end([]);
-      w.postMessage({ job, ids: from.map((t) => t.id), plain: from.filter((t) => t.design?.isPlain).map((t) => t.id), shots: plain, few } satisfies Ask);
+      return { first: (c) => (news() ? end('news') : give(full(c))), done: (l) => (Array.isArray(l) ? (news() ? 'news' : l) : l === 'silent' ? l : null) };
     });
-    clearInterval(beat);
-    jobs.delete(job);
     return Array.isArray(got) ? lead(got.map(full)) : got;
   };
   const onPage = async (news: () => boolean): Promise<Choice[] | 'news'> => {
-    const of = ({ tpl, seq, made }: Ranked): Choice => full({ id: tpl.id, seq, order: made.order, unused: made.unused });
+    const of = (r: Ranked): Choice => full(bare(r));
     let found: Ranked | null = null;
     const steps = rankSteps(from, shots, few, (r) => (found = r));
     for (let s = steps.next(); !off; s = steps.next()) {
@@ -272,4 +289,44 @@ export function chooseDesigns(photos: (Img | null)[], from: Template[] = forAny(
   first.catch(() => {});
   out.list.catch(() => {});
   return out;
+}
+
+/**
+ * "Arrange again" for a post begun with photos; the arguments are those of `againSteps` (again.ts), `photos` the pick as it is now, all of them
+ * readable. `done` is null once cancelled. It is refused when the work broke down twice or a photo cannot be read: nothing has changed then, and the
+ * same call may be made again. The photos are judged with the faces known now; the finder is not asked a second time.
+ */
+export function arrangeAgain(tpl: Template, seq: SeqSlide[], photos: Img[], held: number[], now: number[], shown: number[][], k: number): { done: Promise<Again | null>; cancel(): void } {
+  let off = false;
+  let stop = () => {};
+  const work = async (): Promise<Again | null> => {
+    const ready = start();
+    if (idle) restLater();
+    const shots = await Promise.all(photos.map(async (img) => shotOf(img, await readAhead(img), img.info)));
+    let w = off ? null : await ready;
+    for (let silent = 0; !off; ) {
+      if (w && w !== live) w = await start();
+      if (off) break;
+      const got = w && (await talk<{ again: Again } | 'off'>(w, { ...parcel([tpl], shots), seq, held, now, shown, k }, (end) => {
+        stop = () => end('off');
+        return { first: () => {}, done: (a) => (Array.isArray(a) ? null : a) };
+      }));
+      if (off || got === 'off') break;
+      if (got === 'silent') {
+        if (silent++) throw new Error('Arranging again stopped twice without an answer');
+        continue;
+      }
+      if (got) return got.again;
+      const steps = againSteps(tpl, seq, shots, held, now, shown, k);
+      for (let s = steps.next(); !off; s = steps.next()) {
+        if (s.done) return s.value;
+        await breath();
+      }
+    }
+    return null;
+  };
+  let end: (v: null) => void;
+  const done = Promise.race([work(), new Promise<null>((r) => (end = r))]);
+  done.catch(() => {});
+  return { done, cancel: () => { off = true; stop(); end(null); } };
 }

@@ -20,7 +20,7 @@ import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropB
 import { inputPages, STILL_TIME } from '../engine/render';
 import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
-import { sameEdits } from './draftEdits';
+import { hold, sameEdits, settle } from './draftEdits';
 import { draftInput } from './draftInput';
 import { canPlace, carryPlaces, clampBox, fieldOfKey, hasRows, hasSides, isLockedNow, isOnPrint, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, slidesOfKey, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
@@ -34,6 +34,9 @@ import { useFiltered } from './useFiltered';
 import { useScrollLock } from './useScrollLock';
 import { haptic, reducedMotion } from './motion';
 import { toast } from '../platform/toast';
+import { sameEdit } from '../engine/placed';
+import { useAgain } from './useAgain';
+import type { LineRow } from '../engine/design/line';
 import { Thumb } from './Thumb';
 import { refreshDateCopy } from '../templates/datecopy';
 import { ReelPanel } from './reels/ReelPanel';
@@ -134,6 +137,14 @@ export type Draft = {
   creator?: CreatorState;
   /** Where the person dragged the words (engine/placed.ts), per layout and field. Missing while everything is at its own place. */
   edit?: Edit;
+  /** Posts begun with "Start with your photos" only: all their photos in the order they were picked, later ones at the end (kept so by `settle`). Saved. */
+  pick?: File[];
+  /** With `pick`: the slots whose photo the person placed (dragged, zoomed, swapped, replaced, put there), lowest first. Saved. */
+  held?: number[];
+  /** With `pick`: the line under the strip, its row and number (line.ts). Not saved. */
+  line?: { row: number; n: number };
+  /** With `pick`: where "Arrange again" is: its last attempt, and the orders shown since the design opened, the first one first. Not saved. */
+  again?: { k: number; shown: number[][]; line?: { row: number; n: number } };
 };
 
 export function newDraft(tpl: Template): Draft {
@@ -239,6 +250,13 @@ function copyText(tpl: Template, set: 'en' | 'hinglish', look?: Layout, seq?: Se
 /** Every field of the post, in reading order: the template's own, or for a variable-slide carousel the ones its slides have. */
 const fieldsOf = (d: Draft) => (d.tpl.seq && d.seq ? seqFields(d.tpl, d.seq) : d.tpl.fields);
 
+/** The words the person typed (not the design's own, in either set), or null when none is typed, moved or resized. */
+function typedWords(d: Draft): Record<string, string> | null {
+  const sets = (['en', 'hinglish'] as const).map((x) => copyText(d.tpl, x, layoutOf(d.tpl, d.grid?.layout), d.seq));
+  const own = Object.fromEntries(fieldsOf(d).filter((f) => sets.every((x) => (d.text[f.key] ?? '') !== (x[f.key] ?? ''))).map((f) => [f.key, d.text[f.key] ?? '']));
+  return Object.keys(own).length || !sameEdit(d.edit, undefined) ? own : null;
+}
+
 function copySetOf(tpl: Template, text: Record<string, string>, look?: Layout, seq?: SeqSlide[]): CopySet {
   const fields = tpl.seq && seq ? seqFields(tpl, seq) : tpl.fields;
   const same = (a: Record<string, string>) => fields.every((f) => (text[f.key] ?? '') === (a[f.key] ?? ''));
@@ -268,7 +286,7 @@ const TOOLS: Tool[] = ['photos', 'words', 'look', 'colour', 'type'];
 const REEL_TOOLS: Tool[] = ['photos', 'music', 'look', 'words', 'colour', 'type'];
 
 /** Editor strings (English | Hindi). */
-const V2S = {
+export const V2S = {
   en: {
     tool: { items: 'Items', photos: 'Photos', music: 'Music', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
     preview: 'Preview',
@@ -423,9 +441,11 @@ const packFace = (p: (typeof PACKS)[number]): CSSProperties =>
     : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
 
-export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
+export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
   // The editor is a pinned full-screen layer: the page under it (Home) is not drawn, and nothing may scroll it back in.
   useScrollLock();
+  // Every change of a post begun with photos goes through `settle`; any other post is not touched by it.
+  const set: Props['set'] = (fn) => setRaw((x) => settle(x, fn(x)));
   const [tab, setTab] = useState<Tab>('photos');
   const [warm, setWarm] = useState(false);
   const [strengthOpen, setStrengthOpen] = useState(false);
@@ -695,13 +715,48 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       ))}
     </div>
   );
+  // A post begun with photos: its two buttons, its line and Check again (useAgain.ts).
+  const placesNew = () => (clearSlotState(), setSel(null));
+  const nameOf = (t: Template) => (lang === 'hi' ? t.nameHi : t.name);
+  /** The buttons' toasts stay off them: above the half sheet; with the full sheet, over its first photos. */
+  const swpToast = (message: string) => {
+    const top = desktop ? 0 : (sheetRef.current?.getBoundingClientRect().top ?? 0);
+    toast(message, 4000, !top ? undefined : top > window.innerHeight / 3 ? { bottom: `${window.innerHeight - top + 8}px` } : { top: `${top + 56}px` });
+  };
+  const swp = useAgain(d, set, typedWords, hist.startOver, {
+    moved: () => (placesNew(), offerUndo(s.swp.movedAround)),
+    first: () => (placesNew(), offerUndo(s.swp.backFirst)),
+    design: (c, wrapped) => (placesNew(), setSlide(0), offerUndo(wrapped ? s.swp.backFirstNamed(nameOf(c.design)) : nameOf(c.design))),
+    copied: (c) => (placesNew(), setSlide(0), setUndo(null), swpToast(s.swp.asNewDraft(nameOf(c.design)))),
+    failed: () => swpToast(s.swp.failedToast),
+    full: () => swpToast(V2S[lang === 'hi' ? 'hi' : 'en'].notSavedQuota),
+  });
+  const swpButtons = swp.on && (
+    <div className="swp-two">
+      {swp.again !== 'hidden' && (
+        <button className={'swp-b' + (swp.again === 'on' ? '' : ' off')} aria-disabled={swp.again !== 'on'} aria-busy={swp.busy === 'again'} onClick={() => (haptic(), void swp.arrange())}>
+          {swp.again === 'placed' ? s.swp.placedAll : swp.again === 'none' ? s.swp.noOtherOrder : s.swp.arrangeAgain}
+        </button>
+      )}
+      <button className={'swp-b' + (swp.another ? '' : ' off')} aria-disabled={!swp.another} aria-busy={swp.busy === 'another'} onClick={() => (haptic(), void swp.other())}>
+        {swp.another ? s.swp.anotherDesign : s.swp.noOtherDesign}
+      </button>
+    </div>
+  );
+  // Kept while there is nothing to say: the picture above must not move when the line comes or goes.
+  const swpLine = swp.on && (
+    <p className="swp-line" role="status">
+      {d.line && s.swp.line[d.line.row as LineRow](d.line.n)}
+      {d.line?.row === 3 && <button aria-busy={swp.busy === 'check'} onClick={() => (haptic(), void swp.check())}>{s.swp.checkAgain}</button>}
+    </p>
+  );
   const putSpare = (k: number) => {
     const r = placeSpare(d, k, wordSet(d));
     if (!r) return toast(s.spareNoRoom);
     haptic();
     clearSlotState();
-    set(() => r);
     const changed = r.raw.findIndex((x, i) => x !== d.raw[i]);
+    set(() => hold(r, changed));
     const rl = slideList(r.tpl, r.seq!);
     const at = rl.findIndex((p) => p.slots.includes(changed));
     if (at >= 0) setSlide(Math.max(0, slidesOf(r.tpl, r.seq!, r.text).findIndex((g) => g.includes(rl[at]))));
@@ -774,16 +829,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         // Slides may have come or gone while the photos were opening: work the spots out again from the draft as it is now.
         const targets = fill(x.seq ? slotMap(x.tpl, x.seq).reading : reading, x.raw);
         const rest: Spare[] = [];
+        const replaced: number[] = [];
         imgs.forEach((img, k) => {
           if (!img) return;
           const slot = targets[k];
           if (slot !== undefined && slot < raw.length) {
             if (seqOn && raw[slot]) rest.push({ img: raw[slot]!, crop: crop[slot] ?? 'auto' });
+            if (raw[slot]) replaced.push(slot);
             raw[slot] = img;
             crop[slot] = freshCrop(x);
           } else if (seqOn) rest.push({ img, crop: 'auto' });
         });
-        return applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) });
+        return hold(applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) }), ...replaced);
       });
       if (added.length) offerUndo(s.slidesAdded(added.length));
     } finally {
@@ -813,7 +870,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const crop = [...(x.crop ?? [])];
         raw[i] = img;
         crop[i] = freshCrop(x);
-        return applyAuto({ ...x, raw, crop });
+        return hold(applyAuto({ ...x, raw, crop }), i);
       });
     } finally {
       setBusy([]);
@@ -829,7 +886,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       const crop = [...(x.crop ?? [])];
       [raw[i], raw[j]] = [raw[j], raw[i]];
       [crop[i], crop[j]] = [crop[j] ?? 'auto', crop[i] ?? 'auto'];
-      return applyAuto({ ...x, raw, crop });
+      return hold(applyAuto({ ...x, raw, crop }), i, j);
     });
   }
 
@@ -1545,14 +1602,23 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const photoFixed = fixedTpl || fixedSpot;
   const movable = sel !== null && tab === 'photos' && !!d.raw[sel] && !photoFixed;
   /** The frames of all photos when a drag began: where a cancelled one goes back to. */
-  const cropWas = useRef<Draft['crop']>(d.crop);
+  const cropWas = useRef<Partial<Draft>>({});
   const setPan = (slot: number, pan: Pan | null) =>
     set((x) => {
-      if (!pan) return { ...x, crop: cropWas.current };
+      if (!pan) return { ...x, ...cropWas.current };
       const crop = [...(x.crop ?? [])];
       crop[slot] = pan;
-      return { ...x, crop };
+      return hold({ ...x, crop }, slot);
     });
+  /** Top / Centre / Bottom is the person's own crop, so it holds the photo as dragging does. */
+  const setBias = (slot: number, v: CropBias) => {
+    haptic();
+    set((x) => {
+      const crop = [...(x.crop ?? [])];
+      crop[slot] = v;
+      return v === 'auto' ? { ...x, crop } : hold({ ...x, crop }, slot);
+    });
+  };
   const moved = sel !== null && typeof d.crop?.[sel] === 'object';
   const putBack = () =>
     sel !== null &&
@@ -2175,7 +2241,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               panSlot={movable ? sel! : undefined}
               onPan={setPan}
               onPanning={(on) => {
-                if (on) cropWas.current = d.crop;
+                if (on) cropWas.current = { crop: d.crop, ...(d.pick ? { held: d.held, line: d.line, again: d.again } : {}) };
                 setPanning(on);
               }}
               onMark={setNote}
@@ -2359,14 +2425,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               { id: 'centre', label: s.cropCentre },
               { id: 'bottom', label: s.cropBottom },
             ]}
-            onChange={(v) => {
-              haptic();
-              set((x) => {
-                const crop = [...(x.crop ?? [])];
-                crop[sel] = v;
-                return { ...x, crop };
-              });
-            }}
+            onChange={(v) => setBias(sel, v)}
           />
           {d.raw.length > 1 && (
             <button className="chip" onClick={() => swap(sel, order[(order.indexOf(sel) + 1) % order.length])}>
@@ -2380,6 +2439,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           )}
         </div>
       )}
+      {/* With a photo chosen its own actions take this place: both rows do not fit in the half sheet. */}
+      {!(sel !== null && d.raw[sel]) && swpButtons}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </>
   );
@@ -2718,6 +2779,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       </span>
       <span className={'a-title' + (statusText ? ' status' : '')} role={statusText ? 'status' : undefined} aria-live="polite">
         {statusText ?? sheetTitle}
+        {!statusText && !howOpen && tool === 'photos' && swp.on && !!d.spare?.length && (
+          <small>{s.swp.photosCount(new Set(d.raw.flatMap((im) => im?.src ?? [])).size, d.spare.length)}</small>
+        )}
       </span>
       {undo && (
         <button className="a-undo" onPointerDown={stop} onClick={undoNow}>
@@ -2862,6 +2926,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         </button>
       </div>
       {!(sel !== null && d.raw[sel]) && userCount === 0 && <p className="hint pg-hint">{t2.sampleOnly}</p>}
+      {swpButtons}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </div>
   );
@@ -2900,14 +2965,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                     { id: 'centre', label: s.cropCentre },
                     { id: 'bottom', label: s.cropBottom },
                   ]}
-                  onChange={(v) => {
-                    haptic();
-                    set((x) => {
-                      const crop = [...(x.crop ?? [])];
-                      crop[sel] = v;
-                      return { ...x, crop };
-                    });
-                  }}
+                  onChange={(v) => setBias(sel, v)}
                 />
               </div>
             ) : (
@@ -3201,6 +3259,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {previewBox}
           </div>
         </div>
+        {!kb && swpLine}
         {rowHidden || kb ? null : carousel && crFmtRow ? <><div className="v2-pager c a-row cr-fmt-row">{crFmtRow}</div>{rowA}</> : rowA}
       </div>
       <div className="v2-dock a">

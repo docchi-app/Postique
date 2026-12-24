@@ -1,0 +1,22 @@
+{
+ "schema": 1,
+ "id": "d-look-again",
+ "name": "Look again",
+ "nameHi": "फिर से देखो",
+ "plainName": {"en": "Look again", "hi": "फिर से देखो"},
+ "about": "any",
+ "paper": "#3B1E35",
+ "ink": "#F6DCE4",
+ "accent": "#F6DCE4",
+ "keepTop": true,
+ "slides": [{"parts": [
+  {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 270},
+  {"kind": "photo", "frame": "thin", "x": 180, "y": 270, "w": 180, "h": 135, "same": 0},
+  {"kind": "photo", "frame": "thin", "x": 90, "y": 270, "w": 90, "h": 67.5, "same": 0},
+  {"kind": "photo", "frame": "thin", "x": 45, "y": 270, "w": 45, "h": 33.75, "same": 0},
+  {"kind": "photo", "frame": "thin", "x": 22.5, "y": 270, "w": 22.5, "h": 16.875, "same": 0},
+  {"kind": "word", "key": "title", "label": ["Title", "शीर्षक"], "text": {"en": "look\nagain", "hinglish": "phir se\ndekho", "hindi": "फिर से\nदेखो"}, "plain": {"en": "look\nagain", "hinglish": "phir se\ndekho", "hindi": "फिर से\nदेखो"}, "x": 16, "y": 436, "w": 156, "size": 50, "face": "sans", "lines": 2, "up": true, "weight": 300, "lead": 0.98, "hindi": 0.8},
+  {"kind": "word", "key": "note", "label": ["Line", "लाइन"], "text": {"en": "and again, and again", "hinglish": "aur phir, aur phir", "hindi": "और फिर, और फिर"}, "plain": {"en": "and again, and again", "hinglish": "aur phir, aur phir", "hindi": "और फिर, और फिर"}, "x": 344, "y": 422, "w": 160, "size": 13, "face": "sans", "align": "right"}
+ ]}],
+ "samples": ["selfie-best"]
+}

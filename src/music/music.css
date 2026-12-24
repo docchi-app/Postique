@@ -1007,17 +1007,7 @@ html[lang='hi'] .ms-hint {
   overflow-y: auto;
 }
 
-/* Home: real covers in the hero, and the "Reels with music" row */
-.hero-stack i.real {
-  display: grid;
-  place-items: center;
-  color: rgba(255, 255, 255, 0.92);
-  border: 0;
-}
-.hero-stack i.real svg {
-  width: 44%;
-  height: 44%;
-}
+/* Home: the "Reels with music" row */
 .ms-reels {
   display: flex;
   gap: 12px;

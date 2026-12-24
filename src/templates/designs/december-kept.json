@@ -20,12 +20,12 @@
       {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "1", "hinglish": "1", "hindi": "1"}, "plain": {"en": "1", "hinglish": "1", "hindi": "1"}, "x": 22, "y": 342, "w": 110, "size": 190, "face": "sans", "weight": 900, "col": "accent"},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "week one, all office", "hinglish": "pehla hafta, bas office", "hindi": "पहला हफ़्ता, बस ऑफ़िस"}, "plain": {"en": "starting here, no reason", "hinglish": "yahan se shuru, bas aise hi", "hindi": "यहाँ से शुरू, बस ऐसे ही"}, "x": 24, "y": 410, "w": 310, "size": 24, "face": "sans", "weight": 800}
     ] },
-    { "parts": [
+    { "needs": [1], "parts": [
       {"kind": "strip", "x": -46, "y": 44, "w": 448, "h": 152, "n": 4, "dir": "across", "rot": -0.015},
       {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "2", "hinglish": "2", "hindi": "2"}, "plain": {"en": "2", "hinglish": "2", "hindi": "2"}, "x": 196, "y": 366, "w": 150, "size": 210, "min": 40, "face": "sans", "weight": 900, "col": "accent"},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "week two, Goa finally", "hinglish": "doosra hafta, finally Goa", "hindi": "दूसरा हफ़्ता, आख़िर गोवा"}, "plain": {"en": "could not leave this out", "hinglish": "ise chhod nahi sakte the", "hindi": "इसे छोड़ नहीं सकते थे"}, "x": 24, "y": 410, "w": 310, "size": 24, "face": "sans", "weight": 800}
     ] },
-    { "parts": [
+    { "needs": [2], "parts": [
       {"kind": "sheet", "x": -14, "y": -30, "w": 400, "h": 520, "col": "#1F3BE0", "rot": -0.015, "paper": true, "shadow": true},
       {"kind": "photo", "frame": "print", "x": 22, "y": 30, "w": 206, "h": 300, "rot": -0.025},
       {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "3", "hinglish": "3", "hindi": "3"}, "plain": {"en": "3", "hinglish": "3", "hindi": "3"}, "x": 238, "y": 366, "w": 112, "size": 170, "min": 40, "face": "sans", "weight": 900, "col": "#FFFFFF"},
@@ -36,7 +36,7 @@
       {"kind": "tape", "x": 150, "y": 76, "w": 62, "h": 20, "rot": -0.05},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "one Sunday I did nothing", "hinglish": "ek Sunday kuch nahi kiya", "hindi": "एक इतवार कुछ नहीं किया"}, "plain": {"en": "I keep coming back to this", "hinglish": "baar baar yahin aa jaate hain", "hindi": "बार-बार यहीं आ जाते हैं"}, "x": 180, "y": 326, "w": 200, "size": 24, "face": "sans", "weight": 800, "lines": 2, "align": "center", "lead": 1.1}
     ] },
-    { "parts": [
+    { "needs": [3], "parts": [
       {"kind": "photo", "frame": "print", "x": 172, "y": 22, "w": 250, "h": 312, "rot": 0.03},
       {"kind": "photo", "frame": "print", "x": 24, "y": 216, "w": 188, "h": 140, "rot": -0.04},
       {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "4", "hinglish": "4", "hindi": "4"}, "plain": {"en": "4", "hinglish": "4", "hindi": "4"}, "x": 18, "y": 196, "w": 150, "size": 210, "face": "sans", "weight": 900, "col": "accent"},
