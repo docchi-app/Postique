@@ -5,6 +5,12 @@ Updated 2026-12-25 00:15 IST. Lead: #16 session_01DKV8rhxfrK7jH3MgXDxxad. Before
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
+## Night plan, 25 Dec (owner 00:24: "Think and complete this all till morning I will check everything then")
+- May go live tonight once review and checks pass: leftover bugs, hide Reels + music + Hindi switch, brand kit (with the new APK link ready), weak old carousels hidden (D-123).
+- Not live before the owner sees it: new designs (proof of 6) and anything else new. Have them ready as pictures.
+- Join order: bugs → hide → brand kit → audit. Each: join, Review DA, fixes, one CI run, look at pictures, push, check the live site.
+- A lead near 195K hands over (next lead session) instead of waiting for /compact: the owner is asleep. Morning message: one, short, with pictures and what is not finished.
+
 ## Running (25 Dec), order D-122: brand kit + leftover bugs → hide Reels and music → carousels → Reels
 - **1. Brand kit, round 2.** Round 1 joined on `feat/brand` (builds clean, Plan DA done). Spec features/brand-build-2.md on that branch. Side by side since 00:14 IST: A2 launch `feat/brand-a2` session_01DKV8rhXwKTEjoHRGtEqro1 (opus); B2 loaders `feat/brand-b2` session_01DKV8rhtvd8erdRSsQTyAF5 (sonnet); C2 opening `feat/brand-c2` session_01DKV8rjABfus177rGzV5CbX (opus); C3 opening a template `feat/brand-c3` session_01DKV8rjw69rEPUCaRh2uuPG (opus). Then: join on feat/brand, Review DA (opus), one android.yml run, the lead looks at icon and frames, main, `pages.yml` with `ota_flag=none` (nativeApi 5), tell the owner to install the new APK the same day: older ones get no web updates.
 - **1b. Leftover bugs, batch 1** (features/leftovers-1.md, -da.md): `fix/left-a` A4, A2, A1, A3 and the "Another design" message done @ 8e5ef7f, session_01DKV8rkPWPm7kGW68J9Dsu1 finishing drafts-perf and suites; `fix/left-b` B3, A5, B1, B2 done @ 1627bcd, session_01DKV8rhhhSnQ2fG1WpiWQg4 (sonnet) does B5 and the unproven checks. Then Review DA on both joined, fixes, one push to main, Pages + Android run (`touch` must be green), tell the owner, archive.
