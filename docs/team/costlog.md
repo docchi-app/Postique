@@ -10,3 +10,4 @@
 - editor-v2 · T2 · 3 designers + 2 Design DAs + builder ×2 (Sonnet) + Review DA (Opus) + 1 fix round · builders ~$22, designers ~$25, DAs ~$7 · ~8 h wall incl. design
 - drafts R1 · T2 · builder (Sonnet, 1 fix round, reached ~480K context) + Review DA (Opus) + lead T0 polish · builder ~$16.5, DA ~$4.4 · ~4 h wall (incl. owner wait)
 - design engine batch 1 · T2 · 4 designers (Opus) ~$2.6 each, looker $1.4, photo pages $0.4, words-overlap fix $2.0, fix round $1.7 + about the same · 10 designs to the owner · one night
+- go-live 24 Dec · T1/T2 · status save fix $1.0, batch 1 onto main $1.2 + $2.1 + third session (not read) · ~1.5 h wall

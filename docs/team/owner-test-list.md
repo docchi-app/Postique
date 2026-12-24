@@ -19,5 +19,7 @@
 **Words on carousels** (live 24 Dec): open any carousel, tap words, drag, pinch, pull the side handle; swipe to other slides; save; the pictures match.
 **Words in Creator** (live 24 Dec): the same on New in, Before / after, Offer. A tap selects the words, the play button plays. Prices stay locked.
 **Six new carousels** (live 24 Dec): Didi's wedding, Two days in Udaipur, December, Bombay by the sea, Her hands, Six yards. Add your photos, add and remove a slide, swap a photo, save.
+**Eight more carousels** (live 24 Dec): Just one photo, Dabba, New keys, Two cities, Window seat, One long sentence, Hold my hand, Since 1987. Add your photos, remove a middle slide, move words, save. Look for cut heads on photos of people from behind.
+**Status save** (live 24 Dec): New in, Status, Share, Save: you get the tall Status. Switch to Post, Save: you get 4:5.
 **Drafts**: close and reopen one of each: nothing moves.
 **Coming back**: press Home, open other apps, come back to Postique: tell the lead if it freezes.
