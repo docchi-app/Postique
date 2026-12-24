@@ -28,9 +28,11 @@ At 1x the editor mounts about 60 ms later: the editor waits for the 200 ms veil.
 1. The 6x problem above, then measure again (alone).
 2. Look at new frames (cover fills its box) and against the mockup at the same times.
 3. Back at 60, 150, 400, 600, 900, 1500 ms. Runs of these ended in script errors or timeouts (delays were passed as text), so they say nothing either way.
-4. Slow network, unfinished draft of the same template, drafts row, Creator cards, stories, "Reels with music" row, Templates for this song, reduced motion, 320 and 412, Hindi, going back to Home, route bar on screen.
+4. Slow network, unfinished draft of the same template, drafts row, Creator cards, stories, "Reels with music" row, Templates for this song, reduced motion, 320 and 412, going back to Home, route bar on screen.
 5. `build:native`, qa scripts that open a template (`back.mjs`, `slowcancel.mjs`, `drafts-back.mjs`, ...), simplify and code-review skills.
 6. The loader's words for screen readers are inline in App.tsx (`bringForward`); move them to `i18n.ts` with its owner.
+
+Hindi is paused (D-124): no new Hindi words or checks. The loader's screen reader words are English only for now.
 
 ## How to run
 `npm run build`, serve `dist` on 4602 (main's build on 4603). `node qa/brand-c3/time.cjs <url> <cpu>`, `back.cjs 0,250` (port 4602), `frames.cjs <url> <template id> <out.png> <cpu>`, `geo.cjs <url> 390x844`.

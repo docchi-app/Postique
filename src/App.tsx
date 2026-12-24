@@ -615,7 +615,7 @@ export function App() {
   const bringForward = (tpl: Template, layout?: string) => {
     const strip = isCarousel(tpl);
     const f = strip ? { w: SLIDE_W, h: tpl.seq?.slideH ?? SLIDE_H } : designSize(tpl, layout as Parameters<typeof designSize>[1]);
-    return arrive(f.h / f.w, strip ? SLIDE_W / stripViewOf(tpl.seq?.slideH).w : 1, lang === 'hi' ? 'टेम्पलेट खुल रहा है' : 'Opening template');
+    return arrive(f.h / f.w, strip ? SLIDE_W / stripViewOf(tpl.seq?.slideH).w : 1, 'Opening template');
   };
   /** The change to the editor: under the picture that came forward, else as a screen transition (going back always uses that one). */
   const bring = async (a: Arrival | null, change: () => void) => {
