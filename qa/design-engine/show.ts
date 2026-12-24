@@ -61,6 +61,8 @@ async function plainFound(ids: string[]): Promise<Img[]> {
 }
 
 export async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = defaultSeq(t.seq!), photos?: Img[], bare = false) {
+  // The design's own faces, before anything is drawn.
+  await t.ready?.({});
   const ids = samplesOf(t, seq);
   await Promise.all(ids.map((s) => loadSample(s, 'full', true)));
   const n = seqPages(t.seq!, seq);

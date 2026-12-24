@@ -1,0 +1,115 @@
+{
+ "schema": 1,
+ "id": "d-try-poster",
+ "name": "Try poster",
+ "nameHi": "poster",
+ "about": "any",
+ "paper": "#E7E3D6",
+ "ink": "#26352E",
+ "accent": "#26352E",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "Lake\nPalace",
+      "hinglish": "Lake\nPalace",
+      "hindi": "Lake\nPalace"
+     },
+     "x": 20,
+     "y": 425,
+     "w": 320,
+     "size": 84,
+     "face": "poster",
+     "col": "#FFF6E6",
+     "lines": 2,
+     "up": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "mid",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "Shaadi\nkal hai",
+      "hinglish": "Shaadi\nkal hai",
+      "hindi": "Shaadi\nkal hai"
+     },
+     "x": 20,
+     "y": 110,
+     "w": 320,
+     "size": 92,
+     "face": "poster",
+     "col": "ink",
+     "lines": 2
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 130,
+     "y": 228,
+     "w": 230,
+     "h": 222
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "bye",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "₹1,240",
+      "hinglish": "₹1,240",
+      "hindi": "₹1,240"
+     },
+     "x": 20,
+     "y": 200,
+     "w": 320,
+     "size": 96,
+     "face": "poster",
+     "col": "ink",
+     "lines": 2
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 300,
+     "w": 360,
+     "h": 150
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "lake-palace",
+  "lake-gold",
+  "lake-haveli"
+ ]
+}

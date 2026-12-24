@@ -5,6 +5,7 @@
  *    is a new build, so activating its worker deletes every older shell cache.
  *  - Sample thumbnails (samples/thumb/*, named with a content hash): cache first in one long-lived cache, so a repeat
  *    visit costs nothing. Files no longer in this build are pruned when the worker activates.
+ *  - Faces only designs use (fonts/design/*, a new name when a file changes): cache first, fetched when a design first draws with one.
  *  - Trending ranking (trending/v1.json, rewritten daily): network first, like pages, so a new day shows up at once.
  *  - Everything else (full-size samples, fonts, face-finder files) goes straight to the network and the browser's own cache.
  * The build id and the thumbnail list below are filled in by the build (vite.config.ts). Under `vite dev` this file is not used.
@@ -13,6 +14,7 @@ const BUILD = '__BUILD__';
 const THUMBS = __THUMBS__;
 const SHELL = 'postique-shell-' + BUILD;
 const SAMPLES = 'postique-samples';
+const FACES = 'postique-faces';
 // The folder this worker lives in (`/Postique/` on GitHub Pages), so paths work at any address.
 const SCOPE = new URL(self.registration.scope).pathname;
 
@@ -65,5 +67,6 @@ self.addEventListener('fetch', (event) => {
   const rel = url.pathname.slice(SCOPE.length);
   if (req.mode === 'navigate' || rel === 'trending/v1.json') event.respondWith(networkFirst(req));
   else if (rel.startsWith('samples/thumb/')) event.respondWith(cacheFirst(req, SAMPLES));
+  else if (rel.startsWith('fonts/design/')) event.respondWith(cacheFirst(req, FACES));
   else if (rel.startsWith('assets/')) event.respondWith(cacheFirst(req, SHELL));
 });

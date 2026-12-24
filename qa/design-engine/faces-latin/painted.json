@@ -1,0 +1,115 @@
+{
+ "schema": 1,
+ "id": "d-try-painted",
+ "name": "Try painted",
+ "nameHi": "painted",
+ "about": "any",
+ "paper": "#0F3D31",
+ "ink": "#FBEFD2",
+ "accent": "#FBEFD2",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "Ghar wali\nbiryani",
+      "hinglish": "Ghar wali\nbiryani",
+      "hindi": "Ghar wali\nbiryani"
+     },
+     "x": 20,
+     "y": 425,
+     "w": 320,
+     "size": 84,
+     "face": "painted",
+     "col": "#FFF6E6",
+     "lines": 2,
+     "up": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "mid",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "Bas ek\naur plate",
+      "hinglish": "Bas ek\naur plate",
+      "hindi": "Bas ek\naur plate"
+     },
+     "x": 20,
+     "y": 110,
+     "w": 320,
+     "size": 92,
+     "face": "painted",
+     "col": "ink",
+     "lines": 2
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 130,
+     "y": 228,
+     "w": 230,
+     "h": 222
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "bye",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "Phir\nmilenge!",
+      "hinglish": "Phir\nmilenge!",
+      "hindi": "Phir\nmilenge!"
+     },
+     "x": 20,
+     "y": 200,
+     "w": 320,
+     "size": 96,
+     "face": "painted",
+     "col": "ink",
+     "lines": 2
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 300,
+     "w": 360,
+     "h": 150
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "biryani",
+  "bowl-masala",
+  "bowl-kaju"
+ ]
+}

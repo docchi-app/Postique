@@ -76,6 +76,8 @@ export const TILE_OUT_H = 1440 * IMG_SCALE;
  * the last post lands top-left on a profile.
  */
 export async function exportImages(input: RenderInput, onProgress: (p: number) => void = () => {}): Promise<Exported[]> {
+  // Every way of saving comes through here: a design's own faces are in, or no file is made.
+  await input.template.ready?.(input.text);
   const base = `postique-${slug(input.template.name)}`;
   if (isPuzzle(input.template)) {
     const cols = input.template.puzzle?.cols ?? 3;
@@ -971,6 +973,8 @@ async function recordRealtime(
 /** Records the template playing in real time. Takes as long as the video itself. */
 /** `music`: a song, where to start and its volume; the Reel is saved with that section as sound (`Exported.audio` says what the file really holds). */
 export async function exportVideo(input: RenderInput, onProgress: (p: number) => void, music?: Music, opts?: SaveOpts): Promise<Exported> {
+  // Every way of saving comes through here: a design's own faces are in, or no file is made.
+  await input.template.ready?.(input.text);
   const c = document.createElement('canvas');
   c.width = OUT_W;
   c.height = OUT_H;

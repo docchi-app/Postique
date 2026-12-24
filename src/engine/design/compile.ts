@@ -7,6 +7,7 @@ import type { SampleId } from '../samples.data';
 import { UNIT } from '../../templates/wave5/strip-b';
 import { STILL_TIME } from '../render';
 import { hindiReady } from './hindi';
+import { ownReady } from './latin';
 import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf, widened } from './parts';
 import { clearJoins, nearOf } from './clear';
 import { areaOf, pullBack, type Neighbour } from './pull';
@@ -217,5 +218,5 @@ export function compileDesign(d: Design): Template {
   const other = plainDesign(d);
   let plainTpl: Template | undefined;
   const plain = other ? () => (plainTpl ??= asPlain(compileDesign(other))) : undefined;
-  return { ...t, design: { about: d.about, paper: d.paper, needs, ...(plain ? { plain } : {}) }, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
+  return { ...t, design: { about: d.about, paper: d.paper, needs, ...(plain ? { plain } : {}) }, ready: (text) => Promise.all([ownReady(words), Object.values(text).some(isDevanagari) ? hindiReady(words) : undefined]) };
 }
