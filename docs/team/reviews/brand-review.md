@@ -52,3 +52,11 @@ The green slide flies halfway to the button, then the screen cuts to black, the 
 
 ## Not checked
 Real phones. The launch frame on old WebViews. Real app to background during the opening. Real share-in, and notification tap beyond CI's mode "skip". Reload and Back to Home by browser navigation. The slow video path (`qa/slowcancel.mjs`), a full 10 s video on this build, memory during export. Loaders at 360x640. Website update over an old service worker.
+
+## Added: fix/launch-ci @ 964eaf0c (cards wait for the launch frame)
+**This diff: GO. M1 is NOT fixed by it** (fake PQLaunch, real draft: broken 3 of 3), so the verdict on the release stays NO-GO.
+- Can the cards wait forever? No case found. `src/platform/launch.ts` ends the wait after 1.5 s at the latest, by a timer that needs no event and no animation frame. Without PQLaunch, or with one without mode(), there is no wait.
+- Cards drawn in all 12 cases in Chromium: website, old APK, play, launch frame never gone, gone after 5 s, mode skip and never gone, reduced motion, font CSS refused, font files hanging, no animation frames, reload, page left and Back. Latest 2.8 s (font files hanging, its own 2.5 s limit), else at most 1.95 s.
+- It explains S2's API 34 case: Home's cards in one long task before the first frame was handed over. Whether the emulator is green now: not seen here.
+- LATER: if the frame is not handed over within 1.5 s, the long task starts under it and the old hold can come back.
+- For "page left and Back", whether Chromium used its page cache or loaded again was not checked.
