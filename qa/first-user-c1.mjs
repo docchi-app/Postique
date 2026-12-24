@@ -113,6 +113,23 @@ for (const [lang, w, h] of [['en', 390, 844], ['hi', 360, 640]]) {
     await shot('ba-typed');
   });
 }
+// 10: Festival Words opens on the greeting, and the chosen line is on screen and marked
+for (const [lang, w, h] of [['en', 390, 844], ['hi', 360, 640]]) {
+  await run('10 fest', { job: 'cr-fest', fmt: 'feed45', lang, w, h }, async (p, shot) => {
+    await p.locator('.v2 button', { hasText: lang === 'en' ? 'Words' : 'शब्द' }).first().click();
+    await p.waitForTimeout(900);
+    const r = await p.evaluate(() => {
+      const first = document.querySelector('.fields [data-key]')?.getAttribute('data-key');
+      const row = document.querySelector('.fields .cr-phr');
+      const on = row?.querySelector('.on')?.getBoundingClientRect();
+      const a = row?.getBoundingClientRect();
+      return { first, seen: !!on && on.left >= a.left - 1 && on.right <= a.right + 1 };
+    });
+    ok(`10 ${lang} greeting is first (${r.first})`, r.first === 'greet');
+    ok(`10 ${lang} the chosen greeting is marked and on screen`, r.seen);
+    await shot('fest-words');
+  });
+}
 await browser.close();
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);

@@ -110,7 +110,9 @@ function wordFields(d: Draft) {
   const noOrder = !!d.tpl.seq && !(d.tpl.seq.tailBox?.(d.text) ?? d.tpl.seq.tail.length);
   const own = (k: string) => k.includes('.') || k === 'name' || k === 'price';
   const kept = all.filter((f) => !(noOrder && /^(ot|o\ds?)$/.test(f.key)));
-  return [...kept.filter((f) => own(f.key)), ...kept.filter((f) => !own(f.key))];
+  const list = [...kept.filter((f) => own(f.key)), ...kept.filter((f) => !own(f.key))];
+  // a festival post is its greeting: that box comes first
+  return d.creator.job === 'cr-fest' ? [...list.filter((f) => f.key === 'greet'), ...list.filter((f) => f.key !== 'greet')] : list;
 }
 
 export type Draft = {
