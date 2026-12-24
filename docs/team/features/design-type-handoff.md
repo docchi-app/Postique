@@ -1,35 +1,31 @@
-# Slice D (faces): handoff, 2026-12-24
-Branch `feat/design-type`, from main 455b7f4f. Stopped at the token limit: **not finished, do not merge**.
+# Slice D (faces): state, 2026-12-24
+Branch `feat/design-type`, from main 455b7f4f. Faces finished; not merged. Picture: `../research/design-thinking/faces-words.jpg` (engine drawings on top, comparisons below).
 
-## Picked (picture: `../research/design-thinking/faces-compared.jpg`)
-| Face | Font | KB | Why |
+## Final faces (52 KB in all, each fetched only when used)
+| `face` | Font | KB | Used by |
 |---|---|---|---|
-| `poster` | Gloock | 24 | high contrast, own ₹, lining digits, tall for its width |
-| `narrow` | Anton, own file | 15 | tallest letters for the width, own ₹ |
-| `painted` | Shrikhand | 16 | truck-art brush, no other face is near it, own ₹ |
+| `poster` | Gloock | 24 | A all words; F the name |
+| `narrow` | Anton, own file | 15 | D |
+| `finger` | Nanum Pen, cut down, renamed Postique Finger (its name is reserved) | 12 | E title |
 
-Not picked: Abril, DM Serif, Bodoni Moda, League Gothic, Caprasimo and Bowlby have no ₹ (Abril and Bowlby also reserve their names). Playfair 900: old-style digits, reserved name. Rozha: wide gaps in Latin. Yatra: thin, near today's hand. Alfa Slab: heavy but plain. Unbounded: so wide that titles come out small.
-Seen: in Gloock ₹ touches a following 1; Anton needs line 1.08.
+F's letter lines: today's Instrument Serif italic, no new file. Shrikhand dropped.
+Compared: A Instrument Serif, DM Serif, Playfair, Bodoni Moda, Abril. F Newsreader, IM Fell, EB Garamond, Libre Caslon, Cormorant, Playfair. E Caveat (letters close and join when thickened), Reenie Beanie, Covered By Your Grace, Gaegu, Shadows Into Light, Kalam, Patrick Hand, Just Me Again, Gochi.
 
-## Built
-- `src/engine/design/latin.ts`: load on first use, word left out while loading, stand-in on screen only if the file failed, `ownReady` rejects so a save stops. Hooked in parts, compile (`ready`), validate, hindi (`redrawn`), types.
-- `export.ts` and `drafts/snap.ts` wait for `template.ready`. `public/sw.js` keeps `fonts/design/*` for offline. Files and `OFL.txt` in `public/fonts/design`.
+## Differences from the briefs
+- A's title at 76 is about 213 wide, under the 252 rule: use 92. E's title fits at about 126, not 150.
+- `track` in the format starts at 0: A's −0.02 cannot be written yet.
+- Thickening letters is not in the format on this branch; the thickened pictures are plain canvas, not the engine.
+
+## Why latin.mjs hung
+`./show` meant `show.mjs` (Vite tries .mjs first), which brought Vite itself into the page; and the page lacked `/@vite/client`, which sets the build's constants. Page errors are now printed.
 
 ## Checked
-- `old.mjs` against main: 147 rows, 0 differ. Run BEFORE the last edits (validate.ts letters check, show.ts waits for `ready`): run again.
-- `tsc` printed no errors.
+- latin.mjs: valid, screen, saved, no save when the file is blocked, same with the network off, nothing fetched before use.
+- old.mjs against 455b7f4f: 147 rows, 0 differ. tsc, build, build:native pass.
+- Real build with its service worker: start-up asks for no design file. `sw.js` now also keeps Google Fonts (list: network first; files: cache first). With the browser's cache emptied and no network, Unbounded 700, Space Mono 400/700, the page's other faces and a used design face all load.
 
-## NOT checked, and what is left
-1. `node qa/design-engine/latin.mjs docs/team/research/design-thinking` has never passed: `window.latin` did not appear in 60 s, cause not looked into (page errors are not printed; try `page.on('pageerror')`; first suspect: importing `draw` from `show.ts` in this page). So the new faces have NOT been seen drawn by the engine, on screen or saved, nor offline.
-2. Offline through the real service worker, start-up downloads in a real build, the Android build (`npm run build:native`), `npm run build`: none run.
-3. The real app screens (editor, Home cards, a type style picked over a new face): not looked at.
-4. `docs/team/features/design-page.md`: not written. Sources: spec L4, study B2 to B6, `../research/taste.md`, the frontend-design skill. Type table there needs the three faces above, sizes and pairs.
-5. L1 (`hindi` optional for new designs) is not done: validate.ts still demands it. Decide which slice does it.
-
-## New needs from lead 17 (after the picks; read `design-proof-briefs.md` on main)
-Report to session_01DKV8rivbMZzKLY4cRrMMwS. At most 3 new faces, none where one we have is as good. Test on "Out / all day", "Papa," with "you never / ask, so.", "still / raining".
-- A, high-contrast poster serif: Gloock is the candidate, not yet drawn on these words.
-- F, its italic or an old-style serif with italic: open. Gloock has no italic here and `latin.ts` never slants. Compare with today's Instrument Serif italic first.
-- E, finger-writing hand at about 150, thickened: open. Compare with Caveat 700 first. Shrikhand is not this voice.
-- D uses Anton, which `feat/design-ink` opens to designs: `narrow` here is then a double. Keep one. The page's Anton comes from Google Fonts, so check it offline and in the Android app before dropping this file.
-- `painted` (Shrikhand) is asked for by none of the six: likely drop.
+## Missing
+- **Android: Unbounded and Space Mono are not in the build.** Like all page faces they come from Google Fonts, and the app has no service worker. A first start without network draws stand-ins, and later ones depend on the WebView's cache. Fix: put the page's fonts in the app build (more files than this slice was allowed). The three faces above are in the build.
+- On the website they work offline from the second visit: the worker is not there yet when the first page load asks for fonts.
+- Not looked at: the app's own screens (editor, Home cards, a type style over a new face), a real phone, the merge with main or with feat/design-ink.
+- `hindi` optional: feat/design-thread.

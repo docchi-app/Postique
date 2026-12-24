@@ -5,7 +5,7 @@ import type { Design } from '../../src/engine/design/types';
 import { exportImages } from '../../src/engine/export';
 import { fontsReady } from '../../src/engine/fonts';
 import { renderFrame, STILL_TIME } from '../../src/engine/render';
-import { draw } from './show';
+import { draw } from './show.ts'; // with .ts: './show' is show.mjs, which brings Vite into the page
 
 const hash = async (b: ArrayBuffer) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', b))].slice(0, 6).map((x) => x.toString(16)).join('');
 const pics = new Map<string, Awaited<ReturnType<typeof draw>>['input']>();
@@ -25,6 +25,13 @@ Object.assign(window, { latin: {
   },
   screen: async (id: string) => hash(px(id).getContext('2d')!.getImageData(0, 0, 1080, 450).data.buffer as ArrayBuffer),
   shot: (id: string) => px(id).toDataURL('image/jpeg', 0.85),
+  /** The first saved picture, to look at. */
+  async file(id: string) {
+    const r = new FileReader();
+    r.readAsDataURL((await exportImages(pics.get(id)!))[0].blob);
+    await new Promise((done) => (r.onload = done));
+    return r.result as string;
+  },
   async save(id: string) {
     try {
       const out = await exportImages(pics.get(id)!);

@@ -2,9 +2,9 @@ Latin display faces for designs (src/engine/design/latin.ts), all under the SIL 
 
 Gloock: Copyright 2022 The Gloock Project Authors (https://github.com/duartp/gloock)
 Anton: Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
-Shrikhand: Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)
+Postique Finger, made from Nanum Pen: Copyright (c) 2010, NHN Corporation (http://www.nhncorp.com), with Reserved Font Name Nanum, Naver Nanum, NanumGothic, Naver NanumGothic, NanumMyeongjo, Naver NanumMyeongjo, NanumBrush, Naver NanumBrush, NanumPen, Naver NanumPen.
 
-(The lines above are each font file's own copyright record, name ID 0. None has a Reserved Font Name.)
+(The lines above are each font file's own copyright record, name ID 0. Nanum Pen has a Reserved Font Name, so our cut-down file is called Postique Finger.)
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

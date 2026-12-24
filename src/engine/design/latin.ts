@@ -1,9 +1,10 @@
 /*
- * Big Latin faces only a design uses: `poster` (Gloock), `narrow` (Anton), `painted` (Shrikhand). One weight each, in public/fonts/design
+ * Big Latin faces only a design uses: `poster` (Gloock), `narrow` (Anton), `finger` (Nanum Pen, letters as a fingertip writes them). One weight each, in public/fonts/design
  * (SIL OFL, see OFL.txt there), fetched the first time a design draws or saves a word in one. A file's name changes when the file does: public/sw.js keeps them for good.
  * Until the file is in, the word is left out; if it cannot be had, the screen shows a stand-in, and a save stops with an error.
  */
 import { styledFont } from '../typestyle';
+import { HAND } from '../../templates/fonts';
 import { redrawn } from './hindi';
 import type { WordPart } from './types';
 
@@ -11,7 +12,7 @@ import type { WordPart } from './types';
 const OWN = {
   poster: { file: 'gloock-1', family: 'Design Gloock', rest: '"Anek Devanagari", Georgia, serif', lead: 1 },
   narrow: { file: 'anton-1', family: 'Design Anton', rest: '"Anek Devanagari", Impact, sans-serif', lead: 1.08 },
-  painted: { file: 'shrikhand-1', family: 'Design Shrikhand', rest: '"Anek Devanagari", Georgia, serif', lead: 1.02 },
+  finger: { file: 'finger-1', family: 'Design Finger', rest: HAND, lead: 0.8 },
 };
 export type OwnFace = keyof typeof OWN;
 export const isOwn = (face: WordPart['face']): face is OwnFace => face in OWN;
@@ -72,4 +73,7 @@ export async function ownReady(words: WordPart[]): Promise<void> {
 }
 
 /** Letters the files do not hold, for the check of a new design's words. */
-export const notHeld = (s: string) => [...new Set(s.match(/[^\n\x20-\x7e\xa0-\xffıŒœ‐-―‘-„†-•…‰′″‹›⁄€₹™−]/gu) ?? [])];
+const LETTERS = /[^\n\x20-\x7e\xa0-\xffıŒœ‐-―‘-„†-•…‰′″‹›⁄€₹™−]/gu;
+/** The finger face has no accents, ₹, long dash or three-dot sign. */
+const FINGER = /[^\n\x20-\x7e¢£¥§©°±¶×÷‘’“”†‡‰™]/gu;
+export const notHeld = (face: OwnFace, s: string) => [...new Set(s.match(face === 'finger' ? FINGER : LETTERS) ?? [])];

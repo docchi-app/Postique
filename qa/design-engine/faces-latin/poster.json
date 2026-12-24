@@ -4,21 +4,12 @@
  "name": "Try poster",
  "nameHi": "poster",
  "about": "any",
- "paper": "#E7E3D6",
- "ink": "#26352E",
- "accent": "#26352E",
+ "paper": "#C9D5DC",
+ "ink": "#17305A",
+ "accent": "#17305A",
  "slides": [
   {
    "parts": [
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 0,
-     "y": 0,
-     "w": 360,
-     "h": 450,
-     "shade": "foot"
-    },
     {
      "kind": "word",
      "key": "title",
@@ -27,18 +18,26 @@
       "शब्द"
      ],
      "text": {
-      "en": "Lake\nPalace",
-      "hinglish": "Lake\nPalace",
-      "hindi": "Lake\nPalace"
+      "en": "Out\nall day",
+      "hinglish": "Out\nall day",
+      "hindi": "Out\nall day"
      },
-     "x": 20,
-     "y": 425,
-     "w": 320,
-     "size": 84,
+     "x": 24,
+     "y": 96,
+     "w": 312,
+     "size": 92,
      "face": "poster",
-     "col": "#FFF6E6",
+     "col": "#33202A",
      "lines": 2,
-     "up": true
+     "lead": 0.88
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 240,
+     "w": 360,
+     "h": 210
     }
    ]
   },
@@ -52,33 +51,84 @@
       "शब्द"
      ],
      "text": {
-      "en": "Shaadi\nkal hai",
-      "hinglish": "Shaadi\nkal hai",
-      "hindi": "Shaadi\nkal hai"
+      "en": "Papa,",
+      "hinglish": "Papa,",
+      "hindi": "Papa,"
      },
-     "x": 20,
-     "y": 110,
-     "w": 320,
-     "size": 92,
+     "x": 24,
+     "y": 396,
+     "w": 312,
+     "size": 104,
      "face": "poster",
      "col": "ink",
-     "lines": 2
+     "lines": 1
+    },
+    {
+     "kind": "word",
+     "key": "letter",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "you never\nask, so.",
+      "hinglish": "you never\nask, so.",
+      "hindi": "you never\nask, so."
+     },
+     "x": 24,
+     "y": 270,
+     "w": 312,
+     "size": 32,
+     "face": "serif",
+     "col": "ink",
+     "lines": 2,
+     "italic": true,
+     "lead": 1.05
     },
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 130,
-     "y": 228,
-     "w": 230,
-     "h": 222
+     "x": 60,
+     "y": 0,
+     "w": 300,
+     "h": 220
     }
    ]
   },
   {
    "parts": [
     {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 250
+    },
+    {
      "kind": "word",
      "key": "bye",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "we left\naround seven",
+      "hinglish": "we left\naround seven",
+      "hindi": "we left\naround seven"
+     },
+     "x": 24,
+     "y": 330,
+     "w": 312,
+     "size": 40,
+     "face": "poster",
+     "col": "ink",
+     "lines": 2,
+     "lead": 0.95
+    },
+    {
+     "kind": "word",
+     "key": "count",
      "label": [
       "Words",
       "शब्द"
@@ -88,21 +138,13 @@
       "hinglish": "₹1,240",
       "hindi": "₹1,240"
      },
-     "x": 20,
-     "y": 200,
-     "w": 320,
-     "size": 96,
+     "x": 24,
+     "y": 420,
+     "w": 312,
+     "size": 30,
      "face": "poster",
      "col": "ink",
-     "lines": 2
-    },
-    {
-     "kind": "photo",
-     "frame": "thin",
-     "x": 0,
-     "y": 300,
-     "w": 360,
-     "h": 150
+     "lines": 1
     }
    ]
   }

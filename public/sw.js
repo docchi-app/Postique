@@ -7,7 +7,8 @@
  *    visit costs nothing. Files no longer in this build are pruned when the worker activates.
  *  - Faces only designs use (fonts/design/*, a new name when a file changes): cache first, fetched when a design first draws with one.
  *  - Trending ranking (trending/v1.json, rewritten daily): network first, like pages, so a new day shows up at once.
- *  - Everything else (full-size samples, fonts, face-finder files) goes straight to the network and the browser's own cache.
+ *  - Google Fonts (index.html and type styles): the font files cache first, the list of them network first, so the page's faces also work offline.
+ *  - Everything else (full-size samples, face-finder files) goes straight to the network and the browser's own cache.
  * The build id and the thumbnail list below are filled in by the build (vite.config.ts). Under `vite dev` this file is not used.
  */
 const BUILD = '__BUILD__';
@@ -59,10 +60,26 @@ async function cacheFirst(req, name) {
   return res;
 }
 
+async function fontList(req) {
+  const cache = await caches.open(FACES);
+  try {
+    // Asked for with CORS: the page's own <link> would give an answer that cannot be checked before it is kept.
+    const res = await fetch(req.url, { mode: 'cors', credentials: 'omit' });
+    if (res.ok) cache.put(req.url, res.clone());
+    return res;
+  } catch (err) {
+    const hit = await cache.match(req.url);
+    if (hit) return hit;
+    throw err;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.hostname === 'fonts.gstatic.com') return event.respondWith(cacheFirst(req, FACES));
+  if (url.hostname === 'fonts.googleapis.com') return event.respondWith(fontList(req));
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return;
   const rel = url.pathname.slice(SCOPE.length);
   if (req.mode === 'navigate' || rel === 'trending/v1.json') event.respondWith(networkFirst(req));
