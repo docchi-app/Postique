@@ -14,6 +14,12 @@ Status: lead's decisions below win over the text after them. Design DA runs besi
 - L5 Slices A and B are one session, one after the other (same files). Slice C and D beside it. Slice E waits for the owner's yes to the proof.
 - L6 F (the proof) starts when A and B are in, two sessions with 3 designs each, both judged by a third that did not draw them.
 
+- L7 (lead 17, 25 Dec) Design DA's `design-proof-briefs.md` accepted: it replaces "Proof set" below and changes two rules here. Three proofs dropped (Sunday line, 8:14 local, steel shelf), One shore redrawn. The six: A Out all day, B One more light, C Weekend itemised, D House full, E Still raining, F Inland letter. **E, D and F are drawn first.**
+  - Ground photo = an extra optional slot, outside the photo count; empty = the drawn ground.
+  - Once per post a join may carry only the ground. Lookalike also compares with `w5-*` and `w3-*`. The 110 px cover check is done in a grid of 8 other posts.
+  - Every design is tested on the 4 ugly sets (3 photos; all upright; all selfies and groups; yellow indoor). A set that fails stops that design.
+  - Who builds the format gaps: feat/design-ink = 1 clear shape in fog, 2 ink print, 5 join part, 9 stamp and torn edge, 10 faces open to designs. feat/design-ground = ground, 6 optional slot, 7 ink by background. feat/design-thread = thread (slack wire). Later: 3, 4, 8. `hang`, `holes` and photos standing on a band wait.
+
 ## What must be gained (B7)
 | # | Gain | Files | Risk to frozen designs | Cost |
 |---|---|---|---|---|
