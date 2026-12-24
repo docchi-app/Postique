@@ -2414,6 +2414,15 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
           >
             {t2.replace}
           </button>
+          {/* Remove and Swap before the crop control: both are on screen without sliding. */}
+          <button className="chip danger" onClick={() => removePhoto(sel)}>
+            {t2.remove}
+          </button>
+          {d.raw.length > 1 && (
+            <button className="chip" onClick={() => swap(sel, order[(order.indexOf(sel) + 1) % order.length])}>
+              ⇄ {s.swap}
+            </button>
+          )}
           {moved && (
             <button className="chip put-back" onClick={putBack}>
               {t2.putBack}
@@ -2431,16 +2440,6 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
             ]}
             onChange={(v) => setBias(sel, v)}
           />
-          {d.raw.length > 1 && (
-            <button className="chip" onClick={() => swap(sel, order[(order.indexOf(sel) + 1) % order.length])}>
-              ⇄ {s.swap}
-            </button>
-          )}
-          {(
-            <button className="chip danger" onClick={() => removePhoto(sel)}>
-              {t2.remove}
-            </button>
-          )}
         </div>
       )}
       {/* With a photo chosen its own actions take this place: both rows do not fit in the half sheet. */}

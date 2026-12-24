@@ -105,6 +105,30 @@ tests[2] = async () => {
       });
 };
 
+/* #7 "Remove" in the photo tools is on screen without sliding. */
+tests[7] = async () => {
+  for (const vp of [{ w: 360, h: 640 }, { w: 390, h: 844 }])
+    for (const lang of langs)
+      await run({ ...vp, lang }, async (page) => {
+        await startWith(page, 3);
+        await openPhoto(page, 0);
+        const boxes = await page.evaluate(() => [...document.querySelectorAll('.h-actions > .chip')].map((e) => {
+          const r = e.getBoundingClientRect();
+          return { t: e.textContent, l: r.left, r: r.right, h: r.height };
+        }));
+        const rm = boxes.find((b) => /Remove|हटाएँ/.test(b.t));
+        check(`#7 Remove on screen ${vp.w} ${lang}`, !!rm && rm.l >= 0 && rm.r <= vp.w - 8 && rm.h >= 40, JSON.stringify(rm && [Math.round(rm.l), Math.round(rm.r), rm.h]));
+      });
+};
+
+/** Opens the Photos tool and chooses the n-th photo of the tray. */
+async function openPhoto(page, n) {
+  if (!(await page.locator('.h-thumb:not(.spare)').first().isVisible().catch(() => false))) await page.locator('.v2-bar .v2-tool').first().click();
+  await pause(page);
+  await page.locator('.h-thumb:not(.spare)').nth(n).click();
+  await pause(page);
+}
+
 for (const [k, t] of Object.entries(tests)) if (!only.length || only.includes(k)) await t().catch((e) => check(`#${k} ran`, false, String(e).split('\n')[0]));
 console.log(`\n${st.n - st.bad}/${st.n} passed`);
 process.exit(st.bad ? 1 : 0);
