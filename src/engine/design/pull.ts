@@ -5,7 +5,7 @@
  * stops where it covers neither, or, where there is no such place, it is made smaller to fit. Where no size fits either, it is cut
  * at the edge of its slide.
  */
-import { MIN_WORD, isSmall, type FreePart, type WordPart } from './types';
+import { MIN_WORD, isSmall, type Beside, type FreePart, type WordPart } from './types';
 
 export type Area = { x0: number; y0: number; x1: number; y1: number };
 export const meet = (a: Area, b: Area) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
@@ -73,6 +73,16 @@ const [SMALL, GAP] = [0.6, 10];
 /** A photo cut at the edge of its slide keeps at least this width. */
 const NARROW = 48;
 
+/** The parts in the places their `beside` gives for new neighbours; the same list when none has any. */
+export function besideNew(parts: FreePart[], prev: boolean, next: boolean): FreePart[] {
+  const placesOf = (p: FreePart): Beside | undefined => ('beside' in p ? p.beside : undefined);
+  if (!(prev || next) || !parts.some(placesOf)) return parts;
+  return parts.map((p) => {
+    const b = placesOf(p);
+    return b ? ({ ...p, ...(prev && b.prev), ...(next && b.next), ...(prev && next && b.both) } as FreePart) : p;
+  });
+}
+
 /** A slide as a neighbour: its place in the design, and its parts with shortcuts opened. */
 export type Neighbour = { at: number; parts: FreePart[]; /** The design's `pulledClear`. */ clear?: boolean };
 
@@ -92,7 +102,11 @@ export function pullBack(at: number, parts: FreePart[], prev?: Neighbour, next?:
 
 /** The parts of design slide `at`, between the neighbours it has now, in the same order. */
 function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour): FreePart[] {
-  let out = parts;
+  const [newPrev, newNext] = [!!prev && prev.at !== at - 1, !!next && next.at !== at + 1];
+  let out = besideNew(parts, newPrev, newNext);
+  // They stand in their own places for a new neighbour too, on the side that is seen from here.
+  if (newPrev) prev = { ...prev!, parts: besideNew(prev!.parts, false, true) };
+  if (newNext) next = { ...next!, parts: besideNew(next!.parts, true, false) };
   for (const [side, other, far] of [[-1, prev, next], [1, next, prev]] as const) {
     // The neighbour it was drawn with: as the designer made it.
     if (!other || other.at === at + side) continue;

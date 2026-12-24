@@ -15,6 +15,12 @@ export type Three = { en: string; hinglish: string; hindi: string };
 export type Wide = Partial<Record<'x' | 'y' | 'w' | 'h' | 'size' | 'hindi', number>> & { ink?: [up: number, down: number] };
 /** Width ÷ height from which a photo counts as wide. */
 export const WIDE = 1.15;
+/**
+ * Carousels: where a part stands instead when the slide before (`prev`) or after (`next`) is not the one it was drawn beside, because the person
+ * added or removed one. `both`: with both neighbours changed, on top of the other two. The end of a design uses `prev`, its cover `next`.
+ */
+export type Place = Partial<Record<'x' | 'y' | 'w' | 'h' | 'rot', number>> & Pick<Rip, 'ripCorner'>;
+export type Beside = { prev?: Place; next?: Place; both?: Place };
 export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
 
 /** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. circle: a square box. stamp: a postage stamp's punched white edge. arch: a window with a flat foot. */
@@ -22,6 +28,10 @@ export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth' | 'circle' |
 /** `rip` and `ripCorner` (edge.ts): `thin` and `full` only, torn with the bare paper showing. */
 export type PhotoPart = Box & Rip & {
   kind: 'photo';
+  /** Other values beside a new neighbour: see `Beside`. */
+  beside?: Beside;
+  /** A dull, yellow or dark photo is brought up to a clean white and black (ink.ts). A photo that has both stays as it is. */
+  lift?: boolean;
   frame: Frame;
   /** `circle` and `arch` only: a white paper edge, with a print's shadow. */
   edge?: boolean;
@@ -62,11 +72,13 @@ export type PhotoPart = Box & Rip & {
   z?: number;
 };
 /** Colour or paper laid on the slide, under the prints. `over`: among the prints instead (a card on a photo). `shadow`: a soft edge shadow. */
-export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Pasted on: the paper buckles (paste.ts). */ pasted?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; /** As for a photo. */ set?: number; z?: number };
+export type SheetPart = Box & { kind: 'sheet'; /** As for a photo. */ beside?: Beside; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Pasted on: the paper buckles (paste.ts). */ pasted?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; /** As for a photo. */ set?: number; z?: number };
 export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
 export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
 export type WordPart = {
   kind: 'word';
+  /** As for a photo: `x`, `y` and `w` only. */
+  beside?: Beside;
   /** Unique on its slide. A middle slide's word is stored as `b3.title`; cover and end words keep a plain key, so those two must differ. */
   key: string;
   label?: [en: string, hi: string];

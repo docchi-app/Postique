@@ -48,14 +48,37 @@ function screen(px: Uint8ClampedArray, w: number, h: number, curve: Float32Array
     }
 }
 
-type Print = Pick<PhotoPart, 'ink' | 'tint' | 'bw' | 'onto' | 'pasted'>;
+/** How much of the way a dull photo is brought to a clean white and black, and how dull (its light end in the weakest colour, and its dark end) it must be. */
+const [LIFT, DULL, GREY] = [0.8, 225, 40];
+/** Each colour stretched on its own, so a yellow room loses its yellow; a photo with a clean white and black gets no tables. */
+function liftOf(px: Uint8ClampedArray): Uint8ClampedArray[] | undefined {
+  const ends = [0, 1, 2].map((k) => {
+    const count = new Uint32Array(256);
+    let n = 0;
+    for (let i = k; i < px.length; i += 28, n++) count[px[i]]++;
+    const at = (share: number) => {
+      let sum = 0;
+      for (let v = 0; v < 256; v++) if ((sum += count[v]) >= n * share) return v;
+      return 255;
+    };
+    return [at(0.01), at(0.98)];
+  });
+  if (Math.min(...ends.map((e) => e[1])) >= DULL && Math.min(...ends.map((e) => e[0])) <= GREY) return undefined;
+  return ends.map(([lo, hi]) => {
+    // A night or a plain wall is not torn apart into noise.
+    const room = Math.max(120, hi - lo);
+    return Uint8ClampedArray.from({ length: 256 }, (_, v) => v + (6 + ((v - lo) / room) * 244 - v) * LIFT);
+  });
+}
+
+type Print = Pick<PhotoPart, 'lift' | 'ink' | 'tint' | 'bw' | 'onto' | 'pasted'>;
 /** Does this photo need a recoloured copy? */
-export const isInked = (p: Print) => !!(p.ink || p.tint || (p.onto && p.bw));
+export const isInked = (p: Print) => !!(p.lift || p.ink || p.tint || (p.onto && p.bw));
 
 /** The photo as printed: `ink` (two colours), or grey (`bw` with `onto`), then `tint` over it. */
 export function inked(img: Img | undefined, p: Print): Img | undefined {
   if (!img || img.ph || !isInked(p)) return img;
-  const key = JSON.stringify([p.ink, p.tint, !p.ink && p.onto && p.bw, ...(p.pasted ? ['screen'] : [])]);
+  const key = JSON.stringify([p.ink, p.tint, !p.ink && p.onto && p.bw, ...(p.pasted ? ['screen'] : []), ...(p.lift ? ['lift'] : [])]);
   let copies = kept.get(img.el as object);
   if (!copies) kept.set(img.el as object, (copies = new Map()));
   let c = copies.get(key);
@@ -69,6 +92,14 @@ export function inked(img: Img | undefined, p: Print): Img | undefined {
     [c.width, c.height] = [Math.max(1, Math.round(ew * s)), Math.max(1, Math.round(eh * s))];
     const g = c.getContext('2d', { willReadFrequently: true })!;
     g.drawImage(img.el, 0, 0, c.width, c.height);
+    if (p.lift) {
+      const d = g.getImageData(0, 0, c.width, c.height);
+      const tables = liftOf(d.data);
+      if (tables) {
+        for (let i = 0; i < d.data.length; i += 4) for (let k = 0; k < 3; k++) d.data[i + k] = tables[k][d.data[i + k]];
+        g.putImageData(d, 0, 0);
+      }
+    }
     if (p.ink || (p.onto && p.bw)) {
       const [dark, light] = (p.ink ?? ['#000000', '#ffffff']).map(rgb);
       const d = g.getImageData(0, 0, c.width, c.height);

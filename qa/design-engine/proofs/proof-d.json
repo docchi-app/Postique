@@ -181,7 +181,27 @@
       2,
       8
      ],
-     "rot": -0.006
+     "rot": -0.006,
+     "beside": {
+      "prev": {
+       "x": 34,
+       "w": 522
+      },
+      "next": {
+       "y": -8,
+       "w": 244,
+       "h": 466,
+       "rot": 0,
+       "ripCorner": [
+        "tr",
+        66,
+        "on"
+       ]
+      },
+      "both": {
+       "w": 326
+      }
+     }
     },
     {
      "kind": "sheet",
@@ -194,7 +214,12 @@
      "over": true,
      "shadow": true,
      "pasted": true,
-     "rot": 0.012
+     "rot": 0.012,
+     "beside": {
+      "prev": {
+       "x": 10
+      }
+     }
     },
     {
      "kind": "word",
@@ -209,7 +234,12 @@
      "w": 204,
      "size": 32,
      "face": "narrow",
-     "rot": 0.012
+     "rot": 0.012,
+     "beside": {
+      "prev": {
+       "x": 26
+      }
+     }
     }
    ]
   },
@@ -276,7 +306,13 @@
       66,
       "on"
      ],
-     "rot": -0.018
+     "rot": -0.018,
+     "beside": {
+      "prev": {
+       "x": 5,
+       "w": 373
+      }
+     }
     },
     {
      "kind": "photo",
@@ -300,7 +336,13 @@
       "on"
      ],
      "rot": 0.004,
-     "same": 0
+     "same": 0,
+     "beside": {
+      "prev": {
+       "x": 2,
+       "w": 360
+      }
+     }
     },
     {
      "kind": "sheet",
@@ -340,7 +382,14 @@
      "x": -170,
      "y": 0,
      "w": 530,
-     "h": 450
+     "h": 450,
+     "lift": true,
+     "beside": {
+      "prev": {
+       "x": -160,
+       "w": 520
+      }
+     }
     },
     {
      "kind": "sheet",
@@ -394,6 +443,9 @@
   "selfie-notready",
   "selfie-blink",
   "selfie-pout",
-  "selfie-best"
+  "selfie-best",
+  "selfie-table",
+  "selfie-shout",
+  "selfie-thumb"
  ]
 }
