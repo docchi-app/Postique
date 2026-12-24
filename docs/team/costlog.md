@@ -45,3 +45,4 @@
 - first-time user fixes, Personal part 1 · T2 · sonnet builder $1.9
 - first-time user fixes, Creator c1 part 1 and c2 · T2 · sonnet builders $1.3 and $1.5
 - Customer love, hide a line · T2 · opus builder $2.9
+- first-time user fixes, part 2 for Personal and Creator · T2 · sonnet builders $1.2 and $1.7
