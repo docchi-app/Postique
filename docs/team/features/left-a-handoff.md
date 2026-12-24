@@ -32,3 +32,22 @@ Under load (several suites at once) drafts-last had timeouts and drafts-back sin
 
 ## Verify
 `npm run build && npx vite preview --port 4173`, then `node qa/drafts-last.mjs` and `node qa/swp-open.mjs`, one at a time.
+
+## Builder A2 (24 Dec): this part replaces "Not finished or not checked" above where they differ
+- **A3** (D-119) done, 9f9cf45: at exactly 4 photos, 6 designs; Two days in Udaipur and Just one photo are not offered. `pages.ts`, logic doc, tests.
+- **A1** redone, 8e5ef7f: the message after Another design (and its two failure messages) is on the sheet header's status line; the header's All photos, ↔ and ? step aside for 4 s, as for Undo. None of the three has a button. Start-with-photos posts all have pages, so their "full" sheet is no higher: status line there too. The toast branch for a tall sheet is kept but not reached by them.
+
+| Check (branch unless said) | Result |
+|---|---|
+| Picks, branch against main, 1 to 12 photos, 12 made-up sets each, `rank` and `rankSteps` | identical except at 4; at 4 equal to main minus the two designs, same first pick in all 12 |
+| New test in `arrange.test.mjs` on main | fails (8 designs, not 6) |
+| `again.test` 6, `arrange.test` 25, `pages.test` 7 | pass |
+| `qa/drafts.mjs`, alone | 185 of 185 |
+| `qa/swp-open.mjs` | pass; also with ALL=1 (both sizes in both languages) |
+| `qa/drafts-last.mjs` | 38 of 38 |
+| `tsc -b`, build, trending ids, test:trending, choose, swp-again | exit 0 |
+| Typing, key to drawn card, CPU 4x, 32 keys, 2 runs each | median 104 and 101 ms; main 106 and 101 ms |
+
+- Pictures looked at: the message 360x640 and 390x844, English and Hindi; the chevron-up state once at 360x640.
+- **`qa/drafts-perf.mjs` as committed fails**: it waits for `input[data-key]`, which is not found (all 16 runs error). Not fixed here (outside the brief).
+- Not checked: desktop message by a run; the two failure messages on screen; a real phone; Safari.
