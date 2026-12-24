@@ -33,7 +33,7 @@ import { rowSide, WordTools } from './WordTools';
 import { Preview } from './Preview';
 import { useFiltered } from './useFiltered';
 import { useScrollLock } from './useScrollLock';
-import { haptic, reducedMotion } from './motion';
+import { haptic, reducedMotion, settled } from './motion';
 import { toast } from '../platform/toast';
 import { sameEdit } from '../engine/placed';
 import { useAgain } from './useAgain';
@@ -82,6 +82,21 @@ import { loadCreatorFonts } from '../creator/fonts';
 /** A dragged photo has no named crop: no choice shows as picked. */
 const pickOf = (c: CropPick | undefined) => (c === undefined ? 'auto' : typeof c === 'string' ? c : ('' as CropBias));
 const freshCrop = (d: Draft): CropBias => (d.creator?.job === 'cr-love' ? 'top' : 'auto');
+
+/** Runs `go` when the phone is idle and the way into the editor is over (mounting the panels under it held the picture up for a second on a slow phone). Returns the cancel. */
+function whenIdle(go: () => void, timeout: number, fallback: number) {
+  const w = window as unknown as { requestIdleCallback?: (f: () => void, o: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
+  let off = false;
+  let id = 0;
+  void settled().then(() => {
+    if (!off) id = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout }) : window.setTimeout(go, fallback);
+  });
+  return () => {
+    off = true;
+    if (w.cancelIdleCallback) w.cancelIdleCallback(id);
+    else clearTimeout(id);
+  };
+}
 
 const remembered = new Set<string>();
 function rememberCreatorPhotos(files: File[]) {
@@ -1242,9 +1257,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   // The filter thumbnails are made while the phone is idle after the photos arrive, so Look opens with them ready.
   useEffect(() => {
     if (userCount === 0) return;
-    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
-    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setWarm(true), { timeout: 1500 }) : window.setTimeout(() => setWarm(true), 600);
-    return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
+    return whenIdle(() => setWarm(true), 1500, 600);
   }, [userCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const toolTab = (t: Tool): Tab => (t === 'photos' || t === 'items' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : 'filter');
   // A draft opens on the tool it was left on: its panel's tab goes with it (else the Photos marks and drags stay on under Words).
@@ -1295,9 +1308,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   // The photo grid is made while the phone is idle, so Photos can go from strip to grid without mounting it.
   useEffect(() => {
     if (!open || tool !== 'photos' || gridReady) return;
-    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
-    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setGridReady(true), { timeout: 1200 }) : window.setTimeout(() => setGridReady(true), 500);
-    return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
+    return whenIdle(() => setGridReady(true), 1200, 500);
   }, [open, tool, gridReady]);
   // A Creator post skips boxes it does not show (unused by this post, or switched off): focusing one would close the keyboard bar.
   const wordKeys = useMemo(

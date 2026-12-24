@@ -14,6 +14,7 @@ import './arrive.css';
 
 const GLIDE = 360;
 const VEIL = 200;
+const OUT = 240;
 const EASE = 'cubic-bezier(.3,.05,.1,1)';
 type Box = { x: number; y: number; w: number };
 export type Arrival = { first: Promise<void>; veiled: Promise<void>; land: () => void };
@@ -113,11 +114,11 @@ export function arrive(ratio: number, peek: number, label: string): Arrival | nu
   };
   live = me;
   let release = () => {};
+  // From the tap, not from land(): the editor's first picture and its idle work ask settled() while they mount.
+  hold(new Promise<void>((r) => (release = r)));
   const land = async () => {
     if (live !== me) return;
     host.classList.add('landed');
-    // The editor's first picture waits for the cover to go, as it does for a screen transition.
-    hold(new Promise<void>((r) => (release = r)));
     const r = document.querySelector('.preview-canvas')?.getBoundingClientRect();
     if (r?.width) {
       const w = r.width * peek;
@@ -131,19 +132,17 @@ export function arrive(ratio: number, peek: number, label: string): Arrival | nu
         glide({ x: now.x, y: now.y, w: now.width }, Math.max(180, t0 + GLIDE - performance.now()));
       }
     }
-    await drawn();
+    if (!veil.animate) return me.end();
+    // From here the browser runs the way out by itself, like a screen transition: timers and frames wait behind a slow phone's work, this does not.
+    // It starts with the frame that has the editor in it.
     const t = performance.now() - t0;
     const lit = t > SHOW_AFTER;
-    // Once the loader shows it stays 0.3 s.
-    await wait(lit ? SHOW_AFTER + MIN_SHOWN - t : 0);
-    if (live !== me) return;
-    draw(true);
-    veil.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
-    await Promise.all([wait(t0 + GLIDE - performance.now()), wait(lit ? 400 : 60), ...(box.getAnimations?.().map((a) => a.finished.catch(() => undefined)) ?? [])]);
-    if (live !== me) return;
-    if (!veil.animate) return me.end();
-    box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
-    await wait(160);
+    // Once the loader shows it stays 0.3 s; before that the light must not come on any more.
+    if (!lit || t > SHOW_AFTER + MIN_SHOWN) draw(true);
+    const delay = Math.max(60, t0 + GLIDE - performance.now(), lit ? SHOW_AFTER + MIN_SHOWN - t : 0, ...(box.getAnimations?.().map((x) => x.effect!.getComputedTiming().endTime as number - ((x.currentTime as number) ?? 0)) ?? []));
+    veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay, easing: 'ease-out', fill: 'forwards' });
+    const out = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OUT, delay, fill: 'forwards' });
+    await Promise.race([out.finished.catch(() => undefined), wait(delay + 1500)]);
     me.end();
   };
   return { first: drawn(), veiled: wait(still ? 160 : VEIL), land: () => void land() };

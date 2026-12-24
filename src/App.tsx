@@ -662,6 +662,8 @@ export function App() {
     const a = bringForward(fresh.tpl, fresh.grid?.layout);
     await a?.first;
     if (opening.current !== fresh) return;
+    // Next to the read below, not after it: photos that come in once the editor is there redraw it each time.
+    const ready = preload(fresh);
     if (resume) {
       const id = await db.unfinishedOf(fresh.tpl.id, !!fresh.tpl.design?.isPlain);
       if (opening.current !== fresh) return;
@@ -669,7 +671,7 @@ export function App() {
       if (opening.current !== fresh) return;
       savedDraft.current = fresh;
     }
-    await preload(fresh);
+    await ready;
     // Back was pressed meanwhile: the open was dropped.
     if (opening.current !== fresh) return;
     await bring(a, () => {
