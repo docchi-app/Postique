@@ -1,4 +1,4 @@
-# Design thread (G2, G3 for thread, G5, optional Hindi): handoff 3
+# Design thread (G2, G3 for thread, G5, optional Hindi): handoff 4
 Branch `feat/design-thread`, from ee5b892 (main + ground's handoff note). Built: `src/engine/design/thread.ts` and small hooks. No ground here.
 
 ## How it works
@@ -17,21 +17,24 @@ Branch `feat/design-thread`, from ee5b892 (main + ground's handoff note). Built:
 - `judge.mjs` fails all four examples: cord has a face on a join, road and ribbon have no photo over a join, stitch looks too like road (0.40, at least 0.50). Faults of the examples, not of the thread.
 - `bad.mjs`: `face-on-join` is rejected as a lookalike of `thread-stitch` (0.48, at least 0.50), because the examples are compared with. 30 of 31 right.
 
-## Design B's wire and lights (session 3): written, NOT LOOKED AT
-`src/engine/design/wire.ts` (new) holds all of it; hooks in `thread.ts`, `compile.ts`, `types.ts`, `validate.ts`. No picture has been drawn or seen yet.
-- `kind: "wire"`: `points` are nails `[x, y, sag?]`, none on a join. The join lies inside a curve worked out from the same two nails on both sides.
-- `cover` / `end`: nails and bulbs of their own; the nail next to the join must equal the thread's.
-- `bulbs`: x places in the order they are lit. Lit = slide number, all on the last slide.
-- The wire is painted at the start of pass 2: in front of photos, under words.
-- `lit` on a photo (thin or full): how far a lit bulb reaches, in units. `drawLit` keeps a copy of the wall, draws the photo as usual, lays a light map on it, then puts the wall back over edges and dark parts.
-- Samples moved to `qa/design-engine/parts/`; `files.mjs` lists them, `judge.mjs` compares with `designs/` only.
+## Design B's wire and lights (session 4): looked at over seven rounds
+Picture: `qa/design-engine/parts/t-wire.jpg`. Sample: `parts/thread-wire.json` (home photos of people now; nails and evenly spaced bulbs moved).
+- `wire.ts` holds all of it. `points` are nails `[x, y, sag?]`, none on a join; `cover` / `end` have their own; `bulbs` are x places in the order they are lit. Lit = slide number, all on the last slide.
+- `lightWall` runs first of all on a frame (before any photo): `color-dodge` multiplies the wall, so its grain shows in the light. `drawWire` in pass 2: wire, glass bulbs, a glare round the lit ones. `drawLit`: a light map multiplies the photo, `more` brightens it past itself right under a bulb, then the wall comes back over edges and dark parts.
+- A `lit` full photo (the end) is held a little under full, or the bulbs do not show on it.
+- `grown()`: light maps are enlarged on a canvas of their own at half a unit a pixel, then laid on with smoothing off. Stretching smoothly at 2160 x 2700 cost four times as much.
 
-Checked: tsc and build pass; `thread.mjs` 24 of 24 for the four OLD kinds. It does not cover the wire.
+## Checked (session 4)
+- `thread.mjs`: old kinds 24 of 24, wire 6 of 6 (3, 5, 8, 10 slides, after an add and a remove): alone = strip, same height and slope at the join, no step in the light. It fails when the light of the next slide is left out on purpose.
+- `show.mjs --alone` on the sample with its photos: 0 on all 6 slides. `check.mjs` ok on the sample as of round 5. tsc ok.
+- `old.mjs` against main e30f951: 147 rows, 0 differ. `joins`: no problems. Both ran before the speed change, which touched only `wire.ts` and `saved.*`.
+
+## Red
+- **Saving is 29% slower with wire and lights (limit 10%)**: `node qa/design-engine/saved.mjs --wire` (new; 3 turns, median; was 113%). Per slide at 2160 x 2700: wall 45 ms, wire 25 ms, a 300 x 330 lit photo 90 ms, a full one 45 ms. Ideas: keep the wall copy to the photo's edges and dark part; light the wall only near lit bulbs; fewer strokes in `paintWire`.
+- `editor.mjs` for the wire: 9 ok, FAIL "add, remove, undo both" and "drag a photo". Cause not looked for.
+- `bad.mjs`: exit 1, see the message to the lead for the row; before this session it was `face-on-join`.
 
 ## Left, in order
-1. Run `check.mjs` on `parts/thread-wire.json` (first try at a B sample; brightness, crops and photos not chosen with care) and fix what it still says.
-2. Draw it and look: warm bulbs on a wall at home? A dark wire on a dark wall may not be seen; the halo may be weak.
-3. `thread.mjs` for the wire: strip against alone, body slides against each other, height and slope at the cover and end joins, 3, 5, 8 slides, after an add, a remove and a move.
-4. `drawLit` copies from the page's own canvas: check strip against alone (`api.alone`), the editor, and the saving time (limit 10% over the same design without wire and lights). Add wire and lit cases to `speed.mjs`.
-5. Picture sheet in `docs/team/mockups/design-thread/`: strip at 5, 3 and 8 slides, 2x close-ups of a nail, a lit bulb and a join.
-6. Not run at all this session: `editor`, `old` (against origin/main), `saved`, `speed`, `joins`, `bad` (31 of 31 expected after the move, unproven). Bad designs for the wire's messages are not written.
+1. The two editor failures, then the saving time.
+2. Not run: `speed.mjs` (has no wire case), `saved.mjs` in full, `editor` for the other designs.
+3. Bad designs for the wire's own messages. Hindi and the faces sheet of the sample were not looked at. Then the whole of design B.

@@ -97,6 +97,19 @@ const api = {
     const left = made.filter((m) => m.height === 2700).reduce((s, m) => s + (m.width * m.height * 4) / 1e6, 0);
     return { hashes, ms: Math.round(ms), mb: Math.round(mb), left: Math.round(left) };
   },
+  /** Saving the whole post as the app does it, drawn and made into JPEG files, in ms. */
+  async saveTime(d: Design, how: How) {
+    const { n, input } = await inputOf(d, how);
+    const c = canvas(2160, 2700);
+    renderSlide(c, input, 0); // warm up
+    px(c);
+    const from = performance.now();
+    for (let i = 0; i < n; i++) {
+      renderSlide(c, input, i);
+      await new Promise((done) => c.toBlob(done, 'image/jpeg', 0.97));
+    }
+    return performance.now() - from;
+  },
   async picture(d: Design, how: How) {
     const { n, input } = await inputOf(d, how);
     const c = canvas(360 * n, 450);

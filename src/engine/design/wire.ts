@@ -278,7 +278,7 @@ export function drawWire(ctx: CanvasRenderingContext2D, t: Thread, n: number, co
 /* ── Light on the wall ─────────────────────────────────────────────────────────────────────────────────── */
 
 /** How far a bulb's light gets on the wall, and how far the bulb hangs off it: near by a bright pool, then a long soft tail. */
-const FAR = 190;
+const FAR = 160;
 const OFF = 36;
 const pool = (d: number) => (d >= FAR ? 0 : (1 - (d / FAR) ** 2) ** 2 / (1 + (d / OFF) ** 2));
 /** How many times brighter the wall gets right under a bulb, in red, green and blue. */
@@ -310,6 +310,22 @@ function wallOf(t: Thread, i: number, n: number) {
   return cv;
 }
 let big: HTMLCanvasElement | undefined;
+/**
+ * Part of a small light map (`from`: x, y, w, h in its cells) made large enough for `w` × `h` pixels at `k` pixels a unit. Half a unit a pixel is enough for light:
+ * the page gets it with smoothing off, which costs a quarter of stretching it smoothly at the size of a saved picture. Used up before the next call.
+ */
+function grown(map: HTMLCanvasElement, from: number[], w: number, h: number, k: number): [HTMLCanvasElement, number, number, number, number] {
+  const z = Math.max(1, Math.round(k / 2));
+  big ??= document.createElement('canvas');
+  const [bw, bh] = [Math.ceil(w / z), Math.ceil(h / z)];
+  if (big.width !== bw || big.height !== bh) [big.width, big.height] = [bw, bh];
+  const g = big.getContext('2d')!;
+  g.globalCompositeOperation = 'copy';
+  g.imageSmoothingQuality = 'high';
+  const [sx, sy] = [w / z / from[2], h / z / from[3]];
+  g.drawImage(map, -from[0] * sx, -from[1] * sy, map.width * sx, map.height * sy);
+  return [big, 0, 0, w / z, h / z];
+}
 /** The wall lit by the bulbs, before any photo is on it. */
 export function lightWall(ctx: CanvasRenderingContext2D, t: Thread, n: number) {
   const m = ctx.getTransform();
@@ -322,16 +338,12 @@ export function lightWall(ctx: CanvasRenderingContext2D, t: Thread, n: number) {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'color-dodge';
+  ctx.imageSmoothingEnabled = false;
   onCanvas(ctx, m, n, (i, x, w, e) => {
     const cv = wallOf(t, i, n);
-    // Made large on a canvas of its own: stretched straight onto the strip, a pixel's rounding would depend on where the slide lies.
-    big ??= document.createElement('canvas');
-    if (big.width !== w || big.height !== h) [big.width, big.height] = [w, h];
-    const g = big.getContext('2d')!;
-    g.globalCompositeOperation = 'copy';
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(cv, e - x - PAD * CELL * m.a, f - y - PAD * CELL * m.d, cv.width * CELL * m.a, cv.height * CELL * m.d);
-    ctx.drawImage(big, x, y);
+    // Straight onto the strip a pixel's rounding would depend on where the slide lies.
+    const c = CELL * m.a;
+    ctx.drawImage(...grown(cv, [PAD - (e - x) / c, PAD - (f - y) / c, w / c, h / c], w, h, m.a), x, y, w, h);
   });
   ctx.restore();
 }
@@ -346,7 +358,7 @@ const ease = (v: number) => {
   const u = Math.max(0, Math.min(1, v));
   return u * u * (3 - 2 * u);
 };
-type Maps = { light: HTMLCanvasElement; there: HTMLCanvasElement; more?: HTMLCanvasElement };
+type Maps = { light: HTMLCanvasElement; there: HTMLCanvasElement; more?: { map: HTMLCanvasElement; tall: number } };
 const maps = new Map<string, Maps>();
 /** Small pictures of a photo's box: the colour of the light on it, what it gets on top of its own brightness (`more`), and how much of the photo is there at all (nothing at its edge, little in the dark). */
 function mapsOf(p: PhotoPart, bulbs: Bulb[]) {
@@ -358,7 +370,7 @@ function mapsOf(p: PhotoPart, bulbs: Bulb[]) {
   if (had) return had;
   const [nx, ny] = [Math.ceil(p.w / CELL), Math.ceil(p.h / CELL)];
   const [light, there, more] = [0, 1, 2].map(() => new ImageData(nx, ny));
-  let over = false;
+  let over = 0;
   for (let j = 0, q = 0; j < ny; j++)
     for (let i = 0; i < nx; i++, q += 4) {
       const [u, v] = [((i + 0.5) / nx) * p.w, ((j + 0.5) / ny) * p.h];
@@ -378,7 +390,7 @@ function mapsOf(p: PhotoPart, bulbs: Bulb[]) {
       [0.22 + 1.05 * lamp, 0.2 + 0.86 * lamp, 0.32 + 0.46 * lamp].forEach((v, o) => {
         light.data[q + o] = 255 * Math.min(1, v);
         more.data[q + o] = 255 * (1 - 1 / Math.min(1.5, Math.max(1, v)));
-        if (v > 1.01) over = true;
+        if (v > 1.01) over = j + 2;
       });
       more.data[q + 3] = 255;
       light.data[q + 3] = 255;
@@ -390,7 +402,7 @@ function mapsOf(p: PhotoPart, bulbs: Bulb[]) {
     cv.getContext('2d')!.putImageData(d, 0, 0);
     return cv;
   };
-  const out: Maps = { light: small(light), there: small(there), more: over ? small(more) : undefined };
+  const out: Maps = { light: small(light), there: small(there), more: over ? { map: small(more), tall: Math.min(1, over / ny) * p.h } : undefined };
   if (maps.size > 60) maps.clear();
   maps.set(key, out);
   return out;
@@ -410,18 +422,18 @@ export function drawLit(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, 
   const y0 = Math.max(0, Math.floor(m.f + (my - hh) * m.d));
   const [w, h] = [Math.min(ctx.canvas.width, Math.ceil(m.e + (mx + hw) * m.a)) - x0, Math.min(ctx.canvas.height, Math.ceil(m.f + (my + hh) * m.d)) - y0];
   if (w <= 0 || h <= 0) return photo();
-  const wall = document.createElement('canvas');
-  [wall.width, wall.height] = [w, h];
-  const g = wall.getContext('2d');
-  if (!g) return photo();
-  g.drawImage(ctx.canvas, x0, y0, w, h, 0, 0, w, h);
+  // Only a photo that is there all over, now, needs no wall back.
+  const wall = p.frame === 'full' && k === 1 ? undefined : document.createElement('canvas');
+  if (wall) [wall.width, wall.height] = [w, h];
+  const g = wall?.getContext('2d');
+  g?.drawImage(ctx.canvas, x0, y0, w, h, 0, 0, w, h);
   photo();
   const { light, there, more } = mapsOf({ ...p, x: i * W + p.x }, allBulbs(t, n, i - 2, i + 2));
-  const lay = (c: CanvasRenderingContext2D, map: HTMLCanvasElement) => {
+  const lay = (c: CanvasRenderingContext2D, map: HTMLCanvasElement, tall = p.h) => {
     c.translate(mx, my);
     c.rotate(p.rot ?? 0);
-    c.imageSmoothingQuality = 'medium';
-    c.drawImage(map, -p.w / 2, -p.h / 2, p.w, p.h);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(...grown(map, [0, 0, map.width, (map.height * tall) / p.h], p.w * m.a, tall * m.d, m.a), -p.w / 2, -p.h / 2, p.w, tall);
   };
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
@@ -430,9 +442,10 @@ export function drawLit(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, 
   if (more) {
     ctx.save();
     ctx.globalCompositeOperation = 'color-dodge';
-    lay(ctx, more);
+    lay(ctx, more.map, more.tall);
     ctx.restore();
   }
+  if (!wall || !g) return;
   g.setTransform(m.a, 0, 0, m.d, m.e - x0, m.f - y0);
   g.globalCompositeOperation = 'destination-out';
   g.globalAlpha = k;

@@ -3,6 +3,7 @@
  * The pictures a person saves: is every part there (also with 36 and 40 parts on a slide), and what does saving cost?
  *   node qa/design-engine/saved.mjs [other tree] [--quick] [--shots folder] [--design file.json …]
  *   --quick: each design as it is, without the hard cases
+ *   --wire: only what a string of bulbs and its light cost: saving the post with them and without, in turns, may differ by 10%
  * With another tree (a git worktree with node_modules linked in), every saved slide's pixels are compared with that tree's.
  */
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -17,10 +18,11 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2);
 const shots = args.includes('--shots') ? resolve(args.splice(args.indexOf('--shots'), 2)[1]) : undefined;
 const quick = args.includes('--quick') && args.splice(args.indexOf('--quick'), 1).length;
+const wire = args.includes('--wire') && args.splice(args.indexOf('--wire'), 1).length;
 const extra = args.includes('--design') ? args.splice(args.indexOf('--design')).slice(1).map((f) => resolve(f)) : [];
 const here = fileURLToPath(new URL('../../', import.meta.url));
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
-const designs = [...FILES, ...extra].map((f) => [basename(f, '.json'), read(f), {}]);
+const designs = wire ? [] : [...FILES, ...extra].map((f) => [basename(f, '.json'), read(f), {}]);
 
 const three = (s) => ({ en: s, hinglish: s, hindi: s });
 const pool = read(FILES[0]).samples;
@@ -64,13 +66,21 @@ const mine = await open(here, 0);
 const other = args[0] ? await open(resolve(args[0]), 1) : undefined;
 const call = (p, fn, d, how) => p.page.evaluate(([f, a, b]) => window.api[f](a, b), [fn, d, how]);
 try {
-  for (const [name, d, how] of [...designs, ...hard]) {
+  for (const [name, d, how] of wire ? [] : [...designs, ...hard]) {
     const off = await call(mine, 'settled', d, how);
     line(off.every((x) => !x), `${name}: everything is there when it is saved${off.some(Boolean) ? ', pixels missing per slide: ' + off : ''}`);
     if (other) {
       const was = await call(other, 'settled', d, how);
       if (was.some(Boolean)) console.log(`       in the other tree, pixels missing per slide: ${was}`);
     }
+  }
+  if (wire || !quick) {
+    const d = read(new URL('./parts/thread-wire.json', import.meta.url));
+    const plain = { ...d, thread: undefined, slides: d.slides.map((s) => ({ ...s, parts: s.parts.map(({ lit, ...p }) => p) })) };
+    const ms = [[], []];
+    for (let i = 0; i < 3; i++) for (const k of i % 2 ? [1, 0] : [0, 1]) ms[k].push((await call(mine, 'saveTime', [d, plain][k], {})));
+    const [a, b] = ms.map((r) => r.sort((x, y) => x - y)[1]);
+    line(a <= b * 1.1, `saving with wire and lights ${a.toFixed(0)} ms, without ${b.toFixed(0)} ms: ${((a / b - 1) * 100).toFixed(1)}% slower, at most 10%`);
   }
   const ways = designs.flatMap(([name, d]) => [[name, d, {}], ...(d.slides.length > 1 && !quick ? [[name + ' with 8 middle slides', d, { bodies: 8 }], [name + ', one photo everywhere', d, { one: true }], [name + ', very wide photos', d, { shape: 'wide' }], [name + ', very tall photos', d, { shape: 'tall' }]] : [])]);
   for (const [name, d, how] of ways) {
