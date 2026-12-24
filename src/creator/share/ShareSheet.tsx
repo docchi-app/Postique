@@ -8,6 +8,8 @@ import { downloadAll, type Exported } from '../../engine/export';
 import { MAX_VIDEO_BYTES } from '../../engine/videoBudget';
 import type { Fmt } from '../contract';
 import { dStrings, type DStrings } from '../strings-d';
+import { STRINGS } from '../../i18n';
+import { PhotoGone } from '../../engine/photo';
 import { captionParts, parseNumber, prettyNumber, type CaptionFacts } from './caption';
 import { copyText } from './clipboard';
 import { NONE, shareKit } from './kit';
@@ -365,7 +367,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     } catch (e) {
       if (!ac.signal.aborted) {
         console.error(e);
-        toast(save ? t.saveFailed : t.shareFailed);
+        toast(e instanceof PhotoGone ? STRINGS[lang].photoGone(e.file) : save ? t.saveFailed : t.shareFailed);
       }
     } finally {
       abort.current = null;
