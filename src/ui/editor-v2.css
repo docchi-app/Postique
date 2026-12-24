@@ -875,6 +875,11 @@ html[lang='hi'] .v2-tool .lbl {
   flex: none;
   min-height: 44px;
 }
+.h-actions .swap-ask {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
 .h-actions .crop-seg {
   margin: 0;
   flex: none;

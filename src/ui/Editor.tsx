@@ -998,6 +998,28 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   const [sub, setSub] = useState<Sub>(d.tpl.beat ? 'reel' : d.tpl.layouts ? 'layout' : 'filter');
   const [sel, setSel] = useState<number | null>(null);
   const [wordKey, setWordKey] = useState<string | null>(null);
+  // Swap, waiting for the other photo: the one it was asked for. Choosing anything else lets it go.
+  const [swapFrom, setSwapFrom] = useState<number | null>(null);
+  const swapping = sel !== null && swapFrom === sel;
+  useBack(swapping, () => setSwapFrom(null));
+  useEffect(() => {
+    if (swapFrom !== null && (!swapping || tool !== 'photos')) setSwapFrom(null);
+  }, [swapFrom, swapping, tool]);
+  /** A tap on a photo while Swap is waiting: the two change places, and the choice follows the photo. False when it was not that. */
+  const takeSwap = (slot: number) => {
+    if (!swapping || slot === swapFrom || !d.raw[slot]) return false;
+    swap(swapFrom!, slot);
+    setSwapFrom(null);
+    setSel(slot);
+    return true;
+  };
+  const onSwap = () => {
+    if (swapping) return setSwapFrom(null);
+    // Two photos: there is only one to swap with.
+    const real = order.filter((i) => d.raw[i]);
+    if (real.length > 2) return setSwapFrom(sel);
+    swap(sel!, real.find((i) => i !== sel) ?? order[(order.indexOf(sel!) + 1) % order.length]);
+  };
   /** Carousels: the words tapped on the picture or in their text box, until the strip moves (see `held`). */
   const [heldKey, setHeldKey] = useState<string | null>(null);
   const [replay, setReplay] = useState({ k: 0, from: 0 });
@@ -1586,6 +1608,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     if (slot < 0 || slot >= shown) return;
     setCoach(false);
     if (empty || !d.raw[slot]) return openSlot(slot);
+    if (takeSwap(slot)) return;
     setSel(slot);
     if (d.creator) setCrItem(Math.max(0, crItems(d).findIndex((it) => it.slot === slot || it.slot2 === slot)));
     pickTool('photos', false);
@@ -2385,7 +2408,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
                   if (!d.raw[i]) {
                     slotRef.current = i;
                     oneRef.current?.click();
-                  } else setSel(sel === i ? null : i);
+                  } else if (!takeSwap(i)) setSel(sel === i ? null : i);
                 }}
               >
                 <Thumb img={img} ver={seen} className="slot-img" />
@@ -2403,7 +2426,15 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
         })()}
       </div>
       </div>
-      {sel !== null && d.raw[sel] && (
+      {swapping && (
+        <div className="hrow h-actions">
+          <button className="chip on" aria-pressed="true" onClick={onSwap}>
+            ⇄ {s.swap}
+          </button>
+          <span className="swap-ask" role="status">{s.swapWith}</span>
+        </div>
+      )}
+      {!swapping && sel !== null && d.raw[sel] && (
         <div className="hrow h-actions">
           <button
             className="chip"
@@ -2419,7 +2450,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
             {t2.remove}
           </button>
           {d.raw.length > 1 && (
-            <button className="chip" onClick={() => swap(sel, order[(order.indexOf(sel) + 1) % order.length])}>
+            <button className="chip" onClick={onSwap}>
               ⇄ {s.swap}
             </button>
           )}
@@ -2907,7 +2938,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
                     if (!real) {
                       slotRef.current = i;
                       oneRef.current?.click();
-                    } else setSel(sel === i ? null : i);
+                    } else if (!takeSwap(i)) setSel(sel === i ? null : i);
                   }}
                 >
                   <Thumb img={imgs[i]} ver={seen} className="slot-img" />

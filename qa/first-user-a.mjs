@@ -129,6 +129,36 @@ async function openPhoto(page, n) {
   await pause(page);
 }
 
+/* #3 Swap asks for the other photo; two photos swap at once. */
+const thumbs = (page) => page.evaluate(() => [...document.querySelectorAll('.h-thumb:not(.spare) canvas')].map((c) => c.toDataURL().slice(-60)));
+const swapChip = (page) => page.locator('.h-actions .chip', { hasText: '⇄' });
+tests[3] = () =>
+  run({ w: 390, h: 844 }, async (page) => {
+    await startWith(page, 4);
+    await openPhoto(page, 0);
+    const a = await thumbs(page);
+    await swapChip(page).click();
+    await pause(page);
+    const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    check('#3 Swap asks first', same(await thumbs(page), a) && (await page.getByText('Tap the photo to swap with').count()) === 1);
+    await swapChip(page).click();
+    await pause(page);
+    check('#3 Swap again cancels', (await page.getByText('Tap the photo to swap with').count()) === 0 && same(await thumbs(page), a));
+    await swapChip(page).click();
+    await page.evaluate(() => window.__capApp.backButton());
+    await pause(page);
+    check('#3 Back cancels', (await page.getByText('Tap the photo to swap with').count()) === 0 && same(await thumbs(page), a) && (await page.locator('.editor.v2').count()) === 1);
+    await swapChip(page).click();
+    await pause(page);
+    await page.locator('.h-thumb:not(.spare)').nth(3).click();
+    await pause(page, 900);
+    const b = await thumbs(page);
+    check('#3 the tapped photo is the one swapped', a.length > 3 && b[0] === a[3] && b[3] === a[0] && b[1] === a[1] && b[2] === a[2]);
+    await page.getByRole('button', { name: 'Undo' }).first().click();
+    await pause(page, 900);
+    check('#3 one Undo puts them back', same(await thumbs(page), a));
+  });
+
 for (const [k, t] of Object.entries(tests)) if (!only.length || only.includes(k)) await t().catch((e) => check(`#${k} ran`, false, String(e).split('\n')[0]));
 console.log(`\n${st.n - st.bad}/${st.n} passed`);
 process.exit(st.bad ? 1 : 0);
