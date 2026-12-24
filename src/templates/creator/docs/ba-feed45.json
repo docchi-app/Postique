@@ -3,6 +3,9 @@
  "id": "cr-ba",
  "job": "cr-ba",
  "format": "feed45",
+ "tailWhen": {
+  "kit": "wa"
+ },
  "items": {
   "min": 1,
   "max": 4,
