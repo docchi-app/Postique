@@ -35,5 +35,6 @@ Design: `qa/design-engine/proofs/proof-e.json` (not live, not in `designs/`). Pi
 - **Photos missing:** a person at a rainy window, hands round a glass indoors, feet in a puddle, a sofa nap in grey light.
 
 ## Left
-Speed; the live editor (a moved or zoomed photo under its wipe, a moved wiped word); a look at a slide where a head made the wipe grow; bad.mjs examples for `wiped`, `drips`, `corners`, `foot`.
-**Not checked:** a phone, Safari, video, memory, the Hindi and Hinglish pictures of proof E.
+Speed; the live editor (a moved or zoomed photo under its wipe, a moved wiped word); bad.mjs examples for `wiped`, `drips`, `corners`, `foot`.
+**Not checked:** a phone, Safari, video, memory, the Hinglish words of proof E.
+**Checked:** tsc, build, joins, fog.mjs, thick.mjs; old.mjs twice, 147 rows, 0 differ. bad.mjs: one WRONG, `face-on-join` is let through; it is let through on design-next without the fog too.
