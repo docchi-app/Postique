@@ -15,7 +15,7 @@
 
 **How many lines get used.** Added slides take the layouts with a photo in turn, up to 10 slides. Proof A has one such layout with a word, so even at 10 slides only its first line shows ("5:20, shoes still off"); the other two are spare. To show more, give another photo layout a word.
 
-**Proof D:** middle layouts "nobody went home", photos only, "extra chairs came" repeat in that order. At 10 slides five are added and four of them take a line: write 4. Its words have no `lines`, so each line is one row.
+**Proof D:** middle layouts "nobody went home", photos only, "extra chairs came" repeat in that order. At 10 slides five are added and three of them take a line: write 3. Its words have no `lines`, so each line is one row.
 
 **Photos of added slides** are the extra names at the end of `samples`, then `MORE` in compile.ts. Proof A now has four of its own (picnic, sand-feet, friends-two-now, friends-sunset-backs), enough for 10 slides.
 
