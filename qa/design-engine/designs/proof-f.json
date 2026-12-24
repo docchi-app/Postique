@@ -30,7 +30,7 @@
     ] },
     { "parts": [
       {"kind": "word", "key": "note", "label": ["Letter", "चिट्ठी"], "text": {"en": "come see it", "hinglish": "aake dekh lo", "hindi": "आके देख लो"}, "x": 32, "y": 82, "w": 300, "size": 42, "face": "serif", "italic": true, "lead": 1.05},
-      {"kind": "photo", "frame": "thin", "x": 32, "y": 118, "w": 528, "h": 332, "ink": ["#132B57", "#FFFFFF"], "onto": true, "pulled": [32, 118, 328, 332]}
+      {"kind": "photo", "frame": "thin", "x": 32, "y": 118, "w": 528, "h": 332, "ink": ["#132B57", "#FFFFFF"], "onto": true, "pulled": [32, 118, 298, 332]}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 92, "y": 0, "w": 268, "h": 352, "col": "#C6D8E6", "over": true, "shadow": true, "z": 1},
@@ -39,5 +39,9 @@
       {"kind": "word", "key": "close", "label": ["Letter", "चिट्ठी"], "text": {"en": "yours,\nnearly unpacked", "hinglish": "aapke hum,\nsaamaan baaki", "hindi": "आपके हम,\nसामान बाकी"}, "x": 32, "y": 380, "w": 300, "size": 42, "face": "serif", "italic": true, "lead": 1.05, "lines": 2}
     ] }
   ],
-  "samples": ["walk-rocks", "move-in-floor", "carver-bench", "call-her-look", "move-in-door", "move-in-floor", "walk-sea", "vintage-then"]
+  "added": [
+    {"text": {"en": "I fixed the tap with your spanner. It leaks less now.", "hinglish": "Nal theek kiya, aapke paane se. Ab kam tapakta hai.", "hindi": "नल ठीक किया, आपके पाने से। अब कम टपकता है।"}},
+    {"text": {"en": "it has a porch", "hinglish": "aangan bhi hai", "hindi": "आँगन भी है"}}
+  ],
+  "samples": ["walk-rocks", "move-in-floor", "carver-bench", "call-her-look", "move-in-door", "move-in-floor", "old-bench", "tool-wall", "home-porch", "hands-over-hands"]
 }

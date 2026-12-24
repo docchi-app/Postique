@@ -24,7 +24,7 @@ const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
   strip: { need: 'x y w h n dir', fields: { ...BOX, ...TURN, group: 'str', n: range(1, 8, true), dir: { of: ['down', 'across'] }, bw: 'bool' } },
   grid: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, group: 'str', cols: 'list', rows: 'list', gap: range(0, 60) } },
 };
-const TOP = ['schema', 'id', 'name', 'nameHi', 'plainName', 'about', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'join', 'pulledClear', 'lone', 'slides', 'samples'];
+const TOP = ['schema', 'id', 'name', 'nameHi', 'plainName', 'about', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'join', 'pulledClear', 'lone', 'slides', 'added', 'samples'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -67,6 +67,50 @@ function covered(r: Area, { area, cut }: { area: Area; cut?: PhotoShape }) {
       if (inShape(cut, (x - area.x0) / (area.x1 - area.x0), (y - area.y0) / (area.y1 - area.y0))) hit++;
     }
   return (hit / N / N) * (r.x1 - r.x0) * (r.y1 - r.y0);
+}
+
+/** The parts that take a person's photo. */
+const PHOTOS = ['photo', 'contact', 'strip', 'grid'];
+/** The words for slides the person adds (`added`). They land in the first word of a middle slide with a photo: only those are ever added again. */
+function addedFaults(added: unknown, slides: unknown[]): string[] {
+  if (!Array.isArray(added) || !added.length) return ['"added" must be a list of words for added slides, or leave it out.'];
+  if (slides.length === 1) return ['"added" is only for a carousel, nothing can be added to a single post, remove it.'];
+  const partsOf = (s: unknown) => (isObject(s) && Array.isArray(s.parts) ? (s.parts as unknown[]).filter(isObject) : []);
+  const middle = slides.slice(1, -1).map(partsOf);
+  const shot = middle.filter((ps) => ps.some((p) => PHOTOS.includes(p.kind as string)));
+  const again = shot.length ? shot : middle;
+  const takes = again.flatMap((ps) => ps.filter((p) => p.kind === 'word').slice(0, 1));
+  if (!takes.length) return ['"added" is never used: no middle slide with a photo has a word, add one or remove "added".'];
+  const out: string[] = [];
+  if (added.length > 8) out.push(`"added" has ${added.length} lines: a post never takes more than 8.`);
+  const flat = (t: unknown) => String(t ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+  for (const field of ['text', 'plain'] as const) {
+    const seen = new Set(slides.flatMap(partsOf).flatMap((p) => (p.kind === 'word' && isObject(p[field]) ? [flat(p[field].en)] : [])));
+    added.forEach((l, i) => {
+      const who = `"added", line ${i + 1}`;
+      if (!isObject(l)) return void (field === 'text' && out.push(`${who}: must be { "text": { "en", "hinglish", "hindi" } }.`));
+      if (field === 'text') for (const k of Object.keys(l)) if (k !== 'text' && k !== 'plain') out.push(`${who}: "${k}" is not a field here, remove it.`);
+      if (field === 'plain' && l.plain === undefined) return;
+      const text = isObject(l[field]) ? l[field] : {};
+      const of = field === 'plain' ? ' of "plain"' : '';
+      for (const set of ['en', 'hinglish', 'hindi']) {
+        const said = text[set];
+        if (typeof said !== 'string' || !said.trim()) {
+          out.push(`${who}: the ${set} words${of} are missing, add them.`);
+          continue;
+        }
+        for (const w of takes) {
+          const most = typeof w.lines === 'number' ? w.lines : 1;
+          if (said.split('\n').length > most) out.push(`${who}: the ${set} words${of} have ${said.split('\n').length} lines, "${w.key}" holds ${most}.`);
+          if (set !== 'hindi' && isOwn(w.face as WordPart['face'])) for (const c of notHeld(w.face as OwnFace, said)) out.push(`${who}: the ${w.face} face has no "${c}" (${set}), use other words.`);
+        }
+      }
+      const en = flat(text.en);
+      if (en && seen.has(en)) out.push(`${who}: "${en}" is already in the design, an added slide must not repeat it.`);
+      seen.add(en);
+    });
+  }
+  return [...new Set(out)];
 }
 
 export function validateDesign(input: unknown): string[] {
@@ -165,6 +209,7 @@ export function validateDesign(input: unknown): string[] {
     }
   });
   const words = slides.flatMap((s) => (isObject(s) && Array.isArray(s.parts) ? s.parts.filter((p) => isObject(p) && p.kind === 'word') : [])) as Record<string, unknown>[];
+  if (input.added !== undefined) out.push(...addedFaults(input.added, slides));
   const without = words.filter((w) => w.plain === undefined);
   if (without.length && without.length < words.length) out.push(`Some words have "plain" and ${without.length} do not (${without.map((w) => `"${w.key}"`).join(', ')}): give it to all, or to none. A word already true of any photo repeats its text.`);
   if (words.length && !without.length) {
