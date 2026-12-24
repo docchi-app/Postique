@@ -96,6 +96,9 @@ type StoredDraft = {
   edit?: Edit;
   /** Creator R1 posts (record version 2): the job, format and Look. The kit is NOT stored: drafts read the live kit. */
   creator?: CreatorState;
+  /** Begun with "Start with your photos": the photos in picking order (ids), and the slots the person placed. Older builds ignore both. */
+  pick?: string[];
+  held?: number[];
 };
 
 /** This build cannot open the record: a newer format, a template that is gone, or damaged data. */
@@ -160,6 +163,11 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
   const edit = readEdit(d.edit, d.tpl);
   if (edit) out.edit = edit;
   if (d.creator) out.creator = d.creator;
+  if (d.pick) {
+    const own = new Set(filesOf(d));
+    out.pick = d.pick.filter((f) => own.has(f)).map(idOf);
+    if (d.held?.length) out.held = d.held;
+  }
   return JSON.stringify(out);
 }
 
@@ -296,6 +304,11 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   if (reel) draft.reel = reel;
   const edit = readEdit(j.edit, tpl);
   if (edit) draft.edit = edit;
+  if (Array.isArray(j.pick)) {
+    draft.pick = [...new Set(j.pick.flatMap((p) => imgs.get(p)?.src ?? []))];
+    const held = Array.isArray(j.held) ? [...new Set(j.held)].filter((s) => Number.isInteger(s) && !!raw[s]).sort((a, b) => a - b) : [];
+    if (held.length) draft.held = held;
+  }
   const creator = normalizeCreator(j.creator, tpl.id);
   if (creator) {
     draft.creator = creator;
