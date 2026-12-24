@@ -23,6 +23,17 @@ thick.mjs: 16 words, English and Hindi, none past its room by more than 0.33 uni
 - **Too slow:** `time.mjs`: 5 slides 1689 ms with fog, 848 without (+99%, about 170 ms a slide; goal +10%). Fewer dabs and edge steps took only 1800 to 1689, so the time is elsewhere, not yet measured where. Time the steps of `layerOf` first: `blurOf` (resize, getImageData, `boxes`), the drops pattern, `wipe`.
 - **old.mjs:** first run 1 of 147 rows differed, the same half run again 0. Not explained; run that row on origin/main against itself.
 
+## Handoff 3: faster layer, wet edge, wiped words, proof E
+Design: `qa/design-engine/proofs/proof-e.json` (not live, not in `designs/`). Pictures: `docs/team/research/proofs/proof-e.jpg`, `proof-e-cover-110.jpg`.
+- **Speed** (`time.mjs`, 5 slides): 743 ms before, 551 now, 362 to 411 without fog: +81% became +52%, about 38 ms a slide. The +10% goal is NOT met.
+  Where it goes: laying the layer on the 1080 picture about 12 ms, blur 7, map of the wipes 4, pixels 4, the rest in drawing small pictures up. A coarser copy (112, step 3) gave +38% but failed fog.mjs (fog moved 1 px), so it was taken back.
+- **Edge:** the wipes are a map of distances (`fieldOf`), so touching wipes run together and notches are rounded; soft 2.6 to each side; bright water only where the edge faces down.
+- **`"drips": [[x, y, long]]`**, up to 5: starts at the first fogged place under (x, y).
+- **`{ "corners": 48, "foot": 50 }`** as a wipe: the pane is clear but for its corners and a strip at the foot. It needs no stroke at its joins.
+- **`"wiped": true`** on a word (with `thicken`, no `col`, no `rot`): the letters are painted with the sharp photo, darker. If the person moves the word, the picture in it moves along.
+- **Heads:** a wipe over the middle of a face found by the finder grows to the whole head plus 20 (`fieldOf`, `heads`).
+- **Photos missing:** a person at a rainy window, hands round a glass indoors, feet in a puddle, a sofa nap in grey light.
+
 ## Left
-Words as a wipe (skip in compile.ts, paint into the mask with `layWord` and `paintLines`, `thick` 7; validate.ts must let words on fog through), faces (head box `U`, `V` in place.ts plus 20; never from faces still `pending`), rim, drips.
-**Not checked:** a phone, Safari, the live editor, a photo moved or zoomed by the person, video, memory.
+Speed; the live editor (a moved or zoomed photo under its wipe, a moved wiped word); a look at a slide where a head made the wipe grow; bad.mjs examples for `wiped`, `drips`, `corners`, `foot`.
+**Not checked:** a phone, Safari, video, memory, the Hindi and Hinglish pictures of proof E.
