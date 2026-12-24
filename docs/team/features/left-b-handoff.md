@@ -20,3 +20,12 @@
 - B1: in English the small line takes three lines at 320 (whole, but tall). The sheet-title "start with photos" case covers 320 only.
 - B2: own songs and songs shorter than the preview not run. The number did not count down in the headless run.
 - A5: the "cannot move" format and two-WhatsApp rows have no check of their own.
+
+## Second builder (replaces "Not done" above)
+- B5 hint: done, 5a9e360. The half sheet was hiding every hint, so it was never seen and still counted as shown. `qa/cut-hint.mjs` 390 en/hi, 360 en: 5/5 (main 3/5); `qa/r5-hide.mjs` passes. One CSS rule in `editor-v2.css` besides `items.tsx`. Side effect: at 390x844 the "Cut the top" row is now wholly under the half fold (was half cut).
+- `qa/creator-share.mjs` alone on fresh servers: 95/96 on branch and main (same 0.1 px "no jump" FAIL). The line-351 crash reproduces by touching `src/creator/kitStore.ts` under a running dev server (the test then gets a second kit store). Run it on a fresh server.
+- Pass: test:trending 25/25, word-creator, music-copy 24/24, editor-taps, same.mjs, creator-a, sheet-title at 320 26/26.
+- Old, same on main: music-song 22/24 (Dhol Bounce label); editor-v2 one FAIL then stops at `.v2-tool` nth(4); editor-audit stops at the same place. What comes after the stop in those two is not run.
+- Looked at: share tiles 320/360 en/hi (whole, label wraps to two lines), Words 320 en/hi, header 320.
+- Header at 320 en, "start with photos": title + 2 small lines. Not changed: one small line needs about 30 px more; no small CSS change gives that without dropping the title or changing the words.
+- Not run: editor-perf, a real phone.
