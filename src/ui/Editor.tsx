@@ -2534,6 +2534,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
       onMusic={setMusic}
       onLen={(len) => setReel({ len })}
       feedOnly={d.creator?.fmt === 'feed45'}
+      statusOnly={!!d.creator && !JOBS[d.creator.job].formats.some((f) => f === 'reel916' || f === 'story916')}
       fills={stripFills}
     />
   ) : null;
