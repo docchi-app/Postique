@@ -1,8 +1,9 @@
 # Sample photo credits
 
 Sample photos are from [Unsplash](https://unsplash.com) under the standard [Unsplash License](https://unsplash.com/license),
-or from [Pixabay](https://pixabay.com) under the [Pixabay Content License](https://pixabay.com/service/license-summary/): each row names its own.
-Both are free to use, including commercially, with no permission or credit needed.
+or from [Pixabay](https://pixabay.com) under the [Pixabay Content License](https://pixabay.com/service/license-summary/),
+or from [Pexels](https://www.pexels.com) under the [Pexels License](https://www.pexels.com/license/): each row names its own.
+All are free to use, including commercially, with no permission or credit needed.
 No Unsplash+ (premium) image is used. Photographers are credited here and in the app (About / Photo credits).
 Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/after pair is also cropped to 4:5.
 
@@ -168,3 +169,5 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 Edited by us, background only: `night-she-stands` (the photo's own bulbs and cord painted out, and the large flare beside her), `night-dad-stands` (the same, sky darkened), `night-mum-boy` and `night-sparks` (a bulb painted out). Dark garden added above `night-dad-stands`, `night-mum-boy`, `night-pasta`, `night-hug`, `night-sparks` and `night-fire`. Nothing is painted on the people.
 
 Edited by us, colour only, over the whole photo (less red, a little lighter): `night-she-stands`, `night-pasta`, `night-girl-gran`, `night-dad-stands`, `night-hug`, `night-mum-boy`, `night-sparks`, `night-fire` and `night-clink`.
+
+Edited by us, cropped: all ten `night-` photos.
