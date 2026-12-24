@@ -96,6 +96,9 @@ export function cutClusters(s: string, n: number) {
 // Measuring, cached per font and string
 
 const widths = new Map<string, number>();
+/** Words measured before their font arrived must be measured again. */
+export const clearWidths = () => widths.clear();
+if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdone', clearWidths);
 export function measure(ctx: CanvasRenderingContext2D, s: string): number {
   const key = ctx.font + '|' + s;
   let w = widths.get(key);

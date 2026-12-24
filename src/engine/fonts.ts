@@ -1,5 +1,6 @@
 import { launchGone } from '../platform/launch';
 import { clearSceneCache } from './scenes';
+import { clearWidths } from './text';
 import { repaintCartoons } from './samples';
 
 // Every font the templates draw with. Canvas text does not wait for web fonts,
@@ -33,27 +34,72 @@ export const fontCss = () =>
   });
 
 let ready: Promise<void> | null = null;
+/** The faces above really in, or failed: no limit, so it never resolves while the font host hangs. */
+let faces: Promise<void> | null = null;
+const loadFaces = () =>
+  (faces ??= fontCss()
+    .then(() => Promise.all([
+      ...FACES.map((f) => document.fonts.load(f).catch(() => [])),
+      ...DEVA_WEIGHTS.map((w) => document.fonts.load(`${w} 20px "Anek Devanagari"`, 'आ').catch(() => [])),
+    ]))
+    .then(() => void (facesOver = true)));
+let facesOver = false;
+/** Null once the app's fonts are in or have failed; before that, when they are. For a picture that is kept: it is made again then. */
+export const fontsPending = () => (facesOver ? null : loadFaces());
 /** True once fonts are in, so screens can draw at once instead of waiting a frame. */
 export let fontsLoaded = false;
 
 /** Resolves once fonts are in (or after 2.5 s, so the app still works offline) and the app's launch frame is gone. */
 export function fontsReady(): Promise<void> {
   if (!ready) {
-    const load = fontCss().then(() => Promise.all([
-      ...FACES.map((f) => document.fonts.load(f).catch(() => [])),
-      ...DEVA_WEIGHTS.map((w) => document.fonts.load(`${w} 20px "Anek Devanagari"`, 'आ').catch(() => [])),
-    ])).then(() => undefined);
+    const load = loadFaces();
     let late = false;
     const timeout = new Promise<void>((r) => setTimeout(() => (r(), (late = true)), 2500));
     // Fonts that come after the limit: what is drawn from then on has them, not the pictures kept from before.
-    void load.then(() => late && (clearSceneCache(), repaintCartoons()));
+    void load.then(() => late && (clearWidths(), clearSceneCache(), repaintCartoons()));
     // Everything drawn with fonts waits here, and Home's cards are one long task (2.8 s on an emulator). Fonts that are in at once (cached by a page before in
     // the same process, or failed at once: no network) would put it before the page's first frame, under the launch frame.
     ready = Promise.all([Promise.race([load, timeout]), launchGone()]).then(() => {
+      clearWidths();
       clearSceneCache();
       repaintCartoons();
       fontsLoaded = true;
     });
   }
   return ready;
+}
+
+/** How long a save waits for fonts. A wait that ran out is not repeated in full: the next saves give the host a second. */
+const SAVE_WAIT = 12000;
+let saveWait = SAVE_WAIT;
+
+/**
+ * Before a file is drawn: waits until the fonts are really in, not the 2.5 s of `fontsReady`. `words`: the words of the post, which may need
+ * files of their own (₹, Hindi). At once when they are in or the host cannot be reached; after the limit the file gets the stand-in fonts.
+ * An abort ends the wait too: the caller looks at its signal.
+ */
+export async function fontsForSave(words: string, signal?: AbortSignal): Promise<void> {
+  if (!document.fonts) return;
+  let asked = !facesOver;
+  const load = (async () => {
+    await loadFaces();
+    // Every weight of the stylesheet: a browser fetches one only when it is first drawn, which here would be in the file itself.
+    const all = new Set([...document.fonts].map((f) => `${f.style} ${f.weight.split(' ')[0]} 20px "${f.family.replace(/["']/g, '')}"`));
+    const text = 'Aआ' + words;
+    await Promise.all([...all].map((f) => document.fonts.check(f, text) || ((asked = true), document.fonts.load(f, text).catch(() => []))));
+  })().then(() => true, () => true);
+  let timer = 0;
+  let stop = () => {};
+  const over = new Promise<boolean>((r) => {
+    timer = window.setTimeout(() => r(false), saveWait);
+    stop = () => r(true);
+    if (signal?.aborted) stop();
+    signal?.addEventListener('abort', stop);
+  });
+  const ok = await Promise.race([load, over]);
+  clearTimeout(timer);
+  signal?.removeEventListener('abort', stop);
+  saveWait = ok ? SAVE_WAIT : 1000;
+  // The browser's own `loadingdone` can come after the first draw: words measured with the stand-in font are measured again.
+  if (asked) document.fonts.dispatchEvent(new Event('loadingdone'));
 }

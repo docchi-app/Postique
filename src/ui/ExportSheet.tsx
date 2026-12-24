@@ -2,6 +2,7 @@ import { withCrop, zoomedSide } from '../engine/crop';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { recordSave } from '../usage/queue';
 import { settleFaces } from '../engine/focus';
+import { fontsForSave } from '../engine/fonts';
 import { CancelledError, cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
@@ -254,7 +255,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     const ac = new AbortController();
     abort.current = ac;
     try {
-      await ensurePack(d.type.pack);
+      await Promise.all([fontsForSave(Object.values(draftInput(sv).text).join(''), ac.signal), ensurePack(d.type.pack)]);
+      if (ac.signal.aborted) throw new CancelledError();
       await sv.tpl.ready?.(draftInput(sv).text);
       await settleFaces(sv.raw);
       const used = visibleSlots(sv);
@@ -322,8 +324,9 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     const slow = { signal: ac.signal, onSlow: () => setSlowAt((s) => s ?? performance.now()) };
     try {
       const used = visibleSlots(sv);
-      // The chosen type style's fonts must be in before anything is drawn for the file.
-      await ensurePack(d.type.pack);
+      // The app's fonts and the chosen type style's must be in before anything is drawn for the file.
+      await Promise.all([fontsForSave(Object.values(draftInput(sv).text).join(''), ac.signal), ensurePack(d.type.pack)]);
+      if (ac.signal.aborted) throw new CancelledError();
       await sv.tpl.ready?.(draftInput(sv).text);
       await settleFaces(sv.raw);
       const base = { ...draftInput(sv), watermark: d.watermark, reel: reelOf(d, mctx.beat) };

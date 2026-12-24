@@ -12,6 +12,7 @@ import { motionLevel } from '../../engine/doc/motion';
 import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../../engine/photo';
 import { neutralImg, nearestFilled } from '../../engine/neutral';
 import { settleFaces } from '../../engine/focus';
+import { fontsForSave } from '../../engine/fonts';
 import { CancelledError, cleanOldExports, exportImages, exportMotion, exportVideo, type Exported, type MotionMusic } from '../../engine/export';
 import { isLightInput } from '../../engine/render';
 import { defaultSong } from './defaultSong';
@@ -141,7 +142,9 @@ export async function renderDraft(d: Draft, fmt: Fmt, o: RenderOpts = {}): Promi
   const motion = !!o.motion && !beatVideo && !!dv.tpl.seq && !!dv.creator && motionLevel(dv.creator.look) !== 'none';
   const video = beatVideo || motion;
   const sideOf = dv.seq || dv.tpl.slots > 10 ? exportSideMany : exportSide;
-  await ensurePack(dv.type.pack);
+  const shop = liveKit();
+  await Promise.all([fontsForSave([...Object.values(draftInput(dv).text), shop.name, shop.city].join(''), o.signal), ensurePack(dv.type.pack)]);
+  abortCheck(o.signal);
   await settleFaces(dv.raw);
   abortCheck(o.signal);
   // `creator` carries the live kit with the number just given; sharp comes from the ORIGINALS recorded at intake.

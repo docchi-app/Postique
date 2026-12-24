@@ -14,7 +14,7 @@ const LATIN_OWN = ['400 30px "Instrument Serif"', 'italic 400 30px "Instrument S
 
 let ready: Promise<boolean> | null = null;
 
-/** Loads the Creator fonts once. Resolves true when all are in, false after 6 s or on an error (the post draws with the fallback face; call again later to retry). */
+/** Loads the Creator fonts once. Resolves true when all are in, false 6 s after the font stylesheet is over or on an error (the post draws with the fallback face; call again later to retry). */
 export function loadCreatorFonts(): Promise<boolean> {
   if (ready) return ready;
   if (typeof FontFace === 'undefined' || !document.fonts) return (ready = Promise.resolve(false));
@@ -25,7 +25,8 @@ export function loadCreatorFonts(): Promise<boolean> {
     ...own,
     ...FACES.flatMap(([family, weight]) => [loadFace(family, weight, 'deva'), loadFace(family, weight, 'latin')]),
   ]).then(() => true);
-  const slow = new Promise<boolean>((r) => (timer = window.setTimeout(() => r(false), 6000)));
+  // The 6 s start when the stylesheet is over: a slow font host must not end the wait before the faces are even known.
+  const slow = fontCss().then(() => new Promise<boolean>((r) => (timer = window.setTimeout(() => r(false), 6000))));
   ready = Promise.race([all, slow])
     .catch(() => false)
     .then((ok) => {

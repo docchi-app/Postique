@@ -47,6 +47,8 @@ const BAR_H = 4 / 3;
 
 /** Width of the widest digit in a font (the odometer's cell), remembered per font string. */
 const digitW = new Map<string, number>();
+// digits measured before their font arrived must be measured again
+if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdone', () => digitW.clear());
 function cellWidth(ctx: CanvasRenderingContext2D) {
   const key = ctx.font;
   let w = digitW.get(key);
