@@ -132,17 +132,61 @@ Object.assign(cases, { 'next: all different, then the first again': [async () =>
   for (let i = 0; i <= 14; i++) got.push((await c.next()).design.id);
   return [new Set(got.slice(0, 14)).size === 14 && got[14] === got[0], { different: new Set(got.slice(0, 14)).size }];
 }] });
+/** "Arrange again" fails and stops as choosing does. `t.press`: one press on the first design for 7 photos. */
+const post = async () => {
+  t.ph = await t.open(7);
+  t.c = await t.chooseDesigns(t.ph, t.D).first;
+  t.press = (photos = t.ph) => t.arrangeAgain(t.c.design, t.c.seq, photos, [], t.c.order, [t.c.order], 1);
+  t.good = JSON.stringify(await t.press().done);
+  t.same = (r) => t.good.includes('order') && JSON.stringify(r.v) === t.good;
+};
+Object.assign(cases, {
+  'again 1 worker silent once, then always': [async () => {
+    const n = t.rankers.length;
+    t.rank = (w, go) => { if (w.n > n) go(); };
+    const once = await t.by(t.press().done, 30000);
+    t.rank = () => {};
+    const never = await t.by(t.press().done, 40000);
+    t.rank = null;
+    const after = await t.by(t.press().done, 10000);
+    return [t.same(once) && !!never.no && t.same(after) && t.rankers.length >= n + 2, { once, never, workers: t.rankers.length }];
+  }, false, post],
+  'again 2 worker dies: the page does it': [async () => {
+    t.rank = (w) => { w.terminate(); w.onerror(new ErrorEvent('error')); };
+    const r = await t.by(t.press().done, 15000);
+    return [t.same(r), r];
+  }, false, post],
+  'again 3 stopped: null at once, the next press works': [async () => {
+    const from = performance.now();
+    const p = t.press();
+    setTimeout(() => p.cancel(), 5);
+    const r = await t.by(p.done, 10000);
+    const ms = Math.round(performance.now() - from);
+    const q = t.press();
+    q.cancel();
+    const [now, next] = [await t.by(q.done, 1000), await t.by(t.press().done, 10000)];
+    return [r.v === null && ms < 100 && now.v === null && t.same(next) && t.rankers.length === 1, { ms, now, next }];
+  }, false, post],
+  'again 4 copies the person dragged are not read again': [async () => {
+    let read = 0;
+    const draw = CanvasRenderingContext2D.prototype.getImageData;
+    CanvasRenderingContext2D.prototype.getImageData = function (...a) { read++; return draw.apply(this, a); };
+    const r = await t.by(t.press(t.ph.map((p) => ({ ...p }))).done, 10000);
+    return [t.same(r) && !read, { read }];
+  }, false, post],
+});
 let bad = 0;
 const queue = Object.entries(cases).filter(([n]) => !want || want.some((w) => n.startsWith(w)));
 await Promise.all([0, 1, 2].map(async () => {
   for (let q = queue.shift(); q; q = queue.shift()) {
-    const [name, [go, offline]] = q;
+    const [name, [go, offline, before]] = q;
     const { page, close } = await openShow();
     try {
       await finderFiles(page);
       if (offline) await page.route('**/face-worker.js*', (r) => r.abort());
       await page.exposeFunction('online', () => page.unroute('**/face-worker.js*'));
       await page.evaluate(kit);
+      if (before) await page.evaluate(before);
       const [ok, said] = await page.evaluate(go);
       if (!ok) bad++;
       console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${JSON.stringify(said)}`);
