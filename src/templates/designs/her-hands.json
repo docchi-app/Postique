@@ -30,13 +30,13 @@
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "“I’m not tired.”", "hinglish": "“Main thaki nahi hoon.”", "hindi": "“मैं थकी नहीं हूँ।”"}, "plain": {"en": "“Just one more.”", "hinglish": "“Bas ek aur.”", "hindi": "“बस एक और।”"}, "x": 26, "y": 72, "w": 308, "size": 50, "min": 34, "lines": 2, "face": "serif", "italic": true},
       {"kind": "word", "key": "small", "label": ["Small line", "छोटी लाइन"], "text": {"en": "She was.", "hinglish": "Thaki thi.", "hindi": "थकी थी।"}, "plain": {"en": "It never is.", "hinglish": "Ek se kab hua.", "hindi": "एक से कब हुआ।"}, "x": 28, "y": 255, "w": 160, "size": 30, "min": 22, "face": "serif"}
     ] },
-    { "parts": [
+    { "needs": [5], "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 216, "h": 290},
       {"kind": "photo", "frame": "thin", "x": 248, "y": 232, "w": 330, "h": 218},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "They held me first.", "hinglish": "Pehle inhone mujhe thaama.", "hindi": "पहले इन्होंने मुझे थामा।"}, "plain": {"en": "I nearly skipped this.", "hinglish": "Ye chhoot hi jaati.", "hindi": "ये छूट ही जाती।"}, "x": 28, "y": 340, "w": 190, "size": 30, "min": 20, "lines": 3, "face": "serif"}
     ] },
-    { "parts": [
+    { "needs": [4], "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Now I hold them.", "hinglish": "Ab meri baari.", "hindi": "अब मेरी बारी।"}, "plain": {"en": "Glad I didn’t.", "hinglish": "Achha hua, rakh li.", "hindi": "अच्छा हुआ, रख ली।"}, "x": 26, "y": 72, "w": 308, "size": 50, "min": 34, "lines": 2, "face": "serif"}
     ] },

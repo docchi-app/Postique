@@ -33,7 +33,7 @@
       {"kind": "sheet", "x": 515.79, "y": 125.9, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.3927, "over": true}, 
       {"kind": "word", "key": "stop", "text": {"en": "EARLY", "hinglish": "SUBAH SUBAH", "hindi": "सुबह-सुबह"}, "plain": {"en": "FIRST", "hinglish": "SABSE PEHLE", "hindi": "सबसे पहले"}, "x": 26, "y": 376, "w": 300, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
       {"kind": "word", "key": "stopt", "text": {"en": "6:40 am, nobody talking yet", "hinglish": "6:40, sab chup the", "hindi": "6:40, सब चुप थे"}, "plain": {"en": "easy start, nothing to say yet", "hinglish": "abhi kuch kehna nahi", "hindi": "अभी कुछ कहना नहीं"}, "x": 26, "y": 396, "w": 300, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
-    {"parts": [
+    {"needs": [1], "parts": [
       {"kind": "photo", "frame": "thin", "x": 176, "y": 126, "w": 158, "h": 214}, 
       {"kind": "sheet", "x": 331.79, "y": 314.1, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.3927, "over": true}, 
       {"kind": "sheet", "x": 325.51, "y": 323.51, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.7854, "over": true}, 

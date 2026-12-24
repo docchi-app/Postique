@@ -83,6 +83,11 @@ export function validateDesign(input: unknown): string[] {
   slides.forEach((slide, at) => {
     const where = `Slide ${at + 1}`;
     if (!isObject(slide) || !Array.isArray(slide.parts)) return out.push(`${where}: add a "parts" list.`);
+    if (slide.needs !== undefined) {
+      const ok = (k: unknown) => Number.isInteger(k) && k !== at && (k as number) > 0 && (k as number) < slides.length - 1;
+      if (at === 0 || at === slides.length - 1) out.push(`${where}: "needs" is only for the slides between the cover and the end, remove it.`);
+      else if (!Array.isArray(slide.needs) || !slide.needs.length || !slide.needs.every(ok)) out.push(`${where}: "needs" must list other middle slides, 1 for the first after the cover.`);
+    }
     const before = out.length;
     slide.parts.forEach((p: unknown, i: number) => {
       const name = `${where}, part ${i + 1}`;

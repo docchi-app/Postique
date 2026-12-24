@@ -129,7 +129,7 @@ export function plainDesign(d: Design): Design | null {
 /** The template for a post started from photos: same id, layout and word keys, other default words. Itself when it has no such words. */
 export const plainOf = (t: Template): Template => t.design?.plain?.() ?? t;
 
-const asPlain = (t: Template): Template => Object.defineProperty(t, 'design', { value: { about: 'any', paper: t.design!.paper, isPlain: true }, enumerable: true });
+const asPlain = (t: Template): Template => Object.defineProperty(t, 'design', { value: { ...t.design, about: 'any', plain: undefined, isPlain: true }, enumerable: true });
 
 export function compileDesign(d: Design): Template {
   const n = d.slides.length;
@@ -209,8 +209,9 @@ export function compileDesign(d: Design): Template {
       after: d.fibres === false ? undefined : (ctx, w, h) => grain(ctx, 0.08, w, h),
     },
   });
+  const needs = Object.fromEntries(d.slides.flatMap((s, i) => (s.needs ? [[i - 1, s.needs.map((k) => k - 1)]] : [])));
   const other = plainDesign(d);
   let plainTpl: Template | undefined;
   const plain = other ? () => (plainTpl ??= asPlain(compileDesign(other))) : undefined;
-  return { ...t, design: { about: d.about, paper: d.paper, ...(plain ? { plain } : {}) }, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
+  return { ...t, design: { about: d.about, paper: d.paper, needs, ...(plain ? { plain } : {}) }, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
 }

@@ -236,7 +236,7 @@ export type Format = 'story' | 'carousel' | 'puzzle';
 export type Template = {
   id: string;
   /** A design made as data (src/engine/design): what choosing one for a person's photos goes by. */
-  design?: { about?: string; paper: string; /** Present when every word has a `plain` text: this template with those as its words. */ plain?: () => Template; /** This is that template. */ isPlain?: true };
+  design?: { about?: string; paper: string; /** Middle slides that only make sense with others, by number (0 the first): see DesignSlide. */ needs?: Record<number, number[]>; /** Present when every word has a `plain` text: this template with those as its words. */ plain?: () => Template; /** This is that template. */ isPlain?: true };
   format?: Format;
   /** Carousel only: number of slides. */
   pages?: number;

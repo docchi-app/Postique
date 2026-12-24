@@ -94,7 +94,11 @@ export type FreePart = PhotoPart | SheetPart | TapePart | LinePart | WordPart;
 export type Part = FreePart | PatternPart;
 export const ABOUT = ['any', 'trip', 'family', 'wedding', 'food', 'friends', 'shop'] as const;
 export type About = (typeof ABOUT)[number];
-export type DesignSlide = { parts: Part[] };
+export type DesignSlide = {
+  parts: Part[];
+  /** Middle slides this one makes no sense without (1 the first after the cover), when pages are taken out for few photos: the start of its sentence, the question it answers. A pair names each other. Draws nothing. */
+  needs?: number[];
+};
 export type Design = {
   schema: 1;
   id: string;
