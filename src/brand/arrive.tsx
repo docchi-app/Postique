@@ -19,7 +19,7 @@ const OUT = 240;
 const EASE = 'cubic-bezier(.3,.05,.1,1)';
 type Box = { x: number; y: number; w: number };
 /** ... and where its tools started. */
-type Place = Box & { tools?: number };
+export type Place = Box & { tools?: number };
 export type Arrival = { first: Promise<void>; veiled: Promise<void>; land: () => void };
 
 /** The picture under the last tap. Cards, rows and lists need no change for it. */
@@ -55,15 +55,16 @@ export const cancelArrive = () => live?.end();
 export const arriving = () => !!live;
 
 /** `ratio`: height ÷ width of the picture. `peek`: how much of the editor's picture one slide fills (1, or less where its neighbours show).
+ *  `room`: a Creator post's own place, worked out the first time only (its tools differ from job to job, so `id` keeps the jobs apart).
  *  `slide1` draws a carousel's first slide, for a card that shows another one. With reduced motion there is no cover: the page fades in, then the editor. */
-export function arrive(ratio: number, peek: number, label: string, shell: ReactNode, slide1?: (c: HTMLCanvasElement) => void): Arrival | null {
+export function arrive(ratio: number, peek: number, label: string, shell: ReactNode, slide1?: (c: HTMLCanvasElement) => void, room?: { id: string; at: () => Place | null }): Arrival | null {
   cancelArrive();
   const from = picture();
   if (!from) return null;
   const t0 = performance.now();
   const still = reducedMotion();
-  const key = [innerWidth, innerHeight, ratio, peek].join();
-  let at: Place = places.get(key) ?? guess(ratio, peek);
+  const key = [innerWidth, innerHeight, ratio, peek, room?.id].join();
+  let at: Place = places.get(key) ?? room?.at() ?? guess(ratio, peek);
 
   const cover = document.createElement('canvas');
   const src = from.el;

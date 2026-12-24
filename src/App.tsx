@@ -40,6 +40,7 @@ import { NotifySheet } from './ui/NotifySheet';
 import { creatorR1 } from './ui/shellFlags';
 import { skipOpening } from './brand/opening';
 import { arrive, arriving, cancelArrive, type Arrival } from './brand/arrive';
+import { creatorRoom } from './brand/creatorRoom';
 import { routeBar } from './brand/routeBar';
 import { CreatorFirstRun } from './creator/FirstRun';
 import { ShareIntake } from './creator/Intake';
@@ -620,7 +621,10 @@ export function App() {
     const f = strip ? { w: SLIDE_W, h: tpl.seq?.slideH ?? SLIDE_H } : designSize(tpl, d?.grid?.layout as Parameters<typeof designSize>[1]);
     // The editor opens on the first slide; the card may show another one by now.
     const slide1 = strip && d ? (c: HTMLCanvasElement) => renderSlide(c, { template: tpl, photos: sampleImgs(tpl.samples, 'thumb'), text: d.text, accent: d.accent, watermark: false, grid: d.grid }, 0) : undefined;
-    return arrive(f.h / f.w, strip ? SLIDE_W / stripViewOf(tpl.seq?.slideH).w : 1, 'Opening template', <OpeningShell tpl={tpl} d={d} s={sRef.current} lang={lang} onBack={requestLeave} />, slide1);
+    const ratio = f.h / f.w;
+    const peek = strip ? SLIDE_W / stripViewOf(tpl.seq?.slideH).w : 1;
+    const room = tpl.id.startsWith('cr-') ? { id: tpl.id, at: () => creatorRoom(d, strip, ratio, peek, lang) } : undefined;
+    return arrive(ratio, peek, 'Opening template', <OpeningShell tpl={tpl} d={d} s={sRef.current} lang={lang} onBack={requestLeave} />, slide1, room);
   };
   /** The change to the editor: under the picture that came forward, else as a screen transition (going back always uses that one). */
   const bring = async (a: Arrival | null, change: () => void) => {
