@@ -1,14 +1,14 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 morning. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 23:30 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
 ## Running (24 Dec, morning)
-- **Brand kit (D-113 to D-116)**: round 4 being designed: ONE opening after the owner's two sample recordings (brief `brand-kit-round4-brief.md` on design/brand-kit), session_01DKV8rgh4Dd9JwRHaL7Wh6Q (opus high). Replaces Line and Dot. Lead checks it, updates the mockup artifact, asks the owner: opening yes/change, lime or orange, replace old icon/opening files + Home logo + notification icon. NOTHING goes into the app before that OK.
+- **Brand kit (D-113 to D-116)**: round 4 opening (the dot becomes the button) is in the page on design/brand-kit @ 2c874ea1, session_01DKV8rifrqUCzYURQmeqLCS. Lead checks frames, updates the mockup artifact, asks the owner: opening yes/change, lime or orange, replace old icon/opening files + Home logo + notification icon. NOTHING goes into the app before the owner approves. The live artifact also holds "Through the P", a third opening added from inside the page: keep it, do not lose it.
 - **LIVE 24 Dec (main ea00702c): Start with your photos**, reminder tap swap, deleted-photo export, saved-draft fixes. Site and counter deploys passed; Android run 51617581634 all passed. Not checked: real phone, real faces, "You placed them all" by eye. Weak: window-seat and hold-my-hand at 3 photos (owner asked: only from 4 photos?), two-days-udaipur and just-one-photo repeat a photo at 4. Small: "1 images" in the save sheet. Trap: use a fresh vite server after a merge.
-- **Whole-app check as a first-time user: done** (A, B, B2, B3; 37 findings; features/first-user-{a,b,b2,b3}.md on da/first-user-*). All fixes built and joined on **fix/first-user-join**, full round and Android run going; when green: main. Branches: fix/first-user-a (Personal; 7 of 9 done, part 2 running), fix/chat-cover (Customer love: hide a line, clean frame: DONE @ 8e4eb49, pictures ok), fix/first-user-c1 (unfinished posts, sharing; 7 of 9 done, part 2 running), fix/first-user-c2 (shop page, back, music words: DONE @ 97446a0, small conflict with first-user-a in App.tsx and back.ts). Then: join, full round, main. Left out for the owner: filter for the 49 Personal templates, shop logo, taking a song off a Reel. Not walked by a tester: moving words in Creator, reminders, prices on all 5 products, real phone.
+- **Whole-app check as a first-time user: done** (37 findings; features/first-user-{a,b,b2,b3}.md on da/first-user-*). All fixes joined on **fix/first-user-join**; computer round passed; next: main in one push, then the Android run.
 - **Live (24 Dec, 13:00 IST)**: faster app start (features/home-start-handoff.md; CI emulator skipped frames per start about 1,060 -> 600, R1 was 475), pinch from the rim of a round photo, Save follows the Video / Photo chips. Android run 51532458714 on fix/home-start: notify, touch, sharein passed. Not checked: real phone, iOS; fast scroll stalls 47 -> 57 in 3 runs, maybe noise. Left: cards on screen still paint stand-ins for slides out of view (needs cover(), which saves share). Story / Post tiles ignore the chips when a Status is on screen.
 - After that: 7 owner's phone pass (features/design-composer-spec.md). Carousel batch 2 is ON HOLD (D-112), do not start it. Next after start-with-photos: full-app check as a first-time user, then the fixes it finds. Before batch 2: the judge's lookalike rule compares photo boxes only.
 Live: **feat/next is on main** (24 Dec morning; moving words on carousels and in Creator + the six design carousels, D-108). Checked on the same app code: tsc, build, check, ids, old, joins, drag, late-faces, app-saves, word-drag, word-edges, undo, word-carousels. Not checked: a real phone, Hindi joins.
@@ -43,6 +43,7 @@ By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd 
 - "Remember products" is dropped (D-098).
 
 ## Waiting on the owner (none blocking)
+- Engines (Carousel, Reels, Music): saved in features/engines.md, ON HOLD until the owner comes back to it (D-117).
 - Birthday (D-099): picks from the 8 mockups (design/birthday 6c4d98b); own frame: build in the app, bring a picture, or both. Then Design DA → build. Samples show people, never animals.
 
 ## Next (D-069)
