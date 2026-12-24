@@ -15,7 +15,7 @@ Words used here. **Pick**: the usable photos, in the order the phone's picker ga
 3. **Limit.** Keep the first 20 files. Remember how many were cut off (`over`).
 4. Show "Arranging your photos" with **Stop**. `loadFiles(files, side, n, readAhead)`. A null is a file that did not open.
 5. `chooseDesigns(photos)`. Reading waits at most 3 s a photo for faces (all photos at the same time). A photo that cannot be read goes to `lost`. m = 0: see section 6.
-6. **Which designs.** Neutral ones only (`forAny`). A single post fits when its slots = m, so only for 1 and 2 photos. A carousel fits when, after taking out middle slides (the last first), all three hold: large spots ≤ m, **slots ≤ 2 × m** (new), slots × 2 ≥ m.
+6. **Which designs.** Neutral ones only (`forAny`). A single post fits when its slots = m, so only for 1 and 2 photos. A carousel fits when, after taking out middle slides (the last first), all three hold: large spots ≤ m, **slots ≤ 2 × m** (new), slots × 2 ≥ m. At exactly m = 4: **slots ≤ 4** (D-119): 6 designs, each photo once; Two days in Udaipur and Just one photo are not offered.
 7. **Start order** of a design: the slot at view place v gets photo v mod m. Photos from n on wait in the tray.
 8. **Judge** it (`count`). No fault: done, the order is the pick. With a fault: the search of `arrange` as built (at most 30 slides worked out in full), from the start order of step 7. A move must take away weight of faults and add no fault of any kind. Between equal moves: fewer moved, then nearer (distance in **view places**), then the first one tried.
 9. **Order of designs to try** (`near`), smaller first:
@@ -42,7 +42,7 @@ The number of designs is what remains with the new limit (measured with `seqFor`
 | 1 | a single post | other single posts for 1 photo; no carousel | none |
 | 2 | a single post for 2 | other singles for 2, then 3 carousels: her-hands, one-long-sentence, then hold-my-hand (+1). No single for 1 photo: it would drop a photo | none / 0 to 1 |
 | 3 | one-long-sentence (each once) | her-hands, hold-my-hand (+1), sea-line (+2): 4 in all | none / 0 to 2 |
-| 4 | her-hands, window-seat or one-long-sentence | 7 in all | none / 0 to 3 |
+| 4 | her-hands, window-seat or one-long-sentence | 6 in all, none shows a photo twice (D-119) | 0 to 1 / none |
 | 5 | two-cities, window-seat, one-long-sentence or hold-my-hand | 8 | none / 0 to 5 |
 | 6 | her-hands, two-cities or window-seat | 9 | 0 to 1 / 0 to 5 |
 | 7 | two-cities or window-seat | 9 | 0 to 2 / 0 to 6 |
@@ -187,7 +187,7 @@ Change on purpose: "rule 1" in `arrange.test.mjs` expects slot order today; it b
 
 ## 11. Pages chosen to suit the photos (D-110, slice S1b; replaces "the last first" in section 1 step 6)
 Owner: a template made for many photos is still a match for 3 or 4; its pages are taken out to fit. Dynamic, not static.
-1. **Which sets of pages.** A design has at most 6 middle slides, so at most 64 sets, order of the design kept. A set is allowed when large spots ≤ m, slots ≤ 2m, slots × 2 ≥ m, the cover and the end stay, and rule 3 holds. One new pure function in a new file `pages.ts`: `pageSets(tpl, m): SeqSlide[][]`.
+1. **Which sets of pages.** A design has at most 6 middle slides, so at most 64 sets, order of the design kept. A set is allowed when large spots ≤ m, slots ≤ 2m (≤ m at m = 4, D-119), slots × 2 ≥ m, the cover and the end stay, and rule 3 holds. One new pure function in a new file `pages.ts`: `pageSets(tpl, m): SeqSlide[][]`.
 2. **Which set wins.** Each allowed set is judged with the photos in picking order (`stay`), then in this order: face faults; other faults; photos left out; repeats; more pages; the set today's rule gives. The best few are arranged in full only if the winner still has a fault. Same photos, same order, same answer. The limits decide what is allowed, the photos decide among those.
 3. **Meaning.** Pages that belong together go together or stay together: a sentence over several pages, letters of one word, a pair that answers each other, a print or word lying over a join. The remaining words must still read right in the neutral words, in English and Hindi. Where the design does not say so today, mark it in the design (a small field, not a list of ids in code). The default look of live designs may not change by a pixel (`check.mjs`, `old.mjs`).
 4. **More designs for 3 and 4 photos.** First measure, for each neutral design, what keeps it out at 3, 4 and 5 (cover and end alone hold too much, the keep-together rule, the 2m limit). Then the smallest change that lets it in without spoiling it. A design that would look bare or broken stays out: a bad match is worse than none. List those with the reason.

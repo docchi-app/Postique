@@ -63,13 +63,22 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
   const [askFor, setAskFor] = useState<unknown>(null);
   const short = chatPic && chatPic.h / chatPic.w < 1.2 ? chatPic.el : null;
   const root = useRef<HTMLDivElement>(null);
+  const askRef = useRef<HTMLParagraphElement>(null);
+  const asking = !!short && askFor === short;
   useEffect(() => {
     if (askFor && askFor !== short) return setAskFor(null); // left that photo: it does not come back
     // the editor also mounts an inert copy of this panel to measure its height: that one must not use up the one showing
     if (!short || root.current?.closest('[inert]') || localStorage.getItem('pq.cutAsk')) return;
-    localStorage.setItem('pq.cutAsk', '1');
     setAskFor(short);
   }, [short]);
+  // shown once: used up only when the line has really been on screen (on a short phone it starts under the fold)
+  useEffect(() => {
+    const el = askRef.current;
+    if (!asking || !el) return;
+    const io = new IntersectionObserver(([e]) => e.intersectionRatio >= 0.9 && localStorage.setItem('pq.cutAsk', '1'), { threshold: 0.9 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [asking]);
   // Product Reel: One product (every photo wears the shared name and price) | Several products (each item its own); `show.several`, default One (D-093, mockup A)
   const doc = docOf(d);
   const hasKind = !!doc && hasProductSwitch(doc);
@@ -190,6 +199,7 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
           </div>
         )}
       </div>
+      {asking && <p ref={askRef} className="hint cr-cap ci-cut-ask" role="status">{T.cutAsk}</p>}
       {hasPhoto && (
         <div className="hrow h-actions ci-photo">
           <button className="chip" onClick={() => (haptic(), fillSlot(picked))}>
@@ -209,15 +219,12 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
       )}
       {lines && chatPic && <HideLines img={chatPic} blur={hideName} hi={hi} onChange={setCovers} onClose={() => setLines(false)} />}
       {chatPic && (
-        <>
-          <div className="ci-cut" role="group" aria-label={T.cutTop}>
-            <span>{T.cutTop}</span>
-            <button className="round" aria-label={T.cutLess} disabled={cutNow <= 0} onClick={() => setCut(cutNow - CUT_STEP)}>−</button>
-            <button className="round" aria-label={T.cutMore} disabled={cutNow >= CUT_MAX} onClick={() => setCut(cutNow + CUT_STEP)}>+</button>
-            <button className="chip" disabled={chatPic.cut === undefined} onClick={() => setCut()}>{T.cutReset}</button>
-          </div>
-          {short && askFor === short && <p className="hint cr-cap" role="status">{T.cutAsk}</p>}
-        </>
+        <div className="ci-cut" role="group" aria-label={T.cutTop}>
+          <span>{T.cutTop}</span>
+          <button className="round" aria-label={T.cutLess} disabled={cutNow <= 0} onClick={() => setCut(cutNow - CUT_STEP)}>−</button>
+          <button className="round" aria-label={T.cutMore} disabled={cutNow >= CUT_MAX} onClick={() => setCut(cutNow + CUT_STEP)}>+</button>
+          <button className="chip" disabled={chatPic.cut === undefined} onClick={() => setCut()}>{T.cutReset}</button>
+        </div>
       )}
       {many && items.length === max && <p className="hint cr-cap">{T.max(max)}</p>}
       {many && allowed.length > 1 ? (
