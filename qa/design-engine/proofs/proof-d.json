@@ -478,14 +478,39 @@
    ]
   }
  ],
+ "added": [
+  {
+   "text": {
+    "en": "rice ran out at 11",
+    "hinglish": "11 baje chawal khatam",
+    "hindi": "11 बजे चावल खत्म"
+   }
+  },
+  {
+   "text": {
+    "en": "1:40, chai again",
+    "hinglish": "1:40, phir se chai",
+    "hindi": "1:40, फिर से चाय"
+   }
+  },
+  {
+   "text": {
+    "en": "who hid the keys?",
+    "hinglish": "chaabi kisne chhupayi?",
+    "hindi": "चाबी किसने छुपाई?"
+   }
+  }
+ ],
  "samples": [
   "selfie-wave",
   "selfie-notready",
   "selfie-blink",
   "selfie-pout",
   "selfie-best",
-  "selfie-shout",
   "selfie-table",
-  "selfie-thumb"
+  "selfie-shout",
+  "selfie-thumb",
+  "popcorn-movie",
+  "cake-candles"
  ]
 }
