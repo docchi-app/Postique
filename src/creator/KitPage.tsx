@@ -23,6 +23,24 @@ import { dotted } from './Dot';
 import './creator.css';
 
 const fmtNumber = (d: string) => (d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : d);
+/** A number that is still short: kept on the phone so it is not lost, and dropped once the kit's own number changes. */
+const NUM_DRAFT = 'postique.creator.numDraft';
+const numDraft = (saved: string): string | null => {
+  try {
+    const v = JSON.parse(localStorage.getItem(NUM_DRAFT) ?? 'null') as { typed: string; saved: string } | null;
+    return v && v.saved === saved ? v.typed : null;
+  } catch {
+    return null;
+  }
+};
+const keepNumDraft = (typed: string | null, saved = '') => {
+  try {
+    if (typed === null) localStorage.removeItem(NUM_DRAFT);
+    else localStorage.setItem(NUM_DRAFT, JSON.stringify({ typed, saved }));
+  } catch {
+    // Only the reminder is lost.
+  }
+};
 const newId = () => 'pl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
 const Chev = () => (
@@ -86,7 +104,7 @@ export function KitPage({ lang, onClose }: { lang: Lang; onClose: () => void }) 
 function KitFields({ lang, kit, onLists, onClose }: { lang: Lang; kit: Kit; onLists: () => void; onClose: () => void }) {
   const t = STRINGS_A[lang];
   const [name, setName] = useState(kit.name);
-  const [num, setNum] = useState(kit.wa?.number ?? '');
+  const [num, setNum] = useState(() => numDraft(kit.wa?.number ?? '') ?? kit.wa?.number ?? '');
   const [colour, setColour] = useState(false);
   const [del, setDel] = useState(false);
   const [thumbs, setThumbs] = useState<{ id: string; url: string }[]>([]);
@@ -154,11 +172,15 @@ function KitFields({ lang, kit, onLists, onClose }: { lang: Lang; kit: Kit; onLi
             autoComplete="off"
             placeholder="98765 43210"
             aria-invalid={bad}
-            onChange={(e) => setNum(e.target.value.replace(/\D/g, '').slice(0, 10))}
+            onChange={(e) => {
+              const v = e.target.value.replace(/\D/g, '').slice(0, 10);
+              setNum(v);
+              keepNumDraft(v.length > 0 && v.length < 10 ? v : null, kit.wa?.number ?? '');
+            }}
             onBlur={() => !bad && void setKitNumber(kit, num)}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           />
-          <small className={bad ? 'bad' : ''}>{t.fNumberHint}</small>
+          <small className={bad ? 'bad' : ''}>{bad ? `${dStrings(lang).askBad}. ${t.fNumberUnsaved}` : t.fNumberHint}</small>
         </label>
       </div>
       <div className="setlist cr-fields">
@@ -209,6 +231,7 @@ function KitFields({ lang, kit, onLists, onClose }: { lang: Lang; kit: Kit; onLi
             setChoice('personal');
             setLater(false);
             clearToday();
+            keepNumDraft(null);
             void kitStore.del().then(onClose);
           }}
         />

@@ -53,6 +53,7 @@ export type StringsA = {
   fColourPick: string;
   fNumber: string;
   fNumberHint: string;
+  fNumberUnsaved: string;
   fPhotos: string;
   fPrices: string;
   fPricesNone: string;
@@ -126,6 +127,7 @@ const en: StringsA = {
   fColourAuto: 'From your photos',
   fColourPick: 'Pick a colour',
   fNumber: 'WhatsApp number',
+  fNumberUnsaved: 'Not saved yet.',
   fNumberHint: 'Optional. Goes on your posts as “Order on WhatsApp”.',
   fPhotos: 'Photos',
   fPrices: 'Price lists',
@@ -215,6 +217,7 @@ const hi: StringsA = {
   fColourAuto: 'आपकी फ़ोटो से',
   fColourPick: 'रंग चुनें',
   fNumber: 'व्हाट्सऐप नंबर',
+  fNumberUnsaved: 'अभी सेव नहीं हुआ।',
   fNumberHint: 'ज़रूरी नहीं। पोस्ट पर “व्हाट्सऐप पर ऑर्डर” के साथ दिखेगा।',
   fPhotos: 'फ़ोटो',
   fPrices: 'रेट लिस्ट',
