@@ -42,3 +42,4 @@
 - Start with your photos merged and live · lead
 - first-time user check A and B · T1 · testers about $1.4 each
 - first-time user check B2 and B3 · T1 · testers $1.8 and $1.7
+- first-time user fixes, Personal part 1 · T2 · sonnet builder $1.9
