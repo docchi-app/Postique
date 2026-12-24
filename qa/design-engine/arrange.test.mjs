@@ -242,8 +242,8 @@ const MANY = forAny(DESIGNS).filter((t) => !isSingle(t));
 test('T3: how many designs hold 1 to 20 photos, and never more than two spots a photo', () => {
   const list = MANY;
   const fits = Array.from({ length: 20 }, (_, k) => list.map((t) => [t, seqFor(t, k + 1)]).filter(([t, seq]) => seq && (assert.ok(spotsOf(t, seq).length <= 2 * (k + 1), t.id), true)).length);
-  // 3 and 4 photos: 4 and 7 while only the last pages could go; now any page may (pages.ts), so two and one more fit.
-  assert.deepEqual(fits, [0, 3, 6, 8, 8, 9, 9, 9, 9, 9, 7, 7, 6, 6, 6, 6, 4, 4, 3, 3]);
+  // 3 and 4 photos: 4 and 7 while only the last pages could go; now any page may (pages.ts), so one more fits each.
+  assert.deepEqual(fits, [0, 3, 5, 8, 8, 9, 9, 9, 9, 9, 7, 7, 6, 6, 6, 6, 4, 4, 3, 3]);
 });
 /** The real single posts that wait for a yes, as the app would get them: `single(n)` holds n photos. */
 const SINGLES = forAny(WAITING.map((d) => compileDesign(d)));

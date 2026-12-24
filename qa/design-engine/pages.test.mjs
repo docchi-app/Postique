@@ -70,7 +70,8 @@ test('P5: at least as many designs as before for each number of photos, more for
   const WAS = { 3: 4, 4: 7, 5: 8, 6: 9, 7: 9, 8: 9, 9: 9, 10: 9, 11: 7, 12: 7, 13: 6, 14: 6, 15: 6, 16: 6, 17: 4, 18: 4, 19: 3, 20: 3 };
   const now = Object.fromEntries(COUNTS.map((m) => [m, LIST.filter((t) => pageSets(t, m).length).length]));
   for (const m of COUNTS) assert.ok(now[m] >= WAS[m] + (m < 5 ? 1 : 0), `${m}: ${now[m]}, was ${WAS[m]}`);
-  assert.deepEqual([now[3], now[4], now[5]], [6, 8, 8]);
+  // two-days-udaipur is not for 3: without its first page the cover's print meets the next slide, and the cover moves off its left edge.
+  assert.deepEqual([now[3], now[4], now[5]], [5, 8, 8]);
 });
 test('P6: a photo for every spot: no page goes', () => {
   for (const t of LIST) {
