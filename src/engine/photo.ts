@@ -98,10 +98,40 @@ export async function loadFiles(files: File[], side = PREVIEW_SIDE, n = 3, opene
   return out;
 }
 
+/** The picked file is gone (deleted from the gallery) and the device holds no copy of it. */
+export class PhotoGone extends Error {
+  constructor(readonly file: string) {
+    super('Photo can no longer be read: ' + file);
+  }
+}
+
+/**
+ * The picked file at full size. A file deleted from the gallery since it was picked can't be read again: the copy
+ * its draft stored (the same bytes) is used then. Any other failure is passed on as it is.
+ */
+async function original(file: File) {
+  try {
+    return await decode(file);
+  } catch (e) {
+    const readable = await file.slice(0, 1).arrayBuffer().then(() => true, () => false);
+    if (readable) throw e;
+    try {
+      // Loaded here: the drafts code imports this module.
+      const [{ photoIdOf }, { getPhotos }] = await Promise.all([import('../drafts/codec'), import('../drafts/db')]);
+      const id = photoIdOf(file);
+      const rec = id ? (await getPhotos([id]))[0] : undefined;
+      if (rec) return await decode(rec.blob);
+    } catch {
+      // No database, or its copy can't be read either.
+    }
+    throw new PhotoGone(file.name);
+  }
+}
+
 /** The best version of a photo for saving, at most `maxSide` on its long edge. */
 export async function forExport(img: Img, maxSide: number): Promise<Img> {
   if (img.src) {
-    const full = await decode(img.src);
+    const full = await original(img.src);
     const out = resize(full.el, full.w, full.h, maxSide);
     // Free the full decode straight away: phones have a tight limit on image memory.
     if (out.el !== full.el && full.el instanceof ImageBitmap) full.el.close();
