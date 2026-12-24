@@ -147,10 +147,10 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
                 </button>
               ))}
             </div>
-            {it.slot !== null && soft?.includes(it.slot) && (
+            {it.img && (it.slot2 === undefined || it.img2) && it.slot !== null && soft?.includes(it.slot) && (
               <button className="slot-soft" aria-label={T.softBadge} onClick={() => openNote?.(it.slot!)} />
             )}
-            <span className="ci-cap">{it.img || it.slot === null ? T.item(it.n) : T.needPhoto}</span>
+            <span className="ci-cap" onClick={!it.img && it.slot !== null ? () => (haptic(), setCrItem(i), fillSlot(it.slot!)) : undefined}>{it.img || it.slot === null ? T.item(it.n) : T.needPhoto}</span>
             {reorder && i === cur && (
               <div className="ci-move" role="group">
                 <button className="round" disabled={i === 0} aria-label={T.moveLeft} onClick={() => move(-1)}>‹</button>
