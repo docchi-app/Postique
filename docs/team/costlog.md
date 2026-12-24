@@ -26,3 +26,5 @@
 - start with your photos S6b, S1d · T2 · builders (Opus) $2.3, (Sonnet) $1.3
 - reminder tap inside a draft · T1 · builder $0.7
 - Round again A and B, first half · T2 · designer (Opus) $2.0
+- Round again A and B, second half · T2 · designer (Opus) about $2
+- reminder question test · T1 · builder $0.6
