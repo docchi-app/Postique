@@ -3,6 +3,8 @@ Owner, 25 Dec: "it needs to invent the designs. Layouts, full background image t
 
 Lead's reading. Builds on design-engine.md, design-engine-tool.md and `origin/feat/studio-kit:docs/team/research/taste.md` (all rules there stand: studio-first, never live AI, people not animals, Hindi must fit, a colour change is not a new design, no text on joins, live designs frozen).
 
+**No Hindi for now (D-124):** wherever this file, the tool guide or taste.md asks for Hindi, skip it. English and Hinglish only. No Hindi fonts, partners, pictures or marks. B7 adds: the `hindi` field becomes optional for new designs.
+
 ## Part A: check of every live carousel (branch study/carousel-audit)
 - A1 List every carousel a person can reach: the designs in `src/templates/designs`, the 12 `w5-*`, and all older ones in Home, search and Trending. Take the list from the code, not from memory.
 - A2 Draw each one: its own samples, Hindi, and the plain phone photos set, with 3, 4 and 6 photos where it allows them. Look at every picture.

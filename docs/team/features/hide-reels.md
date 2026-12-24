@@ -22,4 +22,4 @@ Carousels, stories, saving a carousel as a swipe video (no song choice), single-
 - C3 Update over an existing install that sat on the Music tab, had a song playing, or has a planned notification about a reel: Home opens, nothing breaks, Back works.
 - C4 Both flags on = today's app (qa/home-tabs, music-home, back pass with the overrides). QA scripts that expect the tab set the override; none is removed or weakened.
 - C5 qa/notify-ids.mjs passes with a note for each hidden id ("hidden, D-122"), notify-copy, creator-check, trending-ids --check, tsc, build, build:native.
-- C6 Pictures looked at: Home top, both sides, 360 and 390, English and Hindi.
+- C6 Pictures looked at: Home top, both sides, 360 and 390, English (no Hindi, D-124).
