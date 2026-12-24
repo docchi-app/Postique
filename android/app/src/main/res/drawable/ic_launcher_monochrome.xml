@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): the mark in one colour.
+     Made by brand/make-icons.mjs: do not edit by hand. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group android:scaleX="0.89" android:scaleY="0.89" android:translateX="17.16" android:translateY="75.9">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+            android:pathData="M352 294H602L672 364V650A44 44 0 0 1 628 694H432V774H352Z M432 374V614H592V374Z" />
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M765.8,314.92 L771.09,352.55 L703.75,362.01 L698.46,324.38 Z M737.99,201.14 L764.86,228.01 L688.49,304.38 L661.62,277.51 Z M613.45,194.91 L651.08,200.2 L641.62,267.54 L603.99,262.25 Z" />
+    </group>
+</vector>
