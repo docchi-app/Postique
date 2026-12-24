@@ -3264,7 +3264,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
         </button>
         <span className="v2-title">
           {/* "(post)" and "(Reel)" only tell Home's two cards apart: in the header they take the name's room. */}
-          <span className="title-name">{name.replace(/ \((post|Reel)\)$/, '')}</span>
+          <span className={'title-name' + (name.replace(/ \((post|Reel)\)$/, '').length > 18 ? ' long' : '')}>{name.replace(/ \((post|Reel)\)$/, '')}</span>
           <span className="v2-sub">
             <b aria-live="polite">{s.photoCount(filledShown, mustFill(d, shown, filledShown))}</b>
             {saveSignal}

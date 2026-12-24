@@ -82,6 +82,11 @@
   line-height: 17px;
   font-size: 15px;
 }
+/* A long name beside ↻ on a 390 px phone: smaller letters and closer buttons keep it whole in two lines. */
+@media (min-width: 390px) and (max-width: 411px) {
+  .v2-top:has(.title-name.long) { gap: var(--sp-1); }
+  .v2-title .title-name.long { font-size: 13px; line-height: 16px; }
+}
 html[lang='hi'] .v2-title .title-name {
   line-height: 18px;
   font-size: 14px;
@@ -242,8 +247,8 @@ html[lang='hi'] .v2-preview {
     display: none;
   }
 }
-/* 360 px phones: the arrows, the title and Share do not all fit beside ↻, so ↻ steps aside (Preview still has Replay). */
-@media (max-width: 379px) {
+/* Phones under 390 px: the arrows, the title and Share do not all fit beside ↻, so ↻ steps aside (Preview still has Replay). */
+@media (max-width: 389px) {
   .v2-top .v2-replay {
     display: none;
   }
