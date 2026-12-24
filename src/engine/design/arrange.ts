@@ -5,7 +5,7 @@
 import { repeats, slideList } from '../seq';
 import { SLIDE_W, type Img, type SeqSlide, type Template } from '../types';
 import { partsNow } from './compile';
-import { pictureOf } from './parts';
+import { isWhite, pictureOf } from './parts';
 import { priceSlide, type Priced } from './price';
 import { alike, type Reading } from './read';
 import type { PhotoPart } from './types';
@@ -33,9 +33,10 @@ export function spotsOf(tpl: Template, seq: SeqSlide[]): Spot[] {
 /**
  * What can be wrong, worst first, and how much one counts. `cut`: a face the print's edge cuts. `hid`: one covered or cut by its shape.
  * `join`: one on the line between two slides. `word`: one in the room of words. `cover`, `large`: a soft or dark photo on the cover, or
- * in the largest spot. `twice`: the same photo in one more large spot. `twins`: look-alikes on one slide or on two side by side.
+ * in the largest spot. `twice`: the same photo in one more large spot. `blur`: that spot shows it as a blur, having no white paper to turn
+ * grey on. `next`: a photo shown large beside itself, on one slide or on two side by side. `twins`: look-alikes, or small prints of one photo, there.
  */
-export const WORTH = { cut: 3, hid: 3, twice: 3, join: 2, cover: 2, large: 2, word: 1, twins: 1 };
+export const WORTH = { cut: 3, hid: 3, twice: 3, blur: 2, join: 2, next: 1.5, cover: 2, large: 2, word: 1, twins: 1 };
 export type Kind = keyof typeof WORTH;
 const KINDS = Object.keys(WORTH) as Kind[];
 /** `slots`: one entry for each fault of the kind. */
@@ -44,7 +45,7 @@ export type Fault = { kind: Kind; slots: number[] };
 type Count = Record<Kind, number[]> & { doubt: [number, number, number]; away: number };
 
 const total = (c: Count) => KINDS.reduce((s, k) => s + c[k].length * WORTH[k], 0);
-const noWorse = (a: Count, b: Count) => KINDS.every((k) => a[k].length <= b[k].length) && a.doubt.every((v, i) => v <= b.doubt[i]) && a.away <= b.away + 0.02;
+const noWorse = (a: Count, b: Count) => KINDS.every((k) => k === 'next' || k === 'twins' || a[k].length <= b[k].length) && a.next.length + a.twins.length <= b.next.length + b.twins.length && a.doubt.every((v, i) => v <= b.doubt[i]) && a.away <= b.away + 0.02 && a.blur.every((i) => b.blur.includes(i));
 const listOf = (c: Count): Fault[] => KINDS.flatMap((kind) => (c[kind].length ? [{ kind, slots: c[kind] }] : []));
 
 /**
@@ -66,6 +67,11 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
   const same = shots.map((a) => shots.map((b) => a === b || alike(a.r, b.r)));
   const poor = shots.map(({ r }) => r.soft || r.light === 'dark');
   const top = Math.max(...spots.map((s) => s.share));
+  /** The slot behind each photo of each slide that would turn into a blur as a repeat. */
+  const bare = list.map(({ slide, slots }, i) => partsNow(tpl, seq, [], i).filter((p): p is PhotoPart => p.kind === 'photo').map((p, k) => (p.blur || isWhite(p) ? -1 : slots[slide.spots![k].photo])));
+  const blurs = (blur: ReturnType<typeof repeats>) => bare.flatMap((b, i) => b.filter((s, k) => s >= 0 && blur[i]?.[k]));
+  /** Those the design itself shows as a blur, whatever the photos. */
+  const meant = new Set(blurs(repeats(list, spots.map(() => ({ el: {} }) as Img))));
   /** Each slide with the photos it holds is worked out once; `quick` once for each photo in each spot. */
   const known = new Map<string, Priced>();
   let full = 0;
@@ -76,11 +82,12 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
   };
   const count = (order: number[], quick = false): Count => {
     const imgs = order.map((p) => shots[p].img);
-    const blur = quick ? [] : repeats(list, imgs);
+    const blur = m < n ? repeats(list, imgs) : [];
     const slides = list.flatMap(({ slots }, i) => quick
       ? [...new Set(slots)].map((s) => keep(`${i}/${s}/${order[s]}`, () => { const one: Img[] = []; one[s] = imgs[s]; return priceSlide(tpl, seq, one, i, true); }))
       : [keep([i, ...slots.map((s) => order[s]), blur[i]?.map(Number).join('')].join(), () => { full++; return priceSlide(tpl, seq, imgs, i); })]);
     const out = { ...Object.fromEntries(KINDS.map((k) => [k, []])), doubt: [0, 0, 0], away: 0 } as unknown as Count;
+    out.blur = [...new Set(blurs(blur))].filter((s) => !meant.has(s));
     const words = slides.flatMap((s) => s.words);
     for (const f of slides.flatMap((s) => s.faces)) {
       const add = (kind: 'cut' | 'hid' | 'join' | 'word') => { if (f.sure) out[kind].push(f.slot); else out.doubt[kind === 'join' ? 1 : kind === 'word' ? 2 : 0]++; };
@@ -94,7 +101,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
       out.away += (1 - Math.min(shots[order[i]].r.shape / s.shape, s.shape / shots[order[i]].r.shape)) * s.share;
       if (poor[order[i]] && s.slide === 0) out.cover.push(i);
       if (poor[order[i]] && s.share > top - 0.01) out.large.push(i);
-      for (let j = 0; j < i; j++) if (Math.abs(s.slide - spots[j].slide) < 2 && same[order[i]][order[j]]) out.twins.push(i);
+      for (let j = 0; j < i; j++) if (Math.abs(s.slide - spots[j].slide) < 2 && same[order[i]][order[j]]) out[order[i] === order[j] && (s.large || spots[j].large) ? 'next' : 'twins'].push(i);
       if (s.large && spots.some((q, j) => j < i && q.large && order[j] === order[i])) out.twice.push(i);
     });
     return out;
@@ -115,7 +122,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
   for (let round = 0; round < 2 * n && total(now) && full < most; round++) {
     const bad = new Set(KINDS.flatMap((k) => now[k]));
     // A look-alike or a repeat can be put right from either end.
-    for (const i of [...now.twins, ...now.twice]) spots.forEach((_, j) => j < i && same[best[i]][best[j]] && bad.add(j));
+    for (const i of [...now.twins, ...now.next, ...now.twice, ...now.blur]) spots.forEach((_, j) => j < i && same[best[i]][best[j]] && bad.add(j));
     let pick: { all: number[]; c: Count; rank: number[] } | null = null;
     const tries: { all: number[]; rank: number[] }[] = [];
     const look = (all: number[]) => tries.push({ all, rank: [total(count(used(all), true)), moved(all), far(all)] });

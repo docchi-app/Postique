@@ -3,7 +3,7 @@ import { SAMPLES } from '../samples';
 import { inShape, type PhotoShape } from '../shapes';
 import { cutOf, expand, pictureOf } from './parts';
 import { areaOf, meet, roomOf, type Area } from './pull';
-import { MIN_WORD, type FreePart, type Part, type WordPart } from './types';
+import { ABOUT, MIN_WORD, type FreePart, type Part, type WordPart } from './types';
 
 type Kind = 'sides' | 'num' | 'str' | 'bool' | 'list' | { of: string[] } | { min: number; max: number; int?: boolean };
 const range = (min: number, max: number, int = false): Kind => ({ min, max, int });
@@ -20,7 +20,7 @@ const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
   strip: { need: 'x y w h n dir', fields: { ...BOX, ...TURN, group: 'str', n: range(1, 8, true), dir: { of: ['down', 'across'] }, bw: 'bool' } },
   grid: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, group: 'str', cols: 'list', rows: 'list', gap: range(0, 60) } },
 };
-const TOP = ['schema', 'id', 'name', 'nameHi', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'slides', 'samples'];
+const TOP = ['schema', 'id', 'name', 'nameHi', 'about', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'slides', 'samples'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -70,6 +70,7 @@ export function validateDesign(input: unknown): string[] {
   if (input.schema !== 1) out.push('"schema" must be 1.');
   for (const k of ['id', 'name', 'nameHi', 'paper', 'ink', 'accent']) if (wrong(input[k], 'str')) out.push(`"${k}" is missing: add it.`);
   if (input.surface !== undefined && wrong(input.surface, PARTS.sheet.fields.surface)) out.push('"surface" must be one of linen, stone.');
+  if (input.about !== undefined && !(ABOUT as readonly unknown[]).includes(input.about)) out.push(`"about" must be one of ${ABOUT.join(', ')}.`);
   if (input.keepTop !== undefined && wrong(input.keepTop, 'bool')) out.push('"keepTop" must be true or false.');
   const { slides, samples } = input;
   if (!Array.isArray(slides)) return [...out, '"slides" is missing: add a list of slides.'];

@@ -198,5 +198,5 @@ export function compileDesign(d: Design): Template {
       after: d.fibres === false ? undefined : (ctx, w, h) => grain(ctx, 0.08, w, h),
     },
   });
-  return { ...t, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
+  return { ...t, design: { about: d.about, paper: d.paper }, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
 }

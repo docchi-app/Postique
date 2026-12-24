@@ -8,7 +8,12 @@ after(() => server.close());
 const { arrange, spotsOf } = await server.ssrLoadModule('/src/engine/design/arrange.ts');
 const { alike, takenAt } = await server.ssrLoadModule('/src/engine/design/read.ts');
 const { DESIGNS } = await server.ssrLoadModule('/src/templates/designs/index.ts');
-const { defaultSeq } = await server.ssrLoadModule('/src/engine/seq.ts');
+const { defaultSeq, repeats, slideList } = await server.ssrLoadModule('/src/engine/seq.ts');
+const { slideNow } = await server.ssrLoadModule('/src/engine/design/compile.ts');
+const { isWhite } = await server.ssrLoadModule('/src/engine/design/parts.ts');
+const { forAny, rank, seqFor } = await server.ssrLoadModule('/src/engine/design/rank.ts');
+/** The photo spots that show a blur because their photo was large before, as slide/spot. */
+const blurs = (t, seq, imgs) => slideList(t, seq).flatMap((_, i) => { const now = slideNow(t, seq, imgs, i); return now.parts.filter((p) => p.kind === 'photo').flatMap((p, k) => (now.blur?.[k] && !isWhite(p) ? [`${i}/${k}`] : [])); });
 const ph = (k, o = {}) => ({ shape: 0.75, faces: [], light: 'fine', colour: [0, 0, 0], vivid: 0, sharp: 500, soft: false, taken: null, grid: Array.from({ length: 64 }, (_, i) => Math.abs(Math.sin((i + 1) * (k + 1) * 1.7))), ...o });
 const soft = { sharp: 10, soft: true };
 const shot = (k, o = {}) => { const r = ph(k, o); return { r, img: { el: {}, w: 100 * r.shape, h: 100, info: { ow: 1000 * r.shape, oh: 1000, state: 'done', refine: 'done', kind: r.faces.length ? 'face' : 'none', faces: r.faces, focus: null } } }; };
@@ -53,3 +58,35 @@ test('groups: every photo stays in its group, and spots named by their words kee
 });
 test('look-alikes', () => assert.ok(alike(ph(1), ph(1)) && !alike(ph(1), ph(2))));
 test('no date in a file that has none', () => assert.equal(takenAt(new Uint8Array([255, 216, 255, 225, 0, 3]).buffer), null));
+test('a repeat on a card is not a blur; one on the slide\'s own ground still is', () => {
+  const spots = (id) => { const t = DESIGNS.find((d) => d.id === id); const seq = defaultSeq(t.seq); return blurs(t, seq, spotsOf(t, seq).map(() => shot(0).img).fill(shot(0).img)); };
+  assert.ok(!spots('d-two-days-udaipur').some((b) => b.startsWith('4/')), 'the chai print');
+  assert.ok(spots('d-sea-line').some((b) => b.startsWith('7/')), 'a photo on a sheet as big as the slide');
+});
+test('few photos: no move makes a blur, or puts a photo large beside itself more often', () => each((t, seq, spots) => {
+  for (const m of [2, 3, 4, 5, 6, 8]) {
+    const photos = Array.from({ length: m }, (_, i) => shot(i, { shape: i % 2 ? 1.33 : 0.75, ...(i ? {} : soft) }));
+    const a = arrange(t, seq, photos);
+    const before = blurs(t, seq, spots.map((_, i) => photos[i % m].img));
+    assert.deepEqual(blurs(t, seq, a.imgs).filter((b) => !before.includes(b)), [], `${t.id} ${m}`);
+    assert.ok(size(a.left, ['next']) <= size(a.was, ['next']), `${t.id} ${m}`);
+  }
+}));
+test('rank: designs that hold the photos, fewest faults first, the same each time', () => {
+  for (const m of [1, 3, 5, 10, 20]) {
+    const photos = Array.from({ length: m }, (_, i) => shot(i, { shape: i % 3 ? 0.67 : 1.5, faces: [{ x: 0.1 + (i % 4) * 0.2, y: 0.1 + (i % 3) * 0.2, w: 0.2, h: 0.2 }] }));
+    const all = rank(DESIGNS, photos);
+    assert.deepEqual(rank(DESIGNS, photos).map((r) => [r.tpl.id, r.made.order]), all.map((r) => [r.tpl.id, r.made.order]));
+    for (const { tpl, seq, made } of all) {
+      const spots = spotsOf(tpl, seq);
+      assert.ok(spots.filter((s) => s.large).length <= m && spots.length * 2 >= m, `${tpl.id} ${m}`);
+      assert.equal(made.order.length, spots.length);
+    }
+    assert.equal(all.length, DESIGNS.filter((t) => seqFor(t, m)).length);
+    const face = all.map((r) => size(r.made.left, ['cut', 'hid', 'join', 'word']));
+    assert.deepEqual(face, [...face].sort((a, b) => a - b), `${m}`);
+  }
+});
+test('rank: from photos, only designs marked for any photo', () => {
+  assert.deepEqual(forAny([{ id: 'a', design: { about: 'any' } }, { id: 'b', design: { about: 'trip' } }, { id: 'c' }]).map((t) => t.id), ['a']);
+});

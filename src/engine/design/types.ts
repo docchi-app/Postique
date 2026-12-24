@@ -90,12 +90,16 @@ export type PatternPart = { /** As for a photo, for every photo in it. */ group?
 
 export type FreePart = PhotoPart | SheetPart | TapePart | LinePart | WordPart;
 export type Part = FreePart | PatternPart;
+export const ABOUT = ['any', 'trip', 'family', 'wedding', 'food', 'friends', 'shop'] as const;
+export type About = (typeof ABOUT)[number];
 export type DesignSlide = { parts: Part[] };
 export type Design = {
   schema: 1;
   id: string;
   name: string;
   nameHi: string;
+  /** What its words are about. `any`: they are true of any photo, so it may open when a person starts from photos (D-105). Left out: something else. */
+  about?: About;
   paper: string;
   /** Paper fibres (default true) or a flat colour. */
   fibres?: boolean;
