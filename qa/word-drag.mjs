@@ -4,7 +4,7 @@
  *   npx vite --port 5199 ; node qa/word-drag.mjs [360] [412]        (env URL, SHOTS=<dir outside the repo>, MAIN=<URL of a main build's dev server> to run compare and swipe there too)
  */
 import fs from 'node:fs';
-import { chromium, makeChecker, photos } from './drafts-lib.mjs';
+import { chromium, makeChecker, openOld, photos } from './drafts-lib.mjs';
 import { diffPng, openDraftCard, seedRandom, settle } from './drafts-ui.mjs';
 
 const URL_ = process.env.URL || 'http://localhost:5199/';
@@ -24,7 +24,9 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
     await page.goto(url);
     await page.evaluate((l) => (localStorage.setItem('postique.lang', l), localStorage.setItem('postique.homeSide', 'personal')), l);
     await page.reload();
-    await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: name }) }).first().click();
+    // The Photo dump is no longer offered: it opens from an old draft of it.
+    if (String(name) === '/^Photo dump$/') await openOld(page, 'w0-dump');
+    else await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: name }) }).first().click();
     await page.waitForSelector('.editor.v2 .a-sheet');
     await pause(1500);
   };

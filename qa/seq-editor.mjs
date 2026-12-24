@@ -18,6 +18,7 @@
  *
  *   node qa/seq-editor.mjs [OUT_DIR]      (env URL, default http://localhost:4173; OUT_DIR gets phone-size screenshots)
  */
+import { openOld } from './drafts-lib.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,7 +65,9 @@ async function open(name, lang = 'en') {
   await page.evaluate(([l, side]) => (localStorage.clear(), localStorage.setItem('postique.lang', l), localStorage.setItem('postique.homeSide', side)), [lang, /Tips|टिप्स/.test(name) ? 'creator' : 'personal']);
   await page.reload();
   await page.waitForSelector('.grid .card');
-  await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name + '$') }) }).first().click();
+  // The Photo dump is no longer offered: it opens from an old draft of it.
+  if (name === 'Photo dump') await openOld(page, 'w0-dump');
+  else await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name + '$') }) }).first().click();
   await page.waitForSelector('.editor.v2 .a-sheet');
   await pause(900);
 }

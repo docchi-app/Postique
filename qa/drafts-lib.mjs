@@ -190,3 +190,12 @@ export const clearDb = (page) =>
         r.onsuccess = r.onerror = r.onblocked = () => res(true);
       }),
   );
+
+/** A template Home no longer offers (templates/retired.ts) opens the way an old draft of it does: from Home's drafts. */
+export async function openOld(page, tplId) {
+  await seed(page, [{ id: 'old-' + tplId, tplId, updatedAgo: 0 }]);
+  await page.reload();
+  await page.locator('.dr .dc:not(.broken) .dc-open').first().click();
+  await page.waitForSelector('.editor.v2 .a-sheet');
+  await page.waitForTimeout(1200);
+}

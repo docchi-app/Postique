@@ -11,6 +11,7 @@
  *
  *   node qa/wave0-editor.mjs      (env URL, default http://localhost:5173)
  */
+import { openOld } from './drafts-lib.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;
@@ -40,10 +41,13 @@ async function home(lang) {
   await page.waitForSelector('.grid .card');
 }
 const names = () => page.locator('.grid .card .card-name').allInnerTexts();
+// The Photo dump and Year wrapped are no longer offered: they open from an old draft.
+const OLD = { 'Photo dump': 'w0-dump', 'Year wrapped': 'w0-wrapped' };
 async function open(name, side) {
   if (side) await page.locator('.split button', { hasText: side }).click();
   if (side) await pause(600);
-  await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) }).first().click();
+  if (OLD[name]) await openOld(page, OLD[name]);
+  else await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) }).first().click();
   await page.waitForSelector('.editor.v2 .a-sheet');
   await pause();
   // Editor v2: the old Text tab is the Words tool (second in the tool bar).
@@ -55,12 +59,12 @@ const values = () => page.locator('.fields .field input, .fields .field textarea
 // ── Home, English
 await home('en');
 let list = await names();
-check('Home: Personal leads with the season card (2026 in twelve frames) and lists Year wrapped and the photo dump grid', list[0] === '2026 in twelve frames' && list.includes('Photo dump') && list.includes('Year wrapped') && list.includes('Photo dump grid'), list.slice(0, 5).join(' | '));
-check('Home: the Personal | Creator control shows the counts', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal23|Creator13', (await page.locator('.split button').allInnerTexts()).join('|'));
+check('Home: Personal leads with the season card (2026 in twelve frames) and no retired card', list[0] === '2026 in twelve frames' && list.includes('Photo dump story') && !['Photo dump', 'Year wrapped', 'Photo dump grid'].some((n) => list.includes(n)), list.slice(0, 5).join(' | '));
+check('Home: the Personal | Creator control shows the counts', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal40|Creator14', (await page.locator('.split button').allInnerTexts()).join('|'));
 await page.locator('.split button', { hasText: 'Creator' }).click();
 await pause(600);
 const cre = await names();
-check('Home: Creator lists Tips carousel, Before / after, the product carousel and Year wrapped', ['Tips carousel', 'Before / after', 'Product carousel', 'Year wrapped'].every((n) => cre.includes(n)), cre.join(' | '));
+check('Home: Creator lists Tips carousel, Before / after, the product carousel, not Year wrapped', ['Tips carousel', 'Before / after', 'Product carousel'].every((n) => cre.includes(n)) && !cre.includes('Year wrapped'), cre.join(' | '));
 
 // ── Tips: handle, groups, tip boxes
 await home('en');
@@ -124,8 +128,8 @@ for (const [name, heads, first] of [
 // ── Hindi
 await home('hi');
 list = await names();
-check('Hindi Home: Personal leads with the Hindi names', list[0] === 'बारह तस्वीरें, एक साल' && list.includes('फ़ोटो डंप') && list.includes('साल का रैप'), list.slice(0, 3).join(' | '));
-check('Hindi Home: the control is in Hindi', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'पर्सनल23|क्रिएटर13', (await page.locator('.split button').allInnerTexts()).join('|'));
+check('Hindi Home: Personal leads with the Hindi names', list[0] === 'बारह तस्वीरें, एक साल' && !list.includes('फ़ोटो डंप') && !list.includes('साल का रैप'), list.slice(0, 3).join(' | '));
+check('Hindi Home: the control is in Hindi', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'पर्सनल40|क्रिएटर14', (await page.locator('.split button').allInnerTexts()).join('|'));
 await open('टिप्स कैरोसेल', 'क्रिएटर');
 check('Hindi Tips: headings', (await page.locator('.fgroup').allInnerTexts()).join('|') === 'कवर|स्लाइड 2 · टिप|स्लाइड 3 · टिप|स्लाइड 4 · टिप|आख़िरी स्लाइड', (await page.locator('.fgroup').allInnerTexts()).join('|'));
 check('Hindi Tips: the switch is in Hindi', (await page.locator('.copyset .seg-label').innerText()) === 'उदाहरण के शब्द' && (await page.locator('.copyset .seg button').allInnerTexts()).join('|') === 'अंग्रेज़ी|हिंग्लिश');

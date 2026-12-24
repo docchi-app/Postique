@@ -137,7 +137,7 @@ async function pixels() {
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
 for (const [name, o] of [
   ['single', { card: 1, n: 1 }],
-  ['carousel', { card: 'Photo dump', n: 5 }],
+  ['carousel', { card: 'Album pages', n: 5 }],
   ['reopened', { card: 1, n: 3, reopen: true }],
   ['video', { card: 1, n: 3, kind: 'Video' }],
   ['nocopy', { card: 1, n: 3, noCopy: true }],

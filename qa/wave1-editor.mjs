@@ -11,6 +11,7 @@
  *
  *   node qa/wave1-editor.mjs      (env URL, default http://localhost:5173)
  */
+import { openOld } from './drafts-lib.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;
@@ -92,19 +93,19 @@ const pagerCount = (page) => page.locator('.a-row .nums .pchip').count();
 {
   const { ctx, page } = await open();
   const list = await names(page);
-  check('Home: Personal has 23 cards, 2026 in twelve frames first, no category chips', list.length === 23 && list[0] === '2026 in twelve frames' && (await page.locator('.chips').count()) === 0, list.slice(0, 4).join(' | '));
-  check('Home: the control shows Personal 23 | Creator 13', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal23|Creator13');
+  check('Home: Personal has 40 cards, 2026 in twelve frames first, no category chips', list.length === 40 && list[0] === '2026 in twelve frames' && (await page.locator('.chips').count()) === 0, list.slice(0, 4).join(' | '));
+  check('Home: the control shows Personal 23 | Creator 13', (await page.locator('.split button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'Personal40|Creator14');
   const cards = await page.locator('.grid .card').evaluateAll((els) =>
     Object.fromEntries(els.map((e) => [e.querySelector('.card-name').textContent, { badge: e.querySelector('.card-badge')?.textContent ?? '', sub: e.querySelector('.card-sub').textContent, isNew: !!e.querySelector('.card-new') }])),
   );
-  check('Home: real counts', cards['Trip'].badge.includes('5 slides') && cards['Trip'].sub === '5 photos' && cards['Besties'].badge.includes('3 slides') && cards['Birthday'].badge.includes('4 slides'), JSON.stringify([cards['Trip'], cards['Besties']]));
-  check('Home: Scrapbook and Festive card are one card each, "1 or 3 slides"', cards['Scrapbook page'].badge.includes('1 or 3 slides') && cards['Festive card'].badge.includes('1 or 3 slides') && list.filter((n) => /scrapbook|festive/i.test(n)).length === 2, list.filter((n) => /scrapbook|festive/i.test(n)).join(' | '));
+  check('Home: real counts', cards['Birthday'].sub === '5 photos' && cards['Birthday'].badge.includes('4 slides'), JSON.stringify(cards['Birthday']));
+  check('Home: the Festive card is one card, "1 or 3 slides"; no retired card is listed', !list.some((n) => ['Trip', 'Besties', 'Scrapbook page', 'Month recap', 'Year wrapped', 'Photo dump', 'Photo dump grid'].includes(n)) && cards['Festive card'].badge.includes('1 or 3 slides') && list.filter((n) => /scrapbook|festive/i.test(n)).length === 1, list.filter((n) => /scrapbook|festive/i.test(n)).join(' | '));
   check('Home: stories say "Story · N photos"', cards['Photo dump story'].sub === 'Story · 3–4 photos' && cards['Flash-cut Reel'].sub === 'Reel · 5 photos', cards['Photo dump story'].sub);
-  check('Home: wave-1 cards carry a New chip, older ones do not', cards['Trip'].isNew && cards['Festive card'].isNew && !cards['Month recap'].isNew);
+  check('Home: wave-1 cards carry a New chip, older ones do not', cards['Birthday'].isNew && cards['Festive card'].isNew && !cards['Photo dump story'].isNew);
   await page.locator('.split button', { hasText: 'Creator' }).click();
   await page.waitForTimeout(600);
   const cre = await names(page);
-  check('Home: Creator has 13 cards; Festive card and Year wrapped are on both sides, Before / after is Creator only', cre.length === 13 && cre.includes('Festive card') && cre.includes('Year wrapped') && cre.includes('Before / after') && !list.includes('Before / after'), cre.join(' | '));
+  check('Home: Creator has 14 cards; Festive card is on both sides, Before / after is Creator only', cre.length === 14 && cre.includes('Festive card') && !cre.includes('Year wrapped') && cre.includes('Before / after') && !list.includes('Before / after'), cre.join(' | '));
   await page.reload();
   await page.waitForSelector('.grid .card');
   check('Home: the side is remembered across a reload', (await page.locator('.split button.on').innerText()).startsWith('Creator'));
@@ -151,7 +152,7 @@ for (const [name, side, want] of [
 // ── Scrapbook: 1 slide / 3 slides chips
 {
   const { ctx, page } = await open();
-  await card(page, 'Scrapbook page');
+  await openOld(page, 'w1-scrapbook');
   check('Scrapbook: opens on 1 slide (one slide in the pager, "of 3 photos": the 1-slide look\'s 3)', (await pagerCount(page)) === 1 && /of 3 photo/.test(await headCount(page)), await headCount(page));
   await tab(page, /layout/i);
   check('Scrapbook: two look chips "1 slide" and "3 slides", the 1-slide look on', (await chipNames(page)).join('|') === '1 slide|3 slides' && (await onChip(page)) === '1 slide', (await chipNames(page)).join('|'));

@@ -50,7 +50,7 @@ const field = () => page.locator('.fields textarea:visible, .fields input[type=t
 await page.goto(URL_);
 await page.evaluate(() => (localStorage.setItem('postique.lang', 'en'), localStorage.setItem('postique.homeSide', 'personal')));
 await page.reload();
-await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: /^Photo dump$/ }) }).first().click();
+await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: /^Album pages$/ }) }).first().click();
 await page.waitForSelector('.editor.v2 .a-sheet');
 await pause(900);
 check('nothing to undo or redo at the start', (await undo().isDisabled()) && (await redo().isDisabled()));
