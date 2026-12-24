@@ -1,4 +1,5 @@
 # Hide Reels and music (D-122)
+Owner OK to go live 25 Dec (D-123); a carousel saved as a swipe video stays, without a song.
 Owner, 25 Dec: "Lets hide or stop working on Reels for now. So music also goes." Hidden, not deleted: the code, files and tests stay, and one line each brings them back. Over the air, no new APK. Goes live only after the owner's OK on the list. Branch `feat/hide-reels` from main; one builder (sonnet medium), then a Review DA together with the leftover bugs or alone.
 
 ## What goes
