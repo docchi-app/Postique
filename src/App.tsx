@@ -35,6 +35,7 @@ import { cancelDrafts } from './notify/cancel';
 import { noteDraftSaved, onNotifyTap, useSoftAsk, type TapRoute } from './notify/api';
 import { NotifySheet } from './ui/NotifySheet';
 import { creatorR1 } from './ui/shellFlags';
+import { skipOpening } from './brand/opening';
 import { CreatorFirstRun } from './creator/FirstRun';
 import { ShareIntake } from './creator/Intake';
 import { CreatorShare } from './creator/share/CreatorShare';
@@ -862,6 +863,7 @@ export function App() {
     return true;
   };
   const onTap = async (r: TapRoute) => {
+    skipOpening();
     if (r.kind === 'draft' && draftRef.current && idRef.current === r.draftId) return;
     if (r.kind === 'draft' && (await swapDraft(r.draftId))) return;
     if (!(await leaveForTap())) return;

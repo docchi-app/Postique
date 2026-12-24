@@ -126,6 +126,9 @@ bus.addEventListener('change', (e) => (subs.size || (e as CustomEvent<boolean>).
 const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 const snapshot = () => listing;
 
+/** Resolves once the drafts list has been read (Home's row is in place). */
+export const draftsLoaded = () => load();
+
 export function useDrafts() {
   const l = useSyncExternalStore(subscribe, snapshot);
   useEffect(() => void load(), []);
