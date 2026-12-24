@@ -1,39 +1,27 @@
-# Brand C handoff (opening, Home logo, opening a template)
-Branch `feat/brand-c`. Spec: `brand-build.md`, part C. Not finished: C1 to C6 are written, only partly checked; C7 and C8 are not started.
+# Brand C handoff: the opening (C1 to C6), round 2
+Branch `feat/brand-c2`. C7 and C8 are on `feat/brand-c3`.
 
-## Built
-- `src/brand/mark.ts`: shapes and colours from the mockup.
-- `index.html`: first frame, its style, and a small script (cold start test, `PQLaunch` contract, `window.__pqOpening`).
-- `src/brand/opening.ts`: the mockup's two parts, on the real Home. Started in `main.tsx` before React; React does not wait for it.
-- `App.tsx` and `creator/Intake.tsx`: a reminder tap and a shared photo call `skipOpening()`. `drafts/store.ts`: `draftsLoaded()`, because the drafts row moves the button.
-- Home logo = wordmark, 118 px wide as in the mockup (`.logo` in `styles.css`).
+## How it works now
+- `index.html`: a script in the head decides BEFORE the mark exists (`PQLaunch.mode()` when there, else the page's own test), adds `op-skip` or sets `--op-dy`. The mark and a second script (painted, gone) come next, then the web fonts, then `#root`. Deciding after the mark made it flash on a reload and sit unshifted for a moment.
+- `afterOpening()` in `opening.ts`: `notify/seen.ts` starts watching cards only after the opening is gone.
+- `src/brand/opening.ts` movement was not changed.
 
-## Seen
-Live capture with `qa/opening.mjs <url> <out dir>` (needs `npm run build`, `vite preview`, `NODE_PATH=$(npm root -g)`), 390x844, desktop Chromium, no page errors, no animation left behind:
-| Mode | Opening starts (ms after load) | Gone | Frames in 1.7 s | Longest gap |
-|---|---|---|---|---|
-| normal | 227 | 1905 | 79 | 217 ms |
-| 6x slower | 702 | 5315 | 32 | 267 ms |
-| page blocked 2 s | 176 | 3266 | 30 | 67 ms |
-| reduced motion | 0 | 1042 | - | - |
-Only the NORMAL strip was looked at: right order, ends on the real button. The other three were not looked at.
+## Checks (all need `npm run build`, `vite preview`, `NODE_PATH=$(npm root -g)`)
+- `qa/opening-start.mjs <url>`: who decides, painted() on every load, dy, reload, hung font host. 11 of 11; in the app build 5 of 5 (the `mode` cases).
+- `qa/opening-seek.mjs <url> <mockup index.html> <out.png> [w] [h]`, `SET=` for localStorage: stepped, beside the mockup.
+- `qa/opening-ends.mjs <url>`: tap, late tap, turned, button off screen, Creator setup, music off, Hindi. 7 of 7, run one after another (side by side they slow each other down).
+- `qa/opening.mjs <url> <out>`, `MODES=`: live capture. Run it alone.
+
+## Results
+- Stepped, 0 to 1060 ms: 0 pixels differ from the mockup. Last frame against Home at rest, moving covers hidden: 0 pixels. Both at 390, 390 music off, 320, 360 music off, 412, 1280. Looked at by eye: 390 only.
+- Live gaps, normal speed: 133 ms from 567 and 83 ms from 17. Nothing moves then in the mockup either (0 to 80 and 522 to 800 ms). In moving parts the longest was 67 ms (from 767, across the start of the fold) and 50 ms (from 1417).
+- 6x slower: the name waits, then ends at about 3.9 to 4.4 s. Cause: one 1.66 s task when Home first draws its cards; the drafts answer comes after it. Asking for the drafts before React did not help, so it was taken out.
+- App build with a fake phone: `pq-home-ready` at 369 ms with the opening up (main 414), same updater calls as main; first card seen 1.2 s after the opening is gone.
 
 ## Left
-1. Look at the slow, blocked and reduced strips. Find out where the 217 and 267 ms gaps are (could be a still part, could be a stutter), and why slow takes until 5.3 s (probably Home late).
-2. Compare with the mockup side by side at the same times; last frame against Home at rest; first frame against launch frame.
-3. `pq-home-ready` was never seen by the capture on the web build, so Home is found by watching `#root`. Check that this event still fires in the native build: OTA's `notifyAppReady` needs it (C4). It was not touched here, and main was not compared.
-4. Test: tap to skip, drafts row above, no song card, Creator setup (flag `postique.dev.creator`=1), button off screen, `PQLaunch` faked with a `dy`, reminder tap, share, reload, 320/360/412 widths, 1280, Hindi, old WebView (below Chrome 84 gets the still name).
-5. Home's speed before and after (C4); first frame on slow 3G (Google Fonts stylesheet blocks it).
-6. `npm run build:native`, `qa/home-tabs.mjs`, `qa/home-start.mjs`, other QA that opens Home: the opening covers Home for 1.7 s and takes taps. Tests may need to wait until `#opening` is gone. `qa/home-tabs.mjs` reads `.logo`, which still exists.
-7. C7 and C8 with builder B's pieces from `feat/brand-b`. Then simplify and code-review on the diff.
-
-## Choices to confirm
-- Reload and Back count as "not a cold start": no opening.
-- The drafts row and the Creator setup card, which the mockup does not have, fade in with the header.
-- If the button moves after the places were worked out: hold, then the 150 ms fade.
-- Home not there after 8 s: the opening goes away.
-
-## From the lead after this note was written
-- The opening must be just as good with the music flag OFF (no song card, button full width, no tab bar). Test `localStorage['postique.dev.music']` = '0' and '1'. The code allows for a missing bar and song card; only the default (on) was run.
-- The Plan DA (session_01DKV8ri9s3pLrARBVP4KiEJ) sends findings straight to builder C: take a MUST when its evidence holds and it stays inside the spec and the design; note what you reject and why. None had arrived here.
-- Builder B (session_01DKV8rfd8Jf3hJbjfEmH1vV) sends its loader sha to builder C. Launch frame questions: builder A (session_01DKV8rhfsJwCs4vdgcHqVQ8). Give all three your session id.
+- Back during the opening (X4): not tested. Back on Home does not reach the opening; in the app it should leave the app.
+- Drafts row above the button, reminder tap, shared photo: not tested in this round.
+- Hung font host: the mark paints, but the app still waits for the font host, as on main; the mark goes away after 10 s.
+- `qa/back.mjs` stops at "2 file inputs" on main too, after 42 passes. `qa/home-tabs.mjs` was broken on main (missing `__NATIVE_BUILD__`), fixed here, passes.
+- Not on a real phone or emulator. Slow 3G, old WebView, simplify and code-review not done. Other qa scripts that open Home not run.
+- Home's own speed against main (C4) is NOT measured: `qa/home-start.mjs` stopped with a timeout at line 174 (`DIRS=main=...,branch=dist`), cause not looked into.
