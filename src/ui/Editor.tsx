@@ -107,7 +107,7 @@ function mustFill(d: Draft, shown: number, filled: number): number {
 function wordFields(d: Draft) {
   const all = fieldsOf(d);
   if (!d.creator) return all;
-  const noOrder = !!d.tpl.seq && !d.tpl.seq.tail.length;
+  const noOrder = !!d.tpl.seq && !(d.tpl.seq.tailBox?.(d.text) ?? d.tpl.seq.tail.length);
   const own = (k: string) => k.includes('.') || k === 'name' || k === 'price';
   const kept = all.filter((f) => !(noOrder && /^(ot|o\ds?)$/.test(f.key)));
   return [...kept.filter((f) => own(f.key)), ...kept.filter((f) => !own(f.key))];

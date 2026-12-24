@@ -92,6 +92,27 @@ await run('caption', { job: 'cr-fest', fmt: 'feed45', photos: 0 }, async (p) => 
   await p.locator('.ci-cap:visible').first().click();
   ok('8 the words under the box open the picker', await pick);
 });
+// 9: the last page keeps words the person typed, with or without a number
+for (const [lang, w, h] of [['en', 390, 844], ['hi', 360, 640]]) {
+  const typed = lang === 'en' ? 'DM us to book' : 'बुक करने के लिए संदेश भेजें';
+  const pages = (p) => p.evaluate(async () => {
+    const { listDrafts } = await import('/src/drafts/db.ts');
+    const { templateOf } = await import('/src/drafts/codec.ts');
+    const { seqPages, seqOfLength } = await import('/src/engine/seq.ts');
+    const rec = (await listDrafts())[0];
+    const d = typeof rec.json === 'string' ? JSON.parse(rec.json) : rec.json;
+    const spec = templateOf('cr-ba').seq;
+    return seqPages(spec, d.seq ?? seqOfLength(spec, 1), d.text);
+  });
+  await run('9 untouched', { job: 'cr-ba', fmt: 'feed45', photos: 2, lang, w, h }, async (p) => ok(`9 ${lang} no number, untouched words: one page`, (await pages(p)) === 1));
+  await run('9 typed', { job: 'cr-ba', fmt: 'feed45', photos: 2, lang, w, h, text: { ot: typed } }, async (p, shot) => {
+    ok(`9 ${lang} no number, typed words: the last page stays`, (await pages(p)) === 2);
+    await p.getByRole('tab', { name: lang === 'en' ? 'Words' : 'शब्द' }).or(p.locator('.v2 button', { hasText: lang === 'en' ? 'Words' : 'शब्द' })).first().click();
+    await p.waitForTimeout(500);
+    ok(`9 ${lang} its box stays`, (await p.locator('.v2 [data-key="ot"]').count()) > 0);
+    await shot('ba-typed');
+  });
+}
 await browser.close();
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);
