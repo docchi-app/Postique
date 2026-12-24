@@ -32,16 +32,16 @@ function falseFaces(seed: number): Face[] {
 }
 
 /** `n` photos in list order; `input` gets them, and a photo the app would send to its face finder gets the finder's answer. */
-export async function facePhotos(n: number, input: (photos: Img[]) => never): Promise<Img[]> {
-  const photos = await Promise.all(Array.from({ length: n }, (_, i) => load(FACES[i % FACES.length])));
+export async function facePhotos(n: number, input: (photos: Img[]) => never, from = 0): Promise<Img[]> {
+  const photos = await Promise.all(Array.from({ length: n }, (_, i) => load(FACES[(i + from) % FACES.length])));
   const first = input(photos) as { template: Template };
   const { vcrop } = probeSlots(first as never);
   const { template } = first;
   photos.forEach((p, i) => {
     const mode = (window as { facesMode?: string }).facesMode;
-    const found = mode === 'known' ? allFaces(i % FACES.length).sort((a, b) => b.w * b.h - a.w * a.h) : (FACES[i % FACES.length].found ?? []).map(box);
+    const found = mode === 'known' ? allFaces((i + from) % FACES.length).sort((a, b) => b.w * b.h - a.w * a.h) : (FACES[(i + from) % FACES.length].found ?? []).map(box);
     const lies = Number(/^false(\d+)/.exec(mode ?? '')?.[1] ?? 0);
-    const maybe = lies ? falseFaces(i * 31 + lies * 7919) : mode === 'known' || mode === 'sure' ? [] : (FACES[i % FACES.length].maybe ?? []).map(([x, y, w, h, score]) => ({ x, y, w, h, score }));
+    const maybe = lies ? falseFaces(i * 31 + lies * 7919) : mode === 'known' || mode === 'sure' ? [] : (FACES[(i + from) % FACES.length].maybe ?? []).map(([x, y, w, h, score]) => ({ x, y, w, h, score }));
     if (!(found.length || maybe.length) || mode === 'off' || (mode !== 'known' && !wantsFaces(template, p.info!, vcrop[i] ?? 0))) return;
     Object.assign(p.info!, { maybe, refine: 'done' });
     if (!found.length) return void Object.assign(p.info!, { faces: [], kind: 'none', focus: null });
