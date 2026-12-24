@@ -1,11 +1,12 @@
 /* The page behind show.mjs: draws a design, or an old template, as one long strip. */
 import { compileDesign } from '../../src/engine/design/compile';
 import { expand, layLoose, layWord } from '../../src/engine/design/parts';
+import { groundFit } from '../../src/engine/design/ground';
 import type { Design, WordPart } from '../../src/engine/design/types';
 import { fontsReady } from '../../src/engine/fonts';
 import { renderFrame } from '../../src/engine/render';
 import { renderSlide } from '../../src/engine/design/slide';
-import { defaultSeq, seqOfLength, seqPages, seqText, samplesOf } from '../../src/engine/seq';
+import { defaultSeq, groundAt, seqOfLength, seqPages, seqText, samplesOf } from '../../src/engine/seq';
 import { SAMPLES, loadSample, sampleImg } from '../../src/engine/samples';
 import type { Img, PhotoInfo, SeqSlide, Template } from '../../src/engine/types';
 import { DEFAULT_TYPE } from '../../src/engine/typestyle';
@@ -65,6 +66,13 @@ async function plainFound(ids: string[]): Promise<Img[]> {
   return list;
 }
 
+/** A plain ground photo is as small as an ordinary phone photo: the app never picks one like that (`groundFit`), so the drawn ground shows, as it does there. */
+async function plainPhotos(t: Template, seq: SeqSlide[], ids: string[]): Promise<Img[]> {
+  const at = groundAt(t, seq);
+  const list = await plainFound(ids);
+  return at >= 0 && !groundFit(list[at]) ? list.filter((_, i) => i !== at) : list;
+}
+
 export async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = defaultSeq(t.seq!), photos?: Img[], bare = false) {
   // The design's own faces, before anything is drawn.
   await t.ready?.({});
@@ -76,7 +84,7 @@ export async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = d
   const text = set === 'hindi' ? { ...seqText(t, seq, 'en'), ...seqText(t, seq, 'hindi') } : seqText(t, seq, 'en');
   if (bare) for (const key of Object.keys(text)) text[key as keyof typeof text] = ' ' as never;
   const inputOf = (ph: Img[]) => ({ template: t, photos: ph, text, accent: t.accents[0], watermark: false, type: DEFAULT_TYPE, seq });
-  const ph = photos ?? (set === 'faces' ? await facePhotos(ids.length, (p) => inputOf(p) as never) : set === 'plain' ? await plainFound(ids) : ids.map((s) => sampleImg(s, 'full')));
+  const ph = photos ?? (set === 'faces' ? await facePhotos(ids.length, (p) => inputOf(p) as never) : set === 'plain' ? await plainPhotos(t, seq, ids) : ids.map((s) => sampleImg(s, 'full')));
   const input = inputOf(ph);
   await t.ready?.(text);
   renderFrame(c, input as never, 9);
