@@ -658,6 +658,15 @@ html[lang='hi'] .v2-tool .lbl {
   padding: 0;
   font-size: 18px;
 }
+/* 320 px phones: "All photos", ↔, ?, and the arrow would cut the title to "Pho…". The buttons stay 44 px. */
+@media (max-width: 340px) {
+  .a-head {
+    gap: 6px;
+  }
+  .a-all:not(.a-whole) {
+    padding: 0 6px;
+  }
+}
 .a-whole[aria-pressed='true'] {
   color: var(--accent);
   box-shadow: inset 0 0 0 1.5px var(--accent);
