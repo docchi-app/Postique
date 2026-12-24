@@ -8,6 +8,8 @@ import { VersionLabel } from '../platform/MeasurePanel';
 import { Credits } from './Credits';
 import type { RenderInput } from '../engine/render';
 import { LiveCanvas } from './LiveCanvas';
+import { BrandLoader, useWait } from '../brand/loaders';
+import { fontsLoaded, fontsReady } from '../engine/fonts';
 import { isScrolling } from './scrolling';
 import { warmPapers } from '../templates/wave5/strip-b';
 import { haptic, reducedMotion, transition } from './motion';
@@ -78,6 +80,14 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
   const pick = useCallback((t: Template) => pickRef.current(t), []);
   // Trending (src/usage): send queued save counts now that Home is up, and read the daily ranking. A failure just means no chips.
   const [trending, setTrending] = useState<ReadonlySet<string>>(() => new Set(trendingNow()));
+  // The list wait: cards draw once the fonts are in. Past 0.4 s, one loader for the whole list.
+  const [drawn, setDrawn] = useState(fontsLoaded);
+  useEffect(() => {
+    if (!drawn) void fontsReady().then(() => setDrawn(true));
+  }, [drawn]);
+  const listWait = useWait(!drawn);
+  const waited = useRef(false);
+  if (listWait.shown) waited.current = true;
   // The papers of the carousels further down are painted in small steps while the page is still.
   useEffect(() => warmPapers(isScrolling), []);
   useEffect(() => {
@@ -210,8 +220,22 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
           <div className="sechead">
             <h2>{side === 'personal' ? s.tagline : s.taglineCreator}</h2>
           </div>
-          <div className="grid" key={side}>
+          <div
+            className={'grid' + (listWait.shown ? ' bl-wait' : '')}
+            key={side}
+            ref={(el) => {
+              // Once, as the loader leaves: the cards fade in.
+              if (!el || listWait.shown || !waited.current) return;
+              waited.current = false;
+              el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+            }}
+          >
             {renderCards(SPLIT[side])}
+            {listWait.shown && (
+              <div className="bl-list">
+                <BrandLoader state="gallery" label={s.loadingTemplates} since={listWait.since} />
+              </div>
+            )}
           </div>
         </>
       )}

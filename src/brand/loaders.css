@@ -45,3 +45,8 @@
 .bl-sk{animation:bl-pulse 1.2s infinite!important;animation-duration:1.2s!important;animation-iteration-count:infinite!important}
 }
 @keyframes bl-rest{0%,to{opacity:.35}50%{opacity:.9}}@keyframes bl-pulse{50%{opacity:.4}}
+/* the space a loader takes in the sheet, so nothing below it jumps when it arrives */
+.bl-mk{min-height:232px;display:grid;place-items:center;align-content:center}
+/* the list wait on Home */
+.grid.bl-wait{position:relative;min-height:330px}.grid.bl-wait>.card{visibility:hidden}
+.bl-list{position:absolute;top:0;left:0;right:0;height:330px;display:grid;align-content:center}
