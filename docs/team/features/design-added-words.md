@@ -20,3 +20,6 @@
 **Photos of added slides** are the extra names at the end of `samples`, then `MORE` in compile.ts. Proof A now has four of its own (picnic, sand-feet, friends-two-now, friends-sunset-backs), enough for 10 slides.
 
 **Ink (`inks` grounds only).** Measured on the closing words at 3 slides: ratio 3.4 for dark, 2.96 for light, limit 3, so dark won by a hair though light is far easier to read. The usual ratio favours dark letters on middle tones. `reads` in ground.ts (APCA formula) gives 33 and 57, limit 45. Each ink is still judged on its own hardest tenth; under 45 a glow is added.
+
+**`also`** (opt-in, in an `added` line): the slide's other words, in part order: `{ "text": {…}, "also": [{ "text": {…}, "plain"?: {…} }] }`. Without it they start empty, as before.
+First used by proof C (item + price). A line with `plain` needs `plain` on each `also` too. The checks: no more words than the slide has, all three sets, lines and letters that fit.

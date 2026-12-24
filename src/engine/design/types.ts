@@ -10,6 +10,8 @@ import type { Join } from './join';
 import type { Rip } from './edge';
 
 export type Three = { en: string; hinglish: string; hindi: string };
+/** The words of one added slide: the first word's, and the other ones' (`also`). */
+export type AddedLine = { text: Three; plain?: Three; also?: { text: Three; plain?: Three }[] };
 /** Single posts: where a part stands instead when the post's photo is wider than tall (from WIDE on), so people at the edges stay in. */
 export type Wide = Partial<Record<'x' | 'y' | 'w' | 'h' | 'size' | 'hindi', number>> & { ink?: [up: number, down: number] };
 /** Width ÷ height from which a photo counts as wide. */
@@ -171,9 +173,10 @@ export type Design = {
   /**
    * Words for slides the person adds, used in order: the first word of an added slide takes the next one, its other words start empty.
    * Used up: no words, never a repeat. Left out: an added slide repeats its layout's words. `plain`: as for a word; a line without it is left out of a post started from photos.
+   * `also`: the slide's other words, in their order; a word without one starts empty.
    * A live design never gains, loses or reorders these: words nobody changed in a draft would no longer be known as the design's own.
    */
-  added?: { text: Three; plain?: Three }[];
+  added?: AddedLine[];
   /** Sample photos in reading order, one per photo spot (`same` spots take none). Extra ones go to slides the person adds. */
   samples: SampleId[];
 };

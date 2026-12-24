@@ -100,7 +100,7 @@ function covered(r: Area, { area, cut, holes }: { area: Area; cut?: PhotoShape; 
 
 /** The parts that take a person's photo. */
 const PHOTOS = ['photo', 'contact', 'strip', 'grid'];
-/** The words for slides the person adds (`added`). They land in the first word of a middle slide with a photo: only those are ever added again. */
+/** The words for slides the person adds (`added`). They land in the first word of a middle slide with a photo (only those are ever added again), `also` in its other words. */
 function addedFaults(added: unknown, slides: unknown[]): string[] {
   if (!Array.isArray(added) || !added.length) return ['"added" must be a list of words for added slides, or leave it out.'];
   if (slides.length === 1) return ['"added" is only for a carousel, nothing can be added to a single post, remove it.'];
@@ -108,7 +108,8 @@ function addedFaults(added: unknown, slides: unknown[]): string[] {
   const middle = slides.slice(1, -1).map(partsOf);
   const shot = middle.filter((ps) => ps.some((p) => PHOTOS.includes(p.kind as string)));
   const again = shot.length ? shot : middle;
-  const takes = again.flatMap((ps) => ps.filter((p) => p.kind === 'word').slice(0, 1));
+  const wordsOf = again.map((ps) => ps.filter((p) => p.kind === 'word')).filter((ws) => ws.length);
+  const takes = wordsOf.map((ws) => ws[0]);
   if (!takes.length) return ['"added" is never used: no middle slide with a photo has a word, add one or remove "added".'];
   const out: string[] = [];
   if (added.length > 8) out.push(`"added" has ${added.length} lines: a post never takes more than 8.`);
@@ -118,7 +119,7 @@ function addedFaults(added: unknown, slides: unknown[]): string[] {
     added.forEach((l, i) => {
       const who = `"added", line ${i + 1}`;
       if (!isObject(l)) return void (field === 'text' && out.push(`${who}: must be { "text": { "en", "hinglish", "hindi" } }.`));
-      if (field === 'text') for (const k of Object.keys(l)) if (k !== 'text' && k !== 'plain') out.push(`${who}: "${k}" is not a field here, remove it.`);
+      if (field === 'text') for (const k of Object.keys(l)) if (k !== 'text' && k !== 'plain' && k !== 'also') out.push(`${who}: "${k}" is not a field here, remove it.`);
       if (field === 'plain' && l.plain === undefined) return;
       const text = isObject(l[field]) ? l[field] : {};
       const of = field === 'plain' ? ' of "plain"' : '';
@@ -137,6 +138,26 @@ function addedFaults(added: unknown, slides: unknown[]): string[] {
       const en = flat(text.en);
       if (en && seen.has(en)) out.push(`${who}: "${en}" is already in the design, an added slide must not repeat it.`);
       seen.add(en);
+      if (l.also === undefined) return;
+      if (!Array.isArray(l.also)) return void out.push(`${who}: "also" must be a list, one { "text": { "en", "hinglish", "hindi" } } for each other word.`);
+      // Added slides take the layouts in turn, so this line always lands on this one.
+      const rest = wordsOf[i % wordsOf.length].slice(1);
+      if (l.also.length > rest.length) out.push(`${who}: "also" has ${l.also.length} words, its slide has room for ${rest.length}.`);
+      l.also.forEach((a, k) => {
+        const at = `${who}, "also" ${k + 1}`;
+        if (!isObject(a) || !isObject(a[field])) return void out.push(`${at}: "${field}" is missing, add { "en", "hinglish", "hindi" }.`);
+        if (field === 'text') for (const key of Object.keys(a)) if (key !== 'text' && key !== 'plain') out.push(`${at}: "${key}" is not a field here, remove it.`);
+        const [words, w] = [a[field], rest[k]];
+        for (const set of ['en', 'hinglish', 'hindi']) {
+          const said = words[set];
+          if (typeof said !== 'string' || !said.trim()) out.push(`${at}: the ${set} words${of} are missing, add them.`);
+          else if (w) {
+            const most = typeof w.lines === 'number' ? w.lines : 1;
+            if (said.split('\n').length > most) out.push(`${at}: the ${set} words${of} have ${said.split('\n').length} lines, "${w.key}" holds ${most}.`);
+            if (set !== 'hindi' && isOwn(w.face as WordPart['face'])) for (const c of notHeld(w.face as OwnFace, said)) out.push(`${at}: the ${w.face} face has no "${c}" (${set}), use other words.`);
+          }
+        }
+      });
     });
   }
   return [...new Set(out)];
