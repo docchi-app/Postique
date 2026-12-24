@@ -2,6 +2,23 @@
 Status: SPEC + MOCKUP, waiting for the owner. No app code before the owner's yes. Branch `design/brand-kit`.
 Brief: `brand-kit-brief.md` (design, motion and words are the owner's). Mockup: `mockups/brand-kit/index.html`.
 
+## Round 3: what I studied
+Pages read on 24 Dec 2026. One thing taken from each, principles only.
+| Source | Taken |
+|---|---|
+| [Google Design, Evolving the Google identity](https://design.google/library/evolving-google-identity) | A brand dot can speak for the app if it always follows the same few paths and curves. Ours has two: land on the i, walk round the slide |
+| [Android, splash screens](https://developer.android.com/develop/ui/views/launch/splash-screen) | Launch animation at most 1,000 ms, start delay at most 166 ms, everything inside a 192 dp circle |
+| [IBM Carbon, motion](https://carbondesignsystem.com/elements/motion/overview/) | Expressive motion only at rare moments (the opening). Waits get the quiet kind |
+| [Atlassian, motion](https://atlassian.design/foundations/motion) | One focal point at a time, exits faster than entrances |
+| [Emil Kowalski, Great animations](https://emilkowal.ski/ui/great-animations) | Only transform and opacity, run by CSS or the browser's own animations, stay smooth when the main thread is busy |
+| [Rauno Freiberg, Invisible details of interaction design](https://rauno.me/craft/interaction-design) | A thrown thing keeps its speed and angle; an animation seen a hundred times becomes a burden |
+| [Robb Owen, CSS blend mode shaders](https://robbowen.digital/wrote-about/css-blend-mode-shaders/) | A hologram convinces when colour shows only where the light hits |
+| [Memodo, motion design guide](https://www.memodo.de/m/motion-design-guide/) | A settle loses energy: each bounce is shorter than the one before |
+| [Yeti for Semiotic, loader](https://contra.com/p/L63k7LQB-three-states-one-seamless-experience-or-semiotic) | The loop must have no seam, whether it runs two seconds or two minutes |
+| [Nielsen Norman Group, response times](https://www.nngroup.com/articles/response-times-3-important-limits/) | Up to 1 s needs little; past 10 s people need real progress and a way out |
+
+Blocked, so not used: Plaid's Threads logo case study (Medium, 403), Viget on skeleton screens (429), UX Collective on skeleton screens (403).
+
 ## Round 2 (owner's word on round 1: hologram over logo and name; the loader "has nothing in it"; "mediocre")
 **Overrides the brief:** gradients and light in the opening, a foil edge in the loaders, the opening's moves, the blank Swipe slab and its 40x50 size, the lockup scaled up 1.36 in the opening.
 **Still as in the brief:** mark, wordmark, lockup proportions, captions and their timing, flat icon, no spinners, dots, shimmer or sparkles, plain error without a caption, first frame = launch frame.
