@@ -1,5 +1,5 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-25 00:31 IST. Lead: #17 (took over from #16 session_01DKV8rhxfrK7jH3MgXDxxad, full at 200K). First job of #17: write its own id here and message it to every running session below, they still report to #16.
+Updated 2026-12-25 00:31 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS (took over from #16 session_01DKV8rhxfrK7jH3MgXDxxad, full; it forwards late messages).
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
