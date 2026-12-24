@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LaunchPlugin's copy of the system's launch screen: ink, and the mark at its own size (288 dp) in the middle. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/brand_ink0" />
+    <item android:drawable="@drawable/ic_launch_mark" android:gravity="center" android:width="288dp" android:height="288dp" />
+</layer-list>
